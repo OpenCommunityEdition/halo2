@@ -5,6 +5,7 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
+#include "tool/tool.h"
 #include "geometry/geometry_definitions_new.h"
 #include "models/render_model_definitions.h"
 #include "math/color_math.h"

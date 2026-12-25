@@ -110,7 +110,7 @@ void rasterizer_error_report_model_begin(void)
 					{
 						match_assert(THIS_FILE, 99, (marker->region_index >= 0) && (marker->region_index < MAXIMUM_REGIONS_PER_MODEL));
 
-						marker_active = object == NULL || object->object.region_permutations[marker->region_index] == marker->permutation_index;
+						marker_active = object == NULL || object->object.region_states[marker->region_index] == marker->permutation_index;
 					}
 
 					if (marker_active)
@@ -350,7 +350,7 @@ void rasterizer_error_report_model_end(void)
 
 		if (object != NULL)
 		{
-			region_permutation_indices = object->object.region_permutations;
+			region_permutation_indices = object->object.region_states;
 		}
 
 		if (!render_model_check_shadow_manifold(global_rasterizer_state.model->render_model_index, region_permutation_indices))

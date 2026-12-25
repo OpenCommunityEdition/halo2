@@ -4572,3 +4572,7 @@ _IDirect3DVertexBuffer8_Register@8 = 0x000E3990 cache_files_windows.obj
 ?hud_render_player_indicators@@YAXJ@Z = 0x00102630 hud.obj
 ?hud_render_player_indicator@@YAXJJ@Z = 0x001026F0 hud.obj
 ?default_string@?1??hud_get_item_string@@YAPAGJ@Z@4PAGA = 0x007E5DBC hud.obj size:0x4
+
+# rasterizer_debug_draw.obj
+?detail_level_colors@?4??rasterizer_error_report_model_end@@YAXXZ@4PAPBTreal_argb_color@@A = 0x00F9EF10 rasterizer_debug_draw.obj size:0x18
+?$S17@?4??rasterizer_error_report_model_end@@YAXXZ@4IA = 0x00F9EF28 rasterizer_debug_draw.obj size:0x4

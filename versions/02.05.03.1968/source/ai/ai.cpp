@@ -1349,7 +1349,7 @@ static void ai_place_pending_mounted_weapons(void)
 	{
 		long unit_index = ai_globals->mounted_weapon_unit_indices[index];
 		unit_datum *unit = unit_get(unit_index);
-		struct unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+		unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 		short seat_index;
 
 		for (seat_index = 0; seat_index < unit_definition->unit.seats.count; seat_index++)
@@ -1724,7 +1724,7 @@ static bool ai_enemies_endanger_player(bool must_be_attacking)
 				actor_datum *actor = actor_get(pref->actor_index);
 				long actor_unit_index = actor->meta.swarm ? actor->meta.swarm_unit_index : actor->meta.unit_index;
 				unit_datum *actor_unit = unit_get(actor_unit_index);
-				struct unit_definition *unit_definition = unit_definition_get(actor_unit->definition_index);
+				unit_definition *unit_definition = unit_definition_get(actor_unit->definition_index);
 				bool irrelevant = false;
 
 				if (TEST_FLAG(unit_definition->unit.flags, _unit_is_inconsequential_bit) && pref->distance > 4.0f)

@@ -334,7 +334,7 @@ bool scenario_location_deafening(location const *location)
 
 		if (entry->background_sound.index != NONE)
 		{
-			struct looping_sound_definition *looping_sound_definition = (struct looping_sound_definition *)tag_get(LOOPING_SOUND_DEFINITION_TAG, entry->background_sound.index);
+			looping_sound_definition *looping_sound_definition = (struct looping_sound_definition *)tag_get(LOOPING_SOUND_DEFINITION_TAG, entry->background_sound.index);
 
 			deafening = TEST_FLAG(looping_sound_definition->flags, _looping_sound_deafening_bit);
 		}

@@ -382,7 +382,7 @@ bool behavior_vehicle_perform(long actor_index, behavior_state *state, joint_sta
 		if (unit_seat_is_driver(state_data->vehicle_index, state_data->seat_index))
 		{
 			short gunner_count = 0;
-			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 			for (short seat_index = 0; seat_index < vehicle_definition->unit.seats.count; seat_index++)
 			{
 				if (TEST_FLAG(jdata->vehicle.claimed_seats, seat_index) || unit_seat_filled(jdata->vehicle.vehicle_index, seat_index))
@@ -713,7 +713,7 @@ static bool vehicle_evaluate_seat(long actor_index, joint_state_datum *jdata, sh
 				real facing_dot;
 				if (!allow_any_seat)
 				{
-					struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+					vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 					if (unit_seat_is_driver(vehicle_index, seat_index))
 					{
 						if (TEST_FLAG(vehicle_definition->vehicle.flags, _vehicle_ai_driver_enable_bit))
@@ -776,7 +776,7 @@ static bool vehicle_find_destination(long actor_index, long vehicle_index, real_
 {
 	actor_datum *actor = actor_get(actor_index);
 	unit_datum *vehicle = unit_get(vehicle_index);
-	struct unit_definition *vehicle_definition = unit_definition_get(vehicle->definition_index);
+	unit_definition *vehicle_definition = unit_definition_get(vehicle->definition_index);
 	actor_debug_info *actor_debug = &actor_debug_array[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
 	real_point3d modified_destination = *entry_point;
 	bool success = false;
@@ -904,7 +904,7 @@ static short vehicle_find_impromptu_seat(long actor_index, joint_state_datum *jd
 {
 	long vehicle_index = jdata->vehicle.vehicle_index;
 	unit_datum *unit = unit_get(vehicle_index);
-	struct unit_definition *vehicle_unit_def = unit_definition_get(unit->definition_index);
+	unit_definition *vehicle_unit_def = unit_definition_get(unit->definition_index);
 	short best_seat_index = NONE;
 	real best_grade = 0.0f;
 	real_point3d seat_entry_point;
@@ -954,7 +954,7 @@ short behavior_vehicle_select_actors(long actor_index, long jindex, behavior_sta
 	short invited = 0;
 	actor_datum *actor = actor_get(actor_index);
 	vehicle_datum *vehicle = vehicle_get(state->joint.vehicle.vehicle_index);
-	struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 	real_point3d vehicle_position;
 	object_get_origin(state->joint.vehicle.vehicle_index, &vehicle_position);
 	if (vehicle_definition->unit.seats.count > 1 && actor->meta.clump_index != NONE)
@@ -1017,7 +1017,7 @@ short behavior_vehicle_pickup_get_desire(long actor_index)
 		{
 			match_assert(THIS_FILE, 1567, (actor->input.vehicle_index != NONE) && (actor->input.vehicle_driver_type > _actor_vehicle_driver_unknown));
 			vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);
-			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 			short occupied_gunner_seats = 0;
 			short available_gunner_seats = 0;
 			short open_seats = 0;
@@ -1069,7 +1069,7 @@ short behavior_vehicle_pickup_next(long actor_index, behavior_state *data, behav
 	else if (data->vehicle_pickup.moving_to_actor)
 	{
 		vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);
-		struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+		vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 		real dist = distance3d(&actor->input.position.body_position, &pickup_actor->input.position.body_position);
 		if (dist < vehicle_definition->vehicle.ai_pathfinding_radius * 2.0)
 		{

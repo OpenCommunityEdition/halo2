@@ -204,7 +204,7 @@ struct obstacle_path
 {
 	real radius;
 	bool ignore_broken_surfaces;
-	struct obstacles const *obstacles;
+	obstacles const *obstacles;
 	structure_bsp const *structure;
 	real_point2d goal;
 	long goal_sector_index;
@@ -231,7 +231,7 @@ struct path_debug_storage
 	short structure_bsp_index;
 	short path_traverse_result;
 	short path_build_result;
-	struct path_state path_state;
+	path_state path_state;
 	path_result result;
 	short raw_step_count;
 	path_step raw_steps[MAXIMUM_RAW_PATH_STEPS];
@@ -281,7 +281,7 @@ inline disc const *obstacles_get_disc(obstacles const *obstacles, short disc_ind
 	return &obstacles->discs[disc_index];
 }
 
-inline short obstacle_from_disc(struct obstacles const *obstacles, short disc_index)
+inline short obstacle_from_disc(obstacles const *obstacles, short disc_index)
 {
 	return disc_index != NONE ? obstacles_get_disc(obstacles, disc_index)->obstacle_index : NONE;
 }

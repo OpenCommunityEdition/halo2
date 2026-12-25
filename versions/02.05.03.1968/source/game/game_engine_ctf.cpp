@@ -160,7 +160,7 @@ void stefans_soccer_hack(long object_index, damage_data *damage)
 
 static bool ctf_engine_initialize_for_new_map(void)
 {
-	struct scenario *scenario;
+	scenario *scenario;
 	long team_index;
 
 	if (!game_engine_get_variant()->universal_variant.teams)

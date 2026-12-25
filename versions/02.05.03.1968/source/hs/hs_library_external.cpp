@@ -531,7 +531,7 @@ void hs_object_set_region_state(long object_index, char const *region_name, shor
 	if (object_index != NONE)
 	{
 		object_datum *object = object_get(object_index);
-		struct object_definition *object_definition = (struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+		object_definition *object_definition = (struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
 
 		if (object_definition->object.model.index != NONE)
 		{

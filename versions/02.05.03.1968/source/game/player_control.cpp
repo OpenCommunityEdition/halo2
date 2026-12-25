@@ -816,7 +816,7 @@ static void player_control_modify_desired_angles(long user_index, real delta_yaw
 	if (camera_info.seat_index != NONE)
 	{
 		unit_datum const *unit = unit_get(camera_info.unit_index);
-		struct unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
+		unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
 		unit_seat const *seat_definition = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.seats, camera_info.seat_index, unit_seat);
 
 		if (seat_definition->yaw_minimum != 0.0f || seat_definition->yaw_maximum != 0.0f)

@@ -1555,8 +1555,8 @@ void ai_communication_event(short communication_type, long subject_unit_index, l
 							(communication_team < NUMBER_OF_AI_COMMUNICATION_TEAMS));
 						match_assert(THIS_FILE, 1590,
 							(communication_priority > _ai_communication_priority_none) &&
-							(communication_priority < NUMBER_OF_AI_COMMUNICATION_PRIORITIES));			
-						
+							(communication_priority < NUMBER_OF_AI_COMMUNICATION_PRIORITIES));
+
 						sprintf(
 							classificationbuf,
 							"%s-%c%c%c%s",

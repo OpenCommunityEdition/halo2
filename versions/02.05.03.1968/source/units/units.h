@@ -2,61 +2,17 @@
 #define __UNITS_H__
 #pragma once
 
-#include "tag_files/string_ids.h"
+/* ---------- headers */
+
 #include "game/aim_assist.h"
 #include "objects/objects.h"
+#include "tag_files/string_ids.h"
 #include "units/unit_action_system.h"
 #include "units/unit_control.h"
 #include "units/unit_definitions.h"
 #include "units/unit_dialogue.h"
 
 /* ---------- constants */
-
-enum e_unit_messages
-{
-	_unit_message_none = NONE,
-	_unit_message_weapon_idle = 0,
-	_unit_message_weapon_primary_fire,
-	_unit_message_weapon_secondary_fire,
-	_unit_message_weapon_primary_misfire,
-	_unit_message_weapon_secondary_misfire,
-	_unit_message_weapon_light_on,
-	_unit_message_weapon_light_off,
-	_unit_message_weapon_reload_while_empty,
-	_unit_message_weapon_reload_while_full,
-	_unit_message_weapon_reload_continuous_enter,
-	_unit_message_weapon_reload_continuous_while_empty,
-	_unit_message_weapon_reload_continuous_while_full,
-	_unit_message_weapon_reload_continuous_exit,
-	_unit_message_weapon_charged,
-	_unit_message_weapon_overheating,
-	_unit_message_weapon_overheated_exit,
-	_unit_message_weapon_overheating_super_recoil,
-	_unit_message_melee,
-	_unit_message_put_away_primary,
-	_unit_message_put_away_secondary,
-	_unit_message_ready_primary,
-	_unit_message_ready_secondary,
-	_unit_message_ready_primary_overheated,
-	_unit_message_ready_secondary_overheated,
-	_unit_message_unready_primary,
-	_unit_message_unready_secondary,
-	_unit_message_throw_grenade,
-	_unit_message_throw_grenade_overheated,
-	_unit_message_melee_1sthit,
-	_unit_message_melee_1sthit2idle,
-	_unit_message_melee_2ndhit,
-	_unit_message_melee_2ndhit2idle,
-	_unit_message_melee_3rdhit,
-	_unit_message_melee_strike_1,
-	_unit_message_melee_strike_2,
-	_unit_message_melee_strike_3,
-	_unit_message_melee_strike_4,
-	_unit_message_melee_dash,
-	_unit_message_melee_lunge,
-	_unit_message_melee_dash_airborne,
-	_unit_message_melee_lunge_airborne
-};
 
 enum
 {
@@ -127,21 +83,6 @@ enum
 	NUMBER_OF_UNIT_ANIMATION_FLAGS
 };
 
-enum
-{
-	_unit_ping_none = 0,
-	_unit_ping_soft,
-	_unit_ping_hard,
-	_unit_ping_death_soft,
-	_unit_ping_death_feigned,
-	_unit_ping_death_airborne,
-	_unit_ping_death_flying,
-	_unit_ping_death_hard,
-	k_unit_ping_count,
-
-	_unit_ping_death = _unit_ping_death_soft
-};
-
 /* _unit_datum.cause_for_camo_regrowth */
 enum
 {
@@ -185,9 +126,19 @@ enum
 
 /* ---------- forward declarations */
 
-enum e_weapon_flags;
 enum string_id;
+struct animation;
+struct damage_data;
+struct location;
+struct real_matrix4x3;
+struct real_orientation;
+struct s_scenario_unit_datum;
 struct unit_control_data;
+struct unit_seat;
+union real_point3d;
+union real_rectangle2d;
+union real_vector2d;
+union real_vector3d;
 
 /* ---------- types */
 
@@ -335,22 +286,6 @@ struct s_scenario_unit_datum
 #define unit_get_desired_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.desired_weapon_index)
 #define user_index_from_unit_index(unit_index) (player_index_from_unit_index(unit_index) == NONE ? NONE : player_get(player_index_from_unit_index(unit_index))->user_index)
 
-/* ---------- forward declarations */
-
-struct object_placement_data;
-union real_argb_color;
-struct real_matrix4x3;
-union real_point3d;
-union real_rectangle2d;
-union real_vector2d;
-union real_vector3d;
-struct animation;
-struct damage_data;
-struct location;
-struct real_orientation;
-struct s_scenario_unit_datum;
-struct unit_seat;
-
 /* ---------- prototypes */
 
 void unit_place(long unit_index, s_scenario_unit_datum *scenario_unit);
@@ -401,7 +336,7 @@ short unit_add_grenade_type_to_inventory(long unit_index, short grenade_type, sh
 bool unit_add_equipment_to_inventory(long unit_index, long equipment_index, short mode);
 void unit_drop_current_equipment(long unit_index);
 void unit_delete_current_equipment(long unit_index);
-void unit_add_starting_profile_equipment(long, short, bool);
+void unit_add_starting_profile_equipment(long unit_index, short starting_profile_index, bool reset);
 void unit_delete_all_weapons(long unit_index);
 bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, short mode);
 bool unit_has_weapon_definition_index(long unit_index, long weapon_definition_index);
@@ -412,7 +347,7 @@ short unit_get_current_grenade_type(long unit_index);
 void unit_prepare_to_change_seats(long unit_index);
 void unit_handle_deleted_object(long unit_index, long deleted_object_index);
 void unit_handle_region_destroyed(long unit_index, short region_index, unsigned long region_damage_flags);
-void unit_cause_player_melee_damage(long, long);
+void unit_cause_player_melee_damage(long unit_index, long combo_index);
 void unit_set_mouth_aperture(long unit_index, real aperture);
 short unit_inventory_get_must_be_readied_weapon(long unit_index);
 bool unit_has_weapon_with_flag(long unit_index, long flag);
@@ -503,18 +438,10 @@ bool unit_flying_through_air(long unit_index);
 
 extern bool debug_player_melee_attack;
 extern bool debug_objects_unit_vectors;
-extern bool debug_boarding_force_enemy;
-extern bool debug_objects_unit_acceleration;
-extern bool debug_objects_unit_camera;
-extern bool debug_objects_unit_emotion;
 extern bool debug_objects_unit_firing;
-extern bool debug_objects_unit_lipsync;
-extern bool debug_objects_unit_lipsync_verbose;
 extern bool debug_objects_unit_mouth_apeture;
 extern bool debug_objects_unit_seats;
 extern bool debug_objects_unit_state;
-extern real debug_unit_active_camo_frequency_modulator;
-extern real debug_unit_active_camo_frequency_modulator_bias;
 extern bool debug_unit_all_animations;
 extern bool debug_unit_animations;
 extern bool debug_unit_illumination;

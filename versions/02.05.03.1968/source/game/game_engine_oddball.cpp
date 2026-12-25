@@ -212,7 +212,7 @@ static void create_the_ball(long ball_index)
 
 static real_point3d find_position_for_ball(long ball_index)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	real_point3d new_position;
 	long netgame_flag_index = NONE;
 

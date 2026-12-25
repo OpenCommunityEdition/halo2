@@ -75,7 +75,7 @@ void following_camera_new(following_camera *camera)
 void following_camera_deterministic(long unit_index, real_point3d *position, real_vector3d *forward)
 {
 	unit_datum const *unit = unit_get(unit_index);
-	struct unit_camera const *unit_camera = unit_camera_get(unit_index);
+	unit_camera const *unit_camera = unit_camera_get(unit_index);
 	real_vector3d offset;
 	real_vector2d forward2d;
 
@@ -124,7 +124,7 @@ static unit_camera *unit_camera_get(long unit_index)
 
 static void camera_track_splut(unit_camera const *camera, real pitch, real_vector3d *offset)
 {
-	struct unit_camera_track const *unit_camera_track = camera->unit_camera_tracks.count != 0
+	unit_camera_track const *unit_camera_track = camera->unit_camera_tracks.count != 0
 		? TAG_BLOCK_GET_ELEMENT(&camera->unit_camera_tracks, MIN(_unit_camera_track_loose, camera->unit_camera_tracks.count - 1), struct unit_camera_track)
 		: NULL;
 	long camera_track_index = unit_camera_track && unit_camera_track->track.index != NONE

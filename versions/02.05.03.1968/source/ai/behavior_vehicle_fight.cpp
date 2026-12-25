@@ -55,7 +55,7 @@ bool behavior_vehicle_fight_perform(long actor_index, behavior_state *data)
 	{
 		firing_position_ref current_position_index = actor->firing_positions.current_position_index;
 		firing_position_evaluation_context evaluation_context;
-		struct path_state path_state;
+		path_state path_state;
 		bool area_path_valid;
 		long previous_owner;
 
@@ -77,7 +77,7 @@ bool behavior_vehicle_fight_perform(long actor_index, behavior_state *data)
 		else if (!fp_ref_equals(new_firing_position_index, current_position_index))
 		{
 			vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);
-			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 			fight_state->firing_position_timer = (short)(vehicle_definition->vehicle.ai_movement_max_time * TICKS_PER_SECOND);
 		}
 	}

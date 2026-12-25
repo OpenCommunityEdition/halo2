@@ -29,7 +29,10 @@ enum
 
 /* ---------- forward declarations */
 
+struct collision_bsp;
 union real_argb_color;
+union real_point3d;
+union real_vector3d;
 
 /* ---------- types */
 
@@ -98,12 +101,6 @@ void render_debug_collision_vertex(collision_bsp const *bsp, long vertex_index, 
 void render_debug_collision_edge(collision_bsp const *bsp, long edge_index, real_matrix4x3 const *matrix, real_argb_color const *color);
 void render_debug_collision_surface(collision_bsp const *bsp, long surface_index, real_matrix4x3 const *matrix, real_argb_color const *color);
 void render_debug_collision_bsp(collision_bsp const *bsp, real_matrix4x3 const *matrix);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct collision_bsp;
-union real_point3d;
-union real_vector3d;
 
 void prefetch_node(collision_bsp const *bsp, long index);
 bool collision_bsp_test_pill_new(collision_bsp const *bsp, short breakable_surface_count, unsigned char const *breakable_surface_flags, real_point3d const *point, real_vector3d const *vector, real radius, real *t, real_vector3d *normal);

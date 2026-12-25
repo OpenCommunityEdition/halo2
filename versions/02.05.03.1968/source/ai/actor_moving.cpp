@@ -934,7 +934,7 @@ void actor_move_calculate_movement(long actor_index, real_vector3d const *desire
 	}
 	else
 	{
-	
+
 		if (actor->input.vehicle_driver_type > _actor_vehicle_driver_none)
 		{
 			vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);

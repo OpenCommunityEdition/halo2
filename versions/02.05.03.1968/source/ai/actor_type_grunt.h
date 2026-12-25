@@ -15,7 +15,7 @@ short behavior_scared_by_leader_next(long actor_index, behavior_state *data, beh
 long behavior_scared_by_leader_activate(long actor_index, behavior_state *data);
 void behavior_scared_by_leader_deactivate(long actor_index, behavior_state *data, joint_state_datum *jdata);
 bool behavior_scared_by_leader_perform(long actor_index, behavior_state *data, joint_state_datum *jdata);
-void behavior_scared_by_leader_update(long, behavior_state *, joint_state_datum *);
+void behavior_scared_by_leader_update(long actor_index, behavior_state *data, joint_state_datum *jdata);
 void behavior_scared_by_leader_control(long actor_index, behavior_state *data, joint_state_datum *jdata);
 short behavior_scared_by_leader_select_actors(long actor_index, long jindex, behavior_state *data, ai_information_data *information);
 

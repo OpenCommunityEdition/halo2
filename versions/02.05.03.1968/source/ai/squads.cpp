@@ -120,7 +120,7 @@ void squads_initialize(void)
 
 void squads_build_hierarchy(void)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	squad_group_datum *squad_group;
 	squad_datum *squad;
 	squad_group_datum *squad_group_parent;
@@ -165,7 +165,7 @@ void squads_build_hierarchy(void)
 			}
 			else
 			{
-				struct squad_group_definition *squad_group_definition = squad_group_definition_get(squad_group_index);
+				squad_group_definition *squad_group_definition = squad_group_definition_get(squad_group_index);
 				error(_error_silent, "AI ERROR: Found loop in parentage chain for squad group %s", squad_group_definition->name);
 				error(_error_silent, "Reverting to parent NONE");
 				squad_group->parent_index = NONE;
@@ -202,13 +202,13 @@ void squads_initialize_for_new_map(void)
 
 	for (short squad_index = 0; squad_index < scenario->ai_squads.count; squad_index++)
 	{
-		struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&scenario->ai_squads, squad_index, struct squad_definition);
+		squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&scenario->ai_squads, squad_index, struct squad_definition);
 		squad_new(squad_definition);
 	}
 
 	for (short squad_group_index = 0; squad_group_index < scenario->ai_squad_groups.count; squad_group_index++)
 	{
-		struct squad_group_definition *squad_group_definition = TAG_BLOCK_GET_ELEMENT(&scenario->ai_squad_groups, squad_group_index, struct squad_group_definition);
+		squad_group_definition *squad_group_definition = TAG_BLOCK_GET_ELEMENT(&scenario->ai_squad_groups, squad_group_index, struct squad_group_definition);
 		squad_group_new(squad_group_definition);
 	}
 
@@ -272,7 +272,7 @@ void squads_create_for_new_map(void)
 	squad_datum *squad;
 	while ((squad = squad_iterator_next(&iterator)) != NULL)
 	{
-		struct squad_definition *squad_definition = squad_definition_get(iterator.index);
+		squad_definition *squad_definition = squad_definition_get(iterator.index);
 		bool place = TEST_FLAG(squad_definition->flags, _squad_initially_placed_bit);
 		if (place)
 		{
@@ -285,7 +285,7 @@ short squad_placement_find_seat(long vehicle_index, short seat_type, short *num_
 {
 	short result = NONE;
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
-	struct vehicle_definition *vehicle_definition = (struct vehicle_definition *)tag_get(VEHICLE_DEFINITION_TAG, vehicle->definition_index);
+	vehicle_definition *vehicle_definition = (struct vehicle_definition *)tag_get(VEHICLE_DEFINITION_TAG, vehicle->definition_index);
 
 	for (short seat_index = 0; seat_index < vehicle_definition->unit.seats.count; seat_index++)
 	{
@@ -367,7 +367,7 @@ long squad_placement_find_vehicle(short vehicle_palette_index, short seat_type, 
 {
 	long result = NONE;
 	long current_vehicle_index = vehicle_list;
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 
 	match_assert(THIS_FILE, 0x3ac, vehicle_seat_index);
 	match_assert(THIS_FILE, 0x3ad, seat_type != _ai_placement_seat_preference_no_vehicle_bit);
@@ -424,7 +424,7 @@ void squad_create(long squad_index)
 {
 	if (ai_globals->ai_initialized_for_map)
 	{
-		struct squad_definition *squad_definition = squad_definition_get(squad_index);
+		squad_definition *squad_definition = squad_definition_get(squad_index);
 		long new_vehicle_list;
 		unsigned long unused_locations[1];
 		short placement_index;
@@ -467,7 +467,7 @@ void squad_create(long squad_index)
 				if (!BIT_VECTOR_TEST_FLAG(parents_visited, DATUM_INDEX_TO_ABSOLUTE_INDEX(parent_index)))
 				{
 					BIT_VECTOR_SET_FLAG(parents_visited, DATUM_INDEX_TO_ABSOLUTE_INDEX(parent_index), true);
-					struct squad_group_definition *squad_group_definition = squad_group_definition_get(parent_index);
+					squad_group_definition *squad_group_definition = squad_group_definition_get(parent_index);
 
 					if (squad_group_definition->initial_orders_index >= 0 && squad_group_definition->initial_orders_index < global_scenario_get()->ai_orders.count)
 					{
@@ -679,7 +679,7 @@ void squads_update_dirty_status(void)
 
 void squads_test_activation(void)
 {
-	struct structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure_bsp = global_structure_bsp_get();
 	unsigned long const *combined_player_pvs = players_get_combined_pvs();
 
 	squad_iterator iterator;
@@ -688,7 +688,7 @@ void squads_test_activation(void)
 	while ((squad = squad_iterator_next(&iterator)) != NULL)
 	{
 		bool squad_should_be_active = false;
-		struct squad_definition *squad_definition = squad_definition_get(iterator.index);
+		squad_definition *squad_definition = squad_definition_get(iterator.index);
 
 		if (squad_get_runtime_structure_bsp_reference_index(iterator.index) == NONE ||
 			squad_get_runtime_structure_bsp_reference_index(iterator.index) == global_structure_bsp_index)
@@ -710,7 +710,7 @@ void squads_test_activation(void)
 				squad_area_iterator_new(&area_iterator, (short)iterator.index, false);
 				while (squad_area_iterator_next(&area_iterator) != NONE && !squad_should_be_active)
 				{
-					struct zone_definition *zone_definition = zone_definition_get(area_iterator.zone_index);
+					zone_definition *zone_definition = zone_definition_get(area_iterator.zone_index);
 					area_definition *area = TAG_BLOCK_GET_ELEMENT(&zone_definition->areas, area_iterator.area_index, area_definition);
 					squad_should_be_active |= bit_vector_and(structure_bsp->clusters.count, combined_player_pvs, area->cluster_occupancy_bitvector, NULL);
 				}
@@ -738,7 +738,7 @@ void squads_test_activation(void)
 
 void squad_update_activation_cluster_bit_vector(long squad_index, bool update_actor_dormancy, long bit_vector_size, unsigned long const *active_area)
 {
-	struct structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure_bsp = global_structure_bsp_get();
 	squad_datum *squad = SQUAD_GET(squad_index);
 
 	match_assert(THIS_FILE, 0x5b7, structure_bsp->clusters.count <= bit_vector_size);
@@ -1478,8 +1478,8 @@ static long squad_place_actor(short squad_index, short starting_location_index)
 
 	if (starting_location_index != NONE)
 	{
-		struct scenario *scenario = global_scenario_get();
-		struct squad_definition *squad_definition = squad_definition_get(squad_index);
+		scenario *scenario = global_scenario_get();
+		squad_definition *squad_definition = squad_definition_get(squad_index);
 		actor_starting_location_definition *starting_location = TAG_BLOCK_GET_ELEMENT(&squad_definition->starting_locations, starting_location_index, actor_starting_location_definition);
 		short character_palette_index;
 
@@ -1503,7 +1503,7 @@ static long squad_place_actor(short squad_index, short starting_location_index)
 			if (palette_entry->index != NONE)
 			{
 				bool is_major = false;
-				struct character_definition *character_definition = (struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, palette_entry->index);
+				character_definition *character_definition = (struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, palette_entry->index);
 
 				if (character_definition->major_character_reference.index != NONE)
 				{
@@ -1567,7 +1567,7 @@ bool squad_consider_major_upgrade(short squad_index, real upgrade_chance)
 static short squad_get_actor_starting_location(long squad_index, unsigned long *unused_locations)
 {
 	short result = NONE;
-	struct squad_definition *squad_definition = squad_definition_get(squad_index);
+	squad_definition *squad_definition = squad_definition_get(squad_index);
 	short highest_preference_type = NONE;
 	short num_highest_preference_types = 0;
 	short unused_count = 0;
@@ -1637,7 +1637,7 @@ static short squad_get_actor_starting_location(long squad_index, unsigned long *
 
 static void squad_reset_starting_locations(short squad_index, unsigned long *unused_locations)
 {
-	struct squad_definition *squad_definition = squad_definition_get(squad_index);
+	squad_definition *squad_definition = squad_definition_get(squad_index);
 	csmemset(unused_locations, NONE, BIT_VECTOR_SIZE_IN_LONGS(squad_definition->starting_locations.count) * sizeof(unsigned long));
 }
 
@@ -2057,7 +2057,7 @@ void calculate_dynamic_areas(long squad_index, long order_index)
 		}
 		else
 		{
-			struct squad_definition *squad_definition = squad_definition_get(squad_index);
+			squad_definition *squad_definition = squad_definition_get(squad_index);
 			zone_definition *zone = zone_definition_get(squad_definition->initial_zone_index);
 			for (short area_index = 0; area_index < zone->areas.count && squad->num_dynamic_areas < MAXIMUM_DYNAMIC_AREAS_PER_SQUAD; area_index++)
 			{
@@ -2278,7 +2278,7 @@ void squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, b
 		}
 		else
 		{
-			struct squad_definition *squad_definition = squad_definition_get(squad_index);
+			squad_definition *squad_definition = squad_definition_get(squad_index);
 			iterator->zone_index = squad_definition->initial_zone_index;
 			if (squad_definition->initial_zone_index == NONE)
 			{
@@ -2473,7 +2473,7 @@ void squad_debug_print_orders(long squad_index, short new_order_index)
 
 void squad_group_debug_print_orders(long squad_group_index, short new_order_index)
 {
-	struct squad_group_definition *squad_group_definition = squad_group_definition_get(squad_group_index);
+	squad_group_definition *squad_group_definition = squad_group_definition_get(squad_group_index);
 	squad_group_datum *group = SQUAD_GROUP_GET(squad_group_index);
 	debug_print_orders(squad_group_definition->name, group->orders_index, new_order_index);
 }

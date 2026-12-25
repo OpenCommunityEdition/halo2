@@ -2,9 +2,11 @@
 #define __RENDER_MODELS_H__
 #pragma once
 
-#include "tag_files/string_ids.h"
+/* ---------- headers */
+
 #include "cseries/cseries.h"
 #include "math/real_math.h"
+#include "tag_files/string_ids.h"
 
 /* ---------- forward declarations */
 

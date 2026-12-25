@@ -271,4 +271,3 @@ static void wind_variance_get(real_point3d const *position, real_vector3d *wind,
 	wind->j *= scale;
 	wind->k *= scale;
 }
-

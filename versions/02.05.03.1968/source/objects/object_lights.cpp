@@ -851,7 +851,7 @@ long lights_get_static_light_count(void)
 bool light_build_render_geometry(long light_index, light_geometry *geometry, bool respect_game_engine)
 {
 	point_light const *light = light_get(light_index);
-	struct light_definition const *light_definition = light_definition_get(light->definition_index);
+	light_definition const *light_definition = light_definition_get(light->definition_index);
 	bool render_light = false;
 	bool allowed = true;
 
@@ -2162,7 +2162,7 @@ static void brighten_real_rgb_color(real_rgb_color *color, real fraction)
 
 static void light_update_bounding_sphere(long light_index)
 {
-	struct light_geometry light_geometry;
+	light_geometry light_geometry;
 	point_light *light = light_get(light_index);
 	light_definition const *definition = light_definition_get(light->definition_index);
 

@@ -102,6 +102,11 @@ enum
 		system_exit(NONE); \
 	}
 
+/* ---------- forward declarations */
+
+union real_point3d;
+union real_vector3d;
+
 /* ---------- types */
 
 struct observer_command
@@ -159,11 +164,6 @@ struct observer_result
 	real_vector3d up;
 	real horizontal_field_of_view;
 };
-
-/* ---------- forward declarations */
-
-union real_point3d;
-union real_vector3d;
 
 /* ---------- prototypes */
 

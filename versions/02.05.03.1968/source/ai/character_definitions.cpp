@@ -19,7 +19,7 @@ character_general_properties *character_definition_general_properties_get(long c
 
 	while (character_definition_index != NONE)
 	{
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->general.count > 0)
 		{
@@ -39,7 +39,7 @@ character_vitality_properties *character_definition_vitality_properties_get(long
 
 	while (character_definition_index != NONE)
 	{
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->vitality.count > 0)
 		{
@@ -59,7 +59,7 @@ character_perception_properties *character_definition_perception_properties_get(
 
 	while (character_definition_index != NONE)
 	{
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->perception.count > 0)
 		{
@@ -79,7 +79,7 @@ character_movement_properties *character_definition_movement_properties_get(long
 
 	while (character_definition_index != NONE)
 	{
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->movement.count > 0)
 		{
@@ -107,7 +107,7 @@ character_engage_properties *character_definition_engage_properties_get(long act
 			attitude = style->attitude;
 		}
 
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->engage.count > 0)
 		{
@@ -143,7 +143,7 @@ character_evasion_properties *character_definition_evasion_properties_get(long a
 			attitude = style->attitude;
 		}
 
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->evasion.count > 0)
 		{
@@ -179,7 +179,7 @@ character_cover_properties *character_definition_cover_properties_get(long actor
 			attitude = style->attitude;
 		}
 
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->cover.count > 0)
 		{
@@ -215,7 +215,7 @@ character_search_properties *character_definition_search_properties_get(long act
 			attitude = style->attitude;
 		}
 
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->search.count > 0)
 		{
@@ -251,7 +251,7 @@ character_presearch_properties *character_definition_presearch_properties_get(lo
 			attitude = style->attitude;
 		}
 
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->presearch.count > 0)
 		{
@@ -279,7 +279,7 @@ character_look_properties *character_definition_look_properties_get(long charact
 
 	while (character_definition_index != NONE)
 	{
-		struct character_definition *character_definition = character_definition_get(character_definition_index);
+		character_definition *character_definition = character_definition_get(character_definition_index);
 
 		if (character_definition->look.count > 0)
 		{
@@ -313,7 +313,7 @@ character_weapon_properties *character_weapon_properties_get(long actor_index, l
 	character_weapon_properties *result = NULL;
 	actor_datum *actor = actor_get(actor_index);
 	long character_definition_index = actor->meta.character_definition_index;
-	struct character_definition *character_definition = NULL;
+	character_definition *character_definition = NULL;
 
 	while (character_definition_index != NONE)
 	{
@@ -355,7 +355,7 @@ character_grenade_properties *actor_grenade_properties_get(long actor_index)
 character_grenade_properties *character_grenade_properties_get(long character_definition_index, short type)
 {
 	character_grenade_properties *result = NULL;
-	struct character_definition *character_definition = NULL;
+	character_definition *character_definition = NULL;
 
 	while (character_definition_index != NONE)
 	{

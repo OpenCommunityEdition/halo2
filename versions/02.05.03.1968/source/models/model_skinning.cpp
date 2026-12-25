@@ -353,4 +353,3 @@ static void real_matrix4x3_from_model_skinning_matrix(real_matrix4x3 *result, s_
 	result->position.z = matrix->z.l;
 	result->scale = 1.0f;
 }
-

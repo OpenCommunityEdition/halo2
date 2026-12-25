@@ -6,6 +6,11 @@
 
 #include "math/real_math.h"
 
+/* ---------- forward declarations */
+
+struct camera_control;
+struct observer_command;
+
 /* ---------- types */
 
 struct orbiting_camera
@@ -13,11 +18,6 @@ struct orbiting_camera
 	real_euler_angles2d orientation;
 	real distance;
 };
-
-/* ---------- forward declarations */
-
-struct camera_control;
-struct observer_command;
 
 /* ---------- prototypes */
 

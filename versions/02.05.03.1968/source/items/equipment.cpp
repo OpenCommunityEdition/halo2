@@ -35,7 +35,7 @@ void equipment_handle_pickup(long equipment_index)
 
 void equipment_definition_handle_pickup(long equipment_definition_index)
 {
-	struct equipment_definition const *equipment_definition = equipment_definition_get(equipment_definition_index);
+	equipment_definition const *equipment_definition = equipment_definition_get(equipment_definition_index);
 
 	if (equipment_definition->equipment.pickup_sound.index != NONE)
 	{

@@ -314,7 +314,7 @@ long actor_create_for_unit(
 		if (actor_index != NONE)
 		{
 			actor_datum *actor;
-			struct squad_definition *squad_definition;
+			squad_definition *squad_definition;
 			if (swarm)
 			{
 				bool success = actor_swarm_attach_unit(actor_index, unit_index);
@@ -418,12 +418,12 @@ long actor_place(
 	}
 	if (unit_index == NONE)
 	{
-		struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+		squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
 		error(_error_silent, "AI WARNING: cannot create unit for actor %s %s", tag_name_strip_path(tag_get_name(character_definition_index)), squad_definition->name);
 	}
 	if (unit_index != NONE)
 	{
-		struct squad_definition *squad_definition = squad_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+		squad_definition *squad_definition = squad_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
 		bool swarm = TEST_FLAG(general_properties->flags, _character_general_swarm_bit);
 		bool initially_braindead = false;
 		long weapon_palette_index = NONE;
@@ -529,7 +529,7 @@ void actor_attach_unit(
 		actor_input_update(actor_index);
 		if (actor->input.position.body_location.cluster_index == NONE)
 		{
-			struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), struct squad_definition);
+			squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), struct squad_definition);
 			error(_error_silent, "AI WARNING: Actor spawned outside the BSP in squad %s!", squad_definition->name);
 			object_delete(unit_index);
 		}
@@ -2068,7 +2068,7 @@ real actor_destination_tolerance(
 		if (actor->input.vehicle_index != NONE)
 		{
 			vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);
-			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 			tolerance = vehicle_definition->vehicle.ai_destination_radius;
 		}
 	}
@@ -2150,7 +2150,7 @@ void actor_input_update(
 		}
 		if (vehicle)
 		{
-			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 			actor->input.vehicle_gunner = false;
 			actor->input.vehicle_gunner_bombardment = false;
 			actor->input.vehicle_driver_type = _actor_vehicle_driver_none;
@@ -2275,7 +2275,7 @@ void actor_input_update(
 		if (actor->input.vehicle_gunner)
 		{
 			vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);
-			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 			if (TEST_FLAG(vehicle_definition->vehicle.flags, _vehicle_ai_weapon_cannot_rotate_bit))
 			{
 				unit_get_facing_vector(actor->meta.unit_index, &actor->input.aiming_vector);

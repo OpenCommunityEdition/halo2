@@ -2,10 +2,12 @@
 #define __MATERIALS_H__
 #pragma once
 
-#include "tag_files/string_ids.h"
+/* ---------- headers */
+
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "memory/static_arrays.h"
+#include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- forward declarations */

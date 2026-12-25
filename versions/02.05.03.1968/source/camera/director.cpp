@@ -805,7 +805,7 @@ static void director_process_variables(long user_index, long control_bits, real 
 	{
 		s_director_variable_definition const *variable_definition = &variables[variable_index];
 		s_director_variable_instance *debug_variable = &director->debug_variables[variable_index];
-		/* The original asks the first variable, not this one. */
+		/* an original bug: asks the first variable, not this one */
 		real scale = variables[0].has_hyper_scale ? director->debug_input_scale : 1.0f;
 		real velocity_scale = 1.0f - PIN(friction * director_globals.dtime, 0.0f, 1.0f);
 		bool negative = variable_definition->negative_bit != NONE && TEST_BIT(control_bits, variable_definition->negative_bit);

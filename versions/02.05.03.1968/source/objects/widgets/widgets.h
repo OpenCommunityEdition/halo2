@@ -34,12 +34,11 @@ enum
 
 /* ---------- forward declarations */
 
+struct render_animation;
+struct render_lighting;
 struct s_data_array;
 
 /* ---------- prototypes */
-
-struct render_animation;
-struct render_lighting;
 
 void widgets_initialize(void);
 void widgets_initialize_for_new_map(void);

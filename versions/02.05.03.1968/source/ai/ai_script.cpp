@@ -168,7 +168,7 @@ bool ai_index_from_string(scenario *scenario, char const *ai_string, long *ai_in
 			squad_index = squad_get_by_name(scenario, namebuf);
 			if (squad_index != NONE)
 			{
-				struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+				squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
 				for (short starting_location_index = 0; starting_location_index < squad_definition->starting_locations.count; starting_location_index++)
 				{
 					actor_starting_location_definition *starting_location = TAG_BLOCK_GET_ELEMENT(&squad_definition->starting_locations, starting_location_index, actor_starting_location_definition);
@@ -201,13 +201,13 @@ void ai_index_to_string(long ai_index, scenario *scenario, char *buffer, long bu
 		{
 		case _ai_index_squad:
 			{
-				struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(DATUM_INDEX_TO_ABSOLUTE_INDEX(ai_index)), struct squad_definition);
+				squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(DATUM_INDEX_TO_ABSOLUTE_INDEX(ai_index)), struct squad_definition);
 				_snprintf(buffer, bufsize, "%s", squad_definition->name);
 			}
 			break;
 		case _ai_index_squad_group:
 			{
-				struct squad_group_definition *squad_group_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squad_groups, DATUM_INDEX_TO_ABSOLUTE_INDEX(DATUM_INDEX_TO_ABSOLUTE_INDEX(ai_index)), struct squad_group_definition);
+				squad_group_definition *squad_group_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squad_groups, DATUM_INDEX_TO_ABSOLUTE_INDEX(DATUM_INDEX_TO_ABSOLUTE_INDEX(ai_index)), struct squad_group_definition);
 				_snprintf(buffer, bufsize, "%s", squad_group_definition->name);
 			}
 			break;
@@ -237,7 +237,7 @@ long ai_index_get_actor(long ai_index)
 		short squad_index = AI_INDEX_SQUAD_FROM_STARTING_LOCATION(ai_index);
 		if (squad_index >= 0 && squad_index < global_scenario_get()->ai_squads.count)
 		{
-			struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+			squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
 			short start_location_index = AI_INDEX_STARTING_LOCATION_INDEX(ai_index);
 			if (start_location_index >= 0 && start_location_index < squad_definition->starting_locations.count)
 			{
@@ -454,7 +454,7 @@ void ai_scripting_attach_unit(long unit_index, long ai_index)
 		long squad_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(ai_index);
 		if (squad_index >= 0 && squad_index < scenario->ai_squads.count)
 		{
-			struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+			squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
 			bool found_actor_variant = false;
 			if (squad_definition->character_palette_index != NONE)
 			{

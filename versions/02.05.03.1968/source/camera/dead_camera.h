@@ -7,6 +7,11 @@
 #include "cseries/cseries.h"
 #include "math/real_math.h"
 
+/* ---------- forward declarations */
+
+struct camera_control;
+struct observer_command;
+
 /* ---------- types */
 
 struct dead_camera
@@ -21,11 +26,6 @@ struct dead_camera
 	long unit_index;
 	real switch_timer;
 };
-
-/* ---------- forward declarations */
-
-struct camera_control;
-struct observer_command;
 
 /* ---------- prototypes */
 

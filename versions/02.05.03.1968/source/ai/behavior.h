@@ -239,7 +239,7 @@ void behavior_log_display(void);
 void behavior_log_reset(void);
 short behavior_index_by_name(char *name);
 short berserk_get_impulse(long actor_index, behavior_state *new_data);
-bool behavior_flee_setup(flee_state_data *, long, long, long, short);
+bool behavior_flee_setup(flee_state_data *flee_data, long actor_index, long flee_from_actor_index, long ticks, short panic_type);
 void behavior_vehicle_setup_impromptu(long vehicle_index, real attempt_distance, real continue_distance, vehicle_state_data *data);
 void behavior_formation_setup(long actor_index, short type, long ai_index, long point_ref, long point_ref_destination, formation_data *formation);
 

@@ -53,6 +53,10 @@ enum e_geometry_compression_flags
 	NUMBER_OF_GEOMETRY_COMPRESSION_FLAGS
 };
 
+/* ---------- forward declarations */
+
+union real_rgb_color;
+
 /* ---------- types */
 
 struct geometry_material_property
@@ -242,10 +246,6 @@ struct geometry_shadow_info
 
 	byte unknowna4[4];
 };
-
-/* ---------- forward declarations */
-
-union real_rgb_color;
 
 /* ---------- prototypes */
 

@@ -58,9 +58,6 @@ bool actor_combat_currently_firing_burst(long actor_index);
 void actor_combat_update(long actor_index);
 bool actor_combat_find_grenade_target(long actor_index, real_point3d const *grenade_target, long grenade_target_prop_index, long *grenade_ignore_object_index);
 bool actor_combat_plan_grenade_trajectory(long actor_index, short trajectory_type, real_point3d const *grenade_target, long grenade_target_prop_index, long grenade_ignore_object_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void actor_combat_fire_wildly(long actor_index, long fire_ticks);
 void actor_combat_disable_bursts(long actor_index, long disable_timer);
 

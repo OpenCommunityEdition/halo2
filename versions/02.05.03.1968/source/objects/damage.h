@@ -54,6 +54,12 @@ enum
 	NUMBER_OF_DAMAGE_PARTS
 };
 
+/* ---------- forward declarations */
+
+enum string_id;
+struct projectile_material_response_definition;
+union real_vector3d;
+
 /* ---------- types */
 
 struct damage_data
@@ -71,13 +77,8 @@ struct damage_data
 	real multiplier;
 	real material_effect_scale;
 	s_global_material_index global_material_index;
-	struct projectile_material_response_definition const *material_response;
+	projectile_material_response_definition const *material_response;
 };
-
-/* ---------- forward declarations */
-
-enum string_id;
-union real_vector3d;
 
 /* ---------- prototypes */
 

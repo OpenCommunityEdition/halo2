@@ -45,7 +45,7 @@ bool obstacles_add_disc(
 	real_point3d const *center,
 	real radius)
 {
-	struct disc *disc;
+	disc *disc;
 
 	match_assert(THIS_FILE, 112, obstacles->disc_count>=0 && obstacles->disc_count<=MAXIMUM_DISC_COUNT);
 	match_assert(THIS_FILE, 113, obstacles->obstacle_count>=0 && obstacles->obstacle_count<=obstacles->disc_count);
@@ -122,7 +122,7 @@ void obstacles_get_discs_in_sphere(
 
 		if (object->object.type == _object_type_machine)
 		{
-			struct machine_definition *machine_definition = machine_definition_get(object->definition_index);
+			machine_definition *machine_definition = machine_definition_get(object->definition_index);
 
 			if (!TEST_FLAG(machine_definition->machine.flags, _machine_is_pathfinding_obstacle_bit) ||
 				(TEST_FLAG(machine_definition->machine.flags, _machine_is_not_pathfinding_obstacle_when_open_bit) && ((machine_datum *)object)->device.position == 1.0f))
@@ -133,7 +133,7 @@ void obstacles_get_discs_in_sphere(
 
 		if (point_in_sphere(center, &object->object.bounding_sphere_center, (object->object.bounding_sphere_radius) + radius))
 		{
-			struct object_definition *object_definition = (struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+			object_definition *object_definition = (struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
 
 			if (TEST_FLAG(object_definition->object.flags, _object_not_pathfinding_obstacle_bit))
 			{
@@ -219,7 +219,7 @@ short obstacles_test_circle(
 	{
 		if (disc_index != ignore_disc_index)
 		{
-			struct disc const *disc = obstacles_get_disc(obstacles, disc_index);
+			disc const *disc = obstacles_get_disc(obstacles, disc_index);
 
 			if (point_in_circle(center, &disc->center, (disc->radius) + radius))
 			{
@@ -251,7 +251,7 @@ bool obstacles_test_pill(
 	{
 		if (disc_index != ignore_disc_index)
 		{
-			struct disc const *disc = obstacles_get_disc(obstacles, disc_index);
+			disc const *disc = obstacles_get_disc(obstacles, disc_index);
 			real disc_distance;
 
 			if (ignore_optional && TEST_FLAG(disc->flags, _disc_optional_bit))
@@ -320,7 +320,7 @@ void obstacles_disc_tangents(
 	real_vector2d direction;
 	real distance;
 	real const radius_epsilon = 1.0f / 256.0f;
-	struct disc const *disc = obstacles_get_disc(obstacles, disc_index);
+	disc const *disc = obstacles_get_disc(obstacles, disc_index);
 
 	vector_from_points2d(point, &disc->center, &direction);
 	distance = normalize2d(&direction);
@@ -389,7 +389,7 @@ void obstacles_disc_neighborhood(
 			{
 				if (!BIT_VECTOR_TEST_FLAG((unsigned long *)disc_flags, disc_index))
 				{
-					struct disc const *disc = obstacles_get_disc(obstacles, disc_index);
+					disc const *disc = obstacles_get_disc(obstacles, disc_index);
 
 					if (point_in_circle(&seed_disc->center, &disc->center, (radius + seed_disc->radius) + (radius + disc->radius)))
 					{
@@ -414,7 +414,7 @@ void obstacles_recompute(
 
 		for (disc_index = 0; disc_index < obstacles->disc_count; disc_index++)
 		{
-			struct disc *disc = &obstacles->discs[disc_index];
+			disc *disc = &obstacles->discs[disc_index];
 
 			disc->obstacle_index = NONE;
 		}
@@ -482,7 +482,7 @@ void render_debug_obstacles(
 
 	for (disc_index = 0; disc_index < obstacles->disc_count; disc_index++)
 	{
-		struct disc const *disc = obstacles_get_disc(obstacles, disc_index);
+		disc const *disc = obstacles_get_disc(obstacles, disc_index);
 		unsigned long flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit);
 		collision_result collision;
 		real_point3d point;

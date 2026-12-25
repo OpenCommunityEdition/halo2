@@ -41,7 +41,7 @@ void cheat_all_weapons(void);
 void cheat_all_powerups(void);
 void cheat_all_vehicles(void);
 void cheat_active_camouflage(void);
-void cheat_active_camouflage_by_user(long);
+void cheat_active_camouflage_by_user(long user_index);
 
 /* ---------- globals */
 

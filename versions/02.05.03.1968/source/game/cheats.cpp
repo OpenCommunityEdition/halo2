@@ -268,7 +268,7 @@ static void cheat_objects(s_game_globals_tag_reference const *references, short 
 
 		if (definition_index != NONE)
 		{
-			struct object_definition *object_definition = (struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, definition_index);
+			object_definition *object_definition = (struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, definition_index);
 
 			placed_radius = MAX(placed_radius, object_definition->object.bounding_radius + 1.5f);
 		}

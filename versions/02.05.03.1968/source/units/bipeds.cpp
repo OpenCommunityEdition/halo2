@@ -1229,7 +1229,7 @@ void biped_find_pathfinding_location(long biped_index, long *surface_index, long
 			else if (biped_verify_surface_reference(biped->biped.last_pathfinding_surface_index, biped->biped.last_pathfinding_object_index, biped->biped.last_pathfinding_bsp_reference))
 			{
 				real_point3d local_point = biped->biped.pathfinding_point;
-				struct collision_bsp const *collision_bsp = NULL;
+				collision_bsp const *collision_bsp = NULL;
 				real_matrix4x3 inverse_matrix;
 				real_matrix4x3 const *matrix = NULL;
 
@@ -3134,7 +3134,7 @@ static void biped_update_physics(long biped_index, biped_physics *physics)
 		physics->stick_surface_index = NONE;
 		if (!collision_count && physics->existing_support_surface_index != NONE)
 		{
-			struct collision_bsp *collision_bsp = global_collision_bsp_get();
+			collision_bsp *collision_bsp = global_collision_bsp_get();
 			long stick_surface_index = NONE;
 			real_point3d original_plane_point;
 			real_plane3d original_plane;
@@ -3530,7 +3530,7 @@ static void biped_try_to_make_footsteps(long biped_index)
 
 	if (biped->object.animation.valid())
 	{
-		struct animation const *animation = biped->object.animation.get_animation();
+		animation const *animation = biped->object.animation.get_animation();
 
 		if (is_turning)
 		{
@@ -3619,7 +3619,7 @@ static void biped_make_footstep(long biped_index, short event_index, short conta
 static void biped_find_nearby_support_surface(long biped_index)
 {
 	biped_datum *biped = biped_get(biped_index);
-	struct collision_bsp *collision_bsp = global_collision_bsp_get();
+	collision_bsp *collision_bsp = global_collision_bsp_get();
 	collision_bsp_test_sphere_result sphere_test_result;
 	real_point3d center;
 	real height;

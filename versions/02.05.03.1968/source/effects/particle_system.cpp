@@ -41,7 +41,6 @@ static void particle_system_render_opaque(long shader_index, long scene_type, lo
 
 /* ---------- globals */
 
-
 s_data_array *c_particle_system::g_particle_system_data_array = NULL;
 
 bool render_debug_emitters = false;

@@ -99,7 +99,7 @@ void game_options_new(game_options *options);
 void game_initialize_for_new_map(game_options const *options);
 void game_dispose_from_old_map(void);
 void game_create_objects(void);
-void game_create_players(unsigned short, network_player *);
+void game_create_players(word local_machine_index, network_player *network_players);
 void game_initialize(void);
 void game_dispose(void);
 void game_frame(real dt);
@@ -109,13 +109,6 @@ bool game_coop_allow_respawn(void);
 short game_difficulty_level_get_ignore_easy(void);
 void game_lost(void);
 void game_tick(void);
-
-/* ---------- globals */
-
-extern char const *global_campaign_difficulty_level_names[];
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void telnet_console_initialize(void);
 void telnet_console_dispose(void);
 void remove_quitting_players_from_game(void);
@@ -123,5 +116,9 @@ void game_initial_pulse(void);
 void game_set_players_are_double_speed(bool players_are_double_speed);
 bool game_players_are_double_speed(void);
 long game_coop_player_count(void);
+
+/* ---------- globals */
+
+extern char const *global_campaign_difficulty_level_names[];
 
 #endif // __GAME_H__

@@ -44,9 +44,9 @@ enum
 	MAXIMUM_FLAGS_PER_MAP = 2,
 };
 
-#define FLAG_RENDER_CATCH_UP_UPDATE_THRESHOLD 5			
-#define FLAG_RENDER_CATCH_UP_DT 5.0f						
-#define FLAG_VERTEX_RADIUS 0.02f						
+#define FLAG_RENDER_CATCH_UP_UPDATE_THRESHOLD 5
+#define FLAG_RENDER_CATCH_UP_DT 5.0f
+#define FLAG_VERTEX_RADIUS 0.02f
 
 /* ---------- macros */
 

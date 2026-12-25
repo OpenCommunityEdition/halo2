@@ -150,7 +150,7 @@ static short king_engine_hills[MAXIMUM_KING_HILLS];
 
 static bool king_engine_initialize_for_new_map(void)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	short netgame_flag_index;
 
 	csmemset(&king_globals, 0, sizeof(king_globals));
@@ -199,7 +199,7 @@ static bool king_engine_initialize_for_new_map(void)
 
 static void find_hill(void)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	long hill_flag_indicies[MAXIMUM_HILL_POINTS];
 	real_point2d hill_points_2d[MAXIMUM_HILL_POINTS];
 	real_point3d hill_points_3d[MAXIMUM_HILL_POINTS];

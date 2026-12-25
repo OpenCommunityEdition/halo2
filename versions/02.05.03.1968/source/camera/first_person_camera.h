@@ -7,6 +7,11 @@
 #include "cseries/cseries.h"
 #include "math/real_math.h"
 
+/* ---------- forward declarations */
+
+struct camera_control;
+struct observer_command;
+
 /* ---------- types */
 
 struct first_person_camera
@@ -14,11 +19,6 @@ struct first_person_camera
 	real last_field_of_view;
 	real unknown4; /* set to 0, never read */
 };
-
-/* ---------- forward declarations */
-
-struct camera_control;
-struct observer_command;
 
 /* ---------- prototypes */
 

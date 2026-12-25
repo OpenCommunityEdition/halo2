@@ -33,10 +33,10 @@ static void heap_down(obstacle_path *path, short heap_index);
 static bool heap_insert(obstacle_path *path, short step_index);
 static short heap_remove(obstacle_path *path);
 static short path_add_step(obstacle_path *path, real_point2d const *point, long sector_index, short obstacle_index, bool obstacle_direction_index, real previous_distance, short previous_step_index);
-static void path_new(obstacle_path *path, struct obstacles const *obstacles, structure_bsp const *structure, bool ignore_broken_surfaces, real radius, real_point2d const *start, long start_sector_index, real_point2d const *goal, long goal_sector_index, bool finishing_path, bool ignore_optional);
+static void path_new(obstacle_path *path, obstacles const *obstacles, structure_bsp const *structure, bool ignore_broken_surfaces, real radius, real_point2d const *start, long start_sector_index, real_point2d const *goal, long goal_sector_index, bool finishing_path, bool ignore_optional);
 static void path_add_steps(pathfinding_data const *pf_data, obstacle_path *path, short step_index, short seed_disc_index);
 static bool path_iterate(pathfinding_data const *pf_data, obstacle_path *path);
-static bool path_find(pathfinding_data const *pf_data, obstacle_path *path, bool ignore_broken_surfaces, struct obstacles const *obstacles, real radius, real_point2d const *start, long start_sector_index, real_point2d const *goal, long goal_sector_index, bool finishing_path, bool ignore_optional);
+static bool path_find(pathfinding_data const *pf_data, obstacle_path *path, bool ignore_broken_surfaces, obstacles const *obstacles, real radius, real_point2d const *start, long start_sector_index, real_point2d const *goal, long goal_sector_index, bool finishing_path, bool ignore_optional);
 
 /* ---------- globals */
 
@@ -91,7 +91,7 @@ inline short heap_right_index(short heap_index)
 
 inline real heap_cost(obstacle_path *path, short heap_index)
 {
-	struct step *step = path_get_step(path, path_get_step_index(path, heap_index));
+	step *step = path_get_step(path, path_get_step_index(path, heap_index));
 
 	return step->total_distance;
 }
@@ -295,7 +295,7 @@ static short path_add_step(
 		if (allow_step)
 		{
 			step_index = path->step_count++;
-			struct step *step = path_get_step(path, step_index);
+			step *step = path_get_step(path, step_index);
 
 			step->point = *point;
 			step->sector_index = sector_index;
@@ -362,7 +362,7 @@ static void path_new(
 
 	for (short c = 0; c < obstacles->disc_count; c++)
 	{
-		struct disc *disc = (struct disc *)&obstacles->discs[c];
+		disc *disc = (struct disc *)&obstacles->discs[c];
 
 		if (distance2d(goal, &disc->center) < radius + disc->radius)
 		{
@@ -377,7 +377,7 @@ static void path_add_steps(
 	short step_index,
 	short seed_disc_index)
 {
-	struct step *step = path_get_step(path, step_index);
+	step *step = path_get_step(path, step_index);
 	byte visited_disc_flags[MAXIMUM_DISC_COUNT / CHAR_BITS];
 	short stack[MAXIMUM_DISC_COUNT];
 	short stack_top = 0;
@@ -397,7 +397,7 @@ static void path_add_steps(
 		short obstacle_index = obstacle_from_disc(path->obstacles, disc_index);
 		real_vector2d direction[2];
 		real tangent_distance;
-		struct disc const *disc;
+		disc const *disc;
 
 		obstacles_disc_tangents(path->obstacles, disc_index, &step->point, path->radius, &direction[0], &direction[1], &tangent_distance);
 
@@ -530,7 +530,7 @@ static bool path_iterate(pathfinding_data const *pf_data, obstacle_path *path)
 	if (step_index != NONE)
 	{
 		pathfinding_test_pill2d_result path_result;
-		struct step *step = path_get_step(path, step_index);
+		step *step = path_get_step(path, step_index);
 		bool first_step = step->previous_step_index == NONE;
 
 		pathfinding_test_pill2d(
@@ -676,8 +676,8 @@ bool path_avoid_obstacles(
 		long start_sector_index;
 		bool avoidance_success;
 
-		struct obstacles *obstacles = &local_obstacles;
-		struct obstacle_path *obstacle_path = &local_obstacle_path;
+		obstacles *obstacles = &local_obstacles;
+		obstacle_path *obstacle_path = &local_obstacle_path;
 		bool final_step = input_step_index == input_step_count - 1;
 		bool finishing_path = final_step && *steps_finish_path;
 
@@ -912,7 +912,7 @@ void render_debug_obstacle_path(void)
 
 			if (input_key_is_down(_key_i))
 			{
-				struct scenario *scenario = global_scenario_get();
+				scenario *scenario = global_scenario_get();
 
 				if (global_structure_bsp_index < scenario->ai_pathfinding_data.count)
 				{
@@ -939,7 +939,7 @@ void render_debug_path(obstacle_path const *path)
 
 		while (step_index != NONE)
 		{
-			struct step *step = path_get_step((obstacle_path *)path, step_index);
+			step *step = path_get_step((obstacle_path *)path, step_index);
 
 			BIT_VECTOR_SET_FLAG((unsigned long *)goal_step_flags, step_index, true);
 			step_index = step->previous_step_index;
@@ -947,7 +947,7 @@ void render_debug_path(obstacle_path const *path)
 
 		for (short step_index = 0; step_index < path->step_count; step_index++)
 		{
-			struct step *step = path_get_step((obstacle_path *)path, step_index);
+			step *step = path_get_step((obstacle_path *)path, step_index);
 
 			if (step->previous_step_index != NONE)
 			{

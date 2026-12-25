@@ -898,7 +898,7 @@ short clump_consider_object(long object_index, clump_datum *clump, short existin
 				break;
 			case _object_type_projectile:
 				{
-					struct projectile_definition *projectile_definition = projectile_definition_get(object->definition_index);
+					projectile_definition *projectile_definition = projectile_definition_get(object->definition_index);
 					if (projectile_definition->projectile.danger_radius > 0.0f)
 					{
 						projectile_datum *projectile = (projectile_datum *)object;

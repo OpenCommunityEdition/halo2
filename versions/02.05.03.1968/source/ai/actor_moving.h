@@ -23,11 +23,10 @@ struct obstacles;
 struct path_collision_result;
 struct path_input;
 struct path_state;
-
-/* ---------- prototypes */
-
 union real_point2d;
 union real_vector2d;
+
+/* ---------- prototypes */
 
 void actor_destination_update(long actor_index);
 bool actor_test_destination(long actor_index);

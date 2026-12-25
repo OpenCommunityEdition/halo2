@@ -6,6 +6,10 @@
 
 #include "memory/data.h"
 
+/* ---------- forward declarations */
+
+struct s_data_array;
+
 /* ---------- types */
 
 struct data_reference
@@ -14,10 +18,6 @@ struct data_reference
 	long datum_index;
 	long next_reference_index;
 };
-
-/* ---------- forward declarations */
-
-struct s_data_array;
 
 /* ---------- prototypes */
 

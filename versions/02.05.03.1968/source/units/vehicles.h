@@ -42,12 +42,9 @@ enum
 
 /* ---------- forward declarations */
 
-enum string_id;
-struct object_placement_data;
 struct real_orientation;
 struct status_line;
 union real_point3d;
-union real_rectangle3d;
 union real_vector3d;
 
 /* ---------- types */

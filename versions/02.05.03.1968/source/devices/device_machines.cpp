@@ -190,7 +190,7 @@ bool machine_update(long machine_index)
 			long biped_indices[k_maximum_objects_per_map];
 			short object_index;
 			short biped_count = objects_in_sphere(FLAG(_object_class_collideable), _object_mask_biped, &machine->object.location, &machine->object.bounding_sphere_center, machine->object.bounding_sphere_radius, biped_indices, NUMBEROF(biped_indices));
-			
+
 			for (object_index = 0; object_index < biped_count; object_index++)
 			{
 				long biped_index = biped_indices[object_index];
@@ -231,4 +231,3 @@ void machine_try_to_open_with_damage(long machine_index)
 		device_set_actual_position(machine_index, 1.0f);
 	}
 }
-

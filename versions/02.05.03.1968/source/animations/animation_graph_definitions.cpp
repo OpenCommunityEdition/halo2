@@ -435,7 +435,7 @@ bool c_animation2_rig_definition::build_model_mapping_table(long model_index, lo
 
 		for (long animation_graph_node_index = 0; animation_graph_node_index < m_nodes.count; animation_graph_node_index++)
 		{
-			struct animation_graph_node const *animation_graph_node = get_node(animation_graph_node_index);
+			animation_graph_node const *animation_graph_node = get_node(animation_graph_node_index);
 
 			if (model_node->name.m_id == animation_graph_node->name.m_id)
 			{

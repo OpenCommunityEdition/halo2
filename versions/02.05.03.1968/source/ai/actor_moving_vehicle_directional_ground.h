@@ -7,9 +7,11 @@
 #include "cseries/cseries.h"
 #include "math/real_math.h"
 
-/* ---------- prototypes */
+/* ---------- forward declarations */
 
 union real_vector3d;
+
+/* ---------- prototypes */
 
 void actor_move_calculate_directional_ground_movement(long actor_index, real_vector3d const *desired_movement_vector, real_vector3d *desired_facing_vector, short *desired_facing_direction, real_vector3d *desired_throttle, bool *movement_thwarted, bool *movement_complete);
 void debug_warthog_turn_info(long actor_index);

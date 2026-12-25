@@ -216,7 +216,7 @@ bool actor_action_find_escape_from_danger(long actor_index, short *escape_direct
 {
 	actor_datum *actor = actor_get(actor_index);
 	unit_datum *unit = unit_get(actor->meta.unit_index);
-	struct unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 	bool can_escape = false;
 	bool escape_is_ledge = false;
 	short escape_direction = NONE;
@@ -377,7 +377,7 @@ bool actor_action_try_to_evade(long actor_index)
 		actor->target.target_prop_index != NONE)
 	{
 		unit_datum *unit = unit_get(actor->meta.unit_index);
-		struct unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+		unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 		prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
 		prop_view *view = prop_view_get(pref);
 

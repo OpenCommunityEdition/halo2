@@ -6,6 +6,11 @@
 
 #include "math/real_math.h"
 
+/* ---------- forward declarations */
+
+struct camera_control;
+struct observer_command;
+
 /* ---------- types */
 
 struct flying_camera
@@ -15,11 +20,6 @@ struct flying_camera
 	real roll;
 	real field_of_view;
 };
-
-/* ---------- forward declarations */
-
-struct camera_control;
-struct observer_command;
 
 /* ---------- prototypes */
 

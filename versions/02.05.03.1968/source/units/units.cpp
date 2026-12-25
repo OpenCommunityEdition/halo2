@@ -1228,7 +1228,7 @@ static void unit_verify_vectors(long unit_index, char const *debugstring)
 		error(_error_silent, "  looking vector %f %f %f velocity %f %f %f",
 			unit->unit.looking_vector.i, unit->unit.looking_vector.j, unit->unit.looking_vector.k,
 			unit->unit.looking_velocity.i, unit->unit.looking_velocity.j, unit->unit.looking_velocity.k);
-		
+
 		error(_error_silent, "  warning, hex dump follows...");
 
 		error(_error_silent, "  object: pos %08X %08X %08X, fwd %08X %08X %08X, up %08X %08X %08X",

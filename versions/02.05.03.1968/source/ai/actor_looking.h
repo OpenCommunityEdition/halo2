@@ -59,9 +59,6 @@ bool find_new_random_vector(long actor_index, bool major, bool aiming, direction
 void actor_look_update(long actor_index);
 bool aiming_at_target(long actor_index);
 bool looking_at_target(long actor_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 bool actor_look_secondary(long actor_index, short type, short priority, direction_specification *direction);
 void actor_look_secondary_stop(long actor_index);
 real idle_time_get(long actor_index, bool major, bool aiming);

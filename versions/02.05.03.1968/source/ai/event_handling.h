@@ -30,6 +30,10 @@ enum e_sound_type
 	NUMBER_OF_SOUND_TYPES
 };
 
+/* ---------- forward declarations */
+
+struct location;
+
 /* ---------- types */
 
 struct ai_spatial_effect
@@ -49,10 +53,6 @@ struct ai_sound_data
 		ai_information_data comm;
 	};
 };
-
-/* ---------- forward declarations */
-
-struct location;
 
 /* ---------- prototypes/EVENT_HANDLING.CPP */
 

@@ -77,10 +77,10 @@ struct large_bsp2d_node
 
 struct collision_bsp
 {
-	struct bsp3d bsp3d;
+	bsp3d bsp3d;
 	tag_block leaves;
 	tag_block bsp2d_references;
-	struct bsp2d bsp2d;
+	bsp2d bsp2d;
 	tag_block surfaces;
 	tag_block edges;
 	tag_block vertices;

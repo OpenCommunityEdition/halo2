@@ -158,7 +158,6 @@ void breakable_surface_damage(short breakable_surface_index, damage_data const *
 
 			if (material && material->breakable_surface.index != NONE)
 			{
-				// breakable_surface = breakable_surface_get(material->breakable_surface.index);
 			}
 
 			if (material && breakable_surface && breakable_surface->maximum_vitality > 0.0f)

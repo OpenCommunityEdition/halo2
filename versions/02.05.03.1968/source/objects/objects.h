@@ -2,7 +2,8 @@
 #define __OBJECTS_H__
 #pragma once
 
-#include "tag_files/string_ids.h"
+/* ---------- headers */
+
 #include "cseries/cseries.h"
 #include "animations/animation_navigator.h"
 #include "math/real_math.h"
@@ -11,6 +12,7 @@
 #include "objects/object_types.h"
 #include "saved_games/player_profile.h"
 #include "scenario/scenario.h"
+#include "tag_files/string_ids.h"
 
 /* ---------- constants */
 

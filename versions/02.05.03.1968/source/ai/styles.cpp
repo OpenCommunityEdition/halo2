@@ -77,7 +77,7 @@ style_definition *actor_get_style(long actor_index)
 
 long style_get_by_name(char *style_name)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	long result = NONE;
 
 	for (short palette_index = 0; palette_index < scenario->ai_style_palette.count; palette_index++)

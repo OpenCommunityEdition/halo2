@@ -264,7 +264,7 @@ bool actor_executing(long actor_index, short behavior_index)
 	return result;
 }
 
-short construct_child_list(child_entry **output_children, struct custom_child_list *custom_child_list, child_entry *default_children, short number_of_default_children)
+short construct_child_list(child_entry **output_children, custom_child_list *custom_child_list, child_entry *default_children, short number_of_default_children)
 {
 	short number_of_children = 0;
 	short custom_child_index = 0;

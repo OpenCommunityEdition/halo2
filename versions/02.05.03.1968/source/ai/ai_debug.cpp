@@ -884,7 +884,7 @@ static void ai_debug_render_actor(long actor_index, bool render_exclusive, long 
 
 		path_debug_storage *path = ai_debug_get_last_path(actor_index);
 		unit_datum *unit = NULL;
-		struct unit_definition *unit_definition = NULL;
+		unit_definition *unit_definition = NULL;
 
 		if (actor->meta.unit_index != NONE)
 		{
@@ -1613,7 +1613,7 @@ static void ai_debug_render_actor(long actor_index, bool render_exclusive, long 
 
 		if (ai_debug.render_pursuit)
 		{
-			struct pursuit_location *pursuit_location = actor_get_pursuit_location(actor_index);
+			pursuit_location *pursuit_location = actor_get_pursuit_location(actor_index);
 			if (pursuit_location != NULL)
 			{
 				if (pursuit_location->type == _pursuit_location_target && actor->target.target_prop_index != NONE)
@@ -2902,7 +2902,7 @@ static void ai_debug_render_path_line(real_point3d const *start_point, short ste
 	}
 }
 
-static void ai_debug_render_path_nodes(struct path_state *path_state, bool bsp_access_allowed, bool render_all_nodes, bool render_polygons, bool render_costs, bool render_closest)
+static void ai_debug_render_path_nodes(path_state *path_state, bool bsp_access_allowed, bool render_all_nodes, bool render_polygons, bool render_costs, bool render_closest)
 {
 	real_argb_color const *polygon_color = render_polygons ? global_real_argb_purple : NULL;
 	real_argb_color const *cost_color = render_costs ? global_real_argb_white : NULL;
@@ -3020,7 +3020,7 @@ static void ai_debug_render_path_nodes(struct path_state *path_state, bool bsp_a
 
 static void ai_debug_render_sector(pathfinding_data const *pf_data, long sector_index, real offset, real_argb_color const *color)
 {
-	struct sector *sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, struct sector);
+	sector *sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, struct sector);
 	long link_index = sector->first_link_index;
 
 	do
@@ -4378,7 +4378,7 @@ static void ai_debug_render_non_walkable_sectors(void)
 
 	for (long sector_index = 0; sector_index < pf_data->sectors.count; sector_index++)
 	{
-		struct sector *sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, struct sector);
+		sector *sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, struct sector);
 		if (TEST_BIT(sector->flags, _sector_floor) && !TEST_BIT(sector->flags, _sector_walkable))
 		{
 			sector_render_debug(sector_index, pf_data, global_real_argb_red);

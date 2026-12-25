@@ -11,11 +11,10 @@
 
 struct obstacles;
 struct obstacles_test_pill_result;
-
-/* ---------- prototypes */
-
 union real_point3d;
 union real_vector3d;
+
+/* ---------- prototypes */
 
 void obstacles_new(obstacles *obstacles);
 bool obstacles_add_disc(obstacles *obstacles, long object_index, short flags, real_point3d const *center, real radius);
@@ -25,9 +24,6 @@ bool obstacles_test_pill(obstacles const *obstacles, short ignore_disc_index, re
 void obstacles_disc_tangents(obstacles const *obstacles, short disc_index, real_point2d const *point, real radius, real_vector2d *right_direction, real_vector2d *left_direction, real *tangent_distance);
 void obstacles_recompute(obstacles *obstacles, real radius);
 void render_debug_obstacles(obstacles const *obstacles, real radius);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void obstacles_disc_neighborhood(obstacles const *obstacles, real radius, short seed_disc_index, unsigned char *disc_flags);
 
 #endif // __PATH_OBSTACLES_H__

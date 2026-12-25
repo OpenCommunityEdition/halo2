@@ -200,7 +200,7 @@ void antennas_update(real dt)
 	for (antenna_index = data_next_index(antenna_data, NONE); antenna_index != NONE; antenna_index = data_next_index(antenna_data, antenna_index))
 	{
 		antenna_datum *antenna = antenna_get(antenna_index);
-		struct antenna_definition *antenna_definition = antenna_definition_get(antenna->definition_index);
+		antenna_definition *antenna_definition = antenna_definition_get(antenna->definition_index);
 
 		if (!antenna->error)
 		{

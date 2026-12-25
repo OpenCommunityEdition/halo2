@@ -43,7 +43,6 @@ enum
 
 /* ---------- forward declarations */
 
-enum string_id;
 struct cluster_partition;
 struct s_data_array;
 struct s_scenario_light;

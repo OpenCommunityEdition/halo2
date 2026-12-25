@@ -137,7 +137,7 @@ static race_globals_type race_globals;
 
 void race_flags_make_unique(void)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	unsigned long used_flags = 0;
 	short netgame_flag_index;
 
@@ -175,7 +175,7 @@ void race_flags_make_unique(void)
 static bool race_engine_initialize_for_new_map(void)
 {
 	long first_flag = MAXIMUM_RACE_FLAGS;
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	long flag_index;
 
 	race_flags_make_unique();
@@ -243,7 +243,7 @@ static void race_engine_game_ending(void)
 
 static void race_engine_game_starting(void)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 
 	for (long flag_index = 0; flag_index < scenario->netgame_flags.count; flag_index++)
 	{
@@ -282,7 +282,7 @@ static long new_rally_flag(long old_flag)
 {
 	long new_flag = NONE;
 	long netgame_flag_index;
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	long count = count_bits_32(race_globals.lap_completed_value);
 
 	if (old_flag != NONE)
@@ -349,7 +349,7 @@ static void race_engine_player_update(long player_index)
 
 static void race_touch_flag(long player_index, long netgame_flag_index)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	scenario_netgame_flag *netgame_flag = TAG_BLOCK_GET_ELEMENT(&scenario->netgame_flags, netgame_flag_index, scenario_netgame_flag);
 	long team_index = netgame_flag->team_index;
 
@@ -601,7 +601,7 @@ static void delete_all_vehicles(void)
 
 static void create_race_vehicles(void)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	long vehicles[MAXIMUM_SPAWNED_RACE_VEHICLES] = { NONE };
 	c_data_iterator<player_datum> iterator;
 	long flag_count = 0;
@@ -660,7 +660,7 @@ static long find_closest_vehicle(real_point3d const *point, long *ignore_these, 
 	real closest_dist = 1000000.0f;
 	long closest_vehicle = NONE;
 	long ignore_index;
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	long netgame_flag_index;
 
 	for (netgame_flag_index = 0; netgame_flag_index < scenario->netgame_flags.count; netgame_flag_index++)
@@ -1046,7 +1046,7 @@ static long race_engine_did_player_win(long player_index)
 
 static real race_engine_starting_location_rating(long player_index, scenario_player *starting_location)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 	real rating = 1.0f;
 
 	if (game_engine_get_variant()->game_engine_variant.race.race_type == _race_type_normal)

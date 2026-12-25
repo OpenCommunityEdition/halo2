@@ -627,7 +627,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short stimulus, ac
 
 		if (prop_unit != NULL && prop_unit->object.type == _object_type_biped)
 		{
-			struct biped_definition *biped_definition = biped_definition_get(prop_unit->definition_index);
+			biped_definition *biped_definition = biped_definition_get(prop_unit->definition_index);
 
 			state->flying = TEST_FLAG(biped_definition->biped.flags, _biped_flying_bit);
 		}

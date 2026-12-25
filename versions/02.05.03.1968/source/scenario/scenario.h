@@ -78,6 +78,20 @@ enum
 #define scenario_get_game_globals() (::global_game_globals)
 #endif
 
+/* ---------- forward declarations */
+
+struct _iobuf;
+struct material_definition;
+struct render_fog;
+struct sky;
+struct sound_environment;
+struct bsp3d;
+struct collision_bsp;
+union real_rgb_color;
+struct s_game_globals;
+struct structure_bsp;
+struct structure_lightmap;
+
 /* ---------- types */
 
 struct location
@@ -372,20 +386,6 @@ struct scenario_netgame_equipment
 	tag_reference item_collection;
 	long unused2[12];
 };
-
-/* ---------- forward declarations */
-
-struct _iobuf;
-struct material_definition;
-struct render_fog;
-struct sky;
-struct sound_environment;
-struct bsp3d;
-struct collision_bsp;
-union real_rgb_color;
-struct s_game_globals;
-struct structure_bsp;
-struct structure_lightmap;
 
 /* ---------- prototypes */
 

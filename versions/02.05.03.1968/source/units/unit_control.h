@@ -58,20 +58,7 @@ enum e_unit_aiming_speed
 	k_unit_aiming_speeds_count = NUMBER_OF_UNIT_AIMING_SPEEDS
 };
 
-enum e_unit_weapon_set
-{
-	_unit_weapon_set_primary = 0,
-	_unit_weapon_set_secondary,
-	k_unit_weapon_set_count
-};
-
-/* ---------- structures */
-
-struct s_unit_weapon_set
-{
-	short set_identifier;
-	char weapon_indices[k_unit_weapon_set_count];
-};
+/* ---------- types */
 
 struct unit_control_data
 {

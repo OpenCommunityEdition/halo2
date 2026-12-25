@@ -50,7 +50,6 @@ enum e_contact_point
 /* ---------- forward declarations */
 
 enum string_id;
-struct animation;
 struct object_placement_data;
 struct real_matrix4x3;
 struct real_orientation;

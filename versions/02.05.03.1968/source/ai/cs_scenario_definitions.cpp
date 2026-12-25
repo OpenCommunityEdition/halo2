@@ -10,7 +10,7 @@
 
 short cs_point_set_index_by_name(char const *name)
 {
-	struct scenario *global_scenario = global_scenario_get();
+	scenario *global_scenario = global_scenario_get();
 	short result = NONE;
 
 	if (global_scenario->cs_script_data.count > 0)

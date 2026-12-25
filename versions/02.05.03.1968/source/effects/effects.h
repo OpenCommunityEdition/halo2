@@ -2,13 +2,15 @@
 #define __EFFECTS_H__
 #pragma once
 
-#include "tag_files/string_ids.h"
+/* ---------- headers */
+
 #include "cseries/cseries.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
 #include "scenario/scenario.h"
+#include "tag_files/string_ids.h"
 
 /* ---------- forward declarations */
 

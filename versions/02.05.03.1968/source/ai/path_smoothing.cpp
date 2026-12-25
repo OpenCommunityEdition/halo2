@@ -223,7 +223,7 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 				start_point = avoidance_point;
 
 				{
-					struct path_step *path_step = &smoothed_steps[step_count++];
+					path_step *path_step = &smoothed_steps[step_count++];
 
 					set_real_point3d(&path_step->point, start_point.x, start_point.y, raw_steps[raw_step_index].point.z);
 					path_step->sector_index = start_sector_index;

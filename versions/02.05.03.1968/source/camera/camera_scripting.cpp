@@ -618,7 +618,7 @@ void scripted_camera_update(void *unused_void_camera, camera_control const *cont
 					result->relative_space_identifier = NONE;
 				}
 
-				/* The original does this for the relative camera too, which has just set it to the origin. */
+				/* This is done for the relative camera too, which has just set it to the origin. */
 				result->focus_position = camera_script_globals.point;
 				SET_FLAG(result->flags, _observer_command_valid_bit, true);
 			}

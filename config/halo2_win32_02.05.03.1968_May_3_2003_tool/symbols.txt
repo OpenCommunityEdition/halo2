@@ -10652,3 +10652,21 @@ _tag_file_index_file_packet = 0x007C97E4 tag_file_index.obj size:0x14
 
 # synchronize_environment_objects.obj: the catch block of basic_string::_Copy returns the address where to go on
 outside 0x0040A15D synchronize_environment_objects.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D
+
+# bitmap_extract.obj
+_extract_data = 0x008B62C4 bitmap_extract.obj size:0x2C
+_k_2pi = 0x00714E7C bitmap_extract.obj size:0x4
+_k_pi = 0x00714E80 bitmap_extract.obj size:0x4
+_k_half_pi = 0x00714E84 bitmap_extract.obj size:0x4
+_k_quarter_pi = 0x00714E88 bitmap_extract.obj size:0x4
+_k_one_over_root2 = 0x00714E8C bitmap_extract.obj size:0x4
+_k_cosine30 = 0x00714E90 bitmap_extract.obj size:0x4
+_k_sine30 = 0x00714E94 bitmap_extract.obj size:0x4
+_k_cosine45 = 0x008B62F0 bitmap_extract.obj size:0x4
+_k_sine45 = 0x008B62F4 bitmap_extract.obj size:0x4
+_k_cosine60 = 0x008B62F8 bitmap_extract.obj size:0x4
+_k_sine60 = 0x008B62FC bitmap_extract.obj size:0x4
+_k_full_circle = 0x008B6300 bitmap_extract.obj size:0x4
+_k_half_circle = 0x008B6304 bitmap_extract.obj size:0x4
+_k_quarter_circle = 0x008B6308 bitmap_extract.obj size:0x4
+_k_eighth_circle = 0x008B630C bitmap_extract.obj size:0x4

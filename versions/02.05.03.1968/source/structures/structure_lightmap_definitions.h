@@ -86,7 +86,9 @@ struct structure_lightmap_section_data
 	/* pixel32 */
 	tag_block raw_fake_direct_illumination;
 
-	byte unknown3C[0xC]; /* 0x3C */
+	/* pixel32 */
+	tag_block raw_vertex_colors;
+
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 };

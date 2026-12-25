@@ -16,8 +16,6 @@ struct triangle_buffer;
 bool rasterizer_vertex_buffer_offsets_available(void);
 bool rasterizer_vertex_buffer_allocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer, long vertex_count, long stride, long extra_size);
 void rasterizer_vertex_buffer_apply_offset(rasterizer_vertex_buffer *vertex_buffer, long actual_vertex_offset_bytes, bool block_until_not_busy);
-bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *out_buffer_size);
-bool rasterizer_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer);
 long rasterizer_get_hardware_vertex_format(long type);
 void rasterizer_vertex_buffer_deallocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer);
 void rasterizer_vertex_buffer_remove_offset(rasterizer_vertex_buffer *vertex_buffer);

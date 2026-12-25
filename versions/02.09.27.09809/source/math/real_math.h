@@ -1683,6 +1683,7 @@ inline long real_to_long_round(real x)
 	return result;
 }
 
+#ifdef _XBOX
 inline long real_to_long_floor(real x)
 {
 	static real const zero = 0.0f;
@@ -1699,6 +1700,24 @@ inline long real_to_long_floor(real x)
 		sub eax, ecx
 	}
 }
+#else
+inline long real_to_long_floor(real x)
+{
+	long result;
+	long shift = 23 - (((*(long *)&x & 0x7FFFFFFF) >> 23) - 127);
+
+	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
+	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
+	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
+	if (*(long *)&x & 0x7FFFFFFF)
+	{
+		result -= (*(long *)&x >> 31)
+			&& (((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31) || ((*(long *)&x & 0x7FFFFF) & ((1 << shift) - 1)));
+	}
+
+	return result;
+}
+#endif
 
 inline long real_to_long_ceiling(real x)
 {
@@ -1714,6 +1733,7 @@ inline long real_to_long_ceiling(real x)
 	return result;
 }
 
+#ifdef _XBOX
 inline long real_to_long_chop(real x)
 {
 	__asm
@@ -1722,6 +1742,19 @@ inline long real_to_long_chop(real x)
 		cvttss2si eax, xmm0
 	}
 }
+#else
+inline long real_to_long_chop(real x)
+{
+	long result;
+	long shift = 23 - (((*(long *)&x & 0x7FFFFFFF) >> 23) - 127);
+
+	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
+	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
+	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
+
+	return result;
+}
+#endif
 
 inline real_vector4d *add_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result)
 {

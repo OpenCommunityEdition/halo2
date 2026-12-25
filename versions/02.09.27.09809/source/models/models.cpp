@@ -640,7 +640,7 @@ static long model_select_permutation_possibility(long possibility_count, s_model
 		{
 			cumulative_probability += possibilities[i].probability;
 
-			if (cumulative_probability >= p || i == possibility_count - 1)
+			if (p <= cumulative_probability || i == possibility_count - 1)
 			{
 				possibility_index = i;
 				break;

@@ -87,12 +87,6 @@ public:
 		return register_index;
 	}
 
-#ifdef TAG_BUILD
-	void delete_vertex_attributes(void);
-	void add_vertex_attribute(word vertex_attribute);
-	void set_shader(void const *shader, unsigned long size_in_bytes, char const *code, long code_size);
-#endif
-
 private:
 	byte unknown0[4];
 	tag_block m_vertex_attributes;
@@ -137,8 +131,6 @@ public:
 	{
 		return TAG_BLOCK_GET_ELEMENT(&m_classifications, classification_index, c_vertex_shader_classification);
 	}
-
-	void set_classification_count(unsigned long count);
 
 	void set_platform(word platform)
 	{

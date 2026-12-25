@@ -22,7 +22,15 @@ enum
 enum
 {
 	_render_model_force_carmack_reverse_bit = 1,
-	_render_model_force_node_maps_bit
+	_render_model_force_node_maps_bit,
+	_render_model_geometry_postprocessed_bit
+};
+
+enum e_render_model_section_flags
+{
+	_render_model_section_geometry_postprocessed_bit = 0,
+
+	NUMBER_OF_RENDER_MODEL_SECTION_FLAGS
 };
 
 /* These index section_indices; the sixth level is never used by name. */
@@ -111,7 +119,7 @@ struct render_model_section
 	word pad02;
 	geometry_section_info section_info;
 	short rigid_node_index;
-	word pad2e;
+	c_flags_no_init<e_render_model_section_flags, word, NUMBER_OF_RENDER_MODEL_SECTION_FLAGS> flags;
 
 	/* render_model_section_data */
 	tag_block section_data;

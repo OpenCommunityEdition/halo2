@@ -19,6 +19,7 @@
 #include "physics/physics_definitions.h"
 #include "render/old_render_debug.h"
 #include "scenario/scenario.h"
+#include "structures/structures.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "units/bipeds.h"

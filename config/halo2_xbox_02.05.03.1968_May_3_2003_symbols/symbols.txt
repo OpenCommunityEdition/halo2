@@ -3356,3 +3356,9 @@ _system_update_functions = 0x0070C940 particle_systems.obj size:0x8
 _particle_creation_functions = 0x0070C948 particle_systems.obj size:0xC
 _particle_update_functions = 0x0070C954 particle_systems.obj size:0x4
 _seconds_per_tick = 0x0070C958 particle_systems.obj size:0x4
+?particle_system_render_transparent@@YAXPAE@Z = 0x0026FE70 particle_system.obj
+?particle_system_render_opaque@@YAXJJJJJJ@Z = 0x0026FEA0 particle_system.obj
+
+# particle_system.obj
+?profile_section_update@?1??update@c_particle_system@@QAE_NPBUreal_matrix4x3@@M@Z@4Uprofile_section@@A = 0x0080A6D8 particle_system.obj size:0x5F8
+?profile_section_render@?1??render@c_particle_system@@QBEXJJ@Z@4Uprofile_section@@A = 0x0080ACD0 particle_system.obj size:0x5F8

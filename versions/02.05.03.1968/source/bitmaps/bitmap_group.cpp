@@ -601,7 +601,7 @@ short bitmap_group_add_bitmap(struct bitmap_group *group, short width, short hei
 
 					csmemcpy(new_bitmap, &fake_bitmap, sizeof(bitmap_data));
 					new_bitmap->pixels_offset = pixels_offset;
-					new_bitmap->base_address = (byte *)group->pixel_data.address + pixels_offset;
+					new_bitmap->base_address = pixels_offset + (byte *)group->pixel_data.address;
 					csmemset(new_bitmap->base_address, 0, pixel_data_size);
 				}
 				else

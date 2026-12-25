@@ -39,7 +39,7 @@ bool connected_seam_sealer_remover::remove(void)
 		{
 			long seam_sealer_count = segment_finder.segment_count;
 			long open_seam_sealer_count = 0;
-			array_template<long> open_seam_sealers;
+			array_template<unsigned long> open_seam_sealers;
 			long triangle_index;
 
 			open_seam_sealers.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(seam_sealer_count), 0);

@@ -56,11 +56,14 @@ bool connected_tangent_space_builder::build_triangle_tangent_space(real skew_tol
 {
 	match_assert(THIS_FILE, 80, skew_tolerance>=0.0f && skew_tolerance<=90.0f);
 
-	for (long tangent_space_error = 0; tangent_space_error < NUMBER_OF_TANGENT_SPACE_ERRORS; tangent_space_error++)
+	long tangent_space_error = 0;
+
+	while (tangent_space_error < NUMBER_OF_TANGENT_SPACE_ERRORS)
 	{
 		char const *name = get_tangent_space_error_name(tangent_space_error);
 
 		error_state->set_category_generation_flags(name, FLAG(_error_report_generation_silent_bit));
+		tangent_space_error++;
 	}
 
 	begin_triangle_tangent_space();
@@ -106,7 +109,8 @@ bool connected_tangent_space_builder::build_triangle_tangent_space(real skew_tol
 			{
 				error = _tangent_space_error_triangle_zero_length_edge;
 			}
-			else
+
+			if (error == NONE)
 			{
 				real_vector3d normalized_u = u;
 				real_vector3d normalized_v = v;

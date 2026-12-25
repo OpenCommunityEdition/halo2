@@ -336,7 +336,7 @@ struct scenario_cutscene_camera_point
 	real_euler_angles3d orientation;
 };
 
-struct scenario_cutscene_title
+struct s_scenario_cutscene_title
 {
 	string_id name;
 	rectangle2d bounds;

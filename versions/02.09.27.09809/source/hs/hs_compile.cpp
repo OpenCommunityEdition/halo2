@@ -2909,10 +2909,10 @@ static bool hs_parse_cutscene_title(long expression_index)
 
 	return hs_parse_tag_block_element_string_id(
 		expression_index,
-		&((scenario_cutscene_title *)NULL)->name,
+		&((s_scenario_cutscene_title *)NULL)->name,
 		global_scenario_index,
 		&global_scenario_get()->cutscene_chapter_titles,
-		sizeof(scenario_cutscene_title));
+		sizeof(s_scenario_cutscene_title));
 }
 
 static bool hs_parse_cutscene_recording(long expression_index)

@@ -906,7 +906,7 @@ static void hs_enumerate_cutscene_camera_point_names(void)
 
 static void hs_enumerate_cutscene_title_names(void)
 {
-	hs_enumerate_scenario_data_string_id(offsetof(scenario, cutscene_chapter_titles), offsetof(scenario_cutscene_title, name), sizeof(scenario_cutscene_title));
+	hs_enumerate_scenario_data_string_id(offsetof(scenario, cutscene_chapter_titles), offsetof(s_scenario_cutscene_title, name), sizeof(s_scenario_cutscene_title));
 }
 
 static void hs_enumerate_cutscene_recording_names(void)

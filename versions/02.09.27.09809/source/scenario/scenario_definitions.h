@@ -175,7 +175,7 @@ struct scenario_environment_object
 /* ---------- prototypes */
 
 bool scenario_write_patch_file(long scenario_index);
-void scenario_write_patch_file_for_global_scenario(void);
+bool scenario_write_patch_file_for_global_scenario(void);
 void scenario_attach_structure_bsp(long scenario_index, long structure_bsp_index, short structure_bsp_reference_index);
 
 #endif // TAG_BUILD

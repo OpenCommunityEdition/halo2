@@ -409,8 +409,8 @@ extern tag_data_definition hs_string_data_definition;
 extern tag_block_definition hs_unit_seat_block;
 extern tag_block_definition recorded_animation_block;
 extern tag_block_definition g_scenario_editor_folder_block;
-extern flags_definition scenario_cutscene_camera_point_flags;
-extern enum_definition scenario_cutscene_camera_point_type_enum;
+extern flags_definition scenario_cutscene_camera_flags;
+extern enum_definition scenario_cutscene_camera_types;
 extern tag_block_definition scenario_cutscene_title_block;
 
 static c_scenario_player_game_type_filter scenario_player_game_type_filter;
@@ -863,8 +863,8 @@ TAG_BLOCK(scenario_cutscene_flag_block, MAXIMUM_CUTSCENE_FLAGS_PER_SCENARIO, siz
 
 TAG_BLOCK(scenario_cutscene_camera_point_block, MAXIMUM_CUTSCENE_CAMERA_POINTS_PER_SCENARIO, sizeof(struct scenario_cutscene_camera_point), NULL, NULL, NULL)
 {
-	{ _field_word_flags, "flags", &scenario_cutscene_camera_point_flags },
-	{ _field_enum, "type", &scenario_cutscene_camera_point_type_enum },
+	{ _field_word_flags, "flags", &scenario_cutscene_camera_flags },
+	{ _field_enum, "type", &scenario_cutscene_camera_types },
 	{ _field_string, "name^" },
 	FIELD_CUSTOM('cmed'),
 	FIELD_USELESS_PAD(4),
@@ -1435,9 +1435,9 @@ static tag_block_definition *unmerged_scenario_blocks[] =
 
 /* ---------- public code */
 
-void scenario_write_patch_file_for_global_scenario(void)
+bool scenario_write_patch_file_for_global_scenario(void)
 {
-	scenario_write_patch_file(global_scenario_index);
+	return scenario_write_patch_file(global_scenario_index);
 }
 
 bool scenario_write_patch_file(long scenario_index)

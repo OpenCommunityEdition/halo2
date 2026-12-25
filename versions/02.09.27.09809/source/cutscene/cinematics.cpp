@@ -293,7 +293,7 @@ void cinematic_set_title_delayed(short index, real delay)
 	else
 	{
 		error(_error_silent, "no free chapter title slots to display title '%s'",
-			string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_chapter_titles, index, scenario_cutscene_title)->name));
+			string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_chapter_titles, index, s_scenario_cutscene_title)->name));
 	}
 }
 
@@ -514,7 +514,7 @@ void cinematic_update(void)
 
 			if (IN_RANGE(title_datum->title_index, 0, scenario->cutscene_chapter_titles.count - 1))
 			{
-				scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_chapter_titles, title_datum->title_index, scenario_cutscene_title);
+				s_scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_chapter_titles, title_datum->title_index, s_scenario_cutscene_title);
 
 				title_datum->title_timer += 1;
 
@@ -557,7 +557,7 @@ void cinematic_render(void)
 
 			if (title_datum->title_index != NONE)
 			{
-				scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_chapter_titles, title_datum->title_index, scenario_cutscene_title);
+				s_scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_chapter_titles, title_datum->title_index, s_scenario_cutscene_title);
 				long string_list_index = global_scenario_get()->chapter_title_text.index;
 
 				if (string_list_index != NONE)

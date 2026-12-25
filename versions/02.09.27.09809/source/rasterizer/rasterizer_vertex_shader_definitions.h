@@ -59,7 +59,7 @@ private:
 	byte unknown0[4];
 	tag_block m_vertex_attributes;
 	tag_data m_compiled_shader;
-	byte unknown14[8];
+	tag_data m_code;
 };
 
 class c_vertex_shader_definition

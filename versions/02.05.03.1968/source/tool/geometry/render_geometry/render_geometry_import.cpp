@@ -98,7 +98,9 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 
 	for (long strip_index = 0; strip_index < r_section->strip_indices.count; strip_index++, out_strip_index++)
 	{
-		tag_set_word(out_strip_index, r_section->strip_indices.element(strip_index), r_section->vertices.count);
+		long r_strip_index = r_section->strip_indices.element(strip_index);
+
+		tag_set_word(out_strip_index, r_strip_index, r_section->vertices.count);
 	}
 
 	tool_tag_block_resize(THIS_FILE, 131, &out_geometry_section->parts, r_section->parts.count);
@@ -241,14 +243,13 @@ void render_geometry::write_to_geometry_point(geometry_point *out_geometry_point
 			}
 
 			tag_set_long(&out_geometry_point->adjusted_compound_node_index, node_index, node_count, false);
-			out_geometry_point->use_new_node_indices = true;
 		}
 		else
 		{
 			for (long influence_index = 0; influence_index < NUMBEROF(out_geometry_point->node_indices_NEW); influence_index++)
 			{
-				long node_count = geometry->nodes.count;
 				long node_index = r_vertex->node_indices[influence_index];
+				long node_count = geometry->nodes.count;
 
 				if (node_index != NONE && r_section->node_map.count > 0 && use_node_map)
 				{
@@ -265,13 +266,10 @@ void render_geometry::write_to_geometry_point(geometry_point *out_geometry_point
 			}
 
 			out_geometry_point->adjusted_compound_node_index = NONE;
-			out_geometry_point->use_new_node_indices = true;
 		}
 	}
-	else
-	{
-		out_geometry_point->use_new_node_indices = true;
-	}
+
+	out_geometry_point->use_new_node_indices = true;
 }
 
 void render_geometry::write_to_geometry_isq_info(long section_index, geometry_isq_info *out_isq_info) const

@@ -21,7 +21,8 @@ enum
 	NUMBER_OF_PRIMARY_COLORS = 18,
 	NUMBER_OF_GOOD_PRIMARY_COLORS = 3,
 	NUMBER_OF_DEFAULT_PROFILES = 2,
-	NUMBER_OF_OLD_SINGLE_PLAYER_LEVELS = 10
+	NUMBER_OF_OLD_SINGLE_PLAYER_LEVELS = 10,
+	k_maximum_command_line_profile_name_length = 128
 };
 
 enum
@@ -262,16 +263,16 @@ real_rgb_color player_profile_get_rgb_color(long index)
 
 long player_profile_get_random_good_color(void)
 {
-	long color_index = _random_range(get_global_local_random_seed_address(), THIS_FILE, 331, 0, NUMBER_OF_GOOD_PRIMARY_COLORS);
+	long result = _random_range(get_global_local_random_seed_address(), THIS_FILE, 331, 0, NUMBER_OF_GOOD_PRIMARY_COLORS);
 
-	return color_index;
+	return result;
 }
 
 long player_profile_get_random_color(void)
 {
-	long color_index = _random_range(get_global_local_random_seed_address(), THIS_FILE, 338, 0, NUMBER_OF_PRIMARY_COLORS - 1);
+	long result = _random_range(get_global_local_random_seed_address(), THIS_FILE, 338, 0, NUMBER_OF_PRIMARY_COLORS - 1);
 
-	return color_index;
+	return result;
 }
 
 void player_profile_save_last_level_played(char controller_index, long level)
@@ -323,21 +324,21 @@ void player_profile_get_highest_completed_solo_level(player_profile *profile, sh
 
 void player_profile_create_from_command_line(char const *name, short look_sensitivity, short primary_color_index, bool invert_look)
 {
-	wchar_t wide_name[128];
-	long player_profile_index;
+	wchar_t profile_name[k_maximum_command_line_profile_name_length];
+	long profile_index;
 
-	usnzprintf(wide_name, NUMBEROF(wide_name), L"%hs", name);
-	player_profile_index = player_profile_new(0, wide_name);
-	if (player_profile_index != NONE)
+	usnzprintf(profile_name, k_maximum_command_line_profile_name_length, L"%hs", name);
+	profile_index = player_profile_new(0, profile_name);
+	if (profile_index != NONE)
 	{
 		player_profile profile;
 
-		if (player_profile_get(player_profile_index, &profile))
+		if (player_profile_get(profile_index, &profile))
 		{
 			profile.primary_color_index = PIN(primary_color_index, 0, NUMBER_OF_PRIMARY_COLORS - 1);
 			profile.controller_settings.look_sensitivity = PIN(look_sensitivity, 1, 10);
 			profile.controller_settings.invert_look = invert_look;
-			player_profile_save(player_profile_index, &profile);
+			player_profile_save(profile_index, &profile);
 		}
 		else
 		{

@@ -34,6 +34,15 @@ enum
 	k_number_of_structure_cluster_flags
 };
 
+/* structure_fog_plane.flags */
+enum
+{
+	_structure_fog_plane_extend_infinitely_while_visible_bit = 0,
+	_structure_fog_plane_do_not_floodfill_bit,
+	_structure_fog_plane_aggressive_floodfill_bit,
+	k_number_of_structure_fog_plane_flags
+};
+
 enum
 {
 	_structure_cluster_debug_info_error_multiple_fog_plane_bit = 0,

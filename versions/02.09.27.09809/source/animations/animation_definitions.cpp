@@ -1990,8 +1990,8 @@ bool c_model_animation::remove_animation_data(char data_type)
 			csmemcpy(compressed_data, animation_data.get_compressed_data(), animation_data.get_compressed_data_size());
 		}
 
-		long old_size = animation_tag_data.size;
-		long new_size = old_size;
+		long new_size = animation_tag_data.size;
+		long old_size = new_size;
 
 		switch (data_type)
 		{

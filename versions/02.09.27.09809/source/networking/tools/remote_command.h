@@ -29,6 +29,7 @@ bool remote_delete_light(long original_light_count, long scenario_light_index);
 bool remote_hs_expression_send(char const *expression);
 bool remote_tag_placement(unsigned long group_tag, char const *tag_path);
 bool remote_sound_command(long sound_command, void *command_data, long command_length);
+bool remote_command_drop_object(unsigned long group_tag, char const *tag_path);
 void remote_command_process(void);
 void remote_command_initialize(void);
 void remote_command_dispose(void);

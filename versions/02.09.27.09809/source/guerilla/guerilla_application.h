@@ -103,6 +103,6 @@ void copy_text_to_clipboard(CString text);
 CString get_text_from_clipboard();
 CString extract_file_name(IDataObject* data_object, long index);
 CString extract_text_from_data_object(IDataObject* data_object);
-bool check_xbox_connection();
+bool check_xbox_connection(bool choose_xbox = false);
 
 #endif // __GUERILLA_APPLICATION_H__

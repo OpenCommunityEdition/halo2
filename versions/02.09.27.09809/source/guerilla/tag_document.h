@@ -64,6 +64,7 @@ protected:
 	afx_msg void OnFileSaveAs();
 	afx_msg void OnFileExport();
 	afx_msg void OnFileRefresh();
+	afx_msg void OnFileDropObject();
 	afx_msg void OnUpdateFileSave(CCmdUI* command_ui);
 
 	DECLARE_MESSAGE_MAP()

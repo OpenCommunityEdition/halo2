@@ -5,15 +5,15 @@
 #include "guerilla/block_dialog.h"
 #include "guerilla/field_dialog.h"
 #include "guerilla/guerilla_application.h"
-#include "guerilla/multi_tag_interface.h"
 #include "guerilla/tag_document.h"
+#include "networking/tools/remote_command.h"
 #include "tag_files/tag_groups.h"
 #include "tool/tags_interface.h"
 
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE "tag_document.cpp"
+#define THIS_FILE ".\\tag_document.cpp"
 
 /* ---------- prototypes */
 
@@ -29,6 +29,7 @@ BEGIN_MESSAGE_MAP(tag_document, CDocument)
 	ON_COMMAND(ID_FILE_EXPORT, OnFileExport)
 	ON_COMMAND(ID_FILE_REFRESH, OnFileRefresh)
 	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE, OnUpdateFileSave)
+	ON_COMMAND(ID_FILE_DROP_OBJECT, OnFileDropObject)
 	ON_COMMAND(ID_FIND_REFERRING_TAGS, OnFileFindReferrentTags)
 END_MESSAGE_MAP()
 
@@ -176,7 +177,10 @@ void tag_document::set_modified()
 
 void tag_document::OnFileSave()
 {
-	OnSaveDocument(NULL);
+	if (!OnSaveDocument(NULL))
+	{
+		OnSaveDocument("");
+	}
 }
 
 void tag_document::OnFileSaveAs()
@@ -197,7 +201,7 @@ int tag_document::synchronize_block_states(int save)
 	{
 		if (field->dialog)
 		{
-			if (field->dialog->update(save))
+			if ((!save || field->dialog->update(save)) && field->dialog->reset_field_info(field))
 			{
 				if (save)
 				{
@@ -218,17 +222,11 @@ int tag_document::synchronize_block_states(int save)
 
 void tag_document::OnFileExport()
 {
-	CFileDialog dialog(FALSE, "txt", CString("tags\\") + CString(m_tag_information.get_name()) + CString(".txt"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR);
+	CFileDialog dialog(FALSE, "txt", CString("tags\\") + CString(m_tag_information.get_name()) + CString(".txt"), OFN_ENABLESIZING | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT);
 
 	if (dialog.DoModal() == IDOK && synchronize_block_states(TRUE))
 	{
-		multi_tag_interface multi_tag;
-
-		multi_tag.add_tag(&m_tag_information);
-
-		int exported = multi_tag.export(dialog.GetPathName());
-
-		if (!exported)
+		if (!m_tag_information.tag_export(dialog.GetPathName()))
 		{
 			guerilla_application::display_error("couldn't export tag");
 		}
@@ -252,6 +250,14 @@ void tag_document::SetPathName(LPCTSTR path, BOOL add_to_mru)
 void tag_document::OnFileRefresh()
 {
 	guerilla.OnFileRefresh();
+}
+
+void tag_document::OnFileDropObject()
+{
+	if (check_xbox_connection())
+	{
+		remote_command_drop_object(m_tag_information.get_group_tag(), m_tag_information.get_name());
+	}
 }
 
 void tag_document::OnUpdateFileSave(CCmdUI* command_ui)
@@ -337,8 +343,8 @@ void tag_document::OnFileFindReferrentTags()
 
 void tag_document::revert_state(tag_document_undo_stack* source_stack, tag_document_undo_stack* dest_stack)
 {
-	match_assert(THIS_FILE, 276, source_stack);
-	match_assert(THIS_FILE, 277, dest_stack);
+	match_assert(THIS_FILE, 278, source_stack);
+	match_assert(THIS_FILE, 279, dest_stack);
 
 	tag_document_undo_state_ptr state;
 
@@ -377,7 +383,9 @@ static void update_tag_document(void* data, long tag_index, long unused)
 
 	if (!document->m_updating && document->m_tag_information.tag_index == tag_index)
 	{
+		document->m_updating = true;
 		document->synchronize_block_states(FALSE);
 		document->SetModifiedFlag(tags_interface::tag_get_modified(tag_index));
+		document->m_updating = false;
 	}
 }

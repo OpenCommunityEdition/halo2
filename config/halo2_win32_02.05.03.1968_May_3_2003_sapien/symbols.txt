@@ -14767,3 +14767,12 @@ constant 0xEE0086 editor_ugly_startup_wtl.obj
 constant 0x800000 editor_ugly_startup_wtl.obj
 ?_AtlComModule@ATL@@3VCAtlComModule@1@A = 0x00F0BE7C atlcommodule.obj size:0x28
 outside 0x00712C10 editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z
+
+# light_volume_picker.obj
+?light_volume_helper@@3V?$shared_ptr@Vscenario_object_collection_helper@@@boost@@A = 0x0089F14C light_volume_picker.obj size:0x8
+?attributes@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4V?$map@U?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@U?$less@U?$pair@W4volume_pick_type@@_N@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@@std@@@2@@std@@A = 0x0089F154 light_volume_picker.obj size:0xC
+?$S30@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
+?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4V?$map@PATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@U?$less@PATreal_point3d@@@std@@V?$allocator@U?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@std@@@5@@std@@A = 0x0089F170 light_volume_picker.obj size:0xC
+?$S26@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
+?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4V?$map@PAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@U?$less@PAM@std@@V?$allocator@U?$pair@QAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@@std@@@4@@std@@A = 0x0089F180 light_volume_picker.obj size:0xC
+?$S28@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4

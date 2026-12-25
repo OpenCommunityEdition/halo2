@@ -112,7 +112,9 @@ public:
 
 		real_point3d position = point_attribute->get_value(*light);
 
-		translate_task.set_position_and_vector(direction, position, -find_closest_point_to_ray_from_ray(&position, &direction, &ray_origin, &ray_direction));
+		real distance = find_closest_point_to_ray_from_ray(&position, &direction, &ray_origin, &ray_direction);
+
+		translate_task.set_position_and_vector(direction, position, -distance);
 		translate_task.initialize(tool, screen_point);
 	}
 
@@ -232,8 +234,7 @@ private:
 			real_plane3d plane;
 
 			point_from_line3d(&plane_point, &direction, distance_attribute->get_value(light), &plane_point);
-			plane.n = direction;
-			plane.d = dot_product3d(&plane.n, (real_vector3d *)&plane_point);
+			plane3d_from_point_and_normal(&plane, &plane_point, &direction);
 			distance = vector_intersect_plane3d(&ray_origin, &ray_direction, &plane);
 		}
 		else
@@ -288,8 +289,7 @@ public:
 
 			center = point_attribute->get_value(*light);
 			point_from_line3d(&center, &direction, distance_attribute->get_value(*light), &center);
-			plane.n = direction;
-			plane.d = dot_product3d(&plane.n, (real_vector3d *)&center);
+			plane3d_from_point_and_normal(&plane, &center, &direction);
 		}
 
 		real_point3d hit_point;
@@ -351,8 +351,7 @@ public:
 
 		editor.set_light(collection.size(), light_index, light, global_light_volume_editing_flags);
 		light_get_local_transform(*light, &transform);
-		plane.n = transform.up;
-		plane.d = dot_product3d(&plane.n, (real_vector3d *)&light->light.target_point);
+		plane3d_from_point_and_normal(&plane, &light->light.target_point, &transform.up);
 		move_task.set_position_and_plane(light->light.target_point, plane);
 		move_task.initialize(tool, screen_point);
 	}
@@ -375,7 +374,7 @@ public:
 		light_get_local_transform(*light, &transform);
 		matrix4x3_inverse_transform_point(&transform, &position, &local_point);
 		maximum_radius = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		radius = magnitude2d((real_vector2d *)&local_point);
+		radius = (real)sqrt(local_point.x * local_point.x + local_point.y * local_point.y);
 		scale = MIN(maximum_radius, radius) / radius;
 		local_point.x *= scale;
 		local_point.y *= scale;
@@ -727,17 +726,17 @@ public:
 		real_matrix4x3 matrix;
 		real_quaternion rotation;
 		tag_block *lights;
+		long light_index;
 
 		matrix4x3_from_point_and_vectors(&matrix, &light->object.position, &orientation.forward, &orientation.up);
 		hack_matrix4x3_rotation_to_quaternion(&matrix, &rotation);
 		light_get_local_transform(*light, &matrix);
 		matrix4x3_inverse_transform_point(&matrix, &light->light.target_point, &light->light.target_point);
-		light->light.target_point.x += light->object.position.x;
-		light->light.target_point.y += light->object.position.y;
-		light->light.target_point.z += light->object.position.z;
+		add_vectors3d((real_vector3d *)&light->light.target_point, (real_vector3d *)&light->object.position, (real_vector3d *)&light->light.target_point);
 		csmemset(&light->object.rotation, 0, sizeof(light->object.rotation));
 		lights = &global_scenario_get()->lights;
-		set_light_to_position_and_orientation(lights->count, light - TAG_BLOCK_GET_ELEMENT(lights, 0, s_scenario_light), light, light->object.position, rotation);
+		light_index = light - TAG_BLOCK_GET_ELEMENT(lights, 0, s_scenario_light);
+		set_light_to_position_and_orientation(lights->count, light_index, light, light->object.position, rotation);
 	}
 
 	virtual unsigned long get_movement_flags(tag_block_interface *block, void const *element) const
@@ -920,12 +919,11 @@ unsigned long get_valid_light_volume_type_flags()
 
 inline unsigned long get_light_volume_type_flags(s_scenario_light const &light)
 {
-	unsigned long flags = light_volume_type_masks[light_get_type(light)] & get_valid_light_volume_type_flags();
+	bool custom_geometry = TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit);
+	short type = light_get_type(light);
 
-	flags &= TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit) ? NONE :
-		FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | ~FLAG_RANGE(_volume_pick_position, _volume_pick_projection);
-
-	return global_light_volume_editing_flags->update_selection_flags(flags);
+	return global_light_volume_editing_flags->update_selection_flags(light_volume_type_masks[type] & get_valid_light_volume_type_flags() &
+		(custom_geometry ? NONE : FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | ~FLAG_RANGE(_volume_pick_position, _volume_pick_projection)));
 }
 
 void initialize_scenario_light(s_scenario_light *light)
@@ -974,7 +972,7 @@ void initialize_scenario_light(s_scenario_light *light)
 		local_target_point.z = light_get_cutoff_distance(*light, false);
 	}
 
-	point_from_line3d(&light->object.position, (real_vector3d *)&local_target_point, 1.0f, &light->light.target_point);
+	add_vectors3d((real_vector3d *)&local_target_point, (real_vector3d *)&light->object.position, (real_vector3d *)&light->light.target_point);
 	csmemset(&light->object.rotation, 0, sizeof(light->object.rotation));
 }
 
@@ -1323,7 +1321,9 @@ void light_volume_picker::initialize_object(long object_index, collision_result 
 
 void light_volume_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
 {
-	light_get_render_sphere(*(s_scenario_light const *)collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_light_block), center, radius);
+	s_scenario_light const *light = (s_scenario_light const *)collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_light_block);
+
+	light_get_render_sphere(*light, center, radius);
 }
 
 long light_volume_picker::get_picker_count() const

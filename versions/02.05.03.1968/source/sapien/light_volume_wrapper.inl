@@ -261,12 +261,7 @@ short light_get_type(s_scenario_light const &light)
 
 real light_get_actual_value(s_scenario_light const &light, real const &value, real (*get_default_value)(light_definition const *definition), bool default_if_zero)
 {
-	if (TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit) && (!default_if_zero || value != 0.0f))
-	{
-		return value;
-	}
-
-	return get_default_value(light_get_definition(light));
+	return TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit) && (!default_if_zero || value != 0.0f) ? value : get_default_value(light_get_definition(light));
 }
 
 real light_get_near_width(s_scenario_light const &light, bool default_if_zero)
@@ -507,12 +502,12 @@ public:
 		if (flags->test_flag(_light_volume_lock_falloff_scale_bit))
 		{
 			real length = light->light.cutoff_distance - light->light.near_distance;
-			real falloff_length = length * falloff_fraction;
+			real falloff_length = falloff_fraction * length;
 
 			if (falloff_length < MINIMUM_LIGHT_FALLOFF_LENGTH)
 			{
 				falloff_length = MINIMUM_LIGHT_FALLOFF_LENGTH;
-				length = falloff_length / falloff_fraction;
+				length = MINIMUM_LIGHT_FALLOFF_LENGTH / falloff_fraction;
 			}
 
 			light->light.cutoff_distance = length + light->light.near_distance;
@@ -722,7 +717,7 @@ public:
 		matrix4x3_inverse_transform_point(&transform, &value, &local_point);
 		local_point.z = MAX(local_point.z, MINIMUM_LIGHT_FALLOFF_LENGTH);
 		maximum_radius = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		radius = magnitude2d((real_vector2d *)&local_point);
+		radius = (real)sqrt(local_point.x * local_point.x + local_point.y * local_point.y);
 
 		if (radius > maximum_radius)
 		{

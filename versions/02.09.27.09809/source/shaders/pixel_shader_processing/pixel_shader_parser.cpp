@@ -5,7 +5,6 @@
 #include "cseries/debug_memory.h"
 #include "memory/static_arrays.h"
 #include "shaders/pixel_shader_processing/pixel_shader_parser.h"
-#include "tag_files/tag_groups.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -1213,7 +1212,7 @@ static bool parse_append_to_general_combiner(e_parse_register destination_regist
 		e_parse_register_mapping *second_mapping;
 		bool *dot_product;
 
-		match_assert(THIS_FILE, 1208, products[0].count>0);
+		match_assert(THIS_FILE, 1432, products[0].count>0);
 
 		if (combiner->AB_destination[channel] == _parse_register_none && combiner->sum_destination[channel] == _parse_register_none)
 		{
@@ -1256,27 +1255,27 @@ static bool parse_append_to_general_combiner(e_parse_register destination_regist
 		}
 		else
 		{
-			match_assert(THIS_FILE, 1254, products[0].count==2);
+			match_assert(THIS_FILE, 1478, products[0].count==2);
 
 			*second_register = products[0].registers[1];
 			*second_mapping = products[0].mappings[1];
 
 			if (products[0].inner_operands[0] == _parse_operand_dot_product)
 			{
-				match_assert(THIS_FILE, 1260, destination==_parse_destination_general_combiner_color);
+				match_assert(THIS_FILE, 1484, destination==_parse_destination_general_combiner_color);
 				*dot_product = true;
 			}
 			else
 			{
-				match_assert(THIS_FILE, 1265, products[0].inner_operands[0]==_parse_operand_multiply);
+				match_assert(THIS_FILE, 1489, products[0].inner_operands[0]==_parse_operand_multiply);
 			}
 		}
 	}
 	else
 	{
-		match_assert(THIS_FILE, 1271, product_count==2);
-		match_assert(THIS_FILE, 1272, products[0].count>0);
-		match_assert(THIS_FILE, 1273, products[1].count>0);
+		match_assert(THIS_FILE, 1495, product_count==2);
+		match_assert(THIS_FILE, 1496, products[0].count>0);
+		match_assert(THIS_FILE, 1497, products[1].count>0);
 
 		if (combiner->AB_destination[channel] != _parse_register_none || combiner->CD_destination[channel] != _parse_register_none || combiner->sum_destination[channel] != _parse_register_none)
 		{
@@ -1731,7 +1730,6 @@ static bool parse_line(char const *s, s_parse_combiner *combiner)
 		s_parse_equation_product products[k_maximum_parse_equation_products];
 		e_parse_output_mapping output_mapping = _parse_output_mapping_none;
 		long product_count = 0;
-		bool success = true;
 		bool general_combiner = destination == _parse_destination_general_combiner_color || destination == _parse_destination_general_combiner_alpha;
 
 		if (!parse_equation(s, general_combiner, products, &product_count, &output_mapping))
@@ -1745,19 +1743,30 @@ static bool parse_line(char const *s, s_parse_combiner *combiner)
 			return false;
 		}
 
+		bool success = true;
+
 		switch (destination)
 		{
 		case _parse_destination_general_combiner_color:
 		case _parse_destination_general_combiner_alpha:
-			success = parse_append_to_general_combiner(destination_register, products, product_count, output_mapping, combiner);
+			if (!(parse_append_to_general_combiner(destination_register, products, product_count, output_mapping, combiner)))
+			{
+				success = false;
+			}
 			break;
 		case _parse_destination_final_combiner_E:
 		case _parse_destination_final_combiner_F:
 		case _parse_destination_final_combiner_alpha:
-			success = parse_append_to_final_combiner_single_variable(destination_register, products, product_count, combiner);
+			if (!(parse_append_to_final_combiner_single_variable(destination_register, products, product_count, combiner)))
+			{
+				success = false;
+			}
 			break;
 		case _parse_destination_final_combiner_color:
-			success = parse_fixup_R0_plus_D1(products, product_count, combiner) && parse_append_to_final_combiner_multi_variable(destination_register, products, product_count, combiner);
+			if (!(parse_fixup_R0_plus_D1(products, product_count, combiner) && parse_append_to_final_combiner_multi_variable(destination_register, products, product_count, combiner)))
+			{
+				success = false;
+			}
 			break;
 		default:
 			match_unreachable(THIS_FILE, 2074);

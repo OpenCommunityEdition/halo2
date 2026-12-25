@@ -358,36 +358,6 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 	case _parse_register_C1:
 		hardware_register = PS_REGISTER_C1;
 		break;
-	case _parse_register_R0_blue:
-		hardware_register = PS_REGISTER_R0;
-		break;
-	case _parse_register_R1_blue:
-		hardware_register = PS_REGISTER_R1;
-		break;
-	case _parse_register_T0_blue:
-		hardware_register = PS_REGISTER_T0;
-		break;
-	case _parse_register_T1_blue:
-		hardware_register = PS_REGISTER_T1;
-		break;
-	case _parse_register_T2_blue:
-		hardware_register = PS_REGISTER_T2;
-		break;
-	case _parse_register_T3_blue:
-		hardware_register = PS_REGISTER_T3;
-		break;
-	case _parse_register_D0_blue:
-		hardware_register = PS_REGISTER_V0;
-		break;
-	case _parse_register_D1_blue:
-		hardware_register = PS_REGISTER_V1;
-		break;
-	case _parse_register_C0_blue:
-		hardware_register = PS_REGISTER_C0;
-		break;
-	case _parse_register_C1_blue:
-		hardware_register = PS_REGISTER_C1;
-		break;
 	case _parse_register_R0_alpha:
 		hardware_register = PS_REGISTER_R0 | PS_CHANNEL_ALPHA;
 		break;
@@ -418,14 +388,44 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 	case _parse_register_C1_alpha:
 		hardware_register = PS_REGISTER_C1 | PS_CHANNEL_ALPHA;
 		break;
-	case _parse_register_fog:
-		hardware_register = PS_REGISTER_FOG;
+	case _parse_register_R0_blue:
+		hardware_register = PS_REGISTER_R0;
 		break;
-	case _parse_register_fog_blue:
+	case _parse_register_R1_blue:
+		hardware_register = PS_REGISTER_R1;
+		break;
+	case _parse_register_T0_blue:
+		hardware_register = PS_REGISTER_T0;
+		break;
+	case _parse_register_T1_blue:
+		hardware_register = PS_REGISTER_T1;
+		break;
+	case _parse_register_T2_blue:
+		hardware_register = PS_REGISTER_T2;
+		break;
+	case _parse_register_T3_blue:
+		hardware_register = PS_REGISTER_T3;
+		break;
+	case _parse_register_D0_blue:
+		hardware_register = PS_REGISTER_V0;
+		break;
+	case _parse_register_D1_blue:
+		hardware_register = PS_REGISTER_V1;
+		break;
+	case _parse_register_C0_blue:
+		hardware_register = PS_REGISTER_C0;
+		break;
+	case _parse_register_C1_blue:
+		hardware_register = PS_REGISTER_C1;
+		break;
+	case _parse_register_fog:
 		hardware_register = PS_REGISTER_FOG;
 		break;
 	case _parse_register_fog_alpha:
 		hardware_register = PS_REGISTER_FOG | PS_CHANNEL_ALPHA;
+		break;
+	case _parse_register_fog_blue:
+		hardware_register = PS_REGISTER_FOG;
 		break;
 	case _parse_register_EF:
 		hardware_register = PS_REGISTER_EF_PROD;

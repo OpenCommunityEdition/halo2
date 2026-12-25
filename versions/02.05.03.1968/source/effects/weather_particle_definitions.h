@@ -18,10 +18,18 @@ enum
 	MAXIMUM_NUMBER_OF_WEATHER_PARTICLE_TYPES = 8
 };
 
+/* weather_particle_system_definition.flags */
+enum
+{
+	NUMBER_OF_WEATHER_PARTICLE_SYSTEM_FLAGS = 0
+};
+
 /* weather_particle_type_definition.flags */
 enum
 {
-	_weather_particle_type_random_rotation_bit = 2,
+	_weather_particle_type_interpolate_hsv_bit = 0,
+	_weather_particle_type_interpolate_long_hue_path_bit,
+	_weather_particle_type_random_rotation_bit,
 	NUMBER_OF_WEATHER_PARTICLE_TYPE_FLAGS
 };
 
@@ -83,5 +91,11 @@ struct weather_particle_system_definition
 	long unused[8];
 	tag_block particle_types;                     /* weather_particle_type_definition */
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_weather_particle_system_reference;
+#endif
 
 #endif // __WEATHER_PARTICLE_DEFINITIONS_H__

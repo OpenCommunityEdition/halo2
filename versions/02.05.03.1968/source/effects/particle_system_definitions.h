@@ -15,6 +15,11 @@ class c_particle_system_definition
 public:
 	enum
 	{
+		k_maximum_particle_systems_per_block = 32
+	};
+
+	enum
+	{
 		_particle_system_looping_bit = 0,
 		_particle_system_glow_bit,
 		k_particle_system_flag_count
@@ -24,6 +29,7 @@ public:
 	{
 		_coordinate_system_world = 0,
 		_coordinate_system_local,
+		_coordinate_system_parent,
 		k_coordinate_system_count
 	};
 
@@ -92,6 +98,11 @@ public:
 		return TEST_FLAG(m_flags, _particle_system_glow_bit);
 	}
 
+	char const *get_name(void) const
+	{
+		return m_name;
+	}
+
 private:
 	char m_name[0x20];
 	real m_start_offset;
@@ -105,5 +116,11 @@ private:
 	tag_reference m_particle;
 	unsigned long m_flags;
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition particle_system_definition_block;
+#endif
 
 #endif // __PARTICLE_SYSTEM_DEFINITIONS_H__

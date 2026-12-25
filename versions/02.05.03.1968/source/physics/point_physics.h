@@ -68,4 +68,10 @@ point_physics_definition *point_physics_definition_interpolate(point_physics_def
 
 extern bool debug_point_physics;
 
+#ifdef TAG_BUILD
+struct tag_reference_definition;
+
+extern tag_reference_definition global_point_physics_reference;
+#endif
+
 #endif // __POINT_PHYSICS_H__

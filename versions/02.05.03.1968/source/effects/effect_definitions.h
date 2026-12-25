@@ -34,7 +34,8 @@ enum
 enum
 {
 	_effect_deleted_when_inactive_bit = 0,
-	_effect_must_be_deterministic_bit,
+	NUMBER_OF_EFFECT_DEFINITION_USER_FLAGS,
+	_effect_must_be_deterministic_bit = NUMBER_OF_EFFECT_DEFINITION_USER_FLAGS,
 	NUMBER_OF_EFFECT_DEFINITION_FLAGS
 };
 
@@ -195,6 +196,17 @@ struct effect_definition
 	real runtime_danger_radius;
 	tag_block locations;                          /* effect_location_definition */
 	tag_block events;                             /* effect_event_definition */
+	tag_block inputs;                             /* c_particle_variable_definition */
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition effect_dispositions;
+extern enum_definition effect_environments;
+extern enum_definition effect_camera_modes;
+extern tag_block_definition effect_locations_block;
+extern tag_reference_definition global_effect_reference;
+#endif
 
 #endif // __EFFECT_DEFINITIONS_H__

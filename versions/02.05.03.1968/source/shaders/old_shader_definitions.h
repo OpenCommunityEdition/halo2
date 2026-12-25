@@ -417,6 +417,42 @@ enum
 	NUMBER_OF_SHADER_FRAMEBUFFER_FADE_MODES
 };
 
+/* ---------- macros */
+
+#ifdef TAG_BUILD
+/* the fields of a shader_effect */
+#define SHADER_EFFECT_FIELDS \
+	FIELD_PAD(40), \
+	{ _field_word_flags, "shader flags", &shader_effect_flags }, \
+	{ _field_enum, "framebuffer blend function", &shader_framebuffer_blend_functions_enum }, \
+	{ _field_enum, "framebuffer fade mode", &shader_framebuffer_fade_modes_enum }, \
+	{ _field_word_flags, "map flags", &shader_effect_map_flags }, \
+	FIELD_PAD(28), \
+	FIELD_EXPLANATION("Secondary Map", "Optional multitextured second map"), \
+	{ _field_tag_reference, "bitmap", &global_bitmap_reference }, \
+	{ _field_enum, "anchor", &shader_effect_secondary_map_anchors_enum }, \
+	{ _field_word_flags, "flags", &shader_effect_map_flags }, \
+	{ _field_enum, "u-animation source", &global_object_function_enum }, \
+	{ _field_enum, "u-animation function", &global_periodic_functions_enum }, \
+	{ _field_real, "u-animation period:seconds#0 defaults to 1" }, \
+	{ _field_real, "u-animation phase" }, \
+	{ _field_real, "u-animation scale:repeats#0 defaults to 1" }, \
+	{ _field_enum, "v-animation source", &global_object_function_enum }, \
+	{ _field_enum, "v-animation function", &global_periodic_functions_enum }, \
+	{ _field_real, "v-animation period:seconds#0 defaults to 1" }, \
+	{ _field_real, "v-animation phase" }, \
+	{ _field_real, "v-animation scale:repeats#0 defaults to 1" }, \
+	{ _field_enum, "rotation-animation source", &global_object_function_enum }, \
+	{ _field_enum, "rotation-animation function", &global_periodic_functions_enum }, \
+	{ _field_real, "rotation-animation period:seconds#0 defaults to 1" }, \
+	{ _field_real, "rotation-animation phase" }, \
+	{ _field_real, "rotation-animation scale:degrees#0 defaults to 360" }, \
+	{ _field_real_point2d, "rotation-animation center" }, \
+	FIELD_PAD(4), \
+	{ _field_real, "zsprite radius scale" }, \
+	FIELD_PAD(20)
+#endif
+
 /* ---------- types */
 
 struct shader_radiosity_properties
@@ -1020,6 +1056,7 @@ extern shader_effect global_shader_effect_additive;
 extern shader_effect global_shader_effect_alpha_blended;
 
 #ifdef TAG_BUILD
+struct enum_definition;
 struct flags_definition;
 struct tag_reference_definition;
 
@@ -1029,6 +1066,11 @@ extern tag_reference_definition global_shader_reference_old;
 extern flags_definition shader_bump_map_flags_definition;
 extern flags_definition shader_environment_self_illumination_flags;
 extern flags_definition shader_stencilshadow_flags;
+extern flags_definition shader_effect_flags;
+extern flags_definition shader_effect_map_flags;
+extern enum_definition shader_effect_secondary_map_anchors_enum;
+extern enum_definition shader_framebuffer_blend_functions_enum;
+extern enum_definition shader_framebuffer_fade_modes_enum;
 #endif
 
 #endif // __OLD_SHADER_DEFINITIONS_H__

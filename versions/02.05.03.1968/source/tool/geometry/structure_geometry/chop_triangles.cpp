@@ -304,7 +304,8 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 					long portal_designator = cluster.portal_designators.element(index);
 					long portal_index = portal_designator & MASK(31);
 					bool portal_side = TEST_FLAG(portal_designator, 31);
-					long adjacent_cluster_index = portals.element(portal_index).cluster_indices[!portal_side];
+					structure_builder_portal const &portal = portals.element(portal_index);
+					long adjacent_cluster_index = portal.cluster_indices[!portal_side];
 					real area = cluster_areas.element(adjacent_cluster_index);
 
 					if (area > MINIMUM_SPLIT_AREA && secondary_area < area)

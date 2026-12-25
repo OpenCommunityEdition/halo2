@@ -1006,6 +1006,6 @@ long c_online_message_send::send_message(
 	return NONE;
 }
 
-void c_online_message_send::online_message_send_update_function(c_screen_xbox_live_task_progress_dialog *dialog)
+void online_transport_shutdown(void *unused)
 {
 }

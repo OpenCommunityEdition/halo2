@@ -252,6 +252,11 @@ class Splitter:
         self.text = xbe.section(".text")
         self.rdata = xbe.section(".rdata")
         self.data = xbe.section(".data")
+        self.bss = self.data.raw_end  # where the variables without a value begin
+        for part in linker_map.contributions:
+            if part.name == ".bss":  # a Windows program is filled up with zeros to a full page of the file
+                anchor = next(s for s in linker_map.symbols if s.segment == part.segment)
+                self.bss = min(self.bss, anchor.address + self.delta - anchor.offset + part.offset)
         if not any(s.name.startswith("__ehhandler$") for s in self.symbols):
             self.symbols += self.handlers()
         self.names = {}  # address -> the name references use
@@ -546,11 +551,11 @@ class Splitter:
                     continue
                 section = self.rdata if address < self.rdata.end else self.data
                 end = min(data_end.get(address, section.end), section.end)
-                if section is self.data and address < section.raw_end:
-                    end = min(end, section.raw_end)
+                if section is self.data and address < self.bss:
+                    end = min(end, self.bss)
                 size = data_size(s.name, self.xbe.read(address, end - address))
                 if size:
-                    kind = ".rdata" if section is self.rdata else ".data" if address < section.raw_end else ".bss"
+                    kind = ".rdata" if section is self.rdata else ".data" if address < self.bss else ".bss"
                     add(unit, s.name, {"address": address, "size": size, "scope": scope, "section": kind})
         for address, (name, obj, size) in self.extra.items():
             unit = next((u for u in units if u.endswith("/" + obj)), None)
@@ -560,7 +565,7 @@ class Splitter:
                 raise SystemExit(f"symbols.txt: {name}: no object named {obj}")
             if size:
                 kind = (".rdata" if address < self.rdata.end else
-                        ".data" if address < self.data.raw_end else ".bss")
+                        ".data" if address < self.bss else ".bss")
                 if name in units[unit]:  # known from the map: only the size is new
                     units[unit][name]["size"] = size
                 else:
@@ -576,8 +581,8 @@ class Splitter:
 
         segment(".text", self.text.va, self.text.end, "CODE", execute=True)
         segment(".rdata", self.rdata.va, self.rdata.end, "CONST")
-        segment(".data", self.data.va, self.data.raw_end, "DATA", write=True)
-        segment(".bss", self.data.raw_end, self.data.end, "BSS", write=True)
+        segment(".data", self.data.va, self.bss, "DATA", write=True)
+        segment(".bss", self.bss, self.data.end, "BSS", write=True)
         public = {s.address + self.delta for s in self.symbols if not s.static}
         return {
             "delink_ida_version": 1,

@@ -22,6 +22,11 @@ struct game_update
 	player_action actions[NETWORK_GAME_MAXIMUM_PLAYER_COUNT];
 };
 
+struct player_action_collection
+{
+	player_action actions[MAXIMUM_NUMBER_OF_LOCAL_PLAYERS];
+};
+
 /* ---------- prototypes/PLAYER_QUEUES_NEW.CPP */
 
 void update_queues_reset_time(void);

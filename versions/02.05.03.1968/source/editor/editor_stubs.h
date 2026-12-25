@@ -17,6 +17,7 @@ struct tag_field;
 
 /* ---------- prototypes */
 
+void editor_render(void);
 bool game_in_editor(void);
 bool editor_should_render_object(long object_index);
 void editor_initialize(void);
@@ -29,5 +30,6 @@ void editor_update(void);
 bool editor_should_resolve_block_references(tag_field const *block_field);
 bool editor_should_resolve_tag_reference(tag_field const *reference_field);
 void editor_save_progress(void);
+void editor_get_cluster_color(structure_cluster const *cluster, real_rgb_color *color);
 
 #endif // __EDITOR_STUBS_H__

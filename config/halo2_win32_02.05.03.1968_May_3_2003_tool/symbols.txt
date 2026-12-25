@@ -8767,3 +8767,27 @@ outside 0x00ED04E8 screen_single_player_profile_select.obj _g_displayed_profile_
 outside 0x00ED8FDC game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z
 outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0
 outside 0x008D86AE bitmap_utilities.obj ?filter_coefficients@?1??bitmap_smooth@@YAXPAUbitmap_data@@M@Z@4PAFA +0x12
+# remote_command.obj
+?REMOTE_COMMAND_HEADER_TAG@@3PBDB = 0x0081EC08 remote_command.obj size:0x4
+_remote_command_globals = 0x00B87AC8 remote_command.obj size:0x105E0
+_remote_placement_definitions = 0x00773144 remote_command.obj size:0x38
+_remote_command_packet_map_reset_fields = 0x0081EC0C remote_command.obj size:0xA
+_remote_command_packet_map_reset = 0x0081EC18 remote_command.obj size:0x14
+_remote_command_packet_map_synch_fields = 0x0081EC2C remote_command.obj size:0x14
+_remote_command_packet_map_synch = 0x0081EC40 remote_command.obj size:0x14
+_remote_command_packet_camera_fields = 0x0081EC58 remote_command.obj size:0x50
+_remote_command_packet_camera = 0x0081ECA8 remote_command.obj size:0x14
+_remote_command_packet_add_object_fields = 0x0081ECBC remote_command.obj size:0x28
+_remote_command_packet_add_object = 0x0081ECE4 remote_command.obj size:0x14
+_remote_command_packet_modify_object_fields = 0x0081ECF8 remote_command.obj size:0x46
+_remote_command_packet_modify_object = 0x0081ED40 remote_command.obj size:0x14
+_remote_command_packet_delete_object_fields = 0x0081ED54 remote_command.obj size:0x32
+_remote_command_packet_delete_object = 0x0081ED88 remote_command.obj size:0x14
+_remote_command_packet_sound_command_fields = 0x0081ED9C remote_command.obj size:0x14
+_remote_command_packet_sound_command = 0x0081EDB0 remote_command.obj size:0x14
+_remote_command_packet_hs_expression_fields = 0x0081EDC4 remote_command.obj size:0x14
+_remote_command_packet_hs_expression = 0x0081EDD8 remote_command.obj size:0x14
+_remote_command_packet_tag_placement_fields = 0x0081EDEC remote_command.obj size:0x1E
+_remote_command_packet_tag_placement = 0x0081EE0C remote_command.obj size:0x14
+_remote_command_packets_group_packets = 0x0081EE20 remote_command.obj size:0x48
+_remote_command_packets_group = 0x0081EE68 remote_command.obj size:0x14

@@ -17,6 +17,7 @@
 #include "networking/transport/transport_endpoint_winsock.h"
 #include "objects/lights.h"
 #include "objects/object_placement.h"
+#include "objects/object_scenario_definitions.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_lights.h"
 #include "tag_files/tag_groups.h"
@@ -154,6 +155,10 @@ struct remote_command_globals_s
 };
 
 /* ---------- prototypes */
+
+void *tag_block_get_element(tag_block const *block, long index);
+long tag_block_add_element(tag_block *block);
+void tag_block_delete_element(tag_block *block, long index);
 
 static void remote_command_disconnect(void);
 static bool remote_command_send_encoded(long encoded_command_size, void const *encoded_command_buffer, long payload_size, void const *payload);
@@ -434,6 +439,8 @@ bool remote_command_connect(char const *client_name)
 bool remote_command_send(long command_type, void const *command_structure, long payload_size, void const *payload)
 {
 	bool success = false;
+
+	match_assert(THIS_FILE, 674, (command_type >= 0) && (command_type < NUMBER_OF_REMOTE_COMMANDS));
 
 	if (remote_command_globals.send_endpoint != NULL)
 	{
@@ -816,7 +823,10 @@ static bool find_scenario_datum_block(long type, tag_block **block, tag_block **
 
 static bool apply_object_addition(long type)
 {
-	tag_block_add_element(scenario_get_object_type_scenario_datums(global_scenario_get(), (short)type, NULL));
+	scenario *scenario = global_scenario_get();
+	tag_block *block = scenario_get_object_type_scenario_datums(scenario, (short)type, NULL);
+
+	tag_block_add_element(block);
 
 	return true;
 }
@@ -827,7 +837,9 @@ static bool apply_object_modification(long type, long datum_index, void const *p
 	long element_size = NONE;
 	tag_block *block = scenario_get_object_type_scenario_datums(scenario, (short)type, &element_size);
 
-	csmemcpy(tag_block_get_element_with_size(block, datum_index, element_size), placement_data, element_size);
+	void *scenario_object = tag_block_get_element_with_size(block, datum_index, element_size);
+
+	csmemcpy(scenario_object, placement_data, element_size);
 
 	return true;
 }
@@ -841,10 +853,11 @@ static bool apply_object_update(long type, long datum_index)
 
 static bool apply_object_deletion(long type, long datum_index)
 {
-	tag_block *block = scenario_get_object_type_scenario_datums(global_scenario_get(), (short)type, NULL);
+	scenario *scenario = global_scenario_get();
+	tag_block *block = scenario_get_object_type_scenario_datums(scenario, (short)type, NULL);
 	s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element(block, datum_index);
 
-	scenario_object->palette_index = NONE;
+	scenario_object->header.palette_entry_index = NONE;
 	object_placement_synchronize_in_game((short)type, datum_index);
 	tag_block_delete_element(block, datum_index);
 
@@ -903,7 +916,8 @@ static bool apply_light_addition(long type)
 
 static bool apply_light_modification(long type, long scenario_light_index, void const *placement_data)
 {
-	s_scenario_light *light = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->lights, scenario_light_index, s_scenario_light);
+	scenario *scenario = global_scenario_get();
+	s_scenario_light *light = TAG_BLOCK_GET_ELEMENT(&scenario->lights, scenario_light_index, s_scenario_light);
 
 	match_assert(THIS_FILE, 1732, placement_data);
 

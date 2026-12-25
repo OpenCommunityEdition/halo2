@@ -148,6 +148,7 @@ tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_defi
 void physics_model_flag_deterministic_nodes(long physics_model_definition_index, c_static_flags<255> *deterministic_nodes);
 
 #ifdef TAG_BUILD
+void mopp_code_data_byte_swap(void *block_element, void *address, long size);
 static bool physics_model_postprocess(long tag_index, bool for_editing);
 static void physics_model_compute_physics_properties(long physics_model_definition_index);
 static void physics_model_compute_mass_distribution(s_physics_model_definition *physics_model, hkShape const *shape, hkReal &mass, hkVector4 &center_of_mass, hkMatrix3 &inertia_tensor, bool *has_phantom);
@@ -971,6 +972,56 @@ static tag_block_definition const *const constraint_block_definitions[k_constain
 /* ---------- public code */
 
 #ifdef TAG_BUILD
+/* The star is for an edge that starts out rigid. */
+static char *node_constraint_edge_format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+{
+	s_physics_model_definition *physics_model = physics_model_definition_get(tag_index);
+	s_physics_model_node_constraint_edge *edge = TAG_BLOCK_GET_ELEMENT(&physics_model->node_constraint_edges, element_index, s_physics_model_node_constraint_edge);
+	char node_name_a[1024] = "parent";
+	char node_name_b[1024] = "parent";
+	bool rigid;
+
+	if (edge->node_index_a != NONE)
+	{
+		csnzprintf(node_name_a, sizeof(node_name_a), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_a, s_physics_model_node)->name));
+	}
+	if (edge->node_index_b != NONE)
+	{
+		csnzprintf(node_name_b, sizeof(node_name_b), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_b, s_physics_model_node)->name));
+	}
+
+	rigid = edge->constraint_references.count == 0;
+	for (long constraint_index = 0; constraint_index < edge->constraint_references.count; constraint_index++)
+	{
+		rigid |= TEST_BIT(TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, constraint_index, s_physics_model_node_constraint_edge_constraint)->flags, _physics_model_rigid_body_constraint_edge_constraint_is_rigid_bit);
+	}
+
+	csnzprintf(string, string_size, "%s%s:%s", rigid ? "*" : " ", node_name_a, node_name_b);
+
+	return string;
+}
+
+/* The field before the index is the type of the constraint: together they are a reference. */
+static tag_block *constraint_resolve_block_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address)
+{
+	long element_size;
+
+	return physics_model_constraint_reference_get_tag_block(physics_model_definition_get(tag_index), (s_physics_model_constraint_reference const *)parent_element_address, &element_size);
+}
+
+static bool constraint_block_definition_can_match_field(tag_field const *field, tag_block_definition const *block_definition)
+{
+	for (long constraint_type = 0; constraint_type < k_constaint_type_count; constraint_type++)
+	{
+		if (constraint_block_definitions[constraint_type] == block_definition)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 static bool rigid_body_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
 	s_physics_model_rigid_body_v1 const *old_rigid_body = (s_physics_model_rigid_body_v1 const *)old_elements;

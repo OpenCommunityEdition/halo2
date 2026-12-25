@@ -47,6 +47,12 @@ inline c_multi_sphere_shape::c_multi_sphere_shape(bool finish, void *user_data) 
 	update_physics_referenced_object_to_minimum_reference_count(this);
 }
 
+inline c_multi_sphere_shape::c_multi_sphere_shape(hkVector4 const *spheres, int sphere_count) :
+	hkMultiSphereShape(spheres, sphere_count)
+{
+	update_physics_referenced_object_to_minimum_reference_count(this);
+}
+
 inline c_mopp_bv_tree_shape::c_mopp_bv_tree_shape(bool finish) :
 	hkMoppBvTreeShape(finish)
 {

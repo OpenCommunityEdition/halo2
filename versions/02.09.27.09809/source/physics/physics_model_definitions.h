@@ -198,6 +198,7 @@ class c_multi_sphere_shape :
 public:
 	c_multi_sphere_shape(bool finish);
 	c_multi_sphere_shape(bool finish, void *user_data);
+	c_multi_sphere_shape(hkVector4 const *spheres, int sphere_count);
 
 	virtual ~c_multi_sphere_shape()
 	{

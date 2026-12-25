@@ -1519,7 +1519,7 @@ void c_impact::update(long impact_datum_index)
 				real const mass_a = havok_component->get_rigid_body_mass(contact_rigid_body_index_a);
 				real const mass_b = havok_component_b->get_rigid_body_mass(contact_rigid_body_index_b);
 
-				if (mass_a > mass_b)
+				if (mass_b < mass_a)
 				{
 					mass_scale = mass_a / mass_b;
 				}

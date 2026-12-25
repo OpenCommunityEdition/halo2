@@ -95,6 +95,11 @@ public:
 	{
 	}
 
+	explicit hkInplaceArray(int size) :
+		hkArray<T>(m_storage, size, N)
+	{
+	}
+
 	hkInplaceArray(T *data, int size, int capacity) :
 		hkArray<T>(data, size, capacity)
 	{
@@ -426,6 +431,8 @@ public:
 	{
 	}
 
+	hkMultiSphereShape(hkVector4 const *spheres, int numSpheres);
+
 	hkMultiSphereShape(bool finish, void *user_data) :
 		hkSphereRepShape(finish, user_data)
 	{
@@ -573,6 +580,7 @@ public:
 	virtual hkShapeKey getNextKey(hkShapeKey oldKey) const;
 	virtual hkUint32 getCollisionFilterInfo(hkShapeKey key) const;
 	virtual hkShape const *getChildShape(hkShapeKey key, AllocBuffer &buffer) const;
+	hkShape const *getChildShape(int index) const;
 	virtual hkShape const *acquireChildShape(hkShapeKey key);
 	virtual void releaseChildShape(hkShapeKey key);
 	virtual void getAabb(hkTransform const &localToWorld, hkReal tolerance, hkAabb &out) const;
@@ -652,6 +660,7 @@ protected:
 		m_shapeCollection->removeReference();
 	}
 
+public:
 	hkShapeCollection const *m_shapeCollection;
 };
 
@@ -709,6 +718,38 @@ public:
 };
 
 /* ---------- inline code */
+
+/* The assert of the arrays is on line 14 of the SDK's hkArray.inl. */
+#pragma push_macro("HK_ASSERT")
+#undef HK_ASSERT
+#ifdef DEBUG
+#define HK_ASSERT(id, expression) \
+	HK_MULTILINE_MACRO_BEGIN \
+		if (!(expression)) \
+		{ \
+			hkError::getInstance().assertMessage("Assert failed", id, #expression, \
+				"..\\..\\external_libraries\\havok2\\sdk\\include\\hkbase/htl/hkArray.inl", 14); \
+		} \
+	HK_MULTILINE_MACRO_END
+#else
+#define HK_ASSERT(id, expression)
+#endif
+
+template <typename T>
+inline T &hkArray<T>::operator[](int i)
+{
+	HK_ASSERT(0x394e9c6c, i >= 0 && i < m_size);
+	return m_data[i];
+}
+
+template <typename T>
+inline T const &hkArray<T>::operator[](int i) const
+{
+	HK_ASSERT(0x394e9c6c, i >= 0 && i < m_size);
+	return m_data[i];
+}
+
+#pragma pop_macro("HK_ASSERT")
 
 template <typename T>
 inline void hkArray<T>::releaseMemory()

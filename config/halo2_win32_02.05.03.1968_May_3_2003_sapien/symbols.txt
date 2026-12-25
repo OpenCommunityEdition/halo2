@@ -14972,6 +14972,11 @@ constant 0x800000 weapons.obj
 constant 0x7FFFFF model_animations.obj
 constant 0x800000 model_animations.obj
 constant 0x800000 objects.obj
+constant 0x7FFFFF hud_draw.obj
+constant 0x800000 hud_draw.obj
+constant 0x7FFFFF hud_weapon.obj
+constant 0x800000 hud_weapon.obj
+constant 0x800000 collision_debug.obj
 constant 0x7FFFFF objects.obj
 constant 0x7FFFFF breakable_surfaces.obj
 constant 0x800000 breakable_surfaces.obj

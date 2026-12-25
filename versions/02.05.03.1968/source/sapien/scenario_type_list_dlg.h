@@ -187,7 +187,7 @@ public:
 				active_type = i;
 			}
 
-			type_lists[i].initialize(*types[i].palette, types[i].name, types[i].group_tag, _type_list_embedded_dialog);
+			type_lists[i].initialize(*types[i].palette, types[i].name, types[i].group_tag, IDD_TYPE_LIST_EMBEDDED);
 			type_lists[i].Create(*this, 0);
 			type_lists[i].MoveWindow(&list_rect);
 			type_lists[i].ShowWindow(i == active_type ? SW_SHOW : SW_HIDE);

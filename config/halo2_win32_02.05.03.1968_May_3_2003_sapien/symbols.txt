@@ -15008,3 +15008,30 @@ outside 0x00712C10 editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@
 ?$S26@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
 ?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4V?$map@PAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@U?$less@PAM@std@@V?$allocator@U?$pair@QAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@@std@@@4@@std@@A = 0x0089F180 light_volume_picker.obj size:0xC
 ?$S28@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
+
+# clusterpaint_tool_handler.obj
+_k_2pi = 0x0071195C clusterpaint_tool_handler.obj size:0x4
+_k_pi = 0x00711960 clusterpaint_tool_handler.obj size:0x4
+_k_half_pi = 0x00711964 clusterpaint_tool_handler.obj size:0x4
+_k_quarter_pi = 0x00711968 clusterpaint_tool_handler.obj size:0x4
+_k_one_over_root2 = 0x0071196C clusterpaint_tool_handler.obj size:0x4
+_k_cosine30 = 0x00711970 clusterpaint_tool_handler.obj size:0x4
+_k_sine30 = 0x00711974 clusterpaint_tool_handler.obj size:0x4
+??_7CClusterpaintDlg@@6BCIdleHandler@WTL@@@ = 0x00711998 clusterpaint_tool_handler.obj size:0x4
+??_7CClusterpaintDlg@@6BCMessageFilter@WTL@@@ = 0x007119A0 clusterpaint_tool_handler.obj size:0x4
+??_7CClusterpaintDlg@@6B?$CDialogImpl@VCClusterpaintDlg@@VCWindow@ATL@@@ATL@@@ = 0x007119A8 clusterpaint_tool_handler.obj size:0xC
+??_R2CClusterpaintDlg@@8 = 0x007E4864 clusterpaint_tool_handler.obj size:0x2D
+??_R0?AV?$CWinDataExchange@VCClusterpaintDlg@@@WTL@@@8 = 0x007FE04C clusterpaint_tool_handler.obj size:0x39
+??_R0?AV?$CUpdateUI@VCClusterpaintDlg@@@WTL@@@8 = 0x007FE088 clusterpaint_tool_handler.obj size:0x32
+??_R0?AV?$CDialogImpl@VCClusterpaintDlg@@VCWindow@ATL@@@ATL@@@8 = 0x007FE0C0 clusterpaint_tool_handler.obj size:0x42
+??_R0?AVCClusterpaintDlg@@@8 = 0x007FE104 clusterpaint_tool_handler.obj size:0x1F
+?hack_palette_index@@3JA = 0x0089EF10 clusterpaint_tool_handler.obj size:0x4
+_k_cosine45 = 0x0089EF14 clusterpaint_tool_handler.obj size:0x4
+_k_sine45 = 0x0089EF18 clusterpaint_tool_handler.obj size:0x4
+_k_cosine60 = 0x0089EF1C clusterpaint_tool_handler.obj size:0x4
+_k_sine60 = 0x0089EF20 clusterpaint_tool_handler.obj size:0x4
+_k_full_circle = 0x0089EF24 clusterpaint_tool_handler.obj size:0x4
+_k_half_circle = 0x0089EF28 clusterpaint_tool_handler.obj size:0x4
+_k_quarter_circle = 0x0089EF2C clusterpaint_tool_handler.obj size:0x4
+_k_eighth_circle = 0x0089EF30 clusterpaint_tool_handler.obj size:0x4
+_clusterpaint_dialog = 0x0089EF38 clusterpaint_tool_handler.obj size:0x44

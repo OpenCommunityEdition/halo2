@@ -394,13 +394,13 @@ _game_save_start_time = 0x00C91068 game_save.obj size:0x4
 _game_save_safe_interval_count = 0x00C9106C game_save.obj size:0x4
 
 # game_state.obj
-_game_state_globals = 0x0087EC1C game_state.obj size:0x4C4
+_game_state_globals = 0x00881138 game_state.obj size:0x3C
 
 # game_time.obj
 _game_time_globals = 0x00AEE480 game_time.obj size:0x4
 
 # game_variant.obj
-_game_variant_globals = 0x00F958D8 game_variant.obj size:0x8
+_game_variant_globals = 0x00F95868 game_variant.obj size:0x74
 
 # hs.obj
 _recompile = 0x00CFCB40 hs.obj size:0x1
@@ -3173,3 +3173,32 @@ constant 0xB0B080 rasterizer_xbox_lens_flares.obj
 _rasterizer_sun_glow_draw_profile = 0x00800C88 rasterizer_xbox_lens_flares.obj size:0x5F8
 _g_last_status_time = 0x00F9D810 screen_multiplayer_pregame_lobby.obj size:0x4
 _g_last_add_player_time = 0x00F9D814 screen_multiplayer_pregame_lobby.obj size:0x4
+?delete_persistent_storage@@YAXXZ = 0x000DEF30 game_state_xbox.obj
+?game_state_get_persistent_storage_path@@YA_NPAD@Z = 0x000DEF80 game_state_xbox.obj
+?game_state_open_persistent_storage@@YAPAXPBD@Z = 0x000DEFC0 game_state_xbox.obj
+_xbox_game_state_globals = 0x00C8F9A4 game_state_xbox.obj size:0x14
+?game_state_upload_to_debug_server_immediate_completion_callback@@YAXPAX@Z = 0x00044350 game_state.obj
+?game_state_upload_to_debug_server_completion_callback@@YAXPAX@Z = 0x00044B20 game_state.obj
+?game_state_recent_backup_upload_completion_callback@@YAXPAX@Z = 0x00044E50 game_state.obj
+?game_state_old_backup_upload_completion_callback@@YAXPAX@Z = 0x00044E60 game_state.obj
+?game_state_backups_set_upload_complete@@YAX_N@Z = 0x00044E70 game_state.obj
+?game_state_header_valid@@YA_NPBUgame_state_header@@0@Z = 0x00044ED0 game_state.obj
+?game_state_write_core@@YA_NPBDPAXK@Z = 0x00045020 game_state.obj
+?game_state_get_core_file_reference@@YAXPBDPAUfile_reference@@@Z = 0x000450E0 game_state.obj
+?game_state_read_core@@YA_NPBDPAXK@Z = 0x00045200 game_state.obj
+_before_save_procs = 0x007E0840 game_state_procs.obj size:0x4
+_after_save_procs = 0x007E0844 game_state_procs.obj size:0x4
+_before_load_procs = 0x007E0848 game_state_procs.obj size:0xC
+_after_load_procs = 0x007E0854 game_state_procs.obj size:0x38
+?player_profile_create_default_profiles_on_disk@@YAXXZ = 0x00104270 player_profile.obj
+?build_default_profile@@YAXPAUplayer_profile@@J@Z = 0x00104400 player_profile.obj
+?player_profile_read@@YA_NJPAUplayer_profile@@@Z = 0x001045A0 player_profile.obj
+?player_profile_write@@YA_NJPAUplayer_profile@@@Z = 0x00104910 player_profile.obj
+?player_profile_write_thread_proc@@YAJPAX@Z = 0x00104A10 player_profile.obj
+_player_profile_globals = 0x00CFCA08 player_profile.obj size:0x7C
+_profile_color_table = 0x007E5DC8 player_profile.obj size:0x48
+?game_variant_create_default_variants_on_disk@@YAXXZ = 0x001F4BB0 game_variant.obj
+?game_variant_read@@YA_NJPAUgame_variant@@@Z = 0x001F4DA0 game_variant.obj
+?game_variant_write@@YA_NJPAUgame_variant@@@Z = 0x001F5040 game_variant.obj
+?game_variant_write_thread_proc@@YAJPAX@Z = 0x001F5140 game_variant.obj
+_default_variant_building_functions = 0x007FFEA8 game_variant.obj size:0x68

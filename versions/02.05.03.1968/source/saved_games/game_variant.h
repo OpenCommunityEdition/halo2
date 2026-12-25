@@ -214,15 +214,12 @@ struct game_variant
 
 void game_variants_initialize(void);
 void game_variants_dispose(void);
-void game_variants_enumerate_available_to_controller(char, unsigned short *, long *const);
-long game_variant_new(char, unsigned short *);
-bool game_variant_get(long, game_variant *);
-bool game_variant_get_by_name(char const *, game_variant *);
+void game_variants_enumerate_available_to_controller(char controller_index, word *variant_count, long *const variant_indices);
+long game_variant_new(char controller_index, wchar_t *name);
+void game_variant_delete(long variant_index);
+bool game_variant_get(long variant_index, game_variant *variant);
+bool game_variant_get_by_name(char const *name, game_variant *variant);
+void game_variant_save(long variant_index, game_variant *variant);
 word game_variants_number_of_default_variants_on_disk(void);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void game_variant_delete(long);
-void game_variant_save(long, game_variant *);
 
 #endif // __GAME_VARIANT_H__

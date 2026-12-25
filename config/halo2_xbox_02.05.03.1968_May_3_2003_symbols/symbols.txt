@@ -3598,3 +3598,12 @@ _animation2_general_indexing_list_search = 0x007F1BB8 animation_navigator.obj si
 
 # game_engine_slayer.obj
 _slayer_globals = 0x00FA8ED0 game_engine_slayer.obj size:0x80
+
+# game_engine_multiplayer_sounds.obj
+?_game_engine_play_multiplayer_sound@@YAXJ@Z = 0x00212C40 game_engine_multiplayer_sounds.obj
+?push_queued_sound@@YAXJJ@Z = 0x00212D30 game_engine_multiplayer_sounds.obj
+?get_sound_length_in_ticks@@YAJJ@Z = 0x00212D70 game_engine_multiplayer_sounds.obj
+
+# game_engine_multiplayer_sounds.obj
+_sound_is_queueable = 0x008036B4 game_engine_multiplayer_sounds.obj size:0x2B
+_multiplayer_sound_globals = 0x00F96110 game_engine_multiplayer_sounds.obj size:0x2C

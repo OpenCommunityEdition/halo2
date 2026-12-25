@@ -22,41 +22,8 @@ struct dynamic_array_wrapper : public dynamic_array
 {
 	typedef t_type *iterator;
 	typedef t_type const *const_iterator;
-
-	/* visits all elements: for (full_iterator iter(array); iter; ++iter) */
-	struct full_iterator
-	{
-		full_iterator(dynamic_array_wrapper<t_type> &array) :
-			current(array.begin()),
-			last(array.end())
-		{
-		}
-
-		operator void const *() const
-		{
-			return current == last ? NULL : this;
-		}
-
-		full_iterator &operator++()
-		{
-			++current;
-
-			return *this;
-		}
-
-		t_type &operator*() const
-		{
-			return *current;
-		}
-
-		t_type *operator->() const
-		{
-			return current;
-		}
-
-		iterator current;
-		iterator last;
-	};
+	typedef t_type &reference;
+	typedef t_type const &const_reference;
 
 	dynamic_array_wrapper()
 	{

@@ -10,6 +10,7 @@
 #include "scenario/scenario.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_groups.h"
+#include "toolbox/full_iterator.h"
 
 #include <algorithm>
 
@@ -53,7 +54,7 @@ public:
 
 		persist_objects.push_back(object);
 
-		dynamic_array_wrapper<data_holder *>::full_iterator holder(data_holders);
+		full_iterator<dynamic_array_wrapper<data_holder *> > holder(data_holders.begin(), data_holders.end());
 
 		while (holder)
 		{
@@ -98,7 +99,7 @@ public:
 
 	void extract(ibit_stream *stream)
 	{
-		dynamic_array_wrapper<data_holder *>::full_iterator holder(data_holders);
+		full_iterator<dynamic_array_wrapper<data_holder *> > holder(data_holders.begin(), data_holders.end());
 
 		while (holder)
 		{

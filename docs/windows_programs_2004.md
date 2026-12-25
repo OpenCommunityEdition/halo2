@@ -13,6 +13,28 @@ has the present numbers.
 
 Read [windows_programs.md](windows_programs.md) first: those of May 2003 are nearly complete, and most of what it says applies here.
 
+## State
+
+Written in one night, for coverage and not for the last percent. Nearly every file of the four programs exists and compiles, and most of what is
+missing from 100 % is written too but still differs, mostly in registers and stack slots. The [README](../README.md#progress) has the numbers, and
+[windows_programs_2004_open.md](windows_programs_2004_open.md) tells per file what differs and what was tried in vain. Largest pieces of work left:
+
+- **`tool.exe`** is behind the others: its imports of physics models, sounds, animations and structures and the lightmapper (`tool/lightmaps/`) are
+  written from the decompiled code, and their large functions differ. Not all of them were compared line by line, so expect real mistakes there.
+- **`cache/cache_file_builder.cpp`** is written, but most of its functions differ.
+- **`shaders/shader_postprocess_definitions.cpp`**: 226 of 270 functions of `blam.exe` are right, 36 KB differ.
+- **`guerilla/tag_edit_grid_impl.cpp`** and the files around it were taken over from May 2003 and are only partly adapted.
+- **Placeholders.** About 1,800 functions of each program still have no name. Many are inline functions of ATL, MFC, the C++ library and Havok
+  that lie in our objects.
+
+Three things that the source leaves out or that should not be trusted:
+
+- **Names.** Where neither an assertion, a string, May 2003 nor the Xbox game has a name, it is ours. That holds for most classes of `sapien/` and `tool/`
+  that are new in 2004, for the dialogs' members, and for the file names `sapien/scenario_save.cpp`, `networking/online/online_storage_pc.cpp`,
+  `guerilla/packet_pipe.cpp`, `rasterizer/dx8/rasterizer_dx8_fog.cpp`, `rasterizer/dx8/rasterizer_dx8_screen_effect.cpp` and `shaders/shader_tag_interface.cpp`.
+- **`tool/lightmaps/lightmap_farm.cpp`** leaves out the password for a database server that the original has in plain text, so that function cannot match.
+- **`c_ai_dialogue_view`**, which `guerilla.exe` shows for dialogue, is not written, and its place in `guerilla_application.cpp` is `NULL`.
+
 ## Setting up
 
 ```shell
@@ -52,11 +74,11 @@ what is known, and prints what contradicts it.
 ## Working on a file
 
 1. Take a file from `config/<version>/objects.json`. Files that all four programs have are worth most.
-2. If it is in the list `unported` of `config.json`, it does not compile for Windows yet, mostly because it calls the Xbox directly. Give it a
-   Windows form behind `#ifdef _XBOX`, then take it out of the list.
-3. If it does not exist, look for it in `versions/02.05.03.1968/source`, and take that as the start. The files that already compile with the headers of
-   2004 were taken over. The others need changes first, because structures changed in between.
-4. `python tools/match.py -v blam04 <file>` compares it. After a change of a shared file, check the game too: `-v sep27`.
+2. If it is in the list `unported` of `config.json`, it does not compile for Windows, mostly because it is only for the Xbox.
+3. If it does not exist, look for it in `versions/02.05.03.1968/source`, and take that as the start. Structures changed in between.
+4. `python tools/match.py -v blam04 <file>` compares it. **After a change of a header that the game includes too, check the game: `-v sep27`.** The compiler's
+   choice of registers depends on how many names it has seen, so a new constant or prototype can change a function of the game that has nothing to do
+   with it. What only the Windows programs need belongs into `#ifdef TAG_BUILD`.
 
 What the source of 2004 needs to know about these programs:
 

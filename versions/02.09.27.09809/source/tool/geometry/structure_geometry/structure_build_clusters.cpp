@@ -272,7 +272,7 @@ long structure_builder::color_portal_adjacent_leaf(long portal_plane_index, bool
 			error_state->add_polygon(report_index, TAG_BLOCK_GET_ELEMENT(&connection->vertices, 0, real_point3d), connection->vertices.count, global_real_argb_red);
 		}
 
-		return leaf_color_index;
+		color_index = leaf_color_index;
 	}
 	else
 	{
@@ -322,9 +322,9 @@ long structure_builder::color_portal_adjacent_leaf(long portal_plane_index, bool
 				}
 			}
 		}
-
-		return color_index;
 	}
+
+	return color_index;
 }
 
 bool structure_builder::connection_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, bool leaf_adjacent, long connection_index)
@@ -362,7 +362,7 @@ bool structure_builder::connection_adjacent_to_portal(long portal_plane_index, b
 				}
 			}
 
-			correct_side_of_plane = (leaf_above_plane ? below_count : above_count) == 0;
+			correct_side_of_plane = leaf_above_plane ? below_count == 0 : above_count == 0;
 
 			if (leaf_adjacent)
 			{

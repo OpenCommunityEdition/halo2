@@ -620,12 +620,15 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 	tool_tag_block_resize(THIS_FILE, 1037, &definition->render_data, 1);
 	render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data);
 
-	corner.x = render_connected->world_bounds.x1;
-	corner.y = render_connected->world_bounds.y1;
-	corner.z = render_connected->world_bounds.z1;
-	definition->bounding_sphere_center.x = (render_connected->world_bounds.x0 + render_connected->world_bounds.x1) * 0.5f;
-	definition->bounding_sphere_center.y = (render_connected->world_bounds.y0 + render_connected->world_bounds.y1) * 0.5f;
-	definition->bounding_sphere_center.z = (render_connected->world_bounds.z0 + render_connected->world_bounds.z1) * 0.5f;
+
+	real_rectangle3d const *bounds = &render_connected->world_bounds;
+
+	corner.x = bounds->x1;
+	corner.y = bounds->y1;
+	corner.z = bounds->z1;
+	definition->bounding_sphere_center.x = (bounds->x0 + bounds->x1) * 0.5f;
+	definition->bounding_sphere_center.y = (bounds->y0 + bounds->y1) * 0.5f;
+	definition->bounding_sphere_center.z = (bounds->z0 + bounds->z1) * 0.5f;
 	definition->bounding_sphere_radius = distance3d(&definition->bounding_sphere_center, &corner);
 
 	poop_definition = poop_definitions->get_element(poop_definition_index);
@@ -843,9 +846,11 @@ bool structure_builder::build_weather_polyhedra()
 					if (!found_plane)
 					{
 						connected_plane const *plane;
+						long connected_plane_index;
 
 						polyhedron->connected_plane_designators.new_element() = plane_designator;
-						plane = connected->planes.get_element(TRIANGLE_PLANE_DESIGNATOR_INDEX(plane_designator));
+						connected_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(plane_designator);
+						plane = connected->planes.get_element(connected_plane_index);
 						if (!TRIANGLE_PLANE_DESIGNATOR_REVERSED(plane_designator))
 						{
 							polyhedron->planes.new_element() = plane->plane;

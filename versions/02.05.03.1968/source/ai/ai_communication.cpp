@@ -189,7 +189,7 @@ enum
 
 #define SECONDS_PER_TICK (1.0f / TICKS_PER_SECOND)
 
-/* ---------- structures */
+/* ---------- types */
 
 struct dialogue_usage
 {

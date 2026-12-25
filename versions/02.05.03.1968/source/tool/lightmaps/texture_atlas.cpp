@@ -391,12 +391,14 @@ static void place_adjascent_triangle(c_parameterized_geometry const *geometry, l
 	real_vector2d edge1;
 	real_point3d point;
 	long pass_index;
+	real area;
 
 	vector_from_points2d(&points[0], &points[1], &edge0);
 	vector_from_points2d(&points[0], &points[2], &edge1);
+	area = cross_product2d(&edge1, &edge0);
 	set_real_point3d(&point, opposite_point.x, opposite_point.y, 0.0f);
 
-	if (cross_product2d(&edge1, &edge0) < _real_epsilon)
+	if (area < _real_epsilon)
 	{
 		flipped = true;
 	}

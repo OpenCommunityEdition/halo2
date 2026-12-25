@@ -62,12 +62,6 @@ enum
 #define k_language_default k_first_language
 
 /* names of skip fractions */
-static string_id const _string_id_never = (string_id)0x050003ea;
-static string_id const _string_id_almost_never = (string_id)0x0c00070d;
-static string_id const _string_id_rarely = (string_id)0x0600070e;
-static string_id const _string_id_somewhat = (string_id)0x0800070f;
-static string_id const _string_id_often = (string_id)0x05000710;
-static string_id const _string_id_always = (string_id)0x06000711;
 static string_id const _string_id_secret = (string_id)0x0600079c;
 #endif
 

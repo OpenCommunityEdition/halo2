@@ -12138,3 +12138,5 @@ _player_control_globals = 0x00B87AA0 player_control.obj size:0x4
 
 # ai_script.obj
 ?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8
+# data_packet_groups.obj
+_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4

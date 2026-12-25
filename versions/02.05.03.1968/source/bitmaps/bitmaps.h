@@ -188,7 +188,6 @@ struct bitmap_data
 
 /* ---------- forward declarations */
 
-enum e_add_resource_result;
 union real_point2d;
 union real_vector3d;
 

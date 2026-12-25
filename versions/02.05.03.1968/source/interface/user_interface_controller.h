@@ -47,34 +47,11 @@ enum e_controller_component
 	k_number_of_controller_components
 };
 
-enum e_signed_in_controller_option
-{
-	_signed_in_controller_option_any = 0,
-	_signed_in_controller_option_non_guest
-};
-
-enum user_interface_controller_handicap
-{
-	_user_interface_controller_handicap_none = 0,
-	_user_interface_controller_handicap_minor,
-	_user_interface_controller_handicap_moderate,
-	_user_interface_controller_handicap_severe,
-
-	k_user_interface_controller_handicap_count
-};
-
 /* ---------- forward declarations */
 
 enum e_bungienet_user;
-enum e_game_state;
-enum e_mgs_player_state;
-enum e_party_state;
 enum e_window_index;
-class c_controller_sign_in_setup;
-class c_user_interface_storage_work_pool;
 struct _XONLINE_USER;
-struct s_clan_member;
-struct s_online_clan;
 struct s_player_configuration;
 struct s_player_identifier;
 struct player_profile;

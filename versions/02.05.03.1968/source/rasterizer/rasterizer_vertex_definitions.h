@@ -139,21 +139,6 @@ struct rasterizer_vertex_declaration
 	rasterizer_vertex_register_mapping register_mappings[MAXIMUM_REGISTER_MAPPINGS_PER_VERTEX_DECLARATION];
 };
 
-class c_vertex_fragment_real_vector2d
-{
-public:
-	void set(real *src)
-	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 286, src);
-
-		m_values[0] = src[0];
-		m_values[1] = src[1];
-	}
-
-private:
-	real m_values[2];
-};
-
 class c_vertex_fragment_real_vector3d
 {
 public:

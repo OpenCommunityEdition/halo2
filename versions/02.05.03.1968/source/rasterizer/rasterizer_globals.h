@@ -23,25 +23,6 @@ enum
 	RASTERIZER_SECONDARY_RENDER_TARGET_DEBUG_HEIGHT = RASTERIZER_TARGET_RENDER_PRIMARY_HEIGHT / 5
 };
 
-/* stencilshadow_control_info.shader_profile_mode */
-enum
-{
-	_shader_profile_mode_none = 0,
-	_shader_profile_mode_level_of_detail,
-	_shader_profile_mode_pass_count,
-	_shader_profile_mode_instruction_count,
-	_shader_profile_mode_overdraw,
-	_shader_profile_mode_overdraw_z,
-	_shader_profile_mode_layers_overdraw,
-	_shader_profile_mode_layers_overdraw_z
-};
-
-/* stencilshadow_control_info.shadow_mode */
-enum
-{
-	_shadow_mode_shadow_buffer = 1
-};
-
 /* ---------- forward declarations */
 
 struct bitmap_data;
@@ -396,8 +377,6 @@ extern rasterizer_window_begin_parameters global_window_parameters;
 extern rasterizer_state global_rasterizer_state;
 extern s_rasterizer_globals rasterizer_globals;
 extern s_game_globals_rasterizer_data const *global_rasterizer_data;
-extern long g_rasterizer_window_stack_top;
-extern rasterizer_window_begin_parameters g_window_parameters_stack[2];
 extern rasterizer_scene_begin_parameters global_scene_parameters;
 extern rasterizer_frame_begin_parameters global_frame_parameters;
 

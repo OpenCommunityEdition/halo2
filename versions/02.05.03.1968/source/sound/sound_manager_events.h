@@ -54,9 +54,4 @@ struct sound_permutation;
 
 void sound_manager_event_fire(long sound_definition_index, sound_permutation const *permutation, long event_type, long event_reason);
 
-/* ---------- globals */
-
-extern char const *k_stopped_sound_reasons[k_number_of_sound_stop_reasons];
-extern char const *k_started_sound_reasons[k_number_of_sound_start_reasons];
-
 #endif // __SOUND_MANAGER_EVENTS_H__

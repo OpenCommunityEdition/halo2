@@ -42,21 +42,7 @@ enum
 	_transport_readwrite_error_unknown = -2
 };
 
-enum e_transport_secure_connection
-{
-	_transport_secure_connection_none = 0,
-	_transport_secure_connection_connecting,
-	_transport_secure_connection_established,
-	_transport_secure_connection_lost,
-	_transport_secure_connection_invalid,
-	k_transport_secure_connection_status_count
-};
-
 /* ---------- types */
-
-typedef void (*transport_startup_function)(void *context);
-typedef void (*transport_shutdown_function)(void *context);
-typedef void (*transport_reset_function)(void *context);
 
 struct transport_address
 {

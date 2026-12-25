@@ -62,7 +62,6 @@ static real k_eighth_circle = k_quarter_pi;
 #define realcmp(x, y) (fabs((x) - (y)) < _real_epsilon)
 #define vector_from_line3d(vector0, vector1, t, result) \
 	((real_vector3d *)point_from_line3d((real_point3d const *)(vector0), (vector1), (t), (real_point3d *)(result)))
-#define realpoint3dcmp(a, b) (realcmp((a)->x, (b)->x) && realcmp((a)->y, (b)->y) && realcmp((a)->z, (b)->z))
 
 #define match_assert_valid_real(file, line, value) \
 	match_vassert(file, line, valid_real((value)), csprintf(temporary, \
@@ -97,9 +96,6 @@ static real k_eighth_circle = k_quarter_pi;
 #define match_assert_valid_real_plane3d(file, line, plane) \
 	match_vassert(file, line, valid_real_plane3d(plane), csprintf(temporary, \
 		"%s: assert_valid_real_plane3d(%f, %f, %f / %f)", #plane, (plane)->n.i, (plane)->n.j, (plane)->n.k, (plane)->d))
-#define match_assert_valid_real_euler_angles2d(file, line, angles) \
-	match_vassert(file, line, valid_real_euler_angles2d(angles), csprintf(temporary, \
-		"%s: assert_valid_real_euler_angles2d(%f, %f)", #angles, (angles)->yaw, (angles)->pitch))
 #define match_assert_valid_real_vector3d_axes2(file, line, forward, up) \
 	match_vassert(file, line, valid_real_vector3d_axes2(forward, up), csprintf(temporary, \
 		"%s, %s: assert_valid_real_vector3d_axes2(%f, %f, %f / %f, %f, %f)", #forward, #up, \
@@ -165,16 +161,6 @@ static real k_eighth_circle = k_quarter_pi;
 
 /* ---------- types */
 
-union real_bounds2d
-{
-	real n[2];
-	struct
-	{
-		real min;
-		real max;
-	};
-};
-
 union real_euler_angles2d
 {
 	real n[2];
@@ -225,23 +211,6 @@ union real_point3d
 		real u;
 		real v;
 		real w;
-	};
-};
-
-union double_point3d
-{
-	double n[3];
-	struct
-	{
-		double x;
-		double y;
-		double z;
-	};
-	struct
-	{
-		double u;
-		double v;
-		double w;
 	};
 };
 
@@ -349,12 +318,6 @@ struct real_plane3d
 {
 	real_vector3d n;
 	real d;
-};
-
-struct double_plane3d
-{
-	double_vector3d n;
-	double d;
 };
 
 union real_rectangle2d
@@ -477,8 +440,6 @@ bool accerate_to_position3d(real_point3d *position, real_vector3d *velocity, rea
 unsigned char quantize_real_to_byte_lower_bound(real min, real max, real value);
 unsigned char quantize_real_to_byte_upper_bound(real min, real max, real value);
 byte_rectangle3d *quantize_real_to_byte_rectangle3d(real_rectangle3d const *parent, real_rectangle3d const *rectangle, byte_rectangle3d *result);
-long quantize_real(real value, real min_value, real max_value, long size_in_bits, bool exact_midpoint);
-real dequantize_real(long quantized_value, real min_value, real max_value, long size_in_bits, bool exact_midpoint);
 bool real_rectangle2d_compute_intersection(real_rectangle2d const *a, real_rectangle2d const *b, real_rectangle2d *result);
 bool real_rectangle3d_compute_intersection(real_rectangle3d const *a, real_rectangle3d const *b, real_rectangle3d *result);
 real real_rectangle2d_area(real_rectangle2d const *bounds);
@@ -567,9 +528,7 @@ inline void shade_vector3d(real_vector3d const *v0, real_vector3d const *v1, rea
 inline real_point2d *set_real_point2d(real_point2d *p, real x, real y);
 inline real_vector2d *set_real_vector2d(real_vector2d *v, real i, real j);
 inline real_point2d *point_from_line2d(real_point2d const *p, real_vector2d const *v, real t, real_point2d *result);
-inline real_point2d *offset_real_point2d(real_point2d *p, real dx, real dy);
 inline real_vector2d *vector_from_points2d(real_point2d const *a, real_point2d const *b, real_vector2d *result);
-inline real_vector2d *add_vectors2d(real_vector2d const *v1, real_vector2d const *v2, real_vector2d *result);
 inline real_vector2d *scale_vector2d(real_vector2d const *v, real c, real_vector2d *result);
 inline real_vector2d *rotate_vector2d(real_vector2d const *v, real sine, real cosine, real_vector2d *result);
 inline real magnitude_squared2d(real_vector2d const *v);
@@ -607,7 +566,6 @@ inline real cross_product_magnitude3d(real_vector3d const *a, real_vector3d cons
 inline real triple_product3d(real_vector3d const *a, real_vector3d const *b, real_vector3d const *n);
 inline real_vector3d *add_vectors3d(real_vector3d const *a, real_vector3d const *b, real_vector3d *result);
 inline real_vector3d *subtract_vectors3d(real_vector3d const *a, real_vector3d const *b, real_vector3d *result);
-inline real_vector3d *multiply_vectors3d(real_vector3d const *a, real_vector3d const *b, real_vector3d *result);
 inline real_vector4d *set_real_vector4d(real_vector4d *v, real i, real j, real k, real l);
 inline real_vector4d *offset_vector4d(real_vector4d const *u, real_vector4d const *v, real t, real_vector4d *result);
 inline real_vector3d *negate_vector3d(real_vector3d const *a, real_vector3d *result);
@@ -615,7 +573,6 @@ inline real magnitude4d(real_vector4d const *v);
 inline real dot_product4d(real_vector4d const *a, real_vector4d const *b);
 inline real magnitude_squared4d(real_vector4d const *v);
 inline real point_to_line_distance3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
-inline real_plane2d *plane2d_from_point_and_normal(real_plane2d *plane, real_point2d const *point, real_vector2d const *normal);
 inline real_plane2d *plane2d_from_points(real_plane2d *plane, real_point2d const *point0, real_point2d const *point1);
 inline real plane2d_distance_to_point(real_plane2d const *plane, real_point2d const *point);
 inline real vector_intersect_plane2d(real_point2d const *point, real_vector2d const *vector, real_plane2d const *plane);
@@ -626,15 +583,10 @@ inline real plane3d_distance_to_point(real_plane3d const *plane, real_point3d co
 inline real vector_intersect_plane3d(real_point3d const *point, real_vector3d const *vector, real_plane3d const *plane);
 inline bool point_in_circle(real_point2d const *point, real_point2d const *center, real radius);
 inline bool point_in_sphere(real_point3d const *point, real_point3d const *center, real radius);
-inline bool point_in_bounds(real_point3d const *point, real maximum_bounds);
 inline real_rectangle2d *offset_real_rectangle2d(real_rectangle2d *rectangle, real dx, real dy);
 inline bool rectangle_intersects_rectangle2d(real_rectangle2d const *bounds0, real_rectangle2d const *bounds1);
 inline real_quaternion *set_real_quaternion(real_quaternion *q, real i, real j, real k, real w);
 inline real_euler_angles2d *set_real_euler_angles2d(real_euler_angles2d *angles, real pitch, real yaw);
-inline real normalize_and_clamp_linear(real start, real end, real middle, bool less_than_goes_to_zero);
-inline real interpolate_linear(real a, real b, real t);
-inline real ease_in_ease_out(real t);
-inline real ease_in_ease_out_heavy(real t);
 inline real uniform_cubic_spline(real f0, real f1, real f2, real f3, real t0, real h, real t);
 inline void uniform_cubic_spline_vector3d(real_vector3d *result, real_vector3d const *f0, real_vector3d const *f1, real_vector3d const *f2, real_vector3d const *f3, real t0, real h, real t);
 inline real nonuniform_cubic_spline(real f0, real f1, real f2, real f3, real t0, real t1, real t2, real t3, real t);
@@ -647,7 +599,6 @@ inline bool valid_real_point3d(real_point3d const *p);
 inline bool valid_real_vector3d(real_vector3d const *v);
 inline bool valid_real_normal3d(real_vector3d const *n);
 inline bool valid_real_plane3d(real_plane3d const *p);
-inline bool valid_real_euler_angles2d(real_euler_angles2d const *a);
 inline bool valid_real_vector3d_axes2(real_vector3d const *f, real_vector3d const *u);
 inline bool valid_real_vector3d_axes3(real_vector3d const *f, real_vector3d const *l, real_vector3d const *u);
 inline bool valid_real_matrix4x3(real_matrix4x3 const *m);
@@ -659,14 +610,12 @@ inline real_rectangle2d *real_rectangle2d_scale_about_origin(real_rectangle2d co
 inline real_rectangle2d *real_rectangle2d_expand(real_rectangle2d const *bounds, real delta, real_rectangle2d *result);
 inline real_rectangle2d *real_rectangle2d_enclose_point(real_rectangle2d *bounds, real_point2d const *point);
 inline real_rectangle3d *real_rectangle3d_enclose_point(real_rectangle3d *bounds, real_point3d const *point);
-inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center);
 inline real_point2d *intersection_point2d(real_point2d const *p0, real_point2d const *p1, real d0, real d1, real_point2d *point);
 inline real_point3d *intersection_point3d(real_point3d const *p0, real_point3d const *p1, real d0, real d1, real_point3d *point);
 inline long real_to_long_round(real x);
 inline long real_to_long_floor(real x);
 inline long real_to_long_ceiling(real x);
 inline long real_to_long_chop(real x);
-inline real_vector4d *add_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result);
 inline real_vector4d *subtract_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result);
 inline bool valid_real_vector3d_right_handed_axes3(real_vector3d const *f, real_vector3d const *l, real_vector3d const *u);
 inline bool valid_real_normal2d(real_vector2d const *n);
@@ -818,22 +767,10 @@ inline real_point2d *point_from_line2d(real_point2d const *p, real_vector2d cons
 	return result;
 }
 
-inline real_point2d *offset_real_point2d(real_point2d *p, real dx, real dy)
-{
-	return p->x += dx, p->y += dy, p;
-}
-
 inline real_vector2d *vector_from_points2d(real_point2d const *a, real_point2d const *b, real_vector2d *result)
 {
 	result->i = b->x - a->x;
 	result->j = b->y - a->y;
-	return result;
-}
-
-inline real_vector2d *add_vectors2d(real_vector2d const *v1, real_vector2d const *v2, real_vector2d *result)
-{
-	result->n[0] = v1->n[0] + v2->n[0];
-	result->n[1] = v1->n[1] + v2->n[1];
 	return result;
 }
 
@@ -1148,14 +1085,6 @@ inline real_vector3d *subtract_vectors3d(real_vector3d const *a, real_vector3d c
 	return result;
 }
 
-inline real_vector3d *multiply_vectors3d(real_vector3d const *a, real_vector3d const *b, real_vector3d *result)
-{
-	result->n[0] = a->n[0] * b->n[0];
-	result->n[1] = a->n[1] * b->n[1];
-	result->n[2] = a->n[2] * b->n[2];
-	return result;
-}
-
 inline real_vector4d *set_real_vector4d(real_vector4d *v, real i, real j, real k, real l)
 {
 	v->i = i;
@@ -1203,14 +1132,6 @@ inline real point_to_line_distance3d(real_point3d const *point, real_point3d con
 	real dist_sq = point_to_line_distance_squared3d(point, base, height);
 	real result = square_root(dist_sq);
 	return result;
-}
-
-inline real_plane2d *plane2d_from_point_and_normal(real_plane2d *plane, real_point2d const *point, real_vector2d const *normal)
-{
-	plane->n = *normal;
-	plane->d = dot_product2d((real_vector2d const *)point, &plane->n);
-
-	return plane;
 }
 
 inline real_plane2d *plane2d_from_points(real_plane2d *plane, real_point2d const *point0, real_point2d const *point1)
@@ -1327,13 +1248,6 @@ inline bool point_in_sphere(real_point3d const *point, real_point3d const *cente
 	return distance_squared3d(point, center) <= radius * radius;
 }
 
-inline bool point_in_bounds(real_point3d const *point, real maximum_bounds)
-{
-	return point->x >= -maximum_bounds && point->x <= maximum_bounds
-		&& point->y >= -maximum_bounds && point->y <= maximum_bounds
-		&& point->z >= -maximum_bounds && point->z <= maximum_bounds;
-}
-
 inline real_rectangle2d *offset_real_rectangle2d(real_rectangle2d *rectangle, real dx, real dy)
 {
 	return rectangle->x0 += dx, rectangle->y0 += dy, rectangle->x1 += dx, rectangle->y1 += dy, rectangle;
@@ -1362,44 +1276,6 @@ inline real_euler_angles2d *set_real_euler_angles2d(real_euler_angles2d *angles,
 	angles->pitch = pitch;
 	angles->yaw = yaw;
 	return angles;
-}
-
-inline real normalize_and_clamp_linear(real start, real end, real middle, bool less_than_goes_to_zero)
-{
-	real t;
-
-	if (!realcmp(start, end))
-	{
-		t = (middle - start) / (end - start);
-	}
-	else
-	{
-		t = (middle < start) == less_than_goes_to_zero ? 0.0f : 1.0f;
-	}
-
-	return PIN(t, 0.0f, 1.0f);
-}
-
-inline real interpolate_linear(real a, real b, real t)
-{
-	return (b - a) * t + a;
-}
-
-inline real ease_in_ease_out(real t)
-{
-	real t2 = t * t;
-	real value = 3.0f * t2 - 2.0f * t2 * t;
-
-	return PIN(value, 0.0f, 1.0f);
-}
-
-inline real ease_in_ease_out_heavy(real t)
-{
-	real t3 = t * t * t;
-	real t4 = t3 * t;
-	real value = 6.0f * t4 * t - 15.0f * t3 * t + 10.0f * t3;
-
-	return PIN(value, 0.0f, 1.0f);
 }
 
 inline real uniform_cubic_spline(real f0, real f1, real f2, real f3, real t0, real h, real t)
@@ -1486,18 +1362,6 @@ inline bool valid_real_normal3d(real_vector3d const *n)
 inline bool valid_real_plane3d(real_plane3d const *p)
 {
 	return valid_real_normal3d(&p->n) && valid_real(p->d);
-}
-
-inline bool valid_real_euler_angles2d(real_euler_angles2d const *a)
-{
-	bool valid = true;
-
-	valid = valid && valid_real(a->yaw);
-	valid = valid && valid_real(a->pitch);
-	valid = valid && a->yaw >= 0.0f && a->yaw <= 2.0f * _pi;
-	valid = valid && a->pitch >= -0.5f * _pi && a->pitch <= 0.5f * _pi;
-
-	return valid;
 }
 
 inline bool valid_real_vector3d_axes2(real_vector3d const *f, real_vector3d const *u)
@@ -1624,15 +1488,6 @@ inline real_rectangle3d *real_rectangle3d_enclose_point(real_rectangle3d *bounds
 	return bounds;
 }
 
-inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center)
-{
-	center->x = (bounds->x0 + bounds->x1) * 0.5f;
-	center->y = (bounds->y0 + bounds->y1) * 0.5f;
-	center->z = (bounds->z0 + bounds->z1) * 0.5f;
-
-	return center;
-}
-
 inline real_point2d *intersection_point2d(real_point2d const *p0, real_point2d const *p1, real d0, real d1, real_point2d *point)
 {
 	real_vector2d v;
@@ -1705,16 +1560,6 @@ inline long real_to_long_chop(real x)
 	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
 	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
 	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
-
-	return result;
-}
-
-inline real_vector4d *add_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result)
-{
-	result->i = a->i + b->i;
-	result->j = a->j + b->j;
-	result->k = a->k + b->k;
-	result->l = a->l + b->l;
 
 	return result;
 }

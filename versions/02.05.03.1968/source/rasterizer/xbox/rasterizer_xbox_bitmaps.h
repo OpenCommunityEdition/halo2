@@ -6,15 +6,6 @@
 
 #include "math/integer_math.h"
 
-/* ---------- constants */
-
-enum e_rasterizer_texture_lock
-{
-	_rasterizer_texture_lock_no_overwrite = 0,
-	_rasterizer_texture_lock_wait,
-	k_rasterizer_texture_lock_count
-};
-
 /* ---------- forward declarations */
 
 struct bitmap_data;

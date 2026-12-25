@@ -205,18 +205,6 @@ enum e_language
 	_language_invalid = NONE
 };
 
-enum e_region
-{
-	_region_north_america = 0,
-	_region_japan,
-	_region_rest_of_world,
-	_region_manufacturing,
-	k_region_count,
-	_region_invalid = NONE
-};
-
-#define BYTE_MAX 255
-
 /* ---------- forward declarations */
 
 struct csstrtok_data
@@ -240,11 +228,6 @@ char *csstrtok(char *s, char const *delimiters, bool skip_multiple_delimiters, c
 char *csnzappendf(char *buffer, unsigned int size, char const *format, ...);
 unsigned long string_to_tag(char const *s);
 unsigned long string_hash(char const *s);
-#ifdef DEBUG
-void stack_check_initialize(void);
-#else
-#define stack_check_initialize()
-#endif
 #ifdef DEBUG
 void display_assert(char const *information, char *file, long line, bool fatal);
 bool is_debugger_present(void);
@@ -284,23 +267,16 @@ extern "C"
 #endif
 
 inline unsigned int align_address(unsigned int address, long alignment_bits);
-inline void *align_pointer(void *pointer, long alignment_bits);
 inline unsigned int address_from_pointer(void const *pointer);
 inline void *pointer_from_address(unsigned int address);
 inline void *offset_pointer(void *pointer, long offset);
 inline void const *offset_pointer(void const *pointer, long offset);
 inline long pointer_difference(void const *a, void const *b);
-inline unsigned long align_up(unsigned long value, long alignment_bits);
 inline bool address_is_aligned(unsigned int address, long alignment_bits);
 inline bool pointer_is_aligned(void *pointer, long alignment_bits);
 
 #ifdef DEBUG
-void memmove_guarded(void *destination, void const *source, unsigned int size, void *bounds_start, unsigned int bounds_size);
 #else
-inline void memmove_guarded(void *destination, void const *source, unsigned int size, void *bounds_start, unsigned int bounds_size)
-{
-	memmove(destination, source, size);
-}
 #endif
 
 /* ---------- globals */
@@ -317,11 +293,6 @@ inline unsigned int align_address(unsigned int address, long alignment_bits)
 	unsigned int mask = (1 << alignment_bits) - 1;
 
 	return (address + mask) & ~mask;
-}
-
-inline void *align_pointer(void *pointer, long alignment_bits)
-{
-	return pointer_from_address(align_address(address_from_pointer(pointer), alignment_bits));
 }
 
 inline unsigned int address_from_pointer(void const *pointer)
@@ -347,11 +318,6 @@ inline void const *offset_pointer(void const *pointer, long offset)
 inline long pointer_difference(void const *a, void const *b)
 {
 	return (char const *)b - (char const *)a;
-}
-
-inline unsigned long align_up(unsigned long value, long alignment_bits)
-{
-	return (value + FLAG(alignment_bits) - 1) & (NONE << alignment_bits);
 }
 
 inline bool address_is_aligned(unsigned int address, long alignment_bits)

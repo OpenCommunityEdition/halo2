@@ -69,11 +69,6 @@ inline void *texture_cache_bitmap_precache(bitmap_data *bitmap, real lod_bias)
 	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_load_bit), lod_bias);
 }
 
-inline void *texture_cache_bitmap_loaded(bitmap_data *bitmap, real lod_bias)
-{
-	return _texture_cache_bitmap_get_hardware_format(bitmap, 0, lod_bias);
-}
-
 inline void *texture_cache_bitmap_high_resolution_load(bitmap_data *bitmap)
 {
 	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_block_bit) | FLAG(_texture_cache_load_bit) | FLAG(_texture_cache_high_resolution_only_bit), 0.0f);

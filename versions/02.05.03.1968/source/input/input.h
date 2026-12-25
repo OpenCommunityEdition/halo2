@@ -195,14 +195,6 @@ enum e_gamepad_stick
 	NUMBER_OF_GAMEPAD_STICKS
 };
 
-enum e_gamepad_type
-{
-	_gamepad_type_unknown = 0,
-	_gamepad_type_duke,
-	_gamepad_type_s,
-	k_number_of_gamepad_types
-};
-
 /* ---------- types */
 
 struct key_stroke
@@ -228,7 +220,5 @@ struct gamepad_state
 	byte button_frames[NUMBER_OF_GAMEPAD_BUTTONS];
 	point2d sticks[NUMBER_OF_GAMEPAD_STICKS];
 };
-
-/* ---------- prototypes */
 
 #endif // __INPUT_H__

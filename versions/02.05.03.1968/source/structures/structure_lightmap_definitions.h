@@ -11,14 +11,6 @@
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "tag_files/tag_groups.h"
 
-/* ---------- constants */
-
-enum
-{
-	_structure_lightmap_geometry_bucket_incident_direction_bit = 0,
-	_structure_lightmap_geometry_bucket_color_bit
-};
-
 /* ---------- types */
 
 struct structure_lightmap
@@ -51,27 +43,6 @@ struct structure_lightmap_group
 	tag_block scenery_objects;
 	tag_block sections;
 	byte unknownAC[0x80]; /* 0xAC */
-};
-
-/* A light probe: incident light as spherical harmonics of order 3. */
-struct structure_lightmap_lighting_environment
-{
-	real_point3d sample_point;
-	real red_coefficients[9];
-	real green_coefficients[9];
-	real blue_coefficients[9];
-	real_vector3d mean_incoming_light_direction;
-	real_point3d incoming_light_intensity;
-	long specular_bitmap_index;
-	real_vector3d rotation_axis;
-	real rotation_speed;
-	real_vector3d bump_direction;
-	real_rgb_color color_tint;
-	byte procedural_override;
-	byte flags;
-	byte unknownbe[2];
-	real procedural_parameters0[4];
-	real procedural_parameters1[3];
 };
 
 /* A section is lit with triangles of its own, or with the ones of its geometry. */
@@ -120,22 +91,6 @@ struct structure_lightmap_section_data
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 };
 
-struct structure_lightmap_cluster_part
-{
-	word strip_length;
-	byte unknown2[6];
-};
-
-struct structure_lightmap_cluster_info
-{
-	byte unknown0[4];
-	char part_count;
-	byte unknown5;
-	word total_vertex_count;
-	real_rectangle3d bounds;
-	tag_block parts;
-};
-
 /* ---------- forward declarations */
 
 struct structure_cluster;
@@ -144,9 +99,5 @@ struct structure_cluster;
 
 bool structure_lightmap_section_data_available(structure_lightmap_section const *section);
 structure_lightmap_section_data const *structure_lightmap_section_get_cached_data(structure_lightmap_section const *section);
-
-/* ---------- globals */
-
-extern bool lightmap_pointsample;
 
 #endif // __STRUCTURE_LIGHTMAP_DEFINITIONS_H__

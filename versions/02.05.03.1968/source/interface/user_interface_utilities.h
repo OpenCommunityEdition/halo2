@@ -14,20 +14,6 @@
 
 /* ---------- constants */
 
-enum e_default_error_button
-{
-	_default_error_button_none = 0,
-	_default_error_button_ok,
-	_default_error_button_cancel,
-	k_default_error_button_count
-};
-
-enum e_error_display_data_reason
-{
-	_error_display_data_reason_ok = 0,
-	_error_display_data_reason_ok_cancel
-};
-
 /* user_interface_global_string_get. The strings from the sixteenth on are those of multiplayer_game_text of Halo 1. */
 enum
 {
@@ -236,21 +222,6 @@ union real_point2d;
 union real_point3d;
 union real_rectangle2d;
 union rectangle2d;
-
-/* ---------- types */
-
-struct s_displayed_error
-{
-	e_ui_error error;
-	short unknown4;
-	c_enum<e_default_error_button, byte, _default_error_button_none, k_default_error_button_count> default_button;
-	long string_list_index;
-	string_id title;
-	string_id message;
-	string_id ok;
-	string_id cancel;
-	short screen_id;
-};
 
 /* ---------- prototypes */
 

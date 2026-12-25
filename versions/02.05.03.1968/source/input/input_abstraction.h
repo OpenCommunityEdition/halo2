@@ -119,9 +119,4 @@ void input_abstraction_get_input_state(char controller_index, game_input_state *
 void input_abstraction_update_device_changes(unsigned long device_change_flags);
 void input_abstraction_get_player_look_rate(char controller_index, real *yaw_rate, real *pitch_rate);
 
-/* ---------- globals */
-
-static real const k_player_default_look_yaw_rate = 120.0f;
-static real const k_player_default_look_pitch_rate = 60.0f;
-
 #endif // __INPUT_ABSTRACTION_H__

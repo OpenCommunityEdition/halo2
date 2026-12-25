@@ -188,9 +188,4 @@ inline bool file_handle_is_valid(file_handle file)
 	return file.handle != (void *)NONE;
 }
 
-inline char *file_reference_get_path(file_reference const *reference, char *path)
-{
-	return file_reference_get_name(reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path);
-}
-
 #endif // __FILES_H__

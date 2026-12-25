@@ -17,7 +17,6 @@ void rasterizer_debug_dispose(void);
 
 /* ---------- globals */
 
-extern bool render_debug_use_sorted_cache;
 extern bool global_inside_debug_block;
 
 /* ---------- prototypes/RASTERIZER_XBOX_DEBUG.CPP */

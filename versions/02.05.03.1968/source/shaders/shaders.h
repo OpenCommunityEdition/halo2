@@ -6,10 +6,6 @@
 #include "cseries/cseries.h"
 #include "shaders/shader_definitions.h"
 
-/* ---------- forward declarations */
-
-struct s_shader_light_response_definition;
-
 /* ---------- prototypes */
 
 s_shader_parameter const *shader_get_parameter_by_name(tag_block const *shader_parameter_block, long parameter_type, string_id parameter_name);

@@ -20,15 +20,6 @@
 #define BUILD_DATE "May  3 2003"
 #define BUILD_VERSION_STRING "halo2  " BUILD_CONFIGURATION " xbox " BUILD_STRING "  " BUILD_DATE " " BUILD_TIME
 
-/* The names are those of Halo 3. */
-enum e_shell_tool_type
-{
-	_shell_tool_invalid = 0,
-	_shell_tool_interactive,
-	_shell_tool_command_line,
-	k_shell_tool_count
-};
-
 enum e_shell_application_type
 {
 	_shell_application_tool = 0,

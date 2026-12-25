@@ -24,11 +24,6 @@ struct s_transport_secure_nonce
 	byte data[8];
 };
 
-struct s_transport_unique_identifier
-{
-	byte data[6];
-};
-
 /* ---------- prototypes */
 
 bool transport_security_initialize(void);
@@ -44,6 +39,5 @@ bool transport_secure_address_decode(long key_slot, long key_platform, s_transpo
 bool transport_secure_address_retrieve(transport_address const *, long, long *, s_transport_secure_address *);
 void transport_secure_nonce_generate(s_transport_secure_nonce *nonce);
 bool transport_secure_nonce_compare(s_transport_secure_nonce const *nonce1, s_transport_secure_nonce const *nonce2);
-s_transport_unique_identifier const *transport_unique_identifier_get(void);
 
 #endif // __TRANSPORT_SECURITY_H__

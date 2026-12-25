@@ -8,7 +8,6 @@
 
 /* ---------- forward declarations */
 
-enum e_gamepad_type;
 enum e_memory_unit;
 struct gamepad_state;
 struct key_stroke;

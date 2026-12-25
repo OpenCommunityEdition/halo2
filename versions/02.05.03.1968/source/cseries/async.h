@@ -10,8 +10,6 @@
 
 /* ---------- constants */
 
-#define INVALID_ASYNC_TASK_ID NONE
-
 enum async_completion
 {
 	_async_completion_retry = 0,

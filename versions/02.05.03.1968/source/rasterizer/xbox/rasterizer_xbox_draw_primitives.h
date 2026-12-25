@@ -2,18 +2,6 @@
 #define __RASTERIZER_XBOX_DRAW_PRIMITIVES_H__
 #pragma once
 
-/* ---------- constants */
-
-/* The vertex registers that a fullscreen quad asks its callback for. */
-enum
-{
-	_fullscreen_quad_position_register = 0,
-	_fullscreen_quad_texture0_register = 9,
-	_fullscreen_quad_texture1_register,
-	_fullscreen_quad_texture2_register,
-	_fullscreen_quad_texture3_register
-};
-
 /* ---------- types */
 
 union real_point2d;

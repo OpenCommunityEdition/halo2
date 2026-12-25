@@ -110,12 +110,6 @@ struct utf32
 	unsigned long character;
 };
 
-struct s_utf32_range
-{
-	word start;
-	word end;
-};
-
 /* ---------- forward declarations */
 
 struct _iobuf;
@@ -131,7 +125,6 @@ wchar_t *ustrchr(wchar_t const *string, wchar_t c);
 int ustrcoll(wchar_t const *string1, wchar_t const *string2);
 unsigned int ustrcspn(wchar_t const *string, wchar_t const *character_set);
 wchar_t *ustrncat(wchar_t *dest, wchar_t const *src, unsigned int count);
-wchar_t *ustrnzcat(wchar_t *dest, wchar_t const *src, long count);
 int ustrncmp(wchar_t const *string1, wchar_t const *string2, unsigned int count);
 wchar_t *ustrncpy(wchar_t *dest, wchar_t const *src, unsigned int count);
 wchar_t *ustrnzcpy(wchar_t *dest, wchar_t const *src, unsigned int count);
@@ -174,7 +167,6 @@ int usnprintf(wchar_t *string, unsigned int size, wchar_t const *format, ...);
 int usnzprintf(wchar_t *string, unsigned int size, wchar_t const *format, ...);
 int uvfprintf(_iobuf *stream, wchar_t const *format, char *args);
 int uvprintf(wchar_t const *format, char *args);
-int uvsnzprintf(wchar_t *string, long size, wchar_t const *format, char *args);
 int uvsnprintf(wchar_t *string, unsigned int size, wchar_t const *format, char *args);
 int uvsprintf(wchar_t *string, wchar_t const *format, char *args);
 _iobuf *ufdopen(int fd, wchar_t const *path);
@@ -191,6 +183,5 @@ double ustrtod(wchar_t const *nptr, wchar_t **endptr);
 int uatoi(wchar_t const *string);
 char *wide_to_ascii(wchar_t const *unicode, char *ascii, unsigned int ascii_length);
 wchar_t *ascii_to_wide(char const *ascii, wchar_t *unicode, unsigned int unicode_length);
-void ascii_string_to_wchar_string(char const *in_src, wchar_t *in_dst, long in_buffer_count);
 
 #endif // __UNICODE_H__

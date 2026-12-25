@@ -188,54 +188,6 @@ extern bool profile_summary_ai_enabled;
 extern bool profile_global_enable;
 extern bool profile_rasterizer_enabled;
 
-/* ---------- classes */
-
-/* Enters a section and leaves it at the end of the scope. */
-class c_profile_section_scoped
-{
-public:
-	c_profile_section_scoped(profile_section *section) :
-		m_section(section)
-	{
-		if (profile_global_enable)
-		{
-			profile_enter_private(m_section);
-		}
-	}
-
-	~c_profile_section_scoped()
-	{
-		if (profile_global_enable)
-		{
-			profile_exit_private(m_section);
-		}
-	}
-
-private:
-	profile_section *m_section;
-};
-
-/* Attributes the time until the end of the scope to a subsystem. */
-class c_profile_attribute_scoped
-{
-public:
-	c_profile_attribute_scoped(long system, long subsystem) :
-		m_system(system),
-		m_subsystem(subsystem)
-	{
-		profile_attribute_enter_private(m_system, m_subsystem);
-	}
-
-	~c_profile_attribute_scoped()
-	{
-		profile_attribute_exit_private(m_system, m_subsystem);
-	}
-
-private:
-	long m_system;
-	long m_subsystem;
-};
-
 /* ---------- inline code */
 
 inline __int64 RDTSC(void)

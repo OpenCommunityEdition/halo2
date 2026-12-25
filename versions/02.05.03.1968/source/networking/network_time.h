@@ -8,7 +8,6 @@
 
 /* ---------- forward declarations */
 
-class c_network_session_manager;
 struct s_transport_secure_identifier;
 
 /* ---------- prototypes */

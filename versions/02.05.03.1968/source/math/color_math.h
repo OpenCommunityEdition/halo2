@@ -53,31 +53,6 @@ enum e_global_color
 
 typedef unsigned long pixel32;
 
-union byte_abgr_color
-{
-	unsigned char n[4];
-	unsigned long integer;
-	struct
-	{
-		unsigned char alpha;
-		unsigned char blue;
-		unsigned char green;
-		unsigned char red;
-	};
-};
-
-union real_abgr_color
-{
-	real n[4];
-	struct
-	{
-		real alpha;
-		real blue;
-		real green;
-		real red;
-	};
-};
-
 union byte_rgb_color
 {
 	unsigned char n[3];
@@ -128,26 +103,6 @@ union byte_argb_color
 				unsigned char blue;
 			};
 		};
-	};
-};
-
-union byte_rgba_color
-{
-	unsigned char n[4];
-	unsigned long integer;
-	struct
-	{
-		union
-		{
-			byte_rgb_color rgb;
-			struct
-			{
-				unsigned char red;
-				unsigned char green;
-				unsigned char blue;
-			};
-		};
-		unsigned char alpha;
 	};
 };
 
@@ -211,72 +166,6 @@ union real_hsv_color
 	};
 };
 
-union ahsv_color
-{
-	unsigned short n[4];
-	struct
-	{
-		unsigned short alpha;
-		union
-		{
-			hsv_color hsv;
-			struct
-			{
-				unsigned short hue;
-				unsigned short saturation;
-				unsigned short value;
-			};
-		};
-	};
-};
-
-union real_ahsv_color
-{
-	real n[4];
-	struct
-	{
-		real alpha;
-		union
-		{
-			real_hsv_color hsv;
-			struct
-			{
-				real hue;
-				real saturation;
-				real value;
-			};
-		};
-	};
-};
-
-struct real_linear_rgb_color
-{
-	real red;
-	real green;
-	real blue;
-};
-
-struct real_linear_xyz_color
-{
-	real x;
-	real y;
-	real z;
-};
-
-struct real_rgb_radiance
-{
-	real red;
-	real green;
-	real blue;
-};
-
-struct real_xyz_radiance
-{
-	real x;
-	real y;
-	real z;
-};
-
 /* ---------- prototypes */
 
 real real_rgb_color_brightness(real_rgb_color const *color);
@@ -297,7 +186,6 @@ unsigned long __cdecl real_alpha_to_pixel32(real alpha);
 unsigned long real_alpha_intensity_to_pixel32(real alpha, real intensity);
 inline bool valid_real_rgb_color(real_rgb_color const *c);
 inline bool valid_real_argb_color(real_argb_color const *c);
-inline real_rgb_color *set_real_rgb_color(real_rgb_color *color, real red, real green, real blue);
 
 /* ---------- globals */
 
@@ -342,18 +230,6 @@ extern real_rgb_color const *global_real_rgb_salmon;
 extern real_rgb_color const *global_real_rgb_violet;
 
 /* ---------- inline code */
-
-inline real_rgb_color *set_real_rgb_color(real_rgb_color *color, real red, real green, real blue)
-{
-	/* The assert names real_math.h as its file. */
-	match_assert(REAL_MATH_H, 2152, color);
-
-	color->red = red;
-	color->green = green;
-	color->blue = blue;
-
-	return color;
-}
 
 inline bool valid_real_rgb_color(real_rgb_color const *c)
 {

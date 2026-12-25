@@ -25,11 +25,6 @@ enum
 	MAX_MUTELISTUSERS = 250
 };
 
-enum
-{
-	k_maximum_online_user_guest_number = 3
-};
-
 /* services */
 enum
 {
@@ -84,41 +79,6 @@ enum
 {
 	X_ATTRIBUTE_DATATYPE_INTEGER = 0x00000000,
 	X_ATTRIBUTE_DATATYPE_NULL = 0x00F00000
-};
-
-/* _XONLINE_MSG_SUMMARY::bMsgType, _XONLINE_NOTIFICATION_EX_INFO::bMessageType */
-enum
-{
-	XONLINE_MSG_TYPE_TITLE_CUSTOM = 1,
-	XONLINE_MSG_TYPE_FRIEND_REQUEST = 2,
-	XONLINE_MSG_TYPE_GAME_INVITE = 3,
-	XONLINE_MSG_TYPE_TEAM_RECRUIT = 4,
-	XONLINE_MSG_TYPE_COMP_REMINDER = 5,
-	XONLINE_MSG_TYPE_COMP_REQUEST = 6,
-	XONLINE_MSG_TYPE_LIVE_MESSAGE = 7
-};
-
-/* _XONLINE_MSG_SUMMARY::dwMessageFlags, _XONLINE_NOTIFICATION_EX_INFO::dwNotifyFlags */
-enum
-{
-	XONLINE_MSG_FLAG_REQUIRED = 0x00000001,
-	XONLINE_MSG_FLAG_RECOMMENDED = 0x00000002,
-	XONLINE_MSG_FLAG_HAS_VOICE = 0x00000004,
-	XONLINE_MSG_FLAG_HAS_TEXT = 0x00000008,
-	XONLINE_MSG_FLAG_READ = 0x00000010,
-	XONLINE_MSG_FLAG_NON_EXPORTABLE = 0x00000020,
-	XONLINE_MSG_FLAG_TEAM_CONTEXT = 0x00000040,
-	XONLINE_MSG_FLAG_COMP_CONTEXT = 0x00000080,
-	XONLINE_MSG_FLAG_ALTERNATE_TITLE = 0x00000100,
-	XONLINE_MSG_FLAGS_TITLE_RESERVED = 0xFF000000
-};
-
-/* answers to a game invitation or the recruitment of a team */
-enum
-{
-	XONLINE_PEER_ANSWER_NO = 0,
-	XONLINE_PEER_ANSWER_YES = 1,
-	XONLINE_PEER_ANSWER_NEVER = 2
 };
 
 /* results */
@@ -261,36 +221,5 @@ struct _XONLINE_ATTRIBUTE
 		} blob;
 	} info;
 };
-
-/* ---------- inline code */
-
-inline char const *online_user_get_gamertag(_XONLINE_USER const *online_user)
-{
-	char const *gamertag = "";
-
-	if (online_user)
-	{
-		gamertag = online_user->szGamertag;
-	}
-
-	return gamertag;
-}
-
-inline void online_user_set_guest(_XONLINE_USER *user, word guest_number)
-{
-	if (guest_number >= 0 && guest_number <= k_maximum_online_user_guest_number)
-	{
-		user->xuid.user_flags = (user->xuid.user_flags & ~XONLINE_USER_GUEST_MASK) | (guest_number & XONLINE_USER_GUEST_MASK);
-	}
-	else
-	{
-		match_vassert(ONLINE_H, 306, false, "invalid guest number");
-	}
-}
-
-inline long online_user_get_guest_number(_XONLINE_USER *user)
-{
-	return user->xuid.user_flags & XONLINE_USER_GUEST_MASK;
-}
 
 #endif // __ONLINE_XBOX_H__

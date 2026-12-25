@@ -17,11 +17,7 @@
 #endif
 
 #ifdef DEBUG
-#define TAG_BLOCK_GET_RANGE(block, index, count, type) \
-	((type *)tag_block_get_range_with_size(block, index, count, sizeof(type)))
 #else
-#define TAG_BLOCK_GET_RANGE(block, index, count, type) \
-	TAG_BLOCK_GET_ELEMENT(block, index, type)
 #endif
 
 #ifdef DEBUG

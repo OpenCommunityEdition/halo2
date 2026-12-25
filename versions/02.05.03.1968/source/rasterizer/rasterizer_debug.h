@@ -8,16 +8,6 @@
 #include "math/integer_math.h"
 #include "math/real_math.h"
 
-/* ---------- constants */
-
-/* What the cache of debug primitives is sorted by. */
-enum
-{
-	_rasterizer_debug_line = 0,
-	_rasterizer_debug_triangle,
-	_rasterizer_debug_string
-};
-
 /* ---------- forward declarations */
 
 struct structure_cluster;

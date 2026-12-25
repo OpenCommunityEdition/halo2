@@ -13,7 +13,6 @@
 #include "ai/path.h"
 #include "math/real_math.h"
 #include "memory/data.h"
-#include "memory/hashtable.h"
 #include "scenario/scenario.h"
 
 /* ---------- constants */

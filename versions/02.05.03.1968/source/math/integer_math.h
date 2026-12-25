@@ -38,16 +38,6 @@ enum
 
 /* ---------- types */
 
-union short_bounds2d
-{
-	short n[2];
-	struct
-	{
-		short min;
-		short max;
-	};
-};
-
 union point2d
 {
 	short n[2];
@@ -55,39 +45,6 @@ union point2d
 	{
 		short x;
 		short y;
-	};
-};
-
-union long_point2d
-{
-	long n[2];
-	struct
-	{
-		long x;
-		long y;
-	};
-};
-
-union long_point3d
-{
-	long n[3];
-	struct
-	{
-		long x;
-		long y;
-		long z;
-	};
-};
-
-union long_point4d
-{
-	long n[4];
-	struct
-	{
-		long x;
-		long y;
-		long z;
-		long w;
 	};
 };
 
@@ -115,33 +72,6 @@ union rectangle2d
 		short x0;
 		short y1;
 		short x1;
-	};
-};
-
-union long_rectangle2d
-{
-	long n[4];
-	long m[2][2];
-	struct
-	{
-		long y0;
-		long x0;
-		long y1;
-		long x1;
-	};
-};
-
-union long_rectangle3d
-{
-	long n[6];
-	struct
-	{
-		long x0;
-		long y0;
-		long z0;
-		long x1;
-		long y1;
-		long z1;
 	};
 };
 
@@ -180,49 +110,5 @@ extern short direction_delta_x[k_total_directions_count];
 extern short direction_delta_y[k_total_directions_count];
 extern short reversed_directions[k_total_directions_count];
 extern point2d *global_integer_origin2d;
-
-/* ---------- inline code */
-
-inline long short_fixed_to_long(short f)
-{
-	long result = f >> 8;
-
-	return result;
-}
-
-template <typename t_type>
-inline unsigned long count_bits(t_type value)
-{
-	unsigned long count = value;
-
-	count = ((count >> 1) & 0x55555555) + (count & 0x55555555);
-	count = ((count >> 2) & 0x33333333) + (count & 0x33333333);
-	count = ((count >> 4) & 0x0F0F0F0F) + (count & 0x0F0F0F0F);
-
-	if (sizeof(t_type) > 1)
-	{
-		count = ((count >> 8) & 0x00FF00FF) + (count & 0x00FF00FF);
-
-		if (sizeof(t_type) > 2)
-		{
-			count = ((count >> 16) & 0x0000FFFF) + (count & 0x0000FFFF);
-		}
-	}
-
-	return count;
-}
-
-inline int least_significant_bit(int value)
-{
-	int bit;
-
-	__asm
-	{
-		bsf ecx, value
-		mov bit, ecx
-	}
-
-	return bit;
-}
 
 #endif // __INTEGER_MATH_H__

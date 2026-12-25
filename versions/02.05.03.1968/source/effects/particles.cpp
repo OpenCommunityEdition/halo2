@@ -19,6 +19,7 @@
 #include "objects/object_lights.h"
 #include "objects/objects.h"
 #include "physics/point_physics.h"
+#include "physics/point_physics_definitions.h"
 #include "render/render.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
@@ -193,6 +194,7 @@ void particle_new(new_old_particle_data const *data)
 			if (particle_index != NONE)
 			{
 				old_particle_datum *particle = old_particle_get(particle_index);
+				real mass;
 
 				particle->flags = 0;
 
@@ -241,7 +243,7 @@ void particle_new(new_old_particle_data const *data)
 
 				if (particle->object_index == NONE)
 				{
-					real mass = point_physics_definition_get_mass(
+					mass = point_physics_definition_get_mass(
 						point_physics_definition_get(definition->physics.index),
 						particle_get_radius(particle_index));
 
@@ -283,7 +285,7 @@ void particle_new(new_old_particle_data const *data)
 
 					if (TEST_FLAG(definition->flags, _particle_animation_starts_on_random_frame_bit))
 					{
-						particle->frame_index = (TEST_FLAG(particle->flags, _particle_animates_backwards_bit) ? 1 : -1) + _random_range(get_global_local_random_seed_address(), THIS_FILE, 287, 0, (short)sequence->sprites.count);
+						particle->frame_index = _random_range(get_global_local_random_seed_address(), THIS_FILE, 287, 0, (short)sequence->sprites.count) + (TEST_FLAG(particle->flags, _particle_animates_backwards_bit) ? 1 : -1);
 					}
 					else if (TEST_FLAG(particle->flags, _particle_animates_backwards_bit))
 					{
@@ -308,13 +310,14 @@ void particles_update(real dt)
 {
 	long particle_index;
 
+	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_old_particles);
 	profile_enter(particles_update_section);
 
 	for (particle_index = data_next_index(old_particle_data, NONE); particle_index != NONE; particle_index = data_next_index(old_particle_data, particle_index))
 	{
 		old_particle_datum *particle = old_particle_get(particle_index);
 		old_particle_definition const *definition = old_particle_definition_get(particle->definition_index);
-		bool first_update = particle->life_time == 0.0f;
+		bool first_frame = particle->life_time == 0.0f;
 
 		if (render_globals.frame_index - particle->last_rendered_frame_index > MAXIMUM_PARTICLE_UNRENDERED_FRAMES)
 		{
@@ -324,7 +327,7 @@ void particles_update(real dt)
 
 		particle->life_time += dt;
 
-		if (particle->life_time >= particle->life_span && !first_update && !definition->final_sequence_count)
+		if (particle->life_time >= particle->life_span && !first_frame && !definition->final_sequence_count)
 		{
 			particle_die(particle_index);
 			continue;
@@ -342,6 +345,7 @@ void particles_update(real dt)
 	}
 
 	profile_exit(particles_update_section);
+	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_old_particles);
 }
 
 void particles_stop_on_first_person_weapon(long user_index)
@@ -395,7 +399,7 @@ static bool particle_next_sequence(long particle_index)
 	{
 		if (particle->state == _particle_state_next_sequence_looping)
 		{
-			particle->state = _particle_state_still_looping;
+			particle->state++;
 		}
 
 		if (particle->life_time < particle->life_span && definition->looping_sequence_count > 0)
@@ -450,7 +454,10 @@ static bool particle_update_frame_time(long particle_index, real dt)
 			if (particle->frame_time == -1.0f)
 			{
 				result = particle_next_frame(particle_index);
-				particle->frame_time = 0.0f;
+				if (result)
+				{
+					particle->frame_time = 0.0f;
+				}
 			}
 
 			while (dt > 0.0f && result)
@@ -487,7 +494,7 @@ static bool particle_next_frame(long particle_index)
 	{
 		if (particle->frame_index > 0)
 		{
-			particle->frame_index--;
+			particle->frame_index -= 1;
 		}
 		else
 		{
@@ -495,9 +502,7 @@ static bool particle_next_frame(long particle_index)
 
 			if (result)
 			{
-				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, particle->sequence_index, bitmap_group_sequence);
-
-				particle->frame_index = sequence->sprites.count - 1;
+				particle->frame_index = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, particle->sequence_index, bitmap_group_sequence)->sprites.count - 1;
 			}
 		}
 	}
@@ -507,12 +512,15 @@ static bool particle_next_frame(long particle_index)
 
 		if (particle->frame_index + 1 < sequence->sprites.count)
 		{
-			particle->frame_index++;
+			particle->frame_index += 1;
 		}
 		else
 		{
 			result = particle_next_sequence(particle_index);
-			particle->frame_index = 0;
+			if (result)
+			{
+				particle->frame_index = 0;
+			}
 		}
 	}
 
@@ -528,14 +536,14 @@ static bool particle_update_physics(long particle_index, real dt)
 
 	if (!TEST_FLAG(particle->flags, _particle_at_rest_bit))
 	{
-		bool at_rest = false;
+		bool potentially_at_rest = false;
 		point_physics_definition *physics = point_physics_definition_get(definition->physics.index);
 
 		if (particle->object_index == NONE)
 		{
-			real_vector3d collision_normal;
 			s_global_material_index collision_material_index;
-			unsigned long physics_flags = point_physics_update(
+			real_vector3d collision_normal;
+			unsigned long physics_results = point_physics_update(
 				0,
 				physics,
 				&particle->location,
@@ -548,7 +556,7 @@ static bool particle_update_physics(long particle_index, real dt)
 				particle_get_radius(particle_index),
 				dt);
 
-			if (TEST_FLAG(physics_flags, _point_physics_collided_with_structure_bit))
+			if (TEST_FLAG(physics_results, _point_physics_collided_with_structure_bit))
 			{
 				if (definition->collision_effect.index != NONE || definition->collision_material_effects.index)
 				{
@@ -569,7 +577,7 @@ static bool particle_update_physics(long particle_index, real dt)
 					{
 						material_effect_new(
 							definition->collision_material_effects.index,
-							_material_effect_impact,
+							8,
 							global_material_index_get_old_material_type(collision_material_index),
 							&particle->position,
 							&collision_normal,
@@ -593,23 +601,23 @@ static bool particle_update_physics(long particle_index, real dt)
 				}
 			}
 
-			if (TEST_FLAG(physics_flags, _point_physics_in_air_bit) && TEST_FLAG(definition->flags, _particle_dies_on_contact_with_air_bit))
+			if (TEST_FLAG(physics_results, _point_physics_in_air_bit) && TEST_FLAG(definition->flags, _particle_dies_on_contact_with_air_bit))
 			{
 				particle_die(particle_index);
 				return false;
 			}
 
-			if (TEST_FLAG(physics_flags, _point_physics_in_water_bit) && TEST_FLAG(definition->flags, _particle_dies_on_contact_with_water_bit))
+			if (TEST_FLAG(physics_results, _point_physics_in_water_bit) && TEST_FLAG(definition->flags, _particle_dies_on_contact_with_water_bit))
 			{
 				particle_die(particle_index);
 				return false;
 			}
 
-			if (TEST_FLAG(physics_flags, _point_physics_collided_with_structure_bit) || TEST_FLAG(physics_flags, _point_physics_collided_with_water_bit))
+			if (TEST_FLAG(physics_results, _point_physics_collided_with_structure_bit) || TEST_FLAG(physics_results, _point_physics_collided_with_water_bit))
 			{
 				if (collision_normal.k > PARTICLE_SETTLE_NORMAL_K)
 				{
-					at_rest = true;
+					potentially_at_rest = true;
 				}
 
 				particle->frame_span += definition->frames_per_second_contact_deterioration;
@@ -619,16 +627,16 @@ static bool particle_update_physics(long particle_index, real dt)
 		{
 			real scale;
 			real radius = particle_get_radius(particle_index);
-			real friction = radius * physics->air_friction * radius;
-			real mass = point_physics_definition_get_mass(physics, radius);
+			real air_friction = radius * radius * physics->air_friction;
+			real effective_mass = point_physics_definition_get_mass(physics, radius);
 
-			if (mass == 0.0f)
+			if (effective_mass == 0.0f)
 			{
-				scale = friction == 0.0f ? 1.0f : 0.0f;
+				scale = air_friction == 0.0f ? 1.0f : 0.0f;
 			}
 			else
 			{
-				scale = 1.0f - friction / mass * dt;
+				scale = 1.0f - air_friction * dt / effective_mass;
 				scale = PIN(scale, 0.0f, 1.0f);
 			}
 
@@ -638,7 +646,7 @@ static bool particle_update_physics(long particle_index, real dt)
 			particle->position.x += particle->translational_velocity.i * dt;
 			particle->position.y += particle->translational_velocity.j * dt;
 			particle->position.z += particle->translational_velocity.k * dt;
-			at_rest = true;
+			potentially_at_rest = true;
 		}
 		else
 		{
@@ -648,7 +656,7 @@ static bool particle_update_physics(long particle_index, real dt)
 
 		if (magnitude_squared3d(&particle->translational_velocity) < PARTICLE_AT_REST_VELOCITY_SQUARED)
 		{
-			if (at_rest)
+			if (potentially_at_rest)
 			{
 				if (TEST_FLAG(definition->flags, _particle_dies_at_rest_bit))
 				{
@@ -699,8 +707,7 @@ static void particle_effect_new(old_particle_datum *particle, unsigned long grou
 		real_point3d marker_points[NUMBER_OF_PARTICLE_EFFECT_MARKERS];
 		real_vector3d marker_forwards[NUMBER_OF_PARTICLE_EFFECT_MARKERS];
 
-		marker_points[_effect_marker_gravity] = particle->position;
-		marker_points[_effect_marker_velocity] = particle->position;
+		marker_points[_effect_marker_velocity] = marker_points[_effect_marker_gravity] = particle->position;
 		marker_forwards[_effect_marker_velocity] = particle->direction;
 		marker_forwards[_effect_marker_gravity] = *global_down3d;
 		normalize3d(&marker_forwards[_effect_marker_velocity]);
@@ -730,7 +737,7 @@ static void particle_effect_new(old_particle_datum *particle, unsigned long grou
 	}
 	else
 	{
-		match_halt(THIS_FILE, 812);
+		match_vassert(THIS_FILE, 812, false, NULL);
 	}
 }
 
@@ -738,6 +745,14 @@ real particle_get_radius(long particle_index)
 {
 	old_particle_datum const *particle = old_particle_get(particle_index);
 	old_particle_definition const *definition = old_particle_definition_get(particle->definition_index);
+	real time_fraction = particle->life_time / particle->life_span;
+	real interpolated_radius;
 
-	return ((definition->final_radius_modifier - definition->initial_radius_modifier) * (particle->life_time / particle->life_span) + definition->initial_radius_modifier) * particle->radius;
+	{
+		real radius_modifier = (definition->final_radius_modifier - definition->initial_radius_modifier) * time_fraction + definition->initial_radius_modifier;
+
+		interpolated_radius = radius_modifier * particle->radius;
+	}
+
+	return interpolated_radius;
 }

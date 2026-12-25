@@ -3323,3 +3323,16 @@ _blip_colors = 0x0073C260 motion_sensor.obj size:0x54
 ?test@?1??motion_sensor_tick@@YAXXZ@4MA = 0x00803A54 motion_sensor.obj size:0x4
 ?weather_particle_system_get@@YAPAUweather_particle_system_datum@@J@Z = 0x0014EC10 weather_particle_systems.obj
 ?weather_particle_system_get_type@@YAPAUweather_particle_type_datum@@PAUweather_particle_system_datum@@F@Z = 0x0014EE00 weather_particle_systems.obj
+?new_particle_is_visible@@YA_NPBUold_particle_definition@@PBUlocation@@PBTreal_point3d@@M@Z = 0x00116AC0 particles.obj
+?particle_next_sequence@@YA_NJ@Z = 0x00116AE0 particles.obj
+?particle_update_frame_time@@YA_NJM@Z = 0x00116D60 particles.obj
+?particle_next_frame@@YA_NJ@Z = 0x00116E90 particles.obj
+?particle_update_physics@@YA_NJM@Z = 0x00116FC0 particles.obj
+?particle_die@@YAXJ@Z = 0x001174A0 particles.obj
+?particle_effect_new@@YAXPAUold_particle_datum@@KJM@Z = 0x00117510 particles.obj
+
+# particles.obj
+?maximum_particle_velocity@?1??particle_update_physics@@YA_NJM@Z@4MB = 0x007083B8 particles.obj size:0x4
+?minimum_particle_velocity@?1??particle_update_physics@@YA_NJM@Z@4MB = 0x007083BC particles.obj size:0x4
+_particle_effect_marker_names = 0x007E92B4 particles.obj size:0x8
+_particles_update_section = 0x007E92C0 particles.obj size:0x5F8

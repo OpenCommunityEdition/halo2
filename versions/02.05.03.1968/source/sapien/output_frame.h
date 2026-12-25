@@ -52,7 +52,7 @@ public:
 		SetMenu(NULL);
 		SetWindowText("Output window");
 		m_hWndClient = m_view.Create(m_hWnd, rcDefault, NULL,
-			WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | ES_WANTRETURN, WS_EX_CLIENTEDGE);
+			WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | ES_WANTRETURN, WS_EX_CLIENTEDGE);
 		global_editor_facade->add_view(&m_view);
 		output_window = m_view;
 

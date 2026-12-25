@@ -340,8 +340,7 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 							match_assert(THIS_FILE, 455, adjacent_triangle_index==first_adjacent_triangle_index);
 
 							*segment_edge_indices->get_element(edge_loop_index) = new_edge_designators[0];
-							segment_edge_indices->insert_element(edge_loop_index + 1);
-							*segment_edge_indices->get_element(edge_loop_index + 1) = new_edge_designators[1];
+							segment_edge_indices->insert_element(edge_loop_index + 1) = new_edge_designators[1];
 
 							desired_point_indices[0] = edge->point_indices[edge_reversed];
 							desired_point_indices[2] = edge->point_indices[!edge_reversed];

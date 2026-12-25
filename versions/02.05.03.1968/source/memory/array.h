@@ -161,7 +161,7 @@ struct array_template
 		return element(new_element_index());
 	}
 
-	void insert_element(long index)
+	t_type &insert_element(long index)
 	{
 		if (!dynamic_array_insert_element((dynamic_array *)this, index))
 		{
@@ -169,6 +169,8 @@ struct array_template
 		}
 
 		new (get_element(index)) t_type;
+
+		return element(index);
 	}
 
 	void delete_element(long index)

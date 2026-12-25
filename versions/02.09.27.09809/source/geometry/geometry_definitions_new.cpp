@@ -772,7 +772,7 @@ real geometry_postprocess_analyze_uv_space_per_world_unit(real *uv_space_per_wor
 
 				if (deviation > 0.0f)
 				{
-					double difference = fabs(deviation - 2.1f);
+					double difference = fabsf(deviation - 2.1f);
 
 					if (difference < best_difference)
 					{
@@ -811,7 +811,7 @@ bool geometry_postprocess_check_material_transparency(long tag_index, geometry_s
 	{
 		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&geometry->parts, part_index, geometry_part);
 
-		if (part->type != _geometry_part_type_not_drawn && part->type != _geometry_part_type_lightmap_only)
+		if (geometry_part_type_is_renderable(part->type))
 		{
 			geometry_material *material = TAG_BLOCK_GET_ELEMENT(materials, part->material_index, geometry_material);
 			bool part_transparent = !geometry_part_type_is_opaque(part->type);

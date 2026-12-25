@@ -9813,3 +9813,5 @@ _k_quarter_circle = 0x00861490 intermediate_geometry_jms.obj size:0x4
 _k_eighth_circle = 0x00861494 intermediate_geometry_jms.obj size:0x4
 # lightmaps.obj
 ?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
+# intermediate_animation.obj
+_global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4

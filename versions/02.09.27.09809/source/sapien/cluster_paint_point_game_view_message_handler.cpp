@@ -109,6 +109,15 @@ inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_poi
 
 /* ---------- globals */
 
+extern tag_block_definition scenario_cluster_background_sounds_block;
+extern tag_block_definition scenario_cluster_sound_environments_block;
+extern tag_block_definition scenario_cluster_weather_properties_block;
+extern tag_block_definition scenario_cluster_atmospheric_fog_properties_block;
+extern tag_block_definition structure_bsp_background_sound_palette_block;
+extern tag_block_definition structure_bsp_sound_environment_palette_block;
+extern tag_block_definition structure_bsp_weather_palette_block;
+extern tag_block_definition scenario_atmospheric_fog_palette_block;
+
 static c_cluster_paint_point_game_view_message_handler cluster_paint_point_game_view_message_handler;
 
 /* ---------- code */

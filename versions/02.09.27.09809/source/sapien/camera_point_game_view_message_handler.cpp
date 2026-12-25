@@ -36,6 +36,8 @@ enum
 
 /* ---------- globals */
 
+extern tag_block_definition scenario_cutscene_camera_point_block;
+
 static char const *camera_point_editing_flags_strings[NUMBER_OF_CAMERA_POINT_EDITING_FLAGS] =
 {
 	"edit selected camera point"

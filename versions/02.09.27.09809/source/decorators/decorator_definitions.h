@@ -79,6 +79,11 @@ struct s_decorator_placement
 class c_decorator_permutation_definition
 {
 public:
+	string_id get_name() const
+	{
+		return m_name;
+	}
+
 	byte get_fade_distance() const
 	{
 		return m_fade_distance;
@@ -147,6 +152,11 @@ private:
 class c_decorator_class_definition
 {
 public:
+	string_id get_name() const
+	{
+		return m_name;
+	}
+
 	byte get_type() const
 	{
 		return m_type;

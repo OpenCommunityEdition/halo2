@@ -920,6 +920,7 @@ void c_havok_component::render_debug(bool render_physics_model, bool render_cont
 						break;
 					default:
 						match_unreachable(THIS_FILE, 1095);
+						break;
 					}
 				}
 
@@ -2836,6 +2837,7 @@ void c_havok_component::c_constraint::render_debug()
 	break;
 	default:
 		match_unreachable(THIS_FILE, 1313);
+		break;
 	}
 }
 

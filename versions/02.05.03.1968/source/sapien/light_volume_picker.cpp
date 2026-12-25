@@ -1186,19 +1186,24 @@ void light_get_render_sphere(s_scenario_light const &light, real_point3d *center
 
 		if (distance > 0.001f)
 		{
+			real_vector3d size;
 			real depth = light_get_cutoff_distance(light, false);
 
 			point_from_line3d(&light.object.position, &vector, light_get_cutoff_distance(light, false) / (distance * 2.0f), center);
 
-			real width = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + fabs(local_vector.i) / distance * light_get_cutoff_distance(light, false);
-			real height = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + fabs(local_vector.j) / distance * light_get_cutoff_distance(light, false);
+			size.i = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + fabs(local_vector.i) / distance * light_get_cutoff_distance(light, false);
+			size.j = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + fabs(local_vector.j) / distance * light_get_cutoff_distance(light, false);
 
-			*radius = square_root(SQR(width) + SQR(height) + SQR(depth)) * 0.5f;
+			size.k = depth;
+			*radius = magnitude3d(&size) * 0.5f;
 		}
 		else
 		{
 			*center = light.object.position;
-			*radius = square_root(SQR(light_get_projection_width(light, 0.0f) * light_get_aspect_ratio(light)) + SQR(light_get_projection_width(light, 0.0f)));
+			real height0 = light_get_projection_width(light, 0.0f) * light_get_aspect_ratio(light);
+			real height1 = light_get_projection_width(light, 0.0f) * light_get_aspect_ratio(light);
+
+			*radius = square_root(height0 * height1 + SQR(light_get_projection_width(light, 0.0f)));
 		}
 	}
 	else

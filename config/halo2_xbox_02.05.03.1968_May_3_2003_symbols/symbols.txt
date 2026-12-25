@@ -3467,3 +3467,87 @@ _g_controller_tabbing = 0x00B28804 user_interface_controller.obj size:0x4
 _g_previous_tab_vector = 0x00B28808 user_interface_controller.obj size:0x10
 _g_previous_tab_time = 0x00B28818 user_interface_controller.obj size:0x10
 ?sound_class_datum_get@@YAPAUsound_class_datum@@F@Z = 0x00072E20 sound_classes.obj
+?sound_new_impulse_internal@@YAJJKJPBUsound_source@@JP6A_NJPBXPAU1@@ZP6AXJ1JJPBUsound_permutation@@M@Z1F@Z = 0x00031600 sound_manager.obj
+?sound_update_time@@YAXXZ = 0x00031E70 sound_manager.obj
+?sound_definition_can_start_new_impulse_sound@@YA_NJPAUsound_source@@PAJ@Z = 0x00032160 sound_manager.obj
+?sound_definition_promote@@YAJJ@Z = 0x000325F0 sound_manager.obj
+?sound_delete@@YAXJ@Z = 0x00032890 sound_manager.obj
+?sound_travel_milliseconds@@YAJM@Z = 0x00032920 sound_manager.obj
+?refresh_listener@@YAX_N@Z = 0x00032940 sound_manager.obj
+?source_distance_squared@@YAMJPBUsound_source@@@Z = 0x000331A0 sound_manager.obj
+?source_distance@@YAMJPBUsound_source@@@Z = 0x00033350 sound_manager.obj
+?refresh_sounds@@YAXXZ = 0x000334D0 sound_manager.obj
+?refresh_sound@@YA_NJ@Z = 0x000338E0 sound_manager.obj
+?prioritize_sounds@@YAXXZ = 0x00033A30 sound_manager.obj
+?sound_find_channel@@YAFJPAW4sound_event_stop_reason@@@Z = 0x000341F0 sound_manager.obj
+?sound_find_best_channel@@YAFJPAW4sound_event_stop_reason@@@Z = 0x00034540 sound_manager.obj
+?sound_preempts_sound@@YA_NJJM@Z = 0x00034840 sound_manager.obj
+?sound_is_looping@@YA_NJ@Z = 0x000349A0 sound_manager.obj
+?refresh_channels@@YAXXZ = 0x000349E0 sound_manager.obj
+?update_channels@@YAXXZ = 0x00034A20 sound_manager.obj
+?update_channel_for_impulse_sound@@YAXFM@Z = 0x00034D00 sound_manager.obj
+?channel_touch@@YA_NF@Z = 0x000351E0 sound_manager.obj
+?channel_update_spatialization@@YAXFPAM@Z = 0x00035760 sound_manager.obj
+?channel_refresh_state@@YAXF@Z = 0x000362E0 sound_manager.obj
+?channel_stop@@YAXF@Z = 0x00036590 sound_manager.obj
+?channel_verify@@YAXPBUsound_channel_datum@@@Z = 0x000367B0 sound_manager.obj
+?sound_calculate_fade_value@@YAMFMM@Z = 0x00036840 sound_manager.obj
+?sound_calculate_fade@@YAMJ@Z = 0x00036940 sound_manager.obj
+?render_debug_sound@@YAXJ@Z = 0x00036C40 sound_manager.obj
+
+# sound_manager.obj
+?sound_fade_exponent@@3MA = 0x007C5238 sound_manager.obj size:0x4
+?profile_section_sound_end_scene@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C5240 sound_manager.obj size:0x5F8
+?profile_section_sound_update_channels@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C5838 sound_manager.obj size:0x5F8
+?profile_section_sound_prioritize_sounds@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C5E30 sound_manager.obj size:0x5F8
+?profile_section_sound_refresh_sounds@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C6428 sound_manager.obj size:0x5F8
+?profile_section_sound_refresh_channels@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C6A20 sound_manager.obj size:0x5F8
+?profile_section_sound_process_loops@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C7018 sound_manager.obj size:0x5F8
+?profile_section_sound_refresh_listener@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C7610 sound_manager.obj size:0x5F8
+?profile_section_sound_classes_update@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C7C08 sound_manager.obj size:0x5F8
+?profile_section_sound_update_time@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C8200 sound_manager.obj size:0x5F8
+?profile_section_sound_begin_scene@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C87F8 sound_manager.obj size:0x5F8
+?profile_section_sound_render@?1??sound_render@@YAXXZ@4Uprofile_section@@A = 0x007C8DF0 sound_manager.obj size:0x5F8
+?profile_section_sound_refresh_obstruction@?1??source_audible@@YAJPAUsound_source@@M@Z@4Uprofile_section@@A = 0x007C93E8 sound_manager.obj size:0x5F8
+?profile_section_sound_channel_update_impulse@?1??update_channels@@YAXXZ@4Uprofile_section@@A = 0x007C9FD8 sound_manager.obj size:0x5F8
+?profile_section_sound_channel_update_loop@?1??update_channels@@YAXXZ@4Uprofile_section@@A = 0x007CA5D0 sound_manager.obj size:0x5F8
+?profile_section_sound_channel_update_spat@?1??update_channels@@YAXXZ@4Uprofile_section@@A = 0x007CABC8 sound_manager.obj size:0x5F8
+?profile_section_sound_calculate_fade@?1??update_channels@@YAXXZ@4Uprofile_section@@A = 0x007CB1C0 sound_manager.obj size:0x5F8
+?profile_section_sound_get_platform_status@?1??update_channels@@YAXXZ@4Uprofile_section@@A = 0x007CB7B8 sound_manager.obj size:0x5F8
+?profile_section_sound_update_impulse_get_next@?1??update_channel_for_impulse_sound@@YAXFM@Z@4Uprofile_section@@A = 0x007CBDB0 sound_manager.obj size:0x5F8
+?profile_section_sound_channel_update_prop@?1??update_channel_for_impulse_sound@@YAXFM@Z@4Uprofile_section@@A = 0x007CC3A8 sound_manager.obj size:0x5F8
+?profile_section_sound_channel_queue@?1??update_channel_for_impulse_sound@@YAXFM@Z@4Uprofile_section@@A = 0x007CC9A0 sound_manager.obj size:0x5F8
+?profile_section_sound_channel_init@?1??update_channel_for_impulse_sound@@YAXFM@Z@4Uprofile_section@@A = 0x007CCF98 sound_manager.obj size:0x5F8
+?profile_section_sound_channel_init_prop@?1??update_channel_for_impulse_sound@@YAXFM@Z@4Uprofile_section@@A = 0x007CD590 sound_manager.obj size:0x5F8
+?profile_section_sound_cqs_add_ref@?1??channel_queue_sound@@YAXFPAUsound_permutation@@@Z@4Uprofile_section@@A = 0x007CDB88 sound_manager.obj size:0x5F8
+?profile_section_sound_cqs_queue_sound@?1??channel_queue_sound@@YAXFPAUsound_permutation@@@Z@4Uprofile_section@@A = 0x007CE180 sound_manager.obj size:0x5F8
+?profile_section_sound_cqs_release@?1??channel_queue_sound@@YAXFPAUsound_permutation@@@Z@4Uprofile_section@@A = 0x007CE778 sound_manager.obj size:0x5F8
+
+# sound_manager.obj
+_sound_inaudible_fade_out_time = 0x006E5A78 sound_manager.obj size:0x4
+_sound_inaudible_fade_back_in_time = 0x006E5A7C sound_manager.obj size:0x4
+_sound_player_fade_out_time = 0x006E5A80 sound_manager.obj size:0x4
+_oo_speed_of_sound = 0x006E5A84 sound_manager.obj size:0x4
+?profile_section_refresh_sound_find_listener@?1??refresh_sounds@@YAXXZ@4Uprofile_section@@A = 0x007C99E0 sound_manager.obj size:0x5F8
+?platform_source_get@@YAPAVc_platform_source_datum@@F@Z = 0x000680C0 sound_dsound_xbox.obj
+?platform_voice_get@@YAPAUs_platform_voice_datum@@F@Z = 0x000681B0 sound_dsound_xbox.obj
+?dsound_download_effects_image@@YA_NXZ = 0x000682A0 sound_dsound_xbox.obj
+?interrupt_time_error_update@@YAXXZ = 0x000685F0 sound_dsound_xbox.obj
+?dsound_platform_source_initialize@@YA_NFF@Z = 0x00069050 sound_dsound_xbox.obj
+?dsound_platform_waveformat_initialize@@YAXFPAUxbox_adpcmwaveformat_tag@@@Z = 0x000690D0 sound_dsound_xbox.obj
+?dsound_platform_source_dispose@@YAXF@Z = 0x00069240 sound_dsound_xbox.obj
+?dsound_platform_source_callback@@YGXPAX0K@Z = 0x00069F90 sound_dsound_xbox.obj
+?dsound_platform_voice_initialize@@YA_NF@Z = 0x0006A500 sound_dsound_xbox.obj
+?dsound_platform_voice_dispose@@YAXF@Z = 0x0006A5F0 sound_dsound_xbox.obj
+?dsound_platform_voice_update_I3DL2_properties@@YAXF@Z = 0x0006AF60 sound_dsound_xbox.obj
+
+# sound_dsound_xbox.obj
+_k_underwater_direct_gain = 0x006EF018 sound_dsound_xbox.obj size:0x4
+?profile_section_sound_source_queue@?1??platform_sound_source_queue_sound@@YAXFPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007D6368 sound_dsound_xbox.obj size:0x5F8
+?profile_section_sound_pssqs_commit_defer@?1??platform_sound_source_queue_sound@@YAXFPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007D6960 sound_dsound_xbox.obj size:0x5F8
+_interrupt_error_string = 0x00AA5D48 sound_dsound_xbox.obj size:0x104
+
+# sound_dsound_xbox.obj
+?profile_section_platform_sound_set_mixbins@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D6F58 sound_dsound_xbox.obj size:0x5F8
+?profile_section_platform_sound_update_mixbins@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D7550 sound_dsound_xbox.obj size:0x5F8
+?profile_section_platform_source_get_voiceprops@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D7B48 sound_dsound_xbox.obj size:0x5F8

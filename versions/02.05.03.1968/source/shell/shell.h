@@ -40,5 +40,6 @@ enum e_shell_application_type
 /* ---------- prototypes */
 
 char const *shell_get_version(void);
+long shell_application_type(void);
 
 #endif // __SHELL_H__

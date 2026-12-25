@@ -65,6 +65,7 @@ enum
 /* ---------- macros */
 
 #define sound_get(index) DATUM_GET(g_sound_data, index, sound_datum)
+#define sound_try_and_get_datum(index) ((sound_datum *)datum_try_and_get(g_sound_data, index))
 
 #define sound_get_playing_permutation(sound) \
 	TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&sound_definition_get((sound)->definition_index)->pitch_ranges, (sound)->pitch_range_index, sound_pitch_range)->permutations, (sound)->permutation_index, sound_permutation)

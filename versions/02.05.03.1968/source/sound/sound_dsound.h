@@ -42,7 +42,7 @@ inline unsigned long dsound_frequency_from_pitch(long samples_per_second, real p
 
 inline long dsound_angle_from_angle(real angle)
 {
-	return (long)(angle * (180.0f / _pi));
+	return (long)(angle * 57.29578f);
 }
 
 inline long dsound_occlusion_from_occlusion(real occlusion)

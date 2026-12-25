@@ -158,7 +158,7 @@ static void check_sound(long tag_index);
 static void delete_unused_permutation_infos(long tag_index);
 static void extend_samples_to_block_size(short *samples, long *sample_count, short block_size);
 static void cut_samples_to_block_size(short *samples, long *in_out_sample_count, s_sound_permutation_marker *markers, long marker_count, short channel_count, short block_size);
-static void crossfade_samples(short *destination, short const *from, short const *to, long channel_count, long frame_count);
+static void crossfade_samples(long channel_count, long frame_count, short const *from, short const *to, short *destination);
 static void load_acm_driver(void);
 static void mmerror(unsigned int result, char const *string);
 static void print_and_clear_error(long indent);
@@ -1715,21 +1715,25 @@ static void cut_samples_to_block_size(short *samples, long *in_out_sample_count,
 {
 	short frame_size = channel_count * sizeof(short);
 	long frame_count = *in_out_sample_count / channel_count;
-	long input_frame_index = 0;
-	long output_frame_index = 0;
+	long input_frame_index;
+	long output_frame_index;
 	long marker_index;
 
 	match_assert(THIS_FILE, 1858, *in_out_sample_count%channel_count==0);
+
+	input_frame_index = 0;
+	output_frame_index = 0;
 
 	for (marker_index = 0; marker_index < marker_count + 1; marker_index++)
 	{
 		long end_frame_index = marker_index < marker_count ? markers[marker_index].sample_offset : frame_count;
 		long part_frame_count = end_frame_index - input_frame_index;
 		long new_part_frame_count = part_frame_count / block_size * block_size;
+		long dropped_frame_count = part_frame_count - new_part_frame_count;
 
-		if (part_frame_count != new_part_frame_count || marker_index < marker_count)
+		if (dropped_frame_count != 0 || marker_index < marker_count)
 		{
-			long interval = part_frame_count != new_part_frame_count ? part_frame_count / (part_frame_count - new_part_frame_count) : LONG_MAX;
+			long interval = dropped_frame_count == 0 ? LONG_MAX : part_frame_count / dropped_frame_count;
 			byte *input_iterator = (byte *)samples + input_frame_index * frame_size;
 			byte *output_iterator = (byte *)samples + output_frame_index * frame_size;
 
@@ -1759,24 +1763,28 @@ static void cut_samples_to_block_size(short *samples, long *in_out_sample_count,
 	for (marker_index = 0; marker_index < marker_count; marker_index++)
 	{
 		short *fade_out = &samples[channel_count * (markers[marker_index].sample_offset - CROSSFADE_FRAME_COUNT)];
+
+		crossfade_samples(channel_count, CROSSFADE_FRAME_COUNT, fade_out, &samples[channel_count * (output_frame_index - CROSSFADE_FRAME_COUNT)], fade_out);
+
 		short *fade_in = &fade_out[channel_count * CROSSFADE_FRAME_COUNT];
 
-		crossfade_samples(fade_out, fade_out, &samples[channel_count * (output_frame_index - CROSSFADE_FRAME_COUNT)], channel_count, CROSSFADE_FRAME_COUNT);
-		crossfade_samples(fade_in, samples, fade_in, channel_count, CROSSFADE_FRAME_COUNT);
+		crossfade_samples(channel_count, CROSSFADE_FRAME_COUNT, samples, fade_in, fade_in);
 	}
 
 	csmemmove((byte *)samples + output_frame_index * frame_size, (byte *)samples + frame_count * frame_size, SEAMLESS_LEAD_IN_BYTES);
 	*in_out_sample_count = output_frame_index * channel_count;
 }
 
-static void crossfade_samples(short *destination, short const *from, short const *to, long channel_count, long frame_count)
+static void crossfade_samples(long channel_count, long frame_count, short const *from, short const *to, short *destination)
 {
 	for (long sample_index = 0; sample_index < frame_count * channel_count; sample_index++)
 	{
-		real fraction = (real)(sample_index / channel_count) / frame_count;
-		long sample = (long)(((real)to[sample_index] - (real)from[sample_index]) * fraction + (real)from[sample_index]);
+		short *destination_sample = &destination[sample_index];
+		short const *from_sample = &from[sample_index];
+		short const *to_sample = &to[sample_index];
+		long sample = (long)((real)*from_sample + (((real)*to_sample) - (real)*from_sample) * ((real)(sample_index / channel_count) / frame_count));
 
-		destination[sample_index] = (short)PIN(sample, SHORT_MIN, SHORT_MAX);
+		*destination_sample = (short)PIN(sample, SHORT_MIN, SHORT_MAX);
 	}
 }
 

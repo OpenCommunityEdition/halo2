@@ -111,7 +111,8 @@
             "versions/02.09.27.09809/source/tool/tag_block_format_element.cpp": "executable/tag_block_format_element.obj",
             "versions/02.09.27.09809/source/tool/tags_interface.cpp": "executable/tags_interface.obj",
             "versions/02.09.27.09809/source/tool/tool.cpp": "executable/tool.obj",
-            "versions/02.09.27.09809/source/tool/variant_creation.cpp": "executable/variant_creation.obj"
+            "versions/02.09.27.09809/source/tool/variant_creation.cpp": "executable/variant_creation.obj",
+            "versions/02.09.27.09809/source/tool/xsync.cpp": "executable/xsync.obj"
         }
     },
     "blamlibWin32Tag_Debug": {
@@ -261,6 +262,7 @@
             "versions/02.09.27.09809/source/editor/material_string_editor.cpp": "blamlibWin32Tag_Debug/material_string_editor.obj",
             "versions/02.09.27.09809/source/editor/string_editor_base.cpp": "blamlibWin32Tag_Debug/string_editor_base.obj",
             "versions/02.09.27.09809/source/effects/colonies.cpp": "blamlibWin32Tag_Debug/colonies.obj",
+            "versions/02.09.27.09809/source/effects/contrail_definitions.cpp": "blamlibWin32Tag_Debug/contrail_definitions.obj",
             "versions/02.09.27.09809/source/effects/contrails.cpp": "blamlibWin32Tag_Debug/contrails.obj",
             "versions/02.09.27.09809/source/effects/decal_definitions.cpp": "blamlibWin32Tag_Debug/decal_definitions.obj",
             "versions/02.09.27.09809/source/effects/decals.cpp": "blamlibWin32Tag_Debug/decals.obj",
@@ -330,8 +332,10 @@
             "versions/02.09.27.09809/source/interface/attract_mode.cpp": "blamlibWin32Tag_Debug/attract_mode.obj",
             "versions/02.09.27.09809/source/interface/damaged_media.cpp": "blamlibWin32Tag_Debug/damaged_media.obj",
             "versions/02.09.27.09809/source/interface/debug_menu/debug_menu_item_numbered.cpp": "blamlibWin32Tag_Debug/debug_menu_item_numbered.obj",
+            "versions/02.09.27.09809/source/interface/error_dialog_channel.cpp": "blamlibWin32Tag_Debug/error_dialog_channel.obj",
             "versions/02.09.27.09809/source/interface/first_person_weapons.cpp": "blamlibWin32Tag_Debug/first_person_weapons.obj",
             "versions/02.09.27.09809/source/interface/gameshell_background_channel.cpp": "blamlibWin32Tag_Debug/gameshell_background_channel.obj",
+            "versions/02.09.27.09809/source/interface/gameshell_channel.cpp": "blamlibWin32Tag_Debug/gameshell_channel.obj",
             "versions/02.09.27.09809/source/interface/hud.cpp": "blamlibWin32Tag_Debug/hud.obj",
             "versions/02.09.27.09809/source/interface/hud_definitions.cpp": "blamlibWin32Tag_Debug/hud_definitions.obj",
             "versions/02.09.27.09809/source/interface/hud_messaging.cpp": "blamlibWin32Tag_Debug/hud_messaging.obj",
@@ -428,6 +432,7 @@
             "versions/02.09.27.09809/source/interface/user_interface_widget_list_item.cpp": "blamlibWin32Tag_Debug/user_interface_widget_list_item.obj",
             "versions/02.09.27.09809/source/interface/user_interface_widget_tab_view.cpp": "blamlibWin32Tag_Debug/user_interface_widget_tab_view.obj",
             "versions/02.09.27.09809/source/interface/user_interface_widget_window.cpp": "blamlibWin32Tag_Debug/user_interface_widget_window.obj",
+            "versions/02.09.27.09809/source/items/projectile_definitions.cpp": "blamlibWin32Tag_Debug/projectile_definitions.obj",
             "versions/02.09.27.09809/source/items/weapon_definitions.cpp": "blamlibWin32Tag_Debug/weapon_definitions.obj",
             "versions/02.09.27.09809/source/main/console.cpp": "blamlibWin32Tag_Debug/console.obj",
             "versions/02.09.27.09809/source/main/debug_keys.cpp": "blamlibWin32Tag_Debug/debug_keys.obj",
@@ -482,6 +487,7 @@
             "versions/02.09.27.09809/source/networking/tools/remote_command.cpp": "blamlibWin32Tag_Debug/remote_command.obj",
             "versions/02.09.27.09809/source/networking/tools/sql_client.cpp": "blamlibWin32Tag_Debug/sql_client.obj",
             "versions/02.09.27.09809/source/networking/transport/transport_dns_winsock.cpp": "blamlibWin32Tag_Debug/transport_dns_winsock.obj",
+            "versions/02.09.27.09809/source/objects/damage_effect_definitions.cpp": "blamlibWin32Tag_Debug/damage_effect_definitions.obj",
             "versions/02.09.27.09809/source/objects/damage_reporting.cpp": "blamlibWin32Tag_Debug/damage_reporting.obj",
             "versions/02.09.27.09809/source/objects/damage_resistance_definitions.cpp": "blamlibWin32Tag_Debug/damage_resistance_definitions.obj",
             "versions/02.09.27.09809/source/objects/object_definitions.cpp": "blamlibWin32Tag_Debug/object_definitions.obj",
@@ -643,6 +649,7 @@
             "versions/02.09.27.09809/source/units/biped_definitions_v1.cpp": "blamlibWin32Tag_Debug/biped_definitions_v1.obj",
             "versions/02.09.27.09809/source/units/dialogue_definitions.cpp": "blamlibWin32Tag_Debug/dialogue_definitions.obj",
             "versions/02.09.27.09809/source/units/unit_definitions.cpp": "blamlibWin32Tag_Debug/unit_definitions.obj",
+            "versions/02.09.27.09809/source/units/vehicle_definitions.cpp": "blamlibWin32Tag_Debug/vehicle_definitions.obj",
             "versions/02.09.27.09809/source/visibility/visibility_collection.cpp": "blamlibWin32Tag_Debug/visibility_collection.obj",
             "versions/02.09.27.09809/source/visibility/visibility_collection_collection.cpp": "blamlibWin32Tag_Debug/visibility_collection_collection.obj",
             "versions/02.09.27.09809/source/visibility/visibility_collection_filters.cpp": "blamlibWin32Tag_Debug/visibility_collection_filters.obj",

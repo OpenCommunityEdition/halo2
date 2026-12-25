@@ -1984,7 +1984,11 @@ bool c_animation_manager::update_analog_movement_from_desired_velocity(long obje
 
 				analog_scale = PIN(analog_scale, 0.0f, 1.0f);
 				playback_speed = PIN(playback_speed, 0.0f, 1.0f);
+#ifdef TAG_BUILD
+				m_analog_scale = 0.1f * analog_scale + 0.9f * m_analog_scale;
+#else
 				m_analog_scale = 0.9f * m_analog_scale + (0.1f * analog_scale);
+#endif
 				if (playback_speed > 0.9f)
 				{
 					playback_speed = 1.0f;

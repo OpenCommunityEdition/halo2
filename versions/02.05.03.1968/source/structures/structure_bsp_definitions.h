@@ -50,6 +50,12 @@ enum
 	MAXIMUM_FOG_PLANES_PER_STRUCTURE = 127
 };
 
+/* ---------- macros */
+
+/* The data of a row (a cluster) has a byte for each of the clusters after it. */
+#define structure_bsp_encoded_sound_data_row_offset(structure_bsp, row_index) \
+	((structure_bsp)->clusters.count * (row_index) - (row_index) * ((row_index) + 1) / 2)
+
 /* ---------- types */
 
 struct s_structure_physics
@@ -343,6 +349,12 @@ struct structure_environment_object
 	real_point3d position;
 	short palette_index;
 	long unique_id;
+};
+
+struct structure_environment_object_palette_entry
+{
+	tag_reference definition;
+	tag_reference model;
 };
 
 struct structure_weather_polyhedron

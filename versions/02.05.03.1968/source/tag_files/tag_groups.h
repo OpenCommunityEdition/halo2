@@ -39,21 +39,30 @@ struct cache_file_header;
 
 /* ---------- types */
 
+struct tag_block_definition;
+struct tag_data_definition;
+
 struct tag_block
 {
 	long count;
 	void *address;
+	tag_block_definition *definition;
 };
 
 struct tag_data
 {
 	long size;
+	unsigned long flags;
+	long stream_position;
 	void *address;
+	tag_data_definition *definition;
 };
 
 struct tag_reference
 {
 	unsigned long group_tag;
+	char *name;
+	long name_length;
 	long index;
 };
 

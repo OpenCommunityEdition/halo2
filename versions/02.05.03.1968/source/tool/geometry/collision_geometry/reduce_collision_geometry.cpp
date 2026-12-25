@@ -148,6 +148,7 @@ long collision_geometry::surface_get_cluster_index(long surface_index) const
 	long cluster_index = NONE;
 	connected_triangle_designators const *surface_designators = surface_to_connected_triangle_designators.get_element(surface_index);
 
+	/* always true, so the program does not have its text: that and the line are inferred */
 	match_assert(THIS_FILE, 213, sizeof(surface_designators->triangle_designators.element(0)) == sizeof(long));
 
 	if (surface_designators->triangle_designators.count > 0)

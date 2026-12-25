@@ -103,10 +103,11 @@ For `tool.exe`, whose map lists static functions too:
 
 - **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
   shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,
-  `real_polygon2d`, a few of `error_geometry_old.cpp` and the receiving half of `remote_command.cpp`.
+  `real_polygon2d` and a few of `error_geometry_old.cpp`.
 - **Small static functions** that the compiler inlined everywhere leave no name: their code is proven by the functions they are part of, their
   names are invented.
-- **Assertions that are always true** leave no text in the program. The one in `connected_geometry::add_environment_objects` is inferred.
+- **Assertions that are always true** leave no text in the program. Where only its
+  effect on the code around it shows one, its text and line are inferred, and a comment says so (four places).
 
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between

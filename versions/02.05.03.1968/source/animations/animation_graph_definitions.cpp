@@ -445,7 +445,6 @@ bool c_animation2_graph_definition::rig_add_mode(long rig_index, string_id name)
 		long mode_index = tag_block_add_element(&m_modes);
 		c_animation2_mode_definition *mode = get_mode(mode_index);
 
-		match_assert(THIS_FILE, 315, NUMBEROF(mode->m_acceleration_impulse_indices) == k_total_acceleration_impulses);
 		mode->clear();
 		mode->m_name = name;
 		*rig->m_mode_list.add_element() = mode_index;

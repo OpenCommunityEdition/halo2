@@ -223,6 +223,7 @@ void render_geometry::write_to_geometry_point(geometry_point *out_geometry_point
 	render_section const *r_section = sections.get_element(section_index);
 	render_vertex const *r_vertex = r_section->vertices.get_element(vertex_index);
 
+	/* always true, so the program does not have its text: that and the line are inferred */
 	match_assert(THIS_FILE, 289, NUMBEROF(out_geometry_point->node_indices_NEW)==NUMBEROF(r_vertex->node_indices));
 
 	out_geometry_point->position = r_vertex->position;

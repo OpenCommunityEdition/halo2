@@ -115,9 +115,9 @@ void rasterizer_dynamic_unlit_geometry_draw_stopgate(shader const *shader, bitma
 
 		if (shader->base.type == _shader_type_effect)
 		{
-			shader_effect const *effect = (shader_effect const *)shader_get_and_verify_type(shader, _shader_type_effect);
+			shader_effect const *shader_effect = (struct shader_effect const *)shader_get_and_verify_type(shader, _shader_type_effect);
 
-			if (TEST_FLAG(effect->effect.flags, _shader_effect_sort_bias_bit))
+			if (TEST_FLAG(shader_effect->effect.flags, _shader_effect_sort_bias_bit))
 			{
 				node->z_sort += 0.25f;
 			}
@@ -470,23 +470,23 @@ static void rasterizer_legacy_dynamic_geometry_draw(byte *render_func_data)
 	case _shader_type_effect:
 	{
 		short stage_count;
-		shader_effect const *shader_effect = (struct shader_effect const *)shader_get_and_verify_type(data->shader, _shader_type_effect);
-		bool secondary_map_active = shader_effect->effect.secondary_map.index != NONE && shader_effect->effect.secondary_map_anchor != _shader_effect_secondary_map_zsprite;
-		bool uses_nonlinear_tint = TEST_FLAG(shader_effect->effect.flags, _shader_effect_uses_nonlinear_tint_bit);
+		shader_effect const *effect_definition = (shader_effect const *)shader_get_and_verify_type(data->shader, _shader_type_effect);
+		bool secondary_map_active = effect_definition->effect.secondary_map.index != NONE && effect_definition->effect.secondary_map_anchor != _shader_effect_secondary_map_zsprite;
+		bool uses_nonlinear_tint = TEST_FLAG(effect_definition->effect.flags, _shader_effect_uses_nonlinear_tint_bit);
 
 		rasterizer_set_texture_bitmap_data(0, data->primary_map, 0.0f);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_ADDRESSU, TEST_FLAG(shader_effect->effect.primary_map_flags, _shader_effect_map_u_clamp_bit) ? D3DTADDRESS_CLAMP : D3DTADDRESS_WRAP);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_ADDRESSV, TEST_FLAG(shader_effect->effect.primary_map_flags, _shader_effect_map_v_clamp_bit) ? D3DTADDRESS_CLAMP : D3DTADDRESS_WRAP);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MAGFILTER, TEST_FLAG(shader_effect->effect.primary_map_flags, _shader_effect_map_point_sampled_bit) ? D3DTEXF_POINT : D3DTEXF_LINEAR);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MINFILTER, TEST_FLAG(shader_effect->effect.primary_map_flags, _shader_effect_map_point_sampled_bit) ? D3DTEXF_POINT : D3DTEXF_LINEAR);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MIPFILTER, TEST_FLAG(shader_effect->effect.primary_map_flags, _shader_effect_map_point_sampled_bit) ? D3DTEXF_POINT : D3DTEXF_LINEAR);
+		rasterizer_submit_texture_stage_state(0, D3DTSS_ADDRESSU, TEST_FLAG(effect_definition->effect.primary_map_flags, _shader_effect_map_u_clamp_bit) ? D3DTADDRESS_CLAMP : D3DTADDRESS_WRAP);
+		rasterizer_submit_texture_stage_state(0, D3DTSS_ADDRESSV, TEST_FLAG(effect_definition->effect.primary_map_flags, _shader_effect_map_v_clamp_bit) ? D3DTADDRESS_CLAMP : D3DTADDRESS_WRAP);
+		rasterizer_submit_texture_stage_state(0, D3DTSS_MAGFILTER, TEST_FLAG(effect_definition->effect.primary_map_flags, _shader_effect_map_point_sampled_bit) ? D3DTEXF_POINT : D3DTEXF_LINEAR);
+		rasterizer_submit_texture_stage_state(0, D3DTSS_MINFILTER, TEST_FLAG(effect_definition->effect.primary_map_flags, _shader_effect_map_point_sampled_bit) ? D3DTEXF_POINT : D3DTEXF_LINEAR);
+		rasterizer_submit_texture_stage_state(0, D3DTSS_MIPFILTER, TEST_FLAG(effect_definition->effect.primary_map_flags, _shader_effect_map_point_sampled_bit) ? D3DTEXF_POINT : D3DTEXF_LINEAR);
 
 		rasterizer_submit_renderstate(D3DRS_CULLMODE, D3DCULL_NONE);
 		rasterizer_submit_renderstate(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE);
 		rasterizer_submit_renderstate(D3DRS_ALPHABLENDENABLE, TRUE);
 		rasterizer_submit_renderstate(D3DRS_ALPHATESTENABLE, FALSE);
 		rasterizer_submit_renderstate(D3DRS_ZWRITEENABLE, FALSE);
-		rasterizer_set_framebuffer_blend_function(shader_effect->effect.framebuffer_blend_function);
+		rasterizer_set_framebuffer_blend_function(effect_definition->effect.framebuffer_blend_function);
 
 		if (TEST_FLAG(data->geometry_flags, _rasterizer_geometry_sprite_bit))
 		{
@@ -576,7 +576,7 @@ static void rasterizer_legacy_dynamic_geometry_draw(byte *render_func_data)
 
 		if (rasterizer_debug_options.fog_atmosphere && !TEST_FLAG(data->geometry_flags, _rasterizer_geometry_no_fog_bit))
 		{
-			switch (shader_effect->effect.framebuffer_blend_function)
+			switch (effect_definition->effect.framebuffer_blend_function)
 			{
 			case _shader_framebuffer_blend_function_alpha_blend:
 				pixel_shader.definition.PSAlphaInputs[stage_count] = PS_COMBINERINPUTS(PS_REGISTER_R0 | PS_CHANNEL_ALPHA, PS_REGISTER_V0 | PS_CHANNEL_ALPHA, PS_REGISTER_ZERO, PS_REGISTER_ZERO);

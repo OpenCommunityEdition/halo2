@@ -39,12 +39,7 @@ public:
 	virtual bool ignore_environment_for_placement() const;
 	virtual bool collection_matches_block(tag_block_interface *block) const;
 
-	virtual void set_block_information(tag_block_interface *new_block, scenario_object_collection_helper *new_helper, scenario_object_picker_container *new_pickers)
-	{
-		block = new_block;
-		helper = new_helper;
-		pickers = new_pickers;
-	}
+	virtual void set_block_information(tag_block_interface *new_block, scenario_object_collection_helper *new_helper, scenario_object_picker_container *new_pickers);
 
 	virtual unsigned long get_movement_flags(long index);
 	virtual real get_object_radius(long index) const;

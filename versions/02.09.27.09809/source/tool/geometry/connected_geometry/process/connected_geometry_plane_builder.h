@@ -57,14 +57,15 @@ class error_report_state;
 struct plane_fit_info
 {
 	array_template<long> point_indices;
-	array_template<real_point3d> points;
-	real_vector3d sum;
-	real sum_xx;
-	real sum_yy;
-	real sum_zz;
-	real sum_xy;
-	real sum_yz;
-	real sum_xz;
+	array_template<real_point3d> real_points;
+	array_template<double_point3d> double_points;
+	double_vector3d sum;
+	double sum_xx;
+	double sum_yy;
+	double sum_zz;
+	double sum_xy;
+	double sum_yz;
+	double sum_xz;
 };
 
 struct planar_geometry
@@ -72,6 +73,8 @@ struct planar_geometry
 	long starting_triangle_index;
 	bool degenerate;
 	bool enforced;
+	bool precise;
+	bool debug;
 	bool contains_portal;
 	bool contains_nonportal;
 	bool rigid;
@@ -257,7 +260,7 @@ private:
 	void copy_plane_fit_information(plane_fit_info *dest_fit, plane_fit_info const *src_fit) const;
 	void add_point_to_plane_fit_information(plane_fit_info *fit_info, long point_index, real_point3d const *point) const;
 	void remove_point_from_plane_fit_information(plane_fit_info *fit_info, long point_index, real_point3d const *point) const;
-	bool find_plane_normal_by_singular_value_decomposition(array_template<real_point3d> const *points, real_point3d const *centroid, bool force_plane_generation, real_vector3d *out_normal) const;
+	bool find_plane_normal_by_singular_value_decomposition(array_template<double_point3d> const *points, double_point3d const *centroid, bool force_plane_generation, double_vector3d *out_normal) const;
 	bool least_squares_fit_plane_through_points(plane_fit_info const *fit_info, real_plane3d const *original_plane, bool force_plane_generation, real_plane3d *out_plane) const;
 	bool rebuild_plane_equation(long plane_index);
 	void rebuild_plane_equations(long pass_index);

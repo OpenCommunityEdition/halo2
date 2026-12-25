@@ -1033,6 +1033,7 @@ enum string_id
 	_string_id_root = 0x0400054f,
 	_string_id_backward = 0x08000550,
 	_string_id_constant_overlay = 0x10000551,
+	_string_id_time = 0x04000552,
 	_string_id_perch_wall_center = 0x11000555,
 	_string_id_current_body_damage = 0x13000556,
 	_string_id_current_shield_damage = 0x15000557,

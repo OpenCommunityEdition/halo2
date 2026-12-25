@@ -15175,3 +15175,20 @@ _k_half_circle = 0x0089EB9C property_field_factory_list.obj size:0x4
 _k_quarter_circle = 0x0089EBA0 property_field_factory_list.obj size:0x4
 _k_eighth_circle = 0x0089EBA4 property_field_factory_list.obj size:0x4
 ?custom_field_class_factory@@3Vcustom_dialog_factory@@A = 0x0089EC98 property_field_factory_list.obj size:0x20
+
+# create_tool_cursor.obj
+_k_2pi = 0x007116E8 create_tool_cursor.obj size:0x4
+_k_pi = 0x007116EC create_tool_cursor.obj size:0x4
+_k_half_pi = 0x007116F0 create_tool_cursor.obj size:0x4
+_k_quarter_pi = 0x007116F4 create_tool_cursor.obj size:0x4
+_k_one_over_root2 = 0x007116F8 create_tool_cursor.obj size:0x4
+_k_cosine30 = 0x007116FC create_tool_cursor.obj size:0x4
+_k_sine30 = 0x00711700 create_tool_cursor.obj size:0x4
+_k_cosine45 = 0x0089EDD8 create_tool_cursor.obj size:0x4
+_k_sine45 = 0x0089EDDC create_tool_cursor.obj size:0x4
+_k_cosine60 = 0x0089EDE0 create_tool_cursor.obj size:0x4
+_k_sine60 = 0x0089EDE4 create_tool_cursor.obj size:0x4
+_k_full_circle = 0x0089EDE8 create_tool_cursor.obj size:0x4
+_k_half_circle = 0x0089EDEC create_tool_cursor.obj size:0x4
+_k_quarter_circle = 0x0089EDF0 create_tool_cursor.obj size:0x4
+_k_eighth_circle = 0x0089EDF4 create_tool_cursor.obj size:0x4

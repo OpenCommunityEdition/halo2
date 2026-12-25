@@ -43,8 +43,10 @@ enum
 
 struct bitmap_data;
 struct light_definition;
+struct render_lighting;
+struct render_model_section;
 struct s_model_skinning;
-struct shader_extern_info;
+struct s_rasterizer_model;
 struct s_game_globals_rasterizer_data;
 
 /* ---------- types */
@@ -61,16 +63,9 @@ struct stencilshadow_control_info
 	bool lightmaps;
 	long lightmap_control;
 	real lightmap_shadow_darkening;
-	real lightmap_shadow_extrusion;
-	bool lightmap_shadow_carmack_optimization;
-	bool lightmap_force_non_bumped;
 	bool scissor_enable;
-	bool force_legacy;
-	bool multisample_enable;
-	byte unknown21; /* 0x21 */
 	bool shadow;
 	bool shadow_view;
-	long shadow_mode;
 	long shadow_debug_cluster;
 	bool shadow_multi_region;
 	bool shadow_cyborg;
@@ -101,7 +96,6 @@ struct stencilshadow_control_info
 	real light_specular;
 	bool light_specular_shadow;
 	long light_specular_mask_flags;
-	bool light_specular_enable;
 	real texture_diffuse;
 	real texture_specular;
 	short texture_mode;
@@ -115,27 +109,45 @@ struct stencilshadow_control_info
 	bool env_malice;
 	bool pop_fix;
 	real pop_fix_factor;
-	byte unknown90[0x5A]; /* 0x90 */
+	bool bloom;
+	bool bloom_lights_always_bloom;
+	real bloom_diffuse;
+	real bloom_specular;
+	real bloom_emissive;
+	long bloom_mode;
+	long bloom_point_sprites;
+	real bloom_point_sprite_size;
+	real bloom_red;
+	real bloom_green;
+	real bloom_blue;
+	real bloom_persistence_bias;
+	real bloom_persistence_red;
+	real bloom_persistence_green;
+	real bloom_persistence_blue;
+	long bloom_composite_mode;
+	real bloom_alpha_factor;
+	real bloom_blur_amount;
+	real bloom_diffuse_texture_response;
+	long bloom_diffuse_texture_mode;
+	long bloom_diffuse_fresnel_mode;
+	long bloom_specular_texture_mode;
+	long bloom_specular_fresnel_mode;
+	bool bloom2;
 	short radiosity_hack;
 	bool radiosity_hack_shadow;
-	long shader_profile_mode;
-	long shader_profile_layer;
-	bool objects_env_map_enabled;
-	bool environment_env_map_enabled;
-	real e3_clip_scale;
+	long unknownE0; /* 0xE0 */
 };
 
-/* s_rasterizer_debug_options.lens_flares_dof_region: the pass that draws the lens flares when there is depth of field */
+/* rasterizer_debug_options.lens_flares_dof_region: the pass that draws the lens flares when there is depth of field */
 enum
 {
 	_lens_flares_dof_region_near = 1,
 	_lens_flares_dof_region_far
 };
 
-struct s_rasterizer_debug_options
+struct rasterizer_debug_options
 {
 	bool floating_point_zbuffer;
-	bool allow_lazy_swap;
 	short vblank_interval;
 	long flicker_filter;
 	bool soft_display_filter;
@@ -144,8 +156,6 @@ struct s_rasterizer_debug_options
 	short mode;
 	byte unknown12[0x2]; /* 0x12 */
 	bool wireframe;
-	real gamma_power;
-	byte unknown1C[0x2]; /* 0x1C */
 	short debug_model_lod;
 	bool debug_transparents;
 	bool debug_meter_shader;
@@ -171,8 +181,6 @@ struct s_rasterizer_debug_options
 	real lightmap_ambient;
 	short _lightmap_mode;
 	short pad3;
-	short taco_salad;
-	short anisotropic_binormal;
 	bool lightmap_incident_radiosity;
 	bool lightmap_filtering;
 	real model_lighting_ambient;
@@ -187,19 +195,14 @@ struct s_rasterizer_debug_options
 	bool lens_flares_occlusion;
 	bool lens_flares_occlusion_debug;
 	bool ray_of_buddha;
-	bool lens_flares_occluded_by_active_camo;
 	bool screen_flashes;
 	bool screen_effects;
 	bool DXTC_noise;
+	bool secondary_render_target_debug;
 	bool profile_log;
 	real detail_objects_offset_multiplier;
-	bool decal_flush_on_create;
-	long decal_z_bias;
-	bool decal_z_offset_slopescale_enabled;
-	real decal_z_offset;
-	real decal_z_slopescale;
-	real decal_z_geometry_offset;
-	long decal_debug_draw_grid;
+	long zbias;
+	real zoffset;
 	bool safe_frame_bounds;
 	bool zsprites;
 	bool filthy_decal_fog_hack;
@@ -229,9 +232,9 @@ struct s_rasterizer_debug_options
 	real g9;
 	real g10;
 	real g11;
-	byte unknownD8[0x50]; /* 0xD8 */
+	byte unknownB8[0x4C]; /* 0xB8 */
 	bool frame_dump;
-	byte unknown129; /* 0x129 */
+	byte unknown105; /* 0x105 */
 	bool transparent_pixel_counter;
 	long debug_view;
 
@@ -241,103 +244,10 @@ struct s_rasterizer_debug_options
 	short pad4;
 	bool shaders;
 	bool karma_events;
-	bool karma_events_detailed;
 	bool tiny;
 	long busywork;
 	bool wbuffer_clip_enable;
 	bool far_clip_nudge;
-	bool shader_submit_unified;
-	bool shader_submit_unified_safe;
-	bool shader_submit_unified_super_safe;
-	bool shader_submit_force_extern_refresh;
-	bool sort;
-	short sort_force_layer;
-	short sort_force_order;
-	bool shadow_buffer_use_offsets;
-	real shadow_buffer_z_offset;
-	real shadow_buffer_z_slope;
-	real shadow_buffer_env_z_offset;
-	real shadow_buffer_env_z_slope;
-	real shadow_buffer_blur;
-	bool shadow_buffer_cinematic_debug;
-	real shadow_buffer_lod_resolution_area_scale;
-	real shadow_buffer_lod_resolution_light_bias_scale;
-	real shadow_buffer_lod_resolution_minimum;
-	real shadow_buffer_lod_samples_area_scale;
-	real shadow_buffer_lod_samples_light_bias_scale;
-	bool shadow_buffer_debug;
-	short dynamic_gamma_mode;
-	real dynamic_gamma_bias;
-	real dynamic_gamma_dark_clamp;
-	real dynamic_gamma_light_clamp;
-	real dynamic_gamma_dark_adjust_dt;
-	real dynamic_gamma_light_adjust_dt;
-	real dynamic_gamma_contrast_adjust_dt;
-	real dynamic_gamma_dark_threshold;
-	real dynamic_gamma_light_threshold;
-	real dynamic_gamma_bloom_scale;
-	bool dynamic_gamma_debug;
-	real vision_distance;
-	real vision_jitter_scale;
-	real vision_noise_scale;
-	real vision_scan_scale;
-	real vision_scan_speed;
-	real bloom_default_threshold;
-	real selfibloomination_scale;
-	real selfibloomination_to_bloom_amount;
-	bool selfibloomination_is_fogged;
-	real depth_of_field_near_filter_box_factor;
-	real depth_of_field_near_filter_max_factor;
-	real depth_of_field_far_filter_box_factor;
-	real depth_of_field_far_filter_max_factor;
-	bool colorbars;
-	real LMO_ambient;
-	real LMO_direct;
-	real LMO_indirect;
-	real LMO_specular;
-	real lightmap_shadow_falloff_scale;
-	real lightmap_shadow_cutoff_scale;
-	bool new_submission_interface;
-	real line_width;
-	bool linear_gradients;
-	bool fog_atmospheric_auto_blend;
-	long test_screen;
-	real test_screen_parameter0;
-	real test_screen_parameter1;
-	real test_screen_supablur_parameter0;
-	real test_screen_supablur_parameter1;
-	real test_screen_supablur_parameter2;
-	real test_screen_supablur_parameter3;
-	real test_screen_supablur_parameter4;
-	long solid_color_mode;
-	real_argb_color solid_model_color;
-	real_argb_color solid_structure_color;
-	real_argb_color solid_structure_instanced_geometry_color;
-	real_argb_color solid_sky_color;
-	real_argb_color solid_decorator_model_color;
-	real_argb_color solid_decorator_decal_color;
-	real_argb_color solid_decorator_sprite_color;
-	byte unknown298[0x10]; /* 0x298 */
-	real decorator_accuracy_min;
-	real decorator_accuracy_max;
-	real first_person_w_scale;
-	long tessellation_scale;
-	bool patchy_fog_alpha_modulate;
-	bool patchy_fog_force_100_percent;
-	bool fog_planar_separate_enabled;
-	bool force_specular;
-	bool fog_planar_give_a_shit;
-	long rz_mode;
-	long rz_gradient_index;
-	real rz_amount;
-	real rz_0;
-	byte unknown2D0[0x4]; /* 0x2D0 */
-	real rz_slope;
-	bool light_volume_debug;
-	bool light_volume_perspective_midpoints;
-	real light_offset;
-	bool debug_fog_geometry;
-	byte unknown2E1[0x7]; /* 0x2E1 */
 };
 
 struct render_screen_effect
@@ -379,10 +289,9 @@ struct rasterizer_light_constants
 	real diffuse_color_alpha;
 	real_rgb_color specular_color;
 	real specular_color_alpha;
-	real_vector4d unknown80; /* 0x80 */
 };
 
-struct rasterizer_light_state
+struct rasterizer_light
 {
 	bool valid;
 	char const *debug_name;
@@ -400,45 +309,33 @@ struct rasterizer_light_state
 	real_rectangle3d projected_bounds;
 	union
 	{
-		real_vector4d vertex_shader_constants[9];
+		real_vector4d vertex_shader_constants[8];
 		rasterizer_light_constants constants;
 	};
-	real_vector4d shadow_buffer_xform_x;
-	real_vector4d shadow_buffer_xform_y;
 	long overbrighten_scale;
 	real shadow_fade;
 	real shadow_quality_fade;
-	real diffuse_scale;
-	real specular_scale;
-	real shadow_tap_fade;
-	bool cast_shadows;
-	bool unknown189; /* 0x189 */
-	bool rendering_lightmap_shadows;
-
-	/* Written by rasterizer_xbox_shadowbuffer.cpp. */
-	byte importance;
 };
 
 struct rasterizer_state
 {
-	long current_render_layer;
-	long layer_target;
+	/* An e_render_layer. */
+	long pass_index;
+
 	long rasterizer_target;
-	rasterizer_light_state light;
-	byte unknown198[0x10]; /* 0x198 */
-	shader_extern_info const *extern_info;
+	long environment_scene_type;
+	rasterizer_light light;
+	s_rasterizer_model const *model;
 	s_model_skinning const *model_skinning;
+	bool model_first_person;
+	render_lighting const *lighting;
 	long lightmap_bitmap_index;
-	long shader_specular_type;
-	long shader_lightmap_type;
-	real shader_lightmap_specular_brightness;
-	real shader_lightmap_ambient_bias;
-	bool transparent_node_names_enabled;
-	bool selfibloomination;
-	bool rendering_active_camo;
-	bool first_person;
-	bool light_rendering_shader;
-	long convolution_targets[2];
+	long model_region_index;
+	long model_section_index;
+	render_model_section const *model_section;
+	long object_index;
+	char const *object_name;
+	byte unknown180[0x10]; /* 0x180 */
 };
 
 struct rasterizer_clip_planes
@@ -499,7 +396,7 @@ bool rasterizer_multiple_page_screenshot_in_progress(void);
 
 /* ---------- globals */
 
-extern s_rasterizer_debug_options rasterizer_debug_options;
+extern struct rasterizer_debug_options rasterizer_debug_options;
 extern stencilshadow_control_info stencilshadow_control;
 extern rasterizer_clip_planes rasterizer_clip_defaults;
 extern rasterizer_window_begin_parameters global_window_parameters;

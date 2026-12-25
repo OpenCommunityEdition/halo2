@@ -2,14 +2,93 @@
 #define __SHADER_SETUP_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "math/real_math.h"
+
+/* ---------- constants */
+
+enum
+{
+	k_shader_setup_maximum_vs_Vn_constants = 16,
+	k_shader_setup_maximum_vs_Cn_constants = 192,
+	k_shader_setup_maximum_vs_constants = 256,
+	k_shader_setup_maximum_ps_constants = 18,
+	k_shader_setup_maximum_textures = 4,
+	k_shader_setup_maximum_override_states = 32
+};
+
+/* ---------- forward declarations */
+
+struct XBOX_D3DPixelShaderDef;
+
 /* ---------- types */
 
-struct s_shader_setup_data;
+/* constant_index is an index into s_shader_setup_data.vs_constants. */
+struct s_shader_setup_vs_Vn_constant
+{
+	long register_index;
+	long constant_index;
+};
+
+struct s_shader_setup_vs_Cn_constant
+{
+	long register_index;
+	long constant_index;
+	long count;
+};
+
+struct s_shader_setup_ps_constant
+{
+	/* In bytes, from the start of the pixel shader. */
+	word offset;
+
+	word render_state;
+	unsigned long value;
+};
+
+struct s_shader_setup_texture
+{
+	long bitmap_group_index;
+	long bitmap_index;
+	long texture_extern;
+	real lod_bias;
+};
+
+struct s_shader_setup_state
+{
+	word state;
+
+	/* NONE for a render state. */
+	short texture_stage;
+
+	unsigned long value;
+};
+
+struct s_shader_setup_data
+{
+	s_shader_setup_vs_Vn_constant vs_Vn_constants[k_shader_setup_maximum_vs_Vn_constants];
+	s_shader_setup_vs_Cn_constant vs_Cn_constants[k_shader_setup_maximum_vs_Cn_constants];
+	long vs_Vn_constant_count;
+	long vs_Cn_constant_count;
+	real_vector4d vs_constants[k_shader_setup_maximum_vs_constants];
+	long pixel_shader_type;
+	XBOX_D3DPixelShaderDef const *pixel_shader_data;
+	s_shader_setup_ps_constant ps_constants[k_shader_setup_maximum_ps_constants];
+	long ps_constant_count;
+	s_shader_setup_texture textures[k_shader_setup_maximum_textures];
+	long texture_count;
+	s_shader_setup_state const *states;
+	long state_count;
+	s_shader_setup_state override_states[k_shader_setup_maximum_override_states];
+	long override_state_count;
+};
 
 /* ---------- prototypes/SHADER_SETUP.CPP */
 
 real shader_setup_compute_mipmap_lod(short, real, real);
-void shader_setup(long, long, long, long, long, real, s_shader_setup_data *);
+void shader_setup(long, long, long, long, long, real, s_shader_setup_data *result);
 long shader_setup_get_global_lighting_model_index(long, long);
 
 #endif // __SHADER_SETUP_H__

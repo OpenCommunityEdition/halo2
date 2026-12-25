@@ -37,10 +37,7 @@ void tag_mover::add_tag(unsigned long group_tag, char const* name, char const* r
 	m_entries.push_back(tag_entry());
 	m_entries.back().group_tag = group_tag;
 	m_entries.back().name = name;
-
-	char const* relative_name = name + (tag_name_strip_path(root_path) - root_path);
-
-	m_entries.back().relative_name = relative_name;
+	m_entries.back().relative_name = name + (tag_name_strip_path(root_path) - root_path);
 }
 
 void tag_mover::add_tag(unsigned long group_tag, char const* name)
@@ -56,13 +53,15 @@ void tag_mover::add_directory(char const* directory, std::vector<unsigned long> 
 	{
 		tag_file_index_iterator iterator;
 		tag_file_index_file file;
-		long index = 0;
 
 		progress_new("finding tags");
 
 		long size = tag_file_index_size(tag_file_index);
 
 		tag_file_index_iterator_new(&iterator, tag_file_index, NONE, NULL, false);
+
+		long index = 0;
+
 		while (tag_file_index_iterator_next(&iterator, &file))
 		{
 			if (!group_tags || std::binary_search(group_tags->begin(), group_tags->end(), file.group_tag))
@@ -210,10 +209,12 @@ void tag_mover::move_tags()
 		progress_done();
 	}
 
-	long referrent_index = 0;
-
 	progress_new("preparing referrent tags");
-	for (std::set<c_tag_description>::iterator tag = referrent_tags.begin(); tag != referrent_tags.end(); ++tag, ++referrent_index)
+
+	std::set<c_tag_description>::iterator tag = referrent_tags.begin();
+	std::set<c_tag_description>::iterator end = referrent_tags.end();
+
+	for (long referrent_index = 0; tag != end; ++tag, ++referrent_index)
 	{
 		progress_update(referrent_index, referrent_tags.size());
 
@@ -273,7 +274,7 @@ void tag_mover::export_list(char const* path)
 			progress_new("exporting file fixups");
 			for (long index = 0, count = m_entries.size(); index < count; index++)
 			{
-				output.printf("%-*s,%-*s,%s\r\n", m_longest_group_name_length + 1, tag_group_get(m_entries[index].group_tag)->name, m_longest_name_length + 1, (char const*)m_entries[index].name, (char const*)m_entries[index].new_name);
+				output.printf("%-*s,%-*s,%s\r\n", m_longest_group_name_length + 1, tag_group_get(m_entries[index].group_tag)->name, m_longest_name_length + 1, m_entries[index].name, m_entries[index].new_name);
 			}
 			progress_done();
 		}
@@ -305,9 +306,9 @@ void tag_mover::import_list(char const* path, bool clear)
 
 			while (parser.try_to_advance_line())
 			{
+				char new_name[MAX_PATH + 1];
 				char group_name[MAX_PATH + 1];
 				char name[MAX_PATH + 1];
-				char new_name[MAX_PATH + 1];
 
 				parser.get_string(group_name, sizeof(group_name), ',');
 				parser.get_string(name, sizeof(name), ',');
@@ -318,7 +319,7 @@ void tag_mover::import_list(char const* path, bool clear)
 					PathRemoveBlanks(name);
 					PathRemoveBlanks(new_name);
 
-					add_tag(tags_interface::find_tag_group(group_name)->group_tag, name, name);
+					add_tag(tags_interface::find_tag_group(group_name)->group_tag, name);
 					m_entries.back().new_name = new_name;
 				}
 			}
@@ -343,7 +344,7 @@ bool tag_mover::confirm(bool copy)
 		{
 			char line[1024];
 
-			message += csnzprintf(line, sizeof(line), "\t%s.%s => %s.%s\r\n", (char const*)m_entries[index].name, tag_group_get(m_entries[index].group_tag)->name, (char const*)m_entries[index].new_name, tag_group_get(m_entries[index].group_tag)->name);
+			message += csnzprintf(line, sizeof(line), "\t%s.%s => %s.%s\r\n", m_entries[index].name, tag_group_get(m_entries[index].group_tag)->name, m_entries[index].new_name, tag_group_get(m_entries[index].group_tag)->name);
 		}
 
 		error_dialog dialog(IDD_TAG_MOVER, window_rectangle_valid ? window_rectangle : CRect(0, 0, 0, 0));
@@ -355,17 +356,6 @@ bool tag_mover::confirm(bool copy)
 
 		switch (result)
 		{
-		case IDC_ERROR_IMPORT:
-			{
-				CFileDialog file_dialog(TRUE, "txt", path, OFN_ENABLESIZING | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT);
-
-				if (file_dialog.DoModal() == IDOK)
-				{
-					import_list(file_dialog.GetPathName(), true);
-				}
-			}
-			break;
-
 		case IDC_ERROR_EXPORT:
 			{
 				CFileDialog file_dialog(FALSE, "txt", path, OFN_ENABLESIZING | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT);
@@ -374,6 +364,17 @@ bool tag_mover::confirm(bool copy)
 				{
 					path = file_dialog.GetPathName();
 					export_list(file_dialog.GetPathName());
+				}
+			}
+			break;
+
+		case IDC_ERROR_IMPORT:
+			{
+				CFileDialog file_dialog(TRUE, "txt", path, OFN_ENABLESIZING | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT);
+
+				if (file_dialog.DoModal() == IDOK)
+				{
+					import_list(file_dialog.GetPathName(), true);
 				}
 			}
 			break;

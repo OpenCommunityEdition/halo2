@@ -309,33 +309,26 @@ bool character_needs_kerning(char character)
 	return result;
 }
 
-static inline bool character_is_letter(char character)
-{
-	bool lowercase = false;
-
-	if (character >= 'a' && character <= 'z')
-	{
-		lowercase = true;
-	}
-
-	return (character >= 'A' && character <= 'Z') || lowercase;
-}
-
 static inline bool character_can_be_kerned(char character)
 {
-	return character == '.' || character == ',' || character == ':' || character == ';' || character_is_letter(character);
+	bool lowercase = false;
+	if (character == '.' || character == ',' || character == ':' || character == ';')
+		return true;
+	if (character >= 'a' && character <= 'z')
+		lowercase = true;
+	return (character >= 'A' && character <= 'Z') || lowercase;
 }
 
 static bool kerning_pair_is_useful(char first_character, char second_character)
 {
-	bool useful;
+	bool useful = false;
+
 	if (character_can_be_kerned(first_character) && character_can_be_kerned(second_character))
 	{
-		useful = character_needs_kerning(first_character) || character_needs_kerning(second_character);
-	}
-	else
-	{
-		useful = false;
+		if (character_needs_kerning(first_character) || character_needs_kerning(second_character))
+		{
+			useful = true;
+		}
 	}
 
 	return useful;

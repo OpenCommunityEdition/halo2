@@ -15060,3 +15060,9 @@ _k_eighth_circle = 0x0089EB84 property_field_block_index_handler.obj size:0x4
 
 # property_field_block_index_handler.obj
 constant 0x808080 property_field_block_index_handler.obj
+# async.obj
+outside 0x008AE4A4 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+outside 0x008ABA58 async.obj _g_async_priority_statistics +0x70 in ?async_statistics_display@@YAXXZ
+
+# profile.obj
+outside 0x008096EC profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z

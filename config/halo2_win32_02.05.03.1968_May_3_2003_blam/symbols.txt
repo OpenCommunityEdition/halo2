@@ -12716,3 +12716,10 @@ outside 0x00825D60 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_con
 outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
 outside 0x007DBA3C function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ
 outside 0x008521E8 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
+
+# async.obj
+outside 0x008B40C4 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+outside 0x008B1678 async.obj _g_async_priority_statistics +0x70 in ?async_statistics_display@@YAXXZ
+
+# profile.obj
+outside 0x00819154 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z

@@ -13233,3 +13233,9 @@ _g_value_box_styles = 0x006CD10C function_dialog.obj size:0x8
 outside 0x006CD0FC function_dialog.obj _g_parameter_control_ids +0x10 in ?control_id_to_parameter_type@@YAJH@Z
 outside 0x006CD0FC function_dialog.obj _g_parameter_control_ids +0x10 in ?OnMeasureItem@c_function_dialog@@IAEXHPAUtagMEASUREITEMSTRUCT@@@Z
 outside 0x007B2BFC function_dialog.obj ?parameter_id_lists@?1??reset_input_value_controls@c_function_dialog@@AAEXXZ@4PAPBVc_dialog_control_list@@A +0x10
+
+# async.obj
+outside 0x00847B34 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+
+# profile.obj
+outside 0x007BB8D4 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z

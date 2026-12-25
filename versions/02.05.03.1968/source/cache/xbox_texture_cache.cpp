@@ -93,7 +93,7 @@ struct texture_datum
 };
 
 /* Precedes the memory that texture_cache_malloc returns. */
-struct s_stolen_block_header
+struct s_stolen_block_info
 {
 	long cache_block_index;
 	unsigned long signature;
@@ -668,24 +668,24 @@ void *texture_cache_malloc(long size)
 	long alignment = k_texture_cache_stolen_block_alignment;
 	void *result = NULL;
 	long minimum_age = k_texture_cache_blocking_minimum_age;
-	long actual_size = size + sizeof(s_stolen_block_header) + alignment + k_texture_cache_stolen_block_alignment - 1;
+	long actual_size = size + sizeof(s_stolen_block_info) + alignment + k_texture_cache_stolen_block_alignment - 1;
 	long cache_block_index = lruv_block_new(xbox_texture_cache_globals.standard_cache, actual_size, minimum_age);
 
 	if (cache_block_index != NONE)
 	{
-		byte *base_address = (byte *)xbox_texture_cache_globals.standard_cache_base_address + lruv_block_get_address(xbox_texture_cache_globals.standard_cache, cache_block_index);
-		unsigned long user_address = ((unsigned long)base_address + sizeof(s_stolen_block_header) + alignment - 1) & ~(alignment - 1);
-		unsigned long header_address = user_address - sizeof(s_stolen_block_header);
-		s_stolen_block_header *memory_header = (s_stolen_block_header *)header_address;
+		unsigned long block_address = (unsigned long)xbox_texture_cache_globals.standard_cache_base_address + lruv_block_get_address(xbox_texture_cache_globals.standard_cache, cache_block_index);
+		unsigned long user_address = (block_address + sizeof(s_stolen_block_info) + alignment - 1) & ~(alignment - 1);
+		unsigned long header_address = user_address - sizeof(s_stolen_block_info);
+		s_stolen_block_info *header_pointer = (s_stolen_block_info *)header_address;
 		long new_texture_index = datum_new_at_index(xbox_texture_cache_globals.textures, cache_block_index);
 		texture_datum *texture = texture_get(new_texture_index);
 
 		match_assert(THIS_FILE, 897, new_texture_index == cache_block_index);
 
-		memory_header->cache_block_index = cache_block_index;
-		memory_header->signature = user_address ^ k_stolen_block_signature;
-		memory_header->user_address = (void *)user_address;
-		memory_header->size = size;
+		header_pointer->cache_block_index = cache_block_index;
+		header_pointer->signature = user_address ^ k_stolen_block_signature;
+		header_pointer->user_address = (void *)user_address;
+		header_pointer->size = size;
 		result = (void *)user_address;
 		datum_clear(texture, sizeof(texture_datum));
 		texture->stolen = true;
@@ -696,7 +696,7 @@ void *texture_cache_malloc(long size)
 
 void texture_cache_free(void *pointer)
 {
-	s_stolen_block_header *header = (s_stolen_block_header *)((byte *)pointer - sizeof(s_stolen_block_header));
+	s_stolen_block_info *header = (s_stolen_block_info *)pointer - 1;
 	unsigned long signature = (unsigned long)pointer ^ k_stolen_block_signature;
 	texture_datum *texture = texture_get(header->cache_block_index);
 

@@ -1199,7 +1199,11 @@ double angle_between_quaternions(real_quaternion *q0, real_quaternion *q1)
 		real dk = q0->v.k - q1->v.k;
 		real dw = q0->w - q1->w;
 
-		angle = sqrt(dw*dw + di*di + dk*dk + dj*dj);
+		angle = dw*dw;
+		angle += di*di;
+		angle += dk*dk;
+		angle += dj*dj;
+		angle = sqrt(angle);
 	}
 
 	return angle;

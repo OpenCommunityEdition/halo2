@@ -6,7 +6,6 @@
 #include "ai/ai_debug.h"
 #include "cseries/cseries_errors.h"
 #include "game/game_time.h"
-#include "math/matrix_math.h"
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "models/model_definitions.h"
@@ -23,6 +22,10 @@
 
 #undef THIS_FILE
 #define THIS_FILE "\\prophets\\source\\ai\\actor_moving_flying_vehicle_obstacle_avoidance.cpp"
+
+/* ---------- macros */
+
+#define DEGREES_TO_RADIANS(angle) ((angle) * 0.01745329238474369f)
 
 /* ---------- types */
 
@@ -46,14 +49,14 @@ real_vector3d avoidance_directions[VECTOR_AVOIDANCE_NUMBER_OF_DIRECTIONS];
 vector_avoidance_ray avoidance_rays[VECTOR_AVOIDANCE_NUMBER_OF_DIRECTIONS][VECTOR_AVOIDANCE_NUMBER_OF_AVOID_RAYS];
 static real const sense_ray_length = 1.0f;
 static real const sense_ray_offset = 0.7f;
-static real const sense_ray_divergence = 3.0f * _pi / 180.0f;
+static real const sense_ray_divergence = DEGREES_TO_RADIANS(3.0f);
 static real const sense_ray_offsets[VECTOR_AVOIDANCE_NUMBER_OF_SENSE_RAYS] = { 0.0f, 0.5f, 0.5f, 0.5f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f };
 static real const sense_ray_divergences[VECTOR_AVOIDANCE_NUMBER_OF_SENSE_RAYS] = { 0.0f, 0.3f, 0.3f, 0.3f, 0.3f, 1.0f, 1.0f, 1.0f, 1.0f };
 static real const sense_ray_angles[VECTOR_AVOIDANCE_NUMBER_OF_SENSE_RAYS] = { 0.0f, 0.0f, _pi / 2.0f, _pi, 3.0f * _pi / 2.0f, 0.0f, _pi / 2.0f, _pi, 3.0f * _pi / 2.0f };
 static real const avoidance_ray_length = 0.7f;
 static real const avoidance_ray_angles[VECTOR_AVOIDANCE_NUMBER_OF_DIRECTIONS] = { 0.0f, 0.25f * _pi, 0.5f * _pi, 0.75f * _pi, _pi, 1.25f * _pi, 1.5f * _pi, 1.75f * _pi };
 static real const avoidance_ray_offsets[VECTOR_AVOIDANCE_NUMBER_OF_AVOID_RAYS] = { 0.7f, 1.0f };
-static real const avoidance_ray_divergence[VECTOR_AVOIDANCE_NUMBER_OF_AVOID_RAYS] = { 30.0f * _pi / 180.0f, 55.0f * _pi / 180.0f };
+static real const avoidance_ray_divergence[VECTOR_AVOIDANCE_NUMBER_OF_AVOID_RAYS] = { DEGREES_TO_RADIANS(30.0f), DEGREES_TO_RADIANS(55.0f) };
 static real const sense_ray_avoidance_weights[VECTOR_AVOIDANCE_NUMBER_OF_SENSE_RAYS][VECTOR_AVOIDANCE_NUMBER_OF_DIRECTIONS] =
 {
 	{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },

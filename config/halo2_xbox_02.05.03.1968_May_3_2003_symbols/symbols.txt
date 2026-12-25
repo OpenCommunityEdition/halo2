@@ -4162,3 +4162,15 @@ _k_rad = 0x0075D8F0 actor_moving_vehicle_nondirectional_flying.obj size:0x4
 ?generate_turns@@YAXJPAUvehicle_datum@@PAUvehicle_definition@@PATreal_point3d@@PATreal_vector2d@@33MPBTreal_vector3d@@@Z = 0x002B93B0 actor_moving_vehicle_directional_ground.obj
 ?rate_turn@@YAXJPAUvehicle_datum@@PAUvehicle_definition@@PAUturn_info@@MPATreal_point2d@@PATreal_vector2d@@M4@Z = 0x002B9AF0 actor_moving_vehicle_directional_ground.obj
 ?test_turn@@YA_NJPAUturn_info@@PAUvehicle_datum@@PATreal_point3d@@PATreal_vector3d@@3MPAUobstacles@@@Z = 0x002B9C30 actor_moving_vehicle_directional_ground.obj
+
+# actor_moving_vehicle_directional_ground.obj
+_k_pi = 0x0075D9EC actor_moving_vehicle_directional_ground.obj size:0x4
+_k_rad = 0x0075DA04 actor_moving_vehicle_directional_ground.obj size:0x4
+?turns@@3PAUturn_info@@A = 0x00FA02C8 actor_moving_vehicle_directional_ground.obj size:0x140
+
+# actor_moving_vehicle_nondirectional_ground.obj
+_k_half_pi = 0x0075D820 actor_moving_vehicle_nondirectional_ground.obj size:0x4
+_k_rad = 0x0075D834 actor_moving_vehicle_nondirectional_ground.obj size:0x4
+
+# actor_moving_flying_vehicle_obstacle_avoidance.obj
+_avoidance_ray_divergence = 0x007563F0 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x8

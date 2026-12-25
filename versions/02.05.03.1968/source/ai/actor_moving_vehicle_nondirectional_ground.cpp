@@ -318,7 +318,7 @@ void actor_move_calculate_nondirectional_ground_movement(long actor_index, real_
 						throttle_scale = actor->control.hovering_turn.last_throttle_scale + delta_throttle;
 					}
 
-					actor->control.hovering_turn.last_throttle_scale = MAX(0.0f, throttle_scale);
+					actor->control.hovering_turn.last_throttle_scale = FLOOR(throttle_scale, 0.0f);
 					throttle_scale = PIN(throttle_scale, -vehicle_definition->vehicle.ai_max_throttle, vehicle_definition->vehicle.ai_max_throttle);
 					throttle_scale = PIN(throttle_scale, -1.0f, 1.0f);
 					throttle.i = 1.0f;

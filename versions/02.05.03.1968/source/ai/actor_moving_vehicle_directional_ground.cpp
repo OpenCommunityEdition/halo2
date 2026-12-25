@@ -569,7 +569,7 @@ static void rate_turn(long actor_index, vehicle_datum *vehicle, vehicle_definiti
 	{
 		rating *= 0.8f;
 	}
-	rating = rating / (fabs(turn->angle) / 5.0 + 1.0);
+	rating /= fabs(turn->angle) / 5.0 + 1.0;
 	if (desired_alignment != NULL)
 	{
 		rating = (dot_product2d(&turn->expected_facing, desired_alignment) + 3.0f) / 4.0f * rating;
@@ -828,7 +828,7 @@ static bool test_turn(long actor_index, turn_info *turn, vehicle_datum *vehicle,
 				intersects = false;
 				if (turn->angle > 0.0)
 				{
-					intersects = alpha < turn->angle;
+					intersects = turn->angle > alpha;
 				}
 				else
 				{
@@ -871,7 +871,7 @@ static bool test_turn(long actor_index, turn_info *turn, vehicle_datum *vehicle,
 				if (intersects)
 				{
 					real overlap_ratio = overlap / vehicle_radius;
-					if (worst_index == NONE || overlap_ratio > maximum_overlap)
+					if (worst_index == NONE || maximum_overlap < overlap_ratio)
 					{
 						worst_index = i;
 						maximum_overlap = overlap_ratio;

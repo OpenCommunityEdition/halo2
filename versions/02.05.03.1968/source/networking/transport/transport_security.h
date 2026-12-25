@@ -31,7 +31,7 @@ struct s_transport_unique_identifier
 
 /* ---------- prototypes */
 
-void transport_security_initialize(void);
+bool transport_security_initialize(void);
 void transport_security_dispose(void);
 bool transport_secure_key_create(long, long);
 bool transport_secure_key_register(long, long, bool, s_transport_secure_identifier const *, s_transport_secure_key const *);

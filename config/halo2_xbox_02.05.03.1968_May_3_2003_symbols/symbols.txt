@@ -579,3 +579,4 @@ _xbox_sound_cache_globals = 0x00AA661C xbox_sound_cache.obj size:0xC
 # xbox_texture_cache.obj
 _xbox_texture_cache_globals = 0x00B28BC4 xbox_texture_cache.obj size:0x20
 ?circular_queue_verify@@YAXPAUcircular_queue@@@Z = 0x00315CF0 circular_queue.obj
+?transport_secure_address_decode_internal@@YA_NJJPBUs_transport_secure_address@@GPAUtransport_address@@@Z = 0x00250520 transport_security.obj

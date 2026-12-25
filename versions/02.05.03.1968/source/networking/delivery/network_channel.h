@@ -33,6 +33,15 @@ enum e_network_channel_state
 	k_network_channel_state_count
 };
 
+enum e_network_channel_client_flags
+{
+	_network_channel_client_wants_acknowledgement_events_bit = 0,
+	_network_channel_client_wants_retired_events_bit,
+	_network_channel_client_can_lose_connection_bit,
+	_network_channel_client_data_may_be_delayed_safely_bit,
+	k_network_channel_client_flags_count
+};
+
 /* ---------- forward declarations */
 
 class c_bitstream;
@@ -134,7 +143,7 @@ public:
 	bool allocate(
 		long channel_index,
 		unsigned long flags,
-		char const *name,
+		char const *remote_address_string,
 		c_network_link *link,
 		c_network_message_gateway *gateway,
 		c_network_message_handler *message_handler);

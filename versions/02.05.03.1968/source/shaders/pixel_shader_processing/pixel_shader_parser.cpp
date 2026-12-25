@@ -194,10 +194,8 @@ char *load_pixel_shader_code(char const *file_name)
 
 	if (file)
 	{
-		char *s;
-
-		result = (char *)match_malloc(THIS_FILE, 136, k_maximum_pixel_shader_code_length);
-		s = result;
+		char *s = (char *)match_malloc(THIS_FILE, 136, k_maximum_pixel_shader_code_length);
+		result = s;
 		match_assert(THIS_FILE, 137, result);
 
 		do

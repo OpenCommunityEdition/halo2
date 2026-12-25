@@ -18,6 +18,10 @@
 #include "ai/ai.h"
 #include "ai/ai_debug.h"
 #include "ai/ai_hint_constants.h"
+#include "ai/ai_mission_dialogue.h"
+#include "ai/ai_dialogue_queue.h"
+#include "ai/ai_flocks.h"
+#include "ai/ai_hint_definitions.h"
 #include "ai/ai_orders.h"
 #include "ai/ai_profile.h"
 #include "ai/ai_script.h"
@@ -155,6 +159,11 @@ void ai_debug_render_firing_position_with_info(firing_position_ref ref, bool sol
 void ai_debug_render_firing_positions(long actor_index);
 void ai_debug_render_sectors(void);
 void ai_debug_render_unit_speech(void);
+
+void ai_debug_render_scenes(void);
+/* not written yet */
+void ai_debug_render_actor(long actor_index, bool render_exclusive, long *pursuit_history_start_time);
+void ai_render_object_properties(void);
 
 /* ---------- globals */
 
@@ -2764,6 +2773,297 @@ void ai_debug_render_unit_speech(void)
 			}
 
 			render_debug_string_at_point(ai_debug_drawstack(), unit_describe_speech(iterator.index, false, sizeof(description), description), color);
+		}
+	}
+}
+
+void ai_debug_render_scenes(void)
+{
+	scenario *scenario = global_scenario_get();
+	c_data_iterator<joint_command_script_datum> iterator;
+
+	iterator.begin(joint_command_script_data);
+	while (iterator.next())
+	{
+		joint_command_script_datum *joint_cs = iterator.get_datum();
+
+		if (joint_cs->scene_index != NONE && joint_cs->scene_index >= 0 && joint_cs->scene_index < scenario->ai_mission_dialogue_scenes.count)
+		{
+			ai_scene *scene = TAG_BLOCK_GET_ELEMENT(&scenario->ai_mission_dialogue_scenes, joint_cs->scene_index, ai_scene);
+			real_point3d center = *global_origin3d;
+			real count = 0.0f;
+			short member_index;
+
+			for (member_index = 0; member_index < joint_cs->member_count; member_index++)
+			{
+				if (joint_cs->members[member_index].actor_index != NONE)
+				{
+					actor_datum *actor = actor_get(joint_cs->members[member_index].actor_index);
+					real_point3d position;
+					char role_name[128];
+
+					point_from_line3d(&actor->input.position.head_position, global_up3d, 0.1f, &position);
+					ai_debug_drawstack_setup(&position);
+
+					match_assert(THIS_FILE, 5725, (joint_cs->members[member_index].role_index >= 0) && (joint_cs->members[member_index].role_index < scene->roles.count));
+
+					ai_scene_role *role = TAG_BLOCK_GET_ELEMENT(&scene->roles, joint_cs->members[member_index].role_index, ai_scene_role);
+
+					string_id_get_string(role->name, role_name);
+					render_debug_string_at_point(ai_debug_drawstack(), role_name, global_real_argb_green);
+					add_vectors3d((real_vector3d *)&actor->input.position.body_position, (real_vector3d *)&center, (real_vector3d *)&center);
+					count += 1.0f;
+				}
+			}
+
+			if (count > 0.0f)
+			{
+				char scene_name[128];
+
+				scale_vector3d((real_vector3d *)&center, 1.0f / count, (real_vector3d *)&center);
+				string_id_get_string(scene->name, scene_name);
+				render_debug_string_at_point(&center, scene_name, global_real_argb_green);
+			}
+
+			for (member_index = 0; member_index < joint_cs->member_count; member_index++)
+			{
+				if (joint_cs->members[member_index].actor_index != NONE)
+				{
+					actor_datum *actor = actor_get(joint_cs->members[member_index].actor_index);
+
+					render_debug_line(true, &center, &actor->input.position.head_position, global_real_argb_green);
+				}
+			}
+		}
+	}
+}
+
+void ai_debug_render_squad(long squad_index)
+{
+	squad_actor_iterator iterator;
+
+	squad_actor_iterator_new(&iterator, squad_index);
+	while (squad_actor_iterator_next(&iterator) != NULL)
+	{
+		ai_debug_render_actor(iterator.index, false, NULL);
+	}
+}
+
+void ai_debug_render_all_actors(bool render_inactive)
+{
+	actor_iterator iterator;
+
+	actor_iterator_new(&iterator, !render_inactive);
+	while (actor_iterator_next(&iterator) != NULL)
+	{
+		ai_debug_render_actor(iterator.index, iterator.index == ai_debug.selected_actor_index, NULL);
+	}
+}
+
+void ai_debug_render(void)
+{
+	if (ai_globals->ai_initialized_for_map)
+	{
+		rectangle2d bounds;
+		long squad_index = ai_debug.selected_squad_index;
+
+		rasterizer_get_screen_bounds(&bounds);
+		global_ai_debug_string_position = bounds.y1 - 20;
+		ai_debug.current_render_id = (ai_debug.current_render_id + 1) % 1000;
+
+		if (ai_debug.selected_actor_index != NONE)
+		{
+			actor_datum *actor = actor_get(ai_debug.selected_actor_index);
+			squad_index = actor->meta.squad_index;
+		}
+
+		if (ai_debug.select_this_actor)
+		{
+			ai_debug_select_this_actor();
+		}
+
+		if (ai_debug.render)
+		{
+			if (ai_debug.render_all_firing_positions)
+			{
+				ai_debug_render_zone_firing_positions();
+			}
+			if (ai_debug.render_lineoffire)
+			{
+				ai_debug_render_lineoffire();
+			}
+			if (ai_debug.render_lineofsight)
+			{
+				ai_debug_render_lineofsight();
+			}
+			if (ai_debug.render_ballistic_lineoffire)
+			{
+				ai_debug_render_ballistic_lineoffire();
+			}
+			if (squad_index != NONE && (ai_debug.selected_actor_index == NONE || ai_debug.render_all_actors))
+			{
+				ai_debug_render_squad(squad_index);
+			}
+			if (ai_debug.selected_actor_index != NONE && !ai_debug.render_all_actors)
+			{
+				ai_debug_render_actor(ai_debug.selected_actor_index, true, NULL);
+			}
+			if (ai_debug.path_enable)
+			{
+				ai_debug_render_path();
+			}
+			if (ai_debug.render_paths_failed)
+			{
+				ai_debug_render_paths_failed();
+			}
+			if (ai_debug.render_aiming_validity)
+			{
+				ai_debug_render_aiming_validity();
+			}
+			if (ai_debug.render_all_actors)
+			{
+				ai_debug_render_all_actors(ai_debug.render_inactive_actors);
+			}
+			if (ai_debug.render_dialogue_triggers)
+			{
+				ai_dialogue_debug_triggers();
+			}
+			if (ai_debug.render_dialogue)
+			{
+				ai_debug_render_speech();
+			}
+			if (ai_debug.render_dialogue_queue)
+			{
+				ai_dialogue_render_queue();
+			}
+			if (ai_debug.render_dialogue_player_weights)
+			{
+				ai_dialogue_render_player_weights();
+			}
+			if (ai_debug.render_speech || ai_debug.print_speech)
+			{
+				ai_debug_render_unit_speech();
+			}
+			if (ai_debug.render_spatial_effects)
+			{
+				ai_debug_render_spatial_effects();
+			}
+			if (ai_debug.render_clumps || ai_debug.render_clump_props || ai_debug.render_clump_props_all)
+			{
+				ai_debug_render_clumps();
+			}
+			if (ai_debug.render_decisions)
+			{
+				ai_debug_render_decisions();
+			}
+			if (ai_debug.render_behavior_stack_all)
+			{
+				ai_debug_render_behavior_stacks();
+			}
+			if (ai_debug.render_sectors)
+			{
+				ai_debug_render_sectors();
+			}
+			if (ai_debug.render_sector_geometry_errors)
+			{
+				ai_render_sector_geometry_errors();
+			}
+			if (ai_debug.render_link_specific != NONE)
+			{
+				ai_debug_render_link_specific();
+			}
+			if (ai_debug.render_links)
+			{
+				ai_debug_render_links();
+			}
+			if (ai_debug.render_user_hints)
+			{
+				ai_render_user_hints();
+			}
+			if (ai_debug.render_hints)
+			{
+				ai_render_hints();
+			}
+			if (ai_debug.render_object_hints_all)
+			{
+				ai_render_object_hints(false);
+			}
+			else if (ai_debug.render_object_hints)
+			{
+				ai_render_object_hints(true);
+			}
+			if (ai_debug.render_object_properties)
+			{
+				ai_render_object_properties();
+			}
+			if (ai_debug.render_sector_bsps)
+			{
+				ai_debug_render_sector_bsps();
+			}
+			if (ai_debug.render_sector_link_errors)
+			{
+				ai_debug_render_sector_link_errors();
+			}
+			if (ai_debug.render_intersection_links)
+			{
+				ai_debug_render_intersection_links();
+			}
+			if (ai_debug.render_non_walkable_sectors)
+			{
+				ai_debug_render_non_walkable_sectors();
+			}
+			if (ai_debug.render_threshold_links)
+			{
+				ai_debug_render_threshold_links();
+			}
+			if (ai_debug.render_orders)
+			{
+				ai_debug_render_orders();
+			}
+			if (ai_debug.render_suppress_combat)
+			{
+				ai_debug_render_suppress_combat();
+			}
+			if (ai_debug.debug_tracking_data)
+			{
+				ai_debug_tracking_data();
+			}
+			if (ai_debug.debug_perception_data)
+			{
+				ai_debug_perception_data();
+			}
+			if (ai_debug.debug_combat_status)
+			{
+				debug_combat_status();
+			}
+			if (ai_debug.render_joint_behaviors)
+			{
+				debug_render_joint_behaviors();
+			}
+			if (ai_debug.render_flocks)
+			{
+				debug_render_flocks();
+			}
+			if (ai_debug.render_command_scripts)
+			{
+				render_command_scripts();
+			}
+			if (ai_debug.render_scenes)
+			{
+				ai_debug_render_scenes();
+			}
+			if (ai_debug.render_dialogue_variants)
+			{
+				ai_debug_render_dialogue_variants();
+			}
+			if (!ai_debug.hide_actor_errors)
+			{
+				ai_debug_render_action_selection_failure();
+			}
+			if (ai_debug.render_vehicle_interest)
+			{
+				debug_render_vehicle_interest();
+			}
 		}
 	}
 }

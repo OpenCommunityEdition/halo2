@@ -4,7 +4,7 @@
 #include "physics/havok_memory_interface.h" /* before any header of the SDK */
 #include "cseries/cseries_errors.h"
 #include "math/real_math.h"
-#include "physics/breakable_surfaces.h"
+#include "physics/breakable_surface_keys.h"
 #include "physics/collision_bsp_definitions.h"
 #include "physics/havok.h"
 #include "physics/havok_math.h"

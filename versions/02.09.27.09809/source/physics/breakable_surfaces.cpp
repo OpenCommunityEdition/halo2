@@ -13,6 +13,7 @@
 #include "networking/network_event.h"
 #include "objects/damage.h"
 #include "objects/damage_effect_definitions.h"
+#include "physics/breakable_surface_keys.h"
 #include "physics/breakable_surfaces.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"

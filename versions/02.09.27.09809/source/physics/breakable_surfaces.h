@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -21,15 +20,6 @@ enum
 struct s_damage_data;
 
 /* ---------- types */
-
-/* structure_bsp.structure_physics.breakable_surface_key_table */
-struct s_strucure_physics_breakable_surface_key_value
-{
-	short instanced_geometry_index;
-	short breakable_surface_index;
-	long seed_surface_index;
-	real_rectangle3d bounding_rectangle;
-};
 
 struct s_breakable_surface_definition
 {

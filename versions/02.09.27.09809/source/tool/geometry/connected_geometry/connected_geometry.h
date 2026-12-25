@@ -90,7 +90,7 @@ enum
 	_connected_geometry_process_build_planes_bit,
 	_connected_geometry_process_build_conveyor_surfaces_bit,
 	_connected_geometry_process_compute_world_bounds_bit,
-	_connected_geometry_process_reapply_geometry_classifications_bit,
+	_connected_geometry_process_remove_duplicate_markers_bit,
 	_connected_geometry_process_report_degenerate_triangles_bit,
 	NUMBER_OF_CONNECTED_GEOMETRY_PROCESS_FLAGS
 };
@@ -498,6 +498,7 @@ class connected_geometry
 {
 	friend class connected_breakable_surface_builder;
 	friend class connected_centroid_builder;
+	friend class connected_conveyor_surface_builder;
 	friend class connected_edge_builder;
 	friend class connected_plane_builder;
 	friend class connected_point_welder;
@@ -553,6 +554,7 @@ private:
 	/* ---------- prototypes/CONNECTED_GEOMETRY.CPP */
 
 	void reapply_geometry_classifications(void);
+	void remove_duplicate_markers(void);
 	void point_mash_node_weighting(connected_point *point, long rigid_node_index, long nodes_per_point) const;
 	bool transform_points_node_relative(void);
 	bool remove_degenerate_triangles(bool report_only);

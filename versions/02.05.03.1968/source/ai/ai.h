@@ -10,6 +10,14 @@
 
 /* ---------- constants */
 
+/* ai_handle_spatial_effect */
+enum
+{
+	_ai_spatial_effect_environmental_noise = 0,
+	_ai_spatial_effect_weapon_impact = 3,
+	_ai_spatial_effect_weapon_detonation
+};
+
 enum e_ai_sound_volume
 {
 	_ai_sound_volume_silent = 0,

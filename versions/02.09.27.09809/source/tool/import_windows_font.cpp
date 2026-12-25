@@ -75,7 +75,7 @@ struct s_exported_kerning_pair
 
 	bool operator<(s_exported_kerning_pair const &other) const
 	{
-		return other.first_character > first_character || (other.first_character >= first_character && second_character < other.second_character);
+		return first_character < other.first_character || (other.first_character >= first_character && second_character < other.second_character);
 	}
 };
 
@@ -179,10 +179,10 @@ static char const *character_set_names[NUMBER_OF_CHARACTER_SETS] =
 /* ---------- code */
 
 /* Not static as long as the import, which uses it too, is missing. */
-static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width, unsigned long *texture_height)
+static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width_out, unsigned long *texture_height_out)
 {
-	unsigned long width = *texture_width;
-	unsigned long total_height = *texture_height;
+	unsigned long texture_width = *texture_width_out;
+	unsigned long texture_height = *texture_height_out;
 	bool too_small;
 
 	match_assert(THIS_FILE, 145, texture_width && texture_height);
@@ -194,7 +194,7 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 
 		too_small = false;
 
-		for (long character = 0; character < maximum_character_count && !too_small; character++)
+		for (long character = 0; !too_small && character < maximum_character_count; character++)
 		{
 			if (character == 0)
 			{
@@ -213,28 +213,27 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 
 			if (BIT_VECTOR_TEST_FLAG(characters, character))
 			{
-				wchar_t string[2];
+				wchar_t string[2] = L"x";
 				SIZE size;
 				ABC abc;
 
 				string[0] = (wchar_t)character;
-				string[1] = 0;
 				GetTextExtentPoint32W(context, string, 1, &size);
 
-				if (x + 2 * size.cx + 1 > width)
+				if (x + 2 * size.cx + 1 > texture_width)
 				{
 					x = 0;
 					y += height + 1;
 
-					if (y + height + 1 > total_height)
+					if (y + height + 1 > texture_height)
 					{
-						if (width < total_height)
+						if (texture_width < texture_height)
 						{
-							width *= 2;
+							texture_width *= 2;
 						}
 						else
 						{
-							total_height *= 2;
+							texture_height *= 2;
 						}
 
 						too_small = true;
@@ -254,8 +253,8 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 	}
 	while (too_small);
 
-	*texture_width = width;
-	*texture_height = total_height;
+	*texture_width_out = texture_width;
+	*texture_height_out = texture_height;
 }
 
 static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b)

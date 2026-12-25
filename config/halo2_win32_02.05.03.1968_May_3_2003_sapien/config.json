@@ -55,7 +55,7 @@
         },
         "game_executable": {
             "base": "game",
-            "flags": []
+            "flags": ["/GR", "/D_WINDOWS", "/D_MBCS", "/DNDEBUG", "/D__interface=struct", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include", "/I..\\..\\external_libraries\\wtl\\include"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]

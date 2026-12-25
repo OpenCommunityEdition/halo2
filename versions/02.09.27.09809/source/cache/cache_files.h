@@ -164,7 +164,14 @@ void *tag_try_and_get_unsafe(unsigned long expected_group_tag, long tag_index);
 char const *tag_get_name_safe(long tag_index);
 unsigned long tag_get_group_tag(long tag_index);
 unsigned long tag_groups_checksum(void);
+#ifdef TAG_BUILD
+inline unsigned long cache_files_get_checksum(void)
+{
+	return NONE;
+}
+#else
 unsigned long cache_files_get_checksum(void);
+#endif
 long tag_loaded(unsigned long group_tag, char const *name);
 cache_file_tags_header const *cache_file_globals_get_tags_header(void);
 long cache_file_globals_get_tag_header_size(void);

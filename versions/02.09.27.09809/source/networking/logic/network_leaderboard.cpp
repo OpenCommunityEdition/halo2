@@ -9,7 +9,6 @@ NETWORK_LEADERBOARD.CPP
 #include "data_mining/data_mining.h"
 #include "game/game.h"
 #include "game/game_results.h"
-#include "game/multiplayer_definitions.h"
 #include "game/multiplayer_game_hopper.h"
 #include "game/multiplayer_game_hopper_file.h"
 #include "game/players.h"

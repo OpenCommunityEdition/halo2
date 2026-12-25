@@ -1022,6 +1022,7 @@ void remote_flag_new(
 	char const *description,
 	real_point3d const *position)
 {
+#ifdef _XBOX
 	match_assert(THIS_FILE, 1910, name);
 	match_assert(THIS_FILE, 1911, description);
 	match_assert(THIS_FILE, 1912, position);
@@ -1031,6 +1032,7 @@ void remote_flag_new(
 	csstrnzcpy(placement_command.name, name, sizeof(placement_command.name));
 	csstrnzcpy(placement_command.description, description, sizeof(placement_command.description));
 	remote_command_send(_remote_command_flag_placement, &placement_command, 0, NULL);
+#endif
 }
 
 /* ---------- private code */

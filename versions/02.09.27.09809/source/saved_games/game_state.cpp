@@ -237,11 +237,7 @@ void game_state_initialize_for_new_map(void)
 	csstrnzcpy(game_state_globals.header->map_name, cache_files_get_header()->tag_path, sizeof(game_state_globals.header->map_name));
 #endif
 	csstrnzcpy(game_state_globals.header->build_number, BUILD_STRING, sizeof(game_state_globals.header->build_number));
-#ifdef TAG_BUILD
-	game_state_globals.header->cache_file_checksum = NONE;
-#else
 	game_state_globals.header->cache_file_checksum = cache_files_get_checksum();
-#endif
 	csmemcpy(&game_state_globals.header->options, game_options_get(), sizeof(game_state_globals.header->options));
 	match_assert(THIS_FILE, 326, game_state_header_valid(game_state_globals.header));
 	game_state_globals.loaded_from_persistent_storage = false;

@@ -36,8 +36,6 @@ enum e_description_variant_value
 	_description_variant_value_enum
 };
 
-#define valid_bit(bit) ((bit) >= 0 && (bit) < LONG_BITS)
-
 /* ---------- structures */
 
 struct s_variant_type_name
@@ -54,11 +52,16 @@ struct s_variant_field_size
 
 struct s_variant_field
 {
-	char const *name;
 	e_description_variant_type field_type;
 	e_description_variant_value value_type;
 	void *field;
 	long field_size;
+};
+
+struct s_variant_field_name
+{
+	char const *name;
+	s_variant_field field;
 };
 
 struct s_variant_enum_value
@@ -80,8 +83,8 @@ static bool write_variant(char const *variant_file_path, s_game_variant *variant
 static s_variant_field const *find_variant_field(char const *field_string);
 static void set_variant_field(s_variant_field const *variant_field, char const *field_value);
 static s_variant_type_name const *find_variant_type(char const *game_variant_type);
-static long find_enum_value(char const *field_value);
-static long set_named_bit(long value, char const *field_value);
+long find_enum_value(char const *field_value);
+long set_named_bit(long value, char const *field_value);
 
 /* ---------- globals */
 
@@ -108,56 +111,56 @@ static s_variant_field_size const k_variant_field_size_table[k_description_varia
 	{ _description_variant_type_real, sizeof(real) }
 };
 
-static s_variant_field const k_variant_fields[] =
+static s_variant_field_name const k_variant_fields[] =
 {
-	{ "game_engine_flags", _description_variant_type_dword, _description_variant_value_bit, &variant_from_description.game_engine_flags, sizeof(variant_from_description.game_engine_flags) },
-	{ "round_setting", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.round_setting, sizeof(variant_from_description.round_setting) },
-	{ "score_to_win_round", _description_variant_type_long, _description_variant_value_number, &variant_from_description.score_to_win_round, sizeof(variant_from_description.score_to_win_round) },
-	{ "round_time_limit", _description_variant_type_long, _description_variant_value_number, &variant_from_description.round_time_limit, sizeof(variant_from_description.round_time_limit) },
-	{ "join_in_progress_setting", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.join_in_progress, sizeof(variant_from_description.join_in_progress) },
-	{ "max_players", _description_variant_type_long, _description_variant_value_number, &variant_from_description.maximum_players, sizeof(variant_from_description.maximum_players) },
-	{ "max_living_players", _description_variant_type_long, _description_variant_value_number, &variant_from_description.maximum_living_players, sizeof(variant_from_description.maximum_living_players) },
-	{ "lives_per_round", _description_variant_type_long, _description_variant_value_number, &variant_from_description.lives_per_round, sizeof(variant_from_description.lives_per_round) },
-	{ "respawn_time", _description_variant_type_long, _description_variant_value_number, &variant_from_description.respawn_time, sizeof(variant_from_description.respawn_time) },
-	{ "suicide_penalty", _description_variant_type_long, _description_variant_value_number, &variant_from_description.suicide_penalty, sizeof(variant_from_description.suicide_penalty) },
-	{ "shield_setting", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.shield_setting, sizeof(variant_from_description.shield_setting) },
-	{ "team_score_setting", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.team_score_setting, sizeof(variant_from_description.team_score_setting) },
-	{ "team_respawn_setting", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.team_respawn_setting, sizeof(variant_from_description.team_respawn_setting) },
-	{ "betrayal_penalty", _description_variant_type_long, _description_variant_value_number, &variant_from_description.betrayal_penalty, sizeof(variant_from_description.betrayal_penalty) },
-	{ "maximum_allowable_teams", _description_variant_type_long, _description_variant_value_number, &variant_from_description.maximum_allowable_teams, sizeof(variant_from_description.maximum_allowable_teams) },
-	{ "vehicle_respawn_setting", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.vehicle_respawn_setting, sizeof(variant_from_description.vehicle_respawn_setting) },
-	{ "primary_light_land_vehicle", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_light_land_vehicle, sizeof(variant_from_description.primary_light_land_vehicle) },
-	{ "secondary_light_land_vehicle", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.secondary_light_land_vehicle, sizeof(variant_from_description.secondary_light_land_vehicle) },
-	{ "primary_heavy_land_vehicle", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_heavy_land_vehicle, sizeof(variant_from_description.primary_heavy_land_vehicle) },
-	{ "primary_flying_vehicle", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_flying_vehicle, sizeof(variant_from_description.primary_flying_vehicle) },
-	{ "secondary_heavy_land_vehicle", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.secondary_heavy_land_vehicle, sizeof(variant_from_description.secondary_heavy_land_vehicle) },
-	{ "primary_turret_vehicle", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_turret_vehicle, sizeof(variant_from_description.primary_turret_vehicle) },
-	{ "secondary_turret_vehicle", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.secondary_turret_vehicle, sizeof(variant_from_description.secondary_turret_vehicle) },
-	{ "weapon_set", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.weapon_set, sizeof(variant_from_description.weapon_set) },
-	{ "weapon_respawn_setting", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.weapon_respawn_setting, sizeof(variant_from_description.weapon_respawn_setting) },
-	{ "starting_equipment_primary", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.starting_equipment_primary, sizeof(variant_from_description.starting_equipment_primary) },
-	{ "starting_equipment_secondary", _description_variant_type_char, _description_variant_value_enum, &variant_from_description.starting_equipment_secondary, sizeof(variant_from_description.starting_equipment_secondary) },
-	{ "ctf_flags", _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.ctf.flags, sizeof(variant_from_description.game_engine_variant.ctf.flags) },
-	{ "ctf_flag_reset_time", _description_variant_type_long, _description_variant_value_number, &variant_from_description.game_engine_variant.ctf.flag_reset_time, sizeof(variant_from_description.game_engine_variant.ctf.flag_reset_time) },
-	{ "ctf_speed_with_flag", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.speed_with_flag, sizeof(variant_from_description.game_engine_variant.ctf.speed_with_flag) },
-	{ "ctf_flag_hit_damage", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.flag_hit_damage, sizeof(variant_from_description.game_engine_variant.ctf.flag_hit_damage) },
-	{ "ctf_waypoint_to_home_flag_type", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.waypoint_to_own_flag, sizeof(variant_from_description.game_engine_variant.ctf.waypoint_to_own_flag) },
-	{ "ctf_game_type", _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.game_type, sizeof(variant_from_description.game_engine_variant.ctf.game_type) },
-	{ "ctf_bomb_arming_time", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.ctf.bomb_arming_time, sizeof(variant_from_description.game_engine_variant.ctf.bomb_arming_time) },
-	{ "ctf_bomb_fuse_time", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.ctf.bomb_fuse_time, sizeof(variant_from_description.game_engine_variant.ctf.bomb_fuse_time) },
-	{ "slayer_flags", _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.slayer.flags, sizeof(variant_from_description.game_engine_variant.slayer.flags) },
-	{ "king_flags", _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.king.flags, sizeof(variant_from_description.game_engine_variant.king.flags) },
-	{ "king_hill_move_time", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.king.hill_move_time, sizeof(variant_from_description.game_engine_variant.king.hill_move_time) },
-	{ "oddball_flags", _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.oddball.flags, sizeof(variant_from_description.game_engine_variant.oddball.flags) },
-	{ "oddball_ball_count", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.oddball.ball_count, sizeof(variant_from_description.game_engine_variant.oddball.ball_count) },
-	{ "oddball_ball_hit_damage", _description_variant_type_short, _description_variant_value_enum, &variant_from_description.game_engine_variant.oddball.ball_hit_damage, sizeof(variant_from_description.game_engine_variant.oddball.ball_hit_damage) },
-	{ "oddball_speed_with_ball", _description_variant_type_short, _description_variant_value_enum, &variant_from_description.game_engine_variant.oddball.speed_with_ball, sizeof(variant_from_description.game_engine_variant.oddball.speed_with_ball) },
-	{ "oddball_waypoint_to_ball", _description_variant_type_short, _description_variant_value_enum, &variant_from_description.game_engine_variant.oddball.waypoint_to_ball, sizeof(variant_from_description.game_engine_variant.oddball.waypoint_to_ball) },
-	{ "juggernaut_flags", _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.juggernaut.flags, sizeof(variant_from_description.game_engine_variant.juggernaut.flags) },
-	{ "juggernaut_juggernaut_movement_speed", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.juggernaut.juggernaut_movement_speed, sizeof(variant_from_description.game_engine_variant.juggernaut.juggernaut_movement_speed) },
-	{ "territory_count", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.territories.territory_count, sizeof(variant_from_description.game_engine_variant.territories.territory_count) },
-	{ "territory_contest_time", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.territories.territory_contest_time, sizeof(variant_from_description.game_engine_variant.territories.territory_contest_time) },
-	{ "territory_capture_time", _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.territories.territory_capture_time, sizeof(variant_from_description.game_engine_variant.territories.territory_capture_time) }
+	{ "game_engine_flags", { _description_variant_type_dword, _description_variant_value_bit, &variant_from_description.game_engine_flags, sizeof(variant_from_description.game_engine_flags) } },
+	{ "round_setting", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.round_setting, sizeof(variant_from_description.round_setting) } },
+	{ "score_to_win_round", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.score_to_win_round, sizeof(variant_from_description.score_to_win_round) } },
+	{ "round_time_limit", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.round_time_limit, sizeof(variant_from_description.round_time_limit) } },
+	{ "join_in_progress_setting", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.join_in_progress, sizeof(variant_from_description.join_in_progress) } },
+	{ "max_players", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.maximum_players, sizeof(variant_from_description.maximum_players) } },
+	{ "max_living_players", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.maximum_living_players, sizeof(variant_from_description.maximum_living_players) } },
+	{ "lives_per_round", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.lives_per_round, sizeof(variant_from_description.lives_per_round) } },
+	{ "respawn_time", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.respawn_time, sizeof(variant_from_description.respawn_time) } },
+	{ "suicide_penalty", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.suicide_penalty, sizeof(variant_from_description.suicide_penalty) } },
+	{ "shield_setting", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.shield_setting, sizeof(variant_from_description.shield_setting) } },
+	{ "team_score_setting", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.team_score_setting, sizeof(variant_from_description.team_score_setting) } },
+	{ "team_respawn_setting", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.team_respawn_setting, sizeof(variant_from_description.team_respawn_setting) } },
+	{ "betrayal_penalty", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.betrayal_penalty, sizeof(variant_from_description.betrayal_penalty) } },
+	{ "maximum_allowable_teams", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.maximum_allowable_teams, sizeof(variant_from_description.maximum_allowable_teams) } },
+	{ "vehicle_respawn_setting", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.vehicle_respawn_setting, sizeof(variant_from_description.vehicle_respawn_setting) } },
+	{ "primary_light_land_vehicle", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_light_land_vehicle, sizeof(variant_from_description.primary_light_land_vehicle) } },
+	{ "secondary_light_land_vehicle", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.secondary_light_land_vehicle, sizeof(variant_from_description.secondary_light_land_vehicle) } },
+	{ "primary_heavy_land_vehicle", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_heavy_land_vehicle, sizeof(variant_from_description.primary_heavy_land_vehicle) } },
+	{ "primary_flying_vehicle", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_flying_vehicle, sizeof(variant_from_description.primary_flying_vehicle) } },
+	{ "secondary_heavy_land_vehicle", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.secondary_heavy_land_vehicle, sizeof(variant_from_description.secondary_heavy_land_vehicle) } },
+	{ "primary_turret_vehicle", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.primary_turret_vehicle, sizeof(variant_from_description.primary_turret_vehicle) } },
+	{ "secondary_turret_vehicle", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.secondary_turret_vehicle, sizeof(variant_from_description.secondary_turret_vehicle) } },
+	{ "weapon_set", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.weapon_set, sizeof(variant_from_description.weapon_set) } },
+	{ "weapon_respawn_setting", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.weapon_respawn_setting, sizeof(variant_from_description.weapon_respawn_setting) } },
+	{ "starting_equipment_primary", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.starting_equipment_primary, sizeof(variant_from_description.starting_equipment_primary) } },
+	{ "starting_equipment_secondary", { _description_variant_type_char, _description_variant_value_enum, &variant_from_description.starting_equipment_secondary, sizeof(variant_from_description.starting_equipment_secondary) } },
+	{ "ctf_flags", { _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.ctf.flags, sizeof(variant_from_description.game_engine_variant.ctf.flags) } },
+	{ "ctf_flag_reset_time", { _description_variant_type_long, _description_variant_value_number, &variant_from_description.game_engine_variant.ctf.flag_reset_time, sizeof(variant_from_description.game_engine_variant.ctf.flag_reset_time) } },
+	{ "ctf_speed_with_flag", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.speed_with_flag, sizeof(variant_from_description.game_engine_variant.ctf.speed_with_flag) } },
+	{ "ctf_flag_hit_damage", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.flag_hit_damage, sizeof(variant_from_description.game_engine_variant.ctf.flag_hit_damage) } },
+	{ "ctf_waypoint_to_home_flag_type", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.waypoint_to_own_flag, sizeof(variant_from_description.game_engine_variant.ctf.waypoint_to_own_flag) } },
+	{ "ctf_game_type", { _description_variant_type_long, _description_variant_value_enum, &variant_from_description.game_engine_variant.ctf.game_type, sizeof(variant_from_description.game_engine_variant.ctf.game_type) } },
+	{ "ctf_bomb_arming_time", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.ctf.bomb_arming_time, sizeof(variant_from_description.game_engine_variant.ctf.bomb_arming_time) } },
+	{ "ctf_bomb_fuse_time", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.ctf.bomb_fuse_time, sizeof(variant_from_description.game_engine_variant.ctf.bomb_fuse_time) } },
+	{ "slayer_flags", { _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.slayer.flags, sizeof(variant_from_description.game_engine_variant.slayer.flags) } },
+	{ "king_flags", { _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.king.flags, sizeof(variant_from_description.game_engine_variant.king.flags) } },
+	{ "king_hill_move_time", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.king.hill_move_time, sizeof(variant_from_description.game_engine_variant.king.hill_move_time) } },
+	{ "oddball_flags", { _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.oddball.flags, sizeof(variant_from_description.game_engine_variant.oddball.flags) } },
+	{ "oddball_ball_count", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.oddball.ball_count, sizeof(variant_from_description.game_engine_variant.oddball.ball_count) } },
+	{ "oddball_ball_hit_damage", { _description_variant_type_short, _description_variant_value_enum, &variant_from_description.game_engine_variant.oddball.ball_hit_damage, sizeof(variant_from_description.game_engine_variant.oddball.ball_hit_damage) } },
+	{ "oddball_speed_with_ball", { _description_variant_type_short, _description_variant_value_enum, &variant_from_description.game_engine_variant.oddball.speed_with_ball, sizeof(variant_from_description.game_engine_variant.oddball.speed_with_ball) } },
+	{ "oddball_waypoint_to_ball", { _description_variant_type_short, _description_variant_value_enum, &variant_from_description.game_engine_variant.oddball.waypoint_to_ball, sizeof(variant_from_description.game_engine_variant.oddball.waypoint_to_ball) } },
+	{ "juggernaut_flags", { _description_variant_type_long, _description_variant_value_bit, &variant_from_description.game_engine_variant.juggernaut.flags, sizeof(variant_from_description.game_engine_variant.juggernaut.flags) } },
+	{ "juggernaut_juggernaut_movement_speed", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.juggernaut.juggernaut_movement_speed, sizeof(variant_from_description.game_engine_variant.juggernaut.juggernaut_movement_speed) } },
+	{ "territory_count", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.territories.territory_count, sizeof(variant_from_description.game_engine_variant.territories.territory_count) } },
+	{ "territory_contest_time", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.territories.territory_contest_time, sizeof(variant_from_description.game_engine_variant.territories.territory_contest_time) } },
+	{ "territory_capture_time", { _description_variant_type_short, _description_variant_value_number, &variant_from_description.game_engine_variant.territories.territory_capture_time, sizeof(variant_from_description.game_engine_variant.territories.territory_capture_time) } }
 };
 
 static s_variant_enum_value const k_variant_enum_values[] =
@@ -351,10 +354,7 @@ static void create_variant(char const *game_variant_type, char const *variant_de
 		clear_variant(variant_type->type, &variant_from_description);
 		set_variant_name(&variant_from_description, variant_description);
 
-		if (read_description_file(description_file_path) && write_variant(variant_file_path, &variant_from_description))
-		{
-			success = true;
-		}
+		success = read_description_file(description_file_path) && write_variant(variant_file_path, &variant_from_description);
 	}
 	else
 	{
@@ -497,7 +497,7 @@ static s_variant_field const *find_variant_field(char const *field_string)
 	{
 		if (strcmp_debug(field_string, k_variant_fields[index].name) == 0)
 		{
-			return &k_variant_fields[index];
+			return &k_variant_fields[index].field;
 		}
 	}
 
@@ -545,8 +545,11 @@ static void set_variant_field(s_variant_field const *variant_field, char const *
 			break;
 
 		case _description_variant_type_long:
-		case _description_variant_type_dword:
 			set_field_value(variant_field, field_value, (long *)variant_field->field);
+			break;
+
+		case _description_variant_type_dword:
+			set_field_value(variant_field, field_value, (unsigned long *)variant_field->field);
 			break;
 
 		case _description_variant_type_char:
@@ -555,8 +558,8 @@ static void set_variant_field(s_variant_field const *variant_field, char const *
 
 		case _description_variant_type_boolean:
 		{
-			bool *out_value = (bool *)variant_field->field;
 			long value = 0;
+			bool *out_value = (bool *)variant_field->field;
 
 			set_field_value(variant_field, field_value, &value);
 			*out_value = value != 0;
@@ -612,7 +615,7 @@ static bool parse_description(char *buffer)
 
 	parser.set_text(buffer);
 
-	while (parser.get_string(token, sizeof(token)))
+	while (success && parser.get_string(token, sizeof(token)))
 	{
 		field_string = c_static_string<128>(token);
 
@@ -625,14 +628,15 @@ static bool parse_description(char *buffer)
 
 		s_variant_field const *variant_field = find_variant_field(field_string);
 
-		if (!variant_field)
+		if (variant_field)
 		{
-			error(_error_silent, "invalid field found: %s", field_string.get_string());
-
-			return false;
+			set_variant_field(variant_field, field_value);
 		}
-
-		set_variant_field(variant_field, field_value);
+		else
+		{
+			success = false;
+			error(_error_silent, "invalid field found: %s", field_string.get_string());
+		}
 	}
 
 	return success;
@@ -656,26 +660,28 @@ static s_variant_type_name const *find_variant_type(char const *game_variant_typ
 	return variant_type;
 }
 
-static long set_named_bit(long value, char const *field_value)
+long set_named_bit(long value, char const *field_value)
 {
+	long result = 0;
+
 	match_assert(THIS_FILE, 888, field_value);
 
 	for (unsigned long index = 0; index < NUMBEROF(k_variant_enum_values); index++)
 	{
 		if (strcmp_debug(field_value, k_variant_enum_values[index].name) == 0)
 		{
-			long bit = k_variant_enum_values[index].value;
+			c_flags<unsigned long, unsigned long, LONG_BITS> flags;
 
-			match_assert(THIS_FILE, 608, valid_bit(bit));
-
-			return value | FLAG(bit);
+			flags.set(k_variant_enum_values[index].value, true);
+			result = value | flags.get_unsafe();
+			break;
 		}
 	}
 
-	return 0;
+	return result;
 }
 
-static long find_enum_value(char const *field_value)
+long find_enum_value(char const *field_value)
 {
 	long value = 0;
 

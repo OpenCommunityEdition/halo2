@@ -155,12 +155,13 @@ static bool triangles_intersect2d(real_point2d const *triangle0, real_point2d co
 		{
 			real_plane2d plane;
 			short point_index;
-			long next_index = edge_index == 2 ? 0 : edge_index + 1;
+			long current_index = edge_index;
+			long next_index = edge_index == 2 ? 0 : current_index + 1;
 
-			plane.n.i = triangle[next_index].y - triangle[edge_index].y;
-			plane.n.j = triangle[edge_index].x - triangle[next_index].x;
+			plane.n.i = triangle[next_index].y - triangle[current_index].y;
+			plane.n.j = triangle[current_index].x - triangle[next_index].x;
 			normalize2d(&plane.n);
-			plane.d = triangle[edge_index].y * plane.n.j + triangle[edge_index].x * plane.n.i;
+			plane.d = dot_product2d((real_vector2d const *)&triangle[current_index], &plane.n);
 
 			for (point_index = 0; point_index < 3; point_index++)
 			{

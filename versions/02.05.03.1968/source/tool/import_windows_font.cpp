@@ -199,7 +199,6 @@ static bool import_font(char const *file_name)
 		long weight = choose_font.lpLogFont->lfWeight;
 		bool italic = choose_font.lpLogFont->lfItalic != 0;
 		HDC context = CreateCompatibleDC(NULL);
-		bitmap_data *icon_bitmaps[NUMBER_OF_FONT_ICONS] = { 0 };
 		long number_of_glyphs = 0;
 		font_glyph *glyphs = NULL;
 		HBITMAP bitmap = NULL;
@@ -208,6 +207,7 @@ static bool import_font(char const *file_name)
 		long glyph_index = 0;
 		wchar_t string[2] = L"A";
 		GLYPHSET *glyph_set = NULL;
+		bitmap_data *icon_bitmaps[NUMBER_OF_FONT_ICONS] = { 0 };
 		long height = -MulDiv(point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
 		HFONT font = CreateFontW(height, 0, 0, 0, weight, italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, font_name);
 
@@ -259,12 +259,11 @@ static bool import_font(char const *file_name)
 
 				if (icon_bitmaps[i])
 				{
-					pixel32 swap_buffer[MAXIMUM_ICON_WIDTH];
-
 					match_assert(THIS_FILE, 309, icon_bitmaps[i]->width<=256);
 
 					for (long top = 0, bottom = icon_bitmaps[i]->height - 1; top < bottom; top++, bottom--)
 					{
+						pixel32 swap_buffer[MAXIMUM_ICON_WIDTH];
 						void *top_row = bitmap_2d_address(icon_bitmaps[i], 0, (short)top, 0);
 						void *bottom_row = bitmap_2d_address(icon_bitmaps[i], 0, (short)bottom, 0);
 
@@ -605,10 +604,12 @@ static bool import_font(char const *file_name)
 								abc.abcC = 0;
 							}
 
+							long width = abc.abcB + 1;
+
 							glyphs[glyph_index].character = (word)(glyph_set->ranges[range].wcLow + glyph);
 							glyphs[glyph_index].x = (short)x;
 							glyphs[glyph_index].y = (short)y;
-							glyphs[glyph_index].width = (short)(abc.abcB + 1);
+							glyphs[glyph_index].width = (short)width;
 							glyphs[glyph_index].height = (short)(size.cy + 1);
 							glyphs[glyph_index].origin_x = (short)abc.abcA;
 							glyphs[glyph_index].pixel_width = (short)abc.abcB;
@@ -620,7 +621,7 @@ static bool import_font(char const *file_name)
 								error(_error_silent, "### WARNING error rendering character %s, the font bitmap will be damaged!", string);
 							}
 
-							x += abc.abcB + 2;
+							x += width + 1;
 						}
 					}
 
@@ -648,219 +649,221 @@ static bool import_font(char const *file_name)
 						x += width;
 					}
 
-					TEXTMETRIC text_metrics = { 0 };
-					byte empty_block[FONT_FILE_BLOCK_SIZE] = { 0 };
-					font_header header = { 0 };
-					file_reference file;
-					unsigned long error_code = 0;
-					long *character_indices;
-					byte *pixel_data_buffer;
-					long pixel_data_size;
-					long pixel_data_offset;
-					long total_unpacked_size;
-					font_character character;
-					long unpacked_pixel_count;
-					long packed_pixel_count;
-					byte packed_buffer[MAXIMUM_CHARACTER_PIXELS];
-					byte unpacked_buffer[MAXIMUM_CHARACTER_PIXELS];
-					byte verify_buffer[MAXIMUM_CHARACTER_PIXELS];
-
-					file_reference_create_from_path(&file, file_name, false);
-					success = file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code);
-					match_assert(THIS_FILE, 639, success);
-					success = GetTextMetrics(context, &text_metrics) != 0;
-					match_assert(THIS_FILE, 641, success);
-
-					header.ascending_height = (short)text_metrics.tmAscent;
-					header.descending_height = (short)text_metrics.tmDescent;
-					header.leading_height = (short)text_metrics.tmExternalLeading;
-					header.leading_width = 0;
-
-					// the header is written again when it is complete
-					success = file_set_position(&file, 0, false) && file_write(&file, sizeof(empty_block), empty_block);
-					match_assert(THIS_FILE, 651, success);
-					success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(empty_block), empty_block);
-					match_assert(THIS_FILE, 656, success);
-
-					character_indices = (long *)match_malloc(THIS_FILE, 661, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
-					csmemset(character_indices, 0, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
-
-					for (glyph_index = 0; glyph_index < number_of_glyphs; glyph_index++)
 					{
-						character_indices[glyphs[glyph_index].character] = glyph_index;
-					}
+						TEXTMETRIC text_metrics = { 0 };
+						byte empty_block[FONT_FILE_BLOCK_SIZE] = { 0 };
+						font_header header = { 0 };
+						file_reference file;
+						unsigned long error_code = 0;
+						long *character_indices;
+						byte *pixel_data_buffer;
+						long pixel_data_size;
+						long pixel_data_offset;
+						long total_unpacked_size;
+						font_character character;
+						long unpacked_pixel_count;
+						long packed_pixel_count;
+						byte packed_buffer[MAXIMUM_CHARACTER_PIXELS];
+						byte unpacked_buffer[MAXIMUM_CHARACTER_PIXELS];
+						byte verify_buffer[MAXIMUM_CHARACTER_PIXELS];
 
-					for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
-					{
-						character_indices[k_first_unicode_private_font_icon + icon_index] = glyph_index++;
-					}
+						file_reference_create_from_path(&file, file_name, false);
+						success = file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code);
+						match_assert(THIS_FILE, 639, success);
+						success = GetTextMetrics(context, &text_metrics) != 0;
+						match_assert(THIS_FILE, 641, success);
 
-					success = file_set_position(&file, FONT_FILE_CHARACTER_INDICES_OFFSET, false) && file_write(&file, NUMBER_OF_UTF16_CHARACTERS * sizeof(long), character_indices);
-					match_assert(THIS_FILE, 677, success);
-					match_free(THIS_FILE, 678, character_indices);
+						header.ascending_height = (short)text_metrics.tmAscent;
+						header.descending_height = (short)text_metrics.tmDescent;
+						header.leading_height = (short)text_metrics.tmExternalLeading;
+						header.leading_width = 0;
 
-					pixel_data_size = 0;
-					total_unpacked_size = 0;
-					pixel_data_buffer = (byte *)match_malloc(THIS_FILE, 684, 1);
-					pixel_data_offset = FONT_FILE_CHARACTERS_OFFSET + (number_of_glyphs + NUMBER_OF_FONT_ICONS) * sizeof(font_character);
-					success = file_set_position(&file, FONT_FILE_CHARACTERS_OFFSET, false);
-					match_assert(THIS_FILE, 696, success);
+						// the header is written again when it is complete
+						success = file_set_position(&file, 0, false) && file_write(&file, sizeof(empty_block), empty_block);
+						match_assert(THIS_FILE, 651, success);
+						success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(empty_block), empty_block);
+						match_assert(THIS_FILE, 656, success);
 
-					for (glyph_index = 0; glyph_index < number_of_glyphs; glyph_index++)
-					{
-						font_glyph *glyph = &glyphs[glyph_index];
+						character_indices = (long *)match_malloc(THIS_FILE, 661, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
+						csmemset(character_indices, 0, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
 
-						csmemset(&character, 0, sizeof(character));
-						character.character_width = glyph->character_width;
-						character.bitmap_width = glyph->width;
-						character.bitmap_height = glyph->height;
-						character.bitmap_origin_x = glyph->origin_x;
-						character.bitmap_origin_y = (short)text_metrics.tmAscent;
-						character.pixel_address = pixel_data_offset + pixel_data_size;
-						font_character_validate(&character);
-
-						unpacked_pixel_count = 0;
-
-						for (short row = 0; row < character.bitmap_height; row++)
+						for (glyph_index = 0; glyph_index < number_of_glyphs; glyph_index++)
 						{
-							long y = glyph->y + row;
+							character_indices[glyphs[glyph_index].character] = glyph_index;
+						}
 
-							for (short column = 0; column < character.bitmap_width; column++)
+						for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
+						{
+							character_indices[k_first_unicode_private_font_icon + icon_index] = glyph_index++;
+						}
+
+						success = file_set_position(&file, FONT_FILE_CHARACTER_INDICES_OFFSET, false) && file_write(&file, NUMBER_OF_UTF16_CHARACTERS * sizeof(long), character_indices);
+						match_assert(THIS_FILE, 677, success);
+						match_free(THIS_FILE, 678, character_indices);
+
+						pixel_data_size = 0;
+						total_unpacked_size = 0;
+						pixel_data_buffer = (byte *)match_malloc(THIS_FILE, 684, 1);
+						pixel_data_offset = FONT_FILE_CHARACTERS_OFFSET + (number_of_glyphs + NUMBER_OF_FONT_ICONS) * sizeof(font_character);
+						success = file_set_position(&file, FONT_FILE_CHARACTERS_OFFSET, false);
+						match_assert(THIS_FILE, 696, success);
+
+						for (glyph_index = 0; glyph_index < number_of_glyphs; glyph_index++)
+						{
+							font_glyph *glyph = &glyphs[glyph_index];
+
+							csmemset(&character, 0, sizeof(character));
+							character.character_width = glyph->character_width;
+							character.bitmap_width = glyph->width;
+							character.bitmap_height = glyph->height;
+							character.bitmap_origin_x = glyph->origin_x;
+							character.bitmap_origin_y = (short)text_metrics.tmAscent;
+							character.pixel_address = pixel_data_offset + pixel_data_size;
+							font_character_validate(&character);
+
+							unpacked_pixel_count = 0;
+
+							for (short row = 0; row < character.bitmap_height; row++)
 							{
-								long x = glyph->x + column;
+								long y = glyph->y + row;
 
-								unpacked_buffer[unpacked_pixel_count++] = (byte)pixels[y * texture_width + x];
+								for (short column = 0; column < character.bitmap_width; column++)
+								{
+									long x = glyph->x + column;
+
+									unpacked_buffer[unpacked_pixel_count++] = (byte)pixels[y * texture_width + x];
+								}
 							}
-						}
 
-						packed_pixel_count = font_pack_character_pixels(unpacked_pixel_count, unpacked_buffer, packed_buffer);
-						match_assert(THIS_FILE, 729, unpacked_pixel_count == font_unpack_character_pixels(packed_pixel_count, packed_buffer, NULL));
-						character.packed_size = (word)packed_pixel_count;
-						font_unpack_character_pixels(packed_pixel_count, packed_buffer, verify_buffer);
-						success = file_write(&file, sizeof(character), &character);
-						match_assert(THIS_FILE, 757, success);
+							packed_pixel_count = font_pack_character_pixels(unpacked_pixel_count, unpacked_buffer, packed_buffer);
+							match_assert(THIS_FILE, 729, unpacked_pixel_count == font_unpack_character_pixels(packed_pixel_count, packed_buffer, NULL));
+							character.packed_size = (word)packed_pixel_count;
+							font_unpack_character_pixels(packed_pixel_count, packed_buffer, verify_buffer);
+							success = file_write(&file, sizeof(character), &character);
+							match_assert(THIS_FILE, 757, success);
 
-						if (packed_pixel_count > header.maximum_packed_character_size)
-						{
-							header.maximum_packed_character_size = packed_pixel_count;
-						}
-
-						if (unpacked_pixel_count > header.maximum_unpacked_character_size)
-						{
-							header.maximum_unpacked_character_size = unpacked_pixel_count;
-						}
-
-						pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, pixel_data_size + packed_pixel_count, 0, THIS_FILE, 762, NULL, NULL, NULL);
-						match_assert(THIS_FILE, 763, pixel_data_buffer != NULL);
-						csmemcpy(pixel_data_buffer + pixel_data_size, packed_buffer, packed_pixel_count);
-						pixel_data_size += packed_pixel_count;
-						total_unpacked_size += unpacked_pixel_count;
-					}
-
-					for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++, glyph_index++)
-					{
-						font_glyph *glyph = &glyphs[glyph_index];
-						long row;
-
-						csmemset(&character, 0, sizeof(character));
-						character.character_width = icon_bitmaps[icon_index]->width;
-						character.bitmap_width = icon_bitmaps[icon_index]->width;
-						character.bitmap_height = icon_bitmaps[icon_index]->height;
-						character.bitmap_origin_x = 0;
-						character.bitmap_origin_y = (short)text_metrics.tmAscent;
-						character.pixel_address = pixel_data_offset + pixel_data_size;
-
-						for (row = 0; row < glyph->height; row++)
-						{
-							pixel32 *destination = &pixels[(glyph->y + row) * texture_width + glyph->x];
-							void *source = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0);
-
-							csmemcpy(destination, source, glyph->width * sizeof(pixel32));
-						}
-
-						font_character_validate(&character);
-						unpacked_pixel_count = 0;
-
-						for (row = 0; row < icon_bitmaps[icon_index]->height; row++)
-						{
-							for (long column = 0; column < icon_bitmaps[icon_index]->width; column++)
+							if (packed_pixel_count > header.maximum_packed_character_size)
 							{
-								unpacked_buffer[unpacked_pixel_count++] = (byte)((pixel32 *)bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0))[column];
+								header.maximum_packed_character_size = packed_pixel_count;
 							}
+
+							if (unpacked_pixel_count > header.maximum_unpacked_character_size)
+							{
+								header.maximum_unpacked_character_size = unpacked_pixel_count;
+							}
+
+							pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, pixel_data_size + packed_pixel_count, 0, THIS_FILE, 762, NULL, NULL, NULL);
+							match_assert(THIS_FILE, 763, pixel_data_buffer != NULL);
+							csmemcpy(pixel_data_buffer + pixel_data_size, packed_buffer, packed_pixel_count);
+							pixel_data_size += packed_pixel_count;
+							total_unpacked_size += unpacked_pixel_count;
 						}
 
-						packed_pixel_count = font_pack_character_pixels(unpacked_pixel_count, unpacked_buffer, packed_buffer);
-						match_assert(THIS_FILE, 808, unpacked_pixel_count == font_unpack_character_pixels(packed_pixel_count, packed_buffer, NULL));
-						character.packed_size = (word)packed_pixel_count;
-						font_unpack_character_pixels(packed_pixel_count, packed_buffer, verify_buffer);
-						success = file_write(&file, sizeof(character), &character);
-						match_assert(THIS_FILE, 815, success);
-
-						if (packed_pixel_count > header.maximum_packed_character_size)
+						for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++, glyph_index++)
 						{
-							header.maximum_packed_character_size = packed_pixel_count;
+							font_glyph *glyph = &glyphs[glyph_index];
+							long row;
+
+							csmemset(&character, 0, sizeof(character));
+							character.character_width = icon_bitmaps[icon_index]->width;
+							character.bitmap_width = icon_bitmaps[icon_index]->width;
+							character.bitmap_height = icon_bitmaps[icon_index]->height;
+							character.bitmap_origin_x = 0;
+							character.bitmap_origin_y = (short)text_metrics.tmAscent;
+							character.pixel_address = pixel_data_offset + pixel_data_size;
+
+							for (row = 0; row < glyph->height; row++)
+							{
+								pixel32 *destination = &pixels[(glyph->y + row) * texture_width + glyph->x];
+								void *source = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0);
+
+								csmemcpy(destination, source, glyph->width * sizeof(pixel32));
+							}
+
+							font_character_validate(&character);
+							unpacked_pixel_count = 0;
+
+							for (row = 0; row < icon_bitmaps[icon_index]->height; row++)
+							{
+								for (long column = 0; column < icon_bitmaps[icon_index]->width; column++)
+								{
+									unpacked_buffer[unpacked_pixel_count++] = (byte)((pixel32 *)bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0))[column];
+								}
+							}
+
+							packed_pixel_count = font_pack_character_pixels(unpacked_pixel_count, unpacked_buffer, packed_buffer);
+							match_assert(THIS_FILE, 808, unpacked_pixel_count == font_unpack_character_pixels(packed_pixel_count, packed_buffer, NULL));
+							character.packed_size = (word)packed_pixel_count;
+							font_unpack_character_pixels(packed_pixel_count, packed_buffer, verify_buffer);
+							success = file_write(&file, sizeof(character), &character);
+							match_assert(THIS_FILE, 815, success);
+
+							if (packed_pixel_count > header.maximum_packed_character_size)
+							{
+								header.maximum_packed_character_size = packed_pixel_count;
+							}
+
+							if (unpacked_pixel_count > header.maximum_unpacked_character_size)
+							{
+								header.maximum_unpacked_character_size = unpacked_pixel_count;
+							}
+
+							pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, pixel_data_size + packed_pixel_count, 0, THIS_FILE, 820, NULL, NULL, NULL);
+							match_assert(THIS_FILE, 821, pixel_data_buffer != NULL);
+							csmemcpy(pixel_data_buffer + pixel_data_size, packed_buffer, packed_pixel_count);
+							pixel_data_size += packed_pixel_count;
+							total_unpacked_size += unpacked_pixel_count;
 						}
 
-						if (unpacked_pixel_count > header.maximum_unpacked_character_size)
+						success = file_write(&file, pixel_data_size, pixel_data_buffer);
+						match_assert(THIS_FILE, 830, success);
+						match_free(THIS_FILE, 831, pixel_data_buffer);
+
+						header.version = FONT_VERSION;
+						header.character_count = total_character_count;
+						header.total_packed_character_size = pixel_data_size;
+						header.total_unpacked_character_size = total_unpacked_size;
+						header.kerning_pair_count = kerning_pair_count;
+
+						for (i = 0; i < kerning_pair_count; i++)
 						{
-							header.maximum_unpacked_character_size = unpacked_pixel_count;
+							match_assert(THIS_FILE, 843, kerning_pairs[i].wFirst<=UNSIGNED_CHAR_MAX);
+							match_assert(THIS_FILE, 844, kerning_pairs[i].wSecond<=UNSIGNED_CHAR_MAX);
+							match_assert(THIS_FILE, 845, kerning_pairs[i].iKernAmount != 0);
+							header.kerning_pairs[i].first_character = (byte)kerning_pairs[i].wFirst;
+							header.kerning_pairs[i].second_character = (byte)kerning_pairs[i].wSecond;
+							header.kerning_pairs[i].offset = (short)kerning_pairs[i].iKernAmount;
+							BIT_VECTOR_SET_FLAG(header.kerned_first_characters, header.kerning_pairs[i].first_character, true);
 						}
 
-						pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, pixel_data_size + packed_pixel_count, 0, THIS_FILE, 820, NULL, NULL, NULL);
-						match_assert(THIS_FILE, 821, pixel_data_buffer != NULL);
-						csmemcpy(pixel_data_buffer + pixel_data_size, packed_buffer, packed_pixel_count);
-						pixel_data_size += packed_pixel_count;
-						total_unpacked_size += unpacked_pixel_count;
-					}
+						font_header_validate(&header);
+						success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(header), &header);
+						match_assert(THIS_FILE, 857, success);
 
-					success = file_write(&file, pixel_data_size, pixel_data_buffer);
-					match_assert(THIS_FILE, 830, success);
-					match_free(THIS_FILE, 831, pixel_data_buffer);
-
-					header.version = FONT_VERSION;
-					header.character_count = total_character_count;
-					header.total_packed_character_size = pixel_data_size;
-					header.total_unpacked_character_size = total_unpacked_size;
-					header.kerning_pair_count = kerning_pair_count;
-
-					for (i = 0; i < kerning_pair_count; i++)
-					{
-						match_assert(THIS_FILE, 843, kerning_pairs[i].wFirst<=UNSIGNED_CHAR_MAX);
-						match_assert(THIS_FILE, 844, kerning_pairs[i].wSecond<=UNSIGNED_CHAR_MAX);
-						match_assert(THIS_FILE, 845, kerning_pairs[i].iKernAmount != 0);
-						header.kerning_pairs[i].first_character = (byte)kerning_pairs[i].wFirst;
-						header.kerning_pairs[i].second_character = (byte)kerning_pairs[i].wSecond;
-						header.kerning_pairs[i].offset = (short)kerning_pairs[i].iKernAmount;
-						BIT_VECTOR_SET_FLAG(header.kerned_first_characters, header.kerning_pairs[i].first_character, true);
-					}
-
-					font_header_validate(&header);
-					success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(header), &header);
-					match_assert(THIS_FILE, 857, success);
-
-					printf("font stats:\n");
-					printf("header.maximum_packed_character_size = %d\n", header.maximum_packed_character_size);
-					printf("header.maximum_unpacked_character_size = %d\n", header.maximum_unpacked_character_size);
-					printf("header.total_packed_character_size = %d\n", header.total_packed_character_size);
-					printf("header.total_unpacked_character_size = %d\n", header.total_unpacked_character_size);
-					file_close(&file);
-					printf("font saved as '%s' in your working folder\n", file_name);
-
-					// the whole font as a picture, to look at
-					if (file_reference_create_from_path(&file, "font_pixmap.tga", false) &&
-						file_create(&file) &&
-						file_open(&file, FLAG(_permission_write_bit), &error_code))
-					{
-						tga_header targa_header = { 0 };
-
-						targa_header.image_type = _tga_image_type_uncompressed_true_color;
-						targa_header.width = (word)texture_width;
-						targa_header.height = (word)texture_height;
-						targa_header.depth = 32;
-						targa_header.image_descriptor = 8 | FLAG(_tga_image_descriptor_vertical_orientation_bit);
-						file_write(&file, sizeof(targa_header), &targa_header);
-						file_write(&file, texture_width * texture_height * sizeof(pixel32), pixels);
+						printf("font stats:\n");
+						printf("header.maximum_packed_character_size = %d\n", header.maximum_packed_character_size);
+						printf("header.maximum_unpacked_character_size = %d\n", header.maximum_unpacked_character_size);
+						printf("header.total_packed_character_size = %d\n", header.total_packed_character_size);
+						printf("header.total_unpacked_character_size = %d\n", header.total_unpacked_character_size);
 						file_close(&file);
+						printf("font saved as '%s' in your working folder\n", file_name);
+
+						// the whole font as a picture, to look at
+						if (file_reference_create_from_path(&file, "font_pixmap.tga", false) &&
+							file_create(&file) &&
+							file_open(&file, FLAG(_permission_write_bit), &error_code))
+						{
+							tga_header targa_header = { 0 };
+
+							targa_header.image_type = _tga_image_type_uncompressed_true_color;
+							targa_header.width = (word)texture_width;
+							targa_header.height = (word)texture_height;
+							targa_header.depth = 32;
+							targa_header.image_descriptor = 8 | FLAG(_tga_image_descriptor_vertical_orientation_bit);
+							file_write(&file, sizeof(targa_header), &targa_header);
+							file_write(&file, texture_width * texture_height * sizeof(pixel32), pixels);
+							file_close(&file);
+						}
 					}
 				}
 			}

@@ -134,7 +134,6 @@ void flags_dispose(void)
 
 long flag_new(long flag_definition_index)
 {
-	scenario *scenario = global_scenario_get();
 	long flag_index = NONE;
 
 	if (flag_definition_index != NONE)
@@ -146,14 +145,13 @@ long flag_new(long flag_definition_index)
 		if (flag_index != NONE)
 		{
 			flag_datum *flag = flag_get(flag_index);
+			short x;
+			short y;
 
 			if (definition->width * definition->height < MAXIMUM_FLAG_VERTEX_AREA &&
 				definition->width < MAXIMUM_FLAG_HEIGHT &&
 				definition->shader_blue.index != NONE)
 			{
-				short x;
-				short y;
-
 				flag->error = false;
 				flag->initialized = false;
 				flag->object_index = NONE;
@@ -197,19 +195,19 @@ void flag_set_attachment_shape(flag_definition *flag_definition, flag_datum *fla
 {
 	if (flag_definition->attached_edge_shape)
 	{
-		short attachment_index;
+		short attachment_point_index;
 		short y;
 
-		for (attachment_index = 0, y = 0;
-			attachment_index < flag_definition->attachment_points.count && y < flag_definition->height;
-			attachment_index++)
+		for (attachment_point_index = 0, y = 0;
+			attachment_point_index < flag_definition->attachment_points.count && y < flag_definition->height;
+			attachment_point_index++)
 		{
 			flag_attachment_point *attachment_point = TAG_BLOCK_GET_ELEMENT(
 				&flag_definition->attachment_points,
-				attachment_index,
+				attachment_point_index,
 				flag_attachment_point);
-			short even_height = PIN(attachment_point->height_to_next_attachment, 0, flag_definition->height - y) & ~MASK(1);
-			short half_height = even_height >> 1;
+			short height = PIN(attachment_point->height_to_next_attachment, 0, flag_definition->height - y) & 0xfffe;
+			short half_height = height >> 1;
 
 			flag_tesselate_region(
 				flag_definition,
@@ -225,7 +223,7 @@ void flag_set_attachment_shape(flag_definition *flag_definition, flag_datum *fla
 				y + half_height,
 				half_height,
 				_tesselate_bottom_right);
-			y += even_height;
+			y += height;
 		}
 	}
 }
@@ -263,25 +261,25 @@ void flag_set_trailing_shape(flag_definition *flag_definition, flag_datum *flag)
 
 void flag_tesselate_region(flag_definition *flag_definition, flag_datum *flag, short x, short y, short size, short tesselation)
 {
-	short i;
+	short flag_x;
 
-	for (i = x; i < x + size; i++)
+	for (flag_x = x; flag_x < x + size; flag_x++)
 	{
-		short j;
+		short flag_y;
 
-		for (j = y; j < y + size; j++)
+		for (flag_y = y; flag_y < y + size; flag_y++)
 		{
-			if (i >= 0 && j >= 0 && i < flag_definition->width - 1 && j < flag_definition->height - 1)
+			if (flag_x >= 0 && flag_y >= 0 && flag_x < flag_definition->width - 1 && flag_y < flag_definition->height - 1)
 			{
-				short u = (tesselation == _tesselate_top_right || tesselation == _tesselate_bottom_right) ? i - x : size - (i - x) - 1;
-				short v = (tesselation == _tesselate_top_right || tesselation == _tesselate_top_left) ? j - y : size - (j - y) - 1;
-				flag_cell_datum *cell = flag_datum_get_cell(flag, flag_definition, i, j);
+				short px = (tesselation == _tesselate_top_right || tesselation == _tesselate_bottom_right) ? flag_x - x : size - (flag_x - x) - 1;
+				short py = (tesselation == _tesselate_top_right || tesselation == _tesselate_top_left) ? flag_y - y : size - (flag_y - y) - 1;
+				flag_cell_datum *cell = flag_datum_get_cell(flag, flag_definition, flag_x, flag_y);
 
-				if (u == v)
+				if (px == py)
 				{
 					cell->tesselation = tesselation;
 				}
-				else if (u > v)
+				else if (px > py)
 				{
 					cell->tesselation = _tesselate_both;
 				}
@@ -301,7 +299,6 @@ void flag_delete(long flag_index)
 
 void flag_render(long object_index, long flag_index, render_lighting const *lighting, render_animation const *animation)
 {
-	object_datum *object = object_get(object_index);
 	flag_datum *flag = flag_get(flag_index);
 	flag_definition *definition = flag_definition_get(flag->definition_index);
 
@@ -346,14 +343,13 @@ void flags_update(real dt)
 void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 {
 	short x;
-	short forward = flag->update_state == 0;
+	short new_update_state = !flag->update_state;
 	location attachment_location;
 	real_point3d attachment_points[MAXIMUM_NUMBER_OF_ATTACHMENT_POINTS];
 	real_point3d attachment_force_points[MAXIMUM_FLAG_HEIGHT];
 	short attachment_y[MAXIMUM_NUMBER_OF_ATTACHMENT_POINTS];
 	short y_attachments[MAXIMUM_FLAG_HEIGHT];
-	object_datum *object = object_get(flag->object_index);
-	bool underwater;
+	bool under_water;
 	short weather_palette_index;
 
 	flag_update_attachment(
@@ -364,7 +360,7 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 		attachment_force_points,
 		attachment_y,
 		y_attachments);
-	underwater = scenario_location_underwater(
+	under_water = scenario_location_underwater(
 		&attachment_location,
 		&attachment_points[flag_definition->attachment_points.count - 1],
 		&weather_palette_index);
@@ -387,11 +383,11 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 		for (x = 0; x < flag_definition->width; x++)
 		{
 			short y;
-			short step = forward ? 1 : -1;
+			short delta = new_update_state ? 1 : -1;
 
-			for (y = forward ? 0 : flag_definition->height - 1;
-				forward ? y < flag_definition->height : y > 0;
-				y += step)
+			for (y = new_update_state ? 0 : flag_definition->height - 1;
+				new_update_state ? y < flag_definition->height : y > 0;
+				y += delta)
 			{
 				short attachment_index = y_attachments[y];
 				flag_vertex_datum *vertex = flag_datum_get_vertex(flag, flag_definition, x, y);
@@ -401,9 +397,9 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 				location new_location;
 				short estimated_position_count = 0;
 				real_point3d estimated_positions[MAXIMUM_NUMBER_OF_ESTIMATED_POSITIONS];
-				unsigned long physics_flags = FLAG(_point_physics_ignore_position_bit);
+				unsigned long point_physics_flags = FLAG(_point_physics_ignore_position_bit);
 
-				if (!underwater)
+				if (!under_water)
 				{
 					wind_scale = flag_definition->wind_noise *
 						point_physics_definition_get(flag_definition->physics.index)->air_friction *
@@ -417,17 +413,17 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 						point_physics_definition_get(flag_definition->physics.index)->water_friction *
 						0.02f *
 						0.02f;
-					SET_FLAG(physics_flags, _point_physics_ignore_position_under_water_bit, true);
+					SET_FLAG(point_physics_flags, _point_physics_ignore_position_under_water_bit, true);
 				}
 
-				local_random_direction3d(&turbulence);
+				_random_direction3d(get_global_local_random_seed_address(), THIS_FILE, 462, &turbulence);
 				turbulence.i *= wind_scale;
 				turbulence.j *= wind_scale;
 				turbulence.k *= wind_scale;
 				new_position = vertex->p;
 				new_location = attachment_location;
 				point_physics_update(
-					physics_flags,
+					point_physics_flags,
 					point_physics_definition_get(flag_definition->physics.index),
 					&new_location,
 					weather_palette_index,
@@ -449,8 +445,8 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 
 					for (i = 0; i < MAXIMUM_NUMBER_OF_ESTIMATED_POSITIONS; i++)
 					{
-						short parent_x = parent_deltas[i].x + x;
-						short parent_y = parent_deltas[i].y + y;
+						short parent_x = x + parent_deltas[i].x;
+						short parent_y = y + parent_deltas[i].y;
 
 						if (parent_x >= 0 &&
 							parent_x < flag_definition->width &&
@@ -471,7 +467,7 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 							estimated_positions[estimated_position_count].x = parent_distances[i] * parent.i + parent_vertex->p.x;
 							estimated_positions[estimated_position_count].y = parent_distances[i] * parent.j + parent_vertex->p.y;
 							estimated_positions[estimated_position_count].z = parent_distances[i] * parent.k + parent_vertex->p.z;
-							estimated_position_count++;
+							estimated_position_count += 1;
 						}
 					}
 
@@ -524,19 +520,19 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 void flag_update_attachment(flag_datum *flag, flag_definition *flag_definition, location *attachment_location, real_point3d *attachment_points, real_point3d *attachment_force_points, short *attachment_y, short *y_attachments)
 {
 	real const maximum_displacement = 1.0f;
-	short attachment_index;
+	short attachment_point_index;
 	short y;
 
-	for (attachment_index = 0; attachment_index < flag_definition->attachment_points.count; attachment_index++)
+	for (attachment_point_index = 0; attachment_point_index < flag_definition->attachment_points.count; attachment_point_index++)
 	{
 		flag_attachment_point *attachment_point = TAG_BLOCK_GET_ELEMENT(
 			&flag_definition->attachment_points,
-			attachment_index,
+			attachment_point_index,
 			flag_attachment_point);
 		object_marker marker;
 
 		object_get_markers_by_name(flag->object_index, attachment_point->marker_name, &marker, 1);
-		attachment_points[attachment_index] = marker.matrix.position;
+		attachment_points[attachment_point_index] = marker.matrix.position;
 	}
 
 	scenario_location_from_point(attachment_location, attachment_points);
@@ -548,32 +544,32 @@ void flag_update_attachment(flag_datum *flag, flag_definition *flag_definition, 
 			y_attachments[y] = NONE;
 		}
 
-		for (attachment_index = 0, y = 0;
-			attachment_index < flag_definition->attachment_points.count && y < flag_definition->height;
-			attachment_index++)
+		for (attachment_point_index = 0, y = 0;
+			attachment_point_index < flag_definition->attachment_points.count && y < flag_definition->height;
+			attachment_point_index++)
 		{
 			flag_attachment_point *attachment_point = TAG_BLOCK_GET_ELEMENT(
 				&flag_definition->attachment_points,
-				attachment_index,
+				attachment_point_index,
 				flag_attachment_point);
-			short height = PIN(attachment_point->height_to_next_attachment, 0, flag_definition->height - y) & ~MASK(1);
-			short first_y = y;
-			short last_y = first_y + height;
+			short clamped_height = PIN(attachment_point->height_to_next_attachment, 0, flag_definition->height - y) & 0xfffe;
+			short y0 = y;
+			short y1 = y0 + clamped_height;
 
-			attachment_y[attachment_index] = y;
-			y_attachments[y] = attachment_index;
+			attachment_y[attachment_point_index] = y;
+			y_attachments[y] = attachment_point_index;
 
-			for (; y <= last_y; y++)
+			for (; y <= y1; y++)
 			{
-				real t = ((real)y - (real)first_y) / ((real)last_y - (real)first_y);
+				real t = ((real)y - (real)y0) / ((real)y1 - (real)y0);
 				real one_minus_t = 1.0f - t;
 
-				attachment_force_points[y].x = one_minus_t * attachment_points[attachment_index].x +
-					t * attachment_points[attachment_index + 1].x;
-				attachment_force_points[y].y = one_minus_t * attachment_points[attachment_index].y +
-					t * attachment_points[attachment_index + 1].y;
-				attachment_force_points[y].z = one_minus_t * attachment_points[attachment_index].z +
-					t * attachment_points[attachment_index + 1].z;
+				attachment_force_points[y].x = one_minus_t * attachment_points[attachment_point_index].x +
+					t * attachment_points[attachment_point_index + 1].x;
+				attachment_force_points[y].y = one_minus_t * attachment_points[attachment_point_index].y +
+					t * attachment_points[attachment_point_index + 1].y;
+				attachment_force_points[y].z = one_minus_t * attachment_points[attachment_point_index].z +
+					t * attachment_points[attachment_point_index + 1].z;
 			}
 
 			y--;
@@ -614,7 +610,8 @@ void flag_update_attachment(flag_datum *flag, flag_definition *flag_definition, 
 void flag_render_proper(flag_datum *flag, flag_definition *flag_definition, render_lighting const *lighting, render_animation const *animation)
 {
 	object_datum *object = object_get(flag->object_index);
-	long shader_index = object->object.owner_team_index ? flag_definition->shader_blue.index : flag_definition->shader_red.index;
+	long owner_team_index = object->object.owner_team_index;
+	long shader_index = owner_team_index ? flag_definition->shader_blue.index : flag_definition->shader_red.index;
 
 	if (shader_index == NONE)
 	{

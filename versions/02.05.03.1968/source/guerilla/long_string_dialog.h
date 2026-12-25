@@ -6,6 +6,7 @@
 
 #include "guerilla/FieldCEdit.h"
 #include "guerilla/field_dialog_named.h"
+#include "guerilla/resource.h"
 
 /* ---------- types */
 
@@ -28,7 +29,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CStatic m_unknown_258;
+	CStatic m_static;
 	FieldCEdit m_edit;
 };
 

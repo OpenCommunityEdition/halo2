@@ -175,7 +175,9 @@ public:
 	long bsp3d_find_maximum_depth(long node_index) const;
 	long collision_surface_polygon(long surface_index, real_point3d *const points) const;
 	real collision_surface_area(long surface_index) const;
-	void error_add_collision_surface(long error_index, long surface_index, real_argb_color const *color) const;
+	void error_add_collision_vertex(long report_index, long vertex_index, real size, real_argb_color const *color) const;
+	void error_add_collision_edge(long report_index, long edge_index, real_argb_color const *color) const;
+	void error_add_collision_surface(long report_index, long surface_index, real_argb_color const *color) const;
 
 private:
 	static bool material_index_compare_function(long const *material_index0, long const *material_index1, void const *compare_data);

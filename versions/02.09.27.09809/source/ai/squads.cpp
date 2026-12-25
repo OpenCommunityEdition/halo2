@@ -250,10 +250,6 @@ struct squad_group_iterator
 
 /* ---------- prototypes */
 
-#ifdef TAG_BUILD
-void tag_reference_clear(tag_reference *reference);
-#endif
-
 void squads_build_hierarchy(void);
 void squad_new(squad_definition *squad_definition);
 void squad_group_new(squad_group_definition *squad_group_definition);
@@ -387,7 +383,7 @@ static bool translate_starting_locations_v1_v2(unsigned long version, tag_field 
 		new_location->grenade_type = old_location->grenade_type;
 		new_location->swarm_count = 0;
 		new_location->emitter_index = NONE;
-		tag_reference_clear(&old_location->weapon);
+		destroy_tag_reference(&old_location->weapon);
 
 		return true;
 	}
@@ -785,7 +781,7 @@ static bool translate_squads_v1_v2(unsigned long version, tag_field const *old_f
 		squad_definition *new_squad = (squad_definition *)new_elements;
 
 		tag_block_delete_all_elements(&old_squad->move_positions);
-		tag_reference_clear(&old_squad->weapon);
+		destroy_tag_reference(&old_squad->weapon);
 		new_squad->vehicle_type_index = NONE;
 		csstrnzcpy(new_squad->name, old_squad->name, sizeof(new_squad->name));
 		new_squad->flags = old_squad->flags;

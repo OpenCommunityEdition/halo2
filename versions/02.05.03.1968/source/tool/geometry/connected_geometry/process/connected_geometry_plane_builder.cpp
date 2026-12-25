@@ -509,8 +509,8 @@ void connected_plane_builder::find_correct_planes()
 	{
 		diagnostics.original_point_plane_count = point_count;
 		diagnostics.original_average_point_error = total_point_error / point_count;
-		diagnostics.original_maximum_point_error = maximum_point_error;
 		diagnostics.original_average_plane_error = total_plane_error / planes.count;
+		diagnostics.original_maximum_point_error = maximum_point_error;
 		diagnostics.original_maximum_plane_error = maximum_plane_error;
 	}
 }

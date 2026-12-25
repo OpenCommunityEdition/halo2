@@ -72,6 +72,11 @@ enum
 
 #define ai_conversation_definition_get(index) TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_conversations, index, struct ai_conversation)
 
+/* ---------- forward declarations */
+
+struct scenario;
+struct structure_bsp;
+
 /* ---------- types */
 
 struct ai_conversation_participant
@@ -114,13 +119,10 @@ struct ai_conversation
 	tag_block unused_block;
 };
 
-struct scenario;
-struct structure_bsp;
-
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp, bool force);
+void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp, bool editing);
 #endif
 
 #endif // __AI_SCENARIO_DEFINITIONS_H__

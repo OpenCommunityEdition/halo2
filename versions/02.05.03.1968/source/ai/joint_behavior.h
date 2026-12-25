@@ -86,9 +86,7 @@ struct coordinated_ambush_data
 struct joint_vehicle_data
 {
 	long vehicle_index;
-	bool vocalized;
-	bool last_seat_needs_weapon;
-	bool scripted;
+	short claimed_seats;
 };
 
 struct joint_vehicle_flip_data

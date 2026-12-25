@@ -5187,3 +5187,15 @@ _default_light_states = 0x0070D188 render_lights.obj size:0xF0
 # render_particles.obj
 _profile_section_render_particles = 0x007EC2F8 render_particles.obj size:0x5F8
 ?user_is_first_person@@YA_NJ@Z = 0x0014EA70 render_particles.obj
+
+# behavior_vehicle.obj
+_k_behavior_return_none = 0x0081D610 behavior_vehicle.obj size:0x4
+_k_behavior_return_continue = 0x0081D614 behavior_vehicle.obj size:0x4
+?impulse_self_preserve_vehicle_exit_condition_flags@@3JA = 0x0081D628 behavior_vehicle.obj size:0x4
+?vehicle_get_driver_seat@@YAFJ@Z = 0x002FE9C0 behavior_vehicle.obj
+?friendly_vehicle@@YA_NJJ@Z = 0x002FEA60 behavior_vehicle.obj
+?vehicle_seats_available@@YA_NJJ@Z = 0x002FEB90 behavior_vehicle.obj
+?vehicle_desirable@@YA_NJJ_NMM0@Z = 0x002FFDB0 behavior_vehicle.obj
+?vehicle_evaluate_seat@@YA_NJPAUjoint_state_datum@@F_NPATreal_point3d@@PATreal_vector3d@@2PAMPA_N55@Z = 0x002FFEB0 behavior_vehicle.obj
+?vehicle_find_destination@@YA_NJJPATreal_point3d@@PATreal_vector3d@@0PA_N0PAJ@Z = 0x00300210 behavior_vehicle.obj
+?vehicle_find_impromptu_seat@@YAFJPAUjoint_state_datum@@PATreal_point3d@@PATreal_vector3d@@1PAF@Z = 0x00300790 behavior_vehicle.obj

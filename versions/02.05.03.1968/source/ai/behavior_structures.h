@@ -50,10 +50,13 @@ enum
 enum
 {
 	_vehicle_state_impromptu_bit = 0,
+	_vehicle_state_ignore_hint_bit,
 	_vehicle_state_started_entry_bit,
 	_vehicle_state_lock_facing_bit,
-	_vehicle_state_find_new_seat_bit = 4,
-	_vehicle_state_initialized_bit = 8,
+	_vehicle_state_find_new_seat_bit,
+	_vehicle_state_within_range_bit = 6,
+	_vehicle_state_correct_facing_bit,
+	_vehicle_state_initialized_bit,
 	_vehicle_state_scripted_bit
 };
 
@@ -455,12 +458,16 @@ struct vehicle_state_data
 	long vehicle_index;
 	short seat_index;
 	short flags;
-	short ticks;
-	byte unknownA[0x12];
+	short pathfinding_failures;
+	short stuck_detection_counter;
+	long stuck_detection_time;
+	real_point3d stuck_detection_point;
 	real attempt_distance;
 	real continue_distance;
 	short fake_entry_ticks;
+	real_point3d destination_point;
 	real_vector3d destination_facing;
+	long destination_sector_index;
 };
 
 struct joint_behavior_data

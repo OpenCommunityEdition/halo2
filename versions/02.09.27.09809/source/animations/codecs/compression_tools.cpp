@@ -27,18 +27,34 @@ enum
 
 /* ---------- prototypes */
 
+static void compute_world_orientation(c_model_animation_graph const *graph, long node_index, real_orientation const *local, real_orientation *world);
 static bool rotate_node_toward_point(c_model_animation_graph const *graph, long node_index, real_point3d const *target, real_orientation *local, real_orientation *world, long end_node_index);
 static long count_child_nodes(c_model_animation_graph const *graph, long node_index);
 static long find_rotated_parent_node(c_model_animation_graph const *graph, c_animation_data const *animation_data, long node_index);
 static bool move_node_to_point(c_model_animation_graph const *graph, c_animation_data const *animation_data, long root_node_index, real_point3d const *target, real_orientation *local, real_orientation *world, long end_node_index);
 static bool correct_node_position(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index);
-static bool correct_rotations(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index);
+static void correct_rotations(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index);
 static void correct_translations(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index);
 static bool correct_scales(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index);
 static void limit_tolerance_by_node_motion(c_model_animation_graph const *graph, s_compression_workspace *workspace, long node_index, long frame_index);
 static void compute_frame_tolerance(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long frame_index);
 
 /* ---------- public code */
+
+static void compute_world_orientation(c_model_animation_graph const *graph, long node_index, real_orientation const *local, real_orientation *world)
+{
+	long parent_node_index = graph->get_node(node_index)->parent_node_index;
+
+	if (parent_node_index != NONE)
+	{
+		orientations_multiply(&world[parent_node_index], &local[node_index], &world[node_index]);
+		quaternion_normalize(&world[node_index].rotation);
+	}
+	else
+	{
+		world[node_index] = local[node_index];
+	}
+}
 
 void compute_world_orientations(c_model_animation_graph const *graph, long node_index, real_orientation const *local, real_orientation *world)
 {
@@ -47,17 +63,8 @@ void compute_world_orientations(c_model_animation_graph const *graph, long node_
 	match_assert(THIS_FILE, 59, world);
 
 	animation_graph_node const *node = graph->get_node(node_index);
-	long parent_node_index = graph->get_node(node_index)->parent_node_index;
 
-	if (parent_node_index == NONE)
-	{
-		world[node_index] = local[node_index];
-	}
-	else
-	{
-		orientations_multiply(&world[parent_node_index], &local[node_index], &world[node_index]);
-		quaternion_normalize(&world[node_index].rotation);
-	}
+	compute_world_orientation(graph, node_index, local, world);
 
 	for (long child_node_index = node->first_child_node_index; child_node_index != NONE; child_node_index = graph->get_node(child_node_index)->next_sibling_node_index)
 	{
@@ -121,7 +128,14 @@ s_compression_workspace *new_compression_workspace(c_model_animation_graph const
 		{
 			s_additional_node_data const *additional_node_data = graph->get_additional_node_data(node_index);
 
-			orientations[node_index] = additional_node_data ? additional_node_data->default_orientation : *global_identity_orientation;
+			if (additional_node_data)
+			{
+				orientations[node_index] = additional_node_data->default_orientation;
+			}
+			else
+			{
+				orientations[node_index] = *global_identity_orientation;
+			}
 		}
 
 		c_animation_data animation_data;
@@ -188,9 +202,13 @@ void delete_compression_workspace(c_model_animation_graph const *graph, c_model_
 /* the largest squared distance between the corners of a node's bounds in both orientations */
 real compute_node_error_squared(c_model_animation_graph const *graph, long node_index, real_orientation const *orientation, real_orientation const *reference)
 {
-	s_additional_node_data const *additional_node_data = graph->get_additional_node_data(node_index);
 	real_point3d points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
 	real_point3d transformed_points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
+	real_point3d reference_points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
+	real_matrix4x3 matrix;
+	real_matrix4x3 reference_matrix;
+	real error_squared;
+	s_additional_node_data const *additional_node_data = graph->get_additional_node_data(node_index);
 
 	if (additional_node_data)
 	{
@@ -215,11 +233,7 @@ real compute_node_error_squared(c_model_animation_graph const *graph, long node_
 		set_real_point3d(&points[7], DEFAULT_NODE_RADIUS, DEFAULT_NODE_RADIUS, DEFAULT_NODE_RADIUS);
 	}
 
-	real_matrix4x3 matrix;
-	real_matrix4x3 reference_matrix;
-	real error_squared = 0.0f;
-	real_point3d reference_points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
-
+	error_squared = 0.0f;
 	matrix4x3_from_orientation(&matrix, orientation);
 	matrix4x3_from_orientation(&reference_matrix, reference);
 
@@ -271,8 +285,9 @@ bool interpolated_frames_within_tolerance(c_model_animation_graph const *graph, 
 
 	bool result = true;
 	long frame_index = key_time_a + 1;
+	bool adjacent = frame_index == key_time_b;
 
-	if (frame_index != key_time_b)
+	if (!adjacent)
 	{
 		while (result && frame_index <= key_time_b)
 		{
@@ -287,7 +302,7 @@ bool interpolated_frames_within_tolerance(c_model_animation_graph const *graph, 
 		}
 	}
 
-	return result;
+	return adjacent || result;
 }
 
 /* ---------- private code */
@@ -307,8 +322,11 @@ static bool rotate_node_toward_point(c_model_animation_graph const *graph, long 
 
 	if (distance_squared3d(&local_target, &local_end_point) > MINIMUM_DISTANCE_SQUARED)
 	{
-		real_vector3d end_vector = *(real_vector3d const *)&local_end_point;
-		real_vector3d target_vector = *(real_vector3d const *)&local_target;
+		real_vector3d end_vector;
+		real_vector3d target_vector;
+
+		set_real_vector3d(&end_vector, local_end_point.x, local_end_point.y, local_end_point.z);
+		set_real_vector3d(&target_vector, local_target.x, local_target.y, local_target.z);
 
 		if (magnitude_squared3d(&end_vector) > 0.0f && magnitude_squared3d(&target_vector) > 0.0f)
 		{
@@ -418,27 +436,23 @@ static bool correct_node_position(c_model_animation_graph const *graph, c_animat
 	return result;
 }
 
-static bool correct_rotations(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index)
+static void correct_rotations(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index)
 {
-	bool result = false;
-
 	match_assert(THIS_FILE, 609, graph);
 	match_assert(THIS_FILE, 610, animation_data);
 	match_assert(THIS_FILE, 611, workspace);
 
-	if (count_child_nodes(graph, node_index) == 1)
+	if (count_child_nodes(graph, node_index) != 1)
 	{
-		for (long child_node_index = graph->get_node(node_index)->first_child_node_index; child_node_index != NONE; child_node_index = graph->get_node(child_node_index)->next_sibling_node_index)
-		{
-			result = correct_rotations(graph, animation_data, workspace, frame_index, root_node_index, child_node_index);
-		}
+		correct_node_position(graph, animation_data, workspace, frame_index, root_node_index, node_index);
 	}
 	else
 	{
-		result = correct_node_position(graph, animation_data, workspace, frame_index, root_node_index, node_index);
+		for (long child_node_index = graph->get_node(node_index)->first_child_node_index; child_node_index != NONE; child_node_index = graph->get_node(child_node_index)->next_sibling_node_index)
+		{
+			correct_rotations(graph, animation_data, workspace, frame_index, root_node_index, child_node_index);
+		}
 	}
-
-	return result;
 }
 
 static void correct_translations(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index)
@@ -453,16 +467,16 @@ static void correct_translations(c_model_animation_graph const *graph, c_animati
 	{
 		real_point3d translation = workspace->reference_world.frames[frame_index][node_index].translation;
 
-		if (node->parent_node_index != NONE)
+		if (node->parent_node_index == NONE)
+		{
+			workspace->local.frames[frame_index][node_index].translation = translation;
+		}
+		else
 		{
 			real_matrix4x3 parent_matrix;
 
 			matrix4x3_from_orientation(&parent_matrix, &workspace->world.frames[frame_index][node->parent_node_index]);
 			matrix4x3_inverse_transform_point(&parent_matrix, &translation, &translation);
-			workspace->local.frames[frame_index][node_index].translation = translation;
-		}
-		else
-		{
 			workspace->local.frames[frame_index][node_index].translation = translation;
 		}
 	}
@@ -481,7 +495,13 @@ static bool correct_scales(c_model_animation_graph const *graph, c_animation_dat
 	match_assert(THIS_FILE, 694, workspace);
 
 	animation_graph_node const *node = graph->get_node(node_index);
-	bool result = animation_data->node_contains_animated_scale_data((short)node_index);
+	bool result = false;
+
+	if (animation_data->node_contains_animated_scale_data((short)node_index))
+	{
+		result = true;
+	}
+
 	long child_node_index = node->first_child_node_index;
 
 	if (child_node_index != NONE)
@@ -503,11 +523,11 @@ static bool correct_scales(c_model_animation_graph const *graph, c_animation_dat
 /* how far a point of a node moves in one frame, on the average */
 real compute_average_point_motion(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace const *workspace, long node_index, real_point3d const *test_point)
 {
+	match_assert(THIS_FILE, 819, test_point);
+
 	real total_distance = 0.0f;
 	real average_distance = 0.0f;
 	long frame_count = animation->frame_count;
-
-	match_assert(THIS_FILE, 819, test_point);
 
 	if (frame_count)
 	{
@@ -577,8 +597,6 @@ static void limit_tolerance_by_node_motion(c_model_animation_graph const *graph,
 	long point_count;
 	real_matrix4x3 previous_matrix;
 	real_matrix4x3 matrix;
-	real maximum_distance_squared = 0.0f;
-	real distance = 0.0f;
 
 	match_assert(THIS_FILE, 929, frame_index>0);
 
@@ -606,6 +624,8 @@ static void limit_tolerance_by_node_motion(c_model_animation_graph const *graph,
 	matrix4x3_from_orientation(&previous_matrix, &workspace->reference_world.frames[frame_index - 1][node_index]);
 	matrix4x3_from_orientation(&matrix, &workspace->reference_world.frames[frame_index][node_index]);
 
+	real maximum_distance_squared = 0.0f;
+
 	for (long point_index = 0; point_index < point_count; point_index++)
 	{
 		real_point3d previous_point;
@@ -618,6 +638,8 @@ static void limit_tolerance_by_node_motion(c_model_animation_graph const *graph,
 
 		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared);
 	}
+
+	real distance = 0.0f;
 
 	if (maximum_distance_squared > MINIMUM_DISTANCE_SQUARED)
 	{
@@ -635,17 +657,17 @@ static void compute_frame_tolerance(c_model_animation_graph const *graph, c_mode
 
 	long child_node_index = graph->get_node(node_index)->first_child_node_index;
 
-	if (child_node_index != NONE)
+	if (child_node_index == NONE)
+	{
+		limit_tolerance_by_node_motion(graph, workspace, node_index, frame_index);
+	}
+	else
 	{
 		while (child_node_index != NONE)
 		{
 			compute_frame_tolerance(graph, animation, workspace, child_node_index, frame_index);
 			child_node_index = graph->get_node(child_node_index)->next_sibling_node_index;
 		}
-	}
-	else
-	{
-		limit_tolerance_by_node_motion(graph, workspace, node_index, frame_index);
 	}
 }
 

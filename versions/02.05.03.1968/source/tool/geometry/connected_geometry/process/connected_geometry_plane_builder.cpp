@@ -2364,6 +2364,7 @@ void connected_plane_builder::build_planes()
 					break;
 				}
 
+				/* always true, so the program does not have its text: that and the line are inferred */
 				match_assert(THIS_FILE, 320, split_count == 0);
 				globally_merge_planes(_plane_builder_merge_phase_post_split);
 				SET_FLAG(status_flags, _plane_builder_status_merged_post_split_bit, true);

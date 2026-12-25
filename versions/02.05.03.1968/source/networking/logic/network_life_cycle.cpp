@@ -247,7 +247,7 @@ long network_life_cycle_add_local_user_to_squad(char controller_index, s_player_
 
 static bool network_life_cycle_create_local_squad(long squad_session_class)
 {
-	bool success = false;
+	bool created_squad = false;
 
 	match_assert(THIS_FILE, 316, life_cycle_globals.initialized);
 	match_assert(THIS_FILE, 317, life_cycle_globals.squad_session);
@@ -257,7 +257,7 @@ static bool network_life_cycle_create_local_squad(long squad_session_class)
 	{
 		if (life_cycle_globals.squad_session->create_session(squad_session_class, 0, 0))
 		{
-			success = true;
+			created_squad = true;
 		}
 		else
 		{
@@ -271,5 +271,5 @@ static bool network_life_cycle_create_local_squad(long squad_session_class)
 			life_cycle_globals.squad_session->get_mode_string());
 	}
 
-	return success;
+	return created_squad;
 }

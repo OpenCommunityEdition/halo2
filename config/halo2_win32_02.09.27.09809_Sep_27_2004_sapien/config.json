@@ -168,6 +168,7 @@
     "source_cflags": {
         // As in the game: these functions stand next to each other without padding.
         "versions/02.09.27.09809/source/interface/": "game_size",
+        "versions/02.09.27.09809/source/tag_files/file_change_monitor.cpp": "game_atl",
         "versions/02.09.27.09809/source/interface/debug_menu/": "game",
         "versions/02.09.27.09809/source/guerilla/": "sapien_guerilla"
     },
@@ -180,6 +181,11 @@
         "game": {
             "base": "common",
             "flags": ["/GF", "/Z7", "/TP", "/GX"]
+        },
+        // Library files that use the strings of ATL 7.1, which comes with the compiler.
+        "game_atl": {
+            "base": "game",
+            "flags": ["/D_MBCS", "/DSHANDLE_PTR=long", "/I..\\..\\..\\..\\build\\compilers\\vc71-13.10.3077\\mfc\\include"]
         },
         "game_size": {
             "base": "game",

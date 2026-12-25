@@ -58,7 +58,7 @@ bool collision_geometry::build_collision_geometry()
 
 				{
 					connected_edge const *edge = geometry->edges.get_element(connected_edge_index);
-					array_template<long> material_indices;
+					open_edge_material_set edge_material_set;
 					long triangle_index;
 					long set_index;
 
@@ -66,22 +66,22 @@ bool collision_geometry::build_collision_geometry()
 					{
 						connected_triangle const *triangle = geometry->triangles.get_element(EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->adjacent_triangle_designators.element(triangle_index)));
 
-						material_indices.new_element() = triangle->material_index;
+						edge_material_set.material_indices.new_element() = triangle->material_index;
 					}
-					material_indices.sort(material_index_compare_function, NULL);
+					edge_material_set.material_indices.sort(material_index_compare_function, NULL);
 
 					for (set_index = 0; set_index < open_edge_material_sets.count; set_index++)
 					{
 						open_edge_material_set const *set = open_edge_material_sets.get_element(set_index);
 
-						if (set->material_indices.count == material_indices.count)
+						if (set->material_indices.count == edge_material_set.material_indices.count)
 						{
 							bool same_materials = true;
 							long index;
 
-							for (index = 0; index < material_indices.count; index++)
+							for (index = 0; index < edge_material_set.material_indices.count; index++)
 							{
-								if (set->material_indices.element(index) != material_indices.element(index))
+								if (set->material_indices.element(index) != edge_material_set.material_indices.element(index))
 								{
 									same_materials = false;
 									break;
@@ -96,7 +96,7 @@ bool collision_geometry::build_collision_geometry()
 					if (set_index >= open_edge_material_sets.count)
 					{
 						set_index = open_edge_material_sets.new_element_index();
-						open_edge_material_sets.get_element(set_index)->material_indices.copy_from(&material_indices);
+						open_edge_material_sets.get_element(set_index)->material_indices.copy_from(&edge_material_set.material_indices);
 					}
 					open_edge_material_sets.get_element(set_index)->edge_count++;
 				}

@@ -135,10 +135,10 @@ void cVSSItem::SSPath(char **ppchPath)
 
 char *cVSSItem::Checkout(bool bExclusive, char const *pchComment)
 {
-	long iFlags = (bExclusive ? VSSFLAG_CHKEXCLUSIVEYES : VSSFLAG_CHKEXCLUSIVENO) | VSSFLAG_GETYES;
 	char *pchError = NULL;
 	char *pchPath;
 	BSTR bComment = NULL;
+	long iFlags = (bExclusive ? VSSFLAG_CHKEXCLUSIVEYES : VSSFLAG_CHKEXCLUSIVENO) | VSSFLAG_GETYES;
 
 	if (pchComment)
 	{

@@ -326,7 +326,7 @@ void player_telefrag_effect_start(long user_index, real scale)
 		csmemset(&camera_shake, 0, sizeof(camera_shake));
 
 		camera_shake.duration = 1.0f;
-		camera_shake.random_translation_magnitude = (real)(scale * 0.01);
+		camera_shake.random_translation_magnitude = scale * 0.01;
 
 		screen_flash.type = _screen_flash_type_lighten;
 		screen_flash.priority = _screen_flash_high_priority;
@@ -500,7 +500,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *screen
 
 				if (screen_flash_effect->duration > 0.0f)
 				{
-					screen_flash->intensity = transition_function_evaluate(screen_flash_effect->fade_function, (real)datum->screen_flash_time_left / screen_flash_effect->duration * screen_flash_effect->zero_scale_factor);
+					screen_flash->intensity = transition_function_evaluate(screen_flash_effect->fade_function, ((real)datum->screen_flash_time_left / screen_flash_effect->duration) * screen_flash_effect->zero_scale_factor);
 				}
 				else
 				{

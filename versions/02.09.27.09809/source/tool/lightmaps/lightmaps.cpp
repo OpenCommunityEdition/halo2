@@ -1495,8 +1495,8 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 				if (global_lightmap_control.role != _lightmap_role_slave)
 				{
 					shrink_output_bitmaps();
+					global_lightmap_control.world_proxy->fill_invalid_vertices();
 					global_lightmap_control.world_proxy->palettize();
-					global_lightmap_control.world_proxy->write_output_bitmaps();
 				}
 			}
 

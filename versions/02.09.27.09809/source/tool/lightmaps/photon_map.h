@@ -143,7 +143,7 @@ typedef c_lightmap_block_array<s_photon, k_photon_block_bits> c_photon_array;
 class c_photon_map
 {
 public:
-	c_photon_map()
+	c_photon_map(long expected_photon_count)
 	{
 		s_photon photon;
 

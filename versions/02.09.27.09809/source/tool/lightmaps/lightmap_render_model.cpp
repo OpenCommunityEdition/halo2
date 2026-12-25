@@ -187,7 +187,7 @@ static void write_to_render_model(long render_model_index)
 				c_lightmap_intermediate_vertex const *lightmap_vertex = &proxy->m_intermediate_geometry->m_intermediate_vertices[rasterized_vertex->vertex_index];
 
 				match_assert(THIS_FILE, 446, lightmap_vertex->m_section_index==section_proxy->m_section_index);
-				*(real_rgb_color *)raw_vertices[lightmap_vertex->m_section_vertex_index].primary_lightmap_color = *(real_rgb_color const *)&rasterized_vertex->radiance;
+				*(real_rgb_color *)raw_vertices[lightmap_vertex->m_section_vertex_index].primary_lightmap_color = rasterized_vertex->color;
 				raw_vertices[lightmap_vertex->m_section_vertex_index].primary_lightmap_incident_direction = rasterized_vertex->incident_direction;
 			}
 		}

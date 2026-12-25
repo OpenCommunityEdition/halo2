@@ -167,7 +167,8 @@ public:
 	c_parameterized_geometry *m_parameterized_geometry;
 	long m_object_index;
 	long m_section_index;
-	byte unknown24[8];
+	long m_palette_index;
+	long m_bitmap_index;
 };
 
 #endif // __TEXTURE_ATLAS_H__

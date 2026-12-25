@@ -14,6 +14,7 @@ and then runs it. Call it through bootstrap.py, which supplies the paths.
 import argparse
 import bisect
 import collections
+import dataclasses
 import json
 import re
 import struct
@@ -27,6 +28,7 @@ import capstone
 import folded
 from coff import Coff
 from linker_map import LinkerMap
+from statics import find_statics
 from xbe import Xbe
 
 HEX = re.compile(r"0x([0-9a-f]+)")
@@ -79,7 +81,7 @@ def load_outside(path):
 
 
 def load_extra_symbols(path):
-    """Names the map lacks, and sizes: `name = 0xADDRESS object.obj [size:0xN]` per line, # comments."""
+    """Names the map lacks, and sizes: `name = 0xADDRESS object.obj [size:0xN]` per line, # comments. Functions have no size."""
     extra = {}
     if not path.exists():
         return extra
@@ -209,6 +211,8 @@ class Splitter:
         self.extra = extra
         self.libraries = libraries
         self.symbols = [s for s in linker_map.symbols if s.segment]
+        if not any(s.static for s in self.symbols):
+            self.symbols += self.named(find_statics(xbe, linker_map, self.ours))
         self.text = xbe.section(".text")
         self.rdata = xbe.section(".rdata")
         self.data = xbe.section(".data")
@@ -217,6 +221,15 @@ class Splitter:
         self.sized = None  # [(begin, end, name, object)], see variable_at
         self.partly_read = {}  # address -> (name, size) of string literals with references into them
         self.collect()
+
+    def named(self, found):
+        """The functions the map lacks, with the name and the object symbols.txt gives them."""
+        libraries = {s.object: s.library for s in self.symbols if self.ours(s)}
+        result = []
+        for s in found:
+            name, obj, _ = self.extra.pop(s.address + self.delta, (s.name, s.object, None))
+            result.append(dataclasses.replace(s, name=name, object=obj, library=libraries[obj]))
+        return result
 
     def ours(self, symbol):
         # objects that are linked without a library count as those of the library `executable`

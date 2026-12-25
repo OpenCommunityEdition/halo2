@@ -64,3 +64,9 @@ idat -A -S"tools/ida_import.py" orig/<build>/halo2symbols.xbe
 ```
 
 This takes several minutes. IDA is only for reading code; the build does not need it.
+
+## The prototype of May 2003
+
+Copy `halo2symbols.xbe` and `halo2symbols.map` of build `02.05.03.1968` with
+`python bootstrap.py --orig "path/to/the/prototype"`, or put them in `orig/halo2_xbox_02.05.03.1968_May_3_2003_symbols`. `bootstrap.py`
+downloads the compiler, Visual C++ 7.0.

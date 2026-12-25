@@ -271,3 +271,29 @@ Found while matching the last functions of the profile builds. None of this is v
 - **Jumps that cost nothing unoptimized**: a common `done:` label, a missing `break` in the last case, a block of its own around a few statements.
 - **Numbers that look like addresses.** The splitter can take a constant for a pointer; `constant 0x... object.obj` in `symbols.txt` corrects that. `tools/check_data.py` compares tables and start values, which the
   comparison of functions does not cover.
+
+## Working on May 2003
+
+`may03` is unoptimized like `symbols`, so nearly everything in this guide applies. What is different:
+
+- The compiler is cl 13.00.9466. It rejects `= {}`, `long long` and `ULL`.
+- `wchar_t` is `unsigned short`, `interface` is not compiled for size, and there are no C++ exceptions. `config.json` has the evidence.
+- Assertions name their file as `\\prophets\\source\\...` instead of `\\halo2\\source\\...`: see `THIS_FILE`.
+
+To match a function:
+
+1. `ninja progress` shows how far each folder is. `config/halo2_xbox_02.05.03.1968_May_3_2003_symbols/objects.json` lists all files; many
+   have no source yet. Create the file at that path and run `python bootstrap.py`, which adds it to the build.
+2. Print the original with `python tools/match.py -v may03 -u ai/actors.cpp --asm actor_delete`, and look for the function in
+   `versions/02.09.15.09656/source`. Often only a few lines changed in between.
+3. Compare with `python tools/match.py -v may03 ai/actors.cpp actor_delete` until it matches.
+4. For a static function that is still called `sub_XXXXXXXX`, add `name = 0xADDRESS object.obj` to `symbols.txt`, with the mangled name,
+   and run `python bootstrap.py`. `python tools/name_statics.py -v may03` names variables from the functions that match.
+
+About 135 files no longer exist in 2004, and many of those come from **Halo 1**: `actor_type_*`, `particles`, `model_animations`,
+`physics`, the `hud_*` files, the network managers. [The Halo 1 decomp](https://github.com/punpckhdq/halo) has source for 75 of them. The
+`.pdb` of the Halo PC trial (`01.00.00.0578`) has the original names of structures, members and local variables. Those names decide the
+order of the locals on the stack, so try them first.
+
+A comment `// static, not matched yet` marks the declaration of a static function that a matching one calls. Put `static` back when
+you add the function. In the same way, `// static, but nothing calls it yet` marks a function the compiler would leave out.

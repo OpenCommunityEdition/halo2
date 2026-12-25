@@ -10,10 +10,12 @@
 | `config/<build>/symbol_mappings.json` | `{unit: {target symbol: our symbol}}`, for names that cannot match |
 | `versions/02.09.15.09656/source` | decompiled source of Sep 15, the same for the symbols and the profile version |
 | `versions/02.09.27.09809/source` | decompiled source of Sep 27 |
+| `versions/02.05.03.1968/source` | the beginnings of May 3 2003: see [below](#the-prototype-of-may-2003) |
 | `versions/<build>/external_libraries` | link to `external_libraries`, made by `bootstrap.py`, so that `__FILE__` in the Havok headers is the same as in the original |
 | `external_libraries/havok2` | your copy of the Havok 2.3.0 SDK (ignored by git) |
 | `external_libraries/xdk` | your copy of the Xbox SDK 5849 (ignored by git) |
 | `tools/split.py` | reads the XBE and map, and drives [delink](https://github.com/HaydnTrigg/delink) |
+| `tools/statics.py` | finds the static functions of a build whose map does not list them |
 | `tools/folded.py` | gives functions that the linker merged the same name on both sides |
 | `tools/verify_split.py` | checks the split objects against the original bytes |
 | `tools/ida_import.py` | names an IDA database |
@@ -52,3 +54,19 @@ their functions match. The game compiled them without `/GS`.
 - Havok, RockAll, Bink, the Xbox SDK libraries and `testlib_sym`, which is Microsoft's controller recorder XCR, are not split.
   Havok is not decompiled at all.
 - Objects are compared one by one. Relinking a complete XBE is not supported.
+
+## The prototype of May 2003
+
+`versions/02.05.03.1968` started from the source of Sep 15 2004: every function that gives the original's code unchanged was brought
+over, with the types and variables it needs. See [Working on May 2003](matching.md#working-on-may-2003).
+
+- **Functions** in the `.cpp` files match. **Headers** are those of 2004, and only proven as far as a matching function uses them: a
+  structure can have other members in 2003, and a function that does not match yet can be the first to show it.
+- The linker map lists no static functions. `tools/statics.py` finds them in the code and calls them `sub_XXXXXXXX` until `symbols.txt`
+  names them. On the build of Sep 15, whose map has them, it finds every one in aligned game code and no wrong ones. Between two
+  objects it can take a function for one of the neighbour's: about 2% are in the wrong object there.
+- Not counted: the initializers of static variables (`_$E1`), which the map does not list either.
+- The folders of 16 files are guesses, because no assertion names them and neither the game of 2004 nor Halo 1 has a file of that name:
+  most of `ai/behavior_*`, `damage_resistance_definitions`, `particle_variable_definitions`, `user_interface_process`,
+  `rasterizer_xbox_shaders` and `rasterizer_xbox_stencilshadow_helpers`.
+- The original used the Xbox SDK of April 2003 (5455). It is not available, so the headers of 5849 are used.

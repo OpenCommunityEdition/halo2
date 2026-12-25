@@ -24,7 +24,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DEFAULT = "symbols"
 TOOLS_DIR = Path("build/tools")
-COMPILER_DIR = Path("build/compilers/vc71-13.10.3077")
 XDK_DIR = Path("external_libraries/xdk/xbox")
 HAVOK_DIR = Path("external_libraries/havok2")
 ROCKALL_DIR = Path("external_libraries/rockall")
@@ -49,9 +48,15 @@ if not WINDOWS:
     TOOLS["wibo"] = (f"{GITHUB}/decompals/wibo/releases/download/1.3.0/wibo-i686",
                      "0c84510f18d3236771d31865900b3cf99911541f1c2cda2895f9be287cabe191")
 
-# Called msvc7.0, but it is Visual C++ .NET 2003: cl 13.10.3077, byte for byte the compiler of Xbox SDK 5849.
-COMPILER = (f"{GITHUB}/OmniBlade/decomp.me/releases/download/msvcwin9x/msvc7.0.tar.gz",
-            "49eba7f9f72644f6f872a4176baeac544e8b5dfb2be1f47bb4d439b1136ffeac")
+DEFAULT_COMPILER = "13.10.3077"
+COMPILERS = {  # version of cl: its folder in build/compilers, URL, SHA-256. `compiler` in config.json chooses one.
+    # Called msvc7.0, but it is Visual C++ .NET 2003, byte for byte the compiler of Xbox SDK 5849.
+    "13.10.3077": ("vc71-13.10.3077", f"{GITHUB}/OmniBlade/decomp.me/releases/download/msvcwin9x/msvc7.0.tar.gz",
+                   "49eba7f9f72644f6f872a4176baeac544e8b5dfb2be1f47bb4d439b1136ffeac"),
+    # Visual C++ .NET 2002. Its c1xx.dll and c2.dll are those of Xbox SDK 4627 and 5344.
+    "13.00.9466": ("vc70-13.00.9466", "https://archive.org/download/compiler-microsoft-visual-c-cl-7.0-win32/msvc7.0.tar.gz",
+                   "9b995af7ff4b31f7d8cc91194f54e21a0a07ff6be360a94e9aa3686649b3f072"),
+}
 
 
 def load_json(path):
@@ -123,15 +128,20 @@ def get_tools():
     for name, (url, digest) in TOOLS.items():
         download(url, tool(name), digest)
         tool(name).chmod(0o755)
-    if not (COMPILER_DIR / "bin/cl.exe").exists():
-        archive = Path("build/downloads") / COMPILER[0].rsplit("/", 1)[1]
-        download(*COMPILER[:1], archive, COMPILER[1])
-        COMPILER_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def get_compiler(version):
+    name, url, digest = COMPILERS[version]
+    folder = Path("build/compilers") / name
+    if not (folder / "bin/cl.exe").exists():
+        archive = Path("build/downloads") / f"{name}.tar.gz"
+        download(url, archive, digest)
+        folder.mkdir(parents=True, exist_ok=True)
         with tarfile.open(archive) as tar:
             members = tar.getmembers()
             for member in members:
                 member.name = member.name.lower()
-            tar.extractall(COMPILER_DIR, members=members, filter="data")
+            tar.extractall(folder, members=members, filter="data")
 
 
 def get_originals(config, source):
@@ -189,7 +199,7 @@ def split(config, force):
     if "homes" in config:  # a version whose map knows the objects of folded functions
         homes = next((ORIG_DIR.parent / config["homes"]).glob("*.map"), None)
     inputs = [xbe, linker_map, symbols, tool("delink"), *([homes] if homes else [])] + \
-             [Path("tools") / n for n in ("split.py", "xbe.py", "linker_map.py", "coff.py", "folded.py")]
+             [Path("tools") / n for n in ("split.py", "xbe.py", "linker_map.py", "statics.py", "coff.py", "folded.py")]
     stamp = SPLIT_DIR / "stamp"
     state = "\n".join([sha256(p) for p in inputs] + config["libraries"])
     if not force and stamp.exists() and stamp.read_text() == state:
@@ -265,7 +275,8 @@ def source_path(name):
     if (ROOT / path).exists():
         return path
     short = (SOURCE_DIR / name.replace("\\", "/").removeprefix("source/")).as_posix()
-    return short if (ROOT / short).exists() else path
+    known = f'"{short}"' in (ROOT / CONFIG_DIR / "objects.json").read_text(encoding="utf-8")  # also without a source file yet
+    return short if known or (ROOT / short).exists() else path
 
 
 def include(path, folder=""):
@@ -299,14 +310,21 @@ def find_file(directory, name):
 
 
 def compiler():
-    """The Xbox SDK's compiler and headers when they are there, else the public Visual C++ 7.1.
+    """The compiler and the system headers of the selected version.
 
-    Both have the same cl.exe, c1.dll, c1xx.dll and c2.dll, but only the SDK brings the msvcr71.dll that
-    cl.exe needs on Windows."""
-    cl = find_file(XDK_DIR / "bin/vc71", "cl.exe")
-    if cl and (XDK_DIR / "include").is_dir():
-        return cl, XDK_DIR / "include"
-    return COMPILER_DIR / "bin/cl.exe", COMPILER_DIR / "include"
+    The headers are those of the Xbox SDK when it is there. So is Visual C++ 7.1: the public one has the same cl.exe,
+    c1.dll, c1xx.dll and c2.dll, but only the SDK brings the msvcr71.dll that cl.exe needs on Windows."""
+    version = compiler_version()
+    folder = Path("build/compilers") / COMPILERS[version][0]
+    headers = XDK_DIR / "include"
+    if not headers.is_dir():
+        return folder / "bin/cl.exe", folder / "include"
+    cl = find_file(XDK_DIR / "bin/vc71", "cl.exe") if version == DEFAULT_COMPILER else None
+    return cl or folder / "bin/cl.exe", headers
+
+
+def compiler_version():
+    return load_json(CONFIG_DIR / "config.json").get("compiler", DEFAULT_COMPILER)
 
 
 def escape(path):
@@ -321,14 +339,7 @@ def quote(words):
 
 def generate(chosen):
     """build.ninja, objdiff.json and compile_commands.json for these versions."""
-    cl, _ = compiler()
-    run = [str(ROOT / cl)]
-    if not WINDOWS:
-        run.insert(0, str(ROOT / tool("wibo")))
-
     ninja = ["# Generated by bootstrap.py", "ninja_required_version = 1.7", "builddir = build", "",
-             "rule cl", f"  command = {quote([sys.executable, 'tools/cl.py'])} $out.d $out $in {quote(run)} $flags",
-             "  description = CL $version $in", "  depfile = $out.d", "  deps = gcc", "",
              "rule report", f"  command = {quote([tool('objdiff-cli')])} report generate -p $project -o $out",
              "  description = REPORT $version", "",
              "rule progress", f"  command = {quote([sys.executable, 'tools/progress.py'])} $in $args",
@@ -337,6 +348,14 @@ def generate(chosen):
     for version, config in chosen.items():
         select(version)
         link_libraries(SOURCE_DIR.parent)
+        cl, _ = compiler()
+        rule = "cl" if compiler_version() == DEFAULT_COMPILER else f"cl_{compiler_version()}"
+        if f"rule {rule}" not in ninja:
+            run = [str(ROOT / cl)] if WINDOWS else [str(ROOT / tool("wibo")), str(ROOT / cl)]
+            ninja += [f"rule {rule}",
+                      f"  command = {quote([sys.executable, 'tools/cl.py'])} $out.d $out $in {quote(run)} $flags",
+                      "  description = CL $version $in", "  depfile = $out.d", "  deps = gcc", ""]
+            print(f"Compiler: {cl.as_posix()}")
         objects = load_json(CONFIG_DIR / "objects.json")
         mappings = load_json(CONFIG_DIR / "symbol_mappings.json")
         units, built = [], []
@@ -356,7 +375,7 @@ def generate(chosen):
                     (ROOT / obj).parent.mkdir(parents=True, exist_ok=True)
                     unit["base_path"] = f"obj/{name}.obj"
                     built.append(obj)
-                    ninja += [f"build {escape(obj)}: cl {escape(source)} | tools/cl.py tools/folded.py {escape(cl.as_posix())}",
+                    ninja += [f"build {escape(obj)}: {rule} {escape(source)} | tools/cl.py tools/folded.py {escape(cl.as_posix())}",
                               f"  flags = {quote(flags)}", f"  version = {version}", ""]
                     if new:  # for the first of the versions that share a file
                         commands.append({"directory": str(ROOT / folder / "build/cl"), "file": str(ROOT / source),
@@ -385,7 +404,6 @@ def generate(chosen):
     write_objdiff(Path("."), all_units, categories)
     Path("build.ninja").write_text("\n".join(ninja), encoding="utf-8")
     Path("compile_commands.json").write_text(json.dumps(commands, indent=2) + "\n", encoding="utf-8")
-    print(f"Compiler: {cl.as_posix()}")
 
 
 def write_objdiff(folder, units, categories):
@@ -421,6 +439,8 @@ def main():
     if not chosen:
         raise SystemExit("No original files: see README.md, Getting started")
     get_tools()
+    for version in {config.get("compiler", DEFAULT_COMPILER) for config in chosen.values()}:
+        get_compiler(version)
     check_xdk()
     check_havok()
     check_rockall()

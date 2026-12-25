@@ -21,15 +21,17 @@
 </p>
 <hr>
 
-Two builds of the game, `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004, each with its own folder in `versions/`:
+Three builds of the game, each with its own folder in `versions/`: `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004,
+which match completely, and the prototype `02.05.03.1968` from May 3 2003, **which has just begun and is where help is wanted**:
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
 | **symbols** | [`02.09.15.09656`](versions/02.09.15.09656/source) | `halo2symbols.xbe` | `/Od /GS /Gs100` | unoptimized and with asserts: the closest to the original source |
 | **profile** | [`02.09.15.09656`](versions/02.09.15.09656/source) | `halo2profile.xbe` | `/O2 /Gz /Gs100` | optimized, without asserts and debug checks, from the same source |
 | **sep27** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `halo2profile.xbe` of Sep 27 | `/O2 /Gz`, no stack probes | twelve days later |
+| **may03** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `halo2symbols.xbe` of May 3 2003 | `/Od /GS` | sixteen months earlier, unoptimized and with asserts |
 
-The compiler is `cl` 13.10.3077 (Visual C++ 7.1) from the December 2003 Xbox SDK (5849). Functions are compared one by one: the
+The compiler is `cl` 13.10.3077 (Visual C++ 7.1) from the December 2003 Xbox SDK (5849), and 13.00.9466 (Visual C++ 7.0) for **may03**. Functions are compared one by one: the
 project does not link a playable game yet.
 
 ## Progress
@@ -93,6 +95,59 @@ project does not link a playable game yet.
 | `units` | `████████████████████` | 100.00% | 849 / 849 | 12 / 12 |
 | `visibility` | `████████████████████` | 100.00% | 163 / 163 | 7 / 7 |
 | `zlib` | `████████████████████` | 100.00% | 89 / 89 | 15 / 15 |
+
+</details>
+
+### 02.05.03.1968, May 3 2003, "symbols" configuration (unoptimized, with asserts)
+
+**3.446%** of the code matches: 1,067 of 10,579 functions, 20 of 504 files complete.
+
+`░░░░░░░░░░░░░░░░░░░░`
+
+<details>
+<summary>Progress by source folder</summary>
+
+| Folder | Code matched | | Functions | Files complete |
+|---|---|--:|--:|--:|
+| `ai` | `░░░░░░░░░░░░░░░░░░░░` | 1.68% | 129 / 1,352 | 0 / 80 |
+| `animations` | `░░░░░░░░░░░░░░░░░░░░` | 0.00% | 0 / 96 | 0 / 3 |
+| `bink` | `░░░░░░░░░░░░░░░░░░░░` | 3.52% | 6 / 21 | 0 / 1 |
+| `bitmaps` | `█░░░░░░░░░░░░░░░░░░░` | 8.78% | 26 / 136 | 0 / 6 |
+| `cache` | `░░░░░░░░░░░░░░░░░░░░` | 0.52% | 11 / 186 | 0 / 7 |
+| `camera` | `░░░░░░░░░░░░░░░░░░░░` | 2.38% | 19 / 123 | 0 / 9 |
+| `cseries` | `░░░░░░░░░░░░░░░░░░░░` | 3.44% | 61 / 284 | 1 / 17 |
+| `cutscene` | `█░░░░░░░░░░░░░░░░░░░` | 5.09% | 16 / 71 | 0 / 6 |
+| `devices` | `░░░░░░░░░░░░░░░░░░░░` | 0.41% | 2 / 63 | 0 / 4 |
+| `dialogs` | `██░░░░░░░░░░░░░░░░░░` | 10.44% | 1 / 5 | 0 / 1 |
+| `editor` | `█████████████░░░░░░░` | 66.66% | 12 / 14 | 0 / 1 |
+| `effects` | `░░░░░░░░░░░░░░░░░░░░` | 0.41% | 15 / 285 | 0 / 15 |
+| `errors` | `░░░░░░░░░░░░░░░░░░░░` | 0.00% | 0 / 11 | 0 / 1 |
+| `game` | `░░░░░░░░░░░░░░░░░░░░` | 0.72% | 34 / 636 | 0 / 22 |
+| `geometry` | `░░░░░░░░░░░░░░░░░░░░` | 1.56% | 1 / 20 | 0 / 2 |
+| `hs` | `░░░░░░░░░░░░░░░░░░░░` | 3.31% | 53 / 763 | 0 / 7 |
+| `input` | `░░░░░░░░░░░░░░░░░░░░` | 3.55% | 13 / 45 | 0 / 3 |
+| `interface` | `░░░░░░░░░░░░░░░░░░░░` | 2.53% | 63 / 992 | 0 / 54 |
+| `items` | `░░░░░░░░░░░░░░░░░░░░` | 0.71% | 11 / 128 | 0 / 6 |
+| `libtiff` | `███████████████████░` | 99.16% | 153 / 155 | 19 / 21 |
+| `main` | `░░░░░░░░░░░░░░░░░░░░` | 1.83% | 13 / 160 | 0 / 10 |
+| `math` | `███░░░░░░░░░░░░░░░░░` | 19.72% | 140 / 310 | 0 / 7 |
+| `memory` | `░░░░░░░░░░░░░░░░░░░░` | 1.76% | 20 / 208 | 0 / 12 |
+| `models` | `░░░░░░░░░░░░░░░░░░░░` | 0.33% | 1 / 63 | 0 / 7 |
+| `networking` | `░░░░░░░░░░░░░░░░░░░░` | 0.37% | 29 / 849 | 0 / 41 |
+| `objects` | `░░░░░░░░░░░░░░░░░░░░` | 0.49% | 18 / 435 | 0 / 15 |
+| `physics` | `░░░░░░░░░░░░░░░░░░░░` | 3.57% | 33 / 508 | 0 / 17 |
+| `rasterizer` | `░░░░░░░░░░░░░░░░░░░░` | 0.98% | 84 / 975 | 0 / 58 |
+| `render` | `░░░░░░░░░░░░░░░░░░░░` | 0.22% | 9 / 327 | 0 / 15 |
+| `saved_games` | `░░░░░░░░░░░░░░░░░░░░` | 0.75% | 7 / 145 | 0 / 6 |
+| `scenario` | `█░░░░░░░░░░░░░░░░░░░` | 5.97% | 15 / 69 | 0 / 2 |
+| `shaders` | `░░░░░░░░░░░░░░░░░░░░` | 0.00% | 0 / 51 | 0 / 4 |
+| `shell` | `░░░░░░░░░░░░░░░░░░░░` | 0.00% | 0 / 16 | 0 / 2 |
+| `sound` | `░░░░░░░░░░░░░░░░░░░░` | 0.35% | 9 / 324 | 0 / 13 |
+| `structures` | `░░░░░░░░░░░░░░░░░░░░` | 2.66% | 18 / 70 | 0 / 8 |
+| `tag_files` | `░░░░░░░░░░░░░░░░░░░░` | 3.13% | 8 / 75 | 0 / 6 |
+| `text` | `░░░░░░░░░░░░░░░░░░░░` | 0.99% | 18 / 131 | 0 / 4 |
+| `units` | `░░░░░░░░░░░░░░░░░░░░` | 0.39% | 15 / 411 | 0 / 9 |
+| `visibility` | `░░░░░░░░░░░░░░░░░░░░` | 4.34% | 4 / 66 | 0 / 2 |
 
 </details>
 
@@ -222,18 +277,21 @@ project does not link a playable game yet.
 ## Getting started
 
 You need Python 3.12+, [ninja](https://ninja-build.org/), and `halo2symbols.xbe` and `halo2symbols.map` from the build above.
-For the profile version, also `halo2profile.xbe` and `halo2profile.map`. It runs on Linux (x86-64) and Windows.
+For the profile version, also `halo2profile.xbe` and `halo2profile.map`. **may03** only needs the files of its own build. It runs on Linux (x86-64) and Windows.
 
 ```shell
 python -m pip install -r requirements.txt
 python bootstrap.py --orig "path/to/Halo 2 02.09.15.09656 - Sep 15 2004"
-ninja symbols    # or profile, sep27, or just ninja for all
+ninja symbols    # or profile, sep27, may03, or just ninja for all
 ```
 
 `bootstrap.py` checks the game files, downloads the tools and compiler, and splits the game into 800 objects to compare with.
 A complete build also needs the Havok, Xbox and Rockall SDKs: see [docs/setup.md](docs/setup.md).
 
 ## Contributing
+
+The work left is in **may03**, the prototype of May 2003: [Working on May 2003](docs/matching.md#working-on-may-2003) explains how to start.
+Most of its functions only differ a little from those of 2004, which are finished and serve as a reference.
 
 1. Find the file you want to work on in `versions/<build>/source`. `config/<build>/objects.json` lists which original object it belongs to.
 2. Open this folder as a project in [objdiff](https://github.com/encounter/objdiff) 3.x, which rebuilds on save, or run

@@ -1,0 +1,580 @@
+# Names for what the linker map leaves out: static variables, which the split otherwise calls
+# data_XXXXXXXX after their address. A static local needs its full mangled name; the compiled
+# object has it (`strings build/<config>/obj/.../crc.obj`).
+#
+# name = 0xADDRESS object.obj size:0xN      (size is optional; with it the data joins the object)
+# name = 0xADDRESS object.obj size:0xN raw  (it holds no pointers, even if its bytes look like some)
+# name = 0xADDRESS object.obj size:0xN from:0xN  (code indexes it from a pointer up to that far before it)
+# constant 0xNUMBER object.obj              (a number in the object's code that only looks like an address)
+# outside 0xADDRESS object.obj name +0xN    (a pointer in the object's code to the end of the variable, or before it;
+#                                            `in FUNCTION` after it when only that function means it)
+#
+# The map of this build lists no static functions. tools/statics.py finds them and calls them sub_XXXXXXXX. They get their name here,
+# with `name = 0xADDRESS object.obj`. Static functions:
+
+?profile_set_mode_immediate@@YAXW4e_profile_mode@@@Z = 0x00027AA0 profile.obj
+?profile_calibrate@@YAXXZ = 0x00027C80 profile.obj
+?profile_interval_begin@@YAXXZ = 0x00027CA0 profile.obj
+?profile_interval_end@@YAXXZ = 0x00028000 profile.obj
+?string_has_prefix@@YA_NPBD0@Z = 0x00029200 profile.obj
+?terminal_update_input@@YA_NM@Z = 0x000295C0 terminal.obj
+?terminal_update_output@@YAXM@Z = 0x000297A0 terminal.obj
+?terminal_remove_line@@YAXJ@Z = 0x00029830 terminal.obj
+?debug_memory_free_emergency_reserve@@YAXXZ = 0x0002D730 debug_memory.obj
+?check_debug_memory_globals@@YAXPBDJ@Z = 0x0002DAE0 debug_memory.obj
+?debug_initialize_memory@@YAXPAXJI@Z = 0x0002DCA0 debug_memory.obj
+?check_header@@YAXPAUs_pointer_header@@PBDJ@Z = 0x0002DDC0 debug_memory.obj
+?check_pointer@@YAXPAXPBDJ@Z = 0x0002DFB0 debug_memory.obj
+?strip_source_directory@@YAPBDPBD@Z = 0x0002EE30 debug_memory.obj
+?checksum_header@@YAKPAUs_pointer_header@@@Z = 0x0002F630 debug_memory.obj
+?debug_dump_memory_erase_file@@YAXXZ = 0x0002FC20 debug_memory.obj
+?compare_files_by_total_size@@YAHPBX0@Z = 0x00030390 debug_memory.obj
+?xbox_allocator_type@@YAPBDKK@Z = 0x00030680 debug_memory.obj
+_D3DDevice_SetTextureStageState = 0x00039CC0 rasterizer_xbox_main.obj
+?rasterizer_device_initialize@@YA_NPBUrasterizer_device_parameters@@@Z = 0x00039DA0 rasterizer_xbox_main.obj
+_IDirect3DDevice8_Clear@28 = 0x0003BA80 rasterizer_xbox_main.obj
+_IDirect3DSurface8_LockRect@16 = 0x0003C440 rasterizer_xbox_main.obj
+_IDirect3DDevice8_SetVerticalBlankCallback@8 = 0x0003C590 rasterizer_xbox_main.obj
+_IDirect3DDevice8_SetWaitCallback@8 = 0x0003C5C0 rasterizer_xbox_main.obj
+_IDirect3DDevice8_GetPushDistance@8 = 0x0003C600 rasterizer_xbox_main.obj
+?rasterizer_primary_targets_initialize@@YA_NXZ = 0x0003D420 rasterizer_xbox_main.obj
+_IDirect3DDevice8_GetDepthStencilSurface@8 = 0x0003D740 rasterizer_xbox_main.obj
+?rasterizer_primary_targets_dispose@@YAXXZ = 0x0003E780 rasterizer_xbox_main.obj
+_IDirect3DDevice8_SetDepthClipPlanes@16 = 0x000418B0 rasterizer_xbox_main.obj
+?build_crc_table@@YAXPAK@Z = 0x00058570 crc.obj
+?console_get_token@@YAPADXZ = 0x00058F90 console.obj
+?rasterizer_profile_warning@@YAX_NJPBD@Z = 0x0005DC00 rasterizer_profile.obj
+?rasterizer_profile_record_stall@@YAXJ_J@Z = 0x0005E120 rasterizer_profile.obj
+?rasterizer_profile_get_time_in_cycles@@YA_JXZ = 0x0005E4B0 rasterizer_profile.obj
+?rasterizer_profile_callback_function_gpu_time@@YAXK@Z = 0x0005E840 rasterizer_profile.obj
+?rasterizer_profile_callback_function_gpu_shader_time@@YAXK@Z = 0x0005E880 rasterizer_profile.obj
+?data_unprotect_all@@YAXPBUs_data_array@@@Z = 0x00061210 data.obj
+?edit_text_fix_selection@@YAXPAUedit_text@@@Z = 0x00061F30 edit_text.obj
+?parse_string_state_recache_font_header@@YA_NPAUs_parse_string_state@@@Z = 0x00064080 draw_string.obj
+?unlock_rasterizer_text_data@@YAXXZ = 0x00064490 rasterizer_text.obj
+?lock_rasterizer_text_data@@YAXXZ = 0x00064910 rasterizer_text.obj
+?sound_cache_get_sound_base_address@@YAPAXJ@Z = 0x0006FF40 xbox_sound_cache.obj
+?scenario_switch_structure_bsp_internal@@YA_NF_N@Z = 0x00071DC0 scenario.obj
+?tag_block_get_name@@YAPBDPBUtag_block@@@Z = 0x00073480 tag_groups.obj
+?scripted_looping_sound_get_sound_index@@YAJJ@Z = 0x00076DE0 game_sound.obj
+?scripted_looping_sound_stop_internal@@YAXJW4e_looping_sound_fadeout_type@@@Z = 0x00077030 game_sound.obj
+?unit_euler_axis_doplan@@YA_NPAUeuler_axis_plan@@MMPAMM1@Z = 0x00083690 units.obj
+?unit_get_weapon@@YAJPAUunit_datum@@F@Z = 0x0008BDC0 units.obj
+?observer_get@@YAPAUs_observer@@J@Z = 0x0008F1A0 observer.obj
+?observer_clear@@YAXPAUs_observer@@@Z = 0x0008FB20 observer.obj
+?observer_apply_rotational_displacement@@YAXPBTreal_vector3d@@PAT1@1@Z = 0x000932D0 observer.obj
+?observer_check_penetration@@YAXPATreal_point3d@@PBTreal_vector3d@@1PAMM@Z = 0x00094400 observer.obj
+?observer_collision_test_differential@@YA_NPBTreal_point3d@@0PBTreal_vector3d@@MPAM_N@Z = 0x00094940 observer.obj
+?object_name_list_lookup@@YAJF@Z = 0x0009FD90 objects.obj
+?director_choose_game_perspective@@YAXJ_N@Z = 0x000A2A30 director.obj
+?director_set_camera@@YAXJP6AXPAXPBUs_camera_control@@PAUs_observer_command@@@Z_N@Z = 0x000A2EC0 director.obj
+?render_debug_build_circle_points@@YAXMPATreal_point2d@@@Z = 0x000AC770 old_render_debug.obj
+?render_debug_build_pill_points@@YAXPBTreal_point3d@@PBTreal_vector3d@@MPAT1@22222@Z = 0x000ADDA0 old_render_debug.obj
+?build_height_matrix@@YAMPBTreal_point3d@@PBTreal_vector3d@@PAUreal_matrix4x3@@@Z = 0x000AE100 old_render_debug.obj
+?render_debug_input@@YAXXZ = 0x000B0EC0 old_render_debug.obj
+?texture_cache_purge_low_detail_textures@@YAXXZ = 0x000BBB10 xbox_texture_cache.obj
+?texture_cache_block_end@@YAXJ@Z = 0x000BBF00 xbox_texture_cache.obj
+?geometry_cache_count_incoming@@YAJXZ = 0x000BE700 xbox_geometry_cache.obj
+?geometry_cache_block_end@@YAXJ@Z = 0x000BEBC0 xbox_geometry_cache.obj
+_IDirect3DDevice8_IsBusy@4 = 0x000BED20 xbox_geometry_cache.obj
+_IDirect3DDevice8_KickPushBuffer@4 = 0x000BED30 xbox_geometry_cache.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x000C2C50 rasterizer_dynamic_reflect.obj
+_IDirect3DCubeTexture8_LockRect@24 = 0x000C44C0 rasterizer_xbox_bitmaps.obj
+_IDirect3DPalette8_Lock@12 = 0x000C4C40 rasterizer_xbox_bitmaps.obj
+_IDirect3DDevice8_DrawIndexedVertices@16 = 0x000C6A90 rasterizer_xbox_submit.obj
+_D3DDevice_SetVertexShaderConstantFast = 0x000C7550 rasterizer_xbox_submit.obj
+_D3DDevice_SetRenderState = 0x000C9CC0 rasterizer_xbox_shader_submit.obj
+_D3DDevice_SetTextureStageState = 0x000CA230 rasterizer_xbox_shader_submit.obj
+_IDirect3DDevice8_DrawPrimitiveUP@20 = 0x000CE770 rasterizer_xbox_dynamic_geometry.obj
+?rasterizer_light_debug@@YAXPBUlight_datum@@PBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBUrasterizer_light_constants@@PBUbitmap_data@@M@Z = 0x000D20E0 rasterizer_lights.obj
+?bitmap_format_type_valid_depth@@YA_NFFF@Z = 0x000DA230 bitmaps.obj
+?compute_swizzle_masks@@YAXFFF@Z = 0x000DC560 rasterizer_swizzle.obj
+?game_save@@YAXJ@Z = 0x000E2270 game_save.obj
+?game_safe_to_save_internal@@YA_N_N@Z = 0x000E22B0 game_save.obj
+?close_file_callback@@YA?AW4e_async_completion@@PAUs_async_task@@@Z = 0x000E65A0 async_helpers.obj
+?get_file_size_callback@@YA?AW4e_async_completion@@PAUs_async_task@@@Z = 0x000E6670 async_helpers.obj
+?main_menu_launch_internal@@YAXW4e_main_menu_entry_point@@@Z = 0x000E80C0 main_game.obj
+?main_time_vertical_blank_interrupt_handler@@YAXPBX@Z = 0x000E8A50 main_time.obj
+?get_selected_color@@YAXPATreal_argb_color@@@Z = 0x000EB040 game_engine.obj
+?network_test@@YAXXZ = 0x000F8850 network_globals.obj
+?player_control_get@@YAPAUplayer_control@@J@Z = 0x000F9D50 player_control.obj
+?bink_playback_update_internal@@YAX_N@Z = 0x000FD930 bink_playback.obj
+?bink_free_texture_cache@@YAXXZ = 0x000FE180 bink_playback.obj
+?is_all_bink_memory_free@@YA_NXZ = 0x000FE450 bink_playback.obj
+?bink_decompress_audio_frame@@YAXXZ = 0x000FE910 bink_playback.obj
+?bink_decompress_video_frame@@YAXXZ = 0x000FE920 bink_playback.obj
+?bink_draw_frame@@YAXXZ = 0x000FE9A0 bink_playback.obj
+?temporary_hud_draw_reticle@@YAXMPBTreal_argb_color@@@Z = 0x001018E0 hud.obj
+?hs_enumerate_special_form_names@@YAXXZ = 0x00106EB0 hs.obj
+?hs_enumerate_from_string_list@@YAXPAPBDFF@Z = 0x00106FC0 hs.obj
+?hs_enumerate_function_names@@YAXXZ = 0x00107020 hs.obj
+?hs_enumerate_block_data@@YAXPAUtag_block@@FJ@Z = 0x001070C0 hs.obj
+?alphabetize@@YA_NJJPBX@Z = 0x00107590 hs.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x00108D80 rasterizer_xbox_debug.obj
+_D3DDevice_SetVertexShaderConstant = 0x00108DA0 rasterizer_xbox_debug.obj
+_IDirect3DDevice8_SetVertexData2s@16 = 0x001091C0 rasterizer_xbox_debug.obj
+?collision_log_get_current_period@@YAFXZ = 0x0010ED20 collision_usage.obj
+?collision_log_compare_users@@YAHPBX0@Z = 0x0010F7F0 collision_usage.obj
+?ai_meter_swarm_actor@@YAFXZ = 0x001158F0 ai_profile.obj
+_IDirect3DDevice8_SetVertexData2f@16 = 0x0012D7E0 rasterizer_xbox_text.obj
+?interpolate_pixel32@@YAXPAK0M@Z = 0x0012EBB0 render_objects.obj
+?effect_scale_value@@YAMFMMM@Z = 0x0013E6F0 player_effects.obj
+?render_contrails@@YAXK@Z = 0x0014A230 render_contrails.obj
+_IDirect3DVertexBuffer8_Lock@20 = 0x001503B0 rasterizer_xbox_decals.obj
+_IDirect3DDevice8_DrawPrimitive@16 = 0x00150E70 rasterizer_xbox_decals.obj
+?clip_d3d_rect_to_screen@@YAXPAU_D3DRECT@@@Z = 0x00151750 render_layers.obj
+?wind_variance_get@@YAXPBTreal_point3d@@PATreal_vector3d@@MM@Z = 0x001573B0 wind.obj
+?points_dimension2d@@YAFFPBTreal_point2d@@@Z = 0x0015D370 convex_hulls.obj
+?clip_position_to_plane@@YAXPATreal_point3d@@PBUreal_plane3d@@0@Z = 0x00165440 collisions.obj
+?clip_velocity_to_plane@@YAXPBTreal_vector3d@@PBUreal_plane3d@@PAT1@@Z = 0x00165470 collisions.obj
+?clip_position_to_line@@YAXPBTreal_point3d@@0PBTreal_vector3d@@PAT1@@Z = 0x001654A0 collisions.obj
+?clip_velocity_to_line@@YAXPBTreal_vector3d@@PBTreal_point3d@@0PAT1@@Z = 0x00165500 collisions.obj
+?ai_find_line_of_fire_friend_pills@@YAFJFPAUline_of_fire_pill@@@Z = 0x0016F420 ai.obj
+?ai_generate_line_of_fire_pill@@YAXJJPAUline_of_fire_pill@@@Z = 0x0016F640 ai.obj
+?weapon_trigger_idle@@YAXJF@Z = 0x00178DD0 weapons.obj
+?projectile_distribute@@YAXPATreal_vector3d@@0FMFF@Z = 0x0017A650 weapons.obj
+?weapon_state_interruptable@@YA_NJJ@Z = 0x0017AB10 weapons.obj
+?biped_reset_pathfinding_location@@YAXJ@Z = 0x0017D240 bipeds.obj
+?ai_debug_render_all_actors@@YAX_N@Z = 0x00189B30 ai_debug.obj
+?ai_debug_render_lineoffire@@YAXXZ = 0x00191920 ai_debug.obj
+?ai_debug_render_ballistic_lineoffire@@YAXXZ = 0x00191A00 ai_debug.obj
+?ai_debug_lineofsight_findpoint@@YAFPBTreal_point3d@@F@Z = 0x00191BC0 ai_debug.obj
+?ai_debug_lineofsight_storeray@@YAJFF@Z = 0x00191D50 ai_debug.obj
+?actor_freeze@@YAXJ@Z = 0x0019F070 actors.obj
+?actor_preupdate@@YAXJ@Z = 0x0019F4A0 actors.obj
+?cluster_partition_get_first_reference@@YAPAJPBUcluster_partition@@F@Z = 0x001AF500 cluster_partitions.obj
+?widget_type_definition_get@@YAPAUwidget_type_definition@@F@Z = 0x001AF6C0 widgets.obj
+?add_feature@@YAXPAJ0J@Z = 0x001B1410 collision_bsp.obj
+?bsp3d_test_pill_recursive@@YA_NPAUtest_pill_data@@J@Z = 0x001B1DD0 collision_bsp.obj
+?sphere_test_vector@@YA_NPBTreal_point3d@@M0PBTreal_vector3d@@PAM@Z = 0x001B2AA0 collision_bsp.obj
+?translate_flying_to_orbiting@@YAXPAUs_flying_camera@@@Z = 0x001C5EE0 editor_flying_camera.obj
+?translate_orbiting_to_flying@@YAXPAUs_flying_camera@@@Z = 0x001C5F40 editor_flying_camera.obj
+?create_initial_device_groups@@YAXXZ = 0x001D3CA0 devices.obj
+?recorded_animation_play_internal@@YA_NJFG@Z = 0x001DA8F0 recorded_animations.obj
+?get_controlling_thread@@YAPAUanimation_thread@@JPAJ@Z = 0x001DB3E0 recorded_animations.obj
+?render_debug_point_physics@@YAXPBUpoint_physics_definition@@PBTreal_point3d@@M@Z = 0x001DC400 point_physics.obj
+?hs_syntax_nth@@YAJJF@Z = 0x001EE4D0 hs_runtime.obj
+?hs_thread_main@@YAXJ@Z = 0x001F1A90 hs_runtime.obj
+?hs_stack_pop@@YAXJ@Z = 0x001F25C0 hs_runtime.obj
+?hs_wake@@YAXJ@Z = 0x001F28B0 hs_runtime.obj
+?hs_arguments_evaluate@@YAPAJJFPBF_N@Z = 0x001F2A10 hs_runtime.obj
+?hs_find_thread_by_script@@YAJF@Z = 0x001F2CF0 hs_runtime.obj
+?hs_find_thread_by_name@@YAJPBD@Z = 0x001F2D60 hs_runtime.obj
+?hs_string_to_boolean@@YAJJ@Z = 0x001F2E40 hs_runtime.obj
+?hs_short_to_real@@YAJJ@Z = 0x001F2E70 hs_runtime.obj
+?hs_enum_to_real@@YAJJ@Z = 0x001F2EB0 hs_runtime.obj
+?hs_object_name_to_object_list@@YAJJ@Z = 0x001F2F30 hs_runtime.obj
+?hs_object_to_object_list@@YAJJ@Z = 0x001F2F80 hs_runtime.obj
+_IDirect3DIndexBuffer8_Lock@20 = 0x001FBBE0 rasterizer_xbox_vertex_buffers.obj
+_IDirect3DIndexBuffer8_Release@4 = 0x001FBCA0 rasterizer_xbox_vertex_buffers.obj
+?ColorToFcolor@HaloS3TC@@YAXPAUS3TC_COLOR@1@PAUFCOLOR@1@@Z = 0x0020E9F0 s3tc.obj
+?Square3x3@HaloS3TC@@YAXQAY02M0@Z = 0x0020EA40 s3tc.obj
+?Quantize@HaloS3TC@@YAXPAUFCOLOR@1@0PAUS3TCBlockRGB@1@H@Z = 0x0020EB60 s3tc.obj
+?FcolorToColor@HaloS3TC@@YAXPAUFCOLOR@1@PAUS3TC_COLOR@1@@Z = 0x0020EC40 s3tc.obj
+?ColorToRGB@HaloS3TC@@YAXPAUS3TC_COLOR@1@PAG@Z = 0x0020EC90 s3tc.obj
+?RGBToColor@HaloS3TC@@YAXPBGPAUS3TC_COLOR@1@@Z = 0x0020ED30 s3tc.obj
+?ClipExtrema@HaloS3TC@@YAXPAUFCOLOR@1@0@Z = 0x0020EDD0 s3tc.obj
+?AllSame@HaloS3TC@@YAXPAUS3TC_COLOR@1@PAUS3TCBlockRGB@1@G@Z = 0x0020F010 s3tc.obj
+?hud_activate_nav_point@@YAXFJFJM@Z = 0x00217030 hud_nav_points.obj
+?hud_activate_team_nav_point@@YAXFFFJM@Z = 0x002172F0 hud_nav_points.obj
+?hud_deactivate_nav_point@@YAXJFJ@Z = 0x00217480 hud_nav_points.obj
+?hud_deactivate_team_nav_point@@YAXFFJ@Z = 0x002175B0 hud_nav_points.obj
+_IDirect3DTexture8_LockRect@20 = 0x0023C5E0 rasterizer_xbox_bink.obj
+?blip_size_get@@YAMD@Z = 0x00248E50 motion_sensor.obj
+?poll_endpoint_array_compare_proc@@YAHPBX0@Z = 0x00251D10 transport_endpoint_set_winsock.obj
+?ai_scripting_count_internal@@YAJJFPAJPAM@Z = 0x00253BC0 ai_script.obj
+?ai_scripting_vehicle_candidate_qsort@@YAHPBX0@Z = 0x002547C0 ai_script.obj
+?actor_type_definition_get@@YAPAUactor_type_definition@@F@Z = 0x00258080 actor_types.obj
+?visibility_volume_build_vertex_flags@@YAJPBUvisibility_volume@@PBTreal_point3d@@_N@Z = 0x00269490 visibility_test.obj
+?game_difficulty_get_value_by_difficulty@@YAMFF@Z = 0x00284A00 game_globals.obj
+?cs_command_reset@@YAXPAUcs_command@@@Z = 0x002916C0 cl_engine.obj
+?cs_helper@@YAFJP6AFJJPAUobey_individual_simple_control@@J@ZJ@Z = 0x00291AB0 cl_engine.obj
+?clump_qsort_compare_temp_props@@YAHPBX0@Z = 0x00296EC0 clump.obj
+?perception_qsort_compare_tracks@@YAHPBX0@Z = 0x002A5750 actor_perception.obj
+?firing_position_pre_evaluate@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z = 0x002BE400 actor_firing_position.obj
+?circle_intersect_ray@@YA_NPBTreal_point2d@@M0PBTreal_vector2d@@PAM@Z = 0x002C07C0 path_obstacles.obj
+?circle_tangents@@YAXPBTreal_vector2d@@MMPAT1@1PAM@Z = 0x002C0930 path_obstacles.obj
+?actor_look_valid_look_vector@@YA_NMPAMPATreal_vector3d@@11@Z = 0x002C1EF0 actor_looking.obj
+?physics_variable_position_get_seek_direction@@YAMMPBUphysics_variable_position@@_NM@Z = 0x002C4FE0 physics_variables.obj
+?antenna_update@@YAXPAUantenna_datum@@PAUantenna_definition@@M@Z = 0x002C87C0 antenna.obj
+?update_controller_char@@YAXPBUvector_char_difference_data@@PAUdirection_playback_controller@@@Z = 0x002D3F20 recorded_animation_playback.obj
+?uncompress_vector_from_controller@@YAXPATreal_vector3d@@PBUdirection_playback_controller@@@Z = 0x002D3FA0 recorded_animation_playback.obj
+?update_controller_short@@YAXPBUvector_short_difference_data@@PAUdirection_playback_controller@@@Z = 0x002D4310 recorded_animation_playback.obj
+?hs_object_iterate_names_containing@@YAXPBDP6AXF@Z@Z = 0x002D50C0 hs_library_external.obj
+?hs_object_orient@@YAXJF_N0@Z = 0x002D5210 hs_library_external.obj
+?find_tangent_point@@YAXPBTreal_point2d@@0M_NPAT1@@Z = 0x0030F3C0 path_smoothing.obj
+?find_avoidance_point@@YAXPBTreal_point2d@@00MPAT1@@Z = 0x0030F590 path_smoothing.obj
+?_byte_swap_data@@YAXPAUbyte_swap_definition@@PAXPBJPAJ3@Z = 0x00317AD0 byte_swapping.obj
+_TIFFSetField1 = 0x00415C00 tif_dir.obj
+_setString = 0x00416630 tif_dir.obj
+_setShortArray = 0x004166A0 tif_dir.obj
+_OkToChangeTag = 0x00416710 tif_dir.obj
+_TIFFGetField1 = 0x00416890 tif_dir.obj
+_getMode = 0x004175F0 tif_open.obj
+_TIFFInitOrder = 0x00417A20 tif_open.obj
+_TIFFWriteCheck = 0x00418440 tif_write.obj
+_TIFFSetupStrips = 0x004185B0 tif_write.obj
+_TIFFBufferSetup = 0x00418750 tif_write.obj
+_TIFFGrowStrips = 0x00418830 tif_write.obj
+_TIFFAppendToStrip = 0x00418960 tif_write.obj
+_TIFFSeek = 0x00418C20 tif_read.obj
+_TIFFReadRawStrip1 = 0x00418F20 tif_read.obj
+_TIFFFillStrip = 0x00418FF0 tif_read.obj
+_TIFFReadRawTile1 = 0x00419380 tif_read.obj
+_TIFFFillTile = 0x00419460 tif_read.obj
+_TIFFStartStrip = 0x00419670 tif_read.obj
+_TIFFStartTile = 0x00419710 tif_read.obj
+_TIFFCheckRead = 0x004197F0 tif_read.obj
+_defaultHandler = 0x00419C00 tif_warning.obj
+_defaultHandler = 0x00419CC0 tif_error.obj
+_TIFFNoEncode = 0x0041A300 tif_compress.obj
+_findScheme = 0x0041A340 tif_compress.obj
+_CheckMalloc = 0x0041B1D0 tif_dirread.obj
+_EstimateStripByteCounts = 0x0041B210 tif_dirread.obj
+_MissingRequired = 0x0041B370 tif_dirread.obj
+_CheckDirCount = 0x0041B390 tif_dirread.obj
+_TIFFFetchData = 0x0041B3B0 tif_dirread.obj
+_TIFFFetchShortArray = 0x0041B4F0 tif_dirread.obj
+_TIFFFetchNormalTag = 0x0041B5B0 tif_dirread.obj
+_TIFFFetchString = 0x0041BA70 tif_dirread.obj
+_TIFFFetchRational = 0x0041BAE0 tif_dirread.obj
+_cvtRational = 0x0041BB40 tif_dirread.obj
+_TIFFFetchFloat = 0x0041BBD0 tif_dirread.obj
+_TIFFFetchByteArray = 0x0041BC50 tif_dirread.obj
+_TIFFFetchLongArray = 0x0041BDA0 tif_dirread.obj
+_TIFFFetchRationalArray = 0x0041BDE0 tif_dirread.obj
+_TIFFFetchFloatArray = 0x0041BEB0 tif_dirread.obj
+_TIFFFetchPerSampleShorts = 0x0041BEE0 tif_dirread.obj
+_TIFFFetchStripThing = 0x0041BFB0 tif_dirread.obj
+_TIFFFetchExtraSamples = 0x0041C0D0 tif_dirread.obj
+_TIFFWriteNormalTag = 0x0041CC80 tif_dirwrite.obj
+_TIFFSetupShortLong = 0x0041D080 tif_dirwrite.obj
+_TIFFWriteRational = 0x0041D120 tif_dirwrite.obj
+_TIFFWritePerSampleShorts = 0x0041D1C0 tif_dirwrite.obj
+_TIFFSetupShortPair = 0x0041D250 tif_dirwrite.obj
+_TIFFWriteShortTable = 0x0041D2A0 tif_dirwrite.obj
+_TIFFWriteString = 0x0041D340 tif_dirwrite.obj
+_TIFFWriteShortArray = 0x0041D3C0 tif_dirwrite.obj
+_TIFFWriteLongArray = 0x0041D480 tif_dirwrite.obj
+_TIFFWriteRationalArray = 0x0041D4D0 tif_dirwrite.obj
+_TIFFWriteFloatArray = 0x0041D590 tif_dirwrite.obj
+_TIFFWriteData = 0x0041D5E0 tif_dirwrite.obj
+_TIFFLinkDirectory = 0x0041D690 tif_dirwrite.obj
+_PackBitsPreEncode = 0x0041D8E0 tif_packbits.obj
+_PackBitsEncodeChunk = 0x0041D930 tif_packbits.obj
+_PackBitsEncode = 0x0041D9A0 tif_packbits.obj
+_PackBitsDecode = 0x0041DDB0 tif_packbits.obj
+_LZWPreDecode = 0x0041DF90 tif_lzw.obj
+_LZWCheckPredictor = 0x0041E1A0 tif_lzw.obj
+_horizontalAccumulate8 = 0x0041E2B0 tif_lzw.obj
+_horizontalAccumulate16 = 0x0041E3E0 tif_lzw.obj
+_LZWDecode = 0x0041E530 tif_lzw.obj
+_LZWDecodePredRow = 0x0041E880 tif_lzw.obj
+_LZWDecodePredTile = 0x0041E8E0 tif_lzw.obj
+_GetNextCode = 0x0041E960 tif_lzw.obj
+_LZWPreEncode = 0x0041EB10 tif_lzw.obj
+_horizontalDifference8 = 0x0041EC60 tif_lzw.obj
+_horizontalDifference16 = 0x0041ED90 tif_lzw.obj
+_LZWEncode = 0x0041EEE0 tif_lzw.obj
+_LZWEncodePredRow = 0x0041F190 tif_lzw.obj
+_LZWEncodePredTile = 0x0041F1E0 tif_lzw.obj
+_LZWPostEncode = 0x0041F260 tif_lzw.obj
+_PutNextCode = 0x0041F2B0 tif_lzw.obj
+_cl_block = 0x0041F440 tif_lzw.obj
+_cl_hash = 0x0041F520 tif_lzw.obj
+_LZWCleanup = 0x0041F650 tif_lzw.obj
+_DumpModeEncode = 0x0041F6F0 tif_dumpmode.obj
+_DumpModeDecode = 0x0041F880 tif_dumpmode.obj
+_DumpModeSeek = 0x0041F9B0 tif_dumpmode.obj
+_IDirect3DPalette8_Lock@12 = 0x00043810 rasterizer_xbox_main.obj
+?rasterizer_profile_time_marker_execute@@YAXJJ_J@Z = 0x0005E4E0 rasterizer_profile.obj
+?data_set_protection@@YAXPBUs_data_array@@J@Z = 0x00061250 data.obj
+?font_get_style@@YA?AW4e_font_id@@W41@F@Z = 0x00063310 draw_string.obj
+?observer_collision_test_with_t@@YA_NPBTreal_point3d@@0PAM_N@Z = 0x000947C0 observer.obj
+_IDirect3DDevice8_DrawPrimitive@16 = 0x000C6B50 rasterizer_xbox_submit.obj
+?network_test_peer_updates@@YAXXZ = 0x000F88E0 network_globals.obj
+?network_test_bitstream@@YAXXZ = 0x000F89B0 network_globals.obj
+?network_test_delete_closed_channels@@YAXXZ = 0x000F8E90 network_globals.obj
+?hs_tokens_enumerate_add_string@@YAXPBD@Z = 0x00106ED0 hs.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x00108580 rasterizer_xbox_debug.obj
+?interpolate_real_rgb_color@@YAXPATreal_rgb_color@@0M@Z = 0x0012EC10 render_objects.obj
+?weapon_trigger_change_state@@YAXJFFF@Z = 0x00179A10 weapons.obj
+?ai_debug_render_actor@@YAXJ_NPAJ@Z = 0x00189DC0 ai_debug.obj
+?actor_general_update@@YA_NJ@Z = 0x0019F6B0 actors.obj
+?actor_input_update@@YAXJ@Z = 0x0019FDF0 actors.obj
+?hs_long_to_boolean@@YAJJ@Z = 0x001F2E00 hs_runtime.obj
+_IDirect3DVertexBuffer8_Lock@20 = 0x001FB540 rasterizer_xbox_vertex_buffers.obj
+_D3DIndexBuffer_Lock@20 = 0x001FBC10 rasterizer_xbox_vertex_buffers.obj
+_IDirect3DDevice8_SetVertexData2f@16 = 0x00202E90 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_SetVertexData2s@16 = 0x002063F0 rasterizer_xbox_lens_flares.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x0023E0D0 rasterizer_xbox_dynavobgeom.obj
+_D3DDevice_SetVertexShaderConstant = 0x0023E0F0 rasterizer_xbox_dynavobgeom.obj
+_IDirect3DDevice8_SetVertexData2s@16 = 0x0013AC10 rasterizer_xbox_screen_effect.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x00206330 rasterizer_xbox_lens_flares.obj
+_D3DDevice_SetVertexShaderConstant = 0x00206350 rasterizer_xbox_lens_flares.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x002063C0 rasterizer_xbox_lens_flares.obj
+
+# HaloAutoTest.obj
+_HAT_globals = 0x00B28508 HaloAutoTest.obj size:0x8
+
+# actor_moving_flying_vehicle_obstacle_avoidance.obj
+_sense_ray_length = 0x0075634C actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x4
+_sense_ray_offset = 0x00756350 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x4
+_sense_ray_offsets = 0x00756358 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x24
+_sense_ray_divergences = 0x0075637C actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x24
+_sense_ray_angles = 0x007563A0 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x24
+_avoidance_ray_length = 0x007563C4 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x4
+_avoidance_ray_angles = 0x007563C8 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x20
+_avoidance_ray_offsets = 0x007563E8 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x8
+?avoidance_rays@@3PAY01Uvector_avoidance_ray@@A = 0x00F9F030 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x1C0
+?avoidance_directions@@3PATreal_vector3d@@A = 0x00F9F1F0 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x60
+?sense_rays@@3PAUvector_avoidance_ray@@A = 0x00F9F250 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0xFC
+
+# actors.obj
+?global_updating_actor_index@@3JA = 0x007F7DDC actors.obj size:0x4
+
+# ai_debug.obj
+?global_ai_debug_drawstack_last_position@@3Treal_point3d@@A = 0x00ED8BF8 ai_debug.obj size:0xC
+?global_ai_debug_drawstack_next_position@@3Treal_point3d@@A = 0x00ED8C04 ai_debug.obj size:0xC
+?ai_debug@@3Uai_debug_state@@A = 0x00ED8C18 ai_debug.obj size:0x8E8B4
+
+# async_task_buffer.obj
+_g_async_task_buffer_state = 0x00C94ED0 async_task_buffer.obj size:0x8010
+
+# bink_playback.obj
+_bink_pointer_list = 0x00CFBD90 bink_playback.obj size:0x3C
+?bink_globals@@3U_bink_globals@@A = 0x00CFBDCC bink_playback.obj size:0x4
+_bink_pointer_count = 0x00CFBED8 bink_playback.obj size:0x4
+
+# cheats.obj
+?cheat@@3Ucheat_globals@@A = 0x00ED7F40 cheats.obj size:0xC
+_cheat_strings = 0x00ED7F50 cheats.obj size:0xC80
+
+# collision_usage.obj
+?global_collision_periods@@3PAFA = 0x00D6FBF0 collision_usage.obj size:0x10
+
+# console.obj
+_console_globals = 0x00888D78 console.obj size:0xA0C
+
+# convex_hulls.obj
+?global_convex_hull3d_epsilon@@3MA = 0x007EFFA0 convex_hulls.obj size:0x4
+
+# cseries_errors.obj
+?error_globals@@3Us_error_global_data@@A = 0x00879827 cseries_errors.obj size:0x1
+
+# damage.obj
+_global_debug_damage_object_index = 0x00ED7308 damage.obj size:0x4
+
+# debug_memory.obj
+?xbox_memory_globals@@3Us_xbox_memory_globals@@A = 0x007C5218 debug_memory.obj size:0xC
+
+# editor_flying_camera.obj
+_speed_multiples = 0x00716668 editor_flying_camera.obj size:0x14
+?default_distance@?1??translate_orbiting_to_flying@@YAXPAUs_flying_camera@@@Z@4MB = 0x007167A8 editor_flying_camera.obj size:0x4
+_speed = 0x007FA968 editor_flying_camera.obj size:0x4
+_unit_focus = 0x007FA96C editor_flying_camera.obj size:0x4
+_editor_camera_result = 0x00F6FE60 editor_flying_camera.obj size:0x3C
+_is_scripted = 0x00F6FE9C editor_flying_camera.obj size:0x1
+_use_roll = 0x00F6FE9E editor_flying_camera.obj size:0x3
+_editor_camera = 0x00F6FEB4 editor_flying_camera.obj size:0x4
+_unit_offset = 0x00F6FEBC editor_flying_camera.obj size:0xC
+_camera_mode = 0x00F6FEC8 editor_flying_camera.obj size:0x8
+_persisted_cameras = 0x00F6FED0 editor_flying_camera.obj size:0x40
+?index@?1??editor_camera_bump_speed@@YAXXZ@4KA = 0x00F6FF30 editor_flying_camera.obj size:0x4
+
+# event_handling.obj
+_g_cached_pas_cluster_index = 0x00F9F498 event_handling.obj size:0x4
+
+# game_save.obj
+_game_save_priority = 0x00C91060 game_save.obj size:0x4
+_game_save_ticks_until_next_check = 0x00C91064 game_save.obj size:0x4
+_game_save_start_time = 0x00C91068 game_save.obj size:0x4
+_game_save_safe_interval_count = 0x00C9106C game_save.obj size:0x4
+
+# game_state.obj
+_game_state_globals = 0x0087EC1C game_state.obj size:0x4C4
+
+# game_time.obj
+_game_time_globals = 0x00AEE480 game_time.obj size:0x4
+
+# game_variant.obj
+_game_variant_globals = 0x00F958D8 game_variant.obj size:0x8
+
+# hs.obj
+_recompile = 0x00CFCB40 hs.obj size:0x1
+
+# hs_compile.obj
+_hs_compile_globals = 0x00F9DA28 hs_compile.obj size:0x190
+
+# hs_runtime.obj
+_hs_runtime_globals = 0x00F957D0 hs_runtime.obj size:0x8
+
+# hud_nav_points.obj
+_nav_point_data = 0x00F9617C hud_nav_points.obj size:0x4
+
+# input_abstraction.obj
+?input_abstraction_globals@@3U_input_abstraction_globals@@A = 0x00B28768 input_abstraction.obj size:0xC0
+?time_of_first_device_insertion@?1??input_abstraction_update_device_changes@@YAXK@Z@4KA = 0x00B28944 input_abstraction.obj size:0x4
+
+# input_xbox.obj
+_input_globals = 0x008800C7 input_xbox.obj size:0x2CD
+
+# looping_sound_manager.obj
+?g_looping_sound_data@@3PAUs_data_array@@A = 0x00AA6178 looping_sound_manager.obj size:0x4
+
+# main_game.obj
+_main_game_globals = 0x00C9CF14 main_game.obj size:0x51C
+
+# main_screenshot.obj
+_movie_globals = 0x00F95FA0 main_screenshot.obj size:0x20
+_screenshot_globals = 0x00F95FC0 main_screenshot.obj size:0x114
+
+# motion_sensor.obj
+?sizes@?1??blip_size_get@@YAMD@Z@4PAMA = 0x00803A58 motion_sensor.obj size:0xC
+
+# network_broadcast_search.obj
+_g_broadcast_search_globals = 0x00F961D4 network_broadcast_search.obj size:0x24
+
+# network_globals.obj
+?g_network_test_rate@@3JA = 0x007E57AC network_globals.obj size:0x4
+
+# online_task_xbox.obj
+_g_task_data = 0x00F8C430 online_task_xbox.obj size:0x4
+
+# player_effects.obj
+_player_effect_globals = 0x00E8ABF8 player_effects.obj size:0x4
+
+# profile.obj
+_profile_globals = 0x0087D6E8 profile.obj size:0x1534
+_g_profile_summary_mode = 0x0087F834 profile.obj size:0x4
+
+# rasterizer_dynamic_reflect.obj
+_dynamic_reflect_rendering_enabled = 0x00B2CD00 rasterizer_dynamic_reflect.obj size:0x1
+_dynamic_reflect_filtering_enabled = 0x00B2CD01 rasterizer_dynamic_reflect.obj size:0x3
+_dynamic_reflect_camera_position = 0x00B2CD04 rasterizer_dynamic_reflect.obj size:0xC
+_dynamic_reflect_camera_object_index = 0x00B2CD10 rasterizer_dynamic_reflect.obj size:0x4
+
+# rasterizer_globals.obj
+?rasterizer_globals@@3Us_rasterizer_globals@@A = 0x00AA51D0 rasterizer_globals.obj size:0x60
+
+# rasterizer_memory.obj
+_rasterizer_memory_globals = 0x00B45DC8 rasterizer_memory.obj size:0x2D044
+
+# rasterizer_profile.obj
+_rasterizer_profile_stall_spin_globals = 0x0090D590 rasterizer_profile.obj size:0x78
+_rasterizer_profile_globals = 0x00A2F500 rasterizer_profile.obj size:0x71128
+
+# rasterizer_swizzle.obj
+_az = 0x00C8F978 rasterizer_swizzle.obj size:0x4
+_ay = 0x00C8F97C rasterizer_swizzle.obj size:0x4
+_ax = 0x00C8F980 rasterizer_swizzle.obj size:0x4
+
+# rasterizer_text.obj
+_hardware_character_cache_globals = 0x00AA52E8 rasterizer_text.obj size:0x838
+
+# rasterizer_xbox_lights.obj
+?global_plasma_matrix@@3PATreal_vector3d@@A = 0x00801280 rasterizer_xbox_lights.obj size:0x24
+
+# rasterizer_xbox_main.obj
+_current_stencil_mode = 0x007CED7C rasterizer_xbox_main.obj size:0x2
+_last_swap_index = 0x00881130 rasterizer_xbox_main.obj size:0x4
+
+# rasterizer_xbox_submit.obj
+_submit_globals = 0x00B72E78 rasterizer_xbox_submit.obj size:0x2D4
+_submit_textures = 0x00B7314C rasterizer_xbox_submit.obj size:0x20
+
+# recorded_animation_initialize.obj
+_unit_control_data_map = 0x0081DF70 recorded_animation_initialize.obj size:0x10
+
+# recorded_animations.obj
+_animation_threads = 0x00F84A60 recorded_animations.obj size:0x4
+
+# runtime_state.obj
+?g_runtime_state_globals@@3Us_runtime_state_globals@@A = 0x00887B21 runtime_state.obj size:0xF
+
+# s3tc.obj
+_wtPrimary = 0x00803688 s3tc.obj size:0xC
+_mapRGB4 = 0x00803694 s3tc.obj size:0x10
+_mapRGB3 = 0x008036A4 s3tc.obj size:0x10
+
+# scenario.obj
+?global_structure_bsp_index@@3FA = 0x007D8150 scenario.obj size:0x2
+
+# sound_classes.obj
+_sound_class_data_valid = 0x00AA6A0C sound_classes.obj size:0x4
+
+# stack_walk_windows.obj
+_stack_walk_globals = 0x0087A27C stack_walk_windows.obj size:0x118
+
+# terminal.obj
+_terminal_globals = 0x0087F888 terminal.obj size:0x1C
+
+# tif_compress.obj
+_CompressionSchemes = 0x0085AD74 tif_compress.obj size:0x30
+
+# tif_dir.obj
+?module@?1??TIFFSetDirectory@@9@9 = 0x0085A2A8 tif_dir.obj size:0x11
+
+# tif_dirinfo.obj
+_tiffDataWidth = 0x0085ACE4 tif_dirinfo.obj size:0x34
+?last@?1??TIFFFindFieldInfo@@9@9 = 0x00FC85B8 tif_dirinfo.obj size:0x4
+
+# tif_dirread.obj
+?mesg@?1??TIFFFetchNormalTag@@9@9 = 0x0085AE04 tif_dirread.obj size:0x13
+
+# tif_dirwrite.obj
+?module@?1??TIFFLinkDirectory@@9@9 = 0x0085B124 tif_dirwrite.obj size:0x12
+_dataoff = 0x00FC85BC tif_dirwrite.obj size:0x4
+
+# tif_error.obj
+__errorHandler = 0x0085A63C tif_error.obj size:0x4
+
+# tif_lzw.obj
+_rmask = 0x0085B248 tif_lzw.obj size:0xC
+_lmask = 0x0085B254 tif_lzw.obj size:0xC
+
+# tif_open.obj
+_typemask = 0x0085A318 tif_open.obj size:0x34
+_bigTypeshift = 0x0085A34C tif_open.obj size:0x34
+?module@?1??TIFFOpen@@9@9 = 0x0085A380 tif_open.obj size:0xC
+?module@?1??TIFFFdOpen@@9@9 = 0x0085A38C tif_open.obj size:0xB
+_litTypeshift = 0x00FC8584 tif_open.obj size:0x34
+
+# tif_read.obj
+?module@?1??TIFFReadRawStrip@@9@9 = 0x0085A4D0 tif_read.obj size:0x14
+?module@?1??TIFFFillStrip@@9@9 = 0x0085A4E4 tif_read.obj size:0x10
+?module@?1??TIFFReadRawTile@@9@9 = 0x0085A4F4 tif_read.obj size:0x10
+?module@?1??TIFFFillTile@@9@9 = 0x0085A504 tif_read.obj size:0x10
+?module@?1??TIFFReadBufferSetup@@9@9 = 0x0085A514 tif_read.obj size:0x14
+
+# tif_swab.obj
+_TIFFNoBitRevTable = 0x0085AF70 tif_swab.obj size:0x100
+
+# tif_warning.obj
+__warningHandler = 0x0085A5DC tif_warning.obj size:0x4
+
+# tif_write.obj
+?module@?1??TIFFWriteScanline@@9@9 = 0x0085A3F4 tif_write.obj size:0x14
+?module@?1??TIFFWriteEncodedStrip@@9@9 = 0x0085A408 tif_write.obj size:0x18
+?module@?1??TIFFWriteRawStrip@@9@9 = 0x0085A420 tif_write.obj size:0x14
+?module@?1??TIFFWriteEncodedTile@@9@9 = 0x0085A434 tif_write.obj size:0x18
+?module@?1??TIFFWriteRawTile@@9@9 = 0x0085A44C tif_write.obj size:0x14
+?module@?1??TIFFAppendToStrip@@9@9 = 0x0085A460 tif_write.obj size:0x12
+
+# transport_security.obj
+_transport_security_globals = 0x00F9D960 transport_security.obj size:0x80
+
+# user_interface_controller.obj
+_g_user_interface_controller_globals = 0x00B255DC user_interface_controller.obj size:0x2F2C
+
+# user_interface_text.obj
+_g_debug_frame_text_bounds = 0x00F9D898 user_interface_text.obj size:0x4
+
+# wind.obj
+?wind_globals@@3U__unnamed@@A = 0x00ED6518 wind.obj size:0xD0C
+
+# xbox_sound_cache.obj
+_xbox_sound_cache_globals = 0x00AA661C xbox_sound_cache.obj size:0xC
+
+# xbox_texture_cache.obj
+_xbox_texture_cache_globals = 0x00B28BC4 xbox_texture_cache.obj size:0x20

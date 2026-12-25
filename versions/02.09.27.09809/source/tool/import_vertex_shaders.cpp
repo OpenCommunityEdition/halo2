@@ -140,7 +140,7 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 			{
 				char classification_name[k_vertex_shader_name_length];
 				char code_name[k_vertex_shader_path_length];
-				unsigned long shader[k_maximum_vertex_shader_size / sizeof(unsigned long)];
+				unsigned long shader[c_vertex_shader_classification::k_maximum_vertex_shader_size / sizeof(unsigned long)];
 				c_vertex_shader_classification *classification;
 				unsigned long shader_class;
 				long attribute_count;

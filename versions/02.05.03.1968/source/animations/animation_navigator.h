@@ -176,6 +176,11 @@ public:
 		return get_graph()->rig_find_mode(m_rig_index, mode_name) != NONE;
 	}
 
+	bool mode_has_state(string_id state_name) const
+	{
+		return get_graph()->mode_find_state(m_mode_index, state_name) != NONE;
+	}
+
 	bool set_goal_mode(string_id mode_name, bool use_default)
 	{
 		return internal_set_goal(true, false, mode_name, false, false, _string_id_invalid, use_default);

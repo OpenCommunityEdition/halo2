@@ -12584,3 +12584,15 @@ outside 0x00EE2658 cheats.obj _cheat_strings +0xC80 in ?cheats_process_gamepad@@
 outside 0x00BEEE40 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_player_get_custom_motion_sensor_positions@@YAFJPATreal_point2d@@PADF@Z
 outside 0x00BEEE40 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_render_nav_points@@YAXJ@Z
 outside 0x00F0D3B4 game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z
+
+# sound_remote.obj
+_start_sound_command_packet_definition_fields = 0x008802E4 sound_remote.obj size:0x28
+_start_sound_command_packet_definition = 0x0088030C sound_remote.obj size:0x14
+_stop_sound_command_packet_definition_fields = 0x00880320 sound_remote.obj size:0x20
+_stop_sound_command_packet_definition = 0x00880340 sound_remote.obj size:0x14
+_set_scale_sound_command_packet_definition_fields = 0x00880354 sound_remote.obj size:0x28
+_set_scale_sound_command_packet_definition = 0x0088037C sound_remote.obj size:0x14
+_set_alternate_sound_command_packet_definition_fields = 0x00880390 sound_remote.obj size:0x34
+_set_alternate_sound_command_packet_definition = 0x008803C4 sound_remote.obj size:0x14
+_remote_sound_command_packets_group_packets = 0x008803D8 sound_remote.obj size:0x20
+_remote_sound_command_packets_group = 0x008803F8 sound_remote.obj size:0x14

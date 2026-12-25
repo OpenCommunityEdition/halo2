@@ -76,6 +76,14 @@ private:
 
 /* ---------- classes */
 
+/* A tag_reference with a name of its own. */
+class c_auto_tag_reference : public tag_reference
+{
+public:
+	c_auto_tag_reference(void);
+	~c_auto_tag_reference(void);
+};
+
 /* Goes over the fields of one element of a block, without the blocks below it. */
 class c_tag_field_scanner
 {
@@ -103,11 +111,7 @@ private:
 class recursive_field_finder
 {
 public:
-	recursive_field_finder(array_template<tag_block_definition const *> *blocks, unsigned long const *field_types) :
-		blocks(blocks),
-		field_types(field_types)
-	{
-	}
+	recursive_field_finder(unsigned long const *field_types, array_template<tag_block_definition const *> *blocks);
 
 	void find(tag_field const *fields);
 
@@ -123,10 +127,14 @@ class recursive_field_iterator
 {
 public:
 	recursive_field_iterator(long tag_index);
+	recursive_field_iterator(tag_field *fields, void *address);
 
 	void add_scan_type(short type);
+	void add_all_scan_types(void);
 	bool next(void);
 	tag_field_scan_state &get(void);
+	tag_field_scan_state *get_parent(void);
+	tag_field_scan_state *get_parent(tag_field_scan_state *state);
 
 private:
 	void initialize(tag_field *fields, void *address);
@@ -138,5 +146,10 @@ private:
 	bool blocks_found;
 	long top;
 };
+
+/* ---------- prototypes */
+
+/* with the largest elements of all blocks below */
+long tag_block_get_max_element_size(tag_block_definition const *definition);
 
 #endif // __TAG_HELPERS_H__

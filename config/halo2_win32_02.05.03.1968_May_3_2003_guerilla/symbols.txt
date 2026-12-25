@@ -12934,3 +12934,14 @@ _k_full_circle = 0x008DDC5C shader_template_interface.obj size:0x4
 _k_half_circle = 0x008DDC60 shader_template_interface.obj size:0x4
 _k_quarter_circle = 0x008DDC64 shader_template_interface.obj size:0x4
 _k_eighth_circle = 0x008DDC68 shader_template_interface.obj size:0x4
+# sound_remote.obj
+_start_sound_command_packet_definition_fields = 0x007B6C10 sound_remote.obj size:0x28
+_start_sound_command_packet_definition = 0x007B6C38 sound_remote.obj size:0x14
+_stop_sound_command_packet_definition_fields = 0x007B6C4C sound_remote.obj size:0x20
+_stop_sound_command_packet_definition = 0x007B6C6C sound_remote.obj size:0x14
+_set_scale_sound_command_packet_definition_fields = 0x007B6C80 sound_remote.obj size:0x28
+_set_scale_sound_command_packet_definition = 0x007B6CA8 sound_remote.obj size:0x14
+_set_alternate_sound_command_packet_definition_fields = 0x007B6CBC sound_remote.obj size:0x34
+_set_alternate_sound_command_packet_definition = 0x007B6CF0 sound_remote.obj size:0x14
+_remote_sound_command_packets_group_packets = 0x007B6D04 sound_remote.obj size:0x20
+_remote_sound_command_packets_group = 0x007B6D24 sound_remote.obj size:0x14

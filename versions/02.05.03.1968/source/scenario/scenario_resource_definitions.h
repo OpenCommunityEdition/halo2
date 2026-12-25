@@ -42,16 +42,38 @@ struct scenario_resources_definition
 	tag_block ai_resources;                       /* tag_reference 'ai**', by scenario_ai_resource_type */
 };
 
+/* a copy of a scenario's resources, to restore them later */
+struct s_scenario_split_resource_state
+{
+	tag_block resources;                          /* scenario_resources_definition */
+};
+
 /* ---------- prototypes */
 
 void scenario_resources_initialize(void);
+bool tag_is_scenario_resource(long tag_index);
 char const *scenario_get_scenario_resource_name(scenario_resource_type type);
+scenario_ai_resource_type scenario_get_active_ai_type(void);
+char const *scenario_get_ai_type_name(scenario_ai_resource_type type);
+bool scenario_unsplit_resources(long scenario_index);
+bool scenario_has_split_resources(long scenario_index);
 bool scenario_has_split_scenario_resources(long scenario_index);
 bool scenario_has_split_hs_source(long scenario_index);
 bool scenario_has_split_ai_resources(long scenario_index);
+bool scenario_resource_make_valid_for_scenario(long scenario_index);
+void scenario_initialize_resource_state(s_scenario_split_resource_state *state);
+void scenario_save_resource_state(long scenario_index, s_scenario_split_resource_state *state);
+void scenario_restore_resource_state(long scenario_index, s_scenario_split_resource_state const *state);
+void scenario_destroy_resource_state(s_scenario_split_resource_state *state);
 bool scenario_load_scenario_resources_for_editing(long scenario_index);
 bool scenario_merge_scenario_resources(long scenario_index);
 bool scenario_merge_hs_source(long scenario_index);
+bool scenario_unsplit_hs_source(long scenario_index);
+bool scenario_add_hs_source(long scenario_index, char const *name);
+bool scenario_rebuild_hs_source(long scenario_index);
+bool scenario_split_hs_source(long scenario_index);
+bool scenario_save_ai_resource(long scenario_index, scenario_ai_resource_type type);
+bool scenario_split_ai_resources(long scenario_index, scenario_ai_resource_type type);
 bool scenario_merge_ai_resources(long scenario_index, bool for_editing);
 bool scenario_active_ai_resource_editable(long scenario_index);
 bool scenario_set_active_ai_resource(long scenario_index, scenario_ai_resource_type type);

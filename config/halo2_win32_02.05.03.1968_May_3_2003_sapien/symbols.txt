@@ -14262,3 +14262,14 @@ _k_eighth_circle = 0x0089F0D4 generic_scenario_object_pickers.obj size:0x4
 # node_information_data.obj
 ??_R2?$counted_base_impl@PAVfield_information_extractor@@U?$checked_deleter@Vfield_information_extractor@@@boost@@@detail@boost@@8 = 0x007E7A14 node_information_data.obj size:0x9
 ??_R0?AV?$counted_base_impl@PAVfield_information_extractor@@U?$checked_deleter@Vfield_information_extractor@@@boost@@@detail@boost@@@8 = 0x00805338 node_information_data.obj size:0x89
+# sound_remote.obj
+_start_sound_command_packet_definition_fields = 0x0087B214 sound_remote.obj size:0x28
+_start_sound_command_packet_definition = 0x0087B23C sound_remote.obj size:0x14
+_stop_sound_command_packet_definition_fields = 0x0087B250 sound_remote.obj size:0x20
+_stop_sound_command_packet_definition = 0x0087B270 sound_remote.obj size:0x14
+_set_scale_sound_command_packet_definition_fields = 0x0087B284 sound_remote.obj size:0x28
+_set_scale_sound_command_packet_definition = 0x0087B2AC sound_remote.obj size:0x14
+_set_alternate_sound_command_packet_definition_fields = 0x0087B2C0 sound_remote.obj size:0x34
+_set_alternate_sound_command_packet_definition = 0x0087B2F4 sound_remote.obj size:0x14
+_remote_sound_command_packets_group_packets = 0x0087B308 sound_remote.obj size:0x20
+_remote_sound_command_packets_group = 0x0087B328 sound_remote.obj size:0x14

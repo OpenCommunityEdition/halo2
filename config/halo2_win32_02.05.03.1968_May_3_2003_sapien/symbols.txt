@@ -13277,3 +13277,31 @@ _k_eighth_circle = 0x0089EDB4 recorded_animation_compress.obj size:0x4
 ??_R2scenario_datum_update_handler@@8 = 0x007E8E94 scenario_datum_edit_handler.obj size:0xD
 ??_R0?AVscenario_datum_update_handler@@@8 = 0x00807670 scenario_datum_edit_handler.obj size:0x2C
 ?handlers@?1??update_handler_list@?$self_registered_handler_list@V?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@@SAABV?$set@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@U?$less@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@std@@V?$allocator@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@3@@std@@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@_N@Z@4V34@A = 0x008A1D00 scenario_datum_edit_handler.obj size:0xC
+
+# block_node_information_factory.obj
+??_7block_node_information_factory@@6B@ = 0x00714158 block_node_information_factory.obj size:0x18
+??_R2block_node_information_factory@@8 = 0x007E7710 block_node_information_factory.obj size:0x19
+??_R2?$counted_base_impl@PAVgeneric_node_information_facade@@U?$checked_deleter@Vgeneric_node_information_facade@@@boost@@@detail@boost@@8 = 0x007E7768 block_node_information_factory.obj size:0x9
+??_R0?AUnode_information_constant_data@@@8 = 0x00804F24 block_node_information_factory.obj size:0x2D
+??_R0?AUnode_factory_initialization_data@@@8 = 0x00804F54 block_node_information_factory.obj size:0x2F
+??_R0?AVnode_information_factory@@@8 = 0x00804F84 block_node_information_factory.obj size:0x27
+??_R0?AVgeneric_node_information_factory@@@8 = 0x00804FD8 block_node_information_factory.obj size:0x2F
+??_R0?AVblock_node_information_factory@@@8 = 0x00805008 block_node_information_factory.obj size:0x2D
+??_R0?AV?$counted_base_impl@PAVgeneric_node_information_facade@@U?$checked_deleter@Vgeneric_node_information_facade@@@boost@@@detail@boost@@@8 = 0x00805038 block_node_information_factory.obj size:0x91
+
+# editor_facade_ui.obj
+_k_2pi = 0x007127E4 editor_facade_ui.obj size:0x4
+_k_pi = 0x007127E8 editor_facade_ui.obj size:0x4
+_k_half_pi = 0x007127EC editor_facade_ui.obj size:0x4
+_k_quarter_pi = 0x007127F0 editor_facade_ui.obj size:0x4
+_k_one_over_root2 = 0x007127F4 editor_facade_ui.obj size:0x4
+_k_cosine30 = 0x007127F8 editor_facade_ui.obj size:0x4
+_k_sine30 = 0x007127FC editor_facade_ui.obj size:0x4
+_k_cosine45 = 0x0089F94C editor_facade_ui.obj size:0x4
+_k_sine45 = 0x0089F950 editor_facade_ui.obj size:0x4
+_k_cosine60 = 0x0089F954 editor_facade_ui.obj size:0x4
+_k_sine60 = 0x0089F958 editor_facade_ui.obj size:0x4
+_k_full_circle = 0x0089F95C editor_facade_ui.obj size:0x4
+_k_half_circle = 0x0089F960 editor_facade_ui.obj size:0x4
+_k_quarter_circle = 0x0089F964 editor_facade_ui.obj size:0x4
+_k_eighth_circle = 0x0089F968 editor_facade_ui.obj size:0x4

@@ -40,9 +40,12 @@ void bit_vector::toggle_range(long first_index, long last_index)
 	match_assert(THIS_FILE, 265, first_bit<=last_bit);
 	match_assert(THIS_FILE, 267, first_long<=last_long);
 
-	for (long index = first_long - (last_bit > 0); index < last_long - (last_bit > 0); index++)
+	long last_full_long = last_long - (last_bit > 0);
+	long long_count = last_long - first_long;
+
+	while (long_count-- > 0)
 	{
-		elements[index] = ~elements[index];
+		elements[last_full_long - long_count - 1] = ~elements[last_full_long - long_count - 1];
 	}
 
 	if (first_long == last_long)
@@ -167,48 +170,45 @@ bool bit_vector::toggle_flag(long index)
 
 long bit_vector::next_set_flag(long index) const
 {
-	long next_index = index;
+	index = index == NONE ? 0 : index + 1;
 
-	if (next_index == NONE)
+	for (; index < count; index++)
 	{
-		next_index = 0;
-	}
-	else
-	{
-		next_index++;
-	}
-
-	for (; next_index < count; next_index++)
-	{
-		if (get_flag(next_index))
+		if (get_flag(index))
 		{
 			break;
 		}
 	}
 
-	return next_index == count ? NONE : next_index;
+	if (index == count)
+	{
+		index = NONE;
+	}
+
+	return index;
 }
 
 long bit_vector::prev_set_flag(long index) const
 {
-	long prev_index = index == NONE ? count : index;
+	index = index == NONE ? count - 1 : index - 1;
 
-	for (prev_index--; prev_index >= 0; prev_index--)
+	for (; index >= 0; index--)
 	{
-		if (get_flag(prev_index))
+		if (get_flag(index))
 		{
 			break;
 		}
 	}
 
-	return prev_index;
+	return index;
 }
 
 long bit_vector::set_flag_count() const
 {
+	long index = NONE;
 	long flag_count = 0;
 
-	for (long index = next_set_flag(NONE); index != NONE; index = next_set_flag(index))
+	while ((index = next_set_flag(index)) != NONE)
 	{
 		flag_count++;
 	}

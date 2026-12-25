@@ -29,75 +29,87 @@ connected_point_welder::~connected_point_welder(void)
 {
 }
 
-bool connected_point_welder::weld(real position_tolerance, real node_weight_tolerance)
+bool connected_point_welder::weld(real precise_position_tolerance, real coarse_position_tolerance, real node_weight_tolerance)
 {
 	bool success = true;
 	unsigned long smallest_real = 1;
-	long pass;
+	long pass = 0;
+	long precision;
 
-	match_assert(THIS_FILE, 83, position_tolerance>=0.0f);
-	match_assert(THIS_FILE, 84, node_weight_tolerance>=0.0f);
+	match_assert(THIS_FILE, 80, precise_position_tolerance>=0.0f);
+	match_assert(THIS_FILE, 81, coarse_position_tolerance>=0.0f);
+	match_assert(THIS_FILE, 82, node_weight_tolerance>=0.0f);
 
-	position_epsilon = MAX(*(real *)&smallest_real, position_tolerance);
-	position_epsilon_squared = MAX(*(real *)&smallest_real, position_tolerance * position_tolerance);
-	node_weight_epsilon = MAX(*(real *)&smallest_real, node_weight_tolerance);
-
-	for (pass = 0; success && pass < MAXIMUM_CONNECTED_POINT_WELDER_PASSES; pass++)
+	for (precision = 0; precision < NUMBER_OF_CONNECTED_POINT_WELDER_PRECISIONS; precision++)
 	{
-		begin(pass);
+		bool nothing_to_weld = false;
+		real position_tolerance = precision == _connected_point_welder_precision_precise ? precise_position_tolerance : coarse_position_tolerance;
 
-		diagnostics[pass].position_tolerance = position_tolerance;
-		diagnostics[pass].node_weight_tolerance = node_weight_tolerance;
-		diagnostics[pass].initial_point_count = geometry->points.count;
-		diagnostics[pass].initial_vertex_count = geometry->vertices.count;
-		diagnostics[pass].initial_edge_count = geometry->edges.count;
-		diagnostics[pass].initial_triangle_count = geometry->triangles.count;
+		position_epsilon = MAX(*(real *)&smallest_real, position_tolerance);
+		position_epsilon_squared = MAX(*(real *)&smallest_real, position_tolerance * position_tolerance);
+		node_weight_epsilon = MAX(*(real *)&smallest_real, node_weight_tolerance);
+		precise_points_only = precision == _connected_point_welder_precision_precise;
 
-		if (geometry->points.count > 0)
+		for (; success && pass < MAXIMUM_CONNECTED_POINT_WELDER_PASSES; pass++)
 		{
-			build_points();
-			build_slice_groups();
+			begin(pass);
 
-			progress_new("sorting point references");
-			point_references.sort(compare_point_references_by_slice_index, this);
-			progress_done();
+			diagnostics[pass].position_tolerance = position_epsilon;
+			diagnostics[pass].node_weight_tolerance = node_weight_tolerance;
+			diagnostics[pass].initial_point_count = geometry->points.count;
+			diagnostics[pass].initial_vertex_count = geometry->vertices.count;
+			diagnostics[pass].initial_edge_count = geometry->edges.count;
+			diagnostics[pass].initial_triangle_count = geometry->triangles.count;
 
-			build_point_groups();
-			build_point_group_neighbor_connectivity();
+			if (build_points())
+			{
+				build_slice_groups();
 
-			point_slice_groups[_x].clear();
-			point_slice_groups[_y].clear();
-			point_slice_groups[_z].clear();
+				progress_new("sorting point references");
+				point_references.sort(compare_point_references_by_slice_index, this);
+				progress_done();
 
-			build_point_references();
-			build_point_neighborhoods();
-			weld_point_positions();
-			weld_point_skinning();
-			weld_points();
+				build_point_groups();
+				build_point_group_neighbor_connectivity();
 
-			point_groups.clear();
-			point_references.clear();
-			point_neighborhoods.clear();
+				point_slice_groups[_x].clear();
+				point_slice_groups[_y].clear();
+				point_slice_groups[_z].clear();
+
+				build_point_references();
+				build_point_neighborhoods();
+				weld_point_positions();
+				weld_point_skinning();
+				weld_points();
+
+				point_groups.clear();
+				point_references.clear();
+				point_neighborhoods.clear();
+			}
+			else
+			{
+				nothing_to_weld = true;
+			}
+
+			end();
+
+			if (diagnostics[pass].points_welded_count == 0)
+			{
+				if (!nothing_to_weld)
+				{
+					match_assert(THIS_FILE, 152, check_triangles());
+				}
+
+				break;
+			}
+
+			if (pass == MAXIMUM_CONNECTED_POINT_WELDER_PASSES - 1)
+			{
+				match_report_error(THIS_FILE, 163)(errors, "unable to weld points", "points still not welded after maximum number of passes (%d)", MAXIMUM_CONNECTED_POINT_WELDER_PASSES);
+				error(_error_silent, "### FATAL ERROR unable to weld points, aborting import");
+				success = false;
+			}
 		}
-
-		end();
-
-		if (diagnostics[current_pass].points_welded_count == 0)
-		{
-			break;
-		}
-
-		if (current_pass == MAXIMUM_CONNECTED_POINT_WELDER_PASSES - 1)
-		{
-			match_report_error(THIS_FILE, 137)(errors, "unable to weld points", "points still not welded after maximum number of passes (%d)", MAXIMUM_CONNECTED_POINT_WELDER_PASSES);
-			error(_error_silent, "### FATAL ERROR unable to weld points, aborting import");
-			success = false;
-		}
-	}
-
-	if (success)
-	{
-		match_assert(THIS_FILE, 147, check_triangles());
 	}
 
 	return success;
@@ -105,13 +117,13 @@ bool connected_point_welder::weld(real position_tolerance, real node_weight_tole
 
 void connected_point_welder::begin(long current_pass)
 {
-	match_assert(THIS_FILE, 158, geometry);
+	match_assert(THIS_FILE, 181, geometry);
 
-	match_assert(THIS_FILE, 160, TEST_FLAG(geometry->status_flags, _connected_geometry_status_built_geometry_bit));
+	match_assert(THIS_FILE, 183, TEST_BIT(geometry->status_flags, _connected_geometry_status_built_geometry_bit));
 
-	match_assert(THIS_FILE, 162, !TEST_FLAG(geometry->status_flags, _connected_geometry_status_built_edges_bit));
+	match_assert(THIS_FILE, 185, !TEST_BIT(geometry->status_flags, _connected_geometry_status_built_edges_bit));
 
-	match_assert(THIS_FILE, 164, current_pass>=0 && current_pass<MAXIMUM_CONNECTED_POINT_WELDER_PASSES);
+	match_assert(THIS_FILE, 187, current_pass>=0 && current_pass<MAXIMUM_CONNECTED_POINT_WELDER_PASSES);
 
 	this->current_pass = current_pass;
 	geometry->remove_section_status_relation(
@@ -124,24 +136,43 @@ void connected_point_welder::begin(long current_pass)
 	csmemset(&diagnostics[current_pass], 0, sizeof(diagnostics[current_pass]));
 }
 
-void connected_point_welder::build_points(void)
+bool connected_point_welder::build_points(void)
 {
+	long precise_point_count = 0;
 	long point_index;
 
 	progress_new("setting up point references");
 
-	point_references.resize_fill(geometry->points.count, NONE);
+	point_references.clear();
 
 	for (point_index = 0; point_index < geometry->points.count; point_index++)
 	{
-		point_reference *reference = point_references.get_element(point_index);
+		connected_point const *point = geometry->points.get_element(point_index);
 
 		progress_update(point_index, geometry->points.count);
 
-		reference->point_index = point_index;
+		if (point->precise)
+		{
+			precise_point_count++;
+		}
+
+		if (!point->precise || precise_points_only)
+		{
+			point_reference *reference = point_references.get_new_element();
+
+			csmemset(reference, NONE, sizeof(*reference));
+			reference->point_index = point_index;
+		}
 	}
 
 	progress_done();
+
+	if (precise_points_only && precise_point_count == 0)
+	{
+		point_references.clear();
+	}
+
+	return point_references.count != 0;
 }
 
 void connected_point_welder::build_slice_groups(void)
@@ -173,8 +204,8 @@ void connected_point_welder::build_slice_groups(void)
 				slice_point_counts.new_element() = 0;
 			}
 
-			match_assert(THIS_FILE, 234, position->n[axis]>=slice->range_min);
-			match_assert(THIS_FILE, 235, reference->slice_indices[axis]==NONE);
+			match_assert(THIS_FILE, 297, position->n[axis]>=slice->range_min);
+			match_assert(THIS_FILE, 298, reference->slice_indices[axis]==NONE);
 
 			slice->range_max = position->n[axis];
 			reference->slice_indices[axis] = slice_index;
@@ -186,15 +217,15 @@ void connected_point_welder::build_slice_groups(void)
 			point_slice_group const *this_slice = point_slice_groups[axis].get_element(slice_index);
 			long point_count;
 
-			match_assert(THIS_FILE, 250, this_slice->range_max - this_slice->range_min>=0.0f);
-			match_assert(THIS_FILE, 251, this_slice->range_max - this_slice->range_min<position_epsilon);
+			match_assert(THIS_FILE, 313, this_slice->range_max - this_slice->range_min>=0.0f);
+			match_assert(THIS_FILE, 314, this_slice->range_max - this_slice->range_min<position_epsilon);
 
 			if (slice_index > 0)
 			{
 				point_slice_group const *prev_slice = point_slice_groups[axis].get_element(slice_index - 1);
 
-				match_assert(THIS_FILE, 259, this_slice->range_min - prev_slice->range_max>0.0f);
-				match_assert(THIS_FILE, 260, this_slice->range_min - prev_slice->range_min>=position_epsilon);
+				match_assert(THIS_FILE, 322, this_slice->range_min - prev_slice->range_max>0.0f);
+				match_assert(THIS_FILE, 323, this_slice->range_min - prev_slice->range_min>=position_epsilon);
 			}
 
 			point_count = *slice_point_counts.get_element(slice_index);
@@ -226,9 +257,9 @@ void connected_point_welder::build_point_groups(void)
 		{
 			group = point_groups.get_new_element();
 
-			match_assert(THIS_FILE, 354, this_reference->slice_indices[_x]>=0 && this_reference->slice_indices[_x]<point_slice_groups[_x].count);
-			match_assert(THIS_FILE, 355, this_reference->slice_indices[_y]>=0 && this_reference->slice_indices[_y]<point_slice_groups[_y].count);
-			match_assert(THIS_FILE, 356, this_reference->slice_indices[_z]>=0 && this_reference->slice_indices[_z]<point_slice_groups[_z].count);
+			match_assert(THIS_FILE, 417, this_reference->slice_indices[_x]>=0 && this_reference->slice_indices[_x]<point_slice_groups[_x].count);
+			match_assert(THIS_FILE, 418, this_reference->slice_indices[_y]>=0 && this_reference->slice_indices[_y]<point_slice_groups[_y].count);
+			match_assert(THIS_FILE, 419, this_reference->slice_indices[_z]>=0 && this_reference->slice_indices[_z]<point_slice_groups[_z].count);
 
 			group->slice_indices[_x] = this_reference->slice_indices[_x];
 			group->slice_indices[_y] = this_reference->slice_indices[_y];
@@ -247,9 +278,9 @@ void connected_point_welder::build_point_groups(void)
 			group->bounds.z1 = MAX(position->z, group->bounds.z1);
 		}
 
-		match_assert(THIS_FILE, 374, group->bounds.x1 - group->bounds.x0>=0.0f && group->bounds.x1 - group->bounds.x0<position_epsilon);
-		match_assert(THIS_FILE, 375, group->bounds.y1 - group->bounds.y0>=0.0f && group->bounds.y1 - group->bounds.y0<position_epsilon);
-		match_assert(THIS_FILE, 376, group->bounds.z1 - group->bounds.z0>=0.0f && group->bounds.z1 - group->bounds.z0<position_epsilon);
+		match_assert(THIS_FILE, 437, group->bounds.x1 - group->bounds.x0>=0.0f && group->bounds.x1 - group->bounds.x0<position_epsilon);
+		match_assert(THIS_FILE, 438, group->bounds.y1 - group->bounds.y0>=0.0f && group->bounds.y1 - group->bounds.y0<position_epsilon);
+		match_assert(THIS_FILE, 439, group->bounds.z1 - group->bounds.z0>=0.0f && group->bounds.z1 - group->bounds.z0<position_epsilon);
 
 		match_assert(THIS_FILE, 379, group->bounds.x0>=point_slice_groups[_x].get_element(group->slice_indices[_x])->range_min && group->bounds.x1<=point_slice_groups[_x].get_element(group->slice_indices[_x])->range_max);
 		match_assert(THIS_FILE, 380, group->bounds.y0>=point_slice_groups[_y].get_element(group->slice_indices[_y])->range_min && group->bounds.y1<=point_slice_groups[_y].get_element(group->slice_indices[_y])->range_max);
@@ -323,9 +354,9 @@ void connected_point_welder::build_point_group_neighbor_connectivity(void)
 									{
 										point_group const *neighbor_group = point_groups.get_element(neighbor_group_index);
 
-										match_assert(THIS_FILE, 559, neighbor_group->slice_indices[_x]==slice_indices[_x]);
-										match_assert(THIS_FILE, 560, neighbor_group->slice_indices[_y]==slice_indices[_y]);
-										match_assert(THIS_FILE, 561, neighbor_group->slice_indices[_z]==slice_indices[_z]);
+										match_assert(THIS_FILE, 622, neighbor_group->slice_indices[_x]==slice_indices[_x]);
+										match_assert(THIS_FILE, 623, neighbor_group->slice_indices[_y]==slice_indices[_y]);
+										match_assert(THIS_FILE, 624, neighbor_group->slice_indices[_z]==slice_indices[_z]);
 
 										if (neighbor_group->bounds.x0 - group->bounds.x1 < position_epsilon &&
 											group->bounds.x0 - neighbor_group->bounds.x1 < position_epsilon &&
@@ -349,7 +380,7 @@ void connected_point_welder::build_point_group_neighbor_connectivity(void)
 			}
 		}
 
-		match_assert(THIS_FILE, 583, neighbor_group_count>=1 && neighbor_group_count<3*3*3);
+		match_assert(THIS_FILE, 646, neighbor_group_count>=1 && neighbor_group_count<3*3*3);
 
 		group->neighbor_group_indices.resize(neighbor_group_count);
 
@@ -381,8 +412,8 @@ void connected_point_welder::build_point_references(void)
 		{
 			point_reference *reference = point_references.get_element(*group->point_reference_indices.get_element(i));
 
-			match_assert(THIS_FILE, 674, reference->group_index==NONE);
-			match_assert(THIS_FILE, 675, reference->neighborhood_index==NONE);
+			match_assert(THIS_FILE, 737, reference->group_index==NONE);
+			match_assert(THIS_FILE, 738, reference->neighborhood_index==NONE);
 
 			reference->group_index = group_index;
 		}
@@ -419,7 +450,7 @@ void connected_point_welder::build_point_neighborhoods(void)
 				point_group const *group = point_groups.get_element(reference2->group_index);
 				long j;
 
-				match_assert(THIS_FILE, 736, reference2->neighborhood_index==neighborhood_index);
+				match_assert(THIS_FILE, 799, reference2->neighborhood_index==neighborhood_index);
 
 				for (j = 0; j < group->neighbor_group_indices.count; j++)
 				{
@@ -440,7 +471,7 @@ void connected_point_welder::build_point_neighborhoods(void)
 							}
 							else
 							{
-								match_assert(THIS_FILE, 759, neighbor_reference->neighborhood_index==neighborhood_index);
+								match_assert(THIS_FILE, 822, neighbor_reference->neighborhood_index==neighborhood_index);
 							}
 						}
 					}
@@ -468,7 +499,7 @@ void connected_point_welder::weld_point_positions(void)
 
 		progress_update(neighborhood_index, point_neighborhoods.count);
 
-		match_assert(THIS_FILE, 832, neighborhood->point_reference_indices.count>0);
+		match_assert(THIS_FILE, 895, neighborhood->point_reference_indices.count>0);
 
 		for (i = 0; i < neighborhood->point_reference_indices.count; i++)
 		{
@@ -546,7 +577,7 @@ void connected_point_welder::weld_point_positions(void)
 						{
 							long subneighborhood_index2 = *subneighborhood_indices.get_element(point_index2);
 
-							match_assert(THIS_FILE, 914, subneighborhood_index2==NONE);
+							match_assert(THIS_FILE, 977, subneighborhood_index2==NONE);
 
 							*subneighborhood_indices.get_element(point_index2) = subneighborhood_index;
 							subneighborhood_point_count++;
@@ -558,7 +589,7 @@ void connected_point_welder::weld_point_positions(void)
 				}
 			}
 
-			match_assert(THIS_FILE, 925, subneighborhood_count>0 && subneighborhood_count<=neighborhood->point_reference_indices.count);
+			match_assert(THIS_FILE, 988, subneighborhood_count>0 && subneighborhood_count<=neighborhood->point_reference_indices.count);
 
 			diagnostics[current_pass].subneighborhood_count += subneighborhood_count;
 			diagnostics[current_pass].nontrivial_neighborhood_count += subneighborhood_count > 1;
@@ -587,7 +618,7 @@ void connected_point_welder::weld_point_skinning(void)
 
 			progress_update(neighborhood_index, point_neighborhoods.count);
 
-			match_assert(THIS_FILE, 960, neighborhood->point_reference_indices.count>0);
+			match_assert(THIS_FILE, 1023, neighborhood->point_reference_indices.count>0);
 
 			point_indices.resize(neighborhood->point_reference_indices.count);
 
@@ -644,7 +675,7 @@ void connected_point_welder::weld_points(void)
 
 void connected_point_welder::end(void)
 {
-	match_assert(THIS_FILE, 1036, geometry);
+	match_assert(THIS_FILE, 1099, geometry);
 
 	SET_FLAG(geometry->status_flags, _connected_geometry_status_welded_points_bit, true);
 
@@ -663,8 +694,8 @@ bool connected_point_welder::check_triangles(void)
 {
 	long triangle_index;
 
-	match_assert(THIS_FILE, 1058, geometry);
-	match_assert(THIS_FILE, 1059, TEST_FLAG(geometry->status_flags, _connected_geometry_status_welded_points_bit));
+	match_assert(THIS_FILE, 1121, geometry);
+	match_assert(THIS_FILE, 1122, TEST_BIT(geometry->status_flags, _connected_geometry_status_welded_points_bit));
 
 	for (triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 	{
@@ -675,8 +706,13 @@ bool connected_point_welder::check_triangles(void)
 		{
 			connected_vertex const *vertex1 = geometry->vertices.get_element(triangle->vertex_indices[edge_num]);
 			connected_vertex const *vertex2 = geometry->vertices.get_element(triangle->vertex_indices[(edge_num + 1) % k_vertices_per_triangle_count]);
+			connected_point const *point1 = geometry->points.get_element(vertex1->point_index);
+			connected_point const *point2 = geometry->points.get_element(vertex2->point_index);
 
-			match_assert(THIS_FILE, 1071, !points_are_within_epsilon(vertex1->point_index, vertex2->point_index));
+			if (precise_points_only || (!point1->precise && !point2->precise))
+			{
+				match_assert(THIS_FILE, 1143, !points_are_within_epsilon(vertex1->point_index, vertex2->point_index));
+			}
 		}
 	}
 
@@ -687,8 +723,8 @@ void connected_point_welder::print_diagnostics(void)
 {
 	char const *pass_names[MAXIMUM_CONNECTED_POINT_WELDER_PASSES] = {"first", "second", "third"};
 
-	match_assert(THIS_FILE, 1089, geometry);
-	match_assert(THIS_FILE, 1090, TEST_FLAG(geometry->status_flags, _connected_geometry_status_welded_points_bit));
+	match_assert(THIS_FILE, 1162, geometry);
+	match_assert(THIS_FILE, 1163, TEST_BIT(geometry->status_flags, _connected_geometry_status_welded_points_bit));
 
 	printf(
 		"point welder diagnostics (%s pass):\r\n"
@@ -785,7 +821,7 @@ bool connected_point_welder::compare_point_references_by_position_component(poin
 	connected_point const *point_a;
 	connected_point const *point_b;
 
-	match_assert(THIS_FILE, 1226, _this);
+	match_assert(THIS_FILE, 1299, _this);
 
 	point_a = _this->geometry->points.get_element(a->point_index);
 	point_b = _this->geometry->points.get_element(b->point_index);

@@ -14,6 +14,13 @@ enum
 	MAXIMUM_CONNECTED_POINT_WELDER_PASSES = 10
 };
 
+enum
+{
+	_connected_point_welder_precision_precise = 0,
+	_connected_point_welder_precision_coarse,
+	NUMBER_OF_CONNECTED_POINT_WELDER_PRECISIONS
+};
+
 /* ---------- types */
 
 struct connected_point_welder_diagnostics
@@ -77,11 +84,11 @@ public:
 	connected_point_welder(connected_geometry *geometry, error_report_state *errors);
 	~connected_point_welder(void);
 
-	bool weld(real position_tolerance, real node_weight_tolerance);
+	bool weld(real precise_position_tolerance, real coarse_position_tolerance, real node_weight_tolerance);
 
 private:
 	void begin(long pass);
-	void build_points(void);
+	bool build_points(void);
 	void build_slice_groups(void);
 	void build_point_groups(void);
 	void build_point_group_neighbor_connectivity(void);
@@ -115,6 +122,7 @@ private:
 	real position_epsilon;
 	real position_epsilon_squared;
 	real node_weight_epsilon;
+	bool precise_points_only;
 };
 
 #endif // __CONNECTED_GEOMETRY_POINT_WELDER_H__

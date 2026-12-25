@@ -81,10 +81,15 @@ enum
 	_connected_geometry_process_weld_vertices_bit,
 	_connected_geometry_process_build_tangent_space_bit,
 	_connected_geometry_process_build_edges_bit,
+	_connected_geometry_process_check_edges_bit, /* guessed: the third argument of the edge builder */
 	_connected_geometry_process_remove_seam_sealers_bit,
 	_connected_geometry_process_remove_degenerate_triangles_bit,
 	_connected_geometry_process_build_breakable_surfaces_bit,
 	_connected_geometry_process_build_planes_bit,
+	_connected_geometry_process_build_conveyor_surfaces_bit,
+	_connected_geometry_process_compute_world_bounds_bit,
+	_connected_geometry_process_reapply_geometry_classifications_bit,
+	_connected_geometry_process_report_degenerate_triangles_bit,
 	NUMBER_OF_CONNECTED_GEOMETRY_PROCESS_FLAGS
 };
 
@@ -128,7 +133,9 @@ enum
 	_connected_geometry_status_removed_seam_sealers_bit,
 	_connected_geometry_status_built_breakable_surfaces_bit,
 	_connected_geometry_status_built_planes_bit,
+	_connected_geometry_status_built_conveyor_surfaces_bit,
 	_connected_geometry_status_built_world_bounds_bit,
+	_connected_geometry_status_unknown27_bit,
 	_connected_geometry_status_validated_shaders_bit,
 	_connected_geometry_status_built_clusters_bit,
 	_connected_geometry_status_separated_sky_bit,
@@ -152,11 +159,15 @@ enum
 	_connected_material_structure_bit = 0,
 	_connected_material_has_shader_bit,
 	_connected_material_collision_bsp_bit,
+	_connected_material_unknown3_bit,
+	_connected_material_unknown4_bit,
+	_connected_material_unknown5_bit,
 	_connected_material_render_bit,
 	_connected_material_render_visible_bit,
 	_connected_material_render_two_sided_bit,
 	_connected_material_render_shadow_casting_bit,
 	_connected_material_render_transparent_bit,
+	_connected_material_render_unknown11_bit,
 	_connected_material_render_decalable_bit,
 	_connected_material_collision_bit,
 	_connected_material_collision_ladder_bit,
@@ -164,8 +175,15 @@ enum
 	_connected_material_collision_breakable_bit,
 	_connected_material_collision_invisible_bit,
 	_connected_material_collision_separate_sides_bit,
-	_connected_material_unused_bit,
+	_connected_material_collision_conveyor_bit,
+	_connected_material_unknown20_bit,
 	_connected_material_portal_deafening_bit,
+
+	/* the order of the flags of a portal in the structure bsp */
+	_connected_material_portal_one_way_bit,
+	_connected_material_portal_door_bit,
+	_connected_material_portal_no_way_bit,
+	_connected_material_portal_one_way_reversed_bit,
 	NUMBER_OF_CONNECTED_MATERIAL_FLAGS
 };
 
@@ -232,7 +250,8 @@ struct connected_geometry_process_parameters
 	unsigned long flags;
 
 	/* welding of points and of vertices */
-	real point_position_tolerance;
+	real point_precise_position_tolerance;
+	real point_coarse_position_tolerance;
 	real point_node_weight_tolerance;
 	real vertex_texcoord_tolerances[2];
 	real vertex_normal_tolerance;
@@ -294,6 +313,9 @@ struct connected_material
 	unsigned long flags;
 	long texcoord_usage;
 	long breakable_surface_index;
+	real_vector3d conveyor_u;
+	real_vector3d conveyor_v;
+	long unknown40;
 	char name[32];
 	long shader_group_tag;
 	char shader_path[256];
@@ -327,6 +349,7 @@ struct connected_node
 struct connected_marker
 {
 	char name[32];
+	char jms_filename[256];
 	long region_index;
 	long permutation_index;
 	long node_index;
@@ -344,6 +367,8 @@ struct connected_environment_object
 	real_orientation orientation;
 	long palette_index;
 	long unique_id;
+	long object_definition_tag;
+	char object_name[32];
 };
 
 struct connected_point
@@ -352,14 +377,15 @@ struct connected_point
 	real_point3d position;
 	long node_indices[MAXIMUM_NODE_INDICES_PER_CONNECTED_POINT];
 	real node_weights[MAXIMUM_NODE_INDICES_PER_CONNECTED_POINT];
+	bool precise;
 	array_template<long> associated_vertex_indices;
 	array_template<long> adjacent_edge_designators; /* POINT_EDGE_DESIGNATOR */
 };
 
 struct connected_vertex_tangent_space
 {
-	long tangent_vertex_index;
-	long binormal_vertex_index;
+	long tangent_space_type;
+	long texcoord_index;
 	real_vector3d binormal;
 	real_vector3d tangent;
 };
@@ -370,6 +396,7 @@ struct connected_vertex
 	long material_index;
 	long point_index;
 	real_point2d texcoords[MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX];
+	bool precise;
 	array_template<long> associated_triangle_designators; /* VERTEX_TRIANGLE_DESIGNATOR */
 	real_vector3d normal;
 	connected_vertex_tangent_space tangent_spaces[MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY];
@@ -458,9 +485,10 @@ struct shader_collection
 {
 	char name[32];
 	char directory[256];
-	bool name_required;
-	bool invalid;
-	bool directory_not_found;
+	bool named_collection;
+	bool invalid_directory;
+	bool invalid_directory_warn_on_use;
+	bool index_was_cached;
 	void *tag_file_index;
 };
 
@@ -668,6 +696,7 @@ public:
 	array_template<connected_triangle> triangles;
 	array_template<connected_plane> planes;
 	real_rectangle3d world_bounds;
+	real_orientation orientation_to_model_space;
 
 	/* bit vectors, empty as long as nothing is discarded */
 	array_template<unsigned long> discarded_point_flags;

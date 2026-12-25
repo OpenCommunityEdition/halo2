@@ -119,7 +119,8 @@ struct _vehicle_definition
 	physics_variable_speed slide;
 	real flipping_angular_velocity_min;
 	real flipping_angular_velocity_max;
-	real unknown58;
+	short vehicle_size;
+	short pad1;
 	real unknown5C;
 	real ai_acceleration_scale;
 	real ai_turning_radius;

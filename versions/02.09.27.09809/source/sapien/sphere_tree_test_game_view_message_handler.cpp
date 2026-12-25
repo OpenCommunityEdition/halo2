@@ -12,7 +12,7 @@
 #include "scenario/scenario.h"
 
 #include <algorithm>
-#include <memory>
+#include <boost/scoped_ptr.hpp>
 
 /* ---------- constants */
 
@@ -133,7 +133,7 @@ private:
 	{
 	}
 
-	std::auto_ptr<c_sphere_tree> m_tree;
+	boost::scoped_ptr<c_sphere_tree> m_tree;
 	bool m_failed;
 	real_point3d m_failed_start;
 	real_point3d m_failed_end;
@@ -177,7 +177,7 @@ void c_sphere_tree_test_game_view_message_handler::process_post(game_view_messag
 		break;
 
 	case _game_view_message_render:
-		if (m_tree.get())
+		if (m_tree)
 		{
 			real_rectangle2d const bounds = render.projection.projection_bounds;
 			real_vector3d right;

@@ -6,7 +6,6 @@
 
 #include "cseries/cseries.h"
 #include "math/real_math.h"
-#include "memory/static_arrays.h"
 
 /* ---------- constants */
 
@@ -26,7 +25,7 @@ enum e_director_mode
 	_director_mode_editor,
 	_director_mode_scripted,
 	_director_mode_script_camera_record,
-	k_director_game_modes_count
+	NUMBER_OF_DIRECTOR_GAME_MODES
 };
 
 enum e_seat_state
@@ -37,7 +36,8 @@ enum e_seat_state
 	_exiting_seat
 };
 
-enum e_camera_control_flags
+/* control_bits of director_process_variables */
+enum
 {
 	_camera_control_forward_bit = 0,
 	_camera_control_reverse_bit,
@@ -62,8 +62,6 @@ struct observer_result;
 
 /* ---------- types */
 
-typedef c_flags<e_camera_control_flags, unsigned short, k_number_of_camera_control_flags> c_camera_control_flags;
-
 struct camera_control
 {
 	long user_index;
@@ -72,12 +70,6 @@ struct camera_control
 	real_euler_angles3d facing_delta;
 	real_vector3d position_delta;
 	real wheel_delta;
-
-	/* true in the frame the button of the debug gamepad goes down */
-	bool button_a_pressed;
-	bool button_b_pressed;
-	bool button_x_pressed;
-	bool button_y_pressed;
 };
 
 typedef void (*camera_update_proc)(void *camera, camera_control const *controls, observer_command *result);
@@ -102,15 +94,12 @@ short director_camera_deterministic(long unit_index, real_point3d *position, rea
 short director_desired_perspective(long unit_index, short *seat_state);
 void director_script_camera(bool enabled);
 short director_get_perspective(long user_index);
+void director_choose_game_perspective(long user_index, bool force);
+void director_set_camera(long user_index, camera_update_proc camera_proc, bool interpolate);
 
 /* ---------- globals */
 
 extern bool *director_camera_scripted;
-extern bool debug_camera_director;
-extern bool g_director_persist_camera;
 extern bool director_camera_switch_fast;
-extern observer_result g_debug_camera_director_observer;
-extern char const *k_camera_save_filename;
-extern char const *k_xsync_camera_save_filename;
 
 #endif // __DIRECTOR_H__

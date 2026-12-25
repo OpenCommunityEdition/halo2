@@ -42,7 +42,7 @@ enum e_player_control_action_test_bit
 
 /* ---------- forward declarations */
 
-struct s_unit_camera;
+struct unit_camera;
 
 /* ---------- types */
 
@@ -50,7 +50,7 @@ struct unit_camera_info
 {
 	long unit_index;
 	short seat_index;
-	s_unit_camera *unit_camera;
+	unit_camera *unit_camera;
 	real_point3d unit_origin;
 };
 

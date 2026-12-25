@@ -2641,3 +2641,6 @@ _button_mappings = 0x007FC230 hud_messaging.obj size:0xE
 _dead_timer = 0x007168EC dead_camera.obj size:0x4
 _multiplayer_switch_timer = 0x007168F0 dead_camera.obj size:0x4
 _singleplayer_switch_timer = 0x007168F4 dead_camera.obj size:0x4
+?first_person_camera_for_unit_and_vector@@YAXJPBTreal_vector3d@@PAUobserver_command@@@Z = 0x000A1410 first_person_camera.obj
+?unit_camera_get@@YAPAUunit_camera@@J@Z = 0x001C61C0 following_camera.obj
+?camera_track_splut@@YAXPBUunit_camera@@MPATreal_vector3d@@@Z = 0x001C62A0 following_camera.obj

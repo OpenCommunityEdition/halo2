@@ -53,7 +53,7 @@ static void accumulate_avoidance_force(c_particle const *particle, real avoidanc
 
 extern tag_struct_definition particle_property_scalar_struct_new;
 
-TAG_FLAGS(particle_physics_flags, c_particle_movement_definition::k_flag_count)
+GLOBAL_TAG_FLAGS(particle_physics_flags, c_particle_movement_definition::k_flag_count)
 {
 	"physics",
 	"collide with structure",
@@ -65,7 +65,7 @@ TAG_FLAGS(particle_physics_flags, c_particle_movement_definition::k_flag_count)
 	"wind"
 };
 
-TAG_ENUM(particle_controller_type_enum, c_particle_controller::k_type_count)
+GLOBAL_TAG_ENUM(particle_controller_type_enum, c_particle_controller::k_type_count)
 {
 	"physics",
 	"collider",

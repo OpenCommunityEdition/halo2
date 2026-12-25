@@ -193,6 +193,21 @@ public:
 	void sort_properties(long type);
 
 	static bool postprocess(long tag_index, bool for_editing);
+
+	tag_reference *get_template(void)
+	{
+		return &m_template;
+	}
+
+	unsigned long *get_flags_address(void)
+	{
+		return &m_flags;
+	}
+
+	void set_flags(unsigned long flags)
+	{
+		m_flags = flags;
+	}
 #endif
 
 	unsigned long get_flags(void) const

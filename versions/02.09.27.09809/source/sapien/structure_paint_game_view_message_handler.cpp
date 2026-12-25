@@ -392,7 +392,7 @@ c_structure_painter::~c_structure_painter()
 	{
 		boost::shared_ptr<c_structure_material_canvas> canvas = iterator->second;
 
-		if (canvas)
+		if (canvas.get())
 		{
 			canvas->swap_bitmaps(iterator->first);
 		}
@@ -409,6 +409,42 @@ void c_structure_paint_game_view_message_handler::process_post(game_view_message
 
 	switch (message.type)
 	{
+	case _game_view_message_key_down:
+		switch (message.key)
+		{
+		case 'T':
+			if (editor_is_key_down(VK_CONTROL))
+			{
+				m_painter->save_overlays();
+			}
+			break;
+
+		case 'B':
+		case 'V':
+			switch (message.key)
+			{
+			case 'B':
+				m_pen_width = MIN(m_pen_width + 1, MAXIMUM_STRUCTURE_PAINT_PEN_WIDTH);
+				break;
+
+			case 'V':
+				m_pen_width = MAX(m_pen_width - 1, MINIMUM_STRUCTURE_PAINT_PEN_WIDTH);
+				break;
+
+			default:
+				match_vassert(THIS_FILE, 1046, false, "unreachable");
+				break;
+			}
+
+			if (location.set(message, &material_index, &diffuse_map_index, &m_texcoord) && m_material_index == material_index)
+			{
+				select_material(m_material_index);
+				m_canvas->draw_cursor(&m_texcoord);
+			}
+			break;
+		}
+		break;
+
 	case _game_view_message_left_button_down:
 		m_painting = true;
 
@@ -481,42 +517,6 @@ void c_structure_paint_game_view_message_handler::process_post(game_view_message
 			m_texcoord = texcoord;
 		}
 		break;
-
-	case _game_view_message_key_down:
-		switch (message.key)
-		{
-		case 'T':
-			if (editor_is_key_down(VK_CONTROL))
-			{
-				m_painter->save_overlays();
-			}
-			break;
-
-		case 'B':
-		case 'V':
-			switch (message.key)
-			{
-			case 'B':
-				m_pen_width = MIN(m_pen_width + 1, MAXIMUM_STRUCTURE_PAINT_PEN_WIDTH);
-				break;
-
-			case 'V':
-				m_pen_width = MAX(m_pen_width - 1, MINIMUM_STRUCTURE_PAINT_PEN_WIDTH);
-				break;
-
-			default:
-				match_vassert(THIS_FILE, 1046, false, "unreachable");
-				break;
-			}
-
-			if (location.set(message, &material_index, &diffuse_map_index, &m_texcoord) && m_material_index == material_index)
-			{
-				select_material(m_material_index);
-				m_canvas->draw_cursor(&m_texcoord);
-			}
-			break;
-		}
-		break;
 	}
 }
 
@@ -533,6 +533,7 @@ bool s_structure_paint_location::set(game_view_message const &message, long *mat
 		FLAG(_collision_test_front_facing_surfaces_bit) |
 		FLAG(_collision_test_ignore_two_sided_surfaces_bit) |
 		FLAG(_collision_test_ignore_invisible_surfaces_bit) |
+		FLAG(_collision_test_instanced_geometry_bit) |
 		FLAG(_collision_test_structure_bit), &message.ray_origin, &message.ray_vector, NONE, NONE, &collision))
 	{
 		geometry_lightmap_lookup lookup;
@@ -622,10 +623,10 @@ void c_paint_surface::draw_line(real_point2d const *start, real_point2d const *e
 	bitmap_data const *bitmap = bitmap_group_try_and_get_bitmap(m_tag_index, 0);
 	long width = bitmap_mipmap_get_width(bitmap, 0);
 	long height = bitmap_mipmap_get_height(bitmap, 0);
-	long start_x = (long)(width * start->x);
-	long start_y = (long)(height * start->y);
-	long end_x = (long)(width * end->x);
-	long end_y = (long)(height * end->y);
+	long start_x = real_to_long_round(width * start->x);
+	long start_y = real_to_long_round(height * start->y);
+	long end_x = real_to_long_round(width * end->x);
+	long end_y = real_to_long_round(height * end->y);
 	long wrapped_start_x = (width + start_x % width) % width;
 	long wrapped_start_y = (height + start_y % height) % height;
 	long wrapped_end_x = (width + end_x % width) % width;
@@ -688,8 +689,8 @@ void c_paint_surface::draw_point(real_point2d const *point, COLORREF color, unsi
 	bitmap_data const *bitmap = bitmap_group_try_and_get_bitmap(m_tag_index, 0);
 	long bitmap_width = bitmap_mipmap_get_width(bitmap, 0);
 	long bitmap_height = bitmap_mipmap_get_height(bitmap, 0);
-	long x = (long)(bitmap_width * point->x);
-	long y = (long)(bitmap_height * point->y);
+	long x = real_to_long_round(bitmap_width * point->x);
+	long y = real_to_long_round(bitmap_height * point->y);
 
 	x = (bitmap_width + x % bitmap_width) % bitmap_width;
 	y = (bitmap_height + y % bitmap_height) % bitmap_height;
@@ -733,15 +734,15 @@ void c_structure_painter::save_overlays()
 	s_file_reference file;
 	char *name;
 
-	csstrnzcpy(path, tag_get_name(m_structure_bsp_tag_index), sizeof(path));
+	csstrnzcpy(path, tag_get_name(global_scenario_index), sizeof(path));
 
-	if (PathRemoveFileSpec(path) && (name = strstr(path, "scenarios\\")) != NULL && (name += strlen("scenarios\\")) != NULL && *name)
+	if (PathRemoveFileSpec(path) && (name = strstr(path, "scenarios\\")) != NULL && (name += sizeof("scenarios\\") - 1) != NULL && *name)
 	{
 		csnzprintf(directory, sizeof(directory), "data\\scenarios\\bitmaps\\%s\\overlays", name);
 	}
 	else
 	{
-		csnzprintf(directory, sizeof(directory), "data\\scenarios\\bitmaps\\misc\\%s\\overlays", tag_name_strip_path(tag_get_name(m_structure_bsp_tag_index)));
+		csnzprintf(directory, sizeof(directory), "data\\scenarios\\bitmaps\\misc\\%s\\overlays", tag_name_strip_path(tag_get_name(global_scenario_index)));
 	}
 
 	file_reference_create_from_path(&file, directory, true);
@@ -762,7 +763,7 @@ void c_structure_painter::save_overlays()
 	{
 		boost::shared_ptr<c_structure_material_canvas> canvas = iterator->second;
 
-		if (canvas && canvas->m_modified)
+		if (canvas.get() && canvas->m_modified)
 		{
 			canvas->m_overlay.export_bitmap(directory);
 			canvas->m_modified = false;
@@ -805,7 +806,7 @@ boost::shared_ptr<c_structure_material_canvas> c_structure_painter::get_canvas(l
 	long diffuse_map_index = get_diffuse_map_index(material_index);
 	boost::shared_ptr<c_structure_material_canvas> &canvas = m_canvases[diffuse_map_index];
 
-	if (!canvas)
+	if (!canvas.get())
 	{
 		canvas.reset(c_structure_material_canvas::create(diffuse_map_index));
 		canvas->swap_bitmaps(diffuse_map_index);
@@ -854,7 +855,7 @@ bool c_structure_painter::modified()
 	{
 		boost::shared_ptr<c_structure_material_canvas> canvas = iterator->second;
 
-		if (canvas && canvas->m_modified)
+		if (canvas.get() && canvas->m_modified)
 		{
 			return true;
 		}

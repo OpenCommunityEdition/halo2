@@ -54,7 +54,7 @@ static CAtlString g_source_depot_error;
 /* ---------- classes */
 
 /* what a command writes and asks */
-class ATL_NO_VTABLE c_source_depot_user :
+class c_source_depot_user :
 	public ISDClientUser,
 	public ISDInputUser,
 	public ISDActionUser,
@@ -148,12 +148,17 @@ public:
 };
 
 /* "dirs": the directories of a directory */
-class ATL_NO_VTABLE c_source_depot_directories_user : public c_source_depot_user
+class c_source_depot_directories_user : public c_source_depot_user
 {
 public:
 	c_source_depot_directories_user() :
 		m_directories(NULL)
 	{
+	}
+
+	void set_directories(array_template<s_source_control_path> *directories)
+	{
+		m_directories = directories;
 	}
 
 	STDMETHOD(OutputStat)(ISDVars *vars)
@@ -172,12 +177,17 @@ public:
 };
 
 /* "fstat": the files of a directory */
-class ATL_NO_VTABLE c_source_depot_files_user : public c_source_depot_user
+class c_source_depot_files_user : public c_source_depot_user
 {
 public:
 	c_source_depot_files_user() :
 		m_files(NULL)
 	{
+	}
+
+	void set_files(array_template<s_source_control_file> *files)
+	{
+		m_files = files;
 	}
 
 	STDMETHOD(OutputStat)(ISDVars *vars)
@@ -199,12 +209,17 @@ public:
 };
 
 /* "fstat": one file */
-class ATL_NO_VTABLE c_source_depot_file_user : public c_source_depot_user
+class c_source_depot_file_user : public c_source_depot_user
 {
 public:
 	c_source_depot_file_user() :
 		m_file(NULL)
 	{
+	}
+
+	void set_file(s_source_control_file *file)
+	{
+		m_file = file;
 	}
 
 	STDMETHOD(OutputStat)(ISDVars *vars)
@@ -221,9 +236,14 @@ public:
 };
 
 /* "print": the contents of a file */
-class ATL_NO_VTABLE c_source_depot_print_user : public c_source_depot_user
+class c_source_depot_print_user : public c_source_depot_user
 {
 public:
+	void set_output(array_template<byte> *output)
+	{
+		m_output = output;
+	}
+
 	STDMETHOD(OutputBinary)(unsigned char const *data, int size)
 	{
 		match_assert(THIS_FILE, 350, m_output);
@@ -236,28 +256,8 @@ public:
 	array_template<byte> *m_output;
 };
 
-/* "where": the path of a file in the depot */
-class ATL_NO_VTABLE c_source_depot_where_user : public c_source_depot_user
-{
-public:
-	STDMETHOD(OutputStat)(ISDVars *vars)
-	{
-		if (m_depot_path)
-		{
-			char const *value;
-
-			vars->GetVar("depotFile", &value, NULL, NULL);
-			*m_depot_path = value;
-		}
-
-		return S_OK;
-	}
-
-	CAtlString *m_depot_path;
-};
-
 /* "submit -i": gets the description of a change */
-class ATL_NO_VTABLE c_source_depot_submit_user : public c_source_depot_user
+class c_source_depot_submit_user : public c_source_depot_user
 {
 public:
 	void set_changelist_text(CAtlString changelist_text)
@@ -321,7 +321,7 @@ c_source_depot_lock::c_source_depot_lock() :
 	{
 		match_assert(THIS_FILE, 218, g_source_depot_lock_count>=0);
 
-		if (g_source_depot_lock_count == 0 && g_sdapi && !g_source_depot_offline)
+		if (g_source_depot_lock_count == 0 && source_control_connected())
 		{
 			CComObjectStackEx<c_source_depot_user> user;
 			HRESULT result = g_sdapi->Init(&user);
@@ -343,9 +343,8 @@ c_source_depot_lock::c_source_depot_lock() :
 				if (text)
 				{
 					g_source_depot_error += text;
+					g_source_depot_offline = true;
 				}
-
-				g_source_depot_offline = true;
 			}
 		}
 		else
@@ -416,6 +415,21 @@ char const *source_control_get_error(void)
 	return g_source_depot_error;
 }
 
+void source_control_clear_error(void)
+{
+	g_source_depot_error.Empty();
+}
+
+void source_control_set_silent(bool silent)
+{
+	g_source_depot_silent = silent;
+}
+
+bool source_control_silent(void)
+{
+	return g_source_depot_silent;
+}
+
 bool source_control_initialized(void)
 {
 	return g_sdapi != NULL;
@@ -435,6 +449,11 @@ bool source_control_connect(bool connect)
 	return !connect || (!g_source_depot_offline && g_source_depot_lock_count > 0);
 }
 
+bool source_control_reconnect(void)
+{
+	return source_control_connect(true);
+}
+
 static void source_depot_flags_from_vars(ISDVars *vars, unsigned long *flags)
 {
 	char const *have_revision;
@@ -447,23 +466,18 @@ static void source_depot_flags_from_vars(ISDVars *vars, unsigned long *flags)
 
 	SET_FLAG(*flags, _source_control_file_checked_out_by_others_bit, vars->GetVar("otherOpen", &value, NULL, NULL) == S_OK);
 
-	if (vars->GetVar("action", &value, NULL, NULL) == S_OK)
+	HRESULT result = vars->GetVar("action", &value, NULL, NULL);
+
+	SET_FLAG(*flags, _source_control_file_checked_out_bit, result == S_OK);
+
+	if (result == S_OK && !csstricmp(value, "add"))
 	{
-		SET_FLAG(*flags, _source_control_file_checked_out_bit, true);
-
-		if (!csstricmp(value, "add"))
-		{
-			*flags &= ~FLAG(_source_control_file_controlled_bit);
-
-			return;
-		}
+		*flags &= ~FLAG(_source_control_file_controlled_bit);
 	}
 	else
 	{
-		SET_FLAG(*flags, _source_control_file_checked_out_bit, false);
+		*flags |= FLAG(_source_control_file_controlled_bit);
 	}
-
-	*flags |= FLAG(_source_control_file_controlled_bit);
 }
 
 static void source_depot_file_from_vars(ISDVars *vars, s_source_control_file *file)
@@ -486,6 +500,36 @@ static void source_depot_path_from_vars(ISDVars *vars, s_source_control_path *pa
 	PathStripPath(path->path);
 	csstrnlwr(path->path, sizeof(path->path));
 }
+
+/* "where": the path of a file in the depot */
+class c_source_depot_where_user : public c_source_depot_user
+{
+public:
+	c_source_depot_where_user() :
+		m_depot_path(NULL)
+	{
+	}
+
+	void set_depot_path(CAtlString *depot_path)
+	{
+		m_depot_path = depot_path;
+	}
+
+	STDMETHOD(OutputStat)(ISDVars *vars)
+	{
+		if (m_depot_path)
+		{
+			char const *value;
+
+			vars->GetVar("depotFile", &value, NULL, NULL);
+			*m_depot_path = value;
+		}
+
+		return S_OK;
+	}
+
+	CAtlString *m_depot_path;
+};
 
 /* the text of a new change with the files that are opened */
 static CAtlString source_depot_build_changelist_text(array_template<s_source_control_path> const &in_local_paths, array_template<unsigned long> const &in_item_flags)
@@ -511,7 +555,7 @@ static CAtlString source_depot_build_changelist_text(array_template<s_source_con
 			CAtlString depot_path;
 			CComObjectStackEx<c_source_depot_where_user> user;
 
-			user.m_depot_path = &depot_path;
+			user.set_depot_path(&depot_path);
 			g_sdapi->SetArg(in_local_paths.element(index).path);
 
 			if (SUCCEEDED(g_sdapi->Run("where", &user, TRUE)))
@@ -531,7 +575,7 @@ static bool source_depot_edit_changelist_text(CAtlString *in_out_changelist_text
 {
 	bool success = false;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		c_source_depot_lock lock;
 		char const *editor;
@@ -587,7 +631,7 @@ static bool source_depot_submit(CAtlString changelist_text)
 {
 	bool success = false;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		CComObjectStackEx<c_source_depot_submit_user> user;
 		int files_offset = changelist_text.Find("\n\nFiles:\n");
@@ -605,7 +649,9 @@ static bool source_depot_submit(CAtlString changelist_text)
 
 		c_source_depot_lock lock;
 
-		success = g_sdapi->Run("submit -i", &user, FALSE) == S_OK;
+		HRESULT result = g_sdapi->Run("submit -i", &user, FALSE);
+
+		success = result == S_OK;
 	}
 
 	return success;
@@ -615,7 +661,7 @@ static bool source_depot_get_directories(char const *path, array_template<s_sour
 {
 	HRESULT result = E_FAIL;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		c_source_depot_lock lock;
 		CAtlString files(path);
@@ -624,7 +670,7 @@ static bool source_depot_get_directories(char const *path, array_template<s_sour
 
 		CComObjectStackEx<c_source_depot_directories_user> user;
 
-		user.m_directories = directories;
+		user.set_directories(directories);
 		files.Replace('\\', '/');
 		g_sdapi->SetArg(files);
 		result = g_sdapi->Run("dirs", &user, TRUE);
@@ -637,7 +683,7 @@ static bool source_depot_get_files(char const *path, array_template<s_source_con
 {
 	HRESULT result = E_FAIL;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		c_source_depot_lock lock;
 		CAtlString files(path);
@@ -646,7 +692,7 @@ static bool source_depot_get_files(char const *path, array_template<s_source_con
 
 		CComObjectStackEx<c_source_depot_files_user> user;
 
-		user.m_files = out_files;
+		user.set_files(out_files);
 		files.Replace('\\', '/');
 		g_sdapi->SetArg(files);
 		result = g_sdapi->Run("fstat", &user, TRUE);
@@ -675,20 +721,22 @@ unsigned long source_control_get_file_flags(char const *path)
 {
 	unsigned long flags = 0;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		c_source_depot_lock lock;
 		s_source_control_file item = {0};
 		CComObjectStackEx<c_source_depot_file_user> user;
 
-		user.m_file = &item;
+		user.set_file(&item);
 
 		CAtlString file(path);
 
 		file.Replace('\\', '/');
 		g_sdapi->SetArg(file);
 
-		if (g_sdapi->Run("fstat", &user, TRUE) == S_OK)
+		HRESULT result = g_sdapi->Run("fstat", &user, TRUE);
+
+		if (result == S_OK)
 		{
 			flags = item.flags;
 		}
@@ -701,11 +749,11 @@ bool source_control_read_file(char const *path, array_template<byte> *contents)
 {
 	HRESULT result = E_FAIL;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		CComObjectStackEx<c_source_depot_print_user> user;
 
-		user.m_output = contents;
+		user.set_output(contents);
 
 		c_source_depot_lock lock;
 		CAtlString file(path);
@@ -722,7 +770,7 @@ bool source_control_get_files_flags(array_template<s_source_control_path> const 
 {
 	bool success = false;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		c_source_depot_lock lock;
 
@@ -739,7 +787,7 @@ static bool source_depot_run(char const *command, char const *path)
 {
 	HRESULT result = E_FAIL;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		CAtlString file(path);
 		CComObjectStackEx<c_source_depot_user> user;
@@ -760,7 +808,7 @@ static bool source_depot_run_for_files(char const *command, array_template<s_sou
 {
 	HRESULT result = E_FAIL;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		CComObjectStackEx<c_source_depot_user> user;
 		c_source_depot_lock lock;
@@ -835,7 +883,7 @@ static bool source_depot_checkin_files(array_template<s_source_control_path> con
 {
 	bool success = false;
 
-	if (g_sdapi && !g_source_depot_offline)
+	if (source_control_connected())
 	{
 		array_template<unsigned long> flags;
 

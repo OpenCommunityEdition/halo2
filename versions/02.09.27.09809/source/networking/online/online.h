@@ -92,7 +92,11 @@ inline bool online_users_are_identical(s_xuid const *a, s_xuid const *b, bool in
 
 inline bool online_xuid_is_guest(s_xuid const *xuid)
 {
+#ifdef _XBOX
 	return (xuid->user_flags & k_online_xuid_guest_mask) != 0;
+#else
+	return false;
+#endif
 }
 
 inline void online_xuid_build_fake(s_xuid *xuid, long fake_index)

@@ -20,6 +20,7 @@
 #include <afxdisp.h>
 #include <afxdtctl.h>
 #include <afxcmn.h>
+#include <afxtempl.h>
 #include <atlbase.h>
 
 #include "cseries/cseries.h"

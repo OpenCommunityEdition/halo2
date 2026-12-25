@@ -4,8 +4,6 @@
 
 /* ---------- headers */
 
-#include <afxtempl.h>
-
 #include "interface/hud_definitions.h"
 
 /* ---------- constants */
@@ -23,8 +21,7 @@ enum
 struct hud_interface_splat
 {
 	HBITMAP bitmap;
-	long width;
-	long height;
+	POINT registration_point;
 	hud_placement_definition *placement;
 	number_hud_element_definition *number;
 };

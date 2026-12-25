@@ -3621,902 +3621,902 @@ static void netgame_verify_equipment(short game_type, char *string)
 
 game_variant *build_game_variant_slayer(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant classic_slayer = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Slayer", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_motion_tracker;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 15;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = true;
-	variant.game_engine_variant.slayer.no_kill_penalty = false;
-	variant.game_engine_variant.slayer.kill_in_order = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(classic_slayer.human_readable_game_description, L"Slayer", NUMBEROF(classic_slayer.human_readable_game_description) - 1);
+	classic_slayer.human_readable_game_description[NUMBEROF(classic_slayer.human_readable_game_description) - 1] = 0;
+	classic_slayer.game_engine_index = _game_engine_slayer;
+	SET_BIT(classic_slayer.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(classic_slayer.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(classic_slayer.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(classic_slayer.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(classic_slayer.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(classic_slayer.universal_variant.flags, _generic_starting_equipment_bit, false);
+	classic_slayer.universal_variant.goal_radar = _radar_motion_tracker;
+	classic_slayer.universal_variant.health = 1.0f;
+	classic_slayer.universal_variant.lives = 0;
+	classic_slayer.universal_variant.odd_man_out = false;
+	classic_slayer.universal_variant.respawn_time = 0;
+	classic_slayer.universal_variant.respawn_time_growth = 0;
+	classic_slayer.universal_variant.score_to_win = 15;
+	classic_slayer.universal_variant.suicide_penalty = 150;
+	classic_slayer.universal_variant.teams = false;
+	classic_slayer.universal_variant.weapon_set = _game_engine_weapons_normal;
+	classic_slayer.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	classic_slayer.game_engine_variant.slayer.no_death_bonus = true;
+	classic_slayer.game_engine_variant.slayer.no_kill_penalty = false;
+	classic_slayer.game_engine_variant.slayer.kill_in_order = false;
+	classic_slayer.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = classic_slayer;
 
 	return result;
 }
 
 game_variant *build_game_variant_slayer_pro(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant slayer_pro = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Slayer Pro", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, true);
-	variant.universal_variant.goal_radar = _radar_motion_tracker;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 25;
-	variant.universal_variant.suicide_penalty = 450;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = true;
-	variant.game_engine_variant.slayer.no_kill_penalty = true;
-	variant.game_engine_variant.slayer.kill_in_order = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(slayer_pro.human_readable_game_description, L"Slayer Pro", NUMBEROF(slayer_pro.human_readable_game_description) - 1);
+	slayer_pro.human_readable_game_description[NUMBEROF(slayer_pro.human_readable_game_description) - 1] = 0;
+	slayer_pro.game_engine_index = _game_engine_slayer;
+	SET_BIT(slayer_pro.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(slayer_pro.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(slayer_pro.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(slayer_pro.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(slayer_pro.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(slayer_pro.universal_variant.flags, _generic_starting_equipment_bit, true);
+	slayer_pro.universal_variant.goal_radar = _radar_motion_tracker;
+	slayer_pro.universal_variant.health = 1.0f;
+	slayer_pro.universal_variant.lives = 0;
+	slayer_pro.universal_variant.odd_man_out = false;
+	slayer_pro.universal_variant.respawn_time = 0;
+	slayer_pro.universal_variant.respawn_time_growth = 0;
+	slayer_pro.universal_variant.score_to_win = 25;
+	slayer_pro.universal_variant.suicide_penalty = 450;
+	slayer_pro.universal_variant.teams = false;
+	slayer_pro.universal_variant.weapon_set = _game_engine_weapons_normal;
+	slayer_pro.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	slayer_pro.game_engine_variant.slayer.no_death_bonus = true;
+	slayer_pro.game_engine_variant.slayer.no_kill_penalty = true;
+	slayer_pro.game_engine_variant.slayer.kill_in_order = false;
+	slayer_pro.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = slayer_pro;
 
 	return result;
 }
 
 game_variant *build_game_variant_elimination(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant elimination = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Elimination", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_motion_tracker;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 1;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 25;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = false;
-	variant.game_engine_variant.slayer.no_kill_penalty = false;
-	variant.game_engine_variant.slayer.kill_in_order = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(elimination.human_readable_game_description, L"Elimination", NUMBEROF(elimination.human_readable_game_description) - 1);
+	elimination.human_readable_game_description[NUMBEROF(elimination.human_readable_game_description) - 1] = 0;
+	elimination.game_engine_index = _game_engine_slayer;
+	SET_BIT(elimination.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(elimination.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(elimination.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(elimination.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(elimination.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(elimination.universal_variant.flags, _generic_starting_equipment_bit, false);
+	elimination.universal_variant.goal_radar = _radar_motion_tracker;
+	elimination.universal_variant.health = 1.0f;
+	elimination.universal_variant.lives = 1;
+	elimination.universal_variant.odd_man_out = false;
+	elimination.universal_variant.respawn_time = 0;
+	elimination.universal_variant.respawn_time_growth = 0;
+	elimination.universal_variant.score_to_win = 25;
+	elimination.universal_variant.suicide_penalty = 300;
+	elimination.universal_variant.teams = false;
+	elimination.universal_variant.weapon_set = _game_engine_weapons_normal;
+	elimination.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	elimination.game_engine_variant.slayer.no_death_bonus = false;
+	elimination.game_engine_variant.slayer.no_kill_penalty = false;
+	elimination.game_engine_variant.slayer.kill_in_order = false;
+	elimination.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = elimination;
 
 	return result;
 }
 
 game_variant *build_game_variant_phantoms(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant phantoms = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Phantoms", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, true);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, false);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 10;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = true;
-	variant.game_engine_variant.slayer.no_kill_penalty = true;
-	variant.game_engine_variant.slayer.kill_in_order = true;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(phantoms.human_readable_game_description, L"Phantoms", NUMBEROF(phantoms.human_readable_game_description) - 1);
+	phantoms.human_readable_game_description[NUMBEROF(phantoms.human_readable_game_description) - 1] = 0;
+	phantoms.game_engine_index = _game_engine_slayer;
+	SET_BIT(phantoms.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(phantoms.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(phantoms.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(phantoms.universal_variant.flags, _always_invisible_bit, true);
+	SET_BIT(phantoms.universal_variant.flags, _allow_motion_tracker_bit, false);
+	SET_BIT(phantoms.universal_variant.flags, _generic_starting_equipment_bit, false);
+	phantoms.universal_variant.goal_radar = _radar_nav_point;
+	phantoms.universal_variant.health = 1.0f;
+	phantoms.universal_variant.lives = 0;
+	phantoms.universal_variant.odd_man_out = false;
+	phantoms.universal_variant.respawn_time = 150;
+	phantoms.universal_variant.respawn_time_growth = 0;
+	phantoms.universal_variant.score_to_win = 10;
+	phantoms.universal_variant.suicide_penalty = 150;
+	phantoms.universal_variant.teams = false;
+	phantoms.universal_variant.weapon_set = _game_engine_weapons_normal;
+	phantoms.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	phantoms.game_engine_variant.slayer.no_death_bonus = true;
+	phantoms.game_engine_variant.slayer.no_kill_penalty = true;
+	phantoms.game_engine_variant.slayer.kill_in_order = true;
+	phantoms.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = phantoms;
 
 	return result;
 }
 
 game_variant *build_game_variant_endurance(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant endurance = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Endurance", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_motion_tracker;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 5;
-	variant.universal_variant.odd_man_out = true;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 300;
-	variant.universal_variant.score_to_win = 10;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = false;
-	variant.game_engine_variant.slayer.no_kill_penalty = false;
-	variant.game_engine_variant.slayer.kill_in_order = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(endurance.human_readable_game_description, L"Endurance", NUMBEROF(endurance.human_readable_game_description) - 1);
+	endurance.human_readable_game_description[NUMBEROF(endurance.human_readable_game_description) - 1] = 0;
+	endurance.game_engine_index = _game_engine_slayer;
+	SET_BIT(endurance.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(endurance.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(endurance.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(endurance.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(endurance.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(endurance.universal_variant.flags, _generic_starting_equipment_bit, false);
+	endurance.universal_variant.goal_radar = _radar_motion_tracker;
+	endurance.universal_variant.health = 1.0f;
+	endurance.universal_variant.lives = 5;
+	endurance.universal_variant.odd_man_out = true;
+	endurance.universal_variant.respawn_time = 0;
+	endurance.universal_variant.respawn_time_growth = 300;
+	endurance.universal_variant.score_to_win = 10;
+	endurance.universal_variant.suicide_penalty = 300;
+	endurance.universal_variant.teams = false;
+	endurance.universal_variant.weapon_set = _game_engine_weapons_normal;
+	endurance.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	endurance.game_engine_variant.slayer.no_death_bonus = false;
+	endurance.game_engine_variant.slayer.no_kill_penalty = false;
+	endurance.game_engine_variant.slayer.kill_in_order = false;
+	endurance.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = endurance;
 
 	return result;
 }
 
 game_variant *build_game_variant_rockets(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant rockets = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Rockets", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, false);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, true);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 25;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_rocket_launchers;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = false;
-	variant.game_engine_variant.slayer.no_kill_penalty = false;
-	variant.game_engine_variant.slayer.kill_in_order = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(rockets.human_readable_game_description, L"Rockets", NUMBEROF(rockets.human_readable_game_description) - 1);
+	rockets.human_readable_game_description[NUMBEROF(rockets.human_readable_game_description) - 1] = 0;
+	rockets.game_engine_index = _game_engine_slayer;
+	SET_BIT(rockets.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(rockets.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(rockets.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(rockets.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(rockets.universal_variant.flags, _allow_motion_tracker_bit, false);
+	SET_BIT(rockets.universal_variant.flags, _generic_starting_equipment_bit, true);
+	rockets.universal_variant.goal_radar = _radar_nav_point;
+	rockets.universal_variant.health = 1.0f;
+	rockets.universal_variant.lives = 0;
+	rockets.universal_variant.odd_man_out = false;
+	rockets.universal_variant.respawn_time = 0;
+	rockets.universal_variant.respawn_time_growth = 0;
+	rockets.universal_variant.score_to_win = 25;
+	rockets.universal_variant.suicide_penalty = 300;
+	rockets.universal_variant.teams = false;
+	rockets.universal_variant.weapon_set = _game_engine_weapons_rocket_launchers;
+	rockets.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	rockets.game_engine_variant.slayer.no_death_bonus = false;
+	rockets.game_engine_variant.slayer.no_kill_penalty = false;
+	rockets.game_engine_variant.slayer.kill_in_order = false;
+	rockets.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = rockets;
 
 	return result;
 }
 
 game_variant *build_game_variant_snipers(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant snipers = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Snipers", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, false);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, true);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 150;
-	variant.universal_variant.score_to_win = 15;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_sniping;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = false;
-	variant.game_engine_variant.slayer.no_kill_penalty = false;
-	variant.game_engine_variant.slayer.kill_in_order = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(snipers.human_readable_game_description, L"Snipers", NUMBEROF(snipers.human_readable_game_description) - 1);
+	snipers.human_readable_game_description[NUMBEROF(snipers.human_readable_game_description) - 1] = 0;
+	snipers.game_engine_index = _game_engine_slayer;
+	SET_BIT(snipers.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(snipers.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(snipers.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(snipers.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(snipers.universal_variant.flags, _allow_motion_tracker_bit, false);
+	SET_BIT(snipers.universal_variant.flags, _generic_starting_equipment_bit, true);
+	snipers.universal_variant.goal_radar = _radar_nav_point;
+	snipers.universal_variant.health = 1.0f;
+	snipers.universal_variant.lives = 0;
+	snipers.universal_variant.odd_man_out = false;
+	snipers.universal_variant.respawn_time = 0;
+	snipers.universal_variant.respawn_time_growth = 150;
+	snipers.universal_variant.score_to_win = 15;
+	snipers.universal_variant.suicide_penalty = 300;
+	snipers.universal_variant.teams = false;
+	snipers.universal_variant.weapon_set = _game_engine_weapons_sniping;
+	snipers.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	snipers.game_engine_variant.slayer.no_death_bonus = false;
+	snipers.game_engine_variant.slayer.no_kill_penalty = false;
+	snipers.game_engine_variant.slayer.kill_in_order = false;
+	snipers.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = snipers;
 
 	return result;
 }
 
 game_variant *build_game_variant_team_slayer(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant team_slayer = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Team Slayer", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_slayer;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_motion_tracker;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 50;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.slayer.no_death_bonus = true;
-	variant.game_engine_variant.slayer.no_kill_penalty = true;
-	variant.game_engine_variant.slayer.kill_in_order = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(team_slayer.human_readable_game_description, L"Team Slayer", NUMBEROF(team_slayer.human_readable_game_description) - 1);
+	team_slayer.human_readable_game_description[NUMBEROF(team_slayer.human_readable_game_description) - 1] = 0;
+	team_slayer.game_engine_index = _game_engine_slayer;
+	SET_BIT(team_slayer.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(team_slayer.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(team_slayer.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(team_slayer.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(team_slayer.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(team_slayer.universal_variant.flags, _generic_starting_equipment_bit, false);
+	team_slayer.universal_variant.goal_radar = _radar_motion_tracker;
+	team_slayer.universal_variant.health = 1.0f;
+	team_slayer.universal_variant.lives = 0;
+	team_slayer.universal_variant.odd_man_out = false;
+	team_slayer.universal_variant.respawn_time = 150;
+	team_slayer.universal_variant.respawn_time_growth = 0;
+	team_slayer.universal_variant.score_to_win = 50;
+	team_slayer.universal_variant.suicide_penalty = 150;
+	team_slayer.universal_variant.teams = true;
+	team_slayer.universal_variant.weapon_set = _game_engine_weapons_normal;
+	team_slayer.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	team_slayer.game_engine_variant.slayer.no_death_bonus = true;
+	team_slayer.game_engine_variant.slayer.no_kill_penalty = true;
+	team_slayer.game_engine_variant.slayer.kill_in_order = false;
+	team_slayer.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = team_slayer;
 
 	return result;
 }
 
 game_variant *build_game_variant_oddball(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant classic_oddball = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Oddball", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_oddball;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 2;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_none;
-	variant.game_engine_variant.oddball.ball_spawn_count = 1;
-	variant.game_engine_variant.oddball.ball_spawn_delay = true;
-	variant.game_engine_variant.oddball.random_start = false;
-	variant.game_engine_variant.oddball.oddball_ball_type = _oddball_normal;
-	variant.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.speed_with_ball = _oddball_speed_slow;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(classic_oddball.human_readable_game_description, L"Oddball", NUMBEROF(classic_oddball.human_readable_game_description) - 1);
+	classic_oddball.human_readable_game_description[NUMBEROF(classic_oddball.human_readable_game_description) - 1] = 0;
+	classic_oddball.game_engine_index = _game_engine_oddball;
+	SET_BIT(classic_oddball.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(classic_oddball.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(classic_oddball.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(classic_oddball.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(classic_oddball.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(classic_oddball.universal_variant.flags, _generic_starting_equipment_bit, false);
+	classic_oddball.universal_variant.goal_radar = _radar_nav_point;
+	classic_oddball.universal_variant.health = 1.0f;
+	classic_oddball.universal_variant.lives = 0;
+	classic_oddball.universal_variant.odd_man_out = false;
+	classic_oddball.universal_variant.respawn_time = 150;
+	classic_oddball.universal_variant.respawn_time_growth = 0;
+	classic_oddball.universal_variant.score_to_win = 2;
+	classic_oddball.universal_variant.suicide_penalty = 150;
+	classic_oddball.universal_variant.teams = false;
+	classic_oddball.universal_variant.weapon_set = _game_engine_weapons_normal;
+	classic_oddball.universal_variant.vehicle_set = _game_engine_vehicles_none;
+	classic_oddball.game_engine_variant.oddball.ball_spawn_count = 1;
+	classic_oddball.game_engine_variant.oddball.ball_spawn_delay = true;
+	classic_oddball.game_engine_variant.oddball.random_start = false;
+	classic_oddball.game_engine_variant.oddball.oddball_ball_type = _oddball_normal;
+	classic_oddball.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
+	classic_oddball.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
+	classic_oddball.game_engine_variant.oddball.speed_with_ball = _oddball_speed_slow;
+	classic_oddball.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = classic_oddball;
 
 	return result;
 }
 
 game_variant *build_game_variant_team_oddball(game_variant *result)
 {
-	game_variant variant;
+	game_variant team_oddball;
 
-	ustrncpy(variant.human_readable_game_description, L"Team Ball", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_oddball;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 300;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 2;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_none;
-	variant.game_engine_variant.oddball.ball_spawn_count = 1;
-	variant.game_engine_variant.oddball.ball_spawn_delay = false;
-	variant.game_engine_variant.oddball.random_start = false;
-	variant.game_engine_variant.oddball.oddball_ball_type = _oddball_normal;
-	variant.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.speed_with_ball = _oddball_speed_slow;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(team_oddball.human_readable_game_description, L"Team Ball", NUMBEROF(team_oddball.human_readable_game_description) - 1);
+	team_oddball.human_readable_game_description[NUMBEROF(team_oddball.human_readable_game_description) - 1] = 0;
+	team_oddball.game_engine_index = _game_engine_oddball;
+	SET_BIT(team_oddball.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(team_oddball.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(team_oddball.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(team_oddball.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(team_oddball.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(team_oddball.universal_variant.flags, _generic_starting_equipment_bit, false);
+	team_oddball.universal_variant.goal_radar = _radar_nav_point;
+	team_oddball.universal_variant.health = 1.0f;
+	team_oddball.universal_variant.lives = 0;
+	team_oddball.universal_variant.odd_man_out = false;
+	team_oddball.universal_variant.respawn_time = 300;
+	team_oddball.universal_variant.respawn_time_growth = 0;
+	team_oddball.universal_variant.score_to_win = 2;
+	team_oddball.universal_variant.suicide_penalty = 150;
+	team_oddball.universal_variant.teams = true;
+	team_oddball.universal_variant.weapon_set = _game_engine_weapons_normal;
+	team_oddball.universal_variant.vehicle_set = _game_engine_vehicles_none;
+	team_oddball.game_engine_variant.oddball.ball_spawn_count = 1;
+	team_oddball.game_engine_variant.oddball.ball_spawn_delay = false;
+	team_oddball.game_engine_variant.oddball.random_start = false;
+	team_oddball.game_engine_variant.oddball.oddball_ball_type = _oddball_normal;
+	team_oddball.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
+	team_oddball.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
+	team_oddball.game_engine_variant.oddball.speed_with_ball = _oddball_speed_slow;
+	team_oddball.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = team_oddball;
 
 	return result;
 }
 
 game_variant *build_game_variant_reverse_tag(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant reverse_tag = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Reverse Tag", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_oddball;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, false);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 2;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_none;
-	variant.game_engine_variant.oddball.ball_spawn_count = 1;
-	variant.game_engine_variant.oddball.ball_spawn_delay = true;
-	variant.game_engine_variant.oddball.random_start = false;
-	variant.game_engine_variant.oddball.oddball_ball_type = _oddball_magic;
-	variant.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.speed_with_ball = _oddball_speed_slow;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(reverse_tag.human_readable_game_description, L"Reverse Tag", NUMBEROF(reverse_tag.human_readable_game_description) - 1);
+	reverse_tag.human_readable_game_description[NUMBEROF(reverse_tag.human_readable_game_description) - 1] = 0;
+	reverse_tag.game_engine_index = _game_engine_oddball;
+	SET_BIT(reverse_tag.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(reverse_tag.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(reverse_tag.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(reverse_tag.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(reverse_tag.universal_variant.flags, _allow_motion_tracker_bit, false);
+	SET_BIT(reverse_tag.universal_variant.flags, _generic_starting_equipment_bit, false);
+	reverse_tag.universal_variant.goal_radar = _radar_nav_point;
+	reverse_tag.universal_variant.health = 1.0f;
+	reverse_tag.universal_variant.lives = 0;
+	reverse_tag.universal_variant.odd_man_out = false;
+	reverse_tag.universal_variant.respawn_time = 150;
+	reverse_tag.universal_variant.respawn_time_growth = 0;
+	reverse_tag.universal_variant.score_to_win = 2;
+	reverse_tag.universal_variant.suicide_penalty = 150;
+	reverse_tag.universal_variant.teams = false;
+	reverse_tag.universal_variant.weapon_set = _game_engine_weapons_normal;
+	reverse_tag.universal_variant.vehicle_set = _game_engine_vehicles_none;
+	reverse_tag.game_engine_variant.oddball.ball_spawn_count = 1;
+	reverse_tag.game_engine_variant.oddball.ball_spawn_delay = true;
+	reverse_tag.game_engine_variant.oddball.random_start = false;
+	reverse_tag.game_engine_variant.oddball.oddball_ball_type = _oddball_magic;
+	reverse_tag.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
+	reverse_tag.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
+	reverse_tag.game_engine_variant.oddball.speed_with_ball = _oddball_speed_slow;
+	reverse_tag.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = reverse_tag;
 
 	return result;
 }
 
 game_variant *build_game_variant_accumulation(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant accumulation = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Accumulate", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_oddball;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, false);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_none;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 5;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_none;
-	variant.game_engine_variant.oddball.ball_spawn_count = 16;
-	variant.game_engine_variant.oddball.ball_spawn_delay = false;
-	variant.game_engine_variant.oddball.random_start = false;
-	variant.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.oddball_ball_type = _oddball_magic;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(accumulation.human_readable_game_description, L"Accumulate", NUMBEROF(accumulation.human_readable_game_description) - 1);
+	accumulation.human_readable_game_description[NUMBEROF(accumulation.human_readable_game_description) - 1] = 0;
+	accumulation.game_engine_index = _game_engine_oddball;
+	SET_BIT(accumulation.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(accumulation.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(accumulation.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(accumulation.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(accumulation.universal_variant.flags, _allow_motion_tracker_bit, false);
+	SET_BIT(accumulation.universal_variant.flags, _generic_starting_equipment_bit, false);
+	accumulation.universal_variant.goal_radar = _radar_none;
+	accumulation.universal_variant.health = 1.0f;
+	accumulation.universal_variant.lives = 0;
+	accumulation.universal_variant.odd_man_out = false;
+	accumulation.universal_variant.respawn_time = 150;
+	accumulation.universal_variant.respawn_time_growth = 0;
+	accumulation.universal_variant.score_to_win = 5;
+	accumulation.universal_variant.suicide_penalty = 150;
+	accumulation.universal_variant.teams = false;
+	accumulation.universal_variant.weapon_set = _game_engine_weapons_normal;
+	accumulation.universal_variant.vehicle_set = _game_engine_vehicles_none;
+	accumulation.game_engine_variant.oddball.ball_spawn_count = 16;
+	accumulation.game_engine_variant.oddball.ball_spawn_delay = false;
+	accumulation.game_engine_variant.oddball.random_start = false;
+	accumulation.game_engine_variant.oddball.trait_with_ball = _game_trait_none;
+	accumulation.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
+	accumulation.game_engine_variant.oddball.oddball_ball_type = _oddball_magic;
+	accumulation.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = accumulation;
 
 	return result;
 }
 
 game_variant *build_game_variant_juggernaut(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant juggernaut = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Juggernaut", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_oddball;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 10;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.oddball.ball_spawn_count = 1;
-	variant.game_engine_variant.oddball.ball_spawn_delay = false;
-	variant.game_engine_variant.oddball.random_start = false;
-	variant.game_engine_variant.oddball.trait_with_ball = _game_trait_extra_damage;
-	variant.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
-	variant.game_engine_variant.oddball.oddball_ball_type = _oddball_terminator;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(juggernaut.human_readable_game_description, L"Juggernaut", NUMBEROF(juggernaut.human_readable_game_description) - 1);
+	juggernaut.human_readable_game_description[NUMBEROF(juggernaut.human_readable_game_description) - 1] = 0;
+	juggernaut.game_engine_index = _game_engine_oddball;
+	SET_BIT(juggernaut.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(juggernaut.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(juggernaut.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(juggernaut.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(juggernaut.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(juggernaut.universal_variant.flags, _generic_starting_equipment_bit, false);
+	juggernaut.universal_variant.goal_radar = _radar_nav_point;
+	juggernaut.universal_variant.health = 1.0f;
+	juggernaut.universal_variant.lives = 0;
+	juggernaut.universal_variant.odd_man_out = false;
+	juggernaut.universal_variant.respawn_time = 150;
+	juggernaut.universal_variant.respawn_time_growth = 0;
+	juggernaut.universal_variant.score_to_win = 10;
+	juggernaut.universal_variant.suicide_penalty = 150;
+	juggernaut.universal_variant.teams = false;
+	juggernaut.universal_variant.weapon_set = _game_engine_weapons_normal;
+	juggernaut.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	juggernaut.game_engine_variant.oddball.ball_spawn_count = 1;
+	juggernaut.game_engine_variant.oddball.ball_spawn_delay = false;
+	juggernaut.game_engine_variant.oddball.random_start = false;
+	juggernaut.game_engine_variant.oddball.trait_with_ball = _game_trait_extra_damage;
+	juggernaut.game_engine_variant.oddball.trait_without_ball = _game_trait_none;
+	juggernaut.game_engine_variant.oddball.oddball_ball_type = _oddball_terminator;
+	juggernaut.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = juggernaut;
 
 	return result;
 }
 
 game_variant *build_game_variant_stalker(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant stalker = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Stalker", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_oddball;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, false);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_motion_tracker;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 10;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.oddball.ball_spawn_count = 1;
-	variant.game_engine_variant.oddball.ball_spawn_delay = false;
-	variant.game_engine_variant.oddball.random_start = false;
-	variant.game_engine_variant.oddball.trait_with_ball = _game_trait_invisible;
-	variant.game_engine_variant.oddball.trait_without_ball = _game_trait_damage_resistant;
-	variant.game_engine_variant.oddball.oddball_ball_type = _oddball_terminator;
-	variant.game_engine_variant.oddball.speed_with_ball = _oddball_speed_faster;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(stalker.human_readable_game_description, L"Stalker", NUMBEROF(stalker.human_readable_game_description) - 1);
+	stalker.human_readable_game_description[NUMBEROF(stalker.human_readable_game_description) - 1] = 0;
+	stalker.game_engine_index = _game_engine_oddball;
+	SET_BIT(stalker.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(stalker.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(stalker.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(stalker.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(stalker.universal_variant.flags, _allow_motion_tracker_bit, false);
+	SET_BIT(stalker.universal_variant.flags, _generic_starting_equipment_bit, false);
+	stalker.universal_variant.goal_radar = _radar_motion_tracker;
+	stalker.universal_variant.health = 1.0f;
+	stalker.universal_variant.lives = 0;
+	stalker.universal_variant.odd_man_out = false;
+	stalker.universal_variant.respawn_time = 150;
+	stalker.universal_variant.respawn_time_growth = 0;
+	stalker.universal_variant.score_to_win = 10;
+	stalker.universal_variant.suicide_penalty = 150;
+	stalker.universal_variant.teams = false;
+	stalker.universal_variant.weapon_set = _game_engine_weapons_normal;
+	stalker.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	stalker.game_engine_variant.oddball.ball_spawn_count = 1;
+	stalker.game_engine_variant.oddball.ball_spawn_delay = false;
+	stalker.game_engine_variant.oddball.random_start = false;
+	stalker.game_engine_variant.oddball.trait_with_ball = _game_trait_invisible;
+	stalker.game_engine_variant.oddball.trait_without_ball = _game_trait_damage_resistant;
+	stalker.game_engine_variant.oddball.oddball_ball_type = _oddball_terminator;
+	stalker.game_engine_variant.oddball.speed_with_ball = _oddball_speed_faster;
+	stalker.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = stalker;
 
 	return result;
 }
 
 game_variant *build_game_variant_king(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant classic_king = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"King", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_king;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 2;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.king.moving_hill = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(classic_king.human_readable_game_description, L"King", NUMBEROF(classic_king.human_readable_game_description) - 1);
+	classic_king.human_readable_game_description[NUMBEROF(classic_king.human_readable_game_description) - 1] = 0;
+	classic_king.game_engine_index = _game_engine_king;
+	SET_BIT(classic_king.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(classic_king.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(classic_king.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(classic_king.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(classic_king.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(classic_king.universal_variant.flags, _generic_starting_equipment_bit, false);
+	classic_king.universal_variant.goal_radar = _radar_nav_point;
+	classic_king.universal_variant.health = 1.0f;
+	classic_king.universal_variant.lives = 0;
+	classic_king.universal_variant.odd_man_out = false;
+	classic_king.universal_variant.respawn_time = 150;
+	classic_king.universal_variant.respawn_time_growth = 0;
+	classic_king.universal_variant.score_to_win = 2;
+	classic_king.universal_variant.suicide_penalty = 150;
+	classic_king.universal_variant.teams = false;
+	classic_king.universal_variant.weapon_set = _game_engine_weapons_normal;
+	classic_king.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	classic_king.game_engine_variant.king.moving_hill = false;
+	classic_king.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = classic_king;
 
 	return result;
 }
 
 game_variant *build_game_variant_king_pro(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant king_pro = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"King Pro", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_king;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, true);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 300;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 2;
-	variant.universal_variant.suicide_penalty = 450;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.king.moving_hill = false;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(king_pro.human_readable_game_description, L"King Pro", NUMBEROF(king_pro.human_readable_game_description) - 1);
+	king_pro.human_readable_game_description[NUMBEROF(king_pro.human_readable_game_description) - 1] = 0;
+	king_pro.game_engine_index = _game_engine_king;
+	SET_BIT(king_pro.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(king_pro.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(king_pro.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(king_pro.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(king_pro.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(king_pro.universal_variant.flags, _generic_starting_equipment_bit, true);
+	king_pro.universal_variant.goal_radar = _radar_nav_point;
+	king_pro.universal_variant.health = 1.0f;
+	king_pro.universal_variant.lives = 0;
+	king_pro.universal_variant.odd_man_out = false;
+	king_pro.universal_variant.respawn_time = 300;
+	king_pro.universal_variant.respawn_time_growth = 0;
+	king_pro.universal_variant.score_to_win = 2;
+	king_pro.universal_variant.suicide_penalty = 450;
+	king_pro.universal_variant.teams = false;
+	king_pro.universal_variant.weapon_set = _game_engine_weapons_normal;
+	king_pro.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	king_pro.game_engine_variant.king.moving_hill = false;
+	king_pro.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = king_pro;
 
 	return result;
 }
 
 game_variant *build_game_variant_crazy_king(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant crazy_king = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Crazy King", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_king;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 2;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.king.moving_hill = true;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(crazy_king.human_readable_game_description, L"Crazy King", NUMBEROF(crazy_king.human_readable_game_description) - 1);
+	crazy_king.human_readable_game_description[NUMBEROF(crazy_king.human_readable_game_description) - 1] = 0;
+	crazy_king.game_engine_index = _game_engine_king;
+	SET_BIT(crazy_king.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(crazy_king.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(crazy_king.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(crazy_king.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(crazy_king.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(crazy_king.universal_variant.flags, _generic_starting_equipment_bit, false);
+	crazy_king.universal_variant.goal_radar = _radar_nav_point;
+	crazy_king.universal_variant.health = 1.0f;
+	crazy_king.universal_variant.lives = 0;
+	crazy_king.universal_variant.odd_man_out = false;
+	crazy_king.universal_variant.respawn_time = 0;
+	crazy_king.universal_variant.respawn_time_growth = 0;
+	crazy_king.universal_variant.score_to_win = 2;
+	crazy_king.universal_variant.suicide_penalty = 150;
+	crazy_king.universal_variant.teams = false;
+	crazy_king.universal_variant.weapon_set = _game_engine_weapons_normal;
+	crazy_king.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	crazy_king.game_engine_variant.king.moving_hill = true;
+	crazy_king.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = crazy_king;
 
 	return result;
 }
 
 game_variant *build_game_variant_team_king(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant team_king = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Team King", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_king;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 300;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 5;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.king.moving_hill = true;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(team_king.human_readable_game_description, L"Team King", NUMBEROF(team_king.human_readable_game_description) - 1);
+	team_king.human_readable_game_description[NUMBEROF(team_king.human_readable_game_description) - 1] = 0;
+	team_king.game_engine_index = _game_engine_king;
+	SET_BIT(team_king.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(team_king.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(team_king.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(team_king.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(team_king.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(team_king.universal_variant.flags, _generic_starting_equipment_bit, false);
+	team_king.universal_variant.goal_radar = _radar_nav_point;
+	team_king.universal_variant.health = 1.0f;
+	team_king.universal_variant.lives = 0;
+	team_king.universal_variant.odd_man_out = false;
+	team_king.universal_variant.respawn_time = 300;
+	team_king.universal_variant.respawn_time_growth = 0;
+	team_king.universal_variant.score_to_win = 5;
+	team_king.universal_variant.suicide_penalty = 150;
+	team_king.universal_variant.teams = true;
+	team_king.universal_variant.weapon_set = _game_engine_weapons_normal;
+	team_king.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	team_king.game_engine_variant.king.moving_hill = true;
+	team_king.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = team_king;
 
 	return result;
 }
 
 game_variant *build_game_variant_ctf(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant classic_ctf = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"CTF", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_ctf;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 90;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 3;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.ctf.assault = false;
-	variant.game_engine_variant.ctf.flag_at_home_to_score = false;
-	variant.game_engine_variant.ctf.flag_must_reset = false;
-	variant.game_engine_variant.ctf.reset_on_capture = false;
-	variant.game_engine_variant.ctf.single_flag_time = 0;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(classic_ctf.human_readable_game_description, L"CTF", NUMBEROF(classic_ctf.human_readable_game_description) - 1);
+	classic_ctf.human_readable_game_description[NUMBEROF(classic_ctf.human_readable_game_description) - 1] = 0;
+	classic_ctf.game_engine_index = _game_engine_ctf;
+	SET_BIT(classic_ctf.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(classic_ctf.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(classic_ctf.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(classic_ctf.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(classic_ctf.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(classic_ctf.universal_variant.flags, _generic_starting_equipment_bit, false);
+	classic_ctf.universal_variant.goal_radar = _radar_nav_point;
+	classic_ctf.universal_variant.health = 1.0f;
+	classic_ctf.universal_variant.lives = 0;
+	classic_ctf.universal_variant.odd_man_out = false;
+	classic_ctf.universal_variant.respawn_time = 90;
+	classic_ctf.universal_variant.respawn_time_growth = 0;
+	classic_ctf.universal_variant.score_to_win = 3;
+	classic_ctf.universal_variant.suicide_penalty = 150;
+	classic_ctf.universal_variant.teams = true;
+	classic_ctf.universal_variant.weapon_set = _game_engine_weapons_normal;
+	classic_ctf.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	classic_ctf.game_engine_variant.ctf.assault = false;
+	classic_ctf.game_engine_variant.ctf.flag_at_home_to_score = false;
+	classic_ctf.game_engine_variant.ctf.flag_must_reset = false;
+	classic_ctf.game_engine_variant.ctf.reset_on_capture = false;
+	classic_ctf.game_engine_variant.ctf.single_flag_time = 0;
+	classic_ctf.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = classic_ctf;
 
 	return result;
 }
 
 game_variant *build_game_variant_ctf_pro(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant ctf_pro = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"CTF Pro", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_ctf;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, true);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 150;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 3;
-	variant.universal_variant.suicide_penalty = 210;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.ctf.assault = false;
-	variant.game_engine_variant.ctf.flag_at_home_to_score = true;
-	variant.game_engine_variant.ctf.flag_must_reset = false;
-	variant.game_engine_variant.ctf.reset_on_capture = false;
-	variant.game_engine_variant.ctf.single_flag_time = 0;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(ctf_pro.human_readable_game_description, L"CTF Pro", NUMBEROF(ctf_pro.human_readable_game_description) - 1);
+	ctf_pro.human_readable_game_description[NUMBEROF(ctf_pro.human_readable_game_description) - 1] = 0;
+	ctf_pro.game_engine_index = _game_engine_ctf;
+	SET_BIT(ctf_pro.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(ctf_pro.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(ctf_pro.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(ctf_pro.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(ctf_pro.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(ctf_pro.universal_variant.flags, _generic_starting_equipment_bit, true);
+	ctf_pro.universal_variant.goal_radar = _radar_nav_point;
+	ctf_pro.universal_variant.health = 1.0f;
+	ctf_pro.universal_variant.lives = 0;
+	ctf_pro.universal_variant.odd_man_out = false;
+	ctf_pro.universal_variant.respawn_time = 150;
+	ctf_pro.universal_variant.respawn_time_growth = 0;
+	ctf_pro.universal_variant.score_to_win = 3;
+	ctf_pro.universal_variant.suicide_penalty = 210;
+	ctf_pro.universal_variant.teams = true;
+	ctf_pro.universal_variant.weapon_set = _game_engine_weapons_normal;
+	ctf_pro.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	ctf_pro.game_engine_variant.ctf.assault = false;
+	ctf_pro.game_engine_variant.ctf.flag_at_home_to_score = true;
+	ctf_pro.game_engine_variant.ctf.flag_must_reset = false;
+	ctf_pro.game_engine_variant.ctf.reset_on_capture = false;
+	ctf_pro.game_engine_variant.ctf.single_flag_time = 0;
+	ctf_pro.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = ctf_pro;
 
 	return result;
 }
 
 game_variant *build_game_variant_invasion(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant invasion = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Invasion", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_ctf;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 3;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.ctf.assault = true;
-	variant.game_engine_variant.ctf.flag_at_home_to_score = false;
-	variant.game_engine_variant.ctf.flag_must_reset = false;
-	variant.game_engine_variant.ctf.reset_on_capture = false;
-	variant.game_engine_variant.ctf.single_flag_time = 0;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(invasion.human_readable_game_description, L"Invasion", NUMBEROF(invasion.human_readable_game_description) - 1);
+	invasion.human_readable_game_description[NUMBEROF(invasion.human_readable_game_description) - 1] = 0;
+	invasion.game_engine_index = _game_engine_ctf;
+	SET_BIT(invasion.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(invasion.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(invasion.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(invasion.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(invasion.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(invasion.universal_variant.flags, _generic_starting_equipment_bit, false);
+	invasion.universal_variant.goal_radar = _radar_nav_point;
+	invasion.universal_variant.health = 1.0f;
+	invasion.universal_variant.lives = 0;
+	invasion.universal_variant.odd_man_out = false;
+	invasion.universal_variant.respawn_time = 0;
+	invasion.universal_variant.respawn_time_growth = 0;
+	invasion.universal_variant.score_to_win = 3;
+	invasion.universal_variant.suicide_penalty = 150;
+	invasion.universal_variant.teams = true;
+	invasion.universal_variant.weapon_set = _game_engine_weapons_normal;
+	invasion.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	invasion.game_engine_variant.ctf.assault = true;
+	invasion.game_engine_variant.ctf.flag_at_home_to_score = false;
+	invasion.game_engine_variant.ctf.flag_must_reset = false;
+	invasion.game_engine_variant.ctf.reset_on_capture = false;
+	invasion.game_engine_variant.ctf.single_flag_time = 0;
+	invasion.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = invasion;
 
 	return result;
 }
 
 game_variant *build_game_variant_iron_ctf(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant classic_ctf = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Iron CTF", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_ctf;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 2.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 450;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 3;
-	variant.universal_variant.suicide_penalty = 150;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_tank;
-	variant.game_engine_variant.ctf.assault = false;
-	variant.game_engine_variant.ctf.flag_at_home_to_score = false;
-	variant.game_engine_variant.ctf.flag_must_reset = true;
-	variant.game_engine_variant.ctf.reset_on_capture = false;
-	variant.game_engine_variant.ctf.single_flag_time = 0;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(classic_ctf.human_readable_game_description, L"Iron CTF", NUMBEROF(classic_ctf.human_readable_game_description) - 1);
+	classic_ctf.human_readable_game_description[NUMBEROF(classic_ctf.human_readable_game_description) - 1] = 0;
+	classic_ctf.game_engine_index = _game_engine_ctf;
+	SET_BIT(classic_ctf.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(classic_ctf.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(classic_ctf.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(classic_ctf.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(classic_ctf.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(classic_ctf.universal_variant.flags, _generic_starting_equipment_bit, false);
+	classic_ctf.universal_variant.goal_radar = _radar_nav_point;
+	classic_ctf.universal_variant.health = 2.0f;
+	classic_ctf.universal_variant.lives = 0;
+	classic_ctf.universal_variant.odd_man_out = false;
+	classic_ctf.universal_variant.respawn_time = 450;
+	classic_ctf.universal_variant.respawn_time_growth = 0;
+	classic_ctf.universal_variant.score_to_win = 3;
+	classic_ctf.universal_variant.suicide_penalty = 150;
+	classic_ctf.universal_variant.teams = true;
+	classic_ctf.universal_variant.weapon_set = _game_engine_weapons_normal;
+	classic_ctf.universal_variant.vehicle_set = _game_engine_vehicles_tank;
+	classic_ctf.game_engine_variant.ctf.assault = false;
+	classic_ctf.game_engine_variant.ctf.flag_at_home_to_score = false;
+	classic_ctf.game_engine_variant.ctf.flag_must_reset = true;
+	classic_ctf.game_engine_variant.ctf.reset_on_capture = false;
+	classic_ctf.game_engine_variant.ctf.single_flag_time = 0;
+	classic_ctf.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = classic_ctf;
 
 	return result;
 }
 
 game_variant *build_game_variant_race(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant classic_race = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Race", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_race;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 3;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.race.race_type = _race_type_normal;
-	variant.game_engine_variant.race.team_scoring = _race_team_scoring_min;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(classic_race.human_readable_game_description, L"Race", NUMBEROF(classic_race.human_readable_game_description) - 1);
+	classic_race.human_readable_game_description[NUMBEROF(classic_race.human_readable_game_description) - 1] = 0;
+	classic_race.game_engine_index = _game_engine_race;
+	SET_BIT(classic_race.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(classic_race.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(classic_race.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(classic_race.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(classic_race.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(classic_race.universal_variant.flags, _generic_starting_equipment_bit, false);
+	classic_race.universal_variant.goal_radar = _radar_nav_point;
+	classic_race.universal_variant.health = 1.0f;
+	classic_race.universal_variant.lives = 0;
+	classic_race.universal_variant.odd_man_out = false;
+	classic_race.universal_variant.respawn_time = 0;
+	classic_race.universal_variant.respawn_time_growth = 0;
+	classic_race.universal_variant.score_to_win = 3;
+	classic_race.universal_variant.suicide_penalty = 300;
+	classic_race.universal_variant.teams = false;
+	classic_race.universal_variant.weapon_set = _game_engine_weapons_normal;
+	classic_race.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	classic_race.game_engine_variant.race.race_type = _race_type_normal;
+	classic_race.game_engine_variant.race.team_scoring = _race_team_scoring_min;
+	classic_race.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = classic_race;
 
 	return result;
 }
 
 game_variant *build_game_variant_rally(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant free_race = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Rally", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_race;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 15;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = false;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.race.race_type = _race_type_flag_rally;
-	variant.game_engine_variant.race.team_scoring = _race_team_scoring_min;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(free_race.human_readable_game_description, L"Rally", NUMBEROF(free_race.human_readable_game_description) - 1);
+	free_race.human_readable_game_description[NUMBEROF(free_race.human_readable_game_description) - 1] = 0;
+	free_race.game_engine_index = _game_engine_race;
+	SET_BIT(free_race.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(free_race.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(free_race.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(free_race.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(free_race.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(free_race.universal_variant.flags, _generic_starting_equipment_bit, false);
+	free_race.universal_variant.goal_radar = _radar_nav_point;
+	free_race.universal_variant.health = 1.0f;
+	free_race.universal_variant.lives = 0;
+	free_race.universal_variant.odd_man_out = false;
+	free_race.universal_variant.respawn_time = 0;
+	free_race.universal_variant.respawn_time_growth = 0;
+	free_race.universal_variant.score_to_win = 15;
+	free_race.universal_variant.suicide_penalty = 300;
+	free_race.universal_variant.teams = false;
+	free_race.universal_variant.weapon_set = _game_engine_weapons_normal;
+	free_race.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	free_race.game_engine_variant.race.race_type = _race_type_flag_rally;
+	free_race.game_engine_variant.race.team_scoring = _race_team_scoring_min;
+	free_race.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = free_race;
 
 	return result;
 }
 
 game_variant *build_game_variant_team_race(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant team_race = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Team Race", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_race;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 3;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.race.race_type = _race_type_normal;
-	variant.game_engine_variant.race.team_scoring = _race_team_scoring_min;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(team_race.human_readable_game_description, L"Team Race", NUMBEROF(team_race.human_readable_game_description) - 1);
+	team_race.human_readable_game_description[NUMBEROF(team_race.human_readable_game_description) - 1] = 0;
+	team_race.game_engine_index = _game_engine_race;
+	SET_BIT(team_race.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(team_race.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(team_race.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(team_race.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(team_race.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(team_race.universal_variant.flags, _generic_starting_equipment_bit, false);
+	team_race.universal_variant.goal_radar = _radar_nav_point;
+	team_race.universal_variant.health = 1.0f;
+	team_race.universal_variant.lives = 0;
+	team_race.universal_variant.odd_man_out = false;
+	team_race.universal_variant.respawn_time = 0;
+	team_race.universal_variant.respawn_time_growth = 0;
+	team_race.universal_variant.score_to_win = 3;
+	team_race.universal_variant.suicide_penalty = 300;
+	team_race.universal_variant.teams = true;
+	team_race.universal_variant.weapon_set = _game_engine_weapons_normal;
+	team_race.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	team_race.game_engine_variant.race.race_type = _race_type_normal;
+	team_race.game_engine_variant.race.team_scoring = _race_team_scoring_min;
+	team_race.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = team_race;
 
 	return result;
 }
 
 game_variant *build_game_variant_team_rally(game_variant *result)
 {
-	game_variant variant = { 0 };
+	game_variant team_rally = { 0 };
 
-	ustrncpy(variant.human_readable_game_description, L"Team Rally", NUMBEROF(variant.human_readable_game_description) - 1);
-	variant.human_readable_game_description[NUMBEROF(variant.human_readable_game_description) - 1] = 0;
-	variant.game_engine_index = _game_engine_race;
-	SET_BIT(variant.universal_variant.flags, _allow_friendly_navpoints_bit, true);
-	SET_BIT(variant.universal_variant.flags, _infinite_grenades_bit, false);
-	SET_BIT(variant.universal_variant.flags, _no_shields_bit, false);
-	SET_BIT(variant.universal_variant.flags, _always_invisible_bit, false);
-	SET_BIT(variant.universal_variant.flags, _allow_motion_tracker_bit, true);
-	SET_BIT(variant.universal_variant.flags, _generic_starting_equipment_bit, false);
-	variant.universal_variant.goal_radar = _radar_nav_point;
-	variant.universal_variant.health = 1.0f;
-	variant.universal_variant.lives = 0;
-	variant.universal_variant.odd_man_out = false;
-	variant.universal_variant.respawn_time = 0;
-	variant.universal_variant.respawn_time_growth = 0;
-	variant.universal_variant.score_to_win = 5;
-	variant.universal_variant.suicide_penalty = 300;
-	variant.universal_variant.teams = true;
-	variant.universal_variant.weapon_set = _game_engine_weapons_normal;
-	variant.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
-	variant.game_engine_variant.race.race_type = _race_type_flag_rally;
-	variant.game_engine_variant.race.team_scoring = _race_team_scoring_min;
-	variant.flags = FLAG(_variant_is_system_default_bit);
+	ustrncpy(team_rally.human_readable_game_description, L"Team Rally", NUMBEROF(team_rally.human_readable_game_description) - 1);
+	team_rally.human_readable_game_description[NUMBEROF(team_rally.human_readable_game_description) - 1] = 0;
+	team_rally.game_engine_index = _game_engine_race;
+	SET_BIT(team_rally.universal_variant.flags, _allow_friendly_navpoints_bit, true);
+	SET_BIT(team_rally.universal_variant.flags, _infinite_grenades_bit, false);
+	SET_BIT(team_rally.universal_variant.flags, _no_shields_bit, false);
+	SET_BIT(team_rally.universal_variant.flags, _always_invisible_bit, false);
+	SET_BIT(team_rally.universal_variant.flags, _allow_motion_tracker_bit, true);
+	SET_BIT(team_rally.universal_variant.flags, _generic_starting_equipment_bit, false);
+	team_rally.universal_variant.goal_radar = _radar_nav_point;
+	team_rally.universal_variant.health = 1.0f;
+	team_rally.universal_variant.lives = 0;
+	team_rally.universal_variant.odd_man_out = false;
+	team_rally.universal_variant.respawn_time = 0;
+	team_rally.universal_variant.respawn_time_growth = 0;
+	team_rally.universal_variant.score_to_win = 5;
+	team_rally.universal_variant.suicide_penalty = 300;
+	team_rally.universal_variant.teams = true;
+	team_rally.universal_variant.weapon_set = _game_engine_weapons_normal;
+	team_rally.universal_variant.vehicle_set = _game_engine_vehicles_warthog;
+	team_rally.game_engine_variant.race.race_type = _race_type_flag_rally;
+	team_rally.game_engine_variant.race.team_scoring = _race_team_scoring_min;
+	team_rally.flags = FLAG(_variant_is_system_default_bit);
 
-	*result = variant;
+	*result = team_rally;
 
 	return result;
 }

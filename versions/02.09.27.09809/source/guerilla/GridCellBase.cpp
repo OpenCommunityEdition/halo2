@@ -456,7 +456,7 @@ void CGridCellBase::OnEndEdit()
 	ASSERT( FALSE);
 }
 
-BOOL CGridCellBase::ValidateEdit(LPCTSTR str)
+BOOL CGridCellBase::ValidateEdit(CString str)
 {
 	UNUSED_ALWAYS(str);
 	return TRUE;
@@ -492,17 +492,17 @@ BOOL CGridCellBase::HitTest(int nRow, int nCol, POINT point, LPRECT /*pRect*/)
 }
 
 // By default this uses the selected font (which is a bigger font)
-CSize CGridCellBase::GetTextExtent(int /*nRow*/, int /*nCol*/, LPCTSTR szText, LPRECT pRect /*= NULL*/, CDC* pDC /*= NULL*/)
+CSize CGridCellBase::GetTextExtent(int /*nRow*/, int /*nCol*/, CString szText, LPRECT pRect /*= NULL*/, CDC* pDC /*= NULL*/)
 {
 	CGridCtrl* pGrid = GetGrid();
 	ASSERT(pGrid);
 
 	BOOL bReleaseDC = FALSE;
-	if (pDC == NULL || szText == NULL)
+	if (pDC == NULL || szText.IsEmpty())
 	{
 		if (szText)
 			pDC = pGrid->GetDC();
-		if (pDC == NULL || szText == NULL)
+		if (pDC == NULL || szText.IsEmpty())
 		{
 			CGridDefaultCell* pDefCell = (CGridDefaultCell*) GetDefaultCell();
 			ASSERT(pDefCell);

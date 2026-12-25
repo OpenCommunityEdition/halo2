@@ -35,6 +35,9 @@
 
 /* ---------- types */
 
+/* Turns the edited text into the text of the cell. selected_index is the selected string or CB_ERR. */
+typedef CString (*CInPlaceListTextProc)(CString text, int selected_index);
+
 class CInPlaceStringList
 {
 public:
@@ -62,13 +65,13 @@ protected:
 	DECLARE_MESSAGE_MAP()
 };
 
-class CInPlaceList : public CListBox
+class CInPlaceList : public CComboBox
 {
 	friend class CComboEdit;
 
 public:
-	CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CStringArray& Items, CString sInitText, UINT nFirstChar);
-	CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CInPlaceStringList* string_list, int selected_index, UINT nFirstChar);
+	CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CStringArray& Items, CString sInitText, UINT nFirstChar, CInPlaceListTextProc text_procedure = NULL);
+	CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CInPlaceStringList* string_list, int selected_index, UINT nFirstChar, CInPlaceListTextProc text_procedure = NULL);
 	virtual ~CInPlaceList();
 
 	virtual void DrawItem(LPDRAWITEMSTRUCT draw_item);
@@ -79,7 +82,7 @@ public:
 protected:
 	virtual void PostNcDestroy();
 
-	void EndEdit();
+	void EndEdit(bool use_window_text);
 	bool check_for_exit(UINT nChar);
 
 	afx_msg void OnKillFocus(CWnd* pNewWnd);
@@ -88,6 +91,8 @@ protected:
 	afx_msg void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
 	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
+	afx_msg void OnCloseUp();
+	afx_msg void OnSelendOK();
 
 	DECLARE_MESSAGE_MAP()
 
@@ -99,8 +104,10 @@ private:
 	int m_nCol;
 	UINT m_nLastChar;
 	UINT m_nFirstChar;
-	BOOL m_bExitOnArrows;
+	bool m_bExitOnArrows;
+	bool m_bDroppedDown;
 	CInPlaceStringList* m_string_list;
+	CInPlaceListTextProc m_text_procedure;
 };
 
 #endif // __INPLACELIST_H__

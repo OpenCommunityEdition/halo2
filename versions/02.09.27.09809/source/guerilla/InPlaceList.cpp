@@ -28,7 +28,7 @@
 //              Roelf Werkman <rdw@inn.nl>. Added nID to the constructor param list.
 // 29 Nov 1998 - bug fix in onkeydown (Markus Irtenkauf)
 //
-// This copy has been changed: a list box, optionally with a virtual string list, instead of a combo box.
+// This copy has been changed: the strings can come from a virtual string list.
 //
 
 /* ---------- headers */
@@ -46,13 +46,15 @@ BEGIN_MESSAGE_MAP(CComboEdit, CEdit)
 	ON_WM_KEYUP()
 END_MESSAGE_MAP()
 
-BEGIN_MESSAGE_MAP(CInPlaceList, CListBox)
+BEGIN_MESSAGE_MAP(CInPlaceList, CComboBox)
 	ON_WM_KILLFOCUS()
 	ON_WM_KEYDOWN()
 	ON_WM_KEYUP()
 	ON_WM_CHAR()
 	ON_WM_LBUTTONDBLCLK()
 	ON_WM_LBUTTONUP()
+	ON_CONTROL_REFLECT(CBN_CLOSEUP, OnCloseUp)
+	ON_CONTROL_REFLECT(CBN_SELENDOK, OnSelendOK)
 END_MESSAGE_MAP()
 
 /* ---------- code */
@@ -92,7 +94,7 @@ void CComboEdit::OnKillFocus(CWnd* pNewWnd)
 	CInPlaceList* pOwner = (CInPlaceList*)GetOwner(); // This MUST be a CInPlaceList
 	if (pOwner)
 	{
-		pOwner->EndEdit();
+		pOwner->EndEdit(true);
 	}
 }
 
@@ -137,9 +139,10 @@ void CComboEdit::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags)
 	CEdit::OnKeyUp(nChar, nRepCnt, nFlags);
 }
 
-CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CStringArray& Items, CString sInitText, UINT nFirstChar) :
+CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CStringArray& Items, CString sInitText, UINT nFirstChar, CInPlaceListTextProc text_procedure) :
 	m_rect(rect),
-	m_string_list(NULL)
+	m_string_list(NULL),
+	m_text_procedure(text_procedure)
 {
 	m_nNumLines = 4;
 	m_sInitText = sInitText;
@@ -147,14 +150,13 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	m_nCol = nColumn;
 	m_nLastChar = 0;
 	m_nFirstChar = nFirstChar;
-	m_bExitOnArrows = FALSE;
+	m_bExitOnArrows = false;
 
-	// Create the list box below the cell
-	DWORD dwListStyle = WS_BORDER | WS_CHILD | WS_VISIBLE | WS_VSCROLL | dwStyle;
+	// Create the combobox
+	DWORD dwComboStyle = WS_BORDER | WS_CHILD | WS_VISIBLE | WS_VSCROLL | dwStyle;
 	int nHeight = rect.Height();
 	rect.bottom += rect.Height() + m_nNumLines * nHeight + ::GetSystemMetrics(SM_CYHSCROLL);
-	rect.top += nHeight;
-	if (!Create(dwListStyle, rect, pParent, nID))
+	if (!Create(dwComboStyle, rect, pParent, nID))
 	{
 		return;
 	}
@@ -183,26 +185,66 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 		rect.right = rect.left + nMaxLength;
 	}
 
-	// Resize the list box
+	// Resize the edit window and the drop down window
 	MoveWindow(rect);
 
 	SetFont(pParent->GetFont());
-	SetItemHeight(-1, nHeight);
+	SetItemHeight(-1, nHeight - ::GetSystemMetrics(SM_CYFRAME));
 
+	SetDroppedWidth(nMaxLength);
 	SetHorizontalExtent(0); // no horz scrolling
 
 	// Set the initial text to m_sInitText
-	if (SelectString(-1, m_sInitText) == LB_ERR)
+	if (SelectString(-1, m_sInitText) == CB_ERR)
 	{
 		SetWindowText(m_sInitText); // No text selected, so restore what was there before
 	}
 
-	SetFocus();
+	// Subclass the combobox edit control if style includes CBS_DROPDOWN
+	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (int)nFirstChar < 0)
+	{
+		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
+		m_bDroppedDown = true;
+		ShowDropDown();
+		SetFocus();
+	}
+	else
+	{
+		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
+		SetFocus();
+
+		switch (nFirstChar)
+		{
+		case VK_LBUTTON:
+		case VK_RETURN:
+			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			return;
+		case VK_BACK:
+			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			break;
+		case VK_DOWN:
+		case VK_UP:
+		case VK_RIGHT:
+		case VK_LEFT:
+		case VK_NEXT:
+		case VK_PRIOR:
+		case VK_HOME:
+		case VK_END:
+			m_edit.SetSel(0, -1);
+			return;
+		default:
+			m_edit.SetSel(0, -1);
+		}
+
+		m_bDroppedDown = false;
+		SendMessage(WM_CHAR, nFirstChar);
+	}
 }
 
-CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CInPlaceStringList* string_list, int selected_index, UINT nFirstChar) :
+CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CInPlaceStringList* string_list, int selected_index, UINT nFirstChar, CInPlaceListTextProc text_procedure) :
 	m_rect(rect),
-	m_string_list(string_list)
+	m_string_list(string_list),
+	m_text_procedure(text_procedure)
 {
 	m_nNumLines = 20;
 	m_sInitText = m_string_list->get_string(selected_index);
@@ -210,19 +252,18 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	m_nCol = nColumn;
 	m_nLastChar = 0;
 	m_nFirstChar = nFirstChar;
-	m_bExitOnArrows = FALSE;
+	m_bExitOnArrows = false;
 
-	// Create the list box below the cell
-	DWORD dwListStyle = WS_BORDER | WS_CHILD | WS_VSCROLL | LBS_OWNERDRAWFIXED | dwStyle;
+	// Create the combobox
+	DWORD dwComboStyle = WS_BORDER | WS_CHILD | WS_VSCROLL | CBS_OWNERDRAWFIXED | dwStyle;
 	int nHeight = rect.Height();
 	rect.bottom += rect.Height() + m_nNumLines * nHeight + ::GetSystemMetrics(SM_CYHSCROLL);
-	rect.top += nHeight;
-	if (!Create(dwListStyle, rect, pParent, nID))
+	if (!Create(dwComboStyle, rect, pParent, nID))
 	{
 		return;
 	}
 
-	// The strings are drawn by DrawItem, the list box holds only empty ones
+	// The strings are drawn by DrawItem, the combobox holds only empty ones
 	int string_count = m_string_list->get_string_count();
 	InitStorage(string_count, 1);
 	for (int i = 0; i < string_count; i++)
@@ -246,22 +287,60 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 		rect.right = rect.left + nMaxLength;
 	}
 
-	// Resize the list box
+	// Resize the edit window and the drop down window
 	MoveWindow(rect);
 
 	SetFont(pParent->GetFont());
-	SetItemHeight(-1, nHeight);
+	SetItemHeight(-1, nHeight - ::GetSystemMetrics(SM_CYFRAME));
 
+	SetDroppedWidth(nMaxLength);
 	SetHorizontalExtent(0); // no horz scrolling
 
 	// Set the initial text to m_sInitText
-	if (SelectString(-1, m_sInitText) == LB_ERR)
+	if (SelectString(-1, m_sInitText) == CB_ERR)
 	{
 		SetWindowText(m_sInitText); // No text selected, so restore what was there before
 	}
 
-	ShowWindow(SW_SHOW);
-	SetFocus();
+	// Subclass the combobox edit control if style includes CBS_DROPDOWN
+	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (int)nFirstChar < 0)
+	{
+		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
+		m_bDroppedDown = true;
+		ShowDropDown();
+		SetFocus();
+	}
+	else
+	{
+		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
+		SetFocus();
+
+		switch (nFirstChar)
+		{
+		case VK_LBUTTON:
+		case VK_RETURN:
+			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			return;
+		case VK_BACK:
+			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			break;
+		case VK_DOWN:
+		case VK_UP:
+		case VK_RIGHT:
+		case VK_LEFT:
+		case VK_NEXT:
+		case VK_PRIOR:
+		case VK_HOME:
+		case VK_END:
+			m_edit.SetSel(0, -1);
+			return;
+		default:
+			m_edit.SetSel(0, -1);
+		}
+
+		m_bDroppedDown = false;
+		SendMessage(WM_CHAR, nFirstChar);
+	}
 }
 
 CInPlaceList::~CInPlaceList()
@@ -273,12 +352,24 @@ CInPlaceList::~CInPlaceList()
 	}
 }
 
-void CInPlaceList::EndEdit()
+void CInPlaceList::EndEdit(bool use_window_text)
 {
-	if (GetCurSel() != LB_ERR)
+	if (GetCurSel() != CB_ERR || (GetStyle() & CBS_DROPDOWNLIST) != CBS_DROPDOWNLIST)
 	{
 		CString str;
-		GetText(GetCurSel(), str);
+
+		if (use_window_text || GetCurSel() == CB_ERR)
+		{
+			GetWindowText(str);
+		}
+		else if (m_string_list)
+		{
+			str = m_string_list->get_string(GetCurSel());
+		}
+		else
+		{
+			GetLBText(GetCurSel(), str);
+		}
 
 		// Send Notification to parent
 		GV_LABELEDITINFO info;
@@ -290,7 +381,7 @@ void CInPlaceList::EndEdit()
 		info.item.mask = LVIF_TEXT | LVIF_PARAM;
 		info.item.row = m_nRow;
 		info.item.col = m_nCol;
-		info.item.strText = str;
+		info.item.strText = m_text_procedure ? m_text_procedure(str, GetCurSel()) : str;
 		info.item.lParam = (LPARAM)GetCurSel();
 		info.uVirtualKey = m_nLastChar;
 
@@ -307,7 +398,7 @@ void CInPlaceList::EndEdit()
 
 void CInPlaceList::PostNcDestroy()
 {
-	CListBox::PostNcDestroy();
+	CComboBox::PostNcDestroy();
 
 	delete this;
 }
@@ -336,14 +427,18 @@ bool CInPlaceList::check_for_exit(UINT nChar)
 
 void CInPlaceList::OnKillFocus(CWnd* pNewWnd)
 {
-	CListBox::OnKillFocus(pNewWnd);
+	CComboBox::OnKillFocus(pNewWnd);
 
 	if (GetSafeHwnd() == pNewWnd->GetSafeHwnd())
 	{
 		return;
 	}
 
-	EndEdit();
+	// Only end editing on change of focus if we're using the CBS_DROPDOWNLIST style
+	if ((GetStyle() & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST)
+	{
+		EndEdit(false);
+	}
 }
 
 // If an arrow key (or associated) is pressed, then exit if
@@ -361,7 +456,7 @@ void CInPlaceList::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 
 	if (!check_for_exit(nChar))
 	{
-		CListBox::OnKeyDown(nChar, nRepCnt, nFlags);
+		CComboBox::OnKeyDown(nChar, nRepCnt, nFlags);
 	}
 }
 
@@ -375,7 +470,7 @@ void CInPlaceList::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags)
 
 	if (!check_for_exit(nChar))
 	{
-		CListBox::OnKeyUp(nChar, nRepCnt, nFlags);
+		CComboBox::OnKeyUp(nChar, nRepCnt, nFlags);
 	}
 }
 
@@ -383,27 +478,59 @@ void CInPlaceList::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
 	if (!check_for_exit(nChar))
 	{
-		CListBox::OnChar(nChar, nRepCnt, nFlags);
+		CComboBox::OnChar(nChar, nRepCnt, nFlags);
 	}
 }
 
 void CInPlaceList::OnLButtonDblClk(UINT nFlags, CPoint point)
 {
-	CListBox::OnLButtonDblClk(nFlags, point);
+	CComboBox::OnLButtonDblClk(nFlags, point);
 	GetParent()->SetFocus();
 }
 
 void CInPlaceList::OnLButtonUp(UINT nFlags, CPoint point)
 {
-	CListBox::OnLButtonUp(nFlags, point);
+	CComboBox::OnLButtonUp(nFlags, point);
+
+	if (m_bDroppedDown)
+	{
+		GetParent()->SetFocus();
+	}
+}
+
+void CInPlaceList::OnCloseUp()
+{
+	if (m_bDroppedDown)
+	{
+		ShowWindow(SW_HIDE);
+		GetParent()->SetFocus();
+	}
+}
+
+void CInPlaceList::OnSelendOK()
+{
+	ShowWindow(SW_HIDE);
 	GetParent()->SetFocus();
+
+	// A list without an edit control ends when it loses the focus
+	if ((GetStyle() & CBS_DROPDOWNLIST) != CBS_DROPDOWNLIST)
+	{
+		EndEdit(false);
+	}
 }
 
 void CInPlaceList::MeasureItem(LPMEASUREITEMSTRUCT measure_item)
 {
 	if (m_string_list)
 	{
-		measure_item->itemHeight = m_rect.Height();
+		if (measure_item->itemID == -1)
+		{
+			measure_item->itemHeight = m_rect.Height() - ::GetSystemMetrics(SM_CYFRAME);
+		}
+		else
+		{
+			measure_item->itemHeight = m_rect.Height() - ::GetSystemMetrics(SM_CYFRAME);
+		}
 	}
 }
 

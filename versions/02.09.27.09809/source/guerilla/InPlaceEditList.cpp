@@ -192,9 +192,10 @@ LRESULT CListEdit::OnPaste(WPARAM wParam, LPARAM lParam)
 	return 0;
 }
 
-CInPlaceEditList::CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, char separator, CTextValidator* text_validator) :
+CInPlaceEditList::CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, char separator, CTextValidator* text_validator, CInPlaceEditTextProc text_procedure) :
 	m_edit(text_validator),
-	m_separator(separator)
+	m_separator(separator),
+	m_text_procedure(text_procedure)
 {
 	m_names.Copy(names);
 	m_values.Copy(values);
@@ -250,6 +251,20 @@ CInPlaceEditList::CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT 
 	m_edit.SetFont(GetFont());
 	m_edited_item = -1;
 	update_edit_box(first_character);
+
+	// a single value is edited at once: it gets the character that opened the list
+	if (values.GetSize() == 1)
+	{
+		if (first_character < 0x80)
+		{
+			m_edit.PostMessage(WM_CHAR, first_character);
+		}
+		else
+		{
+			m_edit.PostMessage(WM_IME_CHAR, first_character);
+		}
+	}
+
 	m_nLastChar = first_character;
 }
 
@@ -285,6 +300,11 @@ void CInPlaceEditList::EndEdit()
 		{
 			dispinfo.item.strText += m_separator;
 		}
+	}
+
+	if (m_text_procedure)
+	{
+		dispinfo.item.strText = m_text_procedure(dispinfo.item.strText);
 	}
 
 	dispinfo.item.last_character = m_nLastChar;

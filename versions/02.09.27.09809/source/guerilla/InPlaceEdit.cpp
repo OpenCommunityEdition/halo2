@@ -54,9 +54,11 @@
 
 CInPlaceEdit::CInPlaceEdit(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID,
                            int nRow, int nColumn, CString sInitText, 
-                           UINT nFirstChar, CTextValidator* pTextValidator) :
-    m_pTextValidator(pTextValidator)
+                           UINT nFirstChar, CTextValidator* pTextValidator,
+                           CInPlaceEditTextProc pTextProc) :
+    m_pTextProc(pTextProc)
 {
+    m_pTextValidator = pTextValidator;
     m_sInitText     = sInitText;
     m_nRow          = nRow;
     m_nColumn       = nColumn;
@@ -275,7 +277,7 @@ void CInPlaceEdit::EndEdit()
     dispinfo.item.mask    = LVIF_TEXT|LVIF_PARAM;
     dispinfo.item.row     = m_nRow;
     dispinfo.item.col     = m_nColumn;
-    dispinfo.item.strText  = str;
+    dispinfo.item.strText  = m_pTextProc ? m_pTextProc(str) : str;
     dispinfo.item.lParam  = (LPARAM) m_nLastChar;
     dispinfo.uVirtualKey  = m_nLastChar;
 

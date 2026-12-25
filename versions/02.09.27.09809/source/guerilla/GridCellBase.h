@@ -88,7 +88,7 @@ public:
 
 // Attributes
 public:
-	virtual void SetText(LPCTSTR /* szText */)          { }
+	virtual void SetText(CString /* szText */)          { }
 	virtual void SetImage(int /* nImage */)             { }
 	virtual void SetData(LPARAM /* lParam */)           { }
 	virtual void SetState(DWORD nState)                     { m_nState = nState; }
@@ -100,8 +100,8 @@ public:
 	virtual void SetGrid(CGridCtrl* /* pGrid */)        { }
 	virtual void SetCoords( int /* nRow */, int /* nCol */){ }
 
-	virtual LPCTSTR    GetText()       const            { return NULL; }
-	virtual LPCTSTR    GetTipText()    const                { return GetText(); } // may override TitleTip return
+	virtual CString    GetText()       const            { return _T(""); }
+	virtual CString    GetTipText()    const                { return GetText(); } // may override TitleTip return
 	virtual int        GetImage()      const            { return -1; }
 	virtual LPARAM     GetData()       const            { return 0; }
 	virtual DWORD      GetState()      const                { return m_nState;  }
@@ -139,14 +139,14 @@ public:
 	virtual BOOL Draw(CDC* pDC, int nRow, int nCol, CRect rect, BOOL bEraseBkgnd = TRUE);
 	virtual BOOL GetTextRect(int nRow, int nCol, LPRECT pRect);	// i/o:  i=dims of cell rect; o=dims of text rect
 	virtual BOOL GetTipTextRect(LPRECT pRect) { return GetTextRect(0, 0, pRect); }	// may override for btns, etc.
-	virtual CSize GetTextExtent(int nRow, int nCol, LPCTSTR str, LPRECT pRect = NULL, CDC* pDC = NULL);
+	virtual CSize GetTextExtent(int nRow, int nCol, CString str, LPRECT pRect = NULL, CDC* pDC = NULL);
 	virtual CSize GetCellExtent(int nRow, int nCol, CDC* pDC);
 	virtual BOOL HitTest(int nRow, int nCol, POINT point, LPRECT pRect);
 
 	// Editing
 	virtual BOOL Edit( int /* nRow */, int /* nCol */, CRect /* rect */, CPoint /* point */,
 					   UINT /* nID */, UINT /* nChar */) { ASSERT( FALSE); return FALSE;}
-	virtual BOOL ValidateEdit(LPCTSTR str);
+	virtual BOOL ValidateEdit(CString str);
 	virtual void EndEdit() {}
 
 	// EFW - Added to print cells properly

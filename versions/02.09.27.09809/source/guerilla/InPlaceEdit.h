@@ -31,13 +31,15 @@
 
 class CTextValidator;
 
+typedef CString (*CInPlaceEditTextProc)(CString text);
+
 class CInPlaceEdit : public CEdit
 {
 // Construction
 public:
     CInPlaceEdit(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID,
                  int nRow, int nColumn, CString sInitText, UINT nFirstChar,
-                 CTextValidator* pTextValidator);
+                 CTextValidator* pTextValidator, CInPlaceEditTextProc pTextProc = NULL);
 
 // Attributes
 public:
@@ -79,6 +81,7 @@ private:
     BOOL    m_bExitOnArrows;
     CRect   m_Rect;
     CTextValidator* m_pTextValidator;
+    CInPlaceEditTextProc m_pTextProc;  // Turns the edited text into the text of the cell (may be NULL)
 };
  
 /////////////////////////////////////////////////////////////////////////////

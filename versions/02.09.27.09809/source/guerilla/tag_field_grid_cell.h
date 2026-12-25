@@ -32,7 +32,7 @@ public:
 	}
 
 	virtual void SetCoords(int row, int column) {}
-	virtual LPCTSTR GetTipText() const { return NULL; }
+	virtual CString GetTipText() const { return ""; }
 	virtual LPARAM GetData() const { return 0; }
 	virtual void operator=(const CGridCellBase& cell) {}
 

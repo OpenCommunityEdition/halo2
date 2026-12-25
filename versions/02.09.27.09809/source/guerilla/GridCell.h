@@ -50,7 +50,7 @@ public:
 
 // Attributes
 public:
-	virtual void  SetText(LPCTSTR szText)        { m_strText = szText;  }
+	virtual void  SetText(CString szText)        { m_strText = szText;  }
 	virtual void  SetImage(int nImage)           { m_nImage = nImage;   }
 	virtual void  SetData(LPARAM lParam)         { m_lParam = lParam;   }
 	virtual void  SetGrid(CGridCtrl* pGrid)      { m_pGrid = pGrid;     }
@@ -64,7 +64,7 @@ public:
 	virtual void  SetCoords(int /*nRow*/, int /*nCol*/) {}  // don't need to know the row and
 															// column for base implementation
 
-	virtual LPCTSTR     GetText() const             { return (m_strText.IsEmpty())? _T("") : m_strText; }
+	virtual CString     GetText() const             { return m_strText; }
 	virtual int         GetImage() const            { return m_nImage;  }
 	virtual LPARAM      GetData() const             { return m_lParam;  }
 	virtual CGridCtrl*  GetGrid() const             { return m_pGrid;   }

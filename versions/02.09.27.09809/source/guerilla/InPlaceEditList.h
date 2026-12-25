@@ -37,6 +37,8 @@
 
 class CTextValidator;
 
+typedef CString (*CInPlaceEditTextProc)(CString text);
+
 class CListEdit : public CEdit
 {
 public:
@@ -65,7 +67,7 @@ class CInPlaceEditList : public CListBox
 	friend class CListEdit;
 
 public:
-	CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, char separator, CTextValidator* text_validator);
+	CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, char separator, CTextValidator* text_validator, CInPlaceEditTextProc text_procedure = NULL);
 	virtual ~CInPlaceEditList();
 
 	virtual void DrawItem(LPDRAWITEMSTRUCT draw_item);
@@ -100,6 +102,7 @@ private:
 	CStringArray m_names;
 	CStringArray m_values;
 	char m_separator;
+	CInPlaceEditTextProc m_text_procedure;
 };
 
 #endif // __INPLACEEDITLIST_H__

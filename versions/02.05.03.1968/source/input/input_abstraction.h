@@ -38,6 +38,7 @@ enum e_button_preset
 {
 	_button_preset_standard = 0,
 	_button_preset_south_paw,
+	_button_preset_jumpy,
 	_button_preset_boxer,
 	_button_preset_green_thumb,
 	k_number_of_button_presets

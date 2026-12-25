@@ -415,7 +415,7 @@ _hs_runtime_globals = 0x00F957D0 hs_runtime.obj size:0x8
 _nav_point_data = 0x00F9617C hud_nav_points.obj size:0x4
 
 # input_abstraction.obj
-?input_abstraction_globals@@3U_input_abstraction_globals@@A = 0x00B28768 input_abstraction.obj size:0xC0
+?input_abstraction_globals@@3U_input_abstraction_globals@@A = 0x00B28828 input_abstraction.obj size:0xFC
 ?time_of_first_device_insertion@?1??input_abstraction_update_device_changes@@YAXK@Z@4KA = 0x00B28944 input_abstraction.obj size:0x4
 
 # input_xbox.obj
@@ -566,7 +566,7 @@ __warningHandler = 0x0085A5DC tif_warning.obj size:0x4
 _transport_security_globals = 0x00F9D960 transport_security.obj size:0x7C
 
 # user_interface_controller.obj
-_g_user_interface_controller_globals = 0x00B255DC user_interface_controller.obj size:0x2F2C
+?g_user_interface_controller_globals@@3Us_user_interface_controller_globals@@A = 0x00B28510 user_interface_controller.obj size:0x2D4
 
 # user_interface_text.obj
 _g_debug_frame_text_bounds = 0x00F9D898 user_interface_text.obj size:0x4
@@ -2734,3 +2734,7 @@ _g_number_of_bytes_allocated = 0x00F973CC user_interface_memory.obj size:0x4
 ?widget_depth_sort_proc@@YAHPBX0@Z = 0x0023F700 user_interface_channel.obj
 ?delete_allocated_children_recursive@@YAXPAVc_user_interface_widget@@@Z = 0x0023F7F0 user_interface_channel.obj
 ?draw_bitmap_internal@@YAXPAUbitmap_data@@PATreal_rectangle2d@@QATreal_point2d@@K@Z = 0x001D1FD0 user_interface_utilities.obj
+?event_manager_update@@YAXK@Z = 0x000B2DF0 user_interface_controller.obj
+?event_manager_tab@@YAXDPBTpoint2d@@KW4e_controller_component@@@Z = 0x000B31A0 user_interface_controller.obj
+?event_manager_button_pressed@@YAXDE@Z = 0x000B3450 user_interface_controller.obj
+?set_local_player_controls_from_player_profile@@YAXD@Z = 0x000B35C0 user_interface_controller.obj

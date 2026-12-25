@@ -5,9 +5,7 @@
 /* ---------- headers */
 
 #include "game/campaign.h"
-#include "game/player_training.h"
 #include "input/controllers.h"
-#include "main/levels.h"
 #include "math/color_math.h"
 #include "memory/static_arrays.h"
 #include "objects/object_constants.h"
@@ -16,8 +14,9 @@
 
 enum
 {
-	k_maximum_player_profile_name_length = 32,
-	k_player_profile_gamertag_length = 16,
+	k_maximum_player_profile_name_length = 12,
+	k_player_profile_single_player_level_count = 16,
+	k_number_of_default_profiles = 2,
 
 	k_number_of_foreground_emblems = 64,
 	k_number_of_background_emblems = 32,
@@ -75,52 +74,16 @@ enum e_emblem_info_flags
 	k_emblem_info_flags_count
 };
 
-/* s_controller_settings.flags */
-enum e_controller_settings_flags
-{
-	_controller_settings_flag_invert_look = 0,
-	_controller_settings_flag_vibration_disabled,
-	_controller_settings_flag_flight_invert_look,
-	_controller_settings_flag_autolevel,
-	k_controller_settings_flags_count = 5
-};
-
-/* player_profile.flags */
+/* player_profile.flags; the high byte is the index of a default profile */
 enum e_profile_flags
 {
-	_profile_flag_guest = 0,
-	_profile_flag_saved_a_solo_level,
+	_profile_is_default_bit = 0,
 	k_profile_flags_count
-};
-
-enum e_subtitle_setting
-{
-	_subtitle_setting_automatic = 0,
-	_subtitle_setting_enabled,
-	_subtitle_setting_disabled,
-	k_subtitle_setting_count
-};
-
-enum e_voice_mask
-{
-	_voice_mask_none = 0,
-	_voice_mask_anonymous,
-	k_voice_mask_count
-};
-
-enum e_voice_output_setting
-{
-	_voice_output_setting_default = 0,
-	_voice_output_setting_speakers,
-	_voice_output_setting_headset,
-	_voice_output_setting_disabled,
-	k_voice_output_setting_count
 };
 
 /* ---------- forward declarations */
 
-enum e_network_game_hopper;
-struct s_saved_game_io_completion;
+struct player_profile;
 
 /* ---------- types */
 
@@ -148,58 +111,43 @@ struct s_player_appearance
 
 struct s_controller_settings
 {
-	c_flags_no_init<e_controller_settings_flags, unsigned long, k_controller_settings_flags_count> flags;
 	byte button_preset;                           /* e_button_preset */
 	byte joystick_preset;                         /* e_joystick_preset */
 	byte look_sensitivity;
-	byte unknown7[13];
+	bool invert_look;
+	bool vibration_disabled;
+	bool flight_stick_aircraft_controls;
+	bool autocenter;
+	bool ingame_help_disabled;
 };
 
 struct player_profile
 {
-	byte unknown0[4];
-	c_flags_no_init<e_profile_flags, unsigned long, k_profile_flags_count> flags;
-	wchar_t name[k_maximum_player_profile_name_length];
-	char last_used_gamertag[k_player_profile_gamertag_length];
-	byte unknown58[4];
-	e_map_id last_campaign_level;
-	byte unknown60[132];
-	e_network_game_hopper last_used_hopper;
-	byte unknownE8[4];
-	c_static_array<e_map_id, k_campaign_difficulty_levels_count> completed_solo_levels;
+	wchar_t player_name[k_maximum_player_profile_name_length];
+	short primary_color_index;
+	word flags;                                   /* e_profile_flags */
+	char single_player_map_flags[k_player_profile_single_player_level_count];
+	short last_single_player_map_played;
 	s_controller_settings controller_settings;
-	byte unknown110[8];
-	s_player_appearance appearance;
-	s_player_training_profile_data training_profile_data;
-	e_voice_mask voice_mask;
-	e_voice_output_setting voice_output_setting;
-	bool appear_offline;
-	c_enum<e_subtitle_setting, byte, _subtitle_setting_automatic, k_subtitle_setting_count> subtitle_setting;
-	byte unknown152[142];
 };
 
 /* ---------- prototypes */
 
 void player_profiles_initialize(void);
 void player_profiles_dispose(void);
-void player_profiles_enumerate_available_to_controller(char controller_index, unsigned short *profile_count, long *const profile_indices, bool include_defaults);
-long player_profile_new(char local_player_index, unsigned short *const name);
+void player_profiles_enumerate_available_to_controller(char controller_index, word *profile_count, long *const profile_indices, bool include_default_profiles);
+long player_profile_new(char controller_index, wchar_t *const name);
+void player_profile_delete(long player_profile_index);
 bool player_profile_get(long player_profile_index, player_profile *profile);
+void player_profile_save(long player_profile_index, player_profile *profile);
 real_argb_color player_profile_get_argb_color(long index);
-long player_profile_number_of_available_primary_colors(void);
+word player_profile_number_of_available_primary_colors(void);
 real_rgb_color player_profile_get_rgb_color(long index);
 long player_profile_get_random_good_color(void);
 long player_profile_get_random_color(void);
+void player_profile_save_last_level_played(char controller_index, long level);
+void player_profile_save_level_completed(char controller_index, long level, long difficulty);
 void player_profile_get_highest_completed_solo_level(player_profile *profile, short *level, short *difficulty);
-void player_profile_create_from_command_line(char const *, short, short, bool);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct player_profile;
-
-void player_profile_delete(long player_profile_index);
-void player_profile_save(long player_profile_index, player_profile *profile);
-void player_profile_save_last_level_played(char, long);
-void player_profile_save_level_completed(char, long, long);
+void player_profile_create_from_command_line(char const *name, short look_sensitivity, short primary_color_index, bool invert_look);
 
 #endif // __PLAYER_PROFILE_H__

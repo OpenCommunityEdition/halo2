@@ -4530,3 +4530,4 @@ _IDirect3DDevice8_End@4 = 0x13AC50 rasterizer_xbox_screen_effect.obj
 _IDirect3DDevice8_SetVertexShaderConstant@16 = 0x13BAA0 rasterizer_xbox_screen_effect.obj
 _D3DDevice_SetVertexShaderConstant = 0x13BAC0 rasterizer_xbox_screen_effect.obj
 ?reciprocal_vector2d@@YA?ATreal_vector2d@@PBT1@@Z = 0x13BB10 rasterizer_xbox_screen_effect.obj
+_D3DDIRTYFROMTEXTURESTATE = 0x006DFCA8 headers.obj size:0x70

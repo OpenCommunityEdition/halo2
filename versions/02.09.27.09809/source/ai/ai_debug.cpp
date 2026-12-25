@@ -33,6 +33,7 @@
 #include "ai/path_obstacles.h"
 #include "ai/props.h"
 #include "ai/sector.h"
+#include "ai/sector_analysis.h"
 #include "ai/sector_geometry.h"
 #include "ai/squads.h"
 #include "ai/swarms.h"
@@ -122,7 +123,7 @@ void ai_debug_render_intersection_links(void);
 void ai_debug_render_non_walkable_sectors(void);
 void ai_debug_render_threshold_links(void);
 void ai_debug_render_suppress_combat(void);
-void ai_debug_clump_data_usage(void);
+void ai_debug_perception_data(void);
 void ai_debug_tracking_data(void);
 void ai_debug_render_dialogue_variants(void);
 void ai_debug_render_action_selection_failure(void);
@@ -149,6 +150,11 @@ void ai_debug_render_path_storage(path_debug_storage *path);
 void ai_debug_render_path(void);
 void ai_debug_render_paths_failed(void);
 void ai_debug_render_idle_look(long actor_index);
+
+void ai_debug_render_firing_position_with_info(firing_position_ref ref, bool solid);
+void ai_debug_render_firing_positions(long actor_index);
+void ai_debug_render_sectors(void);
+void ai_debug_render_unit_speech(void);
 
 /* ---------- globals */
 
@@ -1367,7 +1373,7 @@ void ai_debug_render_suppress_combat(void)
 	}
 }
 
-void ai_debug_clump_data_usage(void)
+void ai_debug_perception_data(void)
 {
 	char buffer[500];
 
@@ -2021,7 +2027,14 @@ void ai_debug_render_path_line(real_point3d const *start_point, short step_count
 
 	if (step_count > 0)
 	{
-		render_debug_line_offset(true, start_point, ai_point_get_position(&steps[0].point, &position), steps[0].type == NONE ? color : global_real_argb_white, 0.1f);
+		if (steps[0].type != NONE)
+		{
+			render_debug_line_offset(true, start_point, ai_point_get_position(&steps[0].point, &position), global_real_argb_white, 0.1f);
+		}
+		else
+		{
+			render_debug_line_offset(true, start_point, ai_point_get_position(&steps[0].point, &position), color, 0.1f);
+		}
 	}
 
 	for (index = 0; index < step_count; index++)
@@ -2030,7 +2043,14 @@ void ai_debug_render_path_line(real_point3d const *start_point, short step_count
 		{
 			real_point3d next_position;
 
-			render_debug_line_offset(true, ai_point_get_position(&steps[index - 1].point, &position), ai_point_get_position(&steps[index].point, &next_position), steps[index].type == NONE ? color : global_real_argb_white, 0.1f);
+			if (steps[index].type != NONE)
+			{
+				render_debug_line_offset(true, ai_point_get_position(&steps[index - 1].point, &position), ai_point_get_position(&steps[index].point, &next_position), global_real_argb_white, 0.1f);
+			}
+			else
+			{
+				render_debug_line_offset(true, ai_point_get_position(&steps[index - 1].point, &position), ai_point_get_position(&steps[index].point, &next_position), color, 0.1f);
+			}
 		}
 
 		render_debug_tick(true, ai_point_get_position(&steps[index].point, &position), global_up3d, 0.02f, color);
@@ -2283,6 +2303,8 @@ void ai_debug_render_path_storage(path_debug_storage *path)
 		real_point3d destination_position;
 		bool valid_bsp = path->structure_bsp_index == global_structure_bsp_index_get();
 
+		match_assert(THIS_FILE, 3896, NUMBEROF(traverse_strings) == NUMBER_OF_PATH_TRAVERSE_RESULTS);
+		match_assert(THIS_FILE, 3897, NUMBEROF(build_strings) == NUMBER_OF_PATH_BUILD_RESULTS);
 		match_assert(THIS_FILE, 3899, (path->path_traverse_result >= 0) && (path->path_traverse_result < NUMBER_OF_PATH_TRAVERSE_RESULTS));
 		match_assert(THIS_FILE, 3900, (path->path_build_result >= 0) && (path->path_build_result < NUMBER_OF_PATH_BUILD_RESULTS));
 
@@ -2461,6 +2483,287 @@ void ai_debug_render_idle_look(long actor_index)
 		else
 		{
 			render_debug_string_at_point(ai_debug_drawstack(), "Invalid minor idle look axis", global_real_argb_red);
+		}
+	}
+}
+
+void ai_debug_render_firing_position(firing_position_ref ref, real_argb_color const *color, bool solid, bool hint, bool wall_lean)
+{
+	real width = 0.25f;
+	firing_position_definition *definition = firing_position_ref_get_definition(ref);
+	real_point3d position;
+	real_vector3d normal;
+	real_point3d points[4];
+	real_matrix4x3 matrix;
+
+	ai_point_get_position(&definition->position, &position);
+	firing_position_get_normal(ref, &normal);
+
+	points[0].z = points[1].z = points[2].z = points[3].z = 0.05f;
+	points[0].x = points[3].x = -width;
+	points[1].x = points[2].x = width;
+	points[0].y = points[1].y = -width;
+	points[2].y = points[3].y = width;
+
+	matrix4x3_rotation_between_vectors(&matrix, global_up3d, &normal);
+	matrix.position = position;
+	matrix4x3_transform_points(&matrix, 4, points, points);
+
+	if (solid)
+	{
+		render_debug_polygon(points, 4, color);
+	}
+	else
+	{
+		render_debug_polygon_edges(points, 4, color);
+	}
+
+	if (hint)
+	{
+		render_debug_line(true, &points[0], &points[2], global_real_argb_black);
+	}
+
+	if (wall_lean)
+	{
+		real length = 2.0f * width / 3.0f;
+		real_argb_color const *corner_color = solid ? global_real_argb_black : color;
+		real_point3d corners[8];
+
+		corners[0].z = corners[1].z = corners[2].z = corners[3].z = 0.05f;
+		corners[4].z = corners[5].z = corners[6].z = corners[7].z = 0.05f;
+		corners[0].x = width - length;
+		corners[0].y = width;
+		corners[1].x = width;
+		corners[1].y = width - length;
+		corners[2].x = width;
+		corners[2].y = length - width;
+		corners[3].x = width - length;
+		corners[3].y = -width;
+		corners[4].x = length - width;
+		corners[4].y = -width;
+		corners[5].x = -width;
+		corners[5].y = length - width;
+		corners[6].x = -width;
+		corners[6].y = width - length;
+		corners[7].x = length - width;
+		corners[7].y = width;
+		matrix4x3_transform_points(&matrix, 8, corners, corners);
+
+		render_debug_line(true, &corners[0], &corners[1], corner_color);
+		render_debug_line(true, &corners[2], &corners[3], corner_color);
+		render_debug_line(true, &corners[4], &corners[5], corner_color);
+		render_debug_line(true, &corners[6], &corners[7], corner_color);
+	}
+}
+
+void ai_debug_render_firing_position_with_info(firing_position_ref ref, bool solid)
+{
+	real_argb_color const *color = NULL;
+	zone_definition *zone = NULL;
+	bool vehicle_area = false;
+	bool wall_lean = false;
+	firing_position_definition *definition = firing_position_ref_get_definition(ref);
+
+	if (FIRING_POSITION_REF_STATIC(ref))
+	{
+		short zone_index = ref.source_index;
+
+		if (zone_index != NONE)
+		{
+			zone = zone_definition_get(zone_index);
+
+			if (zone->runtime_structure_bsp_reference_index == global_structure_bsp_index)
+			{
+				if (definition->area_index >= 0 && definition->area_index < zone->areas.count)
+				{
+					area_definition *area = TAG_BLOCK_GET_ELEMENT(&zone->areas, definition->area_index, area_definition);
+
+					vehicle_area = TEST_FLAG(area->flags, _area_flags_vehicle_bit);
+				}
+			}
+			else
+			{
+				color = global_real_argb_grey;
+			}
+		}
+	}
+
+	wall_lean = TEST_FLAG(definition->flags, 4);
+
+	if (color == NULL)
+	{
+		if (ai_debug.render_firing_position_info)
+		{
+			if (TEST_FLAG(definition->flags, 0))
+			{
+				color = global_real_argb_green;
+			}
+			else if (TEST_FLAG(definition->flags, 1))
+			{
+				color = global_real_argb_yellow;
+			}
+			else if (TEST_FLAG(definition->flags, 2))
+			{
+				color = global_real_argb_red;
+			}
+			else
+			{
+				color = global_real_argb_grey;
+			}
+
+			if (TEST_FLAG(definition->flags, 4))
+			{
+				real_point3d position;
+
+				ai_point_get_position(&definition->position, &position);
+				render_debug_string_at_point(&position, "wall lean", global_real_argb_blue);
+			}
+			else if (TEST_FLAG(definition->flags, 5))
+			{
+				real_point3d position;
+
+				ai_point_get_position(&definition->position, &position);
+				render_debug_string_at_point(&position, "perch", global_real_argb_blue);
+			}
+		}
+		else if (definition->area_index == NONE)
+		{
+			color = global_real_argb_red;
+		}
+		else
+		{
+			color = &global_ai_debug_firing_position_colors[definition->area_index % NUMBEROF(global_ai_debug_firing_position_colors)];
+		}
+	}
+
+	ai_debug_render_firing_position(ref, color, solid, vehicle_area, wall_lean);
+}
+
+void ai_debug_render_firing_positions(long actor_index)
+{
+	actor_datum *actor = actor_get(actor_index);
+	short index;
+
+	if (ai_debug.render_discarded_firing_positions)
+	{
+		for (index = 0; index < NUMBER_OF_DISCARDED_FIRING_POSITIONS_PER_ACTOR; index++)
+		{
+			if (!fp_ref_equals(actor->firing_positions.discarded_firing_positions[index].index, FP_REF_NONE) &&
+				firing_position_ref_get_definition(actor->firing_positions.discarded_firing_positions[index].index) != NULL)
+			{
+				ai_debug_render_firing_position(actor->firing_positions.discarded_firing_positions[index].index, global_real_argb_red, true, false, false);
+			}
+		}
+	}
+
+	if (!fp_ref_equals(actor->firing_positions.current_position_index, FP_REF_NONE) &&
+		firing_position_ref_get_definition(actor->firing_positions.current_position_index) != NULL)
+	{
+		ai_debug_render_firing_position(actor->firing_positions.current_position_index, global_real_argb_white, true, false, false);
+	}
+
+	short firing_position_count = actor_get_available_firing_positions(actor_index, global_debug_firing_positions, MAXIMUM_FIRING_POSITIONS_PER_ZONE, NULL);
+
+	for (index = 0; index < firing_position_count; index++)
+	{
+		ai_debug_render_firing_position_with_info(global_debug_firing_positions[index].original_index, false);
+	}
+}
+
+void ai_debug_render_sectors(void)
+{
+	pathfinding_data *pf_data = global_pathfinding_data_get();
+
+	if (pf_data == NULL)
+	{
+		return;
+	}
+
+	long maximum_sector = ai_debug.render_sectors_max == NONE ? pf_data->sectors.count : ai_debug.render_sectors_max;
+	long minimum_sector = ai_debug.render_sectors_min == NONE ? 0 : ai_debug.render_sectors_min;
+
+	for (long link_index = 0; link_index < pf_data->sector_links.count; link_index++)
+	{
+		sector_link *link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_index, sector_link);
+
+		if ((link->sectors[0] >= minimum_sector && link->sectors[0] <= maximum_sector) ||
+			(link->sectors[1] >= minimum_sector && link->sectors[1] <= maximum_sector))
+		{
+			long sector_index = link->sectors[0] == NONE || link->sectors[0] == 0xffff ? link->sectors[1] : link->sectors[0];
+			sector *sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, struct sector);
+
+			match_assert(THIS_FILE, 5219, link->index != NONE);
+
+			real_point3d point0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index, sector_vertex)->point;
+			real_point3d point1 = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index2, sector_vertex)->point;
+
+			if (TEST_FLAG(sector->flags, 2))
+			{
+				short reference_frame = sector_find_reference_frame(link->sectors[0]);
+
+				if (reference_frame != NONE)
+				{
+					ai_reference_frame_transform_point(reference_frame, &point0, &point0);
+					ai_reference_frame_transform_point(reference_frame, &point1, &point1);
+				}
+			}
+
+			render_debug_line(true, &point0, &point1, global_real_argb_red);
+		}
+	}
+}
+
+void ai_debug_render_unit_speech(void)
+{
+	s_object_iterator iterator;
+	unit_datum *unit;
+
+	object_iterator_begin(&iterator, _object_mask_unit, 0);
+	while ((unit = (unit_datum *)object_iterator_next(&iterator)) != NULL)
+	{
+		s_unit_speech *speech = (s_unit_speech *)object_header_block_get(iterator.index, &unit->unit.speech_storage);
+		real_point3d head_position;
+		real_point3d drawstack_position;
+
+		unit_get_head_position(iterator.index, &head_position);
+		point_from_line3d(&head_position, global_up3d, 0.1f, &drawstack_position);
+		ai_debug_drawstack_setup(&drawstack_position);
+
+		if (ai_debug.render_speech && speech->current.priority > _dialogue_priority_none)
+		{
+			char vocalization_name[128];
+
+			vocalization_get_name(speech->current.vocalization_index, vocalization_name, sizeof(vocalization_name));
+			render_debug_string_at_point(ai_debug_drawstack(),
+				csnzprintf(temporary, sizeof(temporary), "%s %s %s (%d %d)",
+					dialogue_priority_get_name(speech->current.priority),
+					vocalization_name,
+					speech->current.sound_definition_index != NONE ? tag_name_strip_path(tag_get_name(speech->current.sound_definition_index)) : "NONE",
+					speech->sound_timer,
+					speech->post_delay_timer),
+				global_real_argb_white);
+		}
+
+		if (ai_debug.print_speech && !ai_debug.render_speech && speech->current.priority > _dialogue_priority_none)
+		{
+			char description[512];
+			real_argb_color const *color;
+
+			switch (speech->current.priority)
+			{
+			case _dialogue_priority_involuntary:
+			case _dialogue_priority_death:
+				color = global_real_argb_red;
+				break;
+			case _dialogue_priority_scripted:
+				color = global_real_argb_blue;
+				break;
+			default:
+				color = global_real_argb_white;
+				break;
+			}
+
+			render_debug_string_at_point(ai_debug_drawstack(), unit_describe_speech(iterator.index, false, sizeof(description), description), color);
 		}
 	}
 }

@@ -53,13 +53,16 @@ public:
 
 	long size() const;
 
-	void resize(long new_count);
+	void resize(long new_size);
+	void insert(long index, bool value);
+	void remove(long index);
 	void clear();
 	void set();
 
 	void set_flag(long index, bool value);
 	bool get_flag(long index) const;
 	bool toggle_flag(long index);
+	void set_range(long first_index, long last_index, bool value);
 	void toggle_range(long first_index, long last_index);
 
 	long next_set_flag(long index) const;

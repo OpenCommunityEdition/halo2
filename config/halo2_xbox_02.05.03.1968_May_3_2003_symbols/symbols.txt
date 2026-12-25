@@ -1972,3 +1972,13 @@ _rasterizer_particle_globals = 0x00FAA13C rasterizer_xbox_particles.obj size:0xC
 ?g_pushing_vertices@@3_NA = 0x00FAA148 rasterizer_xbox_particles.obj size:0x1
 _IDirect3DDevice8_SetVertexShaderConstant@16 = 0x00316C10 rasterizer_xbox_particles.obj
 _D3DDevice_SetVertexShaderConstant = 0x00316C30 rasterizer_xbox_particles.obj
+
+# rasterizer_xbox_motion_sensor.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x002F1EB0 rasterizer_xbox_motion_sensor.obj
+_D3DDevice_SetVertexShaderConstant = 0x002F1ED0 rasterizer_xbox_motion_sensor.obj
+_IDirect3DDevice8_SetVertexData2f@16 = 0x002F2600 rasterizer_xbox_motion_sensor.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x002F2620 rasterizer_xbox_motion_sensor.obj
+_IDirect3DDevice8_SetVertexData2s@16 = 0x002F2650 rasterizer_xbox_motion_sensor.obj
+_IDirect3DDevice8_Begin@8 = 0x002F2670 rasterizer_xbox_motion_sensor.obj
+_IDirect3DDevice8_End@4 = 0x002F2690 rasterizer_xbox_motion_sensor.obj
+_rasterizer_motion_sensor_begin_said_to_draw = 0x00FA9144 rasterizer_xbox_motion_sensor.obj size:0x1

@@ -57,6 +57,12 @@ enum e_rasterizer_vertex_attribute
 	NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES
 };
 
+/* the vertex data registers, with the numbers of the attributes */
+enum
+{
+	_rasterizer_vertex_register_texcoord = _rasterizer_vertex_attribute_texcoord
+};
+
 enum e_rasterizer_vertex_declaration
 {
 	_rasterizer_vertex_declaration_none = 0,

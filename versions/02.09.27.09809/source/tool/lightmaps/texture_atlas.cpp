@@ -311,7 +311,7 @@ long c_texture_chart_subchart::get_valid_pixel_count() const
 	{
 		for (long x = 0; x < width; x++)
 		{
-			if (m_pixels[x + y * width].red >= 0.0f)
+			if (!(m_pixels[x + y * width].red < 0.0f))
 			{
 				valid_pixel_count++;
 			}
@@ -1036,7 +1036,7 @@ inline long get_radiance_bitmap_width(long valid_pixel_count)
 {
 	real width = sqrt((real)valid_pixel_count);
 
-	return (long)MAX(ceil(width), 1.0);
+	return (long)MAX(1.0f, ceil(width));
 }
 
 /* The pixels of all subcharts lie one after the other in the bitmap, without those that no triangle covers. */

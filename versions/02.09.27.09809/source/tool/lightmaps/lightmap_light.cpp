@@ -197,7 +197,7 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 
 			vector_from_points3d(point, &m_geometry.intermediate.origin, &vector);
 			t = vector_intersect_plane3d(point, &vector, &m_frustum_plane);
-			if (t <= k_light_plane_epsilon || t >= 1.0f - k_light_plane_epsilon)
+			if (!(t > k_light_plane_epsilon && t < 1.0f - k_light_plane_epsilon))
 			{
 				return;
 			}
@@ -700,12 +700,16 @@ bool c_area_lightmap_light::end()
 
 	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
-		m_triangles[triangle_index].probability = m_triangles[triangle_index].area / m_area;
-		m_triangles[triangle_index].cumulative_probability = m_triangles[triangle_index].probability;
+		s_lightmap_light_triangle *current_triangle = &m_triangles[triangle_index];
+		real cumulative_probability;
+
+		current_triangle->probability = current_triangle->area / m_area;
+		cumulative_probability = current_triangle->probability;
 		if (triangle_index > 0)
 		{
-			m_triangles[triangle_index].cumulative_probability += m_triangles[triangle_index - 1].cumulative_probability;
+			cumulative_probability += m_triangles[triangle_index - 1].cumulative_probability;
 		}
+		current_triangle->cumulative_probability = cumulative_probability;
 	}
 
 	m_radiance = global_lightmap_control.input.white_reference * m_emissive_power * k_radiance_per_emissive_power;
@@ -973,7 +977,7 @@ void c_giant_quad_lightmap_light::print_relevance() const
 	{
 		for (long u_index = 0; u_index < m_u_sample_count; u_index++)
 		{
-			printf("%d", test_relevance(u_index, v_index));
+			printf("%d", test_relevance(u_index, v_index) ? 1 : 0);
 		}
 		printf("\n");
 	}

@@ -2461,7 +2461,7 @@ void angular_accelerate_to_position(real_vector3d *position, real_vector3d const
 		real_vector3d angular_velocity_desired;
 		real_vector3d angular_acceleration_desired;
 		real instantaneous_acceleration_magnitude_desired_squared;
-		bool done = false;
+		bool exact = false;
 
 		{
 			real dot_product = dot_product3d(position, position_desired);
@@ -2494,7 +2494,7 @@ void angular_accelerate_to_position(real_vector3d *position, real_vector3d const
 			{
 				*angular_velocity = *global_zero_vector3d;
 				*position = *position_desired;
-				done = true;
+				exact = true;
 			}
 			else
 			{
@@ -2508,7 +2508,7 @@ void angular_accelerate_to_position(real_vector3d *position, real_vector3d const
 			point_from_line3d((real_point3d *)angular_velocity, &angular_acceleration_desired, angular_acceleration_magnitude_maximum / instantaneous_acceleration_magnitude_desired_squared, (real_point3d *)angular_velocity);
 		}
 
-		if (!done)
+		if (!exact)
 		{
 			real_vector3d velocity_axis = *angular_velocity;
 			real velocity_angle = normalize3d(&velocity_axis);

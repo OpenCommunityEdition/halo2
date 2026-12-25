@@ -39,14 +39,6 @@ enum
 	NUMBER_OF_BIPED_LANDING_TYPES
 };
 
-enum e_contact_point
-{
-	_contact_point_left_foot = 0,
-	_contact_point_right_foot,
-	_contact_point_both_feet,
-	k_contact_point_count
-};
-
 /* ---------- forward declarations */
 
 enum string_id;

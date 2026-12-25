@@ -8379,6 +8379,12 @@ _k_quarter_pi = 0x007418A8 unit_definitions.obj size:0x4
 _k_one_over_root2 = 0x007418AC unit_definitions.obj size:0x4
 _k_cosine30 = 0x007418B0 unit_definitions.obj size:0x4
 _k_sine30 = 0x007418B4 unit_definitions.obj size:0x4
+_unit_camera_track_names = 0x007F44E8 unit_definitions.obj size:0x8
+_global_ai_seat_type_enum_strings = 0x007F45B8 unit_definitions.obj size:0x18
+?global_ai_seat_type_enum@@3Uenum_definition@@A = 0x007F45D0 unit_definitions.obj size:0xC
+_powered_seat_names = 0x007F487C unit_definitions.obj size:0x8
+_unit_block = 0x007F4ED0 unit_definitions.obj size:0x30
+?unit_group@@3Utag_group@@A = 0x007F4F00 unit_definitions.obj size:0x60
 _k_cosine45 = 0x008B866C unit_definitions.obj size:0x4
 _k_sine45 = 0x008B8670 unit_definitions.obj size:0x4
 _k_cosine60 = 0x008B8674 unit_definitions.obj size:0x4
@@ -10249,3 +10255,142 @@ constant 0x007A1200 lightmaps.obj
 
 # projectiles.obj
 _projectile_collision_section = 0x00815980 projectiles.obj size:0x5F8
+# biped_definitions.obj
+_k_2pi = 0x00740A18 biped_definitions.obj size:0x4
+_k_pi = 0x00740A1C biped_definitions.obj size:0x4
+_k_half_pi = 0x00740A20 biped_definitions.obj size:0x4
+_k_quarter_pi = 0x00740A24 biped_definitions.obj size:0x4
+_k_one_over_root2 = 0x00740A28 biped_definitions.obj size:0x4
+_k_cosine30 = 0x00740A2C biped_definitions.obj size:0x4
+_k_sine30 = 0x00740A30 biped_definitions.obj size:0x4
+_biped_block = 0x007F43C0 biped_definitions.obj size:0x30
+?biped_group@@3Utag_group@@A = 0x007F43F0 biped_definitions.obj size:0x60
+_k_cosine45 = 0x008B864C biped_definitions.obj size:0x4
+_k_sine45 = 0x008B8650 biped_definitions.obj size:0x4
+_k_cosine60 = 0x008B8654 biped_definitions.obj size:0x4
+_k_sine60 = 0x008B8658 biped_definitions.obj size:0x4
+_k_full_circle = 0x008B865C biped_definitions.obj size:0x4
+_k_half_circle = 0x008B8660 biped_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8664 biped_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8668 biped_definitions.obj size:0x4
+
+# vehicle_definitions.obj
+_k_2pi = 0x0073FFB4 vehicle_definitions.obj size:0x4
+_k_pi = 0x0073FFB8 vehicle_definitions.obj size:0x4
+_k_half_pi = 0x0073FFBC vehicle_definitions.obj size:0x4
+_k_quarter_pi = 0x0073FFC0 vehicle_definitions.obj size:0x4
+_k_one_over_root2 = 0x0073FFC4 vehicle_definitions.obj size:0x4
+_k_cosine30 = 0x0073FFC8 vehicle_definitions.obj size:0x4
+_k_sine30 = 0x0073FFCC vehicle_definitions.obj size:0x4
+_vehicle_block = 0x007F3E80 vehicle_definitions.obj size:0x30
+?vehicle_group@@3Utag_group@@A = 0x007F3EB0 vehicle_definitions.obj size:0x60
+_k_cosine45 = 0x008B862C vehicle_definitions.obj size:0x4
+_k_sine45 = 0x008B8630 vehicle_definitions.obj size:0x4
+_k_cosine60 = 0x008B8634 vehicle_definitions.obj size:0x4
+_k_sine60 = 0x008B8638 vehicle_definitions.obj size:0x4
+_k_full_circle = 0x008B863C vehicle_definitions.obj size:0x4
+_k_half_circle = 0x008B8640 vehicle_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8644 vehicle_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8648 vehicle_definitions.obj size:0x4
+
+# dialogue_definitions.obj
+_k_2pi = 0x00725770 dialogue_definitions.obj size:0x4
+_k_pi = 0x00725774 dialogue_definitions.obj size:0x4
+_k_half_pi = 0x00725778 dialogue_definitions.obj size:0x4
+_k_quarter_pi = 0x0072577C dialogue_definitions.obj size:0x4
+_k_one_over_root2 = 0x00725780 dialogue_definitions.obj size:0x4
+_k_cosine30 = 0x00725784 dialogue_definitions.obj size:0x4
+_k_sine30 = 0x00725788 dialogue_definitions.obj size:0x8
+_dialogue_block = 0x007E16C8 dialogue_definitions.obj size:0x30
+_k_cosine45 = 0x008B82A4 dialogue_definitions.obj size:0x4
+_k_sine45 = 0x008B82A8 dialogue_definitions.obj size:0x4
+_k_cosine60 = 0x008B82AC dialogue_definitions.obj size:0x4
+_k_sine60 = 0x008B82B0 dialogue_definitions.obj size:0x4
+_k_full_circle = 0x008B82B4 dialogue_definitions.obj size:0x4
+_k_half_circle = 0x008B82B8 dialogue_definitions.obj size:0x4
+_k_quarter_circle = 0x008B82BC dialogue_definitions.obj size:0x4
+_k_eighth_circle = 0x008B82C0 dialogue_definitions.obj size:0x4
+
+# unit_definitions.obj
+?unit_hud_type_names@?1??format_unit_hud_reference@@YAPADJPAUtag_block@@JPAD@Z@4PAPBDA = 0x007F4F60 unit_definitions.obj size:0x8
+
+# biped_definitions.obj
+_biped_block_field_sets = 0x007F4388 biped_definitions.obj size:0x38
+
+# dialogue_definitions.obj
+_dialogue_block_field_sets = 0x007E1690 dialogue_definitions.obj size:0x38
+
+# unit_definitions.obj
+_unit_block_field_sets = 0x007F4E98 unit_definitions.obj size:0x38
+
+# vehicle_definitions.obj
+_vehicle_block_field_sets = 0x007F3E48 vehicle_definitions.obj size:0x38
+
+# biped_definitions.obj
+_biped_block_fields = 0x007F3FF8 biped_definitions.obj size:0x390
+
+# dialogue_definitions.obj
+_dialogue_block_fields = 0x007E0860 dialogue_definitions.obj size:0xE30
+
+# unit_definitions.obj
+_unit_block_fields = 0x007F4B08 unit_definitions.obj size:0x390
+
+# vehicle_definitions.obj
+_vehicle_block_fields = 0x007F3AB8 vehicle_definitions.obj size:0x390
+
+# biped_definitions.obj
+_contact_point_block = 0x007F3F78 biped_definitions.obj size:0x30
+_biped_flags = 0x007F3FDC biped_definitions.obj size:0x8
+_biped_function_mode_enum = 0x007F3FEC biped_definitions.obj size:0xC
+
+# dialogue_definitions.obj
+_dialogue_sound_reference = 0x007E0850 dialogue_definitions.obj size:0x10
+
+# unit_definitions.obj
+_unit_hud_reference_block = 0x007F44B8 unit_definitions.obj size:0x30
+_unit_camera_track_block = 0x007F4558 unit_definitions.obj size:0x30
+_unit_seat_block = 0x007F47A8 unit_definitions.obj size:0x34
+_powered_seat_block = 0x007F4910 unit_definitions.obj size:0x30
+_dialogue_variant_block = 0x007F49D8 unit_definitions.obj size:0x30
+_unit_flags = 0x007F4A94 unit_definitions.obj size:0x8
+_unit_function_mode_enum = 0x007F4AC4 unit_definitions.obj size:0xC
+_unit_default_team_enum = 0x007F4AF8 unit_definitions.obj size:0x10
+
+# vehicle_definitions.obj
+_vehicle_flags = 0x007F39B8 vehicle_definitions.obj size:0x8
+_vehicle_control_enum = 0x007F39CC vehicle_definitions.obj size:0xC
+_vehicle_type_enum = 0x007F39F4 vehicle_definitions.obj size:0xC
+_vehicle_function_mode_enum = 0x007F3A94 vehicle_definitions.obj size:0xC
+_vehicle_size_enum = 0x007F3AA8 vehicle_definitions.obj size:0x10
+
+# biped_definitions.obj
+_contact_point_block_field_sets = 0x007F3F40 biped_definitions.obj size:0x38
+_biped_flags_strings = 0x007F3FA8 biped_definitions.obj size:0x34
+_biped_function_mode_enum_strings = 0x007F3FE4 biped_definitions.obj size:0x8
+
+# unit_definitions.obj
+_unit_hud_reference_block_field_sets = 0x007F4480 unit_definitions.obj size:0x38
+_unit_camera_track_block_field_sets = 0x007F4520 unit_definitions.obj size:0x38
+_unit_seat_block_field_sets = 0x007F4770 unit_definitions.obj size:0x38
+_powered_seat_block_field_sets = 0x007F48D8 unit_definitions.obj size:0x38
+_dialogue_variant_block_field_sets = 0x007F49A0 unit_definitions.obj size:0x38
+_unit_flags_strings = 0x007F4A30 unit_definitions.obj size:0x64
+_unit_function_mode_enum_strings = 0x007F4A9C unit_definitions.obj size:0x28
+_unit_default_team_enum_strings = 0x007F4AD0 unit_definitions.obj size:0x28
+
+# vehicle_definitions.obj
+_vehicle_flags_strings = 0x007F3978 vehicle_definitions.obj size:0x40
+_vehicle_control_enum_strings = 0x007F39C0 vehicle_definitions.obj size:0xC
+_vehicle_type_enum_strings = 0x007F39D8 vehicle_definitions.obj size:0x1C
+_vehicle_function_mode_enum_strings = 0x007F3A00 vehicle_definitions.obj size:0x94
+_vehicle_size_enum_strings = 0x007F3AA0 vehicle_definitions.obj size:0x8
+
+# biped_definitions.obj
+_contact_point_block_fields = 0x007F3F10 biped_definitions.obj size:0x30
+
+# unit_definitions.obj
+_unit_hud_reference_block_fields = 0x007F4450 unit_definitions.obj size:0x30
+_unit_camera_track_block_fields = 0x007F44F0 unit_definitions.obj size:0x30
+_unit_seat_block_fields = 0x007F45E0 unit_definitions.obj size:0x190
+_powered_seat_block_fields = 0x007F4888 unit_definitions.obj size:0x50
+_dialogue_variant_block_fields = 0x007F4950 unit_definitions.obj size:0x50

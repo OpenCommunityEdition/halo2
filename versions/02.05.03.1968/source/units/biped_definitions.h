@@ -39,6 +39,14 @@ enum
 	NUMBER_OF_BIPED_FUNCTION_MODES
 };
 
+enum e_contact_point
+{
+	_contact_point_left_foot = 0,
+	_contact_point_right_foot,
+	_contact_point_both_feet,
+	NUMBER_OF_CONTACT_POINTS
+};
+
 /* ---------- types */
 
 struct biped_contact_point

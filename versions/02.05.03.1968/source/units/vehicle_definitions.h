@@ -30,6 +30,7 @@ enum e_vehicle_definition_flags
 	_vehicle_ai_driver_flying_bit,
 	_vehicle_ai_driver_can_sidestep_bit,
 	_vehicle_ai_driver_hovering_bit,
+	_vehicle_steers_directly_bit,
 	k_vehicle_definition_flags_count
 };
 
@@ -54,6 +55,14 @@ enum
 	_vehicle_control_direct_turn,
 	_vehicle_control_tank,
 	k_vehicle_control_count
+};
+
+/* _vehicle_definition.vehicle_size */
+enum
+{
+	_vehicle_size_small = 0,
+	_vehicle_size_large,
+	k_vehicle_size_count
 };
 
 /* _vehicle_definition.function_modes */

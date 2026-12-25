@@ -68,6 +68,29 @@ enum
 	k_unit_ai_seat_type_count
 };
 
+/* unit.function_modes */
+enum
+{
+	_unit_function_none = 0,
+	_unit_function_driver_seat_power,
+	_unit_function_gunner_seat_power,
+	_unit_function_aiming_change,
+	_unit_function_mouth_aperture,
+	_unit_function_integrated_light_power,
+	_unit_function_can_blink,
+	_unit_function_shield_sapping,
+	_unit_function_driven,
+	_unit_function_gunned,
+	NUMBER_OF_UNIT_FUNCTION_MODES
+};
+
+enum
+{
+	_powered_seat_driver = 0,
+	_powered_seat_gunner,
+	NUMBER_OF_POWERED_SEATS
+};
+
 enum
 {
 	_unit_camera_track_loose = 0,
@@ -84,7 +107,7 @@ enum
 
 enum
 {
-	MAXIMUM_SEATS_PER_UNIT_DEFINITION = 16,
+	MAXIMUM_SEATS_PER_UNIT_DEFINITION = 32,
 	MAXIMUM_INITIAL_WEAPONS_PER_UNIT = 4,
 	MAXIMUM_IK_MARKERS_PER_SEAT = 4,
 	MAXIMUM_DIALOGUE_VARIANTS_PER_UNIT = 16,
@@ -232,5 +255,13 @@ struct unit_definition
 
 long unit_definition_get_active_hud_index(unit_definition const *unit_definition, bool in_multiplayer);
 long unit_definition_get_seat_active_hud_index(unit_definition const *unit_definition, short seat_index, bool in_multiplayer);
+
+#ifdef TAG_BUILD
+
+/* ---------- globals */
+
+extern enum_definition global_ai_seat_type_enum;
+
+#endif // TAG_BUILD
 
 #endif // __UNIT_DEFINITIONS_H__

@@ -75,21 +75,6 @@
 
 enum
 {
-	_unit_function_none = 0,
-	_unit_function_driver_seat_power,
-	_unit_function_gunner_seat_power,
-	_unit_function_aiming_change,
-	_unit_function_mouth_aperture,
-	_unit_function_integrated_light_power,
-	_unit_function_can_blink,
-	_unit_function_shield_sapping,
-	_unit_function_driven,
-	_unit_function_gunned,
-	NUMBER_OF_UNIT_FUNCTION_MODES
-};
-
-enum
-{
 	_unit_animation_result_none = 0,
 	_unit_animation_result_jump,
 	NUMBER_OF_UNIT_ANIMATION_RESULTS

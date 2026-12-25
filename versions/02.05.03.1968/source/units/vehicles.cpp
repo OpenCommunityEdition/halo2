@@ -368,8 +368,6 @@ void vehicle_update_control_tank(long vehicle_index)
 
 	{
 		real_euler_angles2d facing;
-		real desired_turn;
-		real throttle_magnitude;
 
 		set_real_euler_angles2d(&facing, 0.0f, 0.0f);
 		euler_angles2d_from_vector3d(&facing, &vehicle->unit.desired_facing_vector);
@@ -395,6 +393,11 @@ void vehicle_update_control_tank(long vehicle_index)
 		{
 			SET_FLAG(vehicle->vehicle.flags, _vehicle_control_turning_around_bit, !TEST_FLAG(vehicle->vehicle.flags, _vehicle_control_turning_around_bit));
 		}
+	}
+
+	{
+		real desired_turn;
+		real throttle_magnitude;
 
 		desired_turn = angle * vehicle_definition->vehicle.turn_scale;
 		physics_variable_position_update_seek_unit_conversion(&vehicle->vehicle.turn, &vehicle_definition->vehicle.turn, _pi / 180.0f, false, desired_turn, vehicle_definition->vehicle.turn_rate);

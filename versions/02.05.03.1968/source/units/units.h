@@ -25,13 +25,6 @@ enum
 
 enum
 {
-	_powered_seat_driver = 0,
-	_powered_seat_gunner,
-	k_powered_seats_count
-};
-
-enum
-{
 	_unit_grenade_human_fragmentation = 0,
 	_unit_grenade_covenant_plasma,
 	NUMBER_OF_UNIT_GRENADE_TYPES
@@ -233,7 +226,7 @@ struct _unit_datum
 	long game_time_at_last_vehicle_exit;
 	short fake_encounter_index;
 	short fake_squad_index;
-	real seat_power[k_powered_seats_count];
+	real seat_power[NUMBER_OF_POWERED_SEATS];
 	real integrated_light_power;
 	real integrated_light_battery;
 	real integrated_night_vision_power;

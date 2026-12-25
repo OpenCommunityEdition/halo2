@@ -71,9 +71,6 @@ static void main_loading_progress_update(char const *description, char const *op
 static void main_loading_progress_done(char const *description, void *user_data);
 static void main_loading_progress_render(void);
 #ifdef TAG_BUILD
-typedef void (*tag_load_progress_callback)(unsigned long group_tag, char const *tag_name);
-tag_load_progress_callback tag_set_progress_callback(tag_load_progress_callback callback);
-
 static void main_tag_load_progress(unsigned long group_tag, char const *tag_name);
 #endif
 

@@ -1990,58 +1990,53 @@ bool connected_geometry::split_triangle_by_plane(long triangle_index, real_plane
 
 bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const *plane, real epsilon)
 {
+	bool reversed = false;
 	bool split = false;
-	bool swapped = false;
 
 	match_assert(THIS_FILE, 1807, epsilon>=0.0f);
 
 	connected_edge *edge = edges.get_element(edge_index);
 	long point0_index = edge->point_indices[0];
 	long point1_index = edge->point_indices[1];
-	real distance0 = plane3d_distance_to_point(plane, &points.element(point0_index).position);
-	real distance1 = plane3d_distance_to_point(plane, &points.element(point1_index).position);
+	real distance0 = plane3d_distance_to_point(plane, &points.get_element(point0_index)->position);
+	real distance1 = plane3d_distance_to_point(plane, &points.get_element(point1_index)->position);
 
-	/* point0 is in front of the plane */
+	/* point 0 is in front of the plane */
 	if (distance1 > distance0)
 	{
-		real temporary_distance = distance0;
-		long temporary_point_index = point0_index;
+		real distance = distance0;
+		long point_index = point0_index;
 
 		distance0 = distance1;
-		distance1 = temporary_distance;
+		distance1 = distance;
 		point0_index = point1_index;
-		point1_index = temporary_point_index;
-		swapped = true;
+		point1_index = point_index;
+		reversed = true;
 	}
 
 	if ((distance0 < -epsilon || distance1 < -epsilon) && (distance0 > epsilon || distance1 > epsilon))
 	{
 		real t = distance0 / (distance0 - distance1);
-		long triangle_count = edges.element(edge_index).adjacent_triangle_designators.count;
+		long triangle_count = edges.get_element(edge_index)->adjacent_triangle_designators.count;
 		long new_point_index = points.new_element_index();
 		connected_point *new_point = points.get_element(new_point_index);
 		long new_edge_index = edges.new_element_index();
 		long first_split_edge_index = edges.grow_fill(triangle_count, 0);
 		long split_edge_count = 0;
-		connected_edge *new_edge;
-		long first_new_vertex_index;
+		edge = edges.get_element(edge_index);
+		connected_edge *new_edge = edges.get_element(new_edge_index);
+		long first_new_vertex_index = vertices.grow_fill(triangle_count, 0);
 		array_template<connected_vertex_edge> vertex_edges;
-		long first_new_triangle_index;
-		long edge_endpoint0 = swapped ? 1 : 0;
-		long edge_endpoint1 = swapped ? 0 : 1;
-		connected_point *point0;
-		connected_point *point1;
+		long first_new_triangle_index = triangles.grow_fill(triangle_count, 0);
+
+		long endpoint1 = !reversed;
+
+		update_point_edge(point1_index, edge_index, endpoint1, new_edge_index);
+
+		connected_point *point0 = points.get_element(point0_index);
+		connected_point *point1 = points.get_element(point1_index);
 		real_vector3d vector;
 
-		edge = edges.get_element(edge_index);
-		new_edge = edges.get_element(new_edge_index);
-		first_new_vertex_index = vertices.grow_fill(triangle_count, 0);
-		first_new_triangle_index = triangles.grow_fill(triangle_count, 0);
-
-		update_point_edge(point1_index, edge_index, edge_endpoint1, new_edge_index);
-
-		point0 = points.get_element(point0_index);
-		point1 = points.get_element(point1_index);
 		new_point->section_index = point0->section_index == point1->section_index ? point0->section_index : NONE;
 		vector_from_points3d(&point0->position, &point1->position, &vector);
 		point_from_line3d(&point0->position, &vector, t, &new_point->position);
@@ -2052,30 +2047,31 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 		match_assert(THIS_FILE, 1881, memcmp(point0->node_weights, point1->node_weights, sizeof(point0->node_weights))==0);
 		csmemcpy(new_point->node_weights, point0->node_weights, sizeof(new_point->node_weights));
 
-		new_point->associated_vertex_indices.resize_fill(triangle_count, 0);
-		new_point->adjacent_edge_designators.resize_fill(triangle_count + 2, 0);
-		new_point->adjacent_edge_designators.element(0) = POINT_EDGE_DESIGNATOR(edge_index, edge_endpoint1);
-		new_point->adjacent_edge_designators.element(1) = POINT_EDGE_DESIGNATOR(new_edge_index, edge_endpoint0);
+		new_point->associated_vertex_indices.resize(triangle_count);
+		new_point->adjacent_edge_designators.resize(triangle_count + 2);
+		new_point->adjacent_edge_designators.element(0) = POINT_EDGE_DESIGNATOR(edge_index, endpoint1);
+		new_point->adjacent_edge_designators.element(1) = POINT_EDGE_DESIGNATOR(new_edge_index, reversed);
 
-		edge->point_indices[edge_endpoint1] = new_point_index;
+		edge->point_indices[endpoint1] = new_point_index;
 		new_edge->section_index = edge->section_index;
-		new_edge->point_indices[edge_endpoint0] = new_point_index;
-		new_edge->point_indices[edge_endpoint1] = point1_index;
-		new_edge->adjacent_triangle_designators.resize_fill(triangle_count, 0);
+		new_edge->point_indices[reversed] = new_point_index;
+		new_edge->point_indices[endpoint1] = point1_index;
+		new_edge->adjacent_triangle_designators.resize(triangle_count);
 
-		for (long i = 0; i < edge->adjacent_triangle_designators.count; i++)
+		for (long triangle_designator_index = 0; triangle_designator_index < edge->adjacent_triangle_designators.count; triangle_designator_index++)
 		{
-			long new_triangle_index = first_new_triangle_index + i;
-			long triangle_designator = edge->adjacent_triangle_designators.element(i);
-			long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
-			long triangle_edge_index = EDGE_TRIANGLE_DESIGNATOR_EDGE(triangle_designator);
+			long triangle_designator = edge->adjacent_triangle_designators.element(triangle_designator_index);
 			bool triangle_edge_reversed = EDGE_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator);
-			bool reversed = triangle_edge_reversed ^ swapped;
-			long triangle_vertex0_index = (triangle_edge_index + (reversed ? 1 : 0)) % k_vertices_per_triangle_count;
-			long triangle_vertex1_index = (triangle_edge_index + (reversed ? 0 : 1)) % k_vertices_per_triangle_count;
+			bool triangle_reversed = triangle_edge_reversed ^ reversed;
+			long triangle_edge_index = EDGE_TRIANGLE_DESIGNATOR_EDGE(triangle_designator);
+			long triangle_edge0_index = (triangle_edge_index + !triangle_reversed + 1) % k_edges_per_triangle_count;
+			long triangle_edge1_index = (triangle_edge_index + triangle_reversed + 1) % k_edges_per_triangle_count;
+			long triangle_vertex0_index = (triangle_edge_index + triangle_reversed) % k_vertices_per_triangle_count;
+			long triangle_vertex1_index = (triangle_edge_index + !triangle_reversed) % k_vertices_per_triangle_count;
 			long triangle_opposite_vertex_index = (triangle_edge_index + 2) % k_vertices_per_triangle_count;
-			long triangle_edge0_index = (triangle_edge_index + (reversed ? 0 : 1) + 1) % k_edges_per_triangle_count;
-			long triangle_edge1_index = (triangle_edge_index + (reversed ? 1 : 0) + 1) % k_edges_per_triangle_count;
+			long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
+			long new_triangle_index = first_new_triangle_index + triangle_designator_index;
+
 			connected_triangle *triangle = triangles.get_element(triangle_index);
 			connected_triangle *new_triangle = triangles.get_element(new_triangle_index);
 			long vertex0_index = triangle->vertex_indices[triangle_vertex0_index];
@@ -2087,49 +2083,54 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 			connected_vertex *opposite_vertex = vertices.get_element(opposite_vertex_index);
 			long opposite_point_index = opposite_vertex->point_index;
 			connected_point *opposite_point = points.get_element(opposite_point_index);
-			long other_edge_designator = triangle->edge_designators[triangle_edge1_index];
-			long other_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(other_edge_designator);
-			bool other_edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(other_edge_designator);
+			long edge1_designator = triangle->edge_designators[triangle_edge1_index];
+			bool edge1_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(edge1_designator);
+			long edge1_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge1_designator);
 			long split_edge_index = find_or_add_edge(first_split_edge_index, split_edge_count, new_point_index, opposite_point_index);
-			connected_edge *split_edge;
-			connected_vertex *new_vertex;
-			long j;
 
-			/* the edge from the new point to the opposite one divides the triangle */
-			new_point->adjacent_edge_designators.element(i + 2) = POINT_EDGE_DESIGNATOR(split_edge_index, 0);
+			new_point->adjacent_edge_designators.element(2 + triangle_designator_index) = POINT_EDGE_DESIGNATOR(split_edge_index, 0);
 			new_point->associated_vertex_indices.element(vertex_edges.count - 1) = new_vertex_index;
 			opposite_point->adjacent_edge_designators.new_element() = POINT_EDGE_DESIGNATOR(split_edge_index, 1);
-			new_edge->adjacent_triangle_designators.element(i) = EDGE_TRIANGLE_DESIGNATOR(new_triangle_index, triangle_edge_index, triangle_edge_reversed);
-			update_edge_triangle(other_edge_index, triangle_index, triangle_edge1_index, other_edge_reversed, new_triangle_index);
 
-			split_edge = edges.get_element(split_edge_index);
+			/* the edges: the new triangle gets the half beyond the plane and edge 1 */
+			new_edge->adjacent_triangle_designators.element(triangle_designator_index) = EDGE_TRIANGLE_DESIGNATOR(new_triangle_index, triangle_edge_index, triangle_edge_reversed);
+			update_edge_triangle(edge1_index, triangle_index, triangle_edge1_index, edge1_reversed, new_triangle_index);
+
+			connected_edge *split_edge = edges.get_element(split_edge_index);
+
 			split_edge->section_index = triangle->section_index;
 			split_edge->point_indices[0] = new_point_index;
 			split_edge->point_indices[1] = opposite_point_index;
-			split_edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, triangle_edge1_index, reversed);
-			split_edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(new_triangle_index, triangle_edge0_index, !reversed);
+			split_edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, triangle_edge1_index, triangle_reversed);
+			split_edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(new_triangle_index, triangle_edge0_index, !triangle_reversed);
 
+			/* the vertices */
 			update_vertex_triangle(vertex1_index, triangle_index, triangle_vertex1_index, new_triangle_index);
 			opposite_vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(new_triangle_index, triangle_opposite_vertex_index);
 
-			new_vertex = vertices.get_element(new_vertex_index);
+			connected_vertex *new_vertex = vertices.get_element(new_vertex_index);
+
 			new_vertex->section_index = NONE;
 			new_vertex->material_index = NONE;
 			new_vertex->point_index = new_point_index;
-			for (j = 0; j < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; j++)
+			for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 			{
-				new_vertex->texcoords[j].x = (vertex1->texcoords[j].x - vertex0->texcoords[j].x) * t + vertex0->texcoords[j].x;
-				new_vertex->texcoords[j].y = (vertex1->texcoords[j].y - vertex0->texcoords[j].y) * t + vertex0->texcoords[j].y;
+				real_point2d const *texcoord0 = &vertex0->texcoords[texcoord_index];
+				real_point2d const *texcoord1 = &vertex1->texcoords[texcoord_index];
+				real_point2d *new_texcoord = &new_vertex->texcoords[texcoord_index];
+
+				new_texcoord->x = (texcoord1->x - texcoord0->x) * t + texcoord0->x;
+				new_texcoord->y = (texcoord1->y - texcoord0->y) * t + texcoord0->y;
 			}
 			new_vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(triangle_index, triangle_vertex1_index);
 			new_vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(new_triangle_index, triangle_vertex0_index);
 			normals_interpolate(&vertex0->normal, &vertex1->normal, t, &new_vertex->normal);
 
-			for (j = 0; j < MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY; j++)
+			for (long tangent_space_index = 0; tangent_space_index < MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY; tangent_space_index++)
 			{
-				connected_vertex_tangent_space const *tangent_space0 = &vertex0->tangent_spaces[j];
-				connected_vertex_tangent_space const *tangent_space1 = &vertex1->tangent_spaces[j];
-				connected_vertex_tangent_space *new_tangent_space = &new_vertex->tangent_spaces[j];
+				connected_vertex_tangent_space const *tangent_space0 = &vertex0->tangent_spaces[tangent_space_index];
+				connected_vertex_tangent_space const *tangent_space1 = &vertex1->tangent_spaces[tangent_space_index];
+				connected_vertex_tangent_space *new_tangent_space = &new_vertex->tangent_spaces[tangent_space_index];
 				real_vector3d half0;
 				real_vector3d half1;
 				real_vector3d half;
@@ -2138,8 +2139,8 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 				new_tangent_space->binormal_vertex_index = tangent_space0->binormal_vertex_index == tangent_space1->binormal_vertex_index ? tangent_space0->binormal_vertex_index : NONE;
 
 				/* interpolate the vector between tangent and binormal, and put it back into the tangent plane */
-				add_vectors3d(&tangent_space0->tangent, &tangent_space0->binormal, &half0);
-				add_vectors3d(&tangent_space1->tangent, &tangent_space1->binormal, &half1);
+				add_vectors3d(&tangent_space0->binormal, &tangent_space0->tangent, &half0);
+				add_vectors3d(&tangent_space1->binormal, &tangent_space1->tangent, &half1);
 				points_interpolate((real_point3d const *)&half0, (real_point3d const *)&half1, t, (real_point3d *)&half);
 				point_from_line3d((real_point3d const *)&half, &new_vertex->normal, -dot_product3d(&half, &new_vertex->normal), (real_point3d *)&half);
 
@@ -2150,10 +2151,10 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 
 					cross_product3d(&new_vertex->normal, &half, &perpendicular);
 					negate_vector3d(&perpendicular, &opposite);
-					add_vectors3d(&half, &perpendicular, &new_tangent_space->tangent);
-					normalize3d(&new_tangent_space->tangent);
-					add_vectors3d(&half, &opposite, &new_tangent_space->binormal);
+					add_vectors3d(&half, &perpendicular, &new_tangent_space->binormal);
 					normalize3d(&new_tangent_space->binormal);
+					add_vectors3d(&half, &opposite, &new_tangent_space->tangent);
+					normalize3d(&new_tangent_space->tangent);
 				}
 				else
 				{
@@ -2161,10 +2162,11 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 				}
 			}
 
+			/* the triangles */
 			triangle->vertex_indices[triangle_vertex1_index] = new_vertex_index;
 			match_assert(THIS_FILE, 2086, triangle->vertex_indices[triangle_vertex0_index]==vertex0_index);
 			match_assert(THIS_FILE, 2087, triangle->vertex_indices[triangle_opposite_vertex_index]==opposite_vertex_index);
-			triangle->edge_designators[triangle_edge1_index] = TRIANGLE_EDGE_DESIGNATOR(split_edge_index, reversed);
+			triangle->edge_designators[triangle_edge1_index] = TRIANGLE_EDGE_DESIGNATOR(split_edge_index, triangle_reversed);
 
 			new_triangle->section_index = triangle->section_index;
 			new_triangle->subsection_index = triangle->subsection_index;
@@ -2172,17 +2174,17 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 			new_triangle->vertex_indices[triangle_vertex0_index] = new_vertex_index;
 			new_triangle->vertex_indices[triangle_vertex1_index] = vertex1_index;
 			new_triangle->vertex_indices[triangle_opposite_vertex_index] = opposite_vertex_index;
-			new_triangle->edge_designators[triangle_edge0_index] = TRIANGLE_EDGE_DESIGNATOR(split_edge_index, !reversed);
+			new_triangle->edge_designators[triangle_edge0_index] = TRIANGLE_EDGE_DESIGNATOR(split_edge_index, !triangle_reversed);
 			new_triangle->edge_designators[triangle_edge_index] = TRIANGLE_EDGE_DESIGNATOR(new_edge_index, triangle_edge_reversed);
-			new_triangle->edge_designators[triangle_edge1_index] = other_edge_designator;
+			new_triangle->edge_designators[triangle_edge1_index] = edge1_designator;
 			new_triangle->plane_designator = triangle->plane_designator;
 		}
 
 		/* triangles can share vertices and edges */
-		edges.resize_fill(first_split_edge_index + split_edge_count, 0);
-		vertices.resize_fill(first_new_vertex_index + vertex_edges.count, 0);
-		new_point->associated_vertex_indices.resize_fill(vertex_edges.count, 0);
-		new_point->adjacent_edge_designators.resize_fill(split_edge_count + 2, 0);
+		edges.resize(first_split_edge_index + split_edge_count);
+		vertices.resize(first_new_vertex_index + vertex_edges.count);
+		new_point->associated_vertex_indices.resize(vertex_edges.count);
+		new_point->adjacent_edge_designators.resize(split_edge_count + 2);
 
 		update_point_associated_section_indices(new_point_index);
 		split = true;

@@ -5,6 +5,7 @@
 
 #include "math/real_math.h"
 #include "render/old_render_debug.h"
+#include "sapien/create_tool_handler.h"
 #include "sapien/create_tool_interface.h"
 #include "sapien/create_tool_move_task.h"
 #include "sapien/editor_save.h"
@@ -22,11 +23,6 @@ enum
 {
 	NUMBER_OF_TRIGGER_VOLUME_SIDES = 6
 };
-
-/* ---------- globals */
-
-static real minimum_trigger_volume_extent = 0.005f;
-static bool pick_trigger_volume_sides = true;
 
 /* ---------- types */
 
@@ -78,7 +74,7 @@ long trigger_volume_picker::hit_test(long object_index, real_point3d const &orig
 {
 	long selection_type = NONE;
 
-	if (pick_trigger_volume_sides)
+	if (marker_config.custom)
 	{
 		trigger_volume_picker_datum datum(*(scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block));
 		real_point3d side_hit_point;
@@ -284,9 +280,9 @@ void trigger_volume_move_side_task::move_to(create_tool_interface *tool, point2d
 
 	real distance = find_closest_point_to_ray_from_ray(&m_hit_point, &normal, &origin, &direction);
 
-	if (distance + volume->bounding_box.extents.n[axis] < minimum_trigger_volume_extent)
+	if (distance + volume->bounding_box.extents.n[axis] < marker_config.collision_radius)
 	{
-		distance = minimum_trigger_volume_extent - volume->bounding_box.extents.n[axis];
+		distance = marker_config.collision_radius - volume->bounding_box.extents.n[axis];
 	}
 
 	volume->bounding_box.extents.n[axis] += distance;

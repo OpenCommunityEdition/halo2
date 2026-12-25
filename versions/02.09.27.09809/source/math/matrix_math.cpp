@@ -380,6 +380,7 @@ void matrix4x3_from_point_and_quaternion(real_matrix4x3 *matrix, real_point3d co
 	matrix->position = *point;
 }
 
+#ifdef _XBOX
 void matrix4x3_from_orientation(real_matrix4x3 *matrix, real_orientation const *orientation)
 {
 	__declspec(align(16)) static unsigned long const sign_mask[4] = { 0x80000000, 0, 0, 0x80000000 };
@@ -475,6 +476,14 @@ void matrix4x3_from_orientation(real_matrix4x3 *matrix, real_orientation const *
 		movss [ecx + 30h], xmm0
 	}
 }
+#else
+void matrix4x3_from_orientation(real_matrix4x3 *matrix, real_orientation const *orientation)
+{
+	matrix4x3_rotation_from_quaternion(matrix, &orientation->rotation);
+	matrix->position = orientation->translation;
+	matrix->scale = orientation->scale;
+}
+#endif
 
 void matrix4x3_to_orientation(real_matrix4x3 const *matrix, real_orientation *orientation)
 {
@@ -671,6 +680,7 @@ real_plane3d *matrix4x3_inverse_transform_plane(real_matrix4x3 const *matrix, re
 	return result;
 }
 
+#ifdef _XBOX
 void matrix4x3_transform_points(real_matrix4x3 const *matrix, long point_count, real_point3d const *const points, real_point3d *const results)
 {
 	__asm
@@ -723,6 +733,15 @@ void matrix4x3_transform_points(real_matrix4x3 const *matrix, long point_count, 
 	done:
 	}
 }
+#else
+void matrix4x3_transform_points(real_matrix4x3 const *matrix, long point_count, real_point3d const *const points, real_point3d *const results)
+{
+	for (long point_index = 0; point_index < point_count; point_index++)
+	{
+		matrix4x3_transform_point(matrix, &points[point_index], &results[point_index]);
+	}
+}
+#endif
 
 void matrix4x3_inverse_transform_points(real_matrix4x3 const *matrix, long point_count, real_point3d const *const points, real_point3d *const results)
 {
@@ -732,6 +751,7 @@ void matrix4x3_inverse_transform_points(real_matrix4x3 const *matrix, long point
 	}
 }
 
+#ifdef _XBOX
 __declspec(naked) void __fastcall matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result)
 {
 	__asm
@@ -815,6 +835,38 @@ __declspec(naked) void __fastcall matrix4x3_multiply(real_matrix4x3 const *a, re
 		ret 4
 	}
 }
+#else
+void __fastcall matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result)
+{
+	real_matrix4x3 copy;
+
+	if (a == result)
+	{
+		copy = *a;
+		a = &copy;
+	}
+
+	if (b == result)
+	{
+		copy = *b;
+		b = &copy;
+	}
+
+	result->forward.i = a->forward.i * b->forward.i + a->left.i * b->forward.j + a->up.i * b->forward.k;
+	result->forward.j = a->forward.j * b->forward.i + a->left.j * b->forward.j + a->up.j * b->forward.k;
+	result->forward.k = a->forward.k * b->forward.i + a->left.k * b->forward.j + a->up.k * b->forward.k;
+	result->left.i = a->forward.i * b->left.i + a->left.i * b->left.j + a->up.i * b->left.k;
+	result->left.j = a->forward.j * b->left.i + a->left.j * b->left.j + a->up.j * b->left.k;
+	result->left.k = a->forward.k * b->left.i + a->left.k * b->left.j + a->up.k * b->left.k;
+	result->up.i = a->forward.i * b->up.i + a->left.i * b->up.j + a->up.i * b->up.k;
+	result->up.j = a->forward.j * b->up.i + a->left.j * b->up.j + a->up.j * b->up.k;
+	result->up.k = a->forward.k * b->up.i + a->left.k * b->up.j + a->up.k * b->up.k;
+	result->position.x = a->scale * (a->forward.i * b->position.x + a->left.i * b->position.y + a->up.i * b->position.z) + a->position.x;
+	result->position.y = a->scale * (a->forward.j * b->position.x + a->left.j * b->position.y + a->up.j * b->position.z) + a->position.y;
+	result->position.z = a->scale * (a->forward.k * b->position.x + a->left.k * b->position.y + a->up.k * b->position.z) + a->position.z;
+	result->scale = a->scale * b->scale;
+}
+#endif
 
 real matrix3x3_determinant(real_matrix3x3 const *matrix)
 {
@@ -1096,6 +1148,7 @@ bool linear_equation_solve_3x3(double const a[3][3], double const b[3], double x
 	x[2] = final_row[1] / final_row[0];
 	x[1] = y_pivot_row[2] - y_pivot_row[1] * x[2];
 	x[0] = x_pivot_row[3] - x_pivot_row[2] * x[2] - x_pivot_row[1] * x[1];
+#ifdef _XBOX
 	{
 		double x_prime[3];
 		real_vector3d solution_error;
@@ -1107,6 +1160,7 @@ bool linear_equation_solve_3x3(double const a[3][3], double const b[3], double x
 		solution_error.n[2] = (real)(x_prime[2] - b[2]);
 		match_assert(THIS_FILE, 1550, magnitude3d(&solution_error) < k_real_epsilon);
 	}
+#endif
 	return true;
 }
 
@@ -1214,6 +1268,7 @@ bool linear_equation_solve_4x4(double const a[4][4], double const b[4], double x
 	x[2] = z_pivot_row[2] - z_pivot_row[1] * x[3];
 	x[1] = y_pivot_row[3] - y_pivot_row[2] * x[3] - y_pivot_row[1] * x[2];
 	x[0] = x_pivot_row[4] - x_pivot_row[3] * x[3] - x_pivot_row[2] * x[2] - x_pivot_row[1] * x[1];
+#ifdef _XBOX
 	{
 		double x_prime[4];
 		real_vector4d solution_error;
@@ -1227,6 +1282,7 @@ bool linear_equation_solve_4x4(double const a[4][4], double const b[4], double x
 		solution_error.l = (real)(x_prime[3] - b[3]);
 		match_assert(THIS_FILE, 1727, magnitude4d(&solution_error) < k_real_epsilon);
 	}
+#endif
 	return true;
 }
 
@@ -1250,7 +1306,9 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 		return false;
 	}
 
+#ifdef _XBOX
 	csmemset(a, 0xFF, sizeof(a));
+#endif
 	{
 		long row;
 

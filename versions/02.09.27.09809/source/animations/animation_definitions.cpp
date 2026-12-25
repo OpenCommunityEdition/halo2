@@ -285,7 +285,7 @@ static bool model_animation_graph_postprocess_for_sync(long tag_index, c_tag_fil
 static void append_animation_data(void const *source, byte **destination, long size);
 static void sort_named_block(tag_block *block);
 static void increment_animation_subgraphs(tag_block *block, long element_index);
-static void inherit_named_block(tag_block *dest, tag_block const *src);
+static void inherit_named_block(tag_block const *src, tag_block *dest);
 static void mark_animation_unused(c_model_animation_graph *graph, c_model_animation *animation, c_animation_id *animation_id, long data);
 static void adjust_animation_id_for_removal(c_model_animation_graph *graph, c_model_animation *animation, c_animation_id *animation_id, long data);
 static bool string_id_in_array(string_id name, array_template<string_id> *names);
@@ -2118,12 +2118,13 @@ bool c_model_animation::set_animated_node_flags(unsigned long const *rotation_fl
 	dynamic_array_resize_fill(&node_flags, total_size_in_longs, 0);
 
 	unsigned long *flags = (unsigned long *)dynamic_array_get_element(&node_flags, 0, sizeof(unsigned long));
+	long scale_offset = 2 * size_in_longs;
 
 	for (long index = 0; index < size_in_longs; index++)
 	{
 		flags[index] = rotation_flags[index];
 		flags[size_in_longs + index] = translation_flags[index];
-		flags[2 * size_in_longs + index] = scale_flags[index];
+		flags[scale_offset + index] = scale_flags[index];
 	}
 
 	bool result = insert_animation_data(&node_flags, _animation_animated_node_flags_data);
@@ -2144,12 +2145,13 @@ bool c_model_animation::set_static_node_flags(unsigned long const *rotation_flag
 	dynamic_array_resize_fill(&node_flags, total_size_in_longs, 0);
 
 	unsigned long *flags = (unsigned long *)dynamic_array_get_element(&node_flags, 0, sizeof(unsigned long));
+	long scale_offset = 2 * size_in_longs;
 
 	for (long index = 0; index < size_in_longs; index++)
 	{
 		flags[index] = rotation_flags[index];
 		flags[size_in_longs + index] = translation_flags[index];
-		flags[2 * size_in_longs + index] = scale_flags[index];
+		flags[scale_offset + index] = scale_flags[index];
 	}
 
 	bool result = insert_animation_data(&node_flags, _animation_static_node_flags_data);
@@ -4641,7 +4643,7 @@ static void increment_animation_subgraphs(tag_block *block, long element_index)
 }
 
 /* adds the elements whose names the destination does not have */
-static void inherit_named_block(tag_block *dest, tag_block const *src)
+static void inherit_named_block(tag_block const *src, tag_block *dest)
 {
 	match_assert(THIS_FILE, 5018, src);
 	match_assert(THIS_FILE, 5019, dest);
@@ -4755,9 +4757,9 @@ void c_model_animation_graph::inherit_contents()
 
 		match_assert(THIS_FILE, 5197, parent_graph);
 
-		inherit_named_block(&contents.suspensions, &parent_graph->contents.suspensions);
-		inherit_named_block(&contents.object_overlays, &parent_graph->contents.object_overlays);
-		inherit_named_block(&contents.modes, &parent_graph->contents.modes);
+		inherit_named_block(&parent_graph->contents.suspensions, &contents.suspensions);
+		inherit_named_block(&parent_graph->contents.object_overlays, &contents.object_overlays);
+		inherit_named_block(&parent_graph->contents.modes, &contents.modes);
 
 		for (long mode_index = 0; mode_index < parent_graph->contents.modes.count; mode_index++)
 		{
@@ -4766,7 +4768,7 @@ void c_model_animation_graph::inherit_contents()
 
 			match_assert(THIS_FILE, 5207, dest_mode);
 
-			inherit_named_block(&dest_mode->weapon_class, &source_mode->weapon_class);
+			inherit_named_block(&source_mode->weapon_class, &dest_mode->weapon_class);
 
 			for (long class_index = 0; class_index < source_mode->weapon_class.count; class_index++)
 			{
@@ -4775,7 +4777,7 @@ void c_model_animation_graph::inherit_contents()
 
 				match_assert(THIS_FILE, 5215, dest_class);
 
-				inherit_named_block(&dest_class->types, &source_class->types);
+				inherit_named_block(&source_class->types, &dest_class->types);
 
 				for (long type_index = 0; type_index < source_class->types.count; type_index++)
 				{
@@ -4784,10 +4786,10 @@ void c_model_animation_graph::inherit_contents()
 
 					match_assert(THIS_FILE, 5223, dest_type);
 
-					inherit_named_block(&dest_type->actions, &source_type->actions);
-					inherit_named_block(&dest_type->overlays, &source_type->overlays);
-					inherit_named_block(&dest_type->damage_animations, &source_type->damage_animations);
-					inherit_named_block(&dest_type->transitions, &source_type->transitions);
+					inherit_named_block(&source_type->actions, &dest_type->actions);
+					inherit_named_block(&source_type->overlays, &dest_type->overlays);
+					inherit_named_block(&source_type->damage_animations, &dest_type->damage_animations);
+					inherit_named_block(&source_type->transitions, &dest_type->transitions);
 				}
 			}
 		}
@@ -5082,11 +5084,9 @@ static void adjust_animation_id_for_removal(c_model_animation_graph *graph, c_mo
 
 void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc callback, long data)
 {
-	long index;
-
 	match_assert(THIS_FILE, 5496, callback);
 
-	for (index = 0; index < contents.suspensions.count; index++)
+	for (long index = 0; index < contents.suspensions.count; index++)
 	{
 		c_vehicle_suspension *anim_entry = TAG_BLOCK_GET_ELEMENT(&contents.suspensions, index, c_vehicle_suspension);
 
@@ -5099,7 +5099,7 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 		}
 	}
 
-	for (index = 0; index < contents.object_overlays.count; index++)
+	for (long index = 0; index < contents.object_overlays.count; index++)
 	{
 		s_object_overlay *anim_entry = TAG_BLOCK_GET_ELEMENT(&contents.object_overlays, index, s_object_overlay);
 
@@ -5122,6 +5122,7 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 
 			for (long type_index = 0; type_index < weapon_class->types.count; type_index++)
 			{
+				long index;
 				c_weapon_type *weapon_type = (c_weapon_type *)tag_block_get_element(&weapon_class->types, type_index);
 
 				for (index = 0; index < weapon_type->actions.count; index++)
@@ -6156,7 +6157,9 @@ void c_model_animation_graph::choose_desired_compression_settings()
 
 	for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
 	{
-		get_local_writable_animation(animation_index)->choose_desired_compression_setting();
+		c_model_animation *animation = get_local_writable_animation(animation_index);
+
+		animation->choose_desired_compression_setting();
 	}
 }
 

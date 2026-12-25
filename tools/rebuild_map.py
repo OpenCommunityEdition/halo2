@@ -183,7 +183,8 @@ class Program:
             limit = self.base + at
             if kept and limit not in known and at not in self.called:
                 if any(i.group(x86.X86_GRP_JUMP) and i.operands[0].type == x86.X86_OP_IMM
-                       and limit <= i.operands[0].imm < limit + 0x4000 and i.operands[0].imm - self.base not in self.end
+                       and (limit <= i.operands[0].imm < limit + 0x4000 and i.operands[0].imm - self.base not in self.end or
+                            limit - 1 <= i.operands[0].imm <= limit and self.code[at - 1] == 0xCC)  # to or behind an assertion's int3
                        for i in decoder.disasm(self.code[kept[-1]:at], self.base + kept[-1])):
                     continue
             kept.append(at)

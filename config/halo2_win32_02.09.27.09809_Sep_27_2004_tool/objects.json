@@ -630,6 +630,7 @@
             "versions/02.09.27.09809/source/tag_files/files.cpp": "blamlibWin32Tag_Debug/files.obj",
             "versions/02.09.27.09809/source/tag_files/files_windows.cpp": "blamlibWin32Tag_Debug/files_windows.obj",
             "versions/02.09.27.09809/source/tag_files/single_tag_file.cpp": "blamlibWin32Tag_Debug/single_tag_file.obj",
+            "versions/02.09.27.09809/source/tag_files/tag_defaults.cpp": "blamlibWin32Tag_Debug/tag_defaults.obj",
             "versions/02.09.27.09809/source/tag_files/tag_file_cache_builder.cpp": "blamlibWin32Tag_Debug/tag_file_cache_builder.obj",
             "versions/02.09.27.09809/source/tag_files/tag_file_cache_internals.cpp": "blamlibWin32Tag_Debug/tag_file_cache_internals.obj",
             "versions/02.09.27.09809/source/tag_files/tag_file_cache_versions.cpp": "blamlibWin32Tag_Debug/tag_file_cache_versions.obj",

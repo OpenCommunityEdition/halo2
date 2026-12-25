@@ -297,6 +297,7 @@ static void debug_alloc_failed(unsigned int size, unsigned int old_size, bool no
 {
 	debug_memory_free_emergency_reserve();
 
+#ifndef TAG_BUILD
 	if (get_extra_physical_memory_size())
 	{
 		error(_error_log, "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
@@ -305,6 +306,7 @@ static void debug_alloc_failed(unsigned int size, unsigned int old_size, bool no
 		error(_error_log, "!!!!!!!!!!!!IF IT HURTS, THEN STOP DOING IT!!!!!!!!!!");
 		error(_error_log, "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
 	}
+#endif
 
 	if (!type)
 	{
@@ -338,7 +340,9 @@ static void debug_alloc_failed(unsigned int size, unsigned int old_size, bool no
 	{
 		debug_memory_globals.heap_dumped = true;
 		debug_dump_out_of_memory(source_file, source_line);
+#ifndef TAG_BUILD
 		match_vassert(THIS_FILE, 459, false, "out of memory: heap_dump.txt created");
+#endif
 	}
 }
 
@@ -835,6 +839,10 @@ void debug_memory_initialize_for_exit(void)
 	if (!debug_memory_globals.initialized_for_exit)
 	{
 		debug_memory_globals.initialized_for_exit = true;
+#ifdef TAG_BUILD
+		atexit(debug_memory_manager_dispose);
+		atexit(debug_dump_memory);
+#endif
 	}
 }
 

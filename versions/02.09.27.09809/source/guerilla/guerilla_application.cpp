@@ -1092,13 +1092,13 @@ void guerilla_application::OnUpdateSourceControlConnect(CCmdUI* command_ui)
 
 void guerilla_application::OnSourceControlSuppressDialogs()
 {
-	errors_suppress_dialogs(!errors_dialogs_suppressed());
+	source_control_set_silent(!source_control_silent());
 }
 
 void guerilla_application::OnUpdateSourceControlSuppressDialogs(CCmdUI* command_ui)
 {
 	command_ui->Enable(source_control_connected());
-	command_ui->SetCheck(errors_dialogs_suppressed());
+	command_ui->SetCheck(source_control_silent());
 }
 
 void guerilla_application::OnFileOpenMixingBoard()
@@ -1306,7 +1306,7 @@ void guerilla_application::load_workspace(CString path)
 				bool suppress_dialogs;
 
 				guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] >> suppress_dialogs;
-				errors_suppress_dialogs(suppress_dialogs);
+				source_control_set_silent(suppress_dialogs);
 			}
 			catch (...)
 			{
@@ -1345,7 +1345,7 @@ void guerilla_application::save_workspace(CString path)
 		structured_resource_node& guerilla_node = node["GUERILLA"];
 
 		guerilla_node["SOURCE_CONTROL_CONNECT"] << g_source_control_connect;
-		guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] << errors_dialogs_suppressed();
+		guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] << source_control_silent();
 
 		static_cast<guerilla_frame*>(m_pMainWnd)->save_preferences(node);
 		import_command_history_save(node);

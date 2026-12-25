@@ -289,6 +289,16 @@ private:
 
 /* ---------- code */
 
+void source_control_set_silent(bool silent)
+{
+	g_source_depot_silent = silent;
+}
+
+bool source_control_silent(void)
+{
+	return g_source_depot_silent;
+}
+
 static void CALLBACK source_depot_timer_proc(HWND window, UINT message, UINT_PTR idEvent, DWORD time)
 {
 	match_warn(THIS_FILE, 198, idEvent==g_last_timer_id);

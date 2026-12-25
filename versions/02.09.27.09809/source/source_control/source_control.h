@@ -57,6 +57,8 @@ bool source_control_checkout_file(char const *path);
 void source_control_initialize(void);
 bool source_control_connect(bool connect);
 void source_control_dispose(void);
+void source_control_set_silent(bool silent);
+bool source_control_silent(void);
 #endif
 bool source_control_undo_checkout_file(char const *path);
 bool source_control_checkin_file(char const *path);

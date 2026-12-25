@@ -37,7 +37,7 @@
 
 enum
 {
-	MAXIMUM_AIM_ASSIST_TARGETS = 64,
+	k_maximum_target_count = 64,
 	MAXIMUM_TARGETED_PLAYER_CANDIDATES = 32
 };
 
@@ -67,7 +67,7 @@ static bool aim_assist_compute_target(aim_assist_parameters const *parameters, l
 inline real compute_composite_attenuation(real angle, real maximum_angle, real distance, real maximum_distance);
 inline real compute_attenuation(real variable, real maximum);
 static void object_compute_autoaim_target(long object_index, real_point3d const *position, real_vector3d const *direction, real_point3d *target);
-static int __cdecl compare_targets(void const *a, void const *b);
+static int __cdecl compare_targets(void const *vt0, void const *vt1);
 static bool find_targeted_player_callback(long object_index, void *custom_data);
 
 /* ---------- code */
@@ -318,12 +318,12 @@ long player_aim_assist_find_targeted_player(long user_index)
 
 static bool aim_assist_compute(aim_assist_parameters const *parameters, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, aim_assist_target *target)
 {
-	bool found = false;
+	bool found_target = false;
 	short cluster_index = (short)scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(position));
 
 	if (cluster_index != NONE)
 	{
-		aim_assist_target targets[MAXIMUM_AIM_ASSIST_TARGETS];
+		aim_assist_target targets[k_maximum_target_count];
 		short target_count = find_aim_assist_targets(parameters, cluster_index, position, direction, ignore_object_index, ignore_team_index, NUMBEROF(targets), targets);
 
 		if (target_count > 0)
@@ -337,14 +337,14 @@ static bool aim_assist_compute(aim_assist_parameters const *parameters, real_poi
 				if (aim_assist_clear_line_of_sight(position, &targets[target_index].position, ignore_object_index, targets[target_index].object_index))
 				{
 					*target = targets[target_index];
-					found = true;
+					found_target = true;
 					break;
 				}
 			}
 		}
 	}
 
-	return found;
+	return found_target;
 }
 
 static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d const *p1, long ignore_object_index, long target_object_index)
@@ -429,7 +429,7 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 
 static bool pin_aiming_for_player(long player_index)
 {
-	bool should_pin = true;
+	bool pin_aiming = true;
 	player_datum *player = player_get(player_index);
 	long unit_index = player->unit_index;
 
@@ -439,11 +439,11 @@ static bool pin_aiming_for_player(long player_index)
 
 		if (unit->object.parent_object_index == NONE || unit->unit.parent_seat_index == NONE)
 		{
-			should_pin = false;
+			pin_aiming = false;
 		}
 	}
 
-	return should_pin;
+	return pin_aiming;
 }
 
 static short find_aim_assist_targets(aim_assist_parameters const *parameters, short position_cluster_index, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, short maximum_target_count, aim_assist_target *targets)
@@ -460,11 +460,11 @@ static short find_aim_assist_targets(aim_assist_parameters const *parameters, sh
 		short cluster_count = structure_clusters_in_cone(position_cluster_index, position, direction, distance, angle_sine, angle_cosine, NUMBEROF(cluster_indices), cluster_indices);
 		long object_indices[k_maximum_objects_per_map];
 		short object_count = objects_in_clusters_by_indices(FLAG(_object_class_collideable), cluster_count, cluster_indices, NUMBEROF(object_indices), object_indices);
-		short i;
+		short object_index_index;
 
-		for (i = 0; i < object_count; i++)
+		for (object_index_index = 0; object_index_index < object_count; object_index_index++)
 		{
-			long object_index = object_indices[i];
+			long object_index = object_indices[object_index_index];
 
 			target_count += find_aim_assist_targets_recursive(parameters, object_index, position, direction, distance, angle_sine, angle_cosine, ignore_object_index, ignore_team_index, maximum_target_count - target_count, &targets[target_count]);
 			if (target_count >= maximum_target_count)
@@ -615,10 +615,10 @@ static void object_compute_autoaim_target(long object_index, real_point3d const 
 	}
 }
 
-static int __cdecl compare_targets(void const *a, void const *b)
+static int __cdecl compare_targets(void const *vt0, void const *vt1)
 {
-	aim_assist_target const *target0 = (aim_assist_target const *)a;
-	aim_assist_target const *target1 = (aim_assist_target const *)b;
+	aim_assist_target const *target0 = (aim_assist_target const *)vt0;
+	aim_assist_target const *target1 = (aim_assist_target const *)vt1;
 
 	if (target0->autoaim_level > target1->autoaim_level)
 	{

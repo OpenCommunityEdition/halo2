@@ -1860,7 +1860,7 @@ void find_lights_for_object_in_cluster(
 			{
 				real distance = distance3d(&light->state.position, point);
 
-				if (radius + light->bounding_radius > distance)
+				if (distance < radius + light->bounding_radius)
 				{
 					real attenuation = light_attenuation(light->bounding_radius, distance);
 					real brightness = real_rgb_color_brightness(&light->state.diffuse_color) * attenuation;
@@ -1885,7 +1885,7 @@ void find_lights_for_object_in_cluster(
 							}
 						}
 
-						if (brightness > smallest_brightness)
+						if (smallest_brightness < brightness)
 						{
 							slot = smallest_index;
 						}

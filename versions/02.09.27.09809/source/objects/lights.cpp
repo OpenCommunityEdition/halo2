@@ -474,7 +474,7 @@ bool light_find_valid_point(real_point3d const *position, real_point3d const *ta
 	vector_from_points3d(position, target_position, &target_vector);
 	target_distance = normalize3d(&target_vector);
 
-	while (target_distance > 0.0f && target_distance > current_offset)
+	while (target_distance > 0.0f && current_offset < target_distance)
 	{
 		location location;
 		real_point3d test_point;

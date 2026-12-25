@@ -13573,3 +13573,40 @@ _k_half_circle = 0x0089FB78 editor_save.obj size:0x4
 _k_quarter_circle = 0x0089FB7C editor_save.obj size:0x4
 _k_eighth_circle = 0x0089FB80 editor_save.obj size:0x4
 _modified_tags = 0x0089FB84 editor_save.obj size:0xC
+
+# output_view.obj
+_k_2pi = 0x007126E0 output_view.obj size:0x4
+_k_pi = 0x007126E4 output_view.obj size:0x4
+_k_half_pi = 0x007126E8 output_view.obj size:0x4
+_k_quarter_pi = 0x007126EC output_view.obj size:0x4
+_k_one_over_root2 = 0x007126F0 output_view.obj size:0x4
+_k_cosine30 = 0x007126F4 output_view.obj size:0x4
+_k_sine30 = 0x007126F8 output_view.obj size:0x4
+_k_cosine45 = 0x0089F3E4 output_view.obj size:0x4
+_k_sine45 = 0x0089F3E8 output_view.obj size:0x4
+_k_cosine60 = 0x0089F3EC output_view.obj size:0x4
+_k_sine60 = 0x0089F3F0 output_view.obj size:0x4
+_k_full_circle = 0x0089F3F4 output_view.obj size:0x4
+_k_half_circle = 0x0089F3F8 output_view.obj size:0x4
+_k_quarter_circle = 0x0089F3FC output_view.obj size:0x4
+_k_eighth_circle = 0x0089F400 output_view.obj size:0x4
+
+?editor_globals@@3Ueditor_data@@A = 0x0089F668 editor.obj size:0x18C
+
+# generic_node_information_factory.obj
+_k_2pi = 0x007141D4 generic_node_information_factory.obj size:0x4
+_k_pi = 0x007141D8 generic_node_information_factory.obj size:0x4
+_k_half_pi = 0x007141DC generic_node_information_factory.obj size:0x4
+_k_quarter_pi = 0x007141E0 generic_node_information_factory.obj size:0x4
+_k_one_over_root2 = 0x007141E4 generic_node_information_factory.obj size:0x4
+_k_cosine30 = 0x007141E8 generic_node_information_factory.obj size:0x4
+_k_sine30 = 0x007141EC generic_node_information_factory.obj size:0x4
+??_R2generic_node_information_factory@@8 = 0x007E7798 generic_node_information_factory.obj size:0x15
+_k_cosine45 = 0x008A12DC generic_node_information_factory.obj size:0x4
+_k_sine45 = 0x008A12E0 generic_node_information_factory.obj size:0x4
+_k_cosine60 = 0x008A12E4 generic_node_information_factory.obj size:0x4
+_k_sine60 = 0x008A12E8 generic_node_information_factory.obj size:0x4
+_k_full_circle = 0x008A12EC generic_node_information_factory.obj size:0x4
+_k_half_circle = 0x008A12F0 generic_node_information_factory.obj size:0x4
+_k_quarter_circle = 0x008A12F4 generic_node_information_factory.obj size:0x4
+_k_eighth_circle = 0x008A12F8 generic_node_information_factory.obj size:0x4

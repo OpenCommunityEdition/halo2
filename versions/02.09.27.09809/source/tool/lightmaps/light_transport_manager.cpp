@@ -3,10 +3,12 @@
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "cseries/track_memory.h"
+#include "devices/device_definitions.h"
 #include "errors/error_report.h"
 #include "math/color_math.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
+#include "objects/objects.h"
 #include "render/render_debug.h"
 #include "tool/lightmaps/light_transport_manager.h"
 #include "tool/lightmaps/lightmap_intermediate_geometry.h"
@@ -36,6 +38,13 @@ enum
 	k_maximum_visible_bounce_count = 1,
 
 	k_maximum_lights_per_manager = 0x4000
+};
+
+/* _device_definition.lightmap_flags */
+enum
+{
+	_device_not_in_lightmaps_bit = 0,
+	_device_not_in_light_probes_bit
 };
 
 /* ---------- globals */
@@ -494,5 +503,24 @@ void c_light_transport_manager::prt_radiance_along_ray(s_nu_grid_ray const *ray,
 		radiance->red += light_radiance.red;
 		radiance->green += light_radiance.green;
 		radiance->blue += light_radiance.blue;
+	}
+}
+
+void delete_unwanted_device_objects()
+{
+	s_object_iterator iterator;
+	object_datum const *device;
+
+	object_iterator_begin(&iterator, _object_mask_device, 0);
+	for (device = object_iterator_next(&iterator); device; device = object_iterator_next(&iterator))
+	{
+		word lightmap_flags = device_definition_get(device->definition_index)->device.lightmap_flags;
+
+		if (TEST_FLAG(lightmap_flags, _device_not_in_lightmaps_bit) && !global_lightmap_control.light_probes_only
+			|| TEST_FLAG(lightmap_flags, _device_not_in_light_probes_bit) && global_lightmap_control.light_probes_only)
+		{
+			printf("deleted unwanted device object\n");
+			object_delete_immediately(iterator.index);
+		}
 	}
 }

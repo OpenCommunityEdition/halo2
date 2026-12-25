@@ -132,6 +132,7 @@ real rasterizer_screen_effect_get_input_value(long index)
 void rasterizer_screen_effect_draw(long shader_index, real const input_values[], long width, long height, s_rasterizer_screen_effect_vertex const *mesh_vertices)
 {
 	csmemcpy(x_rasterizer_screen_effect_inputs, input_values, sizeof(x_rasterizer_screen_effect_inputs));
+#ifdef _XBOX
 	match_assert(THIS_FILE, 46, mesh_vertices);
 
 	if (shader_index != NONE &&
@@ -423,4 +424,5 @@ void rasterizer_screen_effect_draw(long shader_index, real const input_values[],
 		rasterizer_shader_submit_initialize();
 		csmemset(global_rasterizer_state.convolution_targets, NONE, sizeof(global_rasterizer_state.convolution_targets));
 	}
+#endif
 }

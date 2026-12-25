@@ -16,6 +16,7 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
 #include "cseries/debug_memory.h"
+#include "cseries/progress.h"
 #include "cseries/runtime_platform.h"
 #include "game/game.h"
 #include "game/game_options.h"

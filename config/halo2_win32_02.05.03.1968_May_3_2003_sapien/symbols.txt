@@ -15153,3 +15153,4 @@ _field_sizes = 0x0089FDA4 ide_calculate_baggage.obj size:0xC
 _visited_tags = 0x0089FDB0 ide_calculate_baggage.obj size:0x10
 _bloat_sizes = 0x0089FDC0 ide_calculate_baggage.obj size:0xC
 _block_sizes = 0x0089FDCC ide_calculate_baggage.obj size:0xC
+?name_checkers@@3PAUeditor_name_checker@@A = 0x008074F8 editor_names_definitions.obj size:0x90

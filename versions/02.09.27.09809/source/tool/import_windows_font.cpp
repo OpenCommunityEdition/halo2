@@ -1,5 +1,3 @@
-/* Only the export of windows fonts is here; import_windows_font and what belongs to it are still missing. */
-
 /* ---------- headers */
 
 /* GLYPHSET and the functions for it came with Windows 2000 */
@@ -15,13 +13,18 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "memory/static_arrays.h"
+#include "math/color_math.h"
 #include "tag_files/files.h"
+#include "text/font_group.h"
 #include "text/unicode.h"
 #include "tool/tool.h"
 #include "toolbox/file_helpers.h"
 
+#include <commdlg.h>
 #include <map>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* ---------- constants */
 
@@ -33,7 +36,18 @@ enum
 	NUMBER_OF_CHARACTER_SETS = 19,
 	MAXIMUM_WINDOWS_KERNING_PAIRS = 768,
 	MAXIMUM_GLYPH_OUTLINE_SIZE = 0x10000,
-	POINTS_PER_INCH = 72
+	POINTS_PER_INCH = 72,
+
+	/* with the option -ea the characters before this one come from a second font */
+	FIRST_EAST_ASIAN_CHARACTER = 0x3000,
+
+	MAXIMUM_FONT_ICONS = 512,
+	MAXIMUM_CHARACTER_PIXELS = 10000,
+	FONT_FILE_BLOCK_SIZE = 512,
+	FONT_FILE_PUBLIC_HEADER_OFFSET = 512,
+	FONT_FILE_CHARACTER_INDICES_OFFSET = 1024,
+	FONT_FILE_CHARACTERS_OFFSET = FONT_FILE_CHARACTER_INDICES_OFFSET + NUMBER_OF_UTF16_CHARACTERS * sizeof(long),
+	k_font_maximum_unpacked_pixel_count = 0x4000
 };
 
 /* ---------- types */
@@ -41,12 +55,25 @@ enum
 typedef c_static_flags<NUMBER_OF_UTF16_CHARACTERS> c_character_flags;
 typedef c_static_flags<NUMBER_OF_CHARACTER_SETS> c_character_set_flags;
 
-struct s_kerning_pair
+/* where a character is in the bitmap of the whole font */
+struct font_glyph
+{
+	word character;
+	short x;
+	short y;
+	short width;
+	short height;
+	short origin_x;
+	short pixel_width;
+	short character_width;
+};
+
+struct s_exported_kerning_pair
 {
 	word first_character;
 	word second_character;
 
-	bool operator<(s_kerning_pair const &other) const
+	bool operator<(s_exported_kerning_pair const &other) const
 	{
 		return first_character < other.first_character || (first_character <= other.first_character && second_character < other.second_character);
 	}
@@ -54,7 +81,18 @@ struct s_kerning_pair
 
 /* ---------- prototypes */
 
+static bool import_font(char const *file_name, char const *option);
+static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width, unsigned long *texture_height);
+static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b);
+static bool character_needs_kerning(char character);
+static bool kerning_pair_is_useful(char first_character, char second_character);
+static void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
+static void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
+static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *characters, long *icon_characters, long maximum_icon_count, long *icon_count);
 long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *characters);
+static long font_replace_english_characters(HFONT font, unsigned long *characters, HDC context);
+static void font_print_information(HDC context);
+static long font_get_kerning_pairs(HDC context, KERNINGPAIR *kerning_pairs);
 
 /* ---------- classes */
 
@@ -87,7 +125,7 @@ private:
 	LOGFONTW m_logical_font;
 	long m_exported_character_count;
 	s_file_reference m_directory;
-	std::map<s_kerning_pair, long> m_kerning_pairs;
+	std::map<s_exported_kerning_pair, long> m_kerning_pairs;
 };
 
 /* ---------- globals */
@@ -141,6 +179,443 @@ static char const *character_set_names[NUMBER_OF_CHARACTER_SETS] =
 /* ---------- code */
 
 /* Not static as long as the import, which uses it too, is missing. */
+static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width, unsigned long *texture_height)
+{
+	unsigned long width = *texture_width;
+	unsigned long total_height = *texture_height;
+	bool too_small;
+
+	match_assert(THIS_FILE, 145, texture_width && texture_height);
+
+	do
+	{
+		long x = 0;
+		long y = 0;
+
+		too_small = false;
+
+		for (long character = 0; character < maximum_character_count && !too_small; character++)
+		{
+			if (character == 0)
+			{
+				if (english_font && !SelectObject(context, english_font))
+				{
+					error(_error_silent, "### ERROR SelectObject() failed on the font handle, aborting");
+				}
+			}
+			else if (character == FIRST_EAST_ASIAN_CHARACTER && english_font)
+			{
+				if (!SelectObject(context, font))
+				{
+					error(_error_silent, "### ERROR SelectObject() failed on the font handle, aborting");
+				}
+			}
+
+			if (BIT_VECTOR_TEST_FLAG(characters, character))
+			{
+				wchar_t string[2];
+				SIZE size;
+				ABC abc;
+
+				string[0] = (wchar_t)character;
+				string[1] = 0;
+				GetTextExtentPoint32W(context, string, 1, &size);
+
+				if (x + 2 * size.cx + 1 > width)
+				{
+					x = 0;
+					y += height + 1;
+
+					if (y + height + 1 > total_height)
+					{
+						if (width < total_height)
+						{
+							width *= 2;
+						}
+						else
+						{
+							total_height *= 2;
+						}
+
+						too_small = true;
+					}
+				}
+
+				if (!GetCharABCWidthsW(context, string[0], string[0], &abc))
+				{
+					x += size.cx + 2;
+				}
+				else
+				{
+					x += abc.abcB + 2;
+				}
+			}
+		}
+	}
+	while (too_small);
+
+	*texture_width = width;
+	*texture_height = total_height;
+}
+
+static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b)
+{
+	KERNINGPAIR const *pair0 = (KERNINGPAIR const *)a;
+	KERNINGPAIR const *pair1 = (KERNINGPAIR const *)b;
+
+	int result;
+
+	if (pair0->wFirst < pair1->wFirst)
+	{
+		result = -1;
+	}
+	else if (pair0->wFirst > pair1->wFirst)
+	{
+		result = 1;
+	}
+	else if (pair0->wSecond < pair1->wSecond)
+	{
+		result = -1;
+	}
+	else if (pair0->wSecond > pair1->wSecond)
+	{
+		result = 1;
+	}
+	else
+	{
+		result = 0;
+	}
+
+	return result;
+}
+
+static bool character_needs_kerning(char character)
+{
+	char const kerned_characters[] =
+	{
+		'A', 'B', 'D', 'F', 'Y', 'W', 'V', 'U', 'T', 'F',
+		'a', 'e', 'y', 'l', 'o', 'm', 'n', 'r', 'u', 'v'
+	};
+	bool result = false;
+
+	for (unsigned long i = 0; i < NUMBEROF(kerned_characters); i++)
+	{
+		if (character == kerned_characters[i])
+		{
+			result = true;
+		}
+	}
+
+	return result;
+}
+
+static inline bool character_is_letter(char character)
+{
+	bool lowercase = character >= 'a' && character <= 'z';
+
+	return (character >= 'A' && character <= 'Z') || lowercase;
+}
+
+static inline bool character_can_be_kerned(char character)
+{
+	return character == '.' || character == ',' || character == ':' || character == ';' || character_is_letter(character);
+}
+
+static bool kerning_pair_is_useful(char first_character, char second_character)
+{
+	return character_can_be_kerned(first_character) &&
+		character_can_be_kerned(second_character) &&
+		(character_needs_kerning(first_character) || character_needs_kerning(second_character));
+}
+
+static void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer)
+{
+	long data_size = *pixel_data_size;
+	long unpacked_size = *total_unpacked_size;
+	byte *data_buffer = *pixel_data_buffer;
+	s_font_character character;
+	long unpacked_pixel_count;
+	long packed_pixel_count;
+	bool success;
+	byte packed_buffer[MAXIMUM_CHARACTER_PIXELS];
+	unsigned short unpacked_buffer[MAXIMUM_CHARACTER_PIXELS];
+	unsigned short verify_buffer[MAXIMUM_CHARACTER_PIXELS];
+
+	csmemset(&character, 0, sizeof(character));
+	character.character_width = glyph->character_width;
+	character.bitmap_width = glyph->width;
+	character.bitmap_height = glyph->height;
+	character.initial_offset = glyph->origin_x;
+	character.bitmap_origin_y = (short)text_metrics->tmAscent;
+	character.pixel_address = pixel_data_offset + data_size;
+	font_character_validate(&character);
+
+	unpacked_pixel_count = 0;
+
+	for (long row = 0; row < character.bitmap_height; row++)
+	{
+		for (long column = 0; column < character.bitmap_width; column++)
+		{
+			pixel32 pixel = pixels[(glyph->y + row) * texture_width + glyph->x + column];
+
+			// white, the brightness is the alpha
+			unpacked_buffer[unpacked_pixel_count++] = (unsigned short)(((pixel & 0xff) << 8) | 0xfff);
+		}
+	}
+
+	packed_pixel_count = font_pack_character_pixels(unpacked_pixel_count, unpacked_buffer, packed_buffer);
+	match_assert(THIS_FILE, 396, unpacked_pixel_count == font_unpack_character_pixels(packed_pixel_count, packed_buffer, NULL));
+	match_assert(THIS_FILE, 397, packed_pixel_count < k_font_maximum_packed_byte_count);
+	match_assert(THIS_FILE, 398, unpacked_pixel_count < k_font_maximum_unpacked_pixel_count);
+	character.packed_size = (word)packed_pixel_count;
+	font_unpack_character_pixels(packed_pixel_count, packed_buffer, verify_buffer);
+	success = file_write(file, sizeof(character), &character);
+	match_assert(THIS_FILE, 405, success);
+
+	header->maximum_packed_character_size = MAX(header->maximum_packed_character_size, packed_pixel_count);
+	header->maximum_unpacked_character_size = MAX(header->maximum_unpacked_character_size, unpacked_pixel_count);
+
+	data_buffer = (byte *)debug_realloc(data_buffer, data_size + packed_pixel_count, 0, THIS_FILE, 410, NULL, NULL, NULL);
+	match_vassert(THIS_FILE, 411, data_buffer != NULL, "pixel_data_buffer != NULL");
+	csmemcpy(data_buffer + data_size, packed_buffer, packed_pixel_count);
+
+	*pixel_data_size = data_size + packed_pixel_count;
+	*total_unpacked_size = unpacked_size + unpacked_pixel_count;
+	*pixel_data_buffer = data_buffer;
+}
+
+static void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer)
+{
+	long data_size = *pixel_data_size;
+	long unpacked_size = *total_unpacked_size;
+	byte *data_buffer = *pixel_data_buffer;
+	s_font_character character;
+	long unpacked_pixel_count = 0;
+	long packed_pixel_count;
+	bool success;
+	byte packed_buffer[MAXIMUM_CHARACTER_PIXELS];
+	unsigned short unpacked_buffer[MAXIMUM_CHARACTER_PIXELS];
+	unsigned short verify_buffer[MAXIMUM_CHARACTER_PIXELS];
+
+	csmemset(&character, 0, sizeof(character));
+	character.character_width = icon_bitmap->width;
+	character.bitmap_width = icon_bitmap->width;
+	character.bitmap_height = icon_bitmap->height;
+	character.initial_offset = 0;
+	character.bitmap_origin_y = (short)text_metrics->tmAscent;
+	character.pixel_address = pixel_data_offset + data_size;
+	font_character_validate(&character);
+
+	for (long row = 0; row < icon_bitmap->height; row++)
+	{
+		for (long column = 0; column < icon_bitmap->width; column++)
+		{
+			pixel32 pixel = ((pixel32 *)bitmap_2d_address(icon_bitmap, 0, (short)row, 0))[column];
+
+			unpacked_buffer[unpacked_pixel_count++] = (unsigned short)(
+				(((pixel >> 28) & 0xf) << 12) |
+				(((pixel >> 20) & 0xf) << 8) |
+				(((pixel >> 12) & 0xf) << 4) |
+				((pixel >> 4) & 0xf));
+		}
+	}
+
+	packed_pixel_count = font_pack_character_pixels(unpacked_pixel_count, unpacked_buffer, packed_buffer);
+	match_assert(THIS_FILE, 484, unpacked_pixel_count == font_unpack_character_pixels(packed_pixel_count, packed_buffer, NULL));
+	character.packed_size = (word)packed_pixel_count;
+	font_unpack_character_pixels(packed_pixel_count, packed_buffer, verify_buffer);
+	success = file_write(file, sizeof(character), &character);
+	match_assert(THIS_FILE, 491, success);
+
+	header->maximum_packed_character_size = MAX(header->maximum_packed_character_size, packed_pixel_count);
+	header->maximum_unpacked_character_size = MAX(header->maximum_unpacked_character_size, unpacked_pixel_count);
+
+	data_buffer = (byte *)debug_realloc(data_buffer, data_size + packed_pixel_count, 0, THIS_FILE, 496, NULL, NULL, NULL);
+	match_vassert(THIS_FILE, 497, data_buffer != NULL, "pixel_data_buffer != NULL");
+	csmemcpy(data_buffer + data_size, packed_buffer, packed_pixel_count);
+
+	*pixel_data_size = data_size + packed_pixel_count;
+	*total_unpacked_size = unpacked_size + unpacked_pixel_count;
+	*pixel_data_buffer = data_buffer;
+}
+
+static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *characters, long *icon_characters, long maximum_icon_count, long *icon_count)
+{
+	bool success = true;
+	long count;
+	wchar_t const *icon_names[] =
+	{
+		L"a-button",
+		L"b-button",
+		L"x-button",
+		L"y-button",
+		L"black-button",
+		L"white-button",
+		L"left-trigger",
+		L"right-trigger",
+		L"dpad-up",
+		L"dpad-down",
+		L"dpad-left",
+		L"dpad-right",
+		L"start-button",
+		L"back-button",
+		L"left-thumb",
+		L"right-thumb",
+		L"left-stick",
+		L"right-stick",
+		L"battle_rifle",
+		L"bomb",
+		L"brute_shot",
+		L"carbine",
+		L"flag",
+		L"flak_cannon",
+		L"flamethrower",
+		L"fuel_rod",
+		L"magnum",
+		L"needler",
+		L"oddball",
+		L"plasma_pistol",
+		L"plasma_rifle",
+		L"plasma_sword",
+		L"rocket_launcher",
+		L"shotgun",
+		L"smg",
+		L"sniper",
+		L"beam_rifle",
+		L"disintegrator",
+		L"sentinel_beam_weapon",
+		L"sentinel_needle_weapon",
+		L"sentinel_grenade_weapon",
+		L"sentinel_charge_weapon",
+		L"brute_plasma_rifle",
+		L"silenced_smg",
+		L"animating_left_thumbstick0",
+		L"animating_left_thumbstick1",
+		L"animating_left_thumbstick2",
+		L"animating_right_thumbstick0",
+		L"animating_right_thumbstick1",
+		L"animating_right_thumbstick2"
+	};
+	long const icon_name_characters[] =
+	{
+		_unicode_private_font_icon_a_button,
+		_unicode_private_font_icon_b_button,
+		_unicode_private_font_icon_x_button,
+		_unicode_private_font_icon_y_button,
+		_unicode_private_font_icon_black_button,
+		_unicode_private_font_icon_white_button,
+		_unicode_private_font_icon_left_trigger,
+		_unicode_private_font_icon_right_trigger,
+		_unicode_private_font_icon_dpad_up,
+		_unicode_private_font_icon_dpad_down,
+		_unicode_private_font_icon_dpad_left,
+		_unicode_private_font_icon_dpad_right,
+		_unicode_private_font_icon_start_button,
+		_unicode_private_font_icon_back_button,
+		_unicode_private_font_icon_left_thumb,
+		_unicode_private_font_icon_right_thumb,
+		_unicode_private_font_icon_left_stick,
+		_unicode_private_font_icon_right_stick,
+		_unicode_private_font_icon_weapon_battle_rifle,
+		_unicode_private_font_icon_weapon_bomb,
+		_unicode_private_font_icon_weapon_brute_shot,
+		_unicode_private_font_icon_weapon_carbine,
+		_unicode_private_font_icon_weapon_flag,
+		_unicode_private_font_icon_weapon_flak_cannon,
+		_unicode_private_font_icon_weapon_flamethrower,
+		_unicode_private_font_icon_weapon_fuel_rod,
+		_unicode_private_font_icon_weapon_magnum,
+		_unicode_private_font_icon_weapon_needler,
+		_unicode_private_font_icon_weapon_oddball,
+		_unicode_private_font_icon_weapon_plasma_pistol,
+		_unicode_private_font_icon_weapon_plasma_rifle,
+		_unicode_private_font_icon_weapon_plasma_sword,
+		_unicode_private_font_icon_weapon_rocket_launcher,
+		_unicode_private_font_icon_weapon_shotgun,
+		_unicode_private_font_icon_weapon_smg,
+		_unicode_private_font_icon_weapon_sniper,
+		_unicode_private_font_icon_weapon_beam_rifle,
+		_unicode_private_font_icon_weapon_disintegrator,
+		_unicode_private_font_icon_weapon_sentinel_beam,
+		_unicode_private_font_icon_weapon_sentinel_needle,
+		_unicode_private_font_icon_weapon_sentinel_grenade,
+		_unicode_private_font_icon_weapon_sentinel_charge,
+		_unicode_private_font_icon_weapon_brute_plasma_rifle,
+		_unicode_private_font_icon_weapon_silenced_smg,
+		_unicode_private_font_icon_animating_left_thumbstick0,
+		_unicode_private_font_icon_animating_left_thumbstick1,
+		_unicode_private_font_icon_animating_left_thumbstick2,
+		_unicode_private_font_icon_animating_right_thumbstick0,
+		_unicode_private_font_icon_animating_right_thumbstick1,
+		_unicode_private_font_icon_animating_right_thumbstick2
+	};
+	s_file_reference directory;
+	s_file_reference file;
+	s_find_file_data find_file_data;
+
+	for (count = 0; count < maximum_icon_count && count < NUMBEROF(icon_names); count++)
+	{
+		char icon_name[256];
+		char icon_file_name[256];
+		s_file_reference icon_file;
+
+		wchar_string_to_ascii_string(icon_names[count], icon_name, sizeof(icon_name));
+		csnzprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tif", icon_name);
+		file_reference_create_from_path(&icon_file, icon_file_name, false);
+		icon_bitmaps[count] = NULL;
+		tiff_import(&icon_file, &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
+
+		if (!icon_bitmaps[count])
+		{
+			error(_error_silent, "### ERROR failed to open font icon file '%s'", icon_file_name);
+			success = false;
+		}
+
+		icon_characters[count] = icon_name_characters[count];
+	}
+
+	// icons of other characters: custom_icon_<number of the character>.tif
+	file_reference_create_from_path(&directory, "data\\font_icons", true);
+	find_files_start(&find_file_data, FLAG(_find_files_recursive_bit), &directory);
+
+	while (find_files_next(&find_file_data, &file, NULL))
+	{
+		char name[256] = { 0 };
+		char extension[256] = { 0 };
+
+		file_reference_get_name(&file, FLAG(_name_filename_bit), name);
+		file_reference_get_name(&file, FLAG(_name_extension_bit), extension);
+
+		bool is_custom_icon = strncmp(name, "custom_icon_", strlen("custom_icon_")) == 0;
+		bool is_tiff = strcmp(extension, "tif") == 0;
+
+		if (is_custom_icon && is_tiff)
+		{
+			long character = NONE;
+
+			sscanf(name + strlen("custom_icon_"), "%x", &character);
+
+			if (character != NONE && count < maximum_icon_count && character < NUMBER_OF_UTF16_CHARACTERS)
+			{
+				if (!BIT_VECTOR_TEST_FLAG(characters, character))
+				{
+					icon_characters[count] = character;
+					tiff_import(&file, &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
+					count++;
+				}
+			}
+			else
+			{
+				success = false;
+			}
+		}
+	}
+
+	*icon_count = count;
+
+	return success;
+}
+
 long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *characters)
 {
 	long available_count = 0;
@@ -186,6 +661,808 @@ long font_get_available_characters(HDC context, long maximum_character_count, un
 	}
 
 	return available_count;
+}
+
+/* Takes the characters before the East Asian ones from another font; returns by how much the number of characters changes. */
+static long font_replace_english_characters(HFONT font, unsigned long *characters, HDC context)
+{
+	long difference = 0;
+
+	if (!SelectObject(context, font))
+	{
+		error(_error_silent, "### ERROR SelectObject() failed on the font handle, aborting");
+	}
+
+	for (long character = 0; character < FIRST_EAST_ASIAN_CHARACTER; character++)
+	{
+		wchar_t string[2];
+		WORD glyph_index;
+
+		string[0] = (wchar_t)character;
+		string[1] = 0;
+		GetGlyphIndicesW(context, string, 1, &glyph_index, GGI_MARK_NONEXISTING_GLYPHS);
+
+		if (glyph_index && glyph_index != 0xffff)
+		{
+			if (!BIT_VECTOR_TEST_FLAG(characters, character))
+			{
+				BIT_VECTOR_SET_FLAG(characters, character, true);
+				difference++;
+			}
+		}
+		else if (BIT_VECTOR_TEST_FLAG(characters, character))
+		{
+			BIT_VECTOR_SET_FLAG(characters, character, false);
+			difference--;
+		}
+	}
+
+	return difference;
+}
+
+static void font_print_information(HDC context)
+{
+	unsigned long language_info;
+
+	printf("GetFontLanguageInfo() returned ");
+	language_info = GetFontLanguageInfo(context);
+
+	if (language_info == 0)
+	{
+		printf("0 (font is 'normalized')\n");
+	}
+	else if (language_info == GCP_ERROR)
+	{
+		printf("GCP_ERROR\n");
+	}
+	else
+	{
+		if (language_info & GCP_DBCS)
+		{
+			printf("GCP_DBCS (the character set is DBCS)\n");
+		}
+
+		if (language_info & GCP_DIACRITIC)
+		{
+			printf("GCP_DIACRITIC (the font/language contains diacritic glyphs)\n");
+		}
+
+		if (language_info & FLI_GLYPHS)
+		{
+			printf("FLI_GLYPHS (the font contains extra glyphs)\n");
+		}
+
+		if (language_info & GCP_GLYPHSHAPE)
+		{
+			printf("GCP_GLYPHSHAPE (the font/language contains multiple glyphs per code page)\n");
+		}
+
+		if (language_info & GCP_KASHIDA)
+		{
+			printf("GCP_KASHIDA (the font/language permits Kashidas)\n");
+		}
+
+		if (language_info & GCP_LIGATE)
+		{
+			printf("GCP_LIGATE (the font/language contains ligation glyphs\n");
+		}
+
+		if (language_info & GCP_USEKERNING)
+		{
+			printf("GCP_USEKERNING\n");
+		}
+
+		if (language_info & GCP_REORDER)
+		{
+			printf("GCP_REORDER (font requires reordering for display)\n");
+		}
+	}
+
+	printf("GetTextCharset() returned ");
+
+	switch (GetTextCharset(context))
+	{
+		case ANSI_CHARSET:
+			printf("ANSI_CHARSET\n");
+			break;
+
+		case BALTIC_CHARSET:
+			printf("BALTIC_CHARSET\n");
+			break;
+
+		case CHINESEBIG5_CHARSET:
+			printf("CHINESEBIG5_CHARSET\n");
+			break;
+
+		case DEFAULT_CHARSET:
+			printf("DEFAULT_CHARSET\n");
+			break;
+
+		case EASTEUROPE_CHARSET:
+			printf("EASTEUROPE_CHARSET\n");
+			break;
+
+		case GB2312_CHARSET:
+			printf("GB2312_CHARSET\n");
+			break;
+
+		case GREEK_CHARSET:
+			printf("GREEK_CHARSET\n");
+			break;
+
+		case HANGUL_CHARSET:
+			printf("HANGUL_CHARSET\n");
+			break;
+
+		case MAC_CHARSET:
+			printf("MAC_CHARSET\n");
+			break;
+
+		case OEM_CHARSET:
+			printf("OEM_CHARSET\n");
+			break;
+
+		case RUSSIAN_CHARSET:
+			printf("RUSSIAN_CHARSET\n");
+			break;
+
+		case SHIFTJIS_CHARSET:
+			printf("SHIFTJIS_CHARSET\n");
+			break;
+
+		case SYMBOL_CHARSET:
+			printf("SYMBOL_CHARSET\n");
+			break;
+
+		case TURKISH_CHARSET:
+			printf("TURKISH_CHARSET\n");
+			break;
+
+		case JOHAB_CHARSET:
+			printf("JOHAB_CHARSET\n");
+			break;
+
+		case HEBREW_CHARSET:
+			printf("HEBREW_CHARSET\n");
+			break;
+
+		case ARABIC_CHARSET:
+			printf("ARABIC_CHARSET\n");
+			break;
+
+		case THAI_CHARSET:
+			printf("THAI_CHARSET\n");
+			break;
+
+		default:
+			printf("an unknown return code\n");
+			break;
+	}
+}
+
+/* The pairs that the game has a use for, sorted. */
+static long font_get_kerning_pairs(HDC context, KERNINGPAIR *kerning_pairs)
+{
+	KERNINGPAIR windows_kerning_pairs[MAXIMUM_WINDOWS_KERNING_PAIRS];
+	unsigned long windows_kerning_pair_count = GetKerningPairsA(context, MAXIMUM_WINDOWS_KERNING_PAIRS, windows_kerning_pairs);
+	unsigned long kerning_pair_count = windows_kerning_pair_count;
+	unsigned long i;
+
+	// the pairs that the game has no use for go to the end
+	for (i = 0; i < windows_kerning_pair_count; i++)
+	{
+		if (!kerning_pair_is_useful((char)windows_kerning_pairs[i].wFirst, (char)windows_kerning_pairs[i].wSecond) ||
+			windows_kerning_pairs[i].iKernAmount == 0 ||
+			windows_kerning_pairs[i].wFirst > UNSIGNED_CHAR_MAX ||
+			windows_kerning_pairs[i].wSecond > UNSIGNED_CHAR_MAX)
+		{
+			windows_kerning_pairs[i].wFirst = windows_kerning_pairs[i].wSecond = UNSIGNED_CHAR_MAX + 1;
+			kerning_pair_count--;
+		}
+	}
+
+	if (windows_kerning_pair_count == 0)
+	{
+		printf("this font has no kerning pairs\n");
+	}
+	else
+	{
+		if (kerning_pair_count > k_font_maximum_number_of_kerning_pairs)
+		{
+			error(_error_silent, "### WARNING this font has more kerning pairs than the game font file format can support; some will be lost");
+		}
+
+		qsort(windows_kerning_pairs, windows_kerning_pair_count, sizeof(KERNINGPAIR), kerning_pairs_sort_proc);
+
+		if (kerning_pair_count > k_font_maximum_number_of_kerning_pairs)
+		{
+			kerning_pair_count = k_font_maximum_number_of_kerning_pairs;
+		}
+
+		for (i = 0; i < kerning_pair_count; i++)
+		{
+			kerning_pairs[i] = windows_kerning_pairs[i];
+			uprintf(L"kerning pair: %c%c : %d\n", kerning_pairs[i].wFirst, kerning_pairs[i].wSecond, kerning_pairs[i].iKernAmount);
+		}
+	}
+
+	return kerning_pair_count;
+}
+
+static bool import_font(char const *file_name, char const *option)
+{
+	bool success;
+	CHOOSEFONTW choose_font = { 0 };
+	LOGFONTW log_font = { 0 };
+	CHOOSEFONTW choose_english_font = { 0 };
+	LOGFONTW english_log_font = { 0 };
+	long point_size = 0;
+	long weight = FW_NORMAL;
+	bool italic = false;
+	long english_point_size = 0;
+	long english_weight = FW_NORMAL;
+	bool english_italic = false;
+	long line_height = 0;
+	long english_line_height = 0;
+	HFONT english_font = NULL;
+	long east_asian_offset = 0;
+	bool has_english_font = false;
+
+	// -ea:n: the first font is only for East Asian characters, n pixels lower than the second
+	if (option && strncmp(option, "-ea:", 4) == 0)
+	{
+		has_english_font = true;
+		east_asian_offset = atoi(option + 4);
+	}
+
+	choose_font.lStructSize = sizeof(choose_font);
+	choose_font.lpLogFont = &log_font;
+	choose_font.Flags = CF_SCREENFONTS;
+	success = ChooseFontW(&choose_font) == TRUE;
+
+	if (success)
+	{
+		uprintf(L"importing '%s'\n", choose_font.lpLogFont->lfFaceName);
+		point_size = choose_font.iPointSize / 10;
+		weight = choose_font.lpLogFont->lfWeight;
+		italic = choose_font.lpLogFont->lfItalic != 0;
+	}
+
+	if (has_english_font)
+	{
+		choose_english_font.lStructSize = sizeof(choose_english_font);
+		choose_english_font.lpLogFont = &english_log_font;
+		choose_english_font.Flags = CF_SCREENFONTS;
+		success = ChooseFontW(&choose_english_font) == TRUE;
+
+		if (success)
+		{
+			uprintf(L"importing '%s'\n", choose_english_font.lpLogFont->lfFaceName);
+			english_point_size = choose_english_font.iPointSize / 10;
+			english_weight = choose_english_font.lpLogFont->lfWeight;
+			english_italic = choose_english_font.lpLogFont->lfItalic != 0;
+		}
+	}
+
+	if (success)
+	{
+		HDC context = CreateCompatibleDC(NULL);
+		bitmap_data *icon_bitmaps[MAXIMUM_FONT_ICONS] = { 0 };
+		long icon_characters[MAXIMUM_FONT_ICONS] = { NONE };
+		unsigned long characters[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_UTF16_CHARACTERS)];
+		long icon_count = 0;
+		font_glyph *glyphs = NULL;
+		HBITMAP bitmap = NULL;
+		HBITMAP measure_bitmap;
+		void *measure_pixels = NULL;
+		BITMAPINFO measure_bitmap_info = { 0 };
+		wchar_t string[2] = L"A";
+		SIZE size;
+		HFONT font;
+		long height;
+
+		// a bitmap must be selected before the text can be measured
+		measure_bitmap_info.bmiHeader.biSize = sizeof(measure_bitmap_info.bmiHeader);
+		measure_bitmap_info.bmiHeader.biWidth = 1;
+		measure_bitmap_info.bmiHeader.biHeight = -1;
+		measure_bitmap_info.bmiHeader.biPlanes = 1;
+		measure_bitmap_info.bmiHeader.biBitCount = 32;
+		measure_bitmap_info.bmiHeader.biCompression = BI_RGB;
+		measure_bitmap = CreateDIBSection(context, &measure_bitmap_info, DIB_RGB_COLORS, &measure_pixels, NULL, 0);
+
+		// the original reports this without looking at the result
+		error(_error_silent, "### ERROR CreateDIBSection() failed, aborting");
+
+		if (!SelectObject(context, measure_bitmap))
+		{
+			error(_error_silent, "### ERROR SelectObject() failed on the GDI bitmap, aborting");
+		}
+
+		height = -MulDiv(point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
+		font = CreateFontW(height, 0, 0, 0, weight, italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_font.lpLogFont->lfFaceName);
+
+		if (!font)
+		{
+			error(_error_silent, "### ERROR CreateFont() failed, aborting");
+		}
+		else
+		{
+			if (!SelectObject(context, font))
+			{
+				error(_error_silent, "### ERROR failed to set font of device context");
+			}
+
+			if (!GetTextExtentPoint32W(context, string, 1, &size))
+			{
+				error(_error_silent, "### ERROR GetTextExtentPoint32() failed, aborting");
+			}
+
+			line_height = size.cy;
+		}
+
+		if (has_english_font)
+		{
+			long english_height = -MulDiv(english_point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
+
+			english_font = CreateFontW(english_height, 0, 0, 0, english_weight, english_italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_english_font.lpLogFont->lfFaceName);
+
+			if (!english_font)
+			{
+				error(_error_silent, "### ERROR CreateFont() failed, aborting");
+			}
+
+			if (!SelectObject(context, english_font))
+			{
+				error(_error_silent, "### ERROR failed to set font of device context");
+			}
+
+			if (!GetTextExtentPoint32W(context, string, 1, &size))
+			{
+				error(_error_silent, "### ERROR GetTextExtentPoint32() failed, aborting");
+			}
+
+			line_height += east_asian_offset;
+			english_line_height = size.cy;
+
+			if (!SelectObject(context, font))
+			{
+				error(_error_silent, "### ERROR failed to set font of device context");
+			}
+		}
+
+		if (context)
+		{
+			long number_of_glyphs;
+			long total_character_count;
+
+			font_print_information(context);
+			number_of_glyphs = font_get_available_characters(context, NUMBER_OF_UTF16_CHARACTERS, characters);
+
+			if (has_english_font)
+			{
+				number_of_glyphs += font_replace_english_characters(english_font, characters, context);
+			}
+
+			success = font_load_icons(icon_bitmaps, characters, icon_characters, MAXIMUM_FONT_ICONS, &icon_count);
+
+			if (!success)
+			{
+				error(_error_silent, "failed to load icon bitmaps");
+
+				return success;
+			}
+
+			printf("%ld glyphs being exported from this font\n", number_of_glyphs);
+
+			total_character_count = number_of_glyphs + icon_count;
+			glyphs = (font_glyph *)match_malloc(THIS_FILE, 1177, total_character_count * sizeof(font_glyph));
+
+			if (glyphs)
+			{
+				if (!SelectObject(context, font))
+				{
+					error(_error_silent, "### ERROR SelectObject() failed on the font handle, aborting");
+					success = false;
+				}
+
+				if (SetTextAlign(context, TA_TOP) == GDI_ERROR)
+				{
+					GetLastError();
+					error(_error_silent, "### WARNING SetTextAlign() failed, font bitmap may be damaged");
+				}
+
+				if (!SetMapMode(context, MM_TEXT))
+				{
+					error(_error_silent, "### WARNING SetMapMode() failed, font bitmap may be damaged");
+				}
+
+				if (success == true)
+				{
+					unsigned long texture_width = 128;
+					unsigned long texture_height = 128;
+					long maximum_line_height = has_english_font ? MAX(line_height, english_line_height) : line_height;
+
+					calculate_font_texture_size(context, font, english_font, maximum_line_height, characters, NUMBER_OF_UTF16_CHARACTERS, &texture_width, &texture_height);
+					DeleteObject(font);
+					font = CreateFontW(height, 0, 0, 0, weight, italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_font.lpLogFont->lfFaceName);
+
+					if (font)
+					{
+						BITMAPINFO bitmap_info = { 0 };
+						pixel32 *pixels = NULL;
+
+						bitmap_info.bmiHeader.biSize = sizeof(bitmap_info.bmiHeader);
+						bitmap_info.bmiHeader.biWidth = texture_width;
+						bitmap_info.bmiHeader.biHeight = -(long)texture_height;
+						bitmap_info.bmiHeader.biPlanes = 1;
+						bitmap_info.bmiHeader.biCompression = BI_RGB;
+						bitmap_info.bmiHeader.biBitCount = 32;
+						bitmap = CreateDIBSection(context, &bitmap_info, DIB_RGB_COLORS, (void **)&pixels, NULL, 0);
+
+						if (!bitmap)
+						{
+							error(_error_silent, "### ERROR CreateDIBSection() failed, aborting");
+							success = false;
+						}
+
+						if (!SelectObject(context, bitmap))
+						{
+							error(_error_silent, "### ERROR SelectObject() failed on the GDI bitmap, aborting");
+							success = false;
+						}
+
+						if (!SelectObject(context, font))
+						{
+							error(_error_silent, "### ERROR SelectObject() failed on the font handle, aborting");
+							success = false;
+						}
+
+						if (SetTextColor(context, RGB(255, 255, 255)) == CLR_INVALID)
+						{
+							error(_error_silent, "### WARNING SetTextColor() failed, font bitmap may be damaged");
+						}
+
+						if (SetBkColor(context, RGB(0, 0, 0)) == CLR_INVALID)
+						{
+							error(_error_silent, "### WARNING SetBkColor() failed, font bitmap may be damaged");
+						}
+
+						if (!SetBkMode(context, TRANSPARENT))
+						{
+							error(_error_silent, "### WARNING SetBkMode(TRANSPARENT) failed");
+						}
+
+						if (SetTextAlign(context, TA_TOP) == GDI_ERROR)
+						{
+							error(_error_silent, "### WARNING SetTextAlign(TA_TOP) failed");
+						}
+
+						if (!SetMapMode(context, MM_TEXT))
+						{
+							error(_error_silent, "### WARNING SetMapMode(MM_TEXT) failed");
+						}
+
+						if (success)
+						{
+							KERNINGPAIR kerning_pairs[k_font_maximum_number_of_kerning_pairs];
+							long kerning_pair_count = font_get_kerning_pairs(context, kerning_pairs);
+							unsigned long x = 0;
+							unsigned long y = 0;
+							long glyph_index = 0;
+							long glyph_height = maximum_line_height + 1;
+							long icon_index;
+							long i;
+
+							for (long character = 0; character < NUMBER_OF_UTF16_CHARACTERS; character++)
+							{
+								if (BIT_VECTOR_TEST_FLAG(characters, character))
+								{
+									long offset = 0;
+									ABC abc;
+
+									if (has_english_font)
+									{
+										HGDIOBJ old_font;
+
+										if (character < FIRST_EAST_ASIAN_CHARACTER)
+										{
+											offset = 0;
+											old_font = SelectObject(context, english_font);
+										}
+										else
+										{
+											offset = east_asian_offset;
+											old_font = SelectObject(context, font);
+										}
+
+										if (!old_font)
+										{
+											printf("failed to set font of device context\n");
+											break;
+										}
+									}
+
+									string[0] = (wchar_t)character;
+
+									if (!GetTextExtentPoint32W(context, string, 1, &size))
+									{
+										error(_error_silent, "### WARNING GetTextExtentPoint32() failed, the font bitmap will be damaged!");
+									}
+
+									if (x + 2 * size.cx + 1 > texture_width)
+									{
+										x = 0;
+										y += glyph_height;
+									}
+
+									if (!GetCharABCWidthsW(context, string[0], string[0], &abc))
+									{
+										abc.abcA = 0;
+										abc.abcB = size.cx;
+										abc.abcC = 0;
+									}
+
+									glyphs[glyph_index].character = (word)character;
+									glyphs[glyph_index].x = (short)x;
+									glyphs[glyph_index].y = (short)y;
+									glyphs[glyph_index].width = (short)abc.abcB;
+									glyphs[glyph_index].height = (short)glyph_height;
+									glyphs[glyph_index].origin_x = (short)abc.abcA;
+									glyphs[glyph_index].pixel_width = (short)abc.abcB;
+									glyphs[glyph_index].character_width = (short)(abc.abcB + abc.abcC);
+									glyph_index++;
+
+									if (!ExtTextOutW(context, x - abc.abcA, y + offset, ETO_OPAQUE, NULL, string, 1, NULL))
+									{
+										error(_error_silent, "### WARNING error rendering character %s, the font bitmap will be damaged!", string);
+									}
+
+									x += abc.abcB + 2;
+								}
+							}
+
+							// the whole font as a picture, to look at
+							{
+								bitmap_data *font_image = bitmap_2d_new((short)texture_width, (short)texture_height, 0, _bitmap_format_x8r8g8b8, 0);
+								pixel32 const *source = pixels;
+								s_file_reference font_image_file;
+
+								for (y = 0; y < texture_height; y++)
+								{
+									for (x = 0; x < texture_width; x++)
+									{
+										*(pixel32 *)bitmap_2d_address(font_image, (short)x, (short)y, 0) = *source++;
+									}
+								}
+
+								file_reference_create_from_path(&font_image_file, "font_image.tif", false);
+								tiff_export(&font_image_file, font_image);
+								bitmap_delete(font_image);
+							}
+
+							for (icon_index = 0; icon_index < icon_count; icon_index++)
+							{
+								long icon_width = icon_bitmaps[icon_index]->width;
+								long icon_height = icon_bitmaps[icon_index]->height;
+
+								if (x + icon_width > texture_width)
+								{
+									x = 0;
+									y += icon_height;
+								}
+
+								glyphs[glyph_index].character = (word)icon_characters[icon_index];
+								glyphs[glyph_index].x = (short)x;
+								glyphs[glyph_index].y = (short)y;
+								glyphs[glyph_index].width = (short)icon_width;
+								glyphs[glyph_index].height = (short)icon_height;
+								glyphs[glyph_index].origin_x = 0;
+								glyphs[glyph_index].pixel_width = (short)icon_width;
+								glyphs[glyph_index].character_width = (short)icon_width;
+								glyph_index++;
+
+								x += icon_width;
+							}
+
+							{
+								TEXTMETRICA text_metrics = { 0 };
+								byte empty_block[FONT_FILE_BLOCK_SIZE] = { 0 };
+								s_font_header header = { 0 };
+								s_file_reference file;
+								unsigned long error_code = 0;
+								long *character_indices;
+								long missing_character_index;
+								byte *pixel_data_buffer;
+								long pixel_data_size;
+								long pixel_data_offset;
+								long total_unpacked_size;
+
+								file_reference_create_from_path(&file, file_name, false);
+								success = file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code);
+								match_assert(THIS_FILE, 1425, success);
+								success = GetTextMetricsA(context, &text_metrics) != 0;
+								match_assert(THIS_FILE, 1428, success);
+
+								if (has_english_font)
+								{
+									TEXTMETRICA english_text_metrics = { 0 };
+									long total_height;
+									long english_total_height;
+
+									if (!SelectObject(context, english_font))
+									{
+										printf("failed to set font of device context\n");
+									}
+
+									success = GetTextMetricsA(context, &english_text_metrics) != 0;
+									match_assert(THIS_FILE, 1439, success);
+
+									// the lines must have room for the characters of both fonts
+									total_height = text_metrics.tmAscent + text_metrics.tmExternalLeading + text_metrics.tmDescent + east_asian_offset;
+									english_total_height = english_text_metrics.tmAscent + english_text_metrics.tmExternalLeading + english_text_metrics.tmDescent;
+
+									if (total_height > english_total_height)
+									{
+										text_metrics.tmDescent = total_height - english_text_metrics.tmExternalLeading - english_text_metrics.tmAscent;
+									}
+									else
+									{
+										text_metrics.tmDescent = english_text_metrics.tmDescent;
+									}
+
+									text_metrics.tmAscent = english_text_metrics.tmAscent;
+									text_metrics.tmExternalLeading = english_text_metrics.tmExternalLeading;
+								}
+
+								header.ascending_height = (short)text_metrics.tmAscent;
+								header.descending_height = (short)text_metrics.tmDescent;
+								header.leading_height = (short)text_metrics.tmExternalLeading;
+								header.leading_width = 0;
+
+								// the header is written again when it is complete
+								success = file_set_position(&file, 0, false) && file_write(&file, sizeof(empty_block), empty_block);
+								match_assert(THIS_FILE, 1483, success);
+								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(empty_block), empty_block);
+								match_assert(THIS_FILE, 1491, success);
+
+								missing_character_index = 0;
+								character_indices = (long *)match_malloc(THIS_FILE, 1496, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
+								memset(character_indices, NONE, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
+
+								for (i = 0; i < total_character_count; i++)
+								{
+									character_indices[glyphs[i].character] = i;
+
+									// characters that the font does not have are drawn as a white square
+									if (glyphs[i].character == 0x25a1)
+									{
+										missing_character_index = i;
+									}
+								}
+
+								for (i = 0; i < NUMBER_OF_UTF16_CHARACTERS; i++)
+								{
+									if (character_indices[i] == NONE)
+									{
+										character_indices[i] = missing_character_index;
+									}
+								}
+
+								success = file_set_position(&file, FONT_FILE_CHARACTER_INDICES_OFFSET, false) && file_write(&file, NUMBER_OF_UTF16_CHARACTERS * sizeof(long), character_indices);
+								match_assert(THIS_FILE, 1528, success);
+								match_free(THIS_FILE, 1529, character_indices);
+
+								pixel_data_size = 0;
+								total_unpacked_size = 0;
+								pixel_data_buffer = (byte *)match_malloc(THIS_FILE, 1535, 1);
+								pixel_data_offset = FONT_FILE_CHARACTERS_OFFSET + total_character_count * sizeof(s_font_character);
+								success = file_set_position(&file, FONT_FILE_CHARACTERS_OFFSET, false);
+								match_assert(THIS_FILE, 1540, success);
+
+								for (glyph_index = 0; glyph_index < number_of_glyphs; glyph_index++)
+								{
+									font_write_glyph(&header, &file, pixels, texture_width, &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[glyph_index], &pixel_data_buffer);
+								}
+
+								for (icon_index = 0; icon_index < icon_count; icon_index++)
+								{
+									font_write_icon(&header, &file, icon_bitmaps[icon_index], &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[glyph_index + icon_index], &pixel_data_buffer);
+								}
+
+								success = file_write(&file, pixel_data_size, pixel_data_buffer);
+								match_assert(THIS_FILE, 1575, success);
+								match_free(THIS_FILE, 1576, pixel_data_buffer);
+
+								header.version = k_font_version;
+								header.character_count = total_character_count;
+								header.total_packed_character_size = pixel_data_size;
+								header.total_unpacked_character_size = total_unpacked_size;
+								header.kerning_pair_count = kerning_pair_count;
+
+								for (i = 0; i < kerning_pair_count; i++)
+								{
+									match_assert(THIS_FILE, 1588, kerning_pairs[i].wFirst<=UNSIGNED_CHAR_MAX);
+									match_assert(THIS_FILE, 1589, kerning_pairs[i].wSecond<=UNSIGNED_CHAR_MAX);
+									match_assert(THIS_FILE, 1590, kerning_pairs[i].iKernAmount != 0);
+									header.kerning_pairs[i].first_character = (byte)kerning_pairs[i].wFirst;
+									header.kerning_pairs[i].second_character = (byte)kerning_pairs[i].wSecond;
+									header.kerning_pairs[i].offset = (short)kerning_pairs[i].iKernAmount;
+									BIT_VECTOR_SET_FLAG(header.kerned_first_characters, header.kerning_pairs[i].first_character, true);
+								}
+
+								font_header_validate(&header);
+								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(header), &header);
+								match_assert(THIS_FILE, 1605, success);
+
+								printf("font stats:\n");
+								printf("header.maximum_packed_character_size = %d\n", header.maximum_packed_character_size);
+								printf("header.maximum_unpacked_character_size = %d\n", header.maximum_unpacked_character_size);
+								printf("header.total_packed_character_size = %d\n", header.total_packed_character_size);
+								printf("header.total_unpacked_character_size = %d\n", header.total_unpacked_character_size);
+								file_close(&file);
+								printf("font saved as '%s' in your working folder\n", file_name);
+							}
+						}
+					}
+					else
+					{
+						error(_error_silent, "### ERROR CreateFont() failed");
+						success = false;
+					}
+				}
+			}
+			else
+			{
+				success = false;
+			}
+
+			DeleteDC(context);
+		}
+		else
+		{
+			success = false;
+		}
+
+		if (bitmap)
+		{
+			DeleteObject(bitmap);
+		}
+
+		if (measure_bitmap)
+		{
+			DeleteObject(measure_bitmap);
+		}
+
+		if (font)
+		{
+			DeleteObject(font);
+		}
+
+		if (english_font)
+		{
+			DeleteObject(english_font);
+		}
+
+		if (glyphs)
+		{
+			match_free(THIS_FILE, 1671, glyphs);
+		}
+
+		for (long icon_index = 0; icon_index < icon_count; icon_index++)
+		{
+			if (icon_bitmaps[icon_index])
+			{
+				bitmap_delete(icon_bitmaps[icon_index]);
+			}
+		}
+	}
+
+	return success;
+}
+
+void import_windows_font(char **arguments)
+{
+	import_font(arguments[0], arguments[1]);
 }
 
 bool c_windows_font_exporter::initialize(char const *output_directory_name, char const *font_file_name, char const *typeface_name, long point_size)
@@ -452,7 +1729,7 @@ void c_windows_font_exporter::add_kerning_pairs(void)
 	{
 		if (temp_kerning_pairs[i].iKernAmount)
 		{
-			s_kerning_pair pair;
+			s_exported_kerning_pair pair;
 			long *old_kern_amount;
 
 			pair.first_character = temp_kerning_pairs[i].wFirst;
@@ -490,7 +1767,7 @@ void c_windows_font_exporter::export_kerning_pairs(void)
 		{
 			c_file_formatted_output output(&file);
 
-			for (std::map<s_kerning_pair, long>::iterator pair = m_kerning_pairs.begin(), end = m_kerning_pairs.end(); pair != end; ++pair)
+			for (std::map<s_exported_kerning_pair, long>::iterator pair = m_kerning_pairs.begin(), end = m_kerning_pairs.end(); pair != end; ++pair)
 			{
 				uprintf(L"kerning pair: %c%c : %d\n", pair->first.first_character, pair->first.second_character, pair->second);
 				output.printf("%d %d %d\r\n", pair->first.first_character, pair->first.second_character, pair->second);

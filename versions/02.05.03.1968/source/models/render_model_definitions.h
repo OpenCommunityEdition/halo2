@@ -57,7 +57,8 @@ struct render_model_definition
 	/* render_model_section */
 	tag_block sections;
 
-	byte unknown58[0x24];
+	byte unknown58[0x20];
+	unsigned long node_list_checksum;
 
 	/* render_model_node */
 	tag_block nodes;

@@ -5,7 +5,6 @@
 #include "animations/animation_navigator.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
-#include "math/matrix_math.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
 #include "models/model_animation_definitions.h"

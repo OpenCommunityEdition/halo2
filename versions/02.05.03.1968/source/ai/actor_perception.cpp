@@ -175,7 +175,7 @@ void actor_perception_update(long actor_index)
 		{
 			prop_datum *cprop = prop_get(pref->prop_index);
 			short new_state;
-			bool became_acknowledged;
+			bool just_became_acknowledged;
 			bool became_acknowledged_from_orphan;
 			short prev_status;
 			prop_view *view;
@@ -222,7 +222,7 @@ void actor_perception_update(long actor_index)
 			}
 
 			new_state = NONE;
-			became_acknowledged = false;
+			just_became_acknowledged = false;
 			became_acknowledged_from_orphan = false;
 			prev_status = pref->status;
 
@@ -250,10 +250,10 @@ void actor_perception_update(long actor_index)
 
 					if (cprop->player && ai_debug.print_acknowledgement)
 					{
-						char buffer[256];
+						char aibuf[256];
 
-						ai_debug_describe_actor(actor_index, actor->meta.unit_index, true, buffer, sizeof(buffer));
-						error(_error_silent, "%s: start to become aware", buffer);
+						ai_debug_describe_actor(actor_index, actor->meta.unit_index, true, aibuf, sizeof(aibuf));
+						error(_error_silent, "%s: start to become aware", aibuf);
 					}
 				}
 				else
@@ -266,7 +266,7 @@ void actor_perception_update(long actor_index)
 				{
 					match_assert(THIS_FILE, 329, tracking_prop_ref(pref));
 
-					actor_debug_info *debug_info = &actor_debug_array[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
+					actor_debug_info *actor_debug_info = &actor_debug_array[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
 
 					if (pref->perception == _actor_perception_none)
 					{
@@ -275,13 +275,13 @@ void actor_perception_update(long actor_index)
 
 						if (cprop->player)
 						{
-							debug_info->acknowledgement_player_current_state = NONE;
+							actor_debug_info->acknowledgement_player_current_state = NONE;
 							if (ai_debug.print_acknowledgement)
 							{
-								char buffer[256];
+								char aibuf[256];
 
-								ai_debug_describe_actor(actor_index, actor->meta.unit_index, true, buffer, sizeof(buffer));
-								error(_error_silent, "%s: stop becoming aware", buffer);
+								ai_debug_describe_actor(actor_index, actor->meta.unit_index, true, aibuf, sizeof(aibuf));
+								error(_error_silent, "%s: stop becoming aware", aibuf);
 							}
 						}
 					}
@@ -296,13 +296,13 @@ void actor_perception_update(long actor_index)
 
 							if (cprop->player)
 							{
-								debug_info->acknowledgement_player_current_state = NONE;
+								actor_debug_info->acknowledgement_player_current_state = NONE;
 								if (ai_debug.print_acknowledgement)
 								{
-									char buffer[256];
+									char aibuf[256];
 
-									ai_debug_describe_actor(actor_index, actor->meta.unit_index, true, buffer, sizeof(buffer));
-									error(_error_silent, "%s: become aware!", buffer);
+									ai_debug_describe_actor(actor_index, actor->meta.unit_index, true, aibuf, sizeof(aibuf));
+									error(_error_silent, "%s: become aware!", aibuf);
 								}
 							}
 						}
@@ -458,7 +458,7 @@ void actor_perception_update(long actor_index)
 
 				if (state->needs_update && pref->status >= _prop_status_acknowledged)
 				{
-					stimuli_refresh(actor_index, iterator.index, became_acknowledged, became_acknowledged_from_orphan);
+					stimuli_refresh(actor_index, iterator.index, just_became_acknowledged, became_acknowledged_from_orphan);
 				}
 				else if (pref->status >= _prop_status_orphan)
 				{
@@ -978,14 +978,14 @@ short actor_audibility_at_point(long actor_index, actor_position_data *sense_pos
 		}
 
 		{
-			actor_debug_info *debug_info = &actor_debug_array[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
+			actor_debug_info *actor_debug = &actor_debug_array[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
 
-			debug_info->audibility_valid = true;
-			debug_info->audibility_result = result;
-			debug_info->audibility_perception_distance = perception_distance;
-			debug_info->audibility_propagation_distance = propagation_distance;
-			debug_info->audibility_straight_distance = square_root(distance_squared);
-			debug_info->audibility_final_distance = final_distance;
+			actor_debug->audibility_valid = true;
+			actor_debug->audibility_result = result;
+			actor_debug->audibility_perception_distance = perception_distance;
+			actor_debug->audibility_propagation_distance = propagation_distance;
+			actor_debug->audibility_straight_distance = square_root(distance_squared);
+			actor_debug->audibility_final_distance = final_distance;
 		}
 	}
 
@@ -1020,7 +1020,7 @@ void actor_perception_find_sense_position(long actor_index, real_point3d const *
 	{
 		short index;
 		swarm_datum *swarm = swarm_get(actor->meta.swarm_cache_index);
-		real best_distance_squared = REAL_MAX;
+		real best_dist_sq = REAL_MAX;
 		long best_unit_index = NONE;
 
 		match_assert(THIS_FILE, 1504, actor->meta.swarm_unit_count > 0);
@@ -1031,9 +1031,9 @@ void actor_perception_find_sense_position(long actor_index, real_point3d const *
 			swarm_component_datum *component = swarm_component_get(swarm->component_indices[index]);
 			real dist_sq = distance_squared3d(&component->position, position);
 
-			if (dist_sq < best_distance_squared)
+			if (dist_sq < best_dist_sq)
 			{
-				best_distance_squared = dist_sq;
+				best_dist_sq = dist_sq;
 				best_unit_index = swarm->unit_indices[index];
 			}
 		}
@@ -1311,7 +1311,7 @@ static long actor_perception_unit_from_swarm(long actor_index, actor_position_da
 	{
 		short index;
 		swarm_datum *swarm = swarm_get(swarm_actor->meta.swarm_cache_index);
-		real best_distance_squared = REAL_MAX;
+		real best_dist_sq = REAL_MAX;
 
 		for (index = 0; index < swarm->unit_count; index++)
 		{
@@ -1327,9 +1327,9 @@ static long actor_perception_unit_from_swarm(long actor_index, actor_position_da
 				dist_sq *= SQR(0.6f);
 			}
 
-			if (dist_sq < best_distance_squared)
+			if (dist_sq < best_dist_sq)
 			{
-				best_distance_squared = dist_sq;
+				best_dist_sq = dist_sq;
 				best_unit_index = swarm->unit_indices[index];
 			}
 
@@ -1342,7 +1342,7 @@ static long actor_perception_unit_from_swarm(long actor_index, actor_position_da
 	else
 	{
 		long unit_index = swarm_actor->meta.swarm_unit_index;
-		real best_distance_squared = REAL_MAX;
+		real best_dist_sq = REAL_MAX;
 
 		while (unit_index != NONE)
 		{
@@ -1358,9 +1358,9 @@ static long actor_perception_unit_from_swarm(long actor_index, actor_position_da
 				dist_sq *= SQR(0.6f);
 			}
 
-			if (dist_sq < best_distance_squared)
+			if (dist_sq < best_dist_sq)
 			{
-				best_distance_squared = dist_sq;
+				best_dist_sq = dist_sq;
 				best_unit_index = unit_index;
 			}
 
@@ -1529,34 +1529,34 @@ static void actor_perception_assess_projectile_danger(long actor_index, long pre
 	{
 		actor_datum *actor = actor_get(actor_index);
 		projectile_datum *projectile = (projectile_datum *)object_get(pref->object_index);
-		projectile_definition *projectile_definition = projectile_definition_get(projectile->definition_index);
+		projectile_definition *definition = projectile_definition_get(projectile->definition_index);
 
-		if (projectile_definition->projectile.danger_radius + 10.0f > pref->distance)
+		if (definition->projectile.danger_radius + 10.0f > pref->distance)
 		{
 			if (actor->danger_zone.danger_type < _actor_danger_zone_projectile ||
 				(actor->danger_zone.danger_type == _actor_danger_zone_projectile &&
 				actor->danger_zone.object_index != pref->object_index &&
 				pref->distance < actor->danger_zone.current_distance_from_actor))
 			{
-				long owner_unit_index;
+				long owner_index;
 
 				csmemset(&actor->danger_zone, 0, sizeof(actor->danger_zone));
 				actor->danger_zone.danger_type = _actor_danger_zone_projectile;
 				actor->danger_zone.object_index = pref->object_index;
-				actor->danger_zone.danger_radius = projectile_definition->projectile.danger_radius;
+				actor->danger_zone.danger_radius = definition->projectile.danger_radius;
 				actor->danger_zone.acknowledgement_timer = TICKS_PER_SECOND;
 				actor->danger_zone.currently_perceived = pref->status >= _prop_status_acknowledged && pref->status <= _prop_status_becoming_orphaned;
 				actor->danger_zone.hostility = _actor_danger_hostility_enemy;
 				actor->danger_zone.pref_index = pref_index;
-				owner_unit_index = NONE;
+				owner_index = NONE;
 				if (projectile->object.owner_object_index != NONE)
 				{
-					object_datum *owner = object_try_and_get(projectile->object.owner_object_index);
+					object_datum *parent = object_try_and_get(projectile->object.owner_object_index);
 
-					if (owner && TEST_FLAG(_object_mask_unit, owner->object.type))
+					if (parent && TEST_FLAG(_object_mask_unit, parent->object.type))
 					{
-						owner_unit_index = projectile->object.owner_object_index;
-						if (actor->meta.unit_index != NONE && owner_unit_index == actor->meta.unit_index)
+						owner_index = projectile->object.owner_object_index;
+						if (actor->meta.unit_index != NONE && owner_index == actor->meta.unit_index)
 						{
 							actor->danger_zone.hostility = _actor_danger_hostility_self;
 						}
@@ -1566,7 +1566,7 @@ static void actor_perception_assess_projectile_danger(long actor_index, long pre
 						}
 					}
 				}
-				actor->danger_zone.owner_unit_index = owner_unit_index;
+				actor->danger_zone.owner_unit_index = owner_index;
 			}
 		}
 	}
@@ -1636,7 +1636,7 @@ static bool actor_perception_assess_suicide_danger(long actor_index, long pref_i
 				actor->danger_zone.object_index != pref->object_index &&
 				pref->distance < actor->danger_zone.current_distance_from_actor))
 			{
-				prop_datum *cprop = prop_get(pref->prop_index);
+				prop_datum *prop = prop_get(pref->prop_index);
 
 				csmemset(&actor->danger_zone, 0, sizeof(actor->danger_zone));
 				actor->danger_zone.danger_type = _actor_danger_zone_suicide;
@@ -1644,7 +1644,7 @@ static bool actor_perception_assess_suicide_danger(long actor_index, long pref_i
 				actor->danger_zone.danger_radius = suicide_radius;
 				actor->danger_zone.acknowledgement_timer = 6;
 				actor->danger_zone.currently_perceived = pref->status >= _prop_status_acknowledged && pref->status <= _prop_status_becoming_orphaned;
-				actor->danger_zone.hostility = cprop->enemy ? _actor_danger_hostility_enemy : _actor_danger_hostility_friend;
+				actor->danger_zone.hostility = prop->enemy ? _actor_danger_hostility_enemy : _actor_danger_hostility_friend;
 				result = true;
 			}
 		}
@@ -2452,7 +2452,7 @@ void actor_situation_combat_status_update(long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
 	short new_combat_status = _actor_combat_status_idle;
-	short target_combat_status = global_combat_status_table[actor->situation.highest_prop_class];
+	short perception_combat_status = global_combat_status_table[actor->situation.highest_prop_class];
 	short clump_combat_status = _actor_combat_status_idle;
 
 	if (actor->meta.clump_index != NONE)
@@ -2462,7 +2462,7 @@ void actor_situation_combat_status_update(long actor_index)
 		clump_combat_status = global_clump_state_combat_status_mapping[clump->behavior_state];
 	}
 
-	new_combat_status = MAX(target_combat_status, clump_combat_status);
+	new_combat_status = MAX(perception_combat_status, clump_combat_status);
 
 	if (new_combat_status < _actor_combat_status_active)
 	{
@@ -2487,35 +2487,35 @@ void actor_situation_combat_status_update(long actor_index)
 
 		if (style)
 		{
-			short style_combat_status = global_style_status_mapping[style->status_decay_option];
+			short style_status = global_style_status_mapping[style->status_decay_option];
 
-			if (actor->state.combat_status >= style_combat_status && new_combat_status < style_combat_status)
+			if (actor->state.combat_status >= style_status && new_combat_status < style_status)
 			{
-				new_combat_status = style_combat_status;
+				new_combat_status = style_status;
 			}
 		}
 
 		if (actor->commands.first_command_script_index != NONE)
 		{
-			command_script_datum *command_script = command_script_get(actor->commands.first_command_script_index);
+			command_script_datum *cs = command_script_get(actor->commands.first_command_script_index);
 
-			if (command_script->forced_combat_status > 0 && new_combat_status < command_script->forced_combat_status - 1)
+			if (cs->forced_combat_status > 0 && new_combat_status < cs->forced_combat_status - 1)
 			{
-				new_combat_status = command_script->forced_combat_status - 1;
+				new_combat_status = cs->forced_combat_status - 1;
 			}
 		}
 
 		if (new_combat_status < actor->state.combat_status)
 		{
-			short timer = actor->state.combat_status_timer;
+			short ticks = actor->state.combat_status_timer;
 
 			switch (actor->state.combat_status)
 			{
 			case _actor_combat_status_active:
-				if (timer >= 5 * TICKS_PER_SECOND)
+				if (ticks >= 5 * TICKS_PER_SECOND)
 				{
 					new_combat_status = _actor_combat_status_alert;
-					timer = 0;
+					ticks = 0;
 				}
 				else
 				{
@@ -2523,10 +2523,10 @@ void actor_situation_combat_status_update(long actor_index)
 				}
 
 			case _actor_combat_status_alert:
-				if (timer >= 15 * TICKS_PER_SECOND)
+				if (ticks >= 15 * TICKS_PER_SECOND)
 				{
 					new_combat_status = _actor_combat_status_idle;
-					timer = 0;
+					ticks = 0;
 				}
 				break;
 			}
@@ -2556,7 +2556,7 @@ void actor_situation_update(long actor_index)
 	actor_datum *actor = actor_get(actor_index);
 	long best_target_prop_index = NONE;
 	real best_target_weight = 0.0f;
-	short highest_prop_class = _prop_class_none;
+	short highest_pclass = _prop_class_none;
 
 	csmemset(&actor->situation, 0, sizeof(actor->situation));
 
@@ -2570,11 +2570,11 @@ void actor_situation_update(long actor_index)
 		{
 			if (prop_get(pref->prop_index)->enemy)
 			{
-				short prop_class = set_prop_class(pref);
+				short pclass = set_prop_class(pref);
 
-				if (prop_class > highest_prop_class)
+				if (pclass > highest_pclass)
 				{
-					highest_prop_class = prop_class;
+					highest_pclass = pclass;
 				}
 
 				prop_datum *cprop = prop_get(pref->prop_index);
@@ -2638,7 +2638,7 @@ void actor_situation_update(long actor_index)
 		}
 	}
 
-	actor->situation.highest_prop_class = highest_prop_class;
+	actor->situation.highest_prop_class = highest_pclass;
 
 	if (best_target_prop_index != actor->target.target_prop_index)
 	{
@@ -2732,7 +2732,7 @@ short set_prop_class(prop_ref_datum *pref)
 
 void set_awareness(prop_ref_datum *pref, prop_view *view)
 {
-	real awareness;
+	real target_awareness;
 
 	match_assert(THIS_FILE, 3649, view != NULL);
 
@@ -2743,39 +2743,39 @@ void set_awareness(prop_ref_datum *pref, prop_view *view)
 
 	if (view->currently_damaging_me)
 	{
-		awareness = 1.0f;
+		target_awareness = 1.0f;
 	}
 	else if (view->visibility >= _actor_perception_full)
 	{
 		if (view->quantized_facing == _prop_facing_behind)
 		{
-			awareness = 0.0f;
+			target_awareness = 0.0f;
 		}
 		else if (view->quantized_facing == _prop_facing_peripheral)
 		{
-			awareness = 0.3f;
+			target_awareness = 0.3f;
 		}
 		else if (view->quantized_facing == _prop_facing_central)
 		{
-			awareness = 0.6f;
+			target_awareness = 0.6f;
 		}
 		else
 		{
-			awareness = 0.8f;
+			target_awareness = 0.8f;
 		}
 	}
 	else
 	{
-		awareness = 0.0f;
+		target_awareness = 0.0f;
 	}
 
-	if (awareness >= view->awareness_of_me)
+	if (target_awareness >= view->awareness_of_me)
 	{
-		view->awareness_of_me = awareness;
+		view->awareness_of_me = target_awareness;
 	}
 	else
 	{
-		view->awareness_of_me = 0.995f * view->awareness_of_me + (1.0f - 0.995f) * awareness;
+		view->awareness_of_me = 0.995f * view->awareness_of_me + (1.0f - 0.995f) * target_awareness;
 	}
 }
 
@@ -2818,26 +2818,26 @@ real actor_get_inherent_scariness(long object_index)
 
 void set_scariness(long actor_index, prop_ref_datum const *pref, prop_datum const *cprop, prop_view *view)
 {
-	real prop_scariness;
+	real target_scariness;
 	actor_datum *actor;
 
 	match_assert(THIS_FILE, 3727, view!= NULL);
 	match_assert(THIS_FILE, 3728, cprop != NULL);
 
-	prop_scariness = 0.0f;
+	target_scariness = 0.0f;
 	if (cprop->actor_index != NONE)
 	{
-		actor_datum *prop_actor = actor_get(cprop->actor_index);
+		actor_datum *other_actor = actor_get(cprop->actor_index);
 
-		prop_scariness = prop_actor->input.scariness;
+		target_scariness = other_actor->input.scariness;
 	}
 	else
 	{
-		prop_scariness = actor_get_inherent_scariness(pref->object_index);
+		target_scariness = actor_get_inherent_scariness(pref->object_index);
 	}
 
 	actor = actor_get(actor_index);
-	view->scariness = prop_scariness - actor->input.scariness;
+	view->scariness = target_scariness - actor->input.scariness;
 }
 
 void actor_perception_set_target(long actor_index, long best_target_prop_index)
@@ -2902,16 +2902,16 @@ bool actor_perception_friend_prop_is_attacking(long actor_index, long friend_pro
 	actor_datum *actor = actor_get(actor_index);
 	prop_ref_datum *friend_pref = prop_ref_get(friend_prop_index);
 	bool attacking = false;
-	prop_datum *cprop = prop_get(friend_pref->prop_index);
+	prop_datum *friend_prop = prop_get(friend_pref->prop_index);
 	prop_state *state = prop_state_get(friend_pref);
 
 	match_assert(THIS_FILE, 3830, prop_acknowledged(friend_pref) && !pref_enemy(friend_pref) && !pref_dead(friend_pref));
 
-	if (cprop->swarm)
+	if (friend_prop->swarm)
 	{
 		attacking = false;
 	}
-	else if (cprop->player)
+	else if (friend_prop->player)
 	{
 		attacking = state->shooting;
 		unit_get_aiming_vector(friend_pref->object_index, attack_vector);
@@ -2939,9 +2939,9 @@ bool actor_perception_friend_prop_is_attacking(long actor_index, long friend_pro
 			}
 		}
 	}
-	else if (cprop->actor_index != NONE)
+	else if (friend_prop->actor_index != NONE)
 	{
-		attacking = actor_attacking_target(cprop->actor_index, attack_vector);
+		attacking = actor_attacking_target(friend_prop->actor_index, attack_vector);
 	}
 
 	return attacking;
@@ -3138,10 +3138,10 @@ void actor_emotion_update(long actor_index)
 								combined_occlusion = MAX(future_occlusion, occlusion);
 								if (combined_occlusion >= _actor_aiming_occluded)
 								{
-									real move_dot = dot_product3d(&movement_direction, &vector_to_line_of_fire);
+									real movement_towards_aiming_vector = dot_product3d(&movement_direction, &vector_to_line_of_fire);
 									real dot_threshold = magnitude_squared3d(&vector_to_line_of_fire) < SQR(0.5f) ? 0.0f : 0.8660254f;
 
-									if (move_dot > dot_threshold)
+									if (movement_towards_aiming_vector > dot_threshold)
 									{
 										actor->emotions.moving_into_player_line_of_fire = true;
 									}
@@ -3309,11 +3309,11 @@ real get_awareness_delta(long actor_index, long prop_index, short perception)
 
 short target_get_prop_class(actor_datum *actor)
 {
-	long target_prop_index = actor->target.target_prop_index;
+	long target_index = actor->target.target_prop_index;
 
-	if (target_prop_index != NONE)
+	if (target_index != NONE)
 	{
-		prop_view *view = prop_view_get(target_prop_index);
+		prop_view *view = prop_view_get(target_index);
 
 		if (view)
 		{

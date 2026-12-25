@@ -12500,3 +12500,35 @@ _tag_validator = 0x0082B540 number_text_validators.obj size:0x4
 ??_R0?AVCGridDefaultCell@@@8 = 0x007AF8BC GridCell.obj size:0x1F
 ?Font@?8??GetFontObject@CGridCell@@UBEPAVCFont@@XZ@4V3@A = 0x0082B34C GridCell.obj size:0x8
 ?$S4@?8??GetFontObject@CGridCell@@UBEPAVCFont@@XZ@4IA = 0x0082B354 GridCell.obj size:0x4
+# FieldCButton.obj
+??_R2FieldCButton@@8 = 0x0079520C FieldCButton.obj size:0x15
+??_R0?AVFieldCButton@@@8 = 0x007B1014 FieldCButton.obj size:0x1B
+
+# flags_dialog.obj
+??_R2flags_dialog@@8 = 0x00795798 flags_dialog.obj size:0x1D
+??_R0?AVflags_dialog@@@8 = 0x007B142C flags_dialog.obj size:0x1B
+
+# real_euler_angles3d_dialog.obj
+?messageMap@real_euler_angles3d_dialog@@1UAFX_MSGMAP@@B = 0x006C67EC real_euler_angles3d_dialog.obj size:0x8
+_k_2pi = 0x006C6890 real_euler_angles3d_dialog.obj size:0x4
+_k_pi = 0x006C6894 real_euler_angles3d_dialog.obj size:0x4
+_k_half_pi = 0x006C6898 real_euler_angles3d_dialog.obj size:0x4
+_k_quarter_pi = 0x006C689C real_euler_angles3d_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C68A0 real_euler_angles3d_dialog.obj size:0x4
+_k_cosine30 = 0x006C68A4 real_euler_angles3d_dialog.obj size:0x4
+_k_sine30 = 0x006C68A8 real_euler_angles3d_dialog.obj size:0x4
+??_R2real_euler_angles3d_dialog@@8 = 0x00795A84 real_euler_angles3d_dialog.obj size:0x1D
+??_R0?AVreal_euler_angles3d_dialog@@@8 = 0x007B1540 real_euler_angles3d_dialog.obj size:0x29
+_k_cosine45 = 0x0082B678 real_euler_angles3d_dialog.obj size:0x4
+_k_sine45 = 0x0082B67C real_euler_angles3d_dialog.obj size:0x4
+_k_cosine60 = 0x0082B680 real_euler_angles3d_dialog.obj size:0x4
+_k_sine60 = 0x0082B684 real_euler_angles3d_dialog.obj size:0x4
+_k_full_circle = 0x0082B688 real_euler_angles3d_dialog.obj size:0x4
+_k_half_circle = 0x0082B68C real_euler_angles3d_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B690 real_euler_angles3d_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B694 real_euler_angles3d_dialog.obj size:0x4
+
+# remote_command_real_dialog.obj
+?messageMap@c_remote_command_real_dialog@@1UAFX_MSGMAP@@B = 0x006C9F0C remote_command_real_dialog.obj size:0x8
+??_R2c_remote_command_real_dialog@@8 = 0x0079644C remote_command_real_dialog.obj size:0x19
+??_R0?AVc_remote_command_real_dialog@@@8 = 0x007B195C remote_command_real_dialog.obj size:0x2B

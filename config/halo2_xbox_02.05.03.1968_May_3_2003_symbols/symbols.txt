@@ -4578,3 +4578,26 @@ _IDirect3DVertexBuffer8_Register@8 = 0x000E3990 cache_files_windows.obj
 ?$S17@?4??rasterizer_error_report_model_end@@YAXXZ@4IA = 0x00F9EF28 rasterizer_debug_draw.obj size:0x4
 # collision_models.obj
 ?collision_start_time@?2??collision_model_test_vector@@YA_NPBUcollision_model_instance@@KPBTreal_point3d@@PBTreal_vector3d@@PAUcollision_model_test_vector_result@@@Z@4_JA = 0x00F6FBF8 collision_models.obj size:0x8
+?object_test_point@@YA_NJKPBTreal_point3d@@J@Z = 0x00161FC0 collisions.obj
+?object_test_vector@@YA_NJKKPBTreal_point3d@@PBTreal_vector3d@@JPAUcollision_result@@@Z = 0x00162D20 collisions.obj
+?object_get_features_in_sphere@@YAXKJPBTreal_point3d@@MMMJPAUcollision_feature_list@@@Z = 0x00163840 collisions.obj
+?collision_fix_pill_nudge_collision@@YAXKPBTreal_point3d@@PBTreal_vector3d@@JPAUcollision_plane@@@Z = 0x00165BB0 collisions.obj
+
+# collisions.obj
+_k_global_material_index_none = 0x0070F840 collisions.obj size:0x4
+?collision_start_time@?8??collision_get_features_in_sphere@@YA_NKPBTreal_point3d@@MMMJPAUcollision_feature_list@@@Z@4_JA = 0x00ED7300 collisions.obj size:0x8
+
+# collision_debug.obj
+?cube_vectors@?CK@??collision_debug_render@@YAXXZ@4QBTreal_vector3d@@B = 0x0071BBD0 collision_debug.obj size:0x60
+?collision_debug_ignore_object_index@@3JA = 0x007FC278 collision_debug.obj size:0x4
+?collision_debug_phantom_bsp_point@@3Treal_point3d@@A = 0x00F8C484 collision_debug.obj size:0xC
+?collision_debug_vector@@3Treal_vector3d@@A = 0x00F8C4A4 collision_debug.obj size:0xC
+?collision_debug_point@@3Treal_point3d@@A = 0x00F8C4B0 collision_debug.obj size:0xC
+?saved_normals@?IC@??collision_debug_render@@YAXXZ@4PAY0CI@Treal_vector3d@@A = 0x00F8C500 collision_debug.obj size:0x3840
+?saved_points@?IC@??collision_debug_render@@YAXXZ@4PAY0CI@Treal_point3d@@A = 0x00F8FD40 collision_debug.obj size:0x3840
+?saved_flags@?IC@??collision_debug_render@@YAXXZ@4PAKA = 0x00F93580 collision_debug.obj size:0x98
+?collision_start_time@?P@??collision_test_vector@@YA_NKPBTreal_point3d@@PBTreal_vector3d@@JPAUcollision_result@@@Z@4_JA = 0x00ED72F8 collisions.obj size:0x8
+?collision_start_time@?DN@??collision_test_vector@@YA_NKPBTreal_point3d@@PBTreal_vector3d@@JPAUcollision_result@@@Z@4_JA = 0x00ED72F0 collisions.obj size:0x8
+
+# collisions.obj
+?offsets@?BJ@??collision_fix_pill@@YA_NKPBTreal_point3d@@MMMJPAT2@@Z@4QBTreal_vector3d@@B = 0x0070FA88 collisions.obj size:0xCC

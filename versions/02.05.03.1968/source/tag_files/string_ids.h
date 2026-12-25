@@ -139,6 +139,7 @@ enum string_id
 	_string_id_gut = 0x0300008f,
 	_string_id_chest = 0x05000090,
 	_string_id_head = 0x04000091,
+	_string_id_liquid_thin_water = 0x1100009f,
 	_string_id_soft_terrain_dirt = 0x110000b1,
 	_string_id_flashlight = 0x0a0000b2,
 	_string_id_incident = 0x080000b3,

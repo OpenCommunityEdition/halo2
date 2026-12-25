@@ -12,6 +12,7 @@
 
 #ifndef _XBOX
 struct rasterizer_vertex_declaration;
+struct tag_block;
 #endif
 
 /* ---------- types */
@@ -45,6 +46,10 @@ bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *out_buffer_size);
 bool rasterizer_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer);
 void rasterizer_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer);
+
+/* a Direct3D index buffer with the word indices of the block */
+void *rasterizer_index_buffer_new(tag_block const *indices);
+void rasterizer_index_buffer_delete(void *index_buffer);
 #endif
 
 #endif // __RASTERIZER_VERTEX_BUFFERS_H__

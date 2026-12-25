@@ -38,4 +38,8 @@ long shader_template_find_default_parameter_by_name(long shader_template_index, 
 long shader_pass_find_default_parameter_by_name(long shader_pass_index, long parameter_type, string_id parameter_name);
 long shader_runtime_bitmap_type_from_texture_extern(long texture_extern);
 
+#ifdef TAG_BUILD
+bool shader_transparency_from_path(char const *tag_path);
+#endif
+
 #endif // __SHADERS_H__

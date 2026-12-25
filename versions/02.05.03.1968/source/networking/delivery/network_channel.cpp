@@ -352,13 +352,15 @@ bool c_network_channel::receive_packet(c_bitstream *packet, bool consistency_che
 
 	packet->read_identifier("channel");
 
-	s_channel_client_info const *client = NULL;
-	while (iterate_clients(&client, 0))
 	{
-		read_result = client->client->read_from_packet(&packet_sequence_number, packet);
-		if (read_result != _network_read_result_ok)
+		s_channel_client_info const *client = NULL;
+		while (iterate_clients(&client, 0))
 		{
-			break;
+			read_result = client->client->read_from_packet(&packet_sequence_number, packet);
+			if (read_result != _network_read_result_ok)
+			{
+				break;
+			}
 		}
 	}
 

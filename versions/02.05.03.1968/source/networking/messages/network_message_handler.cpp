@@ -280,7 +280,7 @@ void c_network_message_handler::handle_broadcast_search(transport_address const 
 
 			csmemset(&reply, 0, sizeof(reply));
 			reply.protocol_version = k_network_protocol_version;
-			reply.platform = _transport_platform_xbox;
+			reply.platform = k_transport_local_platform;
 			reply.search_nonce = message->search_nonce;
 			reply.session_type = (word)session->session_type();
 			session->get_secure_key(&reply.session_id, &reply.session_key);
@@ -558,9 +558,11 @@ void c_network_message_handler::handle_connect_request(transport_address const *
 	long refuse_reason = _network_connect_refuse_reason_none;
 	long channel_index = NONE;
 	bool create_channel;
-	char stringbuf[256];
 
-	error(_error_silent, "### NET received connect request from '%s'", transport_address_to_string(incoming_address, stringbuf, sizeof(stringbuf), false, false));
+	{
+		char stringbuf[256];
+		error(_error_silent, "### NET received connect request from '%s'", transport_address_to_string(incoming_address, stringbuf, sizeof(stringbuf), false, false));
+	}
 
 	if (g_network_test_channel_ignore)
 	{

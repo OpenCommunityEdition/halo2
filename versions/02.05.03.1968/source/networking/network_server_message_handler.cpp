@@ -24,6 +24,12 @@ NETWORK_SERVER_MESSAGE_HANDLER.CPP
 
 #define THIS_FILE "\\prophets\\source\\networking\\network_server_message_handler.cpp"
 
+#ifdef _XBOX
+#define HOSTS_FILENAME "d:\\hosts.txt"
+#else
+#define HOSTS_FILENAME "hosts.txt"
+#endif
+
 enum
 {
 	MAXIMUM_HOSTS_FILE_LINE_LENGTH = 16,
@@ -476,7 +482,7 @@ static bool handle_message_client_broadcast_game_search(network_game_server *ser
 			transport_get_broadcast_address(&destination, NETWORK_CLIENT_PORT);
 			message_packet.port = NETWORK_SERVER_PORT;
 			message_packet.version = NETWORK_GAME_MESSAGE_VERSION;
-			message_packet.platform = 0;
+			message_packet.platform = k_transport_local_platform;
 			ustrnzcpy(message_packet.name, game->name, NUMBEROF(message_packet.name));
 			message_packet.game_engine = (short)game->variant.game_engine_index;
 			csstrnzcpy(message_packet.map_name, game->map_name, sizeof(message_packet.map_name));
@@ -597,7 +603,7 @@ static bool network_game_server_handle_message_client_join_game_request(network_
 					bool machine_in_hosts_file = true;
 
 					wide_to_ascii(message_packet.machine_name, (char *)message_packet.machine_name, sizeof(message_packet.machine_name));
-					hosts = fopen("d:\\hosts.txt", "r");
+					hosts = fopen(HOSTS_FILENAME, "r");
 
 					if (hosts != NULL)
 					{

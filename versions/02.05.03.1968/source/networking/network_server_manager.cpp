@@ -65,7 +65,7 @@ enum
 /* ---------- prototypes */
 
 static void network_game_server_remove_players_from_machine_ingame(network_game_server *server, network_client_machine *client_machine);
-static bool is_name_unique(network_game_server *server, wchar_t const *name);
+static bool is_name_unique(network_game_server *server, network_player *player);
 static long network_game_server_find_free_client_machine_index(network_game_server *server);
 static bool network_game_server_handle_public_endpoint(network_game_server *server);
 static void network_game_server_clear_client_machine(network_client_machine *client_machine);
@@ -128,7 +128,7 @@ network_game_server *network_game_server_create(void)
 	transport_secure_nonce_generate(&server->nonce);
 
 	if (network_game_server_out_of_band_channel_create(server) &&
-		transport_secure_key_create(0, 0) &&
+		transport_secure_key_create(0, k_transport_local_platform) &&
 		transport_secure_address_get(NULL, NULL))
 	{
 		server->state = _network_game_server_state_pregame;
@@ -965,7 +965,7 @@ bool network_game_server_add_player_to_game(network_game_server *server, network
 			get_unique_random_name(server, player);
 		}
 
-		if (!is_name_unique(server, player->name))
+		if (!is_name_unique(server, player))
 		{
 			get_unique_random_name(server, player);
 		}
@@ -996,13 +996,13 @@ bool network_game_server_add_player_to_game(network_game_server *server, network
 	return success;
 }
 
-static bool is_name_unique(network_game_server *server, wchar_t const *name)
+static bool is_name_unique(network_game_server *server, network_player *player)
 {
 	wchar_t const *test_name = L"";
 	long duplicate_count;
 	long player_index;
 
-	test_name = name;
+	test_name = player->name;
 
 	for (player_index = duplicate_count = 0; player_index < NETWORK_GAME_MAXIMUM_PLAYER_COUNT; player_index++)
 	{

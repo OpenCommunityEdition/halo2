@@ -2366,7 +2366,7 @@ _g_bitstream_value_names = 0x00803708 bitstream.obj size:0x1C
 ?network_game_client_channel_closed@@YA_NPAUnetwork_game_client@@@Z = 0x00239CF0 network_client_manager.obj
 ?network_game_client_channel_going_stale@@YA_NPAUnetwork_game_client@@@Z = 0x00239D80 network_client_manager.obj
 ?network_game_client_channel_get_remote_address@@YAXPAUnetwork_game_client@@PAUtransport_address@@@Z = 0x00239DE0 network_client_manager.obj
-?network_game_client_channel_open@@YA_NPAUnetwork_game_client@@PAUtransport_address@@@Z = 0x00239E90 network_client_manager.obj
+?network_game_client_channel_open@@YA_NPAUnetwork_game_client@@PBUtransport_address@@@Z = 0x00239E90 network_client_manager.obj
 ?network_game_client_channel_close@@YAXPAUnetwork_game_client@@@Z = 0x0023A0D0 network_client_manager.obj
 ?network_game_client_channel_send_unreliable@@YAXPAUnetwork_game_client@@PAGPAUtransport_address@@@Z = 0x0023A170 network_client_manager.obj
 ?network_game_client_channel_send_reliable@@YAXPAUnetwork_game_client@@PAG@Z = 0x0023A340 network_client_manager.obj
@@ -3017,7 +3017,7 @@ _orbiting_camera_z_offset = 0x00716978 orbiting_camera.obj size:0x4
 
 # network_server_manager.obj
 ?network_game_server_remove_players_from_machine_ingame@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D4E00 network_server_manager.obj
-?is_name_unique@@YA_NPAUnetwork_game_server@@PBG@Z = 0x001D60E0 network_server_manager.obj
+?is_name_unique@@YA_NPAUnetwork_game_server@@PAUnetwork_player@@@Z = 0x001D60E0 network_server_manager.obj
 ?network_game_server_find_free_client_machine_index@@YAJPAUnetwork_game_server@@@Z = 0x001D8870 network_server_manager.obj
 ?network_game_server_handle_public_endpoint@@YA_NPAUnetwork_game_server@@@Z = 0x001D88C0 network_server_manager.obj
 ?network_game_server_clear_client_machine@@YAXPAUnetwork_client_machine@@@Z = 0x001D89C0 network_server_manager.obj

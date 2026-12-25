@@ -79,7 +79,7 @@ static bool network_game_client_channel_connected(network_game_client *client);
 static bool network_game_client_channel_closed(network_game_client *client);
 static bool network_game_client_channel_going_stale(network_game_client *client);
 static void network_game_client_channel_get_remote_address(network_game_client *client, transport_address *address);
-static bool network_game_client_channel_open(network_game_client *client, transport_address *address);
+static bool network_game_client_channel_open(network_game_client *client, transport_address const *address);
 static void network_game_client_channel_close(network_game_client *client);
 static void network_game_client_channel_send_unreliable(network_game_client *client, message_header *message, transport_address *address);
 static void network_game_client_channel_send_reliable(network_game_client *client, message_header *message);
@@ -1307,7 +1307,7 @@ static bool network_game_client_idle_searching(network_game_client *client)
 			advertised_game_data game = { 0 };
 
 			transport_get_loopback_address(&server_address, NETWORK_SERVER_PORT);
-			game.platform = _transport_platform_xbox;
+			game.platform = k_transport_local_platform;
 			network_game_server_get_nonce(server, &game.server_nonce);
 			join_parameters.password[0] = '\0';
 			network_game_generate_join_game_token(join_parameters.join_token);
@@ -1744,7 +1744,7 @@ static void network_game_client_channel_get_remote_address(network_game_client *
 	}
 }
 
-static bool network_game_client_channel_open(network_game_client *client, transport_address *address)
+static bool network_game_client_channel_open(network_game_client *client, transport_address const *address)
 {
 	c_network_channel *channel;
 	bool success = false;

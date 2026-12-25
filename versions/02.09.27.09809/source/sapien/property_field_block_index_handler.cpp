@@ -7,6 +7,7 @@
 #include "sapien/field_information_extractor.h"
 #include "sapien/generic_blackboard.h"
 #include "sapien/property_field_private_definitions.h"
+#include "sapien/scenario_block_field_extractor.h"
 #include "sapien/selection_updater.h"
 #include "sapien/tag_block_interface.h"
 #include "cseries/cseries_windows.h"
@@ -39,9 +40,6 @@ class hierarchy_item_container;
 /* The container in the tree that shows the block, or NULL. */
 hierarchy_item_container *find_block_hierarchy_container(tag_block_interface *block);
 
-/* The type of the objects in the block, or NONE. */
-long block_get_object_type(tag_block_interface *block);
-
 /* ---------- types */
 
 /* Sets a block index in every selected element. */
@@ -70,19 +68,8 @@ public:
 		MESSAGE_HANDLER(WM_CHAR, OnChar)
 	END_MSG_MAP()
 
-	LRESULT OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		NMCHAR notification;
+	LRESULT OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
 
-		notification.hdr.hwndFrom = m_hWnd;
-		notification.hdr.idFrom = GetDlgCtrlID();
-		notification.hdr.code = NM_CHAR;
-		notification.ch = wParam;
-		notification.dwItemPrev = lParam;
-		GetParent().SendMessage(WM_NOTIFY, notification.hdr.idFrom, (LPARAM)&notification);
-
-		return 0;
-	}
 };
 
 /* Compares the names of two elements, or that of one with a text. */
@@ -119,7 +106,7 @@ public:
 
 		::EnableWindow(GetDlgItem(IDC_BLOCK_INDEX_GO_TO), can_go_to);
 		::ShowWindow(GetDlgItem(IDC_BLOCK_INDEX_GO_TO), can_go_to ? SW_SHOW : SW_HIDE);
-		::ShowWindow(GetDlgItem(IDC_BLOCK_INDEX_NEW), can_go_to && block->can_edit() && !block->full() && block_get_object_type(block) == NONE ? SW_SHOW : SW_HIDE);
+		::ShowWindow(GetDlgItem(IDC_BLOCK_INDEX_NEW), can_go_to && block->can_edit() && !block->full() && object_type_from_block_interface(block) == NONE ? SW_SHOW : SW_HIDE);
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
 		reset_block_box();
 	}
@@ -161,10 +148,8 @@ public:
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
 	}
 
-	long get_index_for_combo_box()
-	{
-		return m_address ? tag_field_get_block_index(m_field->field, m_address) + 1 : NONE;
-	}
+	long get_index_for_combo_box();
+
 
 	BEGIN_MSG_MAP(field_block_index_dialog_handler)
 		if (m_updating)
@@ -244,14 +229,13 @@ public:
 	{
 		tag_block_interface *block = m_address ? parent_view()->resolve_block_reference((tag_block_definition const *)m_field->field->definition) : NULL;
 
-		if (block && block_get_object_type(block) == NONE)
+		if (block && object_type_from_block_interface(block) == NONE)
 		{
-			bool is_active_block = block == global_editor_facade->get_field_extractor()->get_tag_block();
-			long element_index = is_active_block ? global_editor_facade->add_item(true) : block->add_element();
+			long element_index = block == global_editor_facade->get_field_extractor()->get_tag_block() ? global_editor_facade->duplicate_item(true) : block->add_element();
 
 			if (element_index != NONE)
 			{
-				if (!is_active_block)
+				if (block != global_editor_facade->get_field_extractor()->get_tag_block())
 				{
 					self_registered_blackboard<field_editing_message, field_editing_descriptor> blackboard;
 					field_editing_descriptor descriptor;
@@ -424,9 +408,12 @@ protected:
 	{
 		m_sorted_indices.resize(m_names.size());
 
-		for (unsigned long index = 0; index < m_sorted_indices.size(); index++)
+		unsigned long index_count = m_sorted_indices.size();
+		std::vector<long>::iterator iter = m_sorted_indices.begin();
+
+		for (unsigned long index = 0; index != index_count; index++, iter++)
 		{
-			m_sorted_indices[index] = index;
+			*iter = index;
 		}
 
 		std::sort(m_sorted_indices.begin(), m_sorted_indices.end(), s_block_element_name_less(m_names));
@@ -488,4 +475,22 @@ field_info_dialog_base *create_block_index_dialog(field_information *field)
 field_info_dialog_base *create_block_index_custom_search_dialog(field_information *field)
 {
 	return new field_block_index_custom_search_dialog_handler;
+}
+
+LRESULT c_block_index_combo_box::OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+{
+	NMCHAR notification;
+
+	notification.hdr.hwndFrom = m_hWnd;
+	notification.hdr.idFrom = GetDlgCtrlID();
+	notification.hdr.code = NM_CHAR;
+	notification.ch = wParam;
+	notification.dwItemPrev = lParam;
+	GetParent().SendMessage(WM_NOTIFY, notification.hdr.idFrom, (LPARAM)&notification);
+
+	return 0;
+}
+long field_block_index_dialog_handler::get_index_for_combo_box()
+{
+	return m_address ? tag_field_get_block_index(m_field->field, m_address) + 1 : NONE;
 }

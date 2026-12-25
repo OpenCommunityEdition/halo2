@@ -184,7 +184,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 	long tag_file_count = 0;
 	unsigned long name_buffer_size = 0;
 
-	match_assert(THIS_FILE, 225, index_builder);
+	match_assert(THIS_FILE, 232, index_builder);
 
 	if (index_builder->new_proc)
 	{
@@ -203,17 +203,20 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 		if (!old_index || accelerator)
 		{
 			unsigned long next_short_name_index = 0;
-			char description[512];
-			s_file_reference reference;
-			s_file_last_modification_date date;
+			char const *old_index_description = " from scratch";
 
 			if (old_index)
 			{
 				next_short_name_index = tag_file_index_verify(old_index)->next_short_name_index;
+				old_index_description = " from old index file";
 			}
 
-			csnzprintf(description, sizeof(description), "building index file for %s%s...", target_system_name, old_index ? " from old index file" : " from scratch");
-			progress_new(description);
+			{
+				char description[512];
+
+				csnzprintf(description, sizeof(description), "building index file for %s%s...", target_system_name, old_index_description);
+				progress_new(description);
+			}
 			progress_update(0, 3);
 
 			if (index_builder->update_existing_files && old_index)
@@ -230,6 +233,10 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 					tag_file_count++;
 				}
 			}
+
+			{
+			s_file_reference reference;
+			s_file_last_modification_date date;
 
 			while (index_builder->next_proc(index_builder->user_data, &reference, &date))
 			{
@@ -269,7 +276,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 						key.group_tag = group_tag;
 						csstrnzcpy(key.name, name, sizeof(key.name));
 						old_file = (tag_file_index_file *)bsearch(&key, files, old_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
-						match_assert(THIS_FILE, 353, old_file);
+						match_assert(THIS_FILE, 364, old_file);
 						old_file->last_modification_date = date;
 					}
 					else
@@ -295,6 +302,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 					}
 				}
 			}
+			}
 
 			progress_update(1, tag_file_count + 3);
 			qsort(files, tag_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
@@ -311,12 +319,12 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 				header->next_short_name_index = next_short_name_index;
 				header->target_system_hash = build_target_system_identifier(target_system_name);
 				system_unique_identifier_get(&header->creator_tag);
-				header->tag_file_count = tag_file_count;
-				header->files_offset = sizeof(tag_file_index_header);
 				header->files_size = files_size;
-				header->files = (tag_file_index_entry *)((byte *)header + header->files_offset);
 				header->name_buffer_offset = sizeof(tag_file_index_header) + files_size;
 				header->name_buffer_size = name_buffer_size;
+				header->tag_file_count = tag_file_count;
+				header->files_offset = sizeof(tag_file_index_header);
+				header->files = (tag_file_index_entry *)((byte *)header + header->files_offset);
 				header->name_buffer = (char *)header + header->name_buffer_offset;
 
 				c_wrapped_array<tag_file_index_entry> entries(header->files, tag_file_count);
@@ -332,9 +340,9 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 					entry->group_tag = file->group_tag;
 					entry->last_modification_date = file->last_modification_date;
+					entry->name_offset = next_name_buffer_offset;
 					entry->version = file->version;
 
-					entry->name_offset = next_name_buffer_offset;
 					tag_name_buffer_size = strlen(file->name) + 1;
 					match_assert(THIS_FILE, 445, next_name_buffer_offset+tag_name_buffer_size<=name_buffer_size);
 					csstrnzcpy(name_buffer + next_name_buffer_offset, file->name, tag_name_buffer_size);
@@ -348,6 +356,8 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 					if (file_compare_last_modification_dates(&entry->last_modification_date, &k_unknown_last_modification_date) == 0)
 					{
+						s_file_reference reference;
+
 						tag_file_get_file_reference(&reference, file->group_tag, file->name);
 						file_get_last_modification_date(&reference, &entry->last_modification_date);
 					}

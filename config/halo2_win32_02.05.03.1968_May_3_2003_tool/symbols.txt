@@ -15025,25 +15025,18 @@ _k_behavior_return_none = 0x007E6C38 scenario_definitions.obj size:0x4
 # styles.obj
 _k_behavior_return_none = 0x007D8898 styles.obj size:0x4
 # connected_geometry_plane_builder.obj
-__merge_plane_error_scale = 0x006E4980 connected_geometry_plane_builder.obj size:0x4
 
 # intermediate_animation_compression.obj
 _global_minimum_error = 0x007C94A8 intermediate_animation_compression.obj size:0x4
 # data_packet_groups.obj
-_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4
 
 # bitstream.obj
-_g_bitstream_value_names = 0x0083426C bitstream.obj size:0x1C
 
 # data_packet_groups.obj
-_packet_header_bs_codes = 0x00834598 data_packet_groups.obj size:0x10
-_packet_header_bs_definition = 0x008345A8 data_packet_groups.obj size:0x14
 
 # hashtable.obj
-_k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
 
 # texture_page.obj
-_qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
 
 # intermediate_animation_compression.obj
 ?default_compression_settings_low@@3PAUD3DXVECTOR2@@A = 0x007C9468 intermediate_animation_compression.obj size:0x20
@@ -15125,4 +15118,77 @@ _g_render_layer_globals = 0x008253F4 render_layers.obj size:0xC
 # animation_joints.obj
 _joint_fraction = 0x007C9284 animation_joints.obj size:0x4
 _sound_inaudible_fade_back_in_time = 0x0079DA60 looping_sound_manager.obj size:0x4
-_global_minimum_error = 0x007C94A8 intermediate_animation_compression.obj size:0x4
+
+# flag_definitions.obj
+_flag_bitmap_reference = 0x007EF92C flag_definitions.obj size:0xC
+
+# fog_definitions.obj
+_fog_wind_reference = 0x007E23A0 fog_definitions.obj size:0xC
+
+# lightning_definitions.obj
+_lightning_flags_strings = 0x007EE638 lightning_definitions.obj size:0x4
+_lightning_flags = 0x007EE63C lightning_definitions.obj size:0xC
+
+# model_animation_definitions.obj
+_first_person_weapon_block = 0x007F6DD8 model_animation_definitions.obj size:0x30
+_vehicle_animation_block = 0x007F6FC0 model_animation_definitions.obj size:0x30
+
+# model_definitions.obj
+_continuous_damage_repsonse_effect_flags_strings = 0x007FB960 model_definitions.obj size:0xC
+_continuous_damage_repsonse_effect_flags = 0x007FB96C model_definitions.obj size:0xC
+_continuous_damage_repsonse_block_fields = 0x007FB978 model_definitions.obj size:0x60
+_continuous_damage_repsonse_block_field_sets = 0x007FB9D8 model_definitions.obj size:0x38
+_continuous_damage_repsonse_block = 0x007FBA10 model_definitions.obj size:0x30
+
+# object_definitions.obj
+_object_light_reference = 0x007D45C0 object_definitions.obj size:0xC
+_object_effect_group_tags = 0x007D45CC object_definitions.obj size:0x10
+_object_effect_reference = 0x007D45DC object_definitions.obj size:0xC
+
+# old_shader_definitions.obj
+_shader_radiosity_flags_strings = 0x007D0DC0 old_shader_definitions.obj size:0xC
+_shader_radiosity_flags = 0x007D0DCC old_shader_definitions.obj size:0x8
+_shader_detail_level_enum_strings = 0x007D0DD4 old_shader_definitions.obj size:0x10
+_shader_detail_level_enum = 0x007D0DE4 old_shader_definitions.obj size:0xC
+_shader_transparent_chicago_flags_strings = 0x007D26D0 old_shader_definitions.obj size:0xC
+_shader_transparent_chicago_flags = 0x007D26DC old_shader_definitions.obj size:0x8
+
+# rasterizer_vertex_definitions.obj
+_rasterizer_vertex_declaration_table = 0x00751560 rasterizer_vertex_definitions.obj size:0x3F4
+
+# render_model_definitions.obj
+_render_model_node_table_block_fields = 0x007FA6E8 render_model_definitions.obj size:0x20
+_render_model_node_table_block_field_sets = 0x007FA708 render_model_definitions.obj size:0x38
+_render_model_node_table_block = 0x007FA740 render_model_definitions.obj size:0x30
+_render_model_vertex_point_index_block_fields = 0x007FA770 render_model_definitions.obj size:0x20
+_render_model_vertex_point_index_block_field_sets = 0x007FA790 render_model_definitions.obj size:0x38
+_render_model_vertex_point_index_block = 0x007FA7C8 render_model_definitions.obj size:0x30
+_render_model_strip_index_block_fields = 0x007FA7F8 render_model_definitions.obj size:0x20
+_render_model_strip_index_block_field_sets = 0x007FA818 render_model_definitions.obj size:0x38
+_render_model_strip_index_block = 0x007FA850 render_model_definitions.obj size:0x30
+
+# scenario_definitions.obj
+_cutscene_title_style_enum_definition_strings = 0x007E7A90 scenario_definitions.obj size:0x14
+_cutscene_title_style_enum_definition = 0x007E7AA4 scenario_definitions.obj size:0xC
+_cutscene_title_flags_definition_strings = 0x007E7AC8 scenario_definitions.obj size:0x8
+_cutscene_title_flags_definition = 0x007E7AD0 scenario_definitions.obj size:0x8
+_scenario_game_globals_reference = 0x007E7F00 scenario_definitions.obj size:0xC
+
+# scenario_object_definitions.obj
+_scenario_object_mirrored_flags_definition_strings = 0x0080A310 scenario_object_definitions.obj size:0x4
+_scenario_object_mirrored_flags_definition = 0x0080A314 scenario_object_definitions.obj size:0xC
+
+# structure_bsp_definitions.obj
+_structure_bsp_pathfinding_surfaces_block_fields = 0x007EA808 structure_bsp_definitions.obj size:0x20
+_structure_bsp_pathfinding_surfaces_block_field_sets = 0x007EA828 structure_bsp_definitions.obj size:0x38
+_structure_bsp_pathfinding_surfaces_block = 0x007EA860 structure_bsp_definitions.obj size:0x30
+_structure_bsp_sound_environment_reference = 0x007EA918 structure_bsp_definitions.obj size:0x10
+_structure_plane_designator_block_fields = 0x007EB05C structure_bsp_definitions.obj size:0x20
+_structure_plane_designator_block_field_sets = 0x007EB07C structure_bsp_definitions.obj size:0x38
+_structure_plane_designator_block = 0x007EB0B4 structure_bsp_definitions.obj size:0x30
+
+# game_state_procs.obj
+_before_save_procs = 0x0082C520 game_state_procs.obj size:0x4
+_after_save_procs = 0x0082C524 game_state_procs.obj size:0x4
+_before_load_procs = 0x0082C528 game_state_procs.obj size:0xC
+_after_load_procs = 0x0082C534 game_state_procs.obj size:0x38

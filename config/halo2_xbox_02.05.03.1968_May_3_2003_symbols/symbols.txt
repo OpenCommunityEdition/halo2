@@ -3596,8 +3596,7 @@ _race_globals = 0x00FA8A28 game_engine_race.obj size:0xD0
 ?error_report_hidden@@YA_NPBUerror_report_category@@PBUerror_report@@@Z = 0x002F6620 error_report_render.obj
 ?error_report_shown@@YA_NPBUerror_report_category@@PBUerror_report@@@Z = 0x002F66A0 error_report_render.obj
 ?error_report_skin_point@@YA?ATreal_point3d@@PBUerror_report_point@@PBUs_model_skinning@@PAUreal_matrix4x3@@@Z = 0x002F6720 error_report_render.obj
-_error_report_render_globals = 0x00819248 error_report_render.obj size:0x4002
-_error_report_list_globals = 0x0081D24C error_report_render.obj size:0x1F8
+_error_report_render_globals = 0x00819248 error_report_render.obj size:0x41FC
 
 # old_render_debug.obj
 ?render_debug_cache_geometry@@YAXXZ = 0x000AF6E0 old_render_debug.obj

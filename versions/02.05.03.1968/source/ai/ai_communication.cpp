@@ -2709,15 +2709,15 @@ static void actor_reset_idle_vocalization_timer(long actor_index)
 
 	if (in_combat)
 	{
-		delay_seconds = _real_random_range(get_global_random_seed_address(), THIS_FILE, 2850, 0.0f, 0.0f);
+		delay_seconds = (_real_random_range(get_global_random_seed_address(), THIS_FILE, 2850, 0.0f, 0.0f));
 	}
 	else
 	{
-		delay_seconds = _real_random_range(get_global_random_seed_address(), THIS_FILE, 2854, 0.0f, 3.0f);
+		delay_seconds = (_real_random_range(get_global_random_seed_address(), THIS_FILE, 2854, 0.0f, 3.0f));
 	}
 
 	actor->control.idle_vocalization_combat = in_combat;
-	actor->control.idle_vocalization_timer = (short)(delay_seconds * TICKS_PER_SECOND + delay_ticks);
+	actor->control.idle_vocalization_timer = (short)((delay_seconds * TICKS_PER_SECOND) + delay_ticks);
 }
 
 void actor_communication_update(long actor_index)

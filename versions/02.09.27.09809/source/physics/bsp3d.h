@@ -42,6 +42,11 @@ enum
 	_bsp3d_plane_test_on
 };
 
+#ifdef TAG_BUILD
+/* how thick the planes of a bsp are, for the tools that build it */
+#define _bsp3d_epsilon (1.0f / 4096.0f)
+#endif
+
 /* ---------- macros */
 
 #define LARGE_BSP3D_CHILD_INDEX_IS_LEAF(child_index) TEST_MASK(child_index, k_large_bsp3d_leaf_flag)

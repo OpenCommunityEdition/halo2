@@ -16,7 +16,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\structure_geometry\\sort_bsp.cpp"
+#define THIS_FILE ".\\geometry\\structure_geometry\\sort_bsp.cpp"
 
 /* ---------- macros */
 
@@ -70,8 +70,8 @@ bool structure_builder::sort_bsp()
 {
 	bool success;
 
-	match_assert(THIS_FILE, 74, !TEST_FLAG(status_flags, _structure_builder_status_sorted_bsp_bit));
-	match_assert(THIS_FILE, 75, TEST_FLAG(status_flags, _structure_builder_status_final_portals_and_clusters_bit));
+	match_assert(THIS_FILE, 74, !TEST_BIT(status_flags, _structure_builder_status_sorted_bsp_bit));
+	match_assert(THIS_FILE, 75, TEST_BIT(status_flags, _structure_builder_status_final_portals_and_clusters_bit));
 
 	{
 		bsp_sorter_s sorter(*this);

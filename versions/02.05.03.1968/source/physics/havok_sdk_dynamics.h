@@ -174,7 +174,7 @@ struct hkEntityConstructionInfo
 struct hkRigidBodyConstructionInfo :
 	public hkEntityConstructionInfo
 {
-	HK_FORCE_INLINE hkRigidBodyConstructionInfo()
+	inline hkRigidBodyConstructionInfo()
 	{
 		m_mass = -1.0f;
 		m_linearDamping = 0.0f;
@@ -327,7 +327,7 @@ public:
 
 struct hkWorldConstructionInfo
 {
-	HK_FORCE_INLINE hkWorldConstructionInfo()
+	inline hkWorldConstructionInfo()
 	{
 		m_collisionTolerance = 0.1f;
 		m_convexManifoldWeldTolerance = 0.05f;
@@ -345,7 +345,7 @@ struct hkWorldConstructionInfo
 		m_broadPhaseWorldAabb.m_max.setAll(0.5f * side_length);
 	}
 
-	HK_FORCE_INLINE void setupSolverInfo(hkSolverType solver_type)
+	inline void setupSolverInfo(hkSolverType solver_type)
 	{
 		switch (solver_type)
 		{

@@ -492,7 +492,9 @@ protected:
 
 	hkArray<char> m_writeBuffer;
 	hkArray<char> m_readBuffer;
+#ifdef _XBOX
 	int unknown_44;
+#endif
 };
 
 class hkOstream :

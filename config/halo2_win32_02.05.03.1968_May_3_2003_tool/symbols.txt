@@ -2816,6 +2816,24 @@ _k_full_circle = 0x00B28A08 bipeds.obj size:0x4
 _k_half_circle = 0x00B28A0C bipeds.obj size:0x4
 _k_quarter_circle = 0x00B28A10 bipeds.obj size:0x4
 _k_eighth_circle = 0x00B28A14 bipeds.obj size:0x4
+?translation_table@@3PAY1BD@3FA = 0x008010C0 bitmap_drawing.obj size:0xB48 raw
+
+# bitmap_drawing.obj
+_k_2pi = 0x00751C3C bitmap_drawing.obj size:0x4
+_k_pi = 0x00751C40 bitmap_drawing.obj size:0x4
+_k_half_pi = 0x00751C44 bitmap_drawing.obj size:0x4
+_k_quarter_pi = 0x00751C48 bitmap_drawing.obj size:0x4
+_k_one_over_root2 = 0x00751C4C bitmap_drawing.obj size:0x4
+_k_cosine30 = 0x00751C50 bitmap_drawing.obj size:0x4
+_k_sine30 = 0x00751C54 bitmap_drawing.obj size:0x4
+_k_cosine45 = 0x008D867C bitmap_drawing.obj size:0x4
+_k_sine45 = 0x008D8680 bitmap_drawing.obj size:0x4
+_k_cosine60 = 0x008D8684 bitmap_drawing.obj size:0x4
+_k_sine60 = 0x008D8688 bitmap_drawing.obj size:0x4
+_k_full_circle = 0x008D868C bitmap_drawing.obj size:0x4
+_k_half_circle = 0x008D8690 bitmap_drawing.obj size:0x4
+_k_quarter_circle = 0x008D8694 bitmap_drawing.obj size:0x4
+_k_eighth_circle = 0x008D8698 bitmap_drawing.obj size:0x4
 
 # bitmap_group.obj
 _k_2pi = 0x00710754 bitmap_group.obj size:0x4
@@ -2825,6 +2843,10 @@ _k_quarter_pi = 0x00710760 bitmap_group.obj size:0x4
 _k_one_over_root2 = 0x00710764 bitmap_group.obj size:0x4
 _k_cosine30 = 0x00710768 bitmap_group.obj size:0x4
 _k_sine30 = 0x0071076C bitmap_group.obj size:0x4
+_bitmap_types_strings = 0x007D3C00 bitmap_group.obj size:0xC
+_bitmap_formats_strings = 0x007D3C18 bitmap_group.obj size:0x4C
+_bitmap_flags_strings = 0x007D3C70 bitmap_group.obj size:0x20
+_bitmap_block_field_sets = 0x007D4460 bitmap_group.obj size:0x38
 _k_cosine45 = 0x008B518C bitmap_group.obj size:0x4
 _k_sine45 = 0x008B5190 bitmap_group.obj size:0x4
 _k_cosine60 = 0x008B5194 bitmap_group.obj size:0x4

@@ -229,7 +229,7 @@ public:
 	BOOL GetTextRect(const CCellID& cell, LPRECT pRect);
 	BOOL GetTextRect(int nRow, int nCol, LPRECT pRect);
 
-	virtual LPCTSTR GetCellTipText(int nRow, int nCol);
+	virtual CString GetCellTipText(int nRow, int nCol);
 	virtual BOOL GetCellTipTextRect(int nRow, int nCol, LPRECT pRect);
 	virtual BOOL DisplayTipText(int nRow, int nCol);
 
@@ -240,7 +240,7 @@ public:
 	long GetVirtualWidth() const;
 	long GetVirtualHeight() const;
 
-	CSize GetTextExtent(int nRow, int nCol, LPCTSTR str);
+	CSize GetTextExtent(int nRow, int nCol, CString str);
 	// EFW - Get extent of current text in cell
 	inline CSize GetCellTextExtent(int nRow, int nCol)  { return GetTextExtent(nRow, nCol, GetItemText(nRow,nCol)); }
 
@@ -378,7 +378,7 @@ public:
 
 	BOOL   SetItem(const GV_ITEM* pItem);
 	BOOL   GetItem(GV_ITEM* pItem);
-	virtual BOOL   SetItemText(int nRow, int nCol, LPCTSTR str);
+	virtual BOOL   SetItemText(int nRow, int nCol, CString str);
 	virtual CString GetItemText(int nRow, int nCol) const;
 
 	// EFW - 06/13/99 - Added to support printf-style formatting codes.
@@ -420,7 +420,7 @@ public:
 	BOOL DeleteNonFixedRows();
 	BOOL DeleteAllItems();
 
-	void ClearCells(CCellRange Selection);
+	virtual void ClearCells(CCellRange Selection);
 
 	BOOL AutoSizeRow(int nRow, BOOL bResetScroll = TRUE);
 	BOOL AutoSizeColumn(int nCol, UINT nAutoSizeStyle = GVS_DEFAULT, BOOL bResetScroll = TRUE);
@@ -558,6 +558,7 @@ protected:
 
 	LRESULT SendMessageToParent(int nRow, int nCol, int nMessage) const;
 	LRESULT SendDisplayRequestToParent(GV_DISPINFO* pDisplayInfo) const;
+	LRESULT SendNotifyToParent(int nMessage, NMHDR* pHeader) const;
 	LRESULT SendCacheHintToParent(const CCellRange& range) const;
 
 	void EraseBkgnd(CDC* pDC);
@@ -590,7 +591,7 @@ protected:
 
 	CPoint GetCellRelativePoint(int nRow, int nCol, const CPoint& point);
 
-	virtual void ValidateAndModifyCellContents(int nRow, int nCol, LPCTSTR strText);
+	virtual void ValidateAndModifyCellContents(int nRow, int nCol, CString strText);
 
 // Overrrides
 	// ClassWizard generated virtual function overrides
@@ -625,7 +626,7 @@ protected:
 	// Editing
 	virtual void  OnEditCell(int nRow, int nCol, CPoint point, UINT nChar);
 	virtual void  OnEndEditCell(int nRow, int nCol, CString str, LPARAM lParam);
-	virtual BOOL  ValidateEdit(int nRow, int nCol, LPCTSTR str);
+	virtual BOOL  ValidateEdit(int nRow, int nCol, CString str);
 	virtual void  EndEditing();
 
 	// Drawing

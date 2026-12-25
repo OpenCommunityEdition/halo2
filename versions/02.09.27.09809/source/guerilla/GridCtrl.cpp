@@ -175,6 +175,7 @@
 /////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "cseries/cseries.h"
 #include "MemDC.h"
 #include "GridCtrl.h"
 
@@ -535,6 +536,22 @@ LRESULT CGridCtrl::SendDisplayRequestToParent(GV_DISPINFO* pDisplayInfo) const
 }
 
 // Send a hint to the parent about caching information
+LRESULT CGridCtrl::SendNotifyToParent(int nMessage, NMHDR* pHeader) const
+{
+	if (!IsWindow(m_hWnd))
+		return 0;
+
+	pHeader->hwndFrom = m_hWnd;
+	pHeader->idFrom   = GetDlgCtrlID();
+	pHeader->code     = nMessage;
+
+	CWnd *pOwner = GetOwner();
+	if (pOwner && IsWindow(pOwner->m_hWnd))
+		return pOwner->SendMessage(WM_NOTIFY, GetDlgCtrlID(), (LPARAM)pHeader);
+	else
+		return 0;
+}
+
 LRESULT CGridCtrl::SendCacheHintToParent(const CCellRange& range) const
 {
 	if (!IsWindow(m_hWnd))
@@ -919,6 +936,13 @@ void CGridCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 		return;
 	}
 
+	NMKEY key;
+
+	key.nVKey = nChar;
+	key.uFlags = nFlags;
+	if (SendNotifyToParent(NM_KEYDOWN, &key.hdr))
+		return;
+
 	CCellID next = m_idCurrentCell;
 	BOOL bChangeLine = FALSE;
 	BOOL bHorzScrollAction = FALSE;
@@ -1279,8 +1303,15 @@ void CGridCtrl::OnSysKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 // Instant editing of cells when keys are pressed
 void CGridCtrl::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
+	NMCHAR character;
+
+	character.ch = nChar;
+	character.dwItemPrev = 0;
+	character.dwItemNext = 0;
+	SendNotifyToParent(NM_CHAR, &character.hdr);
+
 	// EFW - BUG FIX
-	if ((!IsCTRLpressed() || nChar == _T('\n')) && m_MouseMode == MOUSE_NOTHING && nChar != VK_ESCAPE)
+	if ((!IsCTRLpressed() || nChar == VK_RETURN) && m_MouseMode == MOUSE_NOTHING && nChar != VK_ESCAPE)
 	{
 		if (!m_bHandleTabKey || (m_bHandleTabKey && nChar != VK_TAB))
 			OnEditCell(m_idCurrentCell.row, m_idCurrentCell.col, CPoint( -1, -1), nChar);
@@ -2232,7 +2263,7 @@ void CGridCtrl::OnSelecting(const CCellID& currentCell)
 	// SetFocusCell(max(currentCell.row, m_nFixedRows), max(currentCell.col, m_nFixedCols));
 }
 
-void CGridCtrl::ValidateAndModifyCellContents(int nRow, int nCol, LPCTSTR strText)
+void CGridCtrl::ValidateAndModifyCellContents(int nRow, int nCol, CString strText)
 {
 	if (!IsCellEditable(nRow, nCol))
 		return;
@@ -3136,9 +3167,9 @@ void CGridCtrl::ResetScrollBars()
 // Row/Column position functions
 
 // returns the top left point of the cell. Returns FALSE if cell not visible.
-LPCTSTR CGridCtrl::GetCellTipText(int nRow, int nCol)
+CString CGridCtrl::GetCellTipText(int nRow, int nCol)
 {
-	LPCTSTR szTipText = NULL;
+	CString szTipText;
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
 	if (pCell)
@@ -3166,7 +3197,7 @@ BOOL CGridCtrl::DisplayTipText(int nRow, int nCol)
 	if (pCell)
 	{
 		CRect TextRect, CellRect;
-		LPCTSTR szTipText = GetCellTipText(nRow, nCol);
+		CString szTipText = GetCellTipText(nRow, nCol);
 		if (!m_bRMouseButtonDown
 			&& szTipText && szTipText[0]
 			&& !pCell->IsEditing()
@@ -4375,14 +4406,14 @@ BOOL CGridCtrl::GetItem(GV_ITEM* pItem)
 	if (pItem->mask & GVIF_FGCLR)
 		pItem->crFgClr = pCell->GetTextClr();
 	if (pItem->mask & GVIF_FONT)
-		memcpy(&(pItem->lfFont), pCell->GetFont(), sizeof(LOGFONT));
+		csmemcpy(&(pItem->lfFont), pCell->GetFont(), sizeof(LOGFONT));
 	if( pItem->mask & GVIF_MARGIN)
 		pItem->nMargin = pCell->GetMargin();
 
 	return TRUE;
 }
 
-BOOL CGridCtrl::SetItemText(int nRow, int nCol, LPCTSTR str)
+BOOL CGridCtrl::SetItemText(int nRow, int nCol, CString str)
 {
 	if (GetVirtualMode())
 		return FALSE;
@@ -7172,7 +7203,7 @@ void CGridCtrl::OnFixedColumnClick(CCellID& cell)
 
 // Gets the extent of the text pointed to by str (no CDC needed)
 // By default this uses the selected font (which is a bigger font)
-CSize CGridCtrl::GetTextExtent(int nRow, int nCol, LPCTSTR str)
+CSize CGridCtrl::GetTextExtent(int nRow, int nCol, CString str)
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
 	if (!pCell)
@@ -7249,7 +7280,7 @@ void CGridCtrl::OnEndEditCell(int nRow, int nCol, CString str, LPARAM lParam)
 
 // If this returns FALSE then the editing isn't allowed
 // virtual
-BOOL CGridCtrl::ValidateEdit(int nRow, int nCol, LPCTSTR str)
+BOOL CGridCtrl::ValidateEdit(int nRow, int nCol, CString str)
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
 	ASSERT(pCell);

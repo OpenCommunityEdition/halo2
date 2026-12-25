@@ -25,6 +25,7 @@
 #include <map>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 /* ---------- constants */
 
@@ -72,7 +73,7 @@ enum
 
 /* ---------- macros */
 
-#define ALIGN_UP(value, bits) (((value) + (MASK(bits))) & ~(MASK(bits)))
+#define ALIGN_UP(value, bits) (((value) + MASK(bits)) & ~MASK(bits))
 #define ALIGN_STREAM(stream) (((unsigned long)(stream) & 3) ? (byte *)(((unsigned long)(stream) | 3) + 1) : (stream))
 
 /* ---------- types */
@@ -128,7 +129,21 @@ struct s_block_memory
 	long size;
 };
 
+/* A file that is copied to the xbox. The first and the last member are always 0 here. */
+struct s_xbox_sync_file
+{
+	long unknown0;
+	char const *source_path;
+	char const *destination_path;
+	bool unknownc;
+};
+
 /* ---------- prototypes */
+
+bool build_cache_file(char const *scenario_name, long minor_version);
+void build_cache_file_for_scenario_and_sync(char **arguments);
+void build_cache_file_for_scenario_and_run(char **arguments);
+void build_cache_file_for_scenario_language_version(char **arguments);
 
 void build_cache_file_printf(char const *format, ...);
 bool build_cache_file_cull_tags(void);
@@ -150,6 +165,12 @@ void dump_scenario_tags(void);
 void dump_group_memory(void);
 void dump_block_memory(void);
 
+char const *tag_name_strip_path(char const *name);
+bool file_reference_create_temporary(s_file_reference *reference);
+bool game_launch_file_write(char const *map_name, unsigned long flags, char const *options, char const *path);
+bool runtime_platform_set_language_by_name(char const *language_name);
+bool xbox_sync_files(s_xbox_sync_file const *files, long file_count, bool report);
+void xbox_reboot_to_cache_build(void);
 void predicted_resources_clear(tag_block *predicted_resources);
 void predicted_resources_add_resource(tag_block *predicted_resources, short type, long tag_index, short resource_index);
 void predicted_resources_add_resources_from_model_tag(tag_block *predicted_resources, long model_index, bool add_geometry, bool add_bitmaps);
@@ -572,41 +593,34 @@ static inline bool can_share_definition(unsigned long group_tag, void const *def
 static bool find_shared_block(void const *block, long block_size, unsigned long virtual_base_address, unsigned long *in_out_virtual_base_address)
 {
 	unsigned long block_virtual_address = 0;
+	bool found = false;
 
 	if (resource_database_find(shared_block_database, block, block_size, &block_virtual_address))
 	{
 		shared_block_size += block_size;
 		match_assert(THIS_FILE, 3663, block_virtual_address < virtual_base_address);
 		*in_out_virtual_base_address = block_virtual_address;
-
-		return true;
+		found = true;
 	}
 	else
 	{
 		bool added = resource_database_add(shared_block_database, block, block_size, &virtual_base_address, &block_virtual_address);
 
 		match_assert(THIS_FILE, 3698, added || block_virtual_address==*in_out_virtual_base_address);
-
-		return false;
 	}
+
+	return found;
 }
 
 /* Writes the elements of a block, and behind them the blocks and data in them. Returns the end of what is written. */
 byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsigned long flags, byte *stream, byte *stream_base_address, unsigned long *in_out_virtual_base_address)
 {
-	byte *original_stream = stream;
-	tag_block_definition const *definition = block->definition;
 	unsigned long group_tag = tag_get_group_tag(tag_index);
+	tag_block_definition const *definition = block->definition;
+	byte *original_stream = stream;
 	bool attribute_memory = TEST_BIT(flags, _cache_file_builder_stream_unknown_bit0);
 	bool stream_children = !TEST_BIT(flags, _cache_file_builder_stream_without_children_bit);
 	bool fixed_address = !TEST_BIT(flags, _cache_file_builder_stream_for_non_fixed_address_bit);
-	tag_field_scan_state state;
-	unsigned long virtual_base_address;
-	byte *stream_start;
-	long padding_size = 0;
-	long string_size = 0;
-	long skip_size = 0;
-	long elements_size;
 
 	match_assert(THIS_FILE, 3756, block && block->definition && block->definition->current_field_set);
 	match_assert(THIS_FILE, 3757, stream && stream_base_address);
@@ -620,12 +634,16 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 		*in_out_virtual_base_address = aligned_address;
 	}
 
-	virtual_base_address = *in_out_virtual_base_address;
-	stream_start = stream;
+	unsigned long virtual_base_address = *in_out_virtual_base_address;
+	byte *stream_start = stream;
+	long string_size = 0;
+	long padding_size = 0;
+	long useless_padding_size = 0;
+	tag_field_scan_state state;
 
 	tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, NULL);
 	tag_field_scan_state_add_field_type(&state, _field_pad);
-	tag_field_scan_state_add_field_type(&state, _field_skip);
+	tag_field_scan_state_add_field_type(&state, _field_useless_pad);
 	tag_field_scan_state_add_field_type(&state, _field_string);
 	tag_field_scan_state_add_field_type(&state, _field_long_string);
 
@@ -634,14 +652,14 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 		switch (state.field->type)
 		{
 		case _field_pad:
-		case _field_skip:
+		case _field_useless_pad:
 			if (attribute_memory)
 			{
 				padding_size += tag_field_size(state.field);
 
-				if (state.field->type == _field_skip)
+				if (state.field->type == _field_useless_pad)
 				{
-					skip_size += tag_field_size(state.field);
+					useless_padding_size += tag_field_size(state.field);
 				}
 			}
 			break;
@@ -657,12 +675,12 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 	}
 
 	padding_size *= block->count;
-	skip_size *= block->count;
+	useless_padding_size *= block->count;
 	string_size *= block->count;
 	total_string_size += string_size;
 
 	stream = ALIGN_STREAM(stream + block->definition->current_field_set->cache_file_element_size * block->count);
-	elements_size = (stream - stream_start + 3) & ~3;
+	long elements_size = (stream - stream_start + 3) & ~3;
 
 	for (long element_index = 0; element_index < block->count; element_index++)
 	{
@@ -857,7 +875,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 			attribute_tag_memory(tag_index, _tag_memory_tag_field, elements_size);
 			attribute_block_memory(block_memory, block->count, elements_size);
 			attribute_tag_memory(tag_index, _tag_memory_padding, padding_size);
-			attribute_tag_memory(tag_index, _tag_memory_infidel, skip_size);
+			attribute_tag_memory(tag_index, _tag_memory_infidel, useless_padding_size);
 			attribute_tag_memory(tag_index, _tag_memory_tag_splat, 0);
 			attribute_tag_memory(tag_index, _tag_memory_string, string_size);
 			attribute_block_padding(block_memory, padding_size);
@@ -1046,5 +1064,83 @@ void dump_group_memory(void)
 		}
 
 		file_close(&file);
+	}
+}
+
+void build_cache_file_for_scenario(char **arguments)
+{
+	build_cache_file(arguments[0], 0);
+}
+
+void build_cache_file_for_scenario_and_sync(char **arguments)
+{
+	if (build_cache_file(arguments[0], 0))
+	{
+		char cache_file_path[256];
+		s_xbox_sync_file file;
+
+		cache_file_get_path(tag_name_strip_path(arguments[0]), cache_file_path, sizeof(cache_file_path));
+		file.unknown0 = 0;
+		file.source_path = cache_file_path;
+		file.destination_path = cache_file_path;
+		file.unknownc = false;
+		xbox_sync_files(&file, 1, true);
+	}
+}
+
+/* builds the cache file, copies it with a launch file to the xbox and starts it there */
+void build_cache_file_for_scenario_and_run(char **arguments)
+{
+	if (build_cache_file(arguments[0], 0))
+	{
+		char const *map_name = tag_name_strip_path(arguments[0]);
+		char cache_file_path[256];
+		s_file_reference launch_file;
+
+		cache_file_get_path(map_name, cache_file_path, sizeof(cache_file_path));
+
+		if (file_reference_create_temporary(&launch_file))
+		{
+			char launch_file_path[256];
+
+			file_reference_get_fullpath(&launch_file, launch_file_path);
+
+			if (game_launch_file_write(map_name, 3, NULL, launch_file_path))
+			{
+				s_xbox_sync_file files[2];
+
+				files[0].unknown0 = 0;
+				files[0].source_path = cache_file_path;
+				files[0].destination_path = cache_file_path;
+				files[0].unknownc = false;
+				files[1].unknown0 = 0;
+				files[1].source_path = launch_file_path;
+				files[1].destination_path = "launch.txt";
+				files[1].unknownc = false;
+
+				if (xbox_sync_files(files, NUMBEROF(files), true))
+				{
+					xbox_reboot_to_cache_build();
+				}
+			}
+
+			file_delete(&launch_file);
+		}
+	}
+}
+
+void build_cache_file_for_scenario_language_version(char **arguments)
+{
+	char const *language_name = arguments[0];
+	char const *scenario_name = arguments[2];
+	long minor_version = atoi(arguments[1]);
+
+	if (runtime_platform_set_language_by_name(language_name))
+	{
+		build_cache_file(scenario_name, minor_version);
+	}
+	else
+	{
+		error(_error_silent, "'%s' is not a supported language", language_name);
 	}
 }

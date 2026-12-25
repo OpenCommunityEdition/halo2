@@ -11,11 +11,17 @@
 #include "items/item_definitions.h"
 #include "memory/array.h"
 #include "memory/resource_database.h"
+#include "models/render_model_definitions.h"
 #include "objects/object_definitions.h"
+#include "physics/collision_model_definitions.h"
+#include "physics/physics_model_definitions.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "scenario/scenario.h"
 #include "shaders/shader_definitions.h"
 #include "sound/sound_classes.h"
+#include "sound/sound_effect_template_definitions.h"
+#include "structures/structure_bsp_definitions.h"
+#include "structures/structure_lightmap_definitions.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_field_scan.h"
 #include "tag_files/tag_files.h"
@@ -152,6 +158,7 @@ bool build_simulation_definition_table(void);
 bool build_object_predicted_resources(void);
 bool build_shader_predicted_resources(void);
 bool build_scenario_predicted_resources(void);
+bool build_cache_file_strip_debug_geometry(void);
 static bool find_shared_block(void const *block, long block_size, unsigned long virtual_base_address, unsigned long *in_out_virtual_base_address);
 static tag_memory_group *find_tag_memory_group(unsigned long group_tag);
 static tag_memory_block *find_tag_memory_block(long tag_index, tag_block_definition const *block_definition);
@@ -555,6 +562,138 @@ bool build_scenario_predicted_resources(void)
 
 		build_cache_file_printf("done (%d predicted resources)\n", scenario->predicted_ui_resources.count);
 	}
+
+	return true;
+}
+
+/* what only the tools need: import information, errors, documentation */
+bool build_cache_file_strip_debug_geometry(void)
+{
+	tag_iterator iterator;
+	long tag_index;
+	long saved_size = 0;
+
+	build_cache_file_printf("stripping debug geometry...");
+
+	tag_iterator_new(&iterator, RENDER_MODEL_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, tag_index);
+
+		saved_size += tag_block_size(&render_model->import_info);
+		saved_size += tag_block_size(&render_model->errors);
+		tag_block_delete_all_elements(&render_model->import_info);
+		tag_block_delete_all_elements(&render_model->errors);
+	}
+
+	tag_iterator_new(&iterator, COLLISION_MODEL_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		collision_model_definition *collision_model = (collision_model_definition *)tag_get(COLLISION_MODEL_DEFINITION_TAG, tag_index);
+
+		saved_size += tag_block_size(&collision_model->import_info);
+		saved_size += tag_block_size(&collision_model->errors);
+		tag_block_delete_all_elements(&collision_model->import_info);
+		tag_block_delete_all_elements(&collision_model->errors);
+	}
+
+	tag_iterator_new(&iterator, PHYSICS_MODEL_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get(PHYSICS_MODEL_DEFINITION_TAG, tag_index);
+
+		saved_size += tag_block_size(&physics_model->import_info);
+		saved_size += tag_block_size(&physics_model->errors);
+		tag_block_delete_all_elements(&physics_model->import_info);
+		tag_block_delete_all_elements(&physics_model->errors);
+	}
+
+	tag_iterator_new(&iterator, STRUCTURE_BSP_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
+
+		saved_size += tag_block_size(&structure->import_info);
+		saved_size += tag_block_size(&structure->errors);
+		tag_block_delete_all_elements(&structure->import_info);
+		tag_block_delete_all_elements(&structure->errors);
+	}
+
+	tag_iterator_new(&iterator, STRUCTURE_LIGHTMAP_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, tag_index);
+
+		saved_size += tag_block_size(&lightmap->errors);
+		tag_block_delete_all_elements(&lightmap->errors);
+	}
+
+	tag_iterator_new(&iterator, SOUND_EFFECT_TEMPLATE_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		s_sound_effect_template_collection *collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, tag_index);
+
+		saved_size += tag_block_size(&collection->templates);
+		tag_block_delete_all_elements(&collection->templates);
+		collection->input_effect_name = (string_id)NONE;
+	}
+
+	tag_iterator_new(&iterator, SHADER_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
+
+		saved_size += tag_block_size(&shader->parameters);
+		tag_block_resize(&shader->parameters, 0);
+	}
+
+	tag_iterator_new(&iterator, SHADER_TEMPLATE_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, tag_index);
+
+		saved_size += tag_block_size(&shader_template->categories);
+		saved_size += tag_block_size(&shader_template->properties);
+		saved_size += tag_block_size(&shader_template->levels_of_detail);
+		saved_size += shader_template->documentation.size;
+		tag_block_resize(&shader_template->categories, 0);
+		tag_block_resize(&shader_template->properties, 0);
+		tag_block_resize(&shader_template->levels_of_detail, 0);
+		tag_data_resize(&shader_template->documentation, 0);
+	}
+
+	tag_iterator_new(&iterator, SHADER_PASS_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		s_shader_pass *shader_pass = (s_shader_pass *)tag_get(SHADER_PASS_DEFINITION_TAG, tag_index);
+
+		if (shader_pass->postprocess_definition.count > 0)
+		{
+			s_shader_pass_postprocess_definition_new *postprocess_definition = TAG_BLOCK_GET_ELEMENT(&shader_pass->postprocess_definition, 0, s_shader_pass_postprocess_definition_new);
+
+			saved_size += tag_block_size(&shader_pass->parameters);
+			saved_size += tag_block_size(&shader_pass->implementations);
+			saved_size += shader_pass->documentation.size;
+			saved_size += tag_block_size(&postprocess_definition->constants);
+			saved_size += tag_block_size(&postprocess_definition->constant_info);
+			tag_block_resize(&shader_pass->parameters, 0);
+			tag_block_resize(&shader_pass->implementations, 0);
+			tag_data_resize(&shader_pass->documentation, 0);
+			tag_block_resize(&postprocess_definition->constants, 0);
+			tag_block_resize(&postprocess_definition->constant_info, 0);
+		}
+	}
+
+	build_cache_file_printf("saved %dkb...done\n", saved_size / 1024);
 
 	return true;
 }

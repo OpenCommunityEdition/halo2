@@ -53,6 +53,8 @@ bool tag_file_write(long position, long size, void const *buffer);
 bool tag_file_current_checksum(unsigned long *out_checksum);
 bool tag_file_needs_byteswapping(void);
 bool tag_file_has_broken_field_set_definitions(void);
+bool tag_file_has_old_string_ids(void);
+bool tag_file_has_useless_padding(void);
 unsigned long group_name_to_group_tag(char const *group_name);
 char const *tag_files_get_root_directory_path(void);
 bool tag_file_get_file_reference(s_file_reference *reference, unsigned long group_tag, char const *name);

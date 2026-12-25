@@ -582,6 +582,7 @@ void hs_predict_bitmap(long bitmap_group_index, long bitmap_index)
 	}
 }
 
+#ifdef _XBOX
 bool predicted_resources_precache_all(tag_block *predicted_resources)
 {
 	return predicted_resources_precache(predicted_resources, _predicted_resource_precache_all);
@@ -596,6 +597,7 @@ bool predicted_resources_precache_important(tag_block *predicted_resources)
 {
 	return predicted_resources_precache(predicted_resources, _predicted_resource_precache_important);
 }
+#endif
 
 static bool predicted_resources_precache(tag_block *predicted_resources, short precache_mode)
 {

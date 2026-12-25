@@ -151,9 +151,16 @@ void predicted_resources_add_resources_from_effect_tag(tag_block *predicted_reso
 void predicted_resources_add_resources_from_particle_tag(tag_block *predicted_resources, long particle_index);
 void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_resources, long weapon_index);
 #endif
+#ifdef _XBOX
 bool predicted_resources_precache_all(tag_block *predicted_resources);
 bool predicted_resources_precache_low(tag_block *predicted_resources);
 bool predicted_resources_precache_important(tag_block *predicted_resources);
+#else
+/* nothing is loaded ahead of time on Windows */
+inline bool predicted_resources_precache_all(tag_block *predicted_resources) { return true; }
+inline bool predicted_resources_precache_low(tag_block *predicted_resources) { return true; }
+inline bool predicted_resources_precache_important(tag_block *predicted_resources) { return true; }
+#endif
 void predicted_resources_initialize(void);
 void predicted_resources_dispose(void);
 void predicted_resources_initialize_for_new_map(void);

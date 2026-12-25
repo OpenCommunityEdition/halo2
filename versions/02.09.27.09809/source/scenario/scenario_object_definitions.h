@@ -27,6 +27,10 @@ extern tag_block_definition scenario_light_fixture_block;
 extern tag_block_definition scenario_light_fixture_palette_block;
 extern tag_block_definition scenario_sound_scenery_block;
 extern tag_block_definition scenario_sound_scenery_palette_block;
+extern tag_block_definition scenario_crate_block;
+extern tag_block_definition scenario_crate_palette_block;
+extern tag_block_definition scenario_creature_block;
+extern tag_block_definition scenario_creature_palette_block;
 extern tag_block_definition scenario_light_block;
 extern tag_block_definition scenario_light_palette_block;
 

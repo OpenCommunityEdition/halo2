@@ -219,7 +219,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 
 				if (velocity_magnitude > _valid_real_epsilon)
 				{
-					point_from_line3d((real_point3d const *)&current_velocity_per_tick, &velocity_direction, -MIN(deceleration, velocity_magnitude), (real_point3d *)&physics_output->new_velocity);
+					point_from_line3d((real_point3d const *)&current_velocity_per_tick, &velocity_direction, (-MIN(deceleration, velocity_magnitude)), (real_point3d *)&physics_output->new_velocity);
 					scale_vector3d(&physics_output->new_velocity, game_seconds_to_ticks_real(1.0f), &physics_output->new_velocity);
 					m_time_to_target = (long)(target_distance / projected_distance_to_decelerate - 0.5f);
 				}
@@ -233,7 +233,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 			{
 				real acceleration = (m_deceleration_speed + desired_ending_speed) / k_deceleration_ticks;
 
-				point_from_line3d((real_point3d const *)&current_velocity_per_tick, &velocity_direction, -MIN(acceleration, velocity_magnitude), (real_point3d *)&physics_output->new_velocity);
+				point_from_line3d((real_point3d const *)&current_velocity_per_tick, &velocity_direction, (-MIN(acceleration, velocity_magnitude)), (real_point3d *)&physics_output->new_velocity);
 				if (velocity_magnitude - acceleration + _valid_real_epsilon < desired_ending_speed)
 				{
 					finished = true;

@@ -184,8 +184,8 @@ struct s_render_debug_subcluster_data
 
 /* ---------- prototypes */
 
-static void render_debug_build_circle_points(real radius, real_point2d *points);
-static void render_debug_build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points);
+static void build_circle_points(real radius, real_point2d *points);
+static void build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points);
 static real build_height_matrix(real_point3d const *base, real_vector3d const *height, real_matrix4x3 *matrix);
 static void render_debug_input(void);
 static void render_debug_cache_draw(void);
@@ -285,7 +285,7 @@ void OLD_render_debug_circle(bool immediate, real_plane3d const *plane, short pr
 		real_point2d points[CIRCLE_DIVISIONS + 1];
 		short segment_index;
 
-		render_debug_build_circle_points(radius, points);
+		build_circle_points(radius, points);
 
 		for (segment_index = 0; segment_index < CIRCLE_DIVISIONS; segment_index++)
 		{
@@ -306,7 +306,7 @@ void OLD_render_debug_circle(bool immediate, real_plane3d const *plane, short pr
 	}
 }
 
-static void render_debug_build_circle_points(real radius, real_point2d *points)
+static void build_circle_points(real radius, real_point2d *points)
 {
 	real const angle = 2.0f * _pi / CIRCLE_DIVISIONS;
 	real sine_angle = sine(angle);
@@ -510,7 +510,7 @@ void OLD_render_debug_sphere(bool immediate, real_point3d const *center, real ra
 			real_point2d points[CIRCLE_DIVISIONS + 1];
 			short segment_index;
 
-			render_debug_build_circle_points(radius, points);
+			build_circle_points(radius, points);
 
 			for (segment_index = 0; segment_index < CIRCLE_DIVISIONS; segment_index++)
 			{
@@ -551,7 +551,7 @@ void OLD_render_debug_cylinder(bool immediate, real_point3d const *base, real_ve
 		real_point3d top_ring_points[CIRCLE_DIVISIONS + 1];
 		short segment_index;
 
-		render_debug_build_pill_points(base, height, width, top_ring_points, bottom_ring_points, NULL, NULL, NULL, NULL);
+		build_pill_points(base, height, width, top_ring_points, bottom_ring_points, NULL, NULL, NULL, NULL);
 
 		for (segment_index = 0; segment_index < CIRCLE_DIVISIONS; segment_index++)
 		{
@@ -576,13 +576,13 @@ void OLD_render_debug_cylinder(bool immediate, real_point3d const *base, real_ve
 	}
 }
 
-static void render_debug_build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points)
+static void build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points)
 {
 	real_matrix4x3 matrix;
 	real height_magnitude = build_height_matrix(base, height, &matrix);
 
 	real_point2d circle_points[CIRCLE_DIVISIONS + 1];
-	render_debug_build_circle_points(width, circle_points);
+	build_circle_points(width, circle_points);
 
 	if (xy_top_points != NULL && xy_bottom_points != NULL)
 	{
@@ -649,7 +649,7 @@ void OLD_render_debug_pill(bool immediate, real_point3d const *base, real_vector
 		real_point3d zx_bottom_points[NUMBER_OF_HALF_CIRCLE_POINTS];
 		short i;
 
-		render_debug_build_pill_points(base, height, width, xy_top_points, xy_bottom_points, yz_top_points, yz_bottom_points, zx_top_points, zx_bottom_points);
+		build_pill_points(base, height, width, xy_top_points, xy_bottom_points, yz_top_points, yz_bottom_points, zx_top_points, zx_bottom_points);
 
 		for (i = 0; i < CIRCLE_DIVISIONS; i++)
 		{

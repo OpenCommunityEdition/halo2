@@ -26,7 +26,7 @@ enum
 
 /* ---------- prototypes */
 
-static bool postcombat_speak(long actor_index, guard_state_data *state_data);
+static bool action_guard_speak_post_combat(long actor_index, guard_state_data *state_data);
 
 /* ---------- globals */
 
@@ -91,13 +91,13 @@ void postcombat_behavior_update(long actor_index, behavior_state *state)
 		data->wait_ticks -= 1;
 		if (data->wait_ticks == 0 && data->post_combat)
 		{
-			postcombat_speak(actor_index, data);
+			action_guard_speak_post_combat(actor_index, data);
 			data->post_combat = false;
 		}
 	}
 }
 
-static bool postcombat_speak(long actor_index, guard_state_data *state_data)
+static bool action_guard_speak_post_combat(long actor_index, guard_state_data *state_data)
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool result = false;

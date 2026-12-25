@@ -133,7 +133,7 @@ static void font_load(long font, char const *filename, bool blocking);
 static async_completion font_load_callback(async_task *in_task);
 static async_completion font_character_load_callback(async_task *in_task);
 static font_header *font_get_header_internal(long internal_id);
-static long font_character_get_block_index(font_header *header, utf32 character);
+static long font_character_get_key(font_header *header, utf32 character);
 static long font_header_get_internal_id(font_header *header);
 static utf32 font_map_private_character(font_header *header, utf32 character);
 static byte encode_pixel(byte pixel);
@@ -693,13 +693,13 @@ font_character *font_character_load(font_header *header, utf32 character)
 		character = font_map_private_character(header, character);
 	}
 
-	long character_id = font_character_get_block_index(header, character);
+	long character_id = font_character_get_key(header, character);
 	font_character *result = (font_character *)async_cache_block_load(font_character_cache, character_id);
 
 	return result;
 }
 
-static long font_character_get_block_index(font_header *header, utf32 character)
+static long font_character_get_key(font_header *header, utf32 character)
 {
 	long id = font_header_get_internal_id(header);
 	long block_index = (id << UTF32_BITS) | character.character;
@@ -730,7 +730,7 @@ font_character *font_character_precache(font_header *header, utf32 character)
 		character = font_map_private_character(header, character);
 	}
 
-	long character_id = font_character_get_block_index(header, character);
+	long character_id = font_character_get_key(header, character);
 	font_character *result = (font_character *)async_cache_block_precache(font_character_cache, character_id);
 
 	return result;
@@ -743,7 +743,7 @@ font_character *font_character_loaded(font_header *header, utf32 character)
 		character = font_map_private_character(header, character);
 	}
 
-	long character_id = font_character_get_block_index(header, character);
+	long character_id = font_character_get_key(header, character);
 	font_character *result = (font_character *)async_cache_block_loaded(font_character_cache, character_id);
 
 	return result;

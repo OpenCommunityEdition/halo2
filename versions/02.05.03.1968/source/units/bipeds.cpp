@@ -142,14 +142,14 @@ struct biped_physics
 
 /* ---------- prototypes */
 
-static bool biped_state_allows_mode_inverse_kinematics(string_id state_name);
-static bool biped_allows_weapon_inverse_kinematics(long biped_index);
-static bool biped_find_surface(long biped_index, real ground_distance, real_vector3d const *ground_direction, real_point3d *surface_point, real_vector3d *surface_normal, long *surface_index, long *object_index, unsigned long *bsp_reference);
+static bool unit_animation_vehicle_ik(string_id state_name);
+static bool biped_animation_weapon_ik(long biped_index);
+static bool biped_find_ground_surface(long biped_index, real ground_distance, real_vector3d const *ground_direction, real_point3d *surface_point, real_vector3d *surface_normal, long *surface_index, long *object_index, unsigned long *bsp_reference);
 static void biped_verify_object_vectors(long biped_index, char const *debug_string);
 static void biped_reset_pathfinding_location(long biped_index);
 static void biped_update_turning(long biped_index, unit_animation_update_data *animation);
 static void biped_update_moving(long biped_index, unit_animation_update_data *animation);
-static real biped_get_sprint_speed_scale(long biped_index, biped_datum *biped);
+static real biped_sprint_scale(long biped_index, biped_datum *biped);
 static void biped_bumped_object(long biped_index, long object_index, real_vector3d const *old_velocity);
 static void biped_falling_danger(long biped_index);
 static void biped_vehicle_speech(long biped_index);
@@ -166,7 +166,7 @@ static bool biped_jump(long biped_index);
 static void biped_update_physics(long biped_index, biped_physics *physics);
 static void biped_try_to_make_footsteps(long biped_index);
 static void biped_make_footstep(long biped_index, short event_index, short contact_point_index);
-static void biped_find_nearby_support_surface(long biped_index);
+static void biped_find_nearby_structure_surface(long biped_index);
 static void biped_snap_facing(long biped_index);
 
 /* ---------- globals */
@@ -244,7 +244,7 @@ bool biped_new(long biped_index)
 
 	if (TEST_FLAG(definition->biped.flags, _biped_climbs_anything_bit))
 	{
-		biped_find_nearby_support_surface(biped_index);
+		biped_find_nearby_structure_surface(biped_index);
 	}
 
 	biped_snap_facing(biped_index);
@@ -599,7 +599,7 @@ void biped_postprocess_node_orientations(long biped_index, real_matrix4x3 *node_
 
 	if (!TEST_FLAG(unit_definition->unit.flags, _unit_simple_creature_bit) && unit->object.animation.get_mode_index() != NONE)
 	{
-		if (unit->object.parent_object_index != NONE && biped_state_allows_mode_inverse_kinematics(unit->object.animation.get_state_name()))
+		if (unit->object.parent_object_index != NONE && unit_animation_vehicle_ik(unit->object.animation.get_state_name()))
 		{
 			c_animation2_mode_definition *mode;
 			short ik_point_index;
@@ -617,7 +617,7 @@ void biped_postprocess_node_orientations(long biped_index, real_matrix4x3 *node_
 		if (unit->unit.current_weapon_index != NONE &&
 			unit->object.animation.valid() &&
 			unit->unit.animation.weapon.valid() &&
-			biped_allows_weapon_inverse_kinematics(biped_index))
+			biped_animation_weapon_ik(biped_index))
 		{
 			c_animation2_weapon_class_definition *weapon_class;
 			short ik_point_index;
@@ -636,7 +636,7 @@ void biped_postprocess_node_orientations(long biped_index, real_matrix4x3 *node_
 	}
 }
 
-static bool biped_state_allows_mode_inverse_kinematics(string_id state_name)
+static bool unit_animation_vehicle_ik(string_id state_name)
 {
 	bool result = true;
 
@@ -657,7 +657,7 @@ static bool biped_state_allows_mode_inverse_kinematics(string_id state_name)
 	return result;
 }
 
-static bool biped_allows_weapon_inverse_kinematics(long biped_index)
+static bool biped_animation_weapon_ik(long biped_index)
 {
 	unit_datum *unit = unit_get(biped_index);
 	bool result = !unit->unit.animation.soft_ping.valid();
@@ -1114,7 +1114,7 @@ void biped_render_debug(long biped_index)
 
 bool biped_approximate_surface_index(long biped_index, real_point3d *surface_point, long *surface_index, long *object_index, unsigned long *bsp_reference)
 {
-	bool result = biped_find_surface(biped_index, 2.0f, global_down3d, surface_point, NULL, surface_index, object_index, bsp_reference);
+	bool result = biped_find_ground_surface(biped_index, 2.0f, global_down3d, surface_point, NULL, surface_index, object_index, bsp_reference);
 
 	if (!result)
 	{
@@ -1126,7 +1126,7 @@ bool biped_approximate_surface_index(long biped_index, real_point3d *surface_poi
 	return result;
 }
 
-static bool biped_find_surface(long biped_index, real ground_distance, real_vector3d const *ground_direction, real_point3d *surface_point, real_vector3d *surface_normal, long *surface_index, long *object_index, unsigned long *bsp_reference)
+static bool biped_find_ground_surface(long biped_index, real ground_distance, real_vector3d const *ground_direction, real_point3d *surface_point, real_vector3d *surface_normal, long *surface_index, long *object_index, unsigned long *bsp_reference)
 {
 	real_point3d collision_origin;
 	real_vector3d collision_vector;
@@ -1867,7 +1867,7 @@ static void biped_update_moving(long biped_index, unit_animation_update_data *an
 				}
 				speed_scale *= 1.0f - player_information->stun_movement_penalty * biped->unit.body_stun;
 				speed_scale *= random_movement_modifier;
-				sprint_scale = biped_get_sprint_speed_scale(biped_index, biped);
+				sprint_scale = biped_sprint_scale(biped_index, biped);
 
 				if (biped->unit.throttle.i > 0.0f)
 				{
@@ -2180,7 +2180,7 @@ static void biped_update_moving(long biped_index, unit_animation_update_data *an
 	}
 }
 
-static real biped_get_sprint_speed_scale(long biped_index, biped_datum *biped)
+static real biped_sprint_scale(long biped_index, biped_datum *biped)
 {
 	s_game_globals_player_control *player_control = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
 	real sprint_scale = 1.0f;
@@ -2336,7 +2336,7 @@ static void biped_falling_danger(long biped_index)
 					real_point3d ground_point;
 
 					biped->biped.last_falling_communication_time = game_time;
-					if (biped_find_surface(biped_index, 6.0f, global_down3d, &ground_point, NULL, NULL, NULL, NULL))
+					if (biped_find_ground_surface(biped_index, 6.0f, global_down3d, &ground_point, NULL, NULL, NULL, NULL))
 					{
 						real_point3d biped_position;
 
@@ -2386,7 +2386,7 @@ static void biped_vehicle_speech(long biped_index)
 				bool falling = false;
 
 				biped->biped.last_falling_communication_time = game_time;
-				if (!biped_find_surface(biped_index, 8.0f, global_down3d, NULL, NULL, NULL, NULL, NULL))
+				if (!biped_find_ground_surface(biped_index, 8.0f, global_down3d, NULL, NULL, NULL, NULL, NULL))
 				{
 					real_vector3d approximate_direction_vector;
 
@@ -2397,7 +2397,7 @@ static void biped_vehicle_speech(long biped_index)
 					{
 						real_vector3d ground_surface_normal;
 
-						if (biped_find_surface(biped_index, 8.0f, &approximate_direction_vector, NULL, &ground_surface_normal, NULL, NULL, NULL) &&
+						if (biped_find_ground_surface(biped_index, 8.0f, &approximate_direction_vector, NULL, &ground_surface_normal, NULL, NULL, NULL) &&
 							ground_surface_normal.k > 0.3f)
 						{
 							falling = false;
@@ -3617,7 +3617,7 @@ static void biped_make_footstep(long biped_index, short event_index, short conta
 	collision_log_end_user(THIS_FILE, 4579);
 }
 
-static void biped_find_nearby_support_surface(long biped_index)
+static void biped_find_nearby_structure_surface(long biped_index)
 {
 	biped_datum *biped = biped_get(biped_index);
 	collision_bsp *collision_bsp = global_collision_bsp_get();

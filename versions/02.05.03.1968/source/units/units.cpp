@@ -144,15 +144,15 @@ struct euler_axis_plan
 
 static void unit_verify_vectors(long unit_index, char const *debugstring);
 static bool unit_vectors_are_valid(long unit_index);
-static bool unit_should_clip_aiming_vector(long unit_index);
-static bool unit_in_third_person_on_enter_seat(long unit_index);
+static bool unit_should_clip_to_aiming_bounds(long unit_index);
+static bool unit_in_third_person_seat(long unit_index);
 static void unit_euler_axis_buildplan(real current_location, real current_velocity, real velocity_limit, real acceleration_limit, euler_axis_plan *plan);
 static void unit_euler_axis_couple(euler_axis_plan *plan1, euler_axis_plan *plan2, real velocity_limit, real acceleration_limit);
-static bool unit_has_animation_mode(long unit_index, string_id mode_name);
+static bool unit_test_seat(long unit_index, string_id mode_name);
 static bool unit_integrated_night_vision_is_active(long unit_index);
-static void unit_ping_animation(long unit_index, bool died, bool feign_death, bool died_flying, bool ignore_hard_pings, bool force_hard_pings, real angle, short damage_part, real_vector2d *alignment_vector);
-static void unit_set_damage_animation(long unit_index, string_id mode_name, long damage_type, long damage_direction, long damage_part);
-static string_id unit_get_seat_name(long unit_index);
+static void unit_animation_ping_or_kill(long unit_index, bool died, bool feign_death, bool died_flying, bool ignore_hard_pings, bool force_hard_pings, real angle, short damage_part, real_vector2d *alignment_vector);
+static void unit_set_ping_or_kill_impulse(long unit_index, string_id mode_name, long damage_type, long damage_direction, long damage_part);
+static string_id unit_get_seat_label(long unit_index);
 static void unit_add_initial_weapons(long unit_index);
 static long unit_create_starting_weapon(long unit_index, starting_weapon_info const *weapon_info);
 static short unit_first_free_weapon_index(long unit_index);
@@ -226,7 +226,7 @@ void unit_place(long unit_index, s_scenario_unit_datum *scenario_unit)
 
 	if (TEST_BIT(scenario_unit->flags, _scenario_unit_dead_bit))
 	{
-		unit_ping_animation(unit_index, true, false, false, false, false, 0.0f, NONE, NULL);
+		unit_animation_ping_or_kill(unit_index, true, false, false, false, false, 0.0f, NONE, NULL);
 
 		if (unit->object.animation.valid() && unit->object.animation.get_state_name() == _string_id_landing_dead)
 		{
@@ -794,7 +794,7 @@ bool unit_update(long unit_index)
 
 				unit->unit.aiming_vector = unit->unit.desired_aiming_vector;
 
-				if (unit_should_clip_aiming_vector(unit_index))
+				if (unit_should_clip_to_aiming_bounds(unit_index))
 				{
 					unit_clip_to_aiming_bounds(unit_index, &unit->unit.aiming_vector, true);
 				}
@@ -1265,7 +1265,7 @@ static bool unit_vectors_are_valid(long unit_index)
 	return result;
 }
 
-static bool unit_should_clip_aiming_vector(long unit_index)
+static bool unit_should_clip_to_aiming_bounds(long unit_index)
 {
 	bool result = true;
 
@@ -1275,14 +1275,14 @@ static bool unit_should_clip_aiming_vector(long unit_index)
 
 		if (unit->unit.player_index != NONE)
 		{
-			result = !unit_in_third_person_on_enter_seat(unit_index);
+			result = !unit_in_third_person_seat(unit_index);
 		}
 	}
 
 	return result;
 }
 
-static bool unit_in_third_person_on_enter_seat(long unit_index)
+static bool unit_in_third_person_seat(long unit_index)
 {
 	bool result = false;
 
@@ -2144,7 +2144,7 @@ bool unit_has_animation_to_enter_seat(long unit_index, long vehicle_index, short
 		{
 			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, seat_index, unit_seat);
 
-			if (unit_has_animation_mode(unit_index, seat->label.m_id))
+			if (unit_test_seat(unit_index, seat->label.m_id))
 			{
 				success = true;
 			}
@@ -2154,7 +2154,7 @@ bool unit_has_animation_to_enter_seat(long unit_index, long vehicle_index, short
 	return success;
 }
 
-static bool unit_has_animation_mode(long unit_index, string_id mode_name)
+static bool unit_test_seat(long unit_index, string_id mode_name)
 {
 	unit_datum *unit = unit_get(unit_index);
 	bool success = unit->object.animation.has_mode(mode_name);
@@ -2682,7 +2682,7 @@ short unit_find_nearby_seat(long unit_index, long parent_unit_index, short *pare
 					else if (seat->label.m_id == NONE)
 					{
 					}
-					else if (unit_has_animation_mode(unit_index, seat->label.m_id))
+					else if (unit_test_seat(unit_index, seat->label.m_id))
 					{
 						long seat_occupant_unit_index = NONE;
 
@@ -2859,7 +2859,7 @@ bool unit_can_enter_seat(long unit_index, long parent_unit_index, short seat_ind
 	return can_enter_seat;
 }
 
-static void unit_ping_animation(long unit_index, bool died, bool feign_death, bool died_flying, bool ignore_hard_pings, bool force_hard_pings, real angle, short damage_part, real_vector2d *alignment_vector)
+static void unit_animation_ping_or_kill(long unit_index, bool died, bool feign_death, bool died_flying, bool ignore_hard_pings, bool force_hard_pings, real angle, short damage_part, real_vector2d *alignment_vector)
 {
 	unit_datum *unit = unit_get(unit_index);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
@@ -2958,7 +2958,7 @@ static void unit_ping_animation(long unit_index, bool died, bool feign_death, bo
 
 			if (state_name != _string_id_airborne_dead)
 			{
-				unit_set_damage_animation(unit_index, (string_id)seat_name, damage_type, damage_direction, damage_part);
+				unit_set_ping_or_kill_impulse(unit_index, (string_id)seat_name, damage_type, damage_direction, damage_part);
 
 				if (unit->object.animation.valid())
 				{
@@ -3027,12 +3027,12 @@ static void unit_ping_animation(long unit_index, bool died, bool feign_death, bo
 	{
 		if (!unit->unit.animation.soft_ping.valid() || unit->unit.animation.soft_ping.get_frame_time() > unit_definition->unit.runtime_soft_ping_minimum_interrupt_ticks)
 		{
-			unit_set_damage_animation(unit_index, _string_id_invalid, damage_type, damage_direction, damage_part);
+			unit_set_ping_or_kill_impulse(unit_index, _string_id_invalid, damage_type, damage_direction, damage_part);
 		}
 	}
 }
 
-static void unit_set_damage_animation(long unit_index, string_id mode_name, long damage_type, long damage_direction, long damage_part)
+static void unit_set_ping_or_kill_impulse(long unit_index, string_id mode_name, long damage_type, long damage_direction, long damage_part)
 {
 	unit_datum *unit = unit_get(unit_index);
 	c_animation2_graph_definition *graph = unit->object.animation.get_graph();
@@ -3277,7 +3277,7 @@ void unit_damage_aftermath(long unit_index, damage_data *damage_data, unsigned l
 				force_hard_pings = true;
 			}
 
-			unit_ping_animation(unit_index, died, feign_death, died_flying, ignore_hard_pings, force_hard_pings, angle, body_part, angle_valid ? &direction : NULL);
+			unit_animation_ping_or_kill(unit_index, died, feign_death, died_flying, ignore_hard_pings, force_hard_pings, angle, body_part, angle_valid ? &direction : NULL);
 		}
 
 		{
@@ -4133,7 +4133,7 @@ void unit_scripting_enter_vehicle(long unit_index, long parent_unit_index, char 
 
 					if (seat_name_id == seat->label.m_id &&
 						!unit_seat_filled(parent_unit_index, seat_index) &&
-						(unit->object.type == _object_type_vehicle || unit_has_animation_mode(unit_index, seat->label.m_id)))
+						(unit->object.type == _object_type_vehicle || unit_test_seat(unit_index, seat->label.m_id)))
 					{
 						unit_action_request request;
 
@@ -4304,7 +4304,7 @@ short vehicle_scripting_load_magic(long unit_index, char const *seat_substring_n
 						{
 							unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.seats, seat_index, unit_seat);
 
-							if (child_unit->object.type == _object_type_vehicle || unit_has_animation_mode(object_index, seat->label.m_id))
+							if (child_unit->object.type == _object_type_vehicle || unit_test_seat(object_index, seat->label.m_id))
 							{
 								if (child_unit->object.parent_object_index != NONE && child_unit->unit.parent_seat_index != NONE)
 								{
@@ -4605,7 +4605,7 @@ bool unit_unsuspecting(long unit_index, real_point3d const *attacker)
 
 			vector_from_points3d(attacker, &unit->object.bounding_sphere_center, &attacker_to_unit);
 
-			if (dot_product3d(&attacker_to_unit, &unit->unit.looking_vector) > 0.0f || unit_get_seat_name(unit_index) == _string_id_asleep)
+			if (dot_product3d(&attacker_to_unit, &unit->unit.looking_vector) > 0.0f || unit_get_seat_label(unit_index) == _string_id_asleep)
 			{
 				return true;
 			}
@@ -4938,7 +4938,7 @@ bool unit_get_current_flashlight_state(long unit_index)
 	return result;
 }
 
-static string_id unit_get_seat_name(long unit_index)
+static string_id unit_get_seat_label(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
 	string_id result;

@@ -43,7 +43,7 @@
 
 /* ---------- prototypes */
 
-static bool charge_valid_melee_destination(long actor_index, real_point3d const *melee_target_point);
+static bool action_charge_valid_melee_destination(long actor_index, real_point3d const *melee_target_point);
 
 /* ---------- globals */
 
@@ -479,7 +479,7 @@ bool melee_activate_helper(long actor_index, behavior_state *data, bool leaping)
 		{
 			prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
 			prop_state *state = prop_state_get(pref);
-			valid = charge_valid_melee_destination(actor_index, &state->center_of_mass);
+			valid = action_charge_valid_melee_destination(actor_index, &state->center_of_mass);
 		}
 
 		if (valid)
@@ -491,7 +491,7 @@ bool melee_activate_helper(long actor_index, behavior_state *data, bool leaping)
 	return result;
 }
 
-static bool charge_valid_melee_destination(long actor_index, real_point3d const *melee_target_point)
+static bool action_charge_valid_melee_destination(long actor_index, real_point3d const *melee_target_point)
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool valid = true;

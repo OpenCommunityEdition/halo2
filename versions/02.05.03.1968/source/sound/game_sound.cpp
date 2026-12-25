@@ -77,7 +77,7 @@ struct game_sound_global_data
 
 static long game_sound_impulse_new_internal(long definition_index, sound_source *source, long source_identifier, sound_track_proc track_proc, sound_notify_proc notify_proc, void const *track_data, short track_data_size);
 static void update_potentially_audible_looping_sound(long looping_sound_index, location const *location);
-static void object_impulse_sound_notify(long object_index, void const *track_data, long definition_index, long pitch_range_index, sound_permutation const *permutation, real playing_time);
+static void update_object_impulse_sound(long object_index, void const *track_data, long definition_index, long pitch_range_index, sound_permutation const *permutation, real playing_time);
 static void compute_combined_pas(void);
 static bool location_potentially_audible(location const *location);
 static long scripted_looping_sound_get_sound_index(long definition_index);
@@ -264,7 +264,7 @@ long object_impulse_sound_new(long object_index, long definition_index, short no
 	if (track_object_impulse_sound(object_index, &attachment_data, &source))
 	{
 		source.scale = scale;
-		sound_index = game_sound_impulse_new_internal(definition_index, &source, object_index, (sound_track_proc)track_object_impulse_sound, object_impulse_sound_notify, &attachment_data, sizeof(attachment_data));
+		sound_index = game_sound_impulse_new_internal(definition_index, &source, object_index, (sound_track_proc)track_object_impulse_sound, update_object_impulse_sound, &attachment_data, sizeof(attachment_data));
 	}
 
 	return sound_index;
@@ -773,7 +773,7 @@ bool track_object_impulse_sound(long object_index, sound_attachment_data const *
 	return false;
 }
 
-static void object_impulse_sound_notify(long object_index, void const *track_data, long definition_index, long pitch_range_index, sound_permutation const *permutation, real playing_time)
+static void update_object_impulse_sound(long object_index, void const *track_data, long definition_index, long pitch_range_index, sound_permutation const *permutation, real playing_time)
 {
 	if (permutation)
 	{

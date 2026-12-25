@@ -55,7 +55,7 @@ struct aim_assist_target
 
 /* ---------- prototypes */
 
-static bool aim_assist(aim_assist_parameters const *parameters, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, aim_assist_target *target);
+static bool aim_assist_compute(aim_assist_parameters const *parameters, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, aim_assist_target *target);
 static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d const *p1, long ignore_object_index, long target_object_index);
 static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, aim_assist_parameters *parameters, s_aim_assist_throttle_parameters *throttle_parameters);
 static bool pin_aiming_for_player(long player_index);
@@ -97,7 +97,7 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 		{
 			aim_assist_target target;
 
-			if (aim_assist(&parameters, &camera_position, &camera_direction, player->unit_index, player->team_index, &target))
+			if (aim_assist_compute(&parameters, &camera_position, &camera_direction, player->unit_index, player->team_index, &target))
 			{
 				vector_from_points3d(position, &target.position, &target_direction);
 
@@ -189,7 +189,7 @@ long player_aim_assist(long user_index, real *autoaim_level, real *magnetism_lev
 			observer_result const *camera = observer_get_camera(user_index);
 			aim_assist_target target;
 
-			if (aim_assist(&parameters, &camera->position, &camera->forward, unit_index, player->team_index, &target))
+			if (aim_assist_compute(&parameters, &camera->position, &camera->forward, unit_index, player->team_index, &target))
 			{
 				real_vector3d velocity;
 				real_vector3d target_velocity;
@@ -314,7 +314,7 @@ long player_aim_assist_find_targeted_player(long user_index)
 	return best_player_index;
 }
 
-static bool aim_assist(aim_assist_parameters const *parameters, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, aim_assist_target *target)
+static bool aim_assist_compute(aim_assist_parameters const *parameters, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, aim_assist_target *target)
 {
 	bool found = false;
 	short cluster_index = (short)scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(position));

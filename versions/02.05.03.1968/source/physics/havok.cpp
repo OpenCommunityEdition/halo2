@@ -34,8 +34,8 @@
 
 /* ---------- prototypes */
 
-static void havok_build_environment_surface_list();
-static void havok_build_environment_surface_mopp();
+static void havok_build_environment_list();
+static void havok_build_environment_mopp();
 static void havok_build_environment_bsp();
 
 /* ---------- globals */
@@ -136,10 +136,10 @@ void havok_initialize_for_new_structure_bsp()
 	switch (PIN(g_havok_environment_type, 0, k_havok_environment_type_count))
 	{
 	case _havok_environment_type_list:
-		havok_build_environment_surface_list();
+		havok_build_environment_list();
 		break;
 	case _havok_environment_type_surface_mopp:
-		havok_build_environment_surface_mopp();
+		havok_build_environment_mopp();
 		break;
 	case _havok_environment_type_bsp:
 		havok_build_environment_bsp();
@@ -176,7 +176,7 @@ void havok_load_from_game_state()
 	}
 }
 
-static void havok_build_environment_surface_list()
+static void havok_build_environment_list()
 {
 	collision_bsp const *bsp = global_collision_bsp_get();
 
@@ -215,7 +215,7 @@ static void havok_build_environment_surface_list()
 	}
 }
 
-static void havok_build_environment_surface_mopp()
+static void havok_build_environment_mopp()
 {
 	c_environment_shape *environment_shape = new c_environment_shape();
 	match_vassert(THIS_FILE, 294, environment_shape, "havok couldn't create a shape for the global collision bsp");

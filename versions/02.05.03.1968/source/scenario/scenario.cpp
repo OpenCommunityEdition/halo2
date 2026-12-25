@@ -78,7 +78,7 @@ struct scenario_global_data
 static void scenario_invalidate(void);
 static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bool unload_old_structure_bsp);
 static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color const *desired, real maximum_speed);
-static bool scenario_structure_lightmap_valid(void);
+static bool scenario_lightmap_is_valid(void);
 static void scenario_tags_fixup(void);
 
 /* ---------- globals */
@@ -798,7 +798,7 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 				global_collision_bsp = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp->collision_bsp, 0, collision_bsp);
 				global_bsp3d = &TAG_BLOCK_GET_ELEMENT(&global_structure_bsp->collision_bsp, 0, collision_bsp)->bsp3d;
 
-				if (global_structure_lightmap && !scenario_structure_lightmap_valid())
+				if (global_structure_lightmap && !scenario_lightmap_is_valid())
 				{
 					/* the lightmap belongs to another version of the structure */
 				}
@@ -1082,7 +1082,7 @@ char const *scenario_get_name(void)
 	return name;
 }
 
-static bool scenario_structure_lightmap_valid(void)
+static bool scenario_lightmap_is_valid(void)
 {
 	bool valid = true;
 

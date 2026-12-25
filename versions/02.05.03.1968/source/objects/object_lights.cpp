@@ -76,7 +76,7 @@ static long light_new_from_scenario(long definition_index, long scenario_light_i
 static void light_update_state(long light_index);
 static void light_submit_lens_flares(long light_index);
 static void cluster_submit_lens_flares(long cluster_index);
-static void find_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count);
+static void find_point_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count);
 static real light_attenuation(real radius, real distance);
 static void brighten_real_rgb_color(real_rgb_color *color, real fraction);
 static void light_update_bounding_sphere(long light_index);
@@ -1486,7 +1486,7 @@ void lights_illumination_at_point(real_point3d const *point, location const *loc
 		long light_count = 0;
 
 		light_marker_begin();
-		find_lights_for_object_in_cluster(NONE, location->cluster_index, point, 0.0f, light_indices, light_brightness, light_attenuations, &light_count, MAXIMUM_LIGHTS_PER_POINT);
+		find_point_lights_for_object_in_cluster(NONE, location->cluster_index, point, 0.0f, light_indices, light_brightness, light_attenuations, &light_count, MAXIMUM_LIGHTS_PER_POINT);
 		light_marker_end();
 
 		for (light_number = 0; light_number < light_count; light_number++)
@@ -1964,7 +1964,7 @@ short light_get_next_cluster(light_cluster_iterator *iterator, long light_index)
 	return cluster_index;
 }
 
-static void find_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count)
+static void find_point_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count)
 {
 	long light_index;
 	long iterator;

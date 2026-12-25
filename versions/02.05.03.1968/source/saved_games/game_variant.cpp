@@ -59,7 +59,7 @@ typedef game_variant *(*default_variant_building_function)(game_variant *variant
 
 /* ---------- prototypes */
 
-static void game_variant_create_default_variants_on_disk(void);
+static void game_variants_create_default_variants_on_disk(void);
 static bool game_variant_read(long index, game_variant *variant);
 static bool game_variant_write(long index, game_variant *variant);
 static long game_variant_write_thread_proc(void *input);
@@ -130,7 +130,7 @@ void game_variants_enumerate_available_to_controller(char controller_index, word
 
 	if (first_time == true)
 	{
-		game_variant_create_default_variants_on_disk();
+		game_variants_create_default_variants_on_disk();
 		first_time = false;
 	}
 
@@ -264,7 +264,7 @@ word game_variants_number_of_default_variants_on_disk(void)
 
 /* ---------- private code */
 
-static void game_variant_create_default_variants_on_disk(void)
+static void game_variants_create_default_variants_on_disk(void)
 {
 	for (long i = 0; i < NUMBER_OF_DEFAULT_VARIANTS; i++)
 	{

@@ -103,8 +103,8 @@ static void observer_update_velocities(long user_index);
 static void observer_update_positions(long user_index);
 static void observer_find_displacement(real const position0[], real const position1[], s_observer_derivative *displacement);
 static void observer_rotational_displacement(real_vector3d const *forward0, real_vector3d const *up0, real_vector3d const *forward1, real_vector3d const *up1, real_vector3d *rotation);
-static real_vector3d *observer_vector_from_matrices4x3(real_matrix4x3 const *a, real_matrix4x3 const *b, real_vector3d *rotation);
-static void observer_matrix4x3_rotation_to_quaternion(real_matrix4x3 const *matrix, real_quaternion *quaternion);
+static real_vector3d *vector_from_matrices4x3_internal(real_matrix4x3 const *a, real_matrix4x3 const *b, real_vector3d *rotation);
+static void matrix4x3_rotation_to_quaternion_internal(real_matrix4x3 const *matrix, real_quaternion *quaternion);
 static void observer_postcheck(long user_index);
 static void observer_predict_cluster(long cluster_index);
 static void observer_apply_rotational_displacement(real_vector3d const *rotational_displacement, real_vector3d *forward, real_vector3d *up);
@@ -748,10 +748,10 @@ static void observer_rotational_displacement(real_vector3d const *forward0, real
 
 	matrix4x3_rotation_from_vectors(&orientation_matrix0, forward0, up0);
 	matrix4x3_rotation_from_vectors(&orientation_matrix1, forward1, up1);
-	observer_vector_from_matrices4x3(&orientation_matrix0, &orientation_matrix1, rotation);
+	vector_from_matrices4x3_internal(&orientation_matrix0, &orientation_matrix1, rotation);
 }
 
-static real_vector3d *observer_vector_from_matrices4x3(real_matrix4x3 const *a, real_matrix4x3 const *b, real_vector3d *rotation)
+static real_vector3d *vector_from_matrices4x3_internal(real_matrix4x3 const *a, real_matrix4x3 const *b, real_vector3d *rotation)
 {
 	real_matrix4x3 b_inverse;
 	real_matrix4x3 displacement_rotation_matrix;
@@ -760,14 +760,14 @@ static real_vector3d *observer_vector_from_matrices4x3(real_matrix4x3 const *a, 
 
 	matrix4x3_inverse(b, &b_inverse);
 	matrix4x3_multiply(a, &b_inverse, &displacement_rotation_matrix);
-	observer_matrix4x3_rotation_to_quaternion(&displacement_rotation_matrix, &displacement_rotation_quaternion);
+	matrix4x3_rotation_to_quaternion_internal(&displacement_rotation_matrix, &displacement_rotation_quaternion);
 	quaternion_to_angle_and_vector(&displacement_rotation_quaternion, &angle, rotation);
 	scale_vector3d(rotation, angle, rotation);
 
 	return rotation;
 }
 
-static void observer_matrix4x3_rotation_to_quaternion(real_matrix4x3 const *matrix, real_quaternion *quaternion)
+static void matrix4x3_rotation_to_quaternion_internal(real_matrix4x3 const *matrix, real_quaternion *quaternion)
 {
 	real trace = matrix->matrix3x3.n[0][0] + matrix->matrix3x3.n[1][1] + matrix->matrix3x3.n[2][2];
 	real s;

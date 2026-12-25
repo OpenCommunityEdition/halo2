@@ -48,8 +48,8 @@ struct s_runtime_state_core_header
 
 /* ---------- prototypes */
 
-static void runtime_state_fatal_error_callback(void);
-static void runtime_state_get_core_file(char const *core_name, file_reference *file);
+static void runtime_state_save_on_fatal_error(void);
+static void runtime_state_get_core_file_reference(char const *core_name, file_reference *file);
 
 /* ---------- globals */
 
@@ -66,7 +66,7 @@ void runtime_state_initialize(void)
 		debug_track_nonheap_alloc(g_runtime_state_globals.base_address, k_runtime_state_size, _debug_memory_type_normal, THIS_FILE, 61, "runtime state buffer", "", NULL);
 		g_runtime_state_globals.allocated_size = 0;
 		g_runtime_state_globals.initialized = true;
-		errors_add_fatal_error_callback(runtime_state_fatal_error_callback);
+		errors_add_fatal_error_callback(runtime_state_save_on_fatal_error);
 	}
 }
 
@@ -124,7 +124,7 @@ memory_pool *runtime_state_memory_pool_new(char const *name, long size)
 	return pool;
 }
 
-static void runtime_state_fatal_error_callback(void)
+static void runtime_state_save_on_fatal_error(void)
 {
 	if (!g_runtime_state_globals.fatal_error_core_saved)
 	{
@@ -148,7 +148,7 @@ void runtime_state_save_core(char const *core_name)
 	file_reference file;
 	unsigned long file_open_error;
 
-	runtime_state_get_core_file(core_name, &file);
+	runtime_state_get_core_file_reference(core_name, &file);
 	file_create_parent_directories_if_not_present(&file);
 
 	if (!file_exists(&file))
@@ -171,7 +171,7 @@ void runtime_state_save_core(char const *core_name)
 	}
 }
 
-static void runtime_state_get_core_file(char const *core_name, file_reference *file)
+static void runtime_state_get_core_file_reference(char const *core_name, file_reference *file)
 {
 	char path[1024];
 
@@ -188,7 +188,7 @@ void runtime_state_load_core(char const *core_name)
 	unsigned long file_open_error;
 	bool loaded = false;
 
-	runtime_state_get_core_file(core_name, &file);
+	runtime_state_get_core_file_reference(core_name, &file);
 
 	if (file_open(&file, FLAG(_permission_read_bit), &file_open_error))
 	{
@@ -223,14 +223,14 @@ void runtime_state_load_core(char const *core_name)
 
 bool runtime_state_upload_init(file_reference *file)
 {
-	runtime_state_get_core_file(RUNTIME_STATE_FATAL_ERROR_CORE_NAME, file);
+	runtime_state_get_core_file_reference(RUNTIME_STATE_FATAL_ERROR_CORE_NAME, file);
 
 	return true;
 }
 
 bool runtime_state_upload_query(file_reference *file)
 {
-	runtime_state_get_core_file(RUNTIME_STATE_FATAL_ERROR_CORE_NAME, file);
+	runtime_state_get_core_file_reference(RUNTIME_STATE_FATAL_ERROR_CORE_NAME, file);
 
 	return true;
 }

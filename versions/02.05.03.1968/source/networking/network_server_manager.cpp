@@ -87,7 +87,7 @@ static bool network_game_server_client_channel_connected(network_game_server *se
 static bool network_game_server_client_channel_closed(network_game_server *server, network_client_machine *client_machine);
 static void network_game_server_client_channel_close(network_game_server *server, network_client_machine *client_machine);
 static void network_game_server_client_channel_delete(network_game_server *server, network_client_machine *client_machine);
-static void network_game_server_client_channel_get_address(network_game_server *server, network_client_machine *client_machine, transport_address *address);
+static void network_game_server_client_channel_get_remote_address(network_game_server *server, network_client_machine *client_machine, transport_address *address);
 static bool network_game_server_client_channel_idle(network_game_server *server, network_client_machine *client_machine);
 static bool network_game_server_client_channel_send_reliable(network_game_server *server, network_client_machine *client_machine, message_header *message);
 static bool network_game_server_client_channel_read(network_game_server *server, network_client_machine *client_machine, message_header *message_buffer, long message_buffer_size, long *message_size);
@@ -831,7 +831,7 @@ bool network_game_server_accept_client_machine_into_game(network_game_server *se
 
 				machine->machine_index = (short)i;
 				machine->flags |= FLAG(_client_machine_joined_bit);
-				network_game_server_client_channel_get_address(server, machine, &address);
+				network_game_server_client_channel_get_remote_address(server, machine, &address);
 
 				if (transport_address_is_loopback(&address))
 				{
@@ -1539,7 +1539,7 @@ network_machine *network_game_server_get_client_machine(network_game_server *ser
 
 void network_game_server_get_client_machine_address(network_game_server *server, network_client_machine *client_machine, transport_address *address)
 {
-	network_game_server_client_channel_get_address(server, client_machine, address);
+	network_game_server_client_channel_get_remote_address(server, client_machine, address);
 }
 
 network_client_machine *network_game_server_get_client_machine_at_index(network_game_server *server, int index)
@@ -1564,7 +1564,7 @@ network_client_machine *network_game_server_get_client_machine_at_address(networ
 		{
 			transport_address address;
 
-			network_game_server_client_channel_get_address(server, client_machine, &address);
+			network_game_server_client_channel_get_remote_address(server, client_machine, &address);
 
 			if (transport_address_equivalent(client_address, &address, false))
 			{
@@ -2314,7 +2314,7 @@ static void network_game_server_client_channel_delete(network_game_server *serve
 	}
 }
 
-static void network_game_server_client_channel_get_address(network_game_server *server, network_client_machine *client_machine, transport_address *address)
+static void network_game_server_client_channel_get_remote_address(network_game_server *server, network_client_machine *client_machine, transport_address *address)
 {
 	c_network_channel *channel;
 

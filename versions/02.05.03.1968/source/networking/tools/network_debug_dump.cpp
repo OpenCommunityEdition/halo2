@@ -89,8 +89,8 @@ struct netdebug_globals
 /* ---------- prototypes */
 
 static long netdebug_thread_function(void *input);
-static byte netdebug_find_server(void);
-static void netdebug_process_current_task(void);
+static byte netdebug_server_address_resolved(void);
+static void netdebug_process_next_task(void);
 static byte netdebug_process_sessionid_request(netdebug_task *task);
 static byte netdebug_process_message(netdebug_task *task);
 static byte netdebug_process_file_upload(netdebug_task *task);
@@ -302,7 +302,7 @@ static long netdebug_thread_function(void *input)
 	{
 		if (take_mutex(g_netdebug_globals.mutex_reference, true))
 		{
-			if (transport_network_available() && netdebug_find_server())
+			if (transport_network_available() && netdebug_server_address_resolved())
 			{
 				if (g_netdebug_globals.current_task.type == _netdebug_task_none)
 				{
@@ -310,7 +310,7 @@ static long netdebug_thread_function(void *input)
 				}
 				if (g_netdebug_globals.current_task.type != _netdebug_task_none)
 				{
-					netdebug_process_current_task();
+					netdebug_process_next_task();
 				}
 			}
 			release_mutex(g_netdebug_globals.mutex_reference);
@@ -326,7 +326,7 @@ static long netdebug_thread_function(void *input)
 	return 0;
 }
 
-static byte netdebug_find_server(void)
+static byte netdebug_server_address_resolved(void)
 {
 	static unsigned long last_lookup_time;
 	byte success = false;
@@ -369,7 +369,7 @@ static byte netdebug_find_server(void)
 	return success;
 }
 
-static void netdebug_process_current_task(void)
+static void netdebug_process_next_task(void)
 {
 	byte success = false;
 

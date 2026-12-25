@@ -25,8 +25,8 @@ enum
 
 /* ---------- prototypes */
 
-static void sign_out_confirmed(void);
-static void sign_out_cancelled(void);
+static void main_menu_xbox_live_account_signout_confirmed(void);
+static void main_menu_xbox_live_account_signout_cancelled(void);
 
 /* ---------- globals */
 
@@ -63,7 +63,7 @@ void c_controller_sign_out_process::update()
 				console_printf("controller sign-out needs work from mp squad lobby");
 				break;
 			case _screen_main_menu:
-				display_error_dialog_ok_cancel(_error_message_confirm_controller_sign_out, _console_window, m_controller_index, sign_out_confirmed, sign_out_cancelled);
+				display_error_dialog_ok_cancel(_error_message_confirm_controller_sign_out, _console_window, m_controller_index, main_menu_xbox_live_account_signout_confirmed, main_menu_xbox_live_account_signout_cancelled);
 				g_waiting_for_confirmation = true;
 				break;
 			case _screen_postgame_statistics:
@@ -113,7 +113,7 @@ void c_controller_sign_out_process::set_process_complete(short actions)
 	m_active = false;
 }
 
-static void sign_out_confirmed(void)
+static void main_menu_xbox_live_account_signout_confirmed(void)
 {
 	c_user_interface_process *process = user_interface_get_active_process(_console_window);
 
@@ -126,7 +126,7 @@ static void sign_out_confirmed(void)
 	g_waiting_for_confirmation = false;
 }
 
-static void sign_out_cancelled(void)
+static void main_menu_xbox_live_account_signout_cancelled(void)
 {
 	c_user_interface_process *process = user_interface_get_active_process(_console_window);
 

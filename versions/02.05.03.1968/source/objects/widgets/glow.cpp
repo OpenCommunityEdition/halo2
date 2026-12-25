@@ -104,7 +104,7 @@ static glow_particle *glow_normal_particle_new(glow_datum *glow, short index, sh
 static glow_particle *glow_trailing_particle_new(glow_datum *glow);
 static glow_particle *glow_particle_new(glow_datum *glow);
 static void get_particle_world_position(glow_datum *glow, glow_particle *particle, real rotation_per_unit_t);
-static void glow_particle_update_parent_marker(glow_datum *glow, glow_particle *particle);
+static void update_parent_marker_index_for_time(glow_datum *glow, glow_particle *particle);
 
 /* ---------- globals */
 
@@ -875,7 +875,7 @@ static void get_particle_world_position(glow_datum *glow, glow_particle *particl
 	real_vector3d traversal_left_vectors[NUMBER_OF_TRAVERSAL_POINTS];
 	real traversal_time_indices[NUMBER_OF_TRAVERSAL_POINTS];
 
-	glow_particle_update_parent_marker(glow, particle);
+	update_parent_marker_index_for_time(glow, particle);
 
 	match_assert(THIS_FILE, 1116, glow->number_of_markers >= 4);
 
@@ -965,7 +965,7 @@ static void get_particle_world_position(glow_datum *glow, glow_particle *particl
 	}
 }
 
-static void glow_particle_update_parent_marker(glow_datum *glow, glow_particle *particle)
+static void update_parent_marker_index_for_time(glow_datum *glow, glow_particle *particle)
 {
 	short marker_index;
 

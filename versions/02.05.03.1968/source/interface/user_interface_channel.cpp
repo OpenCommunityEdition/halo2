@@ -38,7 +38,7 @@ struct s_depth_sorted_widget
 static void user_interface_channel_render_internal(rectangle2d const *bounds, c_screen_widget *screen);
 static void add_widgets_to_render_list_recursive(c_user_interface_widget *widget, s_depth_sorted_widget render_list[], long *render_count);
 static int __cdecl widget_depth_sort_proc(void const *a, void const *b);
-static void delete_allocated_children_recursive(c_user_interface_widget *widget);
+static void delete_widget_children_recursive(c_user_interface_widget *widget);
 
 /* ---------- public code */
 
@@ -228,7 +228,7 @@ void c_user_interface_channel::dispose_screen(c_screen_widget *screen)
 
 	match_assert(THIS_FILE, 283, screen->allocated());
 	screen->dispose();
-	delete_allocated_children_recursive(screen);
+	delete_widget_children_recursive(screen);
 	ui_track_delete(screen);
 }
 
@@ -345,7 +345,7 @@ static int __cdecl widget_depth_sort_proc(void const *a, void const *b)
 	return result;
 }
 
-static void delete_allocated_children_recursive(c_user_interface_widget *widget)
+static void delete_widget_children_recursive(c_user_interface_widget *widget)
 {
 	c_user_interface_widget *child = widget->get_children();
 
@@ -353,7 +353,7 @@ static void delete_allocated_children_recursive(c_user_interface_widget *widget)
 	{
 		c_user_interface_widget *next = child->get_next();
 
-		delete_allocated_children_recursive(child);
+		delete_widget_children_recursive(child);
 		if (child->allocated())
 		{
 			ui_track_delete(child);

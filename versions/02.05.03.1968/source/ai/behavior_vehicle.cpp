@@ -39,10 +39,10 @@ enum
 static short vehicle_get_driver_seat(long vehicle_index);
 static bool friendly_vehicle(long actor_index, long vehicle_index);
 static bool vehicle_seats_available(long actor_index, long vehicle_index);
-static bool vehicle_desirable(long actor_index, long vehicle_index, bool scripted_request, real attempt_start_distance, real attempt_continue_distance, bool already_attempting_entry);
-static bool vehicle_evaluate_seat(long actor_index, joint_state_datum *jdata, short seat_index, bool allow_any_seat, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, real *seat_weight_reference, bool *within_range_reference, bool *correct_facing_reference, bool *could_potentially_fake_reference);
-static bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, bool *ignore_hint_reference, real_point3d *destination_point, long *sector_index_reference);
-static short vehicle_find_impromptu_seat(long actor_index, joint_state_datum *jdata, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, short *claimed_seats);
+static bool action_vehicle_desirable(long actor_index, long vehicle_index, bool scripted_request, real attempt_start_distance, real attempt_continue_distance, bool already_attempting_entry);
+static bool action_vehicle_evaluate_seat(long actor_index, joint_state_datum *jdata, short seat_index, bool allow_any_seat, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, real *seat_weight_reference, bool *within_range_reference, bool *correct_facing_reference, bool *could_potentially_fake_reference);
+static bool action_vehicle_find_destination(long actor_index, long vehicle_index, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, bool *ignore_hint_reference, real_point3d *destination_point, long *sector_index_reference);
+static short action_vehicle_find_impromptu_seat(long actor_index, joint_state_datum *jdata, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, short *claimed_seats);
 
 /* ---------- globals */
 
@@ -401,7 +401,7 @@ bool behavior_vehicle_perform(long actor_index, behavior_state *state, joint_sta
 		}
 		if (!done)
 		{
-			if (!vehicle_desirable(actor_index, state_data->vehicle_index, !TEST_FLAG(state_data->flags, _vehicle_state_impromptu_bit), state_data->attempt_distance, state_data->continue_distance, true) ||
+			if (!action_vehicle_desirable(actor_index, state_data->vehicle_index, !TEST_FLAG(state_data->flags, _vehicle_state_impromptu_bit), state_data->attempt_distance, state_data->continue_distance, true) ||
 				!friendly_vehicle(actor_index, state_data->vehicle_index))
 			{
 				done = true;
@@ -437,7 +437,7 @@ bool behavior_vehicle_perform(long actor_index, behavior_state *state, joint_sta
 					bool new_seat = false;
 					if (unit_seat_filled(jdata->vehicle.vehicle_index, state_data->seat_index) && TEST_FLAG(state_data->flags, _vehicle_state_find_new_seat_bit))
 					{
-						state_data->seat_index = vehicle_find_impromptu_seat(actor_index, jdata, &entry_point, &entry_facing, &hint_point, &jdata->vehicle.claimed_seats);
+						state_data->seat_index = action_vehicle_find_impromptu_seat(actor_index, jdata, &entry_point, &entry_facing, &hint_point, &jdata->vehicle.claimed_seats);
 						if (state_data->seat_index == NONE)
 						{
 							done = true;
@@ -445,7 +445,7 @@ bool behavior_vehicle_perform(long actor_index, behavior_state *state, joint_sta
 						}
 						new_seat = true;
 					}
-					if (vehicle_evaluate_seat(actor_index, jdata, state_data->seat_index, !TEST_FLAG(state_data->flags, _vehicle_state_impromptu_bit), &entry_point, &entry_facing, &hint_point, NULL, &within_range, &correct_facing, &could_fake))
+					if (action_vehicle_evaluate_seat(actor_index, jdata, state_data->seat_index, !TEST_FLAG(state_data->flags, _vehicle_state_impromptu_bit), &entry_point, &entry_facing, &hint_point, NULL, &within_range, &correct_facing, &could_fake))
 					{
 						if (new_seat)
 						{
@@ -479,7 +479,7 @@ bool behavior_vehicle_perform(long actor_index, behavior_state *state, joint_sta
 						{
 							bool success = false;
 							bool ignore_hint_point;
-							if (vehicle_find_destination(actor_index, state_data->vehicle_index, &entry_point, &entry_facing, &hint_point, &ignore_hint_point, &state_data->destination_point, &state_data->destination_sector_index))
+							if (action_vehicle_find_destination(actor_index, state_data->vehicle_index, &entry_point, &entry_facing, &hint_point, &ignore_hint_point, &state_data->destination_point, &state_data->destination_sector_index))
 							{
 								success = actor_move_to_point(actor_index, &state_data->destination_point, state_data->destination_sector_index, state_data->vehicle_index, false);
 							}
@@ -593,23 +593,23 @@ long behavior_vehicle_activate(long actor_index, behavior_state *state)
 		{
 			valid = false;
 		}
-		else if (!actor->meta.swarm && vehicle_desirable(actor_index, data->vehicle_index, TEST_FLAG(data->flags, _vehicle_state_scripted_bit), data->attempt_distance, data->continue_distance, false))
+		else if (!actor->meta.swarm && action_vehicle_desirable(actor_index, data->vehicle_index, TEST_FLAG(data->flags, _vehicle_state_scripted_bit), data->attempt_distance, data->continue_distance, false))
 		{
 			real_point3d entry_point;
 			real_vector3d entry_facing;
 			real_point3d hint_point;
 			if (data->seat_index == NONE)
 			{
-				data->seat_index = vehicle_find_impromptu_seat(actor_index, jdata, &entry_point, &entry_facing, &hint_point, &jdata->vehicle.claimed_seats);
+				data->seat_index = action_vehicle_find_impromptu_seat(actor_index, jdata, &entry_point, &entry_facing, &hint_point, &jdata->vehicle.claimed_seats);
 			}
-			else if (!vehicle_evaluate_seat(actor_index, jdata, data->seat_index, false, &entry_point, &entry_facing, &hint_point, NULL, NULL, NULL, NULL))
+			else if (!action_vehicle_evaluate_seat(actor_index, jdata, data->seat_index, false, &entry_point, &entry_facing, &hint_point, NULL, NULL, NULL, NULL))
 			{
 				valid = false;
 				goto done;
 			}
 			if (data->seat_index != NONE &&
 				unit_has_animation_to_enter_seat(actor->meta.unit_index, data->vehicle_index, data->seat_index) &&
-				vehicle_find_destination(actor_index, data->vehicle_index, &entry_point, &entry_facing, &hint_point, NULL, &data->destination_point, &data->destination_sector_index))
+				action_vehicle_find_destination(actor_index, data->vehicle_index, &entry_point, &entry_facing, &hint_point, NULL, &data->destination_point, &data->destination_sector_index))
 			{
 				SET_FLAG(jdata->vehicle.claimed_seats, data->seat_index, true);
 				data->stuck_detection_counter = 0;
@@ -638,7 +638,7 @@ void behavior_vehicle_deactivate(long actor_index, behavior_state *state, joint_
 	i++;
 }
 
-static bool vehicle_desirable(long actor_index, long vehicle_index, bool scripted_request, real attempt_start_distance, real attempt_continue_distance, bool already_attempting_entry)
+static bool action_vehicle_desirable(long actor_index, long vehicle_index, bool scripted_request, real attempt_start_distance, real attempt_continue_distance, bool already_attempting_entry)
 {
 	actor_datum *actor = actor_get(actor_index);
 	unit_datum *vehicle = unit_get(vehicle_index);
@@ -672,7 +672,7 @@ static bool vehicle_desirable(long actor_index, long vehicle_index, bool scripte
 	return desirable;
 }
 
-static bool vehicle_evaluate_seat(long actor_index, joint_state_datum *jdata, short seat_index, bool allow_any_seat, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, real *seat_weight_reference, bool *within_range_reference, bool *correct_facing_reference, bool *could_potentially_fake_reference)
+static bool action_vehicle_evaluate_seat(long actor_index, joint_state_datum *jdata, short seat_index, bool allow_any_seat, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, real *seat_weight_reference, bool *within_range_reference, bool *correct_facing_reference, bool *could_potentially_fake_reference)
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool valid = false;
@@ -772,7 +772,7 @@ static bool vehicle_evaluate_seat(long actor_index, joint_state_datum *jdata, sh
 	return valid;
 }
 
-static bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, bool *ignore_hint_reference, real_point3d *destination_point, long *sector_index_reference)
+static bool action_vehicle_find_destination(long actor_index, long vehicle_index, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, bool *ignore_hint_reference, real_point3d *destination_point, long *sector_index_reference)
 {
 	actor_datum *actor = actor_get(actor_index);
 	unit_datum *vehicle = unit_get(vehicle_index);
@@ -900,7 +900,7 @@ static bool vehicle_find_destination(long actor_index, long vehicle_index, real_
 	return success;
 }
 
-static short vehicle_find_impromptu_seat(long actor_index, joint_state_datum *jdata, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, short *claimed_seats)
+static short action_vehicle_find_impromptu_seat(long actor_index, joint_state_datum *jdata, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, short *claimed_seats)
 {
 	long vehicle_index = jdata->vehicle.vehicle_index;
 	unit_datum *unit = unit_get(vehicle_index);
@@ -920,7 +920,7 @@ static short vehicle_find_impromptu_seat(long actor_index, joint_state_datum *jd
 			real_vector3d entry_facing;
 			real_point3d hint_point;
 
-			if (vehicle_evaluate_seat(actor_index, jdata, seat_index, false, &entry_point, &entry_facing, &hint_point, &weight, NULL, NULL, NULL) &&
+			if (action_vehicle_evaluate_seat(actor_index, jdata, seat_index, false, &entry_point, &entry_facing, &hint_point, &weight, NULL, NULL, NULL) &&
 				weight > best_grade)
 			{
 				best_seat_index = seat_index;

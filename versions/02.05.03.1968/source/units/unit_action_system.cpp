@@ -43,7 +43,7 @@
 /* ---------- prototypes */
 
 static bool unit_action_weapon_put_away(long unit_index);
-static bool unit_action_weapon_ready(long unit_index);
+static bool unit_action_weapon_ready_desired(long unit_index);
 
 /* ---------- globals */
 
@@ -64,7 +64,7 @@ static void unit_align_facing(long unit_index, real_vector2d const *alignment_ve
 	}
 }
 
-static bool unit_action_start_impulse(long unit_index, string_id impulse_name, short interpolation_frame_count)
+static bool unit_action_animation_start(long unit_index, string_id impulse_name, short interpolation_frame_count)
 {
 	bool result = false;
 	unit_datum *unit = unit_get(unit_index);
@@ -91,7 +91,7 @@ static bool unit_action_start_impulse(long unit_index, string_id impulse_name, s
 	return result;
 }
 
-static void unit_action_ready_next_weapon(long unit_index)
+static void unit_action_adjust_for_seat_change(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
 	short weapon_index = unit_weapon_next_index(unit_index, unit->unit.current_weapon_index, 0);
@@ -158,7 +158,7 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 			unit_animation_set_seat_and_state(unit_index, seat->label.m_id, _string_id_idle, true);
 		}
 
-		unit_action_ready_next_weapon(unit_index);
+		unit_action_adjust_for_seat_change(unit_index);
 		object_offset_interpolation(unit_index, &offset);
 		object_compute_node_matrices_recursive(unit_index);
 		ai_handle_enter_vehicle(unit_index, parent_unit_index);
@@ -169,7 +169,7 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 	return result;
 }
 
-static bool unit_action_vehicle_enter_submit(long unit_index, unit_action_request &request)
+static bool unit_action_vehicle_entry_submit(long unit_index, unit_action_request &request)
 {
 	unit_datum *unit = unit_get(unit_index);
 	bool result = unit_action_enter_seat(unit_index, request.vehicle_enter.vehicle_index, request.vehicle_enter.seat_index, true, false);
@@ -182,7 +182,7 @@ static bool unit_action_vehicle_enter_submit(long unit_index, unit_action_reques
 	return result;
 }
 
-static void unit_action_vehicle_enter_finished(long unit_index)
+static void unit_action_vehicle_entry_finished(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
 	unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
@@ -286,7 +286,7 @@ static void unit_action_exit_seat_end(long unit_index)
 		unit->unit.animation_update.state_desired = _string_id_airborne;
 		unit->unit.animation_update.crouching = false;
 		unit_animation_set_seat_and_state(unit_index, _string_id_stand, _string_id_airborne, false);
-		unit_action_ready_next_weapon(unit_index);
+		unit_action_adjust_for_seat_change(unit_index);
 		((real_orientation *)object_header_block_get(unit_index, &unit->object.original_node_orientations))->translation = default_root_node_translation;
 
 		if (unit->object.type == _object_type_biped)
@@ -539,7 +539,7 @@ static void unit_throw_grenade_release(long unit_index, bool premature)
 	}
 }
 
-static bool grenade_submit(long unit_index, unit_action_request &request)
+static bool unit_action_throw_grenade(long unit_index, unit_action_request &request)
 {
 	unit_datum *unit = unit_get(unit_index);
 	long weapon_index = unit_get_current_weapon(unit_index);
@@ -559,7 +559,7 @@ static bool grenade_submit(long unit_index, unit_action_request &request)
 
 		biped_stop_melee_attack(unit_index);
 
-		if (unit_action_start_impulse(unit_index, _string_id_throw_grenade, 3))
+		if (unit_action_animation_start(unit_index, _string_id_throw_grenade, 3))
 		{
 			animation const *animation;
 			s_game_globals_grenade *grenade;
@@ -646,24 +646,24 @@ void grenade_interrupt(long unit_index)
 
 /* ---------- private code */
 
-static bool unit_action_weapon_primary_recoil_submit(long unit_index, unit_action_request &request)
+static bool unit_action_primary_recoil_submit(long unit_index, unit_action_request &request)
 {
-	return unit_action_start_impulse(unit_index, _string_id_fire_1, 2);
+	return unit_action_animation_start(unit_index, _string_id_fire_1, 2);
 }
 
-static bool unit_action_weapon_secondary_recoil_submit(long unit_index, unit_action_request &request)
+static bool unit_action_secondary_recoil_submit(long unit_index, unit_action_request &request)
 {
-	return unit_action_start_impulse(unit_index, _string_id_fire_2, 2);
+	return unit_action_animation_start(unit_index, _string_id_fire_2, 2);
 }
 
 static bool unit_action_weapon_primary_chamber_submit(long unit_index, unit_action_request &request)
 {
-	return unit_action_start_impulse(unit_index, _string_id_chamber_1, 2);
+	return unit_action_animation_start(unit_index, _string_id_chamber_1, 2);
 }
 
 static bool unit_action_weapon_secondary_chamber_submit(long unit_index, unit_action_request &request)
 {
-	return unit_action_start_impulse(unit_index, _string_id_chamber_2, 2);
+	return unit_action_animation_start(unit_index, _string_id_chamber_2, 2);
 }
 
 static bool unit_action_weapon_primary_reload_submit(long unit_index, unit_action_request &request)
@@ -680,7 +680,7 @@ static bool unit_action_weapon_primary_reload_submit(long unit_index, unit_actio
 			weapon_datum *weapon = weapon_get(weapon_index);
 
 			SET_FLAG(weapon->weapon.control_flags, _weapon_control_reload_bit, true);
-			result = unit_action_start_impulse(unit_index, _string_id_reload_1, 6);
+			result = unit_action_animation_start(unit_index, _string_id_reload_1, 6);
 		}
 	}
 
@@ -699,17 +699,17 @@ static void unit_action_weapon_primary_reload_interrupt(long unit_index)
 
 static bool unit_action_weapon_secondary_reload_submit(long unit_index, unit_action_request &request)
 {
-	return unit_action_start_impulse(unit_index, _string_id_reload_2, 6);
+	return unit_action_animation_start(unit_index, _string_id_reload_2, 6);
 }
 
 static bool unit_action_weapon_primary_charged_submit(long unit_index, unit_action_request &request)
 {
-	return unit_action_start_impulse(unit_index, _string_id_charged_1, 2);
+	return unit_action_animation_start(unit_index, _string_id_charged_1, 2);
 }
 
 static bool unit_action_weapon_secondary_charged_submit(long unit_index, unit_action_request &request)
 {
-	return unit_action_start_impulse(unit_index, _string_id_charged_2, 2);
+	return unit_action_animation_start(unit_index, _string_id_charged_2, 2);
 }
 
 static bool unit_action_weapon_put_away(long unit_index)
@@ -732,7 +732,7 @@ static bool unit_action_weapon_put_away(long unit_index)
 	return finished;
 }
 
-static bool unit_action_weapon_ready(long unit_index)
+static bool unit_action_weapon_ready_desired(long unit_index)
 {
 	bool success = false;
 	unit_datum *unit = unit_get(unit_index);
@@ -752,7 +752,7 @@ static bool unit_action_weapon_ready(long unit_index)
 		weapon_ready(desired_weapon_index);
 		first_person_weapon_message_from_unit(unit_index, _first_person_weapon_message_ready);
 		unit->unit.desired_weapon_index = NONE;
-		success = unit_action_start_impulse(unit_index, _string_id_ready, 6);
+		success = unit_action_animation_start(unit_index, _string_id_ready, 6);
 	}
 
 	unit_unzoom(unit_index);
@@ -765,7 +765,7 @@ static bool unit_action_weapon_ready_submit(long unit_index, unit_action_request
 	unit_datum *unit = unit_get(unit_index);
 
 	unit->unit.desired_weapon_index = request.weapon_ready.weapon_index;
-	unit_action_weapon_ready(unit_index);
+	unit_action_weapon_ready_desired(unit_index);
 
 	return true;
 }
@@ -783,15 +783,15 @@ static bool unit_action_weapon_switch_submit(long unit_index, unit_action_reques
 		{
 			if (unit->unit.current_weapon_index == NONE)
 			{
-				unit_action_weapon_ready(unit_index);
+				unit_action_weapon_ready_desired(unit_index);
 			}
 			else
 			{
-				unit_action_start_impulse(unit_index, _string_id_put_away, 6);
+				unit_action_animation_start(unit_index, _string_id_put_away, 6);
 
 				if (unit_action_weapon_put_away(unit_index))
 				{
-					unit_action_weapon_ready(unit_index);
+					unit_action_weapon_ready_desired(unit_index);
 				}
 				else
 				{
@@ -814,7 +814,7 @@ bool unit_action_weapon_switch_update(long unit_index)
 
 	if (unit_action_weapon_put_away(unit_index))
 	{
-		unit_action_weapon_ready(unit_index);
+		unit_action_weapon_ready_desired(unit_index);
 		result = false;
 	}
 
@@ -823,7 +823,7 @@ bool unit_action_weapon_switch_update(long unit_index)
 
 /* ---------- private code */
 
-static bool unit_action_weapon_drop_submit(long unit_index, unit_action_request &request)
+static bool unit_action_drop_current_weapon_submit(long unit_index, unit_action_request &request)
 {
 	bool success = false;
 	unit_datum *unit = unit_get(unit_index);
@@ -867,7 +867,7 @@ static bool unit_action_close_submit(long unit_index, unit_action_request &reque
 	return true;
 }
 
-static bool unit_action_impulse_allowed(long unit_index, long animation_name)
+static bool unit_action_can_play_animation_impulse(long unit_index, long animation_name)
 {
 	unit_datum *unit = unit_get(unit_index);
 	bool result = false;
@@ -915,7 +915,7 @@ static bool unit_action_impulse_allowed(long unit_index, long animation_name)
 	return result;
 }
 
-static short unit_action_impulse_interpolation_frame_count(long animation_name)
+static short unit_action_impulse_get_interpolation(long animation_name)
 {
 	short result = 0;
 
@@ -956,9 +956,9 @@ bool unit_action_ai_impulse(long unit_index, long animation_name, real_vector2d 
 	bool result = false;
 	unit_datum *unit = unit_get(unit_index);
 
-	if (unit_action_impulse_allowed(unit_index, animation_name) && unit_animation_set_state(unit_index, (string_id)animation_name))
+	if (unit_action_can_play_animation_impulse(unit_index, animation_name) && unit_animation_set_state(unit_index, (string_id)animation_name))
 	{
-		long interpolation_frame_count = unit_action_impulse_interpolation_frame_count(animation_name);
+		long interpolation_frame_count = unit_action_impulse_get_interpolation(animation_name);
 
 		object_start_interpolation(unit_index, (short)interpolation_frame_count);
 		unit->unit.animation.flags |= FLAG(_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit);
@@ -979,7 +979,7 @@ bool unit_action_test_impulse(long unit_index, long animation_name)
 	bool result = false;
 	unit_datum *unit = unit_get(unit_index);
 
-	if (unit_action_impulse_allowed(unit_index, animation_name))
+	if (unit_action_can_play_animation_impulse(unit_index, animation_name))
 	{
 		c_animation2_impulse_navigator impulse;
 
@@ -1037,7 +1037,7 @@ static bool unit_action_melee_submit(long unit_index, unit_action_request &reque
 
 	if (result)
 	{
-		result = unit_action_start_impulse(unit_index, (string_id)request.melee.animation_name, 0);
+		result = unit_action_animation_start(unit_index, (string_id)request.melee.animation_name, 0);
 
 		if (result)
 		{
@@ -1159,9 +1159,9 @@ static void unit_action_vehicle_ejection_finished(long unit_index)
 
 static unit_action_definition unit_action_vehicle_enter_definition =
 {
-	unit_action_vehicle_enter_submit,
+	unit_action_vehicle_entry_submit,
 	NULL,
-	unit_action_vehicle_enter_finished,
+	unit_action_vehicle_entry_finished,
 	NULL
 };
 
@@ -1183,7 +1183,7 @@ static unit_action_definition unit_action_vehicle_exit_immediate_definition =
 
 static unit_action_definition unit_action_grenade_definition =
 {
-	grenade_submit,
+	unit_action_throw_grenade,
 	grenade_update,
 	NULL,
 	grenade_interrupt
@@ -1191,7 +1191,7 @@ static unit_action_definition unit_action_grenade_definition =
 
 static unit_action_definition unit_action_weapon_primary_recoil_definition =
 {
-	unit_action_weapon_primary_recoil_submit,
+	unit_action_primary_recoil_submit,
 	NULL,
 	NULL,
 	NULL
@@ -1199,7 +1199,7 @@ static unit_action_definition unit_action_weapon_primary_recoil_definition =
 
 static unit_action_definition unit_action_weapon_secondary_recoil_definition =
 {
-	unit_action_weapon_secondary_recoil_submit,
+	unit_action_secondary_recoil_submit,
 	NULL,
 	NULL,
 	NULL
@@ -1271,7 +1271,7 @@ static unit_action_definition unit_action_weapon_switch_definition =
 
 static unit_action_definition unit_action_weapon_drop_definition =
 {
-	unit_action_weapon_drop_submit,
+	unit_action_drop_current_weapon_submit,
 	NULL,
 	NULL,
 	NULL

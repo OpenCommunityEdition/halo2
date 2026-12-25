@@ -557,7 +557,7 @@ static void object_destroy_notify_children(long object_index);
 static void area_of_effect_cause_damage_to_object(damage_data *damage_data, long object_index, bool damage_next_object);
 static long get_player_index_from_object_or_parents(long object_index);
 static void object_damage_body(long object_index, short region_index, short node_index, real_vector3d const *object_normal, c_damage_resistance_wrapper const *damage_wrapper, damage_definition const *damage_definition, damage_data const *damage_data, unsigned long *being_damaged_flags, real *body_damage_reference, real total_damage);
-static bool object_is_player_controlled(long object_index);
+static bool object_is_or_contains_player(long object_index);
 static void object_damage_shield(long object_index, c_damage_resistance_wrapper const *damage_wrapper, damage_definition const *damage_definition, damage_data const *damage_data, unsigned long *being_damaged_flags, real *shield_damage_reference, real *total_damage_reference);
 static void object_damage_aftermath(long object_index, damage_data *damage_data, unsigned long being_damaged_flags, real shield_damage, real body_damage, short body_part);
 
@@ -1915,7 +1915,7 @@ static void object_damage_body(long object_index, short region_index, short node
 				object->object.body_vitality = 0.0f;
 			}
 		}
-		else if (cheat.deathless_player && object->object.body_vitality < 0.0f && object_is_player_controlled(object_index))
+		else if (cheat.deathless_player && object->object.body_vitality < 0.0f && object_is_or_contains_player(object_index))
 		{
 			object->object.body_vitality = 0.0f;
 		}
@@ -2075,7 +2075,7 @@ real c_damage_resistance_wrapper::apply_damage_to_damage_section(long object_ind
 	return body_damage;
 }
 
-static bool object_is_player_controlled(long object_index)
+static bool object_is_or_contains_player(long object_index)
 {
 	object_datum *object = object_get(object_index);
 	bool player_controlled = false;

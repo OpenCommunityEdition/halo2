@@ -68,8 +68,8 @@ _IDirect3DDevice8_SetDepthClipPlanes@16 = 0x000418B0 rasterizer_xbox_main.obj
 ?object_name_list_lookup@@YAJF@Z = 0x0009FD90 objects.obj
 ?director_choose_game_perspective@@YAXJ_N@Z = 0x000A2A30 director.obj
 ?director_set_camera@@YAXJP6AXPAXPBUcamera_control@@PAUobserver_command@@@Z_N@Z = 0x000A2EC0 director.obj
-?render_debug_build_circle_points@@YAXMPATreal_point2d@@@Z = 0x000AC770 old_render_debug.obj
-?render_debug_build_pill_points@@YAXPBTreal_point3d@@PBTreal_vector3d@@MPAT1@22222@Z = 0x000ADDA0 old_render_debug.obj
+?build_circle_points@@YAXMPATreal_point2d@@@Z = 0x000AC770 old_render_debug.obj
+?build_pill_points@@YAXPBTreal_point3d@@PBTreal_vector3d@@MPAT1@22222@Z = 0x000ADDA0 old_render_debug.obj
 ?build_height_matrix@@YAMPBTreal_point3d@@PBTreal_vector3d@@PAUreal_matrix4x3@@@Z = 0x000AE100 old_render_debug.obj
 ?render_debug_input@@YAXXZ = 0x000B0EC0 old_render_debug.obj
 ?texture_cache_purge_low_detail_textures@@YAXXZ = 0x000BBB10 xbox_texture_cache.obj
@@ -1868,14 +1868,14 @@ _game_time_statistics = 0x00AEE464 game_time.obj size:0x1C
 ?render_contrail@@YAXPAUcontrail_datum@@PAUcontrail_definition@@F@Z = 0x0014A310 render_contrails.obj
 ?contrail_vertex_builder@@YA_NPAXK0@Z = 0x0014A480 render_contrails.obj
 # runtime_state.obj
-?runtime_state_fatal_error_callback@@YAXXZ = 0x00055880 runtime_state.obj
-?runtime_state_get_core_file@@YAXPBDPAUfile_reference@@@Z = 0x00055A10 runtime_state.obj
+?runtime_state_save_on_fatal_error@@YAXXZ = 0x00055880 runtime_state.obj
+?runtime_state_get_core_file_reference@@YAXPBDPAUfile_reference@@@Z = 0x00055A10 runtime_state.obj
 # sort.obj
 ?shortsort_elements@@YAXPAD0I_NP6A_NPBX22@Z2@Z = 0x0011E130 sort.obj
 # threads_windows.obj
 ?take_internal_mutex@@YAEXZ = 0x00058230 threads_windows.obj
 ?release_mutex_handle@@YAEPAX@Z = 0x000582B0 threads_windows.obj
-?thread_entry_point@@YGIPAX@Z = 0x000582D0 threads_windows.obj
+?win32_thread_function_wrapper@@YGIPAX@Z = 0x000582D0 threads_windows.obj
 ?thread_reference_valid@@YAEPAUthread@@@Z = 0x000583D0 threads_windows.obj
 ?mutex_reference_valid@@YAEPAUmutex@@@Z = 0x00058420 threads_windows.obj
 _mutexes = 0x00887F68 threads_windows.obj size:0x900
@@ -2089,7 +2089,7 @@ _lightning_globals = 0x00FA8530 lightning.obj size:0x4
 ?glow_trailing_particle_new@@YAPAUglow_particle@@PAUglow_datum@@@Z = 0x002C7730 glow.obj
 ?glow_particle_new@@YAPAUglow_particle@@PAUglow_datum@@@Z = 0x002C7AE0 glow.obj
 ?get_particle_world_position@@YAXPAUglow_datum@@PAUglow_particle@@M@Z = 0x002C7B30 glow.obj
-?glow_particle_update_parent_marker@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C80B0 glow.obj
+?update_parent_marker_index_for_time@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C80B0 glow.obj
 # online_task_xbox.obj
 ?online_process_logon_task@@YAXPAUs_online_task@@J@Z = 0x001E3A50 online_task_xbox.obj
 ?online_handle_successful_logon@@YA_NXZ = 0x001E3E90 online_task_xbox.obj
@@ -2137,7 +2137,7 @@ _console_color = 0x007D0C38 console.obj size:0x10
 _campaign_map_paths = 0x007E5E10 levels.obj size:0x40
 _multiplayer_map_paths = 0x007E5E50 levels.obj size:0x20
 _loading_globals = 0x00ED64B0 loading.obj size:0x8
-?global_preferences_initialize@@YAXXZ = 0x001F5410 game_preferences.obj
+?global_preferences_init@@YAXXZ = 0x001F5410 game_preferences.obj
 ?global_preferences_create_default@@YAXPAUglobal_preferences@@@Z = 0x001F5630 game_preferences.obj
 _IDirect3DDevice8_Begin@8 = 0x001085B0 rasterizer_xbox_debug.obj
 _IDirect3DDevice8_End@4 = 0x001085D0 rasterizer_xbox_debug.obj
@@ -2294,8 +2294,8 @@ _weapon_hud_globals = 0x00F9D918 hud_weapon.obj size:0x4
 ?submit_http_get@@YAEPAUhttp_request_parameters@@PAD1PAUtransport_endpoint@@@Z = 0x00211580 http_client1.obj
 ?submit_http_post@@YAEPAUhttp_request_parameters@@PAD1PAUtransport_endpoint@@PAE@Z = 0x00211630 http_client1.obj
 ?netdebug_thread_function@@YAJPAX@Z = 0x000E11C0 network_debug_dump1.obj
-?netdebug_find_server@@YAEXZ = 0x000E1260 network_debug_dump1.obj
-?netdebug_process_current_task@@YAXXZ = 0x000E1380 network_debug_dump1.obj
+?netdebug_server_address_resolved@@YAEXZ = 0x000E1260 network_debug_dump1.obj
+?netdebug_process_next_task@@YAXXZ = 0x000E1380 network_debug_dump1.obj
 ?netdebug_process_sessionid_request@@YAEPAUnetdebug_task@@@Z = 0x000E1570 network_debug_dump1.obj
 ?netdebug_process_message@@YAEPAUnetdebug_task@@@Z = 0x000E17C0 network_debug_dump1.obj
 ?netdebug_process_file_upload@@YAEPAUnetdebug_task@@@Z = 0x000E19E0 network_debug_dump1.obj
@@ -2303,7 +2303,7 @@ _weapon_hud_globals = 0x00F9D918 hud_weapon.obj size:0x4
 ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z = 0x000E1E90 network_debug_dump1.obj
 ?netdebug_get_next_task@@YAXXZ = 0x000E1F00 network_debug_dump1.obj
 _g_netdebug_globals = 0x00C8F9D8 network_debug_dump1.obj size:0x1684
-?last_lookup_time@?1??netdebug_find_server@@YAEXZ@4KA = 0x00C9105C network_debug_dump1.obj size:0x4
+?last_lookup_time@?1??netdebug_server_address_resolved@@YAEXZ@4KA = 0x00C9105C network_debug_dump1.obj size:0x4
 
 _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 # crc.obj
@@ -2332,7 +2332,7 @@ _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 # async_cache.obj
 ?async_cache_private_block_get_age@@YAGPAUasync_cache@@PAUasync_cache_private_block@@@Z = 0x000E4400 async_cache.obj
 ?async_cache_time_difference@@YAGGG@Z = 0x000E4430 async_cache.obj
-?async_cache_internal_load@@YAPAXPAUasync_cache@@J_N1@Z = 0x000E44F0 async_cache.obj
+?async_cache_load_internal@@YAPAXPAUasync_cache@@J_N1@Z = 0x000E44F0 async_cache.obj
 
 # lra_cache.obj
 ?lra_default_new_block_proc@@YAXPAX0@Z = 0x000E4EB0 lra_cache.obj
@@ -2495,7 +2495,7 @@ _rasterizer_vertex_declaration_table = 0x0071CFD0 rasterizer_vertex_definitions.
 ?area_of_effect_cause_damage_to_object@@YAXPAUdamage_data@@J_N@Z = 0x00168500 damage.obj
 ?get_player_index_from_object_or_parents@@YAJJ@Z = 0x00169BF0 damage.obj
 ?object_damage_body@@YAXJFFPBTreal_vector3d@@PBVc_damage_resistance_wrapper@@PBUdamage_definition@@PBUdamage_data@@PAKPAMM@Z = 0x00169FF0 damage.obj
-?object_is_player_controlled@@YA_NJ@Z = 0x0016B110 damage.obj
+?object_is_or_contains_player@@YA_NJ@Z = 0x0016B110 damage.obj
 ?object_damage_shield@@YAXJPBVc_damage_resistance_wrapper@@PBUdamage_definition@@PBUdamage_data@@PAKPAM4@Z = 0x0016B1E0 damage.obj
 ?object_damage_aftermath@@YAXJPAUdamage_data@@KMMF@Z = 0x0016B8B0 damage.obj
 ?damage_effect_new_on_object@@YAXJJ@Z = 0x0016BBB0 damage.obj
@@ -2526,7 +2526,7 @@ outside 0x0087FB64 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x44
 
 # effects.obj
 ?effects_object_is_corpse@@YA_NJ@Z = 0x00117EB0 effects.obj
-?effect_dispose@@YAXJ@Z = 0x00118B70 effects.obj
+?effect_destroy@@YAXJ@Z = 0x00118B70 effects.obj
 ?effect_allocate@@YAJJJ_N@Z = 0x00119250 effects.obj
 ?impulse_effect_initialize@@YAXPAUeffect_datum@@MMPBTreal_rgb_color@@PBUeffect_vector_field@@@Z = 0x00119460 effects.obj
 ?effect_set_event@@YAXJF@Z = 0x001195A0 effects.obj
@@ -2546,7 +2546,7 @@ outside 0x0087FB64 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x44
 ?effect_generate_part@@YAXPBUeffect_datum@@PBUeffect_part_definition@@PAUeffect_location_datum@@_NPBTreal_point3d@@PBTreal_vector3d@@5M@Z = 0x0011B940 effects.obj
 ?effect_random_angular_velocity@@YAXPAKPBUeffect_datum@@PATreal_vector3d@@MMKK@Z = 0x0011BF20 effects.obj
 ?effect_generate_particle_systems@@YAXJ@Z = 0x0011BFC0 effects.obj
-?effect_disable_looping_particle_systems@@YAXPAUeffect_datum@@@Z = 0x0011C3D0 effects.obj
+?effect_disable_particle_systems@@YAXPAUeffect_datum@@@Z = 0x0011C3D0 effects.obj
 ?effect_location_get_next_instance@@YAPAUeffect_location_datum@@PBUeffect_datum@@PAJF@Z = 0x0011C420 effects.obj
 ?effect_get_node_matrix@@YAPAUreal_matrix4x3@@PAUeffect_datum@@F@Z = 0x0011C5C0 effects.obj
 ?effect_evaluate_function_integral@@YAMFM@Z = 0x0011C660 effects.obj
@@ -2673,7 +2673,7 @@ _g_number_of_bytes_allocated = 0x00F973CC user_interface_memory.obj size:0x4
 ?user_interface_channel_render_internal@@YAXPBTrectangle2d@@PAVc_screen_widget@@@Z = 0x0023F4D0 user_interface_channel.obj
 ?add_widgets_to_render_list_recursive@@YAXPAVc_user_interface_widget@@QAUs_depth_sorted_widget@@PAJ@Z = 0x0023F5D0 user_interface_channel.obj
 ?widget_depth_sort_proc@@YAHPBX0@Z = 0x0023F700 user_interface_channel.obj
-?delete_allocated_children_recursive@@YAXPAVc_user_interface_widget@@@Z = 0x0023F7F0 user_interface_channel.obj
+?delete_widget_children_recursive@@YAXPAVc_user_interface_widget@@@Z = 0x0023F7F0 user_interface_channel.obj
 ?draw_bitmap_internal@@YAXPAUbitmap_data@@PATreal_rectangle2d@@QATreal_point2d@@K@Z = 0x001D1FD0 user_interface_utilities.obj
 ?event_manager_update@@YAXK@Z = 0x000B2DF0 user_interface_controller.obj
 ?event_manager_tab@@YAXDPBTpoint2d@@KW4e_controller_component@@@Z = 0x000B31A0 user_interface_controller.obj
@@ -2861,7 +2861,7 @@ _int64_bs_codes = 0x0081E044 byte_swapping.obj size:0x10
 ?long_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E030 byte_swapping.obj size:0x14
 ?int64_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E054 byte_swapping.obj size:0x14
 # aim_assist.obj
-?aim_assist@@YA_NPBUaim_assist_parameters@@PBTreal_point3d@@PBTreal_vector3d@@JFPAUaim_assist_target@@@Z = 0x002139D0 aim_assist.obj
+?aim_assist_compute@@YA_NPBUaim_assist_parameters@@PBTreal_point3d@@PBTreal_vector3d@@JFPAUaim_assist_target@@@Z = 0x002139D0 aim_assist.obj
 ?aim_assist_clear_line_of_sight@@YA_NPBTreal_point3d@@0JJ@Z = 0x00213AF0 aim_assist.obj
 ?unit_get_aim_assist_parameters@@YA_NJFPAUaim_assist_parameters@@PAUs_aim_assist_throttle_parameters@@@Z = 0x00213C60 aim_assist.obj
 ?pin_aiming_for_player@@YA_NJ@Z = 0x00213F20 aim_assist.obj
@@ -2897,20 +2897,20 @@ __plane_normal_cross_epsilon = 0x006EAC14 real_math.obj size:0x4
 _k_real_epsilon = 0x006F39F8 matrix_math.obj size:0x4
 # unit_action_system.obj
 ?unit_action_exit_seat_end@@YAXJ@Z = 0x001852F0 unit_action_system.obj
-?unit_action_ready_next_weapon@@YAXJ@Z = 0x00185700 unit_action_system.obj
-?unit_action_vehicle_enter_submit@@YA_NJAAUunit_action_request@@@Z = 0x00185780 unit_action_system.obj
+?unit_action_adjust_for_seat_change@@YAXJ@Z = 0x00185700 unit_action_system.obj
+?unit_action_vehicle_entry_submit@@YA_NJAAUunit_action_request@@@Z = 0x00185780 unit_action_system.obj
 ?unit_action_enter_seat@@YA_NJJF_N0@Z = 0x00185880 unit_action_system.obj
-?unit_action_vehicle_enter_finished@@YAXJ@Z = 0x00185B10 unit_action_system.obj
+?unit_action_vehicle_entry_finished@@YAXJ@Z = 0x00185B10 unit_action_system.obj
 ?unit_action_vehicle_exit_submit@@YA_NJAAUunit_action_request@@@Z = 0x00185BC0 unit_action_system.obj
 ?unit_action_vehicle_exit_finished@@YAXJ@Z = 0x00185D00 unit_action_system.obj
 ?unit_action_vehicle_exit_immediate_submit@@YA_NJAAUunit_action_request@@@Z = 0x00185E00 unit_action_system.obj
-?grenade_submit@@YA_NJAAUunit_action_request@@@Z = 0x00185E20 unit_action_system.obj
+?unit_action_throw_grenade@@YA_NJAAUunit_action_request@@@Z = 0x00185E20 unit_action_system.obj
 ?unit_align_facing@@YAXJPBTreal_vector2d@@@Z = 0x00186130 unit_action_system.obj
-?unit_action_start_impulse@@YA_NJW4string_id@@F@Z = 0x00186310 unit_action_system.obj
+?unit_action_animation_start@@YA_NJW4string_id@@F@Z = 0x00186310 unit_action_system.obj
 ?unit_throw_grenade_move_to_hand@@YAXJ@Z = 0x00186460 unit_action_system.obj
 ?unit_throw_grenade_release@@YAXJ_N@Z = 0x00186730 unit_action_system.obj
-?unit_action_weapon_primary_recoil_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186AA0 unit_action_system.obj
-?unit_action_weapon_secondary_recoil_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186AC0 unit_action_system.obj
+?unit_action_primary_recoil_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186AA0 unit_action_system.obj
+?unit_action_secondary_recoil_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186AC0 unit_action_system.obj
 ?unit_action_weapon_primary_chamber_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186AE0 unit_action_system.obj
 ?unit_action_weapon_secondary_chamber_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186B00 unit_action_system.obj
 ?unit_action_weapon_primary_reload_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186B20 unit_action_system.obj
@@ -2920,13 +2920,13 @@ _k_real_epsilon = 0x006F39F8 matrix_math.obj size:0x4
 ?unit_action_weapon_secondary_charged_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186C80 unit_action_system.obj
 ?unit_action_weapon_put_away@@YA_NJ@Z = 0x00186CA0 unit_action_system.obj
 ?unit_action_weapon_ready_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186D60 unit_action_system.obj
-?unit_action_weapon_ready@@YA_NJ@Z = 0x00186DA0 unit_action_system.obj
+?unit_action_weapon_ready_desired@@YA_NJ@Z = 0x00186DA0 unit_action_system.obj
 ?unit_action_weapon_switch_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186EF0 unit_action_system.obj
-?unit_action_weapon_drop_submit@@YA_NJAAUunit_action_request@@@Z = 0x00187080 unit_action_system.obj
+?unit_action_drop_current_weapon_submit@@YA_NJAAUunit_action_request@@@Z = 0x00187080 unit_action_system.obj
 ?unit_action_open_submit@@YA_NJAAUunit_action_request@@@Z = 0x001871D0 unit_action_system.obj
 ?unit_action_close_submit@@YA_NJAAUunit_action_request@@@Z = 0x001871F0 unit_action_system.obj
-?unit_action_impulse_allowed@@YA_NJJ@Z = 0x001872D0 unit_action_system.obj
-?unit_action_impulse_interpolation_frame_count@@YAFJ@Z = 0x001873E0 unit_action_system.obj
+?unit_action_can_play_animation_impulse@@YA_NJJ@Z = 0x001872D0 unit_action_system.obj
+?unit_action_impulse_get_interpolation@@YAFJ@Z = 0x001873E0 unit_action_system.obj
 ?unit_action_ai_impulse_submit@@YA_NJAAUunit_action_request@@@Z = 0x00187580 unit_action_system.obj
 ?unit_action_melee_submit@@YA_NJAAUunit_action_request@@@Z = 0x001875D0 unit_action_system.obj
 ?unit_action_vehicle_board_submit@@YA_NJAAUunit_action_request@@@Z = 0x001876D0 unit_action_system.obj
@@ -3039,7 +3039,7 @@ _orbiting_camera_z_offset = 0x00716978 orbiting_camera.obj size:0x4
 ?network_game_server_client_channel_closed@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9B50 network_server_manager.obj
 ?network_game_server_client_channel_close@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9C00 network_server_manager.obj
 ?network_game_server_client_channel_delete@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9CB0 network_server_manager.obj
-?network_game_server_client_channel_get_address@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@PAUtransport_address@@@Z = 0x001D9D40 network_server_manager.obj
+?network_game_server_client_channel_get_remote_address@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@PAUtransport_address@@@Z = 0x001D9D40 network_server_manager.obj
 ?network_game_server_client_channel_idle@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9DE0 network_server_manager.obj
 ?network_game_server_client_channel_send_reliable@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@PAG@Z = 0x001D9E70 network_server_manager.obj
 ?network_game_server_client_channel_read@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@PAGJPAJ@Z = 0x001DA0D0 network_server_manager.obj
@@ -3133,7 +3133,7 @@ _after_load_procs = 0x007E0854 game_state_procs.obj size:0x38
 ?player_profile_write_thread_proc@@YAJPAX@Z = 0x00104A10 player_profile.obj
 _player_profile_globals = 0x00CFCA08 player_profile.obj size:0x7C
 _profile_color_table = 0x007E5DC8 player_profile.obj size:0x48 raw
-?game_variant_create_default_variants_on_disk@@YAXXZ = 0x001F4BB0 game_variant.obj
+?game_variants_create_default_variants_on_disk@@YAXXZ = 0x001F4BB0 game_variant.obj
 ?game_variant_read@@YA_NJPAUgame_variant@@@Z = 0x001F4DA0 game_variant.obj
 ?game_variant_write@@YA_NJPAUgame_variant@@@Z = 0x001F5040 game_variant.obj
 ?game_variant_write_thread_proc@@YAJPAX@Z = 0x001F5140 game_variant.obj
@@ -3285,15 +3285,15 @@ _debug_strip_cluster_data = 0x00E8A348 render_structure.obj size:0x8
 ?observer_update_positions@@YAXJ@Z = 0x00092840 observer.obj
 ?observer_find_displacement@@YAXQBM0PAUs_observer_derivative@@@Z = 0x00092D60 observer.obj
 ?observer_rotational_displacement@@YAXPBTreal_vector3d@@000PAT1@@Z = 0x00092E10 observer.obj
-?observer_vector_from_matrices4x3@@YAPATreal_vector3d@@PBUreal_matrix4x3@@0PAT1@@Z = 0x00093010 observer.obj
-?observer_matrix4x3_rotation_to_quaternion@@YAXPBUreal_matrix4x3@@PAUreal_quaternion@@@Z = 0x00093080 observer.obj
+?vector_from_matrices4x3_internal@@YAPATreal_vector3d@@PBUreal_matrix4x3@@0PAT1@@Z = 0x00093010 observer.obj
+?matrix4x3_rotation_to_quaternion_internal@@YAXPBUreal_matrix4x3@@PAUreal_quaternion@@@Z = 0x00093080 observer.obj
 ?observer_postcheck@@YAXJ@Z = 0x00093360 observer.obj
 ?observer_predict_cluster@@YAXJ@Z = 0x000943B0 observer.obj
 _observer_maximum_accelerations = 0x006F52A8 observer.obj size:0x14
 ?sine_region_angle@?2??observer_check_penetration@@YAXPATreal_point3d@@PBTreal_vector3d@@1PAMM@Z@4MB = 0x006F597C observer.obj size:0x4
 _observer_parameter_real_counts = 0x007DA2F4 observer.obj size:0xA
 _observer_parameter_derivative_real_counts = 0x007DA300 observer.obj size:0xA
-?next_field@?6??observer_matrix4x3_rotation_to_quaternion@@YAXPBUreal_matrix4x3@@PAUreal_quaternion@@@Z@4PAFA = 0x007DA30C observer.obj size:0x6
+?next_field@?6??matrix4x3_rotation_to_quaternion_internal@@YAXPBUreal_matrix4x3@@PAUreal_quaternion@@@Z@4PAFA = 0x007DA30C observer.obj size:0x6
 _observer_globals = 0x00ACAF98 observer.obj size:0xB94
 ?observer_meters@@3PAUstatus_line@@A = 0x00ACAB28 observer.obj size:0x470
 # players.obj
@@ -3464,7 +3464,7 @@ _animation2_general_indexing_list_search = 0x007F1BB8 animation_navigator.obj si
 ?squad_group_activate@@YAXJ@Z = 0x0029D4D0 squads.obj
 ?squad_clear_pursuit@@YAXJ@Z = 0x0029D500 squads.obj
 # unit_animation.obj
-?unit_animation_update_acceleration@@YAXJ@Z = 0x00172DC0 unit_animation.obj
+?unit_animation_test_for_acceleration_screens@@YAXJ@Z = 0x00172DC0 unit_animation.obj
 # game_engine_slayer.obj
 ?slayer_engine@@3Ugame_engine@@A = 0x00819058 game_engine_slayer.obj size:0x84
 
@@ -3684,7 +3684,7 @@ _k_profile_graph_seconds = 0x006EC29C profile_render.obj size:0x4
 # scenario.obj
 ?scenario_invalidate@@YAXXZ = 0x000707E0 scenario.obj
 ?interpolate_real_rgb_color@@YAXPATreal_rgb_color@@PBT1@M@Z = 0x00072950 scenario.obj
-?scenario_structure_lightmap_valid@@YA_NXZ = 0x000729F0 scenario.obj
+?scenario_lightmap_is_valid@@YA_NXZ = 0x000729F0 scenario.obj
 ?scenario_tags_fixup@@YAXXZ = 0x00072B30 scenario.obj
 
 # scenario.obj
@@ -3742,8 +3742,8 @@ _texture_cache_block_start_time = 0x00B28BCC xbox_texture_cache.obj size:0x4
 _texture_cache_print_blocks = 0x00B28BED xbox_texture_cache.obj size:0x1
 ?last_warning_milliseconds@?1??texture_cache_report_stab@@YAXPAUbitmap_data@@@Z@4KA = 0x00B28C10 xbox_texture_cache.obj size:0x4
 ?texture_cache_debug_options@@3Utexture_cache_debug_options_definition@@A = 0x00B28BE4 xbox_texture_cache.obj size:0x8
-?guard_speak_post_combat@@YA_NJPAUguard_state_data@@@Z = 0x00305EA0 behavior_guard.obj
-?postcombat_speak@@YA_NJPAUguard_state_data@@@Z = 0x003012B0 behavior_postcombat.obj
+?action_guard_speak_post_combat@@YA_NJPAUguard_state_data@@@Z = 0x00305EA0 behavior_guard.obj
+?action_guard_speak_post_combat@@YA_NJPAUguard_state_data@@@Z = 0x003012B0 behavior_postcombat.obj
 ?patrol_choose_next_area@@YA_NJPAUpatrol_state_data@@@Z = 0x002FD080 behavior_patrol.obj
 # structure_runtime_decals.obj
 
@@ -4049,7 +4049,7 @@ _IDirect3DDevice8_End@4 = 0x000C9BB0 rasterizer_xbox_stencilshadow_draw.obj
 _IDirect3DSurface8_Release@4 = 0x000C9BC0 rasterizer_xbox_stencilshadow_draw.obj
 ?recursive_traverse_sector_bsp2d_node@@YAJJPBTreal_point2d@@PBUpathfinding_data@@@Z = 0x002A3160 sector.obj
 ?environment_object_get_object_ref_index@@YAFJ@Z = 0x002A3410 sector.obj
-?pathfinding_object_reference_get_bsp@@YAPAUenvironment_object_bsp_reference@@PAUpathfinding_object_reference@@K@Z = 0x002A3460 sector.obj
+?pathfinding_object_ref_find_bsp_ref@@YAPAUenvironment_object_bsp_reference@@PAUpathfinding_object_reference@@K@Z = 0x002A3460 sector.obj
 
 # path_obstacles.obj
 ?colors@?1??render_debug_obstacles@@YAXPBUobstacles@@M@Z@4PATreal_argb_color@@A = 0x00817BA0 path_obstacles.obj size:0x800
@@ -4071,8 +4071,8 @@ _debug_obstacles = 0x00F94B50 path_obstacle_avoidance.obj size:0xC08
 _debug_path = 0x00F93618 path_obstacle_avoidance.obj size:0x1534
 ?debug_obstacle_path_start_point@@3Treal_point3d@@A = 0x00F95774 path_obstacle_avoidance.obj size:0xC
 ?debug_obstacle_path_goal_point@@3Treal_point3d@@A = 0x00F95764 path_obstacle_avoidance.obj size:0xC
-?sign_out_confirmed@@YAXXZ = 0x00312F10 controller_signout_process.obj
-?sign_out_cancelled@@YAXXZ = 0x00313010 controller_signout_process.obj
+?main_menu_xbox_live_account_signout_confirmed@@YAXXZ = 0x00312F10 controller_signout_process.obj
+?main_menu_xbox_live_account_signout_cancelled@@YAXXZ = 0x00313010 controller_signout_process.obj
 _g_waiting_for_confirmation = 0x00FAA098 controller_signout_process.obj size:0x1
 ?render_build_submission_parameters_from_object@@YAXJPAUs_render_submission_parameters@@@Z = 0x0012DBE0 render_objects.obj
 ?render_submit_visible_object@@YAXJ@Z = 0x0012E0E0 render_objects.obj
@@ -4148,7 +4148,7 @@ _k_default_lod_distances = 0x00707200 render_lod.obj size:0x18
 ?font_load_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x00046DD0 font_group.obj
 ?font_character_load_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000470C0 font_group.obj
 ?font_get_header_internal@@YAPAUfont_header@@J@Z = 0x000478F0 font_group.obj
-?font_character_get_block_index@@YAJPAUfont_header@@Uutf32@@@Z = 0x00047F20 font_group.obj
+?font_character_get_key@@YAJPAUfont_header@@Uutf32@@@Z = 0x00047F20 font_group.obj
 ?font_header_get_internal_id@@YAJPAUfont_header@@@Z = 0x00048020 font_group.obj
 ?font_map_private_character@@YA?AUutf32@@PAUfont_header@@U1@@Z = 0x00048050 font_group.obj
 ?encode_pixel@@YAEE@Z = 0x000487D0 font_group.obj
@@ -4249,13 +4249,13 @@ _profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F
 
 # rasterizer_lights.obj
 ?rasterizer_build_light_constants@@YAXPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBTreal_rgb_color@@3MMPAJPAUrasterizer_light_constants@@@Z = 0x000D0F40 rasterizer_lights.obj
-?biped_state_allows_mode_inverse_kinematics@@YA_NW4string_id@@@Z = 0x0017BD90 bipeds.obj
-?biped_allows_weapon_inverse_kinematics@@YA_NJ@Z = 0x0017BE10 bipeds.obj
-?biped_find_surface@@YA_NJMPBTreal_vector3d@@PATreal_point3d@@PAT1@PAJ3PAK@Z = 0x0017D020 bipeds.obj
+?unit_animation_vehicle_ik@@YA_NW4string_id@@@Z = 0x0017BD90 bipeds.obj
+?biped_animation_weapon_ik@@YA_NJ@Z = 0x0017BE10 bipeds.obj
+?biped_find_ground_surface@@YA_NJMPBTreal_vector3d@@PATreal_point3d@@PAT1@PAJ3PAK@Z = 0x0017D020 bipeds.obj
 ?biped_verify_object_vectors@@YAXJPBD@Z = 0x0017DC90 bipeds.obj
 ?biped_update_turning@@YAXJPAUunit_animation_update_data@@@Z = 0x0017DE70 bipeds.obj
 ?biped_update_moving@@YAXJPAUunit_animation_update_data@@@Z = 0x0017E720 bipeds.obj
-?biped_get_sprint_speed_scale@@YAMJPAUbiped_datum@@@Z = 0x00180160 bipeds.obj
+?biped_sprint_scale@@YAMJPAUbiped_datum@@@Z = 0x00180160 bipeds.obj
 ?biped_bumped_object@@YAXJJPBTreal_vector3d@@@Z = 0x001804E0 bipeds.obj
 ?biped_falling_danger@@YAXJ@Z = 0x00180670 bipeds.obj
 ?biped_vehicle_speech@@YAXJ@Z = 0x00180840 bipeds.obj
@@ -4272,7 +4272,7 @@ _profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F
 ?biped_update_physics@@YAXJPAUbiped_physics@@@Z = 0x00181E80 bipeds.obj
 ?biped_try_to_make_footsteps@@YAXJ@Z = 0x00184420 bipeds.obj
 ?biped_make_footstep@@YAXJFF@Z = 0x00184690 bipeds.obj
-?biped_find_nearby_support_surface@@YAXJ@Z = 0x00184870 bipeds.obj
+?biped_find_nearby_structure_surface@@YAXJ@Z = 0x00184870 bipeds.obj
 ?biped_snap_facing@@YAXJ@Z = 0x00184B90 bipeds.obj
 
 # bipeds.obj
@@ -4380,7 +4380,7 @@ _ai_clump_consider_object_section = 0x0080F138 clump.obj size:0x5F8
 ?debug_objects@@3_NA = 0x00D9A131 render_objects.obj size:0x1
 ?text_bounds_draw_character@@YAXPAUparse_string_state@@PAUfont_header@@PAUfont_character@@KKFFFFFFM@Z = 0x000621A0 draw_string.obj
 ?parse_string_new@@YA_NPAUparse_string_state@@PBGW4font_id@@FFPBTreal_argb_color@@PB_N3@Z = 0x000633B0 draw_string.obj
-?parse_unicode_string@@YAFPAUparse_string_state@@@Z = 0x000635A0 draw_string.obj
+?parse_string@@YAFPAUparse_string_state@@@Z = 0x000635A0 draw_string.obj
 ?draw_unicode_string_partial@@YAXP6AXPAUparse_string_state@@PAUfont_header@@PAUfont_character@@KKFFFFFFM@ZPATpoint2d@@PBTrectangle2d@@5KKPBGFFM@Z = 0x000639A0 draw_string.obj
 ?character_can_end_word@@YA_NG@Z = 0x00064310 draw_string.obj
 ?character_can_begin_word@@YA_NG@Z = 0x00064350 draw_string.obj
@@ -4405,8 +4405,8 @@ _g_debugger = 0x00F6FCDC havok.obj size:0x4
 _g_world = 0x00F6FCE0 havok.obj size:0x4
 _g_environment_bodies = 0x00F6FD08 havok.obj size:0xC
 _g_object_indices = 0x00F6FD14 havok.obj size:0xC
-?havok_build_environment_surface_list@@YAXXZ = 0x001B42F0 havok.obj
-?havok_build_environment_surface_mopp@@YAXXZ = 0x001B4B40 havok.obj
+?havok_build_environment_list@@YAXXZ = 0x001B42F0 havok.obj
+?havok_build_environment_mopp@@YAXXZ = 0x001B4B40 havok.obj
 ?havok_build_environment_bsp@@YAXXZ = 0x001B4E80 havok.obj
 ?looping_sound_controller_find@@YAJJ@Z = 0x0006D330 looping_sound_manager.obj
 ?looping_sound_new@@YAJJKJJPBUsound_source@@@Z = 0x0006D3B0 looping_sound_manager.obj
@@ -4429,8 +4429,8 @@ _sound_inaudible_fade_back_in_time = 0x006EF188 looping_sound_manager.obj size:0
 ?render_model_get_markers_by_group_index@@YAJJJPBDPBJJPBUreal_matrix4x3@@_NPAUobject_marker@@J@Z = 0x001B75C0 render_models.obj
 ?model_skinning_matrix_from_real_matrix4x3@@YAXPAUs_model_skinning_matrix@@PBUreal_matrix4x3@@@Z = 0x000DBE30 model_skinning.obj
 ?real_matrix4x3_from_model_skinning_matrix@@YAXPAUreal_matrix4x3@@PBUs_model_skinning_matrix@@@Z = 0x000DBFB0 model_skinning.obj
-?encode_token@@YAJPAGPAE1PAXPAJ3_N@Z = 0x002E3170 data_encode.obj
-?encoding_get_size@@YAJPAGPAJ@Z = 0x002E3610 data_encode.obj
+?encode_next_element_recursive@@YAJPAGPAE1PAXPAJ3_N@Z = 0x002E3170 data_encode.obj
+?calculate_array_encoding_size@@YAJPAGPAJ@Z = 0x002E3610 data_encode.obj
 ?encode_byte@@YA_NPAE0PAXPAJ2@Z = 0x002E3830 data_encode.obj
 ?encode_word@@YA_NPAG0PAXPAJ2_N@Z = 0x002E3880 data_encode.obj
 ?encode_dword@@YA_NPAK0PAXPAJ2_N@Z = 0x002E3900 data_encode.obj
@@ -4440,7 +4440,7 @@ _sound_inaudible_fade_back_in_time = 0x006EF188 looping_sound_manager.obj size:0
 ?encode_ascii_string@@YA_NPADPAEPAXGPAJ3@Z = 0x002E3D10 data_encode.obj
 ?encode_utf16_string@@YA_NPAG0PAXGPAJ2_N@Z = 0x002E3DE0 data_encode.obj
 ?encode_utf32_string@@YA_NPAK0PAXGPAJ2_N@Z = 0x002E3F10 data_encode.obj
-?decode_token@@YAJPAGPAE1PAXPAJ3_N@Z = 0x002E4070 data_encode.obj
+?decode_next_element_recursive@@YAJPAGPAE1PAXPAJ3_N@Z = 0x002E4070 data_encode.obj
 ?decode_byte@@YA_NPAE0PAXPAJ2@Z = 0x002E4510 data_encode.obj
 ?decode_word@@YA_NPAG0PAXPAJ2_N@Z = 0x002E4560 data_encode.obj
 ?decode_dword@@YA_NPAK0PAXPAJ2_N@Z = 0x002E45E0 data_encode.obj
@@ -4647,7 +4647,7 @@ _k_behavior_return_continue = 0x0081D698 behavior_uncover.obj size:0x4
 # actors.obj
 _global_movement_animation_states = 0x00713EB8 actors.obj size:0x18
 _ai_general_actor_update_section = 0x007F89D0 actors.obj size:0x5F8
-?flee_at_flee_position@@YA_NJPAUflee_state_data@@@Z = 0x003041C0 behavior_flee.obj
+?action_flee_at_flee_position@@YA_NJPAUflee_state_data@@@Z = 0x003041C0 behavior_flee.obj
 ?action_flee_current_position_exposed@@YA_NJPAUflee_state_data@@@Z = 0x00304360 behavior_flee.obj
 ?action_flee_find_flee_position@@YAXJ_NPAUflee_state_data@@@Z = 0x00304510 behavior_flee.obj
 
@@ -4655,7 +4655,7 @@ _ai_general_actor_update_section = 0x007F89D0 actors.obj size:0x5F8
 _k_behavior_return_none = 0x0081D6AC behavior_flee.obj size:0x4
 _k_behavior_return_continue = 0x0081D6B0 behavior_flee.obj size:0x4
 ?flee_condition_flags@@3JA = 0x0081D6B4 behavior_flee.obj size:0x4
-?charge_valid_melee_destination@@YA_NJPBTreal_point3d@@@Z = 0x00306F80 behavior_charge.obj
+?action_charge_valid_melee_destination@@YA_NJPBTreal_point3d@@@Z = 0x00306F80 behavior_charge.obj
 
 # behavior_charge.obj
 _k_behavior_return_none = 0x0081D700 behavior_charge.obj size:0x4
@@ -4831,7 +4831,7 @@ _IDirect3DDevice8_SetVertexData4f@24 = 0x0027E160 rasterizer_xbox_environment.ob
 # rasterizer_xbox_environment.obj
 ?below_fog_plane_warning_count@?FB@??environment_fog_begin@@YAXXZ@4FA = 0x00F9EEA4 rasterizer_xbox_environment.obj size:0x2
 # units.obj, last part
-?unit_get_seat_name@@YA?AW4string_id@@J@Z = 0x00089F10 units.obj
+?unit_get_seat_label@@YA?AW4string_id@@J@Z = 0x00089F10 units.obj
 ?unit_add_initial_weapons@@YAXJ@Z = 0x0008A480 units.obj
 ?unit_create_starting_weapon@@YAJJPBUstarting_weapon_info@@@Z = 0x0008AD90 units.obj
 ?unit_first_free_weapon_index@@YAFJ@Z = 0x0008B130 units.obj
@@ -4850,7 +4850,7 @@ _actor_died_section = 0x007F83D8 actors.obj size:0x5F8
 ?actor_data@@3PAUs_data_array@@A = 0x0135DA2C actors.obj size:0x4
 ?game_sound_impulse_new_internal@@YAJJPAUsound_source@@JP6A_NJPBX0@ZP6AXJ1JJPBUsound_permutation@@M@Z1F@Z = 0x000757E0 game_sound.obj
 ?update_potentially_audible_looping_sound@@YAXJPBUlocation@@@Z = 0x00075FE0 game_sound.obj
-?object_impulse_sound_notify@@YAXJPBXJJPBUsound_permutation@@M@Z = 0x00076710 game_sound.obj
+?update_object_impulse_sound@@YAXJPBXJJPBUsound_permutation@@M@Z = 0x00076710 game_sound.obj
 ?compute_combined_pas@@YAXXZ = 0x00076800 game_sound.obj
 ?location_potentially_audible@@YA_NPBUlocation@@@Z = 0x00076990 game_sound.obj
 ?scripted_looping_sound_reset_internal@@YAXJJ@Z = 0x00076F50 game_sound.obj
@@ -5042,11 +5042,11 @@ _global_post_evaluator_table = 0x0075DB30 actor_firing_position.obj size:0x30
 _unit_globals = 0x00ACAB04 units.obj size:0x4
 ?unit_verify_vectors@@YAXJPBD@Z = 0x0007F9F0 units.obj
 ?unit_vectors_are_valid@@YA_NJ@Z = 0x0007FF20 units.obj
-?unit_should_clip_aiming_vector@@YA_NJ@Z = 0x00080090 units.obj
-?unit_in_third_person_on_enter_seat@@YA_NJ@Z = 0x000800E0 units.obj
+?unit_should_clip_to_aiming_bounds@@YA_NJ@Z = 0x00080090 units.obj
+?unit_in_third_person_seat@@YA_NJ@Z = 0x000800E0 units.obj
 ?unit_euler_axis_buildplan@@YAXMMMMPAUeuler_axis_plan@@@Z = 0x00082920 units.obj
 ?unit_euler_axis_couple@@YAXPAUeuler_axis_plan@@0MM@Z = 0x000832D0 units.obj
-?unit_has_animation_mode@@YA_NJW4string_id@@@Z = 0x00083900 units.obj
+?unit_test_seat@@YA_NJW4string_id@@@Z = 0x00083900 units.obj
 
 # units.obj
 ?magic_base_animation_seat_index@@3FA = 0x007D8B04 units.obj size:0x4
@@ -5056,8 +5056,8 @@ _unit_update_section = 0x007D8B10 units.obj size:0x5F8
 # units.obj
 ?last_time@?BJI@??unit_update@@YA_NJ@Z@4JA = 0x007D8B08 units.obj size:0x4
 ?unit_integrated_night_vision_is_active@@YA_NJ@Z = 0x00084500 units.obj
-?unit_ping_animation@@YAXJ_N0000MFPATreal_vector2d@@@Z = 0x000852E0 units.obj
-?unit_set_damage_animation@@YAXJW4string_id@@JJJ@Z = 0x00085A40 units.obj
+?unit_animation_ping_or_kill@@YAXJ_N0000MFPATreal_vector2d@@@Z = 0x000852E0 units.obj
+?unit_set_ping_or_kill_impulse@@YAXJW4string_id@@JJJ@Z = 0x00085A40 units.obj
 
 # units.obj
 _unit_damage_aftermath_section = 0x007D9700 units.obj size:0x5F8
@@ -5118,10 +5118,10 @@ _k_behavior_return_continue = 0x0081D614 behavior_vehicle.obj size:0x4
 ?vehicle_get_driver_seat@@YAFJ@Z = 0x002FE9C0 behavior_vehicle.obj
 ?friendly_vehicle@@YA_NJJ@Z = 0x002FEA60 behavior_vehicle.obj
 ?vehicle_seats_available@@YA_NJJ@Z = 0x002FEB90 behavior_vehicle.obj
-?vehicle_desirable@@YA_NJJ_NMM0@Z = 0x002FFDB0 behavior_vehicle.obj
-?vehicle_evaluate_seat@@YA_NJPAUjoint_state_datum@@F_NPATreal_point3d@@PATreal_vector3d@@2PAMPA_N55@Z = 0x002FFEB0 behavior_vehicle.obj
-?vehicle_find_destination@@YA_NJJPATreal_point3d@@PATreal_vector3d@@0PA_N0PAJ@Z = 0x00300210 behavior_vehicle.obj
-?vehicle_find_impromptu_seat@@YAFJPAUjoint_state_datum@@PATreal_point3d@@PATreal_vector3d@@1PAF@Z = 0x00300790 behavior_vehicle.obj
+?action_vehicle_desirable@@YA_NJJ_NMM0@Z = 0x002FFDB0 behavior_vehicle.obj
+?action_vehicle_evaluate_seat@@YA_NJPAUjoint_state_datum@@F_NPATreal_point3d@@PATreal_vector3d@@2PAMPA_N55@Z = 0x002FFEB0 behavior_vehicle.obj
+?action_vehicle_find_destination@@YA_NJJPATreal_point3d@@PATreal_vector3d@@0PA_N0PAJ@Z = 0x00300210 behavior_vehicle.obj
+?action_vehicle_find_impromptu_seat@@YAFJPAUjoint_state_datum@@PATreal_point3d@@PATreal_vector3d@@1PAF@Z = 0x00300790 behavior_vehicle.obj
 ?lights_globals@@3U__unnamed@@A = 0x00E8AC20 object_lights.obj size:0x8
 
 # object_lights.obj
@@ -5133,7 +5133,7 @@ _k_behavior_return_continue = 0x0081D614 behavior_vehicle.obj size:0x4
 ?light_update_state@@YAXJ@Z = 0x0013FBD0 object_lights.obj
 ?light_submit_lens_flares@@YAXJ@Z = 0x00142B60 object_lights.obj
 ?cluster_submit_lens_flares@@YAXJ@Z = 0x00143100 object_lights.obj
-?find_lights_for_object_in_cluster@@YAXJJPBTreal_point3d@@MPAJPAM21J@Z = 0x00145330 object_lights.obj
+?find_point_lights_for_object_in_cluster@@YAXJJPBTreal_point3d@@MPAJPAM21J@Z = 0x00145330 object_lights.obj
 ?light_attenuation@@YAMMM@Z = 0x00145560 object_lights.obj
 ?brighten_real_rgb_color@@YAXPATreal_rgb_color@@M@Z = 0x00145E90 object_lights.obj
 ?light_update_bounding_sphere@@YAXJ@Z = 0x00145F90 object_lights.obj

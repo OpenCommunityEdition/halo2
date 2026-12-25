@@ -11,8 +11,8 @@
 
 /* ---------- prototypes */
 
-static long encode_token(word *encoding, byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static long encoding_get_size(word *encoding, long *size);
+static long encode_next_element_recursive(word *encoding, byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static long calculate_array_encoding_size(word *encoding, long *size);
 static bool encode_byte(byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written);
 static bool encode_word(word *source, word *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
 static bool encode_dword(dword *source, dword *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
@@ -22,7 +22,7 @@ static bool encode_double(double *source, double *destination, void *source_end,
 static bool encode_ascii_string(char *source, byte *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written);
 static bool encode_utf16_string(word *source, word *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
 static bool encode_utf32_string(dword *source, dword *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
-static long decode_token(word *encoding, byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static long decode_next_element_recursive(word *encoding, byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
 static bool decode_byte(byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written);
 static bool decode_word(word *source, word *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
 static bool decode_dword(dword *source, dword *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
@@ -56,7 +56,7 @@ bool data_encode(void *structure, long structure_size, word *encoding, void *enc
 		{
 			long bytes_read;
 			long bytes_written;
-			long tokens_consumed = encode_token(encoding, source_cursor, destination_cursor, source_end, &bytes_read, &bytes_written, byte_swap);
+			long tokens_consumed = encode_next_element_recursive(encoding, source_cursor, destination_cursor, source_end, &bytes_read, &bytes_written, byte_swap);
 
 			if (tokens_consumed > 0)
 			{
@@ -114,7 +114,7 @@ bool data_decode(void *structure, long structure_size, word *encoding, void *enc
 		{
 			long bytes_read;
 			long bytes_written;
-			long tokens_consumed = decode_token(encoding, source_cursor, destination_cursor, destination_end_position, &bytes_read, &bytes_written, byte_swap);
+			long tokens_consumed = decode_next_element_recursive(encoding, source_cursor, destination_cursor, destination_end_position, &bytes_read, &bytes_written, byte_swap);
 
 			if (tokens_consumed > 0)
 			{
@@ -149,7 +149,7 @@ bool data_decode(void *structure, long structure_size, word *encoding, void *enc
 
 /* ---------- private code */
 
-static long encode_token(word *encoding, byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static long encode_next_element_recursive(word *encoding, byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	long result;
 
@@ -239,7 +239,7 @@ static long encode_token(word *encoding, byte *source, byte *destination, void *
 
 				for (array_encoding = encoding; *array_encoding != _encode_end; array_encoding += token_count)
 				{
-					token_count = encode_token(array_encoding, source, destination, source_end, &member_bytes_read, &member_bytes_written, byte_swap);
+					token_count = encode_next_element_recursive(array_encoding, source, destination, source_end, &member_bytes_read, &member_bytes_written, byte_swap);
 
 					if (token_count > 0)
 					{
@@ -260,7 +260,7 @@ static long encode_token(word *encoding, byte *source, byte *destination, void *
 			{
 				long element_size;
 
-				result += encoding_get_size(encoding, &element_size);
+				result += calculate_array_encoding_size(encoding, &element_size);
 				*bytes_read += maximum_element_count * element_size;
 			}
 		}
@@ -277,7 +277,7 @@ static long encode_token(word *encoding, byte *source, byte *destination, void *
 	return result;
 }
 
-static long encoding_get_size(word *encoding, long *size)
+static long calculate_array_encoding_size(word *encoding, long *size)
 {
 	long token_count;
 	word *first_encoding;
@@ -594,7 +594,7 @@ static bool encode_utf32_string(dword *source, dword *destination, void *source_
 	return result;
 }
 
-static long decode_token(word *encoding, byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static long decode_next_element_recursive(word *encoding, byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	long result;
 
@@ -684,7 +684,7 @@ static long decode_token(word *encoding, byte *source, byte *destination, void *
 
 				for (array_encoding = encoding; *array_encoding != _encode_end; array_encoding += token_count)
 				{
-					token_count = decode_token(array_encoding, source, destination, destination_end, &member_bytes_read, &member_bytes_written, byte_swap);
+					token_count = decode_next_element_recursive(array_encoding, source, destination, destination_end, &member_bytes_read, &member_bytes_written, byte_swap);
 
 					if (token_count > 0)
 					{
@@ -705,7 +705,7 @@ static long decode_token(word *encoding, byte *source, byte *destination, void *
 			{
 				long element_size;
 
-				result += encoding_get_size(encoding, &element_size);
+				result += calculate_array_encoding_size(encoding, &element_size);
 				*bytes_written += maximum_element_count * element_size;
 			}
 		}

@@ -50,7 +50,7 @@ struct s_text_bounds_globals
 static void text_bounds_draw_character(parse_string_state *parse_state, font_header *font_header, font_character *character, unsigned long color, unsigned long shadow_color, short x0, short y0, short x, short y, short dx, short dy, real scale);
 static font_id font_get_style(font_id font, short style);
 static bool parse_string_new(parse_string_state *state, wchar_t const *string, font_id font, short style, short justification, real_argb_color const *color, bool const *has_shadow_color, real_argb_color const *shadow_color);
-static short parse_unicode_string(parse_string_state *state);
+static short parse_string(parse_string_state *state);
 static void draw_unicode_string_partial(draw_character_proc draw_character, point2d *cursor, rectangle2d const *bounds, rectangle2d const *clip, unsigned long color, unsigned long shadow_color, wchar_t const *string, short string_index, short string_length, real scale);
 static bool parse_string_state_recache_font_header(parse_string_state *parse_state);
 static bool character_can_end_word(wchar_t character);
@@ -320,7 +320,7 @@ void draw_unicode_string(draw_character_proc draw_character, rectangle2d const *
 			{
 				bool wrap = false;
 
-				parse_unicode_string(&parse_state);
+				parse_string(&parse_state);
 				if (parse_state.result == _parsed_end_of_word || parse_state.result == _parsed_character)
 				{
 					font_character *character = font_character_load(parse_state.font_header, parse_state.character);
@@ -454,7 +454,7 @@ static bool parse_string_new(parse_string_state *state, wchar_t const *string, f
 	return parse_string_state_recache_font_header(state);
 }
 
-static short parse_unicode_string(parse_string_state *state)
+static short parse_string(parse_string_state *state)
 {
 	short result = NONE;
 	wchar_t character;
@@ -615,7 +615,7 @@ static void draw_unicode_string_partial(draw_character_proc draw_character, poin
 			{
 				font_character *character;
 
-				parse_unicode_string(&parse_state);
+				parse_string(&parse_state);
 
 				if (parse_state.character.character == _unicode_end_of_string)
 				{

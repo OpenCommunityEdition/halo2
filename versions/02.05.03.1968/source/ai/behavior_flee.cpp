@@ -33,7 +33,7 @@ enum
 
 /* ---------- prototypes */
 
-static bool flee_at_flee_position(long actor_index, flee_state_data *state_data);
+static bool action_flee_at_flee_position(long actor_index, flee_state_data *state_data);
 static bool action_flee_current_position_exposed(long actor_index, flee_state_data *flee_state_data);
 static void action_flee_find_flee_position(long actor_index, bool currently_fleeing, flee_state_data *flee_state_data);
 
@@ -225,7 +225,7 @@ bool behavior_flee_perform(long actor_index, behavior_state *state)
 				state_data->flee_firing_position_index = FP_REF_NONE;
 				state_data->find_new_flee_position = true;
 			}
-			else if (flee_at_flee_position(actor_index, state_data))
+			else if (action_flee_at_flee_position(actor_index, state_data))
 			{
 				match_assert(THIS_FILE, 269, !fp_ref_equals(actor->firing_positions.current_position_index, FP_REF_NONE));
 
@@ -486,7 +486,7 @@ short behavior_flee_next(long actor_index, behavior_state *data, behavior_state 
 
 /* ---------- private code */
 
-static bool flee_at_flee_position(long actor_index, flee_state_data *state_data)
+static bool action_flee_at_flee_position(long actor_index, flee_state_data *state_data)
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool at_position = false;

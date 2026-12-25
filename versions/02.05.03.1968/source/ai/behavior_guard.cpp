@@ -18,7 +18,7 @@
 
 /* ---------- prototypes */
 
-static bool guard_speak_post_combat(long actor_index, guard_state_data *state_data);
+static bool action_guard_speak_post_combat(long actor_index, guard_state_data *state_data);
 
 /* ---------- globals */
 
@@ -118,7 +118,7 @@ void behavior_guard_update(long actor_index, behavior_state *data)
 				{
 					if (state_data->post_combat)
 					{
-						guard_speak_post_combat(actor_index, state_data);
+						action_guard_speak_post_combat(actor_index, state_data);
 						state_data->post_combat = false;
 						state_data->post_combat_shooting = false;
 						state_data->guard_look_prop_index = NONE;
@@ -200,7 +200,7 @@ void behavior_guard_update(long actor_index, behavior_state *data)
 	}
 }
 
-static bool guard_speak_post_combat(long actor_index, guard_state_data *state_data)
+static bool action_guard_speak_post_combat(long actor_index, guard_state_data *state_data)
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool result = false;

@@ -16,7 +16,7 @@
 
 /* ---------- prototypes */
 
-static void unit_animation_update_acceleration(long unit_index);
+static void unit_animation_test_for_acceleration_screens(long unit_index);
 
 /* ---------- code */
 
@@ -246,12 +246,12 @@ bool unit_animation_set_seat(long unit_index, string_id new_seat, bool use_defau
 		}
 	}
 
-	unit_animation_update_acceleration(unit_index);
+	unit_animation_test_for_acceleration_screens(unit_index);
 
 	return result;
 }
 
-static void unit_animation_update_acceleration(long unit_index)
+static void unit_animation_test_for_acceleration_screens(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
 
@@ -321,7 +321,7 @@ bool unit_animation_set_state(long unit_index, string_id new_state)
 		}
 	}
 
-	unit_animation_update_acceleration(unit_index);
+	unit_animation_test_for_acceleration_screens(unit_index);
 
 	return result;
 }

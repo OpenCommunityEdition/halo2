@@ -49,7 +49,7 @@ struct mutex
 
 static unsigned char take_internal_mutex(void);
 static unsigned char release_mutex_handle(HANDLE handle);
-static unsigned int __stdcall thread_entry_point(void *parameter);
+static unsigned int __stdcall win32_thread_function_wrapper(void *parameter);
 static unsigned char thread_reference_valid(thread *thread_reference);
 static unsigned char mutex_reference_valid(mutex *mutex_reference);
 
@@ -95,7 +95,7 @@ thread *create_thread(long (*function)(void *), void *function_input, unsigned l
 			{
 				threads[index].function = function;
 				threads[index].function_input = function_input;
-				threads[index].handle = (HANDLE)_beginthreadex(NULL, THREAD_STACK_SIZE, thread_entry_point, &threads[index], CREATE_SUSPENDED, &threads[index].id);
+				threads[index].handle = (HANDLE)_beginthreadex(NULL, THREAD_STACK_SIZE, win32_thread_function_wrapper, &threads[index], CREATE_SUSPENDED, &threads[index].id);
 
 				if (threads[index].handle)
 				{
@@ -345,7 +345,7 @@ static unsigned char release_mutex_handle(HANDLE handle)
 	return success;
 }
 
-static unsigned int __stdcall thread_entry_point(void *parameter)
+static unsigned int __stdcall win32_thread_function_wrapper(void *parameter)
 {
 	thread *caller_data = (thread *)parameter;
 

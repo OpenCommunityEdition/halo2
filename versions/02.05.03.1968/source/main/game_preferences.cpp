@@ -33,7 +33,7 @@ struct global_preferences_internals_type
 
 /* ---------- prototypes */
 
-static void global_preferences_initialize(void);
+static void global_preferences_init(void);
 static void global_preferences_create_default(global_preferences *preferences);
 
 /* ---------- globals */
@@ -45,12 +45,12 @@ bool global_preference_initialized = false;
 
 global_preferences *global_preferences_get(void)
 {
-	global_preferences_initialize();
+	global_preferences_init();
 
 	return &global_preferences_internals.current;
 }
 
-static void global_preferences_initialize(void)
+static void global_preferences_init(void)
 {
 	global_preferences_file file;
 	unsigned long crc;
@@ -107,7 +107,7 @@ static void global_preferences_create_default(global_preferences *preferences)
 
 void global_preferences_write(void)
 {
-	global_preferences_initialize();
+	global_preferences_init();
 
 	if (csmemcmp(&global_preferences_internals.current, &global_preferences_internals.writing.preferences, sizeof(global_preferences_internals.current)) == 0)
 	{

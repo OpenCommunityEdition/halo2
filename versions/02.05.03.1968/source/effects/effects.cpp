@@ -119,7 +119,7 @@ typedef short (*t_get_markers_by_string_id)(long object_index, string_id name, o
 /* ---------- prototypes */
 
 static bool effects_object_is_corpse(long object_index);
-static void effect_dispose(long effect_index);
+static void effect_destroy(long effect_index);
 static real effect_scale(effect_datum const *effect, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index);
 static unsigned long *effect_get_random_seed(long effect_definition_index);
 static real effect_real_random_range(unsigned long *seed, effect_datum const *effect, real lower_bound, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short first_bit_index);
@@ -139,7 +139,7 @@ static void effect_generate_particles(effect_datum *effect);
 static void effect_generate_parts(effect_datum *effect);
 static void effect_generate_part(effect_datum const *effect, effect_part_definition const *part_definition, effect_location_datum *location, bool unattached, real_point3d const *world_point, real_vector3d const *world_forward, real_vector3d const *world_up, real scale);
 static void effect_generate_particle_systems(long effect_index);
-static void effect_disable_looping_particle_systems(effect_datum *effect);
+static void effect_disable_particle_systems(effect_datum *effect);
 static effect_location_datum *effect_location_get_next_instance(effect_datum const *effect, long *location_datum_index, short camera_mode);
 static real_matrix4x3 *effect_get_node_matrix(effect_datum *effect, short node_designator);
 static real effect_evaluate_function_integral(short function, real fraction);
@@ -478,7 +478,7 @@ bool effect_delete(long effect_index)
 	{
 		if (effect->first_particle_system_index == NONE)
 		{
-			effect_dispose(effect_index);
+			effect_destroy(effect_index);
 		}
 		else
 		{
@@ -506,7 +506,7 @@ bool effect_delete(long effect_index)
 	return result;
 }
 
-static void effect_dispose(long effect_index)
+static void effect_destroy(long effect_index)
 {
 	effect_datum *effect = effect_try_and_get(effect_index);
 
@@ -870,7 +870,7 @@ static void effect_set_event(long effect_index, short event_index)
 
 			if (event_index != effect->event_index)
 			{
-				effect_disable_looping_particle_systems(effect);
+				effect_disable_particle_systems(effect);
 			}
 
 			effect->event_index = event_index;
@@ -1185,7 +1185,7 @@ static void effect_update(long effect_index, real dt)
 
 	if (TEST_FLAG(effect->flags, _effect_deleted_bit) && effect->first_particle_system_index == NONE)
 	{
-		effect_dispose(effect_index);
+		effect_destroy(effect_index);
 		return;
 	}
 
@@ -1779,7 +1779,7 @@ static void effect_generate_particle_systems(long effect_index)
 	}
 }
 
-static void effect_disable_looping_particle_systems(effect_datum *effect)
+static void effect_disable_particle_systems(effect_datum *effect)
 {
 	long particle_system_index = effect->first_particle_system_index;
 

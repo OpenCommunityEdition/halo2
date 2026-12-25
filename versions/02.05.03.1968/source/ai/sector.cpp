@@ -52,7 +52,7 @@ struct sector_bsp2d_node
 
 static long recursive_traverse_sector_bsp2d_node(long ref, real_point2d const *point, pathfinding_data const *pf_data);
 static short environment_object_get_object_ref_index(long object_index);
-static environment_object_bsp_reference *pathfinding_object_reference_get_bsp(pathfinding_object_reference *object_ref, unsigned long bsp_reference);
+static environment_object_bsp_reference *pathfinding_object_ref_find_bsp_ref(pathfinding_object_reference *object_ref, unsigned long bsp_reference);
 
 /* ---------- code */
 
@@ -223,7 +223,7 @@ bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, lon
 		if (object_ref_index >= 0 && object_ref_index < pf_data->object_refs.count)
 		{
 			pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, pathfinding_object_reference);
-			environment_object_bsp_reference *bsp_ref = pathfinding_object_reference_get_bsp(object_ref, bsp_reference);
+			environment_object_bsp_reference *bsp_ref = pathfinding_object_ref_find_bsp_ref(object_ref, bsp_reference);
 
 			if (bsp_ref != NULL && surface_index >= 0 && surface_index < bsp_ref->bsp2d_refs.count)
 			{
@@ -250,7 +250,7 @@ static short environment_object_get_object_ref_index(long object_index)
 	return result;
 }
 
-static environment_object_bsp_reference *pathfinding_object_reference_get_bsp(pathfinding_object_reference *object_ref, unsigned long bsp_reference)
+static environment_object_bsp_reference *pathfinding_object_ref_find_bsp_ref(pathfinding_object_reference *object_ref, unsigned long bsp_reference)
 {
 	environment_object_bsp_reference *result = NULL;
 	long bsp_index;

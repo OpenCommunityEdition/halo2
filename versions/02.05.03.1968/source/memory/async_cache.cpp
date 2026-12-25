@@ -40,7 +40,7 @@ struct async_cache
 
 static word async_cache_private_block_get_age(async_cache *cache, async_cache_private_block *private_block);
 static word async_cache_time_difference(word time, word earlier_time);
-static void *async_cache_internal_load(async_cache *cache, long block_index, bool block, bool load);
+static void *async_cache_load_internal(async_cache *cache, long block_index, bool block, bool load);
 
 /* ---------- code */
 
@@ -183,12 +183,12 @@ async_cache_private_block *async_cache_private_block_get(async_cache *cache, voi
 
 void *async_cache_block_load(async_cache *cache, long block_index)
 {
-	void *result = async_cache_internal_load(cache, block_index, true, true);
+	void *result = async_cache_load_internal(cache, block_index, true, true);
 
 	return result;
 }
 
-static void *async_cache_internal_load(async_cache *cache, long block_index, bool block, bool load)
+static void *async_cache_load_internal(async_cache *cache, long block_index, bool block, bool load)
 {
 	void *result = NULL;
 
@@ -242,21 +242,21 @@ static void *async_cache_internal_load(async_cache *cache, long block_index, boo
 
 void *async_cache_block_precache(async_cache *cache, long block_index)
 {
-	void *result = async_cache_internal_load(cache, block_index, false, true);
+	void *result = async_cache_load_internal(cache, block_index, false, true);
 
 	return result;
 }
 
 void *async_cache_block_loaded(async_cache *cache, long block_index)
 {
-	void *result = async_cache_internal_load(cache, block_index, false, false);
+	void *result = async_cache_load_internal(cache, block_index, false, false);
 
 	return result;
 }
 
 void *async_cache_block_complete(async_cache *cache, long block_index)
 {
-	void *result = async_cache_internal_load(cache, block_index, true, false);
+	void *result = async_cache_load_internal(cache, block_index, true, false);
 
 	return result;
 }

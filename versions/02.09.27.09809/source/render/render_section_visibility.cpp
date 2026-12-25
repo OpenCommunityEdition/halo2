@@ -290,6 +290,7 @@ void render_section_visibility_create_section_render_primitives(e_collection_typ
 	{
 		s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
 
+#ifdef _XBOX
 		if (TEST_BIT(render_visible_section->flags, _render_visible_section_first_person_bit))
 		{
 			if (collection_type == _visibility_collection_type_camera)
@@ -301,7 +302,9 @@ void render_section_visibility_create_section_render_primitives(e_collection_typ
 				c_first_person_model_renderer::add_lit_section(render_visible_section);
 			}
 		}
-		else if (TEST_MASK(render_visible_section->flags, section_flags)
+		else
+#endif
+		if (TEST_MASK(render_visible_section->flags, section_flags)
 			&& render_visible_section->model_group_index == model_group_index
 			&& TEST_BIT(render_visible_section->flags, _render_visible_section_visible_bit)
 			&& render_visible_section->alpha > 0)
@@ -493,9 +496,13 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 		unsigned long *subpart_visibility_bitvector = render_visible_section->subpart_visible_bitvector;
 		long object_index = render_visible_section->extern_info->context;
 		long node_count;
-		real_matrix4x3 *node_matrices = object_get_node_matrices(object_index, &node_count);
 
 		match_assert(THIS_FILE, 556, subpart_visibility_bitvector);
+		match_assert(THIS_FILE, 557, object_index != NONE);
+
+		real_matrix4x3 *node_matrices = object_get_node_matrices(object_index, &node_count);
+
+		match_assert(THIS_FILE, 560, node_count==render_model->nodes.count);
 
 		for (long node_index = 0; node_index < node_count; node_index++)
 		{
@@ -513,6 +520,7 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 				real_point3d center;
 				bool fully_contained = false;
 
+				match_assert(THIS_FILE, 582, visibility->node_index>=0 && visibility->node_index<node_count);
 				matrix4x3_transform_point(&matrices[visibility->node_index], &visibility->position, &center);
 
 				if (visibility_region_test_sphere(region, region_cluster_index, &center, visibility->radius, &fully_contained))

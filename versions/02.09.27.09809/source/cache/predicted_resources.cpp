@@ -61,6 +61,7 @@ enum
 #ifdef TAG_BUILD
 static bool predicted_resources_should_predict_object_type(long type);
 #endif
+#ifdef _XBOX
 static bool predicted_resources_precache(tag_block *predicted_resources, short precache_mode);
 static bool predicted_resources_cluster_geometry_precache(long structure_bsp_index, long cluster_index);
 static bool predicted_resources_cluster_instanced_geometry_precache(long structure_bsp_index, long instance_index);
@@ -70,6 +71,7 @@ static bool predicted_resources_lightmap_geometry_object_bucket_precache(long li
 static bool predicted_resources_lightmap_geometry_instance_bucket_precache(long lightmap_index, long bucket_reference_index);
 static bool predicted_resources_render_model_geometry_precache(long render_model_index, short precache_mode);
 static bool predicted_resources_sound_precache(long sound_definition_index);
+#endif
 
 /* ---------- globals */
 
@@ -451,6 +453,7 @@ long hs_get_prediction_ticks_ahead(void)
 	return k_prediction_ticks_ahead;
 }
 
+#ifdef _XBOX
 void hs_predict_model_section(long render_model_index, long section_index)
 {
 	static long last_render_model_index = NONE;
@@ -815,6 +818,7 @@ static bool predicted_resources_sound_precache(long sound_definition_index)
 
 	return result;
 }
+#endif
 
 void predicted_resources_initialize(void)
 {

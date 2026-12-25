@@ -23,6 +23,8 @@
 #include "visibility/visibility_collection.h"
 #include "visibility/visibility_portal_traversal.h"
 
+#include <float.h>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\render\\render_visibility_collection.cpp"
@@ -36,7 +38,7 @@ struct s_render_visibility_collection_globals
 
 /* ---------- prototypes */
 
-static bool render_visibility_get_projection_depth_regions(visibility_projection const *projection, real *separation_distance);
+static bool render_visibility_get_projection_depth_regions(visibility_projection const *projection, real *separation);
 
 /* ---------- globals */
 
@@ -62,6 +64,7 @@ void render_visibility_camera_collection_compute(render_camera const *camera, lo
 
 		render_visibility_build_projection(camera, projection, camera_cluster_index, &visibility_projection);
 		depth_of_field_on = render_visibility_get_projection_depth_regions(&visibility_projection, &depth_of_field_region_separation_distance);
+		match_assert(THIS_FILE, 68, !_isnan(depth_of_field_region_separation_distance));
 		flags |= use_full_pvs ? FLAG(_visibility_collection_use_pvs_visibility_bit) : 0;
 		render_objects_cache_first_person_models();
 
@@ -274,17 +277,20 @@ void render_visibility_predict_resources_for_view(real_matrix4x3 const *view)
 
 /* ---------- private code */
 
-static bool render_visibility_get_projection_depth_regions(visibility_projection const *projection, real *separation_distance)
+static bool render_visibility_get_projection_depth_regions(visibility_projection const *projection, real *separation)
 {
 	rasterizer_screen_effect_parameters_OLD const *parameters = NULL;
 	bool depth_of_field_on;
+
+	match_assert(THIS_FILE, 327, separation);
+	match_assert(THIS_FILE, 328, projection);
 
 	parameters = rasterizer_screen_effect_get_cinematic_parameters(parameters);
 	depth_of_field_on = parameters && parameters->depth_of_field_enabled;
 
 	if (depth_of_field_on)
 	{
-		*separation_distance = parameters->depth_of_field_separation_distance - projection->near_distance;
+		*separation = parameters->depth_of_field_separation_distance - projection->near_distance;
 	}
 
 	return depth_of_field_on;

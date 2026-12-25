@@ -14,9 +14,6 @@
 #include "rasterizer/rasterizer_memory.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
-#ifndef _XBOX
-#include "rasterizer/dx8/rasterizer_dx8.h"
-#endif
 #include "render/render_debug.h"
 #include "render/render_prt.h"
 #include "scenario/scenario.h"
@@ -25,6 +22,10 @@
 #include "tag_files/tag_groups.h"
 
 #include "cseries/system_headers.h"
+
+#ifndef _XBOX
+#include "rasterizer/dx8/rasterizer_dx8.h"
+#endif
 
 /* ---------- constants */
 
@@ -44,9 +45,9 @@ enum
 
 enum
 {
-#ifdef _XBOX
 	_prt_bump_direction_register = -28,
 	_prt_constants_register = -27,
+#ifdef _XBOX
 	_prt_transforms_register = -26
 #else
 	_prt_transforms_register = 40
@@ -545,6 +546,8 @@ void c_prt_manager::compute_pca_new(real const *red, real const *green, real con
 
 	for (long cluster_index = 0; cluster_index < info->number_of_clusters; cluster_index++)
 	{
+		match_vassert(THIS_FILE, 566, info->sh_order==3, "info->m_sh_order== 3");
+
 		real mean_red = sh_dot_order3(&cluster_basis[cluster_index * cluster_size], red);
 		real mean_green = sh_dot_order3(&cluster_basis[cluster_index * cluster_size + channel_size], green);
 		real mean_blue = sh_dot_order3(&cluster_basis[cluster_index * cluster_size + 2 * channel_size], blue);
@@ -584,8 +587,9 @@ void c_prt_manager::set_constant_registers_new(prt_info const *info, long object
 		if (region_transform_count > 0)
 		{
 			long register_count = transform_size * region_transform_count / k_reals_per_vertex_register;
-#ifdef _XBOX
 			long transforms_register = _prt_transforms_register;
+
+#ifdef _XBOX
 			real_vector4d prt_constants;
 
 			prt_constants.i = 1.0f;
@@ -598,7 +602,7 @@ void c_prt_manager::set_constant_registers_new(prt_info const *info, long object
 			D3DDevice::SetVertexShaderConstant(_prt_constants_register, &prt_constants, 1);
 			D3DDevice::SetVertexShaderConstant(transforms_register, transforms, register_count);
 #else
-			IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, _prt_transforms_register, transforms, register_count);
+			IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, transforms_register, transforms, register_count);
 #endif
 		}
 	}

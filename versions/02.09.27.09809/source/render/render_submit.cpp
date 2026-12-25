@@ -93,9 +93,13 @@ static void render_submit_decorators(void);
 static void render_submit_object_attachments(short collection_type, c_visibility_collection *collection);
 static void render_submit_object_attachments_recurse(short collection_type, long object_index, unsigned long flags);
 static void render_submit_active_camo_groups(long section_flags);
+#ifdef _XBOX
 static void active_camo_group_render_callback_function(byte *user_data);
+#endif
 static void render_submit_hologram_groups(long section_flags);
+#ifdef _XBOX
 static void hologram_group_render_callback_function(byte *user_data);
+#endif
 
 /* ---------- globals */
 
@@ -506,7 +510,9 @@ static void render_submit_decorators(void)
 	if (render_decorators && render.split_screen_lod.draw_decorators)
 	{
 		scenario *scenario = global_scenario_get();
+#ifdef _XBOX
 		c_visibility_collection *collection = visibility_collection_get_global_camera_collection();
+#endif
 
 		for (long visible_cell_index = 0; visible_cell_index < c_decorator_placement_definition::get_visible_cell_count(); visible_cell_index++)
 		{
@@ -544,6 +550,7 @@ static void render_submit_decorators(void)
 
 									if (shader_index != NONE)
 									{
+#ifdef _XBOX
 										bool group_visible = true;
 										real_point3d group_position;
 										real radius;
@@ -584,6 +591,10 @@ static void render_submit_decorators(void)
 											render_debug_sphere(true, &group_position, radius, color);
 											render_debug_string_at_point(&text_position, string, color);
 										}
+
+#else
+										bool group_visible = true;
+#endif
 
 										if (group_visible)
 										{
@@ -768,6 +779,7 @@ static void render_submit_object_attachments_recurse(short collection_type, long
 
 static void render_submit_active_camo_groups(long section_flags)
 {
+#ifdef _XBOX
 	long active_camo_group_count = 0;
 	long model_group_count = render_section_visibility_get_model_group_count();
 	unsigned long processed_groups[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_model_groups)];
@@ -882,8 +894,10 @@ static void render_submit_active_camo_groups(long section_flags)
 			}
 		}
 	}
+#endif
 }
 
+#ifdef _XBOX
 static void active_camo_group_render_callback_function(byte *user_data)
 {
 	long model_group_index_count = user_data[0];
@@ -948,9 +962,11 @@ static void active_camo_group_render_callback_function(byte *user_data)
 	c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_visible)->clear_marker();
 	global_rasterizer_state.rendering_active_camo = false;
 }
+#endif
 
 static void render_submit_hologram_groups(long section_flags)
 {
+#ifdef _XBOX
 	long model_group_count = render_section_visibility_get_model_group_count();
 
 	for (long group_index = 0; group_index < model_group_count; group_index++)
@@ -978,8 +994,10 @@ static void render_submit_hologram_groups(long section_flags)
 			}
 		}
 	}
+#endif
 }
 
+#ifdef _XBOX
 static void hologram_group_render_callback_function(byte *user_data)
 {
 	s_hologram_group_user_data const *group_data = (s_hologram_group_user_data const *)user_data;
@@ -1011,6 +1029,7 @@ static void hologram_group_render_callback_function(byte *user_data)
 
 	c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_visible)->clear_marker();
 }
+#endif
 
 void render_submit_light_volume(
 	long object_index,

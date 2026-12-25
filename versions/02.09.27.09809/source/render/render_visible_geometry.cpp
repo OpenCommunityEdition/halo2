@@ -166,9 +166,6 @@ short render_visible_geometry_add_section(
 		{
 			maximum_section_usage = array_index + 100;
 			data_mine_insert_memory_usage("SECTION LIST", array_index);
-#ifdef DEBUG
-			error(_error_silent, "render section usage hit %d", array_index);
-#endif
 		}
 
 		section->flags = flags;
@@ -301,18 +298,6 @@ short render_visible_geometry_add_section(
 				sprintf(string, "Added %d, model %d, sec %d", array_index, section->geometry_index, section->section_index);
 				display_debug_string(string);
 			}
-
-#ifdef DEBUG
-			if (geometry_section)
-			{
-				render_part_info part_info;
-
-				for (long part_index = 0; part_index < geometry_section->parts.count; part_index++)
-				{
-					render_visible_geometry_get_geometry_section_part_info(array_index, part_index, section->region_index, &part_info);
-				}
-			}
-#endif
 		}
 		else
 		{

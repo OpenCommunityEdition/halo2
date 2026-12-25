@@ -134,10 +134,24 @@ public:
 /* ---------- prototypes */
 
 long hs_get_prediction_ticks_ahead(void);
+#ifdef _XBOX
 void hs_predict_model_section(long render_model_index, long section_index);
 void hs_predict_structure_section(short structure_bsp_index, long section_index, bool is_instance);
 void hs_predict_lightmap_bucket(short structure_bsp_index, long bucket_index);
 void hs_predict_bitmap(long bitmap_group_index, long bitmap_index);
+bool predicted_resources_precache_all(tag_block *predicted_resources);
+bool predicted_resources_precache_low(tag_block *predicted_resources);
+bool predicted_resources_precache_important(tag_block *predicted_resources);
+#else
+/* The other platforms predict nothing. */
+inline void hs_predict_model_section(long render_model_index, long section_index) {}
+inline void hs_predict_structure_section(short structure_bsp_index, long section_index, bool is_instance) {}
+inline void hs_predict_lightmap_bucket(short structure_bsp_index, long bucket_index) {}
+inline void hs_predict_bitmap(long bitmap_group_index, long bitmap_index) {}
+inline bool predicted_resources_precache_all(tag_block *predicted_resources) { return true; }
+inline bool predicted_resources_precache_low(tag_block *predicted_resources) { return true; }
+inline bool predicted_resources_precache_important(tag_block *predicted_resources) { return true; }
+#endif
 #ifdef TAG_BUILD
 void predicted_resources_clear(tag_block *predicted_resources);
 void predicted_resources_add_resource(tag_block *predicted_resources, short type, long tag_index, short resource_index);
@@ -150,16 +164,6 @@ void predicted_resources_add_resources_from_cluster(tag_block *predicted_resourc
 void predicted_resources_add_resources_from_effect_tag(tag_block *predicted_resources, long effect_index);
 void predicted_resources_add_resources_from_particle_tag(tag_block *predicted_resources, long particle_index);
 void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_resources, long weapon_index);
-#endif
-#ifdef _XBOX
-bool predicted_resources_precache_all(tag_block *predicted_resources);
-bool predicted_resources_precache_low(tag_block *predicted_resources);
-bool predicted_resources_precache_important(tag_block *predicted_resources);
-#else
-/* nothing is loaded ahead of time on Windows */
-inline bool predicted_resources_precache_all(tag_block *predicted_resources) { return true; }
-inline bool predicted_resources_precache_low(tag_block *predicted_resources) { return true; }
-inline bool predicted_resources_precache_important(tag_block *predicted_resources) { return true; }
 #endif
 void predicted_resources_initialize(void);
 void predicted_resources_dispose(void);

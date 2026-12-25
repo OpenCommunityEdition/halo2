@@ -200,8 +200,10 @@ void render_sky(void)
 		if (render_sky_globals.node_matrices_valid)
 		{
 			render_sky_modify_node_matrices(global_zero_vector3d, render_sky_globals.node_matrices, node_matrices, sky_model->nodes.count);
+#ifdef _XBOX
 			rasterizer_set_target((short)global_rasterizer_state.rasterizer_target, 0, true);
 			rasterizer_sky_draw(sky_definition->render_model.index, node_matrices);
+#endif
 		}
 	}
 
@@ -253,7 +255,9 @@ void render_sky_submit_lens_flares(void)
 
 				if (valid && render.fog.sky_fog_alpha < 1.0f)
 				{
+#ifdef _XBOX
 					rasterizer_shader_submit_initialize();
+#endif
 
 					point_from_line3d(&render.camera.position, &offset_vector, 1023.875f, &marker.matrix.origin);
 					negate_vector3d(&offset_vector, &marker.matrix.forward);

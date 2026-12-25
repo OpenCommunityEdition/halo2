@@ -122,7 +122,7 @@ static bool geometry_postprocess_precompress_raw_vertices(geometry_section *geom
 static bool geometry_postprocess_write_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_create_vertex_buffer(long tag_index, rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long vertex_count, long actual_vertex_offset, long default_vertex_offset);
 static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_section const *geometry, long first_vertex_index, long vertex_count, rasterizer_vertex_buffer *vertex_buffer);
-static void geometry_postprocess_get_point_skinning(geometry_point const *point, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX]);
+static void geometry_postprocess_get_point_skinning(long tag_index, geometry_point const *point, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX]);
 
 /* ---------- globals */
 
@@ -1211,7 +1211,6 @@ static bool geometry_postprocess_create_vertex_buffer(long tag_index, rasterizer
 
 static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_section const *geometry, long first_vertex_index, long vertex_count, rasterizer_vertex_buffer *vertex_buffer)
 {
-	bool success = false;
 	void *data = NULL;
 	long expected_buffer_size = 0;
 
@@ -1238,7 +1237,7 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 				byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 				real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 
-				geometry_postprocess_get_point_skinning(vertex, node_indices, node_weights);
+				geometry_postprocess_get_point_skinning(tag_index, vertex, node_indices, node_weights);
 
 				switch (rasterizer_vertex_get_type_from_declaration_index(vertex_buffer->type))
 				{
@@ -1535,14 +1534,15 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 			}
 
 			global_vertex_buffer_interface->vertex_buffer_unlock(vertex_buffer);
-			success = true;
+
+			return true;
 		}
 	}
 
-	return success;
+	return false;
 }
 
-static void geometry_postprocess_get_point_skinning(geometry_point const *point, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX])
+static void geometry_postprocess_get_point_skinning(long tag_index, geometry_point const *point, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX])
 {
 	if (point->adjusted_compound_node_index != NONE)
 	{

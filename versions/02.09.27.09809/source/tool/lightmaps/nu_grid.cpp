@@ -9,6 +9,9 @@ A grid of cells of different sizes that finds the first triangle a ray of the li
 /* this file finds the header beside it */
 #define LIGHTMAP_MEMORY_FILE "c:\\halo2\\source\\tool\\lightmaps\\lightmap_memory.h"
 
+/* and it was compiled with another version of it: only here deallocate looks at the pointer first */
+#define LIGHTMAP_MEMORY_TESTS_POINTER
+
 #include "cseries/allocation.h"
 #include "cseries/cseries.h"
 #include "cseries/debug_memory.h"
@@ -340,18 +343,20 @@ static real triangle_get_ray_distance(c_lightmap_mesh_triangle const *triangle, 
 {
 	if (triangle->m_last_ray_identifier != ray_test->identifier)
 	{
-		real direction_dot_normal = dot_product3d(&ray->direction, &triangle->m_plane.n);
+		real direction_dot_normal = dot_product3d(&triangle->m_plane.n, &ray->direction);
 		real plane_distance;
 
 		triangle->m_last_ray_identifier = ray_test->identifier;
 		if (direction_dot_normal < 0.000001f && direction_dot_normal > -0.000001f
-			|| (plane_distance = -triangle->m_plane.d - -dot_product3d((real_vector3d const *)&ray->position, &triangle->m_plane.n)) < 0.000001f && plane_distance > -0.000001f && direction_dot_normal > 0.0f)
+			|| (plane_distance = -triangle->m_plane.d - -dot_product3d(&triangle->m_plane.n, (real_vector3d const *)&ray->position)) < 0.000001f && plane_distance > -0.000001f && direction_dot_normal > 0.0f)
 		{
 			triangle->m_last_ray_distance = REAL_MAX;
 		}
 		else
 		{
-			triangle->m_last_ray_distance = plane_distance / -direction_dot_normal;
+			real denominator = -direction_dot_normal;
+
+			triangle->m_last_ray_distance = plane_distance / denominator;
 		}
 	}
 
@@ -425,7 +430,7 @@ void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) co
 	}
 }
 
-static inline bool triangle_side_is_negative(c_lightmap_mesh_triangle const *triangle, long side_index, s_nu_grid_ray_test const *ray_test)
+static __forceinline bool triangle_side_is_negative(c_lightmap_mesh_triangle const *triangle, long side_index, s_nu_grid_ray_test const *ray_test)
 {
 	real product = plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[side_index]);
 
@@ -552,7 +557,7 @@ bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 	return found;
 }
 
-inline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long **cell_index)
+__forceinline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long **cell_index)
 {
 	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(nug_designator)];
 	long entry_count = bucket->size();
@@ -1152,13 +1157,13 @@ long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
 			{
 				long middle_index = (last_index + first_index) >> 1;
 
-				if (point->n[dim_index] <= m_cell_planes[middle_index][dim_index])
+				if (point->n[dim_index] > m_cell_planes[middle_index][dim_index])
 				{
-					last_index = middle_index;
+					first_index = middle_index + 1;
 				}
 				else
 				{
-					first_index = middle_index + 1;
+					last_index = middle_index;
 				}
 			}
 			indices[dim_index] = PIN(first_index, 0, m_grid_dim[dim_index] - 1);

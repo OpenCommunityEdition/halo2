@@ -292,14 +292,15 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 {
 	s_nu_grid_ray current_ray = *ray;
 	long hit_count = 0;
+	bool finished;
+	bool result;
 
 	transmission->red = transmission->green = transmission->blue = 1.0f;
 
 	do
 	{
-		bool finished = true;
-		bool result = lightmap_test_ray(ray_origin, &current_ray, hit);
-
+		finished = true;
+		result = lightmap_test_ray(ray_origin, &current_ray, hit);
 		ray_origin = NULL;
 
 		if (result)
@@ -308,19 +309,22 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 
 			if (geometry)
 			{
-				c_lightmap_material const *material = &geometry->m_materials[geometry->m_mesh_triangles[hit->triangle_index].m_material_index];
+				c_lightmap_mesh_triangle const *triangle = &geometry->m_mesh_triangles[hit->triangle_index];
 				bool passes = false;
 
 				switch (hit->type)
 				{
 				case _nu_grid_hit_type_alpha_tested:
-					passes = !material->passes_alpha_test(&hit->texcoord);
+					if (!geometry->m_materials[triangle->m_material_index].passes_alpha_test(&hit->texcoord))
+					{
+						passes = true;
+					}
 					break;
 				case _nu_grid_hit_type_transparent:
 				{
 					real_linear_rgb_color material_transmission;
 
-					material->get_transmission(&hit->texcoord, &material_transmission);
+					geometry->m_materials[triangle->m_material_index].get_transmission(&hit->texcoord, &material_transmission);
 					transmission->red *= material_transmission.red;
 					transmission->green *= material_transmission.green;
 					transmission->blue *= material_transmission.blue;
@@ -347,23 +351,16 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 			}
 		}
 
-		hit_count++;
-
-		if (hit_count > k_maximum_transparent_hit_count)
+		if (++hit_count > k_maximum_transparent_hit_count)
 		{
-			break;
-		}
+			transmission->red = transmission->green = transmission->blue = 0.0f;
 
-		if (finished)
-		{
-			return result;
+			return false;
 		}
 	}
-	while (true);
+	while (!finished);
 
-	transmission->red = transmission->green = transmission->blue = 0.0f;
-
-	return false;
+	return result;
 }
 
 /* ---------- code: hits */
@@ -543,8 +540,6 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 	{
 		for (long theta_index = 0; theta_index < global_lightmap_control.monte_carlo_theta_sample_count; theta_index++)
 		{
-			real v = real_random_stratified(phi_index, global_lightmap_control.monte_carlo_phi_sample_count);
-			real u = real_random_stratified(theta_index, global_lightmap_control.monte_carlo_theta_sample_count);
 			real_euler_angles2d angles;
 			real_vector3d local_vector;
 			real_vector3d direction;
@@ -554,7 +549,7 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 			real_linear_rgb_color transmission;
 			bool found_hit;
 
-			unit_square_to_real_euler_angles2d(u, v, &angles);
+			unit_square_to_real_euler_angles2d(real_random_stratified(theta_index, global_lightmap_control.monte_carlo_theta_sample_count), real_random_stratified(phi_index, global_lightmap_control.monte_carlo_phi_sample_count), &angles);
 			vector3d_from_euler_angles2d(&local_vector, &angles);
 			local_vector.k = PIN(local_vector.k, 0.0f, 1.0f);
 			compute_basis_from_normal(normal, &basis);
@@ -581,9 +576,9 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 							real_rgb_radiance indirect_radiance;
 
 							proxy->get_indirect_illumination(&hit, &indirect_radiance);
-							sample_radiance.red = transmission.red * indirect_radiance.red;
-							sample_radiance.green = transmission.green * indirect_radiance.green;
-							sample_radiance.blue = transmission.blue * indirect_radiance.blue;
+							sample_radiance.red = indirect_radiance.red * transmission.red;
+							sample_radiance.green = indirect_radiance.green * transmission.green;
+							sample_radiance.blue = indirect_radiance.blue * transmission.blue;
 						}
 						else
 						{
@@ -645,20 +640,22 @@ bool compare_lights_by_luminance(long a, long b, void const *data)
 void build_light_transport_managers()
 {
 	real search_distance_scale = square_root(1.0f / global_lightmap_control.radiance_estimate_scale);
-	long manager_index = 0;
+	long manager_index;
 	long manager_count;
-	long manager_light_count = 0;
-	real maximum_luminance = 0.0f;
+	long manager_light_count;
+	real maximum_luminance;
 	long light_count;
-	long light_index;
 	c_light_transport_manager *manager;
 
 	qsort_4byte(&*global_lightmap_control.lights.begin(), global_lightmap_control.lights.size(), compare_lights_by_luminance, NULL);
 
+	manager_index = 0;
 	manager = match_new(THIS_FILE, 690, c_light_transport_manager)(manager_index++);
+	maximum_luminance = 0.0f;
+	manager_light_count = 0;
 	light_count = global_lightmap_control.lights.size();
 
-	for (light_index = 0; light_index < light_count; light_index++)
+	for (long light_index = 0; light_index < light_count; light_index++)
 	{
 		c_lightmap_light *light = global_lightmap_control.lights[light_index];
 		real power = light->m_power;
@@ -686,11 +683,10 @@ void build_light_transport_managers()
 	{
 		real fraction = 1.0f - (real)manager_index / MAX(manager_count - 1, 1);
 
-		manager = global_lightmap_control.light_transport_managers[manager_index];
-		manager->m_radiance_estimate_photon_count = global_lightmap_control.radiance_estimate_photon_count;
-		manager->m_radiance_estimate_minimum_photon_count = global_lightmap_control.radiance_estimate_minimum_photon_count;
-		manager->m_search_distance = (fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale;
-		manager->assign_photon_counts(global_lightmap_control.photon_count / manager_count);
+		global_lightmap_control.light_transport_managers[manager_index]->m_search_distance = (fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale;
+		global_lightmap_control.light_transport_managers[manager_index]->m_radiance_estimate_photon_count = global_lightmap_control.radiance_estimate_photon_count;
+		global_lightmap_control.light_transport_managers[manager_index]->m_radiance_estimate_minimum_photon_count = global_lightmap_control.radiance_estimate_minimum_photon_count;
+		global_lightmap_control.light_transport_managers[manager_index]->assign_photon_counts(global_lightmap_control.photon_count / manager_count);
 	}
 
 	error(_error_silent, "built %d light managers", global_lightmap_control.light_transport_managers.size());

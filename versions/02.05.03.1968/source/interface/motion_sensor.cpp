@@ -232,7 +232,7 @@ static void motion_sensor_update(void)
 	{
 		real_point3d positions[k_number_of_users] = { 0.0f };
 		short num_recorded_blips[k_number_of_users] = { 0 };
-		bool user_is_active[k_number_of_users] = { false };
+		bool user_active[k_number_of_users] = { false };
 		c_object_iterator<unit_datum> iterator;
 
 		for (user_index = 0; user_index < k_number_of_users; user_index++)
@@ -259,7 +259,7 @@ static void motion_sensor_update(void)
 				if (unit_index != NONE)
 				{
 					unit_get_camera_position(unit_index, &positions[user_index]);
-					user_is_active[user_index] = true;
+					user_active[user_index] = true;
 				}
 			}
 		}
@@ -272,13 +272,13 @@ static void motion_sensor_update(void)
 			if (should_track_object(object_index) && should_draw_object(object_index))
 			{
 				bool any_space = false;
-				real radius;
+				real dummy;
 				real_point3d object_center;
 
-				object_get_bounding_sphere(object_index, &object_center, &radius);
+				object_get_bounding_sphere(object_index, &object_center, &dummy);
 				for (user_index = 0; user_index < k_number_of_users; user_index++)
 				{
-					if (user_is_active[user_index] && num_recorded_blips[user_index] < MAX_BLIPS_ON_SCREEN)
+					if (user_active[user_index] && num_recorded_blips[user_index] < MAX_BLIPS_ON_SCREEN)
 					{
 						any_space = true;
 						object_center.z = positions[user_index].z;
@@ -348,15 +348,15 @@ static void motion_sensor_blip_set_type_and_size(long user_index, long unit_inde
 	else if (unit_try_and_get(unit_index))
 	{
 		unit_datum *unit = unit_get(unit_index);
-		unit_definition *definition = unit_definition_get(unit->definition_index);
-		short blip_type = definition->unit.blip_type;
+		unit_definition *unit_def = unit_definition_get(unit->definition_index);
+		short blip_size = unit_def->unit.blip_type;
 
-		if (blip_type < 0 || blip_type >= NUMBER_OF_HUD_BLIP_TYPES)
+		if (blip_size < 0 || blip_size >= NUMBER_OF_HUD_BLIP_TYPES)
 		{
-			blip_type = _hud_blip_type_medium;
+			blip_size = _hud_blip_type_medium;
 		}
 
-		size_type = (char)blip_type;
+		size_type = (char)blip_size;
 	}
 	else
 	{

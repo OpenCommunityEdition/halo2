@@ -14624,3 +14624,12 @@ _k_full_circle = 0x0089EF8C clusterpaint_tool_implementation.obj size:0x4
 _k_half_circle = 0x0089EF90 clusterpaint_tool_implementation.obj size:0x4
 _k_quarter_circle = 0x0089EF94 clusterpaint_tool_implementation.obj size:0x4
 _k_eighth_circle = 0x0089EF98 clusterpaint_tool_implementation.obj size:0x4
+# tag_information.obj
+??_R2field_information@@8 = 0x007E2B98 tag_information.obj size:0x5
+??_R2block_information@@8 = 0x007E2BDC tag_information.obj size:0x9
+??_R2tag_information@@8 = 0x007E2C24 tag_information.obj size:0x5
+__TI2PAD = 0x007E9F64 tag_information.obj size:0x10
+_field_type_names = 0x007FAFF8 tag_information.obj size:0xD4
+??_R0?AVtag_information@@@8 = 0x007FB114 tag_information.obj size:0x1E
+??_R0PAX@8 = 0x007FB134 tag_information.obj size:0xD
+??_R0PAD@8 = 0x007FB144 tag_information.obj size:0xD

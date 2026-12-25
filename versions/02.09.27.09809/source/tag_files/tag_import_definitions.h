@@ -24,7 +24,8 @@ struct tag_import_file
 {
 	char path[TAG_IMPORT_LONG_STRING_LENGTH];
 	char modification_date[TAG_IMPORT_STRING_LENGTH];
-	byte unused0[96];
+	s_file_last_modification_date file_date;
+	byte unused0[88];
 	long checksum;
 	long size;
 	tag_data zipped_data;

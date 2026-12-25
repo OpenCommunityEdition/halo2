@@ -83,7 +83,7 @@ static real get_maximum_error_increase(c_lightmap_vector<real> const *errors, c_
 static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, unsigned long *visited_vertices, long vertex_index, long pass);
 static void share_incident_lights(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights);
 static void fill_invalid_geometry_vertices(c_lightmap_intermediate_geometry const *geometry, c_vertex_radiances *radiances, c_vertex_incident_lights *incident_lights);
-static void compute_vertex_radiance(c_lightmap_proxy *proxy, c_lightmap_intermediate_geometry const *geometry, long material_index, real_point3d const *point, real_vector3d const *normal, long const *vertex_indices, real const *weights, real_rgb_radiance *radiance);
+static __forceinline void compute_vertex_radiance(c_lightmap_proxy *proxy, c_lightmap_intermediate_geometry const *geometry, long material_index, real_point3d const *point, real_vector3d const *normal, long const *vertex_indices, real const *weights, real_rgb_radiance *radiance);
 
 /* ---------- code */
 
@@ -1132,7 +1132,7 @@ void c_instanced_geometry_proxy::add_light_sample(real_vector3d const *incident_
 }
 
 /* The light at a point, for the vertices that it belongs to. Foliage gets light from its other side, too. */
-static void compute_vertex_radiance(c_lightmap_proxy *proxy, c_lightmap_intermediate_geometry const *geometry, long material_index, real_point3d const *point, real_vector3d const *normal, long const *vertex_indices, real const *weights, real_rgb_radiance *radiance)
+static __forceinline void compute_vertex_radiance(c_lightmap_proxy *proxy, c_lightmap_intermediate_geometry const *geometry, long material_index, real_point3d const *point, real_vector3d const *normal, long const *vertex_indices, real const *weights, real_rgb_radiance *radiance)
 {
 	real_point3d offset_point;
 	real_vector3d incident_direction;
@@ -1331,7 +1331,7 @@ static void fill_invalid_geometry_vertices(c_lightmap_intermediate_geometry cons
 	csmemset(valid_vertices, 0, sizeof(valid_vertices));
 	for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 	{
-		nearest_distances_squared[vertex_index] = 1000000.0f;
+		nearest_distances_squared[vertex_index] = 1048576.0f;
 		nearest_vertex_indices[vertex_index] = NONE;
 	}
 	for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
@@ -1768,7 +1768,7 @@ void c_structure_proxy::rasterize_render_model_sections(long *progress, long pro
 	global_lightmap_control.current_proxy = NULL;
 }
 
-static long get_lightmap_pixel_count(s_section_lightmap const *lightmap)
+static __forceinline long get_lightmap_pixel_count(s_section_lightmap const *lightmap)
 {
 	long reference_count = lightmap->m_chart_references.size();
 	long pixel_count = 0;

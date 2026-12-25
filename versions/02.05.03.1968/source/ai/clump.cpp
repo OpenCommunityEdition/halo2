@@ -1009,7 +1009,7 @@ void clump_new_prop_init(clump_datum *clump, prop_datum *prop)
 
 	prop->state.ally_status_changed = false;
 	prop->state.parent_object_index = NONE;
-	prop->state.pathfinding_data_valid = false;
+	prop->state.attached_unit_count = 0;
 	prop->state.dangerous_vehicle_driver = false;
 	prop->state.fighting = false;
 	prop->state.dead = false;

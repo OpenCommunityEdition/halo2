@@ -63,6 +63,7 @@
 #include "saved_games/game_state.h"
 #include "saved_games/game_state_allocation.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_definitions.h"
 #include "simulation/game_interface/simulation_game_action.h"
 #include "simulation/simulation.h"
 #include "tag_files/string_ids.h"
@@ -961,8 +962,8 @@ long actor_spawn_death_character(
 {
 	long actor_index = NONE;
 	long squad_index = NONE;
-	bool disposable = false;
 	unit_datum *unit = unit_get(unit_index);
+	bool disposable = false;
 	actor_starting_location_definition starting_location;
 	starting_location_new(&starting_location);
 	starting_location.position.point = *position;
@@ -1288,7 +1289,7 @@ void actor_handle_weapon_trade(
 	{
 		actor_say(_dialogue_weapon_trade_better, actor_index, player->unit_index, NONE, NULL);
 	}
-	else if (old_scariness > new_scariness)
+	else if (new_scariness < old_scariness)
 	{
 		actor_say(_dialogue_weapon_trade_worse, actor_index, player->unit_index, NONE, NULL);
 	}
@@ -2773,6 +2774,7 @@ static void actor_input_update(
 						{
 							actor->input.gunner = true;
 							actor->input.gunning_unit_index = gunned_unit_index;
+							match_assert(THIS_FILE, 3534, gunned_unit_index != NONE);
 						}
 					}
 				}

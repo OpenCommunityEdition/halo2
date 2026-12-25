@@ -31,7 +31,7 @@ class c_particle_model_importer
 public:
 	c_particle_model_importer(char const *jmi_path);
 
-	bool import_model(char const *directory, char const *name);
+	bool import_model(char const *directory, char const *name, char const *object_directory);
 
 	long get_tag_index(void) const
 	{
@@ -80,7 +80,7 @@ static void import_particle_model_from_jmi(char const *jmi_path)
 
 static bool import_particle_model_object(char const *directory, char const *name, char const *object_directory)
 {
-	return g_particle_model_importer->import_model(directory, name);
+	return g_particle_model_importer->import_model(directory, name, object_directory);
 }
 
 c_particle_model_importer::c_particle_model_importer(char const *jmi_path)
@@ -105,7 +105,7 @@ c_particle_model_importer::c_particle_model_importer(char const *jmi_path)
 	}
 }
 
-bool c_particle_model_importer::import_model(char const *directory, char const *name)
+bool c_particle_model_importer::import_model(char const *directory, char const *name, char const *object_directory)
 {
 	c_particle_model_definition *definition = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, m_tag_index);
 	string_id model_name = string_id_new(name);

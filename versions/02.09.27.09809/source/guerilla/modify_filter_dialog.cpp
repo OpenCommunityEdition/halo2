@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "modify_filter_dialog.cpp"
+#define THIS_FILE ".\\modify_filter_dialog.cpp"
 
 /* ---------- message map */
 
@@ -142,7 +142,7 @@ void modify_filter_dialog::OnAddFilter()
 
 	long new_item = filter_list.InsertItem(new_index, filters.back().name);
 
-	match_assert(THIS_FILE, 185, new_index==new_item);
+	match_assert(THIS_FILE, 184, new_index==new_item);
 
 	GotoDlgCtrl(&filter_list);
 	filter_list.EditLabel(new_item);
@@ -159,7 +159,7 @@ void modify_filter_dialog::OnDeleteFilter()
 			filters.erase(filters.begin() + index);
 			filter_list.DeleteItem(index);
 
-			match_assert(THIS_FILE, 201, filters.size()==filter_list.GetItemCount());
+			match_assert(THIS_FILE, 200, filters.size()==filter_list.GetItemCount());
 		}
 	}
 }

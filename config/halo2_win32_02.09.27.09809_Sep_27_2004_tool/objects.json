@@ -814,7 +814,6 @@
             "versions/02.09.27.09809/source/networking/online/online_clan_data_cache.cpp": "networkinglibWin32Tag_Debug/online_clan_data_cache.obj",
             "versions/02.09.27.09809/source/networking/online/online_error.cpp": "networkinglibWin32Tag_Debug/online_error.obj",
             "versions/02.09.27.09809/source/networking/online/online_message_of_the_day.cpp": "networkinglibWin32Tag_Debug/online_message_of_the_day.obj",
-            "versions/02.09.27.09809/source/networking/online/online_task_xbox.cpp": "networkinglibWin32Tag_Debug/online_task_xbox.obj",
             "versions/02.09.27.09809/source/networking/replication/replication_control_view.cpp": "networkinglibWin32Tag_Debug/replication_control_view.obj",
             "versions/02.09.27.09809/source/networking/replication/replication_encoding.cpp": "networkinglibWin32Tag_Debug/replication_encoding.obj",
             "versions/02.09.27.09809/source/networking/replication/replication_entity.cpp": "networkinglibWin32Tag_Debug/replication_entity.obj",

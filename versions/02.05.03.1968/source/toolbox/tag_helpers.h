@@ -23,6 +23,9 @@ template<typename t_type>
 class tag_block_wrapper
 {
 public:
+	typedef t_type *iterator;
+	typedef t_type &reference;
+
 	tag_block_wrapper(tag_block *block) :
 		block(block)
 	{
@@ -46,12 +49,23 @@ public:
 		return *item;
 	}
 
-	t_type *begin()
+	t_type const &operator[](int index) const
 	{
-		return (t_type *)block->address;
+		match_assert(TAG_HELPERS_H, 112, block);
+
+		t_type const *item = (t_type const *)tag_block_get_element(block, index);
+
+		match_assert(TAG_HELPERS_H, 114, item);
+
+		return *item;
 	}
 
-	t_type *end()
+	iterator begin() const
+	{
+		return (iterator)block->address;
+	}
+
+	iterator end() const
 	{
 		return begin() + block->count;
 	}

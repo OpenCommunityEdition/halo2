@@ -4,6 +4,10 @@
 #include "math/real_math.h"
 #include "tool/geometry/collision_geometry/real_polygon.h"
 
+/* ---------- constants */
+
+#define THIS_FILE ".\\geometry\\collision_geometry\\real_polygon.cpp"
+
 /* ---------- code */
 
 /* tool never calls the functions of real_polygon2d: their code is inferred from that of real_polygon3d */
@@ -62,6 +66,22 @@ long real_polygon2d::clip(real_plane2d const &plane, bool clip_above, real epsil
 real real_polygon3d::area(real_plane3d const &plane) const
 {
 	return polygon3d_area(count, get_elements(), &plane.n);
+}
+
+/* of the first three points */
+void real_polygon3d::normal(real_vector3d &normal) const
+{
+	real_point3d const *points;
+	real_vector3d vector0;
+	real_vector3d vector1;
+
+	match_assert(THIS_FILE, 80, this->count>=3);
+
+	points = get_elements();
+	vector_from_points3d(&points[0], &points[1], &vector0);
+	vector_from_points3d(&points[0], &points[2], &vector1);
+	cross_product3d(&vector0, &vector1, &normal);
+	normalize3d(&normal);
 }
 
 void real_polygon3d::distance(real_plane3d const &plane, real &minimum_distance, real &maximum_distance) const

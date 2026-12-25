@@ -23,6 +23,7 @@ struct real_polygon2d : public array_template<real_point2d>
 struct real_polygon3d : public array_template<real_point3d>
 {
 	real area(real_plane3d const &plane) const;
+	void normal(real_vector3d &normal) const;
 	void distance(real_plane3d const &plane, real &minimum_distance, real &maximum_distance) const;
 	long clip(real_plane3d const &plane, bool clip_above, real epsilon, bool snap_to_plane, real_polygon3d &result) const;
 	long clip(real_plane3d const &plane, bool clip_above, real epsilon, bool snap_to_plane);

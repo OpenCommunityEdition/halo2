@@ -31,7 +31,7 @@ public:
 	static void tag_close(long tag_index);
 	static void tag_close_weak(long tag_index);
 	static void tag_reload(long tag_index);
-	static bool tag_save(long tag_index);
+	static bool tag_save(long tag_index, char const *name = NULL); // with a name the tag is renamed first
 
 	static void tag_set_modified(long tag_index, bool modified);
 	static bool tag_get_modified(long tag_index);

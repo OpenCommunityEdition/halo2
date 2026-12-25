@@ -12997,3 +12997,23 @@ outside 0x00E8016C game_engine_oddball.obj _oddball_globals +0x104 in ?update_ba
 ??_R0?AVCOleDropTarget@@@8 = 0x007AFACC GridDropTarget.obj size:0x1D
 ??_R0?AVCGridDropTarget@@@8 = 0x007AFAEC GridDropTarget.obj size:0x1E
 ?bInProcedure@?3??Register@CGridDropTarget@@QAEHPAVCGridCtrl@@@Z@4HA = 0x0082B410 GridDropTarget.obj size:0x4
+# angle_bounds_dialog.obj
+_k_2pi = 0x006C3A98 angle_bounds_dialog.obj size:0x4
+_k_pi = 0x006C3A9C angle_bounds_dialog.obj size:0x4
+_k_half_pi = 0x006C3AA0 angle_bounds_dialog.obj size:0x4
+_k_quarter_pi = 0x006C3AA4 angle_bounds_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C3AA8 angle_bounds_dialog.obj size:0x4
+_k_cosine30 = 0x006C3AAC angle_bounds_dialog.obj size:0x4
+_k_sine30 = 0x006C3AB0 angle_bounds_dialog.obj size:0x4
+??_R2angle_bounds_dialog@@8 = 0x00795350 angle_bounds_dialog.obj size:0x21
+??_R0?AVfield_dialog@@@8 = 0x007B106C angle_bounds_dialog.obj size:0x1B
+??_R0?AVfield_dialog_named@@@8 = 0x007B1088 angle_bounds_dialog.obj size:0x21
+??_R0?AVangle_bounds_dialog@@@8 = 0x007B10D8 angle_bounds_dialog.obj size:0x22
+_k_cosine45 = 0x0082B59C angle_bounds_dialog.obj size:0x4
+_k_sine45 = 0x0082B5A0 angle_bounds_dialog.obj size:0x4
+_k_cosine60 = 0x0082B5A4 angle_bounds_dialog.obj size:0x4
+_k_sine60 = 0x0082B5A8 angle_bounds_dialog.obj size:0x4
+_k_full_circle = 0x0082B5AC angle_bounds_dialog.obj size:0x4
+_k_half_circle = 0x0082B5B0 angle_bounds_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B5B4 angle_bounds_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B5B8 angle_bounds_dialog.obj size:0x4

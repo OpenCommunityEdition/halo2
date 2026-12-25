@@ -611,7 +611,7 @@ void player_effect_get_camera_effect_matrix(long user_index, real_matrix4x3 *mat
 				if (datum->continuous_effect_timer > 0)
 				{
 					continuous_player_effect_datum const *continuous_effect = &datum->continuous_effect;
-					real continuous_scale = (real)datum->continuous_effect_timer / CONTINUOUS_EFFECT_FADE_TICKS;
+					real continuous_scale = (real)((real)datum->continuous_effect_timer / CONTINUOUS_EFFECT_FADE_TICKS);
 
 					translation_magnitude += continuous_scale * continuous_effect->translational_shake;
 					rotation_magnitude += continuous_scale * continuous_effect->rotational_shake;

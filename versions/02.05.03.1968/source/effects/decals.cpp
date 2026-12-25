@@ -451,7 +451,7 @@ void decals_delete_permanent_from_cluster(short cluster_index)
 		{
 			long decal_index;
 
-			if (cluster_index == NONE)
+			if (cluster_index == (short)NONE)
 			{
 				if (!layer)
 				{
@@ -464,7 +464,7 @@ void decals_delete_permanent_from_cluster(short cluster_index)
 			}
 			else
 			{
-				decal_index = decal_get_first_decal_index(cluster_index, layer);
+				decal_index = decal_get_first_decal_index((short)cluster_index, (short)layer);
 			}
 
 			while (decal_index != NONE)

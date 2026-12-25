@@ -117,7 +117,7 @@ static real interpolate_noise(real const *samples, real x, real y);
 static real *add_noise(long size_x, long size_y, long frequency_x, long frequency_y, real exponent, real scale, real *noise);
 static void blur_noise(long size_x, long size_y, real *noise, long pass_count);
 static void normalize_noise(long size_x, long size_y, real *noise);
-static real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count);
+real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count);
 static bool process_noise(dword *dst_data, long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count, long seed);
 static bool process_convolution(dword const *src_data, dword *dst_data, long size_x, long size_y, long pass_count, long blur_pass_count, real exponent, real bias);
 static bool process_gradient(dword *dst_data, long size_x, long size_y, real exponent, char const *options);
@@ -1551,7 +1551,7 @@ static bool process_plasma_control(dword const *src_data, dword *dst_data, long 
 	return true;
 }
 
-static inline real interpolate_cubic(real v0, real v1, real v2, real v3, real t)
+static inline real interpolate_cubic(real const &v0, real const &v1, real const &v2, real const &v3, real t)
 {
 	real p = (v3 - v2) - (v0 - v1);
 	real q = (v0 - v1) - p;
@@ -1727,8 +1727,8 @@ static void normalize_noise(long size_x, long size_y, real *noise)
 			}
 			else
 			{
-				minimum = MIN(minimum, value);
-				maximum = MAX(maximum, value);
+				minimum = MIN(value, minimum);
+				maximum = MAX(value, maximum);
 			}
 		}
 	}
@@ -1753,7 +1753,7 @@ static void normalize_noise(long size_x, long size_y, real *noise)
 	}
 }
 
-static real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count)
+real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count)
 {
 	real *noise = NULL;
 	long maximum_octave = 0;
@@ -1774,20 +1774,21 @@ static real *build_noise(long size_x, long size_y, long skip_low_octaves, long s
 	{
 		long frequency = 1 << octave;
 		real scale = powf(2.0f - roughness, -(real)(octave - 2));
+		bool skip = octave - 2 < skip_low_octaves;
 
-		if (octave - 2 < skip_low_octaves)
+		if (!skip)
 		{
-			scale = 0.0f;
+			printf("building octave %dx%d (scale= %f)...\n", frequency, frequency, scale);
 		}
 		else
 		{
-			printf("building octave %dx%d (scale= %f)...\n", frequency, frequency, scale);
+			scale = 0.0f;
 		}
 
 		// an octave that is skipped is built all the same, so that the random numbers of the next ones stay
 		noise = add_noise(size_x, size_y, frequency, frequency, 1.0f, scale, noise);
 
-		if (octave - 2 < skip_low_octaves)
+		if (skip)
 		{
 			printf("skipping octave %dx%d ...\n", frequency, frequency);
 		}
@@ -2096,10 +2097,10 @@ static void build_processed_map(char **arguments, char const *command)
 						real time_scale = (real)atof(arguments[3]);
 						real minimum_delta_time = (real)atof(arguments[4]);
 						real maximum_delta_time = (real)atof(arguments[5]);
-						real maximum_step = minimum_delta_time == maximum_delta_time ? 1.0f / 16.0f : maximum_delta_time * (1.0f / 256.0f);
-						real minimum_step = minimum_delta_time == maximum_delta_time ? 0.0f : minimum_delta_time * (1.0f / 256.0f);
+						real maximum_step = minimum_delta_time != maximum_delta_time ? maximum_delta_time * (1.0f / 256.0f) : 1.0f / 16.0f;
+						real minimum_step = minimum_delta_time != maximum_delta_time ? minimum_delta_time * (1.0f / 256.0f) : 0.0f;
 
-						time_scale = time_scale == 0.0f ? 1.0f : time_scale;
+						time_scale = time_scale != 0.0f ? time_scale : 1.0f;
 
 						success = process_trace(
 							(dword const *)source_bitmap->base_address,

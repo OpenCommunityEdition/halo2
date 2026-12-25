@@ -75,7 +75,7 @@ struct s_exported_kerning_pair
 
 	bool operator<(s_exported_kerning_pair const &other) const
 	{
-		return first_character < other.first_character || (first_character <= other.first_character && second_character < other.second_character);
+		return other.first_character > first_character || (other.first_character >= first_character && second_character < other.second_character);
 	}
 };
 
@@ -84,7 +84,7 @@ struct s_exported_kerning_pair
 static bool import_font(char const *file_name, char const *option);
 static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width, unsigned long *texture_height);
 static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b);
-static bool character_needs_kerning(char character);
+bool character_needs_kerning(char character);
 static bool kerning_pair_is_useful(char first_character, char second_character);
 static void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
 static void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
@@ -289,7 +289,7 @@ static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b)
 	return result;
 }
 
-static bool character_needs_kerning(char character)
+bool character_needs_kerning(char character)
 {
 	char const kerned_characters[] =
 	{
@@ -311,7 +311,12 @@ static bool character_needs_kerning(char character)
 
 static inline bool character_is_letter(char character)
 {
-	bool lowercase = character >= 'a' && character <= 'z';
+	bool lowercase = false;
+
+	if (character >= 'a' && character <= 'z')
+	{
+		lowercase = true;
+	}
 
 	return (character >= 'A' && character <= 'Z') || lowercase;
 }
@@ -323,9 +328,14 @@ static inline bool character_can_be_kerned(char character)
 
 static bool kerning_pair_is_useful(char first_character, char second_character)
 {
-	return character_can_be_kerned(first_character) &&
-		character_can_be_kerned(second_character) &&
-		(character_needs_kerning(first_character) || character_needs_kerning(second_character));
+	bool useful = false;
+
+	if (character_can_be_kerned(first_character) && character_can_be_kerned(second_character))
+	{
+		useful = character_needs_kerning(first_character) || character_needs_kerning(second_character);
+	}
+
+	return useful;
 }
 
 static void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer)
@@ -1468,10 +1478,13 @@ void import_windows_font(char **arguments)
 bool c_windows_font_exporter::initialize(char const *output_directory_name, char const *font_file_name, char const *typeface_name, long point_size)
 {
 	bool success = false;
-	c_static_string<256> directory_name;
 
-	directory_name.print("%s\\exported", output_directory_name);
-	tool_build_paths(directory_name.get_string(), NULL, &m_directory, NULL, NULL);
+	{
+		c_static_string<256> directory_name;
+
+		directory_name.print("%s\\exported", output_directory_name);
+		tool_build_paths(directory_name.get_string(), NULL, &m_directory, NULL, NULL);
+	}
 
 	if (!file_exists(&m_directory))
 	{
@@ -1575,9 +1588,11 @@ int CALLBACK c_windows_font_exporter::enumerate_character_set(LOGFONTW const *lo
 void c_windows_font_exporter::export_font(void)
 {
 	c_character_set_flags flags;
-	LOGFONTW logical_font = m_logical_font;
 
 	flags.clear();
+
+	LOGFONTW logical_font = m_logical_font;
+
 	logical_font.lfCharSet = DEFAULT_CHARSET;
 	logical_font.lfPitchAndFamily = 0;
 	EnumFontFamiliesExW(m_context, &logical_font, (FONTENUMPROCW)enumerate_character_set, (LPARAM)&flags, 0);
@@ -1635,15 +1650,16 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 		{
 			byte pixels[MAXIMUM_GLYPH_OUTLINE_SIZE];
 			GLYPHMETRICS metrics;
-			MAT2 matrix = { 0 };
+			MAT2 matrix;
 			DWORD outline_size;
 
+			csmemset(&matrix, 0, sizeof(matrix));
 			matrix.eM11.value = 1;
 			matrix.eM22.value = 1;
 			outline_size = GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
 			if (outline_size != GDI_ERROR)
 			{
-				if (outline_size && GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix))
+				if (outline_size > 0 && GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix))
 				{
 					unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
 					char directory_name[k_maximum_filename_length];

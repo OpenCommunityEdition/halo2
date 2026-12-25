@@ -729,7 +729,11 @@ void user_interface_splitscreen_title_safe_calculate_render_offsets(rectangle2d 
 
 bool user_interface_single_player_level_load_render_magic_in_progress(void)
 {
+#ifdef TAG_BUILD
+	return false;
+#else
 	return rasterizer_ui_progress_running();
+#endif
 }
 
 void user_interface_setup_and_launch_campaign_game(void)

@@ -51,8 +51,13 @@ c_xbox_live_main_menu_list::c_xbox_live_main_menu_list(short controller_mask) :
 		k_number_of_xbox_live_main_menu_items,
 		sizeof(s_list_item_datum),
 		THIS_FILE,
+#ifdef TAG_BUILD
+		44);
+	match_assert(THIS_FILE, 45, m_list_data!=NULL);
+#else
 		45);
 	match_assert(THIS_FILE, 46, m_list_data!=NULL);
+#endif
 	data_make_valid(m_list_data);
 
 	for (long index = 0; index < m_list_data->maximum_count; index++)
@@ -282,7 +287,9 @@ void c_xbox_live_main_menu_list::item_selected(s_event_record *const &event, lon
 
 static bool confirm_enter_downloader_callback(e_controller_index controller_index)
 {
+#ifndef TAG_BUILD
 	xbox_content_download_launch();
+#endif
 	return true;
 }
 

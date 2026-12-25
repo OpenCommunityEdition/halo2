@@ -11,7 +11,12 @@
 #include "shell/shell.h"
 
 #include "cseries/cseries_platform.h"
+#ifdef _XBOX
 #include <xbdm.h>
+#else
+#include <objbase.h>
+#endif
+#include <stdio.h>
 #include <time.h>
 
 /* ---------- constants */
@@ -21,7 +26,12 @@
 /* ---------- macros */
 
 #define THIS_FILE "\\prophets\\source\\cseries\\cseries_windows.cpp"
+#ifdef _XBOX
 #define BUILD_TIME "23:54:04"
+#else
+#define BUILD_APPLICATION "blamlib"
+#define BUILD_TIME "23:53:33"
+#endif
 
 /* ---------- types */
 
@@ -44,9 +54,38 @@ enum
 /* ---------- prototypes */
 
 inline void *system_pointer_from_aligned_pointer(void *aligned_pointer);
-static char const *exception_code_get_string(unsigned long _exception_code);
+static char *exception_code_get_string(unsigned long _exception_code);
 
 /* ---------- public code */
+
+#ifndef _XBOX
+FARPROC get_proc_address(char const *library_name, char const *procedure_name)
+{
+	HMODULE library = NULL;
+	char path[MAX_PATH];
+
+	if (GetModuleFileName(NULL, path, sizeof(path)))
+	{
+		char *separator = strrchr(path, '\\');
+
+		if (separator)
+		{
+			char *file_name = separator + 1;
+
+			strcpy(file_name, "bin\\");
+			strcat(file_name, library_name);
+			library = LoadLibrary(path);
+		}
+	}
+
+	if (!library)
+	{
+		library = LoadLibrary(library_name);
+	}
+
+	return library ? GetProcAddress(library, procedure_name) : NULL;
+}
+#endif
 
 #ifdef DEBUG
 void display_debug_string(char const *string)
@@ -63,17 +102,62 @@ void display_debug_string(char const *string)
 
 void handle_fatal_error(unsigned long exception_code, char const *exception_string)
 {
+#ifndef _XBOX
+	char message[512];
+	char value[2];
+
+	_snprintf(message, sizeof(message), "%s\nWould you like a programmer to debug this?\n(You can also view more extensive error messages in debug.txt)",
+		exception_string ? exception_string : "<unknown error>");
+	message[sizeof(message) - 1] = '\0';
+
+	if (!GetEnvironmentVariable("DONT_TREAD_ON_ME_WITH_DEBUGGING_DIALOGS", value, sizeof(value)))
+	{
+		if (MessageBox(NULL, message, exception_code != NONE ? "FATAL EXECUTION ERROR" : "ASSERTION FAILED", MB_YESNO) == IDYES)
+		{
+			char command[2 * MAX_PATH] = "";
+
+			if (command[0] == '\0')
+			{
+				long length = GetCurrentDirectory(sizeof(command), command);
+
+				_snprintf(command + length, sizeof(command) - length, "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
+					GetCurrentProcessId(), exception_code == NONE ? EXCEPTION_BREAKPOINT : exception_code);
+			}
+
+			if (system(command) == 0)
+			{
+				while (!is_debugger_present())
+				{
+					Sleep(0);
+				}
+			}
+		}
+	}
+#endif
 }
 #endif
 
 void system_exit(int code)
 {
+#ifdef _XBOX
 	main_halt_and_catch_fire();
+#else
+	exit(code);
+#endif
 }
 
 void system_unique_identifier_get(system_unique_identifier *identifier)
 {
+#ifdef _XBOX
 	match_vassert(THIS_FILE, 180, false, NULL);
+#else
+	csmemset(identifier, 0, sizeof(*identifier));
+
+	if (CoCreateGuid((GUID *)identifier) != S_OK)
+	{
+		match_halt(THIS_FILE, 191);
+	}
+#endif
 }
 
 bool system_unique_identifiers_equal(system_unique_identifier const *identifier1, system_unique_identifier const *identifier2)
@@ -116,7 +200,17 @@ unsigned long system_seconds(void)
 
 void system_get_user_name(char *name, short size)
 {
+#ifdef _XBOX
 	strncpy_debug(name, "xbox", size);
+#else
+	unsigned long buffer_size = size;
+
+	if (!GetUserName(name, &buffer_size))
+	{
+		strcpy(name, "User Name");
+		SetLastError(ERROR_SUCCESS);
+	}
+#endif
 }
 
 void *system_malloc(unsigned int size)
@@ -313,10 +407,26 @@ bool is_debugger_present(void)
 {
 	bool debugger_present = false;
 
+#ifdef _XBOX
 	if (DmIsDebuggerPresent())
 	{
 		debugger_present = true;
 	}
+#else
+	HMODULE kernel = LoadLibrary("Kernel32.dll");
+
+	if (kernel != INVALID_HANDLE_VALUE)
+	{
+		BOOL (WINAPI *is_debugger_present_proc)(void) = (BOOL (WINAPI *)(void))GetProcAddress(kernel, "IsDebuggerPresent");
+
+		if (is_debugger_present_proc && is_debugger_present_proc())
+		{
+			debugger_present = true;
+		}
+
+		FreeLibrary(kernel);
+	}
+#endif
 
 	return debugger_present;
 }
@@ -384,9 +494,9 @@ int generic_exception_filter(unsigned long _exception_code, _EXCEPTION_POINTERS 
 
 /* ---------- private code */
 
-static char const *exception_code_get_string(unsigned long _exception_code)
+static char *exception_code_get_string(unsigned long _exception_code)
 {
-	char const *exception_code_string = NULL;
+	char *exception_code_string = NULL;
 
 	switch (_exception_code)
 	{

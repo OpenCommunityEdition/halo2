@@ -10,15 +10,22 @@
 
 #define BUILD_NUMBER 1968
 #define BUILD_STRING "02.05.03.1968"
+#ifdef _XBOX
 #ifdef DEBUG
 #define BUILD_CONFIGURATION "symbols"
 #else
 #define BUILD_CONFIGURATION "profile"
 #endif
+#define BUILD_PLATFORM "xbox"
+#define BUILD_APPLICATION "halo2"
+#else
+#define BUILD_CONFIGURATION "debug"
+#define BUILD_PLATFORM "pc"
+#endif
 
-/* The original has __DATE__ and __TIME__ here: a file that uses this defines BUILD_TIME. */
+/* The original has __DATE__ and __TIME__ here: a file that uses this defines BUILD_TIME. For Windows it also defines BUILD_APPLICATION, the project that it belongs to. */
 #define BUILD_DATE "May  3 2003"
-#define BUILD_VERSION_STRING "halo2  " BUILD_CONFIGURATION " xbox " BUILD_STRING "  " BUILD_DATE " " BUILD_TIME
+#define BUILD_VERSION_STRING BUILD_APPLICATION "  " BUILD_CONFIGURATION " " BUILD_PLATFORM " " BUILD_STRING "  " BUILD_DATE " " BUILD_TIME
 
 enum e_shell_application_type
 {

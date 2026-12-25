@@ -30,13 +30,20 @@ enum
 	MAXIMUM_STRING_SIZE = 0x4000
 };
 
+#ifdef _XBOX
 /* Addresses with this bit set are mapped to physical memory. */
 #define PHYSICAL_ADDRESS_BIT 0x80000000
+#endif
 
 /* ---------- macros */
 
 #define THIS_FILE "\\prophets\\source\\cseries\\cseries.cpp"
+#ifdef _XBOX
 #define BUILD_TIME "23:54:04"
+#else
+#define BUILD_APPLICATION "blamlib"
+#define BUILD_TIME "23:53:33"
+#endif
 
 /* ---------- globals */
 
@@ -574,7 +581,9 @@ char *strtok_debug(char *s, char const *delimiters)
 void memory_set_protection(void *address, long size, e_memory_protection protection)
 {
 	long page_size_mask = k_physical_memory_page_mask;
+#ifdef _XBOX
 	bool is_physical_address = ((dword)address & PHYSICAL_ADDRESS_BIT) == PHYSICAL_ADDRESS_BIT;
+#endif
 
 	match_assert(THIS_FILE, 689, size >= 0);
 
@@ -586,6 +595,7 @@ void memory_set_protection(void *address, long size, e_memory_protection protect
 	match_assert(THIS_FILE, 696, (((long) address) & page_size_mask) == 0);
 	match_assert(THIS_FILE, 697, (size & page_size_mask) == 0);
 
+#ifdef _XBOX
 	if (is_physical_address)
 	{
 		dword physical_protection;
@@ -604,6 +614,7 @@ void memory_set_protection(void *address, long size, e_memory_protection protect
 		XPhysicalProtect(address, size, physical_protection);
 	}
 	else
+#endif
 	{
 		dword virtual_protection;
 		dword old_protection;

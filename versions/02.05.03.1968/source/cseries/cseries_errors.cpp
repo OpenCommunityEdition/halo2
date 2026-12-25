@@ -30,7 +30,16 @@ enum
 /* ---------- macros */
 
 #define THIS_FILE "\\prophets\\source\\cseries\\cseries_errors.cpp"
+#ifdef _XBOX
 #define BUILD_TIME "23:54:16"
+#define DEBUG_FILE_DIRECTORY "d:\\"
+#else
+#define BUILD_APPLICATION "tool"
+#define BUILD_TIME "23:54:05"
+#define DEBUG_FILE_DIRECTORY ""
+#endif
+#define DEBUG_FILE_NAME DEBUG_FILE_DIRECTORY "debug.txt"
+#define UPLOADED_DEBUG_FILE_NAME "old_uploaded_debug.txt"
 
 /* ---------- types */
 
@@ -66,7 +75,9 @@ error_global_data error_globals;
 void errors_initialize(void)
 {
 	error_globals.output_to_debug_file = true;
+#ifdef _XBOX
 	error_globals.overflow_suppression = true;
+#endif
 	reset_error_state();
 	stack_walk_initialize();
 }
@@ -166,7 +177,11 @@ void error_va(error_priority priority, char const *format, char *arglist)
 
 			if (priority != _error_log)
 			{
+#ifdef _XBOX
 				terminal_printf(global_real_argb_white, "%s", buffer);
+#else
+				fprintf(stderr, buffer);
+#endif
 			}
 
 			write_to_error_file(buffer, true);
@@ -216,7 +231,9 @@ void error_va(error_priority priority, char const *format, char *arglist)
 		if (priority == _error_immediate)
 		{
 			call_fatal_error_callbacks();
+#ifdef _XBOX
 			debug_break();
+#endif
 			system_exit(ERROR_IMMEDIATE_EXIT_CODE);
 		}
 
@@ -257,7 +274,7 @@ void write_to_error_file(char *string, bool date)
 
 	if (error_globals.output_to_debug_file)
 	{
-		FILE *handle = fopen("d:\\debug.txt", "a+b");
+		FILE *handle = fopen(DEBUG_FILE_NAME, "a+b");
 
 		if (handle)
 		{
@@ -282,14 +299,14 @@ static void reset_error_state(void)
 
 bool upload_error_file_start(file_reference *reference)
 {
-	file_reference_create_from_path(reference, "d:\\debug.txt", false);
+	file_reference_create_from_path(reference, DEBUG_FILE_NAME, false);
 
 	return true;
 }
 
 bool upload_error_file_query(file_reference *reference)
 {
-	file_reference_create_from_path(reference, "d:\\debug.txt", false);
+	file_reference_create_from_path(reference, DEBUG_FILE_NAME, false);
 
 	return true;
 }
@@ -299,13 +316,13 @@ void upload_error_file_complete(void)
 	file_reference debug_file;
 	file_reference previous_debug_file;
 
-	file_reference_create_from_path(&debug_file, "d:\\debug.txt", false);
-	file_reference_create_from_path(&previous_debug_file, "d:\\old_uploaded_debug.txt", false);
+	file_reference_create_from_path(&debug_file, DEBUG_FILE_NAME, false);
+	file_reference_create_from_path(&previous_debug_file, DEBUG_FILE_DIRECTORY UPLOADED_DEBUG_FILE_NAME, false);
 
 	if (file_exists(&previous_debug_file))
 	{
 		file_delete(&previous_debug_file);
 	}
 
-	file_rename(&debug_file, "old_uploaded_debug.txt");
+	file_rename(&debug_file, UPLOADED_DEBUG_FILE_NAME);
 }

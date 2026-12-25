@@ -15,6 +15,11 @@
 
 #define RUNTIME_STATE_DEFAULT_CORE_NAME "runtime_state"
 #define RUNTIME_STATE_FATAL_ERROR_CORE_NAME "fatal_error_runtime_state"
+#ifdef _XBOX
+#define RUNTIME_STATE_CORE_DIRECTORY "d:\\core\\"
+#else
+#define RUNTIME_STATE_CORE_DIRECTORY "core\\"
+#endif
 
 enum
 {
@@ -178,7 +183,7 @@ static void runtime_state_get_core_file_reference(char const *core_name, file_re
 	match_assert(THIS_FILE, 159, core_name);
 	match_assert(THIS_FILE, 160, file);
 
-	csnzprintf(path, sizeof(path), "d:\\core\\%s.prs", core_name);
+	csnzprintf(path, sizeof(path), RUNTIME_STATE_CORE_DIRECTORY "%s.prs", core_name);
 	file_reference_create_from_path(file, path, false);
 }
 

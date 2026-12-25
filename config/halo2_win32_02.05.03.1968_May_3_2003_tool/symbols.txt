@@ -1401,3 +1401,10 @@ _vertex_shader_code_particle_camera_facing = 0x0079A9F8 rasterizer_dx8_vertex_sh
 _vertex_shader_code_particle_drawprim = 0x0079ABB0 rasterizer_dx8_vertex_shaders.obj size:0x60
 _vertex_shader_code_particle_direction_facing = 0x0079AC10 rasterizer_dx8_vertex_shaders.obj size:0x268
 _vertex_shader_code_particle_axis_aligned = 0x0079AE78 rasterizer_dx8_vertex_shaders.obj size:0x2C0
+# cseries.obj
+_private_real_argb_colors = 0x00705740 cseries.obj size:0x110
+?global_real_rgb_violet@@3PBTreal_rgb_color@@B = 0x007CA3D0 cseries.obj size:0x4
+?temporary@@3PADA = 0x0086CFC0 cseries.obj size:0x100
+
+# runtime_state.obj
+?g_runtime_state_globals@@3Us_runtime_state_globals@@A = 0x00900B8C runtime_state.obj size:0x10

@@ -44,6 +44,9 @@ bool system_unique_identifiers_equal(system_unique_identifier const *identifier1
 bool system_unique_identifier_to_string(system_unique_identifier const *identifier, char *string, long maximum_length);
 bool system_unique_identifier_from_string(char const *string, system_unique_identifier *identifier);
 void system_get_user_name(char *name, short size);
+#ifndef _XBOX
+int (__stdcall *get_proc_address(char const *library_name, char const *procedure_name))(void);
+#endif
 void *system_malloc_aligned(unsigned int size, long alignment_bits);
 void system_free_aligned(void *aligned_pointer);
 void *system_realloc_aligned(void *old_aligned_pointer, unsigned int new_size, long alignment_bits);

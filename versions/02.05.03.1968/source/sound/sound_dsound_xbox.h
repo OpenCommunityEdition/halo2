@@ -69,7 +69,7 @@ bool platform_sound_voice_is_idle_async(short voice_index);
 void platform_sound_voice_initialize_properties(short, s_platform_sound_voice_properties const *);
 void dsound_error_internal(long error_code, char *format);
 void platform_sound_debug_render(void);
-IDirectSound *dsound_get(void);
+void *dsound_get(void);
 
 #ifdef DEBUG
 void platform_sound_debug_sound_cache(c_sound_cache_debugger *debugger);

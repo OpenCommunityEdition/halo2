@@ -342,8 +342,8 @@ _avoidance_ray_offsets = 0x007563E8 actor_moving_flying_vehicle_obstacle_avoidan
 _g_async_task_buffer_state = 0x00C94ED0 async_task_buffer.obj size:0x8010
 
 # bink_playback.obj
-_bink_pointer_list = 0x00CFBD90 bink_playback.obj size:0x3C
-?bink_globals@@3U_bink_globals@@A = 0x00CFBDCC bink_playback.obj size:0x4
+_bink_pointer_list = 0x00CFBD90 bink_playback.obj size:0x40
+?bink_globals@@3U_bink_globals@@A = 0x00CFBDD0 bink_playback.obj size:0x104
 _bink_pointer_count = 0x00CFBED8 bink_playback.obj size:0x4
 
 # cheats.obj
@@ -1792,3 +1792,41 @@ _rasterizer_dynamic_geometry_globals = 0x00C1E0F8 rasterizer_xbox_dynamic_geomet
 _IDirect3DDevice8_BeginPush@12 = 0x000CE7B0 rasterizer_xbox_dynamic_geometry.obj
 _IDirect3DDevice8_EndPush@8 = 0x000CE7D0 rasterizer_xbox_dynamic_geometry.obj
 ?primitive_count_from_vertex_count@@YAJJJ@Z = 0x000CEA40 rasterizer_xbox_dynamic_geometry.obj
+_bink_memory_available = 0x007E5DB8 bink_playback.obj size:0x4
+_bink_bitmap = 0x00CFBF00 bink_playback.obj size:0x64
+?bink_get_memory_available@@YAXPBD@Z = 0x000FE0A0 bink_playback.obj
+?bink_alloc_permanent@@YAPAXKK@Z = 0x000FE240 bink_playback.obj
+?bink_alloc@@YGPAXI@Z = 0x000FE4A0 bink_playback.obj
+?bink_free@@YGXPAX@Z = 0x000FE840 bink_playback.obj
+?bink_query_analog_controller_buttons@@YA_NXZ = 0x000FEF30 bink_playback.obj
+
+?bitmap_2d_shrink@@YAPAUbitmap_data@@PBU1@FF_N@Z = 0x00121570 bitmap_utilities.obj
+?bitmap_3d_shrink@@YAPAUbitmap_data@@PBU1@FF_N@Z = 0x001219C0 bitmap_utilities.obj
+?bitmap_cm_shrink@@YAPAUbitmap_data@@PBU1@FF_N@Z = 0x00121EC0 bitmap_utilities.obj
+?bitmap_2d_smooth@@YAXPAUbitmap_data@@FPBF@Z = 0x001225D0 bitmap_utilities.obj
+?bitmap_3d_smooth@@YAXPAUbitmap_data@@FPBF@Z = 0x00122BA0 bitmap_utilities.obj
+?bitmap_cm_smooth@@YAXPAUbitmap_data@@FPBF@Z = 0x00123480 bitmap_utilities.obj
+?bitmap_2d_sharpen@@YAXPAUbitmap_data@@MPBF1@Z = 0x00123830 bitmap_utilities.obj
+?bitmap_3d_sharpen@@YAXPAUbitmap_data@@MPBF1@Z = 0x00124340 bitmap_utilities.obj
+?bitmap_cm_sharpen@@YAXPAUbitmap_data@@MPBF1@Z = 0x001244F0 bitmap_utilities.obj
+?bitmap_2d_alpha_bleed@@YAXPAUbitmap_data@@F@Z = 0x001247E0 bitmap_utilities.obj
+?bitmap_3d_alpha_bleed@@YAXPAUbitmap_data@@F@Z = 0x00124B60 bitmap_utilities.obj
+?bitmap_cm_alpha_bleed@@YAXPAUbitmap_data@@F@Z = 0x00124D60 bitmap_utilities.obj
+?bitmap_2d_height_map@@YAXPAUbitmap_data@@_NM@Z = 0x00125010 bitmap_utilities.obj
+?bitmap_3d_height_map@@YAXPAUbitmap_data@@_NM@Z = 0x00125770 bitmap_utilities.obj
+?bitmap_cm_height_map@@YAXPAUbitmap_data@@_NM@Z = 0x00125980 bitmap_utilities.obj
+?bitmap_2d_vector_map@@YAXPAUbitmap_data@@@Z = 0x00125BF0 bitmap_utilities.obj
+?bitmap_3d_vector_map@@YAXPAUbitmap_data@@@Z = 0x00125EF0 bitmap_utilities.obj
+?bitmap_cm_vector_map@@YAXPAUbitmap_data@@@Z = 0x00126090 bitmap_utilities.obj
+?bitmap_2d_compress_to_mipmap@@YAXPBUbitmap_data@@PAU1@FPBK@Z = 0x00126670 bitmap_utilities.obj
+?bitmap_3d_compress_to_mipmap@@YAXPBUbitmap_data@@PAU1@FPBK@Z = 0x00126B10 bitmap_utilities.obj
+?bitmap_cm_compress_to_mipmap@@YAXPBUbitmap_data@@PAU1@FPBK@Z = 0x00127080 bitmap_utilities.obj
+?bitmap_2d_uncompress_from_mipmap@@YAXPBUbitmap_data@@PAU1@F@Z = 0x00127A40 bitmap_utilities.obj
+?bitmap_3d_uncompress_from_mipmap@@YAXPBUbitmap_data@@PAU1@F@Z = 0x001280A0 bitmap_utilities.obj
+?bitmap_cm_uncompress_from_mipmap@@YAXPBUbitmap_data@@PAU1@F@Z = 0x00128610 bitmap_utilities.obj
+
+# bitmap_utilities.obj
+_one_over_unsigned_short_max = 0x00708B94 bitmap_utilities.obj size:0x4
+?filter_coefficients@?1??bitmap_smooth@@YAXPAUbitmap_data@@M@Z@4PAFA = 0x00D934F8 bitmap_utilities.obj size:0x14
+?negative_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA = 0x00D93510 bitmap_utilities.obj size:0x200
+?positive_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA = 0x00D93710 bitmap_utilities.obj size:0x200

@@ -210,7 +210,7 @@ void bink_playback_render(void)
 
 void bink_playback_start(char const *full_pathname, unsigned long flags)
 {
-	long surface_types[] =
+	long supported_surface_types[] =
 	{
 		BINKSURFACE32,
 		BINKSURFACE32A,
@@ -219,7 +219,7 @@ void bink_playback_start(char const *full_pathname, unsigned long flags)
 		BINKSURFACE5551,
 		BINKSURFACE4444
 	};
-	unsigned long surface_pixel_sizes[] =
+	unsigned long surface_type_sizes[] =
 	{
 		4,
 		4 | k_bink_surface_has_alpha,
@@ -291,9 +291,9 @@ void bink_playback_start(char const *full_pathname, unsigned long flags)
 				bink_globals.bink_frame_width = (short)bink_globals.bink->Width;
 				bink_globals.bink_frame_height = (short)bink_globals.bink->Height;
 				bink_globals.surface_type_index = surface_type_index;
-				bink_globals.surface_type = surface_types[surface_type_index];
-				bink_globals.bytes_per_pixel = surface_pixel_sizes[surface_type_index] & k_bink_surface_pixel_size_mask;
-				bink_globals.has_alpha = (surface_pixel_sizes[surface_type_index] & k_bink_surface_has_alpha) != 0;
+				bink_globals.surface_type = supported_surface_types[surface_type_index];
+				bink_globals.bytes_per_pixel = surface_type_sizes[surface_type_index] & k_bink_surface_pixel_size_mask;
+				bink_globals.has_alpha = TEST_MASK(surface_type_sizes[surface_type_index], k_bink_surface_has_alpha) ? true : false;
 				{
 					unsigned long frame_memory_size;
 					void const *frame_memory;
@@ -409,6 +409,11 @@ void bink_playback_stop(void)
 {
 	if (bink_globals.initialized)
 	{
+		if (TEST_FLAG(bink_globals.playback_flags, _bink_playback_prevent_events_to_ui_bit))
+		{
+			/* The event manager used to be told here to stop suppressing events. */
+		}
+
 		if (bink_globals.bink)
 		{
 			BinkClose(bink_globals.bink);
@@ -662,8 +667,9 @@ static void bink_draw_frame(void)
 static bool bink_query_analog_controller_buttons(void)
 {
 	bool button_down = false;
+	char gamepad_index;
 
-	for (char gamepad_index = 0; gamepad_index < MAXIMUM_GAMEPADS; gamepad_index++)
+	for (gamepad_index = 0; gamepad_index < k_number_of_controllers; gamepad_index++)
 	{
 		gamepad_state const *state = input_get_gamepad_state(gamepad_index);
 

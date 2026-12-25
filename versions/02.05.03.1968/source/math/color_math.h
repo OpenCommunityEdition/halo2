@@ -41,12 +41,12 @@ enum e_global_color
 
 #define match_assert_valid_real_rgb_color(file, line, color) \
 	match_vassert(file, line, valid_real_rgb_color(color), \
-		csnzprintf(temporary, sizeof(temporary), "%s: assert_valid_real_rgb_color(%f, %f, %f)", \
+		csprintf(temporary, "%s: assert_valid_real_rgb_color(%f, %f, %f)", \
 			#color, (color)->red, (color)->green, (color)->blue))
 
 #define match_assert_valid_real_argb_color(file, line, color) \
 	match_vassert(file, line, valid_real_argb_color(color), \
-		csnzprintf(temporary, sizeof(temporary), "%s: assert_valid_real_argb_color(%f, %f, %f, %f)", \
+		csprintf(temporary, "%s: assert_valid_real_argb_color(%f, %f, %f, %f)", \
 			#color, (color)->alpha, (color)->red, (color)->green, (color)->blue))
 
 /* ---------- types */

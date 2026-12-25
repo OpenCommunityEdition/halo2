@@ -699,6 +699,7 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 
 bool connected_tangent_space_builder::vertex_has_tangent_space(long vertex_index, long tangent_space_index) const
 {
+	bool result = false;
 	connected_vertex const *vertex = geometry->vertices.get_element(vertex_index);
 
 	match_assert(THIS_FILE, 959, tangent_space_index>=0 && tangent_space_index<MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY);
@@ -717,11 +718,12 @@ bool connected_tangent_space_builder::vertex_has_tangent_space(long vertex_index
 		if (tangent_space->tangent_space_type != _connected_tangent_space_type_none
 			&& csmemcmp(&tangent_space->vertex_tangents[triangle_vertex], global_zero_vector3d, sizeof(*global_zero_vector3d)) != 0)
 		{
-			return true;
+			result = true;
+			break;
 		}
 	}
 
-	return false;
+	return result;
 }
 
 /* The two triangles whose tangents differ most, but first of all two that cannot share a vertex. True if the vertex has to be split between them. */

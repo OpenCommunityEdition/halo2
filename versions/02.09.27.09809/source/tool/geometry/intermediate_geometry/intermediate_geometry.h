@@ -316,6 +316,11 @@ private:
 
 typedef bool (*intermediate_geometry_callback)(intermediate_geometry const *geometry, void *user_data);
 
+/* ---------- globals */
+
+extern struct import_definition intermediate_geometry_import_definitions[];
+extern short const k_intermediate_geometry_import_definition_count;
+
 /* ---------- prototypes */
 
 long intermediate_geometry_load_directory(s_file_reference const *directory, connected_geometry *geometry, bool verbose, connected_geometry_load_parameters const *parameters, tag_block *import_info);

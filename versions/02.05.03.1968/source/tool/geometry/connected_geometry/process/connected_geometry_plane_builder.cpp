@@ -51,8 +51,6 @@ static real const _plane_point_converged_tolerance = 0.1f * _plane_point_toleran
 
 /* ---------- code */
 
-// part 1
-
 void connected_plane_builder::begin()
 {
 	match_assert(THIS_FILE, 393, geometry);
@@ -1255,9 +1253,9 @@ bool connected_plane_builder::rebuild_plane_equation(long plane_index)
 	maximum_error = 0.0f;
 	maximum_original_error = 0.0f;
 
-	for (long triangle_index_index2 = 0; triangle_index_index2 < plane->triangle_indices.count; triangle_index_index2++)
+	for (long other_triangle_index_index = 0; other_triangle_index_index < plane->triangle_indices.count; other_triangle_index_index++)
 	{
-		long triangle_index = plane->triangle_indices.element(triangle_index_index2);
+		long triangle_index = plane->triangle_indices.element(other_triangle_index_index);
 		connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
 		real triangle_error = 0.0f;
 		real original_triangle_error = 0.0f;
@@ -2257,8 +2255,6 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 
 	return split;
 }
-
-// part 2
 
 connected_plane_builder::connected_plane_builder(connected_geometry *geometry, error_report_state *error_state)
 {

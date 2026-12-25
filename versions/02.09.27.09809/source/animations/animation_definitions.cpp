@@ -6030,6 +6030,8 @@ bool c_model_animation::convert_old_default_data()
 /* The parts of the data had another order before codec pack 5, and the codecs of the default data need 12 more bytes for their header. */
 bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 {
+	bool result = true;
+
 	if (!TEST_BIT(resources.flags, k_animation_data_reordered_bit) && resources.compression_codec_version <= 5)
 	{
 		SET_BIT(resources.flags, k_animation_data_reordered_bit, true);
@@ -6047,10 +6049,9 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 
 				csmemcpy(temp_buffer, animation->animation_tag_data.address, old_data_size);
 
-				c_animation_data_sizes *new_sizes = &animation->data_sizes;
 				c_animation_data_sizes old_sizes;
 
-				csmemcpy(&old_sizes, new_sizes, sizeof(old_sizes));
+				csmemcpy(&old_sizes, &animation->data_sizes, sizeof(old_sizes));
 
 				long header_growth = sizeof(s_fullframe_codec_header) - sizeof(s_animation_codec_header);
 				long old_static_data_size = old_sizes.get_default_data_size();
@@ -6059,20 +6060,23 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 				match_assert(THIS_FILE, 6897, aligned_static_data_size>=old_static_data_size);
 				match_assert(THIS_FILE, 6898, old_static_data_size>0 || aligned_static_data_size==old_static_data_size);
 
-				new_sizes->set_default_data_size(aligned_static_data_size);
+				animation->data_sizes.set_default_data_size(aligned_static_data_size);
 
 				match_assert(THIS_FILE, 6900, old_sizes.get_old_total_size() <= animation->data_sizes.total_size());
 
-				tag_data_resize(&animation->animation_tag_data, new_sizes->total_size());
+				tag_data_resize(&animation->animation_tag_data, animation->data_sizes.total_size());
 
 				byte *new_data = (byte *)animation->animation_tag_data.address;
 
 				if (old_sizes.contains_default_data())
 				{
 					s_fullframe_codec_header *new_header = (s_fullframe_codec_header *)new_data;
-					byte const *old_static_data = temp_buffer + old_sizes.get_old_default_data_offset();
+					long old_static_data_offset = old_sizes.get_old_default_data_offset();
 
 					csmemset(new_data, 0, animation->data_sizes.get_default_data_size());
+
+					byte const *old_static_data = temp_buffer + old_static_data_offset;
+
 					csmemcpy(new_data, old_static_data, sizeof(s_animation_codec_header));
 					csmemcpy(new_data + sizeof(s_fullframe_codec_header), old_static_data + sizeof(s_animation_codec_header), old_sizes.get_default_data_size() - sizeof(s_animation_codec_header));
 					new_header->scale_offset += header_growth;
@@ -6081,32 +6085,32 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 
 				if (old_sizes.get_compressed_data_size())
 				{
-					csmemcpy(new_data + new_sizes->get_compressed_data_offset(), temp_buffer + old_sizes.get_old_compressed_data_offset(), old_sizes.get_compressed_data_size());
+					csmemcpy(new_data + animation->data_sizes.get_compressed_data_offset(), temp_buffer + old_sizes.get_old_compressed_data_offset(), old_sizes.get_compressed_data_size());
 				}
 
 				if (old_sizes.get_static_node_flags_data_size())
 				{
-					csmemcpy(new_data + new_sizes->get_static_node_flags_data_offset(), temp_buffer + old_sizes.get_old_static_node_flags_data_offset(), old_sizes.get_static_node_flags_data_size());
+					csmemcpy(new_data + animation->data_sizes.get_static_node_flags_data_offset(), temp_buffer + old_sizes.get_old_static_node_flags_data_offset(), old_sizes.get_static_node_flags_data_size());
 				}
 
 				if (old_sizes.get_animated_node_flags_data_size())
 				{
-					csmemcpy(new_data + new_sizes->get_animated_node_flags_data_offset(), temp_buffer + old_sizes.get_old_animated_node_flags_data_offset(), old_sizes.get_animated_node_flags_data_size());
+					csmemcpy(new_data + animation->data_sizes.get_animated_node_flags_data_offset(), temp_buffer + old_sizes.get_old_animated_node_flags_data_offset(), old_sizes.get_animated_node_flags_data_size());
 				}
 
 				if (old_sizes.get_movement_data_size())
 				{
-					csmemcpy(new_data + new_sizes->get_movement_data_offset(), temp_buffer + old_sizes.get_old_movement_data_offset(), old_sizes.get_movement_data_size());
+					csmemcpy(new_data + animation->data_sizes.get_movement_data_offset(), temp_buffer + old_sizes.get_old_movement_data_offset(), old_sizes.get_movement_data_size());
 				}
 
 				if (old_sizes.get_pill_offset_data_size())
 				{
-					csmemcpy(new_data + new_sizes->get_pill_offset_data_offset(), temp_buffer + old_sizes.get_old_pill_offset_data_offset(), old_sizes.get_pill_offset_data_size());
+					csmemcpy(new_data + animation->data_sizes.get_pill_offset_data_offset(), temp_buffer + old_sizes.get_old_pill_offset_data_offset(), old_sizes.get_pill_offset_data_size());
 				}
 
 				if (old_sizes.get_uncompressed_data_size())
 				{
-					csmemcpy(new_data + new_sizes->get_uncompressed_data_offset(), temp_buffer + old_sizes.get_old_uncompressed_data_offset(), old_sizes.get_uncompressed_data_size());
+					csmemcpy(new_data + animation->data_sizes.get_uncompressed_data_offset(), temp_buffer + old_sizes.get_old_uncompressed_data_offset(), old_sizes.get_uncompressed_data_size());
 				}
 
 				match_free(THIS_FILE, 6970, temp_buffer);
@@ -6114,7 +6118,12 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 		}
 	}
 
-	return TEST_BIT(resources.flags, k_imported_with_codec_compressors_bit);
+	if (!TEST_BIT(resources.flags, k_imported_with_codec_compressors_bit))
+	{
+		result = false;
+	}
+
+	return result;
 }
 
 void c_model_animation::choose_desired_compression_setting()

@@ -1741,3 +1741,22 @@ _render_screen_flash_type_map = 0x007EBCB8 player_effects.obj size:0xE
 
 # upload_debug.obj
 ?g_upload_debug_table@@3PAUs_upload_debug_datum@@A = 0x007E5E74 upload_debug.obj size:0x20
+
+# visibility.obj
+?visibility_merge_fudge_factor@@3MA = 0x008012A8 visibility.obj size:0x4
+?warn@?DO@??visibility_volume_build@@YA_NPBUvisibility_projection@@JPBTreal_rectangle2d@@PAUvisibility_volume@@@Z@4_NA = 0x00803088 visibility.obj size:0x1
+?build_working_portal_stack_add_working_portal_to_region@@YA_NPAUcluster_working_portals_s@@PAU?$static_stack_s@Uworking_portal_s@@$0IA@@@QAJPBUvisibility_projection@@JPAUvisibility_region@@JJ@Z = 0x00208AF0 visibility.obj
+?search_working_portal_parents@@YAFPAU?$static_stack_s@Uworking_portal_s@@$0IA@@@FF@Z = 0x00209870 visibility.obj
+?portal_hulls_intersect@@YA_NPBUportal_hull_s@@0PAU1@@Z = 0x002098C0 visibility.obj
+?render_debug_working_portal_stack@@YAXPBUvisibility_projection@@PBU?$static_stack_s@Uworking_portal_s@@$0IA@@@@Z = 0x00209950 visibility.obj
+?render_debug_working_portal@@YAXPBUworking_portal_s@@PBUvisibility_projection@@PBTreal_argb_color@@@Z = 0x00209A60 visibility.obj
+?render_debug_visibility_region@@YAXPBUvisibility_region@@@Z = 0x00209B50 visibility.obj
+?compare_region_cluster_indices@@YA_NJJPBUvisibility_region@@@Z = 0x00209DD0 visibility.obj
+
+# visibility.obj
+_profile_section_visibility_build_portals_build_geneology = 0x008012B0 visibility.obj size:0x5F8
+_profile_section_visibility_build_portals_build_region = 0x008018A8 visibility.obj size:0x5F8
+_profile_section_visibility_build_portals_merge = 0x00801EA0 visibility.obj size:0x5F8
+_profile_section_visibility_build_portals_traverse = 0x00802498 visibility.obj size:0x5F8
+_profile_section_visibility_build_region_from_projections = 0x00802A90 visibility.obj size:0x5F8
+_visibility_project_connected_points_clipped_section = 0x00803090 visibility.obj size:0x5F8

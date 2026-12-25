@@ -213,7 +213,7 @@ struct structure_surface_reference
 
 struct cluster_portal
 {
-	c_static_array<short, 2> cluster_indices;
+	short cluster_indices[2];
 	long plane_index;
 	real_point3d centroid;
 	real bounding_radius;

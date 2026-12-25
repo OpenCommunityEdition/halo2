@@ -616,7 +616,7 @@ void visibility_build_region_from_projections(long projection_count, visibility_
 			visibility_projection const *projection = &projections[projection_index];
 			static_stack_s<working_portal_s, MAXIMUM_WORKING_PORTALS> working_portal_stack;
 			cluster_working_portals_s cluster_working_portals(structure);
-			bool build_geneology = true;
+			bool build_geneology_flag = true;
 
 			profile_enter(profile_section_visibility_build_portals_traverse);
 			{
@@ -638,7 +638,7 @@ void visibility_build_region_from_projections(long projection_count, visibility_
 
 			if (visibility_merge_working_portals)
 			{
-				build_geneology = false;
+				build_geneology_flag = false;
 
 				profile_enter(profile_section_visibility_build_portals_merge);
 				build_working_portal_stack_merge_working_portals(&cluster_working_portals, &working_portal_stack);
@@ -649,7 +649,7 @@ void visibility_build_region_from_projections(long projection_count, visibility_
 			build_working_portal_stack_build_region(&cluster_working_portals, &working_portal_stack, clusters_to_region_clusters, projections, projection_index, region);
 			profile_exit(profile_section_visibility_build_portals_build_region);
 
-			if (build_geneology)
+			if (build_geneology_flag)
 			{
 				profile_enter(profile_section_visibility_build_portals_build_geneology);
 				build_working_portal_stack_build_geneology(&cluster_working_portals, &working_portal_stack, clusters_to_region_clusters, region);
@@ -702,8 +702,9 @@ static bool portal_hulls_intersect(portal_hull_s const *hull0, portal_hull_s con
 static void render_debug_working_portal_stack(visibility_projection const *projection, static_stack_s<working_portal_s, MAXIMUM_WORKING_PORTALS> const *working_portal_stack)
 {
 	real scale = 2.0f * projection->near_distance;
+	long working_portal_index;
 
-	for (long working_portal_index = 0; working_portal_index < working_portal_stack->count; working_portal_index++)
+	for (working_portal_index = 0; working_portal_index < working_portal_stack->count; working_portal_index++)
 	{
 		working_portal_s const *working_portal = working_portal_stack->get(working_portal_index);
 		real_point3d points[MAXIMUM_POINTS_PER_PORTAL_HULL];
@@ -1057,57 +1058,60 @@ void visibility_build_region_from_pvs(visibility_projection const *projection, l
 	{
 		structure_bsp const *structure = global_structure_bsp_get();
 		unsigned long const *pvs = structure_bsp_get_cluster_pvs(structure, (short)initial_cluster_reference);
-		bool region_clusters_overflowed_flag = false;
-		bool region_volumes_overflowed_flag = false;
-		long cluster_index;
 
-		for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 		{
-			if (BIT_VECTOR_TEST_FLAG(pvs, cluster_index))
+			bool region_clusters_overflowed_flag = false;
+			bool region_volumes_overflowed_flag = false;
+			long cluster_index;
+
+			for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 			{
-				if (region->cluster_count < MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION)
+				if (BIT_VECTOR_TEST_FLAG(pvs, cluster_index))
 				{
-					visibility_cluster *cluster = &region->clusters[region->cluster_count];
-
-					region->cluster_count++;
-					cluster->cluster_index = (short)cluster_index;
-					cluster->volume_counts[0] = 0;
-					cluster->first_volume_indices[0] = NONE;
-
-					if (region->volume_count < MAXIMUM_VOLUMES_PER_VISIBILITY_REGION)
+					if (region->cluster_count < MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION)
 					{
-						short volume_index = region->volume_count++;
-						visibility_volume *volume = &region->volumes[volume_index];
-						bool visibility_volume_build_success = visibility_volume_build(projection, 0, &projection->volume.frustum_bounds, volume);
+						visibility_cluster *cluster = &region->clusters[region->cluster_count];
 
-						match_assert(THIS_FILE, 1374, visibility_volume_build_success);
+						region->cluster_count++;
+						cluster->cluster_index = (short)cluster_index;
+						cluster->volume_counts[0] = 0;
+						cluster->first_volume_indices[0] = NONE;
 
-						cluster->volume_counts[0] += 1;
-						if (cluster->first_volume_indices[0] == NONE)
+						if (region->volume_count < MAXIMUM_VOLUMES_PER_VISIBILITY_REGION)
 						{
-							cluster->first_volume_indices[0] = volume_index;
+							short volume_index = region->volume_count++;
+							visibility_volume *volume = &region->volumes[volume_index];
+							bool visibility_volume_build_success = visibility_volume_build(projection, 0, &projection->volume.frustum_bounds, volume);
+
+							match_assert(THIS_FILE, 1374, visibility_volume_build_success);
+
+							cluster->volume_counts[0] += 1;
+							if (cluster->first_volume_indices[0] == NONE)
+							{
+								cluster->first_volume_indices[0] = volume_index;
+							}
+						}
+						else
+						{
+							region_volumes_overflowed_flag = true;
 						}
 					}
 					else
 					{
-						region_volumes_overflowed_flag = true;
+						region_clusters_overflowed_flag = true;
 					}
 				}
-				else
-				{
-					region_clusters_overflowed_flag = true;
-				}
 			}
-		}
 
-		if (region_clusters_overflowed_flag)
-		{
-			match_vwarn(THIS_FILE, 1397, false, "overflowed region clusters during visiblity from pvs");
-		}
+			if (region_clusters_overflowed_flag)
+			{
+				match_vwarn(THIS_FILE, 1397, false, "overflowed region clusters during visiblity from pvs");
+			}
 
-		if (region_volumes_overflowed_flag)
-		{
-			match_vwarn(THIS_FILE, 1402, false, "overflowed region volumes during visibility from pvs");
+			if (region_volumes_overflowed_flag)
+			{
+				match_vwarn(THIS_FILE, 1402, false, "overflowed region volumes during visibility from pvs");
+			}
 		}
 	}
 }
@@ -1116,8 +1120,8 @@ bool visibility_region_test_sphere(visibility_region const *region, long region_
 {
 	visibility_cluster const *cluster = visibility_region_get_cluster(region, region_cluster_index);
 	bool intersection = false;
-	long cluster_volume_index;
 	long projection_index;
+	long cluster_volume_index;
 
 	for (projection_index = 0; projection_index < region->projection_count; projection_index++)
 	{
@@ -1186,8 +1190,8 @@ bool visibility_project_sphere(visibility_projection const *projection, real_poi
 
 			if (dist_2d <= radius)
 			{
-				sphere_bound.m[dimension_index][0] = -k_real_max;
-				sphere_bound.m[dimension_index][1] = k_real_max;
+				sphere_bound.m[dimension_index][0] = -FLT_MAX;
+				sphere_bound.m[dimension_index][1] = FLT_MAX;
 			}
 			else
 			{
@@ -1196,7 +1200,7 @@ bool visibility_project_sphere(visibility_projection const *projection, real_poi
 
 				if (theta - alpha < -_pi / 2.0f)
 				{
-					sphere_bound.m[dimension_index][0] = -k_real_max;
+					sphere_bound.m[dimension_index][0] = -FLT_MAX;
 				}
 				else
 				{
@@ -1205,7 +1209,7 @@ bool visibility_project_sphere(visibility_projection const *projection, real_poi
 
 				if (theta + alpha > _pi / 2.0f)
 				{
-					sphere_bound.m[dimension_index][1] = k_real_max;
+					sphere_bound.m[dimension_index][1] = FLT_MAX;
 				}
 				else
 				{
@@ -1482,7 +1486,7 @@ transformed_portal_s *transformed_portal_cache_s::transform_portal(long portal_i
 		transformed_portal->facing = (byte)compute_portal_facing(portal, clipped_point_count, &projection_origin_in_portal_flag);
 		transformed_portal->cluster_indices[0] = portal->cluster_indices[0];
 		transformed_portal->cluster_indices[1] = portal->cluster_indices[1];
-		transformed_portal->nearest_z = k_real_max;
+		transformed_portal->nearest_z = FLT_MAX;
 		transformed_portal->hull.bounds = *global_null_rectangle2d;
 		transformed_portal->hull.point_count = (short)clipped_point_count;
 

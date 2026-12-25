@@ -63,6 +63,7 @@ struct leaf_map_input_data
 	long bsp3d_plane_count;
 	real_plane3d const *bsp3d_planes;
 	long leaf_count;
+	real_rectangle3d world_bounds;
 };
 
 /* leaf_map_find_path: a leaf that was reached, and from where */

@@ -20,7 +20,7 @@ void animation_compression_log_printf(char const *format, ...);
 void animation_compression_log_animation(c_model_animation_graph const *graph, c_model_animation const *animation);
 
 #ifndef _XBOX
-void animation_compression_write_statistics(bool local_file, long graph_index);
+void animation_compression_write_statistics(long local_file, long graph_index);
 #endif
 
 #endif // __ANIMATION_COMPRESSION_STATS_H__

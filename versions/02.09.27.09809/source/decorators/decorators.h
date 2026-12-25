@@ -12,7 +12,11 @@
 
 /* ---------- constants */
 
+#ifdef TAG_BUILD
+#define DECORATORS_H "c:\\halo2\\source\\decorators\\decorators.h"
+#else
 #define DECORATORS_H "..\\..\\source\\decorators\\decorators.h"
+#endif
 
 static real k_decorator_block_fade_distance = 10.0f * k_decorator_block_size / 2.0f;
 
@@ -365,15 +369,6 @@ private:
 	void snap_to_structure_helper(long collection_index, long cell_x, long cell_y, long cell_z, long dimension, bool delete_unsupported);
 	void rebuild_helper(long collection_index, long cell_x, long cell_y, long cell_z, long dimension, bool update_lighting);
 	void add_placements_in_bounds_helper(c_decorator_placement_definition const &source, s_decorator_block_bounds const &bounds, long collection_index, long cell_x, long cell_y, long cell_z, long dimension);
-	__forceinline void build_cache_block_at_point(c_decorator_cell_collection const &collection, real_point3d const &point)
-	{
-		build_cache_block(
-			collection.m_decorator_cache_block_index,
-			real_to_long_floor(point.x * k_decorator_block_inverse_size),
-			real_to_long_floor(point.y * k_decorator_block_inverse_size),
-			real_to_long_floor(point.z * k_decorator_block_inverse_size));
-	}
-
 	void build_cache_block(long cache_block_index, long cell_x, long cell_y, long cell_z);
 #endif
 

@@ -68,14 +68,22 @@ struct s_decorator_brush_modified_cache_block
 	long cell_z;
 };
 
+struct s_decorator_brush_type
+{
+	byte decorator_set_index;
+	byte class_index;
+	char permutation_index;
+	char pad;
+};
+
 class c_decorator_brush
 {
 public:
 	c_decorator_brush()
 	{
-		m_decorator_set_index = 0;
-		m_class_index = 0;
-		m_permutation_index = NONE;
+		m_type.decorator_set_index = 0;
+		m_type.class_index = 0;
+		m_type.permutation_index = NONE;
 	}
 
 	void set(byte decorator_set_index, byte class_index, char permutation_index);
@@ -100,9 +108,7 @@ public:
 	array_template<s_decorator_brush_selection> m_selection;
 	array_template<s_decorator_brush_undo> m_undo;
 	array_template<s_decorator_brush_modified_cache_block> m_modified_cache_blocks;
-	byte m_decorator_set_index;
-	byte m_class_index;
-	char m_permutation_index;
+	s_decorator_brush_type m_type;
 
 private:
 	c_decorator_set_definition const *get_decorator_set() const;
@@ -123,9 +129,9 @@ void c_decorator_brush::set(
 	byte class_index,
 	char permutation_index)
 {
-	m_decorator_set_index = decorator_set_index;
-	m_class_index = class_index;
-	m_permutation_index = permutation_index;
+	m_type.decorator_set_index = decorator_set_index;
+	m_type.class_index = class_index;
+	m_type.permutation_index = permutation_index;
 }
 
 void c_decorator_brush::get(
@@ -135,29 +141,28 @@ void c_decorator_brush::get(
 {
 	if (decorator_set_index != NULL)
 	{
-		*decorator_set_index = m_decorator_set_index;
+		*decorator_set_index = m_type.decorator_set_index;
 	}
 	if (class_index != NULL)
 	{
-		*class_index = m_class_index;
+		*class_index = m_type.class_index;
 	}
 	if (permutation_index != NULL)
 	{
-		*permutation_index = m_permutation_index;
+		*permutation_index = m_type.permutation_index;
 	}
 }
 
 inline c_decorator_set_definition const *c_decorator_brush::get_decorator_set() const
 {
 	scenario *scenario = global_scenario_get();
-	c_decorator_set_definition const *decorator_set = NULL;
 
-	if (m_decorator_set_index < scenario->decorator_palette.count)
+	if (m_type.decorator_set_index < scenario->decorator_palette.count)
 	{
-		decorator_set = c_decorator_set_definition::get(TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, m_decorator_set_index, tag_reference)->index);
+		return c_decorator_set_definition::get(TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, m_type.decorator_set_index, tag_reference)->index);
 	}
 
-	return decorator_set;
+	return NULL;
 }
 
 /* The closest axis for normals that point up or down, otherwise the horizontal direction. */
@@ -205,18 +210,19 @@ void c_decorator_brush::get_bounds(
 	for (long corner_index = 0; corner_index < 8; corner_index++)
 	{
 		real_point3d corner;
+		real_point3d world_corner;
 
 		corner.x = TEST_FLAG(corner_index, 0) ? radius : -radius;
 		corner.y = TEST_FLAG(corner_index, 1) ? radius : -radius;
 		corner.z = TEST_FLAG(corner_index, 2) ? height * -0.5f : height * 0.5f;
-		matrix4x3_transform_point(&matrix, &corner, &corner);
+		matrix4x3_transform_point(&matrix, &corner, &world_corner);
 
-		bounds->x0 = MIN(bounds->x0, corner.x);
-		bounds->y0 = MIN(bounds->y0, corner.y);
-		bounds->z0 = MIN(bounds->z0, corner.z);
-		bounds->x1 = MAX(bounds->x1, corner.x);
-		bounds->y1 = MAX(bounds->y1, corner.y);
-		bounds->z1 = MAX(bounds->z1, corner.z);
+		bounds->x0 = MIN(world_corner.x, bounds->x0);
+		bounds->y0 = MIN(world_corner.y, bounds->y0);
+		bounds->z0 = MIN(world_corner.z, bounds->z0);
+		bounds->x1 = MAX(world_corner.x, bounds->x1);
+		bounds->y1 = MAX(world_corner.y, bounds->y1);
+		bounds->z1 = MAX(world_corner.z, bounds->z1);
 	}
 }
 
@@ -225,12 +231,12 @@ bool c_decorator_brush::begin()
 	c_decorator_set_definition const *decorator_set = get_decorator_set();
 	bool result = false;
 
-	if (decorator_set != NULL && m_class_index < decorator_set->get_class_count())
+	if (decorator_set != NULL && m_type.class_index < decorator_set->get_class_count())
 	{
-		long permutation_count = decorator_set->get_class(m_class_index).get_permutation_count();
+		long permutation_count = decorator_set->get_class(m_type.class_index).get_permutation_count();
 
 		if (permutation_count > 0 &&
-			(m_permutation_index == NONE || (m_permutation_index >= 0 && m_permutation_index < permutation_count)))
+			(m_type.permutation_index == NONE || (m_type.permutation_index >= 0 && m_type.permutation_index < permutation_count)))
 		{
 			result = true;
 		}
@@ -276,14 +282,14 @@ inline s_decorator_placement const &c_decorator_brush::get_selected_placement(lo
 /* NONE: a random one, by the weights of the permutations */
 byte c_decorator_brush::choose_permutation() const
 {
-	if (m_permutation_index == NONE)
+	if (m_type.permutation_index == NONE)
 	{
 		long total_weight = 0;
 		c_decorator_set_definition const *decorator_set = get_decorator_set();
 
-		if (decorator_set != NULL && m_class_index < decorator_set->get_class_count())
+		if (decorator_set != NULL && m_type.class_index < decorator_set->get_class_count())
 		{
-			c_decorator_class_definition const &decorator_class = decorator_set->get_class(m_class_index);
+			c_decorator_class_definition const &decorator_class = decorator_set->get_class(m_type.class_index);
 			long permutation_index;
 			long random_weight;
 
@@ -307,19 +313,20 @@ byte c_decorator_brush::choose_permutation() const
 		return 0;
 	}
 
-	return m_permutation_index;
+	return m_type.permutation_index;
 }
 
 /* Gives a decal the permutation of the brush and a random sprite. */
 void c_decorator_placement_definition::choose_projected_decal_permutation(s_decorator_projected_decal &decal)
 {
-	decal.decorator_set_index = g_decorator_brush.m_decorator_set_index;
-	decal.class_index = g_decorator_brush.m_class_index;
+	s_decorator_brush_type type = g_decorator_brush.m_type;
+
+	decal.decorator_set_index = type.decorator_set_index;
+	decal.class_index = type.class_index;
 	decal.permutation_index = g_decorator_brush.choose_permutation();
 
-	scenario *scenario = global_scenario_get();
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(
-		TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, (char)decal.decorator_set_index, tag_reference)->index);
+		TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->decorator_palette, (char)decal.decorator_set_index, tag_reference)->index);
 	c_decorator_permutation_definition const &permutation = decorator_set->get_class(decal.class_index).get_permutation(decal.permutation_index);
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, decorator_set->get_shader_tag_index(permutation.get_shader_index()));
 	long bitmap_group_index = NONE;
@@ -335,11 +342,12 @@ void c_decorator_placement_definition::choose_projected_decal_permutation(s_deco
 		{
 			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, permutation.get_index(), bitmap_group_sequence);
 
-			short sprite_count = (short)sequence->sprites.count;
-
-			if (sprite_count > 0)
+			if (sequence->sprites.count > 0)
 			{
-				decal.sprite_index = (byte)_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 626, 0, sprite_count - 1);
+				short sprite_count = (short)sequence->sprites.count;
+
+				sprite_count--;
+				decal.sprite_index = (byte)_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 626, 0, sprite_count);
 			}
 		}
 	}
@@ -357,7 +365,6 @@ bool c_decorator_brush::project_onto_structure(
 	result_normal->i = -normal->i;
 	result_normal->j = -normal->j;
 	result_normal->k = -normal->k;
-	collision.location.cluster_index = NONE;
 	point_from_line3d(result_point, normal, 0.5f, result_point);
 
 	if (collision_test_vector(k_decorator_brush_collision_flags, result_point, result_normal, NONE, NONE, &collision))
@@ -422,7 +429,7 @@ long c_decorator_brush::select(
 		{
 			s_decorator_group const &group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
 
-			if ((all_decorators || group.decorator_set_index == m_decorator_set_index) &&
+			if ((all_decorators || group.decorator_set_index == m_type.decorator_set_index) &&
 				group.cache_block_index != NONE)
 			{
 				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
@@ -436,8 +443,8 @@ long c_decorator_brush::select(
 						s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
 
 						if (all_decorators ||
-							(placement.class_index == m_class_index &&
-								(m_permutation_index == NONE || m_permutation_index == placement.permutation_index)))
+							(placement.class_index == m_type.class_index &&
+								(m_type.permutation_index == NONE || m_type.permutation_index == placement.permutation_index)))
 						{
 							real_point3d position = decompress_position(placement.x, placement.y, placement.z);
 							real_point3d plane_point;
@@ -448,7 +455,8 @@ long c_decorator_brush::select(
 							position.y += visible_cell.center.y - k_decorator_block_half_size;
 							position.z += visible_cell.center.z - k_decorator_block_half_size;
 
-							distance = (point->x - position.x) * axis->i + (point->y - position.y) * axis->j + (point->z - position.z) * axis->k;
+							vector_from_points3d(&position, point, &vector);
+							distance = dot_product3d(&vector, axis);
 							point_from_line3d(point, axis, distance, &plane_point);
 							vector_from_points3d(&plane_point, &position, &vector);
 
@@ -498,7 +506,7 @@ void c_decorator_brush::delete_selected_placement(long selection_index)
 	cache_block.delete_placement(selection.reference.placement_index);
 	placement_definition.placement_was_deleted(selection.reference);
 
-	for (long index = 0; index < (long)m_selection.size(); index++)
+	for (unsigned long index = 0; index < m_selection.size(); index++)
 	{
 		if (index != selection_index)
 		{
@@ -525,14 +533,14 @@ void c_decorator_brush::add_placement(
 	long cell_z = real_to_long_floor(point->z * k_decorator_block_inverse_size);
 	s_decorator_placement placement;
 
-	placement.class_index = m_class_index;
+	placement.class_index = m_type.class_index;
 	placement.permutation_index = choose_permutation();
 
-	c_decorator_permutation_definition const &permutation = get_decorator_set()->get_class(m_class_index).get_permutation(placement.permutation_index);
+	c_decorator_permutation_definition const &permutation = get_decorator_set()->get_class(m_type.class_index).get_permutation(placement.permutation_index);
 
 	if (normal->k >= 0.6f || !permutation.only_on_ground())
 	{
-		s_decorator_brush_undo undo;
+		s_decorator_placement_reference reference;
 
 		placement.x = (unsigned long)((point->x - cell_x * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
 		placement.y = (unsigned long)((point->y - cell_y * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
@@ -547,8 +555,8 @@ void c_decorator_brush::add_placement(
 		placement.light_intensity = 0.5f;
 		placement_definition.update_placement_lighting(placement, cell_x, cell_y, cell_z);
 
-		undo.reference = placement_definition.add_placement(placement, cell_x, cell_y, cell_z, m_decorator_set_index);
-		add_modified_cache_block(undo.reference.cache_block_index, cell_x, cell_y, cell_z);
+		reference = placement_definition.add_placement(placement, cell_x, cell_y, cell_z, m_type.decorator_set_index);
+		add_modified_cache_block(reference.cache_block_index, cell_x, cell_y, cell_z);
 	}
 }
 
@@ -574,14 +582,17 @@ void decorator_brush_airbrush(
 		cross_product3d(&axis, &forward, &left);
 
 		distance = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 684, 0.0f, radius);
-		angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_2pi);
+		angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_full_circle);
 
 		target = *point;
 		scale_vector3d(&forward, sin(angle) * distance, &forward);
 		scale_vector3d(&left, cos(angle) * distance, &left);
-		target.x += left.i + forward.i;
-		target.y += left.j + forward.j;
-		target.z += left.k + forward.k;
+		target.x += left.i;
+		target.x += forward.i;
+		target.y += left.j;
+		target.y += forward.j;
+		target.z += left.k;
+		target.z += forward.k;
 
 		if (g_decorator_brush.project_onto_structure(&target, &axis, &target, &target_normal))
 		{
@@ -628,7 +639,7 @@ void decorator_brush_density(
 	{
 		g_decorator_brush.m_modified_cache_blocks.clear();
 
-		if (fabs(area) >= _real_epsilon)
+		if (!realcmp(area, 0.0f))
 		{
 			real_vector3d axis;
 			long count;
@@ -655,8 +666,8 @@ void decorator_brush_density(
 
 				for (long index = 0; index < delete_count; index++)
 				{
+					g_decorator_brush.delete_selected_placement(_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 773, 0, (short)(count - 1)));
 					count--;
-					g_decorator_brush.delete_selected_placement(_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 773, 0, (short)count));
 				}
 			}
 		}
@@ -821,7 +832,7 @@ void decorator_brush_shrink(
 			s_decorator_placement placement = g_decorator_brush.get_selected_placement(index);
 			real scale = decompress_scale(placement.compressed_scale);
 
-			placement.compressed_scale = compress_scale(PIN(scale - amount + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 953, -variation, variation), 0.0f, 1.0f));
+			placement.compressed_scale = compress_scale(PIN((_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 953, -variation, variation)) + (scale - amount), 0.0f, 1.0f));
 			g_decorator_brush.set_selected_placement(index, placement);
 		}
 
@@ -1037,7 +1048,6 @@ void decorator_brush_debug_render_at_camera(void)
 		collision_result collision;
 		real_vector3d vector;
 
-		collision.location.cluster_index = NONE;
 		scale_vector3d(&camera->forward, 1000.0f, &vector);
 
 		if (collision_test_vector(k_decorator_brush_collision_flags, &camera->position, &vector, NONE, NONE, &collision))
@@ -1050,7 +1060,7 @@ void decorator_brush_debug_render_at_camera(void)
 /* The test of a triangle against a box around the origin is the one of Tomas Akenine-Moeller,
 	"Fast 3D Triangle-Box Overlap Testing", from the code that he has published with it. */
 
-static bool plane_intersects_box(
+bool plane_intersects_box(
 	real_vector3d const *normal,
 	real d,
 	real_vector3d const *box_half_size)
@@ -1072,11 +1082,11 @@ static bool plane_intersects_box(
 		}
 	}
 
-	if (dot_product3d(normal, &minimum) + d > 0.0f)
+	if (normal->n[0] * minimum.n[0] + normal->n[1] * minimum.n[1] + normal->n[2] * minimum.n[2] + d > 0.0f)
 	{
 		return false;
 	}
-	if (dot_product3d(normal, &maximum) + d >= 0.0f)
+	if (normal->n[0] * maximum.n[0] + normal->n[1] * maximum.n[1] + normal->n[2] * maximum.n[2] + d >= 0.0f)
 	{
 		return true;
 	}
@@ -1092,40 +1102,40 @@ static bool plane_intersects_box(
 	if (x2 > maximum) maximum = x2;
 
 #define AXISTEST_X01(edge, absolute_edge) \
-	p0 = edge.k * triangle[0].y - edge.j * triangle[0].z; \
-	p2 = edge.k * triangle[2].y - edge.j * triangle[2].z; \
+	p0 = edge.n[2] * triangle[0].n[1] - edge.n[1] * triangle[0].n[2]; \
+	p2 = edge.n[2] * triangle[2].n[1] - edge.n[1] * triangle[2].n[2]; \
 	if (p0 < p2) { minimum = p0; maximum = p2; } else { minimum = p2; maximum = p0; } \
-	radius = absolute_edge.k * box_half_size->j + absolute_edge.j * box_half_size->k; \
+	radius = absolute_edge.n[2] * box_half_size->n[1] + absolute_edge.n[1] * box_half_size->n[2]; \
 	if (minimum > radius || maximum < -radius) return false;
 #define AXISTEST_X2(edge, absolute_edge) \
-	p0 = edge.k * triangle[0].y - edge.j * triangle[0].z; \
-	p1 = edge.k * triangle[1].y - edge.j * triangle[1].z; \
+	p0 = edge.n[2] * triangle[0].n[1] - edge.n[1] * triangle[0].n[2]; \
+	p1 = edge.n[2] * triangle[1].n[1] - edge.n[1] * triangle[1].n[2]; \
 	if (p0 < p1) { minimum = p0; maximum = p1; } else { minimum = p1; maximum = p0; } \
-	radius = absolute_edge.k * box_half_size->j + absolute_edge.j * box_half_size->k; \
+	radius = absolute_edge.n[2] * box_half_size->n[1] + absolute_edge.n[1] * box_half_size->n[2]; \
 	if (minimum > radius || maximum < -radius) return false;
 #define AXISTEST_Y02(edge, absolute_edge) \
-	p0 = -edge.k * triangle[0].x + edge.i * triangle[0].z; \
-	p2 = -edge.k * triangle[2].x + edge.i * triangle[2].z; \
+	p0 = -edge.n[2] * triangle[0].n[0] + edge.n[0] * triangle[0].n[2]; \
+	p2 = -edge.n[2] * triangle[2].n[0] + edge.n[0] * triangle[2].n[2]; \
 	if (p0 < p2) { minimum = p0; maximum = p2; } else { minimum = p2; maximum = p0; } \
-	radius = absolute_edge.k * box_half_size->i + absolute_edge.i * box_half_size->k; \
+	radius = absolute_edge.n[2] * box_half_size->n[0] + absolute_edge.n[0] * box_half_size->n[2]; \
 	if (minimum > radius || maximum < -radius) return false;
 #define AXISTEST_Y1(edge, absolute_edge) \
-	p0 = -edge.k * triangle[0].x + edge.i * triangle[0].z; \
-	p1 = -edge.k * triangle[1].x + edge.i * triangle[1].z; \
+	p0 = -edge.n[2] * triangle[0].n[0] + edge.n[0] * triangle[0].n[2]; \
+	p1 = -edge.n[2] * triangle[1].n[0] + edge.n[0] * triangle[1].n[2]; \
 	if (p0 < p1) { minimum = p0; maximum = p1; } else { minimum = p1; maximum = p0; } \
-	radius = absolute_edge.k * box_half_size->i + absolute_edge.i * box_half_size->k; \
+	radius = absolute_edge.n[2] * box_half_size->n[0] + absolute_edge.n[0] * box_half_size->n[2]; \
 	if (minimum > radius || maximum < -radius) return false;
 #define AXISTEST_Z12(edge, absolute_edge) \
-	p1 = edge.j * triangle[1].x - edge.i * triangle[1].y; \
-	p2 = edge.j * triangle[2].x - edge.i * triangle[2].y; \
+	p1 = edge.n[1] * triangle[1].n[0] - edge.n[0] * triangle[1].n[1]; \
+	p2 = edge.n[1] * triangle[2].n[0] - edge.n[0] * triangle[2].n[1]; \
 	if (p2 < p1) { minimum = p2; maximum = p1; } else { minimum = p1; maximum = p2; } \
-	radius = absolute_edge.j * box_half_size->i + absolute_edge.i * box_half_size->j; \
+	radius = absolute_edge.n[1] * box_half_size->n[0] + absolute_edge.n[0] * box_half_size->n[1]; \
 	if (minimum > radius || maximum < -radius) return false;
 #define AXISTEST_Z0(edge, absolute_edge) \
-	p0 = edge.j * triangle[0].x - edge.i * triangle[0].y; \
-	p1 = edge.j * triangle[1].x - edge.i * triangle[1].y; \
+	p0 = edge.n[1] * triangle[0].n[0] - edge.n[0] * triangle[0].n[1]; \
+	p1 = edge.n[1] * triangle[1].n[0] - edge.n[0] * triangle[1].n[1]; \
 	if (p0 < p1) { minimum = p0; maximum = p1; } else { minimum = p1; maximum = p0; } \
-	radius = absolute_edge.j * box_half_size->i + absolute_edge.i * box_half_size->j; \
+	radius = absolute_edge.n[1] * box_half_size->n[0] + absolute_edge.n[0] * box_half_size->n[1]; \
 	if (minimum > radius || maximum < -radius) return false;
 
 bool triangle_intersects_box(
@@ -1151,47 +1161,52 @@ bool triangle_intersects_box(
 	vector_from_points3d(&triangle[1], &triangle[2], &edge1);
 	vector_from_points3d(&triangle[2], &triangle[0], &edge2);
 
-	absolute_edge.i = fabs(edge0.i);
-	absolute_edge.j = fabs(edge0.j);
-	absolute_edge.k = fabs(edge0.k);
+	absolute_edge.n[0] = (real)fabs((double)edge0.n[0]);
+	absolute_edge.n[1] = (real)fabs((double)edge0.n[1]);
+	absolute_edge.n[2] = (real)fabs((double)edge0.n[2]);
 	AXISTEST_X01(edge0, absolute_edge);
 	AXISTEST_Y02(edge0, absolute_edge);
 	AXISTEST_Z12(edge0, absolute_edge);
 
-	absolute_edge.i = fabs(edge1.i);
-	absolute_edge.j = fabs(edge1.j);
-	absolute_edge.k = fabs(edge1.k);
+	absolute_edge.n[0] = (real)fabs((double)edge1.n[0]);
+	absolute_edge.n[1] = (real)fabs((double)edge1.n[1]);
+	absolute_edge.n[2] = (real)fabs((double)edge1.n[2]);
 	AXISTEST_X01(edge1, absolute_edge);
 	AXISTEST_Y02(edge1, absolute_edge);
 	AXISTEST_Z0(edge1, absolute_edge);
 
-	absolute_edge.i = fabs(edge2.i);
-	absolute_edge.j = fabs(edge2.j);
-	absolute_edge.k = fabs(edge2.k);
+	absolute_edge.n[0] = (real)fabs((double)edge2.n[0]);
+	absolute_edge.n[1] = (real)fabs((double)edge2.n[1]);
+	absolute_edge.n[2] = (real)fabs((double)edge2.n[2]);
 	AXISTEST_X2(edge2, absolute_edge);
 	AXISTEST_Y1(edge2, absolute_edge);
 	AXISTEST_Z12(edge2, absolute_edge);
 
-	FIND_MINIMUM_AND_MAXIMUM(triangle[0].x, triangle[1].x, triangle[2].x, minimum, maximum);
-	if (minimum > box_half_size->i || maximum < -box_half_size->i)
+	FIND_MINIMUM_AND_MAXIMUM(triangle[0].n[0], triangle[1].n[0], triangle[2].n[0], minimum, maximum);
+	if (minimum > box_half_size->n[0] || maximum < -box_half_size->n[0])
 	{
 		return false;
 	}
-	FIND_MINIMUM_AND_MAXIMUM(triangle[0].y, triangle[1].y, triangle[2].y, minimum, maximum);
-	if (minimum > box_half_size->j || maximum < -box_half_size->j)
+	FIND_MINIMUM_AND_MAXIMUM(triangle[0].n[1], triangle[1].n[1], triangle[2].n[1], minimum, maximum);
+	if (minimum > box_half_size->n[1] || maximum < -box_half_size->n[1])
 	{
 		return false;
 	}
-	FIND_MINIMUM_AND_MAXIMUM(triangle[0].z, triangle[1].z, triangle[2].z, minimum, maximum);
-	if (minimum > box_half_size->k || maximum < -box_half_size->k)
+	FIND_MINIMUM_AND_MAXIMUM(triangle[0].n[2], triangle[1].n[2], triangle[2].n[2], minimum, maximum);
+	if (minimum > box_half_size->n[2] || maximum < -box_half_size->n[2])
 	{
 		return false;
 	}
 
-	normal.i = edge0.j * edge1.k - edge0.k * edge1.j;
-	normal.j = edge0.k * edge1.i - edge0.i * edge1.k;
-	normal.k = edge0.i * edge1.j - edge0.j * edge1.i;
-	d = -dot_product3d(&normal, (real_vector3d const *)&triangle[0]);
+	normal.n[0] = edge0.n[1] * edge1.n[2] - edge0.n[2] * edge1.n[1];
+	normal.n[1] = edge0.n[2] * edge1.n[0] - edge0.n[0] * edge1.n[2];
+	normal.n[2] = edge0.n[0] * edge1.n[1] - edge0.n[1] * edge1.n[0];
+	d = -(normal.n[0] * triangle[0].n[0] + normal.n[1] * triangle[0].n[1] + normal.n[2] * triangle[0].n[2]);
 
-	return plane_intersects_box(&normal, d, box_half_size);
+	if (plane_intersects_box(&normal, d, box_half_size))
+	{
+		return true;
+	}
+
+	return false;
 }

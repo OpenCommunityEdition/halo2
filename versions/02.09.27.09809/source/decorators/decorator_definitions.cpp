@@ -311,9 +311,7 @@ void c_decorator_set_definition::delete_model_geometry()
 
 	for (long model_index = 0; model_index < m_models.count; model_index++)
 	{
-		c_decorator_model_definition *model = TAG_BLOCK_GET_ELEMENT(&m_models, model_index, c_decorator_model_definition);
-
-		model->set_indices(0, 0);
+		get_model(model_index).set_indices(0, 0);
 	}
 }
 
@@ -323,10 +321,10 @@ long c_decorator_set_definition::add_model(string_id name)
 
 	if (model_index != NONE)
 	{
-		c_decorator_model_definition *model = TAG_BLOCK_GET_ELEMENT(&m_models, model_index, c_decorator_model_definition);
+		c_decorator_model_definition &model = get_model(model_index);
 
-		model->set_indices((word)m_indices.count, 0);
-		model->set_name(name);
+		model.set_indices((word)m_indices.count, 0);
+		model.set_name(name);
 	}
 
 	return model_index;

@@ -74,7 +74,11 @@ void c_decorator_placement_definition::set_projected_decal(
 	s_decorator_group &group = get_decorator_group(collection.get_group(*this, (char)new_decal.decorator_set_index, new_decal.class_index, new_decal.permutation_index, false));
 
 	group.cache_block_index = collection.m_decorator_cache_block_index;
-	build_cache_block_at_point(collection, decal.position);
+	build_cache_block(
+		collection.m_decorator_cache_block_index,
+		real_to_long_floor(decal.position.x * k_decorator_block_inverse_size),
+		real_to_long_floor(decal.position.y * k_decorator_block_inverse_size),
+		real_to_long_floor(decal.position.z * k_decorator_block_inverse_size));
 }
 
 void c_decorator_placement_definition::update_projected_decal(
@@ -110,11 +114,19 @@ void c_decorator_placement_definition::update_projected_decal(
 		{
 			previous_collection.m_decorator_cache_block_index = (short)add_cache_block();
 		}
-		build_cache_block_at_point(previous_collection, decal.previous_position);
+		build_cache_block(
+			previous_collection.m_decorator_cache_block_index,
+			real_to_long_floor(decal.previous_position.x * k_decorator_block_inverse_size),
+			real_to_long_floor(decal.previous_position.y * k_decorator_block_inverse_size),
+			real_to_long_floor(decal.previous_position.z * k_decorator_block_inverse_size));
 	}
 
 	element->previous_position = decal.position;
-	build_cache_block_at_point(collection, decal.position);
+	build_cache_block(
+		collection.m_decorator_cache_block_index,
+		real_to_long_floor(decal.position.x * k_decorator_block_inverse_size),
+		real_to_long_floor(decal.position.y * k_decorator_block_inverse_size),
+		real_to_long_floor(decal.position.z * k_decorator_block_inverse_size));
 }
 
 void c_decorator_placement_definition::delete_projected_decal(long decal_index)
@@ -129,7 +141,11 @@ void c_decorator_placement_definition::delete_projected_decal(long decal_index)
 	{
 		collection.m_decorator_cache_block_index = (short)add_cache_block();
 	}
-	build_cache_block_at_point(collection, position);
+	build_cache_block(
+		collection.m_decorator_cache_block_index,
+		real_to_long_floor(position.x * k_decorator_block_inverse_size),
+		real_to_long_floor(position.y * k_decorator_block_inverse_size),
+		real_to_long_floor(position.z * k_decorator_block_inverse_size));
 }
 
 #endif

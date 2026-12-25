@@ -13138,3 +13138,28 @@ outside 0x007B4DB8 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_con
 outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
 outside 0x0076981C function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ
 outside 0x007E0998 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
+# explorer_tree_bar.obj
+?messageMap@explorer_tree_bar@@1UAFX_MSGMAP@@B = 0x006C1914 explorer_tree_bar.obj size:0x8
+??_7CMenu@@6B@ = 0x006C1C00 explorer_tree_bar.obj size:0x14
+??_7CTreeCtrl@@6B@ = 0x006C1C1C explorer_tree_bar.obj size:0x138
+??_7?$counted_base_impl@PAVcVSSProject@@U?$checked_deleter@VcVSSProject@@@boost@@@detail@boost@@6B@ = 0x006C1D58 explorer_tree_bar.obj size:0x8
+??_7?$counted_base_impl@PAUnode_directory@@U?$checked_deleter@Unode_directory@@@boost@@@detail@boost@@6B@ = 0x006C1D64 explorer_tree_bar.obj size:0x8
+??_7?$counted_base_impl@PAVcVSSItem@@U?$checked_deleter@VcVSSItem@@@boost@@@detail@boost@@6B@ = 0x006C1D70 explorer_tree_bar.obj size:0x8
+??_R2CMenu@@8 = 0x00794A50 explorer_tree_bar.obj size:0x9
+??_R2CTreeCtrl@@8 = 0x00794A98 explorer_tree_bar.obj size:0x11
+??_R2?$counted_base_impl@PAVcVSSProject@@U?$checked_deleter@VcVSSProject@@@boost@@@detail@boost@@8 = 0x00794AE8 explorer_tree_bar.obj size:0x9
+??_R2?$counted_base_impl@PAUnode_directory@@U?$checked_deleter@Unode_directory@@@boost@@@detail@boost@@8 = 0x00794B30 explorer_tree_bar.obj size:0x9
+??_R2?$counted_base_impl@PAVcVSSItem@@U?$checked_deleter@VcVSSItem@@@boost@@@detail@boost@@8 = 0x00794B78 explorer_tree_bar.obj size:0x9
+??_R2?$CComObjectStack@Vtag_reference_data_source@@@ATL@@8 = 0x00794C38 explorer_tree_bar.obj size:0x19
+??_R2explorer_tree_bar@@8 = 0x00794C90 explorer_tree_bar.obj size:0x15
+??_R0?AV?$counted_base_impl@PAVcVSSProject@@U?$checked_deleter@VcVSSProject@@@boost@@@detail@boost@@@8 = 0x007B0AE8 explorer_tree_bar.obj size:0x69
+??_R0?AV?$counted_base_impl@PAUnode_directory@@U?$checked_deleter@Unode_directory@@@boost@@@detail@boost@@@8 = 0x007B0B58 explorer_tree_bar.obj size:0x6F
+??_R0?AV?$counted_base_impl@PAVcVSSItem@@U?$checked_deleter@VcVSSItem@@@boost@@@detail@boost@@@8 = 0x007B0BC8 explorer_tree_bar.obj size:0x63
+??_R0?AUIUnknown@@@8 = 0x007B0C2C explorer_tree_bar.obj size:0x17
+??_R0?AUIDropSource@@@8 = 0x007B0C44 explorer_tree_bar.obj size:0x1A
+??_R0?AVCComObjectRootBase@ATL@@@8 = 0x007B0C60 explorer_tree_bar.obj size:0x25
+??_R0?AV?$CComObjectRootEx@VCComMultiThreadModel@ATL@@@ATL@@@8 = 0x007B0C88 explorer_tree_bar.obj size:0x41
+??_R0?AVtag_reference_data_source@@@8 = 0x007B0CCC explorer_tree_bar.obj size:0x28
+??_R0?AV?$CComObjectStack@Vtag_reference_data_source@@@ATL@@@8 = 0x007B0CF8 explorer_tree_bar.obj size:0x41
+__1 = 0x0082B588 explorer_tree_bar.obj size:0x1
+_oops = 0x0082B589 explorer_tree_bar.obj size:0x1

@@ -8,7 +8,7 @@
 
 /* ---------- types */
 
-/* A named list of tag groups that the explorer does not show; the groups are sorted. */
+/* A named list of tag groups: the explorer shows only the tags of these groups. The groups are sorted. */
 struct tag_filter
 {
 	CString name;

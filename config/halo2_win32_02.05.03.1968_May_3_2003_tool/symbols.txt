@@ -1547,7 +1547,6 @@ outside 0x00ED84A4 transport_security.obj _transport_security_globals +0x7C
 ?network_game_server_memory_do_not_use_directly@@3Unetwork_game_server@@A = 0x00E7FAE0 network_server_manager.obj size:0x448
 ?network_game_client_dont_use_directly@@3Unetwork_game_client@@A = 0x00ED6F10 network_client_manager.obj size:0xCDC
 ?last_lookup_time@?1??netdebug_server_address_resolved@@YAEXZ@4KA = 0x00BA21A4 network_debug_dump1.obj size:0x4
-_pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
 # array.obj
 ?profile_section_memory_dynamic_array_resize@?1??dynamic_array_resize_fill@@YA_NPAUdynamic_array@@JJ@Z@4Uprofile_section@@A = 0x007FC4C0 array.obj size:0x5F8
 ?profile_section_memory_dynamic_array_add_element@?1??dynamic_array_add_element@@YAJPAUdynamic_array@@@Z@4Uprofile_section@@A = 0x007FCAB8 array.obj size:0x5F8
@@ -1576,9 +1575,7 @@ outside 0x004A65E4 file_change_watch.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
 ?bits_per_channel_a4r4g4b4@@3PAFA = 0x00807934 bitmaps_quantitize.obj size:0x8 raw
 ?reversed_bits_per_channel@?1??bitmap_quantitize@@YAXPAUbitmap_data@@PBF@Z@4PAFA = 0x009542BC bitmaps_quantitize.obj size:0x8
 # cheats.obj
-?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
 # files_windows.obj
-_file_last_cd_drive_name = 0x007D4E88 files_windows.obj size:0x4
 
 # tag_import_definitions.obj
 _global_tag_import_info_block_field_sets = 0x007FD9C0 tag_import_definitions.obj size:0x38
@@ -1614,7 +1611,6 @@ _tag_file_globals = 0x008B51D0 tag_files.obj size:0x258
 # tag_files_xbox.obj
 _temporary_scenario_directory = 0x0074AC18 tag_files_xbox.obj size:0xE
 # cache_files_windows.obj
-_build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
 
 # cache_file_vertex_buffers.obj
 _cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
@@ -1675,8 +1671,6 @@ _k_full_circle = 0x00861C90 texture_atlas.obj size:0x4
 _k_half_circle = 0x00861C94 texture_atlas.obj size:0x4
 _k_quarter_circle = 0x00861C98 texture_atlas.obj size:0x4
 _k_eighth_circle = 0x00861C9C texture_atlas.obj size:0x4
-_dynamic_geometry_globals = 0x0093BC78 rasterizer_dx8_dynamic_geometry.obj size:0x18174
-outside 0x00953DEC rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x18174 in ?rasterizer_dynamic_geometry_initialize@@YAXXZ
 
 # rasterizer_dx8_main.obj
 _d3d_buffer_usage = 0x007689D8 rasterizer_dx8_main.obj size:0xC
@@ -6674,8 +6668,6 @@ _k_cosine30 = 0x007689B8 rasterizer_dx8_main.obj size:0x4
 _k_sine30 = 0x007689BC rasterizer_dx8_main.obj size:0x4
 _d3d_texture_usage = 0x007689C0 rasterizer_dx8_main.obj size:0xC
 _d3d_texture_pool = 0x007689CC rasterizer_dx8_main.obj size:0xC
-_d3d_buffer_usage = 0x007689D8 rasterizer_dx8_main.obj size:0xC
-_d3d_buffer_pool = 0x007689E4 rasterizer_dx8_main.obj size:0xC
 ?blendop_table@?1??rasterizer_set_framebuffer_blend_function@@YAXF@Z@4QBJB = 0x0076ACE8 rasterizer_dx8_main.obj size:0x24
 ?destblend_table@?1??rasterizer_set_framebuffer_blend_function@@YAXF@Z@4QBJB = 0x0076AD84 rasterizer_dx8_main.obj size:0x24
 ?srcblend_table@?1??rasterizer_set_framebuffer_blend_function@@YAXF@Z@4QBJB = 0x0076AE18 rasterizer_dx8_main.obj size:0x24
@@ -7106,8 +7098,6 @@ _k_quarter_pi = 0x00799FCC rasterizer_stipple.obj size:0x4
 _k_one_over_root2 = 0x00799FD0 rasterizer_stipple.obj size:0x4
 _k_cosine30 = 0x00799FD4 rasterizer_stipple.obj size:0x4
 _k_sine30 = 0x00799FD8 rasterizer_stipple.obj size:0x8
-_stipple_bit_order = 0x00799FE0 rasterizer_stipple.obj size:0x40
-_stipple_patterns = 0x00E89AF0 rasterizer_stipple.obj size:0x880
 _k_cosine45 = 0x00E8A370 rasterizer_stipple.obj size:0x4
 _k_sine45 = 0x00E8A374 rasterizer_stipple.obj size:0x4
 _k_cosine60 = 0x00E8A378 rasterizer_stipple.obj size:0x4
@@ -8279,21 +8269,6 @@ _k_quarter_circle = 0x008D7F50 terminal.obj size:0x4
 _k_eighth_circle = 0x008D7F54 terminal.obj size:0x4
 
 # texture_atlas.obj
-_k_2pi = 0x006F6F7C texture_atlas.obj size:0x4
-_k_pi = 0x006F6F80 texture_atlas.obj size:0x4
-_k_half_pi = 0x006F6F84 texture_atlas.obj size:0x4
-_k_quarter_pi = 0x006F6F88 texture_atlas.obj size:0x4
-_k_one_over_root2 = 0x006F6F8C texture_atlas.obj size:0x4
-_k_cosine30 = 0x006F6F90 texture_atlas.obj size:0x4
-_k_sine30 = 0x006F6F94 texture_atlas.obj size:0x4
-_k_cosine45 = 0x00861C80 texture_atlas.obj size:0x4
-_k_sine45 = 0x00861C84 texture_atlas.obj size:0x4
-_k_cosine60 = 0x00861C88 texture_atlas.obj size:0x4
-_k_sine60 = 0x00861C8C texture_atlas.obj size:0x4
-_k_full_circle = 0x00861C90 texture_atlas.obj size:0x4
-_k_half_circle = 0x00861C94 texture_atlas.obj size:0x4
-_k_quarter_circle = 0x00861C98 texture_atlas.obj size:0x4
-_k_eighth_circle = 0x00861C9C texture_atlas.obj size:0x4
 
 # texture_page.obj
 _qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
@@ -8946,7 +8921,6 @@ _remote_command_packet_tag_placement = 0x0081EE0C remote_command.obj size:0x14
 _remote_command_packets_group_packets = 0x0081EE20 remote_command.obj size:0x48
 _remote_command_packets_group = 0x0081EE68 remote_command.obj size:0x14
 # data_packet_groups.obj
-_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4
 
 # camera_track_definitions.obj
 _camera_track_flags_strings = 0x007EE208 camera_track_definitions.obj size:0x4
@@ -8959,19 +8933,13 @@ _camera_track_block_field_sets = 0x007EE300 camera_track_definitions.obj size:0x
 _camera_track_block = 0x007EE338 camera_track_definitions.obj size:0x30
 ?global_camera_track_reference@@3Utag_reference_definition@@A = 0x007EE3C8 camera_track_definitions.obj size:0xC
 # cache_files_windows.obj
-_build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
 
 # cache_file_vertex_buffers.obj
-_cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
-_region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
-?font_drawing_globals@@3Us_font_drawing_globals@@A = 0x00954B68 draw_string.obj size:0x58
 
 # render.obj
 ?render_weather_particle_systems_enabled@@3_NA = 0x008073CA render.obj size:0x1
-_font_header_globals = 0x008B6F30 font_group.obj size:0x1220
 
 # havok.obj
-_g_environment_bodies = 0x0081443C havok.obj size:0xC
 
 # point_physics.obj
 ?global_point_physics_reference@@3Utag_reference_definition@@A = 0x007EC520 point_physics.obj size:0xC
@@ -8982,21 +8950,6 @@ _point_physics_block = 0x007EC628 point_physics.obj size:0x30
 _physics_block = 0x007F37B0 physics_definitions.obj size:0x30
 ?physics_group@@3Utag_group@@A = 0x007F37E0 physics_definitions.obj size:0x60
 # structure_build_subclusters.obj
-_k_2pi = 0x006F25EC structure_build_subclusters.obj size:0x4
-_k_pi = 0x006F25F0 structure_build_subclusters.obj size:0x4
-_k_half_pi = 0x006F25F4 structure_build_subclusters.obj size:0x4
-_k_quarter_pi = 0x006F25F8 structure_build_subclusters.obj size:0x4
-_k_one_over_root2 = 0x006F25FC structure_build_subclusters.obj size:0x4
-_k_cosine30 = 0x006F2600 structure_build_subclusters.obj size:0x4
-_k_sine30 = 0x006F2604 structure_build_subclusters.obj size:0x4
-_k_cosine45 = 0x00861858 structure_build_subclusters.obj size:0x4
-_k_sine45 = 0x0086185C structure_build_subclusters.obj size:0x4
-_k_cosine60 = 0x00861860 structure_build_subclusters.obj size:0x4
-_k_sine60 = 0x00861864 structure_build_subclusters.obj size:0x4
-_k_full_circle = 0x00861868 structure_build_subclusters.obj size:0x4
-_k_half_circle = 0x0086186C structure_build_subclusters.obj size:0x4
-_k_quarter_circle = 0x00861870 structure_build_subclusters.obj size:0x4
-_k_eighth_circle = 0x00861874 structure_build_subclusters.obj size:0x4
 
 # structure_build_render_bsp.obj
 _k_2pi = 0x006F207C structure_build_render_bsp.obj size:0x4
@@ -9562,18 +9515,13 @@ _shader_group_tags = 0x0070F128 old_shader_definitions.obj size:0x30
 _shader_name = 0x0086D100 old_shader_definitions.obj size:0x4
 
 # pixel_shader_parser.obj
-_parse_globals = 0x00AFE4F8 pixel_shader_parser.obj size:0x83C
-_parse_register_tokens = 0x00765CD0 pixel_shader_parser.obj size:0x188
-_parse_register_mapping_tokens = 0x00765E58 pixel_shader_parser.obj size:0x40
 _parse_output_mapping_tokens = 0x00765E98 pixel_shader_parser.obj size:0x30
-_parse_operand_tokens = 0x00765EC8 pixel_shader_parser.obj size:0x28
 
 # shader_postprocess.obj
 _fallback_lighting_models = 0x00812550 shader_postprocess.obj size:0x14
 ?shader_type_names@@3PAPBDA = 0x007D0D90 old_shader_definitions.obj size:0x30
 
 # lightmaps.obj
-?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
 ?texture_samples@@3V?$vector@Treal_point3d@@V?$allocator@Treal_point3d@@@std@@@std@@A = 0x00861B80 lightmaps.obj size:0x10
 ?g_sample_lines@@3V?$vector@Treal_point3d@@V?$allocator@Treal_point3d@@@std@@@std@@A = 0x00861B90 lightmaps.obj size:0x10
 ?g_quality_settings@@3PAUs_lightmap_quality_setting@@A = 0x007C94C0 lightmaps.obj size:0xC8
@@ -9632,23 +9580,18 @@ _k_eighth_circle = 0x008617B4 build_pvs.obj size:0x4
 # chop_triangles.obj
 ??_7triangle_cluster_axe_s@@6B@ = 0x006EFE84 chop_triangles.obj size:0x10
 # data_packet_groups.obj
-_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4
 
 # bitstream.obj
-_g_bitstream_value_names = 0x0083426C bitstream.obj size:0x1C
 
 # data_packet_groups.obj
 _packet_header_bs_codes = 0x00834598 data_packet_groups.obj size:0x10
-_packet_header_bs_definition = 0x008345A8 data_packet_groups.obj size:0x14
 
 # hashtable.obj
 _k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
 
 # texture_page.obj
-_qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
 
 # lightmaps.obj
-?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
 
 # sector_environment_objects.obj
 _k_2pi = 0x007994CC sector_environment_objects.obj size:0x4
@@ -9842,46 +9785,12 @@ _geometry_block_resource_type_enum_definition_strings = 0x007FF990 geometry_defi
 # intermediate_geometry.obj
 _k_maximum_vertex_position = 0x006DF1EC intermediate_geometry.obj size:0x4
 _k_maximum_vertex_texcoord = 0x006DF1F0 intermediate_geometry.obj size:0x4
-_k_2pi = 0x006DF1F4 intermediate_geometry.obj size:0x4
-_k_pi = 0x006DF1F8 intermediate_geometry.obj size:0x4
-_k_half_pi = 0x006DF1FC intermediate_geometry.obj size:0x4
-_k_quarter_pi = 0x006DF200 intermediate_geometry.obj size:0x4
-_k_one_over_root2 = 0x006DF204 intermediate_geometry.obj size:0x4
-_k_cosine30 = 0x006DF208 intermediate_geometry.obj size:0x4
-_k_sine30 = 0x006DF20C intermediate_geometry.obj size:0x4
-_k_cosine45 = 0x00861458 intermediate_geometry.obj size:0x4
-_k_sine45 = 0x0086145C intermediate_geometry.obj size:0x4
-_k_cosine60 = 0x00861460 intermediate_geometry.obj size:0x4
-_k_sine60 = 0x00861464 intermediate_geometry.obj size:0x4
-_k_full_circle = 0x00861468 intermediate_geometry.obj size:0x4
-_k_half_circle = 0x0086146C intermediate_geometry.obj size:0x4
-_k_quarter_circle = 0x00861470 intermediate_geometry.obj size:0x4
-_k_eighth_circle = 0x00861474 intermediate_geometry.obj size:0x4
 
 # intermediate_geometry_jms.obj
-_k_2pi = 0x006DFBA8 intermediate_geometry_jms.obj size:0x4
-_k_pi = 0x006DFBAC intermediate_geometry_jms.obj size:0x4
-_k_half_pi = 0x006DFBB0 intermediate_geometry_jms.obj size:0x4
-_k_quarter_pi = 0x006DFBB4 intermediate_geometry_jms.obj size:0x4
-_k_one_over_root2 = 0x006DFBB8 intermediate_geometry_jms.obj size:0x4
-_k_cosine30 = 0x006DFBBC intermediate_geometry_jms.obj size:0x4
-_k_sine30 = 0x006DFBC0 intermediate_geometry_jms.obj size:0x4
-_jms_versions = 0x006DFCC8 intermediate_geometry_jms.obj size:0x2C
-_k_cosine45 = 0x00861478 intermediate_geometry_jms.obj size:0x4
-_k_sine45 = 0x0086147C intermediate_geometry_jms.obj size:0x4
-_k_cosine60 = 0x00861480 intermediate_geometry_jms.obj size:0x4
-_k_sine60 = 0x00861484 intermediate_geometry_jms.obj size:0x4
-_k_full_circle = 0x00861488 intermediate_geometry_jms.obj size:0x4
-_k_half_circle = 0x0086148C intermediate_geometry_jms.obj size:0x4
-_k_quarter_circle = 0x00861490 intermediate_geometry_jms.obj size:0x4
-_k_eighth_circle = 0x00861494 intermediate_geometry_jms.obj size:0x4
 # lightmaps.obj
-?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
 # intermediate_animation.obj
-_global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
 _sound_encoding_oo_channel_counts = 0x00738650 sound_definitions.obj size:0x8
 _sound_compression_samples_per_byte = 0x00738658 sound_definitions.obj size:0x10
-_oo_unsigned_char_max = 0x00738668 sound_definitions.obj size:0x4
 outside 0x0075B78C hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74
 
 # connected_geometry_segment_finder.obj
@@ -10261,7 +10170,7 @@ _k_eighth_circle = 0x00861CBC verlet.obj size:0x4
 constant 0x007A1200 lightmaps.obj
 
 # projectiles.obj
-_projectile_collision_section = 0x00815980 projectiles.obj size:0x5F8
+?profile_section_projectile_collision@?1??projectile_collision@@YAXJPAUcollision_result@@PATreal_point3d@@PATreal_vector3d@@M@Z@4Uprofile_section@@A = 0x00815980 projectiles.obj size:0x5F8
 # biped_definitions.obj
 _k_2pi = 0x00740A18 biped_definitions.obj size:0x4
 _k_pi = 0x00740A1C biped_definitions.obj size:0x4
@@ -10301,22 +10210,7 @@ _k_quarter_circle = 0x008B8644 vehicle_definitions.obj size:0x4
 _k_eighth_circle = 0x008B8648 vehicle_definitions.obj size:0x4
 
 # dialogue_definitions.obj
-_k_2pi = 0x00725770 dialogue_definitions.obj size:0x4
-_k_pi = 0x00725774 dialogue_definitions.obj size:0x4
-_k_half_pi = 0x00725778 dialogue_definitions.obj size:0x4
-_k_quarter_pi = 0x0072577C dialogue_definitions.obj size:0x4
-_k_one_over_root2 = 0x00725780 dialogue_definitions.obj size:0x4
-_k_cosine30 = 0x00725784 dialogue_definitions.obj size:0x4
-_k_sine30 = 0x00725788 dialogue_definitions.obj size:0x8
 _dialogue_block = 0x007E16C8 dialogue_definitions.obj size:0x30
-_k_cosine45 = 0x008B82A4 dialogue_definitions.obj size:0x4
-_k_sine45 = 0x008B82A8 dialogue_definitions.obj size:0x4
-_k_cosine60 = 0x008B82AC dialogue_definitions.obj size:0x4
-_k_sine60 = 0x008B82B0 dialogue_definitions.obj size:0x4
-_k_full_circle = 0x008B82B4 dialogue_definitions.obj size:0x4
-_k_half_circle = 0x008B82B8 dialogue_definitions.obj size:0x4
-_k_quarter_circle = 0x008B82BC dialogue_definitions.obj size:0x4
-_k_eighth_circle = 0x008B82C0 dialogue_definitions.obj size:0x4
 
 # unit_definitions.obj
 ?unit_hud_type_names@?1??format_unit_hud_reference@@YAPADJPAUtag_block@@JPAD@Z@4PAPBDA = 0x007F4F60 unit_definitions.obj size:0x8
@@ -10402,11 +10296,8 @@ _unit_seat_block_fields = 0x007F45E0 unit_definitions.obj size:0x190
 _powered_seat_block_fields = 0x007F4888 unit_definitions.obj size:0x50
 _dialogue_variant_block_fields = 0x007F4950 unit_definitions.obj size:0x50
 # cache_files_windows.obj
-_build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
 
 # cache_file_vertex_buffers.obj
-_cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
-_region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
 
 # cinematics_definitions.obj, definitions
 _scenario_cutscene_camera_flags_strings = 0x00812F00 cinematics_definitions.obj size:0x4
@@ -10643,7 +10534,6 @@ _k_eighth_circle = 0x008B84A8 projectile_definitions.obj size:0x4
 
 # function_definitions.obj
 _k_real_epsilon = 0x0075A96C function_definitions.obj size:0x4
-_player_control_globals = 0x00B87AA0 player_control.obj size:0x4
 
 # tag_file_index.obj
 constant 0xBFE500 tag_file_index.obj
@@ -10651,7 +10541,6 @@ _tag_file_index_file_packet_fields = 0x007C97B0 tag_file_index.obj size:0x32
 _tag_file_index_file_packet = 0x007C97E4 tag_file_index.obj size:0x14
 
 # lightmaps.obj
-?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
 # main.obj
 ?x_recursion_lock@?1??main_halt_and_catch_fire@@YAXXZ@4_NA = 0x008D7ED0 main.obj size:0x1
 
@@ -10847,7 +10736,6 @@ _k_half_circle = 0x00AFE4E8 shader_postprocess.obj size:0x4
 _k_quarter_circle = 0x00AFE4EC shader_postprocess.obj size:0x4
 _k_eighth_circle = 0x00AFE4F0 shader_postprocess.obj size:0x4
 # user_interface.obj
-?g_user_interface_globals@@3Us_user_interface_globals@@A = 0x00B26D98 user_interface.obj size:0x9E8
 
 # hud_definitions.obj
 _global_hud_anchor_enum_definition_strings = 0x007DC474 hud_definitions.obj size:0x14
@@ -11124,10 +11012,8 @@ _hud_messages_block = 0x007DBAA8 hud_messaging_definitions.obj size:0x30
 _hud_message_text_block_fields = 0x007DBAD8 hud_messaging_definitions.obj size:0x50
 _hud_message_text_block_field_sets = 0x007DBB28 hud_messaging_definitions.obj size:0x38
 _hud_message_text_block = 0x007DBB60 hud_messaging_definitions.obj size:0x30
-constant 0x007A1200 lightmaps.obj
 
 # projectiles.obj
-_projectile_collision_section = 0x00815980 projectiles.obj size:0x5F8
 # sky_definitions.obj
 _sky_block = 0x007E3B88 sky_definitions.obj size:0x30
 ?sky_group@@3Utag_group@@A = 0x007E3BB8 sky_definitions.obj size:0x60
@@ -11376,14 +11262,9 @@ _scenario_equipment_flags_definition_strings = 0x0080A890 scenario_object_defini
 _scenario_unit_flags_definition_strings = 0x0080AED0 scenario_object_definitions.obj size:0x4
 _scenario_device_flags_definition_strings = 0x0080B5F8 scenario_object_definitions.obj size:0x14
 # cache_files_windows.obj
-_build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
 
 # cache_file_vertex_buffers.obj
-_cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
-_region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
 # weather_particle_systems.obj
-_weather_particle_system_globals = 0x00B98EB0 weather_particle_systems.obj size:0x274
-outside 0x00B99124 weather_particle_systems.obj _weather_particle_system_globals +0x274 in ?weather_particle_systems_initialize_for_new_map@@YAXXZ
 
 # effect_definitions.obj
 _effect_dispositions_strings = 0x007F12D0 effect_definitions.obj size:0xC
@@ -11779,7 +11660,6 @@ _ragdoll_constraints_block_fields = 0x007F8D94 physics_model_definitions.obj siz
 ?palette_vectors_initialized@?1??bitmap_palette_find_closest_match@@YAE_NPBKPBTreal_argb_color@@@Z@4_NA = 0x008B6260 bitmap_palettes.obj size:0x1
 
 # lightmaps.obj
-?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
 
 # import_animations.obj
 _k_2pi = 0x006F3AEC import_animations.obj size:0x4
@@ -12139,20 +12019,14 @@ _player_control_globals = 0x00B87AA0 player_control.obj size:0x4
 # ai_script.obj
 ?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8
 # data_packet_groups.obj
-_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4
 
 # bitstream.obj
-_g_bitstream_value_names = 0x0083426C bitstream.obj size:0x1C
 
 # data_packet_groups.obj
-_packet_header_bs_codes = 0x00834598 data_packet_groups.obj size:0x10
-_packet_header_bs_definition = 0x008345A8 data_packet_groups.obj size:0x14
 
 # hashtable.obj
-_k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
 
 # texture_page.obj
-_qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
 constant 0x7FFFFF animation_graph_definitions.obj
 constant 0x800000 animation_graph_definitions.obj
 constant 0x800000 weapons.obj

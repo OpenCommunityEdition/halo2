@@ -24,9 +24,9 @@ extern real last_framerate_time;
 extern bool debug_frame_rate;
 extern bool display_framerate;
 extern bool display_frame_deltas;
+extern bool debug_force_frame_rate_update;
 extern bool debug_disable_frame_rate_throttle;
 extern bool debug_frame_rate_based_on_system_time;
 extern bool debug_frame_rate_stabilization;
-extern bool enable_time_profiling;
 
 #endif // __MAIN_TIME_H__

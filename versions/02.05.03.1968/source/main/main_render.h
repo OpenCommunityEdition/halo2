@@ -8,32 +8,23 @@
 
 /* ---------- constants */
 
-/* The names are those of Halo 3, which has one more value in the middle. */
-enum e_main_pregame_frame
+enum
 {
-	_main_pregame_frame_none = 0,
-	_main_pregame_frame_normal,
-	_main_pregame_frame_loading_debug,
-	_main_pregame_frame_crash_uploading,
-	_main_pregame_frame_crash_done,
-	_main_pregame_frame_upload,
-	k_main_pregame_frame_count
+	_main_blank_frame_normal = 0,
+	_main_blank_frame_crash,
+	NUMBER_OF_MAIN_BLANK_FRAME_TYPES
 };
 
 /* ---------- prototypes */
 
-void main_render(real);
+void main_render(real game_seconds_elapsed);
+void main_render_blank_frame(long blank_frame_type, char const *text, long first_line, long line_count);
 void main_render_pregame(void);
+void main_render_game(real game_seconds_elapsed);
 
 /* ---------- globals */
 
 extern bool debug_render_freeze;
-extern bool debug_render_horizontal_splitscreen;
 extern bool debug_force_all_player_views_to_default_player;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void main_render_blank_frame(long, char const *, long, long);
-void main_render_game(real);
 
 #endif // __MAIN_RENDER_H__

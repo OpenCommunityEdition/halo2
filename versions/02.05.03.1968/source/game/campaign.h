@@ -14,7 +14,8 @@ enum e_campaign_difficulty_level
 	_campaign_difficulty_level_normal,
 	_campaign_difficulty_level_hard,
 	_campaign_difficulty_level_impossible,
-	k_campaign_difficulty_levels_count
+	k_campaign_difficulty_levels_count,
+	NUMBER_OF_CAMPAIGN_DIFFICULTY_LEVELS = k_campaign_difficulty_levels_count
 };
 
 /* ---------- public code */

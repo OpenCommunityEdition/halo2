@@ -39,9 +39,9 @@ enum e_user_interface_sound_effect
 enum e_main_menu_entry_point
 {
 	_main_menu_entry_point_default = 0,
-	_main_menu_entry_point_unknown1,
-	_main_menu_entry_point_unknown2,
-	_main_menu_entry_point_pregame_lobby
+	_main_menu_entry_point_splitscreen_pregame,
+	_main_menu_entry_point_server_pregame,
+	_main_menu_entry_point_client_pregame
 };
 
 enum e_join_at_next_map_launch

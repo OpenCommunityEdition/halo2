@@ -425,11 +425,11 @@ _input_globals = 0x008800C8 input_xbox.obj size:0x2CC
 ?g_looping_sound_data@@3PAUs_data_array@@A = 0x00AA6178 looping_sound_manager.obj size:0x4
 
 # main_game.obj
-_main_game_globals = 0x00C9CF14 main_game.obj size:0x51C
+_main_game_globals = 0x00C9CF20 main_game.obj size:0x50C
 
 # main_screenshot.obj
-_movie_globals = 0x00F95FA0 main_screenshot.obj size:0x20
-_screenshot_globals = 0x00F95FC0 main_screenshot.obj size:0x114
+_movie_globals = 0x00F95FA8 main_screenshot.obj size:0x14
+_screenshot_globals = 0x00F95FC0 main_screenshot.obj size:0x10C
 
 # motion_sensor.obj
 ?sizes@?1??blip_size_get@@YAMD@Z@4PAMA = 0x00803A58 motion_sensor.obj size:0xC
@@ -4218,3 +4218,33 @@ _item_update_section = 0x007F95C8 items.obj
 ?decode_pixel@@YAEE@Z = 0x00048C00 font_group.obj
 _font_header_globals = 0x008819D0 font_group.obj size:0x1220
 _font_indices = 0x00882BF0 font_group.obj size:0x18
+?main_loop_enter@@YAXXZ = 0x00056920 main.obj
+?main_loop_body@@YAXXZ = 0x000569A0 main.obj
+?main_loop_exit@@YAXXZ = 0x00056C70 main.obj
+?main_revert_map_private@@YAXXZ = 0x00056EC0 main.obj
+?main_reset_map_private@@YAXXZ = 0x00056EE0 main.obj
+?main_skip_cinematic_private@@YAXXZ = 0x00056F10 main.obj
+?main_skip_time_private@@YAXXZ = 0x00056F30 main.obj
+?main_save_map_private@@YAXXZ = 0x00056FB0 main.obj
+?main_switch_structure_bsp_private@@YAXXZ = 0x00056FE0 main.obj
+?main_lost_map_private@@YAXXZ = 0x00057010 main.obj
+?main_won_map_private@@YAXXZ = 0x00057030 main.obj
+?main_roll_credits_private@@YAXXZ = 0x000570C0 main.obj
+?main_load_core_private@@YAXXZ = 0x000570E0 main.obj
+?main_save_core_private@@YAXXZ = 0x00057110 main.obj
+?main_run_demos_private@@YAXXZ = 0x00057140 main.obj
+?main_start_time_private@@YAXXZ = 0x00057220 main.obj
+_main_globals = 0x00887EE0 main.obj size:0x5C
+?main_game_start@@YA_NJPBUgame_options@@GPAUnetwork_player@@@Z = 0x000E7EF0 main_game.obj
+?main_game_campaign_loaded@@YAXPBUgame_options@@@Z = 0x000E7F50 main_game.obj
+?main_menu_loaded@@YAXXZ = 0x000E8160 main_game.obj
+?main_menu_enter@@YAXW4e_main_menu_entry_point@@@Z = 0x000E8170 main_game.obj
+?main_render_window_update@@YAXPAUrender_window@@JJJJDPBUobserver_result@@PBUreal_matrix4x3@@@Z = 0x000E96B0 main_render.obj
+_main_blank_frame_colors = 0x00701E50 main_render.obj size:0x48
+_player_windows = 0x00C9D720 main_render.obj size:0x460
+_pregame_window = 0x00C9DB80 main_render.obj size:0xE0
+?main_time_rasterizer_wait_handler@@YAXK@Z = 0x000E8AA0 main_time.obj
+_main_time_globals = 0x00C9D438 main_time.obj size:0x290
+?screenshot_bloom_begin@@YA_NJJPAUrender_window@@@Z = 0x00212100 main_screenshot.obj
+?screenshot_bloom_composite@@YAXJJPAUbitmap_data@@@Z = 0x002121E0 main_screenshot.obj
+?screenshot_bloom_end@@YAXXZ = 0x00212410 main_screenshot.obj

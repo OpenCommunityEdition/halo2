@@ -627,8 +627,8 @@ void user_interface_enter_game_shell(long entry_point)
 			parameters.load_function = c_screen_press_start_introduction::load;
 			parameters.load_function(&parameters);
 			break;
-		case _main_menu_entry_point_unknown1:
-		case _main_menu_entry_point_unknown2:
+		case _main_menu_entry_point_splitscreen_pregame:
+		case _main_menu_entry_point_server_pregame:
 			parameters.flags = FLAG(_screen_widget_setup_clear_history_bit);
 			parameters.controller_mask = NONE;
 			parameters.channel = _gameshell_screen_channel;
@@ -637,7 +637,7 @@ void user_interface_enter_game_shell(long entry_point)
 			parameters.load_function = c_screen_custom_game_map_select::load;
 			parameters.load_function(&parameters);
 			break;
-		case _main_menu_entry_point_pregame_lobby:
+		case _main_menu_entry_point_client_pregame:
 			parameters.flags = FLAG(_screen_widget_setup_clear_history_bit);
 			parameters.controller_mask = NONE;
 			parameters.channel = _gameshell_screen_channel;

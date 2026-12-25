@@ -5,17 +5,11 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "game/campaign.h"
 #include "interface/signal_slot.h"
 #include "interface/user_interface.h"
 #include "interface/user_interface_widget_list.h"
 #include "interface/user_interface_widget_window.h"
-
-/* ---------- constants */
-
-enum
-{
-	NUMBER_OF_CAMPAIGN_DIFFICULTY_LEVELS = 4
-};
 
 /* ---------- forward declarations */
 

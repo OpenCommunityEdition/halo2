@@ -119,13 +119,13 @@ void string_id_load_strings(cache_file_header *header)
 	offset = header->string_id_index_offset;
 	read_count = cache_file_round_up_read_size(header->string_id_count * sizeof(long));
 	match_assert(THIS_FILE, 5570, read_count < sizeof(g_string_id_index_buffer));
-	cache_file_read(NONE, offset, read_count, g_string_id_index_buffer, &completion_flag, _async_priority_blocking_generic);
+	cache_file_read(NONE, offset, read_count, g_string_id_index_buffer, &completion_flag, _async_priority_generic_blocking);
 	async_yield_until_done(&completion_flag, false);
 
 	offset = header->string_id_data_offset;
 	read_count = cache_file_round_up_read_size(header->string_id_data_count);
 	match_assert(THIS_FILE, 5586, read_count < sizeof(g_string_id_storage));
-	cache_file_read(NONE, offset, read_count, g_string_id_storage, &completion_flag, _async_priority_blocking_generic);
+	cache_file_read(NONE, offset, read_count, g_string_id_storage, &completion_flag, _async_priority_generic_blocking);
 	async_yield_until_done(&completion_flag, false);
 }
 

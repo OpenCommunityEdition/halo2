@@ -92,7 +92,7 @@ static void global_preferences_initialize(void)
 		error(_error_silent, "INVALID_PREFERENCES");
 
 		global_preferences_internals.task = async_set_file_size(global_preferences_internals.file, sizeof(file), _async_category_none,
-			_async_priority_predicted, NULL, &global_preferences_internals.ready_to_write);
+			_async_priority_predicted_resources, NULL, &global_preferences_internals.ready_to_write);
 		global_preferences_create_default(&global_preferences_internals.current);
 	}
 
@@ -128,6 +128,6 @@ void global_preferences_write(void)
 		sizeof(global_preferences_internals.writing.preferences));
 
 	global_preferences_internals.task = async_write_position(global_preferences_internals.file, &global_preferences_internals.writing,
-		sizeof(global_preferences_internals.writing), 0, _async_category_none, _async_priority_predicted, NULL,
+		sizeof(global_preferences_internals.writing), 0, _async_category_none, _async_priority_predicted_resources, NULL,
 		&global_preferences_internals.ready_to_write);
 }

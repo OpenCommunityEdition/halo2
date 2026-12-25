@@ -384,7 +384,7 @@ long simple_marker_hit_test_handles(real_point3d const &position, real_quaternio
 		if (TEST_BIT(handle_flags, handle_index) &&
 			simple_marker_hit_test(position, rotation, point, vector, size, handle_index, exact_size, &closest_position))
 		{
-			real distance_squared = distance_squared3d(&closest_position, &point);
+			real distance_squared = distance_squared3d(&point, &closest_position);
 
 			if (distance_squared < closest_distance_squared)
 			{

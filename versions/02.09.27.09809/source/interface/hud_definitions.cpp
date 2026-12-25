@@ -486,7 +486,7 @@ static bool hud_multitexture_overlay_effector_postprocess(long tag_index, multit
 		{
 			if (effector->out_bounds[0] < 0.0f || effector->out_bounds[0] > 1.0f || effector->out_bounds[1] < 0.0f || effector->out_bounds[1] > 1.0f)
 			{
-				error(_error_silent, "### ERROR multitexture_overlay does not respect [0,1] bounds\r\n### tell Bernie or Adrian IMMEDIATELY!! (call Bernie @206-289-3764 if after hours)");
+				error(_error_silent, "### ERROR multitexture_overlay does not respect [0,1] bounds\r\n### tell Bernie or Adrian IMMEDIATELY!! (call Bernie @206-280-3764 if after hours)");
 				effector->out_bounds[0] = 0.0f;
 				effector->out_bounds[1] = 0.0f;
 			}

@@ -11,7 +11,6 @@
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <xboxdbg.h>
-#include <boost/bind.hpp>
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
@@ -93,6 +92,17 @@ public:
 	}
 };
 
+enum
+{
+	_guerilla_command_compare_tags = 0
+};
+
+struct s_guerilla_compare_tags_command
+{
+	char old_path[256];
+	char new_path[256];
+};
+
 class c_open_mixing_board_dialog : public CDialog
 {
 public:
@@ -140,6 +150,8 @@ private:
 struct WSAData;
 BOOL AFXAPI AfxSocketInit(WSAData* data = NULL);
 bool rasterizer_is_initialized(void);
+void tags_interface_reload_changed_tags(void);
+void xbox_connection_update(void);
 bool file_create_temporary(s_file_reference* file);
 
 static LONG WINAPI unhandled_exception_filter(EXCEPTION_POINTERS* exception_pointers);
@@ -168,8 +180,6 @@ static CString g_root_directory;
 
 static std::deque<idle_handler*> g_idle_handlers;
 static std::deque<idle_handler*> g_active_idle_handlers;
-
-static tag_database g_tag_database;
 
 static c_guerilla_source_safe_tags_interface g_source_safe_tags_interface;
 
@@ -316,6 +326,84 @@ private:
 	long m_file_count;
 };
 
+/* Shows two versions of a tag beside each other. The names may go on with "#", as those of a source control system do. */
+static bool compare_tags(long packet_type, void const* packet, long payload_size, void const* payload)
+{
+	if (packet_type != _guerilla_command_compare_tags)
+	{
+		return false;
+	}
+
+	s_guerilla_compare_tags_command const* command = static_cast<s_guerilla_compare_tags_command const*>(packet);
+	char const* old_extension = PathFindExtension(command->old_path);
+	char const* new_extension = PathFindExtension(command->new_path);
+
+	if (*old_extension && *new_extension)
+	{
+		char group_name[MAX_PATH + 1];
+		char const* old_group_name = old_extension + 1;
+		char const* new_group_name = new_extension + 1;
+		char const* revision = strchr(old_group_name, '#');
+
+		csstrnzcpy(group_name, old_group_name, revision ? MIN((unsigned long)(revision - old_group_name + 1), sizeof(group_name)) : sizeof(group_name));
+
+		char new_group_end = new_group_name[strlen(group_name)];
+
+		if (strstr(new_group_name, group_name) == new_group_name && (new_group_end == '#' || !new_group_end))
+		{
+			tag_group const* group = tags_interface::find_tag_group(group_name);
+
+			if (group)
+			{
+				array_template<byte> old_contents;
+				array_template<byte> new_contents;
+
+				if (read_whole_file(command->old_path, &old_contents) && read_whole_file(command->new_path, &new_contents))
+				{
+					switch (group->group_tag)
+					{
+					case 'bitm':
+					{
+						bitmap_view_doc* document = static_cast<bitmap_view_doc*>(guerilla.bitmap_template->OpenDocumentFile(NULL, TRUE));
+
+						open_version_of_tag(group->group_tag, &old_contents, document);
+						open_version_of_tag(group->group_tag, &new_contents, document);
+						document->SetTitle(CString(PathFindFileName(command->old_path)) + " vs. " + CString(PathFindFileName(command->new_path)));
+						document->UpdateAllViews(NULL);
+						break;
+					}
+					case 'vehi':
+					{
+						c_tag_text_comparison comparison;
+
+						open_version_of_tag(group->group_tag, &old_contents, &comparison);
+						open_version_of_tag(group->group_tag, &new_contents, &comparison);
+						comparison.show();
+						break;
+					}
+					}
+				}
+			}
+		}
+	}
+
+	AfxGetMainWnd()->SetForegroundWindow();
+
+	return true;
+}
+
+static void compare_tags_of_command_line()
+{
+	if (__argc >= 4 && !strcmp(__argv[1], "-diff"))
+	{
+		s_guerilla_compare_tags_command command;
+
+		csstrnzcpy(command.old_path, __argv[2], sizeof(command.old_path));
+		csstrnzcpy(command.new_path, __argv[3], sizeof(command.new_path));
+		compare_tags(_guerilla_command_compare_tags, &command, 0, NULL);
+	}
+}
+
 BOOL guerilla_application::InitInstance()
 {
 	AfxEnableControlContainer();
@@ -405,6 +493,7 @@ BOOL guerilla_application::InitInstance()
 					{
 						ProcessShellCommand(command_line_info);
 					}
+					compare_tags_of_command_line();
 				}
 
 				return TRUE;
@@ -432,6 +521,7 @@ int guerilla_application::ExitInstance()
 {
 	if (m_initialized)
 	{
+		tags_interface::dispose();
 		source_control_dispose();
 		tag_source_safe_set_tags_interface(g_previous_source_safe_tags_interface);
 
@@ -463,8 +553,10 @@ BOOL guerilla_application::OnIdle(LONG count)
 			BOOL frame_done = static_cast<guerilla_frame*>(m_pMainWnd)->update_idle();
 
 			tag_source_safe_update();
+			tags_interface_reload_changed_tags();
+			xbox_connection_update();
 			g_active_idle_handlers.erase(
-				std::remove_if(g_active_idle_handlers.begin(), g_active_idle_handlers.end(), boost::bind<bool>(std::logical_not<bool>(), boost::bind(&idle_handler::update_idle, _1))),
+				std::remove_if(g_active_idle_handlers.begin(), g_active_idle_handlers.end(), std::not1(std::mem_fun(&idle_handler::update_idle))),
 				g_active_idle_handlers.end());
 
 			done = frame_done && g_active_idle_handlers.empty();
@@ -769,9 +861,12 @@ void guerilla_application::OnFileRunTool()
 void guerilla_application::OnFileFixDependencies()
 {
 	CloseAllDocuments(FALSE);
-	g_tag_database.update();
 
-	tag_reference_fixup_dialog dialog(&g_tag_database, AfxGetMainWnd());
+	tag_database database;
+
+	database.update();
+
+	tag_reference_fixup_dialog dialog(&database, AfxGetMainWnd());
 
 	dialog.DoModal();
 }
@@ -1479,12 +1574,15 @@ void copy_text_to_clipboard(CString text)
 void find_and_open_referrent_tags(unsigned long group_tag, char const* name)
 {
 	guerilla.CloseAllDocuments(FALSE);
-	g_tag_database.update();
+
+	tag_database database;
+
+	database.update();
 
 	c_tag_description description(group_tag, CString(name));
 	std::deque<c_tag_description> referrent_tags;
 
-	g_tag_database.get_referrent_tags(description, &referrent_tags);
+	database.get_referrent_tags(description, &referrent_tags);
 
 	if (referrent_tags.size())
 	{

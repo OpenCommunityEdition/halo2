@@ -4700,3 +4700,18 @@ _k_behavior_return_continue = 0x0081D6E0 behavior_surprise.obj size:0x4
 _k_behavior_return_none = 0x0081D694 behavior_uncover.obj size:0x4
 _k_behavior_return_continue = 0x0081D698 behavior_uncover.obj size:0x4
 ?uncover_condition_flags@@3JA = 0x0081D69C behavior_uncover.obj size:0x4
+?actor_verify_unit_activation@@YAXJJPBD@Z = 0x0019C9D0 actors.obj
+?actor_swarm_component_setup@@YAXJJJ@Z = 0x0019CEB0 actors.obj
+?actor_swarm_component_refresh@@YAXJJ@Z = 0x0019D950 actors.obj
+?actor_freeze_unit@@YAXJJ@Z = 0x0019F120 actors.obj
+?actor_randomly_control_unit@@YAXJJ@Z = 0x0019F290 actors.obj
+?actor_update@@YAXJ@Z = 0x0019F4E0 actors.obj
+?actor_debug_preupdate@@YAXJ@Z = 0x0019F670 actors.obj
+?actor_get_timeslice@@YA_NJ@Z = 0x0019F960 actors.obj
+?actor_clear_output@@YAXJ@Z = 0x0019FAA0 actors.obj
+?actor_clear_orders@@YAXJ@Z = 0x001A0AB0 actors.obj
+?actor_unit_control@@YAXJ@Z = 0x001A0DD0 actors.obj
+
+# actors.obj
+_global_movement_animation_states = 0x00713EB8 actors.obj size:0x18
+_ai_general_actor_update_section = 0x007F89D0 actors.obj size:0x5F8

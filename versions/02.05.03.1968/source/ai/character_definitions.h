@@ -353,7 +353,8 @@ struct character_definition
 	tag_reference style_reference;
 	tag_reference creature_reference;
 	tag_reference major_character_reference;
-	byte unknown6C[0x50];
+	string_id variant_name;
+	byte unknown70[0x4C];
 	tag_block general;
 	tag_block unknownC8;
 	tag_block vitality;

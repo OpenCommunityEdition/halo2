@@ -263,10 +263,12 @@ private:
 		if (light_get_type(light) != _light_type_spherical)
 		{
 			real_point3d plane_point = point_attribute->get_value(light);
+			double plane_distance = distance_attribute->get_value(light);
 			real_plane3d plane;
 
-			point_from_line3d(&plane_point, &direction, distance_attribute->get_value(light), &plane_point);
-			plane3d_from_point_and_normal(&plane, &plane_point, &direction);
+			point_from_line3d(&plane_point, &direction, plane_distance, &plane_point);
+			plane.n = direction;
+			plane.d = plane_point.y * plane.n.j + plane_point.x * plane.n.i + plane_point.z * plane.n.k;
 			distance = vector_intersect_plane3d(&ray_origin, &ray_direction, &plane);
 		}
 		else

@@ -116,6 +116,10 @@ class c_decorator_placement_definition;
 
 class c_decorator_cache_block
 {
+#ifdef TAG_BUILD
+	friend bool build_cache_file_add_geometry_blocks(void *scratch);
+#endif
+
 public:
 	s_decorator_placement const &get_placement(long placement_index) const;
 	long get_placement_count() const;
@@ -201,6 +205,10 @@ public:
 
 class c_decorator_placement_definition
 {
+#ifdef TAG_BUILD
+	friend bool build_cache_file_add_geometry_blocks(void *scratch);
+#endif
+
 public:
 	static void initialize() {}
 	static void dispose() {}

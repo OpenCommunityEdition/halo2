@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "animations/animation_compression_stats.h"
 #include "animations/animation_definitions.h"
 #include "bitmaps/bitmap_extract.h"
 #include "bitmaps/bitmap_group.h"
@@ -11,15 +12,20 @@
 #include "cache/cache_file_dynamic.h"
 #include "cache/cache_files.h"
 #include "cache/cache_files_windows.h"
+#include "cache/geometry_cache.h"
 #include "cache/predicted_resources.h"
 #include "cache/tag_file_cache_writer.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
 #include "cseries/runtime_platform.h"
 #include "cseries/sort.h"
+#include "effects/particle_model_definitions.h"
+#include "decorators/decorator_definitions.h"
+#include "decorators/decorators.h"
 #include "game/game.h"
 #include "game/game_globals.h"
 #include "game/game_options.h"
+#include "geometry/geometry_block.h"
 #include "geometry/geometry_definitions_new.h"
 #include "items/item_definitions.h"
 #include "items/weapon_definitions.h"
@@ -31,24 +37,31 @@
 #include "physics/collision_model_definitions.h"
 #include "physics/physics_model_definitions.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
+#include "render/weather_system_definitions.h"
+#include "render/render_water.h"
 #include "scenario/scenario.h"
 #include "shaders/shader_definitions.h"
 #include "shell/shell.h"
 #include "sound/sound_cache_file_definitions.h"
 #include "sound/sound_classes.h"
+#include "sound/sound_definitions.h"
 #include "sound/sound_effect_template_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_lightmap_definitions.h"
 #include "tag_files/files.h"
+#include "tag_files/string_id_constants.h"
 #include "tag_files/tag_field_scan.h"
+#include "tag_files/tag_field_values.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "text/text_group.h"
+#include "units/unit_definitions.h"
 
 #include <direct.h>
 #include <map>
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -104,6 +117,12 @@ enum
 enum
 {
 	k_low_detail_texture_max_size = 8
+};
+
+enum
+{
+	/* a larger block is reported */
+	k_maximum_safe_geometry_block_size = 400 * 1024
 };
 
 enum
@@ -223,6 +242,7 @@ void build_cache_file_for_scenario_language_version(char **arguments);
 void build_cache_file_printf(char const *format, ...);
 static void build_cache_file_vprintf(char const *format, va_list arguments);
 bool build_cache_file_cull_tags(void);
+bool postprocess_animation_data(char const *scenario_name);
 bool build_simulation_definition_table(void);
 bool build_object_predicted_resources(void);
 bool build_shader_predicted_resources(void);
@@ -260,6 +280,10 @@ static bool build_cache_file_add_structure_bsps(void *scratch, long tags_header_
 static bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long *in_out_tags_header_size, long maximum_structure_bsp_size);
 static bool build_cache_file_write_header_and_compress(s_cache_file_header *header);
 static e_add_resource_result build_cache_file_add_shared_resource(void *context, void const *data, long data_size, long *out_offset);
+static bool build_cache_file_add_geometry_block(void *scratch, long owner_tag_index, void *owner_structure, long owner_structure_size, tag_block_definition const *owner_block_definition, tag_block *tag_section, geometry_block_info *geometry_block, long *out_block_size);
+bool build_cache_file_add_geometry_blocks(void *scratch);
+bool build_cache_file_add_sound_samples(void *scratch);
+static long add_resource_result_get_memory_type(long result, long memory_type);
 static bool build_cache_file_add_animation_blocks(void);
 static void lightmap_group_attach_palettes(structure_lightmap_group *group, bitmap_group *bitmaps, long render_info_count, tag_block *render_infos);
 static void lightmap_bitmaps_attach_palettes(void);
@@ -272,9 +296,6 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch);
 
 /* not written yet */
 bool verify_cache_file_block_sizes(void);
-bool postprocess_animation_data(char const *scenario_name);
-bool build_cache_file_add_sound_samples(void *scratch);
-bool build_cache_file_add_geometry_blocks(void *scratch);
 
 bool scenario_write_patch_file_for_global_scenario(void);
 bool hs_scenario_postprocess(bool hack);
@@ -636,6 +657,151 @@ bool build_cache_file_cull_tags(void)
 	tag_block_delete_all_elements(&global_scenario_get()->decorators);
 
 	return true;
+}
+
+/* a name of the script or the code that no tag has */
+static inline void add_string_id(array_template<string_id> *array, string_id name)
+{
+	array->add_element(&name);
+}
+
+/* Takes the animations out of the graphs that no seat, weapon or mode of the scenario uses. */
+bool postprocess_animation_data(char const *scenario_name)
+{
+	s_file_reference file;
+	bool success;
+
+	create_report_file_reference(&file, "animation_postprocess.txt");
+	success = file_create(&file);
+
+	if (success)
+	{
+		unsigned long error_code;
+
+		success = file_open(&file, FLAG(_permission_write_bit), &error_code);
+
+		if (success)
+		{
+			scenario *scenario = global_scenario_get();
+
+			file_printf(&file, "building list of unit seats and weapons...\r\n");
+
+			array_template<string_id> weapon_names;
+			array_template<string_id> seat_names;
+			array_template<string_id> weapon_classes;
+			tag_iterator iterator;
+			long tag_index;
+
+			if (scenario->type == _scenario_type_main_menu)
+			{
+				add_string_id(&seat_names, _string_id_ui);
+				add_string_id(&seat_names, _string_id_any);
+				add_string_id(&seat_names, _string_id_combat);
+				add_string_id(&seat_names, _string_id_patrol);
+			}
+			else
+			{
+				add_string_id(&seat_names, _string_id_any);
+				add_string_id(&seat_names, _string_id_combat);
+				add_string_id(&seat_names, _string_id_patrol);
+				add_string_id(&seat_names, _string_id_combat);
+				add_string_id(&seat_names, _string_id_asleep);
+				add_string_id(&seat_names, _string_id_flee);
+				add_string_id(&seat_names, _string_id_airborne);
+				add_string_id(&seat_names, _string_id_crouch);
+				add_string_id(&seat_names, _string_id_climb);
+				add_string_id(&seat_names, _string_id_stunned);
+				add_string_id(&seat_names, _string_id_patrol);
+				add_string_id(&seat_names, _string_id_flaming);
+				add_string_id(&seat_names, _string_id_flight);
+
+				if (scenario->type != _scenario_type_multiplayer)
+				{
+					add_string_id(&seat_names, _string_id_perch_wall_left);
+					add_string_id(&seat_names, _string_id_perch_wall_right);
+					add_string_id(&seat_names, _string_id_perch_wall_center);
+					add_string_id(&seat_names, _string_id_perch_wall_ceiling);
+					add_string_id(&seat_names, _string_id_corner_cover_left);
+					add_string_id(&seat_names, _string_id_corner_cover_right);
+					add_string_id(&seat_names, (string_id)0x130001b6); /* corner_cover_center */
+					add_string_id(&seat_names, _string_id_corner_open_left);
+					add_string_id(&seat_names, _string_id_corner_open_right);
+					add_string_id(&seat_names, _string_id_vault);
+					add_string_id(&seat_names, _string_id_hoist);
+					add_string_id(&seat_names, _string_id_berserk);
+				}
+			}
+
+			weapon_names.new_element() = _string_id_any;
+			weapon_classes.new_element() = _string_id_any;
+			weapon_classes.new_element() = _string_id_dual;
+			weapon_classes.new_element() = _string_id_unarmed;
+
+			tag_iterator_new(&iterator, UNIT_DEFINITION_TAG);
+
+			while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+			{
+				struct unit_definition *definition = (struct unit_definition *)tag_get(UNIT_DEFINITION_TAG, tag_index);
+				tag_block *seats = &definition->unit.seats;
+				long seat_count = seats->count;
+
+				for (long seat_index = 0; seat_index < seat_count; seat_index++)
+				{
+					unit_seat *seat = TAG_BLOCK_GET_ELEMENT(seats, seat_index, unit_seat);
+
+					seat_names.new_element() = seat->label;
+					file_printf(&file, "FOUND SEAT: (%s) in %s\r\n", string_id_get_string_const(seat->label), tag_get_name(tag_index));
+				}
+			}
+
+			tag_iterator_new(&iterator, WEAPON_DEFINITION_TAG);
+
+			while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+			{
+				struct weapon_definition *definition = (struct weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, tag_index);
+
+				weapon_names.new_element() = definition->weapon.weapon_name;
+				weapon_classes.new_element() = definition->weapon.weapon_class_name;
+				file_printf(&file, "FOUND WEAPON: (%s) in %s\r\n", string_id_get_string_const(definition->weapon.weapon_name), tag_get_name(tag_index));
+			}
+
+			long original_size = 0;
+			long cached_size = 0;
+
+			file_printf(&file, "\nsearching model animation graphs for unused graph entries and animations...\r\n");
+			tag_iterator_new(&iterator, MODEL_ANIMATION_GRAPH_TAG);
+
+			while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+			{
+				long old_size = tag_size(tag_index);
+
+				file_printf(&file, "PROCESSING %s>>>\r\n", tag_get_name(tag_index));
+
+				c_model_animation_graph *graph = c_model_animation_graph::get_writable(tag_index);
+
+				match_vassert(THIS_FILE, 1195, graph, "failed to locate c_model_animation_graph\n");
+				graph->cull_graph_and_parents(tag_index, &file, &seat_names, &weapon_classes, &weapon_names);
+
+				long new_size = tag_size(tag_index);
+
+				file_printf(&file, " [removed %i bytes]\r\n", old_size - new_size);
+				original_size += old_size;
+				cached_size += new_size;
+			}
+
+			build_cache_file_printf("done culling animations\n");
+			build_cache_file_printf("*** original animation tag data %i bytes\n", original_size);
+			build_cache_file_printf("*** cached animation tag data %i bytes\n", cached_size);
+			build_cache_file_printf("*** model animation graph tags reduced by %i bytes\n", original_size - cached_size);
+			file_close(&file);
+		}
+	}
+
+	build_cache_file_printf("*** writing animation compression stats...\n");
+	animation_compression_write_statistics(false, NONE);
+	build_cache_file_printf("*** finished writing animation compression stats..\n");
+
+	return success;
 }
 
 static bool __cdecl simulation_definition_sort_proc(void const *a, void const *b, void const *context)
@@ -2288,6 +2454,28 @@ static bool build_cache_file_write_header_and_compress(s_cache_file_header *head
 	return success;
 }
 
+/* where the memory of a resource is counted */
+static long add_resource_result_get_memory_type(long result, long memory_type)
+{
+	switch (result)
+	{
+	case _add_shared_resource_failed:
+	case _add_shared_resource_added:
+		break;
+	case _add_shared_resource_duplicate:
+		memory_type = _tag_memory_duplicate;
+		break;
+	case _add_shared_resource_shared:
+		memory_type = _tag_memory_shared;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 4250);
+		break;
+	}
+
+	return memory_type;
+}
+
 /* Writes a resource, unless a shared cache file or this one has it already. */
 static e_add_resource_result build_cache_file_add_shared_resource(void *context, void const *data, long data_size, long *out_offset)
 {
@@ -2387,6 +2575,323 @@ public:
 		return success;
 	}
 };
+
+/* Writes what the geometry cache loads for a section; out_block_size is 0 when it has nothing. */
+static bool build_cache_file_add_geometry_block(void *scratch, long owner_tag_index, void *owner_structure, long owner_structure_size, tag_block_definition const *owner_block_definition, tag_block *tag_section, geometry_block_info *geometry_block, long *out_block_size)
+{
+	bool success = false;
+	long result = _add_shared_resource_failed;
+	long block_size = 0;
+
+	match_assert(THIS_FILE, 2582, owner_tag_index!=NONE);
+	match_assert(THIS_FILE, 2583, owner_structure);
+	match_assert(THIS_FILE, 2584, owner_structure_size>=sizeof(struct tag_block));
+	match_assert(THIS_FILE, 2585, tag_section);
+	match_assert(THIS_FILE, 2586, geometry_block);
+	match_assert(THIS_FILE, 2587, out_block_size);
+
+	if (geometry_block_info_valid(geometry_block))
+	{
+		long offset;
+
+		match_assert(THIS_FILE, 2592, geometry_block->geometry_block_offset==NONE);
+		block_size = geometry_section_stream_to_block(owner_tag_index, tag_section, geometry_block, (byte *)scratch);
+
+		if (block_size > k_maximum_safe_geometry_block_size)
+		{
+			error(_error_category_geometry, _error_log, "### WARNING [%s.%s] has a geometry block that is %.2fk; this will likely stab in game: (%s)",
+				tag_get_name(owner_tag_index),
+				tag_group_get(tag_get_group_tag(owner_tag_index))->name,
+				block_size / 1024.0f,
+				tag_section->definition->block_name);
+		}
+
+		result = build_cache_file_add_shared_resource(NULL, scratch, block_size, &offset);
+
+		if (result != _add_shared_resource_failed)
+		{
+			geometry_block->geometry_block_offset = offset;
+			geometry_block->geometry_block_size = block_size;
+			geometry_block->flags.set(_geometry_block_cached_bit, true);
+			geometry_block_link(owner_tag_index, owner_structure, owner_structure_size, owner_block_definition, tag_section, geometry_block);
+			success = true;
+		}
+	}
+	else
+	{
+		success = true;
+	}
+
+	*out_block_size = block_size;
+
+	if (success)
+	{
+		attribute_tag_memory(owner_tag_index, add_resource_result_get_memory_type(result, _tag_memory_geometry), block_size);
+	}
+
+	return success;
+}
+
+bool build_cache_file_add_geometry_blocks(void *scratch)
+{
+	scenario *scenario = global_scenario_get();
+	bool success = true;
+	long geometry_block_count = 0;
+	long geometry_block_size = 0;
+	long block_size;
+	tag_iterator iterator;
+	long tag_index;
+
+	build_cache_file_printf("adding geometry...");
+	tag_iterator_new(&iterator, RENDER_MODEL_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		render_model_definition *definition = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, tag_index);
+
+		for (long section_index = 0; section_index < definition->sections.count; section_index++)
+		{
+			render_model_section *section = TAG_BLOCK_GET_ELEMENT(&definition->sections, section_index, render_model_section);
+
+			section->pad02 = 0;
+
+			if (!build_cache_file_add_geometry_block(scratch, tag_index, section, sizeof(*section), definition->sections.definition, &section->section_data, &section->block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add model geometry to cache file.\n");
+				success = false;
+				break;
+			}
+
+			if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+
+		if (definition->prt_info.count > 0)
+		{
+			struct prt_info *prt = TAG_BLOCK_GET_ELEMENT(&definition->prt_info, 0, struct prt_info);
+
+			if (!build_cache_file_add_geometry_block(scratch, tag_index, prt, sizeof(*prt), definition->prt_info.definition, &prt->vertex_buffers, &prt->block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add prt info to cache file.\n");
+				success = false;
+				break;
+			}
+
+			if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+	}
+
+	for (long structure_bsp_index = 0; success && structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++)
+	{
+		scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
+		structure_bsp *bsp = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, reference->structure_bsp.index);
+
+		for (long cluster_index = 0; success && cluster_index < bsp->clusters.count; cluster_index++)
+		{
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&bsp->clusters, cluster_index, structure_cluster);
+
+			if (!build_cache_file_add_geometry_block(scratch, reference->structure_bsp.index, cluster, sizeof(*cluster), bsp->clusters.definition, &cluster->cluster_data, &cluster->block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add structure geometry to cache file.\n");
+				success = false;
+				break;
+			}
+
+			if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+
+		for (long definition_index = 0; definition_index < bsp->instanced_geometry_definitions.count; definition_index++)
+		{
+			structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&bsp->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
+
+			if (!build_cache_file_add_geometry_block(scratch, reference->structure_bsp.index, definition, offsetof(structure_instanced_geometry_definition, geometry_checksum), bsp->instanced_geometry_definitions.definition, &definition->render_data, &definition->block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add instanced geometry %d to cache file.\n", definition_index);
+				success = false;
+				break;
+			}
+
+			if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+
+		if (reference->structure_lightmap.index != NONE)
+		{
+			structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, reference->structure_lightmap.index);
+
+			for (long group_index = 0; success && group_index < lightmap->groups.count; group_index++)
+			{
+				structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, group_index, structure_lightmap_group);
+
+				for (long bucket_index = 0; bucket_index < group->geometry_buckets.count; bucket_index++)
+				{
+					structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, structure_lightmap_geometry_bucket);
+
+					if (!build_cache_file_add_geometry_block(scratch, reference->structure_lightmap.index, bucket, sizeof(*bucket), group->geometry_buckets.definition, &bucket->bucket_data, &bucket->block_info, &block_size))
+					{
+						build_cache_file_printf("failed to add lightmap geometry bucket to cache file.\n");
+						success = false;
+						break;
+					}
+
+					if (block_size > 0)
+					{
+						geometry_block_count++;
+						geometry_block_size += block_size;
+					}
+				}
+			}
+		}
+
+		c_decorator_placement_definition *placement = TAG_BLOCK_GET_ELEMENT(&bsp->decorator_placement, 0, c_decorator_placement_definition);
+
+		for (long cache_block_index = 0; cache_block_index < placement->m_cache_blocks.count; cache_block_index++)
+		{
+			c_decorator_cache_block *cache_block = &placement->get_decorator_cache_block(cache_block_index);
+
+			if (!build_cache_file_add_geometry_block(scratch, reference->structure_bsp.index, cache_block, sizeof(*cache_block), placement->m_cache_blocks.definition, &cache_block->m_cache_block_data, &cache_block->m_geometry_block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add decorator cache block to cache file for bsp %d\n", structure_bsp_index);
+				success = false;
+				break;
+			}
+
+			if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+
+		if (bsp->water_definitions.count > 0)
+		{
+			s_water_definition *water = TAG_BLOCK_GET_ELEMENT(&bsp->water_definitions, 0, s_water_definition);
+
+			if (!build_cache_file_add_geometry_block(scratch, reference->structure_bsp.index, water, sizeof(*water), bsp->water_definitions.definition, &water->section, &water->block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add water to cache file.\n");
+				success = false;
+			}
+			else if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+	}
+
+	tag_iterator_new(&iterator, WEATHER_SYSTEM_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		c_weather_system *weather_system = (c_weather_system *)tag_get(WEATHER_SYSTEM_DEFINITION_TAG, tag_index);
+
+		if (weather_system->m_particle_systems.count > 0)
+		{
+			c_particle_system_lite *particle_system = TAG_BLOCK_GET_ELEMENT(&weather_system->m_particle_systems, 0, c_particle_system_lite);
+
+			if (!build_cache_file_add_geometry_block(scratch, tag_index, particle_system, sizeof(*particle_system), weather_system->m_particle_systems.definition, &particle_system->m_particle_system_data, &particle_system->m_block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add weather system to cache file\n");
+				success = false;
+				break;
+			}
+
+			if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+	}
+
+	tag_iterator_new(&iterator, DECORATOR_SET_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		c_decorator_set_definition *decorator_set = (c_decorator_set_definition *)tag_get(DECORATOR_SET_DEFINITION_TAG, tag_index);
+
+		if (!build_cache_file_add_geometry_block(scratch, tag_index, decorator_set, sizeof(*decorator_set), (*tag_get_root_block(tag_index)).definition, &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info, &block_size))
+		{
+			build_cache_file_printf("failed to add decorator set to cache file\n");
+			success = false;
+			break;
+		}
+
+		if (block_size > 0)
+		{
+			geometry_block_count++;
+			geometry_block_size += block_size;
+		}
+	}
+
+	tag_iterator_new(&iterator, PARTICLE_MODEL_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		c_particle_model_definition *particle_model = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, tag_index);
+
+		if (!build_cache_file_add_geometry_block(scratch, tag_index, particle_model, sizeof(*particle_model), (*tag_get_root_block(tag_index)).definition, &particle_model->m_cached_data, &particle_model->m_geometry_block_info, &block_size))
+		{
+			build_cache_file_printf("failed to add particle_model to cache file\n");
+			success = false;
+			break;
+		}
+
+		if (block_size > 0)
+		{
+			geometry_block_count++;
+			geometry_block_size += block_size;
+		}
+	}
+
+	s_sound_globals_definition *sound_globals = scenario_get_game_globals()->sound_globals.count
+		? TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->sound_globals, 0, s_sound_globals_definition)
+		: NULL;
+
+	match_assert(THIS_FILE, 2521, sound_globals);
+
+	if (sound_globals->runtime_gestalt_sound_definition_index != NONE)
+	{
+		s_sound_cache_file_gestalt_definition *gestalt = (s_sound_cache_file_gestalt_definition *)tag_get(SOUND_CACHE_FILE_GESTALT_TAG, sound_globals->runtime_gestalt_sound_definition_index);
+
+		for (long extra_info_index = 0; extra_info_index < gestalt->extra_infos.count; extra_info_index++)
+		{
+			s_packed_sound_definition_extra_info *extra_info = TAG_BLOCK_GET_ELEMENT(&gestalt->extra_infos, extra_info_index, s_packed_sound_definition_extra_info);
+
+			if (!build_cache_file_add_geometry_block(scratch, sound_globals->runtime_gestalt_sound_definition_index, extra_info, sizeof(*extra_info), gestalt->extra_infos.definition, &extra_info->encoded_dialogue_section, &extra_info->block_info, &block_size))
+			{
+				build_cache_file_printf("failed to add sound encoded dialogue set to cache file\n");
+				success = false;
+				break;
+			}
+
+			if (block_size > 0)
+			{
+				geometry_block_count++;
+				geometry_block_size += block_size;
+			}
+		}
+	}
+
+	build_cache_file_printf("added %d for %3.2fM\n", geometry_block_count, geometry_block_size / (1024.0 * 1024.0));
+
+	return success;
+}
 
 static bool build_cache_file_add_animation_blocks(void)
 {
@@ -2755,6 +3260,106 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 		bitmap_count, total_size / (1024.0 * 1024.0),
 		texture_counts[0], texture_sizes[0] / (1024.0 * 1024.0),
 		texture_counts[1], texture_sizes[1] / (1024.0 * 1024.0));
+
+	return success;
+}
+
+bool build_cache_file_add_sound_samples(void *scratch)
+{
+	bool success = true;
+	long permutation_count = 0;
+	long total_size = 0;
+	unsigned long error_code = 0;
+	s_file_reference file;
+	bool file_opened;
+	tag_iterator iterator;
+	long tag_index;
+
+	create_report_file_reference(&file, "sound_tags.txt");
+	file_opened = file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code);
+
+	if (!file_opened)
+	{
+		error(_error_log, "failed to create scenario tags report file");
+	}
+
+	build_cache_file_printf("adding sounds...");
+	tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
+
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		s_cache_file_sound_definition *sound = (s_cache_file_sound_definition *)tag_get(SOUND_DEFINITION_TAG, tag_index);
+		char const *name = tag_get_name(tag_index);
+		long sound_size = 0;
+		long sound_permutation_count = 0;
+
+		if (tag_file_open(SOUND_DEFINITION_TAG, name, NULL, NULL, true, NULL))
+		{
+			for (short pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
+			{
+				s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
+
+				for (short permutation_index = 0; permutation_index < pitch_range->permutations.count; permutation_index++)
+				{
+					s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(pitch_range, permutation_index);
+					bool added = false;
+
+					for (long chunk_index = 0; chunk_index < permutation->chunks.count; chunk_index++)
+					{
+						s_sound_permutation_chunk *chunk = sound_permutation_get_chunk(permutation, chunk_index);
+
+						if (tag_file_read(chunk->file_offset, chunk->get_sample_size(), false, scratch))
+						{
+							long result = build_cache_file_add_shared_resource(NULL, scratch, chunk->get_sample_size(), (long *)&chunk->file_offset);
+
+							if (result != _add_shared_resource_failed)
+							{
+								long memory_type = add_resource_result_get_memory_type(result, _tag_memory_sound);
+
+								added = true;
+								total_size += chunk->get_sample_size();
+								sound_size += cache_file_round_up_read_size(chunk->get_sample_size());
+								attribute_tag_memory(tag_index, memory_type, chunk->get_sample_size());
+							}
+							else
+							{
+								build_cache_file_printf("failed to add sound to cache file.\n");
+								success = false;
+							}
+						}
+						else
+						{
+							build_cache_file_printf("failed to load sound for adding to cache file.\n");
+							success = false;
+						}
+					}
+
+					if (file_opened && added)
+					{
+						file_printf(&file, "%s:%s:%s\r\n", name, string_id_get_string_const(pitch_range->name), string_id_get_string_const(permutation->name));
+					}
+
+					sound_permutation_count++;
+					permutation_count++;
+				}
+			}
+		}
+		else
+		{
+			build_cache_file_printf("failed to load sound tag for adding to cache file.\n");
+			success = false;
+		}
+
+		sound_class_permutation_counts[sound->class_index] += sound_permutation_count;
+		sound_class_sizes[sound->class_index] += sound_size;
+	}
+
+	if (file_opened)
+	{
+		file_close(&file);
+	}
+
+	build_cache_file_printf("done (%d sound permutations for %3.2fM)\n", permutation_count, total_size / (1024.0 * 1024.0));
 
 	return success;
 }

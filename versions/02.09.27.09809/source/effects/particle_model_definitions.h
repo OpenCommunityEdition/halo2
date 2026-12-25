@@ -77,6 +77,10 @@ struct s_particle_model_vertex
 
 class c_particle_model_definition
 {
+#ifdef TAG_BUILD
+	friend bool build_cache_file_add_geometry_blocks(void *scratch);
+#endif
+
 	friend class c_particle_model_definition_interface;
 
 public:

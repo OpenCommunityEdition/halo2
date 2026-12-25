@@ -304,6 +304,10 @@ private:
 
 class c_decorator_set_definition
 {
+#ifdef TAG_BUILD
+	friend bool build_cache_file_add_geometry_blocks(void *scratch);
+#endif
+
 public:
 #ifdef TAG_BUILD
 	enum

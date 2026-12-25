@@ -83,6 +83,10 @@ struct s_weather_particle_system_data
 /* Particles in a box around the camera, which is divided among the players. */
 class c_particle_system_lite
 {
+#ifdef TAG_BUILD
+	friend bool build_cache_file_add_geometry_blocks(void *scratch);
+#endif
+
 public:
 	bool initialize();
 	bool destroy();
@@ -174,6 +178,10 @@ private:
 /* The whole tag. */
 class c_weather_system
 {
+#ifdef TAG_BUILD
+	friend bool build_cache_file_add_geometry_blocks(void *scratch);
+#endif
+
 public:
 	c_wind_model *get_wind_model()
 	{

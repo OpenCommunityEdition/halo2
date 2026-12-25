@@ -12837,3 +12837,25 @@ _k_eighth_circle = 0x0082B6D4 real_plane3d_dialog.obj size:0x4
 
 # PropTreeItemColor.obj
 ?s_pColors@CPropTreeItemColor@@1PAKA = 0x0082BC0C PropTreeItemColor.obj size:0x4
+# color_dialog.obj
+?messageMap@color_dialog@@1UAFX_MSGMAP@@B = 0x006C468C color_dialog.obj size:0x8
+_k_2pi = 0x006C478C color_dialog.obj size:0x4
+_k_pi = 0x006C4790 color_dialog.obj size:0x4
+_k_half_pi = 0x006C4794 color_dialog.obj size:0x4
+_k_quarter_pi = 0x006C4798 color_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C479C color_dialog.obj size:0x4
+_k_cosine30 = 0x006C47A0 color_dialog.obj size:0x4
+_k_sine30 = 0x006C47A4 color_dialog.obj size:0x4
+_edit_ids = 0x006C47A8 color_dialog.obj size:0x8
+_label_ids = 0x006C47B0 color_dialog.obj size:0x8
+??_R2color_dialog@@8 = 0x00795524 color_dialog.obj size:0x1D
+?styles@@3PAUcolor_dialog_style_definition@@A = 0x007B1180 color_dialog.obj size:0x50
+??_R0?AVcolor_dialog@@@8 = 0x007B11D0 color_dialog.obj size:0x1B
+_k_cosine45 = 0x0082B5E0 color_dialog.obj size:0x4
+_k_sine45 = 0x0082B5E4 color_dialog.obj size:0x4
+_k_cosine60 = 0x0082B5E8 color_dialog.obj size:0x4
+_k_sine60 = 0x0082B5EC color_dialog.obj size:0x4
+_k_full_circle = 0x0082B5F0 color_dialog.obj size:0x4
+_k_half_circle = 0x0082B5F4 color_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B5F8 color_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B5FC color_dialog.obj size:0x4

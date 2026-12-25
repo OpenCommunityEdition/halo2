@@ -63,7 +63,7 @@ public:
 	{
 		parent_view_ = view;
 		m_field = field;
-		m_address = field->get_address();
+		m_address = field->address;
 		m_name_is_duplicate = false;
 		m_updating = false;
 		m_hWnd = window;
@@ -213,7 +213,7 @@ public:
 	{
 		object_name_index_dialog_handler *handler;
 
-		match_vwarn(THIS_FILE, 208, field->get_field()->definition == &scenario_object_names_block, NULL);
+		match_vwarn(THIS_FILE, 208, field->field->definition == &scenario_object_names_block, NULL);
 		handler = new object_name_index_dialog_handler;
 		handler->create(field, window, view);
 

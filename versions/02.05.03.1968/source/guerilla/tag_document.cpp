@@ -191,13 +191,13 @@ int tag_document::synchronize_block_states(int save)
 
 	while (field)
 	{
-		if (field->get_dialog())
+		if (field->dialog)
 		{
-			if (field->get_dialog()->update(save))
+			if (field->dialog->update(save))
 			{
 				if (save)
 				{
-					field->get_dialog()->postprocess();
+					field->dialog->postprocess();
 				}
 			}
 			else if (save)

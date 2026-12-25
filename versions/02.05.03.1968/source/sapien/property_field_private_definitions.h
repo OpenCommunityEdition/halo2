@@ -31,7 +31,7 @@ protected:
 
 	bool is_field_writable(const field_information *field, const void *address)
 	{
-		return address && field && (editor_globals.expert_mode || !field->is_read_only()) && parent_view()->can_edit_field_data(field->get_field(), address);
+		return address && field && (editor_globals.expert_mode || !field->is_read_only()) && parent_view()->can_edit_field_data(field->field, address);
 	}
 
 	property_view_interface *parent_view_;

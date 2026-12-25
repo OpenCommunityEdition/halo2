@@ -17,7 +17,7 @@ public:
 	{
 		parent_view_ = view;
 		m_field = field;
-		m_address = field->get_address();
+		m_address = field->address;
 		m_hWnd = window;
 
 		return;

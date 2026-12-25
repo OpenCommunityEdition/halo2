@@ -58,31 +58,13 @@ public:
 	}
 
 	virtual tag_block *get_parent_block() const;
-
-	virtual unsigned long get_field_render_flags(void *, void *) const
-	{
-		return 0;
-	}
-
-	virtual long get_indent() const
-	{
-		return 0;
-	}
-
+	virtual unsigned long get_field_render_flags(void *, void *) const;
+	virtual long get_indent() const;
 	virtual short save_block_states(long *indices, short maximum_count);
 	virtual short restore_block_states(long const *indices, short count);
 	virtual void *fixup_address(void *element_address, field_address_type type) const;
-
-	virtual void copy_from_address(void const *source)
-	{
-		copy_field_a_to_b(field, size, source, address);
-	}
-
-	virtual void copy_to_address(void *destination) const
-	{
-		copy_field_a_to_b(field, size, address, destination);
-	}
-
+	virtual void copy_from_address(void const *source);
+	virtual void copy_to_address(void *destination) const;
 	virtual void reset_field(void *field_address);
 	virtual void reset_address(void *element_address);
 	virtual char *get_visible_name(char *string, short maximum_length);
@@ -90,12 +72,7 @@ public:
 	virtual char *get_help(char *string, short maximum_length);
 	virtual bool is_read_only() const;
 	virtual bool is_read_only(char const *name) const;
-
-	virtual bool is_really_read_only() const
-	{
-		return false;
-	}
-
+	virtual bool is_really_read_only() const;
 	virtual bool is_advanced() const;
 	virtual bool is_block_name() const;
 	virtual bool is_invisible() const;
@@ -105,51 +82,16 @@ public:
 	virtual bool is_printable();
 	virtual bool verify_parser(file_parser *parser);
 	virtual char *to_string(char *string, short maximum_length, char separator, void const *field_address, bool verbose);
-
-	virtual long field_size() const
-	{
-		return size;
-	}
+	virtual long field_size() const;
 
 	virtual long parent_element_offset() const
 	{
 		return offset;
 	}
 
-	field_dialog *get_dialog() const
-	{
-		return dialog;
-	}
-
-	void set_dialog(field_dialog *new_dialog)
-	{
-		dialog = new_dialog;
-	}
-
-	tag_field const *get_field() const
-	{
-		return field;
-	}
-
-	void *get_address() const
-	{
-		return address;
-	}
-
-	tag_information *get_tag() const
-	{
-		return tag;
-	}
-
-	inline long get_tag_index() const;
-	inline void set_modified();
-
 protected:
-	field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag);
-
-	virtual ~field_information()
-	{
-	}
+	field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
+	virtual ~field_information();
 
 	static void copy_field_a_to_b(tag_field const *field, long size, void const *a, void *b);
 
@@ -157,7 +99,7 @@ public:
 	field_dialog *dialog;
 	tag_field const *field;
 	void *address;
-	tag_information *tag;
+	tag_information *tag_info;
 	field_information *next_field;
 	block_information *parent_field;
 	long offset;
@@ -170,11 +112,7 @@ class block_information : public field_information
 	friend class tag_information;
 
 public:
-	virtual long get_indent() const
-	{
-		return 0;
-	}
-
+	virtual long get_indent() const;
 	virtual short save_block_states(long *indices, short maximum_count);
 	virtual short restore_block_states(long const *indices, short count);
 	virtual void reset_address(void *element_address);
@@ -204,7 +142,9 @@ public:
 
 	long get_element_count()
 	{
-		return get_block() ? get_block()->count : 0;
+		tag_block *block = get_block();
+
+		return block ? block->count : 0;
 	}
 
 	tag_block_definition *get_block_definition()
@@ -219,7 +159,7 @@ public:
 	}
 
 protected:
-	block_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag);
+	block_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
 	virtual ~block_information();
 
 	void *get_element_field(long index, field_information *child_field, tag_block *block);
@@ -227,6 +167,7 @@ protected:
 	static char const *begin_element_string;
 	static char const *end_element_string;
 
+public:
 	long element_index;
 	field_information *first_child_field;
 	field_information *block_name_field;
@@ -238,7 +179,6 @@ class tag_information
 public:
 	tag_information();
 	virtual ~tag_information();
-
 	virtual bool tag_new(unsigned long group_tag, char const *name);
 	virtual bool tag_open(unsigned long group_tag, char const *name);
 	virtual bool tag_save(char const *name);
@@ -309,6 +249,20 @@ private:
 	bool create_tag_fields();
 	void parse(file_parser *parser);
 	void delete_element_recursive(tag_block *block, long index);
+	block_information *find_block_information(field_information *first_field, tag_block *block);
+
+	void delete_tag_fields()
+	{
+		if (root_block)
+		{
+			root_block->first_child_field = NULL;
+			delete root_block;
+			root_block = NULL;
+		}
+
+		destroy_tag_field_information(fields);
+		fields = NULL;
+	}
 
 public:
 	tag_doc_interface *document;
@@ -319,20 +273,8 @@ protected:
 
 	/* the field of the root block, which is in no tag definition */
 	tag_field *root_field;
-	field_information *first_field;
+	field_information *fields;
 	block_information *root_block;
 };
-
-/* ---------- inline code */
-
-inline long field_information::get_tag_index() const
-{
-	return tag->get_tag_index();
-}
-
-inline void field_information::set_modified()
-{
-	tag->get_document()->set_modified();
-}
 
 #endif // __TAG_INFORMATION_H__

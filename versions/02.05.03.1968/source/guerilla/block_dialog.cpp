@@ -82,7 +82,7 @@ void block_dialog::OnWindowPosChanged(WINDOWPOS* window_position)
 
 void block_dialog::SetModifiedFlag()
 {
-	field_info->tag->get_document()->set_modified();
+	field_info->tag_info->get_document()->set_modified();
 }
 
 void block_dialog::postprocess()
@@ -138,7 +138,7 @@ void block_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 
 		if (block && PIN(draw_item->itemID, 0, block->count - 1) == draw_item->itemID)
 		{
-			format_block_element_name(field_info->tag->get_tag_index(), block, draw_item->itemID, name, k_maximum_block_name_length);
+			format_block_element_name(field_info->tag_info->get_tag_index(), block, draw_item->itemID, name, k_maximum_block_name_length);
 		}
 
 		draw_combo_box_item(draw_item, name);

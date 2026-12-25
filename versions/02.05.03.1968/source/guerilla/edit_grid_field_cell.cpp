@@ -21,13 +21,13 @@ long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, CGridD
 {
 	if (!TEST_FLAG(field->get_field_render_flags(NULL, NULL), _field_render_color_name_bit))
 	{
-		switch (field->get_field()->type)
+		switch (field->field->type)
 		{
 		case _field_long_flags:
 		case _field_word_flags:
 		case _field_byte_flags:
 		{
-			const flags_definition* flags = static_cast<const flags_definition*>(field->get_field()->definition);
+			const flags_definition* flags = static_cast<const flags_definition*>(field->field->definition);
 			char text[MAXIMUM_FLAGS_PER_FIELD + 1] = "0";
 
 			if (flags->count > 0)
@@ -66,10 +66,10 @@ long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, CGridD
 		case _field_explanation:
 		{
 			CString text;
-			const char* explanation = static_cast<const char*>(field->get_field()->definition);
+			const char* explanation = static_cast<const char*>(field->field->definition);
 			CRect rect;
 
-			text.Format("%s%s%s", field->get_field()->name, explanation && strlen(explanation) > 0 ? "\n\n" : "", !explanation ? "" : explanation);
+			text.Format("%s%s%s", field->field->name, explanation && strlen(explanation) > 0 ? "\n\n" : "", !explanation ? "" : explanation);
 			grid.GetClientRect(&rect);
 
 			return default_cell.GetTextExtent(0, 0, text, &rect).cy;

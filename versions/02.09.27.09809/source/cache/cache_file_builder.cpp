@@ -4,16 +4,20 @@
 #include "animations/animation_definitions.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
+#include "cache/cache_file_builder.h"
 #include "cache/cache_files.h"
 #include "cache/predicted_resources.h"
 #include "cseries/cseries_errors.h"
 #include "items/item_definitions.h"
 #include "memory/array.h"
+#include "memory/resource_database.h"
 #include "objects/object_definitions.h"
+#include "rasterizer/rasterizer_vertex_buffers.h"
 #include "scenario/scenario.h"
 #include "shaders/shader_definitions.h"
 #include "sound/sound_classes.h"
 #include "tag_files/files.h"
+#include "tag_files/tag_field_scan.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -25,6 +29,12 @@
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\cache\\cache_file_builder.cpp"
+
+enum
+{
+	/* Where the xbox loads the tags. */
+	k_tag_cache_base_address = 0x80061000
+};
 
 enum
 {
@@ -60,7 +70,31 @@ enum
 	k_tag_memory_line_length = 230
 };
 
+/* ---------- macros */
+
+#define ALIGN_UP(value, bits) (((value) + (MASK(bits))) & ~(MASK(bits)))
+#define ALIGN_STREAM(stream) (((unsigned long)(stream) & 3) ? (byte *)(((unsigned long)(stream) | 3) + 1) : (stream))
+
 /* ---------- types */
+
+/* What is left of a block, a data and a reference in the cache file. */
+struct s_cache_file_tag_block
+{
+	long count;
+	unsigned long address;
+};
+
+struct s_cache_file_tag_data
+{
+	long size;
+	unsigned long address;
+};
+
+struct s_cache_file_tag_reference
+{
+	unsigned long group_tag;
+	long index;
+};
 
 /* What a tag takes in the cache file. */
 struct tag_memory_instance
@@ -102,7 +136,14 @@ bool build_simulation_definition_table(void);
 bool build_object_predicted_resources(void);
 bool build_shader_predicted_resources(void);
 bool build_scenario_predicted_resources(void);
+static bool find_shared_block(void const *block, long block_size, unsigned long virtual_base_address, unsigned long *in_out_virtual_base_address);
 static tag_memory_group *find_tag_memory_group(unsigned long group_tag);
+static tag_memory_block *find_tag_memory_block(long tag_index, tag_block_definition const *block_definition);
+static tag_memory_block *find_tag_memory_data(long tag_index, tag_data_definition const *data_definition);
+static void attribute_tag_memory(long tag_index, long memory_type, long memory_size);
+static void attribute_block_memory(tag_memory_block *block_memory, long element_count, long field_size);
+static void attribute_block_padding(tag_memory_block *block_memory, long padding_size);
+static void attribute_data_memory(tag_memory_block *block_memory, long data_size);
 void dump_tag_memory(tag_memory_instance *instances);
 void dump_sound_memory(void);
 void dump_scenario_tags(void);
@@ -115,6 +156,9 @@ void predicted_resources_add_resources_from_model_tag(tag_block *predicted_resou
 void predicted_resources_add_resources_from_shader_tag(tag_block *predicted_resources, long shader_index);
 
 /* ---------- globals */
+
+extern tag_block_definition syntax_datum_block;
+extern tag_data_definition hs_string_data_definition;
 
 char const *k_tag_memory_names[k_tag_memory_count] =
 {
@@ -133,11 +177,14 @@ char const *k_tag_memory_names[k_tag_memory_count] =
 	"total"
 };
 
-array_template<tag_memory_group> tag_memory_groups;
+static array_template<tag_memory_group> tag_memory_groups;
 
 static long sound_class_sizes[NUMBER_OF_SOUND_CLASSES];
 static long sound_class_permutation_counts[NUMBER_OF_SOUND_CLASSES];
+static tag_memory_instance tag_memory_instances[MAXIMUM_SIMULTANEOUS_TAG_INSTANCES];
+static long total_string_size;
 static long shared_block_size;
+static s_resource_database *shared_block_database;
 static std::map<tag_block_definition const *, long> shared_tag_blocks;
 static std::map<tag_data_definition const *, long> shared_tag_data;
 static std::map<tag_block_definition const *, s_block_memory> tag_block_memory;
@@ -515,6 +562,314 @@ void dump_block_memory(void)
 	}
 }
 
+/* Blocks and data with the same contents are in the cache file only once. The syntax and the strings of the scripts are written to at run time. */
+static inline bool can_share_definition(unsigned long group_tag, void const *definition)
+{
+	return cache_file_tag_group_is_read_only(group_tag) &&
+		(group_tag != SCENARIO_GROUP_TAG || (definition != &syntax_datum_block && definition != &hs_string_data_definition));
+}
+
+static bool find_shared_block(void const *block, long block_size, unsigned long virtual_base_address, unsigned long *in_out_virtual_base_address)
+{
+	unsigned long block_virtual_address = 0;
+
+	if (resource_database_find(shared_block_database, block, block_size, &block_virtual_address))
+	{
+		shared_block_size += block_size;
+		match_assert(THIS_FILE, 3663, block_virtual_address < virtual_base_address);
+		*in_out_virtual_base_address = block_virtual_address;
+
+		return true;
+	}
+	else
+	{
+		bool added = resource_database_add(shared_block_database, block, block_size, &virtual_base_address, &block_virtual_address);
+
+		match_assert(THIS_FILE, 3698, added || block_virtual_address==*in_out_virtual_base_address);
+
+		return false;
+	}
+}
+
+/* Writes the elements of a block, and behind them the blocks and data in them. Returns the end of what is written. */
+byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsigned long flags, byte *stream, byte *stream_base_address, unsigned long *in_out_virtual_base_address)
+{
+	byte *original_stream = stream;
+	tag_block_definition const *definition = block->definition;
+	unsigned long group_tag = tag_get_group_tag(tag_index);
+	bool attribute_memory = TEST_BIT(flags, _cache_file_builder_stream_unknown_bit0);
+	bool stream_children = !TEST_BIT(flags, _cache_file_builder_stream_without_children_bit);
+	bool fixed_address = !TEST_BIT(flags, _cache_file_builder_stream_for_non_fixed_address_bit);
+	tag_field_scan_state state;
+	unsigned long virtual_base_address;
+	byte *stream_start;
+	long padding_size = 0;
+	long string_size = 0;
+	long skip_size = 0;
+	long elements_size;
+
+	match_assert(THIS_FILE, 3756, block && block->definition && block->definition->current_field_set);
+	match_assert(THIS_FILE, 3757, stream && stream_base_address);
+	match_assert(THIS_FILE, 3760, in_out_virtual_base_address && (TEST_BIT(flags, _cache_file_builder_stream_for_non_fixed_address_bit) || *in_out_virtual_base_address));
+
+	if (block->definition->current_field_set->alignment_bits && !TEST_BIT(flags, _cache_file_builder_stream_for_non_fixed_address_bit))
+	{
+		unsigned long aligned_address = ALIGN_UP(*in_out_virtual_base_address, block->definition->current_field_set->alignment_bits);
+
+		stream += aligned_address - *in_out_virtual_base_address;
+		*in_out_virtual_base_address = aligned_address;
+	}
+
+	virtual_base_address = *in_out_virtual_base_address;
+	stream_start = stream;
+
+	tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, NULL);
+	tag_field_scan_state_add_field_type(&state, _field_pad);
+	tag_field_scan_state_add_field_type(&state, _field_skip);
+	tag_field_scan_state_add_field_type(&state, _field_string);
+	tag_field_scan_state_add_field_type(&state, _field_long_string);
+
+	while (tag_field_scan(&state))
+	{
+		switch (state.field->type)
+		{
+		case _field_pad:
+		case _field_skip:
+			if (attribute_memory)
+			{
+				padding_size += tag_field_size(state.field);
+
+				if (state.field->type == _field_skip)
+				{
+					skip_size += tag_field_size(state.field);
+				}
+			}
+			break;
+
+		case _field_string:
+			string_size += tag_field_size(state.field) - sizeof(string_id);
+			break;
+
+		case _field_long_string:
+			string_size += 256;
+			break;
+		}
+	}
+
+	padding_size *= block->count;
+	skip_size *= block->count;
+	string_size *= block->count;
+	total_string_size += string_size;
+
+	stream = ALIGN_STREAM(stream + block->definition->current_field_set->cache_file_element_size * block->count);
+	elements_size = (stream - stream_start + 3) & ~3;
+
+	for (long element_index = 0; element_index < block->count; element_index++)
+	{
+		byte *destination_element = stream_start + element_index * block->definition->current_field_set->cache_file_element_size;
+		long copy_size = 0;
+
+		tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, tag_block_get_element(block, element_index));
+		tag_field_scan_state_add_all_field_types(&state);
+
+		while (tag_field_scan(&state))
+		{
+			void const *source = state.address;
+			void *destination = destination_element + state.field_cache_file_offset;
+
+			switch (state.field->type)
+			{
+			case _field_data:
+				{
+					tag_data *source_data = (tag_data *)source;
+					s_cache_file_tag_data *dest_data = (s_cache_file_tag_data *)destination;
+
+					if (source_data->definition)
+					{
+						if (!TEST_BIT(source_data->definition->flags, 2))
+						{
+							if (stream_children && source_data->size > 0 && source_data->address)
+							{
+								bool shared = false;
+								byte *data_stream = stream;
+								unsigned long data_address = virtual_base_address - (unsigned long)stream_base_address + (unsigned long)stream;
+
+								if (source_data->definition->alignment_bits)
+								{
+									unsigned long aligned_address = ALIGN_UP(data_address, source_data->definition->alignment_bits);
+
+									stream += aligned_address - data_address;
+									data_address = aligned_address;
+								}
+
+								if (source_data->definition->copy_data)
+								{
+									source_data->definition->copy_data(destination_element, source_data->address, (void const *)data_address, source_data->size, true);
+								}
+								else
+								{
+									csmemcpy(stream, source_data->address, source_data->size);
+								}
+
+								if (can_share_definition(group_tag, source_data->definition))
+								{
+									shared = find_shared_block(stream, source_data->size, data_address, &data_address);
+								}
+
+								if (shared)
+								{
+									shared_tag_data[source_data->definition] += source_data->size;
+								}
+								else
+								{
+									stream = ALIGN_STREAM(stream + source_data->size);
+								}
+
+								dest_data->address = data_address;
+								dest_data->size = source_data->size;
+
+								if (!shared && attribute_memory)
+								{
+									tag_memory_block *block_memory = find_tag_memory_data(tag_index, source_data->definition);
+
+									attribute_tag_memory(tag_index, _tag_memory_tag_field, stream - data_stream);
+									attribute_data_memory(block_memory, stream - data_stream);
+								}
+							}
+							else
+							{
+								dest_data->size = source_data->size;
+								dest_data->address = NULL;
+							}
+
+							match_assert(THIS_FILE, 3932, dest_data->address==NULL || (dword)dest_data->address>=(dword)k_tag_cache_base_address);
+						}
+						else
+						{
+							dest_data->size = 0;
+							dest_data->address = NULL;
+						}
+					}
+					else
+					{
+						source_data->address = NULL;
+					}
+
+					copy_size += sizeof(s_cache_file_tag_data);
+				}
+				break;
+
+			case _field_block:
+				{
+					tag_block *source_block = (tag_block *)source;
+					s_cache_file_tag_block *dest_block = (s_cache_file_tag_block *)destination;
+
+					if (stream_children && source_block->count > 0)
+					{
+						unsigned long block_address = virtual_base_address - (unsigned long)stream_base_address + (unsigned long)stream;
+
+						stream = cache_file_builder_stream_tag_block(tag_index, source_block, flags, stream, stream, &block_address);
+						dest_block->address = block_address;
+						dest_block->count = source_block->count;
+					}
+					else
+					{
+						dest_block->address = NULL;
+						dest_block->count = source_block->count;
+					}
+
+					copy_size += sizeof(s_cache_file_tag_block);
+				}
+				break;
+
+			case _field_tag_reference:
+				{
+					tag_reference const *source_reference = (tag_reference const *)source;
+					s_cache_file_tag_reference *dest_reference = (s_cache_file_tag_reference *)destination;
+
+					match_assert(THIS_FILE, 4001, source_reference->index==NONE || ( DATUM_INDEX_TO_ABSOLUTE_INDEX(source_reference->index)>=0 && DATUM_INDEX_TO_ABSOLUTE_INDEX(source_reference->index)<MAXIMUM_SIMULTANEOUS_TAG_INSTANCES ));
+
+					dest_reference->group_tag = source_reference->group_tag;
+					dest_reference->index = source_reference->index;
+					copy_size += sizeof(s_cache_file_tag_reference);
+				}
+				break;
+
+			case _field_vertex_buffer:
+				{
+					rasterizer_vertex_buffer *dest_vertex_buffer = (rasterizer_vertex_buffer *)destination;
+
+					*dest_vertex_buffer = *(rasterizer_vertex_buffer const *)source;
+					dest_vertex_buffer->count = 0;
+					dest_vertex_buffer->hardware_format = NULL;
+					dest_vertex_buffer->base_address = NULL;
+					csmemset(&dest_vertex_buffer->local_d3d_vertex_buffer, 0, sizeof(dest_vertex_buffer->local_d3d_vertex_buffer));
+					copy_size += sizeof(rasterizer_vertex_buffer);
+				}
+				break;
+
+			default:
+				{
+					long cached_file_size = block->definition->current_field_set->cache_file_element_size - state.field_cache_file_offset;
+					long actual_field_size = tag_field_size(state.field);
+					long field_copy_size = MIN(actual_field_size, cached_file_size);
+
+					if (state.field->type == _field_pad && state.field->id == 'alng')
+					{
+						match_assert(THIS_FILE, 4036, cached_file_size<=actual_field_size);
+					}
+					else
+					{
+						match_assert(THIS_FILE, 4040, field_copy_size==actual_field_size);
+					}
+
+					copy_size += field_copy_size;
+					csmemcpy(destination, source, field_copy_size);
+				}
+				break;
+			}
+		}
+
+		match_assert(THIS_FILE, 4054, copy_size==block->definition->current_field_set->cache_file_element_size);
+	}
+
+	if (fixed_address)
+	{
+		if (can_share_definition(group_tag, block->definition))
+		{
+			long block_size = stream - stream_start;
+			unsigned long block_virtual_address = 0;
+
+			if (find_shared_block(stream_start, block_size, virtual_base_address, &block_virtual_address))
+			{
+				shared_tag_blocks[definition] += block_size;
+				match_assert(THIS_FILE, 4069, block_virtual_address < virtual_base_address);
+				*in_out_virtual_base_address = block_virtual_address;
+
+				return original_stream;
+			}
+		}
+
+		if (attribute_memory)
+		{
+			tag_memory_block *block_memory = find_tag_memory_block(tag_index, definition);
+
+			attribute_tag_memory(tag_index, _tag_memory_tag_field, elements_size);
+			attribute_block_memory(block_memory, block->count, elements_size);
+			attribute_tag_memory(tag_index, _tag_memory_padding, padding_size);
+			attribute_tag_memory(tag_index, _tag_memory_infidel, skip_size);
+			attribute_tag_memory(tag_index, _tag_memory_tag_splat, 0);
+			attribute_tag_memory(tag_index, _tag_memory_string, string_size);
+			attribute_block_padding(block_memory, padding_size);
+
+			tag_block_memory[definition].count += block->count;
+			tag_block_memory[definition].size += elements_size;
+		}
+	}
+
+	return stream;
+}
+
 static tag_memory_group *find_tag_memory_group(unsigned long group_tag)
 {
 	for (long group_index = 0; group_index < tag_memory_groups.count; group_index++)
@@ -531,6 +886,101 @@ static tag_memory_group *find_tag_memory_group(unsigned long group_tag)
 	group->group_tag = group_tag;
 
 	return group;
+}
+
+static tag_memory_block *find_tag_memory_block(long tag_index, tag_block_definition const *block_definition)
+{
+	tag_memory_group *group = find_tag_memory_group(tag_get_group_tag(tag_index));
+
+	match_assert(THIS_FILE, 4175, block_definition);
+
+	for (long block_index = 0; block_index < group->blocks.count; block_index++)
+	{
+		tag_memory_block *block_memory = group->blocks.get_element(block_index);
+
+		if (block_memory->block_definition == block_definition)
+		{
+			return block_memory;
+		}
+	}
+
+	tag_memory_block *block_memory = group->blocks.get_new_element();
+	block_memory->block_definition = block_definition;
+
+	return block_memory;
+}
+
+static tag_memory_block *find_tag_memory_data(long tag_index, tag_data_definition const *data_definition)
+{
+	tag_memory_group *group = find_tag_memory_group(tag_get_group_tag(tag_index));
+
+	match_assert(THIS_FILE, 4206, data_definition);
+
+	for (long block_index = 0; block_index < group->blocks.count; block_index++)
+	{
+		tag_memory_block *block_memory = group->blocks.get_element(block_index);
+
+		if (block_memory->data_definition == data_definition)
+		{
+			return block_memory;
+		}
+	}
+
+	tag_memory_block *block_memory = group->blocks.get_new_element();
+	block_memory->data_definition = data_definition;
+
+	return block_memory;
+}
+
+static void attribute_tag_memory(long tag_index, long memory_type, long memory_size)
+{
+	tag_memory_instance *instance = &tag_memory_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)];
+
+	match_assert(THIS_FILE, 4263, DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)>=0 && DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)<MAXIMUM_SIMULTANEOUS_TAG_INSTANCES);
+	match_assert(THIS_FILE, 4267, memory_type>=0 && memory_type<k_tag_memory_count);
+	match_assert(THIS_FILE, 4268, memory_size>=0 || memory_type==_tag_memory_tag_field || memory_type==_tag_memory_total);
+	match_assert(THIS_FILE, 4269, instance->memory_usage[memory_type]>=0);
+
+	instance->memory_usage[memory_type] += memory_size;
+	match_assert(THIS_FILE, 4274, instance->memory_usage[memory_type]>=0);
+
+	if (memory_type != _tag_memory_total)
+	{
+		attribute_tag_memory(tag_index, _tag_memory_total, memory_size);
+	}
+
+	/* the padding is a part of the fields */
+	if (memory_type == _tag_memory_padding)
+	{
+		attribute_tag_memory(tag_index, _tag_memory_tag_field, -memory_size);
+	}
+}
+
+static void attribute_block_memory(tag_memory_block *block_memory, long element_count, long field_size)
+{
+	match_assert(THIS_FILE, 4296, block_memory);
+
+	block_memory->tag_block_count++;
+	block_memory->tag_block_element_count += element_count;
+	block_memory->tag_block_field_size += field_size;
+}
+
+static void attribute_block_padding(tag_memory_block *block_memory, long padding_size)
+{
+	match_assert(THIS_FILE, 4309, block_memory);
+	match_assert(THIS_FILE, 4310, block_memory->tag_block_count>0);
+	match_assert(THIS_FILE, 4311, block_memory->tag_block_field_size>=padding_size);
+
+	block_memory->tag_block_padding_size += padding_size;
+	block_memory->tag_block_field_size -= padding_size;
+}
+
+static void attribute_data_memory(tag_memory_block *block_memory, long data_size)
+{
+	match_assert(THIS_FILE, 4323, block_memory);
+
+	block_memory->tag_data_count++;
+	block_memory->tag_data_size += data_size;
 }
 
 /* one table for each group: its blocks and data */

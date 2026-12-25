@@ -10,6 +10,7 @@
 #include "camera/editor_flying_camera.h"
 #include "cutscene/recorded_animation_definitions.h"
 #include "cutscene/recorded_animations.h"
+#include "game/game_time.h"
 #include "game/player_control.h"
 #include "game/players.h"
 #include "hs/hs.h"
@@ -101,7 +102,9 @@ private:
 		{
 			editor_release_game_focus();
 
-			CCinemaSaveDlg dialog("animation");
+			CCinemaSaveDlg dialog;
+
+			dialog.m_type = "animation";
 
 			if (dialog.DoModal() == IDOK)
 			{
@@ -288,11 +291,8 @@ void animation_recorder_tool::render()
 {
 	if (m_selection_ticks)
 	{
-		real scale = m_selection_ticks * (1.0f / 30.0f) * 2.0f;
-		long object_index;
-
-		m_selection_ticks--;
-		object_index = object_index_from_name_index(m_object_name_index);
+		real scale = (m_selection_ticks-- * SECONDS_PER_TICK) * 2.0f;
+		long object_index = object_index_from_name_index(m_object_name_index);
 
 		if (object_index != NONE)
 		{
@@ -300,7 +300,8 @@ void animation_recorder_tool::render()
 			real radius;
 
 			object_get_bounding_sphere(object_index, &center, &radius);
-			OLD_render_debug_sphere(true, &center, radius * scale, global_real_argb_yellow);
+			radius *= scale;
+			OLD_render_debug_sphere(true, &center, radius, global_real_argb_yellow);
 		}
 	}
 }

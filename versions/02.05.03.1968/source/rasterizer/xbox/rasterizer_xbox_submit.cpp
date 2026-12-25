@@ -277,7 +277,7 @@ inline long c_gpu_frontend::get_shader_start_index(
 	long vertex_shader_index,
 	bool *shader_cached)
 {
-	bool result= false;
+	bool success= false;
 	long shader_start_index= NONE;
 
 	if (k_use_single_vertex_shader_block)
@@ -308,8 +308,8 @@ inline long c_gpu_frontend::get_shader_start_index(
 		{
 			match_assert(THIS_FILE, 112, vertex_shader_index>=0 && vertex_shader_index<NUMBER_OF_VERTEX_SHADERS);
 			vertex_shader_desc const *desc= &vertex_shader_table[vertex_shader_index];
-			long instruction_count= desc->size >> 4;
-			long new_block_index= lruv_block_new(vertex_shader_lruv_cache, instruction_count+1, 0);
+			long size= desc->size >> 4;
+			long new_block_index= lruv_block_new(vertex_shader_lruv_cache, size+1, 0);
 			match_assert(THIS_FILE, 121, new_block_index!=NONE);
 
 			s_uploaded_shader_block *block= &m_uploaded_shaders_blocks[DATUM_INDEX_TO_ABSOLUTE_INDEX(new_block_index)];
@@ -374,7 +374,7 @@ inline void c_gpu_frontend::build_declarations(
 		attribute_format->Input[input_index].Format= D3DVSDT_NONE;
 	}
 
-	for (stream_index= 0; stream_index<NUMBEROF(m_shader_input_declarations); stream_index++)
+	for (stream_index= 0; stream_index<k_maximum_vertex_streams; stream_index++)
 	{
 		if (m_shader_input_declarations[stream_index])
 		{

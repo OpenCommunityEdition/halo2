@@ -609,3 +609,20 @@ _render_debug_globals = 0x00E8ABA4 render_debug.obj size:0x14
 ?global_current_collision_users@@3PAFA = 0x00D6FC00 collision_usage.obj size:0x40
 outside 0x00D6FBEE collision_usage.obj ?global_collision_periods@@3PAFA -0x2
 outside 0x00D6FBFE collision_usage.obj ?global_current_collision_users@@3PAFA -0x2
+
+# rasterizer_xbox_submit.obj
+_IDirect3DDevice8_LoadVertexShaderProgram@12 = 0x000C7020 rasterizer_xbox_submit.obj
+_IDirect3DDevice8_SetPixelShaderProgram@8 = 0x000C7610 rasterizer_xbox_submit.obj
+_IDirect3DDevice8_SetViewport@8 = 0x000C76C0 rasterizer_xbox_submit.obj
+_IDirect3DDevice8_SetRenderTarget@12 = 0x000C77E0 rasterizer_xbox_submit.obj
+
+# rasterizer_xbox_submit.obj
+_D3DPRIMITIVETOVERTEXCOUNT = 0x006DFFC0 rasterizer_xbox_submit.obj size:0x58
+_vertex_shader_lruv_cache = 0x00B72E50 rasterizer_xbox_submit.obj size:0x4
+_render_target_state = 0x00B73174 rasterizer_xbox_submit.obj size:0x10
+
+# rasterizer_xbox_vertex_buffers.obj
+_IDirect3DVertexBuffer8_Unlock@4 = 0x001FB560 rasterizer_xbox_vertex_buffers.obj
+_IDirect3DVertexBuffer8_BlockUntilNotBusy@4 = 0x001FB320 rasterizer_xbox_vertex_buffers.obj
+_IDirect3DVertexBuffer8_Register@8 = 0x001FB340 rasterizer_xbox_vertex_buffers.obj
+_IDirect3DIndexBuffer8_Unlock@4 = 0x001FBC30 rasterizer_xbox_vertex_buffers.obj

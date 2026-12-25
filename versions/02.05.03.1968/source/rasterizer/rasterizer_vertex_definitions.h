@@ -148,7 +148,7 @@ struct rasterizer_vertex_register_mapping
 
 struct rasterizer_vertex_declaration
 {
-	byte declaration_index;
+	word declaration_index;
 	rasterizer_vertex_register_mapping register_mappings[MAXIMUM_REGISTER_MAPPINGS_PER_VERTEX_DECLARATION];
 };
 
@@ -206,8 +206,8 @@ private:
 
 /* ---------- prototypes */
 
-byte rasterizer_vertex_get_stride_from_declaration(rasterizer_vertex_declaration const *declaration);
-byte rasterizer_vertex_get_stride_from_format(long vertex_format);
+long rasterizer_vertex_get_stride_from_declaration(rasterizer_vertex_declaration const *declaration);
+long rasterizer_vertex_get_stride_from_format(long vertex_format);
 long rasterizer_vertex_get_register_from_attribute(long attribute);
 rasterizer_vertex_declaration const *rasterizer_vertex_get_declaration(long vertex_declaration_index);
 real uncompress_int8_to_real(byte i);

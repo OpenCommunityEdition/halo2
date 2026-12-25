@@ -158,10 +158,6 @@ struct profile_section
 	long interval_calls;
 	__int64 interval_time;
 	__int64 inclusive_perf_count[2];
-	long total_calls;
-	__int64 total_time;
-	long peak_interval_calls;
-	__int64 peak_interval_time;
 };
 
 /* ---------- forward declarations */

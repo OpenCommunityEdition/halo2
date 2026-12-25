@@ -45,7 +45,11 @@
 
 #define THIS_FILE "\\halo2\\source\\game\\cheats.cpp"
 
+#ifdef _XBOX
 #define CHEATS_FILE_PATH "d:\\cheats.txt"
+#else
+#define CHEATS_FILE_PATH "cheats.txt"
+#endif
 
 enum
 {

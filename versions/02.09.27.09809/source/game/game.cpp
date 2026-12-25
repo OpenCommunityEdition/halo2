@@ -113,6 +113,12 @@
 
 #define THIS_FILE "\\halo2\\source\\game\\game.cpp"
 
+#ifdef _XBOX
+#define LAUNCH_FILE_PATH "d:\\launch.txt"
+#else
+#define LAUNCH_FILE_PATH "launch.txt"
+#endif
+
 enum
 {
 	k_maximum_structure_bsps = 16,
@@ -312,10 +318,10 @@ void game_initialize(void)
 
 	for (long system_index = 0; system_index < NUMBEROF(g_game_systems); system_index++)
 	{
-		system_debug_memory_internal(csnzprintf(temporary, sizeof(temporary), "before initializing %s", g_game_systems[system_index].name), THIS_FILE, 410);
+		system_debug_memory_internal(csnzprintf(temporary, sizeof(temporary), "before initializing %s", g_game_systems[system_index].name), THIS_FILE, 417);
 		match_assert(THIS_FILE, 419, g_game_systems[system_index].initialize_proc);
 		g_game_systems[system_index].initialize_proc();
-		system_debug_memory_internal(csnzprintf(temporary, sizeof(temporary), "after initializing %s", g_game_systems[system_index].name), THIS_FILE, 415);
+		system_debug_memory_internal(csnzprintf(temporary, sizeof(temporary), "after initializing %s", g_game_systems[system_index].name), THIS_FILE, 422);
 	}
 }
 
@@ -453,7 +459,7 @@ short game_get_active_structure_bsp_index(void)
 	match_assert(THIS_FILE, 650, game_globals->map_active);
 
 	short structure_bsp_index = game_globals->active_structure_bsp_index;
-	match_assert(THIS_FILE, 654, structure_bsp_index==NONE || (structure_bsp_index>=0 && structure_bsp_index<global_scenario_get()->structure_bsp_references.count));
+	match_assert(THIS_FILE, 662, structure_bsp_index==NONE || (structure_bsp_index>=0 && structure_bsp_index<global_scenario_get()->structure_bsp_references.count));
 
 	return structure_bsp_index;
 }
@@ -827,7 +833,7 @@ bool game_options_get_launch_settings(game_options *options, bool map_change_alr
 	match_assert(THIS_FILE, 1253, options);
 
 	bool found_launch_options = false;
-	FILE *launch_file = fopen("d:\\launch.txt", "r");
+	FILE *launch_file = fopen(LAUNCH_FILE_PATH, "r");
 	if (launch_file)
 	{
 		long launch_flags = 0;
@@ -869,13 +875,37 @@ bool game_options_get_launch_settings(game_options *options, bool map_change_alr
 		if (TEST_BIT(launch_flags, _game_launch_one_time_only_bit))
 		{
 			s_file_reference launch_file_reference;
-			file_reference_create_from_path(&launch_file_reference, "d:\\launch.txt", false);
+			file_reference_create_from_path(&launch_file_reference, LAUNCH_FILE_PATH, false);
 			file_delete(&launch_file_reference);
 		}
 	}
 
 	return found_launch_options;
 }
+
+#ifdef TAG_BUILD
+bool game_launch_file_write(char const *map_name, unsigned long launch_option_flags, char const *initial_script, char const *output_name)
+{
+	match_assert(THIS_FILE, 1326, map_name);
+	match_assert(THIS_FILE, 1327, output_name);
+	match_assert(THIS_FILE, 1328, VALID_BITS(launch_option_flags, k_number_of_game_launch_bits));
+
+	bool success = false;
+	FILE *launch_file = fopen(output_name, "w");
+
+	if (launch_file)
+	{
+		if (fprintf(launch_file, "%s\n%d\n%s\n", map_name, launch_option_flags, initial_script ? initial_script : "") > 0)
+		{
+			success = true;
+		}
+
+		fclose(launch_file);
+	}
+
+	return success;
+}
+#endif
 
 void game_options_setup_default_players(long player_count, game_options *options)
 {
@@ -1284,14 +1314,14 @@ bool game_is_available(void)
 
 unsigned long const *game_get_cluster_pvs(void)
 {
-	match_assert(THIS_FILE, 1895, game_globals && game_globals->map_active && game_globals->active_structure_bsp_index!=NONE);
+	match_assert(THIS_FILE, 1904, game_globals && game_globals->map_active && game_globals->active_structure_bsp_index!=NONE);
 
 	return game_globals->cluster_pvs;
 }
 
 unsigned long const *game_get_cluster_pvs_local(void)
 {
-	match_assert(THIS_FILE, 1903, game_globals && game_globals->map_active && game_globals->active_structure_bsp_index!=NONE);
+	match_assert(THIS_FILE, 1912, game_globals && game_globals->map_active && game_globals->active_structure_bsp_index!=NONE);
 
 	return game_globals->cluster_pvs_local;
 }
@@ -1445,20 +1475,23 @@ bool game_can_create_additonal_ragdoll(e_ragdoll_source ragdoll_source)
 		player_count++;
 	}
 
-	match_assert(THIS_FILE, 2419, IN_RANGE(game_globals->game_ragdoll_count, 0, k_game_maximum_ragdolls));
-
-	if (player_count <= 8 && game_globals->game_ragdoll_count < k_game_maximum_ragdolls)
+	if (player_count <= 8)
 	{
-		switch (ragdoll_source)
+		match_assert(THIS_FILE, 2419, IN_RANGE(game_globals->game_ragdoll_count, 0, k_game_maximum_ragdolls));
+
+		if (game_globals->game_ragdoll_count < k_game_maximum_ragdolls)
 		{
-		case _ragdoll_source_head_shot:
-			can_ragdoll = true;
-			break;
-		case _ragdoll_source_default:
-			can_ragdoll = game_globals->game_ragdoll_count < k_game_maximum_ragdolls - 1;
-			break;
-		default:
-			match_unreachable(THIS_FILE, 2420);
+			switch (ragdoll_source)
+			{
+			case _ragdoll_source_head_shot:
+				can_ragdoll = true;
+				break;
+			case _ragdoll_source_default:
+				can_ragdoll = game_globals->game_ragdoll_count < k_game_maximum_ragdolls - 1;
+				break;
+			default:
+				match_unreachable(THIS_FILE, 2434);
+			}
 		}
 	}
 
@@ -1544,7 +1577,7 @@ e_game_time_holiday game_time_get_holiday(void)
 
 static void game_globals_initialize_for_new_map(game_options const *options)
 {
-	match_assert(THIS_FILE, 654, game_options_verify(options));
+	match_assert(THIS_FILE, 662, game_options_verify(options));
 
 	csmemcpy(&game_globals->options, options, sizeof(game_options));
 	game_globals->options.load_level_only = false;
@@ -1832,7 +1865,7 @@ static void game_finished_update(void)
 
 static void game_launch_initial_script(void)
 {
-	FILE *launch_file = fopen("d:\\launch.txt", "r");
+	FILE *launch_file = fopen(LAUNCH_FILE_PATH, "r");
 	if (launch_file)
 	{
 		char buffer[256];

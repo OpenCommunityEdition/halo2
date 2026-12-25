@@ -2535,3 +2535,4 @@ _k_global_material_index_none = 0x0070FC48 damage.obj size:0x4
 
 # damage.obj
 ?profile_section_object_cause_damage@?1??object_cause_damage@@YAXPAUdamage_data@@JFFFPBTreal_vector3d@@@Z@4Uprofile_section@@A = 0x007F0FC8 damage.obj size:0x5F8
+?hs_sound_get_gain_reference@@YAPAMPBD@Z = 0x002D5A50 hs_library_external.obj

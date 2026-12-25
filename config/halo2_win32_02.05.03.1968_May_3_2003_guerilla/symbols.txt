@@ -12706,6 +12706,9 @@ _k_eighth_circle = 0x0082BDFC tag_template_information.obj size:0x4
 # tag_import_windows.obj
 ?tag_import_command_globals@@3Utag_import_command_globals_definition@@A = 0x0082BD38 tag_import_windows.obj size:0x8
 # tag_edit_grid_impl.obj
+outside 0x006BFABC tag_edit_grid_impl.obj _tag_buttons +0x8 in ??0tag_edit_grid_impl@@QAE@PAVtag_grid_frame_facade@@ABVCRect@@PAVCWnd@@HKKPAVtag_edit_grid_ui_state@@K@Z at 0x14
+outside 0x006BFAD4 tag_edit_grid_impl.obj _block_buttons +0x18 in ??0block_edit_grid_impl@@QAE@PAVtag_grid_frame_facade@@ABVCRect@@PAVCWnd@@HKKPAVedit_grid_ui_state@@ABV?$shared_ptr@Vtag_block_path@@@boost@@@Z at 0x2D
+outside 0x006BFAE4 tag_edit_grid_impl.obj _nav_buttons +0x10 in ??0block_edit_grid_impl@@QAE@PAVtag_grid_frame_facade@@ABVCRect@@PAVCWnd@@HKKPAVedit_grid_ui_state@@ABV?$shared_ptr@Vtag_block_path@@@boost@@@Z at 0xB3
 _tag_buttons = 0x006BFAB4 tag_edit_grid_impl.obj size:0x8
 _block_buttons = 0x006BFABC tag_edit_grid_impl.obj size:0x18
 _nav_buttons = 0x006BFAD4 tag_edit_grid_impl.obj size:0x10
@@ -12910,6 +12913,7 @@ _custom_handler_map = 0x0082B630 field_custom_dialog.obj size:0x1C
 ?class_name@?1??post_create_initialize@field_dialog@@MAEHPAVtag_view_interface@@@Z@4PADA = 0x0082B650 field_dialog.obj size:0x8
 
 # guerilla_application.obj
+?guerilla@@3Vguerilla_application@@A = 0x0082B270 guerilla_application.obj size:0xD0
 ?messageMap@guerilla_application@@1UAFX_MSGMAP@@B = 0x006BC01C guerilla_application.obj size:0x8
 ?_messageEntries@guerilla_application@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006BC028 guerilla_application.obj size:0x2A0
 ??_7?$CArray@PAVtag_information@@PAV1@@@6B@ = 0x006BC378 guerilla_application.obj size:0xC

@@ -13,7 +13,7 @@ template<class t_type>
 class self_iterator : public std::iterator<std::input_iterator_tag, t_type>
 {
 public:
-	self_iterator(t_type value) :
+	self_iterator(const t_type& value) :
 		m_value(value)
 	{
 	}

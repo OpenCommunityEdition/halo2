@@ -860,9 +860,7 @@ public:
 
 			long first_column = tag_ui_state->get_tag_count() && tag_ui_state->get_tag_index_from_column(0) == NONE;
 
-			long tag_count = tag_ui_state->get_tag_count();
-
-			std::for_each(self_iterator<long>(first_column), self_iterator<long>(tag_count), boost::bind(&tag_edit_grid_impl::sync_to_ui_state, this, _1));
+			std::for_each(self_iterator<long>(first_column), self_iterator<long>(tag_ui_state->get_tag_count()), boost::bind(&tag_edit_grid_impl::sync_to_ui_state, this, _1));
 		}
 		catch (...)
 		{

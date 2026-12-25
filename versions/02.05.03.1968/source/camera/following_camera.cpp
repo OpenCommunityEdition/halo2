@@ -204,6 +204,17 @@ void following_camera_update(void *camera_data, camera_control const *controls, 
 			camera->facing_offset.yaw = 0.0f;
 		}
 
+#ifndef _XBOX
+		camera->distance_scale = PIN(camera->distance_scale - controls->wheel_delta * 0.05f, 0.0f, 5.0f);
+		if (controls->wheel_delta != 0.0f)
+		{
+			result->distance_flags = FLAG(_observer_time_valid_bit);
+			result->distance_timer = MAX(0.4f, result->distance_timer);
+			result->focus_offset_flags = FLAG(_observer_time_valid_bit);
+			result->focus_offset_timer = MAX(0.4f, result->focus_offset_timer);
+		}
+#endif
+
 		facing = *player_control_get_facing_angles(controls->user_index);
 
 		{

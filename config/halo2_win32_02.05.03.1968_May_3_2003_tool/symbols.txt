@@ -181,7 +181,7 @@ _int64_bs_codes = 0x007D4F40 byte_swapping.obj size:0x10
 ?int64_bs_definition@@3Ubyte_swap_definition@@A = 0x007D4F50 byte_swapping.obj size:0x14
 
 # camera_scripting.obj
-_camera_script_globals = 0x008341C0 camera_scripting.obj size:0x94
+_camera_script_globals = 0x008341C0 camera_scripting.obj size:0x9C
 
 # cl_engine.obj
 ?g_atom_names@@3PAPADA = 0x008105F8 cl_engine.obj size:0x58
@@ -1070,7 +1070,12 @@ _object_globals = 0x008D8AF4 objects.obj size:0x4
 _observer_maximum_accelerations = 0x0076CC14 observer.obj size:0x14
 ?g_camera_speed@@3MA = 0x00814454 observer.obj size:0x4
 _observer_parameter_derivative_real_counts = 0x00814464 observer.obj size:0xC
+?observer_meters@@3PAUstatus_line@@A = 0x00B03BD8 observer.obj size:0x470
 _observer_globals = 0x00B04048 observer.obj size:0xB94
+_observer_parameter_real_counts = 0x00814458 observer.obj size:0xC
+outside 0x00B04BDC observer.obj _observer_globals +0xB94 in ?observer_initialize_for_new_map@@YAXXZ
+outside 0x00B04C94 observer.obj _observer_globals +0xC4C
+outside 0x00B04EBC observer.obj _observer_globals +0xE74
 
 # old_render_debug.obj
 ?debug_cluster_index@@3JA = 0x008073E0 old_render_debug.obj size:0x4
@@ -1258,3 +1263,16 @@ _widget_type_definitions = 0x00821E88 widgets.obj size:0xC8
 
 # wind.obj
 ?global_environment_index@@3JA = 0x0081391C wind.obj size:0x4
+
+# director.obj
+_director_game_camera_modes = 0x00772764 director.obj size:0x8
+_director_script_camera_record_camera_modes = 0x0077276C director.obj size:0x8
+_friction = 0x00772774 director.obj size:0x4
+_acceleration_scale = 0x00772778 director.obj size:0x4
+_director_camera_mode_names = 0x0081EB40 director.obj size:0x18
+_variables = 0x0081EB58 director.obj size:0x70
+_director_globals = 0x00B29950 director.obj size:0x4C8
+outside 0x00B29E1C director.obj _director_globals +0x4CC in ?director_update@@YAXM@Z
+outside 0x00B29E20 director.obj _director_globals +0x4D0 in ?director_dispose_from_old_map@@YAXXZ
+outside 0x00B29E64 director.obj _director_globals +0x514
+outside 0x00B29F14 director.obj _director_globals +0x5C4

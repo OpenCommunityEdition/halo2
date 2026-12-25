@@ -33,7 +33,7 @@ enum
 
 /* ---------- types */
 
-struct s_observer_derivative
+struct observer_derivative
 {
 	union
 	{
@@ -49,7 +49,7 @@ struct s_observer_derivative
 	};
 };
 
-struct s_observer
+struct observer
 {
 	long header_signature;
 	observer_command *pending_command;
@@ -72,28 +72,28 @@ struct s_observer
 		real positions[k_observer_real_parameters_count];
 	};
 	real_matrix4x3 focus_space;
-	s_observer_derivative velocities;
-	s_observer_derivative accelerations;
+	observer_derivative velocities;
+	observer_derivative accelerations;
 	real a[k_observer_real_velocities_count];
 	real b[k_observer_real_velocities_count];
 	real c[k_observer_real_velocities_count];
 	real d[k_observer_real_velocities_count];
 	real e[k_observer_real_velocities_count];
 	real f[k_observer_real_velocities_count];
-	s_observer_derivative displacements;
+	observer_derivative displacements;
 	long trailer_signature;
 };
 
 struct s_observer_globals
 {
 	real dtime;
-	s_observer observers[k_number_of_users];
+	observer observers[k_number_of_users];
 };
 
 /* ---------- prototypes */
 
-static s_observer *observer_get(long user_index);
-static void observer_clear(s_observer *observer);
+static observer *observer_get(long user_index);
+static void observer_clear(observer *observer);
 static void observer_update_command(long user_index);
 static void observer_pass_time(long user_index);
 static void observer_update_displacements(long user_index);
@@ -101,7 +101,7 @@ static void observer_update_polynomial(long user_index);
 static void observer_update_accelerations(long user_index);
 static void observer_update_velocities(long user_index);
 static void observer_update_positions(long user_index);
-static void observer_find_displacement(real const position0[], real const position1[], s_observer_derivative *displacement);
+static void observer_find_displacement(real const position0[], real const position1[], observer_derivative *displacement);
 static void observer_rotational_displacement(real_vector3d const *forward0, real_vector3d const *up0, real_vector3d const *forward1, real_vector3d const *up1, real_vector3d *rotation);
 static real_vector3d *vector_from_matrices4x3_internal(real_matrix4x3 const *a, real_matrix4x3 const *b, real_vector3d *rotation);
 static void matrix4x3_rotation_to_quaternion_internal(real_matrix4x3 const *matrix, real_quaternion *quaternion);
@@ -143,13 +143,13 @@ void observer_initialize_for_new_map(void)
 {
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
-		s_observer *observer = observer_get(user_index);
+		observer *observer = observer_get(user_index);
 
 		observer_clear(observer);
 	}
 }
 
-static s_observer *observer_get(long user_index)
+static observer *observer_get(long user_index)
 {
 	match_assert(THIS_FILE, 122, user_index>=0 && user_index<k_number_of_users);
 
@@ -166,7 +166,7 @@ void observer_initialize_for_new_structure_bsp(void)
 	{
 		if (players_user_is_active(user_index))
 		{
-			s_observer *observer = observer_get(user_index);
+			observer *observer = observer_get(user_index);
 
 			scenario_location_from_point(&observer->result.location, &observer->result.position);
 		}
@@ -179,7 +179,7 @@ void observer_dispose_from_old_structure_bsp(void)
 
 void observer_set_camera(long user_index, observer_command *command)
 {
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 
 	match_assert_valid_observer_command(THIS_FILE, 262, command);
 
@@ -205,7 +205,7 @@ void observer_update(real dt)
 	{
 		if (players_user_is_active(user_index))
 		{
-			s_observer *observer = observer_get(user_index);
+			observer *observer = observer_get(user_index);
 
 			match_assert(THIS_FILE, 295, observer->header_signature==OBSERVER_SIGNATURE && observer->trailer_signature==OBSERVER_SIGNATURE);
 			match_assert(THIS_FILE, 296, !observer->updated_for_frame);
@@ -233,7 +233,7 @@ observer_result const *observer_get_camera(long user_index)
 
 	if (user_index != NONE)
 	{
-		s_observer const *observer = observer_get(user_index);
+		observer const *observer = observer_get(user_index);
 
 		result = &observer->result;
 
@@ -246,7 +246,7 @@ observer_result const *observer_get_camera(long user_index)
 bool observer_command_has_finished(long user_index)
 {
 	short parameter_index;
-	s_observer const *observer = observer_get(user_index);
+	observer const *observer = observer_get(user_index);
 
 	if (observer->last_command.timer != 0.0f)
 	{
@@ -286,7 +286,7 @@ real observer_default_field_of_view(void)
 	return DEFAULT_HORIZONTAL_FIELD_OF_VIEW;
 }
 
-static void observer_clear(s_observer *observer)
+static void observer_clear(observer *observer)
 {
 	observer->forward = *global_forward3d;
 	observer->up = *global_up3d;
@@ -314,7 +314,7 @@ static void observer_clear(s_observer *observer)
 
 static void observer_update_command(long user_index)
 {
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 	real *pending_command_times = observer->pending_command->parameter_timers;
 	real const *last_command_times = observer->last_command.parameter_timers;
 	byte const *pending_command_flags = observer->pending_command->parameter_flags;
@@ -397,7 +397,7 @@ static void observer_update_command(long user_index)
 static void observer_pass_time(long user_index)
 {
 	short parameter_index;
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 	real *timers = observer->last_command.parameter_timers;
 
 	if (!TEST_BIT(observer->pending_command->flags, _observer_command_freeze_camera_bit))
@@ -417,7 +417,7 @@ static void observer_pass_time(long user_index)
 
 static void observer_update_displacements(long user_index)
 {
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 
 	observer_find_displacement(observer->positions, observer->last_command.parameters, &observer->displacements);
 }
@@ -425,7 +425,7 @@ static void observer_update_displacements(long user_index)
 static void observer_update_polynomial(long user_index)
 {
 	short parameter_index;
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 
 	real const *accelerations = observer->accelerations.n;
 	real const *displacements = observer->displacements.n;
@@ -488,7 +488,7 @@ static void observer_update_polynomial(long user_index)
 static void observer_update_accelerations(long user_index)
 {
 	short parameter_index;
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 
 	real *accelerations = observer->accelerations.n;
 	real *displacements = observer->displacements.n;
@@ -550,7 +550,7 @@ static void observer_update_accelerations(long user_index)
 static void observer_update_velocities(long user_index)
 {
 	short parameter_index;
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 
 	real *velocities = observer->velocities.n;
 	real const *displacements = observer->displacements.n;
@@ -609,8 +609,8 @@ static void observer_update_velocities(long user_index)
 static void observer_update_positions(long user_index)
 {
 	short parameter_index;
-	s_observer *observer = observer_get(user_index);
-	s_observer_derivative new_camera_displacements;
+	observer *observer = observer_get(user_index);
+	observer_derivative new_camera_displacements;
 
 	real *positions = observer->positions;
 	real *camera_displacements = new_camera_displacements.n;
@@ -714,7 +714,7 @@ static void observer_update_positions(long user_index)
 	}
 }
 
-static void observer_find_displacement(real const position0[], real const position1[], s_observer_derivative *displacement)
+static void observer_find_displacement(real const position0[], real const position1[], observer_derivative *displacement)
 {
 	real *d = displacement->n;
 	short parameter_index;
@@ -835,7 +835,7 @@ static void observer_apply_rotational_displacement(real_vector3d const *rotation
 
 static void observer_postcheck(long user_index)
 {
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 	real_point3d focus_position = observer->focus_position;
 	real focus_distance = PIN(observer->focus_distance, 0.0f, REAL_MAX);
 	real_vector2d camera_horizontal;
@@ -953,10 +953,12 @@ static void observer_postcheck(long user_index)
 
 static void observer_predict_cluster(long cluster_index)
 {
+#ifndef TAG_BUILD
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
 	predicted_resources_precache(&cluster->predicted_resources);
+#endif
 }
 
 static void observer_check_penetration(real_point3d *focus_position, real_vector3d const *forward, real_vector3d const *up, real *distance, real safe_distance)
@@ -1084,6 +1086,6 @@ static bool observer_collision_test_differential(real_point3d const *origin, rea
 
 void observer_obsolete_position(long user_index)
 {
-	s_observer *observer = observer_get(user_index);
+	observer *observer = observer_get(user_index);
 	observer_clear(observer);
 }

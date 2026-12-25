@@ -36,6 +36,12 @@
 
 #define THIS_FILE "\\prophets\\source\\camera\\director.cpp"
 
+#ifdef _XBOX
+#define CAMERA_FILE_NAME "d:\\camera.txt"
+#else
+#define CAMERA_FILE_NAME "camera.txt"
+#endif
+
 enum e_director_camera
 {
 	_camera_following = 0,
@@ -101,7 +107,7 @@ struct s_director_variable_instance
 };
 
 /* camera_data starts with the structure of the camera that camera_proc belongs to */
-struct s_director
+struct director
 {
 	bool initialized;
 	short camera_mode_index;
@@ -125,12 +131,12 @@ struct s_director_globals
 	real dtime;
 	short game_mode;                              /* e_director_mode */
 	bool initialize_camera;
-	s_director directors[k_number_of_users];
+	director directors[k_number_of_users];
 };
 
 /* ---------- prototypes */
 
-static s_director *director_get(long user_index);
+static director *director_get(long user_index);
 static void director_choose_game_perspective(long user_index, bool force);
 static void director_set_camera(long user_index, camera_update_proc camera_proc, bool interpolate);
 static void director_choose_camera(long user_index, bool initialize, bool key);
@@ -197,7 +203,7 @@ void director_initialize_for_new_map(void)
 
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
-		s_director *director = director_get(user_index);
+		director *director = director_get(user_index);
 
 		if (!director->initialized)
 		{
@@ -211,7 +217,7 @@ void director_initialize_for_new_map(void)
 	}
 }
 
-static s_director *director_get(long user_index)
+static director *director_get(long user_index)
 {
 	match_assert(THIS_FILE, 182, user_index>=0 && user_index<k_number_of_users);
 
@@ -222,7 +228,7 @@ void director_dispose_from_old_map(void)
 {
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
-		s_director *director = director_get(user_index);
+		director *director = director_get(user_index);
 
 		if (director->camera_proc != flying_camera_update)
 		{
@@ -241,28 +247,28 @@ void director_dispose(void)
 
 void director_inhibit_facing(long user_index)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	director->inhibited_facing = true;
 }
 
 void director_inhibit_input(long user_index)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	director->inhibited_input = true;
 }
 
 bool director_inhibited_facing(long user_index)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	return director->inhibited_facing;
 }
 
 bool director_inhibited_input(long user_index)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	return director->inhibited_input;
 }
@@ -279,7 +285,7 @@ void director_update(real dt)
 		{
 			long player_index = player_index_from_user_index(user_index);
 			player_datum *player = player_get(player_index);
-			s_director *director = director_get(user_index);
+			director *director = director_get(user_index);
 			camera_control controls;
 			observer_command command;
 			bool key;
@@ -364,7 +370,7 @@ static void director_choose_camera(long user_index, bool initialize, bool key)
 
 void director_save_camera(void)
 {
-	FILE *camera_file = fopen("d:\\camera.txt", "w");
+	FILE *camera_file = fopen(CAMERA_FILE_NAME, "w");
 
 	if (camera_file)
 	{
@@ -380,7 +386,7 @@ void director_save_camera(void)
 
 void director_load_camera(void)
 {
-	FILE *camera_file = fopen("d:\\camera.txt", "r");
+	FILE *camera_file = fopen(CAMERA_FILE_NAME, "r");
 
 	if (camera_file)
 	{
@@ -412,7 +418,7 @@ static void director_set_flying_camera_direct(real_point3d const *position, real
 	}
 	else
 	{
-		s_director *director = director_get(0);
+		director *director = director_get(0);
 		flying_camera *camera = (flying_camera *)director->camera_data;
 		real_vector3d default_up;
 		real_vector3d cross;
@@ -441,7 +447,7 @@ void director_synchronize_with_remote_camera(observer_result const *remote_camer
 
 short director_get_perspective(long user_index)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	if (director->camera_proc == first_person_camera_update)
 	{
@@ -553,7 +559,7 @@ void director_script_camera(bool enabled)
 
 static void director_choose_game_perspective(long user_index, bool force)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 	long unit_index = player_control_get_unit_index(user_index);
 	short seat_state;
 	short desired_perspective = director_desired_perspective(unit_index, &seat_state);
@@ -580,7 +586,7 @@ static void director_choose_game_perspective(long user_index, bool force)
 
 static void director_choose_camera_game(long user_index, bool initialize, bool key)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	if (initialize)
 	{
@@ -619,7 +625,7 @@ static void director_choose_camera_game(long user_index, bool initialize, bool k
 
 static void director_rotate_cameras(long user_index, short const *cameras, short camera_count)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	director->camera_mode_index = (director->camera_mode_index + 1) % camera_count;
 	switch (cameras[director->camera_mode_index])
@@ -649,7 +655,6 @@ static void director_rotate_cameras(long user_index, short const *cameras, short
 
 		default:
 			match_vassert(THIS_FILE, 576, false, NULL);
-			break;
 	}
 
 	console_printf("%s camera", director_camera_mode_names[cameras[director->camera_mode_index]]);
@@ -657,7 +662,7 @@ static void director_rotate_cameras(long user_index, short const *cameras, short
 
 static void director_choose_camera_editor(long user_index, bool initialize, bool key)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	if (initialize || director->camera_proc != editor_camera_update)
 	{
@@ -670,7 +675,7 @@ static void director_choose_camera_script_camera_record(long user_index, bool in
 {
 	if (initialize)
 	{
-		s_director *director = director_get(user_index);
+		director *director = director_get(user_index);
 
 		first_person_camera_new((first_person_camera *)director->camera_data);
 		director_set_camera(user_index, first_person_camera_update, false);
@@ -683,7 +688,7 @@ static void director_choose_camera_script_camera_record(long user_index, bool in
 
 static void director_set_camera(long user_index, camera_update_proc camera_proc, bool interpolate)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 
 	director->camera_proc = camera_proc;
 	director->debug_input_scale = 1.0f;
@@ -698,7 +703,7 @@ static void director_set_camera(long user_index, camera_update_proc camera_proc,
 static bool director_update_controls(long user_index, char controller_index, camera_control *controls)
 {
 	bool key = false;
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 	long control_bits = 0;
 
 	csmemset(controls, 0, sizeof(camera_control));
@@ -784,7 +789,7 @@ static bool director_update_controls(long user_index, char controller_index, cam
 
 static void director_initialize_variables(long user_index)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 	short variable_index;
 
 	for (variable_index = 0; variable_index < k_number_of_director_variables; variable_index++)
@@ -797,7 +802,7 @@ static void director_initialize_variables(long user_index)
 
 static void director_process_variables(long user_index, long control_bits, real speed_delta)
 {
-	s_director *director = director_get(user_index);
+	director *director = director_get(user_index);
 	short variable_index;
 
 	director->debug_input_scale *= pow(1.3f, speed_delta);

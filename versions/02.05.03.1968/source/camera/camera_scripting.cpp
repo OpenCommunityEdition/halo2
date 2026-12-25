@@ -11,6 +11,7 @@
 #include "camera/observer.h"
 #include "cseries/cseries_errors.h"
 #include "game/game_time.h"
+#include "main/console.h"
 #include "math/real_math.h"
 #include "models/model_animation_definitions.h"
 #include "models/model_definitions.h"
@@ -79,6 +80,15 @@ struct s_scripted_camera_animation
 	short relative_cutscene_flag_index;
 };
 
+#ifndef _XBOX
+/* Which object the camera points placed in the editor are relative to. */
+struct s_scripted_camera_placement
+{
+	bool relative;
+	long relative_object_index;
+};
+#endif
+
 struct s_camera_script_globals
 {
 	bool enabled;
@@ -95,7 +105,16 @@ struct s_camera_script_globals
 	s_scripted_camera_dolly dolly;
 	s_scripted_camera_constant_pan constant_pan;
 	s_scripted_camera_animation animation;
+#ifndef _XBOX
+	s_scripted_camera_placement placement;
+#endif
 };
+
+/* ---------- prototypes */
+
+#ifndef _XBOX
+static void scripted_camera_print_placement(void);
+#endif
 
 /* ---------- globals */
 
@@ -114,7 +133,10 @@ static s_camera_script_globals camera_script_globals =
 	NONE,
 	{ { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
 	{ { 0.0f, 0.0f, 0.0f }, { { 0.0f, 0.0f, 0.0f }, 1.0f }, 0, { 0.0f, 0.0f, 0.0f, 0.0f, 0, 0 } },
-	{ NONE, NONE, NONE, NONE }
+	{ NONE, NONE, NONE, NONE },
+#ifndef _XBOX
+	{ false, NONE }
+#endif
 };
 
 /* ---------- public code */
@@ -527,6 +549,22 @@ void scripted_camera_get_relative_object_space(long relative_object_index, real_
 	}
 }
 
+#ifndef _XBOX
+void scripted_camera_set_placement_relative(long object_index)
+{
+	camera_script_globals.placement.relative_object_index = object_index;
+	camera_script_globals.placement.relative = object_index != NONE;
+	scripted_camera_print_placement();
+}
+
+void scripted_camera_set_placement_absolute(void)
+{
+	camera_script_globals.placement.relative_object_index = NONE;
+	camera_script_globals.placement.relative = false;
+	scripted_camera_print_placement();
+}
+#endif
+
 short scripted_camera_next_camera_point(void)
 {
 	return camera_script_globals.camera_point_index;
@@ -760,3 +798,30 @@ short scripted_camera_time(void)
 {
 	return (short)(TICKS_PER_SECOND * camera_script_globals.time_stop);
 }
+
+#ifndef _XBOX
+/* ---------- private code */
+
+static void scripted_camera_print_placement(void)
+{
+	if (camera_script_globals.placement.relative)
+	{
+		object_datum const *object = object_try_and_get(camera_script_globals.placement.relative_object_index);
+
+		if (object)
+		{
+			scenario_object_name const *object_name = object->object.name_index != NONE ? TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, object->object.name_index, scenario_object_name) : NULL;
+
+			console_printf("camera point setting is now RELATIVE to %s", object_name ? object_name->name : "<unnamed>");
+		}
+		else
+		{
+			console_printf("camera point setting is now CHIEF-RELATIVE");
+		}
+	}
+	else
+	{
+		console_printf("camera point setting is now WORLDSPACE");
+	}
+}
+#endif

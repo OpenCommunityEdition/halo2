@@ -2170,7 +2170,9 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			match_assert(THIS_FILE, 5462, new_plane->triangle_indices.count == changed_triangle_count);
 			match_assert(THIS_FILE, 5463, existing_plane->triangle_indices.count == unchanged_triangle_count);
 
-			starting_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(geometry->triangles.get_element(starting_triangle_index)->plane_designator);
+			connected_triangle const *starting_triangle = geometry->triangles.get_element(starting_triangle_index);
+
+			starting_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(starting_triangle->plane_designator);
 
 			if (starting_plane_index != new_plane_index)
 			{

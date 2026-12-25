@@ -5877,7 +5877,9 @@ bool c_model_animation::convert_old_default_data()
 
 	get_local_animation_data(&animation_data);
 
-	if (animation_data.contains_default_data())
+	long default_data_size = animation_data.get_default_data_size();
+
+	if (default_data_size)
 	{
 		if (validate_old_default_data())
 		{
@@ -5905,9 +5907,9 @@ bool c_model_animation::convert_old_default_data()
 
 			new_static_flags.resize(k_total_orientation_components * flag_count);
 
-			unsigned long *static_rotation_flags = new_static_flags.elements;
-			unsigned long *static_translation_flags = static_rotation_flags + flag_count;
-			unsigned long *static_scale_flags = static_translation_flags + flag_count;
+			unsigned long *static_rotation_flags = &new_static_flags.elements[0];
+			unsigned long *static_translation_flags = &new_static_flags.elements[flag_count];
+			unsigned long *static_scale_flags = &new_static_flags.elements[2 * flag_count];
 
 			csmemset(static_rotation_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(node_count) * sizeof(unsigned long));
 			csmemset(static_translation_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(node_count) * sizeof(unsigned long));

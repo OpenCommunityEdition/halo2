@@ -22,6 +22,9 @@ enum
 	k_maximum_sound_effect_hardware_format_size = 1024
 };
 
+/* "time" */
+static string_id const k_time_input_name = (string_id)0x04000552;
+
 /* ---------- types */
 
 struct s_sound_effect_override_parameter_v1
@@ -229,7 +232,7 @@ static bool convert_sound_effect_override_parameters_v1(unsigned long version, t
 	new_parameter->function_value.set_function_type(c_function_definition::_function_type_constant);
 	new_parameter->function_value.set_color_graph_type(0);
 	new_parameter->function_value.set_constant(0, old_parameter->integer_value != 0 ? (real)old_parameter->integer_value : old_parameter->real_value != 0.0f ? old_parameter->real_value : 0.0f);
-	new_parameter->input = _string_id_time;
+	new_parameter->input = k_time_input_name;
 	new_parameter->time_period = 1.0f;
 	new_parameter->name = old_parameter->name;
 
@@ -239,7 +242,7 @@ static bool convert_sound_effect_override_parameters_v1(unsigned long version, t
 static void sound_effect_override_parameter_construct(s_sound_effect_override_parameter *parameter)
 {
 	parameter->time_period = 1.0f;
-	parameter->input = _string_id_time;
+	parameter->input = k_time_input_name;
 }
 
 static void sound_effect_template_parameter_construct(s_sound_effect_template_parameter_definition *parameter)

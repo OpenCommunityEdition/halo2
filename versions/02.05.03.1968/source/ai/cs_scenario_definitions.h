@@ -16,6 +16,8 @@ struct cs_point_set;
 struct tag_block_definition;
 
 extern tag_block_definition cs_script_data_block;
+extern tag_block_definition cs_point_block;
+extern tag_block_definition cs_point_set_block;
 #endif
 
 /* ---------- prototypes */

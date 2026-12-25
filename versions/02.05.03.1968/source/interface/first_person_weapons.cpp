@@ -511,12 +511,10 @@ static void first_person_weapon_update(long user_index)
 			{
 				first_person_weapon->navigator.find_parallel_impulse(&first_person_weapon->overcharged_jitter_navigator, NULL, _string_id_overcharged_jitter);
 
-				{
-					struct animation const *animation = first_person_weapon->overcharged_jitter_navigator.get_animation(&first_person_weapon->navigator);
+				animation const *animation = first_person_weapon->overcharged_jitter_navigator.get_animation(&first_person_weapon->navigator);
 
-					first_person_weapon->overcharged_jitter_navigator.set_frame_time(
-						fmod(first_person_weapon->overcharged_jitter_navigator.get_frame_time() + 2.0f + 2.0f * weapon->weapon.overcharged, animation->frame_count));
-				}
+				first_person_weapon->overcharged_jitter_navigator.set_frame_time(
+					fmod(first_person_weapon->overcharged_jitter_navigator.get_frame_time() + 2.0f + 2.0f * weapon->weapon.overcharged, animation->frame_count));
 			}
 			else
 			{
@@ -1636,7 +1634,7 @@ short weapon_get_first_person_animation_time(long weapon_index, long state, shor
 	{
 		switch (time_type)
 		{
-		case 0:
+		case _first_person_animation_time_end:
 			if (weapon_definition->weapon.weapon_type != _weapon_type_shotgun)
 			{
 				result = animation->frame_count;
@@ -1654,7 +1652,7 @@ short weapon_get_first_person_animation_time(long weapon_index, long state, shor
 				}
 			}
 			break;
-		case 1:
+		case _first_person_animation_time_key:
 			result = animation_key_frame_index(animation);
 			break;
 		default:

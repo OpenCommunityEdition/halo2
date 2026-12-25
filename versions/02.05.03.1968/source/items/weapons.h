@@ -97,9 +97,7 @@ enum
 enum
 {
 	_first_person_animation_time_end = 0,
-	_first_person_animation_time_interruptable,
 	_first_person_animation_time_key,
-	_first_person_animation_time_key_or_end,
 	NUMBER_OF_FIRST_PERSON_ANIMATION_TIME_MODES
 };
 

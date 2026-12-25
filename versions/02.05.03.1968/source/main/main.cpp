@@ -33,6 +33,7 @@
 #include "main/main_game.h"
 #include "main/main_render.h"
 #include "main/main_time.h"
+#include "networking/delivery/network_simulation.h"
 #include "networking/network_game_globals.h"
 #include "networking/network_globals.h"
 #include "networking/tools/remote_command.h"

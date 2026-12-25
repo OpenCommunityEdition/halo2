@@ -791,16 +791,18 @@ static bool fix_create_new_shaders(char const *name, long tag_index, long old_ta
 			set_shader_value(new_tag_index, template_index, "detail_scale_x", stencilshadow->detail_map_scale.i);
 			set_shader_value(new_tag_index, template_index, "detail_scale_y", stencilshadow->detail_map_scale.j);
 
-			real_rgb_color specular_color = stencilshadow->specular_view_perpendicular_color;
-			real_rgb_color specular_glancing_color = stencilshadow->specular_view_parallel_color;
-			specular_color.red *= stencilshadow->specular_view_perpendicular_brightness;
-			specular_color.green *= stencilshadow->specular_view_perpendicular_brightness;
-			specular_color.blue *= stencilshadow->specular_view_perpendicular_brightness;
-			specular_glancing_color.red *= stencilshadow->specular_view_parallel_brightness;
-			specular_glancing_color.green *= stencilshadow->specular_view_parallel_brightness;
-			specular_glancing_color.blue *= stencilshadow->specular_view_parallel_brightness;
-			set_shader_color(new_tag_index, template_index, "specular_color", &specular_color);
-			set_shader_color(new_tag_index, template_index, "specular_glancing_color", &specular_glancing_color);
+			{
+				real_rgb_color specular_color = stencilshadow->specular_view_perpendicular_color;
+				real_rgb_color specular_glancing_color = stencilshadow->specular_view_parallel_color;
+				specular_color.red *= stencilshadow->specular_view_perpendicular_brightness;
+				specular_color.green *= stencilshadow->specular_view_perpendicular_brightness;
+				specular_color.blue *= stencilshadow->specular_view_perpendicular_brightness;
+				specular_glancing_color.red *= stencilshadow->specular_view_parallel_brightness;
+				specular_glancing_color.green *= stencilshadow->specular_view_parallel_brightness;
+				specular_glancing_color.blue *= stencilshadow->specular_view_parallel_brightness;
+				set_shader_color(new_tag_index, template_index, "specular_color", &specular_color);
+				set_shader_color(new_tag_index, template_index, "specular_glancing_color", &specular_glancing_color);
+			}
 
 			set_shader_bitmap(new_tag_index, template_index, "environment_map", stencilshadow->environment_map.name);
 			set_shader_color(new_tag_index, template_index, "env_tint_color", &stencilshadow->environment_map_view_perpendicular_color);
@@ -843,16 +845,18 @@ static bool fix_create_new_shaders(char const *name, long tag_index, long old_ta
 				error(_error_silent, "### WARNING shader '%s' has secondary and/or micro detail maps", tag_get_name(tag_index));
 			}
 
-			real_rgb_color specular_color = environment->specular.view_perpendicular_color;
-			real_rgb_color specular_glancing_color = environment->specular.view_parallel_color;
-			specular_color.red *= environment->specular.brightness;
-			specular_color.green *= environment->specular.brightness;
-			specular_color.blue *= environment->specular.brightness;
-			specular_glancing_color.red *= environment->specular.brightness;
-			specular_glancing_color.green *= environment->specular.brightness;
-			specular_glancing_color.blue *= environment->specular.brightness;
-			set_shader_color(new_tag_index, template_index, "specular_color", &specular_color);
-			set_shader_color(new_tag_index, template_index, "specular_glancing_color", &specular_glancing_color);
+			{
+				real_rgb_color specular_color = environment->specular.view_perpendicular_color;
+				real_rgb_color specular_glancing_color = environment->specular.view_parallel_color;
+				specular_color.red *= environment->specular.brightness;
+				specular_color.green *= environment->specular.brightness;
+				specular_color.blue *= environment->specular.brightness;
+				specular_glancing_color.red *= environment->specular.brightness;
+				specular_glancing_color.green *= environment->specular.brightness;
+				specular_glancing_color.blue *= environment->specular.brightness;
+				set_shader_color(new_tag_index, template_index, "specular_color", &specular_color);
+				set_shader_color(new_tag_index, template_index, "specular_glancing_color", &specular_glancing_color);
+			}
 
 			set_shader_bitmap(new_tag_index, template_index, "environment_map", environment->reflection.map.name);
 			set_shader_color(new_tag_index, template_index, "env_tint_color", &environment->specular.view_perpendicular_color);

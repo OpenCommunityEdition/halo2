@@ -21,13 +21,15 @@ enum
 
 struct geometry_compression_info;
 struct geometry_section;
+struct structure_cluster;
 struct structure_cluster_data;
+union real_point3d;
 
 /* ---------- prototypes */
 
 void rasterizer_debug_begin(void);
 void rasterizer_debug_end(void);
-// does not compile yet: bool rasterizer_debug_get_cluster_vertex_position(structure_cluster const *, structure_cluster_data const *, long, real_point3d *);
+bool rasterizer_debug_get_cluster_vertex_position(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long vertex_index, real_point3d *position);
 void rasterizer_debug_line(real_point3d const *p0, real_point3d const *p1, real_argb_color const *color);
 void rasterizer_debug_triangle(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_argb_color const *color);
 void rasterizer_debug_display_bitmap(char const *name);
@@ -36,10 +38,8 @@ void rasterizer_debug_display_bitmap(char const *name);
 
 union real_argb_color;
 union real_point2d;
-union real_point3d;
 union real_rgb_color;
 union real_vector3d;
-struct structure_cluster;
 
 long rasterizer_debug_new_primitive(long *count);
 void rasterizer_debug_line_shaded(real_point3d const *p0, real_point3d const *p1, real_argb_color const *color0, real_argb_color const *color1);

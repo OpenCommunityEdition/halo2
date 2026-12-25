@@ -15224,3 +15224,5 @@ _k_half_circle = 0x008A1D28 scenario_environment_object_helpers.obj size:0x4
 _k_quarter_circle = 0x008A1D2C scenario_environment_object_helpers.obj size:0x4
 _k_eighth_circle = 0x008A1D30 scenario_environment_object_helpers.obj size:0x4
 ?scenario_environment_object_helper@@3V?$shared_ptr@Vscenario_object_collection_helper@@@boost@@A = 0x008A1D34 scenario_environment_object_helpers.obj size:0x8
+outside 0x0086F1D9 old_render_debug.obj ?global_vector_palette@@3PAKA +0x401
+outside 0x0086EDD9 old_render_debug.obj ?global_vector_palette@@3PAKA +0x1

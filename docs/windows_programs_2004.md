@@ -23,9 +23,12 @@ missing from 100 % is written too but still differs, mostly in registers and sta
   written from the decompiled code, and their large functions differ. Not all of them were compared line by line, so expect real mistakes there.
 - **`cache/cache_file_builder.cpp`** is written, but most of its functions differ.
 - **`shaders/shader_postprocess_definitions.cpp`**: 226 of 270 functions of `blam.exe` are right, 36 KB differ.
-- **`guerilla/tag_edit_grid_impl.cpp`** and the files around it were taken over from May 2003 and are only partly adapted.
-- **Placeholders.** About 1,800 functions of each program still have no name. Many are inline functions of ATL, MFC, the C++ library and Havok
+- **The grid of `guerilla.exe`** (`guerilla/edit_grid_*`, `tag_remote_command_view.cpp`) was taken over from May 2003 and is only partly adapted.
+- **Placeholders.** 1,000 to 2,500 functions of each program still have no name. Many are inline functions of ATL, MFC, the C++ library and Havok
   that lie in our objects.
+- **Not written at all**, all of them small: `sapien/netgame_equipment_field_edit_handler.cpp`, `sapien/ai_hint_reference_game_view_message_handler.cpp`,
+  `sapien/scenario_environment_object_helpers.cpp`, `tool/dump_tag_table.cpp`, `tool/network_storage/network_storage_files.cpp`.
+- **`structure_bsp`**: `errors` is at 0x270 in the original of `tool.exe` and at 0x2dc in ours, as far as one comparison in `import_structure.cpp` tells: a part of the structure would be wrong for the tag programs.
 
 Three things that the source leaves out or that should not be trusted:
 

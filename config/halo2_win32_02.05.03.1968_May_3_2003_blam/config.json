@@ -51,7 +51,7 @@
         },
         "game_executable": {
             "base": "game",
-            "flags": []
+            "flags": ["/DBLAM_BUILD"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]

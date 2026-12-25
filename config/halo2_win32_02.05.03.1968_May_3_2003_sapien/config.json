@@ -59,7 +59,7 @@
         // /DSHANDLE_PTR=long is for what we compile with: see guerilla's config.json.
         "game_executable": {
             "base": "game",
-            "flags": ["/GR", "/D_WINDOWS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include", "/I..\\..\\external_libraries\\wtl\\include"]
+            "flags": ["/DSAPIEN_BUILD", "/MT", "/GR", "/D_WINDOWS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include", "/I..\\..\\external_libraries\\wtl\\include"]
         },
         // Includes sapien/stdafx.h first. It has the same include guard as guerilla/stdafx.h, which is skipped then.
         "sapien_guerilla": {

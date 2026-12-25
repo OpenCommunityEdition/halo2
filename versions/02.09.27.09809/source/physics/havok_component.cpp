@@ -526,9 +526,11 @@ void c_havok_contact_point::update(bool new_point, hkDynamicsContactMgr *dynamic
 	}
 
 #ifdef DEBUG
-	real_point3d rigid_body_position;
-	havok_component->get_rigid_body_position(rigid_body_index, &rigid_body_position);
-	match_vassert(THIS_FILE, 648, distance_squared3d(&rigid_body_position, &m_position) < 1000000.0f, "sanity check: being 1000 WU from your rigid body is bad, very bad.");
+	{
+		real_point3d rigid_body_position;
+		havok_component->get_rigid_body_position(rigid_body_index, &rigid_body_position);
+		match_vassert(THIS_FILE, 648, distance_squared3d(&rigid_body_position, &m_position) < 1000000.0f, "sanity check: being 1000 WU from your rigid body is bad, very bad.");
+	}
 #endif
 
 	if (!new_point && TEST_BIT(m_surface_flags, _collision_surface_conveyor_bit))
@@ -1085,7 +1087,7 @@ void c_havok_component::get_rigid_body_world_center_of_mass(long rigid_body_inde
 real c_havok_component::get_rigid_body_mass(long rigid_body_index)
 {
 	hkRigidBody *rigid_body = get_rigid_body(rigid_body_index);
-	return MAX(1.0f, rigid_body->getMass());
+	return FLOOR(rigid_body->getMass(), 1.0f);
 }
 
 real_vector3d const *c_havok_component::get_rigid_body_pre_simulation_linear_velocity(long rigid_body_index)
@@ -3101,7 +3103,7 @@ long c_havok_component::add_contact_point(unsigned short contact_point_id, real 
 		for (long index = 0; index < get_contact_point_count(); index++)
 		{
 			c_havok_contact_point *contact_point = get_contact_point(index);
-			if (lowest_normal_k > contact_point->get_normal()->k)
+			if (contact_point->get_normal()->k < lowest_normal_k)
 			{
 				lowest_contact_index = index;
 				lowest_normal_k = contact_point->get_normal()->k;
@@ -5111,7 +5113,7 @@ static real calculate_acceleration_magnitude_from_phantom(bool unlimited_velocit
 		{
 			target_velocity = target_velocity + velocity_delta;
 		}
-		else if (distance > stopping_distance && distance > velocity_delta)
+		else if (distance > stopping_distance && velocity_delta < distance)
 		{
 			target_velocity = target_velocity + velocity_delta;
 		}

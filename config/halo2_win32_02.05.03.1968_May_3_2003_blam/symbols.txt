@@ -12602,3 +12602,14 @@ _rasterizer_particle_globals = 0x00F03430 rasterizer_dx8_particles.obj size:0x4
 _k_mouse_yaw_scale = 0x007581CC player_control.obj size:0x4
 _k_mouse_pitch_scale = 0x007581D0 player_control.obj size:0x4
 ?profile_section_player_control_update@?1??player_control_update@@YA_NM@Z@4Uprofile_section@@A = 0x00838438 player_control.obj size:0x5F8
+
+# game_engine.obj
+?blue@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383D8 game_engine.obj size:0x4
+?red@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383DC game_engine.obj size:0x4
+?green@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383E0 game_engine.obj size:0x4
+?max_intensity@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383E4 game_engine.obj size:0x4
+?alpha@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383E8 game_engine.obj size:0x4
+?duration@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383EC game_engine.obj size:0x4
+?screen_flash_type@?1??game_engine_update_teleporter@@YAXJ@Z@4FA = 0x008383F0 game_engine.obj size:0x2
+?fade_function@?1??game_engine_update_teleporter@@YAXJ@Z@4FA = 0x00BEEE60 game_engine.obj size:0x2
+?blocked_message_delay@?1??game_engine_update_teleporter@@YAXJ@Z@4JA = 0x00BEEE64 game_engine.obj size:0x4

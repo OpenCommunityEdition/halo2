@@ -14337,3 +14337,19 @@ _unused_region_planes = 0x008A140C fog_cluster_palette_index_helper.obj size:0xC
 _region_planes = 0x008A1418 fog_cluster_palette_index_helper.obj size:0x10
 _rasterizer_particle_globals = 0x00EFA7FC rasterizer_dx8_particles.obj size:0x4
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x0090CF20 rasterizer_globals.obj size:0x1C8
+outside 0x00E7C948 cheats.obj _cheat_strings +0xC80 in ?cheats_process_gamepad@@YA_NJPBUgamepad_state@@@Z
+outside 0x00C9D920 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_player_get_custom_motion_sensor_positions@@YAFJPATreal_point2d@@PADF@Z
+outside 0x00C9D920 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_render_nav_points@@YAXJ@Z
+outside 0x00F0514C game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z
+outside 0x00895AA4 tif_compress.obj _CompressionSchemes +0x30
+
+# game_engine.obj
+?blue@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x0086D658 game_engine.obj size:0x4
+?red@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x0086D65C game_engine.obj size:0x4
+?green@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x0086D660 game_engine.obj size:0x4
+?max_intensity@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x0086D664 game_engine.obj size:0x4
+?alpha@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x0086D668 game_engine.obj size:0x4
+?duration@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x0086D66C game_engine.obj size:0x4
+?screen_flash_type@?1??game_engine_update_teleporter@@YAXJ@Z@4FA = 0x0086D670 game_engine.obj size:0x2
+?fade_function@?1??game_engine_update_teleporter@@YAXJ@Z@4FA = 0x00C9D940 game_engine.obj size:0x2
+?blocked_message_delay@?1??game_engine_update_teleporter@@YAXJ@Z@4JA = 0x00C9D944 game_engine.obj size:0x4

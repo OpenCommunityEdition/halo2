@@ -12987,3 +12987,7 @@ _static_bl_desc = 0x00825478 trees.obj size:0x14
 
 # zutil.obj
 _z_errmsg = 0x0082550C zutil.obj size:0x28
+outside 0x0084BBA8 cheats.obj _cheat_strings +0xC80 in ?cheats_process_gamepad@@YA_NJPBUgamepad_state@@@Z
+outside 0x00878DA0 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_player_get_custom_motion_sensor_positions@@YAFJPATreal_point2d@@PADF@Z
+outside 0x00878DA0 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_render_nav_points@@YAXJ@Z
+outside 0x00E8016C game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z

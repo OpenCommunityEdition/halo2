@@ -164,7 +164,9 @@ public:
 	s_animation2_ik_point_definition *get_ik_point(long index) const;
 
 	string_id m_name;
-	byte m_unknown_4[20];
+	string_id m_grip_marker_name;
+	string_id m_hand_marker_name;
+	tag_block m_ik_points;                        /* s_animation2_ik_point_definition */
 };
 
 class c_animation2_suspension_definition;

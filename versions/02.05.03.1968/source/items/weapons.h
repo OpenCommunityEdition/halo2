@@ -109,15 +109,13 @@ enum e_weapon_flags
 
 enum e_weapon_control_flags
 {
-	_weapon_control_power_toggle_bit = 0,
+	_weapon_control_integrated_light_bit = 0,
 	_weapon_control_primary_trigger_bit,
 	_weapon_control_secondary_trigger_bit,
-	_weapon_control_primary_predicted_trigger_bit,
-	_weapon_control_secondary_predicted_trigger_bit,
+	_weapon_control_reload_bit,
 	_weapon_control_user_busy_bit,
+	_weapon_control_user_switching_weapons_bit,
 	_weapon_control_zoomed_bit,
-	_weapon_control_empty_click_bit,
-	_weapon_control_tertiary_trigger_bit,
 	k_weapon_control_flags_count
 };
 
@@ -200,7 +198,7 @@ struct weapon_first_person_emulation
 struct _weapon_datum
 {
 	unsigned long flags;                             /* e_weapon_flags */
-	c_flags_no_init<e_weapon_control_flags, unsigned short, k_weapon_control_flags_count> control_flags;
+	word control_flags;                              /* e_weapon_control_flags */
 	byte primary_trigger;
 	byte last_primary_trigger;
 	byte last_hill_or_valley;

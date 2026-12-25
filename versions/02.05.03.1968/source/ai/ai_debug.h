@@ -111,6 +111,8 @@ enum
 
 /* ---------- macros */
 
+#define AI_BEHAVIOR(behavior) (!game_is_networked() && ai_debug.behavior)
+
 // Release versions have no AI debugging: its settings are constants there.
 #ifdef DEBUG
 #define AI_DEBUG_ENABLED(setting) (ai_debug.setting)

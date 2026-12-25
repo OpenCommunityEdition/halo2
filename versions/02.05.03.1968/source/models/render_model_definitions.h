@@ -57,7 +57,12 @@ struct render_model_definition
 	/* render_model_section */
 	tag_block sections;
 
-	byte unknown58[0x48];
+	byte unknown58[0x24];
+
+	/* render_model_node */
+	tag_block nodes;
+
+	byte unknown88[0x18];
 
 	/* geometry_material */
 	tag_block materials;

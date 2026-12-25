@@ -302,7 +302,7 @@ void rasterizer_debug_begin_screenspace(void)
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHATESTENABLE, false);
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZENABLE, D3DZB_FALSE);
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZBIAS, 0);
-	rasterizer_set_vertex_shader(_vertex_shader_effect);
+	rasterizer_set_vertex_shader(_vertex_shader_screen);
 
 	pixel_width= 1.0f/(global_window_parameters.camera.viewport_bounds.x1 - global_window_parameters.camera.viewport_bounds.x0);
 	pixel_height= 1.0f/(global_window_parameters.camera.viewport_bounds.y1 - global_window_parameters.camera.viewport_bounds.y0);

@@ -112,7 +112,8 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 				bool directory_found = false;
 				char *token;
 
-				for (token = strtok_debug(line, SHADER_COLLECTIONS_DELIMITERS); token; token = strtok_debug(NULL, SHADER_COLLECTIONS_DELIMITERS))
+				token = strtok_debug(line, SHADER_COLLECTIONS_DELIMITERS);
+				while (token)
 				{
 					char *token_end = token + csstrnlen(token, k_maximum_filename_length - 1) - 1;
 
@@ -146,6 +147,8 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 							break;
 						}
 					}
+
+					token = strtok_debug(NULL, SHADER_COLLECTIONS_DELIMITERS);
 				}
 
 				if (name_found)
@@ -440,8 +443,12 @@ bool connected_geometry::ensure_valid_shader(connected_material *material)
 		if (shader_tag_index == NONE)
 		{
 			error(_error_silent, "### ERROR could not load shader tag '%s'", material->shader_path);
-			SET_FLAG(material->flags, _connected_material_has_shader_bit, false);
 			valid = false;
+		}
+
+		if (!valid)
+		{
+			SET_FLAG(material->flags, _connected_material_has_shader_bit, false);
 		}
 	}
 

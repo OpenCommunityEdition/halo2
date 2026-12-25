@@ -80,7 +80,6 @@ void render_geometry::setup(connected_geometry const *geometry, structure_builde
 
 bool render_geometry::process(unsigned long tag_group)
 {
-	bool success = false;
 	long section_count = 0;
 
 	match_assert(THIS_FILE, 217, geometry);
@@ -165,11 +164,11 @@ bool render_geometry::process(unsigned long tag_group)
 				print_section_diagnostics();
 			}
 
-			success = true;
+			return true;
 		}
 	}
 
-	return success;
+	return false;
 }
 
 void render_geometry::report_summary(render_geometry_summary *out_summary) const

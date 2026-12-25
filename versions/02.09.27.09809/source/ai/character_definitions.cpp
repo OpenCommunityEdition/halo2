@@ -14,7 +14,6 @@
 #include "objects/objects.h"
 #include "scenario/scenario.h"
 #include "tag_files/string_ids.h"
-#include "tag_files/tag_field_values.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "units/dialogue_definitions.h"

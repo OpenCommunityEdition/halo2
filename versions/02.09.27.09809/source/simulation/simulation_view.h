@@ -174,7 +174,9 @@ public:
 	bool observer_channel_backlogged() const;
 	void observer_channel_waiting_on_backlog(long message_type);
 	void send_message(long message_type, long message_size, void const *message_payload) const;
+#ifdef DEBUG
 	void no_longer_authority();
+#endif
 	void go_out_of_sync();
 	static char const *get_death_reason_string(long death_reason);
 	static char const *get_type_string(long view_type);

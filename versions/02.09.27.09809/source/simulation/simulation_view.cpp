@@ -345,6 +345,7 @@ void c_simulation_view::send_message(long message_type, long message_size, void 
 	}
 }
 
+#ifdef DEBUG
 void c_simulation_view::no_longer_authority()
 {
 	match_assert(THIS_FILE, 490, exists());
@@ -353,6 +354,7 @@ void c_simulation_view::no_longer_authority()
 
 	kill_view(_simulation_view_reason_no_longer_authority);
 }
+#endif
 
 void c_simulation_view::go_out_of_sync()
 {

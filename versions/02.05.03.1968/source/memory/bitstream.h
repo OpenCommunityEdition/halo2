@@ -99,7 +99,7 @@ public:
 	void write_signed_integer(char const *debug_string, long value, long size_in_bits);
 	void write_point3d(char const *debug_string, long_point3d const *point, long axis_encoding_size_in_bits);
 	void write_bool(char const *debug_string, bool value);
-	void write_raw_data(char const *debug_string, void const *raw_data, long size_in_bits);
+	void write_raw_data(char const *debug_string, byte const *raw_data, long size_in_bytes);
 	void write_string(char const *debug_string, char const *string, long max_string_size);
 	void write_string_wchar(char const *debug_string, wchar_t const *string, long max_string_size);
 	void write_secure_address(char const *debug_string, s_transport_secure_address const *address);
@@ -115,7 +115,7 @@ public:
 	long read_signed_integer(char const *debug_string, long size_in_bits);
 	void read_point3d(char const *debug_string, long_point3d *point, long axis_encoding_size_in_bits);
 	bool read_bool(char const *debug_string);
-	void read_raw_data(char const *debug_string, void *raw_data, long size_in_bits);
+	void read_raw_data(char const *debug_string, byte *raw_data, long size_in_bytes);
 	void read_string(char const *debug_string, char *string, long max_string_size);
 	void read_string_wchar(char const *debug_string, wchar_t *string, long max_string_size);
 	void read_secure_address(char const *debug_string, s_transport_secure_address *address);

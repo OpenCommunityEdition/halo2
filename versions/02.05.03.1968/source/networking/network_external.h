@@ -12,20 +12,10 @@ enum e_network_join_refuse_reason
 {
 	_network_join_refuse_reason_none = 0,
 	_network_join_refuse_reason_session_not_found,
-	_network_join_refuse_reason_session_privacy,
-	_network_join_refuse_reason_session_not_joinable,
 	_network_join_refuse_reason_session_full,
-	_network_join_refuse_reason_address_invalid,
 	_network_join_refuse_reason_address_decode_failed,
+	_network_join_refuse_reason_already_present,
 	_network_join_refuse_reason_too_many_observers,
-	_network_join_refuse_reason_abort_successful,
-	_network_join_refuse_reason_abort_ignored,
-	_network_join_refuse_reason_wrong_payload_type,
-	_network_join_refuse_reason_no_reservation,
-	_network_join_refuse_reason_player_count_zero,
-	_network_join_refuse_reason_exceed_skill_level_spread,
-	_network_join_refuse_reason_clan_invalid,
-	_network_join_refuse_reason_clan_already_present,
 	k_network_join_refuse_reason_count
 };
 
@@ -37,18 +27,10 @@ enum e_network_channel_closure_reason
 	_network_channel_reason_channel_deleted,
 	_network_channel_reason_connect_request_timeout,
 	_network_channel_reason_connect_refuse,
-	_network_channel_reason_connect_reinitiated,
-	_network_channel_reason_establish_timeout,
-	_network_channel_reason_address_change,
-	_network_channel_reason_destination_unreachable,
-	_network_channel_reason_remote_closure,
 	_network_channel_reason_connection_overflowed,
 	_network_channel_reason_message_queue_overflowed,
-	_network_channel_reason_observer_security_lost,
-	_network_channel_reason_observer_owners_released,
-	_network_channel_reason_observer_fatal_refusal,
-	_network_channel_reason_observer_timeout,
-	_network_channel_reason_observer_reset,
+	_network_channel_reason_session_ended,
+	_network_channel_reason_session_timeout,
 	k_network_channel_reason_count
 };
 
@@ -80,9 +62,9 @@ class c_network_channel_client
 public:
 	virtual char const *get_client_name() const = 0;
 	virtual bool connection_lost(long *channel_closure_reason) const = 0;
-	virtual bool has_data_to_transmit(bool *data_requires_acknowledgement) const = 0;
+	virtual bool has_data_to_transmit() const = 0;
 	virtual long space_required_bits(long packet_size_bits, long packet_remaining_bits) = 0;
-	virtual bool write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits) = 0;
+	virtual void write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits) = 0;
 	virtual long read_from_packet(long *packet_sequence_number, c_bitstream *packet) = 0;
 	virtual void notify_packet_acknowledged(long outgoing_packet_sequence_number) = 0;
 	virtual void notify_packet_retired(long outgoing_packet_sequence_number, bool delivered) = 0;

@@ -26,9 +26,8 @@ enum
 
 enum e_network_session_type
 {
-	_network_session_type_none = 0,
-	_network_session_type_squad,
-	_network_session_type_group,
+	_network_session_type_squad = 0,
+	_network_session_type_game,
 	k_network_session_type_count
 };
 
@@ -171,7 +170,7 @@ class c_network_session : public c_network_channel_owner
 public:
 	c_network_session()
 	{
-		m_session_type = _network_session_type_none;
+		m_session_type = NONE;
 		m_message_gateway = NULL;
 		m_session_class = NONE;
 		m_local_state = NONE;

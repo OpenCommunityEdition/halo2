@@ -42,13 +42,17 @@ private:
 class c_ring_stream
 {
 public:
-	c_ring_stream()
+	c_ring_stream(long storage_size, byte *storage_buffer, bool enforce_block_boundaries)
 	{
-		ring_size = 0;
-		storage = NULL;
+		match_assert("..\\..\\source\\memory\\ring_buffer.h", 130, storage_size>0);
+		match_assert("..\\..\\source\\memory\\ring_buffer.h", 131, storage_buffer);
+
+		ring_size = storage_size;
+		storage = storage_buffer;
 #ifdef DEBUG
-		block_boundaries_enforced = true;
+		block_boundaries_enforced = enforce_block_boundaries;
 #endif
+		clear();
 	}
 
 	~c_ring_stream()

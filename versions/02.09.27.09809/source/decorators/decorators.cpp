@@ -71,6 +71,7 @@ struct s_decorator_cache_block_data_v1
 
 /* ---------- prototypes */
 
+void count_decorators_of_cell(c_decorator_placement_definition &placement_definition, c_decorator_cell_collection &collection, long cell_x, long cell_y, long cell_z, long dimension);
 static bool compare_placements_x(void const *a, void const *b, void const *data);
 static bool compare_placements_y(void const *a, void const *b, void const *data);
 static bool compare_placements_z(void const *a, void const *b, void const *data);
@@ -586,7 +587,7 @@ void c_decorator_placement_definition::for_each_cell_helper(
 }
 
 /* Adds the placements of a cell to the counts of the types. */
-static void count_decorators_of_cell(
+void count_decorators_of_cell(
 	c_decorator_placement_definition &placement_definition,
 	c_decorator_cell_collection &collection,
 	long cell_x,
@@ -632,7 +633,7 @@ static void build_sprite_vertices(
 		real sine = sin(rotation);
 		real cosine = cos(rotation);
 
-		for (long vertex_index = 0; vertex_index < NUMBEROF(k_sprite_corners); vertex_index++, vertices++)
+		for (short vertex_index = 0; vertex_index < NUMBEROF(k_sprite_corners); vertex_index++, vertices++)
 		{
 			real_point3d const *corner = &k_sprite_corners[vertex_index];
 			real_point3d point = *corner;
@@ -939,14 +940,14 @@ static __forceinline void write_sprite_vertex(
 			case _rasterizer_vertex_attribute_position:
 				rasterizer_vertex_write_real_point3d(register_mapping, &vertex->position, data);
 				break;
-			case _rasterizer_vertex_attribute_billboard_offset:
-				rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->offset, data);
+			case _rasterizer_vertex_attribute_texcoord:
+				rasterizer_vertex_write_real_point2d(register_mapping, &vertex->texcoord, data);
 				break;
 			case _rasterizer_vertex_attribute_billboard_axis:
 				rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->axis, data);
 				break;
-			case _rasterizer_vertex_attribute_texcoord:
-				rasterizer_vertex_write_real_point2d(register_mapping, &vertex->texcoord, data);
+			case _rasterizer_vertex_attribute_billboard_offset:
+				rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->offset, data);
 				break;
 			case _rasterizer_vertex_attribute_color:
 				rasterizer_vertex_write_color(register_mapping, vertex->color, data);
@@ -1275,10 +1276,11 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 	if (dimension > 1)
 	{
 		long child_dimension = dimension >> 1;
+		c_decorator_cell_collection &parent = get_decorator_collection(collection_index);
 
-		for (long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
+		for (unsigned long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
 		{
-			short child_collection_index = get_decorator_collection(collection_index).m_child_indices[child_index];
+			short child_collection_index = parent.m_child_indices[child_index];
 
 			if (child_collection_index != NONE)
 			{
@@ -1816,9 +1818,9 @@ s_decorator_group &c_decorator_cell_collection::split_group(
 	s_decorator_group &group = placement_definition.get_decorator_group(m_first_group_index + group_index);
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
 	long placement_count = group.placement_count;
-	short first_placement_index = group.first_placement_index;
-	short cluster_index = group.cluster_index;
-	short cache_block_index = group.cache_block_index;
+	long first_placement_index = group.first_placement_index;
+	long cluster_index = group.cluster_index;
+	long cache_block_index = group.cache_block_index;
 
 	if (size < size_y)
 	{
@@ -1844,8 +1846,8 @@ s_decorator_group &c_decorator_cell_collection::split_group(
 
 	new_group.first_placement_index = (short)(first_placement_index + (placement_count >> 1));
 	new_group.placement_count = (short)(placement_count - (placement_count >> 1));
-	new_group.cache_block_index = cache_block_index;
-	new_group.cluster_index = cluster_index;
+	new_group.cache_block_index = (short)cache_block_index;
+	new_group.cluster_index = (short)cluster_index;
 
 	return new_group;
 }
@@ -2126,7 +2128,7 @@ static void split_groups_of_cell_by_cluster(
 	}
 }
 
-static real decorator_group_bounds_get_radius(s_decorator_group_bounds const &bounds)
+static __forceinline real decorator_group_bounds_get_radius(s_decorator_group_bounds const &bounds)
 {
 	real_point3d extent = decompress_position((bounds.x1 - bounds.x0) >> 1, (bounds.y1 - bounds.y0) >> 1, (bounds.z1 - bounds.z0) >> 1);
 
@@ -2212,7 +2214,7 @@ void c_decorator_placement_definition::rebuild_helper(
 		long child_dimension = dimension >> 1;
 		c_decorator_cell_collection &parent = get_decorator_collection(collection_index);
 
-		for (long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
+		for (unsigned long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
 		{
 			match_assert(THIS_FILE, 1351, parent.m_child_indices[child_index]==NONE || (parent.m_child_indices[child_index]>=0 && parent.m_child_indices[child_index]<m_decorator_cell_collections.count));
 
@@ -2497,10 +2499,11 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 	if (dimension > 1)
 	{
 		long child_dimension = dimension >> 1;
+		c_decorator_cell_collection &parent = get_decorator_collection(collection_index);
 
-		for (long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
+		for (unsigned long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
 		{
-			short child_collection_index = get_decorator_collection(collection_index).m_child_indices[child_index];
+			short child_collection_index = parent.m_child_indices[child_index];
 
 			if (child_collection_index != NONE)
 			{

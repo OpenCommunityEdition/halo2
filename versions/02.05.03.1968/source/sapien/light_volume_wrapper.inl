@@ -148,6 +148,11 @@ void move_target_point_to_cutoff_plane(s_scenario_light *light);
 
 /* ---------- code */
 
+inline bool real_in_range(real value, real minimum, real maximum)
+{
+	return minimum <= value && value <= maximum;
+}
+
 inline void rotate_light_axes(real_quaternion const &rotation, real_matrix4x3 *transform)
 {
 	quaternion_transform_point(&rotation, (real_point3d const *)&transform->forward, (real_point3d *)&transform->forward);
@@ -198,23 +203,13 @@ real light_definition_get_default_width(light_definition const *definition)
 
 real light_definition_get_default_height_scale(light_definition const *definition)
 {
-	return definition && MINIMUM_LIGHT_HEIGHT_SCALE <= definition->geometry.frustum.height_scale && definition->geometry.frustum.height_scale <= MAXIMUM_LIGHT_HEIGHT_SCALE ?
+	return definition && real_in_range(definition->geometry.frustum.height_scale, MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE) ?
 		definition->geometry.frustum.height_scale : 1.0f;
 }
 
 real light_definition_get_default_field_of_view(light_definition const *definition)
 {
-	if (definition)
-	{
-		real field_of_view = RADIANS_TO_DEGREES(definition->geometry.frustum.field_of_view);
-
-		if (15.0f <= field_of_view && field_of_view <= 120.0f)
-		{
-			return definition->geometry.frustum.field_of_view;
-		}
-	}
-
-	return DEGREES_TO_RADIANS(60.0f);
+	return definition && real_in_range(RADIANS_TO_DEGREES(definition->geometry.frustum.field_of_view), 15.0f, 120.0f) ? definition->geometry.frustum.field_of_view : DEGREES_TO_RADIANS(60.0f);
 }
 
 real light_definition_get_default_cutoff(light_definition const *definition)
@@ -225,8 +220,8 @@ real light_definition_get_default_cutoff(light_definition const *definition)
 
 real light_definition_get_default_falloff(light_definition const *definition)
 {
-	if (definition && MINIMUM_LIGHT_NEAR_DISTANCE <= definition->geometry.frustum.falloff_distance &&
-		definition->geometry.frustum.falloff_distance <= light_definition_get_default_cutoff(definition) - MINIMUM_LIGHT_FALLOFF_LENGTH)
+	if (definition && real_in_range(definition->geometry.frustum.falloff_distance, MINIMUM_LIGHT_NEAR_DISTANCE,
+		light_definition_get_default_cutoff(definition) - MINIMUM_LIGHT_FALLOFF_LENGTH))
 	{
 		return definition->geometry.frustum.falloff_distance;
 	}

@@ -511,6 +511,20 @@ public:
 	virtual bool hit_test(s_scenario_light const &light, real_matrix4x3 const &transform, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point) = 0;
 };
 
+inline bool find_ray_hit_on_sphere(real_point3d const &origin, real_vector3d const &direction, real_point3d const &center, real radius, real_point3d *hit_point)
+{
+	real distance = fast_vector_intersection_with_sphere(&origin, &direction, &center, radius);
+
+	if (distance < FLT_MAX)
+	{
+		point_from_line3d(&origin, &direction, distance, hit_point);
+
+		return true;
+	}
+
+	return false;
+}
+
 class light_volume_point_picker : public light_volume_attribute_picker
 {
 public:
@@ -525,17 +539,10 @@ public:
 			real_point3d position = point_attribute->get_value(light);
 			real_point3d center;
 			real radius;
-			real distance;
 
 			light_get_render_sphere(light, &center, &radius);
-			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position,
-				editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * radius, marker_config.center_handle_size) * marker_config.hit_test_scale);
-
-			if (distance < FLT_MAX)
-			{
-				point_from_line3d(&origin, &direction, distance, hit_point);
-				hit = true;
-			}
+			hit = find_ray_hit_on_sphere(origin, direction, position,
+				editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * radius, marker_config.center_handle_size) * marker_config.hit_test_scale, hit_point);
 		}
 
 		return hit;
@@ -569,7 +576,6 @@ public:
 			real_vector3d offset = offset_attribute->get_value(light);
 			real_point3d center;
 			real radius;
-			real distance;
 
 			matrix4x3_transform_vector(&transform, &offset, &offset);
 			point_from_line3d(&position, &offset, 1.0f, &position);
@@ -580,14 +586,8 @@ public:
 			}
 
 			light_get_render_sphere(light, &center, &radius);
-			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position,
-				editor_get_world_size(position, marker_config.axis_handle_size / marker_config.axis_length * radius, marker_config.axis_handle_size) * marker_config.hit_test_scale);
-
-			if (distance < FLT_MAX)
-			{
-				point_from_line3d(&origin, &direction, distance, hit_point);
-				hit = true;
-			}
+			hit = find_ray_hit_on_sphere(origin, direction, position,
+				editor_get_world_size(position, marker_config.axis_handle_size / marker_config.axis_length * radius, marker_config.axis_handle_size) * marker_config.hit_test_scale, hit_point);
 		}
 
 		return hit;
@@ -655,20 +655,11 @@ public:
 		{
 			real_vector3d back;
 			real_point3d end;
-			real t;
 
 			negate_vector3d(&direction, &back);
 			point_from_line3d(&origin, &direction, 1.0f, &end);
-			t = fast_vector_intersection_with_sphere(&end, &back, &light.object.position, distance + border);
 
-			if (t < FLT_MAX)
-			{
-				point_from_line3d(&end, &back, t, hit_point);
-
-				return true;
-			}
-
-			return false;
+			return find_ray_hit_on_sphere(end, back, light.object.position, distance + border, hit_point);
 		}
 	}
 
@@ -794,7 +785,7 @@ inline light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d 
 
 	if (!attribute)
 	{
-		attribute = boost::shared_ptr<light_volume_attribute<real_point3d> >(new member_light_volume_attribute<real_point3d>(member));
+		attribute.reset(new member_light_volume_attribute<real_point3d>(member));
 	}
 
 	return attribute.get();
@@ -807,7 +798,7 @@ inline light_volume_attribute<real> *get_attribute_wrapper(real *member)
 
 	if (!attribute)
 	{
-		attribute = boost::shared_ptr<light_volume_attribute<real> >(new member_light_volume_attribute<real>(member));
+		attribute.reset(new member_light_volume_attribute<real>(member));
 	}
 
 	return attribute.get();
@@ -833,7 +824,7 @@ light_volume_attribute<real_vector3d> const *get_light_volume_offset_attribute(v
 			new_attribute = new light_volume_constant_offset(type, from_target);
 		}
 
-		attribute = boost::shared_ptr<light_volume_attribute<real_vector3d> >(new_attribute);
+		attribute.reset(new_attribute);
 	}
 
 	return attribute.get();

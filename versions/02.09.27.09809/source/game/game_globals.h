@@ -70,6 +70,7 @@ struct s_game_globals_rasterizer_data
 	tag_reference unused_references[6];
 	long unused2[9];
 	tag_reference default_shader;
+#ifdef TAG_BUILD
 	word active_camouflage_flags;
 	word pad;
 	real active_camouflage_refraction_amount;
@@ -79,6 +80,9 @@ struct s_game_globals_rasterizer_data
 	real active_camouflage_hyper_stealth_distance_falloff;
 	real active_camouflage_hyper_stealth_tint_color[3]; /* real_rgb_color */
 	tag_reference unused_reference;
+#else
+	byte unknownD4[0x34];
+#endif
 };
 
 struct s_game_globals_camera

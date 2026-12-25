@@ -97,7 +97,7 @@ static void cloth_reset_flag_to_default_positions(long cloth_datum_index);
 
 #ifdef TAG_BUILD
 short cloth_find_link(long definition_index, short vertex_index1, short vertex_index2);
-long cloth_add_link(long definition_index, long vertex_index1, long vertex_index2);
+long cloth_add_link(long definition_index, long vertex_index1, long vertex_index2, real_argb_color const *color);
 void cloth_add_rod(long definition_index, long vertex_index1, long vertex_index2, real inverse_default_distance);
 short cloth_find_opposite_vertex(long definition_index, short vertex_index1, short vertex_index2, short known_vertex_index);
 void cloth_add_rods_around_vertex(long definition_index, short vertex_index1, short vertex_index2, real default_distance);
@@ -863,7 +863,7 @@ short cloth_find_link(long definition_index, short vertex_index1, short vertex_i
 	return NONE;
 }
 
-long cloth_add_link(long definition_index, long vertex_index1, long vertex_index2)
+long cloth_add_link(long definition_index, long vertex_index1, long vertex_index2, real_argb_color const *color)
 {
 	cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
@@ -894,7 +894,7 @@ void cloth_add_rod(long definition_index, long vertex_index1, long vertex_index2
 
 		if (relative_length <= definition->properties.longest_relative_rod)
 		{
-			long link_index = cloth_add_link(definition_index, vertex_index1, vertex_index2);
+			long link_index = cloth_add_link(definition_index, vertex_index1, vertex_index2, global_real_argb_green);
 			cloth_link_definition *link = TAG_BLOCK_GET_ELEMENT(&definition->links, link_index, cloth_link_definition);
 
 			link->damping_multiplier = link->default_distance * inverse_default_distance;
@@ -968,13 +968,13 @@ void cloth_build_links(long definition_index)
 
 		for (long edge_index = 0; edge_index < 3; edge_index++)
 		{
-			short vertex_index1 = triangle[edge_index].index;
-			short vertex_index2 = triangle[(edge_index + 1) % 3].index;
-			short link_index = cloth_find_link(definition_index, vertex_index1, vertex_index2);
+			cloth_index_definition const *index1 = &triangle[edge_index];
+			cloth_index_definition const *index2 = &triangle[(edge_index + 1) % 3];
+			long link_index = cloth_find_link(definition_index, index1->index, index2->index);
 
 			if (link_index == NONE)
 			{
-				cloth_add_link(definition_index, vertex_index1, vertex_index2);
+				cloth_add_link(definition_index, index1->index, index2->index, global_real_argb_yellow);
 			}
 			else
 			{

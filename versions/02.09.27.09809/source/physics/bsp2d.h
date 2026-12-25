@@ -12,7 +12,9 @@
 enum
 {
 	k_bsp2d_leaf_flag = FLAG(15),
-	k_bsp2d_child_index_mask = MASK(15)
+	k_bsp2d_child_index_mask = MASK(15),
+	k_large_bsp2d_leaf_flag = FLAG(31),
+	k_large_bsp2d_child_index_mask = MASK(31)
 };
 
 /* ---------- forward declarations */

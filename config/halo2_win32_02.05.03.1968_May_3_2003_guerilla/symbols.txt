@@ -1770,7 +1770,6 @@ _k_quarter_circle = 0x00E5C6F0 bsp3d.obj size:0x4
 _k_eighth_circle = 0x00E5C6F4 bsp3d.obj size:0x4
 
 # bitstream.obj
-_g_bitstream_value_names = 0x00812D6C bitstream.obj size:0x1C
 
 # byte_swapping.obj
 _byte_bs_codes = 0x007F6A28 byte_swapping.obj size:0x10
@@ -5738,7 +5737,6 @@ _k_eighth_circle = 0x00844900 light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00844908 light_volumes.obj size:0xB0
 
 # hashtable.obj
-_k_hash_polynomial = 0x0072ABC0 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x006DA9DC lightning.obj size:0x4
@@ -10869,7 +10867,6 @@ _rcsid = 0x00827480 tif_swab.obj size:0x58
 _TIFFNoBitRevTable = 0x008275D8 tif_swab.obj size:0x100
 
 # tif_error.obj
-__errorHandler = 0x00826CFC tif_error.obj size:0x4
 
 # tif_warning.obj
 __warningHandler = 0x00826C9C tif_warning.obj size:0x4
@@ -12896,8 +12893,6 @@ _k_half_circle = 0x0082B5F4 color_dialog.obj size:0x4
 _k_quarter_circle = 0x0082B5F8 color_dialog.obj size:0x4
 _k_eighth_circle = 0x0082B5FC color_dialog.obj size:0x4
 # text_list_grid_field_editor.obj
-_compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.obj size:0x98
-?compound_to_single_field_map@@3V?$fixed_map@JJU?$less@J@std@@@@A = 0x0082B578 text_list_grid_field_editor.obj size:0x10
 # tag_import_history.obj
 ??_R2?$counted_base_impl@PAUtag_import_command@@U?$checked_deleter@Utag_import_command@@@boost@@@detail@boost@@8 = 0x007972A0 tag_import_history.obj size:0x9
 ??_R0?AV?$counted_base_impl@PAUtag_import_command@@U?$checked_deleter@Utag_import_command@@@boost@@@detail@boost@@@8 = 0x007B37E8 tag_import_history.obj size:0x77
@@ -13116,6 +13111,93 @@ _k_full_circle = 0x008307E4 shell.obj size:0x4
 _k_half_circle = 0x008307E8 shell.obj size:0x4
 _k_quarter_circle = 0x008307EC shell.obj size:0x4
 _k_eighth_circle = 0x008307F0 shell.obj size:0x4
+# edit_grid_field_editor.obj
+??_7edit_grid_field_editor@@6B@ = 0x006BF458 edit_grid_field_editor.obj size:0x18
+??_7list_field_editor@@6B@ = 0x006BF474 edit_grid_field_editor.obj size:0x18
+??_7check_list_field_editor@@6B@ = 0x006BF490 edit_grid_field_editor.obj size:0x18
+??_7color_grid_field_editor@@6B@ = 0x006BF4AC edit_grid_field_editor.obj size:0x18
+??_7text_list_field_editor@@6B@ = 0x006BF4C8 edit_grid_field_editor.obj size:0x18
+??_7tag_reference_grid_field_editor@@6B@ = 0x006BF4E4 edit_grid_field_editor.obj size:0x18
+??_7block_string_list@@6B@ = 0x006BF59C edit_grid_field_editor.obj size:0xC
+??_R2edit_grid_field_editor@@8 = 0x00793698 edit_grid_field_editor.obj size:0x5
+??_R2list_field_editor@@8 = 0x007936DC edit_grid_field_editor.obj size:0x9
+??_R2check_list_field_editor@@8 = 0x00793724 edit_grid_field_editor.obj size:0x9
+??_R2color_grid_field_editor@@8 = 0x0079376C edit_grid_field_editor.obj size:0x9
+??_R2text_list_field_editor@@8 = 0x007937B4 edit_grid_field_editor.obj size:0x9
+??_R2tag_reference_grid_field_editor@@8 = 0x007937FC edit_grid_field_editor.obj size:0x9
+??_R2c_function_grid_field_editor@@8 = 0x00793844 edit_grid_field_editor.obj size:0x9
+??_R2text_field_editor@@8 = 0x0079388C edit_grid_field_editor.obj size:0x9
+??_R2block_string_list@@8 = 0x007938EC edit_grid_field_editor.obj size:0x9
+??_R2CInPlaceStringList@@8 = 0x0079391C edit_grid_field_editor.obj size:0x5
+_field_editors = 0x007AFCB0 edit_grid_field_editor.obj size:0xD8
+_custom_field_editors = 0x007AFD88 edit_grid_field_editor.obj size:0xD4
+_special_field_editors = 0x007AFE5C edit_grid_field_editor.obj size:0x4
+??_R0?AVedit_grid_field_editor@@@8 = 0x007AFE60 edit_grid_field_editor.obj size:0x25
+??_R0?AVcheck_list_field_editor@@@8 = 0x007AFEA8 edit_grid_field_editor.obj size:0x26
+??_R0?AVcolor_grid_field_editor@@@8 = 0x007AFED0 edit_grid_field_editor.obj size:0x26
+??_R0?AVtext_list_field_editor@@@8 = 0x007AFEF8 edit_grid_field_editor.obj size:0x25
+??_R0?AVtag_reference_grid_field_editor@@@8 = 0x007AFF20 edit_grid_field_editor.obj size:0x2E
+??_R0?AVc_function_grid_field_editor@@@8 = 0x007AFF50 edit_grid_field_editor.obj size:0x2B
+??_R0?AVCInPlaceStringList@@@8 = 0x007AFF9C edit_grid_field_editor.obj size:0x21
+_text_editor = 0x0082B4F0 edit_grid_field_editor.obj size:0x8
+_list_editor = 0x0082B4F8 edit_grid_field_editor.obj size:0x8
+_check_list_editor = 0x0082B500 edit_grid_field_editor.obj size:0x8
+_color_editor = 0x0082B508 edit_grid_field_editor.obj size:0x4
+_text_list_editor = 0x0082B50C edit_grid_field_editor.obj size:0x8
+_tag_reference_editor = 0x0082B514 edit_grid_field_editor.obj size:0x4
+_function_editor = 0x0082B518 edit_grid_field_editor.obj size:0x4
+
+# color_grid_field_editor.obj
+_k_2pi = 0x006C0BE0 color_grid_field_editor.obj size:0x4
+_k_pi = 0x006C0BE4 color_grid_field_editor.obj size:0x4
+_k_half_pi = 0x006C0BE8 color_grid_field_editor.obj size:0x4
+_k_quarter_pi = 0x006C0BEC color_grid_field_editor.obj size:0x4
+_k_one_over_root2 = 0x006C0BF0 color_grid_field_editor.obj size:0x4
+_k_cosine30 = 0x006C0BF4 color_grid_field_editor.obj size:0x4
+_k_sine30 = 0x006C0BF8 color_grid_field_editor.obj size:0x4
+_k_cosine45 = 0x0082B558 color_grid_field_editor.obj size:0x4
+_k_sine45 = 0x0082B55C color_grid_field_editor.obj size:0x4
+_k_cosine60 = 0x0082B560 color_grid_field_editor.obj size:0x4
+_k_sine60 = 0x0082B564 color_grid_field_editor.obj size:0x4
+_k_full_circle = 0x0082B568 color_grid_field_editor.obj size:0x4
+_k_half_circle = 0x0082B56C color_grid_field_editor.obj size:0x4
+_k_quarter_circle = 0x0082B570 color_grid_field_editor.obj size:0x4
+_k_eighth_circle = 0x0082B574 color_grid_field_editor.obj size:0x4
+# data_dialog.obj
+?wave_header@?1??WriteWaveData@@YAXPAUsound_definition@@PAUsound_permutation@@PAUHWND__@@@Z@4Uwavehdr_tag@@A = 0x0082B60C data_dialog.obj size:0x20
+?adpcm_module@?1??WriteWaveData@@YAXPAUsound_definition@@PAUsound_permutation@@PAUHWND__@@@Z@4PAUHINSTANCE__@@A = 0x0082B62C data_dialog.obj size:0x4
+# bitmap_show_dialog.obj
+??_R2bitmap_show_dialog@@8 = 0x00796110 bitmap_show_dialog.obj size:0x19
+??_R0?AVbitmap_show_dialog@@@8 = 0x007B17D0 bitmap_show_dialog.obj size:0x21
+# field_dialog.obj
+_static_text_class_name = 0x006C5260 field_dialog.obj size:0x7
+outside 0x0085537C observer.obj _observer_globals +0xB94 in ?observer_initialize_for_new_map@@YAXXZ
+outside 0x00855434 observer.obj _observer_globals +0xC4C
+outside 0x0085565C observer.obj _observer_globals +0xE74
+outside 0x00855874 director.obj _director_globals +0x4CC in ?director_update@@YAXM@Z
+outside 0x00855878 director.obj _director_globals +0x4D0 in ?director_dispose_from_old_map@@YAXXZ
+outside 0x008558BC director.obj _director_globals +0x514
+outside 0x0085596C director.obj _director_globals +0x5C4
+outside 0x00847B34 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+outside 0x0084C9E4 weather_particle_systems.obj _weather_particle_system_globals +0x274 in ?weather_particle_systems_initialize_for_new_map@@YAXXZ
+outside 0x007BB8D4 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+outside 0x0082A0D0 cseries_errors.obj __iob +0x40
+outside 0x00E7185C transport_security.obj _transport_security_globals +0x7C
+outside 0x00E1642C rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x18174 in ?rasterizer_dynamic_geometry_initialize@@YAXXZ
+outside 0x006DD2BA hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62
+outside 0x006DD33C hs_compile.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
+outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
+outside 0x0072F860 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
+outside 0x0072F884 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
+outside 0x0087CA6E collision_usage.obj ?global_collision_periods@@3PAFA -0x2
+outside 0x0087CA7E collision_usage.obj ?global_current_collision_users@@3PAFA -0x2
+outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0
+outside 0x006DD2B4 hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74
+constant 0xBFE500 tag_file_index.obj
+outside 0x007B4DB8 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
+outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
+outside 0x0076981C function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ
+outside 0x007E0998 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
 # explorer_tree_bar.obj
 ?messageMap@explorer_tree_bar@@1UAFX_MSGMAP@@B = 0x006C1914 explorer_tree_bar.obj size:0x8
 ??_7CMenu@@6B@ = 0x006C1C00 explorer_tree_bar.obj size:0x14
@@ -13141,3 +13223,6 @@ _k_eighth_circle = 0x008307F0 shell.obj size:0x4
 ??_R0?AV?$CComObjectStack@Vtag_reference_data_source@@@ATL@@@8 = 0x007B0CF8 explorer_tree_bar.obj size:0x41
 __1 = 0x0082B588 explorer_tree_bar.obj size:0x1
 _oops = 0x0082B589 explorer_tree_bar.obj size:0x1
+
+# explorer_tree_bar.obj
+_state_image_index = 0x0082B58C explorer_tree_bar.obj size:0x4

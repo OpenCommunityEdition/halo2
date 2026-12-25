@@ -293,8 +293,8 @@ void block_dialog::OnBlockDropdown()
 
 void block_dialog::OnBlockSelectionOK()
 {
-	long last_element_index = get_block()->count - 1;
-	long element_index = MIN(m_block_list.GetCurSel(), last_element_index);
+	long element_count = get_block()->count;
+	long element_index = MIN(m_block_list.GetCurSel(), element_count - 1);
 
 	if (element_index != get_block_information()->get_element() && update(TRUE))
 	{
@@ -437,6 +437,8 @@ void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 BOOL block_dialog::update(BOOL save)
 {
+	BOOL success = FALSE;
+
 	if (!save)
 	{
 		update_block_list();
@@ -470,19 +472,20 @@ BOOL block_dialog::update(BOOL save)
 		}
 	}
 
-	BOOL success = FALSE;
-
 	if (UpdateData(save))
 	{
+		field_information* child_field = get_block_information()->get_first_child_field();
+
 		success = TRUE;
 
-		for (field_information* child_field = get_block_information()->get_first_child_field(); success && child_field; child_field = child_field->get_next_field())
+		for (; child_field; child_field = child_field->get_next_field())
 		{
 			field_dialog* child_dialog = child_field->dialog;
 
-			if (child_dialog)
+			if (child_dialog && (!child_dialog->update(save) || !child_dialog->reset_field_info(child_field)))
 			{
-				success = child_dialog->update(save) && child_dialog->reset_field_info(child_field);
+				success = FALSE;
+				break;
 			}
 		}
 	}

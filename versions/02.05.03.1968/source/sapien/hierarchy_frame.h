@@ -42,10 +42,8 @@ public:
 		case IDC_HIERARCHY_EDIT_TYPES:
 			notify_code = ID_HIERARCHY_EDIT_TYPES;
 			break;
-		default:
-			match_vassert("..\\..\\source\\sapien\\hierarchy_frame.h", 46, 0, "notify_code");
-			break;
 		}
+		match_assert("..\\..\\source\\sapien\\hierarchy_frame.h", 46, notify_code);
 
 		::PostMessage(::GetParent(GetParent()), WM_COMMAND, MAKEWPARAM(notify_code, IDD), (LPARAM)(HWND)*this);
 
@@ -143,7 +141,7 @@ public:
 
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		return CHierarchyMainFrame::PreTranslateMessage((MSG *)lParam);
+		return CMDIChildWindowImpl<CHierarchyMainFrame>::PreTranslateMessage((MSG *)lParam);
 	}
 
 	/* The same as in CFrameWindowImplBase. */

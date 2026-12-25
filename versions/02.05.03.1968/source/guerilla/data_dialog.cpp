@@ -16,6 +16,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE "data_dialog.cpp"
 
 #ifndef WAVE_FORMAT_XBOX_ADPCM
@@ -26,6 +27,7 @@
 
 struct xbox_adpcm_wave_format
 {
+	long unknown_00; // never used: a guess from the four bytes before the format on the stack
 	WAVEFORMATEX format;
 	BYTE extra_data[32];
 };
@@ -243,7 +245,7 @@ void WriteWaveData(sound_definition* sound, sound_permutation* permutation, HWND
 			details.dwFormatIndex = 1;
 			details.dwFormatTag = WAVE_FORMAT_XBOX_ADPCM;
 			details.pwfx = &adpcm_format.format;
-			details.cbwfx = sizeof(adpcm_format);
+			details.cbwfx = sizeof(adpcm_format.format) + sizeof(adpcm_format.extra_data);
 			adpcm_format.format.wFormatTag = WAVE_FORMAT_XBOX_ADPCM;
 			adpcm_format.format.cbSize = sizeof(adpcm_format.extra_data);
 

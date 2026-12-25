@@ -207,6 +207,7 @@ void synchronize_tag(char const* path);
 /* ---------- globals */
 
 static bool oops = false;
+static long state_image_index = 0;
 
 /* ---------- message map */
 
@@ -449,7 +450,7 @@ bool directory_expanded_state::load_recursive(node_directory& directory, structu
 		structured_resource_node::const_iterator last_child;
 		CString child_name;
 
-		for (; child != last_child && iter != last; ++iter)
+		while (child != last_child && iter != last)
 		{
 			CString const& directory_name = bar->m_node_names[(*iter)->name_index];
 
@@ -463,6 +464,8 @@ bool directory_expanded_state::load_recursive(node_directory& directory, structu
 				child_name.Empty();
 				++child;
 			}
+
+			++iter;
 		}
 	}
 
@@ -767,7 +770,6 @@ HTREEITEM explorer_tree_bar::insert_folder(HTREEITEM parent, HTREEITEM insert_af
 
 HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_after, char const* name, node_file* file)
 {
-	static long state_image_index = 0;
 	TVINSERTSTRUCT insert;
 
 	match_assert(THIS_FILE, 996, file);
@@ -1397,16 +1399,25 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 	structured_resource_document document("prefs\\tag_filters.xml");
 	structured_resource_node& root = document.edit_data();
 
-	for (full_iterator<std::deque<tag_filter> > filter(m_filters.begin(), m_filters.end()); filter; ++filter)
+	full_iterator<std::deque<tag_filter> > filter(m_filters.begin(), m_filters.end());
+
+	while (filter)
 	{
 		structured_resource_node::iterator filter_node = root.add_child("FILTER");
 
 		(*filter_node)["NAME"] << filter->name;
 
-		for (full_iterator<std::vector<unsigned long> > tag(filter->group_tags.begin(), filter->group_tags.end()); tag; ++tag)
+		std::vector<unsigned long>::iterator last_tag = filter->group_tags.end();
+		std::vector<unsigned long>::iterator first_tag = filter->group_tags.begin();
+		full_iterator<std::vector<unsigned long> > tag(first_tag, last_tag);
+
+		while (tag)
 		{
 			*(*filter_node).add_child("TAG") << *tag;
+			++tag;
 		}
+
+		++filter;
 	}
 
 	document.save_data();
@@ -1561,10 +1572,12 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 					dc.SelectObject(old_bitmap);
 				}
 
-				CRect tree_rectangle;
+				{
+					CRect tree_rectangle;
 
-				m_tree.GetWindowRect(&tree_rectangle);
-				m_tree.ScreenToClient(&tree_rectangle);
+					m_tree.GetWindowRect(&tree_rectangle);
+					m_tree.ScreenToClient(&tree_rectangle);
+				}
 
 				SHDRAGIMAGE drag_image;
 
@@ -1651,6 +1664,7 @@ void explorer_tree_bar::OnEditCopy()
 void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 {
 	CPoint point;
+	long tag_count = 0;
 
 	*result = 0;
 	GetCursorPos(&point);
@@ -1672,7 +1686,6 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 	bool can_checkout = false;
 	bool can_checkin = false;
 	bool read_only = true;
-	long tag_count = 0;
 
 	{
 		for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
@@ -1689,13 +1702,15 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 					can_checkin = can_checkin || TEST_FLAG(file->flags, _source_control_status_checked_out_bit);
 				}
 
-				CString path = get_item_path(item);
-				CString name;
-				tag_group const* group;
-
-				if (path_to_name_and_group(path, name, &group))
 				{
-					read_only = read_only && tag_file_read_only(group->group_tag, name);
+					CString path = get_item_path(item);
+					CString name;
+					tag_group const* group;
+
+					if (path_to_name_and_group(path, name, &group))
+					{
+						read_only = read_only && tag_file_read_only(group->group_tag, name);
+					}
 				}
 
 				++tag_count;

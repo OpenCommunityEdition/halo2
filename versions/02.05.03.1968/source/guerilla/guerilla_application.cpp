@@ -55,6 +55,7 @@
 #include "tag_files/tag_group_template_list.h"
 #include "tag_files/tag_groups.h"
 #include "tag_files/tool_files_windows.h"
+#include "tool/tag_block_format_element.h"
 #include "tool/tags_interface.h"
 
 /* ---------- constants */
@@ -1198,6 +1199,47 @@ CString extract_file_name(IDataObject* data_object, long index)
 	}
 
 	return file_name;
+}
+
+CString extract_text_from_data_object(IDataObject* data_object)
+{
+	tag_group const* group = NULL;
+	CString text;
+	CComPtr<IDataObject> data(data_object);
+
+	if (data)
+	{
+		FORMATETC format = { CF_TEXT, NULL, 0, -1, TYMED_HGLOBAL };
+		STGMEDIUM stg;
+
+		if (SUCCEEDED(data->GetData(&format, &stg)))
+		{
+			text = static_cast<char const*>(GlobalLock(stg.hGlobal));
+			GlobalUnlock(stg.hGlobal);
+			ReleaseStgMedium(&stg);
+		}
+		else
+		{
+			text = extract_file_name(data, 0);
+
+			tag_field field = { 36, "", NULL, 0 };
+			CString name;
+
+			if (path_to_name_and_group(text, name, &group))
+			{
+				tag_reference reference = { 0 };
+
+				reference.group_tag = group->group_tag;
+				reference.name = name.GetBuffer(MAX_PATH);
+				reference.index = NONE;
+				reference.name_length = 0;
+				text = format_field_name(NONE, &field, &reference, NULL, temporary, 255, true, ',');
+				name.ReleaseBuffer();
+			}
+		}
+	}
+
+	return text;
 }
 
 CString get_text_from_clipboard()

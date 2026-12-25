@@ -61,7 +61,7 @@ protected:
 	generic_tag_block_interface block_interface;
 };
 
-class block_field_extractor_factory : public field_extractor_factory
+class block_field_extractor_factory
 {
 public:
 	block_field_extractor_factory(unsigned long active_commands, long block_offset, block_element_initialize_function initialize_function, block_element_name_function name_function);

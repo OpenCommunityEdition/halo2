@@ -1798,7 +1798,6 @@ _k_quarter_circle = 0x009AF244 bsp3d.obj size:0x4
 _k_eighth_circle = 0x009AF248 bsp3d.obj size:0x4
 
 # bitstream.obj
-_g_bitstream_value_names = 0x00893030 bitstream.obj size:0x1C
 
 # byte_swapping.obj
 _byte_bs_codes = 0x0085ABA0 byte_swapping.obj size:0x10
@@ -5817,7 +5816,6 @@ _k_eighth_circle = 0x00F04064 light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00F04068 light_volumes.obj size:0xB0
 
 # hashtable.obj
-_k_hash_polynomial = 0x00775B14 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x007BAC84 lightning.obj size:0x4
@@ -11007,7 +11005,6 @@ _tiffDataWidth = 0x008959E4 tif_dirinfo.obj size:0x34
 ?last@?1??TIFFFindFieldInfo@@9@9 = 0x00F0537C tif_dirinfo.obj size:0x4
 
 # tif_compress.obj
-_CompressionSchemes = 0x00895A74 tif_compress.obj size:0x30
 
 # tif_dirread.obj
 ?mesg@?1??TIFFFetchNormalTag@@9@9 = 0x00895B04 tif_dirread.obj size:0x13
@@ -12702,7 +12699,6 @@ _k_eighth_circle = 0x0089EE18 create_tool_handler.obj size:0x4
 ?dlgMain@@3VCOptionsDlg@@A = 0x0089EE20 create_tool_handler.obj size:0x40
 ?rasterizer_debug_options@@3U0@A = 0x0081B780 rasterizer_globals.obj size:0x120
 ?window_globals@@3Uwindow_data@@A = 0x0089FBD0 editor_ugly_startup_wtl.obj size:0x94
-?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
 
 # property_field_factory.obj
 _k_2pi = 0x00710360 property_field_factory.obj size:0x4
@@ -13099,9 +13095,7 @@ _color_component_ids = 0x007106D4 property_complex_field_defs.obj size:0x8
 _color_component_name_ids = 0x007106DC property_complex_field_defs.obj size:0x8
 ?styles@@3PAUcolor_dialog_style_definition@@A = 0x007FBF90 property_complex_field_defs.obj size:0x50
 ?$S23@?1??field_field_data_exchange@@YAX_NPBUtag_field@@PAXPAUHWND__@@IIJ@Z@4IA = 0x0089EAB8 property_complex_field_defs.obj size:0x4
-?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atlbase.obj size:0x3C
 ?_AtlWinModule@ATL@@3VCAtlWinModule@1@A = 0x00F0BE50 atlwinmodule.obj size:0x2C
-?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
 
 # tag_field_extractor.obj
 _k_2pi = 0x007149B8 tag_field_extractor.obj size:0x4
@@ -13469,7 +13463,6 @@ _k_quarter_circle = 0x008A1D80 simple_marker_renderer.obj size:0x4
 _k_eighth_circle = 0x008A1D84 simple_marker_renderer.obj size:0x4
 
 # atlbase.obj
-?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atlbase.obj size:0x3C
 _global_scenario_datum_update_handler = 0x008A1D00 scenario_datum_edit_handler.obj size:0x10
 
 # clusterpaint_tool_render.obj
@@ -13941,7 +13934,6 @@ _k_quarter_circle = 0x008A12BC new_hierarchy_items.obj size:0x4
 _k_eighth_circle = 0x008A12C0 new_hierarchy_items.obj size:0x4
 _object_helper_map = 0x008A12C4 new_hierarchy_items.obj size:0xC
 _cluster_palette_helper_map = 0x008A12D0 new_hierarchy_items.obj size:0xC
-_unused_functions = 0x007FD980 recorded_animation_compress.obj size:0x8
 ?_Fpz@std@@3_JA = 0x00F0B720 ios.obj size:0x8
 # editor_ugly_startup_wtl.obj
 _k_2pi = 0x00712C90 editor_ugly_startup_wtl.obj size:0x4
@@ -14048,7 +14040,6 @@ _save_on_exit = 0x007FFD56 editor_ugly_startup_wtl.obj size:0x1
 ?m_libid@CAtlModule@ATL@@2U_GUID@@A = 0x0089FBB8 editor_ugly_startup_wtl.obj size:0x10
 _shell_mutex = 0x0089FBC8 editor_ugly_startup_wtl.obj size:0x4
 _shell_command_line = 0x0089FBCC editor_ugly_startup_wtl.obj size:0x4
-?window_globals@@3Uwindow_data@@A = 0x0089FBD0 editor_ugly_startup_wtl.obj size:0x94
 ?main_frame@@3PAVCMainFrame@@A = 0x0089FC64 editor_ugly_startup_wtl.obj size:0x4
 _k_cosine45 = 0x0089FC68 editor_ugly_startup_wtl.obj size:0x4
 _k_sine45 = 0x0089FC6C editor_ugly_startup_wtl.obj size:0x4
@@ -14058,7 +14049,6 @@ _k_full_circle = 0x0089FC78 editor_ugly_startup_wtl.obj size:0x4
 _k_half_circle = 0x0089FC7C editor_ugly_startup_wtl.obj size:0x4
 _k_quarter_circle = 0x0089FC80 editor_ugly_startup_wtl.obj size:0x4
 _k_eighth_circle = 0x0089FC84 editor_ugly_startup_wtl.obj size:0x4
-?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
 ?map@?1??VTFromRegType@CRegParser@ATL@@KAHPBDAAG@Z@4QBUtypemap@23@B = 0x0089FCC8 editor_ugly_startup_wtl.obj size:0x20
 # d3dview.obj
 _k_2pi = 0x00712530 d3dview.obj size:0x4
@@ -14131,7 +14121,6 @@ _palette_colors = 0x007FFC40 editor.obj size:0xC0
 ??_R0?AVCFileDialog@WTL@@@8 = 0x007FFD38 editor.obj size:0x1E
 ?s_bW2K@CCommandBarCtrlBase@WTL@@2_NA = 0x0089F425 editor.obj size:0x1
 ?s_pmapMsgHook@CCommandBarCtrlBase@WTL@@2PAV?$CSimpleMap@KPAU_MsgHookData@CCommandBarCtrlBase@WTL@@V?$CSimpleMapEqualHelper@KPAU_MsgHookData@CCommandBarCtrlBase@WTL@@@ATL@@@ATL@@A = 0x0089F430 editor.obj size:0x4
-?editor_globals@@3Ueditor_data@@A = 0x0089F668 editor.obj size:0x18C
 ?old_map_name@@3PADA = 0x0089F7F8 editor.obj size:0x100
 _map_is_changing = 0x0089F8F8 editor.obj size:0x4
 _active_commands = 0x0089F8FC editor.obj size:0x4
@@ -14947,3 +14936,75 @@ _null_information = 0x008A167C editor_facade.obj size:0x4
 # scenario_object_node_helper.obj
 ??_R2scenario_object_node_helper@@8 = 0x007E89A4 scenario_object_node_helper.obj size:0x9
 ??_R0?AVscenario_object_node_helper@@@8 = 0x008070C8 scenario_object_node_helper.obj size:0x2A
+constant 0x800000 units.obj
+outside 0x00BCC994 observer.obj _observer_globals +0xB94 in ?observer_initialize_for_new_map@@YAXXZ
+outside 0x00BCCA4C observer.obj _observer_globals +0xC4C
+outside 0x00BCCC74 observer.obj _observer_globals +0xE74
+outside 0x0090E574 director.obj _director_globals +0x4CC in ?director_update@@YAXM@Z
+outside 0x0090E578 director.obj _director_globals +0x4D0 in ?director_dispose_from_old_map@@YAXXZ
+outside 0x0090E5BC director.obj _director_globals +0x514
+outside 0x0090E66C director.obj _director_globals +0x5C4
+outside 0x008AE4A4 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+outside 0x00E7B9F4 weather_particle_systems.obj _weather_particle_system_globals +0x274 in ?weather_particle_systems_initialize_for_new_map@@YAXXZ
+outside 0x008096EC profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+outside 0x00897A70 cseries_errors.obj __iob +0x40
+outside 0x00F04A7C transport_security.obj _transport_security_globals +0x7C
+outside 0x00936E8C rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x18174 in ?rasterizer_dynamic_geometry_initialize@@YAXXZ
+outside 0x0082F867 tool_files_windows.obj _xbox_root_directory -0x1
+outside 0x0072163A hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62
+outside 0x007216BC hs_compile.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
+outside 0x007AB918 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
+outside 0x007AB93C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
+outside 0x00C72116 collision_usage.obj ?global_collision_periods@@3PAFA -0x2
+outside 0x00C72126 collision_usage.obj ?global_current_collision_users@@3PAFA -0x2
+outside 0x00EFACA8 screen_single_player_profile_select.obj _g_displayed_profile_names -0x100
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0
+outside 0x00721634 hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74
+outside 0x008566A4 animation_graph_definitions.obj ?damage_type_strings@@3Ustring_list@@A +0x4
+outside 0x008566BC animation_graph_definitions.obj ?damage_direction_strings@@3Ustring_list@@A +0x4
+outside 0x008566F0 animation_graph_definitions.obj ?damage_part_strings@@3Ustring_list@@A +0x4
+outside 0x00808438 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
+constant 0x7FFFFF animation_graph_definitions.obj
+constant 0x800000 animation_graph_definitions.obj
+constant 0x800000 weapons.obj
+constant 0x7FFFFF model_animations.obj
+constant 0x800000 model_animations.obj
+constant 0x800000 objects.obj
+constant 0x7FFFFF objects.obj
+constant 0x7FFFFF breakable_surfaces.obj
+constant 0x800000 breakable_surfaces.obj
+constant 0x800000 collisions.obj
+constant 0x7FFFFF draw_string.obj
+constant 0x800000 draw_string.obj
+constant 0x800000 unit_scripting_commands.obj
+constant 0x7FFFFF tif_lzw.obj
+constant 0x800000 damage.obj
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
+outside 0x007B2C4C function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ
+outside 0x00817180 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
+outside 0x0040D084 property_field_defs.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
+
+# editor_ugly_startup_wtl.obj
+?wc@?1??GetWndClassInfo@?$CWindowImpl@VCDialogScrollView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@SAAAU_ATL_WNDCLASSINFOA@3@XZ@4U43@A = 0x007FC2E0 editor_ugly_startup_wtl.obj size:0x68
+?wc@?1??GetWndClassInfo@CMdid3dView@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U34@A = 0x00800A68 editor_ugly_startup_wtl.obj size:0x68
+?wc@?1??GetWndClassInfo@?$CWindowImpl@VCOptionsView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@SAAAU_ATL_WNDCLASSINFOA@3@XZ@4U43@A = 0x00800AD0 editor_ugly_startup_wtl.obj size:0x68
+?wc@?1??GetWndClassInfo@?$CSplitterWindowT@$00@WTL@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U45@A = 0x00800C78 editor_ugly_startup_wtl.obj size:0x68
+
+# numbers and addresses in the code of ATL and WTL, editor_ugly_startup_wtl.obj
+constant 0xCC0020 editor_ugly_startup_wtl.obj
+constant 0x808080 editor_ugly_startup_wtl.obj
+constant 0x8800C6 editor_ugly_startup_wtl.obj
+constant 0xEE0086 editor_ugly_startup_wtl.obj
+constant 0x800000 editor_ugly_startup_wtl.obj
+?_AtlComModule@ATL@@3VCAtlComModule@1@A = 0x00F0BE7C atlcommodule.obj size:0x28
+outside 0x00712C10 editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z
+
+# light_volume_picker.obj
+?light_volume_helper@@3V?$shared_ptr@Vscenario_object_collection_helper@@@boost@@A = 0x0089F14C light_volume_picker.obj size:0x8
+?attributes@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4V?$map@U?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@U?$less@U?$pair@W4volume_pick_type@@_N@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@@std@@@2@@std@@A = 0x0089F154 light_volume_picker.obj size:0xC
+?$S30@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
+?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4V?$map@PATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@U?$less@PATreal_point3d@@@std@@V?$allocator@U?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@std@@@5@@std@@A = 0x0089F170 light_volume_picker.obj size:0xC
+?$S26@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
+?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4V?$map@PAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@U?$less@PAM@std@@V?$allocator@U?$pair@QAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@@std@@@4@@std@@A = 0x0089F180 light_volume_picker.obj size:0xC
+?$S28@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4

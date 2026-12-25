@@ -42,7 +42,7 @@ void assign_color_to_field(field_information* field, const real_argb_color& colo
 
 void color_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
 {
-	if (field->get_address())
+	if (field->address)
 	{
 		real_argb_color color;
 
@@ -83,20 +83,20 @@ bool color_grid_field_editor::active() const
 
 void extract_color_from_field(const field_information* field, real_argb_color* color)
 {
-	switch (field->get_field()->type)
+	switch (field->field->type)
 	{
 	case _field_real_rgb_color:
-		color->rgb = *(const real_rgb_color*)field->get_address();
+		color->rgb = *(const real_rgb_color*)field->address;
 		break;
 	case _field_real_argb_color:
-		*color = *(const real_argb_color*)field->get_address();
+		*color = *(const real_argb_color*)field->address;
 		break;
 	case _field_real_hsv_color:
-		real_hsv_color_to_real_rgb_color((const real_hsv_color*)field->get_address(), &color->rgb);
+		real_hsv_color_to_real_rgb_color((const real_hsv_color*)field->address, &color->rgb);
 		break;
 	case _field_real_ahsv_color:
 	{
-		const real_ahsv_color* ahsv = (const real_ahsv_color*)field->get_address();
+		const real_ahsv_color* ahsv = (const real_ahsv_color*)field->address;
 
 		real_hsv_color_to_real_rgb_color(&ahsv->hsv, &color->rgb);
 		color->alpha = ahsv->alpha;
@@ -104,7 +104,7 @@ void extract_color_from_field(const field_information* field, real_argb_color* c
 	}
 	case _field_rgb_color:
 	case _field_argb_color:
-		pixel32_to_real_argb_color(*(const unsigned long*)field->get_address(), color);
+		pixel32_to_real_argb_color(*(const unsigned long*)field->address, color);
 		break;
 	default:
 		match_unreachable(THIS_FILE, 120);
@@ -113,7 +113,7 @@ void extract_color_from_field(const field_information* field, real_argb_color* c
 
 void assign_color_to_field(field_information* field, const real_argb_color& color, aggregate_color* value)
 {
-	switch (field->get_field()->type)
+	switch (field->field->type)
 	{
 	case _field_real_rgb_color:
 		value->rgb = color.rgb;

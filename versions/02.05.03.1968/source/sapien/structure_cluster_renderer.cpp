@@ -66,10 +66,11 @@ public:
 	static void portal_render_proc(real_point3d const *points, short point_count, long node_index, long leaf_index, void *user_data)
 	{
 		real_point3d center = *global_origin3d;
+		real_point3d const *end = points + point_count;
 		real_point3d const *point = points;
 		long point_index;
 
-		while (point != points + point_count)
+		while (point != end)
 		{
 			center.x += point->x;
 			center.y += point->y;

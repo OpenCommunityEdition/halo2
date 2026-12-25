@@ -90,7 +90,14 @@ public:
 
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		return CPropertyMainFrame::PreTranslateMessage((MSG *)lParam);
+		MSG *pMsg = (MSG *)lParam;
+
+		if (CMDIChildWindowImpl<CPropertyMainFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return m_view.PreTranslateMessage(pMsg);
 	}
 
 	CDialogScrollView m_view;

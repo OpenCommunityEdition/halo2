@@ -153,6 +153,10 @@ project does not link a playable game yet.
 
 </details>
 
+### 02.05.03.1968, May 3 2003, tool.exe (Windows, optimized, with asserts)
+
+</details>
+
 ### 02.09.15.09656, Sep 15 2004, "profile" configuration (optimized)
 
 **100.000%** of the code matches: 19,288 of 19,288 functions, 787 of 787 files complete.

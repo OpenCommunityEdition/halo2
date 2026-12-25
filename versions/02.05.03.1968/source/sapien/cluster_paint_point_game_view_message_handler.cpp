@@ -292,7 +292,7 @@ inline void c_structure_cluster_select_task::get_device_point(real_point2d const
 	real height = (real)(bounds.y1 - bounds.y0);
 
 	device_point->x = (short)(((normalized_point.x * 0.5f + bounds.x0) + 0.5f) * width);
-	device_point->y = (short)(((normalized_point.y * 0.5f + bounds.y0) + 0.5f) * height);
+	device_point->y = (short)((((normalized_point.y * 0.5f) + bounds.y0) + 0.5f) * height);
 }
 
 inline long c_structure_cluster_select_task::update_query(game_view_interface *view, rectangle2d const &view_bounds, long column, long row)

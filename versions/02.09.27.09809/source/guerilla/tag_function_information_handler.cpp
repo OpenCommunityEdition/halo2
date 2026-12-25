@@ -11,6 +11,7 @@
 #include "guerilla/GridCtrl.h"
 #include "math/color_math.h"
 #include "tag_files/tag_group_template_definitions.h"
+#include "tool/tag_block_format_element.h"
 #include "toolbox/file_parser.h"
 #include "toolbox/tag_helpers.h"
 

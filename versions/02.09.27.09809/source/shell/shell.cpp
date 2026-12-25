@@ -24,10 +24,8 @@
 /* The original has __DATE__ and __TIME__. */
 #define BUILD_DATE "Sep 27 2004"
 #ifdef DEBUG
-#define BUILD_CONFIGURATION "symbols"
 #define BUILD_TIME "03:37:42"
 #else
-#define BUILD_CONFIGURATION "profile"
 #define BUILD_TIME "19:20:56"
 #endif
 

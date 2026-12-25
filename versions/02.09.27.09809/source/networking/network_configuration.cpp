@@ -46,7 +46,7 @@ c_network_storage_item_interface g_network_configuration_storage_interface(
 
 bool network_configuration_set_default_callback(c_network_storage_item_interface *interface_item)
 {
-	match_assert(THIS_FILE, 34, interface_item);
+	match_assert(THIS_FILE, 33, interface_item);
 	match_assert(THIS_FILE, 34, interface_item->get_total_size() == sizeof(s_network_configuration));
 	match_assert(THIS_FILE, 35, interface_item->get_file_header() == &g_network_configuration);
 
@@ -111,7 +111,7 @@ static void network_configuration_initialize_private(void)
 					real maximum_required = static_cast<real>(k_16_player_required_bandwidth_per_channel_bps);
 					real maximum_desirable = static_cast<real>(k_16_player_desirable_bandwidth_per_channel_bps);
 					real time = static_cast<real>(player_count - 4) / 12.0f;
-					match_assert(THIS_FILE, 147, time>=0.0f&&time<=1.0f);
+					match_assert(THIS_FILE, 146, time>=0.0f&&time<=1.0f);
 					required_bandwidth_per_channel_bps = real_to_long_round(interpolate_linear(minimum_required, maximum_required, time));
 					desirable_bandwidth_per_channel_bps = real_to_long_round(interpolate_linear(minimum_desirable, maximum_desirable, time));
 				}

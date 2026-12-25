@@ -322,7 +322,7 @@ void hud_render_unit_interface(long user_index)
 	{
 		unit_datum *unit = unit_get(unit_index);
 		unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
-		unit_hud_state *hud_state = get_hud_state(user_index);
+		unit_hud_state *local_hud_state = get_hud_state(user_index);
 		bool splitscreen = render_globals.player_window_count > 1;
 		long unit_indices[MAXIMUM_UNIT_HUDS] = { unit_index };
 		long unit_hud_indices[MAXIMUM_UNIT_HUDS] = { unit_definition_get_active_hud_index(unit_definition, splitscreen) };
@@ -331,12 +331,12 @@ void hud_render_unit_interface(long user_index)
 		unsigned long aux_activated_when_disabled_flags = 0;
 		real auxilary_values[NUMBER_OF_UNIT_AUXILARY_METERS] = { 0.0f };
 
-		if (hud_state->last_unit_index == NONE)
+		if (local_hud_state->last_unit_index == NONE)
 		{
-			initialize_hud_state(hud_state);
+			initialize_hud_state(local_hud_state);
 		}
 
-		hud_state->last_unit_index = unit_index;
+		local_hud_state->last_unit_index = unit_index;
 
 		if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
 		{
@@ -402,21 +402,21 @@ void hud_render_unit_interface(long user_index)
 					{
 						if (TEST_FLAG(flags, _hud_draw_flashing_bit))
 						{
-							if (hud_state->last_shield_flash_time == NONE)
+							if (local_hud_state->last_shield_flash_time == NONE)
 							{
-								hud_state->last_shield_flash_time = game_time_get();
+								local_hud_state->last_shield_flash_time = game_time_get();
 							}
 						}
 						else
 						{
-							hud_state->last_shield_flash_time = NONE;
+							local_hud_state->last_shield_flash_time = NONE;
 						}
 					}
 
 					if (unit_hud->shield_meter.meter.meter_bitmap.index != NONE)
 					{
 						static long overcharge = 4;
-						real last_shield_vitality = unit_count == 0 ? hud_state->last_shield_vitality : hud_unit->object.shield_vitality;
+						real last_shield_vitality = unit_count == 0 ? local_hud_state->last_shield_vitality : hud_unit->object.shield_vitality;
 						short value_scale = unit_hud->shield_meter.meter.value_scale ? unit_hud->shield_meter.meter.value_scale : 255;
 						{
 							meter_hud_element_definition overcharge_meter = unit_hud->shield_meter.meter;
@@ -453,7 +453,7 @@ void hud_render_unit_interface(long user_index)
 										(byte)PIN(real_to_long_round(value_scale * vitality), 0, 255),
 										(byte)PIN(real_to_long_round(value_scale * last_vitality), 0, 255),
 										flags,
-										fading ? hud_state->fade_time : -1.0f,
+										fading ? local_hud_state->fade_time : -1.0f,
 										vitality);
 									current_color++;
 								}
@@ -463,7 +463,7 @@ void hud_render_unit_interface(long user_index)
 
 					if (unit_hud->shield_meter.background.interface_bitmap.index != NONE)
 					{
-						hud_draw_static_element(user_index, &unit_hud->absolute_placement, &unit_hud->shield_meter.background, flags, hud_state->last_shield_flash_time);
+						hud_draw_static_element(user_index, &unit_hud->absolute_placement, &unit_hud->shield_meter.background, flags, local_hud_state->last_shield_flash_time);
 					}
 				}
 
@@ -478,14 +478,14 @@ void hud_render_unit_interface(long user_index)
 					{
 						if (TEST_FLAG(flags, _hud_draw_flashing_bit))
 						{
-							if (hud_state->last_health_flash_time == NONE)
+							if (local_hud_state->last_health_flash_time == NONE)
 							{
-								hud_state->last_health_flash_time = game_time_get();
+								local_hud_state->last_health_flash_time = game_time_get();
 							}
 						}
 						else
 						{
-							hud_state->last_health_flash_time = NONE;
+							local_hud_state->last_health_flash_time = NONE;
 						}
 					}
 					if (unit_hud->health_meter.meter.meter_bitmap.index != NONE)
@@ -530,9 +530,9 @@ void hud_render_unit_interface(long user_index)
 					}
 					if (unit_hud->health_meter.background.interface_bitmap.index != NONE)
 					{
-						hud_draw_static_element(user_index, &unit_hud->absolute_placement, &unit_hud->health_meter.background, flags, hud_state->last_health_flash_time);
+						hud_draw_static_element(user_index, &unit_hud->absolute_placement, &unit_hud->health_meter.background, flags, local_hud_state->last_health_flash_time);
 					}
-					hud_state->last_body_vitality = hud_unit->object.body_vitality;
+					local_hud_state->last_body_vitality = hud_unit->object.body_vitality;
 				}
 
 				if (unit_count == 0 && !TEST_FLAG(unit_hud_globals->script_flags, _hud_panel_motion_sensor_dont_show_bit) && game_engine_hud_draw_motion_sensor(hud_unit->unit.player_index))
@@ -545,14 +545,14 @@ void hud_render_unit_interface(long user_index)
 					SET_FLAG(flags, _hud_draw_flashing_bit, TEST_FLAG(unit_hud_globals->script_flags, _hud_panel_motion_sensor_blink_bit));
 					if (TEST_FLAG(flags, _hud_draw_flashing_bit))
 					{
-						if (hud_state->last_motion_sensor_flash_time == NONE)
+						if (local_hud_state->last_motion_sensor_flash_time == NONE)
 						{
-							hud_state->last_motion_sensor_flash_time = game_time_get();
+							local_hud_state->last_motion_sensor_flash_time = game_time_get();
 						}
 					}
 					else
 					{
-						hud_state->last_motion_sensor_flash_time = NONE;
+						local_hud_state->last_motion_sensor_flash_time = NONE;
 					}
 					if (unit_hud->motion_sensor.background.interface_bitmap.index != NONE)
 					{
@@ -598,9 +598,9 @@ void hud_render_unit_interface(long user_index)
 					{
 						auxilary_meter_definition *meter = TAG_BLOCK_GET_ELEMENT(&unit_hud->auxilary_meters, index, auxilary_meter_definition);
 
-						if (TEST_FLAG(hud_state->auxilary_active_type_flags, meter->type) && !TEST_FLAG(auxilary_flags, meter->type))
+						if (TEST_FLAG(local_hud_state->auxilary_active_type_flags, meter->type) && !TEST_FLAG(auxilary_flags, meter->type))
 						{
-							hud_state->auxilary_flash_time[meter->type] = NONE;
+							local_hud_state->auxilary_flash_time[meter->type] = NONE;
 						}
 						if (TEST_FLAG(auxilary_flags, meter->type))
 						{
@@ -611,11 +611,11 @@ void hud_render_unit_interface(long user_index)
 
 							SET_FLAG(flags, _hud_draw_in_multiplayer_bit, splitscreen);
 							SET_FLAG(flags, _hud_draw_flashing_bit, auxilary_values[meter->type] <= meter->panel.aux_extras.min_cutoff);
-							hud_state->auxilary_flash_time[meter->type] += game_time_get_elapsed();
-							hud_state->auxilary_flash_time[meter->type] %= 2 * get_flash_duration(&meter->panel.background.colors);
+							local_hud_state->auxilary_flash_time[meter->type] += game_time_get_elapsed();
+							local_hud_state->auxilary_flash_time[meter->type] %= 2 * get_flash_duration(&meter->panel.background.colors);
 							if (background_index != NONE)
 							{
-								hud_draw_static_element(user_index, &unit_hud->absolute_placement, &meter->panel.background, flags, game_time_get() - hud_state->auxilary_flash_time[meter->type]);
+								hud_draw_static_element(user_index, &unit_hud->absolute_placement, &meter->panel.background, flags, game_time_get() - local_hud_state->auxilary_flash_time[meter->type]);
 							}
 							if (meter_index != NONE)
 							{
@@ -628,7 +628,7 @@ void hud_render_unit_interface(long user_index)
 							}
 						}
 						else if (TEST_FLAG(aux_activated_when_disabled_flags, meter->type) ||
-							(hud_state->auxilary_flash_time[meter->type] != NONE && hud_state->auxilary_flash_time[meter->type] < get_flash_duration(&meter->panel.background.colors)))
+							(local_hud_state->auxilary_flash_time[meter->type] != NONE && local_hud_state->auxilary_flash_time[meter->type] < get_flash_duration(&meter->panel.background.colors)))
 						{
 							long background_index = meter->panel.background.interface_bitmap.index;
 
@@ -636,19 +636,19 @@ void hud_render_unit_interface(long user_index)
 
 							SET_FLAG(flags, _hud_draw_in_multiplayer_bit, splitscreen);
 							SET_FLAG(flags, _hud_draw_flashing_bit, true);
-							hud_state->auxilary_flash_time[meter->type] += game_time_get_elapsed();
+							local_hud_state->auxilary_flash_time[meter->type] += game_time_get_elapsed();
 							if (background_index != NONE)
 							{
-								hud_draw_static_element(user_index, &unit_hud->absolute_placement, &meter->panel.background, flags, game_time_get() - hud_state->auxilary_flash_time[meter->type]);
+								hud_draw_static_element(user_index, &unit_hud->absolute_placement, &meter->panel.background, flags, game_time_get() - local_hud_state->auxilary_flash_time[meter->type]);
 							}
 						}
 						else
 						{
-							hud_state->auxilary_flash_time[meter->type] = NONE;
+							local_hud_state->auxilary_flash_time[meter->type] = NONE;
 						}
 					}
 				}
-				hud_state->auxilary_active_type_flags = (word)auxilary_flags;
+				local_hud_state->auxilary_active_type_flags = (word)auxilary_flags;
 			}
 		}
 	}

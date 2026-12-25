@@ -76,40 +76,39 @@ enum
 	k_unit_grenade_types_count
 };
 
-/* 14 is not known. */
 enum e_unit_flags
 {
-	_unit_controllable_bit = 0,
-	_unit_actively_controlled_bit,
+	_unit_actively_controlled_bit = 0,
+	_unit_changed_aiming_angles_bit,
+	_unit_desired_weapon_invalid_bit,
 	_unit_exact_facing_bit,
 	_unit_active_camouflaged_bit,
 	_unit_super_camouflaged_bit,
+	_unit_controllable_bit,
 	_unit_ignore_hard_pings_bit,
+	_unit_must_set_up_dialogue_bit,
 	_unit_placed_here_dead_bit,
 	_unit_ignored_by_actors_bit,
 	_unit_preferred_target_bit,
 	_unit_no_falling_damage_bit,
-	_unit_active_camo_cheat_enabled_bit,
+	_unit_feign_death_allowed_bit,
 	_unit_aim_without_turning_bit,
+	_unit_attached_melee_attack_bit,
 	_unit_not_enterable_by_player_bit,
 	_unit_spawned_actors_bit,
-	_unit_vision_mode_on_bit = 15,
+	_unit_unloading_bit,
+	_unit_integrated_light_on_bit,
 	_unit_doesnt_drop_items_bit,
-	_unit_desires_tight_camera_track_bit,
+	_unit_has_already_been_hacky_hacky_hacked_bit,
 	_unit_cannot_blink_bit,
 	_unit_impervious_bit,
 	_unit_suspended_bit,
 	_unit_running_blindly_bit,
+	_unit_integrated_night_vision_on_bit,
 	_unit_possessed_by_recording_bit,
-	_unit_crouching_bit,
-	_unit_enable_eye_tracking_bit,
-	_unit_acceleration_prevent_actions_bit,
-	_unit_acceleration_detach_unit_bit,
-	_unit_ragdoll_bit,                               /* set by biped_ragdoll, delays its relaxation */
-	_unit_acceleration_clear_bit,
-	_unit_integrated_light_on_bit,
-	_unit_velocity_exceeds_motion_sensor_threshold_bit = 30,
-	k_unit_datum_flags_count = 31
+	_unit_desired_integrated_light_on_bit,
+	_unit_desired_integrated_light_off_bit,
+	k_unit_datum_flags_count
 };
 
 enum
@@ -219,15 +218,20 @@ struct unit_attacker
 struct _unit_datum
 {
 	long actor_index;
-	long simulation_actor_index;
-	c_flags_no_init<e_unit_flags, unsigned long, k_unit_datum_flags_count> flags;
-	short team_index;
-	short last_unit_effect_type;
-	long player_index;
-	long last_player_index;
-	long game_time_at_last_unit_effect;
+	long swarm_actor_index;
+	long swarm_next_unit_index;
+	long swarm_prev_unit_index;
+	unsigned long flags;                             /* e_unit_flags */
 	unsigned long control_flags;                     /* e_unit_control_flags */
-	string_id desired_animation_seat;
+	short timer;
+	char shield_sap_timeout;
+	char magic_seat_index;
+	long persistent_control_timer;
+	unsigned long persistent_control_flags;
+	long player_index;
+	short last_unit_effect_type;
+	short override_emotion_animation_index;
+	long game_time_at_last_unit_effect;
 	real_vector3d desired_facing_vector;
 	real_vector3d desired_aiming_vector;
 	real_vector3d aiming_vector;
@@ -235,30 +239,25 @@ struct _unit_datum
 	real_vector3d desired_looking_vector;
 	real_vector3d looking_vector;
 	real_vector3d looking_velocity;
-	real_point3d gaze_position;
 	real_vector3d throttle;
-	char aiming_speed;
-	byte unknown1a9[3];
 	real primary_trigger;
-	real secondary_trigger;
-	s_aim_assist_targeting_result aim_assist_data;
-	long persistent_control_timer;
-	unsigned long persistent_control_flags;
-	unsigned char flaming_death_delay;
+	char aiming_speed;
+	char melee_attack_state;
+	char melee_continuous_damage_effect_timer;
+	byte flaming_death_delay;
 	char weapon_drop_delay_ticks;
-	char left_eye_node;
-	char right_eye_node;
-	unsigned char horizontal_aiming_change;
-	byte unknown1e5[1];
-	unsigned char primary_fire_timer;
-	unsigned char secondary_fire_timer;
-	short parent_seat_index;
+	char grenade_throw_state;
+	short grenade_throw_ticks;
+	short grenade_throw_full_power_ticks;
+	long grenade_object_index;
+	long animation[40];                              /* unit_animation */
 	real ambient_illumination;
 	real self_illumination;
 	real mouth_aperture;
-	real mouth_time;
-	s_unit_weapon_set current_weapon_set;
-	s_unit_weapon_set desired_weapon_set;
+	long last_entrance_attempt;
+	short parent_seat_index;
+	short current_weapon_index;
+	short desired_weapon_index;
 	long weapon_object_indices[k_maximum_weapons_per_unit];
 	long weapon_last_used_at_game_time[k_maximum_weapons_per_unit];
 	long equipment_object_index;
@@ -267,14 +266,13 @@ struct _unit_datum
 	char grenade_counts[k_unit_grenade_types_count];
 	char current_zoom_level;
 	char desired_zoom_level;
-	char seat_acceleration_update_countdown;
-	unsigned char aiming_change;
-	long weapon_control_last_active_time;
-	long motion_control_unit_index;
-	long weapon_control_unit_index;
+	char gunner_inactive_ticks;
+	byte aiming_change;
+	long driver_object_index;
+	long gunner_object_index;
 	long last_vehicle_index;
 	long game_time_at_last_vehicle_exit;
-	char impulse_vehicle_from_seat_ticks;
+	short fake_encounter_index;
 	short fake_squad_index;
 	real seat_power[k_powered_seats_count];
 	real integrated_light_power;
@@ -284,36 +282,26 @@ struct _unit_datum
 	real_vector3d seat_last_velocity;
 	real_vector3d seat_acceleration;
 	real_vector3d seat_desired_acceleration;
-	long predicted_vehicle_index;
-	short predicted_seat_index;
-	long predicted_player_index;
-	long predicted_simulation_actor_index;
 	real active_camouflage;
 	real active_camouflage_super_amount;
-	real active_camouflage_regrowth;
-	char arbiter_active_camouflage_state;
-	short arbiter_active_camouflage_timer;
-	byte unknown2ac[4];
-	real crouch;                                     /* from 0, standing, to 1 */
-	short delayed_damage_category;
+	long dialogue_index;
+	long speech[37];                                 /* unit_speech */
+	short last_damage_category;
 	short delayed_damage_timer;
 	real delayed_damage_peak;
-	long delayed_damage_owner_object_index;
+	long delayed_damage_attacker_object_index;
 	long flaming_death_attacker_object_index;
 	real run_blindly_angle;
-	real run_blindly_angular_velocity;
+	real run_blindly_angle_delta;
 	long time_of_death;
-	real movement_stun;
-	short movement_stun_ticks;
+	short feign_death_timer;
+	short cause_for_camo_regrowth;
+	real body_stun;
+	short body_stun_ticks;
 	short killing_spree_count;
 	long killing_spree_last_time;
 	unit_attacker attackers[k_maximum_unit_attackers];
-	byte attacker_damage_reporting_infos[k_maximum_unit_attackers];
-	real boost_time;
-	real boost_dead_time;
-	object_header_block_reference animation_storage; /* s_unit_animation */
-	object_header_block_reference speech_storage;    /* s_unit_speech */
-	object_header_block_reference action_storage;    /* the state of the unit_action_system */
+	long unknown_530[7];
 };
 
 struct unit_datum
@@ -369,8 +357,7 @@ struct s_scenario_unit_datum
 
 #define unit_get(index) ((unit_datum *)object_get_and_verify_type(index, _object_mask_unit))
 #define unit_try_and_get(index) ((unit_datum *)object_try_and_get_and_verify_type(index, _object_mask_unit))
-#define unit_get_current_primary_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_set.weapon_indices[_unit_weapon_set_primary])
-#define unit_get_current_secondary_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_set.weapon_indices[_unit_weapon_set_secondary])
+#define unit_get_current_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index)
 #define user_index_from_unit_index(unit_index) (player_index_from_unit_index(unit_index) == NONE ? NONE : player_get(player_index_from_unit_index(unit_index))->user_index)
 
 /* ---------- forward declarations */

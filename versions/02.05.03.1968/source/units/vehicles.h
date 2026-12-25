@@ -23,15 +23,10 @@ enum
 enum e_vehicle_flags
 {
 	_vehicle_blurred_bit = 0,
-	_vehicle_e_brake_blurred_bit,
 	_vehicle_hovering_bit,
-	_vehicle_control_jump_bit,                       /* brakes */
-	_vehicle_control_boost_bit,
-	_vehicle_control_e_brake_bit,
+	_vehicle_control_crouch_bit,
+	_vehicle_control_jump_bit,
 	_vehicle_upending_bit,
-	_vehicle_engine_hack_bit,                        /* the function values come from the hack_ members */
-	_vehicle_suspension_uninitialized_bit,
-	_vehicle_control_turning_around_bit,             /* a tank whose throttle points backward */
 	k_vehicle_flags_count
 };
 
@@ -88,9 +83,8 @@ struct s_scenario_vehicle
 /* What follows the unit in the datum of a vehicle. */
 struct _vehicle_datum
 {
-	c_flags_no_init<e_vehicle_flags, unsigned short, k_vehicle_flags_count> flags;
-	char stopped_ticks;
-	unsigned char upside_down_on_ground_ticks;
+	word flags;                                      /* e_vehicle_flags */
+	short stop_time;
 	unsigned char airborne_ticks;
 	unsigned char upending_type;
 	unsigned char upending_ticks;

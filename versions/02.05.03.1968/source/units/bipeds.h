@@ -18,19 +18,9 @@ enum e_biped_flag
 	_biped_airborne_bit = 0,
 	_biped_slipping_bit,
 	_biped_absolute_movement_bit,
+	_biped_no_collision_bit,
 	_biped_movement_passes_through_bipeds_bit,
-	_biped_sprinting_bit,
-	_biped_player_accept_melee_aiming_from_unit_bit,
-	_biped_ejected_from_seat_bit,
-	_biped_effected_by_phantom_this_tick_bit,
-	_biped_relaxation_failed_bit,
-	_biped_waiting_for_relaxation_bit,
-	_biped_created_dead_bit,
-	_biped_crouch_velocity_delta_applied_bit,
-	_biped_pathfinding_ground_collision_valid_bit,
-	_biped_invisible_crouched_uber_melee_bit,
-	_biped_invisible_crouched_uber_melee_offset_bit,
-	_biped_falling_to_his_death_bit,
+	_biped_limp_body_physics_active_bit,
 	k_biped_flag_count
 };
 
@@ -94,43 +84,33 @@ struct s_animation_key_event;
 /* What follows the unit in every biped. */
 struct _biped_datum
 {
-	c_flags_no_init<e_biped_flag, word, k_biped_flag_count> flags;
-	char state;
-	char relaxation_state;
-	short landing;
+	unsigned long flags;                             /* e_biped_flag */
 	char landing_recovery_counter;
 	char landing_recovery_time;
-	long last_pathfinding_attempt_time;
+	char state;
+	char elevator_ticks;
+	long elevator_object_index;
+	long support_surface_index;
 	long pathfinding_surface_index;
-	long pathfinding_sector_index;
-	long pathfinding_instanced_geometry_index;
-	long pathfinding_object_index;
-	unsigned long pathfinding_bsp_reference;
 	real_point3d pathfinding_point;
-	real_vector3d pathfinding_ground_collision_normal;
-	real_point3d pathfinding_ground_collision_point;
+	long last_pathfinding_attempt_time;
+	long last_pathfinding_surface_index;
+	long impact_target_object_index;
 	long last_falling_communication_time;
-	long melee_target_unit_index;
 	long bump_object_index;
 	char bump_ticks;
 	char airborne_ticks;
 	char slipping_ticks;
 	char stop_ticks;
 	char jump_recovery_timer;
-	byte stun_ticks;
-	char jump_control_ticks;
-	char footstep_scale;
+	char player_melee_ticks;
+	char player_melee_attack_tick;
+	short landing;
+	real crouch;
 	real bank;
-	real lean;
-	byte desired_idle_ticks;
-	byte last_desired_state;
-	char uber_melee_offset_ticks;
-	byte falling_danger_ticks;
-	byte unknown398[28];
-	bool first_person_camera_offset_valid;
-	real_vector3d first_person_camera_offset;
-	long character_definition_index;
-	c_character_physics_component physics;
+	real_plane3d ground_plane;
+	byte limp_body_current_relaxation_iterations;
+	byte limp_body_max_relaxation_iterations;
 };
 
 struct biped_datum

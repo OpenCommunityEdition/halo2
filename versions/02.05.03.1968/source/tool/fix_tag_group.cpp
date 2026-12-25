@@ -494,7 +494,7 @@ static bool fix_create_model_materials(char const *name, long tag_index, long ol
 					old_damage_resistance_material *old_material = TAG_BLOCK_GET_ELEMENT(&damage_resistance->materials, material_index, old_damage_resistance_material);
 
 					material->name = string_id_new(old_material->name);
-					material->unused_flags = old_material->damage_section_index;
+					material->old_material_type = old_material->damage_section_index;
 				}
 
 				fixed = true;

@@ -441,7 +441,7 @@ static void unit_throw_grenade_move_to_hand(long unit_index)
 static void unit_throw_grenade_release(long unit_index, bool premature)
 {
 	unit_datum *unit = unit_get(unit_index);
-	unit_definition *definition = unit_definition_get(unit->definition_index);
+	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 
 	if (unit->unit.action_state.throw_state == _throw_in_hand)
 	{
@@ -485,7 +485,7 @@ static void unit_throw_grenade_release(long unit_index, bool premature)
 				}
 
 				{
-					real scale = definition->unit.grenade_velocity * (1.0f / TICKS_PER_SECOND);
+					real scale = unit_definition->unit.grenade_velocity * (1.0f / TICKS_PER_SECOND);
 
 					scale_vector3d(&unit->unit.aiming_vector, scale, &velocity);
 				}
@@ -609,9 +609,9 @@ bool grenade_update(long unit_index)
 {
 	bool result = true;
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_action_state *action_state = &unit->unit.action_state;
+	s_unit_action_state *unit_action_state = &unit->unit.action_state;
 
-	switch (action_state->throw_state)
+	switch (unit_action_state->throw_state)
 	{
 	case _throw_wind_up:
 		if (unit->object.animation.get_frame_time() >= 2.0f)
@@ -625,9 +625,9 @@ bool grenade_update(long unit_index)
 		break;
 
 	case _throw_in_hand:
-		action_state->throw_ticks += 1;
+		unit_action_state->throw_ticks += 1;
 
-		if (action_state->throw_ticks >= action_state->throw_full_power_ticks)
+		if (unit_action_state->throw_ticks >= unit_action_state->throw_full_power_ticks)
 		{
 			unit_throw_grenade_release(unit_index, false);
 		}
@@ -775,9 +775,9 @@ static bool unit_action_weapon_switch_submit(long unit_index, unit_action_reques
 
 	if (unit->unit.desired_weapon_index != unit->unit.current_weapon_index && !unit_animation_busy(unit_index))
 	{
-		long weapon_index = unit_get_desired_weapon(unit_index);
+		long desired_weapon_index = unit_get_desired_weapon(unit_index);
 
-		if (weapon_index != NONE && unit_can_use_weapon(unit_index, weapon_index))
+		if (desired_weapon_index != NONE && unit_can_use_weapon(unit_index, desired_weapon_index))
 		{
 			if (unit->unit.current_weapon_index == NONE)
 			{
@@ -1102,9 +1102,9 @@ static void unit_action_vehicle_board_finished(long unit_index)
 			short boarding_seat_index;
 
 			{
-				unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+				unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
-				boarding_seat_index = seat->boarding_seat;
+				boarding_seat_index = seat_definition->boarding_seat;
 			}
 
 			if (boarding_seat_index != NONE)
@@ -1356,11 +1356,11 @@ void unit_action_update(long unit_index)
 {
 	short action_iterator;
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_action_state *action_state = &unit->unit.action_state;
+	s_unit_action_state *unit_action_state = &unit->unit.action_state;
 
 	for (action_iterator = 0; action_iterator < NUMBER_OF_UNIT_ACTIONS; action_iterator++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(action_state->executing_actions, action_iterator))
+		if (BIT_VECTOR_TEST_FLAG(unit_action_state->executing_actions, action_iterator))
 		{
 			unit_action_definition *action_definition = global_unit_action_list[action_iterator];
 
@@ -1370,7 +1370,7 @@ void unit_action_update(long unit_index)
 
 				if (!result)
 				{
-					BIT_VECTOR_SET_FLAG(action_state->executing_actions, action_iterator, false);
+					BIT_VECTOR_SET_FLAG(unit_action_state->executing_actions, action_iterator, false);
 				}
 			}
 		}

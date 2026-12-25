@@ -10,7 +10,9 @@
 
 class Joint_primitive_behavior;
 
+struct actor_datum;
 struct behavior_state;
+struct custom_child_list;
 struct flee_state_data;
 struct formation_data;
 struct vehicle_state_data;
@@ -224,15 +226,22 @@ public:
 
 /* ---------- prototypes */
 
-bool actor_executing(long actor_index, short behavior_index);
-short berserk_get_impulse(long actor_index, behavior_state *new_data);
-short behavior_decide_prioritized(long actor_index, short layer, behavior_state *new_state_data);
-bool behavior_flee_setup(flee_state_data *, long, long, long, short);
-bool behavior_change(long actor_index, short layer, short next, behavior_state *new_data);
-void action_selection(long actor_index);
-void mark_executing_behaviors(long actor_index);
 void behaviors_initialize(void);
+void mark_executing_behaviors(long actor_index);
+bool actor_executing(long actor_index, short behavior_index);
+short construct_child_list(child_entry **output_children, custom_child_list *custom_children, child_entry *default_children, short number_of_default_children);
+short behavior_decide_prioritized(long actor_index, short layer, behavior_state *new_state_data);
+void test_child_entry(long actor_index, child_entry *child, short *bindex, short *desire, behavior_state *new_state_data);
+void action_selection(long actor_index);
+short behavior_find_layer(actor_datum *actor, short cur_layer, short child);
+bool behavior_change(long actor_index, short layer, short next, behavior_state *new_data);
+void verify_behavior_hierarchy(void);
+void behavior_log_enter(char *type, short index, bool is_error);
+void behavior_log_display(void);
+void behavior_log_reset(void);
 short behavior_index_by_name(char *name);
+short berserk_get_impulse(long actor_index, behavior_state *new_data);
+bool behavior_flee_setup(flee_state_data *, long, long, long, short);
 void behavior_vehicle_setup_impromptu(long vehicle_index, real attempt_distance, real continue_distance, vehicle_state_data *data);
 void behavior_formation_setup(long actor_index, short type, long ai_index, long point_ref, long point_ref_destination, formation_data *formation);
 
@@ -241,24 +250,11 @@ void behavior_formation_setup(long actor_index, short type, long ai_index, long 
 static short k_behavior_return_none = NONE;
 static short k_behavior_return_continue = -2;
 
-extern char const *behavior_names[];
+extern char const *behavior_names[k_behavior_names_count];
 extern Behavior_header *global_behavior_list[NUMBER_OF_BEHAVIORS + 1];
 extern unsigned long *global_style_vector;
 extern long action_selection_nonce;
 extern long current_actions_nonce;
 extern long global_condition_flags;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct actor_datum;
-struct custom_child_list;
-
-short construct_child_list(child_entry **actor_index, custom_child_list *behavior_index, child_entry *has_stimulus, short number_of_children_ref);
-void test_child_entry(long, child_entry *, short *, short *, behavior_state *);
-short behavior_find_layer(actor_datum *actor, short cur_layer, short child);
-void verify_behavior_hierarchy(void);
-void behavior_log_enter(char *type, short index, bool is_error);
-void behavior_log_display(void);
-void behavior_log_reset(void);
 
 #endif // __BEHAVIOR_H__

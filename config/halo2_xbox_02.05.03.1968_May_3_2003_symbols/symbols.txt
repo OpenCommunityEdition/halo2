@@ -4297,3 +4297,14 @@ _player_control_globals = 0x00CFBD6C player_control.obj size:0x4
 # player_control.obj
 ?player_look_zoomed_scale@@3MA = 0x007E57B8 player_control.obj size:0x4
 _player_control_update_section = 0x007E57C0 player_control.obj size:0x5F8
+# behavior.obj
+_k_behavior_return_none = 0x00806E90 behavior.obj size:0x4
+?global_style_vector@@3PAKA = 0x00807068 behavior.obj size:0x8
+_profile_section_ai_action_selection_deactivate_behavior = 0x00809440 behavior.obj size:0x5F8
+_profile_section_ai_action_selection_activate_behavior = 0x00809A38 behavior.obj size:0x5F8
+?behavior_log@@3PAUbehavior_log_entry@@A = 0x00F9DBB8 behavior.obj size:0x1040
+_k_behavior_return_continue = 0x00806E94 behavior.obj size:0x4
+_profile_section_ai_action_selection_child_list = 0x00807070 behavior.obj size:0x5F8
+_profile_section_ai_action_selection_decision = 0x00808258 behavior.obj size:0x5F8
+_profile_section_ai_action_selection_performance = 0x00808850 behavior.obj size:0x5F8
+_profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F8

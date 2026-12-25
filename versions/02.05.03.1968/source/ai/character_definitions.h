@@ -350,8 +350,8 @@ struct character_definition
 	byte unknown4[0x18];
 	tag_reference parent_reference;
 	tag_reference unit_reference;
-	tag_reference creature_reference;
 	tag_reference style_reference;
+	tag_reference creature_reference;
 	tag_reference major_character_reference;
 	byte unknown6C[0x50];
 	tag_block general;

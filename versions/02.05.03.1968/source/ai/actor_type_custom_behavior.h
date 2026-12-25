@@ -13,9 +13,8 @@
 enum e_custom_entry_type
 {
 	_custom_entry_type_pre = 0,
-	_custom_entry_type_before,
-	_custom_entry_type_replace,
 	_custom_entry_type_after,
+	_custom_entry_type_replace,
 	_custom_entry_type_post
 };
 

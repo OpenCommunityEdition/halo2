@@ -46,7 +46,12 @@ error_report_state::~error_report_state()
 	tag_block_resize(&report_categories, 0);
 }
 
-long error_report_state::add_report(char const *source_filename, long source_line_number, short type, char const *name, char const *text)
+void error_report_state::set_transform(real_orientation const *orientation)
+{
+	matrix4x3_from_orientation(&m_transform, orientation);
+}
+
+long error_report_state::add_report(char const *source_filename, long source_line_number, short type, char const *name, long report_key, char const *text)
 {
 	long result = NONE;
 	long category_index = find_or_add_report_category(name);
@@ -60,8 +65,10 @@ long error_report_state::add_report(char const *source_filename, long source_lin
 		{
 			error_report *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
 
-			match_assert(THIS_FILE, 192, type>=0 && type<NUMBER_OF_ERROR_REPORT_TYPES);
+			match_assert(THIS_FILE, 200, type>=0 && type<NUMBER_OF_ERROR_REPORT_TYPES);
 			report->type = type;
+			report->report_key = report_key;
+			SET_FLAG(report->flags, _error_report_report_key_is_valid_bit, report_key != NONE);
 
 			if (text)
 			{
@@ -79,7 +86,7 @@ long error_report_state::add_report(char const *source_filename, long source_lin
 				}
 			}
 
-			match_assert(THIS_FILE, 211, source_filename);
+			match_assert(THIS_FILE, 221, source_filename);
 			csstrnzcpy(report->source_filename, source_filename, sizeof(report->source_filename));
 			report->source_line_number = source_line_number;
 
@@ -105,7 +112,7 @@ long error_report_state::add_report(char const *source_filename, long source_lin
 							break;
 
 						default:
-							match_unreachable(THIS_FILE, 237);
+							match_unreachable(THIS_FILE, 247);
 							break;
 					}
 				}
@@ -129,7 +136,7 @@ long error_report_state::add_report(char const *source_filename, long source_lin
 							break;
 
 						default:
-							match_unreachable(THIS_FILE, 256);
+							match_unreachable(THIS_FILE, 266);
 							break;
 					}
 				}
@@ -153,7 +160,7 @@ long error_report_state::add_report(char const *source_filename, long source_lin
 							break;
 
 						default:
-							match_unreachable(THIS_FILE, 275);
+							match_unreachable(THIS_FILE, 285);
 							break;
 					}
 				}
@@ -515,6 +522,85 @@ bool error_report_state::add_skinned_polygon(long report_index, real_point3d con
 	return success;
 }
 
+bool error_report_state::add_polygon_outline(long report_index, real_point3d const *positions, long count, real_argb_color const *color)
+{
+	return add_skinned_polygon_outline(report_index, positions, count, NULL, NULL, NONE, color);
+}
+
+bool error_report_state::add_skinned_polygon_outline(long report_index, real_point3d const *positions, long count, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color)
+{
+	bool success = true;
+	error_report *report = get_report(report_index);
+
+	if (report)
+	{
+		if (!color)
+		{
+			color = global_real_argb_white;
+		}
+
+		for (long i = 0; i < count; i++)
+		{
+			long line_index = tag_block_add_element(&report->lines);
+
+			if (line_index == NONE)
+			{
+				error(_error_silent, "### OUT OF MEMORY failed to add error polygon outline");
+				success = false;
+				break;
+			}
+
+			error_report_line *line = TAG_BLOCK_GET_ELEMENT(&report->lines, line_index, error_report_line);
+
+			set_skinned_point(&line->points[0], i, &positions[i], node_index_array, node_weight_array, nodes_per_point);
+			set_skinned_point(&line->points[1], i, &positions[(i + 1) % count], node_index_array, node_weight_array, nodes_per_point);
+			line->color = *color;
+		}
+	}
+
+	return success;
+}
+
+bool error_report_state::add_bounds(long report_index, real_rectangle3d const *bounds, real_argb_color const *color)
+{
+	return add_skinned_bounds(report_index, bounds, NULL, NULL, NONE, color);
+}
+
+bool error_report_state::add_skinned_bounds(long report_index, real_rectangle3d const *bounds, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color)
+{
+	bool success = true;
+	error_report *report = get_report(report_index);
+
+	match_assert(THIS_FILE, 913, bounds);
+
+	if (report)
+	{
+		real_point3d edges[12][2];
+
+		rectangle3d_build_edges(bounds, NUMBEROF(edges), edges);
+
+		for (long edge_index = 0; edge_index < NUMBEROF(edges); edge_index++)
+		{
+			long line_index = tag_block_add_element(&report->lines);
+
+			if (line_index == NONE)
+			{
+				error(_error_silent, "### OUT OF MEMORY failed to add error box outline");
+				success = false;
+				break;
+			}
+
+			error_report_line *line = TAG_BLOCK_GET_ELEMENT(&report->lines, line_index, error_report_line);
+
+			set_skinned_point(&line->points[0], 0, &edges[edge_index][0], node_index_array, node_weight_array, nodes_per_point);
+			set_skinned_point(&line->points[1], 0, &edges[edge_index][1], node_index_array, node_weight_array, nodes_per_point);
+			line->color = color ? *color : *global_real_argb_white;
+		}
+	}
+
+	return success;
+}
+
 bool error_report_state::add_comment(long report_index, char const *text, real_point3d const *position, real_argb_color const *color)
 {
 	return add_skinned_comment(report_index, text, position, NULL, NULL, NONE, color);
@@ -525,8 +611,8 @@ bool error_report_state::add_skinned_comment(long report_index, char const *text
 	bool success = true;
 	error_report *report = get_report(report_index);
 
-	match_assert(THIS_FILE, 864, text);
-	match_assert(THIS_FILE, 865, position);
+	match_assert(THIS_FILE, 960, text);
+	match_assert(THIS_FILE, 961, position);
 
 	if (report)
 	{
@@ -580,18 +666,23 @@ bool error_report_state::print_category_summary(char const *name)
 	{
 		error_report_category *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
 
-		update_report_category_properties(category_index);
+		update_report_category_properties(category_index, category->first_unprinted_report_index);
 
 		if (category->reports.count > 0)
 		{
-			bool print = m_verbose || !TEST_FLAG(category->flags, _error_report_tangent_space_bit);
+			bool print = true;
 			char const *type_name = NULL;
 			long type_counts[NUMBER_OF_ERROR_REPORT_TYPES];
 			long report_index;
 
+			if (TEST_FLAG(category->flags, _error_report_non_critical_bit))
+			{
+				print = m_verbose;
+			}
+
 			csmemset(type_counts, 0, sizeof(type_counts));
 
-			for (report_index = 0; report_index < category->reports.count; report_index++)
+			for (report_index = category->first_unprinted_report_index; report_index < category->reports.count; report_index++)
 			{
 				error_report *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
 
@@ -616,28 +707,24 @@ bool error_report_state::print_category_summary(char const *name)
 			{
 				bool need_separator = false;
 				char summary[1024];
-				char count_text[256];
 
-				_snprintf(summary, sizeof(summary), "### %s%s: reported ", type_name, category->name);
+				csnzprintf(summary, sizeof(summary), "### %s%s: reported ", type_name, category->name);
 
 				if (type_counts[_error_report_type_error] > 0)
 				{
-					_snprintf(count_text, sizeof(count_text), "%s%d error%s", need_separator ? ", " : "", type_counts[_error_report_type_error], type_counts[_error_report_type_error] > 1 ? "s" : "");
-					strncat(summary, count_text, sizeof(summary));
+					csnzappendf(summary, sizeof(summary), "%s%d error%s", need_separator ? ", " : "", type_counts[_error_report_type_error], type_counts[_error_report_type_error] > 1 ? "s" : "");
 					need_separator = true;
 				}
 
 				if (type_counts[_error_report_type_warning] > 0)
 				{
-					_snprintf(count_text, sizeof(count_text), "%s%d warning%s", need_separator ? ", " : "", type_counts[_error_report_type_warning], type_counts[_error_report_type_warning] > 1 ? "s" : "");
-					strncat(summary, count_text, sizeof(summary));
+					csnzappendf(summary, sizeof(summary), "%s%d warning%s", need_separator ? ", " : "", type_counts[_error_report_type_warning], type_counts[_error_report_type_warning] > 1 ? "s" : "");
 					need_separator = true;
 				}
 
 				if (type_counts[_error_report_type_comment] > 0)
 				{
-					_snprintf(count_text, sizeof(count_text), "%s%d comment%s", need_separator ? ", " : "", type_counts[_error_report_type_comment], type_counts[_error_report_type_comment] > 1 ? "s" : "");
-					strncat(summary, count_text, sizeof(summary));
+					csnzappendf(summary, sizeof(summary), "%s%d comment%s", need_separator ? ", " : "", type_counts[_error_report_type_comment], type_counts[_error_report_type_comment] > 1 ? "s" : "");
 					need_separator = true;
 				}
 
@@ -645,6 +732,8 @@ bool error_report_state::print_category_summary(char const *name)
 				result = true;
 			}
 		}
+
+		category->first_unprinted_report_index = category->reports.count;
 	}
 
 	return result;
@@ -725,7 +814,7 @@ void error_report_state::compute_report_properties(error_report_category *catego
 	}
 }
 
-void error_report_state::update_report_category_properties(long category_index)
+void error_report_state::update_report_category_properties(long category_index, long first_report_index)
 {
 	error_report_category *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
 	long report_index;
@@ -733,7 +822,7 @@ void error_report_state::update_report_category_properties(long category_index)
 	category->report_type = _error_report_type_silent;
 	category->flags = 0;
 
-	for (report_index = 0; report_index < category->reports.count; report_index++)
+	for (report_index = first_report_index; report_index < category->reports.count; report_index++)
 	{
 		error_report *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
 
@@ -743,6 +832,21 @@ void error_report_state::update_report_category_properties(long category_index)
 	}
 }
 
+bool error_report_state::report_has_geometry(long category_index, long report_index) const
+{
+	error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
+	error_report const *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
+
+	bool has_geometry = false;
+
+	if (report->vertices.count > 0 || report->vectors.count > 0 || report->lines.count > 0 || report->triangles.count > 0 || report->quads.count > 0)
+	{
+		has_geometry = true;
+	}
+
+	return has_geometry;
+}
+
 bool error_report_state::category_has_geometry(long category_index) const
 {
 	error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
@@ -750,9 +854,7 @@ bool error_report_state::category_has_geometry(long category_index) const
 
 	for (report_index = 0; report_index < category->reports.count; report_index++)
 	{
-		error_report const *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
-
-		if (report->vertices.count > 0 || report->vectors.count > 0 || report->lines.count > 0 || report->triangles.count > 0 || report->quads.count > 0)
+		if (report_has_geometry(category_index, report_index))
 		{
 			return true;
 		}
@@ -800,7 +902,7 @@ bool error_report_state::write_to_tag(bool append, tag_block *out)
 			{
 				error_report_category *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
 
-				update_report_category_properties(category_index);
+				update_report_category_properties(category_index, 0);
 
 				if (category->reports.count > 0)
 				{
@@ -848,7 +950,7 @@ void error_report_state::set_skinned_point(error_report_point *point, long point
 		node_weights = NULL;
 	}
 
-	point->position = *position;
+	matrix4x3_transform_point(&m_transform, position, &point->position);
 	csmemset(point->node_indices, 0, sizeof(point->node_indices));
 	csmemset(point->node_weights, 0, sizeof(point->node_weights));
 

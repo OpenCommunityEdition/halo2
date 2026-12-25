@@ -132,7 +132,8 @@ struct error_report_category
 	word flags;
 	word generation_flags;
 	word pad;
-	long unused[101];
+	long first_unprinted_report_index;
+	long unused[100];
 	tag_block reports;                               /* error_report */
 };
 
@@ -144,7 +145,7 @@ public:
 	error_report_state(bool verbose);
 	~error_report_state();
 
-	long add_report(char const *source_filename, long source_line_number, short type, char const *name, char const *text);
+	long add_report(char const *source_filename, long source_line_number, short type, char const *name, long report_key, char const *text);
 
 	void set_category_generation_flags(char const *name, long flags);
 	void set_report_flags(long report_index, long flags);
@@ -155,6 +156,10 @@ public:
 	bool add_line(long report_index, real_point3d const *position0, real_point3d const *position1, real_argb_color const *color);
 	bool add_triangle_outline(long report_index, real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_argb_color const *color);
 	bool add_polygon(long report_index, real_point3d const *positions, long count, real_argb_color const *color);
+	bool add_polygon_outline(long report_index, real_point3d const *positions, long count, real_argb_color const *color);
+	bool add_skinned_polygon_outline(long report_index, real_point3d const *positions, long count, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
+	bool add_skinned_bounds(long report_index, real_rectangle3d const *bounds, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
+	void set_transform(real_orientation const *orientation);
 #ifdef TAG_BUILD
 	bool add_bounds(long report_index, real_rectangle3d const *bounds, real_argb_color const *color);
 #endif
@@ -169,6 +174,7 @@ public:
 	bool add_skinned_comment(long report_index, char const *text, real_point3d const *position, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
 
 	bool print_category_summary(char const *name);
+	bool report_has_geometry(long category_index, long report_index) const;
 	bool category_has_geometry(long category_index) const;
 	bool has_geometry() const;
 
@@ -184,7 +190,7 @@ private:
 	void update_report_position_from_point(error_report_point const *point, long *node_index, long *point_count, real_rectangle3d *bounds);
 	void update_report_color(real_argb_color const *color, long *color_count, real_argb_color *report_color);
 	void compute_report_properties(error_report_category *category, long report_index);
-	void update_report_category_properties(long category_index);
+	void update_report_category_properties(long category_index, long first_report_index);
 
 	bool m_verbose;
 #ifdef TAG_BUILD
@@ -213,7 +219,7 @@ public:
 		vsprintf(text, format, arglist);
 		va_end(arglist);
 
-		return errors->add_report(m_filename, m_line_number, (short)m_type, name, text);
+		return errors->add_report(m_filename, m_line_number, (short)m_type, name, NONE, text);
 	}
 
 private:

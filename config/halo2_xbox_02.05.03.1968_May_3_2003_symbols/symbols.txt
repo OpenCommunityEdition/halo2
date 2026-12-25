@@ -2108,3 +2108,15 @@ _lightning_globals = 0x00FA8530 lightning.obj size:0x4
 
 # voice_xbox.obj
 _g_voice_engine = 0x00F8C3D0 voice_xbox.obj size:0x60
+# debug_memory.obj
+?debug_alloc_failed@@YAXII_NPBDJ111@Z = 0x0002DB70 debug_memory.obj
+?build_header_and_trailer@@YAXPAXIJPBDJ111PBX_NI@Z = 0x0002EE70 debug_memory.obj
+?calculate_trailing_string_space@@YAIPBD00@Z = 0x0002EF90 debug_memory.obj
+?copy_trailing_strings@@YAXPAUs_pointer_header@@PAD@Z = 0x0002F060 debug_memory.obj
+?queue_header@@YAXPAUs_pointer_header@@@Z = 0x0002F3A0 debug_memory.obj
+?dequeue_header@@YAXPAUs_pointer_header@@PBDJ@Z = 0x0002F4B0 debug_memory.obj
+?find_nonheap_resource@@YAPAUs_pointer_header@@PBX@Z = 0x0002F660 debug_memory.obj
+_debug_memory_globals = 0x007C51E0 debug_memory.obj size:0x38
+?initial_time@?1??system_debug_memory@@YAXPBD@Z@4_JA = 0x007C5228 debug_memory.obj size:0x8
+?stream@?1??system_debug_memory@@YAXPBD@Z@4PAU_iobuf@@A = 0x0087FACC debug_memory.obj size:0x4
+?start_memory@?1??system_debug_memory@@YAXPBD@Z@4Us_system_memory_information@@A = 0x0087FAD0 debug_memory.obj size:0x10

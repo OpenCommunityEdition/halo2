@@ -370,8 +370,10 @@ static void build_online_user_from_recent_player(_XONLINE_USER *online_user, s_c
 {
 	csmemset(online_user, 0, sizeof(_XONLINE_USER));
 	csmemcpy(online_user, player_config, sizeof(s_player_identifier));
+#ifdef _XBOX
 	wchar_string_to_ascii_string(player_config->player_name, online_user->szGamertag, NUMBEROF(online_user->szGamertag));
 	online_user->szGamertag[NUMBEROF(online_user->szGamertag) - 1] = '\0';
+#endif
 }
 
 s_message_summary const *c_recent_players_list::get_message_summaries(long *count)

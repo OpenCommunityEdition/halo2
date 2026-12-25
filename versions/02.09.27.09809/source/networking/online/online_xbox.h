@@ -234,7 +234,11 @@ struct _XONLINE_ACCEPTED_GAMEINVITE
 {
 	_XONLINE_FRIEND InvitingFriend;
 	s_xuid xuidAcceptedFriend;
+#ifdef _XBOX
 	s_file_time InviteAcceptTime;
+#else
+	unsigned __int64 InviteAcceptTime;
+#endif
 	s_xuid xuidLogonUsers[XONLINE_MAX_LOGON_USERS];
 };
 

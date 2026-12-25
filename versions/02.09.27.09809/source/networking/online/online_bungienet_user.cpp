@@ -119,7 +119,11 @@ void bungienet_user_begin_download(
 		controller_index != k_no_controller;
 		controller_index = user_interface_controller_get_next_controller(controller_index))
 	{
+#ifdef _XBOX
 		long logon_result = logged_on_users[controller_index].hr;
+#else
+		long logon_result = 0;
+#endif
 		if (online_user_is_valid(&logged_on_users[controller_index]) && logon_result >= 0)
 		{
 			if (!online_user_is_guest(&logged_on_users[controller_index]))

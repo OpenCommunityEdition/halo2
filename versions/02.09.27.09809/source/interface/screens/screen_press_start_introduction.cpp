@@ -272,7 +272,9 @@ bool c_screen_press_start_introduction::handle_automation_event(s_event_record *
 							char const *gamertag = "";
 							_XONLINE_USER user;
 							user_interface_controller_get_xbox_live_account(controller, &user);
+#ifdef _XBOX
 							gamertag = user.szGamertag;
+#endif
 							user_interface_set_automation_desired_controller_player_profile(available_controller, "player", gamertag, guest);
 							handled = true;
 						}
@@ -284,7 +286,9 @@ bool c_screen_press_start_introduction::handle_automation_event(s_event_record *
 					bool guest = false;
 					char const *gamertag = "fakeplayer";
 					long master_count = user_interface_controller_get_signed_in_master_live_account_count();
+#ifdef _XBOX
 					gamertag = accounts[master_count].szGamertag;
+#endif
 					user_interface_set_automation_desired_controller_player_profile(available_controller, "player", gamertag, guest);
 				}
 			}

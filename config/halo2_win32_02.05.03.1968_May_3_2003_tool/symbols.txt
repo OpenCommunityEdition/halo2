@@ -10245,3 +10245,4 @@ _k_full_circle = 0x00861CB0 verlet.obj size:0x4
 _k_half_circle = 0x00861CB4 verlet.obj size:0x4
 _k_quarter_circle = 0x00861CB8 verlet.obj size:0x4
 _k_eighth_circle = 0x00861CBC verlet.obj size:0x4
+constant 0x007A1200 lightmaps.obj

@@ -42,4 +42,13 @@ bool simulation_scenario_object_is_placed_globally(s_scenario_object const *scen
 real scenario_object_get_scale(s_scenario_object const *scenario_object);
 void object_placement_restore(long game_state_flags);
 
+#ifdef TAG_BUILD
+void scenario_placement_postprocess_object_names(scenario *scenario, bool for_editing);
+void object_placement_reindex_scenario_datums(e_object_type object_type, long *old_to_new_index_map, long index_count);
+void object_placement_reindex_object_names(long *old_to_new_index_map, long index_count);
+void object_placement_reconnect_to_map(void);
+long object_placement_synchronize_object(long object_index, e_object_type object_type, long scenario_datum_index, bool include_not_automatically_placed);
+void object_placement_synchronize_in_game(short object_type, long scenario_datum_index);
+#endif
+
 #endif // __OBJECT_PLACEMENT_H__

@@ -17,6 +17,7 @@
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
 #include "editor/editor_stubs.h"
+#include "game/cheats.h"
 #include "game/game.h"
 #include "game/game_allegiance.h"
 #include "game/game_time.h"

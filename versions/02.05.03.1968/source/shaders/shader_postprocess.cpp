@@ -625,7 +625,7 @@ static bool shader_postprocess_build_textures(tag_block const *shader_parameters
 			{
 				char const *bitmap_name = NULL;
 				long parameter_index = NONE;
-			s_shader_parameter const *shader_parameter = shader_postprocess_get_parameter_from_shader(shader_parameters, texture->source_parameter_name, NULL);
+				s_shader_parameter const *shader_parameter = shader_postprocess_get_parameter_from_shader(shader_parameters, texture->source_parameter_name, NULL);
 
 				if (shader_parameter && shader_parameter->type == _shader_parameter_type_bitmap && shader_parameter->bitmap.index != NONE)
 				{

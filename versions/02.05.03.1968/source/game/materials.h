@@ -43,9 +43,9 @@ struct s_global_material_definition
 	s_material_physics_properties physics_properties;
 	tag_reference material_physics;               /* s_material_physics_definition */
 	tag_reference breakable_surface;              /* s_breakable_surface_definition */
-	byte unknown48[0x10];
-	tag_reference melee_hit_sound;
-	byte unknown68[0x10];
+	tag_reference sound_sweetener_small;
+	tag_reference sound_sweetener_medium;
+	tag_reference sound_sweetener_large;
 };
 
 /* ---------- prototypes */

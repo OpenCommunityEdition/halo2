@@ -31,6 +31,7 @@
 
 #define HAVOK_TIME_STEP (1.0f/30.0f)
 #define HAVOK_UPDATES_PER_SECOND 30.0f
+#define ENVIRONMENT_MOPP_FIT_TOLERANCE (1.0f / 16.0f)
 
 /* ---------- prototypes */
 
@@ -219,6 +220,24 @@ static void havok_build_environment_mopp()
 {
 	c_environment_shape *environment_shape = new c_environment_shape();
 	match_vassert(THIS_FILE, 294, environment_shape, "havok couldn't create a shape for the global collision bsp");
+
+#ifdef TAG_BUILD
+	{
+		hkMoppFitToleranceRequirements requirements;
+		requirements.setAbsoluteFitToleranceOfTriangles(ENVIRONMENT_MOPP_FIT_TOLERANCE);
+
+		hkMoppCode *mopp_code = hkMoppUtility::buildCode(environment_shape, requirements);
+		match_vassert(THIS_FILE, 303, mopp_code, "havok couldn't create mopp code for global collision bsp");
+
+		scenario *scenario = global_scenario_get();
+		match_vassert(THIS_FILE, 310, scenario->old_structure_physics.count == scenario->structure_bsp_references.count || tag_block_resize(&scenario->old_structure_physics, scenario->structure_bsp_references.count), "couldn't resize scenario structure physics");
+
+		tag_data *mopp_code_data = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->old_structure_physics, global_structure_bsp_index, tag_data);
+		match_vassert(THIS_FILE, 317, tag_data_resize(mopp_code_data, 0) && mopp_code_data_append_mopp_code(mopp_code_data, mopp_code) != NONE, "couldn't write the mopp code data to the structure physics");
+
+		mopp_code->removeReference();
+	}
+#endif
 
 	hkMoppBvTreeShape *mopp_shape = new hkMoppBvTreeShape(environment_shape, mopp_code_data_get_mopp_code(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->old_structure_physics, global_structure_bsp_index, tag_data), 0));
 	match_vassert(THIS_FILE, 325, mopp_shape, "havok couldn't create mopp shape for global collision bsp");

@@ -48,6 +48,9 @@ enum
 class hkMoppCode
 {
 public:
+	void addReference() const;
+	void removeReference();
+
 	int getSize() const
 	{
 		return m_size;
@@ -565,6 +568,32 @@ public:
 protected:
 	int unknown_10;
 	hkMoppCode *m_code;
+};
+
+/* How far the bounds of the tree may be away from the triangles. */
+class hkMoppFitToleranceRequirements :
+	public hkBaseObject
+{
+public:
+	hkMoppFitToleranceRequirements();
+
+	void setAbsoluteFitToleranceOfTriangles(float tolerance);
+	float getAbsoluteFitToleranceOfTriangles() const;
+	hkVector4 getAbsoluteFitToleranceOfAxisAlignedTriangles() const;
+	float getRelativeFitToleranceOfInternalNodes() const;
+	float getAbsoluteFitToleranceOfInternalNodes() const;
+
+protected:
+	hkVector4 m_absoluteFitToleranceOfAxisAlignedTriangles;
+	float m_relativeFitToleranceOfInternalNodes;
+	float m_absoluteFitToleranceOfInternalNodes;
+	float m_absoluteFitToleranceOfTriangles;
+};
+
+class hkMoppUtility
+{
+public:
+	static hkMoppCode *buildCode(hkShapeCollection const *shape_collection, hkMoppFitToleranceRequirements const &requirements);
 };
 
 #endif // __HAVOK_SDK_SHAPES_H__

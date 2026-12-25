@@ -1565,8 +1565,8 @@ real weapon_get_zoom_magnification(long weapon_index, short zoom_level)
 		real maximum = weapon_definition->weapon.zoom_magnification_maximum > 0.0f ? weapon_definition->weapon.zoom_magnification_maximum : 1.0f;
 
 		magnification = power(maximum / minimum, exponent) * minimum;
-		match_assert_valid_real(THIS_FILE, 2759, magnification);
-		match_assert(THIS_FILE, 2760, magnification>0.0f);
+		match_assert_valid_real(THIS_FILE, 2770, magnification);
+		match_assert(THIS_FILE, 2771, magnification>0.0f);
 	}
 
 	return magnification;
@@ -3926,7 +3926,7 @@ static void weapon_barrel_create_projectiles(long weapon_index, short barrel_ind
 				{
 					projectile_definition const *projectile_definition = projectile_definition_get(barrel_definition->projectile.index);
 
-					if (projectile_definition->projectile.initial_velocity > suggested_velocity)
+					if (suggested_velocity < projectile_definition->projectile.initial_velocity)
 					{
 						point_from_line3d(
 							(real_point3d *)&data.translational_velocity,

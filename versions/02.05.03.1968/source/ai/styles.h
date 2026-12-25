@@ -32,15 +32,6 @@ enum
 	k_style_attitude_count
 };
 
-enum
-{
-	_style_subattitude_default = 0,
-	_style_subattitude_normal,
-	_style_subattitude_timid,
-	_style_subattitude_aggressive,
-	k_style_subattitude_count
-};
-
 /* ---------- forward declarations */
 
 struct orders_definition;
@@ -67,6 +58,5 @@ long style_get_by_name(char *style_name);
 
 extern short global_style_status_mapping[k_style_combat_status_count];
 extern char const *global_attitude_names[k_style_attitude_count];
-extern char const *global_subattitude_names[k_style_subattitude_count];
 
 #endif // __STYLES_H__

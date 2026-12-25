@@ -27,14 +27,6 @@ char const *global_attitude_names[k_style_attitude_count] =
 	"Aggressive"
 };
 
-char const *global_subattitude_names[k_style_subattitude_count] =
-{
-	"Default",
-	"Normal",
-	"Timid",
-	"Aggressive"
-};
-
 /* ---------- code */
 
 style_definition *orders_get_style(orders_definition const *orders)

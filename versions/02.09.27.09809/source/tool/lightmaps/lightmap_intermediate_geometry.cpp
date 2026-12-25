@@ -140,7 +140,7 @@ static bool texcoords_match(real_point2d const *texcoord0, real_point2d const *t
 	return fabs(fabs(fraction0.x) - fabs(fraction1.x)) < SHARED_EDGE_TEXCOORD_TOLERANCE && fabs(fabs(fraction0.y) - fabs(fraction1.y)) < SHARED_EDGE_TEXCOORD_TOLERANCE;
 }
 
-static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, long node_index)
+static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, short node_index)
 {
 	while (!TEST_FLAG(node_index, 15))
 	{
@@ -208,9 +208,9 @@ real_linear_rgb_color *c_lightmap_material::get_transmission(real_point2d const 
 
 	real alpha = color.alpha * m_translucent_alpha;
 
-	transmission->red = linear_color.red * m_translucent_color.red * alpha + 1.0f - alpha;
-	transmission->green = linear_color.green * m_translucent_color.green * alpha + 1.0f - alpha;
-	transmission->blue = linear_color.blue * m_translucent_color.blue * alpha + 1.0f - alpha;
+	transmission->red = linear_color.red * m_translucent_color.red * alpha + (1.0f - alpha);
+	transmission->green = linear_color.green * m_translucent_color.green * alpha + (1.0f - alpha);
+	transmission->blue = linear_color.blue * m_translucent_color.blue * alpha + (1.0f - alpha);
 
 	return transmission;
 }

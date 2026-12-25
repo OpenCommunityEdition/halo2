@@ -140,7 +140,7 @@ static bool __cdecl rectangle_upper_bound_compare(void const *a, void const *b, 
 
 static bool __cdecl nu_grid_reference_compare(void const *a, void const *b, void const *data)
 {
-	return *(dword const *)a < *(dword const *)b;
+	return *(long const *)a < *(long const *)b;
 }
 
 static bool __cdecl nu_grid_cell_hash_entry_compare(void const *a, void const *b, void const *data)

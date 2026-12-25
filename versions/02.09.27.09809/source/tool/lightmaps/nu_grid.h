@@ -113,7 +113,7 @@ public:
 private:
 	static long get_bucket_index(long nug_designator)
 	{
-		return (byte)(nug_designator ^ ((nug_designator ^ (nug_designator >> 6)) >> 7));
+		return (nug_designator ^ ((nug_designator ^ (nug_designator >> 6)) >> 7)) & 0xFF;
 	}
 
 	c_lightmap_vector<s_nu_grid_cell_hash_entry> m_buckets[k_nu_grid_cell_hash_bucket_count];

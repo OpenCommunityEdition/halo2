@@ -285,7 +285,9 @@ struct s_shader_definition
 /* What a shader draws with one of the global lighting models. */
 struct s_shader_postprocess_global_lighting_model
 {
-	tag_block unknown00;
+	word lighting_model;
+	word pad;
+	long unknown04[2]; /* 0x04 */
 
 	/* s_shader_postprocess_layer */
 	tag_block layers;

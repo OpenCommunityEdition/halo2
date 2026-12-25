@@ -74,10 +74,21 @@ struct structure_lightmap_lighting_environment
 	real procedural_parameters1[3];
 };
 
+/* A section is lit with triangles of its own, or with the ones of its geometry. */
+enum e_structure_lightmap_section_type
+{
+	_structure_lightmap_section_raw = 0,
+	_structure_lightmap_section_vertex_buffers
+};
+
 struct structure_lightmap_section
 {
 	short type;
-	byte unknown2[0x6]; /* 0x02 */
+	word pad;
+
+	/* of the render model, when it is one of an object */
+	long section_index;
+
 	long bitmap_index;
 	long palette_type;
 	unsigned long *palette_data;
@@ -89,8 +100,19 @@ struct structure_lightmap_section
 
 struct structure_lightmap_section_data
 {
-	byte unknown0[0x28];
-	rasterizer_vertex_buffer unknown28;
+	/* word: three for each triangle; the first ones are the vertices of the geometry */
+	tag_block raw_indices;
+
+	/* real_point2d */
+	tag_block raw_texcoords;
+
+	/* long: the vertices of the geometry that the added ones are copies of */
+	tag_block raw_vertex_map;
+
+	/* unsigned long: compressed vectors */
+	tag_block raw_incident_radiosity;
+
+	byte unknown30[0x18]; /* 0x30 */
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 };

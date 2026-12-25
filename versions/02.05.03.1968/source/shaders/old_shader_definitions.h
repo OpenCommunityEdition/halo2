@@ -101,6 +101,7 @@ enum
 	_shader_environment_alpha_tested_bit = 0,
 	_shader_environment_bump_map_is_specular_mask_bit,
 	_shader_environment_true_atmospheric_fog_bit,
+	_shader_environment_no_bloom_bit,
 	NUMBER_OF_SHADER_ENVIRONMENT_FLAGS
 };
 
@@ -123,6 +124,12 @@ enum
 	_shader_environment_diffuse_rescale_detail_maps_bit = 0,
 	_shader_environment_diffuse_rescale_bump_map_bit,
 	NUMBER_OF_SHADER_ENVIRONMENT_DIFFUSE_FLAGS
+};
+
+/* shader_environment_diffuse_properties.bump_map_flags */
+enum
+{
+	_shader_environment_bump_map_not_anisotropic_bit = 0
 };
 
 enum
@@ -469,7 +476,9 @@ struct shader_environment_diffuse_properties
 	real micro_detail_map_scale;
 	tag_reference micro_detail_map;
 	real_rgb_color material_color;
-	long unused4[3];
+	long unused4[2];
+	word bump_map_flags;
+	word bump_map_pad;
 	real bump_map_scale;
 	tag_reference bump_map;
 	real_vector2d runtime_bump_map_scale;
@@ -514,14 +523,18 @@ struct shader_environment_self_illumination_properties
 	long unused4[6];
 	real map_scale;
 	tag_reference map;
-	long unused5[6];
+	real_rgb_color bloom_color;
+	long unused5[3];
 };
 
 struct shader_environment_specular_properties
 {
 	word flags;
 	short type;
-	long unused1[4];
+	long unused1;
+	real bloom_diffuse;
+	real bloom_specular;
+	long unused4;
 	real brightness;
 	long unused2[5];
 	real_rgb_color view_perpendicular_color;

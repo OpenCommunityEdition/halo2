@@ -55,6 +55,10 @@ void render_layer_begin(long layer);
 void render_layer_draw(void);
 void render_layer_end(void);
 
+/* ---------- globals */
+
+extern long g_valid_part_types_from_render_layer[k_number_of_render_layers];
+
 /* ---------- prototypes, from the map: names of parameters and place may be wrong */
 
 real ceil(real);

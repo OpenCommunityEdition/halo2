@@ -210,7 +210,10 @@ struct light_definition
 	unsigned long flags;
 	light_geometry_parameters geometry;
 	light_color_parameters color;
-	byte unknown78[0x54]; /* 0x78 */
+	byte unknown78[0xC]; /* 0x78 */
+	real bloom_lower_bound;
+	real bloom_upper_bound;
+	byte unknown8C[0x40]; /* 0x8C */
 	light_gel_parameters gel;
 	byte unknownE4[0x60]; /* 0xE4 */
 	real gel_u_animation_period;

@@ -111,13 +111,16 @@ struct geometry_part
 	word strip_length;
 	word first_subpart_index;
 	word subpart_count;
-	byte unknown10[0xC];
+	byte unknown10[0x6];
+	word triangle_count;
+	byte unknown18[0x4];
 	word first_vertex_buffer_index;
 	byte unknown1e[0xA];
 	byte vertex_buffer_count;
 	byte unknown29[3];
 	real_point3d position;
-	byte unknown38[0x14];
+	byte unknown38[0x10];
+	real lod_mipmap_magic_number;
 };
 
 struct geometry_subpart

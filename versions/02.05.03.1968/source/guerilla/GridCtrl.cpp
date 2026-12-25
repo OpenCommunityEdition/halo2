@@ -1599,7 +1599,6 @@ void CGridCtrl::OnDraw(CDC* pDC)
 		maxVisibleCol = VisCellRange.GetMaxCol();
 
 	// draw top-left cells 0..m_nFixedRows-1, 0..m_nFixedCols-1
-	rect.bottom = -1;
 	for (row = 0; row < m_nFixedRows; row++)
 	{
 		rect.top = rect.bottom+1;
@@ -1807,54 +1806,54 @@ BOOL CGridCtrl::RedrawCell(int nRow, int nCol, CDC* pDC /* = NULL */)
 		return FALSE;
 
 	// The cells right of the column are not in their place yet
-	if (m_bDeletingColumn)
-		return bResult;
-
-	if (!pDC)
+	if (!m_bDeletingColumn)
 	{
-		pDC = GetDC();
+		if (!pDC)
+		{
+			pDC = GetDC();
+			if (pDC)
+				bMustReleaseDC = TRUE;
+		}
+
 		if (pDC)
-			bMustReleaseDC = TRUE;
+		{
+			// Redraw cells directly
+			if (nRow < m_nFixedRows || nCol < m_nFixedCols)
+			{
+				CGridCellBase* pCell = GetCell(nRow, nCol);
+				if (pCell)
+					bResult = pCell->Draw(pDC, nRow, nCol, rect, TRUE);
+			}
+			else
+			{
+				CGridCellBase* pCell = GetCell(nRow, nCol);
+				if (pCell)
+					bResult = pCell->Draw(pDC, nRow, nCol, rect, TRUE);
+
+				// Since we have erased the background, we will need to redraw the gridlines
+				CPen pen;
+				pen.CreatePen(PS_SOLID, 0, m_crGridLineColour);
+
+				CPen* pOldPen = (CPen*) pDC->SelectObject(&pen);
+				if (m_nGridLines == GVL_BOTH || m_nGridLines == GVL_HORZ)
+				{
+					pDC->MoveTo(rect.left,    rect.bottom);
+					pDC->LineTo(rect.right + 1, rect.bottom);
+				}
+				if (m_nGridLines == GVL_BOTH || m_nGridLines == GVL_VERT)
+				{
+					pDC->MoveTo(rect.right, rect.top);
+					pDC->LineTo(rect.right, rect.bottom + 1);
+				}
+				pDC->SelectObject(pOldPen);
+			}
+		} else
+			InvalidateRect(rect, FALSE);    // Could not get a DC - invalidate it anyway
+		// and hope that OnPaint manages to get one
+
+		if (bMustReleaseDC)
+			ReleaseDC(pDC);
 	}
-
-	if (pDC)
-	{
-		// Redraw cells directly
-		if (nRow < m_nFixedRows || nCol < m_nFixedCols)
-		{
-			CGridCellBase* pCell = GetCell(nRow, nCol);
-			if (pCell)
-				bResult = pCell->Draw(pDC, nRow, nCol, rect, TRUE);
-		}
-		else
-		{
-			CGridCellBase* pCell = GetCell(nRow, nCol);
-			if (pCell)
-				bResult = pCell->Draw(pDC, nRow, nCol, rect, TRUE);
-
-			// Since we have erased the background, we will need to redraw the gridlines
-			CPen pen;
-			pen.CreatePen(PS_SOLID, 0, m_crGridLineColour);
-
-			CPen* pOldPen = (CPen*) pDC->SelectObject(&pen);
-			if (m_nGridLines == GVL_BOTH || m_nGridLines == GVL_HORZ)
-			{
-				pDC->MoveTo(rect.left,    rect.bottom);
-				pDC->LineTo(rect.right + 1, rect.bottom);
-			}
-			if (m_nGridLines == GVL_BOTH || m_nGridLines == GVL_VERT)
-			{
-				pDC->MoveTo(rect.right, rect.top);
-				pDC->LineTo(rect.right, rect.bottom + 1);
-			}
-			pDC->SelectObject(pOldPen);
-		}
-	} else
-		InvalidateRect(rect, FALSE);    // Could not get a DC - invalidate it anyway
-	// and hope that OnPaint manages to get one
-
-	if (bMustReleaseDC)
-		ReleaseDC(pDC);
 
 	return bResult;
 }
@@ -3134,27 +3133,31 @@ void CGridCtrl::ResetScrollBars()
 // returns the top left point of the cell. Returns FALSE if cell not visible.
 LPCTSTR CGridCtrl::GetCellTipText(int nRow, int nCol)
 {
-	CGridCellBase* pCell = GetCell(nRow, nCol);
-	if (!pCell)
-		return NULL;
+	LPCTSTR szTipText = NULL;
 
-	return pCell->GetTipText();
+	CGridCellBase* pCell = GetCell(nRow, nCol);
+	if (pCell)
+		szTipText = pCell->GetTipText();
+
+	return szTipText;
 }
 
 BOOL CGridCtrl::GetCellTipTextRect(int nRow, int nCol, LPRECT pRect)
 {
-	CGridCellBase* pCell = GetCell(nRow, nCol);
-	if (!pCell)
-		return FALSE;
+	BOOL bResult = FALSE;
 
-	return pCell->GetTipTextRect(pRect);
+	CGridCellBase* pCell = GetCell(nRow, nCol);
+	if (pCell)
+		bResult = pCell->GetTipTextRect(pRect);
+
+	return bResult;
 }
 
 // Shows the title tip of a cell. Returns FALSE if the cell has none.
 BOOL CGridCtrl::DisplayTipText(int nRow, int nCol)
 {
-	BOOL bResult = FALSE;
 	CGridCellBase* pCell = GetCell(nRow, nCol);
+	BOOL bResult = FALSE;
 	if (pCell)
 	{
 		CRect TextRect, CellRect;
@@ -4212,7 +4215,7 @@ int CALLBACK CGridCtrl::pfnCellTextCompare(LPARAM lParam1, LPARAM lParam2, LPARA
 	CGridCellBase* pCell2 = (CGridCellBase*) lParam2;
 	if (!pCell1 || !pCell2) return 0;
 
-	return _tcscmp(pCell1->GetText(), pCell2->GetText());
+	return strcmp(pCell1->GetText(), pCell2->GetText());
 }
 
 int CALLBACK CGridCtrl::pfnCellNumericCompare(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
@@ -5237,39 +5240,36 @@ void CGridCtrl::EnsureVisible(int nRow, int nCol)
 
 	// Move one more if we only see a snall bit of the cell
 	CRect rectCell;
-	if (!GetCellRect(nRow, nCol, rectCell))
+	if (GetCellRect(nRow, nCol, rectCell))
 	{
-		pFocusWnd->SetFocus();
-		return;
-	}
+		GetClientRect(rectWindow);
 
-	GetClientRect(rectWindow);
-
-	// The previous fix was fixed properly by Martin Richter <martin.richter@grutzeck.de>
-	while (rectCell.right > rectWindow.right
-		   && rectCell.left > GetFixedColumnWidth())
-	{
-		SendMessage(WM_HSCROLL, SB_LINERIGHT, 0);
-		if (!GetCellRect(nRow, nCol, rectCell))
+		// The previous fix was fixed properly by Martin Richter <martin.richter@grutzeck.de>
+		while (rectCell.right > rectWindow.right
+			   && rectCell.left > GetFixedColumnWidth())
 		{
-			if (pFocusWnd) pFocusWnd->SetFocus();
-			return;
+			SendMessage(WM_HSCROLL, SB_LINERIGHT, 0);
+			if (!GetCellRect(nRow, nCol, rectCell))
+			{
+				pFocusWnd->SetFocus();
+				return;
+			}
+		}
+
+		while (rectCell.bottom > rectWindow.bottom
+			   && rectCell.top > GetFixedRowHeight())
+		{
+			SendMessage(WM_VSCROLL, SB_LINEDOWN, 0);
+			if (!GetCellRect(nRow, nCol, rectCell))
+			{
+				pFocusWnd->SetFocus();
+				return;
+			}
 		}
 	}
 
-	while (rectCell.bottom > rectWindow.bottom
-		   && rectCell.top > GetFixedRowHeight())
-	{
-		SendMessage(WM_VSCROLL, SB_LINEDOWN, 0);
-		if (!GetCellRect(nRow, nCol, rectCell))
-		{
-			if (pFocusWnd) pFocusWnd->SetFocus();
-			return;
-		}
-	}
-
-	// restore focus to whoever owned it
-	if (pFocusWnd) pFocusWnd->SetFocus();
+	// restore focus
+	pFocusWnd->SetFocus();
 }
 
 BOOL CGridCtrl::IsCellEditable(CCellID &cell) const
@@ -5535,16 +5535,16 @@ void CGridCtrl::OnMouseMove(UINT /*nFlags*/, CPoint point)
 					pCell->OnMouseOver(idCurrentCell.row, idCurrentCell.col,
 									   GetCellRelativePoint(idCurrentCell.row, idCurrentCell.col, point));
 				}
+			}
 
 #ifndef GRIDCONTROL_NO_TITLETIPS
-				// Titletips anyone? anyone?
-				if (m_bTitleTips && idCurrentCell != m_idTitleTipCell)
-				{
-					DisplayTipText(idCurrentCell.row, idCurrentCell.col);
-					m_idTitleTipCell = idCurrentCell;
-				}
-#endif
+			// Titletips anyone? anyone?
+			if (m_bTitleTips && idCurrentCell != m_idTitleTipCell)
+			{
+				DisplayTipText(idCurrentCell.row, idCurrentCell.col);
+				m_idTitleTipCell = idCurrentCell;
 			}
+#endif
 		}
 
 		m_LastMousePoint = point;

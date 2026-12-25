@@ -45,6 +45,11 @@ public:
 		_emitter_property_particle_size
 	};
 
+#ifdef TAG_BUILD
+	static void construct(c_particle_emitter_definition *definition);
+	static bool postprocess(long tag_index, c_particle_emitter_definition *definition, bool for_editing);
+#endif
+
 	c_particle_movement_definition const *get_particle_movement(void) const;
 	void initialize_particle(c_particle_state_list const *particle_states, c_particle *particle, c_particle_system const *system) const;
 	void initialize_particle_simple(c_particle_state_list *particle_states, c_particle *particle, c_particle_system const *system, real_point3d const &position, real_vector3d const &direction) const;
@@ -126,6 +131,18 @@ public:
 		_particle_system_expensive_visibility_bit,
 		k_particle_system_flag_count
 	};
+
+#ifdef TAG_BUILD
+	enum
+	{
+		k_maximum_emitters_per_definition = 8,
+		k_maximum_particle_systems_per_block = 32
+	};
+
+	static bool convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+	static char *format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+	static bool postprocess(long tag_index, c_particle_system_definition *definition, bool for_editing);
+#endif
 
 	enum
 	{

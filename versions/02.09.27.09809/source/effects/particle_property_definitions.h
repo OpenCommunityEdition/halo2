@@ -64,6 +64,22 @@ public:
 		m_function.set_clamp_range_max(range_max);
 	}
 
+	void set_constant(short input_index, short range_input_index, real range_min, real range_max)
+	{
+		set_input_index(input_index);
+		set_range_input_index(range_input_index);
+		m_function.set_function_type(c_function_definition::_function_type_constant);
+		m_function.set_ranged(!realcmp(range_min, range_max));
+		m_function.set_clamp_range_min(range_min);
+		m_function.set_clamp_range_max(range_max);
+	}
+
+	void set_output_modifier(unsigned short output_modifier_type, short output_modifier_input_index)
+	{
+		m_output_modifier_type = output_modifier_type;
+		m_output_modifier_input_index = output_modifier_input_index;
+	}
+
 	void postprocess(bool scalar);
 	long same_for_all_particles(void) const;
 #endif

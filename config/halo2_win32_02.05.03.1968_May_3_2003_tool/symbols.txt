@@ -1460,3 +1460,5 @@ _pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
 ?ai_debug@@3Uai_debug_state@@A = 0x00C1C6A8 ai_debug.obj size:0x8E8BC
 ?global_clump_states@@3PAUclump_state@@A = 0x0082F598 clump.obj size:0x60
 _ai_clump_update_state_section = 0x00830810 clump.obj size:0x5F8
+# intermediate_animation.obj
+_global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4

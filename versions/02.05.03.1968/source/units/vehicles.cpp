@@ -2,7 +2,6 @@
 
 #include "cseries/cseries.h"
 #include "cseries/profile.h"
-#include "animations/animation_channel.h"
 #include "animations/animation_graph_definitions.h"
 #include "animations/animation_navigator.h"
 #include "effects/effects.h"
@@ -70,10 +69,6 @@ enum
 /* ---------- macros */
 
 #define DEGREES_TO_RADIANS(degrees) ((degrees) * 0.0174532925f)
-
-/* ---------- types */
-
-typedef void (*vehicle_animation_channel_callback)(long vehicle_index, render_model_definition const *render_model, c_animation_channel *animation_channel, real scalar_x, real scalar_y, real blend_weight, void *user_data);
 
 /* ---------- prototypes */
 
@@ -1310,6 +1305,7 @@ static void update_alien_scout_physics(long vehicle_index, real steering, powere
 				point_from_line2d((real_point2d *)&desired_alpha, &omega, -15.0f, (real_point2d *)&desired_alpha);
 
 				real const alpha_bonus_scale = 1.0f;
+
 				alpha_bonus.i = SGN(desired_alpha.i * vehicle->unit.throttle.i) * alpha_bonus_scale * fabs(desired_alpha.i);
 				alpha_bonus.j = SGN(desired_alpha.j * vehicle->unit.throttle.j) * alpha_bonus_scale * fabs(desired_alpha.j);
 				applied_alpha.i += maximum_angular_acceleration * vehicle->unit.throttle.i * PIN(1.0f + alpha_bonus.i, 0.3f, 2.5f);

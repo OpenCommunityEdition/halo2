@@ -15,6 +15,7 @@
 #include "ai/actors.h"
 #include "ai/ai.h"
 #include "ai/ai_debug.h"
+#include "ai/ai_hint_constants.h"
 #include "ai/ai_orders.h"
 #include "ai/ai_profile.h"
 #include "ai/ai_script.h"
@@ -428,12 +429,14 @@ void ai_debug_update(void)
 
 			if (unit_index != NONE)
 			{
-				if (object_try_and_get_and_verify_type(unit_index, _object_mask_biped) != NULL)
+				biped_datum *biped = (biped_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_biped);
+
+				if (biped != NULL)
 				{
 					long start_surface_index;
-					long start_sector_index;
-					real_point3d start_point;
 					long start_object_index;
+					real_point3d start_point;
+					long start_sector_index;
 					unsigned long start_bsp_reference;
 
 					biped_find_pathfinding_location(unit_index, &start_surface_index, &start_sector_index, &start_point, &start_object_index, &start_bsp_reference);
@@ -466,17 +469,16 @@ void ai_debug_update(void)
 				ai_profile.meters[_ai_meter_collision_vector].current_count += 1;
 				collision_log_begin_user(THIS_FILE, 512, _collision_user_debugging);
 
-				unsigned long flags =
-					FLAG(_collision_test_front_facing_surfaces_bit) |
-					FLAG(_collision_test_structure_bit) |
-					FLAG(_collision_test_instanced_geometry_bit) |
-					FLAG(_collision_test_objects_bit) |
-					FLAG(_collision_test_ignore_nonpathfindable_objects_bit);
-
 				scale_vector3d(global_down3d, 1000.0f, &collision_vector);
 				collision.object_index = NONE;
 
-				if (collision_test_vector(flags, &camera->position, &collision_vector, NONE, NONE, &collision))
+				if (collision_test_vector(
+						FLAG(_collision_test_front_facing_surfaces_bit) |
+							FLAG(_collision_test_structure_bit) |
+							FLAG(_collision_test_instanced_geometry_bit) |
+							FLAG(_collision_test_objects_bit) |
+							FLAG(_collision_test_ignore_nonpathfindable_objects_bit),
+						&camera->position, &collision_vector, NONE, NONE, &collision))
 				{
 					ai_debug.path_destination_valid = true;
 					ai_point3d_new(&collision.point, collision.object_index, collision.bsp_reference, &ai_debug.path_destination.point);
@@ -519,6 +521,7 @@ void ai_debug_update(void)
 				}
 			}
 
+			match_assert(THIS_FILE, 586, k_hint_type_count < 32);
 			movement.flags = 0xff;
 			movement.jump_height_flags = 0x3f;
 			movement.jump_infinite = true;

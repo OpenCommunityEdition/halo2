@@ -45,8 +45,8 @@ struct s_multiplayer_game_config
 
 void multiplayer_game_hopper_file_build_default(s_multiplayer_game_config *config_file);
 static bool game_hopper_file_build_default_file(c_network_storage_item_interface *interface_item);
-static bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file);
-static void build_hopper_file_reference(s_file_reference *file_reference);
+bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file);
+void build_hopper_file_reference(s_file_reference *file_reference);
 static bool game_hopper_file_build_local_file(c_network_storage_item_interface *interface_item);
 bool multiplayer_game_hopper_file_read_hopper_configuration(e_network_game_hopper hopper_index, c_hopper_configuration *hopper_configuration);
 void multiplayer_game_hopper_file_calculate_hopper_status_for_all_hoppers(void);
@@ -319,7 +319,7 @@ long c_hopper_configuration::get_minimum_team_size(void) const
 {
 	long players = 0;
 
-	match_assert(THIS_FILE, 612, is_valid());
+	match_assert(THIS_FILE, 392, is_valid());
 
 	switch (m_hopper_type)
 	{
@@ -347,7 +347,7 @@ long c_hopper_configuration::get_maximum_team_size(void) const
 {
 	long players = 0;
 
-	match_assert(THIS_FILE, 622, is_valid());
+	match_assert(THIS_FILE, 425, is_valid());
 
 	switch (m_hopper_type)
 	{
@@ -626,11 +626,15 @@ void c_hopper_configuration::build_universal(e_hopper_type hopper_type, s_leader
 	m_status = _hopper_status_none;
 	m_leaderboard_identifier = leaderboard_identifier;
 
+#ifdef TAG_BUILD
+	unicode_string_list_index = tag_load(MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, k_multiplayer_hopper_unicode_string_list, FLAG(_tag_load_without_children_bit));
+#else
 	s_user_interface_tag_globals const *user_interface_tag_globals = user_interface_tag_globals_try_and_get();
 	if (user_interface_tag_globals)
 	{
 		unicode_string_list_index = user_interface_tag_globals->multiplayer_hopper_strings.index;
 	}
+#endif
 
 	if (unicode_string_list_index != NONE)
 	{
@@ -1042,8 +1046,9 @@ static bool game_hopper_file_build_default_file(c_network_storage_item_interface
 	return success;
 }
 
-static bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file)
+bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file)
 {
+#ifdef _XBOX
 	s_file_reference file_reference;
 	{
 		bool success = false;
@@ -1077,14 +1082,19 @@ static bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_confi
 
 		return success;
 	}
+#else
+	return false;
+#endif
 }
 
-static void build_hopper_file_reference(s_file_reference *file_reference)
+void build_hopper_file_reference(s_file_reference *file_reference)
 {
+#ifdef _XBOX
 	match_assert(THIS_FILE, 1465, file_reference);
 
 	file_reference_create_from_path(file_reference, "n:\\", true);
 	file_reference_set_name(file_reference, k_xbox_hopper_filename);
+#endif
 }
 
 static bool game_hopper_file_build_local_file(c_network_storage_item_interface *interface_item)

@@ -1874,9 +1874,10 @@ void tag_blocks_synchronize(tag_block *master_block, tag_block *slave_block)
 		char const *name = (char const *)tag_block_get_element_with_size(master_block, element_index, master_block->definition->current_field_set->element_size);
 		long first_index = element_index;
 		long last_index = element_index;
-		bool add_element = false;
 		bool found = false;
+		bool add_element = false;
 		long slave_index;
+		long delete_index;
 
 		for (slave_index = element_index; slave_index < slave_block->count; slave_index++)
 		{
@@ -1904,7 +1905,7 @@ void tag_blocks_synchronize(tag_block *master_block, tag_block *slave_block)
 			last_index = slave_block->count;
 		}
 
-		for (slave_index = first_index; slave_index != last_index; slave_index++)
+		for (delete_index = first_index; delete_index != last_index; delete_index++)
 		{
 			tag_block_delete_element(slave_block, first_index);
 		}

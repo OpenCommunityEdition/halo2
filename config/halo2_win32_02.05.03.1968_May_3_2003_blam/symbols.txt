@@ -12784,3 +12784,4 @@ _k_quarter_circle = 0x00EF6CDC object_placement.obj size:0x4
 _k_eighth_circle = 0x00EF6CE0 object_placement.obj size:0x4
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
+constant 0x00BFE500 tag_file_index.obj

@@ -120,7 +120,7 @@ struct render_model_section
 struct render_model_section_data
 {
 	geometry_section section;
-	byte unknownb0[0x98];
+	byte unknown110[0x38];
 
 	/* byte: the index in the model of every node the section uses */
 	tag_block node_map;

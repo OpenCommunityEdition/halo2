@@ -132,6 +132,11 @@ short order_dialogue_type_convert(short type);
 void run_entry_script(long ai_index, short order_index);
 short orders_get_by_name(char const *name);
 
+#ifdef TAG_BUILD
+bool ai_verify_order(long order_index, bool report_errors);
+bool ai_verify_trigger(long trigger_index, bool report_errors);
+#endif
+
 /* ---------- globals */
 
 #ifdef TAG_BUILD

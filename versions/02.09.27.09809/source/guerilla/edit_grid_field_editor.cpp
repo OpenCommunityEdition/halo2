@@ -180,7 +180,7 @@ public:
 
 				if (block)
 				{
-					long block_index = tag_field_get_block_index(tag_field, address, false);
+					long block_index = tag_field_get_block_index(tag_field, address);
 
 					new CInPlaceList(grid, list_rectangle, CBS_SIMPLE, IDC_INPLACE_CONTROL, row, column, new block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, true), block_index + 1, first_character);
 				}

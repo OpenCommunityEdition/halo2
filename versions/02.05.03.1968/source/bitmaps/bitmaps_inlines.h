@@ -15,13 +15,9 @@
 
 inline unsigned long real_argb_color_to_pixel32(real_argb_color const *color)
 {
-	real scale = 255.0f;
+	real multiplier = 255.0f;
+	long b, g, r, a;
 	unsigned long result = 0;
-	unsigned long verify;
-	long alpha;
-	long red;
-	long green;
-	long blue;
 
 	match_assert_valid_real_argb_color(BITMAPS_INLINES_H, 99, color);
 
@@ -32,19 +28,19 @@ inline unsigned long real_argb_color_to_pixel32(real_argb_color const *color)
 		fld dword ptr [edx + 4]
 		fld dword ptr [edx + 8]
 		fld dword ptr [edx + 12]
-		fld scale
+		fld multiplier
 		fmul st(4), st
 		fmul st(3), st
 		fmul st(2), st
 		fmulp st(1), st
-		fistp blue
-		fistp green
-		fistp red
-		fistp alpha
-		mov edx, blue
-		mov ebx, green
-		mov ecx, red
-		mov eax, alpha
+		fistp b
+		fistp g
+		fistp r
+		fistp a
+		mov edx, b
+		mov ebx, g
+		mov ecx, r
+		mov eax, a
 		shl ebx, 8
 		shl ecx, 16
 		shl eax, 24
@@ -54,37 +50,41 @@ inline unsigned long real_argb_color_to_pixel32(real_argb_color const *color)
 		mov result, edx
 	}
 
-	/* The same conversion again, with every channel masked. */
-	__asm
 	{
-		mov edx, color
-		fld dword ptr [edx]
-		fld dword ptr [edx + 4]
-		fld dword ptr [edx + 8]
-		fld dword ptr [edx + 12]
-		fld scale
-		fmul st(4), st
-		fmul st(3), st
-		fmul st(2), st
-		fmulp st(1), st
-		fistp verify
-		and verify, UNSIGNED_CHAR_MAX
-		mov edx, verify
-		fistp verify
-		and verify, UNSIGNED_CHAR_MAX
-		shl verify, 8
-		or edx, verify
-		fistp verify
-		and verify, UNSIGNED_CHAR_MAX
-		shl verify, 16
-		or edx, verify
-		fistp verify
-		shl verify, 24
-		or edx, verify
-		mov verify, edx
-	}
+		unsigned long verify;
 
-	match_assert(BITMAPS_INLINES_H, 198, verify == result);
+		/* The same conversion again, with every channel masked. */
+		__asm
+		{
+			mov edx, color
+			fld dword ptr [edx]
+			fld dword ptr [edx + 4]
+			fld dword ptr [edx + 8]
+			fld dword ptr [edx + 12]
+			fld multiplier
+			fmul st(4), st
+			fmul st(3), st
+			fmul st(2), st
+			fmulp st(1), st
+			fistp verify
+			and verify, UNSIGNED_CHAR_MAX
+			mov edx, verify
+			fistp verify
+			and verify, UNSIGNED_CHAR_MAX
+			shl verify, 8
+			or edx, verify
+			fistp verify
+			and verify, UNSIGNED_CHAR_MAX
+			shl verify, 16
+			or edx, verify
+			fistp verify
+			shl verify, 24
+			or edx, verify
+			mov verify, edx
+		}
+
+		match_assert(BITMAPS_INLINES_H, 198, verify == result);
+	}
 
 	return result;
 }

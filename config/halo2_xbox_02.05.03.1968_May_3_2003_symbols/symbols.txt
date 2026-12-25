@@ -2480,7 +2480,7 @@ _rasterizer_transparent_globals = 0x00B2CD78 rasterizer_transparent_geometry.obj
 # rasterizer_globals.obj: sizes, for references into them
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AA4E70 rasterizer_globals.obj size:0x1C8
 ?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AA5038 rasterizer_globals.obj size:0x190
-?global_frame_parameters@@3Urasterizer_frame_begin_parameters@@A = 0x00AA5230 rasterizer_globals.obj size:0x40
+?global_frame_parameters@@3Urasterizer_frame_begin_parameters@@A = 0x00AA5230 rasterizer_globals.obj size:0x30
 # rasterizer_primitive.obj
 ?g_rasterizer_primitives_by_scene_type@c_rasterizer_primitive_list@@0PAV1@A = 0x00B2CC7C rasterizer_primitive.obj size:0x30
 ?swizzle_table@?1??bitmap_swizzle_vector2d@@YAXFFFFQAJ@Z@4QBGB = 0x006FF5D8 rasterizer_swizzle.obj size:0x80
@@ -2714,7 +2714,7 @@ _g_number_of_bytes_allocated = 0x00F973CC user_interface_memory.obj size:0x4
 ?cache_hardware_format_character@@YAXPAUfont_header@@PAUfont_character@@@Z = 0x00064D50 rasterizer_text.obj
 ?flush_hardware_character@@YAXPAUhardware_character@@@Z = 0x00065380 rasterizer_text.obj
 _magic_number = 0x007D0F88 rasterizer_text.obj size:0x2
-?font_drawing_globals@@3Us_font_drawing_globals@@A = 0x00AA5270 draw_string.obj size:0x54
+?font_drawing_globals@@3Us_font_drawing_globals@@A = 0x00AA5270 draw_string.obj size:0x58
 # rasterizer_xbox_active_camouflage.obj
 _local_active_camouflage_visibility_flag = 0x00C8F88C rasterizer_xbox_active_camouflage.obj size:0x1
 _local_active_camouflage_debug_cached_flag = 0x00C8F88D rasterizer_xbox_active_camouflage.obj size:0x1
@@ -4446,3 +4446,4 @@ _ai_clump_consider_object_section = 0x0080F138 clump.obj size:0x5F8
 ?draw_unicode_string_partial@@YAXP6AXPAUparse_string_state@@PAUfont_header@@PAUfont_character@@KKFFFFFFM@ZPATpoint2d@@PBTrectangle2d@@5KKPBGFFM@Z = 0x000639A0 draw_string.obj
 ?character_can_end_word@@YA_NG@Z = 0x00064310 draw_string.obj
 ?character_can_begin_word@@YA_NG@Z = 0x00064350 draw_string.obj
+_text_bounds_globals = 0x00AA5260 draw_string.obj size:0xC

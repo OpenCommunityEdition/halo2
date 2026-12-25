@@ -174,20 +174,18 @@ void draw_string_set_color(real_argb_color const *color)
 
 	font_drawing_globals.current_color = *color;
 
+	real overbright_threshold = 0.68f;
+	bool is_overbright = true;
+
+	is_overbright &= font_drawing_globals.current_color.red > overbright_threshold;
+	is_overbright &= font_drawing_globals.current_color.green > overbright_threshold;
+	is_overbright &= font_drawing_globals.current_color.blue > overbright_threshold;
+
+	if (is_overbright)
 	{
-		real intensity_threshold = 0.68f;
-		bool is_overbright = true;
-
-		is_overbright &= font_drawing_globals.current_color.red > intensity_threshold;
-		is_overbright &= font_drawing_globals.current_color.green > intensity_threshold;
-		is_overbright &= font_drawing_globals.current_color.blue > intensity_threshold;
-
-		if (is_overbright)
-		{
-			font_drawing_globals.current_color.red *= intensity_threshold;
-			font_drawing_globals.current_color.green *= intensity_threshold;
-			font_drawing_globals.current_color.blue *= intensity_threshold;
-		}
+		font_drawing_globals.current_color.red *= overbright_threshold;
+		font_drawing_globals.current_color.green *= overbright_threshold;
+		font_drawing_globals.current_color.blue *= overbright_threshold;
 	}
 }
 
@@ -502,10 +500,10 @@ static short parse_unicode_string(parse_string_state *state)
 
 		default:
 			{
-				short next_index = state->string_index;
-				wchar_t next_character = state->string[next_index];
+				short next_string_index = state->string_index;
+				wchar_t next_character = state->string[next_string_index];
 
-				next_index++;
+				next_string_index++;
 
 				if (character >= k_first_unicode_private_font_icon && character <= k_last_unicode_private_font_icon)
 				{
@@ -633,28 +631,28 @@ static void draw_unicode_string_partial(draw_character_proc draw_character, poin
 					short width = character->bitmap_width;
 					short height = character->bitmap_height;
 					short kerning_offset = (short)real_to_long_chop(font_get_kerning_pair_offset(parse_state.font_header, parse_state.previous_character.character, parse_state.character.character) * scale);
-					short x = kerning_offset + cursor->x;
-					short y = cursor->y - real_to_long_chop(character->bitmap_origin_y * scale);
+					short screen_x = kerning_offset + cursor->x;
+					short screen_y = cursor->y - real_to_long_chop(character->bitmap_origin_y * scale);
 
-					if (x + width > clip_right)
+					if (screen_x + width > clip_right)
 					{
-						width = clip_right - x;
+						width = clip_right - screen_x;
 					}
-					if (x < clip_left)
+					if (screen_x < clip_left)
 					{
-						source_dx = clip_left - x;
-						x = clip_left;
+						source_dx = clip_left - screen_x;
+						screen_x = clip_left;
 						width -= source_dx;
 					}
 
-					if (y + height > clip_bottom)
+					if (screen_y + height > clip_bottom)
 					{
-						height = clip_bottom - y;
+						height = clip_bottom - screen_y;
 					}
-					if (y < clip_top)
+					if (screen_y < clip_top)
 					{
-						source_dy = clip_top - y;
-						y = clip_top;
+						source_dy = clip_top - screen_y;
+						screen_y = clip_top;
 						height -= source_dy;
 					}
 
@@ -676,7 +674,7 @@ static void draw_unicode_string_partial(draw_character_proc draw_character, poin
 							character_color = real_argb_color_to_pixel32(&real_color);
 						}
 
-						draw_character(&parse_state, parse_state.font_header, character, character_color, shadow_color, x, y, source_dx, source_dy, width, height, scale);
+						draw_character(&parse_state, parse_state.font_header, character, character_color, shadow_color, screen_x, screen_y, source_dx, source_dy, width, height, scale);
 					}
 
 					cursor->x += real_to_long_chop(character->character_width * scale);
@@ -705,8 +703,7 @@ void string_to_unicode_string(char const *string, wchar_t *buffer, long buffer_s
 
 	match_assert(THIS_FILE, 933, buffer_size > 0);
 
-	count = 0;
-	for (src = string; *src; src++)
+	for (src = string, count = 0; *src; src++)
 	{
 		byte c = *src;
 		utf32 character = { 0 };

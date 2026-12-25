@@ -12,7 +12,6 @@
 struct dead_camera
 {
 	real_point3d position;
-	real_point3d falling_camera_position;
 	real_euler_angles2d orientation;
 	real distance;
 	real field_of_view;
@@ -21,8 +20,6 @@ struct dead_camera
 	long current_player_index;
 	long unit_index;
 	real switch_timer;
-	byte falling_ticks;
-	char user_index;
 };
 
 /* ---------- forward declarations */

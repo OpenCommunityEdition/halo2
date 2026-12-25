@@ -106,16 +106,13 @@ struct s_player_shot_info
 struct player_datum
 {
 	short identifier;
-	word flags;
-	s_player_identifier player_identifier;
-	long left_game_time;
-	s_machine_identifier machine_identifier;
 	short machine_index;
 	short machine_user_index;
-	e_controller_index machine_controller_index;
-	e_controller_index controller_index;
+	char machine_controller_index;
+	char controller_index;
 	short user_index;
-	short cluster_index;
+	short team_index;
+	byte unknownC[0x10];
 	long unit_index;
 	long dead_unit_index;
 	long failed_teleport_unit_index;

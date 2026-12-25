@@ -111,6 +111,7 @@ void attract_mode_reset_timer(void)
 
 char *attract_mode_get_localized_movie_path(short movie)
 {
+#ifdef _XBOX
 	char const *language_names[NUMBER_OF_SUPPORTED_LANGUAGES] =
 	{
 		"_de",
@@ -195,6 +196,7 @@ char *attract_mode_get_localized_movie_path(short movie)
 			break;
 		}
 	}
+#endif
 
 	return localized_movie_path;
 }

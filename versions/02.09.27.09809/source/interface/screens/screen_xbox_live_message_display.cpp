@@ -32,7 +32,7 @@
 #include "networking/online/voice_xbox.h"
 #include "tag_files/string_ids.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 
@@ -684,10 +684,12 @@ void c_screen_xbox_live_message_display::update_details_task()
 					&requires_download,
 					&bytes_retrieved))
 				{
+#ifdef _XBOX
 					if (m_message_language != XGetLanguage())
 					{
 						error(_error_silent, "received a message in a foreign language, huzzah");
 					}
+#endif
 				}
 				else
 				{

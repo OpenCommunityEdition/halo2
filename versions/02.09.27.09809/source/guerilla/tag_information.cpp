@@ -330,9 +330,13 @@ void field_information::parse(file_parser *parser, void *field_address)
 		break;
 	}
 	case _field_old_string_id:
-		parser->get_string(((c_old_string_id *)field_address)->m_string, 27, FIELD_DELIMITER);
-		((c_old_string_id *)field_address)->rebuild();
+	{
+		char string[128];
+
+		parser->get_string(string, 127, FIELD_DELIMITER);
+		((c_old_string_id *)field_address)->set_string(string);
 		break;
+	}
 	case _field_char_integer:
 	case _field_byte_flags:
 		parser->get_char_integer((char *)field_address, FIELD_DELIMITER);

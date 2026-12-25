@@ -98,7 +98,7 @@ char *format_block_element_name(long tag_index, tag_block const *block, long ele
 
 	if (block->definition->format_block)
 	{
-		block->definition->format_block(tag_index, (tag_block *)block, element_index, string);
+		block->definition->format_block(tag_index, (tag_block *)block, element_index, string, sizeof(string));
 		csstrnzcpy(buffer, string, buffer_size);
 		return buffer;
 	}
@@ -107,7 +107,7 @@ char *format_block_element_name(long tag_index, tag_block const *block, long ele
 
 	if (!formatter.format())
 	{
-		format_tag_block_element(tag_index, (tag_block *)block, element_index, string);
+		format_tag_block_element(tag_index, (tag_block *)block, element_index, string, sizeof(string));
 		csstrnzcpy(buffer, string, buffer_size);
 	}
 

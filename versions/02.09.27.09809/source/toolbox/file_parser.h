@@ -6,8 +6,7 @@
 
 enum
 {
-	MAXIMUM_FILE_PARSER_STRING_LENGTH = 2048,
-	MAXIMUM_FILE_PARSER_NUMBER_LENGTH = 31
+	MAXIMUM_FILE_PARSER_NUMBER_LENGTH = 32
 };
 
 /* ---------- classes */
@@ -16,7 +15,7 @@ enum
 class file_parser
 {
 public:
-	file_parser(char *file_data);
+	file_parser(char *file_data, unsigned long file_size, char const *line_delimiters);
 
 	bool try_to_advance_line(void);
 	void advance_line(void);
@@ -65,14 +64,17 @@ private:
 	bool current_version;
 	bool end_of_line;
 	char *data;
+	char *data_start;
+	unsigned long data_size;
 	char *line;
+	char const *line_delimiters;
 };
 
 /* Remembers whether the last number was one. */
 class validating_file_parser : public file_parser
 {
 public:
-	validating_file_parser(char *file_data);
+	validating_file_parser(char *file_data, unsigned long file_size, char const *line_delimiters);
 
 	bool last_field_valid(void) const
 	{
@@ -94,7 +96,7 @@ private:
 class safe_file_parser : public file_parser
 {
 public:
-	safe_file_parser(char *file_data);
+	safe_file_parser(char *file_data, unsigned long file_size, char const *line_delimiters);
 
 protected:
 	virtual void verify_tag(char *string);

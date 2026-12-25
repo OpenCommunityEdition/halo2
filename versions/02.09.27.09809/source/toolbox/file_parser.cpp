@@ -11,13 +11,16 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\toolbox\\file_parser.cpp"
+#define THIS_FILE "\\halo2\\source\\toolbox\\file_parser.cpp"
 
 /* ---------- code */
 
-file_parser::file_parser(char *file_data)
+file_parser::file_parser(char *file_data, unsigned long file_size, char const *line_delimiters) :
+	line_delimiters(line_delimiters)
 {
 	data = file_data;
+	data_start = file_data;
+	data_size = file_size;
 	line = NULL;
 	error = false;
 	current_version = false;
@@ -38,11 +41,15 @@ bool file_parser::try_to_advance_line(void)
 			data++;
 		}
 
-		if (*data)
+		if ((unsigned long)(data - data_start) >= data_size)
+		{
+			error = true;
+		}
+		else if (*data)
 		{
 			line = data;
 
-			while (*data && *data != '\n' && *data != '\r')
+			while (*data && !strchr(line_delimiters, *data))
 			{
 				data++;
 			}
@@ -52,7 +59,7 @@ bool file_parser::try_to_advance_line(void)
 				*data = 0;
 				data++;
 
-				while (*data == '\n' || *data == '\r')
+				while (*data && strchr(line_delimiters, *data))
 				{
 					data++;
 				}
@@ -74,7 +81,7 @@ void file_parser::get_string(char *string, short maximum_length, char delimiter)
 			*end = 0;
 		}
 
-		csstrnzcpy(string, line, maximum_length + 1);
+		csstrnzcpy(string, line, maximum_length);
 
 		if (end)
 		{
@@ -89,12 +96,12 @@ void file_parser::get_string(char *string, short maximum_length, char delimiter)
 	}
 	else
 	{
-		csstrnzcpy(string, "", maximum_length + 1);
+		csstrnzcpy(string, "", maximum_length);
 	}
 }
 
-safe_file_parser::safe_file_parser(char *file_data) :
-	file_parser(file_data)
+safe_file_parser::safe_file_parser(char *file_data, unsigned long file_size, char const *line_delimiters) :
+	file_parser(file_data, file_size, line_delimiters)
 {
 }
 
@@ -152,8 +159,8 @@ void safe_file_parser::verify_real(char *string)
 	}
 }
 
-validating_file_parser::validating_file_parser(char *file_data) :
-	file_parser(file_data)
+validating_file_parser::validating_file_parser(char *file_data, unsigned long file_size, char const *line_delimiters) :
+	file_parser(file_data, file_size, line_delimiters)
 {
 }
 
@@ -205,7 +212,7 @@ void file_parser::advance_line(void)
 
 void file_parser::get_tag(unsigned long *tag, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_STRING_LENGTH];
+	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
 	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
 	verify_tag(string);
@@ -219,7 +226,7 @@ void file_parser::get_tag(unsigned long *tag, char delimiter)
 
 void file_parser::get_char_integer(char *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_STRING_LENGTH];
+	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
 	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
 	verify_char_integer(string);
@@ -228,7 +235,7 @@ void file_parser::get_char_integer(char *value, char delimiter)
 
 void file_parser::get_short_integer(short *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_STRING_LENGTH];
+	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
 	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
 	verify_short_integer(string);
@@ -237,7 +244,7 @@ void file_parser::get_short_integer(short *value, char delimiter)
 
 void file_parser::get_long_integer(long *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_STRING_LENGTH];
+	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
 	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
 	verify_long_integer(string);
@@ -246,7 +253,7 @@ void file_parser::get_long_integer(long *value, char delimiter)
 
 void file_parser::get_real(real *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_STRING_LENGTH];
+	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
 	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
 	verify_real(string);

@@ -15,7 +15,7 @@
 
 enum
 {
-	k_oldest_jmi_version = 8208
+	k_newest_unsupported_jmi_version = 8207
 };
 
 /* ---------- code */
@@ -28,7 +28,6 @@ bool bulk_import(char const *jmi_path, bulk_import_proc import)
 	char name[256];
 	char path[256];
 	char data_path[256];
-	c_string_parser parser;
 	unsigned long size;
 	char *text;
 
@@ -38,6 +37,8 @@ bool bulk_import(char const *jmi_path, bulk_import_proc import)
 	csnzprintf(path, sizeof(path), "%s\\%s", directory, name);
 	csnzprintf(data_path, sizeof(data_path), "data\\%s", jmi_path);
 	file_reference_create_from_path(&file, data_path, false);
+
+	c_string_parser parser;
 
 	text = (char *)file_read_into_memory(&file, &size);
 	if (text)
@@ -50,11 +51,7 @@ bool bulk_import(char const *jmi_path, bulk_import_proc import)
 		parsed = parser.get_count("VERSION NUMBER", &version);
 		if (parsed)
 		{
-			if (version < k_oldest_jmi_version)
-			{
-				error(_error_silent, "### ERROR unknown JMI version (%i)", version);
-			}
-			else
+			if (version > k_newest_unsupported_jmi_version)
 			{
 				long object_count;
 
@@ -84,6 +81,18 @@ bool bulk_import(char const *jmi_path, bulk_import_proc import)
 				{
 					error(_error_silent, "### BULK IMPORT ABORTED");
 				}
+				if (success)
+				{
+					success = true;
+				}
+				else
+				{
+					success = false;
+				}
+			}
+			else
+			{
+				error(_error_silent, "### ERROR unknown JMI version (%i)", version);
 			}
 		}
 		match_free(THIS_FILE, 133, text);

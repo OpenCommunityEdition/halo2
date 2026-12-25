@@ -34,8 +34,7 @@ void bulk_import_crates_folder(char **arguments);
 /* of another file, which is not written yet; the name is a guess */
 bool import_model_object_data(bool verbose, char const *model_path, s_model_object_data *object_data);
 
-static long bulk_import_open_tag(char const *data_path, unsigned long group_tag);
-static inline void bulk_import_set_model_references(s_model_definition *model, char const *tag_name);
+static long bulk_import_open_tag(unsigned long group_tag, char const *data_path);
 static bool bulk_import_model(char const *directory, char const *name, char const *message);
 static bool bulk_import_object_of_group(char const *directory, char const *name, char const *message, unsigned long group_tag);
 static bool bulk_import_scenery_object(char const *directory, char const *name, char const *message);
@@ -45,7 +44,7 @@ static bool bulk_import_missing_objects(char const *directory, char const *name,
 
 /* ---------- code */
 
-static long bulk_import_open_tag(char const *data_path, unsigned long group_tag)
+static long bulk_import_open_tag(unsigned long group_tag, char const *data_path)
 {
 	s_file_reference directory;
 	char tag_directory[256];
@@ -59,15 +58,18 @@ static long bulk_import_open_tag(char const *data_path, unsigned long group_tag)
 		{
 			tag_index = tag_new(group_tag, tag_name);
 		}
-		if (tag_index == NONE)
+		if (tag_index != NONE)
+		{
+			if (!tool_can_save_tag(tag_index, false))
+			{
+				error(_error_silent, "### ERROR '%s' is not writable (is it checked out from sourcesafe?)", tag_name);
+				tag_unload(tag_index);
+				tag_index = NONE;
+			}
+		}
+		else
 		{
 			error(_error_silent, "### ERROR unable to open or create '%s'", tag_name);
-		}
-		else if (!tool_can_save_tag(tag_index, false))
-		{
-			error(_error_silent, "### ERROR '%s' is not writable (is it checked out from sourcesafe?)", tag_name);
-			tag_unload(tag_index);
-			tag_index = NONE;
 		}
 	}
 	else
@@ -76,25 +78,6 @@ static long bulk_import_open_tag(char const *data_path, unsigned long group_tag)
 	}
 
 	return tag_index;
-}
-
-static inline void bulk_import_set_model_references(s_model_definition *model, char const *tag_name)
-{
-	if (tag_exists(RENDER_MODEL_DEFINITION_TAG, tag_name))
-	{
-		printf("  ... adding references to render model tag: %s\n", tag_name);
-		tag_reference_set(&model->render_model, RENDER_MODEL_DEFINITION_TAG, tag_name);
-	}
-	if (tag_exists(COLLISION_MODEL_DEFINITION_TAG, tag_name))
-	{
-		printf("  ... adding references to collision model tag: %s\n", tag_name);
-		tag_reference_set(&model->collision_model, COLLISION_MODEL_DEFINITION_TAG, tag_name);
-	}
-	if (tag_exists(PHYSICS_MODEL_DEFINITION_TAG, tag_name))
-	{
-		printf("  ... adding references to physics model tag: %s\n", tag_name);
-		tag_reference_set(&model->physics_model, PHYSICS_MODEL_DEFINITION_TAG, tag_name);
-	}
 }
 
 static bool bulk_import_model(char const *directory, char const *name, char const *message)
@@ -117,7 +100,7 @@ static bool bulk_import_model(char const *directory, char const *name, char cons
 	import_physics_model(arguments);
 	import_model_object_data(false, data_path, &object_data);
 
-	tag_index = bulk_import_open_tag(data_path, MODEL_DEFINITION_TAG);
+	tag_index = bulk_import_open_tag(MODEL_DEFINITION_TAG, data_path);
 	if (tag_index != NONE)
 	{
 		s_model_definition *model;
@@ -128,12 +111,26 @@ static bool bulk_import_model(char const *directory, char const *name, char cons
 		{
 			s_model_object_data *current_model_data;
 
-			bulk_import_set_model_references(model, tag_name);
+			if (tag_exists(RENDER_MODEL_DEFINITION_TAG, tag_name))
+			{
+				printf("  ... adding references to render model tag: %s\n", tag_name);
+				tag_reference_set(&model->render_model, RENDER_MODEL_DEFINITION_TAG, tag_name);
+			}
+			if (tag_exists(COLLISION_MODEL_DEFINITION_TAG, tag_name))
+			{
+				printf("  ... adding references to collision model tag: %s\n", tag_name);
+				tag_reference_set(&model->collision_model, COLLISION_MODEL_DEFINITION_TAG, tag_name);
+			}
+			if (tag_exists(PHYSICS_MODEL_DEFINITION_TAG, tag_name))
+			{
+				printf("  ... adding references to physics model tag: %s\n", tag_name);
+				tag_reference_set(&model->physics_model, PHYSICS_MODEL_DEFINITION_TAG, tag_name);
+			}
 			if (model->model_object_data.count == 0)
 			{
 				tag_block_add_element(&model->model_object_data);
 			}
-			current_model_data = TAG_BLOCK_GET_ELEMENT(&model->model_object_data, 0, s_model_object_data);
+			current_model_data = (s_model_object_data *)tag_block_get_element(&model->model_object_data, 0);
 			match_assert(THIS_FILE, 124, current_model_data);
 			csmemcpy(current_model_data, &object_data, sizeof(object_data));
 		}
@@ -157,7 +154,7 @@ static bool bulk_import_object_of_group(char const *directory, char const *name,
 
 		csnzprintf(data_path, sizeof(data_path), "%s\\%s", directory, name);
 		csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", data_path, name);
-		tag_index = bulk_import_open_tag(data_path, group_tag);
+		tag_index = bulk_import_open_tag(group_tag, data_path);
 		if (tag_index != NONE)
 		{
 			object_definition *object;
@@ -220,7 +217,21 @@ static bool bulk_import_missing_model(char const *directory, char const *name)
 			model = model_definition_get(tag_index);
 			if (model)
 			{
-				bulk_import_set_model_references(model, tag_name);
+				if (tag_exists(RENDER_MODEL_DEFINITION_TAG, tag_name))
+				{
+					printf("  ... adding references to render model tag: %s\n", tag_name);
+					tag_reference_set(&model->render_model, RENDER_MODEL_DEFINITION_TAG, tag_name);
+				}
+				if (tag_exists(COLLISION_MODEL_DEFINITION_TAG, tag_name))
+				{
+					printf("  ... adding references to collision model tag: %s\n", tag_name);
+					tag_reference_set(&model->collision_model, COLLISION_MODEL_DEFINITION_TAG, tag_name);
+				}
+				if (tag_exists(PHYSICS_MODEL_DEFINITION_TAG, tag_name))
+				{
+					printf("  ... adding references to physics model tag: %s\n", tag_name);
+					tag_reference_set(&model->physics_model, PHYSICS_MODEL_DEFINITION_TAG, tag_name);
+				}
 			}
 			if (!tag_save(tag_index))
 			{

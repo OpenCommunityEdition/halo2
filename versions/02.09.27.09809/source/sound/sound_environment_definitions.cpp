@@ -9,7 +9,6 @@
 #ifdef TAG_BUILD
 /* ---------- prototypes */
 
-bool load_gain_and_pitch_fields(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool load_sound_environment_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool sound_environment_block_postprocess(long tag_index, void *element, bool for_editing);
 #endif

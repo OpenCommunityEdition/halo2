@@ -568,6 +568,7 @@ inline long sound_samples_per_second(short sample_rate);
 
 #ifdef TAG_BUILD
 void sound_byte_swap_samples(short compression, void *samples, long size);
+real_decibel tag_convert_to_real_decibel(real gain);
 s_sound_permutation_raw_info *sound_definition_try_and_get_permutation_raw_info(long sound_definition_index, long permutation_info_index, e_language language);
 s_sound_permutation_raw_info *sound_definition_get_permutation_raw_info(long sound_definition_index, long permutation_info_index, e_language language);
 s_sound_permutation_raw_info *sound_definition_get_current_permutation_raw_info(long sound_definition_index, long permutation_info_index);

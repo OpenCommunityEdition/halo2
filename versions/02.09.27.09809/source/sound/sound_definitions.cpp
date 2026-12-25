@@ -773,6 +773,16 @@ static real tag_convert_to_gain_from_decibels(real decibels)
 	return decibels <= k_minimum_sound_gain_db.to_real() ? 0.0f : power_10(decibels / 20.0f);
 }
 
+/* The value is a gain still: convert_gain_and_pitch_fields makes decibels of it. */
+real_decibel tag_convert_to_real_decibel(real gain)
+{
+	real_decibel gain_db;
+
+	gain_db.db = gain;
+
+	return gain_db;
+}
+
 static real tag_convert_to_cents_from_pitch(real pitch)
 {
 	return log(pitch == 0.0f ? 1.0f : pitch) * (k_cents_per_octave / k_ln2_gain);

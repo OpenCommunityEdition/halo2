@@ -84,8 +84,9 @@ void editor_names_preprocess_before_save(void)
 		while (iterator.next())
 		{
 			tag_field_scan_state *parent = iterator.get_parent();
+			tag_block *block = names.block;
 
-			if (iterator.get().field->definition == names.block->definition && parent)
+			if (iterator.get().field->definition == block->definition && parent)
 			{
 				long name_index = tag_field_get_block_index(iterator.get().field, iterator.get().address, false);
 

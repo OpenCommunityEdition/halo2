@@ -2639,7 +2639,7 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 		real const minimum_thrust_decay = 0.005f;
 		real const minimum_thrust_increase = 0.01f;
 		real const maximum_thrust_increase = 0.05f;
-		real desired_thrust = magnitude3d(&vehicle->object.angular_velocity) / DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn_rate);
+		real desired_thrust = square_root(vehicle->object.angular_velocity.i * vehicle->object.angular_velocity.i + vehicle->object.angular_velocity.j * vehicle->object.angular_velocity.j + vehicle->object.angular_velocity.k * vehicle->object.angular_velocity.k) / DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn_rate);
 		real thrust_delta;
 
 		if (desired_thrust > vehicle->vehicle.thrust)

@@ -146,15 +146,14 @@ static void copy_sequence_names(long destination_index, long source_index)
 	bitmap_group *destination_group = bitmap_group_get(destination_index);
 	bitmap_group *source_group = bitmap_group_get(source_index);
 	tag_block *destination_sequences = &destination_group->sequences;
-	tag_block *source_sequences = &source_group->sequences;
 
 	for (short sequence_index = 0; sequence_index < destination_sequences->count; sequence_index++)
 	{
 		bitmap_group_sequence *destination_sequence = TAG_BLOCK_GET_ELEMENT(destination_sequences, sequence_index, bitmap_group_sequence);
 
-		if (sequence_index < source_sequences->count)
+		if (sequence_index < source_group->sequences.count)
 		{
-			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(source_sequences, sequence_index, bitmap_group_sequence);
+			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(&source_group->sequences, sequence_index, bitmap_group_sequence);
 
 			strncpy(destination_sequence->name, source_sequence->name, sizeof(destination_sequence->name) - 1);
 		}
@@ -213,12 +212,12 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 		file_reference_get_name(file, FLAG(_name_filename_bit), name);
 		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
 		sprintf(tag_name, "%s", strchr(data_name, '\\') + 1);
-		group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+		old_group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
 
-		if (group_index == NONE)
+		if (old_group_index == NONE)
 		{
-			old_group_index = NONE;
 			group_index = tag_new(BITMAP_GROUP_TAG, tag_name);
+			old_group_index = NONE;
 			group = bitmap_group_get(group_index);
 			group->type = type;
 			group->usage = _bitmap_group_usage_default;
@@ -231,7 +230,6 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 		else
 		{
 			// the old one stays until its names are copied
-			old_group_index = group_index;
 			tag_rename(old_group_index, "");
 			group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
 			group = bitmap_group_get(group_index);

@@ -91,8 +91,8 @@ static bool import_ascii_file(file_reference *file, void *user_data)
 		if (tag_index != NONE)
 		{
 			string_list_group_header *string_list = (string_list_group_header *)tag_get(STRING_LISTS_GROUP_TAG, tag_index);
-			char *string = NULL;
 			bool in_string = false;
+			char *string = NULL;
 			unsigned long index;
 
 			for (index = 0; index < size; index++)

@@ -129,7 +129,6 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 	tag_group *group = tag_group_get(group_tag);
 	unsigned long file_error = _file_open_ok;
 	unsigned long flags;
-	unsigned long file_size;
 
 	match_assert(THIS_FILE, 119, group);
 
@@ -173,17 +172,21 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 
 		return false;
 	}
-
-	m_tag_is_open = true;
-	m_write_permission = write_permission;
-
-	if (file_get_size(&m_file, &file_size) && m_buffer)
+	else
 	{
-		m_buffer_size = MIN(file_size, k_max_buffer_size);
+		unsigned long file_size;
 
-		if (!file_read_from_position(&m_file, 0, m_buffer_size, true, m_buffer))
+		m_tag_is_open = true;
+		m_write_permission = write_permission;
+
+		if (file_get_size(&m_file, &file_size) && m_buffer)
 		{
-			m_buffer_size = 0;
+			m_buffer_size = MIN(file_size, k_max_buffer_size);
+
+			if (!file_read_from_position(&m_file, 0, m_buffer_size, true, m_buffer))
+			{
+				m_buffer_size = 0;
+			}
 		}
 	}
 
@@ -231,10 +234,7 @@ bool c_single_tag_file::create(unsigned long group_tag, char const *name)
 		header.data_offset = sizeof(header);
 		m_needs_byteswapping = false;
 
-		if (open(group_tag, name, true, false, NULL) && write_header_internal(&header))
-		{
-			success = true;
-		}
+		success = open(group_tag, name, true, false, NULL) && write_header_internal(&header);
 	}
 
 	return success;

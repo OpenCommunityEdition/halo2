@@ -776,6 +776,10 @@ char *tag_name_new(char const *name)
 	return result;
 }
 
+void tag_name_delete(char *name)
+{
+}
+
 void tag_groups_dispose(void)
 {
 	tag_files_sync_dispose();
@@ -928,6 +932,21 @@ void *tag_try_and_get(unsigned long expected_group_tag, long tag_index)
 	return result;
 }
 
+void *tag_try_and_get_unsafe(unsigned long expected_group_tag, long tag_index)
+{
+	tag_instance_datum *instance = (tag_instance_datum *)datum_try_and_get_unsafe(tag_instances, tag_index);
+	void *result = NULL;
+
+	if (instance && !instance->failed_to_load && !instance->loading &&
+		(instance->group_tag == expected_group_tag || instance->parent_group_tags[0] == expected_group_tag ||
+		instance->parent_group_tags[1] == expected_group_tag || expected_group_tag == NONE))
+	{
+		result = instance->root_block.address;
+	}
+
+	return result;
+}
+
 unsigned long tag_get_group_tag(long tag_index)
 {
 	tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
@@ -943,6 +962,13 @@ tag_block *tag_get_root_block(long tag_index)
 }
 
 char const *tag_get_name(long tag_index)
+{
+	tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
+
+	return instance->name;
+}
+
+char const *tag_get_name_safe(long tag_index)
 {
 	tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
 
@@ -1052,9 +1078,14 @@ bool tag_is_orphan(long tag_index)
 {
 	bool result = false;
 
-	if (tag_index != NONE && TEST_FLAG(TAG_INSTANCE_GET(tag_index)->flags, _tag_instance_reloaded_bit))
+	if (tag_index != NONE)
 	{
-		result = true;
+		tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
+
+		if (TEST_FLAG(instance->flags, _tag_instance_reloaded_bit))
+		{
+			result = true;
+		}
 	}
 
 	return result;

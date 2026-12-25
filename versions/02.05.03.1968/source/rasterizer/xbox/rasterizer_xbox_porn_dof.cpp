@@ -133,7 +133,7 @@ static void rasterizer_dof_blur(real amount, long target, long temporary_target,
 	}
 }
 
-void c_filter_pass::build_box_filter(void)
+inline void c_filter_pass::build_box_filter(void)
 {
 	samples[0].weight= 0.25f;
 	samples[0].x= -0.5f;
@@ -149,7 +149,7 @@ void c_filter_pass::build_box_filter(void)
 	samples[3].y= 0.5f;
 }
 
-void c_filter_pass::scale(real scale)
+inline void c_filter_pass::scale(real scale)
 {
 	for (long i= 0; i < NUMBEROF(samples); i++)
 	{

@@ -120,6 +120,11 @@ public:
 		return block_interface->can_edit();
 	}
 
+	tag_block_interface *resolve_block_reference(tag_block_definition const *definition)
+	{
+		return block_interface->resolve_block_reference(definition);
+	}
+
 	long append()
 	{
 		return block_interface->add_element();

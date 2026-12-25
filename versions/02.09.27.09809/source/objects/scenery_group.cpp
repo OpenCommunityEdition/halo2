@@ -9,7 +9,7 @@
 
 /* ---------- globals */
 
-TAG_ENUM(scenery_pathfinding_policy_enum, 2)
+GLOBAL_TAG_ENUM(scenery_pathfinding_policy_enum, 2)
 {
 	"Pathfinding OFF",
 	"Pathfinding ON"

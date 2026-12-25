@@ -26,9 +26,12 @@
 #include "sapien/selection_updater.h"
 #include "sapien/tag_block_interface.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_object_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_field_values.h"
+#include "tag_files/tag_files.h"
 #include "tag_files/tag_group_editing.h"
+#include "tag_files/tag_group_tags.h"
 
 #include <set>
 
@@ -53,9 +56,8 @@ static bool on_scenario_object_editing_flags_update(unsigned long flags, long bi
 
 /* ---------- globals */
 
-extern tag_block_definition scenario_scenery_block;
-extern tag_block_definition scenario_scenery_palette_block;
 extern tag_block_definition scenario_decorator_set_palette_entry_block;
+extern enum_definition scenery_pathfinding_policy_enum;
 
 static char const *scenario_object_editing_flags_strings[] =
 {
@@ -241,11 +243,11 @@ public:
 
 			if (definition->object.model.index != NONE)
 			{
-				model_definition const *model = model_definition_get(definition->object.model.index);
+				s_model_definition const *model = model_definition_get(definition->object.model.index);
 
 				for (long variant_index = 0; variant_index < model->variants.count; variant_index++)
 				{
-					string_id name = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, model_variant)->name;
+					string_id name = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant)->name;
 
 					add_item(menu, name, string_id_get_string_const(name));
 				}
@@ -852,7 +854,7 @@ public:
 
 					for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
 					{
-						long palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_index;
+						long palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
 
 						if (IN_RANGE(palette_index, 0, palette_count - 1))
 						{
@@ -866,7 +868,7 @@ public:
 
 						if (scenery_index != NONE)
 						{
-							long scenery_policy = scenery_definition_get(scenery_index)->scenery.pathfinding_policy;
+							long scenery_policy = ((scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index))->scenery.pathfinding_policy;
 
 							if (policy == NONE)
 							{

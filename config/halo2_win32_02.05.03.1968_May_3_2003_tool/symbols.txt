@@ -8896,3 +8896,54 @@ _point_physics_block = 0x007EC628 point_physics.obj size:0x30
 # physics_definitions.obj
 _physics_block = 0x007F37B0 physics_definitions.obj size:0x30
 ?physics_group@@3Utag_group@@A = 0x007F37E0 physics_definitions.obj size:0x60
+# structure_build_subclusters.obj
+_k_2pi = 0x006F25EC structure_build_subclusters.obj size:0x4
+_k_pi = 0x006F25F0 structure_build_subclusters.obj size:0x4
+_k_half_pi = 0x006F25F4 structure_build_subclusters.obj size:0x4
+_k_quarter_pi = 0x006F25F8 structure_build_subclusters.obj size:0x4
+_k_one_over_root2 = 0x006F25FC structure_build_subclusters.obj size:0x4
+_k_cosine30 = 0x006F2600 structure_build_subclusters.obj size:0x4
+_k_sine30 = 0x006F2604 structure_build_subclusters.obj size:0x4
+_k_cosine45 = 0x00861858 structure_build_subclusters.obj size:0x4
+_k_sine45 = 0x0086185C structure_build_subclusters.obj size:0x4
+_k_cosine60 = 0x00861860 structure_build_subclusters.obj size:0x4
+_k_sine60 = 0x00861864 structure_build_subclusters.obj size:0x4
+_k_full_circle = 0x00861868 structure_build_subclusters.obj size:0x4
+_k_half_circle = 0x0086186C structure_build_subclusters.obj size:0x4
+_k_quarter_circle = 0x00861870 structure_build_subclusters.obj size:0x4
+_k_eighth_circle = 0x00861874 structure_build_subclusters.obj size:0x4
+
+# structure_build_render_bsp.obj
+_k_2pi = 0x006F207C structure_build_render_bsp.obj size:0x4
+_k_pi = 0x006F2080 structure_build_render_bsp.obj size:0x4
+_k_half_pi = 0x006F2084 structure_build_render_bsp.obj size:0x4
+_k_quarter_pi = 0x006F2088 structure_build_render_bsp.obj size:0x4
+_k_one_over_root2 = 0x006F208C structure_build_render_bsp.obj size:0x4
+_k_cosine30 = 0x006F2090 structure_build_render_bsp.obj size:0x4
+_k_sine30 = 0x006F2094 structure_build_render_bsp.obj size:0x4
+??_7triangle_thrower@@6B@ = 0x006F209C structure_build_render_bsp.obj size:0x10
+_k_cosine45 = 0x00861838 structure_build_render_bsp.obj size:0x4
+_k_sine45 = 0x0086183C structure_build_render_bsp.obj size:0x4
+_k_cosine60 = 0x00861840 structure_build_render_bsp.obj size:0x4
+_k_sine60 = 0x00861844 structure_build_render_bsp.obj size:0x4
+_k_full_circle = 0x00861848 structure_build_render_bsp.obj size:0x4
+_k_half_circle = 0x0086184C structure_build_render_bsp.obj size:0x4
+_k_quarter_circle = 0x00861850 structure_build_render_bsp.obj size:0x4
+_k_eighth_circle = 0x00861854 structure_build_render_bsp.obj size:0x4
+
+# build_audibility.obj
+_k_2pi = 0x006EFBD4 build_audibility.obj size:0x4
+_k_pi = 0x006EFBD8 build_audibility.obj size:0x4
+_k_half_pi = 0x006EFBDC build_audibility.obj size:0x4
+_k_quarter_pi = 0x006EFBE0 build_audibility.obj size:0x4
+_k_one_over_root2 = 0x006EFBE4 build_audibility.obj size:0x4
+_k_cosine30 = 0x006EFBE8 build_audibility.obj size:0x4
+_k_sine30 = 0x006EFBEC build_audibility.obj size:0x4
+_k_cosine45 = 0x00861778 build_audibility.obj size:0x4
+_k_sine45 = 0x0086177C build_audibility.obj size:0x4
+_k_cosine60 = 0x00861780 build_audibility.obj size:0x4
+_k_sine60 = 0x00861784 build_audibility.obj size:0x4
+_k_full_circle = 0x00861788 build_audibility.obj size:0x4
+_k_half_circle = 0x0086178C build_audibility.obj size:0x4
+_k_quarter_circle = 0x00861790 build_audibility.obj size:0x4
+_k_eighth_circle = 0x00861794 build_audibility.obj size:0x4

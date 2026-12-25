@@ -19,7 +19,6 @@ enum
 {
 	k_maximum_machines = 16,
 	k_maximum_files_per_machine = 32,
-	k_maximum_objects_per_map = 2048,
 	k_maximum_dump_files = k_maximum_machines * k_maximum_files_per_machine
 };
 
@@ -317,8 +316,8 @@ static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
 
 					objects[0] = (object_datum const *)data0;
 					objects[1] = (object_datum const *)data1;
-					object_types[0] = objects[0]->object.object_identifier.type;
-					object_types[1] = objects[1]->object.object_identifier.type;
+					object_types[0] = objects[0]->object.object_identifier.get_type();
+					object_types[1] = objects[1]->object.object_identifier.get_type();
 
 					for (long index = 0; index < 2; index++)
 					{

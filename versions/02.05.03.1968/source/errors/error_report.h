@@ -47,6 +47,7 @@ enum e_error_report_generation_flags
 /* ---------- macros */
 
 /* match_report_warning(THIS_FILE, 330)(errors, "overlapping surfaces", "(surfaces %s)", surface_list); */
+#define match_report_silent(file, line) error_report_location(_error_report_type_silent, file, line)
 #define match_report_comment(file, line) error_report_location(_error_report_type_comment, file, line)
 #define match_report_warning(file, line) error_report_location(_error_report_type_warning, file, line)
 #define match_report_error(file, line) error_report_location(_error_report_type_error, file, line)

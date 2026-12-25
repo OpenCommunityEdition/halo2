@@ -126,7 +126,7 @@ public:
 	{
 		if (m_count == m_size)
 		{
-			m_size *= 2;
+			m_size <<= 1;
 			m_elements.resize(m_size);
 		}
 		m_elements[m_count++] = element;
@@ -162,7 +162,9 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 		{
 			long index = stack.top();
 			s_photon *photon = &m_photons[index];
-			real_vector3d vector;
+			real dx;
+			real dy;
+			real dz;
 			real distance_squared;
 
 			stack.pop();
@@ -195,12 +197,14 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 				}
 			}
 
-			vector_from_points3d(find_photons_globals.point, &photon->position, &vector);
-			distance_squared = magnitude_squared3d(&vector);
+			dx = photon->position.x - find_photons_globals.point->x;
+			dy = photon->position.y - find_photons_globals.point->y;
+			dz = photon->position.z - find_photons_globals.point->z;
+			distance_squared = dx * dx + dy * dy + dz * dz;
 
 			if (find_photons_globals.minimum_bounce_count <= photon->bounce_count && find_photons_globals.radius_squared > distance_squared)
 			{
-				real distance_to_surface = dot_product3d(&vector, find_photons_globals.normal);
+				real distance_to_surface = dx * find_photons_globals.normal->i + dy * find_photons_globals.normal->j + dz * find_photons_globals.normal->k;
 
 				if (find_photons_globals.radius_squared > distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + distance_squared)
 				{
@@ -253,16 +257,18 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 
 static short get_largest_axis(real_rectangle3d const *bounds)
 {
-	real width = bounds->x1 - bounds->x0;
-	real height = bounds->y1 - bounds->y0;
-	real depth = bounds->z1 - bounds->z0;
+	real_vector3d size;
 	short axis = _photon_axis_z;
 
-	if (width > height && width > depth)
+	size.i = bounds->x1 - bounds->x0;
+	size.j = bounds->y1 - bounds->y0;
+	size.k = bounds->z1 - bounds->z0;
+
+	if (size.i > size.j && size.i > size.k)
 	{
 		axis = _photon_axis_x;
 	}
-	else if (height > depth)
+	else if (size.j > size.k)
 	{
 		axis = _photon_axis_y;
 	}
@@ -416,7 +422,7 @@ void c_photon_map::balance()
 				real_rgb_color power;
 				real brightness;
 
-				m_photons[index].power.get(&power);
+				photons[index]->power.get(&power);
 				brightness = real_rgb_color_brightness(&power);
 				minimum_brightness = MIN(minimum_brightness, brightness);
 				maximum_brightness = MAX(maximum_brightness, brightness);
@@ -468,7 +474,7 @@ void c_photon_map::balance()
 
 void c_photon_map_group::add_photon(real_point3d const *position, real_euler_angles2d const *direction, real_euler_angles2d const *normal, real_rgb_color const *power, byte bounce_count, long cluster_index)
 {
-	if (m_photon_count + 1 >= m_maximum_photon_count)
+	if (m_maximum_photon_count <= m_photon_count + 1)
 	{
 		error(_error_immediate, "tried to cast more than 900MB of photons... you sick bastard\ntry lowering the number of photons");
 	}
@@ -499,7 +505,7 @@ void c_photon_map_group::balance()
 	progress_new("building photon maps");
 
 	m_extra_photon_map.balance();
-	match_report_comment(THIS_FILE, 866)(global_lightmap_control.error_report, "photon map generation", "extra photon map: %d photons\n", m_extra_photon_map.get_photon_count());
+	match_report_silent(THIS_FILE, 866)(global_lightmap_control.error_report, "photon map generation", "extra photon map: %d photons\n", m_extra_photon_map.get_photon_count());
 
 	for (long cluster_index = 0; cluster_index < photon_map_count; cluster_index++)
 	{
@@ -507,7 +513,7 @@ void c_photon_map_group::balance()
 		if (m_photon_maps[cluster_index])
 		{
 			m_photon_maps[cluster_index]->balance();
-			match_report_comment(THIS_FILE, 874)(global_lightmap_control.error_report, "photon map generation", "cluster %d photon map: %d photons\n", cluster_index, m_photon_maps[cluster_index]->get_photon_count());
+			match_report_silent(THIS_FILE, 874)(global_lightmap_control.error_report, "photon map generation", "cluster %d photon map: %d photons\n", cluster_index, m_photon_maps[cluster_index]->get_photon_count());
 		}
 	}
 
@@ -518,49 +524,50 @@ void c_photon_map_group::balance()
 long c_photon_map_group::collect_photons(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal)
 {
 	long found_count = 0;
-
-	radius /= 1 << (maximum_search_count - 1);
+	real search_radius = radius / (1 << (maximum_search_count - 1));
+	long remaining_search_count = maximum_search_count;
+	long center_cluster_index = cluster_index;
 
 	if (m_found_photons.size() < maximum_photon_count)
 	{
 		m_found_photons.resize(maximum_photon_count);
 	}
 
-	if (cluster_index == NONE)
+	if (center_cluster_index == NONE)
 	{
-		cluster_index = robust_cluster_index_at_point(position);
-		if (cluster_index == NONE)
+		center_cluster_index = robust_cluster_index_at_point(position);
+		if (center_cluster_index == NONE)
 		{
 			return found_count;
 		}
 	}
 
-	while (maximum_search_count != 0)
+	while (remaining_search_count != 0)
 	{
 		short cluster_indices[k_maximum_clusters_per_photon_search];
 		long cluster_count;
 		long index;
 
-		maximum_search_count--;
+		remaining_search_count--;
 		found_count = 0;
-		cluster_count = structure_clusters_in_sphere(cluster_index, position, radius, k_maximum_clusters_per_photon_search, cluster_indices);
+		cluster_count = structure_clusters_in_sphere(center_cluster_index, position, search_radius, k_maximum_clusters_per_photon_search, cluster_indices);
 
 		find_photons_globals.found_photons = &m_found_photons[0];
 		find_photons_globals.maximum_count = maximum_photon_count;
 		find_photons_globals.point = position;
 		find_photons_globals.normal = normal;
-		find_photons_globals.radius = radius;
-		find_photons_globals.radius_squared = radius * radius;
+		find_photons_globals.radius = search_radius;
+		find_photons_globals.radius_squared = search_radius * search_radius;
 		find_photons_globals.minimum_bounce_count = 0;
 
 		m_extra_photon_map.find_photons_non_recursive(1, &found_count);
-		if (cluster_index == NONE)
+		if (center_cluster_index == NONE)
 		{
 			long photon_map_count = m_photon_maps.size();
 
 			for (index = 0; index < photon_map_count; index++)
 			{
-				if (index < m_photon_maps.size() && m_photon_maps[index])
+				if (m_photon_maps.size() > index && m_photon_maps[index])
 				{
 					m_photon_maps[index]->find_photons_non_recursive(1, &found_count);
 				}
@@ -572,7 +579,7 @@ long c_photon_map_group::collect_photons(real radius, long maximum_search_count,
 			{
 				long photon_map_index = cluster_indices[index];
 
-				if (photon_map_index < m_photon_maps.size() && m_photon_maps[photon_map_index])
+				if (m_photon_maps.size() > photon_map_index && m_photon_maps[photon_map_index])
 				{
 					m_photon_maps[photon_map_index]->find_photons_non_recursive(1, &found_count);
 				}
@@ -583,7 +590,7 @@ long c_photon_map_group::collect_photons(real radius, long maximum_search_count,
 		{
 			break;
 		}
-		radius *= 2.0f;
+		search_radius *= 2.0f;
 	}
 
 	return found_count;
@@ -596,7 +603,12 @@ static real estimate_area(long photon_count, real_point3d const *point, s_found_
 
 	for (long photon_index = 0; photon_index < photon_count; photon_index++)
 	{
-		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared3d(&found_photons[photon_index].photon->position, point));
+		s_photon const *photon = found_photons[photon_index].photon;
+		real dx = point->x - photon->position.x;
+		real dy = point->y - photon->position.y;
+		real dz = point->z - photon->position.z;
+
+		maximum_distance_squared = MAX(maximum_distance_squared, dx * dx + dy * dy + dz * dz);
 	}
 
 	return maximum_distance_squared * _pi;
@@ -655,9 +667,11 @@ void c_photon_map_group::incident_radiosity_vector(real radius, long maximum_sea
 	if (found_count > k_minimum_photons_per_incident_vector)
 	{
 		long histogram[k_incident_angle_histogram_size];
+		long histogram_threshold = (long)(found_count * INCIDENT_PHOTON_FRACTION);
 		long histogram_total = 0;
 		long photon_index;
 		long histogram_index;
+		real focus;
 
 		csmemset(histogram, 0, sizeof(histogram));
 
@@ -677,26 +691,26 @@ void c_photon_map_group::incident_radiosity_vector(real radius, long maximum_sea
 			real angle;
 
 			m_found_photons[photon_index].photon->direction.get_vector(&direction);
-			cosine = dot_product3d(&direction, incident_vector);
+			cosine = dot_product3d(incident_vector, &direction);
 			cosine = PIN(cosine, -1.0f, 1.0f);
 			angle = arccosine(cosine);
 			angle = PIN(angle, 0.0f, 0.5f * _pi);
 
-			histogram_index = real_to_long_chop(angle * (1.0f / (0.5f * _pi)) * k_incident_angle_histogram_size);
+			histogram_index = real_to_long_chop(angle / (0.5f * _pi) * k_incident_angle_histogram_size);
 			histogram[PIN(histogram_index, 0, k_incident_angle_histogram_size - 1)]++;
 		}
 
 		for (histogram_index = 0; histogram_index < k_incident_angle_histogram_size; histogram_index++)
 		{
 			histogram_total += histogram[histogram_index];
-			if (histogram_total > (long)(found_count * INCIDENT_PHOTON_FRACTION))
+			if (histogram_total > histogram_threshold)
 			{
 				break;
 			}
 		}
 
-		*intensity = (k_incident_angle_histogram_size - histogram_index) * (1.0f / k_incident_angle_histogram_size);
-		*intensity = PIN(*intensity, 0.0f, 1.0f);
+		focus = (k_incident_angle_histogram_size - histogram_index) * (1.0f / k_incident_angle_histogram_size);
+		*intensity = PIN(focus, 0.0f, 1.0f);
 	}
 }
 

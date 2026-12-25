@@ -40,8 +40,8 @@ public:
 		real pitch = PIN(angles->pitch, -(0.5f * _pi), (0.5f * _pi));
 		real yaw = PIN(angles->yaw, -_pi, _pi);
 
-		m_pitch = (char)(pitch * 127.0f * (1.0f / (0.5f * _pi)));
-		m_yaw = (char)(yaw * 127.0f * (1.0f / _pi));
+		m_pitch = (char)(pitch * 127.0f / (0.5f * _pi));
+		m_yaw = (char)(yaw * 127.0f / _pi);
 	}
 
 	void get(real_euler_angles2d *angles) const
@@ -87,7 +87,7 @@ public:
 		else
 		{
 			int exponent;
-			double scale = frexp(maximum, &exponent) * 256.0 / maximum;
+			real scale = frexp(maximum, &exponent) * 256.0 / maximum;
 
 			m_value = (((((exponent - 128) << 8 | (long)(scale * color->red)) << 8) | (long)(scale * color->green)) << 8) | (long)(scale * color->blue);
 		}
@@ -99,7 +99,9 @@ public:
 
 		if (exponent == 0)
 		{
-			color->red = color->green = color->blue = 0.0f;
+			color->red = 0.0f;
+			color->green = 0.0f;
+			color->blue = 0.0f;
 		}
 		else
 		{

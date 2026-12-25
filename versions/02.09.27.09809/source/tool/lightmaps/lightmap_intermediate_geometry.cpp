@@ -45,7 +45,7 @@
 
 enum
 {
-	MAXIMUM_SURFACES_PER_LIGHTMAP_BSP = 131072,
+	MAXIMUM_SURFACES_PER_COLLISION_BSP = 131072,
 	MAXIMUM_LIGHTMAP_SKIES = 64
 };
 
@@ -133,17 +133,17 @@ static bool texcoords_match(real_point2d const *texcoord0, real_point2d const *t
 	real_point2d fraction0;
 	real_point2d fraction1;
 
-	fraction0.x = texcoord0->x - (long)texcoord0->x;
-	fraction0.y = texcoord0->y - (long)texcoord0->y;
-	fraction1.x = texcoord1->x - (long)texcoord1->x;
-	fraction1.y = texcoord1->y - (long)texcoord1->y;
+	fraction0.x = texcoord0->x - real_to_long_round(texcoord0->x);
+	fraction0.y = texcoord0->y - real_to_long_round(texcoord0->y);
+	fraction1.x = texcoord1->x - real_to_long_round(texcoord1->x);
+	fraction1.y = texcoord1->y - real_to_long_round(texcoord1->y);
 
 	return fabs(fabs(fraction0.x) - fabs(fraction1.x)) < SHARED_EDGE_TEXCOORD_TOLERANCE && fabs(fabs(fraction0.y) - fabs(fraction1.y)) < SHARED_EDGE_TEXCOORD_TOLERANCE;
 }
 
-static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, short node_index)
+static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, long node_index)
 {
-	while (node_index >= 0)
+	while (!TEST_FLAG(node_index, 15))
 	{
 		bsp2d_node const *node = TAG_BLOCK_GET_ELEMENT(bsp2d_nodes, node_index, bsp2d_node const);
 
@@ -155,6 +155,7 @@ static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned l
 
 	if (!lightmap_cluster_is_culled(cluster_index))
 	{
+		match_assert(THIS_FILE, 1615, surface_index>=0 && surface_index<MAXIMUM_SURFACES_PER_COLLISION_BSP);
 		BIT_VECTOR_SET_FLAG(surface_bit_vector, surface_index, false);
 	}
 }
@@ -164,7 +165,7 @@ static void find_checkerboard_sky_surfaces(structure_bsp const *structure_bsp, u
 {
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
 
-	csmemset(surface_bit_vector, NONE, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_LIGHTMAP_BSP) * sizeof(unsigned long));
+	csmemset(surface_bit_vector, NONE, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP) * sizeof(unsigned long));
 	printf("finding checkerboard sky surfaces...");
 	for (long leaf_index = 0; leaf_index < bsp->leaves.count; leaf_index++)
 	{
@@ -613,8 +614,8 @@ void c_lightmap_intermediate_geometry::construct_designators()
 
 	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
-		c_lightmap_intermediate_triangle *triangle = &m_triangles[triangle_index];
 		c_lightmap_mesh_triangle *mesh_triangle = &m_mesh_triangles[triangle_index];
+		c_lightmap_intermediate_triangle *triangle = &m_triangles[triangle_index];
 
 		for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 		{
@@ -736,12 +737,13 @@ void c_lightmap_intermediate_geometry::compute_two_sided_triangles(long first_tr
 
 void c_lightmap_intermediate_geometry::compute_two_sided_triangles()
 {
-	long triangle_count = m_triangles.size();
 	long material_index = NONE - 1;
+	long triangle_count = m_triangles.size();
 	long first_triangle_index = NONE;
+	long triangle_index;
 
 	lightmap_progress_new("computing two-sided triangles");
-	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+	for (triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
 		if (triangle_index % 10u == 0)
 		{
@@ -762,7 +764,7 @@ void c_lightmap_intermediate_geometry::compute_two_sided_triangles()
 
 	if (first_triangle_index != NONE)
 	{
-		compute_two_sided_triangles(first_triangle_index, triangle_count);
+		compute_two_sided_triangles(first_triangle_index, triangle_index);
 	}
 	lightmap_progress_done();
 }
@@ -1100,9 +1102,9 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 	structure_bsp const *structure_bsp = global_structure_bsp_get();
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
 	s_add_part_data data;
-	unsigned long checkerboard_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_LIGHTMAP_BSP)];
-	unsigned long sky_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_LIGHTMAP_BSP)];
-	unsigned long visited_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_LIGHTMAP_BSP)];
+	unsigned long checkerboard_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	unsigned long sky_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	unsigned long visited_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
 	long sky_region_count = 0;
 	long surface_count = bsp->surfaces.count;
 
@@ -1245,7 +1247,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 	}
 }
 
-long c_lightmap_intermediate_geometry::add_vertex(s_add_part_data *data, long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord)
+void c_lightmap_intermediate_geometry::add_vertex(s_add_part_data *data, long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord)
 {
 	if (data->vertex_indices[vertex_index] == NONE)
 	{
@@ -1264,11 +1266,9 @@ long c_lightmap_intermediate_geometry::add_vertex(s_add_part_data *data, long ve
 		m_vertices.push_back(vertex);
 		data->vertex_indices[vertex_index] = intermediate_vertex_index;
 	}
-
-	return data->vertex_indices[vertex_index];
 }
 
-long c_lightmap_intermediate_geometry::add_section_vertex(s_add_part_data *data, long raw_vertex_index)
+void c_lightmap_intermediate_geometry::add_section_vertex(s_add_part_data *data, long raw_vertex_index)
 {
 	if (data->vertex_indices[raw_vertex_index] == NONE)
 	{
@@ -1287,8 +1287,6 @@ long c_lightmap_intermediate_geometry::add_section_vertex(s_add_part_data *data,
 		m_vertices.push_back(vertex);
 		data->vertex_indices[raw_vertex_index] = intermediate_vertex_index;
 	}
-
-	return data->vertex_indices[raw_vertex_index];
 }
 
 void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long strip_index, long raw_vertex_index0, long raw_vertex_index1, long raw_vertex_index2)

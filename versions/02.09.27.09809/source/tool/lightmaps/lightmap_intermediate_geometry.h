@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
@@ -282,8 +283,8 @@ public:
 	bool vertices_match(long vertex_index0, long vertex_index1) const;
 
 private:
-	long add_vertex(s_add_part_data *data, long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
-	long add_section_vertex(s_add_part_data *data, long raw_vertex_index);
+	void add_vertex(s_add_part_data *data, long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
+	void add_section_vertex(s_add_part_data *data, long raw_vertex_index);
 	void add_triangle(s_add_part_data *data, long strip_index, long raw_vertex_index0, long raw_vertex_index1, long raw_vertex_index2);
 	void resolve_non_manifold_edges();
 	void find_shared_edges();

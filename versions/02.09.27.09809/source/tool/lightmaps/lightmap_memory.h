@@ -23,14 +23,6 @@ enum
 	k_lightmap_block_array_elements_per_block = 1 << k_lightmap_block_array_bits
 };
 
-/* ---------- prototypes */
-
-inline void lightmap_out_of_memory()
-{
-	printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
-	exit(-1);
-}
-
 /* ---------- classes */
 
 /* Lets the containers of the standard library use the tracked memory. */
@@ -74,7 +66,8 @@ public:
 
 		if (!result)
 		{
-			lightmap_out_of_memory();
+			printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
+			exit(-1);
 		}
 
 		return result;
@@ -128,7 +121,7 @@ public:
 	}
 };
 
-/* A few elements that need no memory of their own. */
+/* A few elements that need no memory of their own. push_back returns the index of the new element. */
 template<class T, long max_count> class c_lightmap_static_array
 {
 public:
@@ -149,11 +142,12 @@ public:
 		return m_elements[offset];
 	}
 
-	void push_back(T const &element)
+	long push_back(T const &element)
 	{
 		match_assert(LIGHTMAP_MEMORY_FILE, 113, m_element_count<max_count);
 		m_elements[m_element_count] = element;
-		m_element_count++;
+
+		return m_element_count++;
 	}
 
 private:
@@ -229,7 +223,7 @@ public:
 		return m_blocks[block_index][element_index];
 	}
 
-	void push_back(T const &element)
+	long push_back(T const &element)
 	{
 		long block_index = m_element_count >> k_lightmap_block_array_bits;
 		long element_index = m_element_count & (k_lightmap_block_array_elements_per_block - 1);
@@ -240,14 +234,16 @@ public:
 
 			if (!block)
 			{
-				lightmap_out_of_memory();
+				printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
+				exit(-1);
 			}
 			m_blocks.push_back(block);
 			m_block_count++;
 			match_assert(LIGHTMAP_MEMORY_FILE, 291, m_block_count==m_blocks.size());
 		}
 		m_blocks[block_index][element_index] = element;
-		m_element_count++;
+
+		return m_element_count++;
 	}
 
 private:

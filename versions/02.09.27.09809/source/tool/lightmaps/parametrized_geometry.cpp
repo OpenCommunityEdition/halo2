@@ -11,16 +11,20 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "lightmaps\\parametrized_geometry.cpp"
+#define THIS_FILE ".\\lightmaps\\parametrized_geometry.cpp"
 
 /* how much the length of an edge on the texture may differ from its true length */
 #define k_maximum_edge_distortion 0.2f
 #define k_degenerate_edge_distortion 20.0f
+#define k_minimum_edge_length 0.0001f
 
 #define k_minimum_triangle_area 0.0001f
 
 /* a triangle this close to horizontal is laid out along the left vector instead of the up vector */
 #define k_horizontal_triangle_cosine 0.99f
+
+/* vertices lie on a grid that is this much finer than the pixels */
+#define k_vertex_positions_per_pixel 32.0f
 
 /* how many edges of a candidate are in the parameterized geometry already */
 enum
@@ -52,12 +56,82 @@ struct s_triangle_candidate
 
 struct s_parametrize_data
 {
-	std::vector<bool> m_triangles_visited;
+	c_lightmap_vector<bool> m_triangles_visited;
 	std::queue<long> m_triangles_to_visit;
-	std::vector<s_triangle_candidate> m_current_candidates;
+	c_lightmap_vector<s_triangle_candidate> m_current_candidates;
 };
 
 /* ---------- code */
+
+inline void snap_vertex_point(real_point2d *point)
+{
+	point->x = (long)(point->x * k_vertex_positions_per_pixel) * (1.0f / k_vertex_positions_per_pixel);
+	point->y = (long)(point->y * k_vertex_positions_per_pixel) * (1.0f / k_vertex_positions_per_pixel);
+}
+
+/* Moves a point that would be in the same pixel as one of two others to the pixel beside it. */
+static void separate_vertex_points(real_point2d const *ref0, real_point2d *point, real_point2d const *ref1)
+{
+	long point_x = (long)floor(point->x + 0.5f);
+	long point_y = (long)floor(point->y + 0.5f);
+
+	match_assert(THIS_FILE, 1175, ref0);
+
+	long ref0_x = (long)floor(ref0->x + 0.5f);
+	long ref0_y = (long)floor(ref0->y + 0.5f);
+
+	if (point_x == ref0_x && point_y == ref0_y)
+	{
+		real_vector2d vector;
+
+		vector_from_points2d(ref0, point, &vector);
+		if (fabs(vector.i) > fabs(vector.j))
+		{
+			point->x = vector.i > 0.0f ? ref0_x + 1 : ref0_x - 1;
+			point->y = ref0_y;
+		}
+		else
+		{
+			point->x = ref0_x;
+			point->y = vector.j > 0.0f ? ref0_y + 1 : ref0_y - 1;
+		}
+	}
+
+	if (ref1)
+	{
+		long ref1_x = (long)floor(ref1->x + 0.5f);
+		long ref1_y = (long)floor(ref1->y + 0.5f);
+
+		point_x = (long)floor(point->x + 0.5f);
+		point_y = (long)floor(point->y + 0.5f);
+		if (point_x == ref1_x && point_y == ref1_y)
+		{
+			real_vector2d edge;
+			real_vector2d direction;
+			real_vector2d vector;
+
+			/* away from the line between the two others, on the side where the point is */
+			vector_from_points2d(ref0, ref1, &edge);
+			perpendicular2d(&edge, &direction);
+			vector_from_points2d(ref0, point, &vector);
+			if (!(dot_product2d(&vector, &direction) > 0.0f))
+			{
+				negate_vector2d(&direction, &direction);
+			}
+
+			if (fabs(direction.i) > fabs(direction.j))
+			{
+				point->x = direction.i > 0.0f ? ref1_x + 1 : ref1_x - 1;
+				point->y = ref1_y;
+			}
+			else
+			{
+				point->x = ref1_x;
+				point->y = direction.j > 0.0f ? ref1_y + 1 : ref1_y - 1;
+			}
+		}
+	}
+}
 
 inline void c_parameterized_geometry::add_edge_to_intermediate_edge(long intermediate_edge_index, long edge_index)
 {
@@ -80,26 +154,26 @@ void c_parameterized_geometry::prepare(c_lightmap_intermediate_geometry *interme
 {
 	m_intermediate_geometry = intermediate_geometry;
 	m_intermediate_triangle_triangle_indices.resize(intermediate_geometry->m_triangles.size(), NONE);
-	m_intermediate_edge_edge_indices.resize(intermediate_geometry->m_edges.size());
+	m_intermediate_edge_edge_indices.resize(intermediate_geometry->m_edges.size(), c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge>());
 }
 
 void c_parameterized_geometry::parametrize()
 {
 	s_parametrize_data data;
 
-	match_assert(THIS_FILE, 96, m_intermediate_geometry);
-	match_assert(THIS_FILE, 97, m_intermediate_geometry->m_triangles.size()>0);
+	match_assert(THIS_FILE, 98, m_intermediate_geometry);
+	match_assert(THIS_FILE, 99, m_intermediate_geometry->m_triangles.size()>0);
 
-	progress_new("parametrizing geometry");
+	lightmap_progress_new("parametrizing geometry");
 	data.m_triangles_visited.resize(m_intermediate_geometry->m_triangles.size(), false);
 
 	long intermediate_triangle_index = next_unvisited_triangle(&data);
 
 	while (intermediate_triangle_index != NONE)
 	{
-		std::vector<long> unplaced_triangle_indices;
+		c_lightmap_vector<long> unplaced_triangle_indices;
 
-		match_assert(THIS_FILE, 108, data.m_triangles_to_visit.empty());
+		match_assert(THIS_FILE, 110, data.m_triangles_to_visit.empty());
 
 		data.m_triangles_to_visit.push(intermediate_triangle_index);
 		data.m_triangles_visited[intermediate_triangle_index] = true;
@@ -130,8 +204,6 @@ void c_parameterized_geometry::parametrize()
 				apply_candidate(&data.m_current_candidates[0]);
 				append_neighbors(&data, intermediate_triangle_index);
 			}
-
-			validate();
 		}
 
 		long unplaced_triangle_count = unplaced_triangle_indices.size();
@@ -144,15 +216,15 @@ void c_parameterized_geometry::parametrize()
 		intermediate_triangle_index = next_unvisited_triangle(&data);
 	}
 
+	validate();
 	append_invalid_triangles(&data);
 	progress_done();
-
-	match_assert(THIS_FILE, 180, m_triangles.size() == m_intermediate_geometry->m_triangles.size());
 }
 
 void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle_index)
 {
 	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
+	c_lightmap_mesh_triangle const *mesh_triangle = &m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 	bool edge_sides[k_vertices_per_triangle_count] =
 	{
 		TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]),
@@ -171,12 +243,12 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	{
 		c_parameterized_vertex vertex;
 
-		vertex.m_intermediate_vertex_index = intermediate_triangle->m_vertex_indices[0];
+		vertex.m_intermediate_vertex_index = mesh_triangle->m_vertex_indices[0];
 		vertex.m_point = *global_origin2d;
 		vertex_indices[0] = m_vertices.size();
 		m_vertices.push_back(vertex);
 
-		vertex.m_intermediate_vertex_index = intermediate_triangle->m_vertex_indices[1];
+		vertex.m_intermediate_vertex_index = mesh_triangle->m_vertex_indices[1];
 		place_second_vertex(intermediate_triangle_index, &vertex.m_point);
 		vertex_indices[1] = m_vertices.size();
 		m_vertices.push_back(vertex);
@@ -195,10 +267,12 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	}
 
 	{
-		long intermediate_vertex_index = intermediate_triangle->m_vertex_indices[2];
+		long intermediate_vertex_index = mesh_triangle->m_vertex_indices[2];
 		c_parameterized_vertex vertex;
+		real_vector3d normal;
 
-		place_third_vertex(&m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_plane.n, intermediate_triangle_index, vertex_indices[0], vertex_indices[1], intermediate_vertex_index, &vertex.m_point);
+		negate_vector3d(&m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].m_plane.n, &normal);
+		place_third_vertex(&normal, intermediate_triangle_index, vertex_indices[0], vertex_indices[1], intermediate_vertex_index, &vertex.m_point);
 		vertex.m_intermediate_vertex_index = intermediate_vertex_index;
 		vertex_indices[2] = m_vertices.size();
 		m_vertices.push_back(vertex);
@@ -252,7 +326,7 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 
 void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 {
-	match_assert(THIS_FILE, 393, candidate);
+	match_assert(THIS_FILE, 407, candidate);
 
 	if (candidate)
 	{
@@ -275,8 +349,8 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 		{
 			long new_vertex_corner = candidate->vertex_indices[0] == NONE ? 0 : (candidate->vertex_indices[1] == NONE ? 1 : 2);
 
-			match_assert(THIS_FILE, 423, candidate->vertex_indices[new_vertex_corner]==NONE);
-			match_assert(THIS_FILE, 424, candidate->new_intermediate_vertex_index!=NONE);
+			match_assert(THIS_FILE, 437, candidate->vertex_indices[new_vertex_corner]==NONE);
+			match_assert(THIS_FILE, 438, candidate->new_intermediate_vertex_index!=NONE);
 
 			c_parameterized_vertex vertex;
 
@@ -289,7 +363,7 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 			candidate->vertex_indices[new_vertex_corner] = vertex_index;
 		}
 
-		match_assert(THIS_FILE, 435, candidate->vertex_indices[0]!=NONE && candidate->vertex_indices[1]!=NONE && candidate->vertex_indices[2]!=NONE);
+		match_assert(THIS_FILE, 449, candidate->vertex_indices[0]!=NONE && candidate->vertex_indices[1]!=NONE && candidate->vertex_indices[2]!=NONE);
 
 		for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 		{
@@ -312,7 +386,7 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 			}
 		}
 
-		match_assert(THIS_FILE, 460, candidate->edge_indices[0]!=NONE && candidate->edge_indices[1]!=NONE && candidate->edge_indices[2]!=NONE);
+		match_assert(THIS_FILE, 474, candidate->edge_indices[0]!=NONE && candidate->edge_indices[1]!=NONE && candidate->edge_indices[2]!=NONE);
 
 		c_parameterized_triangle triangle;
 
@@ -330,11 +404,11 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 		m_triangles.push_back(triangle);
 		m_intermediate_triangle_triangle_indices[candidate->intermediate_triangle_index] = triangle_index;
 
-		match_assert(THIS_FILE, 481, m_edges[candidate->edge_indices[0]].m_triangle_indices[edge_triangle_sides[0]]==NONE);
+		match_assert(THIS_FILE, 495, m_edges[candidate->edge_indices[0]].m_triangle_indices[edge_triangle_sides[0]]==NONE);
 		m_edges[candidate->edge_indices[0]].m_triangle_indices[edge_triangle_sides[0]] = triangle_index;
-		match_assert(THIS_FILE, 483, m_edges[candidate->edge_indices[1]].m_triangle_indices[edge_triangle_sides[1]]==NONE);
+		match_assert(THIS_FILE, 497, m_edges[candidate->edge_indices[1]].m_triangle_indices[edge_triangle_sides[1]]==NONE);
 		m_edges[candidate->edge_indices[1]].m_triangle_indices[edge_triangle_sides[1]] = triangle_index;
-		match_assert(THIS_FILE, 485, m_edges[candidate->edge_indices[2]].m_triangle_indices[edge_triangle_sides[2]]==NONE);
+		match_assert(THIS_FILE, 499, m_edges[candidate->edge_indices[2]].m_triangle_indices[edge_triangle_sides[2]]==NONE);
 		m_edges[candidate->edge_indices[2]].m_triangle_indices[edge_triangle_sides[2]] = triangle_index;
 	}
 }
@@ -345,7 +419,7 @@ void c_parameterized_geometry::append_invalid_triangles(s_parametrize_data *data
 
 	for (long intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
 	{
-		if (!data->m_triangles_visited[intermediate_triangle_index] && !m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_valid)
+		if (!data->m_triangles_visited[intermediate_triangle_index] && !m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_valid_bit))
 		{
 			c_parameterized_triangle triangle;
 
@@ -374,7 +448,7 @@ void c_parameterized_geometry::append_neighbors(s_parametrize_data *data, long i
 	{
 		long edge_designator = intermediate_triangle->m_edge_designators[side_index];
 
-		match_assert(THIS_FILE, 580, edge_designator!=NONE);
+		match_assert(THIS_FILE, 594, edge_designator!=NONE);
 
 		long neighbor_index = m_intermediate_geometry->other_triangle_index_from_edge(TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator), intermediate_triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator));
 
@@ -389,8 +463,8 @@ void c_parameterized_geometry::append_neighbors(s_parametrize_data *data, long i
 /* Tries every combination of the edges that the three intermediate edges have become so far. */
 void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long intermediate_triangle_index)
 {
-	match_assert(THIS_FILE, 603, intermediate_triangle_index!=NONE);
-	match_assert(THIS_FILE, 604, data->m_current_candidates.empty());
+	match_assert(THIS_FILE, 617, intermediate_triangle_index!=NONE);
+	match_assert(THIS_FILE, 618, data->m_current_candidates.empty());
 
 	if (intermediate_triangle_index != NONE)
 	{
@@ -401,9 +475,9 @@ void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long in
 		intermediate_edge_designators[1] = intermediate_triangle->m_edge_designators[1];
 		intermediate_edge_designators[2] = intermediate_triangle->m_edge_designators[2];
 
-		std::vector<long> const &edge0_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0])];
-		std::vector<long> const &edge1_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1])];
-		std::vector<long> const &edge2_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[2])];
+		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge0_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0])];
+		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge1_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1])];
+		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge2_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[2])];
 		long edge0_count = edge0_indices.size();
 		long edge1_count = edge1_indices.size();
 		long edge2_count = edge2_indices.size();
@@ -442,9 +516,9 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 {
 	bool valid = false;
 
-	match_assert(THIS_FILE, 664, edge_indices);
-	match_assert(THIS_FILE, 665, intermediate_edge_designators);
-	match_assert(THIS_FILE, 666, candidate);
+	match_assert(THIS_FILE, 681, edge_indices);
+	match_assert(THIS_FILE, 682, intermediate_edge_designators);
+	match_assert(THIS_FILE, 683, candidate);
 
 	if (edge_indices[0] != NONE || edge_indices[1] != NONE || edge_indices[2] != NONE)
 	{
@@ -542,7 +616,7 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 			}
 			else
 			{
-				match_assert(THIS_FILE, 797, edge_indices[2]!=NONE);
+				match_assert(THIS_FILE, 814, edge_indices[2]!=NONE);
 
 				bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[2]);
 				c_parameterized_edge const *edge = &m_edges[edge_indices[2]];
@@ -572,7 +646,7 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 	bool valid = true;
 	real_point2d points[k_vertices_per_triangle_count];
 
-	match_assert(THIS_FILE, 840, candidate);
+	match_assert(THIS_FILE, 857, candidate);
 
 	if (candidate->vertex_indices[0] != NONE && candidate->vertex_indices[1] != NONE && candidate->vertex_indices[2] != NONE)
 	{
@@ -592,7 +666,11 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 		long vertex_index1 = candidate->vertex_indices[corner1];
 
 		points[corner1] = m_vertices[vertex_index1].m_point;
-		place_third_vertex(&m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index].m_plane.n, candidate->intermediate_triangle_index, vertex_index0, vertex_index1, candidate->new_intermediate_vertex_index, &candidate->new_vertex_point);
+
+		real_vector3d normal;
+
+		negate_vector3d(&m_intermediate_geometry->m_mesh_triangles[candidate->intermediate_triangle_index].m_plane.n, &normal);
+		place_third_vertex(&normal, candidate->intermediate_triangle_index, vertex_index0, vertex_index1, candidate->new_intermediate_vertex_index, &candidate->new_vertex_point);
 		points[new_vertex_corner] = candidate->new_vertex_point;
 	}
 
@@ -601,10 +679,9 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 	{
 		long intermediate_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index].m_edge_designators[side_index]);
-		real scale = m_intermediate_geometry->get_triangle_lightmap_scale(candidate->intermediate_triangle_index) * global_lightmap_control.luminels_per_world_unit;
-		real length = scale * m_intermediate_geometry->m_edges[intermediate_edge_index].m_length;
+		real length = m_intermediate_geometry->get_triangle_lightmap_resolution_scale(candidate->intermediate_triangle_index) * m_intermediate_geometry->m_edges[intermediate_edge_index].m_length;
 
-		if (length > 0.0f)
+		if (length > k_minimum_edge_length)
 		{
 			double distortion = fabs((distance2d(&points[side_index], &points[(side_index + 1) % k_vertices_per_triangle_count]) - length) / length);
 
@@ -638,29 +715,32 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 /* The first vertex is at the origin. */
 void c_parameterized_geometry::place_second_vertex(long intermediate_triangle_index, real_point2d *point)
 {
-	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
+	c_lightmap_mesh_triangle const *mesh_triangle = &m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
+	real_plane3d triangle_plane;
 	real_plane3d plane;
 	real_point3d line_point;
 	real_vector3d line_vector;
-	real length = m_intermediate_geometry->get_triangle_lightmap_scale(intermediate_triangle_index) * distance3d(&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_position) * global_lightmap_control.luminels_per_world_unit;
+	real length = m_intermediate_geometry->get_triangle_lightmap_resolution_scale(intermediate_triangle_index) * distance3d(&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[1]].m_position);
 
-	if (fabs(dot_product3d(&intermediate_triangle->m_plane.n, global_up3d)) > k_horizontal_triangle_cosine)
+	if (fabs(dot_product3d(&mesh_triangle->m_plane.n, global_up3d)) > k_horizontal_triangle_cosine)
 	{
-		plane3d_from_point_and_normal(&plane, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, global_left3d);
+		plane3d_from_point_and_normal(&plane, &m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, global_left3d);
 	}
 	else
 	{
-		plane3d_from_point_and_normal(&plane, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, global_up3d);
+		plane3d_from_point_and_normal(&plane, &m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, global_up3d);
 	}
 
-	if (line_from_planes3d(&intermediate_triangle->m_plane, &plane, &line_point, &line_vector))
+	negate_vector3d(&mesh_triangle->m_plane.n, &triangle_plane.n);
+	triangle_plane.d = -mesh_triangle->m_plane.d;
+	if (line_from_planes3d(&triangle_plane, &plane, &line_point, &line_vector))
 	{
 		real_matrix4x3 matrix;
 		real_vector3d vector;
 
 		normalize3d(&line_vector);
-		matrix4x3_from_point_and_vectors(&matrix, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, &line_vector, &intermediate_triangle->m_plane.n);
-		matrix4x3_inverse_transform_point(&matrix, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_position, (real_point3d *)&vector);
+		matrix4x3_from_point_and_vectors(&matrix, &m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &line_vector, &triangle_plane.n);
+		matrix4x3_inverse_transform_point(&matrix, &m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[1]].m_position, (real_point3d *)&vector);
 		normalize3d(&vector);
 		scale_vector3d(&vector, length, &vector);
 		set_real_point2d(point, vector.i, vector.j);
@@ -669,6 +749,9 @@ void c_parameterized_geometry::place_second_vertex(long intermediate_triangle_in
 	{
 		set_real_point2d(point, 0.0f, length);
 	}
+
+	snap_vertex_point(point);
+	separate_vertex_points(global_origin2d, point, NULL);
 }
 
 long c_parameterized_geometry::next_unvisited_triangle(s_parametrize_data *data)
@@ -678,13 +761,13 @@ long c_parameterized_geometry::next_unvisited_triangle(s_parametrize_data *data)
 
 	for (intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
 	{
-		if (!data->m_triangles_visited[intermediate_triangle_index])
+		if (!data->m_triangles_visited[intermediate_triangle_index] && m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
 		{
 			break;
 		}
 	}
 
-	progress_update(intermediate_triangle_index, intermediate_triangle_count);
+	lightmap_progress_update(intermediate_triangle_index, intermediate_triangle_count);
 
 	return intermediate_triangle_index == intermediate_triangle_count ? NONE : intermediate_triangle_index;
 }
@@ -723,12 +806,14 @@ void c_parameterized_geometry::place_third_vertex(real_vector3d const *normal, l
 	}
 
 	matrix4x3_inverse_transform_point(&world_matrix, &position, &relative_position);
-	relative_position.x *= m_intermediate_geometry->get_triangle_lightmap_scale(intermediate_triangle_index) * global_lightmap_control.luminels_per_world_unit;
-	relative_position.y *= m_intermediate_geometry->get_triangle_lightmap_scale(intermediate_triangle_index) * global_lightmap_control.luminels_per_world_unit;
+	relative_position.x *= m_intermediate_geometry->get_triangle_lightmap_resolution_scale(intermediate_triangle_index);
+	relative_position.y *= m_intermediate_geometry->get_triangle_lightmap_resolution_scale(intermediate_triangle_index);
 	matrix4x3_transform_point(&texture_matrix, &relative_position, &texture_position);
 
 	point->x = texture_position.x;
 	point->y = texture_position.y;
+	snap_vertex_point(point);
+	separate_vertex_points(&m_vertices[vertex_index0].m_point, point, &m_vertices[vertex_index1].m_point);
 }
 
 /* The vertex in which two edges meet, or NONE. */
@@ -736,8 +821,8 @@ long c_parameterized_geometry::shared_vertex_index(long edge0_index, long edge1_
 {
 	long shared_index = NONE;
 
-	match_assert(THIS_FILE, 1004, edge0_index>=0 && edge0_index<m_edges.size());
-	match_assert(THIS_FILE, 1005, edge1_index>=0 && edge1_index<m_edges.size());
+	match_assert(THIS_FILE, 1027, edge0_index>=0 && edge0_index<m_edges.size());
+	match_assert(THIS_FILE, 1028, edge1_index>=0 && edge1_index<m_edges.size());
 
 	c_parameterized_edge *edge0 = &m_edges[edge0_index];
 	c_parameterized_edge *edge1 = &m_edges[edge1_index];
@@ -746,13 +831,13 @@ long c_parameterized_geometry::shared_vertex_index(long edge0_index, long edge1_
 	{
 		shared_index = MAX(edge0->m_vertex_indices[0], edge0->m_vertex_indices[1]);
 
-		match_assert(THIS_FILE, 1013, edge0->other_vertex_index(shared_index) != edge1->other_vertex_index(shared_index));
+		match_assert(THIS_FILE, 1036, edge0->other_vertex_index(shared_index) != edge1->other_vertex_index(shared_index));
 	}
 	else if (MIN(edge0->m_vertex_indices[0], edge0->m_vertex_indices[1]) == MIN(edge1->m_vertex_indices[0], edge1->m_vertex_indices[1]))
 	{
 		shared_index = MIN(edge0->m_vertex_indices[0], edge0->m_vertex_indices[1]);
 
-		match_assert(THIS_FILE, 1018, edge0->other_vertex_index(shared_index) != edge1->other_vertex_index(shared_index));
+		match_assert(THIS_FILE, 1041, edge0->other_vertex_index(shared_index) != edge1->other_vertex_index(shared_index));
 	}
 
 	return shared_index;
@@ -771,9 +856,9 @@ void c_parameterized_geometry::validate()
 			c_parameterized_edge const *edge = &m_edges[triangle->m_edge_indices[side_index]];
 			long next_vertex_index = (side_index + 1) % k_vertices_per_triangle_count;
 
-			match_assert(THIS_FILE, 1040, edge->m_triangle_indices[0]==triangle_index || edge->m_triangle_indices[1]==triangle_index);
-			match_assert(THIS_FILE, 1041, edge->m_vertex_indices[0]==triangle->m_vertex_indices[side_index] || edge->m_vertex_indices[1]==triangle->m_vertex_indices[side_index]);
-			match_assert(THIS_FILE, 1042, edge->m_vertex_indices[0]==triangle->m_vertex_indices[next_vertex_index] || edge->m_vertex_indices[1]==triangle->m_vertex_indices[next_vertex_index]);
+			match_assert(THIS_FILE, 1063, edge->m_triangle_indices[0]==triangle_index || edge->m_triangle_indices[1]==triangle_index);
+			match_assert(THIS_FILE, 1064, edge->m_vertex_indices[0]==triangle->m_vertex_indices[side_index] || edge->m_vertex_indices[1]==triangle->m_vertex_indices[side_index]);
+			match_assert(THIS_FILE, 1065, edge->m_vertex_indices[0]==triangle->m_vertex_indices[next_vertex_index] || edge->m_vertex_indices[1]==triangle->m_vertex_indices[next_vertex_index]);
 		}
 	}
 }
@@ -790,30 +875,45 @@ real c_parameterized_geometry::vertex_distance(long vertex_index0, long vertex_i
 	return distance;
 }
 
-void c_parameterized_geometry::get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal)
+void c_parameterized_geometry::get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unlit)
 {
-	match_assert(THIS_FILE, 1078, triangle_index>=0 && triangle_index<m_triangles.size());
+	match_assert(THIS_FILE, 1105, triangle_index>=0 && triangle_index<m_triangles.size());
 
 	long intermediate_triangle_index = m_triangles[triangle_index].m_intermediate_triangle_index;
-	match_assert(THIS_FILE, 1081, intermediate_triangle_index>=0 && intermediate_triangle_index<m_intermediate_geometry->m_triangles.size());
+	match_assert(THIS_FILE, 1108, intermediate_triangle_index>=0 && intermediate_triangle_index<m_intermediate_geometry->m_triangles.size());
 
-	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
+	c_lightmap_mesh_triangle const *mesh_triangle = &m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 
-	shade_vector3d(
-		(real_vector3d const *)&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position,
-		(real_vector3d const *)&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_position,
-		(real_vector3d const *)&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[2]].m_position,
-		u,
-		v,
-		(real_vector3d *)position);
-	shade_vector3d(
-		&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_normal,
-		&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_normal,
-		&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[2]].m_normal,
-		u,
-		v,
-		normal);
-	normalize3d(normal);
-	negate_vector3d(&intermediate_triangle->m_plane.n, geometric_normal);
-	normalize3d(geometric_normal);
+	if (mesh_triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit))
+	{
+		*unlit = true;
+	}
+	else
+	{
+		*unlit = false;
+		shade_vector3d(
+			(real_vector3d const *)&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[0]].m_position,
+			(real_vector3d const *)&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[1]].m_position,
+			(real_vector3d const *)&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[2]].m_position,
+			u,
+			v,
+			(real_vector3d *)position);
+		shade_vector3d(
+			&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[0]].m_normal,
+			&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[1]].m_normal,
+			&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[2]].m_normal,
+			u,
+			v,
+			normal);
+		normalize3d(normal);
+		*geometric_normal = mesh_triangle->m_plane.n;
+		normalize3d(geometric_normal);
+
+		if (transform)
+		{
+			matrix4x3_transform_point(transform, position, position);
+			matrix4x3_transform_normal(transform, normal, normal);
+			matrix4x3_transform_normal(transform, geometric_normal, geometric_normal);
+		}
+	}
 }

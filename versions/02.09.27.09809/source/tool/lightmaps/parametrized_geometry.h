@@ -6,14 +6,21 @@
 
 #include "cseries/cseries.h"
 #include "math/real_math.h"
-
-#include <vector>
+#include "tool/lightmaps/lightmap_memory.h"
 
 /* ---------- types */
 
 class c_lightmap_intermediate_geometry;
 struct s_parametrize_data;
 struct s_triangle_candidate;
+
+/* ---------- constants */
+
+enum
+{
+	/* how often an edge of the intermediate geometry can be on the texture: once for the triangle on each side */
+	k_maximum_edges_per_intermediate_edge = 2
+};
 
 /* ---------- classes */
 
@@ -30,8 +37,12 @@ class c_parameterized_edge
 public:
 	c_parameterized_edge()
 	{
+		m_vertex_indices[0] = NONE;
+		m_vertex_indices[1] = NONE;
 		m_triangle_indices[0] = NONE;
 		m_triangle_indices[1] = NONE;
+		m_intermediate_edge_index = NONE;
+		m_length = 0.0f;
 	}
 
 	long other_vertex_index(long vertex_index)
@@ -44,7 +55,7 @@ public:
 		}
 		else
 		{
-			match_assert("..\\..\\source\\tool\\lightmaps\\parametrized_geometry.h", 57, m_vertex_indices[1]==vertex_index);
+			match_assert("..\\..\\source\\tool\\lightmaps\\parametrized_geometry.h", 58, m_vertex_indices[1]==vertex_index);
 			other_vertex_index = m_vertex_indices[0];
 		}
 
@@ -76,7 +87,7 @@ public:
 
 	void prepare(c_lightmap_intermediate_geometry *intermediate_geometry);
 	void parametrize();
-	void get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal);
+	void get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unlit);
 
 private:
 	void place_initial_triangle(long intermediate_triangle_index);
@@ -96,14 +107,14 @@ private:
 
 public:
 	/* for every edge of the intermediate geometry, the edges it became: more than one where the texture is cut */
-	std::vector<std::vector<long> > m_intermediate_edge_edge_indices;
+	c_lightmap_block_array<c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> > m_intermediate_edge_edge_indices;
 
 	/* for every triangle of the intermediate geometry, its index in m_triangles */
-	std::vector<long> m_intermediate_triangle_triangle_indices;
+	c_lightmap_vector<long> m_intermediate_triangle_triangle_indices;
 
-	std::vector<c_parameterized_vertex> m_vertices;
-	std::vector<c_parameterized_edge> m_edges;
-	std::vector<c_parameterized_triangle> m_triangles;
+	c_lightmap_block_array<c_parameterized_vertex> m_vertices;
+	c_lightmap_block_array<c_parameterized_edge> m_edges;
+	c_lightmap_block_array<c_parameterized_triangle> m_triangles;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
 };
 

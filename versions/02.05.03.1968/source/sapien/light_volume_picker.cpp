@@ -907,11 +907,10 @@ unsigned long get_valid_light_volume_type_flags()
 	return flags;
 }
 
-inline unsigned long get_light_volume_type_flags(long type, bool custom_geometry)
+inline unsigned long get_light_volume_type_flags(s_scenario_light const &light)
 {
-	unsigned long flags = light_volume_type_masks[type] & get_valid_light_volume_type_flags();
-
-	flags &= custom_geometry ? NONE : FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | ~FLAG_RANGE(_volume_pick_position, _volume_pick_projection);
+	bool custom_geometry = TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit);
+	unsigned long flags = get_valid_light_volume_type_flags() & light_volume_type_masks[light_get_type(light)] & (custom_geometry ? NONE : FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | ~FLAG_RANGE(_volume_pick_position, _volume_pick_projection));
 
 	return global_light_volume_editing_flags->update_selection_flags(flags);
 }
@@ -1380,7 +1379,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 	target_point = light_get_target_point(light);
 
 	unsigned long selected_flags = FLAG(selected_type);
-	unsigned long flags = get_light_volume_type_flags(light_get_type(light), TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit));
+	unsigned long flags = get_light_volume_type_flags(light);
 	real_argb_color color = TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit) ? *global_real_argb_green : *global_real_argb_aqua;
 
 	if (light_get_type(light) != _light_type_spherical)
@@ -1691,7 +1690,7 @@ long light_volume_picker::hit_test(long object_index, real_point3d const &origin
 	long selected_type = NONE;
 	boost::function<light_volume_attribute_picker *> (&pickers)[NUMBER_OF_VOLUME_PICK_TYPES] = get_pickers();
 	s_scenario_light const *light = (s_scenario_light const *)collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_light_block);
-	unsigned long type_flags = get_light_volume_type_flags(light_get_type(*light), TEST_FLAG(light->light.flags, _scenario_light_custom_geometry_bit));
+	unsigned long type_flags = get_light_volume_type_flags(*light);
 	real_matrix4x3 transform;
 	real_point3d point;
 	long type;

@@ -717,7 +717,7 @@ short sound_definition_find_pitch_range_by_pitch(sound_definition *sound, real p
 	if (range_index == NONE)
 	{
 		short pitch_range_index;
-		real best_ratio = FLT_MAX;
+		real best_range_error = FLT_MAX;
 
 		for (pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
 		{
@@ -742,10 +742,10 @@ short sound_definition_find_pitch_range_by_pitch(sound_definition *sound, real p
 						ratio = range->bend_lower_bound / pitch;
 					}
 
-					if (ratio < best_ratio)
+					if (ratio < best_range_error)
 					{
 						range_index = pitch_range_index;
-						best_ratio = ratio;
+						best_range_error = ratio;
 					}
 				}
 			}

@@ -4,14 +4,6 @@
 
 /* ---------- constants */
 
-enum e_hole_algorithm
-{
-	_lruv_hole_algorithm_age = 0,
-	_lruv_hole_algorithm_fragmentation,
-	_lruv_hole_algorithm_blend,
-	k_number_of_lruv_hole_algorithms
-};
-
 enum
 {
 	_lruv_cache_page_usage_allocated_bit = 0,

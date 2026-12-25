@@ -2914,3 +2914,13 @@ _seconds_per_tick = 0x00716E1C projectiles.obj
 ?projectile_calculate_deceleration_from_distances@@YAMPBUprojectile_definition@@MM@Z = 0x001CD700 projectiles.obj
 ?projectile_collision_test_line@@YA_NJPBTreal_point3d@@PAUcollision_result@@@Z = 0x001CD780 projectiles.obj
 ?projectile_detonate@@YAXJ_NM@Z = 0x001CD990 projectiles.obj
+
+# byte_swapping.obj
+_byte_bs_codes = 0x0081DFD8 byte_swapping.obj size:0x10
+_word_bs_codes = 0x0081DFFC byte_swapping.obj size:0x10
+_long_bs_codes = 0x0081E020 byte_swapping.obj size:0x10
+_int64_bs_codes = 0x0081E044 byte_swapping.obj size:0x10
+?byte_bs_definition@@3Ubyte_swap_definition@@A = 0x0081DFE8 byte_swapping.obj size:0x14
+?word_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E00C byte_swapping.obj size:0x14
+?long_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E030 byte_swapping.obj size:0x14
+?int64_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E054 byte_swapping.obj size:0x14

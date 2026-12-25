@@ -562,58 +562,53 @@ bool c_particle_definition::postprocess(
 	long tag_index,
 	bool for_editing)
 {
-	bool success = true;
-
 	if (!for_editing)
 	{
 		c_particle_definition *definition = (c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index);
 
-		if (definition->m_shader_template.index == NONE)
+		if (definition->m_shader_template.index != NONE)
+		{
+			if (shader_postprocess(tag_index, &definition->m_shader_parameters, definition->m_shader_template.index, 0, &definition->m_postprocess_definition))
+			{
+				/* a particle that is never visible was not meant */
+				c_function_definition &alpha = definition->m_alpha.get_function();
+
+				if (realcmp(alpha.get_clamp_range_min(), 0.0f) && realcmp(alpha.get_clamp_range_max(), 0.0f))
+				{
+					alpha.set_function_type(c_function_definition::_function_type_constant);
+					alpha.set_ranged(false);
+					alpha.set_clamp_range_min(1.0f);
+					alpha.set_clamp_range_max(1.0f);
+				}
+
+				definition->m_alpha.postprocess(true);
+				definition->m_color.postprocess(false);
+				definition->m_frame_index.postprocess(true);
+				definition->m_rotation.postprocess(true);
+				definition->m_scale.postprocess(true);
+				definition->m_used_particle_states = 0;
+				definition->m_unknown_flags = 0;
+				definition->m_used_particle_states |= definition->m_alpha.get_used_particle_states();
+				definition->m_used_particle_states |= definition->m_color.get_used_particle_states();
+				definition->m_used_particle_states |= definition->m_frame_index.get_used_particle_states();
+				definition->m_used_particle_states |= definition->m_rotation.get_used_particle_states();
+				definition->m_used_particle_states |= definition->m_scale.get_used_particle_states();
+				definition->calculate_runtime_sprite();
+				return definition->m_postprocess_definition.count > 0;
+			}
+		}
+		else
 		{
 			error(_error_silent, "###ERROR particle '%s' does not have a shader template", tag_get_name(tag_index));
-			success = false;
-		}
-		else
-		{
-			success = shader_postprocess(tag_index, &definition->m_shader_parameters, definition->m_shader_template.index, 0, &definition->m_postprocess_definition);
 		}
 
-		if (success)
-		{
-			/* a particle that is never visible was not meant */
-			c_function_definition &alpha = definition->m_alpha.get_function();
+		definition->m_used_particle_states = 0;
+		definition->m_unknown_flags = 0;
 
-			if (realcmp(alpha.get_clamp_range_min(), 0.0f) && realcmp(alpha.get_clamp_range_max(), 0.0f))
-			{
-				alpha.set_function_type(c_function_definition::_function_type_constant);
-				alpha.set_ranged(false);
-				alpha.set_clamp_range_min(1.0f);
-				alpha.set_clamp_range_max(1.0f);
-			}
-
-			definition->m_alpha.postprocess(true);
-			definition->m_color.postprocess(false);
-			definition->m_frame_index.postprocess(true);
-			definition->m_rotation.postprocess(true);
-			definition->m_scale.postprocess(true);
-			definition->m_used_particle_states = 0;
-			definition->m_unknown_flags = 0;
-			definition->m_used_particle_states |= definition->m_alpha.get_used_particle_states();
-			definition->m_used_particle_states |= definition->m_color.get_used_particle_states();
-			definition->m_used_particle_states |= definition->m_frame_index.get_used_particle_states();
-			definition->m_used_particle_states |= definition->m_rotation.get_used_particle_states();
-			definition->m_used_particle_states |= definition->m_scale.get_used_particle_states();
-			definition->calculate_runtime_sprite();
-			success = definition->m_postprocess_definition.count > 0;
-		}
-		else
-		{
-			definition->m_used_particle_states = 0;
-			definition->m_unknown_flags = 0;
-		}
+		return false;
 	}
 
-	return success;
+	return true;
 }
 
 /* one vertex shader for each billboard style */
@@ -674,13 +669,7 @@ void c_particle_definition::calculate_runtime_sprite(void)
 		}
 	}
 
-	if (several_sprites)
-	{
-		SET_BIT(m_flags, _particle_runtime_single_sprite_bit, false);
-		set_real_rectangle2d(&m_sprite_bounds, 0.0f, 1.0f, 0.0f, 1.0f);
-		set_real_vector4d(&m_sprite_corner, -0.5f, -0.5f, 0.5f, 0.5f);
-	}
-	else
+	if (!several_sprites)
 	{
 		real frame = m_frame_index.get_function().evaluate_and_map_to_output_range(0.0f, 0.0f);
 		real aspect_ratio = 1.0f;
@@ -755,6 +744,12 @@ void c_particle_definition::calculate_runtime_sprite(void)
 				set_real_vector4d(&m_sprite_corner, x_min, y_min, x_max - x_min, y_max - y_min);
 			}
 		}
+	}
+	else
+	{
+		SET_BIT(m_flags, _particle_runtime_single_sprite_bit, false);
+		set_real_rectangle2d(&m_sprite_bounds, 0.0f, 1.0f, 0.0f, 1.0f);
+		set_real_vector4d(&m_sprite_corner, -0.5f, -0.5f, 0.5f, 0.5f);
 	}
 }
 

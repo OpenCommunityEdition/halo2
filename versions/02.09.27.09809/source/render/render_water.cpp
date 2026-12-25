@@ -58,13 +58,16 @@ enum
 
 /* ---------- prototypes */
 
+#ifdef _XBOX
 inline void matrix4x3_rotation_from_vectors_up_forward(real_matrix4x3 *matrix, real_vector3d const *forward, real_vector3d const *up);
 inline void real_matrix4x3_to_s_model_skinning_matrix_scale_xy(s_model_skinning_matrix *skinning_matrix, real_matrix4x3 const *matrix, real scale_x, real scale_y);
 static unsigned long FtoDW(real f);
+#endif
 
 /* ---------- globals */
 
 bool c_water_renderer::m_render_water_enable = true;
+#ifdef _XBOX
 unsigned long c_visiblity_test::id_count = 250;
 
 shader_extern_info c_water_renderer::m_shader_extern_info;
@@ -76,7 +79,9 @@ bool c_water_renderer::m_refraction_rendered;
 c_visiblity_test c_water_renderer::m_visibility_tests_OLD[k_water_maximum_visibility_tests];
 
 /* ---------- public code */
+#endif
 
+#ifdef _XBOX
 c_visiblity_test::c_visiblity_test()
 {
 	m_id = id_count;
@@ -105,9 +110,11 @@ unsigned long c_visiblity_test::get_test_result() const
 
 	return m_result;
 }
+#endif
 
 bool c_water_renderer::render_reflection(real height, unsigned long clear_color)
 {
+#ifdef _XBOX
 	long save_target = global_rasterizer_state.rasterizer_target;
 
 	rasterizer_shader_submit_initialize();
@@ -139,12 +146,14 @@ bool c_water_renderer::render_reflection(real height, unsigned long clear_color)
 	global_window_parameters.camera = save_camera;
 	global_window_parameters.projection = save_projection;
 	rasterizer_setup_windows_vertex_shader_constants(false, save_camera, save_projection, save_target);
+#endif
 
 	return true;
 }
 
 bool c_water_renderer::render_refraction()
 {
+#ifdef _XBOX
 	if (!m_refraction_rendered)
 	{
 		rasterizer_profile_begin(_rasterizer_profile_water_refraction);
@@ -165,20 +174,24 @@ bool c_water_renderer::render_refraction()
 		rasterizer_profile_insert_section_end();
 		rasterizer_profile_end(_rasterizer_profile_water_refraction);
 	}
+#endif
 
 	return true;
 }
 
 bool c_water_renderer::set_water_shader_constants(s_water_definition const *water_definition)
 {
+#ifdef _XBOX
 	match_assert(THIS_FILE, 443, water_definition);
 
 	update_bump_matrices(water_definition);
 	set_water_constants(water_definition);
+#endif
 
 	return true;
 }
 
+#ifdef _XBOX
 bool c_water_renderer::render_visibility_OLD(s_water_definition const *water)
 {
 	D3DPIXELSHADERDEF visibility_pixel_shader;
@@ -383,9 +396,11 @@ bool c_water_renderer::render_visibility_NEW(s_water_definition const *water)
 
 	return is_visible;
 }
+#endif
 
 bool c_water_renderer::render_water(bool enable, bool clear_alpha)
 {
+#ifdef _XBOX
 	if (!m_render_water_enable)
 	{
 		return true;
@@ -483,8 +498,12 @@ bool c_water_renderer::render_water(bool enable, bool clear_alpha)
 	rasterizer_profile_end(_rasterizer_profile_water);
 
 	return result;
+#else
+	return true;
+#endif
 }
 
+#ifdef _XBOX
 void c_water_renderer::update_bump_matrices(s_water_definition const *water)
 {
 	match_assert(THIS_FILE, 898, water);
@@ -713,11 +732,14 @@ void c_water_renderer::set_water_constants(s_water_definition const *water)
 	constant_data.l = 1.0f;
 	D3DDevice::SetVertexShaderConstant(_water_vertex_constant_sun_spot_color, &constant_data, 1);
 }
+#endif
 
 /* ---------- private code */
 
+#ifdef _XBOX
 /* The render states take the bits of a real. */
 static unsigned long FtoDW(real value)
 {
 	return *(unsigned long *)&value;
 }
+#endif

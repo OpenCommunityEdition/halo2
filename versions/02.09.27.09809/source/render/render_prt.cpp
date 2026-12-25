@@ -14,6 +14,9 @@
 #include "rasterizer/rasterizer_memory.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
+#ifndef _XBOX
+#include "rasterizer/dx8/rasterizer_dx8.h"
+#endif
 #include "render/render_debug.h"
 #include "render/render_prt.h"
 #include "scenario/scenario.h"
@@ -41,9 +44,13 @@ enum
 
 enum
 {
+#ifdef _XBOX
 	_prt_bump_direction_register = -28,
 	_prt_constants_register = -27,
 	_prt_transforms_register = -26
+#else
+	_prt_transforms_register = 40
+#endif
 };
 
 /* ---------- globals */
@@ -577,6 +584,7 @@ void c_prt_manager::set_constant_registers_new(prt_info const *info, long object
 		if (region_transform_count > 0)
 		{
 			long register_count = transform_size * region_transform_count / k_reals_per_vertex_register;
+#ifdef _XBOX
 			long transforms_register = _prt_transforms_register;
 			real_vector4d prt_constants;
 
@@ -589,6 +597,9 @@ void c_prt_manager::set_constant_registers_new(prt_info const *info, long object
 			D3DDevice::SetVertexShaderConstant(_prt_bump_direction_register, &m_model_info_new[model_index].bump_direction, 1);
 			D3DDevice::SetVertexShaderConstant(_prt_constants_register, &prt_constants, 1);
 			D3DDevice::SetVertexShaderConstant(transforms_register, transforms, register_count);
+#else
+			IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, _prt_transforms_register, transforms, register_count);
+#endif
 		}
 	}
 }

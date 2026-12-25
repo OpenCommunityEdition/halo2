@@ -458,7 +458,7 @@ _dynamic_reflect_camera_object_index = 0x00B2CD10 rasterizer_dynamic_reflect.obj
 ?rasterizer_globals@@3Us_rasterizer_globals@@A = 0x00AA51D0 rasterizer_globals.obj size:0x60
 
 # rasterizer_memory.obj
-_rasterizer_memory_globals = 0x00B45DC8 rasterizer_memory.obj size:0x2D044
+_rasterizer_memory_globals = 0x00B2CDC8 rasterizer_memory.obj size:0x46044
 
 # rasterizer_profile.obj
 _rasterizer_profile_stall_spin_globals = 0x0090D590 rasterizer_profile.obj size:0x78

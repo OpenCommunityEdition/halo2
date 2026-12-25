@@ -12,8 +12,7 @@
 
 struct rasterizer_vertex_buffer
 {
-	byte type;
-	byte stride;
+	word type;
 	word count;
 	long actual_vertex_offset_bytes;
 	long default_vertex_offset_bytes;

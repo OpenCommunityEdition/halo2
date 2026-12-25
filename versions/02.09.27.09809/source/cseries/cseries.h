@@ -239,7 +239,7 @@ void get_localized_data_directory_name(e_language language, char *buffer, long c
 e_region get_current_region(void);
 unsigned long get_xbox_region_from_e_region(e_region region);
 e_region get_e_region_from_xbox_region(unsigned long xbox_region);
-#ifdef DEBUG
+#if defined(DEBUG) && defined(_XBOX)
 void stack_check_initialize(void);
 void stack_check_trigger(byte *caller, long bytes_exceeded, long bytes_requested);
 byte *check_stack(byte *caller, byte *stack_pointer, unsigned long size);

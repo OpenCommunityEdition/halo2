@@ -17,6 +17,7 @@
 #include "cseries/threads.h"
 #include "cseries/upload_debug.h"
 #include "editor/editor_stubs.h"
+#include "main/main.h"
 #include "math/color_math.h"
 #include "memory/byte_swapping.h"
 #include "memory/crc.h"
@@ -46,7 +47,9 @@ enum
 
 /* ---------- prototypes */
 
+#ifdef _XBOX
 static e_language get_e_language_from_xbox_language(unsigned long xbox_language);
+#endif
 
 /* ---------- globals */
 
@@ -128,7 +131,7 @@ c_system_allocation *g_system_allocation = &system_allocation;
 c_normal_allocation *g_normal_allocation = &normal_allocation;
 c_no_allocation *g_no_allocation = &no_allocation;
 
-#ifdef DEBUG
+#if defined(DEBUG) && defined(_XBOX)
 static byte *g_stack_base = (byte *)NONE;
 static bool g_stack_warning_triggered;
 static byte *g_stack_limit;
@@ -148,7 +151,9 @@ void cseries_initialize(void)
 	threads_initialize();
 	profile_initialize();
 	profile_global_enable = false;
+#ifdef _XBOX
 	XMountSecondaryUtilityDrive();
+#endif
 }
 
 void cseries_dispose(void)
@@ -197,6 +202,9 @@ void display_assert(char const *information, char const *file, long line, bool f
 		__asm popad
 
 		RaiseException(STACK_DUMP_EXCEPTION_CODE, 0, 0, NULL);
+#ifndef _XBOX
+		main_halt_and_catch_fire();
+#endif
 		handle_fatal_error(NONE, information);
 	}
 	else
@@ -595,7 +603,9 @@ char *strtok_debug(char *s, char const *delimiters)
 
 void memory_set_protection(void *address, long size, e_memory_protection protection)
 {
+#ifdef _XBOX
 	bool physical = ((dword)address & PHYSICAL_ADDRESS_BIT) == PHYSICAL_ADDRESS_BIT;
+#endif
 
 	match_assert(THIS_FILE, 862, size >= 0);
 
@@ -607,6 +617,7 @@ void memory_set_protection(void *address, long size, e_memory_protection protect
 	match_assert(THIS_FILE, 869, (((long) address) & k_physical_memory_page_mask) == 0);
 	match_assert(THIS_FILE, 870, (size & k_physical_memory_page_mask) == 0);
 
+#ifdef _XBOX
 	if (physical)
 	{
 		dword physical_protection;
@@ -625,6 +636,7 @@ void memory_set_protection(void *address, long size, e_memory_protection protect
 		XPhysicalProtect(address, size, physical_protection);
 	}
 	else
+#endif
 	{
 		dword virtual_protection;
 		dword old_protection;
@@ -690,12 +702,17 @@ e_language get_current_language(void)
 {
 	if (g_current_language == _language_invalid)
 	{
+#ifdef _XBOX
 		g_current_language = get_e_language_from_xbox_language(XGetLanguage());
+#else
+		g_current_language = _language_english;
+#endif
 	}
 
 	return g_current_language;
 }
 
+#ifdef _XBOX
 static e_language get_e_language_from_xbox_language(unsigned long xbox_language)
 {
 	e_language language;
@@ -736,6 +753,7 @@ static e_language get_e_language_from_xbox_language(unsigned long xbox_language)
 
 	return language;
 }
+#endif
 
 char const *get_language_suffix(e_language language)
 {
@@ -825,7 +843,11 @@ e_region get_current_region(void)
 {
 	if (g_current_region == _region_invalid)
 	{
+#ifdef _XBOX
 		g_current_region = get_e_region_from_xbox_region(XGetGameRegion());
+#else
+		g_current_region = _region_north_america;
+#endif
 	}
 
 	return g_current_region;
@@ -835,6 +857,7 @@ unsigned long get_xbox_region_from_e_region(e_region region)
 {
 	unsigned long xbox_region = 0;
 
+#ifdef _XBOX
 	switch (region)
 	{
 	case _region_north_america:
@@ -850,6 +873,7 @@ unsigned long get_xbox_region_from_e_region(e_region region)
 		xbox_region = XC_GAME_REGION_MANUFACTURING;
 		break;
 	}
+#endif
 
 	return xbox_region;
 }
@@ -858,6 +882,7 @@ e_region get_e_region_from_xbox_region(unsigned long xbox_region)
 {
 	e_region region = _region_north_america;
 
+#ifdef _XBOX
 	switch (xbox_region)
 	{
 	case XC_GAME_REGION_NA:
@@ -873,11 +898,12 @@ e_region get_e_region_from_xbox_region(unsigned long xbox_region)
 		region = _region_manufacturing;
 		break;
 	}
+#endif
 
 	return region;
 }
 
-#ifdef DEBUG
+#if defined(DEBUG) && defined(_XBOX)
 
 void stack_check_initialize(void)
 {

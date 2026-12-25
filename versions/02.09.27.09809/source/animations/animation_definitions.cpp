@@ -1515,11 +1515,7 @@ static long play_animation_on_player(long tag_index, __int64 field_offset)
 {
 	long result = 0;
 
-	if (!remote_command_connected())
-	{
-		result = 4;
-	}
-	else
+	if (remote_command_connected())
 	{
 		s_tag_block_offset_result offset_result;
 
@@ -1534,6 +1530,10 @@ static long play_animation_on_player(long tag_index, __int64 field_offset)
 				remote_hs_expression_send(expression.get_string());
 			}
 		}
+	}
+	else
+	{
+		result = 4;
 	}
 
 	return result;
@@ -1559,11 +1559,10 @@ static bool model_animation_graph_prepare_to_save(long tag_index)
 
 static bool model_animation_graph_postprocess_for_sync(long tag_index, c_tag_file_cache_writer *tag_file_cache_writer)
 {
+	bool success = false;
 	c_model_animation_graph *animation_graph = c_model_animation_graph::get_writable(tag_index);
 
 	match_vassert(THIS_FILE, 2057, animation_graph, "failed to locate c_model_animation_graph\n");
-
-	bool success = false;
 
 	if (animation_graph->prepare_for_cache(tag_index, true) && animation_graph->write_to_cache(tag_index, tag_file_cache_writer))
 	{
@@ -1717,11 +1716,10 @@ static void append_animation_data(void const *source, byte **destination, long s
 
 bool c_model_animation::insert_animation_data(dynamic_array const *data, char data_type)
 {
-	bool result = true;
-
 	match_assert(THIS_FILE, 2299, data);
 
 	long copy_size = dynamic_array_get_size_in_bytes(data);
+	bool result = true;
 
 	if (copy_size)
 	{
@@ -2000,7 +1998,8 @@ bool c_model_animation::remove_animation_data(char data_type)
 			csmemcpy(compressed_data, animation_data.get_compressed_data(), animation_data.get_compressed_data_size());
 		}
 
-		long new_size = animation_tag_data.size;
+		long old_size = animation_tag_data.size;
+		long new_size = old_size;
 
 		switch (data_type)
 		{
@@ -2027,7 +2026,7 @@ bool c_model_animation::remove_animation_data(char data_type)
 			break;
 		}
 
-		if (!animation_tag_data.size || tag_data_resize(&animation_tag_data, new_size))
+		if (!old_size || tag_data_resize(&animation_tag_data, new_size))
 		{
 			byte *destination = (byte *)animation_tag_data.address;
 
@@ -2121,10 +2120,11 @@ bool c_model_animation::set_animated_node_flags(unsigned long const *rotation_fl
 {
 	match_assert(THIS_FILE, 2780, size_in_longs == (long)BIT_VECTOR_SIZE_IN_LONGS(node_count));
 
+	long total_size_in_longs = k_total_orientation_components * BIT_VECTOR_SIZE_IN_LONGS(node_count);
 	dynamic_array node_flags;
 
 	dynamic_array_new(&node_flags, sizeof(unsigned long));
-	dynamic_array_resize_fill(&node_flags, k_total_orientation_components * BIT_VECTOR_SIZE_IN_LONGS(node_count), 0);
+	dynamic_array_resize_fill(&node_flags, total_size_in_longs, 0);
 
 	unsigned long *flags = (unsigned long *)dynamic_array_get_element(&node_flags, 0, sizeof(unsigned long));
 
@@ -2146,10 +2146,11 @@ bool c_model_animation::set_static_node_flags(unsigned long const *rotation_flag
 {
 	match_assert(THIS_FILE, 2814, size_in_longs == (long)BIT_VECTOR_SIZE_IN_LONGS(node_count));
 
+	long total_size_in_longs = k_total_orientation_components * BIT_VECTOR_SIZE_IN_LONGS(node_count);
 	dynamic_array node_flags;
 
 	dynamic_array_new(&node_flags, sizeof(unsigned long));
-	dynamic_array_resize_fill(&node_flags, k_total_orientation_components * BIT_VECTOR_SIZE_IN_LONGS(node_count), 0);
+	dynamic_array_resize_fill(&node_flags, total_size_in_longs, 0);
 
 	unsigned long *flags = (unsigned long *)dynamic_array_get_element(&node_flags, 0, sizeof(unsigned long));
 
@@ -4279,7 +4280,7 @@ void c_model_animation_graph::build_variation_links()
 
 			if (reversed_suffix)
 			{
-				compare_length = name_length - (reversed_suffix - reversed_name);
+				compare_length = reversed_name - reversed_suffix + name_length;
 			}
 			else
 			{
@@ -4846,7 +4847,9 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 			}
 			else if (animation->desired_compression_setting != _animation_compression_best_accuracy)
 			{
-				if (strstr(string_id_get_string_const(animation->name), ":acc_") && animation->frame_count < 10)
+				char const *animation_name = string_id_get_string_const(animation->name);
+
+				if (strstr(animation_name, ":acc_") && animation->frame_count < 10)
 				{
 					animation->desired_compression_setting = _animation_compression_best_accuracy;
 					compress_animation(graph_index, animation, _animation_compression_best_accuracy);
@@ -5695,12 +5698,12 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 			for (node_index = 0; node_index < k_max_nodes_per_animation; node_index++)
 			{
-				node_rotations[node_index].clear();
-				node_translations[node_index].clear();
-				node_scales[node_index].clear();
+				node_rotations[node_index].resize(0);
+				node_translations[node_index].resize(0);
+				node_scales[node_index].resize(0);
 			}
 
-			new_uncompressed_data.clear();
+			new_uncompressed_data.resize(0);
 
 			byte const *uncompressed_data = animation_data.get_uncompressed_data();
 			unsigned long const *rotation_flags = animation_data.get_animated_rotation_flags();
@@ -5894,9 +5897,9 @@ bool c_model_animation::convert_old_default_data()
 
 			for (node_index = 0; node_index < k_max_nodes_per_animation; node_index++)
 			{
-				node_rotations[node_index].clear();
-				node_translations[node_index].clear();
-				node_scales[node_index].clear();
+				node_rotations[node_index].resize(0);
+				node_translations[node_index].resize(0);
+				node_scales[node_index].resize(0);
 			}
 
 			new_static_data.resize(sizeof(s_fullframe_codec_header));
@@ -6243,7 +6246,7 @@ void c_model_animation_graph::build_animation_cache(long graph_index, array_temp
 {
 	long index;
 
-	animation_cache->clear();
+	animation_cache->resize(0);
 	tag_block_resize(&animation_cache_blocks, 0);
 
 	for (index = 0; index < resources.animations.count; index++)
@@ -6373,7 +6376,7 @@ bool c_model_animation_graph::write_to_cache(long graph_index, c_tag_file_cache_
 			}
 		}
 
-		temp_animation_cache.clear();
+		temp_animation_cache.resize(0);
 		SET_BIT(resources.flags, k_written_to_cache_bit, true);
 		release_animation_data_written_to_cache();
 		build_precache_lists();
@@ -6498,45 +6501,81 @@ void c_model_animation_graph::add_animation_and_variations_to_precache_list(tag_
 void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mode_name, string_id weapon_class_name, string_id weapon_type_name, c_weapon_type *weapon_type) const
 {
 	tag_block *high_precache_list = &weapon_type->high_precache_list;
-	tag_block *low_precache_list = &weapon_type->low_precache_list;
 	long index;
+	c_animation_id animation_id;
 
 	tag_block_resize(high_precache_list, 0);
+
+	tag_block *low_precache_list = &weapon_type->low_precache_list;
+
 	tag_block_resize(low_precache_list, 0);
 
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_idle, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_look, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_grip, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_still_up, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_still_down, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_move_up, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_move_down, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_turn_left, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_turn_right, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_front, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_back, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_left, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_right, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_front, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_back, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_left, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_right, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_enter, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_exit, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_ready, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_put_away, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_front_back, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_left_right, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_up_down, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_fire_1, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_fire_2, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_1, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_2, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_empty, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_full, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_landing_dead, NULL, NULL, NULL));
-	add_animation_and_variations_to_precache_list(high_precache_list, find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne_dead, NULL, NULL, NULL));
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_idle, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_look, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_grip, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_still_up, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_still_down, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_move_up, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_move_down, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_turn_left, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_turn_right, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_front, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_back, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_left, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_right, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_front, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_back, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_left, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_right, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_enter, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_exit, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_ready, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_put_away, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_front_back, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_left_right, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_up_down, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_fire_1, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_fire_2, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_1, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_2, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_empty, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_full, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_landing_dead, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
+	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne_dead, NULL, NULL, NULL);
+	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
 
 	for (index = 0; index < weapon_type->actions.count; index++)
 	{

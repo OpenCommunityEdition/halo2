@@ -14716,3 +14716,4 @@ _k_sine45 = 0x00898E20 tag_information.obj size:0x4
 _k_cosine60 = 0x00898E24 tag_information.obj size:0x4
 _k_cosine45 = 0x00898E28 tag_information.obj size:0x4
 _k_quarter_circle = 0x00898E2C tag_information.obj size:0x4
+constant 0x800000 units.obj

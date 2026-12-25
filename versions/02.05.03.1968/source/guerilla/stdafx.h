@@ -22,4 +22,6 @@
 #include <afxcmn.h>
 #include <atlbase.h>
 
+#include "cseries/cseries.h"
+
 #endif // __STDAFX_H__

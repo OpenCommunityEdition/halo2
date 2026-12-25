@@ -76,7 +76,7 @@ public:
 	virtual bool is_really_read_only() const;
 	virtual bool is_block_name() const;
 	virtual bool is_invisible() const;
-	virtual char *unpack_name_field(char *string, char const *name, short maximum_length, char separator);
+	static char *unpack_name_field(char *string, char const *name, short maximum_length, char separator);
 	virtual void print(s_file_reference *file, char *indent, void const *field_address);
 	virtual void parse(file_parser *parser, void *field_address);
 	virtual bool is_printable();

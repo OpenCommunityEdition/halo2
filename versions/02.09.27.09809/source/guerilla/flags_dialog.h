@@ -7,13 +7,6 @@
 #include "guerilla/field_dialog_named.h"
 #include "guerilla/resource.h"
 
-/* ---------- constants */
-
-enum
-{
-	MAXIMUM_FLAGS_PER_FLAGS_DIALOG = 32
-};
-
 /* ---------- types */
 
 class flags_dialog : public field_dialog_named
@@ -36,9 +29,9 @@ protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 	virtual BOOL OnInitDialog();
 
-	DECLARE_MESSAGE_MAP()
+	bool can_flag_be_modified(long flag_index);
 
-	bool m_flag_can_be_modified[MAXIMUM_FLAGS_PER_FLAGS_DIALOG];
+	DECLARE_MESSAGE_MAP()
 };
 
 #endif // __FLAGS_DIALOG_H__

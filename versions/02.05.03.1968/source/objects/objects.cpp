@@ -137,8 +137,8 @@ struct object_globals
 {
 	bool object_marker_initialized;
 	bool connected_to_structure_bsp;
-	bool garbage_collect_now;
-	bool garbage_collect_unsafe;
+	bool force_garbage_collection;
+	bool garbage_collection_unsafe;
 	short active_garbage_object_count;
 	long first_garbage_object_index;
 	unsigned long last_active_cluster_bits[16];
@@ -155,8 +155,8 @@ struct object_globals
 /* Something else that gives memory back when no garbage is left. */
 struct object_memory_release_function
 {
-	void (*initialize)(unsigned char *working_memory, short working_memory_size);
-	bool (*release)(char *result_description, bool *more_to_release, unsigned char *working_memory, short working_memory_size);
+	void (*init_function)(unsigned char *working_memory, short working_memory_size);
+	bool (*function)(char *result_description, bool *more_to_release, unsigned char *working_memory, short working_memory_size);
 };
 
 struct dump_datum
@@ -1088,30 +1088,30 @@ bool objects_can_connect_to_map(void)
 
 long cluster_get_first_noncollideable_object(long *reference_index, long cluster_reference)
 {
-	long object_index = cluster_partition_get_first_datum(&noncollideable_object_cluster_partition, reference_index, (short)cluster_reference);
+	long first_object_index = cluster_partition_get_first_datum(&noncollideable_object_cluster_partition, reference_index, (short)cluster_reference);
 
-	return object_index;
+	return first_object_index;
 }
 
 long cluster_get_next_noncollideable_object(long *reference_index)
 {
-	long object_index = cluster_partition_get_next_datum(&noncollideable_object_cluster_partition, reference_index);
+	long next_object_index = cluster_partition_get_next_datum(&noncollideable_object_cluster_partition, reference_index);
 
-	return object_index;
+	return next_object_index;
 }
 
 long cluster_get_first_collideable_object(long *reference_index, long cluster_reference)
 {
-	long object_index = cluster_partition_get_first_datum(&collideable_object_cluster_partition, reference_index, (short)cluster_reference);
+	long first_object_index = cluster_partition_get_first_datum(&collideable_object_cluster_partition, reference_index, (short)cluster_reference);
 
-	return object_index;
+	return first_object_index;
 }
 
 long cluster_get_next_collideable_object(long *reference_index)
 {
-	long object_index = cluster_partition_get_next_datum(&collideable_object_cluster_partition, reference_index);
+	long next_object_index = cluster_partition_get_next_datum(&collideable_object_cluster_partition, reference_index);
 
-	return object_index;
+	return next_object_index;
 }
 
 short object_get_first_cluster(object_cluster_iterator *iterator, long object_index)
@@ -1367,9 +1367,9 @@ void object_attach_to_node(long parent_object_index, long child_object_index, sh
 
 		object_deactivate(child_object_index);
 		{
-			object_header_datum *child_header = object_header_get(child_object_index);
+			object_header_datum *child_object_header = object_header_get(child_object_index);
 
-			SET_FLAG(child_header->flags, _object_header_do_not_update_bit, true);
+			SET_FLAG(child_object_header->flags, _object_header_do_not_update_bit, true);
 		}
 		object_compute_node_matrices(child_object_index);
 	}
@@ -1833,15 +1833,15 @@ long object_count(long object_type_flags, long object_header_flags)
 
 long object_get_ultimate_parent(long object_index)
 {
-	long ultimate_parent_index = NONE;
+	long ultimate_parent_object_index = NONE;
 
 	while (object_index != NONE)
 	{
-		ultimate_parent_index = object_index;
+		ultimate_parent_object_index = object_index;
 		object_index = object_get(object_index)->object.parent_object_index;
 	}
 
-	return ultimate_parent_index;
+	return ultimate_parent_object_index;
 }
 
 bool object_owns_object(long potential_owner_object_index, long potential_owned_object_index)
@@ -1977,10 +1977,10 @@ long object_new_by_name(short name_index, bool displace_previous_object)
 	{
 		scenario *scenario = global_scenario_get();
 		scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, name_index, scenario_object_name);
-		long size;
-		tag_block *scenario_datums = scenario_get_object_type_scenario_datums(scenario, object_name->runtime_object_type, &size);
+		long placement_tag_block_element_size;
+		tag_block *scenario_datums = scenario_get_object_type_scenario_datums(scenario, object_name->runtime_object_type, &placement_tag_block_element_size);
 		tag_block *scenario_palette = scenario_get_object_type_scenario_palette(scenario, object_name->runtime_object_type);
-		s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, object_name->runtime_scenario_datum_index, size);
+		s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, object_name->runtime_scenario_datum_index, placement_tag_block_element_size);
 
 		object_index = object_new_from_scenario(object_name->runtime_object_type, object_name->runtime_scenario_datum_index, scenario_object, scenario_palette);
 	}
@@ -2043,16 +2043,16 @@ void object_set_garbage(long object_index, bool garbage)
 	}
 	else if (TEST_FLAG(object->object.flags, _object_garbage_bit))
 	{
-		long *garbage_object_reference = &object_globals->first_garbage_object_index;
+		long *garbage_object_index_reference = &object_globals->first_garbage_object_index;
 
-		while (*garbage_object_reference != object_index)
+		while (*garbage_object_index_reference != object_index)
 		{
-			object_datum *garbage_object = object_get(*garbage_object_reference);
+			object_datum *garbage_object = object_get(*garbage_object_index_reference);
 
-			garbage_object_reference = &garbage_object->object.next_garbage_object_index;
+			garbage_object_index_reference = &garbage_object->object.next_garbage_object_index;
 		}
 
-		*garbage_object_reference = object->object.next_garbage_object_index;
+		*garbage_object_index_reference = object->object.next_garbage_object_index;
 		object->object.next_garbage_object_index = NONE;
 		SET_FLAG(object->object.flags, _object_garbage_bit, false);
 	}
@@ -2157,14 +2157,14 @@ bool object_visible_to_any_player(long object_index)
 
 void garbage_collect_now(void)
 {
-	object_globals->garbage_collect_now = true;
-	object_globals->garbage_collect_unsafe = false;
+	object_globals->force_garbage_collection = true;
+	object_globals->garbage_collection_unsafe = false;
 }
 
 void garbage_collect_unsafe(void)
 {
-	object_globals->garbage_collect_now = true;
-	object_globals->garbage_collect_unsafe = true;
+	object_globals->force_garbage_collection = true;
+	object_globals->garbage_collection_unsafe = true;
 }
 
 void objects_information_get(objects_information *information)
@@ -2426,7 +2426,7 @@ static bool object_update(long object_index)
 {
 	object_header_datum *object_header = object_header_get(object_index);
 	object_datum *object = object_get(object_index);
-	bool updated = false;
+	bool awake = false;
 
 	if (!TEST_FLAG(object_header->flags, _object_header_do_not_update_bit))
 	{
@@ -2448,7 +2448,7 @@ static bool object_update(long object_index)
 
 		if (object_type_update(object_index))
 		{
-			updated = true;
+			awake = true;
 		}
 
 		if (TEST_FLAG(_object_mask_unit, object->object.type))
@@ -2475,25 +2475,25 @@ static bool object_update(long object_index)
 
 		if (object->object.first_child_object_index != NONE && object_update(object->object.first_child_object_index))
 		{
-			updated = true;
+			awake = true;
 		}
 
 		if (object->object.parent_object_index != NONE && object->object.next_object_index != NONE && object_update(object->object.next_object_index))
 		{
-			updated = true;
+			awake = true;
 		}
 
 		object_postprocess_node_matrices(object_index);
-		updated = true;
+		awake = true;
 	}
 	else
 	{
-		updated = true;
+		awake = true;
 	}
 
 	havok_object_update(object_index);
 
-	return updated;
+	return awake;
 }
 
 void object_export_function_values(long object_index)
@@ -3938,9 +3938,9 @@ void objects_garbage_collection(void)
 {
 	short mode = NONE;
 
-	if (object_globals->garbage_collect_now)
+	if (object_globals->force_garbage_collection)
 	{
-		mode = object_globals->garbage_collect_unsafe ? _garbage_collect_everything_unsafe : _garbage_collect_everything;
+		mode = object_globals->garbage_collection_unsafe ? _garbage_collect_everything_unsafe : _garbage_collect_everything;
 	}
 	else if (memory_pool_get_contiguous_free_size(object_memory_pool) <= GARBAGE_LIMIT_FREE_MEMORY_TRIGGER)
 	{
@@ -4137,24 +4137,24 @@ void objects_garbage_collection(void)
 				{
 					bool released_something;
 
-					if (!release_function->release)
+					if (!release_function->function)
 					{
 						break;
 					}
 
 					released_something = false;
-					while (release_function->release && !released_something)
+					while (release_function->function && !released_something)
 					{
 						bool more_to_release = false;
 						char released_resultbuf[512];
 
-						if (!release_function_initialized && release_function->initialize)
+						if (!release_function_initialized && release_function->init_function)
 						{
-							release_function->initialize(release_proc_working_memory, sizeof(release_proc_working_memory));
+							release_function->init_function(release_proc_working_memory, sizeof(release_proc_working_memory));
 							release_function_initialized = true;
 						}
 
-						released_something = release_function->release(released_resultbuf, &more_to_release, release_proc_working_memory, sizeof(release_proc_working_memory));
+						released_something = release_function->function(released_resultbuf, &more_to_release, release_proc_working_memory, sizeof(release_proc_working_memory));
 						if (released_something)
 						{
 							error(_error_log, "removing objects: %s", released_resultbuf);
@@ -4187,8 +4187,8 @@ void objects_garbage_collection(void)
 		}
 	}
 
-	object_globals->garbage_collect_now = false;
-	object_globals->garbage_collect_unsafe = false;
+	object_globals->force_garbage_collection = false;
+	object_globals->garbage_collection_unsafe = false;
 }
 
 long find_objects_from_point_vector(real_point3d const *position, real_vector3d const *direction, bool (*add_object_function)(long, void *), void *custom_data, long maximum_object_count, long *object_indices)

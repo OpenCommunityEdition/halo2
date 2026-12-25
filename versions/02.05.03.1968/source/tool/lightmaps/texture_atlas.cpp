@@ -1870,6 +1870,7 @@ void c_texture_atlas::write_to_tag(geometry_section const *section, structure_li
 			unsigned long *incident_radiosity = (unsigned long *)section_data->raw_incident_radiosity.address;
 			word *fake_direct_illumination = (word *)section_data->raw_fake_direct_illumination.address;
 			long vertex_index;
+			long added_vertex_index;
 
 			for (vertex_index = 0; vertex_index < section_vertex_count; vertex_index++)
 			{
@@ -1885,9 +1886,9 @@ void c_texture_atlas::write_to_tag(geometry_section const *section, structure_li
 				texcoord++;
 			}
 
-			for (vertex_index = 0; vertex_index < added_vertices.size(); vertex_index++)
+			for (added_vertex_index = 0; added_vertex_index < added_vertices.size(); added_vertex_index++)
 			{
-				s_textured_lightmap_vertex_info const *info = &added_vertices[vertex_index];
+				s_textured_lightmap_vertex_info const *info = &added_vertices[added_vertex_index];
 				unsigned long pixel = real_rgb_color_to_pixel32(&info->color);
 				real_vector3d incident_vector;
 

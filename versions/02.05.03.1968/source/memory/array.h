@@ -1,0 +1,332 @@
+#ifndef __ARRAY_H__
+#define __ARRAY_H__
+#pragma once
+
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "cseries/debug_memory.h"
+#include "cseries/sort.h"
+
+#include <new>
+
+/* ---------- constants */
+
+#define ARRAY_H "..\\..\\source\\memory\\array.h"
+
+#define MAXIMUM_ARRAY_SIZE 0x8000000
+
+/* ---------- types */
+
+struct dynamic_array
+{
+	long element_size;
+	long count;
+	void *elements;
+};
+
+struct map_sort_data
+{
+	void const *element_base;
+	long element_count;
+	long element_size;
+	sort_elements_compare_function compare;
+	void const *compare_data;
+};
+
+/* ---------- prototypes */
+
+void dynamic_array_new(dynamic_array *array, long element_size);
+void dynamic_array_delete(dynamic_array *array);
+bool dynamic_array_resize(dynamic_array *array, long count);
+bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill);
+long dynamic_array_add_element(dynamic_array *array);
+bool dynamic_array_insert_element(dynamic_array *array, long index);
+void dynamic_array_delete_element(dynamic_array *array, long index);
+void dynamic_array_swap_elements(dynamic_array *a, dynamic_array *b);
+void *dynamic_array_get_element(dynamic_array const *array, long index, long element_size);
+bool map_sort_compare_function(long a, long b, void const *data);
+
+/* ---------- templates */
+
+template<typename t_type>
+struct array_template : public dynamic_array
+{
+	array_template()
+	{
+		dynamic_array_new(this, sizeof(t_type));
+	}
+
+	~array_template()
+	{
+		clear();
+		dynamic_array_delete(this);
+	}
+
+	bool is_valid_index(long index) const
+	{
+		return VALID_INDEX(index, count);
+	}
+
+	t_type *get_element(long index)
+	{
+		return (t_type *)dynamic_array_get_element(this, index, sizeof(t_type));
+	}
+
+	t_type const *get_element(long index) const
+	{
+		return (t_type const *)dynamic_array_get_element(this, index, sizeof(t_type));
+	}
+
+	t_type &element(long index)
+	{
+		return *(t_type *)dynamic_array_get_element(this, index, sizeof(t_type));
+	}
+
+	t_type const &element(long index) const
+	{
+		return *(t_type const *)dynamic_array_get_element(this, index, sizeof(t_type));
+	}
+
+	t_type &operator[](long index)
+	{
+		return ((t_type *)elements)[index];
+	}
+
+	t_type const &operator[](long index) const
+	{
+		return ((t_type const *)elements)[index];
+	}
+
+	long new_element_index()
+	{
+		long index = dynamic_array_add_element(this);
+
+		if (index == NONE)
+		{
+			throw "out of memory";
+		}
+
+		new (get_element(index)) t_type;
+
+		return index;
+	}
+
+	t_type *get_new_element()
+	{
+		return get_element(new_element_index());
+	}
+
+	t_type &new_element()
+	{
+		return element(new_element_index());
+	}
+
+	void delete_element(long index)
+	{
+		element(index).~t_type();
+		dynamic_array_delete_element(this, index);
+	}
+
+	void bit_vector_clear()
+	{
+		match_assert(ARRAY_H, 187, element_size==sizeof(unsigned long));
+
+		if (count > 0)
+		{
+			csmemset(elements, 0, BIT_VECTOR_SIZE_IN_LONGS(count * LONG_BITS) * sizeof(unsigned long));
+		}
+	}
+
+	void bit_vector_set()
+	{
+		match_assert(ARRAY_H, 197, element_size==sizeof(unsigned long));
+
+		if (count > 0)
+		{
+			csmemset(elements, NONE, BIT_VECTOR_SIZE_IN_LONGS(count * LONG_BITS) * sizeof(unsigned long));
+		}
+	}
+
+	bool bit_vector_test_flag(long bit) const
+	{
+		match_assert(ARRAY_H, 207, bit>=0 && bit<count*LONG_BITS);
+		match_assert(ARRAY_H, 208, element_size==sizeof(unsigned long));
+
+		return BIT_VECTOR_TEST_FLAG((unsigned long const *)elements, bit);
+	}
+
+	void bit_vector_set_flag(long bit, bool value)
+	{
+		match_assert(ARRAY_H, 216, bit>=0 && bit<count*LONG_BITS);
+		match_assert(ARRAY_H, 217, element_size==sizeof(unsigned long));
+
+		BIT_VECTOR_SET_FLAG((unsigned long *)elements, bit, value);
+	}
+
+	void clear()
+	{
+		resize_fill(0, 0);
+	}
+
+	void resize(long new_count)
+	{
+		resize_fill(new_count, 0);
+	}
+
+	void resize_fill(long new_count, long fill)
+	{
+		long old_count = count;
+		long index;
+
+		match_assert(ARRAY_H, 241, (new_count >= 0) && (new_count < MAXIMUM_ARRAY_SIZE));
+
+		for (index = new_count; index < old_count; index++)
+		{
+			element(index).~t_type();
+		}
+
+		if (!dynamic_array_resize_fill(this, new_count, fill))
+		{
+			throw "out of memory";
+		}
+
+		for (index = old_count; index < new_count; index++)
+		{
+			new (get_element(index)) t_type;
+		}
+	}
+
+	long grow_fill(long add_count, long fill)
+	{
+		long old_count = count;
+
+		match_assert(ARRAY_H, 259, add_count>=0);
+
+		resize_fill(count + add_count, fill);
+
+		return old_count;
+	}
+
+	void swap(array_template<t_type> *other)
+	{
+		dynamic_array_swap_elements(this, other);
+	}
+
+	void copy_from(void const *source, long source_count)
+	{
+		resize_fill(source_count, 0);
+
+		match_assert(ARRAY_H, 305, source);
+
+		csmemcpy(elements, source, count * element_size);
+	}
+
+	void copy_from(array_template<t_type> const *source)
+	{
+		match_assert(ARRAY_H, 313, source);
+
+		resize_fill(source->count, 0);
+
+		if (source->count > 0)
+		{
+			match_assert(ARRAY_H, 317, source->count>=count);
+			match_assert(ARRAY_H, 318, source->element_size==element_size);
+
+			csmemcpy(elements, source->elements, count * element_size);
+		}
+	}
+
+	void append(void const *source, long source_count)
+	{
+		if (source_count > 0)
+		{
+			long old_count = count;
+
+			match_assert(ARRAY_H, 331, source);
+
+			grow_fill(source_count, 0);
+			csmemcpy(get_element(old_count), source, source_count * element_size);
+		}
+	}
+
+	void append(array_template<t_type> const *source)
+	{
+		match_assert(ARRAY_H, 340, source);
+
+		if (source->count > 0)
+		{
+			long old_count = count;
+
+			match_assert(ARRAY_H, 345, source->element_size==element_size);
+
+			grow_fill(source->count, 0);
+			csmemcpy(get_element(old_count), source->elements, source->count * element_size);
+		}
+	}
+
+	/* sorts the elements; inverse_map_table: old index of each new element, forward_map_table: new index of each old element */
+	void map_sort(bool (*compare)(t_type const *a, t_type const *b, void const *compare_data), void const *compare_data, array_template<long> *inverse_map_table, array_template<long> *forward_map_table)
+	{
+		match_assert(ARRAY_H, 382, inverse_map_table);
+
+		inverse_map_table->resize_fill(count, 0);
+
+		if (forward_map_table)
+		{
+			forward_map_table->clear();
+			forward_map_table->resize_fill(count, NONE);
+		}
+
+		if (count > 0)
+		{
+			long index;
+			map_sort_data data;
+
+			for (index = 0; index < count; index++)
+			{
+				inverse_map_table->element(index) = index;
+			}
+
+			data.element_base = elements;
+			data.element_count = count;
+			data.element_size = element_size;
+			data.compare = (sort_elements_compare_function)compare;
+			data.compare_data = compare_data;
+
+			qsort_4byte(inverse_map_table->elements, count, map_sort_compare_function, &data);
+
+			char *temp_buffer = new char[count * element_size];
+
+			match_assert(ARRAY_H, 419, temp_buffer);
+
+			for (index = 0; index < count; index++)
+			{
+				long map_index = inverse_map_table->element(index);
+
+				match_assert(ARRAY_H, 426, map_index>=0 && map_index<count);
+
+				csmemcpy(temp_buffer + index * element_size, get_element(map_index), element_size);
+
+				if (forward_map_table)
+				{
+					match_assert(ARRAY_H, 434, forward_map_table->element(map_index)==NONE);
+
+					forward_map_table->element(map_index) = index;
+				}
+			}
+
+			csmemcpy(elements, temp_buffer, count * element_size);
+			delete[] temp_buffer;
+		}
+	}
+
+	long search(void const *key, long (*compare)(void const *key, void const *element, void const *compare_data), void const *compare_data) const
+	{
+		match_assert(ARRAY_H, 461, key);
+
+		return bsearch_elements(key, elements, count, element_size, compare, compare_data);
+	}
+};
+
+#endif // __ARRAY_H__

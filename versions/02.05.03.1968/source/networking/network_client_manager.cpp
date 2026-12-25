@@ -549,7 +549,9 @@ void network_game_client_game_out_of_sync(network_game_client *client)
 	if (!allow_out_of_sync)
 	{
 		network_event("local machine is out of sync with the server");
+#ifdef _XBOX
 		random_seed_debug_out_of_sync();
+#endif
 
 		if (!client->out_of_sync)
 		{

@@ -1128,7 +1128,9 @@ void network_game_server_handle_client_update_packet(network_game_server *server
 	if (TEST_FLAG(message_packet->bits, _client_update_out_of_sync_bit) != false)
 	{
 		network_event("client machine #%d is out of sync @ game tick #%ld; switching to post-game", machine->machine_index, game_time_get());
+#ifdef _XBOX
 		random_seed_debug_out_of_sync();
+#endif
 		game_engine_switch_to_postgame();
 	}
 	else if ((message_packet->bits & CLIENT_UPDATE_NUMBER_MASK) < machine->last_received_update_sequence_number)

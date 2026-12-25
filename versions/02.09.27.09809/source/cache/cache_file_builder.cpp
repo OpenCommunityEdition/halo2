@@ -2,7 +2,9 @@
 
 #include "cseries/cseries.h"
 #include "animations/animation_definitions.h"
+#include "bitmaps/bitmap_extract.h"
 #include "bitmaps/bitmap_group.h"
+#include "bitmaps/bitmap_utilities.h"
 #include "bitmaps/bitmaps.h"
 #include "cache/cache_file_builder.h"
 #include "ai/sector.h"
@@ -97,6 +99,11 @@ enum
 enum
 {
 	BUILD_CACHE_FILE_SCRATCH_SIZE = 0x4000000
+};
+
+enum
+{
+	k_low_detail_texture_max_size = 8
 };
 
 enum
@@ -242,7 +249,6 @@ bool verify_cache_file_block_sizes(void);
 bool postprocess_animation_data(char const *scenario_name);
 bool build_cache_file_add_sound_samples(void *scratch);
 bool build_cache_file_add_geometry_blocks(void *scratch);
-bool build_cache_file_add_low_detail_bitmap_pixels(s_cache_file_header *header, void *scratch);
 
 bool scenario_write_patch_file_for_global_scenario(void);
 bool hs_scenario_postprocess(bool hack);
@@ -2101,6 +2107,273 @@ static bool build_cache_file_add_animation_blocks(void)
 	return true;
 }
 
+static void lightmap_group_attach_palettes(structure_lightmap_group *group, bitmap_group *bitmaps, long render_info_count, tag_block *render_infos)
+{
+	for (long render_info_index = 0; render_info_index < render_info_count; render_info_index++)
+	{
+		structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(render_infos, render_info_index, structure_lightmap_render_info);
+
+		if (render_info->bitmap_index != NONE
+			&& render_info->palette_index != NONE
+			&& render_info->bitmap_index < bitmaps->bitmaps.count
+			&& render_info->palette_index < group->section_palettes.count)
+		{
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmaps->bitmaps, render_info->bitmap_index, bitmap_data);
+
+			bitmap->hardware_format_lruv_age = (long)tag_block_get_element(&group->section_palettes, render_info->palette_index);
+		}
+	}
+}
+
+/* While the low detail pixels are made, a bitmap of a lightmap has its palette in hardware_format_lruv_age. */
+static void lightmap_bitmaps_attach_palettes(void)
+{
+	tag_iterator iterator;
+
+	tag_iterator_new(&iterator, STRUCTURE_LIGHTMAP_TAG);
+
+	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	{
+		structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, tag_index);
+
+		for (long group_index = 0; group_index < lightmap->groups.count; group_index++)
+		{
+			structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, group_index, structure_lightmap_group);
+
+			if (group->bitmap_group.index != NONE)
+			{
+				bitmap_group *bitmaps = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, group->bitmap_group.index);
+
+				lightmap_group_attach_palettes(group, bitmaps, group->clusters.count, &group->cluster_render_infos);
+				lightmap_group_attach_palettes(group, bitmaps, group->instance_render_infos.count, &group->instance_render_infos);
+			}
+		}
+	}
+}
+
+static void lightmap_bitmaps_detach_palettes(void)
+{
+	tag_iterator iterator;
+
+	tag_iterator_new(&iterator, BITMAP_GROUP_TAG);
+
+	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	{
+		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, tag_index);
+
+		for (long bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+		{
+			TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data)->hardware_format_lruv_age = 0;
+		}
+	}
+}
+
+/* replaces the palette indices in a bitmap by the colors */
+static void bitmap_apply_palette(bitmap_data *bitmap, unsigned long const *palette)
+{
+	if (bitmap->format == _bitmap_format_a8r8g8b8 && palette)
+	{
+		long *pixel = (long *)bitmap->base_address;
+
+		for (long y = 0; y < bitmap->height; y++)
+		{
+			for (long x = 0; x < bitmap->width; x++)
+			{
+				long index = *pixel;
+
+				match_assert(THIS_FILE, 3297, (index >= 0) && (index <= 255));
+				*pixel++ = palette[index];
+			}
+		}
+	}
+}
+
+static bool bitmap_write_low_detail_pixels(bitmap_data *bitmap, void *buffer)
+{
+	bool success = false;
+	unsigned long transparent_color = 0;
+	short format = _bitmap_format_dxt1;
+
+	switch (bitmap->format)
+	{
+	case _bitmap_format_a8:
+	case _bitmap_format_ay8:
+	case _bitmap_format_a8y8:
+	case _bitmap_format_a4r4g4b4:
+	case _bitmap_format_x8r8g8b8:
+	case _bitmap_format_a8r8g8b8:
+	case _bitmap_format_dxt3:
+		format = _bitmap_format_dxt3;
+		break;
+	case _bitmap_format_dxt5:
+		format = _bitmap_format_dxt5;
+		break;
+	case _bitmap_format_p8_bump:
+	case _bitmap_format_p8:
+		format = _bitmap_format_dxt1;
+		break;
+	}
+
+	lightmap_bitmaps_attach_palettes();
+
+	if (bitmap->width >= 4 && bitmap->height >= 4)
+	{
+		long low_detail_size = bitmap->type == _bitmap_type_2d ? 8 : 4;
+		long maximum_dimension = MAX(bitmap->width, MAX(bitmap->height, bitmap->depth));
+		real scale = (real)(maximum_dimension / low_detail_size);
+		bitmap_data *source_bitmap;
+		bitmap_data *low_detail_bitmap;
+
+		if (scale < 1.0f)
+		{
+			scale = 1.0f;
+		}
+
+		source_bitmap = bitmap_convert_to_a8r8g8b8(bitmap, 0);
+
+		if (bitmap->format == _bitmap_format_p8 && bitmap->hardware_format_lruv_age)
+		{
+			bitmap_apply_palette(source_bitmap, (unsigned long const *)bitmap->hardware_format_lruv_age);
+		}
+
+		low_detail_bitmap = bitmap_shrink(source_bitmap, (short)scale, 0, 1.0f, false, bitmap->format == _bitmap_format_v8u8);
+		bitmap_delete(source_bitmap);
+
+		if (low_detail_bitmap && low_detail_bitmap->type == _bitmap_type_2d)
+		{
+			bitmap_data *compressed_bitmap = bitmap_2d_new(low_detail_bitmap->width, low_detail_bitmap->height, 0, format, 0);
+			bitmap_data *mipmap = bitmap_extract_mipmap(low_detail_bitmap, 0);
+
+			bitmap_compress_to_mipmap(mipmap, compressed_bitmap, 0, &transparent_color);
+			bitmap_delete(mipmap);
+			bitmap_delete(low_detail_bitmap);
+			low_detail_bitmap = compressed_bitmap;
+		}
+
+		if (low_detail_bitmap)
+		{
+			long pixels_size;
+
+			success = bitmap_write_pixels_to_buffer(low_detail_bitmap, 0, 0x200000, buffer, &pixels_size);
+
+			if (success)
+			{
+				long lod = 0;
+				long width = bitmap->width;
+				long height = bitmap->height;
+
+				bitmap->low_detail_format.format = low_detail_bitmap->format;
+				bitmap->low_detail_format.width = low_detail_bitmap->width;
+				bitmap->low_detail_format.height = low_detail_bitmap->height;
+				bitmap->low_detail_format.depth = low_detail_bitmap->depth;
+				bitmap->low_detail_format.pixels_size = pixels_size;
+				bitmap->low_detail_format.pixels_offset = 0;
+
+				while (width > low_detail_bitmap->width || height > low_detail_bitmap->height)
+				{
+					width >>= 1;
+					height >>= 1;
+					lod++;
+				}
+
+				bitmap->low_detail_lod = (real)MAX(lod, 2);
+			}
+
+			if (low_detail_bitmap != bitmap)
+			{
+				bitmap_delete(low_detail_bitmap);
+			}
+		}
+	}
+
+	lightmap_bitmaps_detach_palettes();
+
+	return success;
+}
+
+static void verify_low_detail_formats(void)
+{
+	tag_iterator iterator;
+
+	tag_iterator_new(&iterator, BITMAP_GROUP_TAG);
+
+	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	{
+		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, tag_index);
+
+		for (short bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+		{
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+
+			match_assert(THIS_FILE, 3325, bitmap->low_detail_format.initialized == 0);
+		}
+	}
+}
+
+static bool build_cache_file_add_low_detail_bitmap_pixels(s_cache_file_header *header, void *scratch)
+{
+	bool success = true;
+	long transparent_count = 0;
+	byte *base_address = (byte *)ALIGN_UP((unsigned long)scratch, 7);
+	byte *pixels = base_address + 512;
+	tag_iterator iterator;
+
+	header->low_detail_texture_number = 1;
+	header->low_detail_texture_offset = 0;
+	header->low_detail_texture_byte_count = 0;
+	tag_iterator_new(&iterator, BITMAP_GROUP_TAG);
+
+	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	{
+		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, tag_index);
+
+		for (short bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+		{
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+
+			csmemset(&bitmap->low_detail_format, 0, sizeof(bitmap->low_detail_format));
+
+			if (TEST_FLAG(bitmap->flags, 0))
+			{
+				success = bitmap_write_low_detail_pixels(bitmap, pixels);
+
+				if (success)
+				{
+					header->low_detail_texture_number++;
+					bitmap->low_detail_format.pixels_offset = pixels - base_address;
+					attribute_tag_memory(tag_index, _tag_memory_low_detail_bitmap, bitmap->low_detail_format.pixels_size);
+					pixels += ALIGN_UP(bitmap->low_detail_format.pixels_size, 7);
+				}
+				else
+				{
+					csmemset(&bitmap->low_detail_format, 0, sizeof(bitmap->low_detail_format));
+				}
+			}
+			else
+			{
+				transparent_count++;
+			}
+
+			if (bitmap->low_detail_format.pixels_offset > 0)
+			{
+				header->low_detail_texture_byte_count = bitmap->low_detail_format.pixels_offset + bitmap->low_detail_format.pixels_size;
+			}
+
+			match_assert(THIS_FILE, 3045, bitmap->low_detail_format.width <= k_low_detail_texture_max_size);
+			match_assert(THIS_FILE, 3046, bitmap->low_detail_format.height <= k_low_detail_texture_max_size);
+			match_assert(THIS_FILE, 3047, bitmap->low_detail_format.depth <= k_low_detail_texture_max_size);
+		}
+	}
+
+	header->low_detail_texture_byte_count = ALIGN_UP(header->low_detail_texture_byte_count, 9);
+	build_cache_file_add_resource(base_address, header->low_detail_texture_byte_count, &header->low_detail_texture_offset);
+	verify_low_detail_formats();
+	build_cache_file_printf("created(%ld) transparent/shared(%ld) UI(%ld) lightmap(%ld) skipped(%ld) for %3.2fM\n",
+		header->low_detail_texture_number, 0, transparent_count, 0, 0, header->low_detail_texture_byte_count / (1024.0 * 1024.0));
+
+	return success;
+}
+
 static bool build_cache_file_add_bitmap_pixels(void *scratch)
 {
 	bool success = true;
@@ -2126,7 +2399,7 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 			long memory_type = _tag_memory_bitmap;
 			long result;
 
-			((byte *)bitmap)[15] |= 2;
+			SET_FLAG(bitmap->flags, 9, true);
 			result = bitmap_write_to_cache(bitmap, NULL, scratch, BUILD_CACHE_FILE_SCRATCH_SIZE, build_cache_file_add_shared_resource);
 
 			if (!success || !result)

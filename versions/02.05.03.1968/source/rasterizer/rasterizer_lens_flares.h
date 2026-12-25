@@ -7,7 +7,29 @@
 #include "cseries/cseries.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
-#include "rasterizer/rasterizer_occlusion.h"
+
+/* ---------- constants */
+
+enum
+{
+	MAXIMUM_LENS_FLARES_PER_FRAME = 1024,
+	MAXIMUM_LENS_FLARES_PER_LIGHT = 8,
+	MAXIMUM_LENS_FLARE_WINDOWS = 4
+};
+
+/* rasterizer_lens_flare_submit_parameters.light_index */
+enum
+{
+	_lens_flare_parameters_light_index_structure_bit = 15,
+	_lens_flare_parameters_light_index_mask = MASK(_lens_flare_parameters_light_index_structure_bit)
+};
+
+/* rasterizer_lens_flare_submit_parameters.compressed_window_index */
+enum
+{
+	_lens_flare_window_index_first_person_bit = 7,
+	_lens_flare_window_index_mask = ~FLAG(_lens_flare_window_index_first_person_bit)
+};
 
 /* ---------- forward declarations */
 
@@ -32,13 +54,9 @@ struct rasterizer_lens_flare_submit_parameters
 
 /* ---------- prototypes */
 
-/* attachment_type is an e_rasterizer_occlusion_attachment_type */
 void rasterizer_lens_flare_submit(rasterizer_lens_flare_submit_parameters const *parameters);
 void rasterizer_lens_flares_submit_occlusion_tests(void);
 void rasterizer_lens_flares_draw(void);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void rasterizer_lens_flares_reset_for_new_map(void);
 void rasterizer_lens_flares_begin_for_new_frame(void);
 

@@ -34,7 +34,7 @@ enum
 
 enum
 {
-	MAXIMUM_LIGHTS_PER_MAP = 350
+	MAXIMUM_LIGHTS_PER_MAP = 896
 };
 
 /* ---------- macros */

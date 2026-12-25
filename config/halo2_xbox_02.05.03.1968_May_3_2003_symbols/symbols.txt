@@ -4091,3 +4091,15 @@ _g_current_simulation_parameters = 0x00C9E8DC network_globals.obj size:0x30
 # rasterizer_dynamic_reflect.obj
 _IDirect3DDevice8_Begin@8 = 0x000C2C80 rasterizer_dynamic_reflect.obj
 _IDirect3DDevice8_End@4 = 0x000C2CA0 rasterizer_dynamic_reflect.obj
+
+# rasterizer_lens_flares.obj
+?lens_flare_parameters_get@@YAPAUrasterizer_lens_flare_submit_parameters@@F@Z = 0x000CED00 rasterizer_lens_flares.obj
+?lens_flare_occlusion_test_results_get@@YAPAEPBUrasterizer_lens_flare_submit_parameters@@@Z = 0x000CED80 rasterizer_lens_flares.obj
+?lens_flare_evaluate_corona_rotation_function@@YAMFPBUrasterizer_lens_flare_submit_parameters@@@Z = 0x000D0290 rasterizer_lens_flares.obj
+_local_lens_flare_occlusion_test_results2 = 0x00C3E120 rasterizer_lens_flares.obj size:0x40020
+_local_lens_flare_occlusion_test_results = 0x00C7E140 rasterizer_lens_flares.obj size:0x7700
+_local_lens_flare_parameters = 0x00C85840 rasterizer_lens_flares.obj size:0xA000
+_local_lens_flare_count = 0x00C8F840 rasterizer_lens_flares.obj size:0x4
+
+# rasterizer_lens_flares.obj
+?warned@?1??rasterizer_lens_flare_submit@@YAXPBUrasterizer_lens_flare_submit_parameters@@@Z@4_NA = 0x00C8F864 rasterizer_lens_flares.obj size:0x1

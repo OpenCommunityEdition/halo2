@@ -8,6 +8,7 @@
 #include "cseries/cseries.h"
 #include "math/color_math.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
+#include "render/render.h"
 #include "render/render_cameras.h"
 #include "render/render_screen_flash.h"
 #include "scenario/scenario_fog.h"
@@ -258,7 +259,7 @@ struct render_screen_effect
 
 struct rasterizer_window_begin_parameters
 {
-	short window_index;
+	short player_window_index;
 	short rasterizer_target;
 	short mirror_index;
 	bool has_mirror;
@@ -382,7 +383,6 @@ __int64 rasterizer_get_vblank_index(void);
 void rasterizer_get_screen_bounds(rectangle2d *screen_bounds);
 void *rasterizer_get_default_bitmap_hardware_format(bitmap_data const *bitmap);
 void rasterizer_get_z_planes(real *z_near, real *z_far);
-bool rasterizer_screenshot_in_progress(void);
 bool rasterizer_multiple_page_screenshot_in_progress(void);
 
 /* ---------- globals */
@@ -402,5 +402,12 @@ extern rasterizer_frame_begin_parameters global_frame_parameters;
 /* ---------- prototypes, from the map: names of parameters and place may be wrong */
 
 bool rasterizer_get_bloom_enabled(void);
+
+/* ---------- inline code */
+
+inline bool rasterizer_screenshot_in_progress(void)
+{
+	return IN_RANGE_INCLUSIVE(global_frame_parameters.frame_type, _render_frame_screenshot, _render_frame_screenshot_page_no_bloom);
+}
 
 #endif // __RASTERIZER_GLOBALS_H__

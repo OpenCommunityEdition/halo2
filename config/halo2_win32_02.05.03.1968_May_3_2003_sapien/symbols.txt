@@ -12807,3 +12807,29 @@ _k_full_circle = 0x0089FD74 editor_windows_drag_drop.obj size:0x4
 _k_half_circle = 0x0089FD78 editor_windows_drag_drop.obj size:0x4
 _k_quarter_circle = 0x0089FD7C editor_windows_drag_drop.obj size:0x4
 _k_eighth_circle = 0x0089FD80 editor_windows_drag_drop.obj size:0x4
+constant 0x00808080 object_name_index_handler.obj
+
+# object_name_index_handler.obj
+_k_2pi = 0x00710AA4 object_name_index_handler.obj size:0x4
+_k_pi = 0x00710AA8 object_name_index_handler.obj size:0x4
+_k_half_pi = 0x00710AAC object_name_index_handler.obj size:0x4
+_k_quarter_pi = 0x00710AB0 object_name_index_handler.obj size:0x4
+_k_one_over_root2 = 0x00710AB4 object_name_index_handler.obj size:0x4
+_k_cosine30 = 0x00710AB8 object_name_index_handler.obj size:0x4
+_k_sine30 = 0x00710ABC object_name_index_handler.obj size:0x4
+??_7c_object_name_index_dialog_factory@@6B@ = 0x00710AC4 object_name_index_handler.obj size:0xC
+??_R2c_object_name_index_dialog_factory@@8 = 0x007E3E14 object_name_index_handler.obj size:0x9
+??_R2object_name_index_dialog_handler@@8 = 0x007E3E74 object_name_index_handler.obj size:0x19
+?object_name_handler_factory@@3PAVfield_info_dialog_factory@@A = 0x007FC438 object_name_index_handler.obj size:0x4
+_object_name_index_dialog_factory = 0x007FC43C object_name_index_handler.obj size:0x4
+??_R0?AVc_object_name_index_dialog_factory@@@8 = 0x007FC440 object_name_index_handler.obj size:0x31
+??_R0?AV?$CWinDataExchange@Vobject_name_index_dialog_handler@@@WTL@@@8 = 0x007FC478 object_name_index_handler.obj size:0x49
+??_R0?AVobject_name_index_dialog_handler@@@8 = 0x007FC4C4 object_name_index_handler.obj size:0x2F
+_k_cosine45 = 0x0089EB48 object_name_index_handler.obj size:0x4
+_k_sine45 = 0x0089EB4C object_name_index_handler.obj size:0x4
+_k_cosine60 = 0x0089EB50 object_name_index_handler.obj size:0x4
+_k_sine60 = 0x0089EB54 object_name_index_handler.obj size:0x4
+_k_full_circle = 0x0089EB58 object_name_index_handler.obj size:0x4
+_k_half_circle = 0x0089EB5C object_name_index_handler.obj size:0x4
+_k_quarter_circle = 0x0089EB60 object_name_index_handler.obj size:0x4
+_k_eighth_circle = 0x0089EB64 object_name_index_handler.obj size:0x4

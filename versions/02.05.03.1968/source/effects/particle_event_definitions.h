@@ -33,8 +33,8 @@ public:
 	enum
 	{
 		_marker_normal = 0,
-		_marker_backward,
-		_marker_forward,
+		_marker_incident,
+		_marker_negative_incident,
 		_marker_reflection,
 		_marker_gravity,
 		k_marker_count

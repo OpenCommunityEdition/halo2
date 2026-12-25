@@ -91,7 +91,7 @@ enum
 
 /* ---------- macros */
 
-#define particle_system_definition_get(index) ((particle_system_definition *)tag_get(OLD_PARTICLE_SYSTEM_DEFINITION_TAG, index))
+#define particle_system_definition_get(index) ((particle_system_definition *)tag_get(PARTICLE_SYSTEM_DEFINITION_TAG, index))
 
 /* ---------- types */
 

@@ -33,6 +33,7 @@
 #include "ai/sector_geometry.h"
 #include "ai/squads.h"
 #include "ai/zone.h"
+#include "cache/cache_file_dynamic.h"
 #include "cache/cache_files.h"
 #include "camera/director.h"
 #include "camera/observer.h"
@@ -90,6 +91,7 @@ enum
 
 /* ---------- prototypes */
 
+static void ai_debug_path_storage_update(void);
 void ai_debug_clear_storage(void);
 void ai_debug_select_zone(long zone_index);
 real_point3d *ai_debug_drawstack_offset(real height);
@@ -376,6 +378,216 @@ void ai_debug_change_selected_actor(bool search_forwards)
 	}
 }
 
+static void ai_debug_path_storage_update(void)
+{
+	for (short path_index = 0; path_index < MAXIMUM_PATH_DEBUG_STORAGE; path_index++)
+	{
+		path_debug_storage *path = &actor_path_debug_array[path_index];
+		if (path->valid && path->failure)
+		{
+			for (short other_path_index = path_index + 1; other_path_index < MAXIMUM_PATH_DEBUG_STORAGE; other_path_index++)
+			{
+				path_debug_storage *other_path = &actor_path_debug_array[other_path_index];
+				if (other_path->valid && other_path->failure)
+				{
+					if (other_path->actor_index == path->actor_index
+						&& ai_distance_squared3d(&path->path_state.input.start_point, &other_path->path_state.input.start_point) < 0.09f
+						&& path->path_state.destination_valid == other_path->path_state.destination_valid
+						&& (!path->path_state.destination_valid || ai_distance_squared3d(&path->path_state.destination.point, &other_path->path_state.destination.point) < 0.09f))
+					{
+						if (path->path_time < other_path->path_time)
+						{
+							path->valid = false;
+							break;
+						}
+						else
+						{
+							other_path->valid = false;
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+void ai_debug_update(void)
+{
+	if (ai_debug.render_lineofsight)
+	{
+		ai_debug_lineofsight_reset();
+	}
+
+	if (ai_debug.path_enable)
+	{
+		if (!ai_debug.path_start_freeze)
+		{
+			long unit_index = players_user_is_active(players_first_active_user())
+				? player_get(player_index_from_user_index(players_first_active_user()))->unit_index
+				: NONE;
+
+			if (unit_index != NONE)
+			{
+				if (object_try_and_get_and_verify_type(unit_index, _object_mask_biped) != NULL)
+				{
+					long start_surface_index;
+					long start_sector_index;
+					real_point3d start_point;
+					long start_object_index;
+					unsigned long start_bsp_reference;
+
+					biped_find_pathfinding_location(unit_index, &start_surface_index, &start_sector_index, &start_point, &start_object_index, &start_bsp_reference);
+
+					if (start_surface_index != NONE)
+					{
+						ai_point3d_new(&start_point, start_object_index, start_bsp_reference, &ai_debug.path_start_point);
+						ai_debug.path_start_surface_index = start_surface_index;
+						ai_debug.path_start_sector_index = start_sector_index;
+						ai_debug.path_start_unit_index = unit_index;
+						ai_debug.path_start_valid = true;
+					}
+				}
+			}
+			else
+			{
+				ai_debug.path_start_valid = false;
+			}
+		}
+
+		if (!ai_debug.path_end_freeze)
+		{
+			s_observer_result const *camera = observer_get_camera(0);
+
+			if (camera != NULL)
+			{
+				collision_result collision;
+				real_vector3d collision_vector;
+
+				ai_profile.meters[_ai_meter_collision_vector].current_count += 1;
+				collision_log_begin_user(THIS_FILE, 512, _collision_user_debugging);
+
+				unsigned long flags =
+					FLAG(_collision_test_front_facing_surfaces_bit) |
+					FLAG(_collision_test_structure_bit) |
+					FLAG(_collision_test_instanced_geometry_bit) |
+					FLAG(_collision_test_objects_bit) |
+					FLAG(_collision_test_ignore_nonpathfindable_objects_bit);
+
+				scale_vector3d(global_down3d, 1000.0f, &collision_vector);
+				collision.object_index = NONE;
+
+				if (collision_test_vector(flags, &camera->position, &collision_vector, NONE, NONE, &collision))
+				{
+					ai_debug.path_destination_valid = true;
+					ai_point3d_new(&collision.point, collision.object_index, collision.bsp_reference, &ai_debug.path_destination.point);
+					match_assert(THIS_FILE, 533, (collision.type != _collision_result_structure) || (collision.object_index==NONE));
+					ai_debug.path_destination.sector_index = collision_surface_get_sector(collision.surface_index, collision.instanced_geometry_instance_index, collision.object_index, collision.bsp_reference, &collision.point);
+					ai_debug.path_destination.target_radius = 0.0f;
+				}
+
+				collision_log_end_user(THIS_FILE, 544);
+			}
+		}
+
+		if (ai_debug.path_start_valid)
+		{
+			path_input input;
+			special_movement movement;
+
+			path_input_new(&input, 0.2f, false, ai_debug.path_start_unit_index, 0.0f);
+			path_input_set_start(&input, &ai_debug.path_start_point, ai_debug.path_start_sector_index);
+
+			if (ai_debug.path_maximum_radius > 0.0f)
+			{
+				path_input_set_search_bounds(&input, ai_debug.path_maximum_radius);
+			}
+
+			if (ai_debug.path_attractor)
+			{
+				long unit_index = players_user_is_active(players_first_active_user())
+					? player_get(player_index_from_user_index(players_first_active_user()))->unit_index
+					: NONE;
+
+				if (unit_index != NONE)
+				{
+					real_point3d origin;
+
+					object_get_origin(unit_index, &origin);
+					path_input_set_attractor(&input, &origin,
+						ai_debug.path_attractor_radius == 0.0f ? 8.0f : ai_debug.path_attractor_radius, NONE,
+						ai_debug.path_attractor_weight == 0.0f ? 20.0f : ai_debug.path_attractor_weight, true);
+				}
+			}
+
+			movement.flags = 0xff;
+			movement.jump_height_flags = 0x3f;
+			movement.jump_infinite = true;
+			movement.hint_type_flags = 0xffff;
+			movement.ignore_size = 1;
+			movement.swipable_size = 0;
+			movement.leapable_size_min = 0;
+			movement.leapable_size_max = 0;
+			movement.ignored_obstacle_object_index = NONE;
+
+			ai_debug.path.error_info.error_stage = 0;
+			ai_debug.path.error_info.num_thresholds = 0;
+			path_state_new(&input, &ai_debug.path_state, &ai_debug.path.error_info, &ai_debug.path_debug, &movement);
+
+			if (ai_debug.path_destination_valid && !ai_debug.path_flood)
+			{
+				path_state_destination(&ai_debug.path_state, &ai_debug.path_destination.point, ai_debug.path_destination.sector_index, ai_debug.path_accept_radius);
+			}
+
+			path_state_find(&ai_debug.path_state);
+
+			if (ai_debug.path_destination_valid && ai_debug.path_flood)
+			{
+				path_state_destination(&ai_debug.path_state, &ai_debug.path_destination.point, ai_debug.path_destination.sector_index, ai_debug.path_accept_radius);
+			}
+
+			ai_debug.path_state.force_destructible = ai_debug.path_destructible;
+			path_state_build_path(NONE, &ai_debug.path_state, &ai_debug.path);
+			ai_debug.path_state_valid = true;
+			ai_debug.path_debug.valid = true;
+			ai_debug.path_debug.path_time = game_time_get();
+			ai_debug.path_debug.actor_index = NONE;
+		}
+	}
+
+	if (ai_debug.fix_defending_guard_firing_positions && dynamic_cache_file_open())
+	{
+		long count = 0;
+
+		console_printf("updated all %d squads' guard positions. glory!", count);
+		ai_debug.fix_defending_guard_firing_positions = false;
+	}
+
+	if (ai_debug.fix_actor_variants && dynamic_cache_file_open())
+	{
+		scenario *scenario = global_scenario_get();
+		long count = 0;
+
+		for (short squad_index = 0; squad_index < scenario->ai_squads.count; squad_index++)
+		{
+			squad_definition *squad = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), squad_definition);
+
+			for (short location_index = 0; location_index < squad->starting_locations.count; location_index++)
+			{
+				actor_starting_location_definition *location = TAG_BLOCK_GET_ELEMENT(&squad->starting_locations, location_index, actor_starting_location_definition);
+
+				location->character_palette_index = NONE;
+				count++;
+			}
+		}
+
+		console_printf("reset the actor variant in all %d starting locations. glory!", count);
+		ai_debug.fix_actor_variants = false;
+	}
+
+	ai_debug_sound_point_set();
+	ai_debug_path_storage_update();
+}
+
 void ai_debug_sound_point_set(void)
 {
 }
@@ -521,7 +733,7 @@ static short ai_debug_lineofsight_findpoint(real_point3d const *point, short clu
 
 	if (index != NONE)
 	{
-		match_assert(THIS_FILE, 4583, index <= SHORT_MAX);
+		match_assert(THIS_FILE, 4146, index <= SHORT_MAX);
 		ai_debug.lineofsight_pointcounts[index] += 1;
 	}
 
@@ -633,5 +845,7 @@ void ai_debug_render_sector_bsps(void)
 
 bool ai_behavior_modification_allowed(void)
 {
-	return !game_is_networked();
+	bool allowed = !game_is_networked();
+
+	return allowed;
 }

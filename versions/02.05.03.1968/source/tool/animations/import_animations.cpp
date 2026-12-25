@@ -1271,6 +1271,7 @@ static void import_animation_nodes(animation_graph *animation_graph, intermediat
 /* moves the movement of the root node into the frame info */
 static void import_animation_frame_info(animation *animation, intermediate_animation_actor const *actor)
 {
+	intermediate_animation_actor const *animation_actor = actor;
 	short frame_index;
 
 	switch (animation->frame_info_type)
@@ -1288,9 +1289,9 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 
 			for (frame_index = animation->frame_count - 1; frame_index >= 0; frame_index--)
 			{
-				real_orientation *base = &actor->frames.elements[0].nodes.elements[0].orientation;
-				real_orientation *current = &actor->frames.elements[frame_index].nodes.elements[0].orientation;
-				real_orientation *next = &actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
+				real_orientation *base = &animation_actor->frames.elements[0].nodes.elements[0].orientation;
+				real_orientation *current = &animation_actor->frames.elements[frame_index].nodes.elements[0].orientation;
+				real_orientation *next = &animation_actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
 				real_vector3d offset;
 
 				offset.i = next->translation.x - current->translation.x;
@@ -1316,16 +1317,16 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 
 			for (frame_index = animation->frame_count - 1; frame_index >= 0; frame_index--)
 			{
-				real_orientation *base = &actor->frames.elements[0].nodes.elements[0].orientation;
-				real_orientation *current = &actor->frames.elements[frame_index].nodes.elements[0].orientation;
-				real_orientation *next = &actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
+				real_orientation *base = &animation_actor->frames.elements[0].nodes.elements[0].orientation;
+				real_orientation *current = &animation_actor->frames.elements[frame_index].nodes.elements[0].orientation;
+				real_orientation *next = &animation_actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
 				real_vector3d offset;
 
 				offset.i = next->translation.x - current->translation.x;
 				offset.j = next->translation.y - current->translation.y;
 				next->translation.x = base->translation.x;
 				next->translation.y = base->translation.y;
-				intermediate_actor_get_frame_yaw_rotation(actor, frame_index, &frame_info[frame_index].yaw);
+				intermediate_actor_get_frame_yaw_rotation(animation_actor, frame_index, &frame_info[frame_index].yaw);
 				frame_info[frame_index].offset.i = offset.i;
 				frame_info[frame_index].offset.j = offset.j;
 			}
@@ -1345,9 +1346,9 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 
 			for (frame_index = animation->frame_count - 1; frame_index >= 0; frame_index--)
 			{
-				real_orientation *base = &actor->frames.elements[0].nodes.elements[0].orientation;
-				real_orientation *current = &actor->frames.elements[frame_index].nodes.elements[0].orientation;
-				real_orientation *next = &actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
+				real_orientation *base = &animation_actor->frames.elements[0].nodes.elements[0].orientation;
+				real_orientation *current = &animation_actor->frames.elements[frame_index].nodes.elements[0].orientation;
+				real_orientation *next = &animation_actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
 
 				frame_info[frame_index].offset.i = next->translation.x - current->translation.x;
 				frame_info[frame_index].offset.j = next->translation.y - current->translation.y;
@@ -1355,7 +1356,7 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 				next->translation.y = base->translation.y;
 				frame_info[frame_index].offset.k = next->translation.z - current->translation.z;
 				next->translation.z = base->translation.z;
-				intermediate_actor_get_frame_yaw_rotation(actor, frame_index, &frame_info[frame_index].yaw);
+				intermediate_actor_get_frame_yaw_rotation(animation_actor, frame_index, &frame_info[frame_index].yaw);
 			}
 		}
 		else

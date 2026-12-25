@@ -4232,7 +4232,7 @@ static long ai_conversation_new(short conversation_definition_index, bool script
 	{
 		c_data_iterator<conversation_datum> conversation_iterator;
 		bool best_scripted = true;
-		long best_time = LONG_MAX;
+		long best_creation_time = LONG_MAX;
 		long best_index = NONE;
 
 		conversation_iterator.begin(conversation_data);
@@ -4241,9 +4241,9 @@ static long ai_conversation_new(short conversation_definition_index, bool script
 		{
 			conversation_datum *conversation = conversation_iterator.get_datum();
 
-			if (conversation->scripted < best_scripted || conversation->creation_time < best_time)
+			if (conversation->scripted < best_scripted || conversation->creation_time < best_creation_time)
 			{
-				best_time = conversation->creation_time;
+				best_creation_time = conversation->creation_time;
 				best_scripted = conversation->scripted;
 				best_index = conversation_iterator.get_index();
 			}

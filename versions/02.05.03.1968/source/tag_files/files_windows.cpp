@@ -15,6 +15,7 @@ enum
 {
 	DIRECTORY_SEPARATOR = '\\',
 	EXTENSION_SEPARATOR = '.',
+	DRIVE_NAME_LENGTH = 4,
 	MAXIMUM_SEARCH_DEPTH = 16
 };
 
@@ -51,6 +52,12 @@ struct find_files_state
 /* ---------- prototypes */
 
 static void file_error(char const *function_name, file_reference const *file);
+
+/* ---------- globals */
+
+#ifndef _XBOX
+static char file_last_cd_drive_name[DRIVE_NAME_LENGTH] = "?:\\";
+#endif
 
 /* ---------- code */
 
@@ -554,7 +561,7 @@ void find_files_end(find_file_data *in_find_file_data)
 	{
 		if (handles[depth] != INVALID_HANDLE_VALUE)
 		{
-			CloseHandle(handles[depth]);
+			FindClose(handles[depth]);
 			handles[depth] = INVALID_HANDLE_VALUE;
 		}
 
@@ -589,7 +596,7 @@ bool find_files_next(find_file_data *in_find_file_data, file_reference *file, fi
 		}
 		else if (!FindNextFile(handles[depth], data))
 		{
-			CloseHandle(handles[depth]);
+			FindClose(handles[depth]);
 			handles[depth] = INVALID_HANDLE_VALUE;
 			file_path_remove_name(path);
 			depth -= 1;
@@ -753,12 +760,25 @@ void file_location_get_full_path(short location, char const *path, char *full_pa
 
 	full_path[0] = '\0';
 
+#ifdef _XBOX
 	if (!(path[0] && path[1] && path[2] && isalpha(path[0]) && path[1] == ':' && path[2] == DIRECTORY_SEPARATOR))
 	{
 		strcpy(full_path, "d:\\");
 	}
 
 	strcat(full_path, path);
+#else
+	if (location > _file_reference_application_relative)
+	{
+		match_assert(THIS_FILE, 940, DRIVE_NAME_LENGTH+strlen(path)<=MAXIMUM_FILENAME_LENGTH);
+		strcpy(full_path, file_last_cd_drive_name);
+		strncat(full_path, path, MAXIMUM_FILENAME_LENGTH - DRIVE_NAME_LENGTH);
+	}
+	else
+	{
+		strcpy(full_path, path);
+	}
+#endif
 }
 
 bool file_read_only(file_reference const *file)
@@ -805,8 +825,14 @@ static void file_error(char const *function_name, file_reference const *file)
 {
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((file_reference *)file);
 	unsigned long windows_error = GetLastError();
-
+#ifdef _XBOX
 	error(_error_silent, "%s('%s') error 0x%08x", function_name, info->path, windows_error);
+#else
+	char message[2048];
+
+	FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK, NULL, windows_error, 0, message, sizeof(message), NULL);
+	error(_error_silent, "%s('%s') error 0x%08x '%s'", function_name, info->path, windows_error, message);
+#endif
 	SetLastError(ERROR_SUCCESS);
 }
 

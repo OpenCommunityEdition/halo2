@@ -1415,3 +1415,5 @@ _vertex_shader_optimizations = 0x007C709C import_vertex_shaders.obj size:0x1
 _vertex_shader_sizes = 0x008406E8 import_vertex_shaders.obj size:0x800
 _vertex_shader_names = 0x00840EE8 import_vertex_shaders.obj size:0x20000
 _vertex_shader_count = 0x00860EE8 import_vertex_shaders.obj size:0x4
+# files_windows.obj
+_file_last_cd_drive_name = 0x007D4E88 files_windows.obj size:0x4

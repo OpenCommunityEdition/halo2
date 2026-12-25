@@ -139,7 +139,7 @@ struct collision_result
 	long object_index;
 	short region_index;
 	short node_index;
-	short bsp_index;
+	unsigned long bsp_reference;
 	long surface_index;
 	long plane_designator;
 	byte flags;

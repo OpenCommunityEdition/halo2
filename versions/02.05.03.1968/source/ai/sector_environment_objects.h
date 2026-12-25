@@ -9,8 +9,6 @@
 
 /* ---------- prototypes */
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-bool console_intersect_sectors(long, long);
+bool console_intersect_sectors(long sector_index0, long sector_index1);
 
 #endif // __SECTOR_ENVIRONMENT_OBJECTS_H__

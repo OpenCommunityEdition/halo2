@@ -4191,3 +4191,6 @@ _IDirect3DDevice8_SetVertexData2s@16 = 0x000C9B70 rasterizer_xbox_stencilshadow_
 _IDirect3DDevice8_Begin@8 = 0x000C9B90 rasterizer_xbox_stencilshadow_draw.obj
 _IDirect3DDevice8_End@4 = 0x000C9BB0 rasterizer_xbox_stencilshadow_draw.obj
 _IDirect3DSurface8_Release@4 = 0x000C9BC0 rasterizer_xbox_stencilshadow_draw.obj
+?recursive_traverse_sector_bsp2d_node@@YAJJPBTreal_point2d@@PBUpathfinding_data@@@Z = 0x002A3160 sector.obj
+?environment_object_get_object_ref_index@@YAFJ@Z = 0x002A3410 sector.obj
+?pathfinding_object_reference_get_bsp@@YAPAUenvironment_object_bsp_reference@@PAUpathfinding_object_reference@@K@Z = 0x002A3460 sector.obj

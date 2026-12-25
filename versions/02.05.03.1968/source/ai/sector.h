@@ -75,6 +75,9 @@ enum
 
 /* ---------- forward declarations */
 
+struct bsp2d_ref;
+struct collision_result;
+struct sector_constructor;
 union real_argb_color;
 
 /* ---------- types */
@@ -113,21 +116,16 @@ struct environment_object_node_reference
 
 struct environment_object_bsp_reference
 {
-	dword bsp_reference;
-	long first_sector_index;
-	long last_sector_index;
-	short node_index;
-	short pad;
+	unsigned long bsp_reference;
+	byte unknown4[0x38];
+	tag_block bsp2d_refs;                          /* bsp2d_ref */
 };
 
 struct pathfinding_object_reference
 {
-	short flags;
-	short pad;
-	long first_sector_index;
-	long last_sector_index;
+	byte unknown0[0x3C];
 	tag_block bsps;                                /* environment_object_bsp_reference */
-	tag_block nodes;                               /* environment_object_node_reference */
+	byte unknown48[0x3C];
 };
 
 struct instanced_geometry_reference
@@ -184,11 +182,14 @@ struct runtime_link_iterator
 
 /* ---------- prototypes */
 
-long collision_surface_get_sector(long, long, unsigned long, real_point3d const *);
+bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, long surface_index, long object_index, unsigned long bsp_reference);
+long collision_surface_get_sector(long surface_index, long object_index, unsigned long bsp_reference, real_point3d const *point);
 void get_sector_normal(sector *sector, real_vector3d *normal);
+void get_sector_normal(sector_constructor *sector, real_vector3d *normal);
 bool pathfinding_data_valid(long scenario_index, short test_structure_index);
+void sector_bsps_debug_spray_proc(collision_result *collision, void *context);
 void sector_bsps_debug(void);
-void sector_link_render_debug(long, pathfinding_data const *);
+void sector_link_render_debug(long link_index, pathfinding_data const *pf_data);
 void sector_render_links(pathfinding_data const *pf_data);
 bool pathfinding_data_all_valid(long scenario_index);
 bool pathfinding_data_generate(long scenario_index, short structure_index);
@@ -199,14 +200,6 @@ void sector_render_debug(long sector_index, pathfinding_data const *pf_data, rea
 void runtime_link_iterator_new(runtime_link_iterator *iterator, pathfinding_data const *pf_data, long sector_index, long first_link_index, bool include_hints);
 void runtime_link_iterator_new(runtime_link_iterator *iterator, pathfinding_data const *pf_data, long sector_index, bool include_hints);
 sector_link *runtime_link_iterator_next(runtime_link_iterator *iterator);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct bsp2d_ref;
-struct collision_result;
-
-bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, long surface_index, long object_index, unsigned long bsp_reference);
-void sector_bsps_debug_spray_proc(collision_result *collision, void *context);
-long sector_link_between(long, long);
+long sector_link_between(long sector_index0, long sector_index1);
 
 #endif // __SECTOR_H__

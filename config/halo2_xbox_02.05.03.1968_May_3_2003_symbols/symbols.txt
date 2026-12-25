@@ -3399,3 +3399,21 @@ _observer_globals = 0x00ACAF98 observer.obj size:0xB94
 ?adjustment_weights@?1??player_teleport_internal@@YA_NJJPBTreal_point3d@@@Z@4QBT2@B = 0x006F7138 players.obj size:0x6C
 _players_update_before_game_section = 0x007DD978 players.obj size:0x5F8
 _players_update_after_game_section = 0x007DDF70 players.obj size:0x5F8
+_geometry_cache_block_start_time = 0x00B28C14 xbox_geometry_cache.obj size:0x4
+_xbox_geometry_cache_globals = 0x00B28C18 xbox_geometry_cache.obj size:0x10
+?geometry_cache_debug_options@@3Ugeometry_cache_debug_options_definition@@A = 0x00B28C28 xbox_geometry_cache.obj size:0x3
+_geometry_cache_report_blocked_time = 0x00B28C2C xbox_geometry_cache.obj size:0x1
+_geometry_cache_sorted_block_infos = 0x00B28C58 xbox_geometry_cache.obj size:0x4000
+?geometry_cache_predict_idle@@YAXXZ = 0x000BE650 xbox_geometry_cache.obj
+?geometry_cache_block_begin@@YAXJ@Z = 0x000BEBB0 xbox_geometry_cache.obj
+?geometry_cache_report_stab@@YAXPAUgeometry_block_info@@@Z = 0x000BEC30 xbox_geometry_cache.obj
+?geometry_cache_usage_block_proc@@YAEJ@Z = 0x000BED40 xbox_geometry_cache.obj
+?geometry_cache_locked_block_proc@@YA_NJ@Z = 0x000BEE10 xbox_geometry_cache.obj
+?geometry_cache_delete_block_proc@@YAXJ@Z = 0x000BEE50 xbox_geometry_cache.obj
+?geometry_cache_name_block_proc@@YAPBDPADJ@Z = 0x000BEF80 xbox_geometry_cache.obj
+?geometry_cache_start_loading_block@@YA_NPAUgeometry_block_info@@_N@Z = 0x000BF020 xbox_geometry_cache.obj
+?geometry_cache_compare_block_infos@@YA_NJJPBX@Z = 0x000BF980 xbox_geometry_cache.obj
+?rasterizer_debug_options@@3U0@A = 0x007D0D88 rasterizer_globals.obj size:0x120
+
+# xbox_geometry_cache.obj
+?last_stabbed_time@?1??geometry_cache_report_stab@@YAXPAUgeometry_block_info@@@Z@4KA = 0x00B28C50 xbox_geometry_cache.obj size:0x4

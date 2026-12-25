@@ -78,6 +78,7 @@ struct geometry_block_datum :
 	s_datum_header
 {
 	bool available;
+	long unused;
 	long geometry_block_task_id;
 	geometry_block_info *block_info;
 };
@@ -118,7 +119,6 @@ geometry_cache_debug_options_definition geometry_cache_debug_options;
 bool debug_geometry_cache;
 static bool geometry_cache_report_blocked_time;
 static geometry_block_info *geometry_cache_sorted_block_infos[k_maximum_geometry_blocks];
-static bitmap_data *geometry_cache_debug_bitmap = NULL;
 
 /* ---------- code */
 
@@ -160,24 +160,24 @@ void geometry_cache_open(void)
 {
 	if (xbox_geometry_cache_globals.cache)
 	{
-		long available_page_count = physical_memory_get_remaining() / k_geometry_cache_page_size;
+		long free_page_count = physical_memory_get_remaining() / k_geometry_cache_page_size;
 		real memory_fraction = GEOMETRY_CACHE_MEMORY_FRACTION;
 		long page_count;
-		long cache_size;
+		long allocation_size;
 
 		if (geometry_cache_debug_options.hog_memory)
 		{
 			memory_fraction = GEOMETRY_CACHE_HOG_MEMORY_FRACTION;
 		}
 
-		page_count = (long)CEILING(available_page_count * memory_fraction, (real)k_maximum_geometry_cache_pages);
-		cache_size = page_count << k_geometry_cache_page_size_bits;
+		page_count = (long)CEILING(free_page_count * memory_fraction, (real)k_maximum_geometry_cache_pages);
+		allocation_size = page_count << k_geometry_cache_page_size_bits;
 
-		xbox_geometry_cache_globals.cache_base_address = (char *)_physical_memory_malloc(_memory_stage_level_initialize, "geometry cache", cache_size, 0, THIS_FILE, 202);
+		xbox_geometry_cache_globals.cache_base_address = (char *)_physical_memory_malloc(_memory_stage_level_initialize, "geometry cache", allocation_size, 0, THIS_FILE, 202);
 		match_assert(THIS_FILE, 203, xbox_geometry_cache_globals.cache_base_address != NULL);
 
 		lruv_resize(xbox_geometry_cache_globals.cache, page_count);
-		console_printf("geometry cache size %d", cache_size);
+		console_printf("geometry cache size %d", allocation_size);
 	}
 
 	if (xbox_geometry_cache_globals.geometry_blocks)
@@ -543,9 +543,9 @@ static bool geometry_cache_start_loading_block(geometry_block_info *block_info, 
 
 void geometry_cache_debug_render(void)
 {
-	if (geometry_cache_debug_bitmap)
+	if (rasterizer_debug_options.debug_bitmap)
 	{
-		bitmap_data *bitmap = geometry_cache_debug_bitmap;
+		bitmap_data *bitmap = rasterizer_debug_options.debug_bitmap;
 		rectangle2d bounds;
 
 		bounds.x0 = 450;
@@ -559,22 +559,22 @@ void geometry_cache_debug_render(void)
 	{
 		byte page_usage[k_maximum_geometry_cache_pages];
 		long page_index;
-		short width = render.camera.window_bounds.x1 - render.camera.window_bounds.x0;
+		short line_width = render.camera.window_bounds.x1 - render.camera.window_bounds.x0;
 		long page_count = lruv_get_page_count(xbox_geometry_cache_globals.cache);
 
 		lruv_cache_get_page_usage(xbox_geometry_cache_globals.cache, page_usage);
 
 		for (page_index = 0; page_index < page_count; page_index++)
 		{
-			long row_index;
-			short x0 = render.camera.window_bounds.x0 - render.camera.viewport_bounds.x0;
-			short y0 = 8 * (render.camera.window_bounds.y0 - render.camera.viewport_bounds.y0);
+			long usage_index;
+			short screen_x = render.camera.window_bounds.x0 - render.camera.viewport_bounds.x0;
+			short screen_y = 8 * (render.camera.window_bounds.y0 - render.camera.viewport_bounds.y0);
 
-			for (row_index = 0; row_index < k_geometry_cache_debug_rows; row_index++)
+			for (usage_index = 0; usage_index < k_geometry_cache_debug_rows; usage_index++)
 			{
 				real_argb_color const *color = NULL;
 
-				switch (row_index)
+				switch (usage_index)
 				{
 				case 0:
 					if (TEST_FLAG(page_usage[page_index], _lruv_cache_page_usage_allocated_bit))
@@ -614,24 +614,24 @@ void geometry_cache_debug_render(void)
 
 				if (color)
 				{
-					real_point2d screen_points[2];
-					real_point3d points[2];
+					real_point2d screen_coordinates[2];
+					real_point3d world_coordinates[2];
 					long point_index;
 
-					screen_points[0].x = (real)(x0 + page_index % width);
-					screen_points[0].y = (real)(y0 + k_geometry_cache_debug_row_height * (row_index + k_geometry_cache_debug_rows * (page_index / width)));
-					screen_points[1].x = (real)(x0 + page_index % width);
-					screen_points[1].y = (real)(y0 + k_geometry_cache_debug_row_height * (row_index + k_geometry_cache_debug_rows * (page_index / width) + 1));
+					screen_coordinates[0].x = (real)(page_index % line_width + screen_x);
+					screen_coordinates[0].y = (real)(screen_y + k_geometry_cache_debug_row_height * (usage_index + k_geometry_cache_debug_rows * (page_index / line_width)));
+					screen_coordinates[1].x = (real)(page_index % line_width + screen_x);
+					screen_coordinates[1].y = (real)(screen_y + k_geometry_cache_debug_row_height * (usage_index + k_geometry_cache_debug_rows * (page_index / line_width) + 1));
 
 					for (point_index = 0; point_index < 2; point_index++)
 					{
 						real_vector3d vector;
 
-						render_camera_screen_to_world(&render.camera, &render.projection, &screen_points[point_index], &points[point_index], &vector);
-						point_from_line3d(&points[point_index], &vector, (render.camera.z_near + 0.001f) / dot_product3d(&vector, &render.camera.forward), &points[point_index]);
+						render_camera_screen_to_world(&render.camera, &render.projection, &screen_coordinates[point_index], &world_coordinates[point_index], &vector);
+						point_from_line3d(&world_coordinates[point_index], &vector, (render.camera.z_near + 0.001f) / dot_product3d(&vector, &render.camera.forward), &world_coordinates[point_index]);
 					}
 
-					OLD_render_debug_line(false, &points[0], &points[1], color);
+					OLD_render_debug_line(true, &world_coordinates[0], &world_coordinates[1], color);
 				}
 			}
 		}
@@ -639,11 +639,8 @@ void geometry_cache_debug_render(void)
 
 	if (geometry_cache_debug_options.display_cache_list)
 	{
-		short block_count = 0;
+		short count = 0;
 		c_data_iterator<geometry_block_datum> iterator;
-		long block_index;
-		rectangle2d frame_bounds;
-		short tab_stops[2];
 
 		iterator.begin(xbox_geometry_cache_globals.geometry_blocks);
 		while (iterator.next())
@@ -652,35 +649,41 @@ void geometry_cache_debug_render(void)
 
 			if (geometry->block_info && geometry->block_info->owner_tag_index != NONE)
 			{
-				geometry_cache_sorted_block_infos[block_count++] = geometry->block_info;
+				geometry_cache_sorted_block_infos[count++] = geometry->block_info;
 			}
 		}
 
-		qsort_4byte(geometry_cache_sorted_block_infos, block_count, geometry_cache_compare_block_infos, NULL);
+		qsort_4byte(geometry_cache_sorted_block_infos, count, geometry_cache_compare_block_infos, NULL);
 
-		rasterizer_get_frame_bounds(&frame_bounds);
-		tab_stops[0] = frame_bounds.x0;
-		tab_stops[1] = frame_bounds.x0 + 110;
-		draw_string_set_tab_stops(tab_stops, 2);
-		draw_string_set_font(_terminal_font);
-
-		for (block_index = block_count - 1; block_index >= 0; block_index--)
 		{
-			char string[1024];
+			long index;
 			rectangle2d bounds;
+			short tab_stops[2];
 
-			sprintf(
-				string,
-				"|t%d|t%s%s",
-				geometry_cache_sorted_block_infos[block_index]->geometry_block_size,
-				lruv_block_touched(xbox_geometry_cache_globals.cache, geometry_cache_sorted_block_infos[block_index]->runtime_cache_block_index) ? "" : "*",
-				tag_get_name(geometry_cache_sorted_block_infos[block_index]->owner_tag_index));
-			bounds.x0 = 10;
-			bounds.y0 = 10 * (block_count - block_index) + 35;
-			bounds.x1 = SHORT_MAX;
-			bounds.y1 = SHORT_MAX;
-			draw_string_set_color(global_real_argb_yellow);
-			rasterizer_draw_string(&bounds, NULL, NULL, 0, string);
+			rasterizer_get_frame_bounds(&bounds);
+			tab_stops[0] = bounds.x0;
+			tab_stops[1] = bounds.x0 + 110;
+			draw_string_set_tab_stops(tab_stops, 2);
+			draw_string_set_font(_terminal_font);
+
+			for (index = count - 1; index >= 0; index--)
+			{
+				char string[1024];
+				rectangle2d string_bounds;
+
+				sprintf(
+					string,
+					"|t%d|t%s%s",
+					geometry_cache_sorted_block_infos[index]->geometry_block_size,
+					lruv_block_touched(xbox_geometry_cache_globals.cache, geometry_cache_sorted_block_infos[index]->runtime_cache_block_index) ? "" : "*",
+					tag_get_name(geometry_cache_sorted_block_infos[index]->owner_tag_index));
+				string_bounds.x0 = 10;
+				string_bounds.y0 = k_geometry_cache_debug_row_height * (count - index) + 35;
+				string_bounds.x1 = SHORT_MAX;
+				string_bounds.y1 = SHORT_MAX;
+				draw_string_set_color(global_real_argb_yellow);
+				rasterizer_draw_string(&string_bounds, NULL, NULL, 0, string);
+			}
 		}
 
 		draw_string_set_color(global_real_argb_white);
@@ -690,8 +693,5 @@ void geometry_cache_debug_render(void)
 
 static bool geometry_cache_compare_block_infos(long a, long b, void const *data)
 {
-	geometry_block_info const *block_info_a = (geometry_block_info const *)a;
-	geometry_block_info const *block_info_b = (geometry_block_info const *)b;
-
-	return block_info_a->geometry_block_size - block_info_b->geometry_block_size > 0;
+	return ((geometry_block_info const *)a)->geometry_block_size - ((geometry_block_info const *)b)->geometry_block_size > 0;
 }

@@ -4248,3 +4248,41 @@ _main_time_globals = 0x00C9D438 main_time.obj size:0x290
 ?screenshot_bloom_begin@@YA_NJJPAUrender_window@@@Z = 0x00212100 main_screenshot.obj
 ?screenshot_bloom_composite@@YAXJJPAUbitmap_data@@@Z = 0x002121E0 main_screenshot.obj
 ?screenshot_bloom_end@@YAXXZ = 0x00212410 main_screenshot.obj
+
+# game_engine_king.obj
+?king_engine_initialize_for_new_map@@YA_NXZ = 0x002DBAB0 game_engine_king.obj
+?find_hill@@YAXXZ = 0x002DBC50 game_engine_king.obj
+?point3d_to_point2d@@YAXJPATreal_point3d@@PATreal_point2d@@@Z = 0x002DC1E0 game_engine_king.obj
+?king_engine_dispose_from_old_map@@YAXXZ = 0x002DC240 game_engine_king.obj
+?king_engine_player_added@@YAXJ@Z = 0x002DC250 game_engine_king.obj
+?king_engine_game_ending@@YAXXZ = 0x002DC260 game_engine_king.obj
+?king_engine_game_starting@@YAXXZ = 0x002DC270 game_engine_king.obj
+?king_engine_statistics_append@@YAXPAUgame_statistics@@0@Z = 0x002DC290 game_engine_king.obj
+?king_engine_handle_client_message@@YAXJPAXF@Z = 0x002DC2A0 game_engine_king.obj
+?king_engine_handle_server_message@@YAXPAXF@Z = 0x002DC2B0 game_engine_king.obj
+?king_engine_pregame_post_rasterize@@YAXXZ = 0x002DC2C0 game_engine_king.obj
+?king_engine_post_rasterize@@YAXXZ = 0x002DC2D0 game_engine_king.obj
+?king_engine_player_update@@YAXJ@Z = 0x002DC570 game_engine_king.obj
+?player_inside_hill@@YA_NJ@Z = 0x002DC770 game_engine_king.obj
+?king_engine_update@@YAXXZ = 0x002DC820 game_engine_king.obj
+?find_next_hill@@YAJJ@Z = 0x002DC920 game_engine_king.obj
+?king_calculate_hill_state@@YAXXZ = 0x002DC9C0 game_engine_king.obj
+?king_engine_player_damaged_player@@YAXJJ_N@Z = 0x002DCC40 game_engine_king.obj
+?king_engine_player_killed_player@@YAXJJJ_N@Z = 0x002DCC50 game_engine_king.obj
+?king_engine_display_score@@YA_NJJJPAGJ@Z = 0x002DCC60 game_engine_king.obj
+?king_engine_prespawn_player_update@@YAXJ@Z = 0x002DCE00 game_engine_king.obj
+?king_get_score@@YAJJW4get_score_type@@@Z = 0x002DCE10 game_engine_king.obj
+?king_get_score_string@@YAPAGJJPAG@Z = 0x002DCEE0 game_engine_king.obj
+?king_get_score_header_string@@YAPAGJPAG@Z = 0x002DCF30 game_engine_king.obj
+?king_get_team_score_string@@YAPAGJJPAG@Z = 0x002DCF60 game_engine_king.obj
+?king_engine_goal_matches_player@@YA_NJJ@Z = 0x002DCF90 game_engine_king.obj
+
+# game_engine_king.obj
+?king_engine@@3Ugame_engine@@A = 0x00818F08 game_engine_king.obj size:0x84
+_king_globals = 0x00FA8B58 game_engine_king.obj size:0x1AC
+_king_engine_hill_count = 0x00FA8D04 game_engine_king.obj size:0x2
+_king_engine_hills = 0x00FA8D08 game_engine_king.obj size:0x80
+_king_hill_color1_delta = 0x00818F8C game_engine_king.obj size:0x10
+_king_hill_color0_delta = 0x00818F9C game_engine_king.obj size:0x10
+_king_hill_color0 = 0x00818FAC game_engine_king.obj size:0x10
+_king_hill_color1 = 0x00818FBC game_engine_king.obj size:0x10

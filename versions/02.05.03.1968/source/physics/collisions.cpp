@@ -276,9 +276,9 @@ bool collision_test_vector(
 
 				if (fog_plane->runtime_material_type != NONE)
 				{
-					structure_fog_region *fog_region = TAG_BLOCK_GET_ELEMENT(&structure->fog_regions, fog_plane->region_index, structure_fog_region);
-					structure_fog_palette_entry *fog_palette_entry = TAG_BLOCK_GET_ELEMENT(&structure->fog_palette, fog_region->fog_palette_index, structure_fog_palette_entry);
-					fog_definition *fog = fog_definition_get(fog_palette_entry->fog.index);
+					structure_fog_region *region = TAG_BLOCK_GET_ELEMENT(&structure->fog_regions, fog_plane->region_index, structure_fog_region);
+					structure_fog_palette_entry *palette = TAG_BLOCK_GET_ELEMENT(&structure->fog_palette, region->fog_palette_index, structure_fog_palette_entry);
+					fog_definition *fog = fog_definition_get(palette->fog.index);
 					real distance_from_plane;
 					real vector_along_normal;
 					real_plane3d plane = fog_plane->plane;
@@ -751,7 +751,7 @@ static void object_get_features_in_sphere(
 				{
 				case _object_type_biped:
 				{
-					real_point3d biped_position;
+					real_point3d biped_base;
 					real biped_height;
 					real biped_width;
 
@@ -765,9 +765,9 @@ static void object_get_features_in_sphere(
 					}
 					else
 					{
-						biped_get_physics_pill(object_index, &biped_position, &biped_height, &biped_width);
-						biped_position.z += biped_height;
-						collision_features_from_point(&biped_position, height + biped_height, width + biped_width, object_index, NONE, NONE, 0, NONE, NONE, features);
+						biped_get_physics_pill(object_index, &biped_base, &biped_height, &biped_width);
+						biped_base.z += biped_height;
+						collision_features_from_point(&biped_base, height + biped_height, width + biped_width, object_index, NONE, NONE, 0, NONE, NONE, features);
 					}
 					break;
 				}

@@ -9,7 +9,7 @@ struct bitmap_group;
 
 /* ---------- prototypes */
 
-bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_rgb, bool include_mipmaps, bool border);
+bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_rgb, bool include_mipmaps, bool border, long flags);
 bitmap_data *bitmap_convert_to_a8r8g8b8(bitmap_data const *source_bitmap, short mipmap_index);
 bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name);
 bool bitmaps_extract_from_plate(bitmap_data const *plate, bitmap_group *group, char const *debug_plate_name);

@@ -95,7 +95,7 @@ static bool extract_bitmap(rectangle2d const *bounds);
 static bool extract_adjust_bounds(rectangle2d const *bounds, rectangle2d *adjusted_bounds_reference);
 static short extract_get_bitmap_format(bitmap_data const *bitmap);
 static short extract_bitmap_to_group(bitmap_data const *bitmap);
-static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap);
+static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, long flags);
 static void extract_pixels_to_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short destination_mipmap_index);
 static void extract_pixels_from_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short source_mipmap_index);
 static void build_texture_pages_by_sequence(texture_page **texture_pages, short *texture_page_count, short page_size, short spacing);
@@ -268,35 +268,43 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 
 static void preprocess_plate()
 {
-	short x;
-
-	extract_data.valid_plate = true;
 	extract_data.no_sequence_dividers = false;
-	extract_data.background_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 0, 0, 0));
-	extract_data.sequence_divider_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 1, 0, 0));
-	extract_data.dummy_space_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 2, 0, 0));
 
-	if (extract_data.dummy_space_color == extract_data.sequence_divider_color &&
-		extract_data.sequence_divider_color != PIXEL32_FROM_ARGB(0, 0, 0, 255))
+	if (extract_data.plate->width >= 3)
 	{
-		extract_data.valid_plate = false;
-	}
+		short x;
 
-	if (extract_data.background_color == extract_data.sequence_divider_color)
-	{
-		extract_data.dummy_space_color = PIXEL32_FROM_ARGB(0, 0, 255, 255);
-		extract_data.no_sequence_dividers = true;
-	}
+		extract_data.valid_plate = true;
+		extract_data.background_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 0, 0, 0));
+		extract_data.sequence_divider_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 1, 0, 0));
+		extract_data.dummy_space_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 2, 0, 0));
 
-	for (x = 3; x < extract_data.plate->width; x++)
-	{
-		pixel32 top_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, x, 0, 0));
-		pixel32 bottom_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, x, 1, 0));
-
-		if (top_color != extract_data.background_color && bottom_color != extract_data.sequence_divider_color)
+		if (extract_data.dummy_space_color == extract_data.sequence_divider_color &&
+			extract_data.sequence_divider_color != PIXEL32_FROM_ARGB(0, 0, 0, 255))
 		{
 			extract_data.valid_plate = false;
 		}
+
+		if (extract_data.background_color == extract_data.sequence_divider_color)
+		{
+			extract_data.dummy_space_color = PIXEL32_FROM_ARGB(0, 0, 255, 255);
+			extract_data.no_sequence_dividers = true;
+		}
+
+		for (x = 3; x < extract_data.plate->width; x++)
+		{
+			pixel32 top_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, x, 0, 0));
+			pixel32 bottom_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, x, 1, 0));
+
+			if (top_color != extract_data.background_color && bottom_color != extract_data.sequence_divider_color)
+			{
+				extract_data.valid_plate = false;
+			}
+		}
+	}
+	else
+	{
+		extract_data.valid_plate = false;
 	}
 
 	if (!extract_data.valid_plate)
@@ -1367,7 +1375,7 @@ static short extract_bitmap_to_group(bitmap_data const *bitmap)
 					}
 				}
 
-				extract_mipmaps_to_bitmap(working_bitmap, destination_bitmap);
+				extract_mipmaps_to_bitmap(working_bitmap, destination_bitmap, extract_data.group->flags);
 
 				if (destination_bitmap->type == _bitmap_type_3d)
 				{
@@ -1397,7 +1405,7 @@ static short extract_bitmap_to_group(bitmap_data const *bitmap)
 	return bitmap_index;
 }
 
-bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_rgb, bool include_mipmaps, bool border)
+bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_rgb, bool include_mipmaps, bool border, long flags)
 {
 	short mipmap_index;
 	bitmap_data *converted_bitmap = NULL;
@@ -1706,7 +1714,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 	return debug_bitmap;
 }
 
-static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap)
+static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, long flags)
 {
 	short mipmap_index;
 
@@ -1870,7 +1878,7 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 
 	if (extract_data.debug_plate_name)
 	{
-		bitmap_data *debug_plate = extract_build_debug_plate(destination_bitmap, false, true, true);
+		bitmap_data *debug_plate = extract_build_debug_plate(destination_bitmap, false, true, true, flags);
 
 		if (debug_plate && debug_plate->base_address)
 		{

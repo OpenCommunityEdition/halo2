@@ -49,6 +49,7 @@ class CFieldDialog : public CDynamicIDDialogImpl<CFieldDialog>, public CMessageF
 {
 public:
 	CFieldDialog();
+	~CFieldDialog();
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg);
 	virtual BOOL ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID = 0);

@@ -34,8 +34,8 @@ unsigned long tag_checksum(long tag_index);
 
 real tag_field_get_real(tag_field const *field, void const *address, long index);
 void tag_field_set_real(tag_field const *field, void *address, long index, real value);
-void tag_field_get_color(tag_field const *field, void const *address, real_argb_color *color, bool fatal);
-void tag_field_set_color(tag_field const *field, void *address, real_argb_color const *color, bool fatal);
+void tag_field_get_color(tag_field const *field, void const *address, real_argb_color *color);
+void tag_field_set_color(tag_field const *field, void *address, real_argb_color const *color);
 long tag_field_max_string_size(tag_field const *field);
 
 bool tag_field_matches_block_definition(tag_field const *field, tag_block_definition const *block_definition, bool fatal);

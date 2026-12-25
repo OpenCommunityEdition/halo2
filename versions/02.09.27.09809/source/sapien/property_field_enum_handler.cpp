@@ -6,8 +6,27 @@
 #include "math/real_math.h"
 #include "sapien/property_field_private_definitions.h"
 #include "sapien/resource.h"
+#include "sapien/selection_updater.h"
 
 /* ---------- types */
+
+/* Sets the value of an enum. */
+class c_enum_updater : public c_selection_updater
+{
+public:
+	c_enum_updater(long value) :
+		m_value(value)
+	{
+	}
+
+	virtual void update(tag_field const *field, void *data) const
+	{
+		tag_field_set_enum(field, data, m_value);
+	}
+
+private:
+	long m_value;
+};
 
 /* The dialog of an enum field: a list of its values, with their colors if the definition has some. */
 class field_enum_dialog_handler : public field_info_dialog_base, public CWindow, public CWinDataExchange<field_enum_dialog_handler>
@@ -30,7 +49,7 @@ public:
 		m_address = address;
 		Invalidate();
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
-		combo_box.SetCurSel(m_address ? *(short *)m_address : NONE);
+		combo_box.SetCurSel(m_address ? tag_field_get_enum(m_field->field, m_address) : NONE);
 
 		return;
 	}
@@ -57,7 +76,7 @@ public:
 			combo_box.AddString(NULL);
 		}
 
-		combo_box.SetCurSel(m_address ? *(short *)m_address : NONE);
+		combo_box.SetCurSel(m_address ? tag_field_get_enum(m_field->field, m_address) : NONE);
 
 		if (sticky_ai_enum_focus)
 		{
@@ -175,9 +194,9 @@ public:
 	LRESULT OnSelEndOk(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
 		CComboBox combo_box = GetDlgItem(IDC_FIELD_ENUM);
-		short *address = (short *)m_address;
+		long old_value = tag_field_get_enum(m_field->field, m_address);
 		long value = combo_box.GetCurSel();
-		bool changed = m_address && (*address != (short)value || parent_view()->can_display_field_data(m_field->field, m_address));
+		bool changed = m_address && (old_value != value || parent_view()->can_display_field_data(m_field->field, m_address));
 
 		::EnumChildWindows(m_hWnd, EnumChildProc, is_field_writable(m_field, m_address));
 
@@ -188,7 +207,7 @@ public:
 
 		if (changed)
 		{
-			parent_view()->update_field(m_field->field, m_address, &value);
+			parent_view()->update_field(m_field->field, m_address, &c_enum_updater(value));
 			parent_view()->set_modified();
 		}
 

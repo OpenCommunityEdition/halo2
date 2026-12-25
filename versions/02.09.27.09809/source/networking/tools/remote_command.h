@@ -13,6 +13,8 @@ union real_point3d;
 /* ---------- prototypes */
 
 void remote_flag_new(char const *name, char const *description, real_point3d const *position);
+bool remote_add_light(long scenario_light_index);
+bool remote_delete_light(long current_light_count, long scenario_light_index);
 bool remote_modify_light(long current_light_count, long scenario_light_index, bool force_transmission);
 bool remote_command_connect(char const *client_name);
 bool remote_command_connected(void);

@@ -10,6 +10,7 @@
 
 class tag_block_interface;
 class bit_vector;
+class c_selection_updater;
 
 /* What the dialogs of the fields know about the view they are in. */
 class property_view_interface
@@ -17,9 +18,11 @@ class property_view_interface
 public:
 	virtual long get_tag_index() = 0;
 	virtual void set_modified() = 0;
+	virtual void refresh_fields() = 0;
 	virtual const tag_field *get_property_fields() = 0;
 	virtual void force_property_fields(const tag_field *fields) = 0;
-	virtual void update_field(const tag_field *field, const void *address, void *data) = 0;
+	virtual void update_field(const tag_field *field, const void *address, const c_selection_updater *updater) = 0;
+	virtual bool can_display_field(const tag_field *field) = 0;
 	virtual bool can_display_field_data(const tag_field *field, const void *address) = 0;
 	virtual bool can_edit_field_data(const tag_field *field, const void *address) = 0;
 	virtual tag_block_interface *resolve_block_reference(const tag_block_definition *definition) = 0;

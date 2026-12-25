@@ -409,7 +409,7 @@ LRESULT CMainFrame::OnInitMenu(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bH
 	UISetCheck(ID_VIEW_OPTIONS, m_options_frame.IsWindowVisible());
 	UIEnable(ID_SCENARIO_SPLIT_RESOURCES, can_edit && !scenario_has_split_scenario_resources(global_scenario_index));
 	UISetCheck(ID_EDIT_EXPERT_MODE, editor_globals.expert_mode);
-	UISetCheck(ID_VIEW_HEXADECIMAL_MODE, editor_globals.sort_hierarchy);
+	UISetCheck(ID_VIEW_HEXADECIMAL_MODE, editor_globals.hexadecimal_integers);
 	UIEnable(ID_SCENARIO_SPLIT_SCRIPTS, can_edit && !scenario_has_split_hs_source(global_scenario_index));
 	UIEnable(ID_SCENARIO_ADD_SCRIPT, can_edit && scenario_has_split_hs_source(global_scenario_index));
 	UIEnable(ID_SCENARIO_SPLIT_AI, can_edit && !scenario_has_split_ai_resources(global_scenario_index));
@@ -1184,7 +1184,7 @@ LRESULT CMainFrame::OnEditExpertMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, B
 
 LRESULT CMainFrame::OnViewHexadecimalMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	editor_globals.sort_hierarchy = !editor_globals.sort_hierarchy;
+	editor_globals.hexadecimal_integers = !editor_globals.hexadecimal_integers;
 	global_editor_facade->reset_views(true);
 
 	return 0;

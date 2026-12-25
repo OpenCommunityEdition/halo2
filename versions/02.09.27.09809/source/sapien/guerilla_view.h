@@ -14,17 +14,19 @@
 class CDialogScrollView;
 
 /* Shows the fields of one block element, each in a dialog of its own. */
-class CGuerillaView : public property_view_interface, public CScrollWindowImpl<CDialogScrollView>, public CMessageFilter
+class CGuerillaView : public property_view_interface, public CScrollWindowImpl<CDialogScrollView>, public CMessageFilter, public CIdleHandler
 {
 public:
 	CGuerillaView();
 
 	virtual long get_tag_index();
 	virtual void set_modified();
+	virtual void refresh_fields();
 	virtual const tag_field *get_property_fields();
 	virtual void force_property_fields(const tag_field *fields);
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg);
+	virtual BOOL OnIdle();
 
 	void activate();
 	void DoPaint(CDCHandle dc);
@@ -61,18 +63,29 @@ private:
 	bool show_advanced;
 	const tag_field *master_fields;
 	long custom_field_count;
+	bool m_update_when_idle;
+};
+
+/* Who owns a CEmbeddedGuerillaView, and wants to know what changes in it. */
+class c_embedded_tag_view_parent_interface
+{
+public:
+	virtual void on_field_updated(const tag_field *field, const void *address, const c_selection_updater *updater) = 0;
 };
 
 /* The fields of a block inside of another view. */
 class CEmbeddedGuerillaView : public CGuerillaView
 {
 public:
-	CEmbeddedGuerillaView() :
+	CEmbeddedGuerillaView(c_embedded_tag_view_parent_interface *parent = NULL) :
+		m_parent(parent),
+		m_block_interface(NULL),
 		m_selected_items(0)
 	{
 	}
 
-	virtual void update_field(const tag_field *field, const void *address, void *data);
+	virtual void update_field(const tag_field *field, const void *address, const c_selection_updater *updater);
+	virtual bool can_display_field(const tag_field *field);
 	virtual bool can_display_field_data(const tag_field *field, const void *address);
 	virtual bool can_edit_field_data(const tag_field *field, const void *address);
 	virtual tag_block_interface *resolve_block_reference(const tag_block_definition *definition);
@@ -84,6 +97,7 @@ public:
 	void ResetView(long tag_index, const tag_field *fields, tag_block_interface *block_interface, long element_index, void *data, bool show_advanced);
 
 private:
+	c_embedded_tag_view_parent_interface *m_parent;
 	tag_block_interface *m_block_interface;
 	bit_vector m_selected_items;
 	long m_selected_index;

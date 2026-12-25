@@ -6,6 +6,7 @@
 #include "math/real_math.h"
 #include "sapien/editor_save.h"
 #include "sapien/property_view.h"
+#include "sapien/selection_updater.h"
 #include "sapien/tag_block_interface.h"
 #include "tag_files/tag_field_scan.h"
 #include "tag_files/tag_groups.h"
@@ -26,6 +27,11 @@ long CGuerillaView::get_tag_index()
 void CGuerillaView::set_modified()
 {
 	editor_set_modified(get_tag_index(), true);
+}
+
+void CGuerillaView::refresh_fields()
+{
+	reset_addresses();
 }
 
 const tag_field *CGuerillaView::get_property_fields()
@@ -97,12 +103,20 @@ void CGuerillaView::reset_tag_field_data(long tag_index, const tag_field *fields
 	ResetPropertyDialogs(tag_index, fields, data, show_advanced);
 }
 
-void CEmbeddedGuerillaView::update_field(const tag_field *field, const void *address, void *data)
+void CEmbeddedGuerillaView::update_field(const tag_field *field, const void *address, const c_selection_updater *updater)
 {
-	if (address != data)
+	updater->update(field, const_cast<void *>(address));
+	reset_addresses();
+
+	if (m_parent)
 	{
-		tag_field_copy(field, const_cast<void *>(address), data);
+		m_parent->on_field_updated(field, address, updater);
 	}
+}
+
+bool CEmbeddedGuerillaView::can_display_field(const tag_field *field)
+{
+	return true;
 }
 
 bool CEmbeddedGuerillaView::can_display_field_data(const tag_field *field, const void *address)
@@ -117,7 +131,7 @@ bool CEmbeddedGuerillaView::can_edit_field_data(const tag_field *field, const vo
 
 tag_block_interface *CEmbeddedGuerillaView::resolve_block_reference(const tag_block_definition *definition)
 {
-	return m_block_interface->resolve_block_reference(definition);
+	return m_block_interface ? m_block_interface->resolve_block_reference(definition) : NULL;
 }
 
 tag_block_interface *CEmbeddedGuerillaView::get_block_interface() const
@@ -145,6 +159,16 @@ BOOL CGuerillaView::PreTranslateMessage(MSG *pMsg)
 	return PIN(pMsg->message, WM_KEYFIRST, WM_KEYLAST) == pMsg->message && IsDialogMessage(pMsg);
 }
 
+BOOL CGuerillaView::OnIdle()
+{
+	if (m_update_when_idle)
+	{
+		reset_addresses();
+	}
+
+	return FALSE;
+}
+
 void CGuerillaView::force_property_fields(const tag_field *fields)
 {
 	validate_custom_fields(fields);
@@ -154,6 +178,9 @@ void CGuerillaView::force_property_fields(const tag_field *fields)
 LRESULT CGuerillaView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
 	m_size = CSize(1, 1);
+
+	_Module.GetMessageLoop()->AddIdleHandler(this);
+	m_update_when_idle = false;
 
 	return 0;
 }

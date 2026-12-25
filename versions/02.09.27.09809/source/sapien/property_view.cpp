@@ -70,11 +70,21 @@ void CDialogScrollView::on_activate_selection(select_item_transaction const &tra
 	}
 }
 
-void CDialogScrollView::update_field(tag_field const *field, void const *address, void *data)
+void CDialogScrollView::update_field(tag_field const *field, void const *address, c_selection_updater const *updater)
 {
 	m_updating_field = true;
-	global_editor_facade->update_views(get_master_tag_field(field), address, static_cast<c_selection_updater const *>(data));
+	global_editor_facade->update_views(get_master_tag_field(field), address, updater);
 	m_updating_field = false;
+
+	if (field && field->id == 'enum')
+	{
+		UpdateLayout();
+	}
+}
+
+bool CDialogScrollView::can_display_field(tag_field const *field)
+{
+	return global_property_information->can_display_field(get_master_tag_field(field));
 }
 
 bool CDialogScrollView::can_display_field_data(tag_field const *field, void const *address)
@@ -119,9 +129,11 @@ void CDialogScrollView::reset_addresses()
 	if (m_status_bar.m_hWnd)
 	{
 		m_status_bar.SetIcon(0, m_selected_items.set_flag_count() == 0 ? NULL : m_selection_icon);
-		sprintf(temporary, "Instances Selected: %d", m_selected_items.set_flag_count());
+		csnzprintf(temporary, sizeof(temporary), "Instances Selected: %d", m_selected_items.set_flag_count());
 		m_status_bar.SetText(0, temporary);
 	}
+
+	UpdateLayout();
 }
 
 void CDialogScrollView::reset(editor_view_undo_collection const *undo_collection)
@@ -138,8 +150,8 @@ void CDialogScrollView::reset(editor_view_undo_collection const *undo_collection
 			int old_scroll_x = GetScrollPos(SB_HORZ);
 			int old_scroll_y = GetScrollPos(SB_VERT);
 
-			SetScrollOffset(view_state->scroll_x, view_state->scroll_y, FALSE);
 			ScrollWindow(old_scroll_x - view_state->scroll_x, old_scroll_y - view_state->scroll_y);
+			SetScrollOffset(view_state->scroll_x, view_state->scroll_y);
 		}
 	}
 }
@@ -157,6 +169,11 @@ LRESULT CDialogScrollView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 void CDialogScrollView::reset_tag_field_data(long tag_index, tag_field const *fields, void *data, bool show_advanced)
 {
 	bool fields_changed = get_master_tag_field(get_property_fields()) != fields;
+
+	if (fields_changed)
+	{
+		SetScrollOffset(0, 0);
+	}
 
 	CGuerillaView::reset_tag_field_data(tag_index, fields, data, show_advanced);
 

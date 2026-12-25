@@ -1297,7 +1297,7 @@ void render_light_volume_plane(s_scenario_light const &light, real_point3d const
 
 	if (valid_polygon3d(4, corners))
 	{
-		render_quad_z_fail_transparent(render_gel ? light_get_rendered_gel(light) : NULL, corners[0], corners[1], corners[2], corners[3], color, line_color, 0, NONE);
+		render_quad_z_fail_transparent(render_gel ? light_get_rendered_gel(light) : NULL, corners[0], corners[1], corners[2], corners[3], color, line_color);
 	}
 }
 
@@ -1604,7 +1604,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 			{
 				if (TEST_FLAG(visible_faces, face))
 				{
-					render_quad_z_fail_transparent(bitmap, points[faces[face][0]], points[faces[face][1]], points[faces[face][2]], points[faces[face][3]], gel_color, sphere_color, 0, face);
+					render_quad_z_fail_transparent(bitmap, points[faces[face][0]], points[faces[face][1]], points[faces[face][2]], points[faces[face][3]], gel_color, sphere_color);
 				}
 			}
 		}

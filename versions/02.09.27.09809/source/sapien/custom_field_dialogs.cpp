@@ -150,7 +150,7 @@ public:
 
 			if (string)
 			{
-				tag_field_get_string(field->field, string, text, sizeof(text), true);
+				tag_field_get_string(field->field, string, text, sizeof(text));
 			}
 
 			updating = true;

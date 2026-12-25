@@ -66,11 +66,11 @@ void CFieldDialog::Dispose()
 {
 	if (m_hWnd)
 	{
+		SendMessage(WM_CLOSE);
 		get_field_class_factory(field_info)->dispose(handler);
 		field_info = NULL;
 		handler = NULL;
 		field_type = NONE;
-		SendMessage(WM_CLOSE);
 
 		if (::DestroyWindow(m_hWnd))
 		{
@@ -108,6 +108,11 @@ BOOL CTagStringEdit::PreTranslateMessage(MSG *pMsg)
 CFieldDialog::CFieldDialog() :
 	handler(NULL)
 {
+}
+
+CFieldDialog::~CFieldDialog()
+{
+	Dispose();
 }
 
 HWND CFieldDialog::Create(field_information *field, HWND parent, property_view_interface *property_view)

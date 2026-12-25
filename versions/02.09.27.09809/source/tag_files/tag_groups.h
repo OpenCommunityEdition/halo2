@@ -685,6 +685,7 @@ bool duplicate_recursive_tag_block_elements(tag_block const *source_block, tag_b
 
 /* tag references */
 char *tag_name_new(char const *name);
+void tag_name_delete(char *name);
 void tag_reference_set(tag_reference *reference, unsigned long group_tag, char const *name);
 void tag_reference_copy(tag_reference const *src, tag_reference *dst);
 bool tag_references_match(tag_reference const *reference0, tag_reference const *reference1);
@@ -699,14 +700,16 @@ long tag_field_cache_file_size(tag_field const *field);
 char const *tag_field_type_name(long field_type);
 void const *tag_field_type_byte_swap_codes(long field_type);
 void *tag_field_copy(tag_field const *field, void *destination, void const *source);
-long tag_field_get_block_index(tag_field const *field, void const *address);
-void tag_field_set_block_index(tag_field const *field, void *address, long index);
 long tag_field_get_enum(tag_field const *field, void const *address);
-void tag_field_set_enum(tag_field const *field, void *address, long new_value);
+void tag_field_set_enum(tag_field const *field, void *address, long value);
 unsigned long tag_field_get_flags(tag_field const *field, void const *address);
 void tag_field_set_flags(tag_field const *field, void *address, unsigned long new_value);
-void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size, bool fatal);
-void tag_field_set_string(tag_field const *field, void *address, char const *in_string, bool fatal);
+bool tag_field_test_flag(tag_field const *field, void const *address, long flag_index);
+void tag_field_set_flag(tag_field const *field, void *address, long flag_index, bool value);
+long tag_field_get_block_index(tag_field const *field, void const *address);
+void tag_field_set_block_index(tag_field const *field, void *address, long index);
+void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size);
+void tag_field_set_string(tag_field const *field, void *address, char const *in_string);
 tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address);
 tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address, tag_block *parent_block);
 void tag_block_indexes_adjust(long tag_index, tag_block *block, long *new_indexes, long count);

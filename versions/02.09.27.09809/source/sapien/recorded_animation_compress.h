@@ -56,7 +56,7 @@ private:
 				new_count = 2 * new_count + 1;
 			}
 
-			success = dynamic_array_resize(&m_stream, new_count) != false;
+			success = dynamic_array_resize(&m_stream, new_count);
 		}
 
 		return success;

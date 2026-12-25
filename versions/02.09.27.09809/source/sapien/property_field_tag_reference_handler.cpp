@@ -1,21 +1,58 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "property_field_tag_reference_handler.h"
+#include "sapien/property_field_tag_reference_handler.h"
 
 #include "cseries/debug_memory.h"
 #include "math/real_math.h"
 #include "sapien/property_field_private_definitions.h"
 #include "sapien/resource.h"
+#include "sapien/selection_updater.h"
 #include "sapien/tag_helpers.h"
 #include "tag_files/tag_files.h"
 
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE "property_field_tag_reference_handler.cpp"
+#define THIS_FILE ".\\property_field_tag_reference_handler.cpp"
 
 /* ---------- types */
+
+/* Sets a tag reference, and loads the tag if the field wants it. */
+class c_tag_reference_updater : public c_selection_updater
+{
+public:
+	c_tag_reference_updater(unsigned long group_tag, CString name) :
+		m_group_tag(group_tag),
+		m_name(name)
+	{
+	}
+
+	virtual void update(tag_field const *field, void *data) const
+	{
+		if (field->type == _field_tag_reference)
+		{
+			tag_reference *reference = static_cast<tag_reference *>(data);
+
+			tag_reference_set(reference, m_group_tag, m_name);
+
+			unsigned long flags = static_cast<tag_reference_definition const *>(field->definition)->flags;
+
+			if (!TEST_FLAG(flags, 0) && TEST_FLAG(flags, 1) && TEST_FLAG(flags, 2))
+			{
+				reference->index = tag_loaded(m_group_tag, m_name);
+			}
+			else
+			{
+				resolve_tag_reference(reference);
+			}
+		}
+	}
+
+private:
+	unsigned long m_group_tag;
+	CString m_name;
+};
 
 /* The dialog of a tag reference: the name of the tag, red when its file does not exist, and a button to browse for another. */
 class field_tag_reference_dialog_handler : public field_info_dialog_base, public CWindow, public CWinDataExchange<field_tag_reference_dialog_handler>
@@ -40,8 +77,7 @@ public:
 	BEGIN_MSG_MAP(field_tag_reference_dialog_handler)
 		COMMAND_CODE_HANDLER(EN_CHANGE, OnChange)
 		COMMAND_HANDLER(IDC_TAG_REFERENCE_BROWSE, BN_CLICKED, OnBrowse)
-		COMMAND_HANDLER(IDC_TAG_REFERENCE_EDIT, BN_CLICKED, OnEdit)
-		COMMAND_HANDLER(IDC_TAG_REFERENCE_NEW, BN_CLICKED, OnNew)
+		COMMAND_HANDLER(IDC_TAG_REFERENCE_CLEAR, BN_CLICKED, OnClear)
 		MESSAGE_HANDLER(WM_CTLCOLOREDIT, OnColorEdit)
 		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorStatic)
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
@@ -104,7 +140,6 @@ public:
 	{
 		LOGFONT log_font;
 
-		GetParent().GetWindowLong(GWL_USERDATA);
 		HFONT font = CWindow(GetDlgItem(IDC_FIELD_NAME)).GetFont();
 
 		::GetObject(font, sizeof(log_font), &log_font);
@@ -124,9 +159,8 @@ public:
 
 			DoSafeDataExchange(TRUE);
 			browsing = true;
-			reference.name = (char *)match_malloc(THIS_FILE, 125, 1);
+			reference.name = tag_name_new("");
 			reference.name_length = 0;
-			reference.name[0] = 0;
 			tag_reference_set(&reference, m_reference->group_tag, m_reference->name);
 
 			if (browse_for_tag_reference(*(tag_reference_definition const *)m_field->field->definition, &reference))
@@ -137,15 +171,17 @@ public:
 				}
 				else
 				{
-					reference.index = tag_loaded_exact(reference.group_tag, reference.name);
+					reference.index = tag_loaded(reference.group_tag, reference.name);
 				}
 
-				parent_view()->update_field(m_field->field, m_reference, &reference);
+				c_tag_reference_updater updater(reference.group_tag, CString(reference.name));
+
+				parent_view()->update_field(m_field->field, m_reference, &updater);
 				parent_view()->set_modified();
 				DoSafeDataExchange(TRUE);
 			}
 
-			match_free(THIS_FILE, 148, reference.name);
+			tag_name_delete(reference.name);
 		}
 
 		browsing = false;
@@ -153,15 +189,14 @@ public:
 		return 0;
 	}
 
-	LRESULT OnEdit(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	LRESULT OnClear(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
+		c_tag_reference_updater updater(NONE, CString(""));
+
+		parent_view()->update_field(m_field->field, m_reference, &updater);
+		parent_view()->set_modified();
 		DoSafeDataExchange(TRUE);
 
-		return 0;
-	}
-
-	LRESULT OnNew(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
 		return 0;
 	}
 

@@ -38,7 +38,8 @@ public:
 	virtual void on_active_type_changed();
 	virtual void on_activate_selection(select_item_transaction const &transaction);
 
-	virtual void update_field(tag_field const *field, void const *address, void *data);
+	virtual void update_field(tag_field const *field, void const *address, c_selection_updater const *updater);
+	virtual bool can_display_field(tag_field const *field);
 	virtual bool can_display_field_data(tag_field const *field, void const *address);
 	virtual bool can_edit_field_data(tag_field const *field, void const *address);
 	virtual tag_block_interface *resolve_block_reference(tag_block_definition const *definition);

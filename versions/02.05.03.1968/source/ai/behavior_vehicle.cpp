@@ -66,7 +66,7 @@ short vehicle_entry_get_impulse(long actor_index, behavior_state *state)
 	short behavior_index = k_behavior_return_none;
 	real minimum_distance_squared = REAL_MAX;
 	real attempt_dist = REAL_MAX;
-	real continue_distance = REAL_MAX;
+	real maximum_range = REAL_MAX;
 	long vehicle_index = NONE;
 	{
 		actor_prop_ref_iterator iterator;
@@ -84,15 +84,15 @@ short vehicle_entry_get_impulse(long actor_index, behavior_state *state)
 					vehicle_datum *vehicle = vehicle_try_and_get(state->vehicle_index);
 					if (vehicle != NULL && vehicle->unit.driver_object_index == pref->object_index)
 					{
-						real_point3d vehicle_origin;
-						object_get_origin(state->vehicle_index, &vehicle_origin);
-						real distance_squared = distance_squared3d(&actor->input.position.body_position, &vehicle_origin);
+						real_point3d vehicle_position;
+						object_get_origin(state->vehicle_index, &vehicle_position);
+						real distance_squared = distance_squared3d(&actor->input.position.body_position, &vehicle_position);
 						if (distance_squared < 100.0f && distance_squared < minimum_distance_squared)
 						{
 							vehicle_index = state->vehicle_index;
 							minimum_distance_squared = (pref->distance) * (pref->distance);
 							attempt_dist = 8.0f;
-							continue_distance = 10.0f;
+							maximum_range = 10.0f;
 						}
 					}
 				}
@@ -131,14 +131,14 @@ short vehicle_entry_get_impulse(long actor_index, behavior_state *state)
 					vehicle_index = enterable_vehicle->vehicle_index;
 					minimum_distance_squared = dist_sq;
 					attempt_dist = enterable_vehicle->radius + 3.0f;
-					continue_distance = enterable_vehicle->radius + 6.0f;
+					maximum_range = enterable_vehicle->radius + 6.0f;
 				}
 			}
 		}
 	}
 	if (vehicle_index != NONE)
 	{
-		behavior_vehicle_setup_impromptu(vehicle_index, attempt_dist, continue_distance, &state->joint.vehicle);
+		behavior_vehicle_setup_impromptu(vehicle_index, attempt_dist, maximum_range, &state->joint.vehicle);
 		behavior_index = _vehicle_behavior;
 	}
 	return behavior_index;
@@ -147,7 +147,7 @@ short vehicle_entry_get_impulse(long actor_index, behavior_state *state)
 static short vehicle_get_driver_seat(long vehicle_index)
 {
 	short seat_index = NONE;
-	short result = NONE;
+	short found_index = NONE;
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	struct vehicle_definition *vehicle_unit_def = vehicle_definition_get(vehicle->definition_index);
 	for (seat_index = 0; seat_index < vehicle_unit_def->unit.seats.count; seat_index++)
@@ -155,11 +155,11 @@ static short vehicle_get_driver_seat(long vehicle_index)
 		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_unit_def->unit.seats, seat_index, unit_seat);
 		if (TEST_FLAG(seat->flags, _unit_seat_is_driver_bit))
 		{
-			result = seat_index;
+			found_index = seat_index;
 			break;
 		}
 	}
-	return result;
+	return found_index;
 }
 
 static bool friendly_vehicle(long actor_index, long vehicle_index)
@@ -581,8 +581,8 @@ long behavior_vehicle_activate(long actor_index, behavior_state *state)
 			jdata->vehicle.claimed_seats = 0;
 			if (actor->input.vehicle_index == jdata->vehicle.vehicle_index)
 			{
-				unit_datum *unit = unit_get(actor->meta.unit_index);
-				state->joint.vehicle.seat_index = unit->unit.parent_seat_index;
+				unit_datum *current_unit = unit_get(actor->meta.unit_index);
+				state->joint.vehicle.seat_index = current_unit->unit.parent_seat_index;
 			}
 		}
 		else if (!TEST_FLAG(data->flags, _vehicle_state_initialized_bit))

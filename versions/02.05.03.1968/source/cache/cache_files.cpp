@@ -183,7 +183,7 @@ void scenario_tags_load(char const *name)
 			cache_file_round_up_read_size(cache_file_globals.header.tags_size),
 			cache_file_globals.tag_cache_base_address,
 			&completion_flag,
-			(async_priority)3);
+			_async_priority_generic_blocking);
 		async_yield_until_done(&completion_flag, false);
 
 		cache_file_globals.tags_header = (cache_file_tags_header *)cache_file_globals.tag_cache_base_address;
@@ -236,7 +236,7 @@ bool scenario_structure_bsp_load(scenario_structure_bsp_reference *reference)
 			cache_file_round_up_read_size(reference->size),
 			reference->address,
 			&completion_flag,
-			(async_priority)5);
+			_async_priority_blocking_bsp_switch);
 		async_yield_until_done(&completion_flag, true);
 	}
 
@@ -301,8 +301,8 @@ void tag_files_close(void)
 void *tag_get(unsigned long expected_group_tag, long tag_index)
 {
 	cache_file_tag_instance *tag_instance = cache_file_tag_instance_get(tag_index);
-	char expected_string[16];
-	char got_string[16];
+	char expected_group_string[16];
+	char instance_group_string[16];
 
 	if (tag_instance->group_tag != expected_group_tag
 		&& tag_instance->parent_group_tags[0] != expected_group_tag
@@ -310,8 +310,8 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 	{
 		match_vassert(THIS_FILE, 380, false,
 			csprintf(temporary, "expected tag group '%s' but got '%s' for %08x",
-				tag_to_string(expected_group_tag, expected_string),
-				tag_to_string(tag_instance->group_tag, got_string),
+				tag_to_string(expected_group_tag, expected_group_string),
+				tag_to_string(tag_instance->group_tag, instance_group_string),
 				tag_index));
 	}
 

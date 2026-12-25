@@ -24,7 +24,7 @@ static void predicted_resources_render_model_geometry_precache(long render_model
 static void predicted_resources_cluster_geometry_precache(long structure_bsp_index, long cluster_index);
 static void predicted_resources_lightmap_cluster_geometry_precache(long structure_bsp_block_index, long cluster_index);
 static void predicted_resources_lightmap_scenery_object_geometry_precache(long structure_bsp_block_index, long object_index);
-void predicted_resources_sound_precache(long sound_definition_index); // static, not matched yet
+static void predicted_resources_sound_precache(long sound_definition_index);
 
 /* ---------- code */
 
@@ -111,6 +111,23 @@ static void predicted_resources_lightmap_scenery_object_geometry_precache(long s
 			structure_lightmap_section *section = TAG_BLOCK_GET_ELEMENT(&scenery_object->sections, section_index, structure_lightmap_section);
 
 			geometry_cache_block_precache(&section->block_info);
+		}
+	}
+}
+
+static void predicted_resources_sound_precache(long sound_definition_index)
+{
+	sound_definition *sound = (sound_definition *)tag_get(SOUND_DEFINITION_TAG, sound_definition_index);
+	short pitch_range_index;
+
+	for (pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
+	{
+		sound_pitch_range *pitch_range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, pitch_range_index, sound_pitch_range);
+		short permutation_index;
+
+		for (permutation_index = 0; permutation_index < pitch_range->actual_permutation_count; permutation_index++)
+		{
+			_sound_cache_sound_request(TAG_BLOCK_GET_ELEMENT(&pitch_range->permutations, permutation_index, sound_permutation), FLAG(_sound_cache_request_load_bit));
 		}
 	}
 }

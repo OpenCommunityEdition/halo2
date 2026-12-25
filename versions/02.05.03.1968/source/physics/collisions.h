@@ -10,23 +10,25 @@
 
 /* ---------- constants */
 
-enum e_collision_result_type
+enum
 {
-	_collision_result_none = 0,
+	_collision_result_media = 0,
+	_collision_result_mesh,
 	_collision_result_structure,
-	_collision_result_media,
-	_collision_result_instanced_geometry,
 	_collision_result_object,
-
-	k_collision_result_type_count
+	NUMBER_OF_COLLISION_RESULT_TYPES
 };
 
 /* What a test looks for. The object types follow e_object_type. */
 enum e_collision_test_flag
 {
-	_collision_test_structure_bit = 0,
+	_collision_test_front_facing_surfaces_bit = 0,
+	_collision_test_back_facing_surfaces_bit,
+	_collision_test_ignore_two_sided_surfaces_bit,
+	_collision_test_ignore_invisible_surfaces_bit,
+	_collision_test_ignore_breakable_surfaces_bit,
+	_collision_test_structure_bit,
 	_collision_test_media_bit,
-	_collision_test_instanced_geometry_bit,
 	_collision_test_objects_bit,
 
 	_collision_test_objects_first_type_bit,
@@ -41,24 +43,10 @@ enum e_collision_test_flag
 	_collision_test_objects_controls_bit,
 	_collision_test_objects_light_fixtures_bit,
 	_collision_test_objects_sound_scenery_bit,
-	_collision_test_objects_crates_bit,
-	_collision_test_objects_creatures_bit,
-	_collision_test_objects_last_type_bit = _collision_test_objects_creatures_bit,
+	_collision_test_objects_last_type_bit,
 
-	_collision_test_ignore_child_objects_bit,
-	_collision_test_ignore_nonpathfindable_objects_bit,
-	_collision_test_ignore_cinematic_objects_bit,
-	_collision_test_ignore_dead_bipeds_bit,
-	_collision_test_ignore_geometry_that_ignores_aoe_bit,
-	_collision_test_ignore_passthrough_bipeds_bit,
-	_collision_test_front_facing_surfaces_bit,
-	_collision_test_back_facing_surfaces_bit,
-	_collision_test_ignore_two_sided_surfaces_bit,
-	_collision_test_ignore_invisible_surfaces_bit,
-	_collision_test_ignore_breakable_surfaces_bit,
-	_collision_test_allow_early_out_bit,
 	_collision_test_try_to_keep_location_valid_bit,
-	_collision_test_ignore_non_prt_objects_bit,
+	_collision_test_ignore_passthrough_bipeds_bit,
 
 	k_collision_test_flags_count
 };
@@ -66,123 +54,55 @@ enum e_collision_test_flag
 /* The flags of the usual tests. */
 enum
 {
-	_collision_test_objects_all_types_flags = MASK(_collision_test_objects_last_type_bit + 1) & ~MASK(_collision_test_objects_first_type_bit),
-
 	_collision_test_objects_sight_blocking_flags =
-		FLAG(_collision_test_objects_bit) |
 		FLAG(_collision_test_objects_vehicles_bit) |
 		FLAG(_collision_test_objects_scenery_bit) |
-		FLAG(_collision_test_objects_machines_bit) |
-		FLAG(_collision_test_objects_crates_bit),
+		FLAG(_collision_test_objects_machines_bit),
 
-	_collision_test_structure_geometry_flags =
-		FLAG(_collision_test_structure_bit) |
-		FLAG(_collision_test_instanced_geometry_bit) |
-		FLAG(_collision_test_front_facing_surfaces_bit),
+	_collision_test_objects_all_types_flags =
+		FLAG(_collision_test_objects_last_type_bit + 1) - FLAG(_collision_test_objects_first_type_bit),
 
 	_collision_test_environment_flags =
-		_collision_test_structure_geometry_flags |
+		FLAG(_collision_test_front_facing_surfaces_bit) |
+		FLAG(_collision_test_structure_bit) |
 		FLAG(_collision_test_media_bit),
 
 	_collision_test_for_projectiles_flags =
 		_collision_test_environment_flags |
-		FLAG(_collision_test_objects_bit) |
 		FLAG(_collision_test_ignore_invisible_surfaces_bit) |
+		FLAG(_collision_test_objects_bit) |
 		FLAG(_collision_test_try_to_keep_location_valid_bit),
 
 	_collision_test_for_projectiles_fat_flags =
-		FLAG(_collision_test_objects_bit) |
 		FLAG(_collision_test_front_facing_surfaces_bit) |
-		FLAG(_collision_test_ignore_invisible_surfaces_bit),
-
-	_collision_test_for_melee_obstruction_flags =
-		_collision_test_for_projectiles_flags |
-		FLAG(_collision_test_allow_early_out_bit),
+		FLAG(_collision_test_ignore_invisible_surfaces_bit) |
+		FLAG(_collision_test_objects_bit),
 
 	_collision_test_for_line_of_sight_flags =
 		_collision_test_objects_sight_blocking_flags |
-		_collision_test_structure_geometry_flags |
+		FLAG(_collision_test_front_facing_surfaces_bit) |
 		FLAG(_collision_test_ignore_two_sided_surfaces_bit) |
-		FLAG(_collision_test_ignore_invisible_surfaces_bit),
+		FLAG(_collision_test_ignore_invisible_surfaces_bit) |
+		FLAG(_collision_test_structure_bit) |
+		FLAG(_collision_test_objects_bit),
 
-	_collision_test_for_line_of_sight_obstruction_flags =
-		_collision_test_for_line_of_sight_flags |
-		FLAG(_collision_test_allow_early_out_bit),
-
-	_collision_test_for_damage_flags =
-		_collision_test_objects_sight_blocking_flags |
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_ignore_geometry_that_ignores_aoe_bit) |
-		FLAG(_collision_test_ignore_invisible_surfaces_bit),
-
-	_collision_test_for_damage_obstruction_flags =
-		_collision_test_for_damage_flags |
-		FLAG(_collision_test_allow_early_out_bit),
-
-	_collision_test_for_vehicles_flags =
+	_collision_test_for_bipeds_passthrough_living_flags =
 		_collision_test_objects_sight_blocking_flags |
 		FLAG(_collision_test_structure_bit) |
-		FLAG(_collision_test_instanced_geometry_bit),
+		FLAG(_collision_test_objects_bit),
 
-	_collision_test_for_unit_access_obstruction_flags =
-		_collision_test_objects_sight_blocking_flags |
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_ignore_invisible_surfaces_bit),
+	_collision_test_for_bipeds_living_flags =
+		_collision_test_for_bipeds_passthrough_living_flags |
+		FLAG(_collision_test_objects_bipeds_bit) |
+		FLAG(_collision_test_ignore_passthrough_bipeds_bit),
 
-	_collision_test_unit_enter_seat_flags =
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_objects_bit) |
-		FLAG(_collision_test_objects_machines_bit),
-
-	_collision_test_for_biped_sight_position_offset_flags =
-		_collision_test_objects_sight_blocking_flags |
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_ignore_invisible_surfaces_bit),
-
-	_collision_test_ragdoll_bring_inside_world_flags =
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_objects_bit) |
-		FLAG(_collision_test_objects_scenery_bit),
-
-	_collision_test_for_items_flags =
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_objects_bit) |
+	_collision_test_for_bipeds_dead_flags =
 		FLAG(_collision_test_objects_scenery_bit) |
 		FLAG(_collision_test_objects_machines_bit) |
-		FLAG(_collision_test_objects_controls_bit) |
-		FLAG(_collision_test_objects_crates_bit) |
-		FLAG(_collision_test_ignore_dead_bipeds_bit) |
-		FLAG(_collision_test_ignore_invisible_surfaces_bit) |
-		FLAG(_collision_test_try_to_keep_location_valid_bit),
-
-	_collision_test_pathfinding_flags =
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_objects_bit) |
-		FLAG(_collision_test_ignore_nonpathfindable_objects_bit),
-
-	_collision_test_pathfinding_structure_only_flags =
 		FLAG(_collision_test_structure_bit) |
-		FLAG(_collision_test_front_facing_surfaces_bit),
+		FLAG(_collision_test_objects_bit),
 
-	k_movement_collision_flags =
-		_collision_test_objects_sight_blocking_flags |
-		_collision_test_structure_geometry_flags |
-		FLAG(_collision_test_back_facing_surfaces_bit),
-
-	k_perception_collision_flags =
-		_collision_test_objects_sight_blocking_flags |
-		_collision_test_environment_flags |
-		FLAG(_collision_test_back_facing_surfaces_bit) |
-		FLAG(_collision_test_ignore_invisible_surfaces_bit),
-
-	k_perception_early_out_collision_flags =
-		k_perception_collision_flags |
-		FLAG(_collision_test_allow_early_out_bit),
-
-	k_trivial_obstruction_collision_flags =
-		FLAG(_collision_test_structure_bit) |
-		FLAG(_collision_test_front_facing_surfaces_bit) |
-		FLAG(_collision_test_allow_early_out_bit)
+	_collision_test_for_vehicles_flags = _collision_test_for_bipeds_dead_flags
 };
 
 /* ---------- forward declarations */
@@ -192,24 +112,19 @@ struct collision_plane;
 
 /* ---------- types */
 
-/* What is set depends on the type: an instance has instanced_geometry_instance_index, an object everything from
-   object_index to bsp_reference. leaf_index, surface_index and plane_designator are those of the bsp that was hit. */
 struct collision_result
 {
-	e_collision_result_type type;
-	real t;
-	real_point3d point;
+	short type;
 	location start_location;
 	location location;
-	s_global_material_index global_material_type;
+	real t;
+	real_point3d point;
 	real_plane3d plane;
-	long fog_plane_index;
-	long instanced_geometry_instance_index;
+	s_global_material_index global_material_index;
 	long object_index;
 	short region_index;
 	short node_index;
-	unsigned long bsp_reference;
-	long leaf_index;
+	short bsp_index;
 	long surface_index;
 	long plane_designator;
 	byte flags;

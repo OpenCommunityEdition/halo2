@@ -5,14 +5,14 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "game/materials.h"
+#include "cache/cache_files.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 
 #define MATERIAL_EFFECTS_DEFINITION_TAG 'foot'
 
-enum e_effect_type
+enum
 {
 	_material_effect_biped_walk = 0,
 	_material_effect_biped_run,
@@ -20,66 +20,39 @@ enum e_effect_type
 	_material_effect_biped_shuffle,
 	_material_effect_biped_jump,
 	_material_effect_biped_jump_land,
-	_material_effect_biped_sprint,
-	_material_effect_biped_bodyfall,
-	_material_effect_biped_unused_1,
-	_material_effect_biped_unused_2,
-	_material_effect_collision_small,
-	_material_effect_collision_medium,
-	_material_effect_collision_large,
-	_material_effect_grinding,
-	_material_effect_rolling,
+	_material_effect_biped_unused1,
+	_material_effect_biped_unused2,
 	_material_effect_impact,
-	_material_effect_fizzle,
-	_material_effect_overpenetrate,
-	_material_effect_attach,
-	_material_effect_bounce,
-	_material_effect_ricochet,
-	k_material_effect_type_count,
-
-	_material_effect_none = NONE
+	_material_effect_vehicle_slip_nonmetallic,
+	_material_effect_vehicle_slip_metallic,
+	_material_effect_vehicle_unused1,
+	_material_effect_vehicle_unused2,
+	NUMBER_OF_MATERIAL_EFFECT_TYPES
 };
 
-enum e_sweetener_mode
-{
-	_sweetener_mode_default = 0,
-	_sweetener_mode_enabled,
-	_sweetener_mode_disabled,
-	k_sweetener_mode_count
-};
+/* ---------- macros */
+
+#define material_effects_definition_get(index) ((material_effects_definition *)tag_get(MATERIAL_EFFECTS_DEFINITION_TAG, index))
 
 /* ---------- types */
 
-struct s_material_effect_material
+struct material_effect_material
 {
-	union
-	{
-		tag_reference effect;
-		tag_reference sound;
-	};
-	union
-	{
-		tag_reference secondary_effect;
-		tag_reference secondary_sound;
-	};
-	string_id material_name;
-	s_global_material_index runtime_material_type;
-	byte sweetener_mode;
-	byte pad;
+	tag_reference effect;
+	tag_reference sound;
+	long unused[4];
 };
 
-struct s_material_effect
+struct material_effect
 {
-	tag_block old_materials;
-	tag_block sounds;                             /* s_material_effect_material */
-	tag_block effects;                            /* s_material_effect_material */
+	tag_block materials;                          /* material_effect_material */
+	long unused[4];
 };
 
-struct s_material_effects_definition
+struct material_effects_definition
 {
-	tag_block effects;                            /* s_material_effect */
+	tag_block effects;                            /* material_effect */
+	long unused[32];
 };
-
-/* ---------- prototypes */
 
 #endif // __MATERIAL_EFFECT_DEFINITIONS_H__

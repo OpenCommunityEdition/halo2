@@ -463,7 +463,7 @@ short object_get_markers_by_string_id(long object_index, string_id name, object_
 void object_start_interpolation(long object_index, short frame_count);
 void object_set_position(long object_index, real_point3d const *position, real_vector3d const *forward, real_vector3d const *up);
 void object_attach_to_node(long parent_object_index, long child_object_index, short parent_node_index);
-inline e_object_type object_get_type(long object_index);
+inline short object_get_type(long object_index);
 void *object_try_and_get_and_verify_type(long object_index, unsigned long valid_type_flags);
 void object_compute_node_matrices(long object_index);
 void object_iterator_begin(s_object_iterator *iterator, unsigned long type_mask, unsigned char header_mask);
@@ -606,9 +606,9 @@ bool object_mark_function(long object_index);
 
 /* ---------- inline code */
 
-inline e_object_type object_get_type(long object_index)
+inline short object_get_type(long object_index)
 {
-	return (e_object_type)object_header_get(object_index)->type;
+	return object_header_get(object_index)->type;
 }
 
 inline void object_get_bounding_sphere(long object_index, real_point3d *center, real *radius)

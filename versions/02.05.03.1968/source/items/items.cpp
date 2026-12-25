@@ -4,6 +4,7 @@
 #include "cache/cache_files.h"
 #include "cseries/profile.h"
 #include "effects/effects.h"
+#include "effects/material_effect_definitions.h"
 #include "effects/material_effects.h"
 #include "game/game.h"
 #include "game/game_time.h"
@@ -178,9 +179,7 @@ bool item_update(long item_index)
 				{
 					new_position = collision.point;
 					item_align_to_normal_and_point(item_index, &collision.plane.n, &collision.point, &new_position);
-					new_velocity.k = 0.0f;
-					new_velocity.j = 0.0f;
-					new_velocity.i = 0.0f;
+					new_velocity.i = new_velocity.j = new_velocity.k = 0.0f;
 					scale_vector3d(&collision.plane.n, dot_product3d(&collision.plane.n, &item->object.angular_velocity), &item->object.angular_velocity);
 
 					if (game_is_campaign() &&
@@ -235,7 +234,10 @@ bool item_update(long item_index)
 						point_from_line3d(&collision.point, &collision.plane.n, 0.05f, &new_position);
 					}
 
-					collision_test_point(_collision_test_item_flags, &new_position, item_index);
+					if (collision_test_point(_collision_test_item_flags, &new_position, item_index))
+					{
+					}
+
 					verify_item_location(item_index);
 				}
 			}
@@ -251,7 +253,7 @@ bool item_update(long item_index)
 
 			if (object_get_markers_by_string_id(item_index, _string_id_ground_point, &marker, 1))
 			{
-				point_from_line3d(&marker.matrix.position, &item->item.rotation_axis, 0.125f, &position);
+				point_from_line3d(&marker.matrix.position, &item->item.rotation_axis, 0.25f, &position);
 			}
 			else
 			{
@@ -262,8 +264,8 @@ bool item_update(long item_index)
 				item->item.rested_surface_index != NONE &&
 				item->item.bsp_index == global_structure_bsp_index_get())
 			{
-				collision_bsp *collision_bsp = global_collision_bsp_get();
-				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, item->item.rested_surface_index, collision_surface);
+				collision_bsp *bsp = global_collision_bsp_get();
+				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
 
 				if (TEST_FLAG(surface->flags, _collision_surface_breakable_bit) &&
 					!breakable_surface_extant(surface->breakable_surface_index))
@@ -281,9 +283,9 @@ bool item_update(long item_index)
 				if (object_try_and_get(item->item.item_on_rest_object_index))
 				{
 					real_point3d origin;
-					real_matrix4x3 const *node_matrix = object_get_node_matrix(item->item.item_on_rest_object_index, 0);
+					real_matrix4x3 const *matrix = object_get_node_matrix(item->item.item_on_rest_object_index, 0);
 
-					matrix4x3_transform_point(node_matrix, &item->item.item_rest_object_offset, &origin);
+					matrix4x3_transform_point(matrix, &item->item.item_rest_object_offset, &origin);
 					item_align_to_normal_and_point(item_index, &item->item.rotation_axis, &origin, NULL);
 				}
 				else
@@ -442,8 +444,6 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 
 		if (item->object.parent_object_index == NONE)
 		{
-			object_marker marker;
-
 			if (detonates_explosives &&
 				!game_is_multiplayer() &&
 				TEST_FLAG(definition->item.flags, _item_destroyed_by_explosions_bit))
@@ -453,22 +453,24 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 
 			if (TEST_FLAG(item->item.flags, _item_on_structure_bit))
 			{
-				if (magnitude_squared3d(acceleration) < k_real_epsilon)
+				if (magnitude_squared3d(acceleration) < _real_epsilon)
 				{
 				}
 				else
 				{
+					object_marker marker;
+
 					if (object_get_markers_by_string_id(item_index, _string_id_ground_point, &marker, 1))
 					{
-						collision_bsp *collision_bsp = global_collision_bsp_get();
-						collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, item->item.rested_surface_index, collision_surface);
-						real_plane3d plane;
+						collision_bsp *bsp = global_collision_bsp_get();
+						collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
+						real_plane3d collision_plane;
 						real_point3d new_point;
 						real distance;
 
-						small_bsp3d_get_plane_from_designator(&collision_bsp->bsp3d, surface->plane_designator, &plane);
-						distance = plane3d_distance_to_point(&plane, &marker.matrix.position);
-						point_from_line3d(&marker.matrix.position, &plane.n, -distance + 0.05f, &new_point);
+						small_bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);
+						distance = plane3d_distance_to_point(&collision_plane, &marker.matrix.position);
+						point_from_line3d(&marker.matrix.position, &collision_plane.n, -distance + 0.05f, &new_point);
 						object_translate(item_index, &new_point, NULL);
 					}
 
@@ -485,8 +487,9 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 
 			if (item->item.ignore_object_index == NONE &&
 				TEST_FLAG(item->item.flags, _item_on_structure_bit) &&
-				magnitude_squared3d(acceleration) < k_real_epsilon)
+				magnitude_squared3d(acceleration) < _real_epsilon)
 			{
+				object_marker marker;
 				real_vector3d angular_acceleration;
 				real_vector3d up;
 
@@ -504,26 +507,26 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 			}
 			else
 			{
-				real_vector3d random_angular_velocity;
+				real_vector3d angular_velocity;
 				real magnitude = magnitude3d(acceleration);
 
-				if (magnitude < k_real_epsilon)
+				if (magnitude < _real_epsilon)
 				{
 					magnitude = _real_random(get_global_random_seed_address(), THIS_FILE, 653);
 				}
 
-				cross_product3d(global_up3d, acceleration, &random_angular_velocity);
+				cross_product3d(global_up3d, acceleration, &angular_velocity);
 
-				if (!(normalize3d(&random_angular_velocity) > 0.0f))
+				if (!(normalize3d(&angular_velocity) > 0.0f))
 				{
-					_random_direction3d(get_global_random_seed_address(), THIS_FILE, 659, &random_angular_velocity);
+					_random_direction3d(get_global_random_seed_address(), THIS_FILE, 659, &angular_velocity);
 				}
 
 				scale_vector3d(
-					&random_angular_velocity,
+					&angular_velocity,
 					_real_random(get_global_random_seed_address(), THIS_FILE, 662) * (_pi / 2) * magnitude,
-					&random_angular_velocity);
-				add_vectors3d(&item->object.angular_velocity, &random_angular_velocity, &item->object.angular_velocity);
+					&angular_velocity);
+				add_vectors3d(&item->object.angular_velocity, &angular_velocity, &item->object.angular_velocity);
 				verify_item_location(item_index);
 			}
 
@@ -583,8 +586,6 @@ static void item_align_to_normal_and_point(long item_index, real_vector3d const 
 	if (object_get_markers_by_string_id(item_index, _string_id_ground_point, &marker, 1))
 	{
 		real_matrix4x3 ground_point_matrix;
-		real_vector3d forward;
-		real scale;
 
 		if (!position)
 		{
@@ -596,28 +597,32 @@ static void item_align_to_normal_and_point(long item_index, real_vector3d const 
 			new_position = &marker.matrix.position;
 		}
 
-		scale = sqrt((dot_product3d(normal, &marker.matrix.up) + 1.0f) * 2.0f);
-
-		if (scale > 0.01)
 		{
-			real_quaternion q;
+			real scale = sqrt((dot_product3d(normal, &marker.matrix.up) + 1.0f) * 2.0f);
+			real_vector3d forward;
 
-			match_assert(THIS_FILE, 753, scale>0);
-			cross_product3d(&marker.matrix.up, normal, &q.v);
-			scale_vector3d(&q.v, 1.0f / scale, &q.v);
-			q.w = scale / 2.0f;
-			quaternion_transform_point(&q, (real_point3d const *)&marker.matrix.forward, (real_point3d *)&forward);
+			if (scale > 0.01)
+			{
+				real_quaternion q;
+
+				match_assert(THIS_FILE, 753, scale>0);
+				cross_product3d(&marker.matrix.up, normal, &q.v);
+				scale_vector3d(&q.v, 1.0f / scale, &q.v);
+				q.w = scale / 2.0f;
+				quaternion_transform_point(&q, (real_point3d const *)&marker.matrix.forward, (real_point3d *)&forward);
+			}
+			else
+			{
+				real_vector3d left;
+
+				cross_product3d(normal, &marker.matrix.forward, &left);
+				cross_product3d(&left, normal, &forward);
+			}
+
+			normalize3d(&forward);
+			matrix4x3_from_point_and_vectors(&ground_point_matrix, position, &forward, normal);
 		}
-		else
-		{
-			real_vector3d left;
 
-			cross_product3d(normal, &marker.matrix.forward, &left);
-			cross_product3d(&left, normal, &forward);
-		}
-
-		normalize3d(&forward);
-		matrix4x3_from_point_and_vectors(&ground_point_matrix, position, &forward, normal);
 		match_assert(THIS_FILE, 776, valid_real_matrix4x3(&ground_point_matrix));
 		object_align_marker_to_matrix(object_get(item_index), &marker, &ground_point_matrix);
 		*new_position = item->object.position;
@@ -642,7 +647,9 @@ void item_get_position_even_if_in_inventory(long item_index, real_point3d *posit
 
 				if (player->unit_index != NONE)
 				{
-					*position = unit_get(player->unit_index)->object.bounding_sphere_center;
+					unit_datum const *unit = unit_get(player->unit_index);
+
+					*position = unit->object.bounding_sphere_center;
 				}
 			}
 		}

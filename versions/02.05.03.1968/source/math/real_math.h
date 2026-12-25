@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "cseries/cseries_errors.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
 #include "math/real_math_types.h"
@@ -554,12 +553,6 @@ inline real shade_scalar(real v0, real v1, real v2, real s, real t)
 	return (v1 - v0) * s + v0 + (v2 - v0) * t;
 }
 
-inline void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result)
-{
-	result->i = shade_scalar(v0->i, v1->i, v2->i, s, t);
-	result->j = shade_scalar(v0->j, v1->j, v2->j, s, t);
-}
-
 inline void shade_vector3d(real_vector3d const *v0, real_vector3d const *v1, real_vector3d const *v2, real s, real t, real_vector3d *result)
 {
 	result->i = shade_scalar(v0->i, v1->i, v2->i, s, t);
@@ -1053,11 +1046,7 @@ inline real vector_intersect_plane3d(real_point3d const *point, real_vector3d co
 	}
 	else
 	{
-#ifdef _XBOX
 		match_vwarn(REAL_MATH_H, 1601, false, "vector intersecting a parallel plane, no valid result");
-#else
-		error(_error_silent, "vector intersecting a parallel plane, no valid result");
-#endif
 		result = 0.0f;
 	}
 

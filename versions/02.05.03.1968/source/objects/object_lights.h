@@ -40,6 +40,7 @@ struct structure_lightmap_section_data;
 real object_get_self_illumination(long object_index);
 void lights_illumination_at_point(real_point3d const *point, location const *location, real_rgb_color *color);
 inline bool sample_lightmap(structure_cluster const *cluster, structure_cluster_data const *cluster_data, structure_lightmap_section const *lightmap_section, structure_lightmap_section_data const *lightmap_section_data, bitmap_data const *bitmap, long triangle_index, real s, real t, real_rgb_color *lightmap_sample, real *fake_sun);
+inline void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result);
 void light_particle(real_point3d const *point, real_rgb_color *light_color, real_rgb_color *diffuse_color, bool block);
 bool lights_prepare_for_object_static(long object_index, render_radiosity *radiosity);
 void lights_prepare_for_object_dynamic(long object_index, render_lighting *lighting);
@@ -64,5 +65,13 @@ extern real_rgb_color object_light_fake_sun_color;
 extern bool debug_object_lights;
 extern bool debug_lightmap_sampling;
 extern bool object_light_debug_local_light_basis;
+
+/* ---------- inline code */
+
+inline void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result)
+{
+	result->i = shade_scalar(v0->i, v1->i, v2->i, s, t);
+	result->j = shade_scalar(v0->j, v1->j, v2->j, s, t);
+}
 
 #endif // __OBJECT_LIGHTS_H__

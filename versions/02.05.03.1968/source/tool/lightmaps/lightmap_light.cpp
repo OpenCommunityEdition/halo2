@@ -9,6 +9,7 @@
 #include "math/real_math.h"
 #include "objects/light_definitions.h"
 #include "objects/lights.h"
+#include "objects/object_lights.h"
 #include "physics/collision_bsp_definitions.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_lights.h"

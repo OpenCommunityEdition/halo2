@@ -970,7 +970,7 @@ void rasterizer_shader_submit_set_to_default_state(void)
 }
 
 /* Which vertex streams a layer needs. */
-static inline unsigned long shader_get_vertex_streams(long layer_index, long lighting_model, long lightmap_type)
+static unsigned long shader_get_vertex_streams(long layer_index, long lighting_model, long lightmap_type)
 {
 	unsigned long flags = NONE;
 
@@ -1069,7 +1069,7 @@ static inline unsigned long shader_get_vertex_streams(long layer_index, long lig
 	return flags;
 }
 
-static inline long shader_get_vertex_shader_index(long layer_index, long lighting_model, long lightmap_type, long geometry_classification, long maximum_nodes_per_vertex)
+static long shader_get_vertex_shader_index(long layer_index, long lighting_model, long lightmap_type, long geometry_classification, long maximum_nodes_per_vertex)
 {
 	long result = NONE;
 	unsigned long debug_marker = 0;

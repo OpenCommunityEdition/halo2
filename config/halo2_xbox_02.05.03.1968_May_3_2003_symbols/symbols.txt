@@ -4460,7 +4460,7 @@ _text_bounds_globals = 0x00AA5260 draw_string.obj size:0xC
 _shader_setup_section = 0x0080B2C8 shader_setup.obj size:0x5F8
 
 # havok.obj
-?HK_KEYCODE@@3PBDB = 0x007F9CA0 havok.obj size:0x4
+?HK_KEYCODE@@3PBDB = 0x007F9CA0 havok.obj size:0x8
 _g_havok_update_object_profile_section = 0x007F9CA8 havok.obj size:0x5F8
 _g_havok_profile_section = 0x007FA2A0 havok.obj size:0x5F8
 _g_debugger = 0x00F6FCDC havok.obj size:0x4

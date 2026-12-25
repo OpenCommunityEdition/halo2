@@ -16,8 +16,7 @@ enum
 	k_maximum_vs_registers_per_shader_postprocess_implementation = 16,
 	k_maximum_ps_registers_per_shader_postprocess_implementation = 18,
 	k_maximum_states_per_shader_postprocess_implementation = 128,
-	k_maximum_passes_per_shader_layer = 16,
-	k_number_of_render_layers = 25
+	k_maximum_passes_per_shader_layer = 16
 };
 
 /* s_shader_postprocess_texture.flags, the low ones come from s_shader_pass_parameter */

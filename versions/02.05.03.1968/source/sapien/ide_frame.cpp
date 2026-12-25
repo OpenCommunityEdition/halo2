@@ -307,13 +307,14 @@ LRESULT CMainFrame::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHan
 
 	message_loop->AddMessageFilter(this);
 	message_loop->AddIdleHandler(this);
-	m_hierarchy_frame.CreateEx(m_hWndClient);
-	m_property_frame.CreateEx(m_hWndClient);
-	m_options_frame.CreateEx(m_hWndClient);
-	m_output_frame.CreateEx(m_hWndClient);
+	/* Nothing uses these handles, but the machine code shows that there were as many more variables here. */
+	HWND hierarchy_window = m_hierarchy_frame.CreateEx(m_hWndClient);
+	HWND property_window = m_property_frame.CreateEx(m_hWndClient);
+	HWND options_window = m_options_frame.CreateEx(m_hWndClient);
+	HWND output_window = m_output_frame.CreateEx(m_hWndClient);
 	if (!editor_globals.no_render)
 	{
-		m_child_frame.CreateEx(m_hWndClient, NULL, NULL,
+		HWND child_window = m_child_frame.CreateEx(m_hWndClient, NULL, NULL,
 			WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX);
 	}
 	else
@@ -784,7 +785,7 @@ LRESULT CMainFrame::OnViewGame(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &b
 	if (!editor_globals.no_render)
 	{
 		m_child_frame.ShowWindow(m_child_frame.IsWindowVisible() ? SW_HIDE : SW_SHOWNOACTIVATE);
-		shell_application_pause(!m_child_frame.IsWindowVisible());
+		shell_screen_pause(!m_child_frame.IsWindowVisible());
 	}
 
 	return 0;

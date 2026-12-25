@@ -14758,3 +14758,12 @@ outside 0x0040D084 property_field_defs.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x
 ?wc@?1??GetWndClassInfo@CMdid3dView@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U34@A = 0x00800A68 editor_ugly_startup_wtl.obj size:0x68
 ?wc@?1??GetWndClassInfo@?$CWindowImpl@VCOptionsView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@SAAAU_ATL_WNDCLASSINFOA@3@XZ@4U43@A = 0x00800AD0 editor_ugly_startup_wtl.obj size:0x68
 ?wc@?1??GetWndClassInfo@?$CSplitterWindowT@$00@WTL@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U45@A = 0x00800C78 editor_ugly_startup_wtl.obj size:0x68
+
+# numbers and addresses in the code of ATL and WTL, editor_ugly_startup_wtl.obj
+constant 0xCC0020 editor_ugly_startup_wtl.obj
+constant 0x808080 editor_ugly_startup_wtl.obj
+constant 0x8800C6 editor_ugly_startup_wtl.obj
+constant 0xEE0086 editor_ugly_startup_wtl.obj
+constant 0x800000 editor_ugly_startup_wtl.obj
+?_AtlComModule@ATL@@3VCAtlComModule@1@A = 0x00F0BE7C atlcommodule.obj size:0x28
+outside 0x00712C10 editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z

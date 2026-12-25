@@ -1889,7 +1889,12 @@ inline real approximate_reciprocal(real x)
 	return *(long *)&x ? (2.0f - x * estimate) * estimate : 0.0f;
 }
 
-inline real approximate_reciprocal_square_root(real x)
+#ifdef TAG_BUILD
+__forceinline
+#else
+inline
+#endif
+real approximate_reciprocal_square_root(real x)
 {
 	return approximate_reciprocal(approximate_square_root(x));
 }

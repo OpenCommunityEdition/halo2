@@ -1008,7 +1008,7 @@ void scenario_placement_postprocess_object_names(scenario *scenario, bool for_ed
 						else
 						{
 							error(_error_silent, "scenario_placement_postprocess_object_names: object type %d, datum #%d has invalid name index #%d not in [0, %d)",
-								object_type, scenario_datum_index, name_index, scenario->object_names.count);
+								object_type, object_type, scenario_datum_index, name_index, scenario->object_names.count);
 							scenario_object->header.name_index = NONE;
 						}
 					}

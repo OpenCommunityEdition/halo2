@@ -17,9 +17,27 @@
 #ifndef _XBOX
 inline long quantize_real(real value, long maximum_value)
 {
-	long quantized_value = (long)(maximum_value * PIN(value, -1.0f, 1.0f));
+	if (value < -1.0f)
+	{
+		value = -1.0f;
+	}
+	else if (value > 1.0f)
+	{
+		value = 1.0f;
+	}
 
-	return PIN(quantized_value, -maximum_value, maximum_value);
+	long quantized_value = (long)(maximum_value * value);
+
+	if (quantized_value < -maximum_value)
+	{
+		quantized_value = -maximum_value;
+	}
+	else if (quantized_value > maximum_value)
+	{
+		quantized_value = maximum_value;
+	}
+
+	return quantized_value;
 }
 #endif
 

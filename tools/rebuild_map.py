@@ -488,8 +488,8 @@ def assemble(arguments):
             obj = home.rpartition(":")[2].removesuffix(".obj")
             objects_of_old[address] = obj
             key = obj if kind.endswith("s") else "", name
-            if evidence == "hand":
-                names[address] = {key: evidence}
+            if evidence == "hand":  # more than one: the linker folded equal functions
+                names[address] = {k: e for k, e in names[address].items() if e == "hand"} | {key: evidence}
             elif evidence in ("code", "ref", "place") and key not in everywhere and "hand" not in names[address].values() and \
                     not (evidence == "place" and names[address]):
                 names[address][key] = evidence

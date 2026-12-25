@@ -134,70 +134,74 @@ void rasterizer_reset_state(void)
 
 static HWND rasterizer_window_initialize(void)
 {
-	bool success;
-	HWND hwnd;
-	WNDCLASSEX window_class;
-	short width= rasterizer_globals.screen_bounds.x1 - rasterizer_globals.screen_bounds.x0;
-	short height= rasterizer_globals.screen_bounds.y1 - rasterizer_globals.screen_bounds.y0;
+	bool success= true;
 
-	csmemset(&window_class, 0, sizeof(window_class));
-	window_class.cbSize= sizeof(window_class);
-	window_class.style= CS_CLASSDC;
-	window_class.lpfnWndProc= (WNDPROC)window_globals.MainWndProc;
-	window_class.cbClsExtra= 0;
-	window_class.cbWndExtra= 0;
-	window_class.hInstance= window_globals.hInstance;
-	window_class.hIcon= NULL;
-	window_class.hCursor= NULL;
-	window_class.hbrBackground= NULL;
-	window_class.lpszMenuName= NULL;
-	window_class.lpszClassName= window_globals.class_name;
-	window_class.hIconSm= NULL;
-	success= RegisterClassEx(&window_class)>0;
-
-	if (success)
+	if (!window_globals.hWnd)
 	{
-		hwnd= CreateWindowEx(0, window_globals.class_name, window_globals.window_title, WS_OVERLAPPEDWINDOW, 50, 50, width, height, GetDesktopWindow(), NULL, window_class.hInstance, NULL);
-		if (!hwnd)
+		HWND hwnd;
+		WNDCLASSEX window_class;
+		short width= rasterizer_globals.screen_bounds.x1 - rasterizer_globals.screen_bounds.x0;
+		short height= rasterizer_globals.screen_bounds.y1 - rasterizer_globals.screen_bounds.y0;
+
+		csmemset(&window_class, 0, sizeof(window_class));
+		window_class.cbSize= sizeof(window_class);
+		window_class.style= CS_CLASSDC;
+		window_class.lpfnWndProc= (WNDPROC)window_globals.MainWndProc;
+		window_class.cbClsExtra= 0;
+		window_class.cbWndExtra= 0;
+		window_class.hInstance= window_globals.hInstance;
+		window_class.hIcon= NULL;
+		window_class.hCursor= NULL;
+		window_class.hbrBackground= NULL;
+		window_class.lpszMenuName= NULL;
+		window_class.lpszClassName= window_globals.class_name;
+		window_class.hIconSm= NULL;
+		success= RegisterClassEx(&window_class)>0;
+
+		if (success)
 		{
-			success= false;
+			hwnd= CreateWindowEx(0, window_globals.class_name, window_globals.window_title, WS_OVERLAPPEDWINDOW, 50, 50, width, height, GetDesktopWindow(), NULL, window_class.hInstance, NULL);
+			if (!hwnd)
+			{
+				success= false;
+			}
+			window_globals.hWnd= hwnd;
 		}
-		window_globals.hWnd= hwnd;
+
+		if (success)
+		{
+			RECT window_rect;
+			RECT client_rect;
+			long client_width;
+			long client_height;
+			long window_width;
+			long window_height;
+
+			GetClientRect(hwnd, &client_rect);
+			GetWindowRect(hwnd, &window_rect);
+			client_width= client_rect.right - client_rect.left;
+			client_height= client_rect.bottom - client_rect.top;
+			window_width= window_rect.right - window_rect.left;
+			window_height= window_rect.bottom - window_rect.top;
+			success= SetWindowPos(hwnd, HWND_NOTOPMOST, 50, 50, width - client_width + window_width, height - client_height + window_height, SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOMOVE)>0;
+		}
+
+		if (success)
+		{
+			ShowWindow(hwnd, window_globals.nCmdShow);
+		}
+		else
+		{
+			char *message;
+
+			FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)&message, 0, NULL);
+			MessageBox(NULL, message, "ERROR - failed to create window", MB_OK | MB_ICONINFORMATION);
+			LocalFree(message);
+			error(_error_silent, "### ERROR failed to create a window");
+		}
 	}
 
-	if (success)
-	{
-		RECT window_rect;
-		RECT client_rect;
-		long client_width;
-		long client_height;
-		long window_width;
-		long window_height;
-
-		GetClientRect(hwnd, &client_rect);
-		GetWindowRect(hwnd, &window_rect);
-		client_width= client_rect.right - client_rect.left;
-		client_height= client_rect.bottom - client_rect.top;
-		window_width= window_rect.right - window_rect.left;
-		window_height= window_rect.bottom - window_rect.top;
-		success= SetWindowPos(hwnd, HWND_NOTOPMOST, 50, 50, width - client_width + window_width, height - client_height + window_height, SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOMOVE)>0;
-	}
-
-	if (success)
-	{
-		ShowWindow(hwnd, window_globals.nCmdShow);
-	}
-	else
-	{
-		char *message;
-
-		FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)&message, 0, NULL);
-		MessageBox(NULL, message, "ERROR - failed to create window", MB_OK | MB_ICONINFORMATION);
-		LocalFree(message);
-		error(_error_silent, "### ERROR failed to create a window");
-	}
-
-	return success ? hwnd : NULL;
+	return success ? window_globals.hWnd : NULL;
 }
 
 bool rasterizer_is_initialized(void)
@@ -456,7 +460,7 @@ void rasterizer_initialize(void)
 
 bool rasterizer_recreate_device(void)
 {
-	return false;
+	return true;
 }
 
 void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters)
@@ -588,9 +592,12 @@ static void rasterizer_setup_window(rasterizer_window_begin_parameters const *pa
 		{
 			0.5f, 0.6f, 0.6f, 1.0f,
 			0.0f, 0.0f, 1.0f, 0.1f,
-			0.4f, 0.4f, 0.4f, 0.5f,
-			0.4f, 0.4f, 0.4f, 511.875f
+			0.4f, 0.4f, 0.4f, 0.0f,
+			0.4f, 0.4f, 0.4f, 0.0f
 		};
+
+		vsh_constants__fakelight[11]= 0.5f;
+		vsh_constants__fakelight[15]= 511.875f;
 
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__FAKELIGHT_OFFSET, vsh_constants__fakelight, VSH_CONSTANTS__FAKELIGHT_COUNT));
 	}
@@ -604,12 +611,19 @@ static void rasterizer_setup_window(rasterizer_window_begin_parameters const *pa
 
 bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameters)
 {
+	bool result= true;
+
 	match_assert(THIS_FILE, 821, g_rasterizer_window_stack_top<RASTERIZER_MAX_NESTED_WINDOW_DEPTH);
 	g_rasterizer_window_stack_top++;
 	g_window_parameters_stack[g_rasterizer_window_stack_top]= *parameters;
 	rasterizer_setup_window(&g_window_parameters_stack[g_rasterizer_window_stack_top]);
 
-	return parameters->rasterizer_target==_rasterizer_target_render_primary;
+	if (parameters->rasterizer_target!=_rasterizer_target_render_primary)
+	{
+		result= false;
+	}
+
+	return result;
 }
 
 void rasterizer_window_get_fog(s_render_fog *fog)

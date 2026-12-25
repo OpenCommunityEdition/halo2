@@ -17,10 +17,10 @@ enum e_rasterizer_target
 	_rasterizer_target_dynamic_environment_map,
 	_rasterizer_target_z,
 #else
-	_rasterizer_target_shadow_buffer,
+	_rasterizer_target_dynamic_environment_map,
+	_rasterizer_target_shadow_buffer= _rasterizer_target_dynamic_environment_map,
 	_rasterizer_target_shadow_primary,
 	_rasterizer_target_z,
-	_rasterizer_target_dynamic_environment_map,
 #endif
 	_rasterizer_target_display,
 	_rasterizer_target_depth_of_field_primary,

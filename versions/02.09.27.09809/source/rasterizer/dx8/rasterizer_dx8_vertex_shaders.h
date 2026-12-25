@@ -22,6 +22,7 @@ enum // vertex shaders
 	/*013*/_vertex_shader_decorator_screen_sprite,
 	/*014*/_vertex_shader_decorator_axis_sprite,
 	/*015*/_vertex_shader_decorator_cross_sprite,
+	/*016*/_vertex_shader_particle_model,
 	NUMBER_OF_VERTEX_SHADERS
 };
 

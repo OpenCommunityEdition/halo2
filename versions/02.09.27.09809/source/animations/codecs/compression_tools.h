@@ -531,9 +531,9 @@ void find_rotation_keys(c_model_animation_graph const *graph, c_model_animation 
 	add_key(0, &last_key, key_times, key_payloads);
 
 	word last_frame = animation->frame_count - 1;
-	long last_keyframe = 0;
 	word key_time_a = 0;
 	word key_time_b = MIN(key_time_a + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+	long last_keyframe = 0;
 
 	while (key_time_a < last_frame)
 	{
@@ -575,9 +575,9 @@ void find_translation_keys(c_model_animation_graph const *graph, c_model_animati
 	add_key(0, &last_key, key_times, key_payloads);
 
 	word last_frame = animation->frame_count - 1;
-	long last_keyframe = 0;
 	word key_time_a = 0;
 	word key_time_b = MIN(key_time_a + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+	long last_keyframe = 0;
 
 	while (key_time_a < last_frame)
 	{
@@ -619,9 +619,9 @@ void find_scale_keys(c_model_animation_graph const *graph, c_model_animation con
 	add_key(0, &last_key, key_times, key_payloads);
 
 	word last_frame = animation->frame_count - 1;
-	long last_keyframe = 0;
 	word key_time_a = 0;
 	word key_time_b = MIN(key_time_a + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+	long last_keyframe = 0;
 
 	while (key_time_a < last_frame)
 	{

@@ -19,6 +19,7 @@ enum
 	NUMBER_OF_GEOMETRY_DETAIL_LEVELS = 6
 };
 
+#ifdef TAG_BUILD
 enum
 {
 	_render_model_force_carmack_reverse_bit = 1,
@@ -32,6 +33,12 @@ enum e_render_model_section_flags
 
 	NUMBER_OF_RENDER_MODEL_SECTION_FLAGS
 };
+#else
+enum
+{
+	_render_model_force_node_maps_bit = 2
+};
+#endif
 
 /* These index section_indices; the sixth level is never used by name. */
 enum
@@ -119,7 +126,11 @@ struct render_model_section
 	word pad02;
 	geometry_section_info section_info;
 	short rigid_node_index;
+#ifdef TAG_BUILD
 	c_flags_no_init<e_render_model_section_flags, word, NUMBER_OF_RENDER_MODEL_SECTION_FLAGS> flags;
+#else
+	word pad2e;
+#endif
 
 	/* render_model_section_data */
 	tag_block section_data;

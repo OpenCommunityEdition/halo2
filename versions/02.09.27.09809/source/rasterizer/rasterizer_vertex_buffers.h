@@ -43,11 +43,11 @@ struct triangle_buffer
 	void const *triangles;
 	void *hardware_format;
 };
-#endif
 
 /* ---------- forward declarations */
 
 struct rasterizer_vertex_declaration;
+#endif
 
 /* ---------- prototypes */
 

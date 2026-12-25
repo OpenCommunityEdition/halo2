@@ -95,6 +95,15 @@ void *tag_block_get_element_with_size(tag_block const *block, long index, long e
 void *tag_block_get_range_with_size(tag_block const *block, long index, long count, long element_size);
 #endif
 
+#ifdef TAG_BUILD
+bool tag_data_resize(tag_data *data, long new_size);
+bool tag_block_resize(tag_block *block, long new_count);
+long tag_block_add_element(tag_block *block);
+void tag_block_delete_element(tag_block *block, long index);
+bool duplicate_recursive_tag_block(tag_block const *source, long source_index, tag_block *destination, long destination_index);
+bool duplicate_recursive_tag_block_elements(tag_block const *source, tag_block *destination);
+#endif
+
 /* ---------- globals */
 
 extern unsigned long k_string_id_length_shift;

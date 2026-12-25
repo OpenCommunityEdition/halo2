@@ -89,7 +89,7 @@ struct structure_builder_portal_fragment
 	long leaf_indices[2];                         /* below and above the plane */
 	real area;
 	bool sliver;
-	bool discarded;
+	bool closes_connection;                       /* closes the connection of its leaves and gets no color */
 	long point_count;
 	long first_point_index;                       /* structure_builder_portal_plane.fragment_points */
 	long color_indices[2];
@@ -227,6 +227,9 @@ public:
 	void write_instance_clusters(structure_bsp *structure) const;
 	void write_weather_polyhedra(structure_bsp *structure) const;
 
+	void assert_portals_valid() const;
+	void assert_clusters_valid() const;
+
 private:
 	/* structure_builder.cpp */
 	void print_cluster_diagnostics(char const *description) const;
@@ -250,7 +253,6 @@ private:
 	/* structure_build_clusters.cpp */
 	bool build_leaf_map();
 	void portal_plane_project_points(long portal_index, long point_count, real_point3d const *points, real_point2d *projected_points) const;
-	void ensure_winding2d(long point_count, real_point2d *points) const;
 	bool classify_leaf_connections();
 	void mark_leaf_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, long leaf_index);
 	long find_leaf_connection(long leaf0_index, long leaf1_index) const;

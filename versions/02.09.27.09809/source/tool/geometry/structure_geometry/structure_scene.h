@@ -57,6 +57,8 @@ struct structure_poop_instance
 
 struct structure_scene
 {
+	bool build(intermediate_scene const *scene, intermediate_geometry *geometry, error_report_state *error_state);
+
 	array_template<structure_poop_definition> poop_definitions;
 	array_template<structure_poop_instance> poop_instances;
 };

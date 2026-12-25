@@ -193,7 +193,6 @@ struct structure_collision_material
 {
 	tag_reference old_shader;
 	s_global_material_index runtime_global_material_type;
-	short conveyor_surface_index;
 	tag_reference shader;
 };
 

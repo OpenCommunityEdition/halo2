@@ -41,7 +41,8 @@ enum
 enum
 {
 	k_vertices_per_cube_count = 8,
-	k_edges_per_cube_count = 12
+	k_edges_per_cube_count = 12,
+	k_vertices_per_quadrilateral_count = 4
 };
 
 /* ---------- macros */

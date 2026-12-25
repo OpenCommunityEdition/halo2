@@ -478,6 +478,7 @@ void players_update_before_game(void)
 			}
 			else if (unit->unit.swarm_actor_index != NONE || unit->unit.actor_index != NONE)
 			{
+				/* an actor controls the unit */
 			}
 			else
 			{
@@ -519,6 +520,7 @@ static void players_coop_update_respawn(void)
 		}
 		else if (players_globals->coop_respawn_forced)
 		{
+			/* respawn no matter what */
 		}
 		else if (players_globals->coop_respawn_timer > 0)
 		{
@@ -1478,9 +1480,9 @@ static bool player_spawn(long player_index)
 				placement_data.up = *global_up3d;
 
 				{
-					real_rgb_color change_color = game_engine_player_get_change_color(player_index);
+					real_rgb_color color = game_engine_player_get_change_color(player_index);
 
-					placement_data_set_change_color(&placement_data, &change_color);
+					placement_data_set_change_color(&placement_data, &color);
 				}
 
 				spawned_unit_index = object_new(&placement_data);
@@ -1697,11 +1699,11 @@ static void players_compute_combined_pvs(unsigned long *combined_pvs, bool local
 	}
 
 	{
-		short activating_cluster_index = objects_get_activating_cluster_index();
+		short objects_activating_cluster_index = objects_get_activating_cluster_index();
 
-		if (activating_cluster_index != NONE)
+		if (objects_activating_cluster_index != NONE)
 		{
-			bit_vector_or(structure_bsp->clusters.count, combined_pvs, structure_bsp_get_cluster_pvs(structure_bsp, activating_cluster_index), combined_pvs);
+			bit_vector_or(structure_bsp->clusters.count, combined_pvs, structure_bsp_get_cluster_pvs(structure_bsp, objects_activating_cluster_index), combined_pvs);
 		}
 	}
 }
@@ -1754,10 +1756,10 @@ static void player_examine_nearby_vehicle(long player_index, long vehicle_index)
 
 	if (!TEST_FLAG(vehicle->object.damage_flags, _object_dead_bit))
 	{
-		s_game_globals_player_control *constants = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
-		real minimum_vehicle_up_k = cosine(_pi / 2.0f - constants->minimum_vehicle_flipping_angle);
+		s_game_globals_player_control *player_control = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
+		real minimum_flipping_cosine = cosine(_pi / 2.0f - player_control->minimum_vehicle_flipping_angle);
 
-		if (vehicle_get(vehicle_index)->object.up.k > minimum_vehicle_up_k)
+		if (vehicle_get(vehicle_index)->object.up.k > minimum_flipping_cosine)
 		{
 			if (!unit_overcharged(player->unit_index) && magnitude_squared3d(&unit_get(player->unit_index)->object.translational_velocity) < 0.01f && magnitude_squared3d(&vehicle_get(vehicle_index)->object.angular_velocity) < 0.01f)
 			{

@@ -94,6 +94,17 @@ public:
 	tag_block *block;
 };
 
+/* ---------- structures */
+
+/* The element of a tag that an offset belongs to: see tag_find_block_from_offset. */
+struct s_tag_block_offset_result
+{
+	tag_block *block;
+	long element_index;
+	__int64 block_offset;
+	__int64 element_offset;
+};
+
 /* ---------- classes */
 
 /* A tag_reference with a name of its own. */
@@ -166,5 +177,10 @@ private:
 	bool blocks_found;
 	long top;
 };
+
+/* ---------- prototypes */
+
+__int64 tag_block_get_max_element_size(tag_block_definition const *definition);
+bool tag_find_block_from_offset(long tag_index, __int64 tag_offset, s_tag_block_offset_result *result);
 
 #endif // __TAG_HELPERS_H__

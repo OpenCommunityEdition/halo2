@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\toolbox\\tag_helpers.cpp"
+#define THIS_FILE "\\halo2\\source\\toolbox\\tag_helpers.cpp"
 
 /* ---------- code */
 
@@ -259,10 +259,10 @@ unsigned long c_tag_field_scanner::id(void) const
 	return m_state.field->id;
 }
 
-/* with the largest elements of all blocks below; nothing calls it */
-long tag_block_get_max_element_size(tag_block_definition const *definition)
+/* with the largest elements of all blocks below */
+__int64 tag_block_get_max_element_size(tag_block_definition const *definition)
 {
-	long size = definition->current_field_set->element_size;
+	__int64 size = definition->current_field_set->element_size;
 	tag_field_scan_state state;
 
 	tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, NULL);
@@ -276,6 +276,92 @@ long tag_block_get_max_element_size(tag_block_definition const *definition)
 	}
 
 	return size;
+}
+
+/* The offset counts every block of the tag as if it had all the elements that its definition allows. */
+bool tag_find_block_from_offset(long tag_index, __int64 tag_offset, s_tag_block_offset_result *result)
+{
+	bool found = false;
+
+	match_assert(THIS_FILE, 367, result);
+
+	if (tag_offset != NONE)
+	{
+		tag_block *block = tag_get_root_block(tag_index);
+		long element_index = 0;
+		__int64 offset = tag_offset;
+		__int64 field_offset = 0;
+		__int64 block_offset = 0;
+
+		while (offset >= 0 && block)
+		{
+			__int64 total_block_element_size = tag_block_get_max_element_size(block->definition);
+			__int64 element_size = block->definition->current_field_set->element_size;
+			__int64 max_block_count = block->definition->maximum_element_count;
+
+			match_assert(THIS_FILE, 387, total_block_element_size*max_block_count>offset);
+
+			element_index = (long)(offset / total_block_element_size);
+			offset %= total_block_element_size;
+
+			if (offset < element_size)
+			{
+				block_offset += field_offset;
+				break;
+			}
+
+			block_offset += element_index * total_block_element_size + element_size;
+			offset -= element_size;
+
+			if (element_index == PIN(element_index, 0, block->count - 1))
+			{
+				void *element = tag_block_get_element(block, element_index);
+				__int64 skipped_size = 0;
+				tag_field_scan_state state;
+
+				tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, element);
+				tag_field_scan_state_add_field_type(&state, _field_block);
+				block = NULL;
+
+				while (tag_field_scan(&state))
+				{
+					if (offset < 0)
+					{
+						return found;
+					}
+
+					tag_block *child_block = (tag_block *)state.address;
+					__int64 child_element_size = tag_block_get_max_element_size(child_block->definition);
+
+					if (offset < child_element_size * child_block->definition->maximum_element_count)
+					{
+						block = child_block;
+						block_offset += skipped_size;
+						field_offset = (char *)state.address - (char *)element - skipped_size - element_size;
+						break;
+					}
+
+					offset -= child_element_size * child_block->definition->maximum_element_count;
+					skipped_size += child_element_size * child_block->definition->maximum_element_count;
+				}
+			}
+			else
+			{
+				block = NULL;
+			}
+		}
+
+		if (block)
+		{
+			result->block = block;
+			result->element_index = element_index;
+			result->block_offset = block_offset;
+			result->element_offset = offset;
+			found = true;
+		}
+	}
+
+	return found;
 }
 
 c_auto_tag_reference::c_auto_tag_reference(void)

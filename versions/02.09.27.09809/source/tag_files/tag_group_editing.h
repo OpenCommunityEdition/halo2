@@ -1,0 +1,45 @@
+#ifndef __TAG_GROUP_EDITING_H__
+#define __TAG_GROUP_EDITING_H__
+#pragma once
+
+/* ---------- headers */
+
+#include "tag_files/tag_groups.h"
+
+/* ---------- constants */
+
+/* What a field holds, whatever its size. The original names are not known. */
+enum e_tag_field_value_type
+{
+	_tag_field_value_integer = 0,
+	_tag_field_value_block_index,
+	_tag_field_value_custom_block_index,
+	_tag_field_value_color,
+	_tag_field_value_flags,
+	_tag_field_value_real,
+	_tag_field_value_enum,
+	_tag_field_value_string,
+	_tag_field_value_other,
+	NUMBER_OF_TAG_FIELD_VALUE_TYPES
+};
+
+/* ---------- prototypes */
+
+void *tag_field_copy(tag_field const *field, void *destination, void const *source);
+bool tag_field_matches_block_definition(tag_field const *field, tag_block_definition const *block_definition);
+long tag_field_get_block_index(tag_field const *field, void const *address);
+void tag_field_set_block_index(tag_field const *field, void *address, long index);
+long tag_field_get_enum(tag_field const *field, void const *address);
+void tag_field_set_enum(tag_field const *field, void *address, long value);
+long tag_field_max_string_size(tag_field const *field);
+void tag_field_set_string(tag_field const *field, void *address, char const *in_string);
+unsigned long tag_field_get_flags(tag_field const *field, void const *address);
+void tag_field_set_flags(tag_field const *field, void *address, unsigned long flags);
+bool tag_field_test_flag(tag_field const *field, void const *address, long bit);
+void tag_field_set_flag(tag_field const *field, void *address, long bit, bool value);
+e_tag_field_value_type tag_field_get_value_type(tag_field const *field);
+long tag_field_get_integer(tag_field const *field, void const *address);
+
+bool tag_block_reorder_elements(tag_block *in_block, long const *old_block_index_to_new_block_index_map, long count);
+
+#endif // __TAG_GROUP_EDITING_H__

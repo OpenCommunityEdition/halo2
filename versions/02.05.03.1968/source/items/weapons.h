@@ -98,17 +98,13 @@ enum
 
 enum e_weapon_flags
 {
-	_weapon_create_projectiles_bit = 0,
-	_weapon_overheated_bit,
+	_weapon_overheated_bit = 0,
 	_weapon_overheated_exit_bit,
 	_weapon_overheat_recoil_bit,
-	_weapon_power_changing_bit,
-	_weapon_turned_on_bit,
-	_weapon_multiplayer_tracking_bit,
+	_weapon_needs_to_reload_bit,
+	_weapon_integrated_light_on_bit,
 	_weapon_multiplayer_inventory_flag,
-	_weapon_game_engine_first_bit,
-	_weapon_game_engine_last_bit = 11,
-	k_weapon_flags_count
+	NUMBER_OF_WEAPON_DATUM_FLAGS
 };
 
 enum e_weapon_control_flags
@@ -203,7 +199,7 @@ struct weapon_first_person_emulation
 
 struct _weapon_datum
 {
-	c_flags_no_init<e_weapon_flags, unsigned short, k_weapon_flags_count> flags;
+	unsigned long flags;                             /* e_weapon_flags */
 	c_flags_no_init<e_weapon_control_flags, unsigned short, k_weapon_control_flags_count> control_flags;
 	byte primary_trigger;
 	byte last_primary_trigger;

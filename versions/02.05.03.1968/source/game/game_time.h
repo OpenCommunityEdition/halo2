@@ -10,7 +10,8 @@
 
 enum
 {
-	TICKS_PER_SECOND = 30
+	TICKS_PER_SECOND = 30,
+	SECONDS_PER_MINUTE = 60
 };
 
 enum

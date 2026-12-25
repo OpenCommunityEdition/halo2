@@ -70,5 +70,6 @@ struct item_collection_definition
 /* ---------- macros */
 
 #define item_definition_get(index) ((struct item_definition *)tag_get(ITEM_DEFINITION_TAG, index))
+#define item_collection_definition_get(index) ((struct item_collection_definition *)tag_get(ITEM_COLLECTION_DEFINITION_TAG, index))
 
 #endif // __ITEM_DEFINITIONS_H__

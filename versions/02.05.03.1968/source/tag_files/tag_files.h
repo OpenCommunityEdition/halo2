@@ -6,7 +6,8 @@
 
 enum
 {
-	TAG_STRING_LENGTH = 31
+	TAG_STRING_LENGTH = 31,
+	TAG_FILE_NAME_LENGTH = 255
 };
 
 /* ---------- prototypes */

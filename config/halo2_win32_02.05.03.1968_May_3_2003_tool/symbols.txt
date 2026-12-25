@@ -11125,3 +11125,6 @@ _hud_message_text_block_fields = 0x007DBAD8 hud_messaging_definitions.obj size:0
 _hud_message_text_block_field_sets = 0x007DBB28 hud_messaging_definitions.obj size:0x38
 _hud_message_text_block = 0x007DBB60 hud_messaging_definitions.obj size:0x30
 constant 0x007A1200 lightmaps.obj
+
+# projectiles.obj
+_projectile_collision_section = 0x00815980 projectiles.obj size:0x5F8

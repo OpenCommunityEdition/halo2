@@ -576,6 +576,7 @@ void matrix4x3_inverse_transform_points(real_matrix4x3 const *matrix, long point
 
 void matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result)
 {
+#ifdef _XBOX
 	real const *pa = a->n[0];
 	real const *pb = b->n[0];
 	real *presult = result->n[0];
@@ -658,6 +659,35 @@ void matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_m
 	}
 
 	result->scale = a->scale * b->scale;
+#else
+	real_matrix4x3 copy;
+
+	if (a == result)
+	{
+		copy = *a;
+		a = &copy;
+	}
+
+	if (b == result)
+	{
+		copy = *b;
+		b = &copy;
+	}
+
+	result->forward.i = a->forward.i * b->forward.i + a->left.i * b->forward.j + a->up.i * b->forward.k;
+	result->forward.j = a->forward.j * b->forward.i + a->left.j * b->forward.j + a->up.j * b->forward.k;
+	result->forward.k = a->forward.k * b->forward.i + a->left.k * b->forward.j + a->up.k * b->forward.k;
+	result->left.i = a->forward.i * b->left.i + a->left.i * b->left.j + a->up.i * b->left.k;
+	result->left.j = a->forward.j * b->left.i + a->left.j * b->left.j + a->up.j * b->left.k;
+	result->left.k = a->forward.k * b->left.i + a->left.k * b->left.j + a->up.k * b->left.k;
+	result->up.i = a->forward.i * b->up.i + a->left.i * b->up.j + a->up.i * b->up.k;
+	result->up.j = a->forward.j * b->up.i + a->left.j * b->up.j + a->up.j * b->up.k;
+	result->up.k = a->forward.k * b->up.i + a->left.k * b->up.j + a->up.k * b->up.k;
+	result->position.x = a->scale * (a->forward.i * b->position.x + a->left.i * b->position.y + a->up.i * b->position.z) + a->position.x;
+	result->position.y = a->scale * (a->forward.j * b->position.x + a->left.j * b->position.y + a->up.j * b->position.z) + a->position.y;
+	result->position.z = a->scale * (a->forward.k * b->position.x + a->left.k * b->position.y + a->up.k * b->position.z) + a->position.z;
+	result->scale = a->scale * b->scale;
+#endif
 }
 
 real matrix3x3_determinant(real_matrix3x3 const *matrix)
@@ -974,6 +1004,7 @@ bool linear_equation_solve_3x3(real_matrix3x3 const *a, real_vector3d const *b, 
 	x->n[2] = final_row[1] / final_row[0];
 	x->n[1] = y_pivot_row[2] - y_pivot_row[1] * x->n[2];
 	x->n[0] = x_pivot_row[3] - x_pivot_row[2] * x->n[2] - x_pivot_row[1] * x->n[1];
+#ifdef _XBOX
 	{
 		real_vector3d x_prime;
 		real_vector3d error;
@@ -982,6 +1013,7 @@ bool linear_equation_solve_3x3(real_matrix3x3 const *a, real_vector3d const *b, 
 		subtract_vectors3d(&x_prime, b, &error);
 		match_assert(THIS_FILE, 1217, magnitude3d(&error) < _real_epsilon);
 	}
+#endif
 
 	return true;
 }

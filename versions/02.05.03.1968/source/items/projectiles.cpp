@@ -62,7 +62,7 @@ static void projectile_collision(long projectile_index, collision_result *collis
 static void projectile_effect_new(long projectile_index, long definition_index, collision_result const *collision, real_point3d const *points, real_vector3d const *vectors, real scale_a, real scale_b);
 static void projectile_adjust_for_angular_velocity_change(long object_index);
 static void projectile_calculate_deceleration(long projectile_index);
-static real projectile_calculate_deceleration_from_distances(projectile_definition const *projectile_definition, real minimum_distance, real maximum_distance);
+static real projectile_calculate_deceleration_from_distances(projectile_definition *projectile_definition, real minimum_distance, real maximum_distance);
 static bool projectile_collision_test_line(long projectile_index, real_point3d const *new_position, collision_result *collision_result);
 static void projectile_detonate(long projectile_index, bool first_collision, real time_left);
 
@@ -1335,7 +1335,7 @@ static void projectile_calculate_deceleration(long projectile_index)
 	}
 }
 
-static real projectile_calculate_deceleration_from_distances(projectile_definition const *projectile_definition, real minimum_distance, real maximum_distance)
+static real projectile_calculate_deceleration_from_distances(projectile_definition *projectile_definition, real minimum_distance, real maximum_distance)
 {
 	real distance = maximum_distance - minimum_distance;
 	real deceleration = 0.0f;

@@ -2262,6 +2262,9 @@ _D3DDevice_SetVertexShaderConstant = 0x00202C20 rasterizer_xbox_widgets.obj
 ?string_list_find@@YAFPBDFQAPBD@Z = 0x0025E060 hs_compile.obj
 _whitespace_characters = 0x0073E3A8 hs_compile.obj size:0x2
 _eol_characters = 0x0073E3AC hs_compile.obj size:0x2
+outside 0x007054EC hs_compile.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
+outside 0x00705464 hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74
+outside 0x0070546A hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62
 ?verify_item_location@@YAXJ@Z = 0x001A9780 items.obj
 ?item_adjust_for_angular_velocity_change@@YAXJ@Z = 0x001AA330 items.obj
 ?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PAT2@@Z = 0x001AA480 items.obj
@@ -2563,6 +2566,7 @@ _global_effect_marker_list = 0x00D93470 effects.obj size:0x4
 ?compare_messages@@YAHPBUhud_message@@0@Z = 0x001D0B60 hud_messaging.obj
 _hud_messaging_globals = 0x00F8457C hud_messaging.obj size:0x4
 _button_mappings = 0x007FC230 hud_messaging.obj size:0xE
+outside 0x007FC21E hud_messaging.obj _button_mappings -0x12
 ?network_game_client_handle_message_server_game_advertise@@YA_NPAUnetwork_game_client@@PAGFPAUtransport_address@@@Z = 0x002E1D50 network_client_message_handler.obj
 ?network_game_client_handle_message_server_pong@@YA_NPAUnetwork_game_client@@PAGFPAUtransport_address@@@Z = 0x002E1E30 network_client_message_handler.obj
 ?network_game_client_handle_message_server_machine_accepted@@YA_NPAUnetwork_game_client@@PAGFPAUtransport_address@@@Z = 0x002E1EC0 network_client_message_handler.obj

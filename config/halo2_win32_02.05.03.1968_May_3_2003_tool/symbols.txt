@@ -9131,6 +9131,8 @@ _k_half_circle = 0x00B038E0 wind.obj size:0x4
 _k_quarter_circle = 0x00B038E4 wind.obj size:0x4
 _k_eighth_circle = 0x00B038E8 wind.obj size:0x4
 outside 0x0075B792 hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62
+outside 0x0075B814 hs_compile.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
+outside 0x0075B814 hs_runtime.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
 outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
 outside 0x007A6238 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
 outside 0x007A625C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
@@ -9182,6 +9184,7 @@ _camera_track_block = 0x007EE338 camera_track_definitions.obj size:0x30
 
 # render.obj
 ?render_weather_particle_systems_enabled@@3_NA = 0x008073CA render.obj size:0x1
+?render@@3Urender_parameters@@A = 0x00901A00 render.obj size:0x1AC
 
 
 # point_physics.obj

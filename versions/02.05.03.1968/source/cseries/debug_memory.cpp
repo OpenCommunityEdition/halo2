@@ -16,8 +16,13 @@
 
 /* ---------- constants */
 
+#ifdef _XBOX
 #define HEAP_DUMP_FILENAME "d:\\heap_dump.txt"
 #define MEMORY_USAGE_FILENAME "d:\\memusage.txt"
+#else
+#define HEAP_DUMP_FILENAME "heap_dump.txt"
+#define MEMORY_USAGE_FILENAME "memusage.txt"
+#endif
 
 enum
 {
@@ -135,15 +140,17 @@ static void check_header(s_pointer_header *header, char const *source_file, long
 static void check_pointer(void *pointer, char const *source_file, long source_line);
 static void build_header_and_trailer(void *pointer, unsigned int size, long offset, char const *source_file, long source_line, char const *type, char const *subtype, char const *name, void const *nonheap_resource, bool free_on_exit, unsigned int trailing_string_space);
 static unsigned int calculate_trailing_string_space(char const *type, char const *subtype, char const *name);
-static void copy_trailing_strings(s_pointer_header *header, char *destination);
+static void write_trailing_strings(s_pointer_header *header, char *destination);
 static char const *strip_source_directory(char const *source_file);
 static void queue_header(s_pointer_header *header);
 static void dequeue_header(s_pointer_header *header, char const *source_file, long source_line);
 static unsigned long checksum_header(s_pointer_header *header);
-static s_pointer_header *find_nonheap_resource(void const *nonheap_resource);
+static s_pointer_header *find_header_for_nonheap_resource(void const *nonheap_resource);
 static void debug_dump_memory_erase_file(void);
 static int compare_files_by_total_size(void const *elem0, void const *elem1);
+#ifdef _XBOX
 static char const *xbox_allocator_type(unsigned long allocator_id, unsigned long object_type);
+#endif
 
 /* ---------- globals */
 
@@ -274,7 +281,9 @@ static void debug_alloc_failed(unsigned int size, unsigned int old_size, bool no
 	}
 
 	debug_dump_out_of_memory(source_file, source_line);
+#ifdef _XBOX
 	match_vassert(THIS_FILE, 325, false, "out of memory: heap_dump.txt created");
+#endif
 }
 
 void debug_free(void *pointer, char const *source_file, long source_line)
@@ -387,7 +396,7 @@ void *debug_realloc(void *old_user_pointer, unsigned int new_size, long alignmen
 			// the block keeps the description of its first allocation
 			char string_space[k_maximum_string_space_size];
 
-			copy_trailing_strings(old_header, string_space);
+			write_trailing_strings(old_header, string_space);
 
 			unsigned int old_string_space = old_trailer->trailing_string_space;
 
@@ -521,7 +530,7 @@ void debug_track_nonheap_free(void const *nonheap_resource, char const *source_f
 	source_file = strip_source_directory(source_file);
 	check_debug_memory_globals(source_file, source_line);
 
-	s_pointer_header *header = find_nonheap_resource(nonheap_resource);
+	s_pointer_header *header = find_header_for_nonheap_resource(nonheap_resource);
 
 	if (header)
 	{
@@ -601,7 +610,7 @@ static void build_header_and_trailer(void *pointer, unsigned int size, long offs
 
 	trailer->signature = POINTER_TRAILER_SIGNATURE;
 	trailer->trailing_string_space = trailing_string_space;
-	copy_trailing_strings(header, (char *)(get_trailer_from_header(header) + 1));
+	write_trailing_strings(header, (char *)(get_trailer_from_header(header) + 1));
 	queue_header(header);
 }
 
@@ -630,7 +639,7 @@ static unsigned int calculate_trailing_string_space(char const *type, char const
 }
 
 /* Afterwards the header points to the copies. */
-static void copy_trailing_strings(s_pointer_header *header, char *destination)
+static void write_trailing_strings(s_pointer_header *header, char *destination)
 {
 	s_pointer_trailer *trailer = get_trailer_from_header(header);
 	unsigned int offset = 0;
@@ -745,7 +754,7 @@ static unsigned long checksum_header(s_pointer_header *header)
 	return checksum;
 }
 
-static s_pointer_header *find_nonheap_resource(void const *nonheap_resource)
+static s_pointer_header *find_header_for_nonheap_resource(void const *nonheap_resource)
 {
 	s_pointer_header *result = NULL;
 
@@ -1073,6 +1082,7 @@ void system_debug_memory(char const *place)
 	BEGIN_TRACKING_NONHEAP_ALLOCATION(&start_memory);
 }
 
+#ifdef _XBOX
 void debug_xbox_memory_consumer(char const *consumer, char const *source_file, long source_line)
 {
 	xbox_memory_globals.consumer = consumer;
@@ -1172,3 +1182,4 @@ unsigned long XMemSize_Internal(void *pointer, unsigned long allocation_attribut
 
 	return size;
 }
+#endif

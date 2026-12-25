@@ -190,7 +190,7 @@ extern bool profile_rasterizer_enabled;
 
 /* ---------- inline code */
 
-inline __int64 RDTSC(void)
+inline __declspec(noinline) __int64 RDTSC(void)
 {
 	__asm rdtsc
 }

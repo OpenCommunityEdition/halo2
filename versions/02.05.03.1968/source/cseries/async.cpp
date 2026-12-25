@@ -65,7 +65,7 @@ static void free_list_lock_internal(long line);
 static void free_list_unlock(void);
 static void work_list_add(async_queue_element *element);
 static void work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element *element);
-static unsigned long __stdcall async_main(void *parameter);
+static unsigned long __stdcall async_work_function(void *parameter);
 static void update_priority_timings(long priority, long index);
 static void free_list_add(async_queue_element *element);
 static void work_list_remove(async_queue_element *element);
@@ -77,8 +77,10 @@ static async_queue_element *work_list_get(void);
 async_statistics delta_statistics = { 0 };
 async_statistics cached_statistics = { 0 };
 HANDLE async_thread = NULL;
+#ifdef _XBOX
 long volatile work_list_lock_holder = 0;
 long volatile free_list_lock_holder = 0;
+#endif
 static async_statistics volatile g_async_statistics = { 0 };
 static async_priority_statistics volatile g_async_priority_statistics = { 0 };
 long task_ms_time_history[NUMBER_OF_ASYNC_PRIORITIES][k_async_task_time_history_count] = { 0 };
@@ -139,7 +141,7 @@ void async_initialize(void)
 
 	async_task_buffer_initialize();
 
-	async_thread = CreateThread(NULL, k_async_thread_stack_size, async_main, NULL, 0, NULL);
+	async_thread = CreateThread(NULL, k_async_thread_stack_size, async_work_function, NULL, 0, NULL);
 	SetThreadPriority(async_thread, THREAD_PRIORITY_ABOVE_NORMAL);
 }
 
@@ -226,7 +228,9 @@ static void work_list_lock_internal(long line)
 {
 	unsigned long result = WaitForSingleObject(work_list_mutex, INFINITE);
 
+#ifdef _XBOX
 	work_list_lock_holder = line;
+#endif
 	g_async_statistics.work_list_locks++;
 	match_assert(THIS_FILE, 198, WAIT_OBJECT_0 == result);
 }
@@ -235,7 +239,9 @@ static void work_list_unlock(void)
 {
 	BOOL success = ReleaseMutex(work_list_mutex);
 
+#ifdef _XBOX
 	work_list_lock_holder = 0;
+#endif
 	match_assert(THIS_FILE, 212, success);
 }
 
@@ -317,7 +323,9 @@ static void free_list_lock_internal(long line)
 {
 	unsigned long result = WaitForSingleObject(free_list_mutex, INFINITE);
 
+#ifdef _XBOX
 	free_list_lock_holder = line;
+#endif
 	g_async_statistics.free_list_locks++;
 	match_assert(THIS_FILE, 166, WAIT_OBJECT_0 == result);
 }
@@ -326,7 +334,9 @@ static void free_list_unlock(void)
 {
 	BOOL success = ReleaseMutex(free_list_mutex);
 
+#ifdef _XBOX
 	free_list_lock_holder = 0;
+#endif
 	match_assert(THIS_FILE, 180, success);
 }
 
@@ -413,7 +423,7 @@ async_priority get_current_thread_priority(void)
 	return priority;
 }
 
-static unsigned long __stdcall async_main(void *parameter)
+static unsigned long __stdcall async_work_function(void *parameter)
 {
 	while (true)
 	{

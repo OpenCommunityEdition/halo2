@@ -1368,3 +1368,26 @@ _k_quarter_circle = 0x00B28FF8 rasterizer_vertex_buffers.obj size:0x4
 _k_eighth_circle = 0x00B28FFC rasterizer_vertex_buffers.obj size:0x4
 # cache_files_windows.obj
 _build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
+# debug_memory.obj
+_debug_memory_globals = 0x007D4F64 debug_memory.obj size:0x38
+
+# debug_memory.obj
+?xbox_memory_globals@@3Us_xbox_memory_globals@@A = 0x007D4F9C debug_memory.obj size:0xC
+
+# async.obj
+?global_id@@3JA = 0x008055BC async.obj size:0x4
+_g_async_statistics = 0x008FBCEC async.obj size:0x20
+_g_async_priority_statistics = 0x008FBD10 async.obj size:0x6C
+?task_ms_time_history@@3PAY0CA@JA = 0x008FBD80 async.obj size:0x480
+?free_list_blocks@@3PAUasync_queue_element@@A = 0x008FC210 async.obj size:0x2580
+?task_timings@@3PAUasync_task_times@@A = 0x00900388 async.obj size:0x800
+?profile_section_blocking_io_sound_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x00806DA0 async.obj size:0x5F8
+?profile_section_blocking_io_texture_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x008067A8 async.obj size:0x5F8
+?profile_section_blocking_io_geometry_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x008061B0 async.obj size:0x5F8
+?profile_section_blocking_io_font_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x00805BB8 async.obj size:0x5F8
+?profile_section_blocking_io_other@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x008055C0 async.obj size:0x5F8
+
+# debug_memory.obj
+?initial_time@?1??system_debug_memory@@YAXPBD@Z@4_JA = 0x007D4FA8 debug_memory.obj size:0x8
+?start_memory@?1??system_debug_memory@@YAXPBD@Z@4Us_system_memory_information@@A = 0x008B564C debug_memory.obj size:0x10
+outside 0x008FE7CC async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC

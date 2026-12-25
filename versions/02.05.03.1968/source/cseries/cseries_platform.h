@@ -8,6 +8,7 @@
 #ifdef _XBOX
 #include <xtl.h>
 #else
+#define _WIN32_WINNT 0x0400
 #include <windows.h>
 #include <d3d8.h>
 #include <dsound.h>

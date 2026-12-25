@@ -1703,12 +1703,14 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 		{
 			s_cache_file_sound_pitch_range *range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index, s_cache_file_sound_pitch_range);
 
-			if (sound_pitch_range_postprocess_languages(sound_definition_index, range))
+			if (!sound_pitch_range_postprocess_languages(sound_definition_index, range))
+			{
+				error(_error_category_sound, _error_silent, "### WARNING sound '%s' pitch range %s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name));
+				success = false;
+			}			else
 			{
 				if (sound_pitch_range_postprocess_skip_fractions(sound_definition_index, range))
 				{
-					real total_play_milliseconds = 0.0f;
-
 					range->internal_runtime_permutation_flags = NONE;
 
 					if (sound_class_get_default(sound->class_index)->is_deterministic())
@@ -1720,6 +1722,8 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 						range->internal_runtime_last_permutation_index = NONE;
 						range->internal_runtime_discarded_permutation_index = NONE;
 					}
+
+					real total_play_milliseconds = 0.0f;
 
 					for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 					{
@@ -1760,7 +1764,8 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 							}
 						}
 
-						real play_milliseconds = sound_pitch_range_get_default_sample_time(sound, range, permutation->sample_size);
+						long sample_size = permutation->sample_size;
+						real play_milliseconds = sound_pitch_range_get_default_sample_time(sound, range, sample_size);
 
 						total_play_milliseconds += play_milliseconds;
 						sound->maximum_play_milliseconds = (long)MAX((real)sound->maximum_play_milliseconds, play_milliseconds);
@@ -1774,18 +1779,14 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 					success = false;
 				}
 			}
-			else
-			{
-				error(_error_category_sound, _error_silent, "### WARNING sound '%s' pitch range %s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name));
-				success = false;
-			}
+
 		}
 
 		if (sound->promotion.rules.count > 0)
 		{
-			unsigned long referenced_pitch_range_flags = 0;
-
 			tag_block_resize(&sound->promotion.runtime_timers, sound->promotion.rules.count);
+
+			unsigned long referenced_pitch_range_flags = 0;
 
 			for (long rule_index = 0; rule_index < sound->promotion.rules.count; rule_index++)
 			{
@@ -1806,9 +1807,10 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 
 				if (rule->pitch_range_index != NONE && IN_RANGE(rule->pitch_range_index, 0, sound->pitch_ranges.count - 1))
 				{
+					SET_BIT(referenced_pitch_range_flags, rule->pitch_range_index, true);
+
 					long average_milliseconds = average_play_milliseconds[rule->pitch_range_index];
 
-					SET_BIT(referenced_pitch_range_flags, rule->pitch_range_index, true);
 					rule->impulse_promotion_time = average_milliseconds;
 					rule->promotion_rollover_time = (long)(average_milliseconds * MAX(0.0f, rule->maximum_playing_count - 0.25f));
 				}

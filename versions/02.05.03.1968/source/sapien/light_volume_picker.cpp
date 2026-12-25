@@ -1325,9 +1325,10 @@ long point3d_clip_to_planes(long plane_count, real_plane3d const *const planes, 
 {
 	std::vector<real_point3d> source(maximum_clipped_point_count);
 	std::vector<real_point3d> result(maximum_clipped_point_count);
-	long clipped_point_count = point_count;
 
 	std::copy(points, points + point_count, result.begin());
+
+	long clipped_point_count = point_count;
 
 	for (long i = 0; i < plane_count && clipped_point_count; ++i)
 	{

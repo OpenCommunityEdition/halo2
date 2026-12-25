@@ -509,11 +509,8 @@ public:
 
 		if (flags->test_flag(_light_volume_lock_falloff_scale_bit))
 		{
-			real falloff_length;
-			real length;
-
-			length = light->light.cutoff_distance - light->light.near_distance;
-			falloff_length = falloff_fraction * length;
+			double length = light->light.cutoff_distance - light->light.near_distance;
+			real falloff_length = falloff_fraction * length;
 
 			if (falloff_length < MINIMUM_LIGHT_FALLOFF_LENGTH)
 			{
@@ -592,6 +589,11 @@ public:
 	}
 };
 
+inline real calculate_field_of_view(real half_width, real distance)
+{
+	return 2.0f * arctangent(half_width, distance);
+}
+
 class light_datum_width_scaler : public light_volume_attribute<real>
 {
 public:
@@ -622,9 +624,7 @@ public:
 
 			if (distance > _valid_real_epsilon)
 			{
-				real half_width = value / distance * 0.5f;
-
-				light->light.field_of_view = PIN(arctangent(half_width, distance) * 2.0f, MINIMUM_LIGHT_FIELD_OF_VIEW, MAXIMUM_LIGHT_FIELD_OF_VIEW);
+				light->light.field_of_view = PIN(calculate_field_of_view(value / distance * 0.5f, distance), MINIMUM_LIGHT_FIELD_OF_VIEW, MAXIMUM_LIGHT_FIELD_OF_VIEW);
 			}
 
 			light->light.height_scale = PIN(projection_height / light_get_projection_width(*light, 1.0f), MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE);
@@ -645,16 +645,17 @@ public:
 		if (flags->test_flag(_light_volume_lock_falloff_scale_bit))
 		{
 			real falloff_fraction = (light->light.cutoff_distance - light->light.falloff_distance) / light->light.cutoff_distance;
-			real cutoff_distance;
+			double new_distance = value;
+			real cutoff_distance = new_distance;
 
-			light->light.cutoff_distance = cutoff_distance = value;
+			light->light.cutoff_distance = new_distance;
 
 			if (cutoff_distance * falloff_fraction < MINIMUM_LIGHT_FALLOFF_LENGTH)
 			{
 				real near_distance;
 
 				cutoff_distance = MINIMUM_LIGHT_FALLOFF_LENGTH / falloff_fraction;
-				near_distance = light->light.cutoff_distance - cutoff_distance;
+				near_distance = (real)new_distance - cutoff_distance;
 
 				if (light_get_type(*light) != _light_type_spherical)
 				{

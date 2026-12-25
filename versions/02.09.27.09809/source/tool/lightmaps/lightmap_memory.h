@@ -15,7 +15,9 @@
 
 /* ---------- constants */
 
+#ifndef LIGHTMAP_MEMORY_FILE
 #define LIGHTMAP_MEMORY_FILE "..\\..\\source\\tool\\lightmaps\\lightmap_memory.h"
+#endif
 
 enum
 {

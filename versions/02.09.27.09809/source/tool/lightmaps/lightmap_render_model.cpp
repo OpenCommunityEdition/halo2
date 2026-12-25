@@ -114,7 +114,7 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 
 		section = TAG_BLOCK_GET_ELEMENT(&((render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index))->sections, section_index, render_model_section);
 		section_data = render_model_section_get_cached_section_data(section);
-		SET_FLAG(section->pad2e, 0, false);
+		section->flags.set(_render_model_section_geometry_postprocessed_bit, false);
 		geometry->add_section(&section_data->section, section_index, global_identity4x3, false, false, false);
 		lightmap_progress_update(region_index, region_count);
 	}

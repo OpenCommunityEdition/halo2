@@ -6,6 +6,9 @@ A grid of cells of different sizes that finds the first triangle a ray of the li
 
 /* ---------- headers */
 
+/* this file finds the header beside it */
+#define LIGHTMAP_MEMORY_FILE "c:\\halo2\\source\\tool\\lightmaps\\lightmap_memory.h"
+
 #include "cseries/allocation.h"
 #include "cseries/cseries.h"
 #include "cseries/debug_memory.h"
@@ -271,36 +274,34 @@ static void triangle_get_barycentric_coordinates(real_point3d const *p0, real_po
 /* Keeps the part of t0..t1 where denominator * t is at least numerator. */
 static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerator)
 {
-	bool result = true;
-
 	if (denominator > 0.0f)
 	{
 		if (denominator * *t1 < numerator)
 		{
-			result = false;
+			return false;
 		}
-		else if (denominator * *t0 < numerator)
+		if (denominator * *t0 < numerator)
 		{
 			*t0 = numerator / denominator;
 		}
+
+		return true;
 	}
-	else if (denominator < 0.0f)
+	if (denominator < 0.0f)
 	{
 		if (denominator * *t0 < numerator)
 		{
-			result = false;
+			return false;
 		}
-		else if (denominator * *t1 < numerator)
+		if (denominator * *t1 < numerator)
 		{
 			*t1 = numerator / denominator;
 		}
-	}
-	else
-	{
-		result = numerator <= 0.0f;
+
+		return true;
 	}
 
-	return result;
+	return numerator <= 0.0f;
 }
 
 /* False if nothing of the ray was cut off, too. */

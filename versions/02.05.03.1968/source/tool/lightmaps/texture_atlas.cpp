@@ -1370,12 +1370,10 @@ unsigned long c_texture_atlas::get_pixel_color(real_point2d const *point, std::l
 	{
 		long samples_per_side = global_lightmap_control.pixel_sample_count;
 		real half_sample_size = 1.0f / (2 * samples_per_side);
-		real_rgb_color total_color = *global_real_rgb_black;
 		long sample_count = 0;
+		real_rgb_color total_color = *global_real_rgb_black;
 		long fragment_count;
 		long fragment_index;
-		real u;
-		real v;
 
 		find_neighbor_fragments(&data);
 		fragment_count = data.fragments.size();
@@ -1388,6 +1386,8 @@ unsigned long c_texture_atlas::get_pixel_color(real_point2d const *point, std::l
 			{
 				real sample_x = (real)x / samples_per_side + half_sample_size;
 				real_point2d sample_point;
+				real u;
+				real v;
 
 				sample_point.x = point->x - 0.5f + sample_x;
 				sample_point.y = point->y - 0.5f + sample_y;
@@ -1423,6 +1423,8 @@ unsigned long c_texture_atlas::get_pixel_color(real_point2d const *point, std::l
 			{
 				c_texture_chart_triangle_fragment const *fragment = &data.fragments[fragment_index];
 				real_point2d center = *global_origin2d;
+				real u;
+				real v;
 
 				for (long point_index = 0; point_index < fragment->m_clipped_point_count; point_index++)
 				{

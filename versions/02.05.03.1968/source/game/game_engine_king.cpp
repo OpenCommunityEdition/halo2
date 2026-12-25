@@ -395,14 +395,14 @@ static void king_engine_player_update(long player_index)
 		if (king_globals.score_tick[player->team_index] < game_time_get())
 		{
 			long maximum_score;
-			long score;
+			long current_score;
 
 			king_globals.score[player->team_index]++;
 			king_globals.score_tick[player->team_index] = game_time_get();
 			maximum_score = game_engine_get_variant()->universal_variant.score_to_win * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
-			score = king_globals.score[player->team_index];
+			current_score = king_globals.score[player->team_index];
 
-			if (maximum_score - score == 30 * TICKS_PER_SECOND)
+			if (maximum_score - current_score == 30 * TICKS_PER_SECOND)
 			{
 				if (game_engine_has_teams())
 				{
@@ -414,7 +414,7 @@ static void king_engine_player_update(long player_index)
 				}
 			}
 
-			if (maximum_score - score == 60 * TICKS_PER_SECOND)
+			if (maximum_score - current_score == 60 * TICKS_PER_SECOND)
 			{
 				if (game_engine_has_teams())
 				{
@@ -436,7 +436,7 @@ static void king_engine_player_update(long player_index)
 				}
 			}
 
-			if (score >= maximum_score)
+			if (current_score >= maximum_score)
 			{
 				game_engine_end_game();
 			}

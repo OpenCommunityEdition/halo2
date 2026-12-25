@@ -282,11 +282,11 @@ void rasterizer_initialize(void)
 					error(_error_delayed, "### ERROR failed to create D3D device");
 					error(_error_delayed, "===> you need to restart your machine <===");
 				}
+				else if (global_d3d_device)
+				{
+					RASTERIZER_DX8_CALL(IDirect3DDevice8_GetDeviceCaps(global_d3d_device, &global_d3d_caps));
+				}
 			}
-		}
-		if (success)
-		{
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_GetDeviceCaps(global_d3d_device, &global_d3d_caps));
 		}
 		if (success)
 		{

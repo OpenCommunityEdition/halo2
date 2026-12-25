@@ -57,7 +57,7 @@ private:
 				new_count = 2 * new_count + 1;
 			}
 
-			success = m_stream.resize(new_count);
+			success = dynamic_array_resize(&m_stream, new_count);
 		}
 
 		return success;

@@ -168,7 +168,15 @@ struct animation_graph
 
 	/* animation */
 	tag_block animations;
+
+	byte unknown_80[28];
+	tag_reference animation2_graph;
 };
+
+/* ---------- macros */
+
+#define animation_graph_definition_get(index) ((struct animation_graph *)tag_get(MODEL_ANIMATION_GRAPH_TAG, index))
+#define animation_graph_get_animation2_graph(graph) ((graph)->animation2_graph.index == NONE ? NULL : animation2_graph_definition_get((graph)->animation2_graph.index))
 
 /* ---------- prototypes/MODEL_ANIMATION_DEFINITIONS.CPP */
 

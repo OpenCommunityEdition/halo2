@@ -2663,3 +2663,4 @@ _director_camera_mode_names = 0x007DD8E8 director.obj size:0x18
 _variables = 0x007DD900 director.obj size:0x70
 _director_globals = 0x00AEDF28 director.obj size:0x4C8
 _director_game_camera_modes = 0x006F6CE0 director.obj size:0x8
+_camera_script_globals = 0x007FA8D0 camera_scripting.obj size:0x94

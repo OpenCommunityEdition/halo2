@@ -233,7 +233,9 @@ public:
 		return weapon_class_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&m_weapon_classes, weapon_class_index, c_animation2_weapon_class_definition);
 	}
 
-	byte m_unknown_0[40];
+	byte m_unknown_0[20];
+	tag_reference m_default_graph;
+	long m_default_rig_index;
 	string_id m_default_state_name;
 	tag_block m_indexing_lists;                      /* c_indexing_list_definition */
 	tag_block m_rigs;                                /* c_animation2_rig_definition */

@@ -193,7 +193,7 @@ void render_particles(void)
 
 						if (pixels > definition->lod_cutoff)
 						{
-							real scale = 2.0f * radius * definition->runtime_oo_width;
+							real scale = (2.0f * radius) * definition->runtime_oo_width;
 							real fade = 1.0f;
 							real time_until_death = particle->life_span - particle->life_time;
 							unsigned long flags = 0;

@@ -300,10 +300,12 @@ static void render_dynamic_light(long light_index, light_state const *state, lig
 	{
 		render_scene_geometry_profile(_render_scene_type_shadow_casting, _render_layer_stencil_shadow);
 	}
+#ifdef _XBOX
 	else
 	{
 		rasterizer_submit_renderstate(D3DRS_STENCILENABLE, FALSE);
 	}
+#endif // _XBOX
 
 	render_structure_build_lit_geometry();
 	render_submit_scene(_render_scene_type_lit);

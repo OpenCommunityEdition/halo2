@@ -529,10 +529,10 @@ real render_projection_cube_fraction(render_projection const *projection, real_r
 		match_assert(THIS_FILE, 804, projection->projection_matrix[1][3]==0.0f);
 		match_assert(THIS_FILE, 805, projection->projection_matrix[3][3]==0.0f);
 
-		bounds2d.x0 = MAX(MIN((m00 * bounds->x0 + m20 * bounds->z0) * -ooz0, (m00 * bounds->x0 + m20 * bounds->z1) * -ooz1), -1.0f);
-		bounds2d.y0 = MAX(MIN((m11 * bounds->y0 + m21 * bounds->z0) * -ooz0, (m11 * bounds->y0 + m21 * bounds->z1) * -ooz1), -1.0f);
-		bounds2d.x1 = MIN(MAX((m00 * bounds->x1 + m20 * bounds->z0) * -ooz0, (m00 * bounds->x1 + m20 * bounds->z1) * -ooz1), 1.0f);
-		bounds2d.y1 = MIN(MAX((m11 * bounds->y1 + m21 * bounds->z0) * -ooz0, (m11 * bounds->y1 + m21 * bounds->z1) * -ooz1), 1.0f);
+		bounds2d.x0 = MAX(MIN((m00 * bounds->x0 + m20 * bounds->z0) * (-ooz0), (m00 * bounds->x0 + m20 * bounds->z1) * (-ooz1)), -1.0f);
+		bounds2d.y0 = MAX(MIN((m11 * bounds->y0 + m21 * bounds->z0) * (-ooz0), (m11 * bounds->y0 + m21 * bounds->z1) * (-ooz1)), -1.0f);
+		bounds2d.x1 = MIN(MAX((m00 * bounds->x1 + m20 * bounds->z0) * (-ooz0), (m00 * bounds->x1 + m20 * bounds->z1) * (-ooz1)), 1.0f);
+		bounds2d.y1 = MIN(MAX((m11 * bounds->y1 + m21 * bounds->z0) * (-ooz0), (m11 * bounds->y1 + m21 * bounds->z1) * (-ooz1)), 1.0f);
 		result = MAX((bounds2d.x1 - bounds2d.x0) * (bounds2d.y1 - bounds2d.y0) / 4.0f, 0.0f);
 	}
 
@@ -608,11 +608,13 @@ void render_camera_screen_to_view(render_camera const *camera, render_projection
 	view_vector->j = -(normalized_point.y + projection->projection_matrix[2][1]) / projection->projection_matrix[1][1];
 	view_vector->k = -1.0f;
 
+#ifdef _XBOX
 	{
 		real_point2d check_screen_point;
 
 		match_assert(THIS_FILE, 930, !render_camera_view_to_screen(camera, projection, viewport_bounds, (const real_point3d *) view_vector, &check_screen_point) || distance2d(screen_point, &check_screen_point) < _real_epsilon);
 	}
+#endif // _XBOX
 }
 
 void render_camera_screen_to_world(render_camera const *camera, render_projection const *projection, real_point2d const *screen_point, real_point3d *world_point, real_vector3d *world_vector)

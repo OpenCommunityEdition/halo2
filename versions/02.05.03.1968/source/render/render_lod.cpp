@@ -954,9 +954,9 @@ static inline real render_lod_compute_benefit(s_rasterizer_memory_cost const *hi
 
 	if (!render_lod_debug_globals.ignore_cost_benefit)
 	{
-		real CPU_memory_benefit = FLOOR((real)higher_cost->CPU_memory_in_blocks - (real)lower_cost->CPU_memory_in_blocks, 0.0f);
-		real GPU_memory_benefit = FLOOR((real)higher_cost->GPU_memory_in_blocks - (real)lower_cost->GPU_memory_in_blocks, 0.0f);
-		real GPU_frontend_benefit = FLOOR(higher_cost->GPU_frontend_cost - lower_cost->GPU_frontend_cost, 0.0f);
+		real CPU_memory_benefit = MAX(0.0f, (real)higher_cost->CPU_memory_in_blocks - (real)lower_cost->CPU_memory_in_blocks);
+		real GPU_memory_benefit = MAX(0.0f, (real)higher_cost->GPU_memory_in_blocks - (real)lower_cost->GPU_memory_in_blocks);
+		real GPU_frontend_benefit = MAX(0.0f, higher_cost->GPU_frontend_cost - lower_cost->GPU_frontend_cost);
 
 		match_assert(THIS_FILE, 1362, render_lod_globals.CPU_memory_benefit_scale>=0.0f);
 		match_assert(THIS_FILE, 1363, render_lod_globals.GPU_memory_benefit_scale>=0.0f);

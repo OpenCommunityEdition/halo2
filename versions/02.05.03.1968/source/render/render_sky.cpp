@@ -172,11 +172,13 @@ void render_sky(void)
 			rasterizer_transparent_geometry_end();
 			rasterizer_transparent_geometry_begin();
 		}
+#ifdef _XBOX
 		else
 		{
 			rasterizer_set_target(global_rasterizer_state.rasterizer_target, 0, true);
 			rasterizer_sky_draw(sky_definition->model.index, node_matrices);
 		}
+#endif // _XBOX
 	}
 
 	profile_exit(profile_section_render_sky);

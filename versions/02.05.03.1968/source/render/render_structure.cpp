@@ -563,12 +563,14 @@ long render_structure_get_clusters(long scene_type, long maximum_cluster_count, 
 		{
 			out_cluster_first_subcluster_indices[cluster_index] = first_subcluster_index;
 
+#ifdef _XBOX
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
 			if (first_subcluster_index != NONE)
 			{
 				match_assert(THIS_FILE, 815, (first_subcluster_index >= 0) && (first_subcluster_index + cluster->subclusters.count <= subcluster_bitvector_count));
 			}
+#endif // _XBOX
 		}
 	}
 

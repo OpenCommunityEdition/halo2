@@ -12665,3 +12665,21 @@ _k_full_circle = 0x00D46CB8 render_sprite.obj size:0x4
 _k_half_circle = 0x00D46CBC render_sprite.obj size:0x4
 _k_quarter_circle = 0x00D46CC0 render_sprite.obj size:0x4
 _k_eighth_circle = 0x00D46CC4 render_sprite.obj size:0x4
+outside 0x0079D728 render_lights.obj _default_light_states +0xF0
+
+# render_submit.obj
+?warn@?CC@??render_submit_model@@YAXJJ@Z@4_NA = 0x00868808 render_submit.obj size:0x1
+?profile_section_render_submit_environment@?1??render_submit_environment@@YAXJ@Z@4Uprofile_section@@A = 0x00868E08 render_submit.obj size:0x5F8
+?g_render_submit_profile@@3PAY153KA = 0x00D46EE0 render_submit.obj size:0x120
+
+# render_sky.obj
+?profile_section_render_sky@?1??render_sky@@YAXXZ@4Uprofile_section@@A = 0x00868100 render_sky.obj size:0x5F8
+
+# render_lights.obj
+?profile_section_rsgp_render_layer_lightaccum@?BH@??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x0086A600 render_lights.obj size:0x5F8
+?profile_section_rsgp_render_layer_lightaccum_utility@?BA@??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x0086ABF8 render_lights.obj size:0x5F8
+?profile_section_rsgp_render_layer_stencil_shadow@?8??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x0086B1F0 render_lights.obj size:0x5F8
+?profile_section_render_dynamic_light@?1??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x0086B7E8 render_lights.obj size:0x5F8
+
+# render_particles.obj
+?profile_section_render_particles@?1??render_particles@@YAXXZ@4Uprofile_section@@A = 0x0086A000 render_particles.obj size:0x5F8

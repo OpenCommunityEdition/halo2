@@ -57,9 +57,12 @@ struct s_rasterizer_transparent_environment_node_data
 
 static void render_submit_models(long scene_type);
 static void render_submit_model(long scene_type, long rendered_model_index);
-static void render_submit_transparent_geometry_draw(byte *data);
 static void render_submit_environment(long scene_type);
+
+#ifdef _XBOX
+static void render_submit_transparent_geometry_draw(byte *data);
 static void render_submit_transparent_environment_draw(byte *data);
+#endif // _XBOX
 
 /* ---------- globals */
 
@@ -265,6 +268,7 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 						render_submit_profile_increment(scene_type, _render_submit_geometry_type_models, _render_submit_attribute_primitives);
 						render_submit_dynamic_geometry(scene_type, material->shader.index, global_lighting_model, rasterize_model_part, model_part.user_data);
 					}
+#ifdef _XBOX
 					else if (scene_type == _render_scene_type_visible)
 					{
 						s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
@@ -313,11 +317,14 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 							}
 						}
 					}
+#endif // _XBOX
 				}
 			}
 		}
 	}
 }
+
+#ifdef _XBOX
 
 static void render_submit_transparent_geometry_draw(byte *user_data)
 {
@@ -338,11 +345,9 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		rasterizer_submit_stipple(data->model->model_alpha / 255.0f);
 		rasterizer_transparent_geometry_TIMBITS(&data->section_data->section, &data->section->section_info, part, NULL, material->shader.index, 0);
 
-#ifdef _XBOX
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 12, data->node_matrix.x.i, data->node_matrix.x.j, data->node_matrix.x.k, data->node_matrix.x.l);
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 13, data->node_matrix.y.i, data->node_matrix.y.j, data->node_matrix.y.k, data->node_matrix.y.l);
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 14, data->node_matrix.z.i, data->node_matrix.z.j, data->node_matrix.z.k, data->node_matrix.z.l);
-#endif // _XBOX
 
 		shader_setup(material->shader.index, index, _render_layer_transparent, 0, 0, 0.0f, &setup_result);
 		rasterizer_shader_submit(&setup_result);
@@ -353,11 +358,11 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		render_submit_profile_add(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_indices, part->strip_length);
 
 		rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&data->section_data->section.strip_indices, part->strip_start_index, word), part->strip_length, material->shader.index);
-#ifdef _XBOX
 		global_d3d_device->SetVertexShaderInput(0, 0, NULL);
-#endif // _XBOX
 	}
 }
+
+#endif // _XBOX
 
 static void render_submit_environment(long scene_type)
 {
@@ -395,6 +400,7 @@ static void render_submit_environment(long scene_type)
 						render_submit_profile_increment(scene_type, _render_submit_geometry_type_environment, _render_submit_attribute_primitives);
 						render_submit_dynamic_geometry(scene_type, material->shader.index, global_lighting_model, rasterize_environment_strip, (long)strip);
 					}
+#ifdef _XBOX
 					else if (scene_type == _render_scene_type_visible)
 					{
 						s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
@@ -430,6 +436,7 @@ static void render_submit_environment(long scene_type)
 							}
 						}
 					}
+#endif // _XBOX
 				}
 			}
 		}
@@ -438,6 +445,8 @@ static void render_submit_environment(long scene_type)
 	profile_exit(profile_section_render_submit_environment);
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_submit);
 }
+
+#ifdef _XBOX
 
 static void render_submit_transparent_environment_draw(byte *user_data)
 {
@@ -449,3 +458,5 @@ static void render_submit_transparent_environment_draw(byte *user_data)
 		rasterize_environment_strip(data->shader_index, _render_scene_type_visible, global_lighting_model_index, _render_layer_transparent, 0, (long)data->strip);
 	}
 }
+
+#endif // _XBOX

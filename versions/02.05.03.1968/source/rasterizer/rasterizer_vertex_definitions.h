@@ -212,6 +212,8 @@ private:
 	unsigned long m_values[1];
 };
 
+#ifdef _XBOX
+
 class c_vertex_fragment_normshort2
 {
 public:
@@ -226,6 +228,28 @@ public:
 private:
 	short m_values[2];
 };
+
+#else // _XBOX
+
+real uncompress_int16_to_real(short i);
+
+/* The vertex shaders of the PC have no normalized shorts, so the values are stored as reals. */
+class c_vertex_fragment_normshort2
+{
+public:
+	void set(short *src)
+	{
+		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 366, src);
+
+		m_values[0] = uncompress_int16_to_real(src[0]);
+		m_values[1] = uncompress_int16_to_real(src[1]);
+	}
+
+private:
+	real m_values[2];
+};
+
+#endif // _XBOX
 
 /* ---------- prototypes */
 

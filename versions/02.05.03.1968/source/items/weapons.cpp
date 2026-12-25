@@ -296,10 +296,10 @@ bool weapon_update(long weapon_index)
 
 			if (TEST_FLAG(weapon->weapon.flags, _weapon_overheated_bit) && !TEST_FLAG(weapon->weapon.flags, _weapon_overheated_exit_bit))
 			{
-				short ticks = 1;
+				short overheat_exit_length = 1;
 				real heat_loss_per_tick = heat_loss;
 
-				if ((weapon->weapon.heat - weapon_definition->weapon.heat_recovery_threshold) / heat_loss_per_tick <= ticks)
+				if ((weapon->weapon.heat - weapon_definition->weapon.heat_recovery_threshold) / heat_loss_per_tick <= overheat_exit_length)
 				{
 					SET_FLAG(weapon->weapon.flags, _weapon_overheated_exit_bit, true);
 				}
@@ -2007,14 +2007,14 @@ static void weapon_trigger_fire(long weapon_index, short trigger_index)
 
 			if (user_index != NONE)
 			{
-				real angle = transition_function_evaluate(trigger_definition->angle_change_function, trigger->angle_change_scale);
-				real_euler_angles2d delta;
+				real angle_change = transition_function_evaluate(trigger_definition->angle_change_function, trigger->angle_change_scale);
+				real_euler_angles2d permanent_impulse;
 
-				angle *= trigger_definition->final_angle_change_per_shot - trigger_definition->initial_angle_change_per_shot;
-				angle += trigger_definition->initial_angle_change_per_shot;
-				delta.yaw = 0.0f;
-				delta.pitch = angle;
-				player_control_permanent_impulse(user_index, &delta);
+				angle_change *= trigger_definition->final_angle_change_per_shot - trigger_definition->initial_angle_change_per_shot;
+				angle_change += trigger_definition->initial_angle_change_per_shot;
+				permanent_impulse.yaw = 0.0f;
+				permanent_impulse.pitch = angle_change;
+				player_control_permanent_impulse(user_index, &permanent_impulse);
 			}
 		}
 	}
@@ -2195,21 +2195,21 @@ static void trigger_create_projectiles(long weapon_index, short trigger_index)
 		{
 			unit_definition *unit_definition = unit_definition_get(owner_unit->definition_index);
 			long player_index = owner_unit->unit.player_index;
-			long unit_actor_index = owner_unit->unit.actor_index;
+			long owner_actor_index = owner_unit->unit.actor_index;
 
 			if (owner_unit->unit.gunner_object_index != NONE)
 			{
 				unit_datum *gunner = unit_get(owner_unit->unit.gunner_object_index);
 
 				player_index = gunner->unit.player_index;
-				unit_actor_index = gunner->unit.actor_index;
+				owner_actor_index = gunner->unit.actor_index;
 			}
 
 			{
 				bool offset_origin = TEST_FLAG(unit_definition->unit.flags, _unit_fires_from_camera_bit);
 				bool offset_aim = true;
 
-				if (unit_actor_index != NONE && actor_firing_blindly(unit_actor_index))
+				if (owner_actor_index != NONE && actor_firing_blindly(owner_actor_index))
 				{
 					offset_aim = false;
 				}
@@ -2241,9 +2241,9 @@ static void trigger_create_projectiles(long weapon_index, short trigger_index)
 				point_from_line3d(&origin, &up, trigger_definition->first_person_weapon_offset.z, &origin);
 				target_object_index = player_aim_projectile(player_index, &origin, &forward);
 			}
-			else if (unit_actor_index != NONE)
+			else if (owner_actor_index != NONE)
 			{
-				target_object_index = actor_aim_projectile(unit_actor_index, &origin, &forward, &desired_error_angle);
+				target_object_index = actor_aim_projectile(owner_actor_index, &origin, &forward, &desired_error_angle);
 			}
 		}
 
@@ -2527,55 +2527,55 @@ static bool weapon_set_state(long weapon_index, long new_state, bool immediate)
 
 		if (weapon->object.animation.valid_graph())
 		{
-			string_id state_name = _string_id_invalid;
+			string_id animation_identifier = _string_id_invalid;
 
 			switch (new_state)
 			{
 			case _weapon_state_idle:
-				state_name = _string_id_idle;
+				animation_identifier = _string_id_idle;
 				break;
 			case _weapon_state_primary_recoil:
-				state_name = _string_id_fire_1;
+				animation_identifier = _string_id_fire_1;
 				break;
 			case _weapon_state_secondary_recoil:
-				state_name = _string_id_fire_2;
+				animation_identifier = _string_id_fire_2;
 				break;
 			case _weapon_state_primary_chamber:
-				state_name = _string_id_chamber_1;
+				animation_identifier = _string_id_chamber_1;
 				break;
 			case _weapon_state_secondary_chamber:
-				state_name = _string_id_chamber_2;
+				animation_identifier = _string_id_chamber_2;
 				break;
 			case _weapon_state_primary_reload:
 				notify_unit = false;
-				state_name = _string_id_reload_1;
+				animation_identifier = _string_id_reload_1;
 				break;
 			case _weapon_state_secondary_reload:
 				notify_unit = false;
-				state_name = _string_id_reload_1;
+				animation_identifier = _string_id_reload_1;
 				break;
 			case _weapon_state_primary_charged:
-				state_name = _string_id_charged_2;
+				animation_identifier = _string_id_charged_2;
 				break;
 			case _weapon_state_secondary_charged:
-				state_name = _string_id_charged_2;
+				animation_identifier = _string_id_charged_2;
 				break;
 			case _weapon_state_ready:
 				notify_unit = false;
-				state_name = _string_id_ready;
+				animation_identifier = _string_id_ready;
 				break;
 			case _weapon_state_put_away:
 				notify_unit = false;
-				state_name = _string_id_put_away;
+				animation_identifier = _string_id_put_away;
 				break;
 			default:
 				match_unreachable(THIS_FILE, 3067);
 				break;
 			}
 
-			if (state_name != _string_id_invalid)
+			if (animation_identifier != _string_id_invalid)
 			{
-				if (weapon->object.animation.set_goal_state(state_name, true))
+				if (weapon->object.animation.set_goal_state(animation_identifier, true))
 				{
 					weapon->object.animation.jump_to_goal();
 					weapon->object.animation.next_impulse(NULL, _string_id_default, NULL);

@@ -146,8 +146,8 @@ bool intermediate_animation_actor__compress(char *name, long model_index, array_
 	{
 		intermediate_skeleton skeleton;
 
-		skeleton.create(import_animation_globals->model_nodes.get_elements(), import_animation_globals->model_nodes.count);
-		skeleton.process_match(actor->nodes.get_elements(), actor->nodes.count);
+		skeleton.create(import_animation_globals->model_nodes.elements, import_animation_globals->model_nodes.size());
+		skeleton.process_match(actor->nodes.elements, actor->nodes.count);
 		import_animation_globals->model_node_remap.copy_from(&skeleton.original_to_sorted_indices);
 	}
 
@@ -155,8 +155,8 @@ bool intermediate_animation_actor__compress(char *name, long model_index, array_
 	{
 		intermediate_skeleton skeleton;
 
-		skeleton.create(import_animation_globals->first_person_hands_nodes.get_elements(), import_animation_globals->first_person_hands_nodes.count);
-		skeleton.process_match(actor->nodes.get_elements(), actor->nodes.count);
+		skeleton.create(import_animation_globals->first_person_hands_nodes.elements, import_animation_globals->first_person_hands_nodes.size());
+		skeleton.process_match(actor->nodes.elements, actor->nodes.count);
 		import_animation_globals->first_person_hands_node_remap.copy_from(&skeleton.original_to_sorted_indices);
 	}
 

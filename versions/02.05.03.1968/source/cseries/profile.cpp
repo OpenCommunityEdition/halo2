@@ -1217,21 +1217,21 @@ static void profile_interval_end(void)
 		{
 			s_profile_attribution_value const *definition = &g_profile_attribution_definitions[profile_globals.attribution_system].values[subsystem_index];
 			profile_timesection *timesection = &profile_globals.attribution_timesections[subsystem_index];
-			real current_value = timesection->elapsed_msec;
-			long occurrence = timesection->count;
-			real value_scale = profile_get_value_scale(definition->value_type);
+			real subsystem_msec = timesection->elapsed_msec;
+			long current_occurrence = timesection->count;
+			real time_scale = profile_get_value_scale(definition->value_type);
 
 			match_assert(THIS_FILE, 1656, definition->name!=NULL);
-			profile_render_submit_value(subsystem_index, definition->name, definition->display_type, definition->color, definition->parent_subsystem, current_value, occurrence, value_scale);
+			profile_render_submit_value(subsystem_index, definition->name, definition->display_type, definition->color, definition->parent_subsystem, subsystem_msec, current_occurrence, time_scale);
 		}
 
 		for (legend_index = 0; legend_index < g_profile_attribution_definitions[profile_globals.attribution_system].legend_count; legend_index++)
 		{
 			s_profile_attribution_legend const *legend = &g_profile_attribution_definitions[profile_globals.attribution_system].legends[legend_index];
-			real value_scale = profile_get_value_scale(legend->value_type);
+			real legend_scale = profile_get_value_scale(legend->value_type);
 
 			match_assert(THIS_FILE, 1666, legend->name!=NULL);
-			profile_render_submit_legend(legend->name, legend->color, legend->value, value_scale);
+			profile_render_submit_legend(legend->name, legend->color, legend->value, legend_scale);
 		}
 	}
 

@@ -14,7 +14,15 @@
 
 enum
 {
-	k_maximum_shapes_per_physics_model = 64
+	k_maximum_rigid_bodies_per_physics_model = 64,
+	k_maximum_materials_per_physics_model = 64,
+	k_maximum_shapes_per_physics_model = 64,
+	k_maximum_four_vectors_per_physics_model = 4096,
+	k_maximum_plane_equations_per_physics_model = 1024,
+	k_maximum_inertia_tensors_per_physics_model = 256,
+	k_maximum_list_shapes_per_physics_model = 256,
+	k_maximum_constraints_per_physics_model = 64,
+	k_maximum_mopp_codes_size = MEG
 };
 
 enum e_physics_shape_type
@@ -28,7 +36,9 @@ enum e_physics_shape_type
 	_physics_shape_type_mopp,
 
 	k_physics_shape_type_count,
-	k_physics_primitive_type_count = _physics_shape_type_list
+
+	/* these have a s_physics_model_primitive */
+	k_physics_primitive_shape_type_count = _physics_shape_type_list
 };
 
 /* ---------- macros */
@@ -111,19 +121,11 @@ struct s_physics_model_material
 	string_id global_name;
 };
 
+/* The inertia tensor is that of a mass of one. */
 struct s_physics_model_mass_distribution
 {
 	hkVector4 center_of_mass;
 	hkMatrix3 inertia_tensor;
-};
-
-struct s_physics_model_node
-{
-	string_id name;
-	word flags;
-	short parent_node_index;
-	short next_sibling_node_index;
-	short first_child_node_index;
 };
 
 struct s_physics_model_permutation
@@ -138,12 +140,20 @@ struct s_physics_model_region
 	tag_block permutations;                       /* s_physics_model_permutation */
 };
 
+struct s_physics_model_node
+{
+	string_id name;
+	short pad;
+	short parent_node_index;
+	short next_sibling_node_index;
+	short first_child_node_index;
+};
+
 struct s_physics_model_definition
 {
 	unsigned long flags;
 	real mass;
-	byte unknown_08[0x2C];
-	tag_block node_constraint_edges;
+	byte unused08[0x38];
 	tag_block rigid_bodies;                       /* s_physics_model_rigid_body */
 	tag_block materials;                          /* s_physics_model_material */
 	tag_block spheres;                            /* s_physics_model_sphere */
@@ -168,17 +178,33 @@ struct s_physics_model_definition
 
 /* ---------- prototypes */
 
-tag_block *physics_model_get_primitives(s_physics_model_definition *physics_model, short shape_type);
-tag_block const *physics_model_get_primitives(s_physics_model_definition const *physics_model, short shape_type);
-s_physics_model_primitive *physics_model_get_primitive(tag_block *primitives, short primitive_index);
-s_physics_model_primitive const *physics_model_get_primitive(tag_block const *primitives, short primitive_index);
-char const *physics_shape_type_string(short shape_type);
-
 void physics_model_fixup(long physics_model_definition_index, bool vtables_only);
 hkShape *physics_model_fixup_shape_pointer(s_physics_model_definition const *physics_model, hkShape const *shape);
 hkShape *physics_model_get_shape_from_type_and_index(s_physics_model_definition const *physics_model, short shape_type, short shape_index);
 hkShape const *shape_pointer_from_type_and_index(short shape_type, short shape_index);
 short shape_type_from_pointer(hkShape const *shape);
 short shape_index_from_pointer(hkShape const *shape);
+
+tag_block *physics_model_get_primitives(s_physics_model_definition *physics_model, short shape_type);
+tag_block const *physics_model_get_primitives(s_physics_model_definition const *physics_model, short shape_type);
+s_physics_model_primitive *physics_model_get_primitive(tag_block *primitives, short primitive_index);
+s_physics_model_primitive const *physics_model_get_primitive(tag_block const *primitives, short primitive_index);
+char const *physics_shape_type_string(short primitive_type);
+
+#ifdef TAG_BUILD
+void physics_model_get_type_and_index_from_shape_hack(s_physics_model_definition const *physics_model, hkShape const *shape, short &shape_type, short &shape_index);
+void physics_model_breakdown_hack(long physics_model_definition_index);
+#endif
+
+/* ---------- code */
+
+inline s_physics_model_primitive const *hkShape_get_primitive(hkShape const *shape)
+{
+	s_physics_model_primitive const *primitive = (s_physics_model_primitive const *)shape->getUserData();
+
+	match_assert("..\\..\\source\\physics\\physics_model_definitions.h", 361, address_from_pointer(primitive+1)==address_from_pointer(shape));
+
+	return primitive;
+}
 
 #endif // __PHYSICS_MODEL_DEFINITIONS_H__

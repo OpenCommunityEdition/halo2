@@ -199,6 +199,11 @@ public:
 		m_quad = _mm_mul_ps(r.broadcast(), a.m_quad);
 	}
 
+	HK_FORCE_INLINE void addMul4(hkSimdReal const &r, hkVector4 const &a)
+	{
+		m_quad = _mm_add_ps(m_quad, _mm_mul_ps(r.broadcast(), a.m_quad));
+	}
+
 	void setMul3(hkMatrix3 const &a, hkVector4 const &b);
 
 	HK_FORCE_INLINE bool equals3(hkVector4 const &a, hkReal epsilon = 1e-3f) const
@@ -376,6 +381,14 @@ public:
 		w = r * a.w;
 	}
 
+	HK_FORCE_INLINE void addMul4(hkSimdReal r, hkVector4 const &a)
+	{
+		x += r * a.x;
+		y += r * a.y;
+		z += r * a.z;
+		w += r * a.w;
+	}
+
 	void setMul3(hkMatrix3 const &a, hkVector4 const &b);
 
 	HK_FORCE_INLINE bool equals3(hkVector4 const &a, hkReal epsilon = 1e-3f) const
@@ -513,6 +526,7 @@ public:
 	}
 
 	void setMulInverse(hkMatrix3 const &a, hkRotation const &b);
+	void add(hkMatrix3 const &a);
 
 protected:
 	hkVector4 m_col[3];

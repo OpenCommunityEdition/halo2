@@ -38,9 +38,9 @@
 /* ---------- prototypes */
 
 static void compute_ground_plane(long object_index, mass_point_datum *mass_point, mass_point_definition const *mass_point_definition);
-static void friction_evaluate(short type, real parallel_scale, real perpendicular_scale, friction_datum *friction, real_vector3d const *forward, real_vector3d const *up);
+static void friction_evaluate(short type, real parallel_scale, real perpendicular_scale, friction_datum *friction, real_vector3d *forward, real_vector3d *up);
 static void physics_compute_unit_collisions(long vehicle_index);
-static bool physics_compute_biped_collision(collision_model_instance const *instance, long biped_index);
+static bool physics_compute_biped_collision(collision_model_instance *instance, long biped_index);
 static bool physics_compute_vehicle_collision(physics_instance const *instance0, physics_instance const *instance1);
 static void rotate_vectors3d_by_angular_velocity(real_vector3d const *forward, real_vector3d const *up, real_vector3d const *angular_velocity, real_vector3d *rotated_forward, real_vector3d *rotated_up);
 static void physics_update_old(long object_index, powered_mass_point_datum *powered_mass_points, mass_point_datum *mass_points, real_vector3d const *magic_force, real_vector3d const *magic_torque);
@@ -292,7 +292,7 @@ static void compute_ground_plane(long object_index, mass_point_datum *mass_point
 	}
 }
 
-static void friction_evaluate(short type, real parallel_scale, real perpendicular_scale, friction_datum *friction, real_vector3d const *forward, real_vector3d const *up)
+static void friction_evaluate(short type, real parallel_scale, real perpendicular_scale, friction_datum *friction, real_vector3d *forward, real_vector3d *up)
 {
 	if (type == _friction_type_point)
 	{
@@ -423,12 +423,12 @@ void physics_compute_new(physics_instance const *instance, powered_mass_point_da
 			{
 				real_vector3d velocity;
 
-				point_from_line3d((real_point3d *)&mass_point->velocity, &mass_point->forward, -powered_mass_point->water_friction_velocity, (real_point3d *)&velocity);
-				scale_vector3d(&velocity, -physics->water_friction * mass_point_definition->mass, &mass_point->water_friction.friction);
+				point_from_line3d((real_point3d *)&mass_point->velocity, &mass_point->forward, (-powered_mass_point->water_friction_velocity), (real_point3d *)&velocity);
+				scale_vector3d(&velocity, (-physics->water_friction * mass_point_definition->mass), &mass_point->water_friction.friction);
 			}
 			else
 			{
-				scale_vector3d(&mass_point->velocity, -physics->water_friction * mass_point_definition->mass, &mass_point->water_friction.friction);
+				scale_vector3d(&mass_point->velocity, (-physics->water_friction * mass_point_definition->mass), &mass_point->water_friction.friction);
 			}
 			friction_evaluate(mass_point_definition->friction_type, mass_point_definition->friction_parallel_scale, mass_point_definition->friction_perpendicular_scale, &mass_point->water_friction, &mass_point->forward, &mass_point->up);
 
@@ -445,12 +445,12 @@ void physics_compute_new(physics_instance const *instance, powered_mass_point_da
 		{
 			real_vector3d velocity;
 
-			point_from_line3d((real_point3d *)&mass_point->velocity, &mass_point->forward, -powered_mass_point->air_friction_velocity, (real_point3d *)&velocity);
-			scale_vector3d(&velocity, -physics->air_friction * mass_point_definition->mass, &mass_point->air_friction.friction);
+			point_from_line3d((real_point3d *)&mass_point->velocity, &mass_point->forward, (-powered_mass_point->air_friction_velocity), (real_point3d *)&velocity);
+			scale_vector3d(&velocity, (-physics->air_friction * mass_point_definition->mass), &mass_point->air_friction.friction);
 		}
 		else
 		{
-			scale_vector3d(&mass_point->velocity, -physics->air_friction * mass_point_definition->mass, &mass_point->air_friction.friction);
+			scale_vector3d(&mass_point->velocity, (-physics->air_friction * mass_point_definition->mass), &mass_point->air_friction.friction);
 		}
 		friction_evaluate(mass_point_definition->friction_type, mass_point_definition->friction_parallel_scale, mass_point_definition->friction_perpendicular_scale, &mass_point->air_friction, &mass_point->forward, &mass_point->up);
 		if (powered_mass_point_definition && TEST_FLAG(powered_mass_point_definition->flags, _powered_mass_point_air_lift_bit) && powered_mass_point->air_lift_ratio != 0.0f)
@@ -556,7 +556,7 @@ static void physics_compute_unit_collisions(long vehicle_index)
 	}
 }
 
-static bool physics_compute_biped_collision(collision_model_instance const *instance, long biped_index)
+static bool physics_compute_biped_collision(collision_model_instance *instance, long biped_index)
 {
 	real_point3d base;
 	real height, width;

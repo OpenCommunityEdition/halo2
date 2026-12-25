@@ -83,6 +83,11 @@ public:
 
 	virtual int castAabb(hkVector4 const &from, hkVector4 const &to, hkRotation const &rotation, hkVector4 const &halfExtents, hkRayResults &results) const;
 
+	void *getUserData() const
+	{
+		return m_userData;
+	}
+
 protected:
 	HK_FORCE_INLINE hkShape()
 	{
@@ -527,6 +532,11 @@ public:
 	hkShapeCollection const *getShapeCollection() const
 	{
 		return m_shapeCollection;
+	}
+
+	void setShapeCollection(hkShapeCollection const *shape_collection)
+	{
+		m_shapeCollection = shape_collection;
 	}
 
 protected:

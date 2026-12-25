@@ -991,23 +991,23 @@ bool c_physics_model_engineer::preserve_old_materials()
 
 bool c_physics_model_engineer::preserve_old_primitives()
 {
-	unsigned long unused_primitives[k_physics_primitive_type_count][BIT_VECTOR_SIZE_IN_LONGS(k_maximum_shapes_per_physics_model)];
+	unsigned long unused_primitives[k_physics_primitive_shape_type_count][BIT_VECTOR_SIZE_IN_LONGS(k_maximum_shapes_per_physics_model)];
 
 	progress_new("preserving old shapes");
 	csmemset(unused_primitives, NONE, sizeof(unused_primitives));
 
-	for (long old_type = 0; old_type < k_physics_primitive_type_count; old_type++)
+	for (long old_type = 0; old_type < k_physics_primitive_shape_type_count; old_type++)
 	{
 		tag_block const *old_primitives = physics_model_get_primitives((s_physics_model_definition const *)m_old_physics_model, (short)old_type);
 
-		progress_update(old_type, k_physics_primitive_type_count);
+		progress_update(old_type, k_physics_primitive_shape_type_count);
 
 		for (long old_primitive_index = 0; old_primitive_index < old_primitives->count; old_primitive_index++)
 		{
 			s_physics_model_primitive const *old_primitive = physics_model_get_primitive(old_primitives, (short)old_primitive_index);
 			long type;
 
-			for (type = 0; type < k_physics_primitive_type_count; type++)
+			for (type = 0; type < k_physics_primitive_shape_type_count; type++)
 			{
 				tag_block *primitives = physics_model_get_primitives(m_physics_model, (short)type);
 				long primitive_index;
@@ -1035,7 +1035,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 				}
 			}
 
-			if (type >= k_physics_primitive_type_count)
+			if (type >= k_physics_primitive_shape_type_count)
 			{
 				error(_error_silent, "### WARNING discarded unused old '%s' primitive '%s'", physics_shape_type_string((short)old_type), string_id_get_string_const(old_primitive->name));
 			}

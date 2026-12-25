@@ -11585,3 +11585,190 @@ _real_vector3d_bs_definition = 0x0083B148 recorded_animation_initialize.obj size
 # recorded_animation_initialize.obj
 _real_vector2d_bs_codes = 0x0083B120 recorded_animation_initialize.obj size:0x8
 _real_vector3d_bs_codes = 0x0083B13C recorded_animation_initialize.obj size:0xC
+
+# collision_bsp_definitions.obj
+_large_bsp3d_nodes_block = 0x007FDB30 collision_bsp_definitions.obj size:0x30
+_planes_block = 0x007FDBB8 collision_bsp_definitions.obj size:0x30
+_large_leaves_block = 0x007FDC70 collision_bsp_definitions.obj size:0x30
+_large_bsp2d_references_block = 0x007FDD08 collision_bsp_definitions.obj size:0x30
+_large_bsp2d_nodes_block = 0x007FDDB0 collision_bsp_definitions.obj size:0x30
+_large_surfaces_block = 0x007FDE90 collision_bsp_definitions.obj size:0x30
+_large_edges_block = 0x007FDF68 collision_bsp_definitions.obj size:0x30
+_large_vertices_block = 0x007FE000 collision_bsp_definitions.obj size:0x30
+?large_collision_bsp_fields@@3PAUtag_field@@A = 0x007FE030 collision_bsp_definitions.obj size:0x90
+_small_bsp3d_nodes_block = 0x007FE148 collision_bsp_definitions.obj size:0x30
+_small_leaves_block = 0x007FE1F0 collision_bsp_definitions.obj size:0x30
+_small_bsp2d_references_block = 0x007FE288 collision_bsp_definitions.obj size:0x30
+_small_bsp2d_nodes_block = 0x007FE330 collision_bsp_definitions.obj size:0x30
+_small_surfaces_block = 0x007FE3F8 collision_bsp_definitions.obj size:0x30
+_small_edges_block = 0x007FE4E0 collision_bsp_definitions.obj size:0x30
+_small_vertices_block = 0x007FE588 collision_bsp_definitions.obj size:0x30
+?small_collision_bsp_fields@@3PAUtag_field@@A = 0x007FE5B8 collision_bsp_definitions.obj size:0x90
+_global_collision_bsp_field_sets = 0x007FE648 collision_bsp_definitions.obj size:0x70
+?global_collision_bsp_block@@3Utag_block_definition@@A = 0x007FE6F8 collision_bsp_definitions.obj size:0x30
+
+# collision_bsp_definitions.obj
+_large_bsp3d_nodes_block_field_sets = 0x007FDAF8 collision_bsp_definitions.obj size:0x38
+_planes_block_field_sets = 0x007FDB80 collision_bsp_definitions.obj size:0x38
+_large_leaves_block_field_sets = 0x007FDC38 collision_bsp_definitions.obj size:0x38
+_large_bsp2d_references_block_field_sets = 0x007FDCD0 collision_bsp_definitions.obj size:0x38
+_large_bsp2d_nodes_block_field_sets = 0x007FDD78 collision_bsp_definitions.obj size:0x38
+_large_surfaces_block_field_sets = 0x007FDE58 collision_bsp_definitions.obj size:0x38
+_large_edges_block_field_sets = 0x007FDF30 collision_bsp_definitions.obj size:0x38
+_large_vertices_block_field_sets = 0x007FDFC8 collision_bsp_definitions.obj size:0x38
+_small_bsp3d_nodes_block_field_sets = 0x007FE110 collision_bsp_definitions.obj size:0x38
+_small_leaves_block_field_sets = 0x007FE1B8 collision_bsp_definitions.obj size:0x38
+_small_bsp2d_references_block_field_sets = 0x007FE250 collision_bsp_definitions.obj size:0x38
+_small_bsp2d_nodes_block_field_sets = 0x007FE2F8 collision_bsp_definitions.obj size:0x38
+_small_surfaces_block_field_sets = 0x007FE3C0 collision_bsp_definitions.obj size:0x38
+_small_edges_block_field_sets = 0x007FE4A8 collision_bsp_definitions.obj size:0x38
+_small_vertices_block_field_sets = 0x007FE550 collision_bsp_definitions.obj size:0x38
+
+# collision_bsp_definitions.obj
+_large_bsp3d_nodes_block_fields = 0x007FDAB8 collision_bsp_definitions.obj size:0x40
+_planes_block_fields = 0x007FDB60 collision_bsp_definitions.obj size:0x20
+_large_leaves_block_fields = 0x007FDBF8 collision_bsp_definitions.obj size:0x40
+_large_bsp2d_references_block_fields = 0x007FDCA0 collision_bsp_definitions.obj size:0x30
+_large_bsp2d_nodes_block_fields = 0x007FDD38 collision_bsp_definitions.obj size:0x40
+_large_surfaces_block_fields = 0x007FDDF8 collision_bsp_definitions.obj size:0x60
+_large_edges_block_fields = 0x007FDEC0 collision_bsp_definitions.obj size:0x70
+_large_vertices_block_fields = 0x007FDF98 collision_bsp_definitions.obj size:0x30
+_small_bsp3d_nodes_block_fields = 0x007FE0C0 collision_bsp_definitions.obj size:0x50
+_small_leaves_block_fields = 0x007FE178 collision_bsp_definitions.obj size:0x40
+_small_bsp2d_references_block_fields = 0x007FE220 collision_bsp_definitions.obj size:0x30
+_small_bsp2d_nodes_block_fields = 0x007FE2B8 collision_bsp_definitions.obj size:0x40
+_small_surfaces_block_fields = 0x007FE360 collision_bsp_definitions.obj size:0x60
+_small_edges_block_fields = 0x007FE428 collision_bsp_definitions.obj size:0x80
+_small_vertices_block_fields = 0x007FE510 collision_bsp_definitions.obj size:0x40
+
+# collision_model_definitions.obj
+_OLD_global_damage_resistance_struct_block_field_sets = 0x007F9098 collision_model_definitions.obj size:0x38
+?OLD_global_damage_resistance_struct@@3Utag_struct_definition@@A = 0x007F9100 collision_model_definitions.obj size:0x10
+_collision_model_material_block = 0x007F9168 collision_model_definitions.obj size:0x30
+_collision_model_region_block = 0x007F9360 collision_model_definitions.obj size:0x30
+_collision_model_node_block = 0x007F9438 collision_model_definitions.obj size:0x30
+_collision_model_pathfinding_sphere_block = 0x007F9500 collision_model_definitions.obj size:0x30
+?collision_model_fields_current@@3PAUtag_field@@A = 0x007F95B0 collision_model_definitions.obj size:0x80
+_collision_model_block = 0x007F96A0 collision_model_definitions.obj size:0x30
+?collision_model_group@@3Utag_group@@A = 0x007F96D0 collision_model_definitions.obj size:0x60
+
+# physics_model_definitions.obj
+_k_default_global_material_index = 0x007453A4 physics_model_definitions.obj size:0x4
+_physics_shape_type_enum = 0x007F7844 physics_model_definitions.obj size:0xC
+?shape_search@@3Us_block_index_custom_search_definition@@A = 0x007F7850 physics_model_definitions.obj size:0x8
+_permutations_block = 0x007F7A28 physics_model_definitions.obj size:0x30
+?permutation_search@@3Us_block_index_custom_search_definition@@A = 0x007F7AF0 physics_model_definitions.obj size:0x8
+_physics_model_block = 0x007F8FE8 physics_model_definitions.obj size:0x30
+?physics_model_group@@3Utag_group@@A = 0x007F9018 physics_model_definitions.obj size:0x60
+
+# collision_bsp_definitions.obj
+_collision_leaf_flags = 0x007FDBEC collision_bsp_definitions.obj size:0xC
+_collision_surface_flags = 0x007FDDF0 collision_bsp_definitions.obj size:0x8
+
+# collision_model_definitions.obj
+_OLD_global_damage_resistance_struct_fields = 0x007F9078 collision_model_definitions.obj size:0x20
+_collision_model_material_block_field_sets = 0x007F9130 collision_model_definitions.obj size:0x38
+_collision_model_region_block_field_sets = 0x007F9328 collision_model_definitions.obj size:0x38
+_collision_model_node_block_field_sets = 0x007F9400 collision_model_definitions.obj size:0x38
+_collision_model_pathfinding_sphere_block_field_sets = 0x007F94C8 collision_model_definitions.obj size:0x38
+_collision_model_field_sets = 0x007F9630 collision_model_definitions.obj size:0x70
+
+# physics_model_definitions.obj
+_physics_shape_type_enum_strings = 0x007F7828 physics_model_definitions.obj size:0x1C
+_permutations_block_field_sets = 0x007F79F0 physics_model_definitions.obj size:0x38
+_physics_model_block_field_sets = 0x007F8FB0 physics_model_definitions.obj size:0x38
+
+# collision_bsp_definitions.obj
+_collision_leaf_flags_strings = 0x007FDBE8 collision_bsp_definitions.obj size:0x4
+_collision_surface_flags_strings = 0x007FDDE0 collision_bsp_definitions.obj size:0x10
+
+# collision_model_definitions.obj
+_collision_model_material_block_fields = 0x007F9110 collision_model_definitions.obj size:0x20
+_collision_model_region_block_fields = 0x007F92F8 collision_model_definitions.obj size:0x30
+_collision_model_node_block_fields = 0x007F9390 collision_model_definitions.obj size:0x70
+_collision_model_pathfinding_sphere_block_fields = 0x007F9468 collision_model_definitions.obj size:0x60
+
+# physics_model_definitions.obj
+_permutations_block_fields = 0x007F79C0 physics_model_definitions.obj size:0x30
+_physics_model_block_fields = 0x007F8E20 physics_model_definitions.obj size:0x190
+_nodes_block = 0x007F7908 physics_model_definitions.obj size:0x30
+_rigid_body_indices_block = 0x007F7990 physics_model_definitions.obj size:0x30
+_regions_block = 0x007F7AC0 physics_model_definitions.obj size:0x30
+_rigid_bodies_block = 0x007F7CB0 physics_model_definitions.obj size:0x30
+_materials_block = 0x007F7D48 physics_model_definitions.obj size:0x30
+_spheres_block = 0x007F7F80 physics_model_definitions.obj size:0x30
+_pills_block = 0x007F8128 physics_model_definitions.obj size:0x30
+_boxes_block = 0x007F8380 physics_model_definitions.obj size:0x30
+_triangles_block = 0x007F8558 physics_model_definitions.obj size:0x30
+_polyhedra_block = 0x007F8800 physics_model_definitions.obj size:0x30
+_polyhedron_four_vectors_block = 0x007F8888 physics_model_definitions.obj size:0x30
+_polyhedron_plane_equations_block = 0x007F8910 physics_model_definitions.obj size:0x30
+_mass_distributions_block = 0x007F8A08 physics_model_definitions.obj size:0x30
+_lists_block = 0x007F8B30 physics_model_definitions.obj size:0x30
+_list_shapes_block = 0x007F8BC8 physics_model_definitions.obj size:0x30
+_mopps_block = 0x007F8CC0 physics_model_definitions.obj size:0x30
+_hinge_constraints_block = 0x007F8D64 physics_model_definitions.obj size:0x30
+_ragdoll_constraints_block = 0x007F8DEC physics_model_definitions.obj size:0x30
+_collision_model_bsp_block = 0x007F9220 collision_model_definitions.obj size:0x30
+_collision_model_permutation_block = 0x007F92C8 collision_model_definitions.obj size:0x30
+
+# collision_model_definitions.obj
+_collision_model_bsp_block_field_sets = 0x007F91E8 collision_model_definitions.obj size:0x38
+_collision_model_permutation_block_field_sets = 0x007F9290 collision_model_definitions.obj size:0x38
+
+# physics_model_definitions.obj
+_physics_model_flags = 0x007F7868 physics_model_definitions.obj size:0x8
+_nodes_block_field_sets = 0x007F78D0 physics_model_definitions.obj size:0x38
+_rigid_body_indices_block_field_sets = 0x007F7958 physics_model_definitions.obj size:0x38
+_regions_block_field_sets = 0x007F7A88 physics_model_definitions.obj size:0x38
+_rigid_bodies_block_field_sets = 0x007F7C78 physics_model_definitions.obj size:0x38
+_materials_block_field_sets = 0x007F7D10 physics_model_definitions.obj size:0x38
+_spheres_block_field_sets = 0x007F7F48 physics_model_definitions.obj size:0x38
+_pills_block_field_sets = 0x007F80F0 physics_model_definitions.obj size:0x38
+_boxes_block_field_sets = 0x007F8348 physics_model_definitions.obj size:0x38
+_triangles_block_field_sets = 0x007F8520 physics_model_definitions.obj size:0x38
+_polyhedra_block_field_sets = 0x007F87C8 physics_model_definitions.obj size:0x38
+_polyhedron_four_vectors_block_field_sets = 0x007F8850 physics_model_definitions.obj size:0x38
+_polyhedron_plane_equations_block_field_sets = 0x007F88D8 physics_model_definitions.obj size:0x38
+_mass_distributions_block_field_sets = 0x007F89D0 physics_model_definitions.obj size:0x38
+_lists_block_field_sets = 0x007F8AF8 physics_model_definitions.obj size:0x38
+_list_shapes_block_field_sets = 0x007F8B90 physics_model_definitions.obj size:0x38
+_mopps_block_field_sets = 0x007F8C88 physics_model_definitions.obj size:0x38
+_mopp_codes_data = 0x007F8CF0 physics_model_definitions.obj size:0x1C
+_hinge_constraints_block_field_sets = 0x007F8D2C physics_model_definitions.obj size:0x38
+
+# collision_model_definitions.obj
+_collision_model_bsp_block_fields = 0x007F9198 collision_model_definitions.obj size:0x50
+_collision_model_permutation_block_fields = 0x007F9250 collision_model_definitions.obj size:0x40
+
+# physics_model_definitions.obj
+_physics_model_flags_strings = 0x007F7864 physics_model_definitions.obj size:0x4
+_nodes_block_fields = 0x007F7870 physics_model_definitions.obj size:0x60
+_rigid_body_indices_block_fields = 0x007F7938 physics_model_definitions.obj size:0x20
+_regions_block_fields = 0x007F7A58 physics_model_definitions.obj size:0x30
+_rigid_bodies_block_fields = 0x007F7B28 physics_model_definitions.obj size:0x150
+_materials_block_fields = 0x007F7CE0 physics_model_definitions.obj size:0x30
+_spheres_block_fields = 0x007F7D78 physics_model_definitions.obj size:0x1D0
+_pills_block_fields = 0x007F7FB0 physics_model_definitions.obj size:0x140
+_boxes_block_fields = 0x007F8158 physics_model_definitions.obj size:0x1F0
+_triangles_block_fields = 0x007F83B0 physics_model_definitions.obj size:0x170
+_polyhedra_block_fields = 0x007F8588 physics_model_definitions.obj size:0x240
+_polyhedron_four_vectors_block_fields = 0x007F8830 physics_model_definitions.obj size:0x20
+_polyhedron_plane_equations_block_fields = 0x007F88B8 physics_model_definitions.obj size:0x20
+_mass_distributions_block_fields = 0x007F8940 physics_model_definitions.obj size:0x90
+_lists_block_fields = 0x007F8A38 physics_model_definitions.obj size:0xC0
+_list_shapes_block_fields = 0x007F8B60 physics_model_definitions.obj size:0x30
+_mopps_block_fields = 0x007F8BF8 physics_model_definitions.obj size:0x90
+_hinge_constraints_block_fields = 0x007F8D0C physics_model_definitions.obj size:0x20
+
+# physics_model_definitions.obj
+_primitive_flags = 0x007F785C physics_model_definitions.obj size:0x8
+_rigid_body_flags = 0x007F7AFC physics_model_definitions.obj size:0x8
+_rigid_body_motion_type_enum = 0x007F7B1C physics_model_definitions.obj size:0xC
+
+# physics_model_definitions.obj
+_primitive_flags_strings = 0x007F7858 physics_model_definitions.obj size:0x4
+_rigid_body_flags_strings = 0x007F7AF8 physics_model_definitions.obj size:0x4
+_rigid_body_motion_type_enum_strings = 0x007F7B04 physics_model_definitions.obj size:0x18
+_ragdoll_constraints_block_field_sets = 0x007F8DB4 physics_model_definitions.obj size:0x38
+_ragdoll_constraints_block_fields = 0x007F8D94 physics_model_definitions.obj size:0x20

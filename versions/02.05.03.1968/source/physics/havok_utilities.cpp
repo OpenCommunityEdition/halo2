@@ -11,6 +11,11 @@
 
 #define THIS_FILE "\\prophets\\source\\physics\\havok_utilities.cpp"
 
+/* ---------- macros */
+
+/* The codes in a tag begin at multiples of 16 bytes. */
+#define MOPP_CODE_ALIGN_SIZE(size) (((size) + 15) & ~15)
+
 /* ---------- code */
 
 void real_point3d_from_hkVector4(real_point3d *p, hkVector4 const *v)
@@ -86,6 +91,42 @@ void hkTransform_from_matrix4x3(hkTransform *transform, real_matrix4x3 const *ma
 	hkVector4_from_real_vector3d(&rotation.getColumn(2), &matrix->up);
 	transform->setTranslation(hkVector4(matrix->position.x, matrix->position.y, matrix->position.z));
 }
+
+#ifdef TAG_BUILD
+
+long mopp_code_data_append_mopp_code(tag_data *data, hkMoppCode *mopp_code)
+{
+	long offset = data->size;
+	long size = mopp_code->getSize();
+
+	if (tag_data_resize(data, offset + MOPP_CODE_ALIGN_SIZE(size)))
+	{
+		csmemcpy(tag_data_get_pointer(data, offset, size), mopp_code, size);
+	}
+	else
+	{
+		offset = NONE;
+	}
+
+	return offset;
+}
+
+void mopp_code_data_byte_swap_data(void *block_element, void *address, long size)
+{
+	long offset = 0;
+
+	while (offset < size)
+	{
+		hkMoppCode *mopp_code = (hkMoppCode *)((byte *)address + offset);
+
+		byte_swap_memory(mopp_code, sizeof(hkMoppCode) / sizeof(long), _4byte);
+		offset += MOPP_CODE_ALIGN_SIZE(mopp_code->getSize());
+	}
+
+	match_assert(THIS_FILE, 180, offset==size);
+}
+
+#endif // TAG_BUILD
 
 hkMoppCode *mopp_code_data_get_mopp_code(tag_data *data, long offset)
 {

@@ -11,6 +11,10 @@
 
 enum
 {
+	MAXIMUM_BSP2D_REFERENCES_PER_COLLISION_BSP = 131072,
+	MAXIMUM_SURFACES_PER_COLLISION_BSP = 131072,
+	MAXIMUM_EDGES_PER_COLLISION_BSP = 262144,
+	MAXIMUM_VERTICES_PER_COLLISION_BSP = 131072,
 	MAXIMUM_VERTICES_PER_COLLISION_SURFACE = 8,
 	MAXIMUM_EDGES_PER_COLLISION_SURFACE = 8
 };
@@ -96,7 +100,7 @@ struct small_collision_leaf
 struct large_collision_leaf
 {
 	word flags;
-	word bsp2d_reference_count;
+	short bsp2d_reference_count;
 	long first_bsp2d_reference_index;
 };
 
@@ -157,6 +161,13 @@ struct large_collision_vertex
 	real_point3d point;
 	long first_edge_index;
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition global_collision_bsp_block;
+extern tag_struct_definition global_collision_bsp_struct;
+#endif
 
 /* ---------- prototypes */
 

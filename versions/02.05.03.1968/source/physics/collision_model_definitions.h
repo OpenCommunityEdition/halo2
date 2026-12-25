@@ -11,6 +11,15 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+enum
+{
+	MAXIMUM_MATERIALS_PER_MODEL = 32,
+	MAXIMUM_BSPS_PER_COLLISION_REGION = 64,
+	MAXIMUM_PATHFINDING_SPHERES_PER_COLLISION_MODEL = 32
+};
+
 /* ---------- macros */
 
 #define collision_model_definition_get(index) ((struct collision_model_definition *)tag_get(COLLISION_MODEL_DEFINITION_TAG, index))

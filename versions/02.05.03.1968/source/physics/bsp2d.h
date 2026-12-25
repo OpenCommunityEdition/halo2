@@ -8,6 +8,11 @@
 
 /* ---------- constants */
 
+enum
+{
+	MAXIMUM_NODES_PER_BSP2D = 131072
+};
+
 /* Child indices with the leaf flag are indices of surfaces. */
 enum
 {

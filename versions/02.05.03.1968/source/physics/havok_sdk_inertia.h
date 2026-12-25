@@ -32,6 +32,9 @@ class hkInertiaTensorComputer
 {
 public:
 	static void computeShapeVolumeMassProperties(hkShape const *shape, hkReal mass, hkMassProperties &result);
+
+	/* From the center of mass to a point that is away from it by shift. */
+	static void shiftInertiaFromCom(hkVector4 &shift, hkReal mass, hkMatrix3 &inertia);
 };
 
 #endif // __HAVOK_SDK_INERTIA_H__

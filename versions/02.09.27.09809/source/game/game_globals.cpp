@@ -1124,7 +1124,7 @@ static bool game_globals_postprocess(long tag_index, bool for_editing)
 	{
 		s_sound_globals_definition *sound_globals;
 
-		game_globals->language = get_current_language();
+		game_globals->language = runtime_platform_get_language();
 		if (game_globals->havok_cleanup_resources.count == 0)
 		{
 			tag_block_resize(&game_globals->havok_cleanup_resources, 1);
@@ -1200,26 +1200,31 @@ static bool game_globals_postprocess(long tag_index, bool for_editing)
 		if (game_globals->sound_globals.count <= 0 && tag_block_add_element(&game_globals->sound_globals) == NONE)
 		{
 			error(_error_silent, "couldn't add sound globals to game globals");
-			return false;
+			success = false;
 		}
-
-		sound_globals = game_globals->sound_globals.count ? TAG_BLOCK_GET_ELEMENT(&game_globals->sound_globals, 0, s_sound_globals_definition) : NULL;
-		resolve_tag_reference(&sound_globals->sound_classes_reference);
-		resolve_tag_reference(&sound_globals->sound_combat_dialogue_constants_reference);
-		if (sound_globals->sound_classes_reference.index == NONE)
+		else
 		{
-			sound_globals->sound_classes_reference.index = tag_loaded(SOUND_CLASS_GROUP_TAG, DEFAULT_SOUND_CLASSES_NAME);
+			sound_globals = game_globals->sound_globals.count ? TAG_BLOCK_GET_ELEMENT(&game_globals->sound_globals, 0, s_sound_globals_definition) : NULL;
+			resolve_tag_reference(&sound_globals->sound_classes_reference);
+			resolve_tag_reference(&sound_globals->sound_combat_dialogue_constants_reference);
 			if (sound_globals->sound_classes_reference.index == NONE)
 			{
-				error(_error_silent, "### WARNING: creating a default sound_classes tag");
-				sound_globals->sound_classes_reference.index = tag_new(SOUND_CLASS_GROUP_TAG, DEFAULT_SOUND_CLASSES_NAME);
+				sound_globals->sound_classes_reference.index = tag_loaded(SOUND_CLASS_GROUP_TAG, DEFAULT_SOUND_CLASSES_NAME);
+				if (sound_globals->sound_classes_reference.index == NONE)
+				{
+					error(_error_silent, "### WARNING: creating a default sound_classes tag");
+					sound_globals->sound_classes_reference.index = tag_new(SOUND_CLASS_GROUP_TAG, DEFAULT_SOUND_CLASSES_NAME);
+				}
+				if (sound_globals->sound_classes_reference.index == NONE || !sound_classes_tag_fixup(sound_globals->sound_classes_reference.index))
+				{
+					error(_error_silent, "couldn't add sound classes to sound globals");
+					success = false;
+				}
+				else
+				{
+					tag_reference_set(&sound_globals->sound_classes_reference, SOUND_CLASS_GROUP_TAG, DEFAULT_SOUND_CLASSES_NAME);
+				}
 			}
-			if (sound_globals->sound_classes_reference.index == NONE || !sound_classes_tag_fixup(sound_globals->sound_classes_reference.index))
-			{
-				error(_error_silent, "couldn't add sound classes to sound globals");
-				return false;
-			}
-			tag_reference_set(&sound_globals->sound_classes_reference, SOUND_CLASS_GROUP_TAG, DEFAULT_SOUND_CLASSES_NAME);
 		}
 	}
 

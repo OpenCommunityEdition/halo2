@@ -1790,9 +1790,9 @@ bool actor_combat_check_collateral_damage(
 {
 	actor_datum *actor = actor_get(actor_index);
 	real search_radius = enemy_radius > collateral_damage_radius ? enemy_radius : collateral_damage_radius;
-	real enemy_radius_squared = enemy_radius * enemy_radius;
+	real enemy_radius_squared = SQR(enemy_radius);
 	actor_datum *current_actor;
-	real collateral_radius_squared = collateral_damage_radius * collateral_damage_radius;
+	real collateral_radius_squared = SQR(collateral_damage_radius);
 	bool safe_target = true;
 	short enemy_count = 0;
 

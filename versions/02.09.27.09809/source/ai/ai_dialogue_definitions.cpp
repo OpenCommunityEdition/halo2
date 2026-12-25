@@ -909,26 +909,23 @@ static char *format_vocalization_pattern(long tag_index, tag_block *block, long 
 	{
 		vocalization_pattern *pattern = TAG_BLOCK_GET_ELEMENT(block, element_index, vocalization_pattern);
 
-		if (pattern->dialogue_type != NONE && pattern->dialogue_type < k_number_of_dialogue_events)
+		if (pattern->dialogue_type != NONE && pattern->dialogue_type < k_number_of_dialogue_events && pattern->vocalization_name != NONE && pattern->vocalization_name != _string_id_empty_string)
 		{
-			if (pattern->vocalization_name != NONE && pattern->vocalization_name != _string_id_empty_string)
-			{
-				char name_buffer[128];
-				char const *name = string_id_get_string(pattern->vocalization_name, name_buffer);
+			char name_buffer[128];
+			char const *name = string_id_get_string(pattern->vocalization_name, name_buffer);
 
-				if (name)
-				{
-					csnzprintf(string, size, "%s/%s", g_dialogue_names[pattern->dialogue_type], name);
-				}
-				else
-				{
-					csnzprintf(string, size, "%s/invalid", g_dialogue_names[pattern->dialogue_type]);
-				}
+			if (name)
+			{
+				csnzprintf(string, size, "%s/%s", g_dialogue_names[pattern->dialogue_type], name);
 			}
 			else
 			{
-				csnzprintf(string, size, "%s/NONE", g_dialogue_names[pattern->dialogue_type]);
+				csnzprintf(string, size, "%s/invalid", g_dialogue_names[pattern->dialogue_type]);
 			}
+		}
+		else if (pattern->dialogue_type != NONE && pattern->dialogue_type < k_number_of_dialogue_events)
+		{
+			csnzprintf(string, size, "%s/NONE", g_dialogue_names[pattern->dialogue_type]);
 		}
 		else
 		{

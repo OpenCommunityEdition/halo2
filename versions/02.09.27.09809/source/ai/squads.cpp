@@ -2689,7 +2689,7 @@ void squad_update_status(long squad_index)
 		else if (actor->meta.swarm_index != NONE)
 		{
 			swarm_datum *swarm = DATUM_GET(swarm_data, actor->meta.swarm_index, swarm_datum);
-			strength = (real)swarm->member_count / (real)swarm->original_member_count;
+			strength = ((real)swarm->member_count) / (real)swarm->original_member_count;
 			count = swarm->member_count;
 		}
 

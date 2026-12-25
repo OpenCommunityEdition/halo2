@@ -4,6 +4,7 @@
 #include "physics/havok_math.h"
 #include "physics/havok_sdk_shapes.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/cseries_windows.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
 #include "math/real_math.h"
@@ -701,7 +702,11 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 
 	if (polyhedron_shape->m_rotatedVertices.useInternalStorage(polyhedron_shape->m_rotatedVertices.getSize()) && !polyhedron_shape->m_rotatedVertices.usesInternalStorage())
 	{
-		polyhedron_shape->m_rotatedVertices.relocate(polyhedron_shape->m_rotatedVertices.getInternalStorage(), polyhedron_shape->m_rotatedVertices.getSize());
+		hkArray<hkConvexVerticesShape::FourVectors> array(polyhedron_shape->m_rotatedVertices.getInternalStorage(), polyhedron_shape->m_rotatedVertices.getSize());
+
+		hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron->polyhedron_shape.m_rotatedVertices.begin(), polyhedron_shape->m_rotatedVertices.getSize());
+
+		array.swap(polyhedron_shape->m_rotatedVertices);
 	}
 
 	match_assert(THIS_FILE, 796, polyhedron_shape->m_rotatedVertices.useInternalStorage(polyhedron_shape->m_rotatedVertices.getSize())==polyhedron_shape->m_rotatedVertices.usesInternalStorage());
@@ -717,7 +722,11 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 			return false;
 		}
 
-		polyhedron->polyhedron_shape.m_rotatedVertices.relocate(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count);
+		hkArray<hkConvexVerticesShape::FourVectors> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count);
+
+		hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron->polyhedron_shape.m_rotatedVertices.begin(), vertex_count);
+
+		array.swap(polyhedron->polyhedron_shape.m_rotatedVertices);
 	}
 
 	return true;
@@ -734,7 +743,11 @@ bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedro
 		return false;
 	}
 
-	polyhedron->polyhedron_shape.m_planeEquations.relocate(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count);
+	hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count);
+
+	hkArray<hkVector4>::copy(array.begin(), polyhedron->polyhedron_shape.m_planeEquations.begin(), plane_count);
+
+	array.swap(polyhedron->polyhedron_shape.m_planeEquations);
 
 	return true;
 }

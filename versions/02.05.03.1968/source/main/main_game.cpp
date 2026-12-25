@@ -55,7 +55,7 @@ struct s_main_game_globals
 
 /* ---------- prototypes */
 
-#ifndef _XBOX
+#ifdef TAG_BUILD
 void main_game_reload_map(void);
 void main_game_reload_map_by_name(char const *map_name);
 #endif
@@ -169,7 +169,7 @@ void main_game_change_abort(void)
 	main_game_globals.map_change_pending = false;
 }
 
-#ifndef _XBOX
+#ifdef TAG_BUILD
 void main_game_reload_map(void)
 {
 	if (main_game_globals.map_loaded)

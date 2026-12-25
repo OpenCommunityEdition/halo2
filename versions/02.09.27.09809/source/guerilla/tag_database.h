@@ -66,6 +66,7 @@ private:
 	std::map<c_tag_description, long> m_unique_ids;
 	std::map<long, tag_entry> m_entries;
 	void *m_tag_file_index;
+	long unknown_2c;
 };
 
 #endif // __TAG_DATABASE_H__

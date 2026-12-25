@@ -61,7 +61,9 @@ BOOL c_tag_frame_splitter::CreateView(int row, int column, CRuntimeClass* view_c
 
 void c_tag_frame_splitter::DeleteView(int row, int column)
 {
-	if (GetPane(row, column) == m_remote_view)
+	CWnd* pane = GetPane(row, column);
+
+	if (pane == m_remote_view)
 	{
 		m_remote_view->SetDlgCtrlID(0);
 		m_remote_view->ShowWindow(SW_HIDE);

@@ -83,8 +83,9 @@ void c_remote_command_integer_dialog::OnHScroll(UINT code, UINT position, CScrol
 		SetDlgItemInt(IDC_REMOTE_COMMAND_INTEGER, m_value);
 
 		long value = m_value;
+		bool active = m_view->commands_active();
 
-		m_field->set_value(m_view->commands_active(), _hs_remote_type_long, &value);
+		m_field->set_value(active, _hs_remote_type_long, &value);
 		on_change();
 	}
 	else
@@ -103,7 +104,8 @@ void c_remote_command_integer_dialog::OnChangeText()
 	}
 
 	long value = m_value;
+	bool active = m_view->commands_active();
 
-	m_field->set_value(m_view->commands_active(), _hs_remote_type_long, &value);
+	m_field->set_value(active, _hs_remote_type_long, &value);
 	on_change();
 }

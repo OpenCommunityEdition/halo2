@@ -13,6 +13,7 @@ union real_point3d;
 /* ---------- prototypes */
 
 void remote_flag_new(char const *name, char const *description, real_point3d const *position);
+bool remote_modify_light(long current_light_count, long scenario_light_index, bool force_transmission);
 bool remote_sound_command(long sound_command, void *command_data, long command_length);
 void remote_command_process(void);
 void remote_command_initialize(void);

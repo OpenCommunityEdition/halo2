@@ -175,6 +175,7 @@ struct prop_type
 
 struct prop_state
 {
+	bool ally_status_changed;
 	long last_update_time;
 	real_point3d body_position;
 	real_point3d center_of_mass;
@@ -183,12 +184,14 @@ struct prop_state
 	real_point3d head_position;
 	long vehicle_index;
 	long parent_object_index;
+	bool underwater;
+	long pathfinding_surface_index;
 	long pathfinding_sector_index;
 	real_point3d pathfinding_point;
 	bool pathfinding_data_valid;
 	short lighting;
-	short dead_ticks;
 	bool dead;
+	short dead_ticks;
 	bool just_died;
 	bool noncombat;
 	bool in_combat;
@@ -199,7 +202,6 @@ struct prop_state
 	bool dangerous_vehicle_driver;
 	bool preferred_target;
 	bool needs_update;
-	bool underwater;
 };
 
 struct pursuit_location
@@ -213,16 +215,20 @@ struct pursuit_location
 struct prop_view
 {
 	short prop_class;
+	short visibility;
 	short audibility;
 	short ineffability;
 	short line_of_sight;
 	short visible_ticks;
 	long last_perceived_time;
 	long last_visible_time;
-	long first_sighted_time;
-	real_point3d last_visible_position;
 	short ticks_since_damage;
 	bool currently_damaging_me;
+	bool just_became_visible;
+	bool definitely_located;
+	bool tried_to_uncover;
+	bool tried_to_search;
+	bool abandoned_search;
 	real_vector3d actor_to_prop;
 	char quantized_distance;
 	char quantized_facing;
@@ -232,30 +238,29 @@ struct prop_view
 	real look_interest;
 	real last_idle_look_interest;
 	long last_idle_look_time;
+	long unknown_3C;
+	long swarm_unit_selected_time;
 	short unreachable_ticks;
 	long last_unreachable_time;
 	real awareness_of_me;
 	real damage_inflicted_on_me;
 	real damage_inflicted_by_me;
 	real scariness;
-	bool advancing;
-	short advancing_ticks;
-	bool tried_to_presearch;
-	bool abandoned_search;
-	byte unknown6A[0x2];
-	bool initiate_search;
-	bool initiate_presearch;
-	pursuit_location pursuit_location;
+	bool unopposable_enemy;
+	short unopposable_casualties_inflicted;
+	short unopposable_casualty_decay_timer;
+	short unopposable_trigger_hysteresis;
+	short unopposable_trigger_timer;
+	short unopposable_trigger_threshold;
 	bool orphan_inspected;
 	short orphan_visibility;
-	short orphan_los;
 	short orphan_lifespan_ticks;
 	short orphan_inspection_ticks;
 	real_vector3d orphan_hint_vector;
 	short ticks_until_orphan;
+	bool orphan_corpse_cheated;
 	bool last_new_position_valid;
 	real_point3d last_new_position;
-	long orphaned_time;
 };
 
 struct prop_datum
@@ -265,7 +270,6 @@ struct prop_datum
 	short status;
 	long object_index;
 	short importance;
-	long forced_retention_time;
 	long next_prop_index;
 	long first_prop_ref_index;
 	long actor_index;
@@ -277,19 +281,6 @@ struct prop_datum
 	bool ignore;
 	real damage_sustained;
 	real damage_inflicted;
-	bool sighted;
-	bool greeted;
-	bool vocalized_investigate;
-	bool vocalized_pursuit;
-	bool vocalized_pursuit_failure;
-	bool vocalized_remind;
-	bool resurrecting;
-	long last_fight_vocalize_time;
-	bool ally_status_changed;
-	zone_area_ref discarded_pursuit_areas[k_maximum_discarded_pursuit_areas];
-	char current_pursuit_index;
-	char num_discarded_areas;
-	zone_area_ref pursuit_area;
 	prop_state state;
 };
 
@@ -307,8 +298,7 @@ struct prop_ref_datum
 	short stimulus_decay_ticks;
 	long object_index;
 	short status;
-	char perception;
-	char visibility;
+	short perception;
 	real distance;
 	long actor_next_prop_ref_index;
 	long actor_prev_prop_ref_index;

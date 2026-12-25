@@ -486,7 +486,6 @@ struct behavior_state
 	short behavior_index;
 	short status;
 	short selected_child;
-	long activation_time;
 	union
 	{
 		byte data[k_behavior_state_data_size];

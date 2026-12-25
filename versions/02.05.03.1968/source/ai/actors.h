@@ -448,6 +448,22 @@ struct turn_info
 	bool valid;
 };
 
+struct flying_turn_info
+{
+	bool servo_to_target;
+	bool finished_turn;
+	short movement_mode;
+	real last_yaw_angle;
+	real urgency;
+};
+
+struct hovering_turn_info
+{
+	real last_yaw_angle;
+	real last_throttle_scale;
+	short last_mode;
+};
+
 struct actor_control_data
 {
 	actor_path_control_data path;
@@ -463,7 +479,12 @@ struct actor_control_data
 	real_vector2d jump_alignment_vector;
 	real jump_target_horizontal_vel;
 	real jump_target_vertical_vel;
-	turn_info turn;
+	union
+	{
+		turn_info turn;
+		flying_turn_info flying_turn;
+		hovering_turn_info hovering_turn;
+	};
 	short glance_priority;
 	short glance_timer;
 	direction_specification glance_direction;
@@ -483,7 +504,7 @@ struct actor_control_data
 	real_vector3d desired_facing_vector;
 	real_vector3d desired_aiming_vector;
 	real_vector3d desired_looking_vector;
-	bool vector_avoidance_clear_times[8][2];
+	byte vector_avoidance_clear_times[8][2];
 	short vector_avoidance_current_direction;
 	real_vector3d vector_avoidance_rotation;
 	real vector_avoidance_rotation_emergency;

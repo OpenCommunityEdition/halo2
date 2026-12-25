@@ -117,11 +117,13 @@ void file_change_monitor_delete(c_file_change_monitor *monitor)
 
 void file_change_monitor_update(c_file_change_monitor *monitor, file_change_callback callback, void *user_data, bool wait, bool *return_pressed)
 {
-	switch (monitor->wait(wait, k_file_change_timeout_milliseconds))
+	c_file_change_monitor *file_change_monitor = monitor;
+
+	switch (file_change_monitor->wait(wait, k_file_change_timeout_milliseconds))
 	{
 	case _file_change_wait_change:
 	{
-		byte const *changes = (byte const *)monitor->get_changes();
+		byte const *changes = (byte const *)file_change_monitor->get_changes();
 		DWORD offset = 0;
 
 		do
@@ -135,42 +137,43 @@ void file_change_monitor_update(c_file_change_monitor *monitor, file_change_call
 			switch (change->Action)
 			{
 			case FILE_ACTION_ADDED:
+				break;
 			case FILE_ACTION_REMOVED:
+				break;
 			case FILE_ACTION_MODIFIED:
+				break;
 			case FILE_ACTION_RENAMED_OLD_NAME:
+				break;
 			case FILE_ACTION_RENAMED_NEW_NAME:
-			{
-				wchar_t wide_name[k_file_change_name_length + 1];
-				unsigned long length = MIN(change->FileNameLength / sizeof(wchar_t), k_file_change_name_length);
-
-				wcsncpy(wide_name, change->FileName, length);
-				wide_name[length] = L'\0';
-
-				{
-					CString name(wide_name);
-					s_file_reference file;
-
-					name.MakeLower();
-					file_reference_copy(&file, monitor->get_directory());
-					file_reference_set_name(&file, name);
-
-					if (file_exists(&file))
-					{
-						monitor->add_file(name, &file);
-					}
-				}
 				break;
-			}
 			default:
-				break;
+				continue;
+			}
+
+			wchar_t wide_name[k_file_change_name_length + 1];
+			unsigned long length = MIN(k_file_change_name_length, change->FileNameLength / sizeof(wchar_t));
+
+			wcsncpy(wide_name, change->FileName, length);
+			wide_name[length] = L'\0';
+
+			CString name(wide_name);
+			s_file_reference file;
+
+			name.MakeLower();
+			file_reference_copy(&file, file_change_monitor->get_directory());
+			file_reference_set_name(&file, name);
+
+			if (file_exists(&file))
+			{
+				file_change_monitor->add_file(name, &file);
 			}
 		} while (offset);
 
-		monitor->start();
+		file_change_monitor->start();
 		break;
 	}
 	case _file_change_wait_timeout:
-		monitor->report_files(user_data, callback);
+		file_change_monitor->report_files(user_data, callback);
 		break;
 	default:
 		break;
@@ -240,7 +243,7 @@ e_file_change_wait_result c_file_change_monitor::wait(bool wait_for_console, DWO
 	{
 		HANDLE handles[2] = { m_overlapped.hEvent, g_console_input };
 
-		wait_result = WaitForMultipleObjects(NUMBEROF(handles), handles, FALSE, m_files.count ? milliseconds : INFINITE);
+		wait_result = WaitForMultipleObjects(NUMBEROF(handles), handles, FALSE, m_files.size() ? milliseconds : INFINITE);
 	}
 	else
 	{
@@ -268,13 +271,13 @@ void c_file_change_monitor::add_file(CString name, s_file_reference const *file)
 	if (m_file_names.find(name) == m_file_names.end())
 	{
 		m_file_names.insert(name);
-		m_files.element(m_files.new_element_index()) = *file;
+		m_files.new_element() = *file;
 	}
 }
 
 void c_file_change_monitor::report_files(void *user_data, file_change_callback callback)
 {
-	long file_count = m_files.count;
+	long file_count = m_files.size();
 
 	for (long file_index = 0; file_index < file_count; file_index++)
 	{

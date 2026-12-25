@@ -1,0 +1,62 @@
+/* ---------- headers */
+
+#include "stdafx.h"
+#include "sapien/dynamic_context_menu.h"
+
+/* ---------- code */
+
+c_dynamic_context_menu::c_dynamic_context_menu(HWND parent, POINT point)
+{
+	RECT rect = { point.x, point.y, point.x, point.y };
+
+	Create(parent, rect);
+	m_menu.CreatePopupMenu();
+	m_item_values.Add(NONE);
+}
+
+c_dynamic_context_menu::~c_dynamic_context_menu()
+{
+	long count = m_submenus.GetSize();
+
+	for (long i = 0; i < count; i++)
+	{
+		delete m_submenus[i];
+		m_submenus[i] = NULL;
+	}
+
+	m_submenus.RemoveAll();
+	::DestroyWindow(m_hWnd);
+}
+
+CMenuHandle c_dynamic_context_menu::get_menu() const
+{
+	return m_menu.m_hMenu;
+}
+
+bool c_dynamic_context_menu::add_separator(HMENU menu)
+{
+	AppendMenu(menu, MF_SEPARATOR, 0, NULL);
+
+	return true;
+}
+
+bool c_dynamic_context_menu::add_item(HMENU menu, long value, char const *text)
+{
+	AppendMenu(menu, MF_STRING, m_item_values.GetSize(), text);
+	m_item_values.Add(value);
+
+	return true;
+}
+
+LRESULT c_dynamic_context_menu::OnInitMenuPopup(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+{
+	CMenuHandle menu = (HMENU)wParam;
+	MENUINFO menu_info;
+
+	menu_info.cbSize = sizeof(menu_info);
+	menu_info.fMask = MIM_MENUDATA;
+	menu.GetMenuInfo(&menu_info);
+	on_open_submenu(menu, menu_info.dwMenuData, lParam);
+
+	return 0;
+}

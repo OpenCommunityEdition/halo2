@@ -268,7 +268,7 @@ public:
 		}
 
 	protected:
-		virtual void on_open_submenu(CMenuHandle menu, long value, long index)
+		virtual void on_open_submenu(HMENU menu, long value, long index)
 		{
 		}
 

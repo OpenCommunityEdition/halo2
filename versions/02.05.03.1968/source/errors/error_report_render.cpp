@@ -38,14 +38,6 @@ enum
 
 /* ---------- types */
 
-struct s_error_report_render_globals
-{
-	bool hide_all;
-	bool show_all;
-	char hidden_substrings[k_maximum_error_report_substrings][k_tag_long_string_length + 1];
-	char shown_substrings[k_maximum_error_report_substrings][k_tag_long_string_length + 1];
-};
-
 struct s_error_report_list_globals
 {
 	long frame_index;
@@ -60,6 +52,15 @@ struct s_error_report_list_globals
 	long category_tangent_space_counts[k_maximum_listed_error_report_categories];
 };
 
+struct s_error_report_render_globals
+{
+	bool hide_all;
+	bool show_all;
+	char hidden_substrings[k_maximum_error_report_substrings][k_tag_long_string_length + 1];
+	char shown_substrings[k_maximum_error_report_substrings][k_tag_long_string_length + 1];
+	s_error_report_list_globals list;
+};
+
 /* ---------- prototypes */
 
 static bool error_report_visible(error_report_category const *report_category, error_report const *report);
@@ -71,7 +72,6 @@ static real_point3d error_report_skin_point(error_report_point const *point, s_m
 /* ---------- globals */
 
 static s_error_report_render_globals error_report_render_globals = { false, true };
-static s_error_report_list_globals error_report_list_globals = { 0 };
 
 bool error_geometry_draw_names = true;
 long error_geometry_tangent_space;
@@ -192,11 +192,11 @@ void error_report_hide_all(void)
 
 void error_report_list(void)
 {
-	if (error_report_list_globals.category_count == 0)
+	if (error_report_render_globals.list.category_count == 0)
 	{
 		console_printf("no error reports to list");
 	}
-	else if (error_report_list_globals.geometry_count == 0 && error_report_list_globals.unrenderable_count == 0 && error_report_list_globals.tangent_space_count == 0)
+	else if (error_report_render_globals.list.geometry_count == 0 && error_report_render_globals.list.unrenderable_count == 0 && error_report_render_globals.list.tangent_space_count == 0)
 	{
 		console_printf("no errors found");
 	}
@@ -205,7 +205,7 @@ void error_report_list(void)
 		bool clear_console = true;
 		long i;
 
-		if (error_report_list_globals.geometry_count > 0)
+		if (error_report_render_globals.list.geometry_count > 0)
 		{
 			if (clear_console)
 			{
@@ -213,12 +213,12 @@ void error_report_list(void)
 				clear_console = false;
 			}
 
-			console_printf("%d error geometry reports%s:", error_report_list_globals.geometry_count, error_report_list_globals.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
+			console_printf("%d error geometry reports%s:", error_report_render_globals.list.geometry_count, error_report_render_globals.list.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
 
-			for (i = 0; i < error_report_list_globals.category_count; i++)
+			for (i = 0; i < error_report_render_globals.list.category_count; i++)
 			{
-				char const *name = error_report_list_globals.category_names[i];
-				long count = error_report_list_globals.category_geometry_counts[i];
+				char const *name = error_report_render_globals.list.category_names[i];
+				long count = error_report_render_globals.list.category_geometry_counts[i];
 
 				if (count > 0)
 				{
@@ -227,7 +227,7 @@ void error_report_list(void)
 			}
 		}
 
-		if (error_report_list_globals.unrenderable_count > 0)
+		if (error_report_render_globals.list.unrenderable_count > 0)
 		{
 			if (clear_console)
 			{
@@ -235,12 +235,12 @@ void error_report_list(void)
 				clear_console = false;
 			}
 
-			console_printf("%d unrenderable errors%s:", error_report_list_globals.unrenderable_count, error_report_list_globals.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
+			console_printf("%d unrenderable errors%s:", error_report_render_globals.list.unrenderable_count, error_report_render_globals.list.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
 
-			for (i = 0; i < error_report_list_globals.category_count; i++)
+			for (i = 0; i < error_report_render_globals.list.category_count; i++)
 			{
-				char const *name = error_report_list_globals.category_names[i];
-				long count = error_report_list_globals.category_unrenderable_counts[i];
+				char const *name = error_report_render_globals.list.category_names[i];
+				long count = error_report_render_globals.list.category_unrenderable_counts[i];
 
 				if (count > 0)
 				{
@@ -249,7 +249,7 @@ void error_report_list(void)
 			}
 		}
 
-		if (error_report_list_globals.tangent_space_count > 0)
+		if (error_report_render_globals.list.tangent_space_count > 0)
 		{
 			if (clear_console)
 			{
@@ -257,12 +257,12 @@ void error_report_list(void)
 				clear_console = false;
 			}
 
-			console_printf("%d tangentspace errors%s:", error_report_list_globals.tangent_space_count, error_report_list_globals.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
+			console_printf("%d tangentspace errors%s:", error_report_render_globals.list.tangent_space_count, error_report_render_globals.list.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
 
-			for (i = 0; i < error_report_list_globals.category_count; i++)
+			for (i = 0; i < error_report_render_globals.list.category_count; i++)
 			{
-				char const *name = error_report_list_globals.category_names[i];
-				long count = error_report_list_globals.category_tangent_space_counts[i];
+				char const *name = error_report_render_globals.list.category_names[i];
+				long count = error_report_render_globals.list.category_tangent_space_counts[i];
 
 				if (count > 0)
 				{
@@ -277,14 +277,14 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 {
 	long category_index;
 
-	if (error_report_list_globals.frame_index != render_globals.frame_index)
+	if (error_report_render_globals.list.frame_index != render_globals.frame_index)
 	{
-		error_report_list_globals.frame_index = render_globals.frame_index;
-		error_report_list_globals.category_count = 0;
-		error_report_list_globals.geometry_count = 0;
-		error_report_list_globals.unrenderable_count = 0;
-		error_report_list_globals.tangent_space_count = 0;
-		error_report_list_globals.too_many_categories = false;
+		error_report_render_globals.list.frame_index = render_globals.frame_index;
+		error_report_render_globals.list.category_count = 0;
+		error_report_render_globals.list.geometry_count = 0;
+		error_report_render_globals.list.unrenderable_count = 0;
+		error_report_render_globals.list.tangent_space_count = 0;
+		error_report_render_globals.list.too_many_categories = false;
 	}
 
 	match_assert(THIS_FILE, 316, report_categories);
@@ -296,9 +296,9 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 		long list_index = NONE;
 		long search_index;
 
-		for (search_index = 0; search_index < error_report_list_globals.category_count; search_index++)
+		for (search_index = 0; search_index < error_report_render_globals.list.category_count; search_index++)
 		{
-			if (strncmp(error_report_list_globals.category_names[search_index], report_category->name, strlen(error_report_list_globals.category_names[search_index])) == 0)
+			if (strncmp(error_report_render_globals.list.category_names[search_index], report_category->name, strlen(error_report_render_globals.list.category_names[search_index])) == 0)
 			{
 				list_index = search_index;
 				break;
@@ -307,17 +307,17 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 
 		if (list_index == NONE)
 		{
-			if (error_report_list_globals.category_count < k_maximum_listed_error_report_categories)
+			if (error_report_render_globals.list.category_count < k_maximum_listed_error_report_categories)
 			{
-				list_index = error_report_list_globals.category_count++;
-				error_report_list_globals.category_names[list_index] = report_category->name;
-				error_report_list_globals.category_geometry_counts[list_index] = 0;
-				error_report_list_globals.category_unrenderable_counts[list_index] = 0;
-				error_report_list_globals.category_tangent_space_counts[list_index] = 0;
+				list_index = error_report_render_globals.list.category_count++;
+				error_report_render_globals.list.category_names[list_index] = report_category->name;
+				error_report_render_globals.list.category_geometry_counts[list_index] = 0;
+				error_report_render_globals.list.category_unrenderable_counts[list_index] = 0;
+				error_report_render_globals.list.category_tangent_space_counts[list_index] = 0;
 			}
 			else
 			{
-				error_report_list_globals.too_many_categories = true;
+				error_report_render_globals.list.too_many_categories = true;
 			}
 		}
 
@@ -327,29 +327,29 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 
 			if (TEST_FLAG(report->flags, _error_report_tangent_space_bit))
 			{
-				error_report_list_globals.tangent_space_count++;
+				error_report_render_globals.list.tangent_space_count++;
 
 				if (list_index != NONE)
 				{
-					error_report_list_globals.category_tangent_space_counts[list_index]++;
+					error_report_render_globals.list.category_tangent_space_counts[list_index]++;
 				}
 			}
 			else if (TEST_FLAG(report->flags, _error_report_rendered_bit))
 			{
-				error_report_list_globals.geometry_count++;
+				error_report_render_globals.list.geometry_count++;
 
 				if (list_index != NONE)
 				{
-					error_report_list_globals.category_geometry_counts[list_index]++;
+					error_report_render_globals.list.category_geometry_counts[list_index]++;
 				}
 			}
 			else
 			{
-				error_report_list_globals.unrenderable_count++;
+				error_report_render_globals.list.unrenderable_count++;
 
 				if (list_index != NONE)
 				{
-					error_report_list_globals.category_unrenderable_counts[list_index]++;
+					error_report_render_globals.list.category_unrenderable_counts[list_index]++;
 				}
 			}
 

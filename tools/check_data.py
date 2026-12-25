@@ -22,9 +22,15 @@ from name_statics import COMDAT, COMPILER_NAMES, Compiled  # noqa: E402
 from xbe import load as load_executable  # noqa: E402
 
 
+def plain(name):
+    """The name without the number of an unnamed namespace, which depends on the path of the file"""
+    return re.sub(r"\?A0x[0-9a-f]{8}@", "?A0x@", name)
+
+
 def load_addresses():
     """{object: {variable or function: address}} and {name: address} for the names with a single address."""
-    units = bootstrap.load_json(bootstrap.SPLIT_DIR / "units.json")
+    units = {unit: {plain(name): entry for name, entry in symbols.items()}
+             for unit, symbols in bootstrap.load_json(bootstrap.SPLIT_DIR / "units.json").items()}
     everywhere = collections.defaultdict(set)
     for symbols in units.values():
         for name, entry in symbols.items():
@@ -47,17 +53,18 @@ def differences(compiled, symbols, addresses, xbe, layout=None):
     """[(variable, address, offset, original, ours)] and the number of variables compared"""
     found, count = [], 0
     for s in compiled.variables():
-        if s.section <= 0 or COMPILER_NAMES.search(s.name) or s.name not in symbols:
+        name = plain(s.name)
+        if s.section <= 0 or COMPILER_NAMES.search(name) or name not in symbols:
             continue
         section = compiled.coff.sections[s.section - 1]
-        size, address = compiled.end(s) - s.value, symbols[s.name]["address"]
+        size, address = compiled.end(s) - s.value, symbols[name]["address"]
         if layout:
             contents = bytes(section.data[s.value:s.value + size]).ljust(size, b"\0")
             relocated = max((r[0] - s.value for r in section.relocations if s.value <= r[0] < s.value + size), default=-1)
-            found += layout.check_size(s.name, address, contents, relocated)
+            found += layout.check_size(name, address, contents, relocated)
             size = min(size, max(1, layout.room(address)))
         else:
-            size = min(size, symbols[s.name].get("size") or size)
+            size = min(size, symbols[name].get("size") or size)
         try:
             original = xbe.read(address, size)
         except (ValueError, IndexError, StopIteration, AttributeError):
@@ -79,15 +86,25 @@ def differences(compiled, symbols, addresses, xbe, layout=None):
                 text = bytes(compiled.coff.sections[target.section - 1].data[target.value:compiled.end(target)])
                 there = xbe.read(value, len(text)) if value and xbe.section_at(value) else b""
                 if there != text:
-                    found.append((s.name, address, at, repr(there[:40]), repr(text[:40])))
+                    found.append((name, address, at, repr(there[:40]), repr(text[:40])))
             else:
-                if pointer_differs(target.name, addend, value, symbols, addresses, xbe):
-                    found.append((s.name, address, at, f"0x{value:X}", f"{target.name}+0x{addend:X}"))
+                if pointer_differs(plain(target.name), addend, value, symbols, addresses, xbe):
+                    found.append((name, address, at, f"0x{value:X}", f"{target.name}+0x{addend:X}"))
         wrong = [i for i in range(size) if original[i] != ours[i] and i not in pointers]
         if wrong and not (min(wrong) >= len(ours.rstrip(b"\0")) and min(wrong) >= size - 7):  # filled up to 8 bytes
             at = min(wrong) & ~3
-            found.append((s.name, address, at, original[at:at + 8].hex(), ours[at:at + 8].hex()))
+            found.append((name, address, at, original[at:at + 8].hex(), ours[at:at + 8].hex()))
     return found, count
+
+
+def unmatched(compiled, symbols):
+    """Sentences about the variables that only one side has"""
+    ours = {plain(s.name) for s in compiled.variables()}
+    # The linker leaves out unused variables that have a section of their own.
+    droppable = {plain(s.name) for s in compiled.variables() if compiled.coff.sections[s.section - 1].flags & COMDAT}
+    return [f"{s} has no address" for s in sorted(ours - droppable - symbols.keys()) if not COMPILER_NAMES.search(s)] + \
+        [f"{s} (0x{e['address']:X}) is missing in ours" for s, e in symbols.items()
+         if "section" in e and s not in ours and not COMPILER_NAMES.search(s) and not s.startswith(("??_", "data_"))]
 
 
 class Layout:
@@ -143,12 +160,7 @@ def main():
             symbols = units.get(unit) or units.get(re.sub(r"\.obj$", "", unit)) or {}
             compiled = Compiled(path)
             found, count = differences(compiled, symbols, addresses, xbe, layout)
-            ours = {s.name for s in compiled.variables()}
-            # The linker leaves out unused variables that have a section of their own.
-            droppable = {s.name for s in compiled.variables() if s.section > 0 and compiled.coff.sections[s.section - 1].flags & COMDAT}
-            absent = [f"{s} has no address" for s in sorted(ours - droppable - symbols.keys()) if not COMPILER_NAMES.search(s)]
-            absent += [f"{s} (0x{e['address']:X}) is missing in ours" for s, e in symbols.items()
-                       if "section" in e and s not in ours and not COMPILER_NAMES.search(s) and not s.startswith(("??_", "data_"))]
+            absent = unmatched(compiled, symbols)
             unknown += len(absent)
             for text in absent if args.unknown else ():
                 print(f"{source}: {text}")

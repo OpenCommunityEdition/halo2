@@ -251,6 +251,24 @@ TAG_GROUP(render_model, RENDER_MODEL_DEFINITION_TAG, 5, sizeof(render_model_defi
 	FIELD_TERMINATOR
 };
 
+TAG_BLOCK_NAMED(render_model_node_table_block, "index", MAXIMUM_NODES_PER_RENDER_MODEL_SECTION*MAXIMUM_REGIONS_PER_MODEL, sizeof(byte), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "node index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_vertex_point_index_block, "index", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(word), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_strip_index_block, "index", MAXIMUM_STRIP_INDICES_PER_GEOMETRY_SECTION, sizeof(word), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "vertex index*" },
+	FIELD_TERMINATOR
+};
+
 #endif // TAG_BUILD
 
 /* ---------- code */

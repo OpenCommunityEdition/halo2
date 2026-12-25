@@ -23,6 +23,8 @@ TAG_FLAGS(flag_flags, 0)
 	"none"
 };
 
+static TAG_REFERENCE_DEFINITION(flag_bitmap_reference, BITMAP_GROUP_TAG);
+
 TAG_ENUM(flag_trailing_edge_shape_enum, NUMBER_OF_TRAILING_EDGE_SHAPES)
 {
 	"flat",

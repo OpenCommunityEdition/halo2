@@ -1424,7 +1424,7 @@ outside 0x00B99124 weather_particle_systems.obj _weather_particle_system_globals
 
 # cheats.obj
 ?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
-_error_report_render_globals = 0x00836BB0 error_report_render.obj size:0x4002
+_error_report_render_globals = 0x00836BB0 error_report_render.obj size:0x41FC
 outside 0x0083ABB2 error_report_render.obj _error_report_render_globals +0x4002
 
 # sound_aiff.obj
@@ -3820,7 +3820,6 @@ _k_quarter_pi = 0x007A8BF0 error_report_render.obj size:0x4
 _k_one_over_root2 = 0x007A8BF4 error_report_render.obj size:0x4
 _k_cosine30 = 0x007A8BF8 error_report_render.obj size:0x4
 _k_sine30 = 0x007A8BFC error_report_render.obj size:0x4
-_error_report_list_globals = 0x0083ABB4 error_report_render.obj size:0x1F8
 _k_cosine45 = 0x00ED8A90 error_report_render.obj size:0x4
 _k_sine45 = 0x00ED8A94 error_report_render.obj size:0x4
 _k_cosine60 = 0x00ED8A98 error_report_render.obj size:0x4
@@ -9147,7 +9146,7 @@ outside 0x008D86AE bitmap_utilities.obj ?filter_coefficients@?1??bitmap_smooth@@
 # remote_command.obj
 ?REMOTE_COMMAND_HEADER_TAG@@3PBDB = 0x0081EC08 remote_command.obj size:0x4
 _remote_command_globals = 0x00B87AC8 remote_command.obj size:0x105E0
-_remote_placement_definitions = 0x00773144 remote_command.obj size:0x38
+_remote_command_placement_handlers = 0x00773144 remote_command.obj size:0x38
 _remote_command_packet_map_reset_fields = 0x0081EC0C remote_command.obj size:0xA
 _remote_command_packet_map_reset = 0x0081EC18 remote_command.obj size:0x14
 _remote_command_packet_map_synch_fields = 0x0081EC2C remote_command.obj size:0x14
@@ -15050,3 +15049,80 @@ _qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
 ?default_compression_settings_low@@3PAUD3DXVECTOR2@@A = 0x007C9468 intermediate_animation_compression.obj size:0x20
 _global_compressed_frame_count = 0x00861A24 intermediate_animation_compression.obj size:0x4
 _global_compressed_animation_count = 0x00861A28 intermediate_animation_compression.obj size:0x4
+_k_behavior_return_none = 0x008322D8 actor_perception.obj size:0x4
+_k_behavior_return_continue = 0x008322DC actor_perception.obj size:0x2
+_k_behavior_return_none = 0x0081EE7C ai.obj size:0x4
+_k_behavior_return_continue = 0x0081EE80 ai.obj size:0x2
+_joint_status_names = 0x00823348 ai_debug.obj size:0x10
+_cs_point_block_fields = 0x00808660 cs_scenario_definitions.obj size:0x50
+_cs_point_block_field_sets = 0x008086B0 cs_scenario_definitions.obj size:0x38
+_cs_point_set_block_fields = 0x00808718 cs_scenario_definitions.obj size:0x60
+_cs_point_set_block_field_sets = 0x00808778 cs_scenario_definitions.obj size:0x38
+_cs_script_data_block_fields = 0x008087E0 cs_scenario_definitions.obj size:0x30
+_cs_script_data_block_field_sets = 0x00808810 cs_scenario_definitions.obj size:0x38
+_k_behavior_return_none = 0x008364DC joint_behavior.obj size:0x4
+_k_behavior_return_continue = 0x008364E0 joint_behavior.obj size:0x2
+_k_behavior_return_none = 0x008093E0 squads.obj size:0x4
+_k_behavior_return_continue = 0x008093E4 squads.obj size:0x4
+_actor_starting_location_flags_strings = 0x008093E8 squads.obj size:0x4
+_actor_starting_location_flags = 0x008093EC squads.obj size:0x8
+_animation2_blend_flags_strings = 0x007F50F8 animation_graph_definitions.obj size:0x4
+_animation2_blend_flags = 0x007F50FC animation_graph_definitions.obj size:0x8
+_k_seconds_per_tick = 0x00774758 decals.obj size:0x4
+_particle_old_effect_group_tags = 0x007F0AE8 particle_definitions.obj size:0xC
+_particle_old_effect_reference = 0x007F0AF4 particle_definitions.obj size:0xC
+_k_global_material_index_none = 0x00759018 materials.obj size:0x4
+_hs_token_enumerators = 0x00807BC8 hs.obj size:0x50
+_k_behavior_return_none = 0x0082AF3C hs_globals_external.obj size:0x4
+_k_behavior_return_continue = 0x0082AF40 hs_globals_external.obj size:0x4
+_terminal_tab_stops = 0x0074C230 terminal.obj size:0x6
+_global_periodic_functions_enum_strings = 0x007CC490 periodic_functions.obj size:0x30
+_global_transition_functions_enum_strings = 0x007CC4CC periodic_functions.obj size:0x18
+_animation_graph_object_overlay_fields = 0x007F6658 model_animation_definitions.obj size:0x60
+_animation_graph_object_overlay_field_sets = 0x007F66B8 model_animation_definitions.obj size:0x38
+_animation_graph_object_overlay = 0x007F66F0 model_animation_definitions.obj size:0x30
+_object_attachment_type_group_tags = 0x007D47E8 object_definitions.obj size:0x1C
+_rasterizer_profile_stall_descriptions = 0x008124E8 rasterizer_profile.obj size:0x68
+_g_scene_type_from_render_layer = 0x00825328 render_layers.obj size:0x68
+_default_light_definitions = 0x007798E8 render_lights.obj size:0x4C0
+_global_sprite_render_orientations_enum_strings = 0x007D3BCC render_sprite.obj size:0xC
+_profile_color_table = 0x008196B0 player_profile.obj size:0x48
+_joint_names = 0x007C9260 animation_joints.obj size:0x24
+_import_unicode_hud_text_definitions = 0x007C706C import_hud_text.obj size:0x10
+_import_strings_definitions = 0x007C707C import_text.obj size:0x10
+_rcsid = 0x0083F2E0 tif_aux.obj size:0x56
+_rcsid = 0x0083EFA8 tif_close.obj size:0x59
+_rcsid = 0x00840088 tif_compat.obj size:0x5A
+_rcsid = 0x0083F008 tif_dir.obj size:0x58
+?module@?1??TIFFSetDirectory@@9@9 = 0x0083F060 tif_dir.obj size:0x11
+_rcsid = 0x00840028 tif_dumpmode.obj size:0x5C
+_rcsid = 0x0083F450 tif_flush.obj size:0x59
+_rcsid = 0x0083FEF0 tif_jpeg.obj size:0x57
+_rcsid = 0x0083FF48 tif_packbits.obj size:0x5C
+_rcsid = 0x0083F338 tif_tile.obj size:0x57
+
+# cs_scenario_definitions.obj
+?cs_point_block@@3Utag_block_definition@@A = 0x008086E8 cs_scenario_definitions.obj size:0x30
+?cs_point_set_block@@3Utag_block_definition@@A = 0x008087B0 cs_scenario_definitions.obj size:0x30
+?cs_script_data_block@@3Utag_block_definition@@A = 0x00808848 cs_scenario_definitions.obj size:0x30
+
+# object_definitions.obj
+_object_attachment_type_reference = 0x007D4804 object_definitions.obj size:0xC
+
+# periodic_functions.obj
+?global_periodic_functions_enum@@3Uenum_definition@@A = 0x007CC4C0 periodic_functions.obj size:0xC
+
+# render_layers.obj
+?g_valid_part_types_from_render_layer@@3PAJA = 0x00825390 render_layers.obj size:0x64
+_g_render_layer_globals = 0x008253F4 render_layers.obj size:0xC
+
+# render_sprite.obj
+?global_sprite_render_orientations_enum@@3Uenum_definition@@A = 0x007D3BD8 render_sprite.obj size:0xC
+
+# shell_windows.obj
+?window_globals@@3Uwindow_data@@A = 0x00868370 shell_windows.obj size:0x94
+
+# animation_joints.obj
+_joint_fraction = 0x007C9284 animation_joints.obj size:0x4
+_sound_inaudible_fade_back_in_time = 0x0079DA60 looping_sound_manager.obj size:0x4
+_global_minimum_error = 0x007C94A8 intermediate_animation_compression.obj size:0x4

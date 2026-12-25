@@ -69,6 +69,17 @@ struct
 	long submission_mode;
 } build_sprite_globals;
 
+#ifdef TAG_BUILD
+
+GLOBAL_TAG_ENUM(global_sprite_render_orientations_enum, NUMBER_OF_BUILD_SPRITE_ORIENTATIONS)
+{
+	"screen facing",
+	"parallel to direction",
+	"perpendicular to direction"
+};
+
+#endif
+
 /* ---------- private code */
 
 static inline void build_sprite_transform_origin_and_direction(build_sprite_data const *data, unsigned long flags, real_point3d const *untransformed_origin, real_vector3d const *untransformed_direction, real_point3d *transformed_origin, real_vector3d *transformed_direction, real_vector3d *worldspace_direction)

@@ -358,6 +358,11 @@ TAG_FLAGS(scenario_object_placement_flags_definition, k_scenario_object_placemen
 	"lock transform to env. object"
 };
 
+TAG_FLAGS(scenario_object_mirrored_flags_definition, 1)
+{
+	"mirrored"
+};
+
 TAG_STRUCT(scenario_object_datum_struct, 'sobj', "", sizeof(s_scenario_object_datum))
 {
 	{ _field_long_flags, "placement flags", &scenario_object_placement_flags_definition },

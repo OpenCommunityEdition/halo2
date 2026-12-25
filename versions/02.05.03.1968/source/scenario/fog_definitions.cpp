@@ -11,6 +11,7 @@ byte fog_postprocess(long tag_index, fog_definition *fog, byte for_editing);
 
 /* ---------- globals */
 
+static TAG_REFERENCE_DEFINITION(fog_wind_reference, 'wind');
 static TAG_REFERENCE_DEFINITION(fog_sound_environment_reference, 'snde');
 
 TAG_FLAGS(fog_flags_definition, NUMBER_OF_FOG_DEFINITION_FLAGS)

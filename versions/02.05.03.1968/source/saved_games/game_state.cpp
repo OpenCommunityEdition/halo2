@@ -121,7 +121,9 @@ static bool game_state_read_core(char const *name, void *buffer, unsigned long b
 /* ---------- globals */
 
 bool recover_saved_games_hack;
+#ifdef GAME_STATE_DEBUG_SERVER
 char const *k_game_state_test_option_description[k_game_state_test_option_count] = { "default", "repro", "stress" };
+#endif
 
 static s_game_state_globals game_state_globals;
 

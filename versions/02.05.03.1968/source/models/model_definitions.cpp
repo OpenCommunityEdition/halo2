@@ -422,6 +422,23 @@ static TAG_BLOCK_WITH_FIELD_SETS(model_block, "model", 1, model_field_sets, NULL
 
 TAG_GROUP_WITH_BLOCK(model, MODEL_DEFINITION_TAG, 1, FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, model_postprocess, model_block);
 
+TAG_FLAGS(continuous_damage_repsonse_effect_flags, 3)
+{
+	"effect stops upon object death",
+	"effect stops upon section death",
+	"effect stops upon section transition"
+};
+
+TAG_BLOCK(continuous_damage_repsonse_block, MAXIMUM_RESPONSES_PER_DAMAGE_SECTION, 0x38, NULL, NULL, NULL)
+{
+	{ _field_enum, "response type^", &instantaneous_damage_repsonse_response_type_enum },
+	{ _field_word_flags, "effect flags", &continuous_damage_repsonse_effect_flags },
+	{ _field_long_flags, "response flags", &instantaneous_damage_repsonse_flags },
+	FIELD_PAD(32),
+	{ _field_tag_reference, "effect", &global_effect_reference },
+	FIELD_TERMINATOR
+};
+
 /* ---------- code */
 
 static bool load_old_model_group(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)

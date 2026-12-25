@@ -51,6 +51,11 @@ TAG_BLOCK(lightning_shader_block, 1, sizeof(shader_effect), NULL, NULL, NULL)
 	FIELD_TERMINATOR
 };
 
+TAG_FLAGS(lightning_flags, 1)
+{
+	"connect in a loop"
+};
+
 TAG_GROUP_FULL(lightning, LIGHTNING_DEFINITION_TAG, 1, sizeof(lightning_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL, lightning_postprocess, NULL, NULL, NULL)
 {
 	FIELD_EXPLANATION("lightning", ""),

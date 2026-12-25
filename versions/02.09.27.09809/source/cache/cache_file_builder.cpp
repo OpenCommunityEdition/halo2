@@ -146,6 +146,7 @@ void build_cache_file_for_scenario_and_run(char **arguments);
 void build_cache_file_for_scenario_language_version(char **arguments);
 
 void build_cache_file_printf(char const *format, ...);
+static void build_cache_file_vprintf(char const *format, va_list arguments);
 bool build_cache_file_cull_tags(void);
 bool build_simulation_definition_table(void);
 bool build_object_predicted_resources(void);
@@ -203,6 +204,8 @@ static array_template<tag_memory_group> tag_memory_groups;
 static long sound_class_sizes[NUMBER_OF_SOUND_CLASSES];
 static long sound_class_permutation_counts[NUMBER_OF_SOUND_CLASSES];
 static tag_memory_instance tag_memory_instances[MAXIMUM_SIMULTANEOUS_TAG_INSTANCES];
+static s_file_reference log_file;
+static bool log_file_open;
 static long total_string_size;
 static long shared_block_size;
 static s_resource_database *shared_block_database;
@@ -508,8 +511,23 @@ void build_cache_file_printf(char const *format, ...)
 	va_list arguments;
 
 	va_start(arguments, format);
-	vprintf(format, arguments);
+	build_cache_file_vprintf(format, arguments);
 	va_end(arguments);
+}
+
+/* also into the log of the build, if there is one */
+static void build_cache_file_vprintf(char const *format, va_list arguments)
+{
+	char buffer[1024];
+
+	buffer[0] = '\0';
+	cvsnzprintf(buffer, sizeof(buffer), format, arguments);
+	printf("%s", buffer);
+
+	if (log_file_open)
+	{
+		file_printf(&log_file, "%s\r\n", buffer);
+	}
 }
 
 bool build_scenario_predicted_resources(void)

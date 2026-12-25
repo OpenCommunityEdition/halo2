@@ -1921,14 +1921,14 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 	definition = get_resource_definition(type);
 	reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
 
-	if (name)
-	{
-		tag_reference_set(reference, reference->group_tag, name);
-	}
-	else
+	if (!name)
 	{
 		name = resource_name;
 		csstrnzcpy(resource_name, reference->name, sizeof(resource_name));
+	}
+	else
+	{
+		tag_reference_set(reference, reference->group_tag, name);
 	}
 
 	if (!check_read_only || !tag_file_read_only(reference->group_tag, name))
@@ -2009,7 +2009,8 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 						array_template<unsigned long> used_elements;
 						long element_index;
 
-						used_elements.bit_vector_resize(source_block->count);
+						used_elements.resize(BIT_VECTOR_SIZE_IN_LONGS(source_block->count));
+						used_elements.bit_vector_clear();
 
 						{
 							recursive_field_iterator iterator(resource_index);
@@ -2065,7 +2066,7 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 
 						array_template<long> old_to_new_block_index_map;
 
-						old_to_new_block_index_map.resize_fill(source_block->count, 0);
+						old_to_new_block_index_map.resize(source_block->count);
 						old_to_new_block_index_map.fill(NONE);
 
 						for (element_index = 0; element_index < source_block->count; element_index++)
@@ -2405,10 +2406,10 @@ bool scenario_merge_scenario_resources(long scenario_index)
 					case _scenario_resource_block_replace:
 						{
 							tag_block *block = (tag_block *)((byte *)scenario + resource_field->scenario_offset);
-							long count = block->count;
+							long count;
 							long element_index;
 
-							for (element_index = 0; element_index < count; element_index++)
+							for (element_index = 0, count = block->count; element_index < count; element_index++)
 							{
 								c_tag_field_scanner scanner(block->definition->current_field_set->field_ptr, tag_block_get_element(block, element_index));
 
@@ -2534,13 +2535,18 @@ void scenario_update_cluster_data(long scenario_index, long cluster_data_index)
 
 /* ---------- script files */
 
+char *hs_source_file_get_name(s_file_reference const *file, char *name)
+{
+	return file_reference_get_name(file, FLAG(_name_filename_bit), name);
+}
+
 static int __cdecl alphabetize_file_references(void const *element0, void const *element1)
 {
 	char name0[k_maximum_filename_length];
 	char name1[k_maximum_filename_length];
 
-	file_reference_get_name((s_file_reference const *)element0, FLAG(_name_filename_bit), name0);
-	file_reference_get_name((s_file_reference const *)element1, FLAG(_name_filename_bit), name1);
+	hs_source_file_get_name((s_file_reference const *)element0, name0);
+	hs_source_file_get_name((s_file_reference const *)element1, name1);
 
 	return csstricmp(name0, name1);
 }
@@ -2575,7 +2581,7 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 				bool duplicate = false;
 
 				file_reference_get_name(&file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
-				file_reference_get_name(&file, FLAG(_name_filename_bit), script_name);
+				hs_source_file_get_name(&file, script_name);
 
 				count = script_sources->count;
 
@@ -2745,13 +2751,12 @@ bool scenario_split_hs_source(long scenario_index)
 
 			if (!script_sources->count)
 			{
-				tag_block *source_files = &scenario->hs_source_files;
 				char data_directory[k_maximum_filename_length];
 				char tag_directory[k_maximum_filename_length];
 				long count;
 				long source_index;
 
-				tag_block_resize(script_sources, source_files->count);
+				tag_block_resize(script_sources, scenario->hs_source_files.count);
 				count = script_sources->count;
 
 				hs_scenario_get_script_directories(tag_get_name(scenario_index), data_directory, sizeof(data_directory), tag_directory, sizeof(tag_directory));
@@ -2759,7 +2764,7 @@ bool scenario_split_hs_source(long scenario_index)
 				for (source_index = 0; source_index < count; source_index++)
 				{
 					tag_reference *reference = TAG_BLOCK_GET_ELEMENT(script_sources, source_index, tag_reference);
-					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(source_files, source_index, hs_source_file);
+					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(&scenario->hs_source_files, source_index, hs_source_file);
 					char name[k_maximum_filename_length];
 
 					if (source_index == 0)
@@ -2789,7 +2794,7 @@ bool scenario_split_hs_source(long scenario_index)
 							if (reference->index != NONE)
 							{
 								tag_block *root_block = tag_get_root_block(reference->index);
-								bool created = duplicate_recursive_tag_block(source_files, source_index, root_block, 0) && tag_save(reference->index);
+								bool created = duplicate_recursive_tag_block(&scenario->hs_source_files, source_index, root_block, 0) && tag_save(reference->index);
 
 								success = created || source_index == 0;
 

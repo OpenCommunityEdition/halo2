@@ -26,10 +26,6 @@ enum e_actor_type
 	_actor_sentinel,
 	_actor_none,
 	_actor_mounted_weapon,
-	_actor_brute,
-	_actor_prophet,
-	_actor_bugger,
-	_actor_juggernaut,
 	k_actor_type_count
 };
 

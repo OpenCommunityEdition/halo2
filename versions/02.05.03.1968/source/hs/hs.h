@@ -279,12 +279,17 @@ struct hs_thread
 bool hs_compile_and_evaluate(char const *expression, bool interactive);
 short hs_tokens_enumerate(char const *substring, long type_flags, char const **results, short maximum_count);
 short hs_find_script_by_name(char const *name);
+short hs_find_tag_reference_by_index(long tag_index);
+bool hs_evaluate_by_name(char const *script_name, bool interactive);
+bool hs_scenario_postprocess(bool hack);
 void hs_initialize(void);
 void hs_dispose(void);
 void hs_initialize_for_new_map(void);
 void hs_dispose_from_old_map(void);
+void hs_reset_time(long previous_time);
 void hs_update(void);
 void hs_recompile(void);
+void hs_hack(void);
 void hs_node_gc(void);
 short hs_global_get_type(short designator);
 char const *hs_global_get_name(short designator);
@@ -353,13 +358,5 @@ extern long const _hs_type_weapon_default;
 extern long const _hs_type_device_default;
 extern long const _hs_type_scenery_default;
 extern char const *_hs_type_string_default;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-bool hs_scenario_postprocess(bool hack);
-void hs_reset_time(long previous_time);
-short hs_find_tag_reference_by_index(long tag_index);
-bool hs_evaluate_by_name(char const *script_name, bool interactive);
-void hs_hack(void);
 
 #endif // __HS_H__

@@ -15,14 +15,14 @@ struct new_item_transaction
 
 struct delete_item_transaction
 {
-	bit_vector items;
+	bit_vector deleted_items;
 };
 
 struct select_item_transaction
 {
 	bool unknown_00;
 	long focus_index;
-	bit_vector items;
+	bit_vector current_selected_items;
 };
 
 struct invalidate_item_transaction

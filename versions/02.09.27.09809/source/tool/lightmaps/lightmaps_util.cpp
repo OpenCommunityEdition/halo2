@@ -293,6 +293,7 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 	s_nu_grid_ray current_ray = *ray;
 	long hit_count = 0;
 	bool finished;
+	bool passes;
 	bool result;
 
 	transmission->red = transmission->green = transmission->blue = 1.0f;
@@ -302,6 +303,7 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 		finished = true;
 		result = lightmap_test_ray(ray_origin, &current_ray, hit);
 		ray_origin = NULL;
+		passes = false;
 
 		if (result)
 		{
@@ -310,8 +312,6 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 			if (geometry)
 			{
 				c_lightmap_mesh_triangle const *triangle = &geometry->m_mesh_triangles[hit->triangle_index];
-				bool passes = false;
-
 				switch (hit->type)
 				{
 				case _nu_grid_hit_type_alpha_tested:
@@ -332,23 +332,23 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 					break;
 				}
 				}
-
-				if (passes)
-				{
-					real_vector3d vector;
-					real_vector3d new_vector;
-
-					finished = false;
-					scale_vector3d(&current_ray.direction, current_ray.maximum_distance, &vector);
-					lightmap_continue_ray(&current_ray.position, &vector, &hit->position, &hit->geometric_normal, &current_ray.position, &new_vector, false);
-					current_ray.direction = new_vector;
-					current_ray.maximum_distance = normalize3d(&current_ray.direction);
-				}
 			}
 			else
 			{
 				match_vassert(THIS_FILE, 1686, false, "hit info had no lightmap geometry!");
 			}
+		}
+
+		if (passes)
+		{
+			real_vector3d vector;
+			real_vector3d new_vector;
+
+			finished = false;
+			scale_vector3d(&current_ray.direction, current_ray.maximum_distance, &vector);
+			lightmap_continue_ray(&current_ray.position, &vector, &hit->position, &hit->geometric_normal, &current_ray.position, &new_vector, false);
+			current_ray.direction = new_vector;
+			current_ray.maximum_distance = normalize3d(&current_ray.direction);
 		}
 
 		if (++hit_count > k_maximum_transparent_hit_count)
@@ -652,8 +652,8 @@ void build_light_transport_managers()
 	manager_index = 0;
 	manager = match_new(THIS_FILE, 690, c_light_transport_manager)(manager_index++);
 	maximum_luminance = 0.0f;
-	manager_light_count = 0;
 	light_count = global_lightmap_control.lights.size();
+	manager_light_count = 0;
 
 	for (long light_index = 0; light_index < light_count; light_index++)
 	{

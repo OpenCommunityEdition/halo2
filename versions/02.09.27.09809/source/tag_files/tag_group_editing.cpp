@@ -1146,9 +1146,13 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 
 	match_vassert(THIS_FILE, 1395, tag_field_get_value_type(first_field) == _tag_field_value_string, "tag_field_get_base_type(first_field)==_tag_field_type_string");
 
+	long result = NONE;
+
 	for (long element_index = 0; element_index < block->count; element_index++)
 	{
 		void const *element = tag_block_get_element(block, element_index);
+
+		bool found = false;
 
 		switch (first_field->type)
 		{
@@ -1159,29 +1163,35 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 
 			if (!strcmp(element_string, string_id_get_string_const(string)))
 			{
-				return element_index;
+				found = true;
 			}
 			break;
 		}
 		case _field_string_id:
 			if (*(string_id const *)element == string)
 			{
-				return element_index;
+				found = true;
 			}
 			break;
 		case _field_old_string_id:
 			if (((c_old_string_id const *)element)->m_id == string)
 			{
-				return element_index;
+				found = true;
 			}
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1443);
 			break;
 		}
+
+		if (found)
+		{
+			result = element_index;
+			break;
+		}
 	}
 
-	return NONE;
+	return result;
 }
 
 long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id string)

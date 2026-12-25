@@ -15030,3 +15030,5 @@ __merge_plane_error_scale = 0x006E4980 connected_geometry_plane_builder.obj size
 
 # intermediate_animation_compression.obj
 _global_minimum_error = 0x007C94A8 intermediate_animation_compression.obj size:0x4
+# data_packet_groups.obj
+_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4

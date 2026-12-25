@@ -198,8 +198,8 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 		long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[edge_num]);
 		bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(triangle->edge_designators[edge_num]);
 		connected_edge const *edge = geometry->edges.get_element(edge_index);
-		array_template<long> adjacent_in_segment_flags;
-		array_template<long> adjacent_to_add_flags;
+		array_template<unsigned long> adjacent_in_segment_flags;
+		array_template<unsigned long> adjacent_to_add_flags;
 		long total_adjacent_in_segment = 0;
 		long total_adjacent_to_add = 0;
 		long first_adjacent_triangle_index = NONE;

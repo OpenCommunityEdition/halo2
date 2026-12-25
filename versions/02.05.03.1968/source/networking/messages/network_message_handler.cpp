@@ -273,27 +273,27 @@ void c_network_message_handler::handle_broadcast_search(
 	if (message->protocol_version == k_network_protocol_version)
 	{
 		c_network_session *session = NULL;
-		s_transport_secure_nonce search_nonce;
-		s_transport_secure_address host_address;
-		bool ignore_search = false;
+		s_transport_secure_nonce local_search_nonce;
+		s_transport_secure_address local_address;
+		bool ignore_message = false;
 
-		if (!ignore_search && network_broadcast_search_active(&search_nonce))
+		if (!ignore_message && network_broadcast_search_active(&local_search_nonce))
 		{
-			ignore_search = transport_secure_nonce_compare(&message->search_nonce, &search_nonce);
+			ignore_message = transport_secure_nonce_compare(&message->search_nonce, &local_search_nonce);
 		}
 
-		if (!ignore_search && !network_life_cycle_hosting_system_link_session(&session))
+		if (!ignore_message && !network_life_cycle_hosting_system_link_session(&session))
 		{
-			ignore_search = true;
+			ignore_message = true;
 		}
 
-		if (!ignore_search && !transport_secure_address_get(&host_address, NULL))
+		if (!ignore_message && !transport_secure_address_get(&local_address, NULL))
 		{
 			error(_error_silent, "### NET unable to reply to broadcast search, cannot get a secure local address to return");
-			ignore_search = true;
+			ignore_message = true;
 		}
 
-		if (!ignore_search)
+		if (!ignore_message)
 		{
 			s_network_message_broadcast_reply reply;
 
@@ -303,7 +303,7 @@ void c_network_message_handler::handle_broadcast_search(
 			reply.search_nonce = message->search_nonce;
 			reply.session_type = (word)session->session_type();
 			session->get_secure_key(&reply.session_id, &reply.session_key);
-			reply.host_address = host_address;
+			reply.host_address = local_address;
 			network_get_machine_name(reply.session_name, k_network_session_peer_name_length);
 			reply.machine_count = 1;
 			reply.player_count = 1;
@@ -357,7 +357,7 @@ void c_network_message_handler::handle_join_request(
 	{
 		c_network_session *session = get_session(message->session_type);
 		long refuse_reason = _network_join_refuse_reason_none;
-		bool accepted = false;
+		bool request_accepted = false;
 
 		if (session != NULL && session->established() && session->is_host())
 		{
@@ -376,7 +376,7 @@ void c_network_message_handler::handle_join_request(
 						message->machine_addresses,
 						&refuse_reason))
 					{
-						accepted = true;
+						request_accepted = true;
 					}
 					else
 					{
@@ -398,7 +398,7 @@ void c_network_message_handler::handle_join_request(
 			refuse_reason = _network_join_refuse_reason_session_not_found;
 		}
 
-		if (!accepted)
+		if (!request_accepted)
 		{
 			s_network_message_join_refuse refusal;
 
@@ -635,19 +635,19 @@ void c_network_message_handler::handle_connect_request(
 		else
 		{
 			char const *channel_name = NULL;
-			bool accept_connection = false;
+			bool connection_accepted = false;
 			c_network_session *session = NULL;
-			char channel_name_buffer[256];
+			char channel_name_storage[256];
 
-			csstrnzcpy(channel_name_buffer, "", sizeof(channel_name_buffer));
-			channel_name = channel_name_buffer;
+			csstrnzcpy(channel_name_storage, "", sizeof(channel_name_storage));
+			channel_name = channel_name_storage;
 
 			if (server != NULL)
 			{
 				if (network_game_server_desire_new_client(server, incoming_address))
 				{
-					accept_connection = true;
-					csnzprintf(channel_name_buffer, sizeof(channel_name_buffer), "cli-%s", transport_address_get_string(incoming_address));
+					connection_accepted = true;
+					csnzprintf(channel_name_storage, sizeof(channel_name_storage), "cli-%s", transport_address_get_string(incoming_address));
 				}
 				else
 				{
@@ -666,7 +666,7 @@ void c_network_message_handler::handle_connect_request(
 						test_session->waiting_for_host_connection(incoming_address))
 					{
 						session = test_session;
-						accept_connection = true;
+						connection_accepted = true;
 						break;
 					}
 				}
@@ -679,14 +679,14 @@ void c_network_message_handler::handle_connect_request(
 
 			if (g_network_test_channel_accept)
 			{
-				accept_connection = true;
+				connection_accepted = true;
 				refuse_reason = _network_connect_refuse_reason_none;
-				csnzprintf(channel_name_buffer, sizeof(channel_name_buffer), "%s-%s",
+				csnzprintf(channel_name_storage, sizeof(channel_name_storage), "%s-%s",
 					TEST_FLAG(channel_flags, _network_channel_voice_only_bit) ? "voice" : "chan",
 					transport_address_get_string(incoming_address));
 			}
 
-			if (accept_connection)
+			if (connection_accepted)
 			{
 				channel_index = network_channel_new(channel_name, channel_flags);
 				if (channel_index == NONE)
@@ -812,30 +812,30 @@ void c_network_message_handler::handle_raw_data(
 	{
 		network_game_server *server = global_network_game_server_get();
 		network_game_client *client = global_network_game_client_get();
-		network_client_machine *machine = NULL;
-		long destination = _legacy_message_destination_none;
+		network_client_machine *client_machine = NULL;
+		long legacy_destination = _legacy_message_destination_none;
 
 		if (server != NULL)
 		{
 			if (channel_index == NONE)
 			{
-				destination = _legacy_message_destination_server_datagram;
+				legacy_destination = _legacy_message_destination_server_datagram;
 			}
 			else if (!channel->is_loopback_client())
 			{
-				machine = network_game_server_get_client_machine_at_connection(server, NULL, channel_index);
-				if (machine != NULL)
+				client_machine = network_game_server_get_client_machine_at_connection(server, NULL, channel_index);
+				if (client_machine != NULL)
 				{
-					destination = _legacy_message_destination_server_client;
+					legacy_destination = _legacy_message_destination_server_client;
 				}
 			}
 		}
 
-		if (client != NULL && destination == _legacy_message_destination_none)
+		if (client != NULL && legacy_destination == _legacy_message_destination_none)
 		{
 			if (channel_index == NONE)
 			{
-				destination = _legacy_message_destination_client_datagram;
+				legacy_destination = _legacy_message_destination_client_datagram;
 			}
 			else if (!channel->is_loopback_server())
 			{
@@ -844,12 +844,12 @@ void c_network_message_handler::handle_raw_data(
 				network_game_client_get_remote_server_address(client, &server_address);
 				if (transport_address_equivalent(incoming_address, &server_address, true))
 				{
-					destination = _legacy_message_destination_client;
+					legacy_destination = _legacy_message_destination_client;
 				}
 			}
 		}
 
-		if (destination != _legacy_message_destination_none)
+		if (legacy_destination != _legacy_message_destination_none)
 		{
 			byte message_buffer[k_legacy_message_buffer_size];
 			unsigned short *raw_message = unpack_network_game_message_from_raw_message(message, message_buffer, sizeof(message_buffer));
@@ -859,13 +859,13 @@ void c_network_message_handler::handle_raw_data(
 				bool handled;
 				long message_size = GET_MESSAGE_SIZE(*raw_message);
 
-				switch (destination)
+				switch (legacy_destination)
 				{
 				case _legacy_message_destination_server_datagram:
 					handled = network_game_server_handle_datagram(server, raw_message, (short)message_size, incoming_address);
 					break;
 				case _legacy_message_destination_server_client:
-					handled = network_game_server_handle_client_message(server, machine, raw_message, (short)message_size);
+					handled = network_game_server_handle_client_message(server, client_machine, raw_message, (short)message_size);
 					break;
 				case _legacy_message_destination_client_datagram:
 				case _legacy_message_destination_client:
@@ -879,7 +879,7 @@ void c_network_message_handler::handle_raw_data(
 				if (!handled)
 				{
 					error(_error_silent, "### NET legacy destination %d failed to handle out-of-band message (type %d size %d decoded %d), aborting game",
-						destination,
+						legacy_destination,
 						message->header.raw_message_type,
 						message->header.raw_message_size,
 						message_size);
@@ -888,7 +888,7 @@ void c_network_message_handler::handle_raw_data(
 			}
 			else
 			{
-				error(_error_silent, "### NET discarded a malformed legacy message intended for legacy destination %d", destination);
+				error(_error_silent, "### NET discarded a malformed legacy message intended for legacy destination %d", legacy_destination);
 			}
 		}
 	}

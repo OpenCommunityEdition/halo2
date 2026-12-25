@@ -993,15 +993,15 @@ void c_network_connection::update_latency(
 	unsigned long send_timestamp,
 	unsigned long receive_timestamp)
 {
-#ifdef DEBUG
-	s_connection_outgoing_packet *acknowledged_packet;
-#endif
 	long latency_msec = network_time_difference_msec(send_timestamp, receive_timestamp);
 
 #ifdef DEBUG
-	acknowledged_packet = get_outgoing_packet(sequence_number);
-	match_assert(THIS_FILE, 1363, acknowledged_packet);
+	{
+		s_connection_outgoing_packet *acknowledged_packet = get_outgoing_packet(sequence_number);
+		match_assert(THIS_FILE, 1363, acknowledged_packet);
+	}
 #endif
+
 	match_assert(THIS_FILE, 1367, latency_msec>=0);
 
 	if (packet_event == _network_packet_event_delivered ||

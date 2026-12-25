@@ -30,13 +30,14 @@ enum
 enum
 {
 	_object_header_active_bit = 0,
-	_object_header_awake_bit,
-	_object_header_requires_motion_bit,
-	_object_header_post_update_bit,
+	_object_header_collideable_bit,
+	_object_header_being_created_bit,
 	_object_header_being_deleted_bit,
 	_object_header_do_not_update_bit,
 	_object_header_connected_to_map_bit,
-	_object_header_child_bit
+	_object_header_automatically_deactivate_bit,
+	_object_header_child_bit,
+	NUMBER_OF_OBJECT_HEADER_FLAGS
 };
 
 enum
@@ -51,14 +52,11 @@ enum
 	_object_mask_control = FLAG(_object_type_control),
 	_object_mask_light_fixture = FLAG(_object_type_light_fixture),
 	_object_mask_sound_scenery = FLAG(_object_type_sound_scenery),
-	_object_mask_crate = FLAG(_object_type_crate),
-	_object_mask_creature = FLAG(_object_type_creature),
 	_object_mask_projectile = FLAG(_object_type_projectile),
 
 	_object_mask_unit = _object_mask_biped | _object_mask_vehicle,
 	_object_mask_item = _object_mask_weapon | _object_mask_equipment | _object_mask_garbage,
 	_object_mask_device = _object_mask_machine | _object_mask_control | _object_mask_light_fixture,
-	_object_mask_physically_simulated = _object_mask_unit | _object_mask_machine | _object_mask_crate | _object_mask_creature,
 	_object_mask_cannot_interpolate = _object_mask_projectile | _object_mask_scenery | _object_mask_device | _object_mask_sound_scenery,
 	_object_mask_all = NONE
 };
@@ -132,7 +130,8 @@ enum
 	_object_attachment_type_looping_sound,
 	_object_attachment_type_effect,
 	_object_attachment_type_contrail,
-	_object_attachment_type_render_simple = 5
+	_object_attachment_type_particle_system,
+	NUMBER_OF_OBJECT_ATTACHMENT_TYPES
 };
 
 enum
@@ -181,11 +180,8 @@ union real_vector3d;
 struct objects_information
 {
 	short object_count;
-	short free_object_count;
 	short active_object_count;
-	short active_garbage_count;
 	real used_memory;
-	real contiguous_free_memory;
 };
 
 class c_object_identifier

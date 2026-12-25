@@ -46,7 +46,7 @@ struct s_scenario_object_header
 
 struct s_scenario_object_datum
 {
-	c_flags<e_scenario_object_placement_flags, unsigned long, k_scenario_object_placement_flags_count> placement_flags;
+	unsigned long placement_flags;
 	real_point3d position;
 	real_euler_angles3d rotation;
 	real scale;

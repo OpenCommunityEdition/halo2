@@ -106,19 +106,22 @@ static bool shader_light_response_conversion_func(unsigned long version, tag_fie
 		case _shader_light_response_layer_accumulate:
 		case _shader_light_response_layer_utility:
 			lighting_model = TAG_BLOCK_GET_ELEMENT(&new_definition->dynamic_lighting_models, 0, s_shader_template_global_lighting_model_reference);
+			lighting_model->lighting_model = _shader_global_lighting_model_legacy;
+			new_pass_index = tag_block_add_element(&lighting_model->passes);
+			new_pass = TAG_BLOCK_GET_ELEMENT(&lighting_model->passes, new_pass_index, s_shader_template_pass_reference);
 			break;
 		case _shader_light_response_layer_lightmap_indirect:
 		case _shader_light_response_layer_lightmap_diffuse:
 		case _shader_light_response_layer_lightmap_specular:
 			lighting_model = TAG_BLOCK_GET_ELEMENT(&new_definition->global_lighting_models, 0, s_shader_template_global_lighting_model_reference);
+			lighting_model->lighting_model = _shader_global_lighting_model_legacy;
+			new_pass_index = tag_block_add_element(&lighting_model->passes);
+			new_pass = TAG_BLOCK_GET_ELEMENT(&lighting_model->passes, new_pass_index, s_shader_template_pass_reference);
 			break;
 		default:
 			continue;
 		}
 
-		lighting_model->lighting_model = _shader_global_lighting_model_legacy;
-		new_pass_index = tag_block_add_element(&lighting_model->passes);
-		new_pass = TAG_BLOCK_GET_ELEMENT(&lighting_model->passes, new_pass_index, s_shader_template_pass_reference);
 
 		if (new_pass)
 		{

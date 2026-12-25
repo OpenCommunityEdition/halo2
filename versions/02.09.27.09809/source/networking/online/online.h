@@ -69,6 +69,15 @@ struct s_xuid
 };
 #pragma pack(pop)
 
+/* ---------- macros */
+
+/* without Xbox Live there are no identifiers of users */
+#ifdef _XBOX
+#define XUID_VALID(xuid) ((xuid).userid != 0)
+#else
+#define XUID_VALID(xuid) false
+#endif
+
 /* ---------- inline code */
 
 inline bool online_users_are_identical(s_xuid const *a, s_xuid const *b, bool include_guest_index)

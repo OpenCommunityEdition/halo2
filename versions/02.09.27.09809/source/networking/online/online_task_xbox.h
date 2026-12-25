@@ -90,10 +90,12 @@ inline bool online_user_is_valid(_XONLINE_USER const *user)
 {
 	bool valid = false;
 
+#ifdef _XBOX
 	if (user != NULL && user->xuid.userid != 0)
 	{
 		valid = true;
 	}
+#endif
 
 	return valid;
 }

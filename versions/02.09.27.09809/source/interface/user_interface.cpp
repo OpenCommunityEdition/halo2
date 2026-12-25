@@ -91,7 +91,8 @@ enum
 	k_player_profile_progress_size = 0x40C400,
 	k_maximum_clans_per_user = 8,
 	k_maximum_members_per_clan = 100,
-	k_user_interface_render_fancy_timeout_milliseconds = 200
+	k_user_interface_render_fancy_timeout_milliseconds = 200,
+	k_maximum_number_of_test_list_items = 16
 };
 
 /* ---------- types */
@@ -151,6 +152,130 @@ struct s_user_interface_globals
 	dword last_fancy_render_milliseconds;
 };
 
+#ifndef _XBOX
+class c_test_list : public c_list_widget
+{
+public:
+	c_test_list(short controller_mask, c_list_item_widget *list_items, long list_item_count) :
+		c_list_widget(controller_mask),
+		m_list_items(list_items),
+		m_list_item_count(list_item_count)
+	{
+	}
+
+	virtual void initialize();
+
+	virtual c_list_item_widget *get_list_item_array()
+	{
+		return m_list_items;
+	}
+
+	virtual long get_list_item_array_count()
+	{
+		return m_list_item_count;
+	}
+
+	virtual void format_item(c_list_item_widget *item, e_list_item_skin skin)
+	{
+	}
+
+protected:
+	c_list_item_widget *m_list_items;
+	long m_list_item_count;
+};
+
+/* shows any screen tag, with everything a screen can have */
+class c_screen_test : public c_screen_widget
+{
+public:
+	c_screen_test();
+	virtual void initialize(c_screen_widget_setup_parameters *parameters);
+	virtual void dispose();
+
+	virtual c_screen_widget *(*get_load_function())(c_screen_widget_setup_parameters *)
+	{
+		return load;
+	}
+
+	static c_screen_widget *load(c_screen_widget_setup_parameters *parameters);
+
+protected:
+	c_tab_view_widget m_tab_view;
+	c_button_widget m_button0;
+	c_button_widget m_button1;
+	c_button_widget m_button2;
+	c_button_widget m_button3;
+	c_button_widget m_button4;
+	c_button_widget m_button5;
+	c_button_widget m_button6;
+	c_button_widget m_button7;
+	c_button_widget m_button8;
+	c_button_widget m_button9;
+	c_button_widget m_button10;
+	c_button_widget m_button11;
+	c_button_widget m_button12;
+	c_button_widget m_button13;
+	c_button_widget m_button14;
+	c_button_widget m_button15;
+	c_button_widget m_button16;
+	c_button_widget m_button17;
+	c_button_widget m_button18;
+	c_button_widget m_button19;
+	c_button_widget m_button20;
+	c_button_widget m_button21;
+	c_button_widget m_button22;
+	c_button_widget m_button23;
+	c_button_widget m_button24;
+	c_button_widget m_button25;
+	c_button_widget m_button26;
+	c_button_widget m_button27;
+	c_button_widget m_button28;
+	c_button_widget m_button29;
+	c_button_widget m_button30;
+	c_button_widget m_button31;
+	c_button_widget m_button32;
+	c_button_widget m_button33;
+	c_button_widget m_button34;
+	c_button_widget m_button35;
+	c_button_widget m_button36;
+	c_button_widget m_button37;
+	c_button_widget m_button38;
+	c_button_widget m_button39;
+	c_button_widget m_button40;
+	c_button_widget m_button41;
+	c_button_widget m_button42;
+	c_button_widget m_button43;
+	c_button_widget m_button44;
+	c_button_widget m_button45;
+	c_button_widget m_button46;
+	c_button_widget m_button47;
+	c_button_widget m_button48;
+	c_button_widget m_button49;
+	c_button_widget m_button50;
+	c_button_widget m_button51;
+	c_button_widget m_button52;
+	c_button_widget m_button53;
+	c_button_widget m_button54;
+	c_button_widget m_button55;
+	c_button_widget m_button56;
+	c_button_widget m_button57;
+	c_button_widget m_button58;
+	c_button_widget m_button59;
+	c_button_widget m_button60;
+	c_button_widget m_button61;
+	c_button_widget m_button62;
+	c_button_widget m_button63;
+	c_test_list m_list0;
+	c_test_list m_list1;
+	c_test_list m_list2;
+	c_test_list m_list3;
+	c_list_item_widget m_list0_items[k_maximum_number_of_test_list_items];
+	c_list_item_widget m_list1_items[k_maximum_number_of_test_list_items];
+	c_list_item_widget m_list2_items[k_maximum_number_of_test_list_items];
+	c_list_item_widget m_list3_items[k_maximum_number_of_test_list_items];
+};
+#endif
+
 /* ---------- prototypes */
 
 void user_interface_update_tag_globals();
@@ -181,6 +306,10 @@ real g_ui_time_scale = 1.0f;
 static e_screen_id g_last_missing_screen_id = _screen_none;
 static bool g_shown_alpha_legal_warning;
 static s_user_interface_globals g_user_interface_globals;
+#ifndef _XBOX
+static s_data_array *g_list_data = NULL;
+static char const *g_test_screen_tag_name = NULL;
+#endif
 
 /* ---------- code */
 
@@ -372,6 +501,7 @@ void user_interface_update(real shell_seconds_elapsed)
 
 	user_interface_select_network_screen();
 
+#ifdef _XBOX
 	if (user_interface_get_loaded_scenario_type() == _scenario_type_main_menu &&
 		global_scenario_try_and_get() != NULL &&
 		!bink_playback_active() &&
@@ -379,6 +509,7 @@ void user_interface_update(real shell_seconds_elapsed)
 	{
 		user_interface_enter_game_shell(_main_menu_entry_point_default);
 	}
+#endif
 
 	check_for_unpause_game();
 
@@ -1017,7 +1148,7 @@ static c_user_interface_channel *user_interface_get_channel(e_user_interface_cha
 		channel = window_index == _console_window ? &g_user_interface_globals.virtual_keyboard_channel : NULL;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 1303);
+		match_unreachable(THIS_FILE, 1323);
 		break;
 	}
 
@@ -1198,7 +1329,7 @@ void user_interface_enter_game_shell(e_main_menu_entry_point entry_point)
 		}
 		break;
 	default:
-		match_unreachable(THIS_FILE, 1507);
+		match_unreachable(THIS_FILE, 1527);
 		break;
 	}
 
@@ -1551,7 +1682,7 @@ void user_interface_set_target_player(s_target_online_player const *player, e_cl
 		{
 			s_xuid const *xuid = user_interface_get_target_player_xuid(&g_user_interface_globals.target_online_player);
 
-			if (xuid != NULL && xuid->userid != 0 && online_xuid_get_guest_account_number(xuid) == 0)
+			if (xuid != NULL && XUID_VALID(*xuid) && online_xuid_get_guest_account_number(xuid) == 0)
 			{
 				e_controller_index controller = user_interface_controller_get_first_signed_in_controller(_signed_in_controller_option_non_guest);
 
@@ -1588,6 +1719,7 @@ s_xuid const *user_interface_get_target_player_xuid(s_target_online_player const
 
 	match_assert(THIS_FILE, 1935, online_player!=NULL);
 
+#ifdef _XBOX
 	switch (online_player->type)
 	{
 	case _target_online_player_type_online_user:
@@ -1597,6 +1729,7 @@ s_xuid const *user_interface_get_target_player_xuid(s_target_online_player const
 		result = &online_player->online_friend.xuid;
 		break;
 	}
+#endif
 
 	return result;
 }
@@ -1607,6 +1740,7 @@ char const *user_interface_get_target_player_gamertag(s_target_online_player con
 
 	match_assert(THIS_FILE, 1953, online_player!=NULL);
 
+#ifdef _XBOX
 	switch (online_player->type)
 	{
 	case _target_online_player_type_online_user:
@@ -1619,6 +1753,7 @@ char const *user_interface_get_target_player_gamertag(s_target_online_player con
 		result = online_player->gamertag;
 		break;
 	}
+#endif
 
 	return result;
 }
@@ -1683,8 +1818,8 @@ void user_interface_create_new_variant(s_game_variant *out_variant, e_saved_game
 
 		for (long i = 0; i < variant_definition.parameter_overrides.count; i++)
 		{
-			s_default_variant_parameter_override const *override =
-				TAG_BLOCK_GET_ELEMENT(&variant_definition.parameter_overrides, i, s_default_variant_parameter_override);
+			s_default_variant_setting const *override =
+				TAG_BLOCK_GET_ELEMENT(&variant_definition.parameter_overrides, i, s_default_variant_setting);
 
 			set_variant_parameter_value_from_text_value_pair_value(out_variant, override->parameter, override->value);
 		}
@@ -2262,8 +2397,230 @@ void user_interface_set_beta_version(bool beta_version)
 	g_user_interface_globals.beta_version = beta_version;
 }
 
+#ifndef _XBOX
+void c_test_list::initialize()
+{
+	m_list_data = g_list_data;
+	m_owns_list_data = false;
+	c_list_widget::initialize();
+}
+
+c_screen_widget *c_screen_test::load(c_screen_widget_setup_parameters *parameters)
+{
+	c_screen_test *screen = UI_NEW(THIS_FILE, 3168) c_screen_test();
+
+	match_assert(THIS_FILE, 3169, screen != NULL);
+	screen->set_allocated(true);
+	user_interface_advance_to_screen(screen, parameters);
+
+	return screen;
+}
+
+c_screen_test::c_screen_test() :
+	c_screen_widget(_screen_test, _user_interface_channel_gameshell_screen, _console_window, NONE),
+	m_tab_view(NONE),
+	m_button0(0, NONE),
+	m_button1(1, NONE),
+	m_button2(2, NONE),
+	m_button3(3, NONE),
+	m_button4(4, NONE),
+	m_button5(5, NONE),
+	m_button6(6, NONE),
+	m_button7(7, NONE),
+	m_button8(8, NONE),
+	m_button9(9, NONE),
+	m_button10(10, NONE),
+	m_button11(11, NONE),
+	m_button12(12, NONE),
+	m_button13(13, NONE),
+	m_button14(14, NONE),
+	m_button15(15, NONE),
+	m_button16(16, NONE),
+	m_button17(17, NONE),
+	m_button18(18, NONE),
+	m_button19(19, NONE),
+	m_button20(20, NONE),
+	m_button21(21, NONE),
+	m_button22(22, NONE),
+	m_button23(23, NONE),
+	m_button24(24, NONE),
+	m_button25(25, NONE),
+	m_button26(26, NONE),
+	m_button27(27, NONE),
+	m_button28(28, NONE),
+	m_button29(29, NONE),
+	m_button30(30, NONE),
+	m_button31(31, NONE),
+	m_button32(0, NONE),
+	m_button33(1, NONE),
+	m_button34(2, NONE),
+	m_button35(3, NONE),
+	m_button36(4, NONE),
+	m_button37(5, NONE),
+	m_button38(6, NONE),
+	m_button39(7, NONE),
+	m_button40(8, NONE),
+	m_button41(9, NONE),
+	m_button42(10, NONE),
+	m_button43(11, NONE),
+	m_button44(12, NONE),
+	m_button45(13, NONE),
+	m_button46(14, NONE),
+	m_button47(15, NONE),
+	m_button48(16, NONE),
+	m_button49(17, NONE),
+	m_button50(18, NONE),
+	m_button51(19, NONE),
+	m_button52(20, NONE),
+	m_button53(21, NONE),
+	m_button54(22, NONE),
+	m_button55(23, NONE),
+	m_button56(24, NONE),
+	m_button57(25, NONE),
+	m_button58(26, NONE),
+	m_button59(27, NONE),
+	m_button60(28, NONE),
+	m_button61(29, NONE),
+	m_button62(30, NONE),
+	m_button63(31, NONE),
+	m_list0(NONE, m_list0_items, k_maximum_number_of_test_list_items),
+	m_list1(NONE, m_list1_items, k_maximum_number_of_test_list_items),
+	m_list2(NONE, m_list2_items, k_maximum_number_of_test_list_items),
+	m_list3(NONE, m_list3_items, k_maximum_number_of_test_list_items)
+{
+}
+
+void c_screen_test::initialize(c_screen_widget_setup_parameters *parameters)
+{
+	if (g_list_data == NULL)
+	{
+		g_list_data = user_interface_data_new_tracked("text list", k_maximum_number_of_test_list_items, sizeof(s_datum_header), THIS_FILE, 3231);
+		match_assert(THIS_FILE, 3232, g_list_data!=NULL);
+		data_make_valid(g_list_data);
+
+		for (long i = 0; i < k_maximum_number_of_test_list_items; i++)
+		{
+			datum_new(g_list_data);
+		}
+	}
+
+	long tag_index = user_interface_widget_definition_loaded(g_test_screen_tag_name);
+
+	if (tag_index != NONE)
+	{
+		c_button_widget *buttons[] =
+		{
+			&m_button0,
+			&m_button1,
+			&m_button2,
+			&m_button3,
+			&m_button4,
+			&m_button5,
+			&m_button6,
+			&m_button7,
+			&m_button8,
+			&m_button9,
+			&m_button10,
+			&m_button11,
+			&m_button12,
+			&m_button13,
+			&m_button14,
+			&m_button15,
+			&m_button16,
+			&m_button17,
+			&m_button18,
+			&m_button19,
+			&m_button20,
+			&m_button21,
+			&m_button22,
+			&m_button23,
+			&m_button24,
+			&m_button25,
+			&m_button26,
+			&m_button27,
+			&m_button28,
+			&m_button29,
+			&m_button30,
+			&m_button31,
+			&m_button32,
+			&m_button33,
+			&m_button34,
+			&m_button35,
+			&m_button36,
+			&m_button37,
+			&m_button38,
+			&m_button39,
+			&m_button40,
+			&m_button41,
+			&m_button42,
+			&m_button43,
+			&m_button44,
+			&m_button45,
+			&m_button46,
+			&m_button47,
+			&m_button48,
+			&m_button49,
+			&m_button50,
+			&m_button51,
+			&m_button52,
+			&m_button53,
+			&m_button54,
+			&m_button55,
+			&m_button56,
+			&m_button57,
+			&m_button58,
+			&m_button59,
+			&m_button60,
+			&m_button61,
+			&m_button62,
+			&m_button63
+		};
+		s_screen_layout_map layout_map =
+		{
+			&m_tab_view,
+			NONE,
+			{
+				{ NONE, buttons, &m_list0 },
+				{ NONE, NULL, &m_list1 },
+				{ NONE, NULL, &m_list2 },
+				{ NONE, NULL, &m_list3 }
+			}
+		};
+		s_user_interface_screen_widget_definition const *definition = user_interface_widget_definition_get(tag_index);
+
+		match_assert(THIS_FILE, 3324, definition!=NULL);
+		m_id = (e_screen_id)definition->screen_id;
+		setup_from_tag(tag_index, &layout_map);
+	}
+	else
+	{
+		error(_error_silent, "failed to find that user interface screen definition tag");
+	}
+
+	c_user_interface_widget::initialize();
+}
+
+void c_screen_test::dispose()
+{
+	if (g_list_data != NULL)
+	{
+		data_dispose(g_list_data, THIS_FILE, 3349);
+		g_list_data = NULL;
+		c_user_interface_widget::dispose();
+	}
+}
+#endif
+
 void user_interface_test_screen(char const *screen_name)
 {
+#ifndef _XBOX
+	g_test_screen_tag_name = screen_name;
+
+	if (load_console_screen(NONE, c_screen_test::load) == NULL)
+	{
+		error(_error_silent, "failed to load screen for testing");
+	}
+#endif
 }
 
 void user_interface_test_transition_out_console_screen()
@@ -2536,7 +2893,7 @@ bool user_interface_active_on_channel_in_window(e_user_interface_channel channel
 		active = window_index == _console_window && g_user_interface_globals.virtual_keyboard_channel.active();
 		break;
 	default:
-		match_unreachable(THIS_FILE, 3698);
+		match_unreachable(THIS_FILE, 3675);
 		break;
 	}
 
@@ -2640,6 +2997,9 @@ bool user_interface_dialog_any_error_active_any_window(e_user_interface_channel 
 bool user_interface_dialog_error_active(e_user_interface_channel channel_type, e_window_index window_index, e_ui_error error_code)
 {
 	bool active = false;
+
+	match_assert(THIS_FILE, 3792, IN_RANGE(window_index, 0, k_number_of_render_windows-1));
+
 	c_user_interface_channel *channel = user_interface_get_channel(channel_type, window_index);
 
 	if (channel != NULL)
@@ -3508,8 +3868,8 @@ static void user_interface_build_default_variants(s_multiplayer_variant_settings
 
 			for (long j = 0; j < variant_definition->parameter_overrides.count; j++)
 			{
-				s_default_variant_parameter_override const *override =
-					TAG_BLOCK_GET_ELEMENT(&variant_definition->parameter_overrides, j, s_default_variant_parameter_override);
+				s_default_variant_setting const *override =
+					TAG_BLOCK_GET_ELEMENT(&variant_definition->parameter_overrides, j, s_default_variant_setting);
 
 				set_variant_parameter_value_from_text_value_pair_value(&default_variant, override->parameter, override->value);
 			}

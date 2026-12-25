@@ -198,11 +198,13 @@ enum
 struct _XONLINE_USER
 {
 	s_xuid xuid;
+#ifdef _XBOX
 	char szGamertag[XONLINE_GAMERTAG_SIZE];
 	dword dwUserOptions;
 	byte passcode[XONLINE_PASSCODE_LENGTH];
 	byte reserved[XONLINE_USER_RESERVED_SIZE];
 	long hr;
+#endif
 };
 
 #ifdef _XBOX
@@ -213,7 +215,11 @@ struct _XONLINE_FRIEND
 	s_xuid xuid;
 	char szGamertag[XONLINE_GAMERTAG_SIZE];
 	dword dwFriendState;
+#ifdef _XBOX
 	s_file_time gameinviteTime;
+#else
+	unsigned __int64 gameinviteTime;
+#endif
 	s_transport_secure_identifier sessionID;
 	dword dwTitleID;
 	byte StateDataSize;
@@ -284,6 +290,7 @@ inline char const *online_user_get_gamertag(_XONLINE_USER const *online_user)
 
 inline void online_user_set_guest(_XONLINE_USER *user, word guest_number)
 {
+#ifdef _XBOX
 	if (guest_number >= 0 && guest_number <= k_maximum_online_user_guest_number)
 	{
 		user->xuid.user_flags = (user->xuid.user_flags & ~XONLINE_USER_GUEST_MASK) | (guest_number & XONLINE_USER_GUEST_MASK);
@@ -292,6 +299,7 @@ inline void online_user_set_guest(_XONLINE_USER *user, word guest_number)
 	{
 		match_vassert(ONLINE_H, 306, false, "invalid guest number");
 	}
+#endif
 }
 
 inline long online_user_get_guest_number(_XONLINE_USER *user)

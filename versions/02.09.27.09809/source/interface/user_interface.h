@@ -283,6 +283,8 @@ enum e_screen_id
 {
 	_screen_none = NONE,
 
+	_screen_test = 1,
+
 	_screen_gameshell_background_pane = 5,
 	_screen_main_menu,
 	_screen_error_dialog_ok_cancel,
@@ -517,12 +519,13 @@ struct s_user_interface_shared_globals
 	tag_block screen_animations;
 	/* s_shape_group_reference */
 	tag_block shape_groups;
-	byte unknown130[0x8];
+	/* s_persistent_background_animation */
+	tag_block background_animations;
 	/* tag_reference */
 	tag_block list_item_skins;
 	tag_reference button_key_type_strings;
 	tag_reference game_type_strings;
-	byte unknown150[0x8];
+	tag_reference unused_strings;
 	/* s_skill_level_rank_definition */
 	tag_block skill_level_ranks;
 	short full_screen_header_text_font;

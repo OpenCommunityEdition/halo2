@@ -11,7 +11,11 @@
 
 long user_interface_widget_definition_load(char const *name)
 {
+#ifdef TAG_BUILD
+	return tag_load(USER_INTERFACE_SCREEN_WIDGET_DEFINITION_TAG, name, 0);
+#else
 	return NONE;
+#endif
 }
 
 long user_interface_widget_definition_loaded(char const *name)

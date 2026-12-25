@@ -81,7 +81,11 @@ enum e_user_interface_controller_flags
 
 /* ---------- macros */
 
+#ifdef _XBOX
 #define ONLINE_USER_VALID(user) ((user).xuid.userid != 0 && (user).szGamertag[0] != '\0')
+#else
+#define ONLINE_USER_VALID(user) false
+#endif
 
 /* ---------- types */
 
@@ -215,8 +219,8 @@ void user_interface_queue_event(s_event_record *event)
 {
 	unsigned long index;
 
-	match_assert(THIS_FILE, 286, event!=NULL);
-	match_vassert(THIS_FILE, 287, event->type == _event_type_automation, "only automation events can be queued");
+	match_assert(THIS_FILE, 276, event!=NULL);
+	match_vassert(THIS_FILE, 277, event->type == _event_type_automation, "only automation events can be queued");
 
 	for (index = 0; index < k_maximum_queued_events; index++)
 	{
@@ -300,7 +304,11 @@ void user_interface_controller_update(void)
 
 			SET_BIT(controller->flags, _user_interface_controller_memory_unit_a_bit, input_gamepad_has_memory_unit(memory_unit_indices[controller_index * 2], &drive_letter));
 			SET_BIT(controller->flags, _user_interface_controller_memory_unit_b_bit, input_gamepad_has_memory_unit(memory_unit_indices[controller_index * 2 + 1], &drive_letter));
+#ifdef _XBOX
 			SET_BIT(controller->flags, _user_interface_controller_voice_connected_bit, voice_device_is_connected(controller_index));
+#else
+			SET_BIT(controller->flags, _user_interface_controller_voice_connected_bit, false);
+#endif
 		}
 		else
 		{
@@ -526,7 +534,7 @@ void user_interface_controller_disconnected_update(void)
 					error = _ui_error_controller4_removed;
 					break;
 				default:
-					match_unreachable(THIS_FILE, 643);
+					match_unreachable(THIS_FILE, 630);
 					break;
 				}
 
@@ -580,10 +588,11 @@ e_controller_index user_interface_controller_get_first_signed_in_controller(e_si
 
 e_controller_index user_interface_controller_get_primary_xbox_live_controller_signed_in(_XONLINE_USER *logged_on_users)
 {
-	match_assert(THIS_FILE, 705, logged_on_users);
+	match_assert(THIS_FILE, 692, logged_on_users);
 
 	e_controller_index result = k_no_controller;
 
+#ifdef _XBOX
 	for (e_controller_index controller_index = user_interface_controller_get_next_controller(k_no_controller);
 		controller_index != k_no_controller;
 		controller_index = user_interface_controller_get_next_controller(controller_index))
@@ -599,6 +608,7 @@ e_controller_index user_interface_controller_get_primary_xbox_live_controller_si
 			}
 		}
 	}
+#endif
 
 	return result;
 }
@@ -647,14 +657,14 @@ void user_interface_controller_set_player_profile(e_controller_index controller_
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 	bool profile_changed = !(TEST_BIT(controller->flags, _user_interface_controller_profile_valid_bit) && controller->profile_index == profile_index);
 
-	match_assert(THIS_FILE, 783, profile!=NULL);
+	match_assert(THIS_FILE, 770, profile!=NULL);
 
 	if (!TEST_BIT(controller->flags, _user_interface_controller_profile_valid_bit))
 	{
 		NETWORK_EVENT(_network_event_level_message, ("lifecycle: UI-CONTROLLER-SIGNIN %d %ls", controller_index, profile->name));
 
 		player_identifier_build_fake(&controller->user_identifier, controller_index);
-		match_assert(THIS_FILE, 793, controller->user_index==NONE);
+		match_assert(THIS_FILE, 780, controller->user_index==NONE);
 		controller->user_index = network_session_interface_add_local_user(&controller->user_identifier);
 		controller->profile_index = NONE;
 	}
@@ -676,8 +686,10 @@ void user_interface_controller_set_player_profile(e_controller_index controller_
 		saved_game_files_add_tracked_saved_game(controller->profile_index);
 	}
 
+#ifdef _XBOX
 	voice_set_voice_mask(controller_index, profile->voice_mask);
 	voice_set_controller_output_preference(controller_index, profile->voice_output_setting);
+#endif
 }
 
 void user_interface_controller_set_player_profile_force_dirty(e_controller_index controller_index, s_player_profile *profile, long profile_index)
@@ -713,8 +725,8 @@ void user_interface_controller_get_player_profile(e_controller_index controller_
 {
 	s_user_interface_controller *controller = user_interface_controller_try_and_get(controller_index);
 
-	match_assert(THIS_FILE, 866, profile!=NULL);
-	match_assert(THIS_FILE, 867, profile_index!=NULL);
+	match_assert(THIS_FILE, 853, profile!=NULL);
+	match_assert(THIS_FILE, 854, profile_index!=NULL);
 
 	if (controller && TEST_BIT(controller->flags, _user_interface_controller_profile_valid_bit))
 	{
@@ -783,13 +795,13 @@ void user_interface_controller_update_player_profile(e_controller_index controll
 
 void user_interface_controller_update_and_save_player_profile(e_controller_index controller_index, s_player_profile *profile, long profile_index)
 {
-	match_assert(THIS_FILE, 935, profile);
+	match_assert(THIS_FILE, 922, profile);
 
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
 	if (TEST_BIT(controller->flags, _user_interface_controller_profile_valid_bit))
 	{
-		match_assert(THIS_FILE, 941, profile!=&controller->player_profile);
+		match_assert(THIS_FILE, 928, profile!=&controller->player_profile);
 
 		if (TEST_BIT(controller->flags, _user_interface_controller_profile_dirty_bit) ||
 			csmemcmp(&controller->player_profile, profile, sizeof(s_player_profile)) != 0)
@@ -925,6 +937,7 @@ void user_interface_controller_get_player_configuration(e_controller_index contr
 		ustrnzcpy(player_data->name, controller->display_name, k_maximum_player_profile_name_length);
 		player_data->appearance = controller->player_profile.appearance;
 
+#ifdef _XBOX
 		if (controller->clan.xuid.userid != 0)
 		{
 			csmemcpy(&player_data->clan, &controller->clan.xuid, sizeof(s_clan_identifier));
@@ -932,6 +945,7 @@ void user_interface_controller_get_player_configuration(e_controller_index contr
 			match_assert(THIS_FILE, 1144, clan_identifier_is_valid(&player_data->clan));
 		}
 		else
+#endif
 		{
 			clan_identifier_invalidate(&player_data->clan);
 			csmemset(player_data->clan_name, 0, sizeof(player_data->clan_name));
@@ -965,11 +979,13 @@ void user_interface_controller_update_network_properties(e_controller_index cont
 
 		user_interface_controller_get_player_configuration(controller_index, &controller_user_identifier, &player_data);
 		network_session_interface_get_local_user_identifier(controller_interface->user_index, &network_user_identifier);
+#ifdef _XBOX
 		player_voice_settings = voice_get_controller_settings(controller_index);
+#endif
 
 		match_vassert(
 			THIS_FILE,
-			1193,
+			1156,
 			csmemcmp(&controller_user_identifier, &network_user_identifier, sizeof(s_player_identifier)) == 0,
 			"memcmp(&controller_user_identifier, &network_user_identifier, sizeof(s_player_identifier))==0");
 
@@ -981,9 +997,9 @@ void user_interface_controller_set_xbox_live_account(e_controller_index controll
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
-	match_assert(THIS_FILE, 1208, account!=NULL);
-	match_assert(THIS_FILE, 1209, ONLINE_USER_VALID(*account));
-	match_vassert(THIS_FILE, 1211, TEST_BIT(controller->flags, _user_interface_controller_profile_valid_bit), "player profile must be chosen prior to selecting gamertag");
+	match_assert(THIS_FILE, 1171, account!=NULL);
+	match_assert(THIS_FILE, 1172, ONLINE_USER_VALID(*account));
+	match_vassert(THIS_FILE, 1174, TEST_BIT(controller->flags, _user_interface_controller_profile_valid_bit), "player profile must be chosen prior to selecting gamertag");
 
 	bool is_guest = online_xuid_is_guest_account(online_user_get_xuid(account));
 
@@ -1028,9 +1044,13 @@ bool user_interface_controller_clan_search_in_progress(e_controller_index contro
 bool user_interface_controller_get_xbox_live_clan(e_controller_index controller_index, s_online_clan *clan)
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
+#ifdef _XBOX
 	bool has_clan = controller->clan.xuid.userid != 0;
+#else
+	bool has_clan = false;
+#endif
 
-	match_assert(THIS_FILE, 1273, clan!=NULL);
+	match_assert(THIS_FILE, 1236, clan!=NULL);
 
 	if (has_clan)
 	{
@@ -1047,7 +1067,11 @@ bool user_interface_controller_get_xbox_live_clan(e_controller_index controller_
 bool user_interface_controller_get_xbox_live_clan_member_data(e_controller_index controller_index, s_clan_member *member_data)
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
+#ifdef _XBOX
 	bool has_clan = controller->clan.xuid.userid != 0;
+#else
+	bool has_clan = false;
+#endif
 
 	match_assert(THIS_FILE, 1257, member_data!=NULL);
 
@@ -1102,7 +1126,7 @@ void user_interface_controller_set_last_used_gamertag(e_controller_index control
 
 void user_interface_controller_get_last_used_gamertag(e_controller_index controller_index, char gamertag[XONLINE_GAMERTAG_SIZE])
 {
-	match_assert(THIS_FILE, 1355, gamertag!=NULL);
+	match_assert(THIS_FILE, 1318, gamertag!=NULL);
 
 	gamertag[0] = '\0';
 
@@ -1513,8 +1537,8 @@ e_map_id user_interface_controller_get_last_campaign_level(e_controller_index co
 
 void user_interface_controller_get_highest_completed_solo_level(e_controller_index controller_index, e_map_id *out_map_id, e_campaign_difficulty_level *out_difficulty)
 {
-	match_assert(THIS_FILE, 1886, out_map_id);
-	match_assert(THIS_FILE, 1887, out_difficulty);
+	match_assert(THIS_FILE, 1849, out_map_id);
+	match_assert(THIS_FILE, 1850, out_difficulty);
 
 	s_player_profile profile;
 	long profile_index;
@@ -1637,7 +1661,7 @@ void user_interface_controller_sign_in(e_controller_index controller_index, bool
 	}
 	else
 	{
-		match_assert(THIS_FILE, 2023, !user_interface_controller_is_player_profile_valid(controller_index));
+		match_assert(THIS_FILE, 1986, !user_interface_controller_is_player_profile_valid(controller_index));
 
 		c_screen_widget *(*load_function)(c_screen_widget_setup_parameters *) =
 			offer_gamertag_signin ?
@@ -1645,7 +1669,7 @@ void user_interface_controller_sign_in(e_controller_index controller_index, bool
 				&c_screen_single_player_profile_select::load_without_gamertag_offer;
 		c_screen_widget *screen = load_console_dialog((short)FLAG(controller_index), load_function);
 
-		match_assert(THIS_FILE, 2031, screen!=NULL);
+		match_assert(THIS_FILE, 1994, screen!=NULL);
 	}
 }
 
@@ -1720,6 +1744,7 @@ bool user_interface_controller_voice_allowed(e_controller_index controller_index
 
 	match_assert(THIS_FILE, 2089, IN_RANGE(controller_index, 0, k_number_of_controllers-1));
 
+#ifdef _XBOX
 	_XONLINE_USER *user = NULL;
 
 	if (user_interface_is_active_mode_system_link())
@@ -1736,6 +1761,7 @@ bool user_interface_controller_voice_allowed(e_controller_index controller_index
 			!online_xuid_is_guest(online_user_get_xuid(user)) &&
 			!((bool)TEST_MASK(user->xuid.user_flags, XONLINE_USER_VOICE_NOT_ALLOWED));
 	}
+#endif
 
 	return allowed;
 }
@@ -1768,6 +1794,7 @@ void user_interface_controller_initiate_search_for_clan(e_controller_index contr
 
 static void event_manager_update(unsigned long now)
 {
+#ifdef _XBOX
 	for (e_controller_index controller_index = first_controller();
 		controller_index != k_no_controller;
 		controller_index = next_controller(controller_index))
@@ -1898,6 +1925,54 @@ static void event_manager_update(unsigned long now)
 			break;
 		}
 	}
+#else
+	/* the keyboard stands in for a gamepad */
+	if (g_simulated_controller_index >= 0 && g_simulated_controller_index < k_number_of_controllers)
+	{
+		e_controller_index controller_index = (e_controller_index)g_simulated_controller_index;
+		point2d vector;
+
+		vector.x = (input_key_frames_down(_key_right_arrow) > 0) - (input_key_frames_down(_key_left_arrow) > 0);
+		vector.y = -(input_key_frames_down(_key_down_arrow) > 0) + (input_key_frames_down(_key_up_arrow) > 0);
+
+		if (vector.x != 0 || vector.y != 0)
+		{
+			vector.x *= SHORT_MAX;
+			vector.y *= SHORT_MAX;
+			event_manager_tab(controller_index, &vector, now, _controller_component_stick_left_thumb);
+		}
+
+		if (input_key_frames_down(_key_a) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_a);
+		}
+
+		if (input_key_frames_down(_key_b) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_b);
+		}
+
+		if (input_key_frames_down(_key_x) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_x);
+		}
+
+		if (input_key_frames_down(_key_y) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_y);
+		}
+
+		if (input_key_frames_down(_key_return) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_start);
+		}
+
+		if (input_key_frames_down(_key_f6) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_back);
+		}
+	}
+#endif
 }
 
 inline bool dpad_button_tabbed(byte button_frames, unsigned short button_msec)
@@ -2012,7 +2087,7 @@ static void event_manager_button_pressed(e_controller_index controller_index, by
 		event.component = _controller_component_button_right_thumb;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 2383);
+		match_unreachable(THIS_FILE, 2403);
 		break;
 	}
 
@@ -2208,6 +2283,7 @@ static void user_interface_controller_update_online_status(e_controller_index co
 	if (!is_guest && online_connection_established())
 	{
 		s_user_interface_controller *controller = user_interface_controller_get(controller_index);
+#ifdef _XBOX
 		s_transport_secure_identifier const *current_gateway = user_interface_game_settings_get_session_gateway();
 		unsigned long status_flags = controller->player_profile.appear_offline ? 0 : XONLINE_FRIENDSTATE_FLAG_ONLINE;
 
@@ -2251,6 +2327,7 @@ static void user_interface_controller_update_online_status(e_controller_index co
 			controller->online_presence_flags = status_flags;
 			controller->online_status_dirty = true;
 		}
+#endif
 
 		if (controller->online_status_dirty)
 		{
@@ -2390,7 +2467,7 @@ static bool controller_removed_update_callback(c_screen_error_dialog *dialog, e_
 				controller_error = _ui_error_controller4_removed;
 				break;
 			default:
-				match_unreachable(THIS_FILE, 2875);
+				match_unreachable(THIS_FILE, 2838);
 				break;
 			}
 

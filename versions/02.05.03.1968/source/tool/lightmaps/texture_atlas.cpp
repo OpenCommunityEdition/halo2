@@ -1776,9 +1776,9 @@ void c_texture_atlas::write_to_tag(geometry_section const *section, structure_li
 			match_assert(THIS_FILE, 2360, last_solid_triangle_index+1==intermediate_triangle->m_section_solid_triangle_index);
 			last_solid_triangle_index++;
 
-			raw_vertex_indices[0] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_raw_vertex_index;
-			raw_vertex_indices[1] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_raw_vertex_index;
-			raw_vertex_indices[2] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[2]].m_raw_vertex_index;
+			raw_vertex_indices[0] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_section_vertex_index;
+			raw_vertex_indices[1] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_section_vertex_index;
+			raw_vertex_indices[2] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[2]].m_section_vertex_index;
 
 			for (index = 0; index < 3; index++)
 			{

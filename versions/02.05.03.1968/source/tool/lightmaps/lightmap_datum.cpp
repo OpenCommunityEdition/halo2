@@ -432,8 +432,8 @@ static c_texture_atlas *build_atlas(c_parameterized_geometry *parameterized_geom
 						chart_triangle.m_vertex_indices[i] = chart_vertex_indices[vertex_index];
 					}
 					chart_triangle.m_parameterized_triangle_index = parameterized_triangle_index;
-					chart_triangle.unknown_04 = triangle->m_strip_index;
-					chart_triangle.m_section_solid_triangle_index = triangle->m_solid_triangle_index;
+					chart_triangle.m_strip_index = triangle->m_strip_index;
+					chart_triangle.m_section_solid_triangle_index = triangle->m_section_solid_triangle_index;
 					chart_triangle.m_plane = triangle->m_plane;
 					chart.m_triangles.push_back(chart_triangle);
 					chart.m_flattened_triangle_indices[parameterized_triangle_index] = chart_triangle_index;

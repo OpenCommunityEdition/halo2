@@ -24,10 +24,6 @@
 
 struct s_add_part_data
 {
-	s_add_part_data(void)
-	{
-	}
-
 	tag_block const *raw_vertices;
 	real_vector2d bitmap_size;
 	long material_index;
@@ -43,6 +39,11 @@ struct s_add_part_data
 };
 
 /* ---------- code */
+
+static bool geometry_part_is_solid(geometry_part const *part)
+{
+	return part->type == _geometry_part_type_opaque_shadow_casting || part->type == _geometry_part_type_opaque_non_shadowing;
+}
 
 static void material_get_bitmap_size(geometry_material const *material, real_vector2d *size)
 {
@@ -376,7 +377,7 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 		long material_index = part->material_index;
 		geometry_material const *material = TAG_BLOCK_GET_ELEMENT(m_materials, material_index, geometry_material const);
 
-		if (part->type == _geometry_part_type_opaque_shadow_casting || part->type == _geometry_part_type_opaque_non_shadowing)
+		if (geometry_part_is_solid(part))
 		{
 			s_add_part_data data;
 			word const *strip_indices = TAG_BLOCK_GET_ELEMENT(&section->strip_indices, part->strip_start_index, word const);
@@ -387,24 +388,28 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			match_assert(THIS_FILE, 463, section->raw_vertices.count>0);
 
 			data.vertex_indices.resize(section->raw_vertices.count, NONE);
-			data.raw_vertices = &section->raw_vertices;
-			data.bitmap_size = bitmap_size;
 			data.material_index = material_index;
 			data.part_index = part_index;
+			data.raw_vertices = &section->raw_vertices;
+			data.bitmap_size = bitmap_size;
 			data.section_index = section_index;
 			data.solid_triangle_count = solid_triangle_count;
 			result = result || part->strip_length > 0;
 
 			for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
 			{
-				add_vertex(&data, strip_indices[strip_index]);
+				long vertex_index = strip_indices[strip_index];
+
+				add_vertex(&data, vertex_index);
 				if (strip_index >= 2)
 				{
-					if (strip_indices[strip_index - 2] != strip_indices[strip_index - 1] && strip_indices[strip_index - 1] != strip_indices[strip_index] && strip_indices[strip_index] != strip_indices[strip_index - 2])
+					word const *triangle_indices = &strip_indices[strip_index - 2];
+
+					if (triangle_indices[0] != triangle_indices[1] && triangle_indices[1] != triangle_indices[2] && triangle_indices[2] != triangle_indices[0])
 					{
 						bool flip = (strip_index & 1) != 0;
 
-						add_triangle(&data, strip_index, flip ? strip_indices[strip_index - 1] : strip_indices[strip_index - 2], flip ? strip_indices[strip_index - 2] : strip_indices[strip_index - 1], strip_indices[strip_index]);
+						add_triangle(&data, strip_index, flip ? triangle_indices[1] : triangle_indices[0], flip ? triangle_indices[0] : triangle_indices[1], triangle_indices[2]);
 					}
 				}
 			}
@@ -544,6 +549,9 @@ void c_lightmap_intermediate_geometry::get_triangle_neighbors(long triangle_inde
 		long edge_designator = triangle->m_edge_designators[side_index];
 		match_assert(THIS_FILE, 751, edge_designator!=NONE);
 
-		neighbor_indices[side_index] = other_triangle_index_from_edge(TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator), triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator));
+		long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
+		bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator);
+
+		neighbor_indices[side_index] = other_triangle_index_from_edge(edge_index, triangle_index, edge_side);
 	}
 }

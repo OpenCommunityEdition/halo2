@@ -64,7 +64,10 @@ public:
 		m_triangle_designators[1] = NONE;
 		m_shared_edge_index = NONE;
 		m_triangle_index_count = 0;
-		memset(m_triangle_indices, NONE, sizeof(m_triangle_indices));
+		for (long triangle_num = 0; triangle_num < k_maximum_triangles_per_edge; triangle_num++)
+		{
+			m_triangle_indices[triangle_num] = NONE;
+		}
 	}
 
 	void add_triangle_index(long triangle_index)

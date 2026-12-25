@@ -103,9 +103,9 @@ static char blip_type_get(long user_index, long object_index);
 static bool should_track_object(long object_index);
 static bool should_draw_object(long object_index);
 static void update_motion_sensor(long user_index);
-static void tiny_point2d_set(tiny_point2d *tiny_position, real_point2d const *position);
+static void tiny_point2d_set(tiny_point2d *tiny_position, real_point2d *position);
 static void render_motion_sensor(long user_index, bool in_multiplayer, point2d const *reference);
-static void tiny_point2d_get(tiny_point2d const *tiny_position, real_point2d *position);
+static void tiny_point2d_get(tiny_point2d *tiny_position, real_point2d *position);
 static void render_blip(motion_sensor_datum *sensor_datum, char blip_type, char blip_size_type, real_point2d const *point, real relative_scale, real fade, real radius);
 static void blip_begin(short num_blips, real_point2d const *reference, bool in_multiplayer, long user_index);
 static real blip_size_get(char size_type);
@@ -608,7 +608,7 @@ static void update_motion_sensor(long user_index)
 	return;
 }
 
-static void tiny_point2d_set(tiny_point2d *tiny_position, real_point2d const *position)
+static void tiny_point2d_set(tiny_point2d *tiny_position, real_point2d *position)
 {
 	match_assert(THIS_FILE, 202, fabs(position->x) < hud_globals->defaults.motion_sensor_range);
 	match_assert(THIS_FILE, 203, fabs(position->y) < hud_globals->defaults.motion_sensor_range);
@@ -677,7 +677,7 @@ static void render_motion_sensor(long user_index, bool in_multiplayer, point2d c
 	return;
 }
 
-static void tiny_point2d_get(tiny_point2d const *tiny_position, real_point2d *position)
+static void tiny_point2d_get(tiny_point2d *tiny_position, real_point2d *position)
 {
 	position->x = tiny_position->x * hud_globals->defaults.motion_sensor_range / 127.0f;
 	position->y = tiny_position->y * hud_globals->defaults.motion_sensor_range / 127.0f;

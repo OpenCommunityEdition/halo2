@@ -24,10 +24,10 @@
 
 static detail_object_runtime_data *get_player_view_datum(long player_view_index);
 static real calculate_world_from_cell_index_and_offset(real cell, real offset);
-static detail_object_cell_definition *get_lower_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord const *key);
-static bool key_compare_cells_lower_bound(detail_object_cell_coord const *key, detail_object_cell_definition const *cell);
-static detail_object_cell_definition *get_upper_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord const *key);
-static bool key_compare_cells_upper_bound(detail_object_cell_coord const *key, detail_object_cell_definition const *cell);
+static detail_object_cell_definition *get_lower_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord *key);
+static bool key_compare_cells_lower_bound(detail_object_cell_coord *key, detail_object_cell_definition *cell);
+static detail_object_cell_definition *get_upper_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord *key);
+static bool key_compare_cells_upper_bound(detail_object_cell_coord *key, detail_object_cell_definition *cell);
 
 /* ---------- globals */
 
@@ -302,7 +302,7 @@ static real calculate_world_from_cell_index_and_offset(real cell, real offset)
 	return (offset / DETAIL_OBJECT_CELL_GRANULARITY + cell) * DETAIL_OBJECT_CELL_SIZE;
 }
 
-static detail_object_cell_definition *get_lower_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord const *key)
+static detail_object_cell_definition *get_lower_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord *key)
 {
 	long length = end - begin;
 
@@ -325,13 +325,13 @@ static detail_object_cell_definition *get_lower_bound_cell(detail_object_cell_de
 	return begin;
 }
 
-static bool key_compare_cells_lower_bound(detail_object_cell_coord const *key, detail_object_cell_definition const *cell)
+static bool key_compare_cells_lower_bound(detail_object_cell_coord *key, detail_object_cell_definition *cell)
 {
 	return cell->cell_x < key->x ||
 		cell->cell_x == key->x && (cell->cell_y < key->y || cell->cell_y == key->y && cell->cell_z < key->z);
 }
 
-static detail_object_cell_definition *get_upper_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord const *key)
+static detail_object_cell_definition *get_upper_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord *key)
 {
 	long length = end - begin;
 
@@ -354,7 +354,7 @@ static detail_object_cell_definition *get_upper_bound_cell(detail_object_cell_de
 	return begin;
 }
 
-static bool key_compare_cells_upper_bound(detail_object_cell_coord const *key, detail_object_cell_definition const *cell)
+static bool key_compare_cells_upper_bound(detail_object_cell_coord *key, detail_object_cell_definition *cell)
 {
 	return cell->cell_x > key->x ||
 		cell->cell_x == key->x && (cell->cell_y > key->y || cell->cell_y == key->y && cell->cell_z > key->z);

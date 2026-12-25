@@ -80,7 +80,7 @@ struct scenario_global_data
 
 static void scenario_invalidate_internal(void);
 static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bool unload_old_structure_bsp);
-static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color const *desired, real maximum_speed);
+static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color *desired, real maximum_speed);
 static bool scenario_lightmap_is_valid(void);
 #ifdef _XBOX
 static void scenario_tags_fixup(void);
@@ -1097,7 +1097,7 @@ short global_structure_bsp_index_get(void)
 	return global_structure_bsp_index;
 }
 
-static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color const *desired, real maximum_speed)
+static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color *desired, real maximum_speed)
 {
 	interpolate_scalar(&current->red, desired->red, maximum_speed);
 	interpolate_scalar(&current->green, desired->green, maximum_speed);

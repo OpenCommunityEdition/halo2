@@ -79,7 +79,7 @@ static long game_sound_impulse_new_internal(long definition_index, sound_source 
 static void update_potentially_audible_looping_sound(long looping_sound_index, location const *location);
 static void update_object_impulse_sound(long object_index, sound_attachment_data const *attachment_data, long definition_index, long pitch_range_index, sound_permutation const *permutation, real playing_time);
 static void compute_combined_pas(void);
-static bool location_potentially_audible(location const *location);
+static byte location_potentially_audible(location *location);
 static long scripted_looping_sound_get_sound_index(long definition_index);
 static void scripted_looping_sound_reset_internal(long definition_index, long sound_index);
 static void scripted_looping_sound_stop_internal(long definition_index, unsigned char fixed_fadeout);
@@ -831,7 +831,7 @@ static void compute_combined_pas(void)
 	}
 }
 
-static bool location_potentially_audible(location const *location)
+static byte location_potentially_audible(location *location)
 {
 	match_assert(THIS_FILE, 1062, location->cluster_index>=NONE && location->cluster_index<global_structure_bsp_get()->clusters.count);
 

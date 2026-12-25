@@ -81,9 +81,9 @@ static bool network_game_client_channel_going_stale(network_game_client *client)
 static void network_game_client_channel_get_remote_address(network_game_client *client, transport_address *address);
 static bool network_game_client_channel_open(network_game_client *client, transport_address const *address);
 static void network_game_client_channel_close(network_game_client *client);
-static void network_game_client_channel_send_unreliable(network_game_client *client, message_header *message, transport_address *address);
+static void network_game_client_channel_send_unreliable(network_game_client *client, message_header *message, transport_address const *address);
 static void network_game_client_channel_send_reliable(network_game_client *client, message_header *message);
-static bool network_game_client_channel_read(network_game_client *client, message_header *message, long buffer_size, word *message_size, transport_address *source_address);
+static bool network_game_client_channel_read(network_game_client *client, message_header *message, word buffer_size, word *message_size, transport_address *source_address);
 static bool network_game_client_channel_idle(network_game_client *client, long timeout_type);
 
 /* ---------- globals */
@@ -1825,7 +1825,7 @@ static void network_game_client_channel_close(network_game_client *client)
 	}
 }
 
-static void network_game_client_channel_send_unreliable(network_game_client *client, message_header *message, transport_address *address)
+static void network_game_client_channel_send_unreliable(network_game_client *client, message_header *message, transport_address const *address)
 {
 	c_network_message_gateway *message_gateway = network_message_gateway_get();
 	s_network_message_raw_data raw_message;
@@ -1910,7 +1910,7 @@ static void network_game_client_channel_send_reliable(network_game_client *clien
 	}
 }
 
-static bool network_game_client_channel_read(network_game_client *client, message_header *message, long buffer_size, word *message_size, transport_address *source_address)
+static bool network_game_client_channel_read(network_game_client *client, message_header *message, word buffer_size, word *message_size, transport_address *source_address)
 {
 	return false;
 }

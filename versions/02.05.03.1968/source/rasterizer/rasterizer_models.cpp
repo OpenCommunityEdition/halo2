@@ -73,7 +73,7 @@ static void rasterizer_model_compute_functions_and_change_colors(s_render_submis
 static void rasterizer_model_compute_memory_usage(s_rendered_model_info const *info, byte const *region_section_indices, s_rasterizer_model_memory_usage *memory_usage);
 static void rasterizer_model_allocate_memory(s_rasterizer_model_memory_usage const *memory_usage, s_rasterizer_model *model);
 static bool rasterizer_model_load(s_rasterizer_model const *model);
-static void rasterizer_model_build_skinning_matrices(long skinning_matrix_count, s_rasterizer_model *model);
+static void rasterizer_model_build_skinning_matrices(long skinning_matrix_count, s_rasterizer_model const *model);
 
 /* ---------- public code */
 
@@ -478,7 +478,7 @@ static bool rasterizer_model_load(s_rasterizer_model const *model)
 	return success;
 }
 
-static void rasterizer_model_build_skinning_matrices(long skinning_matrix_count, s_rasterizer_model *model)
+static void rasterizer_model_build_skinning_matrices(long skinning_matrix_count, s_rasterizer_model const *model)
 {
 	match_assert(THIS_FILE, 689, model);
 

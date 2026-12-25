@@ -127,7 +127,7 @@ struct font_character_load_parameters
 
 /* ---------- prototypes */
 
-static void font_load(long font, char const *filename, bool blocking);
+static void font_load(internal_font_id font, char const *filename, bool blocking);
 static async_completion font_load_callback(async_task *in_task);
 static async_completion font_character_service_request(async_task *in_task);
 static font_header *font_get_header_internal(internal_font_id internal_id);
@@ -212,7 +212,7 @@ void font_initialize(void)
 			else
 			{
 				font_indices[font_table_index] = (internal_font_id)next_font_index;
-				font_load(next_font_index, name, false);
+				font_load((internal_font_id)next_font_index, name, false);
 				next_font_index++;
 			}
 
@@ -242,7 +242,7 @@ void font_dispose(void)
 	font_pixels_cache = NULL;
 }
 
-static void font_load(long font, char const *filename, bool blocking)
+static void font_load(internal_font_id font, char const *filename, bool blocking)
 {
 	match_assert(THIS_FILE, 280, font >= 0);
 	match_assert(THIS_FILE, 281, font < MAXIMUM_LOADED_FONTS);

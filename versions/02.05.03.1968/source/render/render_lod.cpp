@@ -133,7 +133,7 @@ static long render_lod_get_rendered_model_index_from_storage(s_rendered_model_st
 static inline long rendered_model_new(long flags);
 static inline void rendered_model_delete(long rendered_model_index);
 static s_rendered_model *render_lod_get_rendered_model(long rendered_model_index);
-static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_render_submission_parameters const *parameters, long existing_rendered_model_index);
+static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_render_submission_parameters *parameters, long existing_rendered_model_index);
 static long render_lod_visible_models_iterate(long scene_type, void (*iterator)(long, long));
 static long render_lod_visible_lit_models_iterate(long scene_type, void (*iterator)(long, long));
 static long render_lod_shadow_casting_models_iterate(long scene_type, void (*iterator)(long, long));
@@ -1105,7 +1105,7 @@ static s_rendered_model *render_lod_get_rendered_model(long rendered_model_index
 	return &render_lod_globals.rendered_models[rendered_model_index];
 }
 
-static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_render_submission_parameters const *parameters, long existing_rendered_model_index)
+static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_render_submission_parameters *parameters, long existing_rendered_model_index)
 {
 	bool result = true;
 	long rendered_model_index = NONE;

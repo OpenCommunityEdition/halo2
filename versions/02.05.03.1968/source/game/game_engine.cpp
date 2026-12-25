@@ -119,8 +119,8 @@ static void netgame_flag_verify_team_range(short type, short min, short max, cha
 static void netgame_verify_spawn_points(short game_type, short team, short count, char *string);
 static void netgame_verify_equipment(short game_type, char *string);
 static void game_engine_rasterize_in_game_score(long player_index, real alpha);
-static void game_engine_generate_title_string(long player_index, wchar_t *title_string);
-static void rasterize_in_game_score_draw_line(wchar_t const *text, bool hilite, real_argb_color *color, long line);
+static void game_engine_generate_title_string(long player_index, wchar_t *const title_string);
+static void rasterize_in_game_score_draw_line(wchar_t const *text, bool hilite, real_argb_color *color, int line);
 static bool test_any_gamepad_button(long button_index);
 static void game_engine_predict_resources(void);
 
@@ -4605,7 +4605,7 @@ static void game_engine_rasterize_in_game_score(long player_index, real alpha)
 	}
 }
 
-static void game_engine_generate_title_string(long player_index, wchar_t *title_string)
+static void game_engine_generate_title_string(long player_index, wchar_t *const title_string)
 {
 	wchar_t const *lives_remaining_string = L"";
 	wchar_t n_limited_lives_string[128];
@@ -4728,7 +4728,7 @@ static void game_engine_generate_title_string(long player_index, wchar_t *title_
 	}
 }
 
-static void rasterize_in_game_score_draw_line(wchar_t const *text, bool hilite, real_argb_color *color, long line)
+static void rasterize_in_game_score_draw_line(wchar_t const *text, bool hilite, real_argb_color *color, int line)
 {
 	rectangle2d bounds = render.camera.window_bounds;
 	bool split_screen = render_globals.player_window_count > 1;

@@ -90,12 +90,12 @@ static void network_game_server_client_channel_delete(network_game_server *serve
 static void network_game_server_client_channel_get_remote_address(network_game_server *server, network_client_machine *client_machine, transport_address *address);
 static bool network_game_server_client_channel_idle(network_game_server *server, network_client_machine *client_machine);
 static bool network_game_server_client_channel_send_reliable(network_game_server *server, network_client_machine *client_machine, message_header *message);
-static bool network_game_server_client_channel_read(network_game_server *server, network_client_machine *client_machine, message_header *message_buffer, long message_buffer_size, long *message_size);
+static bool network_game_server_client_channel_read(network_game_server *server, network_client_machine *client_machine, message_header *message_buffer, word message_buffer_size, word *message_size);
 static bool network_game_server_out_of_band_channel_create(network_game_server *server);
 static void network_game_server_out_of_band_channel_delete(network_game_server *server);
 static bool network_game_server_out_of_band_channel_idle(network_game_server *server);
 static bool network_game_server_out_of_band_channel_send_unreliable(network_game_server *server, transport_address const *address, message_header *message);
-static bool network_game_server_out_of_band_channel_read(network_game_server *server, message_header *message_buffer, long message_buffer_size, long *message_size, transport_address *address);
+static bool network_game_server_out_of_band_channel_read(network_game_server *server, message_header *message_buffer, word message_buffer_size, word *message_size, transport_address *address);
 
 /* ---------- globals */
 
@@ -1796,7 +1796,7 @@ static bool network_game_server_handle_public_endpoint(network_game_server *serv
 	message_header *message = (message_header *)datagram_buffer;
 	bool success = true;
 	transport_address source_address;
-	long datagram_size;
+	word datagram_size;
 
 	match_assert(THIS_FILE, 2151, server);
 
@@ -1847,7 +1847,7 @@ static bool network_game_server_handle_client_machines(network_game_server *serv
 			{
 				byte message_buffer[MAXIMUM_CLIENT_MESSAGE_SIZE];
 				message_header *message = (message_header *)message_buffer;
-				long message_size;
+				word message_size;
 
 				while (network_game_server_client_channel_read(server, client_machine, message, sizeof(message_buffer), &message_size))
 				{
@@ -2398,7 +2398,7 @@ static bool network_game_server_client_channel_send_reliable(network_game_server
 	return success;
 }
 
-static bool network_game_server_client_channel_read(network_game_server *server, network_client_machine *client_machine, message_header *message_buffer, long message_buffer_size, long *message_size)
+static bool network_game_server_client_channel_read(network_game_server *server, network_client_machine *client_machine, message_header *message_buffer, word message_buffer_size, word *message_size)
 {
 	return false;
 }
@@ -2440,7 +2440,7 @@ static bool network_game_server_out_of_band_channel_send_unreliable(network_game
 	return success;
 }
 
-static bool network_game_server_out_of_band_channel_read(network_game_server *server, message_header *message_buffer, long message_buffer_size, long *message_size, transport_address *address)
+static bool network_game_server_out_of_band_channel_read(network_game_server *server, message_header *message_buffer, word message_buffer_size, word *message_size, transport_address *address)
 {
 	return false;
 }

@@ -88,7 +88,7 @@ static bool network_client_unreliable_connection_read(network_connection *connec
 static bool network_connection_idle_server_reliable_endpoint(server_network_connection *connection, network_connection **new_client_connection);
 static network_connection *network_connection_create_client_from_endpoint(transport_endpoint *reliable_endpoint);
 static bool network_connection_idle_client_reliable_endpoint(network_connection *connection);
-static void network_connection_log_traffic_event(network_connection *connection, long event, long amount);
+static void network_connection_log_traffic_event(network_connection *connection, int event, int amount);
 
 /* ---------- globals */
 
@@ -1025,7 +1025,7 @@ static bool network_connection_idle_client_reliable_endpoint(network_connection 
 	return success;
 }
 
-static void network_connection_log_traffic_event(network_connection *connection, long event, long amount)
+static void network_connection_log_traffic_event(network_connection *connection, int event, int amount)
 {
 	match_assert(THIS_FILE, 1154, connection);
 

@@ -113,7 +113,7 @@ static void game_state_recent_backup_upload_completion_callback(void *user_data)
 static void game_state_old_backup_upload_completion_callback(void *user_data);
 static void game_state_backups_set_upload_complete(bool complete);
 #endif
-static bool game_state_header_valid(game_state_header const *current_header, game_state_header const *file_header);
+static byte game_state_header_valid(game_state_header const *current_header, game_state_header *file_header);
 static bool game_state_write_core(char const *name, void *buffer, unsigned long buffer_size);
 static void game_state_get_core_file_reference(char const *core_name, file_reference *file);
 static bool game_state_read_core(char const *name, void *buffer, unsigned long buffer_size);
@@ -682,7 +682,7 @@ bool game_state_backups_upload_complete(void)
 }
 #endif
 
-static bool game_state_header_valid(game_state_header const *current_header, game_state_header const *file_header)
+static byte game_state_header_valid(game_state_header const *current_header, game_state_header *file_header)
 {
 	bool valid = false;
 

@@ -115,7 +115,7 @@ static void ai_debug_render_surface(structure_bsp const *structure_bsp, long sur
 static void ai_debug_highlight_unit(long unit_index, bool render_exclusive, real_argb_color const *color);
 static void ai_debug_render_paths_failed(void);
 static void ai_debug_render_path_storage(path_debug_storage *path);
-static void ai_debug_render_path_line(real_point3d const *start_point, short step_count, path_step const *steps, real_argb_color const *color);
+static void ai_debug_render_path_line(real_point3d const *start_point, short step_count, path_step *steps, real_argb_color const *color);
 static void ai_debug_render_path_nodes(path_state *path_state, bool bsp_access_allowed, bool render_all_nodes, bool render_polygons, bool render_costs, bool render_closest);
 static void ai_debug_render_sector(pathfinding_data const *pf_data, long sector_index, real offset, real_argb_color const *color);
 static void ai_debug_render_path_node(pathfinding_data const *pf_data, bool bsp_access_allowed, path_state const *state, path_node const *node, path_node const *child_node, real_point3d const *child_point, real_argb_color const *path_color, real_argb_color const *polygon_color, real_argb_color const *cost_color, real_argb_color const *attractor_distance_color, real_argb_color const *attractor_weight_color, real_argb_color const *closest_color);
@@ -2888,7 +2888,7 @@ static void ai_debug_render_path_storage(path_debug_storage *path)
 	}
 }
 
-static void ai_debug_render_path_line(real_point3d const *start_point, short step_count, path_step const *steps, real_argb_color const *color)
+static void ai_debug_render_path_line(real_point3d const *start_point, short step_count, path_step *steps, real_argb_color const *color)
 {
 	short index;
 

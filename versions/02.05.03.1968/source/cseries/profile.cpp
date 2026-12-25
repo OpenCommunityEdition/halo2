@@ -139,7 +139,7 @@ static void profile_timesection_begin(profile_timesection *timesection, __int64 
 static void profile_timesection_end(profile_timesection *timesection, __int64 time, bool count);
 static int __cdecl compare_profile_sections(void const *a, void const *b);
 static void profile_reset_immediate(void);
-static void profile_set_mode_immediate(e_profile_mode mode);
+static void profile_set_mode_immediate(long mode);
 static void profile_calibrate(void);
 static void profile_interval_begin(void);
 static void profile_interval_end(void);
@@ -880,11 +880,11 @@ static void profile_reset_immediate(void)
 	profile_globals.enabled = true;
 }
 
-static void profile_set_mode_immediate(e_profile_mode mode)
+static void profile_set_mode_immediate(long mode)
 {
 	if (mode >= 0 && mode < k_profile_mode_count)
 	{
-		profile_globals.current_profile_mode = mode;
+		profile_globals.current_profile_mode = (e_profile_mode)mode;
 		profile_globals.cpu_profile_enabled = false;
 		profile_globals.attribution_system = NONE;
 		profile_globals.attribution_subsystem_count = 0;

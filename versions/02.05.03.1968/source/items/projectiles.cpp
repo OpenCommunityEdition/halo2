@@ -59,7 +59,7 @@ enum
 
 static void projectile_set_action(long projectile_index, short action);
 static void projectile_collision(long projectile_index, collision_result *collision, real_point3d *new_position, real_vector3d *new_velocity, real time_left);
-static void projectile_effect_new(long projectile_index, long definition_index, collision_result const *collision, real_point3d const *points, real_vector3d const *vectors, real scale_a, real scale_b);
+static void projectile_effect_new(long projectile_index, long definition_index, collision_result *collision, real_point3d *points, real_vector3d *vectors, real scale_a, real scale_b);
 static void projectile_adjust_for_angular_velocity_change(long object_index);
 static void projectile_calculate_deceleration(long projectile_index);
 static real projectile_calculate_deceleration_from_distances(projectile_definition *projectile_definition, real minimum_distance, real maximum_distance);
@@ -1215,7 +1215,7 @@ static void projectile_collision(long projectile_index, collision_result *collis
 	profile_exit(profile_section_projectile_collision);
 }
 
-static void projectile_effect_new(long projectile_index, long definition_index, collision_result const *collision, real_point3d const *points, real_vector3d const *vectors, real scale_a, real scale_b)
+static void projectile_effect_new(long projectile_index, long definition_index, collision_result *collision, real_point3d *points, real_vector3d *vectors, real scale_a, real scale_b)
 {
 	if (collision->type == _collision_result_object)
 	{

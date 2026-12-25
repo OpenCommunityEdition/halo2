@@ -86,7 +86,7 @@ static void race_engine_player_killed_player(long killing_player_index, long kil
 static bool race_engine_display_score(long player_index, long message, long message_data, wchar_t *buffer, long buffer_size);
 static void race_engine_prespawn_player_update(long player_index);
 static bool race_goal_matches_player(long player_index, long goal_index);
-static long count_bits_32(unsigned long value);
+static long count_bits_32(long value);
 static long race_engine_get_score(long player_index, get_score_type get_score_type);
 static wchar_t *race_get_score_string(long player_index, long buffer_size, wchar_t *text_buffer);
 static wchar_t *race_get_score_header_string(long buffer_size, wchar_t *text_buffer);
@@ -932,7 +932,7 @@ static bool race_goal_matches_player(long player_index, long goal_index)
 	return result;
 }
 
-static long count_bits_32(unsigned long value)
+static long count_bits_32(long value)
 {
 	long bit_count = 0;
 	long i;

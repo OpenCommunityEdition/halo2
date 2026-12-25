@@ -59,7 +59,7 @@ static bool main_game_start(long game_connection, game_options const *options, u
 static void main_game_campaign_loaded(game_options const *options);
 static void main_menu_launch_internal(long entry_point);
 static void main_menu_loaded(void);
-static void main_menu_enter(e_main_menu_entry_point entry_point);
+static void main_menu_enter(long entry_point);
 
 /* ---------- globals */
 
@@ -563,7 +563,7 @@ static void main_menu_loaded(void)
 {
 }
 
-static void main_menu_enter(e_main_menu_entry_point entry_point)
+static void main_menu_enter(long entry_point)
 {
 	user_interface_enter_game_shell(entry_point);
 }

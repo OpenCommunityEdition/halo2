@@ -24,16 +24,16 @@ enum
 
 /* ---------- macros */
 
-#define lra_block_get(pointer) ((lra_block *)(pointer) - 1)
+#define lra_block_get(pointer) ((lra_cache_block *)(pointer) - 1)
 
 /* ---------- types */
 
-struct lra_block
+struct lra_cache_block
 {
 	void *reference;
 	unsigned long signature;
 	long size;
-	lra_block *next_block;
+	lra_cache_block *next_block;
 };
 
 struct lra_cache
@@ -42,7 +42,7 @@ struct lra_cache
 	long size;
 	byte *base_address;
 	bool allocated_base_address;
-	lra_block *last_block;
+	lra_cache_block *last_block;
 	lra_new_block_proc new_block_proc;
 	lra_purge_block_proc purge_block_proc;
 	unsigned long signature;
@@ -52,9 +52,9 @@ struct lra_cache
 
 static void lra_default_new_block_proc(void *reference, void *data);
 static void lra_default_purge_block_proc(void *reference);
-static void lra_purge_block(lra_cache *cache, lra_block *block);
-static long get_cache_block_offset(lra_cache *cache, lra_block *block);
-static void verify_lra_cache_block(lra_cache *cache, lra_block *block);
+static void lra_purge_block(lra_cache *cache, lra_cache_block *block);
+static long get_cache_block_offset(lra_cache *cache, lra_cache_block *block);
+static void verify_lra_cache_block(lra_cache *cache, lra_cache_block *block);
 static void verify_lra_cache(lra_cache *cache);
 
 /* ---------- code */
@@ -125,9 +125,9 @@ void lra_flush(lra_cache *cache)
 
 	if (cache->last_block)
 	{
-		lra_block *block;
+		lra_cache_block *block;
 
-		for (block = (lra_block *)cache->base_address; block; block = block->next_block)
+		for (block = (lra_cache_block *)cache->base_address; block; block = block->next_block)
 		{
 			lra_purge_block(cache, block);
 		}
@@ -142,7 +142,7 @@ void *lra_allocate(lra_cache *cache, long size, void *reference)
 
 	verify_lra_cache(cache);
 
-	size += sizeof(lra_block);
+	size += sizeof(lra_cache_block);
 
 	if (size & 3)
 	{
@@ -151,9 +151,9 @@ void *lra_allocate(lra_cache *cache, long size, void *reference)
 
 	if (size >= 0 && size <= cache->size)
 	{
-		lra_block *previous_block = cache->last_block;
-		lra_block *next_in_use_block = previous_block ? previous_block->next_block : NULL;
-		lra_block *first_overlapping_block = NULL;
+		lra_cache_block *previous_block = cache->last_block;
+		lra_cache_block *next_in_use_block = previous_block ? previous_block->next_block : NULL;
+		lra_cache_block *first_overlapping_block = NULL;
 		short wrap_count = 0;
 
 		do
@@ -181,7 +181,7 @@ void *lra_allocate(lra_cache *cache, long size, void *reference)
 			}
 			else if (free_offset + size > cache->size)
 			{
-				next_in_use_block = (lra_block *)cache->base_address;
+				next_in_use_block = (lra_cache_block *)cache->base_address;
 				first_overlapping_block = previous_block = NULL;
 
 				if (wrap_count++)
@@ -191,15 +191,15 @@ void *lra_allocate(lra_cache *cache, long size, void *reference)
 			}
 			else
 			{
-				lra_block *purge_block;
-				lra_block *block;
+				lra_cache_block *purge_block;
+				lra_cache_block *block;
 
 				for (purge_block = first_overlapping_block; purge_block && purge_block != next_in_use_block; purge_block = purge_block->next_block)
 				{
 					lra_purge_block(cache, purge_block);
 				}
 
-				block = (lra_block *)(cache->base_address + free_offset);
+				block = (lra_cache_block *)(cache->base_address + free_offset);
 				block->signature = LRA_BLOCK_SIGNATURE;
 				block->size = size;
 				block->reference = reference;
@@ -223,7 +223,7 @@ void *lra_allocate(lra_cache *cache, long size, void *reference)
 
 void lra_free(lra_cache *cache, void *pointer)
 {
-	lra_block *block = lra_block_get(pointer);
+	lra_cache_block *block = lra_block_get(pointer);
 
 	match_assert(THIS_FILE, 280, pointer);
 
@@ -234,7 +234,7 @@ void lra_free(lra_cache *cache, void *pointer)
 
 bool lra_is_locked(lra_cache *cache, void *pointer)
 {
-	lra_block *block = lra_block_get(pointer);
+	lra_cache_block *block = lra_block_get(pointer);
 
 	match_assert(THIS_FILE, 294, pointer);
 
@@ -246,7 +246,7 @@ bool lra_is_locked(lra_cache *cache, void *pointer)
 
 void lra_lock(lra_cache *cache, void *pointer)
 {
-	lra_block *block = lra_block_get(pointer);
+	lra_cache_block *block = lra_block_get(pointer);
 
 	match_assert(THIS_FILE, 308, pointer);
 
@@ -257,7 +257,7 @@ void lra_lock(lra_cache *cache, void *pointer)
 
 void lra_unlock(lra_cache *cache, void *pointer)
 {
-	lra_block *block = lra_block_get(pointer);
+	lra_cache_block *block = lra_block_get(pointer);
 
 	match_assert(THIS_FILE, 324, pointer);
 
@@ -281,7 +281,7 @@ static void lra_default_purge_block_proc(void *reference)
 	*(void **)reference = NULL;
 }
 
-static void lra_purge_block(lra_cache *cache, lra_block *block)
+static void lra_purge_block(lra_cache *cache, lra_cache_block *block)
 {
 	if (!TEST_FLAG(block->signature, _lra_block_purged_bit))
 	{
@@ -291,14 +291,14 @@ static void lra_purge_block(lra_cache *cache, lra_block *block)
 	}
 }
 
-static long get_cache_block_offset(lra_cache *cache, lra_block *block)
+static long get_cache_block_offset(lra_cache *cache, lra_cache_block *block)
 {
 	verify_lra_cache_block(cache, block);
 
 	return (byte *)block - cache->base_address;
 }
 
-static void verify_lra_cache_block(lra_cache *cache, lra_block *block)
+static void verify_lra_cache_block(lra_cache *cache, lra_cache_block *block)
 {
 	bool valid = false;
 

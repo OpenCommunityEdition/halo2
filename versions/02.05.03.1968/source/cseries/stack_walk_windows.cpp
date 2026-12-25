@@ -108,7 +108,7 @@ static void walk_stack(unsigned long *routine_addresses, unsigned long number_of
 static bool is_valid_ebp(void);
 static unsigned long walk_up(void);
 static long find_symbol_by_name(debug_symbol_table const *symbol_table, char const *symbol_name);
-static long find_symbol_offset(unsigned long address);
+static long find_symbol_offset(void *address);
 static unsigned long offset_from_section(unsigned long map_section);
 
 /* ---------- globals */
@@ -717,7 +717,7 @@ char *symbol_name_from_address(unsigned long address, debug_symbol_table *symbol
 
 	strcpy(symbol_buffer, "<unknown>");
 
-	offset = find_symbol_offset(address);
+	offset = find_symbol_offset((void *)address);
 	map_file_address = address + offset;
 
 	if (symbol_table->number_of_symbols > 0 &&
@@ -972,7 +972,7 @@ static long find_symbol_by_name(debug_symbol_table const *symbol_table, char con
 }
 
 /* How far the code is from where the map file has it. */
-static long find_symbol_offset(unsigned long address)
+static long find_symbol_offset(void *address)
 {
 	long offset = 0;
 

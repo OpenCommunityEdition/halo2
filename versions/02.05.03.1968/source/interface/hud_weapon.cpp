@@ -90,10 +90,10 @@ struct weapon_hud_globals_definition
 /* ---------- prototypes */
 
 static void render_weapon_hud(long user_index, long hud_index, weapon_definition const *weapon_definition, weapon_interface_state const *weapon_state, short const *new_state_flags, short const *new_overlay_flags, short const *new_numbers);
-static void play_weapon_hud_sounds(long user_index, long hud_index, weapon_interface_state const *weapon_state);
+static void play_weapon_hud_sounds(long user_index, long hud_index, weapon_interface_state *weapon_state);
 static void render_grenade_hud(long user_index, long unit_index);
-static void crosshairs_draw(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state);
-static void crosshairs_update(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state);
+static void crosshairs_draw(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state *weapon_state);
+static void crosshairs_update(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state *weapon_state);
 
 /* ---------- globals */
 
@@ -674,7 +674,7 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 	return;
 }
 
-static void play_weapon_hud_sounds(long user_index, long hud_index, weapon_interface_state const *weapon_state)
+static void play_weapon_hud_sounds(long user_index, long hud_index, weapon_interface_state *weapon_state)
 {
 	if (hud_index != NONE)
 	{
@@ -911,7 +911,7 @@ bool hud_build_weapon_screen_effect(long user_index, rasterizer_screen_effect_pa
 	return result;
 }
 
-static void crosshairs_draw(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state)
+static void crosshairs_draw(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state *weapon_state)
 {
 	if (TEST_FLAG(weapon_hud_globals->script_flags, _hud_show_crosshair_bit) && hud_index != NONE)
 	{
@@ -1171,7 +1171,7 @@ static void crosshairs_draw(long user_index, long unit_index, long weapon_index,
 	return;
 }
 
-static void crosshairs_update(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state)
+static void crosshairs_update(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state *weapon_state)
 {
 	unit_datum *unit = unit_get(unit_index);
 	crosshair_hud_state *crosshair = get_crosshair_state(user_index);

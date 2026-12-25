@@ -30,7 +30,7 @@ enum
 
 /* ---------- prototypes */
 
-static void render_structure_build_geometry(long visible_cluster_count, long const *visible_cluster_indices, long const *visible_cluster_first_subcluster_indices, unsigned long const *visible_cluster_bitvector, long visible_subcluster_count, unsigned long const *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry);
+static void render_structure_build_geometry(long visible_cluster_count, long *visible_cluster_indices, long *visible_cluster_first_subcluster_indices, unsigned long *visible_cluster_bitvector, long visible_subcluster_count, unsigned long *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry);
 static long render_structure_build_material_strip(long cluster_index, long part_index, unsigned long const *section_bitvector, word *strip_indices, long max_strip_indices);
 static long append_strip_to_strip(word *strip_indices, long max_strip_indices, long index_count, bool flipped, word const *new_indices, long new_index_count);
 static void add_strip_index(word *strip_indices, long max_strip_indices, long *index_count, long index);
@@ -149,7 +149,7 @@ void render_structure_build_lit_geometry(void)
 
 /* ---------- private code */
 
-static void render_structure_build_geometry(long visible_cluster_count, long const *visible_cluster_indices, long const *visible_cluster_first_subcluster_indices, unsigned long const *visible_cluster_bitvector, long visible_subcluster_count, unsigned long const *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry)
+static void render_structure_build_geometry(long visible_cluster_count, long *visible_cluster_indices, long *visible_cluster_first_subcluster_indices, unsigned long *visible_cluster_bitvector, long visible_subcluster_count, unsigned long *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry)
 {
 	structure_bsp *structure = global_structure_bsp_get();
 	unsigned long section_visible_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_STRIP_SECTIONS_PER_CLUSTER)];

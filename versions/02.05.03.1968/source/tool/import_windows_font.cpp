@@ -153,24 +153,30 @@ static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b)
 	KERNINGPAIR const *pair0 = (KERNINGPAIR const *)a;
 	KERNINGPAIR const *pair1 = (KERNINGPAIR const *)b;
 
+	int result;
+
 	if (pair0->wFirst < pair1->wFirst)
 	{
-		return -1;
+		result = -1;
 	}
 	else if (pair0->wFirst > pair1->wFirst)
 	{
-		return 1;
+		result = 1;
 	}
 	else if (pair0->wSecond < pair1->wSecond)
 	{
-		return -1;
+		result = -1;
 	}
 	else if (pair0->wSecond > pair1->wSecond)
 	{
-		return 1;
+		result = 1;
+	}
+	else
+	{
+		result = 0;
 	}
 
-	return 0;
+	return result;
 }
 
 static bool import_font(char const *file_name)
@@ -204,7 +210,6 @@ static bool import_font(char const *file_name)
 		GLYPHSET *glyph_set = NULL;
 		long height = -MulDiv(point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
 		HFONT font = CreateFontW(height, 0, 0, 0, weight, italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, font_name);
-		long i;
 
 		if (!font)
 		{
@@ -243,7 +248,7 @@ static bool import_font(char const *file_name)
 				L"right-stick"
 			};
 
-			for (i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+			for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
 			{
 				char icon_name[256];
 				char icon_file_name[256];
@@ -619,7 +624,7 @@ static bool import_font(char const *file_name)
 						}
 					}
 
-					for (i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+					for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
 					{
 						long width = icon_bitmaps[i]->width;
 						long height = icon_bitmaps[i]->height;
@@ -685,7 +690,7 @@ static bool import_font(char const *file_name)
 						character_indices[glyphs[glyph_index].character] = glyph_index;
 					}
 
-					for (i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+					for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
 					{
 						character_indices[k_first_unicode_private_font_icon + i] = glyph_index++;
 					}
@@ -748,7 +753,7 @@ static bool import_font(char const *file_name)
 						total_unpacked_size += unpacked_pixel_count;
 					}
 
-					for (i = 0; i < NUMBER_OF_FONT_ICONS; i++, glyph_index++)
+					for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++, glyph_index++)
 					{
 						font_glyph *glyph = &glyphs[glyph_index];
 						long row;
@@ -885,7 +890,7 @@ cleanup:
 			match_free(THIS_FILE, 922, glyph_set);
 		}
 
-		for (i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+		for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
 		{
 			if (icon_bitmaps[i])
 			{

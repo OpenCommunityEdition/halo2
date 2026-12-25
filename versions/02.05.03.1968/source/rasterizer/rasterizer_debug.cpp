@@ -454,8 +454,8 @@ bool rasterizer_debug_get_cluster_vertex_position(structure_cluster const *clust
 	match_assert(THIS_FILE, 542, cluster);
 	match_assert(THIS_FILE, 543, cluster_data);
 
-	vertices = (real_point3d const *)cluster_data->section.position_vertex_buffer.base_address;
-	if (vertices && vertex_index >= 0 && vertex_index < cluster_data->section.position_vertex_buffer.count)
+	vertices = (real_point3d const *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].base_address;
+	if (vertices && vertex_index >= 0 && vertex_index < cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].count)
 	{
 		*position = vertices[vertex_index];
 		success = true;
@@ -473,7 +473,7 @@ bool rasterizer_debug_get_cluster_vertex_normal(structure_cluster const *cluster
 	match_assert(THIS_FILE, 567, cluster);
 	match_assert(THIS_FILE, 568, cluster_data);
 
-	vb = &cluster_data->section.tangent_space_vertex_buffer;
+	vb = &cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_tangent_space];
 	if (vb->type == _rasterizer_vertex_declaration_tangent_space)
 	{
 		vertex_tangent_space_uncompressed const *vertices = (vertex_tangent_space_uncompressed const *)vb->base_address;
@@ -511,7 +511,7 @@ bool rasterizer_debug_get_cluster_texture_coordinate(structure_cluster const *cl
 	match_assert(THIS_FILE, 611, cluster);
 	match_assert(THIS_FILE, 612, cluster_data);
 
-	vb = &cluster_data->section.texcoord_vertex_buffer;
+	vb = &cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_texcoord];
 	if (vb->type == _rasterizer_vertex_declaration_texcoord)
 	{
 		real_point2d const *texcoords = (real_point2d const *)vb->base_address;

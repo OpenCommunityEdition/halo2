@@ -1555,7 +1555,7 @@ void rasterizer_stencilshadow_lightmaps_model_section_draw(void)
 				texcoords= (real_point2d const *)lightmap_section_data->raw_texcoords.address;
 				incident_radiosity= (unsigned long const *)lightmap_section_data->raw_incident_radiosity.address;
 				triangle_count= lightmap_section_data->raw_indices.count / 3;
-				position_vertex_buffer= &section_data->section.position_vertex_buffer;
+				position_vertex_buffer= &section_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position];
 				vertex_positions= (real_point3d const *)position_vertex_buffer->base_address;
 
 				rasterizer_set_texture(0, _bitmap_type_2d, _bitmap_usage_multiplicative, lightmap_group->bitmap_group.index, (short)lightmap_section->bitmap_index, 0.0f);
@@ -1602,7 +1602,7 @@ void rasterizer_stencilshadow_lightmaps_model_section_draw(void)
 				long part_index;
 
 				rasterizer_submit_vertex_shader_code(_vertex_shader_lightmap);
-				rasterizer_submit_vertex_buffer(&section_data->section.position_vertex_buffer);
+				rasterizer_submit_vertex_buffer(&section_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position]);
 				rasterizer_submit_vertex_buffer(&lightmap_section_data->texcoord_vertex_buffer);
 				rasterizer_submit_vertex_buffer(&lightmap_section_data->incident_radiosity_vertex_buffer);
 				rasterizer_submit_stream_and_declaration_flush();
@@ -2030,9 +2030,9 @@ void rasterize_model_part(long shader_index, long scene_type, long level_of_deta
 		s_shader_postprocess_global_lighting_model const *postprocess_definition= TAG_BLOCK_GET_ELEMENT(&shader_definition->postprocess_definition, level_of_detail, s_shader_postprocess_global_lighting_model);
 		real pixel_ratio= 0.0f;
 
-		if (material->texture_coordinate_density != 0.0f)
+		if (material->uv_space_per_world_unit_magic_number != 0.0f)
 		{
-			pixel_ratio= model->diameter_in_pixels / material->texture_coordinate_density;
+			pixel_ratio= model->diameter_in_pixels / material->uv_space_per_world_unit_magic_number;
 		}
 
 		global_rasterizer_state.model= model;

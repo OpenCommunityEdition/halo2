@@ -235,8 +235,8 @@ static long build_material_strip(long cluster_index, long part_index, unsigned l
 	debug_strip_cluster = cluster;
 	debug_strip_cluster_data = cluster_data;
 
-	end_index = part->first_subpart_index + part->subpart_count;
-	section_index = part->first_subpart_index;
+	end_index = part->first_strip_segment_index + part->strip_segment_count;
+	section_index = part->first_strip_segment_index;
 	section_end = NONE;
 
 	while (true)
@@ -258,7 +258,7 @@ static long build_material_strip(long cluster_index, long part_index, unsigned l
 
 		word const *start_reference = TAG_BLOCK_GET_ELEMENT(&cluster_data->strip_section_end_indices, section_index, word);
 		word const *end_reference = TAG_BLOCK_GET_ELEMENT(&cluster_data->strip_section_end_indices, section_end, word);
-		bool is_first_section = section_index == part->first_subpart_index;
+		bool is_first_section = section_index == part->first_strip_segment_index;
 		long first_offset = is_first_section ? *start_reference : *start_reference - 2;
 		long last_offset = *end_reference;
 		long strip_index_count = last_offset - first_offset;
@@ -577,8 +577,8 @@ long render_structure_get_clusters(long scene_type, long maximum_cluster_count, 
 
 void structure_material_enumerate_strip_sections(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long const *section_bitvector, structure_material_strip_section_proc proc, void *user_data)
 {
-	long section_index = part->first_subpart_index;
-	long end_index = part->first_subpart_index + part->subpart_count;
+	long section_index = part->first_strip_segment_index;
+	long end_index = part->first_strip_segment_index + part->strip_segment_count;
 	long section_end = NONE;
 	geometry_shadow_info const *stencil_shadow_data = &cluster_data->shadow_info;
 
@@ -602,7 +602,7 @@ void structure_material_enumerate_strip_sections(structure_cluster const *cluste
 		word const *start_reference = TAG_BLOCK_GET_ELEMENT(&cluster_data->strip_section_end_indices, section_index, word);
 		word const *end_reference = TAG_BLOCK_GET_ELEMENT(&cluster_data->strip_section_end_indices, section_end, word);
 		long shadow_plane_index = stencil_shadow_data ? *TAG_BLOCK_GET_ELEMENT(&stencil_shadow_data->strip_section_shadow_indices, section_index, word) : 0;
-		bool is_first_section = section_index == part->first_subpart_index;
+		bool is_first_section = section_index == part->first_strip_segment_index;
 		long first_offset = is_first_section ? *start_reference : *start_reference - 2;
 		long last_offset = *end_reference;
 		long strip_index_count = last_offset - first_offset;

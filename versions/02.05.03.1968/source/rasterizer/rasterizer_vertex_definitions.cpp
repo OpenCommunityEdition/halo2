@@ -6,95 +6,9 @@
 #include "math/real_math.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 
-/* ---------- constants */
-
-enum e_rasterizer_vertex_type
-{
-	_rasterizer_vertex_type_none = 0,
-	_rasterizer_vertex_type_rigid,
-	_rasterizer_vertex_type_rigid_compressed,
-	_rasterizer_vertex_type_skinned_1_node,
-	_rasterizer_vertex_type_skinned_1_node_compressed,
-	_rasterizer_vertex_type_skinned_2_nodes,
-	_rasterizer_vertex_type_skinned_2_nodes_compressed,
-	_rasterizer_vertex_type_skinned_3_nodes,
-	_rasterizer_vertex_type_skinned_3_nodes_compressed,
-	_rasterizer_vertex_type_skinned_4_nodes,
-	_rasterizer_vertex_type_skinned_4_nodes_compressed,
-	_rasterizer_vertex_type_skinning_1_node,
-	_rasterizer_vertex_type_skinning_2_nodes,
-	_rasterizer_vertex_type_skinning_3_nodes,
-	_rasterizer_vertex_type_skinning_4_nodes,
-	_rasterizer_vertex_type_secondary_isq_select,
-	_rasterizer_vertex_type_rigid_dsq_plane,
-	_rasterizer_vertex_type_rigid_dsq_plane_compressed,
-	_rasterizer_vertex_type_skinned_1_node_dsq_plane,
-	_rasterizer_vertex_type_skinned_1_node_dsq_plane_compressed,
-	_rasterizer_vertex_type_texcoord,
-	_rasterizer_vertex_type_texcoord_compressed,
-	_rasterizer_vertex_type_tangent_space,
-	_rasterizer_vertex_type_tangent_space_compressed,
-	_rasterizer_vertex_type_anisotropic_binormal,
-	_rasterizer_vertex_type_anisotropic_binormal_compressed,
-	_rasterizer_vertex_type_texcoord_normal,
-	_rasterizer_vertex_type_texcoord_normal_compressed,
-	_rasterizer_vertex_type_texcoord_tangent_space,
-	_rasterizer_vertex_type_texcoord_tangent_space_compressed,
-
-	NUMBER_OF_RASTERIZER_VERTEX_TYPES
-};
-
-enum
-{
-	_geometry_subclassification_opaque_default = 0,
-	_geometry_subclassification_opaque_faceted,
-	_geometry_subclassification_transparent_default,
-	_geometry_subclassification_transparent_normal,
-	_geometry_subclassification_transparent_tangent_space,
-
-	NUMBER_OF_GEOMETRY_SUBCLASSIFICATIONS
-};
-
-enum
-{
-	_geometry_vertex_buffer_index_position = 0,
-	_geometry_vertex_buffer_index_texcoord,
-	_geometry_vertex_buffer_index_tangent_space,
-
-	NUMBER_OF_GEOMETRY_VERTEX_BUFFERS
-};
-
-enum
-{
-	_geometry_auxiliary_vertex_buffer_index_anisotropic_binormal = 0,
-	_geometry_auxiliary_vertex_buffer_index_secondary_texcoord,
-
-	NUMBER_OF_GEOMETRY_AUXILIARY_VERTEX_BUFFERS,
-
-	_geometry_auxiliary_vertex_buffer_index_transparent_texcoord = 0
-};
-
 /* ---------- macros */
 
 #define THIS_FILE "\\prophets\\source\\rasterizer\\rasterizer_vertex_definitions.cpp"
-
-/* ---------- types */
-
-struct geometry_vertex
-{
-	real_point3d position;
-	byte unknownc[16];
-	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	long node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	byte unknown3c[8];
-	real_point2d texcoord;
-	real_vector3d normal;
-	real_vector3d binormal;
-	real_vector3d tangent;
-	real_vector3d anisotropic_binormal;
-	real_point2d secondary_texcoord;
-	byte unknown84[64];
-};
 
 /* ---------- globals */
 
@@ -537,31 +451,31 @@ void rasterizer_vertex_write_node_indices(rasterizer_vertex_register_mapping con
 	switch (register_mapping->format)
 	{
 	case _vertex_element_type_byte1:
-		*(byte *)*data= (byte)vertex->node_indices[0];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[0];
 		*data= (byte *)*data + 1;
 		break;
 	case _vertex_element_type_byte2:
-		*(byte *)*data= (byte)vertex->node_indices[0];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[0];
 		*data= (byte *)*data + 1;
-		*(byte *)*data= (byte)vertex->node_indices[1];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[1];
 		*data= (byte *)*data + 1;
 		break;
 	case _vertex_element_type_byte3:
-		*(byte *)*data= (byte)vertex->node_indices[0];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[0];
 		*data= (byte *)*data + 1;
-		*(byte *)*data= (byte)vertex->node_indices[1];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[1];
 		*data= (byte *)*data + 1;
-		*(byte *)*data= (byte)vertex->node_indices[2];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[2];
 		*data= (byte *)*data + 1;
 		break;
 	case _vertex_element_type_byte4:
-		*(byte *)*data= (byte)vertex->node_indices[0];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[0];
 		*data= (byte *)*data + 1;
-		*(byte *)*data= (byte)vertex->node_indices[1];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[1];
 		*data= (byte *)*data + 1;
-		*(byte *)*data= (byte)vertex->node_indices[2];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[2];
 		*data= (byte *)*data + 1;
-		*(byte *)*data= (byte)vertex->node_indices[3];
+		*(byte *)*data= (byte)vertex->node_indices_NEW[3];
 		*data= (byte *)*data + 1;
 		break;
 	default:

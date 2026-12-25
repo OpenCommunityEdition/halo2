@@ -656,7 +656,7 @@ bool environment_lightmaps_begin_cluster(structure_cluster const *cluster, struc
 				if (cluster_data->section.lightmap_texcoord_vertex_buffer.count > 0)
 				{
 					rasterizer_submit_vertex_shader_code(_vertex_shader_lightmap_environment);
-					rasterizer_submit_vertex_buffer(&cluster_data->section.position_vertex_buffer);
+					rasterizer_submit_vertex_buffer(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position]);
 					rasterizer_submit_vertex_buffer(&cluster_data->section.lightmap_texcoord_vertex_buffer);
 
 					if (cluster_data->section.incident_radiosity_vertex_buffer.count > 0)
@@ -1638,9 +1638,9 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, strip->part_index, geometry_part);
 	real lod_ratio = 0.0f;
 
-	if (part->lod_mipmap_magic_number != 0.0f)
+	if (part->uv_space_per_world_unit_magic_number != 0.0f)
 	{
-		lod_ratio = built_geometry->diameter_in_pixels / part->lod_mipmap_magic_number;
+		lod_ratio = built_geometry->diameter_in_pixels / part->uv_space_per_world_unit_magic_number;
 	}
 
 	global_rasterizer_state.lightmap_bitmap_index = NONE;

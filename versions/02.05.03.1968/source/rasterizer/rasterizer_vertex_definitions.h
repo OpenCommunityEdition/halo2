@@ -115,6 +115,42 @@ enum e_rasterizer_vertex_declaration
 	NUMBER_OF_RASTERIZER_VERTEX_DECLARATIONS
 };
 
+enum e_rasterizer_vertex_type
+{
+	_rasterizer_vertex_type_none = 0,
+	_rasterizer_vertex_type_rigid,
+	_rasterizer_vertex_type_rigid_compressed,
+	_rasterizer_vertex_type_skinned_1_node,
+	_rasterizer_vertex_type_skinned_1_node_compressed,
+	_rasterizer_vertex_type_skinned_2_nodes,
+	_rasterizer_vertex_type_skinned_2_nodes_compressed,
+	_rasterizer_vertex_type_skinned_3_nodes,
+	_rasterizer_vertex_type_skinned_3_nodes_compressed,
+	_rasterizer_vertex_type_skinned_4_nodes,
+	_rasterizer_vertex_type_skinned_4_nodes_compressed,
+	_rasterizer_vertex_type_skinning_1_node,
+	_rasterizer_vertex_type_skinning_2_nodes,
+	_rasterizer_vertex_type_skinning_3_nodes,
+	_rasterizer_vertex_type_skinning_4_nodes,
+	_rasterizer_vertex_type_secondary_isq_select,
+	_rasterizer_vertex_type_rigid_dsq_plane,
+	_rasterizer_vertex_type_rigid_dsq_plane_compressed,
+	_rasterizer_vertex_type_skinned_1_node_dsq_plane,
+	_rasterizer_vertex_type_skinned_1_node_dsq_plane_compressed,
+	_rasterizer_vertex_type_texcoord,
+	_rasterizer_vertex_type_texcoord_compressed,
+	_rasterizer_vertex_type_tangent_space,
+	_rasterizer_vertex_type_tangent_space_compressed,
+	_rasterizer_vertex_type_anisotropic_binormal,
+	_rasterizer_vertex_type_anisotropic_binormal_compressed,
+	_rasterizer_vertex_type_texcoord_normal,
+	_rasterizer_vertex_type_texcoord_normal_compressed,
+	_rasterizer_vertex_type_texcoord_tangent_space,
+	_rasterizer_vertex_type_texcoord_tangent_space_compressed,
+
+	NUMBER_OF_RASTERIZER_VERTEX_TYPES
+};
+
 enum
 {
 	MAXIMUM_REGISTER_MAPPINGS_PER_VERTEX_DECLARATION = 10

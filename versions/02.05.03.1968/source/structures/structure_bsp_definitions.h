@@ -320,7 +320,7 @@ struct structure_cluster_data
 {
 	geometry_section section;
 
-	/* word: where each section of the strips ends. A part has first_subpart_index and subpart_count of them. */
+	/* word: where each section of the strips ends. A part has first_strip_segment_index and strip_segment_count of them. */
 	tag_block strip_section_end_indices;
 
 	/* structure_strip_section_reference */

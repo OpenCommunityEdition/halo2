@@ -334,7 +334,7 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 					{
 						for (vertex_index = 0; vertex_index < NUMBER_OF_VERTICES_PER_TRIANGLE; vertex_index++)
 						{
-							points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, triangle_strip_indices[vertex_order[vertex_index]], geometry_raw_vertex)->position;
+							points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, triangle_strip_indices[vertex_order[vertex_index]], geometry_vertex)->position;
 						}
 
 						triangle_is_valid = true;

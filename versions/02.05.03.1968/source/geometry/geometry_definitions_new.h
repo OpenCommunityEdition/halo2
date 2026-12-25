@@ -45,6 +45,36 @@ enum
 	MAXIMUM_NODES_PER_GEOMETRY_VERTEX = 4
 };
 
+enum
+{
+	_geometry_subclassification_opaque_default = 0,
+	_geometry_subclassification_opaque_faceted,
+	_geometry_subclassification_transparent_default,
+	_geometry_subclassification_transparent_normal,
+	_geometry_subclassification_transparent_tangent_space,
+
+	NUMBER_OF_GEOMETRY_SUBCLASSIFICATIONS
+};
+
+enum
+{
+	_geometry_vertex_buffer_index_position = 0,
+	_geometry_vertex_buffer_index_texcoord,
+	_geometry_vertex_buffer_index_tangent_space,
+
+	NUMBER_OF_GEOMETRY_VERTEX_BUFFERS
+};
+
+enum
+{
+	_geometry_auxiliary_vertex_buffer_index_anisotropic_binormal = 0,
+	_geometry_auxiliary_vertex_buffer_index_secondary_texcoord,
+
+	NUMBER_OF_GEOMETRY_AUXILIARY_VERTEX_BUFFERS,
+
+	_geometry_auxiliary_vertex_buffer_index_transparent_texcoord = 0
+};
+
 enum e_geometry_compression_flags
 {
 	_geometry_compression_position_bit = 0,
@@ -53,8 +83,39 @@ enum e_geometry_compression_flags
 	NUMBER_OF_GEOMETRY_COMPRESSION_FLAGS
 };
 
+enum
+{
+	_geometry_part_decalable_bit = 0,
+	_geometry_part_new_part_types_bit,
+	NUMBER_OF_GEOMETRY_PART_FLAGS
+};
+
+enum
+{
+	_geometry_isq_info_compressed_planes_bit = 0,
+	_geometry_isq_info_swizzled_planes_bit,
+	NUMBER_OF_GEOMETRY_ISQ_INFO_FLAGS
+};
+
+enum
+{
+	MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT = 4,
+	MAXIMUM_VERTEX_BUFFERS_PER_GEOMETRY_PART = 6,
+	MAXIMUM_PROPERTIES_PER_MATERIAL = 16,
+	MAXIMUM_MATERIALS_PER_GEOMETRY = 1024,
+	MAXIMUM_VERTICES_PER_GEOMETRY_SECTION = 16383,
+	MAXIMUM_VERTEX_BUFFERS_PER_GEOMETRY_SECTION = 512,
+	MAXIMUM_STRIP_INDICES_PER_GEOMETRY_SECTION = SHORT_MAX,
+	MAXIMUM_TRIANGLES_PER_GEOMETRY_SECTION = SHORT_MAX,
+	MAXIMUM_EXPLICIT_EDGES_PER_GEOMETRY_SECTION = SHORT_MAX,
+	MAXIMUM_PARTS_PER_GEOMETRY_SECTION = 255,
+	MAXIMUM_RIGID_POINT_GROUPS_PER_GEOMETRY_SECTION = MAXIMUM_VERTICES_PER_GEOMETRY_SECTION
+};
+
 /* ---------- forward declarations */
 
+struct structure_lightmap_section;
+struct structure_lightmap_section_data;
 union real_rgb_color;
 
 /* ---------- types */
@@ -71,7 +132,7 @@ struct geometry_material
 	tag_reference old_shader;
 	tag_reference shader;
 	tag_block properties;
-	real texture_coordinate_density;
+	real uv_space_per_world_unit_magic_number;
 };
 
 struct geometry_compression_info
@@ -93,7 +154,7 @@ struct geometry_section_info
 	word opaque_part_count;
 	byte opaque_maximum_nodes_per_vertex;
 	byte transparent_maximum_nodes_per_vertex;
-	word shadow_casting_rigid_triangle_count;
+	word shadow_casting_rigid_triangle_count_OLD;
 	word geometry_classification;
 	word geometry_compression_flags;
 
@@ -110,55 +171,64 @@ struct geometry_part
 	word type;
 	word flags;
 	short material_index;
-	word unknown06;
+	word geometry_subclassification;
 	word strip_start_index;
 	word strip_length;
-	word first_subpart_index;
-	word subpart_count;
-	byte unknown10[0x6];
+	word first_strip_segment_index;
+	word strip_segment_count;
+	word first_vertex_index;
+	word vertex_count;
+	word first_triangle_index;
 	word triangle_count;
-	byte unknown18[0x4];
-	word first_vertex_buffer_index;
-	byte unknown1e[0xA];
+	byte maximum_nodes_per_vertex;
+	byte pad19;
+	word vertex_usage_flags;
+
+	/* in the vertex buffers of the section */
+	word vertex_buffer_indices[MAXIMUM_VERTEX_BUFFERS_PER_GEOMETRY_PART];
 	byte vertex_buffer_count;
-	byte unknown29[3];
+	byte pad29[3];
+
+	/* the centroid */
 	real_point3d position;
-	byte unknown38[0x10];
-	real lod_mipmap_magic_number;
+	byte node_indices[4];
+	real node_weights[3];
+
+	real uv_space_per_world_unit_magic_number;
 };
 
-struct geometry_subpart
-{
-	word strip_start_index;
-	word strip_length;
-	word visibility_bounds_index;
-	word part_index;
-};
-
-struct geometry_visibility_bounds
+struct geometry_point
 {
 	real_point3d position;
-	real radius;
-	byte node_index;
-	byte pad[3];
+	long node_indices_OLD[MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT];
+	real node_weights[MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT];
+	long node_indices_NEW[MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT];
+	long use_new_node_indices;
+	long adjusted_compound_node_index;
 };
 
 /* What the importer has before there are vertex buffers. */
-struct geometry_raw_vertex
+struct geometry_vertex :
+	geometry_point
 {
-	real_point3d position;
-	byte unknownC[0xB8];
+	real_point2d texcoord;
+	real_vector3d normal;
+	real_vector3d binormal;
+	real_vector3d tangent;
+	real_vector3d anisotropic_binormal;
+	real_point2d secondary_texcoord;
+	byte pad84[0x40];
 };
 
 struct geometry_section
 {
-	/* geometry_raw_vertex */
+	/* geometry_vertex */
 	tag_block raw_vertices;
 
-	rasterizer_vertex_buffer position_vertex_buffer;
-	rasterizer_vertex_buffer texcoord_vertex_buffer;
-	rasterizer_vertex_buffer tangent_space_vertex_buffer;
-	rasterizer_vertex_buffer transparent_vertex_buffer;
+	/* of the opaque parts */
+	rasterizer_vertex_buffer vertex_buffers_OLD[NUMBER_OF_GEOMETRY_VERTEX_BUFFERS];
+
+	rasterizer_vertex_buffer transparent_position_vertex_buffer;
 
 	/* rasterizer_vertex_buffer: what a transparent part needs besides */
 	tag_block vertex_buffers;
@@ -177,7 +247,7 @@ struct geometry_section
 /* The points that follow one node. The points of a group without a node have their node indices and weights in the point data. */
 struct geometry_rigid_point_group
 {
-	byte node_index;
+	byte rigid_node_index;
 	byte nodes_per_point;
 	word point_count;
 };
@@ -185,53 +255,57 @@ struct geometry_rigid_point_group
 /* The positions of the opaque vertices without duplicates, for skinning in software. */
 struct geometry_point_data
 {
+	/* geometry_point */
 	tag_block raw_points;
+
 	tag_data runtime_point_data;
 
 	/* geometry_rigid_point_group */
 	tag_block rigid_point_groups;
 
-	/* word */
-	tag_block vertex_to_point_map;
+	/* word: the point of each vertex */
+	tag_block vertex_point_indices;
 };
 
 /* The planes of triangles that follow one node. The planes of a group without a node are computed after skinning. */
-struct geometry_shadow_plane_group
+struct geometry_rigid_plane_group
 {
-	byte node_index;
+	byte rigid_node_index;
 	byte part_index;
-	word plane_count;
+	word triangle_count;
 };
 
-struct geometry_shadow_edge
+struct geometry_explicit_edge
 {
 	word vertex_indices[2];
-	word plane_indices[2];
+	word triangle_indices[2];
 };
 
-enum
-{
-	_geometry_shadow_info_planes_grouped_by_four_bit = 1
-};
-
-/* What the stencil shadows of a cluster or of a section of a model are built from. */
-struct geometry_shadow_info
+/* What the stencil shadows are built from. */
+struct geometry_isq_info
 {
 	word flags;
-	word unknown02;
+	word pad;
+
+	/* real_plane3d */
 	tag_block raw_planes;
 
-	/* real_plane3d, four at a time turned into real_vector4d if the flag is set */
-	tag_data plane_data;
+	/* real_plane3d, four at a time turned into real_vector4d if the planes are swizzled */
+	tag_data runtime_plane_data;
 
-	/* geometry_shadow_plane_group */
-	tag_block plane_groups;
+	/* geometry_rigid_plane_group */
+	tag_block rigid_plane_groups;
 
-	byte unknown30[0x20];
+	byte pad30[0x20];
 
-	/* geometry_shadow_edge */
-	tag_block edges;
+	/* geometry_explicit_edge */
+	tag_block explicit_edges;
+};
 
+/* The same of a cluster or of a section of a model, with what it shares with others. */
+struct geometry_shadow_info :
+	geometry_isq_info
+{
 	/* The edges that are shared with another cluster or region. The backward ones refer to the forward ones of the other. */
 	tag_block forward_edges;
 	tag_block forward_edge_groups;
@@ -247,7 +321,26 @@ struct geometry_shadow_info
 	byte unknowna4[4];
 };
 
+/* How the postprocessing makes the vertex buffers: for the rasterizer, or for a cache file. */
+struct geometry_vertex_buffer_interface
+{
+	bool (*vertex_buffer_new)(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
+	void (*vertex_buffer_delete)(rasterizer_vertex_buffer *vertex_buffer);
+	bool (*vertex_buffer_lock)(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
+	bool (*vertex_buffer_unlock)(rasterizer_vertex_buffer *vertex_buffer);
+};
+
 /* ---------- prototypes */
+
+#ifdef TAG_BUILD
+geometry_vertex_buffer_interface const *geometry_vertex_buffer_interface_set(geometry_vertex_buffer_interface const *vertex_buffer_interface);
+geometry_vertex_buffer_interface const *geometry_vertex_buffer_interface_get(void);
+bool geometry_postprocess_check_material_transparency(long tag_index, geometry_section const *geometry, tag_block *materials);
+void geometry_postprocess_materials(long tag_index, tag_block *materials);
+bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_point_data *point_data, geometry_isq_info *isq_info, geometry_section_info const *section_info, structure_lightmap_section const *lightmap_section);
+bool lightmap_section_postprocess(long tag_index, structure_lightmap_section *section, structure_lightmap_section_data *section_data);
+void geometry_delete(geometry_section *geometry);
+#endif
 
 long geometry_classification_get_max_nodes_per_vertex(long classification);
 bool geometry_classification_is_software_skinned(long classification);

@@ -91,7 +91,7 @@ struct s_cluster_strip_state
 static void cluster_draw_shadow_caps(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset);
 static void cluster_check_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *strip_indices, word strip_index_count);
 static void cluster_build_interior_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
-static long build_edge_stitch(unsigned long const *facing_bitvector, geometry_shadow_edge const *edge, word *stitch_indices, long *stitch_index_count);
+static long build_edge_stitch(unsigned long const *facing_bitvector, geometry_explicit_edge const *edge, word *stitch_indices, long *stitch_index_count);
 static long build_stitch(word vertex_index0, word vertex_index1, bool facing0, bool facing1, word *stitch_indices, long *stitch_index_count);
 static void render_debug_stitch(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *stitch_indices);
 static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
@@ -256,7 +256,7 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 
 				for (edge_index = 0; edge_index < subcluster->shadow_edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + subcluster->first_shadow_edge_index, geometry_shadow_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
@@ -274,7 +274,7 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 
 				for (edge_index = 0; edge_index < subcluster->shadow_edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + subcluster->first_shadow_edge_index, geometry_shadow_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
@@ -287,10 +287,10 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 	}
 }
 
-static long build_edge_stitch(unsigned long const *facing_bitvector, geometry_shadow_edge const *edge, word *stitch_indices, long *stitch_index_count)
+static long build_edge_stitch(unsigned long const *facing_bitvector, geometry_explicit_edge const *edge, word *stitch_indices, long *stitch_index_count)
 {
-	bool front_facing0 = BIT_VECTOR_TEST_FLAG(facing_bitvector, edge->plane_indices[0]);
-	bool front_facing1 = BIT_VECTOR_TEST_FLAG(facing_bitvector, edge->plane_indices[1]);
+	bool front_facing0 = BIT_VECTOR_TEST_FLAG(facing_bitvector, edge->triangle_indices[0]);
+	bool front_facing1 = BIT_VECTOR_TEST_FLAG(facing_bitvector, edge->triangle_indices[1]);
 
 	return build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], front_facing0, front_facing1, stitch_indices, stitch_index_count);
 }
@@ -317,7 +317,7 @@ static long build_stitch(word vertex_index0, word vertex_index1, bool facing0, b
 static void render_debug_stitch(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *stitch_indices)
 {
 	word indices[4];
-	real_point3d const *vertices = (real_point3d const *)cluster_data->section.position_vertex_buffer.base_address;
+	real_point3d const *vertices = (real_point3d const *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].base_address;
 
 	if (stitch_indices[0] & 1)
 	{
@@ -402,8 +402,8 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
-					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[1]);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
@@ -416,8 +416,8 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
-					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[1]);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
@@ -435,8 +435,8 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
-					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[0]);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
@@ -449,8 +449,8 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
-					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[0]);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
@@ -468,7 +468,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
@@ -481,7 +481,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
@@ -494,9 +494,9 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
-					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[0]);
-					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[1]);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
+					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette;
 
 					silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
@@ -516,9 +516,9 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_shadow_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->edges, edge_index + boundary->first_edge_index, geometry_shadow_edge);
-					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[0]);
-					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_indices[1]);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
+					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette;
 
 					silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
@@ -818,11 +818,11 @@ static void compute_facing_bitvector(geometry_shadow_info const *info, real_plan
 	long group_index;
 
 	*output_bits = 0;
-	for (group_index = 0; group_index < info->plane_groups.count; group_index++)
+	for (group_index = 0; group_index < info->rigid_plane_groups.count; group_index++)
 	{
-		geometry_shadow_plane_group const *group = TAG_BLOCK_GET_ELEMENT(&info->plane_groups, group_index, geometry_shadow_plane_group);
+		geometry_rigid_plane_group const *group = TAG_BLOCK_GET_ELEMENT(&info->rigid_plane_groups, group_index, geometry_rigid_plane_group);
 
-		if (group->node_index == UNSIGNED_CHAR_MAX)
+		if (group->rigid_node_index == UNSIGNED_CHAR_MAX)
 		{
 			long plane_index;
 
@@ -830,41 +830,41 @@ static void compute_facing_bitvector(geometry_shadow_info const *info, real_plan
 
 			if (global_rasterizer_state.light.type == _light_type_orthogonal)
 			{
-				for (plane_index = 0; plane_index < group->plane_count; plane_index++)
+				for (plane_index = 0; plane_index < group->triangle_count; plane_index++)
 				{
 					WRITE_FACING_BIT(dot_product3d(&soft_planes[plane_index + base_soft_plane_index].n, (real_vector3d const *)light_position));
 				}
 			}
 			else
 			{
-				for (plane_index = 0; plane_index < group->plane_count; plane_index++)
+				for (plane_index = 0; plane_index < group->triangle_count; plane_index++)
 				{
 					WRITE_FACING_BIT(plane3d_distance_to_point(&soft_planes[plane_index + base_soft_plane_index], light_position));
 				}
 			}
-			base_soft_plane_index += group->plane_count;
+			base_soft_plane_index += group->triangle_count;
 		}
 		else
 		{
 			bool light_is_parallel = light->type == _light_type_orthogonal ? 1 : 0;
 			real_vector4d light_vector;
-			long head_count = (total_plane_index & 3) ? MIN(group->plane_count, 4 - (total_plane_index & 3)) : 0;
-			long simd_count = (group->plane_count - head_count) / 4;
+			long head_count = (total_plane_index & 3) ? MIN(group->triangle_count, 4 - (total_plane_index & 3)) : 0;
+			long simd_count = (group->triangle_count - head_count) / 4;
 			real_point3d local_light_position;
 			long plane_offset;
 			long remaining_count;
 
-			if (!TEST_FLAG(info->flags, _geometry_shadow_info_planes_grouped_by_four_bit))
+			if (!TEST_FLAG(info->flags, _geometry_isq_info_swizzled_planes_bit))
 			{
 				simd_count = 0;
 			}
-			remaining_count = group->plane_count - simd_count * 4 - head_count;
+			remaining_count = group->triangle_count - simd_count * 4 - head_count;
 
 			if (light_is_parallel)
 			{
 				if (skinning)
 				{
-					model_skinning_inverse_transform_normal(skinning, group->node_index, (real_vector3d const *)&light->constants.position, (real_vector3d *)&local_light_position);
+					model_skinning_inverse_transform_normal(skinning, group->rigid_node_index, (real_vector3d const *)&light->constants.position, (real_vector3d *)&local_light_position);
 				}
 				else
 				{
@@ -879,7 +879,7 @@ static void compute_facing_bitvector(geometry_shadow_info const *info, real_plan
 			{
 				if (skinning)
 				{
-					model_skinning_inverse_transform_point(skinning, group->node_index, &light->constants.position, &local_light_position);
+					model_skinning_inverse_transform_point(skinning, group->rigid_node_index, &light->constants.position, &local_light_position);
 				}
 				else
 				{
@@ -893,7 +893,7 @@ static void compute_facing_bitvector(geometry_shadow_info const *info, real_plan
 
 			for (plane_offset = 0; plane_offset < head_count; plane_offset++)
 			{
-				real_plane3d const *plane = (real_plane3d const *)info->plane_data.address + first_rigid_plane_index + plane_offset;
+				real_plane3d const *plane = (real_plane3d const *)info->runtime_plane_data.address + first_rigid_plane_index + plane_offset;
 
 				if (light_is_parallel)
 				{
@@ -907,7 +907,7 @@ static void compute_facing_bitvector(geometry_shadow_info const *info, real_plan
 
 			if (simd_count > 0)
 			{
-				real_plane3d *plane_data_alias = (real_plane3d *)info->plane_data.address + first_rigid_plane_index + head_count;
+				real_plane3d *plane_data_alias = (real_plane3d *)info->runtime_plane_data.address + first_rigid_plane_index + head_count;
 
 				match_assert(THIS_FILE, 1569, pointer_is_aligned(plane_data_alias, 4));
 				match_assert(THIS_FILE, 1571, bit_position<=28);
@@ -967,7 +967,7 @@ static void compute_facing_bitvector(geometry_shadow_info const *info, real_plan
 
 			for (plane_offset = 0; plane_offset < remaining_count; plane_offset++)
 			{
-				real_plane3d const *plane = (real_plane3d const *)info->plane_data.address + first_rigid_plane_index + simd_count * 4 + head_count + plane_offset;
+				real_plane3d const *plane = (real_plane3d const *)info->runtime_plane_data.address + first_rigid_plane_index + simd_count * 4 + head_count + plane_offset;
 
 				if (light_is_parallel)
 				{
@@ -978,9 +978,9 @@ static void compute_facing_bitvector(geometry_shadow_info const *info, real_plan
 					WRITE_FACING_BIT(plane3d_distance_to_point(plane, &local_light_position));
 				}
 			}
-			first_rigid_plane_index += group->plane_count;
+			first_rigid_plane_index += group->triangle_count;
 		}
-		total_plane_index += group->plane_count;
+		total_plane_index += group->triangle_count;
 	}
 	*output_bits = ~*output_bits;
 }
@@ -1094,10 +1094,10 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 			{
 				long const k_edge_prefetch_distance = 8;
 				long const k_triangle_prefetch_distance = 4;
-				geometry_shadow_edge const *isq_edge = (geometry_shadow_edge const *)shadow_info->edges.address;
-				geometry_shadow_edge const *edge_prefetch_edge = isq_edge + k_edge_prefetch_distance;
-				geometry_shadow_edge const *triangle_prefetch_edge = isq_edge + k_triangle_prefetch_distance;
-				geometry_shadow_edge const *end_edge = (geometry_shadow_edge const *)shadow_info->edges.address + shadow_info->edges.count;
+				geometry_explicit_edge const *isq_edge = (geometry_explicit_edge const *)shadow_info->explicit_edges.address;
+				geometry_explicit_edge const *edge_prefetch_edge = isq_edge + k_edge_prefetch_distance;
+				geometry_explicit_edge const *triangle_prefetch_edge = isq_edge + k_triangle_prefetch_distance;
+				geometry_explicit_edge const *end_edge = (geometry_explicit_edge const *)shadow_info->explicit_edges.address + shadow_info->explicit_edges.count;
 
 				match_assert(THIS_FILE, 1888, k_edge_prefetch_distance>0 && k_edge_prefetch_distance>=k_triangle_prefetch_distance);
 
@@ -1106,8 +1106,8 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 					while (edge_prefetch_edge < end_edge)
 					{
 						_mm_prefetch((char const *)edge_prefetch_edge, _MM_HINT_T0);
-						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->plane_indices[0] >> LONG_BITS_BITS), _MM_HINT_T0);
-						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->plane_indices[1] >> LONG_BITS_BITS), _MM_HINT_T0);
+						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[0] >> LONG_BITS_BITS), _MM_HINT_T0);
+						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[1] >> LONG_BITS_BITS), _MM_HINT_T0);
 						build_edge_stitch(isq_globals.facing_bitvector, isq_edge, isq_globals.back_stitch_indices, &backward_stitch_index_count);
 						edge_prefetch_edge++;
 						triangle_prefetch_edge++;
@@ -1124,8 +1124,8 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 					while (edge_prefetch_edge < end_edge)
 					{
 						_mm_prefetch((char const *)edge_prefetch_edge, _MM_HINT_T0);
-						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->plane_indices[0] >> LONG_BITS_BITS), _MM_HINT_T0);
-						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->plane_indices[1] >> LONG_BITS_BITS), _MM_HINT_T0);
+						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[0] >> LONG_BITS_BITS), _MM_HINT_T0);
+						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[1] >> LONG_BITS_BITS), _MM_HINT_T0);
 						build_edge_stitch(isq_globals.facing_bitvector, isq_edge, isq_globals.front_stitch_indices, &front_stitch_index_count);
 						edge_prefetch_edge++;
 						triangle_prefetch_edge++;
@@ -1353,7 +1353,7 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 
 			if (region->vertex_buffer_index != NONE)
 			{
-				word const *vertex_to_point_map = (word const *)section_data->point_data.vertex_to_point_map.address;
+				word const *vertex_to_point_map = (word const *)section_data->point_data.vertex_point_indices.address;
 				word vertex_index;
 
 				match_assert(THIS_FILE, 2727, vertex_to_point_map);
@@ -1374,11 +1374,11 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 				long soft_plane_offset = 0;
 				long group_index;
 
-				for (group_index = 0; group_index < section_data->shadow_info.plane_groups.count; group_index++)
+				for (group_index = 0; group_index < section_data->shadow_info.rigid_plane_groups.count; group_index++)
 				{
-					geometry_shadow_plane_group const *group = TAG_BLOCK_GET_ELEMENT(&section_data->shadow_info.plane_groups, group_index, geometry_shadow_plane_group);
+					geometry_rigid_plane_group const *group = TAG_BLOCK_GET_ELEMENT(&section_data->shadow_info.rigid_plane_groups, group_index, geometry_rigid_plane_group);
 
-					if (group->node_index == UNSIGNED_CHAR_MAX)
+					if (group->rigid_node_index == UNSIGNED_CHAR_MAX)
 					{
 						geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, group->part_index, geometry_part);
 						word const *strip = TAG_BLOCK_GET_ELEMENT(&section_data->section.strip_indices, part->strip_start_index, word);
@@ -1387,7 +1387,7 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 
 						match_assert(THIS_FILE, 2762, skinned_vertices);
 
-						while (plane_index < group->plane_count)
+						while (plane_index < group->triangle_count)
 						{
 							bool degenerate = TRIANGLE_IS_DEGENERATE(strip[strip_index + 0], strip[strip_index + 1], strip[strip_index + 2]);
 
@@ -1417,7 +1417,7 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 							match_assert(THIS_FILE, 2801, strip_index<=part->strip_start_index+part->strip_length);
 						}
 
-						soft_plane_offset += group->plane_count;
+						soft_plane_offset += group->triangle_count;
 					}
 				}
 			}
@@ -1467,7 +1467,7 @@ static void skin_points(render_model_definition const *render_model, render_mode
 	{
 		geometry_rigid_point_group const *group = TAG_BLOCK_GET_ELEMENT(&section_data->point_data.rigid_point_groups, group_index, geometry_rigid_point_group);
 
-		if (group->node_index == UNSIGNED_CHAR_MAX)
+		if (group->rigid_node_index == UNSIGNED_CHAR_MAX)
 		{
 			long point_index;
 
@@ -1632,14 +1632,14 @@ static void skin_points(render_model_definition const *render_model, render_mode
 		}
 		else
 		{
-			real *isq_matrix = &isq_globals.curr_skinning_matrices[group->node_index * 16];
+			real *isq_matrix = &isq_globals.curr_skinning_matrices[group->rigid_node_index * 16];
 			long pair_count = group->point_count / 2;
 
 			match_assert(THIS_FILE, 2401, group->nodes_per_point==1);
 
 			if (group->point_count & 1)
 			{
-				model_skinning_transform_point(skinning, group->node_index, (real_point3d const *)point_stream, skinned_points);
+				model_skinning_transform_point(skinning, group->rigid_node_index, (real_point3d const *)point_stream, skinned_points);
 				skinned_points++;
 				point_stream += sizeof(real_point3d);
 			}

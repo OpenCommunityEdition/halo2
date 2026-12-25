@@ -183,11 +183,11 @@ static void rasterizer_transparent_geometry_set_vertex_shader_and_streams(long t
 	}
 
 	rasterizer_submit_vertex_shader_code((short)vertex_shader_index);
-	rasterizer_submit_vertex_buffer(&section->transparent_vertex_buffer);
+	rasterizer_submit_vertex_buffer(&section->transparent_position_vertex_buffer);
 
 	match_assert(THIS_FILE, 111, part->vertex_buffer_count==1);
 	{
-		rasterizer_vertex_buffer const *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, part->first_vertex_buffer_index, rasterizer_vertex_buffer const);
+		rasterizer_vertex_buffer const *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, part->vertex_buffer_indices[0], rasterizer_vertex_buffer const);
 
 		rasterizer_submit_vertex_buffer(vertex_buffer);
 	}

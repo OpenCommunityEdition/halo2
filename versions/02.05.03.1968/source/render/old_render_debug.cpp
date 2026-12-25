@@ -1292,7 +1292,7 @@ static void render_debug_structure(void)
 					{
 						for (vertex_index = 0; vertex_index < 3; vertex_index++)
 						{
-							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_raw_vertex)->position;
+							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->position;
 						}
 
 						triangle_valid = true;

@@ -261,9 +261,9 @@ void rasterizer_error_report_model_end(void)
 						short const texture_width = 64;
 						real pixels_per_repeat = 0.0f;
 
-						if (material->texture_coordinate_density != 0.0f)
+						if (material->uv_space_per_world_unit_magic_number != 0.0f)
 						{
-							pixels_per_repeat = global_rasterizer_state.model->diameter_in_pixels / material->texture_coordinate_density;
+							pixels_per_repeat = global_rasterizer_state.model->diameter_in_pixels / material->uv_space_per_world_unit_magic_number;
 						}
 
 						average_mipmap_bias += shader_setup_compute_mipmap_lod(texture_width, 1.0f, pixels_per_repeat);

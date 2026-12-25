@@ -1903,3 +1903,14 @@ _stack_walk_globals = 0x0087A280 stack_walk_windows.obj size:0x114
 _section_reference_table = 0x0087A394 stack_walk_windows.obj size:0x10
 _stack_frame_valid = 0x0087A3A5 stack_walk_windows.obj size:0x1
 ?symbol_buffer@?1??symbol_name_from_address@@YAPADKPAUdebug_symbol_table@@PAJ@Z@4PADA = 0x0087A3E8 stack_walk_windows.obj size:0x4000
+?get_nav_point_datum@@YAPAUhud_nav_point_player_datum@@J@Z = 0x00217190 hud_nav_points.obj
+?hud_activate_global_nav_point@@YAXFFFM@Z = 0x002173F0 hud_nav_points.obj
+?clean_up_for_image_launch@@YAXXZ = 0x001054D0 marketing_and_strategic_business_development.obj
+_IDirect3DDevice8_PersistDisplay@4 = 0x001056C0 marketing_and_strategic_business_development.obj
+?interface_splitscreen_render@@YAXXZ = 0x0011CBE0 interface.obj
+
+# marketing_and_strategic_business_development.obj
+_check_for_demos = 0x007E5E72 marketing_and_strategic_business_development.obj size:0x1
+_demos_available = 0x00CFCB08 marketing_and_strategic_business_development.obj size:0x4
+?render@@3Urender_parameters@@A = 0x00AA5B20 render.obj size:0x1AC
+?render_globals@@3U0@A = 0x00AA5CCC render.obj size:0x38

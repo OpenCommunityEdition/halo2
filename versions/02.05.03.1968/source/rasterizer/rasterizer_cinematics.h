@@ -20,15 +20,12 @@ struct bitmap_data;
 
 /* ---------- types */
 
-struct rasterizer_screen_effect_parameters_OLD
+struct rasterizer_screen_effect_parameters
 {
 	short convolution_extra_passes;
 	short convolution_type;
 	real convolution_radius;
 	bitmap_data const *convolution_mask;
-	bool mirror_horizontal;
-	bool mirror_vertical;
-	bool enabled;
 	real filter_light_enhancement_intensity;
 	real filter_desaturation_intensity;
 	real_rgb_color filter_desaturation_tint;
@@ -45,13 +42,6 @@ struct rasterizer_screen_effect_parameters_OLD
 	real depth_of_field_separation_distance;
 	real depth_of_field_near_blur;
 	real depth_of_field_far_blur;
-	real bloom_size;
-	real bloom_layer_intensities[k_cinematic_bloom_layer_count];
-	real_rgb_color bloom_layer_tints[k_cinematic_bloom_layer_count];
-	real bloom_layer_unknown[k_cinematic_bloom_layer_count];
-	bool crossfade_capture;
-	real crossfade_amount;
-	real crossfade_exponent;
 };
 
 /* ---------- prototypes */
@@ -73,7 +63,7 @@ void rasterizer_cinematics_initialize(void);
 void rasterizer_cinematics_initialize_for_new_map(void);
 void rasterizer_cinematics_dispose_from_old_map(void);
 void rasterizer_cinematics_dispose(void);
-rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cinematic_parameters(rasterizer_screen_effect_parameters_OLD const *parameters);
+rasterizer_screen_effect_parameters const *rasterizer_screen_effect_get_cinematic_parameters(rasterizer_screen_effect_parameters const *parameters);
 real rasterizer_get_near_clip_distance(void);
 real rasterizer_get_far_clip_distance(void);
 

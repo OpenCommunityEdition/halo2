@@ -1,19 +1,44 @@
+/*
+INTERFACE.CPP
+*/
+
 /* ---------- headers */
 
 #include "cseries/cseries.h"
 #include "bitmaps/bitmaps.h"
 #include "cache/cache_files.h"
+#include "cseries/profile_render.h"
+#include "cutscene/cinematics.h"
+#include "game/game_engine.h"
+#include "game/game_globals.h"
+#include "interface/first_person_weapons.h"
+#include "interface/hud.h"
+#include "interface/hud_messaging.h"
+#include "interface/hud_weapon.h"
 #include "interface/interface.h"
+#include "interface/terminal.h"
+#include "interface/user_interface.h"
+#include "main/console.h"
+#include "main/main_screenshot.h"
+#include "main/main_time.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
 #include "math/real_math.h"
 #include "rasterizer/rasterizer.h"
+#include "rasterizer/rasterizer_cinematics.h"
 #include "rasterizer/rasterizer_dynamic_screen_geometry.h"
+#include "rasterizer/xbox/rasterizer_xbox_screen_effect.h"
+#include "render/render.h"
+#include "render/render_submit.h"
+#include "scenario/scenario.h"
 #include "shaders/shader_definitions.h"
 #include "tag_files/tag_groups.h"
 #include "text/draw_string.h"
+#include "text/font_group.h"
 
 /* ---------- constants */
+
+#define THIS_FILE "\\prophets\\source\\interface\\interface.cpp"
 
 #define COLOR_TABLE_DEFINITION_TAG 'colo'
 
@@ -32,12 +57,52 @@ struct color_table
 
 /* ---------- prototypes */
 
+static void interface_splitscreen_render(void);
 real_argb_color *interface_get_real_argb_color(short interface_color_table_index, short color_index, real_argb_color *color);
 
 /* ---------- code */
 
-long interface_get_tag_index(short interface_tag_index);
+void interface_initialize(void)
+{
+	hud_initialize();
+	draw_string_initialize();
+	first_person_weapons_initialize();
+}
 
+void interface_initialize_for_new_map(void)
+{
+	hud_initialize_for_new_map();
+	draw_string_initialize_for_new_map();
+	first_person_weapons_initialize_for_new_map();
+	draw_string_set_draw_mode(_terminal_font, _text_style_plain, _text_justification_left, 0, global_real_argb_white, global_real_argb_black);
+	console_close();
+}
+
+void interface_dispose_from_old_map(void)
+{
+	draw_string_dispose_from_old_map();
+	hud_dispose_from_old_map();
+	first_person_weapons_dispose_from_old_map();
+}
+
+void interface_dispose(void)
+{
+	draw_string_dispose();
+	hud_dispose();
+	first_person_weapons_dispose();
+}
+
+long interface_get_tag_index(short interface_tag_index)
+{
+	match_assert(THIS_FILE, 92, interface_tag_index>=0 && interface_tag_index<NUMBER_OF_INTERFACE_TAGS);
+
+	s_game_globals *scenario_game_globals = scenario_get_game_globals();
+	s_game_globals_interface_tag_references *interface_tag_references =
+		scenario_game_globals->interface_tag_references.count != 0
+			? TAG_BLOCK_GET_ELEMENT(&scenario_game_globals->interface_tag_references, 0, s_game_globals_interface_tag_references)
+			: NULL;
+	return interface_tag_references->interface_tag_references[interface_tag_index].index;
+}
 argb_color *interface_get_rgb_color(short interface_color_table_index, short color_index, argb_color *color)
 {
 	real_argb_color real_color;
@@ -67,6 +132,76 @@ real_argb_color *interface_get_real_argb_color(short interface_color_table_index
 		}
 	}
 	return color;
+}
+
+void interface_set_bitmap_text_draw_mode(short interface_font_index, short style, short justification, unsigned long flags, short color_table_index, short color_index)
+{
+	real_argb_color color;
+	interface_get_real_argb_color(color_table_index, color_index, &color);
+
+	real_argb_color shadow_color;
+	shadow_color.rgb = *global_real_rgb_black;
+	shadow_color.alpha = color.alpha;
+
+	draw_string_set_draw_mode((font_id)interface_font_index, style, justification, flags, &color, &shadow_color);
+}
+
+void interface_draw_screen(void)
+{
+	if (render.user_index != NONE && !screenshot_multiple_page_in_progress())
+	{
+		rasterizer_screen_effect_parameters screen_effect;
+
+		if (hud_build_weapon_screen_effect(render.user_index, &screen_effect))
+		{
+			rasterizer_screen_effect(&screen_effect);
+		}
+		else
+		{
+			rasterizer_screen_effect(NULL);
+		}
+
+		hud_draw_screen();
+		game_engine_post_rasterize();
+	}
+}
+
+void interface_draw_fullscreen_overlays(void)
+{
+	cinematic_render();
+	interface_splitscreen_render();
+	hud_render_timer(render.user_index);
+	user_interface_render(_console_window, &render.camera.viewport_bounds);
+	terminal_draw();
+	status_line_draw();
+	main_time_frame_rate_display();
+	profile_render();
+	render_submit_profile_render();
+}
+
+static void interface_splitscreen_render(void)
+{
+	match_assert(THIS_FILE, 203, render_globals.player_window_count>=1 && render_globals.player_window_count<=4);
+
+	if (render_globals.player_window_count > 1)
+	{
+		rectangle2d bar = { 239, 0, 241, 640 };
+
+		draw_quad(&bar, 0xFF000000);
+		if (render_globals.player_window_count > 2)
+		{
+			if (render_globals.player_window_count == 3)
+			{
+				rectangle2d bar2 = { 240, 319, 480, 321 };
+				draw_quad(&bar2, 0xFF000000);
+			}
+			else
+			{
+				rectangle2d bar2 = { 0, 319, 480, 321 };
+				draw_quad(&bar2, 0xFF000000);
+			}
+		}
+	}
 }
 
 void interface_draw_bitmap(bitmap_data const *bitmap, point2d const *point, real_rectangle2d const *clip, real scale, real theta, real fade)

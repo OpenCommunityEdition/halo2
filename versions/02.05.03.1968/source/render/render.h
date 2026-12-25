@@ -148,14 +148,12 @@ struct s_render_cinematic_shadow
 	real radius;
 };
 
-struct s_render_globals
+struct render_globals
 {
 	long frame_type;
 	long frame_index;
 	long view_index;
 	long scene_index;
-	double render_time;
-	long player_window_arrangement;
 	long player_window_count;
 	long player_window_index;
 
@@ -199,7 +197,7 @@ extern long global_profile_objects_shadow_casting;
 extern bool render_environment_enabled;
 extern bool render_objects_enabled;
 extern bool render_instanced_geometry_enabled;
-extern s_render_globals render_globals;
+extern struct render_globals render_globals;
 extern bool render_colonies_enabled;
 extern bool render_particle_systems_enabled;
 extern bool render_contrails_enabled;

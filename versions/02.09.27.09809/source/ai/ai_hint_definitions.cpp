@@ -1980,7 +1980,7 @@ static bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, us
 		wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
 		if (!(wall_sector->flags & _sector_wall_mask))
 		{
-			long other_sector_index = link_constructor_get(floor_result.link_index)->unknown_sector_index;
+			long other_sector_index = link_constructor_get(floor_result.link_index)->intersection_sector_index;
 
 			if (other_sector_index != NONE)
 			{

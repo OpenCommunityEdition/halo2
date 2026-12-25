@@ -8,15 +8,6 @@
 
 /* ---------- constants */
 
-#ifdef TAG_BUILD
-enum
-{
-	MAXIMUM_NODES_PER_BSP3D = 131072,
-	MAXIMUM_PLANES_PER_BSP3D = 65536,
-	MAXIMUM_LEAVES_PER_BSP3D = 65536
-};
-#endif
-
 enum
 {
 #ifdef TAG_BUILD

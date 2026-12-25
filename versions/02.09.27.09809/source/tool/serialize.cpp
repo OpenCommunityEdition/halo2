@@ -533,6 +533,10 @@ c_file_serializer::c_file_serializer(char const *name, s_file_reference const *f
 	m_file_size = 0;
 }
 
+c_file_serializer::~c_file_serializer(void)
+{
+}
+
 void c_file_serializer::begin(void)
 {
 	char path[k_maximum_filename_length];

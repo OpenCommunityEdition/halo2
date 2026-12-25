@@ -4576,3 +4576,5 @@ _IDirect3DVertexBuffer8_Register@8 = 0x000E3990 cache_files_windows.obj
 # rasterizer_debug_draw.obj
 ?detail_level_colors@?4??rasterizer_error_report_model_end@@YAXXZ@4PAPBTreal_argb_color@@A = 0x00F9EF10 rasterizer_debug_draw.obj size:0x18
 ?$S17@?4??rasterizer_error_report_model_end@@YAXXZ@4IA = 0x00F9EF28 rasterizer_debug_draw.obj size:0x4
+# collision_models.obj
+?collision_start_time@?2??collision_model_test_vector@@YA_NPBUcollision_model_instance@@KPBTreal_point3d@@PBTreal_vector3d@@PAUcollision_model_test_vector_result@@@Z@4_JA = 0x00F6FBF8 collision_models.obj size:0x8

@@ -2,29 +2,16 @@
 #define __NETWORK_DEBUG_DUMP_H__
 #pragma once
 
-/* ---------- forward declarations */
+/* ---------- headers */
 
-struct file_reference;
+#include "cseries/cseries.h"
 
-/* ---------- prototypes */
+/* ---------- prototypes/NETWORK_DEBUG_DUMP.CPP */
 
-void netdebug_upload_file(char const *, char const *, void (*)(void *), void *);
-inline char *file_reference_get_filename(file_reference const *reference, char *name);
 byte netdebug_initialize(char *title_string, char *build_identifier_string, char *system_identifier_string);
 void netdebug_dispose(void);
-
-/* ---------- inline functions */
-
-inline char *file_reference_get_filename(
-	file_reference const *reference,
-	char *name)
-{
-	return file_reference_get_name(reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
-}
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void netdebug_report_string(char *, char *, void (*)(void *), void *, char *, ...);
-void netdebug_submit_sql_query(char *, char *, void (*)(void *), void *);
+void netdebug_report_string(char *custom_directory, char *identifier, void (*completion_routine)(void *), void *args, char *format, ...);
+void netdebug_upload_file(char const *custom_directory, char const *path, void (*completion_routine)(void *), void *args);
+void netdebug_submit_sql_query(char *catalog_name, char *sql_query_text, void (*completion_routine)(void *), void *args);
 
 #endif // __NETWORK_DEBUG_DUMP_H__

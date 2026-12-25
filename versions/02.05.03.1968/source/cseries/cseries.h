@@ -65,6 +65,7 @@ typedef float real;
 #define strcmp strcmp_debug
 #define strcpy strcpy_debug
 #define strlen strlen_debug
+#define strncat strncat_debug
 #define strncmp strncmp_debug
 #define strncpy strncpy_debug
 #else

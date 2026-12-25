@@ -8,8 +8,45 @@
 
 /* ---------- public code */
 
+void remote_command_initialize(
+	void)
+{
+}
+
+void remote_command_dispose(
+	void)
+{
+}
+
+bool remote_command_connect(
+	char const *client_name)
+{
+	return false;
+}
+
+bool remote_command_send(
+	long command_type,
+	void const *command_structure,
+	long payload_size,
+	void const *payload)
+{
+	return false;
+}
+
+void remote_command_process(
+	void)
+{
+}
+
 bool remote_scenario_update(
 	void)
+{
+	return false;
+}
+
+bool remote_camera_update(
+	long user_index,
+	observer_result const *result)
 {
 	return false;
 }

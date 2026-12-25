@@ -1344,10 +1344,11 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 			tag_block_resize(&new_element->object_space_nodes, new_element->object_space_nodes.count + 1);
 
 			s_object_space_node_data *new_node = TAG_BLOCK_GET_ELEMENT(&new_element->object_space_nodes, new_element->object_space_nodes.count - 1, s_object_space_node_data);
-			real_orientation orientation = *global_identity_orientation;
 
 			new_node->node_index = old_node->node_index;
 			new_node->component_flags = old_node->component_flags;
+
+			real_orientation orientation = *global_identity_orientation;
 
 			if (TEST_FLAG(old_node->component_flags, _orientation_component_rotation))
 			{

@@ -534,6 +534,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 	animation_compression_table_of_contents table_of_contents;
 	long data_compressed_size;
 	short node_index;
+	bool success;
 
 	SET_FLAG(animation->flags, _animation_compressed_bit, true);
 
@@ -911,13 +912,16 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 
 		match_assert(THIS_FILE, 2022, data_compressed_size+data_compressed_offset==(long)pointer-(long)data->address);
 
-		return true;
+		success = true;
+	}
+	else
+	{
+		error(_error_immediate, "### FATAL_ERROR intermediate_animation_compression: out of memory");
+		data_compressed_offset = 0;
+		success = false;
 	}
 
-	error(_error_immediate, "### FATAL_ERROR intermediate_animation_compression: out of memory");
-	data_compressed_offset = 0;
-
-	return false;
+	return success;
 }
 
 static bool intermediate_animation_node__compress_builder(intermediate_animation *animation, intermediate_animation_actor *actor, short node_index, intermediate_animation_keyframe_tolerance const *tolerance)

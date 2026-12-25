@@ -12069,3 +12069,29 @@ _global_parent_directory_name = 0x00861898 animation_joints.obj size:0x100
 _global_model_index = 0x00861998 animation_joints.obj size:0x4
 _global_bs = 0x0086199C animation_joints.obj size:0x4
 outside 0x00861897 animation_joints.obj _global_parent_directory_name -0x1
+
+# intermediate_animation_compression.obj
+_k_2pi = 0x006F4B94 intermediate_animation_compression.obj size:0x4
+_k_pi = 0x006F4B98 intermediate_animation_compression.obj size:0x4
+_k_half_pi = 0x006F4B9C intermediate_animation_compression.obj size:0x4
+_k_quarter_pi = 0x006F4BA0 intermediate_animation_compression.obj size:0x4
+_k_one_over_root2 = 0x006F4BA4 intermediate_animation_compression.obj size:0x4
+_k_cosine30 = 0x006F4BA8 intermediate_animation_compression.obj size:0x4
+_k_sine30 = 0x006F4BAC intermediate_animation_compression.obj size:0x4
+?default_compression_epsilon@@3PANA = 0x007C9418 intermediate_animation_compression.obj size:0x20
+?vMinimalLow@@3UD3DXVECTOR2@@A = 0x007C9458 intermediate_animation_compression.obj size:0x8
+?vMinimalHigh@@3UD3DXVECTOR2@@A = 0x007C9460 intermediate_animation_compression.obj size:0x8
+?default_compression_settings_high@@3PAUD3DXVECTOR2@@A = 0x007C9488 intermediate_animation_compression.obj size:0x20
+_k_cosine45 = 0x00861A34 intermediate_animation_compression.obj size:0x4
+_k_sine45 = 0x00861A38 intermediate_animation_compression.obj size:0x4
+_k_cosine60 = 0x00861A3C intermediate_animation_compression.obj size:0x4
+_k_sine60 = 0x00861A40 intermediate_animation_compression.obj size:0x4
+_k_full_circle = 0x00861A44 intermediate_animation_compression.obj size:0x4
+_k_half_circle = 0x00861A48 intermediate_animation_compression.obj size:0x4
+_k_quarter_circle = 0x00861A4C intermediate_animation_compression.obj size:0x4
+_k_eighth_circle = 0x00861A50 intermediate_animation_compression.obj size:0x4
+?vLow@@3UD3DXVECTOR2@@A = 0x00861A54 intermediate_animation_compression.obj size:0x8
+?vHigh@@3UD3DXVECTOR2@@A = 0x00861A5C intermediate_animation_compression.obj size:0x8
+?minimum_world_root_angle_epsilon@@3NA = 0x00861A68 intermediate_animation_compression.obj size:0x8
+?max_angle_epsilon@@3NA = 0x00861A70 intermediate_animation_compression.obj size:0x8
+_global_keyframe_test_count = 0x00861A78 intermediate_animation_compression.obj size:0x4

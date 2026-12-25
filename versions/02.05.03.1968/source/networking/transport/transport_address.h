@@ -15,7 +15,7 @@ struct transport_address;
 
 bool transport_address_valid(transport_address const *address);
 bool transport_address_equivalent(transport_address const *a, transport_address const *b, bool include_port);
-char *transport_address_to_string(transport_address const *, char *, short, bool, bool);
+char *transport_address_to_string(transport_address const *address, char *string, short maximum_string_length, bool include_port, bool include_authentication_info);
 char const *transport_address_get_string(transport_address const *addr);
 bool transport_address_is_loopback(transport_address const *address);
 void transport_get_listen_address(transport_address *address, unsigned short port);
@@ -23,5 +23,9 @@ void transport_get_loopback_address(transport_address *address, unsigned short p
 void transport_get_broadcast_address(transport_address *address, unsigned short port);
 void transport_address_ipv4_build(transport_address *address, unsigned long ipv4_address, unsigned short port);
 unsigned long transport_address_ipv4_extract(transport_address const *address);
+
+/* ---------- globals */
+
+extern char g_transport_address_string[256];
 
 #endif // __TRANSPORT_ADDRESS_H__

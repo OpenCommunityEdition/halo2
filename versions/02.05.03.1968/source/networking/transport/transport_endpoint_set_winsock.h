@@ -21,6 +21,6 @@ bool transport_endpoint_set_remove_endpoint(transport_endpoint_set *set, transpo
 void transport_endpoint_set_rewind(transport_endpoint_set *set);
 transport_endpoint *transport_endpoint_set_get_next_endpoint(transport_endpoint_set *set);
 short transport_endpoint_set_count_endpoints(transport_endpoint_set *set);
-char const *winsock_error_to_string(int err);
+char *winsock_error_to_string(int err);
 
 #endif // __TRANSPORT_ENDPOINT_SET_WINSOCK_H__

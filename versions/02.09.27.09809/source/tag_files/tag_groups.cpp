@@ -662,7 +662,6 @@ void c_tag_block_stripper::strip_fields(void)
 void c_tag_block_stripper::calculate_stripped_fields(void)
 {
 	c_tag_field_scanner scanner(m_source_block->definition->current_field_set->field_ptr, NULL);
-	long count;
 
 	scanner.add_all_scan_types();
 	while (scanner.next())
@@ -675,10 +674,9 @@ void c_tag_block_stripper::calculate_stripped_fields(void)
 
 	match_assert(THIS_FILE, 412, address_is_aligned(m_stripped_element_size, m_source_block->definition->current_field_set->alignment_bits));
 
-	count = m_source_block->count;
-	if (count && m_stripped_element_size != m_source_block->definition->current_field_set->element_size)
+	if (m_source_block->count && m_stripped_element_size != m_source_block->definition->current_field_set->element_size)
 	{
-		m_stripped_data = match_malloc(THIS_FILE, 418, MAX(count * m_stripped_element_size, 1));
+		m_stripped_data = match_malloc(THIS_FILE, 418, MAX(m_source_block->count * m_stripped_element_size, 1));
 	}
 	else
 	{
@@ -1514,7 +1512,7 @@ void tag_unload(long tag_index)
 /* The tag keeps its index: it is loaded into the same instance, and the old blocks are only deleted if that worked. */
 long tag_reload(unsigned long group_tag, char const *name)
 {
-	long result;
+	long result = NONE;
 	tag_group *group = tag_group_get(group_tag);
 	long tag_index = find_tag_instance(group_tag, name);
 
@@ -1546,10 +1544,6 @@ long tag_reload(unsigned long group_tag, char const *name)
 
 			instance->orphan = orphan;
 			instance->marked_for_reload = false;
-		}
-		else
-		{
-			result = NONE;
 		}
 	}
 	else
@@ -2355,15 +2349,17 @@ bool tag_field_scan(tag_field_scan_state *state)
 		state->next_offset += state->size;
 		state->next_cache_file_offset += tag_field_cache_file_size(field);
 
-		if (field->type == _field_terminator)
+		if (field->type != _field_terminator)
+		{
+			if (BIT_VECTOR_TEST_FLAG(state->field_types, field->type))
+			{
+				return true;
+			}
+		}
+		else
 		{
 			state->done = true;
 			return false;
-		}
-
-		if (BIT_VECTOR_TEST_FLAG(state->field_types, field->type))
-		{
-			return true;
 		}
 	} while (true);
 }

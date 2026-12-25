@@ -520,7 +520,10 @@ struct s_user_interface_tag_globals
 	byte unknown2E0[0x10];
 	rectangle2d full_screen_button_key_text_bounds;
 	rectangle2d dialog_button_key_text_bounds;
-	byte unknown300[0xC];
+	short incremental_text_update_period_milliseconds;
+	short incremental_text_block_character;
+	short callout_text_font;
+	real callout_text_scale;
 	real_argb_color focused_text_color;
 	real near_clip_plane_distance;
 	real projection_plane_distance;

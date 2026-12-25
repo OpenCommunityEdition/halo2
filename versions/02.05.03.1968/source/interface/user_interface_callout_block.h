@@ -11,6 +11,15 @@
 #include "math/integer_math.h"
 #include "math/real_math.h"
 
+/* ---------- constants */
+
+enum e_callout_block_reference_flags
+{
+	_callout_block_left_justify_text_bit = 0,
+	_callout_block_right_justify_text_bit,
+	_callout_block_pulsating_text_bit
+};
+
 /* ---------- types */
 
 struct s_callout_block_reference

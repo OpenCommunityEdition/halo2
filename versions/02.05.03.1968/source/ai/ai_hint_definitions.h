@@ -83,15 +83,13 @@ struct hint_breakable_data
 struct pathfinding_hint_data
 {
 	short type;
-	short next_hint;
+	long unknown4;
 	union
 	{
 		hint_intersection_data intersection;
-		hint_jump_data jump;
-		hint_climb_data climb;
-		hint_hoist_data hoist;
-		hint_breakable_data breakable;
+		byte unknown8[0x50];
 	};
+	short next_hint;
 };
 
 struct user_hint_point

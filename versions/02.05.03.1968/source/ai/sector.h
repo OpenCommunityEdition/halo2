@@ -83,7 +83,8 @@ struct sector
 {
 	short flags;
 	short hint_index;
-	long first_link_index;
+	word first_link_index;
+	word pad;
 };
 
 struct sector_link
@@ -146,7 +147,6 @@ struct pathfinding_data
 	tag_block instanced_geometry_refs;             /* instanced_geometry_reference */
 	long structure_checksum;
 	byte unknown4C[0x20];
-	tag_block user_hints;                          /* user_hint_data */
 };
 
 struct path_collision_result
@@ -156,8 +156,6 @@ struct path_collision_result
 	long sector_index;
 	long link_index;
 	real t;
-	bool step_collision;
-	real step_t;
 };
 
 struct pathfinding_test_pill2d_result
@@ -173,6 +171,7 @@ struct runtime_link_iterator
 {
 	word link_index;
 	word first_link_index;
+	word pad;
 	word next_link_index;
 	long sector_index;
 	long vertex_index;

@@ -12704,3 +12704,4 @@ __TI2?AVuse_count_is_zero@boost@@ = 0x00813554 cVSS.obj size:0x10
 ??_R0?AVuse_count_is_zero@boost@@@8 = 0x0089FFB4 cVSS.obj size:0x26
 ?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AD6848 rasterizer_globals.obj size:0x190
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AD6680 rasterizer_globals.obj size:0x1C8
+?rasterizer_debug_options@@3U0@A = 0x00825D68 rasterizer_globals.obj size:0x120

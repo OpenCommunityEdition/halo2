@@ -13,7 +13,12 @@
 
 /* ---------- constants */
 
+/* the file belongs to the project of sapien, whose compiler got no path */
+#ifdef SAPIEN_BUILD
+#define THIS_FILE "tag_block_format_element.cpp"
+#else
 #define THIS_FILE "\\prophets\\source\\sapien\\tag_block_format_element.cpp"
+#endif
 
 #define RADIANS_TO_DEGREES 57.29578f
 
@@ -214,7 +219,7 @@ char *field_formatter::format(void)
 		case _field_block:
 			if (verbose)
 			{
-				/* the separator is missing here, in the original, too */
+				/* the original forgets the separator, too */
 				_snprintf(buffer, buffer_size, "$$$%c%d", ((tag_block const *)data)->count);
 			}
 			else

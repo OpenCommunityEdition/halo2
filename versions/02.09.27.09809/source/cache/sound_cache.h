@@ -100,6 +100,9 @@ void sound_cache_open(void);
 void sound_cache_flush(void);
 void sound_cache_close(void);
 void sound_cache_idle(void);
+#ifdef TAG_BUILD
+void sound_cache_sound_new(long tag_index, s_sound_permutation_chunk *sound, bool (*write_proc)(void *user_data, void *samples, long sample_size, s_sound_permutation_chunk *sound), void *user_data);
+#endif
 void sound_cache_sound_delete(s_sound_permutation_chunk *sound);
 bool sound_cache_sound_loaded(s_sound_permutation_chunk *sound);
 bool sound_cache_sound_add_reference(s_sound_permutation_chunk *sound);

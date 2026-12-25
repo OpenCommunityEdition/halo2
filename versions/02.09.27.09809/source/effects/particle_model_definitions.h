@@ -179,7 +179,11 @@ private:
 	tag_block m_indices;
 	tag_block m_cached_data;
 	geometry_block_info m_geometry_block_info;
+#ifdef TAG_BUILD
 	triangle_buffer m_triangle_buffer;
+#else
+	byte m_triangle_buffer[0x10];
+#endif
 	long m_unknown_flags;
 	unsigned long m_used_particle_states;
 #ifndef TAG_BUILD

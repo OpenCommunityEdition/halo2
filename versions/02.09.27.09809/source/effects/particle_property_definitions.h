@@ -5,9 +5,11 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "effects/particle_states.h"
 #include "math/function_definitions.h"
+#ifdef TAG_BUILD
+#include "effects/particle_states.h"
 #include "math/real_math.h"
+#endif
 
 /* ---------- forward declarations */
 

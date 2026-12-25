@@ -32,6 +32,7 @@ void rasterizer_draw_fullscreen_quad(
 	void *data)
 {
 	bool draw = true;
+	long vertex_index;
 
 	match_assert(THIS_FILE, 23, get_register);
 
@@ -49,7 +50,6 @@ void rasterizer_draw_fullscreen_quad(
 			{ 1.0f, 1.0f },
 			{ 1.0f, 0.0f }
 		};
-		long vertex_index;
 
 		rasterizer_synchronize_textures();
 

@@ -18,8 +18,9 @@ void rasterizer_debug_dispose(void);
 /* ---------- globals */
 
 extern bool render_debug_use_sorted_cache;
+extern bool global_inside_debug_block;
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+/* ---------- prototypes/RASTERIZER_XBOX_DEBUG.CPP */
 
 union point2d;
 union real_point3d;
@@ -35,7 +36,7 @@ void rasterizer_debug_immediate_dispose(void);
 void rasterizer_debug_immediate_begin_screenspace(void);
 void rasterizer_debug_immediate_line_screenspace(point2d const *p0, point2d const *p1, real_rgb_color const *color0, real_rgb_color const *color1);
 void rasterizer_debug_immediate_linestrip_screenspace(point2d const *points, short point_count, real_rgb_color const *color);
-void rasterizer_debug_immediate_quad_screenspace(point2d const *, real_rgb_color const *, long);
+void rasterizer_debug_immediate_quad_screenspace(point2d const *points, real_rgb_color const *colors, long color_count);
 void rasterizer_debug_immediate_end_screenspace(void);
 
 #endif // __RASTERIZER_XBOX_DEBUG_H__

@@ -2149,3 +2149,16 @@ _multiplayer_map_paths = 0x007E5E50 levels.obj size:0x20
 _loading_globals = 0x00ED64B0 loading.obj size:0x8
 ?global_preferences_initialize@@YAXXZ = 0x001F5410 game_preferences.obj
 ?global_preferences_create_default@@YAXPAUglobal_preferences@@@Z = 0x001F5630 game_preferences.obj
+_IDirect3DDevice8_Begin@8 = 0x001085B0 rasterizer_xbox_debug.obj
+_IDirect3DDevice8_End@4 = 0x001085D0 rasterizer_xbox_debug.obj
+_IDirect3DDevice8_SetVertexDataColor@12 = 0x001091E0 rasterizer_xbox_debug.obj
+
+# rasterizer_globals.obj
+?rasterizer_debug_options@@3U0@A = 0x007D0D88 rasterizer_globals.obj size:0x120
+?stencilshadow_control@@3Ustencilshadow_control_info@@A = 0x007D0EA8 rasterizer_globals.obj size:0xE4
+?global_scene_parameters@@3Urasterizer_scene_begin_parameters@@A = 0x00AA4E60 rasterizer_globals.obj size:0x10
+?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AA4E70 rasterizer_globals.obj size:0x1C8
+?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AA5038 rasterizer_globals.obj size:0x190
+
+# rasterizer_xbox_main.obj
+?pixel_shader@@3U0@A = 0x00880F18 rasterizer_xbox_main.obj size:0xF0

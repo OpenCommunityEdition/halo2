@@ -451,20 +451,22 @@ bool shader_pass_validate(long shader_pass_index)
 				}
 				else
 				{
-					bool found = false;
-
 					for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 					{
 						s_temp_parameter *temp_parameter = &temp_parameters[temp_parameter_index];
 
 						if (temp_parameter->valid && temp_parameter->name == texture->source_parameter_name && temp_parameter->type == _shader_parameter_type_bitmap)
 						{
-							found = true;
 							break;
 						}
 					}
 
-					if (found)
+					if (temp_parameter_index == temp_parameter_count)
+					{
+						error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) parameter name \"%s\" not found", tag_get_name(shader_pass_index), texture_index, implementation_index, string_id_get_string_const(texture->source_parameter_name));
+						valid = false;
+					}
+					else
 					{
 						s_shader_pass_parameter *parameter;
 						long texture_bitmap_type;
@@ -531,11 +533,6 @@ bool shader_pass_validate(long shader_pass_index)
 								error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) parameter \"%s\" has no default bitmap", tag_get_name(shader_pass_index), texture_index, implementation_index, string_id_get_string_const(parameter->name));
 							}
 						}
-					}
-					else
-					{
-						error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) parameter name \"%s\" not found", tag_get_name(shader_pass_index), texture_index, implementation_index, string_id_get_string_const(texture->source_parameter_name));
-						valid = false;
 					}
 				}
 			}

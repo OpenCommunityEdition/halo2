@@ -60,11 +60,11 @@ void generic_node_information_factory::create_hierarchy_node_views(hierarchy_ite
 
 			switch (view_type)
 			{
-			case _node_view_type_organizer:
-				new_item = new organizer_node(associated_node, m_child_factories);
-				break;
 			case _node_view_type_try_and_get_organizer:
 				new_item = new c_try_and_get_organizer_node(associated_node, m_child_factories);
+				break;
+			case _node_view_type_organizer:
+				new_item = new organizer_node(associated_node, m_child_factories);
 				break;
 			case _node_view_type_visual:
 				new_item = new visual_node_information(associated_node);

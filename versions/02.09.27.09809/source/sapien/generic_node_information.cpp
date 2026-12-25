@@ -2,7 +2,6 @@
 
 #include "stdafx.h"
 #include "sapien/generic_node_information.h"
-#include "sapien/assert_cast.h"
 #include "sapien/block_field_extractor.h"
 #include "sapien/editor.h"
 #include "sapien/node_information_helper.h"
@@ -11,6 +10,10 @@
 #include <algorithm>
 
 #include <boost/bind.hpp>
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\generic_node_information.cpp"
 
 /* ---------- code */
 
@@ -135,7 +138,9 @@ void generic_node_information_facade::update_data(tag_field const *field, void c
 
 long generic_node_information_facade::add_item()
 {
-	return assert_cast<block_field_extractor *>(extractor.get())->add_item();
+	block_field_extractor *block_extractor = dynamic_cast<block_field_extractor *>(get_field_extractor());
+
+	return block_extractor ? block_extractor->add_item() : NONE;
 }
 
 void generic_node_information_facade::set_selection(select_item_transaction const &transaction)
@@ -148,12 +153,19 @@ void generic_node_information_facade::set_selection(select_item_transaction cons
 
 void generic_node_information_facade::delete_selected_items(delete_item_transaction const &transaction)
 {
-	assert_cast<block_field_extractor *>(get_field_extractor())->delete_selection(transaction);
+	block_field_extractor *block_extractor = dynamic_cast<block_field_extractor *>(get_field_extractor());
+
+	if (block_extractor)
+	{
+		block_extractor->delete_selection(transaction);
+	}
 }
 
 long generic_node_information_facade::get_count()
 {
-	return assert_cast<block_field_extractor *>(get_field_extractor())->get_count();
+	block_field_extractor *block_extractor = dynamic_cast<block_field_extractor *>(get_field_extractor());
+
+	return block_extractor ? block_extractor->get_count() : 1;
 }
 
 bool generic_node_information_facade::can_edit()
@@ -188,5 +200,7 @@ bool generic_node_information_facade::is_block()
 
 void generic_node_information_facade::add_helper(node_information_helper *helper)
 {
+	match_assert(THIS_FILE, 31, helper);
+
 	helpers.push_back(helper);
 }

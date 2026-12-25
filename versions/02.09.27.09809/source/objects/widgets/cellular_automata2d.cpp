@@ -140,14 +140,14 @@ struct cellular_automata2d
 
 /* ---------- prototypes */
 
-static void cellular_automata2d_render_height_map(cellular_automata2d const *automata, real_matrix4x3 const *matrix);
-static void cellular_automata2d_render_detail_map(cellular_automata2d const *automata, real_matrix4x3 const *matrix);
+static void cellular_automata2d_render_height_map(cellular_automata2d const *ca, real_matrix4x3 const *matrix);
+static void cellular_automata2d_render_detail_map(cellular_automata2d const *ca, real_matrix4x3 const *matrix);
 static void cellular_automata2d_build_rules(long definition_index, byte (*next_states)[k_cells_per_neighborhood], word *colors, byte *counts_as, byte *placement_weights);
-static void cellular_automata2d_update_cells(cellular_automata2d *automata);
-static void cellular_automata2d_update_offsets(cellular_automata2d *automata);
-static void cellular_automata2d_update_bitmap(cellular_automata2d *automata);
+static void cellular_automata2d_update_cells(cellular_automata2d *ca);
+static void cellular_automata2d_update_offsets(cellular_automata2d *ca);
+static void cellular_automata2d_update_bitmap(cellular_automata2d *ca);
 static byte cellular_automata2d_random(void);
-static void cellular_automata2d_place_cells(cellular_automata2d *automata, short rule_index);
+static void cellular_automata2d_place_cells(cellular_automata2d *ca, short rule_index);
 static void cellular_automata2d_render_height_map_immediate(long object_index, long widget_index);
 static void cellular_automata2d_render_detail_map_immediate(long object_index, long widget_index);
 
@@ -165,57 +165,57 @@ static short const neighbor_y_offsets[k_cells_per_neighborhood] = { 1, -1, -1, 1
 long cellular_automata2d_new(long definition_index)
 {
 	cellular_automata2d_definition const *definition = (cellular_automata2d_definition const *)tag_get(CELLULAR_AUTOMATA2D_DEFINITION_TAG, definition_index);
-	cellular_automata2d *automata = (cellular_automata2d *)match_malloc(THIS_FILE, 227, sizeof(cellular_automata2d));
+	cellular_automata2d *ca = (cellular_automata2d *)match_malloc(THIS_FILE, 227, sizeof(cellular_automata2d));
 
-	global_cellular_automata2d = automata;
+	global_cellular_automata2d = ca;
 
-	if (automata)
+	if (ca)
 	{
 		bool success = true;
 
-		automata->accumulator = 0.0f;
-		automata->update_period = definition->updates_per_second > 0 ? 1.0f / (real)definition->updates_per_second : 0.1f;
-		automata->needs_update = true;
-		automata->submitted = false;
-		automata->dead_cell_penalty = (byte)(definition->dead_cell_penalty * 255.0f);
-		automata->live_cell_bonus = (byte)(definition->live_cell_bonus * 255.0f);
-		automata->height_map_height_scale = definition->height_map_height_scale;
-		automata->interpolation_flags = definition->interpolation_flags;
-		automata->foreground_color = definition->foreground_color;
-		automata->background_color = definition->background_color;
-		automata->height_map_cell_width = definition->height_map_cell_width;
-		automata->height_map_height_scale = definition->height_map_height_scale;
-		automata->height_map_width = definition->height_map_width;
-		automata->height_map_height = definition->height_map_height;
-		automata->height_map_velocity = definition->height_map_velocity;
-		automata->height_map_marker_name = definition->height_map_marker_name;
-		automata->height_map_offset.i = automata->height_map_offset.j = 0.0f;
-		automata->detail_texture_index = definition->detail_texture.index;
-		automata->detail_texture_width = definition->detail_texture_width;
-		automata->detail_map_cell_width = definition->detail_map_cell_width;
-		automata->detail_map_width = definition->detail_map_width;
-		automata->detail_map_height = definition->detail_map_height;
-		automata->detail_map_velocity = definition->detail_map_velocity;
-		automata->detail_map_marker_name = definition->detail_map_marker_name;
-		automata->detail_map_offset.i = automata->detail_map_offset.j = 0.0f;
+		ca->accumulator = 0.0f;
+		ca->update_period = definition->updates_per_second > 0 ? 1.0f / (real)definition->updates_per_second : 0.1f;
+		ca->needs_update = true;
+		ca->submitted = false;
+		ca->dead_cell_penalty = (byte)(definition->dead_cell_penalty * 255.0f);
+		ca->live_cell_bonus = (byte)(definition->live_cell_bonus * 255.0f);
+		ca->height_map_height_scale = definition->height_map_height_scale;
+		ca->interpolation_flags = definition->interpolation_flags;
+		ca->foreground_color = definition->foreground_color;
+		ca->background_color = definition->background_color;
+		ca->height_map_cell_width = definition->height_map_cell_width;
+		ca->height_map_height_scale = definition->height_map_height_scale;
+		ca->height_map_width = definition->height_map_width;
+		ca->height_map_height = definition->height_map_height;
+		ca->height_map_velocity = definition->height_map_velocity;
+		ca->height_map_marker_name = definition->height_map_marker_name;
+		ca->height_map_offset.i = ca->height_map_offset.j = 0.0f;
+		ca->detail_texture_index = definition->detail_texture.index;
+		ca->detail_texture_width = definition->detail_texture_width;
+		ca->detail_map_cell_width = definition->detail_map_cell_width;
+		ca->detail_map_width = definition->detail_map_width;
+		ca->detail_map_height = definition->detail_map_height;
+		ca->detail_map_velocity = definition->detail_map_velocity;
+		ca->detail_map_marker_name = definition->detail_map_marker_name;
+		ca->detail_map_offset.i = ca->detail_map_offset.j = 0.0f;
 
-		cellular_automata2d_build_rules(definition_index, automata->next_states, automata->colors, automata->counts_as, automata->placement_weights);
+		cellular_automata2d_build_rules(definition_index, ca->next_states, ca->colors, ca->counts_as, ca->placement_weights);
 
-		automata->cells = (cellular_automata2d_cell *)match_malloc(THIS_FILE, 268, k_cellular_automata2d_size * k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
-		automata->row_buffer = (cellular_automata2d_cell *)match_malloc(THIS_FILE, 269, 2 * k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
+		ca->cells = (cellular_automata2d_cell *)match_malloc(THIS_FILE, 268, k_cellular_automata2d_size * k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
+		ca->row_buffer = (cellular_automata2d_cell *)match_malloc(THIS_FILE, 269, 2 * k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
 
-		if (automata->cells && automata->row_buffer)
+		if (ca->cells && ca->row_buffer)
 		{
-			cellular_automata2d_place_cells(automata, 0);
+			cellular_automata2d_place_cells(ca, 0);
 		}
 		else
 		{
 			success = false;
 		}
 
-		automata->bitmap = bitmap_2d_new(k_cellular_automata2d_size, k_cellular_automata2d_size, 0, _bitmap_format_a4r4g4b4, FLAG(_bitmap_linear_bit));
+		ca->bitmap = bitmap_2d_new(k_cellular_automata2d_size, k_cellular_automata2d_size, 0, _bitmap_format_a4r4g4b4, FLAG(_bitmap_linear_bit));
 
-		if (automata->bitmap && rasterizer_bitmap_new(automata->bitmap) && success)
+		if (ca->bitmap && rasterizer_bitmap_new(ca->bitmap) && success)
 		{
 			return 1;
 		}
@@ -226,62 +226,62 @@ long cellular_automata2d_new(long definition_index)
 
 void cellular_automata2d_delete(void)
 {
-	cellular_automata2d *automata = global_cellular_automata2d;
+	cellular_automata2d *ca = global_cellular_automata2d;
 
-	match_assert(THIS_FILE, 305, automata);
+	match_assert(THIS_FILE, 305, ca);
 
-	bitmap_delete(automata->bitmap);
-	match_free(THIS_FILE, 308, automata->cells);
-	match_free(THIS_FILE, 309, automata->row_buffer);
-	match_free(THIS_FILE, 310, automata);
+	bitmap_delete(ca->bitmap);
+	match_free(THIS_FILE, 308, ca->cells);
+	match_free(THIS_FILE, 309, ca->row_buffer);
+	match_free(THIS_FILE, 310, ca);
 	global_cellular_automata2d = NULL;
 }
 
 void cellular_automata2d_submit(long object_index, long widget_index)
 {
-	cellular_automata2d *automata = global_cellular_automata2d;
+	cellular_automata2d *ca = global_cellular_automata2d;
 	object_marker marker;
 
-	match_assert(THIS_FILE, 323, automata);
+	match_assert(THIS_FILE, 323, ca);
 
-	automata->submitted = true;
+	ca->submitted = true;
 
-	object_get_markers_by_string_id(object_index, automata->height_map_marker_name, &marker, 1);
+	object_get_markers_by_string_id(object_index, ca->height_map_marker_name, &marker, 1);
 	rasterizer_widget_submit(object_index, widget_index, &marker.matrix.position, cellular_automata2d_render_height_map_immediate, "cellular_automata2d heightmap");
 
-	object_get_markers_by_string_id(object_index, automata->detail_map_marker_name, &marker, 1);
+	object_get_markers_by_string_id(object_index, ca->detail_map_marker_name, &marker, 1);
 	rasterizer_widget_submit(object_index, widget_index, &marker.matrix.position, cellular_automata2d_render_detail_map_immediate, "cellular_automata2d detailmap");
 }
 
 void cellular_automata2d_update(real dt)
 {
-	cellular_automata2d *automata = global_cellular_automata2d;
+	cellular_automata2d *ca = global_cellular_automata2d;
 
-	if (automata && automata->submitted)
+	if (ca && ca->submitted)
 	{
-		if (!automata->needs_update)
+		if (!ca->needs_update)
 		{
-			automata->accumulator += dt;
+			ca->accumulator += dt;
 
-			if (automata->accumulator <= automata->update_period)
+			if (ca->accumulator <= ca->update_period)
 			{
-				automata->submitted = false;
+				ca->submitted = false;
 				return;
 			}
 
-			automata->accumulator -= automata->update_period;
+			ca->accumulator -= ca->update_period;
 
-			if (automata->accumulator > automata->update_period)
+			if (ca->accumulator > ca->update_period)
 			{
-				automata->accumulator = automata->update_period;
+				ca->accumulator = ca->update_period;
 			}
 		}
 
-		cellular_automata2d_update_cells(automata);
-		cellular_automata2d_update_bitmap(automata);
-		cellular_automata2d_update_offsets(automata);
-		automata->needs_update = false;
-		automata->submitted = false;
+		cellular_automata2d_update_cells(ca);
+		cellular_automata2d_update_bitmap(ca);
+		cellular_automata2d_update_offsets(ca);
+		ca->needs_update = false;
+		ca->submitted = false;
 	}
 }
 
@@ -289,35 +289,35 @@ void cellular_automata2d_update(real dt)
 
 static void cellular_automata2d_render_height_map_immediate(long object_index, long widget_index)
 {
-	cellular_automata2d const *automata = global_cellular_automata2d;
+	cellular_automata2d const *ca = global_cellular_automata2d;
 	object_marker marker;
 
-	match_assert(THIS_FILE, 433, automata);
+	match_assert(THIS_FILE, 433, ca);
 
-	object_get_markers_by_string_id(object_index, automata->height_map_marker_name, &marker, 1);
-	cellular_automata2d_render_height_map(automata, &marker.matrix);
+	object_get_markers_by_string_id(object_index, ca->height_map_marker_name, &marker, 1);
+	cellular_automata2d_render_height_map(ca, &marker.matrix);
 }
 
-static void cellular_automata2d_render_height_map(cellular_automata2d const *automata, real_matrix4x3 const *matrix)
+static void cellular_automata2d_render_height_map(cellular_automata2d const *ca, real_matrix4x3 const *matrix)
 {
 	rasterizer_widget_begin(
 		_rasterizer_widget_type_world_space,
 		_rasterizer_widget_blend_mode_alpha_test_vertex_alpha,
 		FLAG(_rasterizer_widget_two_sided_bit) | FLAG(_rasterizer_widget_zbuffer_bit) | FLAG(_rasterizer_widget_zbuffer_write_bit));
 
-	if (!rasterizer_widget_set_texture_direct(0, automata->bitmap, 0))
+	if (!rasterizer_widget_set_texture_direct(0, ca->bitmap, 0))
 	{
-		real u0 = automata->height_map_offset.i;
-		real v0 = automata->height_map_offset.j;
-		real u1 = (real)automata->height_map_width * (1.0f / k_cellular_automata2d_size) + u0;
-		real v1 = (real)automata->height_map_height * (1.0f / k_cellular_automata2d_size) + v0;
+		real u0 = ca->height_map_offset.i;
+		real v0 = ca->height_map_offset.j;
+		real u1 = (real)ca->height_map_width * (1.0f / k_cellular_automata2d_size) + u0;
+		real v1 = (real)ca->height_map_height * (1.0f / k_cellular_automata2d_size) + v0;
 
 		for (long layer_index = k_cellular_automata2d_layers - 1; layer_index > 0; layer_index--)
 		{
 			real layer_fraction = (real)layer_index * (1.0f / (k_cellular_automata2d_layers - 1));
-			real width = (real)automata->height_map_width * automata->height_map_cell_width;
-			real height = (real)automata->height_map_height * automata->height_map_cell_width;
-			real layer_height = layer_fraction * automata->height_map_height_scale;
+			real width = (real)ca->height_map_width * ca->height_map_cell_width;
+			real height = (real)ca->height_map_height * ca->height_map_cell_width;
+			real layer_height = layer_fraction * ca->height_map_height_scale;
 			real_point3d points[4];
 			real_vector2d texcoords[4];
 			real_argb_color color;
@@ -341,7 +341,7 @@ static void cellular_automata2d_render_height_map(cellular_automata2d const *aut
 				point_from_line3d(&points[point_index], &matrix->up, layer_height, &points[point_index]);
 			}
 
-			rgb_colors_interpolate(&color.rgb, automata->interpolation_flags, &automata->foreground_color, &automata->background_color, layer_fraction);
+			rgb_colors_interpolate(&color.rgb, ca->interpolation_flags, &ca->foreground_color, &ca->background_color, layer_fraction);
 			color.alpha = 1.0f;
 			rasterizer_widget_set_color(&color);
 			rasterizer_widget_set_alpha_test(6, (real)(layer_index | (layer_index << 4)) * (1.0f / 255.0f));
@@ -354,34 +354,34 @@ static void cellular_automata2d_render_height_map(cellular_automata2d const *aut
 
 static void cellular_automata2d_render_detail_map_immediate(long object_index, long widget_index)
 {
-	cellular_automata2d const *automata = global_cellular_automata2d;
+	cellular_automata2d const *ca = global_cellular_automata2d;
 	object_marker marker;
 
-	match_assert(THIS_FILE, 517, automata);
+	match_assert(THIS_FILE, 517, ca);
 
-	object_get_markers_by_string_id(object_index, automata->detail_map_marker_name, &marker, 1);
-	cellular_automata2d_render_detail_map(automata, &marker.matrix);
+	object_get_markers_by_string_id(object_index, ca->detail_map_marker_name, &marker, 1);
+	cellular_automata2d_render_detail_map(ca, &marker.matrix);
 }
 
-static void cellular_automata2d_render_detail_map(cellular_automata2d const *automata, real_matrix4x3 const *matrix)
+static void cellular_automata2d_render_detail_map(cellular_automata2d const *ca, real_matrix4x3 const *matrix)
 {
 	rasterizer_widget_begin(
 		_rasterizer_widget_type_world_space,
 		_rasterizer_widget_blend_mode_additive_two_textures,
 		FLAG(_rasterizer_widget_two_sided_bit) | FLAG(_rasterizer_widget_zbuffer_bit));
 
-	if (!rasterizer_widget_set_texture_direct(0, automata->bitmap, FLAG(_rasterizer_widget_texture_point_sample_bit)) &&
-		!rasterizer_widget_set_texture(1, automata->detail_texture_index, 0, 0))
+	if (!rasterizer_widget_set_texture_direct(0, ca->bitmap, FLAG(_rasterizer_widget_texture_point_sample_bit)) &&
+		!rasterizer_widget_set_texture(1, ca->detail_texture_index, 0, 0))
 	{
-		real cell_width = automata->detail_map_cell_width;
+		real cell_width = ca->detail_map_cell_width;
 		real half_cell_width = cell_width * 0.5f;
-		real detail_u = (real)automata->detail_map_width / (real)automata->detail_texture_width;
-		real detail_v = (real)automata->detail_map_height / (real)automata->detail_texture_width;
-		real detail_cell = 1.0f / (real)automata->detail_texture_width;
-		real u0 = automata->detail_map_cell_offset.i;
-		real u1 = (real)automata->detail_map_width * (1.0f / k_cellular_automata2d_size) + u0;
-		real v0 = automata->detail_map_cell_offset.j;
-		real v1 = (real)automata->detail_map_height * (1.0f / k_cellular_automata2d_size) + v0;
+		real detail_u = (real)ca->detail_map_width / (real)ca->detail_texture_width;
+		real detail_v = (real)ca->detail_map_height / (real)ca->detail_texture_width;
+		real detail_cell = 1.0f / (real)ca->detail_texture_width;
+		real u0 = ca->detail_map_cell_offset.i;
+		real u1 = (real)ca->detail_map_width * (1.0f / k_cellular_automata2d_size) + u0;
+		real v0 = ca->detail_map_cell_offset.j;
+		real v1 = (real)ca->detail_map_height * (1.0f / k_cellular_automata2d_size) + v0;
 
 		for (long dimension = 0; dimension < 3; dimension++)
 		{
@@ -390,10 +390,10 @@ static void cellular_automata2d_render_detail_map(cellular_automata2d const *aut
 			switch (dimension)
 			{
 			case 0:
-				slice_count = automata->detail_map_width;
+				slice_count = ca->detail_map_width;
 				break;
 			case 1:
-				slice_count = automata->detail_map_height;
+				slice_count = ca->detail_map_height;
 				break;
 			case 2:
 				slice_count = 1;
@@ -407,8 +407,8 @@ static void cellular_automata2d_render_detail_map(cellular_automata2d const *aut
 				real slice0 = (real)slice_index * (1.0f / k_cellular_automata2d_size);
 				real slice1 = slice0 + (1.0f / k_cellular_automata2d_size);
 				real slice_offset = (real)slice_index * cell_width + half_cell_width;
-				real width = (real)automata->detail_map_width * automata->detail_map_cell_width;
-				real height = (real)automata->detail_map_height * automata->detail_map_cell_width;
+				real width = (real)ca->detail_map_width * ca->detail_map_cell_width;
+				real height = (real)ca->detail_map_height * ca->detail_map_cell_width;
 				real_vector2d texcoords[4];
 				real_vector2d detail_texcoords[4];
 				real_point3d points[4];
@@ -574,17 +574,17 @@ static void cellular_automata2d_build_rules(long definition_index, byte (*next_s
 	}
 }
 
-static void cellular_automata2d_update_cells(cellular_automata2d *automata)
+static void cellular_automata2d_update_cells(cellular_automata2d *ca)
 {
-	byte dead_cell_penalty = automata->dead_cell_penalty;
-	byte live_cell_bonus = automata->live_cell_bonus;
-	cellular_automata2d_cell *cells = automata->cells;
+	byte dead_cell_penalty = ca->dead_cell_penalty;
+	byte live_cell_bonus = ca->live_cell_bonus;
+	cellular_automata2d_cell *cells = ca->cells;
 	cellular_automata2d_cell const *cell = cells;
 	short y;
 
 	for (y = 0; y < k_cellular_automata2d_size; y++)
 	{
-		cellular_automata2d_cell *new_cell = &automata->row_buffer[(y & 1) * k_cellular_automata2d_size];
+		cellular_automata2d_cell *new_cell = &ca->row_buffer[(y & 1) * k_cellular_automata2d_size];
 
 		for (short x = 0; x < k_cellular_automata2d_size; x++)
 		{
@@ -600,7 +600,7 @@ static void cellular_automata2d_update_cells(cellular_automata2d *automata)
 				if (neighbor_state)
 				{
 					lowest_neighbor_gene = MIN(lowest_neighbor_gene, neighbor_state);
-					neighbor_count += automata->counts_as[neighbor_state];
+					neighbor_count += ca->counts_as[neighbor_state];
 				}
 			}
 
@@ -610,11 +610,11 @@ static void cellular_automata2d_update_cells(cellular_automata2d *automata)
 			{
 				match_assert(THIS_FILE, 808, lowest_neighbor_gene!=SHORT_MAX);
 
-				new_cell->state = automata->next_states[CELL_STATE_GET_FIRST_OF_RULE(lowest_neighbor_gene)][neighbor_count];
+				new_cell->state = ca->next_states[CELL_STATE_GET_FIRST_OF_RULE(lowest_neighbor_gene)][neighbor_count];
 			}
 			else
 			{
-				new_cell->state = automata->next_states[cell->state][neighbor_count];
+				new_cell->state = ca->next_states[cell->state][neighbor_count];
 			}
 
 			if (new_cell->state)
@@ -633,38 +633,38 @@ static void cellular_automata2d_update_cells(cellular_automata2d *automata)
 		/* A row is written back when the row below no longer needs it. */
 		if (y > 0)
 		{
-			csmemcpy(&cells[(y - 1) * k_cellular_automata2d_size], &automata->row_buffer[((y - 1) & 1) * k_cellular_automata2d_size], k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
+			csmemcpy(&cells[(y - 1) * k_cellular_automata2d_size], &ca->row_buffer[((y - 1) & 1) * k_cellular_automata2d_size], k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
 		}
 	}
 
-	csmemcpy(&cells[(y - 1) * k_cellular_automata2d_size], &automata->row_buffer[((y - 1) & 1) * k_cellular_automata2d_size], k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
+	csmemcpy(&cells[(y - 1) * k_cellular_automata2d_size], &ca->row_buffer[((y - 1) & 1) * k_cellular_automata2d_size], k_cellular_automata2d_size * sizeof(cellular_automata2d_cell));
 }
 
-static void cellular_automata2d_update_offsets(cellular_automata2d *automata)
+static void cellular_automata2d_update_offsets(cellular_automata2d *ca)
 {
-	automata->height_map_offset.i = (real)fmod(automata->height_map_velocity.i * (1.0f / k_cellular_automata2d_size) + automata->height_map_offset.i + 1.0f, 1.0f);
-	automata->height_map_offset.j = (real)fmod(automata->height_map_velocity.j * (1.0f / k_cellular_automata2d_size) + automata->height_map_offset.j + 1.0f, 1.0f);
-	automata->detail_map_offset.i = (real)fmod(automata->detail_map_velocity.i * (1.0f / k_cellular_automata2d_size) + automata->detail_map_offset.i + 1.0f, 1.0f);
-	automata->detail_map_offset.j = (real)fmod(automata->detail_map_velocity.j * (1.0f / k_cellular_automata2d_size) + automata->detail_map_offset.j + 1.0f, 1.0f);
-	automata->detail_map_cell_offset.i = (real)floor(automata->detail_map_offset.i * (real)k_cellular_automata2d_size) * (1.0f / k_cellular_automata2d_size);
-	automata->detail_map_cell_offset.j = (real)floor(automata->detail_map_offset.j * (real)k_cellular_automata2d_size) * (1.0f / k_cellular_automata2d_size);
+	ca->height_map_offset.i = (real)fmod(ca->height_map_velocity.i * (1.0f / k_cellular_automata2d_size) + ca->height_map_offset.i + 1.0f, 1.0f);
+	ca->height_map_offset.j = (real)fmod(ca->height_map_velocity.j * (1.0f / k_cellular_automata2d_size) + ca->height_map_offset.j + 1.0f, 1.0f);
+	ca->detail_map_offset.i = (real)fmod(ca->detail_map_velocity.i * (1.0f / k_cellular_automata2d_size) + ca->detail_map_offset.i + 1.0f, 1.0f);
+	ca->detail_map_offset.j = (real)fmod(ca->detail_map_velocity.j * (1.0f / k_cellular_automata2d_size) + ca->detail_map_offset.j + 1.0f, 1.0f);
+	ca->detail_map_cell_offset.i = (real)floor(ca->detail_map_offset.i * (real)k_cellular_automata2d_size) * (1.0f / k_cellular_automata2d_size);
+	ca->detail_map_cell_offset.j = (real)floor(ca->detail_map_offset.j * (real)k_cellular_automata2d_size) * (1.0f / k_cellular_automata2d_size);
 }
 
-static void cellular_automata2d_update_bitmap(cellular_automata2d *automata)
+static void cellular_automata2d_update_bitmap(cellular_automata2d *ca)
 {
-	cellular_automata2d_cell const *cell = automata->cells;
-	word *pixel = (word *)automata->bitmap->base_address;
+	cellular_automata2d_cell const *cell = ca->cells;
+	word *pixel = (word *)ca->bitmap->base_address;
 
 	for (short y = 0; y < k_cellular_automata2d_size; y++)
 	{
 		for (short x = 0; x < k_cellular_automata2d_size; x++)
 		{
-			*pixel++ = automata->colors[cell->state] | ((cell->value << 8) & 0xF000);
+			*pixel++ = ca->colors[cell->state] | ((cell->value << 8) & 0xF000);
 			cell++;
 		}
 	}
 
-	rasterizer_bitmap_changed(automata->bitmap);
+	rasterizer_bitmap_changed(ca->bitmap);
 }
 
 static byte cellular_automata2d_random(void)
@@ -674,9 +674,9 @@ static byte cellular_automata2d_random(void)
 	return (byte)(cellular_automata2d_random_seed >> 24);
 }
 
-static void cellular_automata2d_place_cells(cellular_automata2d *automata, short rule_index)
+static void cellular_automata2d_place_cells(cellular_automata2d *ca, short rule_index)
 {
-	cellular_automata2d_cell *cell = automata->cells;
+	cellular_automata2d_cell *cell = ca->cells;
 
 	for (short y = 0; y < k_cellular_automata2d_size; y++)
 	{
@@ -688,7 +688,7 @@ static void cellular_automata2d_place_cells(cellular_automata2d *automata, short
 
 			for (short state_index = 0; state_index < k_maximum_states_per_rule; state_index++)
 			{
-				if (random_value <= automata->placement_weights[(rule_index << 4) | state_index])
+				if (random_value <= ca->placement_weights[(rule_index << 4) | state_index])
 				{
 					cell->state = state_index ? CELL_STATE(rule_index, state_index) : 0;
 					break;

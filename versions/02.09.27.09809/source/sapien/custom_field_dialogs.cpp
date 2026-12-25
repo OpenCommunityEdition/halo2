@@ -50,6 +50,11 @@ enum
 
 typedef bool (*custom_flags_update_proc)(unsigned long flags, long bit_index, bool value, property_view_interface *view);
 
+/* ---------- prototypes/SCENARIO_BLOCK_FIELD_EXTRACTOR.CPP */
+
+e_object_type object_type_from_block_interface(tag_block_interface *block_interface);
+long editor_get_object_index(e_object_type object_type, long scenario_datum_index);
+
 /* ---------- prototypes */
 
 static bool on_scenario_object_editing_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *view);
@@ -145,7 +150,7 @@ public:
 
 			if (string)
 			{
-				tag_field_get_string(field->field, string, text, sizeof(text));
+				tag_field_get_string(field->field, string, text, sizeof(text), true);
 			}
 
 			updating = true;
@@ -272,7 +277,7 @@ public:
 		}
 
 	private:
-		string_id m_selected_variant;
+		long m_selected_variant;       /* a string_id */
 	};
 
 	c_object_variant_string_dialog_handler() :
@@ -317,7 +322,7 @@ public:
 
 				if (menu.get_selected_variant() != NONE && menu.get_selected_variant() != 0)
 				{
-					edit.SetWindowText(string_id_get_string_const(menu.get_selected_variant()));
+					edit.SetWindowText(string_id_get_string_const((string_id)menu.get_selected_variant()));
 				}
 			}
 		}

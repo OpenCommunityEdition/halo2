@@ -105,7 +105,6 @@ void scenario_update_cluster_data(long scenario_index, short structure_bsp_index
 /* ---------- prototypes */
 
 static long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector);
-inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center);
 
 /* ---------- globals */
 
@@ -432,15 +431,6 @@ inline void c_cluster_paint_point_game_view_message_handler::process_post(game_v
 			message.view->update(true);
 		}
 	}
-}
-
-inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center)
-{
-	center->x = (bounds->x0 + bounds->x1) * 0.5f;
-	center->y = (bounds->y0 + bounds->y1) * 0.5f;
-	center->z = (bounds->z0 + bounds->z1) * 0.5f;
-
-	return center;
 }
 
 inline void c_cluster_paint_point_game_view_message_handler::render(game_view_message const &message, block_interface_wrapper<s_scenario_cluster_property> &cluster_properties, long cluster_index)

@@ -112,15 +112,6 @@ static long scenery_get_object_index(s_scenario_scenery const *scenery)
 	return object_index;
 }
 
-static void scenery_get_transform(s_scenario_scenery const *scenery, real_matrix4x3 *transform)
-{
-	real_vector3d forward;
-	real_vector3d up;
-
-	vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
-	matrix4x3_from_point_and_vectors(transform, &scenery->object.position, &forward, &up);
-}
-
 void build_scenery_object_lights(long scenery_object_index)
 {
 	scenario const *scenario = global_scenario_get();
@@ -144,8 +135,11 @@ void build_scenery_object_lights(long scenery_object_index)
 				{
 					render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
 					real_matrix4x3 transform;
+					real_vector3d forward;
+					real_vector3d up;
 
-					scenery_get_transform(scenery, &transform);
+					vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
+					matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
 					for (long section_index = 0; section_index < render_model->sections.count; section_index++)
 					{
 						render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
@@ -478,40 +472,21 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
 	}
 }
 
-/* Adds a section of a render model with all levels of detail that use it; false if it has no triangles. */
-static bool add_scenery_section(c_scenery_object_proxy *proxy, c_lightmap_intermediate_geometry *geometry, render_model_definition const *render_model, long region_index, long level_of_detail, word permutation_flags, long section_index, long cluster_index, real_matrix4x3 const *transform)
-{
-	bool success = true;
-	render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
-	s_scenery_section scenery_section;
-
-	if (section->section_data.count > 0)
-	{
-		render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
-		bool culled = lightmap_cluster_is_culled(cluster_index);
-
-		success = geometry->add_section(&section_data->section, section_index, transform, false, culled, lightmap_cluster_is_unlit(cluster_index));
-	}
-
-	scenery_section.region_index = (short)region_index;
-	scenery_section.level_of_detail_flags = (word)FLAG(level_of_detail);
-	scenery_section.permutation_flags = permutation_flags;
-	scenery_section.section_index = (short)section_index;
-	proxy->m_sections.push_back(scenery_section);
-
-	return success;
-}
-
 void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy *world_proxy)
 {
 	scenario const *scenario = global_scenario_get();
 	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_object_index, s_scenario_scenery const);
 	long object_index = scenery_get_object_index(scenery);
 
-	if (object_index != NONE && object_get(object_index)->object.location.cluster_index != NONE)
+	if (object_index == NONE)
 	{
-		object_datum const *object = object_get(object_index);
-		long cluster_index = object->object.location.cluster_index;
+		return;
+	}
+
+	object_datum const *object = object_get(object_index);
+
+	if (object->object.location.cluster_index != NONE)
+	{
 		c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 268, c_lightmap_intermediate_geometry);
 		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, scenery->header.palette_entry_index, scenario_object_palette_entry const);
 		scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, palette_entry->reference.index);
@@ -538,11 +513,14 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 				s_model_variant const *variant = model->variants.count ? TAG_BLOCK_GET_ELEMENT(&model->variants, 0, s_model_variant const) : NULL;
 				std::vector<string_id> variant_region_names;
 				real_matrix4x3 transform;
+				real_vector3d forward;
+				real_vector3d up;
 				bool success = true;
 				long region_index;
 
 				geometry->add_materials(&render_model->materials);
-				scenery_get_transform(scenery, &transform);
+				vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
+				matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
 
 				/* the regions of the variant, with the permutation of every state of damage */
 				if (variant)
@@ -596,9 +574,24 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 													scenery_section->level_of_detail_flags |= FLAG(level_of_detail);
 													scenery_section->permutation_flags |= state_flags;
 												}
-												else if (!add_scenery_section(proxy, geometry, render_model, region_index, level_of_detail, state_flags, section_index, cluster_index, &transform))
+												else
 												{
-													success = false;
+													render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
+													s_scenery_section new_section;
+
+													if (section->section_data.count > 0)
+													{
+														render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
+														bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
+														bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
+
+														success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
+													}
+													new_section.region_index = (short)region_index;
+													new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
+													new_section.permutation_flags = state_flags;
+													new_section.section_index = (short)section_index;
+													proxy->m_sections.push_back(new_section);
 												}
 											}
 										}
@@ -641,9 +634,24 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 								{
 									scenery_section->level_of_detail_flags |= FLAG(level_of_detail);
 								}
-								else if (!add_scenery_section(proxy, geometry, render_model, region_index, level_of_detail, FLAG(0), section_index, cluster_index, &transform))
+								else
 								{
-									success = false;
+									render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
+									s_scenery_section new_section;
+
+									if (section->section_data.count > 0)
+									{
+										render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
+										bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
+										bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
+
+										success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
+									}
+									new_section.region_index = (short)region_index;
+									new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
+									new_section.permutation_flags = FLAG(0);
+									new_section.section_index = (short)section_index;
+									proxy->m_sections.push_back(new_section);
 								}
 							}
 						}
@@ -691,7 +699,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 						proxy->m_import_info_checksum = render_model->runtime_import_info_checksum;
 						proxy->m_render_model_section_count = render_model->sections.count;
 						proxy->m_position = scenery->object.position;
-						proxy->m_cluster_index = cluster_index;
+						proxy->m_cluster_index = object->object.location.cluster_index;
 						if (proxy->m_cluster_index == NONE)
 						{
 							error(_error_silent, "###WARNING: couldn't find a cluster index for scenery object %d, setting to cluster 0\n", scenery_object_index);

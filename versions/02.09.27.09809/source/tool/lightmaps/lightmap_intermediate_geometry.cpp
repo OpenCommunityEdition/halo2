@@ -361,7 +361,7 @@ bool c_lightmap_intermediate_geometry::finish_building(tag_block *errors, long o
 
 bool c_lightmap_intermediate_geometry::has_triangles() const
 {
-	return m_triangles.size() != 0;
+	return m_triangles.size() > 0;
 }
 
 real c_lightmap_intermediate_geometry::get_triangle_lightmap_resolution_scale(long triangle_index) const

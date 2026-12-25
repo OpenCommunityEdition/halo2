@@ -130,7 +130,7 @@ void block_field_extractor_factory::initialize_block_data(field_information_extr
 
 			tag_block_definition const *definition = (tag_block_definition const *)scan.field->definition;
 
-			if (scan.offset - scan.size == block_offset)
+			if (scan.base_address_offset == block_offset)
 			{
 				block_data.definition = definition;
 				block_data.name = scan.field->name;
@@ -146,7 +146,7 @@ void block_field_extractor_factory::initialize_block_data(field_information_extr
 		match_assert(THIS_FILE, 164, block_data.definition);
 		match_assert(THIS_FILE, 165, block_data.parent_tag_offset!=NONE);
 
-		block_data.parent_tag_offset += scan.offset;
+		block_data.parent_tag_offset += scan.next_offset;
 
 		if (block_data.definition)
 		{

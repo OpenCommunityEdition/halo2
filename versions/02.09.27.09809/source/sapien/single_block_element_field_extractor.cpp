@@ -131,7 +131,7 @@ c_single_block_element_field_extractor::c_single_block_element_field_extractor(f
 
 	match_assert(THIS_FILE, 57, m_block_definition);
 
-	m_parent_tag_offset += scan.offset;
+	m_parent_tag_offset += scan.next_offset;
 }
 
 static long get_first_element_index(void)

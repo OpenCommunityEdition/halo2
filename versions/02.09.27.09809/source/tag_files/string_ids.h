@@ -1701,7 +1701,6 @@ enum string_id
 	_string_id_large = 0x050000d5,
 	_string_id_walk = 0x040000d6,
 	_string_id_run = 0x030000d7,
-	_string_id_first_person = 0x0c0000da,
 	_string_id_tread = 0x050000df,
 	_string_id_death_falling = 0x0d0000e1,
 	_string_id_death_agonizing = 0x0f0000e2,

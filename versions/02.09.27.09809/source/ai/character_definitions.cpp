@@ -238,7 +238,6 @@ struct character_definition_v2
 
 extern enum_definition global_grenade_type_enum;
 
-void tag_reference_clear(tag_reference *reference);
 
 static char *format_attitude_properties_block(long tag_index, tag_block *block, long element_index, char *string, long string_size);
 static bool character_vitality_properties_postprocess(long tag_index, character_vitality_properties *properties, bool for_editing);
@@ -1820,7 +1819,7 @@ static bool character_definition_convert_v1(
 		character_firing_pattern_properties *firing_pattern = TAG_BLOCK_GET_ELEMENT(&new_definition->firing_pattern, weapon_index, character_firing_pattern_properties);
 		character_weapon_properties *weapon = TAG_BLOCK_GET_ELEMENT(&new_definition->weapon, weapon_index, character_weapon_properties);
 
-		tag_reference_clear(&firing_pattern->weapon);
+		destroy_tag_reference(&firing_pattern->weapon);
 		csmemcpy(&firing_pattern->weapon, &weapon->weapon, sizeof(tag_reference));
 		tag_block_move(&firing_pattern->firing_patterns, &weapon->firing_patterns_v2);
 	}

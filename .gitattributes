@@ -1,0 +1,2 @@
+# Everyone adds names at the end: keep the lines of both sides.
+config/*/symbols.txt merge=union

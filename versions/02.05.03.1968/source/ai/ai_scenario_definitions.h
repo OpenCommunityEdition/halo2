@@ -127,4 +127,17 @@ void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_in
 void structure_attach_sectors(void);
 #endif
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition ai_sound_volume_enum;
+extern tag_block_definition actor_palette_block;
+extern tag_block_definition character_palette_block;
+extern tag_block_definition firing_positions_block;
+extern tag_block_definition ai_animation_reference_block;
+extern tag_block_definition ai_script_reference_block;
+extern tag_block_definition ai_recording_reference_block;
+extern tag_block_definition ai_conversation_block;
+#endif
+
 #endif // __AI_SCENARIO_DEFINITIONS_H__

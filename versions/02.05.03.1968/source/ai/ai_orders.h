@@ -23,18 +23,16 @@ enum
 	_order_strict_area,
 	_order_follow_player,
 	_order_follow_squad,
-	_order_active_camo,
-	_order_suppress_combat,
-	_order_inhibit_vehicle_use,
 	NUMBER_OF_ORDER_FLAGS
 };
 
 enum
 {
 	_order_force_none = 0,
+	_order_force_asleep,
 	_order_force_idle,
 	_order_force_alert,
-	_order_force_active,
+	_order_force_combat,
 	NUMBER_OF_ORDER_FORCEABLE_STATES
 };
 
@@ -116,5 +114,12 @@ bool orders_verify_script_references(orders_definition *orders);
 bool trigger_verify_script_references(trigger_definition *trigger);
 short orders_get_by_name(char const *name);
 bool order_locked(short order_index);
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition triggers_block;
+extern tag_block_definition orders_block;
+#endif
 
 #endif // __AI_ORDERS_H__

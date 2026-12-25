@@ -18,6 +18,12 @@ enum
 	k_area_flags_count
 };
 
+enum
+{
+	_zone_manual_structure_bsp_index_bit = 0,
+	NUMBER_OF_ZONE_FLAGS
+};
+
 /* ---------- macros */
 
 #define ZONE_AREA_REF_RAW(ref) (*(long const *)&(ref))
@@ -67,5 +73,10 @@ long zone_get_by_name(char const *zone_name);
 /* ---------- globals */
 
 extern zone_area_ref ZONE_AREA_REF_NONE;
+
+#ifdef TAG_BUILD
+extern tag_block_definition areas_block;
+extern tag_block_definition zone_block;
+#endif
 
 #endif // __ZONE_H__

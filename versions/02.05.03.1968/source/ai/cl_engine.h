@@ -222,7 +222,9 @@ struct cs_point_set
 	char name[32];
 	long pad20[12];
 	tag_block point_data;
-	long pad5C[12];
+	word structure_bsp_index;
+	word pad5E;
+	long pad60[11];
 };
 
 struct cs_script_data

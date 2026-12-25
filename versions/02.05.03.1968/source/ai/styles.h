@@ -77,4 +77,8 @@ long style_get_by_name(char *style_name);
 extern short global_style_status_mapping[k_style_combat_status_count];
 extern char const *global_attitude_names[k_style_attitude_count];
 
+#ifdef TAG_BUILD
+extern tag_block_definition style_palette_block;
+#endif
+
 #endif // __STYLES_H__

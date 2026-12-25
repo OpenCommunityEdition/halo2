@@ -10,9 +10,10 @@
 
 /* ---------- constants */
 
+#define MAXIMUM_PATHFINDING_HINTS 20000
+
 enum
 {
-	MAXIMUM_PATHFINDING_HINTS = 20000,
 	MINIMUM_PATHFINDING_CONSTRUCTOR_COUNT = 5000
 };
 
@@ -285,6 +286,7 @@ void sector_centroid(long sector_index, real_point3d *centroid);
 
 /* ---------- globals */
 
+extern tag_block_definition pathfinding_data_block;
 extern dynamic_array g_sector_array;
 extern dynamic_array g_link_array;
 extern dynamic_array g_vertex_array;

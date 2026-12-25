@@ -3321,3 +3321,5 @@ _blip_colors = 0x0073C260 motion_sensor.obj size:0x54
 
 # motion_sensor.obj
 ?test@?1??motion_sensor_tick@@YAXXZ@4MA = 0x00803A54 motion_sensor.obj size:0x4
+?weather_particle_system_get@@YAPAUweather_particle_system_datum@@J@Z = 0x0014EC10 weather_particle_systems.obj
+?weather_particle_system_get_type@@YAPAUweather_particle_type_datum@@PAUweather_particle_system_datum@@F@Z = 0x0014EE00 weather_particle_systems.obj

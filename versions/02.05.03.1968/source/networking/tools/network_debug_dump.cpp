@@ -337,26 +337,26 @@ static byte netdebug_find_server(void)
 	}
 	else
 	{
-		unsigned long current_time = system_milliseconds();
-		short i;
+		unsigned long time_now = system_milliseconds();
+		short index;
 
-		if (last_lookup_time == 0 || current_time - last_lookup_time >= k_debug_server_lookup_interval)
+		if (last_lookup_time == 0 || time_now - last_lookup_time >= k_debug_server_lookup_interval)
 		{
 			dns_result *server = &g_netdebug_globals.server;
 
-			last_lookup_time = current_time;
+			last_lookup_time = time_now;
 			csstrnzcpy(server->name, k_debug_server_name, sizeof(server->name));
 			if (transport_dns_name_to_address(server))
 			{
-				for (i = 0; i < k_maximum_dns_addresses; i++)
+				for (index = 0; index < k_maximum_dns_addresses; index++)
 				{
-					if (transport_address_valid(&server->addresses[i]))
+					if (transport_address_valid(&server->addresses[index]))
 					{
-						server->addresses[i].port = k_debug_server_port;
+						server->addresses[index].port = k_debug_server_port;
 					}
 					else
 					{
-						server->addresses[i].port = 0;
+						server->addresses[index].port = 0;
 					}
 				}
 

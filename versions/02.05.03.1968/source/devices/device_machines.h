@@ -31,6 +31,14 @@ enum
 	NUMBER_OF_MACHINE_FLAGS
 };
 
+/* machine_definition.machine.collision_response */
+enum
+{
+	_machine_collision_response_pause_until_crushed = 0,
+	_machine_collision_response_reverse_directions,
+	NUMBER_OF_MACHINE_COLLISION_RESPONSES
+};
+
 /* machine_datum.machine.flags */
 enum
 {

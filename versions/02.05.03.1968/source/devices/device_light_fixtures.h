@@ -5,10 +5,23 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "devices/device_definitions.h"
 #include "devices/devices.h"
 #include "math/color_math.h"
 
 /* ---------- types */
+
+struct _light_fixture_definition
+{
+	unsigned long unused[16];
+};
+
+struct light_fixture_definition
+{
+	_object_definition object;
+	_device_definition device;
+	_light_fixture_definition light_fixture;
+};
 
 struct _light_fixture_datum
 {

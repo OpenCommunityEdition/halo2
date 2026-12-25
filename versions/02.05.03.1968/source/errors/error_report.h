@@ -17,7 +17,7 @@
 enum
 {
 	MAXIMUM_NODE_INDICES_PER_ERROR_POINT = 4,
-	MAXIMUM_ERROR_REPORT_TEXT_LENGTH = 8192
+	MAXIMUM_ERROR_REPORT_STRING_LENGTH = 8191
 };
 
 enum e_error_report_type
@@ -193,7 +193,7 @@ public:
 
 	long operator()(error_report_state *errors, char const *name, char const *format, ...)
 	{
-		char text[MAXIMUM_ERROR_REPORT_TEXT_LENGTH];
+		char text[MAXIMUM_ERROR_REPORT_STRING_LENGTH + 1];
 		va_list arglist;
 
 		va_start(arglist, format);

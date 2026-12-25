@@ -28,7 +28,9 @@
 
 #define THIS_FILE "\\halo2\\source\\physics\\havok_halo_external.cpp"
 
+#ifdef _XBOX
 static long const k_tag_cache_base_address = 0x80061000;
+#endif
 
 /* ---------- prototypes */
 
@@ -105,7 +107,7 @@ bool __cdecl halo_update_rigid_body_clip_velocity(hkContactPointAddedEvent *even
 		hkVector4 relative_velocity;
 		relative_velocity.setSub4(rigid_body_a->getLinearVelocity(), rigid_body_b->getLinearVelocity());
 		real relative_speed = relative_velocity.length3();
-		if (speed > relative_speed)
+		if (relative_speed < speed)
 		{
 			speed = relative_speed;
 		}
@@ -216,7 +218,11 @@ void havok_notify_rigid_bodies_backstepped(hkRigidBody const *rigid_body_a, hkRi
 
 bool __cdecl halo_managed_memory_address(hkReferencedObject const *object)
 {
+#ifdef _XBOX
 	return IN_RANGE((long)object, k_tag_cache_base_address, k_tag_cache_base_address + cache_files_get_total_tags_size());
+#else
+	return false;
+#endif
 }
 
 #ifdef DEBUG

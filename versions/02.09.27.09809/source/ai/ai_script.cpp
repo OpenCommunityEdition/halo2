@@ -10,6 +10,7 @@
 #include "ai/ai_mission_dialogue.h"
 #include "ai/ai_orders.h"
 #include "ai/ai_reference_frame.h"
+#include "ai/ai_scenario_definitions.h"
 #include "ai/ai_script.h"
 #include "ai/behavior.h"
 #include "ai/behavior_structures.h"
@@ -86,6 +87,10 @@ struct ai_vehicle_candidate
 };
 
 /* ---------- prototypes */
+
+#ifdef TAG_BUILD
+void squads_build_hierarchy(void);
+#endif
 
 void cs_transfer_helper(long ai_index, short mode);
 long cs_find_player_unit(long actor_index);
@@ -714,6 +719,9 @@ void ai_scripting_place(long ai_index)
 
 	if (ai_index != NONE)
 	{
+#ifdef TAG_BUILD
+		squads_build_hierarchy();
+#endif
 		if (AI_INDEX_GET_TYPE(ai_index) == _ai_index_squad || AI_INDEX_GET_TYPE(ai_index) == _ai_index_squad_group)
 		{
 			ai_index_squad_iterator iterator;
@@ -757,6 +765,9 @@ void ai_scripting_place2(long ai_index, short count)
 
 	if (ai_index != NONE)
 	{
+#ifdef TAG_BUILD
+		squads_build_hierarchy();
+#endif
 		if (AI_INDEX_GET_TYPE(ai_index) == _ai_index_squad)
 		{
 			if (count > 0)
@@ -790,6 +801,9 @@ void ai_scripting_place_in_vehicle(long ai_index, long parent_ai_index)
 	{
 		if (parent_ai_index != NONE && AI_INDEX_GET_TYPE(parent_ai_index) == _ai_index_squad)
 		{
+#ifdef TAG_BUILD
+			squads_build_hierarchy();
+#endif
 			long parent_squad_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(parent_ai_index);
 			ai_index_squad_iterator iterator;
 			ai_index_squad_iterator_new(ai_index, &iterator);
@@ -1262,7 +1276,7 @@ static long ai_scripting_count_internal(long ai_index, short count_type, long *o
 				count += (squad->current_count - squad->current_swarm_count) < 0 ? 0 : (squad->current_count - squad->current_swarm_count);
 				break;
 			default:
-				match_unreachable(THIS_FILE, 1418);
+				match_unreachable(THIS_FILE, 1419);
 				break;
 			}
 			original_count += squad->original_count;
@@ -2388,6 +2402,9 @@ void ai_scripting_force_active_by_unit(long unit_index, bool active)
 
 void ai_scripting_reconnect(void)
 {
+#ifdef TAG_BUILD
+	ai_scenario_attach_structure_bsp(global_scenario_get(), global_structure_bsp_index_get(), global_structure_bsp_get());
+#endif
 }
 
 void ai_scripting_playfight(long ai_index, bool playfight)

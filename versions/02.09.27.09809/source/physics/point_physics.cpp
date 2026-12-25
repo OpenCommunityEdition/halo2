@@ -11,6 +11,7 @@
 #include "render/render_debug.h"
 #include "scenario/scenario.h"
 #include "scenario/wind.h"
+#include "tag_files/tag_defaults.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 

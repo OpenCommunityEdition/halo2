@@ -113,9 +113,11 @@ enum
 };
 
 #define CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK 0x7FFFFFFF
+#define CONNECTED_VERTEX_DESIGNATOR(vertex_index, backfacing) (((backfacing) ? LONG_MIN : 0) | ((vertex_index) & CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK))
 #define CONNECTED_VERTEX_DESIGNATOR_BACKFACING(designator) (((designator) & LONG_MIN) != 0)
 
 #define CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK 0x7FFFFFFF
+#define CONNECTED_TRIANGLE_DESIGNATOR(triangle_index, backfacing) (((backfacing) ? LONG_MIN : 0) | ((triangle_index) & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK))
 #define CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(designator) (((designator) & LONG_MIN) != 0)
 
 /* ---------- forward declarations */
@@ -465,7 +467,7 @@ struct render_material
 {
 	long shader_group_tag;
 	char shader_name[256];
-	long unknown_104;
+	long permutation_index;
 	array_template<render_material_property> properties;
 };
 
@@ -475,9 +477,7 @@ struct render_marker
 	long region_index;
 	long permutation_index;
 	long node_index;
-	real_quaternion rotation;
-	real_point3d position;
-	real radius;
+	real_orientation orientation;
 };
 
 struct render_marker_group

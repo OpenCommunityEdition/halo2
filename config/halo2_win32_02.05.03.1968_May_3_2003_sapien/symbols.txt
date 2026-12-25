@@ -13053,3 +13053,14 @@ _k_full_circle = 0x0089F088 simple_move_tasks.obj size:0x4
 _k_half_circle = 0x0089F08C simple_move_tasks.obj size:0x4
 _k_quarter_circle = 0x0089F090 simple_move_tasks.obj size:0x4
 _k_eighth_circle = 0x0089F094 simple_move_tasks.obj size:0x4
+
+# field_editing_blackboard.obj
+??_R2?$generic_blackboard@Ufield_editing_message@@Ufield_editing_descriptor@@@@8 = 0x007E7EC0 field_editing_blackboard.obj size:0x9
+??_R0?AV?$blackboard@Ufield_editing_message@@Ufield_editing_descriptor@@@@@8 = 0x00805630 field_editing_blackboard.obj size:0x4F
+??_R0?AV?$generic_blackboard@Ufield_editing_message@@Ufield_editing_descriptor@@@@@8 = 0x00805680 field_editing_blackboard.obj size:0x57
+__1 = 0x008A144C field_editing_blackboard.obj size:0x4
+?global_field_editing_blackboard@@3PAV?$blackboard@Ufield_editing_message@@Ufield_editing_descriptor@@@@A = 0x008A1450 field_editing_blackboard.obj size:0x4
+?handlers@?1??update_handler_list@?$self_registered_handler_list@V?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@@SAABV?$set@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@U?$less@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@std@@V?$allocator@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@3@@std@@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@_N@Z@4V34@A = 0x008A1454 field_editing_blackboard.obj size:0xC
+?$S6@?1??update_handler_list@?$self_registered_handler_list@V?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@@SAABV?$set@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@U?$less@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@std@@V?$allocator@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@3@@std@@PAV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@_N@Z@4IA = 0x008A1460 field_editing_blackboard.obj size:0x4
+?field_editing_blackboard@?1??initialize_field_editing_blackboard@@YAXXZ@4V?$generic_blackboard@Ufield_editing_message@@Ufield_editing_descriptor@@@@A = 0x008A1464 field_editing_blackboard.obj size:0x34
+?$S4@?1??initialize_field_editing_blackboard@@YAXXZ@4IA = 0x008A1498 field_editing_blackboard.obj size:0x4

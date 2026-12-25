@@ -15,6 +15,10 @@
 #undef THIS_FILE
 #define THIS_FILE "tag_document.cpp"
 
+/* ---------- prototypes */
+
+static void update_tag_document(void* document, long tag_index, long unused);
+
 /* ---------- message map */
 
 IMPLEMENT_DYNCREATE(tag_document, CDocument)
@@ -367,7 +371,7 @@ void tag_document::redo()
 	revert_state(&m_redo_stack, &m_undo_stack);
 }
 
-void update_tag_document(void* data, long tag_index, long unused)
+static void update_tag_document(void* data, long tag_index, long unused)
 {
 	tag_document* document = (tag_document*)data;
 

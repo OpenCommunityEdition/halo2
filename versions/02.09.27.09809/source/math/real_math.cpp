@@ -137,10 +137,12 @@ void real_math_reset_precision(void)
 #ifdef DEBUG
 	__asm fwait
 
+#ifdef _XBOX
 	unsigned long mxcsr = _mm_getcsr();
 	mxcsr &= ~_MM_EXCEPT_MASK;
 	mxcsr &= ~(_MM_MASK_INVALID | _MM_MASK_DIV_ZERO | _MM_MASK_OVERFLOW);
 	_mm_setcsr(mxcsr);
+#endif
 #endif
 }
 
@@ -1163,7 +1165,7 @@ bool fast_vector_intersects_sphere(real_point3d const *point, real_vector3d cons
 					return true;
 				}
 
-				return disc_over_4 > neg_a_minus_b_over_2 * neg_a_minus_b_over_2;
+				return neg_a_minus_b_over_2 * neg_a_minus_b_over_2 < disc_over_4;
 			}
 		}
 	}
@@ -2938,7 +2940,7 @@ void real_rectangle2d_clamp_bounds(real_rectangle2d *clampee, real_rectangle2d c
 	{
 		if (n & 1)
 		{
-			if (clampee->n[n] > clamper->n[n])
+			if (clamper->n[n] < clampee->n[n])
 			{
 				clampee->n[n] = clamper->n[n];
 			}
@@ -3011,7 +3013,7 @@ void rectangle2d_compute_nearest_point(real_rectangle2d const *bounds, real_poin
 		{
 			closest_point->n[dimension_index] = bounds->m[dimension_index][0];
 		}
-		else if (point->n[dimension_index] > bounds->m[dimension_index][1])
+		else if (bounds->m[dimension_index][1] < point->n[dimension_index])
 		{
 			closest_point->n[dimension_index] = bounds->m[dimension_index][1];
 		}
@@ -3034,7 +3036,7 @@ void rectangle3d_compute_nearest_point(real_rectangle3d const *bounds, real_poin
 		{
 			closest_point->n[dimension_index] = bounds->m[dimension_index][0];
 		}
-		else if (point->n[dimension_index] > bounds->m[dimension_index][1])
+		else if (bounds->m[dimension_index][1] < point->n[dimension_index])
 		{
 			closest_point->n[dimension_index] = bounds->m[dimension_index][1];
 		}
@@ -3292,7 +3294,7 @@ void plane2d_distance_to_polygon(real_plane2d const *plane, long point_count, re
 			*min = distance;
 		}
 
-		if (distance > *max)
+		if (*max < distance)
 		{
 			*max = distance;
 		}
@@ -3316,7 +3318,7 @@ void plane3d_distance_to_polygon(real_plane3d const *plane, long point_count, re
 			*min = distance;
 		}
 
-		if (distance > *max)
+		if (*max < distance)
 		{
 			*max = distance;
 		}
@@ -3347,7 +3349,7 @@ long plane2d_clip_polygon(real_plane2d const *plane, bool clip_above, real epsil
 
 			if (above != last_above)
 			{
-				match_assert(THIS_FILE, 4126, clipped_point_count<maximum_clipped_point_count);
+				match_assert(THIS_FILE, 4119, clipped_point_count<maximum_clipped_point_count);
 
 				if (clipped_point_count >= maximum_clipped_point_count)
 				{
@@ -3404,7 +3406,7 @@ long plane3d_clip_polygon(real_plane3d const *plane, bool clip_above, real epsil
 
 			if (above != last_above)
 			{
-				match_assert(THIS_FILE, 4183, clipped_point_count<maximum_clipped_point_count);
+				match_assert(THIS_FILE, 4176, clipped_point_count<maximum_clipped_point_count);
 				if (clipped_point_count >= maximum_clipped_point_count)
 				{
 					break;
@@ -3740,7 +3742,7 @@ void quaternion_to_euler_angles(real_quaternion const *quaternion, real_point3d 
 	real sqy = quaternion->v.j * quaternion->v.j;
 	real sqz = quaternion->v.k * quaternion->v.k;
 
-	euler->y = atan2(2.0f * (quaternion->v.i * quaternion->v.j + quaternion->v.k * quaternion->w), sqx - sqy - sqz + sqw);
+	euler->y = atan2(2.0f * (quaternion->v.k * quaternion->w + quaternion->v.i * quaternion->v.j), sqx - sqy - sqz + sqw);
 	euler->z = atan2(2.0f * (quaternion->v.j * quaternion->v.k + quaternion->v.i * quaternion->w), -sqx - sqy + sqz + sqw);
 	euler->x = 0.0f;
 
@@ -3818,7 +3820,7 @@ void matrix4x3_inverse_kinematics_adjust_matrices(real_matrix4x3 *desired_hand_m
 			real longest_reach_factor = 0.98f;
 			real longest_reach = (shoulder_to_elbow_distance + elbow_to_hand_distance) * longest_reach_factor;
 
-			if (shoulder_to_hand_distance > longest_reach)
+			if (longest_reach < shoulder_to_hand_distance)
 			{
 				desired_hand_matrix->position.x = plane_i.i * longest_reach + shoulder_matrix->position.x;
 				desired_hand_matrix->position.y = plane_i.j * longest_reach + shoulder_matrix->position.y;

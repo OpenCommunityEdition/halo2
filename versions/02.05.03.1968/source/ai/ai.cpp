@@ -13,6 +13,7 @@
 #include "ai/ai_debug.h"
 #include "ai/ai_orders.h"
 #include "ai/ai_profile.h"
+#include "ai/ai_scenario_definitions.h"
 #include "ai/ai_script.h"
 #include "ai/behavior.h"
 #include "ai/cl_engine.h"
@@ -218,7 +219,16 @@ void ai_initialize_for_new_structure_bsp(void)
 		}
 	}
 
+#ifdef TAG_BUILD
+	if (!pathfinding_data_valid(global_scenario_index, global_structure_bsp_index))
+	{
+		pathfinding_data_generate(global_scenario_index, global_structure_bsp_index);
+	}
+
+	structure_attach_sectors();
+#else
 	match_vassert(THIS_FILE, 358, pathfinding_data_valid(global_scenario_index, global_structure_bsp_index), "AI ERROR: Pathfinding out of date in cache file build (rebuild pathfinding in Sapien!)");
+#endif
 }
 
 void ai_dispose_from_old_structure_bsp(void)

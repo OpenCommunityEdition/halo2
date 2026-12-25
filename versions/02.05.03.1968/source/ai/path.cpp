@@ -627,7 +627,7 @@ static void path_state_reset(
 	state->closest_node_index = NONE;
 	state->closest_distance = REAL_MAX;
 	state->closest_cost_estimate = REAL_MAX;
-#ifdef DEBUG
+#ifdef _XBOX
 	csmemset(state->heap, NONE, sizeof(state->heap));
 #endif
 }

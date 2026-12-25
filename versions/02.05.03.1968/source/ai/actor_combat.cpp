@@ -1427,6 +1427,10 @@ static bool actor_combat_retarget_grenade(long actor_index, real_point3d const *
 
 static bool actor_combat_reaim_grenade(long actor_index, real_point3d const *grenade_origin)
 {
+	real_vector3d aim_vector;
+	real aim_speed;
+	real arc_time;
+	bool linear;
 	bool success = false;
 	actor_datum *actor = actor_get(actor_index);
 	character_grenade_properties *grenade_properties = actor_grenade_properties_get(actor_index);
@@ -1434,64 +1438,59 @@ static bool actor_combat_reaim_grenade(long actor_index, real_point3d const *gre
 
 	if (!grenade_properties)
 	{
+		goto exit;
 	}
-	else
+
+	projectile_definition = actor_get_grenade_definition(grenade_properties->grenade_type);
+
+	match_assert(THIS_FILE, 1819, projectile_definition);
+
+	if (projectile_aim(
+		projectile_definition,
+		grenade_origin,
+		&actor->control.grenade_current_target,
+		NULL,
+		NULL,
+		NULL,
+		&actor->control.grenade_current_aim_speed,
+		actor->control.grenade_current_lob,
+		&aim_vector,
+		&aim_speed,
+		&arc_time,
+		NULL,
+		&linear))
 	{
-		real_vector3d aim_vector;
-		real aim_speed;
-		real arc_time;
-		bool linear;
+		real_vector2d horizontal_aiming_direction;
 
-		projectile_definition = actor_get_grenade_definition(grenade_properties->grenade_type);
+		horizontal_aiming_direction.i = aim_vector.i;
+		horizontal_aiming_direction.j = aim_vector.j;
 
-		match_assert(THIS_FILE, 1819, projectile_definition);
-
-		if (projectile_aim(
-			projectile_definition,
-			grenade_origin,
-			&actor->control.grenade_current_target,
-			NULL,
-			NULL,
-			NULL,
-			&actor->control.grenade_current_aim_speed,
-			actor->control.grenade_current_lob,
-			&aim_vector,
-			&aim_speed,
-			&arc_time,
-			NULL,
-			&linear))
+		if (normalize2d(&horizontal_aiming_direction) > 0.0f &&
+			dot_product2d(&horizontal_aiming_direction, (real_vector2d *)&actor->input.facing_vector) > 0.8660254f)
 		{
-			real_vector2d horizontal_aiming_direction;
+			real_vector3d arc_initial_velocity;
+			real arc_acceleration;
 
-			horizontal_aiming_direction.i = aim_vector.i;
-			horizontal_aiming_direction.j = aim_vector.j;
+			scale_vector3d(&aim_vector, aim_speed, &arc_initial_velocity);
+			arc_acceleration = linear ? 0.0f : projectile_get_ballistic_acceleration(projectile_definition);
 
-			if (normalize2d(&horizontal_aiming_direction) > 0.0f &&
-				dot_product2d(&horizontal_aiming_direction, (real_vector2d *)&actor->input.facing_vector) > 0.8660254f)
+			if (ai_test_ballistic_line_of_fire(
+				actor_index,
+				grenade_origin,
+				arc_time,
+				&arc_initial_velocity,
+				arc_acceleration,
+				actor->control.grenade_current_ignore_object_index,
+				actor->input.vehicle_index != NONE))
 			{
-				real_vector3d arc_initial_velocity;
-				real arc_acceleration;
-
-				scale_vector3d(&aim_vector, aim_speed, &arc_initial_velocity);
-				arc_acceleration = linear ? 0.0f : projectile_get_ballistic_acceleration(projectile_definition);
-
-				if (ai_test_ballistic_line_of_fire(
-					actor_index,
-					grenade_origin,
-					arc_time,
-					&arc_initial_velocity,
-					arc_acceleration,
-					actor->control.grenade_current_ignore_object_index,
-					actor->input.vehicle_index != NONE))
-				{
-					actor->control.grenade_current_aim_vector = aim_vector;
-					actor->control.grenade_current_aim_speed = aim_speed;
-					success = true;
-				}
+				actor->control.grenade_current_aim_vector = aim_vector;
+				actor->control.grenade_current_aim_speed = aim_speed;
+				success = true;
 			}
 		}
 	}
 
+exit:
 	return success;
 }
 
@@ -1785,58 +1784,58 @@ bool actor_combat_plan_grenade_trajectory(long actor_index, short trajectory_typ
 
 	if (!grenade_properties)
 	{
+		goto exit;
 	}
-	else
+
+	success = false;
+
+	vector_from_points3d(&actor->input.position.body_position, grenade_target, &to_target);
+	if (normalize2d((real_vector2d *)&to_target) == 0.0f)
 	{
-		success = false;
+		*(real_vector2d *)&to_target = *(real_vector2d *)&actor->input.facing_vector;
+	}
+	to_target.k = 0.0f;
 
-		vector_from_points3d(&actor->input.position.body_position, grenade_target, &to_target);
-		if (normalize2d((real_vector2d *)&to_target) == 0.0f)
+	origin = actor->input.position.head_position;
+
+	{
+		real_vector3d aim_vector;
+		real aim_speed;
+		real arc_time;
+		real_vector3d arc_initial_velocity;
+		real arc_acceleration;
+
+		if (actor_combat_build_grenade_trajectory(
+				grenade_properties->grenade_type,
+				&origin,
+				grenade_properties->grenade_maximum_velocity,
+				grenade_target,
+				NULL,
+				false,
+				&aim_vector,
+				&aim_speed,
+				&arc_time,
+				&arc_initial_velocity,
+				&arc_acceleration) &&
+			ai_test_ballistic_line_of_fire(
+				actor_index,
+				&origin,
+				arc_time,
+				&arc_initial_velocity,
+				arc_acceleration,
+				grenade_ignore_object_index,
+				actor->input.vehicle_index != NONE))
 		{
-			*(real_vector2d *)&to_target = *(real_vector2d *)&actor->input.facing_vector;
-		}
-		to_target.k = 0.0f;
-
-		origin = actor->input.position.head_position;
-
-		{
-			real_vector3d aim_vector;
-			real aim_speed;
-			real arc_time;
-			real_vector3d arc_initial_velocity;
-			real arc_acceleration;
-
-			if (actor_combat_build_grenade_trajectory(
-					grenade_properties->grenade_type,
-					&origin,
-					grenade_properties->grenade_maximum_velocity,
-					grenade_target,
-					NULL,
-					false,
-					&aim_vector,
-					&aim_speed,
-					&arc_time,
-					&arc_initial_velocity,
-					&arc_acceleration) &&
-				ai_test_ballistic_line_of_fire(
-					actor_index,
-					&origin,
-					arc_time,
-					&arc_initial_velocity,
-					arc_acceleration,
-					grenade_ignore_object_index,
-					actor->input.vehicle_index != NONE))
-			{
-				actor->control.grenade_current_target = *grenade_target;
-				actor->control.grenade_current_prop_index = grenade_target_prop_index;
-				actor->control.grenade_current_ignore_object_index = grenade_ignore_object_index;
-				actor->control.grenade_current_aim_vector = aim_vector;
-				actor->control.grenade_current_aim_speed = aim_speed;
-				actor->control.grenade_current_lob = false;
-				success = true;
-			}
+			actor->control.grenade_current_target = *grenade_target;
+			actor->control.grenade_current_prop_index = grenade_target_prop_index;
+			actor->control.grenade_current_ignore_object_index = grenade_ignore_object_index;
+			actor->control.grenade_current_aim_vector = aim_vector;
+			actor->control.grenade_current_aim_speed = aim_speed;
+			actor->control.grenade_current_lob = false;
+			success = true;
 		}
 	}
 
+exit:
 	return success;
 }

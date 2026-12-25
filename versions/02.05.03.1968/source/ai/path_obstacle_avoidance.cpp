@@ -487,7 +487,7 @@ static void path_add_steps(
 								structure_result.sector_index,
 								obstacle_index,
 								direction_index > 0,
-								(step->total_distance - step->distance) + distance,
+								step->total_distance - step->distance + distance,
 								step_index);
 							break;
 						}
@@ -516,7 +516,7 @@ static void path_add_steps(
 					structure_result.sector_index,
 					obstacle_index,
 					direction_index > 0,
-					(step->total_distance - step->distance) + distance,
+					step->total_distance - step->distance + distance,
 					step_index);
 			}
 		}

@@ -158,8 +158,13 @@ long actor_new(
 			actor->meta.frozen = true;
 			actor->meta.active = false;
 			actor->meta.last_active_time = NONE;
+#ifdef TAG_BUILD
+			actor->meta.dormant = false;
+			actor->meta.dormant_desire = false;
+#else
 			actor->meta.dormant = true;
 			actor->meta.dormant_desire = true;
+#endif
 			actor->meta.service_timer = 0;
 			actor->meta.first_prop_ref_index = NONE;
 			for (short c = 0; c < MAXIMUM_TRACKED_PROPS_PER_ACTOR; c++)

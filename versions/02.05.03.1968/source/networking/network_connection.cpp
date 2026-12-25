@@ -353,22 +353,22 @@ bool network_connection_write(network_connection *connection, unsigned short *me
 	else if (reliable)
 	{
 		bool would_block = false;
-		long bytes_written;
+		long bytes_sent;
 
 		match_vassert(THIS_FILE, 392, buffer_size <= RELIABLE_MESSAGE_MAXIMUM_SIZE, "message size exceeds maximum allowed size");
 		match_assert(THIS_FILE, 394, (connection->flags&FLAG(_connection_create_clientside_client_bit)) || (connection->flags&FLAG(_connection_create_serverside_client_bit)));
 
 		do
 		{
-			bytes_written = transport_endpoint_write(connection->reliable_endpoint, message, buffer_size);
+			bytes_sent = transport_endpoint_write(connection->reliable_endpoint, message, buffer_size);
 			would_block = false;
 
-			if (bytes_written > 0)
+			if (bytes_sent > 0)
 			{
 				result = 1;
-				network_connection_log_traffic_event(connection, _network_connection_traffic_event_stream_bytes_sent, bytes_written);
+				network_connection_log_traffic_event(connection, _network_connection_traffic_event_stream_bytes_sent, bytes_sent);
 			}
-			else if (bytes_written == _transport_readwrite_error_would_block)
+			else if (bytes_sent == _transport_readwrite_error_would_block)
 			{
 				would_block = true;
 			}
@@ -467,6 +467,8 @@ bool network_server_close_client_connection(network_connection *server_connectio
 
 bool network_connection_idle(network_connection *connection, long timeout, network_connection **new_client_connection)
 {
+	transport_address address;
+	byte buffer[DATAGRAM_MAXIMUM_SIZE + sizeof(unsigned long)];
 	unsigned long time = system_milliseconds();
 	bool success = true;
 
@@ -525,8 +527,6 @@ bool network_connection_idle(network_connection *connection, long timeout, netwo
 
 			while (success && free_space >= DATAGRAM_MAXIMUM_SIZE + sizeof(unsigned long))
 			{
-				byte buffer[DATAGRAM_MAXIMUM_SIZE + sizeof(unsigned long)];
-				transport_address address;
 				long bytes_read;
 				unsigned long ipv4_address;
 

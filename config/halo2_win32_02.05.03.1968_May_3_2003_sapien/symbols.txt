@@ -14880,3 +14880,6 @@ _null_information = 0x008A167C editor_facade.obj size:0x4
 ?editor_globals@@3Ueditor_data@@A = 0x0089F668 editor.obj size:0x18C
 ?global_rasterizer_state@@3Urasterizer_state@@A = 0x0090D0E8 rasterizer_globals.obj size:0x190
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x0090CF20 rasterizer_globals.obj size:0x1C8
+# scenario_object_node_helper.obj
+??_R2scenario_object_node_helper@@8 = 0x007E89A4 scenario_object_node_helper.obj size:0x9
+??_R0?AVscenario_object_node_helper@@@8 = 0x008070C8 scenario_object_node_helper.obj size:0x2A

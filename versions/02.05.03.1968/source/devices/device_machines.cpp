@@ -116,7 +116,7 @@ bool machine_update(long machine_index)
 	{
 		bool should_be_open = false;
 		short object_index;
-		real automatic_activation_radius = machine_definition->device.automatic_activation_radius < 0.0001f ? machine->object.bounding_sphere_radius : machine_definition->device.automatic_activation_radius;
+		real automatic_activation_radius = machine_definition->device.automatic_activation_radius < _real_epsilon ? machine->object.bounding_sphere_radius : machine_definition->device.automatic_activation_radius;
 		long nearby_unit_indices[MAXIMUM_OBJECTS_OPENING_MACHINE];
 		short nearby_unit_count = objects_in_sphere(FLAG(_object_class_collideable), _object_mask_biped, &machine->object.location, &machine->object.bounding_sphere_center, automatic_activation_radius, nearby_unit_indices, NUMBEROF(nearby_unit_indices));
 

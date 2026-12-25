@@ -33,6 +33,8 @@
 #include "text/font_group.h"
 #include "text/text_group.h"
 
+#include <math.h>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\cutscene\\cinematics.cpp"
@@ -161,12 +163,10 @@ void cinematic_set_title_delayed(short index, real delay)
 {
 	short active_title_index;
 
-	for (active_title_index = 0; active_title_index < MAXIMUM_ACTIVE_CINEMATIC_TITLES; active_title_index++)
+	for (active_title_index = 0;
+		active_title_index < MAXIMUM_ACTIVE_CINEMATIC_TITLES && cinematic_globals->active_titles[active_title_index].title_index != NONE;
+		active_title_index++)
 	{
-		if (cinematic_globals->active_titles[active_title_index].title_index == NONE)
-		{
-			break;
-		}
 	}
 
 	if (active_title_index < MAXIMUM_ACTIVE_CINEMATIC_TITLES)
@@ -245,7 +245,7 @@ real cinematic_dolly_get_field_of_view_scale(real_point3d const *camera_position
 			{
 				object_marker marker;
 				real_point3d position;
-				real_vector3d camera_to_object;
+				real_vector3d relative_position;
 				long marker_count = object_get_markers_by_name(cinematic_globals->dolly_object_index, cinematic_globals->dolly_marker_name, &marker, 1);
 
 				if (marker_count > 0)
@@ -257,8 +257,8 @@ real cinematic_dolly_get_field_of_view_scale(real_point3d const *camera_position
 					position = object->object.position;
 				}
 
-				vector_from_points3d(camera_position, &position, &camera_to_object);
-				distance = dot_product3d(&camera_to_object, camera_forward);
+				vector_from_points3d(camera_position, &position, &relative_position);
+				distance = dot_product3d(&relative_position, camera_forward);
 			}
 		}
 
@@ -300,7 +300,7 @@ void cinematic_render(void)
 
 		if ((cinematic_globals->letter_box || cinematic_globals->letter_box_amount > 0.0f) && !user_interface_active)
 		{
-			real const seconds_per_tick = 1.0f / TICKS_PER_SECOND;
+			real const time_step = 1.0f / TICKS_PER_SECOND;
 			long game_time = game_time_get();
 			long elapsed_ticks = game_time - cinematic_globals->letter_box_last_game_time;
 
@@ -308,12 +308,12 @@ void cinematic_render(void)
 
 			if (cinematic_globals->letter_box)
 			{
-				cinematic_globals->letter_box_amount += elapsed_ticks * seconds_per_tick;
+				cinematic_globals->letter_box_amount += elapsed_ticks * time_step;
 				cinematic_globals->letter_box_amount = MIN(cinematic_globals->letter_box_amount, 1.0f);
 			}
 			else
 			{
-				cinematic_globals->letter_box_amount -= elapsed_ticks * seconds_per_tick;
+				cinematic_globals->letter_box_amount -= elapsed_ticks * time_step;
 				cinematic_globals->letter_box_amount = MAX(cinematic_globals->letter_box_amount, 0.0f);
 			}
 
@@ -321,17 +321,17 @@ void cinematic_render(void)
 			{
 				rectangle2d bounds;
 				real letter_box_scale = 0.125f * cinematic_globals->letter_box_amount;
-				real viewport_height = render.camera.viewport_bounds.y1 - render.camera.viewport_bounds.y0;
+				real height = render.camera.viewport_bounds.y1 - render.camera.viewport_bounds.y0;
 
 				bounds.x0 = (short)real_to_long_round(render.camera.viewport_bounds.x0);
 				bounds.x1 = (short)real_to_long_round(render.camera.viewport_bounds.x1);
 				bounds.y0 = (short)real_to_long_round(render.camera.viewport_bounds.y0);
-				bounds.y1 = (short)real_to_long_round(render.camera.viewport_bounds.y0 + viewport_height * letter_box_scale);
+				bounds.y1 = (short)real_to_long_round(render.camera.viewport_bounds.y0 + height * letter_box_scale);
 				draw_quad(&bounds, 0xFF000000);
 
 				bounds.x0 = (short)real_to_long_round(render.camera.viewport_bounds.x0);
 				bounds.x1 = (short)real_to_long_round(render.camera.viewport_bounds.x1);
-				bounds.y0 = (short)real_to_long_round(render.camera.viewport_bounds.y1 - viewport_height * letter_box_scale);
+				bounds.y0 = (short)real_to_long_round(render.camera.viewport_bounds.y1 - height * letter_box_scale);
 				bounds.y1 = (short)real_to_long_round(render.camera.viewport_bounds.y1);
 				draw_quad(&bounds, 0xFF000000);
 			}
@@ -380,7 +380,7 @@ void cinematic_render(void)
 
 							pixel32_to_real_argb_color(title->foreground_color, &text_color);
 
-							if (realcmp(text_color.red, 1.0f) && realcmp(text_color.green, 1.0f) && realcmp(text_color.blue, 1.0f))
+							if (fabs(text_color.red - 1.0f) < _real_epsilon && fabs(text_color.green - 1.0f) < _real_epsilon && fabs(text_color.blue - 1.0f) < _real_epsilon)
 							{
 								text_color.red = MIN(text_color.red, 0.8f);
 								text_color.green = MIN(text_color.green, 0.8f);

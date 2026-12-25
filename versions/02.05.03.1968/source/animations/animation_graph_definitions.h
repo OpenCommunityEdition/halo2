@@ -87,7 +87,9 @@ public:
 	c_indexing_list_definition m_mode_list;
 	c_indexing_list_definition m_weapon_type_list;
 	c_indexing_list_definition m_weapon_class_list;
-	byte m_unknown_40[48];
+	c_indexing_list_definition m_parallel_impulse_list;
+	c_indexing_list_definition m_device_impulse_list;  /* what devices play by their position and power */
+	byte m_unknown_58[24];
 	tag_block m_nodes;                               /* animation_graph_node */
 	long m_unknown_7c;
 	tag_block m_animations;                          /* animation */
@@ -110,7 +112,9 @@ public:
 	c_indexing_list_definition m_weapon_class_list;
 	c_indexing_list_definition m_weapon_type_list;
 	c_indexing_list_definition m_state_list;
-	byte m_unknown_28[36];
+	c_indexing_list_definition m_parallel_impulse_list;
+	c_indexing_list_definition m_device_impulse_list;
+	byte m_unknown_40[12];
 	real m_interpolation_duration;
 	byte m_unknown_50[24];
 	long m_mouth_aperature_impulse_index;

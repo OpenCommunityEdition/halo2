@@ -14,6 +14,7 @@
 #include "memory/data.h"
 #include "models/model_definitions.h"
 #include "models/render_model_definitions.h"
+#include "models/render_models.h"
 #include "objects/objects.h"
 #include "render/old_render_debug.h"
 #include "saved_games/game_state.h"
@@ -93,7 +94,6 @@ void devices_dispose_from_old_map(void)
 bool device_new(long device_index)
 {
 	device_datum *device = device_get(device_index);
-	device_definition const *device_definition = device_definition_get(device->definition_index);
 
 	device->device.position_group_index = NONE;
 	device->device.power_group_index = NONE;
@@ -113,7 +113,7 @@ bool device_update(long device_index)
 {
 	device_datum *device = device_get(device_index);
 	device_definition const *device_definition = device_definition_get(device->definition_index);
-	bool result = false;
+	bool remain_active = false;
 
 	if (device->device.power_group_index != NONE)
 	{
@@ -123,7 +123,7 @@ bool device_update(long device_index)
 		{
 			real old_power = device->device.power;
 
-			if (!accelerate_to_position(
+			if (accelerate_to_position(
 				&device->device.power,
 				&device->device.power_velocity,
 				power_group->desired_value,
@@ -133,7 +133,10 @@ bool device_update(long device_index)
 				1.0f,
 				false))
 			{
-				result = true;
+			}
+			else
+			{
+				remain_active = true;
 			}
 
 			if (old_power != device->device.power)
@@ -147,49 +150,45 @@ bool device_update(long device_index)
 	{
 		device_group_datum const *position_group = device_group_get(device->device.position_group_index);
 
-		if (position_group->desired_value == device->device.position && device->device.position_velocity == 0.0f)
+		if (position_group->desired_value != device->device.position || device->device.position_velocity != 0.0f)
 		{
-			device->device.delay_ticks = 0;
-		}
-		else
-		{
-			real maximum_acceleration = device->device.power * device_definition->device.runtime_maximum_powered_position_acceleration +
+			real maximum_position_acceleration = device->device.power * device_definition->device.runtime_maximum_powered_position_acceleration +
 				(1.0f - device->device.power) * device_definition->device.runtime_maximum_depowered_position_acceleration;
-			real maximum_velocity = device->device.power * device_definition->device.runtime_maximum_powered_position_velocity +
+			real maximum_position_velocity = device->device.power * device_definition->device.runtime_maximum_powered_position_velocity +
 				(1.0f - device->device.power) * device_definition->device.runtime_maximum_depowered_position_velocity;
-			bool positive = device->device.position_velocity > 0.0f;
+			bool positive_position_velocity = device->device.position_velocity > 0.0f;
 
 			if (device->device.delay_ticks >= device_definition->device.runtime_delay_ticks ||
 				device->device.position != 0.0f ||
 				position_group->desired_value < device->device.position)
 			{
-				real old_velocity = device->device.position_velocity;
+				real old_position_velocity = device->device.position_velocity;
 				real old_position = device->device.position;
 
-				if (fabs(device->device.position_velocity) > maximum_velocity)
+				if (fabs(device->device.position_velocity) > maximum_position_velocity)
 				{
-					device->device.position_velocity = positive ? maximum_velocity : -maximum_velocity;
+					device->device.position_velocity = positive_position_velocity ? maximum_position_velocity : -maximum_position_velocity;
 				}
 
 				if (accelerate_to_position(
 					&device->device.position,
 					&device->device.position_velocity,
 					position_group->desired_value,
-					maximum_acceleration,
-					maximum_velocity,
+					maximum_position_acceleration,
+					maximum_position_velocity,
 					0.0f,
 					1.0f,
 					TEST_FLAG(device_definition->device.flags, _device_position_loops_bit)))
 				{
-					device_effect_new(device_index, positive ? device_definition->device.positive_stop_effect.index : device_definition->device.negative_stop_effect.index);
+					device_effect_new(device_index, positive_position_velocity ? device_definition->device.positive_stop_effect.index : device_definition->device.negative_stop_effect.index);
 				}
 				else
 				{
-					if (device->device.position_velocity != 0.0f && old_velocity * device->device.position_velocity <= 0.0f)
+					if (device->device.position_velocity != 0.0f && old_position_velocity * device->device.position_velocity <= 0.0f)
 					{
-						device_effect_new(device_index, device->device.position_velocity > old_velocity ? device_definition->device.positive_start_effect.index : device_definition->device.negative_start_effect.index);
+						device_effect_new(device_index, device->device.position_velocity > old_position_velocity ? device_definition->device.positive_start_effect.index : device_definition->device.negative_start_effect.index);
 					}
-					result = true;
+					remain_active = true;
 				}
 
 				if (old_position != device->device.position)
@@ -199,15 +198,21 @@ bool device_update(long device_index)
 			}
 			else
 			{
-				if (++device->device.delay_ticks == 1)
+				device->device.delay_ticks += 1;
+
+				if (device->device.delay_ticks == 1)
 				{
 					device_effect_new(device_index, device_definition->device.delay_effect.index);
 				}
 			}
 		}
+		else
+		{
+			device->device.delay_ticks = 0;
+		}
 	}
 
-	return result;
+	return remain_active;
 }
 
 void device_export_function_values(long device_index)
@@ -253,7 +258,7 @@ void device_export_function_values(long device_index)
 				if (device->object.type == _object_type_machine && device->device.position_group_index != NONE)
 				{
 					machine_datum const *machine = machine_get(device_index);
-					device_group_datum const *device_group = device_group_get(machine->device.position_group_index);
+					device_group_datum const *position_group = device_group_get(machine->device.position_group_index);
 
 					if (TEST_FLAG(machine->machine.flags, _machine_does_not_operate_automatically_bit) ||
 						TEST_FLAG(machine->machine.flags, _machine_one_sided_bit))
@@ -261,8 +266,8 @@ void device_export_function_values(long device_index)
 						value = 1.0f;
 					}
 
-					if (TEST_FLAG(device_group->flags, _device_group_can_change_only_once_bit) &&
-						TEST_FLAG(device_group->flags, _device_group_changed_once_bit))
+					if (TEST_FLAG(position_group->flags, _device_group_can_change_only_once_bit) &&
+						TEST_FLAG(position_group->flags, _device_group_changed_once_bit))
 					{
 						value = 1.0f;
 					}
@@ -287,43 +292,43 @@ void device_export_function_values(long device_index)
 
 void device_preprocess_node_orientations(long device_index, real_orientation *node_orientations)
 {
-	device_datum const *device = device_get(device_index);
+	device_datum *device = device_get(device_index);
 	device_definition const *device_definition = device_definition_get(device->definition_index);
-	model_definition const *model_definition = model_definition_get(device_definition->object.model.index);
-	render_model_definition const *render_model_definition = render_model_definition_get(model_definition->render_model.index);
+	s_model_definition const *object_model = model_definition_get(device_definition->object.model.index);
+	render_model_definition const *render_model = render_model_definition_get(object_model->render_model.index);
 
-	if (render_model_definition != NULL && device->object.animation.valid_graph())
+	if (render_model != NULL && device->object.animation.valid_graph())
 	{
 		c_animation2_rig_definition *rig;
 		c_animation2_mode_definition *mode;
 		c_animation2_impulse_navigator impulse_navigator;
 		long impulse_index;
-		long rig_impulse_index = 0;
-		long mode_impulse_index = 0;
-		bool impulse_found = false;
+		long rig_impulse = 0;
+		long mode_impulse = 0;
+		bool valid_impulse = false;
 
 		device->object.animation.get_graph_classes(NULL, &rig);
 		device->object.animation.get_stage_classes(&mode, NULL, NULL);
 
 		do
 		{
-			impulse_found = false;
+			valid_impulse = false;
 
-			if (rig_impulse_index < rig->m_impulse_list.m_elements.count)
+			if (rig_impulse < rig->m_device_impulse_list.m_elements.count)
 			{
-				impulse_index = *rig->m_impulse_list.get_element(rig_impulse_index);
-				impulse_found = true;
-				rig_impulse_index++;
+				impulse_index = *rig->m_device_impulse_list.get_element(rig_impulse);
+				valid_impulse = true;
+				rig_impulse++;
 			}
 
-			if (!impulse_found && mode != NULL && mode_impulse_index < mode->m_impulse_list.m_elements.count)
+			if (!valid_impulse && mode != NULL && mode_impulse < mode->m_device_impulse_list.m_elements.count)
 			{
-				impulse_index = *mode->m_impulse_list.get_element(mode_impulse_index);
-				impulse_found = true;
-				mode_impulse_index++;
+				impulse_index = *mode->m_device_impulse_list.get_element(mode_impulse);
+				valid_impulse = true;
+				mode_impulse++;
 			}
 
-			if (impulse_found)
+			if (valid_impulse)
 			{
 				impulse_navigator.reset();
 				impulse_navigator.set_impulse(&device->object.animation, NULL, impulse_index);
@@ -337,7 +342,7 @@ void device_preprocess_node_orientations(long device_index, real_orientation *no
 					real frame_index = TEST_FLAG(device_definition->device.flags, _device_position_loops_bit) ? animation->frame_count * position : (animation->frame_count - 1) * position;
 
 					impulse_navigator.set_frame_time(frame_index);
-					impulse_navigator.get_node_orientations(&device->object.animation, render_model_definition, 1.0f, node_orientations);
+					impulse_navigator.get_node_orientations(&device->object.animation, render_model, 1.0f, node_orientations);
 					break;
 				}
 				case _string_id_power:
@@ -345,12 +350,12 @@ void device_preprocess_node_orientations(long device_index, real_orientation *no
 					animation const *animation = impulse_navigator.get_animation(&device->object.animation);
 
 					impulse_navigator.set_frame_time(animation->frame_count * device->device.power);
-					impulse_navigator.get_node_orientations(&device->object.animation, render_model_definition, 1.0f, node_orientations);
+					impulse_navigator.get_node_orientations(&device->object.animation, render_model, 1.0f, node_orientations);
 					break;
 				}
 				}
 			}
-		} while (impulse_found);
+		} while (valid_impulse);
 	}
 }
 
@@ -360,71 +365,59 @@ void device_render_debug(long device_index)
 
 	if (debug_objects_devices)
 	{
-		char string[512];
-		real_point3d position;
+		char tempstring[512];
+		real_point3d text_point;
 
-		strcpy(string, "");
-		sprintf(string + strlen(string), "power %.2f/vel %.2f", device->device.power, device->device.power_velocity);
+		strcpy(tempstring, "");
+		sprintf(tempstring + strlen(tempstring), "power %.2f/vel %.2f", device->device.power, device->device.power_velocity);
 
 		if (device->device.power_group_index != NONE)
 		{
-			sprintf(string + strlen(string), " (group %d desired %.2f)", DATUM_INDEX_TO_ABSOLUTE_INDEX(device->device.power_group_index), device_group_get(device->device.power_group_index)->desired_value);
+			device_group_datum const *power_group = device_group_get(device->device.power_group_index);
+
+			sprintf(tempstring + strlen(tempstring), " (group %d desired %.2f)", DATUM_INDEX_TO_ABSOLUTE_INDEX(device->device.power_group_index), power_group->desired_value);
 		}
 
-		sprintf(string + strlen(string), "|nposition %.2f/vel %.2f", device->device.position, device->device.position_velocity);
+		sprintf(tempstring + strlen(tempstring), "|nposition %.2f/vel %.2f", device->device.position, device->device.position_velocity);
 
 		if (device->device.position_group_index != NONE)
 		{
-			sprintf(string + strlen(string), " (group %d desired %.2f)", DATUM_INDEX_TO_ABSOLUTE_INDEX(device->device.position_group_index), device_group_get(device->device.position_group_index)->desired_value);
+			device_group_datum const *position_group = device_group_get(device->device.position_group_index);
+
+			sprintf(tempstring + strlen(tempstring), " (group %d desired %.2f)", DATUM_INDEX_TO_ABSOLUTE_INDEX(device->device.position_group_index), position_group->desired_value);
 		}
 
-		object_get_origin(device_index, &position);
-		point_from_line3d(&position, global_up3d, 0.4f, &position);
-		OLD_render_debug_string_at_point(&position, string, global_real_argb_white);
+		object_get_origin(device_index, &text_point);
+		point_from_line3d(&text_point, global_up3d, 0.4f, &text_point);
+		OLD_render_debug_string_at_point(&text_point, tempstring, global_real_argb_white);
 	}
 }
 
 bool device_set_desired_position(long device_index, real desired_value)
 {
-	bool success;
-
 	if (device_index != NONE)
 	{
 		device_datum const *device = device_get(device_index);
 
 		if (device->device.position_group_index != NONE)
 		{
-			success = device_group_set_desired_value(device->device.position_group_index, desired_value);
+			return device_group_set_desired_value(device->device.position_group_index, desired_value);
 		}
-		else
-		{
-			success = false;
-		}
-	}
-	else
-	{
-		success = false;
 	}
 
-	return success;
+	return false;
 }
 
 real device_get_position(long device_index)
 {
-	real position;
-
 	if (device_index != NONE)
 	{
 		device_datum const *device = device_get(device_index);
 
-		position = device->device.position;
-	}
-	else
-	{
-		position = 0.0f;
+		return device->device.position;
 	}
 
-	return position;
+	return 0.0f;
 }
 
 void device_set_power(long device_index, real power)
@@ -441,20 +434,14 @@ void device_set_power(long device_index, real power)
 
 real device_get_power(long device_index)
 {
-	real power;
-
 	if (device_index != NONE)
 	{
 		device_datum const *device = device_get(device_index);
 
-		power = device->device.power;
-	}
-	else
-	{
-		power = 0.0f;
+		return device->device.power;
 	}
 
-	return power;
+	return 0.0f;
 }
 
 bool device_group_set_desired_value(short group_index, real desired_value)
@@ -525,14 +512,11 @@ void device_set_never_appears_locked(long device_index, bool never_appears_locke
 void device_group_set_actual_value(short group_index, real value)
 {
 	c_object_iterator<device_datum> iterator;
+	device_group_datum *device_group;
 
-	{
-		device_group_datum *device_group;
-
-		value = PIN(value, 0.0f, 1.0f);
-		device_group = device_group_get(group_index);
-		device_group->desired_value = value;
-	}
+	value = PIN(value, 0.0f, 1.0f);
+	device_group = device_group_get(group_index);
+	device_group->desired_value = value;
 
 	iterator.begin(_object_mask_device, 0);
 	while (iterator.next())
@@ -596,9 +580,6 @@ real device_group_get_value(short group_index)
 void device_add_scenario_information(long device_index, s_scenario_device_datum *scenario_device)
 {
 	device_datum *device = device_get(device_index);
-	device_definition const *device_definition = device_definition_get(device->definition_index);
-	device_group_datum const *power_group;
-	device_group_datum const *position_group;
 
 	device->device.power_group_index = scenario_device->power_group_index == NONE ?
 		device_group_new(TEST_FLAG(scenario_device->flags, _scenario_device_initially_off_bit) ? 0.0f : 1.0f, FLAG(_device_group_runtime_bit)) :
@@ -611,8 +592,8 @@ void device_add_scenario_information(long device_index, s_scenario_device_datum 
 	device->device.power = device_group_get(device->device.power_group_index)->desired_value;
 	device->device.position = device_group_get(device->device.position_group_index)->desired_value;
 
-	power_group = device_group_get(device->device.power_group_index);
-	position_group = device_group_get(device->device.position_group_index);
+	device_group_get(device->device.power_group_index);
+	device_group_get(device->device.position_group_index);
 
 	if (TEST_FLAG(scenario_device->flags, _scenario_device_position_reversed_bit))
 	{
@@ -682,7 +663,7 @@ bool device_frontfacing(long device_index, real_point3d const *point, real_vecto
 		object_marker marker;
 
 		if (!TEST_FLAG(control->control.flags, _control_usable_from_both_sides_bit) &&
-			object_get_marker_by_name(device_index, "front", &marker, 1) == 1 &&
+			object_get_markers_by_name(device_index, "front", &marker, 1) == 1 &&
 			dot_product3d(&marker.matrix.forward, vector) > 0.0f)
 		{
 			frontfacing = false;
@@ -711,8 +692,6 @@ void device_effect_new(long device_index, long effect_index)
 		}
 	}
 }
-
-/* ---------- private code */
 
 static short device_group_new(real desired_value, unsigned long flags)
 {

@@ -1107,17 +1107,6 @@ static tag_field model_animation_graph_block_fields[] =
 
 #ifdef TAG_BUILD
 
-/* Of real_math.h. There they change the order of instructions in functions of other files. */
-inline bool valid_real_quaternion(real_quaternion const *q)
-{
-	return valid_realcmp(q->v.i * q->v.i + q->v.j * q->v.j + q->v.k * q->v.k + q->w * q->w, 1.0f);
-}
-
-inline bool valid_real_orientation(real_orientation const *o)
-{
-	return valid_real(o->scale) && valid_real_quaternion(&o->rotation) && valid_real_point3d(&o->translation);
-}
-
 static long align_animation_data_offset(long offset)
 {
 	long result = (offset + k_animation_alignment_mask) & ~k_animation_alignment_mask;

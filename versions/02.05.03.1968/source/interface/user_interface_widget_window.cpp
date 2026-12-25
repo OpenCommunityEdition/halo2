@@ -20,6 +20,7 @@
 #include "math/color_math.h"
 #include "math/integer_math.h"
 #include "rasterizer/rasterizer_globals.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "text/font_group.h"
 #include "text/text_group.h"
@@ -27,8 +28,6 @@
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\interface\\user_interface_widget_window.cpp"
-
-#define SCREEN_WIDGET_DEFINITION_TAG 'wgit'
 
 enum
 {
@@ -178,7 +177,7 @@ void c_screen_widget::setup_from_tag(long tag_index, s_screen_layout_map *expect
 	match_assert(THIS_FILE, 229, m_screen_definition==NULL);
 
 	bool is_tabbed = expected_layout->pane_count == NONE;
-	m_screen_definition = (s_user_interface_screen_widget_definition *)tag_get(SCREEN_WIDGET_DEFINITION_TAG, tag_index);
+	m_screen_definition = (s_user_interface_screen_widget_definition *)tag_get(USER_INTERFACE_SCREEN_WIDGET_DEFINITION_TAG, tag_index);
 	match_assert(THIS_FILE, 234, m_screen_definition->window_panes.count>0);
 	s_window_pane_reference *panes = (s_window_pane_reference *)m_screen_definition->window_panes.address;
 

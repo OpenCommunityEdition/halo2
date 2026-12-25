@@ -15132,3 +15132,24 @@ _k_quarter_circle = 0x008A15B4 squad_starting_point_game_view_message_handler.ob
 _k_eighth_circle = 0x008A15B8 squad_starting_point_game_view_message_handler.obj size:0x4
 # object_picker_container_composite.obj
 __1 = 0x0089F054 object_picker_container_composite.obj size:0x4
+
+# ide_calculate_baggage.obj
+_k_2pi = 0x00713560 ide_calculate_baggage.obj size:0x4
+_k_pi = 0x00713564 ide_calculate_baggage.obj size:0x4
+_k_half_pi = 0x00713568 ide_calculate_baggage.obj size:0x4
+_k_quarter_pi = 0x0071356C ide_calculate_baggage.obj size:0x4
+_k_one_over_root2 = 0x00713570 ide_calculate_baggage.obj size:0x4
+_k_cosine30 = 0x00713574 ide_calculate_baggage.obj size:0x4
+_k_sine30 = 0x00713578 ide_calculate_baggage.obj size:0x4
+_k_cosine45 = 0x0089FD84 ide_calculate_baggage.obj size:0x4
+_k_sine45 = 0x0089FD88 ide_calculate_baggage.obj size:0x4
+_k_cosine60 = 0x0089FD8C ide_calculate_baggage.obj size:0x4
+_k_sine60 = 0x0089FD90 ide_calculate_baggage.obj size:0x4
+_k_full_circle = 0x0089FD94 ide_calculate_baggage.obj size:0x4
+_k_half_circle = 0x0089FD98 ide_calculate_baggage.obj size:0x4
+_k_quarter_circle = 0x0089FD9C ide_calculate_baggage.obj size:0x4
+_k_eighth_circle = 0x0089FDA0 ide_calculate_baggage.obj size:0x4
+_field_sizes = 0x0089FDA4 ide_calculate_baggage.obj size:0xC
+_visited_tags = 0x0089FDB0 ide_calculate_baggage.obj size:0x10
+_bloat_sizes = 0x0089FDC0 ide_calculate_baggage.obj size:0xC
+_block_sizes = 0x0089FDCC ide_calculate_baggage.obj size:0xC

@@ -10207,3 +10207,41 @@ _recorded_animation_block_field_sets = 0x0080A288 recorded_animation_definitions
 
 # loading.obj
 _loading_globals = 0x00D6BB98 loading.obj size:0x118
+
+# point_physics.obj
+_point_physics_block_field_sets = 0x007EC5F0 point_physics.obj size:0x38
+
+# physics_definitions.obj
+_k_2pi = 0x0073F004 physics_definitions.obj size:0x4
+_k_pi = 0x0073F008 physics_definitions.obj size:0x4
+_k_half_pi = 0x0073F00C physics_definitions.obj size:0x4
+_k_quarter_pi = 0x0073F010 physics_definitions.obj size:0x4
+_k_one_over_root2 = 0x0073F014 physics_definitions.obj size:0x4
+_k_cosine30 = 0x0073F018 physics_definitions.obj size:0x4
+_k_sine30 = 0x0073F01C physics_definitions.obj size:0x4
+_physics_block_field_sets = 0x007F3778 physics_definitions.obj size:0x38
+_k_cosine45 = 0x008B85EC physics_definitions.obj size:0x4
+_k_sine45 = 0x008B85F0 physics_definitions.obj size:0x4
+_k_cosine60 = 0x008B85F4 physics_definitions.obj size:0x4
+_k_sine60 = 0x008B85F8 physics_definitions.obj size:0x4
+_k_full_circle = 0x008B85FC physics_definitions.obj size:0x4
+_k_half_circle = 0x008B8600 physics_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8604 physics_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8608 physics_definitions.obj size:0x4
+
+# verlet.obj
+_k_2pi = 0x006F7284 verlet.obj size:0x4
+_k_pi = 0x006F7288 verlet.obj size:0x4
+_k_half_pi = 0x006F728C verlet.obj size:0x4
+_k_quarter_pi = 0x006F7290 verlet.obj size:0x4
+_k_one_over_root2 = 0x006F7294 verlet.obj size:0x4
+_k_cosine30 = 0x006F7298 verlet.obj size:0x4
+_k_sine30 = 0x006F729C verlet.obj size:0x4
+_k_cosine45 = 0x00861CA0 verlet.obj size:0x4
+_k_sine45 = 0x00861CA4 verlet.obj size:0x4
+_k_cosine60 = 0x00861CA8 verlet.obj size:0x4
+_k_sine60 = 0x00861CAC verlet.obj size:0x4
+_k_full_circle = 0x00861CB0 verlet.obj size:0x4
+_k_half_circle = 0x00861CB4 verlet.obj size:0x4
+_k_quarter_circle = 0x00861CB8 verlet.obj size:0x4
+_k_eighth_circle = 0x00861CBC verlet.obj size:0x4

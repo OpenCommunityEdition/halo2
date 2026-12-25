@@ -14468,7 +14468,6 @@ _global_light_volume_editing_flags = 0x0089F144 light_volume_picker.obj size:0x8
 ?point_picker@?4??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4Vlight_volume_point_picker@@A = 0x0089F1B0 light_volume_picker.obj size:0x8
 ?initialized@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4_NA = 0x0089F1B8 light_volume_picker.obj size:0x1
 ?pickers@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4PAV23@A = 0x0089F1C0 light_volume_picker.obj size:0x120
-?$S30@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
 ?width_scaler@?DC@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4Vlight_datum_width_scaler@@A = 0x0089F2E4 light_volume_picker.obj size:0x4
 ?height_scaler@?CO@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4Vlight_datum_height_scaler@@A = 0x0089F2E8 light_volume_picker.obj size:0x4
 ?scaling_plane@?CL@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4Vlight_volume_scaling_plane@@A = 0x0089F2EC light_volume_picker.obj size:0x4
@@ -14479,7 +14478,6 @@ _global_light_volume_editing_flags = 0x0089F144 light_volume_picker.obj size:0x8
 ?near_cutoff_editor@?BJ@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4Vlight_datum_near_cutoff_editor@@A = 0x0089F300 light_volume_picker.obj size:0x4
 ?target_point_editor@?BB@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4Vlight_volume_target_point_editor@@A = 0x0089F304 light_volume_picker.obj size:0x4
 ?source_point_editor@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4Vlight_volume_source_point_editor@@A = 0x0089F308 light_volume_picker.obj size:0x4
-?$S32@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4
 # decal_picker.obj
 _k_2pi = 0x00712464 decal_picker.obj size:0x4
 _k_pi = 0x00712468 decal_picker.obj size:0x4
@@ -15010,11 +15008,8 @@ outside 0x00712C10 editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@
 # light_volume_picker.obj
 ?light_volume_helper@@3V?$shared_ptr@Vscenario_object_collection_helper@@@boost@@A = 0x0089F14C light_volume_picker.obj size:0x8
 ?attributes@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4V?$map@U?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@U?$less@U?$pair@W4volume_pick_type@@_N@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@@std@@@2@@std@@A = 0x0089F154 light_volume_picker.obj size:0xC
-?$S30@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
 ?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4V?$map@PATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@U?$less@PATreal_point3d@@@std@@V?$allocator@U?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@std@@@5@@std@@A = 0x0089F170 light_volume_picker.obj size:0xC
-?$S26@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
 ?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4V?$map@PAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@U?$less@PAM@std@@V?$allocator@U?$pair@QAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@@std@@@4@@std@@A = 0x0089F180 light_volume_picker.obj size:0xC
-?$S28@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
 
 # clusterpaint_tool_handler.obj
 _k_2pi = 0x0071195C clusterpaint_tool_handler.obj size:0x4
@@ -15450,3 +15445,11 @@ home ?postprocess_hud_globals@@YA_NJ_N@Z hud_definitions.obj
 home ?postprocess_animation@@YA_NJPAUanimation@@_N@Z model_animation_definitions.obj
 home ?compare_temp_constants@@YA_NPBX00@Z shader_postprocess.obj
 home ?debug_key_play_animation@@YAXE@Z debug_keys.obj
+
+# light_volume_picker.obj
+__1 = 0x0089F11C light_volume_picker.obj size:0x4
+?$S30@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
+?$S26@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
+?$S28@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
+?$S32@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
+?$S35@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4

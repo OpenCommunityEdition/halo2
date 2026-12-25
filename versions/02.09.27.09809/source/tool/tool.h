@@ -47,7 +47,6 @@ void tool_tag_data_resize_internal(tag_data *data, unsigned long size, char cons
 
 bool tool_build_paths(char const *source_name, char const *data_directory_name, s_file_reference *directory, char *tag_directory_name, char *tag_name);
 
-import_definition *get_import_definition_from_file_reference(import_definition *definitions, short definition_count, s_file_reference const *file);
 bool use_import_definitions(import_definition *definitions, short definition_count, s_file_reference const *directory, void *user_data, bool only_last_file);
 void data_change_watch_with_import_definitions(import_definition *definitions, short definition_count, s_file_reference const *directory, void *user_data);
 

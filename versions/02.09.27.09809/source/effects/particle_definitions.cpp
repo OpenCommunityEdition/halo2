@@ -12,13 +12,14 @@
 #include "effects/particle_system_definitions.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
-#ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_particles.h"
+#ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit_new.h"
 #endif
 #include "render/render_submit.h"
 #include "render/shader_extern_info.h"
 #include "shaders/shader_definitions.h"
+#include "shaders/shader_postprocess_definitions.h"
 
 #ifdef TAG_BUILD
 #include "cseries/cseries_errors.h"
@@ -50,7 +51,9 @@ struct s_particle_render_context
 
 /* ---------- globals */
 
+#ifdef _XBOX
 static shader_extern_info g_particle_extern_info;
+#endif
 
 #ifdef TAG_BUILD
 
@@ -276,10 +279,12 @@ void c_particle_definition::render_particles(
 
 	if (m_postprocess_definition.count > 0)
 	{
+#ifdef _XBOX
 		initialize_default_shader_extern_info(&g_particle_extern_info);
 		g_particle_extern_info.context_interface = c_particle_system::shader_context_function;
 		g_particle_extern_info.context = (long)system;
 		rasterizer_shader_signal_new_extern_info(&g_particle_extern_info);
+#endif
 
 		if (rasterizer_particle_group_begin(m_billboard_type, 0, shader_index, layer_index, pass_index, global_identity4x3))
 		{
@@ -600,6 +605,33 @@ bool c_particle_definition::postprocess(
 	}
 
 	return success;
+}
+
+/* one vertex shader for each billboard style */
+long c_particle_definition::get_vertex_shader_index(void) const
+{
+	long vertex_shader_index;
+
+	switch (m_billboard_type)
+	{
+	case 1:
+		vertex_shader_index = 8;
+		break;
+	case 2:
+		vertex_shader_index = 9;
+		break;
+	case 3:
+		vertex_shader_index = 10;
+		break;
+	case 4:
+		vertex_shader_index = 11;
+		break;
+	default:
+		vertex_shader_index = 7;
+		break;
+	}
+
+	return vertex_shader_index;
 }
 
 /* When every particle shows the same sprite, its corners are calculated only once. */

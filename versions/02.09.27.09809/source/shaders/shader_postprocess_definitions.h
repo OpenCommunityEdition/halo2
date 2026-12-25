@@ -47,6 +47,10 @@ struct s_shader_pass_postprocess_implementation_new;
 
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+bool shader_postprocess(long shader_index, tag_block const *shader_parameters, long shader_template_index, tag_block const *postprocess_properties, tag_block *postprocess_definition);
+#endif
+
 void shader_initialize_for_game(void);
 s_shader_postprocess_definition_new const *shader_postprocess_definition_get(long definition_index);
 __forceinline long shader_get_pass_count(long shader_index, long level_of_detail, long render_layer);

@@ -60,6 +60,12 @@ public:
 	static void construct(c_particle_definition *definition);
 	static bool postprocess(long tag_index, bool for_editing);
 	void calculate_runtime_sprite(void);
+	long get_vertex_shader_index(void) const;
+
+	unsigned short get_billboard_type(void) const
+	{
+		return m_billboard_type;
+	}
 #endif
 
 	void render_particles(c_particle_system const *system, c_particle_location const *location, long shader_index, long layer_index, long pass_index) const;

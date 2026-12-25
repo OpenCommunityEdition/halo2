@@ -14645,3 +14645,5 @@ _k_full_circle = 0x0089ECE8 property_view.obj size:0x4
 _k_half_circle = 0x0089ECEC property_view.obj size:0x4
 _k_quarter_circle = 0x0089ECF0 property_view.obj size:0x4
 _k_eighth_circle = 0x0089ECF4 property_view.obj size:0x4
+# single_element_block_base.obj
+??_R2single_element_block_base@@8 = 0x007E8CE8 single_element_block_base.obj size:0x9

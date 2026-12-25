@@ -38,6 +38,11 @@ static inline bool tangent_spaces_must_be_split(connected_triangle_tangent_space
 static real const relative_determinant_epsilon = 1e-6f;
 static real const determinant_epsilon = 1e-9f;
 
+/* ---------- macros */
+
+#define vector_from_line3d(vector0, vector1, t, result) \
+	((real_vector3d *)point_from_line3d((real_point3d const *)(vector0), (vector1), (t), (real_point3d *)(result)))
+
 /* ---------- code */
 
 connected_tangent_space_builder::connected_tangent_space_builder(connected_geometry *geometry, error_report_state *error_state)

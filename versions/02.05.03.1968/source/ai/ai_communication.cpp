@@ -34,6 +34,7 @@
 #include "scenario/scenario.h"
 #include "sound/game_sound.h"
 #include "tag_files/string_ids.h"
+#include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
 #include "units/dialogue_definitions.h"
 #include "units/unit_action_system.h"

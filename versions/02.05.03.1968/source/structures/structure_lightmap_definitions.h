@@ -9,7 +9,15 @@
 #include "math/real_math.h"
 #include "objects/objects.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+
+/* ---------- constants */
+
+enum
+{
+	k_structure_lightmap_section_palette_color_count = 256
+};
 
 /* ---------- macros */
 
@@ -67,12 +75,19 @@ struct structure_lightmap_section
 	long section_index;
 
 	long bitmap_index;
-	long palette_type;
-	unsigned long *palette_data;
-	byte unknown14[0x4]; /* 0x14 */
+
+	/* structure_lightmap_section_palette */
+	tag_block section_palette;
+
 	long hack_palette_index;
 	geometry_block_info block_info;
 	tag_block section_data;
+};
+
+/* Instead of true colors. */
+struct structure_lightmap_section_palette
+{
+	pixel32 colors[k_structure_lightmap_section_palette_color_count];
 };
 
 struct structure_lightmap_section_data

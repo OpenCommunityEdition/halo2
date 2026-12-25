@@ -2588,7 +2588,7 @@ void rasterizer_flush_palettes_for_new_bsp(void)
 				structure_lightmap_section *section= TAG_BLOCK_GET_ELEMENT(&group->sections, section_index, structure_lightmap_section);
 				long allocation_index= NONE;
 
-				if (section->palette_type != 1)
+				if (section->section_palette.count != 1)
 				{
 				}
 				else if (global_e3_hack_palette_allocation_count >= 0 && global_e3_hack_palette_allocation_count < k_rasterizer_e3_hack_palette_count)
@@ -2596,7 +2596,7 @@ void rasterizer_flush_palettes_for_new_bsp(void)
 					D3DPalette *palette= &global_e3_hack_palettes[global_e3_hack_palette_allocation_count];
 
 					palette->Common= 1 | D3DCOMMON_TYPE_PALETTE;
-					palette->Data= (DWORD)section->palette_data & 0x7FFFFFFF;
+					palette->Data= (DWORD)section->section_palette.address & 0x7FFFFFFF;
 					palette->D3DResource::Lock= 0;
 					allocation_index= global_e3_hack_palette_allocation_count;
 					global_e3_hack_palette_allocation_count++;

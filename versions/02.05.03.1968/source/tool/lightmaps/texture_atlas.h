@@ -44,6 +44,13 @@ struct s_texture_chart_vertex
 class c_texture_chart_triangle
 {
 public:
+	c_texture_chart_triangle()
+	{
+		unknown_1C[0] = NONE;
+		unknown_1C[1] = NONE;
+		unknown_1C[2] = NONE;
+	}
+
 	long m_parameterized_triangle_index;
 	long m_strip_index;
 	long m_section_solid_triangle_index;
@@ -148,7 +155,7 @@ public:
 	real m_width;
 	real m_height;
 	long m_unknown_18;
-	long m_unknown_1C;
+	long m_object_index;
 	long m_section_index;
 	c_parameterized_geometry *m_parameterized_geometry;
 

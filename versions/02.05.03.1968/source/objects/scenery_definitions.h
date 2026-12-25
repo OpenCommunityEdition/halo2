@@ -24,6 +24,15 @@ enum
 	_scenario_scenery_pathfinding_static
 };
 
+/* s_scenario_scenery_datum.lightmapping_policy */
+enum
+{
+	_scenario_scenery_lightmapping_default = 0,
+	_scenario_scenery_lightmapping_dynamic,
+	_scenario_scenery_lightmapping_per_vertex,
+	_scenario_scenery_lightmapping_per_pixel
+};
+
 /* _scenery_definition.pathfinding_policy */
 enum
 {
@@ -58,7 +67,7 @@ struct s_scenario_scenery_datum
 	short pathfinding_object_index;
 	long object_index;
 	short pathfinding_policy;
-	word pad;
+	short lightmapping_policy;
 };
 
 struct s_scenario_scenery

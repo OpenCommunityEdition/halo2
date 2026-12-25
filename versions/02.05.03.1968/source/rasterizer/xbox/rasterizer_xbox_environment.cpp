@@ -645,7 +645,7 @@ bool environment_lightmaps_begin_cluster(structure_cluster const *cluster, struc
 				texcoords = (real_point2d const *)lightmap_section_data->raw_texcoords.address;
 				triangle_count = lightmap_section_data->raw_indices.count / 3;
 
-				if (lightmap_cluster->palette_type == 1 && lightmap_cluster->hack_palette_index != NONE)
+				if (lightmap_cluster->section_palette.count == 1 && lightmap_cluster->hack_palette_index != NONE)
 				{
 					rasterizer_set_hack_palette(0, lightmap_cluster->hack_palette_index);
 				}
@@ -686,7 +686,7 @@ bool environment_lightmaps_begin_cluster(structure_cluster const *cluster, struc
 					error(_error_silent, "failed to make lightmap texcoord buffers");
 				}
 
-				if (lightmap_cluster->palette_type == 1)
+				if (lightmap_cluster->section_palette.count == 1)
 				{
 					rasterizer_unset_hack_palette(0);
 				}
@@ -1716,7 +1716,7 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 
 				match_assert(THIS_FILE, 2569, lightmap_section);
 
-				if (lightmap_section->palette_type == 1)
+				if (lightmap_section->section_palette.count == 1)
 				{
 					rasterizer_set_hack_palette(0, lightmap_section->hack_palette_index);
 				}

@@ -47,7 +47,7 @@ public:
 	long m_section_index;
 	long m_material_index;
 	long m_part_index;
-	long m_raw_vertex_index;
+	long m_section_vertex_index;
 	real_point3d m_position;
 	real_vector3d m_normal;
 	real_point2d m_texcoord;

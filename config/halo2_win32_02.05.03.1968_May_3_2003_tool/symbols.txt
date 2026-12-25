@@ -5306,6 +5306,8 @@ _k_eighth_circle = 0x00ED84EC light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00ED84F0 light_volumes.obj size:0xB0
 
 # lightmap_datum.obj
+# lightmap_datum.obj
+??_7c_per_pixel_lightmap_datum@@6B@ = 0x006F56F0 lightmap_datum.obj size:0x1C
 _k_2pi = 0x006F5620 lightmap_datum.obj size:0x4
 _k_pi = 0x006F5624 lightmap_datum.obj size:0x4
 _k_half_pi = 0x006F5628 lightmap_datum.obj size:0x4
@@ -9809,3 +9811,5 @@ _k_full_circle = 0x00861488 intermediate_geometry_jms.obj size:0x4
 _k_half_circle = 0x0086148C intermediate_geometry_jms.obj size:0x4
 _k_quarter_circle = 0x00861490 intermediate_geometry_jms.obj size:0x4
 _k_eighth_circle = 0x00861494 intermediate_geometry_jms.obj size:0x4
+# lightmaps.obj
+?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80

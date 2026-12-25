@@ -1688,7 +1688,7 @@ static void ai_debug_render_actor(long actor_index, bool render_exclusive, long 
 			{
 				OLD_render_debug_string_at_point(ai_debug_drawstack(), "facing right", global_real_argb_blue);
 			}
-			else if (actor->control.moving_facing_direction == NUMBER_OF_ACTOR_FACINGS)
+			else if (actor->control.moving_facing_direction == _actor_facing_free)
 			{
 				OLD_render_debug_string_at_point(ai_debug_drawstack(), "facing free", global_real_argb_blue);
 			}

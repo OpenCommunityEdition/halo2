@@ -184,14 +184,14 @@ public:
 		return "map_editor_ui_state";
 	}
 
-	virtual void archive(obit_stream &stream)
+	virtual void archive(structured_resource_node &node)
 	{
 		editor_facade_undo_collection collection;
 
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &collection, false));
 	}
 
-	virtual void extract(ibit_stream *stream)
+	virtual void extract(structured_resource_node const &node)
 	{
 	}
 

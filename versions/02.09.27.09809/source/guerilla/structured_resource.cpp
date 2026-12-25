@@ -378,6 +378,13 @@ structured_resource_node& operator<<(structured_resource_node& node, unsigned in
 	return node;
 }
 
+structured_resource_node& operator<<(structured_resource_node& node, float value)
+{
+	node.store_datum(value);
+
+	return node;
+}
+
 structured_resource_node& operator<<(structured_resource_node& node, char const* value)
 {
 	node.store_datum(value);
@@ -433,6 +440,13 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 }
 
 structured_resource_node const& operator>>(structured_resource_node const& node, long& value)
+{
+	value = node.retrieve_datum();
+
+	return node;
+}
+
+structured_resource_node const& operator>>(structured_resource_node const& node, float& value)
 {
 	value = node.retrieve_datum();
 

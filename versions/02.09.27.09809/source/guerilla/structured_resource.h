@@ -68,6 +68,22 @@ public:
 			return m_node.get() != NULL;
 		}
 
+		/* the datum of the node, or zero if the node does not exist */
+		template<typename t_type>
+		const_iterator& operator>>(t_type& value)
+		{
+			if (m_node.get())
+			{
+				**this >> value;
+			}
+			else
+			{
+				value = t_type();
+			}
+
+			return *this;
+		}
+
 	private:
 		std::string m_name;
 		boost::shared_ptr<structured_resource_node const> m_node;
@@ -171,6 +187,7 @@ structured_resource_node& operator<<(structured_resource_node& node, long value)
 structured_resource_node& operator<<(structured_resource_node& node, unsigned long value);
 structured_resource_node& operator<<(structured_resource_node& node, int value);
 structured_resource_node& operator<<(structured_resource_node& node, unsigned int value);
+structured_resource_node& operator<<(structured_resource_node& node, float value);
 structured_resource_node& operator<<(structured_resource_node& node, char const* value);
 
 structured_resource_node const& operator>>(structured_resource_node const& node, bool& value);
@@ -179,5 +196,6 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 structured_resource_node const& operator>>(structured_resource_node const& node, unsigned long& value);
 structured_resource_node const& operator>>(structured_resource_node const& node, int& value);
 structured_resource_node const& operator>>(structured_resource_node const& node, unsigned int& value);
+structured_resource_node const& operator>>(structured_resource_node const& node, float& value);
 
 #endif // __STRUCTURED_RESOURCE_H__

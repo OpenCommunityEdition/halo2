@@ -3453,3 +3453,4 @@ _IDirect3DDevice8_SetVertexData4f@24 = 0x00153540 rasterizer_xbox_draw.obj
 _last_decal_index_queried_by_lruv_cache = 0x007EE6D0 rasterizer_xbox_decals.obj size:0x4
 _permanent_warning_issued = 0x00ED646C rasterizer_xbox_decals.obj size:0x1
 _locked_warning_issued = 0x00ED646D rasterizer_xbox_decals.obj size:0x1
+?rasterizer_legacy_dynamic_geometry_draw@@YAXPAE@Z = 0x0023E140 rasterizer_xbox_dynavobgeom.obj

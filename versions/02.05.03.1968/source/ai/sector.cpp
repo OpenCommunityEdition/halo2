@@ -19,14 +19,18 @@
 #include "objects/object_types.h"
 #include "objects/objects.h"
 #include "objects/scenery.h"
+#include "models/render_model_definitions.h"
+#include "physics/bsp2d.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
+#include "physics/collision_model_definitions.h"
 #include "physics/collision_models.h"
 #include "physics/collisions.h"
 #include "render/old_render_debug.h"
 #include "render/render.h"
 #include "render/render_debug.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -35,7 +39,31 @@
 
 #define THIS_FILE "\\prophets\\source\\ai\\sector.cpp"
 
+#ifdef TAG_BUILD
+#define MAXIMUM_ENVIRONMENT_OBJECT_REFERENCES 500
+#endif
+
 /* ---------- types */
+
+#ifdef TAG_BUILD
+struct sector_v1
+{
+	short flags;
+	short hint_index;
+	long source_object_index;
+	long first_link_index;
+};
+
+struct sector_link_v1
+{
+	long index;
+	long index2;
+	short flags;
+	short hint_index;
+	long links[2];
+	long sectors[2];
+};
+#endif
 
 struct sector_bsp2d_node
 {
@@ -53,6 +81,215 @@ static void initialize_link_constructor_from_edge(link_constructor *link, collis
 static long recursive_traverse_sector_bsp2d_node(long ref, real_point2d const *point, pathfinding_data const *pf_data);
 static short environment_object_get_object_ref_index(long object_index);
 static environment_object_bsp_reference const *pathfinding_object_ref_find_bsp_ref(environment_object_reference const *object_ref, unsigned long bsp_reference);
+
+/* ---------- tag definitions */
+
+#ifdef TAG_BUILD
+
+static bool translate_links_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	sector_link_v1 *old_link = (sector_link_v1 *)old_elements;
+	sector_link *new_link = (sector_link *)new_elements;
+
+	if (version != 0 || old_element_size != sizeof(sector_link_v1))
+	{
+		match_assert(THIS_FILE, 97, 0);
+		return false;
+	}
+
+	match_assert(THIS_FILE, 111, (old_link->index < UNSIGNED_SHORT_MAX) && (old_link->index2 < UNSIGNED_SHORT_MAX) && (old_link->links[0] < UNSIGNED_SHORT_MAX) && (old_link->links[1] < UNSIGNED_SHORT_MAX) && (old_link->sectors[0] < UNSIGNED_SHORT_MAX) && (old_link->sectors[1] < UNSIGNED_SHORT_MAX));
+
+	new_link->flags = old_link->flags;
+	new_link->index = (word)old_link->index;
+	new_link->index2 = (word)old_link->index2;
+	new_link->hint_index = old_link->hint_index;
+	new_link->links[0] = (word)old_link->links[0];
+	new_link->links[1] = (word)old_link->links[1];
+	new_link->sectors[0] = (word)old_link->sectors[0];
+	new_link->sectors[1] = (word)old_link->sectors[1];
+
+	return true;
+}
+
+TAG_FLAGS(sector_link_flags, 7)
+{
+	"sector link from collision edge",
+	"sector intersection link",
+	"sector link bsp2d creation error",
+	"sector link topology error",
+	"sector link chain error",
+	"sector link both sectors walkable",
+	"sector link magic hanging link"
+};
+
+tag_field links_v1[] =
+{
+	{ _field_long_integer, "Index" },
+	{ _field_long_integer, "Index2 (for vertex-indices)" },
+	{ _field_word_flags, "link flags", &sector_link_flags },
+	{ _field_short_integer, "hint index" },
+	{ _field_long_integer, "forward link" },
+	{ _field_long_integer, "reverse link" },
+	{ _field_long_integer, "left sector" },
+	{ _field_long_integer, "right sector" },
+	FIELD_TERMINATOR
+};
+
+tag_field links_v2[] =
+{
+	{ _field_short_integer, "vertex 1" },
+	{ _field_short_integer, "vertex 2" },
+	{ _field_word_flags, "link flags", &sector_link_flags },
+	{ _field_short_integer, "hint index" },
+	{ _field_short_integer, "forward link" },
+	{ _field_short_integer, "reverse link" },
+	{ _field_short_integer, "left sector" },
+	{ _field_short_integer, "right sector" },
+	FIELD_TERMINATOR
+};
+
+static tag_field_set sector_link_field_sets[] =
+{
+	TAG_FIELD_SET(links_v1, 0, translate_links_v1_v2, sizeof(sector_link_v1)),
+	TAG_FIELD_SET(links_v2, 0, NULL, sizeof(sector_link))
+};
+
+TAG_BLOCK_WITH_FIELD_SETS(sector_link_block, "sector_link_block", UNSIGNED_SHORT_MAX, sector_link_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_BLOCK(sector_vertex_block, UNSIGNED_SHORT_MAX, sizeof(sector_vertex), NULL, NULL, NULL)
+{
+	{ _field_real_point3d, "point*" },
+	FIELD_TERMINATOR
+};
+
+static bool translate_sectors_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	sector_v1 *old_sector = (sector_v1 *)old_elements;
+	sector *new_sector = (sector *)new_elements;
+
+	if (version != 0 || old_element_size != sizeof(sector_v1))
+	{
+		match_assert(THIS_FILE, 219, 0);
+		return false;
+	}
+
+	match_assert(THIS_FILE, 227, old_sector->first_link_index < UNSIGNED_SHORT_MAX);
+
+	new_sector->flags = old_sector->flags;
+	new_sector->first_link_index = (word)old_sector->first_link_index;
+	new_sector->hint_index = old_sector->hint_index;
+
+	return true;
+}
+
+TAG_FLAGS(sector_flags, 10)
+{
+	"sector walkable",
+	"sector breakable",
+	"sector mobile",
+	"sector bsp source",
+	"floor",
+	"ceiling",
+	"wall north",
+	"wall south",
+	"wall east",
+	"wall west"
+};
+
+tag_field sectors_v1[] =
+{
+	{ _field_word_flags, "Path-finding sector flags", &sector_flags },
+	{ _field_short_integer, "hint index" },
+	{ _field_long_integer, "source object (do not set manually)" },
+	{ _field_long_integer, "first link (do not set manually)" },
+	FIELD_TERMINATOR
+};
+
+tag_field sectors_v2[] =
+{
+	{ _field_word_flags, "Path-finding sector flags", &sector_flags },
+	{ _field_short_integer, "hint index" },
+	{ _field_short_integer, "first link (do not set manually)" },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set sector_field_sets[] =
+{
+	TAG_FIELD_SET(sectors_v1, 0, translate_sectors_v1_v2, sizeof(sector_v1)),
+	TAG_FIELD_SET(sectors_v2, 0, NULL, sizeof(sector))
+};
+
+TAG_BLOCK_WITH_FIELD_SETS(sector_block, "sector_block", UNSIGNED_SHORT_MAX, sector_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_BLOCK(ref_block, MAXIMUM_SURFACES_PER_COLLISION_BSP, sizeof(bsp2d_ref), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "node ref or sector ref" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(sector_bsp2d_nodes_block, MAXIMUM_NODES_PER_BSP2D, sizeof(sector_bsp2d_node), NULL, NULL, NULL)
+{
+	{ _field_real_plane2d, "plane*" },
+	{ _field_long_integer, "left child*" },
+	{ _field_long_integer, "right child*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(surface_flags_block, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP), sizeof(unsigned long), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "flags*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(environment_object_bsp_refs, MAXIMUM_BSPS_PER_COLLISION_REGION*MAXIMUM_REGIONS_PER_MODEL, sizeof(environment_object_bsp_reference), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "bsp reference*" },
+	FIELD_PAD(56),
+	{ _field_block, "bsp2d refs*", &ref_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(environment_object_refs, MAXIMUM_ENVIRONMENT_OBJECT_REFERENCES, sizeof(environment_object_reference), NULL, NULL, NULL)
+{
+	FIELD_PAD(60),
+	{ _field_block, "bsps*", &environment_object_bsp_refs },
+	FIELD_PAD(60),
+	FIELD_TERMINATOR
+};
+
+TAG_ENUM(pathfinding_hint_type_enum, 1)
+{
+	"Intersection link"
+};
+
+TAG_BLOCK(pathfinding_hints_block, MAXIMUM_PATHFINDING_HINTS, sizeof(pathfinding_hint_data), NULL, NULL, NULL)
+{
+	{ _field_enum, "hint type", &pathfinding_hint_type_enum },
+	FIELD_PAD(2),
+	FIELD_PAD(84),
+	{ _field_short_integer, "Next hint index" },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(pathfinding_data_block, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, sizeof(pathfinding_data), NULL, NULL, NULL)
+{
+	{ _field_block, "sectors", &sector_block },
+	{ _field_block, "links", &sector_link_block },
+	{ _field_block, "refs", &ref_block },
+	{ _field_block, "bsp2d nodes", &sector_bsp2d_nodes_block },
+	{ _field_block, "surface flags", &surface_flags_block },
+	{ _field_block, "vertices", &sector_vertex_block },
+	{ _field_block, "object refs", &environment_object_refs },
+	{ _field_block, "pathfinding hints", &pathfinding_hints_block },
+	FIELD_PAD(12),
+	{ _field_long_integer, "structure checksum*" },
+	FIELD_PAD(32),
+	FIELD_TERMINATOR
+};
+
+#endif
 
 /* ---------- globals */
 

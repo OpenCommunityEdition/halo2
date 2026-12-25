@@ -199,7 +199,7 @@ static void pre_evaluator_global(long actor_index, firing_position_evaluation_co
 
 		if (evaluation_context->influence_point_count > 0)
 		{
-			real closest_avoid_ratio = 1.0f;
+			real closest_dist_ratio = 1.0f;
 			short itr;
 			for (itr = 0; itr < evaluation_context->influence_point_count; itr++)
 			{
@@ -209,17 +209,17 @@ static void pre_evaluator_global(long actor_index, firing_position_evaluation_co
 				{
 					ratio = dist_sq / SQR(evaluation_context->influence_point[itr].radius);
 				}
-				if (ratio < closest_avoid_ratio)
+				if (ratio < closest_dist_ratio)
 				{
-					closest_avoid_ratio = ratio;
+					closest_dist_ratio = ratio;
 				}
 			}
 
 			{
 				real evaluation = 10.0f;
-				if (closest_avoid_ratio < 1.0f)
+				if (closest_dist_ratio < 1.0f)
 				{
-					evaluation = square_root(closest_avoid_ratio) * 10.0f;
+					evaluation = square_root(closest_dist_ratio) * 10.0f;
 				}
 				firing_position_store_evaluation_debug(evaluation_context, firing_position, evaluation, _evaluator_point_avoidance);
 			}
@@ -247,12 +247,12 @@ static void pre_evaluator_global(long actor_index, firing_position_evaluation_co
 			{
 				real_vector3d vector_to_point;
 				vector_from_points3d(&object_position, &firing_position->definition->position, &vector_to_point);
-				real dist_sq = magnitude_squared3d(&vector_to_point);
-				if (!realcmp(dist_sq, 0.0f) && dist_sq < 900.0f)
+				real distance_squared = magnitude_squared3d(&vector_to_point);
+				if (!realcmp(distance_squared, 0.0f) && distance_squared < 900.0f)
 				{
-					real dot = dot_product3d(&vector_to_point, &object->object.forward) / square_root(dist_sq);
+					real dot = dot_product3d(&vector_to_point, &object->object.forward) / square_root(distance_squared);
 					if ((evaluation_context->directional_driving_cannot_stop || magnitude_squared3d(&object->object.translational_velocity) > (1.0f / 144.0f)) &&
-						dist_sq < 64.0f && dot < 0.70710677f)
+						distance_squared < 64.0f && dot < 0.70710677f)
 					{
 						if (firing_position_reject_debug(evaluation_context, firing_position, _evaluator_directional_driving))
 						{
@@ -539,22 +539,22 @@ static void pre_evaluator_attack(long actor_index, firing_position_evaluation_co
 		{
 			if (evaluation_context->has_target)
 			{
-				real distance = square_root(firing_position->linear_distance_squared_to_target);
+				real linear_distance_to_target = square_root(firing_position->linear_distance_squared_to_target);
 				if (weapon_properties->maximum_firing_range > 0.0f)
 				{
 					real evaluation;
-					if (distance < 0.8f * weapon_properties->maximum_firing_range)
+					if (linear_distance_to_target < 0.8f * weapon_properties->maximum_firing_range)
 					{
 						evaluation = 10.0f;
 					}
 					else
 					{
-						evaluation = 10.0f * (0.8f * weapon_properties->maximum_firing_range) / distance;
+						evaluation = 10.0f * (0.8f * weapon_properties->maximum_firing_range) / linear_distance_to_target;
 					}
 					firing_position_store_evaluation_debug(evaluation_context, firing_position, evaluation, _evaluator_attack_weaponrange);
 				}
 
-				if (weapon_properties->normal_combat_range_upper_bound > 0.0f && distance < weapon_properties->normal_combat_range_upper_bound)
+				if (weapon_properties->normal_combat_range_upper_bound > 0.0f && linear_distance_to_target < weapon_properties->normal_combat_range_upper_bound)
 				{
 					real min_range = weapon_properties->normal_combat_range_lower_bound;
 					real max_range = weapon_properties->normal_combat_range_upper_bound;
@@ -568,21 +568,21 @@ static void pre_evaluator_attack(long actor_index, firing_position_evaluation_co
 						}
 					}
 
-					real avoidance = max_range - distance;
+					real distance_to_edge = max_range - linear_distance_to_target;
 					if (min_range > 0.0f)
 					{
-						avoidance = MIN(avoidance, (distance - min_range));
+						distance_to_edge = MIN(distance_to_edge, (linear_distance_to_target - min_range));
 					}
 
 					{
 						real evaluation = 0.0f;
-						if (avoidance > 2.0f)
+						if (distance_to_edge > 2.0f)
 						{
 							evaluation = 20.0f;
 						}
-						else if (avoidance > 0.0f)
+						else if (distance_to_edge > 0.0f)
 						{
-							evaluation = 20.0f * (avoidance / 2.0f);
+							evaluation = 20.0f * (distance_to_edge / 2.0f);
 						}
 						firing_position_store_evaluation_debug(evaluation_context, firing_position, evaluation, _evaluator_attack_idealrange);
 					}
@@ -629,7 +629,7 @@ static void pre_evaluator_attack(long actor_index, firing_position_evaluation_co
 
 static void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions)
 {
-	real walk_weight = 8.0f;
+	real close_bonus_weight = 8.0f;
 	if (evaluation_context->has_target)
 	{
 		character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
@@ -637,16 +637,16 @@ static void pre_evaluator_combatmove(long actor_index, firing_position_evaluatio
 		{
 			if (evaluation_context->target_current_distance > weapon_properties->maximum_firing_range)
 			{
-				walk_weight = 0.0f;
+				close_bonus_weight = 0.0f;
 			}
 			else
 			{
-				walk_weight *= 1.0f - evaluation_context->target_current_distance / weapon_properties->maximum_firing_range;
+				close_bonus_weight *= 1.0f - evaluation_context->target_current_distance / weapon_properties->maximum_firing_range;
 			}
 		}
 	}
 
-	if (walk_weight > 0.0f)
+	if (close_bonus_weight > 0.0f)
 	{
 		short index;
 		firing_position *firing_position;
@@ -657,7 +657,7 @@ static void pre_evaluator_combatmove(long actor_index, firing_position_evaluatio
 				if (firing_position->path_distance_from_actor < evaluation_context->maximum_allowable_range)
 				{
 					real distance_ratio = firing_position->path_distance_from_actor / evaluation_context->maximum_allowable_range;
-					real evaluation = walk_weight * MAX(0.0f, 1.0f - distance_ratio);
+					real evaluation = close_bonus_weight * MAX(0.0f, 1.0f - distance_ratio);
 					firing_position_store_evaluation_debug(evaluation_context, firing_position, evaluation, _evaluator_combatmove_walkdistance);
 				}
 			}
@@ -991,9 +991,9 @@ bool actor_nearby_firing_positions(long actor_index, real_point3d *test_point, l
 			{
 				zone_definition *zone_def = zone_definition_get(iterator.zone_index);
 				area_definition *area_def = TAG_BLOCK_GET_ELEMENT(&zone_def->areas, iterator.area_index, area_definition);
-				for (short fpindex = area_def->starting_index; fpindex < area_def->starting_index + area_def->count; fpindex++)
+				for (short firing_position_index = area_def->starting_index; firing_position_index < area_def->starting_index + area_def->count; firing_position_index++)
 				{
-					firing_position = TAG_BLOCK_GET_ELEMENT(&zone_def->firing_points, fpindex, firing_position_definition);
+					firing_position = TAG_BLOCK_GET_ELEMENT(&zone_def->firing_points, firing_position_index, firing_position_definition);
 					if (distance_squared3d(test_point, &firing_position->position) < 16.0f)
 					{
 						if (actor->state.flying)
@@ -2018,7 +2018,7 @@ bool area_valid_firing_positions(short zone_index, short area_index, firing_posi
 	return result;
 }
 
-firing_position_ref actor_change_firing_position(long actor_index, firing_position_ref firing_position_index, long previous_owner, path_state *cached_path_state, bool cached_path_state_valid)
+firing_position_ref actor_change_firing_position(long actor_index, firing_position_ref firing_position_index, long previous_owner, path_state *cached_path_state, bool cached_path_available)
 {
 	actor_datum *actor = actor_get(actor_index);
 
@@ -2044,11 +2044,11 @@ firing_position_ref actor_change_firing_position(long actor_index, firing_positi
 		if (!fp_ref_equals(actor->firing_positions.current_position_index, firing_position_index))
 		{
 			actor_set_current_firing_position(actor_index, firing_position_index);
-			actor->firing_positions.current_position_found_outside_range = !cached_path_state_valid;
+			actor->firing_positions.current_position_found_outside_range = !cached_path_available;
 			actor->firing_positions.moved_away_from_firing_position = false;
 		}
 
-		if (!actor_move_to_firing_position(actor_index, firing_position_index, cached_path_state_valid ? cached_path_state : NULL, false))
+		if (!actor_move_to_firing_position(actor_index, firing_position_index, cached_path_available ? cached_path_state : NULL, false))
 		{
 			actor_set_current_firing_position(actor_index, FP_REF_NONE);
 		}

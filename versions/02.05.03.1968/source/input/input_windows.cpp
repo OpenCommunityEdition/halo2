@@ -720,7 +720,9 @@ void input_update(void)
 
 		for (key_index = 0; key_index < NUMBER_OF_KEYS; key_index++)
 		{
-			update_ticks(&input_globals.key_ticks[key_index], (GetAsyncKeyState(key_to_virtual_table[key_index]) & 0x8000) != 0);
+			long virtual_key = key_to_virtual_table[key_index];
+
+			update_ticks(&input_globals.key_ticks[key_index], (GetAsyncKeyState(virtual_key) & 0x8000) != 0);
 		}
 
 		if (input_globals.mouse_device)

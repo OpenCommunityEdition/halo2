@@ -1953,9 +1953,9 @@ real c_damage_resistance_wrapper::apply_damage_to_damage_section(long object_ind
 					error(_error_silent, "damage section \"%s\" damage level now %f", string_id_get_string_const(damage_section->name), object->object.damage_section_damage[damage_section_index] / 255.0f);
 				}
 
-				while (object->object.damage_section_response_indices[damage_section_index] < damage_section->instantaneous_responses.count)
+				while (object->object.damage_section_responses[damage_section_index] < damage_section->instantaneous_responses.count)
 				{
-					s_instantaneous_damage_response const *response = TAG_BLOCK_GET_ELEMENT(&damage_section->instantaneous_responses, object->object.damage_section_response_indices[damage_section_index], s_instantaneous_damage_response const);
+					s_instantaneous_damage_response const *response = TAG_BLOCK_GET_ELEMENT(&damage_section->instantaneous_responses, object->object.damage_section_responses[damage_section_index], s_instantaneous_damage_response const);
 
 					if (object->object.damage_section_damage[damage_section_index] / 255.0f >= response->damage_threshold)
 					{
@@ -2019,7 +2019,7 @@ real c_damage_resistance_wrapper::apply_damage_to_damage_section(long object_ind
 							object_deplete_body(object_index);
 						}
 
-						object->object.damage_section_response_indices[damage_section_index]++;
+						object->object.damage_section_responses[damage_section_index]++;
 					}
 					else
 					{

@@ -15341,3 +15341,19 @@ constant 0x800000 model_animations.obj
 constant 0x7FFFFF model_animations.obj
 # function_definitions.obj
 _g_true_color_indices = 0x007B1B38 function_definitions.obj size:0x14
+# shell.obj
+_k_2pi = 0x0070F494 shell.obj size:0x4
+_k_pi = 0x0070F498 shell.obj size:0x4
+_k_half_pi = 0x0070F49C shell.obj size:0x4
+_k_quarter_pi = 0x0070F4A0 shell.obj size:0x4
+_k_one_over_root2 = 0x0070F4A4 shell.obj size:0x4
+_k_cosine30 = 0x0070F4A8 shell.obj size:0x4
+_k_sine30 = 0x0070F4AC shell.obj size:0x4
+_k_cosine45 = 0x0089D83C shell.obj size:0x4
+_k_sine45 = 0x0089D840 shell.obj size:0x4
+_k_cosine60 = 0x0089D844 shell.obj size:0x4
+_k_sine60 = 0x0089D848 shell.obj size:0x4
+_k_full_circle = 0x0089D84C shell.obj size:0x4
+_k_half_circle = 0x0089D850 shell.obj size:0x4
+_k_quarter_circle = 0x0089D854 shell.obj size:0x4
+_k_eighth_circle = 0x0089D858 shell.obj size:0x4

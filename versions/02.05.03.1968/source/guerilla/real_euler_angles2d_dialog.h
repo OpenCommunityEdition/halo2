@@ -17,7 +17,7 @@ class real_euler_angles2d_dialog : public field_dialog_named
 public:
 	real_euler_angles2d_dialog();
 
-	virtual BOOL create(CWnd* parent, field_information* field);
+	virtual int create(CWnd* parent, field_information* field_info);
 
 	enum
 	{

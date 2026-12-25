@@ -13239,3 +13239,7 @@ outside 0x00847B34 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25
 
 # profile.obj
 outside 0x007BB8D4 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+# real_fraction_bounds_dialog.obj
+?messageMap@real_fraction_bounds_dialog@@1UAFX_MSGMAP@@B = 0x006C6A34 real_fraction_bounds_dialog.obj size:0x8
+??_R2real_fraction_bounds_dialog@@8 = 0x00795AE0 real_fraction_bounds_dialog.obj size:0x21
+??_R0?AVreal_fraction_bounds_dialog@@@8 = 0x007B156C real_fraction_bounds_dialog.obj size:0x2A

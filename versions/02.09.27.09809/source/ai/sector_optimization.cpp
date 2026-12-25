@@ -456,17 +456,25 @@ static bool surfaces_fusible(long sector_index0, long sector_index1, long other_
 			real_vector3d v1;
 			real_vector3d cross;
 
-			vector_from_points3d(
-				&vertex_constructor_get(l1->index == common_vertex_index ? l1->index : l1->index2)->point,
-				&vertex_constructor_get(l1->index == common_vertex_index ? l1->index2 : l1->index)->point,
-				&v0);
-			vector_from_points3d(
-				&vertex_constructor_get(l2->index == common_vertex_index ? l2->index : l2->index2)->point,
-				&vertex_constructor_get(l2->index == common_vertex_index ? l2->index2 : l2->index)->point,
-				&v1);
+			if (l1->index == common_vertex_index)
+			{
+				vector_from_points3d(&vertex_constructor_get(l1->index)->point, &vertex_constructor_get(l1->index2)->point, &v0);
+			}
+			else
+			{
+				vector_from_points3d(&vertex_constructor_get(l1->index2)->point, &vertex_constructor_get(l1->index)->point, &v0);
+			}
+			if (l2->index == common_vertex_index)
+			{
+				vector_from_points3d(&vertex_constructor_get(l2->index)->point, &vertex_constructor_get(l2->index2)->point, &v1);
+			}
+			else
+			{
+				vector_from_points3d(&vertex_constructor_get(l2->index2)->point, &vertex_constructor_get(l2->index)->point, &v1);
+			}
 			cross_product3d(&v0, &v1, &cross);
 
-			if (magnitude_squared3d(&cross) < 0.64f)
+			if (magnitude_squared3d(&cross) < 0.8f * 0.8f)
 			{
 				fusible = true;
 			}
@@ -657,12 +665,13 @@ static real dot_between(real_point3d *p0, real_point3d *p1, real_point3d *p2)
 
 static bool links_redundant(link_constructor *l1, link_constructor *l2)
 {
-	if (l1 && l2 &&
-		l1->hint_index == NONE &&
-		l2->hint_index == NONE &&
-		LINK_FLAGS_COMPATIBLE(l1, l2) &&
-		((l1->sectors[0] == l2->sectors[0] && l1->sectors[1] == l2->sectors[1]) ||
-		(l1->sectors[0] == l2->sectors[1] && l1->sectors[1] == l2->sectors[0])))
+	if (!l1 || !l2 || l1->hint_index != NONE || l2->hint_index != NONE || !LINK_FLAGS_COMPATIBLE(l1, l2))
+	{
+		return false;
+	}
+
+	if ((l1->sectors[0] == l2->sectors[0] && l1->sectors[1] == l2->sectors[1]) ||
+		(l1->sectors[0] == l2->sectors[1] && l1->sectors[1] == l2->sectors[0]))
 	{
 		if (!((link_constructor_get(l1->links[0]) == l2 || link_constructor_get(l1->links[1]) == l2) &&
 			(link_constructor_get(l2->links[0]) == l1 || link_constructor_get(l2->links[1]) == l1)))
@@ -687,47 +696,48 @@ static bool links_redundant(link_constructor *l1, link_constructor *l2)
 			{
 				error(_error_silent, "### WARNING: Redundant links form loop with 3rd edge");
 			}
-			return false;
-		}
-
-		real_point3d *p0;
-		real_point3d *p1;
-		real_point3d *p2;
-
-		if (l1->index == l2->index || l1->index == l2->index2)
-		{
-			p0 = &vertex_constructor_get(l1->index2)->point;
-			p1 = &vertex_constructor_get(l1->index)->point;
-
-			if (l2->index == l1->index)
-			{
-				p2 = &vertex_constructor_get(l2->index2)->point;
-			}
-			else
-			{
-				match_assert(THIS_FILE, 591, l2->index2 == l1->index);
-				p2 = &vertex_constructor_get(l2->index)->point;
-			}
 		}
 		else
 		{
-			match_assert(THIS_FILE, 597, (l1->index2 == l2->index) || (l1->index2 == l2->index2));
+			real_point3d *p0;
+			real_point3d *p1;
+			real_point3d *p2;
 
-			p0 = &vertex_constructor_get(l1->index)->point;
-			p1 = &vertex_constructor_get(l1->index2)->point;
-
-			if (l2->index == l1->index2)
+			if (l1->index == l2->index || l1->index == l2->index2)
 			{
-				p2 = &vertex_constructor_get(l2->index2)->point;
+				p0 = &vertex_constructor_get(l1->index2)->point;
+				p1 = &vertex_constructor_get(l1->index)->point;
+
+				if (l2->index == l1->index)
+				{
+					p2 = &vertex_constructor_get(l2->index2)->point;
+				}
+				else
+				{
+					match_assert(THIS_FILE, 591, l2->index2 == l1->index);
+					p2 = &vertex_constructor_get(l2->index)->point;
+				}
 			}
 			else
 			{
-				match_assert(THIS_FILE, 608, l2->index2 == l1->index2);
-				p2 = &vertex_constructor_get(l2->index)->point;
-			}
-		}
+				match_assert(THIS_FILE, 597, (l1->index2 == l2->index) || (l1->index2 == l2->index2));
 
-		return dot_between(p0, p1, p2) > 0.8;
+				p0 = &vertex_constructor_get(l1->index)->point;
+				p1 = &vertex_constructor_get(l1->index2)->point;
+
+				if (l2->index == l1->index2)
+				{
+					p2 = &vertex_constructor_get(l2->index2)->point;
+				}
+				else
+				{
+					match_assert(THIS_FILE, 608, l2->index2 == l1->index2);
+					p2 = &vertex_constructor_get(l2->index)->point;
+				}
+			}
+
+			return dot_between(p0, p1, p2) > 0.8;
+		}
 	}
 
 	return false;
@@ -874,29 +884,29 @@ static bool links_collinear(long link_index0, long link_index1)
 {
 	link_constructor *l0 = link_constructor_get(link_index0);
 	link_constructor *l1 = link_constructor_get(link_index1);
+	bool collinear = false;
 
-	if (l0->hint_index != NONE)
+	if (l0->hint_index == NONE && l1->hint_index == NONE && LINK_FLAGS_COMPATIBLE(l0, l1))
 	{
-		return false;
+		real_vector3d v0;
+		real_vector3d v1;
+
+		vector_from_points3d(&vertex_constructor_get(l0->index)->point, &vertex_constructor_get(l0->index2)->point, &v0);
+		v0.k = 0.0f;
+		vector_from_points3d(&vertex_constructor_get(l1->index)->point, &vertex_constructor_get(l1->index2)->point, &v1);
+		v1.k = 0.0f;
+
+		if (normalize3d(&v0) > 0.0f && normalize3d(&v1) > 0.0f && fabs(dot_product3d(&v0, &v1)) > 0.98f)
+		{
+			collinear = true;
+		}
 	}
-	if (l1->hint_index != NONE)
+	else
 	{
-		return false;
-	}
-	if (!LINK_FLAGS_COMPATIBLE(l0, l1))
-	{
-		return false;
+		collinear = false;
 	}
 
-	real_vector3d v0;
-	real_vector3d v1;
-
-	vector_from_points3d(&vertex_constructor_get(l0->index)->point, &vertex_constructor_get(l0->index2)->point, &v0);
-	v0.k = 0.0f;
-	vector_from_points3d(&vertex_constructor_get(l1->index)->point, &vertex_constructor_get(l1->index2)->point, &v1);
-	v1.k = 0.0f;
-
-	return normalize3d(&v0) > 0.0f && normalize3d(&v1) > 0.0f && fabs(dot_product3d(&v0, &v1)) > 0.98f;
+	return collinear;
 }
 
 /* Where three floor sectors meet at a vertex and two of the links make a straight line,
@@ -1128,16 +1138,24 @@ static bool collapse_t_junctions(void)
 				TEST_FLAG(s0->flags, _sector_source_environment) && TEST_FLAG(s1->flags, _sector_source_environment) &&
 				link->index != NONE && link->index2 != NONE && !link->deleted)
 			{
-				if (VALID_INDEX(link->index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, link->index))
 				{
-					changed |= collapse_t_junction(link_index, link->index);
-					BIT_VECTOR_SET_FLAG(g_processed_vertices, link->index, true);
+					long vertex_index = link->index;
+
+					if (VALID_INDEX(vertex_index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, vertex_index))
+					{
+						changed |= collapse_t_junction(link_index, vertex_index);
+						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
+					}
 				}
 
-				if (VALID_INDEX(link->index2, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, link->index2))
 				{
-					changed |= collapse_t_junction(link_index, link->index2);
-					BIT_VECTOR_SET_FLAG(g_processed_vertices, link->index2, true);
+					long vertex_index = link->index2;
+
+					if (VALID_INDEX(vertex_index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, vertex_index))
+					{
+						changed |= collapse_t_junction(link_index, vertex_index);
+						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
+					}
 				}
 			}
 		}

@@ -302,222 +302,197 @@ bool parse_response(validating_file_parser *parser, char const *name, response *
 	return success;
 }
 
+static void parse_real(validating_file_parser *parser, real *field)
+{
+	real value;
+
+	parser->get_real(&value, k_field_delimiter);
+	if (parser->last_field_valid())
+	{
+		*field = value;
+	}
+}
+
 static bool parse_vocalization(validating_file_parser *parser, char const *name, vocalization *vocalization, struct vocalization *parent)
 {
 	char string[256];
-	real value;
-	short priority = NONE;
+	bool success = true;
 
 	vocalization->vocalization_name = string_id_new(name);
 	if (vocalization->vocalization_name == _string_id_empty_string || vocalization->vocalization_name == NONE)
 	{
-		return false;
-	}
-
-	if (parent)
-	{
-		vocalization->flags = parent->flags;
-	}
-
-	parser->get_string(string, sizeof(string), k_field_delimiter);
-	if (csstrnlen(string, sizeof(string)) > 0)
-	{
-		priority = enum_find_string(&dialogue_priority_enum, string, sizeof(string));
-	}
-
-	if (parent && (priority == NONE || parent->priority == priority))
-	{
-		vocalization->priority = parent->priority;
-		vocalization->overlap_priority = parent->overlap_priority;
-		vocalization->weight = parent->weight;
-		vocalization->flags = parent->flags;
-		vocalization->allowable_queue_delay = parent->allowable_queue_delay;
-		vocalization->pre_delay = parent->pre_delay;
-		vocalization->notification_delay = parent->notification_delay;
-		vocalization->post_delay = parent->post_delay;
-		vocalization->repeat_delay = parent->repeat_delay;
-		vocalization->perception_type = parent->perception_type;
-		vocalization->max_combat_status = parent->max_combat_status;
-		vocalization->speaker_freeze_time = parent->speaker_freeze_time;
-		vocalization->listener_freeze_time = parent->listener_freeze_time;
-		vocalization->skip_fraction = parent->skip_fraction;
-		vocalization->animation_impulse = parent->animation_impulse;
-		vocalization->sound_disallowed_delay = parent->sound_disallowed_delay;
-		vocalization->speaker_emotion = parent->speaker_emotion;
-		vocalization->listener_emotion = parent->listener_emotion;
+		success = false;
 	}
 	else
 	{
-		s_vocalization_defaults const *defaults;
-
-		if (priority != NONE)
+		if (parent)
 		{
-			vocalization->priority = priority;
+			vocalization->flags = parent->flags;
+		}
+
+		short priority = NONE;
+
+		parser->get_string(string, sizeof(string), k_field_delimiter);
+		if (csstrnlen(string, sizeof(string)) > 0)
+		{
+			priority = enum_find_string(&dialogue_priority_enum, string, sizeof(string));
+		}
+
+		if (parent && (priority == NONE || parent->priority == priority))
+		{
+			vocalization->priority = parent->priority;
+			vocalization->overlap_priority = parent->overlap_priority;
+			vocalization->weight = parent->weight;
+			vocalization->flags = parent->flags;
+			vocalization->allowable_queue_delay = parent->allowable_queue_delay;
+			vocalization->pre_delay = parent->pre_delay;
+			vocalization->notification_delay = parent->notification_delay;
+			vocalization->post_delay = parent->post_delay;
+			vocalization->repeat_delay = parent->repeat_delay;
+			vocalization->perception_type = parent->perception_type;
+			vocalization->max_combat_status = parent->max_combat_status;
+			vocalization->speaker_freeze_time = parent->speaker_freeze_time;
+			vocalization->listener_freeze_time = parent->listener_freeze_time;
+			vocalization->skip_fraction = parent->skip_fraction;
+			vocalization->animation_impulse = parent->animation_impulse;
+			vocalization->sound_disallowed_delay = parent->sound_disallowed_delay;
+			vocalization->speaker_emotion = parent->speaker_emotion;
+			vocalization->listener_emotion = parent->listener_emotion;
 		}
 		else
 		{
-			vocalization->priority = _dialogue_priority_combat;
+			s_vocalization_defaults const *defaults;
+
+			if (priority != NONE)
+			{
+				vocalization->priority = priority;
+			}
+			else
+			{
+				vocalization->priority = _dialogue_priority_combat;
+			}
+			defaults = &g_vocalization_defaults[vocalization->priority];
+
+			vocalization->overlap_priority = defaults->overlap_priority;
+			vocalization->weight = 1.0f;
+			vocalization->flags = 0;
+			vocalization->allowable_queue_delay = defaults->allowable_queue_delay;
+			vocalization->pre_delay = defaults->pre_delay;
+			vocalization->notification_delay = defaults->notification_delay;
+			vocalization->post_delay = defaults->post_delay;
+			vocalization->repeat_delay = vocalization->priority >= _dialogue_priority_scream ? 3.0f : 15.0f;
+			vocalization->perception_type = defaults->perception_type;
+			vocalization->max_combat_status = defaults->max_combat_status;
+			vocalization->speaker_freeze_time = 0.0f;
+			vocalization->listener_freeze_time = 0.0f;
+			vocalization->skip_fraction = 0.0f;
+			vocalization->animation_impulse = _dialogue_animation_none;
+			vocalization->sound_disallowed_delay = 10.0f;
+			vocalization->speaker_emotion = 0;
+			vocalization->listener_emotion = 0;
 		}
-		defaults = &g_vocalization_defaults[vocalization->priority];
 
-		vocalization->overlap_priority = defaults->overlap_priority;
-		vocalization->weight = 1.0f;
-		vocalization->flags = 0;
-		vocalization->allowable_queue_delay = defaults->allowable_queue_delay;
-		vocalization->pre_delay = defaults->pre_delay;
-		vocalization->notification_delay = defaults->notification_delay;
-		vocalization->post_delay = defaults->post_delay;
-		vocalization->repeat_delay = vocalization->priority >= _dialogue_priority_scream ? 3.0f : 15.0f;
-		vocalization->perception_type = defaults->perception_type;
-		vocalization->max_combat_status = defaults->max_combat_status;
-		vocalization->speaker_freeze_time = 0.0f;
-		vocalization->listener_freeze_time = 0.0f;
-		vocalization->skip_fraction = 0.0f;
-		vocalization->animation_impulse = _dialogue_animation_none;
-		vocalization->sound_disallowed_delay = 10.0f;
-		vocalization->speaker_emotion = 0;
-		vocalization->listener_emotion = 0;
-	}
+		parser->get_string(string, sizeof(string), k_field_delimiter);
+		vocalization->sample_line = string_id_new(string);
 
-	parser->get_string(string, sizeof(string), k_field_delimiter);
-	vocalization->sample_line = string_id_new(string);
+		parse_real(parser, &vocalization->weight);
 
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->weight = value;
-	}
+		parse_real(parser, &vocalization->skip_fraction);
 
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->skip_fraction = value;
-	}
+		vocalization->player_skip_fraction = vocalization->skip_fraction;
+		parse_real(parser, &vocalization->player_skip_fraction);
 
-	vocalization->player_skip_fraction = vocalization->skip_fraction;
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->player_skip_fraction = value;
-	}
-
-	parser->get_string(string, sizeof(string), k_field_delimiter);
-	if (csstrnlen(string, sizeof(string)) > 0)
-	{
-		short index = enum_find_string(&dialogue_combat_status_enum, string, sizeof(string));
-
-		if (index != NONE)
+		parser->get_string(string, sizeof(string), k_field_delimiter);
+		if (csstrnlen(string, sizeof(string)) > 0)
 		{
-			vocalization->max_combat_status = index;
+			short index = enum_find_string(&dialogue_combat_status_enum, string, sizeof(string));
+
+			if (index != NONE)
+			{
+				vocalization->max_combat_status = index;
+			}
 		}
-	}
 
-	parser->get_string(string, sizeof(string), k_field_delimiter);
-	if (csstrnlen(string, sizeof(string)) > 0)
-	{
-		short index = enum_find_string(&dialogue_animation_enum, string, sizeof(string));
-
-		if (index != NONE)
+		parser->get_string(string, sizeof(string), k_field_delimiter);
+		if (csstrnlen(string, sizeof(string)) > 0)
 		{
-			vocalization->animation_impulse = index;
+			short index = enum_find_string(&dialogue_animation_enum, string, sizeof(string));
+
+			if (index != NONE)
+			{
+				vocalization->animation_impulse = index;
+			}
 		}
-	}
 
-	parser->get_string(string, sizeof(string), k_field_delimiter);
-	if (csstrnlen(string, sizeof(string)) > 0)
-	{
-		short index = enum_find_string(&dialogue_perception_type_enum, string, sizeof(string));
-
-		if (index != NONE)
+		parser->get_string(string, sizeof(string), k_field_delimiter);
+		if (csstrnlen(string, sizeof(string)) > 0)
 		{
-			vocalization->perception_type = index;
+			short index = enum_find_string(&dialogue_perception_type_enum, string, sizeof(string));
+
+			if (index != NONE)
+			{
+				vocalization->perception_type = index;
+			}
 		}
-	}
 
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->speaker_freeze_time = value;
-	}
+		parse_real(parser, &vocalization->speaker_freeze_time);
 
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->listener_freeze_time = value;
-	}
+		parse_real(parser, &vocalization->listener_freeze_time);
 
-	parser->get_string(string, sizeof(string), k_field_delimiter);
-	if (csstrnlen(string, sizeof(string)) > 0)
-	{
-		short index = enum_find_string(&dialogue_emotion_enum, string, sizeof(string));
-
-		if (index != NONE)
+		parser->get_string(string, sizeof(string), k_field_delimiter);
+		if (csstrnlen(string, sizeof(string)) > 0)
 		{
-			vocalization->speaker_emotion = index;
+			short index = enum_find_string(&dialogue_emotion_enum, string, sizeof(string));
+
+			if (index != NONE)
+			{
+				vocalization->speaker_emotion = index;
+			}
 		}
-	}
 
-	parser->get_string(string, sizeof(string), k_field_delimiter);
-	if (csstrnlen(string, sizeof(string)) > 0)
-	{
-		short index = enum_find_string(&dialogue_emotion_enum, string, sizeof(string));
-
-		if (index != NONE)
+		parser->get_string(string, sizeof(string), k_field_delimiter);
+		if (csstrnlen(string, sizeof(string)) > 0)
 		{
-			vocalization->listener_emotion = index;
+			short index = enum_find_string(&dialogue_emotion_enum, string, sizeof(string));
+
+			if (index != NONE)
+			{
+				vocalization->listener_emotion = index;
+			}
 		}
+
+		parse_real(parser, &vocalization->allowable_queue_delay);
+
+		parse_real(parser, &vocalization->pre_delay);
+
+		parse_real(parser, &vocalization->notification_delay);
+
+		parse_real(parser, &vocalization->post_delay);
+
+		parse_real(parser, &vocalization->repeat_delay);
+
+		parse_real(parser, &vocalization->sound_disallowed_delay);
 	}
 
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->allowable_queue_delay = value;
-	}
-
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->pre_delay = value;
-	}
-
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->notification_delay = value;
-	}
-
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->post_delay = value;
-	}
-
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->repeat_delay = value;
-	}
-
-	parser->get_real(&value, k_field_delimiter);
-	if (parser->last_field_valid())
-	{
-		vocalization->sound_disallowed_delay = value;
-	}
-
-	return true;
+	return success;
 }
 
 bool import_vocalizations(validating_file_parser *parser, ai_dialogue_definitions *dialogue_globals, short *vocalization_count)
 {
 	/* the last vocalization of each level */
-	vocalization *hierarchy[k_maximum_vocalization_depth] = { NULL };
+	vocalization *hierarchy[k_maximum_vocalization_depth] = {};
 	short last_depth = NONE;
 	short count = 0;
 
 	tag_block_delete_all_elements(&dialogue_globals->vocalizations);
 
-	while (!parser->at_end_of_line())
+	do
 	{
+		if (parser->at_end_of_line())
+		{
+			break;
+		}
+
 		char string[256];
 		char name[k_maximum_vocalization_name_length];
 		short depth = 0;
@@ -621,12 +596,8 @@ bool import_vocalizations(validating_file_parser *parser, ai_dialogue_definition
 				}
 			}
 		}
-
-		if (!parser->try_to_advance_line())
-		{
-			break;
-		}
 	}
+	while (parser->try_to_advance_line());
 
 	if (vocalization_count)
 	{
@@ -841,6 +812,7 @@ bool import_dialogue_directory(s_file_reference *directory)
 		else
 		{
 			printf("...failed\n");
+			success = false;
 		}
 	}
 

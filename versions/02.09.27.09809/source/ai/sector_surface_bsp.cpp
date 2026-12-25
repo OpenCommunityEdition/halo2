@@ -267,8 +267,8 @@ static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices)
 
 					if (!find_edge_normal(pf_data, index, &edge_normal))
 					{
-						links_left--;
 						BIT_VECTOR_SET_FLAG(link_flags, index, true);
+						links_left--;
 					}
 					else if (vertex_indices[link->index] != NONE || surface_indices[link->index] != NONE || edge_indices[link->index] != NONE)
 					{
@@ -398,6 +398,7 @@ static bool find_edge_normal(pathfinding_data *pf_data, long link_index, real_ve
 		real_point3d centroid1;
 		real_vector3d vector0;
 		real_vector3d vector1;
+		real side;
 
 		/* the sectors lie on each other */
 		vector_from_points3d(&sector_vertex_get(global_pathfinding_data, link->index)->point, &sector_vertex_get(global_pathfinding_data, link->index2)->point, &edge_vector);
@@ -411,17 +412,19 @@ static bool find_edge_normal(pathfinding_data *pf_data, long link_index, real_ve
 		vector_from_points3d(&sector_vertex_get(pf_data, link->index)->point, &centroid1, &vector1);
 		normalize3d(&vector1);
 
-		if (!(triple_product3d(&vector0, &vector1, &edge_vector) < 0.0f))
+		side = triple_product3d(&vector0, &vector1, &edge_vector);
+		if (realcmp(side, 0.0f))
+		{
+			return false;
+		}
+
+		if (!(side < 0.0f))
 		{
 			scale_vector3d(normal, -1.0f, normal);
 		}
 	}
 
-	if (normalize3d(normal) == 0.0f)
-	{
-		return false;
-	}
-
+	normalize3d(normal);
 	match_assert(THIS_FILE, 491, magnitude3d(normal) > 0.99);
 
 	return true;
@@ -862,8 +865,8 @@ long create_surface_bsp2d_node(long first_node_index)
 {
 	short best_cost = SHORT_MAX;
 	long best_node_index;
-	long above_node_index;
-	long below_node_index;
+	long above_node_index = NONE;
+	long below_node_index = NONE;
 	long above_child_index;
 	long below_child_index;
 	long index;
@@ -920,9 +923,6 @@ long create_surface_bsp2d_node(long first_node_index)
 
 		return NONE;
 	}
-
-	above_node_index = NONE;
-	below_node_index = NONE;
 
 	next_node_index = first_node_index;
 	while (next_node_index != NONE)
@@ -987,23 +987,41 @@ long create_surface_bsp2d_node(long first_node_index)
 		}
 	}
 
-	node = bsp2d_node_constructor_get(best_node_index);
-
-	if (above_node_index != NONE && (child_index = create_surface_bsp2d_node(above_node_index)) != NONE)
+	if (above_node_index != NONE)
 	{
-		above_child_index = child_index | BSP2D_NODE_FLAG;
+		child_index = create_surface_bsp2d_node(above_node_index);
+		node = bsp2d_node_constructor_get(best_node_index);
+		if (child_index != NONE)
+		{
+			above_child_index = child_index | BSP2D_NODE_FLAG;
+		}
+		else
+		{
+			above_child_index = node->sector_indices[0];
+		}
 	}
 	else
 	{
+		node = bsp2d_node_constructor_get(best_node_index);
 		above_child_index = node->sector_indices[0];
 	}
 
-	if (below_node_index != NONE && (child_index = create_surface_bsp2d_node(below_node_index)) != NONE)
+	if (below_node_index != NONE)
 	{
-		below_child_index = child_index | BSP2D_NODE_FLAG;
+		child_index = create_surface_bsp2d_node(below_node_index);
+		node = bsp2d_node_constructor_get(best_node_index);
+		if (child_index != NONE)
+		{
+			below_child_index = child_index | BSP2D_NODE_FLAG;
+		}
+		else
+		{
+			below_child_index = node->sector_indices[1];
+		}
 	}
 	else
 	{
+		node = bsp2d_node_constructor_get(best_node_index);
 		below_child_index = node->sector_indices[1];
 	}
 
@@ -1108,15 +1126,20 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 	long sector_index = NONE;
 	long best_surface_index = NONE;
 	long best_edge_index = NONE;
-	real best_dot = -k_real_max;
 	bool found_valid = false;
+	real best_dot = -k_real_max;
 	collision_surface_edge_iterator iterator;
 	collision_edge *edge;
-	real_plane3d plane;
+	real_plane3d other_plane;
+	real_plane3d best_plane;
 	real_vector3d normal;
 
-	bsp3d_get_plane_from_designator(&bsp->bsp3d, collision_surface_get(bsp, surface_index)->plane_designator, &plane);
-	normal = plane.n;
+	{
+		real_plane3d plane;
+
+		bsp3d_get_plane_from_designator(&bsp->bsp3d, collision_surface_get(bsp, surface_index)->plane_designator, &plane);
+		normal = plane.n;
+	}
 
 	/* the neighbor whose normal is the most like that of the surface; those that have a sector come first */
 	collision_surface_edge_iterator_new(&iterator, surface_index);
@@ -1126,7 +1149,6 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 
 		if (!BIT_VECTOR_TEST_FLAG(building_sector_flags, other_surface_index))
 		{
-			real_plane3d other_plane;
 			real_vector3d other_normal;
 			real dot;
 
@@ -1165,10 +1187,11 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 			real_point3d point;
 			real_vector3d edge_vector;
 			real_vector3d inward;
-			real_plane3d best_plane;
+
+			real_vector3d *point1 = (real_vector3d *)&vertex1->point;
 
 			/* a point on the other surface, close to the edge */
-			add_vectors3d((real_vector3d *)&vertex0->point, (real_vector3d *)&vertex1->point, (real_vector3d *)&point);
+			add_vectors3d((real_vector3d *)&vertex0->point, point1, (real_vector3d *)&point);
 			scale_vector3d((real_vector3d *)&point, 0.5f, (real_vector3d *)&point);
 			bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, best_surface_index)->plane_designator, &best_plane);
 			vector_from_points3d(&vertex0->point, &vertex1->point, &edge_vector);

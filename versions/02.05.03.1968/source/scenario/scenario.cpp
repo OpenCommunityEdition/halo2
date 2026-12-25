@@ -78,10 +78,6 @@ struct scenario_global_data
 
 /* ---------- prototypes */
 
-#ifdef TAG_BUILD
-void game_globals_discard_unused_resources(long scenario_type, s_game_globals *game_globals);
-#endif
-
 static void scenario_invalidate(void);
 static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bool unload_old_structure_bsp);
 static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color const *desired, real maximum_speed);

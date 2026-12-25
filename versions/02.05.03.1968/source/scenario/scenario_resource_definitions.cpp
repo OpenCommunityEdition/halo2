@@ -161,8 +161,6 @@ extern tag_block_definition ai_script_reference_block;
 extern tag_block_definition character_palette_block;
 extern tag_block_definition cs_script_data_block;
 extern tag_block_definition orders_block;
-extern tag_block_definition recorded_animation_block;
-extern tag_block_definition squad_groups_block;
 extern tag_block_definition structure_bsp_background_sound_palette_block;
 extern tag_block_definition structure_bsp_sound_environment_palette_block;
 extern tag_block_definition style_palette_block;

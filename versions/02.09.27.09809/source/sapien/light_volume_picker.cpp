@@ -50,7 +50,6 @@
 
 #define THIS_FILE "light_volume_picker.cpp"
 
-#define NEAR_PLANE_FLAGS FLAG(_volume_pick_uniform_scale)
 #define CUTOFF_PLANE_FLAGS (FLAG(_volume_pick_cutoff_distance) | FLAG(_volume_pick_projection))
 
 /* Whether one of these handles of the light is under the mouse. */
@@ -1428,10 +1427,10 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 
 			if (light_get_type(light) != _light_type_pyramid)
 			{
-				bool near_plane_enabled = TEST_MASK(flags, NEAR_PLANE_FLAGS);
+				bool near_plane_enabled = TEST_FLAG(flags, _volume_pick_uniform_scale);
 
 				render_light_volume_plane(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, 0.0f, 0.0f,
-					HANDLE_SELECTED(NEAR_PLANE_FLAGS) ? selected_plane_color : near_plane_enabled ? plane_color : disabled_plane_color, HANDLE_SELECTED(NEAR_PLANE_FLAGS) ? *global_real_argb_red : color, render_gel);
+					highlighted && near_plane_enabled ? selected_plane_color : near_plane_enabled ? plane_color : disabled_plane_color, highlighted && near_plane_enabled ? *global_real_argb_red : color, render_gel);
 			}
 
 			bool falloff_plane_enabled = TEST_FLAG(flags, _volume_pick_falloff_distance);
@@ -1492,8 +1491,9 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 
 		if (TEST_FLAG(flags, _volume_pick_width))
 		{
-			real_point3d position = (real_point3d const &)get_light_volume_offset_attribute(_volume_pick_width, false)->get_value(light);
-			real scale = (real)fabs(position.x);
+			real_vector3d offset = get_light_volume_offset_attribute(_volume_pick_width, false)->get_value(light);
+			real_point3d position = *(real_point3d *)&offset;
+			real scale = (real)fabs(offset.i);
 
 			matrix4x3_transform_point(&transform, &position, &position);
 			renderer.render_handle(position, light_get_render_radius(light), MIN(scale * 32.0f, 1.0f) * marker_config.axis_handle_size,
@@ -1502,8 +1502,9 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 
 		if (TEST_FLAG(flags, _volume_pick_height))
 		{
-			real_point3d position = (real_point3d const &)get_light_volume_offset_attribute(_volume_pick_height, false)->get_value(light);
-			real scale = position.y;
+			real_vector3d offset = get_light_volume_offset_attribute(_volume_pick_height, false)->get_value(light);
+			real_point3d position = *(real_point3d *)&offset;
+			real scale = offset.j;
 
 			matrix4x3_transform_point(&transform, &position, &position);
 			renderer.render_handle(position, light_get_render_radius(light), MIN(scale * 32.0f, 1.0f) * marker_config.axis_handle_size,

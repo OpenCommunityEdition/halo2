@@ -26,10 +26,10 @@ static void first_person_camera_for_unit_and_vector(long unit_index, real_vector
 
 /* ---------- globals */
 
-real global_lean_angle = 0.0f;
-real global_lean_turn_angle = 0.0f;
-real global_lean_pivot_offset = 0.0f;
-real global_lean_return_amount = 0.0f;
+real global_lean_angle = 20.0f * (_pi / 180.0f);
+real global_lean_turn_angle = 30.0f * (_pi / 180.0f);
+real global_lean_pivot_offset = 1.3f;
+real global_lean_return_amount = 0.6f;
 
 /* ---------- code */
 

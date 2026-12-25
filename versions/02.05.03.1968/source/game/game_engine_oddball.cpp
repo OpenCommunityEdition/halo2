@@ -213,7 +213,7 @@ static void create_the_ball(long ball_index)
 static real_point3d find_position_for_ball(long ball_index)
 {
 	scenario *scenario = global_scenario_get();
-	real_point3d new_position;
+	real_point3d result;
 	long netgame_flag_index = NONE;
 
 	if (!game_engine_get_variant()->game_engine_variant.oddball.random_start)
@@ -265,10 +265,10 @@ static real_point3d find_position_for_ball(long ball_index)
 
 	if (netgame_flag_index != NONE)
 	{
-		new_position = TAG_BLOCK_GET_ELEMENT(&scenario->netgame_flags, netgame_flag_index, scenario_netgame_flag)->position;
+		result = TAG_BLOCK_GET_ELEMENT(&scenario->netgame_flags, netgame_flag_index, scenario_netgame_flag)->position;
 	}
 
-	return new_position;
+	return result;
 }
 
 static void oddball_engine_dispose_from_old_map(void)
@@ -514,14 +514,14 @@ static void oddball_engine_weapon_update(long weapon_index, weapon_datum *weapon
 static void reset_ball(long weapon_index)
 {
 	weapon_datum *weapon = weapon_get(weapon_index);
-	real_point3d new_position = find_position_for_ball(weapon->object.owner_team_index);
+	real_point3d result = find_position_for_ball(weapon->object.owner_team_index);
 
 	if (game_engine_get_variant()->game_engine_variant.oddball.ball_spawn_count <= 2)
 	{
 		game_engine_play_multiplayer_sound(_multiplayer_sound_hill_move);
 	}
 
-	game_engine_flag_reset(weapon_index, &new_position);
+	game_engine_flag_reset(weapon_index, &result);
 	SET_FLAG(weapon->weapon.flags, _weapon_multiplayer_flag, false);
 }
 
@@ -771,7 +771,7 @@ static void oddball_engine_prespawn_player_update(long player_index)
 
 static bool oddball_weapon_pickup(long weapon_index, long player_index)
 {
-	bool result = true;
+	bool allow_pick_up = true;
 	weapon_datum *weapon = weapon_get(weapon_index);
 
 	match_assert(THIS_FILE, 926, weapon_is_flag(weapon_index));
@@ -786,16 +786,16 @@ static bool oddball_weapon_pickup(long weapon_index, long player_index)
 
 		if (player->unit_index != NONE)
 		{
-			result = !unit_has_weapon_with_flag(player->unit_index, _object_mask_unit);
+			allow_pick_up = !unit_has_weapon_with_flag(player->unit_index, _object_mask_unit);
 
-			if (result)
+			if (allow_pick_up)
 			{
 				SET_FLAG(weapon->weapon.flags, _weapon_multiplayer_flag, true);
 			}
 		}
 	}
 
-	return result;
+	return allow_pick_up;
 }
 
 static void oddball_weapon_drop(long weapon_index)

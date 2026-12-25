@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "cseries/cseries_windows.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 #include "errors/error_report.h"
@@ -131,14 +130,17 @@ void c_point_light_lightmap_light::light_tint_color_along_vector(real_vector3d c
 
 void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, long cluster_index, bool use_normal, real_rgb_color *radiance)
 {
-	*radiance = *global_real_rgb_black;
+	long sample_cluster_index;
 
-	if (cluster_index == NONE)
+	*radiance = *global_real_rgb_black;
+	sample_cluster_index = cluster_index;
+
+	if (sample_cluster_index == NONE)
 	{
-		cluster_index = robust_cluster_index_at_point(point);
+		sample_cluster_index = robust_cluster_index_at_point(point);
 	}
 
-	if (cluster_index != NONE && BIT_VECTOR_TEST_FLAG(m_visible_clusters, cluster_index))
+	if (sample_cluster_index != NONE && BIT_VECTOR_TEST_FLAG(m_visible_clusters, sample_cluster_index))
 	{
 		real_point3d origin = *point;
 		real_point3d light_point;

@@ -49,7 +49,7 @@ static unsigned long compute_string_checksum(char const *string)
 
 	for (index = 0; string[index]; index++)
 	{
-		checksum = (checksum << 1) | (checksum >> (LONG_BITS - 1));
+		rotate_left(&checksum, 1);
 		checksum += string[index];
 	}
 
@@ -60,7 +60,7 @@ static void computeHierarchyChecksumRecursive(array_template<intermediate_skelet
 {
 	long child_node_index;
 
-	*checksum = (*checksum << 1) | (*checksum >> (LONG_BITS - 1));
+	rotate_left(checksum, 1);
 	*checksum += compute_string_checksum(nodes.element(node_index).name);
 	rotate_left(checksum, HIERARCHY_CHECKSUM_CHILD_ROTATION_BITS);
 

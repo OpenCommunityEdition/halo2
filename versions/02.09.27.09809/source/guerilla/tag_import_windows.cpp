@@ -11,7 +11,6 @@
 
 struct tag_import_command_globals_definition
 {
-	HWND previous_window;
 	BOOL console_allocated;
 };
 
@@ -24,15 +23,27 @@ tag_import_command_globals_definition tag_import_command_globals;
 void import_command_begin()
 {
 	tag_import_command_globals.console_allocated = AllocConsole();
-	tag_import_command_globals.previous_window = NULL;
 
 	HWND console_window = GetConsoleWindow();
 
 	if (console_window)
 	{
-		tag_import_command_globals.previous_window = GetForegroundWindow();
 		SetForegroundWindow(console_window);
 	}
+}
+
+/* control C and the button of the console window stop only the tool */
+static BOOL WINAPI import_command_console_handler(DWORD control_type)
+{
+	switch (control_type)
+	{
+		case CTRL_C_EVENT:
+		case CTRL_BREAK_EVENT:
+		case CTRL_CLOSE_EVENT:
+			return TRUE;
+	}
+
+	return FALSE;
 }
 
 void import_command_end()
@@ -41,7 +52,7 @@ void import_command_end()
 
 	if (GetForegroundWindow() == console_window)
 	{
-		SetForegroundWindow(tag_import_command_globals.previous_window);
+		SetForegroundWindow(AfxGetMainWnd()->GetSafeHwnd());
 	}
 	if (tag_import_command_globals.console_allocated)
 	{
@@ -72,18 +83,31 @@ bool import_command_exec(CString command, bool use_release, import_output_genera
 
 	char command_line[256];
 
-	strcpy(command_line, use_release ? "bin\\toolrelease " : "tool ");
+	if (use_release)
+	{
+		csstrnzcpy(command_line, "bin\\toolrelease ", sizeof(command_line));
+	}
+	else
+	{
+		csstrnzcpy(command_line, "tool ", sizeof(command_line));
+	}
 
-	strcat(command_line, command);
+	CString current_directory;
+
+	GetCurrentDirectory(MAX_PATH, current_directory.GetBuffer(MAX_PATH + 1));
+	current_directory.ReleaseBuffer();
+
+	csstrnzcat(command_line, command, sizeof(command_line));
 
 	PROCESS_INFORMATION process_information;
 
-	CreateProcess(NULL, command_line, NULL, NULL, TRUE, 0, NULL, NULL, &startup_info, &process_information);
+	BOOL created = CreateProcess(NULL, command_line, NULL, NULL, TRUE, 0, NULL, current_directory, &startup_info, &process_information);
+
 	CloseHandle(write_pipe);
 
 	HANDLE process = process_information.hProcess;
 
-	if (process != INVALID_HANDLE_VALUE)
+	if (created)
 	{
 		SetConsoleTitle(command);
 
@@ -93,6 +117,7 @@ bool import_command_exec(CString command, bool use_release, import_output_genera
 		DWORD bytes_read = 0;
 		DWORD bytes_written;
 
+		SetConsoleCtrlHandler(import_command_console_handler, TRUE);
 		while (WaitForSingleObject(process, 0) == WAIT_TIMEOUT)
 		{
 			if (ReadFile(read_pipe, buffer, sizeof(buffer), &bytes_read, NULL) && bytes_read)
@@ -106,33 +131,42 @@ bool import_command_exec(CString command, bool use_release, import_output_genera
 			output.insert(output.end(), buffer, buffer + bytes_read);
 			WriteConsole(console_output, buffer, bytes_read, &bytes_written, NULL);
 		}
-		if (output_generator && output.size())
+		SetConsoleCtrlHandler(import_command_console_handler, FALSE);
+
+		if (output_generator)
 		{
-			output.push_back('\0');
-
-			char* line = &output[0];
-
-			do
+			if (output.size())
 			{
-				char* line_end = strpbrk(line, "\r\n");
+				output.push_back('\0');
 
-				if (line_end)
+				char* line = &output[0];
+
+				do
 				{
-					while (*line_end == '\r')
-					{
-						*line_end++ = '\0';
-					}
-				}
-				if (!line_end || *line_end == '\n')
-				{
-					output_generator->add_error_message(line);
+					char* line_end = strpbrk(line, "\r\n");
+
 					if (line_end)
 					{
-						line_end++;
+						while (*line_end == '\r')
+						{
+							*line_end++ = '\0';
+						}
 					}
-				}
-				line = line_end;
-			} while (line);
+					if (!line_end || *line_end == '\n')
+					{
+						output_generator->add_error_message(line);
+						if (line_end)
+						{
+							line_end++;
+						}
+					}
+					line = line_end;
+				} while (line);
+			}
+			else
+			{
+				output_generator->add_error_message("<no output>");
+			}
 		}
 	}
 	CloseHandle(read_pipe);

@@ -35,12 +35,22 @@ struct rasterizer_vertex_buffer
 #endif
 };
 
+struct triangle_buffer
+{
+	short type;
+	long count;
+	void const *triangles;
+	void *hardware_format;
+};
+
 /* ---------- prototypes */
 
 bool rasterizer_vertex_buffer_in_use(rasterizer_vertex_buffer *vertex_buffer);
 void rasterizer_vertex_buffer_block_until_idle(rasterizer_vertex_buffer *vertex_buffer);
 void rasterizer_vertex_buffer_register(rasterizer_vertex_buffer *vertex_buffer, void *actual_vertex_data, bool block_until_not_busy);
 bool rasterizer_vertex_buffer_valid_range(rasterizer_vertex_buffer const *vertex_buffer, long first_vertex_index, long vertex_count);
+bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type, long count, void const *triangles);
+void rasterizer_triangle_buffer_delete(triangle_buffer *triangle_buffer);
 
 #ifdef TAG_BUILD
 #ifndef _XBOX

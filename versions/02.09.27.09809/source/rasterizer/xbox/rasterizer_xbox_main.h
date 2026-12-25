@@ -192,7 +192,12 @@ bool rasterizer_set_texture_non_blocking(short stage, e_bitmap_type type, e_bitm
 
 /* ---------- globals */
 
+#ifdef _XBOX
 extern D3DDevice *global_d3d_device;
+#else
+struct IDirect3DDevice8;
+extern IDirect3DDevice8 *global_d3d_device;
+#endif
 extern long _cull_front;
 
 #endif // __RASTERIZER_XBOX_MAIN_H__

@@ -56,6 +56,12 @@ public:
 		return (c_particle_definition const *)tag_get(PARTICLE_DEFINITION_TAG, definition_index);
 	}
 
+#ifdef TAG_BUILD
+	static void construct(c_particle_definition *definition);
+	static bool postprocess(long tag_index, bool for_editing);
+	void calculate_runtime_sprite(void);
+#endif
+
 	void render_particles(c_particle_system const *system, c_particle_location const *location, long shader_index, long layer_index, long pass_index) const;
 	tag_block *get_shader_parameters(void);
 	tag_block const *get_shader_parameters(void) const;
@@ -81,7 +87,7 @@ private:
 	tag_block m_locations;
 	tag_block m_attached_particle_systems;
 	tag_block m_postprocess_definition;
-	byte unknown94[0x4];
+	long m_unknown_flags;
 	unsigned long m_used_particle_states;
 	real_vector4d m_sprite_corner;
 	real_rectangle2d m_sprite_bounds;

@@ -5,7 +5,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "effects/particle_states.h"
 #include "math/function_definitions.h"
+#include "math/real_math.h"
 
 /* ---------- forward declarations */
 
@@ -30,6 +32,41 @@ public:
 	{
 		return m_function;
 	}
+
+#ifdef TAG_BUILD
+	c_function_definition &get_function(void)
+	{
+		return m_function;
+	}
+
+	unsigned short get_output_modifier_type(void) const
+	{
+		return m_output_modifier_type;
+	}
+
+	void set_input_index(short input_index)
+	{
+		m_input_index = input_index;
+	}
+
+	void set_range_input_index(short range_input_index)
+	{
+		m_range_input_index = range_input_index;
+	}
+
+	void set_default(short input_index, short range_input_index, long function_type, real range_min, real range_max)
+	{
+		set_input_index(input_index);
+		set_range_input_index(range_input_index);
+		m_function.set_ranged(!realcmp(range_min, range_max) && function_type != c_function_definition::_function_type_identity);
+		m_function.set_function_type((unsigned char)function_type);
+		m_function.set_clamp_range_min(range_min);
+		m_function.set_clamp_range_max(range_max);
+	}
+
+	void postprocess(bool scalar);
+	long same_for_all_particles(void) const;
+#endif
 
 	real evaluate(c_particle_state_list const *state_list) const;
 	unsigned long evaluate_color(c_particle_state_list const *state_list) const;

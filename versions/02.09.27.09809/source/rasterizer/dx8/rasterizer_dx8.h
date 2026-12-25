@@ -43,6 +43,10 @@ enum
 	_rasterizer_vertex_stream_tangent_space
 };
 
+/* ---------- prototypes */
+
+void rasterizer_set_vertex_shader(short vertex_shader_index);
+
 /* ---------- globals */
 
 extern IDirect3DDevice8 *global_d3d_device;

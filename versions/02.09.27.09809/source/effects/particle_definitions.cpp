@@ -12,11 +12,18 @@
 #include "effects/particle_system_definitions.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
+#ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_particles.h"
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit_new.h"
+#endif
 #include "render/render_submit.h"
 #include "render/shader_extern_info.h"
 #include "shaders/shader_definitions.h"
+
+#ifdef TAG_BUILD
+#include "cseries/cseries_errors.h"
+#include "effects/material_effect_definitions.h"
+#endif
 
 /* ---------- constants */
 
@@ -26,6 +33,10 @@ enum
 	_particle_flip_u_bit = 0,
 	_particle_flip_v_bit
 };
+
+#ifdef TAG_BUILD
+#define THIS_FILE "\\halo2\\source\\effects\\particle_definitions.cpp"
+#endif
 
 /* ---------- types */
 
@@ -40,6 +51,101 @@ struct s_particle_render_context
 /* ---------- globals */
 
 static shader_extern_info g_particle_extern_info;
+
+#ifdef TAG_BUILD
+
+extern tag_reference_definition global_shader_template_reference;
+extern tag_block_definition global_shader_parameter_block;
+extern tag_block_definition shader_postprocess_definition_new_block;
+extern tag_block_definition effect_locations_block;
+extern tag_block_definition particle_system_definition_block_new;
+extern tag_struct_definition particle_property_scalar_struct_new;
+extern tag_struct_definition particle_property_color_struct_new;
+
+GLOBAL_TAG_FLAGS(particle_flags, 15)
+{
+	"spins",
+	"random u mirror",
+	"random v mirror",
+	"frame animation one shot",
+	"select random sequence",
+	"disable frame blending",
+	"can animate backwards",
+	"receive lightmap lighting",
+	"tint from diffuse texture",
+	"dies at rest",
+	"dies on structure collision",
+	"dies in media",
+	"dies in air",
+	"bitmap authored vertically",
+	"has sweetener"
+};
+
+GLOBAL_TAG_ENUM(particle_billboard_style_enum, 5)
+{
+	"screen facing",
+	"parallel to direction",
+	"perpendicular to direction",
+	"vertical",
+	"horizontal"
+};
+
+static unsigned long const particle_effect_group_tags[] = { EFFECT_DEFINITION_TAG, SOUND_DEFINITION_TAG, MATERIAL_EFFECTS_DEFINITION_TAG, NONE };
+static tag_reference_definition particle_effect_reference = { 0, NONE, particle_effect_group_tags };
+
+TAG_BLOCK_WITH_FIELDS_FULL(static, particle_block, "particle", particle_block_fields, 1, sizeof(c_particle_definition), 0, NULL, NULL, c_particle_definition::construct, NULL, NULL);
+TAG_GROUP_WITH_BLOCK(particle, PARTICLE_DEFINITION_TAG, 1, FLAG(_tag_group_can_be_reloaded_bit), NONE, c_particle_definition::postprocess, particle_block);
+static tag_field particle_block_fields[] =
+{
+	{ _field_long_flags, "flags", &particle_flags },
+	{ _field_enum, "particle billboard style", &particle_billboard_style_enum },
+	FIELD_PAD(2),
+	{ _field_short_integer, "first sequence index" },
+	{ _field_short_integer, "sequence count" },
+	FIELD_EXPLANATION("Shader Parameters", ""),
+	{ _field_custom, "shader", (void *)PARTICLE_DEFINITION_TAG, 'tmpl' },
+	FIELD_CUSTOM('hide'),
+	{ _field_tag_reference, "shader template", &global_shader_template_reference },
+	{ _field_block, "shader parameters", &global_shader_parameter_block },
+	FIELD_CUSTOM('edih'),
+	FIELD_EXPLANATION("Color",
+		"controls how the color of the particle changes as\n"
+		"a function of its input"),
+	{ _field_struct, "color", &particle_property_color_struct_new },
+	FIELD_EXPLANATION("Alpha",
+		"seperate from color, controls how the particle fades\n"
+		"as a function of its input"),
+	{ _field_struct, "alpha", &particle_property_scalar_struct_new },
+	FIELD_EXPLANATION("Scale",
+		"controls how the size of a particle changes as\n"
+		"a function of its input"),
+	{ _field_struct, "scale", &particle_property_scalar_struct_new },
+	FIELD_EXPLANATION("Rotation", "controls how the particle rotates. 0= 0 degrees, .5= 180 degrees, 1.0= 360 degrees"),
+	{ _field_struct, "rotation", &particle_property_scalar_struct_new },
+	FIELD_EXPLANATION("Frame index",
+		"provides finer grain control over how the animation\n"
+		"happens.  a output of 0.25 means that when that input\n"
+		"is fed in, the particle will be 25% of the way through\n"
+		"its animation."),
+	{ _field_struct, "frame index", &particle_property_scalar_struct_new },
+	FIELD_EXPLANATION("Spawned Effects", "collision occurs when particle physics has collision, death spawned when particle dies"),
+	{ _field_tag_reference, "collision effect#effect, material effect or sound spawned when this particle collides with something", &particle_effect_reference },
+	{ _field_tag_reference, "death effect#effect, material effect or sound spawned when this particle dies", &particle_effect_reference },
+	FIELD_EXPLANATION("Attached Particle Systems",
+		"Locations:\n"
+		"up - particles shoot straight up\n"
+		"gravity - particles shoot straight down\n"
+		"NONE - opposite of particle direction"),
+	{ _field_block, "locations", &effect_locations_block },
+	{ _field_block, "attached particle systems", &particle_system_definition_block_new },
+	{ _field_block, "", &shader_postprocess_definition_new_block },
+	FIELD_PAD(8),
+	FIELD_PAD(16),
+	FIELD_PAD(16),
+	FIELD_TERMINATOR
+};
+
+#endif
 
 /* ---------- public code */
 
@@ -427,3 +533,188 @@ s_shader_postprocess_definition_new const *c_particle_definition::get_postproces
 {
 	return TAG_BLOCK_GET_ELEMENT(&m_postprocess_definition, 0, s_shader_postprocess_definition_new const);
 }
+
+#ifdef TAG_BUILD
+
+void c_particle_definition::construct(
+	c_particle_definition *definition)
+{
+	tag_reference_set(&definition->m_shader_template, SHADER_TEMPLATE_DEFINITION_TAG, "shaders\\shader_templates\\transparent\\particle_additive");
+
+	definition->m_color.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 0.0f, 1.0f);
+	definition->m_color.get_function().set_color_graph_type(c_function_definition::_function_color_graph_type_two_color);
+	definition->m_color.get_function().set_color(0, 0xffffffff);
+	definition->m_color.get_function().set_color(1, 0xffffffff);
+	definition->m_color.get_function().set_color(2, 0xffffffff);
+	definition->m_color.get_function().set_color(3, 0xffffffff);
+	definition->m_alpha.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
+	definition->m_scale.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
+	definition->m_rotation.set_default(c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
+	definition->m_frame_index.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
+}
+
+bool c_particle_definition::postprocess(
+	long tag_index,
+	bool for_editing)
+{
+	bool success = true;
+
+	if (!for_editing)
+	{
+		c_particle_definition *definition = (c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index);
+
+		success = false;
+
+		if (definition->m_shader_template.index == NONE)
+		{
+			error(_error_silent, "###ERROR particle '%s' does not have a shader template", tag_get_name(tag_index));
+		}
+		else if (shader_postprocess(tag_index, &definition->m_shader_parameters, definition->m_shader_template.index, 0, &definition->m_postprocess_definition))
+		{
+			/* a particle that is never visible was not meant */
+			c_function_definition &alpha = definition->m_alpha.get_function();
+
+			if (realcmp(alpha.get_clamp_range_min(), 0.0f) && realcmp(alpha.get_clamp_range_max(), 0.0f))
+			{
+				alpha.set_function_type(c_function_definition::_function_type_constant);
+				alpha.set_ranged(false);
+				alpha.set_clamp_range_min(1.0f);
+				alpha.set_clamp_range_max(1.0f);
+			}
+
+			definition->m_alpha.postprocess(true);
+			definition->m_color.postprocess(false);
+			definition->m_frame_index.postprocess(true);
+			definition->m_rotation.postprocess(true);
+			definition->m_scale.postprocess(true);
+			definition->m_used_particle_states = 0;
+			definition->m_unknown_flags = 0;
+			definition->m_used_particle_states |= definition->m_alpha.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_color.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_frame_index.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_rotation.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_scale.get_used_particle_states();
+			definition->calculate_runtime_sprite();
+			success = true;
+		}
+	}
+
+	return success;
+}
+
+/* When every particle shows the same sprite, its corners are calculated only once. */
+void c_particle_definition::calculate_runtime_sprite(void)
+{
+	s_shader_postprocess_definition_new const *postprocess_definition;
+	bool select_random_sequence = TEST_BIT(m_flags, _particle_select_random_sequence_bit);
+	bool animated = !m_frame_index.get_function().is_constant() && m_frame_index.get_output_modifier_type() == c_particle_property::_output_modifier_none;
+	bool several_sprites = false;
+	long bitmap_group_index;
+
+	postprocess_definition = get_postprocess_definition();
+	bitmap_group_index = postprocess_definition->get_bitmap_property(_shader_bitmap_property_diffuse_map)->bitmap_index;
+
+	if (bitmap_group_index != NONE)
+	{
+		bitmap_group_index = postprocess_definition->get_bitmap(bitmap_group_index)->bitmap_group_index;
+
+		if (bitmap_group_index != NONE)
+		{
+			bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+
+			if (group->sequences.count > 0)
+			{
+				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, m_first_sequence_index % group->sequences.count, bitmap_group_sequence);
+				bool several_frames = animated && sequence->sprites.count > 1;
+				bool several_sequences = select_random_sequence && group->sequences.count > 1;
+
+				several_sprites = several_frames || several_sequences;
+			}
+		}
+	}
+
+	if (several_sprites)
+	{
+		SET_BIT(m_flags, _particle_runtime_single_sprite_bit, false);
+		set_real_rectangle2d(&m_sprite_bounds, 0.0f, 1.0f, 0.0f, 1.0f);
+		set_real_vector4d(&m_sprite_corner, -0.5f, -0.5f, 0.5f, 0.5f);
+	}
+	else
+	{
+		real frame = m_frame_index.get_function().evaluate_and_map_to_output_range(0.0f, 0.0f);
+		real aspect_ratio = 1.0f;
+		real_point2d registration_point;
+
+		m_frame_index.get_function().dispose();
+		SET_BIT(m_flags, _particle_runtime_single_sprite_bit, true);
+		set_real_rectangle2d(&m_sprite_bounds, 0.0f, 1.0f, 0.0f, 1.0f);
+		set_real_point2d(&registration_point, 0.5f, 0.5f);
+
+		if (bitmap_group_index != NONE)
+		{
+			bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+
+			if (group->bitmaps.count > 0)
+			{
+				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+
+				if (bitmap->width != bitmap->height)
+				{
+					aspect_ratio = (real)bitmap->width / (real)bitmap->height;
+				}
+			}
+
+			if (group->sequences.count > 0)
+			{
+				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, m_first_sequence_index % group->sequences.count, bitmap_group_sequence);
+				long sprite_count = sequence->sprites.count;
+
+				if (TEST_BIT(m_flags, _particle_frame_animation_one_shot_bit))
+				{
+					sprite_count--;
+				}
+
+				if (sprite_count > 0)
+				{
+					bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, real_to_long_floor(sprite_count * frame) % sequence->sprites.count, bitmap_group_sprite);
+
+					m_sprite_bounds = sprite->bounds;
+					registration_point = sprite->registration_point;
+				}
+			}
+		}
+
+		{
+			real width = m_sprite_bounds.x1 - m_sprite_bounds.x0;
+			real inverse_width = 1.0f / width;
+			real height = m_sprite_bounds.y1 - m_sprite_bounds.y0;
+			real inverse_height = 1.0f / height;
+			real x_scale = 1.0f;
+			real y_scale = 1.0f;
+
+			if (width > height)
+			{
+				y_scale = height * inverse_width;
+			}
+			else
+			{
+				x_scale = width * inverse_height;
+			}
+
+			x_scale *= aspect_ratio;
+
+			{
+				real local_x = registration_point.x * inverse_width * 2.0f - 1.0f;
+				real local_y = registration_point.y * inverse_height * 2.0f - 1.0f;
+				real x_min = (-1.0f - local_x) * x_scale;
+				real x_max = (1.0f - local_x) * x_scale;
+				real y_min = (-1.0f - local_y) * y_scale;
+				real y_max = (1.0f - local_y) * y_scale;
+
+				set_real_vector4d(&m_sprite_corner, x_min, y_min, x_max - x_min, y_max - y_min);
+			}
+		}
+	}
+}
+
+#endif

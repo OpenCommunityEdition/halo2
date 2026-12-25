@@ -206,10 +206,20 @@ private:
 
 /* ---------- prototypes */
 
+struct geometry_vertex;
+
 byte rasterizer_vertex_get_stride_from_declaration(rasterizer_vertex_declaration const *declaration);
 byte rasterizer_vertex_get_stride_from_format(long vertex_format);
 long rasterizer_vertex_get_register_from_attribute(long attribute);
 rasterizer_vertex_declaration const *rasterizer_vertex_get_declaration(long vertex_declaration_index);
+void rasterizer_vertex_write_skip_bytes(rasterizer_vertex_register_mapping const *register_mapping, void **data);
+void rasterizer_vertex_write_real_point3d(rasterizer_vertex_register_mapping const *register_mapping, real_point3d const *point, void **data);
+void rasterizer_vertex_write_real_point2d(rasterizer_vertex_register_mapping const *register_mapping, real_point2d const *point, void **data);
+void rasterizer_vertex_write_real_vector3d(rasterizer_vertex_register_mapping const *register_mapping, real_vector3d const *vector, void **data);
+void rasterizer_vertex_write_color(rasterizer_vertex_register_mapping const *register_mapping, unsigned long color, void **data);
+void rasterizer_vertex_write_node_indices(rasterizer_vertex_register_mapping const *register_mapping, long const *node_indices, void **data);
+void rasterizer_vertex_write_node_weights(rasterizer_vertex_register_mapping const *register_mapping, real const *node_weights, void **data);
+void rasterizer_vertex_write(rasterizer_vertex_declaration const *declaration, geometry_vertex const *vertex, void **data);
 real uncompress_int8_to_real(byte i);
 real uncompress_int16_to_real(short i);
 void uncompress_int32_to_real_vector3d(unsigned long i, real_vector3d *result);

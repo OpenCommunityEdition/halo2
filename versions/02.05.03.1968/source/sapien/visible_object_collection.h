@@ -26,7 +26,7 @@ struct game_object_orientation
 };
 
 /* The objects of the selected block of the scenario, which the create tool shows and moves. */
-class visible_object_collection
+class __declspec(novtable) visible_object_collection
 {
 public:
 	virtual void reset() = 0;

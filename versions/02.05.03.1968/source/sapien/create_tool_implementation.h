@@ -4,6 +4,8 @@
 
 /* ---------- headers */
 
+#include "math/integer_math.h"
+#include "math/real_math_types.h"
 #include "sapien/bit_vector.h"
 #include "sapien/create_tool_interface.h"
 
@@ -21,7 +23,7 @@ public:
 	virtual void activate();
 	virtual void deactivate();
 	virtual void render();
-	virtual void update(bit_vector const &invalid_items);
+	virtual void update(bit_vector const &items);
 	virtual void reset();
 
 	virtual void on_new_item(new_item_transaction const &transaction)
@@ -47,11 +49,11 @@ public:
 
 	virtual long get_focus_index();
 	virtual long get_selection_type();
-	virtual void set_selection_type(long selection_type);
+	virtual void set_selection_type(long new_selection_type);
 	virtual void set_hilight_index(long index);
 	virtual void set_object_collection(visible_object_collection *collection);
-	virtual create_tool_move_task *get_move_task(long selection_type);
-	virtual long index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *selection_type);
+	virtual create_tool_move_task *get_move_task(long move_selection_type);
+	virtual long index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *hit_selection_type);
 	virtual long position_item(long index, real_point3d const &origin, real_vector3d const &direction);
 	virtual bool get_item_screen_position(long index, real_point2d *position);
 	virtual bool suppress_modifier_keys_for_selection() const;

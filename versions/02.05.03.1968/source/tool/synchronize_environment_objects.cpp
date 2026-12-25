@@ -5,7 +5,6 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/progress.h"
 #include "main/console.h"
-#include "math/matrix_math.h"
 #include "math/real_math.h"
 #include "memory/array.h"
 #include "models/model_definitions.h"
@@ -69,6 +68,11 @@ public:
 
 	bool operator()(tag_reference const &other) const;
 
+	bool operator()(scenario_object_palette_entry const &entry) const
+	{
+		return (*this)(entry.reference);
+	}
+
 private:
 	tag_reference const &reference;
 };
@@ -88,21 +92,6 @@ struct environment_object_palette_updator
 	bool validate_object_type();
 	bool check_object_definition_matches_model();
 	bool find_or_add_palette_entry();
-
-	void update()
-	{
-		if (tag_file_exists(definition->group_tag, definition->name) && tag_group_get_base_class(definition->group_tag) == OBJECT_DEFINITION_TAG)
-		{
-			if (check_object_definition_matches_model() && validate_object_type())
-			{
-				find_or_add_palette_entry();
-			}
-		}
-		else
-		{
-			error(_error_silent, "\"%s.%s\" does not exist; you should create it", tag_name_strip_path(definition->name), tag_group_get(definition->group_tag)->name);
-		}
-	}
 
 	scenario *scenario;
 	tag_reference const *definition;
@@ -160,16 +149,20 @@ bool reference_palette_entry_compare::operator()(tag_reference const &other) con
 
 bool environment_object_palette_updator::validate_object_type()
 {
-	bool valid = true;
+	bool valid;
 
 	object_type = object_type_from_group_tag(definition->group_tag);
 
-	if (object_type == NONE || object_type_definition_get(object_type)->palette_tag_block_offset == NONE)
+	if (object_type != NONE && object_type_definition_get(object_type)->palette_tag_block_offset != NONE)
+	{
+		valid = true;
+	}
+	else
 	{
 		char tag_string[8];
 
-		error(_error_silent, "%s is not a valid scenario object tag", tag_group_get(definition->group_tag) ? tag_group_get(definition->group_tag)->name : tag_to_string(definition->group_tag, tag_string));
 		valid = false;
+		error(_error_silent, "%s is not a valid scenario object tag", tag_group_get(definition->group_tag) ? tag_group_get(definition->group_tag)->name : tag_to_string(definition->group_tag, tag_string));
 	}
 
 	return valid;
@@ -290,29 +283,35 @@ c_environment_object_updater::c_environment_object_updater(char const *scenario_
 
 bool c_environment_object_updater::load_scenario(char const *name)
 {
-	scenario_index = tag_load(SCENARIO_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
+	bool success = false;
 
-	return scenario_index != NONE && scenario_load_scenario_resources_for_editing(scenario_index) && scenario_merge_scenario_resources(scenario_index);
+	scenario_index = tag_load(SCENARIO_GROUP_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
+
+	if (scenario_index != NONE)
+	{
+		success = scenario_load_scenario_resources_for_editing(scenario_index) && scenario_merge_scenario_resources(scenario_index);
+	}
+
+	return success;
 }
 
 bool c_environment_object_updater::can_update_palettes()
 {
 	bool success = true;
 	structure_bsp *structure = structure_bsp_get(structure_bsp_index);
-	tag_block *palette = &structure->environment_object_palette;
-	long palette_count = palette->count;
+	long palette_count = structure->environment_object_palette.count;
 	long index;
 
 	progress_new("checking structure object palette");
 
 	for (index = 0; index < palette_count; index++)
 	{
-		structure_environment_object_palette_entry *entry = TAG_BLOCK_GET_ELEMENT(palette, index, structure_environment_object_palette_entry);
-		short object_type = object_type_from_group_tag(entry->definition.group_tag);
+		structure_environment_object_palette_entry *entry = TAG_BLOCK_GET_ELEMENT(&structure->environment_object_palette, index, structure_environment_object_palette_entry);
+		long object_type = object_type_from_group_tag(entry->definition.group_tag);
 
 		if (object_type != NONE)
 		{
-			SET_FLAG(object_type_flags, object_type, true);
+			object_type_flags |= FLAG(object_type);
 		}
 
 		progress_update(index + 1, palette_count);
@@ -342,19 +341,33 @@ bool c_environment_object_updater::update_palettes()
 {
 	bool success = true;
 	structure_bsp *structure = structure_bsp_get(structure_bsp_index);
-	tag_block *palette = &structure->environment_object_palette;
-	long palette_count = palette->count;
+	long palette_count = structure->environment_object_palette.count;
 
-	scenario_palette_entries.resize_fill(palette_count, NONE);
 	scenario_palette_types.resize_fill(palette_count, NONE);
+	scenario_palette_entries.resize_fill(palette_count, NONE);
 	progress_new("updating scenario object palettes");
 
 	for (long index = 0; index < palette_count; index++)
 	{
-		structure_environment_object_palette_entry *entry = TAG_BLOCK_GET_ELEMENT(palette, index, structure_environment_object_palette_entry);
+		structure_environment_object_palette_entry *entry = TAG_BLOCK_GET_ELEMENT(&structure->environment_object_palette, index, structure_environment_object_palette_entry);
 		environment_object_palette_updator updator(scenario_get(scenario_index), entry);
 
-		updator.update();
+		bool exists = false;
+
+		if (tag_file_exists(entry->definition.group_tag, entry->definition.name) && tag_group_get_base_class(entry->definition.group_tag) == OBJECT_DEFINITION_TAG)
+		{
+			exists = true;
+		}
+		else
+		{
+			error(_error_silent, "\"%s.%s\" does not exist; you should create it", tag_name_strip_path(entry->definition.name), tag_group_get(entry->definition.group_tag)->name);
+		}
+
+		if (exists && updator.check_object_definition_matches_model() && updator.validate_object_type())
+		{
+			updator.find_or_add_palette_entry();
+		}
+
 		success = success && updator.palette_entry_index != NONE;
 		scenario_palette_entries.element(index) = updator.palette_entry_index;
 		scenario_palette_types.element(index) = object_type_from_group_tag(entry->definition.group_tag);
@@ -373,11 +386,11 @@ bool c_environment_object_updater::update_palettes()
 
 long c_environment_object_updater::find_matching_scenario_palette_entry(long structure_palette_index, long *object_type)
 {
-	long palette_entry_index = structure_palette_index == NONE ? NONE : scenario_palette_entries.element(structure_palette_index);
+	long palette_entry_index = structure_palette_index != NONE ? scenario_palette_entries.element(structure_palette_index) : NONE;
 
 	if (object_type)
 	{
-		*object_type = structure_palette_index == NONE ? NONE : scenario_palette_types.element(structure_palette_index);
+		*object_type = structure_palette_index != NONE ? scenario_palette_types.element(structure_palette_index) : NONE;
 	}
 
 	return palette_entry_index;
@@ -526,36 +539,39 @@ bool c_environment_object_updater::add_single_environment_object(long structure_
 	{
 		tag_block_wrapper<s_scenario_object> scenario_objects(scenario_get_object_type_scenario_datums(scenario, (short)object_type, NULL));
 
-		if (scenario_environment_objects.full())
+		if (!scenario_environment_objects.full())
 		{
-			error(_error_silent, "### ERROR too many environment objects... ask a programmer to make the size bigger");
-		}
-		else if (scenario_objects.full())
-		{
-			error(_error_silent, "### ERROR too many scenario %s objects", object_type_definition_get((short)object_type)->name);
+			if (!scenario_objects.full())
+			{
+				long environment_object_index = scenario_environment_objects.append();
+
+				if (environment_object_index != NONE)
+				{
+					scenario_environment_object &environment_object = scenario_environment_objects[environment_object_index];
+					s_scenario_object *scenario_object;
+
+					environment_object.structure_bsp_index = (short)structure_bsp_reference_index;
+					environment_object.object_definition_tag = object_type_definition_get((short)object_type)->group_tag;
+					environment_object.object_type = (short)object_type;
+					environment_object.object_index = scenario_objects.append();
+					environment_object.unique_id = structure_object->unique_id;
+
+					scenario_object = get_scenario_object_from_environment_object(&environment_object);
+					scenario_object->header.palette_entry_index = (short)palette_entry_index;
+					scenario_object->object.placement_flags |= FLAG(_scenario_object_placement_editor_lock_type_bit) | FLAG(_scenario_object_placement_editor_lock_position_and_rotation_bit);
+					scenario_object->object.environment_object_index = environment_object_index;
+					environment_objects[structure_object->unique_id] = environment_object_index;
+					success = true;
+				}
+			}
+			else
+			{
+				error(_error_silent, "### ERROR too many scenario %s objects", object_type_definition_get((short)object_type)->name);
+			}
 		}
 		else
 		{
-			long environment_object_index = scenario_environment_objects.append();
-
-			if (environment_object_index != NONE)
-			{
-				scenario_environment_object &environment_object = scenario_environment_objects[environment_object_index];
-				s_scenario_object *scenario_object;
-
-				environment_object.structure_bsp_index = (short)structure_bsp_reference_index;
-				environment_object.object_definition_tag = object_type_definition_get((short)object_type)->group_tag;
-				environment_object.object_type = (short)object_type;
-				environment_object.object_index = scenario_objects.append();
-				environment_object.unique_id = structure_object->unique_id;
-
-				scenario_object = get_scenario_object_from_environment_object(&environment_object);
-				scenario_object->header.palette_entry_index = (short)palette_entry_index;
-				scenario_object->object.placement_flags |= FLAG(_scenario_object_placement_editor_lock_type_bit) | FLAG(_scenario_object_placement_editor_lock_position_and_rotation_bit);
-				scenario_object->object.environment_object_index = environment_object_index;
-				environment_objects[structure_object->unique_id] = environment_object_index;
-				success = true;
-			}
+			error(_error_silent, "### ERROR too many environment objects... ask a programmer to make the size bigger");
 		}
 	}
 

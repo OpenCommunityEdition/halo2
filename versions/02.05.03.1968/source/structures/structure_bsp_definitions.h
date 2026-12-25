@@ -52,6 +52,8 @@ enum
 
 /* ---------- macros */
 
+#define structure_bsp_get(index) ((struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, (index)))
+
 /* The data of a row (a cluster) has a byte for each of the clusters after it. */
 #define structure_bsp_encoded_sound_data_row_offset(structure_bsp, row_index) \
 	((structure_bsp)->clusters.count * (row_index) - (row_index) * ((row_index) + 1) / 2)

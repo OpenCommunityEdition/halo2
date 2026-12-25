@@ -68,6 +68,8 @@ enum
 
 /* ---------- macros */
 
+#define scenario_get(index) ((struct scenario *)tag_get(SCENARIO_GROUP_TAG, (index)))
+
 #ifndef DEBUG
 #define global_scenario_get() (::global_scenario)
 #define global_scenario_try_and_get() (::global_scenario)
@@ -445,6 +447,10 @@ void scenario_get_sound_environment(long *background_sound_index, sound_environm
 char const *scenario_get_name(void);
 void scenario_debug_to_file(_iobuf *file);
 short global_structure_bsp_index_get(void);
+
+#ifdef TAG_BUILD
+tag_block *scenario_environment_object_find_object_block(long tag_index, scenario_environment_object const *environment_object);
+#endif
 
 #ifdef DEBUG
 scenario *global_scenario_get(void);

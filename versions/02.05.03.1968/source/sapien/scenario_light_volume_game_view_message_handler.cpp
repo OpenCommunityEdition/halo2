@@ -16,6 +16,10 @@
 #include "scenario/scenario_lights.h"
 #include "scenario/scenario_object_definitions.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "scenario_light_volume_game_view_message_handler.cpp"
+
 /* ---------- globals */
 
 extern flags_definition scenario_light_flags_definition;
@@ -220,6 +224,8 @@ inline bool light_volume_game_view_message_handler::handle_key_press(game_view_m
 	switch (message.key)
 	{
 	case VK_SPACE:
+		/* always true, so the program does not have its text: that and the line are inferred */
+		match_assert(THIS_FILE, 228, handled);
 		break;
 
 	default:

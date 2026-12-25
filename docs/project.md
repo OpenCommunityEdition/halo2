@@ -107,6 +107,9 @@ All functions match and all variables that can be compared have the original's v
   sorts into the right place.
 - **Empty `if`s**: about 30 `if (x) {}` stand where the registers show that the original evaluated something. What the condition was, and
   what stood in the block, is a guess.
+- **Assertions that are always true** leave no text in the program, in none of the programs. Where only its effect on the code around it shows
+  one, its text and line are inferred, and a comment says so (seven places: four in `tool`'s own files, two in
+  `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`).
 - **Structure members** that no function uses come from 2004 or Halo 1, or are called `unknown_XX`.
 - **String ids**: the strings are not in the executable. Names were chosen by their length and order in `string_ids.h`.
 - **Folders** of 16 files are guesses, because no assertion names them and neither the game of 2004 nor Halo 1 has a file of that name:
@@ -126,8 +129,6 @@ For `tool.exe`, whose map lists static functions too:
   so its function is an empty stand-in.
 - **Small static functions** that the compiler inlined everywhere leave no name: their code is proven by the functions they are part of, their
   names are invented.
-- **Assertions that are always true** leave no text in the program. Where only its
-  effect on the code around it shows one, its text and line are inferred, and a comment says so (four places).
 
 For `guerilla.exe`:
 

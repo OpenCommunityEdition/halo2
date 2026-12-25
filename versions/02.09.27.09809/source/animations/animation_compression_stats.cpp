@@ -388,7 +388,9 @@ void write_static_data(c_model_animation_graph const *graph, c_model_animation c
 					file_printf(file, prefix);
 				}
 
-				file_printf(file, " node %2i %24s ", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
+				char const *name = string_id_get_string_const(graph->get_node(node_index)->name);
+
+				file_printf(file, " node %2i %24s ", node_index, name);
 				c_uncompressed_static_data_codec::decompress_rotation();
 				g_workspace.rotation_node_index++;
 				file_printf(file, " i:%-4.04f j:%-4.04f k:%-4.04f w:%-4.04f\r\n", orientation.rotation.v.i, orientation.rotation.v.j, orientation.rotation.v.k, orientation.rotation.w);
@@ -411,7 +413,9 @@ void write_static_data(c_model_animation_graph const *graph, c_model_animation c
 					file_printf(file, prefix);
 				}
 
-				file_printf(file, " node %2i %24s ", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
+				char const *name = string_id_get_string_const(graph->get_node(node_index)->name);
+
+				file_printf(file, " node %2i %24s ", node_index, name);
 				c_uncompressed_static_data_codec::decompress_translation();
 				g_workspace.translation_node_index++;
 				file_printf(file, " x:%-4.04f y:%-4.04f z:%-4.04f\r\n", orientation.translation.x, orientation.translation.y, orientation.translation.z);
@@ -434,7 +438,9 @@ void write_static_data(c_model_animation_graph const *graph, c_model_animation c
 					file_printf(file, prefix);
 				}
 
-				file_printf(file, " node %2i %24s ", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
+				char const *name = string_id_get_string_const(graph->get_node(node_index)->name);
+
+				file_printf(file, " node %2i %24s ", node_index, name);
 				c_uncompressed_static_data_codec::decompress_scale();
 				g_workspace.scale_node_index++;
 				file_printf(file, " s:%-4.04f \r\n", orientation.scale);
@@ -447,9 +453,9 @@ void write_static_data(c_model_animation_graph const *graph, c_model_animation c
 template<typename t_time>
 void write_keys(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *header, s_file_reference *file, char const *prefix)
 {
-	s_keyframe_codec_header const *keyframe_header = (s_keyframe_codec_header const *)header;
 	c_animation_data animation_data;
 	unsigned long node_index;
+	unsigned long frame_index;
 
 	animation->get_local_animation_data(&animation_data);
 
@@ -460,41 +466,41 @@ void write_keys(c_model_animation_graph const *graph, c_model_animation const *a
 
 	file_printf(file, "rotation keys\r\n");
 
-	long rotation_node_index = NONE;
-
-	for (node_index = 0; node_index < animation->node_count; node_index++)
 	{
-		if (animation_data.node_contains_animated_rotation_data((short)node_index))
+		s_keyframe_codec_header const *keyframe_header = (s_keyframe_codec_header const *)header;
+		long rotation_node_index = NONE;
+
+		for (node_index = 0; node_index < animation->node_count; node_index++)
 		{
-			rotation_node_index++;
-
-			if (prefix)
+			if (animation_data.node_contains_animated_rotation_data((short)node_index))
 			{
-				file_printf(file, prefix);
-			}
+				rotation_node_index++;
 
-			file_printf(file, " node %2i %24s {", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
-
-			for (unsigned long frame_index = 0; frame_index < animation->frame_count; frame_index++)
-			{
-				long key_index;
-				long key_count;
-				t_time const *key_time;
-				byte const *key_payload;
-
-				find_keyframed_data<t_time, byte>(keyframe_header, sizeof(s_keyframe_codec_header), keyframe_header->rotation_key_time_offset, keyframe_header->rotation_key_payload_offset, rotation_node_index, frame_index, &key_index, &key_count, &key_time, &key_payload);
-
-				if (*key_time == frame_index)
+				if (prefix)
 				{
-					file_printf(file, "X");
+					file_printf(file, prefix);
 				}
-				else
-				{
-					file_printf(file, "-");
-				}
-			}
 
-			file_printf(file, "}\r\n");
+				file_printf(file, " node %2i %24s {", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
+
+				for (frame_index = 0; frame_index < animation->frame_count; frame_index++)
+				{
+					unsigned long const *key_data = (unsigned long const *)((byte const *)header + sizeof(s_keyframe_codec_header));
+					t_time const *key_times = (t_time const *)((byte const *)header + keyframe_header->rotation_key_time_offset) + (key_data[rotation_node_index] >> KEYFRAME_KEY_COUNT_BITS);
+					long key_count = key_data[rotation_node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
+
+					if (key_times[find_key_index<t_time>(key_times, key_count, frame_index)] == frame_index)
+					{
+						file_printf(file, "X");
+					}
+					else
+					{
+						file_printf(file, "-");
+					}
+				}
+
+				file_printf(file, "}\r\n");
+			}
 		}
 	}
 
@@ -505,41 +511,41 @@ void write_keys(c_model_animation_graph const *graph, c_model_animation const *a
 
 	file_printf(file, "translation keys\r\n");
 
-	long translation_node_index = NONE;
-
-	for (node_index = 0; node_index < animation->node_count; node_index++)
 	{
-		if (animation_data.node_contains_animated_translation_data((short)node_index))
+		s_keyframe_codec_header const *keyframe_header = (s_keyframe_codec_header const *)header;
+		long translation_node_index = NONE;
+
+		for (node_index = 0; node_index < animation->node_count; node_index++)
 		{
-			translation_node_index++;
-
-			if (prefix)
+			if (animation_data.node_contains_animated_translation_data((short)node_index))
 			{
-				file_printf(file, prefix);
-			}
+				translation_node_index++;
 
-			file_printf(file, " node %2i %24s {", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
-
-			for (unsigned long frame_index = 0; frame_index < animation->frame_count; frame_index++)
-			{
-				long key_index;
-				long key_count;
-				t_time const *key_time;
-				byte const *key_payload;
-
-				find_keyframed_data<t_time, byte>(keyframe_header, keyframe_header->translation_offset, keyframe_header->translation_key_time_offset, keyframe_header->translation_key_payload_offset, translation_node_index, frame_index, &key_index, &key_count, &key_time, &key_payload);
-
-				if (*key_time == frame_index)
+				if (prefix)
 				{
-					file_printf(file, "X");
+					file_printf(file, prefix);
 				}
-				else
-				{
-					file_printf(file, "-");
-				}
-			}
 
-			file_printf(file, "}\r\n");
+				file_printf(file, " node %2i %24s {", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
+
+				for (frame_index = 0; frame_index < animation->frame_count; frame_index++)
+				{
+					unsigned long const *key_data = (unsigned long const *)((byte const *)keyframe_header + keyframe_header->translation_offset);
+					t_time const *key_times = (t_time const *)((byte const *)header + keyframe_header->translation_key_time_offset) + (key_data[translation_node_index] >> KEYFRAME_KEY_COUNT_BITS);
+					long key_count = key_data[translation_node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
+
+					if (key_times[find_key_index<t_time>(key_times, key_count, frame_index)] == frame_index)
+					{
+						file_printf(file, "X");
+					}
+					else
+					{
+						file_printf(file, "-");
+					}
+				}
+
+				file_printf(file, "}\r\n");
+			}
 		}
 	}
 
@@ -550,43 +556,44 @@ void write_keys(c_model_animation_graph const *graph, c_model_animation const *a
 
 	file_printf(file, "scale keys\r\n");
 
-	long scale_node_index = NONE;
-
-	for (node_index = 0; node_index < animation->node_count; node_index++)
 	{
-		if (animation_data.node_contains_animated_scale_data((short)node_index))
+		s_keyframe_codec_header const *keyframe_header = (s_keyframe_codec_header const *)header;
+		long scale_node_index = NONE;
+
+		for (node_index = 0; node_index < animation->node_count; node_index++)
 		{
-			scale_node_index++;
-
-			if (prefix)
+			if (animation_data.node_contains_animated_scale_data((short)node_index))
 			{
-				file_printf(file, prefix);
-			}
+				scale_node_index++;
 
-			file_printf(file, " node %2i %24s {", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
-
-			for (unsigned long frame_index = 0; frame_index < animation->frame_count; frame_index++)
-			{
-				long key_index;
-				long key_count;
-				t_time const *key_time;
-				byte const *key_payload;
-
-				find_keyframed_data<t_time, byte>(keyframe_header, keyframe_header->scale_offset, keyframe_header->scale_key_time_offset, keyframe_header->scale_key_payload_offset, scale_node_index, frame_index, &key_index, &key_count, &key_time, &key_payload);
-
-				if (*key_time == frame_index)
+				if (prefix)
 				{
-					file_printf(file, "X");
+					file_printf(file, prefix);
 				}
-				else
-				{
-					file_printf(file, "-");
-				}
-			}
 
-			file_printf(file, "}\r\n");
+				file_printf(file, " node %2i %24s {", node_index, string_id_get_string_const(graph->get_node(node_index)->name));
+
+				for (frame_index = 0; frame_index < animation->frame_count; frame_index++)
+				{
+					unsigned long const *key_data = (unsigned long const *)((byte const *)header + header->scale_offset);
+					t_time const *key_times = (t_time const *)((byte const *)header + keyframe_header->scale_key_time_offset) + (key_data[scale_node_index] >> KEYFRAME_KEY_COUNT_BITS);
+					long key_count = key_data[scale_node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
+
+					if (key_times[find_key_index<t_time>(key_times, key_count, frame_index)] == frame_index)
+					{
+						file_printf(file, "X");
+					}
+					else
+					{
+						file_printf(file, "-");
+					}
+				}
+
+				file_printf(file, "}\r\n");
+			}
 		}
 	}
+
 
 	file_printf(file, "\r\n");
 }

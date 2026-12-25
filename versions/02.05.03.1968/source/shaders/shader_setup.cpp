@@ -602,7 +602,9 @@ static unsigned long shader_setup_evaluate_overlay_override(long extern_index, s
 		real_rgb_color value = { 0.0f, 0.0f, 0.0f };
 
 		found = rasterizer_shader_get_color_override(extern_index, vs_ps, &value);
-		color = value;
+		color.red = value.red;
+		color.green = value.green;
+		color.blue = value.blue;
 	}
 
 	if (found)

@@ -17,6 +17,8 @@
 | `tools/split.py` | reads the XBE and map, and drives [delink](https://github.com/HaydnTrigg/delink) |
 | `tools/statics.py` | finds the static functions of a build whose map does not list them |
 | `tools/folded.py` | gives functions that the linker merged the same name on both sides |
+| `tools/check_data.py` | compares the values of variables |
+| `tools/check_initializers.py` | compares the initializers of global objects in May 2003 |
 | `tools/verify_split.py` | checks the split objects against the original bytes |
 | `tools/read_pdb.py` | structures, functions and locals from an old `.pdb`, such as that of Halo PC |
 | `tools/ida_import.py` | names an IDA database |
@@ -79,4 +81,8 @@ All functions match and all variables that can be compared have the original's v
   `rasterizer_xbox_shaders` and `rasterizer_xbox_stencilshadow_helpers`.
 - **SDK**: the original used the Xbox SDK of April 2003 (5455). It is not available, so the headers of 5849 are used.
 
-The initializers of static variables (`_$E1`) are not counted, because the map does not list them either.
+The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
+`tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between
+`havok_shapes` and `hud_draw` that left no other trace.
+
+In the other direction, every function, variable, string and constant that our objects make public is in the original's map.

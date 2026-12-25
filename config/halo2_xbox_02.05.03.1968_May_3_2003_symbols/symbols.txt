@@ -6117,3 +6117,4 @@ _D3DPRIMITIVETOVERTEXCOUNT = 0x006DFFC0 headers.obj size:0x58
 ?g_network_simulation_parameters@@3Us_network_simulation_parameters@@A = 0x007E577C network_globals.obj size:0x30
 ?hs_model_animation_bullshit@@3PAJA = 0x00F6F530 model_animations.obj size:0x40
 ?global_temporary_render_color@@3Treal_argb_color@@A = 0x00F9ED78 actions.obj size:0x10
+?gamepad_stick_scale@?O@??vehicle_update_control_direct_turn@@YAXJ@Z@4MB = 0x00714790 vehicles.obj size:0x4

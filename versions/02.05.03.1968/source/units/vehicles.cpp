@@ -246,7 +246,8 @@ void vehicle_update_control_direct_turn(long vehicle_index)
 
 		if (gamepad)
 		{
-			real stick_x = gamepad->sticks[_gamepad_stick_right].x * (1.0f / SHORT_MAX);
+			static real const gamepad_stick_scale = 1.0f / SHORT_MAX;
+			real stick_x = gamepad->sticks[_gamepad_stick_right].x * gamepad_stick_scale;
 			real turn_sign = stick_x >= 0.0f ? 1.0f : -1.0f;
 			real new_steering = pow(fabs(stick_x), non_linear_turning) * turn_sign;
 

@@ -84,7 +84,13 @@ public:
 		return block->count;
 	}
 
-private:
+	void remove(long index)
+	{
+		match_assert(TAG_HELPERS_H, 175, block);
+
+		tag_block_delete_element(block, index);
+	}
+
 	tag_block *block;
 };
 

@@ -4,8 +4,6 @@
 
 /* ---------- headers */
 
-#include "animations/animation_constants.h"
-#include "cseries/cseries.h"
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
@@ -13,8 +11,13 @@
 
 enum
 {
+	ANIMATION_GRAPH_TAG = 'antr',
+	ANIMATION_GRAPH_VERSION = 4,
 	MAXIMUM_FRAMES_PER_ANIMATION = 2048,
-	MAXIMUM_NODES_PER_ANIMATION = 64
+	MAXIMUM_NODES_PER_ANIMATION = 64,
+	MAXIMUM_ANIMATIONS_PER_GRAPH = 256,
+	MAXIMUM_SOUND_REFERENCES_PER_ANIMATION_GRAPH = 257,
+	MINIMUM_COMPRESSED_ANIMATION_FRAME_COUNT = 6
 };
 
 enum
@@ -25,15 +28,63 @@ enum
 	NUMBER_OF_ANIMATION_FLAGS
 };
 
-/* ---------- forward declarations */
+enum
+{
+	_joint_type_ball_and_socket = 0,
+	_joint_type_hinge,
+	_joint_type_no_movement,
+	NUMBER_OF_NODE_BLOCK_FLAGS
+};
 
-enum string_id;
+enum
+{
+	_animation_base = 0,
+	_animation_overlay,
+	_animation_replacement,
+	NUMBER_OF_ANIMATION_TYPES
+};
+
+enum
+{
+	_animation_frame_info_none = 0,
+	_animation_frame_info_xy_translation,
+	_animation_frame_info_xy_translation_yaw_rotation,
+	_animation_frame_info_xyz_translation_yaw_rotation,
+	NUMBER_OF_ANIMATION_FRAME_INFO_TYPES
+};
+
+enum
+{
+	_animation_damage_type_soft_ping = 0,
+	_animation_damage_type_hard_ping,
+	_animation_damage_type_soft_kill,
+	_animation_damage_type_hard_kill,
+	NUMBER_OF_ANIMATION_DAMAGE_TYPES
+};
+
+enum
+{
+	_animation_damage_direction_front = 0,
+	_animation_damage_direction_left,
+	_animation_damage_direction_right,
+	_animation_damage_direction_back,
+	NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS
+};
+
+enum
+{
+	_object_overlay_mode_frame = 0,
+	_object_overlay_mode_scale,
+	NUMBER_OF_OBJECT_OVERLAY_MODES
+};
 
 /* ---------- types */
 
+struct animation_graph;
+
 struct animation
 {
-	char name[32];
+	c_old_string_id name;
 	short type;
 	short frame_count;
 	short frame_size;
@@ -57,67 +108,16 @@ struct animation
 	long unused_translation[2];
 	unsigned long nodes_with_rotation_flags[2];
 	long unused_rotation[2];
-	unsigned long nodes_with_scale_flags[2];
+	unsigned int nodes_with_scale_flags[2];
 	long unused_scale[1];
 	long compressed_data_offset;
 	tag_data default_data;
 	tag_data data;
 };
 
-struct animation_frame_info_xy_translation
-{
-	real_vector2d offset;
-};
-
-struct animation_frame_info_xy_translation_yaw_rotation
-{
-	real_vector2d offset;
-	real yaw;
-};
-
-struct animation_frame_info_xyz_translation_yaw_rotation
-{
-	real_vector3d offset;
-	real yaw;
-};
-
-/* Starts the compressed data; the offsets count from here. */
-struct animation_compressed_data_header
-{
-	long rotation_keyframe_frame_indices_offset;
-	long rotation_default_data_offset;
-	long rotation_keyframe_data_offset;
-	long translation_keyframe_info_offset;
-	long translation_keyframe_frame_indices_offset;
-	long translation_default_data_offset;
-	long translation_keyframe_data_offset;
-	long scale_keyframe_info_offset;
-	long scale_keyframe_frame_indices_offset;
-	long scale_default_data_offset;
-	long scale_keyframe_data_offset;
-	unsigned long rotation_keyframe_info[1];
-};
-
-struct compressed_quaternion_8byte
-{
-	short i;
-	short j;
-	short k;
-	short w;
-};
-
-/* Has 8 bytes by now, in spite of its name. */
-struct compressed_quaternion_6byte
-{
-	short i;
-	short j;
-	short k;
-	short w;
-};
-
 struct animation_graph_node
 {
-	char name[32];
+	c_old_string_id name;
 	short next_sibling_node_index;
 	short first_child_node_index;
 	short parent_node_index;
@@ -146,42 +146,13 @@ struct animation_aiming_screen_bounds
 	short positive_pitch_frame_count;
 };
 
-struct animation_graph
-{
-	tag_block object_overlays;
-	tag_block unit_seats;
-	tag_block weapon_animations;
-	tag_block vehicle_animations;
-	tag_block device_animations;
-	tag_block unit_damage_animations;
-	tag_block first_person_weapon_animations;
-
-	/* animation_graph_sound_reference */
-	tag_block sound_references;
-
-	real limp_body_node_collision_radius;
-	word flags;
-	word pad;
-
-	/* animation_graph_node */
-	tag_block nodes;
-
-	/* animation */
-	tag_block animations;
-};
-
 /* ---------- prototypes/MODEL_ANIMATION_DEFINITIONS.CPP */
 
 void *animation_get_frame_data(animation const *animation, short frame_index);
 void *animation_get_frame_info(animation const *animation, short frame_index, short size);
-animation *animation_graph_get_animation(animation_graph const *animation_graph, short animation_index);
+animation *animation_graph_get_animation(animation_graph const *, short);
 
-/* ---------- globals */
-
-extern string_id damage_type_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_TYPES];
-extern string_id damage_direction_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS];
-
-/* ---------- public code */
+/* ---------- inline code */
 
 inline short animation_loop_frame_index(animation const *animation)
 {
@@ -191,16 +162,6 @@ inline short animation_loop_frame_index(animation const *animation)
 inline short animation_key_frame_index(animation const *animation)
 {
 	return animation->private_key_frame_index;
-}
-
-inline short animation_second_key_frame_index(animation const *animation)
-{
-	return animation->private_second_key_frame_index;
-}
-
-inline short animation_sound_frame_index(animation const *animation)
-{
-	return animation->private_sound_frame_index;
 }
 
 #endif // __MODEL_ANIMATION_DEFINITIONS_H__

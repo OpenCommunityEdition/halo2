@@ -2571,12 +2571,16 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 
 	plane->plane = plane->original_plane;
 	plane->rigid = true;
-	csmemcpy(plane->node_indices, points[0]->node_indices, sizeof(plane->node_indices));
-	csmemcpy(plane->node_weights, points[0]->node_weights, sizeof(plane->node_weights));
+	connected_point const *first_point = points[0];
+
+	csmemcpy(plane->node_indices, first_point->node_indices, sizeof(plane->node_indices));
+	csmemcpy(plane->node_weights, first_point->node_weights, sizeof(plane->node_weights));
 
 	for (vertex_index_index = 1; vertex_index_index < k_vertices_per_triangle_count; vertex_index_index++)
 	{
-		if (!geometry->compare_node_weighting(plane->node_indices, plane->node_weights, points[vertex_index_index]->node_indices, points[vertex_index_index]->node_weights, node_weight_epsilon))
+		connected_point const *point = points[vertex_index_index];
+
+		if (!geometry->compare_node_weighting(plane->node_indices, plane->node_weights, point->node_indices, point->node_weights, node_weight_epsilon))
 		{
 			plane->rigid = false;
 			break;

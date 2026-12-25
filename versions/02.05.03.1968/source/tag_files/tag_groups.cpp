@@ -61,7 +61,7 @@ void *tag_block_get_element_with_size(tag_block const *block, long index, long e
 
 	if (index < 0 || index >= block->count)
 	{
-		match_vassert(THIS_FILE, 4931, false,
+		match_vwarn(THIS_FILE, 4931, false,
 			csprintf(temporary, "#%d is not a valid %s index in [#0, #%d)",
 				index, tag_block_get_name(block), block->count));
 	}
@@ -86,7 +86,7 @@ void *tag_block_get_range_with_size(tag_block const *block, long index, long cou
 
 	if (count > 1 && index + count > block->count)
 	{
-		match_vassert(THIS_FILE, 4986, false,
+		match_vwarn(THIS_FILE, 4986, false,
 			csprintf(temporary, "[#%d, #%d) is not a valid %s range in [#0, #%d)",
 				index, index + count, tag_block_get_name(block), block->count));
 	}
@@ -111,7 +111,7 @@ void string_id_load_strings(cache_file_header *header)
 {
 	long offset;
 	long read_count;
-	bool done;
+	bool completion_flag;
 
 	g_string_id_buffers_offset = header->string_id_buffers_offset;
 	g_string_id_count = header->string_id_count;
@@ -119,14 +119,14 @@ void string_id_load_strings(cache_file_header *header)
 	offset = header->string_id_index_offset;
 	read_count = cache_file_round_up_read_size(header->string_id_count * sizeof(long));
 	match_assert(THIS_FILE, 5570, read_count < sizeof(g_string_id_index_buffer));
-	cache_file_read(NONE, offset, read_count, g_string_id_index_buffer, &done, _async_priority_blocking_generic);
-	async_yield_until_done(&done, false);
+	cache_file_read(NONE, offset, read_count, g_string_id_index_buffer, &completion_flag, _async_priority_blocking_generic);
+	async_yield_until_done(&completion_flag, false);
 
 	offset = header->string_id_data_offset;
 	read_count = cache_file_round_up_read_size(header->string_id_data_count);
 	match_assert(THIS_FILE, 5586, read_count < sizeof(g_string_id_storage));
-	cache_file_read(NONE, offset, read_count, g_string_id_storage, &done, _async_priority_blocking_generic);
-	async_yield_until_done(&done, false);
+	cache_file_read(NONE, offset, read_count, g_string_id_storage, &completion_flag, _async_priority_blocking_generic);
+	async_yield_until_done(&completion_flag, false);
 }
 
 string_id string_id_exists(char const *string)
@@ -209,15 +209,18 @@ static char const *string_id_get_from_cache_file(unsigned long index)
 
 bool c_old_string_id::is_string(char const *string) const
 {
-	char string0[sizeof(m_string)];
-	char string1[sizeof(m_string)];
+	char local_string[sizeof(m_string)];
+	char id_string[sizeof(m_string)];
+	bool result;
 
-	strncpy(string0, string, sizeof(string0));
-	string0[sizeof(string0) - 1] = '\0';
-	string_id_convert_string(string0);
+	strncpy(local_string, string, sizeof(local_string));
+	local_string[sizeof(local_string) - 1] = '\0';
+	string_id_convert_string(local_string);
 
-	strcpy(string1, m_string);
-	string_id_convert_string(string1);
+	strcpy(id_string, m_string);
+	string_id_convert_string(id_string);
 
-	return strcmp(string0, string1) == 0;
+	result = strcmp(local_string, id_string) == 0;
+
+	return result;
 }

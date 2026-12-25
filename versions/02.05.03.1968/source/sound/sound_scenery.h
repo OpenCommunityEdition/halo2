@@ -78,9 +78,6 @@ struct sound_scenery_datum
 /* ---------- prototypes */
 
 bool sound_scenery_new(long object_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void sound_scenery_delete(long sound_scenery_index);
 
 #endif // __SOUND_SCENERY_H__

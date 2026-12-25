@@ -27,7 +27,7 @@ struct sound_preferences
 
 /* ---------- prototypes */
 
-void read_sound_preferences(sound_preferences const **preferences);
+void read_sound_preferences(sound_preferences **preferences);
 void write_sound_preferences(void);
 
 #endif // __SOUND_PREFERENCES_H__

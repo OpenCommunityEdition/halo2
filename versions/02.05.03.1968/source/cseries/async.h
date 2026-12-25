@@ -36,12 +36,13 @@ enum async_priority
 {
 	_async_priority_background_loading = 0,
 	_async_priority_predicted,
-	_async_priority_important_non_blocking,
-	_async_priority_sound,
-	_async_priority_very_important_non_blocking,
+	_async_priority_stalls,
 	_async_priority_blocking_generic,
+	_async_priority_save_game,
+	_async_priority_blocking_bsp_switch,
+	_async_priority_sound,
 	_async_priority_blocking_render,
-	_async_priority_blocking_animation,
+	_async_priority_blocking_sound,
 	k_async_priorities_count
 };
 

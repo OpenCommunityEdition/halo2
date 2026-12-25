@@ -30,13 +30,10 @@ void cluster_partition_make_invalid(cluster_partition *partition);
 void cluster_partition_delete(cluster_partition *partition);
 void cluster_partition_reconnect(cluster_partition *partition, long datum_index, long *first_cluster_reference, real_point3d const *position, real radius, location const *location);
 void cluster_partition_disconnect(cluster_partition *partition, long datum_index, long *first_cluster_reference);
+long cluster_partition_get_first_datum(cluster_partition const *partition, long *reference_index, short cluster_index);
+long cluster_partition_get_next_datum(cluster_partition const *partition, long *reference_index);
 long cluster_partition_get_first_cluster(cluster_partition const *partition, long *reference_index, long first_cluster_reference);
 long cluster_partition_get_next_cluster(cluster_partition const *partition, long *reference_index);
 void cluster_partition_copy(cluster_partition *destination, cluster_partition const *source);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-long cluster_partition_get_first_datum(cluster_partition const *partition, long *reference_index, short cluster_index);
-long cluster_partition_get_next_datum(cluster_partition const *partition, long *reference_index);
 
 #endif // __CLUSTER_PARTITIONS_H__

@@ -59,7 +59,6 @@ struct s_data_array
 	char name[32];
 	long maximum_count;
 	long size;
-	byte alignment_bits;
 	bool valid;
 	word flags;
 	unsigned long signature;

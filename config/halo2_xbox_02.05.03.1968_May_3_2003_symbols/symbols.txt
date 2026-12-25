@@ -2058,3 +2058,12 @@ _IDirect3DDevice8_SetVertexData4f@24 = 0x0012FE90 render_submit.obj
 ?profile_section_render_submit_models@?1??render_submit_models@@YAXJ@Z@4Uprofile_section@@A = 0x007EA4D0 render_submit.obj size:0x5F8
 ?warn@?CC@??render_submit_model@@YAXJJ@Z@4_NA = 0x007EAAC8 render_submit.obj size:0x1
 ?profile_section_render_submit_environment@?1??render_submit_environment@@YAXJ@Z@4Uprofile_section@@A = 0x007EAAD0 render_submit.obj size:0x5F8
+?string_id_read_from_cache_file@@YAXKPAD@Z = 0x00073810 tag_groups.obj
+?string_id_get_from_cache_file@@YAPBDK@Z = 0x00073A60 tag_groups.obj
+
+# tag_groups.obj
+?k_string_id_index_mask@@3KA = 0x007D8AF8 tag_groups.obj size:0x4
+_g_string_id_storage = 0x00AA6A10 tag_groups.obj size:0x20000
+_g_string_id_index_buffer = 0x00AC6A10 tag_groups.obj size:0x4000
+_g_string_id_count = 0x00ACAA10 tag_groups.obj size:0x4
+_g_string_id_buffers_offset = 0x00ACAA14 tag_groups.obj size:0x4

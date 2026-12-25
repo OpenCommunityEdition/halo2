@@ -36,9 +36,9 @@ public:
 /* ---------- prototypes */
 
 /* The folders of the editor (editor_folders.cpp); the names are guesses. */
-void editor_folders_update(__int64 tag_offset, tag_block_interface *block);
-long editor_folders_get_count(__int64 tag_offset);
-long editor_folders_get_folder(__int64 tag_offset, long index);
+void editor_folders_update(long tag_offset, tag_block_interface *block);
+long editor_folders_get_count(long tag_offset);
+long editor_folders_get_folder(long tag_offset, long index);
 
 /* ---------- globals */
 
@@ -73,9 +73,9 @@ static long get_filter_folder_count(block_field_extractor_base *block_extractor,
 	{
 		tag_block_interface *block = block_extractor->get_tag_block();
 
-		editor_folders_update(block_extractor->get_tag_offset(), block);
+		editor_folders_update((long)block_extractor->get_tag_offset(), block);
 
-		return editor_folders_get_count(block_extractor->get_tag_offset());
+		return editor_folders_get_count((long)block_extractor->get_tag_offset());
 	}
 
 	switch (tag_field_get_value_type(block_filter.field))
@@ -115,7 +115,7 @@ static long get_filter_folder(block_field_extractor_base *block_extractor, s_fie
 
 	if (block_filter.field->definition == &g_scenario_editor_folder_block)
 	{
-		return editor_folders_get_folder(block_extractor->get_tag_offset(), folder_index);
+		return editor_folders_get_folder((long)block_extractor->get_tag_offset(), folder_index);
 	}
 
 	return folder_index;

@@ -6,7 +6,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\sound\\sound_import\\sound_import.cpp"
+#define THIS_FILE "\\halo2\\source\\sound\\sound_import\\sound_import.cpp"
 
 /* ---------- public code */
 

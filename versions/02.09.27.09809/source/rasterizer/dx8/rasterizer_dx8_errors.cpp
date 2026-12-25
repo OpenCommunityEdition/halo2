@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\rasterizer\\dx8\\rasterizer_dx8_errors.cpp"
+#define THIS_FILE "\\halo2\\source\\rasterizer\\dx8\\rasterizer_dx8_errors.cpp"
 
 /* ---------- public code */
 

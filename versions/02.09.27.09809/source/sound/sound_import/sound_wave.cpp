@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\sound\\sound_import\\sound_wave.cpp"
+#define THIS_FILE "\\halo2\\source\\sound\\sound_import\\sound_wave.cpp"
 
 enum
 {

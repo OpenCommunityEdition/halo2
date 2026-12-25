@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\errors\\error_report.cpp"
+#define THIS_FILE "\\halo2\\source\\errors\\error_report.cpp"
 
 enum
 {

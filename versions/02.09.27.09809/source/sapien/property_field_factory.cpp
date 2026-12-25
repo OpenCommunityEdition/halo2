@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 
-#define UTILITY_WRAPPERS_H "c:\\prophets\\source\\sapien\\utility_wrappers.h"
+#define UTILITY_WRAPPERS_H "c:\\halo2\\source\\sapien\\utility_wrappers.h"
 
 #include "sapien/property_field_factory.h"
 #include "sapien/property_field_private_definitions.h"

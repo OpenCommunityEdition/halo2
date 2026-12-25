@@ -17,7 +17,7 @@
 #ifdef SAPIEN_BUILD
 #define THIS_FILE "tag_block_format_element.cpp"
 #else
-#define THIS_FILE "\\prophets\\source\\sapien\\tag_block_format_element.cpp"
+#define THIS_FILE "\\halo2\\source\\sapien\\tag_block_format_element.cpp"
 #endif
 
 #define RADIANS_TO_DEGREES 57.29578f

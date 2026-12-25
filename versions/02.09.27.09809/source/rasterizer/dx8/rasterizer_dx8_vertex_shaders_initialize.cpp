@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\rasterizer\\dx8\\rasterizer_dx8_vertex_shaders_initialize.cpp"
+#define THIS_FILE "\\halo2\\source\\rasterizer\\dx8\\rasterizer_dx8_vertex_shaders_initialize.cpp"
 
 /* ---------- globals */
 

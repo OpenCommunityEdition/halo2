@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\cache\\pc_texture_cache.cpp"
+#define THIS_FILE "\\halo2\\source\\cache\\pc_texture_cache.cpp"
 
 /* ---------- globals */
 

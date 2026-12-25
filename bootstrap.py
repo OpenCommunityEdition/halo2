@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -27,6 +28,7 @@ TOOLS_DIR = Path("build/tools")
 XDK_DIR = Path("external_libraries/xdk/xbox")
 HAVOK_DIR = Path("external_libraries/havok2")
 ROCKALL_DIR = Path("external_libraries/rockall")
+ATLMFC_DIR = Path("external_libraries/atlmfc")
 HAVOK_VERSION = (2, 3, 0)
 
 WINDOWS = os.name == "nt"
@@ -149,6 +151,20 @@ def get_compiler(version):
             tar.extractall(folder, members=members, filter="data")
 
 
+def make_ole32(version):
+    """Give the compiler an ole32.dll with the functions it needs for the headers of MFC and ATL, where wibo runs it."""
+    bin_ = ROOT / "build/compilers" / COMPILERS[version][0] / "bin"
+    if WINDOWS or version == DEFAULT_COMPILER or (bin_ / "ole32.dll").exists():
+        return
+    with tempfile.TemporaryDirectory(dir="build") as temp:
+        shutil.copyfile("tools/ole32.c", Path(temp) / "ole32.c")
+        for command in (["cl.exe", "/nologo", "/O1", "/c", "ole32.c"],
+                        ["link.exe", "/NOLOGO", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/EXPORT:CLSIDFromString=_CLSIDFromString@8",
+                         "/EXPORT:StringFromGUID2=_StringFromGUID2@12", "/OUT:ole32.dll", "ole32.obj"]):
+            subprocess.run([ROOT / tool("wibo"), bin_ / command[0], *command[1:]], cwd=temp, check=True, stdout=subprocess.DEVNULL)
+        (Path(temp) / "ole32.dll").replace(bin_ / "ole32.dll")
+
+
 def get_originals(config, source):
     """Whether the original files of this version are there. `source` is a folder to copy them from."""
     names = {original(config, extension): digest for extension, digest in config["sha256"].items()}
@@ -186,6 +202,16 @@ def check_rockall():
     if not header.exists():
         print(f"NOTE: no Rockall library. memory/rockall_heap.cpp needs it in {ROCKALL_DIR.as_posix()}, so that\n"
               f"      {header.as_posix()} exists. See external_libraries/README.md.")
+
+
+def check_atlmfc():
+    """MFC 7.0 and ATL 7.0 are only needed by the Windows programs' own objects."""
+    header = ATLMFC_DIR / "include/afxver_.h"
+    if not header.exists():
+        print(f"NOTE: no MFC and ATL. guerilla's own files need version 7.0 in {ATLMFC_DIR.as_posix()}, so that\n"
+              f"      {header.as_posix()} exists. See docs/setup.md.")
+    elif not re.search(r"#define\s+_MFC_VER\s+0x0700\b", header.read_text(encoding="latin1")):
+        raise SystemExit(f"{ATLMFC_DIR.as_posix()} is not MFC 7.0, the version of Visual Studio .NET 2002")
 
 
 def check_xdk():
@@ -461,6 +487,8 @@ def main():
     get_tools()
     for version in {config.get("compiler", DEFAULT_COMPILER) for config in chosen.values()}:
         get_compiler(version)
+        make_ole32(version)
+    check_atlmfc()
     check_xdk()
     check_havok()
     check_rockall()

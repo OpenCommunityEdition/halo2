@@ -54,11 +54,10 @@
         },
         // The program's own objects have run-time type information (/GR: `??_R0?AVabout_dialog@@@8`), CString of char (/D_MBCS) and
         // the release version of MFC, nafxcw (/DNDEBUG), linked statically (no /D_AFXDLL).
-        // The last two defines are for what we compile with: wibo cannot run what the compiler does for `__interface`, and the
-        // basetsd.h of the public compiler package is older than its exdisp.h. They do not change the code.
+        // SHANDLE_PTR is missing in the basetsd.h of the public compiler package, which is older than its exdisp.h.
         "game_executable": {
             "base": "game",
-            "flags": ["/GR", "/D_WINDOWS", "/D_MBCS", "/DNDEBUG", "/D__interface=struct", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include"]
+            "flags": ["/GR", "/D_WINDOWS", "/D_MBCS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]

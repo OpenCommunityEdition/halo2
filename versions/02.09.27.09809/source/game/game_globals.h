@@ -6,6 +6,7 @@
 
 #include "text/text_group.h"
 #include "tag_files/tag_groups.h"
+#include "math/color_math.h"
 #include "math/real_math.h"
 
 /* ---------- constants */

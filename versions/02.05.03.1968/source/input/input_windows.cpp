@@ -1,9 +1,16 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "cseries/cseries_platform.h"
 #include "input/input.h"
+#include "input/input_windows.h"
 #include "input/input_xbox.h"
+#include "shell/shell_xbox.h"
+
+#define DIRECTINPUT_VERSION 0x0800
+#include <dinput.h>
+#include <stdio.h>
 
 /* ---------- constants */
 
@@ -16,10 +23,11 @@ enum
 	MAXIMUM_BUFFERED_KEYSTROKES = 64
 };
 
-/* ---------- forward declarations */
+/* the center of a joystick's axis, which goes from 0 to 65535 */
+#define JOYSTICK_AXIS_CENTER 32767
 
-struct IDirectInput8A;
-struct IDirectInputDevice8A;
+#define STICK_DEAD_ZONE 1024
+#define STICK_SATURATION_ZONE 4096
 
 /* ---------- types */
 
@@ -27,19 +35,29 @@ struct s_input_globals
 {
 	bool active;
 	bool suppressed;
-	IDirectInput8A *direct_input;
+	LPDIRECTINPUT8 direct_input;
 	byte key_ticks[NUMBER_OF_KEYS];
 	short buffered_key_read_index;
 	short buffered_key_write_index;
 	key_stroke buffered_keys[MAXIMUM_BUFFERED_KEYSTROKES];
-	IDirectInputDevice8A *mouse_device;
-	long unknown_178;
+	LPDIRECTINPUTDEVICE8 mouse_device;
+	long mouse_wheel_granularity;
 	mouse_state mouse;
 	mouse_state suppressed_mouse;
-	IDirectInputDevice8A *gamepad_devices[k_number_of_controllers];
+	LPDIRECTINPUTDEVICE8 gamepad_devices[k_number_of_controllers];
 	gamepad_state gamepad_states[k_number_of_controllers];
 	gamepad_state suppressed_gamepad_state;
 };
+
+/* ---------- prototypes */
+
+static bool input_initialize_mouse(void);
+static void input_dispose_mouse(void);
+static void input_translate_mouse(DIMOUSESTATE const *input, mouse_state *mouse);
+static void input_dispose_gamepad(short gamepad_index);
+static void input_translate_gamepad(DIJOYSTATE const *input, gamepad_state *gamepad);
+static short translate_stick(word value, bool invert);
+static void input_error(HRESULT result, char *format, ...);
 
 /* ---------- globals */
 
@@ -543,12 +561,225 @@ extern short const ascii_to_key_table[NUMBER_OF_ASCII_CODES] =
 	_key_delete
 };
 
+/* The buttons of a joystick, NONE for those of the direction pad, which is a point of view hat. */
+static short const gamepad_button_to_joystick_button_table[NUMBER_OF_GAMEPAD_BUTTONS] =
+{
+	3,
+	4,
+	0,
+	1,
+	5,
+	2,
+	6,
+	7,
+	NONE,
+	NONE,
+	NONE,
+	NONE,
+	10,
+	11,
+	8,
+	9
+};
+
 static s_input_globals input_globals;
 
 bool g_display_rumble_status_lines;
 long g_simulated_controller_index;
 
 /* ---------- public code */
+
+bool input_initialize(void)
+{
+	HRESULT result;
+
+	match_assert(THIS_FILE, 87, !input_globals.direct_input);
+	match_assert(THIS_FILE, 88, window_globals.hInstance);
+
+	result = DirectInput8Create(window_globals.hInstance, DIRECTINPUT_VERSION, IID_IDirectInput8, (void **)&input_globals.direct_input, NULL);
+	if (SUCCEEDED(result))
+	{
+		input_initialize_mouse();
+		input_activate();
+	}
+	else
+	{
+		input_error(result, "DirectInputCreate");
+	}
+
+	if (FAILED(result))
+	{
+		input_dispose();
+	}
+
+	return SUCCEEDED(result);
+}
+
+void input_dispose(void)
+{
+	short gamepad_index;
+
+	for (gamepad_index = 0; gamepad_index < k_number_of_controllers; gamepad_index++)
+	{
+		input_dispose_gamepad(gamepad_index);
+	}
+
+	input_dispose_mouse();
+
+	if (input_globals.direct_input)
+	{
+		input_globals.direct_input->Release();
+		input_globals.direct_input = NULL;
+	}
+}
+
+void input_activate(void)
+{
+	short gamepad_index;
+
+	input_globals.active = true;
+
+	if (input_globals.mouse_device)
+	{
+		HRESULT result = input_globals.mouse_device->Acquire();
+
+		if (SUCCEEDED(result))
+		{
+			DIPROPDWORD property;
+
+			property.diph.dwSize = sizeof(property);
+			property.diph.dwHeaderSize = sizeof(property.diph);
+			property.diph.dwObj = DIMOFS_Z;
+			property.diph.dwHow = DIPH_BYOFFSET;
+
+			if (SUCCEEDED(input_globals.mouse_device->GetProperty(DIPROP_GRANULARITY, &property.diph)))
+			{
+				input_globals.mouse_wheel_granularity = property.dwData;
+			}
+		}
+		else
+		{
+			input_error(result, "Acquire (mouse)");
+		}
+	}
+
+	for (gamepad_index = 0; gamepad_index < k_number_of_controllers; gamepad_index++)
+	{
+		if (input_globals.gamepad_devices[gamepad_index])
+		{
+			HRESULT result = input_globals.gamepad_devices[gamepad_index]->Acquire();
+
+			if (FAILED(result))
+			{
+				input_error(result, "Acquire (gamepad)");
+			}
+		}
+	}
+}
+
+void input_deactivate(void)
+{
+	short gamepad_index;
+
+	for (gamepad_index = 0; gamepad_index < k_number_of_controllers; gamepad_index++)
+	{
+		if (input_globals.gamepad_devices[gamepad_index])
+		{
+			HRESULT result = input_globals.gamepad_devices[gamepad_index]->Unacquire();
+
+			if (FAILED(result))
+			{
+				input_error(result, "Unacquire (gamepad)");
+			}
+		}
+	}
+
+	if (input_globals.mouse_device)
+	{
+		HRESULT result = input_globals.mouse_device->Unacquire();
+
+		if (FAILED(result))
+		{
+			input_error(result, "Unacquire (mouse)");
+		}
+	}
+
+	input_globals.active = false;
+}
+
+void input_update(void)
+{
+	if (input_globals.active)
+	{
+		short key_index;
+		short gamepad_index;
+
+		input_globals.suppressed = false;
+		input_globals.buffered_key_read_index = 0;
+		input_globals.buffered_key_write_index = 0;
+
+		for (key_index = 0; key_index < NUMBER_OF_KEYS; key_index++)
+		{
+			update_ticks(&input_globals.key_ticks[key_index], (GetAsyncKeyState(key_to_virtual_table[key_index]) & 0x8000) != 0);
+		}
+
+		if (input_globals.mouse_device)
+		{
+			DIMOUSESTATE state;
+			HRESULT result = input_globals.mouse_device->GetDeviceState(sizeof(state), &state);
+
+			if (result == DIERR_NOTACQUIRED || result == DIERR_INPUTLOST)
+			{
+				input_globals.mouse_device->Acquire();
+			}
+			else if (result != DI_OK)
+			{
+				input_error(result, "GetDeviceState (mouse)");
+			}
+			else
+			{
+				input_translate_mouse(&state, &input_globals.mouse);
+			}
+
+			if (FAILED(result))
+			{
+				csmemset(&input_globals.mouse, 0, sizeof(input_globals.mouse));
+			}
+		}
+
+		for (gamepad_index = 0; gamepad_index < k_number_of_controllers; gamepad_index++)
+		{
+			if (input_globals.gamepad_devices[gamepad_index])
+			{
+				DIJOYSTATE state;
+				HRESULT result = input_globals.gamepad_devices[gamepad_index]->Poll();
+
+				if (SUCCEEDED(result))
+				{
+					result = input_globals.gamepad_devices[gamepad_index]->GetDeviceState(sizeof(state), &state);
+				}
+
+				if (result == DIERR_NOTACQUIRED || result == DIERR_INPUTLOST)
+				{
+					input_globals.gamepad_devices[gamepad_index]->Acquire();
+				}
+				else if (result != DI_OK)
+				{
+					input_error(result, "Poll/GetDeviceState (gamepad)");
+				}
+				else
+				{
+					input_translate_gamepad(&state, &input_globals.gamepad_states[gamepad_index]);
+				}
+
+				if (FAILED(result))
+				{
+					csmemset(&input_globals.gamepad_states[gamepad_index], 0, sizeof(input_globals.gamepad_states[gamepad_index]));
+				}
+			}
+		}
+	}
+}
 
 void input_flush(void)
 {
@@ -559,6 +790,15 @@ void input_flush(void)
 	csmemset(input_globals.buffered_keys, 0, MAXIMUM_BUFFERED_KEYSTROKES);
 	csmemset(&input_globals.mouse, 0, sizeof(input_globals.mouse));
 	csmemset(input_globals.gamepad_states, 0, sizeof(input_globals.gamepad_states));
+}
+
+void input_suppress(void)
+{
+	input_globals.suppressed = true;
+}
+
+void input_feedback_suppress(bool suppress)
+{
 }
 
 byte input_key_ticks_down(short key_code)
@@ -591,6 +831,69 @@ byte input_key_ticks_down(short key_code)
 	return down;
 }
 
+void input_add_key(unsigned int message, unsigned int wParam, long lParam)
+{
+	if (input_globals.active)
+	{
+		key_stroke key = {0, NONE, NONE};
+
+		if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN)
+		{
+			match_assert(THIS_FILE, 407, wParam>=0 && wParam<NUMBER_OF_VIRTUAL_CODES);
+			short key_code = virtual_to_key_table[wParam];
+			if (key_code != NONE)
+			{
+				key.key_code = key_code;
+				key.ascii_code = NONE;
+			}
+		}
+		else if (message == WM_CHAR || message == WM_SYSCHAR)
+		{
+			match_assert(THIS_FILE, 416, wParam>=0 && wParam<NUMBER_OF_ASCII_CODES);
+			short key_code = ascii_to_key_table[wParam];
+			if (key_code != NONE)
+			{
+				key.key_code = key_code;
+				key.ascii_code = (char)wParam;
+			}
+		}
+
+		if (key.key_code != NONE)
+		{
+			SET_FLAG(key.modifier_flags, _key_modifier_shift_bit, GetKeyState(VK_SHIFT) & 0x8000);
+			SET_FLAG(key.modifier_flags, _key_modifier_control_bit, GetKeyState(VK_CONTROL) & 0x8000);
+			SET_FLAG(key.modifier_flags, _key_modifier_alt_bit, GetKeyState(VK_MENU) & 0x8000);
+
+			if (input_globals.buffered_key_write_index < MAXIMUM_BUFFERED_KEYSTROKES)
+			{
+				input_globals.buffered_keys[input_globals.buffered_key_write_index] = key;
+				input_globals.buffered_key_write_index++;
+			}
+
+			if (!input_globals.key_ticks[key.key_code])
+			{
+				input_globals.key_ticks[key.key_code] = 1;
+			}
+		}
+	}
+}
+
+bool input_get_key(key_stroke *key)
+{
+	bool success = false;
+
+	if (input_globals.buffered_key_read_index < input_globals.buffered_key_write_index)
+	{
+		match_assert(THIS_FILE, 455, input_globals.buffered_key_read_index>=0 && input_globals.buffered_key_read_index<MAXIMUM_BUFFERED_KEYSTROKES);
+
+		*key = input_globals.buffered_keys[input_globals.buffered_key_read_index];
+		input_globals.buffered_key_read_index++;
+		success = true;
+	}
+
+	return success;
+}
+
 mouse_state const *input_get_mouse_state(void)
 {
 	mouse_state const *mouse = NULL;
@@ -608,6 +911,20 @@ mouse_state const *input_get_mouse_state(void)
 	}
 
 	return mouse;
+}
+
+byte input_mouse_button_ticks_down(short button_index)
+{
+	byte down = 0;
+
+	match_assert(THIS_FILE, 489, button_index>=0 && button_index<NUMBER_OF_MOUSE_BUTTONS);
+
+	if (input_globals.mouse_device && !input_globals.suppressed)
+	{
+		down = input_globals.mouse.button_frames[button_index];
+	}
+
+	return down;
 }
 
 bool input_has_gamepad(short gamepad_index)
@@ -651,10 +968,294 @@ void input_clear_all_rumblers(void)
 {
 }
 
-void input_feedback_suppress(bool suppress)
+void input_set_gamepad_rumbler_state(short gamepad_index, word left_speed, word right_speed)
 {
 }
 
-void input_set_gamepad_rumbler_state(short gamepad_index, word left_speed, word right_speed)
+void input_vertical_blank_interrupt(void)
 {
+}
+
+void input_get_raw_data_string(char *buffer, short size)
+{
+}
+
+/* ---------- private code */
+
+static bool input_initialize_mouse(void)
+{
+	HRESULT result;
+
+	match_assert(THIS_FILE, 568, window_globals.hWnd);
+
+	result = input_globals.direct_input->CreateDevice(GUID_SysMouse, &input_globals.mouse_device, NULL);
+	if (SUCCEEDED(result))
+	{
+		result = input_globals.mouse_device->SetCooperativeLevel(window_globals.hWnd, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
+		if (SUCCEEDED(result))
+		{
+			result = input_globals.mouse_device->SetDataFormat(&c_dfDIMouse);
+			if (FAILED(result))
+			{
+				input_error(result, "SetDataFormat (mouse)");
+			}
+		}
+		else
+		{
+			input_error(result, "SetCooperativeLevel (mouse)");
+		}
+	}
+	else
+	{
+		input_error(result, "CreateDevice (mouse)");
+	}
+
+	if (FAILED(result))
+	{
+		input_dispose_mouse();
+	}
+
+	return true;
+}
+
+static void input_dispose_mouse(void)
+{
+	if (input_globals.mouse_device)
+	{
+		input_globals.mouse_device->Unacquire();
+		input_globals.mouse_device->Release();
+		input_globals.mouse_device = NULL;
+	}
+}
+
+static void input_translate_mouse(DIMOUSESTATE const *input, mouse_state *mouse)
+{
+	mouse->dx = input->lX;
+	mouse->dy = input->lY;
+
+	if (input_globals.mouse_wheel_granularity)
+	{
+		mouse->dw = input->lZ / input_globals.mouse_wheel_granularity;
+	}
+
+	short const button_indices[NUMBER_OF_MOUSE_BUTTONS] = {0, 2, 1};
+	short button_index;
+
+	for (button_index = 0; button_index < NUMBER_OF_MOUSE_BUTTONS; button_index++)
+	{
+		update_ticks(&mouse->button_frames[button_index], (input->rgbButtons[button_indices[button_index]] & 0x80) != 0);
+	}
+}
+
+static void input_dispose_gamepad(short gamepad_index)
+{
+	match_assert(THIS_FILE, 706, gamepad_index>=0 && gamepad_index<k_number_of_controllers);
+
+	if (input_globals.gamepad_devices[gamepad_index])
+	{
+		input_globals.gamepad_devices[gamepad_index]->Unacquire();
+		input_globals.gamepad_devices[gamepad_index]->Release();
+		input_globals.gamepad_devices[gamepad_index] = NULL;
+	}
+}
+
+static void input_translate_gamepad(DIJOYSTATE const *input, gamepad_state *gamepad)
+{
+	short button_index;
+
+	for (button_index = 0; button_index < NUMBER_OF_GAMEPAD_BUTTONS; button_index++)
+	{
+		short joystick_button_index = gamepad_button_to_joystick_button_table[button_index];
+
+		if (joystick_button_index != NONE)
+		{
+			update_ticks(&gamepad->button_frames[button_index], (input->rgbButtons[joystick_button_index] & 0x80) != 0);
+
+			if (button_index >= FIRST_GAMEPAD_ANALOG_BUTTON && button_index < NUMBER_OF_GAMEPAD_ANALOG_BUTTONS)
+			{
+				gamepad->analog_buttons[button_index] = gamepad->button_frames[button_index] ? UNSIGNED_CHAR_MAX : 0;
+			}
+		}
+	}
+
+	bool up = false;
+	bool down = false;
+	bool left = false;
+	bool right = false;
+
+	switch (input->rgdwPOV[0])
+	{
+	case 0:
+		up = true;
+		break;
+	case 4500:
+		up = true;
+		right = true;
+		break;
+	case 9000:
+		right = true;
+		break;
+	case 13500:
+		down = true;
+		right = true;
+		break;
+	case 18000:
+		down = true;
+		break;
+	case 22500:
+		left = true;
+		down = true;
+		break;
+	case 27000:
+		left = true;
+		break;
+	case 31500:
+		up = true;
+		left = true;
+		break;
+	}
+
+	update_ticks(&gamepad->button_frames[_gamepad_binary_button_dpad_up], up);
+	update_ticks(&gamepad->button_frames[_gamepad_binary_button_dpad_down], down);
+	update_ticks(&gamepad->button_frames[_gamepad_binary_button_dpad_left], left);
+	update_ticks(&gamepad->button_frames[_gamepad_binary_button_dpad_right], right);
+
+	gamepad->sticks[_gamepad_stick_left].x = translate_stick((word)input->lX, false);
+	gamepad->sticks[_gamepad_stick_left].y = translate_stick((word)input->lY, true);
+	gamepad->sticks[_gamepad_stick_right].x = translate_stick((word)input->lZ, false);
+	gamepad->sticks[_gamepad_stick_right].y = translate_stick((word)input->lRz, true);
+}
+
+static short translate_stick(word value, bool invert)
+{
+	long position = (invert ? UNSIGNED_SHORT_MAX - value : value) - JOYSTICK_AXIS_CENTER;
+
+	if (ABS(position) <= STICK_DEAD_ZONE)
+	{
+		return 0;
+	}
+
+	if (position < SHORT_MIN + STICK_SATURATION_ZONE)
+	{
+		return SHORT_MIN;
+	}
+
+	if (position > SHORT_MAX - STICK_SATURATION_ZONE)
+	{
+		return SHORT_MAX;
+	}
+
+	return (short)position;
+}
+
+static void input_error(HRESULT result, char *format, ...)
+{
+	static HRESULT last_result = NONE;
+
+	char const *name = "<unknown error>";
+
+	if (result != last_result)
+	{
+		char errbuf[4096];
+		va_list arglist;
+
+		last_result = result;
+
+		va_start(arglist, format);
+		vsprintf(errbuf, format, arglist);
+		va_end(arglist);
+
+		switch (result)
+		{
+		case DIERR_GENERIC:
+			name = "DIERR_GENERIC";
+			break;
+		case DIERR_NOINTERFACE:
+			name = "DIERR_NOINTERFACE";
+			break;
+		case DIERR_UNSUPPORTED:
+			name = "DIERR_UNSUPPORTED";
+			break;
+		case DIERR_NOAGGREGATION:
+			name = "DIERR_NOAGGREGATION";
+			break;
+		case DIERR_DEVICEFULL:
+			name = "DIERR_DEVICEFULL";
+			break;
+		case DIERR_INSUFFICIENTPRIVS:
+			name = "DIERR_INSUFFICIENTPRIVS";
+			break;
+		case DIERR_DEVICENOTREG:
+			name = "DIERR_DEVICENOTREG";
+			break;
+		case DIERR_MOREDATA:
+			name = "DIERR_MOREDATA";
+			break;
+		case DIERR_NOTDOWNLOADED:
+			name = "DIERR_NOTDOWNLOADED";
+			break;
+		case DIERR_HASEFFECTS:
+			name = "DIERR_HASEFFECTS";
+			break;
+		case DIERR_NOTEXCLUSIVEACQUIRED:
+			name = "DIERR_NOTEXCLUSIVEACQUIRED";
+			break;
+		case DIERR_INCOMPLETEEFFECT:
+			name = "DIERR_INCOMPLETEEFFECT";
+			break;
+		case DIERR_NOTBUFFERED:
+			name = "DIERR_NOTBUFFERED";
+			break;
+		case DIERR_EFFECTPLAYING:
+			name = "DIERR_EFFECTPLAYING";
+			break;
+		case DIERR_UNPLUGGED:
+			name = "DIERR_UNPLUGGED";
+			break;
+		case DIERR_OBJECTNOTFOUND:
+			name = "DIERR_OBJECTNOTFOUND";
+			break;
+		case DIERR_MAPFILEFAIL:
+			name = "DIERR_MAPFILEFAIL";
+			break;
+		case DIERR_REPORTFULL:
+			name = "DIERR_REPORTFULL";
+			break;
+		case DIERR_OTHERAPPHASPRIO:
+			name = "DIERR_OTHERAPPHASPRIO";
+			break;
+		case DIERR_NOTINITIALIZED:
+			name = "DIERR_NOTINITIALIZED";
+			break;
+		case DIERR_OUTOFMEMORY:
+			name = "DIERR_OUTOFMEMORY";
+			break;
+		case DIERR_NOTACQUIRED:
+			name = "DIERR_NOTACQUIRED";
+			break;
+		case DIERR_INPUTLOST:
+			name = "DIERR_INPUTLOST";
+			break;
+		case DIERR_ACQUIRED:
+			name = "DIERR_ACQUIRED";
+			break;
+		case DIERR_BADDRIVERVER:
+			name = "DIERR_BADDRIVERVER";
+			break;
+		case DIERR_INVALIDPARAM:
+			name = "DIERR_INVALIDPARAM";
+			break;
+		case DIERR_OLDDIRECTINPUTVERSION:
+			name = "DIERR_OLDDIRECTINPUTVERSION";
+			break;
+		case DIERR_ALREADYINITIALIZED:
+			name = "DIERR_ALREADYINITIALIZED";
+			break;
+		case DIERR_BETADIRECTINPUTVERSION:
+			name = "DIERR_BETADIRECTINPUTVERSION";
+			break;
+		}
+
+		error(_error_silent, "DirectInput: '%s' returned (%s#%d)", errbuf, name, result);
+	}
 }

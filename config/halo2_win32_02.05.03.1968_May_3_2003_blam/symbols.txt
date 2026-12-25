@@ -12615,3 +12615,7 @@ _k_mouse_pitch_scale = 0x007581D0 player_control.obj size:0x4
 ?blocked_message_delay@?1??game_engine_update_teleporter@@YAXJ@Z@4JA = 0x00BEEE64 game_engine.obj size:0x4
 outside 0x0075A20C hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74 in ?hs_parse_tag_reference@@YA_NJ@Z
 outside 0x0075A212 hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62 in ?hs_parse_object_name@@YA_NJ@Z
+# input_windows.obj
+_gamepad_button_to_joystick_button_table = 0x00738C00 input_windows.obj size:0x20
+?last_result@?1??input_error@@YAXJPADZZ@4JA = 0x008231F0 input_windows.obj size:0x4
+_input_globals = 0x008AFD48 input_windows.obj size:0x274

@@ -147,10 +147,21 @@ struct geometry_visibility_bounds
 struct geometry_raw_vertex
 {
 	real_point3d position;
-	byte unknownC[0x38];
+	long old_node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+	long node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+	long use_new_node_indices;
+	long adjusted_compound_node_index;
 	real_point2d texcoord;
 	real_vector3d normal;
-	byte unknown58[0x6C];
+	real_vector3d binormal;
+	real_vector3d tangent;
+	real_vector3d anisotropic_binormal;
+	real_point2d secondary_texcoord;
+	real_rgb_color primary_lightmap_color;
+	real_point2d primary_lightmap_texcoord;
+	real_vector3d primary_lightmap_incident_direction;
+	byte unused[0x20];
 };
 
 struct geometry_section

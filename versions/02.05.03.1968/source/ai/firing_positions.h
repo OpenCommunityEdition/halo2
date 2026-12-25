@@ -203,8 +203,8 @@ struct firing_position_evaluation_context
 	bool attractor_enable;
 	real attractor_weight;
 	real attractor_radius;
-	bool avoid_danger_zones;
 	bool find_path_direction_from_actor;
+	bool use_last_visible_target_position;
 	bool find_path_distance_to_target;
 	bool find_path_direction_from_target;
 	bool flying;

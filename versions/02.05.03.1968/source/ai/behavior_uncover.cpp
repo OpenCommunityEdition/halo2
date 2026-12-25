@@ -107,7 +107,7 @@ bool action_uncover_perform(long actor_index, behavior_state *state)
 		}
 		else
 		{
-			evaluation_context.find_path_direction_from_actor = false;
+			evaluation_context.use_last_visible_target_position = false;
 		}
 
 		character_search_properties *search_properties = character_definition_search_properties_get(actor_index, actor->meta.character_definition_index);

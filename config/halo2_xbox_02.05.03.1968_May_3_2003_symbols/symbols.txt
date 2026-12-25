@@ -4715,3 +4715,11 @@ _k_behavior_return_continue = 0x0081D698 behavior_uncover.obj size:0x4
 # actors.obj
 _global_movement_animation_states = 0x00713EB8 actors.obj size:0x18
 _ai_general_actor_update_section = 0x007F89D0 actors.obj size:0x5F8
+?flee_at_flee_position@@YA_NJPAUflee_state_data@@@Z = 0x003041C0 behavior_flee.obj
+?action_flee_current_position_exposed@@YA_NJPAUflee_state_data@@@Z = 0x00304360 behavior_flee.obj
+?action_flee_find_flee_position@@YAXJ_NPAUflee_state_data@@@Z = 0x00304510 behavior_flee.obj
+
+# behavior_flee.obj
+_k_behavior_return_none = 0x0081D6AC behavior_flee.obj size:0x4
+_k_behavior_return_continue = 0x0081D6B0 behavior_flee.obj size:0x4
+?flee_condition_flags@@3JA = 0x0081D6B4 behavior_flee.obj size:0x4

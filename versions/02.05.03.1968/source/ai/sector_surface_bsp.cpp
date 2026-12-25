@@ -184,14 +184,15 @@ bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, boo
 /* Follows every link over the surfaces it lies on, starting at an end whose place on the collision bsp is known. */
 static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices)
 {
-	long links_left = global_pathfinding_data->sector_links.count;
-	long last_links_left = links_left + 1;
+	long link_count = global_pathfinding_data->sector_links.count;
+	long links_left = link_count;
+	long last_links_left = link_count + 1;
 	long *link_flags;
 	long *surface_indices;
 	long *edge_indices;
 	long index;
 
-	link_flags = (long *)match_malloc(THIS_FILE, 196, BIT_VECTOR_SIZE_IN_LONGS(links_left) * sizeof(long));
+	link_flags = (long *)match_malloc(THIS_FILE, 196, BIT_VECTOR_SIZE_IN_LONGS(link_count) * sizeof(long));
 	csmemset(link_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(global_pathfinding_data->sector_links.count) * sizeof(long));
 
 	surface_indices = (long *)match_malloc(THIS_FILE, 200, global_pathfinding_data->sector_vertices.count * sizeof(long));
@@ -547,7 +548,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 
 				if (on_link)
 				{
-					new_point = vertex->point;
+					set_real_point3d(&new_point, vertex->point.x, vertex->point.y, vertex->point.z);
 					found = true;
 					new_vertex_index = iterator.vertex_index;
 					new_surface_index = NONE;
@@ -617,7 +618,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 						if (distance > best_distance)
 						{
 							best_distance = distance;
-							new_point = intersection;
+							set_real_point3d(&new_point, intersection.x, intersection.y, intersection.z);
 							found = true;
 
 							if (edge->surface_indices[0] == surface_index)
@@ -650,10 +651,11 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 			long link_vertex_index = reversed ? link->index : link->index2;
 			real_plane3d end_plane;
 			real distance_to_end;
-			bool reached_end = false;
+			bool reached_end;
 
 			plane3d_from_point_and_normal(&end_plane, &sector_vertex_get(pf_data, link_vertex_index)->point, direction);
 			distance_to_end = plane3d_distance_to_point(&end_plane, &new_point);
+			reached_end = false;
 			if (distance_to_end > -0.01)
 			{
 				reached_end = true;

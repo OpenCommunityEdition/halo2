@@ -203,6 +203,13 @@ TAG_GROUP(effect, EFFECT_DEFINITION_TAG, 4, sizeof(effect_definition), FLAG(_tag
 
 TAG_REFERENCE_DEFINITION(global_effect_reference, EFFECT_DEFINITION_TAG);
 
+/* ---------- code */
+
+bool effect_part_deterministic(long group_tag)
+{
+	return group_tag == DAMAGE_EFFECT_DEFINITION_TAG || group_tag == OBJECT_DEFINITION_TAG || group_tag == LIGHT_DEFINITION_TAG;
+}
+
 /* ---------- private code */
 
 static bool effect_particles_postprocess(long tag_index, effect_particles_definition *particles, bool for_editing)

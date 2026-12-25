@@ -283,7 +283,11 @@ static async_completion font_load_callback(async_task *in_task)
 	if (!file_handle_is_valid(header->file))
 	{
 		char path[256];
+#ifdef _XBOX
 		unsigned long share_mode = 0;
+#else
+		unsigned long share_mode = FILE_SHARE_READ;
+#endif // _XBOX
 
 		sprintf(path, "%sfonts\\%s", map_directory, file_name);
 		header->file.handle = CreateFile(path, GENERIC_READ, share_mode, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);

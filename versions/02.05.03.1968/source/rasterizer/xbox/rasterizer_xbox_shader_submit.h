@@ -68,8 +68,15 @@ void rasterizer_shader_override_texture_cached_state(long texture_stage_index, l
 void rasterizer_shader_set_default_texture(long texture_stage, long type, long usage);
 void rasterizer_shader_set_texture(long texture_stage_index, s_shader_setup_texture const *setup_texture);
 void rasterizer_shader_submit(s_shader_setup_data const *data);
-void rasterizer_shader_submit_initialize(void);
 void rasterizer_shader_submit_set_to_default_state(void);
 void rasterizer_shader_program_frontend(long layer_index, long lighting_model, long lightmap_type, geometry_section_info const *section_info, geometry_section const *section, rasterizer_vertex_buffer const *skinned_position_buffer, structure_lightmap_section *lightmap_section);
+
+#ifdef _XBOX
+void rasterizer_shader_submit_initialize(void);
+#else
+inline void rasterizer_shader_submit_initialize(void)
+{
+}
+#endif // _XBOX
 
 #endif // __RASTERIZER_XBOX_SHADER_SUBMIT_H__

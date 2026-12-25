@@ -596,11 +596,15 @@ void main_halt_and_catch_fire(void)
 
 	if (!x_recursion_lock)
 	{
+#ifdef _XBOX
 		char messagebuf[8192];
+#endif
 		bool uploading_debug = false;
 		bool upload_complete = false;
+#ifdef _XBOX
 		bool uploading_files = false;
 		bool files_uploaded = false;
+#endif
 
 		x_recursion_lock = true;
 
@@ -609,6 +613,7 @@ void main_halt_and_catch_fire(void)
 		input_clear_all_rumblers();
 		x_recursion_lock = true;
 
+#ifdef _XBOX
 		if (game_state_debug_server_file_uploading_enabled())
 		{
 			uploading_debug = upload_debug_start();
@@ -652,6 +657,13 @@ void main_halt_and_catch_fire(void)
 				files_uploaded = game_state_backups_upload_complete();
 			}
 		}
+#else
+		uploading_debug = upload_debug_start();
+		while (uploading_debug && !upload_complete)
+		{
+			upload_complete = upload_debug_complete();
+		}
+#endif
 
 		x_recursion_lock = false;
 	}
@@ -659,10 +671,14 @@ void main_halt_and_catch_fire(void)
 	{
 		error(_error_delayed, "halt_and_catch_fire: recursion lock triggered!");
 
+#ifdef _XBOX
 		while (true)
 		{
 			__asm nop
 		}
+#else
+		exit(-1);
+#endif
 	}
 }
 

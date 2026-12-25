@@ -414,6 +414,9 @@ void scenario_dispose_from_old_map(void);
 void scenario_frame_update(real dt);
 bool scenario_load(char const *name);
 void scenario_unload(void);
+#ifdef TAG_BUILD
+void scenario_unload_level_only(void);
+#endif
 void scenario_force_structure_bsp_index_on_reload(short structure_bsp_index);
 long global_structure_bsp_tag_index_get(void);
 void scenario_location_from_point(location *location, real_point3d const *point);

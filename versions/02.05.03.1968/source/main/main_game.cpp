@@ -57,7 +57,7 @@ struct s_main_game_globals
 
 static bool main_game_start(long game_connection, game_options const *options, unsigned short player_count, network_player *players);
 static void main_game_campaign_loaded(game_options const *options);
-static void main_menu_launch_internal(e_main_menu_entry_point entry_point);
+static void main_menu_launch_internal(long entry_point);
 static void main_menu_loaded(void);
 static void main_menu_enter(e_main_menu_entry_point entry_point);
 
@@ -317,7 +317,16 @@ void main_game_unload_map(game_options const *options)
 
 	if (main_game_globals.map_loaded)
 	{
-		scenario_unload();
+#ifdef TAG_BUILD
+		if (options && options->load_level_only)
+		{
+			scenario_unload_level_only();
+		}
+		else
+#endif
+		{
+			scenario_unload();
+		}
 		main_game_globals.map_loaded = false;
 	}
 }
@@ -531,12 +540,12 @@ static void main_game_campaign_loaded(game_options const *options)
 	}
 }
 
-static void main_menu_launch_internal(e_main_menu_entry_point entry_point)
+static void main_menu_launch_internal(long entry_point)
 {
 	if (game_in_progress() && game_is_ui_shell())
 	{
 		game_time_reset();
-		main_menu_enter(entry_point);
+		main_menu_enter((e_main_menu_entry_point)entry_point);
 	}
 	else
 	{
@@ -545,7 +554,7 @@ static void main_menu_launch_internal(e_main_menu_entry_point entry_point)
 		game_options_new(&options);
 		options.game_mode = _game_mode_ui_shell;
 		csstrnzcpy(options.map_name, MAIN_MENU_SCENARIO_PATH, sizeof(options.map_name));
-		options.main_menu_entry_point = entry_point;
+		options.main_menu_entry_point = (e_main_menu_entry_point)entry_point;
 		main_game_change(_game_connection_local, &options);
 	}
 }

@@ -37,10 +37,10 @@ public:
 	afx_msg void OnFileRebootXboxToGame();
 	afx_msg void OnEditPlacetag();
 
-	CMultiDocTemplate* m_multi_tag_document_template;
-	CMultiDocTemplate* m_tag_document_template;
-	CMultiDocTemplate* m_bitmap_document_template;
-	CMultiDocTemplate* m_hud_interface_document_template;
+	CMultiDocTemplate* multi_tag_template;
+	CMultiDocTemplate* tag_template;
+	CMultiDocTemplate* bitmap_template;
+	CMultiDocTemplate* hud_interface_template;
 	CImageList m_tag_image_list;
 	CImageList m_source_control_image_list;
 	CImageList m_unknown_image_list;

@@ -580,7 +580,7 @@ void structure_material_enumerate_strip_sections(structure_cluster const *cluste
 	long section_index = part->first_subpart_index;
 	long end_index = part->first_subpart_index + part->subpart_count;
 	long section_end = NONE;
-	structure_cluster_shadow_data const *stencil_shadow_data = &cluster_data->shadow_data;
+	geometry_shadow_info const *stencil_shadow_data = &cluster_data->shadow_info;
 
 	for (;;)
 	{

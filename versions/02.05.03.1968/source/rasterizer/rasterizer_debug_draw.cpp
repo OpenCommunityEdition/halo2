@@ -134,7 +134,7 @@ void rasterizer_error_report_model_section_draw(void)
 
 	match_assert(THIS_FILE, 129, section);
 
-	global_rasterizer_state.error_report_point_count += section->section_info.opaque_point_count;
+	global_rasterizer_state.error_report_point_count += section->section_info.opaque_point_count_OLD;
 	global_rasterizer_state.error_report_vertex_count += section->section_info.total_vertex_count;
 	global_rasterizer_state.error_report_triangle_count += section->section_info.total_triangle_count;
 }

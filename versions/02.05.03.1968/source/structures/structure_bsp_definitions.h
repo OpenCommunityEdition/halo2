@@ -362,8 +362,8 @@ struct structure_subcluster
 	real_rectangle3d bounds;
 	word first_strip_section_reference_index;
 	word strip_section_reference_count;
-	short first_shadow_plane_index;
-	word shadow_plane_count;
+	short first_shadow_edge_index;
+	word shadow_edge_count;
 };
 
 struct structure_strip_section_reference
@@ -372,17 +372,29 @@ struct structure_strip_section_reference
 	word unknown02;
 };
 
-/* What the stencil shadows of a cluster are built from. */
-struct structure_cluster_shadow_data
+/* An edge that another cluster also has. The backward one knows the index of the forward one of the other cluster. */
+struct structure_shared_edge
 {
-	byte unknown00[0x50];
-	tag_block planes;
-	byte unknown5c[0x3C];
+	word vertex_indices[2];
+	word plane_index;
+	word forward_edge_index;
+};
 
-	/* word: the first shadow index of each section of the strips */
-	tag_block strip_section_shadow_indices;
+struct structure_shared_edge_group
+{
+	word first_shared_edge_index;
+	word shared_edge_count;
+	short adjacent_cluster_index;
+	word subcluster_index;
+};
 
-	byte unknowna4[4];
+/* The edges between two subclusters of a cluster. */
+struct structure_subcluster_boundary
+{
+	word lower_subcluster_index;
+	word upper_subcluster_index;
+	word first_edge_index;
+	word edge_count;
 };
 
 /* Loaded by the geometry cache. */
@@ -396,7 +408,7 @@ struct structure_cluster_data
 	/* structure_strip_section_reference */
 	tag_block strip_section_references;
 
-	structure_cluster_shadow_data shadow_data;
+	geometry_shadow_info shadow_info;
 };
 
 struct structure_instanced_geometry_definition

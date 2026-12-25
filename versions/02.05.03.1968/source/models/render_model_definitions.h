@@ -120,12 +120,34 @@ struct render_model_section
 struct render_model_section_data
 {
 	geometry_section section;
-	byte unknown110[0x38];
+	geometry_point_data point_data;
 
 	/* byte: the index in the model of every node the section uses */
 	tag_block node_map;
 
-	byte unknown154[0xb8];
+	geometry_shadow_info shadow_info;
+	byte unknown1fc[0x10];
+};
+
+/* An edge that the section of another region also has. */
+struct render_model_forward_edge
+{
+	word plane_index;
+};
+
+struct render_model_backward_edge
+{
+	word vertex_indices[2];
+	word plane_index;
+};
+
+struct render_model_shared_edge_group
+{
+	word first_edge_index;
+	word edge_count;
+	byte unknown04;
+	byte region_index;
+	word unknown06;
 };
 
 struct render_model_section_group

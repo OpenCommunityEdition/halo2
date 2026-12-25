@@ -428,7 +428,7 @@ static void rasterizer_model_compute_memory_usage(
 
 		if (section->section_info.geometry_classification==_geometry_classification_skinned &&
 			section->section_info.opaque_vertex_count>0 &&
-			section->section_info.opaque_point_count>0)
+			section->section_info.opaque_point_count_OLD>0)
 		{
 			region_usage->vertex_count+= section->section_info.opaque_vertex_count;
 			region_usage->vertex_stride= sizeof(real_point3d);

@@ -84,7 +84,7 @@ struct geometry_section_info
 	word total_part_count;
 	word shadow_casting_triangle_count;
 	word shadow_casting_part_count;
-	word opaque_point_count;
+	word opaque_point_count_OLD;
 	word opaque_vertex_count;
 	word opaque_part_count;
 	byte opaque_maximum_nodes_per_vertex;
@@ -168,6 +168,79 @@ struct geometry_section
 	rasterizer_vertex_buffer lightmap_texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 	rasterizer_vertex_buffer fake_direct_illumination_vertex_buffer;
+};
+
+/* The points that follow one node. The points of a group without a node have their node indices and weights in the point data. */
+struct geometry_rigid_point_group
+{
+	byte node_index;
+	byte nodes_per_point;
+	word point_count;
+};
+
+/* The positions of the opaque vertices without duplicates, for skinning in software. */
+struct geometry_point_data
+{
+	tag_block raw_points;
+	tag_data runtime_point_data;
+
+	/* geometry_rigid_point_group */
+	tag_block rigid_point_groups;
+
+	/* word */
+	tag_block vertex_to_point_map;
+};
+
+/* The planes of triangles that follow one node. The planes of a group without a node are computed after skinning. */
+struct geometry_shadow_plane_group
+{
+	byte node_index;
+	byte part_index;
+	word plane_count;
+};
+
+struct geometry_shadow_edge
+{
+	word vertex_indices[2];
+	word plane_indices[2];
+};
+
+enum
+{
+	_geometry_shadow_info_planes_grouped_by_four_bit = 1
+};
+
+/* What the stencil shadows of a cluster or of a section of a model are built from. */
+struct geometry_shadow_info
+{
+	word flags;
+	word unknown02;
+	tag_block raw_planes;
+
+	/* real_plane3d, four at a time turned into real_vector4d if the flag is set */
+	tag_data plane_data;
+
+	/* geometry_shadow_plane_group */
+	tag_block plane_groups;
+
+	byte unknown30[0x20];
+
+	/* geometry_shadow_edge */
+	tag_block edges;
+
+	/* The edges that are shared with another cluster or region. The backward ones refer to the forward ones of the other. */
+	tag_block forward_edges;
+	tag_block forward_edge_groups;
+	tag_block backward_edges;
+	tag_block backward_edge_groups;
+
+	/* structure_subcluster_boundary */
+	tag_block subcluster_boundaries;
+
+	/* word: the first shadow index of each section of the strips */
+	tag_block strip_section_shadow_indices;
+
+	byte unknowna4[4];
 };
 
 /* ---------- forward declarations */

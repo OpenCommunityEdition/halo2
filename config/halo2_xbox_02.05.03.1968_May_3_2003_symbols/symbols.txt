@@ -3289,3 +3289,7 @@ _hs_type_inspectors = 0x007FCE80 hs_runtime.obj size:0xDC
 ?parameter_types@?1??hs_evaluate_inequality@@YAXFJ_N@Z@4PAFA = 0x00F957F4 hs_runtime.obj size:0x4
 outside 0x007054EC hs_runtime.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
 outside 0x007E60CC hs_runtime.obj ?hs_type_names@@3PAPBDA +0xAC
+?controller_currently_used_to_pilot_aircraft@@YA_ND@Z = 0x000B4B90 input_abstraction.obj
+?input_abstraction_get_default_preferences@@YAXPAUgamepad_input_preferences@@@Z = 0x000B4CB0 input_abstraction.obj
+?one_over_short_max@?6??input_abstraction_update@@YAXXZ@4MB = 0x006F8A58 input_abstraction.obj size:0x4
+?reference_values@?6??input_abstraction_update@@YAXXZ@4QBMB = 0x006F8A48 input_abstraction.obj size:0x10

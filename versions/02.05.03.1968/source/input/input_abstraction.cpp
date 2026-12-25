@@ -26,7 +26,7 @@
 
 #define THIS_FILE "\\prophets\\source\\input\\input_abstraction.cpp"
 
-#define DEGREES_TO_RADIANS(degrees) ((degrees) * (_pi / 180.0f))
+#define DEGREES_TO_RADIANS(degrees) ((degrees) * 0.017453292f)
 
 enum
 {

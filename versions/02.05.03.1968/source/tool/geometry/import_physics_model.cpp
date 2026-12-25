@@ -698,6 +698,7 @@ bool c_physics_model_engineer::add_polyhedron(intermediate_convex_shape const *c
 
 bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhedron *polyhedron)
 {
+	bool success = true;
 	hkConvexVerticesShape *polyhedron_shape = &polyhedron->polyhedron_shape;
 
 	if (polyhedron_shape->m_rotatedVertices.useInternalStorage(polyhedron_shape->m_rotatedVertices.getSize()) && !polyhedron_shape->m_rotatedVertices.usesInternalStorage())
@@ -719,17 +720,19 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 		if (!tag_block_resize(&m_physics_model->polyhedron_vertices, first_vertex_index + vertex_count))
 		{
 			error(_error_silent, "### ERROR couldn't add %d vertices for polyhedron '%s'", vertex_count, string_id_get_string_const(polyhedron->name));
-			return false;
+			success = false;
 		}
+		else
+		{
+			hkArray<hkConvexVerticesShape::FourVectors> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count);
 
-		hkArray<hkConvexVerticesShape::FourVectors> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count);
+			hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron->polyhedron_shape.m_rotatedVertices.begin(), vertex_count);
 
-		hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron->polyhedron_shape.m_rotatedVertices.begin(), vertex_count);
-
-		array.swap(polyhedron->polyhedron_shape.m_rotatedVertices);
+			array.swap(polyhedron->polyhedron_shape.m_rotatedVertices);
+		}
 	}
 
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedron *polyhedron)

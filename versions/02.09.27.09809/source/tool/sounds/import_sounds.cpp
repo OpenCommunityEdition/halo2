@@ -82,7 +82,7 @@ enum
 
 #define DEFAULT_SOUND_GAIN_DB -3.0f
 #define MINIMUM_MOUTH_APERTURE_RANGE 0.001f
-#define MOUTH_DATA_SAMPLES_PER_TICK (44100 / 30)
+#define MOUTH_DATA_TICKS_PER_SECOND 30
 
 /* ---------- macros */
 
@@ -678,11 +678,12 @@ static void import_looping_sound_track_from_directory(long tag_index, s_file_ref
 {
 	looping_sound_definition *looping_sound = looping_sound_definition_get(tag_index);
 	char track_name[k_maximum_filename_length];
-	bool created = false;
+	bool created;
 	long track_index;
 
 	file_reference_get_name(directory, FLAG(_name_parent_directory_bit), track_name);
 	csstrnlwr(track_name, sizeof(track_name));
+	created = false;
 	track_index = tag_block_find_or_create_element_with_name(&looping_sound->tracks, track_name, &created);
 
 	if (track_index != NONE)
@@ -729,9 +730,10 @@ static void import_looping_sound_track_from_directory(long tag_index, s_file_ref
 
 			if (IN_RANGE(component_index, 0, NUMBER_OF_LOOPING_SOUND_TRACK_COMPONENTS - 1))
 			{
+				import_sound_globals.fit_to_compression_block_size = strstr(name, "out") == NULL;
+
 				looping_sound_track_component const *component = &looping_sound_track_components[component_index];
 
-				import_sound_globals.fit_to_compression_block_size = strstr(name, "out") == NULL;
 				printf("%*supdating %s component for track '%s'\r\n", 4 * (indent + 1), "", component->directory_name, track_name);
 				component->import_component(tag_index, track_index, component->get_reference, &subdirectory, indent + 1);
 			}
@@ -1267,7 +1269,9 @@ static void delete_unused_permutation_infos(long tag_index)
 		}
 	}
 
-	tag_block_delete_elements_and_adjust_indexes(tag_index, &sound_definition_get_extra_info(sound)->language_permutation_infos, unused_permutation_infos.get_bits_direct());
+	s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
+
+	tag_block_delete_elements_and_adjust_indexes(tag_index, &extra_info->language_permutation_infos, unused_permutation_infos.get_bits_direct());
 }
 
 static void import_sound_end(long tag_index)
@@ -1309,13 +1313,15 @@ static void file_reference_create_localized(s_file_reference const *original_fil
 {
 	char data_directory[k_maximum_filename_length];
 	char path[k_maximum_filename_length];
-	c_static_string<k_maximum_filename_length> localized_path;
 
 	match_assert(THIS_FILE, 1178, original_file_reference);
 	match_assert(THIS_FILE, 1179, out_file_reference);
 
 	get_localized_data_directory_name(language, data_directory, sizeof(data_directory));
 	file_reference_get_fullpath(original_file_reference, path);
+
+	c_static_string<k_maximum_filename_length> localized_path;
+
 	localized_path.print("%s%s", data_directory, strchr(path, '\\'));
 	file_reference_create_from_path(out_file_reference, localized_path.get_string(), false);
 }
@@ -1549,7 +1555,8 @@ static void delete_permutation_language(long tag_index, short pitch_range_index,
 
 	if (permutation_index != NONE)
 	{
-		s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&sound_definition_get_extra_info(sound)->language_permutation_infos, sound_pitch_range_get_permutation(range, permutation_index)->permutation_info_index, s_sound_definition_language_permutation_info);
+		s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
+		s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, sound_pitch_range_get_permutation(range, permutation_index)->permutation_info_index, s_sound_definition_language_permutation_info);
 
 		for (long raw_info_index = 0; raw_info_index < permutation_info->raw_infos.count; raw_info_index++)
 		{
@@ -1602,7 +1609,8 @@ static short find_or_create_permutation(long tag_index, short pitch_range_index,
 		if (permutation->permutation_info_index != NONE
 			&& !sound_definition_try_and_get_permutation_raw_info(tag_index, permutation->permutation_info_index, language))
 		{
-			s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&sound_definition_get_extra_info(sound)->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);
+			s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
+			s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);
 			long raw_info_index = tag_block_add_element(&permutation_info->raw_infos);
 
 			if (raw_info_index != NONE)
@@ -1612,8 +1620,8 @@ static short find_or_create_permutation(long tag_index, short pitch_range_index,
 			}
 			else
 			{
-				import_sound_globals.error = "couldn't add language to sound permutation";
 				permutation_index = NONE;
+				import_sound_globals.error = "couldn't add language to sound permutation";
 			}
 		}
 	}
@@ -1624,7 +1632,7 @@ static short find_or_create_permutation(long tag_index, short pitch_range_index,
 static void import_permutation_mouth_data(s_sound_permutation_raw_info *permutation_info, void *data, long size, short encoding)
 {
 	long sample_count = size / 2;
-	long samples_per_tick = MOUTH_DATA_SAMPLES_PER_TICK;
+	long samples_per_tick = sound_sample_rate_samples_per_second[_sound_sample_rate_44k] / MOUTH_DATA_TICKS_PER_SECOND;
 
 	if (encoding == _sound_encoding_stereo)
 	{
@@ -1650,7 +1658,7 @@ static void import_permutation_mouth_data(s_sound_permutation_raw_info *permutat
 
 			for (sample_index = 0; sample_index < samples_per_tick && sample < (short const *)((byte *)data + size); sample_index++)
 			{
-				sum += (real)fabs((real)*sample++);
+				sum += (real)abs(*sample++);
 			}
 
 			*mouth_aperture = (byte)(sum * UNSIGNED_CHAR_MAX / (sample_index * SHORT_MAX));

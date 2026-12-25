@@ -368,11 +368,15 @@ inline void c_cluster_paint_point_game_view_message_handler::process_post(game_v
 			}
 
 			task = &default_task;
-			message.view->update(true);
 		}
 		else
 		{
 			task = next_task;
+		}
+
+		if (!next_task)
+		{
+			message.view->update(true);
 		}
 	}
 }

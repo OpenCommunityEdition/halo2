@@ -893,7 +893,7 @@ void c_simulation_watcher::describe_status(char *buffer, long buffer_length) con
 							long join_time_to_failure;
 
 							m_world->get_join_status(&join_time_elapsed, &join_time_to_abort, &join_attempt_count, &join_attempt_maximum, &join_client_establishing_count, &join_client_waiting_count, &join_client_joining_count, &join_client_complete_count, &join_client_total_count, &join_time_to_failure);
-							csnzprintf(buffer, buffer_length, "Waiting for clients to join...|n(est/wait/join/comp/total %d/%d/%d/%d/%d, give-up %4.1fsec)", join_client_establishing_count, join_client_waiting_count, join_client_joining_count, join_client_complete_count, join_client_total_count, (real)join_time_to_abort / 1000.0f);
+							csnzprintf(buffer, buffer_length, "Waiting for clients to join...|n(est/wait/join/comp/total %d/%d/%d/%d/%d, give-up %4.1fsec)", join_client_establishing_count, join_client_waiting_count, join_client_joining_count, join_client_complete_count, join_client_total_count, ((real)join_time_to_abort) / 1000.0f);
 							break;
 						}
 						case _simulation_world_state_active:
@@ -1006,7 +1006,7 @@ void c_simulation_watcher::describe_status(char *buffer, long buffer_length) con
 
 							m_world->get_disconnected_status(&disconnected_msec, &timeout_msec);
 							m_session->describe_status(session_status, NUMBEROF(session_status));
-							csnzprintf(buffer, buffer_length, "Gameworld client connecting to '%s'...|n(channel %s, fail in %4.1fsec)|n%s", host_name, observer_status, (real)timeout_msec / 1000.0f, session_status);
+							csnzprintf(buffer, buffer_length, "Gameworld client connecting to '%s'...|n(channel %s, fail in %4.1fsec)|n%s", host_name, observer_status, ((real)timeout_msec) / 1000.0f, session_status);
 							break;
 						}
 						case _simulation_world_state_joining:
@@ -1023,7 +1023,7 @@ void c_simulation_watcher::describe_status(char *buffer, long buffer_length) con
 							long join_time_to_failure;
 
 							m_world->get_join_status(&join_time_elapsed, &join_time_to_abort, &join_attempt_count, &join_attempt_maximum, &join_client_establishing_count, &join_client_waiting_count, &join_client_joining_count, &join_client_complete_count, &join_client_total_count, &join_time_to_failure);
-							csnzprintf(buffer, buffer_length, "Gameworld client joining '%s'...|n(attempt %d of %d, abort %4.1fsec, fail %4.1fsec)", host_name, join_attempt_count, join_attempt_maximum, (real)join_time_to_abort / 1000.0f, (real)join_time_to_failure / 1000.0f);
+							csnzprintf(buffer, buffer_length, "Gameworld client joining '%s'...|n(attempt %d of %d, abort %4.1fsec, fail %4.1fsec)", host_name, join_attempt_count, join_attempt_maximum, ((real)join_time_to_abort) / 1000.0f, ((real)join_time_to_failure) / 1000.0f);
 							break;
 						}
 						case _simulation_world_state_active:

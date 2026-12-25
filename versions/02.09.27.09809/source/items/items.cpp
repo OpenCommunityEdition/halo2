@@ -194,7 +194,7 @@ bool item_update(long item_index)
 						real_vector3d gravity;
 
 						item->item.flags.set(_item_on_structure_bit, false);
-						scale_vector3d(global_down3d, global_gravity_get() * game_tick_length(), &gravity);
+						scale_vector3d(global_down3d, global_gravity_get() * (game_tick_length()), &gravity);
 						item_accelerate(item_index, &gravity, false);
 					}
 
@@ -217,7 +217,7 @@ bool item_update(long item_index)
 				{
 					real_vector3d gravity;
 
-					scale_vector3d(global_down3d, global_gravity_get() * game_tick_length(), &gravity);
+					scale_vector3d(global_down3d, global_gravity_get() * (game_tick_length()), &gravity);
 					item->item.flags.set(_item_on_object_bit, false);
 					item_accelerate(item_index, &gravity, false);
 				}

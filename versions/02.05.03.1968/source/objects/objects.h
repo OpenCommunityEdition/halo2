@@ -344,8 +344,7 @@ struct object_placement_data
 	long owner_player_index;
 	long owner_object_index;
 	long owner_object_definition_index;
-	short owner_team_index;
-	short variant_number;
+	long owner_team_index;
 	real_point3d position;
 	real height;
 	real_vector3d translational_velocity;

@@ -447,11 +447,11 @@ void objects_dispose_from_old_structure_bsp(void)
 void objects_update(void)
 {
 	bool only_update_players = TEST_FLAG(game_time_get(), 0) && game_players_are_double_speed();
-	object_header_datum *object_header;
-	short absolute_index;
 	unsigned long *old_cluster_bits;
 	unsigned long *cluster_bits;
 	short cluster_count;
+	short absolute_index;
+	object_header_datum *object_header;
 
 	profile_attribute_enter_private(_profile_system_game, _profile_game_subsystem_object_update);
 	profile_enter(objects_update_section);
@@ -467,8 +467,8 @@ void objects_update(void)
 
 	if (csmemcmp(old_cluster_bits, cluster_bits, BIT_VECTOR_SIZE_IN_LONGS(cluster_count) * sizeof(unsigned long)))
 	{
-		object_header_datum *object_header;
 		short absolute_index;
+		object_header_datum *object_header;
 
 		for (absolute_index = 0, object_header = (object_header_datum *)object_header_data->data; absolute_index < object_header_data->count; absolute_index++, object_header++)
 		{
@@ -667,7 +667,8 @@ void object_translate(long object_index, real_point3d const *new_position, locat
 
 void object_placement_data_new(object_placement_data *data, long definition_index, long owner_object_index)
 {
-	object_datum *owner_object;
+	object_datum *object;
+	long change_color_index;
 
 	csmemset(data, 0, sizeof(*data));
 
@@ -677,12 +678,12 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
 	data->forward = *global_forward3d;
 	data->up = *global_up3d;
 
-	owner_object = object_try_and_get(owner_object_index);
-	if (owner_object)
+	object = object_try_and_get(owner_object_index);
+	if (object)
 	{
 		data->owner_object_index = owner_object_index;
-		data->owner_player_index = owner_object->object.owner_player_index;
-		data->owner_team_index = owner_object->object.owner_team_index;
+		data->owner_player_index = object->object.owner_player_index;
+		data->owner_team_index = object->object.owner_team_index;
 	}
 	else
 	{
@@ -691,7 +692,7 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
 		data->owner_team_index = NONE;
 	}
 
-	for (long change_color_index = 0; change_color_index < NUMBER_OF_OBJECT_CHANGE_COLORS; change_color_index++)
+	for (change_color_index = 0; change_color_index < NUMBER_OF_OBJECT_CHANGE_COLORS; change_color_index++)
 	{
 		data->change_colors[change_color_index] = *global_real_rgb_white;
 	}

@@ -244,6 +244,32 @@ void dump_scenario_tags(void);
 void dump_group_memory(void);
 void dump_block_memory(void);
 
+static e_shared_resource_database_type scenario_type_get_shared_type(e_scenario_type scenario_type);
+static void build_cache_file_log_open(void);
+static bool __cdecl tag_group_sort_proc(void const *a, void const *b, void const *context);
+static bool shared_resource_database_read(e_shared_resource_database_type database_type, s_cache_file_header *header);
+static bool shared_resource_database_write(e_shared_resource_database_type database_type, s_cache_file_header const *header);
+static bool scenario_uses_shared_resource_database(e_shared_resource_database_type database_type);
+static bool build_cache_file_begin_sharing(s_cache_file_header *header);
+static bool build_cache_file_end_sharing(s_cache_file_header const *header);
+static bool build_cache_file_process_all_structure_bsps(void);
+static bool build_cache_file_add_string_ids(s_cache_file_header *header, char *scratch);
+static bool build_cache_file_add_debug_tag_names(s_cache_file_header *header, char *scratch);
+static unsigned long build_cache_file_stream_structure_bsp(s_cache_file_structure_bsp_header *header, scenario_structure_bsp_reference const *reference, bool for_cache_file, unsigned long virtual_base_address);
+static bool build_cache_file_add_structure_bsps(void *scratch, long tags_header_size, long *out_maximum_structure_bsp_size);
+static bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long *in_out_tags_header_size, long maximum_structure_bsp_size);
+static bool build_cache_file_write_header_and_compress(s_cache_file_header *header);
+static e_add_resource_result build_cache_file_add_shared_resource(void *context, void const *data, long data_size, long *out_offset);
+static bool build_cache_file_add_animation_blocks(void);
+static void lightmap_group_attach_palettes(structure_lightmap_group *group, bitmap_group *bitmaps, long render_info_count, tag_block *render_infos);
+static void lightmap_bitmaps_attach_palettes(void);
+static void lightmap_bitmaps_detach_palettes(void);
+static void bitmap_apply_palette(bitmap_data *bitmap, unsigned long const *palette);
+static bool bitmap_write_low_detail_pixels(bitmap_data *bitmap, void *buffer);
+static void verify_low_detail_formats(void);
+static bool build_cache_file_add_low_detail_bitmap_pixels(s_cache_file_header *header, void *scratch);
+static bool build_cache_file_add_bitmap_pixels(void *scratch);
+
 /* not written yet */
 bool verify_cache_file_block_sizes(void);
 bool postprocess_animation_data(char const *scenario_name);
@@ -328,6 +354,280 @@ static std::map<tag_data_definition const *, long> shared_tag_data;
 static std::map<tag_block_definition const *, s_block_memory> tag_block_memory;
 
 /* ---------- code */
+
+/* after a scenario that was loaded, but cannot be built */
+static void build_cache_file_dispose_map(void)
+{
+	if (game_get_active_structure_bsp_index() != NONE)
+	{
+		game_dispose_from_old_structure_bsp();
+	}
+
+	game_dispose_from_old_map();
+}
+
+/* Runs a step of the build, and reports its time and how large the file is now. */
+#define BUILD_CACHE_FILE_STEP(name, step) \
+	{ \
+		unsigned long start_time = system_milliseconds(); \
+		step; \
+		long file_size = build_cache_file_size(); \
+		build_cache_file_printf(name " %f seconds %d bytes\n", (system_milliseconds() - start_time) * 0.001, file_size); \
+		fflush(stdout); \
+	}
+
+bool build_cache_file(char const *scenario_name, long minor_version)
+{
+	unsigned long total_start_time = system_milliseconds();
+	char const *name = tag_name_strip_path(scenario_name);
+	void *scratch_allocation = debug_malloc(BUILD_CACHE_FILE_SCRATCH_SIZE + 31, 0, THIS_FILE, 476, NULL, NULL, NULL);
+	byte *scratch = (byte *)ALIGN_UP((unsigned long)scratch_allocation, 5);
+	void *geometry_scratch_allocation = debug_malloc(BUILD_CACHE_FILE_SCRATCH_SIZE + 31, 0, THIS_FILE, 479, NULL, NULL, NULL);
+	byte *geometry_scratch = (byte *)ALIGN_UP((unsigned long)geometry_scratch_allocation, 5);
+	bool success;
+
+	match_assert(THIS_FILE, 482, !IsBadWritePtr(scratch, BUILD_CACHE_FILE_SCRATCH_SIZE));
+	match_assert(THIS_FILE, 483, !IsBadWritePtr(geometry_scratch, BUILD_CACHE_FILE_SCRATCH_SIZE));
+	match_assert(THIS_FILE, 484, scratch && geometry_scratch);
+	match_assert(THIS_FILE, 485, !((unsigned long)scratch&31));
+	match_assert(THIS_FILE, 486, !((unsigned long)geometry_scratch&31));
+
+	g_cache_file_build_in_progress = true;
+	runtime_platform_set_building_for_cache_file(true);
+	error_specificy_subfolder(name);
+	build_cache_file_log_open();
+	build_cache_file_printf("starting to build cache file language= %s minor version= %d\n", get_language_display_name(runtime_platform_get_language()), minor_version);
+	_mkdir("maps");
+
+	BUILD_CACHE_FILE_STEP("verify_cache_file_block_sizes", success = verify_cache_file_block_sizes());
+
+	if (success)
+	{
+		e_runtime_platform_type old_platform_type;
+		geometry_vertex_buffer_interface const *old_vertex_buffer_interface;
+		game_options options;
+
+		csmemset(tag_memory_instances, 0, sizeof(tag_memory_instances));
+		old_platform_type = set_runtime_platform_type(_runtime_platform_xbox);
+		old_vertex_buffer_interface = geometry_vertex_buffer_interface_set(&cache_file_vertex_buffer_interface);
+		game_options_new(&options);
+		options.game_mode = _game_mode_editor;
+		csstrnzcpy(options.scenario_path, scenario_name, sizeof(options.scenario_path));
+
+		BUILD_CACHE_FILE_STEP("scenario_load", success = main_game_load_map(&options));
+
+		if (success)
+		{
+			BUILD_CACHE_FILE_STEP("game_initialize_for_new_map", game_initialize_for_new_map(&options));
+			BUILD_CACHE_FILE_STEP("game_create_objects", game_create_objects());
+			BUILD_CACHE_FILE_STEP("build_cache_file_process_all_structure_bsps", success = build_cache_file_process_all_structure_bsps());
+
+			if (success)
+			{
+				BUILD_CACHE_FILE_STEP("hs_scenario_postprocess", success = hs_scenario_postprocess(true));
+
+				if (success)
+				{
+					s_cache_file_header header;
+					long tags_header_size;
+					long maximum_structure_bsp_size;
+
+					BUILD_CACHE_FILE_STEP("game_dispose_from_old_structure_bsp", game_dispose_from_old_structure_bsp());
+					BUILD_CACHE_FILE_STEP("game_dispose_from_old_map", game_dispose_from_old_map());
+					BUILD_CACHE_FILE_STEP("build_cache_file_cull_tags", success = build_cache_file_cull_tags());
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("postprocess_animation_data", success = postprocess_animation_data(name));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_object_predicted_resources", success = build_object_predicted_resources());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_shader_predicted_resources", success = build_shader_predicted_resources());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_first_person_weapon_predicted_resources", success = build_first_person_weapon_predicted_resources());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_scenario_predicted_resources", success = build_scenario_predicted_resources());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_strip_debug_geometry", success = build_cache_file_strip_debug_geometry());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_simulation_definition_table", build_simulation_definition_table());
+						BUILD_CACHE_FILE_STEP("scenario_write_patch_file", success = scenario_write_patch_file_for_global_scenario());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_prepare_sound_gestalt", success = cache_file_sound_definitions_create_gestalt());
+					}
+
+					if (success)
+					{
+						csmemset(&header, 0, sizeof(header));
+						header.name.set(name);
+						header.scenario_type = global_scenario_get()->type;
+						header.header_signature = 'head';
+						header.version = k_cache_file_version;
+						header.footer_signature = 'foot';
+						header.language = runtime_platform_get_language();
+						header.tag_path.set(scenario_name);
+						header.minor_version_number = minor_version;
+						get_current_file_time(&header.creation_date);
+						header.build_number.set(BUILD_STRING);
+
+						BUILD_CACHE_FILE_STEP("build_cache_file_begin_sharing", success = build_cache_file_begin_sharing(&header));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_begin", success = build_cache_file_begin(name));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tags_header_size, 0));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_sound_samples", success = build_cache_file_add_sound_samples(scratch));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_sound_gestalt", success = cache_file_sound_definitions_build_gestalt());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_geometry_blocks", success = build_cache_file_add_geometry_blocks(scratch));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_animation_blocks", success = build_cache_file_add_animation_blocks());
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tags_header_size, &maximum_structure_bsp_size));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_string_ids", success = build_cache_file_add_string_ids(&header, (char *)scratch));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_debug_tag_names", success = build_cache_file_add_debug_tag_names(&header, (char *)scratch));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("language_packing",
+							success = c_language_packer::pack_languages();
+
+							if (success)
+							{
+								c_language_packer::write_language_packs();
+							});
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_low_detail_bitmap_pixels", success = build_cache_file_add_low_detail_bitmap_pixels(&header, scratch));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_bitmap_pixels", success = build_cache_file_add_bitmap_pixels(scratch));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tags_header_size, maximum_structure_bsp_size));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_end_sharing", success = build_cache_file_end_sharing(&header));
+					}
+
+					if (success)
+					{
+						BUILD_CACHE_FILE_STEP("build_cache_file_write_header_and_compress", success = build_cache_file_write_header_and_compress(&header));
+					}
+
+					if (success)
+					{
+						build_cache_file_printf("successfully built cache file.\n");
+						build_cache_file_printf("total time %f\n", (system_milliseconds() - total_start_time) * 0.001);
+					}
+
+					dump_block_memory();
+					dump_tag_memory(tag_memory_instances);
+					dump_group_memory();
+					dump_sound_memory();
+					dump_scenario_tags();
+					tag_memory_groups.resize(0);
+
+					if (!success)
+					{
+						build_cache_file_cancel();
+						error(_error_log, "### FAILED TO BUILD CACHE FILE.\n");
+					}
+				}
+				else
+				{
+					error(_error_category_design, _error_log, "### FAILED TO COMPILE SCRIPTS FOR SCENARIO.\n");
+					build_cache_file_dispose_map();
+				}
+			}
+			else
+			{
+				error(_error_category_environment, _error_log, "### FAILED TO LOAD SCENARIO BSPS.\n");
+				build_cache_file_dispose_map();
+			}
+		}
+		else
+		{
+			error(_error_log, "### FAILED TO LOAD SCENARIO.\n");
+		}
+
+		file_close(&log_file);
+		log_file_open = false;
+		scenario_unload();
+		geometry_vertex_buffer_interface_set(old_vertex_buffer_interface);
+		set_runtime_platform_type(old_platform_type);
+	}
+	else
+	{
+		error(_error_log, "### FAILED TO VALIDATE CACHE FILE TAG BLOCK SIZES.\n");
+	}
+
+	debug_free(geometry_scratch_allocation, THIS_FILE, 778);
+	debug_free(scratch_allocation, THIS_FILE, 779);
+	g_cache_file_build_in_progress = false;
+
+	return success;
+}
 
 bool build_cache_file_cull_tags(void)
 {
@@ -2584,280 +2884,6 @@ void c_language_packer::write_language_packs(void)
 			m_language_packs[language] = NULL;
 		}
 	}
-}
-
-/* after a scenario that was loaded, but cannot be built */
-static void build_cache_file_dispose_map(void)
-{
-	if (game_get_active_structure_bsp_index() != NONE)
-	{
-		game_dispose_from_old_structure_bsp();
-	}
-
-	game_dispose_from_old_map();
-}
-
-/* Runs a step of the build, and reports its time and how large the file is now. */
-#define BUILD_CACHE_FILE_STEP(name, step) \
-	{ \
-		unsigned long start_time = system_milliseconds(); \
-		step; \
-		long file_size = build_cache_file_size(); \
-		build_cache_file_printf(name " %f seconds %d bytes\n", (system_milliseconds() - start_time) * 0.001, file_size); \
-		fflush(stdout); \
-	}
-
-bool build_cache_file(char const *scenario_name, long minor_version)
-{
-	unsigned long total_start_time = system_milliseconds();
-	char const *name = tag_name_strip_path(scenario_name);
-	void *scratch_allocation = debug_malloc(BUILD_CACHE_FILE_SCRATCH_SIZE + 31, 0, THIS_FILE, 476, NULL, NULL, NULL);
-	byte *scratch = (byte *)ALIGN_UP((unsigned long)scratch_allocation, 5);
-	void *geometry_scratch_allocation = debug_malloc(BUILD_CACHE_FILE_SCRATCH_SIZE + 31, 0, THIS_FILE, 479, NULL, NULL, NULL);
-	byte *geometry_scratch = (byte *)ALIGN_UP((unsigned long)geometry_scratch_allocation, 5);
-	bool success;
-
-	match_assert(THIS_FILE, 482, !IsBadWritePtr(scratch, BUILD_CACHE_FILE_SCRATCH_SIZE));
-	match_assert(THIS_FILE, 483, !IsBadWritePtr(geometry_scratch, BUILD_CACHE_FILE_SCRATCH_SIZE));
-	match_assert(THIS_FILE, 484, scratch && geometry_scratch);
-	match_assert(THIS_FILE, 485, !((unsigned long)scratch&31));
-	match_assert(THIS_FILE, 486, !((unsigned long)geometry_scratch&31));
-
-	g_cache_file_build_in_progress = true;
-	runtime_platform_set_building_for_cache_file(true);
-	error_specificy_subfolder(name);
-	build_cache_file_log_open();
-	build_cache_file_printf("starting to build cache file language= %s minor version= %d\n", get_language_display_name(runtime_platform_get_language()), minor_version);
-	_mkdir("maps");
-
-	BUILD_CACHE_FILE_STEP("verify_cache_file_block_sizes", success = verify_cache_file_block_sizes());
-
-	if (success)
-	{
-		e_runtime_platform_type old_platform_type;
-		geometry_vertex_buffer_interface const *old_vertex_buffer_interface;
-		game_options options;
-
-		csmemset(tag_memory_instances, 0, sizeof(tag_memory_instances));
-		old_platform_type = set_runtime_platform_type(_runtime_platform_xbox);
-		old_vertex_buffer_interface = geometry_vertex_buffer_interface_set(&cache_file_vertex_buffer_interface);
-		game_options_new(&options);
-		options.game_mode = _game_mode_editor;
-		csstrnzcpy(options.scenario_path, scenario_name, sizeof(options.scenario_path));
-
-		BUILD_CACHE_FILE_STEP("scenario_load", success = main_game_load_map(&options));
-
-		if (success)
-		{
-			BUILD_CACHE_FILE_STEP("game_initialize_for_new_map", game_initialize_for_new_map(&options));
-			BUILD_CACHE_FILE_STEP("game_create_objects", game_create_objects());
-			BUILD_CACHE_FILE_STEP("build_cache_file_process_all_structure_bsps", success = build_cache_file_process_all_structure_bsps());
-
-			if (success)
-			{
-				BUILD_CACHE_FILE_STEP("hs_scenario_postprocess", success = hs_scenario_postprocess(true));
-
-				if (success)
-				{
-					s_cache_file_header header;
-					long tags_header_size;
-					long maximum_structure_bsp_size;
-
-					BUILD_CACHE_FILE_STEP("game_dispose_from_old_structure_bsp", game_dispose_from_old_structure_bsp());
-					BUILD_CACHE_FILE_STEP("game_dispose_from_old_map", game_dispose_from_old_map());
-					BUILD_CACHE_FILE_STEP("build_cache_file_cull_tags", success = build_cache_file_cull_tags());
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("postprocess_animation_data", success = postprocess_animation_data(name));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_object_predicted_resources", success = build_object_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_shader_predicted_resources", success = build_shader_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_first_person_weapon_predicted_resources", success = build_first_person_weapon_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_scenario_predicted_resources", success = build_scenario_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_strip_debug_geometry", success = build_cache_file_strip_debug_geometry());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_simulation_definition_table", build_simulation_definition_table());
-						BUILD_CACHE_FILE_STEP("scenario_write_patch_file", success = scenario_write_patch_file_for_global_scenario());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_prepare_sound_gestalt", success = cache_file_sound_definitions_create_gestalt());
-					}
-
-					if (success)
-					{
-						csmemset(&header, 0, sizeof(header));
-						header.name.set(name);
-						header.scenario_type = global_scenario_get()->type;
-						header.header_signature = 'head';
-						header.version = k_cache_file_version;
-						header.footer_signature = 'foot';
-						header.language = runtime_platform_get_language();
-						header.tag_path.set(scenario_name);
-						header.minor_version_number = minor_version;
-						get_current_file_time(&header.creation_date);
-						header.build_number.set(BUILD_STRING);
-
-						BUILD_CACHE_FILE_STEP("build_cache_file_begin_sharing", success = build_cache_file_begin_sharing(&header));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_begin", success = build_cache_file_begin(name));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tags_header_size, 0));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_sound_samples", success = build_cache_file_add_sound_samples(scratch));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_sound_gestalt", success = cache_file_sound_definitions_build_gestalt());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_geometry_blocks", success = build_cache_file_add_geometry_blocks(scratch));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_animation_blocks", success = build_cache_file_add_animation_blocks());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tags_header_size, &maximum_structure_bsp_size));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_string_ids", success = build_cache_file_add_string_ids(&header, (char *)scratch));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_debug_tag_names", success = build_cache_file_add_debug_tag_names(&header, (char *)scratch));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("language_packing",
-							success = c_language_packer::pack_languages();
-
-							if (success)
-							{
-								c_language_packer::write_language_packs();
-							});
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_low_detail_bitmap_pixels", success = build_cache_file_add_low_detail_bitmap_pixels(&header, scratch));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_bitmap_pixels", success = build_cache_file_add_bitmap_pixels(scratch));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tags_header_size, maximum_structure_bsp_size));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_end_sharing", success = build_cache_file_end_sharing(&header));
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_write_header_and_compress", success = build_cache_file_write_header_and_compress(&header));
-					}
-
-					if (success)
-					{
-						build_cache_file_printf("successfully built cache file.\n");
-						build_cache_file_printf("total time %f\n", (system_milliseconds() - total_start_time) * 0.001);
-					}
-
-					dump_block_memory();
-					dump_tag_memory(tag_memory_instances);
-					dump_group_memory();
-					dump_sound_memory();
-					dump_scenario_tags();
-					tag_memory_groups.resize(0);
-
-					if (!success)
-					{
-						build_cache_file_cancel();
-						error(_error_log, "### FAILED TO BUILD CACHE FILE.\n");
-					}
-				}
-				else
-				{
-					error(_error_category_design, _error_log, "### FAILED TO COMPILE SCRIPTS FOR SCENARIO.\n");
-					build_cache_file_dispose_map();
-				}
-			}
-			else
-			{
-				error(_error_category_environment, _error_log, "### FAILED TO LOAD SCENARIO BSPS.\n");
-				build_cache_file_dispose_map();
-			}
-		}
-		else
-		{
-			error(_error_log, "### FAILED TO LOAD SCENARIO.\n");
-		}
-
-		file_close(&log_file);
-		log_file_open = false;
-		scenario_unload();
-		geometry_vertex_buffer_interface_set(old_vertex_buffer_interface);
-		set_runtime_platform_type(old_platform_type);
-	}
-	else
-	{
-		error(_error_log, "### FAILED TO VALIDATE CACHE FILE TAG BLOCK SIZES.\n");
-	}
-
-	debug_free(geometry_scratch_allocation, THIS_FILE, 778);
-	debug_free(scratch_allocation, THIS_FILE, 779);
-	g_cache_file_build_in_progress = false;
-
-	return success;
 }
 
 void build_cache_file_for_scenario(char **arguments)

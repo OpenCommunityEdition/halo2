@@ -9,6 +9,7 @@
 #include "creatures/creature_definitions.h"
 #include "creatures/creatures.h"
 #include "math/real_math.h"
+#include "memory/byte_swapping.h"
 #include "models/model_definitions.h"
 #include "objects/object_definitions.h"
 #include "objects/objects.h"
@@ -298,7 +299,7 @@ void __cdecl havok_calculate_mass_scales(hkRigidBody const *rigid_body_a, hkRigi
 		real ratio = mass_a / mass_b;
 		if (ratio > 0.001f)
 		{
-			if (k_havok_maximum_mass_scale_inverse > ratio)
+			if (ratio < k_havok_maximum_mass_scale_inverse)
 			{
 				*mass_scale_a = ratio / k_havok_maximum_mass_scale_inverse;
 				*mass_scale_b = 1.0f;
@@ -1284,3 +1285,45 @@ hkMoppCode *mopp_code_data_get_mopp_code(tag_data *data, long offset)
 
 	return mopp_code;
 }
+
+#ifdef TAG_BUILD
+void mopp_code_data_release_references(tag_data *data, long offset)
+{
+	hkMoppCode *mopp_code = mopp_code_data_get_mopp_code(data, offset);
+
+	while (mopp_code->getReferenceCount() > 1)
+	{
+		mopp_code->removeReference();
+	}
+}
+
+long mopp_code_data_add_mopp_code(tag_data *data, hkMoppCode const *mopp_code)
+{
+	long offset = data->size;
+	long size = mopp_code->getSize();
+
+	if (!tag_data_resize(data, offset + ((size + 15) & ~15)))
+	{
+		return NONE;
+	}
+
+	csmemcpy(tag_data_get_pointer(data, offset, size), mopp_code, size);
+
+	return offset;
+}
+
+void mopp_code_data_byte_swap(void *block_element, void *address, long size)
+{
+	long offset;
+
+	for (offset = 0; offset < size; )
+	{
+		hkMoppCode *mopp_code = (hkMoppCode *)((char *)address + offset);
+
+		byte_swap_memory(mopp_code, 12, _4byte);
+		offset += (mopp_code->getSize() + 15) & ~15;
+	}
+
+	match_assert(THIS_FILE, 1574, offset==size);
+}
+#endif

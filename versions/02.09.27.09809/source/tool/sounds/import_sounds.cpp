@@ -196,7 +196,7 @@ static s_import_sound_globals import_sound_globals =
 	NONE
 };
 
-static char const *wma_extension = "wma";
+static char const *const wma_extension = "wma";
 
 /* ---------- code */
 
@@ -282,6 +282,9 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 				break;
 			}
 			case _sound_import_single_layer:
+				import_sound_globals.gain_db = DEFAULT_SOUND_GAIN_DB;
+				import_sound_from_directory(reference, NONE, 0);
+				break;
 			case _sound_import_multi_layer:
 				import_sound_globals.gain_db = DEFAULT_SOUND_GAIN_DB;
 				import_sound_from_directory(reference, NONE, 0);

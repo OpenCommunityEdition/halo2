@@ -57,7 +57,7 @@ is the same compiler `bootstrap.py` downloads, but on Windows the download lacks
 
 ## IDA
 
-`tools/ida_import.py` names an IDA 9 database from the map:
+`tools/ida_import.py` names an IDA 9 database of any of the executables from its map:
 
 ```shell
 idat -A -S"tools/ida_import.py" orig/<build>/halo2symbols.xbe
@@ -70,3 +70,6 @@ This takes several minutes. IDA is only for reading code; the build does not nee
 Copy `halo2symbols.xbe` and `halo2symbols.map` of build `02.05.03.1968` with
 `python bootstrap.py --orig "path/to/the/prototype"`, or put them in `orig/halo2_xbox_02.05.03.1968_May_3_2003_symbols`. `bootstrap.py`
 downloads the compiler, Visual C++ 7.0.
+
+The Windows programs of that day are versions of their own: `tool.exe`, `guerilla.exe`, `blam.exe` and `sapien.exe`, each with its map
+(`tooldebug.map` and so on). The same command copies those that are in the folder. See [windows_programs.md](windows_programs.md).

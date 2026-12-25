@@ -1,0 +1,1 @@
+# Names the linker map lacks: `name = 0xADDRESS object.obj [size:0xN]`. See docs/matching.md.

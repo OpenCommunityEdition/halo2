@@ -406,8 +406,9 @@ def generate(chosen):
               f"build progress: progress {' '.join(reports)} | tools/progress.py", "",
               f"build readme: progress {' '.join(reports)} | tools/progress.py", "  args = --readme README.md", "",
               "default all", ""]
+    listed = "".join((Path("config") / folder / "objects.json").read_text(encoding="utf-8") for folder in versions().values())
     for path in sorted(p.as_posix() for ext in ("*.c", "*.cpp") for p in Path("versions").glob(f"*/source/**/{ext}")):
-        if path not in known:
+        if f'"{path}"' not in listed:  # also not of a version whose original files are missing here
             print(f"WARNING: {path} is in no objects.json, so it is not built")
     write_objdiff(Path("."), all_units, categories)
     Path("build.ninja").write_text("\n".join(ninja), encoding="utf-8")

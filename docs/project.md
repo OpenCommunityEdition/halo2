@@ -10,7 +10,7 @@
 | `config/<build>/symbol_mappings.json` | `{unit: {target symbol: our symbol}}`, for names that cannot match |
 | `versions/02.09.15.09656/source` | decompiled source of Sep 15, the same for the symbols and the profile version |
 | `versions/02.09.27.09809/source` | decompiled source of Sep 27 |
-| `versions/02.05.03.1968/source` | decompiled source of May 3 2003: see [below](#the-prototype-of-may-2003) |
+| `versions/02.05.03.1968/source` | decompiled source of May 3 2003, for the game and the Windows programs: see [below](#the-prototype-of-may-2003) |
 | `versions/<build>/external_libraries` | link to `external_libraries`, made by `bootstrap.py`, so that `__FILE__` in the Havok headers is the same as in the original |
 | `external_libraries/havok2` | your copy of the Havok 2.3.0 SDK (ignored by git) |
 | `external_libraries/xdk` | your copy of the Xbox SDK 5849 (ignored by git) |

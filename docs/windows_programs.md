@@ -1,0 +1,68 @@
+# guerilla.exe, blam.exe and sapien.exe
+
+The prototype of May 3 2003 came with Windows programs. `tool.exe` is being finished; these three are **set up and open to work on**: they are
+split into objects, the source they share with the game and tool is built and compared, and everything else is still to be written.
+
+| Version | Program | Code that matches | Objects | with source | Its own objects |
+|---|---|--:|--:|--:|---|
+| `guerilla` | the tag editor | 73.3% | 712 | 547 | 148 to write, in `guerilla/`, with MFC and ATL |
+| `blam` | the game for Windows | 92.1% | 563 | 561 | nothing to write |
+| `sapien` | the level editor | 74.7% | 698 | 556 | 127 to write, most in `sapien/`, with WTL and ATL |
+
+All three link `blamlibWin32Tag_Debug`, the same library as `tool.exe`, so most of its functions match already. The numbers are of
+December 25 2026, before any work on them; `ninja progress` shows the present ones. They are built from the same folder,
+`versions/02.05.03.1968/source`.
+
+## Setting up
+
+You need the files of the prototype of May 3 2003, build `02.05.03.1968`, in one folder: `guerilla.exe` and `guerilladebug.map`, `blam.exe`
+and `blamdebug.map`, `sapien.exe` and `sapiendebug.map`. With `tool.exe`, `tooldebug.map`, `halo2symbols.xbe` and `halo2symbols.map` from there
+you can also check that shared files keep matching **tool** and **may03**.
+
+```shell
+python -m pip install -r requirements.txt
+python bootstrap.py --orig "path/to/the/prototype"
+ninja guerilla    # or blam, sapien
+```
+
+Programs whose files are not in that folder are left out. The Havok SDK is needed for the files that use it: see [setup.md](setup.md). The
+compiler is Visual C++ 7.0, which `bootstrap.py` downloads with its Windows and DirectX headers.
+
+**MFC and ATL are missing.** The compiler package does not have the MFC 7.0 and ATL 7.0 headers that guerilla's own files need
+(`VC7\ATLMFC\INCLUDE` of Visual Studio .NET 2002), and ATL for sapien's. They are Microsoft's: use your own copy, keep it out of the
+repository, for example in `external_libraries`, and add its folder to the `flags` of `game_executable` in the version's `config.json`. The
+headers of 7.1 are a different version. sapien also uses WTL, as it was in early 2003.
+
+## Working on a file
+
+Take a file from `config/<version>/objects.json` that does not exist yet, or one that does not match:
+
+```shell
+python tools/match.py -v guerilla memory/data.cpp                    # the functions of a file that do not match
+python tools/match.py -v guerilla memory/data.cpp data_new           # how one differs
+python tools/match.py -v guerilla -u guerilla/tag_view.cpp --asm x   # the original's code of functions with x in their name
+python tools/name_statics.py -v guerilla guerilla/tag_view.cpp       # name its static variables in symbols.txt
+```
+
+Run `python bootstrap.py` after adding a file. `tools/ida_import.py` names an IDA database of any of the programs from its map. The
+[matching guide](matching.md) explains how the compiler behaves; the notes on optimized code and on `tool.exe` apply here.
+
+- **Look at tool first.** A function of `blamlib` that differs here but matches in **tool** usually differs in the name of a static variable or
+  of a function the linker merged, not in its code.
+- **Shared files belong to several programs.** After a change run `match.py` with `-v tool` and `-v may03` as well.
+- **The maps list static functions**, but not static variables: those go into `config/<version>/symbols.txt`.
+- **Functions that only one program has** are missing in the files of the others because their linkers dropped them. Add them to the shared
+  file in the order of their addresses.
+
+## What is not certain yet
+
+- **Folders.** Paths come from the assertions, from tool and from the game. No assertion names the source file of most of the programs' own objects:
+  `guerilla/` and `sapien/` are guesses for them, and so is `guerilla/` for the four files that both editors have (`structured_resource`,
+  `structured_resource_windows`, `tag_information`, which an assertion confirms, and `tag_utilities`). Move them when you know better.
+- **Flags** of the programs' own objects: they are set to those of tool's. MFC projects often have more, such as `/D_WINDOWS` or `/D_MBCS`.
+- **Other people's code.** By their names, `GridCtrl`, `GridCell*`, `InPlace*` and `TitleTip` look like Chris Maunder's MFC Grid Control,
+  and `PropTree*`, `CoolDialogBar` and `ProgressWnd` like published MFC classes, too. If so, take the published source and its license instead of
+  decompiling them, and list them in [project.md](project.md#third-party-code).
+- **zlib**: guerilla and sapien contain zlib 1.1.3, as its texts say. The files are listed under `versions/02.05.03.1968/source/zlib`, but only
+  the headers are there yet. Take the published 1.1.3; `versions/02.09.15.09656/source/zlib` has 1.1.4 with Bungie's changes of 2004.
+- **Libraries** such as MFC, ATL, Direct3D and Havok are not split and need no work.

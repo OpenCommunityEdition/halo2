@@ -30,7 +30,7 @@ public:
 	virtual unsigned long get_node_tag();
 	virtual void initialize_for_new_map();
 	virtual void dispose_from_old_map();
-	virtual void update_data(tag_field const *field, void const *address, void *data, bit_vector const &items);
+	virtual void update_data(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &items);
 	virtual long add_item();
 	virtual void set_selection(select_item_transaction const &transaction);
 	virtual void delete_selected_items(delete_item_transaction const &transaction);

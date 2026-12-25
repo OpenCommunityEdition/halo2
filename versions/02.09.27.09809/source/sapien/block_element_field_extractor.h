@@ -19,7 +19,8 @@ public:
 	virtual void *get_address();
 	virtual tag_block_interface *resolve_block_reference(tag_block_definition const *definition);
 	virtual tag_block_interface *get_tag_block();
-	virtual void update(tag_field const *field, void const *old_data, void *data, bit_vector const &selected_items);
+	virtual __int64 get_tag_offset();
+	virtual void update(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &selected_items);
 	virtual void initialize_for_new_map();
 	virtual void reset();
 	virtual void dispose_from_old_map();

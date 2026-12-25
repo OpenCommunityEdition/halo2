@@ -4,8 +4,8 @@
 
 /* ---------- prototypes */
 
-struct tag_block_definition;
+class tag_block_interface;
 
-bool editor_can_edit_block(long tag_index, tag_block_definition const *definition);
+bool editor_can_edit_block(long tag_index, tag_block_interface const *block_interface);
 
 #endif // __EDITOR_CAN_EDIT_H__

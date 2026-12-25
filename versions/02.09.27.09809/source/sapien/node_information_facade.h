@@ -9,6 +9,7 @@ class field_information_extractor;
 class selection_user_interface;
 class visual_node_info;
 
+class c_selection_updater;
 struct delete_item_transaction;
 struct select_item_transaction;
 struct tag_field;
@@ -32,7 +33,7 @@ public:
 	virtual unsigned long get_node_tag() = 0;
 	virtual void initialize_for_new_map() = 0;
 	virtual void dispose_from_old_map() = 0;
-	virtual void update_data(tag_field const *field, void const *address, void *data, bit_vector const &items) = 0;
+	virtual void update_data(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &items) = 0;
 	virtual long add_item() = 0;
 	virtual void set_selection(select_item_transaction const &transaction) = 0;
 	virtual void delete_selected_items(delete_item_transaction const &transaction) = 0;

@@ -128,17 +128,17 @@ void generic_node_information_facade::dispose_from_old_map()
 	get_user_interface();
 }
 
-void generic_node_information_facade::update_data(tag_field const *field, void const *address, void *data, bit_vector const &items)
+void generic_node_information_facade::update_data(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &items)
 {
 	if (get_field_extractor())
 	{
-		extractor->update(field, address, data, items);
+		extractor->update(field, address, updater, items);
 	}
 }
 
 long generic_node_information_facade::add_item()
 {
-	block_field_extractor *block_extractor = dynamic_cast<block_field_extractor *>(get_field_extractor());
+	block_field_extractor_base *block_extractor = dynamic_cast<block_field_extractor_base *>(get_field_extractor());
 
 	return block_extractor ? block_extractor->add_item() : NONE;
 }
@@ -153,7 +153,7 @@ void generic_node_information_facade::set_selection(select_item_transaction cons
 
 void generic_node_information_facade::delete_selected_items(delete_item_transaction const &transaction)
 {
-	block_field_extractor *block_extractor = dynamic_cast<block_field_extractor *>(get_field_extractor());
+	block_field_extractor_base *block_extractor = dynamic_cast<block_field_extractor_base *>(get_field_extractor());
 
 	if (block_extractor)
 	{
@@ -163,7 +163,7 @@ void generic_node_information_facade::delete_selected_items(delete_item_transact
 
 long generic_node_information_facade::get_count()
 {
-	block_field_extractor *block_extractor = dynamic_cast<block_field_extractor *>(get_field_extractor());
+	block_field_extractor_base *block_extractor = dynamic_cast<block_field_extractor_base *>(get_field_extractor());
 
 	return block_extractor ? block_extractor->get_count() : 1;
 }
@@ -195,7 +195,7 @@ bool generic_node_information_facade::should_enumerate_blocks()
 
 bool generic_node_information_facade::is_block()
 {
-	return dynamic_cast<block_field_extractor *>(get_field_extractor()) != NULL;
+	return dynamic_cast<block_field_extractor_base *>(get_field_extractor()) != NULL;
 }
 
 void generic_node_information_facade::add_helper(node_information_helper *helper)

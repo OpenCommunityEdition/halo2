@@ -12,13 +12,12 @@
 class root_tag_block_interface : public single_element_block_base
 {
 public:
-	root_tag_block_interface();
+	root_tag_block_interface(unsigned long group_tag);
 
 	void reset_tag_index(long in_tag_index);
 
 	virtual tag_block_definition const *get_definition() const;
 	virtual tag_field const *get_fields() const;
-	virtual void remove_block_references(tag_block *block, bit_vector const &elements);
 	virtual tag_block_interface *get_parent() const;
 
 	virtual tag_block_interface *get_root_block() const
@@ -31,11 +30,20 @@ public:
 		return tag_index;
 	}
 
+	virtual void remove_block_references(tag_block *block, bit_vector const &elements);
+	virtual bool reorder_block_references(tag_block *block, long const *old_index_to_new_index_map, long count);
+	virtual long get_element_index() const
+	{
+		return 0;
+	}
+
 protected:
 	virtual void *get_element_address_internal();
-	virtual void get_element_name_internal(char *buffer, long buffer_size) const;
+	virtual void get_element_name_internal(char *buffer, long buffer_size);
+	virtual void get_field_value_name_internal(tag_field const *field, long field_offset, char *buffer, long buffer_size);
 
 private:
+	unsigned long m_group_tag;
 	long tag_index;
 };
 

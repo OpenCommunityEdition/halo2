@@ -19,10 +19,12 @@ public:
 	virtual tag_block_definition const *get_definition() const;
 	virtual tag_field const *get_fields() const;
 	virtual tag_block_interface *get_parent() const;
+	virtual long get_element_index() const;
 
 protected:
 	virtual void *get_element_address_internal();
-	virtual void get_element_name_internal(char *buffer, long buffer_size) const;
+	virtual void get_element_name_internal(char *buffer, long buffer_size);
+	virtual void get_field_value_name_internal(tag_field const *field, long field_offset, char *buffer, long buffer_size);
 
 private:
 	tag_block_interface *parent_block_interface;

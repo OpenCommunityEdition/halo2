@@ -9,6 +9,7 @@ class tag_block_interface;
 struct tag_block_definition;
 struct tag_field;
 struct select_item_transaction;
+class c_selection_updater;
 
 /* ---------- types */
 
@@ -22,12 +23,15 @@ public:
 	virtual long get_tag_index() = 0;
 	virtual tag_field const *get_fields() = 0;
 	virtual void *get_address() = 0;
+	virtual bool can_display_field(tag_field const *field) = 0;
 	virtual bool can_display_field_data(tag_field const *field, void const *address, bit_vector const &selection) = 0;
 	virtual bool can_edit_field_data(tag_field const *field, void const *address, bit_vector const &selection) = 0;
 	virtual tag_block_interface *resolve_block_reference(tag_block_definition const *definition) = 0;
 	virtual tag_block_interface *get_tag_block() = 0;
+	/* where the element of the extractor begins in its tag, if every block had as many elements as its definition allows */
+	virtual __int64 get_tag_offset() = 0;
 	virtual void set_selection(select_item_transaction const &transaction) = 0;
-	virtual void update(tag_field const *field, void const *address, void *data, bit_vector const &selection) = 0;
+	virtual void update(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &selection) = 0;
 	virtual void initialize_for_new_map() = 0;
 	virtual void reset() = 0;
 	virtual void dispose_from_old_map() = 0;

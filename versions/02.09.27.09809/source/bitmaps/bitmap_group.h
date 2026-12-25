@@ -25,8 +25,11 @@ enum e_bitmap_group_usage
 	_bitmap_group_usage_height_map_a8l8,
 	_bitmap_group_usage_height_map_g8b8,
 	_bitmap_group_usage_height_map_g8b8_with_alpha,
-	k_bitmap_group_usage_count,
+	k_bitmap_group_usage_count
+#ifdef TAG_BUILD
+	,
 	NUMBER_OF_BITMAP_GROUP_USAGES = k_bitmap_group_usage_count
+#endif
 };
 
 enum e_bitmap_group_type
@@ -36,9 +39,14 @@ enum e_bitmap_group_type
 	_bitmap_group_type_cube_maps,
 	_bitmap_group_type_sprites,
 	_bitmap_group_type_interface_bitmaps,
-	k_bitmap_group_type_count,
+	k_bitmap_group_type_count
+#ifdef TAG_BUILD
+	,
 	NUMBER_OF_BITMAP_GROUP_TYPES = k_bitmap_group_type_count
+#endif
 };
+
+#ifdef TAG_BUILD
 
 enum
 {
@@ -111,6 +119,8 @@ enum
 	MAXIMUM_BITMAP_PIXELS_SIZE = 1024 * MEG
 };
 
+#endif // TAG_BUILD
+
 /* ---------- macros */
 
 #define bitmap_group_get(index) ((struct bitmap_group *)tag_get(BITMAP_GROUP_TAG, index))
@@ -163,7 +173,9 @@ struct bitmap_group
 /* ---------- forward declarations */
 
 struct bitmap_data;
+#ifdef TAG_BUILD
 struct tag_reference_definition;
+#endif
 
 /* ---------- prototypes */
 

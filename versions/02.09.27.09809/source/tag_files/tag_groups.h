@@ -613,6 +613,7 @@ void *tag_block_get_range_with_size(tag_block const *block, long index, long cou
 void tag_groups_initialize(void);
 void tag_groups_dispose(void);
 void tag_groups_dispose_from_old_map(void);
+void tag_groups_unload_all(void);
 void tag_groups_temporary_register(long count, tag_group const **groups);
 void tag_groups_dump_memory(void);
 unsigned long tag_groups_checksum(void);

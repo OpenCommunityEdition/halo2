@@ -73,4 +73,12 @@ struct s_scenario_spawn_data
 	tag_block scenario_initial_spawn_zones;       /* s_static_spawn_zone */
 };
 
+#ifdef TAG_BUILD
+
+/* ---------- prototypes */
+
+bool scenario_write_patch_file(long scenario_index);
+
+#endif // TAG_BUILD
+
 #endif // __SCENARIO_DEFINITIONS_H__

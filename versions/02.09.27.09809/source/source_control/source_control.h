@@ -52,6 +52,12 @@ bool source_control_read_file(char const *path, array_template<byte> *contents);
 
 bool source_control_get_latest_file(char const *path);
 bool source_control_checkout_file(char const *path);
+#ifdef TAG_BUILD
+/* the library of Source Depot is loaded at first use */
+void source_control_initialize(void);
+bool source_control_connect(bool connect);
+void source_control_dispose(void);
+#endif
 bool source_control_undo_checkout_file(char const *path);
 bool source_control_checkin_file(char const *path);
 bool source_control_update_file(char const *path);

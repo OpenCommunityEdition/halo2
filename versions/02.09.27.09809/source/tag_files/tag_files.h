@@ -58,6 +58,9 @@ bool tag_file_has_useless_padding(void);
 unsigned long group_name_to_group_tag(char const *group_name);
 char const *tag_files_get_root_directory_path(void);
 bool tag_file_get_file_reference(s_file_reference *reference, unsigned long group_tag, char const *name);
+#ifdef TAG_BUILD
+bool tag_file_set_writeable(unsigned long group_tag, char const *name, bool writeable);
+#endif
 bool tag_file_report_error(bool fatal, long *worst_error, long error);
 bool tag_file_read_only(unsigned long group_tag, char const *name);
 bool tag_file_has_old_string_ids(void);

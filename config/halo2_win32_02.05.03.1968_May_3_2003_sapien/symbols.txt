@@ -12583,6 +12583,8 @@ _k_full_circle = 0x0089ED28 cinema_tool_handler.obj size:0x4
 _k_half_circle = 0x0089ED2C cinema_tool_handler.obj size:0x4
 _k_quarter_circle = 0x0089ED30 cinema_tool_handler.obj size:0x4
 _k_eighth_circle = 0x0089ED34 cinema_tool_handler.obj size:0x4
+# multiselect_update_object.obj
+_selected_item_indices = 0x008A1378 multiselect_update_object.obj size:0x10
 
 # options_view.obj
 _k_2pi = 0x007126AC options_view.obj size:0x4

@@ -4,6 +4,8 @@
 #include "sapien/options_view.h"
 #include "math/real_math.h"
 
+#include "math/real_math.h"
+
 /* ---------- code */
 
 LRESULT COptionsView::OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)

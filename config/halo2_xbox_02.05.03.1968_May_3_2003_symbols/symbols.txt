@@ -4435,3 +4435,8 @@ _ai_clump_consider_object_section = 0x0080F138 clump.obj size:0x5F8
 
 # vehicles.obj
 ?non_linear_turning@@3MA = 0x007F8FC8 vehicles.obj size:0x8
+
+# render_objects.obj
+?lighting_storage@?1??object_get_cached_render_lighting@@YAPAUrender_lighting@@JM@Z@4U2@A = 0x00D9A158 render_objects.obj size:0x58
+?debug_inactive_objects@@3_NA = 0x00D9A130 render_objects.obj size:0x1
+?debug_objects@@3_NA = 0x00D9A131 render_objects.obj size:0x1

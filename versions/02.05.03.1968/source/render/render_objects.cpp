@@ -82,11 +82,10 @@ static void interpolate_vector(real_vector3d *current, real_vector3d *desired, r
 
 /* ---------- globals */
 
+static s_render_object_globals render_object_globals;
 s_data_array *cached_object_render_states;
 bool debug_inactive_objects;
 bool debug_objects;
-
-static s_render_object_globals render_object_globals;
 
 /* ---------- code */
 
@@ -170,14 +169,12 @@ static void render_build_submission_parameters_from_object(long object_index, s_
 {
 	object_datum const *object = object_get(object_index);
 	object_definition const *object_definition = object_definition_get(object->definition_index);
-	long function_index;
-	long change_color_index;
 
 	match_assert(THIS_FILE, 238, parameters);
 
 	parameters->function_value_count = (byte)MIN(object_definition->object.functions.count, k_maximum_rasterizer_model_function_values);
 
-	for (function_index = 0; function_index < parameters->function_value_count; function_index++)
+	for (long function_index = 0; function_index < parameters->function_value_count; function_index++)
 	{
 		object_function_definition const *function = TAG_BLOCK_GET_ELEMENT(&object_definition->object.functions, function_index, object_function_definition);
 
@@ -187,7 +184,7 @@ static void render_build_submission_parameters_from_object(long object_index, s_
 
 	parameters->change_color_count = (byte)MIN(object_definition->object.change_colors.count, k_maximum_rasterizer_model_change_colors);
 
-	for (change_color_index = 0; change_color_index < parameters->change_color_count; change_color_index++)
+	for (long change_color_index = 0; change_color_index < parameters->change_color_count; change_color_index++)
 	{
 		parameters->change_colors[change_color_index] = real_rgb_color_to_pixel32(&object->object.outgoing_change_colors[change_color_index]);
 	}
@@ -204,7 +201,7 @@ void render_build_submission_parameters_for_object(long object_index, unsigned l
 	parameters->object_index = object_index;
 	parameters->render_model_index = model_definition->render_model.index;
 	parameters->node_matrices = object_get_node_matrices(object_index);
-	parameters->region_permutation_indices = object->object.region_permutations;
+	parameters->region_permutation_indices = object->object.region_states;
 	parameters->rendered_model_storage = render_get_rendered_model_storage_from_object(object_index);
 
 	if (TEST_FLAG(flags, _render_submission_parameters_shader_inputs_bit))
@@ -297,7 +294,7 @@ bool render_object_should_be_lit(long object_index, light_definition const *ligh
 bool render_object_should_cast_shadow(long object_index, light_definition const *light_definition, long parent_object_index, long ultimate_parent_object_index)
 {
 	object_datum const *object = object_get(object_index);
-	bool should_cast_shadow = false;
+	bool is_shadow_casting = false;
 
 	match_assert(THIS_FILE, 400, light_definition);
 
@@ -316,10 +313,10 @@ bool render_object_should_cast_shadow(long object_index, light_definition const 
 	}
 	else
 	{
-		should_cast_shadow = true;
+		is_shadow_casting = true;
 	}
 
-	return should_cast_shadow;
+	return is_shadow_casting;
 }
 
 void render_objects_submit_visible_objects(void)
@@ -392,19 +389,19 @@ static void render_submit_lit_object(long object_index, bool lit, bool shadow, b
 	{
 		object_datum const *object = object_get(object_index);
 		bool first_person = object_index == render_object_globals.first_person_camera_object_index;
-		bool should_be_lit = lit && render_object_should_be_lit(
+		bool is_lit = lit && render_object_should_be_lit(
 			object_index,
 			render_object_globals.light_definition,
 			render_object_globals.light_parent_object_index,
 			render_object_globals.light_ultimate_parent_object_index,
 			&first_person);
-		bool should_cast_shadow = shadow && render_object_should_cast_shadow(
+		bool is_shadow_casting = shadow && render_object_should_cast_shadow(
 			object_index,
 			render_object_globals.light_definition,
 			render_object_globals.light_parent_object_index,
 			render_object_globals.light_ultimate_parent_object_index);
 
-		if (first_person && should_be_lit)
+		if (first_person && is_lit)
 		{
 			long model_index;
 
@@ -422,10 +419,10 @@ static void render_submit_lit_object(long object_index, bool lit, bool shadow, b
 				render_lod_submit_model(render_build_submission_parameters_for_first_person_model, model_index, flags);
 			}
 
-			should_be_lit = false;
+			is_lit = false;
 		}
 
-		if (should_be_lit || should_cast_shadow)
+		if (is_lit || is_shadow_casting)
 		{
 			object_definition const *object_definition = object_definition_get(object->definition_index);
 
@@ -434,10 +431,10 @@ static void render_submit_lit_object(long object_index, bool lit, bool shadow, b
 				s_model_definition const *model_definition = model_definition_get(object_definition->object.model.index);
 				unsigned long flags = 0;
 
-				if (should_cast_shadow && render_model_check_shadow_manifold(model_definition->render_model.index, object->object.region_permutations))
+				if (is_shadow_casting && render_model_check_shadow_manifold(model_definition->render_model.index, object->object.region_states))
 				{
 					SET_FLAG(flags, _render_lod_model_shadow_carmack_reverse_bit, shadow_carmack_reverse);
-					SET_FLAG(flags, _render_lod_model_shadow_only_bit, !should_be_lit);
+					SET_FLAG(flags, _render_lod_model_shadow_only_bit, !is_lit);
 				}
 				else
 				{
@@ -450,7 +447,7 @@ static void render_submit_lit_object(long object_index, bool lit, bool shadow, b
 				}
 			}
 
-			render_submit_lit_object(object->object.first_child_object_index, should_be_lit, should_cast_shadow, shadow_carmack_reverse);
+			render_submit_lit_object(object->object.first_child_object_index, is_lit, is_shadow_casting, shadow_carmack_reverse);
 		}
 
 		object_index = object->object.next_object_index;
@@ -469,15 +466,15 @@ render_lighting *object_get_cached_render_lighting(long object_index, real level
 {
 	static render_lighting lighting_storage;
 	render_lighting *lighting;
-	long cache_index;
+	long render_state_index;
 
 	match_assert(THIS_FILE, 722, object_index!=NONE);
 
-	cache_index = object_get_cached_render_state(object_index, level_of_detail_pixels);
+	render_state_index = object_get_cached_render_state(object_index, level_of_detail_pixels);
 
-	if (cache_index != NONE)
+	if (render_state_index != NONE)
 	{
-		lighting = &object_render_state_get(cache_index)->lighting;
+		lighting = &object_render_state_get(render_state_index)->lighting;
 	}
 	else
 	{
@@ -526,9 +523,8 @@ static long object_get_cached_render_state(long object_index, real level_of_deta
 		if (cache_index == NONE)
 		{
 			real best_entry_score = REAL_MIN;
-			long starting_datum_index;
 
-			for (starting_datum_index = data_next_index(cached_object_render_states, NONE);
+			for (long starting_datum_index = data_next_index(cached_object_render_states, NONE);
 				starting_datum_index != NONE;
 				starting_datum_index = data_next_index(cached_object_render_states, starting_datum_index))
 			{
@@ -615,8 +611,6 @@ static void object_render_state_refresh(long cache_index, long object_index, rea
 
 	if (dirty || refresh)
 	{
-		unsigned long flags;
-
 		if (!dirty && object_light_interpolate)
 		{
 			render_radiosity *current = &state->radiosity;
@@ -644,24 +638,26 @@ static void object_render_state_refresh(long cache_index, long object_index, rea
 			state->radiosity = state->desired_radiosity;
 		}
 
-		flags = 0;
-
-		if (state->object_index != NONE)
 		{
-			object_datum const *object = object_get(state->object_index);
+			unsigned long flags = 0;
 
-			if (TEST_FLAG(object->object.flags, _object_static_lighting_raycast_sideways_bit))
+			if (state->object_index != NONE)
 			{
-				SET_FLAG(flags, _distant_lighting_raycast_sideways_bit, true);
+				object_datum const *object = object_get(state->object_index);
+
+				if (TEST_FLAG(object->object.flags, _object_static_lighting_raycast_sideways_bit))
+				{
+					SET_FLAG(flags, _distant_lighting_raycast_sideways_bit, true);
+				}
+
+				if (TEST_FLAG(object_definition_get(object->definition_index)->object.flags, _object_artificially_bright_bit))
+				{
+					SET_FLAG(flags, _distant_lighting_artificially_bright_bit, true);
+				}
 			}
 
-			if (TEST_FLAG(object_definition_get(object->definition_index)->object.flags, _object_artificially_bright_bit))
-			{
-				SET_FLAG(flags, _distant_lighting_artificially_bright_bit, true);
-			}
+			build_distant_lights(flags, &state->radiosity, &state->lighting);
 		}
-
-		build_distant_lights(flags, &state->radiosity, &state->lighting);
 	}
 
 	state->render_scene_index = render_globals.scene_index;

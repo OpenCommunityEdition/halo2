@@ -142,8 +142,8 @@ bool intermediate_animation_actor__compress(char *name, long model_index, array_
 
 	if (success)
 	{
-	global_compressed_animation_count++;
-	global_compressed_frame_count += animation->animation->frame_count;
+		global_compressed_animation_count++;
+		global_compressed_frame_count += animation->animation->frame_count;
 	}
 
 	{

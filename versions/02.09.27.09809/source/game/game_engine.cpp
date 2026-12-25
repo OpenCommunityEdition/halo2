@@ -4979,6 +4979,18 @@ bool game_engine_team_is_enemy(short our_team, short other_team)
 	return enemy;
 }
 
+#ifdef TAG_BUILD
+void game_engine_handle_tag_changes(void)
+{
+	long multiplayer_globals_index = scenario_get_game_globals()->multiplayer_globals.index;
+
+	if (multiplayer_globals_index != NONE && tag_is_orphan(multiplayer_globals_index))
+	{
+		game_engine_build_spawn_zone_globals();
+	}
+}
+#endif
+
 void game_engine_multiplayer_weapon_register(long weapon_index, short multiplayer_weapon_identifier)
 {
 	if (current_game_engine())

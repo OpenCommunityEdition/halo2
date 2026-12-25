@@ -407,40 +407,38 @@ static void contrail_add_points(long contrail_index, short contrail_point_count,
 							point->time = 0.0f;
 							point->delta = 0.0f;
 							point->density = contrail->density;
+							real_vector3d direction;
+							real_vector3d object_velocity;
+
+							_random_vector_in_cone3d(get_global_local_random_seed_address(), THIS_FILE, 481, &marker->matrix.forward, 0.0f, cone_angle, &direction);
+							point->position = marker->matrix.position;
+							scenario_location_from_point(&point->location, &point->position);
+							object_get_velocities(contrail->object_index, &object_velocity, NULL);
+							point->velocity.i = velocity * direction.i + inherited_velocity_fraction * object_velocity.i;
+							point->velocity.j = velocity * direction.j + inherited_velocity_fraction * object_velocity.j;
+							point->velocity.k = velocity * direction.k + inherited_velocity_fraction * object_velocity.k;
+
+							if (instance_contrail_point_index < instance_contrail_point_count)
 							{
-								real_vector3d direction;
-								real_vector3d object_velocity;
+								real t = (real)instance_contrail_point_index / (real)instance_contrail_point_count;
+								real one_minus_t = 1.0f - t;
+								real_point3d interpolated_position;
 
-								_random_vector_in_cone3d(get_global_local_random_seed_address(), THIS_FILE, 481, &marker->matrix.forward, 0.0f, cone_angle, &direction);
-								point->position = marker->matrix.position;
-								scenario_location_from_point(&point->location, &point->position);
-								object_get_velocities(contrail->object_index, &object_velocity, NULL);
-								point->velocity.i = velocity * direction.i + inherited_velocity_fraction * object_velocity.i;
-								point->velocity.j = velocity * direction.j + inherited_velocity_fraction * object_velocity.j;
-								point->velocity.k = velocity * direction.k + inherited_velocity_fraction * object_velocity.k;
-
-								if (instance_contrail_point_index < instance_contrail_point_count)
-								{
-									real t = (real)instance_contrail_point_index / (real)instance_contrail_point_count;
-									real one_minus_t = 1.0f - t;
-									real_point3d interpolated_position;
-
-									match_assert_valid_real(THIS_FILE, 507, t);
-									point->density = t * point->density + one_minus_t * last_contrail_point->density;
-									interpolated_position.x = t * point->position.x + one_minus_t * last_contrail_point->position.x;
-									interpolated_position.y = t * point->position.y + one_minus_t * last_contrail_point->position.y;
-									interpolated_position.z = t * point->position.z + one_minus_t * last_contrail_point->position.z;
-									scenario_location_from_line(&point->location, &point->location, &point->position, &interpolated_position);
-									point->position = interpolated_position;
-									point->velocity.i = t * point->velocity.i + one_minus_t * last_contrail_point->velocity.i;
-									point->velocity.j = t * point->velocity.j + one_minus_t * last_contrail_point->velocity.j;
-									point->velocity.k = t * point->velocity.k + one_minus_t * last_contrail_point->velocity.k;
-								}
-
-								point->next_contrail_point_index = contrail->first_contrail_point_indices[instance_index];
-								contrail->contrail_point_counts[instance_index] += 1;
-								contrail->first_contrail_point_indices[instance_index] = contrail_point_index;
+								match_assert_valid_real(THIS_FILE, 507, t);
+								point->density = t * point->density + one_minus_t * last_contrail_point->density;
+								interpolated_position.x = t * point->position.x + one_minus_t * last_contrail_point->position.x;
+								interpolated_position.y = t * point->position.y + one_minus_t * last_contrail_point->position.y;
+								interpolated_position.z = t * point->position.z + one_minus_t * last_contrail_point->position.z;
+								scenario_location_from_line(&point->location, &point->location, &point->position, &interpolated_position);
+								point->position = interpolated_position;
+								point->velocity.i = t * point->velocity.i + one_minus_t * last_contrail_point->velocity.i;
+								point->velocity.j = t * point->velocity.j + one_minus_t * last_contrail_point->velocity.j;
+								point->velocity.k = t * point->velocity.k + one_minus_t * last_contrail_point->velocity.k;
 							}
+
+							point->next_contrail_point_index = contrail->first_contrail_point_indices[instance_index];
+							contrail->contrail_point_counts[instance_index] += 1;
+							contrail->first_contrail_point_indices[instance_index] = contrail_point_index;
 						}
 					}
 				}

@@ -907,15 +907,15 @@ void c_texture_atlas::find_neighbor_fragments(s_get_pixel_color_data *data)
 		}
 	}
 
-	for (index = fragment_count; index < helpers.size(); index++)
+	for (long pending_helper_index = fragment_count; pending_helper_index < helpers.size(); pending_helper_index++)
 	{
 		long helper_count = helpers.size();
-		c_texture_chart_triangle_fragment const *fragment = &data->fragments[helpers[index].fragment_index];
+		c_texture_chart_triangle_fragment const *fragment = &data->fragments[helpers[pending_helper_index].fragment_index];
 		long triangle_index = fragment->m_parameterized_triangle_index;
-		long adjascent_triangle_index = helpers[index].parameterized_triangle_index;
 		long intermediate_triangle_index = m_parameterized_geometry->m_triangles[triangle_index].m_intermediate_triangle_index;
-		long adjascent_intermediate_triangle_index = m_parameterized_geometry->m_triangles[adjascent_triangle_index].m_intermediate_triangle_index;
 		c_lightmap_intermediate_triangle const *intermediate_triangle = &intermediate_geometry->m_triangles[intermediate_triangle_index];
+		long adjascent_triangle_index = helpers[pending_helper_index].parameterized_triangle_index;
+		long adjascent_intermediate_triangle_index = m_parameterized_geometry->m_triangles[adjascent_triangle_index].m_intermediate_triangle_index;
 		c_lightmap_intermediate_triangle const *adjascent_intermediate_triangle = &intermediate_geometry->m_triangles[adjascent_intermediate_triangle_index];
 
 		if (adjascent_intermediate_triangle->m_valid)
@@ -940,7 +940,9 @@ void c_texture_atlas::find_neighbor_fragments(s_get_pixel_color_data *data)
 
 					match_assert(THIS_FILE, 692, edge_designator!=NONE);
 
-					if (intermediate_geometry->other_triangle_index_from_edge(TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator), this_triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator)) == other_triangle_index)
+					long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
+
+					if (intermediate_geometry->other_triangle_index_from_edge(edge_index, this_triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator)) == other_triangle_index)
 					{
 						*result = side_index;
 						break;

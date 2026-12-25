@@ -74,13 +74,14 @@ struct
 
 /* ---------- private code */
 
+inline real square(real x)
+{
+	return x * x;
+}
+
 inline real distance_squared(real_point3d const *a, real_point3d const *b)
 {
-	real dx = a->x - b->x;
-	real dy = a->y - b->y;
-	real dz = a->z - b->z;
-
-	return dx * dx + dy * dy + dz * dz;
+	return square(a->x - b->x) + square(a->y - b->y) + square(a->z - b->z);
 }
 
 static real get_distance_to_photon_plane(real_point3d const *point, s_photon const *photon)
@@ -612,7 +613,9 @@ static real estimate_area(long photon_count, real_point3d const *point, s_found_
 
 	for (long photon_index = 0; photon_index < photon_count; photon_index++)
 	{
-		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared(point, &found_photons[photon_index].photon->position));
+		real_point3d const *position = &found_photons[photon_index].photon->position;
+
+		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared(point, position));
 	}
 
 	return maximum_distance_squared * _pi;

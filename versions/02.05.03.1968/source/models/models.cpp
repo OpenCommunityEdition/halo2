@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/profile.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"

@@ -53,22 +53,8 @@ struct style_definition
 	short status_decay_option;
 	byte unknown22[0x2];
 	short attitude;
-	byte unknown26[0x2];
-	char engage_attitude;
-	char evasion_attitude;
-	char cover_attitude;
-	char search_attitude;
-	char presearch_attitude;
-	char retreat_attitude;
-	char charge_attitude;
-	char ready_attitude;
-	char idle_attitude;
-	char weapon_attitude;
-	char swarm_attitude;
-	unsigned long control_flags;
-	c_static_flags<k_behavior_names_count> behavior_flags;
-	tag_block special_movement;
-	tag_block behavior_names;
+	byte unknown26[0x2A];
+	unsigned long behavior_flags[BIT_VECTOR_SIZE_IN_LONGS(k_behavior_names_count)];
 };
 
 /* ---------- prototypes */

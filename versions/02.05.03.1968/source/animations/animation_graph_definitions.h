@@ -17,6 +17,24 @@ enum
 	ANIMATION2_GRAPH_DEFINITION_TAG = 'ant2'
 };
 
+/* c_animation2_impulse_definition.m_type: what the index of the child depends on */
+enum
+{
+	_impulse_type_blend = NONE,
+	_impulse_type_single = 0,
+	_impulse_type_weapon_type,
+	_impulse_type_weapon_class
+};
+
+/* c_animation2_impulse_definition.m_type_child */
+enum
+{
+	_impulse_child_invalid_type = NONE,
+	_impulse_child_animation_type = 0,
+	_impulse_child_impulse_type,
+	_impulse_child_blend_type
+};
+
 /* ---------- forward declarations */
 
 class c_animation2_weapon_navigator;
@@ -45,7 +63,7 @@ public:
 	c_indexing_reference();
 
 	void clear();
-	void internal_use_the_macros_instead_of_this_function_to_find_name(c_indexing_list_definition const *list, bool sorted, tag_block const *block, long element_size, long name_offset, string_id name, long start_offset);
+	void internal_use_the_macros_instead_of_this_function_to_find_name(c_indexing_list_definition const *list, bool sorted, tag_block const *block, long element_size, long name_offset, string_id name, long begin_index);
 
 	long get_offset() const
 	{
@@ -66,7 +84,6 @@ class c_animation2_rig_definition
 {
 public:
 	void node_matrices_from_orientations(real_matrix4x3 *node_matrices, real_orientation const *node_orientations, real_point3d const *origin, real_vector3d const *forward, real_vector3d const *up);
-	animation_graph_node const *get_node(long node_index) const;
 	bool build_model_mapping_table(long model_index, long *mapping_table);
 	long find_animation(string_id name);
 	void animation_get_blend_screen_node_orientations(long animation_index, real yaw, real pitch, animation_aiming_screen_bounds const *blend_screen, real_orientation *node_orientations) const;
@@ -74,6 +91,11 @@ public:
 	void animation_get_root_matrix(long animation_index, real frame_time, render_model_definition const *render_model, real_matrix4x3 *matrix) const;
 	void animation_get_root_velocity(long animation_index, real frame_time, render_model_definition const *render_model, real_vector3d *velocity) const;
 	long animation_choose_random_permutation(long animation_index, bool affects_game_state);
+
+	animation_graph_node const *get_node(long node_index) const
+	{
+		return node_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&m_nodes, node_index, animation_graph_node);
+	}
 
 	animation const *get_animation(long animation_index) const
 	{
@@ -91,7 +113,7 @@ public:
 	c_indexing_list_definition m_device_impulse_list;  /* what devices play by their position and power */
 	byte m_unknown_58[24];
 	tag_block m_nodes;                               /* animation_graph_node */
-	long m_unknown_7c;
+	unsigned long m_node_list_checksum;
 	tag_block m_animations;                          /* animation */
 	byte m_unknown_8c[12];
 };
@@ -99,7 +121,7 @@ public:
 class c_animation2_mode_definition
 {
 public:
-	long acceleration_impulse_index(long axis) const;
+	long acceleration_impulse_index(long index) const;
 
 	long mouth_aperature_impulse_index() const
 	{
@@ -114,9 +136,11 @@ public:
 	c_indexing_list_definition m_state_list;
 	c_indexing_list_definition m_parallel_impulse_list;
 	c_indexing_list_definition m_device_impulse_list;
-	byte m_unknown_40[12];
+	byte m_unknown_40[8];
+	string_id m_default_weapon_name;
 	real m_interpolation_duration;
-	byte m_unknown_50[24];
+	byte m_unknown_50[12];
+	long m_acceleration_impulse_indices[k_total_acceleration_impulses];
 	long m_mouth_aperature_impulse_index;
 };
 
@@ -124,7 +148,9 @@ class c_animation2_state_definition
 {
 public:
 	string_id m_name;
-	byte m_unknown_4[12];
+	long m_unknown_4;
+	long m_default_transition_index;
+	long m_transition_list_index;
 	long m_default_impulse_index;
 	long m_impulse_list_index;
 };
@@ -135,7 +161,9 @@ public:
 	string_id m_state_name;
 	string_id m_mode_name;
 	real m_interpolation_duration;
-	byte m_unknown_c[12];
+	long m_unknown_c;
+	long m_default_impulse_index;
+	long m_impulse_list_index;
 };
 
 class c_animation2_impulse_definition
@@ -146,9 +174,11 @@ public:
 
 	string_id m_name;
 	word m_flags;
-	char m_unknown_6;
+	char m_type_child;
 	char m_type;
-	byte m_unknown_8[20];
+	long m_unknown_8;
+	c_indexing_list_definition m_child_list;
+	long m_blend_screen_index;                       /* a list of them unless the type is _impulse_type_single */
 
 private:
 	long *get_pointer_to_child_index(long weapon_class_offset, long weapon_type_offset) const;
@@ -188,8 +218,8 @@ public:
 	long mode_find_state(long mode_index, string_id name) const;
 	long rig_find_parallel_impulse(long rig_index, string_id impulse_name) const;
 	long mode_find_parallel_impulse(long mode_index, string_id impulse_name) const;
-	long transition_find_impulse(long transition_index, string_id impulse_name) const;
-	long impulse_find_impulse(long impulse_index, string_id impulse_name) const;
+	long transition_find_impulse(long transition_index, string_id name) const;
+	long impulse_find_impulse(long impulse_index, string_id blend_name) const;
 	long impulse_get_blend_screen(long impulse_index, c_animation2_weapon_navigator const *const weapon) const;
 	long impulse_get_animation(long impulse_index, c_animation2_weapon_navigator const *weapon) const;
 	c_animation2_suspension_definition *get_suspension_data(long index) const;

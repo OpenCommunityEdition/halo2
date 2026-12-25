@@ -11,10 +11,8 @@
 
 enum
 {
-	_zone_set_default = 0,
-	_zone_set_search,
-	_zone_set_goal,
-	k_zone_set_type_count
+	_order_area_search_bit = 0,
+	NUMBER_OF_ORDER_AREA_FLAGS
 };
 
 enum
@@ -63,8 +61,7 @@ enum
 
 struct order_area_reference
 {
-	short area_type;
-	short flags;
+	dword flags;
 	short zone_index;
 	short area_index;
 };
@@ -97,15 +94,13 @@ struct orders_definition
 	short style;
 	dword flags;
 	short force_combat_status;
-	byte unknown2A[0x2];
+	byte unknown2A[0xA];
 	char script_name[32];
 	short enter_script_index;
 	short follow_squad_index;
 	real follow_radius;
-	tag_block primary_area_set;                   /* order_area_reference */
-	tag_block secondary_area_set;                 /* order_area_reference */
-	tag_block secondary_set_triggers;             /* order_secondary_set_trigger */
-	tag_block special_movement;                   /* special_movement_definition */
+	tag_block area_set;                           /* order_area_reference */
+	byte unknown68[0x18];
 	tag_block order_endings;                      /* order_ending_definition */
 };
 

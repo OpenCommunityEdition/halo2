@@ -30,7 +30,6 @@ public:
 	bool sync_with_mode(c_animation2_graph_navigator const *navigator);
 	bool valid();
 
-private:
 	c_indexing_reference m_weapon_type;
 	c_indexing_reference m_weapon_class;
 };
@@ -44,7 +43,6 @@ public:
 	bool set_impulse(c_animation2_graph_navigator *navigator, c_animation2_weapon_navigator const *weapon, long impulse_index);
 	bool find_animation(c_animation2_graph_navigator *navigator, string_id animation_name);
 	bool set_animation_from_weapon(c_animation2_graph_navigator const *navigator, c_animation2_weapon_navigator const *weapon);
-	bool update_on_weapon_navigator_change(c_animation2_graph_navigator const *navigator, c_animation2_weapon_navigator const *weapon);
 	void get_classes(c_animation2_graph_navigator const *navigator, c_animation2_impulse_definition **out_impulse, animation const **out_animation) const;
 	animation const *get_animation(c_animation2_graph_navigator const *navigator) const;
 	c_animation2_impulse_definition *get_impulse(c_animation2_graph_navigator const *navigator) const;
@@ -55,6 +53,11 @@ public:
 	bool valid() const
 	{
 		return m_animation_index != NONE;
+	}
+
+	bool update_on_weapon_navigator_change(c_animation2_graph_navigator const *navigator, c_animation2_weapon_navigator const *weapon)
+	{
+		return set_animation_from_weapon(navigator, weapon);
 	}
 
 	string_id get_impulse_name(c_animation2_graph_navigator const *navigator)

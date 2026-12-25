@@ -132,8 +132,8 @@ struct firing_position_definition
 	real_point3d position;
 	short area_index;
 	short cluster_index;
+	long owner_actor_index;
 	long sector_index;
-	long unknown_14;
 };
 
 struct flight_hint_evaluation

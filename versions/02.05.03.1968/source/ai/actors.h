@@ -218,7 +218,7 @@ struct actor_state_data
 	short combat_status;
 	long combat_status_timer;
 	bool had_visible_enemy;
-	bool seen_death;
+	bool been_in_combat;
 	bool searching;
 	bool flying;
 	behavior_state behavior_states[MAX_BEHAVIOR_LAYERS];

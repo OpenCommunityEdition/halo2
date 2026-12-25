@@ -32,13 +32,13 @@ struct area_definition
 {
 	char name[32];
 	unsigned long flags;
+	byte unknown24[0x1C];
 	real_point3d mean_point;
 	real std_dev;
 	short starting_index;
 	short count;
 	unsigned long cluster_occupancy_bitvector[BIT_VECTOR_SIZE_IN_LONGS(512)];
-	short manual_reference_frame;
-	tag_block flight_hint_references;
+	byte unknown94[0x30];
 };
 
 struct zone_definition
@@ -46,8 +46,9 @@ struct zone_definition
 	char name[32];
 	unsigned long flags;
 	short runtime_structure_bsp_reference_index;
-	tag_block firing_points;
-	tag_block areas;
+	byte unknown26[0x1A];
+	tag_block firing_points;                      /* firing_position_definition */
+	tag_block areas;                              /* area_definition */
 };
 
 struct zone_area_ref

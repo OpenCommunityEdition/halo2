@@ -3551,3 +3551,19 @@ _interrupt_error_string = 0x00AA5D48 sound_dsound_xbox.obj size:0x104
 ?profile_section_platform_sound_set_mixbins@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D6F58 sound_dsound_xbox.obj size:0x5F8
 ?profile_section_platform_sound_update_mixbins@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D7550 sound_dsound_xbox.obj size:0x5F8
 ?profile_section_platform_source_get_voiceprops@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D7B48 sound_dsound_xbox.obj size:0x5F8
+# animation_navigator.obj
+_animation2_general_indexing_list_search = 0x007F1BB8 animation_navigator.obj size:0x5F8
+# animation_navigator.obj
+_animation2_general_indexing_list_search = 0x007F1BB8 animation_navigator.obj size:0x5F8
+# squads.obj
+?squad_post_combat@@YAXJ@Z = 0x0029CAF0 squads.obj
+?squad_update_timers@@YAXJ@Z = 0x0029CB30 squads.obj
+?squad_place_actor@@YAJFF@Z = 0x0029CC60 squads.obj
+?squad_get_actor_starting_location@@YAFJPAK@Z = 0x0029CFB0 squads.obj
+?squad_reset_starting_locations@@YAXFPAK@Z = 0x0029D2C0 squads.obj
+?squad_activate@@YA_NJ@Z = 0x0029D350 squads.obj
+?squad_deactivate@@YAXJ@Z = 0x0029D440 squads.obj
+?squad_group_activate@@YAXJ@Z = 0x0029D4D0 squads.obj
+?squad_clear_pursuit@@YAXJ@Z = 0x0029D500 squads.obj
+# unit_animation.obj
+?unit_animation_update_acceleration@@YAXJ@Z = 0x00172DC0 unit_animation.obj

@@ -33,7 +33,7 @@ enum string_id;
 
 struct animation
 {
-	char name[32];
+	c_old_string_id name;
 	short type;
 	short frame_count;
 	short frame_size;
@@ -117,7 +117,7 @@ struct compressed_quaternion_6byte
 
 struct animation_graph_node
 {
-	char name[32];
+	c_old_string_id name;
 	short next_sibling_node_index;
 	short first_child_node_index;
 	short parent_node_index;

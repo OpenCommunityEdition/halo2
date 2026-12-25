@@ -707,6 +707,7 @@ void scenario_resource_save_begin(scenario_resources_definition *resources)
 bool scenario_resource_save(long scenario_index, char const *name, scenario_resources_definition *resources, scenario_resource_type type, bool check_read_only)
 {
 	bool success = false;
+	long resource_index = NONE;
 	scenario_resource_private_definition *definition;
 	tag_reference *reference;
 	char resource_name[TAG_FILE_NAME_LENGTH + 1];
@@ -728,7 +729,8 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 	}
 	else
 	{
-		long resource_index = find_or_create_resource_tag(definition->group_tag, name);
+		resource_index = find_or_create_resource_tag(definition->group_tag, name);
+
 		scenario *scenario = scenario_get(scenario_index);
 		void *resource = tag_get(definition->group_tag, resource_index);
 		scenario_resource_field_definition const *fields = definition->fields;

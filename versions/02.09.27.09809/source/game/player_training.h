@@ -10,7 +10,9 @@
 
 enum string_id;
 struct player_action;
+#ifdef TAG_BUILD
 struct tag_block;
+#endif
 
 /* ---------- types */
 

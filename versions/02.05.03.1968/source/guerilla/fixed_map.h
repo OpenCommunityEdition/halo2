@@ -9,64 +9,67 @@
 
 /* ---------- types */
 
-/* compares elements by their member `key`, with each other and with a key */
-template<typename t_type, typename t_key, typename t_compare>
+template<typename t_value, typename t_member, typename t_compare>
 class member_compare_t
 {
 public:
-	bool operator()(const t_type& a, const t_type& b) const
+	member_compare_t(t_member t_value::* member) :
+		m_member(member)
 	{
-		return t_compare()(a.key, b.key);
 	}
 
-	bool operator()(const t_type& a, const t_key& b) const
+	bool operator()(const t_value& a, const t_value& b) const
 	{
-		return t_compare()(a.key, b);
+		return t_compare()(a.*m_member, b.*m_member);
 	}
 
-	bool operator()(const t_key& a, const t_type& b) const
+	bool operator()(const t_value& a, const t_member& b) const
 	{
-		return t_compare()(a, b.key);
+		return t_compare()(a.*m_member, b);
 	}
+
+private:
+	t_member t_value::* m_member;
 };
 
-/* a map over a static array, which ends with an element that has the key `end_key` */
-template<typename t_key, typename t_value, typename t_compare = std::less<t_key> >
+// a sorted map over a static array, which ends with the element that has the terminator as its key
+template<typename t_key, typename t_mapped, typename t_compare = std::less<t_key> >
 class fixed_map
 {
 public:
 	struct value_type
 	{
 		t_key key;
-		t_value value;
+		t_mapped value;
 	};
 
-	typedef member_compare_t<value_type, t_key, t_compare> value_compare;
-
-	fixed_map(value_type* elements, const t_value& default_value, const t_key& end_key) :
+	fixed_map(value_type* values, const t_mapped& default_value, const t_key& terminator) :
 		m_default_value(default_value),
-		m_end_key(end_key),
-		m_begin(elements),
-		m_end(elements)
+		m_terminator(terminator),
+		m_begin(values),
+		m_end(values)
 	{
-		while (m_end->key != m_end_key)
+		while (m_end->key != m_terminator)
 		{
-			++m_end;
+			m_end++;
 		}
-
-		std::sort(m_begin, m_end, value_compare());
+		std::sort(m_begin, m_end, member_compare_t<value_type, t_key, t_compare>(&value_type::key));
 	}
 
-	const t_value& operator[](const t_key& key) const
+	const t_mapped& get(const t_key& key) const
 	{
-		value_type* element = std::lower_bound(m_begin, m_end, key, value_compare());
+		value_type* value = std::lower_bound(m_begin, m_end, key, member_compare_t<value_type, t_key, t_compare>(&value_type::key));
 
-		return element == m_end || t_compare()(key, element->key) ? m_default_value : element->value;
+		if (value != m_end && !t_compare()(key, value->key))
+		{
+			return value->value;
+		}
+		return m_default_value;
 	}
 
 private:
-	t_value m_default_value;
-	t_key m_end_key;
+	t_mapped m_default_value;
+	t_key m_terminator;
 	value_type* m_begin;
 	value_type* m_end;
 };

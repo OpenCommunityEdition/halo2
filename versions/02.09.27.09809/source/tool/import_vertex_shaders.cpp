@@ -129,8 +129,8 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 
 		if (tag_index != NONE)
 		{
-			c_vertex_shader_definition *definition = (c_vertex_shader_definition *)tag_get(VERTEX_SHADER_DEFINITION_TAG, tag_index);
 			long classification_count = 0;
+			c_vertex_shader_definition *definition = (c_vertex_shader_definition *)tag_get(VERTEX_SHADER_DEFINITION_TAG, tag_index);
 			long classification_index;
 
 			definition->set_platform(platform);
@@ -156,15 +156,16 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 				{
 					if (!strcmp(k_classification_names[shader_class], classification_name))
 					{
+						if (shader_class >= definition->get_classification_count())
+						{
+							definition->set_classification_count(shader_class + 1);
+						}
+
 						break;
 					}
 				}
 				match_assert(THIS_FILE, 183, shader_class<NUMBEROF(k_classification_names));
 
-				if (shader_class >= definition->get_classification_count())
-				{
-					definition->set_classification_count(shader_class + 1);
-				}
 				classification = definition->get_classification(shader_class);
 				classification->delete_vertex_attributes();
 
@@ -218,9 +219,9 @@ static void vertex_shaders_h(bool xbox)
 	{
 		long shader_index;
 
-		file_printf(&file, "/*\n");
 		if (xbox)
 		{
+			file_printf(&file, "/*\n");
 			file_printf(&file, "RASTERIZER_XBOX_VERTEX_SHADERS.H\n");
 			file_printf(&file, "December 6, 2000 12:15:09 PM\n");
 			file_printf(&file, "\ttemplate created.\n");
@@ -234,6 +235,7 @@ static void vertex_shaders_h(bool xbox)
 		}
 		else
 		{
+			file_printf(&file, "/*\n");
 			file_printf(&file, "RASTERIZER_DX8_VERTEX_SHADERS.H\n");
 			file_printf(&file, "December 6, 2000 12:15:09 PM\n");
 			file_printf(&file, "\ttemplate created.\n");
@@ -300,9 +302,9 @@ static void vertex_shaders_cpp(bool xbox)
 	{
 		long shader_index;
 
-		file_printf(&file, "/*\n");
 		if (xbox)
 		{
+			file_printf(&file, "/*\n");
 			file_printf(&file, "RASTERIZER_XBOX_VERTEX_SHADERS.CPP\n");
 			file_printf(&file, "*/\n");
 			file_printf(&file, "\n");
@@ -313,6 +315,7 @@ static void vertex_shaders_cpp(bool xbox)
 		}
 		else
 		{
+			file_printf(&file, "/*\n");
 			file_printf(&file, "RASTERIZER_DX8_VERTEX_SHADERS.CPP\n");
 			file_printf(&file, "*/\n");
 			file_printf(&file, "\n");

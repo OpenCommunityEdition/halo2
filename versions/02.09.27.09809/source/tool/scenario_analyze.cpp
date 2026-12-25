@@ -185,7 +185,9 @@ static void scenario_count_edges(void)
 
 				for (long bsp_index = 0; bsp_index < permutation->bsps.count; bsp_index++)
 				{
-					edge_count += TAG_BLOCK_GET_ELEMENT(&permutation->bsps, bsp_index, collision_model_bsp)->bsp.edges.count;
+					collision_bsp *bsp = &TAG_BLOCK_GET_ELEMENT(&permutation->bsps, bsp_index, collision_model_bsp)->bsp;
+
+					edge_count += bsp->edges.count;
 				}
 			}
 		}
@@ -198,8 +200,7 @@ static void scenario_count_edges(void)
 	tag_iterator_new(&iterator, STRUCTURE_BSP_TAG);
 	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
 	{
-		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
-		collision_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp);
+		collision_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&((structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index))->collision_bsp, 0, collision_bsp);
 
 		console_printf("bsp '%s': %d edges", tag_name_strip_path(tag_get_name(tag_index)), bsp->edges.count);
 	}
@@ -237,9 +238,11 @@ c_object_effect_checker::c_object_effect_checker(long object_definition_index) :
 		{
 			s_model_definition *model = model_definition_get(definition->object.model.index);
 
-			if (model->render_model.index != NONE)
+			long render_model_index = model->render_model.index;
+
+			if (render_model_index != NONE)
 			{
-				m_render_models.insert(model->render_model.index);
+				m_render_models.insert(render_model_index);
 			}
 		}
 
@@ -278,7 +281,8 @@ void c_object_effect_checker::add_object(long object_definition_index)
 
 			if (reference->index != NONE && tag_is_of_tag(reference->group_tag, OBJECT_DEFINITION_TAG))
 			{
-				bool extension_of_parent = object_definition_get(reference->index)->object.flags.test(_object_is_extension_of_parent_bit);
+				object_definition *definition = object_definition_get(reference->index);
+				bool extension_of_parent = definition->object.flags.test(_object_is_extension_of_parent_bit);
 
 				if (extension_of_parent)
 				{
@@ -351,19 +355,27 @@ static void scenario_check_effects(void)
 	tag_iterator model_iterator;
 
 	tag_iterator_new(&object_iterator, OBJECT_DEFINITION_TAG);
-	for (long object_index = tag_iterator_next(&object_iterator); object_index != NONE; object_index = tag_iterator_next(&object_iterator))
+	long object_index = tag_iterator_next(&object_iterator);
+
+	while (object_index != NONE)
 	{
-		if (!object_definition_get(object_index)->object.flags.test(_object_is_extension_of_parent_bit))
+		object_definition *definition = object_definition_get(object_index);
+		bool extension_of_parent = definition->object.flags.test(_object_is_extension_of_parent_bit);
+
+		if (!extension_of_parent)
 		{
 			c_object_effect_checker checker(object_index);
 
 			checker.find_effects();
 			checker.check_effects();
 		}
+		object_index = tag_iterator_next(&object_iterator);
 	}
 
 	tag_iterator_new(&model_iterator, MODEL_DEFINITION_TAG);
-	for (long model_index = tag_iterator_next(&model_iterator); model_index != NONE; model_index = tag_iterator_next(&model_iterator))
+	long model_index = tag_iterator_next(&model_iterator);
+
+	while (model_index != NONE)
 	{
 		s_model_definition *model = model_definition_get(model_index);
 
@@ -407,6 +419,7 @@ static void scenario_check_effects(void)
 				}
 			}
 		}
+		model_index = tag_iterator_next(&model_iterator);
 	}
 }
 

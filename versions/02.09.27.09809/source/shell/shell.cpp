@@ -7,6 +7,7 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/runtime_state.h"
+#include "editor/editor_stubs.h"
 #include "input/input_xbox.h"
 #include "main/game_preferences.h"
 #include "main/main_time.h"
@@ -21,12 +22,37 @@
 
 #define THIS_FILE "\\halo2\\source\\shell\\shell.cpp"
 
+/* tool and guerilla show no game */
+#if defined(TOOL_BUILD) || defined(GUERILLA_BUILD)
+#define SHELL_WITHOUT_GAME
+#endif
+
 /* The original has __DATE__ and __TIME__. */
 #define BUILD_DATE "Sep 27 2004"
+#ifdef TAG_BUILD
+#define BUILD_CONFIGURATION "debug"
+#define BUILD_PLATFORM "pc"
+#if defined(TOOL_BUILD)
+#define BUILD_TARGET "tool"
+#define BUILD_TIME "19:25:42"
+#elif defined(SAPIEN_BUILD)
+#define BUILD_TARGET "sapien"
+#define BUILD_TIME "19:25:09"
+#elif defined(GUERILLA_BUILD)
+#define BUILD_TARGET "guerilla"
+#define BUILD_TIME "19:24:32"
+#else
+#define BUILD_TARGET "blam"
+#define BUILD_TIME "19:26:12"
+#endif
+#else
+#define BUILD_PLATFORM "xbox"
+#define BUILD_TARGET "halo2"
 #ifdef DEBUG
 #define BUILD_TIME "03:37:42"
 #else
 #define BUILD_TIME "19:20:56"
+#endif
 #endif
 
 /* ---------- types */
@@ -67,10 +93,15 @@ bool shell_initialize(void)
 		system_debug_memory_internal("after async_initialize()", THIS_FILE, 70);
 		global_preferences_initialize();
 		system_debug_memory_internal("after global_preferences_initialize()", THIS_FILE, 72);
+#ifndef SHELL_WITHOUT_GAME
 		font_initialize();
 		system_debug_memory_internal("after font_initialize()", THIS_FILE, 75);
+#endif
 		tag_files_open();
 		system_debug_memory_internal("after tag_files_open()", THIS_FILE, 78);
+#ifdef SHELL_WITHOUT_GAME
+		success = true;
+#else
 		animation_cache_new();
 		system_debug_memory_internal("after animation_cache_new()", THIS_FILE, 84);
 		game_state_initialize();
@@ -87,6 +118,7 @@ bool shell_initialize(void)
 
 			success = true;
 		}
+#endif
 
 		shell_platform_verify();
 	}
@@ -96,15 +128,19 @@ bool shell_initialize(void)
 
 void shell_dispose(void)
 {
+#ifndef SHELL_WITHOUT_GAME
 	game_state_dispose();
 	sound_dispose();
 	input_dispose();
 	rasterizer_dispose();
 	animation_cache_delete();
+#endif
 	real_math_dispose();
 	tag_files_close();
 	errors_dispose();
+#ifndef SHELL_WITHOUT_GAME
 	font_dispose();
+#endif
 	async_dispose();
 	shell_platform_dispose();
 	runtime_state_shell_dispose();
@@ -132,7 +168,13 @@ void shell_application_pause(bool paused)
 
 e_shell_application_type shell_application_type(void)
 {
+#if defined(SAPIEN_BUILD)
+	e_shell_application_type application_type = game_in_editor() ? _shell_application_editor : _shell_application_tool;
+#elif defined(SHELL_WITHOUT_GAME)
+	e_shell_application_type application_type = _shell_application_tool;
+#else
 	e_shell_application_type application_type = _shell_application_game;
+#endif
 
 	return application_type;
 }
@@ -146,12 +188,12 @@ e_shell_tool_type shell_tool_type(void)
 
 char const *shell_get_version(void)
 {
-	return "halo2  " BUILD_CONFIGURATION " xbox " BUILD_STRING "  " BUILD_DATE " " BUILD_TIME;
+	return BUILD_TARGET "  " BUILD_CONFIGURATION " " BUILD_PLATFORM " " BUILD_STRING "  " BUILD_DATE " " BUILD_TIME;
 }
 
 char const *shell_get_target(void)
 {
-	return "halo2";
+	return BUILD_TARGET;
 }
 
 bool shell_build_number_is_compatible(long build_number)

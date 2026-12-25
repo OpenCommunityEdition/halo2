@@ -10,8 +10,7 @@
 
 enum e_shell_user_query
 {
-	_shell_query_yes = 0,
-	_shell_query_yes_no,
+	_shell_query_yes_no = 0,
 	_shell_query_yes_no_cancel,
 	_shell_query_message,
 	k_number_of_shell_user_queries

@@ -40,7 +40,23 @@ protected:
 	virtual void SetModifiedFlag();
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 
-	block_information* get_block_information() { return static_cast<block_information*>(field_info); }
+	block_information* get_block_information()
+	{
+		return static_cast<block_information*>(field_info);
+	}
+
+	tag_block* get_block()
+	{
+		return static_cast<tag_block*>(field_info->address);
+	}
+
+	long get_element_count()
+	{
+		tag_block* block = get_block();
+
+		return block ? block->count : 0;
+	}
+
 	void update_block_list();
 	void check_blockname(field_information* field);
 

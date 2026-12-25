@@ -73,7 +73,7 @@ s_sound_permutation_raw_info* c_sound_permutation_dialog::get_raw_info()
 
 				s_cache_file_sound_permutation* permutation = TAG_BLOCK_GET_ELEMENT(block_info->get_block(), permutation_index, s_cache_file_sound_permutation);
 
-				raw_info = sound_definition_try_and_get_permutation_raw_info(field_info->tag_info->get_tag_index(), permutation->permutation_info_index, (e_language)tag_field_combo_get_enum_value(&m_language));
+				raw_info = sound_definition_try_and_get_permutation_raw_info(field_info->tag_info->tag_index, permutation->permutation_info_index, (e_language)tag_field_combo_get_enum_value(&m_language));
 			}
 		}
 		else if (block_info->get_block_definition() == &sound_permutation_raw_info_block)
@@ -115,10 +115,10 @@ void c_sound_permutation_dialog::OnStop()
 
 void c_sound_permutation_dialog::update_permutation()
 {
+	m_player.stop();
+
 	real length = 0.0f;
 	string_id name = _string_id_empty_string;
-
-	m_player.stop();
 
 	if (field_info->tag_info->get_group_tag() == SOUND_DEFINITION_TAG)
 	{
@@ -136,13 +136,14 @@ void c_sound_permutation_dialog::update_permutation()
 				if (raw_info)
 				{
 					s_cache_file_sound_definition* sound = (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, field_info->tag_info->get_tag_index());
+					s_cache_file_sound_pitch_range* pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
 
-					length = sound_pitch_range_get_default_sample_time(sound, sound_definition_get_pitch_range(sound, pitch_range_index), raw_info->samples.size) * 0.001f;
+					length = sound_pitch_range_get_default_sample_time(sound, pitch_range, raw_info->samples.size) * 0.001f;
 				}
 
 				s_cache_file_sound_permutation* permutation = TAG_BLOCK_GET_ELEMENT(block_info->get_block(), permutation_index, s_cache_file_sound_permutation);
 
-				name = sound_definition_get_current_permutation_raw_info(field_info->tag_info->get_tag_index(), permutation->permutation_info_index)->skip_fraction_name;
+				name = sound_definition_get_current_permutation_raw_info(field_info->tag_info->tag_index, permutation->permutation_info_index)->skip_fraction_name;
 			}
 		}
 	}

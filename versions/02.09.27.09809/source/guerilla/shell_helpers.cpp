@@ -31,7 +31,7 @@ bool path_matches_path_filter(bool directory, CString path, CString filter)
 		{
 			char full_path[MAX_PATH + 1];
 
-			strcpy(full_path, path);
+			csstrnzcpy(full_path, path, sizeof(full_path));
 			PathAppend(full_path, token);
 			matches = PathFileExists(full_path) != FALSE;
 			if (matches)

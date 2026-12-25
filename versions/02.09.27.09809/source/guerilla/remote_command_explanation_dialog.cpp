@@ -27,8 +27,6 @@ END_MESSAGE_MAP()
 
 bool c_remote_command_explanation_dialog::create(tag_remote_command_view* view, c_hs_remote_command_field* field)
 {
-	bool result = false;
-
 	if (c_remote_command_field_dialog::create(view, IDD, field))
 	{
 		m_title.SubclassWindow(GetDlgItem(IDC_EXPLANATION_TITLE)->GetSafeHwnd());
@@ -80,11 +78,10 @@ bool c_remote_command_explanation_dialog::create(tag_remote_command_view* view, 
 		short explanation_height = has_explanation ? m_explanation.get_preferred_height() : 0;
 		short title_height = has_title ? title_rect.Size().cy : 0;
 		short window_height = has_explanation ? explanation_margin.cy + explanation_height : explanation_margin.cy;
-		long height_change = window_height - window_rect.Size().cy;
 
-		copy_button->SetWindowPos(NULL, copy_rect.left, copy_rect.top + height_change, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		append_button->SetWindowPos(NULL, append_rect.left, append_rect.top + height_change, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		execute_button->SetWindowPos(NULL, execute_rect.left, execute_rect.top + height_change, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		copy_button->SetWindowPos(NULL, copy_rect.left, copy_rect.top + window_height - window_rect.Size().cy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		append_button->SetWindowPos(NULL, append_rect.left, append_rect.top + window_height - window_rect.Size().cy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		execute_button->SetWindowPos(NULL, execute_rect.left, execute_rect.top + window_height - window_rect.Size().cy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
 		SetWindowPos(NULL, 0, 0, window_rect.Size().cx, window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 		GetWindowRect(&window_rect);
 
@@ -100,10 +97,10 @@ bool c_remote_command_explanation_dialog::create(tag_remote_command_view* view, 
 		m_indent.SetWindowPos(NULL, 0, 0, window_rect.Size().cx - indent_margin.cx, window_rect.Size().cy - indent_margin.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 		m_indent.set_colors(GetSysColor(COLOR_3DLIGHT), GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
 
-		result = true;
+		return true;
 	}
 
-	return result;
+	return false;
 }
 
 void c_remote_command_explanation_dialog::OnCopyText()

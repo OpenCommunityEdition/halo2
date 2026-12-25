@@ -56,8 +56,9 @@ void c_remote_command_color_dialog::on_color_changed(bool save_and_validate)
 	}
 
 	pixel32 value = m_color;
+	bool commands_active = m_view->commands_active();
 
-	m_field->set_value(m_view->commands_active(), _hs_remote_type_color, &value);
+	m_field->set_value(commands_active, _hs_remote_type_color, &value);
 	on_change();
 }
 

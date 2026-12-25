@@ -39,8 +39,8 @@ c_tag_template_category_information::c_tag_template_category_information(block_i
 	m_tag_with_template_info(tag_info)
 {
 	string_id_get_string(category->name, m_name);
-	m_field.type = _field_explanation;
 	m_field.name = m_name;
+	m_field.type = _field_explanation;
 	m_field.definition = category->explanation;
 	m_field.id = NONE;
 }
@@ -253,10 +253,11 @@ bool c_tag_with_template_information::create_tag_fields_recursive(block_informat
 	{
 		match_assert(THIS_FILE, 375, m_template_interface);
 
+		field_information** next_field_link = link;
+
 		m_template_interface->initialize(tag_index, m_template_block_offset);
 
 		tag_reference_definition const* reference_definition = NULL;
-		field_information** next_field_link = link;
 		tag_reference* reference = m_template_interface->get_template_reference(&reference_definition);
 
 		if (reference)

@@ -5,12 +5,12 @@
 #include "cseries/cseries.h"
 #include "guerilla/tag_function_information_handler.h"
 #include "editor/function_editor_definitions.h"
+#include "guerilla/edit_grid_field_format.h"
 #include "guerilla/edit_grid_tag_info.h"
 #include "guerilla/function_tag_information.h"
 #include "guerilla/GridCtrl.h"
 #include "math/color_math.h"
 #include "tag_files/tag_group_template_definitions.h"
-#include "tool/tag_block_format_element.h"
 #include "toolbox/file_parser.h"
 #include "toolbox/tag_helpers.h"
 
@@ -85,7 +85,7 @@ public:
 	{
 		char buffer[256];
 
-		format_field_name_with_block_reference(m_tag_index, field, address, element, block, buffer, sizeof(buffer), true, VALUE_DELIMITER);
+		format_field_with_handler(m_tag_index, field, address, element, block, buffer, sizeof(buffer), true, VALUE_DELIMITER);
 		m_text += buffer;
 		m_text += FIELD_DELIMITER;
 	}
@@ -341,7 +341,7 @@ char* c_function_information_handler::format(long tag_index, tag_field const* fi
 				char value[256];
 
 				field_information::unpack_name_field(name, value_definition.field->name, sizeof(name), NONE);
-				format_field_name_with_block_reference(tag_index, value_definition.field, value_definition.address, parent_element, parent_block, value, sizeof(value), true, VALUE_DELIMITER);
+				format_field_with_handler(tag_index, value_definition.field, value_definition.address, parent_element, parent_block, value, sizeof(value), true, VALUE_DELIMITER);
 				csnzappendf(buffer, buffer_size, "#%s,%s", name, value);
 			}
 		}

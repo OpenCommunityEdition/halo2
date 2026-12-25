@@ -14,7 +14,7 @@ enum
 
 /* ---------- prototypes */
 
-static CString get_pipe_path(char const* pipe_name);
+CString get_pipe_path(char const* pipe_name);
 
 /* ---------- code */
 
@@ -130,7 +130,7 @@ void c_packet_pipe_client::close()
 	}
 }
 
-static CString get_pipe_path(char const* pipe_name)
+CString get_pipe_path(char const* pipe_name)
 {
 	return CString("\\\\.\\pipe\\") + pipe_name;
 }

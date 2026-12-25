@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "guerilla/edit_grid_field_format.h"
 #include "guerilla/edit_grid_tag_info.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/tag_block_path.h"
@@ -12,7 +13,6 @@
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_template_list.h"
 #include "tag_files/tag_groups.h"
-#include "tool/tag_block_format_element.h"
 #include "tool/tags_interface.h"
 
 #include <algorithm>
@@ -185,18 +185,10 @@ public:
 	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, char separator) const
 	{
 		field_information* field_info = get_row_field_info(row);
-		long tag_index;
-		tag_block* block;
 
-		if (!address)
-		{
-			address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
-		}
+		void* data = address ? address : field_info->fixup_address(get_base_address(column), _field_address_type_1);
 
-		tag_index = get_tag_index(column);
-		block = tag_index != NONE ? tag_get_root_block(tag_index) : NULL;
-
-		format_field_name_with_block_reference(tag_index, field_info->field, address, get_base_address(column), block, string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
+		format_field_with_handler(get_tag_index(column), field_info->field, data, get_base_address(column), tag_get_root_block(get_tag_index(column)), string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
 		string.ReleaseBuffer();
 	}
 
@@ -223,16 +215,12 @@ public:
 					if (m_columns[column]->tag_index == tag_index)
 					{
 						tags_interface::tag_close(tag_index);
-						tag_index = NONE;
-						break;
+						return false;
 					}
 				}
 
-				if (tag_index != NONE)
-				{
-					m_columns.push_back(boost::shared_ptr<tag_column>(new tag_column(tag_index)));
-					return true;
-				}
+				m_columns.push_back(boost::shared_ptr<tag_column>(new tag_column(tag_index)));
+				return true;
 			}
 		}
 
@@ -347,15 +335,12 @@ public:
 		long tag_index;
 		tag_block* block;
 
-		if (!address)
-		{
-			address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
-		}
+		void* data = address ? address : field_info->fixup_address(get_base_address(column), _field_address_type_1);
 
 		tag_index = get_tag_index(column);
 		block = tag_index != NONE ? tag_get_root_block(tag_index) : NULL;
 
-		format_field_name_with_block_reference(tag_index, field_info->field, address, get_base_address(column), block, string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
+		format_field_with_handler(tag_index, field_info->field, data, get_base_address(column), block, string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
 		string.ReleaseBuffer();
 	}
 
@@ -502,16 +487,13 @@ public:
 		tag_block* block;
 		long tag_index;
 
-		if (!address)
-		{
-			address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
-		}
+		void* data = address ? address : field_info->fixup_address(get_base_address(column), _field_address_type_1);
 
 		buffer = string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1);
 		block = m_block_path->get_block();
 		tag_index = m_block_path->get_tag_index();
 
-		format_field_name_with_block_reference(tag_index, field_info->field, address, get_base_address(column), block, buffer, MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
+		format_field_with_handler(tag_index, field_info->field, data, get_base_address(column), block, buffer, MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
 		string.ReleaseBuffer();
 	}
 

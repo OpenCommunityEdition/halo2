@@ -10,6 +10,8 @@ class c_hs_remote_command_document : public CDocument
 	DECLARE_DYNCREATE(c_hs_remote_command_document)
 
 public:
+	virtual ~c_hs_remote_command_document();
+
 	virtual BOOL OnOpenDocument(LPCTSTR path);
 
 private:

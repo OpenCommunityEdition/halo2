@@ -26,6 +26,8 @@ int c_model_bulk_import_dialog::create(CWnd* parent, field_information* field_in
 
 void c_model_bulk_import_dialog::OnImport()
 {
+	bool import = true;
+
 	if (tags_interface::tag_get_modified(field_info->tag_info->tag_index))
 	{
 		int answer = AfxMessageBox("This model tag has changed. Would you like to save it before bulk import?\n(not saving will revert changes before importing)", MB_YESNOCANCEL);
@@ -38,13 +40,13 @@ void c_model_bulk_import_dialog::OnImport()
 				return;
 			}
 		}
-		else if (answer == IDCANCEL)
+		else
 		{
-			return;
+			import = answer != IDCANCEL;
 		}
 	}
 
-	if (tag_has_import_class(field_info->tag_info->get_group_tag()))
+	if (import && tag_has_import_class(field_info->tag_info->get_group_tag()))
 	{
 		tag_import_options_dialog dialog(field_info->tag_info->get_group_tag(), field_info->tag_info->get_name());
 

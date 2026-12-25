@@ -101,14 +101,12 @@ void c_biquad_graph_dialog::update_graph()
 
 		match_assert(THIS_FILE, 155, db_response>=-100.0f);
 
-		real frequency_fraction = normalize_and_clamp_linear(0.0f, k_sample_rate / 2.0f, frequency, true);
-
-		m_graph_dc->MoveTo((int)(m_graph_rect.Width() * frequency_fraction), 0);
-		m_graph_dc->LineTo((int)(m_graph_rect.Width() * frequency_fraction), m_graph_rect.Height());
+		m_graph_dc->MoveTo((int)(m_graph_rect.Width() * normalize_and_clamp_linear(0.0f, k_sample_rate / 2.0f, frequency, true)), 0);
+		m_graph_dc->LineTo((int)(m_graph_rect.Width() * normalize_and_clamp_linear(0.0f, k_sample_rate / 2.0f, frequency, true)), m_graph_rect.Height());
 
 		m_graph_dc->MoveTo(0, (int)(normalize_and_clamp_linear(k_graph_top_db, k_graph_bottom_db, db_response, true) * m_graph_rect.Height()));
 
-		for (unsigned long response_index = 1; response_index < k_frequency_response_length; response_index++)
+		for (long response_index = 1; response_index < NUMBEROF(frequency_response); response_index++)
 		{
 			real db_response = 20.0f * log10(MAX(frequency_response[response_index], k_minimum_response));
 

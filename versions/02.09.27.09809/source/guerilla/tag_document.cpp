@@ -228,7 +228,9 @@ void tag_document::OnFileExport()
 
 	if (dialog.DoModal() == IDOK && synchronize_block_states(TRUE))
 	{
-		if (!m_tag_information.tag_export(dialog.GetPathName()))
+		bool success = m_tag_information.tag_export(dialog.GetPathName());
+
+		if (!success)
 		{
 			guerilla_application::display_error("couldn't export tag");
 		}

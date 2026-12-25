@@ -11,6 +11,10 @@
 
 IMPLEMENT_DYNCREATE(c_hs_remote_command_document, CDocument)
 
+c_hs_remote_command_document::~c_hs_remote_command_document()
+{
+}
+
 BOOL c_hs_remote_command_document::OnOpenDocument(LPCTSTR path)
 {
 	char const *name = PathFindFileName(path);

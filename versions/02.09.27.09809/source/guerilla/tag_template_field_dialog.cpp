@@ -71,18 +71,33 @@ void c_tag_template_field_dialog::set_modified(bool modified)
 
 BOOL c_tag_template_field_dialog::PreTranslateMessage(MSG* message)
 {
-	HWND grid_window = m_grid ? m_grid->get_window()->GetSafeHwnd() : NULL;
+	HWND grid_window = NULL;
+	edit_grid* grid = m_grid;
 
-	// the grid gets the enter key, not the dialog
+	if (grid)
+	{
+		CWnd* window = grid->get_window();
+
+		if (window)
+		{
+			grid_window = window->m_hWnd;
+		}
+	}
+
+	BOOL result;
+
 	if (message->message == WM_KEYDOWN && message->wParam == VK_RETURN && grid_window && grid_window == message->hwnd)
 	{
 		TranslateMessage(message);
 		DispatchMessage(message);
-
-		return TRUE;
+		result = TRUE;
+	}
+	else
+	{
+		result = field_dialog::PreTranslateMessage(message);
 	}
 
-	return field_dialog::PreTranslateMessage(message);
+	return result;
 }
 
 int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint* position)
@@ -110,18 +125,23 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 	m_body_indent.GetWindowRect(&body_rect);
 	m_body_indent.set_draw_top_line(FALSE);
 
-	int border_width = window_rect.Width() - title_rect.Width();
-	int border_height = window_rect.Height() - title_rect.Height() - body_rect.Height();
-	int title_extra_width = title_rect.Width() - view_rect.Width();
-	int body_extra_height = body_rect.Height() - view_rect.Height();
+	CSize border_size;
 
-	m_title_indent.SetWindowPos(NULL, 0, 0, MAX(grid_size.cx + title_extra_width, title_rect.Width()), title_rect.Height(), SWP_NOMOVE | SWP_NOZORDER);
-	m_body_indent.SetWindowPos(NULL, 0, 0, body_rect.Width(), grid_size.cy + body_extra_height, SWP_NOMOVE | SWP_NOZORDER);
+	border_size.cx = window_rect.Size().cx - title_rect.Size().cx;
+	border_size.cy = window_rect.Size().cy - body_rect.Size().cy - title_rect.Size().cy;
+
+	CSize extra_size;
+
+	extra_size.cx = title_rect.Size().cx - view_rect.Size().cx;
+	extra_size.cy = body_rect.Size().cy - view_rect.Size().cy;
+
+	m_title_indent.SetWindowPos(NULL, 0, 0, MAX(grid_size.cx + extra_size.cx, title_rect.Size().cx), title_rect.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
+	m_body_indent.SetWindowPos(NULL, 0, 0, body_rect.Size().cx, grid_size.cy + extra_size.cy, SWP_NOMOVE | SWP_NOZORDER);
 
 	m_title_indent.GetWindowRect(&title_rect);
 	m_body_indent.GetWindowRect(&body_rect);
 
-	SetWindowPos(NULL, position->x, position->y, MAX(title_rect.Width() + border_width, window_rect.Width()), body_rect.Height() + title_rect.Height() + border_height, SWP_NOZORDER | SWP_SHOWWINDOW);
+	SetWindowPos(NULL, position->x, position->y, MAX(title_rect.Size().cx + border_size.cx, window_rect.Size().cx), title_rect.Size().cy + body_rect.Size().cy + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
 
 	if (m_color)
 	{
@@ -129,14 +149,17 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 		m_title_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
 	}
 
-	CRect rect;
+	{
+		CRect rect;
 
-	GetWindowRect(&rect);
-	m_expanded_size = rect.Size();
-	m_collapsed_size = CSize(rect.Width(), view_rect.top);
+		GetWindowRect(&rect);
+		m_expanded_size = rect.Size();
+		m_collapsed_size.cx = m_expanded_size.cx;
+		m_collapsed_size.cy = view_rect.top;
 
-	GetClientRect(&rect);
-	grid_window->SetWindowPos(NULL, grid_rect.left, grid_rect.top, MAX(title_rect.Width() + border_width, window_rect.Width()) - grid_rect.left - 2, grid_size.cy, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+		GetClientRect(&rect);
+		grid_window->SetWindowPos(NULL, grid_rect.left, grid_rect.top, MAX(title_rect.Size().cx + border_size.cx, window_rect.Size().cx) - grid_rect.left - 2, grid_size.cy, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+	}
 
 	return TRUE;
 }
@@ -147,6 +170,7 @@ void c_tag_template_field_dialog::initialize_everything()
 
 void c_tag_template_field_dialog::open_block(boost::shared_ptr<tag_block_path> path, bool new_window)
 {
+	return;
 }
 
 void c_tag_template_field_dialog::refresh()
@@ -224,7 +248,7 @@ c_tag_template_field_dialog::c_tag_template_field_dialog() :
 
 int c_tag_template_field_dialog::post_create_initialize(tag_view_interface* view)
 {
-	bool result;
+	bool result = false;
 	CWnd* template_view = GetDlgItem(IDC_TAG_TEMPLATE_VIEW);
 	CRect window_rect;
 

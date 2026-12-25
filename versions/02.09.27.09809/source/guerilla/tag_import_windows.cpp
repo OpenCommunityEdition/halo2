@@ -83,13 +83,13 @@ bool import_command_exec(CString command, bool use_release, import_output_genera
 
 	char command_line[256];
 
-	if (use_release)
+	if (!use_release)
 	{
-		csstrnzcpy(command_line, "bin\\toolrelease ", sizeof(command_line));
+		csstrnzcpy(command_line, "tool ", sizeof(command_line));
 	}
 	else
 	{
-		csstrnzcpy(command_line, "tool ", sizeof(command_line));
+		csstrnzcpy(command_line, "bin\\toolrelease ", sizeof(command_line));
 	}
 
 	CString current_directory;

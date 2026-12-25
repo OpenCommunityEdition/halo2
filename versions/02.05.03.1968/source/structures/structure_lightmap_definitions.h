@@ -34,7 +34,12 @@ struct structure_lightmap_scenery_object
 {
 	long unknown0;
 	long scenario_datum_index;
-	byte unknown8[140];
+	byte unknown8[12];
+
+	/* of the render model, the position and the orientation */
+	long checksum;
+
+	byte unknown18[124]; /* 0x18 */
 };
 
 struct structure_lightmap_group

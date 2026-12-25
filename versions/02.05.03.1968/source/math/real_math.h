@@ -676,6 +676,26 @@ inline bool valid_real_sine_cosine(real sine, real cosine);
 inline bool valid_real_plane2d(real_plane2d const *p);
 inline bool rectangle_intersects_rectangle3d(real_rectangle3d const *bounds0, real_rectangle3d const *bounds1);
 inline bool limit2d(real_vector2d *vector, real length);
+inline long get_real_vector3d_checksum(real_vector3d const *vector)
+{
+	long checksum;
+
+	match_assert(REAL_MATH_H, 2031, vector);
+	checksum = *(long const *)&vector->i ^ *(long const *)&vector->j ^ *(long const *)&vector->k;
+
+	return checksum;
+}
+
+inline long get_real_point3d_checksum(real_point3d const *point)
+{
+	long checksum;
+
+	match_assert(REAL_MATH_H, 2043, point);
+	checksum = *(long const *)&point->x ^ *(long const *)&point->y ^ *(long const *)&point->z;
+
+	return checksum;
+}
+
 inline real approximate_reciprocal_square_root(real x);
 inline real approximate_square_root(real x);
 

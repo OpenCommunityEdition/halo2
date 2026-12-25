@@ -35,6 +35,7 @@ enum
 /* ---------- macros */
 
 #define SCENERY_DEFINITION_TAG 'scen'
+#define scenery_definition_get(index) ((struct scenery_definition *)tag_get(SCENERY_DEFINITION_TAG, index))
 
 /* ---------- types */
 

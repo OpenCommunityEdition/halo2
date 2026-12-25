@@ -5,60 +5,97 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "math/real_math.h"
+#include "models/render_model_definitions.h"
 
 /* ---------- constants */
 
 enum
 {
-	k_maximum_regions_per_rasterizer_model = 16
+	k_maximum_rasterizer_model_function_values = 4,
+	k_maximum_rasterizer_model_change_colors = 2
 };
+
+/* ---------- forward declarations */
+
+struct render_lighting;
+struct s_model_skinning;
+struct s_rasterizer_memory_cost;
+struct s_rendered_model_storage;
 
 /* ---------- types */
 
-union real_point3d;
-union real_vector3d;
-struct s_model_skinning;
-struct s_rasterizer_memory_cost;
-struct s_rasterizer_model;
-struct s_rasterizer_model_region;
-struct s_render_submission_parameters;
-struct s_rendered_model_info;
+struct s_render_submission_parameters
+{
+	long object_index;
+	long render_model_index;
+	real_matrix4x3 const *node_matrices;
+	char const *region_permutation_indices;
+	s_rendered_model_storage *rendered_model_storage;
+	byte function_value_count;
+	byte change_color_count;
+	real function_values[k_maximum_rasterizer_model_function_values];
+	long function_names[k_maximum_rasterizer_model_function_values];
+	pixel32 change_colors[k_maximum_rasterizer_model_change_colors];
+};
+
+struct s_rendered_model_info
+{
+	long object_index;
+	long level_of_detail;
+	real model_alpha;
+	real shadow_alpha;
+	long render_model_index;
+	real_matrix4x3 const *node_matrices;
+};
+
+struct s_rasterizer_model_function_value
+{
+	long name;
+	real value;
+};
 
 struct s_rasterizer_model_region
 {
-	byte unknown00[8];
+	short vertex_buffer_index;
+
+	/* made by rasterizer_memory_allocate */
+	long planes;
 };
 
 struct s_rasterizer_model
 {
 	long render_model_index;
 	real_matrix4x3 const *object_node_matrices;
-	byte unknown08[2];
-	byte level_of_detail;
-	byte unknown0b;
+	short lightmap_index;
+	char level_of_detail;
+	bool first_person;
 	byte model_alpha;
 	byte shadow_alpha;
-	byte unknown0e[0x2A];
-	byte region_section_indices[k_maximum_regions_per_rasterizer_model];
-	s_rasterizer_model_region regions[k_maximum_regions_per_rasterizer_model];
+	byte function_value_count;
+	byte change_color_count;
+	s_rasterizer_model_function_value function_values[k_maximum_rasterizer_model_function_values];
+	pixel32 change_colors[k_maximum_rasterizer_model_change_colors];
+	byte region_section_indices[MAXIMUM_REGIONS_PER_MODEL];
+	s_rasterizer_model_region regions[MAXIMUM_REGIONS_PER_MODEL];
+
+	/* made by rasterizer_memory_allocate */
 	long skinning_memory_index;
-	byte unknowncc[8];
+
+	render_lighting const *lighting;
+	bool shadow_manifold;
 	real diameter_in_pixels;
 	long object_index;
 };
 
 /* ---------- prototypes/RASTERIZER_MODELS.CPP */
 
-s_rasterizer_model_region *rasterizer_model_get_region(s_rasterizer_model *, long);
-s_rasterizer_model_region const *rasterizer_model_get_region_const(s_rasterizer_model const *, long);
-s_model_skinning *rasterizer_model_get_skinning(s_rasterizer_model const *);
-void rasterizer_model_compute_cost(s_rendered_model_info const *, bool, s_rasterizer_memory_cost *);
-void rasterizer_model_degrade_level_of_detail(s_rendered_model_info *);
-bool rasterizer_model_process(s_render_submission_parameters const *, s_rendered_model_info const *, bool, s_rasterizer_model *);
-void rasterizer_model_draw(s_rasterizer_model const *, long);
-long rasterizer_model_compute_lightmap_index_from_object(long);
-long get_real_vector3d_checksum(real_vector3d const *);
-long get_real_point3d_checksum(real_point3d const *);
+s_rasterizer_model_region *rasterizer_model_get_region(s_rasterizer_model *rasterizer_model, long region_index);
+s_rasterizer_model_region const *rasterizer_model_get_region_const(s_rasterizer_model const *rasterizer_model, long region_index);
+s_model_skinning *rasterizer_model_get_skinning(s_rasterizer_model const *model);
+void rasterizer_model_compute_cost(s_rendered_model_info const *info, bool ignore_memory, s_rasterizer_memory_cost *cost);
+void rasterizer_model_degrade_level_of_detail(s_rendered_model_info *info);
+bool rasterizer_model_process(s_render_submission_parameters const *parameters, s_rendered_model_info const *info, bool lit, s_rasterizer_model *model);
+void rasterizer_model_draw(s_rasterizer_model const *model, long object_index);
+long rasterizer_model_compute_lightmap_index_from_object(long object_index);
 
 #endif // __RASTERIZER_MODELS_H__

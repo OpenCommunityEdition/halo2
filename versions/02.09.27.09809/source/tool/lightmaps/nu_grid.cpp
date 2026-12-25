@@ -190,11 +190,11 @@ static void project_rectangle(real_vector3d const *axis, real_rectangle3d const 
 static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_rectangle3d const *bounds)
 {
 	real_vector3d edges[3];
-	real_vector3d axis;
 	real triangle_min;
 	real triangle_max;
 	real bounds_min;
 	real bounds_max;
+	bool intersects = false;
 
 	vector_from_points3d(p0, p1, &edges[0]);
 	vector_from_points3d(p0, p2, &edges[1]);
@@ -204,19 +204,20 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 	project_rectangle(&plane->n, bounds, &bounds_min, &bounds_max);
 	if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 	{
-		return false;
+		return intersects;
 	}
 
 	for (long dim_index = 0; dim_index < 3; dim_index++)
 	{
-		axis = *global_zero_vector3d;
+		real_vector3d unit_vector = *global_zero_vector3d;
+
 		bounds_min = bounds->m[dim_index][0];
 		bounds_max = bounds->m[dim_index][1];
-		axis.n[dim_index] = 1.0f;
-		project_triangle(&axis, p0, p1, p2, &triangle_min, &triangle_max);
+		unit_vector.n[dim_index] = 1.0f;
+		project_triangle(&unit_vector, p0, p1, p2, &triangle_min, &triangle_max);
 		if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 		{
-			return false;
+			return intersects;
 		}
 	}
 
@@ -225,6 +226,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 		for (long dim_index = 0; dim_index < 3; dim_index++)
 		{
 			real_vector3d unit_vector = *global_zero_vector3d;
+			real_vector3d axis;
 
 			unit_vector.n[dim_index] = 1.0f;
 			cross_product3d(&unit_vector, &edges[edge_index], &axis);
@@ -233,12 +235,14 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 			project_rectangle(&axis, bounds, &bounds_min, &bounds_max);
 			if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 			{
-				return false;
+				return intersects;
 			}
 		}
 	}
 
-	return true;
+	intersects = true;
+
+	return intersects;
 }
 
 /* The weights of the three vertices at a point of the triangle, seen along the axis the projection leaves out. */
@@ -274,34 +278,36 @@ static void triangle_get_barycentric_coordinates(real_point3d const *p0, real_po
 /* Keeps the part of t0..t1 where denominator * t is at least numerator. */
 static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerator)
 {
+	bool result = true;
+
 	if (denominator > 0.0f)
 	{
 		if (denominator * *t1 < numerator)
 		{
-			return false;
+			result = false;
 		}
-		if (denominator * *t0 < numerator)
+		else if (denominator * *t0 < numerator)
 		{
 			*t0 = numerator / denominator;
 		}
-
-		return true;
 	}
-	if (denominator < 0.0f)
+	else if (denominator < 0.0f)
 	{
 		if (denominator * *t0 < numerator)
 		{
-			return false;
+			result = false;
 		}
-		if (denominator * *t1 < numerator)
+		else if (denominator * *t1 < numerator)
 		{
 			*t1 = numerator / denominator;
 		}
-
-		return true;
+	}
+	else
+	{
+		result = numerator <= 0.0f;
 	}
 
-	return numerator <= 0.0f;
+	return result;
 }
 
 /* False if nothing of the ray was cut off, too. */
@@ -338,20 +344,15 @@ static real triangle_get_ray_distance(c_lightmap_mesh_triangle const *triangle, 
 		real plane_distance;
 
 		triangle->m_last_ray_identifier = ray_test->identifier;
-		if (direction_dot_normal < 0.000001f && direction_dot_normal > -0.000001f)
+		if (direction_dot_normal < 0.000001f && direction_dot_normal > -0.000001f
+			|| (plane_distance = -triangle->m_plane.d - -dot_product3d((real_vector3d const *)&ray->position, &triangle->m_plane.n)) < 0.000001f && plane_distance > -0.000001f && direction_dot_normal > 0.0f)
 		{
 			triangle->m_last_ray_distance = REAL_MAX;
-
-			return triangle->m_last_ray_distance;
 		}
-		plane_distance = dot_product3d((real_vector3d const *)&ray->position, &triangle->m_plane.n) - triangle->m_plane.d;
-		if (plane_distance < 0.000001f && plane_distance > -0.000001f && direction_dot_normal > 0.0f)
+		else
 		{
-			triangle->m_last_ray_distance = REAL_MAX;
-
-			return triangle->m_last_ray_distance;
+			triangle->m_last_ray_distance = plane_distance / -direction_dot_normal;
 		}
-		triangle->m_last_ray_distance = plane_distance / -direction_dot_normal;
 	}
 
 	return triangle->m_last_ray_distance;
@@ -381,12 +382,7 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 			}
 		}
 	}
-	else if (section_index == NONE)
-	{
-		m_first_triangle_index = 0;
-		m_triangle_count = triangle_count;
-	}
-	else
+	else if (section_index != NONE)
 	{
 		m_first_triangle_index = NONE;
 		m_triangle_count = 0;
@@ -402,6 +398,11 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 			}
 		}
 	}
+	else
+	{
+		m_first_triangle_index = 0;
+		m_triangle_count = triangle_count;
+	}
 }
 
 /* What a hit needs beside its triangle and distance. */
@@ -410,23 +411,17 @@ void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) co
 	if (!ray->any_hit || hit->type == _nu_grid_hit_type_alpha_tested || hit->type == _nu_grid_hit_type_transparent)
 	{
 		c_lightmap_mesh_triangle const *triangle = &m_geometry->m_mesh_triangles[hit->triangle_index];
-		c_lightmap_mesh_vertex const *v0;
-		c_lightmap_mesh_vertex const *v1;
-		c_lightmap_mesh_vertex const *v2;
 		real_vector3d weights;
 
 		point_from_line3d(&ray->position, &ray->direction, hit->distance, &hit->position);
-		v0 = &m_geometry->m_vertices[triangle->m_vertex_indices[0]];
-		v1 = &m_geometry->m_vertices[triangle->m_vertex_indices[1]];
-		v2 = &m_geometry->m_vertices[triangle->m_vertex_indices[2]];
-		triangle_get_barycentric_coordinates(&v0->m_position, &v1->m_position, &v2->m_position, &hit->position, triangle->m_projection, triangle->m_projected_area, &weights);
+		triangle_get_barycentric_coordinates(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position, &hit->position, triangle->m_projection, triangle->m_projected_area, &weights);
 		hit->u = weights.j;
 		hit->v = weights.k;
 		hit->geometric_normal = triangle->m_plane.n;
-		shade_vector3d(&v0->m_normal, &v1->m_normal, &v2->m_normal, weights.j, weights.k, &hit->normal);
+		shade_vector3d(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_normal, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_normal, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_normal, weights.j, weights.k, &hit->normal);
 		normalize3d(&hit->normal);
-		hit->texcoord.x = (v1->m_texcoord.x - v0->m_texcoord.x) * hit->u + (v2->m_texcoord.x - v0->m_texcoord.x) * hit->v + v0->m_texcoord.x;
-		hit->texcoord.y = (v1->m_texcoord.y - v0->m_texcoord.y) * hit->u + (v2->m_texcoord.y - v0->m_texcoord.y) * hit->v + v0->m_texcoord.y;
+		hit->texcoord.x = shade_scalar(m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord.x, m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord.x, m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord.x, hit->u, hit->v);
+		hit->texcoord.y = shade_scalar(m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord.y, m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord.y, m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord.y, hit->u, hit->v);
 	}
 }
 
@@ -557,7 +552,7 @@ bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 	return found;
 }
 
-inline s_nu_grid_cell_hash_entry *c_nu_grid_cell_hash::find_unsorted(long nug_designator)
+inline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long **cell_index)
 {
 	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(nug_designator)];
 	long entry_count = bucket->size();
@@ -566,11 +561,13 @@ inline s_nu_grid_cell_hash_entry *c_nu_grid_cell_hash::find_unsorted(long nug_de
 	{
 		if ((*bucket)[entry_index].nug_designator == nug_designator)
 		{
-			return &(*bucket)[entry_index];
+			*cell_index = &(*bucket)[entry_index].cell_index;
+
+			return true;
 		}
 	}
 
-	return NULL;
+	return false;
 }
 
 void c_nu_grid_cell_hash::sort()
@@ -601,10 +598,16 @@ c_nu_grid::~c_nu_grid()
 
 	for (long element_index = 0; element_index < element_count; element_index++)
 	{
-		match_delete(THIS_FILE, 152, m_elements[element_index]);
+		if (m_elements[element_index])
+		{
+			match_delete(THIS_FILE, 152, m_elements[element_index]);
+		}
 	}
 	m_elements.clear();
-	match_delete(THIS_FILE, 159, m_mesh);
+	if (m_mesh)
+	{
+		debug_free(m_mesh, THIS_FILE, 159);
+	}
 }
 
 c_lightmap_proxy *c_nu_grid::get_owner()
@@ -822,36 +825,36 @@ bool c_nu_grid::intersects_cell(real_rectangle3d const *bounds)
 	bool intersects = false;
 
 	match_assert(THIS_FILE, 483, m_built);
-	if (!rectangle_intersects_rectangle3d(bounds, &m_bounds))
+	if (rectangle_intersects_rectangle3d(bounds, &m_bounds))
 	{
-		return false;
-	}
+		long element_count = m_elements.size();
 
-	long element_count = m_elements.size();
-
-	for (long element_index = 0; element_index < element_count; element_index++)
-	{
-		if (m_elements[element_index]->intersects_cell(bounds))
+		for (long element_index = 0; element_index < element_count; element_index++)
 		{
-			intersects = true;
-			break;
-		}
-	}
-	if (m_mesh && !intersects)
-	{
-		long triangle_count = m_mesh->m_triangle_count;
-
-		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
-		{
-			if (m_mesh->triangle_intersects_rectangle(triangle_index, bounds))
+			if (m_elements[element_index]->intersects_cell(bounds))
 			{
+				intersects = true;
 				break;
 			}
 		}
+		if (m_mesh && !intersects)
+		{
+			long triangle_count = m_mesh->m_triangle_count;
+
+			for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+			{
+				if (m_mesh->triangle_intersects_rectangle(triangle_index, bounds))
+				{
+					break;
+				}
+			}
+		}
+
+		/* the original does not look at what it found: the bounds alone decide */
+		return true;
 	}
 
-	/* the original does not look at what it found: the bounds alone decide */
-	return true;
+	return intersects;
 }
 
 void c_nu_grid::get_bounds(real_rectangle3d *bounds)
@@ -1132,38 +1135,38 @@ bool c_nu_grid::get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds
 /* NONE for a point outside the grid, or the nearest cell if clamp. */
 long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
 {
+	long nug_designator = NONE;
 	long indices[3];
 
-	if (!clamp
-		&& (point->x < m_bounds.x0 || point->x > m_bounds.x1
-			|| point->y < m_bounds.y0 || point->y > m_bounds.y1
-			|| point->z < m_bounds.z0 || point->z > m_bounds.z1))
+	if (clamp
+		|| (point->x >= m_bounds.x0 && point->x <= m_bounds.x1
+			&& point->y >= m_bounds.y0 && point->y <= m_bounds.y1
+			&& point->z >= m_bounds.z0 && point->z <= m_bounds.z1))
 	{
-		return NONE;
-	}
-
-	for (long dim_index = 0; dim_index < 3; dim_index++)
-	{
-		long first_index = 0;
-		long last_index = m_grid_dim[dim_index];
-
-		while (first_index != last_index)
+		for (long dim_index = 0; dim_index < 3; dim_index++)
 		{
-			long middle_index = (last_index + first_index) >> 1;
+			long first_index = 0;
+			long last_index = m_grid_dim[dim_index];
 
-			if (point->n[dim_index] <= m_cell_planes[middle_index][dim_index])
+			while (first_index != last_index)
 			{
-				last_index = middle_index;
+				long middle_index = (last_index + first_index) >> 1;
+
+				if (point->n[dim_index] <= m_cell_planes[middle_index][dim_index])
+				{
+					last_index = middle_index;
+				}
+				else
+				{
+					first_index = middle_index + 1;
+				}
 			}
-			else
-			{
-				first_index = middle_index + 1;
-			}
+			indices[dim_index] = PIN(first_index, 0, m_grid_dim[dim_index] - 1);
 		}
-		indices[dim_index] = PIN(first_index, 0, m_grid_dim[dim_index] - 1);
+		nug_designator = nug_designator_build(indices[0], indices[1], indices[2], m_maximum_dimension);
 	}
 
-	return nug_designator_build(indices[0], indices[1], indices[2], m_maximum_dimension);
+	return nug_designator;
 }
 
 /* A cell near this one with the same things in it can be used again. */
@@ -1179,15 +1182,15 @@ long c_nu_grid::find_duplicate_cell(long x, long y, long z, dword const *referen
 			{
 				if (other_x >= 0 && other_y >= 0 && other_z >= 0 && !(other_x == x && other_y == y && other_z == z))
 				{
-					s_nu_grid_cell_hash_entry const *entry = m_cell_hash.find_unsorted(nug_designator_build(other_x, other_y, other_z, m_maximum_dimension));
+					long *cell_index;
 
-					if (entry)
+					if (m_cell_hash.find_unsorted(nug_designator_build(other_x, other_y, other_z, m_maximum_dimension), &cell_index))
 					{
-						s_nu_grid_cell const *cell = &m_cells[entry->cell_index];
+						s_nu_grid_cell const *cell = &m_cells[*cell_index];
 
 						if (cell->reference_count == reference_count && !csmemcmp(&m_references[cell->first_reference_index], references, reference_count * sizeof(dword)))
 						{
-							result = entry->cell_index;
+							result = *cell_index;
 							break;
 						}
 					}

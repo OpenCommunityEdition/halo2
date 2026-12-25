@@ -758,7 +758,7 @@ static bool structure_lightmap_postprocess(long tag_index, bool for_editing)
 
 				if (environment->procedural_override != _procedural_override_none)
 				{
-					lighting_environment_build_procedural(environment->procedural_override, &environment->procedural_parameter0, (real_vector4d const *)&environment->procedural_parameter1,
+					lighting_environment_build_procedural(environment->procedural_override, &environment->procedural_parameter0, &environment->procedural_parameter1,
 						environment->red_coefficients, environment->green_coefficients, environment->blue_coefficients, &environment->mean_incoming_light_direction, &environment->incoming_light_intensity);
 				}
 

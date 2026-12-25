@@ -126,8 +126,7 @@ struct structure_lightmap_lighting_environment
 	byte unknownbe[2];
 #endif
 	real_vector3d procedural_parameter0;          /* mostly the color */
-	real_vector3d procedural_parameter1;          /* mostly the direction */
-	real procedural_parameter1_w;                 /* the intensity or the radius */
+	real_vector4d procedural_parameter1;          /* mostly the direction, and the intensity or the radius */
 };
 
 #ifdef TAG_BUILD

@@ -8,6 +8,7 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
 #include "cseries/progress.h"
+#include "geometry/geometry_definitions_new.h"
 #include "math/color_math.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
@@ -115,12 +116,14 @@ public:
 
 	void write_time(unsigned long start_time, unsigned long end_time, char *write_location, long maximum_length)
 	{
-		unsigned long seconds = (end_time - start_time) / 1000;
-		unsigned long minutes = seconds / 60;
-		unsigned long hours = minutes / 60;
+		unsigned long total_seconds = (end_time - start_time) / 1000;
+		unsigned long total_minutes = total_seconds / 60;
+		unsigned long hours = total_minutes / 60;
+		unsigned long minutes = total_minutes - hours * 60;
+		unsigned long seconds = total_seconds - total_minutes * 60;
 
 		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 172, write_location);
-		csnzprintf(write_location, maximum_length, "%.2d:%.2d:%.2d [h:m:s]", hours, minutes - hours * 60, seconds - minutes * 60);
+		csnzprintf(write_location, maximum_length, "%.2d:%.2d:%.2d [h:m:s]", hours, minutes, seconds);
 	}
 
 	void update(char const *update_text, bool finished)
@@ -139,7 +142,7 @@ public:
 		write_time(m_start_time, time, total_time, sizeof(total_time));
 		m_last_update_time = time;
 		memory_used = memory_information.total - m_initial_memory_used - memory_information.free;
-		csnzprintf(memory_text, sizeof(memory_text), "  - mem (used= %.2fMB, free= %.2fMB)", memory_used * (1.0f / (1024.0f * 1024.0f)), (unsigned long)memory_information.free * (1.0f / (1024.0f * 1024.0f)));
+		csnzprintf(memory_text, sizeof(memory_text), "  - mem (used= %.2fMB, free= %.2fMB)", memory_used * (1.0f / (1024.0f * 1024.0f)), memory_information.free * (1.0f / (1024.0f * 1024.0f)));
 		if (finished)
 		{
 			csnzprintf(text, sizeof(text), "Finished! (total time: %s)", total_time);
@@ -248,6 +251,7 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 
 extern s_lightmap_statistics global_lightmap_statistics;
 extern s_lightmap_control global_lightmap_control;
+extern geometry_vertex_buffer_interface const lightmap_vertex_buffer_interface;
 
 /* ---------- inline code */
 

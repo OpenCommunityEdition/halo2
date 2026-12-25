@@ -108,7 +108,7 @@ public:
 	bool find(long const *nug_designator, long **cell_index);
 
 	/* while the grid is being built */
-	s_nu_grid_cell_hash_entry *find_unsorted(long nug_designator);
+	bool find_unsorted(long nug_designator, long **cell_index);
 
 private:
 	static long get_bucket_index(long nug_designator)

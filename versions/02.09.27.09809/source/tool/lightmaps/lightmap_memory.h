@@ -123,6 +123,12 @@ public:
 	c_lightmap_vector(unsigned int count, T const &value) : std::vector<T, c_lightmap_allocator<T> >(count, value)
 	{
 	}
+
+	/* clear() keeps the memory */
+	void free_memory()
+	{
+		_Tidy();
+	}
 };
 
 /* A few elements that need no memory of their own. push_back returns the index of the new element. */

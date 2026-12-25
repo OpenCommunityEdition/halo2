@@ -48,7 +48,7 @@ c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit 
 
 void lightmap_add_light(c_lightmap_light *light);
 void build_sky_lights(long scenario_sky_index, long sky_definition_index);
-long build_light_transport_managers();
+void build_light_transport_managers();
 long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, long slave_count);
 void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *mean_direction, real_vector3d *incident_direction);
 void sky_radiance_along_vector(long sky_index, real_vector3d const *vector, real_rgb_radiance *radiance, bool sharp);

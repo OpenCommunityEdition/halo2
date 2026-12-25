@@ -140,14 +140,14 @@ BOOL tag_frame::OnCreateClient(LPCREATESTRUCT create_struct, CCreateContext* con
 {
 	if (m_split)
 	{
-		if (m_splitter.Create(this, 2, 1, CSize(1, 1), context))
+		if (!m_splitter.Create(this, 2, 1, CSize(1, 1), context))
 		{
-			m_splitter.set_dynamic_view_class(RUNTIME_CLASS(tag_remote_command_view));
-
-			return TRUE;
+			return FALSE;
 		}
 
-		return FALSE;
+		m_splitter.set_dynamic_view_class(RUNTIME_CLASS(tag_remote_command_view));
+
+		return TRUE;
 	}
 
 	return base_guerilla_child_frame::OnCreateClient(create_struct, context);
@@ -173,13 +173,13 @@ void tag_frame::toggle_split()
 
 	if (tag_group_has_remote_commands(document->m_tag_information.get_group_tag()) && m_split)
 	{
-		if (m_splitter.GetRowCount() <= 1)
+		if (m_splitter.GetRowCount() > 1)
 		{
-			m_splitter.SplitRow(40);
+			m_splitter.DeleteRow(0);
 		}
 		else
 		{
-			m_splitter.DeleteRow(0);
+			m_splitter.SplitRow(40);
 		}
 	}
 }

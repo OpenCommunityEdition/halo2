@@ -744,15 +744,15 @@ void file_path_add_extension(char *path, char const *extension)
 	}
 }
 
-void file_path_remove_name(char *out_path)
+void file_path_remove_name(char *path)
 {
 	short index;
 
-	for (index = strlen(out_path); index > 0 && out_path[index] != DIRECTORY_SEPARATOR; index--)
+	for (index = strlen(path); index > 0 && path[index] != DIRECTORY_SEPARATOR; index--)
 	{
 	}
 
-	out_path[index] = '\0';
+	path[index] = '\0';
 }
 
 void file_path_split(char *path, char **directory, char **parent_directory, char **filename, char **extension, bool has_filename)
@@ -875,10 +875,10 @@ static void file_error(char const *function_name, file_reference const *file)
 #ifdef _XBOX
 	error(_error_silent, "%s('%s') error 0x%08x", function_name, info->path, windows_error);
 #else
-	char message[2048];
+	char tempstring[2048];
 
-	FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK, NULL, windows_error, 0, message, sizeof(message), NULL);
-	error(_error_silent, "%s('%s') error 0x%08x '%s'", function_name, info->path, windows_error, message);
+	FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK, NULL, windows_error, 0, tempstring, sizeof(tempstring), NULL);
+	error(_error_silent, "%s('%s') error 0x%08x '%s'", function_name, info->path, windows_error, tempstring);
 #endif
 	SetLastError(ERROR_SUCCESS);
 }

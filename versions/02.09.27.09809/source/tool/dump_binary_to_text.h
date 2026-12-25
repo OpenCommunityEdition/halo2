@@ -4,8 +4,7 @@
 
 /* ---------- prototypes */
 
-/* the names are not known */
-void dump_binary_to_text(char **arguments);
-void dump_tiff_to_text(char **arguments);
+void dump_binary(char **arguments);
+void dump_tiff_to_header(char **arguments);
 
 #endif // __DUMP_BINARY_TO_TEXT_H__

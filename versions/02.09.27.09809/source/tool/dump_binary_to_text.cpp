@@ -78,7 +78,7 @@ static void write_compressed_binary_as_text(void *data, unsigned long size, char
 	}
 }
 
-void dump_binary_to_text(char **arguments)
+void dump_binary(char **arguments)
 {
 	s_file_reference file;
 	unsigned long size;
@@ -94,7 +94,7 @@ void dump_binary_to_text(char **arguments)
 }
 
 /* Makes the brightness of a picture into numbers from 0 to 15. */
-void dump_tiff_to_text(char **arguments)
+void dump_tiff_to_header(char **arguments)
 {
 	long level_count = atoi(arguments[0]);
 	char const *tiff_path = arguments[1];

@@ -1297,7 +1297,7 @@ bool c_sky_lightmap_light::submit_sky(long sky_region_index, real_vector3d const
 
 /* ---------- c_glowing_surface_light_builder */
 
-c_glowing_surface_light_builder::c_glowing_surface_light_builder(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life)
+void c_glowing_surface_light_builder::begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life)
 {
 	m_vertex_indices.resize(k_maximum_area_light_vertex_count, NONE);
 	m_emissive_map_index = emissive_map_index;

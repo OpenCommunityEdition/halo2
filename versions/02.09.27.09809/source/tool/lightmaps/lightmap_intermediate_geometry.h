@@ -274,6 +274,7 @@ public:
 	void compute_indirect_illumination_entries(class c_lightmap_proxy *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve);
 	void get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const;
 
+	bool has_triangles() const;
 	real get_triangle_lightmap_resolution_scale(long triangle_index) const;
 	real get_triangle_lightmap_diffuse_scale(long triangle_index) const;
 	bitmap_data const *get_triangle_diffuse_map(long triangle_index) const;

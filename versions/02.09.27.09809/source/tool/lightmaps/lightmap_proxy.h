@@ -6,6 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "math/color_math.h"
+#include "objects/objects.h"
 #include "tool/lightmaps/lightmap_intermediate_geometry.h"
 #include "tool/lightmaps/lightmap_memory.h"
 #include "tool/lightmaps/nu_grid.h"
@@ -13,7 +14,11 @@
 /* ---------- types */
 
 class c_parameterized_geometry;
+struct geometry_section;
 class c_section_proxy;
+class c_structure_proxy;
+class c_texture_atlas;
+class c_texture_chart;
 
 /* ---------- classes */
 
@@ -30,27 +35,148 @@ public:
 	virtual void unknown6();
 };
 
+struct c_texture_chart_reference
+{
+	c_texture_chart *m_chart;
+};
+
+/* The colors of the vertices, or the pixels, of a part of a geometry. */
+struct s_section_lightmap
+{
+	/* for every part of the section, NULL if it has no lightmap */
+	c_lightmap_vector<c_texture_chart_reference *> m_chart_references;
+	c_texture_atlas *m_atlas;
+};
+
+/* A cluster of the structure. */
+class c_section_proxy : public c_lightmap_proxy
+{
+public:
+	c_section_proxy(c_structure_proxy *structure_proxy);
+	~c_section_proxy();
+
+	s_section_lightmap *m_lightmap;
+	c_nu_grid *m_grid;
+	c_structure_proxy *m_structure_proxy;
+	c_lightmap_vector<void *> unknown10;
+};
+
+struct s_rasterized_vertex
+{
+	real_rgb_radiance radiance;
+	byte unknown0c[12];
+	real_vector3d incident_direction;
+
+	/* in m_intermediate_vertices of the geometry */
+	long vertex_index;
+};
+
+/* A section of a render model, which is lit at its vertices. */
+class c_render_model_section_proxy
+{
+public:
+	c_render_model_section_proxy()
+	{
+		m_lightmap = match_new("..\\..\\source\\tool\\lightmaps\\lightmap_proxy.h", 346, s_section_lightmap);
+	}
+
+	s_section_lightmap *m_lightmap;
+	long m_section_index;
+};
+
 class c_structure_proxy : public c_lightmap_proxy
 {
 public:
 	c_lightmap_vector<c_section_proxy *> m_sections;
-	c_lightmap_vector<void *> unknown14;
-	c_lightmap_vector<void *> unknown24;
+	c_lightmap_vector<c_render_model_section_proxy *> m_render_model_sections;
+	c_lightmap_vector<c_lightmap_vector<s_rasterized_vertex> *> m_render_model_section_vertices;
 	c_parameterized_geometry *m_parameterized_geometry;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
 	c_nu_grid *m_grid;
 };
 
-/* An object of the level that gets light. */
-class c_scenery_object_proxy : public c_lightmap_proxy
+/* A piece of geometry that is in the structure more than once. */
+class c_instanced_geometry_proxy : public c_lightmap_proxy
 {
 public:
-	byte unknown04[60];
-	c_nu_grid_element *m_grid_element;
-	byte unknown44[3];
+	c_instanced_geometry_proxy();
+	~c_instanced_geometry_proxy();
+
+	long m_definition_index;
+	s_section_lightmap *m_lightmap;
+	real_matrix4x3 m_transform;
+	c_transformed_nu_grid *m_grid_element;
+	bool m_culled;
+	bool m_unlit;
+	bool m_per_vertex;
 
 	/* it is in the way of the light only while there are light probes to compute */
 	bool m_only_for_light_probes;
+	byte unknown48[8];
+
+	/* the light at the vertices */
+	c_lightmap_block_array<s_indirect_illumination_entry> unknown50;
+	c_lightmap_block_array<s_indirect_illumination_entry> unknown68;
+	c_lightmap_block_array<s_indirect_illumination_entry> unknown80;
+	c_lightmap_vector<long> m_cluster_indices;
+	c_lightmap_vector<void *> unknowna8;
+};
+
+/* What all instances of a geometry have in common. */
+struct s_instanced_geometry_definition
+{
+	s_instanced_geometry_definition()
+	{
+		m_parameterized_geometry = NULL;
+		m_grid = NULL;
+		m_section = NULL;
+		unknown0c = false;
+		m_has_per_pixel_instance = false;
+	}
+
+	c_parameterized_geometry *m_parameterized_geometry;
+	geometry_section const *m_section;
+	long unknown08;
+	bool unknown0c;
+	c_nu_grid *m_grid;
+	bool m_has_per_pixel_instance;
+};
+
+/* A section of the render model of a scenery object. */
+struct s_scenery_section
+{
+	short region_index;
+	word level_of_detail_flags;
+	word permutation_flags;
+	short section_index;
+};
+
+class c_scenery_object_proxy : public c_lightmap_proxy
+{
+public:
+	c_scenery_object_proxy();
+	~c_scenery_object_proxy();
+
+	s_scenery_section *find_section(long section_index);
+	void set_bounds_from_geometry();
+
+	c_object_identifier m_object_identifier;
+	long m_render_model_checksum;
+	c_lightmap_vector<void *> unknown10;
+	real_point3d m_position;
+	long m_cluster_index;
+	long m_scenery_object_index;
+	long m_import_info_checksum;
+	long m_render_model_section_count;
+	c_lightmap_vector<s_scenery_section> m_sections;
+	c_lightmap_vector<s_section_lightmap *> m_lightmaps;
+	c_lightmap_vector<c_lightmap_vector<s_rasterized_vertex> *> m_vertices;
+	c_lightmap_vector<c_nu_grid *> m_section_grids;
+	c_lightmap_intermediate_geometry *m_intermediate_geometry;
+	c_nu_grid *m_grid;
+	c_lightmap_block_array<s_indirect_illumination_entry> unknown84;
+	c_lightmap_block_array<s_indirect_illumination_entry> unknown9c;
+	c_lightmap_vector<void *> unknownb4;
 };
 
 /* Everything in the level that gets light. */
@@ -96,12 +222,14 @@ public:
 
 	c_structure_proxy *m_structure_proxy;
 	byte unknown04[80];
-	c_lightmap_vector<void *> unknown54;
-	c_lightmap_vector<void *> unknown64;
 	c_lightmap_vector<c_scenery_object_proxy *> m_scenery_objects;
+	c_lightmap_vector<s_instanced_geometry_definition *> m_instanced_geometry_definitions;
+	c_lightmap_vector<c_instanced_geometry_proxy *> m_instanced_geometries;
 	c_lightmap_vector<void *> unknown84;
-	c_lightmap_vector<void *> unknown94;
-	c_lightmap_vector<void *> unknowna4;
+
+	/* of the objects that are only in the way of the light */
+	c_lightmap_vector<c_nu_grid *> m_blocking_grids;
+	c_lightmap_vector<c_lightmap_intermediate_geometry *> m_blocking_geometries;
 };
 
 #endif // __LIGHTMAP_PROXY_H__

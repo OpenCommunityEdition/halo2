@@ -685,7 +685,7 @@ void gather_lights()
 		}
 	}
 
-	build_instanced_geometry_lights();
+	build_structure_lights();
 	scenery_count = global_scenario_get()->scenery.count;
 	for (long scenery_object_index = 0; scenery_object_index < scenery_count; scenery_object_index++)
 	{
@@ -1153,17 +1153,17 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 	global_lightmap_control.monte_carlo_phi_sample_count = phi_sample_count;
 }
 
-static void set_light_probe_objects_active(bool active)
+static void set_light_probe_geometries_active(bool active)
 {
-	long scenery_object_count = global_lightmap_control.world_proxy->m_scenery_objects.size();
+	long instance_count = global_lightmap_control.world_proxy->m_instanced_geometries.size();
 
-	for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
 	{
-		c_scenery_object_proxy *scenery_object = global_lightmap_control.world_proxy->m_scenery_objects[scenery_object_index];
+		c_instanced_geometry_proxy *instanced_geometry = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index];
 
-		if (scenery_object && scenery_object->m_only_for_light_probes)
+		if (instanced_geometry && instanced_geometry->m_only_for_light_probes)
 		{
-			scenery_object->m_grid_element->set_active(active);
+			instanced_geometry->m_grid_element->set_active(active);
 		}
 	}
 }
@@ -1174,7 +1174,7 @@ static void compute_light_probes()
 	long lighting_count;
 	long lighting_index;
 
-	set_light_probe_objects_active(true);
+	set_light_probe_geometries_active(true);
 	if (global_lightmap_control.light_probes_only)
 	{
 		tag_block_resize(&group->lighting_environments, 0);
@@ -1250,7 +1250,7 @@ static void compute_light_probes()
 		}
 	}
 
-	set_light_probe_objects_active(false);
+	set_light_probe_geometries_active(false);
 }
 
 static void render_lightmaps(char const *scenario_name, char const *bsp_name)

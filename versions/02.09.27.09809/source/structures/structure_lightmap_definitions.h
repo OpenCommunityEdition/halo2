@@ -4,6 +4,9 @@
 
 /* ---------- headers */
 
+#ifdef TAG_BUILD
+#include "geometry/geometry_definitions_new.h"
+#endif
 #include "cache/geometry_cache.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
@@ -119,6 +122,7 @@ struct structure_lightmap_lighting_environment
 	real procedural_parameter1_w;                 /* the intensity or the radius */
 };
 
+#ifdef TAG_BUILD
 /* An element of structure_lightmap_group.clusters and poop_definitions, in the tag programs. */
 struct lightmap_geometry_section
 {
@@ -126,6 +130,7 @@ struct lightmap_geometry_section
 	geometry_block_info block_info;
 	tag_block section_data;                       /* geometry_section */
 };
+#endif
 
 struct structure_lightmap_section
 {

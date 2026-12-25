@@ -272,10 +272,12 @@ inline char const *online_user_get_gamertag(_XONLINE_USER const *online_user)
 {
 	char const *gamertag = "";
 
+#ifdef _XBOX
 	if (online_user)
 	{
 		gamertag = online_user->szGamertag;
 	}
+#endif
 
 	return gamertag;
 }

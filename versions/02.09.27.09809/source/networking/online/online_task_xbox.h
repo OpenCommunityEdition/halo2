@@ -76,10 +76,12 @@ inline s_xuid const *online_user_get_xuid(_XONLINE_USER const *user)
 {
 	s_xuid const *result = NULL;
 
+#ifdef _XBOX
 	if (user != NULL)
 	{
 		result = &user->xuid;
 	}
+#endif
 
 	return result;
 }

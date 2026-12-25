@@ -17,7 +17,11 @@ enum
 	k_maximum_number_of_messages = 125,
 	k_maximum_number_of_message_recipients = 100,
 	k_maximum_text_attachment_length = 256,
+#ifdef _XBOX
 	k_maximum_voice_attachment_size = 0x499A,
+#else
+	k_maximum_voice_attachment_size = 4,
+#endif
 	k_chatter_message_expire_minutes = 14 * 24 * 60
 };
 
@@ -109,7 +113,9 @@ struct s_transport_secure_identifier;
 struct s_online_user_compact
 {
 	s_xuid xuid;
+#ifdef _XBOX
 	char gamertag[XONLINE_GAMERTAG_SIZE];
+#endif
 };
 
 struct s_message_summary
@@ -224,10 +230,12 @@ inline char const *online_user_compact_get_gamertag(s_online_user_compact const 
 {
 	char const *result = "";
 
+#ifdef _XBOX
 	if (user != NULL)
 	{
 		result = user->gamertag;
 	}
+#endif
 
 	return result;
 }
@@ -236,10 +244,12 @@ inline s_xuid const *online_user_compact_get_xuid(s_online_user_compact const *u
 {
 	s_xuid const *result = NULL;
 
+#ifdef _XBOX
 	if (user != NULL)
 	{
 		result = &user->xuid;
 	}
+#endif
 
 	return result;
 }

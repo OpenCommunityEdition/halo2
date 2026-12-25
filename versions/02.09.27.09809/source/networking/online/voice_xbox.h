@@ -43,8 +43,6 @@ bool voice_get_mute(long source_player_index, long destination_player_index);
 bool voice_player_has_voice_disabled(long player_index);
 void voice_set_voice_mask(e_controller_index controller_index, e_voice_mask mask);
 bool voice_mail_active(e_controller_index controller_index);
-void voice_mail_playback_begin(e_controller_index controller_index, void const *buffer, long buffer_size);
-void voice_mail_playback_end(e_controller_index controller_index);
 long voice_mail_calculate_required_buffer_size_for_message(long duration_ms);
 void voice_mail_recording_start(e_controller_index controller_index, long max_duration_ms, void *buffer, long buffer_size, unsigned long *bytes_written, unsigned long *duration_written);
 void voice_mail_recording_stop(e_controller_index controller_index);
@@ -88,10 +86,12 @@ void voice_dispose(void);
 e_voice_lifecycle voice_get_lifecycle(void);
 e_voice_session voice_get_session(void);
 e_voice_repeater_usage voice_get_repeater_use(void);
-e_voice_processing_mode voice_device_get_processing_mode(e_controller_index controller_index);
-void voice_device_set_processing_mode(e_controller_index controller_index, e_voice_processing_mode mode);
 
 #ifdef _XBOX
+void voice_mail_playback_begin(e_controller_index controller_index, void const *buffer, long buffer_size);
+void voice_mail_playback_end(e_controller_index controller_index);
+e_voice_processing_mode voice_device_get_processing_mode(e_controller_index controller_index);
+void voice_device_set_processing_mode(e_controller_index controller_index, e_voice_processing_mode mode);
 void voice_set_repeater_use(e_voice_repeater_usage voice_repeater_usage);
 void voice_set_outgoing_channel_count(long in_game_channel_count, long out_of_game_channel_count);
 bool voice_get_active_session(c_network_session **active_voice_session_out);
@@ -101,6 +101,10 @@ bool network_voice_data_available(long peer_index);
 long network_voice_get_data_size(long peer_index);
 #else
 /* there is no voice on Windows */
+#define voice_mail_playback_begin(controller_index, buffer, buffer_size) do {} while (0)
+#define voice_mail_playback_end(controller_index) do {} while (0)
+#define voice_device_get_processing_mode(controller_index) (_voice_processing_mode_inactive)
+#define voice_device_set_processing_mode(controller_index, mode) do {} while (0)
 inline void voice_set_repeater_use(e_voice_repeater_usage voice_repeater_usage) {}
 inline void voice_set_outgoing_channel_count(long in_game_channel_count, long out_of_game_channel_count) {}
 inline bool voice_get_active_session(c_network_session **active_voice_session_out) { return false; }

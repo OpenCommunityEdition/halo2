@@ -49,7 +49,11 @@ enum
 
 enum
 {
+#ifdef _XBOX
 	XONLINE_PROP_VOICE_DATA_CODEC_WMAVOICE_V90 = 1
+#else
+	XONLINE_PROP_VOICE_DATA_CODEC_WMAVOICE_V90 = NONE
+#endif
 };
 
 /* ---------- types */

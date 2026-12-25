@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "memory/static_arrays.h"
 #include "objects/object_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -15,38 +14,31 @@
 #define ITEM_DEFINITION_TAG 'item'
 #define ITEM_COLLECTION_DEFINITION_TAG 'itmc'
 
-enum e_item_definition_flags
+/* _item_definition.flags */
+enum
 {
 	_item_always_maintains_z_up_bit = 0,
 	_item_destroyed_by_explosions_bit,
 	_item_antigravity_bit,
-	k_item_definition_flags_count
+	NUMBER_OF_ITEM_DEFINITION_FLAGS
 };
 
 /* ---------- types */
 
-/* The names of the messages are those of Halo 3 where it has the same one. */
 struct _item_definition
 {
-	c_flags_no_init<e_item_definition_flags, unsigned long, k_item_definition_flags_count> flags;
+	unsigned long flags;
 	short hud_message_index;
 	short inventory_sort_order;
-	real multiplayer_scale;
-	real campaign_scale;
-	string_id pickup_primary_message;
-	string_id swap_primary_message;
-	string_id pickup_or_dual_wield_message;
-	string_id swap_or_dual_wield_message;
-	string_id dual_wield_only_message;
-	string_id picked_up_message;
-	string_id singular_quantity_message;
-	string_id plural_quantity_message;
-	string_id switch_to_message;
-	string_id switch_to_from_ai_message;
-	tag_reference unused;
+	real scale;
+	short hud_message_value_scale;
+	short pad;
+	long unused1[4];
+	short function_modes[4];
+	long unused2[41];
+	tag_reference material_effects;
 	tag_reference collision_sound;
-	tag_block predicted_bitmaps;
-	tag_reference detonation_damage_effect;
+	long unused3[30];
 	real detonation_delay_timer_lower_bound;
 	real detonation_delay_timer_upper_bound;
 	tag_reference detonating_effect;

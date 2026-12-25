@@ -4,6 +4,7 @@
 
 #include "tag_files/string_ids.h"
 #include "cseries/cseries.h"
+#include "animations/animation_navigator.h"
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
@@ -19,7 +20,11 @@
 enum
 {
 	k_maximum_objects_per_map = 2048,
-	NUMBER_OF_OBJECT_CHANGE_COLORS = 4
+	NUMBER_OF_OBJECT_CHANGE_COLORS = 4,
+	NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS = 4,
+	NUMBER_OF_INCOMING_OBJECT_FUNCTIONS = 4,
+	MAXIMUM_NUMBER_OF_ATTACHMENTS_PER_OBJECT = 8,
+	MAXIMUM_REGIONS_PER_OBJECT = 16
 };
 
 enum
@@ -58,18 +63,22 @@ enum
 	_object_mask_all = NONE
 };
 
-enum e_object_data_flags
+/* _object_datum.flags */
+enum
 {
 	_object_hidden_bit = 0,
-	_object_always_active_bit,
+	_object_on_ground_bit,
+	_object_on_media_bit,
 	_object_partially_under_media_bit,
 	_object_wholly_under_media_bit,
+	_object_at_rest_bit,
+	_object_child_locations_invalid_bit,
+	_object_animates_automatically_bit,
 	_object_has_attached_lights_bit,
+	_object_has_attached_shader_bit,
 	_object_has_attached_looping_sounds_bit,
-	_object_has_unattached_lights_bit,
 	_object_in_limbo_bit,
 	_object_connected_to_map_bit,
-	_object_uses_collidable_list_bit,
 	_object_mirrored_bit,
 	_object_dynamic_lighting_recompute_bit,
 	_object_static_lighting_recompute_bit,
@@ -78,40 +87,17 @@ enum e_object_data_flags
 	_object_cannot_be_garbage_bit,
 	_object_shadowless_bit,
 	_object_deleted_when_deactivated_bit,
+	_object_cannot_be_activated_bit,
 	_object_outside_of_map_bit,
 	_object_cinematic_lod_bit,
 	_object_cinematic_collision_bit,
-	_object_cinematic_visibility_bit,
-	_object_static_pathfinding_bit,
-	_object_dynamic_pathfinding_disabled_bit,
-	_object_uses_cinematic_lighting_bit,
-	_object_has_override_bit,
-	_object_created_with_parent_bit,
-	_object_reconnect_to_map_bit,
-	_object_ever_referenced_by_hs_bit = 28,
-	_object_orientations_frozen_bit = 29,
-	_object_render_only_orientations_needed_bit,
-	k_object_data_flags_count
+	_object_do_not_recompute_node_matrices_bit,
+	_object_no_collisions_bit,
+	NUMBER_OF_OBJECT_DATA_FLAGS
 };
 
-enum e_object_physics_flags
-{
-	_object_allocated_havok_component_bit = 0,
-	_object_was_in_local_physics_bit,
-	_object_in_local_physics_bit,
-	_object_is_early_mover_bit,
-	_object_dynamic_simulation_disabled_bit = 5,
-	_object_connected_to_physics_bit,
-	_object_disable_physics_bit,
-	_object_at_rest_bit,
-	_object_has_scripted_function_variables_bit,
-	_object_physics_phantom_power_on_bit,
-	_object_collision_damage_pending_bit,
-	_object_has_havok_shape_phantoms_bit,
-	k_object_physics_flags_count
-};
-
-enum e_object_damage_flags
+/* _object_datum.damage_flags */
+enum
 {
 	_object_passed_body_damage_threshold_bit = 0,
 	_object_passed_shield_damage_threshold_bit,
@@ -120,58 +106,23 @@ enum e_object_damage_flags
 	_object_shield_over_charging_bit,
 	_object_die_act_of_god_bit,
 	_object_die_act_of_god_silent_bit,
+	_object_melee_attack_inhibited_bit,
+	_object_ranged_attack_inhibited_bit,
+	_object_walking_inhibited_bit,
+	_object_cannot_hold_weapon_bit,
 	_object_cannot_take_damage_bit,
-	_object_body_charging_bit,
 	_object_shield_charging_bit,
 	_object_die_act_of_god_no_statistics_bit,
 	_object_shield_damage_scripted_bit,
-	_object_hanging_on_to_life_bit,
-	_object_die_from_no_riders_bit,
-	_object_cannot_die_from_damage_bit,
-	k_object_damage_flags_count
+	NUMBER_OF_OBJECT_DAMAGE_FLAGS
 };
-
-enum e_object_inhibited_flags
-{
-	_object_melee_attack_inhibited_bit = 0,
-	_object_ranged_attack_inhibited_bit,
-	_object_walking_inhibited_bit,
-	_object_hold_weapon_inhibited_bit,
-	k_object_inhibited_flags_count
-};
-
-enum e_object_ai_flags
-{
-	_object_ai_investigated_bit = 0,
-	_object_ai_perceived_bit,
-	k_object_ai_flags_count
-};
-
-enum e_object_simulation_flags
-{
-	_object_simulation_requires_interpolation_bit = 0,
-	k_object_simulation_flags_count
-};
-
-enum e_object_bsp_placement_policy
-{
-	_object_bsp_placement_policy_always = 0,
-	_object_bsp_placement_policy_only_on_origin_bsp,
-	_object_bsp_placement_policy_manual_bsp_flags,
-	k_number_of_object_bsp_placement_policies,
-	_object_bsp_placement_policy_never = NONE
-};
-typedef c_enum<e_object_bsp_placement_policy, char, _object_bsp_placement_policy_never, k_number_of_object_bsp_placement_policies> c_object_bsp_placement_policy;
 
 /* object_placement_data.flags */
 enum
 {
 	_new_object_mirrored_bit = 0,
-	_new_object_disable_automatic_deletion_bit,
-	_new_object_disable_automatic_deletion_outside_map_bit,
-	_new_object_at_rest_bit,
-	_new_object_exact_placement_bit,
-	_new_object_in_local_physics_bit
+	_new_object_never_automatically_delete_bit,
+	NUMBER_OF_NEW_OBJECT_DATA_FLAGS
 };
 
 /* s_object_attachment.attachment_type */
@@ -210,7 +161,7 @@ enum e_object_source
 enum e_ai_sound_volume;
 enum e_sound_type;
 enum string_id;
-class c_animation_manager;
+class hkRigidBody;
 struct cluster_partition;
 struct object_marker;
 struct object_region_information;
@@ -290,60 +241,39 @@ struct object_header_block_reference
 	short offset;
 };
 
-/* An element of _object_datum.attachments. */
-struct s_object_attachment
+struct s_rendered_model_storage
 {
-	char attachment_type;
-	long attachment_index;
+	long unknown_00;
+	long unknown_04;
+	long unknown_08;
+	long unknown_0c;
 };
 
 /* What follows the definition index in every object. */
 struct _object_datum
 {
-	c_flags_no_init<e_object_data_flags, unsigned long, k_object_data_flags_count> flags;
+	unsigned long flags;
 	long magic_number;
-	long next_object_index;
-	long first_child_object_index;
-	long parent_object_index;
-	char parent_node_index;
-	c_flags_no_init<e_object_inhibited_flags, byte, k_object_inhibited_flags_count> inhibited_flags;
-	short scenario_datum_index;
-	long next_garbage_object_index;
-	long recycling_time;
-	s_emblem_info emblem_info;
-	location location;
-	real_point3d bounding_sphere_center;
-	real_point3d attached_bounds_center;
-	real bounding_sphere_radius;
-	long first_cluster_reference_index;
-	real_point3d relative_position;
+	real_point3d position;
+	real_vector3d translational_velocity;
 	real_vector3d forward;
 	real_vector3d up;
-	real_vector3d translational_velocity;
 	real_vector3d angular_velocity;
+	location location;
+	real_point3d bounding_sphere_center;
+	real bounding_sphere_radius;
 	real scale;
-	c_object_identifier object_identifier;
-	short name_index;
-	char structure_bsp_index;
-	char multiplayer_spawn_monitor_index;
-	c_object_bsp_placement_policy bsp_placement_policy;
-	char model_variant_index;
-	c_flags_no_init<e_object_ai_flags, byte, k_object_ai_flags_count> ai_flags;
-	byte prevent_animation_cache_access_ticks;
-	long havok_component_index;
-	long local_physics_space_object_index;
-	long last_motion_time;
-	c_flags_no_init<e_object_physics_flags, word, k_object_physics_flags_count> physics_flags;
+	long scenario_datum_index;
+	short type;
+	word render_flags;
 	short owner_team_index;
+	short name_index;
+	short idle_ticks;
+	short variant_number;
 	long owner_player_index;
 	long owner_object_index;
-	long cached_render_state_index;
-	short structure_bsp_fake_lightprobe_block_index;
-	long simulation_entity_index;
-	c_flags_no_init<e_object_simulation_flags, byte, k_object_simulation_flags_count> simulation_flags;
-	long first_widget_index;
-	word destroyed_constraints;
-	word loosened_constraints;
+	long owner_object_definition_index;
+	c_animation2_graph_navigator animation;
 	real maximum_body_vitality;
 	real maximum_shield_vitality;
 	real body_vitality;
@@ -352,19 +282,44 @@ struct _object_datum
 	real current_body_damage;
 	real recent_shield_damage;
 	real recent_body_damage;
+	long shield_damage_decay_timer;
+	long body_damage_decay_timer;
 	short shield_stun_ticks;
 	short body_stun_ticks;
-	char shield_damage_decay_timer;
-	char body_damage_decay_timer;
-	c_flags_no_init<e_object_damage_flags, word, k_object_damage_flags_count> damage_flags;
+	short unknown_e4;
+	word damage_flags;
+	s_rendered_model_storage rendered_model_storage;
+	long first_cluster_reference_index;
+	long next_garbage_object_index;
+	long next_object_index;
+	long first_child_object_index;
+	long parent_object_index;
+	char parent_node_index;
+	byte pad;
+	bool force_shield_update;
+	byte functions_active_flags;
+	real incoming_function_values[NUMBER_OF_INCOMING_OBJECT_FUNCTIONS];
+	real outgoing_function_values[NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS];
+	char attachment_types[MAXIMUM_NUMBER_OF_ATTACHMENTS_PER_OBJECT];
+	long attachment_indices[MAXIMUM_NUMBER_OF_ATTACHMENTS_PER_OBJECT];
+	long first_widget_index;
+	long cached_render_state_index;
+	long model_variant_index;
+	char region_permutations[MAXIMUM_REGIONS_PER_OBJECT];
+	word regions_destroyed_flags;
+	short forced_shader_permutation_index;
+	byte region_damage[MAXIMUM_REGIONS_PER_OBJECT];
+	char region_states[MAXIMUM_REGIONS_PER_OBJECT];
+	byte damage_section_responses[MAXIMUM_REGIONS_PER_OBJECT];
+	byte damage_section_damage[MAXIMUM_REGIONS_PER_OBJECT];
+	real_rgb_color base_change_colors[NUMBER_OF_OBJECT_CHANGE_COLORS];
+	real_rgb_color outgoing_change_colors[NUMBER_OF_OBJECT_CHANGE_COLORS];
 	object_header_block_reference original_node_orientations;
 	object_header_block_reference node_orientations;
 	object_header_block_reference node_matrices;
-	object_header_block_reference region_information;
-	object_header_block_reference attachments;
-	object_header_block_reference damage_sections;
-	object_header_block_reference change_colors;
-	object_header_block_reference animation_manager;
+	real_rectangle3d bounds;
+	long unknown_23c;
+	hkRigidBody *havok_entity;
 };
 
 struct object_datum
@@ -386,32 +341,21 @@ struct object_header_datum
 struct object_placement_data
 {
 	long definition_index;
-	c_object_identifier object_identifier;
 	string_id variant_name;
-	long scenario_datum_index;
-	c_object_bsp_placement_policy bsp_placement_policy;
-	char pad1[3]; /* a character array: it gives the functions that place objects their security cookie */
 	unsigned long flags;
+	long owner_player_index;
+	long owner_object_index;
+	long owner_object_definition_index;
+	short owner_team_index;
+	short variant_number;
 	real_point3d position;
+	real height;
+	real_vector3d translational_velocity;
 	real_vector3d forward;
 	real_vector3d up;
-	real_vector3d translational_velocity;
 	real_vector3d angular_velocity;
 	real scale;
-	long creator_player_index;
-	long creator_object_index;
-	long creator_team_index;
-	s_damage_owner damage_owner;
-	unsigned long change_color_override_mask;
-	real_rgb_color change_color_overrides[NUMBER_OF_OBJECT_CHANGE_COLORS];
-	s_emblem_info emblem_info;
-	long disabled_regions;
-	word destroyed_constraints;
-	word loosened_constraints;
-	short ai_state_type;
-	short ai_state_size;
-	bool location_valid;
-	location location;
+	real_rgb_color change_colors[NUMBER_OF_OBJECT_CHANGE_COLORS];
 };
 
 /* What the cluster partitions store of each object. */

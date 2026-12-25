@@ -25,14 +25,6 @@ enum e_scenario_object_placement_flags
 	k_scenario_object_placement_flags_count
 };
 
-enum e_scenario_object_bsp_placement_policy
-{
-	_scenario_object_bsp_placement_default = 0,
-	_scenario_object_bsp_placement_always,
-	_scenario_object_bsp_placement_manual_flags,
-	k_number_of_scenario_object_bsp_placement_policies
-};
-
 enum
 {
 	k_scenario_object_change_color_count = 4
@@ -60,10 +52,7 @@ struct s_scenario_object_datum
 	real scale;
 	word transform_flags;
 	word manual_bsp_flags;
-	c_object_identifier object_identifier;
-	c_enum<e_scenario_object_bsp_placement_policy, char, _scenario_object_bsp_placement_default, k_number_of_scenario_object_bsp_placement_policies> bsp_placement_policy;
-	char pad;
-	short editor_folder_index;
+	unsigned long unused;
 };
 
 /* Every kind of object in the scenario starts like this. */
@@ -85,6 +74,7 @@ struct s_scenario_object_permutation
 	string_id variant_name;
 	unsigned long active_change_color_flags;
 	pixel32 change_colors[k_scenario_object_change_color_count];
+	unsigned long unused[3];
 };
 
 struct s_scenario_object_with_permutation

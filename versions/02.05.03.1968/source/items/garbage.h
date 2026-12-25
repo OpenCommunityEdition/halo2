@@ -11,7 +11,8 @@
 
 struct _garbage_datum
 {
-	long destroy_time;
+	short destroy_timer;
+	short pad;
 };
 
 struct garbage_datum
@@ -30,9 +31,6 @@ struct garbage_datum
 /* ---------- prototypes */
 
 bool garbage_new(long garbage_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 bool garbage_update(long garbage_index);
 
 #endif // __GARBAGE_H__

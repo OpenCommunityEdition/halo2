@@ -72,6 +72,7 @@ public:
 	bool is_string(char const *string) const;
 	char const *get_string() const;
 
+	char m_string[28];
 	string_id m_id;
 };
 

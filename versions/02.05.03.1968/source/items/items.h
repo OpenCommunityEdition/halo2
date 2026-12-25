@@ -6,23 +6,20 @@
 
 #include "cseries/cseries.h"
 #include "math/real_math.h"
-#include "memory/static_arrays.h"
 #include "objects/objects.h"
 
 /* ---------- constants */
 
-enum e_item_datum_flags
+/* _item_datum.flags */
+enum
 {
 	_item_in_unit_inventory_bit = 0,
-	_item_hidden_in_unit_inventory_bit,
-	_item_ever_in_unit_inventory_bit,
 	_item_belongs_to_player_bit,
 	_item_has_nonzero_angular_velocity_bit,
 	_item_on_structure_bit,
 	_item_on_object_bit,
 	_item_does_not_accelerate_bit,
-	_item_infinite_supply_bit,
-	k_item_datum_flags_count
+	NUMBER_OF_ITEM_DATUM_FLAGS
 };
 
 /* ---------- forward declarations */
@@ -31,25 +28,18 @@ enum string_id;
 
 /* ---------- types */
 
-/* What follows the object part in every item. The rested members say what the item lies on: a surface of the structure or
-   of an instance when _item_on_structure_bit is set, a node of an object when _item_on_object_bit is. */
+/* What follows the object part in every item. */
 struct _item_datum
 {
-	c_flags_no_init<e_item_datum_flags, unsigned short, k_item_datum_flags_count> flags;
+	unsigned long flags;
 	short detonation_ticks;
-	short bsp_index;
-	short rested_instanced_geometry_instance_index;
 	short rested_surface_index;
-	byte rested_surface_flags;
-	byte rested_breakable_surface_index;
+	short bsp_index;
 	short pad;
-	byte slow_collision_count;
-	byte item_on_rest_node_index;
+	long ignore_object_index;
+	long last_owned_time;
 	long item_on_rest_object_index;
 	real_point3d item_rest_object_offset;
-	long ignore_object_index;
-	long last_relevant_time;
-	long inventory_unit_index;
 	real_vector3d rotation_axis;
 	real rotation_sine;
 	real rotation_cosine;
@@ -74,6 +64,7 @@ void items_initialize_for_new_map(void);
 void items_dispose_from_old_map(void);
 void items_dispose(void);
 bool item_new(long item_index);
+void item_delete(long item_index);
 bool item_update(long item_index);
 bool dangerous_items_near_player(void);
 void item_in_unit_inventory(long item_index, long owner_unit_index);
@@ -82,9 +73,5 @@ void item_show_inventory(long item_index, long owner_unit_index, string_id paren
 void item_accelerate(long item_index, real_vector3d const *acceleration, bool detonates_explosives);
 void item_detonate(long item_index);
 void item_get_position_even_if_in_inventory(long item_index, real_point3d *position);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void item_delete(long item_index);
 
 #endif // __ITEMS_H__

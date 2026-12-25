@@ -481,8 +481,6 @@ struct s_screen_widget_setup_parameters
 	c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *);
 };
 
-typedef e_saved_game_dialog_result (*t_saved_game_dialog_update_callback)(unsigned long context_data, string_id *out_title, real *out_progress, e_saved_game_file_error *out_error);
-
 struct s_shape_group_reference
 {
 	tag_block shapes;              /* s_shape_block_reference */

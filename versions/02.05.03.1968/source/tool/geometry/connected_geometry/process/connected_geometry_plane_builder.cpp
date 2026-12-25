@@ -607,6 +607,10 @@ void connected_plane_builder::find_incorrect_planes()
 bool connected_plane_builder::should_move_point(real_point3d const *original_position, real_point3d const *solution_position, long plane_count, real original_error, real solution_error, real distance, real distance_tolerance) const
 {
 	bool result;
+	real_point3d midpoint;
+
+	// The original calls midpoint3d somewhere in this file and does not use the result. That it was here is inferred.
+	midpoint3d(original_position, solution_position, &midpoint);
 
 	if (original_error > _plane_point_tolerance && solution_error < _plane_point_tolerance && distance < distance_tolerance)
 	{

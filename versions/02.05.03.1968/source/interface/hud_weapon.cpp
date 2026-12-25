@@ -83,7 +83,7 @@ struct crosshair_hud_state
 struct weapon_hud_globals_definition
 {
 	weapon_hud_state hud_state[k_number_of_users];
-	crosshair_hud_state crosshair_states[k_number_of_users];
+	crosshair_hud_state crosshair_state[k_number_of_users];
 	long script_flags;
 };
 
@@ -114,7 +114,7 @@ static inline crosshair_hud_state *get_crosshair_state(long user_index)
 	match_assert(THIS_FILE, 82, weapon_hud_globals);
 	match_assert(THIS_FILE, 83, user_index>=0 && user_index<k_number_of_users);
 
-	return &weapon_hud_globals->crosshair_states[user_index];
+	return &weapon_hud_globals->crosshair_state[user_index];
 }
 
 void hud_initialize_weapon_interface(void)
@@ -297,7 +297,7 @@ void scripted_hud_show_ammo(bool show)
 static void render_weapon_hud(long user_index, long hud_index, weapon_definition const *weapon_definition, weapon_interface_state const *weapon_state, short const *new_state_flags, short const *new_overlay_flags, short const *new_numbers)
 {
 	weapon_hud_interface_definition *weapon_hud_interface = hud_index != NONE ? weapon_hud_interface_definition_get(hud_index) : NULL;
-	weapon_hud_state *hud_state = get_hud_state(user_index);
+	weapon_hud_state *local_hud_state = get_hud_state(user_index);
 	short state_flags[NUMBER_OF_WEAPON_HUD_STATES] = { 0 };
 	short overlay_flags[NUMBER_OF_WEAPON_HUD_STATES] = { 0 };
 	short numbers[NUMBER_OF_WEAPON_HUD_STATES] = { 0 };
@@ -395,14 +395,14 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 		{
 			if (TEST_FLAG(state_flags[state_index], _hud_draw_flashing_bit))
 			{
-				if (hud_state->last_weapon_flash_time[state_index] == NONE)
+				if (local_hud_state->last_weapon_flash_time[state_index] == NONE)
 				{
-					hud_state->last_weapon_flash_time[state_index] = game_time_get();
+					local_hud_state->last_weapon_flash_time[state_index] = game_time_get();
 				}
 			}
 			else
 			{
-				hud_state->last_weapon_flash_time[state_index] = NONE;
+				local_hud_state->last_weapon_flash_time[state_index] = NONE;
 			}
 		}
 
@@ -569,15 +569,15 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 	{
 		scenario *scenario = global_scenario_get();
 		short map_flags = 0;
-		short element_index;
+		short index;
 
 		SET_FLAG(map_flags, _hud_use_on_any_map_type, scenario->type != _scenario_type_main_menu);
 		SET_FLAG(map_flags, _hud_use_on_solo_map, !splitscreen);
 		SET_FLAG(map_flags, _hud_use_on_multiplayer_map, splitscreen);
 
-		for (element_index = 0; element_index < weapon_hud_interface->statics.count; element_index++)
+		for (index = 0; index < weapon_hud_interface->statics.count; index++)
 		{
-			weapon_hud_static_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->statics, element_index, weapon_hud_static_element);
+			weapon_hud_static_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->statics, index, weapon_hud_static_element);
 
 			if (!TEST_FLAG(element->header.runtime_flags, _hud_element_runtime_invalid_bit) && TEST_FLAG(map_flags, element->header.use_on_map_type))
 			{
@@ -586,13 +586,13 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 					&weapon_hud_interface->absolute_placement,
 					&element->static_element,
 					state_flags[element->header.state_type],
-					hud_state->last_weapon_flash_time[element->header.state_type]);
+					local_hud_state->last_weapon_flash_time[element->header.state_type]);
 			}
 		}
 
-		for (element_index = 0; element_index < weapon_hud_interface->meters.count; element_index++)
+		for (index = 0; index < weapon_hud_interface->meters.count; index++)
 		{
-			weapon_hud_meter_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->meters, element_index, weapon_hud_meter_element);
+			weapon_hud_meter_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->meters, index, weapon_hud_meter_element);
 
 			if (!TEST_FLAG(element->header.runtime_flags, _hud_element_runtime_invalid_bit) && TEST_FLAG(map_flags, element->header.use_on_map_type))
 			{
@@ -603,14 +603,14 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 					(byte)numbers[element->header.state_type],
 					(byte)numbers[element->header.state_type],
 					state_flags[element->header.state_type],
-					(real)hud_state->last_weapon_flash_time[element->header.state_type],
+					(real)local_hud_state->last_weapon_flash_time[element->header.state_type],
 					0.0f);
 			}
 		}
 
-		for (element_index = 0; element_index < weapon_hud_interface->numbers.count; element_index++)
+		for (index = 0; index < weapon_hud_interface->numbers.count; index++)
 		{
-			weapon_hud_number_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->numbers, element_index, weapon_hud_number_element);
+			weapon_hud_number_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->numbers, index, weapon_hud_number_element);
 
 			if (!TEST_FLAG(element->header.runtime_flags, _hud_element_runtime_invalid_bit) && TEST_FLAG(map_flags, element->header.use_on_map_type))
 			{
@@ -625,16 +625,16 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 				{
 					if (numbers_real[element->header.state_type].bits != NO_TARGET_NUMBER_BITS)
 					{
-						real scale = pow(10, 4);
+						real mod_value = pow(10, 4);
 
 						hud_draw_numbers(
 							user_index,
 							&weapon_hud_interface->absolute_placement,
 							&element->number_element,
 							real_to_long_chop(numbers_real[element->header.state_type].value / divisor),
-							real_to_long_round(fmod(fabs(scale * numbers_real[element->header.state_type].value), scale)),
+							real_to_long_round(fmod(fabs(mod_value * numbers_real[element->header.state_type].value), mod_value)),
 							state_flags[element->header.state_type],
-							hud_state->last_weapon_flash_time[element->header.state_type],
+							local_hud_state->last_weapon_flash_time[element->header.state_type],
 							0.0f);
 					}
 				}
@@ -647,15 +647,15 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 						numbers[element->header.state_type] / divisor,
 						NONE,
 						state_flags[element->header.state_type],
-						hud_state->last_weapon_flash_time[element->header.state_type],
+						local_hud_state->last_weapon_flash_time[element->header.state_type],
 						0.0f);
 				}
 			}
 		}
 
-		for (element_index = 0; element_index < weapon_hud_interface->overlays.count; element_index++)
+		for (index = 0; index < weapon_hud_interface->overlays.count; index++)
 		{
-			weapon_hud_overlays_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->overlays, element_index, weapon_hud_overlays_element);
+			weapon_hud_overlays_element *element = TAG_BLOCK_GET_ELEMENT(&weapon_hud_interface->overlays, index, weapon_hud_overlays_element);
 
 			if (!TEST_FLAG(element->runtime_flags, _hud_element_runtime_invalid_bit) && TEST_FLAG(map_flags, element->use_on_map_type))
 			{
@@ -664,7 +664,7 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 					&weapon_hud_interface->absolute_placement,
 					&element->overlays,
 					overlay_flags[element->state_type],
-					hud_state->last_weapon_flash_time[element->state_type],
+					local_hud_state->last_weapon_flash_time[element->state_type],
 					state_flags[element->state_type],
 					splitscreen);
 			}

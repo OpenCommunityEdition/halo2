@@ -194,7 +194,7 @@ public:
 		return (e_network_observer_owner)m_session_index;
 	}
 
-	e_network_session_type session_type() const
+	long session_type() const
 	{
 		match_assert(NETWORK_SESSION_H, 1328, m_session_type>=0 && m_session_type<k_network_session_type_count);
 		return m_session_type;
@@ -898,7 +898,7 @@ private:
 	c_network_observer *m_observer;
 	c_network_session_manager *m_session_manager;
 	long m_session_index;
-	e_network_session_type m_session_type;
+	long m_session_type;
 	long m_session_class;
 	s_transport_secure_identifier m_session_id;
 	bool m_secure_key_active;

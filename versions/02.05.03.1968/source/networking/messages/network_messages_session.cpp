@@ -307,6 +307,8 @@ bool c_network_message_peer_remove::decode(c_bitstream *packet, long message_sto
 void c_network_message_session_update::encode(c_bitstream *packet, long message_storage_size, void const *message_storage)
 {
 	s_network_message_session_update const *message = static_cast<s_network_message_session_update const *>(message_storage);
+	long updated_peer_index;
+	long updated_player_index;
 
 	match_assert(THIS_FILE, 334, message_storage_size==sizeof(struct s_network_message_session_update));
 	match_assert(THIS_FILE, 335, message->peer_update_count>=0 && message->peer_update_count<=k_network_maximum_machines_per_session);
@@ -319,9 +321,9 @@ void c_network_message_session_update::encode(c_bitstream *packet, long message_
 	packet->write_integer("peer-count", message->peer_update_count, k_network_peer_count_bits);
 	packet->write_integer("player-count", message->player_update_count, k_network_player_count_bits);
 
-	for (long peer_update_index = 0; peer_update_index < message->peer_update_count; peer_update_index++)
+	for (updated_peer_index = 0; updated_peer_index < message->peer_update_count; updated_peer_index++)
 	{
-		s_network_message_session_update_peer const *peer = &message->peer_updates[peer_update_index];
+		s_network_message_session_update_peer const *peer = &message->peer_updates[updated_peer_index];
 
 		match_assert(THIS_FILE, 349, peer->peer_index>=0 && peer->peer_index<k_network_maximum_machines_per_session);
 
@@ -330,9 +332,9 @@ void c_network_message_session_update::encode(c_bitstream *packet, long message_
 		packet->write_string_wchar("peer-name", peer->peer_name, NUMBEROF(peer->peer_name));
 	}
 
-	for (long player_update_index = 0; player_update_index < message->player_update_count; player_update_index++)
+	for (updated_player_index = 0; updated_player_index < message->player_update_count; updated_player_index++)
 	{
-		s_network_message_session_update_player const *player = &message->player_updates[player_update_index];
+		s_network_message_session_update_player const *player = &message->player_updates[updated_player_index];
 
 		match_assert(THIS_FILE, 359, player->player_index>=0 && player->player_index<k_network_maximum_players_per_session);
 
@@ -357,9 +359,12 @@ bool c_network_message_session_update::decode(c_bitstream *packet, long message_
 	if (message->peer_update_count >= 0 && message->peer_update_count <= k_network_maximum_machines_per_session
 		&& message->player_update_count >= 0 && message->player_update_count <= k_network_maximum_players_per_session)
 	{
-		for (long peer_update_index = 0; peer_update_index < message->peer_update_count; peer_update_index++)
+		long updated_peer_index;
+		long updated_player_index;
+
+		for (updated_peer_index = 0; updated_peer_index < message->peer_update_count; updated_peer_index++)
 		{
-			s_network_message_session_update_peer *peer = &message->peer_updates[peer_update_index];
+			s_network_message_session_update_peer *peer = &message->peer_updates[updated_peer_index];
 
 			peer->peer_index = (short)packet->read_integer("peer-index", k_network_machine_index_bits);
 			packet->read_raw_data("peer-address", peer->peer_address.data, sizeof(peer->peer_address));
@@ -368,9 +373,9 @@ bool c_network_message_session_update::decode(c_bitstream *packet, long message_
 			message_success = message_success && peer->peer_index >= 0 && peer->peer_index < k_network_maximum_machines_per_session;
 		}
 
-		for (long player_update_index = 0; player_update_index < message->player_update_count; player_update_index++)
+		for (updated_player_index = 0; updated_player_index < message->player_update_count; updated_player_index++)
 		{
-			s_network_message_session_update_player *player = &message->player_updates[player_update_index];
+			s_network_message_session_update_player *player = &message->player_updates[updated_player_index];
 
 			player->player_index = (short)packet->read_integer("player-index", k_network_player_index_bits);
 
@@ -455,7 +460,7 @@ bool c_network_message_raw_data::decode(c_bitstream *packet, long message_storag
 
 void network_message_types_register_session(c_network_message_type_collection *message_collection)
 {
-	match_assert(THIS_FILE, 516, message_collection);
+	match_assert(THIS_FILE, 519, message_collection);
 
 	message_collection->register_message_type(
 		_network_message_join_request,

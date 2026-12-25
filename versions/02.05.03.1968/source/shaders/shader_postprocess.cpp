@@ -122,75 +122,80 @@ bool shader_postprocess_build(tag_block const *shader_parameters, s_shader_templ
 	long lighting_model;
 	long *lighting_model_index;
 
-	if (!shader_parameters || !shader_template || !lighting_models || !lighting_model_indices)
+	if (shader_parameters && shader_template && lighting_models && lighting_model_indices)
 	{
-		return false;
+		success = true;
+		tag_block_resize(lighting_models, 0);
+		tag_block_resize(lighting_model_indices, k_shader_global_lighting_model_count);
+	}
+	else
+	{
+		success = false;
 	}
 
-	success = true;
-	tag_block_resize(lighting_models, 0);
-	tag_block_resize(lighting_model_indices, k_shader_global_lighting_model_count);
-
-	for (template_index = 0; success && template_index < shader_template->global_lighting_models.count; template_index++)
+	if (success)
 	{
-		s_shader_template_global_lighting_model_reference const *src_lighting_model = TAG_BLOCK_GET_ELEMENT(&shader_template->global_lighting_models, template_index, s_shader_template_global_lighting_model_reference);
-
-		for (long index = 0; index < lighting_models->count; index++)
+		for (template_index = 0; success && template_index < shader_template->global_lighting_models.count; template_index++)
 		{
-			if (TAG_BLOCK_GET_ELEMENT(lighting_models, index, s_shader_postprocess_global_lighting_model)->lighting_model == src_lighting_model->lighting_model)
+			s_shader_template_global_lighting_model_reference const *src_lighting_model = TAG_BLOCK_GET_ELEMENT(&shader_template->global_lighting_models, template_index, s_shader_template_global_lighting_model_reference);
+
+			for (long index = 0; index < lighting_models->count; index++)
 			{
-				success = false;
-				break;
-			}
-		}
-
-		if (success)
-		{
-			long new_index = tag_block_add_element(lighting_models);
-			s_shader_postprocess_global_lighting_model *new_lighting_model = TAG_BLOCK_GET_ELEMENT(lighting_models, new_index, s_shader_postprocess_global_lighting_model);
-
-			success = shader_postprocess_build_lighting_model(shader_parameters, shader_template, src_lighting_model, new_lighting_model);
-		}
-	}
-
-	lighting_model_index = TAG_BLOCK_GET_ELEMENT(lighting_model_indices, 0, long);
-
-	for (lighting_model = 0; lighting_model < k_shader_global_lighting_model_count; lighting_model++)
-	{
-		long index;
-
-		lighting_model_index[lighting_model] = NONE;
-
-		for (index = 0; index < lighting_models->count; index++)
-		{
-			if (TAG_BLOCK_GET_ELEMENT(lighting_models, index, s_shader_postprocess_global_lighting_model)->lighting_model == lighting_model)
-			{
-				lighting_model_index[lighting_model] = index;
-				break;
-			}
-		}
-
-		if (lighting_model_index[lighting_model] == NONE)
-		{
-			long const *fallback;
-
-			for (fallback = fallback_lighting_models[lighting_model]; *fallback != NONE; fallback++)
-			{
-				for (index = 0; index < lighting_models->count; index++)
+				if (TAG_BLOCK_GET_ELEMENT(lighting_models, index, s_shader_postprocess_global_lighting_model)->lighting_model == src_lighting_model->lighting_model)
 				{
-					if (TAG_BLOCK_GET_ELEMENT(lighting_models, index, s_shader_postprocess_global_lighting_model)->lighting_model == *fallback)
+					success = false;
+					break;
+				}
+			}
+
+			if (success)
+			{
+				long new_index = tag_block_add_element(lighting_models);
+				s_shader_postprocess_global_lighting_model *new_lighting_model = TAG_BLOCK_GET_ELEMENT(lighting_models, new_index, s_shader_postprocess_global_lighting_model);
+
+				success = shader_postprocess_build_lighting_model(shader_parameters, shader_template, src_lighting_model, new_lighting_model);
+			}
+		}
+
+		lighting_model_index = TAG_BLOCK_GET_ELEMENT(lighting_model_indices, 0, long);
+
+		for (lighting_model = 0; lighting_model < k_shader_global_lighting_model_count; lighting_model++)
+		{
+			long index;
+
+			lighting_model_index[lighting_model] = NONE;
+
+			for (index = 0; index < lighting_models->count; index++)
+			{
+				if (TAG_BLOCK_GET_ELEMENT(lighting_models, index, s_shader_postprocess_global_lighting_model)->lighting_model == lighting_model)
+				{
+					lighting_model_index[lighting_model] = index;
+					break;
+				}
+			}
+
+			if (lighting_model_index[lighting_model] == NONE)
+			{
+				long const *fallback;
+
+				for (fallback = fallback_lighting_models[lighting_model]; *fallback != NONE; fallback++)
+				{
+					for (index = 0; index < lighting_models->count; index++)
 					{
-						lighting_model_index[lighting_model] = *fallback;
-						break;
+						if (TAG_BLOCK_GET_ELEMENT(lighting_models, index, s_shader_postprocess_global_lighting_model)->lighting_model == *fallback)
+						{
+							lighting_model_index[lighting_model] = *fallback;
+							break;
+						}
 					}
 				}
 			}
 		}
-	}
 
-	if (!success)
-	{
-		tag_block_resize(lighting_models, 0);
+		if (!success)
+		{
+			tag_block_resize(lighting_models, 0);
+		}
 	}
 
 	return success;
@@ -617,7 +622,8 @@ static bool shader_postprocess_build_textures(tag_block const *shader_parameters
 			else
 			{
 				char const *bitmap_name = NULL;
-				s_shader_parameter const *shader_parameter = shader_postprocess_get_parameter_from_shader(shader_parameters, texture->source_parameter_name, NULL);
+				long parameter_index = NONE;
+			s_shader_parameter const *shader_parameter = shader_postprocess_get_parameter_from_shader(shader_parameters, texture->source_parameter_name, NULL);
 
 				if (shader_parameter && shader_parameter->type == _shader_parameter_type_bitmap && shader_parameter->bitmap.index != NONE)
 				{

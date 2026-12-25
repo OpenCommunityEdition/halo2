@@ -6,6 +6,7 @@
 
 #include "math/real_math_types.h"
 #include "memory/array.h"
+#include "tool/geometry/connected_geometry/connected_geometry.h"
 
 /* ---------- constants */
 
@@ -13,9 +14,30 @@ enum
 {
 	MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX = 4,
 	MAXIMUM_TEXCOORDS_PER_RENDER_VERTEX = 4,
-	MAXIMUM_TANGENT_SPACES_PER_RENDER_VERTEX = 2,
 	MAXIMUM_NODES_PER_RENDER_MODEL = 255,
 	MAXIMUM_NODES_PER_RENDER_SECTION = 24
+};
+
+/* what the tags can hold */
+enum
+{
+	MAXIMUM_VERTICES_PER_RENDER_SECTION = 0x3FFF,
+	MAXIMUM_TRIANGLES_PER_RENDER_SECTION = SHORT_MAX,
+	MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION = SHORT_MAX,
+	MAXIMUM_STRIP_SEGMENTS_PER_RENDER_SECTION = 0x4000,
+	MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_RENDER_SECTION = 0x4000,
+	MAXIMUM_EXPLICIT_EDGES_PER_RENDER_SECTION = SHORT_MAX,
+	MAXIMUM_FORWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION = 512,
+	MAXIMUM_FORWARD_SHARED_EDGES_PER_RENDER_SECTION = 0x4000,
+	MAXIMUM_BACKWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION = 512,
+	MAXIMUM_BACKWARD_SHARED_EDGES_PER_RENDER_SECTION = 0x4000,
+	MAXIMUM_SUBCLUSTERS_PER_RENDER_SECTION = 0x8000,
+	MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_RENDER_SECTION = 4096,
+	MAXIMUM_RIGID_PLANE_GROUPS_PER_RENDER_SECTION = 65280,
+	MAXIMUM_DSQ_VERTICES_PER_RENDER_SECTION = 0x10000,
+	MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_SECTION = 0x40000,
+	MAXIMUM_DSQ_SILHOUETTE_QUADS_PER_RENDER_SECTION = 0x10000,
+	MAXIMUM_PARTS_PER_RENDER_SECTION = 255
 };
 
 enum
@@ -88,18 +110,10 @@ enum
 #define CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK 0x7FFFFFFF
 #define CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(designator) (((designator) & LONG_MIN) != 0)
 
-/* a triangle, one of its edges or vertices, and whether its winding order is reversed */
-#define TRIANGLE_DESIGNATOR_INDEX_MASK 0x1FFFFFFF
-#define TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & TRIANGLE_DESIGNATOR_INDEX_MASK)
-#define TRIANGLE_DESIGNATOR_EDGE(designator) (((designator) >> 29) & 3)
-#define TRIANGLE_DESIGNATOR_REVERSED(designator) (((designator) & LONG_MIN) != 0)
-
 /* ---------- forward declarations */
 
-class connected_geometry;
 class error_report_state;
 class structure_builder;
-struct connected_permutation;
 struct geometry_compression_info;
 struct geometry_isq_info;
 struct geometry_point;
@@ -137,14 +151,6 @@ struct connected_edge_render_mapping
 	array_template<render_manifold_edge_reference> manifold_edge_references;
 };
 
-struct render_vertex_tangent_space
-{
-	long unknown_0;
-	long unknown_4;
-	real_vector3d binormal;
-	real_vector3d tangent;
-};
-
 struct render_vertex
 {
 	long connected_vertex_designator;
@@ -155,14 +161,14 @@ struct render_vertex
 	long section_point_index;
 	real_vector3d normal;
 	real_point2d texcoords[MAXIMUM_TEXCOORDS_PER_RENDER_VERTEX];
-	render_vertex_tangent_space tangent_spaces[MAXIMUM_TANGENT_SPACES_PER_RENDER_VERTEX];
+	connected_vertex_tangent_space tangent_spaces[MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY];
 };
 
 struct render_triangle
 {
 	long connected_triangle_designator;
-	long vertex_indices[3];
-	long manifold_edge_designators[NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES][3];
+	long vertex_indices[k_vertices_per_triangle_count];
+	long manifold_edge_designators[NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES][k_edges_per_triangle_count];
 	long subcluster_index;
 	long implicit_edge_triangle_index;
 	long strip_start_index;
@@ -435,7 +441,7 @@ struct render_compound_node
 /* the sections of one or several levels of detail; they have the same compound nodes */
 struct render_section_group
 {
-	unsigned long level_of_detail_flags;
+	unsigned long LOD_flags;
 	array_template<long> section_indices;
 	array_template<render_compound_node> compound_nodes;
 };
@@ -586,7 +592,7 @@ private:
 	void status_update(long new_status_flag, bool performed);
 	bool status_test_flag(long status_bit) const;
 	long get_or_add_new_region_adjacency_index(long lower_region_index, long upper_region_index);
-	long get_section_index_from_connected_permutation(connected_permutation const *permutation, long level_of_detail) const;
+	long get_section_index_from_connected_permutation(connected_permutation const *permutation, long LOD_index) const;
 	long find_first_triangle_reference_index_by_section(array_template<render_triangle_reference> const *triangle_references, long section_index, bool assert_if_duplicate) const;
 	long get_part_type_from_connected_material_flags(unsigned long connected_material_flags) const;
 	render_triangle const *get_triangle_const(render_section const *section, render_part const *part, long triangle_index, bool part_relative) const;
@@ -627,7 +633,7 @@ private:
 	bool has_shadow_manifolds;
 	bool has_permutations;
 	bool has_skinning;
-	bool has_levels_of_detail;
+	bool has_LODs;
 	bool has_points;
 	bool has_subclusters;
 	bool has_dsq_info;
@@ -654,8 +660,8 @@ private:
 /* ---------- globals */
 
 /* the order of the vertices and of the edges of a triangle, seen from the front and from the back */
-extern long const render_triangle_vertex_table[NUMBER_OF_RENDER_SIDES][3];
-extern long const render_triangle_edge_table[NUMBER_OF_RENDER_SIDES][3];
+extern long const render_triangle_vertex_table[NUMBER_OF_RENDER_SIDES][k_vertices_per_triangle_count];
+extern long const render_triangle_edge_table[NUMBER_OF_RENDER_SIDES][k_edges_per_triangle_count];
 
 /* ---------- inlines */
 

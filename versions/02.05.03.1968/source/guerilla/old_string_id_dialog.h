@@ -29,6 +29,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
+	CStatic m_static;
 	FieldCEdit m_edit;
 };
 

@@ -67,7 +67,7 @@ c_block_hierarchy_filter_container *block_node_information_factory::create_and_p
 
 	unsigned long view_types = (this->view_types & ~(FLAG(_block_node_view_type_folders) | FLAG(_block_node_view_type_in_folder))) | FLAG(_block_node_view_type_in_folder);
 
-	if (field_filter.field->group_tag == 'ugly')
+	if (field_filter.field->id == 'ugly')
 	{
 		view_types |= FLAG(_block_node_view_type_folders);
 	}

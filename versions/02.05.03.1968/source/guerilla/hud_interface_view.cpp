@@ -77,26 +77,22 @@ void hud_interface_view::OnDraw(CDC* dc)
 			switch (document->absolute_placements[interface_index].corner)
 			{
 				case _hud_top_left:
-					position.x = splat.placement->offset.x;
-					position.y = splat.placement->offset.y;
+					position = CPoint(splat.placement->offset.x, splat.placement->offset.y);
 					break;
 				case _hud_top_right:
-					position.x = HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth;
-					position.y = splat.placement->offset.y;
+					position = CPoint(HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth, splat.placement->offset.y);
 					break;
 				case _hud_bottom_left:
-					position.x = splat.placement->offset.x;
-					position.y = HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight;
+					position = CPoint(splat.placement->offset.x, HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight);
 					break;
 				case _hud_bottom_right:
-					position.x = HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth;
-					position.y = HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight;
+					position = CPoint(HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth, HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight);
 					break;
 			}
 
 			if (!splat.number)
 			{
-				dc->TransparentBlt(position.x, position.y, bitmap.bmWidth, bitmap.bmHeight, &m_bitmap_dc, 0, 0, bitmap.bmWidth, bitmap.bmHeight, 0);
+				::TransparentBlt(*dc, position.x, position.y, bitmap.bmWidth, bitmap.bmHeight, m_bitmap_dc, 0, 0, bitmap.bmWidth, bitmap.bmHeight, 0);
 			}
 			else
 			{

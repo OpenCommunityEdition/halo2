@@ -39,7 +39,7 @@ public:
 
 	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const;
 	virtual create_tool_move_task *get_move_task(long type) const;
-	virtual bool is_valid_type(long type) const;
+	virtual bool is_valid_selection_type(long type) const;
 	virtual long get_default_type() const;
 	virtual bool initialize_object(long object_index, editor_collision_result const &collision) const;
 	virtual void position_object(long object_index, editor_collision_result const &collision) const;

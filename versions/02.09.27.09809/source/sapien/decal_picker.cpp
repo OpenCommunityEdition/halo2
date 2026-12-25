@@ -450,7 +450,7 @@ create_tool_move_task *scenario_decal_picker::get_move_task(long type) const
 	return NULL;
 }
 
-bool scenario_decal_picker::is_valid_type(long type) const
+bool scenario_decal_picker::is_valid_selection_type(long type) const
 {
 	return VALID_INDEX(type, k_picker_count);
 }

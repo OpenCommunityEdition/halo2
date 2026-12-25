@@ -68,7 +68,7 @@ long fire_point_picker::get_picker_count() const
 	return generic_scenario_object_picker_container::get_picker_count() + 1;
 }
 
-bool fire_point_picker::is_valid_type(long type) const
+bool fire_point_picker::is_valid_selection_type(long type) const
 {
 	return IN_RANGE(type, 0, get_picker_count() - 1);
 }

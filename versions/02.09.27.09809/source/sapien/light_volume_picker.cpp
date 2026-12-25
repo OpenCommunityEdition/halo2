@@ -1853,7 +1853,7 @@ light_volume_attribute<real> *get_attribute_wrapper(real *member)
 	return attribute.get();
 }
 
-bool light_volume_picker::is_valid_type(long type) const
+bool light_volume_picker::is_valid_selection_type(long type) const
 {
 	return type >= 0 && type < NUMBER_OF_VOLUME_PICK_TYPES;
 }

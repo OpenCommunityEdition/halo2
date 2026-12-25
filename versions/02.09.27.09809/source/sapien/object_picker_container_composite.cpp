@@ -96,14 +96,14 @@ create_tool_move_task *object_picker_container_composite::get_move_task(long typ
 	return child_containers[container_index]->get_move_task(relative_type);
 }
 
-bool object_picker_container_composite::is_valid_type(long type) const
+bool object_picker_container_composite::is_valid_selection_type(long type) const
 {
 	long relative_type;
 	long container_index = get_container_index_and_relative_type(type, &relative_type);
 
 	match_assert(THIS_FILE, 139, container_index!=NONE);
 
-	return child_containers[container_index]->is_valid_type(relative_type);
+	return child_containers[container_index]->is_valid_selection_type(relative_type);
 }
 
 bool object_picker_container_composite::suppress_modifier_keys_for_selection() const

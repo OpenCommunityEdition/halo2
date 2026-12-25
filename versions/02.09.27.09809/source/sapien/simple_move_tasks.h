@@ -65,6 +65,11 @@ public:
 	virtual void move_to(point2d const &screen_point);
 	virtual void set_axis(real_vector3d const &new_axis);
 
+	virtual real get_offset()
+	{
+		return offset;
+	}
+
 private:
 	real_vector3d axis;
 	real_point3d position;

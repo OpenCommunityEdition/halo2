@@ -185,7 +185,7 @@ void generic_scenario_object_picker_container::render_object(long object_index, 
 	}
 }
 
-bool generic_scenario_object_picker_container::is_valid_type(long type) const
+bool generic_scenario_object_picker_container::is_valid_selection_type(long type) const
 {
 	return type >= 0 && type < NUMBER_OF_GENERIC_OBJECT_PICKERS;
 }

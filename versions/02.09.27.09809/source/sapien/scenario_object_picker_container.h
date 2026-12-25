@@ -24,7 +24,7 @@ class scenario_object_picker_container
 public:
 	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const = 0;
 	virtual create_tool_move_task *get_move_task(long type) const = 0;
-	virtual bool is_valid_type(long type) const = 0;
+	virtual bool is_valid_selection_type(long type) const = 0;
 	virtual bool suppress_modifier_keys_for_selection() const = 0;
 	virtual bool ignore_sphere_center_for_culling() const = 0;
 	virtual bool dont_clip_selection_ray() const;

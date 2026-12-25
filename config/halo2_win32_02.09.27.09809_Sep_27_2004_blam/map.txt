@@ -600,7 +600,7 @@ base 00400000
 00419860 f code blamlibWin32Tag_Debug:real_math.obj ?valid_real_normal3d@@YA_NPBTreal_vector3d@@@Z
 004198c0 f code blamlibWin32Tag_Debug:real_math.obj ?valid_real_plane3d@@YA_NPBUreal_plane3d@@@Z
 00419900 f code graphicslibWin32Tag_Debug:render_cameras.obj ?render_debug_camera_projection@@YAXXZ
-00419a20 f code executable:connected_geometry_tangent_space_builder.obj ?valid_real_vector3d_axes3@@YA_NPBTreal_vector3d@@00@Z
+00419a20 f code graphicslibWin32Tag_Debug:render_cameras.obj ?valid_real_vector3d_axes3@@YA_NPBTreal_vector3d@@00@Z
 00419ae0 f code graphicslibWin32Tag_Debug:render_cameras.obj ?valid_real_matrix4x3@@YA_NPBUreal_matrix4x3@@@Z
 00419b40 f code graphicslibWin32Tag_Debug:render_cameras.obj ??8?$c_enum@W4e_scenario_type@@F$0A@$04@@QBE_NW4e_scenario_type@@@Z
 00419b60 f code graphicslibWin32Tag_Debug:render_cameras.obj ?render_view_compute_bounds@@YAXPBTpoint2d@@00PATrectangle2d@@1@Z
@@ -2761,7 +2761,7 @@ base 00400000
 004a26e0 f hand networkinglibWin32Tag_Debug:network_configuration.obj ?network_configuration_initialize_private@@YAXXZ
 004a31b0 f place networkinglibWin32Tag_Debug:network_configuration.obj ?network_configuration_set_default_callback@@YA_NPAVc_network_storage_item_interface@@@Z
 004a3290 f place networkinglibWin32Tag_Debug:simulation_game_action.obj ??4c_global_material_type@@QAEAAV0@ABV0@@Z
-004a32b0 f code executable:connected_geometry_tangent_space_builder.obj ?valid_real_vector3d_axes2@@YA_NPBTreal_vector3d@@0@Z
+004a32b0 f code networkinglibWin32Tag_Debug:network_configuration.obj ?valid_real_vector3d_axes2@@YA_NPBTreal_vector3d@@0@Z
 004a3320 f code networkinglibWin32Tag_Debug:simulation_game_action.obj ?simulation_query_object_placement@@YA_NPBUobject_placement_data@@@Z
 004a3360 f code networkinglibWin32Tag_Debug:simulation_game_action.obj ?simulation_query_object_is_predicted@@YA_NJ@Z
 004a33a0 f code networkinglibWin32Tag_Debug:simulation_game_action.obj ?simulation_query_predictive_control@@YA_NJJPAJ@Z

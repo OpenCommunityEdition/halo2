@@ -113,7 +113,6 @@
             "versions/02.09.27.09809/source/sapien/visual_node_information.cpp": "executable/visual_node_information.obj",
             "versions/02.09.27.09809/source/shell/shell.cpp": "executable/shell.obj",
             "versions/02.09.27.09809/source/shell/shell_xbox.cpp": "executable/shell_xbox.obj",
-            "versions/02.09.27.09809/source/tool/geometry/connected_geometry/process/connected_geometry_tangent_space_builder.cpp": "executable/connected_geometry_tangent_space_builder.obj",
             "versions/02.09.27.09809/source/tool/tag_block_format_element.cpp": "executable/tag_block_format_element.obj",
             "versions/02.09.27.09809/source/tool/tags_interface.cpp": "executable/tags_interface.obj"
         }

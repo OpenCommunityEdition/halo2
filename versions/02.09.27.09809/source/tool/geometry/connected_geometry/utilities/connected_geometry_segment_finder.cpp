@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\connected_geometry\\utilities\\connected_geometry_segment_finder.cpp"
+#define THIS_FILE ".\\geometry\\connected_geometry\\utilities\\connected_geometry_segment_finder.cpp"
 
 /* ---------- code */
 
@@ -101,7 +101,7 @@ void connected_segment_finder::find_connected_segments(unsigned long find_flags,
 		{
 			char progress_description[256];
 
-			_snprintf(progress_description, sizeof(progress_description), "finding %s", description);
+			csnzprintf(progress_description, sizeof(progress_description), "finding %s", description);
 			progress_new(progress_description);
 		}
 

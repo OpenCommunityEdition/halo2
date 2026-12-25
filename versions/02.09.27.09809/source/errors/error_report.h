@@ -34,6 +34,7 @@ enum e_error_report_flags
 {
 	_error_report_rendered_bit = 0,
 	_error_report_tangent_space_bit,
+	_error_report_unknown2_bit,
 	NUMBER_OF_ERROR_REPORT_FLAGS
 };
 

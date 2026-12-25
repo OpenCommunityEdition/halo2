@@ -9,8 +9,7 @@
             "versions/02.09.27.09809/source/guerilla/model_bulk_import_dialog.cpp": "executable/model_bulk_import_dialog.obj",
             "versions/02.09.27.09809/source/sapien/tag_field_extractor.cpp": "executable/tag_field_extractor.obj",
             "versions/02.09.27.09809/source/shell/shell.cpp": "executable/shell.obj",
-            "versions/02.09.27.09809/source/shell/shell_xbox.cpp": "executable/shell_xbox.obj",
-            "versions/02.09.27.09809/source/tool/geometry/connected_geometry/process/connected_geometry_tangent_space_builder.cpp": "executable/connected_geometry_tangent_space_builder.obj"
+            "versions/02.09.27.09809/source/shell/shell_xbox.cpp": "executable/shell_xbox.obj"
         }
     },
     "blamlibWin32Tag_Debug": {

@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\connected_geometry\\process\\connected_geometry_point_welder.cpp"
+#define THIS_FILE ".\\geometry\\connected_geometry\\process\\connected_geometry_point_welder.cpp"
 
 /* ---------- code */
 
@@ -32,16 +32,17 @@ connected_point_welder::~connected_point_welder(void)
 bool connected_point_welder::weld(real precise_position_tolerance, real coarse_position_tolerance, real node_weight_tolerance)
 {
 	bool success = true;
-	unsigned long smallest_real = 1;
-	long pass = 0;
+	long pass;
 	long precision;
 
 	match_assert(THIS_FILE, 80, precise_position_tolerance>=0.0f);
 	match_assert(THIS_FILE, 81, coarse_position_tolerance>=0.0f);
 	match_assert(THIS_FILE, 82, node_weight_tolerance>=0.0f);
 
+	pass = 0;
 	for (precision = 0; precision < NUMBER_OF_CONNECTED_POINT_WELDER_PRECISIONS; precision++)
 	{
+		unsigned long smallest_real = 1;
 		bool nothing_to_weld = false;
 		real position_tolerance = precision == _connected_point_welder_precision_precise ? precise_position_tolerance : coarse_position_tolerance;
 
@@ -282,9 +283,9 @@ void connected_point_welder::build_point_groups(void)
 		match_assert(THIS_FILE, 438, group->bounds.y1 - group->bounds.y0>=0.0f && group->bounds.y1 - group->bounds.y0<position_epsilon);
 		match_assert(THIS_FILE, 439, group->bounds.z1 - group->bounds.z0>=0.0f && group->bounds.z1 - group->bounds.z0<position_epsilon);
 
-		match_assert(THIS_FILE, 379, group->bounds.x0>=point_slice_groups[_x].get_element(group->slice_indices[_x])->range_min && group->bounds.x1<=point_slice_groups[_x].get_element(group->slice_indices[_x])->range_max);
-		match_assert(THIS_FILE, 380, group->bounds.y0>=point_slice_groups[_y].get_element(group->slice_indices[_y])->range_min && group->bounds.y1<=point_slice_groups[_y].get_element(group->slice_indices[_y])->range_max);
-		match_assert(THIS_FILE, 381, group->bounds.z0>=point_slice_groups[_z].get_element(group->slice_indices[_z])->range_min && group->bounds.z1<=point_slice_groups[_z].get_element(group->slice_indices[_z])->range_max);
+		match_assert(THIS_FILE, 442, group->bounds.x0>=point_slice_groups[_x].get_element(group->slice_indices[_x])->range_min && group->bounds.x1<=point_slice_groups[_x].get_element(group->slice_indices[_x])->range_max);
+		match_assert(THIS_FILE, 443, group->bounds.y0>=point_slice_groups[_y].get_element(group->slice_indices[_y])->range_min && group->bounds.y1<=point_slice_groups[_y].get_element(group->slice_indices[_y])->range_max);
+		match_assert(THIS_FILE, 444, group->bounds.z0>=point_slice_groups[_z].get_element(group->slice_indices[_z])->range_min && group->bounds.z1<=point_slice_groups[_z].get_element(group->slice_indices[_z])->range_max);
 
 		group->point_reference_indices.new_element() = reference_index;
 	}
@@ -547,7 +548,6 @@ void connected_point_welder::weld_point_positions(void)
 		{
 			array_template<long> subneighborhood_indices;
 			long subneighborhood_count = 0;
-			long i;
 
 			subneighborhood_indices.resize_fill(geometry->points.count, NONE);
 
@@ -749,15 +749,15 @@ void connected_point_welder::print_diagnostics(void)
 		diagnostics[current_pass].neighborhood_count,
 		diagnostics[current_pass].nontrivial_subneighborhood_count,
 		diagnostics[current_pass].subneighborhood_count,
-		(real)diagnostics[current_pass].subneighborhood_count / (real)diagnostics[current_pass].neighborhood_count,
+		diagnostics[current_pass].neighborhood_count > 0 ? (real)diagnostics[current_pass].subneighborhood_count / (real)diagnostics[current_pass].neighborhood_count : 0.0f,
 		diagnostics[current_pass].maximum_subneighborhoods_per_neighborhood,
-		(real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].subneighborhood_count,
+		diagnostics[current_pass].subneighborhood_count > 0 ? (real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].subneighborhood_count : 0.0f,
 		diagnostics[current_pass].maximum_points_per_subneighborhood);
 
 	printf(
 		"\tneighborhood position error (avg).......%f\r\n"
 		"\tneighborhood position error (max).......%f\r\n",
-		diagnostics[current_pass].total_neighborhood_position_error / (real)diagnostics[current_pass].neighborhood_count,
+		diagnostics[current_pass].neighborhood_count > 0 ? diagnostics[current_pass].total_neighborhood_position_error / (real)diagnostics[current_pass].neighborhood_count : 0.0f,
 		diagnostics[current_pass].maximum_neighborhood_position_error);
 
 	printf(
@@ -780,18 +780,18 @@ void connected_point_welder::print_diagnostics(void)
 		"\tpoints per slice (max, z)...............%d\r\n",
 		diagnostics[current_pass].group_count,
 		diagnostics[current_pass].nontrivial_group_count,
-		(real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].group_count,
+		diagnostics[current_pass].group_count > 0 ? (real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].group_count : 0.0f,
 		diagnostics[current_pass].maximum_points_per_group,
 		diagnostics[current_pass].groups_with_multiple_neighbors_count,
 		diagnostics[current_pass].group_adjacency_count / 2,
-		(real)diagnostics[current_pass].group_adjacency_count / (real)diagnostics[current_pass].group_count,
+		diagnostics[current_pass].group_count > 0 ? (real)diagnostics[current_pass].group_adjacency_count / (real)diagnostics[current_pass].group_count : 0.0f,
 		diagnostics[current_pass].maximum_neighbors_per_group,
 		diagnostics[current_pass].slice_counts[_x],
 		diagnostics[current_pass].slice_counts[_y],
 		diagnostics[current_pass].slice_counts[_z],
-		(real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].slice_counts[_x],
-		(real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].slice_counts[_y],
-		(real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].slice_counts[_z],
+		diagnostics[current_pass].slice_counts[_x] > 0 ? (real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].slice_counts[_x] : 0.0f,
+		diagnostics[current_pass].slice_counts[_y] > 0 ? (real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].slice_counts[_y] : 0.0f,
+		diagnostics[current_pass].slice_counts[_z] > 0 ? (real)diagnostics[current_pass].initial_point_count / (real)diagnostics[current_pass].slice_counts[_z] : 0.0f,
 		diagnostics[current_pass].maximum_points_per_slice[_x],
 		diagnostics[current_pass].maximum_points_per_slice[_y],
 		diagnostics[current_pass].maximum_points_per_slice[_z]);

@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\connected_geometry\\utilities\\connected_geometry_centroid_builder.cpp"
+#define THIS_FILE ".\\geometry\\connected_geometry\\utilities\\connected_geometry_centroid_builder.cpp"
 
 /* ---------- types */
 
@@ -68,7 +68,7 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 
 		if (out_bounds)
 		{
-			if (point_index == 0)
+			if (i == 0)
 			{
 				out_bounds->x0 = out_bounds->x1 = point->position.x;
 				out_bounds->y0 = out_bounds->y1 = point->position.y;

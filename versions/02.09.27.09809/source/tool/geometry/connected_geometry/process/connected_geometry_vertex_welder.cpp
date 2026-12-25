@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\connected_geometry\\process\\connected_geometry_vertex_welder.cpp"
+#define THIS_FILE ".\\geometry\\connected_geometry\\process\\connected_geometry_vertex_welder.cpp"
 
 /* ---------- code */
 
@@ -134,7 +134,7 @@ void connected_vertex_welder::weld_vertices(void)
 								match_assert(THIS_FILE, 176, geometry->is_vertex_discarded(vertex_index2));
 								j--;
 
-								real normal_delta = arccosine(normal_cosine);
+								real normal_delta = (real)acos(normal_cosine);
 								normal_delta *= 57.2957795f;
 								diagnostics.normal_merge_delta_sum += normal_delta;
 								diagnostics.maximum_normal_merge_delta = MAX(normal_delta, diagnostics.maximum_normal_merge_delta);

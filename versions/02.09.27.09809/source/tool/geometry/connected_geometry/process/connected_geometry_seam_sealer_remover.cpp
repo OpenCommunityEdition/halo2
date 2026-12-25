@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\connected_geometry\\process\\connected_geometry_seam_sealer_remover.cpp"
+#define THIS_FILE ".\\geometry\\connected_geometry\\process\\connected_geometry_seam_sealer_remover.cpp"
 
 /* ---------- code */
 

@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\connected_geometry\\process\\connected_geometry_tangent_space_builder.cpp"
+#define THIS_FILE ".\\geometry\\connected_geometry\\process\\connected_geometry_tangent_space_builder.cpp"
 
 enum
 {
@@ -156,7 +156,31 @@ bool connected_tangent_space_builder::build_triangle_tangent_space(real skew_tol
 								tangent_space->mirrored = mirrored;
 								tangent_space->tangent_space_type = (char)info->type;
 								tangent_space->texcoord_index = (char)info->texcoord_index;
-								skew = 90.0f - arccosine(PIN(skew_cosine, -1.0f, 1.0f)) * 57.2957795f;
+								skew = 90.0f - (real)acos(PIN(skew_cosine, -1.0f, 1.0f)) * 57.2957795f;
+							}
+							else if (magnitude3d(&triangle_tangent_space->normal) > 0.0f)
+							{
+								/* any tangent will do */
+								real_vector3d forward;
+								real_vector3d axis0;
+								real_vector3d axis1;
+
+								set_real_vector3d(&forward, 1.0f, 0.0f, 0.0f);
+								cross_product3d(&forward, &triangle_tangent_space->normal, &axis0);
+								cross_product3d(&triangle_tangent_space->normal, &axis0, &axis1);
+								normalize3d(&axis0);
+								normalize3d(&axis1);
+								add_vectors3d(&axis0, &axis1, &tangent);
+								normalize3d(&tangent);
+
+								for (long triangle_vertex = 0; triangle_vertex < k_vertices_per_triangle_count; triangle_vertex++)
+								{
+									tangent_space->vertex_tangents[triangle_vertex] = tangent;
+								}
+								tangent_space->mirrored = false;
+								tangent_space->tangent_space_type = (char)info->type;
+								tangent_space->texcoord_index = (char)info->texcoord_index;
+								skew = 90.0f;
 							}
 							else
 							{
@@ -382,13 +406,13 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 									tangent = tangent_sum;
 									break;
 								case _connected_tangent_space_type_degenerate_2d:
-									match_vassert(THIS_FILE, 476, false, "unsupported tangent space type");
+									match_vassert(THIS_FILE, 508, false, "unsupported tangent space type");
 									break;
 								case _connected_tangent_space_type_degenerate_1d:
-									match_vassert(THIS_FILE, 479, false, "unsupported tangent space type");
+									match_vassert(THIS_FILE, 511, false, "unsupported tangent space type");
 									break;
 								default:
-									match_unreachable(THIS_FILE, 482);
+									match_unreachable(THIS_FILE, 514);
 									break;
 							}
 
@@ -520,8 +544,8 @@ void connected_tangent_space_builder::print_diagnostics(void)
 /* u and v are two edges of a triangle, s and t the same edges in the texture */
 long connected_tangent_space_builder::build_tangent_space_axes(real_vector3d const *u, real_vector3d const *v, real_vector2d const *s, real_vector2d const *t, long *out_error, real_vector3d *out_binormal, real_vector3d *out_tangent, bool *out_mirrored) const
 {
-	bool success = true;
 	bool degenerate = false;
+	bool success = true;
 	bool mirrored;
 	real_vector3d binormal;
 	real_vector3d tangent;
@@ -630,13 +654,13 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 					mirrored = false;
 					break;
 				case _connected_tangent_space_type_degenerate_2d:
-					match_vassert(THIS_FILE, 884, false, "unsupported tangent space type");
+					match_vassert(THIS_FILE, 916, false, "unsupported tangent space type");
 					break;
 				case _connected_tangent_space_type_degenerate_1d:
-					match_vassert(THIS_FILE, 887, false, "unsupported tangent space type");
+					match_vassert(THIS_FILE, 919, false, "unsupported tangent space type");
 					break;
 				default:
-					match_unreachable(THIS_FILE, 890);
+					match_unreachable(THIS_FILE, 922);
 					break;
 			}
 
@@ -773,22 +797,23 @@ void connected_tangent_space_builder::error_add_triangle(long triangle_index, lo
 	char const *name = get_tangent_space_error_name(tangent_space_error);
 	long report_index;
 
+	description[0] = '\0';
 	if (tangent_space_error == _tangent_space_error_triangle_exceeded_skew_tolerance)
 	{
-		_snprintf(description, sizeof(description), "triangle #%d exceeded skew tolerance by %.2f degrees", triangle_index, skew);
+		csnzprintf(description, sizeof(description), "triangle #%d exceeded skew tolerance by %.2f degrees", triangle_index, skew);
 	}
 
-	report_index = match_report_warning(THIS_FILE, 1065)(geometry->error_state, name, description);
-	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit));
+	report_index = match_report_warning(THIS_FILE, 1099)(geometry->error_state, name, description);
+	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit) | FLAG(_error_report_unknown2_bit));
 	geometry->error_add_triangle(report_index, geometry->error_state, triangle_index, global_real_argb_orange, true);
 }
 
 void connected_tangent_space_builder::error_add_vertex(long vertex_index, long tangent_space_error) const
 {
 	char const *name = get_tangent_space_error_name(tangent_space_error);
-	long report_index = match_report_warning(THIS_FILE, 1084)(geometry->error_state, name, "");
+	long report_index = match_report_warning(THIS_FILE, 1118)(geometry->error_state, name, "");
 
-	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit));
+	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit) | FLAG(_error_report_unknown2_bit));
 	geometry->error_add_vertex(report_index, geometry->error_state, vertex_index, 1.0f / 32.0f, global_real_argb_orange);
 }
 
@@ -829,7 +854,7 @@ char const *connected_tangent_space_builder::get_tangent_space_error_name(long t
 			name = "triangle's tangent basis exceeded skew tolerance";
 			break;
 		default:
-			match_unreachable(THIS_FILE, 1121);
+			match_unreachable(THIS_FILE, 1155);
 			name = NULL;
 			break;
 	}

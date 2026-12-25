@@ -66,6 +66,35 @@ public:
 		return m_capacityAndDeallocateFlag & CAPACITY_MASK;
 	}
 
+#ifdef TAG_BUILD
+	T *begin()
+	{
+		return m_data;
+	}
+
+	void swap(hkArray<T> &array)
+	{
+		T *data = m_data;
+		int size = m_size;
+		int capacity_and_flag = m_capacityAndDeallocateFlag;
+
+		m_data = array.m_data;
+		m_size = array.m_size;
+		m_capacityAndDeallocateFlag = array.m_capacityAndDeallocateFlag;
+		array.m_data = data;
+		array.m_size = size;
+		array.m_capacityAndDeallocateFlag = capacity_and_flag;
+	}
+
+	static void copy(T *destination, T const *source, int count)
+	{
+		for (int index = 0; index < count; index++)
+		{
+			destination[index] = source[index];
+		}
+	}
+#endif
+
 protected:
 	enum
 	{
@@ -148,9 +177,16 @@ class hkRayHitCollector;
 struct hkCollisionInput;
 struct hkShapeRayCastInput;
 struct hkShapeRayCastOutput;
+#ifdef TAG_BUILD
+struct hkConvexVerticesShapeCinfo;
+#endif
 
 typedef hkUint16 hkVertexId;
 typedef hkUint32 hkShapeKey;
+
+#ifdef TAG_BUILD
+extern hkReal hkConvexShapeDefaultRadius;
+#endif
 
 /* ---------- shapes */
 
@@ -242,6 +278,13 @@ public:
 	virtual hkBool castRay(hkShapeRayCastInput const &input, hkShapeRayCastOutput &output) const = 0;
 	virtual hkClass const *getClass() const;
 
+#ifdef TAG_BUILD
+	void setRadius(hkReal radius)
+	{
+		m_radius = radius;
+	}
+#endif
+
 protected:
 	hkConvexShape(bool finish) :
 		hkSphereRepShape(finish)
@@ -320,6 +363,9 @@ class hkBoxShape :
 	public hkConvexShape
 {
 public:
+#ifdef TAG_BUILD
+	hkBoxShape(hkVector4 const &halfExtents, hkReal radius = hkConvexShapeDefaultRadius);
+#endif
 	hkBoxShape(bool finish) :
 		hkConvexShape(finish)
 	{
@@ -348,6 +394,17 @@ class hkTriangleShape :
 	public hkConvexShape
 {
 public:
+#ifdef TAG_BUILD
+	hkTriangleShape(hkVector4 const &v0, hkVector4 const &v1, hkVector4 const &v2, hkReal radius = hkConvexShapeDefaultRadius) :
+		hkConvexShape(true)
+	{
+		m_userData = 0;
+		m_radius = radius;
+		m_vertexA = v0;
+		m_vertexB = v1;
+		m_vertexC = v2;
+	}
+#endif
 	hkTriangleShape(bool finish) :
 		hkConvexShape(finish)
 	{
@@ -386,6 +443,9 @@ public:
 		hkVector4 z;
 	};
 
+#ifdef TAG_BUILD
+	hkConvexVerticesShape(hkConvexVerticesShapeCinfo const &cinfo);
+#endif
 	hkConvexVerticesShape(bool finish) :
 		hkConvexShape(finish),
 		m_rotatedVertices(finish),
@@ -555,6 +615,9 @@ public:
 		hkUint32 m_collisionFilterInfo;
 	};
 
+#ifdef TAG_BUILD
+	hkListShape(hkShape *const *shapeArray, int numShapes);
+#endif
 	hkListShape(bool finish) :
 		hkShapeCollection(finish),
 		m_childInfo(finish)
@@ -668,6 +731,9 @@ class hkMoppBvTreeShape :
 	public hkBvTreeShape
 {
 public:
+#ifdef TAG_BUILD
+	hkMoppBvTreeShape(hkShapeCollection const *shapeCollection, hkMoppCode const *code);
+#endif
 	hkMoppBvTreeShape(bool finish) :
 		hkBvTreeShape(finish)
 	{

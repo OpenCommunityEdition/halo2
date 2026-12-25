@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\shaders\\pixel_shader_processing\\pixel_shader_parser.cpp"
+#define THIS_FILE "\\halo2\\source\\shaders\\pixel_shader_processing\\pixel_shader_parser.cpp"
 
 enum
 {
@@ -66,12 +66,18 @@ struct s_parse_equation_product
 
 struct s_parse_globals
 {
+	char const *pixel_shader_name;
+	long first_line_number;
+
 	/* NONE when no line is being parsed */
 	long line_index;
 
 	char line[512];
 	s_parse_combiner combiners[k_maximum_parse_combiners];
 	long combiner_count;
+	s_parse_string_token register_ptr_tokens[_parse_register_maximum_user_defined_count];
+	long register_ptr_count;
+	bool short_errors;
 	bool error;
 };
 
@@ -80,9 +86,10 @@ struct s_parse_globals
 static void parse_error(char const *error_message, char const *error_position);
 static char const *parse_token(char const *s, s_parse_string_token const *tokens, long token_count, long *result);
 static char const *parse_expected_char(char const *s, char c);
-static char const *parse_byte(char const *s, byte *result);
+static bool parse_test_char(char const **s_, char c, bool advance);
+static char const *parse_byte(char const *s, byte *result, char *result_variable_name, e_parse_constant_function *result_function_type);
 static char const *parse_operand(char const *s, e_parse_operand *operand);
-static char const *parse_register(char const *s, e_parse_register *register_index, e_parse_register_mapping *register_mapping);
+static char const *parse_register(char const *s, bool allow_register_ptrs, e_parse_register *register_index, e_parse_register_mapping *register_mapping);
 static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register register_index, e_parse_register_mapping register_mapping, bool general_combiner);
 static char const *parse_equation(char const *s, bool general_combiner, s_parse_equation_product *products, long *product_count, e_parse_output_mapping *output_mapping);
 static e_parse_destination parse_destination_from_destination_register(e_parse_register destination_register);
@@ -149,7 +156,15 @@ static s_parse_string_token const parse_register_tokens[] =
 	{ "[R0+D1:clamp]", _parse_register_R0_plus_D1_clamp },
 	{ "[INVERT(R0)+D1:clamp]", _parse_register_invert_R0_plus_D1_clamp },
 	{ "[R0+INVERT(D1):clamp]", _parse_register_R0_plus_invert_D1_clamp },
-	{ "[INVERT(R0)+INVERT(D1):clamp]", _parse_register_invert_R0_plus_invert_D1_clamp }
+	{ "[INVERT(R0)+INVERT(D1):clamp]", _parse_register_invert_R0_plus_invert_D1_clamp },
+	{ "DEF0", _parse_register_user_defined0 },
+	{ "DEF1", _parse_register_user_defined1 },
+	{ "DEF2", _parse_register_user_defined2 },
+	{ "DEF3", _parse_register_user_defined3 },
+	{ "DEF4", _parse_register_user_defined4 },
+	{ "DEF5", _parse_register_user_defined5 },
+	{ "DEF6", _parse_register_user_defined6 },
+	{ "DEF7", _parse_register_user_defined7 }
 };
 
 static s_parse_string_token const parse_register_mapping_tokens[] =
@@ -183,11 +198,20 @@ static s_parse_string_token const parse_operand_tokens[] =
 	{ "mux", _parse_operand_mux }
 };
 
+static s_parse_string_token const parse_constant_function_tokens[] =
+{
+	{ "IDENTITY", _parse_constant_function_identity },
+	{ "INVERT", _parse_constant_function_invert },
+	{ "COS", _parse_constant_function_cosine },
+	{ "COSINV", _parse_constant_function_cosine_inverse },
+	{ "SIN", _parse_constant_function_sine },
+	{ "SININV", _parse_constant_function_sine_inverse }
+};
+
 static s_parse_globals parse_globals;
 
 /* ---------- public code */
 
-#ifndef _XBOX
 char *load_pixel_shader_code(char const *file_name)
 {
 	FILE *file = fopen(file_name, "r");
@@ -195,9 +219,9 @@ char *load_pixel_shader_code(char const *file_name)
 
 	if (file)
 	{
-		char *s = (char *)match_malloc(THIS_FILE, 136, k_maximum_pixel_shader_code_length);
+		char *s = (char *)match_malloc(THIS_FILE, 143, k_maximum_pixel_shader_code_length);
 		result = s;
-		match_assert(THIS_FILE, 137, result);
+		match_assert(THIS_FILE, 144, result);
 
 		do
 		{
@@ -213,18 +237,32 @@ char *load_pixel_shader_code(char const *file_name)
 
 	return result;
 }
-#endif
 
-bool parse_pixel_shader(char const *pixel_shader_code, s_parse_combiner *combiners, long *combiner_count, bool verbose)
+bool parse_pixel_shader(char const *pixel_shader_name, char const *pixel_shader_code, s_parse_register_ptr const *register_ptrs, long register_ptr_count, long first_line_number, s_parse_combiner *combiners, long *combiner_count, bool verbose)
 {
 	char const *code_end = pixel_shader_code + strlen(pixel_shader_code);
 	long final_combiner_index = NONE;
+	long register_ptr_index;
+	long combiner_index;
 
-	match_assert(THIS_FILE, 159, pixel_shader_code);
-	match_assert(THIS_FILE, 160, combiners);
-	match_assert(THIS_FILE, 161, combiner_count);
+	match_assert(THIS_FILE, 170, pixel_shader_code);
+	match_assert(THIS_FILE, 171, register_ptrs);
+	match_assert(THIS_FILE, 172, register_ptr_count>=0 && register_ptr_count<_parse_register_maximum_user_defined_count);
+	match_assert(THIS_FILE, 173, combiners);
+	match_assert(THIS_FILE, 174, combiner_count);
 
 	csmemset(&parse_globals, 0, sizeof(parse_globals));
+	parse_globals.pixel_shader_name = pixel_shader_name;
+	parse_globals.first_line_number = first_line_number;
+	parse_globals.short_errors = false;
+
+	for (register_ptr_index = 0; register_ptr_index < register_ptr_count; register_ptr_index++)
+	{
+		match_assert(THIS_FILE, 188, register_ptrs[register_ptr_index].name[NUMBEROF(register_ptrs[register_ptr_index].name) - 1]=='\0');
+		parse_globals.register_ptr_tokens[register_ptr_index].string = register_ptrs[register_ptr_index].name;
+		parse_globals.register_ptr_tokens[register_ptr_index].value = register_ptr_index;
+	}
+	parse_globals.register_ptr_count = register_ptr_count;
 
 	while (!parse_globals.error && pixel_shader_code < code_end)
 	{
@@ -293,15 +331,13 @@ bool parse_pixel_shader(char const *pixel_shader_code, s_parse_combiner *combine
 
 	parse_globals.line_index = NONE;
 
-	if (!parse_globals.error)
+	for (combiner_index = 0; combiner_index < parse_globals.combiner_count; combiner_index++)
 	{
-		if (parse_globals.combiner_count == 0)
+		s_parse_combiner *combiner = &parse_globals.combiners[combiner_index];
+
+		if (!combiner->general_combiner_flag && !combiner->final_combiner_flag)
 		{
-			parse_error("pixel shader doesn't do anything", NULL);
-		}
-		else if (final_combiner_index == NONE)
-		{
-			parse_error("no final combiner specified", NULL);
+			combiner->general_combiner_flag = true;
 		}
 	}
 
@@ -311,43 +347,72 @@ bool parse_pixel_shader(char const *pixel_shader_code, s_parse_combiner *combine
 	return !parse_globals.error;
 }
 
+bool parse_pixel_shader_register(char const *pixel_shader_name, char const *pixel_shader_code, long first_line_number, e_parse_register *register_index, e_parse_register_mapping *register_mapping)
+{
+	char const *s;
+
+	match_assert(THIS_FILE, 331, pixel_shader_code);
+	match_assert(THIS_FILE, 332, register_index);
+	match_assert(THIS_FILE, 333, register_mapping);
+
+	csmemset(&parse_globals, 0, sizeof(parse_globals));
+	parse_globals.pixel_shader_name = pixel_shader_name;
+	parse_globals.first_line_number = first_line_number;
+	parse_globals.short_errors = true;
+
+	s = parse_register(pixel_shader_code, true, register_index, register_mapping);
+	if (s)
+	{
+		if (*register_index == _parse_register_zero || *register_index == _parse_register_one || *register_index == _parse_register_one_half)
+		{
+			*register_mapping = parse_resolve_simple_constant(*register_index, *register_mapping, false);
+			*register_index = _parse_register_zero;
+		}
+	}
+
+	return !parse_globals.error && s;
+}
+
 /* ---------- private code */
 
 static void parse_error(char const *error_message, char const *error_position)
 {
 	char buffer[512];
 
-	match_assert(THIS_FILE, 378, error_message);
+	match_assert(THIS_FILE, 491, error_message);
 
-	sprintf(buffer, "### ERROR pixel shader (line #%d): %s", parse_globals.line_index + 1, error_message);
+	csnzprintf(buffer, sizeof(buffer), "### ERROR '%s' pixel shader (line #%d): %s", parse_globals.pixel_shader_name ? parse_globals.pixel_shader_name : "UNKNOWN", parse_globals.first_line_number + parse_globals.line_index, error_message);
 	error(_error_silent, buffer);
 
-	if (parse_globals.line_index != NONE)
+	if (!parse_globals.short_errors)
 	{
-		sprintf(buffer, ">   %s", parse_globals.line);
-		error(_error_silent, buffer);
-	}
-
-	if (error_position)
-	{
-		unsigned long i;
-		long position;
-
-		strncpy(buffer, ">   ", sizeof(buffer));
-		i = strlen(buffer);
-
-		for (position = 0; position < error_position - parse_globals.line; position++)
+		if (parse_globals.line_index != NONE)
 		{
-			match_assert(THIS_FILE, 400, i<sizeof(buffer));
-			buffer[i++] = ' ';
+			csnzprintf(buffer, sizeof(buffer), ">   %s", parse_globals.line);
+			error(_error_silent, buffer);
 		}
 
-		match_assert(THIS_FILE, 404, i<sizeof(buffer));
-		buffer[i++] = '^';
-		match_assert(THIS_FILE, 406, i<sizeof(buffer));
-		buffer[i] = '\0';
+		if (error_position)
+		{
+			unsigned long i;
+			long position;
 
-		error(_error_silent, buffer);
+			csstrnzcpy(buffer, ">   ", sizeof(buffer));
+			i = strlen(buffer);
+
+			for (position = 0; position < error_position - parse_globals.line; position++)
+			{
+				match_assert(THIS_FILE, 516, i<sizeof(buffer));
+				buffer[i++] = ' ';
+			}
+
+			match_assert(THIS_FILE, 520, i<sizeof(buffer));
+			buffer[i++] = '^';
+			match_assert(THIS_FILE, 522, i<sizeof(buffer));
+			buffer[i] = '\0';
+
+			error(_error_silent, buffer);
+		}
 	}
 
 	parse_globals.error = true;
@@ -358,9 +423,9 @@ static char const *parse_token(char const *s, s_parse_string_token const *tokens
 {
 	long token_index;
 
-	match_assert(THIS_FILE, 425, s);
-	match_assert(THIS_FILE, 426, tokens);
-	match_assert(THIS_FILE, 427, result);
+	match_assert(THIS_FILE, 542, s);
+	match_assert(THIS_FILE, 543, tokens);
+	match_assert(THIS_FILE, 544, result);
 
 	*result = NONE;
 
@@ -394,7 +459,7 @@ static char const *parse_token(char const *s, s_parse_string_token const *tokens
 
 static char const *parse_expected_char(char const *s, char c)
 {
-	match_assert(THIS_FILE, 461, s);
+	match_assert(THIS_FILE, 578, s);
 
 	while (isspace(*s))
 	{
@@ -405,7 +470,7 @@ static char const *parse_expected_char(char const *s, char c)
 	{
 		char buffer[512];
 
-		sprintf(buffer, "expected '%c', got \"%s\"", c, s);
+		csnzprintf(buffer, sizeof(buffer), "expected '%c', got \"%s\"", c, s);
 		parse_error(buffer, s);
 		return NULL;
 	}
@@ -413,14 +478,43 @@ static char const *parse_expected_char(char const *s, char c)
 	return s + 1;
 }
 
-static char const *parse_byte(char const *s, byte *result)
+/* Is c the next character? */
+static bool parse_test_char(char const **s_, char c, bool advance)
+{
+	bool result = false;
+	char const *s = s_ ? *s_ : NULL;
+
+	match_assert(THIS_FILE, 605, s && s_);
+
+	while (isspace(*s))
+	{
+		s++;
+	}
+
+	if (*s == c)
+	{
+		result = true;
+		if (advance)
+		{
+			*s_ = s + 1;
+		}
+	}
+
+	return result;
+}
+
+/* A number, or the name of a variable: $name or $FUNCTION:name */
+static char const *parse_byte(char const *s, byte *result, char *result_variable_name, e_parse_constant_function *result_function_type)
 {
 	char const *start;
-	long length;
-	bool valid = false;
 
-	match_assert(THIS_FILE, 487, s);
-	match_assert(THIS_FILE, 488, result);
+	match_assert(THIS_FILE, 632, s);
+	match_assert(THIS_FILE, 633, result);
+	match_assert(THIS_FILE, 634, result_variable_name);
+	match_assert(THIS_FILE, 635, result_function_type);
+
+	*result = 0;
+	*result_variable_name = '\0';
 
 	while (isspace(*s))
 	{
@@ -429,8 +523,55 @@ static char const *parse_byte(char const *s, byte *result)
 
 	start = s;
 
-	if (isdigit(*s))
+	if (*s == '$')
 	{
+		long length = 0;
+		bool valid = false;
+		long function_type = NONE;
+		char const *name;
+
+		s++;
+		name = s;
+		s = parse_token(s, parse_constant_function_tokens, NUMBEROF(parse_constant_function_tokens), &function_type);
+		if (function_type != NONE)
+		{
+			s = parse_expected_char(s, ':');
+			if (!s)
+			{
+				s = name;
+				function_type = _parse_constant_function_identity;
+			}
+		}
+		else
+		{
+			function_type = _parse_constant_function_identity;
+		}
+
+		*result_function_type = (e_parse_constant_function)function_type;
+
+		while (isalpha(*s) || isdigit(*s) || *s == '_')
+		{
+			valid = true;
+			if (length >= k_maximum_parse_variable_name_length)
+			{
+				valid = false;
+				break;
+			}
+
+			result_variable_name[length++] = *s;
+			result_variable_name[length] = '\0';
+			s++;
+		}
+
+		if (valid)
+		{
+			return s;
+		}
+	}
+	else if (isdigit(*s))
+	{
+		long length;
+
 		while (isdigit(*s))
 		{
 			s++;
@@ -449,29 +590,27 @@ static char const *parse_byte(char const *s, byte *result)
 			if (value >= 0 && value <= UNSIGNED_CHAR_MAX)
 			{
 				*result = (byte)value;
-				valid = true;
+				return s;
 			}
 		}
 	}
 
-	if (!valid)
 	{
 		char buffer[512];
 
-		sprintf(buffer, "expected integer in range [0,255], got \"%s\"", start);
+		csnzprintf(buffer, sizeof(buffer), "expected valid variable name or integer in range [0,255], got \"%s\"", start);
 		parse_error(buffer, start);
-		s = NULL;
 	}
 
-	return s;
+	return NULL;
 }
 
 static char const *parse_operand(char const *s, e_parse_operand *operand)
 {
 	long token = NONE;
 
-	match_assert(THIS_FILE, 535, s);
-	match_assert(THIS_FILE, 536, operand);
+	match_assert(THIS_FILE, 743, s);
+	match_assert(THIS_FILE, 744, operand);
 
 	s = parse_token(s, parse_operand_tokens, NUMBEROF(parse_operand_tokens), &token);
 
@@ -483,7 +622,7 @@ static char const *parse_operand(char const *s, e_parse_operand *operand)
 	{
 		char buffer[512];
 
-		sprintf(buffer, "expected operand (*), (.), (+), (-) or (mux), got \"%s\"", s);
+		csnzprintf(buffer, sizeof(buffer), "expected operand (*), (.), (+), (-) or (mux), got \"%s\"", s);
 		parse_error(buffer, s);
 		s = NULL;
 	}
@@ -491,13 +630,13 @@ static char const *parse_operand(char const *s, e_parse_operand *operand)
 	return s;
 }
 
-static char const *parse_register(char const *s, e_parse_register *register_index, e_parse_register_mapping *register_mapping)
+static char const *parse_register(char const *s, bool allow_register_ptrs, e_parse_register *register_index, e_parse_register_mapping *register_mapping)
 {
-	long token = NONE;
 	bool has_mapping = false;
+	long token = NONE;
 
-	match_assert(THIS_FILE, 564, s);
-	match_assert(THIS_FILE, 565, register_index);
+	match_assert(THIS_FILE, 773, s);
+	match_assert(THIS_FILE, 774, register_index);
 
 	if (register_mapping)
 	{
@@ -534,11 +673,45 @@ static char const *parse_register(char const *s, e_parse_register *register_inde
 			}
 		}
 	}
+	else if (parse_test_char(&s, '$', true))
+	{
+		long register_ptr_index = NONE;
+
+		s = parse_token(s, parse_globals.register_ptr_tokens, parse_globals.register_ptr_count, &register_ptr_index);
+
+		if (register_ptr_index != NONE)
+		{
+			match_assert(THIS_FILE, 812, register_ptr_index>=0 && register_ptr_index<_parse_register_maximum_user_defined_count);
+
+			if (allow_register_ptrs)
+			{
+				if (!has_mapping)
+				{
+					*register_index = (e_parse_register)(_parse_register_user_defined0 + register_ptr_index);
+				}
+				else
+				{
+					parse_error("register-ptrs cannot be used with input mappings", s);
+					return NULL;
+				}
+			}
+			else
+			{
+				parse_error("register-ptrs cannot be used for output registers", s);
+				return NULL;
+			}
+		}
+		else
+		{
+			parse_error("undeclared register-ptr", s);
+			return NULL;
+		}
+	}
 	else
 	{
 		char buffer[512];
 
-		sprintf(buffer, "expected register name, got \"%s\"", s);
+		csnzprintf(buffer, sizeof(buffer), "expected register name, got \"%s\"", s);
 		parse_error(buffer, s);
 		return NULL;
 	}
@@ -604,7 +777,7 @@ static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register r
 		one_half = mapping_to_zero;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 672);
+		match_unreachable(THIS_FILE, 919);
 	}
 
 	switch (register_index)
@@ -619,7 +792,7 @@ static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register r
 		result = one_half;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 687);
+		match_unreachable(THIS_FILE, 934);
 	}
 
 	return result;
@@ -632,10 +805,10 @@ static char const *parse_equation(char const *s, bool general_combiner, s_parse_
 	char const *output_mapping_end;
 	long token;
 
-	match_assert(THIS_FILE, 703, s);
-	match_assert(THIS_FILE, 704, products);
-	match_assert(THIS_FILE, 705, product_count);
-	match_assert(THIS_FILE, 706, output_mapping);
+	match_assert(THIS_FILE, 950, s);
+	match_assert(THIS_FILE, 951, products);
+	match_assert(THIS_FILE, 952, product_count);
+	match_assert(THIS_FILE, 953, output_mapping);
 
 	*product_count = 0;
 
@@ -685,7 +858,7 @@ static char const *parse_equation(char const *s, bool general_combiner, s_parse_
 					return NULL;
 				}
 
-				match_assert(THIS_FILE, 750, product->count>0);
+				match_assert(THIS_FILE, 997, product->count>0);
 				product->inner_operands[product->count - 1] = operand;
 			}
 			else
@@ -707,7 +880,7 @@ static char const *parse_equation(char const *s, bool general_combiner, s_parse_
 			product->count = 0;
 		}
 
-		s = parse_register(s, &register_index, &register_mapping);
+		s = parse_register(s, true, &register_index, &register_mapping);
 		if (!s)
 		{
 			return NULL;
@@ -719,7 +892,7 @@ static char const *parse_equation(char const *s, bool general_combiner, s_parse_
 			register_index = _parse_register_zero;
 		}
 
-		match_assert(THIS_FILE, 793, product->count<k_maximum_parse_equation_variables_per_product);
+		match_assert(THIS_FILE, 1040, product->count<k_maximum_parse_equation_variables_per_product);
 		product->registers[product->count] = register_index;
 		product->mappings[product->count] = register_mapping;
 		product->count++;
@@ -780,38 +953,6 @@ static e_parse_destination parse_destination_from_destination_register(e_parse_r
 	case _parse_register_source_alpha:
 		destination = _parse_destination_final_combiner_alpha;
 		break;
-	case _parse_register_zero:
-	case _parse_register_one:
-	case _parse_register_one_half:
-	case _parse_register_R0_blue:
-	case _parse_register_R1_blue:
-	case _parse_register_T0_blue:
-	case _parse_register_T1_blue:
-	case _parse_register_T2_blue:
-	case _parse_register_T3_blue:
-	case _parse_register_D0_blue:
-	case _parse_register_D1_blue:
-	case _parse_register_C0:
-	case _parse_register_C1:
-	case _parse_register_C0_alpha:
-	case _parse_register_C1_alpha:
-	case _parse_register_C0_blue:
-	case _parse_register_C1_blue:
-	case _parse_register_fog:
-	case _parse_register_fog_alpha:
-	case _parse_register_fog_blue:
-	case _parse_register_EF:
-	case _parse_register_R0_plus_D1:
-	case _parse_register_invert_R0_plus_D1:
-	case _parse_register_R0_plus_invert_D1:
-	case _parse_register_invert_R0_plus_invert_D1:
-	case _parse_register_R0_plus_D1_clamp:
-	case _parse_register_invert_R0_plus_D1_clamp:
-	case _parse_register_R0_plus_invert_D1_clamp:
-	case _parse_register_invert_R0_plus_invert_D1_clamp:
-		break;
-	default:
-		match_unreachable(THIS_FILE, 882);
 	}
 
 	return destination;
@@ -834,7 +975,7 @@ static e_parse_channel parse_channel_from_destination(e_parse_destination destin
 		channel = _parse_channel_alpha;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 906);
+		match_unreachable(THIS_FILE, 1123);
 	}
 
 	return channel;
@@ -845,69 +986,76 @@ static bool parse_source_register_is_valid(e_parse_register source_register, e_p
 	bool valid = false;
 	e_parse_destination destination = parse_destination_from_destination_register(destination_register);
 
-	switch (source_register)
+	if (source_register >= _parse_register_user_defined0 && source_register < _parse_register_user_defined0 + _parse_register_maximum_user_defined_count)
 	{
-	case _parse_register_R0:
-	case _parse_register_R1:
-	case _parse_register_T0:
-	case _parse_register_T1:
-	case _parse_register_T2:
-	case _parse_register_T3:
-	case _parse_register_D0:
-	case _parse_register_D1:
-	case _parse_register_C0:
-	case _parse_register_C1:
-	case _parse_register_fog:
-		valid = destination == _parse_destination_general_combiner_color || destination == _parse_destination_final_combiner_E || destination == _parse_destination_final_combiner_F || destination == _parse_destination_final_combiner_color;
-		break;
-	case _parse_register_zero:
-	case _parse_register_R0_alpha:
-	case _parse_register_R1_alpha:
-	case _parse_register_T0_alpha:
-	case _parse_register_T1_alpha:
-	case _parse_register_T2_alpha:
-	case _parse_register_T3_alpha:
-	case _parse_register_D0_alpha:
-	case _parse_register_D1_alpha:
-	case _parse_register_C0_alpha:
-	case _parse_register_C1_alpha:
 		valid = true;
-		break;
-	case _parse_register_R0_blue:
-	case _parse_register_R1_blue:
-	case _parse_register_T0_blue:
-	case _parse_register_T1_blue:
-	case _parse_register_T2_blue:
-	case _parse_register_T3_blue:
-	case _parse_register_D0_blue:
-	case _parse_register_D1_blue:
-	case _parse_register_C0_blue:
-	case _parse_register_C1_blue:
-	case _parse_register_fog_blue:
-		valid = destination == _parse_destination_general_combiner_alpha || destination == _parse_destination_final_combiner_alpha;
-		break;
-	case _parse_register_fog_alpha:
-		valid = destination == _parse_destination_final_combiner_color || destination == _parse_destination_final_combiner_alpha;
-		break;
-	case _parse_register_E:
-	case _parse_register_F:
-	case _parse_register_source_color:
-	case _parse_register_source_alpha:
-		valid = false;
-		break;
-	case _parse_register_EF:
-	case _parse_register_R0_plus_D1:
-	case _parse_register_invert_R0_plus_D1:
-	case _parse_register_R0_plus_invert_D1:
-	case _parse_register_invert_R0_plus_invert_D1:
-	case _parse_register_R0_plus_D1_clamp:
-	case _parse_register_invert_R0_plus_D1_clamp:
-	case _parse_register_R0_plus_invert_D1_clamp:
-	case _parse_register_invert_R0_plus_invert_D1_clamp:
-		valid = destination == _parse_destination_final_combiner_color;
-		break;
-	default:
-		match_unreachable(THIS_FILE, 1011);
+	}
+	else
+	{
+		switch (source_register)
+		{
+		case _parse_register_R0:
+		case _parse_register_R1:
+		case _parse_register_T0:
+		case _parse_register_T1:
+		case _parse_register_T2:
+		case _parse_register_T3:
+		case _parse_register_D0:
+		case _parse_register_D1:
+		case _parse_register_C0:
+		case _parse_register_C1:
+		case _parse_register_fog:
+			valid = destination == _parse_destination_general_combiner_color || destination == _parse_destination_final_combiner_E || destination == _parse_destination_final_combiner_F || destination == _parse_destination_final_combiner_color;
+			break;
+		case _parse_register_zero:
+		case _parse_register_R0_alpha:
+		case _parse_register_R1_alpha:
+		case _parse_register_T0_alpha:
+		case _parse_register_T1_alpha:
+		case _parse_register_T2_alpha:
+		case _parse_register_T3_alpha:
+		case _parse_register_D0_alpha:
+		case _parse_register_D1_alpha:
+		case _parse_register_C0_alpha:
+		case _parse_register_C1_alpha:
+			valid = true;
+			break;
+		case _parse_register_R0_blue:
+		case _parse_register_R1_blue:
+		case _parse_register_T0_blue:
+		case _parse_register_T1_blue:
+		case _parse_register_T2_blue:
+		case _parse_register_T3_blue:
+		case _parse_register_D0_blue:
+		case _parse_register_D1_blue:
+		case _parse_register_C0_blue:
+		case _parse_register_C1_blue:
+		case _parse_register_fog_blue:
+			valid = destination == _parse_destination_general_combiner_alpha || destination == _parse_destination_final_combiner_alpha;
+			break;
+		case _parse_register_fog_alpha:
+			valid = destination == _parse_destination_final_combiner_color || destination == _parse_destination_final_combiner_alpha || destination == _parse_destination_final_combiner_E || destination == _parse_destination_final_combiner_F;
+			break;
+		case _parse_register_E:
+		case _parse_register_F:
+		case _parse_register_source_color:
+		case _parse_register_source_alpha:
+			valid = false;
+			break;
+		case _parse_register_EF:
+		case _parse_register_R0_plus_D1:
+		case _parse_register_invert_R0_plus_D1:
+		case _parse_register_R0_plus_invert_D1:
+		case _parse_register_invert_R0_plus_invert_D1:
+		case _parse_register_R0_plus_D1_clamp:
+		case _parse_register_invert_R0_plus_D1_clamp:
+		case _parse_register_R0_plus_invert_D1_clamp:
+		case _parse_register_invert_R0_plus_invert_D1_clamp:
+			valid = destination == _parse_destination_final_combiner_color;
+			break;
+		default:
+			match_unreachable(THIS_FILE, 1235);
+		}
 	}
 
 	if (destination == _parse_destination_final_combiner_E || destination == _parse_destination_final_combiner_F || destination == _parse_destination_final_combiner_color || destination == _parse_destination_final_combiner_alpha)
@@ -923,7 +1071,7 @@ static bool parse_source_register_is_valid(e_parse_register source_register, e_p
 
 static bool parse_negate_register_mapping(e_parse_register_mapping *register_mapping)
 {
-	match_assert(THIS_FILE, 1032, register_mapping);
+	match_assert(THIS_FILE, 1256, register_mapping);
 
 	switch (*register_mapping)
 	{
@@ -949,7 +1097,7 @@ static bool parse_negate_register_mapping(e_parse_register_mapping *register_map
 		*register_mapping = _parse_register_mapping_half_bias;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 1062);
+		match_unreachable(THIS_FILE, 1286);
 	}
 
 	return true;
@@ -1216,7 +1364,7 @@ static bool parse_append_to_final_combiner_single_variable(e_parse_register dest
 		final_mapping = &combiner->final_alpha_mapping;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 1383);
+		match_unreachable(THIS_FILE, 1607);
 	}
 
 	if (*final_register == _parse_register_none)
@@ -1273,7 +1421,7 @@ static bool parse_append_to_final_combiner_multi_variable(e_parse_register desti
 			}
 			else
 			{
-				match_assert(THIS_FILE, 1462, products[0].count==2);
+				match_assert(THIS_FILE, 1686, products[0].count==2);
 				combiner->final_B_register = products[0].registers[1];
 				combiner->final_B_mapping = products[0].mappings[1];
 			}
@@ -1301,7 +1449,7 @@ static bool parse_append_to_final_combiner_multi_variable(e_parse_register desti
 				}
 				else
 				{
-					match_assert(THIS_FILE, 1499, products[1].count==2);
+					match_assert(THIS_FILE, 1723, products[1].count==2);
 					combiner->final_C_register = products[1].registers[1];
 					combiner->final_C_mapping = products[1].mappings[1];
 				}
@@ -1313,7 +1461,7 @@ static bool parse_append_to_final_combiner_multi_variable(e_parse_register desti
 				}
 				else
 				{
-					match_assert(THIS_FILE, 1511, product_count==3);
+					match_assert(THIS_FILE, 1735, product_count==3);
 
 					if (products[2].count == 1)
 					{
@@ -1356,8 +1504,8 @@ static bool parse_fixup_R0_plus_D1(s_parse_equation_product *products, long prod
 	bool found = false;
 	long product_index;
 
-	match_assert(THIS_FILE, 1547, products);
-	match_assert(THIS_FILE, 1548, combiner);
+	match_assert(THIS_FILE, 1771, products);
+	match_assert(THIS_FILE, 1772, combiner);
 
 	for (product_index = 0; product_index < product_count; product_index++)
 	{
@@ -1429,38 +1577,64 @@ static bool parse_fixup_R0_plus_D1(s_parse_equation_product *products, long prod
 static char const *parse_append_constant_to_combiner(char const *s, long constant_register, s_parse_combiner *combiner)
 {
 	byte *components = NULL;
+	char *constant_variable_name_ptr[3] = { NULL, NULL, NULL };
+	char *color_variable_name = NULL;
+	e_parse_constant_function *constant_function_type_ptr[3] = { NULL, NULL, NULL };
+	e_parse_constant_function *color_function_type = NULL;
 	bool *constant_set = NULL;
 	long component_count = 0;
 	long component_index;
 
-	match_assert(THIS_FILE, 1640, s);
-	match_assert(THIS_FILE, 1641, combiner);
+	match_assert(THIS_FILE, 1868, s);
+	match_assert(THIS_FILE, 1869, combiner);
 
 	switch (constant_register)
 	{
 	case _parse_register_C0:
 		components = combiner->C0_color;
+		constant_variable_name_ptr[0] = combiner->C0_color_component_names[0];
+		constant_variable_name_ptr[1] = combiner->C0_color_component_names[1];
+		constant_variable_name_ptr[2] = combiner->C0_color_component_names[2];
+		constant_function_type_ptr[0] = &combiner->C0_color_component_functions[0];
+		constant_function_type_ptr[1] = &combiner->C0_color_component_functions[1];
+		constant_function_type_ptr[2] = &combiner->C0_color_component_functions[2];
+		color_variable_name = combiner->C0_color_name;
+		color_function_type = &combiner->C0_color_function;
 		constant_set = &combiner->C0_color_set;
 		component_count = 3;
 		break;
 	case _parse_register_C0_alpha:
 		components = &combiner->C0_alpha;
+		constant_variable_name_ptr[0] = combiner->C0_alpha_name;
+		constant_function_type_ptr[0] = &combiner->C0_alpha_function;
 		constant_set = &combiner->C0_alpha_set;
 		component_count = 1;
 		break;
 	case _parse_register_C1:
 		components = combiner->C1_color;
+		constant_variable_name_ptr[0] = combiner->C1_color_component_names[0];
+		constant_variable_name_ptr[1] = combiner->C1_color_component_names[1];
+		constant_variable_name_ptr[2] = combiner->C1_color_component_names[2];
+		constant_function_type_ptr[0] = &combiner->C1_color_component_functions[0];
+		constant_function_type_ptr[1] = &combiner->C1_color_component_functions[1];
+		constant_function_type_ptr[2] = &combiner->C1_color_component_functions[2];
+		color_variable_name = combiner->C1_color_name;
+		color_function_type = &combiner->C1_color_function;
 		constant_set = &combiner->C1_color_set;
 		component_count = 3;
 		break;
 	case _parse_register_C1_alpha:
-		/* no component is parsed here */
 		components = &combiner->C1_alpha;
+		constant_variable_name_ptr[0] = combiner->C1_alpha_name;
+		constant_function_type_ptr[0] = &combiner->C1_alpha_function;
 		constant_set = &combiner->C1_alpha_set;
+		component_count = 1;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 1665);
+		match_unreachable(THIS_FILE, 1914);
 	}
+
+	match_assert(THIS_FILE, 1917, component_count>0);
 
 	if (*constant_set)
 	{
@@ -1472,6 +1646,13 @@ static char const *parse_append_constant_to_combiner(char const *s, long constan
 
 	if (component_count > 1)
 	{
+		if (parse_test_char(&s, '$', false))
+		{
+			byte unused;
+
+			return parse_byte(s, &unused, color_variable_name, color_function_type);
+		}
+
 		s = parse_expected_char(s, '{');
 		if (!s)
 		{
@@ -1490,7 +1671,8 @@ static char const *parse_append_constant_to_combiner(char const *s, long constan
 			}
 		}
 
-		s = parse_byte(s, &components[component_index]);
+		match_assert(THIS_FILE, 1958, component_index<NUMBEROF(constant_variable_name_ptr));
+		s = parse_byte(s, &components[component_index], constant_variable_name_ptr[component_index], constant_function_type_ptr[component_index]);
 	}
 
 	if (component_count > 1)
@@ -1509,10 +1691,10 @@ static bool parse_line(char const *s, s_parse_combiner *combiner)
 {
 	e_parse_register destination_register;
 
-	match_assert(THIS_FILE, 1710, s);
-	match_assert(THIS_FILE, 1711, combiner);
+	match_assert(THIS_FILE, 1982, s);
+	match_assert(THIS_FILE, 1983, combiner);
 
-	s = parse_register(s, &destination_register, NULL);
+	s = parse_register(s, false, &destination_register, NULL);
 	if (!s)
 	{
 		return false;
@@ -1578,7 +1760,7 @@ static bool parse_line(char const *s, s_parse_combiner *combiner)
 			success = parse_fixup_R0_plus_D1(products, product_count, combiner) && parse_append_to_final_combiner_multi_variable(destination_register, products, product_count, combiner);
 			break;
 		default:
-			match_unreachable(THIS_FILE, 1802);
+			match_unreachable(THIS_FILE, 2074);
 		}
 
 		if (!success)

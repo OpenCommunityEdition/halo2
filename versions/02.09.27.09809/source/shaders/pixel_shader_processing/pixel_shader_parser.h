@@ -12,7 +12,8 @@ enum
 {
 	k_maximum_parse_combiners = 9,
 	k_maximum_parse_equation_products = 8,
-	k_maximum_parse_equation_variables_per_product = 8
+	k_maximum_parse_equation_variables_per_product = 8,
+	k_maximum_parse_variable_name_length = 127
 };
 
 enum e_parse_register
@@ -69,7 +70,20 @@ enum e_parse_register
 	_parse_register_invert_R0_plus_D1_clamp,
 	_parse_register_R0_plus_invert_D1_clamp,
 	_parse_register_invert_R0_plus_invert_D1_clamp,
-	k_parse_register_count
+
+	/* registers that the shader pass gives a name */
+	_parse_register_user_defined0,
+	_parse_register_user_defined1,
+	_parse_register_user_defined2,
+	_parse_register_user_defined3,
+	_parse_register_user_defined4,
+	_parse_register_user_defined5,
+	_parse_register_user_defined6,
+	_parse_register_user_defined7,
+	k_parse_register_count,
+
+	/* the last one is not counted in the original either */
+	_parse_register_maximum_user_defined_count = _parse_register_user_defined7 - _parse_register_user_defined0
 };
 
 enum e_parse_register_mapping
@@ -98,6 +112,18 @@ enum e_parse_output_mapping
 	k_parse_output_mapping_count
 };
 
+/* what a constant does with the value of its variable: $COS:name */
+enum e_parse_constant_function
+{
+	_parse_constant_function_identity = 0,
+	_parse_constant_function_invert,
+	_parse_constant_function_cosine,
+	_parse_constant_function_cosine_inverse,
+	_parse_constant_function_sine,
+	_parse_constant_function_sine_inverse,
+	k_parse_constant_function_count
+};
+
 enum e_parse_channel
 {
 	_parse_channel_color = 0,
@@ -106,6 +132,11 @@ enum e_parse_channel
 };
 
 /* ---------- types */
+
+struct s_parse_register_ptr
+{
+	char name[k_maximum_parse_variable_name_length];
+};
 
 /* One stage of a pixel shader: a general combiner, or the final combiner. */
 struct s_parse_combiner
@@ -136,6 +167,20 @@ struct s_parse_combiner
 	bool C1_alpha_set;
 	byte C1_alpha;
 
+	/* constants with the names of variables: each component, or the whole color */
+	char C0_color_component_names[3][k_maximum_parse_variable_name_length + 1];
+	char C0_alpha_name[k_maximum_parse_variable_name_length + 1];
+	char C1_color_component_names[3][k_maximum_parse_variable_name_length + 1];
+	char C1_alpha_name[k_maximum_parse_variable_name_length + 1];
+	char C0_color_name[k_maximum_parse_variable_name_length + 1];
+	char C1_color_name[k_maximum_parse_variable_name_length + 1];
+	e_parse_constant_function C0_color_component_functions[3];
+	e_parse_constant_function C0_alpha_function;
+	e_parse_constant_function C1_color_component_functions[3];
+	e_parse_constant_function C1_alpha_function;
+	e_parse_constant_function C0_color_function;
+	e_parse_constant_function C1_color_function;
+
 	bool general_combiner_flag;
 	bool final_combiner_flag;
 
@@ -162,9 +207,8 @@ struct s_parse_combiner
 
 /* ---------- prototypes */
 
-#ifndef _XBOX
 char *load_pixel_shader_code(char const *file_name);
-#endif
-bool parse_pixel_shader(char const *pixel_shader_code, s_parse_combiner *combiners, long *combiner_count, bool verbose);
+bool parse_pixel_shader(char const *pixel_shader_name, char const *pixel_shader_code, s_parse_register_ptr const *register_ptrs, long register_ptr_count, long first_line_number, s_parse_combiner *combiners, long *combiner_count, bool verbose);
+bool parse_pixel_shader_register(char const *pixel_shader_name, char const *pixel_shader_code, long first_line_number, e_parse_register *register_index, e_parse_register_mapping *register_mapping);
 
 #endif // __PIXEL_SHADER_PARSER_H__

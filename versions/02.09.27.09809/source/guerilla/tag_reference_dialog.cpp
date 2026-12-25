@@ -8,10 +8,13 @@
 #include "guerilla/tag_import_definitions.h"
 #include "guerilla/tag_import_options_dialog.h"
 #include "guerilla/tag_information.h"
+#include "guerilla/tag_utilities.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
 #include "toolbox/file_parser.h"
 #include "toolbox/tag_helpers.h"
+
+#include <shlwapi.h>
 
 /* ---------- constants */
 
@@ -31,14 +34,12 @@ END_MESSAGE_MAP()
 
 IMPLEMENT_DYNCREATE(tag_reference_dialog, field_dialog_named)
 
-BEGIN_MESSAGE_MAP(tag_reference_dialog, field_dialog_named)
-	ON_CBN_SELENDOK(IDC_TAG_REFERENCE_GROUP, OnGroupSelectionOK)
+BEGIN_MESSAGE_MAP(tag_reference_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_TAG_REFERENCE_BROWSE, OnBrowse)
 	ON_BN_CLICKED(IDC_TAG_REFERENCE_OPEN, OnOpen)
 	ON_WM_CTLCOLOR()
 	ON_BN_CLICKED(IDC_TAG_REFERENCE_CLEAR, OnTagReferenceClear)
 	ON_NOTIFY_EX_RANGE(TTN_NEEDTEXTA, 0, 0xffff, OnToolTipNotify)
-	ON_EN_CHANGE(IDC_TAG_REFERENCE, SetModifiedFlag)
 	ON_BN_CLICKED(IDC_TAG_REFERENCE_IMPORT, OnBnClickedTagReferenceImport)
 END_MESSAGE_MAP()
 
@@ -59,10 +60,16 @@ int tag_reference_dialog::create(CWnd* parent, field_information* field_info)
 	return field_dialog_named::create(parent, tag_reference_dialog::IDD, field_info, _field_tag_reference);
 }
 
+void tag_reference_dialog::enable_control(CWnd* window)
+{
+	if (window->GetDlgCtrlID() != IDC_TAG_REFERENCE)
+	{
+		field_dialog_named::enable_control(window);
+	}
+}
+
 void tag_reference_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
-	const tag_group* groups[MAXIMUM_GROUPS_PER_TAG_REFERENCE_DIALOG];
-
 	field_dialog_named::DoDataExchange(data_exchange);
 	DDX_Control(data_exchange, IDC_TAG_REFERENCE_CLEAR, m_clear);
 	DDX_Control(data_exchange, IDC_TAG_REFERENCE, m_reference);
@@ -72,31 +79,15 @@ void tag_reference_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (!m_created)
 	{
-		m_reference.SetReadOnly(TRUE);
 		EnableToolTips(TRUE);
 	}
 
 	CheckEnablement(data_exchange);
 
-	if (data_exchange->m_bSaveAndValidate)
+	if (!data_exchange->m_bSaveAndValidate)
 	{
-		if (field_info->address)
-		{
-			if (m_group.m_hWnd)
-			{
-				short group_index = m_group.GetCurSel();
+		const tag_group* groups[MAXIMUM_GROUPS_PER_TAG_REFERENCE_DIALOG];
 
-				((tag_reference*)field_info->address)->group_tag = group_index != NONE ? m_group.GetItemData(group_index) : NONE;
-			}
-			else
-			{
-				build_groups(MAXIMUM_GROUPS_PER_TAG_REFERENCE_DIALOG, groups);
-				((tag_reference*)field_info->address)->group_tag = tag_group_get(((tag_reference*)field_info->address)->group_tag) ? ((tag_reference*)field_info->address)->group_tag : NONE;
-			}
-		}
-	}
-	else
-	{
 		build_groups(MAXIMUM_GROUPS_PER_TAG_REFERENCE_DIALOG, groups);
 
 		if (field_info->address && !tag_group_get(((tag_reference*)field_info->address)->group_tag))
@@ -105,44 +96,46 @@ void tag_reference_dialog::DoDataExchange(CDataExchange* data_exchange)
 		}
 	}
 
-	bool tag_exists = field_info->address && tag_file_exists(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
+	bool existed = tag_reference_exists((tag_reference*)field_info->address);
 
 	if (field_info->address)
 	{
-		CString name(tag_name_strip_path(((tag_reference*)field_info->address)->name));
 		const tag_group* group = tag_group_get(((tag_reference*)field_info->address)->group_tag);
 
-		bool show_group = group && ((tag_reference*)field_info->address)->name_length > 0;
+		m_clear.EnableWindow(field_info->address && can_be_modified() && field_info->address && ((tag_reference*)field_info->address)->name_length);
 
-		if (show_group)
+		if (field_info->address && ((tag_reference*)field_info->address)->name_length)
 		{
-			name += ".";
-			name += group->name;
-		}
+			if (group)
+			{
+				csnzprintf(m_path_text, sizeof(m_path_text), "%s.%s", ((tag_reference*)field_info->address)->name, group->name);
+			}
+			else
+			{
+				csnzprintf(m_path_text, sizeof(m_path_text), "%s", ((tag_reference*)field_info->address)->name);
+			}
 
-		DDX_Text(data_exchange, IDC_TAG_REFERENCE, name);
-		DDV_MaxChars(data_exchange, name, MAXIMUM_TAG_REFERENCE_TOOL_TIP_LENGTH);
-		m_clear.EnableWindow(field_info->address && can_be_modified() && name.GetLength() > 0);
-
-		if (group)
-		{
-			_snprintf(m_tool_tip_text, MAXIMUM_TAG_REFERENCE_TOOL_TIP_LENGTH, "%s.%s", ((tag_reference*)field_info->address)->name, group->name);
+			m_path_text[MAXIMUM_TAG_REFERENCE_PATH_LENGTH - 1] = '\0';
 		}
 		else
 		{
-			_snprintf(m_tool_tip_text, MAXIMUM_TAG_REFERENCE_TOOL_TIP_LENGTH, "%s", ((tag_reference*)field_info->address)->name);
+			m_path_text[0] = '\0';
 		}
 
-		m_tool_tip_text[MAXIMUM_TAG_REFERENCE_TOOL_TIP_LENGTH] = '\0';
+		PathSetDlgItemPath(m_hWnd, IDC_TAG_REFERENCE, m_path_text);
+	}
+	else
+	{
+		PathSetDlgItemPath(m_hWnd, IDC_TAG_REFERENCE, "");
 	}
 
-	bool can_open = field_info->address && tag_file_exists(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
+	bool can_open = tag_reference_exists((tag_reference*)field_info->address);
 
 	m_open.EnableWindow(can_open);
 	m_import.EnableWindow(can_open && tag_has_import_class(((tag_reference*)field_info->address)->group_tag));
 	Invalidate(FALSE);
 
-	if (tag_exists == !tag_reference_exists((tag_reference*)field_info->address) || !data_exchange->m_bSaveAndValidate)
+	if (existed == !tag_reference_exists((tag_reference*)field_info->address) || !data_exchange->m_bSaveAndValidate)
 	{
 		HWND window;
 
@@ -170,7 +163,7 @@ short tag_reference_dialog::build_groups(short maximum_group_count, const tag_gr
 			{
 				const tag_group* child_group = tag_group_get(group->child_tags[child_index]);
 
-				if (child_group && group_count < maximum_group_count)
+				if (child_group && !child_group->child_count && group_count < maximum_group_count)
 				{
 					groups[group_count++] = child_group;
 				}
@@ -194,7 +187,7 @@ short tag_reference_dialog::build_groups(short maximum_group_count, const tag_gr
 				{
 					const tag_group* child_group = tag_group_get(group->child_tags[child_index]);
 
-					if (child_group && group_count < maximum_group_count)
+					if (child_group && !child_group->child_count && group_count < maximum_group_count)
 					{
 						groups[group_count++] = child_group;
 					}
@@ -206,7 +199,7 @@ short tag_reference_dialog::build_groups(short maximum_group_count, const tag_gr
 	{
 		for (const tag_group* group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 		{
-			if (group_count < maximum_group_count)
+			if (!group->child_count && group_count < maximum_group_count)
 			{
 				groups[group_count++] = group;
 			}
@@ -214,18 +207,6 @@ short tag_reference_dialog::build_groups(short maximum_group_count, const tag_gr
 	}
 
 	return group_count;
-}
-
-void tag_reference_dialog::OnGroupSelectionOK()
-{
-	short group_index = m_group.GetCurSel();
-	unsigned long group_tag = group_index != NONE ? m_group.GetItemData(group_index) : NONE;
-
-	if (group_tag != ((tag_reference*)field_info->address)->group_tag)
-	{
-		update(TRUE);
-		SetModifiedFlag();
-	}
 }
 
 void tag_reference_dialog::OnBrowse()
@@ -251,40 +232,31 @@ void tag_reference_dialog::OnBrowse()
 	}
 
 	{
-	CString path = path_from_name_and_group(((tag_reference*)field_info->address)->name, tag_group_get(((tag_reference*)field_info->address)->group_tag));
-	CFileDialog dialog(TRUE, NULL, path, OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
+		CFileDialog dialog(TRUE, NULL, path_from_name_and_group(((tag_reference*)field_info->address)->name, tag_group_get(((tag_reference*)field_info->address)->group_tag)), OFN_ENABLESIZING | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
+		CString default_directory = path_get_default_directory(tag_reference_definition_get_group_tag((const tag_reference_definition*)field_info->field->definition));
 
-	if (!((tag_reference*)field_info->address)->name_length)
-	{
-		dialog.GetOFN().lpstrInitialDir = path_get_default_directory();
-		dialog.GetOFN().lpstrFile = (char*)_alloca(256);
-		dialog.GetOFN().lpstrFile[0] = '\0';
-		dialog.GetOFN().nMaxFile = 255;
-	}
-
-	if (dialog.DoModal() == IDOK)
-	{
-		CString name;
-		const tag_group* group;
-
-		m_reference.SetWindowText("");
-
-		if (path_to_name_and_group(dialog.GetPathName(), name, &group))
+		if (!((tag_reference*)field_info->address)->name_length)
 		{
-			m_reference.SetWindowText(tag_name_strip_path(name));
-
-			if (m_group.m_hWnd)
-			{
-				m_group.SelectString(NONE, group->name);
-			}
-
-			tag_reference_set((tag_reference*)field_info->address, group->group_tag, name);
-			m_clear.EnableWindow(TRUE);
+			dialog.GetOFN().lpstrInitialDir = default_directory;
+			dialog.GetOFN().lpstrFile = (char*)_alloca(256);
+			dialog.GetOFN().lpstrFile[0] = '\0';
+			dialog.GetOFN().nMaxFile = 255;
 		}
 
-		update(TRUE);
-		SetModifiedFlag();
-	}
+		if (dialog.DoModal() == IDOK)
+		{
+			CString name;
+			const tag_group* group;
+
+			if (path_to_name_and_group(dialog.GetPathName(), name, &group))
+			{
+				tag_reference_set((tag_reference*)field_info->address, group->group_tag, name);
+			}
+
+			SetModifiedFlag();
+		}
+
+		update(FALSE);
 	}
 }
 
@@ -329,7 +301,7 @@ BOOL tag_reference_dialog::OnToolTipNotify(UINT id, NMHDR* header, LRESULT* resu
 
 	if (control_id == IDC_TAG_REFERENCE && field_info->address && ((tag_reference*)field_info->address)->name_length > 0)
 	{
-		tool_tip_text->lpszText = m_tool_tip_text;
+		tool_tip_text->lpszText = m_path_text;
 	}
 
 	return TRUE;
@@ -365,6 +337,8 @@ void tag_reference_dialog::on_reference_paste()
 		{
 			field_info->parse(&parser, &reference);
 			tag_reference_set((tag_reference*)field_info->address, reference.group_tag, reference.name);
+			SetModifiedFlag();
+			update(FALSE);
 		}
 		catch (...)
 		{
@@ -376,7 +350,7 @@ void tag_reference_dialog::on_reference_paste()
 
 CString tag_reference_dialog::get_reference_string()
 {
-	return field_info->address ? tag_name_strip_path(((tag_reference*)field_info->address)->name) : "";
+	return field_info->address ? m_path_text : "";
 }
 
 LRESULT c_tag_reference_edit::OnCopy(WPARAM wparam, LPARAM lparam)
@@ -401,7 +375,7 @@ void c_tag_reference_edit::OnChar(UINT character, UINT repeat_count, UINT flags)
 
 	GetWindowText(text);
 	Default();
-	SetWindowText(m_dialog->get_reference_string());
+	PathSetDlgItemPath(GetParent()->GetSafeHwnd(), IDC_TAG_REFERENCE, m_dialog->get_reference_string());
 	SetReadOnly(TRUE);
 }
 

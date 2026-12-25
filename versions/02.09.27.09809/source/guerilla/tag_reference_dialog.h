@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "guerilla/FieldCButton.h"
-#include "guerilla/FieldCComboBox.h"
 #include "guerilla/FieldCEdit.h"
 #include "guerilla/field_dialog_named.h"
 #include "guerilla/resource.h"
@@ -15,7 +14,7 @@
 
 enum
 {
-	MAXIMUM_TAG_REFERENCE_TOOL_TIP_LENGTH = 255
+	MAXIMUM_TAG_REFERENCE_PATH_LENGTH = 256
 };
 
 /* ---------- types */
@@ -56,6 +55,7 @@ public:
 	tag_reference_dialog();
 
 	virtual int create(CWnd* parent, field_information* field_info);
+	virtual void enable_control(CWnd* window);
 
 	void on_reference_copy();
 	void on_reference_paste();
@@ -68,7 +68,6 @@ protected:
 
 	short build_groups(short maximum_group_count, const tag_group** const groups);
 
-	afx_msg void OnGroupSelectionOK();
 	afx_msg void OnBrowse();
 	afx_msg void OnOpen();
 	afx_msg HBRUSH OnCtlColor(CDC* dc, CWnd* window, UINT control_color);
@@ -78,12 +77,12 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 	CButton m_clear;
-	FieldCComboBox m_group;
 	c_tag_reference_edit m_reference;
 	FieldCButton m_browse;
 	FieldCButton m_open;
 	FieldCButton m_import;
-	char m_tool_tip_text[MAXIMUM_TAG_REFERENCE_TOOL_TIP_LENGTH + 1];
+	/* the name with the extension; the edit box shows as much of it as it has room for */
+	char m_path_text[MAXIMUM_TAG_REFERENCE_PATH_LENGTH];
 };
 
 #endif // __TAG_REFERENCE_DIALOG_H__

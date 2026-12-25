@@ -92,7 +92,7 @@ extern guerilla_application guerilla;
 /* ---------- prototypes/GUERILLA_APPLICATION.CPP */
 
 void print_vss_error(char* error_message);
-char const* path_get_default_directory();
+CString path_get_default_directory(unsigned long group_tag);
 CString get_root_directory();
 int path_to_name_and_group(char const* path, CString& name, tag_group const** group);
 CString path_from_name_and_group(char const* name, tag_group const* group);

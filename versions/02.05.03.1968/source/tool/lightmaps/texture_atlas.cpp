@@ -771,9 +771,9 @@ long c_texture_atlas::rasterize(long bitmap_group_index)
 				{
 					c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
 					c_texture_chart_subchart *parent = subchart;
+					std::vector<unsigned long> rotated_pixels;
 					long subchart_height = subchart->m_bounds.y1 - subchart->m_bounds.y0;
 					long subchart_width = subchart->m_bounds.x1 - subchart->m_bounds.x0;
-					std::vector<unsigned long> rotated_pixels;
 					point2d offset;
 					bool rotated;
 

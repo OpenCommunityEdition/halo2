@@ -123,7 +123,11 @@ struct render_model_section
 struct render_model_section_data
 {
 	geometry_section section;
+#ifdef TAG_BUILD
 	geometry_point_data point_data;
+#else
+	byte unknown44[32];
+#endif
 
 	/* byte: the index in the model of every node the section uses */
 	tag_block node_map;

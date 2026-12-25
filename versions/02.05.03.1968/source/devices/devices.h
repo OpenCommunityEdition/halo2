@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "animations/animation_channel.h"
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
@@ -16,12 +15,6 @@
 
 /* ---------- forward declarations */
 
-enum string_id;
-class c_animation_manager;
-class c_model_animation_graph;
-struct object_placement_data;
-struct render_model_definition;
-struct s_animation_key_event;
 struct real_orientation;
 union real_point3d;
 union real_vector3d;
@@ -33,12 +26,6 @@ enum
 	_device_position_reversed_bit = 0,
 	_device_not_usable_bit,
 	_device_animation_changed_bit,
-	_device_animation_using_position_track,
-	_device_animation_using_overlay_track,
-	_device_position_track_animation_complete,
-	_device_overlay_track_animation_complete,
-	_device_force_update_bit,
-	_device_can_move_bit,
 	NUMBER_OF_DEVICE_FLAGS
 };
 
@@ -68,33 +55,16 @@ enum
 
 /* ---------- types */
 
-struct s_device_animation_control
-{
-	real current_position;
-	real current_velocity;
-	real start_position;
-	real exit_position;
-	real acceleration_distance;
-	real deceleration_distance;
-	real cruise_velocity;
-	real total_time;
-};
-
 struct _device_datum
 {
 	unsigned long flags;
-	long power_group_index;
+	short power_group_index;
 	real power;
 	real power_velocity;
-	long position_group_index;
+	short position_group_index;
 	real position;
 	real position_velocity;
 	short delay_ticks;
-	word pad;
-	s_device_animation_control position_track;
-	s_device_animation_control overlay_track;
-	c_animation_channel position_channel;
-	c_animation_channel power_and_overlay_track_channel;
 };
 
 struct device_datum
@@ -109,7 +79,6 @@ struct device_group_datum
 	short identifier;
 	word flags;
 	real desired_value;
-	real initial_value;
 };
 
 struct scenario_device_group
@@ -149,6 +118,7 @@ void devices_dispose_from_old_map(void);
 bool device_new(long device_index);
 void device_delete(long device_index);
 bool device_update(long device_index);
+void device_export_function_values(long device_index);
 void device_preprocess_node_orientations(long device_index, real_orientation *node_orientations);
 void device_render_debug(long device_index);
 bool device_set_desired_position(long device_index, real desired_value);
@@ -163,6 +133,7 @@ void device_one_sided_set(long device_index, bool one_sided);
 void device_operates_automatically_set(long device_index, bool operates_automatically);
 void device_group_change_only_once_more_set(long device_group_index, bool change_only_once);
 real device_group_get_value(short group_index);
+void device_add_scenario_information(long device_index, s_scenario_device_datum *scenario_device);
 void device_touched(long device_index, long unit_index);
 bool device_can_change_position(long device_index);
 bool device_frontfacing(long device_index, real_point3d const *point, real_vector3d const *vector);
@@ -171,11 +142,7 @@ void device_effect_new(long device_index, long effect_index);
 /* ---------- globals */
 
 extern s_data_array *device_groups_data;
+extern bool device_groups_non_gamestate;
 extern bool debug_objects_devices;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void device_export_function_values(long device_index);
-void device_add_scenario_information(long device_index, s_scenario_device_datum *scenario_device);
 
 #endif // __DEVICES_H__

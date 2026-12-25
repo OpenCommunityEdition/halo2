@@ -48,14 +48,11 @@ struct s_scenario_light_fixture
 
 /* ---------- prototypes */
 
-void light_fixture_place(long light_fixture_index, s_scenario_light_fixture *scenario_light_fixture);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void light_fixtures_initialize(void);
 void light_fixtures_dispose(void);
 void light_fixtures_initialize_for_new_map(void);
 void light_fixtures_dispose_from_old_map(void);
+void light_fixture_place(long light_fixture_index, s_scenario_light_fixture *scenario_light_fixture);
 bool light_fixture_new(long light_fixture_index);
 void light_fixture_delete(long light_fixture_index);
 bool light_fixture_update(long light_fixture_index);

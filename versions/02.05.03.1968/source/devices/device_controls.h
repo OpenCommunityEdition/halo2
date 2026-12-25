@@ -53,7 +53,7 @@ struct _control_definition
 	short type;
 	short trigger;
 	real call_value;
-	string_id action_string;
+	unsigned long unused[20];
 	tag_reference on_effect;
 	tag_reference off_effect;
 	tag_reference deny_effect;
@@ -102,18 +102,15 @@ struct s_scenario_control
 
 /* ---------- prototypes */
 
-void control_place(long control_index, s_scenario_control *scenario_control);
-void control_touched(long control_index, long unit_index);
-void control_destroyed(long control_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void controls_initialize(void);
 void controls_dispose(void);
 void controls_initialize_for_new_map(void);
 void controls_dispose_from_old_map(void);
+void control_place(long control_index, s_scenario_control *scenario_control);
 bool control_new(long control_index);
 void control_delete(long control_index);
 bool control_update(long control_index);
+void control_touched(long control_index, long unit_index);
+void control_destroyed(long control_index);
 
 #endif // __DEVICE_CONTROLS_H__

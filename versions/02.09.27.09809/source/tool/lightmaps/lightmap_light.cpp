@@ -652,10 +652,15 @@ void c_area_lightmap_light::begin(long emissive_map_index, real emissive_power, 
 	}
 }
 
-void c_area_lightmap_light::add_vertex(long vertex_index, s_lightmap_light_vertex const *vertex)
+void c_area_lightmap_light::add_vertex(long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord)
 {
+	s_lightmap_light_vertex vertex;
+
+	vertex.position = *position;
+	vertex.normal = *normal;
+	vertex.texcoord = *texcoord;
 	m_vertex_indices[vertex_index] = m_vertices.size();
-	m_vertices.push_back(*vertex);
+	m_vertices.push_back(vertex);
 }
 
 void c_area_lightmap_light::add_triangle(long unused, long vertex_index0, long vertex_index1, long vertex_index2)
@@ -1345,11 +1350,11 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 {
 	long triangle_count = m_triangles.size();
 	long vertex_count = m_vertices.size();
-	c_lightmap_vector<bool> triangles_used(triangle_count, false);
+	std::vector<bool, c_lightmap_allocator<bool> > triangles_used(triangle_count, false);
 
 	while (true)
 	{
-		c_lightmap_vector<bool> vertices_used(vertex_count, false);
+		std::vector<bool, c_lightmap_allocator<bool> > vertices_used(vertex_count, false);
 		c_lightmap_vector<long> light_triangle_indices;
 		long first_triangle_index;
 		bool found_triangle;
@@ -1405,18 +1410,16 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 		{
 			if (vertices_used[vertex_index])
 			{
-				s_lightmap_light_vertex vertex = m_vertices[vertex_index];
+				s_lightmap_light_vertex const *vertex = &m_vertices[vertex_index];
 
-				light->add_vertex(vertex_index, &vertex);
+				light->add_vertex(vertex_index, &vertex->position, &vertex->normal, &vertex->texcoord);
 			}
 		}
 		for (long light_triangle_num = 0; light_triangle_num < light_triangle_count; light_triangle_num++)
 		{
-			light->add_triangle(
-				NONE,
-				m_triangles[light_triangle_indices[light_triangle_num]].vertex_indices[0],
-				m_triangles[light_triangle_indices[light_triangle_num]].vertex_indices[1],
-				m_triangles[light_triangle_indices[light_triangle_num]].vertex_indices[2]);
+			s_lightmap_light_triangle const *triangle = &m_triangles[light_triangle_indices[light_triangle_num]];
+
+			light->add_triangle(NONE, triangle->vertex_indices[0], triangle->vertex_indices[1], triangle->vertex_indices[2]);
 		}
 
 		if (light->end())

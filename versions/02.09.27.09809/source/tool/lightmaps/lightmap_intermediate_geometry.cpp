@@ -34,7 +34,7 @@
 #define THIS_FILE ".\\lightmaps\\lightmap_intermediate_geometry.cpp"
 
 /* edges are shared only if the surface does not bend by more than this */
-#define MAXIMUM_SHARED_EDGE_NORMAL_ANGLE (5.0f * _pi / 180.0f)
+#define MAXIMUM_SHARED_EDGE_NORMAL_ANGLE degrees_to_radians(5.0f)
 
 /* half a texel of a bitmap with 256 pixels */
 #define SHARED_EDGE_TEXCOORD_TOLERANCE (1.0f / 512.0f)
@@ -121,30 +121,35 @@ static void material_get_bitmap_size(geometry_material const *material, real_vec
 	}
 }
 
+inline real degrees_to_radians(real angle)
+{
+	return angle * 0.017453292f;
+}
+
 static bool normals_match(real_vector3d const *normal0, real_vector3d const *normal1)
 {
-	return dot_product3d(normal0, normal1) > cos(MAXIMUM_SHARED_EDGE_NORMAL_ANGLE);
+	bool match = dot_product3d(normal0, normal1) > cos(MAXIMUM_SHARED_EDGE_NORMAL_ANGLE);
+
+	return match;
 }
 
 /* Whole repetitions of the bitmap make no difference. */
 static bool texcoords_match(real_point2d const *texcoord0, real_point2d const *texcoord1)
 {
-	real_point2d fraction0;
-	real_point2d fraction1;
+	real x0 = texcoord0->x - real_to_long_round(texcoord0->x);
+	real y0 = texcoord0->y - real_to_long_round(texcoord0->y);
+	real x1 = texcoord1->x - real_to_long_round(texcoord1->x);
+	real y1 = texcoord1->y - real_to_long_round(texcoord1->y);
+	bool match = fabs(fabs(x0) - fabs(x1)) < SHARED_EDGE_TEXCOORD_TOLERANCE && fabs(fabs(y0) - fabs(y1)) < SHARED_EDGE_TEXCOORD_TOLERANCE;
 
-	fraction0.x = texcoord0->x - real_to_long_round(texcoord0->x);
-	fraction0.y = texcoord0->y - real_to_long_round(texcoord0->y);
-	fraction1.x = texcoord1->x - real_to_long_round(texcoord1->x);
-	fraction1.y = texcoord1->y - real_to_long_round(texcoord1->y);
-
-	return fabs(fabs(fraction0.x) - fabs(fraction1.x)) < SHARED_EDGE_TEXCOORD_TOLERANCE && fabs(fabs(fraction0.y) - fabs(fraction1.y)) < SHARED_EDGE_TEXCOORD_TOLERANCE;
+	return match;
 }
 
 static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, short node_index)
 {
 	while (!TEST_FLAG(node_index, 15))
 	{
-		bsp2d_node const *node = TAG_BLOCK_GET_ELEMENT(bsp2d_nodes, node_index, bsp2d_node const);
+		bsp2d_node const *node = TAG_BLOCK_GET_ELEMENT(bsp2d_nodes, node_index & 0x7FFF, bsp2d_node const);
 
 		mark_lit_surfaces_recursive(bsp2d_nodes, surface_bit_vector, cluster_index, node->child_indices[0]);
 		node_index = node->child_indices[1];
@@ -312,7 +317,9 @@ bool c_lightmap_intermediate_geometry::add_materials(tag_block const *materials)
 
 				if (bitmap_group_index != NONE)
 				{
-					*maps[map_index] = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(bitmap_group_index)->bitmaps, 0, bitmap_data const);
+					bitmap_group const *bitmap_group = bitmap_group_get(bitmap_group_index);
+
+					*maps[map_index] = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data const);
 				}
 				else
 				{
@@ -370,7 +377,8 @@ real c_lightmap_intermediate_geometry::get_triangle_lightmap_resolution_scale(lo
 
 	if (triangle_index >= 0 && triangle_index < m_triangles.size())
 	{
-		long material_index = m_mesh_triangles[triangle_index].m_material_index;
+		c_lightmap_mesh_triangle const *triangle = &m_mesh_triangles[triangle_index];
+		long material_index = triangle->m_material_index;
 
 		if (material_index >= 0 && material_index < m_material_block->count)
 		{
@@ -387,7 +395,8 @@ real c_lightmap_intermediate_geometry::get_triangle_lightmap_diffuse_scale(long 
 
 	if (triangle_index >= 0 && triangle_index < m_triangles.size())
 	{
-		long material_index = m_mesh_triangles[triangle_index].m_material_index;
+		c_lightmap_mesh_triangle const *triangle = &m_mesh_triangles[triangle_index];
+		long material_index = triangle->m_material_index;
 
 		if (material_index >= 0 && material_index < m_material_block->count)
 		{
@@ -404,7 +413,8 @@ bitmap_data const *c_lightmap_intermediate_geometry::get_triangle_diffuse_map(lo
 
 	if (triangle_index >= 0 && triangle_index < m_triangles.size())
 	{
-		long material_index = m_mesh_triangles[triangle_index].m_material_index;
+		c_lightmap_mesh_triangle const *triangle = &m_mesh_triangles[triangle_index];
+		long material_index = triangle->m_material_index;
 
 		if (material_index >= 0 && material_index < m_material_block->count)
 		{
@@ -421,7 +431,9 @@ bool c_lightmap_intermediate_geometry::triangle_dislikes_photons(long triangle_i
 
 	if (triangle_index >= 0 && triangle_index < m_triangles.size())
 	{
-		dislikes_photons = m_mesh_triangles[triangle_index].test_flag(c_lightmap_mesh_triangle::_dislikes_photons_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_mesh_triangles[triangle_index];
+
+		dislikes_photons = triangle->test_flag(c_lightmap_mesh_triangle::_dislikes_photons_bit);
 	}
 
 	return dislikes_photons;
@@ -432,9 +444,16 @@ bool c_lightmap_intermediate_geometry::vertices_match(long vertex_index0, long v
 	c_lightmap_mesh_vertex const *vertex0 = &m_vertices[vertex_index0];
 	c_lightmap_mesh_vertex const *vertex1 = &m_vertices[vertex_index1];
 
-	return csmemcmp(&vertex0->m_position, &vertex1->m_position, sizeof(real_point3d)) == 0
-		&& normals_match(&vertex0->m_normal, &vertex1->m_normal)
-		&& texcoords_match(&vertex0->m_texcoord, &vertex1->m_texcoord);
+	bool match = false;
+
+	if (csmemcmp(&vertex0->m_position, &vertex1->m_position, sizeof(real_point3d)) == 0
+		&& normals_match(&vertex1->m_normal, &vertex0->m_normal)
+		&& texcoords_match(&vertex0->m_texcoord, &vertex1->m_texcoord))
+	{
+		match = true;
+	}
+
+	return match;
 }
 
 void c_lightmap_intermediate_geometry::resolve_non_manifold_edges()

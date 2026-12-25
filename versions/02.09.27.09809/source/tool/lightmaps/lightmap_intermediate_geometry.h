@@ -164,7 +164,7 @@ public:
 
 	bool get_edge_side(long vertex_index0, long vertex_index1) const
 	{
-		bool edge_side = false;
+		bool edge_side;
 		bool found = false;
 
 		for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
@@ -194,7 +194,7 @@ public:
 	long m_vertex_indices[k_vertices_per_triangle_count];
 	s_plucker_coordinates m_side_plucker_coordinates[k_edges_per_triangle_count];
 	short m_material_index;
-	word m_flags;
+	short m_flags;
 	long m_two_sided_triangle_index;
 	long m_projection;
 	real m_projected_area;

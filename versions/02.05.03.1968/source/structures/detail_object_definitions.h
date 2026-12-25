@@ -6,6 +6,7 @@
 
 #include "math/color_math.h"
 #include "math/real_math.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -16,7 +17,9 @@ enum
 	DETAIL_OBJECT_CELL_GRANULARITY = 255,
 	MAXIMUM_DETAIL_OBJECT_CELLS_PER_AXIS = 3,
 	MAXIMUM_DETAIL_OBJECT_CELLS_PER_FRAME = 27,
-	MAXIMUM_DETAIL_OBJECT_LAYERS_PER_STRUCTURE = 32
+	MAXIMUM_DETAIL_OBJECT_LAYERS_PER_STRUCTURE = 32,
+	MAXIMUM_DETAIL_OBJECT_CELLS_PER_STRUCTURE = 262144,
+	MAXIMUM_DETAIL_OBJECTS_PER_STRUCTURE = 2097152
 };
 
 enum
@@ -25,12 +28,34 @@ enum
 	MAXIMUM_DETAIL_OBJECT_SPRITES_PER_COLLECTION = 128
 };
 
+/* detail_object_collection_definition.collection_type */
+enum
+{
+	_detail_object_collection_screen_facing = 0,
+	_detail_object_collection_viewer_facing,
+	NUMBER_OF_DETAIL_OBJECT_COLLECTION_TYPES
+};
+
+/* detail_object_type_definition.flags */
+enum
+{
+	_detail_object_type_unused0_bit = 0,
+	_detail_object_type_unused1_bit,
+	_detail_object_type_interpolate_color_in_hsv_bit,
+	_detail_object_type_more_colors_bit,
+	NUMBER_OF_DETAIL_OBJECT_TYPE_FLAGS
+};
+
 enum
 {
 	_structure_detail_object_data_valid_bit = 0,
 	_structure_detail_object_data_dirty_bit,
 	NUMBER_OF_STRUCTURE_DETAIL_OBJECT_DATA_FLAGS
 };
+
+/* ---------- macros */
+
+#define detail_object_collection_definition_get(index) ((detail_object_collection_definition *)tag_get(DETAIL_OBJECT_COLLECTION_DEFINITION_TAG, index))
 
 /* ---------- types */
 
@@ -45,8 +70,8 @@ struct detail_object_type_definition
 	long unused1[2];
 	real near_fade_distance;
 	real far_fade_distance;
-	real size_min;
-	real size_max;
+	real size;
+	long unused3[1];
 	real_rgb_color color_min;
 	real_rgb_color color_max;
 	pixel32 color_ambient;
@@ -139,5 +164,21 @@ struct detail_object_global_runtime_data
 	detail_object_runtime_data player_data;
 	real_vector4d default_z_reference_vector;
 };
+
+/* ---------- prototypes */
+
+#ifdef TAG_BUILD
+struct scenario;
+
+void postprocess_detail_objects(scenario *scenario, structure_detail_object_data *data);
+
+/* ---------- globals */
+
+extern tag_reference_definition global_detail_object_collection_reference;
+extern tag_block_definition global_detail_object_cells_block;
+extern tag_block_definition global_detail_object_block;
+extern tag_block_definition global_detail_object_counts_block;
+extern tag_block_definition global_z_reference_vector_block;
+#endif
 
 #endif // __DETAIL_OBJECT_DEFINITIONS_H__

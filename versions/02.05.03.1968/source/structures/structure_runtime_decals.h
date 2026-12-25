@@ -6,6 +6,12 @@
 
 #include "cseries/cseries.h"
 
+/* ---------- constants */
+
+/* a yaw and a pitch are in 127ths */
+#define DECAL_YAW_SCALE (3.1415927f / 127.f)
+#define DECAL_PITCH_SCALE (3.1415927f / 2.f / 127.f)
+
 /* ---------- prototypes */
 
 void structure_decals_initialize(void);

@@ -15,4 +15,8 @@ void rasterizer_dispose_from_old_structure_bsp(void);
 bool rasterizer_is_initialized(void);
 void rasterizer_frame_update(real dt);
 
+#ifdef TAG_BUILD
+long rasterizer_build_hack_palette(unsigned long *palette_data);
+#endif
+
 #endif // __RASTERIZER_MAIN_H__

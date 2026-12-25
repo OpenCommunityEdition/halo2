@@ -13,8 +13,6 @@
 
 #define THIS_FILE "\\prophets\\source\\structures\\structure_runtime_decals.cpp"
 
-#define DECAL_YAW_SCALE (3.1415927f / 127.f)
-#define DECAL_PITCH_SCALE (3.1415927f / 2.f / 127.f)
 
 /* ---------- types */
 
@@ -58,6 +56,7 @@ void structure_decals_initialize_for_new_structure_bsp(void)
 
 void structure_decals_dispose_from_old_structure_bsp(void)
 {
+#ifndef TAG_BUILD
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 
 	if (structure_bsp->runtime_decals.count)
@@ -76,6 +75,7 @@ void structure_decals_dispose_from_old_structure_bsp(void)
 			}
 		}
 	}
+#endif
 }
 
 void structure_decals_update(unsigned long *old_combined_pvs, unsigned long *new_combined_pvs, short cluster_count)

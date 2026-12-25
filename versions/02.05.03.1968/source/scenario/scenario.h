@@ -149,9 +149,9 @@ struct scenario
 	tag_block netgame_equipment;                  /* scenario_netgame_equipment */
 	tag_block starting_equipment;                 /* scenario_starting_equipment */
 	tag_block bsp_switch_trigger_volumes;         /* scenario_bsp_switch_trigger_volume */
-	tag_block decals;
+	tag_block decals;                             /* scenario_decal */
 	tag_block decal_palette;                      /* scenario_decal_palette_entry */
-	tag_block detail_object_collection_palette;
+	tag_block detail_object_collection_palette;   /* scenario_detail_object_collection_palette_entry */
 
 	tag_block ai_style_palette;                   /* tag_reference 'styl' */
 	tag_block ai_squad_groups;

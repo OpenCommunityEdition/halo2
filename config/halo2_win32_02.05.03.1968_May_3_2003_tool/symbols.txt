@@ -8057,6 +8057,86 @@ _k_full_circle = 0x00955598 squads.obj size:0x4
 _k_half_circle = 0x0095559C squads.obj size:0x4
 _k_quarter_circle = 0x009555A0 squads.obj size:0x4
 _k_eighth_circle = 0x009555A4 squads.obj size:0x4
+constant 0x00C20418 leaf_map.obj
+
+# leaf_map.obj
+_global_map_leaf_block_field_sets = 0x008008F8 leaf_map.obj size:0x38
+?global_map_leaf_block@@3Utag_block_definition@@A = 0x00800930 leaf_map.obj size:0x30
+_global_leaf_connection_block_field_sets = 0x00800A48 leaf_map.obj size:0x38
+?global_leaf_connection_block@@3Utag_block_definition@@A = 0x00800A80 leaf_map.obj size:0x30
+
+# leaf_map.obj
+_global_map_leaf_block_fields = 0x008008C8 leaf_map.obj size:0x30
+_global_leaf_connection_block_fields = 0x008009E8 leaf_map.obj size:0x60
+
+# leaf_map.obj
+_map_leaf_face_block = 0x00800810 leaf_map.obj size:0x30
+_map_leaf_connection_index_block = 0x00800898 leaf_map.obj size:0x30
+_leaf_connection_vertex_block = 0x008009B8 leaf_map.obj size:0x30
+
+# leaf_map.obj
+_map_leaf_face_block_field_sets = 0x008007D8 leaf_map.obj size:0x38
+_map_leaf_connection_index_block_field_sets = 0x00800860 leaf_map.obj size:0x38
+_leaf_connection_vertex_block_field_sets = 0x00800980 leaf_map.obj size:0x38
+
+# leaf_map.obj
+_map_leaf_face_block_fields = 0x008007A8 leaf_map.obj size:0x30
+_map_leaf_connection_index_block_fields = 0x00800840 leaf_map.obj size:0x20
+_leaf_connection_vertex_block_fields = 0x00800960 leaf_map.obj size:0x20
+
+# leaf_map.obj
+_map_leaf_face_vertex_block = 0x00800778 leaf_map.obj size:0x30
+
+# leaf_map.obj
+_map_leaf_face_vertex_block_field_sets = 0x00800740 leaf_map.obj size:0x38
+
+# leaf_map.obj
+_map_leaf_face_vertex_block_fields = 0x00800720 leaf_map.obj size:0x20
+
+# detail_object_definitions.obj
+?global_detail_object_collection_reference@@3Utag_reference_definition@@A = 0x007DBCD8 detail_object_definitions.obj size:0xC
+_detail_object_collection_block = 0x007DBF20 detail_object_definitions.obj size:0x30
+?detail_object_collection_group@@3Utag_group@@A = 0x007DBF50 detail_object_definitions.obj size:0x60
+_global_detail_object_cells_block_field_sets = 0x007DC040 detail_object_definitions.obj size:0x38
+?global_detail_object_cells_block@@3Utag_block_definition@@A = 0x007DC078 detail_object_definitions.obj size:0x30
+_global_detail_object_block_field_sets = 0x007DC108 detail_object_definitions.obj size:0x38
+?global_detail_object_block@@3Utag_block_definition@@A = 0x007DC140 detail_object_definitions.obj size:0x30
+_global_detail_object_counts_block_field_sets = 0x007DC190 detail_object_definitions.obj size:0x38
+?global_detail_object_counts_block@@3Utag_block_definition@@A = 0x007DC1C8 detail_object_definitions.obj size:0x30
+_global_z_reference_vector_block_field_sets = 0x007DC248 detail_object_definitions.obj size:0x38
+?global_z_reference_vector_block@@3Utag_block_definition@@A = 0x007DC280 detail_object_definitions.obj size:0x30
+
+# detail_object_definitions.obj
+_detail_object_collection_block_field_sets = 0x007DBEE8 detail_object_definitions.obj size:0x38
+_global_detail_object_cells_block_fields = 0x007DBFB0 detail_object_definitions.obj size:0x90
+_global_detail_object_block_fields = 0x007DC0A8 detail_object_definitions.obj size:0x60
+_global_detail_object_counts_block_fields = 0x007DC170 detail_object_definitions.obj size:0x20
+_global_z_reference_vector_block_fields = 0x007DC1F8 detail_object_definitions.obj size:0x50
+
+# detail_object_definitions.obj
+_detail_object_collection_block_fields = 0x007DBE68 detail_object_definitions.obj size:0x80
+
+# detail_object_definitions.obj
+_detail_object_collection_type_enum = 0x007DBCEC detail_object_definitions.obj size:0xC
+_detail_object_type_block = 0x007DBE38 detail_object_definitions.obj size:0x30
+
+# leaf_map.obj
+_k_2pi = 0x00750840 leaf_map.obj size:0x4
+_k_pi = 0x00750844 leaf_map.obj size:0x4
+_k_half_pi = 0x00750848 leaf_map.obj size:0x4
+_k_quarter_pi = 0x0075084C leaf_map.obj size:0x4
+_k_one_over_root2 = 0x00750850 leaf_map.obj size:0x4
+_k_cosine30 = 0x00750854 leaf_map.obj size:0x4
+_k_sine30 = 0x00750858 leaf_map.obj size:0x4
+?profile_section_leaf_map_new@?CJ@??leaf_map_new@@YA_NPAUleaf_map@@PBUleaf_map_input_data@@M@Z@4Uprofile_section@@A = 0x00800AB0 leaf_map.obj size:0x5F8
+_k_cosine45 = 0x008D85F8 leaf_map.obj size:0x4
+_k_sine45 = 0x008D85FC leaf_map.obj size:0x4
+_k_cosine60 = 0x008D8600 leaf_map.obj size:0x4
+_k_sine60 = 0x008D8604 leaf_map.obj size:0x4
+_k_full_circle = 0x008D8608 leaf_map.obj size:0x4
+_k_half_circle = 0x008D860C leaf_map.obj size:0x4
+_k_quarter_circle = 0x008D8610 leaf_map.obj size:0x4
+_k_eighth_circle = 0x008D8614 leaf_map.obj size:0x4
 
 # structure_bsp_definitions.obj
 _k_2pi = 0x00732960 structure_bsp_definitions.obj size:0x4
@@ -8066,6 +8146,31 @@ _k_quarter_pi = 0x0073296C structure_bsp_definitions.obj size:0x4
 _k_one_over_root2 = 0x00732970 structure_bsp_definitions.obj size:0x4
 _k_cosine30 = 0x00732974 structure_bsp_definitions.obj size:0x4
 _k_sine30 = 0x00732978 structure_bsp_definitions.obj size:0x4
+?global_lightmap_tag_index_HACK@@3JA = 0x007E8FB8 structure_bsp_definitions.obj size:0x4
+_structure_bsp_weather_palette_block = 0x007E90D0 structure_bsp_definitions.obj size:0x30
+_structure_bsp_background_sound_palette_block_field_sets = 0x007E9610 structure_bsp_definitions.obj size:0x38
+?structure_bsp_background_sound_palette_block@@3Utag_block_definition@@A = 0x007E9648 structure_bsp_definitions.obj size:0x30
+_structure_bsp_sound_environment_palette_block_field_sets = 0x007E96B8 structure_bsp_definitions.obj size:0x38
+?structure_bsp_sound_environment_palette_block@@3Utag_block_definition@@A = 0x007E96F0 structure_bsp_definitions.obj size:0x30
+_structure_strip_segment_block = 0x007E9778 structure_bsp_definitions.obj size:0x30
+_structure_strip_segment_reference_block = 0x007E9820 structure_bsp_definitions.obj size:0x30
+_structure_subcluster_block = 0x007E9918 structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_portal_index_block = 0x007E99A0 structure_bsp_definitions.obj size:0x30
+_structure_shared_edge_block = 0x007E9A08 structure_bsp_definitions.obj size:0x30
+_structure_shared_edge_group_block = 0x007E9AC0 structure_bsp_definitions.obj size:0x30
+_structure_subcluster_boundary_block = 0x007E9B78 structure_bsp_definitions.obj size:0x30
+_structure_strip_segment_first_triangle_index_block = 0x007E9C00 structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_lightmap_data_block = 0x007E9EB0 structure_bsp_definitions.obj size:0x30
+_structure_lightmap_sampling_info_block = 0x007EA0F8 structure_bsp_definitions.obj size:0x30
+?structure_bsp_cluster_tags_v1@@3PAUtag_field@@A = 0x007EA128 structure_bsp_definitions.obj size:0x280
+_structure_bsp_cluster_data_block = 0x007EA4D0 structure_bsp_definitions.obj size:0x30
+?structure_bsp_cluster_tags_v2@@3PAUtag_field@@A = 0x007EA500 structure_bsp_definitions.obj size:0x170
+_structure_bsp_breakable_surface_block_field_sets = 0x007EA978 structure_bsp_definitions.obj size:0x38
+?structure_bsp_breakable_surface_block@@3Utag_block_definition@@A = 0x007EA9B0 structure_bsp_definitions.obj size:0x30
+?structure_bsp_leaf_tags_v2@@3PAUtag_field@@A = 0x007EB1D0 structure_bsp_definitions.obj size:0x40
+?structure_bsp_surface_reference_tags_v2@@3PAUtag_field@@A = 0x007EB300 structure_bsp_definitions.obj size:0x40
+_scenario_structure_bsp_block = 0x007EB960 structure_bsp_definitions.obj size:0x30
+?scenario_structure_bsp_group@@3Utag_group@@A = 0x007EB990 structure_bsp_definitions.obj size:0x60
 _k_cosine45 = 0x008B8400 structure_bsp_definitions.obj size:0x4
 _k_sine45 = 0x008B8404 structure_bsp_definitions.obj size:0x4
 _k_cosine60 = 0x008B8408 structure_bsp_definitions.obj size:0x4
@@ -8182,6 +8287,145 @@ _k_half_circle = 0x00ED8AC4 structure_lens_flares.obj size:0x4
 _k_quarter_circle = 0x00ED8AC8 structure_lens_flares.obj size:0x4
 _k_eighth_circle = 0x00ED8ACC structure_lens_flares.obj size:0x4
 
+# structure_bsp_definitions.obj
+_structure_bsp_weather_palette_block_field_sets = 0x007E9098 structure_bsp_definitions.obj size:0x38
+_structure_bsp_background_sound_palette_block_fields = 0x007E95B0 structure_bsp_definitions.obj size:0x60
+_structure_bsp_sound_environment_palette_block_fields = 0x007E9678 structure_bsp_definitions.obj size:0x40
+_structure_strip_segment_block_field_sets = 0x007E9740 structure_bsp_definitions.obj size:0x38
+_structure_strip_segment_reference_block_field_sets = 0x007E97E8 structure_bsp_definitions.obj size:0x38
+_structure_subcluster_block_field_sets = 0x007E98E0 structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_portal_index_block_field_sets = 0x007E9968 structure_bsp_definitions.obj size:0x38
+_structure_shared_edge_block_field_sets = 0x007E99D0 structure_bsp_definitions.obj size:0x38
+_structure_shared_edge_group_block_field_sets = 0x007E9A88 structure_bsp_definitions.obj size:0x38
+_structure_subcluster_boundary_block_field_sets = 0x007E9B40 structure_bsp_definitions.obj size:0x38
+_structure_strip_segment_first_triangle_index_block_field_sets = 0x007E9BC8 structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_lightmap_data_block_field_sets = 0x007E9E78 structure_bsp_definitions.obj size:0x38
+_structure_lightmap_sampling_info_block_field_sets = 0x007EA0C0 structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_data_block_field_sets = 0x007EA498 structure_bsp_definitions.obj size:0x38
+_structure_bsp_breakable_surface_block_fields = 0x007EA928 structure_bsp_definitions.obj size:0x50
+_scenario_structure_bsp_block_field_sets = 0x007EB928 structure_bsp_definitions.obj size:0x38
+
+# structure_bsp_definitions.obj
+_structure_bsp_weather_palette_block_fields = 0x007E8FD8 structure_bsp_definitions.obj size:0xC0
+_structure_strip_segment_block_fields = 0x007E9720 structure_bsp_definitions.obj size:0x20
+_structure_strip_segment_reference_block_fields = 0x007E97A8 structure_bsp_definitions.obj size:0x40
+_structure_subcluster_block_fields = 0x007E9850 structure_bsp_definitions.obj size:0x90
+_structure_bsp_cluster_portal_index_block_fields = 0x007E9948 structure_bsp_definitions.obj size:0x20
+_structure_shared_edge_group_block_fields = 0x007E9A38 structure_bsp_definitions.obj size:0x50
+_structure_subcluster_boundary_block_fields = 0x007E9AF0 structure_bsp_definitions.obj size:0x50
+_structure_strip_segment_first_triangle_index_block_fields = 0x007E9BA8 structure_bsp_definitions.obj size:0x20
+_structure_bsp_cluster_lightmap_data_block_fields = 0x007E9DE8 structure_bsp_definitions.obj size:0x90
+_structure_lightmap_sampling_info_block_fields = 0x007EA080 structure_bsp_definitions.obj size:0x40
+_structure_bsp_cluster_data_block_fields = 0x007EA3A8 structure_bsp_definitions.obj size:0xF0
+_scenario_structure_bsp_block_fields = 0x007EB638 structure_bsp_definitions.obj size:0x2F0
+_structure_shared_edge_block_fields = 0x007EB9F0 structure_bsp_definitions.obj size:0x60
+
+# structure_bsp_definitions.obj
+_structure_bsp_weather_palette_particle_system_reference = 0x007E8FBC structure_bsp_definitions.obj size:0xC
+_structure_bsp_weather_palette_wind_reference = 0x007E8FC8 structure_bsp_definitions.obj size:0x10
+_structure_bsp_weather_polyhedron_block = 0x007E9210 structure_bsp_definitions.obj size:0x30
+_structure_bsp_fog_palette_block = 0x007E9370 structure_bsp_definitions.obj size:0x30
+_structure_bsp_fog_region_block = 0x007E9418 structure_bsp_definitions.obj size:0x30
+_structure_bsp_fog_plane_block = 0x007E94D0 structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_data_definition = 0x007E9500 structure_bsp_definitions.obj size:0x1C
+_structure_bsp_cluster_lightmap_data_type_enum = 0x007E9C34 structure_bsp_definitions.obj size:0xC
+_structure_bsp_cluster_lightmap_data_flags = 0x007E9C44 structure_bsp_definitions.obj size:0x8
+_structure_bsp_cluster_lightmap_index_block = 0x007E9CA4 structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_lightmap_texture_coordinate_block = 0x007E9D2C structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_lightmap_duplicate_index_block = 0x007E9DB4 structure_bsp_definitions.obj size:0x34
+_structure_lightmap_bsp_leaf_block = 0x007E9FA8 structure_bsp_definitions.obj size:0x30
+_structure_lightmap_surface_block = 0x007EA050 structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_block = 0x007EA6E0 structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_portal_block = 0x007EA7D8 structure_bsp_definitions.obj size:0x30
+_structure_bsp_pathfinding_edges_block = 0x007EA8E8 structure_bsp_definitions.obj size:0x30
+_structure_bsp_lens_flare_block = 0x007EAA38 structure_bsp_definitions.obj size:0x30
+_structure_bsp_lens_flare_marker_block = 0x007EAB00 structure_bsp_definitions.obj size:0x30
+_structure_collision_materials_block = 0x007EABA8 structure_bsp_definitions.obj size:0x30
+_structure_bsp_cluster_encoded_sound_data = 0x007EABD8 structure_bsp_definitions.obj size:0x20
+_structure_bsp_marker_block = 0x007EAC70 structure_bsp_definitions.obj size:0x30
+_structure_bsp_environment_object_palette_block = 0x007EAD30 structure_bsp_definitions.obj size:0x30
+_structure_bsp_environment_object_block = 0x007EAE18 structure_bsp_definitions.obj size:0x30
+_structure_bsp_detail_object_data_block = 0x007EAF00 structure_bsp_definitions.obj size:0x30
+_structure_bsp_runtime_decal_block = 0x007EAF88 structure_bsp_definitions.obj size:0x30
+_structure_bsp_lightmap_data_block = 0x007EB02C structure_bsp_definitions.obj size:0x30
+_UNUSED_structure_bsp_node_block = 0x007EB13C structure_bsp_definitions.obj size:0x34
+_structure_bsp_leaf_block = 0x007EB280 structure_bsp_definitions.obj size:0x30
+_structure_bsp_surface_reference_block = 0x007EB3B0 structure_bsp_definitions.obj size:0x30
+_structure_bsp_precomputed_lighting_block = 0x007EB608 structure_bsp_definitions.obj size:0x30
+
+# structure_bsp_definitions.obj
+_structure_bsp_weather_polyhedron_block_field_sets = 0x007E91D8 structure_bsp_definitions.obj size:0x38
+_structure_bsp_fog_palette_block_field_sets = 0x007E9338 structure_bsp_definitions.obj size:0x38
+_structure_bsp_fog_region_block_field_sets = 0x007E93E0 structure_bsp_definitions.obj size:0x38
+_structure_bsp_fog_plane_block_field_sets = 0x007E9498 structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_lightmap_data_type_enum_strings = 0x007E9C30 structure_bsp_definitions.obj size:0x4
+_structure_bsp_cluster_lightmap_data_flags_strings = 0x007E9C40 structure_bsp_definitions.obj size:0x4
+_structure_bsp_cluster_lightmap_index_block_field_sets = 0x007E9C6C structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_lightmap_texture_coordinate_block_field_sets = 0x007E9CF4 structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_lightmap_duplicate_index_block_field_sets = 0x007E9D7C structure_bsp_definitions.obj size:0x38
+_structure_lightmap_bsp_leaf_block_field_sets = 0x007E9F70 structure_bsp_definitions.obj size:0x38
+_structure_lightmap_surface_block_field_sets = 0x007EA018 structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_field_sets = 0x007EA670 structure_bsp_definitions.obj size:0x70
+_structure_bsp_cluster_portal_block_field_sets = 0x007EA7A0 structure_bsp_definitions.obj size:0x38
+_structure_bsp_pathfinding_edges_block_field_sets = 0x007EA8B0 structure_bsp_definitions.obj size:0x38
+_structure_bsp_lens_flare_block_field_sets = 0x007EAA00 structure_bsp_definitions.obj size:0x38
+_structure_bsp_lens_flare_marker_block_field_sets = 0x007EAAC8 structure_bsp_definitions.obj size:0x38
+_structure_collision_materials_block_field_sets = 0x007EAB70 structure_bsp_definitions.obj size:0x38
+_structure_bsp_marker_block_field_sets = 0x007EAC38 structure_bsp_definitions.obj size:0x38
+_structure_bsp_environment_object_palette_block_field_sets = 0x007EACF8 structure_bsp_definitions.obj size:0x38
+_structure_bsp_environment_object_block_field_sets = 0x007EADE0 structure_bsp_definitions.obj size:0x38
+_structure_bsp_detail_object_data_block_field_sets = 0x007EAEC8 structure_bsp_definitions.obj size:0x38
+_structure_bsp_runtime_decal_block_field_sets = 0x007EAF50 structure_bsp_definitions.obj size:0x38
+_structure_bsp_lightmap_data_block_field_sets = 0x007EAFF4 structure_bsp_definitions.obj size:0x38
+_UNUSED_structure_bsp_node_block_field_sets = 0x007EB104 structure_bsp_definitions.obj size:0x38
+_structure_bsp_leaf_field_sets = 0x007EB210 structure_bsp_definitions.obj size:0x70
+_structure_bsp_surface_reference_field_sets = 0x007EB340 structure_bsp_definitions.obj size:0x70
+_structure_bsp_precomputed_lighting_block_field_sets = 0x007EB5D0 structure_bsp_definitions.obj size:0x38
+
+# structure_bsp_definitions.obj
+_structure_bsp_weather_polyhedron_block_fields = 0x007E9188 structure_bsp_definitions.obj size:0x50
+_structure_bsp_fog_palette_block_fields = 0x007E92D8 structure_bsp_definitions.obj size:0x60
+_structure_bsp_fog_region_block_fields = 0x007E93A0 structure_bsp_definitions.obj size:0x40
+_structure_bsp_fog_plane_block_fields = 0x007E9448 structure_bsp_definitions.obj size:0x50
+_structure_bsp_cluster_lightmap_index_block_fields = 0x007E9C4C structure_bsp_definitions.obj size:0x20
+_structure_bsp_cluster_lightmap_texture_coordinate_block_fields = 0x007E9CD4 structure_bsp_definitions.obj size:0x20
+_structure_bsp_cluster_lightmap_duplicate_index_block_fields = 0x007E9D5C structure_bsp_definitions.obj size:0x20
+_structure_lightmap_bsp_leaf_block_fields = 0x007E9EE0 structure_bsp_definitions.obj size:0x90
+_structure_lightmap_surface_block_fields = 0x007E9FD8 structure_bsp_definitions.obj size:0x40
+_structure_bsp_cluster_portal_block_fields = 0x007EA710 structure_bsp_definitions.obj size:0x90
+_structure_bsp_pathfinding_edges_block_fields = 0x007EA890 structure_bsp_definitions.obj size:0x20
+_structure_bsp_lens_flare_block_fields = 0x007EA9E0 structure_bsp_definitions.obj size:0x20
+_structure_bsp_lens_flare_marker_block_fields = 0x007EAA68 structure_bsp_definitions.obj size:0x60
+_structure_collision_materials_block_fields = 0x007EAB30 structure_bsp_definitions.obj size:0x40
+_structure_bsp_marker_block_fields = 0x007EABF8 structure_bsp_definitions.obj size:0x40
+_structure_bsp_environment_object_palette_block_fields = 0x007EACB8 structure_bsp_definitions.obj size:0x40
+_structure_bsp_environment_object_block_fields = 0x007EAD60 structure_bsp_definitions.obj size:0x80
+_structure_bsp_detail_object_data_block_fields = 0x007EAE48 structure_bsp_definitions.obj size:0x80
+_structure_bsp_runtime_decal_block_fields = 0x007EAF30 structure_bsp_definitions.obj size:0x20
+_structure_bsp_lightmap_data_block_fields = 0x007EAFC4 structure_bsp_definitions.obj size:0x30
+_UNUSED_structure_bsp_node_block_fields = 0x007EB0E4 structure_bsp_definitions.obj size:0x20
+_structure_bsp_precomputed_lighting_block_fields = 0x007EB570 structure_bsp_definitions.obj size:0x60
+
+# structure_bsp_definitions.obj
+_structure_bsp_weather_polyhedron_plane_block = 0x007E9158 structure_bsp_definitions.obj size:0x30
+_structure_bsp_fog_plane_vertex_block = 0x007E9298 structure_bsp_definitions.obj size:0x30
+_structure_bsp_fog_palette_fog_reference = 0x007E92C8 structure_bsp_definitions.obj size:0x10
+_structure_bsp_cluster_portal_flags = 0x007E9520 structure_bsp_definitions.obj size:0x8
+_structure_bsp_cluster_portal_vertex_block = 0x007E9580 structure_bsp_definitions.obj size:0x30
+_structure_bsp_environment_object_palette_definition_reference = 0x007EACA0 structure_bsp_definitions.obj size:0xC
+_structure_bsp_environment_object_palette_model_reference = 0x007EACAC structure_bsp_definitions.obj size:0xC
+_structure_bsp_lightmap_data_bitmap_group_reference = 0x007EAFB8 structure_bsp_definitions.obj size:0xC
+_structure_bsp_precomputed_lighting_light_type_enum = 0x007EB3E8 structure_bsp_definitions.obj size:0xC
+_visibility_struct = 0x007EB560 structure_bsp_definitions.obj size:0x10
+
+# structure_bsp_definitions.obj
+_structure_bsp_weather_polyhedron_plane_block_field_sets = 0x007E9120 structure_bsp_definitions.obj size:0x38
+_structure_bsp_fog_plane_vertex_block_field_sets = 0x007E9260 structure_bsp_definitions.obj size:0x38
+_structure_bsp_cluster_portal_flags_strings = 0x007E951C structure_bsp_definitions.obj size:0x4
+_structure_bsp_cluster_portal_vertex_block_field_sets = 0x007E9548 structure_bsp_definitions.obj size:0x38
+_structure_bsp_precomputed_lighting_light_type_enum_strings = 0x007EB3E0 structure_bsp_definitions.obj size:0x8
+_visibility_struct_block = 0x007EB530 structure_bsp_definitions.obj size:0x30
+
 # structure_lightmap_definitions.obj
 _k_2pi = 0x007337F4 structure_lightmap_definitions.obj size:0x4
 _k_pi = 0x007337F8 structure_lightmap_definitions.obj size:0x4
@@ -8190,6 +8434,18 @@ _k_quarter_pi = 0x00733800 structure_lightmap_definitions.obj size:0x4
 _k_one_over_root2 = 0x00733804 structure_lightmap_definitions.obj size:0x4
 _k_cosine30 = 0x00733808 structure_lightmap_definitions.obj size:0x4
 _k_sine30 = 0x0073380C structure_lightmap_definitions.obj size:0x4
+_structure_lightmap_section_type_enum = 0x007EBA60 structure_lightmap_definitions.obj size:0xC
+_structure_lightmap_section_flags = 0x007EBA70 structure_lightmap_definitions.obj size:0x8
+_structure_lightmap_section_index_block = 0x007EBAD0 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_texture_coordinate_block = 0x007EBB58 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_duplicate_index_block = 0x007EBBE0 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_incident_radiosity_vertex_block = 0x007EBC68 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_vertex_color_block = 0x007EBCF0 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_direct_illumination_vertex_block = 0x007EBD78 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_palette_color_block = 0x007EBE10 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_data_block = 0x007EBF08 structure_lightmap_definitions.obj size:0x30
+?structure_lightmap_section_tags_v2@@3PAUtag_field@@A = 0x007EC028 structure_lightmap_definitions.obj size:0x90
+_scenario_structure_lightmap_block = 0x007EC490 structure_lightmap_definitions.obj size:0x30
 _k_cosine45 = 0x008B8420 structure_lightmap_definitions.obj size:0x4
 _k_sine45 = 0x008B8424 structure_lightmap_definitions.obj size:0x4
 _k_cosine60 = 0x008B8428 structure_lightmap_definitions.obj size:0x4
@@ -12238,3 +12494,111 @@ _instantaneous_damage_repsonse_block_fields = 0x007FAE50 model_definitions.obj s
 _instantaneous_damage_repsonse_block_field_sets = 0x007FAEF0 model_definitions.obj size:0x38
 _model_permutation_flags_strings = 0x007FB278 model_definitions.obj size:0x4
 ?model_group_tags_v1@@3PAUtag_field@@A = 0x007FB540 model_definitions.obj size:0x180
+# structure_lightmap_definitions.obj
+_structure_lightmap_section_type_enum_strings = 0x007EBA58 structure_lightmap_definitions.obj size:0x8
+_structure_lightmap_section_flags_strings = 0x007EBA6C structure_lightmap_definitions.obj size:0x4
+_structure_lightmap_section_index_block_field_sets = 0x007EBA98 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_section_texture_coordinate_block_field_sets = 0x007EBB20 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_section_duplicate_index_block_field_sets = 0x007EBBA8 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_section_incident_radiosity_vertex_block_field_sets = 0x007EBC30 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_section_vertex_color_block_field_sets = 0x007EBCB8 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_section_direct_illumination_vertex_block_field_sets = 0x007EBD40 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_section_palette_color_block_field_sets = 0x007EBDD8 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_section_data_block_field_sets = 0x007EBED0 structure_lightmap_definitions.obj size:0x38
+_scenario_structure_lightmap_block_field_sets = 0x007EC458 structure_lightmap_definitions.obj size:0x38
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_section_index_block_fields = 0x007EBA78 structure_lightmap_definitions.obj size:0x20
+_structure_lightmap_section_texture_coordinate_block_fields = 0x007EBB00 structure_lightmap_definitions.obj size:0x20
+_structure_lightmap_section_duplicate_index_block_fields = 0x007EBB88 structure_lightmap_definitions.obj size:0x20
+_structure_lightmap_section_incident_radiosity_vertex_block_fields = 0x007EBC10 structure_lightmap_definitions.obj size:0x20
+_structure_lightmap_section_vertex_color_block_fields = 0x007EBC98 structure_lightmap_definitions.obj size:0x20
+_structure_lightmap_section_direct_illumination_vertex_block_fields = 0x007EBD20 structure_lightmap_definitions.obj size:0x20
+_structure_lightmap_section_palette_color_block_fields = 0x007EBDA8 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_section_data_block_fields = 0x007EBE40 structure_lightmap_definitions.obj size:0x90
+_scenario_structure_lightmap_block_fields = 0x007EC3F8 structure_lightmap_definitions.obj size:0x60
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_group_block = 0x007EC340 structure_lightmap_definitions.obj size:0x30
+_debug_sample_point_block = 0x007EC3C8 structure_lightmap_definitions.obj size:0x30
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_group_block_field_sets = 0x007EC308 structure_lightmap_definitions.obj size:0x38
+_debug_sample_point_block_field_sets = 0x007EC390 structure_lightmap_definitions.obj size:0x38
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_group_block_fields = 0x007EC278 structure_lightmap_definitions.obj size:0x90
+_debug_sample_point_block_fields = 0x007EC370 structure_lightmap_definitions.obj size:0x20
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_section_block = 0x007EC128 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_object_block = 0x007EC220 structure_lightmap_definitions.obj size:0x30
+_structure_lightmap_group_type_enum = 0x007EC254 structure_lightmap_definitions.obj size:0xC
+_structure_lightmap_group_flags = 0x007EC264 structure_lightmap_definitions.obj size:0x8
+_structure_lightmap_group_bitmap_group_reference = 0x007EC26C structure_lightmap_definitions.obj size:0xC
+
+# detail_object_definitions.obj
+_k_2pi = 0x0071EBE0 detail_object_definitions.obj size:0x4
+_k_pi = 0x0071EBE4 detail_object_definitions.obj size:0x4
+_k_half_pi = 0x0071EBE8 detail_object_definitions.obj size:0x4
+_k_quarter_pi = 0x0071EBEC detail_object_definitions.obj size:0x4
+_k_one_over_root2 = 0x0071EBF0 detail_object_definitions.obj size:0x4
+_k_cosine30 = 0x0071EBF4 detail_object_definitions.obj size:0x4
+_k_sine30 = 0x0071EBF8 detail_object_definitions.obj size:0x4
+_detail_object_collection_type_enum_strings = 0x007DBCE4 detail_object_definitions.obj size:0x8
+_detail_object_type_block_field_sets = 0x007DBE00 detail_object_definitions.obj size:0x38
+_k_cosine45 = 0x008B8264 detail_object_definitions.obj size:0x4
+_k_sine45 = 0x008B8268 detail_object_definitions.obj size:0x4
+_k_cosine60 = 0x008B826C detail_object_definitions.obj size:0x4
+_k_sine60 = 0x008B8270 detail_object_definitions.obj size:0x4
+_k_full_circle = 0x008B8274 detail_object_definitions.obj size:0x4
+_k_half_circle = 0x008B8278 detail_object_definitions.obj size:0x4
+_k_quarter_circle = 0x008B827C detail_object_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8280 detail_object_definitions.obj size:0x4
+
+# detail_object_definitions.obj
+_detail_object_type_block_fields = 0x007DBD10 detail_object_definitions.obj size:0xF0
+
+# detail_object_definitions.obj
+_detail_object_type_flags = 0x007DBD08 detail_object_definitions.obj size:0x8
+
+# detail_object_definitions.obj
+_detail_object_type_flags_strings = 0x007DBCF8 detail_object_definitions.obj size:0x10
+
+# structure_bsp_definitions.obj
+_structure_bsp_weather_polyhedron_plane_block_fields = 0x007E9100 structure_bsp_definitions.obj size:0x20
+_structure_bsp_fog_plane_vertex_block_fields = 0x007E9240 structure_bsp_definitions.obj size:0x20
+_structure_bsp_cluster_portal_vertex_block_fields = 0x007E9528 structure_bsp_definitions.obj size:0x20
+_visibility_struct_block_field_sets = 0x007EB4F8 structure_bsp_definitions.obj size:0x38
+
+# structure_bsp_definitions.obj
+_visibility_struct_fields = 0x007EB468 structure_bsp_definitions.obj size:0x90
+
+# structure_bsp_definitions.obj
+_projection_tag_data_definition = 0x007EB3F4 structure_bsp_definitions.obj size:0x1C
+_visibility_clusters_tag_data_definition = 0x007EB410 structure_bsp_definitions.obj size:0x1C
+_cluster_remap_table_tag_data_definition = 0x007EB42C structure_bsp_definitions.obj size:0x1C
+_visibility_volumes_table_tag_data_definition = 0x007EB448 structure_bsp_definitions.obj size:0x20
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_section_field_sets = 0x007EC0B8 structure_lightmap_definitions.obj size:0x70
+_structure_lightmap_object_block_field_sets = 0x007EC1E8 structure_lightmap_definitions.obj size:0x38
+_structure_lightmap_group_type_enum_strings = 0x007EC250 structure_lightmap_definitions.obj size:0x4
+_structure_lightmap_group_flags_strings = 0x007EC260 structure_lightmap_definitions.obj size:0x4
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_object_block_fields = 0x007EC178 structure_lightmap_definitions.obj size:0x70
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_object_type_enum = 0x007EC15C structure_lightmap_definitions.obj size:0xC
+_structure_lightmap_object_flags = 0x007EC16C structure_lightmap_definitions.obj size:0xC
+
+# structure_lightmap_definitions.obj
+_structure_lightmap_object_type_enum_strings = 0x007EC158 structure_lightmap_definitions.obj size:0x4
+_structure_lightmap_object_flags_strings = 0x007EC168 structure_lightmap_definitions.obj size:0x4
+
+# function_editor_definitions.obj
+_function_parameter_field_ids = 0x00766854 function_editor_definitions.obj size:0x10
+?g_default_function_editor@@3Vc_function_default_editor@@A = 0x00812564 function_editor_definitions.obj size:0x4
+constant 0x00800000 detail_object_definitions.obj
+outside 0x00766864 function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ

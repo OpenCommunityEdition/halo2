@@ -315,25 +315,6 @@ struct geometry_isq_info
 	tag_block explicit_edges;
 };
 
-/* The same of a cluster or of a section of a model, with what it shares with others. */
-struct geometry_shadow_info :
-	geometry_isq_info
-{
-	/* The edges that are shared with another cluster or region. The backward ones refer to the forward ones of the other. */
-	tag_block forward_edges;
-	tag_block forward_edge_groups;
-	tag_block backward_edges;
-	tag_block backward_edge_groups;
-
-	/* structure_subcluster_boundary */
-	tag_block subcluster_boundaries;
-
-	/* word: the first shadow index of each section of the strips */
-	tag_block strip_section_shadow_indices;
-
-	byte unknowna4[4];
-};
-
 /* How the postprocessing makes the vertex buffers: for the rasterizer, or for a cache file. */
 struct geometry_vertex_buffer_interface
 {
@@ -350,6 +331,7 @@ extern enum_definition global_geometry_classification_enum_definition;
 extern tag_block_definition global_geometry_compression_info_block;
 extern tag_block_definition global_geometry_material_block;
 extern tag_block_definition global_geometry_section_raw_vertex_block;
+extern tag_block_definition global_geometry_block_resource_block;
 extern tag_struct_definition global_geometry_section_struct;
 extern tag_struct_definition global_geometry_section_info_struct;
 extern tag_struct_definition global_geometry_point_data_struct;

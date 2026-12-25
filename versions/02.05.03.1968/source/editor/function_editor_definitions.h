@@ -20,12 +20,34 @@ enum e_function_parameter
 	k_function_parameter_count
 };
 
+/* s_function_value_definition.type */
+enum
+{
+	_function_value_block_index = 0,
+	_function_value_enum,
+	_function_value_string = 3
+};
+
 /* ---------- forward declarations */
 
-struct s_function_miscellaneous_value_definition;
-struct s_function_value_definition;
 struct tag_block_definition;
 struct tag_field;
+
+/* ---------- types */
+
+/* what can be chosen for a parameter */
+struct s_function_value_definition
+{
+	long type;                                    /* _function_value_... */
+	void const *definition;                       /* an enum_definition or a tag_block */
+};
+
+/* a field that has nothing to do with the function, but is shown beside it */
+struct s_function_miscellaneous_value_definition
+{
+	tag_field const *field;
+	void const *address;
+};
 
 /* ---------- classes */
 

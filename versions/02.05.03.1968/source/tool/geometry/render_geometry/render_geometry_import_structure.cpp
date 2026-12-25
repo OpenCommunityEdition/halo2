@@ -123,7 +123,7 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 
 				tag_set_word(&strip_section_reference->strip_section_index, r_strip_segment_reference->strip_segment_index, r_section->strip_segments.count);
 				tag_set_byte(&strip_section_reference->part_index, r_strip_segment_reference->part_index, r_section->parts.count);
-				strip_section_reference->pad = NONE;
+				strip_section_reference->lightmap_fragment_index = NONE;
 			}
 
 			tool_tag_block_resize(THIS_FILE, 148, &cluster->subclusters, r_section->subclusters.count);
@@ -143,17 +143,17 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 
 			if (TEST_FLAG(r_section->flags, _render_section_valid_shadow_manifold_bit))
 			{
-				geometry_shadow_info *shadow_info = &cluster_data->shadow_info;
+				structure_cluster_isq_info *isq_info = &cluster_data->isq_info;
 				long subcluster_boundary_index;
 
-				write_to_geometry_isq_info(section_index, shadow_info);
+				write_to_geometry_isq_info(section_index, &isq_info->geometry);
 
-				tool_tag_block_resize(THIS_FILE, 176, &shadow_info->strip_section_shadow_indices, r_section->strip_segments.count);
+				tool_tag_block_resize(THIS_FILE, 176, &isq_info->strip_section_shadow_indices, r_section->strip_segments.count);
 
 				for (strip_segment_index = 0; strip_segment_index < r_section->strip_segments.count; strip_segment_index++)
 				{
 					render_strip_segment const *r_strip_segment = r_section->strip_segments.get_element(strip_segment_index);
-					word *strip_section_shadow_index = TAG_BLOCK_GET_ELEMENT(&shadow_info->strip_section_shadow_indices, strip_segment_index, word);
+					word *strip_section_shadow_index = TAG_BLOCK_GET_ELEMENT(&isq_info->strip_section_shadow_indices, strip_segment_index, word);
 
 					if (strip_segment_index < r_section->strip_segments.count - 1)
 					{
@@ -172,12 +172,12 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 					long section_forward_shared_edge_index = 0;
 					long group_index;
 
-					tool_tag_block_resize(THIS_FILE, 203, &shadow_info->forward_edge_groups, r_section->forward_shared_edge_groups.count);
-					tool_tag_block_resize(THIS_FILE, 204, &shadow_info->forward_edges, r_section->forward_shared_edge_count);
+					tool_tag_block_resize(THIS_FILE, 203, &isq_info->forward_edge_groups, r_section->forward_shared_edge_groups.count);
+					tool_tag_block_resize(THIS_FILE, 204, &isq_info->forward_edges, r_section->forward_shared_edge_count);
 
 					for (group_index = 0; group_index < r_section->forward_shared_edge_groups.count; group_index++)
 					{
-						structure_shared_edge_group *shared_edge_group = TAG_BLOCK_GET_ELEMENT(&shadow_info->forward_edge_groups, group_index, structure_shared_edge_group);
+						structure_shared_edge_group *shared_edge_group = TAG_BLOCK_GET_ELEMENT(&isq_info->forward_edge_groups, group_index, structure_shared_edge_group);
 						render_shared_edge_group const *r_shared_edge_group = r_section->forward_shared_edge_groups.get_element(group_index);
 						array_template<render_shared_edge> const *r_shared_edges;
 						long adjacent_section_index = NONE;
@@ -211,7 +211,7 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 
 						for (edge_index = 0; edge_index < r_shared_edge_group->shared_edge_indices.count; edge_index++)
 						{
-							structure_shared_edge *shared_edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->forward_edges, section_forward_shared_edge_index, structure_shared_edge);
+							structure_shared_edge *shared_edge = TAG_BLOCK_GET_ELEMENT(&isq_info->forward_edges, section_forward_shared_edge_index, structure_shared_edge);
 							render_shared_edge const *r_shared_edge = r_shared_edges->get_element(r_shared_edge_group->shared_edge_indices.element(edge_index));
 							render_triangle_reference const *r_triangle_reference = r_shared_edge->adjacent_triangle_references.get_element(0);
 							long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(r_triangle_reference->triangle_designator);
@@ -263,12 +263,12 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 					long section_backward_shared_edge_index = 0;
 					long group_index;
 
-					tool_tag_block_resize(THIS_FILE, 298, &shadow_info->backward_edge_groups, r_section->backward_shared_edge_groups.count);
-					tool_tag_block_resize(THIS_FILE, 299, &shadow_info->backward_edges, r_section->backward_shared_edge_count);
+					tool_tag_block_resize(THIS_FILE, 298, &isq_info->backward_edge_groups, r_section->backward_shared_edge_groups.count);
+					tool_tag_block_resize(THIS_FILE, 299, &isq_info->backward_edges, r_section->backward_shared_edge_count);
 
 					for (group_index = 0; group_index < r_section->backward_shared_edge_groups.count; group_index++)
 					{
-						structure_shared_edge_group *shared_edge_group = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_edge_groups, group_index, structure_shared_edge_group);
+						structure_shared_edge_group *shared_edge_group = TAG_BLOCK_GET_ELEMENT(&isq_info->backward_edge_groups, group_index, structure_shared_edge_group);
 						render_shared_edge_group const *r_shared_edge_group = r_section->backward_shared_edge_groups.get_element(group_index);
 						array_template<render_shared_edge> const *r_shared_edges;
 						long adjacent_section_index = NONE;
@@ -303,7 +303,7 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 
 						for (edge_index = 0; edge_index < r_shared_edge_group->shared_edge_indices.count; edge_index++)
 						{
-							structure_shared_edge *shared_edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_edges, section_backward_shared_edge_index, structure_shared_edge);
+							structure_shared_edge *shared_edge = TAG_BLOCK_GET_ELEMENT(&isq_info->backward_edges, section_backward_shared_edge_index, structure_shared_edge);
 							render_shared_edge const *r_shared_edge = r_shared_edges->get_element(r_shared_edge_group->shared_edge_indices.element(edge_index));
 							render_triangle_reference const *r_triangle_reference = r_shared_edge->adjacent_triangle_references.get_element(1);
 							long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(r_triangle_reference->triangle_designator);
@@ -351,12 +351,12 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 					match_assert(THIS_FILE, 386, section_backward_shared_edge_index==r_section->backward_shared_edge_count);
 				}
 
-				tool_tag_block_resize(THIS_FILE, 393, &shadow_info->subcluster_boundaries, r_section->subcluster_boundaries.count);
+				tool_tag_block_resize(THIS_FILE, 393, &isq_info->subcluster_boundaries, r_section->subcluster_boundaries.count);
 
 				for (subcluster_boundary_index = 0; subcluster_boundary_index < r_section->subcluster_boundaries.count; subcluster_boundary_index++)
 				{
 					render_subcluster_boundary const *r_subcluster_boundary = r_section->subcluster_boundaries.get_element(subcluster_boundary_index);
-					structure_subcluster_boundary *subcluster_boundary = TAG_BLOCK_GET_ELEMENT(&shadow_info->subcluster_boundaries, subcluster_boundary_index, structure_subcluster_boundary);
+					structure_subcluster_boundary *subcluster_boundary = TAG_BLOCK_GET_ELEMENT(&isq_info->subcluster_boundaries, subcluster_boundary_index, structure_subcluster_boundary);
 
 					tag_set_word(&subcluster_boundary->lower_subcluster_index, r_subcluster_boundary->lower_subcluster_index, r_section->subclusters.count);
 					tag_set_word(&subcluster_boundary->upper_subcluster_index, r_subcluster_boundary->upper_subcluster_index, r_section->subclusters.count);

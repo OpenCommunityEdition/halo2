@@ -473,7 +473,7 @@ void render_visibility_compute_lit_and_shadow_casting_objects_simple(light_defin
 void visibility_copy_region_from_structure_bsp(long precomputed_lighting_index, long *projection_count, visibility_projection *projections, visibility_region *region)
 {
 	structure_bsp *structure = global_structure_bsp_get();
-	s_structure_precomputed_lighting *precomputed_lighting = TAG_BLOCK_GET_ELEMENT(&structure->precomputed_lighting, precomputed_lighting_index, s_structure_precomputed_lighting);
+	structure_precomputed_light *precomputed_light = TAG_BLOCK_GET_ELEMENT(&structure->precomputed_lighting, precomputed_lighting_index, structure_precomputed_light);
 
 	match_assert(THIS_FILE, 598, region);
 	match_assert(THIS_FILE, 599, region->clusters);
@@ -482,8 +482,8 @@ void visibility_copy_region_from_structure_bsp(long precomputed_lighting_index, 
 	match_assert(THIS_FILE, 602, projection_count);
 	match_assert(THIS_FILE, 603, projections);
 
-	*projection_count = precomputed_lighting->projection_count;
-	csmemcpy(projections, precomputed_lighting->projections.address, precomputed_lighting->projection_count * sizeof(visibility_projection));
+	*projection_count = precomputed_light->visibility.projection_count;
+	csmemcpy(projections, precomputed_light->visibility.projections.address, precomputed_light->visibility.projection_count * sizeof(visibility_projection));
 
 	region->projection_count = (short)*projection_count;
 	for (long projection_index = 0; projection_index < *projection_count; projection_index++)
@@ -491,11 +491,11 @@ void visibility_copy_region_from_structure_bsp(long precomputed_lighting_index, 
 		region->projections[projection_index] = &projections[projection_index];
 	}
 
-	region->cluster_count = precomputed_lighting->cluster_count;
-	csmemcpy(region->clusters, precomputed_lighting->clusters.address, precomputed_lighting->clusters.size);
-	csmemcpy(region->cluster_remap_table, precomputed_lighting->cluster_remap_table.address, precomputed_lighting->cluster_remap_table.size);
-	region->volume_count = precomputed_lighting->volume_count;
-	csmemcpy(region->volumes, precomputed_lighting->volumes.address, precomputed_lighting->volumes.size);
+	region->cluster_count = precomputed_light->visibility.cluster_count;
+	csmemcpy(region->clusters, precomputed_light->visibility.clusters.address, precomputed_light->visibility.clusters.size);
+	csmemcpy(region->cluster_remap_table, precomputed_light->visibility.cluster_remap_table.address, precomputed_light->visibility.cluster_remap_table.size);
+	region->volume_count = precomputed_light->visibility.volume_count;
+	csmemcpy(region->volumes, precomputed_light->visibility.volumes.address, precomputed_light->visibility.volumes.size);
 }
 
 void render_visibility_light_compute_lit_region(long precomputed_lighting_index)

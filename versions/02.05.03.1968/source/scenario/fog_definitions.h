@@ -17,6 +17,12 @@ enum
 	MAXIMUM_FOG_SCREEN_LAYERS = 4
 };
 
+/* fog_definition.flags */
+enum
+{
+	_fog_is_water_bit = 0
+};
+
 /* fog_screen.flags */
 enum
 {

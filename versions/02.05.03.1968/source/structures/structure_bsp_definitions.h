@@ -31,7 +31,30 @@ enum
 	MAXIMUM_CLUSTERS_PER_STRUCTURE = 512,
 	MAXIMUM_LENS_FLARE_MARKERS_PER_STRUCTURE = 65536,
 	MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE = 512,
-	MAXIMUM_VERTICES_PER_CLUSTER_PORTAL = 128
+	MAXIMUM_VERTICES_PER_CLUSTER_PORTAL = 128,
+	MAXIMUM_CLUSTER_PORTALS_PER_CLUSTER = 512,
+	MAXIMUM_CLUSTER_DATA_SIZE = 65536,
+	MAXIMUM_COLLISION_MATERIALS_PER_STRUCTURE = 512,
+	MAXIMUM_SURFACE_REFERENCES_PER_STRUCTURE = 262144,
+	MAXIMUM_BACKGROUND_SOUND_PALETTE_ENTRIES_PER_STRUCTURE = 64,
+	MAXIMUM_SOUND_ENVIRONMENT_PALETTE_ENTRIES_PER_STRUCTURE = 64,
+	MAXIMUM_LENS_FLARES_PER_STRUCTURE = 256,
+	MAXIMUM_MARKERS_PER_STRUCTURE = 1024,
+	MAXIMUM_ENVIRONMENT_OBJECT_PALETTE_ENTRIES_PER_STRUCTURE = 100,
+	MAXIMUM_ENVIRONMENT_OBJECTS_PER_STRUCTURE = 16384,
+	MAXIMUM_DECALS_PER_STRUCTURE = 6144,
+	MAXIMUM_LIGHTMAP_GROUPS_PER_STRUCTURE = 128,
+	MAXIMUM_INDICES_PER_LIGHTMAP_GROUP = 20000
+};
+
+enum
+{
+	MAXIMUM_STRIP_SEGMENTS_PER_STRUCTURE_CLUSTER = 16384,
+	MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_STRUCTURE_CLUSTER = 16384,
+	MAXIMUM_SUBCLUSTERS_PER_CLUSTER = 32768,
+	MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_STRUCTURE_CLUSTER = 4096,
+	MAXIMUM_LIGHTMAP_BSP_LEAVES_PER_STRUCTURE_CLUSTER = 4096,
+	MAXIMUM_LIGHTMAP_SURFACES_PER_STRUCTURE_CLUSTER = 4096
 };
 
 /* A cluster's fog_designator is a fog region, or a fog plane if this is set. */
@@ -42,12 +65,17 @@ enum
 
 enum
 {
-	MAXIMUM_WEATHER_PALETTE_ENTRIES_PER_STRUCTURE = 32
+	MAXIMUM_WEATHER_PALETTE_ENTRIES_PER_STRUCTURE = 32,
+	MAXIMUM_WEATHER_POLYHEDRA_PER_STRUCTURE = 32,
+	MAXIMUM_PLANES_PER_WEATHER_POLYHEDRON = 16
 };
 
 enum
 {
-	MAXIMUM_FOG_PLANES_PER_STRUCTURE = 127
+	MAXIMUM_FOG_PLANES_PER_STRUCTURE = 32,
+	MAXIMUM_VERTICES_PER_STRUCTURE_FOG_PLANE = 4096,
+	MAXIMUM_FOG_REGIONS_PER_STRUCTURE = 32,
+	MAXIMUM_FOG_PALETTE_ENTRIES_PER_STRUCTURE = 32
 };
 
 /* ---------- macros */
@@ -59,16 +87,6 @@ enum
 	((structure_bsp)->clusters.count * (row_index) - (row_index) * ((row_index) + 1) / 2)
 
 /* ---------- types */
-
-struct s_structure_physics
-{
-	tag_data mopp_code;
-	real pad;
-	real_point3d structure_bounds_min;
-	real_point3d structure_bounds_max;
-	tag_data breakable_surface_mopp_code;
-	tag_block breakable_surface_key_table;
-};
 
 struct structure_bsp
 {
@@ -107,23 +125,7 @@ struct structure_bsp
 	tag_block lightmaps;
 	leaf_map leaf_map;
 	tag_block errors;
-	tag_block precomputed_lighting;
-	tag_block instanced_geometry_definitions;
-	tag_block instanced_geometry_instances;
-	tag_block ambience_sound_clusters;
-	tag_block reverb_sound_clusters;
-	tag_block transparent_planes;
-	byte unknown160[96];
-	real vehicle_spherical_limit_radius;
-	real_point3d vehicle_spherical_limit_center;
-	tag_block debug_info;
-	tag_reference decorators;
-	s_structure_physics structure_physics;
-	tag_block water_definitions;
-	tag_block portal_device_mapping;
-	tag_block audibility;
-	tag_block object_fake_lightprobes;
-	tag_block decorator_placement;
+	tag_block precomputed_lighting;               /* structure_precomputed_light */
 };
 
 struct structure_collision_material
@@ -196,11 +198,12 @@ struct structure_weather_palette_entry
 {
 	char name[32];
 	tag_reference weather_system;
-	byte unknown28[36];
+	long unused0[1];
+	char weather_system_scale_function_name[32];
 	tag_reference wind;
 	real_vector3d wind_direction;
 	real wind_magnitude;
-	byte unknown64[4];
+	long unused1[1];
 	char wind_scale_function_name[32];
 };
 
@@ -208,24 +211,16 @@ struct structure_background_sound_palette_entry
 {
 	char name[32];
 	tag_reference background_sound;
-	tag_reference active_cluster_sound;
-	long unused1[5];
-	real cutoff_distance;
-	unsigned long scale_flags;
-	real interior_scale;
-	real portal_scale;
-	real exterior_scale;
-	real interpolation_time;
-	long unused2[2];
+	long unused0[1];
+	char scale_function_name[32];
+	long unused1[8];
 };
 
 struct structure_sound_environment_palette_entry
 {
 	char name[32];
 	tag_reference sound_environment;
-	real cutoff_distance;
-	real interpolation_time;
-	byte unknown30[24];
+	long unused[8];
 };
 
 struct structure_runtime_decal
@@ -241,9 +236,21 @@ struct structure_runtime_decal
 enum
 {
 	_precomputed_light_type_free_standing = 0,
-	_precomputed_light_type_attached_to_editor_object,
-	_precomputed_light_type_attached_to_structure_object,
+	_precomputed_light_type_attached_to_object,
 	NUMBER_OF_PRECOMPUTED_LIGHT_TYPES
+};
+
+/* The visibility region of a light that does not move. */
+struct structure_precomputed_lighting_visiblity
+{
+	short projection_count;
+	short cluster_count;
+	short volume_count;
+	word pad;
+	tag_data projections;                         /* visibility_projection */
+	tag_data clusters;                            /* visibility_cluster */
+	tag_data cluster_remap_table;                 /* long */
+	tag_data volumes;                             /* visibility_volume */
 };
 
 /* An element of structure_bsp.precomputed_lighting. */
@@ -253,7 +260,7 @@ struct structure_precomputed_light
 	word light_type;
 	byte attachment_index;
 	byte object_type;
-	byte unknown08[0x58];
+	structure_precomputed_lighting_visiblity visibility;
 };
 
 struct structure_cluster
@@ -296,7 +303,7 @@ struct structure_strip_section_reference
 {
 	word strip_section_index;
 	byte part_index;
-	byte pad;
+	byte lightmap_fragment_index;
 };
 
 /* An edge that another cluster also has. The backward one knows the index of the forward one of the other cluster. */
@@ -324,6 +331,24 @@ struct structure_subcluster_boundary
 	word edge_count;
 };
 
+/* What the stencil shadows of a cluster are built from. */
+struct structure_cluster_isq_info
+{
+	geometry_isq_info geometry;
+
+	/* structure_shared_edge, structure_shared_edge_group: the backward ones refer to the forward ones of the other cluster */
+	tag_block forward_edges;
+	tag_block forward_edge_groups;
+	tag_block backward_edges;
+	tag_block backward_edge_groups;
+
+	/* structure_subcluster_boundary */
+	tag_block subcluster_boundaries;
+
+	/* word: the first triangle of each section of the strips */
+	tag_block strip_section_shadow_indices;
+};
+
 /* Loaded by the geometry cache. */
 struct structure_cluster_data
 {
@@ -335,7 +360,8 @@ struct structure_cluster_data
 	/* structure_strip_section_reference */
 	tag_block strip_section_references;
 
-	geometry_shadow_info shadow_info;
+	structure_cluster_isq_info isq_info;
+	void *runtime_strip_index_buffer;
 };
 
 struct structure_marker
@@ -367,21 +393,6 @@ struct structure_weather_polyhedron
 	tag_block planes;
 };
 
-/* An element of structure_bsp.precomputed_lighting: the visibility region of a light that does not move. */
-struct s_structure_precomputed_lighting
-{
-	long index;
-	byte unknown04[4];
-	short projection_count;
-	short cluster_count;
-	short volume_count;
-	word pad;
-	tag_data projections;                         /* visibility_projection */
-	tag_data clusters;                            /* visibility_cluster */
-	tag_data cluster_remap_table;                 /* long */
-	tag_data volumes;                             /* visibility_volume */
-};
-
 /* ---------- prototypes */
 
 unsigned long *structure_bsp_get_cluster_pvs(structure_bsp const *structure_bsp, short cluster_index);
@@ -390,5 +401,14 @@ bool structure_bsp_cluster_data_available(structure_cluster const *cluster);
 structure_cluster_data const *structure_bsp_cluster_get_cached_data(structure_cluster const *cluster);
 unsigned char *structure_bsp_get_cluster_encoded_sound_data(structure_bsp *structure_bsp, short row_index, short column_index);
 unsigned char structure_bsp_get_cluster_encoded_sound_distance(structure_bsp *structure_bsp, short from_cluster_index, short to_cluster_index);
+
+#ifdef TAG_BUILD
+
+/* ---------- globals */
+
+extern long global_lightmap_tag_index_HACK;
+extern long global_postprocessed_cluster_count_HACK;
+
+#endif
 
 #endif // __STRUCTURE_BSP_DEFINITIONS_H__

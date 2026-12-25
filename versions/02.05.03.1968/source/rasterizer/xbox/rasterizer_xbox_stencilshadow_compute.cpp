@@ -117,7 +117,7 @@ void rasterizer_stencilshadow_isq_cluster_shadow_draw(rasterizer_light const *li
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_shadow_info const *info = &cluster_data->shadow_info;
+	structure_cluster_isq_info const *info = &cluster_data->isq_info;
 	long front_stitch_index_count = 0;
 	long backward_stitch_index_count = 0;
 	long first_subcluster_offset;
@@ -138,7 +138,7 @@ void rasterizer_stencilshadow_isq_cluster_shadow_draw(rasterizer_light const *li
 
 	if (cluster->section_info.shadow_casting_part_count > 0 && alpha > 0)
 	{
-		compute_facing_bitvector(info, NULL);
+		compute_facing_bitvector(&info->geometry, NULL);
 
 		first_subcluster_offset = cluster_first_subcluster_offsets[cluster_index];
 		match_assert(THIS_FILE, 1273, first_subcluster_offset != NONE);
@@ -236,7 +236,7 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_shadow_info const *info = &cluster_data->shadow_info;
+	structure_cluster_isq_info const *info = &cluster_data->isq_info;
 	long subcluster_index;
 
 	for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
@@ -256,7 +256,7 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 
 				for (edge_index = 0; edge_index < subcluster->shadow_edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
@@ -274,7 +274,7 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 
 				for (edge_index = 0; edge_index < subcluster->shadow_edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
@@ -371,7 +371,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_shadow_info const *info = &cluster_data->shadow_info;
+	structure_cluster_isq_info const *info = &cluster_data->isq_info;
 	long subcluster_boundary_index;
 
 	for (subcluster_boundary_index = 0; subcluster_boundary_index < info->subcluster_boundaries.count; subcluster_boundary_index++)
@@ -402,7 +402,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 
@@ -416,7 +416,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 
@@ -435,7 +435,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
 
@@ -449,7 +449,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
 					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
 
@@ -468,7 +468,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
@@ -481,7 +481,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
@@ -494,7 +494,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette;
@@ -516,7 +516,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 			{
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
-					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
+					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette;
@@ -543,7 +543,7 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_shadow_info const *info = &cluster_data->shadow_info;
+	structure_cluster_isq_info const *info = &cluster_data->isq_info;
 	long forward_edge_group_index;
 	long backward_group_index;
 

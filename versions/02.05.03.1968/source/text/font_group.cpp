@@ -502,20 +502,20 @@ font_hardware_hook *font_character_get_hardware_hook(font_character *character)
 
 static font_header *font_get_header_internal(internal_font_id internal_id)
 {
-	font_header_global *font_header = &font_header_globals[internal_id];
-	::font_header *header = NULL;
+	font_header_global *font_header_global = &font_header_globals[internal_id];
+	font_header *header = NULL;
 
 	match_assert(THIS_FILE, 587, internal_id >= 0);
 	match_assert(THIS_FILE, 588, internal_id < MAXIMUM_LOADED_FONTS);
 
-	if (font_header->loading_finished || font_header->loading_started)
+	if (font_header_global->loading_finished || font_header_global->loading_started)
 	{
-		if (!font_header->loading_finished)
+		if (!font_header_global->loading_finished)
 		{
-			async_task_change_priority(font_header->task_id, _async_priority_generic_blocking);
-			async_yield_until_done_attributed(&font_header->loading_finished, false, _yield_for_font_cache);
+			async_task_change_priority(font_header_global->task_id, _async_priority_generic_blocking);
+			async_yield_until_done_attributed(&font_header_global->loading_finished, false, _yield_for_font_cache);
 		}
-		header = &font_header->public_header;
+		header = &font_header_global->public_header;
 	}
 
 	return header;

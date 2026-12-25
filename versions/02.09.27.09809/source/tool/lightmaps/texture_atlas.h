@@ -5,14 +5,27 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "math/color_math.h"
+#include "math/integer_math.h"
 #include "math/real_math.h"
 #include "tool/lightmaps/lightmap_intermediate_geometry.h"
 #include "tool/lightmaps/lightmap_memory.h"
+
+#include <list>
+
+/* ---------- constants */
+
+enum
+{
+	k_maximum_clipped_triangle_points = 12
+};
 
 /* ---------- types */
 
 class c_parameterized_geometry;
 class c_texture_atlas;
+class c_texture_chart;
+struct s_get_pixel_color_data;
 
 struct s_texture_chart_vertex
 {
@@ -35,21 +48,88 @@ public:
 	long m_parameterized_triangle_index;
 	long m_strip_index;
 	long m_section_solid_triangle_index;
-	long unknown0c;
+	long m_subchart_index;
+
+	/* into the vertices of the chart */
 	long m_vertex_indices[k_vertices_per_triangle_count];
 	long m_neighbor_indices[k_vertices_per_triangle_count];
 
-	/* texture_atlas.cpp fills these in */
-	byte unknown28[48];
+	real_plane3d m_plane;
+
+	/* the points on the texture of the subchart, and how far they reach */
+	real_point2d m_subchart_relative_vertices[k_vertices_per_triangle_count];
+	real m_ymax;
+	real m_ymin;
+};
+
+/* Triangles of a chart that do not overlap each other on the texture. */
+class c_texture_chart_subchart
+{
+public:
+	void compute_bounds(c_texture_chart *chart);
+	long get_valid_pixel_count() const;
+	bool pixel_is_empty(long x, long y) const;
+
+	bool pixel_is_valid(long x, long y) const
+	{
+		return x >= 0 && x < m_width && y >= 0 && y < m_height && m_pixels[x + y * m_width].red >= 0.0f;
+	}
+
+	void adjust(long y0, long y1, long x0, long x1);
+	void reduce(real maximum_difference);
+	void find_empty_subboxes();
+
+	c_lightmap_vector<long> m_triangle_indices;
+	long_rectangle2d m_bounds;
+	real_rectangle2d m_real_bounds;
+	real_rectangle2d m_packed_bounds;
+	long m_material_index;
+	c_lightmap_vector<real_rgb_radiance> m_pixels;
+	c_lightmap_vector<long_rectangle2d> m_empty_subboxes;
+
+	/* the subchart in whose empty subbox this one lies */
+	c_texture_chart_subchart *m_parent;
+
+	/* x and y are swapped on the atlas */
+	bool m_rotated;
+
+	/* how often the pixels were made half as many in each direction */
+	long m_reduction_count;
+
+	long m_width;
+	long m_height;
+};
+
+/* What is left of a triangle within the bounds of a pixel. */
+class c_texture_chart_triangle_fragment
+{
+public:
+	void build(long parameterized_triangle_index, real_point2d const *p0, real_point2d const *p1, real_point2d const *p2);
+	bool clip_by_rectangle(real_rectangle2d const *bounds);
+	void get_center(real_point2d *center) const;
+
+	real_point2d m_clipped_points[k_maximum_clipped_triangle_points];
+	real_point2d m_points[3];
+	long m_clipped_point_count;
+	long m_parameterized_triangle_index;
 };
 
 /* The triangles of a part of a section on the texture. */
 class c_texture_chart
 {
 public:
-	void build();
+	void get_flattened_triangle_neighbors(long triangle_index, long *neighbors);
+	void get_packed_triangle_vertices(long triangle_index, real_point2d *points);
+	void get_subchart_relative_triangle_vertices(long triangle_index, real_point2d *points);
+	bool triangles_share_vertex(long triangle_index0, long triangle_index1);
+	void build_subcharts();
+	void prepare_for_rasterization();
+	void rasterize_subcharts(long *progress, long total_pixel_count, real_matrix4x3 const *transform, bool unlit);
+	void create_radiance_bitmap(long bitmap_group_index, long expected_bitmap_index);
+	void write_out_radiance_bitmap(long bitmap_group_index, long bitmap_index);
+	void read_in_radiance_bitmaps(long bitmap_group_index, long *bitmap_index);
 
-	c_lightmap_block_array<long> unknown00;
+	c_lightmap_block_array<c_texture_chart_subchart> m_subcharts;
 	c_lightmap_block_array<s_texture_chart_vertex> m_vertices;
 	c_lightmap_block_array<c_texture_chart_triangle> m_triangles;
 	c_texture_atlas *m_atlas;
@@ -58,6 +138,13 @@ public:
 
 	/* for every triangle of the parameterized geometry */
 	c_lightmap_vector<long> m_parameterized_triangle_triangle_indices;
+
+private:
+	long get_valid_pixel_count();
+	void find_neighbor_fragments(s_get_pixel_color_data *data);
+	bool get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unlit, bool unlit, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid);
+	void add_sample_to_proxy(c_texture_chart_triangle_fragment const *fragment, real u, real v, real_rgb_radiance const *radiance, real_vector3d const *incident_direction);
+	void get_pixel_radiance(real_point2d const *point, std::list<long *> *active_triangles, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool unlit);
 };
 
 /* The charts of a section. */
@@ -70,8 +157,13 @@ public:
 		m_parameterized_geometry = NULL;
 	}
 
+	void analyze_subcharts(bool reduce);
+	void pack(long unused);
+	long rasterize(long bitmap_group_index);
+
 	c_lightmap_vector<c_texture_chart *> m_charts;
-	byte unknown10[8];
+	real m_width;
+	real m_height;
 	c_parameterized_geometry *m_parameterized_geometry;
 	long m_object_index;
 	long m_section_index;

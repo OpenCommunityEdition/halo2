@@ -33,7 +33,7 @@ public:
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual bool is_culled(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
-	virtual void unknown6();
+	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *vertex_weights);
 };
 
 struct c_texture_chart_reference

@@ -240,6 +240,7 @@ void generate_light_probes(char **arguments);
 void generate_lightmaps_debug(char **arguments);
 void generate_render_model_lightmaps(char **arguments);
 
+bool lightmap_point_is_outside_geometry(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal);
 real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *radiance, long unused, real_vector3d *incident_direction);
 
 /* ---------- globals */

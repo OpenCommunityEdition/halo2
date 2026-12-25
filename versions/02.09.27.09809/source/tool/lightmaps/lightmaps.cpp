@@ -813,6 +813,35 @@ static void save_light_probes()
 	}
 }
 
+/* Casts a few rays from the point: from inside of the geometry they hit the backs of triangles. */
+bool lightmap_point_is_outside_geometry(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal)
+{
+	long solid_count = 0;
+
+	if (global_lightmap_control.role != _lightmap_role_merge)
+	{
+		real_point3d position;
+
+		point_from_line3d(point, geometric_normal, 0.001f, &position);
+		for (long ray_index = 0; ray_index < 7; ray_index++)
+		{
+			real_vector3d direction;
+			s_nu_grid_ray ray;
+			s_nu_grid_hit hit;
+			real_linear_rgb_color transmission;
+
+			random_diffuse_vector(geometric_normal, &direction);
+			lightmap_ray_new(&position, &direction, true, false, &ray);
+			if (!lightmap_test_ray_with_transmission(NULL, &ray, &hit, &transmission) || dot_product3d(&direction, &hit.geometric_normal) > 0.0f)
+			{
+				solid_count++;
+			}
+		}
+	}
+
+	return solid_count <= 1;
+}
+
 /* The light that a point on a surface sends on, and the direction from which most of it comes. */
 real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, long unused, real_vector3d *incident_direction)
 {

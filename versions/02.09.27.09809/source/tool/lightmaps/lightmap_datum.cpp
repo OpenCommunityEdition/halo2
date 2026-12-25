@@ -288,7 +288,7 @@ static c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameteri
 					chart->m_parameterized_triangle_triangle_indices[triangle_index] = chart_triangle_index;
 				}
 
-				chart->build();
+				chart->build_subcharts();
 				atlas->m_charts.push_back(chart);
 				chart_reference->m_chart = chart;
 			}

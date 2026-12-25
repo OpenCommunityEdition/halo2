@@ -84,10 +84,11 @@ void tag_block_indexes_adjust(long tag_index, tag_block *block, long *new_indexe
 
 void tag_block_references_iterate(long tag_index, tag_block *referenced_block, block_reference_proc proc, void *context)
 {
+	tag_block *root_block = tag_get_root_block(tag_index);
 	bool found_block = false;
 	bool block_exists_in_tag = false;
 
-	tag_block_references_iterate_recursive(tag_get_root_block(tag_index), tag_index, referenced_block, proc, context, false, &found_block, &block_exists_in_tag);
+	tag_block_references_iterate_recursive(root_block, tag_index, referenced_block, proc, context, false, &found_block, &block_exists_in_tag);
 	match_assert(THIS_FILE, 119, found_block || !block_exists_in_tag);
 }
 
@@ -132,7 +133,9 @@ bool tag_block_reorder_elements(tag_block *in_block, long const *old_block_index
 			{
 				for (index = 0; index < count; index++)
 				{
-					csmemcpy(new_elements + old_block_index_to_new_block_index_map[index] * element_size, tag_block_get_element(in_block, index), element_size);
+					long new_index = old_block_index_to_new_block_index_map[index];
+
+					csmemcpy(new_elements + new_index * element_size, tag_block_get_element(in_block, index), element_size);
 				}
 
 				csmemcpy(in_block->address, new_elements, count * element_size);
@@ -163,7 +166,7 @@ long tag_block_insert_element_and_adjust_indexes(long tag_index, tag_block *bloc
 
 		for (long old_index = 0; old_index < old_count; old_index++)
 		{
-			new_indexes[old_index] = old_index >= new_element_index ? old_index + 1 : old_index;
+			new_indexes[old_index] = old_index + (old_index >= new_element_index);
 		}
 
 		tag_block_indexes_adjust(tag_index, block, new_indexes, old_count);
@@ -176,7 +179,7 @@ void tag_block_delete_elements_and_adjust_indexes(long tag_index, tag_block *blo
 {
 	long count;
 	long *new_indexes;
-	long deleted_count = 0;
+	long deleted_count;
 
 	match_assert(THIS_FILE, 224, tag_index!=NONE);
 	match_assert(THIS_FILE, 225, block);
@@ -185,6 +188,7 @@ void tag_block_delete_elements_and_adjust_indexes(long tag_index, tag_block *blo
 	count = block->count;
 	new_indexes = (long *)_alloca(count * sizeof(long));
 
+	deleted_count = 0;
 	for (long index = 0; index < count; index++)
 	{
 		if (BIT_VECTOR_TEST_FLAG(deleted_items_bit_vector, index))
@@ -206,7 +210,7 @@ void tag_block_delete_element_and_adjust_indexes(long tag_index, tag_block *bloc
 {
 	long count;
 	long *new_indexes;
-	long deleted_count = 0;
+	long deleted_count;
 
 	match_assert(THIS_FILE, 264, tag_index!=NONE);
 	match_assert(THIS_FILE, 265, block);
@@ -215,6 +219,7 @@ void tag_block_delete_element_and_adjust_indexes(long tag_index, tag_block *bloc
 	count = block->count;
 	new_indexes = (long *)_alloca(count * sizeof(long));
 
+	deleted_count = 0;
 	for (long old_index = 0; old_index < count; old_index++)
 	{
 		if (index == old_index)
@@ -282,7 +287,7 @@ static void tag_block_references_iterate_recursive(tag_block *block, long tag_in
 			switch (state.field->type)
 			{
 			case _field_block:
-				if (state.address == referenced_block)
+				if (referenced_block == state.address)
 				{
 					*block_exists_in_tag = true;
 				}
@@ -794,12 +799,11 @@ void tag_field_set_string(tag_field const *field, void *address, char const *in_
 
 char const *tag_field_get_string_const(tag_field const *field, void const *address)
 {
-	char const *string;
+	char const *string = NULL;
 
 	match_assert(THIS_FILE, 998, field);
 	match_assert(THIS_FILE, 999, address);
 
-	string = NULL;
 	switch (field->type)
 	{
 	case _field_string:
@@ -884,14 +888,8 @@ void tag_field_set_flag(tag_field const *field, void *address, long bit, bool va
 {
 	unsigned long flags = tag_field_get_flags(field, address);
 
-	if (value)
-	{
-		tag_field_set_flags(field, address, flags | FLAG(bit));
-	}
-	else
-	{
-		tag_field_set_flags(field, address, flags & ~FLAG(bit));
-	}
+	SET_FLAG(flags, bit, value);
+	tag_field_set_flags(field, address, flags);
 }
 
 real tag_field_get_real(tag_field const *field, void const *address, long index)
@@ -1069,6 +1067,16 @@ e_tag_field_value_type tag_field_get_value_type(tag_field const *field)
 	case _field_long_enum:
 		value_type = _tag_field_value_enum;
 		break;
+	case _field_char_block_index:
+	case _field_short_block_index:
+	case _field_long_block_index:
+		value_type = _tag_field_value_block_index;
+		break;
+	case _field_custom_char_block_index:
+	case _field_custom_short_block_index:
+	case _field_custom_long_block_index:
+		value_type = _tag_field_value_custom_block_index;
+		break;
 	case _field_rgb_color:
 	case _field_argb_color:
 	case _field_real_rgb_color:
@@ -1094,16 +1102,6 @@ e_tag_field_value_type tag_field_get_value_type(tag_field const *field)
 	case _field_string_id:
 	case _field_old_string_id:
 		value_type = _tag_field_value_string;
-		break;
-	case _field_char_block_index:
-	case _field_short_block_index:
-	case _field_long_block_index:
-		value_type = _tag_field_value_block_index;
-		break;
-	case _field_custom_char_block_index:
-	case _field_custom_short_block_index:
-	case _field_custom_long_block_index:
-		value_type = _tag_field_value_custom_block_index;
 		break;
 	}
 
@@ -1146,11 +1144,10 @@ long tag_field_get_integer(tag_field const *field, void const *address)
 long tag_block_find_element_by_string_id(tag_block const *block, string_id string)
 {
 	tag_field const *first_field = block->definition->current_field_set->field_ptr;
-	long result = NONE;
 
 	match_vassert(THIS_FILE, 1395, tag_field_get_value_type(first_field) == _tag_field_value_string, "tag_field_get_base_type(first_field)==_tag_field_type_string");
 
-	for (long element_index = 0; result == NONE && element_index < block->count; element_index++)
+	for (long element_index = 0; element_index < block->count; element_index++)
 	{
 		void const *element = tag_block_get_element(block, element_index);
 
@@ -1158,21 +1155,25 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 		{
 		case _field_string:
 		case _field_long_string:
-			if (!strcmp(tag_field_get_string_const(first_field, element), string_id_get_string_const(string)))
+		{
+			char const *element_string = tag_field_get_string_const(first_field, element);
+
+			if (!strcmp(element_string, string_id_get_string_const(string)))
 			{
-				result = element_index;
+				return element_index;
 			}
 			break;
+		}
 		case _field_string_id:
 			if (*(string_id const *)element == string)
 			{
-				result = element_index;
+				return element_index;
 			}
 			break;
 		case _field_old_string_id:
 			if (((c_old_string_id const *)element)->m_id == string)
 			{
-				result = element_index;
+				return element_index;
 			}
 			break;
 		default:
@@ -1181,7 +1182,7 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 		}
 	}
 
-	return result;
+	return NONE;
 }
 
 long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id string)
@@ -1194,9 +1195,11 @@ long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id stri
 		if (element_index != NONE)
 		{
 			tag_field const *first_field = block->definition->current_field_set->field_ptr;
+			void *element;
 
 			match_vassert(THIS_FILE, 1464, tag_field_get_value_type(first_field) == _tag_field_value_string, "tag_field_get_base_type(first_field)==_tag_field_type_string");
-			tag_field_set_string(first_field, tag_block_get_element(block, element_index), string_id_get_string_const(string));
+			element = tag_block_get_element(block, element_index);
+			tag_field_set_string(first_field, element, string_id_get_string_const(string));
 		}
 	}
 

@@ -67,7 +67,7 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 			string_editor->begin(field_info->tag_info->tag_index);
 		}
 
-		long maximum_length = tag_field_get_maximum_string_length(field_info->field);
+		long maximum_length = tag_field_max_string_size(field_info->field);
 		CString string;
 
 		tag_field_get_string(field_info->field, field_info->address, string.GetBuffer(maximum_length + 1), maximum_length + 1);
@@ -125,7 +125,7 @@ HBRUSH string_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_type)
 		{
 			string_editor->begin(field_info->tag_info->tag_index);
 
-			long maximum_length = tag_field_get_maximum_string_length(field_info->field);
+			long maximum_length = tag_field_max_string_size(field_info->field);
 			CString string;
 
 			tag_field_get_string(field_info->field, field_info->address, string.GetBuffer(maximum_length + 1), maximum_length + 1);

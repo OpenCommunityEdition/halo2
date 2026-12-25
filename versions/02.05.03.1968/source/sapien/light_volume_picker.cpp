@@ -511,20 +511,6 @@ public:
 	virtual bool hit_test(s_scenario_light const &light, real_matrix4x3 const &transform, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point) = 0;
 };
 
-inline bool find_ray_hit_on_sphere(real_point3d const &origin, real_vector3d const &direction, real_point3d const &center, real radius, real_point3d *hit_point)
-{
-	real distance = fast_vector_intersection_with_sphere(&origin, &direction, &center, radius);
-
-	if (distance < FLT_MAX)
-	{
-		point_from_line3d(&origin, &direction, distance, hit_point);
-
-		return true;
-	}
-
-	return false;
-}
-
 class light_volume_point_picker : public light_volume_attribute_picker
 {
 public:
@@ -539,10 +525,17 @@ public:
 			real_point3d position = point_attribute->get_value(light);
 			real_point3d center;
 			real radius;
+			real distance;
 
 			light_get_render_sphere(light, &center, &radius);
-			hit = find_ray_hit_on_sphere(origin, direction, position,
-				editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * radius, marker_config.center_handle_size) * marker_config.hit_test_scale, hit_point);
+			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position,
+				editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * radius, marker_config.center_handle_size) * marker_config.hit_test_scale);
+			hit = distance < FLT_MAX;
+
+			if (hit)
+			{
+				point_from_line3d(&origin, &direction, distance, hit_point);
+			}
 		}
 
 		return hit;
@@ -576,6 +569,7 @@ public:
 			real_vector3d offset = offset_attribute->get_value(light);
 			real_point3d center;
 			real radius;
+			real distance;
 
 			matrix4x3_transform_vector(&transform, &offset, &offset);
 			point_from_line3d(&position, &offset, 1.0f, &position);
@@ -586,8 +580,14 @@ public:
 			}
 
 			light_get_render_sphere(light, &center, &radius);
-			hit = find_ray_hit_on_sphere(origin, direction, position,
-				editor_get_world_size(position, marker_config.axis_handle_size / marker_config.axis_length * radius, marker_config.axis_handle_size) * marker_config.hit_test_scale, hit_point);
+			radius = editor_get_world_size(position, marker_config.axis_handle_size / marker_config.axis_length * radius, marker_config.axis_handle_size) * marker_config.hit_test_scale;
+			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position, radius);
+			hit = distance < FLT_MAX;
+
+			if (hit)
+			{
+				point_from_line3d(&origin, &direction, distance, hit_point);
+			}
 		}
 
 		return hit;
@@ -655,11 +655,20 @@ public:
 		{
 			real_vector3d back;
 			real_point3d end;
+			real t;
 
 			negate_vector3d(&direction, &back);
 			point_from_line3d(&origin, &direction, 1.0f, &end);
+			t = fast_vector_intersection_with_sphere(&end, &back, &light.object.position, distance + border);
 
-			return find_ray_hit_on_sphere(end, back, light.object.position, distance + border, hit_point);
+			if (t < FLT_MAX)
+			{
+				point_from_line3d(&end, &back, t, hit_point);
+
+				return true;
+			}
+
+			return false;
 		}
 	}
 
@@ -778,7 +787,7 @@ boost::shared_ptr<scenario_object_collection_helper> light_volume_helper(new sce
 
 /* ---------- code */
 
-inline light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d *member)
+light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d *member)
 {
 	static std::map<real_point3d *, boost::shared_ptr<light_volume_attribute<real_point3d> > > attributes;
 	boost::shared_ptr<light_volume_attribute<real_point3d> > &attribute = attributes[member];
@@ -791,7 +800,7 @@ inline light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d 
 	return attribute.get();
 }
 
-inline light_volume_attribute<real> *get_attribute_wrapper(real *member)
+light_volume_attribute<real> *get_attribute_wrapper(real *member)
 {
 	static std::map<real *, boost::shared_ptr<light_volume_attribute<real> > > attributes;
 	boost::shared_ptr<light_volume_attribute<real> > &attribute = attributes[member];
@@ -885,14 +894,14 @@ boost::function<light_volume_attribute_picker *> (&get_pickers())[NUMBER_OF_VOLU
 
 unsigned long get_valid_light_volume_type_flags()
 {
-	unsigned long flags = 0;
+	unsigned long flags = (editor_is_key_down(VK_MENU) ? FLAG(_volume_pick_near_cutoff) | FLAG(_volume_pick_falloff_distance) | FLAG(_volume_pick_cutoff_distance) : 0) |
+		(editor_is_key_down(VK_CONTROL) ? FLAG_RANGE(_volume_pick_width, _volume_pick_uniform_scale) | FLAG(_volume_pick_projection) : 0) |
+		(editor_is_key_down(VK_SHIFT) ? FLAG_RANGE(_volume_pick_rotate_x, _volume_pick_rotate_z) : 0) |
+		FLAG_RANGE(_volume_pick_position, _volume_pick_position_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z);
 
-	flags |= editor_is_key_down(VK_MENU) ? FLAG(_volume_pick_near_cutoff) | FLAG(_volume_pick_falloff_distance) | FLAG(_volume_pick_cutoff_distance) : 0;
-	flags |= editor_is_key_down(VK_CONTROL) ? FLAG_RANGE(_volume_pick_width, _volume_pick_uniform_scale) | FLAG(_volume_pick_projection) : 0;
-	flags |= editor_is_key_down(VK_SHIFT) ? FLAG_RANGE(_volume_pick_rotate_x, _volume_pick_rotate_z) : 0;
-	flags |= FLAG_RANGE(_volume_pick_position, _volume_pick_position_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z);
 	flags &= editor_is_key_down(VK_MENU) ? ~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z)) : NONE;
-	flags &= editor_is_key_down(VK_CONTROL) ? ~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_cutoff_distance)) : NONE;
+	flags &= editor_is_key_down(VK_CONTROL) ?
+		~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_near_cutoff) | FLAG(_volume_pick_cutoff_distance)) : NONE;
 	flags &= editor_is_key_down(VK_SHIFT) ? ~FLAG_RANGE(_volume_pick_position_x, _volume_pick_position_z) : NONE;
 
 	return flags;

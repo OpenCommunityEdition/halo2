@@ -48,7 +48,7 @@ enum
 #define LIGHT_VOLUME_WRAPPER_INL "..\\..\\source\\sapien\\light_volume_wrapper.inl"
 
 #define DEGREES_TO_RADIANS(degrees) ((degrees) * (_pi / 180.0f))
-#define RADIANS_TO_DEGREES(radians) ((radians) * (180.0f / _pi))
+#define RADIANS_TO_DEGREES(radians) ((radians) * 57.29578f)
 
 #define MINIMUM_LIGHT_WIDTH 0.015625f
 #define MINIMUM_LIGHT_HEIGHT_SCALE 0.0625f
@@ -203,7 +203,7 @@ real light_definition_get_default_width(light_definition const *definition)
 
 real light_definition_get_default_height_scale(light_definition const *definition)
 {
-	return definition && real_in_range(definition->geometry.frustum.height_scale, MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE) ?
+	return definition && MINIMUM_LIGHT_HEIGHT_SCALE <= definition->geometry.frustum.height_scale && definition->geometry.frustum.height_scale <= MAXIMUM_LIGHT_HEIGHT_SCALE ?
 		definition->geometry.frustum.height_scale : 1.0f;
 }
 
@@ -220,10 +220,15 @@ real light_definition_get_default_cutoff(light_definition const *definition)
 
 real light_definition_get_default_falloff(light_definition const *definition)
 {
-	if (definition && real_in_range(definition->geometry.frustum.falloff_distance, MINIMUM_LIGHT_NEAR_DISTANCE,
-		light_definition_get_default_cutoff(definition) - MINIMUM_LIGHT_FALLOFF_LENGTH))
+	if (definition)
 	{
-		return definition->geometry.frustum.falloff_distance;
+		real cutoff_distance = light_definition_get_default_cutoff(definition);
+
+		if (MINIMUM_LIGHT_NEAR_DISTANCE <= definition->geometry.frustum.falloff_distance &&
+			definition->geometry.frustum.falloff_distance <= cutoff_distance - MINIMUM_LIGHT_FALLOFF_LENGTH)
+		{
+			return definition->geometry.frustum.falloff_distance;
+		}
 	}
 
 	return (light_definition_get_default_cutoff(definition) + MINIMUM_LIGHT_NEAR_DISTANCE - MINIMUM_LIGHT_FALLOFF_LENGTH) * 0.5f;
@@ -256,7 +261,9 @@ short light_get_type(s_scenario_light const &light)
 	}
 	else
 	{
-		light_definition const *definition = light_get_definition(light);
+		long definition_index = light.header.palette_entry_index != NONE ?
+			TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->lights_palette, light.header.palette_entry_index, scenario_object_palette_entry)->reference.index : NONE;
+		light_definition const *definition = definition_index != NONE ? light_definition_get(definition_index) : NULL;
 
 		return definition ? definition->geometry.geometry_type : (short)_light_type_projective;
 	}
@@ -300,7 +307,7 @@ real light_get_falloff_distance(s_scenario_light const &light, bool default_if_z
 real light_get_cutoff_distance(s_scenario_light const &light, bool default_if_zero)
 {
 	return light_get_actual_value(light, light.light.cutoff_distance,
-		light_get_type(light) == _light_type_spherical ? light_definition_get_sphere_radius : light_definition_get_default_cutoff, default_if_zero);
+		light_get_type(light) != _light_type_spherical ? light_definition_get_default_cutoff : light_definition_get_sphere_radius, default_if_zero);
 }
 
 real light_get_aspect_ratio(s_scenario_light const &light)

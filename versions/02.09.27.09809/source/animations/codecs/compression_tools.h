@@ -111,6 +111,7 @@ __forceinline void find_keyframed_data(s_keyframe_codec_header const *local_head
 	_mm_prefetch((char const *)*key_payload, _MM_HINT_T0);
 }
 
+#ifdef _XBOX
 __forceinline void fast_short_arc_quaternion_interpolate_and_normalize(real_quaternion const *q0, real_quaternion const *q1, real t, real_quaternion *result)
 {
 #ifdef DEBUG
@@ -145,6 +146,30 @@ __forceinline void fast_short_arc_quaternion_interpolate_and_normalize(real_quat
 		movaps [edx], xmm2
 	}
 }
+#else
+__forceinline void fast_short_arc_quaternion_interpolate_and_normalize(real_quaternion const *q0, real_quaternion const *q1, real t, real_quaternion *result)
+{
+	real dot_result = quaternions_dot(q0, q1);
+
+	match_assert(COMPRESSION_TOOLS_H, 170, dot_result >= 0.0f);
+
+	result->v.i = (q1->v.i - q0->v.i) * t + q0->v.i;
+	result->v.j = (q1->v.j - q0->v.j) * t + q0->v.j;
+	result->v.k = (q1->v.k - q0->v.k) * t + q0->v.k;
+	result->w = (q1->w - q0->w) * t + q0->w;
+
+	real magnitude_squared = result->v.i * result->v.i + result->v.j * result->v.j + result->v.k * result->v.k + result->w * result->w;
+
+	match_assert(COMPRESSION_TOOLS_H, 182, magnitude_squared>= 0.0f);
+
+	real one_over_magnitude = approximate_reciprocal_square_root(magnitude_squared);
+
+	result->v.i = result->v.i * one_over_magnitude;
+	result->v.j = result->v.j * one_over_magnitude;
+	result->v.k = result->v.k * one_over_magnitude;
+	result->w = result->w * one_over_magnitude;
+}
+#endif
 
 inline void fast_translation_interpolate(real_point3d const *p0, real_point3d const *p1, real t, real_point3d *result)
 {
@@ -158,6 +183,7 @@ inline void fast_scale_interpolate(real r0, real r1, real t, real *result)
 	*result = (r1 - r0) * t + r0;
 }
 
+#ifdef _XBOX
 inline real approximate_reciprocal(real x)
 {
 	real result;
@@ -170,7 +196,9 @@ inline real approximate_reciprocal(real x)
 
 	return result;
 }
+#endif
 
+#ifdef _XBOX
 __forceinline void fast_quaternion_interpolate_and_normalize(real_quaternion const *q0, real_quaternion *q1, real t, real_quaternion *result)
 {
 	static __declspec(align(16)) int CONST_0x80000000_XMM[4] = { 0x80000000, 0x00000000, 0x00000000, 0x00000000 };
@@ -214,7 +242,22 @@ __forceinline void fast_quaternion_interpolate_and_normalize(real_quaternion con
 		movaps [eax], xmm2
 	}
 }
+#else
+__forceinline void fast_quaternion_interpolate_and_normalize(real_quaternion const *q0, real_quaternion *q1, real t, real_quaternion *result)
+{
+	if (q0->v.i * q1->v.i + q0->v.j * q1->v.j + q0->v.k * q1->v.k + q0->w * q1->w < 0.0f)
+	{
+		q1->v.i = -q1->v.i;
+		q1->v.j = -q1->v.j;
+		q1->v.k = -q1->v.k;
+		q1->w = -q1->w;
+	}
 
+	fast_short_arc_quaternion_interpolate_and_normalize(q0, q1, t, result);
+}
+#endif
+
+#ifdef _XBOX
 __forceinline void fast_quaternion_multiply(real_quaternion const *q0, real_quaternion const *q1, real_quaternion *result)
 {
 	match_assert(COMPRESSION_TOOLS_H, 342, q0);
@@ -253,5 +296,22 @@ __forceinline void fast_quaternion_multiply(real_quaternion const *q0, real_quat
 		movaps [eax], xmm3
 	}
 }
+#else
+__forceinline void fast_quaternion_multiply(real_quaternion const *q0, real_quaternion const *q1, real_quaternion *result)
+{
+	real_quaternion product;
+
+	match_assert(COMPRESSION_TOOLS_H, 342, q0);
+	match_assert(COMPRESSION_TOOLS_H, 343, q1);
+	match_assert(COMPRESSION_TOOLS_H, 344, result);
+
+	product.v.i = q0->w * q1->v.i + q0->v.i * q1->w + q0->v.j * q1->v.k - q0->v.k * q1->v.j;
+	product.v.j = q0->w * q1->v.j + q0->v.j * q1->w + q0->v.k * q1->v.i - q0->v.i * q1->v.k;
+	product.v.k = q0->w * q1->v.k + q0->v.k * q1->w + q0->v.i * q1->v.j - q0->v.j * q1->v.i;
+	product.w = q0->w * q1->w - q0->v.i * q1->v.i - q0->v.j * q1->v.j - q0->v.k * q1->v.k;
+
+	*result = product;
+}
+#endif
 
 #endif // __COMPRESSION_TOOLS_H__

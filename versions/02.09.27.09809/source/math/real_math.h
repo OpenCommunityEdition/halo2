@@ -692,6 +692,9 @@ inline bool valid_real_sine_cosine(real sine, real cosine);
 inline bool valid_real_plane2d(real_plane2d const *p);
 inline bool rectangle_intersects_rectangle3d(real_rectangle3d const *bounds0, real_rectangle3d const *bounds1);
 inline bool limit2d(real_vector2d *vector, real length);
+#ifndef _XBOX
+inline real approximate_reciprocal(real x);
+#endif
 inline real approximate_reciprocal_square_root(real x);
 inline real approximate_square_root(real x);
 
@@ -1831,6 +1834,7 @@ inline bool limit2d(real_vector2d *vector, real length)
 	return false;
 }
 
+#ifdef _XBOX
 inline real approximate_reciprocal_square_root(real x)
 {
 	real result;
@@ -1843,6 +1847,20 @@ inline real approximate_reciprocal_square_root(real x)
 
 	return result;
 }
+#else
+inline real approximate_reciprocal(real x)
+{
+	long integer_estimate = 0x7f000000 - *(long *)&x;
+	real estimate = *(real *)&integer_estimate;
+
+	return *(long *)&x ? (2.0f - x * estimate) * estimate : 0.0f;
+}
+
+inline real approximate_reciprocal_square_root(real x)
+{
+	return approximate_reciprocal(approximate_square_root(x));
+}
+#endif
 
 inline real approximate_square_root(real x)
 {

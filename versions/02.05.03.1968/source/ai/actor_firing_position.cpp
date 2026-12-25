@@ -376,7 +376,7 @@ static void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_c
 					}
 					else
 					{
-						preference = 10.0f * MAX(0.0f, direction_dot / 0.70710677f);
+						preference = 10.0f * MAX(0.0f, (direction_dot / 0.70710677f));
 					}
 					firing_position_store_evaluation_debug(evaluation_context, firing_position, preference, _evaluator_pursuit_targethint);
 				}

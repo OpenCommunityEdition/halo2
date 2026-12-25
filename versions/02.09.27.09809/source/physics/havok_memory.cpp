@@ -75,13 +75,13 @@ struct s_havok_memory_globals
 	s_havok_memory_globals()
 	{
 		initialized = false;
+#ifndef _XBOX
+		malloc_memory = NULL;
+#endif
 		startup_pool_memory = NULL;
 		runtime_pool_memory = NULL;
 		overflow_pool_memory = NULL;
 		second_overflow_pool_memory = NULL;
-#ifndef _XBOX
-		malloc_memory = NULL;
-#endif
 		memory_allocator_buffer = NULL;
 		second_overflow_pool_buffer = NULL;
 		active_memory_allocator_type = _memory_allocator_type_none;

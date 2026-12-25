@@ -6,7 +6,9 @@
 
 #include "cseries/cseries.h"
 #include "cseries/allocation.h"
+#ifndef _XBOX
 #include "cseries/debug_memory.h"
+#endif
 
 /* ---------- constants */
 

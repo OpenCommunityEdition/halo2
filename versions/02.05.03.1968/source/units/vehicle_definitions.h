@@ -31,6 +31,20 @@ enum e_vehicle_definition_flags
 	k_vehicle_definition_flags_count
 };
 
+enum e_vehicle_type
+{
+	_vehicle_type_human_tank = 0,
+	_vehicle_type_human_jeep,
+	_vehicle_type_human_boat,
+	_vehicle_type_human_plane,
+	_vehicle_type_alien_scout,
+	_vehicle_type_alien_fighter,
+	_vehicle_type_turret,
+	k_vehicle_type_count,
+
+	_vehicle_mask_flying = FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter)
+};
+
 /* ---------- types */
 
 /* What follows the unit in the definition of a vehicle. */

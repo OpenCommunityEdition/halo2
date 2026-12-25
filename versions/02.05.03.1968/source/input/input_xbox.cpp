@@ -924,14 +924,14 @@ static void input_update_gamepads(void)
 		{
 			e_memory_unit memory_unit = (e_memory_unit)(memory_unit_index + k_number_of_default_memory_units);
 			bool is_connected = (devices & memory_unit_masks[memory_unit_index]) ? true : false;
-			bool is_mounted = TEST_FLAG(input_globals.memory_unit_flags, memory_unit) ? true : false;
+			bool mounted = TEST_FLAG(input_globals.memory_unit_flags, memory_unit) ? true : false;
 
-			if (is_connected && !is_mounted)
+			if (is_connected && !mounted)
 			{
 				console_printf("mounting memory unit #%d", memory_unit);
 				mount_memory_unit(memory_unit);
 			}
-			else if (!is_connected && is_mounted)
+			else if (!is_connected && mounted)
 			{
 				console_printf("unmounting memory unit #%d", memory_unit);
 				unmount_memory_unit(memory_unit);
@@ -1166,10 +1166,10 @@ static void mount_memory_unit(e_memory_unit memory_unit)
 
 	if (memory_unit != _memory_unit_hard_drive)
 	{
-		DWORD port_table[k_number_of_controllers] = { XDEVICE_PORT0, XDEVICE_PORT1, XDEVICE_PORT2, XDEVICE_PORT3 };
+		DWORD port_indices[k_number_of_controllers] = { XDEVICE_PORT0, XDEVICE_PORT1, XDEVICE_PORT2, XDEVICE_PORT3 };
 		DWORD slot = (memory_unit & 1) ? XDEVICE_TOP_SLOT : XDEVICE_BOTTOM_SLOT;
 		char controller_index = memory_unit_get_controller_index(memory_unit);
-		DWORD result = XMountMUA(port_table[controller_index], slot, &input_globals.memory_unit_drive_letters[memory_unit - k_number_of_default_memory_units]);
+		DWORD result = XMountMUA(port_indices[controller_index], slot, &input_globals.memory_unit_drive_letters[memory_unit - k_number_of_default_memory_units]);
 
 		if (result == ERROR_SUCCESS)
 		{
@@ -1192,11 +1192,11 @@ static void unmount_memory_unit(e_memory_unit memory_unit)
 	match_vassert(THIS_FILE, 896, memory_unit!=_memory_unit_hard_drive, "tried to unmount the hard drive! dumbass...");
 	match_vassert(THIS_FILE, 898, TEST_FLAG(input_globals.memory_unit_flags, memory_unit), "tried to unmount a memory unit which was not mounted");
 
-	DWORD port_table[k_number_of_controllers] = { XDEVICE_PORT0, XDEVICE_PORT1, XDEVICE_PORT2, XDEVICE_PORT3 };
+	DWORD port_indices[k_number_of_controllers] = { XDEVICE_PORT0, XDEVICE_PORT1, XDEVICE_PORT2, XDEVICE_PORT3 };
 	DWORD slot = (memory_unit & 1) ? XDEVICE_TOP_SLOT : XDEVICE_BOTTOM_SLOT;
 	char controller_index = memory_unit_get_controller_index(memory_unit);
 
-	if (XUnmountMU(port_table[controller_index], slot) == ERROR_SUCCESS)
+	if (XUnmountMU(port_indices[controller_index], slot) == ERROR_SUCCESS)
 	{
 		input_globals.memory_unit_drive_letters[memory_unit - k_number_of_default_memory_units] = 0;
 		unmounted = true;

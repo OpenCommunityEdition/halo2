@@ -383,7 +383,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 				intermediate_scene source_scene;
 
 				success = source_scene.parse(file);
-				source_scene.connect_objects();
+				source_scene.remove_scales();
 				success = success && scene.build(&source_scene, &intermediate, &report_state);
 			}
 			else

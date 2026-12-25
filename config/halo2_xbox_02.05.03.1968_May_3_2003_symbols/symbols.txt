@@ -347,6 +347,8 @@ _bink_pointer_list = 0x00CFBD90 bink_playback.obj size:0x40
 _bink_pointer_count = 0x00CFBED8 bink_playback.obj size:0x4
 
 # cheats.obj
+?cheat_objects@@YAXPBUs_game_globals_tag_reference@@F@Z = 0x001884F0 cheats.obj
+?cheat_player_index@@YAJXZ = 0x00188700 cheats.obj
 ?cheat@@3Ucheat_globals@@A = 0x00ED7F40 cheats.obj size:0xC
 _cheat_strings = 0x00ED7F50 cheats.obj size:0xC80
 

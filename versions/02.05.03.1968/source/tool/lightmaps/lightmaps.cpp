@@ -605,9 +605,9 @@ static void sample_diffuse_reflectance(collision_result const *collision, unsign
 					real_point2d texcoord;
 
 					shade_vector2d(
-						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[backwards ? 1 : 0], geometry_raw_vertex)->texcoord,
-						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[backwards ? 0 : 1], geometry_raw_vertex)->texcoord,
-						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[2], geometry_raw_vertex)->texcoord,
+						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[backwards ? 1 : 0], geometry_vertex)->texcoord,
+						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[backwards ? 0 : 1], geometry_vertex)->texcoord,
+						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[2], geometry_vertex)->texcoord,
 						s,
 						t,
 						(real_vector2d *)&texcoord);

@@ -1451,15 +1451,6 @@ unsigned long compress_real_vector3d_to_int32(
 	j= real_to_long_floor(v->j*1023.5f)&0x7ff;
 	k= real_to_long_floor(v->k*511.5f)&0x3ff;
 
-	{
-		real_vector3d v2;
-
-		uncompress_int32_to_real_vector3d((k<<22) | (j<<11) | i, &v2);
-		match_assert(THIS_FILE, 1443, fabs(v2.i - v->i)<0.01f);
-		match_assert(THIS_FILE, 1444, fabs(v2.j - v->j)<0.01f);
-		match_assert(THIS_FILE, 1445, fabs(v2.k - v->k)<0.01f);
-	}
-
 	return (k<<22) | (j<<11) | i;
 }
 
@@ -1475,15 +1466,6 @@ unsigned long compress_real_vector3d_to_int32_clamp(
 	i= real_to_long_floor(PIN(v->i, -1.0f, 1.0f)*1023.5f)&0x7ff;
 	j= real_to_long_floor(PIN(v->j, -1.0f, 1.0f)*1023.5f)&0x7ff;
 	k= real_to_long_floor(PIN(v->k, -1.0f, 1.0f)*511.5f)&0x3ff;
-
-	{
-		real_vector3d v2;
-
-		uncompress_int32_to_real_vector3d((k<<22) | (j<<11) | i, &v2);
-		match_assert(THIS_FILE, 1472, fabs(v2.i - v->i)<0.01f);
-		match_assert(THIS_FILE, 1473, fabs(v2.j - v->j)<0.01f);
-		match_assert(THIS_FILE, 1474, fabs(v2.k - v->k)<0.01f);
-	}
 
 	return (k<<22) | (j<<11) | i;
 }

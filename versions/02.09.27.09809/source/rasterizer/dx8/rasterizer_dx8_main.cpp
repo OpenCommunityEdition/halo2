@@ -1154,6 +1154,11 @@ bool rasterizer_allocate_cube_texture(long size, long mipmap_count, long usage, 
 	IDirect3DCubeTexture8 *pTexture= NULL;
 	bool success= true;
 
+	if (!(global_d3d_caps.TextureCaps & D3DPTEXTURECAPS_MIPCUBEMAP))
+	{
+		mipmap_count= 0;
+	}
+
 	match_assert(THIS_FILE, 1905, out_hardware_format);
 	match_assert(THIS_FILE, 1906, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateCubeTexture(
@@ -1396,7 +1401,7 @@ long rasterizer_e3_hack_palette_new(void const *palette_data)
 	}
 	else
 	{
-		error(_error_silent, "blew k_rasterizer_e3_hack_palette_count");
+		match_vassert(THIS_FILE, 2261, false, "blew k_rasterizer_e3_hack_palette_count");
 	}
 
 	return palette_index;

@@ -49,7 +49,7 @@ struct s_sound_effect_override_collection
 struct s_sound_effect_template_parameter_definition
 {
 	string_id name;
-	short type;
+	c_enum<e_sound_effect_template_parameter_type, short, 0, k_number_of_sound_effect_template_parameter_types> type;
 	c_flags_no_init<e_sound_effect_template_parameter_flags, unsigned short, k_number_of_sound_effect_template_parameter_flags> flags;
 	long hardware_offset;
 	long default_integer_value;

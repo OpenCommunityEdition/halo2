@@ -8,8 +8,10 @@
 
 /* ---------- forward declarations */
 
+class CDC;
 class CGridCellBase;
 class CGridCtrl;
+class CPoint;
 class c_function_definition;
 class edit_grid_tag_info;
 class edit_grid_ui_state;

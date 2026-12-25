@@ -380,6 +380,9 @@ void behavior_formation_setup(long actor_index, short type, long ai_index, long 
 
 /* ---------- globals */
 
+static short k_behavior_return_none = NONE;
+static short k_behavior_return_continue = -2;
+
 extern char const *behavior_names[];
 extern Behavior_header *global_behavior_list[NUMBER_OF_BEHAVIORS + 1];
 extern c_static_flags<k_behavior_names_count> global_style_vector;

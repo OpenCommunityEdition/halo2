@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "game/players.h"
 #include "networking/network_constants.h"
 #include "networking/transport/transport.h"
 #include "networking/transport/transport_security.h"
@@ -13,8 +14,7 @@
 
 enum
 {
-	k_network_session_peer_name_length = 16,
-	k_network_session_maximum_users_per_peer = 4
+	k_network_session_peer_name_length = 16
 };
 
 /* ---------- types */
@@ -24,7 +24,7 @@ struct s_network_session_peer
 	wchar_t peer_name[k_network_session_peer_name_length];
 	s_transport_secure_address secure_address;
 	long player_count;
-	long user_player_indices[k_network_session_maximum_users_per_peer];
+	long user_player_indices[k_number_of_users];
 };
 
 struct s_network_session_player

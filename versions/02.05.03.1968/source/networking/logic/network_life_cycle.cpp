@@ -218,10 +218,10 @@ long network_life_cycle_add_local_user_to_squad(
 
 	if (life_cycle_globals.squad_session->established())
 	{
-		long user_player_indices[k_network_session_maximum_users_per_peer];
+		long user_player_indices[k_number_of_users];
 		life_cycle_globals.squad_session->get_local_users(user_player_indices);
 
-		for (long index = 0; index < k_network_session_maximum_users_per_peer; index++)
+		for (long index = 0; index < k_number_of_users; index++)
 		{
 			if (user_player_indices[index] == NONE)
 			{

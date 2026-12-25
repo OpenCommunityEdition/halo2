@@ -191,11 +191,11 @@ static void process_sky(long sky_index)
 {
 	if (sky_index != NONE)
 	{
-		sky *sky = sky_definition_get(sky_index);
+		sky const *definition = sky_definition_get(sky_index);
 
-		if (!TEST_FLAG(sky->flags, _sky_disabled_in_lightmaps_bit) && sky->cube_maps.count > 0)
+		if (!TEST_FLAG(definition->flags, _sky_disabled_in_lightmaps_bit) && definition->cube_maps.count > 0)
 		{
-			long bitmap_group_index = TAG_BLOCK_GET_ELEMENT(&sky->cube_maps, 0, sky_cube_map)->bitmap_group.index;
+			long bitmap_group_index = TAG_BLOCK_GET_ELEMENT(&definition->cube_maps, 0, sky_cube_map)->bitmap_group.index;
 
 			if (bitmap_group_index == NONE)
 			{
@@ -204,18 +204,18 @@ static void process_sky(long sky_index)
 			else
 			{
 				global_lightmap_control.sky_cube_map = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(bitmap_group_index)->bitmaps, 0, bitmap_data);
-				build_sky_lights(!TEST_FLAG(sky->flags, _sky_casts_light_from_below_bit));
+				build_sky_lights(!TEST_FLAG(definition->flags, _sky_casts_light_from_below_bit));
 			}
 		}
 
 		if (!global_lightmap_control.disable_sky_suns)
 		{
 			long light_index;
-			long light_count = sky->lights.count;
+			long light_count = definition->lights.count;
 
 			for (light_index = 0; light_index < light_count; light_index++)
 			{
-				sky_radiosity_light const *sun = &TAG_BLOCK_GET_ELEMENT(&sky->lights, light_index, sky_light)->radiosity;
+				sky_radiosity_light const *sun = &TAG_BLOCK_GET_ELEMENT(&definition->lights, light_index, sky_light)->radiosity;
 
 				if (TEST_FLAG(sun->flags, _sky_radiosity_light_direct_illumination_in_lightmaps_bit) || TEST_FLAG(sun->flags, _sky_radiosity_light_indirect_illumination_in_lightmaps_bit))
 				{
@@ -886,10 +886,10 @@ static void gather_lights()
 
 		for (light_index = lights_iterate_first_index(); light_index != NONE; light_index = lights_iterate_next_index(light_index))
 		{
-			point_light const *point_light = light_get(light_index);
+			point_light const *scenario_light = light_get(light_index);
 
-			if (point_light->scenario_light_index != NONE ||
-				(point_light->object_index != NONE && object_get(point_light->object_index)->object.type == _object_type_scenery))
+			if (scenario_light->scenario_light_index != NONE ||
+				(scenario_light->object_index != NONE && object_get(scenario_light->object_index)->object.type == _object_type_scenery))
 			{
 				c_point_light_lightmap_light *light = new c_point_light_lightmap_light();
 

@@ -1997,21 +1997,18 @@ static bool build_cache_file_realtime_checksum(HANDLE file, s_cache_file_header 
 		return false;
 	}
 
-	while (read_success)
+	while (bytes_read > 0 && read_success)
 	{
 		read_success = ReadFile(file, readbuf, k_realtime_checksum_buffer_size, &bytes_read, NULL);
-		if (read_success)
+		if (read_success && bytes_read > 0)
 		{
-			if (bytes_read != 0)
-			{
-				checksum ^= compute_realtime_checksum(readbuf, bytes_read);
-			}
-			if (bytes_read == 0)
-			{
-				success = true;
-				break;
-			}
+			checksum ^= compute_realtime_checksum(readbuf, bytes_read);
 		}
+	}
+
+	if (read_success)
+	{
+		success = true;
 	}
 
 	system_free(readbuf);

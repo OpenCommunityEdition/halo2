@@ -153,6 +153,13 @@ public:
 
 	c_particle_definition_interface const *get_particle_definition_interface(void) const;
 	bool get_valid(void) const;
+
+#ifdef TAG_BUILD
+	long get_particle_index(void) const
+	{
+		return m_particle.index;
+	}
+#endif
 	real calc_lod_amount(real distance) const;
 
 	bool get_allowed_to_create(void) const

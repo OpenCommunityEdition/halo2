@@ -136,6 +136,13 @@ public:
 	void render_particles(c_particle_system const *system, c_particle_location const *location, long shader_index, long layer_index, long pass_index) const;
 	bool loaded_in_cache(void) const;
 
+#ifdef TAG_BUILD
+	long get_shader_index(void) const
+	{
+		return m_shader.index;
+	}
+#endif
+
 	rasterizer_vertex_buffer const *get_vertex_buffer(void) const
 	{
 		return &get_cached_data()->vertex_buffer;

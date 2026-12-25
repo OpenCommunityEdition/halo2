@@ -26,6 +26,11 @@
 
 #define THIS_FILE ".\\geometry\\connected_geometry\\connected_geometry_build.cpp"
 
+enum
+{
+	k_tag_string_length = 32
+};
+
 /* The characters of a material name that set the flags of the material. */
 enum
 {
@@ -90,6 +95,9 @@ static char const *connected_material_property_names[NUMBER_OF_CONNECTED_MATERIA
 	"hl",
 	"ds"
 };
+
+/* objects are exported from a directory with this name */
+static char const *render_directory_name = "render";
 
 static char const parsed_material_flag_characters[NUMBER_OF_PARSED_MATERIAL_FLAGS] =
 {
@@ -766,7 +774,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		bool found_permutation_name = false;
 		char *token;
 
-		for (token = strtok(material_name_buffer, "\t "); token; token = strtok(NULL, "\t "))
+		for (token = strtok_debug(material_name_buffer, "\t "); token; token = strtok_debug(NULL, "\t "))
 		{
 			if (!found_region_name && !found_permutation_name && token[0] == 'l' && isdigit(token[1]))
 			{
@@ -963,6 +971,7 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 			char *start;
 			char *end;
 			char *ptr;
+			unsigned long length;
 			long property_type;
 			long property_index;
 
@@ -975,9 +984,11 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 
 			csstrnzcpy(property_name, start, sizeof(property_name));
 
-			if ((unsigned long)(separator - start) < sizeof(property_name))
+			length = separator - start;
+
+			if (length < sizeof(property_name))
 			{
-				property_name[separator - start] = '\0';
+				property_name[length] = '\0';
 			}
 
 			end = separator;
@@ -989,9 +1000,11 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 
 			csstrnzcpy(property_value, separator + 1, sizeof(property_value));
 
-			if ((unsigned long)(end - separator - 1) < sizeof(property_value))
+			length = end - (separator + 1);
+
+			if (length < sizeof(property_value))
 			{
-				property_value[end - separator - 1] = '\0';
+				property_value[length] = '\0';
 			}
 
 			property_type = NONE;
@@ -1526,8 +1539,8 @@ bool connected_geometry::add_intermediate_materials(intermediate_geometry const 
 
 	if (create_materials(intermediate_geometry) && create_sections(intermediate_geometry))
 	{
-		SET_FLAG(status_flags, _connected_geometry_status_adding_materials_bit, false);
 		success = true;
+		SET_FLAG(status_flags, _connected_geometry_status_adding_materials_bit, false);
 		assert_meta_info_is_valid();
 	}
 	else
@@ -1639,7 +1652,10 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 					has_shader = false;
 				}
 
-				uses_material_permutation = has_shader || parsed_intermediate_material->type == _connected_material_type_portal || parsed_intermediate_material->type == _connected_material_type_sky;
+				uses_material_permutation = has_shader ||
+					parsed_intermediate_material->type == _connected_material_type_portal ||
+					parsed_intermediate_material->type == _connected_material_type_sky ||
+					parsed_intermediate_material->type == _connected_material_type_media;
 
 				if (!uses_material_permutation && parsed_intermediate_material->permutation_index != 0)
 				{
@@ -2007,8 +2023,8 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 			{
 				if (open_parenthesis && close_parenthesis && close_parenthesis > open_parenthesis)
 				{
-					char permutation_name[TAG_STRING_LENGTH + 1];
-					char region_name[TAG_STRING_LENGTH + 1];
+					char permutation_name[k_tag_string_length];
+					char region_name[k_tag_string_length];
 					char *perm_ptr;
 					char *region_ptr;
 					bool found_region = false;
@@ -2018,7 +2034,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 
 					for (perm_ptr = permutation_name; ptr < close_parenthesis && !isspace(*ptr); )
 					{
-						match_assert(THIS_FILE, 2522, perm_ptr - permutation_name < TAG_STRING_LENGTH);
+						match_assert(THIS_FILE, 2522, perm_ptr - permutation_name < (k_tag_string_length-1));
 						*perm_ptr = *ptr;
 						ptr++;
 						perm_ptr++;
@@ -2033,7 +2049,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 
 					for (region_ptr = region_name; ptr < close_parenthesis && !isspace(*ptr); )
 					{
-						match_assert(THIS_FILE, 2535, region_ptr - region_name < TAG_STRING_LENGTH);
+						match_assert(THIS_FILE, 2535, region_ptr - region_name < (k_tag_string_length-1));
 						*region_ptr = *ptr;
 						ptr++;
 						region_ptr++;
@@ -2137,9 +2153,17 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 
 		if (relative_path)
 		{
-			relative_path += strlen("\\data\\");
+			relative_path += sizeof("\\data\\") - 1;
 
-			if (csstricmp(directory_name, "render") == 0)
+			if (csstricmp(directory_name, render_directory_name) != 0)
+			{
+				csstrnzcpy(palette_entry->name, relative_path, sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, instance_path->name, sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, instance_path->name, sizeof(palette_entry->name));
+			}
+			else
 			{
 				s_file_reference parent;
 				char parent_name[256];
@@ -2153,14 +2177,6 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 				csstrnzcpy(palette_entry->name, parent_directory, sizeof(palette_entry->name));
 				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
 				csstrnzcat(palette_entry->name, parent_name, sizeof(palette_entry->name));
-			}
-			else
-			{
-				csstrnzcpy(palette_entry->name, relative_path, sizeof(palette_entry->name));
-				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
-				csstrnzcat(palette_entry->name, instance_path->name, sizeof(palette_entry->name));
-				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
-				csstrnzcat(palette_entry->name, instance_path->name, sizeof(palette_entry->name));
 			}
 		}
 		else
@@ -2230,15 +2246,15 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 				object_name_end = strchr(object_name, '"');
 				object_name_length = object_name_end ? object_name_end - object_name : strlen(object_name);
 
-				if (object_name_length >= sizeof(object->object_name))
+				if (object_name_length < sizeof(object->object_name))
+				{
+					csstrnzcpy(object->object_name, object_name, object_name_length + 1);
+				}
+				else
 				{
 					error(_error_silent, "structure object name '%.*s' is too long, truncating to '%.*s'",
 						object_name_length, object_name, sizeof(object->object_name) - 1, object_name);
 					csstrnzcpy(object->object_name, object_name, sizeof(object->object_name));
-				}
-				else
-				{
-					csstrnzcpy(object->object_name, object_name, object_name_length + 1);
 				}
 
 				if (object_names_valid)
@@ -2376,12 +2392,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 				}
 			}
 
-			if (section_index == NONE)
-			{
-				material_failed_triangle_counts[intermediate_triangle->material_index]++;
-				failed_triangle_count++;
-			}
-			else
+			if (section_index != NONE)
 			{
 				match_assert(THIS_FILE, 2965, sections.is_valid_index(section_index));
 
@@ -2401,6 +2412,11 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 						BIT_VECTOR_SET_FLAG(section_vertex_flags, section_vertex_index, true);
 					}
 				}
+			}
+			else
+			{
+				material_failed_triangle_counts[intermediate_triangle->material_index]++;
+				failed_triangle_count++;
 			}
 		}
 

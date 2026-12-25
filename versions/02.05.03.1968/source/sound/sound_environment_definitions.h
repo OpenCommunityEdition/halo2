@@ -5,11 +5,14 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "tag_files/tag_groups.h"
 
 /* ---------- macros */
 
 #define SOUND_ENVIRONMENT_DEFINITION_TAG 'snde'
-#define sound_environment_get(index) ((index) == NONE ? &default_sound_environment : (sound_environment const *)tag_get(SOUND_ENVIRONMENT_DEFINITION_TAG, index))
+
+#define sound_environment_get(index) \
+	((index) == NONE ? &default_sound_environment : (struct sound_environment *)tag_get(SOUND_ENVIRONMENT_DEFINITION_TAG, index))
 
 /* ---------- types */
 

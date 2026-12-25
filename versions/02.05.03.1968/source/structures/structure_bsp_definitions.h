@@ -57,12 +57,10 @@ enum
 	MAXIMUM_VERTICES_PER_CLUSTER_PORTAL = 128
 };
 
-/* A cluster's planar_fog_designator is an index into the planar fog palette of the scenario, or into the fog planes of the
-   structure if this is set. */
+/* A cluster's fog_designator is a fog region, or a fog plane if this is set. */
 enum
 {
-	k_planar_fog_designator_index_mask = 0x7F,
-	k_planar_fog_designator_fog_plane_flag = 0x80
+	_cluster_fog_designator_plane_bit = 15
 };
 
 /* The portal designators of a sound cluster. The flag is the side of the portal that is outside. */
@@ -149,14 +147,15 @@ struct structure_bsp
 	tag_data cluster_data;
 	tag_block cluster_portals;
 	tag_block fog_planes;
-	long fog_unused[6];
+	tag_block fog_regions;                        /* structure_fog_region */
+	tag_block fog_palette;                        /* structure_fog_palette_entry */
 	tag_block weather_palette;
 	tag_block weather_polyhedra;
 	tag_block detail_object_data;
 	tag_block clusters;
 	tag_block materials;
-	tag_block structure_sky_to_owner_cluster_lookup;
-	tag_block conveyor_surfaces;
+	tag_block lens_flares;                        /* structure_lens_flare */
+	tag_block lens_flare_markers;                 /* structure_lens_flare_marker */
 	tag_block breakable_surfaces;
 	tag_block pathfinding_data;
 	tag_block pathfinding_edges;
@@ -222,11 +221,25 @@ struct cluster_portal
 
 struct structure_fog_plane
 {
-	short scenario_planar_fog_index;
-	s_global_material_index runtime_global_material_type;
+	short region_index;
+	short runtime_material_type;
 	real_plane3d plane;
-	word flags;
-	short priority;
+	tag_block vertices;                           /* real_point3d */
+};
+
+struct structure_fog_region
+{
+	short fog_palette_index;
+	short weather_palette_index;
+};
+
+struct structure_fog_palette_entry
+{
+	char name[32];
+	tag_reference fog;                            /* fog_definition */
+	word pad;
+	short runtime_global_function_index;
+	char global_function_name[32];
 };
 
 struct structure_weather_palette_entry
@@ -322,21 +335,18 @@ struct structure_cluster
 	geometry_block_info block_info;
 	tag_block cluster_data;
 	real_rectangle3d bounds;
-	char scenario_sky_index;
-	char media_index;
-	char scenario_visible_sky_index;
-	char scenario_atmospheric_fog_index;
-	char planar_fog_designator;
-	char visible_fog_plane_index;
+	short sky_index;
+	short visible_sky_index;
+	short fog_designator;
 	short background_sound_palette_index;
 	short sound_environment_palette_index;
 	short weather_palette_index;
-	short ambience_sound_cluster_index;
-	short reverb_sound_cluster_index;
+	short transitions_to_structure_bsp_index;
+	byte unknown82[0x2];
 	short first_runtime_decal_index;
 	word runtime_decal_count;
-	word flags;
-	word pad;
+	word first_lens_flare_marker_index;
+	word lens_flare_marker_count;
 
 	/* structure_subcluster */
 	tag_block subclusters;

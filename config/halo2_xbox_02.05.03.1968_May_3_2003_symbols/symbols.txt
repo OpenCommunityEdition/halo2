@@ -3815,3 +3815,24 @@ _k_profile_30fps_msec = 0x006E3C18 profile.obj size:0x4
 _profile_render_globals = 0x008897B0 profile_render.obj size:0x739B8
 _k_profile_graph_seconds = 0x006EC29C profile_render.obj size:0x4
 ?tab_stops@?CA@??profile_render@@YAXXZ@4QBFB = 0x006EC608 profile_render.obj size:0x8
+# scenario.obj
+?scenario_invalidate@@YAXXZ = 0x000707E0 scenario.obj
+?interpolate_real_rgb_color@@YAXPATreal_rgb_color@@PBT1@M@Z = 0x00072950 scenario.obj
+?scenario_structure_lightmap_valid@@YA_NXZ = 0x000729F0 scenario.obj
+?scenario_tags_fixup@@YAXXZ = 0x00072B30 scenario.obj
+
+# scenario.obj
+?status@?1??scenario_load@@YA_NPBD@Z@4Umemory_status@@A = 0x007D8154 scenario.obj size:0x8
+?default_material_definition@?1??default_material_definition_get@@YAPAUmaterial_definition@@XZ@4U2@A = 0x00AA6690 scenario.obj size:0x374
+?initialized@?1??default_material_definition_get@@YAPAUmaterial_definition@@XZ@4_NA = 0x00AA6A04 scenario.obj size:0x1
+?wind_variance_initialize@@YAXXZ = 0x00156F70 wind.obj
+?previous_game_time@?1??numeric_countdown_timer_update@@YAXXZ@4JA = 0x00F8C45C old_shaders.obj size:0x4
+
+# shell.obj, shell_xbox.obj
+_shell_application_paused = 0x0087F0B4 shell.obj size:0x1
+_faked_xbox_command_line = 0x0087F174 shell_xbox.obj size:0x8
+?write_protect_code@@YAXXZ = 0x0001542D shell_xbox.obj
+
+# shaders.obj
+?get_named_object_function@@YAMW4string_id@@@Z = 0x0030D8C0 shaders.obj
+?shader_add_bitmap_tag_index@@YAXJJPAJ0@Z = 0x0030D900 shaders.obj

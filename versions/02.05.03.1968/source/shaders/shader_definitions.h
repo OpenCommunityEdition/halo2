@@ -52,19 +52,11 @@ enum e_shader_component_mask
 	_shader_component_mask_z_value,
 	_shader_component_mask_w_value,
 	_shader_component_mask_xyz_rgb_color,
-	_shader_component_mask_x_uniform_scale,
-	_shader_component_mask_y_uniform_scale,
-	_shader_component_mask_z_uniform_scale,
-	_shader_component_mask_w_uniform_scale,
 	_shader_component_mask_xy_2d_scale,
 	_shader_component_mask_zw_2d_scale,
-	_shader_component_mask_xy_2d_translation,
-	_shader_component_mask_zw_2d_translation,
 	_shader_component_mask_xyzw_2d_simple_transform,
 	_shader_component_mask_xyw_row1_2d_affine_transform,
 	_shader_component_mask_xyw_row2_2d_affine_transform,
-	_shader_component_mask_xyz_3d_scale,
-	_shader_component_mask_xyz_3d_translation,
 	_shader_component_mask_xyzw_row1_3d_affine_transform,
 	_shader_component_mask_xyzw_row2_3d_affine_transform,
 	_shader_component_mask_xyzw_row3_3d_affine_transform,
@@ -208,7 +200,33 @@ enum
 	_shader_pass_implementation_refraction_bit
 };
 
+/* A value that the game supplies, see rasterizer_shader_get_value_override. */
+enum
+{
+	_shader_value_extern_object_function = 6
+};
+
+/* s_shader_pass_constant.type, of a vertex shader */
+enum
+{
+	_shader_constant_type_vn = 0,
+	_shader_constant_type_cn
+};
+
+/* s_shader_postprocess_texture.flags */
+enum
+{
+	_shader_postprocess_texture_no_mipmap_lod_bit = 0
+};
+
 /* ---------- types */
+
+struct s_shader_runtime_constant
+{
+	long register_index;
+	long type;
+	real values[4];
+};
 
 struct s_tag_block_index
 {
@@ -248,7 +266,10 @@ struct s_shader_definition
 	tag_block postprocess_definition;
 
 	long runtime_profile_taco;
-	tag_block predicted_resources;
+
+	/* long, by global lighting model */
+	tag_block lighting_model_indices;
+
 	tag_reference light_response;
 	word level_of_detail_bias;
 	word specular_type;
@@ -279,7 +300,66 @@ struct s_shader_postprocess_layer
 struct s_shader_postprocess_pass
 {
 	tag_reference shader_pass;
-	byte unknown10[12];
+
+	/* s_shader_postprocess_implementation */
+	tag_block implementations;
+};
+
+/* A constant, and the parameters of the shader that change it. */
+struct s_shader_postprocess_vertex_shader_constant
+{
+	byte unknown0[2];
+	byte constant_index;
+	byte unknown3;
+	real_vector4d value;
+
+	/* s_shader_postprocess_overlay */
+	tag_block overlays;
+};
+
+struct s_shader_postprocess_pixel_shader_constant
+{
+	/* the combiner stage, 8 is the final combiner */
+	byte stage_index;
+	char register_index;
+	byte unknown2[2];
+	pixel32 value;
+
+	/* s_shader_postprocess_overlay */
+	tag_block overlays;
+};
+
+struct s_shader_postprocess_texture
+{
+	tag_reference bitmap;
+	word bitmap_index;
+	word texture_extern;
+	word flags;
+	byte unknown16[14];
+};
+
+struct s_shader_postprocess_override_state
+{
+	byte unknown0[2];
+	byte state_index;
+	byte unknown3;
+};
+
+/* An animated parameter if there is no extern. */
+struct s_shader_postprocess_overlay
+{
+	char parameter_index;
+	byte extern_index;
+	byte component_mask;
+	byte pad;
+};
+
+struct s_shader_postprocess_implementation
+{
+	tag_block vertex_shader_constants;            /* s_shader_postprocess_vertex_shader_constant */
+	tag_block pixel_shader_constants;             /* s_shader_postprocess_pixel_shader_constant */
+	tag_block textures;                           /* s_shader_postprocess_texture */
+	tag_block override_states;                    /* s_shader_postprocess_override_state */
 };
 
 struct s_shader_template_property
@@ -297,7 +377,7 @@ struct s_shader_template_parameter
 	tag_reference default_bitmap;
 	real default_value;
 	real_rgb_color default_color;
-	byte unknown28[12];
+	byte unknown3c[8];
 };
 
 struct s_shader_template_category
@@ -310,7 +390,7 @@ struct s_shader_template
 {
 	tag_data documentation;
 	string_id default_material_name;
-	byte unknownc[2];
+	byte unknown18[6];
 	word flags;
 	tag_block properties;
 	tag_block categories;
@@ -334,15 +414,70 @@ struct s_shader_pass_parameter
 	tag_reference default_bitmap;
 	real default_value;
 	real_rgb_color default_color;
-	byte unknown28[4];
 };
 
 struct s_shader_pass
 {
 	tag_data documentation;
 	tag_block parameters;
-	byte unknown10[12];
-	tag_block postprocess_definition;
+	byte unknown20[4];
+	tag_block implementations;                    /* s_shader_pass_implementation */
+	tag_block postprocess_implementations;        /* s_shader_pass_postprocess_implementation */
+};
+
+/* Where a parameter of the shader, or a value of the game, goes. */
+struct s_shader_pass_constant
+{
+	string_id parameter_name;
+	word source_extern;
+	word type;
+	short register_index;
+	word component_mask;
+};
+
+struct s_shader_pass_implementation
+{
+	byte unknown0[32];
+	tag_block vertex_shader_constants;            /* s_shader_pass_constant */
+	byte unknown2c[24];
+	tag_block pixel_shader_constants;             /* s_shader_pass_constant */
+	byte unknown50[344];
+};
+
+struct s_shader_pass_vs_Vn_constant
+{
+	char register_index;
+	byte constant_index;
+};
+
+struct s_shader_pass_vs_Cn_constant
+{
+	char register_index;
+	byte constant_index;
+	byte count;
+	byte pad;
+};
+
+struct s_shader_pass_state
+{
+	word state;
+	short texture_stage;
+	unsigned long value;
+};
+
+struct s_shader_pass_postprocess_implementation
+{
+	byte unknown0[16];
+	word pixel_shader_type;
+	word unknown12;
+	unsigned long pixel_shader[60]; /* a D3DPIXELSHADERDEF */
+	tag_block vs_Vn_constants;                    /* s_shader_pass_vs_Vn_constant */
+	tag_block vs_Cn_constants;                    /* s_shader_pass_vs_Cn_constant */
+	tag_block vs_constants;                       /* real_vector4d */
+	byte unknown128[4];
+	word texture_count;
+	word unknown12e;
+	tag_block states;                             /* s_shader_pass_state */
 };
 
 #pragma pack(push, 2)

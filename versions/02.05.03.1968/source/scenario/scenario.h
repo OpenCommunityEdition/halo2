@@ -85,7 +85,7 @@ struct location
 {
 	long leaf_index;
 	short cluster_index;
-	short structure_bsp_index;
+	word bonus;
 };
 
 /* The comments name the type of the elements of a block, or the group of a reference. */
@@ -395,12 +395,15 @@ struct scenario_netgame_equipment
 /* ---------- forward declarations */
 
 struct _iobuf;
+struct material_definition;
+struct render_fog;
+struct sky;
+struct sound_environment;
 struct bsp3d;
 struct s_global_material_index;
 struct collision_bsp;
 union real_rgb_color;
 struct s_game_globals;
-struct s_sky_definition;
 struct structure_bsp;
 struct structure_lightmap;
 
@@ -413,27 +416,40 @@ void scenario_dispose_from_old_map(void);
 void scenario_frame_update(real dt);
 bool scenario_load(char const *name);
 void scenario_unload(void);
+void scenario_force_structure_bsp_index_on_reload(short structure_bsp_index);
 long global_structure_bsp_tag_index_get(void);
 void scenario_location_from_point(location *location, real_point3d const *point);
 void scenario_location_from_line(struct location *location, struct location const *start_location, real_point3d const *start_point, real_point3d const *end_point);
+void scenario_location_award_bonus(location *location);
+material_definition *default_material_definition_get(void);
+material_definition *scenario_material_definition_get(short material_type);
 bool scenario_location_deafening(location const *location);
+real scenario_fog_at_point(location const *viewer_location, real_point3d const *viewer_point, real_point3d const *point);
 bool scenario_illumination_at_point(real_point3d const *point, real_vector3d *surface_normal, real_vector3d *radiosity_vector, real_rgb_color *radiosity_color, real_rgb_color *diffuse_color);
 bool scenario_ensure_point_within_world(real_point3d *point);
 long scenario_leaf_index_from_point(real_point3d const *point);
 long scenario_cluster_index_from_leaf_index(long leaf_index);
 long scenario_get_sky_definition_index(short sky_index);
+sky *scenario_get_sky(short sky_index);
+void scenario_get_atmospheric_fog(long user_index, short sky_index, real_point3d *camera_point, render_fog *render_fog, real_rgb_color *out_ambient_color);
 bool scenario_test_pvs(short cluster_index0, short cluster_index1);
 bool scenario_test_pas(short cluster_index0, short cluster_index1);
 bool scenario_location_potentially_visible_local(location const *location);
 bool scenario_location_potentially_visible(location const *location);
 short scenario_object_name_index_from_string(scenario *scenario, char const *name);
+short scenario_get_fog_region_index(location const *location, real_point3d const *position);
+long scenario_fog_region_get_fog_index(short fog_region_index);
 bool scenario_location_underwater(location const *location, real_point3d const *position, short *optional_weather_palette_index);
 real scenario_location_water_depth(location const *location, real_point3d const *position);
 bool scenario_switch_initial_structure_bsp(void);
 bool scenario_prepare_structure_bsp(short structure_bsp_index);
 bool scenario_switch_structure_bsp(short structure_bsp_index);
+void scenario_reload_structure_bsp_if_necessary(void);
+short scenario_get_structure_reference_index_from_tag_index(scenario *scenario, long structure_bsp_index);
 bool scenario_trigger_volume_test_point(short trigger_volume_index, real_point3d const *position);
 bool scenario_trigger_volume_test_object(short trigger_volume_index, long object_index);
+void scenario_get_active_sound_environment(sound_environment const **sound_environment);
+void scenario_get_sound_environment(long *background_sound_index, sound_environment const **sound_environment, bool *crossed_water_boundary);
 char const *scenario_get_name(void);
 void scenario_debug_to_file(_iobuf *file);
 short global_structure_bsp_index_get(void);
@@ -459,27 +475,7 @@ extern structure_bsp *global_structure_bsp;
 extern structure_lightmap *global_structure_lightmap;
 extern collision_bsp *global_collision_bsp;
 extern bsp3d *global_bsp3d;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct material_definition;
-union real_point3d;
-struct render_fog;
-struct sky;
-struct sound_environment;
-
-void scenario_force_structure_bsp_index_on_reload(short);
-void scenario_location_award_bonus(location *location);
-material_definition *default_material_definition_get(void);
-material_definition *scenario_material_definition_get(short material_type);
-real scenario_fog_at_point(location const *viewer_location, real_point3d const *viewer_point, real_point3d const *point);
-sky *scenario_get_sky(short sky_index);
-void scenario_get_atmospheric_fog(long, short, real_point3d *, render_fog *, real_rgb_color *);
-short scenario_get_fog_region_index(location const *location, real_point3d const *position);
-long scenario_fog_region_get_fog_index(short fog_region_index);
-void scenario_reload_structure_bsp_if_necessary(void);
-short scenario_get_structure_reference_index_from_tag_index(scenario *scenario, long structure_bsp_index);
-void scenario_get_active_sound_environment(sound_environment const **);
-void scenario_get_sound_environment(long *background_sound_index, sound_environment const **sound_environment, bool *crossed_water_boundary);
+extern bool global_caches_open;
+extern bool debug_sound_environment;
 
 #endif // __SCENARIO_H__

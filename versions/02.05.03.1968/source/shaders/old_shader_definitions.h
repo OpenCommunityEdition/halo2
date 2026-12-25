@@ -335,6 +335,24 @@ enum
 	NUMBER_OF_SHADER_TRANSPARENT_GENERIC_STAGE_OUTPUT_FUNCTIONS
 };
 
+/* shader_stencilshadow.stencilshadow.flags */
+enum
+{
+	_shader_stencilshadow_attenuate_environment_map_bit = 3,
+	_shader_stencilshadow_cinematic_environment_map_bit
+};
+
+/* the sources of a shader_texture_animation: a function of the object */
+enum
+{
+	_object_function_reference_none = 0,
+	_object_function_reference_a,
+	_object_function_reference_b,
+	_object_function_reference_c,
+	_object_function_reference_d,
+	NUMBER_OF_OBJECT_FUNCTION_REFERENCES
+};
+
 /* ---------- types */
 
 struct shader_radiosity_properties

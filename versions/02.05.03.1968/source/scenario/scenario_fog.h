@@ -54,6 +54,8 @@ enum
 
 struct fog_screen;
 
+/* ---------- types */
+
 struct render_fog
 {
 	word fog_definition_flags;

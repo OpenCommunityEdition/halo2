@@ -216,9 +216,9 @@ void players_initialize_for_new_structure_bsp(void)
 	{
 		scenario *scenario = global_scenario_get();
 		scenario_bsp_switch_trigger_volume *switch_trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, players_globals->bsp_switch_trigger_index, scenario_bsp_switch_trigger_volume);
-		long source_player_index = NONE;
+		long good_player_index = NONE;
 		long source_unit_index = NONE;
-		bool use_safe_flag = false;
+		bool using_safe_flag = false;
 		real_point3d good_point;
 
 		if (switch_trigger->safe_flag_index != NONE)
@@ -233,7 +233,7 @@ void players_initialize_for_new_structure_bsp(void)
 				offset += 0.05f;
 			}
 
-			use_safe_flag = offset < 0.3f;
+			using_safe_flag = offset < 0.3f;
 		}
 
 		{
@@ -247,14 +247,14 @@ void players_initialize_for_new_structure_bsp(void)
 				if (player->unit_index != NONE && is_player_in_trigger(player->unit_index, players_globals->bsp_switch_trigger_index))
 				{
 					real_point3d biped_good_point;
-					real dummy;
+					real ignored;
 					real width;
 
-					biped_get_physics_pill(player->unit_index, &biped_good_point, &dummy, &width);
+					biped_get_physics_pill(player->unit_index, &biped_good_point, &ignored, &width);
 
 					if (scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&biped_good_point)) != NONE)
 					{
-						if (!use_safe_flag)
+						if (!using_safe_flag)
 						{
 							good_point = biped_good_point;
 						}
@@ -263,7 +263,7 @@ void players_initialize_for_new_structure_bsp(void)
 							good_point.z += width;
 						}
 
-						source_player_index = iterator.get_index();
+						good_player_index = iterator.get_index();
 						source_unit_index = player->unit_index;
 						break;
 					}
@@ -271,7 +271,7 @@ void players_initialize_for_new_structure_bsp(void)
 			}
 		}
 
-		if (source_player_index != NONE)
+		if (good_player_index != NONE)
 		{
 			c_data_iterator<player_datum> iterator;
 
@@ -431,45 +431,44 @@ bool player_action_valid(player_action const *action)
 
 void players_update_before_game(void)
 {
+	c_data_iterator<player_datum> iterator;
+	player_action actions[MAXIMUM_PLAYERS_PER_GAME];
+
 	profile_enter(players_update_before_game_section);
 
+	iterator.begin(player_data);
+	while (iterator.next())
 	{
-		c_data_iterator<player_datum> iterator;
+		player_datum *player = iterator.get_datum();
 
-		iterator.begin(player_data);
-		while (iterator.next())
+		if (player->unit_index == NONE)
 		{
-			player_datum *player = iterator.get_datum();
-
-			if (player->unit_index == NONE)
+			if (game_is_multiplayer())
 			{
-				if (game_is_multiplayer())
+				if (game_engine_should_spawn_player(iterator.get_index()))
 				{
-					if (game_engine_should_spawn_player(iterator.get_index()))
-					{
-						game_engine_prespawn_player_update(iterator.get_index());
-						player_spawn(iterator.get_index());
+					game_engine_prespawn_player_update(iterator.get_index());
+					player_spawn(iterator.get_index());
 
-						if (player->unit_index != NONE)
-						{
-							game_engine_postspawn_player_update(iterator.get_index());
-						}
-						else
-						{
-							player->respawn_timer = 1;
-						}
+					if (player->unit_index != NONE)
+					{
+						game_engine_postspawn_player_update(iterator.get_index());
+					}
+					else
+					{
+						player->respawn_timer = 1;
 					}
 				}
-				else if (game_is_campaign())
+			}
+			else if (game_is_campaign())
+			{
+				if (player->statistics.deaths == 0)
 				{
-					if (player->statistics.deaths == 0)
-					{
-						player_spawn(iterator.get_index());
-					}
-					else if (game_is_cooperative() && game_coop_allow_respawn())
-					{
-						players_coop_desire_respawn();
-					}
+					player_spawn(iterator.get_index());
+				}
+				else if (game_is_cooperative() && game_coop_allow_respawn())
+				{
+					players_coop_desire_respawn();
 				}
 			}
 		}
@@ -477,38 +476,33 @@ void players_update_before_game(void)
 
 	players_coop_update_respawn();
 
+	update_client_dequeue(actions);
+
+	iterator.begin(player_data);
+	while (iterator.next())
 	{
-		c_data_iterator<player_datum> iterator;
-		player_action actions[MAXIMUM_PLAYERS_PER_GAME];
+		player_datum *player = iterator.get_datum();
+		short action_index = (short)DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.get_index());
+		player_action *action = &actions[action_index];
 
-		update_client_dequeue(actions);
+		match_assert(THIS_FILE, 708, action_index>=0 && action_index<MAXIMUM_PLAYERS_PER_GAME);
+		match_assert(THIS_FILE, 709, player_action_valid(action));
 
-		iterator.begin(player_data);
-		while (iterator.next())
+		if (player->unit_index != NONE && unit_controllable(player->unit_index))
 		{
-			player_datum *player = iterator.get_datum();
-			short action_index = (short)DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.get_index());
-			player_action *action = &actions[action_index];
+			unit_datum *unit = unit_get(player->unit_index);
 
-			match_assert(THIS_FILE, 708, action_index>=0 && action_index<MAXIMUM_PLAYERS_PER_GAME);
-			match_assert(THIS_FILE, 709, player_action_valid(action));
-
-			if (player->unit_index != NONE && unit_controllable(player->unit_index))
+			if (!players_globals->input_inhibited)
 			{
-				unit_datum *unit = unit_get(player->unit_index);
-
-				if (!players_globals->input_inhibited)
-				{
-					player_submit_actions(iterator.get_index(), player->unit_index, action);
-					player_submit_control(iterator.get_index(), player->unit_index, action);
-				}
-				else if (unit->unit.swarm_actor_index != NONE || unit->unit.actor_index != NONE)
-				{
-				}
-				else
-				{
-					player_suppress_control(iterator.get_index(), player->unit_index);
-				}
+				player_submit_actions(iterator.get_index(), player->unit_index, action);
+				player_submit_control(iterator.get_index(), player->unit_index, action);
+			}
+			else if (unit->unit.swarm_actor_index != NONE || unit->unit.actor_index != NONE)
+			{
+			}
+			else
+			{
+				player_suppress_control(iterator.get_index(), player->unit_index);
 			}
 		}
 	}
@@ -651,7 +645,7 @@ void players_update_after_game(void)
 
 	if (players_globals->players_are_double_speed_duration > 0)
 	{
-		players_globals->players_are_double_speed_duration--;
+		players_globals->players_are_double_speed_duration -= 1;
 
 		if (players_globals->players_are_double_speed_duration == 0)
 		{
@@ -700,23 +694,26 @@ void players_update_after_game(void)
 
 		if (player->unit_index != NONE)
 		{
-			bool check_triggers = true;
-			long parent_index = object_get_ultimate_parent(player->unit_index);
-			object_datum *parent = object_get(parent_index);
+			bool inside_map = true;
 
-			if (TEST_FLAG(parent->object.flags, _object_outside_of_map_bit))
 			{
-				check_triggers = false;
+				long ultimate_parent_object_index = object_get_ultimate_parent(player->unit_index);
+				object_datum *ultimate_parent_object = object_get(ultimate_parent_object_index);
+
+				if (TEST_FLAG(ultimate_parent_object->object.flags, _object_outside_of_map_bit))
+				{
+					inside_map = false;
+				}
 			}
 
-			if (check_triggers)
+			if (inside_map)
 			{
 				scenario *scenario = global_scenario_get();
-				short trigger_index;
+				short trigger_volume_index;
 
-				for (trigger_index = 0; trigger_index < scenario->bsp_switch_trigger_volumes.count; trigger_index++)
+				for (trigger_volume_index = 0; trigger_volume_index < scenario->bsp_switch_trigger_volumes.count; trigger_volume_index++)
 				{
-					scenario_bsp_switch_trigger_volume *switch_trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, trigger_index, scenario_bsp_switch_trigger_volume);
+					scenario_bsp_switch_trigger_volume *switch_trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, trigger_volume_index, scenario_bsp_switch_trigger_volume);
 
 					if (switch_trigger->source_bsp_index == global_structure_bsp_index && scenario_trigger_volume_test_object(switch_trigger->trigger_volume_index, player->unit_index))
 					{
@@ -727,7 +724,7 @@ void players_update_after_game(void)
 
 						players_globals->bsp_switch_check_recursive_ticks = 0;
 						players_globals->bsp_switch_player_index = iterator.get_index();
-						players_globals->bsp_switch_trigger_index = trigger_index;
+						players_globals->bsp_switch_trigger_index = trigger_volume_index;
 						main_switch_structure_bsp(switch_trigger->destination_bsp_index);
 					}
 				}
@@ -950,12 +947,15 @@ bool players_any_are_in_the_air(void)
 		if (player->unit_index != NONE)
 		{
 			unit_datum *unit = unit_get(player->unit_index);
-			long parent_index = object_get_ultimate_parent(player->unit_index);
-			object_datum *parent = object_get(parent_index);
 
-			if (TEST_FLAG(parent->object.flags, _object_outside_of_map_bit))
 			{
-				return true;
+				long ultimate_parent_object_index = object_get_ultimate_parent(player->unit_index);
+				object_datum *ultimate_parent_object = object_get(ultimate_parent_object_index);
+
+				if (TEST_FLAG(ultimate_parent_object->object.flags, _object_outside_of_map_bit))
+				{
+					return true;
+				}
 			}
 
 			if (unit->object.parent_object_index == NONE)
@@ -1088,42 +1088,41 @@ static bool player_teleport_internal(long player_index, long source_unit_index, 
 
 	if (source_unit_index != NONE && object_get_ultimate_parent(source_unit_index) != source_unit_index)
 	{
-		long parent_index = object_get_ultimate_parent(source_unit_index);
-		object_datum *parent = object_get(parent_index);
-		real_vector3d best_adjustment_vector = parent->object.translational_velocity;
+		long source_ultimate_parent_index = object_get_ultimate_parent(source_unit_index);
+		object_datum *source_parent_object = object_get(source_ultimate_parent_index);
+		real_vector3d best_adjustment_vector = source_parent_object->object.translational_velocity;
 
 		best_adjustment_vector.k = 0.0f;
-		source_unit_index = parent_index;
+		source_unit_index = source_ultimate_parent_index;
 
 		if (magnitude_squared3d(&best_adjustment_vector) > 0.0f)
 		{
 		}
-		else if (parent->object.forward.k < 0.70710677f)
+		else if (source_parent_object->object.forward.k < 0.70710677f)
 		{
-			best_adjustment_vector = parent->object.forward;
+			best_adjustment_vector = source_parent_object->object.forward;
 		}
 		else
 		{
-			best_adjustment_vector = parent->object.up;
+			best_adjustment_vector = source_parent_object->object.up;
 		}
 
 		best_adjustment_vector.k = 0.0f;
 
 		{
 			real safe_width = biped_definition_get(biped->definition_index)->biped.collision_radius;
-			real scale = safe_width * 3.0f + parent->object.bounding_sphere_radius;
+			real scale = safe_width * 3.0f + source_parent_object->object.bounding_sphere_radius;
 			real_matrix4x3 adjustment_matrix;
-			short weight_index;
 
 			match_assert(THIS_FILE, 1310, magnitude3d(&best_adjustment_vector));
 			match_assert(THIS_FILE, 1311, scale);
 
 			negate_vector3d(&best_adjustment_vector, &best_adjustment_vector);
 			normalize3d(&best_adjustment_vector);
-			matrix4x3_from_point_and_vectors(&adjustment_matrix, &parent->object.bounding_sphere_center, &best_adjustment_vector, global_up3d);
+			matrix4x3_from_point_and_vectors(&adjustment_matrix, &source_parent_object->object.bounding_sphere_center, &best_adjustment_vector, global_up3d);
 			adjustment_matrix.scale = scale;
 
-			for (weight_index = 0; weight_index < NUMBEROF(adjustment_weights) && !success; weight_index++)
+			for (short weight_index = 0; weight_index < NUMBEROF(adjustment_weights) && !success; weight_index++)
 			{
 				short random_direction;
 				real_point3d anchor_point;
@@ -1178,7 +1177,7 @@ static bool player_teleport_internal(long player_index, long source_unit_index, 
 
 		if (source_unit_index != NONE)
 		{
-			real_vector3d facing = unit_get(source_unit_index)->object.forward;
+			real_vector3d forward = unit_get(source_unit_index)->object.forward;
 			biped_datum *source_biped = biped_try_and_get(source_unit_index);
 
 			if (source_biped && source_biped->biped.elevator_object_index != NONE)
@@ -1187,13 +1186,13 @@ static bool player_teleport_internal(long player_index, long source_unit_index, 
 				biped->biped.elevator_ticks = source_biped->biped.elevator_ticks;
 			}
 
-			biped->unit.desired_facing_vector = facing;
-			biped->unit.desired_aiming_vector = facing;
-			biped->unit.desired_looking_vector = facing;
+			biped->unit.desired_facing_vector = forward;
+			biped->unit.desired_aiming_vector = forward;
+			biped->unit.desired_looking_vector = forward;
 
 			if (player->user_index != NONE)
 			{
-				player_control_set_facing(player->user_index, &facing);
+				player_control_set_facing(player->user_index, &forward);
 			}
 		}
 
@@ -2438,21 +2437,21 @@ void players_debug_render(void)
 			{
 				unit_datum *unit = unit_get(unit_index);
 				real_point3d good_point;
-				real dummy;
+				real ignored;
 
-				biped_get_physics_pill(unit_index, &good_point, &dummy, &dummy);
+				biped_get_physics_pill(unit_index, &good_point, &ignored, &ignored);
 
 				if (biped_fix_position(NONE, unit_index, &good_point, &good_point, 2.0f, false, true, true))
 				{
-					biped_definition *definition = biped_definition_get(unit->definition_index);
+					biped_definition *biped_definition = biped_definition_get(unit->definition_index);
 					real_point3d base;
-					real height;
 					real width;
+					real height;
 					real_vector3d height_vector;
 					collision_result collision;
 
 					biped_get_physics_pill(unit_index, &base, &height, &width);
-					good_point.z += definition->biped.collision_radius;
+					good_point.z += biped_definition->biped.collision_radius;
 					scale_vector3d(global_up3d, height, &height_vector);
 
 					if (collision_test_pill(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit) | FLAG(_collision_test_structure_bit) | FLAG(_collision_test_objects_scenery_bit), &good_point, &height_vector, width, unit_index, &collision))

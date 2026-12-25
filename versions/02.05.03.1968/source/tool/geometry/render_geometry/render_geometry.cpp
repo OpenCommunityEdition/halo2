@@ -234,7 +234,7 @@ void render_geometry::build_sections(long section_count)
 
 		section->flags = FLAG(_render_section_valid_shadow_manifold_bit);
 		section->dsq_info.valid = false;
-		section->unknown_4c = NONE;
+		section->hardware_node_count = NONE;
 		section->connected_material_part_indices.resize_fill(geometry->materials.count, NONE);
 
 		connected_triangle_indices.resize_fill(c_section->triangle_count, NONE);
@@ -855,13 +855,13 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 							if (last_node_index < maximum_nodes_per_section)
 							{
 								// all nodes of the section fit without a map
-								section->unknown_4c = last_node_index + 1;
+								section->hardware_node_count = last_node_index + 1;
 								section->inverse_node_map.clear();
 								section->node_map.clear();
 							}
 							else
 							{
-								section->unknown_4c = section->inverse_node_map.count;
+								section->hardware_node_count = section->inverse_node_map.count;
 
 								if (section->inverse_node_map.count > maximum_nodes_per_section)
 								{
@@ -948,7 +948,7 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 		{
 			render_section *section = sections.get_element(section_index);
 
-			section->unknown_4c = 0;
+			section->hardware_node_count = 0;
 			section->node_map.clear();
 			section->inverse_node_map.clear();
 

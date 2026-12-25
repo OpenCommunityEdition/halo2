@@ -396,7 +396,7 @@ struct render_section
 	render_vertex_info vertex_info;
 	array_template<render_part> parts;
 	array_template<long> connected_material_part_indices;
-	long unknown_4c;
+	long hardware_node_count;
 	array_template<long> inverse_node_map;
 	array_template<long> node_map;
 	array_template<render_manifold_edge> manifold_edges[3];

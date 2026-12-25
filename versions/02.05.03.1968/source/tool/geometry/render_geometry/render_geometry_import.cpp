@@ -71,7 +71,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 	tag_set_word(&out_geometry_section_info->opaque_part_count, r_section->opaque_part_count, r_section->parts.count + 1);
 	tag_set_byte(&out_geometry_section_info->opaque_maximum_nodes_per_vertex, r_section->opaque_max_nodes_per_vertex == NONE ? 0 : r_section->opaque_max_nodes_per_vertex, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX + 1);
 	tag_set_byte(&out_geometry_section_info->transparent_maximum_nodes_per_vertex, r_section->transparent_max_nodes_per_vertex == NONE ? 0 : r_section->transparent_max_nodes_per_vertex, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX + 1);
-	tag_set_byte(&out_geometry_section_info->hardware_node_count, r_section->unknown_4c == NONE ? 0 : r_section->unknown_4c, 36);
+	tag_set_byte(&out_geometry_section_info->hardware_node_count, r_section->hardware_node_count == NONE ? 0 : r_section->unknown_4c, 36);
 
 	connected_section const *c_section = geometry->sections.get_element(section_index);
 	render_region const *r_region = regions.get_element(c_section->region_index);

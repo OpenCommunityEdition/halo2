@@ -360,8 +360,8 @@ struct connected_vertex_tangent_space
 {
 	long tangent_vertex_index;
 	long binormal_vertex_index;
-	real_vector3d tangent;
 	real_vector3d binormal;
+	real_vector3d tangent;
 };
 
 struct connected_vertex

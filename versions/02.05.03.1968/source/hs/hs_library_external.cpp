@@ -155,7 +155,7 @@ bool hs_unit_can_see_object(long unit_index, long object_index, real degrees)
 			target_point = object_get(object_index)->object.bounding_sphere_center;
 		}
 
-		visible = unit_can_see_point(unit_index, &target_point, degrees * k_degrees_to_radians);
+		visible = unit_can_see_point(unit_index, &target_point, degrees * (_pi / 180.0f));
 	}
 
 	return visible;
@@ -190,7 +190,7 @@ bool hs_unit_can_see_flag(long unit_index, short flag_index, real degrees)
 		visible = unit_can_see_point(
 			unit_index,
 			&TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, flag_index, scenario_cutscene_flag)->position,
-			degrees * k_degrees_to_radians);
+			degrees * (_pi / 180.0f));
 	}
 
 	return visible;
@@ -218,7 +218,7 @@ bool hs_objects_can_see_flag(long object_list_index, short flag_index, real degr
 
 real hs_objects_distance_to_object(long object_list_index, long target_object_index)
 {
-	real minimum_distance = k_real_max;
+	real minimum_distance = REAL_MAX;
 
 	if (target_object_index != NONE)
 	{
@@ -241,7 +241,7 @@ real hs_objects_distance_to_object(long object_list_index, long target_object_in
 		}
 	}
 
-	if (minimum_distance == k_real_max)
+	if (minimum_distance == REAL_MAX)
 	{
 		minimum_distance = -1.0f;
 	}
@@ -251,7 +251,7 @@ real hs_objects_distance_to_object(long object_list_index, long target_object_in
 
 real hs_objects_distance_to_flag(long object_list_index, short flag_index)
 {
-	real minimum_distance = k_real_max;
+	real minimum_distance = REAL_MAX;
 
 	if (flag_index >= 0 && flag_index < global_scenario_get()->cutscene_flags.count)
 	{
@@ -272,7 +272,7 @@ real hs_objects_distance_to_flag(long object_list_index, short flag_index)
 		}
 	}
 
-	if (minimum_distance == k_real_max)
+	if (minimum_distance == REAL_MAX)
 	{
 		minimum_distance = -1.0f;
 	}
@@ -341,30 +341,35 @@ void hs_object_destroy_by_name(short object_name_index)
 
 void hs_object_destroy_all(void)
 {
-	c_data_iterator<player_datum> player_iterator;
-	c_object_iterator<object_datum> object_iterator;
-
-	player_iterator.begin(player_data);
-
-	while (player_iterator.next())
 	{
-		player_datum *player = player_iterator.get_datum();
+		c_data_iterator<player_datum> iterator;
 
-		if (player->unit_index != NONE && object_get_ultimate_parent(player->unit_index) != player->unit_index)
+		iterator.begin(player_data);
+
+		while (iterator.next())
 		{
-			unit_action_submit(player->unit_index, _unit_action_vehicle_exit_immediate);
+			player_datum *player = iterator.get_datum();
+
+			if (player->unit_index != NONE && object_get_ultimate_parent(player->unit_index) != player->unit_index)
+			{
+				unit_action_submit(player->unit_index, _unit_action_vehicle_exit_immediate);
+			}
 		}
 	}
 
-	object_iterator.begin(_object_mask_all, 0);
-
-	while (object_iterator.next())
 	{
-		object_datum *object = object_iterator.get_datum();
+		c_object_iterator<object_datum> iterator;
 
-		if (object->object.parent_object_index == NONE && !object_is_or_contains_player(object_iterator.get_index()))
+		iterator.begin(_object_mask_all, 0);
+
+		while (iterator.next())
 		{
-			object_delete(object_iterator.get_index());
+			object_datum *object = iterator.get_datum();
+
+			if (object->object.parent_object_index == NONE && !object_is_or_contains_player(iterator.get_index()))
+			{
+				object_delete(iterator.get_index());
+			}
 		}
 	}
 }

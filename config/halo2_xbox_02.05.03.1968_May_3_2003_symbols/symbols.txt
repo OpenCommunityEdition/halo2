@@ -636,3 +636,4 @@ _D3DIndexBuffer_Unlock@4 = 0x001FBC50 rasterizer_xbox_vertex_buffers.obj
 # network_time.obj
 _g_network_time_locked = 0x00C9E90D network_time.obj size:0x1
 _g_network_time_locked_timestamp = 0x00C9E910 network_time.obj size:0x4
+?hs_sound_get_gain_reference@@YAPAMPBD@Z = 0x002D5A50 hs_library_external.obj

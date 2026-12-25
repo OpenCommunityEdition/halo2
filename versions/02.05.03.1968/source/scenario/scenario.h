@@ -309,6 +309,7 @@ struct scenario_cutscene_flag
 	char name[32];
 	real_point3d position;
 	real_euler_angles2d facing;
+	long unused[9];
 };
 
 struct scenario_cutscene_camera_point

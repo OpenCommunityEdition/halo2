@@ -109,7 +109,7 @@ enum
 
 #define SOUND_MIX_DEFINITION_TAG 'snmx'
 
-#define sound_definition_get(index) ((s_cache_file_sound_definition *)tag_get(SOUND_DEFINITION_TAG, index))
+#define sound_definition_get(index) ((sound_definition *)tag_get(SOUND_DEFINITION_TAG, index))
 
 #define looping_sound_definition_get(index) ((looping_sound_definition *)tag_get(LOOPING_SOUND_DEFINITION_TAG, index))
 
@@ -122,7 +122,23 @@ struct s_sound_permutation_chunk;
 
 /* ---------- types */
 
-struct sound_definition;
+/* The members after maximum_bend are still missing. */
+struct sound_definition
+{
+	unsigned long flags;
+	short class_index;
+	short sample_rate;
+	real minimum_distance;
+	real maximum_distance;
+	real skip_fraction;
+	real pitch_lower_bound;
+	real pitch_upper_bound;
+	real inner_cone_angle;
+	real outer_cone_angle;
+	real outer_cone_gain;
+	real gain;
+	real maximum_bend;
+};
 
 struct s_sound_globals_definition
 {
@@ -220,7 +236,7 @@ struct looping_sound_track
 {
 	string_id name;
 	unsigned long flags;
-	real_decibel gain_db;
+	real gain;
 	real fade_in_duration;
 	real fade_out_duration;
 	tag_reference start_sound;

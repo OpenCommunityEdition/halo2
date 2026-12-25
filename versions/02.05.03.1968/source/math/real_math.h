@@ -438,8 +438,6 @@ inline bool valid_real_sine_cosine(real sine, real cosine);
 inline bool valid_real_plane2d(real_plane2d const *p);
 inline bool rectangle_intersects_rectangle3d(real_rectangle3d const *bounds0, real_rectangle3d const *bounds1);
 inline bool limit2d(real_vector2d *vector, real length);
-inline real_rgb_color *add_real_rgb_colors(real_rgb_color const *a, real_rgb_color const *b, real_rgb_color *result);
-inline real_rgb_color *scale_real_rgb_color(real_rgb_color const *color, real scale, real_rgb_color *result);
 inline long get_real_vector3d_checksum(real_vector3d const *vector);
 inline long get_real_point3d_checksum(real_point3d const *point);
 inline real approximate_reciprocal(real x);
@@ -1454,31 +1452,6 @@ inline bool limit2d(real_vector2d *vector, real length)
 	}
 
 	return false;
-}
-
-inline real_rgb_color *add_real_rgb_colors(real_rgb_color const *a, real_rgb_color const *b, real_rgb_color *result)
-{
-	match_assert(REAL_MATH_H, 1925, a);
-	match_assert(REAL_MATH_H, 1926, b);
-	match_assert(REAL_MATH_H, 1927, result);
-
-	result->red = a->red + b->red;
-	result->green = a->green + b->green;
-	result->blue = a->blue + b->blue;
-
-	return result;
-}
-
-inline real_rgb_color *scale_real_rgb_color(real_rgb_color const *color, real scale, real_rgb_color *result)
-{
-	match_assert(REAL_MATH_H, 1957, color);
-	match_assert(REAL_MATH_H, 1958, result);
-
-	result->red = scale * color->red;
-	result->green = scale * color->green;
-	result->blue = scale * color->blue;
-
-	return result;
 }
 
 inline long get_real_vector3d_checksum(real_vector3d const *vector)

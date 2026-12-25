@@ -2138,7 +2138,7 @@ void vehicle_export_function_values(long vehicle_index)
 bool vehicle_moving_near_any_player(void)
 {
 	long player_count = 0;
-	bool no_vehicles_moving = true;
+	bool safe = true;
 	long unit_indices[MAXIMUM_PLAYERS_PER_GAME];
 	real_point3d players_centers[MAXIMUM_PLAYERS_PER_GAME];
 
@@ -2167,7 +2167,7 @@ bool vehicle_moving_near_any_player(void)
 		c_object_iterator<vehicle_datum> iterator;
 
 		iterator.begin(_object_mask_vehicle, 0);
-		while (no_vehicles_moving && iterator.next())
+		while (safe && iterator.next())
 		{
 			vehicle_datum *vehicle = iterator.get_datum();
 
@@ -2177,14 +2177,14 @@ bool vehicle_moving_near_any_player(void)
 					&& distance_squared3d(&players_centers[player_index], &vehicle->object.bounding_sphere_center) < 100.0f
 					&& magnitude_squared3d(&vehicle->object.translational_velocity) >= (1.0f / 30.0f) * (1.0f / 30.0f))
 				{
-					no_vehicles_moving = false;
+					safe = false;
 					break;
 				}
 			}
 		}
 	}
 
-	return !no_vehicles_moving;
+	return !safe;
 }
 
 bool vehicle_stuck(long vehicle_index, real_vector3d *approximate_direction)

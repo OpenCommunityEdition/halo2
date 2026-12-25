@@ -58,6 +58,14 @@ enum
 	k_maximum_starting_weapons = 2
 };
 
+/* scenario_trigger_volume.type */
+enum
+{
+	_trigger_volume_type_world_aligned_bounding_box = 0,
+	_trigger_volume_type_bounding_box,
+	NUMBER_OF_TRIGGER_VOLUME_TYPES
+};
+
 /* ---------- macros */
 
 #ifndef DEBUG
@@ -220,11 +228,22 @@ struct scenario_trigger_volume
 	short type;
 	word pad;
 	char name[32];
-	long unused[3];
-	real_vector3d forward;
-	real_vector3d up;
-	real_point3d position;
-	real_vector3d extents;
+	union
+	{
+		struct
+		{
+			long unused[3];
+			real_vector3d forward;
+			real_vector3d up;
+			real_point3d position;
+			real_vector3d extents;
+		} bounding_box;
+		struct
+		{
+			long unused[9];
+			real_rectangle3d rectangle;
+		} world_aligned_bounding_box;
+	};
 };
 
 struct scenario_bsp_switch_trigger_volume

@@ -35,7 +35,6 @@ struct s_data_array;
 struct hs_debug_data_definition
 {
 	unsigned long activated_trigger_volumes[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO)];
-	byte unknown20[0x4]; // 0x20
 };
 
 /* ---------- prototypes */

@@ -92,6 +92,26 @@ void HATRun(gamepad_state *gamepad)
 	}
 }
 
-void HATRawRead(gamepad_state *gamepad);
-void HATRawLoopRead(gamepad_state *gamepad);
-void HATRawWrite(gamepad_state const *gamepad);
+void HATRawRead(gamepad_state *gamepad)
+{
+	DWORD number_of_bytes_read = 0;
+	ReadFile(HAT_globals.file, gamepad, sizeof(*gamepad), &number_of_bytes_read, NULL);
+}
+
+void HATRawLoopRead(gamepad_state *gamepad)
+{
+	DWORD number_of_bytes_read = 0;
+	ReadFile(HAT_globals.file, gamepad, sizeof(*gamepad), &number_of_bytes_read, NULL);
+
+	if (number_of_bytes_read == 0)
+	{
+		SetFilePointer(HAT_globals.file, 0, NULL, FILE_BEGIN);
+		ReadFile(HAT_globals.file, gamepad, sizeof(*gamepad), &number_of_bytes_read, NULL);
+	}
+}
+
+void HATRawWrite(gamepad_state const *gamepad)
+{
+	DWORD number_of_bytes_written = 0;
+	WriteFile(HAT_globals.file, gamepad, sizeof(*gamepad), &number_of_bytes_written, NULL);
+}

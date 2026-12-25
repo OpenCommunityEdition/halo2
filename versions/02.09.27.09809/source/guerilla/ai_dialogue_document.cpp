@@ -75,13 +75,18 @@ void c_ai_dialogue_document::set_sound_modified(long tag_index)
 
 BOOL c_ai_dialogue_document::OnSaveDocument(LPCTSTR path)
 {
-	std::set<long> unsaved_sounds;
-
 	errors_clear();
 
-	for (std::set<long>::iterator sound = m_modified_sounds.begin(); sound != m_modified_sounds.end(); ++sound)
+	std::set<long> unsaved_sounds;
+	std::set<long>::iterator end = m_modified_sounds.end();
+
+	for (std::set<long>::iterator sound = m_modified_sounds.begin(); sound != end; ++sound)
 	{
-		if (tags_interface::tag_save(*sound, NULL))
+		if (!tags_interface::tag_save(*sound, NULL))
+		{
+			unsaved_sounds.insert(*sound);
+		}
+		else
 		{
 			m_new_sounds.erase(*sound);
 
@@ -97,10 +102,6 @@ BOOL c_ai_dialogue_document::OnSaveDocument(LPCTSTR path)
 					SET_FLAG(vocalization->flags, _vocalization_sound_new_bit, false);
 				}
 			}
-		}
-		else
-		{
-			unsaved_sounds.insert(*sound);
 		}
 	}
 

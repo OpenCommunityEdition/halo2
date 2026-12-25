@@ -462,7 +462,7 @@ GLOBAL_TAG_BLOCK(sound_permutation_marker_block, MAXIMUM_MARKERS_PER_PERMUTATION
 	FIELD_TERMINATOR
 };
 
-TAG_ENUM(sound_language_enum, k_language_count)
+GLOBAL_TAG_ENUM(sound_language_enum, k_language_count)
 {
 	"english",
 	"japanese",
@@ -475,7 +475,7 @@ TAG_ENUM(sound_language_enum, k_language_count)
 	"portuguese"
 };
 
-TAG_BLOCK(sound_permutation_raw_info_block, 2*k_language_count, sizeof(s_sound_permutation_raw_info), sound_permutation_raw_info_postprocess, NULL, NULL)
+GLOBAL_TAG_BLOCK(sound_permutation_raw_info_block, 2*k_language_count, sizeof(s_sound_permutation_raw_info), sound_permutation_raw_info_postprocess, NULL, NULL)
 {
 	FIELD_CUSTOM('snpl'),
 	{ _field_string_id, "skip fraction name" },

@@ -5,7 +5,6 @@
         "objects": {
             "versions/02.09.27.09809/source/cseries/stack_walk_windows.cpp": "executable/stack_walk_windows.obj",
             "versions/02.09.27.09809/source/editor/editor_stubs.cpp": "executable/editor_stubs.obj",
-            "versions/02.09.27.09809/source/guerilla/biquad_graph_dialog.cpp": "executable/biquad_graph_dialog.obj",
             "versions/02.09.27.09809/source/shell/shell.cpp": "executable/shell.obj",
             "versions/02.09.27.09809/source/shell/shell_xbox.cpp": "executable/shell_xbox.obj"
         }

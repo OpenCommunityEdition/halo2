@@ -338,7 +338,6 @@ inline real square_root(real x);
 inline real reciprocal_square_root(real x);
 inline real power(real a, real b);
 inline real shade_scalar(real v0, real v1, real v2, real s, real t);
-inline void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result);
 inline void shade_vector3d(real_vector3d const *v0, real_vector3d const *v1, real_vector3d const *v2, real s, real t, real_vector3d *result);
 inline real_point2d *set_real_point2d(real_point2d *p, real x, real y);
 inline real_vector2d *set_real_vector2d(real_vector2d *v, real i, real j);

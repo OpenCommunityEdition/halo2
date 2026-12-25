@@ -3,7 +3,6 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "tag_files/files.h"
-#include "tag_files/tag_field_values.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
 #include "tool/tags_interface.h"
@@ -55,27 +54,19 @@ typedef std::map<long, held_tag_block> held_tag_map_type;
 typedef std::map<long, s_file_last_modification_date> tag_modification_date_map_type;
 typedef std::multimap<long, tag_notify_proxy> tag_notify_map_type;
 
-/* goes from the first to the last of a pair of iterators */
-struct tag_notify_iterator
-{
-	tag_notify_iterator(std::pair<tag_notify_map_type::iterator, tag_notify_map_type::iterator> const &range) :
-		current(range.first),
-		last(range.second)
-	{
-	}
-
-	tag_notify_map_type::iterator current;
-	tag_notify_map_type::iterator last;
-};
+typedef std::set<std::pair<long, long> > pending_tag_notification_set_type;
 
 /* ---------- prototypes */
 
-void send_tag_notification(long tag_index, long message);
+static void send_tag_notification(long tag_index, long message);
 void tags_interface_reload_changed_tags();
 static void tags_interface_forget_open_tags();
 static bool tag_get_last_modification_date(long tag_index, s_file_last_modification_date *date);
 static void tag_update_modification_date(long tag_index);
-static bool tag_rename_open_tag(long tag_index, char const *name);
+bool tag_rename_open_tag(long tag_index, char const *name);
+
+/* tag_files */
+long tag_reload(unsigned long group_tag, char const *name);
 
 /* ---------- globals */
 
@@ -84,6 +75,8 @@ std::map<long, long> tag_weak_reference_count_map;
 std::set<long> modified_tag_set;
 std::multimap<long, tag_notify_proxy> tag_notify_map;
 std::map<long, held_tag_block> held_tag_map;
+static long tag_notification_suspend_count = 0;
+static pending_tag_notification_set_type pending_tag_notifications;
 std::map<long, long> tag_reload_failure_count_map;
 std::map<long, s_file_last_modification_date> tag_modification_date_map;
 
@@ -133,15 +126,23 @@ bool tags_interface::tag_get_open_tags(long *tag_indices, long maximum_count)
 	return tag_reference_count_map.size() >= maximum_count;
 }
 
-void send_tag_notification(long tag_index, long message)
+/* while notifications are suspended, they are collected */
+static void send_tag_notification(long tag_index, long message)
 {
-	tag_notify_iterator i(tag_notify_map.equal_range(tag_index));
-
-	while (i.current != i.last)
+	if (tag_notification_suspend_count > 0)
 	{
-		tag_notify_map_type::iterator current = i.current++;
+		pending_tag_notifications.insert(std::pair<long, long>(tag_index, message));
+	}
+	else
+	{
+		std::pair<tag_notify_map_type::iterator, tag_notify_map_type::iterator> range = tag_notify_map.equal_range(tag_index);
 
-		current->second.notify(current->second.user_data, tag_index, message);
+		while (range.first != range.second)
+		{
+			tag_notify_map_type::iterator i = range.first++;
+
+			i->second.notify(i->second.user_data, tag_index, message);
+		}
 	}
 }
 
@@ -149,7 +150,7 @@ void tags_interface::tag_reload(long tag_index)
 {
 	if (tag_index != NONE)
 	{
-		if (::tag_reload(tag_get_group_tag(tag_index), tag_get_name(tag_index), NULL) != NONE)
+		if (::tag_reload(tag_get_group_tag(tag_index), tag_get_name(tag_index)) != NONE)
 		{
 			tag_update_modification_date(tag_index);
 			modified_tag_set.erase(tag_index);
@@ -230,7 +231,7 @@ void tags_interface::tag_close(long tag_index)
 	if (tag_index != NONE)
 	{
 		long reference_count = --tag_reference_count_map[tag_index];
-		long &weak_reference_count = tag_weak_reference_count_map[tag_index];
+		long weak_reference_count = tag_weak_reference_count_map[tag_index];
 
 		if (reference_count <= 0)
 		{
@@ -388,9 +389,15 @@ void tags_interface_reload_changed_tags()
 
 static bool tag_get_last_modification_date(long tag_index, s_file_last_modification_date *date)
 {
+	bool result = false;
 	s_file_reference file;
 
-	return tag_file_get_file_reference(&file, tag_get_group_tag(tag_index), tag_get_name(tag_index)) && file_get_last_modification_date(&file, date);
+	if (tag_file_get_file_reference(&file, tag_get_group_tag(tag_index), tag_get_name(tag_index)) && file_get_last_modification_date(&file, date))
+	{
+		result = true;
+	}
+
+	return result;
 }
 
 static void tag_update_modification_date(long tag_index)
@@ -409,7 +416,7 @@ static void tag_update_modification_date(long tag_index)
 	tag_reload_failure_count_map.erase(tag_index);
 }
 
-static bool tag_rename_open_tag(long tag_index, char const *name)
+bool tag_rename_open_tag(long tag_index, char const *name)
 {
 	bool renamed = tag_rename(tag_index, name);
 

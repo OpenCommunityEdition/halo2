@@ -1541,7 +1541,9 @@ _g_netdebug_globals = 0x00BA0B20 network_debug_dump1.obj size:0x1684
 
 # transport.obj
 _transport_initialized = 0x00BA0AF8 transport.obj size:0x1
-outside 0x00BA21A4 network_debug_dump1.obj _g_netdebug_globals +0x1684
+outside 0x00BA21A4 network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
+outside 0x00BA21A4 network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
 outside 0x00ED84A4 transport_security.obj _transport_security_globals +0x7C
 ?network_game_server_memory_do_not_use_directly@@3Unetwork_game_server@@A = 0x00E7FAE0 network_server_manager.obj size:0x448
 ?network_game_client_dont_use_directly@@3Unetwork_game_client@@A = 0x00ED6F10 network_client_manager.obj size:0xCDC
+?last_lookup_time@?1??netdebug_server_address_resolved@@YAEXZ@4KA = 0x00BA21A4 network_debug_dump1.obj size:0x4

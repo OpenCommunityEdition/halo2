@@ -102,14 +102,14 @@ struct s_rasterizer_transparent_geometry_node_data
 
 /* ---------- prototypes */
 
-static bool bump_debug_setup(void *data);
-static bool bump_debug_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
-static void lightmap_shadow_light_begin(real_vector3d const *direction);
-static bool lightmaps_composite_setup(void *data);
-static bool lightmaps_composite_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static bool rasterizer_stencilshadow_bumpmaps_setup(void *data);
+static bool rasterizer_stencilshadow_bumpmaps_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static void rasterizer_stencilshadow_lightmap_shadows_model_begin_build_fake_light(real_vector3d const *direction);
+static bool rasterizer_stencilshadow_lightmaps_setup(void *data);
+static bool rasterizer_stencilshadow_lightmaps_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
 static void transparent_geometry_node_draw(byte *data);
-static long render_model_section_get_part_count(render_model_section const *section);
-static bool render_model_section_get_part(render_model_section const *section, long part_index, short *flags, word const **indices, word *index_count, long *shader_index, long *shader_index_new, real_vector2d *texture_scale);
+static long model_get_part_count(render_model_section const *section);
+static bool model_get_part_info(render_model_section const *section, long part_index, word *flags, word **indices, word *index_count, long *shader_index, long *shader_index_new, real_vector2d *texture_scale);
 
 /* ---------- globals */
 
@@ -138,18 +138,18 @@ void rasterizer_stencilshadow_bump_model_section_draw(void)
 	render_model_section_data const *section_data= render_model_section_get_cached_section_data(section);
 	long part_index;
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			if (rasterizer_shader_draw_geometry(shader_index_new, 0, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
@@ -364,7 +364,7 @@ void rasterizer_stencilshadow_bump_end(void)
 
 		set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
 
-		rasterizer_draw_fullscreen_quad(&bounds, bump_debug_setup, bump_debug_get_register, NULL, NULL);
+		rasterizer_draw_fullscreen_quad(&bounds, rasterizer_stencilshadow_bumpmaps_setup, rasterizer_stencilshadow_bumpmaps_get_register, NULL, NULL);
 	}
 
 	success= true;
@@ -372,7 +372,7 @@ void rasterizer_stencilshadow_bump_end(void)
 	match_assert(THIS_FILE, 519, success);
 }
 
-static bool bump_debug_setup(void *data)
+static bool rasterizer_stencilshadow_bumpmaps_setup(void *data)
 {
 	rasterizer_set_target((short)global_rasterizer_state.rasterizer_target, 0, true);
 	rasterizer_set_target_as_texture(0, _rasterizer_target_bump_accumulate, 0);
@@ -395,7 +395,7 @@ static bool bump_debug_setup(void *data)
 	return true;
 }
 
-static bool bump_debug_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool rasterizer_stencilshadow_bumpmaps_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	switch (register_index)
 	{
@@ -492,12 +492,12 @@ void rasterizer_stencilshadow_shadows_begin(void)
 
 void rasterizer_stencilshadow_lightmap_shadows_model_begin(void)
 {
-	lightmap_shadow_light_begin(&global_rasterizer_state.lighting->distant_lights[0].direction);
+	rasterizer_stencilshadow_lightmap_shadows_model_begin_build_fake_light(&global_rasterizer_state.lighting->distant_lights[0].direction);
 	global_rasterizer_state.model_first_person= true;
 	rasterizer_stencilshadow_shadows_model_begin();
 }
 
-static void lightmap_shadow_light_begin(real_vector3d const *direction)
+static void rasterizer_stencilshadow_lightmap_shadows_model_begin_build_fake_light(real_vector3d const *direction)
 {
 	light_definition directional_light=
 	{
@@ -664,18 +664,18 @@ void rasterizer_stencilshadow_dpndnt_util_model_section_draw(void)
 
 	match_assert(THIS_FILE, 867, global_rasterizer_state.light.valid);
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			if (rasterizer_shader_draw_geometry(shader_index_new, 1, true, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
@@ -730,18 +730,18 @@ void rasterizer_stencilshadow_dpndnt_light_model_section_draw(void)
 
 	rasterizer_submit_renderstate(D3DRS_CULLMODE, _cull_front);
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			if (rasterizer_shader_draw_geometry(shader_index_new, 0, true, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
@@ -841,18 +841,18 @@ void rasterizer_stencilshadow_texture_accumulate_model_section_draw(void)
 	render_model_section_data const *section_data= render_model_section_get_cached_section_data(section);
 	long part_index;
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			if (rasterizer_shader_draw_geometry(shader_index_new, 1, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
@@ -982,11 +982,11 @@ void rasterizer_stencilshadow_debug_view_model_section_draw(void)
 	{
 		rasterizer_submit_renderstate(D3DRS_CULLMODE, _cull_front);
 
-		for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+		for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 		{
 			geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-			short draw_flags;
-			word const *indices;
+			word draw_flags;
+			word *indices;
 			word index_count;
 			long shader_index;
 			long shader_index_new;
@@ -994,7 +994,7 @@ void rasterizer_stencilshadow_debug_view_model_section_draw(void)
 
 			if (!geometry_part_type_is_shadow_only(part->type) &&
 				geometry_part_type_is_opaque(part->type) &&
-				render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+				model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 			{
 				render_model_definition const *definition= render_model_definition_get(global_rasterizer_state.model->render_model_index);
 				geometry_material const *material= TAG_BLOCK_GET_ELEMENT(&definition->materials, part->material_index, geometry_material);
@@ -1047,18 +1047,18 @@ void rasterizer_stencilshadow_env_dprs_model_section_draw(void)
 	render_model_section_data const *section_data= render_model_section_get_cached_section_data(section);
 	long part_index;
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			if (rasterizer_shader_draw_geometry(shader_index_new, 2, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
@@ -1188,18 +1188,18 @@ void rasterizer_stencilshadow_emissive_model_section_draw(void)
 	render_model_section_data const *section_data= render_model_section_get_cached_section_data(section);
 	long part_index;
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			if (rasterizer_shader_draw_geometry(shader_index_new, 3, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
@@ -1442,18 +1442,18 @@ void rasterizer_stencilshadow_fog_model_section_draw(void)
 
 	rasterizer_submit_renderstate(D3DRS_CULLMODE, _cull_front);
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, indices, index_count, shader_index_new);
 		}
@@ -1717,18 +1717,18 @@ void rasterizer_stencilshadow_lightmaps_model_section_draw(void)
 
 		rasterizer_submit_pixel_shader(&pixel_shader);
 
-		for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+		for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 		{
 			geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-			short draw_flags;
-			word const *indices;
+			word draw_flags;
+			word *indices;
 			word index_count;
 			long shader_index;
 			long shader_index_new;
 			real_vector2d texture_scale;
 
 			if (!geometry_part_type_is_shadow_only(part->type) &&
-				render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+				model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 			{
 				rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, indices, index_count, shader_index_new);
 			}
@@ -1752,11 +1752,11 @@ void rasterizer_stencilshadow_lightmaps_end(void)
 
 		set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
 
-		rasterizer_draw_fullscreen_quad(&bounds, lightmaps_composite_setup, lightmaps_composite_get_register, NULL, NULL);
+		rasterizer_draw_fullscreen_quad(&bounds, rasterizer_stencilshadow_lightmaps_setup, rasterizer_stencilshadow_lightmaps_get_register, NULL, NULL);
 	}
 }
 
-static bool lightmaps_composite_setup(void *data)
+static bool rasterizer_stencilshadow_lightmaps_setup(void *data)
 {
 	rasterizer_set_target((short)global_rasterizer_state.rasterizer_target, 0, true);
 	rasterizer_set_target_as_texture(0, _rasterizer_target_texture_accumulate, 0);
@@ -1784,7 +1784,7 @@ static bool lightmaps_composite_setup(void *data)
 	return true;
 }
 
-static bool lightmaps_composite_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool rasterizer_stencilshadow_lightmaps_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	switch (register_index)
 	{
@@ -1837,18 +1837,18 @@ void rasterizer_stencilshadow_dof_prepare_model_section_draw(void)
 
 	rasterizer_submit_renderstate(D3DRS_CULLMODE, _cull_front);
 
-	for (part_index= 0; part_index < render_model_section_get_part_count(section); part_index++)
+	for (part_index= 0; part_index < model_get_part_count(section); part_index++)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-		short draw_flags;
-		word const *indices;
+		word draw_flags;
+		word *indices;
 		word index_count;
 		long shader_index;
 		long shader_index_new;
 		real_vector2d texture_scale;
 
 		if (!geometry_part_type_is_shadow_only(part->type) &&
-			render_model_section_get_part(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
+			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
 			rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, indices, index_count, shader_index_new);
 		}
@@ -1950,12 +1950,12 @@ static void transparent_geometry_node_draw(byte *data)
 	D3DDevice::SetVertexShaderInput(0, 0, NULL);
 }
 
-static long render_model_section_get_part_count(render_model_section const *section)
+static long model_get_part_count(render_model_section const *section)
 {
 	return section->section_info.total_part_count;
 }
 
-static bool render_model_section_get_part(render_model_section const *section, long part_index, short *flags, word const **indices, word *index_count, long *shader_index, long *shader_index_new, real_vector2d *texture_scale)
+static bool model_get_part_info(render_model_section const *section, long part_index, word *flags, word **indices, word *index_count, long *shader_index, long *shader_index_new, real_vector2d *texture_scale)
 {
 	bool success= true;
 	render_model_definition const *definition= render_model_definition_get(global_rasterizer_state.model->render_model_index);
@@ -1988,7 +1988,7 @@ static bool render_model_section_get_part(render_model_section const *section, l
 	if (success)
 	{
 		*flags= part->flags;
-		*indices= (word const *)section_data->section.strip_indices.address + part->strip_start_index;
+		*indices= (word *)section_data->section.strip_indices.address + part->strip_start_index;
 		*index_count= part->strip_length;
 		*shader_index= material->old_shader.index;
 		*shader_index_new= material->shader.index;

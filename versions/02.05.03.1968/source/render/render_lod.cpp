@@ -118,20 +118,20 @@ struct s_render_lod_globals
 static void render_lod_compute_model_alpha(s_model_level_of_detail const *level_of_detail_definition, real lod_distance, long level_of_detail, real level_of_detail_fraction, real *out_model_alpha, real *out_shadow_alpha);
 static long render_lod_compute_level_of_detail(s_model_level_of_detail const *level_of_detail_definition, real lod_distance, real *level_of_detail_fraction);
 static bool render_lod_adjust_incoming_model_flags(long object_index, long render_model_index, unsigned long *flags);
-static inline void rendered_model_info_build(long object_index, long level_of_detail, real model_alpha, real shadow_alpha, long render_model_index, real_matrix4x3 const *node_matrices, char const *region_permutation_indices, s_rendered_model_info *info);
+static inline void render_lod_build_rendered_model_info(long object_index, long level_of_detail, real model_alpha, real shadow_alpha, long render_model_index, real_matrix4x3 const *node_matrices, char const *region_permutation_indices, s_rendered_model_info *info);
 static void render_lod_compute_global_costs(real scale);
 static void render_lod_compute_cost(s_render_lod_incoming_model const *incoming_model, bool ignore_memory, s_rasterizer_memory_cost *cost);
 static void render_lod_compute_cost_from_submission_parameters(s_render_submission_parameters const *parameters, long level_of_detail, bool ignore_memory, s_rasterizer_memory_cost *cost);
 static s_render_lod_incoming_model *render_lod_get_incoming_model(long incoming_model_index);
-static inline bool incoming_model_reference_compare(void const *reference_a, void const *reference_b, void const *data);
+static inline bool render_lod_compare_incoming_model_references(s_render_lod_incoming_model_reference const *reference_a, s_render_lod_incoming_model_reference const *reference_b, void const *data);
 static void render_lod_adjust_incoming_models(void);
 static void render_lod_compute_benefit_scales(void);
-static inline real render_lod_compute_cost_benefit(s_rasterizer_memory_cost const *higher_cost, s_rasterizer_memory_cost const *lower_cost);
+static inline real render_lod_compute_benefit(s_rasterizer_memory_cost const *higher_cost, s_rasterizer_memory_cost const *lower_cost);
 static void render_lod_compute_suck_factor(s_render_lod_incoming_model_reference *reference);
-static inline void rendered_model_storage_set(long rendered_model_index, s_rendered_model_storage *storage);
+static inline void render_lod_assign_rendered_model_index_to_storage(long rendered_model_index, s_rendered_model_storage *storage);
 static long render_lod_get_rendered_model_index_from_storage(s_rendered_model_storage const *storage, long level_of_detail);
-static inline long rendered_model_new(long flags);
-static inline void rendered_model_delete(long rendered_model_index);
+static inline long render_lod_get_new_rendered_model_index(unsigned long flags);
+static inline void render_lod_delete_rendered_model(long rendered_model_index);
 static s_rendered_model *render_lod_get_rendered_model(long rendered_model_index);
 static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_render_submission_parameters *parameters, long existing_rendered_model_index);
 static long render_lod_visible_models_iterate(long scene_type, void (*iterator)(long, long));
@@ -707,7 +707,7 @@ static bool render_lod_adjust_incoming_model_flags(long object_index, long rende
 	return result;
 }
 
-static inline void rendered_model_info_build(long object_index, long level_of_detail, real model_alpha, real shadow_alpha, long render_model_index, real_matrix4x3 const *node_matrices, char const *region_permutation_indices, s_rendered_model_info *info)
+static inline void render_lod_build_rendered_model_info(long object_index, long level_of_detail, real model_alpha, real shadow_alpha, long render_model_index, real_matrix4x3 const *node_matrices, char const *region_permutation_indices, s_rendered_model_info *info)
 {
 	match_assert(THIS_FILE, 988, info);
 
@@ -766,7 +766,7 @@ static void render_lod_compute_cost_from_submission_parameters(s_render_submissi
 	match_assert(THIS_FILE, 1072, parameters);
 	match_assert(THIS_FILE, 1073, cost);
 
-	rendered_model_info_build(parameters->object_index, level_of_detail, 1.0f, 1.0f, parameters->render_model_index, NULL, parameters->region_permutation_indices, &info);
+	render_lod_build_rendered_model_info(parameters->object_index, level_of_detail, 1.0f, 1.0f, parameters->render_model_index, NULL, parameters->region_permutation_indices, &info);
 	rasterizer_model_compute_cost(&info, ignore_memory, cost);
 }
 
@@ -779,12 +779,12 @@ static s_render_lod_incoming_model *render_lod_get_incoming_model(long incoming_
 	return &render_lod_globals.incoming_models[incoming_model_index];
 }
 
-static inline bool incoming_model_reference_compare(void const *reference_a, void const *reference_b, void const *data)
+static inline bool render_lod_compare_incoming_model_references(s_render_lod_incoming_model_reference const *reference_a, s_render_lod_incoming_model_reference const *reference_b, void const *data)
 {
 	match_assert(THIS_FILE, 1105, reference_a);
 	match_assert(THIS_FILE, 1106, reference_b);
 
-	return ((s_render_lod_incoming_model_reference const *)reference_a)->suck_factor > ((s_render_lod_incoming_model_reference const *)reference_b)->suck_factor;
+	return reference_a->suck_factor > reference_b->suck_factor;
 }
 
 static void render_lod_adjust_incoming_models(void)
@@ -812,7 +812,7 @@ static void render_lod_adjust_incoming_models(void)
 
 		if (reference_count > 0)
 		{
-			qsort_elements(references, reference_count, sizeof(references[0]), incoming_model_reference_compare, NULL);
+			qsort_elements(references, reference_count, sizeof(references[0]), (sort_elements_compare_function)render_lod_compare_incoming_model_references, NULL);
 
 			while (true)
 			{
@@ -948,7 +948,7 @@ static void render_lod_compute_benefit_scales(void)
 	}
 }
 
-static inline real render_lod_compute_cost_benefit(s_rasterizer_memory_cost const *higher_cost, s_rasterizer_memory_cost const *lower_cost)
+static inline real render_lod_compute_benefit(s_rasterizer_memory_cost const *higher_cost, s_rasterizer_memory_cost const *lower_cost)
 {
 	real benefit = 1.0f;
 
@@ -980,7 +980,7 @@ static void render_lod_compute_suck_factor(s_render_lod_incoming_model_reference
 
 	incoming_model = render_lod_get_incoming_model(reference->incoming_model_index);
 	incoming_model->build_submission_parameters(incoming_model->model_index, 0, &parameters);
-	rendered_model_info_build(
+	render_lod_build_rendered_model_info(
 		parameters.object_index,
 		incoming_model->header.level_of_detail,
 		incoming_model->header.model_alpha,
@@ -1000,7 +1000,7 @@ static void render_lod_compute_suck_factor(s_render_lod_incoming_model_reference
 			s_rasterizer_memory_cost cost;
 
 			rasterizer_model_compute_cost(&info, false, &cost);
-			benefit = render_lod_compute_cost_benefit(&incoming_model->cost, &cost);
+			benefit = render_lod_compute_benefit(&incoming_model->cost, &cost);
 
 			if (benefit > 0.0f)
 			{
@@ -1021,7 +1021,7 @@ static void render_lod_compute_suck_factor(s_render_lod_incoming_model_reference
 	}
 }
 
-static inline void rendered_model_storage_set(long rendered_model_index, s_rendered_model_storage *storage)
+static inline void render_lod_assign_rendered_model_index_to_storage(long rendered_model_index, s_rendered_model_storage *storage)
 {
 	match_assert(THIS_FILE, 1445, rendered_model_index>=0 && rendered_model_index<render_lod_globals.rendered_model_count);
 	match_assert(THIS_FILE, 1446, storage);
@@ -1076,7 +1076,7 @@ static long render_lod_get_rendered_model_index_from_storage(s_rendered_model_st
 	return rendered_model_index;
 }
 
-static inline long rendered_model_new(long flags)
+static inline long render_lod_get_new_rendered_model_index(unsigned long flags)
 {
 	long rendered_model_index = NONE;
 
@@ -1088,7 +1088,7 @@ static inline long rendered_model_new(long flags)
 	return rendered_model_index;
 }
 
-static inline void rendered_model_delete(long rendered_model_index)
+static inline void render_lod_delete_rendered_model(long rendered_model_index)
 {
 	match_assert(THIS_FILE, 1531, render_lod_globals.rendered_model_count>0);
 	match_assert(THIS_FILE, 1532, rendered_model_index==render_lod_globals.rendered_model_count-1);
@@ -1116,7 +1116,7 @@ static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_r
 
 	if (existing_rendered_model_index == NONE)
 	{
-		rendered_model_index = rendered_model_new(header->flags);
+		rendered_model_index = render_lod_get_new_rendered_model_index(header->flags);
 
 		if (rendered_model_index != NONE)
 		{
@@ -1124,7 +1124,7 @@ static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_r
 			s_rendered_model_info info;
 
 			rendered_model->header = *header;
-			rendered_model_info_build(
+			render_lod_build_rendered_model_info(
 				parameters->object_index,
 				header->level_of_detail,
 				header->model_alpha,
@@ -1136,12 +1136,12 @@ static bool render_lod_add_rendered_model(s_render_lod_header const *header, s_r
 
 			if (rasterizer_model_process(parameters, &info, TEST_FLAG(header->flags, _render_lod_model_shadow_carmack_reverse_bit), &rendered_model->rasterizer_model))
 			{
-				rendered_model_storage_set(rendered_model_index, parameters->rendered_model_storage);
+				render_lod_assign_rendered_model_index_to_storage(rendered_model_index, parameters->rendered_model_storage);
 				rendered_model->debug_object_index = parameters->object_index;
 			}
 			else
 			{
-				rendered_model_delete(rendered_model_index);
+				render_lod_delete_rendered_model(rendered_model_index);
 				rendered_model_index = NONE;
 			}
 		}

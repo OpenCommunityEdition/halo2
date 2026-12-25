@@ -77,38 +77,38 @@ enum
 
 /* ---------- prototypes */
 
-static void environment_bump_begin(void);
+static void environment_bump_begin_pass(void);
 static bool environment_bump_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_bump_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
-static bool environment_get_shader_indices(long material_index, long *shader_index, long *shader_index_new);
-static void environment_bump_end_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static bool environment_bump_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static bool get_the_fucking_shader(long material_index, long *shader_index, long *shader_index_new);
+static void environment_bump_end_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
 static void environment_bump_end_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static void environment_bump_end(void);
-static void environment_draw_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long index_count, word const *indices, long shader_index);
-static void environment_texaccum_begin(void);
+static void environment_bump_end_pass(void);
+static void environment_draw_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long index_count, word const *indices, long shader_index);
+static void environment_texaccum_begin_pass(void);
 static bool environment_texaccum_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_texaccum_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
-static void environment_debug_view_begin(void);
+static bool environment_texaccum_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static void environment_debug_view_begin_pass(void);
 static bool environment_debug_view_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_debug_view_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
-static void environment_dpndnt_setup_begin(void);
+static bool environment_debug_view_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static void environment_dpndnt_setup_begin_pass(void);
 static bool environment_dpndnt_setup_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_dpndnt_setup_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
-static void environment_dpndnt_light_begin(void);
+static bool environment_dpndnt_setup_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static void environment_dpndnt_light_begin_pass(void);
 static bool environment_dpndnt_light_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_dpndnt_light_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
-static void environment_dpndnt_light_end(void);
-static void environment_env_dprs_begin(void);
+static bool environment_dpndnt_light_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static void environment_dpndnt_light_end_pass(void);
+static void environment_env_dprs_begin_pass(void);
 static bool environment_env_dprs_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_env_dprs_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
-static void environment_emissive_begin(void);
+static bool environment_env_dprs_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static void environment_emissive_begin_pass(void);
 static bool environment_emissive_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_emissive_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
-static void environment_fog_begin(void);
+static bool environment_emissive_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static void environment_fog_begin_pass(void);
 static bool environment_fog_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static void environment_dof_prepare_begin(void);
+static void environment_dof_prepare_begin_pass(void);
 static bool environment_dof_prepare_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data);
-static bool environment_transparent_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
+static bool environment_transparent_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part);
 
 /* ---------- code */
 
@@ -703,10 +703,10 @@ void environment_lightmaps_end_pass(void)
 
 void rasterizer_xbox_stencilshadow_draw_environment_bump(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_bump_begin, environment_bump_begin_cluster, environment_bump_begin_part, environment_draw_strip, environment_bump_end_part, environment_bump_end_cluster, environment_bump_end);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_bump_begin_pass, environment_bump_begin_cluster, environment_bump_begin_material, environment_draw_material, environment_bump_end_material, environment_bump_end_cluster, environment_bump_end_pass);
 }
 
-static void environment_bump_begin(void)
+static void environment_bump_begin_pass(void)
 {
 	rasterizer_set_target(_rasterizer_target_bump_accumulate, 0, true);
 }
@@ -718,7 +718,7 @@ static bool environment_bump_begin_cluster(structure_cluster const *cluster, str
 	return true;
 }
 
-static bool environment_bump_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_bump_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	bool draw = false;
 	long shader_index;
@@ -726,7 +726,7 @@ static bool environment_bump_begin_part(structure_cluster const *cluster, struct
 
 	if (!geometry_part_type_is_shadow_only(part->type)
 		&& geometry_part_type_is_opaque(part->type)
-		&& environment_get_shader_indices(part->material_index, &shader_index, &shader_index_new))
+		&& get_the_fucking_shader(part->material_index, &shader_index, &shader_index_new))
 	{
 		if (rasterizer_shader_draw_geometry(shader_index_new, 0, false, 0, 0, NULL, NULL, 0))
 		{
@@ -886,7 +886,7 @@ static bool environment_bump_begin_part(structure_cluster const *cluster, struct
 }
 
 /* What the part is drawn with: a new shader, or an old one of the environment. */
-static bool environment_get_shader_indices(long material_index, long *shader_index, long *shader_index_new)
+static bool get_the_fucking_shader(long material_index, long *shader_index, long *shader_index_new)
 {
 	bool valid = true;
 	structure_bsp const *structure = global_structure_bsp_get();
@@ -920,7 +920,7 @@ static bool environment_get_shader_indices(long material_index, long *shader_ind
 	return valid;
 }
 
-static void environment_bump_end_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static void environment_bump_end_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	rasterizer_submit_texture_stage_state(0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
 	rasterizer_submit_texture_stage_state(0, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
@@ -931,21 +931,21 @@ static void environment_bump_end_cluster(structure_cluster const *cluster, struc
 {
 }
 
-static void environment_bump_end(void)
+static void environment_bump_end_pass(void)
 {
 }
 
-static void environment_draw_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long index_count, word const *indices, long shader_index)
+static void environment_draw_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long index_count, word const *indices, long shader_index)
 {
 	rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, indices, index_count, shader_index);
 }
 
 void rasterizer_xbox_stencilshadow_draw_environment_texaccum(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_texaccum_begin, environment_texaccum_begin_cluster, environment_texaccum_begin_part, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_texaccum_begin_pass, environment_texaccum_begin_cluster, environment_texaccum_begin_material, environment_draw_material, NULL, NULL, NULL);
 }
 
-static void environment_texaccum_begin(void)
+static void environment_texaccum_begin_pass(void)
 {
 	global_d3d_device->SetVertexData4f(10, 1.0f, 1.0f, 1.0f, 0.0f);
 }
@@ -957,7 +957,7 @@ static bool environment_texaccum_begin_cluster(structure_cluster const *cluster,
 	return true;
 }
 
-static bool environment_texaccum_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_texaccum_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	bool draw = false;
 	long shader_index;
@@ -965,7 +965,7 @@ static bool environment_texaccum_begin_part(structure_cluster const *cluster, st
 
 	if (!geometry_part_type_is_shadow_only(part->type)
 		&& geometry_part_type_is_opaque(part->type)
-		&& environment_get_shader_indices(part->material_index, &shader_index, &shader_index_new))
+		&& get_the_fucking_shader(part->material_index, &shader_index, &shader_index_new))
 	{
 		if (rasterizer_shader_draw_geometry(shader_index_new, 1, false, 0, 0, NULL, NULL, 0))
 		{
@@ -1046,10 +1046,10 @@ static bool environment_texaccum_begin_part(structure_cluster const *cluster, st
 
 void rasterizer_xbox_stencilshadow_draw_environment_debug_view(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_debug_view_begin, environment_debug_view_begin_cluster, environment_debug_view_begin_part, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_debug_view_begin_pass, environment_debug_view_begin_cluster, environment_debug_view_begin_material, environment_draw_material, NULL, NULL, NULL);
 }
 
-static void environment_debug_view_begin(void)
+static void environment_debug_view_begin_pass(void)
 {
 }
 
@@ -1072,7 +1072,7 @@ static bool environment_debug_view_begin_cluster(structure_cluster const *cluste
 	return true;
 }
 
-static bool environment_debug_view_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_debug_view_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	bool draw = false;
 
@@ -1081,7 +1081,7 @@ static bool environment_debug_view_begin_part(structure_cluster const *cluster, 
 		long shader_index;
 		long shader_index_new;
 
-		if (environment_get_shader_indices(part->material_index, &shader_index, &shader_index_new)
+		if (get_the_fucking_shader(part->material_index, &shader_index, &shader_index_new)
 			&& geometry_part_type_is_opaque(part->type))
 		{
 			structure_bsp const *structure = global_structure_bsp_get();
@@ -1111,10 +1111,10 @@ static bool environment_debug_view_begin_part(structure_cluster const *cluster, 
 
 void rasterizer_xbox_stencilshadow_draw_environment_dpndnt_setup(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_dpndnt_setup_begin, environment_dpndnt_setup_begin_cluster, environment_dpndnt_setup_begin_part, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_dpndnt_setup_begin_pass, environment_dpndnt_setup_begin_cluster, environment_dpndnt_setup_begin_material, environment_draw_material, NULL, NULL, NULL);
 }
 
-static void environment_dpndnt_setup_begin(void)
+static void environment_dpndnt_setup_begin_pass(void)
 {
 }
 
@@ -1123,14 +1123,14 @@ static bool environment_dpndnt_setup_begin_cluster(structure_cluster const *clus
 	return true;
 }
 
-static bool environment_dpndnt_setup_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_dpndnt_setup_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	long shader_index;
 	long shader_index_new;
 
 	if (!geometry_part_type_is_shadow_only(part->type)
 		&& geometry_part_type_is_opaque(part->type)
-		&& environment_get_shader_indices(part->material_index, &shader_index, &shader_index_new))
+		&& get_the_fucking_shader(part->material_index, &shader_index, &shader_index_new))
 	{
 		if (rasterizer_shader_draw_geometry(shader_index_new, 1, true, 0, 0, NULL, NULL, 0))
 		{
@@ -1149,11 +1149,11 @@ void rasterizer_xbox_stencilshadow_draw_environment_dpndnt_light(void)
 {
 	if (rasterizer_get_light_type() == _light_type_spherical)
 	{
-		render_structure(global_rasterizer_state.environment_scene_type, environment_dpndnt_light_begin, environment_dpndnt_light_begin_cluster, environment_dpndnt_light_begin_part, environment_draw_strip, NULL, NULL, environment_dpndnt_light_end);
+		render_structure(global_rasterizer_state.environment_scene_type, environment_dpndnt_light_begin_pass, environment_dpndnt_light_begin_cluster, environment_dpndnt_light_begin_material, environment_draw_material, NULL, NULL, environment_dpndnt_light_end_pass);
 	}
 }
 
-static void environment_dpndnt_light_begin(void)
+static void environment_dpndnt_light_begin_pass(void)
 {
 	environment_dpndnt_light_shader();
 }
@@ -1163,7 +1163,7 @@ static bool environment_dpndnt_light_begin_cluster(structure_cluster const *clus
 	return true;
 }
 
-static bool environment_dpndnt_light_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_dpndnt_light_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	bool draw = false;
 	long shader_index;
@@ -1171,7 +1171,7 @@ static bool environment_dpndnt_light_begin_part(structure_cluster const *cluster
 
 	if (!geometry_part_type_is_shadow_only(part->type)
 		&& geometry_part_type_is_opaque(part->type)
-		&& environment_get_shader_indices(part->material_index, &shader_index, &shader_index_new))
+		&& get_the_fucking_shader(part->material_index, &shader_index, &shader_index_new))
 	{
 		if (rasterizer_shader_draw_geometry(shader_index_new, 0, true, 0, 0, NULL, NULL, 0))
 		{
@@ -1231,17 +1231,17 @@ static bool environment_dpndnt_light_begin_part(structure_cluster const *cluster
 	return draw;
 }
 
-static void environment_dpndnt_light_end(void)
+static void environment_dpndnt_light_end_pass(void)
 {
 	rasterizer_submit_texture_stage_state(1, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
 }
 
 void rasterizer_xbox_stencilshadow_draw_environment_env_dprs(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_env_dprs_begin, environment_env_dprs_begin_cluster, environment_env_dprs_begin_part, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_env_dprs_begin_pass, environment_env_dprs_begin_cluster, environment_env_dprs_begin_material, environment_draw_material, NULL, NULL, NULL);
 }
 
-static void environment_env_dprs_begin(void)
+static void environment_env_dprs_begin_pass(void)
 {
 }
 
@@ -1250,7 +1250,7 @@ static bool environment_env_dprs_begin_cluster(structure_cluster const *cluster,
 	return true;
 }
 
-static bool environment_env_dprs_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_env_dprs_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	bool draw = false;
 	long shader_index;
@@ -1258,7 +1258,7 @@ static bool environment_env_dprs_begin_part(structure_cluster const *cluster, st
 
 	if (!geometry_part_type_is_shadow_only(part->type)
 		&& geometry_part_type_is_opaque(part->type)
-		&& environment_get_shader_indices(part->material_index, &shader_index, &shader_index_new))
+		&& get_the_fucking_shader(part->material_index, &shader_index, &shader_index_new))
 	{
 		if (rasterizer_shader_draw_geometry(shader_index_new, 2, false, 0, 0, NULL, NULL, 0))
 		{
@@ -1344,10 +1344,10 @@ static bool environment_env_dprs_begin_part(structure_cluster const *cluster, st
 
 void rasterizer_xbox_stencilshadow_draw_environment_emissive(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_emissive_begin, environment_emissive_begin_cluster, environment_emissive_begin_part, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_emissive_begin_pass, environment_emissive_begin_cluster, environment_emissive_begin_material, environment_draw_material, NULL, NULL, NULL);
 }
 
-static void environment_emissive_begin(void)
+static void environment_emissive_begin_pass(void)
 {
 }
 
@@ -1356,7 +1356,7 @@ static bool environment_emissive_begin_cluster(structure_cluster const *cluster,
 	return true;
 }
 
-static bool environment_emissive_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_emissive_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	bool draw = false;
 	long shader_index;
@@ -1364,7 +1364,7 @@ static bool environment_emissive_begin_part(structure_cluster const *cluster, st
 
 	if (!geometry_part_type_is_shadow_only(part->type)
 		&& geometry_part_type_is_opaque(part->type)
-		&& environment_get_shader_indices(part->material_index, &shader_index, &shader_index_new))
+		&& get_the_fucking_shader(part->material_index, &shader_index, &shader_index_new))
 	{
 		if (rasterizer_shader_draw_geometry(shader_index_new, 3, false, 0, 0, NULL, NULL, 0))
 		{
@@ -1494,10 +1494,10 @@ static bool environment_emissive_begin_part(structure_cluster const *cluster, st
 
 void rasterizer_xbox_stencilshadow_draw_environment_fog(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_fog_begin, environment_fog_begin_cluster, NULL, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_fog_begin_pass, environment_fog_begin_cluster, NULL, environment_draw_material, NULL, NULL, NULL);
 }
 
-static void environment_fog_begin(void)
+static void environment_fog_begin_pass(void)
 {
 	real distance;
 	real atmospheric_density;
@@ -1572,15 +1572,15 @@ static bool environment_fog_begin_cluster(structure_cluster const *cluster, stru
 
 void rasterizer_xbox_stencilshadow_draw_environment_lightmaps(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_lightmaps_begin_pass, environment_lightmaps_begin_cluster, NULL, environment_draw_strip, NULL, NULL, environment_lightmaps_end_pass);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_lightmaps_begin_pass, environment_lightmaps_begin_cluster, NULL, environment_draw_material, NULL, NULL, environment_lightmaps_end_pass);
 }
 
 void rasterizer_xbox_stencilshadow_draw_environment_dof_prepare(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, environment_dof_prepare_begin, environment_dof_prepare_begin_cluster, NULL, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, environment_dof_prepare_begin_pass, environment_dof_prepare_begin_cluster, NULL, environment_draw_material, NULL, NULL, NULL);
 }
 
-static void environment_dof_prepare_begin(void)
+static void environment_dof_prepare_begin_pass(void)
 {
 	rasterizer_set_target((short)global_rasterizer_state.rasterizer_target, 0, true);
 
@@ -1608,10 +1608,10 @@ static bool environment_dof_prepare_begin_cluster(structure_cluster const *clust
 
 void rasterizer_xbox_stencilshadow_draw_environment_transparent(void)
 {
-	render_structure(global_rasterizer_state.environment_scene_type, NULL, NULL, environment_transparent_begin_part, environment_draw_strip, NULL, NULL, NULL);
+	render_structure(global_rasterizer_state.environment_scene_type, NULL, NULL, environment_transparent_begin_material, environment_draw_material, NULL, NULL, NULL);
 }
 
-static bool environment_transparent_begin_part(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
+static bool environment_transparent_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part)
 {
 	bool draw = false;
 	structure_bsp const *structure = global_structure_bsp_get();

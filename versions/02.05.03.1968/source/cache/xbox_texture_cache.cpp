@@ -117,7 +117,7 @@ static void texture_cache_load_low_detail_textures(cache_file_header const *head
 static void texture_cache_purge_low_detail_textures(void);
 static void texture_cache_block_begin(long tag_index);
 static void texture_cache_block_end(long tag_index);
-static void texture_cache_verify_texture(bitmap_data *bitmap, e_texture_size texture_size);
+static void texture_cache_postprocess_texture(bitmap_data *bitmap, e_texture_size texture_size);
 static D3DBaseTexture *bitmap_get_low_detail_format(bitmap_data *bitmap);
 static void texture_cache_initialize_low_detail_hardware_format(bitmap_data *bitmap);
 static void texture_cache_report_stab(bitmap_data *bitmap);
@@ -125,11 +125,11 @@ static e_texture_size compute_ideal_texture_size(bitmap_data *bitmap, real lod);
 static unsigned char texture_cache_usage_block_proc(long block_index);
 static bool texture_cache_locked_block_proc(long block_index);
 static void texture_cache_delete_block_proc(long block_index);
-static char const *texture_cache_get_texture_cache_packet_name(char *buffer, long block_index);
+static char const *texture_cache_name_block_proc(char *buffer, long block_index);
 static bool texture_cache_start_loading_bitmap(bitmap_data *bitmap, e_texture_size texture_size, bool block);
 static void texture_cache_initialize_hardware_format(bitmap_data *bitmap, e_texture_size texture_size, D3DBaseTexture *texture);
-static long texture_get_pixels_size(texture_datum const *texture);
-static bool texture_compare_proc(long block_index0, long block_index1, void const *unused);
+static long texture_get_size(texture_datum *texture);
+static bool compare_textures(long block_index0, long block_index1, void const *unused);
 
 /* ---------- globals */
 
@@ -342,7 +342,7 @@ D3DBaseTexture *get_specified_texture(bitmap_data *bitmap, e_texture_size textur
 
 			if (async_test_completion_flag(&texture->available))
 			{
-				texture_cache_verify_texture(bitmap, texture_size);
+				texture_cache_postprocess_texture(bitmap, texture_size);
 				result = &texture->hardware_format;
 			}
 		}
@@ -371,7 +371,7 @@ static void texture_cache_block_end(long tag_index)
 	}
 }
 
-static void texture_cache_verify_texture(bitmap_data *bitmap, e_texture_size texture_size)
+static void texture_cache_postprocess_texture(bitmap_data *bitmap, e_texture_size texture_size)
 {
 }
 
@@ -554,7 +554,7 @@ static void texture_cache_report_stab(bitmap_data *bitmap)
 		error(_error_silent, "TEXTURE CACHE BLOWN!!!!");
 		terminal_printf(global_real_argb_purple, "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
 
-		lruv_debug_to_file("d:\\texture_stabbed.txt", name, bitmap->pixels_size[_texture_size_standard], xbox_texture_cache_globals.standard_cache, scenario_debug_to_file, texture_cache_get_texture_cache_packet_name);
+		lruv_debug_to_file("d:\\texture_stabbed.txt", name, bitmap->pixels_size[_texture_size_standard], xbox_texture_cache_globals.standard_cache, scenario_debug_to_file, texture_cache_name_block_proc);
 		last_warning_milliseconds = system_milliseconds();
 	}
 }
@@ -654,7 +654,7 @@ static void texture_cache_delete_block_proc(long block_index)
 	datum_delete(xbox_texture_cache_globals.textures, block_index);
 }
 
-static char const *texture_cache_get_texture_cache_packet_name(char *buffer, long block_index)
+static char const *texture_cache_name_block_proc(char *buffer, long block_index)
 {
 	texture_datum *texture = texture_get(block_index);
 
@@ -936,7 +936,7 @@ void texture_cache_debug_render(void)
 			}
 		}
 
-		qsort_4byte(block_indices, texture_count, texture_compare_proc, NULL);
+		qsort_4byte(block_indices, texture_count, compare_textures, NULL);
 
 		{
 			long count_per_page = k_texture_cache_list_lines_per_page;
@@ -974,7 +974,7 @@ void texture_cache_debug_render(void)
 				sprintf(
 					line_string,
 					"|t%d |tm%d %s%s  %s",
-					texture_get_pixels_size(texture),
+					texture_get_size(texture),
 					texture_size_get_mipmap_offset(texture->texture_size),
 					age_text,
 					tag_name_strip_path(tag_get_name(texture->texture_bitmap->tag_index)),
@@ -993,7 +993,7 @@ void texture_cache_debug_render(void)
 	}
 }
 
-static long texture_get_pixels_size(texture_datum const *texture)
+static long texture_get_size(texture_datum *texture)
 {
 	long size = 0;
 	bitmap_data const *bitmap = texture->texture_bitmap;
@@ -1006,10 +1006,10 @@ static long texture_get_pixels_size(texture_datum const *texture)
 	return size;
 }
 
-static bool texture_compare_proc(long block_index0, long block_index1, void const *unused)
+static bool compare_textures(long block_index0, long block_index1, void const *unused)
 {
-	texture_datum const *texture0 = texture_get(block_index0);
-	texture_datum const *texture1 = texture_get(block_index1);
+	texture_datum *texture0 = texture_get(block_index0);
+	texture_datum *texture1 = texture_get(block_index1);
 	bool young0 = lruv_block_get_age(xbox_texture_cache_globals.standard_cache, block_index0) < k_texture_cache_locked_age;
 	bool young1 = lruv_block_get_age(xbox_texture_cache_globals.standard_cache, block_index1) < k_texture_cache_locked_age;
 	bool result;
@@ -1024,7 +1024,7 @@ static bool texture_compare_proc(long block_index0, long block_index1, void cons
 	}
 	else
 	{
-		result = texture_get_pixels_size(texture0) < texture_get_pixels_size(texture1);
+		result = texture_get_size(texture0) < texture_get_size(texture1);
 	}
 
 	return result;

@@ -88,7 +88,7 @@ struct cached_map_file
 /* ---------- prototypes */
 
 static void cache_requests_flush(void);
-static void cache_files_delete_if_language_has_changed(void);
+static void cache_files_zap_if_language_has_changed(void);
 static void cached_map_files_delete(short map_file_index);
 static void cached_map_files_open_all(void);
 static bool cache_file_read_header_from_dvd(char const *name, cache_file_header *header);
@@ -100,7 +100,7 @@ static void cached_map_file_invalidate(short map_file_index);
 static file_handle cached_map_file_get_handle(short map_file_index);
 static unsigned long cached_map_file_get_size(short map_file_index);
 static void cached_map_file_get_path(short map_file_index, char *path);
-static bool map_name_matches_path(char const *map_name, char const *path);
+static bool scenario_name_matches_cache_file_path(char const *map_name, char const *path);
 
 /* ---------- globals */
 
@@ -142,7 +142,7 @@ void cache_files_initialize(void)
 	cache_file_globals.copying_to_map_file_index = NONE;
 	cache_file_globals.copy_is_blocking = false;
 
-	cache_files_delete_if_language_has_changed();
+	cache_files_zap_if_language_has_changed();
 	cached_map_files_open_all();
 
 	system_debug_memory("after cached_map_files_open_all()");
@@ -272,7 +272,7 @@ static void cache_requests_flush(void)
 	}
 }
 
-static void cache_files_delete_if_language_has_changed(void)
+static void cache_files_zap_if_language_has_changed(void)
 {
 	global_preferences *preferences = global_preferences_get();
 	long current_language = XGetLanguage();
@@ -466,7 +466,7 @@ cache_file_status cache_files_get_file_status(char const *map_name)
 	}
 	else if (cache_file_globals.copy_state != _cache_copy_state_idle
 		&& ((cache_file_globals.copying_to_map_file_index != NONE && strcmp(cache_file_globals.copy_file_header.name, stripped_map_name) == 0)
-			|| map_name_matches_path(stripped_map_name, cache_file_globals.copying_map_file_path)))
+			|| scenario_name_matches_cache_file_path(stripped_map_name, cache_file_globals.copying_map_file_path)))
 	{
 		if (cache_file_globals.copy_state == _cache_copy_state_failed || cache_file_globals.copy_state == _cache_copy_state_halted)
 		{
@@ -882,7 +882,7 @@ long cache_file_round_up_read_size(long size)
 	return rounded_size;
 }
 
-static bool map_name_matches_path(char const *map_name, char const *path)
+static bool scenario_name_matches_cache_file_path(char const *map_name, char const *path)
 {
 	bool result = false;
 	char const *stripped_path = tag_name_strip_path(path);

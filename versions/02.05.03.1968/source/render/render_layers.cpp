@@ -50,7 +50,7 @@ static void render_layer_utility(bool begin);
 static void clip_d3d_rect_to_screen(D3DRECT *rect);
 static void render_layer_bumpaccum(bool begin);
 static void render_layer_texaccum(bool begin);
-static void render_layer_lightmap_indirect(bool begin);
+static void render_layer_lightmap(bool begin);
 static void render_layer_self_illumination(bool begin);
 static void render_layer_lightmap_diffuse(bool begin);
 static void render_layer_environment_map(bool begin);
@@ -63,10 +63,10 @@ static void render_layer_transparent(bool begin);
 static void render_layer_fog(bool begin);
 static void render_layer_error_report(bool begin);
 static void render_layer_debug_view(bool begin);
-static bool render_layer_lightmap_shadow_darkening_begin(void *data);
-static bool render_layer_lightmap_shadow_darkening_vertex(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
-static bool render_layer_bumpaccum_display_begin(void *data);
-static bool render_layer_bumpaccum_display_vertex(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static bool render_layer_lightmap_diffuse_setup(void *data);
+static bool render_layer_lightmap_diffuse_get_register(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static bool rasterizer_stencilshadow_bumpmaps_setup(void *data);
+static bool rasterizer_stencilshadow_bumpmaps_get_register(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
 
 #endif // _XBOX
 
@@ -236,7 +236,7 @@ void render_layer_begin(long layer)
 			render_layer_texaccum(true);
 			break;
 		case _render_layer_lightmap_indirect:
-			render_layer_lightmap_indirect(true);
+			render_layer_lightmap(true);
 			break;
 		case _render_layer_lightmap_shadow:
 			render_layer_stencil_shadow(true);
@@ -368,7 +368,7 @@ static void render_layer_texaccum(bool begin)
 	}
 }
 
-static void render_layer_lightmap_indirect(bool begin)
+static void render_layer_lightmap(bool begin)
 {
 	if (begin)
 	{
@@ -409,11 +409,11 @@ static void render_layer_lightmap_diffuse(bool begin)
 
 		global_rasterizer_state.pass_index = g_render_layer_globals.current_render_layer;
 		set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
-		rasterizer_draw_fullscreen_quad(&bounds, render_layer_lightmap_shadow_darkening_begin, render_layer_lightmap_shadow_darkening_vertex, NULL, NULL);
+		rasterizer_draw_fullscreen_quad(&bounds, render_layer_lightmap_diffuse_setup, render_layer_lightmap_diffuse_get_register, NULL, NULL);
 
 		for (long index = 0; index < rasterizer_debug_options.busywork; index++)
 		{
-			rasterizer_draw_fullscreen_quad(&bounds, render_layer_lightmap_shadow_darkening_begin, render_layer_lightmap_shadow_darkening_vertex, NULL, NULL);
+			rasterizer_draw_fullscreen_quad(&bounds, render_layer_lightmap_diffuse_setup, render_layer_lightmap_diffuse_get_register, NULL, NULL);
 		}
 
 		global_rasterizer_state.pass_index = g_render_layer_globals.current_render_layer;
@@ -425,7 +425,7 @@ static void render_layer_lightmap_diffuse(bool begin)
 	}
 }
 
-static bool render_layer_lightmap_shadow_darkening_begin(void *data)
+static bool render_layer_lightmap_diffuse_setup(void *data)
 {
 	long darkening = (1.0f - stencilshadow_control.lightmap_shadow_darkening) * 255.0f;
 
@@ -459,7 +459,7 @@ static bool render_layer_lightmap_shadow_darkening_begin(void *data)
 	return true;
 }
 
-static bool render_layer_lightmap_shadow_darkening_vertex(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool render_layer_lightmap_diffuse_get_register(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	switch (stream_index)
 	{
@@ -753,7 +753,7 @@ void render_layer_end(void)
 			real_rectangle2d bounds;
 
 			set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
-			rasterizer_draw_fullscreen_quad(&bounds, render_layer_bumpaccum_display_begin, render_layer_bumpaccum_display_vertex, NULL, NULL);
+			rasterizer_draw_fullscreen_quad(&bounds, rasterizer_stencilshadow_bumpmaps_setup, rasterizer_stencilshadow_bumpmaps_get_register, NULL, NULL);
 		}
 		break;
 	}
@@ -776,7 +776,7 @@ void render_layer_end(void)
 		render_layer_texaccum(false);
 		break;
 	case _render_layer_lightmap_indirect:
-		render_layer_lightmap_indirect(false);
+		render_layer_lightmap(false);
 		break;
 	case _render_layer_lightmap_shadow:
 		render_layer_stencil_shadow(false);
@@ -832,7 +832,7 @@ void render_layer_end(void)
 	g_render_layer_globals.current_render_layer = _render_layer_none;
 }
 
-static bool render_layer_bumpaccum_display_begin(void *data)
+static bool rasterizer_stencilshadow_bumpmaps_setup(void *data)
 {
 	rasterizer_set_target(global_rasterizer_state.rasterizer_target, 0, true);
 	rasterizer_set_target_as_texture(0, _rasterizer_target_bump_accumulate, 0);
@@ -855,7 +855,7 @@ static bool render_layer_bumpaccum_display_begin(void *data)
 	return true;
 }
 
-static bool render_layer_bumpaccum_display_vertex(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool rasterizer_stencilshadow_bumpmaps_get_register(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	switch (stream_index)
 	{

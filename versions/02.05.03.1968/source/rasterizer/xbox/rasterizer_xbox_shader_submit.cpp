@@ -970,7 +970,7 @@ void rasterizer_shader_submit_set_to_default_state(void)
 }
 
 /* Which vertex streams a layer needs. */
-static unsigned long shader_get_vertex_streams(long layer_index, long lighting_model, long lightmap_type)
+static unsigned long rasterizer_shader_get_stream_flags(long layer_index, long lighting_model, long lightmap_type)
 {
 	unsigned long flags = NONE;
 
@@ -1069,7 +1069,7 @@ static unsigned long shader_get_vertex_streams(long layer_index, long lighting_m
 	return flags;
 }
 
-static long shader_get_vertex_shader_index(long layer_index, long lighting_model, long lightmap_type, long geometry_classification, long maximum_nodes_per_vertex)
+static long rasterizer_shader_get_vertex_shader_index(long layer_index, long lighting_model, long lightmap_type, long geometry_classification, long maximum_nodes_per_vertex)
 {
 	long result = NONE;
 	unsigned long debug_marker = 0;
@@ -1313,8 +1313,8 @@ void rasterizer_shader_program_frontend(long layer_index, long lighting_model, l
 
 	match_assert(THIS_FILE, 1305, layer_index!=_render_layer_none);
 
-	unsigned long flags = shader_get_vertex_streams(layer_index, lighting_model, lightmap_type);
-	long vertex_shader_index = shader_get_vertex_shader_index(layer_index, lighting_model, lightmap_type, section_info->geometry_classification, (byte)section_info->opaque_maximum_nodes_per_vertex);
+	unsigned long flags = rasterizer_shader_get_stream_flags(layer_index, lighting_model, lightmap_type);
+	long vertex_shader_index = rasterizer_shader_get_vertex_shader_index(layer_index, lighting_model, lightmap_type, section_info->geometry_classification, (byte)section_info->opaque_maximum_nodes_per_vertex);
 
 	if (vertex_shader_index != NONE)
 	{

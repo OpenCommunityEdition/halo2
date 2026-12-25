@@ -21,6 +21,11 @@ enum
 
 #define COMPRESSION_TOOLS_H "..\\..\\source\\animations\\codecs\\compression_tools.h"
 
+/* ---------- forward declarations */
+
+class c_model_animation;
+class c_model_animation_graph;
+
 /* ---------- types */
 
 struct s_fullframe_codec_header :
@@ -56,6 +61,39 @@ public:
 
 	t_type base_class;
 };
+
+#ifdef TAG_BUILD
+/* the orientations of all nodes, for each frame */
+struct s_compression_frame_set
+{
+	real_orientation **frames;
+};
+
+struct s_compression_workspace
+{
+	s_compression_frame_set local; /* as they are after decompression, as far as the nodes are compressed already */
+	s_compression_frame_set world;
+	s_compression_frame_set reference_local;
+	s_compression_frame_set reference_world;
+	real_orientation *node_orientations; /* for each frame, of the node that is compressed */
+	real *tolerances; /* for each frame; squared distances */
+};
+#endif
+
+/* ---------- prototypes */
+
+#ifdef TAG_BUILD
+void compute_world_orientations(c_model_animation_graph const *graph, long node_index, real_orientation const *local, real_orientation *world);
+void make_rotations_continuous(c_model_animation_graph const *graph, c_model_animation const *animation, long node_index, s_compression_frame_set *compression_frame_set);
+s_compression_workspace *new_compression_workspace(c_model_animation_graph const *graph, c_model_animation const *animation);
+void delete_compression_workspace(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace);
+real compute_node_error_squared(c_model_animation_graph const *graph, long node_index, real_orientation const *orientation, real_orientation const *reference);
+real compute_chain_error_squared(c_model_animation_graph const *graph, long node_index, real_orientation const *world, real_orientation const *reference);
+bool interpolated_frames_within_tolerance(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b);
+real compute_average_point_motion(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace const *workspace, long node_index, real_point3d const *test_point);
+real compute_average_node_motion(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace const *workspace, long node_index);
+void prepare_node_for_compression(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, real tolerance_scale, unsigned long correction_flags);
+#endif
 
 /* ---------- inline code */
 

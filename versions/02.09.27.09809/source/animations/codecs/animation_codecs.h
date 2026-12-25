@@ -76,6 +76,10 @@ void codec_system_decompress_subframe_scale_component(s_animation_codec_header c
 void codec_system_decompress_scale_component(s_animation_codec_header const *compression_header, unsigned long node_index, unsigned long frame_index_a, unsigned long frame_index_b, real weight_a, real weight_b, real_orientation *output);
 c_codec_description const *get_codec_description(long type);
 
+#ifdef TAG_BUILD
+bool compress_animation(long graph_index, c_model_animation *animation, long compression_setting);
+#endif
+
 /* ---------- globals */
 
 extern c_codec_description g_codec_descriptions[k_total_animation_codecs];

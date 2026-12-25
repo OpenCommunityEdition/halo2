@@ -43,74 +43,9 @@ struct s_target_file_entry
 
 struct s_target_file_copy
 {
-	s_target_file_copy()
-	{
-		remote_path[0] = 0;
-	}
-
 	char local_path[256];
-	char remote_path[256];
+	c_static_string<256> remote_path;
 	bool only_if_modified;
-};
-
-/* Keeps on this computer what is written for the target, until all of it is copied at once. */
-class c_cached_sync_target : public c_sync_target
-{
-public:
-	c_cached_sync_target(c_sync_target *target, s_file_reference const *temp_directory, char const *cache_file_name, unsigned long flags);
-
-	virtual bool copy_file_to(char const *local_path, char const *remote_path, bool only_if_modified);
-	virtual bool copy_file_from(char const *remote_path, char const *local_path);
-	virtual bool copy_directory_to(char const *local_path, char const *remote_path, bool recursive, bool only_if_modified);
-	virtual bool delete_file(char const *remote_path);
-	virtual bool rename_file(char const *old_remote_path, char const *new_remote_path);
-	virtual bool file_exists(char const *remote_path);
-	virtual bool create_file(char const *remote_path, unsigned long size, bool overwrite, bool always_set_size);
-	virtual bool write_file(char const *remote_path, unsigned long offset, void const *buffer, unsigned long size);
-	virtual bool read_file(char const *remote_path, unsigned long offset, void *buffer, unsigned long size, unsigned long *out_size_read);
-
-	bool commit();
-	void delete_temporary_files();
-
-private:
-	c_sync_target *m_target;
-	c_static_string<256> m_cache_file_name;
-	s_file_reference m_temp_file;
-	c_file_persist_stream m_temp_stream;
-	unsigned long m_max_temp_file_entry_size;
-	array_template<s_target_file_entry> m_file_entries;
-	array_template<s_target_file_copy> m_file_copies;
-	bool m_direct;
-};
-
-/* The index and the tag file cache of one target. */
-class c_tag_file_synchronizer
-{
-public:
-	c_tag_file_synchronizer(char const *target_name);
-	~c_tag_file_synchronizer();
-
-	bool load(c_sync_target *target, c_persist_stream *persist_stream, unsigned long flags);
-	bool check_target_index(c_sync_target *target);
-	bool build_new_index(sync_file_index_builder *index_builder);
-	bool prepare(c_sync_target *target, unsigned long flags, long *out_total_copy_count, bool *out_differences);
-	bool copy_tags(c_sync_target *target, c_cached_sync_target *cached_target, unsigned long flags, long total_copy_count, bool *out_differences);
-	bool save_old_index(c_persist_stream *persist_stream) const;
-	bool save_new_index(c_persist_stream *persist_stream) const;
-
-	bool has_old_index() const;
-	char const *get_target_name() const;
-
-private:
-	bool precache_tag(tag_file_index_file *file, c_sync_target *target, char const *local_path, char const *remote_path);
-	bool copy_tag(tag_file_index_file *file, c_sync_target *target, char const *local_path, char const *remote_path);
-
-	char const *m_target_name;
-	s_tag_file_system_header m_header;
-	c_tag_file_cache_builder *m_cache_builder;
-	array_template<unsigned long> m_dirty_group_tags;
-	void *m_old_index;
-	void *m_new_index;
 };
 
 /* ---------- prototypes */
@@ -124,6 +59,199 @@ bool tag_file_system_save(c_persist_stream *persist_stream, void const *tag_file
 static char const *g_tag_cache_file_name = "maps\\tag_cache.map";
 
 /* ---------- code */
+
+/* Keeps on this computer what is written for the target, until all of it is copied at once. */
+class c_cached_sync_target : public c_sync_target
+{
+public:
+	c_cached_sync_target(c_sync_target *target, s_file_reference const *temp_directory, char const *cache_file_name, unsigned long flags) :
+		m_target(target),
+		m_cache_file_name(cache_file_name),
+		m_temp_stream(temp_directory, "hugh_jass_temp_file.splat", FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | 0x60),
+		m_max_temp_file_entry_size(0),
+		m_direct(TEST_BIT(flags, _tag_files_sync_custom_bit))
+	{
+		file_reference_create(&m_temp_file, NONE);
+		file_reference_copy(&m_temp_file, temp_directory);
+	}
+
+	virtual bool copy_file_from(char const *remote_path, char const *local_path)
+	{
+		return m_target->copy_file_from(remote_path, local_path);
+	}
+
+	virtual bool copy_directory_to(char const *local_path, char const *remote_path, bool recursive, bool only_if_modified)
+	{
+		match_vassert(THIS_FILE, 86, false, "cached target file system does not support directory copying");
+
+		return false;
+	}
+
+	virtual bool delete_file(char const *remote_path)
+	{
+		return m_target->delete_file(remote_path);
+	}
+
+	virtual bool rename_file(char const *old_remote_path, char const *new_remote_path)
+	{
+		return m_target->rename_file(old_remote_path, new_remote_path);
+	}
+
+	virtual bool file_exists(char const *remote_path)
+	{
+		return m_target->file_exists(remote_path);
+	}
+
+	virtual bool create_file(char const *remote_path, unsigned long size, bool overwrite, bool always_set_size)
+	{
+		return m_target->create_file(remote_path, size, overwrite, always_set_size);
+	}
+
+	virtual bool read_file(char const *remote_path, unsigned long offset, void *buffer, unsigned long size, unsigned long *out_size_read)
+	{
+		return m_target->read_file(remote_path, offset, buffer, size, out_size_read);
+	}
+
+	virtual bool write_file(char const *remote_path, unsigned long offset, void const *buffer, unsigned long size)
+	{
+		bool success = false;
+
+		if (!m_direct)
+		{
+			if (m_cache_file_name.is_equal(remote_path))
+			{
+				unsigned long temp_file_offset;
+
+				if (m_temp_stream.get_position(&temp_file_offset) && m_temp_stream.write(buffer, size))
+				{
+					s_target_file_entry *entry = m_file_entries.get_new_element();
+
+					entry->target_offset = offset;
+					entry->buffer_size = size;
+					entry->temp_file_offset = temp_file_offset;
+					m_max_temp_file_entry_size = MAX(m_max_temp_file_entry_size, size);
+					success = true;
+				}
+			}
+		}
+		else
+		{
+			success = m_target->write_file(remote_path, offset, buffer, size);
+		}
+
+		return success;
+	}
+	virtual bool copy_file_to(char const *local_path, char const *remote_path, bool only_if_modified)
+	{
+		bool success = false;
+
+		if (!m_direct)
+		{
+			s_file_reference source;
+			s_file_reference destination;
+
+			file_reference_create_from_path(&source, local_path, false);
+			file_reference_copy(&destination, &m_temp_file);
+			file_reference_set_name(&destination, tag_name_strip_path(local_path));
+			if (file_copy_to(&source, &destination, true))
+			{
+				s_target_file_copy *file_copy = m_file_copies.get_new_element();
+
+				file_reference_get_fullpath(&destination, file_copy->local_path);
+				file_copy->remote_path.set(remote_path);
+				file_copy->only_if_modified = only_if_modified;
+				success = true;
+			}
+		}
+		else
+		{
+			success = m_target->copy_file_to(local_path, remote_path, only_if_modified);
+		}
+
+		return success;
+	}
+	bool commit()
+	{
+		bool success = true;
+
+		if (m_file_entries.size() > 0)
+		{
+			progress_new("commiting cache data");
+
+			void *buffer = debug_malloc(m_max_temp_file_entry_size, false, THIS_FILE, 170, NULL, NULL, 0);
+			c_stop_watch stop_watch;
+			long entry_count = m_file_entries.size();
+
+			for (long entry_index = 0; entry_index < entry_count; entry_index++)
+			{
+				progress_update(entry_index, entry_count);
+
+				s_target_file_entry const *target_file_entry = m_file_entries.get_element(entry_index);
+
+				match_assert(THIS_FILE, 176, m_max_temp_file_entry_size>=target_file_entry->buffer_size);
+
+				if (!m_temp_stream.set_position(target_file_entry->temp_file_offset) ||
+					!m_temp_stream.read(buffer, target_file_entry->buffer_size) ||
+					!m_target->write_file(m_cache_file_name.get_string(), target_file_entry->target_offset, buffer, target_file_entry->buffer_size))
+				{
+					success = false;
+				}
+			}
+
+			debug_free(buffer, THIS_FILE, 190);
+			progress_done();
+		}
+
+		progress_new("copying cached tags");
+
+		long copy_count = m_file_copies.size();
+
+		for (long copy_index = 0; copy_index < copy_count; copy_index++)
+		{
+			progress_update(copy_index, copy_count);
+
+			s_target_file_copy const *file_copy = m_file_copies.get_element(copy_index);
+
+			success &= m_target->copy_file_to(file_copy->local_path, file_copy->remote_path.get_string(), file_copy->only_if_modified);
+		}
+
+		progress_done();
+
+		return success;
+	}
+
+	void delete_temporary_files()
+	{
+		printf("cleaning up temp files... ");
+
+		long copy_count = m_file_copies.size();
+
+		for (long copy_index = 0; copy_index < copy_count; copy_index++)
+		{
+			s_file_reference file;
+
+			s_target_file_copy const *file_copy = m_file_copies.get_element(copy_index);
+
+			file_reference_create_from_path(&file, file_copy->local_path, false);
+			file_delete(&file);
+		}
+
+		m_temp_stream.close();
+		file_delete(&m_temp_file);
+
+		printf("DONE\r\n");
+	}
+
+private:
+	c_sync_target *m_target;
+	c_static_string<256> m_cache_file_name;
+	s_file_reference m_temp_file;
+	c_file_persist_stream m_temp_stream;
+	unsigned long m_max_temp_file_entry_size;
+	array_template<s_target_file_entry> m_file_entries;
+	array_template<s_target_file_copy> m_file_copies;
+	bool m_direct;
+};
 
 bool sync_copy_files(
 	c_sync_target *target,
@@ -213,432 +341,282 @@ bool sync_copy_miscellaneous_files(
 	return success;
 }
 
-bool c_tag_file_synchronizer::build_new_index(
-	sync_file_index_builder *index_builder)
+/* The index and the tag file cache of one target. */
+class c_tag_file_synchronizer
 {
-	m_new_index = index_builder ? tag_file_index_build_custom(m_old_index, m_target_name, (s_tag_file_index_builder *)index_builder, true) : tag_file_index_build(m_old_index, m_target_name, NULL, true);
-
-	return m_new_index != NULL;
-}
-
-bool c_tag_file_synchronizer::has_old_index() const
-{
-	return m_old_index != NULL;
-}
-
-char const *c_tag_file_synchronizer::get_target_name() const
-{
-	return m_target_name ? m_target_name : "<unknown>";
-}
-
-bool c_tag_file_synchronizer::precache_tag(
-	tag_file_index_file *file,
-	c_sync_target *target,
-	char const *local_path,
-	char const *remote_path)
-{
-	bool success = true;
-
-	if (tag_group_get(file->group_tag)->postprocess_tag_for_sync)
+public:
+	c_tag_file_synchronizer(char const *target_name) :
+		m_target_name(target_name),
+		m_cache_builder(NULL),
+		m_old_index(NULL),
+		m_new_index(NULL)
 	{
-		success = m_cache_builder->add_file(file, target, remote_path);
 	}
 
-	return success;
-}
-
-bool c_tag_file_synchronizer::copy_tag(
-	tag_file_index_file *file,
-	c_sync_target *target,
-	char const *local_path,
-	char const *remote_path)
-{
-	bool success = true;
-
-	/* the others were copied when they were put into the tag file cache */
-	if (!tag_group_get(file->group_tag)->postprocess_tag_for_sync)
+	~c_tag_file_synchronizer()
 	{
-		char path[256];
-
-		m_cache_builder->remove_file(file);
-		tag_file_get_path(file->group_tag, file->name, path);
-		success = target->copy_file_to(path, remote_path, false);
-	}
-
-	return success;
-}
-
-bool c_cached_sync_target::commit()
-{
-	bool success = true;
-
-	if (m_file_entries.size() > 0)
-	{
-		progress_new("commiting cache data");
-
-		void *buffer = debug_malloc(m_max_temp_file_entry_size, false, THIS_FILE, 170, NULL, NULL, 0);
-		c_stop_watch stop_watch;
-		long entry_count = m_file_entries.count;
-
-		for (long entry_index = 0; entry_index < entry_count; entry_index++)
+		if (m_old_index)
 		{
-			progress_update(entry_index, entry_count);
-
-			s_target_file_entry const *target_file_entry = m_file_entries.get_element(entry_index);
-
-			match_assert(THIS_FILE, 176, m_max_temp_file_entry_size>=target_file_entry->buffer_size);
-
-			if (!m_temp_stream.set_position(target_file_entry->temp_file_offset) ||
-				!m_temp_stream.read(buffer, target_file_entry->buffer_size) ||
-				!m_target->write_file(m_cache_file_name.get_string(), target_file_entry->target_offset, buffer, target_file_entry->buffer_size))
-			{
-				success = false;
-			}
+			tag_file_index_free(m_old_index);
+			m_old_index = NULL;
 		}
-
-		debug_free(buffer, THIS_FILE, 190);
-		progress_done();
-	}
-
-	progress_new("copying cached tags");
-
-	long copy_count = m_file_copies.count;
-
-	for (long copy_index = 0; copy_index < copy_count; copy_index++)
-	{
-		progress_update(copy_index, copy_count);
-
-		s_target_file_copy const *file_copy = m_file_copies.get_element(copy_index);
-
-		success &= m_target->copy_file_to(file_copy->local_path, file_copy->remote_path, file_copy->only_if_modified);
-	}
-
-	progress_done();
-
-	return success;
-}
-
-void c_cached_sync_target::delete_temporary_files()
-{
-	printf("cleaning up temp files... ");
-
-	long copy_count = m_file_copies.count;
-
-	for (long copy_index = 0; copy_index < copy_count; copy_index++)
-	{
-		s_file_reference file;
-
-		s_target_file_copy const *file_copy = m_file_copies.get_element(copy_index);
-
-		file_reference_create_from_path(&file, file_copy->local_path, false);
-		file_delete(&file);
-	}
-
-	m_temp_stream.close();
-	file_delete(&m_temp_file);
-
-	printf("DONE\r\n");
-}
-
-bool c_tag_file_synchronizer::load(
-	c_sync_target *target,
-	c_persist_stream *persist_stream,
-	unsigned long flags)
-{
-	bool index_loaded = false;
-	bool cache_loaded = false;
-	bool success = false;
-	bool clean = TEST_BIT(flags, _tag_files_sync_clean_bit);
-
-	if (!clean)
-	{
-		if (tag_file_system_read_index(persist_stream, &m_header, &m_old_index))
+		if (m_new_index)
 		{
-			index_loaded = true;
-			if (target->file_exists(g_tag_cache_file_name))
+			tag_file_index_free(m_new_index);
+			m_new_index = NULL;
+		}
+		if (m_cache_builder)
+		{
+			tag_file_cache_builder_delete(m_cache_builder);
+			m_cache_builder = NULL;
+		}
+	}
+
+	bool load(c_sync_target *target, c_persist_stream *persist_stream, unsigned long flags)
+	{
+		bool index_loaded = false;
+		bool cache_loaded = false;
+		bool success = false;
+		bool clean = TEST_BIT(flags, _tag_files_sync_clean_bit);
+
+		if (!clean)
+		{
+			if (tag_file_system_read_index(persist_stream, &m_header, &m_old_index))
 			{
-				cache_loaded = true;
-
-				c_nested_persist_stream cache_index_stream(persist_stream, m_header.cache_index_offset, m_header.cache_index_size);
-
-				m_cache_builder = tag_file_cache_builder_new(flags, &cache_index_stream, g_tag_cache_file_name);
-				if (m_cache_builder)
+				index_loaded = true;
+				if (target->file_exists(g_tag_cache_file_name))
 				{
-					tag_file_index_iterator iterator;
-					tag_file_index_file file;
+					cache_loaded = true;
 
-					m_cache_builder->get_dirty_group_tags(&m_dirty_group_tags);
+					c_nested_persist_stream cache_index_stream(persist_stream, m_header.cache_index_offset, m_header.cache_index_size);
 
-					tag_file_index_iterator_new(&iterator, m_old_index, NONE, NULL, false);
-					while (tag_file_index_iterator_next(&iterator, &file))
+					m_cache_builder = tag_file_cache_builder_new(flags, &cache_index_stream, g_tag_cache_file_name);
+					if (m_cache_builder)
 					{
-						if (!m_cache_builder->file_is_valid(&file))
+						tag_file_index_iterator iterator;
+						tag_file_index_file file;
+
+						m_cache_builder->get_dirty_group_tags(&m_dirty_group_tags);
+
+						tag_file_index_iterator_new(&iterator, m_old_index, NONE, NULL, false);
+						while (tag_file_index_iterator_next(&iterator, &file))
 						{
-							error(_error_silent, "### WARNING tag '%s.%s' had an invalid tag cache entry, resyncing", file.name, tag_group_get(file.group_tag)->name);
-							file.version = NONE;
-							tag_file_index_file_invalidate(&file);
-							tag_file_index_update_file(m_old_index, iterator.file_index, &file);
+							if (!m_cache_builder->file_is_valid(&file))
+							{
+								error(_error_silent, "### WARNING tag '%s.%s' had an invalid tag cache entry, resyncing", file.name, tag_group_get(file.group_tag)->name);
+								file.version = NONE;
+								tag_file_index_file_invalidate(&file);
+								tag_file_index_update_file(m_old_index, iterator.file_index, &file);
+							}
 						}
 					}
 				}
 			}
+			else
+			{
+				error(_error_silent, "### ERROR could not load old tag file system");
+			}
+		}
+
+		if (!cache_loaded)
+		{
+			m_cache_builder = tag_file_cache_builder_new(flags, NULL, g_tag_cache_file_name);
+		}
+
+		if (!m_cache_builder)
+		{
+			error(_error_silent, "### ERROR could not create/load tag file cache builder");
 		}
 		else
 		{
-			error(_error_silent, "### ERROR could not load old tag file system");
-		}
-	}
-
-	if (!cache_loaded)
-	{
-		m_cache_builder = tag_file_cache_builder_new(flags, NULL, g_tag_cache_file_name);
-	}
-
-	if (!m_cache_builder)
-	{
-		error(_error_silent, "### ERROR could not create/load tag file cache builder");
-	}
-	else
-	{
-		success = true;
-		if (!index_loaded && !clean)
-		{
-			char message[256];
-
-			success = shell_ask_user(
-				csnzprintf(
-					message,
-					sizeof(message),
-					"WARNING: your current tag index failed to load!\n"
-					"    this xsync will require a complete copy of all tags\n"
-					"    are you sure you want to xsync to xbox '%s'?",
-					get_target_name()),
-				"Xsync",
-				(e_shell_user_query)0) == _shell_user_yes;
-		}
-
-		if (success)
-		{
-			success = target->create_file(g_tag_cache_file_name, 0x80000000, true, false);
-		}
-	}
-
-	return success;
-}
-
-bool c_tag_file_synchronizer::check_target_index(
-	c_sync_target *target)
-{
-	bool success = true;
-	bool copy_all_tags = false;
-
-	if (m_old_index)
-	{
-		bool index_valid = true;
-
-		progress_new("checking xbox index file");
-
-		if (target->file_exists(TAG_FILE_INDEX_NAME))
-		{
-			if (!tag_file_system_matches_target(m_old_index, target, TAG_FILE_INDEX_NAME))
+			success = true;
+			if (!index_loaded && !clean)
 			{
-				error(_error_silent, "index files do not match: copying all tags from scratch!");
-				error(_error_silent, "(somebody else has probably been synchronizing with this xbox)");
-				index_valid = false;
+				char message[256];
+
+				success = shell_ask_user(
+					csnzprintf(
+						message,
+						sizeof(message),
+						"WARNING: your current tag index failed to load!\n"
+						"    this xsync will require a complete copy of all tags\n"
+						"    are you sure you want to xsync to xbox '%s'?",
+						get_target_name()),
+					"Xsync",
+					(e_shell_user_query)0) == _shell_user_yes;
+			}
+
+			if (success)
+			{
+				success = target->create_file(g_tag_cache_file_name, 0x80000000, true, false);
 			}
 		}
-		else if (target->file_exists(BACKUP_TAG_FILE_INDEX_NAME))
+
+		return success;
+	}
+
+	bool check_target_index(c_sync_target *target)
+	{
+		bool success = true;
+		bool copy_all_tags = false;
+
+		if (m_old_index)
 		{
-			if (tag_file_system_matches_target(m_old_index, target, BACKUP_TAG_FILE_INDEX_NAME))
+			bool index_valid = true;
+
+			progress_new("checking xbox index file");
+
+			if (target->file_exists(TAG_FILE_INDEX_NAME))
 			{
-				error(_error_silent, "using backup index file to xsync");
+				if (!tag_file_system_matches_target(m_old_index, target, TAG_FILE_INDEX_NAME))
+				{
+					error(_error_silent, "index files do not match: copying all tags from scratch!");
+					error(_error_silent, "(somebody else has probably been synchronizing with this xbox)");
+					index_valid = false;
+				}
+			}
+			else if (target->file_exists(BACKUP_TAG_FILE_INDEX_NAME))
+			{
+				if (tag_file_system_matches_target(m_old_index, target, BACKUP_TAG_FILE_INDEX_NAME))
+				{
+					error(_error_silent, "using backup index file to xsync");
+				}
+				else
+				{
+					error(_error_silent, "backup index files do not match: copying all tags from scratch!");
+					error(_error_silent, "(somebody else has probably been synchronizing with this xbox)");
+					index_valid = false;
+				}
 			}
 			else
 			{
-				error(_error_silent, "backup index files do not match: copying all tags from scratch!");
-				error(_error_silent, "(somebody else has probably been synchronizing with this xbox)");
+				error(_error_silent, "couldn't find index file on xbox: copying all tags from scratch!");
 				index_valid = false;
+			}
+
+			if (!index_valid)
+			{
+				tag_file_index_free(m_old_index);
+				m_old_index = NULL;
+				m_cache_builder->clear();
+				copy_all_tags = true;
+			}
+
+			progress_done();
+
+			if (copy_all_tags)
+			{
+				char message[256];
+
+				success = shell_ask_user(
+					csnzprintf(
+						message,
+						sizeof(message),
+						"WARNING: this xsync will require a complete copy of all tags\n"
+						"    are you sure you want to xsync to xbox '%s'?",
+						get_target_name()),
+					"Xsync",
+					(e_shell_user_query)0) == _shell_user_yes;
 			}
 		}
 		else
 		{
-			error(_error_silent, "couldn't find index file on xbox: copying all tags from scratch!");
-			index_valid = false;
+			error(_error_silent, "there was no local index file: copying all tags from scratch!");
 		}
 
-		if (!index_valid)
-		{
-			tag_file_index_free(m_old_index);
-			m_old_index = NULL;
-			m_cache_builder->clear();
-			copy_all_tags = true;
-		}
-
-		progress_done();
-
-		if (copy_all_tags)
-		{
-			char message[256];
-
-			success = shell_ask_user(
-				csnzprintf(
-					message,
-					sizeof(message),
-					"WARNING: this xsync will require a complete copy of all tags\n"
-					"    are you sure you want to xsync to xbox '%s'?",
-					get_target_name()),
-				"Xsync",
-				(e_shell_user_query)0) == _shell_user_yes;
-		}
+		return success;
 	}
-	else
+	bool build_new_index(sync_file_index_builder *index_builder)
 	{
-		error(_error_silent, "there was no local index file: copying all tags from scratch!");
+		m_new_index = index_builder ? tag_file_index_build_custom(m_old_index, m_target_name, (s_tag_file_index_builder *)index_builder, true) : tag_file_index_build(m_old_index, m_target_name, NULL, true);
+
+		return m_new_index != NULL;
 	}
-
-	return success;
-}
-
-bool c_tag_file_synchronizer::prepare(
-	c_sync_target *target,
-	unsigned long flags,
-	long *out_total_copy_count,
-	bool *out_differences)
-{
-	tag_file_indices_difference difference;
-	tag_file_index_file file;
-
-	match_assert(THIS_FILE, 776, out_total_copy_count);
-	match_assert(THIS_FILE, 777, out_differences);
-
-	long total_copy_count = 0;
-
-	if (m_old_index)
+	bool prepare(c_sync_target *target, unsigned long flags, long *out_total_copy_count, bool *out_differences)
 	{
-		bool recache_failed_tags = TEST_BIT(flags, _tag_files_sync_recache_failed_tags_bit);
+		tag_file_indices_difference difference;
+		tag_file_index_file file;
 
-		if (recache_failed_tags)
+		match_assert(THIS_FILE, 776, out_total_copy_count);
+		match_assert(THIS_FILE, 777, out_differences);
+
+		long total_copy_count = 0;
+
+		if (m_old_index)
 		{
-			tag_file_index_iterator iterator;
+			bool recache_failed_tags = TEST_BIT(flags, _tag_files_sync_recache_failed_tags_bit);
 
-			tag_file_index_iterator_new(&iterator, m_old_index, NONE, NULL, false);
-			while (tag_file_index_iterator_next(&iterator, &file))
+			if (recache_failed_tags)
 			{
-				if (!tag_files_sync_ignore_tag(file.group_tag, file.name) &&
-					file.version == NONE &&
-					tag_group_get(file.group_tag)->sync_flags)
+				tag_file_index_iterator iterator;
+
+				tag_file_index_iterator_new(&iterator, m_old_index, NONE, NULL, false);
+				while (tag_file_index_iterator_next(&iterator, &file))
 				{
-					tag_file_index_file_invalidate(&file);
-					tag_file_index_update_file(m_old_index, iterator.file_index, &file);
+					if (!tag_files_sync_ignore_tag(file.group_tag, file.name) &&
+						file.version == NONE &&
+						tag_group_get(file.group_tag)->sync_flags)
+					{
+						tag_file_index_file_invalidate(&file);
+						tag_file_index_update_file(m_old_index, iterator.file_index, &file);
+					}
+				}
+			}
+
+			/* the tags that are gone */
+			tag_file_indices_difference_new(&difference, m_new_index, m_old_index);
+			while (tag_file_indices_difference_next(&difference, &file))
+			{
+				if (!difference.found_in_old_index && !m_cache_builder->remove_file(&file))
+				{
+					error(_error_silent, "### WARNING could not remove cache entry for '%s.%s' from the tag file cache", file.name, tag_group_get(file.group_tag)->name);
 				}
 			}
 		}
 
-		/* the tags that are gone */
-		tag_file_indices_difference_new(&difference, m_new_index, m_old_index);
+		tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
 		while (tag_file_indices_difference_next(&difference, &file))
 		{
-			if (!difference.found_in_old_index && !m_cache_builder->remove_file(&file))
+			if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
 			{
-				error(_error_silent, "### WARNING could not remove cache entry for '%s.%s' from the tag file cache", file.name, tag_group_get(file.group_tag)->name);
-			}
-		}
-	}
-
-	tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.elements, m_dirty_group_tags.count);
-	while (tag_file_indices_difference_next(&difference, &file))
-	{
-		if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
-		{
-			if (m_cache_builder->remove_file(&file))
-			{
-				match_vassert(THIS_FILE, 842, m_new_index==difference.new_iterator.tag_file_index, "m_new_index==difference.new_iterator.index");
-
-				tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
-				if (m_old_index)
+				if (m_cache_builder->remove_file(&file))
 				{
-					tag_file_index_file_invalidate(&file);
-					tag_file_index_update_file(m_old_index, difference.old_iterator.file_index, &file);
+					match_vassert(THIS_FILE, 842, m_new_index==difference.new_iterator.tag_file_index, "m_new_index==difference.new_iterator.index");
+
+					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+					if (m_old_index)
+					{
+						tag_file_index_file_invalidate(&file);
+						tag_file_index_update_file(m_old_index, difference.old_iterator.file_index, &file);
+					}
 				}
+				else
+				{
+					error(_error_silent, "### WARNING could not remove cache entry for '%s.%s' from the tag file cache", file.name, tag_group_get(file.group_tag)->name);
+				}
+				total_copy_count++;
 			}
-			else
-			{
-				error(_error_silent, "### WARNING could not remove cache entry for '%s.%s' from the tag file cache", file.name, tag_group_get(file.group_tag)->name);
-			}
-			total_copy_count++;
 		}
+
+		*out_total_copy_count = total_copy_count;
+		*out_differences = total_copy_count > 0;
+
+		return true;
 	}
-
-	*out_total_copy_count = total_copy_count;
-	*out_differences = total_copy_count > 0;
-
-	return true;
-}
-
-bool c_tag_file_synchronizer::copy_tags(
-	c_sync_target *target,
-	c_cached_sync_target *cached_target,
-	unsigned long flags,
-	long total_copy_count,
-	bool *out_differences)
-{
-	tag_file_indices_difference difference;
-	tag_file_index_file file;
-	long copy_count;
-
-	match_assert(THIS_FILE, 888, out_differences);
-
-	progress_new("precaching tags");
-
-	unsigned long start_time = system_milliseconds();
-
-	copy_count = 0;
-	tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.elements, m_dirty_group_tags.count);
-	while (tag_file_indices_difference_next(&difference, &file))
+	bool copy_tags(c_sync_target *target, c_cached_sync_target *cached_target, unsigned long flags, long total_copy_count, bool *out_differences)
 	{
-		if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
-		{
-			char local_path[256];
-			char remote_path[256];
+		tag_file_indices_difference difference;
+		tag_file_index_file file;
+		long copy_count;
 
-			tag_file_get_path(file.group_tag, file.name, local_path);
-			csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
+		match_assert(THIS_FILE, 888, out_differences);
 
-			match_vassert(THIS_FILE, 915, file.version==NONE, "file.cache_file_block_index==NONE");
+		progress_new("precaching tags");
 
-			if (precache_tag(&file, cached_target, local_path, remote_path))
-			{
-				tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
-				*out_differences = true;
-			}
-			else
-			{
-				error(_error_silent, "### FAILED TO PRECACHE '%s'", local_path, remote_path);
-			}
-			copy_count++;
-			progress_update_with_description(copy_count, total_copy_count, local_path);
-		}
-	}
+		unsigned long start_time = system_milliseconds();
 
-	unsigned long elapsed_time = system_milliseconds() - start_time;
-
-	error(
-		_error_silent,
-		"=> sync precache: %d.%d%d%d seconds",
-		elapsed_time / 1000,
-		elapsed_time / 100 % 10,
-		elapsed_time / 10 % 10,
-		elapsed_time % 10);
-	progress_done();
-
-	m_cache_builder->flush(cached_target);
-	target->delete_file(TAG_FILE_INDEX_NAME);
-
-	if (!cached_target->commit())
-	{
-		error(_error_silent, "### FAILED TO COMMIT CACHEABLE TAGS (this will result in a lot of files not loading correctly)");
-
-		tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.elements, m_dirty_group_tags.count);
+		copy_count = 0;
+		tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
 		while (tag_file_indices_difference_next(&difference, &file))
 		{
 			if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
@@ -648,212 +626,142 @@ bool c_tag_file_synchronizer::copy_tags(
 
 				tag_file_get_path(file.group_tag, file.name, local_path);
 				csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
-				file.version = NONE;
-				tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+
+				match_vassert(THIS_FILE, 915, file.version==NONE, "file.cache_file_block_index==NONE");
+
+				if (precache_tag(&file, cached_target, local_path, remote_path))
+				{
+					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+					*out_differences = true;
+				}
+				else
+				{
+					error(_error_silent, "### FAILED TO PRECACHE '%s'", local_path, remote_path);
+				}
+				copy_count++;
+				progress_update_with_description(copy_count, total_copy_count, local_path);
 			}
 		}
-	}
 
-	progress_new("copying tags");
+		unsigned long elapsed_time = system_milliseconds() - start_time;
 
-	copy_count = 0;
-	tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.elements, m_dirty_group_tags.count);
-	while (tag_file_indices_difference_next(&difference, &file))
-	{
-		if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
+		error(
+			_error_silent,
+			"=> sync precache: %d.%d%d%d seconds",
+			elapsed_time / 1000,
+			elapsed_time / 100 % 10,
+			elapsed_time / 10 % 10,
+			elapsed_time % 10);
+		progress_done();
+
+		m_cache_builder->flush(cached_target);
+		target->delete_file(TAG_FILE_INDEX_NAME);
+
+		if (!cached_target->commit())
 		{
-			char local_path[256];
-			char remote_path[256];
+			error(_error_silent, "### FAILED TO COMMIT CACHEABLE TAGS (this will result in a lot of files not loading correctly)");
 
-			tag_file_get_path(file.group_tag, file.name, local_path);
-			csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
+			tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
+			while (tag_file_indices_difference_next(&difference, &file))
+			{
+				if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
+				{
+					char local_path[256];
+					char remote_path[256];
 
-			if (copy_tag(&file, target, local_path, remote_path))
-			{
-				tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
-				*out_differences = true;
+					tag_file_get_path(file.group_tag, file.name, local_path);
+					csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
+					file.version = NONE;
+					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+				}
 			}
-			else
-			{
-				tag_file_index_file_invalidate(&file);
-				tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
-				error(_error_silent, "### FAILED TO COPY '%s'", local_path, remote_path);
-			}
-			copy_count++;
-			progress_update_with_description(copy_count, total_copy_count, local_path);
 		}
-	}
 
-	progress_done();
+		progress_new("copying tags");
 
-	return true;
-}
-
-c_cached_sync_target::c_cached_sync_target(
-	c_sync_target *target,
-	s_file_reference const *temp_directory,
-	char const *cache_file_name,
-	unsigned long flags) :
-	m_target(target),
-	m_cache_file_name(cache_file_name),
-	m_temp_stream(temp_directory, "hugh_jass_temp_file.splat", FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | 0x60),
-	m_max_temp_file_entry_size(0),
-	m_direct(TEST_BIT(flags, _tag_files_sync_custom_bit))
-{
-	file_reference_create(&m_temp_file, NONE);
-	file_reference_copy(&m_temp_file, temp_directory);
-}
-
-bool c_cached_sync_target::copy_file_from(
-	char const *remote_path,
-	char const *local_path)
-{
-	return m_target->copy_file_from(remote_path, local_path);
-}
-
-bool c_cached_sync_target::copy_directory_to(
-	char const *local_path,
-	char const *remote_path,
-	bool recursive,
-	bool only_if_modified)
-{
-	match_vassert(THIS_FILE, 86, false, "cached target file system does not support directory copying");
-
-	return false;
-}
-
-bool c_cached_sync_target::delete_file(
-	char const *remote_path)
-{
-	return m_target->delete_file(remote_path);
-}
-
-bool c_cached_sync_target::rename_file(
-	char const *old_remote_path,
-	char const *new_remote_path)
-{
-	return m_target->rename_file(old_remote_path, new_remote_path);
-}
-
-bool c_cached_sync_target::file_exists(
-	char const *remote_path)
-{
-	return m_target->file_exists(remote_path);
-}
-
-bool c_cached_sync_target::create_file(
-	char const *remote_path,
-	unsigned long size,
-	bool overwrite,
-	bool always_set_size)
-{
-	return m_target->create_file(remote_path, size, overwrite, always_set_size);
-}
-
-bool c_cached_sync_target::read_file(
-	char const *remote_path,
-	unsigned long offset,
-	void *buffer,
-	unsigned long size,
-	unsigned long *out_size_read)
-{
-	return m_target->read_file(remote_path, offset, buffer, size, out_size_read);
-}
-
-bool c_cached_sync_target::write_file(
-	char const *remote_path,
-	unsigned long offset,
-	void const *buffer,
-	unsigned long size)
-{
-	bool success = false;
-
-	if (!m_direct)
-	{
-		if (strcmp(m_cache_file_name.get_string(), remote_path) == 0)
+		copy_count = 0;
+		tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
+		while (tag_file_indices_difference_next(&difference, &file))
 		{
-			unsigned long temp_file_offset;
-
-			if (m_temp_stream.get_position(&temp_file_offset) && m_temp_stream.write(buffer, size))
+			if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
 			{
-				s_target_file_entry *entry = m_file_entries.get_element(m_file_entries.new_element_index());
+				char local_path[256];
+				char remote_path[256];
 
-				entry->target_offset = offset;
-				entry->buffer_size = size;
-				entry->temp_file_offset = temp_file_offset;
-				m_max_temp_file_entry_size = MAX(m_max_temp_file_entry_size, size);
-				success = true;
+				tag_file_get_path(file.group_tag, file.name, local_path);
+				csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
+
+				if (copy_tag(&file, target, local_path, remote_path))
+				{
+					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+					*out_differences = true;
+				}
+				else
+				{
+					tag_file_index_file_invalidate(&file);
+					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+					error(_error_silent, "### FAILED TO COPY '%s'", local_path, remote_path);
+				}
+				copy_count++;
+				progress_update_with_description(copy_count, total_copy_count, local_path);
 			}
 		}
+
+		progress_done();
+
+		return true;
 	}
-	else
+	bool save_old_index(c_persist_stream *persist_stream) const
 	{
-		success = m_target->write_file(remote_path, offset, buffer, size);
+		return tag_file_system_save(persist_stream, m_old_index, m_cache_builder);
 	}
-
-	return success;
-}
-
-bool c_cached_sync_target::copy_file_to(
-	char const *local_path,
-	char const *remote_path,
-	bool only_if_modified)
-{
-	bool success = false;
-
-	if (!m_direct)
+	bool save_new_index(c_persist_stream *persist_stream) const
 	{
-		s_file_reference source;
-		s_file_reference destination;
+		return tag_file_system_save(persist_stream, m_new_index, m_cache_builder);
+	}
+	bool has_old_index() const
+	{
+		return m_old_index != NULL;
+	}
+	char const *get_target_name() const
+	{
+		return m_target_name ? m_target_name : "<unknown>";
+	}
+private:
+	bool precache_tag(tag_file_index_file *file, c_sync_target *target, char const *local_path, char const *remote_path)
+	{
+		bool success = true;
 
-		file_reference_create_from_path(&source, local_path, false);
-		file_reference_copy(&destination, &m_temp_file);
-		file_reference_set_name(&destination, tag_name_strip_path(local_path));
-		if (file_copy_to(&source, &destination, true))
+		if (tag_group_get(file->group_tag)->postprocess_tag_for_sync)
 		{
-			s_target_file_copy *file_copy = m_file_copies.get_element(m_file_copies.new_element_index());
-
-			file_reference_get_fullpath(&destination, file_copy->local_path);
-			csstrnzcpy(file_copy->remote_path, remote_path, sizeof(file_copy->remote_path));
-			file_copy->only_if_modified = only_if_modified;
-			success = true;
+			success = m_cache_builder->add_file(file, target, remote_path);
 		}
-	}
-	else
-	{
-		success = m_target->copy_file_to(local_path, remote_path, only_if_modified);
-	}
 
-	return success;
-}
+		return success;
+	}
+	bool copy_tag(tag_file_index_file *file, c_sync_target *target, char const *local_path, char const *remote_path)
+	{
+		bool success = true;
 
-c_tag_file_synchronizer::c_tag_file_synchronizer(
-	char const *target_name) :
-	m_target_name(target_name),
-	m_cache_builder(NULL),
-	m_old_index(NULL),
-	m_new_index(NULL)
-{
-}
+		/* the others were copied when they were put into the tag file cache */
+		if (!tag_group_get(file->group_tag)->postprocess_tag_for_sync)
+		{
+			char path[256];
 
-c_tag_file_synchronizer::~c_tag_file_synchronizer()
-{
-	if (m_old_index)
-	{
-		tag_file_index_free(m_old_index);
-		m_old_index = NULL;
+			m_cache_builder->remove_file(file);
+			tag_file_get_path(file->group_tag, file->name, path);
+			success = target->copy_file_to(path, remote_path, false);
+		}
+
+		return success;
 	}
-	if (m_new_index)
-	{
-		tag_file_index_free(m_new_index);
-		m_new_index = NULL;
-	}
-	if (m_cache_builder)
-	{
-		tag_file_cache_builder_delete(m_cache_builder);
-		m_cache_builder = NULL;
-	}
-}
+	char const *m_target_name;
+	s_tag_file_system_header m_header;
+	c_tag_file_cache_builder *m_cache_builder;
+	array_template<unsigned long> m_dirty_group_tags;
+	void *m_old_index;
+	void *m_new_index;
+};
 
 bool tag_file_system_save(
 	c_persist_stream *persist_stream,
@@ -894,18 +802,6 @@ bool tag_file_system_save(
 	}
 
 	return success;
-}
-
-bool c_tag_file_synchronizer::save_old_index(
-	c_persist_stream *persist_stream) const
-{
-	return tag_file_system_save(persist_stream, m_old_index, m_cache_builder);
-}
-
-bool c_tag_file_synchronizer::save_new_index(
-	c_persist_stream *persist_stream) const
-{
-	return tag_file_system_save(persist_stream, m_new_index, m_cache_builder);
 }
 
 bool tag_files_sync_to_target(

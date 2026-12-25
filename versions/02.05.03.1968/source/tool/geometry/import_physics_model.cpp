@@ -4,7 +4,7 @@
 #include "physics/havok_math.h"
 #include "physics/havok_sdk_shapes.h"
 #include "cseries/cseries_errors.h"
-#include "cseries/cseries_windows.h"
+#include "cseries/profile.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
 #include "math/real_math.h"

@@ -396,7 +396,7 @@ long render_geometry::process_connected_triangle(long section_index, long part_i
 				csmemset(triangle->manifold_edge_designators, NONE, sizeof(triangle->manifold_edge_designators));
 				triangle->subcluster_index = NONE;
 				triangle->implicit_edge_triangle_index = NONE;
-				triangle->indices_start_index = NONE;
+				triangle->strip_start_index = NONE;
 				triangle->rigid_node_index = NONE;
 
 				triangle_mapping->part_index = part_index;
@@ -1861,7 +1861,7 @@ void render_geometry::build_part_triangle_list(long section_index, long part_ind
 				}
 			}
 
-			triangle->indices_start_index = current_triangle_vertex_index;
+			triangle->strip_start_index = current_triangle_vertex_index;
 
 			for (long vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
 			{
@@ -2213,9 +2213,9 @@ void render_geometry::build_part_strip_triangle_designators(long section_index, 
 		{
 			render_triangle *triangle = part->triangles.get_element(EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator));
 
-			match_assert(THIS_FILE, 3129, triangle->indices_start_index==NONE);
+			match_vassert(THIS_FILE, 3129, triangle->strip_start_index==NONE, "triangle->indices_start_index==NONE");
 
-			triangle->indices_start_index = strip_index;
+			triangle->strip_start_index = strip_index;
 		}
 	}
 }
@@ -3407,7 +3407,7 @@ void render_geometry::merge_section_geometry()
 				triangle->vertex_indices[0] += part->section_first_vertex_index;
 				triangle->vertex_indices[1] += part->section_first_vertex_index;
 				triangle->vertex_indices[2] += part->section_first_vertex_index;
-				triangle->indices_start_index += part->section_start_index;
+				triangle->strip_start_index += part->section_start_index;
 
 				if (triangle->implicit_edge_triangle_index != NONE)
 				{
@@ -3918,7 +3918,7 @@ void render_geometry::build_section_strip_segments_and_assign_to_subclusters(lon
 				subcluster = section->subclusters.get_element(triangle->subcluster_index);
 
 				strip_segment->section_triangle_index = triangle_index;
-				strip_segment->strip_start_index = part_triangle_index == 0 ? part->section_start_index : triangle->indices_start_index;
+				strip_segment->strip_start_index = part_triangle_index == 0 ? part->section_start_index : triangle->strip_start_index;
 				strip_segment->part_index = part_index;
 
 				subcluster->strip_segment_indices.new_element() = strip_segment_index;
@@ -4248,7 +4248,7 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 	{
 		render_triangle const *render_triangle = section->triangles.get_element(part->section_first_triangle_index);
 
-		match_assert(THIS_FILE, 6957, part->section_start_index==render_triangle->indices_start_index);
+		match_vassert(THIS_FILE, 6957, part->section_start_index==render_triangle->strip_start_index, "part->section_start_index==render_triangle->indices_start_index");
 	}
 
 	for (long triangle_index = 0; triangle_index < part->triangle_count; triangle_index++)
@@ -4257,7 +4257,7 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 		render_triangle *triangle = section->triangles.get_element(section_triangle_index);
 
 		*triangle = *new_section_triangles.get_element(triangle_index);
-		triangle->indices_start_index = triangle_index * k_vertices_per_triangle_count + part->section_start_index;
+		triangle->strip_start_index = triangle_index * k_vertices_per_triangle_count + part->section_start_index;
 
 		long connected_triangle_index = triangle->connected_triangle_designator & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK;
 		bool backfacing = CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator);
@@ -5013,7 +5013,7 @@ bool render_geometry::compare_triangles_by_rigid_node_index(render_triangle cons
 
 bool render_geometry::compare_triangles_by_strip_start_index(render_triangle const *triangle1, render_triangle const *triangle2, void const *data)
 {
-	return triangle1->indices_start_index > triangle2->indices_start_index;
+	return triangle1->strip_start_index > triangle2->strip_start_index;
 }
 
 bool render_geometry::compare_marker_groups_alphabetically(render_marker_group const *marker_group1, render_marker_group const *marker_group2, void const *data)

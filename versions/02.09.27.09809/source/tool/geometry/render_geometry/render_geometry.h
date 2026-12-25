@@ -183,7 +183,7 @@ struct render_triangle
 	long manifold_edge_designators[NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES][k_edges_per_triangle_count];
 	long subcluster_index;
 	long implicit_edge_triangle_index;
-	long indices_start_index;
+	long strip_start_index;
 	long rigid_node_index;
 };
 

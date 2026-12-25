@@ -7,6 +7,7 @@
 #include "editor/function_editor_definitions.h"
 #include "guerilla/edit_grid_tag_info.h"
 #include "guerilla/function_tag_information.h"
+#include "guerilla/GridCtrl.h"
 #include "math/color_math.h"
 #include "tag_files/tag_group_template_definitions.h"
 #include "tool/tag_block_format_element.h"
@@ -351,6 +352,26 @@ char* c_function_information_handler::format(long tag_index, tag_field const* fi
 	}
 
 	return buffer;
+}
+
+long c_function_information_handler::get_height(CGridCtrl* grid, CGridCellBase* cell, void const* data, unsigned long render_flags)
+{
+	c_function_definition const* function = static_cast<c_function_definition const*>(data);
+
+	if (function)
+	{
+		long count = function->get_color_count() ? function->get_color_count() : function->get_graph_count();
+
+		temporary[0] = '\0';
+		for (long i = 0; i < count; i++)
+		{
+			csstrnzcat(temporary, i ? "\n0" : "0", sizeof(temporary));
+		}
+
+		return cell->GetTextExtent(0, 0, temporary).cy;
+	}
+
+	return cell->GetTextExtent(0, 0, "0").cy;
 }
 
 bool c_function_information_handler::get_background_color(tag_field const* field, COLORREF* bk_color, long row, long column, void* data, edit_grid_ui_state* ui_state)

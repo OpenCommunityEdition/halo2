@@ -704,40 +704,46 @@ static void mark_threshold_links(pathfinding_data *pf_data)
 		{
 			sector_link *link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_index, sector_link);
 
-			if (link->sectors[0] < pf_data->sectors.count && link->sectors[1] < pf_data->sectors.count && runtime_link_walkable(pf_data, link))
+			if (link->sectors[0] < pf_data->sectors.count && link->sectors[1] < pf_data->sectors.count)
 			{
-				bool threshold = true;
-				word cw_link_index = runtime_cw_link(pf_data, link_index, link->sectors[0]);
-				word ccw_link_index = runtime_ccw_link(pf_data, link_index, link->sectors[0]);
+				sector *s0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[0], sector);
+				sector *s1 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[1], sector);
 
-				if (cw_link_index != UNSIGNED_SHORT_MAX && ccw_link_index != UNSIGNED_SHORT_MAX)
+				if (TEST_BIT(s0->flags, _sector_walkable) && TEST_BIT(s1->flags, _sector_walkable))
 				{
-					sector_link *cw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, cw_link_index, sector_link);
-					sector_link *ccw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, ccw_link_index, sector_link);
+					bool threshold = true;
+					word cw_link_index = runtime_cw_link(pf_data, link_index, link->sectors[0]);
+					word ccw_link_index = runtime_ccw_link(pf_data, link_index, link->sectors[0]);
 
-					if (runtime_link_walkable(pf_data, cw_link) || runtime_link_walkable(pf_data, ccw_link))
+					if (cw_link_index != UNSIGNED_SHORT_MAX && ccw_link_index != UNSIGNED_SHORT_MAX)
 					{
-						cw_link_index = runtime_cw_link(pf_data, link_index, link->sectors[1]);
-						ccw_link_index = runtime_ccw_link(pf_data, link_index, link->sectors[1]);
+						sector_link *cw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, cw_link_index, sector_link);
+						sector_link *ccw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, ccw_link_index, sector_link);
 
-						if (cw_link_index == UNSIGNED_SHORT_MAX || ccw_link_index == UNSIGNED_SHORT_MAX)
+						if (runtime_link_walkable(pf_data, cw_link) || runtime_link_walkable(pf_data, ccw_link))
 						{
-							threshold = false;
-						}
-						else
-						{
-							cw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, cw_link_index, sector_link);
-							ccw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, ccw_link_index, sector_link);
+							long cw_link_index = runtime_cw_link(pf_data, link_index, link->sectors[1]);
+							long ccw_link_index = runtime_ccw_link(pf_data, link_index, link->sectors[1]);
 
-							if (runtime_link_walkable(pf_data, cw_link) || runtime_link_walkable(pf_data, ccw_link))
+							if (cw_link_index == UNSIGNED_SHORT_MAX || ccw_link_index == UNSIGNED_SHORT_MAX)
 							{
 								threshold = false;
 							}
+							else
+							{
+								sector_link *cw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, cw_link_index, sector_link);
+								sector_link *ccw_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, ccw_link_index, sector_link);
+
+								if (runtime_link_walkable(pf_data, cw_link) || runtime_link_walkable(pf_data, ccw_link))
+								{
+									threshold = false;
+								}
+							}
 						}
 					}
-				}
 
-				SET_BIT(link->flags, _sector_link_threshold, threshold);
+					SET_BIT(link->flags, _sector_link_threshold, threshold);
+				}
 			}
 		}
 	}
@@ -1011,8 +1017,8 @@ static void firing_position_classify(pathfinding_data *pf_data, firing_position_
 
 					if (!TEST_BIT(link->flags, _sector_link_ledge))
 					{
-						blocked_count++;
 						blocked[direction_index] = true;
+						blocked_count++;
 
 						if (TEST_BIT(link->flags, _sector_link_leanable_wall) &&
 							!TEST_BIT(firing_position->flags, _firing_position_wall_lean_bit) &&
@@ -1032,18 +1038,19 @@ static void firing_position_classify(pathfinding_data *pf_data, firing_position_
 		}
 		else
 		{
-			short direction_index;
+			bool closed = false;
 
 			/* closed on two opposite sides, or only on one */
-			for (direction_index = 0; direction_index < k_firing_position_test_direction_count / 2; direction_index++)
+			for (short direction_index = 0; direction_index < k_firing_position_test_direction_count / 2; direction_index++)
 			{
 				if (blocked[direction_index] && blocked[direction_index + k_firing_position_test_direction_count / 2])
 				{
+					closed = true;
 					break;
 				}
 			}
 
-			if (direction_index < k_firing_position_test_direction_count / 2)
+			if (closed)
 			{
 				SET_BIT(firing_position->flags, _firing_position_closed_bit, true);
 			}
@@ -1082,7 +1089,6 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 	if (ai_reference_frame_verify(firing_position->position.reference_frame))
 	{
 		real_point3d position;
-		real_vector3d local_normal;
 		real_vector3d normal;
 
 		if (firing_position->area_index >= 0 && firing_position->area_index < zone->areas.count)
@@ -1091,10 +1097,14 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 		}
 
 		ai_point_get_position(&firing_position->position, &position);
-		vector3d_from_euler_angles2d(&local_normal, &firing_position->normal);
-		if (!ai_reference_frame_transform_vector(firing_position->position.reference_frame, &local_normal, &normal))
 		{
-			normal = local_normal;
+			real_vector3d local_normal;
+
+			vector3d_from_euler_angles2d(&local_normal, &firing_position->normal);
+			if (!ai_reference_frame_transform_vector(firing_position->position.reference_frame, &local_normal, &normal))
+			{
+				normal = local_normal;
+			}
 		}
 
 		if (area && TEST_FLAG(area->flags, 2))

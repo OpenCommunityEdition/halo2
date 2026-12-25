@@ -1086,18 +1086,6 @@ bool mark_intersection_link(long link_index, long sector_index, long other_secto
 	return true;
 }
 
-/* Gives a hint that starts at a link to the part that lies on after the link was broken. */
-static inline void move_link_hint(long link_index, long new_link_index)
-{
-	link_constructor *link = link_constructor_get(link_index);
-
-	if (link->hint_index != NONE)
-	{
-		link_constructor_get(new_link_index)->hint_index = link->hint_index;
-		link->hint_index = NONE;
-	}
-}
-
 /* Marks the links of a sector between two points as intersections with another sector, and breaks the first and the last where
    the points are inside of them. */
 bool break_intersection_links(long sector_index, short object_index, real dot, real_vector3d const *normal, long first_link_index, short link_count, real_point3d *intersection_point1, real_point3d *intersection_point2, bool point1_bounded, bool point2_bounded, long other_sector_index, bool other_sector_incident, bool make_hints, bool crouchable)
@@ -1141,7 +1129,6 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 	{
 		link_constructor *link = sector_link_iterator_next(&iterator);
 		long link_index;
-		long new_link_index;
 		bool reversed;
 		real_vector3d vector;
 		real_point3d *start;
@@ -1192,6 +1179,8 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 				}
 				else
 				{
+					long new_link_index;
+
 					break_link(link_index, intersection_point1, &new_link_index);
 					if (!reversed)
 					{
@@ -1199,7 +1188,13 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 					}
 					else
 					{
-						move_link_hint(link_index, new_link_index);
+						/* the hint stays with the part that lies on after the link was broken */
+						link = link_constructor_get(link_index);
+						if (link->hint_index != NONE)
+						{
+							link_constructor_get(new_link_index)->hint_index = link->hint_index;
+							link->hint_index = NONE;
+						}
 					}
 					first_broken_link_index = link_index;
 				}
@@ -1226,6 +1221,8 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 				}
 				else
 				{
+					long new_link_index;
+
 					break_link(link_index, intersection_point2, &new_link_index);
 					if (reversed)
 					{
@@ -1233,7 +1230,13 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 					}
 					else
 					{
-						move_link_hint(link_index, new_link_index);
+						/* the hint stays with the part that lies on after the link was broken */
+						link = link_constructor_get(link_index);
+						if (link->hint_index != NONE)
+						{
+							link_constructor_get(new_link_index)->hint_index = link->hint_index;
+							link->hint_index = NONE;
+						}
 					}
 					last_broken_link_index = link_index;
 				}
@@ -1672,11 +1675,7 @@ bool test_environment_object(scenario *scenario, short index, long runtime_objec
 
 		if (valid)
 		{
-			if (bsp->surfaces.count <= 0)
-			{
-				valid = false;
-			}
-			else
+			if (bsp->surfaces.count > 0)
 			{
 				for (short surface_index = 0; surface_index < bsp->surfaces.count; surface_index++)
 				{
@@ -1686,6 +1685,10 @@ bool test_environment_object(scenario *scenario, short index, long runtime_objec
 						break;
 					}
 				}
+			}
+			else
+			{
+				valid = false;
 			}
 		}
 	}

@@ -894,7 +894,7 @@ void cloth_add_rod(long definition_index, long vertex_index1, long vertex_index2
 
 		if (relative_length <= definition->properties.longest_relative_rod)
 		{
-			short link_index = (short)cloth_add_link(definition_index, vertex_index1, vertex_index2);
+			long link_index = cloth_add_link(definition_index, vertex_index1, vertex_index2);
 			cloth_link_definition *link = TAG_BLOCK_GET_ELEMENT(&definition->links, link_index, cloth_link_definition);
 
 			link->damping_multiplier = link->default_distance * inverse_default_distance;
@@ -1018,11 +1018,13 @@ void cloth_build_grid(long definition_index)
 		error(_error_silent, "Created a flag with too many vertices (>%d)", k_maximum_vertices_per_cloth);
 	}
 
+	long number_vertices = definition->grid[0] * definition->grid[1];
+	long number_indices = 3 * (definition->grid[0] - 1) * (2 * definition->grid[1] - 2);
 	long number_strip_indices =
 		(definition->grid[0] - 2) * (2 * definition->grid[1] - 2) + 6 * definition->grid[1] - 7;
 
-	tag_block_resize(&definition->vertices, definition->grid[0] * definition->grid[1]);
-	tag_block_resize(&definition->indices, 3 * (definition->grid[0] - 1) * (2 * definition->grid[1] - 2));
+	tag_block_resize(&definition->vertices, number_vertices);
+	tag_block_resize(&definition->indices, number_indices);
 	tag_block_resize(&definition->strip_indices, number_strip_indices);
 
 	real texture_scale = 1.0f / (real)MAX(definition->grid[0] - 1, definition->grid[1] - 1);

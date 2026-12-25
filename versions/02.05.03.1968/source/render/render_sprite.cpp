@@ -46,7 +46,7 @@ enum
 /* ---------- prototypes */
 
 static bool copy_from_storage(void *vertices, unsigned long expected_size_in_bytes, void *context);
-static void build_sprite_debug(build_sprite_data const *data, short mode, short sequence_index, short sprite_index, real_point3d const *untransformed_origin, real_vector3d const *untransformed_direction, real rotation, real scale, unsigned long flags);
+static void build_debug_sprite(build_sprite_data *data, short mode, short sequence_index, short sprite_index, real_point3d const *untransformed_origin, real_vector3d const *untransformed_direction, real rotation, real scale, unsigned long flags);
 
 /* ---------- globals */
 
@@ -364,7 +364,7 @@ bool build_sprites_submission_get_done(build_sprite_data *data)
 	return done;
 }
 
-static inline void build_sprite_debug(build_sprite_data const *data, short mode, short sequence_index, short sprite_index, real_point3d const *untransformed_origin, real_vector3d const *untransformed_direction, real rotation, real scale, unsigned long flags)
+static inline void build_debug_sprite(build_sprite_data *data, short mode, short sequence_index, short sprite_index, real_point3d const *untransformed_origin, real_vector3d const *untransformed_direction, real rotation, real scale, unsigned long flags)
 {
 	bitmap_group *bitmap_group = bitmap_group_get(data->bitmap_group_index);
 	bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, sequence_index, bitmap_group_sequence);
@@ -495,7 +495,7 @@ void build_sprite(build_sprite_data *data, short mode, short sequence_index, sho
 
 							if (false)
 							{
-								build_sprite_debug(data, mode, sequence_index, sprite_index, untransformed_origin, untransformed_direction, rotation, untransformed_scale, flags);
+								build_debug_sprite(data, mode, sequence_index, sprite_index, untransformed_origin, untransformed_direction, rotation, untransformed_scale, flags);
 							}
 
 							for (vertex_index = 0; vertex_index < k_vertices_per_quadrilateral_count; vertex_index++)

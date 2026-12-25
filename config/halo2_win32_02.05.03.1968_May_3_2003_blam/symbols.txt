@@ -12623,3 +12623,45 @@ _input_globals = 0x008AFD48 input_windows.obj size:0x274
 # bitmap_drawing.obj
 _bevel_piece_parts = 0x007F57EC bitmap_drawing.obj size:0x12
 _bevel_piece_flags = 0x008A5F70 bitmap_drawing.obj size:0x24
+# render_structure.obj
+_k_2pi = 0x0079C6A8 render_structure.obj size:0x4
+_k_pi = 0x0079C6AC render_structure.obj size:0x4
+_k_half_pi = 0x0079C6B0 render_structure.obj size:0x4
+_k_quarter_pi = 0x0079C6B4 render_structure.obj size:0x4
+_k_one_over_root2 = 0x0079C6B8 render_structure.obj size:0x4
+_k_cosine30 = 0x0079C6BC render_structure.obj size:0x4
+_k_sine30 = 0x0079C6C0 render_structure.obj size:0x4
+?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x00869400 render_structure.obj size:0x5F8
+?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x008699F8 render_structure.obj size:0x5F8
+?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D47030 render_structure.obj size:0xF0024
+_debug_strip_cluster = 0x00E37054 render_structure.obj size:0x4
+_debug_strip_cluster_data = 0x00E37058 render_structure.obj size:0x4
+_k_cosine45 = 0x00E3705C render_structure.obj size:0x4
+_k_sine45 = 0x00E37060 render_structure.obj size:0x4
+_k_cosine60 = 0x00E37064 render_structure.obj size:0x4
+_k_sine60 = 0x00E37068 render_structure.obj size:0x4
+_k_full_circle = 0x00E3706C render_structure.obj size:0x4
+_k_half_circle = 0x00E37070 render_structure.obj size:0x4
+_k_quarter_circle = 0x00E37074 render_structure.obj size:0x4
+_k_eighth_circle = 0x00E37078 render_structure.obj size:0x4
+
+# render_sprite.obj
+_k_2pi = 0x0079B344 render_sprite.obj size:0x4
+_k_pi = 0x0079B348 render_sprite.obj size:0x4
+_k_half_pi = 0x0079B34C render_sprite.obj size:0x4
+_k_quarter_pi = 0x0079B350 render_sprite.obj size:0x4
+_k_one_over_root2 = 0x0079B354 render_sprite.obj size:0x4
+_k_cosine30 = 0x0079B358 render_sprite.obj size:0x4
+_k_sine30 = 0x0079B35C render_sprite.obj size:0x4
+_one_over_full_circle = 0x0079B360 render_sprite.obj size:0x4
+_global_sprite_render_orientations_enum_strings = 0x008686F8 render_sprite.obj size:0xC
+?global_sprite_render_orientations_enum@@3Uenum_definition@@A = 0x00868704 render_sprite.obj size:0xC
+?build_sprite_globals@@3U__unnamed@@A = 0x00CFEC70 render_sprite.obj size:0x48038
+_k_cosine45 = 0x00D46CA8 render_sprite.obj size:0x4
+_k_sine45 = 0x00D46CAC render_sprite.obj size:0x4
+_k_cosine60 = 0x00D46CB0 render_sprite.obj size:0x4
+_k_sine60 = 0x00D46CB4 render_sprite.obj size:0x4
+_k_full_circle = 0x00D46CB8 render_sprite.obj size:0x4
+_k_half_circle = 0x00D46CBC render_sprite.obj size:0x4
+_k_quarter_circle = 0x00D46CC0 render_sprite.obj size:0x4
+_k_eighth_circle = 0x00D46CC4 render_sprite.obj size:0x4

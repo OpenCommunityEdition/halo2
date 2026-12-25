@@ -13,9 +13,10 @@
 #include <math.h>
 #include "cseries/cseries_platform.h"
 
+#include "rasterizer/xbox/rasterizer_xbox_draw.h"
+
 #ifdef _XBOX
 
-#include "rasterizer/xbox/rasterizer_xbox_draw.h"
 #include "rasterizer/xbox/rasterizer_xbox_draw_primitives.h"
 #include "rasterizer/xbox/rasterizer_xbox_environment.h"
 #include "rasterizer/xbox/rasterizer_xbox_fog.h"
@@ -42,14 +43,15 @@ struct s_render_layer_globals
 	c_rasterizer_primitive_list *primitive_list;
 };
 
-#ifdef _XBOX
-
 /* ---------- prototypes */
 
-static void render_layer_utility(bool begin);
-static void clip_d3d_rect_to_screen(D3DRECT *rect);
-static void render_layer_bumpaccum(bool begin);
 static void render_layer_texaccum(bool begin);
+static void render_layer_error_report(bool begin);
+
+#ifdef _XBOX
+
+static void render_layer_utility(bool begin);
+static void render_layer_bumpaccum(bool begin);
 static void render_layer_lightmap(bool begin);
 static void render_layer_self_illumination(bool begin);
 static void render_layer_lightmap_diffuse(bool begin);
@@ -61,8 +63,8 @@ static void render_layer_lightaccum(bool begin);
 static void render_layer_overlay(bool begin);
 static void render_layer_transparent(bool begin);
 static void render_layer_fog(bool begin);
-static void render_layer_error_report(bool begin);
 static void render_layer_debug_view(bool begin);
+static void clip_d3d_rect_to_screen(D3DRECT *rect);
 static bool render_layer_lightmap_diffuse_setup(void *data);
 static bool render_layer_lightmap_diffuse_get_register(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
 static bool rasterizer_stencilshadow_bumpmaps_setup(void *data);
@@ -156,8 +158,6 @@ long g_valid_part_types_from_render_layer[k_number_of_render_layers] =
 
 static s_render_layer_globals g_render_layer_globals = { _render_layer_none, NONE, NULL };
 
-#ifdef _XBOX
-
 /* ---------- code */
 
 void render_layer_begin(long layer)
@@ -180,6 +180,7 @@ void render_layer_begin(long layer)
 
 	match_assert(THIS_FILE, 729, !TEST_FLAG(g_layers_which_use_primitive_lists, layer) || primitive_list!=NULL);
 
+#ifdef _XBOX
 	if (rasterizer_debug_options.karma_events)
 	{
 		char const *description;
@@ -215,11 +216,13 @@ void render_layer_begin(long layer)
 
 		D3DPERF_BeginEvent(0xffffff7f, "pass %s", description);
 	}
+#endif // _XBOX
 
 	if (!TEST_FLAG(g_layers_which_use_primitive_lists, layer) || primitive_list->get_has_layer(layer))
 	{
 		switch (layer)
 		{
+#ifdef _XBOX
 		case _render_layer_bumpaccum_utility:
 		case _render_layer_texaccum_utility:
 		case _render_layer_self_illumination_utility:
@@ -279,12 +282,45 @@ void render_layer_begin(long layer)
 		case _render_layer_debug_view:
 			render_layer_debug_view(true);
 			break;
+#else // _XBOX
+		case _render_layer_texaccum:
+			render_layer_texaccum(true);
+			break;
+		case _render_layer_error_report:
+			render_layer_error_report(true);
+			break;
+		case _render_layer_bumpaccum_utility:
+		case _render_layer_bumpaccum:
+		case _render_layer_texaccum_utility:
+		case _render_layer_lightmap_indirect:
+		case _render_layer_lightmap_shadow:
+		case _render_layer_lightmap_diffuse:
+		case _render_layer_lightmap_specular:
+		case _render_layer_self_illumination_utility:
+		case _render_layer_self_illumination:
+		case _render_layer_environment_map_utility:
+		case _render_layer_environment_map:
+		case _render_layer_stencil_shadow:
+		case _render_layer_shadow_buffer_generate:
+		case _render_layer_shadow_buffer_apply:
+		case _render_layer_lightaccum_utility:
+		case _render_layer_lightaccum:
+		case _render_layer_overlay_utility:
+		case _render_layer_overlay:
+		case _render_layer_transparent:
+		case _render_layer_fog_utility:
+		case _render_layer_fog:
+		case _render_layer_debug_view:
+			break;
+#endif // _XBOX
 		default:
 			match_unreachable(THIS_FILE, 887);
 			break;
 		}
 	}
 }
+
+#ifdef _XBOX
 
 static void render_layer_utility(bool begin)
 {
@@ -690,11 +726,43 @@ static void render_layer_debug_view(bool begin)
 	}
 }
 
+#else // _XBOX
+
+static void render_layer_texaccum(bool begin)
+{
+	if (begin)
+	{
+		global_rasterizer_state.pass_index = g_render_layer_globals.current_render_layer;
+	}
+	else
+	{
+		global_rasterizer_state.pass_index = _render_layer_none;
+	}
+}
+
+static void render_layer_error_report(bool begin)
+{
+	if (begin)
+	{
+		rasterizer_pass_begin(_render_layer_error_report);
+		global_rasterizer_state.pass_index = g_render_layer_globals.current_render_layer;
+	}
+	else
+	{
+		rasterizer_pass_end();
+		global_rasterizer_state.pass_index = _render_layer_none;
+	}
+}
+
+#endif // _XBOX
+
 void render_layer_draw(void)
 {
 	match_assert(THIS_FILE, 894, g_render_layer_globals.current_render_layer!=_render_layer_none);
 
+#ifdef _XBOX
 	rasterizer_shader_submit_initialize();
+#endif // _XBOX
 
 	if (TEST_FLAG(g_layers_which_use_primitive_lists, g_render_layer_globals.current_render_layer))
 	{
@@ -707,13 +775,17 @@ void render_layer_draw(void)
 		switch (g_render_layer_globals.current_render_layer)
 		{
 		case _render_layer_stencil_shadow:
+#ifdef _XBOX
 			global_rasterizer_state.environment_scene_type = g_render_layer_globals.scene_type;
 			rasterizer_draw_environment_shadows();
 			rendered_models_draw(g_render_layer_globals.scene_type);
+#endif // _XBOX
 			break;
 		case _render_layer_lightmap_shadow:
+#ifdef _XBOX
 			global_rasterizer_state.environment_scene_type = g_render_layer_globals.scene_type;
 			rendered_models_draw(g_render_layer_globals.scene_type);
+#endif // _XBOX
 			break;
 		case _render_layer_lightmap_diffuse:
 			break;
@@ -738,6 +810,7 @@ void render_layer_draw(void)
 
 void render_layer_end(void)
 {
+#ifdef _XBOX
 	switch (g_render_layer_globals.current_render_layer)
 	{
 	case _render_layer_lightaccum:
@@ -757,9 +830,11 @@ void render_layer_end(void)
 		}
 		break;
 	}
+#endif // _XBOX
 
 	switch (g_render_layer_globals.current_render_layer)
 	{
+#ifdef _XBOX
 	case _render_layer_bumpaccum_utility:
 	case _render_layer_texaccum_utility:
 	case _render_layer_self_illumination_utility:
@@ -819,18 +894,52 @@ void render_layer_end(void)
 	case _render_layer_debug_view:
 		render_layer_debug_view(false);
 		break;
+#else // _XBOX
+	case _render_layer_texaccum:
+		render_layer_texaccum(false);
+		break;
+	case _render_layer_error_report:
+		render_layer_error_report(false);
+		break;
+	case _render_layer_bumpaccum_utility:
+	case _render_layer_bumpaccum:
+	case _render_layer_texaccum_utility:
+	case _render_layer_lightmap_indirect:
+	case _render_layer_lightmap_shadow:
+	case _render_layer_lightmap_diffuse:
+	case _render_layer_lightmap_specular:
+	case _render_layer_self_illumination_utility:
+	case _render_layer_self_illumination:
+	case _render_layer_environment_map_utility:
+	case _render_layer_environment_map:
+	case _render_layer_stencil_shadow:
+	case _render_layer_shadow_buffer_generate:
+	case _render_layer_shadow_buffer_apply:
+	case _render_layer_lightaccum_utility:
+	case _render_layer_lightaccum:
+	case _render_layer_overlay_utility:
+	case _render_layer_overlay:
+	case _render_layer_transparent:
+	case _render_layer_fog_utility:
+	case _render_layer_fog:
+	case _render_layer_debug_view:
+		break;
+#endif // _XBOX
 	default:
 		match_unreachable(THIS_FILE, 1163);
-		break;
 	}
 
+#ifdef _XBOX
 	if (rasterizer_debug_options.karma_events)
 	{
 		D3DPERF_EndEvent();
 	}
+#endif // _XBOX
 
 	g_render_layer_globals.current_render_layer = _render_layer_none;
 }
+
+#ifdef _XBOX
 
 static bool rasterizer_stencilshadow_bumpmaps_setup(void *data)
 {

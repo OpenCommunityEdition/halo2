@@ -231,7 +231,7 @@ void render_visibility_compute(render_camera const *camera, long camera_cluster_
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
-static inline bool render_visibility_object_should_be_carmack_reverse(long object_index)
+static inline bool render_visibility_object_shadow_intersects_camera(long object_index)
 {
 	bool found = false;
 	real_point3d object_center;
@@ -258,7 +258,7 @@ static inline bool render_visibility_object_should_be_carmack_reverse(long objec
 	return found;
 }
 
-static inline bool render_visibility_subcluster_should_be_carmack_reverse(real_rectangle3d const *subcluster_bounds)
+static inline bool render_visibility_subcluster_shadow_intersects_camera(structure_subcluster const *subcluster)
 {
 	bool result = false;
 
@@ -266,7 +266,7 @@ static inline bool render_visibility_subcluster_should_be_carmack_reverse(real_r
 	{
 		real_rectangle3d bounds;
 
-		if (visibility_project_box(&render_visible_light.projections[projection_index], subcluster_bounds, &bounds))
+		if (visibility_project_box(&render_visible_light.projections[projection_index], &subcluster->bounds, &bounds))
 		{
 			bounds.z0 = REAL_MIN;
 			if (rectangle_intersects_rectangle3d(&bounds, &render_visible_light.projected_camera_bounds[projection_index]))
@@ -318,7 +318,7 @@ void render_visibility_light_entire_visible_world(light_definition const *light,
 				if (cast_shadow)
 				{
 					structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
-					bool carmack_reverse = render_visibility_subcluster_should_be_carmack_reverse(&subcluster->bounds);
+					bool carmack_reverse = render_visibility_subcluster_shadow_intersects_camera(subcluster);
 
 					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, bit_index, true);
 					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, bit_index, carmack_reverse);
@@ -337,7 +337,7 @@ void render_visibility_light_entire_visible_world(light_definition const *light,
 			long object_index = render_visibility.object_indices[visible_object_index];
 			bool lit = render_object_should_be_lit(object_index, light, light_index, light_object_index, NULL);
 			bool should_cast_shadow = cast_shadow && render_object_should_cast_shadow(object_index, light, light_index, light_object_index);
-			bool carmack_reverse = should_cast_shadow && render_visibility_object_should_be_carmack_reverse(object_index);
+			bool carmack_reverse = should_cast_shadow && render_visibility_object_shadow_intersects_camera(object_index);
 
 			if (lit || should_cast_shadow)
 			{
@@ -360,7 +360,7 @@ void render_visibility_light_entire_visible_world(light_definition const *light,
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
-static inline void render_visibility_add_lit_object_simple(point_light *light, bool casts_shadows, long object_index)
+static inline void render_visibility_test_lit_and_shadow_casting_object_simple(point_light const *light, bool casts_shadows, long object_index)
 {
 	if (render_visible_light.object_count < MAXIMUM_LIT_OBJECTS)
 	{
@@ -456,12 +456,12 @@ void render_visibility_compute_lit_and_shadow_casting_objects_simple(light_defin
 
 			for (object_index = cluster_get_first_noncollideable_object(&state, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&state))
 			{
-				render_visibility_add_lit_object_simple(light, cast_shadow, object_index);
+				render_visibility_test_lit_and_shadow_casting_object_simple(light, cast_shadow, object_index);
 			}
 
 			for (object_index = cluster_get_first_collideable_object(&state, cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&state))
 			{
-				render_visibility_add_lit_object_simple(light, cast_shadow, object_index);
+				render_visibility_test_lit_and_shadow_casting_object_simple(light, cast_shadow, object_index);
 			}
 		}
 		object_marker_end();
@@ -540,7 +540,7 @@ void render_visibility_light_compute_lit_region(long precomputed_lighting_index)
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
-static inline bool render_visibility_find_cluster_intersections(long camera_visibility_cluster_index, long light_visibility_cluster_index, long projection_index, bool create_convex_hull)
+static inline bool render_visibility_compute_volume_intersections(long camera_visibility_cluster_index, long light_visibility_cluster_index, long projection_index, bool create_convex_hull)
 {
 	bool success = false;
 	visibility_cluster const *camera_visibility_cluster;
@@ -603,7 +603,7 @@ static inline bool render_visibility_find_cluster_intersections(long camera_visi
 	return success;
 }
 
-static inline long render_visibility_get_lit_cluster_index(long region_cluster_index)
+static inline long render_visibility_get_lit_cluster_num(long region_cluster_index)
 {
 	long lit_cluster_index = render_visible_light.region_cluster_to_lit_cluster_table[region_cluster_index];
 
@@ -708,7 +708,7 @@ bool render_visibility_find_visible_lit_region(bool create_convex_hull)
 
 				if (camera_visibility_cluster->volume_counts[0] > 0 && light_visibility_cluster->volume_counts[projection_index] > 0)
 				{
-					visible = render_visibility_find_cluster_intersections(camera_visibility_cluster_index, light_visibility_cluster_index, projection_index, create_convex_hull);
+					visible = render_visibility_compute_volume_intersections(camera_visibility_cluster_index, light_visibility_cluster_index, projection_index, create_convex_hull);
 				}
 				if (visible)
 				{
@@ -825,7 +825,7 @@ static void render_visibility_build_projection(render_camera const *camera, rend
 	match_assert(THIS_FILE, 1041, success);
 }
 
-static inline long render_visibility_find_in_clusters(visibility_region const *region, long *indices, long maximum_count, cluster_get_first_proc get_first, cluster_get_next_proc get_next, get_bounding_sphere_proc get_bounding_sphere, marker_proc unmarked, marker_proc mark)
+static inline long visibility_region_find_items_in_cluster_partition(visibility_region *region, long *indices, long maximum_count, cluster_get_first_proc get_first, cluster_get_next_proc get_next, get_bounding_sphere_proc get_bounding_sphere, marker_proc unmarked, marker_proc mark)
 {
 	long region_cluster_index;
 	long result_count = 0;
@@ -881,8 +881,8 @@ static long render_visibility_find_objects(long *object_indices, long maximum_ob
 	long object_count = 0;
 
 	object_marker_begin();
-	object_count += render_visibility_find_in_clusters(&render_visibility.region, object_indices, maximum_object_count, cluster_get_first_collideable_object, cluster_get_next_collideable_object, object_get_bounding_sphere, object_unmarked_function, object_mark_function);
-	object_count += render_visibility_find_in_clusters(&render_visibility.region, object_indices + object_count, maximum_object_count - object_count, cluster_get_first_noncollideable_object, cluster_get_next_noncollideable_object, object_get_bounding_sphere, object_unmarked_function, object_mark_function);
+	object_count += visibility_region_find_items_in_cluster_partition(&render_visibility.region, object_indices, maximum_object_count, cluster_get_first_collideable_object, cluster_get_next_collideable_object, object_get_bounding_sphere, object_unmarked_function, object_mark_function);
+	object_count += visibility_region_find_items_in_cluster_partition(&render_visibility.region, object_indices + object_count, maximum_object_count - object_count, cluster_get_first_noncollideable_object, cluster_get_next_noncollideable_object, object_get_bounding_sphere, object_unmarked_function, object_mark_function);
 	object_marker_end();
 
 	static bool warn = true;
@@ -901,7 +901,7 @@ static long render_visibility_find_lights(long *light_indices, long maximum_ligh
 	long light_count;
 
 	light_marker_begin();
-	light_count = render_visibility_find_in_clusters(&render_visibility.region, light_indices, maximum_light_count, cluster_get_first_light, cluster_get_next_light, light_get_bounding_sphere, light_unmarked, light_mark);
+	light_count = visibility_region_find_items_in_cluster_partition(&render_visibility.region, light_indices, maximum_light_count, cluster_get_first_light, cluster_get_next_light, light_get_bounding_sphere, light_unmarked, light_mark);
 	light_marker_end();
 
 	return light_count;
@@ -997,7 +997,7 @@ inline real_rectangle3d *real_rectangle3d_expand(real_rectangle3d const *bounds,
 }
 
 /* Whether the shadow volume of a box can contain a sphere around the camera. */
-static inline bool render_visibility_should_be_carmack_reverse(real_point3d const *camera_position, real tolerance, real_point3d const *light_position, real_rectangle3d const *bounds)
+static inline bool render_visibility_classify_point_in_shadow_volume(real_point3d const *camera_position, real tolerance, real_point3d const *light_position, real_rectangle3d const *bounds)
 {
 	real px = camera_position->x - light_position->x;
 	real py = camera_position->y - light_position->y;
@@ -1128,7 +1128,7 @@ public:
 											bool carmack_reverse;
 
 											set_real_rectangle3d(&object_bounds, object_center.x - radius, object_center.x + radius, object_center.y - radius, object_center.y + radius, object_center.z - radius, object_center.z + radius);
-											carmack_reverse = render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &object_bounds);
+											carmack_reverse = render_visibility_classify_point_in_shadow_volume(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &object_bounds);
 											BIT_VECTOR_SET_FLAG(render_visible_light.object_carmack_reverse_bitvector, lit_object_index, carmack_reverse);
 										}
 									}
@@ -1158,7 +1158,7 @@ public:
 		structure_bsp *structure = global_structure_bsp_get();
 		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 		structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
-		long lit_cluster_index = render_visibility_get_lit_cluster_index(region_cluster_index);
+		long lit_cluster_index = render_visibility_get_lit_cluster_num(region_cluster_index);
 		bool already_marked = !m_find_lit && BIT_VECTOR_TEST_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index);
 		real_rectangle3d projected_bounds;
 
@@ -1270,7 +1270,7 @@ public:
 									}
 
 									{
-										bool carmack_reverse = render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &subcluster->bounds);
+										bool carmack_reverse = render_visibility_classify_point_in_shadow_volume(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &subcluster->bounds);
 										BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index, carmack_reverse);
 									}
 									break;
@@ -1379,7 +1379,7 @@ void visibility_profile_display(char *buffer)
 
 bool render_visibility_box_should_be_carmack_reverse(real_point3d const *point, real_rectangle3d const *bounds)
 {
-	return render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, point, bounds);
+	return render_visibility_classify_point_in_shadow_volume(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, point, bounds);
 }
 
 void render_visibility_reset_visible_clusters_for_frame(void)

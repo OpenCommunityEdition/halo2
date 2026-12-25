@@ -15209,3 +15209,5 @@ _set_alternate_sound_command_packet_definition_fields = 0x00834668 sound_remote.
 _set_alternate_sound_command_packet_definition = 0x0083469C sound_remote.obj size:0x14
 _remote_sound_command_packets_group_packets = 0x008346B0 sound_remote.obj size:0x20
 _remote_sound_command_packets_group = 0x008346D0 sound_remote.obj size:0x14
+# render_layers.obj
+_g_layers_which_use_primitive_lists = 0x007794CC render_layers.obj size:0x4

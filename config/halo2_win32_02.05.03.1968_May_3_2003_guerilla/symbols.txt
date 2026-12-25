@@ -8831,6 +8831,42 @@ _k_full_circle = 0x00CBBFB4 render_sky.obj size:0x4
 _k_half_circle = 0x00CBBFB8 render_sky.obj size:0x4
 _k_quarter_circle = 0x00CBBFBC render_sky.obj size:0x4
 _k_eighth_circle = 0x00CBBFC0 render_sky.obj size:0x4
+# render_visibility.obj
+_k_2pi = 0x0075486C render_visibility.obj size:0x4
+_k_pi = 0x00754870 render_visibility.obj size:0x4
+_k_half_pi = 0x00754874 render_visibility.obj size:0x4
+_k_quarter_pi = 0x00754878 render_visibility.obj size:0x4
+_k_one_over_root2 = 0x0075487C render_visibility.obj size:0x4
+_k_cosine30 = 0x00754880 render_visibility.obj size:0x4
+_k_sine30 = 0x00754884 render_visibility.obj size:0x4
+?render_use_full_pvs@@3_NA = 0x00C20AA0 render_visibility.obj size:0x1
+?render_visibility@@3Urender_visibility_globals@@A = 0x00C6C130 render_visibility.obj size:0x23D84
+_k_cosine45 = 0x00C8FEB4 render_visibility.obj size:0x4
+_k_sine45 = 0x00C8FEB8 render_visibility.obj size:0x4
+_k_cosine60 = 0x00C8FEBC render_visibility.obj size:0x4
+_k_sine60 = 0x00C8FEC0 render_visibility.obj size:0x4
+_k_full_circle = 0x00C8FEC4 render_visibility.obj size:0x4
+_k_half_circle = 0x00C8FEC8 render_visibility.obj size:0x4
+_k_quarter_circle = 0x00C8FECC render_visibility.obj size:0x4
+_k_eighth_circle = 0x00C8FED0 render_visibility.obj size:0x4
+
+# render_structure.obj
+_k_2pi = 0x00756C8C render_structure.obj size:0x4
+_k_pi = 0x00756C90 render_structure.obj size:0x4
+_k_half_pi = 0x00756C94 render_structure.obj size:0x4
+_k_quarter_pi = 0x00756C98 render_structure.obj size:0x4
+_k_one_over_root2 = 0x00756C9C render_structure.obj size:0x4
+_k_cosine30 = 0x00756CA0 render_structure.obj size:0x4
+_k_sine30 = 0x00756CA4 render_structure.obj size:0x4
+?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D0D910 render_structure.obj size:0xF0024
+_k_cosine45 = 0x00DFD93C render_structure.obj size:0x4
+_k_sine45 = 0x00DFD940 render_structure.obj size:0x4
+_k_cosine60 = 0x00DFD944 render_structure.obj size:0x4
+_k_sine60 = 0x00DFD948 render_structure.obj size:0x4
+_k_full_circle = 0x00DFD94C render_structure.obj size:0x4
+_k_half_circle = 0x00DFD950 render_structure.obj size:0x4
+_k_quarter_circle = 0x00DFD954 render_structure.obj size:0x4
+_k_eighth_circle = 0x00DFD958 render_structure.obj size:0x4
 
 # render_sprite.obj
 _k_2pi = 0x0075484C render_sprite.obj size:0x4

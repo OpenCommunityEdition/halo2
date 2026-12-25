@@ -33,8 +33,8 @@ enum
 static void render_structure_build_geometry(long visible_cluster_count, long *visible_cluster_indices, long *visible_cluster_first_subcluster_indices, unsigned long *visible_cluster_bitvector, long visible_subcluster_count, unsigned long *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry);
 static long render_structure_build_material_strip(long cluster_index, long part_index, unsigned long const *section_bitvector, word *strip_indices, long max_strip_indices);
 static long append_strip_to_strip(word *strip_indices, long max_strip_indices, long index_count, bool flipped, word const *new_indices, long new_index_count);
-static void add_strip_index(word *strip_indices, long max_strip_indices, long *index_count, long index);
-static void add_strip_indices(word *strip_indices, long max_strip_indices, long *index_count, word const *indices, long add_index_count);
+static void append_strip_index(word *strip_indices, long max_strip_indices, long *index_count, long index);
+static void append_strip_section(word *strip_indices, long max_strip_indices, long *index_count, word const *indices, long add_index_count);
 
 /* ---------- globals */
 
@@ -277,7 +277,7 @@ static long render_structure_build_material_strip(long cluster_index, long part_
 	return index_count;
 }
 
-static inline void add_strip_index(word *strip_indices, long max_strip_indices, long *index_count, long index)
+static inline void append_strip_index(word *strip_indices, long max_strip_indices, long *index_count, long index)
 {
 	if (*index_count < max_strip_indices)
 	{
@@ -290,7 +290,7 @@ static inline void add_strip_index(word *strip_indices, long max_strip_indices, 
 	}
 }
 
-static inline void add_strip_indices(word *strip_indices, long max_strip_indices, long *index_count, word const *indices, long add_index_count)
+static inline void append_strip_section(word *strip_indices, long max_strip_indices, long *index_count, word const *indices, long add_index_count)
 {
 	match_assert(THIS_FILE, 460, add_index_count > 0);
 
@@ -316,9 +316,9 @@ static long append_strip_to_strip(word *strip_indices, long max_strip_indices, l
 
 		if (flipped)
 		{
-			add_strip_index(strip_indices, max_strip_indices, &index_count, new_indices[0]);
+			append_strip_index(strip_indices, max_strip_indices, &index_count, new_indices[0]);
 		}
-		add_strip_indices(strip_indices, max_strip_indices, &index_count, new_indices, new_index_count);
+		append_strip_section(strip_indices, max_strip_indices, &index_count, new_indices, new_index_count);
 	}
 	else
 	{
@@ -345,7 +345,7 @@ static long append_strip_to_strip(word *strip_indices, long max_strip_indices, l
 				}
 				match_vwarn(THIS_FILE, 546, false, "append_strip_to_strip: triangle is incorrectly flipped");
 			}
-			add_strip_indices(strip_indices, max_strip_indices, &index_count, &new_indices[2], new_index_count - 2);
+			append_strip_section(strip_indices, max_strip_indices, &index_count, &new_indices[2], new_index_count - 2);
 		}
 		else if (last_index == new_strip_first && second_to_last_index == new_strip_second)
 		{
@@ -363,42 +363,42 @@ static long append_strip_to_strip(word *strip_indices, long max_strip_indices, l
 				}
 				match_vwarn(THIS_FILE, 568, false, "append_strip_to_strip: triangle is incorrectly not flipped");
 			}
-			add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_second);
-			add_strip_indices(strip_indices, max_strip_indices, &index_count, &new_indices[2], new_index_count - 2);
+			append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_second);
+			append_strip_section(strip_indices, max_strip_indices, &index_count, &new_indices[2], new_index_count - 2);
 		}
 		else
 		{
 			if (last_index == new_strip_second)
 			{
-				add_strip_index(strip_indices, max_strip_indices, &index_count, last_index);
+				append_strip_index(strip_indices, max_strip_indices, &index_count, last_index);
 				if (!flipped)
 				{
-					add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
+					append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
 				}
 			}
 			else if (second_to_last_index == new_strip_first)
 			{
-				add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
+				append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
 				if (!flipped)
 				{
-					add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
+					append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
 				}
 			}
 			else
 			{
 				if (last_index != new_strip_first)
 				{
-					add_strip_index(strip_indices, max_strip_indices, &index_count, last_index);
-					add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
+					append_strip_index(strip_indices, max_strip_indices, &index_count, last_index);
+					append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
 				}
 				if (flipped)
 				{
-					add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
+					append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
 				}
 			}
-			add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
-			add_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_second);
-			add_strip_indices(strip_indices, max_strip_indices, &index_count, &new_indices[2], new_index_count - 2);
+			append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_first);
+			append_strip_index(strip_indices, max_strip_indices, &index_count, new_strip_second);
+			append_strip_section(strip_indices, max_strip_indices, &index_count, &new_indices[2], new_index_count - 2);
 		}
 	}
 

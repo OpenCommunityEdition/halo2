@@ -23,6 +23,8 @@ enum
 	VSH_CONSTANTS__VIEWPROJ_COUNT = 6,
 	VSH_CONSTANTS__FOG_OFFSET = 6,
 	VSH_CONSTANTS__FOG_COUNT = 2,
+	VSH_CONSTANTS__TEXSCALE_OFFSET = 8,
+	VSH_CONSTANTS__TEXSCALE_COUNT = 3,
 	VSH_CONSTANTS__FAKELIGHT_OFFSET = 11,
 	VSH_CONSTANTS__FAKELIGHT_COUNT = 4,
 	VSH_CONSTANTS__NODEMATRIX_OFFSET = 22,
@@ -30,6 +32,15 @@ enum
 	VSH_CONSTANTS__INVERSE_COUNT = 3,
 	VSH_CONSTANTS__SCREENPROJ_OFFSET = 91,
 	VSH_CONSTANTS__SCREENPROJ_COUNT = 5
+};
+
+/* the vertex shaders read each part of a vertex from a stream of its own */
+enum
+{
+	_rasterizer_vertex_stream_position = 0,
+	_rasterizer_vertex_stream_node_weights,
+	_rasterizer_vertex_stream_texcoord,
+	_rasterizer_vertex_stream_tangent_space
 };
 
 /* ---------- globals */

@@ -12702,3 +12702,4 @@ outside 0x0086D761 old_render_debug.obj ?global_vector_palette@@3PAKA +0x401
 # cVSS.obj
 __TI2?AVuse_count_is_zero@boost@@ = 0x00813554 cVSS.obj size:0x10
 ??_R0?AVuse_count_is_zero@boost@@@8 = 0x0089FFB4 cVSS.obj size:0x26
+?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AD6848 rasterizer_globals.obj size:0x190

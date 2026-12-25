@@ -335,7 +335,34 @@ void cheat_drop_tag_name(char const *tag_name)
 
 	if (separator)
 	{
+#ifdef TAG_BUILD
+		char const *group_name = separator + 1;
+		tag_group *group = NULL;
+#endif
+
 		*separator = '\0';
+
+#ifdef TAG_BUILD
+		while ((group = tag_group_get_next(group)) != NULL)
+		{
+			if (strcmp_debug(group->name, group_name) == 0)
+			{
+				group_tag = group->group_tag;
+
+				if (!cheat_drop_tag(group_tag, tagnamebuf, false))
+				{
+					error(_error_silent, "tag '%s' does not exist", tag_name);
+				}
+
+				break;
+			}
+		}
+
+		if (!group && strlen_debug(group_name) > 0)
+		{
+			error(_error_silent, "unknown tag group '%s'", group_name);
+		}
+#endif
 	}
 
 	if (group_tag == NONE)
@@ -380,6 +407,15 @@ bool cheat_drop_tag(unsigned long group_tag, char const *tag_path, bool local)
 	bool success = false;
 	long tag_index = NONE;
 	char const *group_name = "unknown";
+
+#ifdef TAG_BUILD
+	tag_group *group = tag_group_get(group_tag);
+
+	if (group)
+	{
+		group_name = group->name;
+	}
+#endif
 
 	tag_index = cheat_get_tag_definition(group_tag, tag_path, local);
 
@@ -527,6 +563,13 @@ static long cheat_get_tag_definition(unsigned long group_tag, char const *tag_pa
 {
 	long tag_index = tag_loaded(group_tag, tag_path);
 
+#ifdef TAG_BUILD
+	if (tag_index == NONE)
+	{
+		tag_index = tag_load(group_tag, tag_path, local ? FLAG(_tag_load_fail_silently_bit) : 0);
+	}
+#endif
+
 	return tag_index;
 }
 
@@ -534,6 +577,15 @@ static bool cheat_drop_object(unsigned long drop_group_tag, char const *drop_tag
 {
 	bool success = false;
 	char const *group_name = "unknown";
+
+#ifdef TAG_BUILD
+	tag_group *group = tag_group_get(drop_group_tag);
+
+	if (group)
+	{
+		group_name = group->name;
+	}
+#endif
 
 	if (game_is_predicted())
 	{

@@ -1108,7 +1108,7 @@ static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d 
 
 	visible = !collision_test_line(_collision_test_for_line_of_sight_obstruction_flags, p0, p1, object_get_ultimate_parent(ignore_object_index), object_get_ultimate_parent(target_object_index), &collision);
 
-	collision_log_end_user(THIS_FILE, 1308);
+	collision_log_end_user(THIS_FILE, 1312);
 
 	return visible;
 }

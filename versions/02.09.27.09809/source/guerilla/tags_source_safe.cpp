@@ -4,13 +4,10 @@
 #include "cseries/cseries.h"
 #include "guerilla/tags_source_safe.h"
 
-#include "boost/bind.hpp"
 #include "boost/weak_ptr.hpp"
-#include "source_safe/cVSS.h"
-#include "source_safe/cVSSItem.h"
+#include "source_control/source_control.h"
 #include "tag_files/tag_groups.h"
 
-#include <algorithm>
 #include <map>
 
 /* ---------- types */
@@ -25,21 +22,21 @@ public:
 	virtual bool is_checked_out_to_me() const;
 	virtual bool is_different() const;
 	virtual bool can_check_out() const;
-	virtual bool add();
+	virtual bool can_write() const;
+	virtual void save();
 	virtual bool check_out();
 	virtual bool check_in();
 	virtual bool undo_check_out();
 	virtual bool get_latest();
+	virtual void show_history() const;
 	virtual void sync();
 
 private:
-	bool transaction_succeeded(char* error) const;
 	void reload_tag();
 
 	CString m_item_name;
 	CString m_tag_name;
 	unsigned long m_group_tag;
-	boost::shared_ptr<cVSSItem> m_item;
 	unsigned long m_status;
 };
 
@@ -56,7 +53,6 @@ typedef std::map<CString, boost::weak_ptr<tag_ss_object_impl>, CStringLess> tag_
 /* ---------- prototypes */
 
 boost::shared_ptr<tag_source_safe_object> tag_source_safe_object_get_internal(CString file_name, unsigned long group_tag, CString tag_name);
-void call_sync(const tag_ss_object_map::value_type& item);
 
 /* ---------- globals */
 
@@ -82,25 +78,9 @@ c_tag_source_safe_tags_interface* tag_source_safe_set_tags_interface(c_tag_sourc
 	return old_tags_interface;
 }
 
-void call_sync(const tag_ss_object_map::value_type& item)
-{
-	item.second.get()->sync();
-}
-
 void tag_ss_object_impl::sync()
 {
-	if (!m_item)
-	{
-		m_item.reset(cVSS::GetItem(m_item_name));
-	}
-	if (m_item.get())
-	{
-		m_status = m_item->GetItemStatus();
-	}
-	else
-	{
-		m_status = 0;
-	}
+	m_status = source_control_get_file_flags(m_item_name);
 }
 
 tag_ss_object_impl::tag_ss_object_impl(CString item_name, unsigned long group_tag, CString tag_name) :
@@ -113,22 +93,22 @@ tag_ss_object_impl::tag_ss_object_impl(CString item_name, unsigned long group_ta
 
 bool tag_ss_object_impl::exists() const
 {
-	return TEST_FLAG(m_status, _vss_item_exists_bit) && !TEST_FLAG(m_status, _vss_item_unused_bit);
+	return TEST_FLAG(m_status, _source_control_file_controlled_bit);
 }
 
 bool tag_ss_object_impl::is_checked_out() const
 {
-	return exists() && (m_status & (FLAG(_vss_item_checked_out_by_me_bit) | FLAG(_vss_item_checked_out_by_other_bit)));
+	return exists() && (m_status & (FLAG(_source_control_file_checked_out_bit) | FLAG(_source_control_file_checked_out_by_others_bit)));
 }
 
 bool tag_ss_object_impl::is_checked_out_to_me() const
 {
-	return exists() && TEST_FLAG(m_status, _vss_item_checked_out_by_me_bit);
+	return exists() && TEST_FLAG(m_status, _source_control_file_checked_out_bit);
 }
 
 bool tag_ss_object_impl::is_different() const
 {
-	return exists() && TEST_FLAG(m_status, _vss_item_different_bit);
+	return exists() && TEST_FLAG(m_status, _source_control_file_different_bit);
 }
 
 bool tag_ss_object_impl::can_check_out() const
@@ -136,27 +116,17 @@ bool tag_ss_object_impl::can_check_out() const
 	return exists() && !is_checked_out();
 }
 
-inline bool tag_ss_object_impl::transaction_succeeded(char* error) const
+bool tag_ss_object_impl::can_write() const
 {
-	bool success;
+	return !exists() || is_checked_out_to_me();
+}
 
-	if (exists() && !error)
+void tag_ss_object_impl::show_history() const
+{
+	if (exists())
 	{
-		success = true;
+		source_control_show_history(m_item_name);
 	}
-	else
-	{
-		success = false;
-		if (error)
-		{
-			if (g_ss_error_handler)
-			{
-				g_ss_error_handler(error);
-			}
-			delete error;
-		}
-	}
-	return success;
 }
 
 inline void tag_ss_object_impl::reload_tag()
@@ -168,9 +138,17 @@ inline void tag_ss_object_impl::reload_tag()
 	}
 }
 
+void tag_ss_object_impl::save()
+{
+	if (g_tags_interface)
+	{
+		g_tags_interface->tag_save(m_group_tag, m_tag_name);
+	}
+}
+
 bool tag_ss_object_impl::check_out()
 {
-	bool success = transaction_succeeded(exists() ? m_item->Checkout(true, "") : NULL);
+	bool success = exists() && source_control_checkout_file(m_item_name);
 
 	reload_tag();
 	return success;
@@ -182,7 +160,8 @@ bool tag_ss_object_impl::check_in()
 	{
 		g_tags_interface->tag_save(m_group_tag, m_tag_name);
 	}
-	bool success = transaction_succeeded(exists() ? m_item->Checkin("") : NULL);
+
+	bool success = source_control_checkin_file(m_item_name);
 
 	reload_tag();
 	return success;
@@ -190,7 +169,7 @@ bool tag_ss_object_impl::check_in()
 
 bool tag_ss_object_impl::undo_check_out()
 {
-	bool success = transaction_succeeded(exists() ? m_item->UndoCheckout() : NULL);
+	bool success = exists() && source_control_undo_checkout_file(m_item_name);
 
 	reload_tag();
 	return success;
@@ -198,20 +177,10 @@ bool tag_ss_object_impl::undo_check_out()
 
 bool tag_ss_object_impl::get_latest()
 {
-	bool success = transaction_succeeded(exists() ? m_item->GetLatest() : NULL);
+	bool success = exists() && source_control_get_latest_file(m_item_name);
 
 	reload_tag();
 	return success;
-}
-
-bool tag_ss_object_impl::add()
-{
-	if (!exists())
-	{
-		m_item.reset(cVSS::AddItem(m_item_name));
-	}
-	sync();
-	return exists() ? true : false;
 }
 
 void tag_source_safe_update()
@@ -230,7 +199,6 @@ void tag_source_safe_update()
 		}
 		item = next;
 	}
-	std::for_each(g_item_map.begin(), g_item_map.end(), boost::bind(call_sync, _1));
 }
 
 boost::shared_ptr<tag_source_safe_object> tag_source_safe_object_get_internal(CString file_name, unsigned long group_tag, CString tag_name)
@@ -244,7 +212,7 @@ boost::shared_ptr<tag_source_safe_object> tag_source_safe_object_get_internal(CS
 	}
 	else
 	{
-		CString item_name = CString("$/tags/") + file_name;
+		CString item_name = CString("tags/") + file_name;
 
 		result.reset(new tag_ss_object_impl(item_name, group_tag, tag_name));
 		item = result;

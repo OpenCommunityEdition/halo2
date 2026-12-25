@@ -8,7 +8,7 @@
 
 /* ---------- types */
 
-/* a tag file in the SourceSafe database */
+/* a tag file in the source control; the name of the class is from the days of SourceSafe */
 class tag_source_safe_object
 {
 public:
@@ -21,11 +21,13 @@ public:
 	virtual bool is_checked_out_to_me() const = 0;
 	virtual bool is_different() const = 0;
 	virtual bool can_check_out() const = 0;
-	virtual bool add() = 0;
+	virtual bool can_write() const = 0;
+	virtual void save() = 0;
 	virtual bool check_out() = 0;
 	virtual bool check_in() = 0;
 	virtual bool undo_check_out() = 0;
 	virtual bool get_latest() = 0;
+	virtual void show_history() const = 0;
 	virtual void sync() = 0;
 };
 

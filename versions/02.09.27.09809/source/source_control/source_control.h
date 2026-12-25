@@ -40,6 +40,10 @@ struct s_source_control_file
 bool source_control_get_directory_contents(char const *path, array_template<s_source_control_path> *directories, array_template<s_source_control_file> *files);
 void source_control_show_history(char const *path);
 unsigned long source_control_get_file_flags(char const *path);
+bool source_control_get_latest_file(char const *path);
+bool source_control_checkout_file(char const *path);
+bool source_control_undo_checkout_file(char const *path);
+bool source_control_checkin_file(char const *path);
 bool source_control_get_latest_files(array_template<s_source_control_path> const *paths);
 bool source_control_checkout_files(array_template<s_source_control_path> const *paths);
 bool source_control_undo_checkout_files(array_template<s_source_control_path> const *paths);

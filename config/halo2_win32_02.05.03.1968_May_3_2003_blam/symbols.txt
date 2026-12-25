@@ -12740,3 +12740,4 @@ outside 0x007E7E2C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray
 outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
+constant 0xC20418 leaf_map.obj

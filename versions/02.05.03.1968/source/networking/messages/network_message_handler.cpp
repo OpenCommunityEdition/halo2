@@ -227,11 +227,11 @@ void c_network_message_handler::handle_ping(transport_address const *incoming_ad
 		error(_error_silent, "### NET ping #%d received from '%s'", message->unique_identifier, transport_address_to_string(incoming_address, stringbuf, sizeof(stringbuf), false, false));
 	}
 
-	s_network_message_pong pong;
-	pong.unique_identifier = message->unique_identifier;
-	pong.origin_timestamp = message->origin_timestamp;
-	pong.qos_response = _network_qos_response_accept;
-	m_message_gateway->send_message_directed(incoming_address, _network_message_pong, sizeof(pong), &pong);
+	s_network_message_pong reply;
+	reply.unique_identifier = message->unique_identifier;
+	reply.origin_timestamp = message->origin_timestamp;
+	reply.qos_response = _network_qos_response_accept;
+	m_message_gateway->send_message_directed(incoming_address, _network_message_pong, sizeof(reply), &reply);
 }
 
 void c_network_message_handler::handle_pong(transport_address const *incoming_address, s_network_message_pong const *message)
@@ -377,15 +377,15 @@ void c_network_message_handler::handle_join_request(transport_address const *inc
 
 		if (!request_accepted)
 		{
-			s_network_message_join_refuse refusal;
+			s_network_message_join_refuse refuse_message;
 
 			match_assert(THIS_FILE, 500, refuse_reason!=_network_join_refuse_reason_none);
 			error(_error_silent, "### NET sending join refusal (%s) to '%s'", network_message_join_refuse_get_reason_string(refuse_reason), transport_address_get_string(incoming_address));
 
-			csmemset(&refusal, 0, sizeof(refusal));
-			refusal.session_type = message->session_type;
-			refusal.refuse_reason = (e_network_join_refuse_reason)refuse_reason;
-			m_message_gateway->send_message_directed(incoming_address, _network_message_join_refuse, sizeof(refusal), &refusal);
+			csmemset(&refuse_message, 0, sizeof(refuse_message));
+			refuse_message.session_type = message->session_type;
+			refuse_message.refuse_reason = (e_network_join_refuse_reason)refuse_reason;
+			m_message_gateway->send_message_directed(incoming_address, _network_message_join_refuse, sizeof(refuse_message), &refuse_message);
 		}
 	}
 }
@@ -412,12 +412,12 @@ void c_network_message_handler::handle_join_refuse(transport_address const *inco
 
 void c_network_message_handler::handle_leave_session(long channel_index, s_network_message_leave_session const *message)
 {
-	c_network_channel *channel = network_channel_get(channel_index);
+	c_network_channel *incoming_channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
 
 	if (true)
 	{
-		error(_error_silent, "### NET received session leave from '%s'", channel->get_name());
+		error(_error_silent, "### NET received session leave from '%s'", incoming_channel->get_name());
 	}
 
 	if (session != NULL && session->is_host())
@@ -428,21 +428,21 @@ void c_network_message_handler::handle_leave_session(long channel_index, s_netwo
 		{
 			if (session->handle_leave_request(peer_index))
 			{
-				error(_error_silent, "### NET session handled leave-session request (%s) from '%s'", c_network_session::get_type_string(message->session_type), channel->get_name());
+				error(_error_silent, "### NET session handled leave-session request (%s) from '%s'", c_network_session::get_type_string(message->session_type), incoming_channel->get_name());
 			}
 			else
 			{
-				error(_error_silent, "### NET session failed to handle leave-session request (%s) from '%s'", c_network_session::get_type_string(message->session_type), channel->get_name());
+				error(_error_silent, "### NET session failed to handle leave-session request (%s) from '%s'", c_network_session::get_type_string(message->session_type), incoming_channel->get_name());
 			}
 		}
 		else
 		{
-			error(_error_silent, "### NET channel '%s' ignoring leave-session (session not tracking this channel)", channel->get_name());
+			error(_error_silent, "### NET channel '%s' ignoring leave-session (session not tracking this channel)", incoming_channel->get_name());
 		}
 	}
 	else
 	{
-		error(_error_silent, "### NET channel '%s' ignoring leave-session (not hosting)", channel->get_name());
+		error(_error_silent, "### NET channel '%s' ignoring leave-session (not hosting)", incoming_channel->get_name());
 	}
 }
 
@@ -471,13 +471,13 @@ void c_network_message_handler::handle_leave_acknowledge(transport_address const
 
 void c_network_message_handler::handle_peer_add(long channel_index, s_network_message_peer_add const *message)
 {
-	c_network_channel *channel = network_channel_get(channel_index);
+	c_network_channel *incoming_channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
 
 	if (true)
 	{
 		/* an original bug: the index of the peer is not passed */
-		error(_error_silent, "### NET received peer add (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), channel->get_name());
+		error(_error_silent, "### NET received peer add (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), incoming_channel->get_name());
 	}
 
 	if (session != NULL && session->channel_is_authoritative(channel_index))
@@ -488,24 +488,24 @@ void c_network_message_handler::handle_peer_add(long channel_index, s_network_me
 		}
 		else
 		{
-			error(_error_silent, "### NET session failed to handle peer-add (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), message->peer_index, channel->get_name());
+			error(_error_silent, "### NET session failed to handle peer-add (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), message->peer_index, incoming_channel->get_name());
 		}
 	}
 	else
 	{
-		error(_error_silent, "### NET channel '%s' ignoring peer-add (channel is not authoritative)", channel->get_name());
+		error(_error_silent, "### NET channel '%s' ignoring peer-add (channel is not authoritative)", incoming_channel->get_name());
 	}
 }
 
 void c_network_message_handler::handle_peer_remove(long channel_index, s_network_message_peer_remove const *message)
 {
-	c_network_channel *channel = network_channel_get(channel_index);
+	c_network_channel *incoming_channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
 
 	if (true)
 	{
 		/* an original bug: the index of the peer is not passed */
-		error(_error_silent, "### NET received peer remove (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), channel->get_name());
+		error(_error_silent, "### NET received peer remove (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), incoming_channel->get_name());
 	}
 
 	if (session != NULL && session->channel_is_authoritative(channel_index))
@@ -516,23 +516,23 @@ void c_network_message_handler::handle_peer_remove(long channel_index, s_network
 		}
 		else
 		{
-			error(_error_silent, "### NET session failed to handle peer-remove (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), message->peer_index, channel->get_name());
+			error(_error_silent, "### NET session failed to handle peer-remove (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), message->peer_index, incoming_channel->get_name());
 		}
 	}
 	else
 	{
-		error(_error_silent, "### NET channel '%s' ignoring peer-remove (channel is not authoritative)", channel->get_name());
+		error(_error_silent, "### NET channel '%s' ignoring peer-remove (channel is not authoritative)", incoming_channel->get_name());
 	}
 }
 
 void c_network_message_handler::handle_session_update(long channel_index, s_network_message_session_update const *message)
 {
-	c_network_channel *channel = network_channel_get(channel_index);
+	c_network_channel *incoming_channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
 
 	if (true)
 	{
-		error(_error_silent, "### NET received session update (%s update %d) from '%s'", c_network_session::get_type_string(message->session_type), message->update_number, channel->get_name());
+		error(_error_silent, "### NET received session update (%s update %d) from '%s'", c_network_session::get_type_string(message->session_type), message->update_number, incoming_channel->get_name());
 	}
 
 	if (session != NULL && session->channel_is_authoritative(channel_index))
@@ -543,12 +543,12 @@ void c_network_message_handler::handle_session_update(long channel_index, s_netw
 		}
 		else
 		{
-			error(_error_silent, "### NET session failed to handle session-update (%s update %d) from '%s'", c_network_session::get_type_string(message->session_type), message->update_number, channel->get_name());
+			error(_error_silent, "### NET session failed to handle session-update (%s update %d) from '%s'", c_network_session::get_type_string(message->session_type), message->update_number, incoming_channel->get_name());
 		}
 	}
 	else
 	{
-		error(_error_silent, "### NET channel '%s' ignoring session-update (channel is not authoritative)", channel->get_name());
+		error(_error_silent, "### NET channel '%s' ignoring session-update (channel is not authoritative)", incoming_channel->get_name());
 	}
 }
 
@@ -708,43 +708,43 @@ void c_network_message_handler::handle_connect_request(transport_address const *
 			}
 		}
 
-		s_network_message_connect_refuse refusal;
+		s_network_message_connect_refuse refuse_message;
 
 		match_assert(THIS_FILE, 920, refuse_reason!=_network_connect_refuse_reason_none);
 		error(_error_silent, "### NET sending connection refusal (%s) to '%s'", network_message_connect_refuse_get_reason_string(refuse_reason), transport_address_get_string(incoming_address));
 
-		refusal.connect_refuse_reason = (e_network_connect_refuse_reason)refuse_reason;
-		m_message_gateway->send_message_directed(incoming_address, _network_message_connect_refuse, sizeof(refusal), &refusal);
+		refuse_message.connect_refuse_reason = (e_network_connect_refuse_reason)refuse_reason;
+		m_message_gateway->send_message_directed(incoming_address, _network_message_connect_refuse, sizeof(refuse_message), &refuse_message);
 	}
 }
 
 void c_network_message_handler::handle_connect_refuse(long channel_index, s_network_message_connect_refuse const *message)
 {
-	c_network_channel *channel = network_channel_get(channel_index);
+	c_network_channel *incoming_channel = network_channel_get(channel_index);
 
-	if (!channel->closed() && !channel->connected())
+	if (!incoming_channel->closed() && !incoming_channel->connected())
 	{
-		error(_error_silent, "### NET channel '%s' connection refused (%s)", channel->get_name(), network_message_connect_refuse_get_reason_string(message->connect_refuse_reason));
-		channel->close(_network_channel_reason_connect_refuse);
+		error(_error_silent, "### NET channel '%s' connection refused (%s)", incoming_channel->get_name(), network_message_connect_refuse_get_reason_string(message->connect_refuse_reason));
+		incoming_channel->close(_network_channel_reason_connect_refuse);
 	}
 	else
 	{
-		error(_error_silent, "### NET channel '%s' ignoring connect refusal (%s)", channel->get_name(), channel->closed() ? "already closed" : "currently connected");
+		error(_error_silent, "### NET channel '%s' ignoring connect refusal (%s)", incoming_channel->get_name(), incoming_channel->closed() ? "already closed" : "currently connected");
 	}
 }
 
 void c_network_message_handler::handle_connect_establish(long channel_index, s_network_message_connect_establish const *message)
 {
-	c_network_channel *channel = network_channel_get(channel_index);
+	c_network_channel *incoming_channel = network_channel_get(channel_index);
 
-	if (!channel->closed() && !channel->connected())
+	if (!incoming_channel->closed() && !incoming_channel->connected())
 	{
-		error(_error_silent, "### NET channel '%s' connection established", channel->get_name());
-		channel->establish(false);
+		error(_error_silent, "### NET channel '%s' connection established", incoming_channel->get_name());
+		incoming_channel->establish(false);
 	}
 	else
 	{
-		error(_error_silent, "### NET channel '%s' ignoring connect establish (%s)", channel->get_name(), channel->closed() ? "currently closed" : "already established");
+		error(_error_silent, "### NET channel '%s' ignoring connect establish (%s)", incoming_channel->get_name(), incoming_channel->closed() ? "currently closed" : "already established");
 	}
 }
 

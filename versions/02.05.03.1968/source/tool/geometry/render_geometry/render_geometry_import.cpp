@@ -280,6 +280,7 @@ void render_geometry::write_to_geometry_isq_info(long section_index, geometry_is
 
 	match_assert(THIS_FILE, 356, out_isq_info);
 
+	long explicit_edge_index = 0;
 	long rigid_plane_index = 0;
 
 	SET_FLAG(out_isq_info->flags, _geometry_isq_info_swizzled_planes_bit, true);
@@ -346,7 +347,7 @@ void render_geometry::write_to_geometry_isq_info(long section_index, geometry_is
 
 	tool_tag_block_resize(THIS_FILE, 433, &out_isq_info->explicit_edges, r_section->explicit_edges.count);
 
-	for (long explicit_edge_index = 0; explicit_edge_index < r_section->explicit_edges.count; explicit_edge_index++)
+	for (explicit_edge_index = 0; explicit_edge_index < r_section->explicit_edges.count; explicit_edge_index++)
 	{
 		geometry_explicit_edge *out_explicit_edge = TAG_BLOCK_GET_ELEMENT(&out_isq_info->explicit_edges, explicit_edge_index, geometry_explicit_edge);
 		render_explicit_edge const *r_explicit_edge = r_section->explicit_edges.get_element(explicit_edge_index);

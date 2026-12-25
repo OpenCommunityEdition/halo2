@@ -184,7 +184,11 @@ struct s_game_globals
 	long unused0[43];
 	e_language language;
 	tag_block havok_cleanup_resources;
+#ifdef TAG_BUILD
 	tag_block collision_damage;                   /* s_game_globals_collision_damage */
+#else
+	tag_block collision_damage;
+#endif
 	tag_block sound_globals;
 	tag_block ai_globals;                         /* s_ai_globals_definition */
 	tag_block damage_table;
@@ -202,7 +206,11 @@ struct s_game_globals
 	tag_block player_information;                 /* s_game_globals_player_information */
 	tag_block player_representation;              /* s_game_globals_player_representation, by e_player_character_type */
 	tag_block falling_damage;                     /* s_game_globals_falling_damage */
+#ifdef TAG_BUILD
 	tag_block old_materials;                      /* material_definition */
+#else
+	tag_block old_materials;
+#endif
 	tag_block materials;
 	tag_block multiplayer_ui;
 	tag_block profile_colors;                     /* real_rgb_color */

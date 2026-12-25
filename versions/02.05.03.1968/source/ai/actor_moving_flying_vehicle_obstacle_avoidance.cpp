@@ -80,10 +80,9 @@ void actor_move_transform_avoidance_vector(
 	real_vector3d *out_vector)
 {
 	*out_vector = *global_zero_vector3d;
-	/* the parentheses are needed for the match */
-	point_from_line3d((real_point3d const *)out_vector, &data->forward, in_vector->i, (real_point3d *)out_vector);
-	point_from_line3d((real_point3d const *)out_vector, &data->left, (in_vector->j), (real_point3d *)out_vector);
-	point_from_line3d((real_point3d const *)out_vector, &data->up, (in_vector->k), (real_point3d *)out_vector);
+	vector_from_line3d(out_vector, &data->forward, in_vector->i, out_vector);
+	vector_from_line3d(out_vector, &data->left, in_vector->j, out_vector);
+	vector_from_line3d(out_vector, &data->up, in_vector->k, out_vector);
 }
 
 void actor_move_initialize(void)
@@ -128,7 +127,7 @@ void actor_move_initialize(void)
 
 static void actor_move_avoidance_setup(vector_avoidance_data *avoidance_data)
 {
-	long object_indices[2048];
+	long object_indices[MAXIMUM_OBJECTS_PER_MAP];
 	object_datum *object = object_get(avoidance_data->object_index);
 	short avoid_object_count = objects_in_sphere(
 		FLAG(_object_class_collideable),
@@ -224,14 +223,14 @@ static short actor_move_test_avoidance_vector(real width_scale, real length_scal
 	*collision_t = REAL_MAX;
 
 	origin_offset = *global_zero_vector3d;
-	point_from_line3d((real_point3d const *)&origin_offset, &avoidance_data->forward, length_scale * avoidance_ray->offset.i, (real_point3d *)&origin_offset);
-	point_from_line3d((real_point3d const *)&origin_offset, &avoidance_data->left, width_scale * avoidance_ray->offset.j, (real_point3d *)&origin_offset);
-	point_from_line3d((real_point3d const *)&origin_offset, &avoidance_data->up, width_scale * avoidance_ray->offset.k, (real_point3d *)&origin_offset);
+	vector_from_line3d(&origin_offset, &avoidance_data->forward, length_scale * avoidance_ray->offset.i, &origin_offset);
+	vector_from_line3d(&origin_offset, &avoidance_data->left, width_scale * avoidance_ray->offset.j, &origin_offset);
+	vector_from_line3d(&origin_offset, &avoidance_data->up, width_scale * avoidance_ray->offset.k, &origin_offset);
 
 	divergence_direction = *global_zero_vector3d;
-	point_from_line3d((real_point3d const *)&divergence_direction, &avoidance_data->forward, length_scale * avoidance_ray->divergence.i, (real_point3d *)&divergence_direction);
-	point_from_line3d((real_point3d const *)&divergence_direction, &avoidance_data->left, width_scale * avoidance_ray->divergence.j, (real_point3d *)&divergence_direction);
-	point_from_line3d((real_point3d const *)&divergence_direction, &avoidance_data->up, width_scale * avoidance_ray->divergence.k, (real_point3d *)&divergence_direction);
+	vector_from_line3d(&divergence_direction, &avoidance_data->forward, length_scale * avoidance_ray->divergence.i, &divergence_direction);
+	vector_from_line3d(&divergence_direction, &avoidance_data->left, width_scale * avoidance_ray->divergence.j, &divergence_direction);
+	vector_from_line3d(&divergence_direction, &avoidance_data->up, width_scale * avoidance_ray->divergence.k, &divergence_direction);
 
 	point_from_line3d(&avoidance_data->origin, &origin_offset, (avoidance_data->avoid_width), ray_origin);
 	scale_vector3d(&divergence_direction, avoidance_ray->length * avoidance_data->avoid_distance, ray_direction);
@@ -741,8 +740,8 @@ void actor_move_vector_avoidance(long actor_index, real width_scale, real length
 
 					rotation_emergency = obstruction_emergency;
 					rotation_vector = *global_zero_vector3d;
-					point_from_line3d((real_point3d const *)&rotation_vector, &avoidance_data.left, -avoidance_directions[best_avoidance_direction].k, (real_point3d *)&rotation_vector);
-					point_from_line3d((real_point3d const *)&rotation_vector, &avoidance_data.up, (avoidance_directions[best_avoidance_direction].j), (real_point3d *)&rotation_vector);
+					vector_from_line3d(&rotation_vector, &avoidance_data.left, -avoidance_directions[best_avoidance_direction].k, &rotation_vector);
+					vector_from_line3d(&rotation_vector, &avoidance_data.up, avoidance_directions[best_avoidance_direction].j, &rotation_vector);
 
 					if (normalize3d(&rotation_vector) > 0.0f)
 					{

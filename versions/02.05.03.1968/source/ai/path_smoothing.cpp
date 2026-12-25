@@ -55,11 +55,17 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 
 	if (raw_step_count > 1)
 	{
-		short step_count = 0;
-		bool finished_raw_path = false;
-		real_point2d start_point = *(real_point2d const *)&state->input.start_point;
-		long start_sector_index = raw_steps[0].sector_index;
-		short raw_step_index = 0;
+		bool finished_raw_path;
+		long start_sector_index;
+		real_point2d start_point;
+		short raw_step_index;
+		short step_count;
+
+		step_count = 0;
+		finished_raw_path = false;
+		start_point = *(real_point2d const *)&state->input.start_point;
+		start_sector_index = raw_steps[0].sector_index;
+		raw_step_index = 0;
 
 		while (true)
 		{
@@ -67,13 +73,12 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 			long collision_sector_index = NONE;
 			short collision_step_index = NONE;
 			bool collision = false;
-			short end_point_step_index;
 
-			for (end_point_step_index = raw_step_index; end_point_step_index < raw_step_count; end_point_step_index++)
+			for (short end_point_step_index = raw_step_index; end_point_step_index < raw_step_count; end_point_step_index++)
 			{
 				real_vector2d direction;
 				real distance;
-				pathfinding_test_pill2d_result result;
+				pathfinding_test_pill2d_result test_result;
 
 				vector_from_points2d(&start_point, (real_point2d const *)&raw_steps[end_point_step_index].point, &direction);
 				distance = normalize2d(&direction);
@@ -92,13 +97,13 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 					false,
 					end_point_step_index == raw_step_count - 1,
 					false,
-					&result))
+					&test_result))
 				{
 					if (!collision)
 					{
 						collision_step_index = end_point_step_index;
-						collision_link_index = result.link_index;
-						collision_sector_index = result.sector_index;
+						collision_link_index = test_result.link_index;
+						collision_sector_index = test_result.sector_index;
 						collision = true;
 					}
 				}
@@ -120,10 +125,13 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 
 				if (collision_link_index != NONE)
 				{
-					real_point2d clockwise_turning_point;
+					bool clockwise_turning_point_valid;
 					real_point2d counterclockwise_turning_point;
-					bool clockwise_turning_point_valid = find_turning_point(state->pf_data, &start_point, radius, collision_link_index, collision_sector_index, true, state->input.ignore_broken_surfaces, &clockwise_turning_point);
-					bool counterclockwise_turning_point_valid = find_turning_point(state->pf_data, &start_point, radius, collision_link_index, collision_sector_index, false, state->input.ignore_broken_surfaces, &counterclockwise_turning_point);
+					real_point2d clockwise_turning_point;
+					bool counterclockwise_turning_point_valid;
+
+					clockwise_turning_point_valid = find_turning_point(state->pf_data, &start_point, radius, collision_link_index, collision_sector_index, true, state->input.ignore_broken_surfaces, &clockwise_turning_point);
+					counterclockwise_turning_point_valid = find_turning_point(state->pf_data, &start_point, radius, collision_link_index, collision_sector_index, false, state->input.ignore_broken_surfaces, &counterclockwise_turning_point);
 
 					if (!counterclockwise_turning_point_valid || !clockwise_turning_point_valid)
 					{
@@ -156,9 +164,6 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 				if (success)
 				{
 					real_point2d tangent_points[2];
-					real_point3d avoidance_point3d;
-					real_point3d start_point3d;
-					path_collision_result result;
 
 					success = false;
 
@@ -166,31 +171,37 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 					find_tangent_point((real_point2d const *)&raw_steps[collision_step_index].point, &turning_point, tangent_radius, !clockwise, &tangent_points[1]);
 					find_avoidance_point(tangent_points, &turning_point, &start_point, tangent_radius, &avoidance_point);
 
-					set_real_point3d(&avoidance_point3d, avoidance_point.x, avoidance_point.y, 0.0f);
-					set_real_point3d(&start_point3d, start_point.x, start_point.y, 0.0f);
-
-					pathfinding_test_line_segment2d(pf_data, &start_point3d, start_sector_index, &avoidance_point3d, NONE, &result);
-
-					if (!result.collision)
 					{
-						long new_sector_index = result.sector_index;
-						path_collision_result result2;
+						real_point3d avoidance_point3d;
+						real_point3d start_point3d;
+						path_collision_result result;
 
-						match_assert(THIS_FILE, 253, (new_sector_index > 0) && (new_sector_index < UNSIGNED_SHORT_MAX));
+						set_real_point3d(&avoidance_point3d, avoidance_point.x, avoidance_point.y, 0.0f);
+						set_real_point3d(&start_point3d, start_point.x, start_point.y, 0.0f);
 
-						if (pathfinding_test_line_segment2d(pf_data, &avoidance_point3d, new_sector_index, &raw_steps[collision_step_index].point, raw_steps[collision_step_index].sector_index, &result2))
+						pathfinding_test_line_segment2d(pf_data, &start_point3d, start_sector_index, &avoidance_point3d, NONE, &result);
+
+						if (!result.collision)
 						{
-							success = false;
+							long new_sector_index = result.sector_index;
+							path_collision_result segment_result;
+
+							match_assert(THIS_FILE, 253, (new_sector_index > 0) && (new_sector_index < UNSIGNED_SHORT_MAX));
+
+							if (pathfinding_test_line_segment2d(pf_data, &avoidance_point3d, new_sector_index, &raw_steps[collision_step_index].point, raw_steps[collision_step_index].sector_index, &segment_result))
+							{
+								success = false;
+							}
+							else
+							{
+								start_sector_index = new_sector_index;
+								success = true;
+							}
 						}
 						else
 						{
-							start_sector_index = new_sector_index;
-							success = true;
+							success = false;
 						}
-					}
-					else
-					{
-						success = false;
 					}
 				}
 
@@ -370,7 +381,6 @@ static bool choose_turning_point(real_point2d const *start_point, real_point2d c
 
 static bool find_turning_point(pathfinding_data const *pf_data, real_point2d const *p, real radius, long first_link_index, long first_sector_index, bool clockwise, bool ignore_broken_surfaces, real_point2d *result)
 {
-	long next_vertex_index;
 	long first_vertex_index = NONE;
 	long last_vertex_index = NONE;
 	long link_index;
@@ -381,6 +391,7 @@ static bool find_turning_point(pathfinding_data const *pf_data, real_point2d con
 
 	while (true)
 	{
+		long next_vertex_index;
 		sector_link *collision_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_index, sector_link);
 		bool link_reversed = TEST_FLAG(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, collision_link->sectors[0], sector)->flags, _sector_walkable);
 
@@ -390,9 +401,9 @@ static bool find_turning_point(pathfinding_data const *pf_data, real_point2d con
 			long walkable_sector_index = collision_link->sectors[!link_reversed];
 			sector_link *other_link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, collision_hint->intersection.link_index, sector_link);
 			long other_sector_index = other_link->sectors[other_link->sectors[1] != walkable_sector_index];
-			sector *other_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector);
+			sector *destination_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector);
 
-			if (TEST_BIT(other_sector->flags, _sector_walkable))
+			if (TEST_BIT(destination_sector->flags, _sector_walkable))
 			{
 				*result = *(real_point2d const *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, last_vertex_index, sector_vertex)->point;
 				return true;
@@ -548,8 +559,8 @@ static bool find_turning_point(pathfinding_data const *pf_data, real_point2d con
 
 			while (true)
 			{
-				bool forward = next_vertex_index == collision_link->index2;
-				long next_sector_index = collision_link->sectors[!forward];
+				bool edge_forward = next_vertex_index == collision_link->index2;
+				long next_sector_index = collision_link->sectors[!edge_forward];
 				sector *next_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, next_sector_index, sector);
 				bool walkable = TEST_FLAG(next_sector->flags, _sector_walkable);
 
@@ -558,7 +569,7 @@ static bool find_turning_point(pathfinding_data const *pf_data, real_point2d con
 					break;
 				}
 
-				link_index = collision_link->links[!forward];
+				link_index = collision_link->links[!edge_forward];
 
 				if (link_index == NONE)
 				{
@@ -598,80 +609,80 @@ long find_sector_index(pathfinding_data *pf_data, real_point3d const *start_poin
 {
 	sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, start_sector_index, sector);
 	real_vector3d sector_normal;
-	real_vector3d direction;
-	real_vector3d plane_normal;
-	real_plane3d plane;
+	real_vector3d decision_plane_normal;
+	real_vector3d path_direction;
+	real_plane3d decision_plane;
 	long next_sector_index;
-	long sector_index;
+	long current_sector_index;
 
 	result->collision = false;
 	result->sector_index = NONE;
 	result->link_index = NONE;
 
 	get_sector_normal(current_sector, &sector_normal);
-	vector_from_points3d(start_point, end_point, &direction);
-	normalize3d(&direction);
-	cross_product3d(&sector_normal, &direction, &plane_normal);
-	plane3d_from_point_and_normal(&plane, start_point, &plane_normal);
+	vector_from_points3d(start_point, end_point, &path_direction);
+	normalize3d(&path_direction);
+	cross_product3d(&sector_normal, &path_direction, &decision_plane_normal);
+	plane3d_from_point_and_normal(&decision_plane, start_point, &decision_plane_normal);
 
 	next_sector_index = start_sector_index;
-	sector_index = NONE;
+	current_sector_index = NONE;
 
 	while (next_sector_index != NONE)
 	{
 		runtime_link_iterator iterator;
-		sector_link *link;
-		long link_index;
+		sector_link *slink;
+		long sector_link_index;
 
 		current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, next_sector_index, sector);
-		link_index = current_sector->first_link_index;
-		sector_index = next_sector_index;
+		sector_link_index = current_sector->first_link_index;
+		current_sector_index = next_sector_index;
 		next_sector_index = NONE;
 
-		runtime_link_iterator_new(&iterator, pf_data, sector_index, true);
+		runtime_link_iterator_new(&iterator, pf_data, current_sector_index, true);
 
-		while ((link = runtime_link_iterator_next(&iterator)) != NULL)
+		while ((slink = runtime_link_iterator_next(&iterator)) != NULL)
 		{
-			long i0;
-			long i1;
-			real_point3d const *e0;
-			real_point3d const *e1;
+			long left_vertex;
+			long right_vertex;
+			real_point3d const *pleft;
+			real_point3d const *pright;
 
 			if (iterator.reversed)
 			{
-				i0 = link->index;
-				i1 = link->index2;
+				left_vertex = slink->index;
+				right_vertex = slink->index2;
 			}
 			else
 			{
-				i0 = link->index2;
-				i1 = link->index;
+				left_vertex = slink->index2;
+				right_vertex = slink->index;
 			}
 
-			e0 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, i0, sector_vertex)->point;
-			e1 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, i1, sector_vertex)->point;
+			pleft = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, left_vertex, sector_vertex)->point;
+			pright = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, right_vertex, sector_vertex)->point;
 
-			if (plane3d_distance_to_point(&plane, e0) >= 0.0 && plane3d_distance_to_point(&plane, e1) <= 0.0)
+			if (plane3d_distance_to_point(&decision_plane, pleft) >= 0.0 && plane3d_distance_to_point(&decision_plane, pright) <= 0.0)
 			{
-				real_vector3d edge_normal;
-				real_vector3d e0_to_end;
-				real temp;
+				real_vector3d link_normal;
+				real_vector3d end_vector;
+				real i;
 				long other_sector_index;
 				sector *other_sector;
 
-				vector_from_points3d(e0, e1, &edge_normal);
-				temp = edge_normal.i;
-				edge_normal.i = -edge_normal.j;
-				edge_normal.j = temp;
+				vector_from_points3d(pleft, pright, &link_normal);
+				i = link_normal.i;
+				link_normal.i = -link_normal.j;
+				link_normal.j = i;
 
-				vector_from_points3d(e0, end_point, &e0_to_end);
+				vector_from_points3d(pleft, end_point, &end_vector);
 
-				if (dot_product2d((real_vector2d const *)&edge_normal, (real_vector2d const *)&e0_to_end) <= 0.0)
+				if (dot_product2d((real_vector2d const *)&link_normal, (real_vector2d const *)&end_vector) <= 0.0)
 				{
-					return sector_index;
+					return current_sector_index;
 				}
 
-				other_sector_index = link->sectors[!iterator.reversed];
+				other_sector_index = slink->sectors[!iterator.reversed];
 				other_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector);
 
 				if (TEST_BIT(other_sector->flags, _sector_walkable))
@@ -683,17 +694,17 @@ long find_sector_index(pathfinding_data *pf_data, real_point3d const *start_poin
 				{
 					if (result != NULL)
 					{
-						real_vector3d e0e1;
+						real_vector3d link_direction;
 						real t;
 
 						result->collision = true;
-						result->sector_index = sector_index;
-						result->link_index = link_index;
+						result->sector_index = current_sector_index;
+						result->link_index = sector_link_index;
 
-						vector_from_points3d(e0, e1, &e0e1);
-						t = vector_intersect_plane3d(e0, &e0e1, &plane);
-						scale_vector3d(&e0e1, t, &e0e1);
-						add_vectors3d(&e0e1, (real_vector3d const *)e0, (real_vector3d *)&result->point);
+						vector_from_points3d(pleft, pright, &link_direction);
+						t = vector_intersect_plane3d(pleft, &link_direction, &decision_plane);
+						scale_vector3d(&link_direction, t, &link_direction);
+						add_vectors3d(&link_direction, (real_vector3d const *)pleft, (real_vector3d *)&result->point);
 					}
 
 					return NONE;
@@ -705,7 +716,7 @@ long find_sector_index(pathfinding_data *pf_data, real_point3d const *start_poin
 	if (result != NULL)
 	{
 		result->collision = false;
-		result->sector_index = sector_index;
+		result->sector_index = current_sector_index;
 	}
 
 	return NONE;

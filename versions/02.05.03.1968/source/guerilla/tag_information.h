@@ -119,9 +119,7 @@ public:
 protected:
 	field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
 
-	virtual ~field_information()
-	{
-	}
+	virtual ~field_information();
 
 	static void copy_field_a_to_b(tag_field const *field, long size, void const *a, void *b);
 
@@ -201,6 +199,7 @@ protected:
 	static char const *begin_element_string;
 	static char const *end_element_string;
 
+public:
 	long element_index;
 	field_information *first_child_field;
 	field_information *block_name_field;
@@ -283,6 +282,20 @@ private:
 	bool create_tag_fields();
 	void parse(file_parser *parser);
 	void delete_element_recursive(tag_block *block, long index);
+	block_information *find_block_information(field_information *first_field, tag_block *block);
+
+	void delete_tag_fields()
+	{
+		if (root_block)
+		{
+			root_block->first_child_field = NULL;
+			delete root_block;
+			root_block = NULL;
+		}
+
+		destroy_tag_field_information(fields);
+		fields = NULL;
+	}
 
 public:
 	tag_doc_interface *document;

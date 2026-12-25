@@ -4,15 +4,21 @@
 
 /* ---------- headers */
 
-#define WINVER 0x0400
+#define WINVER 0x0500
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0500
 #define _WIN32_IE 0x0400
 #define _ATL_USE_DDX_FLOAT
+
+/* CString is that of ATL */
+#define _WTL_NO_CSTRING
 
 #include <atlbase.h>
 #include <atlapp.h>
 
 extern CAppModule _Module;
 
+#include <atlstr.h>
 #include <atlwin.h>
 #include <atlframe.h>
 #include <atlctrls.h>

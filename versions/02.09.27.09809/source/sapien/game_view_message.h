@@ -24,6 +24,7 @@ enum e_game_view_message_type
 	_game_view_message_set_selection,
 	_game_view_message_render,
 	_game_view_message_activate_selection,
+	_game_view_message_update,
 
 	NUMBER_OF_GAME_VIEW_MESSAGE_TYPES
 };
@@ -58,6 +59,7 @@ struct game_view_message
 	real_point3d ray_origin;
 	real_vector3d ray_vector;
 	long key;
+	bool mouse_in_view;
 };
 
 typedef self_registered_post_handler<game_view_message, game_view_message_descriptor> self_registered_game_view_message_handler;

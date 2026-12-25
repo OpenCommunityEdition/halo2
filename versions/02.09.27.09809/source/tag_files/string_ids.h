@@ -133,13 +133,17 @@ enum string_id
 	_string_id_head = 0x04000095,
 	_string_id_soft_terrain_dirt = 0x110000b5,
 	_string_id_flashlight = 0x0a0000b6,
+#ifdef TAG_BUILD
 	_string_id_incident = 0x080000b7,
+#endif
 	_string_id_normal = 0x060000b8,
 	_string_id_midpoint = 0x080000ba,
 	_string_id_hover_thrusters = 0x0f0000bb,
 	_string_id_jet_thrusters = 0x0d0000bc,
 	_string_id_body = 0x040000bd,
+#ifdef TAG_BUILD
 	_string_id_negative_incident = 0x110000be,
+#endif
 	_string_id_reflection = 0x0a0000bf,
 	_string_id_gravity = 0x070000c0,
 	_string_id_ground_point = 0x0c0000c1,
@@ -1000,7 +1004,9 @@ enum string_id
 	_string_id_walk_back = 0x09000522,
 	_string_id_walk_left = 0x09000523,
 	_string_id_walk_right = 0x0a000524,
+#ifdef TAG_BUILD
 	_string_id_default_material = 0x10000525,
+#endif
 	_string_id_hint_vault_step = 0x0f000526,
 	_string_id_hint_vault_crouch = 0x11000527,
 	_string_id_hint_mount_step = 0x0f00052a,

@@ -196,6 +196,15 @@ static inline short get_parent_damage_part(short damage_part)
 	return parent_damage_parts[damage_part];
 }
 
+static __forceinline void convert_name(c_old_string_id *name)
+{
+	char string[128];
+
+	strcpy(string, name->get_string());
+	string_id_convert_string(string);
+	name->set_string(string);
+}
+
 static __forceinline bool set_original_animation_imported(char const *name)
 {
 	short original_animation_index;
@@ -259,21 +268,22 @@ void target_animations(char **arguments)
 {
 	file_reference import_directory;
 	file_reference export_directory;
-	file_reference directory;
-	char import_tag_directory_name[256];
-	char import_tag_name[256];
-	char export_tag_directory_name[256];
-	char export_tag_name[256];
-	char tag_directory_name[256];
-	char tag_name[256];
+	char import_model_path[256];
+	char import_model_name[256];
+	char export_model_path[256];
+	char export_name[256];
 	unsigned long checksum;
 
 	match_assert(THIS_FILE, 305, import_animation_globals == NULL);
 	import_animation_globals = match_new(THIS_FILE, 306, import_animation_globals_s);
 
-	if (tool_build_paths(arguments[0], "animations", &import_directory, import_tag_directory_name, import_tag_name) &&
-		tool_build_paths(arguments[1], "animations", &export_directory, export_tag_directory_name, export_tag_name))
+	if (tool_build_paths(arguments[0], "animations", &import_directory, import_model_path, import_model_name) &&
+		tool_build_paths(arguments[1], "animations", &export_directory, export_model_path, export_name))
 	{
+		file_reference directory;
+		char tag_directory_name[256];
+		char tag_name[256];
+
 		import_animation_find_model_nodes(&import_directory, &import_animation_globals->import_model_nodes, &checksum);
 		import_animation_find_model_nodes(&export_directory, &import_animation_globals->export_model_nodes, &checksum);
 
@@ -307,10 +317,10 @@ void target_animations(char **arguments)
 							long frame_index;
 
 							intermediate_skeleton import_skeleton;
-							import_skeleton.create(import_animation_globals->import_model_nodes.get_elements(), import_animation_globals->import_model_nodes.count);
+							import_skeleton.create(import_animation_globals->import_model_nodes.elements, import_animation_globals->import_model_nodes.size());
 
 							intermediate_skeleton export_skeleton;
-							export_skeleton.create(import_animation_globals->export_model_nodes.get_elements(), import_animation_globals->export_model_nodes.count);
+							export_skeleton.create(import_animation_globals->export_model_nodes.get_elements(), import_animation_globals->export_model_nodes.size());
 
 							intermediate_animation export_animation;
 							export_animation.export_time = import_animation->export_time;
@@ -325,7 +335,7 @@ void target_animations(char **arguments)
 							export_actor->frames.resize_fill(import_actor->frames.count, 0);
 							export_actor->node_count = export_skeleton.nodes.count;
 							export_actor->nodes.resize_fill(export_skeleton.nodes.count, 0);
-							export_skeleton.apply_node_remap(export_actor->nodes.get_elements(), export_actor->nodes.count);
+							export_skeleton.apply_node_remap(export_actor->nodes.elements, export_actor->nodes.size());
 
 							import_skeleton.process_match(import_actor->nodes.get_elements(), import_actor->nodes.count);
 							export_skeleton.process_match(import_actor->nodes.get_elements(), import_actor->nodes.count);
@@ -1264,13 +1274,14 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 				real_orientation *base = &actor->frames.elements[0].nodes.elements[0].orientation;
 				real_orientation *current = &actor->frames.elements[frame_index].nodes.elements[0].orientation;
 				real_orientation *next = &actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
-				real dx = next->translation.x - current->translation.x;
-				real dy = next->translation.y - current->translation.y;
+				real_vector3d offset;
 
+				offset.i = next->translation.x - current->translation.x;
+				offset.j = next->translation.y - current->translation.y;
 				next->translation.x = base->translation.x;
 				next->translation.y = base->translation.y;
-				frame_info[frame_index].offset.i = dx;
-				frame_info[frame_index].offset.j = dy;
+				frame_info[frame_index].offset.i = offset.i;
+				frame_info[frame_index].offset.j = offset.j;
 			}
 		}
 		else
@@ -1291,14 +1302,15 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 				real_orientation *base = &actor->frames.elements[0].nodes.elements[0].orientation;
 				real_orientation *current = &actor->frames.elements[frame_index].nodes.elements[0].orientation;
 				real_orientation *next = &actor->frames.elements[frame_index + 1].nodes.elements[0].orientation;
-				real dx = next->translation.x - current->translation.x;
-				real dy = next->translation.y - current->translation.y;
+				real_vector3d offset;
 
+				offset.i = next->translation.x - current->translation.x;
+				offset.j = next->translation.y - current->translation.y;
 				next->translation.x = base->translation.x;
 				next->translation.y = base->translation.y;
 				intermediate_actor_get_frame_yaw_rotation(actor, frame_index, &frame_info[frame_index].yaw);
-				frame_info[frame_index].offset.i = dx;
-				frame_info[frame_index].offset.j = dy;
+				frame_info[frame_index].offset.i = offset.i;
+				frame_info[frame_index].offset.j = offset.j;
 			}
 		}
 		else
@@ -1322,9 +1334,9 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 
 				frame_info[frame_index].offset.i = next->translation.x - current->translation.x;
 				frame_info[frame_index].offset.j = next->translation.y - current->translation.y;
-				frame_info[frame_index].offset.k = next->translation.z - current->translation.z;
 				next->translation.x = base->translation.x;
 				next->translation.y = base->translation.y;
+				frame_info[frame_index].offset.k = next->translation.z - current->translation.z;
 				next->translation.z = base->translation.z;
 				intermediate_actor_get_frame_yaw_rotation(actor, frame_index, &frame_info[frame_index].yaw);
 			}
@@ -1399,25 +1411,35 @@ static bool import_animation_frame_data(animation *animation, intermediate_anima
 				}
 				if (BIT_VECTOR_TEST_FLAG(animation->nodes_with_translation_flags, node_index))
 				{
+					real_point3d *translation = (real_point3d *)data;
+
 					if (animation->type == _animation_overlay)
 					{
-						vector_from_points3d(&base_orientation->translation, &orientation->translation, (real_vector3d *)data);
+						translation->x = orientation->translation.x - base_orientation->translation.x;
+						translation->y = orientation->translation.y - base_orientation->translation.y;
+						translation->z = orientation->translation.z - base_orientation->translation.z;
 					}
 					else
 					{
-						*(real_point3d *)data = orientation->translation;
+						translation->x = orientation->translation.x;
+						translation->y = orientation->translation.y;
+						translation->z = orientation->translation.z;
 					}
 					data += sizeof(real_point3d);
 				}
 				if (BIT_VECTOR_TEST_FLAG(animation->nodes_with_scale_flags, node_index))
 				{
+					real scale = orientation->scale;
+
 					if (animation->type == _animation_overlay)
 					{
-						*(real *)data = orientation->scale / base_orientation->scale;
+						real base_scale = base_orientation->scale;
+
+						*(real *)data = scale / base_scale;
 					}
 					else
 					{
-						*(real *)data = orientation->scale;
+						*(real *)data = scale;
 					}
 					data += sizeof(real);
 				}
@@ -1528,11 +1550,7 @@ static short integrate_new_animation(char const *name, bool only_find)
 	for (animation_index = 0; animation_index < import_animation_globals->animation_graph->animations.count; animation_index++)
 	{
 		animation *animation = animation_graph_get_animation(import_animation_globals->animation_graph, animation_index);
-		char converted_name[128];
-
-		strcpy(converted_name, animation->name.get_string());
-		string_id_convert_string(converted_name);
-		animation->name.set_string(converted_name);
+		convert_name(&animation->name);
 
 		if (animation_names_equal_without_tokens(animation->name.get_string(), name))
 		{
@@ -2024,14 +2042,11 @@ static void add_token_seperators_and_convert_to_string_id(char *string)
 static bool compare_with_tokenized_string_and_adopt_tokens(c_old_string_id *name, char *tokenized_string)
 {
 	char string[128];
-	char converted_name[128];
 	bool equal;
 	long length;
 	long character_index;
 
-	strcpy(converted_name, name->get_string());
-	string_id_convert_string(converted_name);
-	name->set_string(converted_name);
+	convert_name(name);
 	string_id_convert_string(tokenized_string);
 
 	strcpy(string, name->get_string());

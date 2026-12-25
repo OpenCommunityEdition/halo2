@@ -79,31 +79,34 @@ interaction_task<create_tool_interface> *no_selection_task::on_right_button_down
 	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
 
 	long selection_type = NONE;
+	long item_index = NONE;
 
 	if (TEST_FLAG(editor_get_modifier_keys(), _editor_modifier_key_control_bit))
 	{
-		long item_index = user_interface->index_from_ray(origin, direction, &selection_type);
+		item_index = user_interface->index_from_ray(origin, direction, &selection_type);
+	}
+
+	if (item_index == NONE && !global_game_view->ray_hits_structure(origin, direction, NULL))
+	{
+		return next_task;
+	}
+
+	if (item_index != NONE)
+	{
+		/* the object under the cursor is copied */
+		global_game_view->select_item(item_index, true);
+		item_index = global_game_view->add_item();
 
 		if (item_index != NONE)
 		{
 			global_game_view->select_item(item_index, true);
-
-			long new_item_index = global_game_view->add_item();
-
-			if (new_item_index != NONE)
-			{
-				global_game_view->select_item(new_item_index, true);
-				user_interface->set_selection_type(selection_type);
-				next_task = start_move_task(user_interface, selection_type, point);
-			}
-
-			return next_task;
+			user_interface->set_selection_type(selection_type);
+			next_task = start_move_task(user_interface, selection_type, point);
 		}
 	}
-
-	if (global_game_view->ray_hits_structure(origin, direction, NULL))
+	else
 	{
-		long item_index = global_game_view->add_item();
+		item_index = global_game_view->add_item();
 
 		if (item_index != NONE)
 		{

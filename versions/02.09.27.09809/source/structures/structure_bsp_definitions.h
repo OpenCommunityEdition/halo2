@@ -134,6 +134,13 @@ struct leaf_map
 	tag_block connections;
 };
 
+struct structure_marker
+{
+	char name[32];
+	real_quaternion rotation;
+	real_point3d position;
+};
+
 struct structure_bsp
 {
 	tag_block import_info;
@@ -163,7 +170,7 @@ struct structure_bsp
 	tag_block background_sound_palette;
 	tag_block sound_environment_palette;
 	tag_data sound_cluster_data;
-	tag_block markers;
+	tag_block markers;                            /* structure_marker */
 	tag_block runtime_decals;
 	tag_block environment_object_palette;
 	tag_block environment_objects;

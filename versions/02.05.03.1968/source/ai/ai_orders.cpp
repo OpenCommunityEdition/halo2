@@ -15,6 +15,7 @@
 #include "memory/data.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
@@ -113,12 +114,6 @@ bool orders_complete(order_ending_definition *ending, long squad_index, long squ
 bool squad_condition_satisfied(order_completion_condition_definition *condition, long squad_index);
 bool group_condition_satisfied(order_completion_condition_definition *condition, long squad_group_index);
 bool players_in_trigger_volume(short trigger_volume_index, bool all);
-
-/* ---------- external definitions */
-
-#ifdef TAG_BUILD
-extern tag_block_definition scenario_trigger_volume_block;
-#endif
 
 /* ---------- tag definitions */
 

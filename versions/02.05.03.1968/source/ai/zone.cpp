@@ -11,6 +11,7 @@
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_groups.h"
 
@@ -42,12 +43,6 @@ struct zone_definition_v1
 /* ---------- globals */
 
 zone_area_ref ZONE_AREA_REF_NONE = { NONE, NONE };
-
-/* ---------- external definitions */
-
-#ifdef TAG_BUILD
-extern tag_block_definition scenario_players_block;
-#endif
 
 /* ---------- tag definitions */
 

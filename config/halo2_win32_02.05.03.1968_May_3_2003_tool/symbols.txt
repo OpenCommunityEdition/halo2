@@ -12095,3 +12095,42 @@ _unit_reference = 0x007F4A20 unit_definitions.obj size:0x10
 # sector_geometry.obj
 ?test_ray_2d_failure_direction@@3Treal_vector3d@@A = 0x00E8007C sector_geometry.obj size:0xC
 ?test_ray_2d_failure_start_point@@3Treal_point3d@@A = 0x00E80088 sector_geometry.obj size:0xC
+# sector.obj
+_sector_link_flags = 0x00812634 sector.obj size:0xC
+?links_v2@@3PAUtag_field@@A = 0x008126D0 sector.obj size:0x90
+_sector_link_field_sets = 0x00812760 sector.obj size:0x70
+?sector_link_block@@3Utag_block_definition@@A = 0x008127D0 sector.obj size:0x30
+_sector_flags = 0x008128B0 sector.obj size:0x8
+?sectors_v2@@3PAUtag_field@@A = 0x00812908 sector.obj size:0x50
+_sector_field_sets = 0x00812958 sector.obj size:0x70
+?sector_block@@3Utag_block_definition@@A = 0x008129C8 sector.obj size:0x30
+_pathfinding_data_block_field_sets = 0x00812E98 sector.obj size:0x38
+?pathfinding_data_block@@3Utag_block_definition@@A = 0x00812ED0 sector.obj size:0x30
+_sector_link_flags_strings = 0x00812618 sector.obj size:0x1C
+_sector_flags_strings = 0x00812888 sector.obj size:0x28
+_pathfinding_data_block_fields = 0x00812DD8 sector.obj size:0xC0
+_sector_vertex_block = 0x00812858 sector.obj size:0x30
+_ref_block = 0x00812A50 sector.obj size:0x30
+_sector_bsp2d_nodes_block = 0x00812AF8 sector.obj size:0x30
+_surface_flags_block = 0x00812B80 sector.obj size:0x30
+_environment_object_refs = 0x00812CD0 sector.obj size:0x30
+_pathfinding_hints_block = 0x00812DA8 sector.obj size:0x30
+_sector_vertex_block_field_sets = 0x00812820 sector.obj size:0x38
+_ref_block_field_sets = 0x00812A18 sector.obj size:0x38
+_sector_bsp2d_nodes_block_field_sets = 0x00812AC0 sector.obj size:0x38
+_surface_flags_block_field_sets = 0x00812B48 sector.obj size:0x38
+_environment_object_refs_field_sets = 0x00812C98 sector.obj size:0x38
+_pathfinding_hints_block_field_sets = 0x00812D70 sector.obj size:0x38
+_sector_vertex_block_fields = 0x00812800 sector.obj size:0x20
+_ref_block_fields = 0x008129F8 sector.obj size:0x20
+_sector_bsp2d_nodes_block_fields = 0x00812A80 sector.obj size:0x40
+_surface_flags_block_fields = 0x00812B28 sector.obj size:0x20
+_environment_object_refs_fields = 0x00812C58 sector.obj size:0x40
+_pathfinding_hints_block_fields = 0x00812D10 sector.obj size:0x60
+_environment_object_bsp_refs = 0x00812C28 sector.obj size:0x30
+_pathfinding_hint_type_enum = 0x00812D04 sector.obj size:0xC
+_environment_object_bsp_refs_field_sets = 0x00812BF0 sector.obj size:0x38
+_pathfinding_hint_type_enum_strings = 0x00812D00 sector.obj size:0x4
+
+# sector.obj
+_environment_object_bsp_refs_fields = 0x00812BB0 sector.obj size:0x40

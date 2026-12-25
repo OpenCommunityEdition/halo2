@@ -15,6 +15,7 @@
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_definitions.h"
 #include "sound/sound_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_group_tags.h"
@@ -65,10 +66,6 @@ struct dialogue_variant_entry
 static char *format_participant_block_element(long tag_index, tag_block *block, long element_index, char *string);
 static short ai_scenario_find_cluster_index(structure_bsp *bsp, real_point3d const *position);
 static bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *structure_bsp);
-
-/* ---------- external definitions */
-
-extern tag_block_definition scenario_object_names_block;
 
 /* ---------- tag definitions */
 

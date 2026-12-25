@@ -15,9 +15,18 @@
 
 enum
 {
+	SOUND_DEFINITION_VERSION = 4,
+	LOOPING_SOUND_DEFINITION_VERSION = 3
+};
+
+enum
+{
 	MAXIMUM_PITCH_RANGES_PER_SOUND = 8,
-	MAXIMUM_PERMUTATIONS_PER_PITCH_RANGE = 256,
+	MAXIMUM_PERMUTATIONS_PER_PITCH_RANGE = 1024,
 	MAXIMUM_PERMUTATIONS_PER_RANDOM_PITCH_RANGE = 32,
+	MAXIMUM_SOUND_DATA_SIZE = 4 * 1024 * 1024,
+	MAXIMUM_SOUND_MOUTH_DATA_SIZE = 8 * 1024,
+	MAXIMUM_SOUND_SUBTITLE_DATA_SIZE = 512,
 	SOUND_COMPRESSION_BLOCK_SIZE = 64
 };
 
@@ -43,11 +52,20 @@ enum
 
 enum
 {
-	_sound_compression_none = 0,
+	_sound_compression_none_big_endian = 0,
 	_sound_compression_xbox_adpcm,
 	_sound_compression_ima_adpcm,
-	_sound_compression_ogg,
+	_sound_compression_none_little_endian,
 	NUMBER_OF_SOUND_COMPRESSION_TYPES
+};
+
+enum
+{
+	_sound_import_type_unknown = 0,
+	_sound_import_type_single_shot,
+	_sound_import_type_single_layer,
+	_sound_import_type_multi_layer,
+	NUMBER_OF_SOUND_IMPORT_TYPES
 };
 
 enum
@@ -63,8 +81,6 @@ enum e_looping_sound_track_flags
 	_fade_in_at_start_bit = 0,
 	_fade_out_at_stop_bit,
 	_fade_in_alternate_bit,
-	_track_use_as_surround_master_control_bit,
-	_fade_out_at_alt_stop_bit,
 	NUMBER_OF_LOOPING_SOUND_TRACK_FLAGS
 };
 
@@ -72,7 +88,6 @@ enum e_looping_sound_detail_flags
 {
 	_detail_dont_play_with_alternate_bit = 0,
 	_detail_dont_play_without_alternate_bit,
-	_detail_start_immediately_bit,
 	NUMBER_OF_LOOPING_SOUND_DETAIL_FLAGS
 };
 
@@ -85,7 +100,6 @@ enum e_looping_sound_flags
 	_looping_sound_synchronize_bit,
 	_looping_sound_synchronize_tracks_bit,
 	_looping_sound_fake_spatialized_bit,
-	_looping_sound_combine_all_3d_instances_bit,
 	NUMBER_OF_LOOPING_SOUND_FLAGS
 };
 
@@ -114,8 +128,7 @@ struct sound_permutation
 	long cache_block_index;
 	void *cache_base_address;
 	long cache_tag_index;
-	short runtime_permutation_index;
-	unsigned short unused0;
+	long runtime_permutation_index;
 	long runtime_tag_index;
 	tag_data samples;
 	tag_data mouth_data;
@@ -160,7 +173,7 @@ struct sound_definition
 	real gain;
 	real maximum_bend;
 	unsigned short output_effect;
-	unsigned short pad;
+	short import_type;
 	long unused[2];
 	sound_scale_modifiers scale_lower_bound;
 	sound_scale_modifiers scale_upper_bound;
@@ -224,6 +237,13 @@ struct looping_sound_definition
 
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+real convert_to_decibels_from_gain(real gain);
+real convert_to_gain_from_decibels(real decibels);
+real convert_to_cents_from_pitch(real pitch);
+real convert_to_pitch_from_cents(real cents);
+void sound_pitch_range_fix_for_linked_permutations(long sound_definition_index, short pitch_range_index);
+#endif
 real sound_definition_get_maximum_distance(long sound_definition_index);
 real sound_definition_get_minimum_distance(long sound_definition_index);
 real sound_permutation_get_real_mouth_aperture(long sound_definition_index, short pitch_range_index, short permutation_index, short estimated_tick_index);
@@ -236,6 +256,19 @@ void try_to_reset_permutations(sound_pitch_range *range, unsigned long *played_p
 /* ---------- globals */
 
 extern long const sound_sample_rate_samples_per_second[NUMBER_OF_SOUND_SAMPLE_RATES];
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_sound_reference;
+extern tag_reference_definition global_looping_sound_reference;
+extern real_definition gain_decibel_definition;
+extern real_definition pitch_cent_definition;
+extern enum_definition sound_effects_directory_enum;
+extern enum_definition sound_class_enum;
+extern tag_group sound_group;
+extern tag_block_definition looping_sound_detail_block;
+extern tag_block_definition looping_sound_track_block;
+extern tag_group sound_looping_group;
+#endif
 
 /* ---------- inline code */
 

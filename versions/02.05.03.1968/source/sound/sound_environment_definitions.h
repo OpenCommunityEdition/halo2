@@ -7,6 +7,13 @@
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+enum
+{
+	SOUND_ENVIRONMENT_DEFINITION_VERSION = 1
+};
+
 /* ---------- macros */
 
 #define SOUND_ENVIRONMENT_DEFINITION_TAG 'snde'
@@ -39,5 +46,10 @@ struct sound_environment
 /* ---------- globals */
 
 extern sound_environment const default_sound_environment;
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_sound_environment_reference;
+extern tag_group sound_environment_group;
+#endif
 
 #endif // __SOUND_ENVIRONMENT_DEFINITIONS_H__

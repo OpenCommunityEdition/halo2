@@ -54,4 +54,8 @@ void unicode_string_list_add_string(unicode_string_list_group_header *string_lis
 void import_unicode(void *data, long size);
 #endif
 
+#ifdef TAG_BUILD
+void byteswap_unicode_data(void *block_element, wchar_t *string, long size);
+#endif
+
 #endif // __TEXT_GROUP_H__

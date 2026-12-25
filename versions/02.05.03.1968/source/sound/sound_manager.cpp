@@ -1783,7 +1783,6 @@ static void channel_update_spatialization(short channel_index, real *in_out_fade
 		default:
 		{
 			match_warn(THIS_FILE, 2150, false);
-			break;
 		}
 	}
 }

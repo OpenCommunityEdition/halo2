@@ -7908,6 +7908,57 @@ _shell_command_line = 0x00868368 shell_windows.obj size:0x4
 # sound_classes.obj
 _sound_class_data_valid = 0x008FBCA4 sound_classes.obj size:0x1
 
+# sound_scenery_group.obj
+_sound_scenery_block_fields = 0x007DBBF0 sound_scenery_group.obj size:0x20
+_sound_scenery_block_field_sets = 0x007DBC10 sound_scenery_group.obj size:0x38
+_sound_scenery_block = 0x007DBC48 sound_scenery_group.obj size:0x30
+
+# sound_environment_definitions.obj
+_sound_environment_block_fields = 0x007E3300 sound_environment_definitions.obj size:0x130
+_sound_environment_block_field_sets = 0x007E3430 sound_environment_definitions.obj size:0x38
+_sound_environment_block = 0x007E3468 sound_environment_definitions.obj size:0x30
+
+# sound_definitions.obj
+_sound_flags_strings = 0x007EFCD8 sound_definitions.obj size:0xC
+_sound_flags = 0x007EFCE4 sound_definitions.obj size:0x8
+_sound_compression_enum_strings = 0x007EFCEC sound_definitions.obj size:0x10
+_sound_compression_enum = 0x007EFCFC sound_definitions.obj size:0xC
+_sound_encoding_enum_strings = 0x007EFD08 sound_definitions.obj size:0x8
+_sound_encoding_enum = 0x007EFD10 sound_definitions.obj size:0xC
+_sound_sample_rate_enum_strings = 0x007EFD1C sound_definitions.obj size:0x8
+_sound_sample_rate_enum = 0x007EFD24 sound_definitions.obj size:0xC
+_sound_output_effect_enum_strings = 0x007EFD30 sound_definitions.obj size:0x10
+_sound_output_effect_enum = 0x007EFD40 sound_definitions.obj size:0xC
+_sound_import_type_enum_strings = 0x007EFD4C sound_definitions.obj size:0x10
+_sound_import_type_enum = 0x007EFD5C sound_definitions.obj size:0xC
+_sound_effects_directory_names = 0x007EFD68 sound_definitions.obj size:0x10
+_sound_samples = 0x007EFD90 sound_definitions.obj size:0x1C
+_sound_mouth_data = 0x007EFDAC sound_definitions.obj size:0x1C
+_sound_subtitle_data = 0x007EFDC8 sound_definitions.obj size:0x20
+_sound_permutations_block_fields = 0x007EFDE8 sound_definitions.obj size:0xA0
+_sound_permutations_block_field_sets = 0x007EFE88 sound_definitions.obj size:0x38
+_sound_permutations_block = 0x007EFEC0 sound_definitions.obj size:0x30
+_sound_permutation_info_block_fields = 0x007EFEF0 sound_definitions.obj size:0x30
+_sound_permutation_info_block_field_sets = 0x007EFF20 sound_definitions.obj size:0x38
+_sound_permutation_info_block = 0x007EFF58 sound_definitions.obj size:0x30
+_sound_pitch_range_block_fields = 0x007EFF88 sound_definitions.obj size:0xA0
+_sound_pitch_range_block_field_sets = 0x007F0028 sound_definitions.obj size:0x38
+_sound_pitch_range_block = 0x007F0060 sound_definitions.obj size:0x30
+_sound_block_fields = 0x007F0090 sound_definitions.obj size:0x240
+_sound_block_field_sets = 0x007F02D0 sound_definitions.obj size:0x38
+_sound_block = 0x007F0308 sound_definitions.obj size:0x30
+_looping_sound_detail_flags_strings = 0x007F0398 sound_definitions.obj size:0x8
+_looping_sound_detail_flags = 0x007F03A0 sound_definitions.obj size:0x8
+_looping_sound_detail_field_sets = 0x007F0508 sound_definitions.obj size:0x70
+_looping_sound_track_flags_strings = 0x007F05A8 sound_definitions.obj size:0xC
+_looping_sound_track_flags = 0x007F05B4 sound_definitions.obj size:0xC
+_looping_sound_track_field_sets = 0x007F0760 sound_definitions.obj size:0x70
+_looping_sound_flags_strings = 0x007F0800 sound_definitions.obj size:0x1C
+_looping_sound_flags = 0x007F081C sound_definitions.obj size:0x8
+_continuous_damage_effect_reference = 0x007F0824 sound_definitions.obj size:0xC
+_sound_looping_field_sets = 0x007F09B0 sound_definitions.obj size:0x70
+_sound_looping_block = 0x007F0A20 sound_definitions.obj size:0x30
+
 # sound_definitions.obj
 _k_2pi = 0x0073862C sound_definitions.obj size:0x4
 _k_pi = 0x00738630 sound_definitions.obj size:0x4
@@ -9815,3 +9866,6 @@ _k_eighth_circle = 0x00861494 intermediate_geometry_jms.obj size:0x4
 ?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
 # intermediate_animation.obj
 _global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
+_sound_encoding_oo_channel_counts = 0x00738650 sound_definitions.obj size:0x8
+_sound_compression_samples_per_byte = 0x00738658 sound_definitions.obj size:0x10
+_oo_unsigned_char_max = 0x00738668 sound_definitions.obj size:0x4

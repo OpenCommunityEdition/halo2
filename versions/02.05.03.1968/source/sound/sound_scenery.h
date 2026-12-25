@@ -14,6 +14,11 @@
 
 #define SOUND_SCENERY_DEFINITION_TAG 'ssce'
 
+enum
+{
+	SOUND_SCENERY_DEFINITION_VERSION = 1
+};
+
 /* ---------- types */
 
 struct _sound_scenery_definition
@@ -22,6 +27,7 @@ struct _sound_scenery_definition
 	real runtime_maximum_distance;
 	real runtime_inner_cone_angle;
 	real runtime_outer_cone_angle;
+	long unused[28];
 };
 
 struct sound_scenery_definition
@@ -57,5 +63,11 @@ struct sound_scenery_datum
 
 bool sound_scenery_new(long object_index);
 void sound_scenery_delete(long sound_scenery_index);
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_group sound_scenery_group;
+#endif
 
 #endif // __SOUND_SCENERY_H__

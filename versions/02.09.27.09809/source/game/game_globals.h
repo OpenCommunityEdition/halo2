@@ -64,12 +64,21 @@ struct s_game_globals_rasterizer_data
 	tag_reference glow;
 	tag_reference loading_screen_logos;
 	tag_reference loading_screen_ticker;
-	byte unknown48[0x10];
+	long unused1[4];
 	tag_block global_vertex_shaders;
 	tag_reference default_textures[3];
-	byte unknown78[0x54];
+	tag_reference unused_references[6];
+	long unused2[9];
 	tag_reference default_shader;
-	byte unknownD4[0x34];
+	word active_camouflage_flags;
+	word pad;
+	real active_camouflage_refraction_amount;
+	real active_camouflage_distance_falloff;
+	real_rgb_color active_camouflage_tint_color;
+	real active_camouflage_hyper_stealth_refraction_amount;
+	real active_camouflage_hyper_stealth_distance_falloff;
+	real_rgb_color active_camouflage_hyper_stealth_tint_color;
+	tag_reference unused_reference;
 };
 
 struct s_game_globals_camera
@@ -159,7 +168,7 @@ struct s_game_globals
 	tag_block sound_globals;
 	tag_block ai_globals;                         /* s_ai_globals_definition */
 	tag_block damage_table;
-	byte unused1[0x8];
+	tag_block unused1;
 	tag_block sounds;
 	tag_block camera;                             /* s_game_globals_camera */
 	tag_block player_control;                     /* s_game_globals_player_control */
@@ -173,9 +182,9 @@ struct s_game_globals
 	tag_block player_information;                 /* s_game_globals_player_information */
 	tag_block player_representation;              /* s_game_globals_player_representation, by e_player_character_type */
 	tag_block falling_damage;                     /* s_game_globals_falling_damage */
-	byte unknown148[0x8];
+	tag_block old_materials;
 	tag_block materials;
-	byte unknown158[0x8];
+	tag_block multiplayer_ui;
 	tag_block profile_colors;                     /* real_rgb_color */
 	tag_reference multiplayer_globals;
 	tag_block runtime_levels;
@@ -278,7 +287,7 @@ struct s_game_globals_player_representation
 {
 	tag_reference first_person_hands;
 	tag_reference first_person_body;
-	byte unknown10[0xA0];
+	long unused[40];
 	tag_reference third_person_unit;
 	string_id third_person_variant;
 };

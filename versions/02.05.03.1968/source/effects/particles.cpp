@@ -58,7 +58,7 @@ static void particle_effect_new(old_particle_datum *particle, unsigned long grou
 
 /* ---------- globals */
 
-static string_id const particle_effect_marker_names[NUMBER_OF_PARTICLE_EFFECT_MARKERS] =
+static string_id particle_effect_marker_names[NUMBER_OF_PARTICLE_EFFECT_MARKERS] =
 {
 	_string_id_velocity,
 	_string_id_gravity
@@ -456,12 +456,12 @@ static bool particle_update_frame_time(long particle_index, real dt)
 
 			while (dt > 0.0f && result)
 			{
-				real frame_time_remaining = particle->frame_span - particle->frame_time;
+				real time_left = particle->frame_span - particle->frame_time;
 
-				if (frame_time_remaining <= dt)
+				if (time_left <= dt)
 				{
 					result = particle_next_frame(particle_index);
-					dt -= frame_time_remaining;
+					dt -= time_left;
 				}
 				else
 				{

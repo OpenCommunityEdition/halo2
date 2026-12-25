@@ -304,7 +304,7 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 
 		if (surface_reference->bsp3d_node_index != NONE)
 		{
-			bsp3d_node *node = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.nodes, surface_reference->bsp3d_node_index, bsp3d_node);
+			small_bsp3d_node *node = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.nodes, surface_reference->bsp3d_node_index, small_bsp3d_node);
 
 			if (node->plane_index == plane_index || debug_structure_sampling)
 			{

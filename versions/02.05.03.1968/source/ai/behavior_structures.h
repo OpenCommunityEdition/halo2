@@ -112,21 +112,21 @@ struct charge_state_data
 	bool launched_melee_attack;
 	bool finished_melee_attack;
 	bool aborted_melee_attack;
-	char melee_direction;
-	bool offhand_melee;
+	bool alignment_incorrect;
+	bool leap_possible_if_at_range;
 	bool launched_leap;
 	bool leap_pending;
-	short leap_airborne_timer;
+	short leap_failure_timer;
+	long leap_start_time;
 	real_vector2d leap_alignment_vector;
 	real leap_horizontal_velocity;
 	real leap_vertical_velocity;
 	bool advancing;
 	bool unable_to_advance;
+	real acceptable_target_range;
 	bool melee_suicide;
 	short melee_ticks_until_dangerous;
-	short melee_tackle_ticks_until_dangerous;
-	real attack_range;
-	real tackle_attack_range;
+	real melee_danger_range;
 };
 
 struct cover_state_data

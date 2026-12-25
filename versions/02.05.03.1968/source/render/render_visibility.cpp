@@ -28,8 +28,6 @@
 
 #define THIS_FILE "\\prophets\\source\\render\\render_visibility.cpp"
 
-static long const k_edges_per_cube_count = 12;
-
 enum
 {
 	k_faces_per_tetrahedron_count = 4

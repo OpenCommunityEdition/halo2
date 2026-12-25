@@ -27,7 +27,6 @@
 #include "scenario/scenario.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
-#include "units/unit_animation.h"
 #include "units/unit_definitions.h"
 #include "units/units.h"
 

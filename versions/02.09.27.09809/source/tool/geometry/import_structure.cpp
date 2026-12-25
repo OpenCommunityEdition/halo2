@@ -178,10 +178,7 @@ void import_structure(char **arguments, unsigned long flags)
 		char tag_name[256];
 		long tag_index;
 
-		if (scenario_index != NONE)
-		{
-			scenario = (::scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		}
+		scenario = scenario_index == NONE ? NULL : (::scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
 		csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", directory_name, arguments[1]);
 		tag_index = tag_load(STRUCTURE_BSP_TAG, tag_name, 7);
@@ -242,7 +239,7 @@ void import_structure(char **arguments, unsigned long flags)
 							tag_block_delete_all_elements(&structure->precomputed_lighting);
 							tag_block_delete_all_elements(&structure->instanced_geometry_definitions);
 							tag_block_delete_all_elements(&structure->instanced_geometry_instances);
-							tag_block_delete_all_elements(&structure->water_definitions);
+							tag_block_delete_all_elements(&structure->debug_info);
 						}
 
 						tag_block_delete_all_elements(&structure->errors);

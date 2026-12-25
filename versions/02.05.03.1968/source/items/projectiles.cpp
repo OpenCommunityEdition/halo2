@@ -206,7 +206,7 @@ bool projectile_update(long projectile_index)
 	projectile_definition *projectile_definition = projectile_definition_get(projectile->definition_index);
 	real time_left = 1.0f;
 	short collision_count = 0;
-	bool flyby_sound_played = false;
+	bool flyby_latch = false;
 
 	profile_enter(profile_section_projectile_update);
 
@@ -275,7 +275,7 @@ bool projectile_update(long projectile_index)
 		profile_enter(profile_section_projectile_inner_update);
 
 		real speed = magnitude3d(&projectile->object.translational_velocity);
-		long ignore_object_index;
+		long flyby_ignore_object_index;
 		real_vector3d new_velocity = projectile->object.translational_velocity;
 		real_point3d new_position;
 		collision_result collision;
@@ -285,7 +285,7 @@ bool projectile_update(long projectile_index)
 		real average_speed = speed;
 		real_vector3d average_velocity = projectile->object.translational_velocity;
 
-		ignore_object_index = projectile->projectile.ignore_object_index;
+		flyby_ignore_object_index = projectile->projectile.ignore_object_index;
 
 		match_assert_valid_real_vector3d(THIS_FILE, 329, &projectile->object.translational_velocity);
 
@@ -298,7 +298,7 @@ bool projectile_update(long projectile_index)
 			real_vector3d axis;
 			real_vector3d unit_offset;
 			real_euler_angles2d direction_angles;
-			real offset_scale;
+			real error_radius;
 			real distance;
 
 			if (TEST_FLAG(_object_mask_unit, target_object->object.type) &&
@@ -311,16 +311,16 @@ bool projectile_update(long projectile_index)
 
 			if (distance > 10.0f)
 			{
-				offset_scale = 1.0f;
+				error_radius = 1.0f;
 			}
 			else if (distance > 2.0f)
 			{
-				offset_scale = (distance - 2.0f) * (1.0f - 0.0f) / (10.0f - 2.0f) + 0.0f;
-				offset_scale = PIN(offset_scale, 0.0f, 1.0f);
+				error_radius = (distance - 2.0f) * (1.0f - 0.0f) / (10.0f - 2.0f) + 0.0f;
+				error_radius = PIN(error_radius, 0.0f, 1.0f);
 			}
 			else
 			{
-				offset_scale = 0.0f;
+				error_radius = 0.0f;
 			}
 
 			unit_get_center_of_mass(projectile->projectile.target_object_index, &target_point);
@@ -333,7 +333,7 @@ bool projectile_update(long projectile_index)
 					_periodic_function_wander,
 					((game_time_get() + 7 * DATUM_INDEX_TO_IDENTIFIER(projectile_index)) & UNSIGNED_SHORT_MAX) / (3.0f * TICKS_PER_SECOND)) * (2.0f * _pi));
 			vector3d_from_euler_angles2d(&unit_offset, &direction_angles);
-			point_from_line3d(&target_point, &unit_offset, offset_scale, &target_point);
+			point_from_line3d(&target_point, &unit_offset, error_radius, &target_point);
 			vector_from_points3d(&projectile->object.position, &target_point, &projectile_to_target);
 			cross_product3d(&projectile->object.translational_velocity, &projectile_to_target, &axis);
 
@@ -477,38 +477,38 @@ bool projectile_update(long projectile_index)
 			vector_from_points3d(&projectile->object.position, &new_position, &travel);
 			projectile->projectile.odometer += magnitude3d(&travel);
 
-			if (!flyby_sound_played && projectile_definition->projectile.flyby_sound.index != NONE)
+			if (!flyby_latch && projectile_definition->projectile.flyby_sound.index != NONE)
 			{
 				for (long user_index = 0; user_index < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS; user_index++)
 				{
 					long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
 
-					if (unit_index != NONE && unit_index != ignore_object_index)
+					if (unit_index != NONE && unit_index != flyby_ignore_object_index)
 					{
 						real_vector3d perp;
 						real_vector3d parallel;
-						real_point3d const *ear_position = &object_get(unit_index)->object.bounding_sphere_center;
-						real_vector3d vector;
+						real_point3d const *first_person_position = &object_get(unit_index)->object.bounding_sphere_center;
+						real_vector3d ps;
 						real maximum_distance = sound_definition_get_maximum_distance(projectile_definition->projectile.flyby_sound.index);
-						real distance_along;
+						real dot;
 
-						vector_from_points3d(&projectile->object.position, ear_position, &vector);
-						component_vectors_from_direction3d(&vector, &travel, &parallel, &perp);
-						distance_along = dot_product3d(&parallel, &travel);
+						vector_from_points3d(&projectile->object.position, first_person_position, &ps);
+						component_vectors_from_direction3d(&ps, &travel, &parallel, &perp);
+						dot = dot_product3d(&parallel, &travel);
 
-						if (distance_along >= 0.0f &&
-							distance_along < magnitude_squared3d(&travel) &&
+						if (dot >= 0.0f &&
+							dot < magnitude_squared3d(&travel) &&
 							magnitude_squared3d(&perp) < maximum_distance * maximum_distance)
 						{
 							sound_location sound_location;
 
-							point_from_line3d(ear_position, &perp, -1.0f, &sound_location.position);
+							point_from_line3d(first_person_position, &perp, -1.0f, &sound_location.position);
 							sound_location.forward = travel;
 							normalize3d(&sound_location.forward);
 							sound_location.translational_velocity = *global_zero_vector3d;
 							sound_location.game_location = collision.location;
 							unattached_impulse_sound_new(projectile_definition->projectile.flyby_sound.index, &sound_location, 1.0f);
-							flyby_sound_played = true;
+							flyby_latch = true;
 						}
 					}
 				}
@@ -1337,13 +1337,13 @@ static void projectile_calculate_deceleration(long projectile_index)
 
 static real projectile_calculate_deceleration_from_distances(projectile_definition *projectile_definition, real minimum_distance, real maximum_distance)
 {
-	real distance = maximum_distance - minimum_distance;
+	real distance_delta = maximum_distance - minimum_distance;
 	real deceleration = 0.0f;
 
-	if (projectile_definition->projectile.initial_velocity != projectile_definition->projectile.final_velocity && distance != 0.0f)
+	if (projectile_definition->projectile.initial_velocity != projectile_definition->projectile.final_velocity && distance_delta != 0.0f)
 	{
 		deceleration = (projectile_definition->projectile.initial_velocity * projectile_definition->projectile.initial_velocity -
-			projectile_definition->projectile.final_velocity * projectile_definition->projectile.final_velocity) / (2.0f * distance);
+			projectile_definition->projectile.final_velocity * projectile_definition->projectile.final_velocity) / (2.0f * distance_delta);
 	}
 
 	return deceleration;
@@ -1418,7 +1418,7 @@ static void projectile_detonate(long projectile_index, bool first_collision, rea
 	projectile_datum *projectile = projectile_get(projectile_index);
 	projectile_definition *projectile_definition = projectile_definition_get(projectile->definition_index);
 	string_id effect_marker_names[3] = { _string_id_empty_string, _string_id_gravity, _string_id_up };
-	long effect_definition_index = projectile_definition->projectile.detonation_effect.index;
+	long detonation_effect_index = projectile_definition->projectile.detonation_effect.index;
 
 	if (TEST_FLAG(projectile_definition->projectile.flags, _projectile_super_combining_explosion_bit) &&
 		!TEST_FLAG(projectile->projectile.flags, _projectile_already_super_exploded_bit) &&
@@ -1474,7 +1474,7 @@ static void projectile_detonate(long projectile_index, bool first_collision, rea
 				child_projectile_index = child_object->object.next_object_index;
 			}
 
-			effect_definition_index = projectile_definition->projectile.super_detonation_effect.index;
+			detonation_effect_index = projectile_definition->projectile.super_detonation_effect.index;
 
 			{
 				real_point3d parents_feet;
@@ -1505,7 +1505,7 @@ static void projectile_detonate(long projectile_index, bool first_collision, rea
 	effect_points[2] = effect_points[0];
 	effect_vectors[2] = *global_up3d;
 	effect_new_unattached_from_markers(
-		effect_definition_index,
+		detonation_effect_index,
 		projectile->object.owner_object_index,
 		NULL,
 		NUMBEROF(effect_marker_names),

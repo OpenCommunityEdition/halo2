@@ -34,7 +34,7 @@ enum
 /* ---------- prototypes */
 
 static void rasterizer_build_light_constants(light_state const *light_state, light_definition const *definition, light_geometry const *geometry, real_rgb_color const *color_diffuse, real_rgb_color const *color_specular, real shadow_extrusion, real brightness, long *overbrighten_scale, rasterizer_light_constants *constants);
-static void rasterizer_light_debug(light_datum const *light, light_state const *state, light_definition const *definition, light_geometry const *geometry, rasterizer_light_constants const *constants, bitmap_data const *gel_bitmap, real gel_aspect_ratio);
+static void rasterizer_light_debug(point_light const *light, light_state const *state, light_definition const *definition, light_geometry const *geometry, rasterizer_light_constants const *constants, bitmap_data const *gel_bitmap, real gel_aspect_ratio);
 
 /* ---------- code */
 
@@ -223,7 +223,7 @@ static void rasterizer_build_light_constants(light_state const *light_state, lig
 	}
 }
 
-static void rasterizer_light_debug(light_datum const *light, light_state const *state, light_definition const *definition, light_geometry const *geometry, rasterizer_light_constants const *constants, bitmap_data const *gel_bitmap, real gel_aspect_ratio)
+static void rasterizer_light_debug(point_light const *light, light_state const *state, light_definition const *definition, light_geometry const *geometry, rasterizer_light_constants const *constants, bitmap_data const *gel_bitmap, real gel_aspect_ratio)
 {
 	if (!light_type_is_spherical(geometry->geometry_type))
 	{
@@ -291,7 +291,7 @@ void rasterizer_lights_end(void)
 
 void rasterizer_light_begin(long light_index, light_state const *state, light_definition const *light_definition, light_geometry const *geometry, real shadow_extrusion)
 {
-	light_datum const *light = light_index == NONE ? NULL : DATUM_GET(light_data, light_index, light_datum const);
+	point_light const *light = light_index == NONE ? NULL : DATUM_GET(light_data, light_index, point_light const);
 
 	match_assert(THIS_FILE, 439, !global_rasterizer_state.light.valid);
 

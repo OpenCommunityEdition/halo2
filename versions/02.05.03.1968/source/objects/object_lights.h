@@ -27,8 +27,6 @@ enum
 	k_distant_lighting_result_count
 };
 
-/* ---------- types */
-
 /* ---------- forward declarations */
 
 struct bitmap_data;

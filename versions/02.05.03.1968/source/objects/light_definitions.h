@@ -71,6 +71,13 @@ enum
 	k_number_of_light_distance_fadings
 };
 
+enum e_light_falloff_geometry
+{
+	_light_falloff_geometry_default = 0,
+	_light_falloff_geometry_directional,
+	_light_falloff_geometry_spherical
+};
+
 /* ---------- macros */
 
 #define light_definition_get(index) ((struct light_definition *)tag_get(LIGHT_DEFINITION_TAG, index))
@@ -127,6 +134,14 @@ struct light_gel_parameters
 	short specular_mask;
 	word pad;
 	real unused;
+};
+
+struct light_falloff_parameters
+{
+	short falloff_function;
+	short diffuse_contrast;
+	short specular_contrast;
+	short falloff_geometry;                       /* e_light_falloff_geometry */
 };
 
 struct light_radiosity_parameters

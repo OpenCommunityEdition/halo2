@@ -86,7 +86,7 @@ _D3DDevice_SetVertexShaderConstantFast = 0x000C7550 rasterizer_xbox_submit.obj
 _D3DDevice_SetRenderState = 0x000C9CC0 rasterizer_xbox_shader_submit.obj
 _D3DDevice_SetTextureStageState = 0x000CA230 rasterizer_xbox_shader_submit.obj
 _IDirect3DDevice8_DrawPrimitiveUP@20 = 0x000CE770 rasterizer_xbox_dynamic_geometry.obj
-?rasterizer_light_debug@@YAXPBUlight_datum@@PBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBUrasterizer_light_constants@@PBUbitmap_data@@M@Z = 0x000D20E0 rasterizer_lights.obj
+?rasterizer_light_debug@@YAXPBUpoint_light@@PBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBUrasterizer_light_constants@@PBUbitmap_data@@M@Z = 0x000D20E0 rasterizer_lights.obj
 ?bitmap_format_type_valid_depth@@YA_NFFF@Z = 0x000DA230 bitmaps.obj
 ?compute_swizzle_masks@@YAXFFF@Z = 0x000DC560 rasterizer_swizzle.obj
 ?game_save@@YAXJ@Z = 0x000E2270 game_save.obj
@@ -2716,7 +2716,7 @@ _local_active_camouflage_debug_cached_flag = 0x00C8F88D rasterizer_xbox_active_c
 _local_active_camouflage_debug_cache_count = 0x00C8F890 rasterizer_xbox_active_camouflage.obj size:0x2
 ?render_visibility_object_should_be_carmack_reverse@@YA_NJ@Z = 0x0010A6D0 render_visibility.obj
 ?render_visibility_subcluster_should_be_carmack_reverse@@YA_NPBTreal_rectangle3d@@@Z = 0x0010A900 render_visibility.obj
-?render_visibility_add_lit_object_simple@@YAXPAUlight_datum@@_NJ@Z = 0x0010AE40 render_visibility.obj
+?render_visibility_add_lit_object_simple@@YAXPAUpoint_light@@_NJ@Z = 0x0010AE40 render_visibility.obj
 ?render_visibility_light_project_camera@@YAXXZ = 0x0010B660 render_visibility.obj
 ?render_visibility_find_cluster_intersections@@YA_NJJJ_N@Z = 0x0010BB70 render_visibility.obj
 ?render_visibility_build_projection@@YAXPBUrender_camera@@PBUrender_projection@@JPAUvisibility_projection@@@Z = 0x0010C350 render_visibility.obj
@@ -5219,3 +5219,8 @@ _k_behavior_return_continue = 0x0081D614 behavior_vehicle.obj size:0x4
 # object_lights.obj
 _k_light_illumination_fade_distances = 0x0070B9FC object_lights.obj size:0x14
 _k_light_shadow_fade_distances = 0x0070BA10 object_lights.obj size:0x14
+
+# object_lights.obj
+_default_radiosity = 0x0070BA24 object_lights.obj size:0x24
+_lightmap_sample_raycast_down = 0x0070BAA0 object_lights.obj size:0xC
+_lightmap_sample_raycast_sideways = 0x0070BAAC object_lights.obj size:0x30

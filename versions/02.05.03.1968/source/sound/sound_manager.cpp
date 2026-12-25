@@ -430,9 +430,9 @@ bool sound_permutation_available_to_start(sound_permutation *permutation)
 
 bool sound_permutation_make_ready(sound_permutation *permutation)
 {
-	unsigned long result_flags = _sound_cache_sound_request(permutation, FLAG(_sound_cache_request_load_bit));
+	unsigned long cache_entry_flags = _sound_cache_sound_request(permutation, FLAG(_sound_cache_request_load_bit));
 
-	return TEST_FLAG(result_flags, _sound_cache_entry_available_bit);
+	return TEST_FLAG(cache_entry_flags, _sound_cache_entry_available_bit);
 }
 
 void sound_permutation_add_reference(sound_permutation *permutation)
@@ -641,7 +641,7 @@ bool sound_definition_is_valid(long definition_index)
 
 static bool sound_definition_can_start_new_impulse_sound(long definition_index, sound_source *source, long *out_listener_index)
 {
-	bool result = false;
+	bool can_play = false;
 
 	match_assert(THIS_FILE, 820, out_listener_index);
 
@@ -661,14 +661,14 @@ static bool sound_definition_can_start_new_impulse_sound(long definition_index, 
 
 					if (*out_listener_index != NONE)
 					{
-						result = true;
+						can_play = true;
 					}
 				}
 			}
 		}
 	}
 
-	return result;
+	return can_play;
 }
 
 void sound_start_fade(short mode, sound_event_fade_reason reason, real seconds, long fade_in_sound_index, long fade_out_sound_index)
@@ -799,9 +799,9 @@ static void sound_delete(long sound_index)
 
 static long sound_travel_milliseconds(real distance)
 {
-	real milliseconds = distance * oo_speed_of_sound;
+	real travel_milliseconds = distance * oo_speed_of_sound;
 
-	return (long)milliseconds;
+	return (long)travel_milliseconds;
 }
 
 static void refresh_listener(bool update_global_listener)
@@ -873,7 +873,7 @@ static void refresh_listener(bool update_global_listener)
 
 				if (listener->underwater != underwater)
 				{
-					s_game_globals *globals = scenario_get_game_globals();
+					s_game_globals *game_globals = scenario_get_game_globals();
 					sound_source source;
 
 					source.spatialization_mode = _sound_spatialization_mode_none;
@@ -882,25 +882,25 @@ static void refresh_listener(bool update_global_listener)
 
 					if (underwater)
 					{
-						if (globals->sounds.count > _global_sound_water_in)
+						if (game_globals->sounds.count > _global_sound_water_in)
 						{
-							s_game_globals_tag_reference *sound = TAG_BLOCK_GET_ELEMENT(&globals->sounds, _global_sound_water_in, s_game_globals_tag_reference);
+							s_game_globals_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&game_globals->sounds, _global_sound_water_in, s_game_globals_tag_reference);
 
-							if (sound->reference.index != NONE)
+							if (reference->reference.index != NONE)
 							{
-								sound_new_impulse(sound->reference.index, FLAG(_sound_playback_first_person_bit), &source, NONE, NULL, NULL, NULL, 0);
+								sound_new_impulse(reference->reference.index, FLAG(_sound_playback_first_person_bit), &source, NONE, NULL, NULL, NULL, 0);
 							}
 						}
 					}
 					else
 					{
-						if (globals->sounds.count > _global_sound_water_out)
+						if (game_globals->sounds.count > _global_sound_water_out)
 						{
-							s_game_globals_tag_reference *sound = TAG_BLOCK_GET_ELEMENT(&globals->sounds, _global_sound_water_out, s_game_globals_tag_reference);
+							s_game_globals_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&game_globals->sounds, _global_sound_water_out, s_game_globals_tag_reference);
 
-							if (sound->reference.index != NONE)
+							if (reference->reference.index != NONE)
 							{
-								sound_new_impulse(sound->reference.index, FLAG(_sound_playback_first_person_bit), &source, NONE, NULL, NULL, NULL, 0);
+								sound_new_impulse(reference->reference.index, FLAG(_sound_playback_first_person_bit), &source, NONE, NULL, NULL, NULL, 0);
 							}
 						}
 					}
@@ -1177,10 +1177,10 @@ static void prioritize_sounds(void)
 			if (sound_permutation_make_ready(sound_get_playing_permutation(sound)))
 			{
 				short channel_index;
-				sound_event_stop_reason stop_reason;
+				sound_event_stop_reason reason;
 
 				sound_datum_lock(sound);
-				channel_index = sound_find_channel(sound_index, &stop_reason);
+				channel_index = sound_find_channel(sound_index, &reason);
 
 				if (channel_index != NONE)
 				{
@@ -1194,7 +1194,7 @@ static void prioritize_sounds(void)
 
 						if (channel->sound_index != NONE)
 						{
-							sound_stop(channel->sound_index, stop_reason);
+							sound_stop(channel->sound_index, reason);
 						}
 
 						channel->sound_index = sound_index;
@@ -1318,9 +1318,9 @@ static short sound_find_channel(long sound_index, sound_event_stop_reason *out_s
 
 	if (sound_class_get(sound_definition_get(sound->definition_index)->class_index)->speech && sound->source_identifier != NONE)
 	{
-		long other_sound_index = NONE;
-		short other_channel_index = NONE;
-		short best_channel_index = NONE;
+		long stop_sound_index = NONE;
+		short stop_channel_index = NONE;
+		short found_channel_index = NONE;
 
 		for (short channel_index = 0; channel_index < g_sound_manager_globals->channel_count; channel_index++)
 		{
@@ -1328,37 +1328,37 @@ static short sound_find_channel(long sound_index, sound_event_stop_reason *out_s
 
 			if (channel->sound_index != NONE)
 			{
-				sound_datum *channel_sound = sound_get(channel->sound_index);
+				sound_datum *other_sound = sound_get(channel->sound_index);
 
-				if (channel_sound->source_identifier == sound->source_identifier
-					&& sound_class_get(sound_definition_get(channel_sound->definition_index)->class_index)->speech)
+				if (other_sound->source_identifier == sound->source_identifier
+					&& sound_class_get(sound_definition_get(other_sound->definition_index)->class_index)->speech)
 				{
 					if (sound_valid_for_channel(sound_definition_get(sound->definition_index), channel->type_index))
 					{
-						sound->source.spatialization_mode = channel_sound->source.spatialization_mode;
+						sound->source.spatialization_mode = other_sound->source.spatialization_mode;
 						*out_stop_reason = _sound_stopped_preempted_speech;
-						best_channel_index = channel_index;
+						found_channel_index = channel_index;
 						break;
 					}
 
-					other_channel_index = channel_index;
-					other_sound_index = channel->sound_index;
+					stop_channel_index = channel_index;
+					stop_sound_index = channel->sound_index;
 				}
 			}
 		}
 
-		if (best_channel_index == NONE)
+		if (found_channel_index == NONE)
 		{
-			best_channel_index = sound_find_best_channel(sound_index, out_stop_reason);
+			found_channel_index = sound_find_best_channel(sound_index, out_stop_reason);
 		}
 
-		if (best_channel_index != NONE && other_sound_index != NONE)
+		if (found_channel_index != NONE && stop_sound_index != NONE)
 		{
-			sound_stop(other_sound_index, _sound_stopped_preempted_speech);
-			channel_stop(other_channel_index);
+			sound_stop(stop_sound_index, _sound_stopped_preempted_speech);
+			channel_stop(stop_channel_index);
 		}
 
-		return best_channel_index;
+		return found_channel_index;
 	}
 	else
 	{
@@ -1397,7 +1397,7 @@ static short sound_find_best_channel(long sound_index, sound_event_stop_reason *
 	match_assert(THIS_FILE, 1708, out_stop_reason);
 	*out_stop_reason = _sound_stopped_unknown;
 
-	for ( channel_index = 0; channel_index < g_sound_manager_globals->channel_count; channel_index++)
+	for (channel_index = 0; channel_index < g_sound_manager_globals->channel_count; channel_index++)
 	{
 		sound_channel_datum *channel = channel_get(channel_index);
 
@@ -1412,12 +1412,12 @@ static short sound_find_best_channel(long sound_index, sound_event_stop_reason *
 			if (sound_preempts_sound(sound_index, channel->sound_index, sound_distance_squared)
 				&& (best_channel_index == NONE || sound_preempts_sound(best_sound_index, channel->sound_index, best_distance_squared)))
 			{
-				sound_datum *channel_sound = sound_get(channel->sound_index);
+				sound_datum *best_sound = sound_get(channel->sound_index);
 
 				*out_stop_reason = _sound_stopped_preempted_less_important;
 				best_channel_index = channel_index;
 				best_sound_index = channel->sound_index;
-				best_distance_squared = source_distance_squared(channel_sound->listener_index, &channel_sound->source);
+				best_distance_squared = source_distance_squared(best_sound->listener_index, &best_sound->source);
 			}
 		}
 	}
@@ -1430,21 +1430,21 @@ short sound_find_like_channel(long sound_index, short *channel_indices, short ch
 	sound_datum *sound = sound_get(sound_index);
 	sound_definition *definition = sound_definition_get(sound->definition_index);
 	real distance_squared = source_distance_squared(sound->listener_index, &sound->source);
-	long greatest_age = 0;
+	long longest_sound_time = 0;
 	short best_channel_index = NONE;
 
 	for (short index = 0; index < channel_count; index++)
 	{
 		short channel_index = channel_indices[index];
-		sound_datum *current_sound = sound_get(channel_get(channel_index)->sound_index);
-		long age = g_sound_manager_globals->render_time - current_sound->start_time;
+		sound_datum *sound_in_channel = sound_get(channel_get(channel_index)->sound_index);
+		long play_time = g_sound_manager_globals->render_time - sound_in_channel->start_time;
 
-		if (age >= sound_class_get(definition->class_index)->preemption_time
-			&& age > greatest_age
-			&& distance_squared - source_distance_squared(current_sound->listener_index, &current_sound->source) < 1.0f)
+		if (play_time >= sound_class_get(definition->class_index)->preemption_time
+			&& play_time > longest_sound_time
+			&& distance_squared - source_distance_squared(sound_in_channel->listener_index, &sound_in_channel->source) < 1.0f)
 		{
 			best_channel_index = channel_index;
-			greatest_age = age;
+			longest_sound_time = play_time;
 		}
 	}
 
@@ -1662,13 +1662,13 @@ static bool channel_touch(short channel_index)
 
 			if (TEST_FLAG(attached_sound->playback_flags, _sound_playback_3d_bit))
 			{
-				unsigned long const *available_voices = g_sound_manager_globals->platform_sound_status.available_voices;
+				unsigned long const *idle_voices = g_sound_manager_globals->platform_sound_status.available_voices;
 
-				for (short platform_voice_index = 0; platform_voice_index < g_sound_manager_globals->voice_count; platform_voice_index++)
+				for (short voice_index = 0; voice_index < g_sound_manager_globals->voice_count; voice_index++)
 				{
-					if (BIT_VECTOR_TEST_FLAG(available_voices, platform_voice_index) && !BIT_VECTOR_TEST_FLAG(g_sound_manager_globals->used_voices, platform_voice_index))
+					if (BIT_VECTOR_TEST_FLAG(idle_voices, voice_index) && !BIT_VECTOR_TEST_FLAG(g_sound_manager_globals->used_voices, voice_index))
 					{
-						new_voice_index = platform_voice_index;
+						new_voice_index = voice_index;
 						break;
 					}
 				}

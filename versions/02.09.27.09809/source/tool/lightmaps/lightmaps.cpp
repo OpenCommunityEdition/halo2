@@ -150,6 +150,20 @@ public:
 	real_vector3d m_other_face_axis;
 };
 
+struct s_structure_bsp_marker
+{
+	char name[32];
+	real_quaternion rotation;
+	real_point3d position;
+};
+
+/* the points of a structure that get light probes */
+struct scenario_structure_bsp_lighting
+{
+	tag_reference structure_bsp;
+	tag_block lighting_points;                       /* real_point3d */
+};
+
 /* ---------- prototypes */
 
 static bool vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
@@ -231,9 +245,9 @@ static void render_render_model_lightmaps(char const *name)
 	random_seed_allow_use();
 	set_random_seed(k_lightmap_random_seed);
 
-	source_index = tag_load(RENDER_MODEL_TAG, name, 0);
+	source_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, 0);
 	tag_orphan(source_index);
-	render_model_index = tag_load(RENDER_MODEL_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+	render_model_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 	if (render_model_index == NONE || !create_render_model_lightmap_bitmap_groups(name))
 	{
 		printf("ERROR: couldn't load render model %s (or bitmap)\n", name);
@@ -391,11 +405,11 @@ static bool point_is_inside_level(real_point3d const *point, long unused, real_v
 
 static void build_all_sky_lights()
 {
-	long sky_count = global_scenario_get()->skies.count;
+	long sky_count = global_scenario_get()->sky_references.count;
 
 	for (long sky_index = 0; sky_index < sky_count; sky_index++)
 	{
-		tag_reference const *sky = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->skies, sky_index, tag_reference const);
+		tag_reference const *sky = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->sky_references, sky_index, tag_reference const);
 
 		build_sky_lights(sky_index, sky->index);
 	}
@@ -655,7 +669,7 @@ void gather_lights()
 		{
 			light_datum const *light = light_get(light_index);
 
-			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && object_get_and_verify_type(light->attached_object_index, NONE)->object.type == _object_type_scenery)
+			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && object_get(light->attached_object_index)->object.object_identifier.get_type() == _object_type_scenery)
 			{
 				c_point_lightmap_light *lightmap_light = match_new(THIS_FILE, 1237, c_point_lightmap_light);
 
@@ -715,7 +729,7 @@ static void compute_culled_clusters()
 
 	for (long marker_index = 0; marker_index < marker_count; marker_index++)
 	{
-		structure_marker const *marker = TAG_BLOCK_GET_ELEMENT(&structure_bsp->markers, marker_index, structure_marker const);
+		s_structure_bsp_marker const *marker = TAG_BLOCK_GET_ELEMENT(&structure_bsp->markers, marker_index, s_structure_bsp_marker const);
 
 		if (strcmp(marker->name, "lightmap_cull_pvs") == 0)
 		{
@@ -739,26 +753,26 @@ static void compute_culled_clusters()
 
 bool c_lightmap_editable_structure_lightmap::load(char const *name, unsigned long flags)
 {
-	m_tag_index = tag_loaded(SCENARIO_STRUCTURE_LIGHTMAP_TAG, name);
+	m_tag_index = tag_loaded(STRUCTURE_LIGHTMAP_TAG, name);
 	if (m_tag_index != NONE)
 	{
 		tag_orphan(m_tag_index);
 	}
-	m_tag_index = tag_load(SCENARIO_STRUCTURE_LIGHTMAP_TAG, name, flags);
+	m_tag_index = tag_load(STRUCTURE_LIGHTMAP_TAG, name, flags);
 
 	return m_tag_index != NONE;
 }
 
 bool c_lightmap_editable_structure_lightmap::create_new(char const *name)
 {
-	m_tag_index = tag_new(SCENARIO_STRUCTURE_LIGHTMAP_TAG, name);
+	m_tag_index = tag_new(STRUCTURE_LIGHTMAP_TAG, name);
 
 	return m_tag_index != NONE;
 }
 
 inline structure_lightmap *get_editable_structure_lightmap()
 {
-	return (structure_lightmap *)tag_get(SCENARIO_STRUCTURE_LIGHTMAP_TAG, global_lightmap_control.editable_structure_lightmap.m_tag_index);
+	return (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, global_lightmap_control.editable_structure_lightmap.m_tag_index);
 }
 
 inline structure_lightmap_group *get_editable_structure_lightmap_group()
@@ -1524,15 +1538,15 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 				tag_block *references;
 
 				tag_orphan(global_scenario_index);
-				scenario_index = tag_load(SCENARIO_TAG, scenario_name, 0);
-				references = &((struct scenario *)tag_get(SCENARIO_TAG, scenario_index))->structure_bsp_references;
+				scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 0);
+				references = &((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
 				for (short structure_bsp_index = 0; structure_bsp_index < references->count; structure_bsp_index++)
 				{
 					if (changed_lightmap_names.find(structure_bsp_index) != changed_lightmap_names.end())
 					{
 						scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(references, structure_bsp_index, scenario_structure_bsp_reference);
 
-						tag_reference_set(&reference->structure_lightmap, SCENARIO_STRUCTURE_LIGHTMAP_TAG, changed_lightmap_names[structure_bsp_index]);
+						tag_reference_set(&reference->structure_lightmap, STRUCTURE_LIGHTMAP_TAG, changed_lightmap_names[structure_bsp_index]);
 						debug_free(changed_lightmap_names[structure_bsp_index], THIS_FILE, 863);
 					}
 				}

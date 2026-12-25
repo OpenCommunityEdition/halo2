@@ -257,7 +257,7 @@ void actor_stimulus_damage(long actor_index, short damage_type, long prop_index,
 	prop_ref_datum *pref = NULL;
 	prop_view *view = NULL;
 	real_vector3d const *surprise_vector = NULL;
-	bool damage_direction_valid = false;
+	bool computed_direction = false;
 	real_vector3d damage_direction;
 
 	if (prop_index != NONE)
@@ -279,7 +279,7 @@ void actor_stimulus_damage(long actor_index, short damage_type, long prop_index,
 		{
 			scale_vector3d(damage_velocity, -1.0f / square_root(magnitude_squared), &damage_direction);
 			surprise_vector = &damage_direction;
-			damage_direction_valid = true;
+			computed_direction = true;
 		}
 	}
 
@@ -299,7 +299,7 @@ void actor_stimulus_damage(long actor_index, short damage_type, long prop_index,
 			direction.type = _direction_specification_prop;
 			direction.prop_index = prop_index;
 		}
-		else if (damage_direction_valid)
+		else if (computed_direction)
 		{
 			direction.type = _direction_specification_vector;
 			direction.vector = damage_direction;
@@ -373,15 +373,15 @@ void actor_stimulus_weapon_impact(long actor_index, long object_index, real_poin
 
 void actor_stimulus_weapon_detonation(long actor_index, long object_index, real_point3d const *position, short count)
 {
-	real_vector3d detonation_vector;
+	real_vector3d impact_vector;
 	actor_datum *actor = actor_get(actor_index);
 	real distance;
 
-	vector_from_points3d(&actor->input.position.head_position, position, &detonation_vector);
-	distance = normalize3d(&detonation_vector);
+	vector_from_points3d(&actor->input.position.head_position, position, &impact_vector);
+	distance = normalize3d(&impact_vector);
 	if (realcmp(distance, 0.0f))
 	{
-		detonation_vector = actor->input.facing_vector;
+		impact_vector = actor->input.facing_vector;
 	}
 
 	if (object_index != NONE && game_team_is_enemy(actor->meta.team_index, object_get(object_index)->object.owner_team_index))
@@ -560,9 +560,9 @@ void actor_stimulus_prop_just_killed(long actor_index, long prop_index, long pro
 				if (killer_view && killer_view->visibility > _actor_perception_none && killer_view->quantized_facing <= _prop_facing_central)
 				{
 					real panic_chance = 0.0f;
-					bool leader = false;
+					bool panic = false;
 
-					if (leader || _real_random(get_global_random_seed_address(), THIS_FILE, 907) < panic_chance)
+					if (panic || _real_random(get_global_random_seed_address(), THIS_FILE, 907) < panic_chance)
 					{
 						if (actor->stimuli.panic_type < _actor_panic_friend_same_type_killed)
 						{

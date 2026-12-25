@@ -12344,3 +12344,8 @@ _unit_seat_block_field_sets = 0x007EEAE8 unit_definitions.obj size:0x38
 _unit_weapon_reference = 0x007EEB50 unit_definitions.obj size:0xC
 _unit_weapon_block_fields = 0x007EEB5C unit_definitions.obj size:0x30
 _unit_weapon_block_field_sets = 0x007EEB8C unit_definitions.obj size:0x38
+# transparent_static.obj
+??_R2transparent_static@@8 = 0x00792D64 transparent_static.obj size:0x15
+??_R0?AVtransparent_static@@@8 = 0x007AF808 transparent_static.obj size:0x21
+?super_window_proc@?1??GetSuperWndProcAddr@transparent_static@@UAEPAP6GJPAUHWND__@@IIJ@ZXZ@4P6GJ0IIJ@ZA = 0x0082B344 transparent_static.obj size:0x4
+?m_bRegistered@transparent_static@@1HA = 0x0082B348 transparent_static.obj size:0x4

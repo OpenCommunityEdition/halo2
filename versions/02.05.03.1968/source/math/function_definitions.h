@@ -58,6 +58,12 @@ public:
 	real_point2d const *get_control_point(unsigned char graph_index, unsigned char point_index) const;
 
 private:
+	unsigned char m_type;
+	unsigned char m_flags;
+	unsigned char m_function_index;
+	unsigned char m_range_function_index;
+	real m_clamp_range_min;
+	real m_clamp_range_max;
 	tag_data m_data;
 };
 

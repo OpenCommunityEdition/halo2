@@ -2573,3 +2573,40 @@ _raw_sticks = 0x008800A8 input_xbox.obj size:0x20
 ?unmount_memory_unit@@YAXW4e_memory_unit@@@Z = 0x00038760 input_xbox.obj
 outside 0x0087FB62 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x42
 outside 0x0087FB64 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x44
+# emitter_definitions.obj
+?g_movement_fn@c_particle_movement@@0PAP6AXPBV1@PAVc_particle_system@@PAVc_particle@@GGG@ZA = 0x0081D85C emitter_definitions.obj size:0x8
+
+# particle.obj
+?g_particle_information@c_particle@@2Us_particle_information@@A = 0x00D934C0 particle.obj size:0x14
+
+# effects.obj
+?effects_object_is_corpse@@YA_NJ@Z = 0x00117EB0 effects.obj
+?effect_dispose@@YAXJ@Z = 0x00118B70 effects.obj
+?effect_allocate@@YAJJJ_N@Z = 0x00119250 effects.obj
+?impulse_effect_initialize@@YAXPAUeffect_datum@@MMPBTreal_rgb_color@@PBUeffect_vector_field@@@Z = 0x00119460 effects.obj
+?effect_set_event@@YAXJF@Z = 0x001195A0 effects.obj
+?effect_get_random_seed@@YAPAKJ@Z = 0x001196C0 effects.obj
+?effect_build_locations@@YAXPAUeffect_datum@@P6AFJW4string_id@@PAUobject_marker@@F@Z@Z = 0x001196F0 effects.obj
+?effect_build_location@@YAJPAUeffect_datum@@PBUobject_marker@@F_N@Z = 0x001197F0 effects.obj
+?effect_marker_list_get_markers_by_string_id@@YAFJW4string_id@@PAUobject_marker@@F@Z = 0x001198B0 effects.obj
+?effect_marker_list_get_marker@@YAXPAUobject_marker@@PBUeffect_marker_list@@F@Z = 0x00119990 effects.obj
+?effect_update@@YAXJM@Z = 0x00119C60 effects.obj
+?effect_real_random_range@@YAMPAKPBUeffect_datum@@MMKKF@Z = 0x0011AB20 effects.obj
+?effect_scale@@YAMPBUeffect_datum@@MKKF@Z = 0x0011ABA0 effects.obj
+?effect_generate_particles@@YAXPAUeffect_datum@@@Z = 0x0011AC00 effects.obj
+?effect_random_translational_velocity@@YAXPAKPBUeffect_datum@@PBTreal_vector3d@@PAT2@3MMMKK@Z = 0x0011B450 effects.obj
+?effect_allowed_by_environment@@YA_NFPBUlocation@@PBTreal_point3d@@@Z = 0x0011B550 effects.obj
+?effect_part_allowed_by_disposition@@YA_N_NF@Z = 0x0011B630 effects.obj
+?effect_generate_parts@@YAXPAUeffect_datum@@@Z = 0x0011B660 effects.obj
+?effect_generate_part@@YAXPBUeffect_datum@@PBUeffect_part_definition@@PAUeffect_location_datum@@_NPBTreal_point3d@@PBTreal_vector3d@@5M@Z = 0x0011B940 effects.obj
+?effect_random_angular_velocity@@YAXPAKPBUeffect_datum@@PATreal_vector3d@@MMKK@Z = 0x0011BF20 effects.obj
+?effect_generate_particle_systems@@YAXJ@Z = 0x0011BFC0 effects.obj
+?effect_disable_looping_particle_systems@@YAXPAUeffect_datum@@@Z = 0x0011C3D0 effects.obj
+?effect_location_get_next_instance@@YAPAUeffect_location_datum@@PBUeffect_datum@@PAJF@Z = 0x0011C420 effects.obj
+?effect_get_node_matrix@@YAPAUreal_matrix4x3@@PAUeffect_datum@@F@Z = 0x0011C5C0 effects.obj
+?effect_evaluate_function_integral@@YAMFM@Z = 0x0011C660 effects.obj
+
+# effects.obj
+?effects_corpse_nonviolent@@3_NA = 0x007E98B8 effects.obj size:0x8
+_effects_update_section = 0x007E98C0 effects.obj size:0x5F8
+_global_effect_marker_list = 0x00D93470 effects.obj size:0x4

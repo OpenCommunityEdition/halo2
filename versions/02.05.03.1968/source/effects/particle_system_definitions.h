@@ -5,125 +5,18 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "effects/particle_property_definitions.h"
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
-/* ---------- forward declarations */
-
-class c_particle;
-class c_particle_definition_interface;
-class c_particle_movement_definition;
-class c_particle_state_list;
-class c_particle_system;
-
 /* ---------- classes */
-
-class c_particle_emitter_definition
-{
-public:
-	enum
-	{
-		_emission_shape_sprayer = 0,
-		_emission_shape_disc,
-		_emission_shape_globe,
-		_emission_shape_implode,
-		_emission_shape_tube,
-		_emission_shape_halo,
-		_emission_shape_rectangle_contour,
-		_emission_shape_rectangle_area,
-		_emission_shape_debris,
-		_emission_shape_line,
-		k_emission_shape_count
-	};
-
-	/* Bits of m_constant_properties: these do not change during the life of a particle. */
-	enum
-	{
-		_emitter_property_particle_alpha = 0,
-		_emitter_property_particle_tint,
-		_emitter_property_particle_size
-	};
-
-	c_particle_movement_definition const *get_particle_movement(void) const;
-	void initialize_particle(c_particle_state_list const *particle_states, c_particle *particle, c_particle_system const *system) const;
-	void initialize_particle_simple(c_particle_state_list *particle_states, c_particle *particle, c_particle_system const *system, real_point3d const &position, real_vector3d const &direction) const;
-	void evaluate_constant_particle_color(c_particle_state_list const *particle_states, real_argb_color *result) const;
-	void evaluate_variable_particle_color(c_particle_state_list const *particle_states, real_argb_color *result) const;
-	real get_max_particle_lifespan(void) const;
-	real get_max_particle_size(void) const;
-	real get_max_emission_rate(void) const;
-
-	bool get_is_property_constant(long property_index) const
-	{
-		return TEST_BIT(m_constant_properties, property_index);
-	}
-
-	unsigned long get_used_particle_states(void) const
-	{
-		return m_used_particle_states;
-	}
-
-	real calc_particle_size(c_particle_state_list const *particle_states) const
-	{
-		return m_particle_size.evaluate(particle_states);
-	}
-
-	real_vector3d const &get_translational_offset(void) const
-	{
-		return m_translational_offset;
-	}
-
-	real_euler_angles2d const &get_rotation(void) const
-	{
-		return m_rotation;
-	}
-
-	real calc_emission_rate(c_particle_state_list const *particle_states) const
-	{
-		real particles_per_tick = m_emission_rate.evaluate(particle_states);
-
-		return particles_per_tick * 30.0f;
-	}
-
-	long get_emission_shape(void) const
-	{
-		return m_emission_shape;
-	}
-
-private:
-	tag_reference m_particle_movement;
-	c_particle_property m_emission_rate;
-	c_particle_property m_particle_lifespan;
-	c_particle_property m_particle_velocity;
-	c_particle_property m_particle_angular_velocity;
-	c_particle_property m_particle_size;
-	c_particle_property m_particle_tint;
-	c_particle_property m_particle_alpha;
-	long m_emission_shape;
-	c_particle_property m_emission_radius;
-	c_particle_property m_emission_angle;
-	real_vector3d m_translational_offset;
-	real_euler_angles2d m_rotation;
-	unsigned long m_constant_properties;
-	unsigned long m_used_particle_states;
-};
 
 class c_particle_system_definition
 {
 public:
 	enum
 	{
-		_particle_system_glow_bit = 0,
-		_particle_system_cinematics_bit,
-		_particle_system_looping_particle_bit,
-		_particle_system_disabled_for_debugging_bit,
-		_particle_system_inherit_effect_velocity_bit,
-		_particle_system_invisible_bit,
-		_particle_system_render_when_zoomed_bit,
-		_particle_system_spread_between_ticks_bit,
-		_particle_system_persistent_particle_bit,
-		_particle_system_expensive_visibility_bit,
+		_particle_system_looping_bit = 0,
+		_particle_system_glow_bit,
 		k_particle_system_flag_count
 	};
 
@@ -134,18 +27,19 @@ public:
 		k_coordinate_system_count
 	};
 
-	c_particle_definition_interface const *get_particle_definition_interface(void) const;
-	bool get_valid(void) const;
-	real calc_lod_amount(real distance) const;
-
 	bool get_allowed_to_create(void) const
 	{
-		return !get_disabled_for_debugging();
+		return true;
 	}
 
-	long get_location_index(void) const
+	bool get_valid(void) const
 	{
-		return m_location_index;
+		return m_emitter.index != NONE && m_particle.index != NONE;
+	}
+
+	real get_start_offset(void) const
+	{
+		return m_start_offset;
 	}
 
 	unsigned short get_coordinate_system(void) const
@@ -168,92 +62,48 @@ public:
 		return m_camera_mode;
 	}
 
-	bool get_glow(void) const
+	real_vector3d const &get_emitter_offset(void) const
 	{
-		return TEST_BIT(m_flags, _particle_system_glow_bit);
+		return m_emitter_offset;
 	}
 
-	bool get_cinematics(void) const
+	long get_location_index(void) const
 	{
-		return TEST_BIT(m_flags, _particle_system_cinematics_bit);
+		return m_location_index;
 	}
 
-	bool get_looping_particle(void) const
+	long get_emitter_def(void) const
 	{
-		return TEST_BIT(m_flags, _particle_system_looping_particle_bit);
+		return m_emitter.index;
 	}
 
-	bool get_disabled_for_debugging(void) const
-	{
-		return TEST_BIT(m_flags, _particle_system_disabled_for_debugging_bit);
-	}
-
-	bool get_inherit_effect_velocity(void) const
-	{
-		return TEST_BIT(m_flags, _particle_system_inherit_effect_velocity_bit);
-	}
-
-	bool get_invisible(void) const
-	{
-		return TEST_BIT(m_flags, _particle_system_invisible_bit);
-	}
-
-	bool get_render_when_zoomed(void) const
-	{
-		return TEST_BIT(m_flags, _particle_system_render_when_zoomed_bit);
-	}
-
-	bool get_spread_between_ticks(void) const
-	{
-		return TEST_BIT(m_flags, _particle_system_spread_between_ticks_bit);
-	}
-
-	bool get_persistent_particle(void) const
-	{
-		return TEST_BIT(m_flags, _particle_system_persistent_particle_bit);
-	}
-
-	bool get_perform_expensive_visibility(void) const
-	{
-		return TEST_BIT(m_flags, _particle_system_expensive_visibility_bit);
-	}
-
-	short get_sort_bias(void) const
-	{
-		return m_sort_bias;
-	}
-
-	long get_particle_definition_index(void) const
+	long get_particle_def(void) const
 	{
 		return m_particle.index;
 	}
 
-	long get_emitter_count(void) const
+	bool get_looping(void) const
 	{
-		return m_emitters.count;
+		return TEST_FLAG(m_flags, _particle_system_looping_bit);
 	}
 
-	c_particle_emitter_definition const *get_emitter(long emitter_index) const
+	bool get_glow(void) const
 	{
-		return TAG_BLOCK_GET_ELEMENT(&m_emitters, emitter_index, c_particle_emitter_definition const);
+		return TEST_FLAG(m_flags, _particle_system_glow_bit);
 	}
 
 private:
-	tag_reference m_particle;
-	long m_location_index;
+	char m_name[0x20];
+	real m_start_offset;
 	unsigned short m_coordinate_system;
 	unsigned short m_environment;
 	unsigned short m_disposition;
 	unsigned short m_camera_mode;
-	short m_sort_bias;
-	unsigned short m_flags;
-	real m_lod_in_distance;
-	real m_lod_in_feather_distance;
-	real m_inverse_lod_in_feather_distance;
-	real m_lod_out_distance;
-	real m_lod_out_feather_distance;
-	real m_inverse_lod_out_feather_distance;
-	tag_block m_emitters;
+	real_vector3d m_emitter_offset;
+	long m_location_index;
+	tag_reference m_emitter;
+	tag_reference m_particle;
+	unsigned long m_flags;
 };
 
 #endif // __PARTICLE_SYSTEM_DEFINITIONS_H__

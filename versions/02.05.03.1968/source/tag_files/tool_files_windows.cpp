@@ -12,7 +12,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include "cseries/cseries_platform.h"
-#include "../external_libraries/xdk/include/xboxdbg.h"
+#include <xboxdbg.h>
 
 /* ---------- constants */
 

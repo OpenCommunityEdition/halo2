@@ -470,7 +470,7 @@ void c_texture_chart::get_subchart_relative_triangle_vertices(long triangle_inde
 }
 
 /* Unfolds the triangle on the other side of an edge onto the plane of the first one. */
-static void place_adjascent_triangle(c_parameterized_geometry *geometry, long triangle_index, real_point2d const *points, long side_index, long adjascent_triangle_index, real_point2d *adjascent_points, long adjascent_side_index)
+static void place_adjascent_triangle(c_parameterized_geometry const *geometry, long triangle_index, real_point2d const *points, long side_index, long adjascent_triangle_index, real_point2d *adjascent_points, long adjascent_side_index)
 {
 	c_parameterized_triangle const *triangle = &geometry->m_triangles[triangle_index];
 	c_parameterized_triangle const *adjascent_triangle = &geometry->m_triangles[adjascent_triangle_index];
@@ -1333,7 +1333,7 @@ static void pack_boxes(long_point2d *bounds, std::list<packable_box *> *boxes, s
 	}
 }
 
-void c_texture_chart_subchart::compute_bounds(c_texture_chart *chart)
+void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 {
 	long triangle_count = m_triangle_indices.size();
 	real_rgb_radiance zero_radiance = {0.0f, 0.0f, 0.0f};

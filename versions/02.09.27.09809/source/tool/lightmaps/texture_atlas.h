@@ -66,7 +66,7 @@ public:
 class c_texture_chart_subchart
 {
 public:
-	void compute_bounds(c_texture_chart *chart);
+	void compute_bounds(c_texture_chart const *chart);
 	long get_valid_pixel_count() const;
 	bool pixel_is_empty(long x, long y) const;
 

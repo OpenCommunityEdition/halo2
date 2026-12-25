@@ -4,58 +4,52 @@
 
 /* ---------- headers */
 
-#include "ai/event_handling.h"
+#include "ai/ai_information.h"
 #include "cseries/cseries.h"
-#include "sound/game_sound_deterministic.h"
 
 /* ---------- constants */
 
+/* results of unit_test_speech */
 enum
 {
-	_dialogue_priority_none = 0,
-	_dialogue_priority_recall,
-	_dialogue_priority_idle,
-	_dialogue_priority_comment,
-	_dialogue_priority_idle_response,
-	_dialogue_priority_postcombat,
-	_dialogue_priority_combat,
-	_dialogue_priority_status,
-	_dialogue_priority_respond,
-	_dialogue_priority_warn,
-	_dialogue_priority_act,
-	_dialogue_priority_react,
-	_dialogue_priority_involuntary,
-	_dialogue_priority_scream,
-	_dialogue_priority_scripted,
-	_dialogue_priority_death,
-	k_dialogue_priority_count
+	_unit_play_speech_none = 0,
+	_unit_play_speech_queue,
+	_unit_play_speech_immediate,
+	_unit_play_speech_immediate_dequeue
+};
+
+/* scream_type of unit_scream */
+enum
+{
+	_unit_scream_falling = 0,
+	_unit_scream_grenade_attached_to_us,
+	_unit_scream_burning_to_death,
+	_unit_scream_destroyed_limb,
+	_unit_scream_destroyed_head,
+	_unit_scream_resurrection,
+	NUMBER_OF_UNIT_SCREAM_TYPES
 };
 
 /* ---------- types */
 
 struct damage_data;
 
-enum string_id;
-
 struct unit_speech_item
 {
 	short priority;
-	short vocalization_index;
+	short vocalization_type;
 	long sound_definition_index;
+	short delay_time;
 	short ai_notification_delay;
 	short pause_time;
-	s_game_sound_deterministic_permutation deterministic_permutation;
-	short pad;
-	long vocalization_record_index;
+	word pad;
 	ai_information_packet ai;
 };
 
-struct s_unit_speech
+struct unit_speech
 {
-	long dialogue_index;
-	string_id designator;
-	string_id dialogue_effect_id;
 	unit_speech_item current;
+	unit_speech_item queued;
 	short damage_minor_decay_timer;
 	short damage_minor_sounds;
 	short damage_minor_timer;
@@ -64,11 +58,11 @@ struct s_unit_speech
 	bool played;
 	bool notified_ai;
 	bool finished;
-	byte pad;
+	bool pad;
+	short pre_delay_timer;
 	short sound_timer;
 	short ai_delay_timer;
 	short post_delay_timer;
-	short pad2;
 	long impulse_sound_index;
 };
 
@@ -79,15 +73,11 @@ void unit_speak(long unit_index, short play_type, unit_speech_item *speech_item)
 void unit_notify_impulse_sound(long unit_index, long sound_definition_index, long impulse_sound_index);
 bool unit_is_speaking(long unit_index);
 bool unit_make_damage_sound(long unit_index, damage_data *damage_data, bool died, bool died_instantly, real body_damage, real shield_damage);
-bool unit_scream(long unit_index, short scream_type, short vocalization_index, ai_information_packet *ai_packet);
-bool unit_scream(long unit_index, short scream_type, short vocalization_index, short priority, ai_information_packet *ai_packet);
+bool unit_scream(long unit_index, short scream_type);
 void unit_dialogue_update(long unit_index);
-char *unit_describe_speech(long unit_index, bool verbose, short buffer_length, char *buffer);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void unit_dialogue_determine_variant(long unit_index);
 char const *unit_get_speech_priority_name(short priority);
 short unit_get_speech_priority_by_name(char const *name);
+char *unit_describe_speech(long unit_index, bool verbose, short buffer_length, char *buffer);
 
 #endif // __UNIT_DIALOGUE_H__

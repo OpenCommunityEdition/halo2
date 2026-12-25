@@ -805,7 +805,7 @@ static void render_debug_shared_edge(structure_cluster const *cluster, structure
 {
 }
 
-static void compute_facing_bitvector(geometry_shadow_info const *info, real_plane3d const *soft_planes)
+static void compute_facing_bitvector(geometry_isq_info const *info, real_plane3d const *soft_planes)
 {
 	rasterizer_light const *light = &global_rasterizer_state.light;
 	s_model_skinning const *skinning = global_rasterizer_state.model_skinning;
@@ -992,7 +992,7 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 	render_model_section const *section = global_rasterizer_state.model_section;
 	render_model_section_data const *section_data = render_model_section_get_cached_section_data(section);
 	render_model_definition const *definition = render_model_definition_get(global_rasterizer_state.model->render_model_index);
-	geometry_shadow_info const *shadow_info = &section_data->shadow_info;
+	render_model_shadow_info const *shadow_info = &section_data->shadow_info;
 	byte const *region_section_indices = NULL;
 	long front_stitch_index_count = 0;
 	long backward_stitch_index_count = 0;
@@ -1139,41 +1139,41 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 				}
 			}
 
-			if (shadow_info->forward_edges.count)
+			if (shadow_info->forward_shared_edges.count)
 			{
 				long edge_index;
 
-				for (edge_index = 0; edge_index < shadow_info->forward_edges.count; edge_index++)
+				for (edge_index = 0; edge_index < shadow_info->forward_shared_edges.count; edge_index++)
 				{
-					render_model_forward_edge const *edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->forward_edges, edge_index, render_model_forward_edge);
-					bool facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_index);
+					render_model_forward_shared_edge const *edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->forward_shared_edges, edge_index, render_model_forward_shared_edge);
+					bool facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_index);
 
 					BIT_VECTOR_SET_FLAG(isq_globals.region_shared_edge_facing_bitvectors[global_rasterizer_state.model_region_index], edge_index, facing);
 				}
 			}
 
-			if (shadow_info->backward_edge_groups.count)
+			if (shadow_info->backward_shared_edge_groups.count)
 			{
 				long group_index;
 
-				for (group_index = 0; group_index < shadow_info->backward_edge_groups.count; group_index++)
+				for (group_index = 0; group_index < shadow_info->backward_shared_edge_groups.count; group_index++)
 				{
-					render_model_shared_edge_group const *backward_group = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_edge_groups, group_index, render_model_shared_edge_group);
-					long lower_region_index = backward_group->region_index;
+					render_model_shared_edge_group const *backward_group = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_shared_edge_groups, group_index, render_model_shared_edge_group);
+					long lower_region_index = backward_group->adjacent_region_index;
 					render_model_section const *lower_section = TAG_BLOCK_GET_ELEMENT(&definition->sections, region_section_indices[lower_region_index], render_model_section);
 					render_model_section_data const *lower_section_data = render_model_section_get_cached_section_data(lower_section);
-					geometry_shadow_info const *lower_info = &lower_section_data->shadow_info;
+					render_model_shadow_info const *lower_info = &lower_section_data->shadow_info;
 					long lower_shared_edge_offset = NONE;
 					long lower_edge_group_index;
 					long backward_edge_index;
 
-					for (lower_edge_group_index = 0; lower_edge_group_index < lower_info->forward_edge_groups.count; lower_edge_group_index++)
+					for (lower_edge_group_index = 0; lower_edge_group_index < lower_info->forward_shared_edge_groups.count; lower_edge_group_index++)
 					{
-						render_model_shared_edge_group const *lower_group = TAG_BLOCK_GET_ELEMENT(&lower_info->forward_edge_groups, lower_edge_group_index, render_model_shared_edge_group);
+						render_model_shared_edge_group const *lower_group = TAG_BLOCK_GET_ELEMENT(&lower_info->forward_shared_edge_groups, lower_edge_group_index, render_model_shared_edge_group);
 
-						if (lower_group->region_index == global_rasterizer_state.model_region_index)
+						if (lower_group->adjacent_region_index == global_rasterizer_state.model_region_index)
 						{
-							lower_shared_edge_offset = lower_group->first_edge_index;
+							lower_shared_edge_offset = lower_group->first_shared_edge_index;
 							break;
 						}
 					}
@@ -1201,24 +1201,24 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 
 					if (global_rasterizer_state.model_first_person)
 					{
-						for (backward_edge_index = 0; backward_edge_index < backward_group->edge_count; backward_edge_index++)
+						for (backward_edge_index = 0; backward_edge_index < backward_group->shared_edge_count; backward_edge_index++)
 						{
-							render_model_backward_edge const *edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_edges, backward_edge_index + backward_group->first_edge_index, render_model_backward_edge);
+							render_model_backward_shared_edge const *edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_shared_edges, backward_edge_index + backward_group->first_shared_edge_index, render_model_backward_shared_edge);
 							long lower_shared_edge_index = backward_edge_index + lower_shared_edge_offset;
-							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.region_shared_edge_facing_bitvectors[backward_group->region_index], lower_shared_edge_index);
-							bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_index);
+							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.region_shared_edge_facing_bitvectors[backward_group->adjacent_region_index], lower_shared_edge_index);
+							bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_index);
 
 							build_stitch(edge->vertex_indices[1], edge->vertex_indices[0], lower_facing, upper_facing, isq_globals.back_stitch_indices, &backward_stitch_index_count);
 						}
 					}
 					else
 					{
-						for (backward_edge_index = 0; backward_edge_index < backward_group->edge_count; backward_edge_index++)
+						for (backward_edge_index = 0; backward_edge_index < backward_group->shared_edge_count; backward_edge_index++)
 						{
-							render_model_backward_edge const *edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_edges, backward_edge_index + backward_group->first_edge_index, render_model_backward_edge);
+							render_model_backward_shared_edge const *edge = TAG_BLOCK_GET_ELEMENT(&shadow_info->backward_shared_edges, backward_edge_index + backward_group->first_shared_edge_index, render_model_backward_shared_edge);
 							long lower_shared_edge_index = backward_edge_index + lower_shared_edge_offset;
-							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.region_shared_edge_facing_bitvectors[backward_group->region_index], lower_shared_edge_index);
-							bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_index);
+							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.region_shared_edge_facing_bitvectors[backward_group->adjacent_region_index], lower_shared_edge_index);
+							bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_index);
 
 							build_stitch(edge->vertex_indices[1], edge->vertex_indices[0], lower_facing, upper_facing, isq_globals.front_stitch_indices, &front_stitch_index_count);
 						}

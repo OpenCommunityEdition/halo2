@@ -236,10 +236,10 @@ void render_geometry::write_to_geometry_point(geometry_point *out_geometry_point
 			long node_index = geometry->nodes.count + r_vertex->compound_node_index;
 			long node_count = geometry->nodes.count + r_section_group->compound_nodes.count;
 
-			if (r_section->node_map.count > 0 && use_node_map)
+			if (r_section->inverse_node_map.count > 0 && use_node_map)
 			{
-				node_index = r_section->inverse_node_map.element(node_index);
-				node_count = r_section->node_map.count;
+				node_index = r_section->node_map.element(node_index);
+				node_count = r_section->inverse_node_map.count;
 			}
 
 			tag_set_long(&out_geometry_point->adjusted_compound_node_index, node_index, node_count, false);
@@ -251,10 +251,10 @@ void render_geometry::write_to_geometry_point(geometry_point *out_geometry_point
 				long node_index = r_vertex->node_indices[influence_index];
 				long node_count = geometry->nodes.count;
 
-				if (node_index != NONE && r_section->node_map.count > 0 && use_node_map)
+				if (node_index != NONE && r_section->inverse_node_map.count > 0 && use_node_map)
 				{
-					node_index = r_section->inverse_node_map.element(node_index);
-					node_count = r_section->node_map.count;
+					node_index = r_section->node_map.element(node_index);
+					node_count = r_section->inverse_node_map.count;
 				}
 
 				tag_set_long(&out_geometry_point->node_indices_NEW[influence_index], node_index, node_count, true);

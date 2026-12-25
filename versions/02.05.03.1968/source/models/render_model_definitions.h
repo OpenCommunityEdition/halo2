@@ -21,7 +21,8 @@ enum
 
 enum
 {
-	_render_model_force_node_maps_bit = 2
+	_render_model_force_carmack_reverse_bit = 1,
+	_render_model_force_node_maps_bit
 };
 
 /* These index section_indices; the sixth level is never used by name. */
@@ -91,7 +92,8 @@ struct render_model_definition
 struct render_model_region
 {
 	c_old_string_id name;
-	byte unknown04[4];
+	short node_map_offset_OLD;
+	short node_map_size_OLD;
 
 	/* render_model_permutation */
 	tag_block permutations;
@@ -105,7 +107,8 @@ struct render_model_permutation
 
 struct render_model_section
 {
-	byte unknown00[4];
+	short geometry_classification;
+	word pad02;
 	geometry_section_info section_info;
 	short rigid_node_index;
 	word pad2e;
@@ -114,6 +117,36 @@ struct render_model_section
 	tag_block section_data;
 
 	geometry_block_info block_info;
+};
+
+/* What the stencil shadows are built from, with the edges that the sections of other regions also have, and the geometry of the depth-stencil quads. */
+struct render_model_shadow_info :
+	geometry_isq_info
+{
+	/* render_model_forward_shared_edge */
+	tag_block forward_shared_edges;
+
+	/* render_model_shared_edge_group */
+	tag_block forward_shared_edge_groups;
+
+	/* render_model_backward_shared_edge */
+	tag_block backward_shared_edges;
+
+	/* render_model_shared_edge_group */
+	tag_block backward_shared_edge_groups;
+
+	/* render_model_dsq_raw_vertex */
+	tag_block dsq_raw_vertices;
+
+	/* word */
+	tag_block dsq_strip_indices;
+
+	/* render_model_dsq_silhouette_quad */
+	tag_block dsq_silhouette_quads;
+
+	word dsq_carmack_silhouette_quad_count;
+	word pada6;
+	byte pada8[4];
 };
 
 /* Loaded by the geometry cache. */
@@ -125,34 +158,47 @@ struct render_model_section_data
 	/* byte: the index in the model of every node the section uses */
 	tag_block node_map;
 
-	geometry_shadow_info shadow_info;
-	byte unknown1fc[0x10];
+	render_model_shadow_info shadow_info;
 };
 
 /* An edge that the section of another region also has. */
-struct render_model_forward_edge
+struct render_model_forward_shared_edge
 {
-	word plane_index;
+	word triangle_index;
 };
 
-struct render_model_backward_edge
+struct render_model_backward_shared_edge
 {
 	word vertex_indices[2];
-	word plane_index;
+	word triangle_index;
 };
 
 struct render_model_shared_edge_group
 {
-	word first_edge_index;
-	word edge_count;
-	byte unknown04;
-	byte region_index;
-	word unknown06;
+	word first_shared_edge_index;
+	word shared_edge_count;
+	byte pad04;
+	byte adjacent_region_index;
+	byte pad06;
+	byte section_set_index;
+};
+
+struct render_model_dsq_raw_vertex
+{
+	real_point3d position;
+	real_plane3d plane;
+	long node_index;
+};
+
+struct render_model_dsq_silhouette_quad
+{
+	word vertex_indices[4];
 };
 
 struct render_model_section_group
 {
-	byte unknown00[4];
+	word detail_level_flags;
+	word pad02;
 
 	/* render_model_compound_node */
 	tag_block compound_nodes;
@@ -171,7 +217,7 @@ struct render_model_node
 	short parent_node_index;
 	short first_child_node_index;
 	short next_sibling_node_index;
-	word pad0a;
+	word import_node_index;
 	real_point3d default_translation;
 	real_quaternion default_rotation;
 	real_matrix4x3 default_inverse_matrix;

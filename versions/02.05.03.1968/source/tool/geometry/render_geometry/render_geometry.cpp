@@ -844,24 +844,24 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 
 						sort_section_node_map(section_group_index, section_index);
 
-						if (section->node_map.count > 0)
+						if (section->inverse_node_map.count > 0)
 						{
-							long last_node_index = section->node_map.element(section->node_map.count - 1);
+							long last_node_index = section->inverse_node_map.element(section->inverse_node_map.count - 1);
 
 							if (last_node_index < maximum_nodes_per_section)
 							{
 								// all nodes of the section fit without a map
 								section->unknown_4c = last_node_index + 1;
-								section->node_map.clear();
 								section->inverse_node_map.clear();
+								section->node_map.clear();
 							}
 							else
 							{
-								section->unknown_4c = section->node_map.count;
+								section->unknown_4c = section->inverse_node_map.count;
 
-								if (section->node_map.count > maximum_nodes_per_section)
+								if (section->inverse_node_map.count > maximum_nodes_per_section)
 								{
-									long node_index = section->node_map.element(maximum_nodes_per_section);
+									long node_index = section->inverse_node_map.element(maximum_nodes_per_section);
 
 									if (node_index >= geometry->nodes.count)
 									{
@@ -925,9 +925,9 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 
 		csnzprintf(message, sizeof(message), "%s has too many non-splittable nodes - model will not animate:", c_section->name);
 
-		for (long node_map_index = 0; node_map_index < invalid_section->node_map.count; node_map_index++)
+		for (long node_map_index = 0; node_map_index < invalid_section->inverse_node_map.count; node_map_index++)
 		{
-			long node_index = invalid_section->node_map.element(node_map_index);
+			long node_index = invalid_section->inverse_node_map.element(node_map_index);
 
 			if (node_index >= geometry->nodes.count)
 			{
@@ -945,8 +945,8 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 			render_section *section = sections.get_element(section_index);
 
 			section->unknown_4c = 0;
-			section->inverse_node_map.clear();
 			section->node_map.clear();
+			section->inverse_node_map.clear();
 
 			for (long part_index = 0; part_index < section->parts.count; part_index++)
 			{
@@ -1281,7 +1281,7 @@ void render_geometry::build_section_node_map(long section_group_index, long sect
 	render_section *section = sections.get_element(section_index);
 	long part_index;
 
-	section->inverse_node_map.resize_fill(geometry->nodes.count + section_group->compound_nodes.count, NONE);
+	section->node_map.resize_fill(geometry->nodes.count + section_group->compound_nodes.count, NONE);
 
 	for (part_index = 0; part_index < section->parts.count; part_index++)
 	{
@@ -1296,12 +1296,12 @@ void render_geometry::build_section_node_map(long section_group_index, long sect
 			{
 				long node_index = geometry->nodes.count + vertex->compound_node_index;
 
-				if (section->inverse_node_map.element(node_index) == NONE)
+				if (section->node_map.element(node_index) == NONE)
 				{
-					long node_map_index = section->node_map.new_element_index();
+					long node_map_index = section->inverse_node_map.new_element_index();
 
-					section->inverse_node_map.element(node_index) = node_map_index;
-					section->node_map.element(node_map_index) = node_index;
+					section->node_map.element(node_index) = node_map_index;
+					section->inverse_node_map.element(node_map_index) = node_index;
 				}
 			}
 
@@ -1311,12 +1311,12 @@ void render_geometry::build_section_node_map(long section_group_index, long sect
 
 				for (i = 0; i < NUMBEROF(vertex->node_indices) && vertex->node_indices[i] != NONE; i++)
 				{
-					if (section->inverse_node_map.element(vertex->node_indices[i]) == NONE)
+					if (section->node_map.element(vertex->node_indices[i]) == NONE)
 					{
-						long node_map_index = section->node_map.new_element_index();
+						long node_map_index = section->inverse_node_map.new_element_index();
 
-						section->inverse_node_map.element(vertex->node_indices[i]) = node_map_index;
-						section->node_map.element(node_map_index) = vertex->node_indices[i];
+						section->node_map.element(vertex->node_indices[i]) = node_map_index;
+						section->inverse_node_map.element(node_map_index) = vertex->node_indices[i];
 					}
 				}
 			}
@@ -1329,21 +1329,21 @@ void render_geometry::sort_section_node_map(long section_group_index, long secti
 	render_section_group const *section_group = section_groups.get_element(section_group_index);
 	render_section *section = sections.get_element(section_index);
 
-	if (section->node_map.count > 0)
+	if (section->inverse_node_map.count > 0)
 	{
 		array_template<long> inverse_map_table;
 		array_template<long> forward_map_table;
 
-		section->node_map.map_sort(compare_long_indices, this, &inverse_map_table, &forward_map_table);
+		section->inverse_node_map.map_sort(compare_long_indices, this, &inverse_map_table, &forward_map_table);
 
-		for (long index = 0; index < section->inverse_node_map.count; index++)
+		for (long index = 0; index < section->node_map.count; index++)
 		{
-			long node_map_index = section->inverse_node_map.element(index);
+			long node_map_index = section->node_map.element(index);
 
 			if (node_map_index != NONE)
 			{
 				node_map_index = forward_map_table.element(node_map_index);
-				section->inverse_node_map.element(index) = node_map_index;
+				section->node_map.element(index) = node_map_index;
 			}
 		}
 	}

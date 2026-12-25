@@ -328,8 +328,8 @@ struct render_dsq_point
 
 struct render_dsq_vertex
 {
-	long unknown_0;
-	long unknown_4;
+	long connected_point_index;
+	long plane_designator; /* TRIANGLE_PLANE_DESIGNATOR */
 	long unknown_8;
 };
 
@@ -340,10 +340,7 @@ struct render_dsq_triangle
 
 struct render_dsq_silhouette_quad
 {
-	long unknown_0;
-	long unknown_4;
-	long unknown_8;
-	long unknown_c;
+	long vertex_indices[4];
 	long unknown_10;
 };
 
@@ -357,7 +354,7 @@ struct render_dsq_info
 	array_template<render_dsq_silhouette_quad> dsq_silhouette_quads;
 	array_template<long> dsq_silhouette_indices;
 	long unknown_4c;
-	long unknown_50;
+	long carmack_silhouette_quad_count;
 };
 
 struct render_subcluster
@@ -400,8 +397,8 @@ struct render_section
 	array_template<render_part> parts;
 	array_template<long> connected_material_part_indices;
 	long unknown_4c;
-	array_template<long> node_map;
 	array_template<long> inverse_node_map;
+	array_template<long> node_map;
 	array_template<render_manifold_edge> manifold_edges[3];
 	array_template<render_explicit_edge> explicit_edges;
 	array_template<long> adjacent_section_indices;

@@ -319,7 +319,7 @@ struct connected_node
 	long parent_node_index;
 	long first_child_node_index;
 	long next_sibling_node_index;
-	long unknown_2c;
+	long import_node_index;
 	real_orientation default_orientation;
 	real_matrix4x3 default_matrix;
 };

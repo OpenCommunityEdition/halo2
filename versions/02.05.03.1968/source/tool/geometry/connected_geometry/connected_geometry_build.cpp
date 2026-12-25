@@ -1702,7 +1702,7 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 			node->parent_node_index = intermediate_node->parent_node_index;
 			node->first_child_node_index = intermediate_node->first_child_node_index;
 			node->next_sibling_node_index = intermediate_node->next_sibling_node_index;
-			node->unknown_2c = intermediate_node->original_node_index;
+			node->import_node_index = intermediate_node->original_node_index;
 			node->default_orientation = intermediate_node->orientation;
 
 			if (node_index == 0)

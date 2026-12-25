@@ -148,7 +148,21 @@ bool rasterizer_vertex_buffer_write_vertices(rasterizer_vertex_buffer *vertex_bu
 
 void rasterizer_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer)
 {
+#ifdef _XBOX
 	match_unreachable(THIS_FILE, 205);
+#else
+	if (vertex_buffer)
+	{
+		if (vertex_buffer->hardware_format)
+		{
+			rasterizer_vertex_buffer_remove_offset(vertex_buffer);
+			rasterizer_deallocate_vertex_buffer(vertex_buffer->hardware_format);
+			vertex_buffer->hardware_format= NULL;
+		}
+		rasterizer_vertex_buffer_deallocate_cpu_access(vertex_buffer);
+		csmemset(vertex_buffer, 0, sizeof(*vertex_buffer));
+	}
+#endif
 }
 
 bool rasterizer_vertex_buffer_valid_range(rasterizer_vertex_buffer const *vertex_buffer, long first_vertex_index, long vertex_count)

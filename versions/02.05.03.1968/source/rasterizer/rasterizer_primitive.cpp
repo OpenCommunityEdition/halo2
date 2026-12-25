@@ -11,7 +11,9 @@
 #include "tag_files/tag_groups.h"
 
 #include "cseries/cseries_platform.h"
+#ifdef _XBOX
 #include <d3d8perf.h>
+#endif
 
 /* ---------- constants */
 
@@ -280,7 +282,11 @@ void c_rasterizer_primitive_list::render_primitives(long scene_type, long layer_
 
 inline void c_rasterizer_primitive_list::render_primitive(long scene_type, long layer_index, s_rasterizer_primitive const *primitive)
 {
+#ifdef _XBOX
 	D3DPERF_BeginEvent(D3DCOLOR_ARGB(0x80, 0x80, 0x80, 0x80), primitive->shader_name);
+#endif
 	primitive->rasterize(primitive->shader_index, scene_type, primitive->global_lighting_model_index, layer_index, primitive->pass_index, primitive->user_data);
+#ifdef _XBOX
 	D3DPERF_EndEvent();
+#endif
 }

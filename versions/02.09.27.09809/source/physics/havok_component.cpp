@@ -755,21 +755,22 @@ long c_havok_component::calculate_rigid_body_index_from_node_index(long node_ind
 
 	if (node_index < physics_model_definition->nodes.count)
 	{
-		s_physics_model_node *physics_model_node = TAG_BLOCK_GET_ELEMENT(&physics_model_definition->nodes, node_index, s_physics_model_node);
+		long current_node_index = node_index;
+		s_physics_model_node *physics_model_node = TAG_BLOCK_GET_ELEMENT(&physics_model_definition->nodes, current_node_index, s_physics_model_node);
 		do
 		{
 			for (long rigid_body_index = 0; rigid_body_index < physics_model_definition->rigid_bodies.count; rigid_body_index++)
 			{
 				s_physics_model_rigid_body *physics_model_rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model_definition->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
-				if (physics_model_rigid_body->node_index == node_index)
+				if (physics_model_rigid_body->node_index == current_node_index)
 				{
 					physics_model_rigid_body_parent_of_node_index = rigid_body_index;
 					break;
 				}
 			}
-			node_index = physics_model_node->parent_node_index;
+			current_node_index = physics_model_node->parent_node_index;
 		}
-		while (node_index != NONE && physics_model_rigid_body_parent_of_node_index == NONE);
+		while (physics_model_node->parent_node_index != NONE && physics_model_rigid_body_parent_of_node_index == NONE);
 	}
 
 	if (physics_model_rigid_body_parent_of_node_index == NONE)

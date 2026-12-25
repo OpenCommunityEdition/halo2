@@ -572,13 +572,11 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 
 			physics->ground_maximum_slope0 = (real)cos((double)(physics->ground_maximum_slope0 * (_pi / 180.0f)));
 			physics->ground_maximum_slope1 = (real)cos((double)(physics->ground_maximum_slope1 * (_pi / 180.0f)));
-			if (physics->ground_maximum_slope1 > physics->ground_maximum_slope0)
+			physics->ground_maximum_slope1 = MIN(physics->ground_maximum_slope1, physics->ground_maximum_slope0);
+			real maximum_slope = physics->ground_maximum_slope0 - 0.001f;
+			if (physics->ground_maximum_slope1 > maximum_slope)
 			{
-				physics->ground_maximum_slope1 = physics->ground_maximum_slope0;
-			}
-			if (physics->ground_maximum_slope1 > physics->ground_maximum_slope0 - 0.001f)
-			{
-				physics->ground_maximum_slope1 = physics->ground_maximum_slope0 - 0.001f;
+				physics->ground_maximum_slope1 = maximum_slope;
 			}
 			physics->radius = calculate_havok_shape_bounding_sphere_radius(rigid_body->shape);
 

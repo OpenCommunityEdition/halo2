@@ -49,7 +49,6 @@ public:
 	real get_clamp_range_min(void) const;
 	real get_clamp_range_max(void) const;
 	unsigned char get_color_graph_type(void) const;
-	bool get_ranged(void) const;
 
 #ifdef TAG_BUILD
 	bool get_ranged(void) const;

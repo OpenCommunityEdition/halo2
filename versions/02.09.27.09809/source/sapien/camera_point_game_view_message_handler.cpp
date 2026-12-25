@@ -57,7 +57,7 @@ private:
 
 		if (can_handle)
 		{
-			old_use_roll = editor_camera_use_roll(true) != 0;
+			old_use_roll = editor_camera_use_roll(true);
 			relative_object_name_index = NONE;
 			relative_object_render_ticks = 0;
 		}
@@ -186,7 +186,10 @@ private:
 
 		if (relative_object_render_ticks)
 		{
-			real scale = 2.0f * game_ticks_to_seconds(relative_object_render_ticks--);
+			real scale = 2.0f * game_ticks_to_seconds(relative_object_render_ticks);
+
+			relative_object_render_ticks--;
+
 			long object_index = object_index_from_name_index(relative_object_name_index);
 
 			if (object_index != NONE)

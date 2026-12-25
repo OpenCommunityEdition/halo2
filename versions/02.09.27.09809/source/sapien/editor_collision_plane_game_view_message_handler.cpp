@@ -60,7 +60,16 @@ void c_editor_collision_plane_game_view_message_handler::process_post(game_view_
 				set_real_point3d(&points[2], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y1, plane->height);
 				set_real_point3d(&points[3], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y0, plane->height);
 				color.alpha = 0.3f;
-				color.rgb = editing_planes && message.selection.get_flag(plane_index) ? *global_real_rgb_red : *global_real_rgb_green;
+
+				if (editing_planes && message.selection.get_flag(plane_index))
+				{
+					color.rgb = *global_real_rgb_red;
+				}
+				else
+				{
+					color.rgb = *global_real_rgb_green;
+				}
+
 				render_debug_polygon(points, 4, &color);
 			}
 		}

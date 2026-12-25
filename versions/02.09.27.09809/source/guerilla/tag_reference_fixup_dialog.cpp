@@ -190,7 +190,7 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 		property_tree->InsertItem(item, m_root_item);
 		item->HasCheckBox(NULL, TRUE);
 		item->Check(FALSE);
-		item->SetLabelText(tag_group_get_name(reference.group_tag) + " " + reference.name);
+		item->SetLabelText(tag_group_get_name(reference.group_tag) + " " + CString(reference.name));
 		item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, NULL);
 
 		long matching_reference_count = matching_references.size();

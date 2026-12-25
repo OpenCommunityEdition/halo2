@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include <atlstr.h>
 #include <vector>
 
 /* ---------- types */

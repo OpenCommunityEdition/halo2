@@ -356,7 +356,8 @@ void tag_reference_dialog::on_reference_paste()
 		tag_reference_set(&reference, ((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
 
 		CString text = get_text_from_clipboard();
-		safe_file_parser parser(text.GetBuffer(text.GetLength() + 1));
+		long size = text.GetLength() + 1;
+		safe_file_parser parser(text.GetBuffer(size), size, "\r\n");
 
 		parser.advance_line();
 

@@ -1,0 +1,1015 @@
+/*
+LIGHTMAPS_UTIL.CPP
+
+Rays, colors and random directions for the lightmapper, and the merging of what its slaves made.
+*/
+
+/* ---------- headers */
+
+#include "bitmaps/bitmap_group.h"
+#include "bitmaps/bitmaps.h"
+#include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
+#include "cseries/sort.h"
+#include "cseries/track_memory.h"
+#include "math/color_math.h"
+#include "math/random_math.h"
+#include "math/real_math.h"
+#include "tag_files/tag_files.h"
+#include "tag_files/tag_groups.h"
+#include "tag_files/tag_group_tags.h"
+#include "scenario/sky_definitions.h"
+#include "tool/lightmaps/light_transport_manager.h"
+#include "tool/lightmaps/lightmap_intermediate_geometry.h"
+#include "tool/lightmaps/lightmap_light.h"
+#include "tool/lightmaps/lightmap_proxy.h"
+#include "tool/lightmaps/lightmaps.h"
+#include "tool/lightmaps/lightmaps_util.h"
+#include "tool/lightmaps/nu_grid.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\lightmaps\\lightmaps_util.cpp"
+
+#define MINIMUM_RADIANCE_SCALE 0.0001f
+#define LIGHTMAP_RAY_OFFSET 0.005f
+#define LIGHTMAP_INFINITE_DISTANCE 2048.0f
+
+enum
+{
+	k_maximum_transparent_hit_count = 32,
+	k_lightmap_cluster_count = k_lightmap_cluster_bit_vector_size * LONG_BITS,
+	k_default_diffuse_pixel = 0xC0C0C0,
+	k_lights_per_sky_region = 100,
+	k_maximum_lights_per_light_transport_manager = 0x3FFF
+};
+
+/* ---------- structures */
+
+struct s_lightmap_radiance_pixel
+{
+	real values[5];
+};
+
+struct s_lightmap_direction_pixel
+{
+	real values[4];
+};
+
+/* ---------- prototypes/CSERIES */
+
+bool debugging_dialogs_enabled(void);
+
+/* ---------- prototypes/BITMAP_GROUP.CPP */
+
+short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, short type, long format, short flags);
+bool bitmap_group_allocate_pixels(bitmap_group *group);
+
+/* ---------- prototypes/NU_GRID.CPP */
+
+bool nu_grid_ray_origin_new(real_point3d const *point, s_nu_grid_ray_origin *ray_origin, c_nu_grid const *grid);
+bool nu_grid_test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit);
+
+/* ---------- prototypes/SINE_TABLE.H */
+
+/* 65536 is a full circle */
+void sine_table_lookup(short angle, real *out_sine, real *out_cosine);
+
+/* ---------- prototypes */
+
+void unit_square_to_real_euler_angles2d(real u, real v, real_euler_angles2d *angles);
+void clamp_radiance(real_rgb_radiance *radiance, real scale);
+void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color);
+void diffuse_vector_from_random_values(real u, short angle, real_vector3d const *normal, real_vector3d *vector);
+bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **diffuse_map);
+void sky_radiance_along_vector(long sky_index, real_vector3d const *vector, real_rgb_radiance *radiance, bool sharp);
+long lightmap_hit_get_sky_index(s_nu_grid_hit const *hit);
+void lightmap_direction_pixel_add(s_lightmap_direction_pixel *destination, s_lightmap_direction_pixel const *source);
+long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, long slave_count);
+bool compare_lights_by_luminance(long a, long b, void const *data);
+long build_light_transport_managers();
+void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above);
+void build_sky_lights(long sky_index, long sky_definition_index);
+void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *mean_direction, real_vector3d *incident_direction);
+
+/* ---------- code */
+
+real real_random_stratified(long stratum_index, long stratum_count)
+{
+	return (_real_random(get_random_seed_address(), "lightmap-stratified", THIS_FILE, 76) + stratum_index) / stratum_count;
+}
+
+void unit_square_to_real_euler_angles2d(real u, real v, real_euler_angles2d *angles)
+{
+	match_assert(THIS_FILE, 89, u>=0.0f && u<=1.0f);
+	match_assert(THIS_FILE, 90, v>=0.0f && v<=1.0f);
+
+	angles->pitch = arccosine(square_root(u));
+	angles->yaw = v * (2.0f * _pi) - _pi;
+}
+
+void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basis)
+{
+	real_vector3d forward;
+
+	if (realcmp_epsilon(fabs(dot_product3d(global_forward3d, normal)), 1.0f, 0.1f))
+	{
+		cross_product3d(global_right3d, normal, &forward);
+	}
+	else
+	{
+		cross_product3d(global_forward3d, normal, &forward);
+	}
+
+	normalize3d(&forward);
+	matrix3x3_from_forward_and_up(basis, &forward, normal);
+}
+
+void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vector3d *jittered_vector)
+{
+	real pitch = _real_random(get_random_seed_address(), "lightmap-jittered-pitch", THIS_FILE, 375);
+	real yaw = _real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi);
+	real_matrix3x3 basis;
+	real_euler_angles2d angles;
+	real_vector3d local_vector;
+
+	compute_basis_from_normal(vector, &basis);
+	angles.yaw = yaw;
+	angles.pitch = 0.5f * _pi - square_root(pitch) * angle;
+	vector3d_from_euler_angles2d(&local_vector, &angles);
+	matrix3x3_transform_vector(&basis, &local_vector, jittered_vector);
+}
+
+/* Scales the radiance to full brightness and returns the scale that was taken out. */
+real normalize_radiance(real_rgb_radiance *radiance)
+{
+	real_xyz_radiance xyz_radiance;
+	real scale;
+
+	rgb_radiance_to_xyz(radiance, &xyz_radiance);
+	scale = xyz_radiance.y / brightness_to_luminance(1.0f, 1.0f, 0.0f, 1.0f);
+
+	if (scale < MINIMUM_RADIANCE_SCALE)
+	{
+		radiance->red = radiance->green = radiance->blue = 0.0f;
+	}
+	else
+	{
+		scale_xyz_radiance(&xyz_radiance, 1.0f / scale);
+		xyz_radiance_to_rgb(&xyz_radiance, radiance);
+	}
+
+	return scale;
+}
+
+void tint_radiance(real_linear_rgb_color const *tint_color, real_rgb_radiance *radiance)
+{
+	real_linear_rgb_color color;
+
+	radiance_to_color(radiance, &color, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+	color.red *= tint_color->red;
+	color.green *= tint_color->green;
+	color.blue *= tint_color->blue;
+	color_to_radiance(&color, radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+}
+
+void scale_reflectance(real_linear_rgb_color *reflectance, real scale)
+{
+	real_xyz_radiance xyz_radiance;
+
+	rgb_radiance_to_xyz((real_rgb_radiance const *)reflectance, &xyz_radiance);
+
+	if (xyz_radiance.y != 0.0f)
+	{
+		scale_xyz_radiance(&xyz_radiance, MIN(scale, 1.0f / xyz_radiance.y));
+		xyz_radiance_to_rgb(&xyz_radiance, (real_rgb_radiance *)reflectance);
+		reflectance->red = PIN(reflectance->red, 0.0f, 1.0f);
+		reflectance->green = PIN(reflectance->green, 0.0f, 1.0f);
+		reflectance->blue = PIN(reflectance->blue, 0.0f, 1.0f);
+	}
+}
+
+void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color)
+{
+	radiance_to_color(radiance, color, global_lightmap_control.output.white_reference, global_lightmap_control.output.black_reference, global_lightmap_control.output.schlick_parameter);
+}
+
+void diffuse_vector_from_random_values(real u, short angle, real_vector3d const *normal, real_vector3d *vector)
+{
+	real radius = square_root(u);
+	real sine;
+	real cosine;
+	real_vector3d local_vector;
+	real_matrix3x3 basis;
+
+	sine_table_lookup(angle, &sine, &cosine);
+	local_vector.i = cosine * radius;
+	local_vector.j = sine * radius;
+	local_vector.k = square_root(1.0f - u);
+
+	compute_basis_from_normal(normal, &basis);
+	matrix3x3_transform_vector(&basis, &local_vector, vector);
+}
+
+void random_diffuse_vector(real_vector3d const *normal, real_vector3d *vector)
+{
+	real u = _real_random(get_random_seed_address(), "lightmap-diffuse-vector", THIS_FILE, 264);
+	word angle = _random(get_random_seed_address(), "lightmap-diffuse-vector", THIS_FILE, 265);
+
+	diffuse_vector_from_random_values(u, (short)(angle + SHORT_MIN), normal, vector);
+}
+
+/* ---------- code: rays */
+
+bool lightmap_ray_origin_from_point(real_point3d const *point, s_nu_grid_ray_origin *ray_origin)
+{
+	return nu_grid_ray_origin_new(point, ray_origin, NULL);
+}
+
+bool lightmap_ray_new(real_point3d const *point, real_vector3d const *vector, bool infinite, bool ignore_backfaces, s_nu_grid_ray *ray)
+{
+	ray->maximum_distance = 1.0f;
+	ray->minimum_distance = 0.0f;
+	ray->position = *point;
+	ray->direction = *vector;
+	ray->ignore_backfaces = ignore_backfaces;
+	ray->sky_region_index = NONE;
+	ray->any_hit = false;
+
+	if (infinite)
+	{
+		ray->maximum_distance = LIGHTMAP_INFINITE_DISTANCE;
+		normalize3d(&ray->direction);
+	}
+	else
+	{
+		ray->maximum_distance = normalize3d(&ray->direction);
+	}
+
+	return true;
+}
+
+bool lightmap_sky_ray_new(real_point3d const *point, real_vector3d const *vector, long sky_region_index, s_nu_grid_ray *ray)
+{
+	ray->minimum_distance = 0.0f;
+	ray->maximum_distance = LIGHTMAP_INFINITE_DISTANCE;
+	ray->position = *point;
+	ray->direction = *vector;
+	ray->ignore_backfaces = false;
+	ray->any_hit = false;
+	ray->sky_region_index = sky_region_index;
+	normalize3d(&ray->direction);
+
+	return true;
+}
+
+/* Goes on a little behind the point that was hit. */
+bool lightmap_continue_ray(real_point3d const *point, real_vector3d const *vector, real_point3d const *hit_point, real_vector3d const *hit_normal, real_point3d *new_point, real_vector3d *new_vector, bool infinite)
+{
+	real_point3d old_point = *point;
+	real side = dot_product3d(vector, hit_normal) >= 0.0f ? 2.0f : -2.0f;
+
+	point_from_line3d(hit_point, hit_normal, side * LIGHTMAP_RAY_OFFSET, new_point);
+
+	if (infinite)
+	{
+		*new_vector = *vector;
+	}
+	else
+	{
+		new_vector->i = vector->i - (new_point->x - old_point.x);
+		new_vector->j = vector->j - (new_point->y - old_point.y);
+		new_vector->k = vector->k - (new_point->z - old_point.z);
+	}
+
+	return true;
+}
+
+bool lightmap_test_ray(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit)
+{
+	if (ray_origin)
+	{
+		return nu_grid_test_ray_from_origin(ray_origin, ray, hit);
+	}
+	else
+	{
+		return ((c_nu_grid_element *)global_lightmap_control.nu_grid)->test_ray(ray, hit);
+	}
+}
+
+/* Goes through what lets light pass, and collects its color. */
+bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray const *ray, s_nu_grid_hit *hit, real_linear_rgb_color *transmission)
+{
+	s_nu_grid_ray current_ray = *ray;
+	long hit_count = 0;
+
+	transmission->red = transmission->green = transmission->blue = 1.0f;
+
+	do
+	{
+		bool finished = true;
+		bool result = lightmap_test_ray(ray_origin, &current_ray, hit);
+
+		ray_origin = NULL;
+
+		if (result)
+		{
+			c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+
+			if (geometry)
+			{
+				c_lightmap_material const *material = &geometry->m_materials[geometry->m_mesh_triangles[hit->triangle_index].m_material_index];
+				bool passes = false;
+
+				if (hit->type == _nu_grid_hit_type_alpha_tested)
+				{
+					passes = !material->passes_alpha_test(&hit->texcoord);
+				}
+				else if (hit->type == _nu_grid_hit_type_transparent)
+				{
+					real_linear_rgb_color material_transmission;
+
+					material->get_transmission(&hit->texcoord, &material_transmission);
+					transmission->red *= material_transmission.red;
+					transmission->green *= material_transmission.green;
+					transmission->blue *= material_transmission.blue;
+					passes = true;
+				}
+
+				if (passes)
+				{
+					real_vector3d vector;
+					real_vector3d new_vector;
+
+					finished = false;
+					scale_vector3d(&current_ray.direction, current_ray.maximum_distance, &vector);
+					lightmap_continue_ray(&current_ray.position, &vector, &hit->position, &hit->geometric_normal, &current_ray.position, &new_vector, false);
+					current_ray.direction = new_vector;
+					current_ray.maximum_distance = normalize3d(&current_ray.direction);
+				}
+			}
+			else
+			{
+				match_vassert(THIS_FILE, 1686, false, "hit info had no lightmap geometry!");
+			}
+		}
+
+		hit_count++;
+
+		if (hit_count > k_maximum_transparent_hit_count)
+		{
+			break;
+		}
+
+		if (finished)
+		{
+			return result;
+		}
+	}
+	while (true);
+
+	transmission->red = transmission->green = transmission->blue = 0.0f;
+
+	return false;
+}
+
+/* ---------- code: hits */
+
+bool lightmap_hit_is_unlit(s_nu_grid_hit const *hit)
+{
+	bool result = false;
+
+	if (!global_lightmap_control.all_clusters_lit && hit->type == _nu_grid_hit_type_opaque && hit->element)
+	{
+		result = hit->element->get_owner()->is_unlit(hit);
+	}
+
+	return result;
+}
+
+c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit)
+{
+	c_lightmap_intermediate_geometry const *geometry = NULL;
+
+	if (hit->element)
+	{
+		c_lightmap_proxy *proxy = hit->element->get_owner();
+
+		if (proxy)
+		{
+			proxy->get_geometry(hit, &geometry);
+		}
+	}
+
+	return geometry;
+}
+
+bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **diffuse_map)
+{
+	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+
+	if (geometry)
+	{
+		bitmap_data const *bitmap = geometry->get_triangle_diffuse_map(hit->triangle_index);
+
+		if (bitmap)
+		{
+			*diffuse_map = bitmap;
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit)
+{
+	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+
+	return geometry && geometry->triangle_dislikes_photons(hit->triangle_index);
+}
+
+real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit)
+{
+	static bool compute_default_scale = true;
+	static real default_scale;
+	real result;
+	c_lightmap_intermediate_geometry const *geometry;
+
+	if (compute_default_scale)
+	{
+		default_scale = (real)pow((double)global_lightmap_control.diffuse_map_scale, 2.2000000476837158);
+		compute_default_scale = false;
+	}
+
+	result = default_scale;
+	geometry = lightmap_hit_get_geometry(hit);
+
+	if (geometry)
+	{
+		result = geometry->get_triangle_lightmap_diffuse_scale(hit->triangle_index);
+	}
+
+	return result;
+}
+
+void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_color *reflectance, real lod)
+{
+	unsigned long pixel = k_default_diffuse_pixel;
+	bitmap_data const *diffuse_map = NULL;
+	real_rgb_color color;
+
+	if (lightmap_hit_get_diffuse_map(hit, &diffuse_map))
+	{
+		pixel = bitmap_2d_get_pixel(diffuse_map, &hit->texcoord, lod);
+	}
+
+	pixel32_to_real_rgb_color(pixel, &color);
+	color_degamma(&color, reflectance);
+}
+
+c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit)
+{
+	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_material const *material = NULL;
+
+	if (geometry)
+	{
+		short material_index = geometry->m_mesh_triangles[hit->triangle_index].m_material_index;
+
+		if (material_index != NONE)
+		{
+			material = &geometry->m_materials[material_index];
+		}
+	}
+
+	return material;
+}
+
+long lightmap_hit_get_sky_index(s_nu_grid_hit const *hit)
+{
+	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+
+	return geometry ? geometry->m_sky_region_to_sky_index[geometry->m_triangles[hit->triangle_index].m_sky_region_index] : NONE;
+}
+
+void sky_radiance_along_vector(long sky_index, real_vector3d const *vector, real_rgb_radiance *radiance, bool sharp)
+{
+	if (sky_index >= 0 && sky_index < (long)global_lightmap_control.sky_cube_maps.size() && global_lightmap_control.sky_cube_maps[sky_index])
+	{
+		unsigned long pixel = bitmap_cube_map_get_pixel(global_lightmap_control.sky_cube_maps[sky_index], vector, sharp ? 1.0f : 0.5f);
+		real_rgb_color color;
+		real_linear_rgb_color linear_color;
+
+		pixel32_to_real_rgb_color(pixel, &color);
+		color_degamma(&color, &linear_color);
+		linear_color.red *= global_lightmap_control.sky_cube_map_scales[sky_index] * 0.5f;
+		linear_color.green *= global_lightmap_control.sky_cube_map_scales[sky_index] * 0.5f;
+		linear_color.blue *= global_lightmap_control.sky_cube_map_scales[sky_index] * 0.5f;
+		color_to_radiance(&linear_color, radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+	}
+	else
+	{
+		radiance->red = radiance->green = radiance->blue = 0.0f;
+	}
+}
+
+/* ---------- code: light */
+
+void lightmap_add_light(c_lightmap_light *light)
+{
+	global_lightmap_control.lights.push_back(light);
+}
+
+/* What comes from all directions above a point, without the light sources themselves. */
+void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *mean_direction, real_vector3d *incident_direction)
+{
+	long theta_sample_count = global_lightmap_control.monte_carlo_theta_sample_count;
+	long phi_sample_count = global_lightmap_control.monte_carlo_phi_sample_count;
+	real sample_scale = 1.0f / (theta_sample_count * phi_sample_count);
+	real maximum_luminance = 0.0f;
+	real_vector3d maximum_direction = *global_zero_vector3d;
+
+	*mean_direction = *global_zero_vector3d;
+	*incident_direction = *global_zero_vector3d;
+	radiance->red = radiance->green = radiance->blue = 0.0f;
+
+	for (long phi_index = 0; phi_index < phi_sample_count; phi_index++)
+	{
+		for (long theta_index = 0; theta_index < theta_sample_count; theta_index++)
+		{
+			real v = real_random_stratified(phi_index, phi_sample_count);
+			real u = real_random_stratified(theta_index, theta_sample_count);
+			real_euler_angles2d angles;
+			real_vector3d local_vector;
+			real_vector3d direction;
+			real_matrix3x3 basis;
+			s_nu_grid_ray ray;
+			s_nu_grid_hit hit;
+			real_linear_rgb_color transmission;
+
+			unit_square_to_real_euler_angles2d(u, v, &angles);
+			vector3d_from_euler_angles2d(&local_vector, &angles);
+			local_vector.k = PIN(local_vector.k, 0.0f, 1.0f);
+			compute_basis_from_normal(normal, &basis);
+			matrix3x3_transform_vector(&basis, &local_vector, &direction);
+
+			lightmap_ray_new(point, &direction, true, false, &ray);
+
+			global_lightmap_statistics.indirect_radiance_raytest_count += 1.0;
+
+			if (lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
+			{
+				real_rgb_radiance sample_radiance;
+				real_xyz_radiance xyz_radiance;
+
+				if (hit.type == _nu_grid_hit_type_sky)
+				{
+					sky_radiance_along_vector(lightmap_hit_get_sky_index(&hit), &direction, &sample_radiance, false);
+				}
+				else if (!hit.element)
+				{
+					printf("no nug element\n");
+					continue;
+				}
+				else
+				{
+					c_lightmap_proxy *proxy = hit.element->get_owner();
+
+					if (!proxy)
+					{
+						printf("no owner!\n");
+						continue;
+					}
+
+					proxy->get_indirect_illumination(&hit, &sample_radiance);
+				}
+
+				sample_radiance.red *= transmission.red;
+				sample_radiance.green *= transmission.green;
+				sample_radiance.blue *= transmission.blue;
+
+				rgb_radiance_to_xyz(&sample_radiance, &xyz_radiance);
+				mean_direction->i += direction.i * xyz_radiance.y;
+				mean_direction->j += direction.j * xyz_radiance.y;
+				mean_direction->k += direction.k * xyz_radiance.y;
+
+				if (xyz_radiance.y > maximum_luminance)
+				{
+					maximum_luminance = xyz_radiance.y;
+					maximum_direction = direction;
+				}
+
+				radiance->red += sample_radiance.red * sample_scale;
+				radiance->green += sample_radiance.green * sample_scale;
+				radiance->blue += sample_radiance.blue * sample_scale;
+			}
+		}
+	}
+
+	normalize3d(mean_direction);
+	scale_vector3d(&maximum_direction, maximum_luminance, incident_direction);
+}
+
+/* the brightest lights first */
+bool compare_lights_by_luminance(long a, long b, void const *data)
+{
+	c_lightmap_light const *light_a = (c_lightmap_light const *)a;
+	c_lightmap_light const *light_b = (c_lightmap_light const *)b;
+	real luminance_a = light_a->get_luminance() * light_a->m_power;
+
+	return light_b->get_luminance() * light_b->m_power > luminance_a;
+}
+
+/* Divides the lights among photon maps, so that no map has lights that are much darker than others. */
+long build_light_transport_managers()
+{
+	real search_distance_scale = square_root(1.0f / global_lightmap_control.radiance_estimate_scale);
+	long manager_index = 0;
+	long manager_count;
+	long manager_light_count = 0;
+	real maximum_luminance = 0.0f;
+	long light_count;
+	long light_index;
+	c_light_transport_manager *manager;
+
+	qsort_4byte(&*global_lightmap_control.lights.begin(), global_lightmap_control.lights.size(), compare_lights_by_luminance, NULL);
+
+	manager = match_new(THIS_FILE, 690, c_light_transport_manager)(manager_index++);
+	light_count = global_lightmap_control.lights.size();
+
+	for (light_index = 0; light_index < light_count; light_index++)
+	{
+		c_lightmap_light *light = global_lightmap_control.lights[light_index];
+		real luminance = light->get_luminance() * light->m_power;
+
+		if (luminance > 0.01f && luminance * 10.0f < maximum_luminance || manager_light_count >= k_maximum_lights_per_light_transport_manager)
+		{
+			global_lightmap_control.light_transport_managers.push_back(manager);
+			manager = match_new(THIS_FILE, 708, c_light_transport_manager)(manager_index++);
+			manager_light_count = 0;
+			maximum_luminance = 0.0f;
+		}
+
+		manager->add_light(light);
+		manager_light_count++;
+		maximum_luminance = MAX(maximum_luminance, luminance);
+	}
+
+	global_lightmap_control.light_transport_managers.push_back(manager);
+	c_lightmap_vector<c_lightmap_light *>().swap(global_lightmap_control.lights);
+
+	manager_count = global_lightmap_control.light_transport_managers.size();
+
+	for (manager_index = 0; manager_index < manager_count; manager_index++)
+	{
+		real fraction = 1.0f - (real)manager_index / MAX(manager_count - 1, 1);
+
+		manager = global_lightmap_control.light_transport_managers[manager_index];
+		manager->m_radiance_estimate_photon_count = global_lightmap_control.radiance_estimate_photon_count;
+		manager->m_radiance_estimate_minimum_photon_count = global_lightmap_control.radiance_estimate_minimum_photon_count;
+		manager->m_search_distance = (fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale;
+		manager->assign_photon_counts(global_lightmap_control.photon_count / manager_count);
+	}
+
+	error(_error_silent, "built %d light managers", global_lightmap_control.light_transport_managers.size());
+
+	return global_lightmap_control.light_transport_managers.size();
+}
+
+/* A hundred lights in random directions for every part of the sky that shows this sky. */
+void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
+{
+	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_intermediate_geometry;
+	long sky_region_count = geometry->m_sky_region_to_sky_index.size();
+
+	for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
+	{
+		bool checkerboard = geometry->m_sky_region_is_checkerboard[sky_region_index];
+
+		if (geometry->m_sky_region_to_sky_index[sky_region_index] == sky_index)
+		{
+			for (long light_index = 0; light_index < k_lights_per_sky_region; light_index++)
+			{
+				c_sky_lightmap_light *light = match_new(THIS_FILE, 1273, c_sky_lightmap_light);
+				real_rgb_radiance radiance = {0.5f, 1.0f, 0.5f};
+				real_vector3d direction;
+				real_vector3d sky_vector;
+
+				light->m_checkerboard = checkerboard;
+
+				do
+				{
+					direction.i = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1286, -1.0f, 1.0f);
+					direction.j = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1287, -1.0f, 1.0f);
+					direction.k = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1288, -1.0f, 1.0f);
+				}
+				while (magnitude_squared3d(&direction) > 1.0f);
+
+				normalize3d(&direction);
+
+				if (only_from_above)
+				{
+					direction.k = -fabs(direction.k);
+				}
+
+				negate_vector3d(&direction, &sky_vector);
+				sky_radiance_along_vector(sky_index, &sky_vector, &radiance, false);
+
+				if (light->submit_sky(sky_region_index, &direction, &radiance, 0.02f))
+				{
+					global_lightmap_control.lights.push_back(light);
+				}
+				else
+				{
+					light->~c_sky_lightmap_light();
+					debug_free(light, THIS_FILE, 1309);
+				}
+			}
+		}
+	}
+}
+
+/* The light of a sky: its cube map, and its suns. */
+void build_sky_lights(long sky_index, long sky_definition_index)
+{
+	bool has_cube_map = false;
+
+	if (sky_definition_index != NONE)
+	{
+		s_sky_definition *sky = (s_sky_definition *)tag_get(SKY_DEFINITION_TAG, sky_definition_index);
+
+		if (!TEST_FLAG(sky->flags, 3) && sky->cubemaps.count > 0)
+		{
+			s_sky_cubemap *cubemap = TAG_BLOCK_GET_ELEMENT(&sky->cubemaps, 0, s_sky_cubemap);
+
+			if (cubemap->bitmap.index != NONE)
+			{
+				bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, cubemap->bitmap.index);
+
+				global_lightmap_control.sky_cube_maps.push_back(TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data));
+				global_lightmap_control.sky_cube_map_scales.push_back(cubemap->power_scale == 0.0f ? 1.0f : cubemap->power_scale);
+				has_cube_map = true;
+				lightmap_add_sky_cube_map_lights(sky_index, !TEST_FLAG(sky->flags, 2));
+			}
+		}
+
+		if (!global_lightmap_control.disable_sky_lights)
+		{
+			c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_intermediate_geometry;
+			long sky_region_count = geometry->m_sky_region_to_sky_index.size();
+
+			for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
+			{
+				bool checkerboard = geometry->m_sky_region_is_checkerboard[sky_region_index];
+
+				if (geometry->m_sky_region_to_sky_index[sky_region_index] == sky_index)
+				{
+					long light_count = sky->lights.count;
+
+					for (long light_index = 0; light_index < light_count; light_index++)
+					{
+						s_sky_light *sky_light = TAG_BLOCK_GET_ELEMENT(&sky->lights, light_index, s_sky_light);
+
+						if (sky_light->radiosity.count > 0)
+						{
+							s_sky_light_radiosity *radiosity = TAG_BLOCK_GET_ELEMENT(&sky_light->radiosity, 0, s_sky_light_radiosity);
+
+							if (radiosity->flags & (FLAG(2) | FLAG(3)))
+							{
+								c_sun_lightmap_light *light = match_new(THIS_FILE, 1192, c_sun_lightmap_light);
+								real_euler_angles2d angles = sky_light->direction;
+								real power = radiosity->power == 0.0f ? 1.0f : radiosity->power;
+								real_linear_rgb_color color;
+								real_rgb_radiance radiance;
+								real_vector3d direction;
+
+								light->m_checkerboard = checkerboard;
+								color_degamma(&radiosity->color, &color);
+								color_to_radiance(&color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+								radiance.red *= power;
+								radiance.green *= power;
+								radiance.blue *= power;
+								angles.yaw += sky->global_sky_rotation;
+								vector3d_from_euler_angles2d(&direction, &angles);
+								negate_vector3d(&direction, &direction);
+
+								if (light->submit_sun(sky_region_index, &direction, &radiance, radiosity->diameter, TEST_FLAG(radiosity->flags, 2), TEST_FLAG(radiosity->flags, 3)))
+								{
+									global_lightmap_control.lights.push_back(light);
+									global_lightmap_control.sun_lights.push_back(light);
+								}
+								else
+								{
+									light->~c_sun_lightmap_light();
+									debug_free(light, THIS_FILE, 1229);
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	if (!has_cube_map)
+	{
+		global_lightmap_control.sky_cube_maps.push_back(NULL);
+		global_lightmap_control.sky_cube_map_scales.push_back(0.0f);
+	}
+}
+
+/* ---------- code: bitmaps */
+
+/* Adds up the bitmaps of all slaves. A pixel of the lightmaps is made of several pixels of a 32 bit bitmap; in the others each
+   pixel is a color, and -1 where there is none. */
+long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, long slave_count)
+{
+	bool print_bitmaps = debugging_dialogs_enabled();
+	char name[1024];
+	long merged_bitmap_group_index;
+	bitmap_group *merged_bitmap_group;
+	long slave_index;
+
+	for (slave_index = 0; slave_index < slave_count; slave_index++)
+	{
+		csnzprintf(name, sizeof(name), "%s_%s_lightmap_radiance_bitmaps_%d", scenario_name, bsp_name, slave_index);
+
+		if (!tag_exists(BITMAP_GROUP_TAG, name))
+		{
+			error(_error_log, "### ERROR: missing radiance bitmaps: %s", name);
+			exit(-1);
+		}
+	}
+
+	csnzprintf(name, sizeof(name), "%s_%s_lightmap_merged_bitmap", scenario_name, bsp_name);
+	merged_bitmap_group_index = tag_new(BITMAP_GROUP_TAG, name);
+	((bitmap_group *)tag_get(BITMAP_GROUP_TAG, merged_bitmap_group_index))->type = 4;
+
+	if (merged_bitmap_group_index != NONE)
+	{
+		merged_bitmap_group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, merged_bitmap_group_index);
+
+		for (slave_index = 0; slave_index < slave_count; slave_index++)
+		{
+			long slave_bitmap_group_index;
+			bitmap_group *slave_bitmap_group;
+			long bitmap_index;
+
+			lightmap_progress_update(slave_index, slave_count);
+
+			csnzprintf(name, sizeof(name), "%s_%s_lightmap_radiance_bitmaps_%d", scenario_name, bsp_name, slave_index);
+			slave_bitmap_group_index = tag_load(BITMAP_GROUP_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
+
+			if (slave_bitmap_group_index == NONE)
+			{
+				error(_error_silent, "slave #%d bitmap '%s' failed to load!", slave_index, name);
+				exit(-1);
+			}
+
+			slave_bitmap_group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, slave_bitmap_group_index);
+
+			if (slave_index == 0)
+			{
+				for (bitmap_index = 0; bitmap_index < slave_bitmap_group->bitmaps.count; bitmap_index++)
+				{
+					bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&slave_bitmap_group->bitmaps, bitmap_index, bitmap_data);
+					long new_bitmap_index = bitmap_group_add_bitmap_without_pixels(merged_bitmap_group, bitmap->width, bitmap->height, bitmap->depth, bitmap->type, bitmap->format, 0);
+
+					if (print_bitmaps)
+					{
+						error(_error_silent, "bitmap %d created: %dx%d", bitmap_index, bitmap->width, bitmap->height);
+					}
+
+					match_assert(THIS_FILE, 877, new_bitmap_index==bitmap_index);
+				}
+
+				if (!bitmap_group_allocate_pixels(merged_bitmap_group))
+				{
+					printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
+					exit(-1);
+				}
+			}
+			else if (slave_bitmap_group->bitmaps.count != merged_bitmap_group->bitmaps.count)
+			{
+				error(_error_silent, "slave #%d bitmap group has %d!=%d bitmaps!", slave_index, slave_bitmap_group->bitmaps.count, merged_bitmap_group->bitmaps.count);
+				exit(-1);
+			}
+
+			for (bitmap_index = 0; bitmap_index < slave_bitmap_group->bitmaps.count; bitmap_index++)
+			{
+				bitmap_data const *slave_bitmap = TAG_BLOCK_GET_ELEMENT(&slave_bitmap_group->bitmaps, bitmap_index, bitmap_data);
+				bitmap_data const *merged_bitmap = TAG_BLOCK_GET_ELEMENT(&merged_bitmap_group->bitmaps, bitmap_index, bitmap_data);
+
+				if (slave_bitmap->width != merged_bitmap->width || slave_bitmap->height != merged_bitmap->height)
+				{
+					error(_error_silent, "slave #%d bitmap %d is %dx%d!=%dx%d!", slave_index, bitmap_index, slave_bitmap->width, slave_bitmap->height, merged_bitmap->width, merged_bitmap->height);
+				}
+				else if (slave_bitmap->format == _bitmap_format_x8r8g8b8)
+				{
+					long pixel_count = merged_bitmap->width * merged_bitmap->height * sizeof(pixel32) / sizeof(s_lightmap_radiance_pixel);
+					s_lightmap_radiance_pixel const *slave_pixels = (s_lightmap_radiance_pixel const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
+					s_lightmap_radiance_pixel *merged_pixels = (s_lightmap_radiance_pixel *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
+
+					for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
+					{
+						for (long value_index = 0; value_index < NUMBEROF(merged_pixels->values); value_index++)
+						{
+							merged_pixels[pixel_index].values[value_index] += slave_pixels[pixel_index].values[value_index];
+						}
+					}
+				}
+				else if (slave_bitmap->format == _bitmap_format_a8r8g8b8)
+				{
+					long pixel_count = merged_bitmap->width * merged_bitmap->height * sizeof(pixel32) / sizeof(s_lightmap_direction_pixel);
+					s_lightmap_direction_pixel const *slave_pixels = (s_lightmap_direction_pixel const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
+					s_lightmap_direction_pixel *merged_pixels = (s_lightmap_direction_pixel *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
+
+					for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
+					{
+						lightmap_direction_pixel_add(&merged_pixels[pixel_index], &slave_pixels[pixel_index]);
+					}
+				}
+				else
+				{
+					for (short y = 0; y < slave_bitmap->height; y++)
+					{
+						for (short x = 0; x < slave_bitmap->width; x++)
+						{
+							real_rgb_radiance slave_radiance = *(real_rgb_radiance const *)bitmap_2d_address(slave_bitmap, x, y, 0);
+							real_rgb_radiance *merged_radiance = (real_rgb_radiance *)bitmap_2d_address(merged_bitmap, x, y, 0);
+
+							if (slave_radiance.red == -1.0f)
+							{
+								if (slave_index == 0)
+								{
+									merged_radiance->red = merged_radiance->green = merged_radiance->blue = -1.0f;
+								}
+							}
+							else
+							{
+								if (slave_index == 0)
+								{
+									merged_radiance->red = merged_radiance->green = merged_radiance->blue = 0.0f;
+								}
+
+								merged_radiance->red += slave_radiance.red;
+								merged_radiance->green += slave_radiance.green;
+								merged_radiance->blue += slave_radiance.blue;
+							}
+						}
+					}
+				}
+			}
+
+			tag_unload(slave_bitmap_group_index);
+		}
+	}
+
+	return merged_bitmap_group_index;
+}
+
+/* ---------- code: geometry */
+
+void plucker_coordinates_from_points(real_point3d const *v0, real_point3d const *v1, s_plucker_coordinates *plucker_coordinates)
+{
+	match_assert(THIS_FILE, 1926, v0);
+	match_assert(THIS_FILE, 1927, v1);
+	match_assert(THIS_FILE, 1928, plucker_coordinates);
+
+	plucker_coordinates->elements[0] = v0->x * v1->y - v1->x * v0->y;
+	plucker_coordinates->elements[1] = v0->x * v1->z - v1->x * v0->z;
+	plucker_coordinates->elements[2] = v0->x - v1->x;
+	plucker_coordinates->elements[3] = v0->y * v1->z - v1->y * v0->z;
+	plucker_coordinates->elements[4] = v0->z - v1->z;
+	plucker_coordinates->elements[5] = v1->y - v0->y;
+}
+
+bool lightmap_cluster_is_culled(long cluster_index)
+{
+	bool result = true;
+
+	if (cluster_index >= 0 && cluster_index < k_lightmap_cluster_count)
+	{
+		result = BIT_VECTOR_TEST_FLAG(global_lightmap_control.culled_cluster_bit_vector, cluster_index);
+	}
+
+	return result;
+}
+
+bool lightmap_cluster_is_unlit(long cluster_index)
+{
+	bool result = true;
+
+	if (cluster_index >= 0 && cluster_index < k_lightmap_cluster_count)
+	{
+		result = BIT_VECTOR_TEST_FLAG(global_lightmap_control.unlit_cluster_bit_vector, cluster_index);
+	}
+
+	return result;
+}

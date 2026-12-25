@@ -262,7 +262,7 @@ real compute_chain_error_squared(c_model_animation_graph const *graph, long node
 }
 
 /* whether the interpolated frames between two keys are near enough to the original */
-bool interpolated_frames_within_tolerance(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b)
+bool interpolated_frames_within_tolerance(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b, unsigned long correction_flags)
 {
 	match_assert(THIS_FILE, 343, graph);
 	match_assert(THIS_FILE, 344, animation);

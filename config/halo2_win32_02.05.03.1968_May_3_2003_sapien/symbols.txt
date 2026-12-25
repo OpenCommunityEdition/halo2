@@ -12583,3 +12583,25 @@ _k_full_circle = 0x0089ED28 cinema_tool_handler.obj size:0x4
 _k_half_circle = 0x0089ED2C cinema_tool_handler.obj size:0x4
 _k_quarter_circle = 0x0089ED30 cinema_tool_handler.obj size:0x4
 _k_eighth_circle = 0x0089ED34 cinema_tool_handler.obj size:0x4
+
+# options_view.obj
+_k_2pi = 0x007126AC options_view.obj size:0x4
+_k_pi = 0x007126B0 options_view.obj size:0x4
+_k_half_pi = 0x007126B4 options_view.obj size:0x4
+_k_quarter_pi = 0x007126B8 options_view.obj size:0x4
+_k_one_over_root2 = 0x007126BC options_view.obj size:0x4
+_k_cosine30 = 0x007126C0 options_view.obj size:0x4
+_k_sine30 = 0x007126C4 options_view.obj size:0x4
+??_7COptionsView@@6BCMessageFilter@WTL@@@ = 0x007126CC options_view.obj size:0x4
+??_7COptionsView@@6B?$CWindowImpl@VCOptionsView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@@ = 0x007126D4 options_view.obj size:0xC
+??_R2COptionsView@@8 = 0x007E5E28 options_view.obj size:0x1D
+??_R0?AV?$CWindowImpl@VCOptionsView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@@8 = 0x007FFAA8 options_view.obj size:0x5E
+??_R0?AVCOptionsView@@@8 = 0x007FFB08 options_view.obj size:0x1B
+_k_cosine45 = 0x0089F3C4 options_view.obj size:0x4
+_k_sine45 = 0x0089F3C8 options_view.obj size:0x4
+_k_cosine60 = 0x0089F3CC options_view.obj size:0x4
+_k_sine60 = 0x0089F3D0 options_view.obj size:0x4
+_k_full_circle = 0x0089F3D4 options_view.obj size:0x4
+_k_half_circle = 0x0089F3D8 options_view.obj size:0x4
+_k_quarter_circle = 0x0089F3DC options_view.obj size:0x4
+_k_eighth_circle = 0x0089F3E0 options_view.obj size:0x4

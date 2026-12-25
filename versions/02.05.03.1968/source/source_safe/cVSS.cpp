@@ -6,6 +6,7 @@
 #include "source_safe/ssauto.h"
 
 #include <comdef.h>
+#include <new>
 #include <ole2.h>
 
 #include "cseries/cseries.h"

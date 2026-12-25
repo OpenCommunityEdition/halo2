@@ -12,7 +12,8 @@
 //  See http://www.boost.org/libs/smart_ptr/scoped_ptr.htm for documentation.
 //
 
-#include <memory>
+#include <boost/assert.hpp>
+#include <boost/checked_delete.hpp>
 
 namespace boost
 {
@@ -41,25 +42,27 @@ public:
 
     ~scoped_ptr() // never throws
     {
-        delete ptr;
+        checked_delete(ptr);
     }
 
     void reset(T * p = 0) // never throws
     {
         if (ptr != p)
         {
-            delete ptr;
+            checked_delete(ptr);
             ptr = p;
         }
     }
 
     T & operator*() const // never throws
     {
+        BOOST_ASSERT(ptr != 0);
         return *ptr;
     }
 
     T * operator->() const // never throws
     {
+        BOOST_ASSERT(ptr != 0);
         return ptr;
     }
 
@@ -67,7 +70,19 @@ public:
     {
         return ptr;
     }
+
+    void swap(scoped_ptr & b) // never throws
+    {
+        T * tmp = b.ptr;
+        b.ptr = ptr;
+        ptr = tmp;
+    }
 };
+
+template<typename T> inline void swap(scoped_ptr<T> & a, scoped_ptr<T> & b) // never throws
+{
+    a.swap(b);
+}
 
 } // namespace boost
 

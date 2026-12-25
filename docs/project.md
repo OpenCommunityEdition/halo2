@@ -44,22 +44,22 @@ has five more, only in `versions/02.05.03.1968/source`:
 | `boost` | Boost 1.28.0: the smart pointers and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `config` and `utility` |
 | `wtl/atlmisc.h` | parts of `CString` of WTL 7.5, Common Public License (`CPL.TXT`) | [WTL on SourceForge](https://sourceforge.net/projects/wtl/) |
 | `tool/geometry/render_geometry/NvTriStrip*`, `VertexCache.h` | NvTriStrip by NVIDIA | [turbulenz/NvTriStrip](https://github.com/turbulenz/NvTriStrip) |
-| `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | published with that article; the copy here was not compared with it |
-| `tool/lightmaps/NEUQUANT.*` | NeuQuant by Anthony Dekker, 1994, with the license in the file | published by its author; the copy here was not compared with it |
+| `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | `Strips.zip` of [the article](http://www.codercorner.com/Strips.htm), only the include lines and types changed |
+| `tool/lightmaps/NEUQUANT.*` | NeuQuant by Anthony Dekker, 1994, with the license in the file | the author's page is gone; compared with the copy in [libgd](https://github.com/libgd/libgd/blob/master/src/gd_nnquant.c), which is based on it |
 
 In libtiff, the calls to Halo 1's `match_malloc`, `match_realloc` and `match_free` are changed back to the plain `malloc`,
 `realloc` and `free` that Halo 2 uses. `tiffcompat.h` has a block that was added for Halo 1, marked `halo decomp add`.
 
 **NvTriStrip has no license text**: NVIDIA published the source, and neither that repository nor its files say under which terms it may be
-passed on. `PT_CustomArray` only has its author's copyright line.
+passed on. Pierre Terdiman allows the use of `PT_CustomArray` in commercial and other products and asks for a mail to him in return.
+NeuQuant may be used freely as long as its notice stays in the files, which it does.
 
-NvTriStrip, `PT_CustomArray` and NeuQuant are formatted and in places written in the form that gives the original's code. In Boost,
-`config/user.hpp` defines `BOOST_HAS_THREADS`, and `scoped_ptr.hpp` is reduced to what tool's code shows: plain `delete` instead of
-`checked_delete`, no assertions and no `swap`. The tool of 2003 used an older WTL than 7.5, which was not open source yet.
+NvTriStrip and NeuQuant are formatted and in places written in the form that gives the original's code. In Boost,
+only `config/user.hpp` is changed: it defines `BOOST_HAS_THREADS`. The tool of 2003 used an older WTL than 7.5, which was not open source yet.
 `wtl/atl_stand_in.h` is our own replacement for the few things those files need from Microsoft's ATL.
 
 Havok 2.3.0, the Xbox SDK, the Windows and DirectX headers and the compiler are not in this repository. `source_safe/ssauto.h`
-declares the interfaces of Visual SourceSafe that tool uses, in the style of this repository: it is not the file of its SDK.
+is written for this project: it declares the four functions of the SourceSafe interfaces that tool calls, and only counts the others.
 
 Bungie changed zlib and libtiff a little: `compress3` and `uncompress2` in zlib and a few places in libtiff are those changes. All of
 their functions match. The game compiled them without `/GS`.

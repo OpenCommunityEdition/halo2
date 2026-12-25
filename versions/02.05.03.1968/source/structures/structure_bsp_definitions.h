@@ -295,7 +295,8 @@ struct structure_subcluster
 struct structure_strip_section_reference
 {
 	word strip_section_index;
-	word unknown02;
+	byte part_index;
+	byte pad;
 };
 
 /* An edge that another cluster also has. The backward one knows the index of the forward one of the other cluster. */

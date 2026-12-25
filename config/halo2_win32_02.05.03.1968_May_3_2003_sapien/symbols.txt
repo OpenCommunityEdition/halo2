@@ -13118,3 +13118,25 @@ _k_full_circle = 0x008A13B8 tag_field_extractor.obj size:0x4
 _k_half_circle = 0x008A13BC tag_field_extractor.obj size:0x4
 _k_quarter_circle = 0x008A13C0 tag_field_extractor.obj size:0x4
 _k_eighth_circle = 0x008A13C4 tag_field_extractor.obj size:0x4
+# editor_update.obj
+?update_funcs@@3U?$dynamic_array_wrapper@P6AXXZ@@A = 0x0089FD08 editor_update.obj size:0xC
+# block_field_extractor.obj
+_k_2pi = 0x007144C4 block_field_extractor.obj size:0x4
+_k_pi = 0x007144C8 block_field_extractor.obj size:0x4
+_k_half_pi = 0x007144CC block_field_extractor.obj size:0x4
+_k_quarter_pi = 0x007144D0 block_field_extractor.obj size:0x4
+_k_one_over_root2 = 0x007144D4 block_field_extractor.obj size:0x4
+_k_cosine30 = 0x007144D8 block_field_extractor.obj size:0x4
+_k_sine30 = 0x007144DC block_field_extractor.obj size:0x4
+??_R2tag_block_interface@@8 = 0x007E7B20 block_field_extractor.obj size:0x5
+??_R2block_field_extractor@@8 = 0x007E7BA8 block_field_extractor.obj size:0xD
+??_R0?AVtag_block_interface@@@8 = 0x008053E8 block_field_extractor.obj size:0x22
+_k_cosine45 = 0x008A1320 block_field_extractor.obj size:0x4
+_k_sine45 = 0x008A1324 block_field_extractor.obj size:0x4
+_k_cosine60 = 0x008A1328 block_field_extractor.obj size:0x4
+_k_sine60 = 0x008A132C block_field_extractor.obj size:0x4
+_k_full_circle = 0x008A1330 block_field_extractor.obj size:0x4
+_k_half_circle = 0x008A1334 block_field_extractor.obj size:0x4
+_k_quarter_circle = 0x008A1338 block_field_extractor.obj size:0x4
+_k_eighth_circle = 0x008A133C block_field_extractor.obj size:0x4
+_multiselect_object = 0x008A1340 block_field_extractor.obj size:0x38

@@ -18,16 +18,6 @@ typedef void (*block_element_name_function)(tag_block *block, void *element);
 /* What all extractors of a block have in common. */
 struct block_constant_data
 {
-	block_constant_data(block_element_initialize_function initialize_function, block_element_name_function name_function) :
-		definition(NULL),
-		name_offset(NONE),
-		name(NULL),
-		name_field(NULL),
-		initialize_function(initialize_function),
-		name_function(name_function)
-	{
-	}
-
 	tag_block_definition const *definition;
 	long name_offset;
 	char const *name;

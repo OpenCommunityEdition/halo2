@@ -509,7 +509,7 @@ static void render_debug_vector_palette(void)
 			}
 		}
 
-		for (long index = 0; index < NUMBER_OF_ENTRIES_IN_PALETTE; index++)
+		for (long index = 0; index < k_entries_in_palette_count; index++)
 		{
 			real_vector3d vector;
 			real_point3d position;

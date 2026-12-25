@@ -25,7 +25,8 @@ enum e_bitmap_group_usage
 	_bitmap_group_usage_height_map_a8l8,
 	_bitmap_group_usage_height_map_g8b8,
 	_bitmap_group_usage_height_map_g8b8_with_alpha,
-	k_bitmap_group_usage_count
+	k_bitmap_group_usage_count,
+	NUMBER_OF_BITMAP_GROUP_USAGES = k_bitmap_group_usage_count
 };
 
 enum e_bitmap_group_type

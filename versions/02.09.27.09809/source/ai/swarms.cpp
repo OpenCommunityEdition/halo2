@@ -1692,7 +1692,7 @@ void swarm_spawners_update(void)
 					}
 				}
 
-				spawner->ticks_until_next_creation = (short)game_seconds_to_ticks_round(_real_random_range(get_random_seed_address(), "swarm-spawn-delay", THIS_FILE, 1927, k_spawner_creation_delay_min, k_spawner_creation_delay_max));
+				spawner->ticks_until_next_creation = (short)game_seconds_to_ticks_round(_real_random_range(get_random_seed_address(), "swarm-spawn-delay", THIS_FILE, 1935, k_spawner_creation_delay_min, k_spawner_creation_delay_max));
 			}
 			spawner->remaining_count--;
 			if (spawner->remaining_count <= 0)

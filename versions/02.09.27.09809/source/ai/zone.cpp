@@ -26,7 +26,8 @@
 #ifdef TAG_BUILD
 enum
 {
-	NUMBER_OF_ZONE_FLAGS = 1
+	_zone_manual_bsp_index_bit = 0,
+	NUMBER_OF_ZONE_FLAGS
 };
 #endif
 

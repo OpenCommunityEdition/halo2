@@ -9,6 +9,9 @@
 #include "tag_files/tag_groups.h"
 
 #ifdef TAG_BUILD
+#include "cseries/runtime_platform.h"
+#include "rasterizer/rasterizer_vertex_definitions.h"
+#include "rasterizer/rasterizer_vertex_types.h"
 #include "math/spherical_harmonics.h"
 #include "tag_files/tag_group_tags.h"
 
@@ -42,7 +45,25 @@ enum
 	_sky_model_clear
 };
 
+/* ---------- structures */
+
+/* An element of structure_lightmap_geometry_bucket.raw_vertices. */
+struct lightmap_bucket_vertex
+{
+	real_rgb_color color;
+	real_vector3d incident_direction;
+};
+
+struct structure_lightmap_geometry_bucket_data
+{
+	/* rasterizer_vertex_buffer: the directions, and the colors */
+	tag_block vertex_buffers;
+};
+
 /* ---------- prototypes */
+
+void structure_lightmap_section_data_delete(tag_block *block, long element_index);
+void structure_lightmap_geometry_bucket_delete(tag_block *block, long element_index);
 
 void geometry_block_info_initialize(geometry_block_info *block_info);
 bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
@@ -337,6 +358,132 @@ bool lightmap_geometry_section_postprocess(long tag_index, lightmap_geometry_sec
 		else
 		{
 			success = success && geometry_section_verify_block_info(tag_index, &section->section_data, &section->block_info);
+		}
+	}
+
+	return success;
+}
+
+void structure_lightmap_section_data_delete(tag_block *block, long element_index)
+{
+	structure_lightmap_section_data *section_data = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_lightmap_section_data);
+	geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
+
+	vertex_buffer_interface->vertex_buffer_delete(&section_data->unknown70);
+	vertex_buffer_interface->vertex_buffer_delete(&section_data->incident_radiosity_vertex_buffer);
+	vertex_buffer_interface->vertex_buffer_delete(&section_data->texcoord_vertex_buffer);
+}
+
+void structure_lightmap_geometry_bucket_delete(tag_block *block, long element_index)
+{
+	if (VALID_INDEX(element_index, block->count))
+	{
+		structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_lightmap_geometry_bucket);
+
+		geometry_cache_block_delete(&bucket->block_info);
+
+		if (bucket->bucket_data.count > 0)
+		{
+			structure_lightmap_geometry_bucket_data *bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);
+
+			if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit))
+			{
+				geometry_vertex_buffer_interface_get()->vertex_buffer_delete(TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 0, rasterizer_vertex_buffer));
+			}
+
+			if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_color_bit))
+			{
+				geometry_vertex_buffer_interface_get()->vertex_buffer_delete(TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 1, rasterizer_vertex_buffer));
+			}
+		}
+	}
+}
+
+bool structure_lightmap_geometry_bucket_postprocess(long tag_index, structure_lightmap_geometry_bucket *bucket, bool for_editing)
+{
+	bool success = true;
+
+	if (!for_editing)
+	{
+		if (!bucket->block_info.flags.test(_geometry_block_cached_bit))
+		{
+			if (get_runtime_platform_type() == _runtime_platform_xbox)
+			{
+				structure_lightmap_geometry_bucket_data *bucket_data;
+				long vertex_count;
+				long vertex_index;
+
+				tag_block_resize(&bucket->bucket_data, 1);
+				bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);
+				tag_block_resize(&bucket_data->vertex_buffers, 2);
+				geometry_block_info_initialize(&bucket->block_info);
+				vertex_count = bucket->raw_vertices.count;
+
+				if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit))
+				{
+					rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_incident_radiosity_compressed);
+					rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 0, rasterizer_vertex_buffer);
+					geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
+					unsigned long *directions = NULL;
+					long data_size = 0;
+
+					if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, true, NULL, 0, tag_index)
+						&& vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&directions, &data_size))
+					{
+						for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+						{
+							lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
+
+							vertex->incident_direction.i = PIN(vertex->incident_direction.i, -1.0f, 1.0f);
+							vertex->incident_direction.j = PIN(vertex->incident_direction.j, -1.0f, 1.0f);
+							vertex->incident_direction.k = PIN(vertex->incident_direction.k, -1.0f, 1.0f);
+							directions[vertex_index] = compress_real_vector3d_to_int32_clamp(&vertex->incident_direction);
+						}
+
+						vertex_buffer_interface->vertex_buffer_unlock(vertex_buffer);
+					}
+					else
+					{
+						success = false;
+					}
+				}
+
+				if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_color_bit))
+				{
+					rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_color_compressed);
+					rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 1, rasterizer_vertex_buffer);
+					geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
+					byte *colors = NULL;
+					long data_size = 0;
+
+					if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, true, NULL, 0, tag_index)
+						&& vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&colors, &data_size))
+					{
+						for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+						{
+							lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
+
+							colors[3 * vertex_index + 0] = (byte)(vertex->color.red * 255.0f);
+							colors[3 * vertex_index + 1] = (byte)(vertex->color.green * 255.0f);
+							colors[3 * vertex_index + 2] = (byte)(vertex->color.blue * 255.0f);
+						}
+
+						vertex_buffer_interface->vertex_buffer_unlock(vertex_buffer);
+					}
+					else
+					{
+						success = false;
+					}
+				}
+
+				success = success && geometry_section_build_block_info(tag_index, &bucket->bucket_data, &bucket->block_info);
+			}
+
+			tag_block_resize(&bucket->raw_vertices, 0);
+		}
+		else
+		{
+			success = success && geometry_section_verify_block_info(tag_index, &bucket->bucket_data, &bucket->block_info);
 		}
 	}
 

@@ -151,7 +151,7 @@ char *cVSSItem::Checkout(bool bExclusive, char const *pchComment)
 
 	if (pchPath)
 	{
-		BSTR bPath = NULL;
+		BSTR bPath;
 
 		match_assert(THIS_FILE, 129, m_pItem);
 

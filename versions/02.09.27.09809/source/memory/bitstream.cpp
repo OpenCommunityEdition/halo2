@@ -1347,12 +1347,12 @@ void c_bitstream::reset(long state)
 	case _bitstream_debug_mode_none:
 		break;
 
-	case _bitstream_debug_mode_padded:
-		m_human_readable_padding_enabled = true;
-		break;
-
 	case _bitstream_debug_mode_inline_checks:
 		m_consistency_checks_stored_inline = true;
+		break;
+
+	case _bitstream_debug_mode_padded:
+		m_human_readable_padding_enabled = true;
 		break;
 
 	case _bitstream_debug_mode_inline_checks_padded:

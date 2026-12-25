@@ -10,6 +10,7 @@
 #include "cache/cache_files.h"
 #include "cache/cache_files_windows.h"
 #include "cache/predicted_resources.h"
+#include "cache/tag_file_cache_writer.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
 #include "cseries/runtime_platform.h"
@@ -241,7 +242,6 @@ bool verify_cache_file_block_sizes(void);
 bool postprocess_animation_data(char const *scenario_name);
 bool build_cache_file_add_sound_samples(void *scratch);
 bool build_cache_file_add_geometry_blocks(void *scratch);
-bool build_cache_file_add_animation_blocks(void);
 bool build_cache_file_add_low_detail_bitmap_pixels(s_cache_file_header *header, void *scratch);
 
 bool scenario_write_patch_file_for_global_scenario(void);
@@ -1983,7 +1983,7 @@ static bool build_cache_file_write_header_and_compress(s_cache_file_header *head
 }
 
 /* Writes a resource, unless a shared cache file or this one has it already. */
-static e_add_shared_resource_result build_cache_file_add_shared_resource(void const *data, long data_size, long *out_offset)
+static e_add_resource_result build_cache_file_add_shared_resource(void *context, void const *data, long data_size, long *out_offset)
 {
 	e_shared_resource_database_type own_type = scenario_type_get_shared_type(current_scenario_type);
 	long found_database_type = NONE;
@@ -2062,12 +2062,43 @@ static e_add_shared_resource_result build_cache_file_add_shared_resource(void co
 		*out_offset = result_offset;
 	}
 
-	return (e_add_shared_resource_result)result;
+	return (e_add_resource_result)result;
 }
 
-static e_add_resource_result build_cache_file_add_bitmap_resource(void *context, void const *data, long size, long *offset)
+class c_animation_graph_cache_writer : public c_tag_file_cache_writer
 {
-	return (e_add_resource_result)build_cache_file_add_shared_resource(data, size, offset);
+public:
+	virtual bool write_data(long section, void const *address, long size, unsigned long *offset)
+	{
+		bool success = true;
+
+		if (!build_cache_file_add_shared_resource(NULL, address, size, (long *)offset))
+		{
+			build_cache_file_printf("failed to add animation graph to cache file.\n");
+			success = false;
+		}
+
+		return success;
+	}
+};
+
+static bool build_cache_file_add_animation_blocks(void)
+{
+	c_animation_graph_cache_writer cache_writer;
+	tag_iterator iterator;
+
+	build_cache_file_printf("adding animations...");
+	tag_iterator_new(&iterator, MODEL_ANIMATION_GRAPH_TAG);
+
+	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	{
+		c_model_animation_graph *graph = c_model_animation_graph::get_writable(tag_index);
+
+		match_vassert(THIS_FILE, 2735, graph, "failed to locate c_model_animation_graph\n");
+		graph->write_to_cache(tag_index, &cache_writer);
+	}
+
+	return true;
 }
 
 static bool build_cache_file_add_bitmap_pixels(void *scratch)
@@ -2096,7 +2127,7 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 			long result;
 
 			((byte *)bitmap)[15] |= 2;
-			result = bitmap_write_to_cache(bitmap, NULL, scratch, BUILD_CACHE_FILE_SCRATCH_SIZE, build_cache_file_add_bitmap_resource);
+			result = bitmap_write_to_cache(bitmap, NULL, scratch, BUILD_CACHE_FILE_SCRATCH_SIZE, build_cache_file_add_shared_resource);
 
 			if (!success || !result)
 			{

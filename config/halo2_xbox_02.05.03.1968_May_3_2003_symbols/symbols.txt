@@ -415,7 +415,7 @@ _hs_runtime_globals = 0x00F957D0 hs_runtime.obj size:0x8
 _nav_point_data = 0x00F9617C hud_nav_points.obj size:0x4
 
 # input_abstraction.obj
-?input_abstraction_globals@@3U_input_abstraction_globals@@A = 0x00B28768 input_abstraction.obj size:0xC0
+?input_abstraction_globals@@3U_input_abstraction_globals@@A = 0x00B28828 input_abstraction.obj size:0xFC
 ?time_of_first_device_insertion@?1??input_abstraction_update_device_changes@@YAXK@Z@4KA = 0x00B28944 input_abstraction.obj size:0x4
 
 # input_xbox.obj

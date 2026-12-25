@@ -24,6 +24,10 @@ enum
 	NUMBER_OF_GAME_CONNECTIONS
 };
 
+/* ---------- macros */
+
+#define SECONDS_PER_TICK (1.0f / TICKS_PER_SECOND)
+
 /* ---------- prototypes */
 
 bool game_time_initialized(void);

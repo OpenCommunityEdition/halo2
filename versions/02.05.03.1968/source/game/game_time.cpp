@@ -412,12 +412,12 @@ static void game_time_statistics_frame(short latency, short server_updates)
 	}
 	else
 	{
-		unsigned long milliseconds = system_milliseconds();
-		short milliseconds_elapsed = (short)(milliseconds - game_time_statistics.last_milliseconds);
+		unsigned long system_time = system_milliseconds();
+		short milliseconds_elapsed = (short)(system_time - game_time_statistics.last_milliseconds);
 
-		game_time_statistics.frame_count++;
+		game_time_statistics.last_milliseconds = system_time;
+		game_time_statistics.frame_count += 1;
 		game_time_statistics.total_milliseconds_elapsed += milliseconds_elapsed;
-		game_time_statistics.last_milliseconds = milliseconds;
 
 		if (milliseconds_elapsed > game_time_statistics.maximum_milliseconds_per_frame)
 		{
@@ -482,7 +482,9 @@ static void game_time_statistics_frame(short latency, short server_updates)
 					break;
 				}
 
-				if (++game_time_globals->monitor_counter == 5)
+				game_time_globals->monitor_counter += 1;
+
+				if (game_time_globals->monitor_counter == 5)
 				{
 					game_time_globals->monitor_state = NONE;
 				}

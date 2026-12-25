@@ -118,7 +118,7 @@ struct stencilshadow_control_info
 	real bloom_specular;
 	real bloom_emissive;
 	long bloom_mode;
-	long bloom_point_sprites;
+	bool bloom_point_sprites;
 	real bloom_point_sprite_size;
 	real bloom_red;
 	real bloom_green;

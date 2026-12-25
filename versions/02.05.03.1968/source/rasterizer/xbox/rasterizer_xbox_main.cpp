@@ -39,6 +39,7 @@
 #include "rasterizer/xbox/rasterizer_xbox_errors.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
+#include "rasterizer/xbox/rasterizer_xbox_porn_bloom.h"
 #include "rasterizer/xbox/rasterizer_xbox_porn_dof.h"
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_stencilshadow_draw.h"

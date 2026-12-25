@@ -2,9 +2,7 @@
 #define __RASTERIZER_XBOX_MODELS_H__
 #pragma once
 
-/* ---------- types */
-
-/* ---------- prototypes/RASTERIZER_XBOX_MODELS.CPP */
+/* ---------- prototypes */
 
 void rasterizer_stencilshadow_bump_begin(void);
 void rasterizer_stencilshadow_bump_model_begin(void);
@@ -64,6 +62,6 @@ void rasterizer_stencilshadow_dof_prepare_model_end(void);
 void rasterizer_stencilshadow_dof_prepare_end(void);
 void rasterizer_model_transparent_geometry_draw(void);
 long rasterizer_get_light_type(void);
-void rasterize_model_part(long, long, long, long, long, long);
+void rasterize_model_part(long shader_index, long scene_type, long level_of_detail, long layer_index, long pass_index, long part_reference);
 
 #endif // __RASTERIZER_XBOX_MODELS_H__

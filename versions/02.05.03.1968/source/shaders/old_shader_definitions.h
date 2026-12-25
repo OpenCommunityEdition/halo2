@@ -344,8 +344,18 @@ enum
 /* shader_stencilshadow.stencilshadow.flags */
 enum
 {
-	_shader_stencilshadow_attenuate_environment_map_bit = 3,
-	_shader_stencilshadow_cinematic_environment_map_bit
+	_shader_stencilshadow_alpha_tested_bit = 0,
+	_shader_stencilshadow_dynamic_environment_map_bit = 2,
+	_shader_stencilshadow_attenuate_environment_map_bit,
+	_shader_stencilshadow_cinematic_environment_map_bit,
+	_shader_stencilshadow_no_bloom_bit,
+	_shader_stencilshadow_alpha_to_coverage_bit
+};
+
+/* _shader_stencilshadow.bump_flags */
+enum
+{
+	_shader_stencilshadow_bump_not_anisotropic_bit = 0
 };
 
 /* the sources of a shader_texture_animation: a function of the object */
@@ -910,14 +920,34 @@ struct _shader_stencilshadow
 {
 	word flags;
 	short type;
-	byte unknown4[0x8C];
+	byte unknown4[0x60];
+	tag_reference self_illumination_mask_map;
+	word bump_flags;
+	word bump_pad;
+	real_vector2d bump_map_scale;
+	tag_reference bump_map;
 	tag_reference base_map;
-	byte unknownA0[0x38];
+	real_vector2d detail_map_scale;
+	tag_reference detail_map;
+	long unusedB8; /* 0xB8 */
+	real_rgb_color self_illumination_color;
+	tag_reference self_illumination_map;
 	tag_reference environment_map;
 	real environment_map_view_perpendicular_brightness;
 	real_rgb_color environment_map_view_perpendicular_color;
 	real environment_map_view_parallel_brightness;
 	real_rgb_color environment_map_view_parallel_color;
+	real diffuse_brightness;
+	real_rgb_color diffuse_color;
+	real specular_brightness;
+	real_rgb_color specular_color;
+	long unused128; /* 0x128 */
+
+	/* shader_environment_self_illumination_properties */
+	tag_block self_illuminations;
+
+	real bloom_diffuse;
+	real bloom_specular;
 };
 
 struct shader_stencilshadow

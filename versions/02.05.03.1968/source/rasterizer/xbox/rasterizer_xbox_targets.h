@@ -50,5 +50,14 @@ enum e_rasterizer_window_target
 
 struct D3DSurface;
 struct D3DTexture;
+struct D3DCubeTexture;
+struct D3DVertexBuffer;
+
+/* ---------- globals/RASTERIZER_XBOX_MAIN.CPP */
+
+extern D3DSurface *global_d3d_surface_b;
+extern D3DCubeTexture *global_d3d_texture_dynamic_cubemap;
+extern D3DVertexBuffer *global_d3d_stream_bloom_source[];
+extern D3DVertexBuffer *global_d3d_stream_bloom_position[];
 
 #endif // __RASTERIZER_XBOX_TARGETS_H__

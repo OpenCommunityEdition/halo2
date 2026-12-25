@@ -11,7 +11,8 @@
 /* indices into the global_vertex_shaders of the rasterizer globals */
 enum e_rasterizer_global_vertex_shader
 {
-	_rasterizer_global_vertex_shader_convolution = 1,
+	_rasterizer_global_vertex_shader_bloom_point_sprite = 0,
+	_rasterizer_global_vertex_shader_convolution,
 	_rasterizer_global_vertex_shader_debug,
 	_rasterizer_global_vertex_shader_decal,
 	_rasterizer_global_vertex_shader_effect,
@@ -21,7 +22,7 @@ enum e_rasterizer_global_vertex_shader
 	_rasterizer_global_vertex_shader_particle_axis_aligned,
 	_rasterizer_global_vertex_shader_dynamic_reflect_copy,
 	_rasterizer_global_vertex_shader_lens_flare,
-	_rasterizer_global_vertex_shader_fog_screen,
+	_rasterizer_global_vertex_shader_fullscreen_quad,
 	_rasterizer_global_vertex_shader_screen,
 	_rasterizer_global_vertex_shader_screen2,
 	_rasterizer_global_vertex_shader_dynamic_screen,

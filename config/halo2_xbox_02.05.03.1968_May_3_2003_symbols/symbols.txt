@@ -1966,11 +1966,6 @@ _enumeration_substring = 0x00CFCB3C hs.obj size:0x4
 # hs.obj
 _hs_update_section = 0x007E6170 hs.obj size:0x5F8
 
-# rasterizer_xbox_particles.obj
-_rasterizer_particle_globals = 0x00FAA13C rasterizer_xbox_particles.obj size:0xC
-?g_pushing_vertices@@3_NA = 0x00FAA148 rasterizer_xbox_particles.obj size:0x1
-_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x00316C10 rasterizer_xbox_particles.obj
-_D3DDevice_SetVertexShaderConstant = 0x00316C30 rasterizer_xbox_particles.obj
 
 # rasterizer_xbox_motion_sensor.obj
 _IDirect3DDevice8_SetVertexShaderConstant@16 = 0x002F1EB0 rasterizer_xbox_motion_sensor.obj
@@ -5006,3 +5001,51 @@ _vector_start_time = 0x00F6FC90 collision_bsp.obj size:0x8
 ?breakable_surface_effect@@YAXFPBUdamage_data@@J@Z = 0x001AC470 breakable_surfaces.obj
 _globals = 0x00F6FBD0 breakable_surfaces.obj size:0x4
 _widget_type_definitions = 0x007F9BC8 widgets.obj size:0xC8
+
+# rasterizer_xbox_porn_dof.obj
+?rasterizer_dof_blur@@YAXMJJJM@Z = 0x000D25A0 rasterizer_xbox_porn_dof.obj
+?filter_pass_draw@@YAXMJPBVc_filter_pass@@MMJJMM@Z = 0x000D28B0 rasterizer_xbox_porn_dof.obj
+?filter_pass_setup@@YA_NPAX@Z = 0x000D2990 rasterizer_xbox_porn_dof.obj
+?filter_pass_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D2BC0 rasterizer_xbox_porn_dof.obj
+?fake_far_plane_setup@@YA_NPAX@Z = 0x000D2D70 rasterizer_xbox_porn_dof.obj
+?fake_far_plane_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D2E50 rasterizer_xbox_porn_dof.obj
+?dof_composite_setup@@YA_NPAX@Z = 0x000D2F10 rasterizer_xbox_porn_dof.obj
+?dof_composite_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D3030 rasterizer_xbox_porn_dof.obj
+?rasterizer_dof_mask_near_field@@YAXM@Z = 0x000D3090 rasterizer_xbox_porn_dof.obj
+?near_field_mask_setup@@YA_NPAX@Z = 0x000D3110 rasterizer_xbox_porn_dof.obj
+?near_field_mask_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D3210 rasterizer_xbox_porn_dof.obj
+
+# rasterizer_xbox_porn_bloom.obj
+?bloom_downsample@@YAXXZ = 0x000D32C0 rasterizer_xbox_porn_bloom.obj
+?bloom_downsample_set_texcoords@@YAXMM@Z = 0x000D3680 rasterizer_xbox_porn_bloom.obj
+?bloom_with_supablur@@YAXXZ = 0x000D3750 rasterizer_xbox_porn_bloom.obj
+_IDirect3DDevice8_GetBackBuffer@16 = 0x000D37F0 rasterizer_xbox_porn_bloom.obj
+_IDirect3DDevice8_CopyRects@24 = 0x000D3810 rasterizer_xbox_porn_bloom.obj
+?bloom_with_supablur_composite@@YAXXZ = 0x000D3840 rasterizer_xbox_porn_bloom.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x000D3D40 rasterizer_xbox_porn_bloom.obj
+_IDirect3DDevice8_Begin@8 = 0x000D3D70 rasterizer_xbox_porn_bloom.obj
+_IDirect3DDevice8_End@4 = 0x000D3D90 rasterizer_xbox_porn_bloom.obj
+?bloom_draw_point_sprites@@YAXXZ = 0x000D3DA0 rasterizer_xbox_porn_bloom.obj
+_D3DDevice_SetVertexShaderConstant = 0x000D4080 rasterizer_xbox_porn_bloom.obj
+?bloom_composite@@YAXXZ = 0x000D40F0 rasterizer_xbox_porn_bloom.obj
+?bloom_persistence@@YAXXZ = 0x000D4380 rasterizer_xbox_porn_bloom.obj
+?bloom2_draw@@YAXXZ = 0x000D49C0 rasterizer_xbox_porn_bloom.obj
+_IDirect3DSurface8_Release@4 = 0x000D4A40 rasterizer_xbox_porn_bloom.obj
+
+# rasterizer_xbox_models.obj
+?bump_debug_setup@@YA_NPAX@Z = 0x00273CA0 rasterizer_xbox_models.obj
+?bump_debug_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x00273D80 rasterizer_xbox_models.obj
+?lightmap_shadow_light_begin@@YAXPBTreal_vector3d@@@Z = 0x002741D0 rasterizer_xbox_models.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x00275440 rasterizer_xbox_models.obj
+?lightmaps_composite_setup@@YA_NPAX@Z = 0x002780E0 rasterizer_xbox_models.obj
+?lightmaps_composite_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x00278200 rasterizer_xbox_models.obj
+?transparent_geometry_node_draw@@YAXPAE@Z = 0x00278820 rasterizer_xbox_models.obj
+?render_model_section_get_part_count@@YAJPBUrender_model_section@@@Z = 0x00278A00 rasterizer_xbox_models.obj
+?render_model_section_get_part@@YA_NPBUrender_model_section@@JPAFPAPBGPAGPAJ4PATreal_vector2d@@@Z = 0x00278A10 rasterizer_xbox_models.obj
+constant 0x009E9EF8 rasterizer_xbox_models.obj
+constant 0x00CCAA00 rasterizer_xbox_models.obj
+
+# rasterizer_xbox_models.obj
+?warn_about_skinned_transparents@?6??rasterizer_model_transparent_geometry_draw@@YAXXZ@4_NA = 0x0080B8C0 rasterizer_xbox_models.obj size:0x1
+?warn_about_missing_shader@?4??render_model_section_get_part@@YA_NPBUrender_model_section@@JPAFPAPBGPAGPAJ4PATreal_vector2d@@@Z@4_NA = 0x0080B8C1 rasterizer_xbox_models.obj size:0x1
+?below_fog_plane_warning_count@?FE@??rasterizer_stencilshadow_fog_begin@@YAXXZ@4FA = 0x00F9EE40 rasterizer_xbox_models.obj size:0x2

@@ -208,27 +208,46 @@ struct light_animation_parameters
 struct light_definition
 {
 	unsigned long flags;
-	light_geometry_parameters geometry;
-	light_color_parameters color;
-	byte unknown78[0xC]; /* 0x78 */
+	real unknown04[4]; /* 0x04 */
+	short geometry_type;
+	word geometry_pad;
+	real unknown18[10]; /* 0x18 */
+	light_geometry_spherical_parameters spherical;
+	real unknown48[8]; /* 0x48 */
+	light_geometry_frustum_parameters frustum;
+	real unknown7C[2]; /* 0x7C */
 	real bloom_lower_bound;
 	real bloom_upper_bound;
-	byte unknown8C[0x40]; /* 0x8C */
+	real unknown8C[6]; /* 0x8C */
+	real unknownA4[10]; /* 0xA4 */
 	light_gel_parameters gel;
-	byte unknownE4[0x60]; /* 0xE4 */
+	real unknownE4[2]; /* 0xE4 */
+	real unknownEC; /* 0xEC */
+	real unknownF0[20]; /* 0xF0 */
+	short gel_u_animation_function;
+	word gel_u_animation_pad;
 	real gel_u_animation_period;
-	byte unknown148[0x8]; /* 0x148 */
+	real gel_u_animation_phase;
+	short gel_v_animation_function;
+	word gel_v_animation_pad;
 	real gel_v_animation_period;
-	byte unknown154[0x20]; /* 0x154 */
+	real gel_v_animation_phase;
+	short gel_rotation_animation_function;
+	word gel_rotation_animation_pad;
+	real gel_rotation_animation_period;
+	real gel_rotation_animation_phase;
+	real unknown164[4]; /* 0x164 */
 	light_falloff_parameters falloff;
+	real unknown17C[2]; /* 0x17C */
 	tag_reference lens_flare;                     /* 'lens' */
-	real minimum_bounding_radius;
-	tag_reference light_volume;                   /* 'MGS2' */
-	light_radiosity_parameters radiosity;
-	light_effect_parameters effect;
-	light_distance_fading_parameters distance_fading;
-	light_animation_parameters animation;
-	tag_reference shader;                         /* 'shad' */
+	real unknown194[7]; /* 0x194 */
+	short default_lightmap_setting;
+	word radiosity_pad;
+	real unknown1B4[8]; /* 0x1B4 */
+	short effect_falloff_function;
+	word effect_pad;
+	real unknown1D8[2]; /* 0x1D8 */
+	long unused[32];
 };
 
 /* ---------- inline code */

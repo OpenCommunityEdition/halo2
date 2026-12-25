@@ -39,11 +39,11 @@ public:
 	virtual bool open_tag(const char* path) = 0;
 	virtual bool save_tag(long column) = 0;
 	virtual void close_tag(long column) = 0;
+	virtual void set_template_block_offset(__int64 block_offset) = 0;
 	virtual void reset() = 0;
 
 	virtual void save_preferences(structured_resource_node& node) const = 0;
 	virtual void load_preferences(const structured_resource_node& node) = 0;
-	virtual void set_template_block_offset(__int64 block_offset) = 0;
 };
 
 /* ---------- prototypes */

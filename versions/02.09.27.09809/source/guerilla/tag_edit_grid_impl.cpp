@@ -45,10 +45,17 @@
 
 enum
 {
-	k_edit_cell_as_custom_character = 0xF00DD00F,
+	_edit_cell_as_custom_bit = 31,
 	k_minimum_column_width = 100,
 	k_tag_header_minimum_width = 100,
 	k_navigation_header_minimum_width = 80
+};
+
+/* the mouse button which clicked a cell */
+enum
+{
+	_cell_click_left_button = 1,
+	_cell_click_right_button
 };
 
 /* the messages which the buttons of a column's header send to the grid; the parameter is the column */
@@ -65,6 +72,8 @@ enum
 /* ---------- prototypes */
 
 long tag_block_duplicate_element(tag_block* block, long element_index);
+
+long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point, long button);
 
 /* ---------- globals */
 
@@ -406,26 +415,14 @@ public:
 	virtual void OnCellLButtonUp(long row, long column, CPoint point)
 	{
 		CRect cell_rect;
-		CRect text_rect;
 
 		GetCellRect(row, column, &cell_rect);
-		GetTextRect(row, column, &text_rect);
 
-		CPoint grid_point(point.x + cell_rect.left, point.y + cell_rect.top);
-		CCellID cell = GetCellFromPt(grid_point);
+		CCellID cell = GetCellFromPt(CPoint(point.x + cell_rect.left, point.y + cell_rect.top));
 
 		if (button_down_cell.row == cell.row && button_down_cell.column == cell.col)
 		{
-			long logical_row = physical_row_to_logical_row(row);
-			long logical_column = physical_column_to_logical_column(column);
-
-			if (should_edit_cell_as_custom(logical_row, logical_column, get_ui_state()->get_field_info(logical_row), get_ui_state()->get_cell_data(logical_row, logical_column, _field_address_type_3), cell_rect, grid_point))
-			{
-				button_down_cell.row = NONE;
-				button_down_cell.column = NONE;
-
-				OnEditCell(row, column, point, k_edit_cell_as_custom_character);
-			}
+			on_cell_click(row, column, point, _cell_click_left_button);
 		}
 	}
 
@@ -435,6 +432,7 @@ public:
 
 	virtual void OnCellRButtonUp(long row, long column, CPoint point)
 	{
+		on_cell_click(row, column, point, _cell_click_right_button);
 	}
 
 	/* idle_handler */
@@ -518,9 +516,9 @@ public:
 		return CGridCtrl::GetCellTipTextRect(row, column, rect);
 	}
 
-	virtual BOOL SetItemText(int row, int column, LPCTSTR text)
+	virtual BOOL SetItemText(int row, int column, CString text)
 	{
-		if (row >= GetFixedRowCount() && column >= GetFixedColumnCount() && text)
+		if (row >= GetFixedRowCount() && column >= GetFixedColumnCount() && !text.IsEmpty())
 		{
 			OnEndEditCell(row, column, text, NONE);
 
@@ -528,6 +526,13 @@ public:
 		}
 
 		return CGridCtrl::SetItemText(row, column, text);
+	}
+
+	virtual void ClearCells(CCellRange selection)
+	{
+		tags_interface::suspend_notifications();
+		CGridCtrl::ClearCells(selection);
+		tags_interface::resume_notifications();
 	}
 
 	virtual BOOL PasteTextToGrid(CCellID cell, COleDataObject* data_object)
@@ -549,7 +554,7 @@ public:
 		paste_from_clipboard();
 	}
 
-	virtual void ValidateAndModifyCellContents(int row, int column, LPCTSTR text)
+	virtual void ValidateAndModifyCellContents(int row, int column, CString text)
 	{
 		if (strlen(text) > 0)
 		{
@@ -615,31 +620,15 @@ public:
 		long logical_column = physical_column_to_logical_column(column);
 		field_information* field_info = get_ui_state()->get_field_info(logical_row);
 
-		if (character == k_edit_cell_as_custom_character)
+		if (TEST_FLAG(character, _edit_cell_as_custom_bit))
 		{
-			switch (field_info->field->type)
+			if (field_info->field->type == _field_block)
 			{
-			case _field_block:
-				edit_state.begin_editing(logical_row, logical_column, text_rect, k_edit_cell_as_custom_character, true);
-				break;
-
-			case _field_enum:
-			case _field_rgb_color:
-			case _field_argb_color:
-			case _field_real_rgb_color:
-			case _field_real_argb_color:
-			case _field_real_hsv_color:
-			case _field_real_ahsv_color:
-			case _field_tag_reference:
-			case _field_short_block_index:
-			case _field_custom_short_block_index:
-			case _field_long_block_index:
-			case _field_custom_long_block_index:
-				if (!get_ui_state()->is_cell_read_only(logical_row, logical_column))
-				{
-					edit_state.begin_editing(logical_row, logical_column, text_rect, k_edit_cell_as_custom_character, true);
-				}
-				break;
+				edit_state.begin_editing(logical_row, logical_column, text_rect, character, true);
+			}
+			else if (edit_state.can_edit_cell(logical_row, logical_column, character, (GetKeyState(VK_CONTROL) & 0x8000) != 0))
+			{
+				edit_state.begin_editing(logical_row, logical_column, text_rect, character, true);
 			}
 		}
 		else if (field_info->field->type != _field_block)
@@ -793,6 +782,26 @@ protected:
 		return GetDefaultCell(row < GetFixedRowCount(), column < GetFixedColumnCount());
 	}
 
+	virtual void on_cell_click(int row, int column, CPoint point, long button)
+	{
+		CRect cell_rect;
+
+		GetCellRect(row, column, &cell_rect);
+
+		CPoint grid_point(point.x + cell_rect.left, point.y + cell_rect.top);
+		long logical_row = physical_row_to_logical_row(row);
+		long logical_column = physical_column_to_logical_column(column);
+		long character = get_cell_click_character(get_ui_state(), logical_row, logical_column, get_ui_state()->get_field_info(logical_row), get_ui_state()->get_cell_data(logical_row, logical_column, _field_address_type_3), cell_rect, grid_point, button);
+
+		if (character != NONE)
+		{
+			button_down_cell.row = NONE;
+			button_down_cell.column = NONE;
+
+			OnEditCell(row, column, point, character | FLAG(_edit_cell_as_custom_bit));
+		}
+	}
+
 	virtual CString get_column_header_text(long column) const = 0;
 	virtual DWORD get_header_valid_buttons(int column) const = 0;
 	virtual const edit_grid_ui_state* get_ui_state() const = 0;
@@ -893,7 +902,7 @@ public:
 
 	virtual void set_template_block_offset(__int64 block_offset)
 	{
-		tag_ui_state->set_template_block_offset(block_offset);
+		get_ui_state()->set_template_block_offset(block_offset);
 	}
 
 	/* tag_edit_grid */
@@ -1055,7 +1064,7 @@ public:
 			}
 		}
 
-		return false;
+		return true;
 	}
 
 	virtual long get_valid_tag_count()
@@ -1068,9 +1077,16 @@ public:
 		return tag_ui_state->get_tag_index_from_column(0);
 	}
 
+	virtual long get_valid_tag_index(long column)
+	{
+		return tag_ui_state->get_tag_index_from_column(column);
+	}
+
 protected:
 	virtual CString GetCellTipText(int row, int column)
 	{
+		CString text;
+
 		if (row == 0 && column >= GetFixedColumnCount())
 		{
 			long logical_column = physical_column_to_logical_column(column);
@@ -1078,16 +1094,16 @@ protected:
 
 			if (tag_index != NONE)
 			{
-				LPCTSTR name = tag_get_name(tag_index);
-
-				if (name)
-				{
-					return name;
-				}
+				text = tag_get_name(tag_index);
 			}
 		}
 
-		return edit_grid_impl_base::GetCellTipText(row, column);
+		if (text.IsEmpty())
+		{
+			text = edit_grid_impl_base::GetCellTipText(row, column);
+		}
+
+		return text;
 	}
 
 	virtual BOOL GetCellTipTextRect(int row, int column, LPRECT rect)
@@ -1138,7 +1154,7 @@ protected:
 
 	virtual void handle_tag_notification(long tag_index, long notification)
 	{
-		update_idle();
+		Refresh();
 	}
 
 	void sync_to_ui_state(long column)
@@ -1619,7 +1635,7 @@ protected:
 	{
 		CString text;
 
-		format_block_element_name(ui_state->get_tag_index_from_column(column), path->get_block(), column, text.GetBuffer(256), 255);
+		format_block_element_name(ui_state->get_tag_index_from_column(column), path->get_block(), column, text.GetBuffer(256), 256);
 		text.ReleaseBuffer();
 
 		return text;
@@ -1749,6 +1765,11 @@ public:
 	virtual long get_first_valid_tag_index()
 	{
 		return tag_ui_state->get_tag_index_from_column(1);
+	}
+
+	virtual long get_valid_tag_index(long column)
+	{
+		return column == 0 ? get_first_valid_tag_index() : NONE;
 	}
 
 	/* CGridCtrl */

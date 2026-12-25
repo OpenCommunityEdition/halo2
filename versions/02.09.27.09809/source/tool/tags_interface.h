@@ -37,7 +37,7 @@ public:
 	static bool tag_get_modified(long tag_index);
 
 	static void tag_hold(long tag_index); // keeps a copy of the tag, that tag_fetch brings back
-	static void tag_fetch(long tag_index);
+	static bool tag_fetch(long tag_index);
 
 	static long tag_open_count();
 	static bool tag_get_open_tags(long *tag_indices, long maximum_count);
@@ -47,5 +47,10 @@ public:
 
 	static tag_group const *find_tag_group(char const *path);
 };
+
+/* ---------- prototypes */
+
+/* reloads the open tags whose files are newer than when they were opened; the name is a guess */
+void tags_interface_reload_changed_tags();
 
 #endif // __TAGS_INTERFACE_H__

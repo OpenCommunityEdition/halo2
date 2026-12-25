@@ -72,7 +72,6 @@ struct tag_notify_iterator
 /* ---------- prototypes */
 
 static void send_tag_notification(long tag_index, long message);
-void tags_interface_reload_changed_tags();
 static void tags_interface_forget_open_tags();
 static bool tag_get_last_modification_date(long tag_index, s_file_last_modification_date *date);
 static void tag_update_modification_date(long tag_index);
@@ -352,7 +351,7 @@ void tags_interface::tag_hold(long tag_index)
 	duplicate_recursive_tag_block_elements(root_block, held_block);
 }
 
-void tags_interface::tag_fetch(long tag_index)
+bool tags_interface::tag_fetch(long tag_index)
 {
 	held_tag_map_type::iterator i = held_tag_map.find(tag_index);
 
@@ -372,6 +371,8 @@ void tags_interface::tag_fetch(long tag_index)
 			{
 				tag_block_delete_all_elements(&old_block);
 				tag_set_modified(tag_index, true);
+
+				return true;
 			}
 			else
 			{
@@ -379,6 +380,8 @@ void tags_interface::tag_fetch(long tag_index)
 			}
 		}
 	}
+
+	return false;
 }
 
 /* loads the open tags again whose files somebody else has written */

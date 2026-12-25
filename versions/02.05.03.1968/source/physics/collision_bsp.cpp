@@ -1112,14 +1112,14 @@ static bool bsp3d_test_pill_recursive(test_pill_data *data, long child_index)
 							{
 								real_point3d p3d;
 
-								point_from_line3d(data->point, &plane->n, -pn_d, &p3d);
+								point_from_line3d(data->point, &plane->n, (-pn_d), &p3d);
 								project_point3d(&p3d, data->projection_axis, data->projection_sign, &data->p2d);
 							}
 
 							{
 								real_vector3d v3d;
 
-								point_from_line3d((real_point3d const *)data->vector, &plane->n, -vn, (real_point3d *)&v3d);
+								point_from_line3d((real_point3d const *)data->vector, &plane->n, (-vn), (real_point3d *)&v3d);
 								project_point3d((real_point3d const *)&v3d, data->projection_axis, data->projection_sign, (real_point2d *)&data->v2d);
 							}
 

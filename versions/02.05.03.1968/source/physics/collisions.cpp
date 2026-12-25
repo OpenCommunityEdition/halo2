@@ -1283,7 +1283,7 @@ bool collision_get_unobstructed_point(
 		real plane_distance = plane3d_distance_to_point(&prism->plane, center);
 		real closest_distance_squared = REAL_MAX;
 
-		point_from_line3d(center, &prism->plane.n, -plane_distance, &test_point);
+		point_from_line3d(center, &prism->plane.n, (-plane_distance), &test_point);
 
 		match_assert(THIS_FILE, 1470, prism->point_count >= k_vertices_per_triangle_count);
 

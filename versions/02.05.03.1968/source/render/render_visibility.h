@@ -5,63 +5,163 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "main/console.h"
+#include "math/real_math.h"
+#include "visibility/visibility.h"
+
+/* ---------- constants */
+
+enum
+{
+	MAXIMUM_LIT_CLUSTERS = 64,
+	MAXIMUM_LIT_SUBCLUSTERS = 2048,
+	MAXIMUM_LIT_OBJECTS = 512,
+	MAXIMUM_RENDERED_CLUSTERS = 128,
+	MAXIMUM_RENDERED_SUBCLUSTERS = 4096,
+	MAXIMUM_RENDERED_OBJECTS = 512,
+	MAXIMUM_RENDERED_LIGHTS = 128,
+	k_render_visibility_cluster_bit_count = 512
+};
 
 /* ---------- forward declarations */
 
-union real_point3d;
-struct render_camera;
-struct render_projection;
-struct visibility_projection;
-
-/* ---------- prototypes */
-
-long render_visible_clusters_iterate(void (*)(long));
-long render_visible_objects_iterate(void (*)(long));
-long render_lit_objects_iterate(void (*)(long, bool, bool, bool));
-long render_visibility_get_visible_light_count(void);
-long render_visibility_get_visible_light(long light_index);
-long render_sphere_visible(real_point3d const *center, real radius);
-void visibility_profile_display(char *);
-long render_visible_lights_iterate(void (*)(long));
-void debug_pvs(bool on);
-
-/* ---------- globals */
-
-extern bool debug_pvs_activation;
-extern bool debug_pvs_render_all;
-extern bool debug_portals;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-class find_lit_or_shadow_casting_object_visitor;
 struct light_definition;
 struct light_geometry;
 struct light_state;
 struct location;
-struct real_plane3d;
-union real_rectangle3d;
-struct visibility_region;
+struct render_camera;
+struct render_projection;
 
-bool render_triangle_visible(real_point3d const *, real_point3d const *, real_point3d const *);
-long render_cube_visible(real_rectangle3d const *, bool);
+/* ---------- types */
+
+/* What the light that is being rendered lights, and what casts a shadow in it. */
+struct render_visible_light_globals
+{
+	bool valid;
+	long cluster_reference;
+	long projection_count;
+	visibility_projection projections[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	visibility_region region;
+	visibility_cluster region_clusters[MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION];
+	visibility_volume region_volumes[MAXIMUM_VOLUMES_PER_VISIBILITY_REGION];
+	visibility_volume_intersection region_intersections[MAXIMUM_INTERSECTIONS_PER_VISIBILITY_REGION];
+	long region_cluster_remap_table[MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION];
+	long projection_first_intersection_indices[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	long projection_intersection_counts[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+
+	/* the near sphere of the camera as each projection sees it */
+	bool camera_is_projected[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	real_rectangle3d projected_camera_bounds[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+
+	long cluster_count;
+	long cluster_indices[MAXIMUM_LIT_CLUSTERS];
+	long region_cluster_to_lit_cluster_table[MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION];
+	long cluster_first_subcluster_indices[MAXIMUM_LIT_CLUSTERS];
+	unsigned long cluster_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_render_visibility_cluster_bit_count)];
+	long subcluster_count;
+	unsigned long subcluster_lit_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LIT_SUBCLUSTERS)];
+	unsigned long subcluster_shadow_casting_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LIT_SUBCLUSTERS)];
+	unsigned long subcluster_carmack_reverse_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LIT_SUBCLUSTERS)];
+	long object_count;
+	long object_indices[MAXIMUM_LIT_OBJECTS];
+	unsigned long object_lit_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LIT_OBJECTS)];
+	unsigned long object_shadow_casting_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LIT_OBJECTS)];
+	unsigned long object_carmack_reverse_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LIT_OBJECTS)];
+};
+
+/* What the camera sees. */
+struct render_visibility_globals
+{
+	visibility_projection projection;
+	visibility_region region;
+	visibility_cluster region_clusters[MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION];
+	visibility_volume region_volumes[MAXIMUM_VOLUMES_PER_VISIBILITY_REGION];
+	long region_cluster_remap_table[MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION];
+
+	long cluster_count;
+	long cluster_indices[MAXIMUM_RENDERED_CLUSTERS];
+	long cluster_first_subcluster_indices[MAXIMUM_RENDERED_CLUSTERS];
+	unsigned long cluster_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_render_visibility_cluster_bit_count)];
+	long subcluster_count;
+	unsigned long subcluster_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_RENDERED_SUBCLUSTERS)];
+
+	/* the clusters that any of the views of this frame saw */
+	unsigned long frame_cluster_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_render_visibility_cluster_bit_count)];
+
+	long object_count;
+	long object_indices[MAXIMUM_RENDERED_OBJECTS];
+	long visible_light_count;
+	long visible_light_indices[MAXIMUM_RENDERED_LIGHTS];
+};
+
+/* Marks what the intersections of a light's region with the camera's region touch: once for what is lit and once for what casts shadows. */
+class find_lit_or_shadow_casting_object_visitor
+{
+public:
+	void visit_object_index(long object_index, bool casts_shadows);
+	void visit_subcluster(long cluster_index, long subcluster_index, long region_cluster_index, bool casts_shadows);
+
+	void initialize_debug_text()
+	{
+		m_debug_text[0] = 0;
+	}
+
+	void render_debug_text()
+	{
+		if (m_debug_text[0])
+		{
+			console_printf("%s", m_debug_text);
+		}
+	}
+
+	visibility_volume_intersection *m_intersections;
+	long m_intersection_count;
+	long m_projection_index;
+	bool m_casts_shadows;
+	bool m_find_lit;
+	char m_debug_text[256];
+};
+
+/* ---------- prototypes */
+
+void debug_pvs(bool on);
+long render_visible_clusters_iterate(void (*render_cluster_iterator)(long cluster_index));
+long render_visible_objects_iterate(void (*render_object_iterator)(long object_index));
+long render_visible_lights_iterate(void (*render_light_iterator)(long light_index));
+long render_lit_objects_iterate(void (*render_object_iterator)(long object_index, bool lit, bool shadow_casting, bool carmack_reverse));
+long render_visibility_get_visible_light_count(void);
+long render_visibility_get_visible_light(long visible_light_index);
+bool render_triangle_visible(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2);
+long render_cube_visible(real_rectangle3d const *bounds, bool test_frustum_against_cube);
+long render_sphere_visible(real_point3d const *center, real radius);
 bool render_location_visible(location *location);
-void render_visibility_get_frustum_world_planes(long, real_plane3d *);
-void render_visibility_light_begin(long, light_state const *, light_geometry const *);
+void render_visibility_get_frustum_world_planes(long world_plane_count, real_plane3d *world_planes);
+void render_visibility_light_begin(long cluster_reference, light_state const *state, light_geometry const *geometry);
 void render_visibility_light_end(void);
 bool render_visibility_light_is_valid(void);
-void render_visibility_compute(render_camera const *, long, render_projection const *);
-void render_visibility_light_entire_visible_world(light_definition const *, long, long);
-void render_visibility_compute_lit_and_shadow_casting_objects_simple(light_definition const *, long);
-void visibility_copy_region_from_structure_bsp(long, long *, visibility_projection *, visibility_region *);
-void render_visibility_light_compute_lit_region(long);
-bool render_visibility_find_visible_lit_region(bool);
-void render_visibility_find_lit_objects(light_definition const *, long, long);
-void render_visibility_find_shadow_casting_objects(light_definition const *, long, long);
-bool render_visibility_box_should_be_carmack_reverse(real_point3d const *, real_rectangle3d const *);
+void render_visibility_compute(render_camera const *camera, long camera_cluster_reference, render_projection const *projection);
+void render_visibility_light_entire_visible_world(light_definition const *light, long light_index, long light_object_index);
+void render_visibility_compute_lit_and_shadow_casting_objects_simple(light_definition const *definition, long light_index);
+void visibility_copy_region_from_structure_bsp(long precomputed_lighting_index, long *projection_count, visibility_projection *projections, visibility_region *region);
+void render_visibility_light_compute_lit_region(long precomputed_lighting_index);
+bool render_visibility_find_visible_lit_region(bool create_convex_hull);
+void render_visibility_find_lit_objects(light_definition const *light, long light_index, long light_object_index);
+void render_visibility_find_shadow_casting_objects(light_definition const *light, long light_index, long light_object_index);
+void visibility_profile_display(char *buffer);
+bool render_visibility_box_should_be_carmack_reverse(real_point3d const *point, real_rectangle3d const *bounds);
 void render_visibility_reset_visible_clusters_for_frame(void);
 void render_visibility_add_current_visible_clusters_to_frame_visible_clusters(void);
 bool render_visibility_location_visible_in_frame(location const *location);
-void visibility_cluster_visit_contents(long, find_lit_or_shadow_casting_object_visitor &, bool, bool);
-real_rectangle3d *real_rectangle3d_expand(real_rectangle3d const *, real, real_rectangle3d *);
+void visibility_cluster_visit_contents(long region_cluster_index, find_lit_or_shadow_casting_object_visitor &visitor, bool visit_subclusters, bool visit_objects);
+real_rectangle3d *real_rectangle3d_expand(real_rectangle3d const *bounds, real expansion, real_rectangle3d *result);
+
+/* ---------- globals */
+
+extern bool render_use_full_pvs;
+extern long debug_spherical_projection_index;
+extern bool debug_spherical_projection_select;
+extern bool debug_portals;
+extern render_visible_light_globals render_visible_light;
+extern render_visibility_globals render_visibility;
 
 #endif // __RENDER_VISIBILITY_H__

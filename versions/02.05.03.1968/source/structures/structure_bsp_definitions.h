@@ -479,6 +479,21 @@ struct s_structure_debug_info
 	tag_block fog_zones;
 };
 
+/* An element of structure_bsp.precomputed_lighting: the visibility region of a light that does not move. */
+struct s_structure_precomputed_lighting
+{
+	long index;
+	byte unknown04[4];
+	short projection_count;
+	short cluster_count;
+	short volume_count;
+	word pad;
+	tag_data projections;                         /* visibility_projection */
+	tag_data clusters;                            /* visibility_cluster */
+	tag_data cluster_remap_table;                 /* long */
+	tag_data volumes;                             /* visibility_volume */
+};
+
 /* An element of structure_bsp.portal_device_mapping. */
 struct s_structure_portal_device_map
 {

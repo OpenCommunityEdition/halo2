@@ -15,7 +15,8 @@ enum
 {
 	MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION = 6,
 	MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION = 128,
-	MAXIMUM_VOLUMES_PER_VISIBILITY_REGION = 512
+	MAXIMUM_VOLUMES_PER_VISIBILITY_REGION = 512,
+	MAXIMUM_INTERSECTIONS_PER_VISIBILITY_REGION = 1024
 };
 
 enum
@@ -81,8 +82,8 @@ struct visibility_cluster
 	short cluster_index;
 	short volume_counts[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
 	short first_volume_indices[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
-	short subcluster_counts[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
-	short first_subcluster_indices[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	short intersection_counts[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	short first_intersection_indices[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
 };
 
 struct visibility_volume_intersection
@@ -95,6 +96,7 @@ struct visibility_volume_intersection
 	long light_projection_index;
 };
 
+/* The arrays belong to whoever has the region built. */
 struct visibility_region
 {
 	short projection_count;
@@ -104,33 +106,35 @@ struct visibility_region
 	long *cluster_remap_table;
 	short volume_count;
 	visibility_volume *volumes;
+	short intersection_count;
+	visibility_volume_intersection *intersections;
 };
 
 /* ---------- public code */
 
 inline visibility_cluster const *visibility_region_get_cluster(visibility_region const *region, long region_cluster_index)
 {
-	match_assert(VISIBILITY_H, 105, region);
-	match_assert(VISIBILITY_H, 106, region->clusters);
-	match_assert(VISIBILITY_H, 107, (region_cluster_index >= 0) && (region_cluster_index < region->cluster_count));
+	match_assert(VISIBILITY_H, 111, region);
+	match_assert(VISIBILITY_H, 112, region->clusters);
+	match_assert(VISIBILITY_H, 113, (region_cluster_index >= 0) && (region_cluster_index < region->cluster_count));
 
 	return &region->clusters[region_cluster_index];
 }
 
 inline visibility_volume const *visibility_region_get_volume(visibility_region const *region, long region_volume_index)
 {
-	match_assert(VISIBILITY_H, 113, region);
-	match_assert(VISIBILITY_H, 114, region->volumes);
-	match_assert(VISIBILITY_H, 115, (region_volume_index >= 0) && (region_volume_index < region->volume_count));
+	match_assert(VISIBILITY_H, 119, region);
+	match_assert(VISIBILITY_H, 120, region->volumes);
+	match_assert(VISIBILITY_H, 121, (region_volume_index >= 0) && (region_volume_index < region->volume_count));
 
 	return &region->volumes[region_volume_index];
 }
 
 inline visibility_volume const *visibility_region_get_cluster_volume(visibility_region const *region, visibility_cluster const *cluster, long projection_index, long cluster_volume_index)
 {
-	match_assert(VISIBILITY_H, 121, region);
-	match_assert(VISIBILITY_H, 122, (cluster >= &region->clusters[0]) && (cluster < &region->clusters[region->cluster_count]));
-	match_assert(VISIBILITY_H, 123, projection_index>=0 && projection_index<region->projection_count);
+	match_assert(VISIBILITY_H, 127, region);
+	match_assert(VISIBILITY_H, 128, (cluster >= &region->clusters[0]) && (cluster < &region->clusters[region->cluster_count]));
+	match_assert(VISIBILITY_H, 129, projection_index>=0 && projection_index<region->projection_count);
 
 	return visibility_region_get_volume(region, cluster->first_volume_indices[projection_index] + cluster_volume_index);
 }

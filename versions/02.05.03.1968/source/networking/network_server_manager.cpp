@@ -635,7 +635,7 @@ void network_game_server_switch_to_postgame(network_game_server *server)
 bool network_game_server_reset_to_pregame(network_game_server *server)
 {
 	bool success = false;
-	message_server_switch_to_pregame message_packet = { 0 };
+	message_server_switch_to_pregame switch_to_pregame = { 0 };
 	message_header *message;
 	long i;
 
@@ -650,7 +650,7 @@ bool network_game_server_reset_to_pregame(network_game_server *server)
 
 	if (server->state == _network_game_server_state_postgame)
 	{
-		message = create_network_game_message(_message_type_server_switch_to_pregame, &message_packet, sizeof(message_packet));
+		message = create_network_game_message(_message_type_server_switch_to_pregame, &switch_to_pregame, sizeof(switch_to_pregame));
 
 		if (message != NULL && network_game_server_send_message_to_all_machines(server, message))
 		{
@@ -665,11 +665,11 @@ bool network_game_server_reset_to_pregame(network_game_server *server)
 					{
 						switch (server->game.players[i].team_index)
 						{
-						case 0:
-							server->game.players[i].team_index = 1;
+						case _multiplayer_team_red:
+							server->game.players[i].team_index = _multiplayer_team_blue;
 							break;
-						case 1:
-							server->game.players[i].team_index = 0;
+						case _multiplayer_team_blue:
+							server->game.players[i].team_index = _multiplayer_team_red;
 							break;
 						}
 					}
@@ -734,11 +734,11 @@ bool network_game_server_reset_to_pregame(network_game_server *server)
 				{
 					switch (server->game.players[i].team_index)
 					{
-					case 0:
-						server->game.players[i].team_index = 1;
+					case _multiplayer_team_red:
+						server->game.players[i].team_index = _multiplayer_team_blue;
 						break;
-					case 1:
-						server->game.players[i].team_index = 0;
+					case _multiplayer_team_blue:
+						server->game.players[i].team_index = _multiplayer_team_red;
 						break;
 					}
 				}
@@ -1185,24 +1185,24 @@ void network_game_server_update_ticks(network_game_server *server, short tick_co
 		{
 			long update_number = server->next_update_number++;
 			game_update update;
-			message_server_game_update message_packet;
+			message_server_game_update game_update;
 			message_header *message;
 			long i;
 
 			update_server_next_update();
 			update_server_build_server_update(NONE, &update, &update_number);
-			message_packet.update_number = update_number;
-			message_packet.debug_random_seed = get_random_seed();
-			message_packet.debug_game_time = game_time_get();
+			game_update.update_number = update_number;
+			game_update.debug_random_seed = get_random_seed();
+			game_update.debug_game_time = game_time_get();
 
 			for (i = 0; i < MAXIMUM_NETWORK_MACHINE_COUNT; i++)
 			{
-				message_packet.client_update_numbers[i] = server->client_machines[i].last_received_update_sequence_number;
+				game_update.client_update_numbers[i] = server->client_machines[i].last_received_update_sequence_number;
 			}
 
-			message_packet.player_count = update.number_of_actions;
-			csmemcpy(message_packet.action_update, update.actions, update.number_of_actions * sizeof(update.actions[0]));
-			message = create_network_game_message(_message_type_server_game_update, &message_packet, sizeof(message_packet));
+			game_update.player_count = update.number_of_actions;
+			csmemcpy(game_update.action_update, update.actions, update.number_of_actions * sizeof(update.actions[0]));
+			message = create_network_game_message(_message_type_server_game_update, &game_update, sizeof(game_update));
 
 			if (message != NULL && !network_game_server_send_message_to_all_machines(server, message))
 			{
@@ -1250,7 +1250,7 @@ void network_game_server_update_ticks(network_game_server *server, short tick_co
 
 void network_game_server_stalled_on_client(network_game_server *server, bool stalled)
 {
-	long i;
+	long machine_index;
 
 	match_assert(THIS_FILE, 1463, server);
 
@@ -1259,13 +1259,13 @@ void network_game_server_stalled_on_client(network_game_server *server, bool sta
 		unsigned long oldest_update_number = LONG_MAX;
 		long culprit = NONE;
 
-		for (i = 0; i < MAXIMUM_NETWORK_MACHINE_COUNT; i++)
+		for (machine_index = 0; machine_index < MAXIMUM_NETWORK_MACHINE_COUNT; machine_index++)
 		{
-			if (client_machine_is_valid(&server->client_machines[i]) &&
-				server->client_machines[i].last_received_update_sequence_number < oldest_update_number)
+			if (client_machine_is_valid(&server->client_machines[machine_index]) &&
+				server->client_machines[machine_index].last_received_update_sequence_number < oldest_update_number)
 			{
-				oldest_update_number = server->client_machines[i].last_received_update_sequence_number;
-				culprit = i;
+				oldest_update_number = server->client_machines[machine_index].last_received_update_sequence_number;
+				culprit = machine_index;
 			}
 		}
 
@@ -1290,19 +1290,19 @@ void network_game_server_stalled_on_client(network_game_server *server, bool sta
 			server->client_machines[culprit].stall_start_time = system_milliseconds();
 		}
 
-		for (i = 0; i < MAXIMUM_NETWORK_MACHINE_COUNT; i++)
+		for (machine_index = 0; machine_index < MAXIMUM_NETWORK_MACHINE_COUNT; machine_index++)
 		{
-			if (i != culprit)
+			if (machine_index != culprit)
 			{
-				server->client_machines[i].stall_start_time = 0;
+				server->client_machines[machine_index].stall_start_time = 0;
 			}
 		}
 	}
 	else
 	{
-		for (i = 0; i < MAXIMUM_NETWORK_MACHINE_COUNT; i++)
+		for (machine_index = 0; machine_index < MAXIMUM_NETWORK_MACHINE_COUNT; machine_index++)
 		{
-			server->client_machines[i].stall_start_time = 0;
+			server->client_machines[machine_index].stall_start_time = 0;
 		}
 	}
 }
@@ -1630,15 +1630,15 @@ network_game_data *network_game_server_get_game(network_game_server *server)
 unsigned long network_game_server_get_oldest_client_update_received(network_game_server *server)
 {
 	unsigned long oldest_update = LONG_MAX;
-	long i;
+	long index;
 
 	match_assert(THIS_FILE, 1948, server);
 
-	for (i = 0; i < MAXIMUM_NETWORK_MACHINE_COUNT; i++)
+	for (index = 0; index < MAXIMUM_NETWORK_MACHINE_COUNT; index++)
 	{
-		if (client_machine_is_valid(&server->client_machines[i]))
+		if (client_machine_is_valid(&server->client_machines[index]))
 		{
-			oldest_update = MIN(oldest_update, server->client_machines[i].last_received_update_sequence_number);
+			oldest_update = MIN(oldest_update, server->client_machines[index].last_received_update_sequence_number);
 		}
 	}
 
@@ -2095,7 +2095,7 @@ static bool network_game_server_setup_game_from_playlist(network_game_server *se
 
 static short network_game_server_number_of_machines_connected(network_game_server *server)
 {
-	short machine_count = 0;
+	short client_machine_count = 0;
 	long machine_index;
 
 	for (machine_index = 0; machine_index < MAXIMUM_NETWORK_MACHINE_COUNT; machine_index++)
@@ -2104,11 +2104,11 @@ static short network_game_server_number_of_machines_connected(network_game_serve
 
 		if (client_machine->machine_index != NONE && network_game_server_client_channel_exists(server, client_machine))
 		{
-			machine_count = machine_count + 1;
+			client_machine_count = client_machine_count + 1;
 		}
 	}
 
-	return machine_count;
+	return client_machine_count;
 }
 
 static void network_game_server_dump(network_game_server *server)

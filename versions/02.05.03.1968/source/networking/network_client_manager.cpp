@@ -62,9 +62,13 @@ enum
 	_network_game_client_timeout_searching
 };
 
+/* ---------- macros */
+
+#define SERVER_REJECTION_REASON_TO_STRING(x) case (x): string = #x; break;
+
 /* ---------- prototypes */
 
-static bool add_advertised_game(advertised_game_data *available_games, message_server_game_advertise *message_packet);
+static bool add_advertised_game(advertised_game_data *list, message_server_game_advertise *message);
 static void network_game_client_set_error(network_game_client *client, word error);
 static bool network_game_client_idle_searching(network_game_client *client);
 static bool network_game_client_idle_joining(network_game_client *client);
@@ -273,11 +277,11 @@ bool network_game_client_leave_game(network_game_client *client)
 	case _network_game_client_state_pregame:
 		if (network_game_client_channel_connected(client))
 		{
-			message_client_graceful_game_exit_pregame exit_message;
+			message_client_graceful_game_exit_pregame farewell;
 			message_header *message;
 
-			exit_message.unused = 0;
-			message = create_network_game_message(_message_type_client_graceful_game_exit_pregame, &exit_message, sizeof(exit_message));
+			farewell.unused = 0;
+			message = create_network_game_message(_message_type_client_graceful_game_exit_pregame, &farewell, sizeof(farewell));
 
 			if (message)
 			{
@@ -297,11 +301,11 @@ bool network_game_client_leave_game(network_game_client *client)
 	case _network_game_client_state_postgame:
 		if (network_game_client_channel_connected(client))
 		{
-			message_client_graceful_game_exit_postgame exit_message;
+			message_client_graceful_game_exit_postgame farewell;
 			message_header *message;
 
-			exit_message.unused = 0;
-			message = create_network_game_message(_message_type_client_graceful_game_exit_postgame, &exit_message, sizeof(exit_message));
+			farewell.unused = 0;
+			message = create_network_game_message(_message_type_client_graceful_game_exit_postgame, &farewell, sizeof(farewell));
 
 			if (message)
 			{
@@ -375,11 +379,11 @@ bool network_game_client_request_remove_player(network_game_client *client, netw
 
 	case _network_game_client_state_pregame:
 	{
-		message_client_remove_player_request_pregame request;
+		message_client_remove_player_request_pregame message_packet;
 		message_header *message;
 
-		csmemcpy(&request.player, player, sizeof(request.player));
-		message = create_network_game_message(_message_type_client_remove_player_request_pregame, &request, sizeof(request));
+		csmemcpy(&message_packet.player, player, sizeof(message_packet.player));
+		message = create_network_game_message(_message_type_client_remove_player_request_pregame, &message_packet, sizeof(message_packet));
 
 		if (message)
 		{
@@ -397,11 +401,11 @@ bool network_game_client_request_remove_player(network_game_client *client, netw
 
 	case _network_game_client_state_ingame:
 	{
-		message_client_remove_player_request_ingame request;
+		message_client_remove_player_request_ingame message_packet;
 		message_header *message;
 
-		csmemcpy(&request.player, player, sizeof(request.player));
-		message = create_network_game_message(_message_type_client_remove_player_request_ingame, &request, sizeof(request));
+		csmemcpy(&message_packet.player, player, sizeof(message_packet.player));
+		message = create_network_game_message(_message_type_client_remove_player_request_ingame, &message_packet, sizeof(message_packet));
 
 		if (message)
 		{
@@ -419,11 +423,11 @@ bool network_game_client_request_remove_player(network_game_client *client, netw
 
 	case _network_game_client_state_postgame:
 	{
-		message_client_remove_player_request_postgame request;
+		message_client_remove_player_request_postgame message_packet;
 		message_header *message;
 
-		csmemcpy(&request.player, player, sizeof(request.player));
-		message = create_network_game_message(_message_type_client_remove_player_request_postgame, &request, sizeof(request));
+		csmemcpy(&message_packet.player, player, sizeof(message_packet.player));
+		message = create_network_game_message(_message_type_client_remove_player_request_postgame, &message_packet, sizeof(message_packet));
 
 		if (message)
 		{
@@ -446,21 +450,21 @@ bool network_game_client_request_remove_player(network_game_client *client, netw
 	return success;
 }
 
-bool network_game_client_remove_player(network_game_client *client, network_player *player, long quit_out_of_game_time)
+bool network_game_client_remove_player(network_game_client *client, network_player *player, long time_of_death)
 {
-	long network_player_index;
+	int i;
 	bool success = false;
-	long player_index = NONE;
+	long game_player_index = NONE;
 
 	match_assert(THIS_FILE, 604, client && player);
 
-	for (network_player_index = 0; network_player_index < NETWORK_GAME_MAXIMUM_PLAYER_COUNT; network_player_index++)
+	for (i = 0; i < NETWORK_GAME_MAXIMUM_PLAYER_COUNT; i++)
 	{
-		if (network_player_is_valid(&client->game.players[network_player_index]) &&
-			client->game.players[network_player_index].machine_index == player->machine_index &&
-			client->game.players[network_player_index].machine_controller_index == player->machine_controller_index)
+		if (network_player_is_valid(&client->game.players[i]) &&
+			client->game.players[i].machine_index == player->machine_index &&
+			client->game.players[i].machine_controller_index == player->machine_controller_index)
 		{
-			player_index = unstrip_player_index(client->game.players[network_player_index].player_list_index);
+			game_player_index = unstrip_player_index(client->game.players[i].player_list_index);
 			success = network_game_remove_player(&client->game, player);
 			break;
 		}
@@ -468,26 +472,26 @@ bool network_game_client_remove_player(network_game_client *client, network_play
 
 	if (success && network_game_client_has_loaded_game(client))
 	{
-		if (player_index && player_index != NONE)
+		if (game_player_index && game_player_index != NONE)
 		{
-			player_datum *datum = player_get(player_index);
+			player_datum *player = player_get(game_player_index);
 
-			if (quit_out_of_game_time != NONE)
+			if (time_of_death != NONE)
 			{
-				error(_error_silent, "%x quit of of game at tick %d (now %d)", player_index, quit_out_of_game_time, game_time_get());
-				datum->quit_out_of_game_time = quit_out_of_game_time;
+				error(_error_silent, "%x quit of of game at tick %d (now %d)", game_player_index, time_of_death, game_time_get());
+				player->quit_out_of_game_time = time_of_death;
 			}
 
-			for (network_player_index = 0; network_player_index < NETWORK_GAME_MAXIMUM_PLAYER_COUNT; network_player_index++)
+			for (i = 0; i < NETWORK_GAME_MAXIMUM_PLAYER_COUNT; i++)
 			{
-				if (network_player_is_valid(&client->game.players[network_player_index]) &&
-					client->game.players[network_player_index].machine_index == client->machine_index)
+				if (network_player_is_valid(&client->game.players[i]) &&
+					client->game.players[i].machine_index == client->machine_index)
 				{
 					break;
 				}
 			}
 
-			if (network_player_index == NETWORK_GAME_MAXIMUM_PLAYER_COUNT)
+			if (i == NETWORK_GAME_MAXIMUM_PLAYER_COUNT)
 			{
 				network_event("no local users remain in the game, exiting the game now");
 				network_game_abort();
@@ -495,7 +499,7 @@ bool network_game_client_remove_player(network_game_client *client, network_play
 		}
 		else
 		{
-			error(_error_silent, "network game tried to delete a player with a phony player index (#0x%08lX)", player_index);
+			error(_error_silent, "network game tried to delete a player with a phony player index (#0x%08lX)", game_player_index);
 			success = false;
 		}
 	}
@@ -537,14 +541,14 @@ short network_game_client_get_seconds_to_game_start(network_game_client *client)
 
 bool network_game_client_address_matches_server(network_game_client *client, transport_address *address)
 {
-	transport_address server_address;
+	transport_address remote_address;
 
 	match_assert(THIS_FILE, 703, address != NULL);
 	match_assert(THIS_FILE, 704, transport_address_valid(address));
 
-	network_game_client_get_remote_server_address(client, &server_address);
+	network_game_client_get_remote_server_address(client, &remote_address);
 
-	return transport_address_equivalent(address, &server_address, false);
+	return transport_address_equivalent(address, &remote_address, false);
 }
 
 void network_game_client_game_out_of_sync(network_game_client *client)
@@ -592,24 +596,24 @@ void network_game_client_send_update_packet(network_game_client *client, message
 
 void network_game_client_new_advertised_game(network_game_client *client, message_server_game_advertise *message_packet)
 {
-	bool success;
+	bool added;
 
 	match_assert(THIS_FILE, 774, client && message_packet);
 
-	success = add_advertised_game(client->available_games, message_packet);
+	added = add_advertised_game(client->available_games, message_packet);
 }
 
-void network_game_client_ponged(network_game_client *client, transport_address *source_address, unsigned long timestamp)
+void network_game_client_ponged(network_game_client *client, transport_address *source_address, unsigned long sent_time_system_milliseconds)
 {
 	match_assert(THIS_FILE, 785, client && source_address);
 
 	if (client->pinging && transport_address_equivalent(source_address, &client->ping_address, false))
 	{
-		unsigned long current_time = system_milliseconds();
+		unsigned long now = system_milliseconds();
 
-		if (timestamp <= current_time)
+		if (sent_time_system_milliseconds <= now)
 		{
-			client->average_ping = (client->average_ping * client->ping_count + (current_time - timestamp)) / (client->ping_count + 1);
+			client->average_ping = (client->average_ping * client->ping_count + (now - sent_time_system_milliseconds)) / (client->ping_count + 1);
 			client->ping_count = client->ping_count + 1;
 		}
 		else
@@ -657,46 +661,26 @@ void network_game_client_accepted_into_game(network_game_client *client, transpo
 	}
 }
 
-void network_game_client_rejected_by_game(network_game_client *client, transport_address *source_address, word rejection_code)
+void network_game_client_rejected_by_game(network_game_client *client, transport_address *source_address, word reason)
 {
-	char *rejection_string = "<unknown>";
+	char *string = "<unknown>";
 
 	match_assert(THIS_FILE, 862, client && source_address);
 
 	client->state = _network_game_client_state_searching;
 
-	switch (rejection_code)
+	switch (reason)
 	{
-	case _rejection_code_version_too_old:
-		rejection_string = "_rejection_code_version_too_old";
-		break;
-
-	case _rejection_code_version_too_new:
-		rejection_string = "_rejection_code_version_too_new";
-		break;
-
-	case _rejection_code_bad_join_token:
-		rejection_string = "_rejection_code_bad_join_token";
-		break;
-
-	case _rejection_code_bad_password:
-		rejection_string = "_rejection_code_bad_password";
-		break;
-
-	case _rejection_code_game_is_full:
-		rejection_string = "_rejection_code_game_is_full";
-		break;
-
-	case _rejection_code_game_is_closed:
-		rejection_string = "_rejection_code_game_is_closed";
-		break;
-
-	case _rejection_code_blacklisted_machine:
-		rejection_string = "_rejection_code_blacklisted_machine";
-		break;
+	SERVER_REJECTION_REASON_TO_STRING(_rejection_code_version_too_old)
+	SERVER_REJECTION_REASON_TO_STRING(_rejection_code_version_too_new)
+	SERVER_REJECTION_REASON_TO_STRING(_rejection_code_bad_join_token)
+	SERVER_REJECTION_REASON_TO_STRING(_rejection_code_bad_password)
+	SERVER_REJECTION_REASON_TO_STRING(_rejection_code_game_is_full)
+	SERVER_REJECTION_REASON_TO_STRING(_rejection_code_game_is_closed)
+	SERVER_REJECTION_REASON_TO_STRING(_rejection_code_blacklisted_machine)
 	}
 
-	network_event("unable to join game: reason= #%d/%s", rejection_code, rejection_string);
+	network_event("unable to join game: reason= #%d/%s", reason, string);
 	network_game_client_reset(client, true);
 }
 
@@ -736,23 +720,23 @@ bool network_game_client_game_settings_updated(network_game_client *client, mess
 	return success;
 }
 
-long unstrip_player_index(long player_index)
+long unstrip_player_index(long stripped_player_index)
 {
 	c_data_iterator<player_datum> iterator;
-	long result = NONE;
+	long unstripped_player_index = NONE;
 
 	iterator.begin(player_data);
 
 	while (iterator.next())
 	{
-		if (DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.get_index()) == DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index))
+		if (DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.get_index()) == DATUM_INDEX_TO_ABSOLUTE_INDEX(stripped_player_index))
 		{
-			result = iterator.get_index();
+			unstripped_player_index = iterator.get_index();
 			break;
 		}
 	}
 
-	return result;
+	return unstripped_player_index;
 }
 
 bool network_game_client_game_has_started(network_game_client *client)
@@ -771,11 +755,11 @@ bool network_game_client_game_has_started(network_game_client *client)
 
 	if (client->game_loaded)
 	{
-		message_client_loaded loaded_message;
+		message_client_loaded message_packet;
 		message_header *message;
 
-		loaded_message.unused = 0;
-		message = create_network_game_message(_message_type_client_loaded, &loaded_message, sizeof(loaded_message));
+		message_packet.unused = 0;
+		message = create_network_game_message(_message_type_client_loaded, &message_packet, sizeof(message_packet));
 
 		if (message)
 		{
@@ -933,9 +917,9 @@ bool network_game_client_switch_to_pregame(network_game_client *client)
 	return true;
 }
 
-void network_game_client_get_remote_server_address(network_game_client *client, transport_address *address)
+void network_game_client_get_remote_server_address(network_game_client *client, transport_address *remote_address)
 {
-	network_game_client_channel_get_remote_address(client, address);
+	network_game_client_channel_get_remote_address(client, remote_address);
 }
 
 network_game_data *network_game_client_get_game(network_game_client *client)
@@ -1027,11 +1011,11 @@ bool network_game_client_add_player(network_game_client *client, char controller
 
 	case _network_game_client_state_pregame:
 	{
-		message_client_add_player_request_pregame request;
+		message_client_add_player_request_pregame message_packet;
 		message_header *message;
 
-		csmemcpy(&request.player, &player, sizeof(request.player));
-		message = create_network_game_message(_message_type_client_add_player_request_pregame, &request, sizeof(request));
+		csmemcpy(&message_packet.player, &player, sizeof(message_packet.player));
+		message = create_network_game_message(_message_type_client_add_player_request_pregame, &message_packet, sizeof(message_packet));
 
 		if (message)
 		{
@@ -1047,11 +1031,11 @@ bool network_game_client_add_player(network_game_client *client, char controller
 
 	case _network_game_client_state_ingame:
 	{
-		message_client_add_player_request_ingame request;
+		message_client_add_player_request_ingame message_packet;
 		message_header *message;
 
-		csmemcpy(&request.player, &player, sizeof(request.player));
-		message = create_network_game_message(_message_type_client_add_player_request_ingame, &request, sizeof(request));
+		csmemcpy(&message_packet.player, &player, sizeof(message_packet.player));
+		message = create_network_game_message(_message_type_client_add_player_request_ingame, &message_packet, sizeof(message_packet));
 
 		if (message)
 		{
@@ -1080,7 +1064,7 @@ bool network_game_client_add_player(network_game_client *client, char controller
 
 bool network_game_client_update_player(network_game_client *client, char controller_index, network_player *player)
 {
-	message_client_player_settings_request request;
+	message_client_player_settings_request player_settings_message;
 	message_header *message;
 	bool success = false;
 
@@ -1089,14 +1073,14 @@ bool network_game_client_update_player(network_game_client *client, char control
 	match_assert(THIS_FILE, 1339, player->machine_controller_index==controller_index);
 	match_assert(THIS_FILE, 1340, network_player_is_valid(player));
 
-	csmemcpy(&request.player, player, sizeof(request.player));
+	csmemcpy(&player_settings_message.player, player, sizeof(player_settings_message.player));
 
-	if (request.player.team_index == NONE)
+	if (player_settings_message.player.team_index == NONE)
 	{
-		request.player.team_index = 0;
+		player_settings_message.player.team_index = 0;
 	}
 
-	message = create_network_game_message(_message_type_client_player_settings_request, &request, sizeof(request));
+	message = create_network_game_message(_message_type_client_player_settings_request, &player_settings_message, sizeof(player_settings_message));
 
 	if (message)
 	{
@@ -1114,11 +1098,11 @@ bool network_game_client_request_start_time_change(network_game_client *client, 
 
 	if (client->state == _network_game_client_state_pregame)
 	{
-		message_client_game_start_request request;
+		message_client_game_start_request message_packet;
 		message_header *message;
 
-		request.request_type = request_type;
-		message = create_network_game_message(_message_type_client_game_start_request, &request, sizeof(request));
+		message_packet.request_type = request_type;
+		message = create_network_game_message(_message_type_client_game_start_request, &message_packet, sizeof(message_packet));
 
 		if (message)
 		{
@@ -1133,29 +1117,29 @@ bool network_game_client_request_start_time_change(network_game_client *client, 
 	return true;
 }
 
-void network_game_client_countdown_timer_update(network_game_client *client, short seconds_to_game_start)
+void network_game_client_countdown_timer_update(network_game_client *client, short seconds_to_start)
 {
 	match_assert(THIS_FILE, 1389, client);
 
-	client->seconds_to_game_start = seconds_to_game_start;
+	client->seconds_to_game_start = seconds_to_start;
 }
 
 bool network_game_client_advertised_game_is_valid(advertised_game_data *advertised_game)
 {
-	bool valid = false;
+	bool is_valid = false;
 
 	if (advertised_game->valid)
 	{
 		unsigned long current_time = system_milliseconds();
-		long time_since_last_news = current_time - advertised_game->time_in_milliseconds_of_last_news;
+		long age_of_advertised_game = current_time - advertised_game->time_in_milliseconds_of_last_news;
 
-		if (time_since_last_news <= NETWORK_GAME_CLIENT_GAME_ADVERTISED_GAME_TIMEOUT)
+		if (age_of_advertised_game <= NETWORK_GAME_CLIENT_GAME_ADVERTISED_GAME_TIMEOUT)
 		{
-			valid = true;
+			is_valid = true;
 		}
 	}
 
-	return valid;
+	return is_valid;
 }
 
 bool network_game_client_advertised_game_is_available(advertised_game_data *advertised_game)
@@ -1172,16 +1156,16 @@ bool network_game_client_advertised_game_is_available(advertised_game_data *adve
 
 /* ---------- private code */
 
-static bool add_advertised_game(advertised_game_data *available_games, message_server_game_advertise *message_packet)
+static bool add_advertised_game(advertised_game_data *list, message_server_game_advertise *message)
 {
-	long game_index;
+	long itr;
 	bool success = false;
-	bool is_open = TEST_FLAG(message_packet->flags, _game_advertise_open_bit) && message_packet->current_number_of_machines < MAXIMUM_NETWORK_MACHINE_COUNT;
-	advertised_game_data *game = NULL;
+	bool game_to_add_is_open = TEST_FLAG(message->flags, _game_advertise_open_bit) && message->current_number_of_machines < MAXIMUM_NETWORK_MACHINE_COUNT;
+	advertised_game_data *item = NULL;
 
-	for (game_index = 0; game_index < MAXIMUM_NETWORK_ADVERTISED_GAMES; game_index++)
+	for (itr = 0; itr < MAXIMUM_NETWORK_ADVERTISED_GAMES; itr++)
 	{
-		advertised_game_data *current = &available_games[game_index];
+		advertised_game_data *current = &list[itr];
 
 		if (!network_game_client_advertised_game_is_valid(current))
 		{
@@ -1189,84 +1173,84 @@ static bool add_advertised_game(advertised_game_data *available_games, message_s
 		}
 	}
 
-	for (game_index = 0; game_index < MAXIMUM_NETWORK_ADVERTISED_GAMES; game_index++)
+	for (itr = 0; itr < MAXIMUM_NETWORK_ADVERTISED_GAMES; itr++)
 	{
-		advertised_game_data *current = &available_games[game_index];
+		advertised_game_data *current = &list[itr];
 
-		if (transport_secure_nonce_compare(&current->server_nonce, &message_packet->server_nonce))
+		if (transport_secure_nonce_compare(&current->server_nonce, &message->server_nonce))
 		{
-			game = current;
+			item = current;
 			break;
 		}
 	}
 
-	if (!game)
+	if (!item)
 	{
-		for (game_index = 0; game_index < MAXIMUM_NETWORK_ADVERTISED_GAMES; game_index++)
+		for (itr = 0; itr < MAXIMUM_NETWORK_ADVERTISED_GAMES; itr++)
 		{
-			advertised_game_data *current = &available_games[game_index];
+			advertised_game_data *current = &list[itr];
 
 			if (!current->valid)
 			{
-				game = current;
+				item = current;
 				break;
 			}
 		}
 
-		if (!game && is_open)
+		if (!item && game_to_add_is_open)
 		{
-			for (game_index = 0; game_index < MAXIMUM_NETWORK_ADVERTISED_GAMES; game_index++)
+			for (itr = 0; itr < MAXIMUM_NETWORK_ADVERTISED_GAMES; itr++)
 			{
-				advertised_game_data *current = &available_games[game_index];
+				advertised_game_data *current = &list[itr];
 
 				match_assert(THIS_FILE, 1492, current->valid);
 
 				if (!current->open)
 				{
-					game = current;
-					csmemset(game, 0, sizeof(*game));
+					item = current;
+					csmemset(item, 0, sizeof(*item));
 					break;
 				}
 			}
 		}
 	}
 
-	if (game)
+	if (item)
 	{
-		game->valid = true;
-		game->key = message_packet->key;
-		game->key_id = message_packet->key_id;
-		game->host_address = message_packet->host_address;
-		game->server_nonce = message_packet->server_nonce;
-		game->time_in_milliseconds_of_last_news = system_milliseconds();
-		game->platform = message_packet->platform;
+		item->valid = true;
+		item->key = message->key;
+		item->key_id = message->key_id;
+		item->host_address = message->host_address;
+		item->server_nonce = message->server_nonce;
+		item->time_in_milliseconds_of_last_news = system_milliseconds();
+		item->platform = message->platform;
 
-		if (message_packet->name[0])
+		if (message->name[0])
 		{
-			ustrnzcpy(game->name, message_packet->name, MAXIMUM_NETWORK_GAME_NAME_LENGTH);
+			ustrnzcpy(item->name, message->name, MAXIMUM_NETWORK_GAME_NAME_LENGTH);
 		}
 		else
 		{
-			ustrnzcpy(game->name, L"???", MAXIMUM_NETWORK_GAME_NAME_LENGTH);
+			ustrnzcpy(item->name, L"???", MAXIMUM_NETWORK_GAME_NAME_LENGTH);
 		}
 
-		game->game_engine = message_packet->game_engine;
-		csstrnzcpy(game->map_name, message_packet->map_name, sizeof(game->map_name));
-		game->current_number_of_machines = message_packet->current_number_of_machines;
-		game->current_number_of_players = message_packet->current_number_of_players;
-		game->maximum_number_of_players = message_packet->maximum_number_of_players;
-		game->score_to_win = message_packet->score_to_win;
-		game->open = is_open;
-		game->teams_enabled = TEST_FLAG(message_packet->flags, _game_advertise_teams_enabled_bit);
-		game->terminator = game->game_engine == _game_engine_oddball && TEST_FLAG(message_packet->flags, _game_advertise_terminator_bit);
+		item->game_engine = message->game_engine;
+		csstrnzcpy(item->map_name, message->map_name, sizeof(item->map_name));
+		item->current_number_of_machines = message->current_number_of_machines;
+		item->current_number_of_players = message->current_number_of_players;
+		item->maximum_number_of_players = message->maximum_number_of_players;
+		item->score_to_win = message->score_to_win;
+		item->open = game_to_add_is_open;
+		item->teams_enabled = TEST_FLAG(message->flags, _game_advertise_teams_enabled_bit);
+		item->terminator = item->game_engine == _game_engine_oddball && TEST_FLAG(message->flags, _game_advertise_terminator_bit);
 		success = true;
 
 		network_event(
 			"there is %s %s net game with %d players and %d machines",
-			game->open ? "an open" : "a closed",
-			game->platform == _transport_platform_xbox ? "XBox" : (game->platform == _transport_platform_pc ? "PC" : "<unknown platform>"),
-			game->current_number_of_players,
-			game->current_number_of_machines);
+			item->open ? "an open" : "a closed",
+			item->platform == _transport_platform_xbox ? "XBox" : (item->platform == _transport_platform_pc ? "PC" : "<unknown platform>"),
+			item->current_number_of_players,
+			item->current_number_of_machines);
 	}
 	else
 	{
@@ -1294,7 +1278,7 @@ static void network_game_client_set_error(network_game_client *client, word erro
 static bool network_game_client_idle_searching(network_game_client *client)
 {
 	bool success = true;
-	unsigned long system_time = system_milliseconds();
+	unsigned long now = system_milliseconds();
 
 	network_game_client_keep_alive(client);
 	success = check_networking_and_generate_error();
@@ -1306,16 +1290,16 @@ static bool network_game_client_idle_searching(network_game_client *client)
 		if (server)
 		{
 			network_game_join_parameters join_parameters;
-			transport_address server_address;
+			transport_address address;
 			advertised_game_data game = { 0 };
 
-			transport_get_loopback_address(&server_address, NETWORK_SERVER_PORT);
+			transport_get_loopback_address(&address, NETWORK_SERVER_PORT);
 			game.platform = k_transport_local_platform;
 			network_game_server_get_nonce(server, &game.server_nonce);
 			join_parameters.password[0] = '\0';
 			network_game_generate_join_game_token(join_parameters.join_token);
 
-			if (!network_game_client_initiate_join_game(client, &game, &join_parameters, &server_address))
+			if (!network_game_client_initiate_join_game(client, &game, &join_parameters, &address))
 			{
 				success = false;
 				network_event("network_game_client_initiate_join_game() failed");
@@ -1333,15 +1317,15 @@ static bool network_game_client_idle_searching(network_game_client *client)
 
 			if (success)
 			{
-				if (system_time - client->last_broadcast_search_time > NETWORK_GAME_CLIENT_GAME_SEARCH_INTERVAL_MILLISECONDS)
+				if (now - client->last_broadcast_search_time > NETWORK_GAME_CLIENT_GAME_SEARCH_INTERVAL_MILLISECONDS)
 				{
-					message_client_broadcast_game_search search;
+					message_client_broadcast_game_search message_packet;
 					message_header *message;
 
-					search.port = NETWORK_CLIENT_PORT;
-					search.version = NETWORK_GAME_MESSAGE_VERSION;
-					search.client_nonce = client->nonce;
-					message = create_network_game_message(_message_type_client_broadcast_game_search, &search, sizeof(search));
+					message_packet.port = NETWORK_CLIENT_PORT;
+					message_packet.version = NETWORK_GAME_MESSAGE_VERSION;
+					message_packet.client_nonce = client->nonce;
+					message = create_network_game_message(_message_type_client_broadcast_game_search, &message_packet, sizeof(message_packet));
 
 					if (message)
 					{
@@ -1350,7 +1334,7 @@ static bool network_game_client_idle_searching(network_game_client *client)
 						transport_get_broadcast_address(&broadcast_address, NETWORK_SERVER_PORT);
 						network_game_client_channel_send_unreliable(client, message, &broadcast_address);
 						network_event("sent out a broadcast game search packet");
-						client->last_broadcast_search_time = system_time;
+						client->last_broadcast_search_time = now;
 					}
 					else
 					{
@@ -1359,19 +1343,19 @@ static bool network_game_client_idle_searching(network_game_client *client)
 				}
 
 				if (client->pinging == true &&
-					system_time - client->last_ping_time > NETWORK_GAME_CLIENT_GAME_PING_INTERVAL_MILLISECONDS)
+					now - client->last_ping_time > NETWORK_GAME_CLIENT_GAME_PING_INTERVAL_MILLISECONDS)
 				{
-					message_client_ping ping;
+					message_client_ping ping_packet;
 					message_header *message;
 
-					ping.timestamp = system_time;
-					ping.port = NETWORK_CLIENT_PORT;
-					message = create_network_game_message(_message_type_client_ping, &ping, sizeof(ping));
+					ping_packet.timestamp = now;
+					ping_packet.port = NETWORK_CLIENT_PORT;
+					message = create_network_game_message(_message_type_client_ping, &ping_packet, sizeof(ping_packet));
 
 					if (message)
 					{
 						network_game_client_channel_send_unreliable(client, message, &client->ping_address);
-						client->last_ping_time = system_time;
+						client->last_ping_time = now;
 					}
 					else
 					{
@@ -1395,13 +1379,13 @@ static bool network_game_client_idle_joining(network_game_client *client)
 	{
 		if (!TEST_FLAG(client->flags, _network_game_client_sent_join_request_to_server_bit))
 		{
-			message_client_join_game_request request;
+			message_client_join_game_request message_packet;
 			message_header *message;
 
-			csmemset(&request, 0, sizeof(request));
-			network_get_machine_name(request.machine_name, MAXIMUM_NETWORK_GAME_MACHINE_NAME_LENGTH);
-			csmemcpy(request.join_token, client->join_parameters.join_token, sizeof(request.join_token));
-			message = create_network_game_message(_message_type_client_join_game_request, &request, sizeof(request));
+			csmemset(&message_packet, 0, sizeof(message_packet));
+			network_get_machine_name(message_packet.machine_name, MAXIMUM_NETWORK_GAME_MACHINE_NAME_LENGTH);
+			csmemcpy(message_packet.join_token, client->join_parameters.join_token, sizeof(message_packet.join_token));
+			message = create_network_game_message(_message_type_client_join_game_request, &message_packet, sizeof(message_packet));
 
 			if (message)
 			{
@@ -1444,8 +1428,10 @@ static bool network_game_client_idle_pregame(network_game_client *client)
 
 	if (!success)
 	{
+		goto exit;
 	}
-	else if (!network_game_client_channel_connected(client))
+
+	if (!network_game_client_channel_connected(client))
 	{
 		network_event("connection timed out in network_game_client_idle_pregame()");
 		success = false;
@@ -1470,6 +1456,7 @@ static bool network_game_client_idle_pregame(network_game_client *client)
 		}
 	}
 
+exit:
 	if (client->error)
 	{
 	}
@@ -1485,9 +1472,9 @@ static bool network_game_client_idle_pregame(network_game_client *client)
 static void network_game_client_update_precache_status(network_game_client *client)
 {
 	long current_time = system_milliseconds();
-	long time_of_next_check = client->last_precache_time + NETWORK_GAME_CLIENT_PRECACHE_STATUS_INTERVAL_MILLISECONDS;
+	long time_to_send_next_precache_update = client->last_precache_time + NETWORK_GAME_CLIENT_PRECACHE_STATUS_INTERVAL_MILLISECONDS;
 
-	if (current_time > time_of_next_check)
+	if (current_time > time_to_send_next_precache_update)
 	{
 		client->last_precache_time = current_time;
 
@@ -1505,11 +1492,11 @@ static void network_game_client_update_precache_status(network_game_client *clie
 
 			if (!precaching)
 			{
-				message_client_map_is_precached_pregame precached_message = { 0 };
+				message_client_map_is_precached_pregame precache_status = { 0 };
 				message_header *message;
 
-				strncpy(precached_message.map_name, client->game.map_name, sizeof(precached_message.map_name));
-				message = create_network_game_message(_message_type_client_map_is_precached_pregame, &precached_message, sizeof(precached_message));
+				strncpy(precache_status.map_name, client->game.map_name, sizeof(precache_status.map_name));
+				message = create_network_game_message(_message_type_client_map_is_precached_pregame, &precache_status, sizeof(precache_status));
 
 				if (message)
 				{
@@ -1531,14 +1518,14 @@ static bool network_game_client_idle_ingame(network_game_client *client)
 	}
 	else if (!network_game_is_splitscreen_local())
 	{
-		bool connection_going_stale = network_game_client_channel_going_stale(client);
+		bool connection_stale = network_game_client_channel_going_stale(client);
 
 		if (!transport_network_available())
 		{
 			network_event("network connection went down (idle in game)!");
 			success = false;
 		}
-		else if (connection_going_stale && !client->connection_going_stale)
+		else if (connection_stale && !client->connection_going_stale)
 		{
 			char controller_index;
 
@@ -1551,7 +1538,7 @@ static bool network_game_client_idle_ingame(network_game_client *client)
 			network_event("network client connection has been silent for a dangerously long amount of time");
 		}
 
-		client->connection_going_stale = connection_going_stale;
+		client->connection_going_stale = connection_stale;
 	}
 
 	if (success == true)
@@ -1590,8 +1577,10 @@ static bool network_game_client_idle_postgame(network_game_client *client)
 
 	if (!success)
 	{
+		goto exit;
 	}
-	else if (!network_game_client_channel_idle(client, _network_game_client_timeout_game))
+
+	if (!network_game_client_channel_idle(client, _network_game_client_timeout_game))
 	{
 		network_event("connection timed out in network_game_client_idle_postgame()");
 		success = false;
@@ -1606,6 +1595,7 @@ static bool network_game_client_idle_postgame(network_game_client *client)
 		}
 	}
 
+exit:
 	if (!success || !network_game_client_channel_connected(client))
 	{
 		success = false;
@@ -1637,19 +1627,19 @@ static bool network_game_client_process_incoming_messages(network_game_client *c
 
 static bool check_networking_and_generate_error(void)
 {
-	bool network_available = true;
+	bool success = true;
 
 	if (!network_game_is_splitscreen_local())
 	{
-		network_available = transport_network_available();
+		success = transport_network_available();
 
-		if (!network_available)
+		if (!success)
 		{
 			error(_error_silent, "network connection went down!");
 		}
 	}
 
-	return network_available;
+	return success;
 }
 
 static bool network_game_client_channel_create(network_game_client *client)

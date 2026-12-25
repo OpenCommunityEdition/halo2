@@ -577,16 +577,16 @@ void matrix4x3_inverse_transform_points(real_matrix4x3 const *matrix, long point
 void matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result)
 {
 #ifdef _XBOX
-	real const *pa = a->n[0];
-	real const *pb = b->n[0];
-	real *presult = result->n[0];
-	real const *pa_scale = &a->scale;
+	real const *An = a->n[0];
+	real const *Bn = b->n[0];
+	real *Rn = result->n[0];
+	real const *Ascl = &a->scale;
 
 	__asm
 	{
-		mov ecx, pa
-		mov edx, pb
-		mov eax, presult
+		mov ecx, An
+		mov edx, Bn
+		mov eax, Rn
 
 		movss xmm2, [ecx + 0x20]
 		movhps xmm2, [ecx + 0x18]
@@ -649,7 +649,7 @@ void matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_m
 		addps xmm3, xmm4
 		movhps xmm6, [ecx + 0x28]
 		addps xmm3, xmm5
-		mov ecx, pa_scale
+		mov ecx, Ascl
 		movss xmm5, [ecx]
 		shufps xmm5, xmm5, 0x0
 		mulps xmm3, xmm5

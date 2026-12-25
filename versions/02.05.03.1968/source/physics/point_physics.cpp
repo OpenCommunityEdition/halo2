@@ -45,7 +45,7 @@ enum
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-static bool point_physics_postprocess(long tag_index, point_physics_definition *definition, bool for_editor);
+static bool point_physics_postprocess(long tag_index, point_physics_definition *definition, bool for_editing);
 #endif
 static void render_debug_point_physics(point_physics_definition const *definition, real_point3d const *position, real radius);
 
@@ -80,9 +80,9 @@ void point_physics_dispose_from_old_map(void)
 static bool point_physics_postprocess(
 	long tag_index,
 	point_physics_definition *definition,
-	bool for_editor)
+	bool for_editing)
 {
-	if (!for_editor)
+	if (!for_editing)
 	{
 		definition->air_friction *= SQUARE_CENTIMETERS_PER_SQUARE_METER;
 		definition->water_friction *= SQUARE_CENTIMETERS_PER_SQUARE_METER;

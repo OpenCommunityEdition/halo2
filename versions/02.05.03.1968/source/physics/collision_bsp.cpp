@@ -647,10 +647,10 @@ static void collision_surface_test_sphere(test_sphere_data *data, long surface_i
 
 			do
 			{
-				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, collision_edge);
+				small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, small_collision_edge);
 				bool edge_reversed = edge->surface_indices[1] == surface_index;
 				long vertex_index = edge->vertex_indices[edge_reversed];
-				real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, vertex_index, collision_vertex)->point;
+				real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, vertex_index, small_collision_vertex)->point;
 
 				if (point_in_sphere(point, data->center, data->radius))
 				{

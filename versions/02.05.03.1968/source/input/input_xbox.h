@@ -31,6 +31,7 @@ bool input_get_key(key_stroke *key);
 mouse_state const *input_get_mouse_state(void);
 void input_suppress(void);
 void input_feedback_suppress(bool suppress);
+byte input_key_ticks_down(short key_code);
 byte input_mouse_button_ticks_down(short button_index);
 bool input_has_gamepad(short gamepad_index);
 gamepad_state const *input_get_gamepad_state(short gamepad_index);
@@ -64,15 +65,9 @@ inline short fix_dead_zone(short value, short dead_range)
 	return result;
 }
 
-inline void update_button(byte *frames, word *msec, bool down, long elapsed_msec)
+inline void update_ticks(byte *ticks, bool down)
 {
-	*frames = down ? MIN(*frames + 1, UNSIGNED_CHAR_MAX) : 0;
-	*msec = down ? MIN(*msec + elapsed_msec, UNSIGNED_SHORT_MAX) : 0;
+	*ticks = down ? MIN(*ticks + 1, UNSIGNED_CHAR_MAX) : 0;
 }
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-unsigned char input_key_ticks_down(short);
-void update_ticks(unsigned char *ticks, bool down);
 
 #endif // __INPUT_XBOX_H__

@@ -419,7 +419,7 @@ _nav_point_data = 0x00F9617C hud_nav_points.obj size:0x4
 ?time_of_first_device_insertion@?1??input_abstraction_update_device_changes@@YAXK@Z@4KA = 0x00B28944 input_abstraction.obj size:0x4
 
 # input_xbox.obj
-_input_globals = 0x008800C7 input_xbox.obj size:0x2CD
+_input_globals = 0x008800C8 input_xbox.obj size:0x2CC
 
 # looping_sound_manager.obj
 ?g_looping_sound_data@@3PAUs_data_array@@A = 0x00AA6178 looping_sound_manager.obj size:0x4
@@ -2564,3 +2564,12 @@ _hs_type_inspectors = 0x007FCE80 hs_runtime.obj size:0xDC
 ?parameter_types@?1??hs_evaluate_inequality@@YAXFJ_N@Z@4PAFA = 0x00F957F4 hs_runtime.obj size:0x4
 outside 0x007054EC hs_runtime.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
 outside 0x007E60CC hs_runtime.obj ?hs_type_names@@3PAPBDA +0xAC
+_raw_sticks = 0x008800A8 input_xbox.obj size:0x20
+?input_update_gamepads@@YAXXZ = 0x00037630 input_xbox.obj
+?update_threshold@@YAXPAE_NE@Z = 0x00037DF0 input_xbox.obj
+?input_update_gamepads_rumble@@YAXXZ = 0x00037E80 input_xbox.obj
+?input_update_keyboard@@YAXXZ = 0x00038070 input_xbox.obj
+?mount_memory_unit@@YAXW4e_memory_unit@@@Z = 0x00038580 input_xbox.obj
+?unmount_memory_unit@@YAXW4e_memory_unit@@@Z = 0x00038760 input_xbox.obj
+outside 0x0087FB62 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x42
+outside 0x0087FB64 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x44

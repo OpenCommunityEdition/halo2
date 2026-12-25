@@ -219,7 +219,6 @@ struct mouse_state
 	long dy;
 	long dw;
 	byte button_frames[NUMBER_OF_MOUSE_BUTTONS];
-	word button_msec[NUMBER_OF_MOUSE_BUTTONS];
 };
 
 struct gamepad_state
@@ -227,7 +226,6 @@ struct gamepad_state
 	byte analog_buttons[NUMBER_OF_GAMEPAD_ANALOG_BUTTONS];
 	byte analog_button_thresholds[NUMBER_OF_GAMEPAD_ANALOG_BUTTONS];
 	byte button_frames[NUMBER_OF_GAMEPAD_BUTTONS];
-	word button_msec[NUMBER_OF_GAMEPAD_BUTTONS];
 	point2d sticks[NUMBER_OF_GAMEPAD_STICKS];
 };
 

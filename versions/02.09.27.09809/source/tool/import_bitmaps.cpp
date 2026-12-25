@@ -7,6 +7,7 @@
 #include "cache/cache_files.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/debug_memory.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
@@ -18,6 +19,8 @@
 #include <string.h>
 
 /* ---------- constants */
+
+#define THIS_FILE ".\\import_bitmaps.cpp"
 
 enum
 {
@@ -32,6 +35,7 @@ static bool import_tif_with_format(s_file_reference *file, void *user_data);
 static bool import_tif_on_change(s_file_reference *file, void *user_data);
 static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn_if_read_only, short type);
 static bool tif_newer_than_bitmap(s_file_reference const *file);
+static char *bitmap_tag_name_from_file(s_file_reference const *file, char *tag_name, unsigned long tag_name_size);
 static void copy_sequence_names(long destination_index, long source_index);
 
 /* ---------- globals */
@@ -65,7 +69,7 @@ void import_bitmaps(char **arguments)
 
 	if (tool_build_paths(arguments[0], NULL, &directory, tag_directory_name, NULL))
 	{
-		use_import_definitions(import_bitmaps_definitions, NUMBEROF(import_bitmaps_definitions), &directory, NULL);
+		use_import_definitions(import_bitmaps_definitions, NUMBEROF(import_bitmaps_definitions), &directory, NULL, false);
 	}
 }
 
@@ -97,7 +101,7 @@ void import_bitmaps_with_type(char **arguments)
 
 	if (tool_build_paths(arguments[0], NULL, &directory, tag_directory_name, NULL))
 	{
-		use_import_definitions(import_bitmaps_with_type_definitions, NUMBEROF(import_bitmaps_with_type_definitions), &directory, &type);
+		use_import_definitions(import_bitmaps_with_type_definitions, NUMBEROF(import_bitmaps_with_type_definitions), &directory, &type, false);
 	}
 }
 
@@ -115,6 +119,15 @@ void import_bitmaps_debug(char **arguments)
 	import_bitmaps(arguments);
 }
 
+static char *bitmap_tag_name_from_file(s_file_reference const *file, char *tag_name, unsigned long tag_name_size)
+{
+	char data_name[k_maximum_filename_length];
+
+	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
+
+	return csnzprintf(tag_name, tag_name_size, "%s", strchr(data_name, '\\') + 1);
+}
+
 static bool tif_newer_than_bitmap(s_file_reference const *file)
 {
 	bool newer = true;
@@ -124,7 +137,7 @@ static bool tif_newer_than_bitmap(s_file_reference const *file)
 	s_file_reference tag_file;
 
 	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
-	sprintf(tag_name, "%s", strchr(data_name, '\\') + 1);
+	csnzprintf(tag_name, sizeof(tag_name), "%s", strchr(data_name, '\\') + 1);
 	tag_file_get_path(BITMAP_GROUP_TAG, tag_name, tag_path);
 	file_reference_create_from_path(&tag_file, tag_path, false);
 
@@ -154,14 +167,14 @@ static void copy_sequence_names(long destination_index, long source_index)
 		{
 			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(&source_group->sequences, sequence_index, bitmap_group_sequence);
 
-			strncpy(destination_sequence->name, source_sequence->name, sizeof(destination_sequence->name) - 1);
-			destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
+			csstrnzcpy(destination_sequence->name, source_sequence->name, sizeof(destination_sequence->name));
 		}
 		else
 		{
-			sprintf(destination_sequence->name, "import #%d", sequence_index);
-			destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
+			csnzprintf(destination_sequence->name, sizeof(destination_sequence->name), "import #%d", sequence_index);
 		}
+
+		destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
 	}
 }
 
@@ -171,7 +184,7 @@ static bool bitmap_group_from_data_file(s_file_reference const *data_file, s_fil
 	char tag_name[k_maximum_filename_length];
 
 	file_reference_get_name(data_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
-	sprintf(tag_name, "%s", strchr(data_name, '\\') + 1);
+	csnzprintf(tag_name, sizeof(tag_name), "%s", strchr(data_name, '\\') + 1);
 	tag_file_get_file_reference(tag_file, BITMAP_GROUP_TAG, tag_name);
 
 	return file_exists(tag_file);
@@ -182,6 +195,16 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 	bool success = false;
 	bitmap_data *plate;
 	char const *tiff_error;
+	char tag_name[k_maximum_filename_length];
+
+	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_extension_bit) | FLAG(_name_filename_bit), tag_name);
+
+	if (strstr(tag_name, "--.tif"))
+	{
+		printf("skipping...\n");
+
+		return true;
+	}
 
 	switch (type)
 	{
@@ -202,15 +225,12 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 	if (!tiff_error)
 	{
 		char name[k_maximum_filename_length];
-		char data_name[k_maximum_filename_length];
-		char tag_name[k_maximum_filename_length];
-		bitmap_group *group;
 		long old_group_index;
 		long group_index;
+		bitmap_group *group;
 
 		file_reference_get_name(file, FLAG(_name_filename_bit), name);
-		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
-		sprintf(tag_name, "%s", strchr(data_name, '\\') + 1);
+		bitmap_tag_name_from_file(file, tag_name, sizeof(tag_name));
 		old_group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 		if (old_group_index == NONE)
@@ -224,6 +244,21 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 			if (type == _bitmap_group_type_interface_bitmaps)
 			{
 				group->format = 4;
+			}
+			else
+			{
+				long height = plate->height;
+
+				while (height & (height - 1))
+				{
+					height++;
+				}
+
+				if (height > plate->height)
+				{
+					plate->height = (short)height;
+					plate->base_address = debug_realloc(plate->base_address, sizeof(pixel32) * plate->height * plate->width, 0, THIS_FILE, 320, NULL, NULL, NULL);
+				}
 			}
 		}
 		else
@@ -241,13 +276,21 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 
 			if (bitmaps_extract_from_plate(plate, group, write_debug_plate ? name : NULL))
 			{
-				if (old_group_index != NONE)
+				if (group->bitmaps.count > 0)
 				{
-					copy_sequence_names(group_index, old_group_index);
-				}
+					if (old_group_index != NONE)
+					{
+						copy_sequence_names(group_index, old_group_index);
+					}
 
-				tag_save(group_index);
-				success = true;
+					tag_save(group_index);
+					success = true;
+				}
+				else
+				{
+					tag_save(group_index);
+					error(_error_silent, "### ERROR no bitmaps imported for group '%s'", tag_get_name(group_index));
+				}
 			}
 
 			tag_unload(group_index);

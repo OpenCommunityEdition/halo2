@@ -63,11 +63,14 @@ static const DWORD g_value_box_styles[k_value_box_type_count] =
 	CBS_DROPDOWN
 };
 
-/* ---------- prototypes */
-
-long control_id_to_parameter_type(int control_id);
-
 /* ---------- code */
+
+inline long control_id_to_parameter_type(int control_id)
+{
+	long parameter = std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) - g_parameter_control_ids;
+
+	return IN_RANGE(parameter, 0, k_function_parameter_count - 1) ? parameter : NONE;
+}
 
 inline COLORREF pixel32_to_colorref(pixel32 color)
 {
@@ -1444,11 +1447,4 @@ void c_function_dialog::OnMouseMove(UINT flags, CPoint point)
 {
 	CDialog::OnMouseMove(flags, point);
 	process_task_command(&c_function_editor_task::on_mouse_move, point);
-}
-
-long control_id_to_parameter_type(int control_id)
-{
-	long parameter = std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) - g_parameter_control_ids;
-
-	return IN_RANGE(parameter, 0, k_function_parameter_count - 1) ? parameter : NONE;
 }

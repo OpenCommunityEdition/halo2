@@ -1875,3 +1875,13 @@ _game_time_statistics = 0x00AEE464 game_time.obj size:0x1C
 ?runtime_state_get_core_file@@YAXPBDPAUfile_reference@@@Z = 0x00055A10 runtime_state.obj
 # sort.obj
 ?shortsort_elements@@YAXPAD0I_NP6A_NPBX22@Z2@Z = 0x0011E130 sort.obj
+# threads_windows.obj
+?take_internal_mutex@@YAEXZ = 0x00058230 threads_windows.obj
+?release_mutex_handle@@YAEPAX@Z = 0x000582B0 threads_windows.obj
+?thread_entry_point@@YGIPAX@Z = 0x000582D0 threads_windows.obj
+?thread_reference_valid@@YAEPAUthread@@@Z = 0x000583D0 threads_windows.obj
+?mutex_reference_valid@@YAEPAUmutex@@@Z = 0x00058420 threads_windows.obj
+_mutexes = 0x00887F68 threads_windows.obj size:0x900
+_threads = 0x00888868 threads_windows.obj size:0x140
+_internal_mutex = 0x008889A8 threads_windows.obj size:0x4
+_inside_critical_section = 0x008889AC threads_windows.obj size:0x1

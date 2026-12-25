@@ -1,5 +1,10 @@
 /* ---------- headers */
 
+/* process.h only declares the functions for threads for the multithreaded run-time library. */
+#ifndef _MT
+#define _MT
+#endif
+
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/threads.h"
@@ -141,7 +146,7 @@ thread *create_thread(long (*function)(void *), void *function_input, unsigned l
 
 unsigned char thread_has_exited(thread *thread, long *result_reference)
 {
-	unsigned char result = FALSE;
+	unsigned char exited = FALSE;
 	unsigned long exit_code;
 
 	match_assert(THIS_FILE, 179, thread_reference_valid(thread));
@@ -151,7 +156,7 @@ unsigned char thread_has_exited(thread *thread, long *result_reference)
 		switch (exit_code)
 		{
 		case 0:
-			result = TRUE;
+			exited = TRUE;
 			break;
 		}
 	}
@@ -160,12 +165,12 @@ unsigned char thread_has_exited(thread *thread, long *result_reference)
 		match_assert(THIS_FILE, 193, !"GetExitCodeThread()");
 	}
 
-	if (result && result_reference)
+	if (exited && result_reference)
 	{
 		*result_reference = thread->result;
 	}
 
-	return result;
+	return exited;
 }
 
 void dispose_thread(thread *thread)
@@ -229,11 +234,11 @@ mutex *create_mutex(void)
 unsigned char take_mutex(mutex *mutex, unsigned char block)
 {
 	unsigned char success = FALSE;
-	unsigned long timeout = block ? INFINITE : 1;
+	unsigned long milliseconds_to_wait = block ? INFINITE : 1;
 
 	match_assert(THIS_FILE, 299, mutex_reference_valid(mutex));
 
-	switch (WaitForSingleObject(mutex->handle, timeout))
+	switch (WaitForSingleObject(mutex->handle, milliseconds_to_wait))
 	{
 	case WAIT_OBJECT_0:
 	case WAIT_ABANDONED:

@@ -6,9 +6,10 @@
 
 enum
 {
-	_thread_attribute_flag_unused = 0,
+	_thread_attribute_flag_default = 0,
 	_thread_attribute_flag_priority_low,
-	_thread_attribute_flag_priority_high
+	_thread_attribute_flag_priority_high,
+	NUMBER_OF_THREAD_ATTRIBUTE_FLAGS
 };
 
 /* ---------- types */

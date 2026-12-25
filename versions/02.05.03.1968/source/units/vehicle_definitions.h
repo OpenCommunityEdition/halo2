@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "objects/objects.h"
 #include "physics/physics_variables.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -11,6 +12,7 @@
 
 /* ---------- constants */
 
+/* _vehicle_definition.flags */
 enum e_vehicle_definition_flags
 {
 	_vehicle_speed_wakes_physics_bit = 0,
@@ -45,37 +47,86 @@ enum e_vehicle_type
 	_vehicle_mask_flying = FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter)
 };
 
+/* _vehicle_definition.control */
+enum
+{
+	_vehicle_control_classic = 0,
+	_vehicle_control_direct_turn,
+	_vehicle_control_tank,
+	k_vehicle_control_count
+};
+
+/* _vehicle_definition.function_modes */
+enum
+{
+	_vehicle_function_none = 0,
+	_vehicle_function_speed_absolute,
+	_vehicle_function_speed_forward,
+	_vehicle_function_speed_backward,
+	_vehicle_function_slide_absolute,
+	_vehicle_function_slide_left,
+	_vehicle_function_slide_right,
+	_vehicle_function_speed_slide_maximum,
+	_vehicle_function_turn_absolute,
+	_vehicle_function_turn_left,
+	_vehicle_function_turn_right,
+	_vehicle_function_crouch,
+	_vehicle_function_jump,
+	_vehicle_function_unused,
+	_vehicle_function_velocity_air,
+	_vehicle_function_velocity_water,
+	_vehicle_function_velocity_ground,
+	_vehicle_function_velocity_forward,
+	_vehicle_function_velocity_left,
+	_vehicle_function_velocity_up,
+	_vehicle_function_left_tread_position,
+	_vehicle_function_right_tread_position,
+	_vehicle_function_left_tread_velocity,
+	_vehicle_function_right_tread_velocity,
+	_vehicle_function_front_left_tire_position,
+	_vehicle_function_front_right_tire_position,
+	_vehicle_function_back_left_tire_position,
+	_vehicle_function_back_right_tire_position,
+	_vehicle_function_front_left_tire_velocity,
+	_vehicle_function_front_right_tire_velocity,
+	_vehicle_function_back_left_tire_velocity,
+	_vehicle_function_back_right_tire_velocity,
+	_vehicle_function_wingtip_contrail,
+	_vehicle_function_hover,
+	_vehicle_function_thrust,
+	_vehicle_function_engine_hack,
+	_vehicle_function_wingtip_contrail_new,
+	NUMBER_OF_VEHICLE_FUNCTION_MODES
+};
+
 /* ---------- types */
 
 /* What follows the unit in the definition of a vehicle. */
 struct _vehicle_definition
 {
 	unsigned long flags;
-	short type;
+	short type;                                      /* e_vehicle_type */
 	short control;
 	physics_variable_speed speed;
 	physics_variable_position turn;                  /* degrees */
 	real wheel_circumference;
 	real turn_rate;                                  /* degrees per second */
 	real blur_speed;
-	short specific_type;
-	short pad;
-	string_id flip_message;
+	short function_modes[NUMBER_OF_INCOMING_OBJECT_FUNCTIONS];
 	real turn_scale;
 	real speed_turn_penalty_power;
 	real speed_turn_penalty;
 	physics_variable_speed slide;
 	real flipping_angular_velocity_min;
 	real flipping_angular_velocity_max;
-	short vehicle_size;
-	short pad1;
+	real unknown58;
 	real unknown5C;
 	real ai_acceleration_scale;
 	real ai_turning_radius;
 	real ai_inner_turning_radius;
 	real ai_ideal_turning_radius;
-	real unknown70;
-	real overdampen_cusp_angle;
+	real fixed_gun_yaw;
+	real fixed_gun_pitch;
 	real ai_decel_distance;
 	real ai_max_steering_trigger_angle;              /* degrees */
 	real ai_oversteer_scale;

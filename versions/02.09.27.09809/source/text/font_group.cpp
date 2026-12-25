@@ -89,7 +89,9 @@ struct font_load_task
 /* ---------- prototypes */
 
 static char *get_font_table_name(char *name, long size);
+#ifndef TAG_BUILD
 static bool cache_files_copy_fonts(void);
+#endif // TAG_BUILD
 static e_language get_font_table_language(void);
 static void get_dvd_font_directory(s_file_reference *file_reference);
 static void get_hard_drive_font_directory(s_file_reference *file_reference);
@@ -115,6 +117,14 @@ static bool g_fonts_initialized;
 
 /* ---------- code */
 
+#ifdef TAG_BUILD
+/* the tag programs read the fonts where they are */
+inline bool cache_files_copy_fonts(void)
+{
+	return true;
+}
+#endif // TAG_BUILD
+
 void font_initialize_emergancy(void)
 {
 	font_cache_flush();
@@ -127,10 +137,8 @@ void font_initialize_emergancy(void)
 
 void font_initialize(void)
 {
-#ifndef TAG_BUILD
 	bool success = true;
 
-#endif // TAG_BUILD
 	for (long font = 0; font < NUMBEROF(g_font_indices); font++)
 	{
 		g_font_indices[font] = _font_index_fallback;
@@ -140,14 +148,12 @@ void font_initialize(void)
 	{
 		csmemset(font_header_globals, 0, sizeof(font_header_globals));
 
-#ifndef TAG_BUILD
 		success = cache_files_copy_fonts();
 		if (!success)
 		{
 			damaged_media_halt_and_display_error();
 		}
 
-#endif // TAG_BUILD
 		c_static_string<256> font_table_path;
 		char font_table_name[256];
 		char buffer[k_maximum_font_table_size];
@@ -264,6 +270,7 @@ static char *get_font_table_name(char *name, long size)
 	return name;
 }
 
+#ifndef TAG_BUILD
 static bool cache_files_copy_fonts(void)
 {
 	bool success = true;
@@ -399,6 +406,7 @@ cleanup:
 
 	return success;
 }
+#endif // TAG_BUILD
 
 static e_language get_font_table_language(void)
 {

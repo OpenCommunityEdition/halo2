@@ -1281,11 +1281,11 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 	if (dimension > 1)
 	{
 		long child_dimension = dimension >> 1;
-		c_decorator_cell_collection &parent = get_decorator_collection(collection_index);
+		c_decorator_cell_collection *collection = &get_decorator_collection(collection_index);
 
 		for (unsigned long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
 		{
-			short child_collection_index = parent.m_child_indices[child_index];
+			short child_collection_index = collection->m_child_indices[child_index];
 
 			if (child_collection_index != NONE)
 			{
@@ -1299,64 +1299,73 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 					child_y,
 					child_z,
 					child_dimension);
+				collection = &get_decorator_collection(collection_index);
 			}
 		}
 	}
 	else
 	{
+		c_decorator_cell_collection *collection = &get_decorator_collection(collection_index);
 		scenario *scenario = global_scenario_get();
 
-		for (long group_index = 0; group_index < get_decorator_collection(collection_index).m_decorator_group_count; group_index++)
+		for (long group_index = 0; group_index < collection->m_decorator_group_count; group_index++)
 		{
-			long absolute_group_index = get_decorator_collection(collection_index).m_first_group_index + group_index;
-			s_decorator_group *group = &get_decorator_group(absolute_group_index);
+			s_decorator_group *group = &get_decorator_group(collection->m_first_group_index + group_index);
 			c_decorator_cache_block *cache_block = &get_decorator_cache_block(group->cache_block_index);
-			c_decorator_set_definition const *decorator_set = decorator_set_get_from_palette(scenario, group->decorator_set_index);
 
-			if (decorator_set != NULL)
+			if (group->decorator_set_index >= 0 && group->decorator_set_index < scenario->decorator_palette.count)
 			{
-				for (long placement_index = group->placement_count - 1; placement_index >= 0; placement_index--)
+				tag_reference *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group->decorator_set_index, tag_reference);
+
+				if (palette_entry->index != NONE)
 				{
-					long absolute_placement_index = group->first_placement_index + placement_index;
+					c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(palette_entry->index);
 
-					if (absolute_placement_index >= 0 && absolute_placement_index < cache_block->get_placement_count())
+					for (long placement_index = group->placement_count - 1; placement_index >= 0; placement_index--)
 					{
-						s_decorator_placement const &placement = cache_block->get_placement(absolute_placement_index);
-						bool delete_placement = true;
+						long absolute_placement_index = group->first_placement_index + placement_index;
 
-						if (placement_has_permutation(decorator_set, placement))
+						if (absolute_placement_index >= 0 && absolute_placement_index < cache_block->get_placement_count())
 						{
-							delete_placement = false;
+							s_decorator_placement placement = cache_block->get_placement(absolute_placement_index);
+							bool delete_placement = false;
 
-							for (long other_index = 0; other_index < placement_index; other_index++)
+							if (placement_has_permutation(decorator_set, placement))
 							{
-								s_decorator_placement const &other = cache_block->get_placement(group->first_placement_index + other_index);
-
-								if (other.x == placement.x &&
-									other.y == placement.y &&
-									other.z == placement.z &&
-									other.class_index == placement.class_index)
+								for (long other_index = 0; other_index < placement_index; other_index++)
 								{
-									delete_placement = true;
-									break;
+									s_decorator_placement other = cache_block->get_placement(group->first_placement_index + other_index);
+
+									if (other.x == placement.x &&
+										other.y == placement.y &&
+										other.z == placement.z &&
+										other.class_index == placement.class_index)
+									{
+										delete_placement = true;
+										break;
+									}
 								}
 							}
-						}
+							else
+							{
+								delete_placement = true;
+							}
 
-						if (delete_placement)
-						{
-							s_decorator_placement_reference reference;
+							if (delete_placement)
+							{
+								s_decorator_placement_reference reference;
 
-							cache_block->delete_placement(group->first_placement_index + placement_index);
+								cache_block->delete_placement(group->first_placement_index + placement_index);
 
-							absolute_group_index = get_decorator_collection(collection_index).m_first_group_index + group_index;
-							group = &get_decorator_group(absolute_group_index);
-							cache_block = &get_decorator_cache_block(group->cache_block_index);
+								collection = &get_decorator_collection(collection_index);
+								group = &get_decorator_group(collection->m_first_group_index + group_index);
+								cache_block = &get_decorator_cache_block(group->cache_block_index);
 
-							reference.cache_block_index = group->cache_block_index;
-							reference.group_index = absolute_group_index;
-							reference.placement_index = group->first_placement_index + placement_index;
-							placement_was_deleted(reference);
+								reference.cache_block_index = group->cache_block_index;
+								reference.group_index = collection->m_first_group_index + group_index;
+								reference.placement_index = group->first_placement_index + placement_index;
+								placement_was_deleted(reference);
+							}
 						}
 					}
 				}
@@ -2411,7 +2420,8 @@ void c_decorator_placement_definition::add_placements_in_bounds_helper(
 	{
 		if (source_collection.m_decorator_group_count > 0)
 		{
-			c_decorator_cell_collection &collection = get_decorator_collection(get_cell(cell_x, cell_y, cell_z));
+			long cell_index = get_cell(cell_x, cell_y, cell_z);
+			c_decorator_cell_collection &collection = get_decorator_collection(cell_index);
 
 			collection.reset();
 			collection.m_first_group_index = m_groups.count;
@@ -2431,18 +2441,18 @@ void c_decorator_placement_definition::add_placements_in_bounds_helper(
 
 						if (absolute_placement_index >= 0 && absolute_placement_index < cache_block.get_placement_count())
 						{
-							collection.add_placement(cache_block.get_placement(absolute_placement_index), *this, group.decorator_set_index);
+							s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
+
+							collection.add_placement(placement, *this, group.decorator_set_index);
 						}
 					}
 				}
 			}
 		}
 
-		for (long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
+		for (long child_index = 0; child_index < NUMBEROF(source_collection.m_child_indices); child_index++)
 		{
-			short child_collection_index = source_collection.m_child_indices[child_index];
-
-			if (child_collection_index != NONE)
+			if (source_collection.m_child_indices[child_index] != NONE)
 			{
 				long child_x = TEST_FLAG(child_index, 2) ? cell_x + child_dimension : cell_x;
 				long child_y = TEST_FLAG(child_index, 1) ? cell_y + child_dimension : cell_y;
@@ -2451,7 +2461,7 @@ void c_decorator_placement_definition::add_placements_in_bounds_helper(
 				add_placements_in_bounds_helper(
 					source,
 					bounds,
-					child_collection_index,
+					source_collection.m_child_indices[child_index],
 					child_x,
 					child_y,
 					child_z,
@@ -2534,11 +2544,11 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 	if (dimension > 1)
 	{
 		long child_dimension = dimension >> 1;
-		c_decorator_cell_collection &parent = get_decorator_collection(collection_index);
+		c_decorator_cell_collection *collection = &get_decorator_collection(collection_index);
 
 		for (unsigned long child_index = 0; child_index < k_children_per_decorator_cell; child_index++)
 		{
-			short child_collection_index = parent.m_child_indices[child_index];
+			short child_collection_index = collection->m_child_indices[child_index];
 
 			if (child_collection_index != NONE)
 			{
@@ -2553,130 +2563,147 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 					child_z,
 					child_dimension,
 					delete_unsupported);
+				collection = &get_decorator_collection(collection_index);
 			}
 		}
 	}
 	else
 	{
+		c_decorator_cell_collection *collection = &get_decorator_collection(collection_index);
 		scenario *scenario = global_scenario_get();
 
-		for (long group_index = 0; group_index < get_decorator_collection(collection_index).m_decorator_group_count; group_index++)
+		for (long group_index = 0; group_index < collection->m_decorator_group_count; group_index++)
 		{
-			s_decorator_group *group = &get_decorator_group(get_decorator_collection(collection_index).m_first_group_index + group_index);
+			s_decorator_group *group = &get_decorator_group(collection->m_first_group_index + group_index);
 			c_decorator_cache_block *cache_block = &get_decorator_cache_block(group->cache_block_index);
-			c_decorator_set_definition const *decorator_set = decorator_set_get_from_palette(scenario, group->decorator_set_index);
 
-			if (decorator_set == NULL)
+			if (group->decorator_set_index >= 0 && group->decorator_set_index < scenario->decorator_palette.count)
 			{
-				continue;
-			}
+				tag_reference *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group->decorator_set_index, tag_reference);
 
-			for (long placement_index = group->placement_count - 1; placement_index >= 0; placement_index--)
-			{
-				long absolute_placement_index = group->first_placement_index + placement_index;
-
-				if (absolute_placement_index < 0 || absolute_placement_index >= cache_block->get_placement_count())
+				if (palette_entry->index != NONE)
 				{
-					continue;
-				}
+					c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(palette_entry->index);
 
-				s_decorator_placement placement = cache_block->get_placement(absolute_placement_index);
-				bool delete_placement = true;
-
-				if (placement_has_permutation(decorator_set, placement))
-				{
-					c_decorator_permutation_definition const &permutation = decorator_set->get_class(placement.class_index).get_permutation(placement.permutation_index);
-					collision_result back_collision;
-					collision_result front_collision;
-					collision_result const *collision = NULL;
-					bool back_collision_valid;
-					real_vector3d up = decompress_up_vector(placement.compressed_up);
-					real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-					real_vector3d test_vector;
-					real_point3d test_point;
-
-					back_collision.location.cluster_index = NONE;
-					front_collision.location.cluster_index = NONE;
-					delete_placement = delete_unsupported;
-
-					snap_vector_to_axes(&up);
-					test_vector = permutation.only_on_ground() ? *global_up3d : up;
-
-					position.x += cell_x * k_decorator_block_size;
-					position.y += cell_y * k_decorator_block_size;
-					position.z += cell_z * k_decorator_block_size;
-
-					scale_vector3d(&test_vector, 0.3f, &test_vector);
-					point_from_line3d(&position, &test_vector, -0.15f, &test_point);
-					back_collision_valid = collision_test_vector(k_decorator_back_collision_flags, &test_point, &test_vector, NONE, NONE, &back_collision);
-					point_from_line3d(&position, &test_vector, 0.15f, &test_point);
-					negate_vector3d(&test_vector, &test_vector);
-
-					if (collision_test_vector(k_decorator_front_collision_flags, &test_point, &test_vector, NONE, NONE, &front_collision))
+					for (long placement_index = group->placement_count - 1; placement_index >= 0; placement_index--)
 					{
-						collision = !back_collision_valid || front_collision.t < back_collision.t ? &front_collision : &back_collision;
-					}
-					else if (back_collision_valid)
-					{
-						collision = &back_collision;
-					}
+						long absolute_placement_index = group->first_placement_index + placement_index;
 
-					if (collision != NULL)
-					{
-						long new_cell_x = real_to_long_floor(collision->point.x * k_decorator_block_inverse_size);
-						long new_cell_y = real_to_long_floor(collision->point.y * k_decorator_block_inverse_size);
-						long new_cell_z = real_to_long_floor(collision->point.z * k_decorator_block_inverse_size);
-						bool moved_to_other_cell = new_cell_x != cell_x || new_cell_y != cell_y || new_cell_z != cell_z;
-						long x = (long)((collision->point.x - new_cell_x * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
-						long y = (long)((collision->point.y - new_cell_y * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
-						long z = (long)((collision->point.z - new_cell_z * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_Z_STEPS);
-
-						delete_placement = moved_to_other_cell;
-						placement.compressed_up = compress_up_vector(collision->plane.n.i, collision->plane.n.j, collision->plane.n.k);
-
-						if (moved_to_other_cell)
+						if (absolute_placement_index >= 0 && absolute_placement_index < cache_block->get_placement_count())
 						{
-							placement.x = x;
-							placement.y = y;
-							placement.z = z;
-							add_placement(placement, new_cell_x, new_cell_y, new_cell_z, group->decorator_set_index);
+							s_decorator_placement placement = cache_block->get_placement(absolute_placement_index);
+							bool delete_placement = true;
 
-							/* the blocks may have moved */
-							group = &get_decorator_group(get_decorator_collection(collection_index).m_first_group_index + group_index);
-							cache_block = &get_decorator_cache_block(group->cache_block_index);
-						}
-						else
-						{
-							/* no change for rounding errors */
-							if (abs(x - (long)placement.x) > 1)
+							if (placement.class_index < decorator_set->get_class_count())
 							{
-								placement.x = x;
+								c_decorator_class_definition const &decorator_class = decorator_set->get_class(placement.class_index);
+
+								if (placement.permutation_index < decorator_class.get_permutation_count())
+								{
+									c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
+
+									delete_placement = delete_unsupported;
+
+									collision_result front_collision;
+									collision_result back_collision;
+									collision_result const *collision = NULL;
+									bool back_collision_valid;
+									real_vector3d up = decompress_up_vector(placement.compressed_up);
+									real_point3d position = decompress_position(placement.x, placement.y, placement.z);
+									real_vector3d test_vector;
+									real_point3d test_point;
+
+									snap_vector_to_axes(&up);
+									test_vector = permutation.only_on_ground() ? *global_up3d : up;
+
+									position.x += cell_x * k_decorator_block_size;
+									position.y += cell_y * k_decorator_block_size;
+									position.z += cell_z * k_decorator_block_size;
+
+									scale_vector3d(&test_vector, 0.3f, &test_vector);
+									point_from_line3d(&position, &test_vector, -0.15f, &test_point);
+									back_collision_valid = collision_test_vector(k_decorator_back_collision_flags, &test_point, &test_vector, NONE, NONE, &back_collision);
+									point_from_line3d(&position, &test_vector, 0.15f, &test_point);
+									negate_vector3d(&test_vector, &test_vector);
+
+									bool front_collision_valid = collision_test_vector(k_decorator_front_collision_flags, &test_point, &test_vector, NONE, NONE, &front_collision);
+
+									if (front_collision_valid && back_collision_valid)
+									{
+										collision = front_collision.t < back_collision.t ? &front_collision : &back_collision;
+									}
+									else if (front_collision_valid)
+									{
+										collision = &front_collision;
+									}
+									else if (back_collision_valid)
+									{
+										collision = &back_collision;
+									}
+
+									if (collision != NULL)
+									{
+										long new_cell_x = real_to_long_floor(collision->point.x * k_decorator_block_inverse_size);
+										long new_cell_y = real_to_long_floor(collision->point.y * k_decorator_block_inverse_size);
+										long new_cell_z = real_to_long_floor(collision->point.z * k_decorator_block_inverse_size);
+										delete_placement = new_cell_x != cell_x || new_cell_y != cell_y || new_cell_z != cell_z;
+										long x = (long)((collision->point.x - new_cell_x * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
+										long y = (long)((collision->point.y - new_cell_y * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
+										long z = (long)((collision->point.z - new_cell_z * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_Z_STEPS);
+
+										placement.compressed_up = compress_up_vector(collision->plane.n.i, collision->plane.n.j, collision->plane.n.k);
+
+										if (!delete_placement)
+										{
+											/* no change for rounding errors */
+											if (abs(x - (long)placement.x) > 1)
+											{
+												placement.x = x;
+											}
+											if (abs(y - (long)placement.y) > 1)
+											{
+												placement.y = y;
+											}
+											if (abs(z - (long)placement.z) > 1)
+											{
+												placement.z = z;
+											}
+											cache_block->set_placement(group->first_placement_index + placement_index, placement);
+										}
+										else
+										{
+											position = collision->point;
+											placement.x = (unsigned long)((position.x - new_cell_x * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
+											placement.y = (unsigned long)((position.y - new_cell_y * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
+											placement.z = (unsigned long)((position.z - new_cell_z * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_Z_STEPS);
+											add_placement(placement, new_cell_x, new_cell_y, new_cell_z, group->decorator_set_index);
+
+											/* the blocks may have moved */
+											collection = &get_decorator_collection(collection_index);
+											group = &get_decorator_group(collection->m_first_group_index + group_index);
+											cache_block = &get_decorator_cache_block(group->cache_block_index);
+										}
+									}
+								}
 							}
-							if (abs(y - (long)placement.y) > 1)
+
+							if (delete_placement)
 							{
-								placement.y = y;
+								s_decorator_placement_reference reference;
+
+								cache_block->delete_placement(group->first_placement_index + placement_index);
+
+								collection = &get_decorator_collection(collection_index);
+								group = &get_decorator_group(collection->m_first_group_index + group_index);
+								cache_block = &get_decorator_cache_block(group->cache_block_index);
+
+								reference.cache_block_index = group->cache_block_index;
+								reference.group_index = collection->m_first_group_index + group_index;
+								reference.placement_index = group->first_placement_index + placement_index;
+								placement_was_deleted(reference);
 							}
-							if (abs(z - (long)placement.z) > 1)
-							{
-								placement.z = z;
-							}
-							cache_block->set_placement(group->first_placement_index + placement_index, placement);
 						}
 					}
-				}
-
-				if (delete_placement)
-				{
-					s_decorator_placement_reference reference;
-
-					cache_block->delete_placement(group->first_placement_index + placement_index);
-
-					reference.group_index = get_decorator_collection(collection_index).m_first_group_index + group_index;
-					group = &get_decorator_group(reference.group_index);
-					cache_block = &get_decorator_cache_block(group->cache_block_index);
-					reference.cache_block_index = group->cache_block_index;
-					reference.placement_index = group->first_placement_index + placement_index;
-					placement_was_deleted(reference);
 				}
 			}
 		}

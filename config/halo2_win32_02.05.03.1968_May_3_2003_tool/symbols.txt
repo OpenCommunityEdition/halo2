@@ -8805,3 +8805,5 @@ _camera_track_block_fields = 0x007EE2C0 camera_track_definitions.obj size:0x40
 _camera_track_block_field_sets = 0x007EE300 camera_track_definitions.obj size:0x38
 _camera_track_block = 0x007EE338 camera_track_definitions.obj size:0x30
 ?global_camera_track_reference@@3Utag_reference_definition@@A = 0x007EE3C8 camera_track_definitions.obj size:0xC
+# cache_files_windows.obj
+_build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110

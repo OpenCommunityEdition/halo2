@@ -132,11 +132,18 @@ char *field_formatter::format(void)
 				csstrnzcpy(buffer, (char const *)data, buffer_size);
 				break;
 			case _field_string_id:
-			case _field_old_string_id:
 			{
 				char string[128];
 
 				string_id_get_string(*(string_id const *)data, string);
+				csstrnzcpy(buffer, string, buffer_size);
+				break;
+			}
+			case _field_old_string_id:
+			{
+				char string[128];
+
+				string_id_get_string(((c_old_string_id const *)data)->m_id, string);
 				csstrnzcpy(buffer, string, buffer_size);
 				break;
 			}
@@ -158,6 +165,17 @@ char *field_formatter::format(void)
 			case _field_rgb_color:
 			case _field_argb_color:
 				csnzprintf(buffer, buffer_size, "%d", *(long const *)data);
+				break;
+			case _field_angle:
+				scale = RADIANS_TO_DEGREES;
+			case _field_real:
+				csnzprintf(buffer, buffer_size, "%.6g", scale * *(real const *)data);
+				break;
+			case _field_real_bounds:
+				csnzprintf(buffer, buffer_size, "%.6g%c%.6g", tag_field_get_real(field, data, 0), separator, tag_field_get_real(field, data, 1));
+				break;
+			case _field_real_fraction:
+				csnzprintf(buffer, buffer_size, "%.6g", *(real const *)data);
 				break;
 			case _field_tag:
 				tag_to_string(*(unsigned long const *)data, buffer);
@@ -186,14 +204,6 @@ char *field_formatter::format(void)
 			case _field_rectangle2d:
 				csnzprintf(buffer, buffer_size, "%d%c%d%c%d%c%d", ((short const *)data)[0], separator, ((short const *)data)[1], separator, ((short const *)data)[2], separator, ((short const *)data)[3]);
 				break;
-			case _field_angle:
-				scale = RADIANS_TO_DEGREES;
-			case _field_real:
-				csnzprintf(buffer, buffer_size, "%.6g", scale * *(real const *)data);
-				break;
-			case _field_real_fraction:
-				csnzprintf(buffer, buffer_size, "%.6g", *(real const *)data);
-				break;
 			case _field_real_euler_angles2d:
 			case _field_angle_bounds:
 				scale = RADIANS_TO_DEGREES;
@@ -201,9 +211,6 @@ char *field_formatter::format(void)
 			case _field_real_vector2d:
 			case _field_real_fraction_bounds:
 				csnzprintf(buffer, buffer_size, "%.6g%c%.6g", scale * ((real const *)data)[0], separator, scale * ((real const *)data)[1]);
-				break;
-			case _field_real_bounds:
-				csnzprintf(buffer, buffer_size, "%.6g%c%.6g", tag_field_get_real(field, data, 0), separator, tag_field_get_real(field, data, 1));
 				break;
 			case _field_real_euler_angles3d:
 				scale = RADIANS_TO_DEGREES;
@@ -242,6 +249,20 @@ char *field_formatter::format(void)
 					csnzprintf(buffer, buffer_size, "%d", ((tag_block const *)data)->count);
 				}
 				break;
+			case _field_data:
+				if (verbose && ((tag_data const *)data)->address)
+				{
+					unsigned long checksum;
+
+					crc_new(&checksum);
+					crc_checksum_buffer(&checksum, ((tag_data const *)data)->address, ((tag_data const *)data)->size);
+					csnzprintf(buffer, buffer_size, "checksum: %x", checksum);
+				}
+				else
+				{
+					csnzprintf(buffer, buffer_size, "%d", ((tag_data const *)data)->size);
+				}
+				break;
 			case _field_char_block_index:
 			case _field_custom_char_block_index:
 			case _field_short_block_index:
@@ -263,20 +284,6 @@ char *field_formatter::format(void)
 				}
 				break;
 			}
-			case _field_data:
-				if (verbose && ((tag_data const *)data)->address)
-				{
-					unsigned long checksum;
-
-					crc_new(&checksum);
-					crc_checksum_buffer(&checksum, ((tag_data const *)data)->address, ((tag_data const *)data)->size);
-					csnzprintf(buffer, buffer_size, "checksum: %x", checksum);
-				}
-				else
-				{
-					csnzprintf(buffer, buffer_size, "%d", ((tag_data const *)data)->size);
-				}
-				break;
 			case _field_vertex_buffer:
 			case _field_array_start:
 			case _field_array_end:
@@ -401,6 +408,35 @@ void parse_field(tag_field const *field, file_parser *parser, void *address)
 		case _field_long_block_flags:
 			parser->get_long_integer((long *)address, '\t');
 			break;
+		case _field_real:
+		{
+			real value;
+
+			parser->get_real(&value, '\t');
+			tag_field_set_real(field, address, 0, value);
+			break;
+		}
+		case _field_real_bounds:
+		{
+			real lower;
+			real upper;
+
+			parser->get_real(&lower, ',');
+			parser->get_real(&upper, '\t');
+			tag_field_set_real(field, address, 0, lower);
+			tag_field_set_real(field, address, 1, upper);
+			break;
+		}
+		case _field_angle:
+			scale = DEGREES_TO_RADIANS;
+		case _field_real_fraction:
+			parser->get_real((real *)address, '\t');
+
+			if (scale != 0.0f)
+			{
+				*(real *)address *= scale;
+			}
+			break;
 		case _field_tag:
 			parser->get_tag((unsigned long *)address, '\t');
 			break;
@@ -409,14 +445,14 @@ void parse_field(tag_field const *field, file_parser *parser, void *address)
 		case _field_long_enum:
 		{
 			char string[256];
-			enum_definition const *definition = (enum_definition const *)field->definition;
+			char const **strings = ((enum_definition const *)field->definition)->strings;
 			long value;
 
 			parser->get_string(string, sizeof(string), '\t');
 
-			for (value = 0; value < definition->count; value++)
+			for (value = 0; value < ((enum_definition const *)field->definition)->count; value++)
 			{
-				if (!strcmp(definition->strings[value], string))
+				if (!strcmp(strings[value], string))
 				{
 					tag_field_set_enum(field, address, value);
 					return;
@@ -437,24 +473,6 @@ void parse_field(tag_field const *field, file_parser *parser, void *address)
 			parser->get_short_integer(&((short *)address)[2], ',');
 			parser->get_short_integer(&((short *)address)[3], '\t');
 			break;
-		case _field_angle:
-			scale = DEGREES_TO_RADIANS;
-		case _field_real_fraction:
-			parser->get_real((real *)address, '\t');
-
-			if (scale != 0.0f)
-			{
-				*(real *)address *= scale;
-			}
-			break;
-		case _field_real:
-		{
-			real value;
-
-			parser->get_real(&value, '\t');
-			tag_field_set_real(field, address, 0, value);
-			break;
-		}
 		case _field_real_euler_angles2d:
 		case _field_angle_bounds:
 			scale = DEGREES_TO_RADIANS;
@@ -470,17 +488,6 @@ void parse_field(tag_field const *field, file_parser *parser, void *address)
 				((real *)address)[1] *= scale;
 			}
 			break;
-		case _field_real_bounds:
-		{
-			real lower;
-			real upper;
-
-			parser->get_real(&lower, ',');
-			parser->get_real(&upper, '\t');
-			tag_field_set_real(field, address, 0, lower);
-			tag_field_set_real(field, address, 1, upper);
-			break;
-		}
 		case _field_real_euler_angles3d:
 			scale = DEGREES_TO_RADIANS;
 		case _field_real_point3d:
@@ -539,6 +546,13 @@ void parse_field(tag_field const *field, file_parser *parser, void *address)
 			}
 			break;
 		}
+		case _field_data:
+		{
+			long size;
+
+			parser->get_long_integer(&size, '\t');
+			break;
+		}
 		case _field_char_block_index:
 		case _field_custom_char_block_index:
 		case _field_short_block_index:
@@ -552,13 +566,6 @@ void parse_field(tag_field const *field, file_parser *parser, void *address)
 			parser->get_string(name, sizeof(name), ',');
 			parser->get_long_integer(&block_index, '\t');
 			tag_field_set_block_index(field, address, block_index);
-			break;
-		}
-		case _field_data:
-		{
-			long size;
-
-			parser->get_long_integer(&size, '\t');
 			break;
 		}
 		case _field_vertex_buffer:

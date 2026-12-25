@@ -19,6 +19,7 @@
 #include "cseries/cseries_errors.h"
 #include "game/game.h"
 #include "game/game_allegiance.h"
+#include "game/game_globals.h"
 #include "game/game_time.h"
 #include "game/players.h"
 #include "main/console.h"

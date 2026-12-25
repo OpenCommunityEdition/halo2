@@ -28,7 +28,7 @@ static bool const k_data_verify_every_datum = false;
 extern "C" int __stdcall IsBadReadPtr(void const *pointer, unsigned int size);
 
 static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size);
-static long data_next_absolute_index(s_data_array *data, long absolute_index);
+static long data_next_absolute_index(s_data_array const *data, long absolute_index);
 static bool memory_is_set(void *memory, byte value, long length);
 static void data_verify_slow(s_data_array const *data);
 static void datum_initialize(s_data_array *data, s_datum_header *header);
@@ -411,7 +411,7 @@ void data_iterator_begin(s_data_iterator *iterator, s_data_array *data)
 }
 
 /* Finds the first datum in use, from absolute_index on. */
-static long data_next_absolute_index(s_data_array *data, long absolute_index)
+static long data_next_absolute_index(s_data_array const *data, long absolute_index)
 {
 	long result = NONE;
 
@@ -717,9 +717,9 @@ void data_copy(s_data_array const *src, s_data_array *dst)
 	match_assert(THIS_FILE, 861, src->maximum_count == dst->maximum_count);
 
 	/* an original bug: NONE is no valid absolute index, so this finds nothing and nothing is copied */
-	for (index = data_next_absolute_index((s_data_array *)src, NONE);
+	for (index = data_next_absolute_index(src, NONE);
 		index != NONE;
-		index = data_next_absolute_index((s_data_array *)src, index))
+		index = data_next_absolute_index(src, index))
 	{
 		s_datum_header *src_datum = (s_datum_header *)((byte *)src->data + index * size);
 		s_datum_header *dst_datum = (s_datum_header *)((byte *)dst->data + index * size);

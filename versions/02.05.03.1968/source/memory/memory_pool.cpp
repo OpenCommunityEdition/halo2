@@ -20,13 +20,13 @@ enum
 
 /* ---------- types */
 
-struct memory_pool_block
+struct s_memory_pool_block
 {
 	unsigned long header_signature;
 	long size;
 	void **reference;
-	memory_pool_block *next_block;
-	memory_pool_block *previous_block;
+	s_memory_pool_block *next_block;
+	s_memory_pool_block *previous_block;
 	unsigned long trailer_signature;
 };
 
@@ -37,21 +37,21 @@ struct memory_pool
 	void *base_address;
 	long size;
 	long free_size;
-	memory_pool_block *first_block;
-	memory_pool_block *last_block;
+	s_memory_pool_block *first_block;
+	s_memory_pool_block *last_block;
 	bool doesnt_track_references;
 };
 
 /* ---------- prototypes */
 
 static long memory_pool_block_compute_actual_size(long size);
-static memory_pool_block *memory_pool_block_new(memory_pool *pool, long actual_size);
-static memory_pool_block *memory_pool_block_new_from_end_of_pool(memory_pool *pool, long size);
-static memory_pool_block *memory_pool_block_new_from_front_of_pool(memory_pool *pool, long size);
-static memory_pool_block *memory_pool_block_new_from_in_between_blocks(memory_pool *pool, long size);
+static s_memory_pool_block *memory_pool_block_new(memory_pool *pool, long actual_size);
+static s_memory_pool_block *memory_pool_block_new_from_end_of_pool(memory_pool *pool, long size);
+static s_memory_pool_block *memory_pool_block_new_from_front_of_pool(memory_pool *pool, long size);
+static s_memory_pool_block *memory_pool_block_new_from_in_between_blocks(memory_pool *pool, long size);
 static void memory_pool_verify(memory_pool *pool);
-static bool memory_pool_block_valid(memory_pool *pool, memory_pool_block *block);
-static memory_pool_block *memory_pool_block_get(memory_pool *pool, void **reference);
+static bool memory_pool_block_valid(memory_pool *pool, s_memory_pool_block *block);
+static s_memory_pool_block *memory_pool_block_get(memory_pool *pool, void **reference);
 
 /* ---------- code */
 
@@ -113,7 +113,7 @@ void memory_pool_clear(memory_pool *pool)
 bool memory_pool_block_allocate(memory_pool *pool, void **reference, long size)
 {
 	long actual_size = memory_pool_block_compute_actual_size(size);
-	memory_pool_block *new_block;
+	s_memory_pool_block *new_block;
 	bool success;
 
 	match_assert(THIS_FILE, 160, pool!=NULL);
@@ -145,7 +145,7 @@ bool memory_pool_block_allocate(memory_pool *pool, void **reference, long size)
 
 bool memory_pool_block_reallocate(memory_pool *pool, void **reference, long new_size)
 {
-	memory_pool_block *block = memory_pool_block_get(pool, reference);
+	s_memory_pool_block *block = memory_pool_block_get(pool, reference);
 	long actual_new_size = memory_pool_block_compute_actual_size(new_size);
 	bool success = false;
 
@@ -176,7 +176,7 @@ bool memory_pool_block_reallocate(memory_pool *pool, void **reference, long new_
 
 		if (memory_pool_block_allocate(pool, &new_buffer, new_size))
 		{
-			memory_pool_block *new_block;
+			s_memory_pool_block *new_block;
 
 			match_assert(THIS_FILE, 242, actual_new_size>block->size);
 
@@ -198,7 +198,7 @@ bool memory_pool_block_reallocate(memory_pool *pool, void **reference, long new_
 
 void memory_pool_block_free(memory_pool *pool, void **reference)
 {
-	memory_pool_block *block = memory_pool_block_get(pool, reference);
+	s_memory_pool_block *block = memory_pool_block_get(pool, reference);
 
 	memory_pool_verify(pool);
 
@@ -230,7 +230,7 @@ void memory_pool_block_free(memory_pool *pool, void **reference)
 
 long memory_pool_get_block_size(memory_pool *pool, void **reference)
 {
-	memory_pool_block *block = memory_pool_block_get(pool, reference);
+	s_memory_pool_block *block = memory_pool_block_get(pool, reference);
 
 	match_assert(THIS_FILE, 296, memory_pool_block_valid(pool, block));
 
@@ -247,8 +247,8 @@ void memory_pool_compact(memory_pool *pool)
 	}
 	else if (pool->first_block)
 	{
-		memory_pool_block *block = pool->first_block;
-		memory_pool_block *previous_block = NULL;
+		s_memory_pool_block *block = pool->first_block;
+		s_memory_pool_block *previous_block = NULL;
 		void *end_of_previous_block = pool->base_address;
 
 		while (block)
@@ -258,7 +258,7 @@ void memory_pool_compact(memory_pool *pool)
 			if (block > end_of_previous_block)
 			{
 				csmemmove(end_of_previous_block, block, block->size);
-				block = (memory_pool_block *)end_of_previous_block;
+				block = (s_memory_pool_block *)end_of_previous_block;
 
 				if (pool->doesnt_track_references)
 				{
@@ -317,7 +317,7 @@ long memory_pool_get_contiguous_free_size(memory_pool *pool)
 
 static long memory_pool_block_compute_actual_size(long size)
 {
-	size += sizeof(memory_pool_block);
+	size += sizeof(s_memory_pool_block);
 
 	if (size & (k_memory_pool_block_alignment - 1))
 	{
@@ -327,9 +327,9 @@ static long memory_pool_block_compute_actual_size(long size)
 	return size;
 }
 
-static memory_pool_block *memory_pool_block_new(memory_pool *pool, long actual_size)
+static s_memory_pool_block *memory_pool_block_new(memory_pool *pool, long actual_size)
 {
-	memory_pool_block *available_block = memory_pool_block_new_from_in_between_blocks(pool, actual_size);
+	s_memory_pool_block *available_block = memory_pool_block_new_from_in_between_blocks(pool, actual_size);
 
 	if (available_block == NULL)
 	{
@@ -344,14 +344,14 @@ static memory_pool_block *memory_pool_block_new(memory_pool *pool, long actual_s
 	return available_block;
 }
 
-static memory_pool_block *memory_pool_block_new_from_end_of_pool(memory_pool *pool, long size)
+static s_memory_pool_block *memory_pool_block_new_from_end_of_pool(memory_pool *pool, long size)
 {
-	memory_pool_block *available_block;
+	s_memory_pool_block *available_block;
 	void *end_of_last_block = pool->last_block ? (byte *)pool->last_block + pool->last_block->size : pool->base_address;
 
 	if ((byte *)end_of_last_block + size <= (byte *)pool->base_address + pool->size)
 	{
-		available_block = (memory_pool_block *)end_of_last_block;
+		available_block = (s_memory_pool_block *)end_of_last_block;
 		available_block->header_signature = k_block_header_signature;
 		available_block->size = size;
 		available_block->next_block = NULL;
@@ -380,13 +380,13 @@ static memory_pool_block *memory_pool_block_new_from_end_of_pool(memory_pool *po
 	return available_block;
 }
 
-static memory_pool_block *memory_pool_block_new_from_front_of_pool(memory_pool *pool, long size)
+static s_memory_pool_block *memory_pool_block_new_from_front_of_pool(memory_pool *pool, long size)
 {
-	memory_pool_block *available_block;
+	s_memory_pool_block *available_block;
 
 	if (pool->first_block && (byte *)pool->base_address + size <= (byte *)pool->first_block)
 	{
-		available_block = (memory_pool_block *)pool->base_address;
+		available_block = (s_memory_pool_block *)pool->base_address;
 		available_block->header_signature = k_block_header_signature;
 		available_block->size = size;
 		available_block->next_block = pool->first_block;
@@ -406,14 +406,14 @@ static memory_pool_block *memory_pool_block_new_from_front_of_pool(memory_pool *
 	return available_block;
 }
 
-static memory_pool_block *memory_pool_block_new_from_in_between_blocks(memory_pool *pool, long size)
+static s_memory_pool_block *memory_pool_block_new_from_in_between_blocks(memory_pool *pool, long size)
 {
-	memory_pool_block *available_block = NULL;
-	memory_pool_block *block = pool->first_block;
+	s_memory_pool_block *available_block = NULL;
+	s_memory_pool_block *block = pool->first_block;
 
 	while (block)
 	{
-		memory_pool_block *next_block = block->next_block;
+		s_memory_pool_block *next_block = block->next_block;
 
 		if (next_block)
 		{
@@ -421,7 +421,7 @@ static memory_pool_block *memory_pool_block_new_from_in_between_blocks(memory_po
 
 			if (end_of_this_block + size <= (byte *)next_block)
 			{
-				available_block = (memory_pool_block *)end_of_this_block;
+				available_block = (s_memory_pool_block *)end_of_this_block;
 				available_block->header_signature = k_block_header_signature;
 				available_block->size = size;
 				available_block->next_block = next_block;
@@ -444,8 +444,8 @@ static memory_pool_block *memory_pool_block_new_from_in_between_blocks(memory_po
 
 static void memory_pool_verify(memory_pool *pool)
 {
-	memory_pool_block *block;
-	memory_pool_block *previous_block;
+	s_memory_pool_block *block;
+	s_memory_pool_block *previous_block;
 
 	match_assert(THIS_FILE, 535, pool!=NULL);
 	match_assert(THIS_FILE, 536, pool->signature==k_pool_signature);
@@ -459,7 +459,7 @@ static void memory_pool_verify(memory_pool *pool)
 	}
 }
 
-static bool memory_pool_block_valid(memory_pool *pool, memory_pool_block *block)
+static bool memory_pool_block_valid(memory_pool *pool, s_memory_pool_block *block)
 {
 	bool valid;
 
@@ -495,15 +495,15 @@ static bool memory_pool_block_valid(memory_pool *pool, memory_pool_block *block)
 	return valid;
 }
 
-static memory_pool_block *memory_pool_block_get(memory_pool *pool, void **reference)
+static s_memory_pool_block *memory_pool_block_get(memory_pool *pool, void **reference)
 {
-	memory_pool_block *block;
+	s_memory_pool_block *block;
 
 	match_assert(THIS_FILE, 601, reference && (*reference));
 
 	memory_pool_verify(pool);
 
-	block = (memory_pool_block *)*reference - 1;
+	block = (s_memory_pool_block *)*reference - 1;
 
 	if (!pool->doesnt_track_references)
 	{
@@ -513,7 +513,7 @@ static memory_pool_block *memory_pool_block_get(memory_pool *pool, void **refere
 	match_assert(THIS_FILE, 612, memory_pool_block_valid(pool, block));
 
 	{
-		memory_pool_block *other_block;
+		s_memory_pool_block *other_block;
 
 		for (other_block = pool->first_block; other_block && block != other_block; other_block = other_block->next_block)
 		{

@@ -2312,17 +2312,17 @@ _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 
 # memory_pool.obj
 ?memory_pool_block_compute_actual_size@@YAJJ@Z = 0x000DFFB0 memory_pool.obj
-?memory_pool_block_new@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000DFFE0 memory_pool.obj
-?memory_pool_block_new_from_end_of_pool@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0030 memory_pool.obj
-?memory_pool_block_new_from_front_of_pool@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0170 memory_pool.obj
-?memory_pool_block_new_from_in_between_blocks@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0270 memory_pool.obj
+?memory_pool_block_new@@YAPAUs_memory_pool_block@@PAUmemory_pool@@J@Z = 0x000DFFE0 memory_pool.obj
+?memory_pool_block_new_from_end_of_pool@@YAPAUs_memory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0030 memory_pool.obj
+?memory_pool_block_new_from_front_of_pool@@YAPAUs_memory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0170 memory_pool.obj
+?memory_pool_block_new_from_in_between_blocks@@YAPAUs_memory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0270 memory_pool.obj
 ?memory_pool_verify@@YAXPAUmemory_pool@@@Z = 0x000E0390 memory_pool.obj
-?memory_pool_block_valid@@YA_NPAUmemory_pool@@PAUmemory_pool_block@@@Z = 0x000E0630 memory_pool.obj
-?memory_pool_block_get@@YAPAUmemory_pool_block@@PAUmemory_pool@@PAPAX@Z = 0x000E06B0 memory_pool.obj
+?memory_pool_block_valid@@YA_NPAUmemory_pool@@PAUs_memory_pool_block@@@Z = 0x000E0630 memory_pool.obj
+?memory_pool_block_get@@YAPAUs_memory_pool_block@@PAUmemory_pool@@PAPAX@Z = 0x000E06B0 memory_pool.obj
 
 # data.obj
 ?data_initialize_disconnected@@YAXPAUs_data_array@@PBDJJ@Z = 0x0005F1A0 data.obj
-?data_next_absolute_index@@YAJPAUs_data_array@@J@Z = 0x000602A0 data.obj
+?data_next_absolute_index@@YAJPBUs_data_array@@J@Z = 0x000602A0 data.obj
 ?data_verify_slow@@YAXPBUs_data_array@@@Z = 0x00060BC0 data.obj
 ?datum_initialize@@YAXPAUs_data_array@@PAUs_datum_header@@@Z = 0x00060DC0 data.obj
 ?data_update_protection@@YAXPBUs_data_array@@@Z = 0x00061230 data.obj

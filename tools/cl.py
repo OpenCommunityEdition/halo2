@@ -85,15 +85,16 @@ def link_names(path):
         if section > 0 and kind == 0x20:
             functions.append((value, section, kind, name(index)))
         index += 1 + aux
-    # Visual C++ 7.0 calls the handlers $L10503. A function that has one starts with `push -1; push handler`.
+    # Visual C++ 7.0 calls the handlers $L10503. A function that has one starts with `push -1; push handler; mov eax, fs:[0]`,
+    # after setting up its frame, which takes 3 bytes, or 22 when it aligns the stack.
     begins = {(section, value): function for value, section, _, function in functions}
     for section in range(1, sections + 1):
         code, relocations, _, relocation_count = struct.unpack_from("<3IH", data, header(section) + 20)
         for i in range(relocation_count):
             offset, handler, _ = struct.unpack_from("<2IH", data, relocations + i * 10)
-            function = begins.get((section, offset - 6))
-            if function and name(handler).startswith(b"$L") and \
-                    data[code + offset - 6:code + offset] == b"\x55\x8B\xEC\x6A\xFF\x68":
+            function = begins.get((section, offset - 6)) or begins.get((section, offset - 25))
+            if function and name(handler).startswith(b"$L") and data[code + offset - 3:code + offset] == b"\x6A\xFF\x68" \
+                    and data[code + offset + 4:code + offset + 6] == b"\x64\xA1":
                 renamed[handler] = b"__ehhandler$" + function
                 at = symbols + handler * 18
                 value, place = struct.unpack_from("<Ih", data, at + 8)

@@ -269,13 +269,14 @@ class Splitter:
         return result
 
     def handlers(self):
-        """The exception handlers of our functions, which are static too: such a function starts with `push -1; push handler`."""
+        """The exception handlers of our functions, which are static too: see link_names in tools/cl.py."""
         result = []
         for s in self.symbols:
             if s.function and self.ours(s) and self.text.va <= s.address + self.delta < self.text.end:
-                code = self.xbe.read(s.address + self.delta, 16)
-                if code[:6] == b"\x55\x8B\xEC\x6A\xFF\x68" and code[10:12] == b"\x64\xA1":
-                    at = int.from_bytes(code[6:10], "little") - self.delta
+                code = self.xbe.read(s.address + self.delta, 36)
+                frame = next((n for n in (3, 22) if code[n:n + 3] == b"\x6A\xFF\x68" and code[n + 7:n + 9] == b"\x64\xA1"), None)
+                if frame:
+                    at = int.from_bytes(code[frame + 3:frame + 7], "little") - self.delta
                     result.append(dataclasses.replace(s, name="__ehhandler$" + s.name, address=at, static=True, inline=False,
                                                       offset=s.offset + at - s.address))
         return result

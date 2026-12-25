@@ -36,11 +36,6 @@
 
 #define THIS_FILE "\\prophets\\source\\render\\render_submit.cpp"
 
-enum
-{
-	NUMBER_OF_RENDER_SCENE_TYPES = k_renders_submit_profile_type_count
-};
-
 /* ---------- types */
 
 struct s_rasterizer_transparent_geometry_node_data

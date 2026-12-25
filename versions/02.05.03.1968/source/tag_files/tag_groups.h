@@ -7,7 +7,6 @@
 /* ---------- headers */
 
 #include "memory/byte_swapping.h"
-#include "tag_files/tag_files.h"
 
 /* ---------- constants */
 
@@ -107,11 +106,11 @@ enum
 enum
 {
 	_tag_load_for_editing_bit = 0,
-	_tag_load_fail_silently_bit,
+	_tag_load_optional_bit,
 	_tag_load_without_children_bit,
 	_tag_load_orphan_bit,
-	_tag_load_report_errors_bit,
-	_tag_load_accept_corrupt_data_bit,
+	_tag_load_unused_bit,
+	_tag_load_byte_swap_bit,
 	_tag_load_without_postprocess_bit,
 	_tag_load_without_default_bit,
 	NUMBER_OF_TAG_LOAD_FLAGS
@@ -119,6 +118,7 @@ enum
 
 enum
 {
+	TAG_FILE_NAME_LENGTH = 255,
 	MAXIMUM_CHILDREN_PER_TAG = 16
 };
 
@@ -245,13 +245,13 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 
 /* ---------- structs */
 
-#define TAG_STRUCT_FULL(storage, name, tag, display_name, element_size) \
-	TAG_BLOCK_WITH_FIELDS(storage, name##_block, #name, name##_fields, 1, element_size, 0, NULL, NULL, NULL, NULL); \
+#define TAG_STRUCT_FULL(storage, name, tag, display_name, element_size, postprocess) \
+	TAG_BLOCK_WITH_FIELDS(storage, name##_block, #name, name##_fields, 1, element_size, 0, postprocess, NULL, NULL, NULL); \
 	storage tag_struct_definition name = { #name, (tag), (display_name), &name##_block }; \
 	static tag_field name##_fields[] =
 
-#define TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(static, name, tag, display_name, element_size)
-#define GLOBAL_TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(extern, name, tag, display_name, element_size)
+#define TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(static, name, tag, display_name, element_size, NULL)
+#define GLOBAL_TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(extern, name, tag, display_name, element_size, NULL)
 
 /* ---------- groups */
 
@@ -279,15 +279,15 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 
 /* ---------- other definitions */
 
-#define TAG_ENUM(name, count) \
+#define TAG_STRINGS(storage, type, name, count) \
 	extern char const *name##_strings[]; \
-	static enum_definition name = { (count), name##_strings }; \
+	storage type name = { (count), name##_strings }; \
 	static char const *name##_strings[] =
 
-#define TAG_FLAGS(name, count) \
-	extern char const *name##_strings[]; \
-	static flags_definition name = { (count), name##_strings }; \
-	static char const *name##_strings[] =
+#define TAG_ENUM(name, count) TAG_STRINGS(static, enum_definition, name, count)
+#define TAG_FLAGS(name, count) TAG_STRINGS(static, flags_definition, name, count)
+#define GLOBAL_TAG_ENUM(name, count) TAG_STRINGS(extern, enum_definition, name, count)
+#define GLOBAL_TAG_FLAGS(name, count) TAG_STRINGS(extern, flags_definition, name, count)
 
 #define TAG_REFERENCE_DEFINITION(name, group_tag) tag_reference_definition name = { 0, (group_tag) }
 
@@ -557,7 +557,7 @@ void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag);
 long tag_iterator_next(tag_iterator *iterator);
 
 /* tag data */
-bool tag_data_load(void *block_element, tag_data *data, bool fail_silently, void *address);
+bool tag_data_load(void *block_element, tag_data *data, bool optional, void *address);
 bool tag_data_resize(tag_data *data, long size);
 bool tag_data_realloc(tag_data *data, long size);
 void tag_data_free(tag_data *data);

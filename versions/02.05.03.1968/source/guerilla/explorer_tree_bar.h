@@ -71,6 +71,12 @@ protected:
 	long add_node_name(CString name);
 
 	BOOL item_is_tag(HTREEITEM item);
+
+	BOOL item_is_directory(HTREEITEM item)
+	{
+		return m_node_names[m_tree.GetItemData(item)][0] == '\\';
+	}
+
 	node_file* tag_from_item(HTREEITEM item);
 	CString get_item_path(HTREEITEM item);
 	HTREEITEM get_item_from_path(char const* path);
@@ -147,7 +153,7 @@ protected:
 	IShellFolderPtr m_desktop_folder;
 	IMallocPtr m_shell_allocator;
 	bool m_connected_to_source_control;
-	DWORD m_change_time;
+	long m_change_time;
 	bool m_refresh_pending;
 };
 

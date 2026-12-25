@@ -3163,3 +3163,11 @@ _k_global_material_index_none = 0x00716140 physics.obj size:0x4
 ?control_toggle@@YAXJ@Z = 0x00283DA0 device_controls.obj
 ?device_group_new@@YAFMK@Z = 0x001D3B90 devices.obj
 ?device_group_delete@@YAXF@Z = 0x001D3C50 devices.obj
+_IDirect3DDevice8_SetVertexData2f@16 = 0x002063A0 rasterizer_xbox_lens_flares.obj
+_IDirect3DDevice8_Begin@8 = 0x00206410 rasterizer_xbox_lens_flares.obj
+_IDirect3DDevice8_End@4 = 0x00206430 rasterizer_xbox_lens_flares.obj
+?rasterizer_project_billboard@@YA_NPBTreal_point3d@@MPAT1@PATreal_vector2d@@@Z = 0x00206440 rasterizer_xbox_lens_flares.obj
+?rasterizer_sun_glow_copy_source@@YAXFPBTreal_rectangle2d@@@Z = 0x00206640 rasterizer_xbox_lens_flares.obj
+?rasterizer_sun_glow_convolve@@YAFFFF@Z = 0x00207040 rasterizer_xbox_lens_flares.obj
+constant 0xB0B080 rasterizer_xbox_lens_flares.obj
+_rasterizer_sun_glow_draw_profile = 0x00800C88 rasterizer_xbox_lens_flares.obj size:0x5F8

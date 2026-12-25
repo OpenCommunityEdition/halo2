@@ -9,9 +9,28 @@
 #include "math/real_math.h"
 #include "rasterizer/rasterizer_occlusion.h"
 
-/* ---------- prototypes */
+/* ---------- forward declarations */
 
-struct rasterizer_lens_flare_submit_parameters;
+struct lens_flare_definition;
+
+/* ---------- types */
+
+struct rasterizer_lens_flare_submit_parameters
+{
+	lens_flare_definition const *definition;
+	real_point3d position;
+	unsigned long compressed_direction;
+	unsigned long compressed_up;
+	unsigned long compressed_light_color;
+	short light_identifier;
+	short light_index;
+	short lens_flare_index;
+	byte compressed_window_index;
+	byte compressed_light_scale;
+	long internal__occlusion_pixels;
+};
+
+/* ---------- prototypes */
 
 /* attachment_type is an e_rasterizer_occlusion_attachment_type */
 void rasterizer_lens_flare_submit(rasterizer_lens_flare_submit_parameters const *parameters);

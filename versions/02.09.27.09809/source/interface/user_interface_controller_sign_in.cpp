@@ -189,7 +189,7 @@ void c_controller_sign_in_setup::sign_out_internal(void)
 {
 	if (user_interface_controller_xbox_live_account_signed_in(m_controller_index))
 	{
-		match_assert(THIS_FILE, 235, m_state == _sign_in_state_none);
+		match_assert(THIS_FILE, 234, m_state == _sign_in_state_none);
 
 		if (!user_interface_active_on_channel_in_any_window(_user_interface_channel_game_error))
 		{
@@ -232,7 +232,7 @@ void c_controller_sign_in_setup::sign_out_internal(void)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 289, m_state == _sign_in_state_none);
+		match_assert(THIS_FILE, 288, m_state == _sign_in_state_none);
 
 		user_interface_controller_reset(m_controller_index);
 		m_state = _sign_in_state_none;

@@ -5178,9 +5178,9 @@ void biped_spawn_death_children(long biped_index)
 
 void biped_move_calculate_controlled_by_aiming(real_vector3d const *movement_vector, real_vector3d const *forced_aim_direction, real_vector3d const *current_facing_vector, short current_facing_direction, bool move_in_3d, real_vector3d *desired_facing_vector_ref, short *facing_direction_ref)
 {
-	match_assert(THIS_FILE, 6311, movement_vector);
-	match_assert(THIS_FILE, 6312, forced_aim_direction);
-	match_assert(THIS_FILE, 6313, current_facing_vector);
+	match_assert(THIS_FILE, 6315, movement_vector);
+	match_assert(THIS_FILE, 6316, forced_aim_direction);
+	match_assert(THIS_FILE, 6317, current_facing_vector);
 
 	real const default_aim_tolerance = 0.3f;
 	real const sideways_aim_tolerance = 0.4f;
@@ -5219,7 +5219,7 @@ void biped_move_calculate_controlled_by_aiming(real_vector3d const *movement_vec
 
 		if (desired_facing_vector_ref)
 		{
-			match_assert(THIS_FILE, 6361, forced_aim_direction!=NULL);
+			match_assert(THIS_FILE, 6365, forced_aim_direction!=NULL);
 
 			if (move_in_3d)
 			{
@@ -5232,7 +5232,7 @@ void biped_move_calculate_controlled_by_aiming(real_vector3d const *movement_vec
 				normalize3d_with_default(desired_facing_vector_ref, &facings[_biped_facing_forward]);
 			}
 
-			match_assert_valid_real_normal3d(THIS_FILE, 6374, desired_facing_vector_ref);
+			match_assert_valid_real_normal3d(THIS_FILE, 6378, desired_facing_vector_ref);
 		}
 	}
 	else
@@ -5308,7 +5308,7 @@ void biped_move_calculate_controlled_by_aiming(real_vector3d const *movement_vec
 		if (desired_facing_vector_ref)
 		{
 			*desired_facing_vector_ref = facings[best_facing_index];
-			match_assert_valid_real_normal3d(THIS_FILE, 6452, desired_facing_vector_ref);
+			match_assert_valid_real_normal3d(THIS_FILE, 6456, desired_facing_vector_ref);
 		}
 	}
 }

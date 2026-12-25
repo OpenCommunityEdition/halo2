@@ -67,13 +67,13 @@ s_data_array *g_single_player_map_handles = NULL;
 
 void levels_initialize(void)
 {
-	match_assert(THIS_FILE, 69, g_single_player_map_handles==NULL);
+	match_assert(THIS_FILE, 50, g_single_player_map_handles==NULL);
 	g_single_player_map_handles = data_new("level handles", k_maximum_campaign_levels, sizeof(s_level_handle_datum), 0, THIS_FILE, 70, g_normal_allocation);
-	match_assert(THIS_FILE, 71, g_single_player_map_handles!=NULL);
+	match_assert(THIS_FILE, 52, g_single_player_map_handles!=NULL);
 
-	match_assert(THIS_FILE, 73, g_multiplayer_map_handles==NULL);
+	match_assert(THIS_FILE, 54, g_multiplayer_map_handles==NULL);
 	g_multiplayer_map_handles = data_new("multiplayer level handles", k_maximum_multiplayer_levels, sizeof(s_level_handle_datum), 0, THIS_FILE, 74, g_normal_allocation);
-	match_assert(THIS_FILE, 75, g_multiplayer_map_handles!=NULL);
+	match_assert(THIS_FILE, 56, g_multiplayer_map_handles!=NULL);
 }
 
 void levels_dispose(void)

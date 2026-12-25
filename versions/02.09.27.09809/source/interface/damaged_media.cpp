@@ -235,7 +235,7 @@ void damaged_media_clear_error(void)
 
 static bool damaged_media_get_language_bitmap(e_language language, s_damaged_media_bitmap *out_damaged_media_bitmap)
 {
-	match_assert(THIS_FILE, 190, out_damaged_media_bitmap);
+	match_assert(THIS_FILE, 181, out_damaged_media_bitmap);
 
 	if (language != NONE && IN_RANGE(language, 0, k_language_count - 1))
 	{

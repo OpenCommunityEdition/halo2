@@ -367,12 +367,12 @@ long c_network_session::get_peer_observer_channel(
 {
 	long observer_channel_index = NONE;
 
-	match_assert(THIS_FILE, 1225, established());
+	match_assert(THIS_FILE, 1223, established());
 
 	if (peer_index >= 0 && peer_index < m_session_membership.peer_count)
 	{
 		s_local_session_peer const *local_peer_state = get_local_peer(peer_index);
-		match_assert(THIS_FILE, 1231, local_peer_state->peer_valid);
+		match_assert(THIS_FILE, 1229, local_peer_state->peer_valid);
 		if (local_peer_state->is_remote_peer)
 		{
 			observer_channel_index = local_peer_state->observer_channel_index;
@@ -773,8 +773,8 @@ void c_network_session::apply_peer_properties_update(
 	s_network_session_peer_properties *properties,
 	s_network_message_membership_update_peer_properties const *update_data) const
 {
-	match_assert(THIS_FILE, 4235, properties);
-	match_assert(THIS_FILE, 4236, update_data);
+	match_assert(THIS_FILE, 4231, properties);
+	match_assert(THIS_FILE, 4232, update_data);
 
 	if (update_data->peer_name_updated)
 	{
@@ -876,14 +876,14 @@ char const *c_network_session::get_state_string() const
 char const *c_network_session::get_mode_string() const
 {
 	long current_mode = session_mode();
-	match_assert(THIS_FILE, 7610, current_mode>=0 && current_mode<k_network_session_mode_count);
+	match_assert(THIS_FILE, 7606, current_mode>=0 && current_mode<k_network_session_mode_count);
 	return k_network_session_mode_strings[current_mode];
 }
 
 char const *c_network_session::get_death_reason_string() const
 {
 	e_network_session_death_reason death_reason = this->death_reason();
-	match_assert(THIS_FILE, 7619, death_reason>=0&&death_reason<k_network_session_death_reason_count);
+	match_assert(THIS_FILE, 7615, death_reason>=0&&death_reason<k_network_session_death_reason_count);
 	return k_network_session_death_reason_strings[death_reason];
 }
 
@@ -896,16 +896,16 @@ s_network_session_peer const *c_network_session::get_peer(long peer_index) const
 
 s_network_session_peer *c_network_session::get_peer(long peer_index)
 {
-	match_assert(THIS_FILE, 7825, m_session_membership.update_number!=NONE);
-	match_assert(THIS_FILE, 7826, peer_index>=0 && peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 7821, m_session_membership.update_number!=NONE);
+	match_assert(THIS_FILE, 7822, peer_index>=0 && peer_index<m_session_membership.peer_count);
 	return &m_session_membership.peers[peer_index];
 }
 
 c_network_session::s_local_session_peer const *c_network_session::get_local_peer(long peer_index) const
 {
 	s_local_session_peer const *local_peer = &m_local_peer_state[peer_index];
-	match_assert(THIS_FILE, 7837, peer_index>=0 && peer_index<k_network_maximum_machines_per_session);
-	match_assert(THIS_FILE, 7838, local_peer->peer_valid);
+	match_assert(THIS_FILE, 7833, peer_index>=0 && peer_index<k_network_maximum_machines_per_session);
+	match_assert(THIS_FILE, 7834, local_peer->peer_valid);
 	return local_peer;
 }
 
@@ -919,10 +919,10 @@ c_network_session::s_local_session_peer *c_network_session::get_local_peer(long 
 
 s_network_session_player const *c_network_session::get_player(long player_index) const
 {
-	match_assert(THIS_FILE, 8006, !disconnected());
-	match_assert(THIS_FILE, 8007, m_session_membership.update_number!=NONE);
-	match_assert(THIS_FILE, 8008, player_index>=0 && player_index<k_network_maximum_players_per_session);
-	match_assert(THIS_FILE, 8009, TEST_BIT(m_session_membership.player_valid_flags, player_index));
+	match_assert(THIS_FILE, 8002, !disconnected());
+	match_assert(THIS_FILE, 8003, m_session_membership.update_number!=NONE);
+	match_assert(THIS_FILE, 8004, player_index>=0 && player_index<k_network_maximum_players_per_session);
+	match_assert(THIS_FILE, 8005, TEST_BIT(m_session_membership.player_valid_flags, player_index));
 	return &m_session_membership.players[player_index];
 }
 
@@ -942,9 +942,9 @@ void c_network_session::create_local_peer(
 {
 	s_local_session_peer *local_peer = &m_local_peer_state[peer_index];
 
-	match_assert(THIS_FILE, 8110, peer_index>=0 && peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 8111, remote_peer==(observer_channel_index!=NONE));
-	match_assert(THIS_FILE, 8113, !local_peer->peer_valid);
+	match_assert(THIS_FILE, 8106, peer_index>=0 && peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 8107, remote_peer==(observer_channel_index!=NONE));
+	match_assert(THIS_FILE, 8109, !local_peer->peer_valid);
 
 	csmemset(local_peer, 0, sizeof(*local_peer));
 	local_peer->peer_valid = true;
@@ -983,7 +983,7 @@ long c_network_matchmaking_composition::find_player(
 long c_network_matchmaking_composition::get_squad_maximum_skill_level(
 	long squad_index) const
 {
-	match_assert(THIS_FILE, 12157, squad_index>=0&&squad_index<m_squad_count);
+	match_assert(THIS_FILE, 12042, squad_index>=0&&squad_index<m_squad_count);
 
 	long maximum_skill = NONE;
 	for (long player_index = 0; player_index < m_player_count; player_index++)
@@ -1028,7 +1028,7 @@ long c_network_matchmaking_composition::find_clan(
 {
 	long result = NONE;
 
-	match_assert(THIS_FILE, 12204, valid());
+	match_assert(THIS_FILE, 12089, valid());
 
 	for (long squad_index = 0; squad_index < m_squad_count && result == NONE; squad_index++)
 	{
@@ -1098,7 +1098,7 @@ bool c_network_matchmaking_composition::remove_squad(
 			}
 		}
 
-		match_assert(THIS_FILE, 12275, m_squad_count==original_matchmaking_composition.m_squad_count-1);
+		match_assert(THIS_FILE, 12160, m_squad_count==original_matchmaking_composition.m_squad_count-1);
 
 		m_player_count = 0;
 		for (long original_player_index = 0; original_player_index < original_matchmaking_composition.m_player_count; original_player_index++)
@@ -1123,7 +1123,7 @@ bool c_network_matchmaking_composition::remove_squad(
 		}
 
 		result = true;
-		match_assert(THIS_FILE, 12296, valid());
+		match_assert(THIS_FILE, 12181, valid());
 	}
 
 	return result;
@@ -1156,7 +1156,7 @@ bool c_network_matchmaking_composition::add_squad(
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 12331, valid());
+	match_assert(THIS_FILE, 12216, valid());
 
 	if (m_player_count + player_count <= k_maximum_network_matchmaking_composition_players &&
 		m_squad_count < k_maximum_network_matchmaking_composition_squads &&
@@ -1178,7 +1178,7 @@ bool c_network_matchmaking_composition::add_squad(
 		m_squad_count++;
 
 		result = true;
-		match_assert(THIS_FILE, 12354, valid());
+		match_assert(THIS_FILE, 12239, valid());
 	}
 
 	return result;
@@ -1408,7 +1408,7 @@ void c_network_election_decision_manipulator::remove_agreeing_peer(
 {
 	long peer_index = find_peer(secure_address);
 
-	match_assert(THIS_FILE, 12591, is_agreeing_peer(secure_address));
+	match_assert(THIS_FILE, 12476, is_agreeing_peer(secure_address));
 
 	if (peer_index != NONE)
 	{
@@ -1478,7 +1478,7 @@ bool c_network_session::session_mode_transition_pending(
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 723, established() && is_host());
+	match_assert(THIS_FILE, 722, established() && is_host());
 	verify_local_state();
 
 	if (m_local_pending_mode_transition)
@@ -2030,8 +2030,8 @@ void c_network_session::change_local_state_internal(
 	long state_data_size,
 	void const *state_data)
 {
-	match_assert(THIS_FILE, 9680, new_state>=0 && new_state<k_network_session_state_count);
-	match_assert(THIS_FILE, 9681, state_data_size<=sizeof(m_local_state_data));
+	match_assert(THIS_FILE, 9672, new_state>=0 && new_state<k_network_session_state_count);
+	match_assert(THIS_FILE, 9673, state_data_size<=sizeof(m_local_state_data));
 
 	csmemset(&m_local_state_data, 0, sizeof(m_local_state_data));
 	if (state_data != NULL)
@@ -2146,7 +2146,7 @@ long c_network_session::get_player_space_reserved() const
 	s_network_session_player_reservation const *reservation_end = reservation + NUMBEROF(m_player_reservations);
 	long space_reserved = 0;
 
-	match_assert(THIS_FILE, 11799, is_host());
+	match_assert(THIS_FILE, 11684, is_host());
 
 	while (reservation < reservation_end)
 	{
@@ -2158,7 +2158,7 @@ long c_network_session::get_player_space_reserved() const
 		reservation++;
 	}
 
-	match_assert(THIS_FILE, 11813, space_reserved <= k_network_maximum_players_per_session);
+	match_assert(THIS_FILE, 11698, space_reserved <= k_network_maximum_players_per_session);
 
 	return space_reserved;
 }
@@ -2171,8 +2171,8 @@ bool c_network_session::find_reservation(
 	s_network_session_player_reservation const *reservation_end = reservation + NUMBEROF(m_player_reservations);
 	bool found_reservation = false;
 
-	match_assert(THIS_FILE, 11886, is_host());
-	match_assert(THIS_FILE, 11887, player_id);
+	match_assert(THIS_FILE, 11771, is_host());
+	match_assert(THIS_FILE, 11772, player_id);
 
 	while (reservation < reservation_end)
 	{
@@ -2272,7 +2272,7 @@ bool c_network_session::leader_request_mode_transition(long session_mode)
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2303, session_mode>_network_session_mode_none && session_mode<k_network_session_mode_count);
+	match_assert(THIS_FILE, 2299, session_mode>_network_session_mode_none && session_mode<k_network_session_mode_count);
 
 	if (established())
 	{
@@ -2323,7 +2323,7 @@ bool c_network_session::leader_request_parameters_set_start_mode(e_network_game_
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2358, start_mode>=0&&start_mode<k_network_game_start_mode_count);
+	match_assert(THIS_FILE, 2354, start_mode>=0&&start_mode<k_network_game_start_mode_count);
 
 	if (established() && is_leader())
 	{
@@ -2408,7 +2408,7 @@ bool c_network_session::leader_request_parameters_set_hopper(e_network_game_hopp
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2457, hopper==_network_game_hopper_none||(hopper>=0&&hopper<k_network_game_hopper_count));
+	match_assert(THIS_FILE, 2453, hopper==_network_game_hopper_none||(hopper>=0&&hopper<k_network_game_hopper_count));
 
 	if (established() && is_leader())
 	{
@@ -2608,7 +2608,7 @@ bool c_network_session::leader_request_parameters_set_simulation_protocol(long s
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2685, simulation_protocol>=0 && simulation_protocol<k_network_game_simulation_protocol_count);
+	match_assert(THIS_FILE, 2681, simulation_protocol>=0 && simulation_protocol<k_network_game_simulation_protocol_count);
 
 	if (established() && is_leader())
 	{
@@ -2654,7 +2654,7 @@ bool c_network_session::leader_request_parameters_set_variant(s_game_variant con
 	s_game_variant variant;
 	if (game_variant != NULL && game_variant->game_engine_index != _game_engine_type_none)
 	{
-		match_assert(THIS_FILE, 2738, game_engine_variant_is_valid(game_variant));
+		match_assert(THIS_FILE, 2734, game_engine_variant_is_valid(game_variant));
 		variant = *game_variant;
 	}
 	else
@@ -2789,7 +2789,7 @@ bool c_network_session::leader_request_parameters_set_campaign_difficulty(short 
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2894, campaign_difficulty==NONE || (campaign_difficulty>=0 && campaign_difficulty<k_campaign_difficulty_levels_count));
+	match_assert(THIS_FILE, 2890, campaign_difficulty==NONE || (campaign_difficulty>=0 && campaign_difficulty<k_campaign_difficulty_levels_count));
 
 	if (established() && is_leader())
 	{
@@ -2832,7 +2832,7 @@ bool c_network_session::leader_request_parameters_set_language(e_language langua
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2944, language>=0 && language<k_language_count);
+	match_assert(THIS_FILE, 2940, language>=0 && language<k_language_count);
 
 	if (established() && is_leader())
 	{
@@ -2947,7 +2947,7 @@ bool c_network_session::leader_request_parameters_set_countdown_timer(
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 3073, countdown_timer>=0);
+	match_assert(THIS_FILE, 3069, countdown_timer>=0);
 
 	if (established())
 	{
@@ -2980,8 +2980,8 @@ bool c_network_session::leader_request_parameters_set_countdown_timer(
 			message.delayed_reason = delayed_reason;
 			if (delayed_reason == _network_game_countdown_delayed_reason_player)
 			{
-				match_assert(THIS_FILE, 3103, responsible_player!=NULL);
-				match_vassert(THIS_FILE, 3104, csmemcmp(responsible_player, g_zero_buffer, sizeof(*responsible_player))!=0, "memcmp(responsible_player, g_zero_buffer, sizeof(*responsible_player))!=0");
+				match_assert(THIS_FILE, 3099, responsible_player!=NULL);
+				match_vassert(THIS_FILE, 3100, csmemcmp(responsible_player, g_zero_buffer, sizeof(*responsible_player))!=0, "memcmp(responsible_player, g_zero_buffer, sizeof(*responsible_player))!=0");
 				message.responsible_identifier = *responsible_player;
 			}
 			send_message_to_peer(_session_message_reliable, m_session_host_peer_index, _network_message_countdown_timer, sizeof(message), &message);
@@ -3163,8 +3163,8 @@ bool c_network_session::host_parameters_set_matchmaking_state(
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 3322, matchmaking_state!=NULL);
-	match_assert(THIS_FILE, 3323, matchmaking_state->valid());
+	match_assert(THIS_FILE, 3318, matchmaking_state!=NULL);
+	match_assert(THIS_FILE, 3319, matchmaking_state->valid());
 
 	if (established() && is_host())
 	{
@@ -3306,7 +3306,7 @@ bool c_network_session::host_parameters_set_maximum_peer_count(long maximum_peer
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 3474, maximum_peer_count>=0&&maximum_peer_count<=k_network_maximum_machines_per_session);
+	match_assert(THIS_FILE, 3470, maximum_peer_count>=0&&maximum_peer_count<=k_network_maximum_machines_per_session);
 
 	if (established() && is_host())
 	{
@@ -3485,7 +3485,7 @@ bool c_network_session::host_parameters_set_voice_repeater_index(long voice_repe
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 3670, IN_RANGE(voice_repeater_peer_index, 0, k_network_maximum_players_per_session-1) || (voice_repeater_peer_index == NONE));
+	match_assert(THIS_FILE, 3666, IN_RANGE(voice_repeater_peer_index, 0, k_network_maximum_players_per_session-1) || (voice_repeater_peer_index == NONE));
 
 	if (established() && is_host())
 	{
@@ -3505,11 +3505,11 @@ bool c_network_session::peer_request_properties_update(
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1309, peer_properties->peer_map_status>=0 && peer_properties->peer_map_status<k_network_session_map_status_count);
-	match_assert(THIS_FILE, 1310, peer_properties->peer_arbitration_status>=0&&peer_properties->peer_arbitration_status<k_arbitration_status_count);
+	match_assert(THIS_FILE, 1307, peer_properties->peer_map_status>=0 && peer_properties->peer_map_status<k_network_session_map_status_count);
+	match_assert(THIS_FILE, 1308, peer_properties->peer_arbitration_status>=0&&peer_properties->peer_arbitration_status<k_arbitration_status_count);
 	for (long hopper_index = 0; hopper_index < NUMBEROF(peer_properties->peer_hopper_status); hopper_index++)
 	{
-		match_assert(THIS_FILE, 1315, peer_properties->peer_hopper_status[hopper_index]>=0 && peer_properties->peer_hopper_status[hopper_index]<k_hopper_status_count);
+		match_assert(THIS_FILE, 1313, peer_properties->peer_hopper_status[hopper_index]>=0 && peer_properties->peer_hopper_status[hopper_index]<k_hopper_status_count);
 	}
 
 	if (established())
@@ -3520,7 +3520,7 @@ bool c_network_session::peer_request_properties_update(
 				"session:membership: [%s] applying peer-properties locally",
 				transport_secure_identifier_to_string(&m_session_id)));
 
-			match_assert(THIS_FILE, 1327, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
+			match_assert(THIS_FILE, 1325, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
 			m_session_membership.peers[m_local_peer_index].peer_in_session = true;
 			m_session_membership.peers[m_local_peer_index].properties = *peer_properties;
 			m_session_membership.update_number++;
@@ -3553,10 +3553,10 @@ bool c_network_session::peer_request_player_add(
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 1369, user_index>=0 && user_index<k_number_of_users);
-	match_assert(THIS_FILE, 1370, player_identifier);
-	match_assert(THIS_FILE, 1371, controller_index>=0 && controller_index<k_number_of_controllers);
-	match_assert(THIS_FILE, 1372, desired_player_data);
+	match_assert(THIS_FILE, 1367, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 1368, player_identifier);
+	match_assert(THIS_FILE, 1369, controller_index>=0 && controller_index<k_number_of_controllers);
+	match_assert(THIS_FILE, 1370, desired_player_data);
 
 	if (established())
 	{
@@ -3612,7 +3612,7 @@ bool c_network_session::peer_request_player_add_status(
 {
 	bool result = true;
 
-	match_assert(THIS_FILE, 1431, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 1429, user_index>=0 && user_index<k_number_of_users);
 
 	if (m_local_user_player_add[user_index].player_add_refused &&
 		csmemcmp(player_identifier, &m_local_user_player_add[user_index].player_identifier, sizeof(*player_identifier)) == 0)
@@ -3631,15 +3631,15 @@ bool c_network_session::peer_request_player_desired_properties_update(
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1453, user_index>=0 && user_index<k_number_of_users);
-	match_assert(THIS_FILE, 1454, controller_index>=0 && controller_index<k_number_of_controllers);
-	match_assert(THIS_FILE, 1455, desired_player_data);
+	match_assert(THIS_FILE, 1451, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 1452, controller_index>=0 && controller_index<k_number_of_controllers);
+	match_assert(THIS_FILE, 1453, desired_player_data);
 
 	if (established())
 	{
 		if (is_host())
 		{
-			match_assert(THIS_FILE, 1463, m_local_peer_index>=0 && m_local_peer_index<k_network_maximum_machines_per_session);
+			match_assert(THIS_FILE, 1461, m_local_peer_index>=0 && m_local_peer_index<k_network_maximum_machines_per_session);
 			long player_index = m_session_membership.peers[m_local_peer_index].user_player_indices[user_index];
 			if (player_index != NONE)
 			{
@@ -3650,8 +3650,8 @@ bool c_network_session::peer_request_player_desired_properties_update(
 					user_index,
 					player_index));
 
-				match_assert(THIS_FILE, 1474, player->peer_index==m_local_peer_index);
-				match_assert(THIS_FILE, 1475, player->peer_user_index==user_index);
+				match_assert(THIS_FILE, 1472, player->peer_index==m_local_peer_index);
+				match_assert(THIS_FILE, 1473, player->peer_user_index==user_index);
 				player->controller_index = controller_index;
 				csmemcpy(&player->desired_player_data, desired_player_data, sizeof(player->desired_player_data));
 				player->player_voice_settings = player_voice_settings;
@@ -3693,13 +3693,13 @@ bool c_network_session::peer_request_player_remove(long user_index)
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1526, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 1524, user_index>=0 && user_index<k_number_of_users);
 
 	if (established())
 	{
 		if (is_host())
 		{
-			match_assert(THIS_FILE, 1534, m_local_peer_index>=0 && m_local_peer_index<k_network_maximum_machines_per_session);
+			match_assert(THIS_FILE, 1532, m_local_peer_index>=0 && m_local_peer_index<k_network_maximum_machines_per_session);
 			long player_index = m_session_membership.peers[m_local_peer_index].user_player_indices[user_index];
 			if (player_index != NONE)
 			{
@@ -3743,7 +3743,7 @@ bool c_network_session::leader_request_delegate_leadership(
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1578, leader_address);
+	match_assert(THIS_FILE, 1576, leader_address);
 
 	if (established() && is_leader())
 	{
@@ -3758,7 +3758,7 @@ bool c_network_session::leader_request_delegate_leadership(
 					m_session_membership.leader_peer_index,
 					new_leader_peer_index));
 
-				match_assert(THIS_FILE, 1594, new_leader_peer_index>=0 && new_leader_peer_index<m_session_membership.peer_count);
+				match_assert(THIS_FILE, 1592, new_leader_peer_index>=0 && new_leader_peer_index<m_session_membership.peer_count);
 				m_session_membership.leader_peer_index = new_leader_peer_index;
 				m_session_membership.update_number++;
 				m_local_session_membership_update_number++;
@@ -3789,7 +3789,7 @@ bool c_network_session::leader_request_boot_machine(
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1631, boot_peer_address);
+	match_assert(THIS_FILE, 1629, boot_peer_address);
 
 	if (established() && is_leader())
 	{
@@ -3866,7 +3866,7 @@ bool c_network_session::host_assume_leadership()
 					m_session_membership.leader_peer_index,
 					m_local_peer_index));
 
-				match_assert(THIS_FILE, 1715, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
+				match_assert(THIS_FILE, 1712, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
 				m_session_membership.leader_peer_index = m_local_peer_index;
 				m_session_membership.update_number++;
 				m_local_session_membership_update_number++;
@@ -3916,8 +3916,8 @@ bool c_network_session::host_set_player_current_properties(
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1770, player_index>=0 && player_index<k_network_maximum_players_per_session);
-	match_assert(THIS_FILE, 1771, current_player_data);
+	match_assert(THIS_FILE, 1766, player_index>=0 && player_index<k_network_maximum_players_per_session);
+	match_assert(THIS_FILE, 1767, current_player_data);
 
 	if (established() && is_host() && !membership_is_locked())
 	{
@@ -4514,7 +4514,7 @@ void c_network_session::update_reservations()
 	s_network_session_player_reservation *reservation = m_player_reservations;
 	s_network_session_player_reservation *reservation_end = reservation + NUMBEROF(m_player_reservations);
 
-	match_assert(THIS_FILE, 11731, is_host());
+	match_assert(THIS_FILE, 11616, is_host());
 
 	while (reservation < reservation_end)
 	{
@@ -4538,10 +4538,10 @@ long c_network_session::get_player_space_available() const
 {
 	long space_available = m_session_parameters.maximum_player_count - (get_player_space_reserved() + m_session_membership.player_count);
 
-	match_assert(THIS_FILE, 11757, is_host());
-	match_assert(THIS_FILE, 11758, space_available>=0);
-	match_assert(THIS_FILE, 11759, m_session_membership.player_count <= m_session_parameters.maximum_player_count);
-	match_assert(THIS_FILE, 11760, m_session_parameters.maximum_player_count <= k_network_maximum_players_per_session);
+	match_assert(THIS_FILE, 11642, is_host());
+	match_assert(THIS_FILE, 11643, space_available>=0);
+	match_assert(THIS_FILE, 11644, m_session_membership.player_count <= m_session_parameters.maximum_player_count);
+	match_assert(THIS_FILE, 11645, m_session_parameters.maximum_player_count <= k_network_maximum_players_per_session);
 
 	return space_available;
 }
@@ -4641,8 +4641,8 @@ long c_network_session::remove_player_reservations(
 	s_network_session_player_reservation *reservation_end = reservation + NUMBEROF(m_player_reservations);
 	long reservations_removed = 0;
 
-	match_assert(THIS_FILE, 11923, is_host());
-	match_assert(THIS_FILE, 11924, party_nonce);
+	match_assert(THIS_FILE, 11808, is_host());
+	match_assert(THIS_FILE, 11809, party_nonce);
 
 	while (reservation < reservation_end)
 	{
@@ -4669,16 +4669,16 @@ void c_network_session::remove_player_reservation(
 {
 	s_network_session_player_reservation *reservation = NULL;
 
-	match_assert(THIS_FILE, 11952, is_host());
-	match_assert(THIS_FILE, 11953, player_id);
+	match_assert(THIS_FILE, 11837, is_host());
+	match_assert(THIS_FILE, 11838, player_id);
 
 	bool reservation_found = find_reservation(player_id, &reservation);
-	match_assert(THIS_FILE, 11956, reservation_found);
+	match_assert(THIS_FILE, 11841, reservation_found);
 
 	if (reservation_found)
 	{
-		match_assert(THIS_FILE, 11960, reservation!=NULL);
-		match_assert(THIS_FILE, 11961, reservation->reservation_valid);
+		match_assert(THIS_FILE, 11845, reservation!=NULL);
+		match_assert(THIS_FILE, 11846, reservation->reservation_valid);
 
 		reservation->reservation_valid = false;
 
@@ -4873,7 +4873,7 @@ void c_network_session::disconnect_local_peer(long peer_index)
 		long other_peer_index;
 		bool other_peer_pending = false;
 
-		match_assert(THIS_FILE, 8152, m_local_pending_mode_transition);
+		match_assert(THIS_FILE, 8148, m_local_pending_mode_transition);
 
 		for (other_peer_index = 0; other_peer_index < k_network_maximum_machines_per_session; other_peer_index++)
 		{
@@ -4930,8 +4930,8 @@ void c_network_session::session_membership_boot_peer(long peer_index)
 
 void c_network_session::session_membership_disband_peer(long peer_index)
 {
-	match_assert(THIS_FILE, 8385, established() && is_host());
-	match_assert(THIS_FILE, 8386, m_local_peer_index!=peer_index);
+	match_assert(THIS_FILE, 8377, established() && is_host());
+	match_assert(THIS_FILE, 8378, m_local_peer_index!=peer_index);
 
 	NETWORK_EVENT(_network_event_level_message, (
 		"session:protocol: [%s] disbanding peer [%s]",
@@ -4951,7 +4951,7 @@ void c_network_session::session_membership_add_player_authoritative(
 	long user_index,
 	s_player_identifier const *player_identifier)
 {
-	match_assert(THIS_FILE, 8620, established() && is_host());
+	match_assert(THIS_FILE, 8612, established() && is_host());
 	session_membership_add_player_internal(player_index, peer_index, user_index, player_identifier);
 	m_session_membership.update_number++;
 	m_local_session_membership_update_number++;
@@ -5019,7 +5019,7 @@ void c_network_session::membership_updated() const
 
 void c_network_session::change_local_state_peer_join_abort()
 {
-	match_assert(THIS_FILE, 9753, m_local_state==_network_session_state_peer_joining);
+	match_assert(THIS_FILE, 9745, m_local_state==_network_session_state_peer_joining);
 
 	s_local_state_data_peer_join_abort state_data;
 	csmemset(&state_data, 0, sizeof(state_data));
@@ -5057,7 +5057,7 @@ void c_network_session::change_local_state_host_established()
 	{
 		bool mode_transition_pending = false;
 
-		match_assert(THIS_FILE, 9855, !waiting_for_initial_update());
+		match_assert(THIS_FILE, 9847, !waiting_for_initial_update());
 
 		reset_local_host_state(true);
 		for (long peer_index = 0; peer_index < m_session_membership.peer_count; peer_index++)
@@ -5084,7 +5084,7 @@ void c_network_session::change_local_state_host_established()
 
 void c_network_session::change_local_state_host_disband()
 {
-	match_assert(THIS_FILE, 9890, is_host() && established());
+	match_assert(THIS_FILE, 9882, is_host() && established());
 
 	s_network_message_session_disband message;
 	csmemset(&message, 0, sizeof(message));
@@ -5095,14 +5095,14 @@ void c_network_session::change_local_state_host_disband()
 
 void c_network_session::idle_peer_established()
 {
-	match_assert(THIS_FILE, 10096, m_local_state==_network_session_state_peer_established);
+	match_assert(THIS_FILE, 10086, m_local_state==_network_session_state_peer_established);
 }
 
 void c_network_session::idle_peer_joining()
 {
 	bool initiate_leave = false;
 
-	match_assert(THIS_FILE, 10110, m_local_state==_network_session_state_peer_joining);
+	match_assert(THIS_FILE, 10100, m_local_state==_network_session_state_peer_joining);
 
 	bool secure_connection_established = m_observer->observer_channel_secure_connection_established(observer_owner(), m_local_state_data.peer_joining.observer_channel_index);
 	if (!secure_connection_established)
@@ -5145,7 +5145,7 @@ void c_network_session::idle_peer_joining()
 		}
 		else
 		{
-			match_assert(THIS_FILE, 10163, m_local_state_data.peer_joining.join_secure_connection_timestamp!=0);
+			match_assert(THIS_FILE, 10153, m_local_state_data.peer_joining.join_secure_connection_timestamp!=0);
 			long elapsed = network_time_since(m_local_state_data.peer_joining.join_secure_connection_timestamp);
 			if (elapsed > g_network_configuration.session.join_initial_update_timeout_msec)
 			{
@@ -5171,7 +5171,7 @@ void c_network_session::idle_peer_joining()
 
 void c_network_session::idle_peer_join_abort()
 {
-	match_assert(THIS_FILE, 10195, m_local_state==_network_session_state_peer_join_abort);
+	match_assert(THIS_FILE, 10185, m_local_state==_network_session_state_peer_join_abort);
 
 	long wait_msec = network_time_since(m_local_state_data.peer_join_abort.join_abort_initiated_timestamp);
 	if (wait_msec > g_network_configuration.session.join_abort_timeout_msec)
@@ -5192,7 +5192,7 @@ void c_network_session::idle_peer_join_abort()
 
 void c_network_session::idle_peer_leaving()
 {
-	match_assert(THIS_FILE, 10220, m_local_state==_network_session_state_peer_leaving);
+	match_assert(THIS_FILE, 10210, m_local_state==_network_session_state_peer_leaving);
 
 	long wait_msec = network_time_since(m_local_state_data.peer_leaving.leave_initiated_timestamp);
 	if (wait_msec > g_network_configuration.session.leave_timeout_msec)
@@ -5213,7 +5213,7 @@ void c_network_session::idle_peer_leaving()
 
 void c_network_session::idle_host_disband()
 {
-	match_assert(THIS_FILE, 10243, m_local_state==_network_session_state_host_disband);
+	match_assert(THIS_FILE, 10233, m_local_state==_network_session_state_host_disband);
 	disconnect();
 }
 
@@ -5226,7 +5226,7 @@ void c_network_session::idle_observer_state()
 			s_local_session_peer *local_peer = get_local_peer(peer_index);
 			if (local_peer->is_remote_peer)
 			{
-				match_assert(THIS_FILE, 11012, local_peer->observer_channel_index!=NONE);
+				match_assert(THIS_FILE, 10897, local_peer->observer_channel_index!=NONE);
 
 				bool attempt_connection;
 				if (is_host())
@@ -5262,7 +5262,7 @@ void c_network_session::idle_observer_state()
 
 void c_network_session::check_to_send_peer_join_request()
 {
-	match_assert(THIS_FILE, 11067, m_local_state==_network_session_state_peer_joining);
+	match_assert(THIS_FILE, 10952, m_local_state==_network_session_state_peer_joining);
 
 	if (m_observer->observer_channel_secure_connection_established(observer_owner(), m_local_state_data.peer_joining.observer_channel_index))
 	{
@@ -5290,11 +5290,11 @@ void c_network_session::check_to_send_peer_join_request()
 
 void c_network_session::check_to_send_peer_join_abort()
 {
-	match_assert(THIS_FILE, 11098, m_local_state==_network_session_state_peer_join_abort);
+	match_assert(THIS_FILE, 10983, m_local_state==_network_session_state_peer_join_abort);
 
 	if (network_time_since(m_local_state_data.peer_join_abort.last_join_abort_timestamp) > g_network_configuration.session.join_abort_interval_msec)
 	{
-		match_assert(THIS_FILE, 11104, transport_address_valid(&m_local_state_data.peer_join_abort.join_usable_address));
+		match_assert(THIS_FILE, 10989, transport_address_valid(&m_local_state_data.peer_join_abort.join_usable_address));
 
 		s_network_message_join_abort message;
 		csmemset(&message, 0, sizeof(message));
@@ -5638,7 +5638,7 @@ bool c_network_session::force_disconnect_peer(
 	long peer_index = get_peer_from_secure_address(secure_address);
 	bool peer_left = false;
 
-	match_assert(THIS_FILE, 4076, is_host());
+	match_assert(THIS_FILE, 4072, is_host());
 
 	if (peer_index != NONE && peer_index != m_local_peer_index)
 	{
@@ -5676,10 +5676,10 @@ bool c_network_session::handle_leave_internal(long peer_index)
 {
 	bool left_successfully = false;
 
-	match_assert(THIS_FILE, 4112, is_host());
-	match_assert(THIS_FILE, 4113, established());
-	match_assert(THIS_FILE, 4115, peer_index!=NONE);
-	match_assert(THIS_FILE, 4116, peer_index!=m_local_peer_index);
+	match_assert(THIS_FILE, 4108, is_host());
+	match_assert(THIS_FILE, 4109, established());
+	match_assert(THIS_FILE, 4111, peer_index!=NONE);
+	match_assert(THIS_FILE, 4112, peer_index!=m_local_peer_index);
 
 	if (!membership_is_locked())
 	{
@@ -5691,7 +5691,7 @@ bool c_network_session::handle_leave_internal(long peer_index)
 			get_peer_description(peer_index)));
 
 		s_local_session_peer *local_peer = get_local_peer(peer_index);
-		match_assert(THIS_FILE, 4129, local_peer->is_remote_peer);
+		match_assert(THIS_FILE, 4125, local_peer->is_remote_peer);
 
 		s_network_message_leave_acknowledge message;
 		csmemset(&message, 0, sizeof(message));
@@ -5877,11 +5877,11 @@ void c_network_session::handle_disconnection()
 long c_network_session::election_generate_initial_decision(
 	s_network_election_decision *decision) const
 {
-	match_assert(THIS_FILE, 11559, decision);
-	match_assert(THIS_FILE, 11561, m_session_membership.update_number!=NONE && m_session_membership.peer_count>1);
-	match_assert(THIS_FILE, 11562, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 11563, m_session_host_peer_index>=0 && m_session_host_peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 11564, m_local_peer_index!=m_session_host_peer_index);
+	match_assert(THIS_FILE, 11444, decision);
+	match_assert(THIS_FILE, 11446, m_session_membership.update_number!=NONE && m_session_membership.peer_count>1);
+	match_assert(THIS_FILE, 11447, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 11448, m_session_host_peer_index>=0 && m_session_host_peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 11449, m_local_peer_index!=m_session_host_peer_index);
 
 	csmemset(decision, 0, sizeof(*decision));
 	decision->previous_host_address = m_session_membership.peers[m_session_host_peer_index].secure_address;
@@ -5905,9 +5905,9 @@ bool c_network_session::election_update_decision_connectivity(
 	s_transport_secure_address const *other_peer_address = NULL;
 	bool decision_updated = false;
 
-	match_assert(THIS_FILE, 11599, decision);
-	match_assert(THIS_FILE, 11600, peer1_address);
-	match_assert(THIS_FILE, 11601, peer2_address);
+	match_assert(THIS_FILE, 11484, decision);
+	match_assert(THIS_FILE, 11485, peer1_address);
+	match_assert(THIS_FILE, 11486, peer2_address);
 
 	if (transport_secure_address_compare(&decision->host_address, peer1_address))
 	{
@@ -5939,8 +5939,8 @@ bool c_network_session::election_update_decision_agreement(
 	bool decision_updated = false;
 	bool was_agreeing = false;
 
-	match_assert(THIS_FILE, 11643, decision);
-	match_assert(THIS_FILE, 11644, peer_address);
+	match_assert(THIS_FILE, 11528, decision);
+	match_assert(THIS_FILE, 11529, peer_address);
 
 	c_network_election_decision_manipulator *election_decision = c_network_election_decision_manipulator::create(decision);
 	was_agreeing = election_decision->is_agreeing_peer(peer_address);
@@ -5948,7 +5948,7 @@ bool c_network_session::election_update_decision_agreement(
 	if (agreeing && !was_agreeing)
 	{
 		election_decision->add_agreeing_peer(peer_address);
-		match_assert(THIS_FILE, 11653, election_decision->is_agreeing_peer(peer_address));
+		match_assert(THIS_FILE, 11538, election_decision->is_agreeing_peer(peer_address));
 		NETWORK_EVENT(_network_event_level_message, (
 			"session:election: [%s] update_decision_agreement: added agreement about peer [#%d] (count now %d of %d)",
 			transport_secure_identifier_to_string(&m_session_id),
@@ -5960,7 +5960,7 @@ bool c_network_session::election_update_decision_agreement(
 	else if (!agreeing && was_agreeing)
 	{
 		election_decision->remove_agreeing_peer(peer_address);
-		match_assert(THIS_FILE, 11664, !election_decision->is_agreeing_peer(peer_address));
+		match_assert(THIS_FILE, 11549, !election_decision->is_agreeing_peer(peer_address));
 		NETWORK_EVENT(_network_event_level_message, (
 			"session:election: [%s] update_decision_agreement: removed agreement about peer [#%d] (count now %d of %d)",
 			transport_secure_identifier_to_string(&m_session_id),
@@ -6161,10 +6161,10 @@ void c_network_session::session_membership_add_peer(
 {
 	s_network_session_peer *peer = &m_session_membership.peers[peer_index];
 
-	match_assert(THIS_FILE, 8313, peer_index==m_session_membership.peer_count);
-	match_assert(THIS_FILE, 8314, m_session_membership.peer_count<k_network_maximum_machines_per_session);
-	match_assert(THIS_FILE, 8315, secure_address);
-	match_assert(THIS_FILE, 8316, !established() || !is_host() || !membership_is_locked());
+	match_assert(THIS_FILE, 8309, peer_index==m_session_membership.peer_count);
+	match_assert(THIS_FILE, 8310, m_session_membership.peer_count<k_network_maximum_machines_per_session);
+	match_assert(THIS_FILE, 8311, secure_address);
+	match_assert(THIS_FILE, 8312, !established() || !is_host() || !membership_is_locked());
 
 	m_session_membership.peer_count++;
 	csmemset(peer, 0, sizeof(*peer));
@@ -6195,13 +6195,13 @@ void c_network_session::session_membership_add_player_internal(
 	long user_index,
 	s_player_identifier const *player_identifier)
 {
-	match_assert(THIS_FILE, 8641, established() || peer_joining());
-	match_assert(THIS_FILE, 8642, player_index>=0 && player_index<k_network_maximum_players_per_session);
-	match_assert(THIS_FILE, 8643, peer_index>=0 && peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 8644, user_index>=0 && user_index<k_number_of_users);
-	match_assert(THIS_FILE, 8645, player_identifier);
-	match_assert(THIS_FILE, 8648, !TEST_BIT(m_session_membership.player_valid_flags, player_index));
-	match_assert(THIS_FILE, 8649, get_player_from_identifier(player_identifier)==NONE);
+	match_assert(THIS_FILE, 8633, established() || peer_joining());
+	match_assert(THIS_FILE, 8634, player_index>=0 && player_index<k_network_maximum_players_per_session);
+	match_assert(THIS_FILE, 8635, peer_index>=0 && peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 8636, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 8637, player_identifier);
+	match_assert(THIS_FILE, 8640, !TEST_BIT(m_session_membership.player_valid_flags, player_index));
+	match_assert(THIS_FILE, 8641, get_player_from_identifier(player_identifier)==NONE);
 
 	s_network_session_player *player = &m_session_membership.players[player_index];
 	player->player_identifier = *player_identifier;
@@ -6214,7 +6214,7 @@ void c_network_session::session_membership_add_player_internal(
 	m_session_membership.peers[peer_index].user_player_indices[user_index] = player_index;
 	m_session_membership.peers[peer_index].player_count++;
 
-	match_assert(THIS_FILE, 8668, m_session_membership.peers[peer_index].player_count<=k_number_of_users);
+	match_assert(THIS_FILE, 8660, m_session_membership.peers[peer_index].player_count<=k_number_of_users);
 
 	SET_BIT(m_session_membership.player_valid_flags, player_index, true);
 	m_session_membership.player_count++;
@@ -6225,8 +6225,8 @@ void c_network_session::session_membership_add_player_internal(
 		bool reservation_found = find_reservation(&player->player_identifier, &player_reservation);
 		if (reservation_found)
 		{
-			match_assert(THIS_FILE, 8682, player_reservation!=NULL);
-			match_assert(THIS_FILE, 8683, !player_reservation->reservation_filled);
+			match_assert(THIS_FILE, 8674, player_reservation!=NULL);
+			match_assert(THIS_FILE, 8675, !player_reservation->reservation_filled);
 			player_reservation->reservation_filled = true;
 		}
 	}
@@ -6236,7 +6236,7 @@ void c_network_session::session_membership_remove_player_internal(long player_in
 {
 	s_network_session_player *player = get_player(player_index);
 
-	match_assert(THIS_FILE, 8713, established() || peer_joining());
+	match_assert(THIS_FILE, 8705, established() || peer_joining());
 
 	if (is_host())
 	{
@@ -6244,21 +6244,21 @@ void c_network_session::session_membership_remove_player_internal(long player_in
 		bool reservation_found = find_reservation(&player->player_identifier, &player_reservation);
 		if (reservation_found)
 		{
-			match_assert(THIS_FILE, 8723, player_reservation!=NULL);
-			match_assert(THIS_FILE, 8724, player_reservation->reservation_filled);
+			match_assert(THIS_FILE, 8715, player_reservation!=NULL);
+			match_assert(THIS_FILE, 8716, player_reservation->reservation_filled);
 			player_reservation->reservation_filled = false;
 		}
 	}
 
-	match_assert(THIS_FILE, 8730, player->peer_index>=0 && player->peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 8731, player->peer_user_index>=0 && player->peer_user_index<k_number_of_users);
-	match_assert(THIS_FILE, 8732, m_session_membership.peers[player->peer_index].user_player_indices[player->peer_user_index]==player_index);
-	match_assert(THIS_FILE, 8733, m_session_membership.peers[player->peer_index].player_count>0);
+	match_assert(THIS_FILE, 8722, player->peer_index>=0 && player->peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 8723, player->peer_user_index>=0 && player->peer_user_index<k_number_of_users);
+	match_assert(THIS_FILE, 8724, m_session_membership.peers[player->peer_index].user_player_indices[player->peer_user_index]==player_index);
+	match_assert(THIS_FILE, 8725, m_session_membership.peers[player->peer_index].player_count>0);
 
 	m_session_membership.peers[player->peer_index].user_player_indices[player->peer_user_index] = NONE;
 	m_session_membership.peers[player->peer_index].player_count--;
 
-	match_assert(THIS_FILE, 8738, m_session_membership.player_count>0);
+	match_assert(THIS_FILE, 8730, m_session_membership.player_count>0);
 
 	SET_BIT(m_session_membership.player_valid_flags, player_index, false);
 	m_session_membership.player_count--;
@@ -6270,9 +6270,9 @@ void c_network_session::change_local_state_peer_joining(
 	transport_address const *join_usable_address,
 	s_network_session_join_request const *join_request)
 {
-	match_assert(THIS_FILE, 9706, join_request);
-	match_assert(THIS_FILE, 9707, join_address);
-	match_assert(THIS_FILE, 9708, join_usable_address);
+	match_assert(THIS_FILE, 9698, join_request);
+	match_assert(THIS_FILE, 9699, join_address);
+	match_assert(THIS_FILE, 9700, join_usable_address);
 
 	s_local_state_data_peer_joining state_data;
 	csmemset(&state_data, 0, sizeof(state_data));
@@ -6299,8 +6299,8 @@ void c_network_session::build_peer_properties_update(
 	s_network_session_peer_properties const *previous_properties,
 	s_network_message_membership_update_peer_properties *update_data) const
 {
-	match_assert(THIS_FILE, 8751, properties);
-	match_assert(THIS_FILE, 8752, update_data);
+	match_assert(THIS_FILE, 8743, properties);
+	match_assert(THIS_FILE, 8744, update_data);
 
 	if (previous_properties == NULL ||
 		ustrncmp(properties->peer_name, previous_properties->peer_name, NUMBEROF(properties->peer_name)) != 0 ||
@@ -6367,11 +6367,11 @@ void c_network_session::verify_membership() const
 		long player_index;
 		long player_count = 0;
 
-		match_assert(THIS_FILE, 9406, m_session_membership.update_number>=0);
-		match_assert(THIS_FILE, 9407, m_session_membership.peer_count>0 && m_session_membership.peer_count<=k_network_maximum_machines_per_session);
-		match_assert(THIS_FILE, 9408, m_session_host_peer_index>=0 && m_session_host_peer_index<m_session_membership.peer_count);
-		match_assert(THIS_FILE, 9409, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
-		match_assert(THIS_FILE, 9410, m_session_membership.leader_peer_index>=0 && m_session_membership.leader_peer_index<m_session_membership.peer_count);
+		match_assert(THIS_FILE, 9398, m_session_membership.update_number>=0);
+		match_assert(THIS_FILE, 9399, m_session_membership.peer_count>0 && m_session_membership.peer_count<=k_network_maximum_machines_per_session);
+		match_assert(THIS_FILE, 9400, m_session_host_peer_index>=0 && m_session_host_peer_index<m_session_membership.peer_count);
+		match_assert(THIS_FILE, 9401, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
+		match_assert(THIS_FILE, 9402, m_session_membership.leader_peer_index>=0 && m_session_membership.leader_peer_index<m_session_membership.peer_count);
 
 		for (peer_index = 0; peer_index < m_session_membership.peer_count; peer_index++)
 		{
@@ -6382,22 +6382,22 @@ void c_network_session::verify_membership() const
 			{
 				s_transport_unique_identifier test_unique_identifier;
 				transport_secure_address_extract_identifier(&peer->secure_address, &test_unique_identifier);
-				match_assert(THIS_FILE, 9425, get_peer_from_unique_identifier(&test_unique_identifier)==peer_index);
+				match_assert(THIS_FILE, 9417, get_peer_from_unique_identifier(&test_unique_identifier)==peer_index);
 			}
 
-			match_assert(THIS_FILE, 9430, peer->player_count>=0 && peer->player_count<=k_number_of_users);
+			match_assert(THIS_FILE, 9422, peer->player_count>=0 && peer->player_count<=k_number_of_users);
 
 			for (user_index = 0; user_index < k_number_of_users; user_index++)
 			{
 				if (peer->user_player_indices[user_index] != NONE)
 				{
 					s_network_session_player const *player = get_player(peer->user_player_indices[user_index]);
-					match_assert(THIS_FILE, 9437, player->peer_index==peer_index);
-					match_assert(THIS_FILE, 9438, player->peer_user_index==user_index);
+					match_assert(THIS_FILE, 9429, player->peer_index==peer_index);
+					match_assert(THIS_FILE, 9430, player->peer_user_index==user_index);
 					peer_player_count++;
 				}
 			}
-			match_assert(THIS_FILE, 9443, peer_player_count==peer->player_count);
+			match_assert(THIS_FILE, 9435, peer_player_count==peer->player_count);
 		}
 
 		for (player_index = 0; player_index < k_network_maximum_players_per_session; player_index++)
@@ -6405,19 +6405,19 @@ void c_network_session::verify_membership() const
 			if (TEST_BIT(m_session_membership.player_valid_flags, player_index))
 			{
 				s_network_session_player const *player = get_player(player_index);
-				match_assert(THIS_FILE, 9453, get_player_from_identifier(&player->player_identifier)==player_index);
+				match_assert(THIS_FILE, 9445, get_player_from_identifier(&player->player_identifier)==player_index);
 				s_network_session_peer const *peer = get_peer(player->peer_index);
-				match_assert(THIS_FILE, 9459, player->peer_user_index>=0 && player->peer_user_index<k_number_of_users);
-				match_assert(THIS_FILE, 9460, peer->user_player_indices[player->peer_user_index]==player_index);
-				match_assert(THIS_FILE, 9461, peer->player_count>0);
+				match_assert(THIS_FILE, 9451, player->peer_user_index>=0 && player->peer_user_index<k_number_of_users);
+				match_assert(THIS_FILE, 9452, peer->user_player_indices[player->peer_user_index]==player_index);
+				match_assert(THIS_FILE, 9453, peer->player_count>0);
 				if (player->controller_index != k_no_controller)
 				{
-					match_assert(THIS_FILE, 9467, player->controller_index>=0 && player->controller_index<k_number_of_controllers);
+					match_assert(THIS_FILE, 9459, player->controller_index>=0 && player->controller_index<k_number_of_controllers);
 				}
 				player_count++;
 			}
 		}
-		match_assert(THIS_FILE, 9474, player_count==m_session_membership.player_count);
+		match_assert(THIS_FILE, 9466, player_count==m_session_membership.player_count);
 	}
 }
 #endif
@@ -6727,11 +6727,11 @@ void c_network_session::session_membership_remove_peer_internal(long peer_index)
 			name));
 	}
 
-	match_assert(THIS_FILE, 8420, m_session_membership.peer_count>1);
-	match_assert(THIS_FILE, 8421, peer_index>=0 && peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 8422, peer_index!=m_local_peer_index);
-	match_assert(THIS_FILE, 8423, peer_index!=m_session_host_peer_index);
-	match_assert(THIS_FILE, 8424, !established() || !is_host() || !membership_is_locked());
+	match_assert(THIS_FILE, 8412, m_session_membership.peer_count>1);
+	match_assert(THIS_FILE, 8413, peer_index>=0 && peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 8414, peer_index!=m_local_peer_index);
+	match_assert(THIS_FILE, 8415, peer_index!=m_session_host_peer_index);
+	match_assert(THIS_FILE, 8416, !established() || !is_host() || !membership_is_locked());
 
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
@@ -6739,18 +6739,18 @@ void c_network_session::session_membership_remove_peer_internal(long peer_index)
 		if (player_index != NONE)
 		{
 			session_membership_remove_player_authoritative(player_index);
-			match_assert(THIS_FILE, 8437, !TEST_BIT(m_session_membership.player_valid_flags, player_index));
+			match_assert(THIS_FILE, 8429, !TEST_BIT(m_session_membership.player_valid_flags, player_index));
 		}
 	}
-	match_assert(THIS_FILE, 8442, m_session_membership.peers[peer_index].player_count==0);
+	match_assert(THIS_FILE, 8434, m_session_membership.peers[peer_index].player_count==0);
 
 	for (long player_index = 0; player_index < k_network_maximum_players_per_session; player_index++)
 	{
 		if (TEST_BIT(m_session_membership.player_valid_flags, player_index))
 		{
 			s_network_session_player *player = &m_session_membership.players[player_index];
-			match_assert(THIS_FILE, 8455, player->peer_index>=0 && player->peer_index<m_session_membership.peer_count);
-			match_assert(THIS_FILE, 8456, player->peer_index!=peer_index);
+			match_assert(THIS_FILE, 8447, player->peer_index>=0 && player->peer_index<m_session_membership.peer_count);
+			match_assert(THIS_FILE, 8448, player->peer_index!=peer_index);
 			if (player->peer_index > peer_index)
 			{
 				player->peer_index--;
@@ -6812,10 +6812,10 @@ long c_network_session::find_or_add_player(
 {
 	long player_index = NONE;
 
-	match_assert(THIS_FILE, 8519, established() && is_host());
-	match_assert(THIS_FILE, 8520, peer_index>=0 && peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 8521, user_index>=0 && user_index<k_number_of_users);
-	match_assert(THIS_FILE, 8522, player_identifier);
+	match_assert(THIS_FILE, 8511, established() && is_host());
+	match_assert(THIS_FILE, 8512, peer_index>=0 && peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 8513, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 8514, player_identifier);
 
 	player_index = m_session_membership.peers[peer_index].user_player_indices[user_index];
 	if (player_index != NONE)
@@ -6856,7 +6856,7 @@ long c_network_session::find_or_add_player(
 				reservation_found = find_reservation(player_identifier, &reservation);
 				if (reservation_found || get_player_space_available() > 0)
 				{
-					match_assert(THIS_FILE, 8565, m_session_membership.player_count<m_session_parameters.maximum_player_count);
+					match_assert(THIS_FILE, 8557, m_session_membership.player_count<m_session_parameters.maximum_player_count);
 					long test_player_index;
 					for (test_player_index = 0; test_player_index < k_network_maximum_players_per_session; test_player_index++)
 					{
@@ -6866,8 +6866,8 @@ long c_network_session::find_or_add_player(
 							break;
 						}
 					}
-					match_assert(THIS_FILE, 8577, test_player_index<k_network_maximum_players_per_session);
-					match_assert(THIS_FILE, 8580, player_index!=NONE);
+					match_assert(THIS_FILE, 8569, test_player_index<k_network_maximum_players_per_session);
+					match_assert(THIS_FILE, 8572, player_index!=NONE);
 					session_membership_add_player_authoritative(player_index, peer_index, user_index, player_identifier);
 				}
 				else
@@ -6891,7 +6891,7 @@ long c_network_session::find_or_add_player(
 		else
 		{
 			s_network_session_player *duplicate_player = get_player(duplicate_player_index);
-			match_assert(THIS_FILE, 8604, duplicate_player_index>=0 && duplicate_player_index<k_network_maximum_players_per_session);
+			match_assert(THIS_FILE, 8596, duplicate_player_index>=0 && duplicate_player_index<k_network_maximum_players_per_session);
 			NETWORK_EVENT(_network_event_level_error, (
 				"session:membership: [%s] find_or_add_player: peer [#%d] user [#%d] identifier collision with player [#%d] (peer [#%d] user [#%d])",
 				transport_secure_identifier_to_string(&m_session_id),
@@ -6910,9 +6910,9 @@ void c_network_session::handoff_remove_peer_from_consideration(long peer_index)
 {
 	s_local_state_data_host_handoff *state_data = &m_local_state_data.host_handoff;
 
-	match_assert(THIS_FILE, 10256, peer_index>=0 && peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 10257, peer_index!=m_local_peer_index);
-	match_assert(THIS_FILE, 10259, m_local_state==_network_session_state_host_handoff);
+	match_assert(THIS_FILE, 10246, peer_index>=0 && peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 10247, peer_index!=m_local_peer_index);
+	match_assert(THIS_FILE, 10249, m_local_state==_network_session_state_host_handoff);
 
 	NETWORK_EVENT(_network_event_level_message, (
 		"session:handoff: [%s] removing peer [%s] from consideration",
@@ -6923,7 +6923,7 @@ void c_network_session::handoff_remove_peer_from_consideration(long peer_index)
 
 	if (state_data->handoff_peer_index == peer_index)
 	{
-		match_assert(THIS_FILE, 10271, state_data->handoff_initiated);
+		match_assert(THIS_FILE, 10261, state_data->handoff_initiated);
 		state_data->handoff_transition_sent = false;
 		state_data->handoff_initiated = false;
 		state_data->handoff_peer_index = NONE;
@@ -6935,9 +6935,9 @@ void c_network_session::reestablish_remove_peer_from_reestablishment(long peer_i
 {
 	s_local_state_data_host_reestablish *state_data = &m_local_state_data.host_reestablish;
 
-	match_assert(THIS_FILE, 10723, peer_index>=0 && peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 10724, peer_index!=m_local_peer_index);
-	match_assert(THIS_FILE, 10726, m_local_state==_network_session_state_host_reestablish);
+	match_assert(THIS_FILE, 10608, peer_index>=0 && peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 10609, peer_index!=m_local_peer_index);
+	match_assert(THIS_FILE, 10611, m_local_state==_network_session_state_host_reestablish);
 
 	if (!TEST_BIT(state_data->reestablish_leaving_peer_mask, peer_index))
 	{
@@ -6952,11 +6952,11 @@ void c_network_session::reestablish_remove_peer_from_reestablishment(long peer_i
 
 void c_network_session::change_local_state_election()
 {
-	match_assert(THIS_FILE, 10063, established() && !is_host() && !leaving_session());
-	match_assert(THIS_FILE, 10064, m_session_membership.update_number!=NONE && m_session_membership.peer_count>1);
-	match_assert(THIS_FILE, 10066, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 10067, m_session_host_peer_index>=0 && m_session_host_peer_index<m_session_membership.peer_count);
-	match_assert(THIS_FILE, 10068, m_local_peer_index!=m_session_host_peer_index);
+	match_assert(THIS_FILE, 10053, established() && !is_host() && !leaving_session());
+	match_assert(THIS_FILE, 10054, m_session_membership.update_number!=NONE && m_session_membership.peer_count>1);
+	match_assert(THIS_FILE, 10056, m_local_peer_index>=0 && m_local_peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 10057, m_session_host_peer_index>=0 && m_session_host_peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 10058, m_local_peer_index!=m_session_host_peer_index);
 
 	s_local_state_data_election state_data;
 	csmemset(&state_data, 0, sizeof(state_data));
@@ -7231,8 +7231,8 @@ void c_network_session::notify_channel_connection(long observer_index, unsigned 
 	long peer_index = get_peer_from_observer_channel(observer_index);
 	if (peer_index != NONE)
 	{
-		match_assert(THIS_FILE, 7443, peer_index>=0 && peer_index<m_session_membership.peer_count);
-		match_assert(THIS_FILE, 7444, peer_index!=m_local_peer_index);
+		match_assert(THIS_FILE, 7439, peer_index>=0 && peer_index<m_session_membership.peer_count);
+		match_assert(THIS_FILE, 7440, peer_index!=m_local_peer_index);
 
 		if (connected)
 		{
@@ -7254,7 +7254,7 @@ void c_network_session::notify_channel_connection(long observer_index, unsigned 
 		else
 		{
 			s_local_session_peer *local_peer = get_local_peer(peer_index);
-			match_assert(THIS_FILE, 7485, local_peer->peer_valid && local_peer->is_remote_peer);
+			match_assert(THIS_FILE, 7481, local_peer->peer_valid && local_peer->is_remote_peer);
 
 			if (is_host())
 			{
@@ -7290,7 +7290,7 @@ void c_network_session::notify_channel_connection(long observer_index, unsigned 
 
 void c_network_session::change_local_state_host_handoff(bool host_leaving, long new_host_peer_index)
 {
-	match_assert(THIS_FILE, 9915, is_host() && established());
+	match_assert(THIS_FILE, 9906, is_host() && established());
 
 	if (m_session_membership.peer_count > 1)
 	{
@@ -7307,8 +7307,8 @@ void c_network_session::change_local_state_host_handoff(bool host_leaving, long 
 		}
 		else
 		{
-			match_assert(THIS_FILE, 9935, new_host_peer_index>=0 && new_host_peer_index<m_session_membership.peer_count);
-			match_assert(THIS_FILE, 9936, new_host_peer_index!=m_local_peer_index);
+			match_assert(THIS_FILE, 9925, new_host_peer_index>=0 && new_host_peer_index<m_session_membership.peer_count);
+			match_assert(THIS_FILE, 9926, new_host_peer_index!=m_local_peer_index);
 			state_data.handoff_eligible_peer_mask = FLAG(new_host_peer_index);
 		}
 
@@ -7338,11 +7338,11 @@ void c_network_session::change_local_state_host_reestablish(bool handoff_upon_es
 		bool becoming_host = !is_host();
 		long original_host_peer_index = m_session_host_peer_index;
 
-		match_assert(THIS_FILE, 9970, original_host_peer_index>=0&&original_host_peer_index<m_session_membership.peer_count);
+		match_assert(THIS_FILE, 9960, original_host_peer_index>=0&&original_host_peer_index<m_session_membership.peer_count);
 
 		if (becoming_host)
 		{
-			match_assert(THIS_FILE, 9976, !waiting_for_initial_update());
+			match_assert(THIS_FILE, 9966, !waiting_for_initial_update());
 			reset_local_host_state(true);
 			m_session_host_peer_index = m_local_peer_index;
 		}
@@ -7381,8 +7381,8 @@ void c_network_session::idle_host_reestablish()
 	s_local_state_data_host_reestablish *state_data = &m_local_state_data.host_reestablish;
 	bool reestablishment_complete = false;
 
-	match_assert(THIS_FILE, 10747, m_local_state==_network_session_state_host_reestablish);
-	match_assert(THIS_FILE, 10750, is_host() && established());
+	match_assert(THIS_FILE, 10632, m_local_state==_network_session_state_host_reestablish);
+	match_assert(THIS_FILE, 10635, is_host() && established());
 
 	check_to_send_host_reestablish();
 
@@ -7456,8 +7456,8 @@ void c_network_session::check_to_send_host_reestablish()
 	bool ok_to_send_to_original_host = false;
 	long peer_index;
 
-	match_assert(THIS_FILE, 11156, m_local_state==_network_session_state_host_reestablish);
-	match_assert(THIS_FILE, 11158, state_data->resestablish_original_host_peer_index>=0&&state_data->resestablish_original_host_peer_index<m_session_membership.peer_count);
+	match_assert(THIS_FILE, 11041, m_local_state==_network_session_state_host_reestablish);
+	match_assert(THIS_FILE, 11043, state_data->resestablish_original_host_peer_index>=0&&state_data->resestablish_original_host_peer_index<m_session_membership.peer_count);
 
 	if ((state_data->reestablish_acknowledged_peer_mask | state_data->reestablish_leaving_peer_mask | FLAG(state_data->resestablish_original_host_peer_index)) == MASK(m_session_membership.peer_count) ||
 		network_time_since(state_data->reestablish_timestamp) >= g_network_configuration.session.host_reestablish_timeout_msec)
@@ -7503,10 +7503,10 @@ bool c_network_session::create_session(
 	bool succeeded = true;
 	s_transport_secure_address local_address;
 
-	match_assert(THIS_FILE, 239, disconnected());
-	match_assert(THIS_FILE, 240, session_class>=0 && session_class<k_network_session_class_count);
-	match_assert(THIS_FILE, 241, player_count>=0);
-	match_assert(THIS_FILE, 242, player_count==0||(player_ids!=NULL&&player_skill_levels!=NULL));
+	match_assert(THIS_FILE, 238, disconnected());
+	match_assert(THIS_FILE, 239, session_class>=0 && session_class<k_network_session_class_count);
+	match_assert(THIS_FILE, 240, player_count>=0);
+	match_assert(THIS_FILE, 241, player_count==0||(player_ids!=NULL&&player_skill_levels!=NULL));
 
 	NETWORK_EVENT(_network_event_level_message, (
 		"session:create: attempting to create session class=%s type=%s",
@@ -7625,15 +7625,15 @@ bool c_network_session::join_remote_session(
 	s_transport_secure_address local_address;
 	transport_address remote_usable_address;
 
-	match_assert(THIS_FILE, 377, disconnected());
-	match_assert(THIS_FILE, 378, session_class>=0 && session_class<k_network_session_class_count);
-	match_assert(THIS_FILE, 379, session_class!=_network_session_class_offline);
-	match_assert(THIS_FILE, 380, session_id);
-	match_assert(THIS_FILE, 381, key);
-	match_assert(THIS_FILE, 382, remote_secure_address);
-	match_assert(THIS_FILE, 383, joining_player_count>0);
-	match_assert(THIS_FILE, 384, joining_player_ids!=NULL);
-	match_assert(THIS_FILE, 385, party_nonce!=NULL);
+	match_assert(THIS_FILE, 376, disconnected());
+	match_assert(THIS_FILE, 377, session_class>=0 && session_class<k_network_session_class_count);
+	match_assert(THIS_FILE, 378, session_class!=_network_session_class_offline);
+	match_assert(THIS_FILE, 379, session_id);
+	match_assert(THIS_FILE, 380, key);
+	match_assert(THIS_FILE, 381, remote_secure_address);
+	match_assert(THIS_FILE, 382, joining_player_count>0);
+	match_assert(THIS_FILE, 383, joining_player_ids!=NULL);
+	match_assert(THIS_FILE, 384, party_nonce!=NULL);
 
 	{
 		s_transport_unique_identifier remote_host_identifier;
@@ -7796,15 +7796,15 @@ bool c_network_session::join_accept(
 	bool existing_machine_new_secure_address = false;
 	bool success = true;
 
-	match_assert(THIS_FILE, 3739, joining_player_count>=0 && joining_player_count<=k_network_maximum_players_per_session);
-	match_assert(THIS_FILE, 3740, join_nonce);
-	match_assert(THIS_FILE, 3741, joining_machine_address);
-	match_assert(THIS_FILE, 3742, refuse_reason);
-	match_assert(THIS_FILE, 3745, established() && is_host());
-	match_assert(THIS_FILE, 3746, !membership_is_locked());
-	match_assert(THIS_FILE, 3749, join_allowed_by_privacy());
-	match_assert(THIS_FILE, 3750, peer_is_member(joining_machine_address)||(!session_is_full(1, joining_player_count) && player_space_is_available(joining_player_count, create_player_reservations, joining_player_ids)));
-	match_assert(THIS_FILE, 3751, joining_player_ids!=NULL);
+	match_assert(THIS_FILE, 3735, joining_player_count>=0 && joining_player_count<=k_network_maximum_players_per_session);
+	match_assert(THIS_FILE, 3736, join_nonce);
+	match_assert(THIS_FILE, 3737, joining_machine_address);
+	match_assert(THIS_FILE, 3738, refuse_reason);
+	match_assert(THIS_FILE, 3741, established() && is_host());
+	match_assert(THIS_FILE, 3742, !membership_is_locked());
+	match_assert(THIS_FILE, 3745, join_allowed_by_privacy());
+	match_assert(THIS_FILE, 3746, peer_is_member(joining_machine_address)||(!session_is_full(1, joining_player_count) && player_space_is_available(joining_player_count, create_player_reservations, joining_player_ids)));
+	match_assert(THIS_FILE, 3747, joining_player_ids!=NULL);
 
 	long joining_observer_channel_index = NONE;
 	s_transport_unique_identifier machine_unique_identifier;
@@ -7887,10 +7887,10 @@ bool c_network_session::join_accept(
 			if (existing_machine_peer_index != NONE)
 			{
 				s_local_session_peer *local_peer = get_local_peer(existing_machine_peer_index);
-				match_assert(THIS_FILE, 3854, local_peer->is_remote_peer);
-				match_assert(THIS_FILE, 3855, local_peer->observer_channel_index!=NONE);
+				match_assert(THIS_FILE, 3850, local_peer->is_remote_peer);
+				match_assert(THIS_FILE, 3851, local_peer->observer_channel_index!=NONE);
 				long existing_observer_channel_index = local_peer->observer_channel_index;
-				match_assert(THIS_FILE, 3857, existing_observer_channel_index!=NONE);
+				match_assert(THIS_FILE, 3853, existing_observer_channel_index!=NONE);
 
 				NETWORK_EVENT(_network_event_level_message, (
 					"session:join: [%s] '%s' session evicting existing peer [%s] for new join at [%s] (%s secure address)",
@@ -7902,11 +7902,11 @@ bool c_network_session::join_accept(
 
 				session_membership_remove_peer_internal(existing_machine_peer_index);
 				joining_observer_channel_index = m_observer->observer_channel_request(observer_owner(), joining_machine_address);
-				match_assert(THIS_FILE, 3874, existing_machine_new_secure_address || joining_observer_channel_index==existing_observer_channel_index);
+				match_assert(THIS_FILE, 3870, existing_machine_new_secure_address || joining_observer_channel_index==existing_observer_channel_index);
 
 				if (joining_observer_channel_index == NONE)
 				{
-					match_assert(THIS_FILE, 3878, existing_machine_new_secure_address);
+					match_assert(THIS_FILE, 3874, existing_machine_new_secure_address);
 					NETWORK_EVENT(_network_event_level_message, (
 						"session:join: [%s] failed to get observer channel when joining an existing machine at new secure address, failing join",
 						transport_secure_identifier_to_string(&m_session_id)));
@@ -7921,8 +7921,8 @@ bool c_network_session::join_accept(
 
 			if (success)
 			{
-				match_assert(THIS_FILE, 3894, m_session_membership.peer_count<k_network_maximum_machines_per_session);
-				match_assert(THIS_FILE, 3895, m_session_membership.peer_count<m_session_parameters.maximum_peer_count);
+				match_assert(THIS_FILE, 3890, m_session_membership.peer_count<k_network_maximum_machines_per_session);
+				match_assert(THIS_FILE, 3891, m_session_membership.peer_count<m_session_parameters.maximum_peer_count);
 
 				if (create_player_reservations)
 				{
@@ -7975,9 +7975,9 @@ static bool compare_peers_as_hosts(long peer_index_a, long peer_index_b, long pe
 	s_network_session_peer const *peer_b = &peers[peer_index_b];
 	bool result = true;
 
-	match_assert(THIS_FILE, 10295, peers);
-	match_assert(THIS_FILE, 10296, peer_index_a>=0 && peer_index_a<peer_count);
-	match_assert(THIS_FILE, 10297, peer_index_b>=0 && peer_index_b<peer_count);
+	match_assert(THIS_FILE, 10285, peers);
+	match_assert(THIS_FILE, 10286, peer_index_a>=0 && peer_index_a<peer_count);
+	match_assert(THIS_FILE, 10287, peer_index_b>=0 && peer_index_b<peer_count);
 
 	long a_connections = count_bits<dword>(peer_a->properties.connectivity.connectivity_mask);
 	long b_connections = count_bits<dword>(peer_b->properties.connectivity.connectivity_mask);
@@ -8044,7 +8044,7 @@ static bool compare_peers_as_hosts(long peer_index_a, long peer_index_b, long pe
 		long latency_msec_a = peer_a->properties.connectivity.latency_estimate_msec;
 		long latency_msec_b = peer_b->properties.connectivity.latency_estimate_msec;
 
-		match_assert(THIS_FILE, 10357, peer_count>1 && peer_count<=k_network_maximum_machines_per_session);
+		match_assert(THIS_FILE, 10347, peer_count>1 && peer_count<=k_network_maximum_machines_per_session);
 
 		long peer_a_upstream_bandwidth_bps = MIN(peer_a->properties.estimated_upstream_bandwidth_bps, g_network_configuration.bandwidth.upstream_bandwidth_desired_bps[peer_count]);
 		long peer_b_upstream_bandwidth_bps = MIN(peer_b->properties.estimated_upstream_bandwidth_bps, g_network_configuration.bandwidth.upstream_bandwidth_desired_bps[peer_count]);
@@ -8082,9 +8082,9 @@ void c_network_session::idle_host_handoff()
 	bool abort_host_handoff = false;
 	s_local_state_data_host_handoff *state_data = &m_local_state_data.host_handoff;
 
-	match_assert(THIS_FILE, 10392, m_local_state==_network_session_state_host_handoff);
-	match_assert(THIS_FILE, 10395, is_host() && established());
-	match_assert(THIS_FILE, 10396, m_session_membership.peer_count>1);
+	match_assert(THIS_FILE, 10382, m_local_state==_network_session_state_host_handoff);
+	match_assert(THIS_FILE, 10385, is_host() && established());
+	match_assert(THIS_FILE, 10386, m_session_membership.peer_count>1);
 
 	if (state_data->handoff_peer_index == NONE)
 	{
@@ -8119,7 +8119,7 @@ void c_network_session::idle_host_handoff()
 
 			if (best_peer_index == m_local_peer_index)
 			{
-				match_assert(THIS_FILE, 10533, !state_data->host_leaving);
+				match_assert(THIS_FILE, 10425, !state_data->host_leaving);
 				if (ready_peer_mask == state_data->handoff_eligible_peer_mask)
 				{
 					NETWORK_EVENT(_network_event_level_message, (
@@ -8157,9 +8157,9 @@ void c_network_session::idle_host_handoff()
 
 	if (state_data->handoff_peer_index != NONE)
 	{
-		match_assert(THIS_FILE, 10587, state_data->handoff_peer_index>=0 && state_data->handoff_peer_index<m_session_membership.peer_count);
-		match_assert(THIS_FILE, 10588, state_data->handoff_peer_index!=m_local_peer_index);
-		match_assert(THIS_FILE, 10589, state_data->handoff_peer_index!=m_session_host_peer_index);
+		match_assert(THIS_FILE, 10472, state_data->handoff_peer_index>=0 && state_data->handoff_peer_index<m_session_membership.peer_count);
+		match_assert(THIS_FILE, 10473, state_data->handoff_peer_index!=m_local_peer_index);
+		match_assert(THIS_FILE, 10474, state_data->handoff_peer_index!=m_session_host_peer_index);
 
 		if (!state_data->handoff_initiated)
 		{
@@ -9059,7 +9059,7 @@ void c_network_session::check_to_send_membership_update()
 	dword complete_update_flags = 0;
 	long peer_index;
 
-	match_assert(THIS_FILE, 11210, established() && is_host());
+	match_assert(THIS_FILE, 11095, established() && is_host());
 
 	if (m_session_membership.update_number != m_session_transmitted_membership.update_number)
 	{
@@ -9072,7 +9072,7 @@ void c_network_session::check_to_send_membership_update()
 		bool send_update = true;
 		send_update = send_update && local_peer->is_remote_peer;
 
-		match_assert(THIS_FILE, 11228, !local_peer->peer_needs_reestablishment || (local_peer->membership_update_number==NONE&&local_peer->parameters_update_number==NONE));
+		match_assert(THIS_FILE, 11113, !local_peer->peer_needs_reestablishment || (local_peer->membership_update_number==NONE&&local_peer->parameters_update_number==NONE));
 
 		send_update = send_update && !local_peer->peer_needs_reestablishment;
 		send_update = send_update && m_observer->observer_channel_connected(observer_owner(), local_peer->observer_channel_index);
@@ -9120,7 +9120,7 @@ void c_network_session::check_to_send_membership_update()
 
 		if (TEST_BIT(incremental_update_flags, peer_index))
 		{
-			match_assert(THIS_FILE, 11283, local_peer->membership_update_number==m_session_transmitted_membership.update_number);
+			match_assert(THIS_FILE, 11168, local_peer->membership_update_number==m_session_transmitted_membership.update_number);
 			update_message = &incremental_update_message;
 			NETWORK_EVENT(_network_event_level_verbose, (
 				"session:membership: [%s] sending incremental update [#%d]->[#%d] to peer [#%d]",
@@ -9131,7 +9131,7 @@ void c_network_session::check_to_send_membership_update()
 		}
 		else if (TEST_BIT(complete_update_flags, peer_index))
 		{
-			match_assert(THIS_FILE, 11293, local_peer->membership_update_number==NONE || local_peer->membership_update_number!=m_session_transmitted_membership.update_number);
+			match_assert(THIS_FILE, 11178, local_peer->membership_update_number==NONE || local_peer->membership_update_number!=m_session_transmitted_membership.update_number);
 			update_message = &complete_update_message;
 			NETWORK_EVENT(_network_event_level_verbose, (
 				"session:membership: [%s] sending complete update #-1->[#%d] to peer [#%d]",
@@ -9142,9 +9142,9 @@ void c_network_session::check_to_send_membership_update()
 
 		if (update_message != NULL)
 		{
-			match_assert(THIS_FILE, 11302, local_peer->is_remote_peer);
-			match_assert(THIS_FILE, 11303, local_peer->observer_channel_index!=NONE);
-			match_assert(THIS_FILE, 11304, m_observer->observer_channel_connected(observer_owner(), local_peer->observer_channel_index));
+			match_assert(THIS_FILE, 11187, local_peer->is_remote_peer);
+			match_assert(THIS_FILE, 11188, local_peer->observer_channel_index!=NONE);
+			match_assert(THIS_FILE, 11189, m_observer->observer_channel_connected(observer_owner(), local_peer->observer_channel_index));
 
 			local_peer->membership_update_number = m_session_membership.update_number;
 			send_message_to_peer(_session_message_reliable, peer_index, _network_message_membership_update, sizeof(*update_message), update_message);
@@ -9163,7 +9163,7 @@ void c_network_session::check_to_send_parameters_update()
 	dword complete_update_flags = 0;
 	long peer_index;
 
-	match_assert(THIS_FILE, 11334, established() && is_host());
+	match_assert(THIS_FILE, 11219, established() && is_host());
 
 	for (peer_index = 0; peer_index < m_session_membership.peer_count; peer_index++)
 	{
@@ -9171,7 +9171,7 @@ void c_network_session::check_to_send_parameters_update()
 		bool send_update = true;
 		send_update = send_update && local_peer->is_remote_peer;
 
-		match_assert(THIS_FILE, 11346, !local_peer->peer_needs_reestablishment || (local_peer->membership_update_number==NONE&&local_peer->parameters_update_number==NONE));
+		match_assert(THIS_FILE, 11231, !local_peer->peer_needs_reestablishment || (local_peer->membership_update_number==NONE&&local_peer->parameters_update_number==NONE));
 
 		send_update = send_update && !local_peer->peer_needs_reestablishment;
 		send_update = send_update && m_observer->observer_channel_connected(observer_owner(), local_peer->observer_channel_index);
@@ -9219,20 +9219,20 @@ void c_network_session::check_to_send_parameters_update()
 
 		if (TEST_BIT(incremental_update_flags, peer_index))
 		{
-			match_assert(THIS_FILE, 11401, local_peer->parameters_update_number==m_session_transmitted_parameters.update_number);
+			match_assert(THIS_FILE, 11286, local_peer->parameters_update_number==m_session_transmitted_parameters.update_number);
 			update_message = &incremental_update_message;
 		}
 		else if (TEST_BIT(complete_update_flags, peer_index))
 		{
-			match_assert(THIS_FILE, 11407, local_peer->parameters_update_number==NONE || local_peer->parameters_update_number!=m_session_transmitted_parameters.update_number);
+			match_assert(THIS_FILE, 11292, local_peer->parameters_update_number==NONE || local_peer->parameters_update_number!=m_session_transmitted_parameters.update_number);
 			update_message = &complete_update_message;
 		}
 
 		if (update_message != NULL)
 		{
-			match_assert(THIS_FILE, 11413, local_peer->is_remote_peer);
-			match_assert(THIS_FILE, 11414, local_peer->observer_channel_index!=NONE);
-			match_assert(THIS_FILE, 11415, m_observer->observer_channel_connected(observer_owner(), local_peer->observer_channel_index));
+			match_assert(THIS_FILE, 11298, local_peer->is_remote_peer);
+			match_assert(THIS_FILE, 11299, local_peer->observer_channel_index!=NONE);
+			match_assert(THIS_FILE, 11300, m_observer->observer_channel_connected(observer_owner(), local_peer->observer_channel_index));
 
 			local_peer->parameters_update_number = m_session_parameters.update_number;
 			send_message_to_peer(_session_message_reliable, peer_index, _network_message_parameters_update, sizeof(*update_message), update_message);
@@ -9248,15 +9248,15 @@ void c_network_session::build_parameters_update(
 	s_network_session_parameters const *baseline_parameters,
 	s_network_message_parameters_update *message) const
 {
-	match_assert(THIS_FILE, 9128, parameters);
-	match_assert(THIS_FILE, 9129, message);
+	match_assert(THIS_FILE, 9120, parameters);
+	match_assert(THIS_FILE, 9121, message);
 
 	csmemset(message, 0, sizeof(*message));
 	message->session_id = m_session_id;
 	message->update_number = parameters->update_number;
 	message->incremental_update_number = baseline_parameters == NULL ? NONE : baseline_parameters->update_number;
 
-	match_assert(THIS_FILE, 9135, message->incremental_update_number==NONE || message->incremental_update_number<message->update_number);
+	match_assert(THIS_FILE, 9127, message->incremental_update_number==NONE || message->incremental_update_number<message->update_number);
 
 	if (!baseline_parameters ||
 		parameters->session_mode_sequence_number != baseline_parameters->session_mode_sequence_number ||
@@ -9487,7 +9487,7 @@ bool c_network_session::preflight_parameters_update(
 		result = true;
 		parameters->update_number = message->update_number;
 
-		match_assert(THIS_FILE, 5086, message->incremental_update_number==NONE || message->incremental_update_number==previous_parameters.update_number);
+		match_assert(THIS_FILE, 5082, message->incremental_update_number==NONE || message->incremental_update_number==previous_parameters.update_number);
 
 		if (message->session_mode_valid)
 		{
@@ -9988,15 +9988,15 @@ void c_network_session::build_membership_update(
 	s_network_session_membership const *baseline_membership,
 	s_network_message_membership_update *message) const
 {
-	match_assert(THIS_FILE, 8830, membership);
-	match_assert(THIS_FILE, 8831, message);
+	match_assert(THIS_FILE, 8822, membership);
+	match_assert(THIS_FILE, 8823, message);
 
 	csmemset(message, 0, sizeof(*message));
 	message->session_id = m_session_id;
 	message->update_number = membership->update_number;
 	message->incremental_update_number = baseline_membership == NULL ? NONE : baseline_membership->update_number;
 
-	match_assert(THIS_FILE, 8837, message->incremental_update_number==NONE || message->incremental_update_number<message->update_number);
+	match_assert(THIS_FILE, 8829, message->incremental_update_number==NONE || message->incremental_update_number<message->update_number);
 
 	long peer_index;
 	long player_index;
@@ -10007,8 +10007,8 @@ void c_network_session::build_membership_update(
 
 	if (baseline_membership != NULL)
 	{
-		match_assert(THIS_FILE, 8845, membership->peer_count>=0 && membership->peer_count<=k_network_maximum_machines_per_session);
-		match_assert(THIS_FILE, 8846, baseline_membership->peer_count>=0 && baseline_membership->peer_count<=k_network_maximum_machines_per_session);
+		match_assert(THIS_FILE, 8837, membership->peer_count>=0 && membership->peer_count<=k_network_maximum_machines_per_session);
+		match_assert(THIS_FILE, 8838, baseline_membership->peer_count>=0 && baseline_membership->peer_count<=k_network_maximum_machines_per_session);
 
 		for (peer_index = 0; peer_index < baseline_membership->peer_count; peer_index++)
 		{
@@ -10019,9 +10019,9 @@ void c_network_session::build_membership_update(
 						&baseline_membership->peers[peer_index].secure_address,
 						&membership->peers[test_peer_index].secure_address))
 				{
-					match_vassert(THIS_FILE, 8859, !found, "c_network_session::build_membership_update: duplicate peer addresses!");
-					match_assert(THIS_FILE, 8860, old_to_new_peer_indices[peer_index]==NONE);
-					match_assert(THIS_FILE, 8861, new_to_old_peer_indices[test_peer_index]==NONE);
+					match_vassert(THIS_FILE, 8851, !found, "c_network_session::build_membership_update: duplicate peer addresses!");
+					match_assert(THIS_FILE, 8852, old_to_new_peer_indices[peer_index]==NONE);
+					match_assert(THIS_FILE, 8853, new_to_old_peer_indices[test_peer_index]==NONE);
 					old_to_new_peer_indices[peer_index] = test_peer_index;
 					new_to_old_peer_indices[test_peer_index] = peer_index;
 					found = true;
@@ -10039,7 +10039,7 @@ void c_network_session::build_membership_update(
 				s_network_message_membership_update_peer *update_data = &message->peer_updates[message->peer_update_count++];
 				s_network_session_peer const *baseline_peer = &baseline_membership->peers[peer_index];
 				NETWORK_EVENT(_network_event_level_status, ("session:membership:update: removing peer [#%d]", peer_index));
-				match_assert(THIS_FILE, 8883, message->peer_update_count<=NUMBEROF(message->peer_updates));
+				match_assert(THIS_FILE, 8875, message->peer_update_count<=NUMBEROF(message->peer_updates));
 				update_data->old_peer_index = (short)peer_index;
 				update_data->new_peer_index = NONE;
 				update_data->peer_address = baseline_peer->secure_address;
@@ -10055,7 +10055,7 @@ void c_network_session::build_membership_update(
 			s_network_message_membership_update_peer *update_data = &message->peer_updates[message->peer_update_count++];
 			s_network_session_peer const *peer = &membership->peers[peer_index];
 			NETWORK_EVENT(_network_event_level_status, ("session:membership:update: adding peer [#%d]", peer_index));
-			match_assert(THIS_FILE, 8905, message->peer_update_count<=NUMBEROF(message->peer_updates));
+			match_assert(THIS_FILE, 8897, message->peer_update_count<=NUMBEROF(message->peer_updates));
 			update_data->old_peer_index = NONE;
 			update_data->new_peer_index = (short)peer_index;
 			update_data->peer_address = peer->secure_address;
@@ -10068,11 +10068,11 @@ void c_network_session::build_membership_update(
 			s_network_session_peer const *peer = &membership->peers[peer_index];
 			bool peer_properties_changed = false;
 
-			match_assert(THIS_FILE, 8923, baseline_membership!=NULL);
-			match_assert(THIS_FILE, 8924, new_to_old_peer_indices[peer_index]>=0 && new_to_old_peer_indices[peer_index]<baseline_membership->peer_count);
+			match_assert(THIS_FILE, 8915, baseline_membership!=NULL);
+			match_assert(THIS_FILE, 8916, new_to_old_peer_indices[peer_index]>=0 && new_to_old_peer_indices[peer_index]<baseline_membership->peer_count);
 
 			s_network_session_peer const *baseline_peer = &baseline_membership->peers[new_to_old_peer_indices[peer_index]];
-			match_assert(THIS_FILE, 8926, transport_secure_address_compare(&peer->secure_address, &baseline_peer->secure_address));
+			match_assert(THIS_FILE, 8918, transport_secure_address_compare(&peer->secure_address, &baseline_peer->secure_address));
 
 			if (peer->peer_in_session != baseline_peer->peer_in_session ||
 				csmemcmp(&peer->properties, &baseline_peer->properties, sizeof(peer->properties)) != 0)
@@ -10091,7 +10091,7 @@ void c_network_session::build_membership_update(
 						new_to_old_peer_indices[peer_index],
 						peer_index));
 				}
-				match_assert(THIS_FILE, 8948, message->peer_update_count<=NUMBEROF(message->peer_updates));
+				match_assert(THIS_FILE, 8940, message->peer_update_count<=NUMBEROF(message->peer_updates));
 				update_data->old_peer_index = (short)new_to_old_peer_indices[peer_index];
 				update_data->new_peer_index = (short)peer_index;
 				update_data->peer_address = peer->secure_address;
@@ -10121,7 +10121,7 @@ void c_network_session::build_membership_update(
 				if (TEST_BIT(membership->player_valid_flags, player_index) &&
 					csmemcmp(&player->player_identifier, &baseline_player->player_identifier, sizeof(player->player_identifier)) == 0)
 				{
-					match_assert(THIS_FILE, 8985, baseline_player->peer_index>=0 && baseline_player->peer_index<baseline_membership->peer_count);
+					match_assert(THIS_FILE, 8977, baseline_player->peer_index>=0 && baseline_player->peer_index<baseline_membership->peer_count);
 					if (old_to_new_peer_indices[baseline_player->peer_index] != NONE &&
 						player->peer_index == old_to_new_peer_indices[baseline_player->peer_index] &&
 						player->peer_user_index == baseline_player->peer_user_index)
@@ -10142,7 +10142,7 @@ void c_network_session::build_membership_update(
 				{
 					s_network_message_membership_update_player *update_data = &message->player_updates[message->player_update_count++];
 					NETWORK_EVENT(_network_event_level_status, ("session:membership:update: player removed [#%d]", player_index));
-					match_assert(THIS_FILE, 9011, message->player_update_count<=NUMBEROF(message->player_updates));
+					match_assert(THIS_FILE, 9003, message->player_update_count<=NUMBEROF(message->player_updates));
 					update_data->player_index = (short)player_index;
 					update_data->player_update_type = _network_player_update_type_clear;
 				}
@@ -10172,7 +10172,7 @@ void c_network_session::build_membership_update(
 			else
 			{
 				s_network_message_membership_update_player *update_data = &message->player_updates[message->player_update_count++];
-				match_assert(THIS_FILE, 9048, message->player_update_count<=NUMBEROF(message->player_updates));
+				match_assert(THIS_FILE, 9040, message->player_update_count<=NUMBEROF(message->player_updates));
 				update_data->player_index = (short)player_index;
 
 				if (baseline_player == NULL)

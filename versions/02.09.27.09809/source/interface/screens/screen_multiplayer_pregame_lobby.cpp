@@ -1393,7 +1393,7 @@ void c_screen_multiplayer_pregame_lobby::monitor_countdown_timer_status(bool is_
 bool c_screen_multiplayer_pregame_lobby::handle_event(s_event_record *event)
 {
 	bool handled = false;
-	match_assert(THIS_FILE, 1475, event!=NULL);
+	match_assert(THIS_FILE, 1406, event!=NULL);
 
 	if (user_interface_squad_exists() &&
 		!user_interface_active_on_channel_in_any_window(_user_interface_channel_game_error))
@@ -1717,7 +1717,7 @@ bool c_screen_multiplayer_pregame_lobby::handle_automation_event(s_event_record 
 						if (user_interface_squad_get_player_count() > desired_network_player_count)
 						{
 							long players_to_boot = user_interface_squad_get_player_count() - desired_network_player_count;
-							match_assert(THIS_FILE, 1877, players_to_boot>0);
+							match_assert(THIS_FILE, 1808, players_to_boot>0);
 
 							for (long i = 0; i < k_network_maximum_players_per_session; i++)
 							{
@@ -2380,7 +2380,7 @@ static void sign_out_confirm(e_controller_index controller_index)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 2677, user_interface_controller_get_signed_in_guest_count(controller_index) == 0);
+		match_assert(THIS_FILE, 2608, user_interface_controller_get_signed_in_guest_count(controller_index) == 0);
 		c_controller_sign_in_setup *sign_in_setup = user_interface_controller_get_sign_in_setup(controller_index);
 		sign_in_setup->sign_out_confirm(_ui_error_confirm_leave_lobby, &sign_out_completed);
 	}

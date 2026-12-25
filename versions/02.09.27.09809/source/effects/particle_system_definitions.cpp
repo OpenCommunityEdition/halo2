@@ -247,7 +247,7 @@ void c_particle_emitter_definition::evaluate_constant_particle_color(
 	c_particle_state_list const *particle_states,
 	real_argb_color *result) const
 {
-	match_assert(THIS_FILE, 304, result!=NULL);
+	match_assert(THIS_FILE, 308, result!=NULL);
 
 	if (TEST_BIT(m_constant_properties, _emitter_property_particle_alpha))
 	{
@@ -264,7 +264,7 @@ void c_particle_emitter_definition::evaluate_variable_particle_color(
 	c_particle_state_list const *particle_states,
 	real_argb_color *result) const
 {
-	match_assert(THIS_FILE, 321, result!=NULL);
+	match_assert(THIS_FILE, 325, result!=NULL);
 
 	if (!TEST_BIT(m_constant_properties, _emitter_property_particle_alpha))
 	{

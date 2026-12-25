@@ -204,12 +204,12 @@ void c_matchmaking_list::update()
 			long max_player_count = 0;
 			bool valid_info = user_interface_matchmaking_get_player_info(NULL, &max_player_count, NULL);
 			total_entry_count = MAX(current_player_count, valid_info ? max_player_count : 0);
-			match_assert(THIS_FILE, 167, group_count==current_player_count);
+			match_assert(THIS_FILE, 165, group_count==current_player_count);
 		}
 		else
 		{
 			total_entry_count = current_player_count;
-			match_assert(THIS_FILE, 172, group_count==total_entry_count);
+			match_assert(THIS_FILE, 170, group_count==total_entry_count);
 
 			if (stage == _matchmaking_stage_pane_countdown)
 			{
@@ -248,7 +248,7 @@ void c_matchmaking_list::update()
 			network_player_indices[i] = NONE;
 		}
 
-		match_assert(THIS_FILE, 215, group_count==squad_count);
+		match_assert(THIS_FILE, 213, group_count==squad_count);
 	}
 
 	data_delete_all(m_list_data);
@@ -261,7 +261,7 @@ void c_matchmaking_list::update()
 		{
 			if (entry < group_count)
 			{
-				match_assert(THIS_FILE, 228, network_player_indices[entry]!=NONE);
+				match_assert(THIS_FILE, 226, network_player_indices[entry]!=NONE);
 				(DATUM_GET(m_list_data, datum_index, s_matchmaking_list_datum))->network_player_index = (short)network_player_indices[entry];
 			}
 			else if (entry >= current_player_count)
@@ -352,7 +352,7 @@ static int __cdecl sort_group_player_indices_by_rank(void const *a, void const *
 
 void c_matchmaking_list::format_item(c_list_item_widget *item, e_list_item_skin skin)
 {
-	match_assert(THIS_FILE, 257, item!=NULL);
+	match_assert(THIS_FILE, 255, item!=NULL);
 
 	long data_index = item->get_data_index();
 
@@ -567,7 +567,7 @@ void c_screen_matchmaking_progress::initialize(c_screen_widget_setup_parameters 
 bool c_screen_matchmaking_progress::handle_event(s_event_record *event)
 {
 	bool handled = false;
-	match_assert(THIS_FILE, 538, event!=NULL);
+	match_assert(THIS_FILE, 522, event!=NULL);
 
 	switch (event->type)
 	{

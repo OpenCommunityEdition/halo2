@@ -48,7 +48,7 @@ bool network_configuration_set_default_callback(c_network_storage_item_interface
 {
 	match_assert(THIS_FILE, 34, interface_item);
 	match_assert(THIS_FILE, 34, interface_item->get_total_size() == sizeof(s_network_configuration));
-	match_assert(THIS_FILE, 36, interface_item->get_file_header() == &g_network_configuration);
+	match_assert(THIS_FILE, 35, interface_item->get_file_header() == &g_network_configuration);
 
 	network_configuration_initialize_private();
 
@@ -564,7 +564,7 @@ s_simulation_entity_configuration const *network_configuration_get_entity_config
 {
 	s_simulation_entity_configuration const *entity_configuration = NULL;
 
-	match_assert(THIS_FILE, 884, IN_RANGE(entity_type, 0, k_simulation_entity_type_count-1));
+	match_assert(THIS_FILE, 783, IN_RANGE(entity_type, 0, k_simulation_entity_type_count-1));
 
 	entity_configuration = &g_network_configuration.simulation.entities[entity_type];
 

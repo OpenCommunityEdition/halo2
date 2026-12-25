@@ -389,7 +389,7 @@ bool c_screen_error_dialog_ok::handle_event(s_event_record *event)
 {
 	bool handled = false;
 
-	match_assert(THIS_FILE, 389, event!=NULL);
+	match_assert(THIS_FILE, 334, event!=NULL);
 
 	if (event->type == _event_type_automation && event->event_value == _automation_mode_matchmaking)
 	{
@@ -437,7 +437,7 @@ c_error_dialog_ok_cancel_list::c_error_dialog_ok_cancel_list(short controller_ma
 
 void c_error_dialog_ok_cancel_list::format_item(c_list_item_widget *item, e_list_item_skin skin)
 {
-	match_assert(THIS_FILE, 451, item!=NULL);
+	match_assert(THIS_FILE, 396, item!=NULL);
 
 	long datum_index = item->get_data_index();
 	short index = DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index);

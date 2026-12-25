@@ -824,7 +824,7 @@ void first_person_weapons_handle_deleted_object(long object_index)
 			}
 		}
 
-		match_assert(THIS_FILE, 1050, first_person_weapon->unit_index!=object_index);
+		match_assert(THIS_FILE, 1049, first_person_weapon->unit_index!=object_index);
 	}
 }
 
@@ -2321,7 +2321,7 @@ short weapon_get_deterministic_first_person_animation_duration_ticks(long weapon
 
 		if (duration_frames == NONE)
 		{
-			match_assert(THIS_FILE, 2773, mode==_first_person_animation_time_key);
+			match_assert(THIS_FILE, 2776, mode==_first_person_animation_time_key);
 			result_ticks = NONE;
 		}
 		else if (duration_frames > 0)

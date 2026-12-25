@@ -316,7 +316,7 @@ bool unit_can_access_object(long unit_index, long object_index)
 	object_get_origin(object_index, &object_position);
 	unit_get_camera_position(unit_index, &unit_camera_position);
 
-	collision_log_begin_user(THIS_FILE, 637, _collision_user_units);
+	collision_log_begin_user(THIS_FILE, 639, _collision_user_units);
 	collision_found = collision_test_line(_collision_test_for_unit_access_obstruction_flags, &unit_camera_position, &object_position, object_get_ultimate_parent(unit_index), object_index, &collision);
 	collision_log_end_user(THIS_FILE, 645);
 
@@ -1806,7 +1806,7 @@ static void unit_running_blind(long unit_index, real_vector3d *run_vector)
 		*run_vector = *global_forward3d;
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 9521, run_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 9529, run_vector);
 
 	{
 		real positive_angle_allowed = 1.0f;
@@ -1872,7 +1872,7 @@ static void unit_running_blind(long unit_index, real_vector3d *run_vector)
 		rotate_vector_about_axis(run_vector, global_up3d, sine(unit->unit.run_blindly_angle), cosine(unit->unit.run_blindly_angle));
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 9590, run_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 9598, run_vector);
 }
 
 bool unit_is_flying_through_air(long unit_index)
@@ -4915,19 +4915,19 @@ void unit_set_predicted_vehicle(long unit_index, long vehicle_index, short seat_
 {
 	unit_datum *unit = unit_get(unit_index);
 
-	match_assert(THIS_FILE, 9995, game_is_predicted());
-	match_assert(THIS_FILE, 9996, simulation_query_object_is_predicted(unit_index));
+	match_assert(THIS_FILE, 10003, game_is_predicted());
+	match_assert(THIS_FILE, 10004, simulation_query_object_is_predicted(unit_index));
 
 	if (vehicle_index == NONE)
 	{
-		match_assert(THIS_FILE, 9999, seat_index==NONE);
+		match_assert(THIS_FILE, 10007, seat_index==NONE);
 	}
 	else
 	{
 		unit_datum *parent_unit = unit_get(vehicle_index);
 		unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
 
-		match_assert(THIS_FILE, 10006, seat_index>=0 && seat_index<parent_unit_definition->unit.seats.count);
+		match_assert(THIS_FILE, 10014, seat_index>=0 && seat_index<parent_unit_definition->unit.seats.count);
 	}
 
 	unit->unit.predicted_vehicle_index = vehicle_index;
@@ -4939,9 +4939,9 @@ void unit_set_predicted_controller(long unit_index, long player_index, long simu
 {
 	unit_datum *unit = unit_get(unit_index);
 
-	match_assert(THIS_FILE, 10029, game_is_predicted());
-	match_assert(THIS_FILE, 10030, simulation_query_object_is_predicted(unit_index));
-	match_assert(THIS_FILE, 10031, player_index==NONE || simulation_actor_index==NONE);
+	match_assert(THIS_FILE, 10037, game_is_predicted());
+	match_assert(THIS_FILE, 10038, simulation_query_object_is_predicted(unit_index));
+	match_assert(THIS_FILE, 10039, player_index==NONE || simulation_actor_index==NONE);
 
 	unit->unit.predicted_player_index = player_index;
 	unit->unit.predicted_simulation_actor_index = simulation_actor_index;
@@ -8210,12 +8210,12 @@ void unit_set_weapon_type(long unit_index, long inventory_index, long weapon_def
 	short original_multiplayer_weapon_identifier = NONE;
 	long previous_weapon_count = 0;
 
-	match_assert(THIS_FILE, 10072, game_is_distributed());
-	match_assert(THIS_FILE, 10073, game_is_predicted());
+	match_assert(THIS_FILE, 10080, game_is_distributed());
+	match_assert(THIS_FILE, 10081, game_is_predicted());
 
 	unit_verify_inventory(unit_index);
 
-	match_assert(THIS_FILE, 10079, inventory_index>=0 && inventory_index<k_maximum_weapons_per_unit);
+	match_assert(THIS_FILE, 10087, inventory_index>=0 && inventory_index<k_maximum_weapons_per_unit);
 
 	weapon_index = unit->unit.weapon_object_indices[inventory_index];
 
@@ -8240,7 +8240,7 @@ void unit_set_weapon_type(long unit_index, long inventory_index, long weapon_def
 		if (weapon_index != NONE)
 		{
 			unit_force_drop_weapon(unit_index, weapon_index, false);
-			match_assert(THIS_FILE, 10111, unit->unit.weapon_object_indices[inventory_index]==NONE);
+			match_assert(THIS_FILE, 10119, unit->unit.weapon_object_indices[inventory_index]==NONE);
 			weapon_index = NONE;
 		}
 
@@ -8255,8 +8255,8 @@ void unit_set_weapon_type(long unit_index, long inventory_index, long weapon_def
 			{
 				weapon_datum *weapon = weapon_get(weapon_index);
 
-				match_assert(THIS_FILE, 10129, !TEST_FLAG(weapon->object.flags, _object_in_limbo_bit));
-				match_assert(THIS_FILE, 10130, weapon->object.parent_object_index==NONE);
+				match_assert(THIS_FILE, 10137, !TEST_FLAG(weapon->object.flags, _object_in_limbo_bit));
+				match_assert(THIS_FILE, 10138, weapon->object.parent_object_index==NONE);
 
 				if (multiplayer_weapon_identifier != NONE)
 				{

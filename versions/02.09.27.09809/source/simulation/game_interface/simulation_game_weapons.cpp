@@ -156,9 +156,9 @@ unsigned long c_simulation_weapon_entity_definition::handle_object_update(long w
 	weapon_datum *weapon = weapon_get(weapon_index);
 	unsigned long valid_update_mask = 0;
 
-	match_assert(THIS_FILE, 186, (update_mask & ~MASK(k_simulation_weapon_update_flag_count))==0);
-	match_assert(THIS_FILE, 187, state_data_size==sizeof(struct s_simulation_weapon_state_data));
-	match_assert(THIS_FILE, 188, state_data);
+	match_assert(THIS_FILE, 184, (update_mask & ~MASK(k_simulation_weapon_update_flag_count))==0);
+	match_assert(THIS_FILE, 185, state_data_size==sizeof(struct s_simulation_weapon_state_data));
+	match_assert(THIS_FILE, 186, state_data);
 
 	unsigned long item_update_mask = update_mask & MASK(k_simulation_item_update_flag_count);
 	valid_update_mask |= c_simulation_item_entity_definition::handle_object_update(weapon_index, item_update_mask, sizeof(s_simulation_item_state_data), weapon_state_data);
@@ -249,10 +249,10 @@ void c_simulation_weapon_entity_definition::apply_object_update(long weapon_inde
 	s_simulation_weapon_state_data const *weapon_state_data = (s_simulation_weapon_state_data const *)state_data;
 	weapon_datum *weapon = weapon_get(weapon_index);
 
-	match_assert(THIS_FILE, 305, update_mask!=0);
-	match_assert(THIS_FILE, 306, (update_mask & ~MASK(k_simulation_weapon_update_flag_count))==0);
-	match_assert(THIS_FILE, 307, state_data_size==sizeof(struct s_simulation_weapon_state_data));
-	match_assert(THIS_FILE, 308, state_data);
+	match_assert(THIS_FILE, 303, update_mask!=0);
+	match_assert(THIS_FILE, 304, (update_mask & ~MASK(k_simulation_weapon_update_flag_count))==0);
+	match_assert(THIS_FILE, 305, state_data_size==sizeof(struct s_simulation_weapon_state_data));
+	match_assert(THIS_FILE, 306, state_data);
 
 	unsigned long item_update_mask;
 	if ((item_update_mask = update_mask & MASK(k_simulation_item_update_flag_count)) != 0)
@@ -282,7 +282,7 @@ void c_simulation_weapon_entity_definition::apply_object_update(long weapon_inde
 					}
 					else
 					{
-						match_assert(THIS_FILE, 345, weapon->weapon.multiplayer_weapon_identifier==NONE);
+						match_assert(THIS_FILE, 343, weapon->weapon.multiplayer_weapon_identifier==NONE);
 					}
 
 					if (weapon_state_data->multiplayer_weapon_identifier != NONE)
@@ -626,7 +626,7 @@ void c_simulation_weapon_fire_event_definition::minimum_required_bits(c_replicat
 	s_simulation_weapon_fire_event_data const *simulation_weapon_fire_event_data = (s_simulation_weapon_fire_event_data const *)event->get_payload_data();
 
 	match_assert(THIS_FILE, 919, event);
-	match_assert(THIS_FILE, 920, out_minimum_required_bits);
+	match_assert(THIS_FILE, 918, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 6;
 	*out_minimum_required_bits += simulation_definition_table_index_bits();
@@ -727,10 +727,10 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(long entity_ref
 	s_simulation_weapon_fire_event_data const *weapon_fire_data = (s_simulation_weapon_fire_event_data const *)payload;
 	bool handled = false;
 
-	match_assert(THIS_FILE, 1105, entity_reference_count==number_of_entity_references());
-	match_assert(THIS_FILE, 1106, entity_reference_indices);
-	match_assert(THIS_FILE, 1107, payload_size==sizeof(struct s_simulation_weapon_fire_event_data));
-	match_assert(THIS_FILE, 1108, payload);
+	match_assert(THIS_FILE, 1103, entity_reference_count==number_of_entity_references());
+	match_assert(THIS_FILE, 1104, entity_reference_indices);
+	match_assert(THIS_FILE, 1105, payload_size==sizeof(struct s_simulation_weapon_fire_event_data));
+	match_assert(THIS_FILE, 1106, payload);
 
 	long reference_object_index = simulation_object_get_replicated_object_from_entity(entity_reference_indices[0]);
 	if (reference_object_index != NONE)
@@ -848,7 +848,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(long entity_ref
 									{
 										s_aim_assist_targeting_result *aim_assist = &gunner_unit->unit.aim_assist_data;
 
-										match_assert(THIS_FILE, 1255, !TEST_BIT(aim_assist->flags, _aim_assist_targeting_result_predicted_projectile_impact_position_valid_bit));
+										match_assert(THIS_FILE, 1253, !TEST_BIT(aim_assist->flags, _aim_assist_targeting_result_predicted_projectile_impact_position_valid_bit));
 										matrix4x3_transform_point(&object_node_matrices[weapon_fire_data->impact_node_index], &weapon_fire_data->impact_position, &aim_assist->aiming_point);
 										SET_BIT(aim_assist->flags, _aim_assist_targeting_result_predicted_projectile_impact_position_valid_bit, true);
 									}
@@ -986,10 +986,10 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long entity_r
 {
 	bool handled = false;
 
-	match_assert(THIS_FILE, 1476, entity_reference_count==number_of_entity_references());
-	match_assert(THIS_FILE, 1477, entity_reference_indices);
-	match_assert(THIS_FILE, 1478, payload_size==0);
-	match_assert(THIS_FILE, 1479, payload==NULL);
+	match_assert(THIS_FILE, 1469, entity_reference_count==number_of_entity_references());
+	match_assert(THIS_FILE, 1470, entity_reference_indices);
+	match_assert(THIS_FILE, 1471, payload_size==0);
+	match_assert(THIS_FILE, 1472, payload==NULL);
 
 	long unit_index = simulation_object_get_replicated_object_from_entity(entity_reference_indices[0]);
 	if (unit_index != NONE)
@@ -1087,9 +1087,9 @@ void c_simulation_weapon_drop_event_definition::event_payload_encode(long payloa
 {
 	s_simulation_weapon_drop_event_data const *weapon_drop_data = (s_simulation_weapon_drop_event_data const *)payload;
 
-	match_assert(THIS_FILE, 1647, payload_size==sizeof(struct s_simulation_weapon_drop_event_data));
-	match_assert(THIS_FILE, 1648, payload);
-	match_assert(THIS_FILE, 1649, packet);
+	match_assert(THIS_FILE, 1640, payload_size==sizeof(struct s_simulation_weapon_drop_event_data));
+	match_assert(THIS_FILE, 1641, payload);
+	match_assert(THIS_FILE, 1642, packet);
 
 	packet->write_integer("unit-weapon-set-index", weapon_drop_data->unit_weapon_set_index, 1);
 	packet->write_integer("unit-inventory-index", weapon_drop_data->unit_inventory_index, 3);
@@ -1101,9 +1101,9 @@ bool c_simulation_weapon_drop_event_definition::event_payload_decode(long payloa
 	s_simulation_weapon_drop_event_data *weapon_drop_data = (s_simulation_weapon_drop_event_data *)payload;
 	bool decode_success = true;
 
-	match_assert(THIS_FILE, 1672, payload_size==sizeof(struct s_simulation_weapon_drop_event_data));
-	match_assert(THIS_FILE, 1673, payload);
-	match_assert(THIS_FILE, 1674, packet);
+	match_assert(THIS_FILE, 1665, payload_size==sizeof(struct s_simulation_weapon_drop_event_data));
+	match_assert(THIS_FILE, 1666, payload);
+	match_assert(THIS_FILE, 1667, packet);
 
 	weapon_drop_data->unit_weapon_set_index = (short)packet->read_integer("unit-weapon-set-index", 1);
 	weapon_drop_data->unit_inventory_index = (short)packet->read_integer("unit-inventory-index", 3);
@@ -1119,10 +1119,10 @@ bool c_simulation_weapon_drop_event_definition::apply_game_event(long entity_ref
 	s_simulation_weapon_drop_event_data const *weapon_drop_data = (s_simulation_weapon_drop_event_data const *)payload;
 	bool handled = false;
 
-	match_assert(THIS_FILE, 1702, entity_reference_count==number_of_entity_references());
-	match_assert(THIS_FILE, 1703, entity_reference_indices);
-	match_assert(THIS_FILE, 1704, payload_size==sizeof(struct s_simulation_weapon_drop_event_data));
-	match_assert(THIS_FILE, 1705, payload);
+	match_assert(THIS_FILE, 1695, entity_reference_count==number_of_entity_references());
+	match_assert(THIS_FILE, 1696, entity_reference_indices);
+	match_assert(THIS_FILE, 1697, payload_size==sizeof(struct s_simulation_weapon_drop_event_data));
+	match_assert(THIS_FILE, 1698, payload);
 
 	long unit_index = simulation_object_get_replicated_object_from_entity(entity_reference_indices[0]);
 	if (unit_index != NONE)
@@ -1134,8 +1134,8 @@ bool c_simulation_weapon_drop_event_definition::apply_game_event(long entity_ref
 			unit_datum *unit = unit_get(unit_index);
 			bool primary_weapon = weapon_drop_data->unit_weapon_set_index == _unit_weapon_set_primary;
 
-			match_assert(THIS_FILE, 1719, weapon_drop_data->unit_weapon_set_index>=0 && weapon_drop_data->unit_weapon_set_index<k_unit_weapon_set_count);
-			match_assert(THIS_FILE, 1720, weapon_drop_data->unit_inventory_index>=0 && weapon_drop_data->unit_inventory_index<k_maximum_weapons_per_unit);
+			match_assert(THIS_FILE, 1712, weapon_drop_data->unit_weapon_set_index>=0 && weapon_drop_data->unit_weapon_set_index<k_unit_weapon_set_count);
+			match_assert(THIS_FILE, 1713, weapon_drop_data->unit_inventory_index>=0 && weapon_drop_data->unit_inventory_index<k_maximum_weapons_per_unit);
 
 			if (unit->object.damage_flags.test(_object_dead_bit))
 			{
@@ -1243,9 +1243,9 @@ void c_simulation_weapon_put_away_event_definition::event_payload_encode(long pa
 {
 	s_simulation_weapon_put_away_event_data const *weapon_put_away_data = (s_simulation_weapon_put_away_event_data const *)payload;
 
-	match_assert(THIS_FILE, 1897, payload_size==sizeof(struct s_simulation_weapon_put_away_event_data));
-	match_assert(THIS_FILE, 1898, payload);
-	match_assert(THIS_FILE, 1899, packet);
+	match_assert(THIS_FILE, 1890, payload_size==sizeof(struct s_simulation_weapon_put_away_event_data));
+	match_assert(THIS_FILE, 1891, payload);
+	match_assert(THIS_FILE, 1892, packet);
 
 	packet->write_integer("unit-weapon-set-index", weapon_put_away_data->unit_weapon_set_index, 1);
 	packet->write_integer("unit-inventory-index", weapon_put_away_data->unit_inventory_index, 3);
@@ -1257,9 +1257,9 @@ bool c_simulation_weapon_put_away_event_definition::event_payload_decode(long pa
 	s_simulation_weapon_put_away_event_data *weapon_put_away_data = (s_simulation_weapon_put_away_event_data *)payload;
 	bool decode_success = true;
 
-	match_assert(THIS_FILE, 1922, payload_size==sizeof(struct s_simulation_weapon_put_away_event_data));
-	match_assert(THIS_FILE, 1923, payload);
-	match_assert(THIS_FILE, 1924, packet);
+	match_assert(THIS_FILE, 1915, payload_size==sizeof(struct s_simulation_weapon_put_away_event_data));
+	match_assert(THIS_FILE, 1916, payload);
+	match_assert(THIS_FILE, 1917, packet);
 
 	weapon_put_away_data->unit_weapon_set_index = (short)packet->read_integer("unit-weapon-set-index", 1);
 	weapon_put_away_data->unit_inventory_index = (short)packet->read_integer("unit-inventory-index", 3);
@@ -1275,10 +1275,10 @@ bool c_simulation_weapon_put_away_event_definition::apply_game_event(long entity
 	s_simulation_weapon_put_away_event_data const *weapon_put_away_data = (s_simulation_weapon_put_away_event_data const *)payload;
 	bool handled = false;
 
-	match_assert(THIS_FILE, 1953, entity_reference_count==number_of_entity_references());
-	match_assert(THIS_FILE, 1954, entity_reference_indices);
-	match_assert(THIS_FILE, 1955, payload_size==sizeof(struct s_simulation_weapon_put_away_event_data));
-	match_assert(THIS_FILE, 1956, payload);
+	match_assert(THIS_FILE, 1946, entity_reference_count==number_of_entity_references());
+	match_assert(THIS_FILE, 1947, entity_reference_indices);
+	match_assert(THIS_FILE, 1948, payload_size==sizeof(struct s_simulation_weapon_put_away_event_data));
+	match_assert(THIS_FILE, 1949, payload);
 
 	long unit_index = simulation_object_get_replicated_object_from_entity(entity_reference_indices[0]);
 	if (unit_index != NONE)
@@ -1290,8 +1290,8 @@ bool c_simulation_weapon_put_away_event_definition::apply_game_event(long entity
 			unit_datum *unit = unit_get(unit_index);
 			bool primary_weapon = weapon_put_away_data->unit_weapon_set_index == _unit_weapon_set_primary;
 
-			match_assert(THIS_FILE, 1971, weapon_put_away_data->unit_weapon_set_index>=0 && weapon_put_away_data->unit_weapon_set_index<k_unit_weapon_set_count);
-			match_assert(THIS_FILE, 1972, weapon_put_away_data->unit_inventory_index>=0 && weapon_put_away_data->unit_inventory_index<k_maximum_weapons_per_unit);
+			match_assert(THIS_FILE, 1964, weapon_put_away_data->unit_weapon_set_index>=0 && weapon_put_away_data->unit_weapon_set_index<k_unit_weapon_set_count);
+			match_assert(THIS_FILE, 1965, weapon_put_away_data->unit_inventory_index>=0 && weapon_put_away_data->unit_inventory_index<k_maximum_weapons_per_unit);
 
 			if (unit->object.damage_flags.test(_object_dead_bit))
 			{
@@ -1439,10 +1439,10 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long entity_r
 	s_simulation_weapon_pickup_event_data const *weapon_pickup_data = (s_simulation_weapon_pickup_event_data const *)payload;
 	bool handled = false;
 
-	match_assert(THIS_FILE, 2205, entity_reference_count==number_of_entity_references());
-	match_assert(THIS_FILE, 2206, entity_reference_indices);
-	match_assert(THIS_FILE, 2207, payload_size==sizeof(struct s_simulation_weapon_pickup_event_data));
-	match_assert(THIS_FILE, 2208, payload);
+	match_assert(THIS_FILE, 2198, entity_reference_count==number_of_entity_references());
+	match_assert(THIS_FILE, 2199, entity_reference_indices);
+	match_assert(THIS_FILE, 2200, payload_size==sizeof(struct s_simulation_weapon_pickup_event_data));
+	match_assert(THIS_FILE, 2201, payload);
 
 	long unit_index = simulation_object_get_replicated_object_from_entity(entity_reference_indices[0]);
 	long weapon_index = simulation_object_get_replicated_object_from_entity(entity_reference_indices[1]);
@@ -1589,8 +1589,8 @@ real c_simulation_weapon_effect_event_definition::calculate_relevance(c_replicat
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 2403, event);
-	match_assert(THIS_FILE, 2404, telemetry_data);
+	match_assert(THIS_FILE, 2388, event);
+	match_assert(THIS_FILE, 2389, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -1608,9 +1608,9 @@ void c_simulation_weapon_effect_event_definition::event_payload_encode(long payl
 {
 	s_simulation_weapon_effect_event_data const *weapon_effect_data = (s_simulation_weapon_effect_event_data const *)payload;
 
-	match_assert(THIS_FILE, 2451, payload_size==sizeof(struct s_simulation_weapon_effect_event_data));
-	match_assert(THIS_FILE, 2452, payload);
-	match_assert(THIS_FILE, 2453, packet);
+	match_assert(THIS_FILE, 2436, payload_size==sizeof(struct s_simulation_weapon_effect_event_data));
+	match_assert(THIS_FILE, 2437, payload);
+	match_assert(THIS_FILE, 2438, packet);
 
 	packet->write_integer("weapon-effect-type", weapon_effect_data->effect_type, 1);
 	simulation_write_quantized_position(packet, &weapon_effect_data->position, 12, true);
@@ -1621,9 +1621,9 @@ bool c_simulation_weapon_effect_event_definition::event_payload_decode(long payl
 	s_simulation_weapon_effect_event_data *weapon_effect_data = (s_simulation_weapon_effect_event_data *)payload;
 	bool decode_successful = true;
 
-	match_assert(THIS_FILE, 2470, payload_size==sizeof(struct s_simulation_weapon_effect_event_data));
-	match_assert(THIS_FILE, 2471, payload);
-	match_assert(THIS_FILE, 2472, packet);
+	match_assert(THIS_FILE, 2455, payload_size==sizeof(struct s_simulation_weapon_effect_event_data));
+	match_assert(THIS_FILE, 2456, payload);
+	match_assert(THIS_FILE, 2457, packet);
 
 	weapon_effect_data->effect_type = packet->read_integer("weapon-effect-type", 1);
 	simulation_read_quantized_position(packet, &weapon_effect_data->position, 12);
@@ -1638,10 +1638,10 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long entity_r
 	bool handled = false;
 	long weapon_index;
 
-	match_assert(THIS_FILE, 2493, entity_reference_count==number_of_entity_references());
-	match_assert(THIS_FILE, 2494, entity_reference_indices);
-	match_assert(THIS_FILE, 2495, payload_size==sizeof(struct s_simulation_weapon_effect_event_data));
-	match_assert(THIS_FILE, 2496, payload);
+	match_assert(THIS_FILE, 2478, entity_reference_count==number_of_entity_references());
+	match_assert(THIS_FILE, 2479, entity_reference_indices);
+	match_assert(THIS_FILE, 2480, payload_size==sizeof(struct s_simulation_weapon_effect_event_data));
+	match_assert(THIS_FILE, 2481, payload);
 
 	weapon_index = simulation_object_get_replicated_object_from_entity(entity_reference_indices[0]);
 	if (weapon_index == NONE)

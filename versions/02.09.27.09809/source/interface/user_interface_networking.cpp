@@ -1526,7 +1526,7 @@ string_id get_game_start_status_string_id(e_session_game_start_status status)
 	case _session_game_start_status_need_teams:
 	case _session_game_start_status_not_leader:
 	case _session_game_start_status_countdown:
-		match_display_assert(THIS_FILE, 1817, false, "this needs more info and must be handled higher up", true);
+		match_display_assert(THIS_FILE, 1823, false, "this needs more info and must be handled higher up", true);
 		break;
 
 	case _session_game_start_status_none:

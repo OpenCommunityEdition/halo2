@@ -959,7 +959,7 @@ static bool parse_check_equation(s_parse_equation_product const *products, long 
 {
 	long product_index;
 
-	match_assert(THIS_FILE, 1081, products);
+	match_assert(THIS_FILE, 1305, products);
 
 	if (product_count < 1)
 	{
@@ -978,7 +978,7 @@ static bool parse_check_equation(s_parse_equation_product const *products, long 
 		s_parse_equation_product const *product = &products[product_index];
 		long variable_index;
 
-		match_assert(THIS_FILE, 1099, product->count>0);
+		match_assert(THIS_FILE, 1323, product->count>0);
 
 		if (product->count > maximum_variable_count)
 		{

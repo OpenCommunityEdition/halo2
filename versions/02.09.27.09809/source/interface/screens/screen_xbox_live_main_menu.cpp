@@ -159,7 +159,7 @@ bool c_xbox_live_main_menu_list::handle_automation_mode_matchmaking(s_event_reco
 
 void c_xbox_live_main_menu_list::format_item(c_list_item_widget *item, e_list_item_skin skin)
 {
-	match_assert(THIS_FILE, 177, item!=NULL);
+	match_assert(THIS_FILE, 176, item!=NULL);
 
 	long datum_index = item->get_data_index();
 	if (datum_index != NONE)
@@ -323,7 +323,7 @@ bool c_screen_xbox_live_main_menu::handle_event(s_event_record *event)
 {
 	bool handled = false;
 
-	match_assert(THIS_FILE, 359, event!=NULL);
+	match_assert(THIS_FILE, 390, event!=NULL);
 
 	if (user_interface_controller_is_player_profile_valid(event->controller))
 	{

@@ -184,7 +184,7 @@ void logic_matchmaking_advertisement_initialize(
 
 void logic_matchmaking_advertisement_dispose()
 {
-	match_assert(THIS_FILE, 197, g_logic_matchmaking_advertisement_globals.initialized);
+	match_assert(THIS_FILE, 195, g_logic_matchmaking_advertisement_globals.initialized);
 	g_logic_matchmaking_advertisement_globals.matchmaking_advertiser.dispose();
 	g_logic_matchmaking_advertisement_globals.gateway_advertiser.dispose();
 	g_logic_matchmaking_advertisement_globals.initialized = false;
@@ -248,8 +248,8 @@ void c_session_advertiser::delete_advertisement()
 {
 	if (m_advertising)
 	{
-		match_assert(THIS_FILE, 270, *((qword *)m_advertised_game_session.id.data)!=0);
-		match_assert(THIS_FILE, 271, *((dword *)m_advertised_game_session.key.data)!=0);
+		match_assert(THIS_FILE, 268, *((qword *)m_advertised_game_session.id.data)!=0);
+		match_assert(THIS_FILE, 269, *((dword *)m_advertised_game_session.key.data)!=0);
 		abort_advertisement_update();
 		transport_secure_key_discard(m_session_slot);
 		m_advertising = false;
@@ -258,7 +258,7 @@ void c_session_advertiser::delete_advertisement()
 
 void c_session_advertiser::create_advertisement()
 {
-	match_assert(THIS_FILE, 286, get_connected());
+	match_assert(THIS_FILE, 284, get_connected());
 
 	if (m_last_advertisement_creation_time == 0
 		|| network_time_since(m_last_advertisement_creation_time) >= g_network_configuration.matchmaking_advertisement.advertisement_creation_retry_interval_msec)
@@ -292,7 +292,7 @@ void c_session_advertiser::update_advertisement_creation()
 {
 	if (m_advertisement_creation_task != NONE)
 	{
-		match_assert(THIS_FILE, 328, !m_advertising);
+		match_assert(THIS_FILE, 326, !m_advertising);
 
 		if (online_session_create_complete(m_advertisement_creation_task, &m_advertised_game_session))
 		{
@@ -357,7 +357,7 @@ void c_session_advertiser::update_advertisement_update()
 {
 	if (m_advertisement_update_task != NONE)
 	{
-		match_assert(THIS_FILE, 396, m_advertising);
+		match_assert(THIS_FILE, 394, m_advertising);
 
 		bool succeeded;
 		if (online_session_update_complete(m_advertisement_update_task, &succeeded))
@@ -540,8 +540,8 @@ void c_session_advertiser::update_advertisement()
 {
 	bool should_update = false;
 
-	match_assert(THIS_FILE, 605, m_advertising);
-	match_assert(THIS_FILE, 606, m_advertisement_update_task==NONE);
+	match_assert(THIS_FILE, 602, m_advertising);
+	match_assert(THIS_FILE, 603, m_advertisement_update_task==NONE);
 	match_assert(THIS_FILE, 604, should_be_advertising());
 
 	s_advertisement_attributes attributes;
@@ -666,7 +666,7 @@ void c_matchmaking_advertiser::get_advertisement_attributes(
 	c_network_session *group_session = m_manager->get_group_session();
 	e_network_game_hopper hopper = group_session->get_hopper();
 
-	match_assert(THIS_FILE, 801, hopper!=_network_game_hopper_none);
+	match_assert(THIS_FILE, 762, hopper!=_network_game_hopper_none);
 	match_assert(THIS_FILE, 764, should_be_advertising());
 
 	s_network_matchmaking_status_data matchmaking_status;

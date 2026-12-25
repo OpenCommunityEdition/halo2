@@ -392,7 +392,7 @@ void c_screen_squad_settings::update()
 		}
 		break;
 	case _squad_setting_item_change_variant:
-		match_assert(THIS_FILE, 483, user_interface_is_active_mode_custom());
+		match_assert(THIS_FILE, 479, user_interface_is_active_mode_custom());
 		item_help_id = _string_id_change_variant_help;
 		current_item_id = _string_id_current_variant;
 		value_id = _string_id_variant;
@@ -433,7 +433,7 @@ void c_screen_squad_settings::update()
 		}
 		break;
 	case _squad_setting_item_change_coop_level:
-		match_assert(THIS_FILE, 516, user_interface_is_active_mode_coop());
+		match_assert(THIS_FILE, 512, user_interface_is_active_mode_coop());
 		item_help_id = _string_id_change_level_help;
 		current_item_id = _string_id_current_level;
 		value_id = _string_id_level;

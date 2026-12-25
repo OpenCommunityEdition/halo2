@@ -467,8 +467,8 @@ long simulation_read_definition_index(char const *description, c_bitstream *pack
 	long simulation_table_definition_index = NONE;
 	long definition_index = NONE;
 
-	match_assert(THIS_FILE, 578, description);
-	match_assert(THIS_FILE, 579, packet);
+	match_assert(THIS_FILE, 582, description);
+	match_assert(THIS_FILE, 583, packet);
 
 	simulation_table_definition_index = packet->read_integer(description, simulation_definition_table_index_bits()) - 1;
 	if (simulation_table_definition_index != NONE)
@@ -511,7 +511,7 @@ static long definition_index_get_scenario_simulation_definition_table_index(long
 	long table_index = NONE;
 	scenario *scenario = global_scenario_try_and_get();
 
-	match_assert(THIS_FILE, 627, definition_index != NONE);
+	match_assert(THIS_FILE, 631, definition_index != NONE);
 
 	if (scenario != NULL && scenario->simulation_definition_table.count > 0)
 	{

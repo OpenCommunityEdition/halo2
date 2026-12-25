@@ -225,8 +225,8 @@ void geometry_section_block_until_idle(geometry_block_info const *block_info, lo
 
 	match_assert(THIS_FILE, 1388, block_info);
 	match_assert(THIS_FILE, 1389, geometry_block_info_valid(block_info));
-	match_assert(THIS_FILE, 1391, block_data);
-	match_assert(THIS_FILE, 1392, (size_t)block_data_size==block_get_total_size(block_info));
+	match_assert(THIS_FILE, 1392, block_data);
+	match_assert(THIS_FILE, 1393, (size_t)block_data_size==block_get_total_size(block_info));
 	match_assert(THIS_FILE, 1396, block_info->section_data_size>0 && block_info->section_data_size+block_get_section_data_base(block_info)<block_data_size);
 
 	section_address = (byte *)block_data + block_get_section_data_base(block_info);
@@ -264,8 +264,8 @@ void geometry_section_release_block(geometry_block_info const *block_info, long 
 	byte *section_address;
 
 	match_assert(THIS_FILE, 1390, block_info);
-	match_assert(THIS_FILE, 1391, geometry_block_info_valid(block_info));
-	match_assert(THIS_FILE, 1392, block_data);
+	match_assert(THIS_FILE, 1392, geometry_block_info_valid(block_info));
+	match_assert(THIS_FILE, 1393, block_data);
 	match_assert(THIS_FILE, 1393, (size_t)block_data_size==block_get_total_size(block_info));
 	match_assert(THIS_FILE, 1398, block_info->owner_tag_index!=NONE);
 

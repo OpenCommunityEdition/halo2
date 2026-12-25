@@ -610,9 +610,9 @@ static void item_update_collsion_effects(long item_index, real_point3d const *ne
 	item_datum const *item = item_get(item_index);
 	item_definition const *item_definition = item_definition_get(item->definition_index);
 
-	match_assert(THIS_FILE, 718, new_velocity!=NULL);
-	match_assert(THIS_FILE, 719, collision!=NULL);
-	match_assert(THIS_FILE, 720, new_position!=NULL);
+	match_assert(THIS_FILE, 716, new_velocity!=NULL);
+	match_assert(THIS_FILE, 717, collision!=NULL);
+	match_assert(THIS_FILE, 718, new_position!=NULL);
 
 	real_vector3d impact_direction = *new_velocity;
 	real velocity_magnitude = normalize3d_with_default(&impact_direction, global_down3d);

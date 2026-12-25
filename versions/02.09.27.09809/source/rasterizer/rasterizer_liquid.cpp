@@ -304,14 +304,14 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 	long octave_count;
 
 	match_assert(THIS_FILE, 461, arc);
-	match_assert(THIS_FILE, 462, markers);
-	match_assert(THIS_FILE, 463, marker_count==2);
-	match_assert(THIS_FILE, 464, sprites);
+	match_assert(THIS_FILE, 463, markers);
+	match_assert(THIS_FILE, 464, marker_count==2);
+	match_assert(THIS_FILE, 465, sprites);
 
 	sprite_count = (4 << subdivisions) + 1;
 	octave_count = subdivisions + 2;
-	match_assert(THIS_FILE, 468, IN_RANGE(sprite_count, 2, k_maximum_sprites_per_liquid_arc));
-	match_assert(THIS_FILE, 469, IN_RANGE(octave_count, 0, k_maximum_octaves_per_liquid_arc));
+	match_assert(THIS_FILE, 469, IN_RANGE(sprite_count, 2, k_maximum_sprites_per_liquid_arc));
+	match_assert(THIS_FILE, 470, IN_RANGE(octave_count, 0, k_maximum_octaves_per_liquid_arc));
 
 	one_over_sprite_count = 1.0f / (sprite_count - 1);
 
@@ -331,8 +331,8 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 				long offset_index;
 				real_vector2d octave_offsets[k_maximum_sprites_per_liquid_arc];
 
-				match_assert(THIS_FILE, 491, (1<<octave)<=(sprite_count - 1));
-				match_assert(THIS_FILE, 492, step<sprite_count && step>0);
+				match_assert(THIS_FILE, 492, (1<<octave)<=(sprite_count - 1));
+				match_assert(THIS_FILE, 493, step<sprite_count && step>0);
 
 				{
 					real_vector3d a_old = { 0.5f, -1.0f, 0.5f };
@@ -374,8 +374,8 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 
 					for (i = step / 2; i < sprite_count; i += step)
 					{
-						match_assert(THIS_FILE, 539, IN_RANGE(i - step/2, 0, sprite_count - 1));
-						match_assert(THIS_FILE, 540, IN_RANGE(i + step/2, 0, sprite_count - 1));
+						match_assert(THIS_FILE, 540, IN_RANGE(i - step/2, 0, sprite_count - 1));
+						match_assert(THIS_FILE, 541, IN_RANGE(i + step/2, 0, sprite_count - 1));
 						octave_offsets[i].i = (octave_offsets[i - step / 2].i + octave_offsets[i + step / 2].i) * 0.5f;
 						octave_offsets[i].j = (octave_offsets[i - step / 2].j + octave_offsets[i + step / 2].j) * 0.5f;
 					}
@@ -395,7 +395,7 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 						{
 							long inext = MIN(i + step / 2, sprite_count - 1);
 
-							match_assert(THIS_FILE, 556, IN_RANGE(inext, 0, sprite_count - 1));
+							match_assert(THIS_FILE, 557, IN_RANGE(inext, 0, sprite_count - 1));
 							horizontal_controls.i = horizontal_controls.k;
 							horizontal_controls.j = octave_offsets[i].i;
 							horizontal_controls.k = octave_offsets[inext].i;

@@ -1431,8 +1431,8 @@ void c_simulation_watcher::notify_channel_connection(long observer_channel_index
 		c_simulation_view *view = m_world->get_view_by_observer(observer_channel_index);
 		if (view != NULL)
 		{
-			match_assert(THIS_FILE, 2059, view->get_observer_channel()==observer_channel_index);
-			match_assert(THIS_FILE, 2060, view->get_connection_identifier()!=connection_identifier);
+			match_assert(THIS_FILE, 2032, view->get_observer_channel()==observer_channel_index);
+			match_assert(THIS_FILE, 2033, view->get_connection_identifier()!=connection_identifier);
 		}
 	}
 #endif
@@ -1602,17 +1602,17 @@ bool c_simulation_watcher::setup_view(long machine_index, s_network_session_peer
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 2310, machine_index>=0 && machine_index<k_network_maximum_machines_per_session);
-	match_assert(THIS_FILE, 2311, session_peer);
-	match_assert(THIS_FILE, 2312, m_world!=NULL);
+	match_assert(THIS_FILE, 2283, machine_index>=0 && machine_index<k_network_maximum_machines_per_session);
+	match_assert(THIS_FILE, 2284, session_peer);
+	match_assert(THIS_FILE, 2285, m_world!=NULL);
 
 	if (m_world->is_authority())
 	{
-		match_assert(THIS_FILE, 2317, m_world->get_client_view_by_machine_index(machine_index)==NULL);
+		match_assert(THIS_FILE, 2290, m_world->get_client_view_by_machine_index(machine_index)==NULL);
 	}
 	else
 	{
-		match_assert(THIS_FILE, 2321, m_world->get_authority_view()==NULL);
+		match_assert(THIS_FILE, 2294, m_world->get_authority_view()==NULL);
 	}
 
 	if (m_world->attached_to_map())

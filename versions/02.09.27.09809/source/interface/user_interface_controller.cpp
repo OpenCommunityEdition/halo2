@@ -328,7 +328,7 @@ void user_interface_controller_update(void)
 					long clan_count = k_maximum_clans_per_user;
 					s_xuid clan_identifiers[k_maximum_clans_per_user];
 
-					match_assert(THIS_FILE, 417, task_type==_online_task_clans_enumerate);
+					match_assert(THIS_FILE, 407, task_type==_online_task_clans_enumerate);
 					online_clan_enumerate_for_user(controller->clan_enumeration_task_index, &clan_count, clan_identifiers);
 
 					if (clan_count > 0)
@@ -336,7 +336,7 @@ void user_interface_controller_update(void)
 						online_clan_get_details(controller->clan_enumeration_task_index, clan_identifiers, &controller->clan);
 						update_network_properties = true;
 						console_printf("controller #%d has a clan", controller_index);
-						match_assert(THIS_FILE, 427, controller->clan_member_enumeration_task_index==NONE);
+						match_assert(THIS_FILE, 417, controller->clan_member_enumeration_task_index==NONE);
 						controller->clan_member_enumeration_task_index = online_clan_members_get(controller_index, clan_identifiers);
 					}
 					else
@@ -368,7 +368,7 @@ void user_interface_controller_update(void)
 					s_xuid const *online_user_xuid = online_user_get_xuid(&controller->online_user);
 					s_xuid member_identifiers[k_maximum_clan_members];
 
-					match_assert(THIS_FILE, 464, task_type==_online_task_clan_members_enumerate);
+					match_assert(THIS_FILE, 454, task_type==_online_task_clan_members_enumerate);
 					online_clan_members_enumerate(controller->clan_member_enumeration_task_index, &member_count, member_identifiers);
 
 					for (long member_index = 0; member_index < member_count; member_index++)
@@ -406,7 +406,7 @@ void user_interface_controller_event_manager_suppress(bool suppress)
 
 bool user_interface_controller_connected(e_controller_index controller_index)
 {
-	match_assert(THIS_FILE, 515, controller_index>=0 && controller_index<k_number_of_controllers);
+	match_assert(THIS_FILE, 502, controller_index>=0 && controller_index<k_number_of_controllers);
 
 	return input_has_gamepad(controller_index);
 }
@@ -1014,7 +1014,7 @@ void user_interface_controller_get_xbox_live_account(e_controller_index controll
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
-	match_assert(THIS_FILE, 1249, account!=NULL);
+	match_assert(THIS_FILE, 1212, account!=NULL);
 	csmemcpy(account, &controller->online_user, sizeof(_XONLINE_USER));
 }
 
@@ -1918,7 +1918,7 @@ inline bool dpad_button_tabbed(byte button_frames, unsigned short button_msec)
 
 static void event_manager_tab(e_controller_index controller_index, point2d const *vector, unsigned long now, e_controller_component component)
 {
-	match_assert(THIS_FILE, 2372, controller_index<k_number_of_controllers);
+	match_assert(THIS_FILE, 2335, controller_index<k_number_of_controllers);
 
 	if (vector->x == 0 && vector->y == 0)
 	{

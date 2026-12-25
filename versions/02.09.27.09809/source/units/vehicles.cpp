@@ -1609,7 +1609,7 @@ static real vehicle_get_torque_from_angular_velocity(long vehicle_index, short g
 	real cruising_torque = vehicle_get_torque_from_torque_curve_definition(vehicle_index, angular_velocity, &vehicle_gear->cruising);
 	real torque = 0.0f;
 
-	match_assert(THIS_FILE, 1795, IN_RANGE(vehicle->vehicle.cruising_to_loaded_transition, 0.0f, 1.0f));
+	match_assert(THIS_FILE, 1796, IN_RANGE(vehicle->vehicle.cruising_to_loaded_transition, 0.0f, 1.0f));
 	torque = (1.0f - vehicle->vehicle.cruising_to_loaded_transition) * cruising_torque + vehicle->vehicle.cruising_to_loaded_transition * loading_torque;
 
 	return torque;
@@ -1617,7 +1617,7 @@ static real vehicle_get_torque_from_angular_velocity(long vehicle_index, short g
 
 static real vehicle_get_torque_from_torque_curve_definition(long vehicle_index, real angular_velocity, s_toruqe_curve const *torque_definition)
 {
-	match_assert(THIS_FILE, 1807, torque_definition != NULL);
+	match_assert(THIS_FILE, 1808, torque_definition != NULL);
 
 	vehicle_datum const *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
@@ -2692,7 +2692,7 @@ static bool vehicle_can_select_new_trick(long vehicle_index)
 {
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 
-	match_assert(THIS_FILE, 3014, game_seconds_to_ticks_round(k_TUNING_HACK_maximum_trick_frequency)<UNSIGNED_CHAR_MAX);
+	match_assert(THIS_FILE, 3015, game_seconds_to_ticks_round(k_TUNING_HACK_maximum_trick_frequency)<UNSIGNED_CHAR_MAX);
 
 	return vehicle->vehicle.trick_ticks > game_seconds_to_ticks_round(k_TUNING_HACK_maximum_trick_frequency);
 }
@@ -2706,7 +2706,7 @@ static real vehicle_compute_vehicle_trick_t(long vehicle_index)
 
 	if (trick_time < trick_duration)
 	{
-		match_assert(THIS_FILE, 3052, trick_duration>_valid_real_epsilon);
+		match_assert(THIS_FILE, 3053, trick_duration>_valid_real_epsilon);
 
 		if (vehicle->vehicle.trick_type == _vehicle_trick_type_left_barrel_roll || vehicle->vehicle.trick_type == _vehicle_trick_type_right_barrel_roll)
 		{
@@ -2763,9 +2763,9 @@ static e_vehicle_trick_type vehicle_compute_new_trick_type(long vehicle_index)
 
 static bool vehicle_compute_reference_and_trick_rotation(long vehicle_index, s_havok_vehicle_physics_instance const *instance, real_matrix3x3 *reference_rotation, real_matrix3x3 *trick_rotation)
 {
-	match_assert(THIS_FILE, 3133, instance!=NULL);
-	match_assert(THIS_FILE, 3134, reference_rotation!=NULL);
-	match_assert(THIS_FILE, 3135, trick_rotation!=NULL);
+	match_assert(THIS_FILE, 3134, instance!=NULL);
+	match_assert(THIS_FILE, 3135, reference_rotation!=NULL);
+	match_assert(THIS_FILE, 3136, trick_rotation!=NULL);
 
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	real trick_fraction = vehicle_compute_vehicle_trick_t(vehicle_index);
@@ -3530,7 +3530,7 @@ static bool update_suspension(long vehicle_index, bool interpolate)
 			real old_suspension_fraction;
 			short count;
 
-			match_assert(THIS_FILE, 3878, iterator.suspension_index>=0 && iterator.suspension_index<MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS);
+			match_assert(THIS_FILE, 3879, iterator.suspension_index>=0 && iterator.suspension_index<MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS);
 			old_suspension_fraction = dequantize_byte_to_real(0.0f, 1.0f, vehicle->vehicle.suspension[iterator.suspension_index]);
 			count = object_get_markers_by_string_id(vehicle_index, iterator.marker_name, &marker, 1);
 
@@ -3547,7 +3547,7 @@ static bool update_suspension(long vehicle_index, bool interpolate)
 
 					if (friction_point_definition->destroyed_region_name == iterator.region_name && friction_point_definition->destroyed_runtime_region_index != NONE)
 					{
-						match_assert(THIS_FILE, 3896, IN_RANGE(friction_point_definition->destroyed_runtime_region_index, 0, region_count-1));
+						match_assert(THIS_FILE, 3897, IN_RANGE(friction_point_definition->destroyed_runtime_region_index, 0, region_count-1));
 						if (region_information[friction_point_definition->destroyed_runtime_region_index].region_state >= friction_point_definition->model_state_friction_point_destroyed)
 						{
 							suspension_destroyed = true;

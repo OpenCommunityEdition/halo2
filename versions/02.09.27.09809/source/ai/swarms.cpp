@@ -1682,7 +1682,7 @@ void swarm_spawners_update(void)
 					if (swarm_spawner_starting_location_new(&starting_location, spawner->object_index, spawner->node_index, &spawner->local_transform))
 					{
 						struct character_definition *character_definition = (struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, spawner->character_definition_index);
-						match_assert(THIS_FILE, 1916, character_definition->creature_reference.index != NONE);
+						match_assert(THIS_FILE, 1924, character_definition->creature_reference.index != NONE);
 
 						long creature_index = swarm_create_creature(spawner->swarm_index, spawner->character_definition_index, character_definition->creature_reference.index, &starting_location, false);
 						if (creature_index != NONE)

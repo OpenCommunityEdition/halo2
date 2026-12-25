@@ -326,7 +326,7 @@ bool game_sound_deterministic_sound_delayed(long sound_definition_index)
 
 bool game_sound_deterministic_permutation_valid(s_game_sound_deterministic_permutation const *permutation)
 {
-	match_assert(THIS_FILE, 364, permutation);
+	match_assert(THIS_FILE, 389, permutation);
 
 	return permutation->permutation_index != NONE && permutation->pitch_range_index != NONE;
 }

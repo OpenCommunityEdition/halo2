@@ -313,7 +313,7 @@ void game_initialize(void)
 	for (long system_index = 0; system_index < NUMBEROF(g_game_systems); system_index++)
 	{
 		system_debug_memory_internal(csnzprintf(temporary, sizeof(temporary), "before initializing %s", g_game_systems[system_index].name), THIS_FILE, 410);
-		match_assert(THIS_FILE, 412, g_game_systems[system_index].initialize_proc);
+		match_assert(THIS_FILE, 419, g_game_systems[system_index].initialize_proc);
 		g_game_systems[system_index].initialize_proc();
 		system_debug_memory_internal(csnzprintf(temporary, sizeof(temporary), "after initializing %s", g_game_systems[system_index].name), THIS_FILE, 415);
 	}
@@ -381,10 +381,10 @@ void game_dispose_from_old_map(void)
 
 void game_initialize_for_new_structure_bsp(void)
 {
-	match_assert(THIS_FILE, 540, game_options_verify(&game_globals->options));
-	match_assert(THIS_FILE, 541, game_globals->map_active);
-	match_assert(THIS_FILE, 542, game_globals->active_structure_bsp_index==NONE);
-	match_assert(THIS_FILE, 543, global_structure_bsp_index!=NONE);
+	match_assert(THIS_FILE, 548, game_options_verify(&game_globals->options));
+	match_assert(THIS_FILE, 549, game_globals->map_active);
+	match_assert(THIS_FILE, 550, game_globals->active_structure_bsp_index==NONE);
+	match_assert(THIS_FILE, 551, global_structure_bsp_index!=NONE);
 
 	csmemset(game_globals->cluster_pvs, 0, sizeof(game_globals->cluster_pvs));
 	csmemset(game_globals->cluster_pvs_local, 0, sizeof(game_globals->cluster_pvs_local));
@@ -1445,7 +1445,7 @@ bool game_can_create_additonal_ragdoll(e_ragdoll_source ragdoll_source)
 		player_count++;
 	}
 
-	match_assert(THIS_FILE, 2396, IN_RANGE(game_globals->game_ragdoll_count, 0, k_game_maximum_ragdolls));
+	match_assert(THIS_FILE, 2419, IN_RANGE(game_globals->game_ragdoll_count, 0, k_game_maximum_ragdolls));
 
 	if (player_count <= 8 && game_globals->game_ragdoll_count < k_game_maximum_ragdolls)
 	{
@@ -1468,7 +1468,7 @@ bool game_can_create_additonal_ragdoll(e_ragdoll_source ragdoll_source)
 void game_notify_ragdoll_created(void)
 {
 	game_globals->game_ragdoll_count++;
-	match_assert(THIS_FILE, 2406, IN_RANGE(game_globals->game_ragdoll_count, 0, k_game_maximum_ragdolls));
+	match_assert(THIS_FILE, 2448, IN_RANGE(game_globals->game_ragdoll_count, 0, k_game_maximum_ragdolls));
 }
 
 void game_notify_ragdoll_destroyed(void)
@@ -1564,7 +1564,7 @@ static void game_globals_initialize_for_new_map(game_options const *options)
 	game_globals->pvs_activation_type = _game_pvs_activation_none;
 	game_globals->game_ragdoll_count = 0;
 
-	match_assert(THIS_FILE, 678, options->game_simulation>=0 && options->game_simulation<k_game_simulation_count);
+	match_assert(THIS_FILE, 686, options->game_simulation>=0 && options->game_simulation<k_game_simulation_count);
 	main_status("game_instance", "%016I64X", options->game_instance);
 	main_status("game_simulation", "%s", k_game_simulation_names[options->game_simulation]);
 }

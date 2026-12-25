@@ -648,8 +648,8 @@ static bool render_lod_new_find_geometry(
 	bool in_cache = false;
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);
 
-	match_assert(THIS_FILE, 784, desired_level_of_detail && section_indices && region_count && using_old_permutation);
-	match_assert(THIS_FILE, 785, *desired_level_of_detail>=0 && *desired_level_of_detail<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
+	match_assert(THIS_FILE, 806, desired_level_of_detail && section_indices && region_count && using_old_permutation);
+	match_assert(THIS_FILE, 807, *desired_level_of_detail>=0 && *desired_level_of_detail<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
 
 	{
 		char *desired_permutation_indices;
@@ -659,7 +659,7 @@ static bool render_lod_new_find_geometry(
 		if (!first_person)
 		{
 			object_get_region_information(object_index, region_count, &desired_permutation_indices, &old_permutation_indices, NULL);
-			match_assert(THIS_FILE, 799, *region_count==render_model->regions.count);
+			match_assert(THIS_FILE, 821, *region_count==render_model->regions.count);
 			old_permutation_indices = render_object_get_render_state_last_permutations(object_index);
 		}
 		else

@@ -1806,7 +1806,7 @@ real ai_danger_level(short danger_level)
 			result = sglobals->danger_body_extended_damage;
 			break;
 		default:
-			match_vwarn(THIS_FILE, 2324, false, "AI WARNING Invalid danger level (tell damian)");
+			match_vwarn(THIS_FILE, 2405, false, "AI WARNING Invalid danger level (tell damian)");
 			break;
 		}
 	}

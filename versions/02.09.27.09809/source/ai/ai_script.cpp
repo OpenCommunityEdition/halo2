@@ -1679,7 +1679,7 @@ short ai_enter_squad_vehicles(long ai_index)
 				last_new_vehicle_index = seat_array[i].unit_index;
 				long root_unit_index = ai_get_root_vehicle(last_new_vehicle_index);
 				unit_datum *root_unit = (unit_datum *)object_get_and_verify_type(root_unit_index, _object_mask_unit);
-				match_assert(THIS_FILE, 1937, TEST_BIT(_object_mask_unit, object_get_type(root_unit_index)));
+				match_assert(THIS_FILE, 1938, TEST_BIT(_object_mask_unit, object_get_type(root_unit_index)));
 				short current_driver_seat_index = unit_get_driver_seat(root_unit_index);
 				driver_seat_filled = seat_occupied(root_unit_index, current_driver_seat_index, root_unit);
 			}
@@ -2510,7 +2510,7 @@ bool ai_scripting_trigger_test(char const *trigger_name, long ai_index)
 			}
 			else
 			{
-				match_assert(THIS_FILE, 2856, ai_type==_ai_index_actor || ai_type==_ai_index_starting_location);
+				match_assert(THIS_FILE, 2857, ai_type==_ai_index_actor || ai_type==_ai_index_starting_location);
 				error(_error_silent, "AI ERROR: Unable to test trigger %s on unsupported ai type %s",
 					trigger_name,
 					ai_type == _ai_index_actor ? "actor" : "starting location");

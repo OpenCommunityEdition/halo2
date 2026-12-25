@@ -212,7 +212,7 @@ void c_screen_press_start_introduction::start_button_pressed(s_event_record *con
 bool c_screen_press_start_introduction::handle_event(s_event_record *event)
 {
 	bool handled = false;
-	match_assert(THIS_FILE, 314, event!=NULL);
+	match_assert(THIS_FILE, 298, event!=NULL);
 
 	if (event->type == _event_type_automation)
 	{

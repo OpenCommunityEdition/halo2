@@ -552,7 +552,7 @@ bool error_report_state::print_category_summary(char const *name)
 			{
 				error_report *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
 
-				match_assert(THIS_FILE, 958, (report->type >= 0) && (report->type < NUMBER_OF_ERROR_REPORT_TYPES));
+				match_assert(THIS_FILE, 1060, (report->type >= 0) && (report->type < NUMBER_OF_ERROR_REPORT_TYPES));
 				type_counts[report->type]++;
 			}
 

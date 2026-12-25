@@ -1439,8 +1439,8 @@ bool weapon_aim(long weapon_index, short barrel_index, real_point3d const *origi
 
 		if (barrel_definition->projectile.index != NONE)
 		{
-			match_assert_valid_real_point3d(THIS_FILE, 2570, origin);
-			match_assert_valid_real_point3d(THIS_FILE, 2571, target_point);
+			match_assert_valid_real_point3d(THIS_FILE, 2581, origin);
+			match_assert_valid_real_point3d(THIS_FILE, 2582, target_point);
 
 			projectile_aim(barrel_definition->projectile.index, origin, target_point, NULL, NULL, ballistic_arcing_fraction, NULL, lob, result_aim_vector, result_velocity, result_ticks, result_distance, result_linear);
 			success = true;
@@ -1458,7 +1458,7 @@ bool weapon_aim(long weapon_index, short barrel_index, real_point3d const *origi
 
 	if (success && result_aim_vector)
 	{
-		match_assert_valid_real_normal3d(THIS_FILE, 2606, result_aim_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 2617, result_aim_vector);
 	}
 
 	return success;
@@ -1705,7 +1705,7 @@ void weapon_set_total_rounds(long weapon_index, short *rounds_array)
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
 
-	match_assert(THIS_FILE, 3168, rounds_array);
+	match_assert(THIS_FILE, 3179, rounds_array);
 
 	for (short magazine_index = 0; magazine_index < weapon_definition->weapon.magazines.count; magazine_index++)
 	{
@@ -2918,7 +2918,7 @@ bool weapon_get_trigger_position(long weapon_index, short barrel_index, real_poi
 
 bool weapon_action_can_be_interrupted(long weapon_index)
 {
-	match_assert(THIS_FILE, 3318, weapon_index!=NONE);
+	match_assert(THIS_FILE, 3329, weapon_index!=NONE);
 
 	weapon_datum *weapon = weapon_get(weapon_index);
 

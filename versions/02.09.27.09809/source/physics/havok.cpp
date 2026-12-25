@@ -662,11 +662,11 @@ static void havok_dispose_object_rigid_bodies()
 		all_components_deleted = g_havok_component_data == NULL || g_havok_component_data->actual_count == 0;
 	}
 
-	match_assert(THIS_FILE, 717, g_havok_component_data==NULL || g_havok_component_data->actual_count==0);
+	match_assert(THIS_FILE, 747, g_havok_component_data==NULL || g_havok_component_data->actual_count==0);
 
 	real timestep = 0.01f;
 
-	match_assert(THIS_FILE, 724, g_havok_world!=NULL);
+	match_assert(THIS_FILE, 754, g_havok_world!=NULL);
 
 	havok_prepare_fpu_for_update();
 	hkStepInfo world_step_info;
@@ -675,12 +675,12 @@ static void havok_dispose_object_rigid_bodies()
 	g_havok_world->simulate(world_step_info);
 	havok_restore_fpu_from_update();
 
-	match_assert(THIS_FILE, 735, g_havok_component_data==NULL || g_havok_component_data->actual_count==0);
+	match_assert(THIS_FILE, 765, g_havok_component_data==NULL || g_havok_component_data->actual_count==0);
 }
 
 static void havok_initialize_havok_world()
 {
-	match_assert(THIS_FILE, 743, g_havok_world==NULL);
+	match_assert(THIS_FILE, 773, g_havok_world==NULL);
 
 	class c_group_filter :
 		public hkGroupFilter
@@ -748,7 +748,7 @@ static void havok_initialize_havok_world()
 	world_info.m_convexWelderAcosTolerance = 0.995f;
 
 	g_havok_world = new hkWorld(world_info);
-	match_assert(THIS_FILE, 822, g_havok_world);
+	match_assert(THIS_FILE, 852, g_havok_world);
 
 	{
 		class c_axis_sweep :
@@ -767,7 +767,7 @@ static void havok_initialize_havok_world()
 
 			hk3AxisSweep::hkBpAxis &getAxis(long dimension)
 			{
-				match_assert(THIS_FILE, 842, IN_RANGE(dimension, 0, static_cast<long>(NUMBEROF(m_axis))));
+				match_assert(THIS_FILE, 872, IN_RANGE(dimension, 0, static_cast<long>(NUMBEROF(m_axis))));
 				return m_axis[dimension];
 			}
 		};
@@ -782,14 +782,14 @@ static void havok_initialize_havok_world()
 
 	havok_entity_set_havok_component_index(g_havok_world->getFixedRigidBody(), NONE);
 
-	match_assert(THIS_FILE, 859, g_broad_phase_border_listener==NULL);
+	match_assert(THIS_FILE, 889, g_broad_phase_border_listener==NULL);
 	g_broad_phase_border_listener = new c_broad_phase_border_listener(g_havok_world);
 
 	if (get_havok_constants()->havok_enable_back_stepping)
 	{
 		g_havok_world->setPairwiseBackstepFilter(c_entity_listener::get_global_entity_listener()->get_world_pairwise_backstep_filter());
 		g_havok_world->enableBackstepping(true);
-		match_assert(THIS_FILE, 867, g_havok_world->getPairwiseBackstepFilter() != NULL);
+		match_assert(THIS_FILE, 897, g_havok_world->getPairwiseBackstepFilter() != NULL);
 	}
 	else
 	{
@@ -846,7 +846,7 @@ static void havok_initialize_havok_world()
 	filter->disableCollisionsBetween(_havok_group_vehicle_friction_points, _havok_group_bipeds);
 
 	g_havok_world->setCollisionFilter(filter, false);
-	match_assert(THIS_FILE, 948, filter->getReferenceCount()>1);
+	match_assert(THIS_FILE, 978, filter->getReferenceCount()>1);
 	filter->removeReference();
 
 	havok_register_all_agents(g_havok_world->getCollisionDispatcher());
@@ -854,11 +854,11 @@ static void havok_initialize_havok_world()
 	if (get_havok_constants()->havok_enable_sweep_shapes)
 	{
 		hkClipVelocityListener *clip_velocity_listener = hkClipVelocityListener::create(g_havok_world);
-		match_assert(THIS_FILE, 959, clip_velocity_listener!= NULL);
-		match_assert(THIS_FILE, 960, clip_velocity_listener->getReferenceCount() == 1);
+		match_assert(THIS_FILE, 989, clip_velocity_listener!= NULL);
+		match_assert(THIS_FILE, 990, clip_velocity_listener->getReferenceCount() == 1);
 	}
 
-	match_assert(THIS_FILE, 963, g_agent_cleanup_listener==NULL);
+	match_assert(THIS_FILE, 993, g_agent_cleanup_listener==NULL);
 
 	if (get_havok_constants()->havok_cleanup_inactive_agents)
 	{
@@ -876,20 +876,20 @@ static void havok_dispose_havok_world()
 		g_agent_cleanup_listener = NULL;
 	}
 
-	match_assert(THIS_FILE, 984, g_havok_world!=NULL);
-	match_assert(THIS_FILE, 985, g_havok_world->getReferenceCount()==1);
+	match_assert(THIS_FILE, 1014, g_havok_world!=NULL);
+	match_assert(THIS_FILE, 1015, g_havok_world->getReferenceCount()==1);
 	g_havok_world->removeReference();
 	g_havok_world = NULL;
 
-	match_assert(THIS_FILE, 989, g_broad_phase_border_listener!=NULL);
-	match_assert(THIS_FILE, 990, g_broad_phase_border_listener->getReferenceCount()==1);
+	match_assert(THIS_FILE, 1019, g_broad_phase_border_listener!=NULL);
+	match_assert(THIS_FILE, 1020, g_broad_phase_border_listener->getReferenceCount()==1);
 	g_broad_phase_border_listener->removeReference();
 	g_broad_phase_border_listener = NULL;
 }
 
 void havok_save_to_game_state(long game_state_proc_flags)
 {
-	match_assert(THIS_FILE, 1001, g_havok_globals.rigid_bodies_active && g_havok_globals.environment_active);
+	match_assert(THIS_FILE, 1031, g_havok_globals.rigid_bodies_active && g_havok_globals.environment_active);
 
 	if (!TEST_BIT(game_state_proc_flags, _dont_rebuild_havok_bit))
 	{
@@ -925,7 +925,7 @@ void havok_load_from_game_state(long game_state_proc_flags)
 		havok_initialize_object_rigid_bodies();
 	}
 
-	match_assert(THIS_FILE, 1052, g_havok_globals.rigid_bodies_active && g_havok_globals.environment_active);
+	match_assert(THIS_FILE, 1082, g_havok_globals.rigid_bodies_active && g_havok_globals.environment_active);
 }
 
 void havok_object_new(long object_index)
@@ -954,7 +954,7 @@ static void havok_object_new_internal(long object_index)
 
 			if (g_havok_globals.rigid_bodies_active)
 			{
-				match_assert(THIS_FILE, 1094, object->object.havok_component_index==NONE);
+				match_assert(THIS_FILE, 1124, object->object.havok_component_index==NONE);
 
 				object->object.havok_component_index = havok_component_new(object_index);
 				havok_component_construct_rigid_bodies(object->object.havok_component_index);
@@ -1066,7 +1066,7 @@ static void havok_object_delete_internal(long object_index)
 {
 	object_datum *object = object_get(object_index);
 
-	match_assert(THIS_FILE, 1235, !g_havok_globals.rigid_bodies_active || is_havok_update_memory_initialized());
+	match_assert(THIS_FILE, 1265, !g_havok_globals.rigid_bodies_active || is_havok_update_memory_initialized());
 
 	if (object->object.havok_component_index != NONE)
 	{
@@ -1080,8 +1080,8 @@ static void havok_object_delete_internal(long object_index)
 
 void havok_object_delete_recursive(long object_index)
 {
-	match_assert(THIS_FILE, 1283, !g_havok_globals.rigid_bodies_active || is_havok_update_memory_initialized());
-	match_assert(THIS_FILE, 1284, havok_can_modify_state());
+	match_assert(THIS_FILE, 1313, !g_havok_globals.rigid_bodies_active || is_havok_update_memory_initialized());
+	match_assert(THIS_FILE, 1314, havok_can_modify_state());
 
 	object_datum *object = object_get(object_index);
 	bool was_connected_to_physics = object->object.physics_flags.test(_object_connected_to_physics_bit);
@@ -1112,7 +1112,7 @@ void havok_object_delete_recursive(long ultimate_parent_object_index, long objec
 		object_datum *child_object = object_get(child_object_index);
 		if (child_object_index == ultimate_parent_object_index)
 		{
-			match_vassert(THIS_FILE, 1266, false, csnzprintf(temporary, sizeof(temporary), "object %d is in a circular loop with itself", object_describe(object_index)));
+			match_vassert(THIS_FILE, 1296, false, csnzprintf(temporary, sizeof(temporary), "object %d is in a circular loop with itself", object_describe(object_index)));
 			break;
 		}
 
@@ -1125,7 +1125,7 @@ void havok_object_activate(long object_index)
 {
 	object_datum *object = object_get(object_index);
 
-	match_assert(THIS_FILE, 1310, havok_can_modify_state());
+	match_assert(THIS_FILE, 1340, havok_can_modify_state());
 
 	if (object->object.havok_component_index != NONE)
 	{
@@ -1141,7 +1141,7 @@ void havok_object_deactivate(long object_index)
 {
 	object_datum *object = object_get(object_index);
 
-	match_assert(THIS_FILE, 1330, havok_can_modify_state());
+	match_assert(THIS_FILE, 1360, havok_can_modify_state());
 
 	if (TEST_MASK(FLAG(object_get_type(object_index)), _object_mask_biped))
 	{
@@ -1163,7 +1163,7 @@ bool havok_can_allocate_space_for_instance_of_object_definition(long object_defi
 	object_definition *definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, object_definition_index);
 	bool has_space = true;
 
-	match_assert(THIS_FILE, 1356, havok_can_modify_state());
+	match_assert(THIS_FILE, 1386, havok_can_modify_state());
 
 	if (TEST_MASK(FLAG(definition->object.type), _object_mask_unit | _object_mask_machine | _object_mask_crate | _object_mask_creature))
 	{
@@ -1173,8 +1173,8 @@ bool havok_can_allocate_space_for_instance_of_object_definition(long object_defi
 		}
 		else
 		{
-			match_assert(THIS_FILE, 1366, g_havok_component_data->maximum_count==c_havok_component::k_maximum_havok_component_count);
-			match_assert(THIS_FILE, 1367, g_havok_game_state->havok_components_allocated==g_havok_component_data->actual_count);
+			match_assert(THIS_FILE, 1396, g_havok_component_data->maximum_count==c_havok_component::k_maximum_havok_component_count);
+			match_assert(THIS_FILE, 1397, g_havok_game_state->havok_components_allocated==g_havok_component_data->actual_count);
 			has_space = g_havok_component_data->actual_count < g_havok_component_data->maximum_count;
 		}
 	}
@@ -1266,8 +1266,8 @@ void havok_world_remove_phantom(hkPhantom *phantom)
 
 void havok_world_add_constraint(hkConstraint *constraint)
 {
-	match_assert(THIS_FILE, 1492, g_havok_world!=NULL && constraint!=NULL);
-	match_assert(THIS_FILE, 1493, havok_can_modify_state());
+	match_assert(THIS_FILE, 1522, g_havok_world!=NULL && constraint!=NULL);
+	match_assert(THIS_FILE, 1523, havok_can_modify_state());
 
 	g_havok_world->addConstraint(constraint);
 }
@@ -1391,7 +1391,7 @@ void havok_update()
 	{
 		real time_step = game_tick_length();
 
-		match_assert(THIS_FILE, 1741, havok_can_modify_state());
+		match_assert(THIS_FILE, 1771, havok_can_modify_state());
 
 		if (get_havok_constants()->havok_jumping_beans)
 		{
@@ -1402,7 +1402,7 @@ void havok_update()
 		hkBvTreeAgent::setUseAabbCaching(false);
 
 		c_entity_listener::get_global_entity_listener()->activate_deactivated_entity_queue();
-		match_assert(THIS_FILE, 1757, c_entity_listener::get_global_entity_listener()->is_deactivated_entity_queue_empty());
+		match_assert(THIS_FILE, 1787, c_entity_listener::get_global_entity_listener()->is_deactivated_entity_queue_empty());
 
 		if (g_havok_globals.monitor_capture_stream_utility)
 		{
@@ -2534,7 +2534,7 @@ bool is_havok_environment_rigid_body(hkRigidBody const *rigid_body)
 
 unsigned int havok_get_environment_shape_key_from_cd_body(hkCdBody const *body)
 {
-	match_assert(THIS_FILE, 3247, body!=NULL);
+	match_assert(THIS_FILE, 3277, body!=NULL);
 
 	hkShapeKey key = HK_INVALID_SHAPE_KEY;
 
@@ -2545,7 +2545,7 @@ unsigned int havok_get_environment_shape_key_from_cd_body(hkCdBody const *body)
 
 	if (body->getParent())
 	{
-		match_assert(THIS_FILE, 3259, body->getParent()->getShape()->getUserData()==k_environement_body_user_data);
+		match_assert(THIS_FILE, 3289, body->getParent()->getShape()->getUserData()==k_environement_body_user_data);
 		key = body->getShapeKey();
 	}
 
@@ -2565,7 +2565,7 @@ void havok_garbage_collection_lock(bool lock)
 
 bool havok_rigid_bodies_are_active()
 {
-	match_assert(THIS_FILE, 3286, !g_havok_globals.rigid_bodies_active || g_havok_world!=NULL);
+	match_assert(THIS_FILE, 3316, !g_havok_globals.rigid_bodies_active || g_havok_world!=NULL);
 	return g_havok_globals.rigid_bodies_active;
 }
 
@@ -2578,8 +2578,8 @@ bool havok_can_modify_state()
 
 void havok_notify_environment_changed_shape_in_rectangle(real_rectangle3d const *rectangle)
 {
-	match_assert(THIS_FILE, 3300, g_havok_world!=NULL);
-	match_assert(THIS_FILE, 3301, rectangle!=NULL);
+	match_assert(THIS_FILE, 3330, g_havok_world!=NULL);
+	match_assert(THIS_FILE, 3331, rectangle!=NULL);
 
 	class c_broad_phase_collector :
 		public hkBroadPhaseCastCollector

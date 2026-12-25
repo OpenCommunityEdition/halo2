@@ -393,7 +393,7 @@ static void render_debug_bsp(void)
 				real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&bsp->planes, node->plane_index, real_plane3d);
 				bool above = plane3d_distance_to_point(plane, &render.camera.position) >= 0.0f;
 
-				match_assert(THIS_FILE, 507, plane_count<MAXIMUM_BSP3D_DEPTH);
+				match_assert(THIS_FILE, 482, plane_count<MAXIMUM_BSP3D_DEPTH);
 				plane_indices[plane_count++] = node->plane_index;
 				csnzappendf(textstring, sizeof(textstring), "%5d %5d %c|n", child_index & k_bsp3d_child_index_mask, node->plane_index, above ? '+' : '-');
 				child_index = node->get_child_index(above);

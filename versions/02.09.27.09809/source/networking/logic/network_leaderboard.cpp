@@ -553,7 +553,7 @@ void network_leaderboard_complete_arbitration(
 	bool should_report_stats = true;
 	bool is_host = false;
 
-	match_assert(THIS_FILE, 620, network_leaderboard_globals.arbitration_state==_network_leaderboard_arbitration_state_registered);
+	match_assert(THIS_FILE, 613, network_leaderboard_globals.arbitration_state==_network_leaderboard_arbitration_state_registered);
 
 	if (game_results != NULL)
 	{
@@ -633,7 +633,7 @@ void network_leaderboard_complete_arbitration(
 
 		if (should_report_stats)
 		{
-			match_assert(THIS_FILE, 711, game_results!=NULL);
+			match_assert(THIS_FILE, 704, game_results!=NULL);
 			network_leaderboard_build_stats_bundle(game_results, &stats_bundle);
 			stat_procedure_count = stats_bundle.stat_procedure_count;
 			stat_procedures = stats_bundle.stat_procedures;
@@ -656,7 +656,7 @@ void network_leaderboard_complete_arbitration(
 				should_report_stats,
 				is_host,
 				network_leaderboard_globals.arbitration_abort_voluntary));
-			match_assert(THIS_FILE, 737, network_leaderboard_globals.arbitration_task_index==NONE);
+			match_assert(THIS_FILE, 730, network_leaderboard_globals.arbitration_task_index==NONE);
 			network_leaderboard_globals.arbitration_task_index = arbitration_task_index;
 			network_leaderboard_globals.arbitration_state = _network_leaderboard_arbitration_state_report_in_progress;
 		}
@@ -871,7 +871,7 @@ bool network_leaderboard_set(
 
 	if (result)
 	{
-		match_assert(THIS_FILE, 975, network_leaderboard_globals.arbitration_task_index==NONE);
+		match_assert(THIS_FILE, 961, network_leaderboard_globals.arbitration_task_index==NONE);
 		network_leaderboard_globals.arbitration_task_index = arbitration_task_index;
 		network_leaderboard_globals.arbitration_state = _network_leaderboard_arbitration_state_test_registration_in_progress;
 		csmemset(&network_leaderboard_globals.arbitration_game_instance, 0, sizeof(network_leaderboard_globals.arbitration_game_instance));
@@ -899,7 +899,7 @@ void network_leaderboard_complete_test_arbitration()
 	s_network_leaderboard_player_statistics *other_player_statistics = &network_leaderboard_globals.player_statistics[other_user_index];
 	e_network_game_hopper hopper = network_leaderboard_globals.test_arbitration_hopper;
 
-	match_assert(THIS_FILE, 1006, network_leaderboard_globals.arbitration_state==_network_leaderboard_arbitration_state_test_registered);
+	match_assert(THIS_FILE, 992, network_leaderboard_globals.arbitration_state==_network_leaderboard_arbitration_state_test_registered);
 
 	if (player_statistics->hopper_statistics[hopper].state == _network_leaderboard_statistic_state_ready &&
 		other_player_statistics->hopper_statistics[hopper].state == _network_leaderboard_statistic_state_ready)
@@ -908,7 +908,7 @@ void network_leaderboard_complete_test_arbitration()
 		e_leaderboard_statistic statistic = network_leaderboard_globals.test_arbitration_statistic;
 		long value = network_leaderboard_globals.test_arbitration_value;
 
-		match_assert(THIS_FILE, 1018, hopper_configuration!=NULL);
+		match_assert(THIS_FILE, 1004, hopper_configuration!=NULL);
 
 		network_leaderboard_set_statistic(user_index, hopper, statistic, value);
 		network_leaderboard_refresh_user_statistics(NONE, hopper);
@@ -918,8 +918,8 @@ void network_leaderboard_complete_test_arbitration()
 
 		user_stats[0].identifier = statistic;
 		user_stats[0].type = _online_stat_type_long;
-		match_assert(THIS_FILE, 1028, player_statistics->hopper_statistics[hopper].statistics[statistic].value>=g_network_leaderboard_statistic_definitions[statistic].min_value);
-		match_assert(THIS_FILE, 1029, player_statistics->hopper_statistics[hopper].statistics[statistic].value<=g_network_leaderboard_statistic_definitions[statistic].max_value);
+		match_assert(THIS_FILE, 1014, player_statistics->hopper_statistics[hopper].statistics[statistic].value>=g_network_leaderboard_statistic_definitions[statistic].min_value);
+		match_assert(THIS_FILE, 1015, player_statistics->hopper_statistics[hopper].statistics[statistic].value<=g_network_leaderboard_statistic_definitions[statistic].max_value);
 		user_stats[0].long_value = player_statistics->hopper_statistics[hopper].statistics[statistic].value;
 
 		stat_procedures[0].type = _online_stat_procedure_update_replace;
@@ -965,7 +965,7 @@ void network_leaderboard_complete_test_arbitration()
 		if (arbitration_task_index != NONE)
 		{
 			NETWORK_EVENT(_network_event_level_message, ("session:leaderboard: network_leaderboard_complete_test_arbitration succeded"));
-			match_assert(THIS_FILE, 1073, network_leaderboard_globals.arbitration_task_index==NONE);
+			match_assert(THIS_FILE, 1059, network_leaderboard_globals.arbitration_task_index==NONE);
 			network_leaderboard_globals.arbitration_task_index = arbitration_task_index;
 			network_leaderboard_globals.arbitration_state = _network_leaderboard_arbitration_state_test_report_in_progress;
 		}
@@ -1010,7 +1010,7 @@ static void network_leaderboard_build_stats_bundle(
 	e_network_game_hopper hopper = game_results->hopper_identifier;
 	c_hopper_configuration const *hopper_configuration = multiplayer_game_hoppers_get_hopper_configuration(hopper);
 
-	match_assert(THIS_FILE, 1413, hopper_configuration!=NULL);
+	match_assert(THIS_FILE, 1392, hopper_configuration!=NULL);
 
 	stats_bundle->stat_count = 0;
 	stats_bundle->stat_procedure_count = 0;
@@ -1061,16 +1061,16 @@ static void network_leaderboard_build_stats_bundle(
 
 				if (player_is_valid)
 				{
-					match_assert(THIS_FILE, 1470, player_current_skill_level>=0&&player_current_skill_level<=k_maximum_player_skill_level);
-					match_assert(THIS_FILE, 1471, player_current_experience>=0&&player_current_experience<=k_maximum_player_experience);
+					match_assert(THIS_FILE, 1449, player_current_skill_level>=0&&player_current_skill_level<=k_maximum_player_skill_level);
+					match_assert(THIS_FILE, 1450, player_current_experience>=0&&player_current_experience<=k_maximum_player_experience);
 
 					long player_experience_delta = network_leaderboard_calculate_player_experience_delta(game_results, player_index);
 					long player_experience = player_current_experience + player_experience_delta;
-					match_assert(THIS_FILE, 1476, player_experience>=0&&player_experience<=k_maximum_player_experience);
+					match_assert(THIS_FILE, 1455, player_experience>=0&&player_experience<=k_maximum_player_experience);
 
 					long player_skill_level = network_leaderboard_calculate_skill_level(player_current_skill_level, player_experience);
 					long new_player_raw_skill_level = player_experience >= 0 ? network_leaderboard_calculate_skill_level(0, player_experience) : 0;
-					match_assert(THIS_FILE, 1481, player_skill_level>=0&&player_skill_level<=k_maximum_player_skill_level);
+					match_assert(THIS_FILE, 1460, player_skill_level>=0&&player_skill_level<=k_maximum_player_skill_level);
 
 					long player_games_won_increment = game_results->statistics.player[player_index].statistics[_game_results_statistic_games_won].value;
 					long player_games_played_increment = game_results->statistics.player[player_index].statistics[_game_results_statistic_games_played].value;
@@ -1184,16 +1184,16 @@ static void network_leaderboard_build_stats_bundle(
 
 			if (valid)
 			{
-				match_assert(THIS_FILE, 1597, team_data->clan_skill_level>=0&&team_data->clan_skill_level<=k_maximum_player_skill_level);
-				match_assert(THIS_FILE, 1598, team_data->clan_experience>=0&& team_data->clan_experience<=k_maximum_player_experience);
+				match_assert(THIS_FILE, 1576, team_data->clan_skill_level>=0&&team_data->clan_skill_level<=k_maximum_player_skill_level);
+				match_assert(THIS_FILE, 1577, team_data->clan_experience>=0&& team_data->clan_experience<=k_maximum_player_experience);
 
 				long clan_experience_delta = network_leaderboard_calculate_clan_experience_delta(game_results, team_index);
 				long clan_experience = team_data->clan_experience + clan_experience_delta;
-				match_assert(THIS_FILE, 1603, clan_experience>=0&&clan_experience<=k_maximum_player_experience);
+				match_assert(THIS_FILE, 1582, clan_experience>=0&&clan_experience<=k_maximum_player_experience);
 
 				long clan_skill_level = network_leaderboard_calculate_skill_level(team_data->clan_skill_level, clan_experience);
 				long new_clan_raw_skill_level = clan_experience >= 0 ? network_leaderboard_calculate_skill_level(0, clan_experience) : 0;
-				match_assert(THIS_FILE, 1608, clan_skill_level>=0&&clan_skill_level<=k_maximum_player_skill_level);
+				match_assert(THIS_FILE, 1587, clan_skill_level>=0&&clan_skill_level<=k_maximum_player_skill_level);
 
 				long clan_games_won_increment = game_results->statistics.team[team_index].statistics[_game_results_statistic_games_won].value;
 				long clan_games_played_increment = game_results->statistics.team[team_index].statistics[_game_results_statistic_games_played].value;
@@ -1428,9 +1428,9 @@ long network_leaderboard_calculate_clan_experience_delta(
 	long clan_opponent_count = 0;
 	e_network_game_hopper hopper = game_results->hopper_identifier;
 
-	match_assert(THIS_FILE, 1713, game_results->teams[team_index].exists);
-	match_assert(THIS_FILE, 1714, game_results->finalized);
-	match_assert(THIS_FILE, 1715, hopper<k_maximum_hoppers);
+	match_assert(THIS_FILE, 1690, game_results->teams[team_index].exists);
+	match_assert(THIS_FILE, 1691, game_results->finalized);
+	match_assert(THIS_FILE, 1692, hopper<k_maximum_hoppers);
 
 	s_game_results_team_data const *team_data = &game_results->teams[team_index];
 	long clan_skill_level = team_data->clan_skill_level;
@@ -1462,7 +1462,7 @@ long network_leaderboard_calculate_clan_experience_delta(
 		experience_delta /= clan_opponent_count;
 	}
 
-	match_assert(THIS_FILE, 1746, clan_experience>=0);
+	match_assert(THIS_FILE, 1723, clan_experience>=0);
 
 	if (experience_delta + clan_experience < 0)
 	{
@@ -1473,7 +1473,7 @@ long network_leaderboard_calculate_clan_experience_delta(
 		experience_delta = k_maximum_player_experience - clan_experience;
 	}
 
-	match_assert(THIS_FILE, 1758, (clan_experience+experience_delta)>=0&&(clan_experience+experience_delta)<=k_maximum_player_experience);
+	match_assert(THIS_FILE, 1735, (clan_experience+experience_delta)>=0&&(clan_experience+experience_delta)<=k_maximum_player_experience);
 
 	experience_delta = PIN(
 		experience_delta,
@@ -1498,18 +1498,18 @@ static long network_leaderboard_calculate_experience_delta(
 
 	if (player_standing != NONE && (opponent_standing == NONE || player_standing < opponent_standing))
 	{
-		match_assert(THIS_FILE, 1668, experience_delta_table_index>=0&&experience_delta_table_index<NUMBEROF(g_network_configuration.logic.leaderboard.win_experience_delta));
-		match_assert(THIS_FILE, 1669, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.win_experience_bonus));
-		match_assert(THIS_FILE, 1670, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.win_multiplier_percentage));
+		match_assert(THIS_FILE, 1645, experience_delta_table_index>=0&&experience_delta_table_index<NUMBEROF(g_network_configuration.logic.leaderboard.win_experience_delta));
+		match_assert(THIS_FILE, 1646, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.win_experience_bonus));
+		match_assert(THIS_FILE, 1647, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.win_multiplier_percentage));
 		experience_delta_table = g_network_configuration.logic.leaderboard.win_experience_delta;
 		experience_bonus_table = g_network_configuration.logic.leaderboard.win_experience_bonus;
 		multiplayer_percentage_table = g_network_configuration.logic.leaderboard.win_multiplier_percentage;
 	}
 	else if (opponent_standing != NONE && (player_standing == NONE || opponent_standing < player_standing))
 	{
-		match_assert(THIS_FILE, 1679, experience_delta_table_index>=0&&experience_delta_table_index<NUMBEROF(g_network_configuration.logic.leaderboard.loss_experience_delta));
-		match_assert(THIS_FILE, 1680, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.loss_experience_bonus));
-		match_assert(THIS_FILE, 1681, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.loss_multiplier_percentage));
+		match_assert(THIS_FILE, 1656, experience_delta_table_index>=0&&experience_delta_table_index<NUMBEROF(g_network_configuration.logic.leaderboard.loss_experience_delta));
+		match_assert(THIS_FILE, 1657, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.loss_experience_bonus));
+		match_assert(THIS_FILE, 1658, player_skill_level>=0&&player_skill_level<NUMBEROF(g_network_configuration.logic.leaderboard.loss_multiplier_percentage));
 		experience_delta_table = g_network_configuration.logic.leaderboard.loss_experience_delta;
 		experience_bonus_table = g_network_configuration.logic.leaderboard.loss_experience_bonus;
 		multiplayer_percentage_table = g_network_configuration.logic.leaderboard.loss_multiplier_percentage;

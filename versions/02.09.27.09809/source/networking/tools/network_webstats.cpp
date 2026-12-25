@@ -196,8 +196,8 @@ bool network_webstats_submit(
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 238, buffer);
-	match_assert(THIS_FILE, 239, content_type);
+	match_assert(THIS_FILE, 237, buffer);
+	match_assert(THIS_FILE, 238, content_type);
 
 	if (g_webstats_globals.upload_buffer != NULL)
 	{

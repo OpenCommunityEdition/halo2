@@ -547,7 +547,7 @@ void *c_havok_memory::alignedAllocate(int alignment, int nbytes, HK_MEMORY_CLASS
 {
 	void *memory;
 
-	match_assert(THIS_FILE, 740, havok_can_modify_state());
+	match_assert(THIS_FILE, 622, havok_can_modify_state());
 
 	switch (havok_get_active_memory_allocator())
 	{
@@ -558,7 +558,7 @@ void *c_havok_memory::alignedAllocate(int alignment, int nbytes, HK_MEMORY_CLASS
 		memory = g_havok_memory_globals.runtime_pool_memory->alignedAllocate(alignment, nbytes, cl);
 		if (!memory)
 		{
-			match_assert(THIS_FILE, 766, g_havok_memory_globals.overflow_pool_memory!=NULL);
+			match_assert(THIS_FILE, 648, g_havok_memory_globals.overflow_pool_memory!=NULL);
 
 			memory = g_havok_memory_globals.overflow_pool_memory->alignedAllocate(alignment, nbytes, cl);
 			if (!memory)
@@ -576,7 +576,7 @@ void *c_havok_memory::alignedAllocate(int alignment, int nbytes, HK_MEMORY_CLASS
 	if (!memory)
 	{
 		havok_display_stats(true);
-		match_vassert(THIS_FILE, 783, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
+		match_vassert(THIS_FILE, 665, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
 	}
 #endif
 

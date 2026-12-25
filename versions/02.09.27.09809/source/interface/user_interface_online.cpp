@@ -697,7 +697,7 @@ void user_interface_initiate_join_to_online_friend_game_session(
 	e_controller_index controller_index,
 	e_join_friend_game_session_state state)
 {
-	match_assert(THIS_FILE, 825, online_friend!=NULL);
+	match_assert(THIS_FILE, 818, online_friend!=NULL);
 
 	dword presence_flags = online_buddylist_get_friend_presence_stats_flags(online_friend);
 	bool should_leave_party;
@@ -752,7 +752,7 @@ void user_interface_initiate_join_to_online_friend_game_session(
 
 	if (proceed_with_join)
 	{
-		match_assert(THIS_FILE, 884, life_cycle!=_life_cycle_state_matchmaking && life_cycle!=_life_cycle_state_start_match && life_cycle!=_life_cycle_state_in_match);
+		match_assert(THIS_FILE, 877, life_cycle!=_life_cycle_state_matchmaking && life_cycle!=_life_cycle_state_start_match && life_cycle!=_life_cycle_state_in_match);
 
 		if (am_squad_leader || state == _join_friend_game_session_state_join_after_delegating)
 		{
@@ -775,7 +775,7 @@ void user_interface_initiate_join_to_online_friend_game_session(
 					launch_mode = _join_at_next_map_launch_leave_squad;
 					c_screen_squad_leader_player_select *screen = static_cast<c_screen_squad_leader_player_select *>(
 						load_console_dialog(FLAG(controller_index), c_screen_squad_leader_player_select::load));
-					match_assert(THIS_FILE, 914, screen!=NULL);
+					match_assert(THIS_FILE, 907, screen!=NULL);
 					screen->set_join_target_online_friend_squad_upon_delegation(true);
 					proceed_with_join = false;
 				}
@@ -822,7 +822,7 @@ void user_interface_initiate_join_to_online_friend_game_session(
 	}
 	else if (proceed_with_join)
 	{
-		match_assert(THIS_FILE, 965, life_cycle!=_life_cycle_state_matchmaking && life_cycle!=_life_cycle_state_start_match && life_cycle!=_life_cycle_state_in_match);
+		match_assert(THIS_FILE, 958, life_cycle!=_life_cycle_state_matchmaking && life_cycle!=_life_cycle_state_start_match && life_cycle!=_life_cycle_state_in_match);
 
 		bool joining_game = user_interface_get_target_player_joining_game();
 
@@ -959,7 +959,7 @@ static bool leaving_party_upon_squad_join_item_selection_callback(e_controller_i
 	bool result = true;
 	s_target_online_player target_player;
 	user_interface_get_target_player(&target_player);
-	match_assert(THIS_FILE, 1175, target_player.type==_target_online_player_type_online_friend);
+	match_assert(THIS_FILE, 1143, target_player.type==_target_online_player_type_online_friend);
 
 	switch (selected_index)
 	{

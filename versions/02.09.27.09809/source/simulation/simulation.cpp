@@ -882,7 +882,7 @@ bool simulation_get_machine_active_in_game(s_machine_identifier const *machine_i
 
 bool simulation_boot_machine(s_machine_identifier const *machine_identifier)
 {
-	match_assert(THIS_FILE, 1383, machine_identifier);
+	match_assert(THIS_FILE, 1356, machine_identifier);
 
 	return simulation_globals.watcher->boot_machine(machine_identifier);
 }
@@ -891,7 +891,7 @@ void simulation_debug_render()
 {
 	if (simulation_globals.initialized)
 	{
-		match_assert(THIS_FILE, 1672, simulation_globals.world);
+		match_assert(THIS_FILE, 1645, simulation_globals.world);
 		simulation_globals.world->debug_render();
 	}
 }
@@ -900,7 +900,7 @@ void simulation_describe_status(char *buffer, long buffer_length)
 {
 	if (simulation_globals.initialized)
 	{
-		match_assert(THIS_FILE, 1686, simulation_globals.watcher);
+		match_assert(THIS_FILE, 1659, simulation_globals.watcher);
 		simulation_globals.watcher->describe_status(buffer, buffer_length);
 	}
 	else
@@ -1022,7 +1022,7 @@ bool simulation_format_player_netdebug_data(long player_index, s_simulation_play
 	bool display_status = false;
 	long bar_count = g_network_configuration.simulation.netdebug.bar_maximum_count;
 
-	match_assert(THIS_FILE, 1869, netdebug_data);
+	match_assert(THIS_FILE, 1842, netdebug_data);
 
 	if (simulation_globals.initialized && simulation_globals.watcher->in_online_networked_session())
 	{
@@ -1089,7 +1089,7 @@ bool simulation_format_player_netdebug_data(long player_index, s_simulation_play
 		bar_count = MIN(bar_count, axis_bars);
 	}
 
-	match_assert(THIS_FILE, 1953, filled_bar_count);
+	match_assert(THIS_FILE, 1926, filled_bar_count);
 	*filled_bar_count = bar_count;
 
 	return display_status;
@@ -1146,10 +1146,10 @@ static bool simulation_get_view_netdebug_data(c_simulation_view *view, long *rtt
 	c_network_observer *observer = simulation_globals.watcher->get_observer();
 	bool retrieved_data = false;
 
-	match_assert(THIS_FILE, 1721, rtt_msec);
-	match_assert(THIS_FILE, 1722, packet_rate);
-	match_assert(THIS_FILE, 1723, bandwidth_bps);
-	match_assert(THIS_FILE, 1724, packet_loss);
+	match_assert(THIS_FILE, 1694, rtt_msec);
+	match_assert(THIS_FILE, 1695, packet_rate);
+	match_assert(THIS_FILE, 1696, bandwidth_bps);
+	match_assert(THIS_FILE, 1697, packet_loss);
 
 	if (view && observer)
 	{

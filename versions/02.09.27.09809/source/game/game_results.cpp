@@ -583,7 +583,7 @@ void game_results_update(void)
 			}
 		}
 
-		match_assert(THIS_FILE, 714, game_results->validate());
+		match_assert(THIS_FILE, 696, game_results->validate());
 	}
 }
 
@@ -720,8 +720,8 @@ void game_results_set_game_finished(void)
 {
 	c_game_results *game_results = &game_results_globals.results;
 	long host_machine_index = game_results->get_host_machine_index();
-	match_assert(THIS_FILE, 937, game_results->initialized);
-	match_assert(THIS_FILE, 938, !game_results->finished);
+	match_assert(THIS_FILE, 888, game_results->initialized);
+	match_assert(THIS_FILE, 889, !game_results->finished);
 
 	game_results->finished = true;
 	game_results->finish_time = system_seconds();
@@ -776,9 +776,9 @@ void game_results_start_updating(void)
 
 	NETWORK_EVENT(_network_event_level_message, ("game:results: game results start updating"));
 
-	match_assert(THIS_FILE, 1010, !game_results_get_game_updating());
-	match_assert(THIS_FILE, 1011, !game_results_get_game_recording());
-	match_assert(THIS_FILE, 1012, game_results->initialized);
+	match_assert(THIS_FILE, 961, !game_results_get_game_updating());
+	match_assert(THIS_FILE, 962, !game_results_get_game_recording());
+	match_assert(THIS_FILE, 963, game_results->initialized);
 
 	game_results_globals.updating = true;
 }
@@ -787,7 +787,7 @@ void game_results_stop_updating(void)
 {
 	NETWORK_EVENT(_network_event_level_message, ("game:results: game results stop updating"));
 
-	match_assert(THIS_FILE, 1023, game_results_get_game_updating());
+	match_assert(THIS_FILE, 974, game_results_get_game_updating());
 
 	game_results_globals.updating = false;
 }
@@ -936,7 +936,7 @@ void game_results_notify_active_teams_changed(void)
 	if (game_results_get_game_recording() && !game_results_get_game_finalized())
 	{
 		c_game_results *game_results = &game_results_globals.results;
-		match_assert(THIS_FILE, 1207, game_results->validate());
+		match_assert(THIS_FILE, 1158, game_results->validate());
 
 		for (long team_index = 0; team_index < k_maximum_teams; team_index++)
 		{
@@ -948,7 +948,7 @@ void game_results_notify_active_teams_changed(void)
 			}
 		}
 
-		match_assert(THIS_FILE, 1226, game_results->validate());
+		match_assert(THIS_FILE, 1177, game_results->validate());
 	}
 }
 
@@ -1067,12 +1067,12 @@ long game_results_get_final_damage_statistic(long player_absolute_index, e_game_
 {
 	c_game_results *game_results = &game_results_globals.results;
 	long result = NONE;
-	match_assert(THIS_FILE, 1380, statistic>=0 && statistic<k_game_results_damage_statistic_count);
-	match_assert(THIS_FILE, 1381, damage_type>=0 && damage_type<k_game_results_tracked_damage_count);
+	match_assert(THIS_FILE, 1331, statistic>=0 && statistic<k_game_results_damage_statistic_count);
+	match_assert(THIS_FILE, 1332, damage_type>=0 && damage_type<k_game_results_tracked_damage_count);
 
 	if (game_results->initialized && game_results->finalized)
 	{
-		match_assert(THIS_FILE, 1385, game_results_player_exists(player_absolute_index));
+		match_assert(THIS_FILE, 1336, game_results_player_exists(player_absolute_index));
 
 		result = game_results_globals.results.statistics.player[player_absolute_index].damage[damage_type].statistics[statistic].value;
 	}
@@ -1086,9 +1086,9 @@ long game_results_get_final_medal_statistic(long player_absolute_index, e_game_r
 	long result = NONE;
 	if (game_results->initialized && game_results->finalized)
 	{
-		match_assert(THIS_FILE, 1402, game_results_player_exists(player_absolute_index));
-		match_assert(THIS_FILE, 1403, medal>=0);
-		match_assert(THIS_FILE, 1404, medal<NUMBEROF(game_results_globals.results.statistics.player[player_absolute_index].medals));
+		match_assert(THIS_FILE, 1353, game_results_player_exists(player_absolute_index));
+		match_assert(THIS_FILE, 1354, medal>=0);
+		match_assert(THIS_FILE, 1355, medal<NUMBEROF(game_results_globals.results.statistics.player[player_absolute_index].medals));
 
 		result = game_results_globals.results.statistics.player[player_absolute_index].medals[medal].value;
 	}
@@ -1102,10 +1102,10 @@ long game_results_get_final_player_vs_player_statistic(long subject_player_absol
 	long result = NONE;
 	if (game_results->initialized && game_results->finalized)
 	{
-		match_assert(THIS_FILE, 1422, game_results_player_exists(subject_player_absolute_index));
-		match_assert(THIS_FILE, 1423, game_results_player_exists(reference_player_absolute_index));
-		match_assert(THIS_FILE, 1424, statistic>=0);
-		match_assert(THIS_FILE, 1425, statistic< NUMBEROF(game_results_globals.results.statistics.player_vs_player[subject_player_absolute_index][reference_player_absolute_index].statistics));
+		match_assert(THIS_FILE, 1373, game_results_player_exists(subject_player_absolute_index));
+		match_assert(THIS_FILE, 1374, game_results_player_exists(reference_player_absolute_index));
+		match_assert(THIS_FILE, 1375, statistic>=0);
+		match_assert(THIS_FILE, 1376, statistic< NUMBEROF(game_results_globals.results.statistics.player_vs_player[subject_player_absolute_index][reference_player_absolute_index].statistics));
 
 		result = game_results_globals.results.statistics.player_vs_player[subject_player_absolute_index][reference_player_absolute_index].statistics[statistic].value;
 	}
@@ -1127,11 +1127,11 @@ e_game_engine_type game_results_get_game_type(void)
 
 void game_results_set_final_player_score_and_standing(long player_absolute_index, long score, long standing)
 {
-	match_assert(THIS_FILE, 1452, standing>=0&&standing<k_maximum_players);
+	match_assert(THIS_FILE, 1403, standing>=0&&standing<k_maximum_players);
 
 	if (game_results_get_game_recording() && !game_results_get_game_finalized() && player_absolute_index != NONE)
 	{
-		match_assert(THIS_FILE, 1458, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
+		match_assert(THIS_FILE, 1409, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
 
 		if (game_results_globals.results.players[player_absolute_index].exists)
 		{
@@ -1143,7 +1143,7 @@ void game_results_set_final_player_score_and_standing(long player_absolute_index
 
 void game_results_set_final_team_score_and_standing(long team_index, long score, long standing)
 {
-	match_assert(THIS_FILE, 1476, standing>=0&&standing<k_maximum_teams);
+	match_assert(THIS_FILE, 1427, standing>=0&&standing<k_maximum_teams);
 
 	if (game_results_get_game_recording() && !game_results_get_game_finalized() && team_index >= 0 && team_index < k_multiplayer_team_count)
 	{
@@ -1190,7 +1190,7 @@ long game_results_get_final_player_standing(long player_absolute_index)
 	long result = NONE;
 	if (game_results->initialized && game_results->finalized && player_absolute_index != NONE)
 	{
-		match_assert(THIS_FILE, 1545, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
+		match_assert(THIS_FILE, 1496, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
 
 		if (game_results_globals.results.players[player_absolute_index].exists)
 		{
@@ -1329,12 +1329,12 @@ long game_results_get_final_player_skill_level(long player_absolute_index)
 
 void game_results_player_vs_player_statistic_increment(long subject_player_absolute_index, long reference_player_absolute_index, e_game_results_player_vs_player_statistic statistic, long amount)
 {
-	match_assert(THIS_FILE, 1729, statistic>=0 && statistic<k_game_results_player_vs_player_statistic_count);
+	match_assert(THIS_FILE, 1680, statistic>=0 && statistic<k_game_results_player_vs_player_statistic_count);
 
 	if (game_results_get_game_recording() && !game_results_globals.recording_paused)
 	{
-		match_assert(THIS_FILE, 1732, game_results_player_exists(subject_player_absolute_index));
-		match_assert(THIS_FILE, 1733, game_results_player_exists(reference_player_absolute_index));
+		match_assert(THIS_FILE, 1683, game_results_player_exists(subject_player_absolute_index));
+		match_assert(THIS_FILE, 1684, game_results_player_exists(reference_player_absolute_index));
 
 		s_integer_statistic *integer_statistic = &game_results_globals.results.statistics.player_vs_player[subject_player_absolute_index][reference_player_absolute_index].statistics[statistic];
 		long minimum = g_game_results_player_vs_player_statistic_definitions[statistic].minimum_value;
@@ -1514,7 +1514,7 @@ void game_results_insert_event(s_game_results_event const *event)
 	if (game_results_get_game_recording() && !game_results_globals.recording_paused)
 	{
 		long event_index = game_results_globals.next_game_event_index;
-		match_assert(THIS_FILE, 1851, event);
+		match_assert(THIS_FILE, 1802, event);
 		match_assert(THIS_FILE, 1852, event_index>=0&&event_index<NUMBEROF(game_results_globals.results.events.events));
 		match_assert(THIS_FILE, 1853, event->type>_game_results_event_type_none&&event->type<k_game_results_event_type_count);
 
@@ -2265,8 +2265,8 @@ void game_results_apply_incremental_update(s_game_results_incremental *current_s
 void game_results_get_final_sorted_players_and_teams(long *const player_absolute_indices, long *player_count, long *const team_indices, long *team_count)
 {
 	c_game_results *game_results = &game_results_globals.results;
-	match_assert(THIS_FILE, 2838, player_count);
-	match_assert(THIS_FILE, 2839, team_count);
+	match_assert(THIS_FILE, 2789, player_count);
+	match_assert(THIS_FILE, 2790, team_count);
 
 	if (game_results->initialized && game_results->finalized)
 	{
@@ -2403,12 +2403,12 @@ void c_game_results::fixup_player_machine_references(void)
 		player_datum const *player = (player_datum const *)datum_try_and_get_absolute(player_data, player_index);
 		if (player)
 		{
-			match_assert(THIS_FILE, 2983, result_player_data->exists);
-			match_assert(THIS_FILE, 2984, memcmp(&result_player_data->identifier, &player->player_identifier, sizeof(result_player_data->identifier))==0);
+			match_assert(THIS_FILE, 2934, result_player_data->exists);
+			match_assert(THIS_FILE, 2935, memcmp(&result_player_data->identifier, &player->player_identifier, sizeof(result_player_data->identifier))==0);
 
 			if (player->machine_index != NONE)
 			{
-				match_assert(THIS_FILE, 2988, TEST_BIT(player_machine_valid_mask, player->machine_index));
+				match_assert(THIS_FILE, 2939, TEST_BIT(player_machine_valid_mask, player->machine_index));
 
 				result_player_data->machine_index = (char)get_machine_index(&player_machine_identifiers[player->machine_index]);
 			}
@@ -2435,11 +2435,11 @@ void c_game_results::fixup_player_machine_references(void)
 		{
 			s_game_results_player_data *result_player_data = &players[player_index];
 
-			match_assert(THIS_FILE, 3021, result_player_data->exists);
+			match_assert(THIS_FILE, 2972, result_player_data->exists);
 
 			if (player->machine_index != NONE)
 			{
-				match_assert(THIS_FILE, 3025, TEST_BIT(player_machine_valid_mask, player->machine_index));
+				match_assert(THIS_FILE, 2976, TEST_BIT(player_machine_valid_mask, player->machine_index));
 
 				if (result_player_data->machine_index == NONE)
 				{
@@ -2449,7 +2449,7 @@ void c_game_results::fixup_player_machine_references(void)
 						result_player_data->machine_index = (char)add_machine(&player_machine_identifiers[player->machine_index]);
 					}
 
-					match_assert(THIS_FILE, 3034, result_player_data->machine_index!=NONE);
+					match_assert(THIS_FILE, 2985, result_player_data->machine_index!=NONE);
 				}
 			}
 		}
@@ -2511,8 +2511,8 @@ static void game_results_set_game_started(void)
 {
 	c_game_results *game_results = &game_results_globals.results;
 	long host_machine_index = game_results->get_host_machine_index();
-	match_assert(THIS_FILE, 3118, game_results->initialized);
-	match_assert(THIS_FILE, 3119, !game_results->started);
+	match_assert(THIS_FILE, 3069, game_results->initialized);
+	match_assert(THIS_FILE, 3070, !game_results->started);
 
 	game_results->started = true;
 	game_results->start_time = system_seconds();

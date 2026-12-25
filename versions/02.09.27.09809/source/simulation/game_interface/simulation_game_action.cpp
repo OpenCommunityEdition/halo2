@@ -438,8 +438,8 @@ void simulation_action_actor_create(long unit_index)
 		c_simulation_world *world = simulation_get_world();
 		unit_datum *unit = unit_get(unit_index);
 
-		match_assert(THIS_FILE, 629, unit->unit.simulation_actor_index==NONE);
-		match_assert(THIS_FILE, 630, unit->object.simulation_entity_index==NONE);
+		match_assert(THIS_FILE, 613, unit->unit.simulation_actor_index==NONE);
+		match_assert(THIS_FILE, 614, unit->object.simulation_entity_index==NONE);
 
 		unit->unit.simulation_actor_index = world->create_actor(NONE, unit_index);
 		unit_set_actively_controlled(unit_index, true);
@@ -504,7 +504,7 @@ void simulation_action_weapon_state_update(long weapon_index)
 
 void simulation_action_weapon_fire(long weapon_index, long barrel_index, long impact_object_index, long predicted_impact_node_index, real_point3d *predicted_impact_position)
 {
-	match_assert(THIS_FILE, 727, predicted_impact_position);
+	match_assert(THIS_FILE, 711, predicted_impact_position);
 
 	if (game_is_distributed())
 	{
@@ -512,7 +512,7 @@ void simulation_action_weapon_fire(long weapon_index, long barrel_index, long im
 		weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
 		weapon_barrel_definition *barrel_definition = TAG_BLOCK_GET_ELEMENT(&weapon_definition->weapon.barrels, barrel_index, weapon_barrel_definition);
 
-		match_assert(THIS_FILE, 735, predicted_impact_position);
+		match_assert(THIS_FILE, 719, predicted_impact_position);
 
 		if (barrel_definition->barrel_prediction_type == _barrel_prediction_type_continuous)
 		{
@@ -573,7 +573,7 @@ void simulation_action_weapon_fire(long weapon_index, long barrel_index, long im
 
 				if (impact_object_index != NONE)
 				{
-					match_assert(THIS_FILE, 816, predicted_impact_node_index != NONE);
+					match_assert(THIS_FILE, 800, predicted_impact_node_index != NONE);
 
 					reference_object_indices[1] = impact_object_index;
 					event_data.impact_node_index = (short)predicted_impact_node_index;
@@ -609,7 +609,7 @@ void simulation_action_weapon_fire(long weapon_index, long barrel_index, long im
 					}
 					else
 					{
-						match_assert(THIS_FILE, 856, weapon->weapon.tracked_model_target_index != NONE);
+						match_assert(THIS_FILE, 840, weapon->weapon.tracked_model_target_index != NONE);
 
 						event_data.tracked_entity_index = tracked_entity_index;
 						event_data.tracked_model_target_index = weapon->weapon.tracked_model_target_index;
@@ -627,9 +627,9 @@ void simulation_action_weapon_fire(long weapon_index, long barrel_index, long im
 
 void simulation_action_weapon_effect(long weapon_index, real_point3d const *position, long effect_type)
 {
-	match_assert(THIS_FILE, 883, weapon_index != NONE);
-	match_assert(THIS_FILE, 884, position);
-	match_assert(THIS_FILE, 885, IN_RANGE(effect_type, 0, k_simulation_weapon_effect_type_count-1));
+	match_assert(THIS_FILE, 867, weapon_index != NONE);
+	match_assert(THIS_FILE, 868, position);
+	match_assert(THIS_FILE, 869, IN_RANGE(effect_type, 0, k_simulation_weapon_effect_type_count-1));
 
 	if (game_is_distributed() && game_is_server())
 	{
@@ -1146,8 +1146,8 @@ void simulation_action_breakable_surface_group_create(long group_index)
 	{
 		long entity_index = NONE;
 
-		match_assert(THIS_FILE, 1608, group_index != NONE);
-		match_assert(THIS_FILE, 1609, breakable_surface_group_get_entity_index(group_index) == NONE);
+		match_assert(THIS_FILE, 1592, group_index != NONE);
+		match_assert(THIS_FILE, 1593, breakable_surface_group_get_entity_index(group_index) == NONE);
 
 		entity_index = simulation_entity_create(_simulation_entity_type_breakable_surface_group, group_index);
 		if (entity_index != NONE)
@@ -1300,11 +1300,11 @@ void simulation_request_touch_device(long unit_index, long device_index)
 
 void simulation_request_unit_grenade_release(long unit_index, short grenade_type, real_point3d const *aiming_origin, real_vector3d const *aiming_vector)
 {
-	match_assert(THIS_FILE, 1814, grenade_type>=0 && grenade_type<k_unit_grenade_types_count);
-	match_assert(THIS_FILE, 1815, aiming_origin);
-	match_assert(THIS_FILE, 1816, aiming_vector);
-	match_assert_valid_real_point3d(THIS_FILE, 1817, aiming_origin);
-	match_assert_valid_real_normal3d(THIS_FILE, 1818, aiming_vector);
+	match_assert(THIS_FILE, 1798, grenade_type>=0 && grenade_type<k_unit_grenade_types_count);
+	match_assert(THIS_FILE, 1799, aiming_origin);
+	match_assert(THIS_FILE, 1800, aiming_vector);
+	match_assert_valid_real_point3d(THIS_FILE, 1801, aiming_origin);
+	match_assert_valid_real_normal3d(THIS_FILE, 1802, aiming_vector);
 
 	if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
 	{
@@ -1328,8 +1328,8 @@ void simulation_request_unit_grenade_release(long unit_index, short grenade_type
 
 void simulation_request_unit_melee_damage(long unit_index, long damage_definition_index, s_unit_player_melee_damage_target const *damage_target)
 {
-	match_assert(THIS_FILE, 1849, damage_target);
-	match_assert(THIS_FILE, 1850, damage_target->object_index!=NONE || damage_target->breakable_surface_index!=NONE);
+	match_assert(THIS_FILE, 1833, damage_target);
+	match_assert(THIS_FILE, 1834, damage_target->object_index!=NONE || damage_target->breakable_surface_index!=NONE);
 
 	if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon) &&
 		(damage_target->object_index != NONE || damage_target->surface_index != NONE))
@@ -1366,7 +1366,7 @@ void simulation_request_unit_enter_vehicle(long unit_index, long vehicle_index, 
 {
 	unit_datum *unit = unit_get(unit_index);
 
-	match_assert(THIS_FILE, 1903, unit->object.parent_object_index==NONE);
+	match_assert(THIS_FILE, 1887, unit->object.parent_object_index==NONE);
 
 	if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_motion))
 	{
@@ -1384,8 +1384,8 @@ void simulation_request_unit_exit_vehicle(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
 
-	match_assert(THIS_FILE, 1927, unit->object.parent_object_index!=NONE);
-	match_assert(THIS_FILE, 1928, unit->unit.parent_seat_index!=NONE);
+	match_assert(THIS_FILE, 1911, unit->object.parent_object_index!=NONE);
+	match_assert(THIS_FILE, 1912, unit->unit.parent_seat_index!=NONE);
 
 	if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_motion))
 	{
@@ -1559,14 +1559,14 @@ void simulation_disable_object_interpolation(long object_index)
 {
 	object_datum *object = object_get(object_index);
 
-	match_assert(THIS_FILE, 2161, object_index != NONE);
+	match_assert(THIS_FILE, 2145, object_index != NONE);
 
 	if (object->object.simulation_flags.test(_object_simulation_requires_interpolation_bit))
 	{
 		s_simulation_object_interploation_data interpolation_data = {0};
 		bool interpolation_data_exists = simulation_object_get_interpolation_data(object_index, &interpolation_data);
 
-		match_assert(THIS_FILE, 2168, interpolation_data_exists);
+		match_assert(THIS_FILE, 2152, interpolation_data_exists);
 
 		object->object.simulation_flags.set(_object_simulation_requires_interpolation_bit, false);
 		interpolation_data.flags = 0;
@@ -1578,14 +1578,14 @@ void simulation_set_object_position_for_interpolation(long object_index, real_po
 {
 	s_simulation_object_interploation_data interpolation_data = {0};
 
-	match_assert(THIS_FILE, 2184, object_index != NONE);
-	match_assert(THIS_FILE, 2185, position);
+	match_assert(THIS_FILE, 2168, object_index != NONE);
+	match_assert(THIS_FILE, 2169, position);
 
 	if (k_simulation_object_interpolation_enabled && simulation_object_get_interpolation_data(object_index, &interpolation_data))
 	{
 		object_datum *object = object_get(object_index);
 
-		match_assert(THIS_FILE, 2192, object->object.parent_object_index == NONE);
+		match_assert(THIS_FILE, 2176, object->object.parent_object_index == NONE);
 
 		object->object.simulation_flags.set(_object_simulation_requires_interpolation_bit, true);
 		SET_BIT(interpolation_data.flags, _simulation_object_interpolation_relative_position_valid_bit, true);
@@ -1598,15 +1598,15 @@ void simulation_set_object_orientation_for_interpolation(long object_index, real
 {
 	s_simulation_object_interploation_data interpolation_data = {0};
 
-	match_assert(THIS_FILE, 2210, object_index != NONE);
-	match_assert(THIS_FILE, 2211, forward);
-	match_assert(THIS_FILE, 2212, up);
+	match_assert(THIS_FILE, 2194, object_index != NONE);
+	match_assert(THIS_FILE, 2195, forward);
+	match_assert(THIS_FILE, 2196, up);
 
 	if (k_simulation_object_interpolation_enabled && simulation_object_get_interpolation_data(object_index, &interpolation_data))
 	{
 		object_datum *object = object_get(object_index);
 
-		match_assert(THIS_FILE, 2219, object->object.parent_object_index == NONE);
+		match_assert(THIS_FILE, 2203, object->object.parent_object_index == NONE);
 
 		object->object.simulation_flags.set(_object_simulation_requires_interpolation_bit, true);
 		SET_BIT(interpolation_data.flags, _simulation_object_interpolation_orientation_valid_bit, true);
@@ -1620,7 +1620,7 @@ bool simulation_get_object_interpolation_matrix(long object_index, real_matrix4x
 {
 	bool object_has_simulation_interpolation_matrix = false;
 
-	match_assert(THIS_FILE, 2235, in_interpolation_delta);
+	match_assert(THIS_FILE, 2219, in_interpolation_delta);
 
 	if (object_index != NONE)
 	{

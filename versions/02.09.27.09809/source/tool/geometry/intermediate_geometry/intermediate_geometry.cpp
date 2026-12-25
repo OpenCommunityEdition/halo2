@@ -62,6 +62,8 @@ import_definition intermediate_geometry_import_definitions[] =
 	{ "jms", intermediate_geometry_import_jms }
 };
 
+short const k_intermediate_geometry_import_definition_count = NUMBEROF(intermediate_geometry_import_definitions);
+
 import_definition intermediate_geometry_enumerate_definitions[] =
 {
 	{ "jms", intermediate_geometry_enumerate_jms }
@@ -833,7 +835,7 @@ long intermediate_geometry_load_directory(s_file_reference const *directory, con
 	data.import_info = import_info;
 	csmemcpy(&data.parameters, parameters, sizeof(data.parameters));
 
-	use_import_definitions(intermediate_geometry_import_definitions, NUMBEROF(intermediate_geometry_import_definitions), directory, &data, TEST_FLAG(parameters->flags, _connected_geometry_load_only_last_file_bit));
+	use_import_definitions(intermediate_geometry_import_definitions, k_intermediate_geometry_import_definition_count, directory, &data, TEST_FLAG(parameters->flags, _connected_geometry_load_only_last_file_bit));
 
 	return data.geometry->jms_file_error_count == 0;
 }

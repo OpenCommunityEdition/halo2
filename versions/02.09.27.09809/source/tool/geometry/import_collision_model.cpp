@@ -10,6 +10,7 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"
+#include "tool/bulk_import/bulk_import_framework.h"
 #include "tool/geometry/collision_geometry/collision_geometry.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
@@ -30,7 +31,7 @@ enum
 /* ---------- prototypes */
 
 static bool import_single_collision_model(char const *name, long flags);
-static bool load_collision_model_geometry(s_file_reference const *directory, connected_geometry *geometry, bool verbose, collision_model_definition *collision_model);
+bool load_collision_model_geometry(s_file_reference const *directory, connected_geometry *geometry, bool verbose, collision_model_definition *collision_model);
 static bool import_collision_model_from_directory(long flags, long tag_index, char const *directory_name, s_file_reference const *directory);
 void write_collision_model_flags(connected_geometry const *geometry, array_template<collision_geometry> const *section_geometries, collision_model_definition *collision_model);
 void write_collision_model_materials(connected_geometry const *geometry, array_template<long> *material_remapping, collision_model_definition *collision_model);
@@ -39,97 +40,9 @@ void write_collision_model_nodes(connected_geometry const *geometry, collision_m
 void write_collision_model_geometry(connected_geometry const *geometry, array_template<collision_geometry> const *section_geometries, array_template<bool> const *section_valid, array_template<long> const *material_remapping, collision_model_definition *collision_model);
 void write_collision_model_pathfinding_spheres(connected_geometry const *geometry, collision_model_definition *collision_model);
 
-/* ---------- globals */
-
-static import_definition collision_model_import_definitions[] =
-{
-	{ "jms", NULL, NULL, NULL }
-};
-
 /* ---------- code */
 
-void import_collision_model(char **arguments)
-{
-	import_single_collision_model(arguments[0], 0);
-}
-
-bool import_collision_model_from_path(char const *directory_name, char const *name)
-{
-	char path[512];
-
-	csnzprintf(path, sizeof(path), "%s\\%s", directory_name, name);
-	import_single_collision_model(path, 0);
-
-	return true;
-}
-
-static bool import_single_collision_model(char const *name, long flags)
-{
-	bool success = true;
-	s_file_reference directory;
-	char directory_name[256];
-	char tag_name[256];
-
-	if (tool_build_paths(name, "collision", &directory, directory_name, tag_name))
-	{
-		long tag_index = tag_load(COLLISION_MODEL_DEFINITION_TAG, tag_name, 7);
-
-		if (tag_index != NONE)
-		{
-			collision_model_definition *collision_model = (collision_model_definition *)tag_get(COLLISION_MODEL_DEFINITION_TAG, tag_index);
-
-			if (!tag_import_check_previous_version(&collision_model->import_info) ||
-				!tool_import_files_needed(&collision_model->import_info, collision_model_import_definitions, NUMBEROF(collision_model_import_definitions), &directory))
-			{
-				success = false;
-			}
-
-			tag_unload(tag_index);
-		}
-
-		if (success)
-		{
-			tag_index = tag_new(COLLISION_MODEL_DEFINITION_TAG, tag_name);
-			if (tag_index != NONE)
-			{
-				if (tool_can_save_tag(tag_index, false))
-				{
-					if (import_collision_model_from_directory(flags, tag_index, directory_name, &directory))
-					{
-						success = true;
-						tag_save(tag_index);
-					}
-					else
-					{
-						error(_error_silent, "### ERROR unable to import collision model '%s'", tag_name);
-						success = false;
-					}
-				}
-				else
-				{
-					error(_error_silent, "### ERROR collision model '%s' is not writable (is it checked out from sourcesafe?)", tag_name);
-					success = false;
-				}
-
-				tag_unload(tag_index);
-			}
-			else
-			{
-				error(_error_silent, "### ERROR unable to create collision model '%s'", tag_name);
-				success = false;
-			}
-		}
-	}
-	else
-	{
-		error(_error_silent, "### ERROR unable to find 'collision' data directory for '%s'", name);
-		success = false;
-	}
-
-	return success;
-}
-
-static bool load_collision_model_geometry(s_file_reference const *directory, connected_geometry *geometry, bool verbose, collision_model_definition *collision_model)
+bool load_collision_model_geometry(s_file_reference const *directory, connected_geometry *geometry, bool verbose, collision_model_definition *collision_model)
 {
 	bool success = true;
 	connected_geometry_load_parameters load_parameters;
@@ -156,6 +69,158 @@ static bool load_collision_model_geometry(s_file_reference const *directory, con
 	}
 
 	return success;
+}
+
+void write_collision_model_flags(connected_geometry const *geometry, array_template<collision_geometry> const *section_geometries, collision_model_definition *collision_model)
+{
+	match_assert(THIS_FILE, 476, collision_model);
+
+	collision_model->flags = 0;
+
+	for (long section_index = 0; section_index < section_geometries->count; section_index++)
+	{
+		if (section_geometries->get_element(section_index)->has_open_edges())
+		{
+			if (!TEST_FLAG(collision_model->flags, _collision_model_contains_open_edges_bit))
+			{
+				error(_error_silent, "### WARNING there are open edges in this collision model");
+				collision_model->flags |= FLAG(_collision_model_contains_open_edges_bit);
+			}
+		}
+	}
+}
+
+void write_collision_model_regions(connected_geometry const *geometry, collision_model_definition *collision_model)
+{
+	match_assert(THIS_FILE, 501, geometry);
+	match_assert(THIS_FILE, 502, collision_model);
+
+	tool_tag_block_resize(THIS_FILE, 504, &collision_model->regions, geometry->regions.count);
+
+	for (long region_index = 0; region_index < geometry->regions.count; region_index++)
+	{
+		connected_region const *region = geometry->regions.get_element(region_index);
+		collision_model_region *collision_region = TAG_BLOCK_GET_ELEMENT(&collision_model->regions, region_index, collision_model_region);
+
+		collision_region->name = string_id_new(region->name);
+
+		tool_tag_block_resize(THIS_FILE, 514, &collision_region->permutations, region->permutations.count);
+
+		for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
+		{
+			connected_permutation const *permutation = region->permutations.get_element(permutation_index);
+			collision_model_permutation *collision_permutation = TAG_BLOCK_GET_ELEMENT(&collision_region->permutations, permutation_index, collision_model_permutation);
+
+			collision_permutation->name = string_id_new(permutation->name);
+		}
+	}
+}
+
+void write_collision_model_nodes(connected_geometry const *geometry, collision_model_definition *collision_model)
+{
+	match_assert(THIS_FILE, 534, geometry);
+	match_assert(THIS_FILE, 535, collision_model);
+
+	tool_tag_block_resize(THIS_FILE, 537, &collision_model->nodes, geometry->nodes.count);
+
+	for (long node_index = 0; node_index < geometry->nodes.count; node_index++)
+	{
+		connected_node const *node = geometry->nodes.get_element(node_index);
+		collision_model_node *collision_node = TAG_BLOCK_GET_ELEMENT(&collision_model->nodes, node_index, collision_model_node);
+
+		collision_node->name = string_id_new(node->name);
+		collision_node->parent_node_index = (short)node->parent_node_index;
+		collision_node->first_child_node_index = (short)node->first_child_node_index;
+		collision_node->next_sibling_node_index = (short)node->next_sibling_node_index;
+	}
+}
+
+void write_collision_model_geometry(connected_geometry const *geometry, array_template<collision_geometry> const *section_geometries, array_template<bool> const *section_valid, array_template<long> const *material_remapping, collision_model_definition *collision_model)
+{
+	match_assert(THIS_FILE, 562, collision_model);
+
+	for (long section_index = 0; section_index < geometry->sections.count; section_index++)
+	{
+		if (section_valid->element(section_index))
+		{
+			connected_section const *section = geometry->sections.get_element(section_index);
+			collision_model_region *region = TAG_BLOCK_GET_ELEMENT(&collision_model->regions, section->region_index, collision_model_region);
+			collision_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, section->permutation_index, collision_model_permutation);
+			long bsp_index = tool_tag_block_add_element(THIS_FILE, 525, &permutation->bsps);
+			collision_model_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&permutation->bsps, bsp_index, collision_model_bsp);
+
+			match_assert(THIS_FILE, 578, section->node_index>=0 && section->node_index<geometry->nodes.count);
+
+			bsp->node_index = (short)section->node_index;
+			section_geometries->element(section_index).write_to_tag(&bsp->bsp, material_remapping);
+		}
+	}
+}
+
+void write_collision_model_pathfinding_spheres(connected_geometry const *geometry, collision_model_definition *collision_model)
+{
+	bool deleted_old_spheres = false;
+
+	match_assert(THIS_FILE, 597, geometry);
+	match_assert(THIS_FILE, 598, collision_model);
+
+	for (long marker_index = 0; marker_index < geometry->markers.count; marker_index++)
+	{
+		connected_marker const *marker = geometry->markers.get_element(marker_index);
+
+		if (marker->orientation.scale > 0.0f)
+		{
+			long sphere_index;
+			collision_model_pathfinding_sphere *sphere;
+
+			if (!deleted_old_spheres)
+			{
+				tag_block_delete_all_elements(&collision_model->pathfinding_spheres);
+				deleted_old_spheres = true;
+			}
+
+			sphere_index = tool_tag_block_add_element(THIS_FILE, 614, &collision_model->pathfinding_spheres);
+			sphere = TAG_BLOCK_GET_ELEMENT(&collision_model->pathfinding_spheres, sphere_index, collision_model_pathfinding_sphere);
+			sphere->node_index = (short)marker->node_index;
+			sphere->center = marker->orientation.translation;
+			sphere->radius = marker->orientation.scale;
+
+			if (strstr(marker->name, "vehicle"))
+			{
+				sphere->flags |= FLAG(_collision_model_pathfinding_sphere_vehicle_only_bit);
+			}
+
+			if (strstr(marker->name, "open"))
+			{
+				sphere->flags |= FLAG(_collision_model_pathfinding_sphere_remains_when_open_bit);
+			}
+
+			if (strstr(marker->name, "sectors"))
+			{
+				sphere->flags |= FLAG(_collision_model_pathfinding_sphere_with_sectors_bit);
+			}
+		}
+	}
+}
+
+void write_collision_model_materials(connected_geometry const *geometry, array_template<long> *material_remapping, collision_model_definition *collision_model)
+{
+	material_remapping->resize_fill(geometry->materials.count, NONE);
+	tag_block_delete_all_elements(&collision_model->materials);
+
+	for (long material_index = 0; material_index < geometry->materials.count; material_index++)
+	{
+		connected_material const *material = geometry->materials.get_element(material_index);
+
+		if (TEST_FLAG(material->flags, _connected_material_collision_bit))
+		{
+			long collision_material_index = tool_tag_block_add_element(THIS_FILE, 455, &collision_model->materials);
+			collision_model_material *collision_material = TAG_BLOCK_GET_ELEMENT(&collision_model->materials, collision_material_index, collision_model_material);
+
+			collision_material->name = string_id_new(material->name);
+			material_remapping->element(material_index) = collision_material_index;
+		}
+	}
 }
 
 static bool import_collision_model_from_directory(long flags, long tag_index, char const *directory_name, s_file_reference const *directory)
@@ -319,154 +384,88 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 	return success;
 }
 
-void write_collision_model_flags(connected_geometry const *geometry, array_template<collision_geometry> const *section_geometries, collision_model_definition *collision_model)
+static bool import_single_collision_model(char const *name, long flags)
 {
-	match_assert(THIS_FILE, 476, collision_model);
+	bool success = true;
+	s_file_reference directory;
+	char directory_name[256];
+	char tag_name[256];
 
-	collision_model->flags = 0;
-
-	for (long section_index = 0; section_index < section_geometries->count; section_index++)
+	if (tool_build_paths(name, "collision", &directory, directory_name, tag_name))
 	{
-		if (section_geometries->get_element(section_index)->has_open_edges())
+		long tag_index = tag_load(COLLISION_MODEL_DEFINITION_TAG, tag_name, 7);
+
+		if (tag_index != NONE)
 		{
-			if (!TEST_FLAG(collision_model->flags, _collision_model_contains_open_edges_bit))
+			collision_model_definition *collision_model = (collision_model_definition *)tag_get(COLLISION_MODEL_DEFINITION_TAG, tag_index);
+
+			if (!tag_import_check_previous_version(&collision_model->import_info) ||
+				!tool_import_files_needed(&collision_model->import_info, intermediate_geometry_import_definitions, k_intermediate_geometry_import_definition_count, &directory))
 			{
-				error(_error_silent, "### WARNING there are open edges in this collision model");
-				collision_model->flags |= FLAG(_collision_model_contains_open_edges_bit);
+				success = false;
+			}
+
+			tag_unload(tag_index);
+		}
+
+		if (success)
+		{
+			tag_index = tag_new(COLLISION_MODEL_DEFINITION_TAG, tag_name);
+			if (tag_index != NONE)
+			{
+				if (tool_can_save_tag(tag_index, false))
+				{
+					if (import_collision_model_from_directory(flags, tag_index, directory_name, &directory))
+					{
+						success = true;
+						tag_save(tag_index);
+					}
+					else
+					{
+						error(_error_silent, "### ERROR unable to import collision model '%s'", tag_name);
+						success = false;
+					}
+				}
+				else
+				{
+					error(_error_silent, "### ERROR collision model '%s' is not writable (is it checked out from sourcesafe?)", tag_name);
+					success = false;
+				}
+
+				tag_unload(tag_index);
+			}
+			else
+			{
+				error(_error_silent, "### ERROR unable to create collision model '%s'", tag_name);
+				success = false;
 			}
 		}
 	}
+	else
+	{
+		error(_error_silent, "### ERROR unable to find 'collision' data directory for '%s'", name);
+		success = false;
+	}
+
+	return success;
 }
 
-void write_collision_model_materials(connected_geometry const *geometry, array_template<long> *material_remapping, collision_model_definition *collision_model)
+void import_collision_model(char **arguments)
 {
-	material_remapping->resize_fill(geometry->materials.count, NONE);
-	tag_block_delete_all_elements(&collision_model->materials);
-
-	for (long material_index = 0; material_index < geometry->materials.count; material_index++)
-	{
-		connected_material const *material = geometry->materials.get_element(material_index);
-
-		if (TEST_FLAG(material->flags, _connected_material_collision_bit))
-		{
-			long collision_material_index = tool_tag_block_add_element(THIS_FILE, 455, &collision_model->materials);
-			collision_model_material *collision_material = TAG_BLOCK_GET_ELEMENT(&collision_model->materials, collision_material_index, collision_model_material);
-
-			collision_material->name = string_id_new(material->name);
-			material_remapping->element(material_index) = collision_material_index;
-		}
-	}
+	import_single_collision_model(arguments[0], 0);
 }
 
-void write_collision_model_regions(connected_geometry const *geometry, collision_model_definition *collision_model)
+bool import_collision_model_from_path(char const *directory_name, char const *name, char const *object_directory)
 {
-	match_assert(THIS_FILE, 501, geometry);
-	match_assert(THIS_FILE, 502, collision_model);
+	char path[512];
 
-	tool_tag_block_resize(THIS_FILE, 504, &collision_model->regions, geometry->regions.count);
+	csnzprintf(path, sizeof(path), "%s\\%s", directory_name, name);
+	import_single_collision_model(path, 0);
 
-	for (long region_index = 0; region_index < geometry->regions.count; region_index++)
-	{
-		connected_region const *region = geometry->regions.get_element(region_index);
-		collision_model_region *collision_region = TAG_BLOCK_GET_ELEMENT(&collision_model->regions, region_index, collision_model_region);
-
-		collision_region->name = string_id_new(region->name);
-
-		tool_tag_block_resize(THIS_FILE, 514, &collision_region->permutations, region->permutations.count);
-
-		for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
-		{
-			connected_permutation const *permutation = region->permutations.get_element(permutation_index);
-			collision_model_permutation *collision_permutation = TAG_BLOCK_GET_ELEMENT(&collision_region->permutations, permutation_index, collision_model_permutation);
-
-			collision_permutation->name = string_id_new(permutation->name);
-		}
-	}
+	return true;
 }
 
-void write_collision_model_nodes(connected_geometry const *geometry, collision_model_definition *collision_model)
+void bulk_collision(char **arguments)
 {
-	match_assert(THIS_FILE, 534, geometry);
-	match_assert(THIS_FILE, 535, collision_model);
-
-	tool_tag_block_resize(THIS_FILE, 537, &collision_model->nodes, geometry->nodes.count);
-
-	for (long node_index = 0; node_index < geometry->nodes.count; node_index++)
-	{
-		connected_node const *node = geometry->nodes.get_element(node_index);
-		collision_model_node *collision_node = TAG_BLOCK_GET_ELEMENT(&collision_model->nodes, node_index, collision_model_node);
-
-		collision_node->name = string_id_new(node->name);
-		collision_node->parent_node_index = (short)node->parent_node_index;
-		collision_node->first_child_node_index = (short)node->first_child_node_index;
-		collision_node->next_sibling_node_index = (short)node->next_sibling_node_index;
-	}
-}
-
-void write_collision_model_geometry(connected_geometry const *geometry, array_template<collision_geometry> const *section_geometries, array_template<bool> const *section_valid, array_template<long> const *material_remapping, collision_model_definition *collision_model)
-{
-	match_assert(THIS_FILE, 562, collision_model);
-
-	for (long section_index = 0; section_index < geometry->sections.count; section_index++)
-	{
-		if (section_valid->element(section_index))
-		{
-			connected_section const *section = geometry->sections.get_element(section_index);
-			collision_model_region *region = TAG_BLOCK_GET_ELEMENT(&collision_model->regions, section->region_index, collision_model_region);
-			collision_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, section->permutation_index, collision_model_permutation);
-			long bsp_index = tool_tag_block_add_element(THIS_FILE, 525, &permutation->bsps);
-			collision_model_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&permutation->bsps, bsp_index, collision_model_bsp);
-
-			match_assert(THIS_FILE, 578, section->node_index>=0 && section->node_index<geometry->nodes.count);
-
-			bsp->node_index = (short)section->node_index;
-			section_geometries->element(section_index).write_to_tag(&bsp->bsp, material_remapping);
-		}
-	}
-}
-
-void write_collision_model_pathfinding_spheres(connected_geometry const *geometry, collision_model_definition *collision_model)
-{
-	bool deleted_old_spheres = false;
-
-	match_assert(THIS_FILE, 597, geometry);
-	match_assert(THIS_FILE, 598, collision_model);
-
-	for (long marker_index = 0; marker_index < geometry->markers.count; marker_index++)
-	{
-		connected_marker const *marker = geometry->markers.get_element(marker_index);
-
-		if (marker->orientation.scale > 0.0f)
-		{
-			long sphere_index;
-			collision_model_pathfinding_sphere *sphere;
-
-			if (!deleted_old_spheres)
-			{
-				tag_block_delete_all_elements(&collision_model->pathfinding_spheres);
-				deleted_old_spheres = true;
-			}
-
-			sphere_index = tool_tag_block_add_element(THIS_FILE, 614, &collision_model->pathfinding_spheres);
-			sphere = TAG_BLOCK_GET_ELEMENT(&collision_model->pathfinding_spheres, sphere_index, collision_model_pathfinding_sphere);
-			sphere->node_index = (short)marker->node_index;
-			sphere->center = marker->orientation.translation;
-			sphere->radius = marker->orientation.scale;
-
-			if (strstr(marker->name, "vehicle"))
-			{
-				sphere->flags |= FLAG(_collision_model_pathfinding_sphere_vehicle_only_bit);
-			}
-
-			if (strstr(marker->name, "open"))
-			{
-				sphere->flags |= FLAG(_collision_model_pathfinding_sphere_remains_when_open_bit);
-			}
-
-			if (strstr(marker->name, "sectors"))
-			{
-				sphere->flags |= FLAG(_collision_model_pathfinding_sphere_with_sectors_bit);
-			}
-		}
-	}
+	bulk_import(arguments[0], import_collision_model_from_path);
 }

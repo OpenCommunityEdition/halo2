@@ -322,4 +322,9 @@ long intermediate_geometry_load_directory(s_file_reference const *directory, con
 
 bool intermediate_geometry_enumerate_directory(s_file_reference const *data_directory, intermediate_geometry_callback callback, void *user_data, error_report_state *error_state, bool verbose);
 
+/* ---------- globals */
+
+extern struct import_definition intermediate_geometry_import_definitions[];
+extern short const k_intermediate_geometry_import_definition_count;
+
 #endif // __INTERMEDIATE_GEOMETRY_H__

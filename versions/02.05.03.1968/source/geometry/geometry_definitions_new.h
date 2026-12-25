@@ -42,11 +42,6 @@ enum
 
 enum
 {
-	MAXIMUM_NODES_PER_GEOMETRY_VERTEX = 4
-};
-
-enum
-{
 	_geometry_subclassification_opaque_default = 0,
 	_geometry_subclassification_opaque_faceted,
 	_geometry_subclassification_transparent_default,
@@ -99,6 +94,7 @@ enum
 
 enum
 {
+	MAXIMUM_NODES_PER_GEOMETRY_VERTEX = 4,
 	MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT = 4,
 	MAXIMUM_VERTEX_BUFFERS_PER_GEOMETRY_PART = 6,
 	MAXIMUM_PROPERTIES_PER_MATERIAL = 16,

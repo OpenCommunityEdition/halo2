@@ -1732,7 +1732,7 @@ static void animation_add_to_graph(animation_graph *animation_graph, short anima
 		animation_graph_unit_seat *seat = find_or_add_seat(animation_graph, token0, NULL);
 
 		long list_index = animation_get_list_index(&unit_seat_animation_list, token1, truncated);
-			strcpy(animation_name, unit_seat_animation_list.names[list_index]);
+		strcpy(animation_name, unit_seat_animation_list.names[list_index]);
 		animation_add_to_list(&unit_seat_animation_list, animation_name, &seat->animations, animation_graph, animation_index);
 	}
 	else if (token2 && animation_get_list_index(&weapon_class_animation_list, token2, truncated && !token3) != NONE)
@@ -1746,7 +1746,7 @@ static void animation_add_to_graph(animation_graph *animation_graph, short anima
 		}
 
 		long list_index = animation_get_list_index(&weapon_class_animation_list, token2, truncated);
-			strcpy(animation_name, weapon_class_animation_list.names[list_index]);
+		strcpy(animation_name, weapon_class_animation_list.names[list_index]);
 		animation_add_to_list(&weapon_class_animation_list, animation_name, &weapon_class->animations, animation_graph, animation_index);
 	}
 	else if (token3 && animation_get_list_index(&weapon_type_animation_list, token3, truncated) != NONE)
@@ -1756,7 +1756,7 @@ static void animation_add_to_graph(animation_graph *animation_graph, short anima
 		animation_graph_weapon_type *weapon_type = find_or_add_weapon_type(weapon_class, token2, NULL);
 
 		long list_index = animation_get_list_index(&weapon_type_animation_list, token3, truncated);
-			strcpy(animation_name, weapon_type_animation_list.names[list_index]);
+		strcpy(animation_name, weapon_type_animation_list.names[list_index]);
 		animation_add_to_list(&weapon_type_animation_list, animation_name, &weapon_type->animations, animation_graph, animation_index);
 	}
 }

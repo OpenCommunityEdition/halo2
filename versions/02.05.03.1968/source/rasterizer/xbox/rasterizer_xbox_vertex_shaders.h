@@ -12,7 +12,7 @@ enum
 {
 	_vertex_shader_screen = 0,
 
-	NUMBER_OF_VERTEX_SHADERS
+	NUMBER_OF_VERTEX_SHADERS = 171
 };
 
 /* the constants of the vertex shaders that are written in assembly */

@@ -77,7 +77,7 @@ enum
 
 /* ---------- types */
 
-/* What cluster_build_strip_section adds to. */
+/* What shadow_strip_builder adds to. */
 struct s_cluster_strip_state
 {
 	long index_count;
@@ -88,20 +88,20 @@ struct s_cluster_strip_state
 
 /* ---------- prototypes */
 
-static void cluster_draw_shadow_caps(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset);
-static void cluster_check_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *strip_indices, word strip_index_count);
-static void cluster_build_interior_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
-static long build_edge_stitch(unsigned long const *facing_bitvector, geometry_explicit_edge const *edge, word *stitch_indices, long *stitch_index_count);
-static long build_stitch(word vertex_index0, word vertex_index1, bool facing0, bool facing1, word *stitch_indices, long *stitch_index_count);
-static void render_debug_stitch(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *stitch_indices);
-static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
-static void cluster_build_shared_edge_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long *shared_edge_count, long maximum_shared_edge_count, long *cluster_shared_edge_offsets, unsigned long *shared_edge_visible_bitvector, unsigned long *shared_edge_facing_bitvector, unsigned long *shared_edge_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
-static void render_debug_shared_edge(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long vertex_index0, long vertex_index1, real_argb_color const *color);
-static void compute_facing_bitvector(geometry_isq_info const *info, real_plane3d const *soft_planes);
-static long strip_add_triangle(word *indices, long index_count, bool flipped, word const *triangle);
-static void skin_points(render_model_definition const *render_model, render_model_section_data const *section_data, s_model_skinning const *skinning);
-static long cluster_build_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long const *section_bitvector, unsigned long const *facing_bitvector, word *indices, long maximum_index_count);
-static void cluster_build_strip_section(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_index_count, long first_shadow_index, void *user_data);
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_caps(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset);
+static void debug_cluster_shadow_caps(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *strip_indices, word strip_index_count);
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_subcluster_internal_edges(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
+static long append_stitch_quad_to_list(unsigned long const *facing_bitvector, geometry_explicit_edge const *edge, word *stitch_indices, long *stitch_index_count);
+static long append_stitch_quad_to_list_explicit(word vertex_index0, word vertex_index1, bool facing0, bool facing1, word *stitch_indices, long *stitch_index_count);
+static void DEBUG_draw_extruded_quad_with_facing(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *stitch_indices);
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_subcluster_boundary_edges(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_shared_edges(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long *shared_edge_count, long maximum_shared_edge_count, long *cluster_shared_edge_offsets, unsigned long *shared_edge_visible_bitvector, unsigned long *shared_edge_facing_bitvector, unsigned long *shared_edge_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count);
+static void DEBUG_draw_extruded_edge(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long vertex_index0, long vertex_index1, real_argb_color const *color);
+static void rasterizer_stencilshadow_build_bitvector_from_rigid_groups(geometry_isq_info const *info, real_plane3d const *soft_planes);
+static long append_triangle_to_strip(word *indices, long index_count, bool flipped, word const *triangle);
+static void section_skin_from_rigid_point_groups(render_model_definition const *render_model, render_model_section_data const *section_data, s_model_skinning const *skinning);
+static long cluster_generate_shadow_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long const *section_bitvector, unsigned long const *facing_bitvector, word *indices, long maximum_index_count);
+static void shadow_strip_builder(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_index_count, long first_shadow_index, void *user_data);
 
 /* ---------- globals */
 
@@ -138,7 +138,7 @@ void rasterizer_stencilshadow_isq_cluster_shadow_draw(rasterizer_light const *li
 
 	if (cluster->section_info.shadow_casting_part_count > 0 && alpha > 0)
 	{
-		compute_facing_bitvector(&info->geometry, NULL);
+		rasterizer_stencilshadow_build_bitvector_from_rigid_groups(&info->geometry, NULL);
 
 		first_subcluster_offset = cluster_first_subcluster_offsets[cluster_index];
 		match_assert(THIS_FILE, 1273, first_subcluster_offset != NONE);
@@ -162,10 +162,10 @@ void rasterizer_stencilshadow_isq_cluster_shadow_draw(rasterizer_light const *li
 			rasterizer_submit_renderstate(D3DRS_STIPPLEENABLE, FALSE);
 		}
 
-		cluster_draw_shadow_caps(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector, first_subcluster_offset);
-		cluster_build_interior_stitches(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector, first_subcluster_offset, &front_stitch_index_count, &backward_stitch_index_count);
-		cluster_build_subcluster_boundary_stitches(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector, first_subcluster_offset, &front_stitch_index_count, &backward_stitch_index_count);
-		cluster_build_shared_edge_stitches(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector,
+		rasterizer_stencilshadow_isq_cluster_shadow_draw_caps(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector, first_subcluster_offset);
+		rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_subcluster_internal_edges(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector, first_subcluster_offset, &front_stitch_index_count, &backward_stitch_index_count);
+		rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_subcluster_boundary_edges(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector, first_subcluster_offset, &front_stitch_index_count, &backward_stitch_index_count);
+		rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_shared_edges(light, cluster_index, cluster_first_subcluster_offsets, subcluster_visible_bitvector, subcluster_carmack_bitvector,
 			shared_edge_count, maximum_shared_edge_count, cluster_shared_edge_offsets, shared_edge_visible_bitvector, shared_edge_facing_bitvector, shared_edge_carmack_bitvector,
 			first_subcluster_offset, &front_stitch_index_count, &backward_stitch_index_count);
 		rasterizer_cluster_draw_stitches(cluster, cluster_data, isq_globals.front_stitch_indices, (word)front_stitch_index_count, isq_globals.back_stitch_indices, (word)backward_stitch_index_count);
@@ -174,7 +174,7 @@ void rasterizer_stencilshadow_isq_cluster_shadow_draw(rasterizer_light const *li
 
 /* ---------- private code */
 
-static void cluster_draw_shadow_caps(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset)
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_caps(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset)
 {
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
@@ -205,17 +205,17 @@ static void cluster_draw_shadow_caps(rasterizer_light const *light, long cluster
 		}
 	}
 
-	back_strip_indices_count = cluster_build_strip(cluster, cluster_data, strip_section_bitvector, isq_globals.facing_bitvector, isq_globals.back_strip_indices, k_maximum_cluster_strip_indices);
+	back_strip_indices_count = cluster_generate_shadow_strip(cluster, cluster_data, strip_section_bitvector, isq_globals.facing_bitvector, isq_globals.back_strip_indices, k_maximum_cluster_strip_indices);
 	if (stencilshadow_control.subcluster_debug)
 	{
-		cluster_check_strip(cluster, cluster_data, isq_globals.back_strip_indices, (word)back_strip_indices_count);
+		debug_cluster_shadow_caps(cluster, cluster_data, isq_globals.back_strip_indices, (word)back_strip_indices_count);
 	}
 	rasterizer_cluster_draw_shadow_caps(cluster, cluster_data, isq_globals.back_strip_indices, (word)back_strip_indices_count);
 
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_shadow);
 }
 
-static void cluster_check_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *strip_indices, word strip_index_count)
+static void debug_cluster_shadow_caps(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *strip_indices, word strip_index_count)
 {
 	long triangle_count = strip_index_count - 2;
 	long triangle_index;
@@ -231,7 +231,7 @@ static void cluster_check_strip(structure_cluster const *cluster, structure_clus
 	}
 }
 
-static void cluster_build_interior_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count)
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_subcluster_internal_edges(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count)
 {
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
@@ -257,11 +257,11 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 				for (edge_index = 0; edge_index < subcluster->shadow_edge_count; edge_index++)
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
-					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -275,11 +275,11 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 				for (edge_index = 0; edge_index < subcluster->shadow_edge_count; edge_index++)
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + subcluster->first_shadow_edge_index, geometry_explicit_edge);
-					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -287,16 +287,16 @@ static void cluster_build_interior_stitches(rasterizer_light const *light, long 
 	}
 }
 
-static long build_edge_stitch(unsigned long const *facing_bitvector, geometry_explicit_edge const *edge, word *stitch_indices, long *stitch_index_count)
+static long append_stitch_quad_to_list(unsigned long const *facing_bitvector, geometry_explicit_edge const *edge, word *stitch_indices, long *stitch_index_count)
 {
 	bool front_facing0 = BIT_VECTOR_TEST_FLAG(facing_bitvector, edge->triangle_indices[0]);
 	bool front_facing1 = BIT_VECTOR_TEST_FLAG(facing_bitvector, edge->triangle_indices[1]);
 
-	return build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], front_facing0, front_facing1, stitch_indices, stitch_index_count);
+	return append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], front_facing0, front_facing1, stitch_indices, stitch_index_count);
 }
 
 /* Writes a quad without branches, and keeps it if one of the triangles faces the light and the other does not. */
-static long build_stitch(word vertex_index0, word vertex_index1, bool facing0, bool facing1, word *stitch_indices, long *stitch_index_count)
+static long append_stitch_quad_to_list_explicit(word vertex_index0, word vertex_index1, bool facing0, bool facing1, word *stitch_indices, long *stitch_index_count)
 {
 	long facing_mask0 = -(long)facing0;
 	long facing_mask1 = -(long)facing1;
@@ -314,7 +314,7 @@ static long build_stitch(word vertex_index0, word vertex_index1, bool facing0, b
 	return silhouette;
 }
 
-static void render_debug_stitch(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *stitch_indices)
+static void DEBUG_draw_extruded_quad_with_facing(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *stitch_indices)
 {
 	word indices[4];
 	real_point3d const *vertices = (real_point3d const *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].base_address;
@@ -366,7 +366,7 @@ static void render_debug_stitch(structure_cluster const *cluster, structure_clus
 	}
 }
 
-static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count)
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_subcluster_boundary_edges(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count)
 {
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
@@ -404,11 +404,11 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
-					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -418,11 +418,11 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
-					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -437,11 +437,11 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
-					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -451,11 +451,11 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
 					bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[0]);
-					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -469,11 +469,11 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
-					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list(isq_globals.facing_bitvector, edge, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -482,11 +482,11 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 				for (edge_index = 0; edge_index < boundary->edge_count; edge_index++)
 				{
 					geometry_explicit_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->geometry.explicit_edges, edge_index + boundary->first_edge_index, geometry_explicit_edge);
-					long silhouette = build_edge_stitch(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list(isq_globals.facing_bitvector, edge, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -499,16 +499,16 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette;
 
-					silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
+					silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
 					}
 
-					silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
+					silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -521,16 +521,16 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_indices[1]);
 					long silhouette;
 
-					silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
+					silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_back_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.back_stitch_indices[*back_stitch_index_count - 4]);
 					}
 
-					silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
+					silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
 					if (silhouette && stencilshadow_control.shadow_debug_cluster == _shadow_debug_front_stitches)
 					{
-						render_debug_stitch(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
+						DEBUG_draw_extruded_quad_with_facing(cluster, cluster_data, &isq_globals.front_stitch_indices[*front_stitch_index_count - 4]);
 					}
 				}
 			}
@@ -538,7 +538,7 @@ static void cluster_build_subcluster_boundary_stitches(rasterizer_light const *l
 	}
 }
 
-static void cluster_build_shared_edge_stitches(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long *shared_edge_count, long maximum_shared_edge_count, long *cluster_shared_edge_offsets, unsigned long *shared_edge_visible_bitvector, unsigned long *shared_edge_facing_bitvector, unsigned long *shared_edge_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count)
+static void rasterizer_stencilshadow_isq_cluster_shadow_draw_submit_shared_edges(rasterizer_light const *light, long cluster_index, long const *cluster_first_subcluster_offsets, unsigned long const *subcluster_visible_bitvector, unsigned long const *subcluster_carmack_bitvector, long *shared_edge_count, long maximum_shared_edge_count, long *cluster_shared_edge_offsets, unsigned long *shared_edge_visible_bitvector, unsigned long *shared_edge_facing_bitvector, unsigned long *shared_edge_carmack_bitvector, long first_subcluster_offset, long *front_stitch_index_count, long *back_stitch_index_count)
 {
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
@@ -597,11 +597,11 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 						{
 							structure_shared_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->forward_edges, edge_index + group->first_shared_edge_index, structure_shared_edge);
 							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_index);
-							long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
+							long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 							if (silhouette)
 							{
-								render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_pink);
+								DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_pink);
 							}
 						}
 					}
@@ -611,11 +611,11 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 						{
 							structure_shared_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->forward_edges, edge_index + group->first_shared_edge_index, structure_shared_edge);
 							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_index);
-							long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
+							long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 							if (silhouette)
 							{
-								render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_pink);
+								DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_pink);
 							}
 						}
 					}
@@ -674,71 +674,71 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 					{
 						if (upper_carmack)
 						{
-							long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
+							long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 							if (silhouette)
 							{
-								render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_lightblue);
+								DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_lightblue);
 							}
 						}
 						else
 						{
-							long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
+							long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 							if (silhouette)
 							{
-								render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_lightblue);
+								DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_lightblue);
 							}
 						}
 					}
 					else if (!lower_carmack && !upper_carmack)
 					{
-						long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
+						long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_orange);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_orange);
 						}
 					}
 					else if (lower_carmack && upper_carmack)
 					{
-						long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
+						long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_purple);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_purple);
 						}
 					}
 					else if (lower_carmack)
 					{
 						long silhouette;
 
-						silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
+						silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_aqua);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_aqua);
 						}
 
-						silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
+						silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_aqua);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_aqua);
 						}
 					}
 					else
 					{
 						long silhouette;
 
-						silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
+						silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_darkgreen);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_darkgreen);
 						}
 
-						silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
+						silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_darkgreen);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_darkgreen);
 						}
 					}
 				}
@@ -746,20 +746,20 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 				{
 					if (lower_carmack)
 					{
-						long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
+						long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_salmon);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_salmon);
 						}
 					}
 					else
 					{
-						long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
+						long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], lower_facing, false, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 						if (silhouette)
 						{
-							render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_salmon);
+							DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_salmon);
 						}
 					}
 				}
@@ -775,11 +775,11 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 				{
 					structure_shared_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->backward_edges, edge_index + group->first_shared_edge_index, structure_shared_edge);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_index);
-					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.back_stitch_indices, back_stitch_index_count);
 
 					if (silhouette)
 					{
-						render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_grey);
+						DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_grey);
 					}
 				}
 			}
@@ -789,11 +789,11 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 				{
 					structure_shared_edge const *edge = TAG_BLOCK_GET_ELEMENT(&info->backward_edges, edge_index + group->first_shared_edge_index, structure_shared_edge);
 					bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->plane_index);
-					long silhouette = build_stitch(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
+					long silhouette = append_stitch_quad_to_list_explicit(edge->vertex_indices[0], edge->vertex_indices[1], false, upper_facing, isq_globals.front_stitch_indices, front_stitch_index_count);
 
 					if (silhouette)
 					{
-						render_debug_shared_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_grey);
+						DEBUG_draw_extruded_edge(cluster, cluster_data, edge->vertex_indices[1], edge->vertex_indices[0], global_real_argb_grey);
 					}
 				}
 			}
@@ -801,11 +801,11 @@ static void cluster_build_shared_edge_stitches(rasterizer_light const *light, lo
 	}
 }
 
-static void render_debug_shared_edge(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long vertex_index0, long vertex_index1, real_argb_color const *color)
+static void DEBUG_draw_extruded_edge(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long vertex_index0, long vertex_index1, real_argb_color const *color)
 {
 }
 
-static void compute_facing_bitvector(geometry_isq_info const *info, real_plane3d const *soft_planes)
+static void rasterizer_stencilshadow_build_bitvector_from_rigid_groups(geometry_isq_info const *info, real_plane3d const *soft_planes)
 {
 	rasterizer_light const *light = &global_rasterizer_state.light;
 	s_model_skinning const *skinning = global_rasterizer_state.model_skinning;
@@ -1044,11 +1044,11 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 				{
 					skinned_vertices = vertex_buffer->hardware_format;
 				}
-				compute_facing_bitvector(shadow_info, soft_planes);
+				rasterizer_stencilshadow_build_bitvector_from_rigid_groups(shadow_info, soft_planes);
 			}
 			else
 			{
-				compute_facing_bitvector(shadow_info, NULL);
+				rasterizer_stencilshadow_build_bitvector_from_rigid_groups(shadow_info, NULL);
 			}
 
 			if (global_rasterizer_state.model_first_person)
@@ -1075,11 +1075,11 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 							{
 								if (*facing_bits & facing_mask)
 								{
-									front_strip_indices_count = strip_add_triangle(isq_globals.front_strip_indices, front_strip_indices_count, flipped, &strip_indices[triangle_index]);
+									front_strip_indices_count = append_triangle_to_strip(isq_globals.front_strip_indices, front_strip_indices_count, flipped, &strip_indices[triangle_index]);
 								}
 								else
 								{
-									back_strip_indices_count = strip_add_triangle(isq_globals.back_strip_indices, back_strip_indices_count, flipped, &strip_indices[triangle_index]);
+									back_strip_indices_count = append_triangle_to_strip(isq_globals.back_strip_indices, back_strip_indices_count, flipped, &strip_indices[triangle_index]);
 								}
 								facing_mask = _lrotl(facing_mask, 1);
 								facing_bits += facing_mask & 1;
@@ -1108,14 +1108,14 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 						_mm_prefetch((char const *)edge_prefetch_edge, _MM_HINT_T0);
 						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[0] >> LONG_BITS_BITS), _MM_HINT_T0);
 						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[1] >> LONG_BITS_BITS), _MM_HINT_T0);
-						build_edge_stitch(isq_globals.facing_bitvector, isq_edge, isq_globals.back_stitch_indices, &backward_stitch_index_count);
+						append_stitch_quad_to_list(isq_globals.facing_bitvector, isq_edge, isq_globals.back_stitch_indices, &backward_stitch_index_count);
 						edge_prefetch_edge++;
 						triangle_prefetch_edge++;
 						isq_edge++;
 					}
 					while (isq_edge < end_edge)
 					{
-						build_edge_stitch(isq_globals.facing_bitvector, isq_edge, isq_globals.back_stitch_indices, &backward_stitch_index_count);
+						append_stitch_quad_to_list(isq_globals.facing_bitvector, isq_edge, isq_globals.back_stitch_indices, &backward_stitch_index_count);
 						isq_edge++;
 					}
 				}
@@ -1126,14 +1126,14 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 						_mm_prefetch((char const *)edge_prefetch_edge, _MM_HINT_T0);
 						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[0] >> LONG_BITS_BITS), _MM_HINT_T0);
 						_mm_prefetch((char const *)isq_globals.facing_bitvector + (triangle_prefetch_edge->triangle_indices[1] >> LONG_BITS_BITS), _MM_HINT_T0);
-						build_edge_stitch(isq_globals.facing_bitvector, isq_edge, isq_globals.front_stitch_indices, &front_stitch_index_count);
+						append_stitch_quad_to_list(isq_globals.facing_bitvector, isq_edge, isq_globals.front_stitch_indices, &front_stitch_index_count);
 						edge_prefetch_edge++;
 						triangle_prefetch_edge++;
 						isq_edge++;
 					}
 					while (isq_edge < end_edge)
 					{
-						build_edge_stitch(isq_globals.facing_bitvector, isq_edge, isq_globals.front_stitch_indices, &front_stitch_index_count);
+						append_stitch_quad_to_list(isq_globals.facing_bitvector, isq_edge, isq_globals.front_stitch_indices, &front_stitch_index_count);
 						isq_edge++;
 					}
 				}
@@ -1208,7 +1208,7 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.region_shared_edge_facing_bitvectors[backward_group->adjacent_region_index], lower_shared_edge_index);
 							bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_index);
 
-							build_stitch(edge->vertex_indices[1], edge->vertex_indices[0], lower_facing, upper_facing, isq_globals.back_stitch_indices, &backward_stitch_index_count);
+							append_stitch_quad_to_list_explicit(edge->vertex_indices[1], edge->vertex_indices[0], lower_facing, upper_facing, isq_globals.back_stitch_indices, &backward_stitch_index_count);
 						}
 					}
 					else
@@ -1220,7 +1220,7 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 							bool lower_facing = BIT_VECTOR_TEST_FLAG(isq_globals.region_shared_edge_facing_bitvectors[backward_group->adjacent_region_index], lower_shared_edge_index);
 							bool upper_facing = BIT_VECTOR_TEST_FLAG(isq_globals.facing_bitvector, edge->triangle_index);
 
-							build_stitch(edge->vertex_indices[1], edge->vertex_indices[0], lower_facing, upper_facing, isq_globals.front_stitch_indices, &front_stitch_index_count);
+							append_stitch_quad_to_list_explicit(edge->vertex_indices[1], edge->vertex_indices[0], lower_facing, upper_facing, isq_globals.front_stitch_indices, &front_stitch_index_count);
 						}
 					}
 				}
@@ -1241,7 +1241,7 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 /* ---------- private code */
 
 /* Repeats indices so that the triangle keeps its winding, which depends on whether its first index is even. */
-static long strip_add_triangle(word *indices, long index_count, bool flipped, word const *triangle)
+static long append_triangle_to_strip(word *indices, long index_count, bool flipped, word const *triangle)
 {
 	if (index_count < 3)
 	{
@@ -1359,7 +1359,7 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 				match_assert(THIS_FILE, 2727, vertex_to_point_map);
 
 				skinned_vertices = (real_point3d *)rasterizer_memory_get_vertex_buffer_data(region->vertex_buffer_index) + 1;
-				skin_points(render_model, section_data, global_rasterizer_state.model_skinning);
+				section_skin_from_rigid_point_groups(render_model, section_data, global_rasterizer_state.model_skinning);
 
 				for (vertex_index = 0; vertex_index < section->section_info.opaque_vertex_count; vertex_index++)
 				{
@@ -1431,7 +1431,7 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 
 /* ---------- private code */
 
-static void skin_points(render_model_definition const *render_model, render_model_section_data const *section_data, s_model_skinning const *skinning)
+static void section_skin_from_rigid_point_groups(render_model_definition const *render_model, render_model_section_data const *section_data, s_model_skinning const *skinning)
 {
 	byte const *point_stream = (byte const *)section_data->point_data.runtime_point_data.address;
 	real_point3d *skinned_points = isq_globals.skinned_points;
@@ -1699,7 +1699,7 @@ static void skin_points(render_model_definition const *render_model, render_mode
 	}
 }
 
-static long cluster_build_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long const *section_bitvector, unsigned long const *facing_bitvector, word *indices, long maximum_index_count)
+static long cluster_generate_shadow_strip(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long const *section_bitvector, unsigned long const *facing_bitvector, word *indices, long maximum_index_count)
 {
 	s_cluster_strip_state strip_state;
 	long part_index;
@@ -1715,14 +1715,14 @@ static long cluster_build_strip(structure_cluster const *cluster, structure_clus
 
 		if (geometry_part_type_is_shadow_casting(part->type))
 		{
-			structure_material_enumerate_strip_sections(cluster, cluster_data, part, section_bitvector, cluster_build_strip_section, &strip_state);
+			structure_material_enumerate_strip_sections(cluster, cluster_data, part, section_bitvector, shadow_strip_builder, &strip_state);
 		}
 	}
 
 	return strip_state.index_count;
 }
 
-static void cluster_build_strip_section(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_index_count, long first_shadow_index, void *user_data)
+static void shadow_strip_builder(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_index_count, long first_shadow_index, void *user_data)
 {
 	s_cluster_strip_state *cluster_state = (s_cluster_strip_state *)user_data;
 	word const *cluster_strip_indices = (word const *)cluster_data->section.strip_indices.address;
@@ -1752,7 +1752,7 @@ static void cluster_build_strip_section(structure_cluster const *cluster, struct
 				}
 				else
 				{
-					cluster_state->index_count = strip_add_triangle(cluster_state->indices, cluster_state->index_count, flipped, &strip_indices[triangle_index]);
+					cluster_state->index_count = append_triangle_to_strip(cluster_state->indices, cluster_state->index_count, flipped, &strip_indices[triangle_index]);
 				}
 			}
 			shadow_plane_index++;

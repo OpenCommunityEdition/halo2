@@ -30,6 +30,7 @@ enum e_global_material_bit
 	k_number_of_global_material_bits
 };
 
+#ifdef TAG_BUILD
 enum e_sweetener_inheritance_bit
 {
 	_sweetener_inheritance_sound_small_bit = 0,
@@ -48,6 +49,7 @@ enum e_sweetener_inheritance_bit
 	_sweetener_inheritance_effect_unused_bit,
 	k_number_of_sweetener_inheritance_bits
 };
+#endif
 
 /* ---------- forward declarations */
 
@@ -111,10 +113,12 @@ public:
 		return m_index != NONE;
 	}
 
+#ifdef TAG_BUILD
 	long get_index() const
 	{
 		return m_index;
 	}
+#endif
 
 	c_global_material_type(string_id global_material_name);
 	c_global_material_type(s_game_globals const *game_globals, string_id global_material_name);

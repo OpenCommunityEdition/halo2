@@ -1251,7 +1251,7 @@ static void update_alien_scout_physics(long vehicle_index, real steering, powere
 				real const decay_max = 0.98f;
 				real decay = MIN(vehicle->vehicle.on_ground_ticks * decay_rate, decay_max);
 
-				acceleration = (1.0f - decay) * acceleration;
+				acceleration *= 1.0f - decay;
 			}
 
 			limit3d(&desired_acceleration, acceleration);
@@ -1275,7 +1275,7 @@ static void update_alien_scout_physics(long vehicle_index, real steering, powere
 
 			alpha = PIN(desired_omega - omega, -max_alpha, max_alpha);
 			torque = physics->zz_moment * alpha;
-			point_from_line3d((real_point3d *)&magic_torque, &vehicle->object.up, torque * vehicle->vehicle.hover, (real_point3d *)&magic_torque);
+			point_from_line3d((real_point3d *)&magic_torque, &vehicle->object.up, (torque * vehicle->vehicle.hover), (real_point3d *)&magic_torque);
 		}
 
 		if (vehicle->vehicle.hover < 1.0f)

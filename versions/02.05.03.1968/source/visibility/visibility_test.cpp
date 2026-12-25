@@ -22,6 +22,11 @@ enum
 	_vertex_out_all_bits = MASK(NUMBER_OF_VERTEX_OUT_BITS)
 };
 
+enum
+{
+	NUMBER_OF_VERTICES_PER_BOX = 8
+};
+
 /* ---------- prototypes */
 
 static long visibility_volume_build_vertex_flags(visibility_volume const *volume, real_point3d const *point, bool test_against_all_planes);
@@ -130,6 +135,93 @@ long visibility_volume_test_sphere(visibility_volume const *volume, real_point3d
 	if (dist_x0 < -radius && dist_x1 < -radius && dist_y0 < -radius && dist_y1 < -radius && dist_z1 < -radius)
 	{
 		return _visibility_complete;
+	}
+
+	return _visibility_partial;
+}
+
+long visibility_volume_test_box(visibility_volume const *volume, real_rectangle3d const *bounds, bool test_frustum_against_cube)
+{
+	if (volume->world_bounds.x1 < bounds->x0)
+	{
+		return _visibility_none;
+	}
+	if (volume->world_bounds.y1 < bounds->y0)
+	{
+		return _visibility_none;
+	}
+	if (volume->world_bounds.z1 < bounds->z0)
+	{
+		return _visibility_none;
+	}
+	if (volume->world_bounds.x0 > bounds->x1)
+	{
+		return _visibility_none;
+	}
+	if (volume->world_bounds.y0 > bounds->y1)
+	{
+		return _visibility_none;
+	}
+	if (volume->world_bounds.z0 > bounds->z1)
+	{
+		return _visibility_none;
+	}
+
+	{
+		long vertex_index;
+		real_point3d bounding_vertices[NUMBER_OF_VERTICES_PER_BOX];
+		long and_flags = _vertex_out_all_bits;
+		long or_flags = _vertex_out_no_bits;
+
+		bounding_vertices[0].x = bounding_vertices[2].x = bounding_vertices[4].x = bounding_vertices[6].x = bounds->x0;
+		bounding_vertices[1].x = bounding_vertices[3].x = bounding_vertices[5].x = bounding_vertices[7].x = bounds->x1;
+		bounding_vertices[0].y = bounding_vertices[1].y = bounding_vertices[4].y = bounding_vertices[5].y = bounds->y0;
+		bounding_vertices[2].y = bounding_vertices[3].y = bounding_vertices[6].y = bounding_vertices[7].y = bounds->y1;
+		bounding_vertices[0].z = bounding_vertices[1].z = bounding_vertices[2].z = bounding_vertices[3].z = bounds->z0;
+		bounding_vertices[4].z = bounding_vertices[5].z = bounding_vertices[6].z = bounding_vertices[7].z = bounds->z1;
+
+		for (vertex_index = 0; vertex_index < NUMBER_OF_VERTICES_PER_BOX; vertex_index++)
+		{
+			long vertex_flags = visibility_volume_build_vertex_flags(volume, &bounding_vertices[vertex_index], false);
+
+			and_flags &= vertex_flags;
+			or_flags |= vertex_flags;
+		}
+
+		if (or_flags == _vertex_out_no_bits)
+		{
+			return _visibility_complete;
+		}
+		if (and_flags != _vertex_out_no_bits)
+		{
+			return _visibility_none;
+		}
+	}
+
+	if (test_frustum_against_cube)
+	{
+		long vertex_index;
+		long and_flags = _vertex_out_all_bits;
+
+		for (vertex_index = 0; vertex_index < k_vertices_per_pyramid_count; vertex_index++)
+		{
+			long out_flags;
+			real_point3d const *wv = &volume->world_vertices[vertex_index];
+
+			out_flags = wv->x <= bounds->x0 ? FLAG(_vertex_out_left_bit) : _vertex_out_no_bits;
+			out_flags |= wv->x >= bounds->x1 ? FLAG(_vertex_out_right_bit) : _vertex_out_no_bits;
+			out_flags |= wv->y <= bounds->y0 ? FLAG(_vertex_out_top_bit) : _vertex_out_no_bits;
+			out_flags |= wv->y >= bounds->y1 ? FLAG(_vertex_out_bottom_bit) : _vertex_out_no_bits;
+			out_flags |= wv->z <= bounds->z0 ? FLAG(_vertex_out_near_bit) : _vertex_out_no_bits;
+			out_flags |= wv->z >= bounds->z1 ? FLAG(_vertex_out_far_bit) : _vertex_out_no_bits;
+
+			and_flags &= out_flags;
+		}
+
+		if (and_flags != _vertex_out_no_bits)
+		{
+			return _visibility_none;
+		}
 	}
 
 	return _visibility_partial;

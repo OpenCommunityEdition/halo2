@@ -158,10 +158,10 @@ char *field_formatter::format(void)
 			break;
 		case _field_angle:
 		case _field_real:
-			_snprintf(buffer, buffer_size, "%.2f", tag_field_get_real(field, data, 0, false));
+			_snprintf(buffer, buffer_size, "%.2f", tag_field_get_real(field, data, 0));
 			break;
 		case _field_real_bounds:
-			_snprintf(buffer, buffer_size, "%.2f%c%.2f", tag_field_get_real(field, data, 0, false), separator, tag_field_get_real(field, data, 1, false));
+			_snprintf(buffer, buffer_size, "%.2f%c%.2f", tag_field_get_real(field, data, 0), separator, tag_field_get_real(field, data, 1));
 			break;
 		case _field_real_fraction:
 			_snprintf(buffer, buffer_size, "%.2f", *(real const *)data);

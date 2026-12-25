@@ -631,6 +631,7 @@ bool tag_verify(long tag_index);
 bool tag_reprocess(unsigned long group_tag, char const *name);
 void tag_unload(long tag_index);
 void tag_orphan(long tag_index);
+void tag_suppress_load_errors(long tag_index);
 bool tag_is_orphan(long tag_index);
 bool tag_exists(unsigned long group_tag, char const *name);
 long tag_loaded(unsigned long group_tag, char const *name);

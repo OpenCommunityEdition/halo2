@@ -144,6 +144,10 @@ struct s_sound_cache_file_gestalt_definition
 
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+bool cache_file_sound_definitions_create_gestalt(void);
+bool cache_file_sound_definitions_build_gestalt(void);
+#endif
 void cache_file_sound_definitions_initialize_for_new_map(void);
 void cache_file_sound_definitions_dispose_from_old_map(void);
 s_sound_definition_playback_parameters const *sound_definition_get_playback_parameters(s_cache_file_sound_definition const *definition);
@@ -172,5 +176,11 @@ real sound_permutation_get_skip_fraction(s_cache_file_sound_permutation const *p
 /* ---------- globals */
 
 extern s_sound_cache_file_gestalt_definition *g_sound_gestalt;
+
+#ifdef TAG_BUILD
+extern bool g_cache_file_sounds_are_editable;
+extern tag_group sound_cache_file_gestalt_group;
+extern tag_group cache_file_sound_group;
+#endif
 
 #endif // __SOUND_CACHE_FILE_DEFINITIONS_H__

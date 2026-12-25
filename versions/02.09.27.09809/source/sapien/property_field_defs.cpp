@@ -185,13 +185,13 @@ void field_real_exchange(bool save, tag_field const *field, void *address, HWND 
 {
 	if (address)
 	{
-		real value = tag_field_get_real(field, address, 0, true);
+		real value = tag_field_get_real(field, address, 0);
 
 		assert_control_present(182, window, IDC_REAL);
 		field_real_handler(&value, save, field, window, IDC_REAL);
 		if (save)
 		{
-			tag_field_set_real(field, address, 0, value, true);
+			tag_field_set_real(field, address, 0, value);
 		}
 	}
 }
@@ -332,8 +332,8 @@ void field_real_bounds_exchange(bool save, tag_field const *field, void *address
 	if (address)
 	{
 		/* Both values are the first one of the field, and the flag has no value, in the original, too. */
-		real lower = tag_field_get_real(field, address, 0, true);
-		real upper = tag_field_get_real(field, address, 0, true);
+		real lower = tag_field_get_real(field, address, 0);
+		real upper = tag_field_get_real(field, address, 0);
 		bool valid;
 
 		assert_control_present(294, window, IDC_REAL_LOWER_BOUND);
@@ -342,8 +342,8 @@ void field_real_bounds_exchange(bool save, tag_field const *field, void *address
 		field_real_handler(valid ? &upper : NULL, save, field, window, IDC_REAL_UPPER_BOUND);
 		if (save)
 		{
-			tag_field_set_real(field, address, 0, lower, true);
-			tag_field_set_real(field, address, 1, upper, true);
+			tag_field_set_real(field, address, 0, lower);
+			tag_field_set_real(field, address, 1, upper);
 		}
 	}
 }

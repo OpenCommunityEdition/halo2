@@ -10,6 +10,16 @@
 
 union real_argb_color;
 
+/* ---------- constants */
+
+/* what the procedure of a button in a tag ('edit') did */
+enum
+{
+	_tag_edit_command_done = 0,
+	_tag_edit_command_changed_tag = 3,
+	_tag_edit_command_not_connected
+};
+
 /* ---------- prototypes */
 
 void tag_groups_initialize_for_new_map(void);
@@ -22,8 +32,8 @@ bool tag_postprocess(long tag_index);
 long tag_size(long tag_index);
 unsigned long tag_checksum(long tag_index);
 
-real tag_field_get_real(tag_field const *field, void const *address, long index, bool fatal);
-void tag_field_set_real(tag_field const *field, void *address, long index, real value, bool fatal);
+real tag_field_get_real(tag_field const *field, void const *address, long index);
+void tag_field_set_real(tag_field const *field, void *address, long index, real value);
 void tag_field_get_color(tag_field const *field, void const *address, real_argb_color *color, bool fatal);
 void tag_field_set_color(tag_field const *field, void *address, real_argb_color const *color, bool fatal);
 long tag_field_max_string_size(tag_field const *field);

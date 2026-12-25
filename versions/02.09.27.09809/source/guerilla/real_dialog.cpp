@@ -29,12 +29,12 @@ void real_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		real value = tag_field_get_real(field_info->field, field_info->address, 0, true);
+		real value = tag_field_get_real(field_info->field, field_info->address, 0);
 
 		TolerantDDX_Text(data_exchange, IDC_REAL, value);
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			tag_field_set_real(field_info->field, field_info->address, 0, value, true);
+			tag_field_set_real(field_info->field, field_info->address, 0, value);
 		}
 	}
 }

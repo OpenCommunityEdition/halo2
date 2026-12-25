@@ -8,6 +8,10 @@
 #include "cseries/cseries.h"
 #endif
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+
 /* ---------- constants */
 
 enum e_runtime_platform_type

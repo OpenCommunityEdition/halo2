@@ -545,20 +545,20 @@ static void ctf_engine_weapon_update(long weapon_index, weapon_datum *weapon)
 	}
 
 	{
-		long flag_carrier_index = get_player_with_this_flag(weapon_index);
+		long player_with_flag_index = get_player_with_this_flag(weapon_index);
 		long team_index = weapon->object.owner_team_index;
-		long enemy_team_index = OTHER_TEAM(team_index);
+		long flag_enemy_team = OTHER_TEAM(team_index);
 		real vertical_offset = 0.0f;
 		real_point3d position;
 
 		item_get_position_even_if_in_inventory(weapon_index, &position);
-		game_engine_set_goal_position((short)team_index, &position, vertical_offset, "flag_blue", NONE, (short)enemy_team_index, flag_carrier_index);
+		game_engine_set_goal_position((short)team_index, &position, vertical_offset, "flag_blue", NONE, (short)flag_enemy_team, player_with_flag_index);
 
-		if (flag_carrier_index != NONE)
+		if (player_with_flag_index != NONE)
 		{
-			position = ctf_globals.flags[enemy_team_index]->position;
+			position = ctf_globals.flags[flag_enemy_team]->position;
 			position.y += 0.5f;
-			game_engine_set_goal_position((short)(team_index + 2), &position, vertical_offset, "default", flag_carrier_index, NONE, NONE);
+			game_engine_set_goal_position((short)(team_index + 2), &position, vertical_offset, "default", player_with_flag_index, NONE, NONE);
 		}
 		else
 		{
@@ -751,7 +751,7 @@ static void ctf_set_flag_warning(long team_index, bool warning)
 
 static bool ctf_weapon_pickup(long weapon_index, long player_index)
 {
-	bool result = true;
+	bool allow_pick_up = true;
 	weapon_datum *weapon = weapon_get(weapon_index);
 
 	match_assert(THIS_FILE, 1067, weapon_is_flag(weapon_index));
@@ -779,7 +779,7 @@ static bool ctf_weapon_pickup(long weapon_index, long player_index)
 				ctf_flag_failure_sound(player_index);
 			}
 
-			result = false;
+			allow_pick_up = false;
 		}
 		else
 		{
@@ -805,7 +805,7 @@ static bool ctf_weapon_pickup(long weapon_index, long player_index)
 		}
 	}
 
-	return result;
+	return allow_pick_up;
 }
 
 static void ctf_weapon_drop(long weapon_index)

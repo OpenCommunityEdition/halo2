@@ -1422,9 +1422,18 @@ bool connected_geometry::remove_degenerate_triangles(bool report_only)
 
 		vector_from_points3d(&positions[0], &positions[1], &edge0);
 		vector_from_points3d(&positions[0], &positions[2], &edge1);
-		if (normalize3d(&edge0) == 0.0f || normalize3d(&edge1) == 0.0f || realcmp(cross_product_magnitude3d(&edge0, &edge1), 0.0f))
+		if (normalize3d(&edge0) == 0.0f || normalize3d(&edge1) == 0.0f)
 		{
 			valid = false;
+		}
+		else
+		{
+			real magnitude = cross_product_magnitude3d(&edge0, &edge1);
+
+			if (realcmp(magnitude, 0.0f) || magnitude == 0.0f)
+			{
+				valid = false;
+			}
 		}
 
 		for (i = 0; i < k_vertices_per_triangle_count; i++)
@@ -1704,21 +1713,21 @@ long connected_geometry::add_section(long region_index, long permutation_index, 
 	section->permutation_index = permutation_index;
 	section->highest_LOD_index = highest_LOD_index;
 	section->node_index = node_index;
-	section->most_influential_node_index = NONE;
 	section->desired_geometry_classification = NONE;
+	section->most_influential_node_index = NONE;
 	section->valid_LOD_flags = 0;
 	section->subsection_count = 0;
 
-	if (section->region_index != NONE)
+	if (section->region_index == NONE)
+	{
+		match_assert(THIS_FILE, 1248, section->permutation_index==NONE);
+	}
+	else
 	{
 		connected_region *region = regions.get_element(section->region_index);
 		connected_permutation *permutation = region->permutations.get_element(section->permutation_index);
 
 		permutation->section_indices.new_element() = section_index;
-	}
-	else
-	{
-		match_assert(THIS_FILE, 1248, section->permutation_index==NONE);
 	}
 
 	section->first_point_index = NONE;
@@ -2215,11 +2224,11 @@ bool connected_geometry::force_point_on_all_edge_planes(real_point3d *point, lon
 	switch (edge_planes.count)
 	{
 	case 1:
-		return find_closest_point_on_1plane(point, edge_planes.get_element(0), NULL, point);
+		return find_closest_point_on_1plane(point, edge_planes.get_element(0), NULL, point) != false;
 	case 2:
-		return find_closest_point_on_2planes(point, edge_planes.get_element(0), edge_planes.get_element(1), NULL, NULL, point);
+		return find_closest_point_on_2planes(point, edge_planes.get_element(0), edge_planes.get_element(1), NULL, NULL, point) != false;
 	case 3:
-		return find_closest_point_on_3planes(point, edge_planes.get_element(0), edge_planes.get_element(1), edge_planes.get_element(2), NULL, NULL, NULL, point, NULL);
+		return find_closest_point_on_3planes(point, edge_planes.get_element(0), edge_planes.get_element(1), edge_planes.get_element(2), NULL, NULL, NULL, point, NULL) != false;
 	}
 
 	return false;
@@ -2395,13 +2404,11 @@ void connected_geometry::update_triangle_associated_section_indices(long triangl
 	for (i = 0; i < k_vertices_per_triangle_count; i++)
 	{
 		long vertex_index = triangle->vertex_indices[i];
-		long point_index = vertices.element(vertex_index).point_index;
-		connected_point *point = points.get_element(point_index);
 		connected_vertex *vertex = vertices.get_element(vertex_index);
+		connected_point *point = points.get_element(vertex->point_index);
 
-		vertex->section_index = compute_vertex_section_index(vertex_index);
-		vertex->material_index = compute_vertex_material_index(vertex_index);
-		point->section_index = compute_point_section_index(point_index);
+		update_vertex_associated_indices(vertex_index);
+		point->section_index = compute_point_section_index(vertex->point_index);
 	}
 }
 
@@ -2446,12 +2453,7 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 
 					if (section_index != triangle->section_index)
 					{
-						if (section_index == NONE)
-						{
-							vertex->section_index = triangle->section_index;
-							first_section_index = triangle->section_index;
-						}
-						else
+						if (section_index != NONE)
 						{
 							connected_vertex *new_vertex;
 
@@ -2461,6 +2463,11 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 							copy_vertex_data(new_vertex, vertex);
 							new_vertex->section_index = triangle->section_index;
 							point->associated_vertex_indices.new_element() = new_vertex_index;
+						}
+						else
+						{
+							vertex->section_index = triangle->section_index;
+							first_section_index = triangle->section_index;
 						}
 
 						section_index = triangle->section_index;
@@ -2488,15 +2495,11 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 					}
 				}
 
-				vertex = vertices.get_element(vertex_index);
-				vertex->section_index = compute_vertex_section_index(vertex_index);
-				vertex->material_index = compute_vertex_material_index(vertex_index);
+				update_vertex_associated_indices(vertex_index);
 			}
 			else if (vertex_index >= original_vertex_count)
 			{
-				vertex = vertices.get_element(vertex_index);
-				vertex->section_index = compute_vertex_section_index(vertex_index);
-				vertex->material_index = compute_vertex_material_index(vertex_index);
+				update_vertex_associated_indices(vertex_index);
 			}
 		}
 
@@ -2541,12 +2544,7 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 
 					if (material_index != triangle->material_index)
 					{
-						if (material_index == NONE)
-						{
-							vertex->material_index = triangle->material_index;
-							first_material_index = triangle->material_index;
-						}
-						else
+						if (material_index != NONE)
 						{
 							connected_vertex *new_vertex;
 
@@ -2556,6 +2554,11 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 							copy_vertex_data(new_vertex, vertex);
 							new_vertex->material_index = triangle->material_index;
 							point->associated_vertex_indices.new_element() = new_vertex_index;
+						}
+						else
+						{
+							vertex->material_index = triangle->material_index;
+							first_material_index = triangle->material_index;
 						}
 
 						material_index = triangle->material_index;
@@ -2583,15 +2586,11 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 					}
 				}
 
-				vertex = vertices.get_element(vertex_index);
-				vertex->section_index = compute_vertex_section_index(vertex_index);
-				vertex->material_index = compute_vertex_material_index(vertex_index);
+				update_vertex_associated_indices(vertex_index);
 			}
 			else if (vertex_index >= original_vertex_count)
 			{
-				vertex = vertices.get_element(vertex_index);
-				vertex->section_index = compute_vertex_section_index(vertex_index);
-				vertex->material_index = compute_vertex_material_index(vertex_index);
+				update_vertex_associated_indices(vertex_index);
 			}
 		}
 
@@ -2612,27 +2611,26 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 	{
 		connected_section *section = NULL;
 		long section_index = NONE;
-		long index;
 
 		inverse_remap_table.resize_fill(points.count, 0);
 		remap_table.resize_fill(points.count, 0);
 		points.map_sort(compare_points_by_section, this, &inverse_remap_table, &remap_table);
 
-		for (index = 0; index < points.count; index++)
+		for (long index = 0; index < points.count; index++)
 		{
 			connected_point *point = points.get_element(index);
 
 			match_assert(THIS_FILE, 2969, point->section_index>=section_index);
 
-			if (section_index < point->section_index)
+			if (point->section_index > section_index)
 			{
-				while (section_index < point->section_index)
+				do
 				{
 					section_index++;
 					section = sections.get_element(section_index);
 					section->first_point_index = NONE;
 					section->point_count = 0;
-				}
+				} while (section_index < point->section_index);
 
 				section->first_point_index = index;
 				section->point_count = 0;
@@ -2652,16 +2650,16 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 			}
 		}
 
-		for (index = 0; index < vertices.count; index++)
+		for (long vertex_index = 0; vertex_index < vertices.count; vertex_index++)
 		{
-			connected_vertex *vertex = vertices.get_element(index);
+			connected_vertex *vertex = vertices.get_element(vertex_index);
 
 			vertex->point_index = remap_table.element(vertex->point_index);
 		}
 
-		for (index = 0; index < edges.count; index++)
+		for (long edge_index = 0; edge_index < edges.count; edge_index++)
 		{
-			connected_edge *edge = edges.get_element(index);
+			connected_edge *edge = edges.get_element(edge_index);
 
 			edge->point_indices[0] = remap_table.element(edge->point_indices[0]);
 			edge->point_indices[1] = remap_table.element(edge->point_indices[1]);
@@ -2677,27 +2675,26 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 	{
 		connected_section *section = NULL;
 		long section_index = NONE;
-		long index;
 
 		inverse_remap_table.resize_fill(vertices.count, 0);
 		remap_table.resize_fill(vertices.count, 0);
 		vertices.map_sort(compare_vertices_by_section, this, &inverse_remap_table, &remap_table);
 
-		for (index = 0; index < vertices.count; index++)
+		for (long index = 0; index < vertices.count; index++)
 		{
 			connected_vertex *vertex = vertices.get_element(index);
 
 			match_assert(THIS_FILE, 3038, vertex->section_index>=section_index);
 
-			if (section_index < vertex->section_index)
+			if (vertex->section_index > section_index)
 			{
-				while (section_index < vertex->section_index)
+				do
 				{
 					section_index++;
 					section = sections.get_element(section_index);
 					section->first_vertex_index = NONE;
 					section->vertex_count = 0;
-				}
+				} while (section_index < vertex->section_index);
 
 				section->first_vertex_index = index;
 				section->vertex_count = 0;
@@ -2717,16 +2714,16 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 			}
 		}
 
-		for (index = 0; index < points.count; index++)
+		for (long point_index = 0; point_index < points.count; point_index++)
 		{
-			connected_point *point = points.get_element(index);
+			connected_point *point = points.get_element(point_index);
 
 			remap_designator_array(&point->associated_vertex_indices, NONE, &remap_table);
 		}
 
-		for (index = 0; index < triangles.count; index++)
+		for (long triangle_index = 0; triangle_index < triangles.count; triangle_index++)
 		{
-			connected_triangle *triangle = triangles.get_element(index);
+			connected_triangle *triangle = triangles.get_element(triangle_index);
 
 			triangle->vertex_indices[0] = remap_table.element(triangle->vertex_indices[0]);
 			triangle->vertex_indices[1] = remap_table.element(triangle->vertex_indices[1]);
@@ -2743,27 +2740,26 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 	{
 		connected_section *section = NULL;
 		long section_index = NONE;
-		long index;
 
 		inverse_remap_table.resize_fill(edges.count, 0);
 		remap_table.resize_fill(edges.count, 0);
 		edges.map_sort(compare_edges_by_section, this, &inverse_remap_table, &remap_table);
 
-		for (index = 0; index < edges.count; index++)
+		for (long index = 0; index < edges.count; index++)
 		{
 			connected_edge *edge = edges.get_element(index);
 
 			match_assert(THIS_FILE, 3108, edge->section_index>=section_index);
 
-			if (section_index < edge->section_index)
+			if (edge->section_index > section_index)
 			{
-				while (section_index < edge->section_index)
+				do
 				{
 					section_index++;
 					section = sections.get_element(section_index);
 					section->first_edge_index = NONE;
 					section->edge_count = 0;
-				}
+				} while (section_index < edge->section_index);
 
 				section->first_edge_index = index;
 				section->edge_count = 0;
@@ -2783,16 +2779,16 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 			}
 		}
 
-		for (index = 0; index < points.count; index++)
+		for (long point_index = 0; point_index < points.count; point_index++)
 		{
-			connected_point *point = points.get_element(index);
+			connected_point *point = points.get_element(point_index);
 
 			remap_designator_array(&point->adjacent_edge_designators, POINT_EDGE_DESIGNATOR_INDEX_MASK, &remap_table);
 		}
 
-		for (index = 0; index < triangles.count; index++)
+		for (long triangle_index = 0; triangle_index < triangles.count; triangle_index++)
 		{
-			connected_triangle *triangle = triangles.get_element(index);
+			connected_triangle *triangle = triangles.get_element(triangle_index);
 
 			triangle->edge_designators[0] = remap_designator(triangle->edge_designators[0], TRIANGLE_EDGE_DESIGNATOR_INDEX_MASK, &remap_table);
 			triangle->edge_designators[1] = remap_designator(triangle->edge_designators[1], TRIANGLE_EDGE_DESIGNATOR_INDEX_MASK, &remap_table);
@@ -2809,27 +2805,26 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 	{
 		connected_section *section = NULL;
 		long section_index = NONE;
-		long index;
 
 		inverse_remap_table.resize_fill(triangles.count, 0);
 		remap_table.resize_fill(triangles.count, 0);
 		triangles.map_sort(compare_triangles_by_section, this, &inverse_remap_table, &remap_table);
 
-		for (index = 0; index < triangles.count; index++)
+		for (long index = 0; index < triangles.count; index++)
 		{
 			connected_triangle *triangle = triangles.get_element(index);
 
 			match_assert(THIS_FILE, 3178, triangle->section_index>=section_index);
 
-			if (section_index < triangle->section_index)
+			if (triangle->section_index > section_index)
 			{
-				while (section_index < triangle->section_index)
+				do
 				{
 					section_index++;
 					section = sections.get_element(section_index);
 					section->first_triangle_index = NONE;
 					section->triangle_count = 0;
-				}
+				} while (section_index < triangle->section_index);
 
 				section->first_triangle_index = index;
 				section->triangle_count = 0;
@@ -2849,16 +2844,16 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 			}
 		}
 
-		for (index = 0; index < vertices.count; index++)
+		for (long vertex_index = 0; vertex_index < vertices.count; vertex_index++)
 		{
-			connected_vertex *vertex = vertices.get_element(index);
+			connected_vertex *vertex = vertices.get_element(vertex_index);
 
 			remap_designator_array(&vertex->associated_triangle_designators, VERTEX_TRIANGLE_DESIGNATOR_INDEX_MASK, &remap_table);
 		}
 
-		for (index = 0; index < edges.count; index++)
+		for (long edge_index = 0; edge_index < edges.count; edge_index++)
 		{
-			connected_edge *edge = edges.get_element(index);
+			connected_edge *edge = edges.get_element(edge_index);
 
 			remap_designator_array(&edge->adjacent_triangle_designators, EDGE_TRIANGLE_DESIGNATOR_INDEX_MASK, &remap_table);
 		}
@@ -2973,22 +2968,21 @@ void connected_geometry::merge_point(long from_point_index, long to_point_index)
 	connected_point *to_point = points.get_element(to_point_index);
 	long to_vertex_count = to_point->associated_vertex_indices.count;
 	long to_edge_count = to_point->adjacent_edge_designators.count;
-	long i;
 
 	match_assert(THIS_FILE, 3480, !is_point_discarded(from_point_index));
 	match_assert(THIS_FILE, 3481, !is_point_discarded(to_point_index));
 
 	to_point->associated_vertex_indices.resize_fill(from_point->associated_vertex_indices.count + to_vertex_count, NONE);
-	for (i = 0; i < from_point->associated_vertex_indices.count; i++)
+	for (long vertex_number = 0; vertex_number < from_point->associated_vertex_indices.count; vertex_number++)
 	{
-		long vertex_index = from_point->associated_vertex_indices.element(i);
+		long vertex_index = from_point->associated_vertex_indices.element(vertex_number);
 		connected_vertex *vertex = vertices.get_element(vertex_index);
 
 		match_assert(THIS_FILE, 3492, vertex->point_index==from_point_index);
 		match_assert(THIS_FILE, 3493, !check_index_reference_exists(&to_point->associated_vertex_indices, vertex_index));
 
 		vertex->point_index = to_point_index;
-		to_point->associated_vertex_indices.element(to_vertex_count + i) = vertex_index;
+		to_point->associated_vertex_indices.element(to_vertex_count + vertex_number) = vertex_index;
 		if (to_point->section_index != from_point->section_index)
 		{
 			to_point->section_index = NONE;
@@ -2996,9 +2990,9 @@ void connected_geometry::merge_point(long from_point_index, long to_point_index)
 	}
 
 	to_point->adjacent_edge_designators.resize_fill(from_point->adjacent_edge_designators.count + to_edge_count, 0);
-	for (i = 0; i < from_point->adjacent_edge_designators.count; i++)
+	for (long edge_number = 0; edge_number < from_point->adjacent_edge_designators.count; edge_number++)
 	{
-		unsigned long edge_designator = from_point->adjacent_edge_designators.element(i);
+		unsigned long edge_designator = from_point->adjacent_edge_designators.element(edge_number);
 		long edge_index = POINT_EDGE_DESIGNATOR_INDEX(edge_designator);
 		long edge_endpoint = POINT_EDGE_DESIGNATOR_ENDPOINT(edge_designator);
 		connected_edge *edge = edges.get_element(edge_index);
@@ -3010,7 +3004,7 @@ void connected_geometry::merge_point(long from_point_index, long to_point_index)
 		if (edge->point_indices[1 - edge_endpoint] != to_point_index)
 		{
 			edge->point_indices[edge_endpoint] = to_point_index;
-			to_point->adjacent_edge_designators.element(to_edge_count + i) = edge_designator;
+			to_point->adjacent_edge_designators.element(to_edge_count + edge_number) = edge_designator;
 		}
 		else
 		{
@@ -3049,10 +3043,7 @@ void connected_geometry::merge_vertex(long from_vertex_index, long to_vertex_ind
 
 	delete_point_vertex_index(from_vertex->point_index, from_vertex_index);
 	mark_vertex_as_discarded(from_vertex_index);
-
-	to_vertex = vertices.get_element(to_vertex_index);
-	to_vertex->section_index = compute_vertex_section_index(to_vertex_index);
-	to_vertex->material_index = compute_vertex_material_index(to_vertex_index);
+	update_vertex_associated_indices(to_vertex_index);
 }
 
 long connected_geometry::weld_point(long from_point_index, long to_point_index)
@@ -3077,11 +3068,11 @@ long connected_geometry::weld_point(long from_point_index, long to_point_index)
 	}
 	else
 	{
+		result = to_point_index;
+
 		connected_point *from_point = points.get_element(from_point_index);
 		connected_point *to_point = points.get_element(to_point_index);
 		array_template<long> discarded_triangle_designators;
-
-		result = to_point_index;
 
 		/* a triangle that uses both points degenerates */
 		for (long i = 0; i < from_point->associated_vertex_indices.count; i++)
@@ -3144,7 +3135,6 @@ void connected_geometry::remove_triangle(long triangle_index, long triangle_vert
 {
 	connected_triangle *triangle = triangles.get_element(triangle_index);
 	long point_indices[k_vertices_per_triangle_count];
-	long i;
 
 	match_assert(THIS_FILE, 4000, triangle_vertex==NONE || (triangle_vertex>=0 && triangle_vertex<k_vertices_per_triangle_count));
 
@@ -3154,13 +3144,12 @@ void connected_geometry::remove_triangle(long triangle_index, long triangle_vert
 
 	if (TEST_FLAG(status_flags, _connected_geometry_status_built_edges_bit))
 	{
-		for (i = 0; i < k_edges_per_triangle_count; i++)
+		for (long triangle_edge = 0; triangle_edge < k_edges_per_triangle_count; triangle_edge++)
 		{
-			long edge_designator = triangle->edge_designators[i];
-			long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
-			bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(edge_designator);
+			long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[triangle_edge]);
+			bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(triangle->edge_designators[triangle_edge]);
 			connected_edge *edge = edges.get_element(edge_index);
-			bool deleted = delete_edge_triangle_designator(edge_index, EDGE_TRIANGLE_DESIGNATOR(triangle_index, i, edge_reversed));
+			bool deleted = delete_edge_triangle_designator(edge_index, EDGE_TRIANGLE_DESIGNATOR(triangle_index, triangle_edge, edge_reversed));
 
 			match_assert(THIS_FILE, 4022, deleted);
 
@@ -3177,11 +3166,11 @@ void connected_geometry::remove_triangle(long triangle_index, long triangle_vert
 
 	if (remove_unused_vertices)
 	{
-		for (i = 0; i < k_vertices_per_triangle_count; i++)
+		for (long triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 		{
-			long vertex_index = triangle->vertex_indices[i];
+			long vertex_index = triangle->vertex_indices[triangle_vertex_index];
 			connected_vertex *vertex = vertices.get_element(vertex_index);
-			bool deleted = delete_vertex_triangle_designator(vertex_index, VERTEX_TRIANGLE_DESIGNATOR(triangle_index, i));
+			bool deleted = delete_vertex_triangle_designator(vertex_index, VERTEX_TRIANGLE_DESIGNATOR(triangle_index, triangle_vertex_index));
 
 			match_assert(THIS_FILE, 4047, deleted);
 
@@ -3195,7 +3184,7 @@ void connected_geometry::remove_triangle(long triangle_index, long triangle_vert
 
 				if (point->associated_vertex_indices.count == 0)
 				{
-					if (triangle_vertex == NONE || i == triangle_vertex)
+					if (triangle_vertex == NONE || triangle_vertex_index == triangle_vertex)
 					{
 						mark_point_as_discarded(vertex->point_index);
 					}
@@ -3214,9 +3203,9 @@ void connected_geometry::remove_triangle(long triangle_index, long triangle_vert
 
 	if (update_section_indices)
 	{
-		for (i = 0; i < k_vertices_per_triangle_count; i++)
+		for (long point_number = 0; point_number < k_vertices_per_triangle_count; point_number++)
 		{
-			long point_index = point_indices[i];
+			long point_index = point_indices[point_number];
 
 			if (!is_point_discarded(point_index))
 			{

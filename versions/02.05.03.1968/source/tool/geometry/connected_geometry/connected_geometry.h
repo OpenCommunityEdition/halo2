@@ -605,6 +605,7 @@ private:
 	void remap_discarded_triangles(array_template<long> const *triangle_remap_indices);
 
 	void invalidate_world_bounds(void);
+	void update_vertex_associated_indices(long vertex_index);
 
 	/* ---------- prototypes/CONNECTED_GEOMETRY_BUILD.CPP */
 
@@ -678,5 +679,15 @@ public:
 	bool shader_collections_loaded;
 	array_template<shader_collection> shader_collections;
 };
+
+/* ---------- inline code */
+
+inline void connected_geometry::update_vertex_associated_indices(long vertex_index)
+{
+	connected_vertex *vertex = vertices.get_element(vertex_index);
+
+	vertex->section_index = compute_vertex_section_index(vertex_index);
+	vertex->material_index = compute_vertex_material_index(vertex_index);
+}
 
 #endif // __CONNECTED_GEOMETRY_H__

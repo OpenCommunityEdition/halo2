@@ -15226,3 +15226,7 @@ _k_eighth_circle = 0x008A1D30 scenario_environment_object_helpers.obj size:0x4
 ?scenario_environment_object_helper@@3V?$shared_ptr@Vscenario_object_collection_helper@@@boost@@A = 0x008A1D34 scenario_environment_object_helpers.obj size:0x8
 outside 0x0086F1D9 old_render_debug.obj ?global_vector_palette@@3PAKA +0x401
 outside 0x0086EDD9 old_render_debug.obj ?global_vector_palette@@3PAKA +0x1
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
+outside 0x007AB918 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
+outside 0x007AB93C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48

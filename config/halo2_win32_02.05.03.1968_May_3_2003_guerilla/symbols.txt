@@ -13400,3 +13400,7 @@ _k_eighth_circle = 0x0082B674 real_euler_angles2d_dialog.obj size:0x4
 # text_list_grid_field_editor.obj
 _compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.obj size:0x98
 ?compound_to_single_field_map@@3V?$fixed_map@JJU?$less@J@std@@@@A = 0x0082B578 text_list_grid_field_editor.obj size:0x10
+outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
+outside 0x0072F860 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
+outside 0x0072F884 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
+outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48

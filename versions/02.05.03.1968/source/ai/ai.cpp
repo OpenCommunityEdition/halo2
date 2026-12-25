@@ -1350,8 +1350,9 @@ static void ai_place_pending_mounted_weapons(void)
 		long unit_index = ai_globals->mounted_weapon_unit_indices[index];
 		unit_datum *unit = unit_get(unit_index);
 		struct unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+		short seat_index;
 
-		for (short seat_index = 0; seat_index < unit_definition->unit.seats.count; seat_index++)
+		for (seat_index = 0; seat_index < unit_definition->unit.seats.count; seat_index++)
 		{
 			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.seats, seat_index, unit_seat);
 

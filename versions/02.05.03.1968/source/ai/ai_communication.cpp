@@ -372,7 +372,7 @@ static short const communication_repeat_selection_time = 30 * TICKS_PER_SECOND;
 static real const communication_player_absolute_range = 30.0f;
 static real const communication_player_ideal_range_min = 3.0f;
 static real const communication_player_ideal_range_max = 15.0f;
-static real const communication_player_ideal_fov = k_one_over_root2;
+static real const communication_player_ideal_fov = 0.70710677f;
 static real const communication_player_rating_low_priority = 2.0f;
 
 static dialogue_usage const global_dialogue_table[] =
@@ -1620,7 +1620,7 @@ void ai_communication_event(short communication_type, long subject_unit_index, l
 
 						if (communication_priority < _ai_communication_priority_exclaim)
 						{
-							dialogue_event_status *status = &global_dialogue_events[communication_team + NUMBER_OF_AI_COMMUNICATION_TEAMS * dialogue_index];
+							dialogue_event_status *status = &global_dialogue_events[dialogue_index * NUMBER_OF_AI_COMMUNICATION_TEAMS + communication_team];
 
 							if (status->last_time_spoken != NONE)
 							{
@@ -2318,7 +2318,7 @@ static long ai_communication_find_actor_to_reply_to_player(long unit_index, long
 
 								if (communication_team != NONE)
 								{
-									dialogue_event_status *status = &global_reply_events[communication_team + NUMBER_OF_AI_COMMUNICATION_TEAMS * reply_index];
+									dialogue_event_status *status = &global_reply_events[reply_index * NUMBER_OF_AI_COMMUNICATION_TEAMS + communication_team];
 									long current_time = game_time_get();
 
 									if (status->last_time_spoken != NONE)
@@ -2545,7 +2545,7 @@ void ai_communication_finished(long unit_index, short priority, short vocalizati
 							{
 								bool chance_succeeded = reply_to_player;
 
-								if (!reply_to_player)
+								if (!chance_succeeded)
 								{
 									if (reply->chance > 0.0f)
 									{
@@ -3052,7 +3052,7 @@ static void ai_communication_update_speech_timers(long unit_index, short priorit
 
 				match_assert(THIS_FILE, 3299, (dialogue_type_index >= 0) && (dialogue_type_index < global_dialogue_event_count));
 				dialogue = &global_dialogue_table[dialogue_type_index];
-				status = &global_dialogue_events[communication_team_index + NUMBER_OF_AI_COMMUNICATION_TEAMS * dialogue_type_index];
+				status = &global_dialogue_events[dialogue_type_index * NUMBER_OF_AI_COMMUNICATION_TEAMS + communication_team_index];
 				status->last_time_spoken = current_time;
 
 				if (game_is_networked() || !ai_debug.communication_timeout_disabled)
@@ -3071,7 +3071,7 @@ static void ai_communication_update_speech_timers(long unit_index, short priorit
 
 				match_assert(THIS_FILE, 3318, (reply_table_index >= 0) && (reply_table_index < global_reply_event_count));
 				reply = &global_reply_table[reply_table_index];
-				status = &global_reply_events[communication_team_index + NUMBER_OF_AI_COMMUNICATION_TEAMS * reply_table_index];
+				status = &global_reply_events[reply_table_index * NUMBER_OF_AI_COMMUNICATION_TEAMS + communication_team_index];
 				status->last_time_spoken = current_time;
 
 				if (game_is_networked() || !ai_debug.communication_timeout_disabled)
@@ -3113,7 +3113,7 @@ static long ai_communication_find_specific_actor_to_talk(long ai_index, long sub
 		while ((actor = ai_index_actor_iterator_next(&iterator)) != NULL)
 		{
 			real weight = ai_communication_actor_talk_weight(
-				iterator.actor_index,
+				iterator.actor_iterator.index,
 				subject_unit_index,
 				&subject_point,
 				cause_unit_index,
@@ -3128,8 +3128,8 @@ static long ai_communication_find_specific_actor_to_talk(long ai_index, long sub
 
 			if (weight > best_actor_weight)
 			{
+				best_actor_index = iterator.actor_iterator.index;
 				best_actor_weight = weight;
-				best_actor_index = iterator.actor_index;
 			}
 		}
 	}
@@ -3407,8 +3407,8 @@ static long ai_communication_find_global_actor_to_talk(short team_index, short f
 
 			if (weight > best_actor_weight)
 			{
-				best_actor_weight = weight;
 				best_actor_index = iterator.index;
+				best_actor_weight = weight;
 			}
 		}
 	}
@@ -3868,6 +3868,9 @@ void ai_conversation_unit_died(long unit_index, bool deleted)
 					if (actor->meta.unit_index == unit_index)
 					{
 						abort = true;
+					}
+					if (deleted)
+					{
 					}
 				}
 			}
@@ -4369,7 +4372,7 @@ static bool ai_conversation_find_participant(long conversation_index, short part
 			else if (select_by_ai_index)
 			{
 				actor = ai_index_actor_iterator_next(&ai_index_actor_iterator);
-				actor_index = ai_index_actor_iterator.actor_index;
+				actor_index = ai_index_actor_iterator.actor_iterator.index;
 			}
 			else
 			{

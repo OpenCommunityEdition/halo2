@@ -3836,3 +3836,20 @@ _faked_xbox_command_line = 0x0087F174 shell_xbox.obj size:0x8
 # shaders.obj
 ?get_named_object_function@@YAMW4string_id@@@Z = 0x0030D8C0 shaders.obj
 ?shader_add_bitmap_tag_index@@YAXJJPAJ0@Z = 0x0030D900 shaders.obj
+# ai_communication.obj
+_communication_timer_tolerances = 0x007567E8 ai_communication.obj size:0x140
+_communication_player_absolute_range = 0x0075693C ai_communication.obj size:0x4
+_communication_player_ideal_range_min = 0x00756940 ai_communication.obj size:0x4
+_communication_player_ideal_range_max = 0x00756944 ai_communication.obj size:0x4
+_global_dialogue_table = 0x00756950 ai_communication.obj size:0x1210
+_global_reply_table = 0x00757B60 ai_communication.obj size:0x678
+?global_communication_type_names@@3PAPBDA = 0x0080B998 ai_communication.obj size:0xE4
+_communication_player_ideal_fov = 0x00756948 ai_communication.obj size:0x4
+_communication_player_rating_low_priority = 0x0075694C ai_communication.obj size:0x4
+_communication_speech_priorities = 0x00756784 ai_communication.obj size:0x10
+_communication_notification_delays = 0x00756794 ai_communication.obj size:0x20
+_communication_protagonist_default_look_priorities = 0x007567B4 ai_communication.obj size:0x10
+_communication_recipient_default_look_priorities = 0x007567C4 ai_communication.obj size:0x10
+_communication_player_speaking_priorities = 0x007567D4 ai_communication.obj size:0x10
+_communication_play_delays = 0x00756928 ai_communication.obj size:0x14
+?global_communication_team_names@@3PAY01PBDA = 0x0080B988 ai_communication.obj size:0x10

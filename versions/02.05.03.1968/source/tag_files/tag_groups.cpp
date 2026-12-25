@@ -82,6 +82,13 @@ struct tag_field_type_definition
 	byte_swap_code *byte_swap_codes;
 };
 
+struct tag_chain_element
+{
+	tag_group *group;
+	long field_count;
+	long field_set_index;
+};
+
 struct string_id_constant
 {
 	string_id id;
@@ -3369,12 +3376,7 @@ static void build_group_parents(void)
 		{
 			if (group->parent_tag != NONE && group->child_count == 0)
 			{
-				struct
-				{
-					tag_group *group;
-					long field_count;
-					long field_set_index;
-				} tag_chain[MAXIMUM_TAGS_PER_TAG_CHAIN];
+				tag_chain_element tag_chain[MAXIMUM_TAGS_PER_TAG_CHAIN];
 				short tag_chain_size = 0;
 				long total_field_count = 0;
 				long total_element_size = 0;
@@ -3420,8 +3422,11 @@ static void build_group_parents(void)
 
 					for (tag_chain_index = tag_chain_size - 1; tag_chain_index >= 0; tag_chain_index--)
 					{
-						csmemcpy(next_combined_field, tag_chain[tag_chain_index].group->header_block_definition->field_sets[tag_chain[tag_chain_index].field_set_index].field_ptr, tag_chain[tag_chain_index].field_count * sizeof(tag_field));
-						next_combined_field += tag_chain[tag_chain_index].field_count * sizeof(tag_field);
+						tag_chain_element const *element = &tag_chain[tag_chain_index];
+						long size = element->field_count * sizeof(tag_field);
+
+						csmemcpy(next_combined_field, element->group->header_block_definition->field_sets[element->field_set_index].field_ptr, size);
+						next_combined_field += size;
 					}
 
 					match_assert(THIS_FILE, 4277, (struct tag_field *)next_combined_field-(struct tag_field *)combined_fields==total_field_count);

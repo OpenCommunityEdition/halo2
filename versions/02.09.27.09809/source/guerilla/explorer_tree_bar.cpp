@@ -31,12 +31,6 @@
 #undef THIS_FILE
 #define THIS_FILE ".\\explorer_tree_bar.cpp"
 
-#ifndef ID_SOURCECONTROL_SHOW_HISTORY
-#define ID_SOURCECONTROL_SHOW_HISTORY 43151
-#define ID_COPY_TAGS 43163
-#define ID_MOVE_TAGS 43164
-#endif
-
 /* ---------- types */
 
 /* compares a member of an element with a value */
@@ -292,9 +286,9 @@ void node_base::set_flags(unsigned long new_flags)
 
 		flags = new_flags;
 
-		bool controlled = TEST_FLAG(new_flags, _source_control_file_controlled_bit);
-		bool checked_out = TEST_FLAG(new_flags, _source_control_file_checked_out_bit);
-		bool checked_out_by_anybody = checked_out | TEST_FLAG(new_flags, _source_control_file_checked_out_by_others_bit);
+		bool controlled = TEST_FLAG(flags, _source_control_file_controlled_bit);
+		bool checked_out = TEST_FLAG(flags, _source_control_file_checked_out_bit);
+		bool checked_out_by_anybody = checked_out | TEST_FLAG(flags, _source_control_file_checked_out_by_others_bit);
 
 		tree->GetItemImage(tree_item, image, image);
 
@@ -440,7 +434,16 @@ bool directory_expanded_state::load(structured_resource_node const& node)
 	CAtlString first_visible_item;
 
 	node["FIRST_VISIBLE_ITEM"] >> first_visible_item;
-	tree->EnsureVisible(directory_path_matcher(bar, false).find_item(first_visible_item));
+
+	char const* path = first_visible_item;
+	HTREEITEM item = directory_path_matcher(bar, true).find_item(path);
+
+	if (!item)
+	{
+		item = directory_path_matcher(bar, false).find_item(path);
+	}
+
+	tree->EnsureVisible(item);
 
 	return result;
 }
@@ -620,7 +623,7 @@ void explorer_tree_bar::filter_directory(boost::shared_ptr<node_directory>& dire
 			{
 				if (!file.tree_item)
 				{
-					file.tree_item = insert_file(parent, insert_after, NULL, &file);
+					insert_file(parent, insert_after, NULL, &file);
 					match_assert(THIS_FILE, 557, file.tree_item);
 				}
 
@@ -704,7 +707,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	source_control_flags_map directory_flags(controlled_directories);
 	std::vector<CAtlString> directory_names;
 	std::vector<CAtlString> file_names;
-	long count = 0;
+	long found_count = 0;
 
 	{
 		CFileFind finder;
@@ -716,7 +719,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 			if (!finder.IsDots())
 			{
-				++count;
+				++found_count;
 
 				CAtlString name = finder.GetFileName();
 
@@ -747,7 +750,8 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	if (!directory->directories.empty())
 	{
 		std::vector<long> removed(directory->directories.size());
-		std::vector<long>::iterator last = std::set_difference(counting_iterator(0), counting_iterator(directory->directories.size()), directory_names.begin(), directory_names.end(), removed.begin(), directory_name_compare(directory));
+		unsigned long count = directory->directories.size();
+		std::vector<long>::iterator last = std::set_difference(counting_iterator(0), counting_iterator(count), directory_names.begin(), directory_names.end(), removed.begin(), directory_name_compare(directory));
 		long removed_count = 0;
 
 		for (std::vector<long>::iterator iter = removed.begin(); iter != last; ++iter)
@@ -763,7 +767,8 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	if (!directory->files.empty())
 	{
 		std::vector<long> removed(directory->files.size());
-		std::vector<long>::iterator last = std::set_difference(counting_iterator(0), counting_iterator(directory->files.size()), file_names.begin(), file_names.end(), removed.begin(), file_name_compare(directory));
+		unsigned long count = directory->files.size();
+		std::vector<long>::iterator last = std::set_difference(counting_iterator(0), counting_iterator(count), file_names.begin(), file_names.end(), removed.begin(), file_name_compare(directory));
 		long removed_count = 0;
 
 		for (std::vector<long>::iterator iter = removed.begin(); iter != last; ++iter)
@@ -778,14 +783,20 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 	{
 		std::vector<CAtlString> added(directory_names.size());
-		std::vector<CAtlString>::iterator last = std::set_difference(directory_names.begin(), directory_names.end(), counting_iterator(0), counting_iterator(directory->directories.size()), added.begin(), directory_name_compare(directory));
+		unsigned long count = directory->directories.size();
+		std::vector<CAtlString>::iterator last = std::set_difference(directory_names.begin(), directory_names.end(), counting_iterator(0), counting_iterator(count), added.begin(), directory_name_compare(directory));
 		long index = 0;
 
 		for (std::vector<CAtlString>::iterator iter = added.begin(); iter != last; ++iter)
 		{
 			CAtlString name = *iter;
 
-			index = *std::upper_bound(counting_iterator(index), counting_iterator(directory->directories.size()), name, directory_name_compare(directory));
+			unsigned long count = directory->directories.size();
+
+			if (index < count)
+			{
+				index = *std::upper_bound(counting_iterator(index), counting_iterator(count), name, directory_name_compare(directory));
+			}
 
 			HTREEITEM insert_after = TVI_FIRST;
 
@@ -805,7 +816,8 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 	{
 		std::vector<CAtlString> added(file_names.size());
-		std::vector<CAtlString>::iterator last = std::set_difference(file_names.begin(), file_names.end(), counting_iterator(0), counting_iterator(directory->files.size()), added.begin(), file_name_compare(directory));
+		unsigned long count = directory->files.size();
+		std::vector<CAtlString>::iterator last = std::set_difference(file_names.begin(), file_names.end(), counting_iterator(0), counting_iterator(count), added.begin(), file_name_compare(directory));
 		long index = 0;
 		HTREEITEM last_directory = !directory->directories.empty() ? directory->directories.back()->tree_item : TVI_FIRST;
 
@@ -820,7 +832,12 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 				if (group)
 				{
-					index = *std::upper_bound(counting_iterator(index), counting_iterator(directory->files.size()), name, file_name_compare(directory));
+					unsigned long count = directory->files.size();
+
+					if (index < count)
+					{
+						index = *std::upper_bound(counting_iterator(index), counting_iterator(count), name, file_name_compare(directory));
+					}
 
 					HTREEITEM insert_after = last_directory;
 
@@ -845,7 +862,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 	tree_item.mask = TVIF_HANDLE | TVIF_CHILDREN;
 	tree_item.hItem = item;
-	tree_item.cChildren = count != 0;
+	tree_item.cChildren = found_count != 0;
 	m_tree.SetItem(&tree_item);
 	directory->watch_changes(m_read_directory_changes);
 }
@@ -1149,7 +1166,8 @@ void explorer_tree_bar::OnGetDispInfoTree(NMHDR* notification, LRESULT* result)
 
 	if (display_information->item.mask & TVIF_TEXT)
 	{
-		char const* name = m_node_names[display_information->item.lParam];
+		CAtlString const& node_name = m_node_names[display_information->item.lParam];
+		char const* name = node_name;
 
 		if (*name == '\\')
 		{
@@ -1474,7 +1492,9 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 		structured_resource_document document("prefs\\tag_filters.xml");
 		structured_resource_node& root = document.edit_data();
 
-		for (full_const_iterator<std::deque<tag_filter> > filter(m_filters.begin(), m_filters.end()); filter; ++filter)
+		full_const_iterator<std::deque<tag_filter> > filter(m_filters.begin(), m_filters.end());
+
+		while (filter)
 		{
 			structured_resource_node::iterator filter_node = root.add_child("FILTER");
 
@@ -1484,6 +1504,8 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 			{
 				*(*filter_node).add_child("TAG") << *tag;
 			}
+
+			++filter;
 		}
 
 		document.save_data();
@@ -1494,29 +1516,39 @@ void explorer_tree_bar::load_preferences(structured_resource_node const& node)
 {
 	if (m_filters_changed)
 	{
-		structured_resource_document document("prefs\\tag_filters.xml");
-		structured_resource_node const* root = document.load_data();
-
-		if (root)
+		try
 		{
-			for (structured_resource_node::const_iterator filter_node = root->get_first_child("FILTER"); filter_node; ++filter_node)
+			structured_resource_document document("prefs\\tag_filters.xml");
+			structured_resource_node const* root = document.load_data();
+
+			if (root)
 			{
-				m_filters.push_back(tag_filter());
+				structured_resource_node::const_iterator filter_node = root->get_first_child("FILTER");
 
-				tag_filter& filter = m_filters.back();
-
-				(*filter_node)["NAME"] >> filter.name;
-
-				for (structured_resource_node::const_iterator tag_node = (*filter_node).get_first_child("TAG"); tag_node; ++tag_node)
+				while (filter_node)
 				{
-					unsigned long group_tag;
+					m_filters.push_back(tag_filter());
 
-					*tag_node >> group_tag;
-					filter.group_tags.push_back(group_tag);
+					tag_filter& filter = m_filters.back();
+
+					(*filter_node)["NAME"] >> filter.name;
+
+					for (structured_resource_node::const_iterator tag_node = (*filter_node).get_first_child("TAG"); tag_node; ++tag_node)
+					{
+						unsigned long group_tag;
+
+						*tag_node >> group_tag;
+						filter.group_tags.push_back(group_tag);
+					}
+
+					++filter_node;
 				}
-			}
 
-			m_filters_changed = false;
+				m_filters_changed = false;
+			}
+		}
+		catch (...)
+		{
 		}
 	}
 
@@ -1866,6 +1898,10 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 					}
 				}
 				break;
+			case ID_COPY_TAGS:
+			case ID_MOVE_TAGS:
+				copy_or_move_tags(command == ID_COPY_TAGS);
+				break;
 			case ID_EDIT_PLACE_TAG:
 				if (check_xbox_connection())
 				{
@@ -1887,10 +1923,6 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 					}
 				}
 				break;
-			case ID_COPY_TAGS:
-			case ID_MOVE_TAGS:
-				copy_or_move_tags(command == ID_COPY_TAGS);
-				break;
 			default:
 				match_warn(THIS_FILE, 2195, false);
 				break;
@@ -1903,7 +1935,7 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 	}
 }
 
-/* selected tags whose directory is selected as well are copied or moved with the directory */
+/* what lies in a selected directory is copied or moved with the directory; the directory of all tags cannot be copied */
 void explorer_tree_bar::copy_or_move_tags(bool copy)
 {
 	tag_mover mover;
@@ -1914,18 +1946,25 @@ void explorer_tree_bar::copy_or_move_tags(bool copy)
 	{
 		HTREEITEM parent = m_tree.GetParentItem(*iter);
 
-		while (parent && items.find(parent) == items.end())
-		{
-			parent = m_tree.GetParentItem(parent);
-		}
-
-		if (parent)
+		if (!parent)
 		{
 			iter = items.erase(iter);
 		}
 		else
 		{
-			++iter;
+			while (parent && items.find(parent) == items.end())
+			{
+				parent = m_tree.GetParentItem(parent);
+			}
+
+			if (parent)
+			{
+				iter = items.erase(iter);
+			}
+			else
+			{
+				++iter;
+			}
 		}
 	}
 

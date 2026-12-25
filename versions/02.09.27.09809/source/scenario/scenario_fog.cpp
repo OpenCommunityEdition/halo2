@@ -526,7 +526,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 		if (!fog_used)
 		{
-			real weight = FLOOR(1.0f - entry->distance / global_fog_blend_distance, 0.0f);
+			real weight = MAX(0.0f, 1.0f - entry->distance / global_fog_blend_distance);
 
 			accum_atmospheric_fog.total_weight += weight;
 			accum_atmospheric_secondary_fog.total_weight += weight;
@@ -541,7 +541,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 		if (!patchy_fog_used)
 		{
-			real weight = FLOOR(1.0f - entry->distance / global_fog_blend_distance, 0.0f);
+			real weight = MAX(0.0f, 1.0f - entry->distance / global_fog_blend_distance);
 
 			accum_patchy_fog.total_weight += weight;
 		}
@@ -1124,12 +1124,12 @@ static void fog_build_adjust_parameters(s_render_fog *result)
 		result->planar_color.red = PIN(result->planar_color.red, 0.0f, 1.0f);
 		result->planar_color.green = PIN(result->planar_color.green, 0.0f, 1.0f);
 		result->planar_color.blue = PIN(result->planar_color.blue, 0.0f, 1.0f);
-		result->planar_max_distance = FLOOR(result->planar_max_distance, 0.0001f);
-		result->planar_max_depth = FLOOR(result->planar_max_depth, 0.0001f);
+		result->planar_max_distance = MAX(0.0001f, result->planar_max_distance);
+		result->planar_max_depth = MAX(0.0001f, result->planar_max_depth);
 
 		if (!result->planar_atmospheric_depth_unlimited)
 		{
-			result->planar_max_atmospheric_depth = FLOOR(result->planar_max_atmospheric_depth, 0.0001f);
+			result->planar_max_atmospheric_depth = MAX(0.0001f, result->planar_max_atmospheric_depth);
 			result->planar_min_atmospheric_depth = result->planar_max_atmospheric_depth / 8.0f;
 		}
 
@@ -1195,7 +1195,7 @@ static void fog_build_camera_dependent_planar_fog_parameters(long cluster_index,
 
 			result->planar_eye_distance_to_plane = plane3d_distance_to_point(&result->fog_plane, camera_position);
 			result->planar_eye_density = PIN_snap_0_to_1(-result->planar_eye_distance_to_plane / result->planar_max_depth);
-			result->planar_min_distance = -result->planar_eye_offset_scale * FLOOR(result->planar_eye_distance_to_plane, 0.0f) / result->planar_max_distance;
+			result->planar_min_distance = -result->planar_eye_offset_scale * MAX(0.0f, result->planar_eye_distance_to_plane) / result->planar_max_distance;
 
 			if (result->planar_eye_distance_to_plane < 0.0f && !structure_bsp_cluster_has_planar_fog(cluster_index, result->planar_fog_definition_index))
 			{
@@ -1689,7 +1689,7 @@ static void fog_build_sky_accumulators(long sky_definition_index, real_vector3d 
 					break;
 				}
 
-				if (light_fog && light_fog->outer_angle > light_fog->inner_angle)
+				if (light_fog && light_fog->inner_angle < light_fog->outer_angle)
 				{
 					real weight = PIN((angle - light_fog->outer_angle) / (light_fog->inner_angle - light_fog->outer_angle), 0.0f, 1.0f);
 
@@ -2089,7 +2089,7 @@ static bool compare_fog_reports_by_weight(void const *a, void const *b, void con
 	{
 		return false;
 	}
-	else if (report_b->weight > report_a->weight)
+	else if (report_a->weight < report_b->weight)
 	{
 		return true;
 	}

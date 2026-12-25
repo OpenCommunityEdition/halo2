@@ -2,20 +2,39 @@
 
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
+#include "bitmaps/bitmaps.h"
+#include "cseries/cseries_errors.h"
+#include "effects/effect_definitions.h"
+#include "effects/material_effect_definitions.h"
+#include "effects/old_particle_definitions.h"
 #include "effects/particle.h"
 #include "effects/particle_definitions.h"
 #include "effects/particle_event_definitions.h"
 #include "effects/particle_system.h"
 #include "effects/particle_variable_definitions.h"
 #include "math/color_math.h"
+#include "game/game_time.h"
+#include "math/periodic_functions.h"
 #include "math/real_math.h"
+#include "objects/object_definitions.h"
+#include "physics/point_physics.h"
 #include "rasterizer/xbox/rasterizer_xbox_particles.h"
+#include "render/render_sprite.h"
 #include "render/render_submit.h"
+#include "shaders/old_shader_definitions.h"
 #include "shaders/shader_definitions.h"
+#include "shaders/shader_postprocess.h"
+#include "shaders/shader_postprocess_definitions.h"
+#include "tag_files/tag_group_tags.h"
+#include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\effects\\particle_definitions.cpp"
+
+#ifdef TAG_BUILD
+#define MAXIMUM_OLD_PARTICLE_FRAMES_PER_SECOND 90.0f
+#endif
 
 /* ---------- types */
 
@@ -24,6 +43,141 @@ struct s_particle_runtime_postprocess
 	byte unknown0[0xC];
 	tag_block layers;
 };
+
+#ifdef TAG_BUILD
+/* ---------- prototypes */
+
+static bool old_particle_postprocess(long tag_index, bool for_editing);
+
+/* ---------- globals */
+
+static real const k_seconds_per_tick = 1.0f / TICKS_PER_SECOND;
+
+TAG_FLAGS(particle_old_flags, NUMBER_OF_PARTICLE_DEFINITION_FLAGS)
+{
+	"can animate backwards",
+	"animation stops at rest",
+	"animation starts on random frame",
+	"animate once per frame",
+	"dies at rest",
+	"dies on contact with structure",
+	"tint from diffuse texture",
+	"dies on contact with water",
+	"dies on contact with air",
+	"self-illuminated#don't cast world-lights onto this particle",
+	"random horizontal mirroring",
+	"random vertical mirroring"
+};
+
+static unsigned long const particle_old_effect_group_tags[] =
+{
+	SOUND_DEFINITION_TAG,
+	EFFECT_DEFINITION_TAG,
+	NONE
+};
+
+static tag_reference_definition particle_old_effect_reference = { 0, NONE, particle_old_effect_group_tags };
+
+TAG_GROUP(particle_old, OLD_PARTICLE_DEFINITION_TAG, 2, sizeof(old_particle_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, old_particle_postprocess)
+{
+	{ _field_long_flags, "flags", &particle_old_flags },
+	{ _field_tag_reference, "bitmap", &global_bitmap_reference },
+	{ _field_tag_reference, "physics", &global_point_physics_reference },
+	{ _field_tag_reference, "marty traded his kids for this", &global_material_effects_reference },
+	FIELD_PAD(4),
+	{ _field_real_bounds, "lifespan:seconds" },
+	{ _field_real, "fade in time" },
+	{ _field_real, "fade out time" },
+	{ _field_tag_reference, "collision effect", &particle_old_effect_reference },
+	{ _field_tag_reference, "death effect", &particle_old_effect_reference },
+	{ _field_real, "minimum size:pixels#in the distance, don't get any smaller than this size on the screen" },
+	FIELD_PAD(8),
+	{ _field_real_bounds, "radius animation#when created, the radius is multiplied by the first number. at the end of the lifetime, the radius is multiplied by the second number." },
+	FIELD_PAD(4),
+	{ _field_real_bounds, "animation rate:frames per second#rate at which the particle animates" },
+	{ _field_real, "contact deterioration#the decrease in the frame rate caused by a collision" },
+	{ _field_real, "fade start size:pixels#begin fading the particle out when it's smaller than this size on the screen" },
+	{ _field_real, "fade end size:pixels#kill the particle when it's smaller than this size on the screen" },
+	FIELD_PAD(4),
+	{ _field_short_integer, "first sequence index#the index of the first sequence in the bitmap group used by this particle" },
+	{ _field_short_integer, "initial sequence count" },
+	{ _field_short_integer, "looping sequence count" },
+	{ _field_short_integer, "final sequence count" },
+	FIELD_PAD(12),
+	{ _field_enum, "orientation", &global_sprite_render_orientations_enum },
+	FIELD_PAD(2),
+	SHADER_EFFECT_FIELDS,
+	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(particle_flags, k_particle_flag_count)
+{
+	"spins",
+	"random u mirror",
+	"random v mirror",
+	"frame animation one shot",
+	"select random sequence"
+};
+
+TAG_ENUM(particle_billboard_style_enum, NUMBER_OF_RASTERIZER_PARTICLE_BILLBOARD_TYPES)
+{
+	"screen facing",
+	"parallel to direction",
+	"perpendicular to direction"
+};
+
+TAG_GROUP(particle, PARTICLE_DEFINITION_TAG, 1, sizeof(c_particle_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, c_particle_definition::postprocess)
+{
+	{ _field_long_flags, "flags", &particle_flags },
+	FIELD_PAD(32),
+	{ _field_enum, "particle billboard style", &particle_billboard_style_enum },
+	FIELD_PAD(2),
+	FIELD_PAD(32),
+	FIELD_EXPLANATION("Shader Parameters", "bernie's goodness"),
+	{ _field_tag_reference, "shader template", &global_shader_template_reference },
+	{ _field_block, "shader parameters", &global_shader_parameter_block },
+	FIELD_PAD(32),
+	FIELD_EXPLANATION("Animation Parameters",
+		"Particles animate as follows:\n"
+		" * the initial sequence plays\n"
+		" * then the loop sequence plays (loop count) times\n"
+		" * then the final sequence plays.\n"
+		"\n"
+		"the secondary parameters are optional for complex particles"),
+	{ _field_short_integer, "initial sequence index" },
+	{ _field_short_integer, "loop sequence index" },
+	{ _field_short_integer, "loop count" },
+	{ _field_short_integer, "final sequence index" },
+	{ _field_short_integer, "secondary initial sequence index" },
+	{ _field_short_integer, "secondary loop sequence index" },
+	{ _field_short_integer, "secondary loop count" },
+	{ _field_short_integer, "secondary final sequence index" },
+	FIELD_PAD(20),
+	{ _field_block, "variables", &particle_variable_block },
+	FIELD_EXPLANATION("Lifetime", "controls how long the particle is going to live"),
+	{ _field_struct, "lifetime", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("Frame index",
+		"provides finer grain control over how the animation\n"
+		"happens.  a output of 0.25 means that when that input\n"
+		"is fed in, the particle will be 25% of the way through\n"
+		"its animation."),
+	{ _field_struct, "frame index", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("Rotation", "controls how the particle rotates"),
+	{ _field_struct, "rotation", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("Scale", "controls how the size of a particle changes as\na function of its input"),
+	{ _field_struct, "scale", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("Color", "controls how the color of the particle changes as\na function of its input"),
+	{ _field_struct, "color", &particle_property_color_struct },
+	FIELD_EXPLANATION("Alpha", "seperate from color, controls how the particle fades\nas a function of its input"),
+	{ _field_struct, "alpha", &particle_property_scalar_struct },
+	FIELD_PAD(128),
+	{ _field_block, "events", &particle_event_block },
+	{ _field_block, "particle systems", &particle_system_definition_block },
+	{ _field_block, "postprocess lighting", &global_shader_postprocess_global_lighting_block },
+	{ _field_block, "postprocess lighting lookup", &global_shader_postprocess_global_lighting_lookup_block },
+	FIELD_TERMINATOR
+};
+#endif
 
 /* ---------- public code */
 
@@ -247,3 +401,108 @@ long c_particle_definition::get_global_lighting_model_index(long index) const
 {
 	return *TAG_BLOCK_GET_ELEMENT(&m_runtime_global_lighting_models, index, long const);
 }
+
+#ifdef TAG_BUILD
+static bool old_particle_postprocess(long tag_index, bool for_editing)
+{
+	old_particle_definition *definition = old_particle_definition_get(tag_index);
+
+	if (!for_editing)
+	{
+		short maximum_final_frame_count = 0;
+		short maximum_sprite_extent = 0;
+		bitmap_group const *group = bitmap_group_get(definition->bitmap.index);
+		real seconds_per_frame = TEST_FLAG(definition->flags, _particle_animates_at_frame_time_bit) ? k_seconds_per_tick : definition->frames_per_second_upper_bound;
+		real final_duration;
+		short sequence_offset;
+
+		for (sequence_offset = 0; sequence_offset < definition->final_sequence_count; sequence_offset++)
+		{
+			short sequence_index = definition->first_sequence_index + definition->initial_sequence_count + definition->looping_sequence_count + sequence_offset;
+
+			if (sequence_index >= 0 && sequence_index < group->sequences.count)
+			{
+				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence);
+
+				maximum_final_frame_count = (short)MAX(maximum_final_frame_count, sequence->sprites.count);
+			}
+		}
+
+		for (sequence_offset = 0; sequence_offset < definition->initial_sequence_count + definition->looping_sequence_count + definition->final_sequence_count; sequence_offset++)
+		{
+			short sequence_index = definition->first_sequence_index + sequence_offset;
+
+			if (sequence_index >= 0 && sequence_index < group->sequences.count)
+			{
+				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence);
+
+				for (short sprite_index = 0; sprite_index < sequence->sprites.count; sprite_index++)
+				{
+					bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_group_sprite);
+					bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, sprite->bitmap_index, bitmap_data);
+					real width = (sprite->bounds.x1 - sprite->bounds.x0) * bitmap->width;
+					real height = (sprite->bounds.y1 - sprite->bounds.y0) * bitmap->height;
+
+					maximum_sprite_extent = (short)MAX(maximum_sprite_extent, MAX(width, height));
+				}
+			}
+		}
+
+		if (definition->initial_radius_modifier <= 0.0f)
+		{
+			definition->initial_radius_modifier = 1.0f;
+		}
+
+		if (definition->final_radius_modifier <= 0.0f)
+		{
+			definition->final_radius_modifier = 1.0f;
+		}
+
+		definition->frames_per_second_lower_bound = PIN(definition->frames_per_second_lower_bound, 0.0f, MAXIMUM_OLD_PARTICLE_FRAMES_PER_SECOND);
+		definition->frames_per_second_upper_bound = PIN(definition->frames_per_second_upper_bound, definition->frames_per_second_lower_bound, MAXIMUM_OLD_PARTICLE_FRAMES_PER_SECOND);
+		definition->frames_per_second_contact_deterioration = MAX(0.0f, definition->frames_per_second_contact_deterioration);
+
+		final_duration = maximum_final_frame_count * seconds_per_frame;
+		definition->life_span_lower_bound -= final_duration;
+		definition->life_span_upper_bound -= final_duration;
+		definition->runtime_oo_width = maximum_sprite_extent ? 1.0f / maximum_sprite_extent : 1.0f;
+
+		if (definition->lod_cutoff <= 0.0f || definition->lod_falloff <= 0.0f)
+		{
+			definition->lod_falloff = 5.0f;
+			definition->lod_cutoff = 4.0f;
+		}
+
+		definition->shader.shader.type = _shader_type_effect;
+	}
+
+	return true;
+}
+
+bool c_particle_definition::postprocess(long tag_index, bool for_editing)
+{
+	if (!for_editing)
+	{
+		bool success;
+		c_particle_definition *definition = get_modifiable(tag_index);
+
+		if (definition->m_shader_template.index != NONE)
+		{
+			success = shader_postprocess_build(
+				&definition->m_shader_parameters,
+				(s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, definition->m_shader_template.index),
+				&definition->m_runtime_postprocess,
+				&definition->m_runtime_global_lighting_models);
+		}
+		else
+		{
+			success = false;
+			error(_error_silent, "###ERROR particle '%s' does not have a shader template", tag_get_name(tag_index));
+		}
+
+		return success;
+	}
+
+	return true;
+}
+#endif

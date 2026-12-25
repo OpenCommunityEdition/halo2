@@ -6,6 +6,12 @@
 
 #include "cseries/cseries.h"
 
+/* ---------- forward declarations */
+
+#ifdef TAG_BUILD
+struct enum_definition;
+#endif
+
 /* ---------- constants */
 
 enum e_transition_function

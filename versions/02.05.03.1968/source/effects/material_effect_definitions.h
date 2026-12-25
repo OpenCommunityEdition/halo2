@@ -55,4 +55,10 @@ struct material_effects_definition
 	long unused[32];
 };
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_material_effects_reference;
+#endif
+
 #endif // __MATERIAL_EFFECT_DEFINITIONS_H__

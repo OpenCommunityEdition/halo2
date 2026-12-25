@@ -72,4 +72,10 @@ struct decal_definition
 	long unused6[2];
 };
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_decal_reference;
+#endif
+
 #endif // __DECAL_DEFINITIONS_H__

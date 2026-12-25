@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "render/render_layers.h"
 #include "math/real_math_types.h"
 #include "tag_files/tag_groups.h"
 

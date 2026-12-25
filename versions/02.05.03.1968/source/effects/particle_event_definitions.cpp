@@ -31,6 +31,59 @@ static string_id const g_marker_names[c_particle_event_information::k_marker_cou
 	_string_id_gravity
 };
 
+#ifdef TAG_BUILD
+static char const *particle_event_names[c_particle_event_definition::k_event_type_count] =
+{
+	"on expire",
+	"on birth",
+	"on collide",
+	"on pulse",
+	"on broken link"
+};
+
+TAG_ENUM(particle_action_type_enum, c_particle_action_definition::k_action_count)
+{
+	"pulse",
+	"kill",
+	"spawn system",
+	"spawn effect",
+	"pulse children",
+	"pulse parent"
+};
+
+TAG_FLAGS(particle_action_kill_flags, c_particle_action_definition::k_action_kill_flag_count)
+{
+	"orphan children"
+};
+
+static unsigned long const particle_action_effect_group_tags[] =
+{
+	EFFECT_DEFINITION_TAG,
+	SOUND_DEFINITION_TAG,
+	MATERIAL_EFFECTS_DEFINITION_TAG,
+	NONE
+};
+
+static tag_reference_definition particle_action_effect_reference = { 0, NONE, particle_action_effect_group_tags };
+
+TAG_BLOCK(particle_action_block, c_particle_action_definition::k_maximum_actions_per_event, sizeof(c_particle_action_definition), NULL, NULL, NULL)
+{
+	{ _field_enum, "type", &particle_action_type_enum },
+	{ _field_word_flags, "kill flags", &particle_action_kill_flags },
+	{ _field_short_block_index, "particle system", &particle_system_definition_block },
+	FIELD_PAD(2),
+	{ _field_tag_reference, "effect", &particle_action_effect_reference },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(particle_event_block, c_particle_event_definition::k_event_type_count, sizeof(c_particle_event_definition), NULL, c_particle_event_definition::format_proc, NULL)
+{
+	FIELD_PAD(20),
+	{ _field_block, "actions", &particle_action_block },
+	FIELD_TERMINATOR
+};
+#endif
+
 /* ---------- public code */
 
 void c_particle_action_definition::run(c_particle_system *system, c_particle *particle, c_particle_event_information const *information) const
@@ -219,3 +272,13 @@ void c_particle_event_definition::run(c_particle_system *system) const
 		action->run(system);
 	}
 }
+
+#ifdef TAG_BUILD
+char *c_particle_event_definition::format_proc(long tag_index, tag_block *block, long event_index, char *string)
+{
+	match_vassert(THIS_FILE, 416, event_index < k_event_type_count && event_index >= 0, "c_particle_event_definition::format_proc - invalid index received");
+	strcpy(string, particle_event_names[event_index]);
+
+	return string;
+}
+#endif

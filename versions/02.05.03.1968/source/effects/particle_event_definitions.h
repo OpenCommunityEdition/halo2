@@ -17,6 +17,7 @@ enum
 	_particle_event_birth,
 	_particle_event_collision,
 	_particle_event_user,
+	_particle_event_broken_link,
 	k_particle_event_count
 };
 
@@ -78,6 +79,17 @@ public:
 		k_action_count
 	};
 
+	enum
+	{
+		_action_kill_orphan_children_bit = 0,
+		k_action_kill_flag_count
+	};
+
+	enum
+	{
+		k_maximum_actions_per_event = 16
+	};
+
 	void run(c_particle_system *system, c_particle *particle, c_particle_event_information const *information) const;
 	void run(c_particle_system *system) const;
 
@@ -87,7 +99,7 @@ private:
 	void spawn_material_effect(c_particle const *particle, c_particle_event_information const *information) const;
 
 	unsigned short m_type;
-	unsigned short m_pad;
+	unsigned short m_kill_flags;
 	short m_particle_system_index;
 	unsigned short m_pad2;
 	tag_reference m_effect;
@@ -96,12 +108,27 @@ private:
 class c_particle_event_definition
 {
 public:
+	enum
+	{
+		k_event_type_count = k_particle_event_count
+	};
+
 	void run(c_particle_system *system, c_particle *particle, c_particle_event_information const *information) const;
 	void run(c_particle_system *system) const;
+
+#ifdef TAG_BUILD
+	static char *format_proc(long tag_index, tag_block *block, long event_index, char *string);
+#endif
 
 private:
 	byte unknown0[0x14];
 	tag_block m_actions;                          /* c_particle_action_definition */
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition particle_event_block;
+#endif
 
 #endif // __PARTICLE_EVENT_DEFINITIONS_H__

@@ -1340,7 +1340,7 @@ static void effect_generate_particles(effect_datum *effect)
 	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
 	real last_event_fraction = effect->last_event_fraction;
 	short particles_index;
-	real event_fraction = effect->event_duration > 0.0f ? effect->event_time / effect->event_duration : 1.0f;
+	real event_fraction = effect->event_duration > 0.0f ? (effect->event_time / effect->event_duration) : 1.0f;
 
 	for (particles_index = 0; particles_index < event_definition->particles.count; particles_index++)
 	{

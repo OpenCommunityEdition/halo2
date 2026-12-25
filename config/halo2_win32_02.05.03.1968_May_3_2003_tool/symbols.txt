@@ -226,7 +226,7 @@ _g_waiting_for_confirmation = 0x00ED92D4 controller_signout_process.obj size:0x4
 _editor_camera_focus = 0x00ED6C88 editor_flying_camera.obj size:0x14
 
 # effects.obj
-?effects_corpse_nonviolent@@3_NA = 0x00821E7A effects.obj size:0x8
+?effects_corpse_nonviolent@@3_NA = 0x00821E7A effects.obj size:0x1
 
 # emitter_definitions.obj
 ?g_movement_fn@c_particle_movement@@0PAP6AXPBV1@PAVc_particle_system@@PAVc_particle@@GGG@ZA = 0x007ED3FC emitter_definitions.obj size:0x8
@@ -11902,3 +11902,5 @@ _scenario_resource_private_definitions = 0x007D75E8 scenario_resource_definition
 
 # scenario.obj
 _scenario_new_name = 0x008B8758 scenario.obj size:0x100
+# particles.obj
+_particle_effect_marker_names = 0x00821E7C particles.obj size:0x8

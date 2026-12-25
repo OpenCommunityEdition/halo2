@@ -6,9 +6,15 @@
 
 #include "cseries/cseries.h"
 #include "math/color_math.h"
+#include "shaders/old_shader_definitions.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
+
+enum
+{
+	MAXIMUM_CONTRAIL_POINT_STATES_PER_CONTRAIL = 16
+};
 
 /* contrail_definition.scale_flags */
 enum
@@ -48,7 +54,6 @@ enum
 	_contrail_points_pinned_to_media_bit,
 	_contrail_points_pinned_to_ground_bit,
 	_contrail_fades_slowly_bit,
-	_contrail_ignore_object_change_color_bit,
 	NUMBER_OF_CONTRAIL_DEFINITION_FLAGS
 };
 
@@ -60,16 +65,8 @@ enum
 	_contrail_render_type_media,
 	_contrail_render_type_ground,
 	_contrail_render_type_viewer,
+	_contrail_render_type_linked,
 	NUMBER_OF_CONTRAIL_DEFINITION_RENDER_TYPES
-};
-
-/* _shader_effect.framebuffer_fade_mode */
-enum
-{
-	_shader_framebuffer_fade_mode_none = 0,
-	_shader_framebuffer_fade_mode_fade_when_perpendicular,
-	_shader_framebuffer_fade_mode_fade_when_parallel,
-	NUMBER_OF_SHADER_FRAMEBUFFER_FADE_MODES
 };
 
 /* ---------- macros */
@@ -77,32 +74,6 @@ enum
 #define contrail_definition_get(index) ((::contrail_definition *)tag_get(CONTRAIL_DEFINITION_TAG, index))
 
 /* ---------- types */
-
-struct _shader
-{
-	byte unknown0[0x24];
-	short type;
-	word pad;
-};
-
-struct _shader_effect
-{
-	word flags;
-	short framebuffer_blend_function;
-	short framebuffer_fade_mode;
-	word primary_map_flags;
-	long unused1[7];
-	tag_reference secondary_map;
-	short secondary_map_anchor;
-	word secondary_map_flags;
-	byte unknown30[0x54];
-};
-
-struct shader_effect
-{
-	_shader shader;
-	_shader_effect effect;
-};
 
 struct contrail_point_state
 {
@@ -141,5 +112,11 @@ struct contrail_definition
 	shader_effect shader;
 	tag_block states;                             /* contrail_point_state */
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_contrail_reference;
+#endif
 
 #endif // __CONTRAIL_DEFINITIONS_H__

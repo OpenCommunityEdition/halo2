@@ -20,7 +20,8 @@ enum
 	_particle_randomly_flip_u_bit,
 	_particle_randomly_flip_v_bit,
 	_particle_frame_animation_one_shot_bit,
-	_particle_select_random_sequence_bit
+	_particle_select_random_sequence_bit,
+	k_particle_flag_count
 };
 
 /* ---------- forward declarations */
@@ -77,6 +78,10 @@ public:
 	long get_shader_template_index(void) const;
 	long get_global_lighting_model_index(long index) const;
 
+#ifdef TAG_BUILD
+	static bool postprocess(long tag_index, bool for_editing);
+#endif
+
 private:
 	unsigned long m_flags;
 	byte unknown4[0x20];
@@ -86,8 +91,14 @@ private:
 	tag_block m_shader_parameters;                /* s_shader_parameter */
 	byte unknown64[0x20];
 	short m_first_sequence_index;
-	short m_sequence_count;
-	byte unknown88[0x20];
+	short m_loop_sequence_index;
+	short m_loop_count;
+	short m_final_sequence_index;
+	short m_secondary_first_sequence_index;
+	short m_secondary_loop_sequence_index;
+	short m_secondary_loop_count;
+	short m_secondary_final_sequence_index;
+	byte unknown94[0x14];
 	tag_block m_variables;                        /* c_particle_variable_definition */
 	c_particle_property m_lifespan;
 	c_particle_property m_frame_index;

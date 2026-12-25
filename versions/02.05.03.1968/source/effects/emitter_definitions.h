@@ -90,6 +90,12 @@ private:
 class c_emitter_definition
 {
 public:
+	enum
+	{
+		k_emission_shape_count = 16,
+		k_particle_movement_count = 16
+	};
+
 	static c_emitter_definition const *get(long definition_index)
 	{
 		return (c_emitter_definition const *)tag_get(EMITTER_DEFINITION_TAG, definition_index);
@@ -114,7 +120,8 @@ public:
 
 private:
 	unsigned long m_max_particle_count;
-	byte unknown4[0x8];
+	real m_lod_falloff_distance;
+	real m_lod_cutoff_distance;
 	tag_block m_variables;                        /* c_particle_variable_definition */
 	c_particle_property m_lifespan;
 	c_particle_property m_emission_rate;
@@ -122,6 +129,7 @@ private:
 	tag_block m_emission_shapes;                  /* c_emission_shape */
 	tag_block m_particle_movements;               /* c_particle_movement */
 	tag_block m_events;                           /* c_particle_event_definition */
+	tag_block m_particle_systems;                 /* c_particle_system_definition */
 };
 
 #endif // __EMITTER_DEFINITIONS_H__

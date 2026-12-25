@@ -12,7 +12,8 @@ enum e_rasterizer_particle_billboard_type
 {
 	_rasterizer_particle_billboard_camera_facing = 0,
 	_rasterizer_particle_billboard_direction_facing,
-	_rasterizer_particle_billboard_axis_aligned
+	_rasterizer_particle_billboard_axis_aligned,
+	NUMBER_OF_RASTERIZER_PARTICLE_BILLBOARD_TYPES
 };
 
 /* The bits of the flags of rasterizer_particle_group_add_directed. */

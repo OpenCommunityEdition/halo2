@@ -6,6 +6,7 @@
 #include "effects/particle_definitions.h"
 #include "effects/particle_event_definitions.h"
 #include "effects/particle_system.h"
+#include "effects/particle_system_definitions.h"
 #include "effects/particle_variable_definitions.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
@@ -33,6 +34,76 @@ c_particle_movement::t_movement_fn c_particle_movement::g_movement_fn[k_movement
 	update_particles_physics,
 	update_particles_collider
 };
+
+#ifdef TAG_BUILD
+TAG_ENUM(emission_shape_type_enum, c_emission_shape::k_emission_shape_count)
+{
+	"sprayer",
+	"disc",
+	"globe",
+	"implode",
+	"tube"
+};
+
+TAG_BLOCK(emission_shape_block, c_emitter_definition::k_emission_shape_count, sizeof(c_emission_shape), NULL, NULL, NULL)
+{
+	{ _field_enum, "type", &emission_shape_type_enum },
+	FIELD_PAD(2),
+	FIELD_EXPLANATION("RADIUS", "world units"),
+	{ _field_struct, "radius#world units", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("CONE ANGLE", "Enter angle in degrees"),
+	{ _field_struct, "cone angle#degrees", &particle_property_scalar_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_ENUM(particle_movement_type_enum, c_particle_movement::k_movement_type_count)
+{
+	"physics",
+	"collider"
+};
+
+TAG_FLAGS(particle_movement_collision_flags, c_particle_movement::k_movement_flag_count)
+{
+	"Intersect Media",
+	"Intersect Vehicles",
+	"Intersect Scenery",
+	"Intersect Bipeds"
+};
+
+TAG_BLOCK(particle_movement_block, c_emitter_definition::k_particle_movement_count, sizeof(c_particle_movement), NULL, NULL, NULL)
+{
+	{ _field_enum, "type", &particle_movement_type_enum },
+	FIELD_PAD(2),
+	FIELD_EXPLANATION("GRAVITY", "scalar times default gravity (ie. 0.0- no gravity, 1.0- default gravity, 2.0- double gravity)"),
+	{ _field_struct, "gravity#scalar times default gravity", &particle_property_scalar_struct },
+	{ _field_long_flags, "Collision flags", &particle_movement_collision_flags },
+	FIELD_EXPLANATION("FRICTION", "What percentage of speed of particle lost upon collision 0-1"),
+	{ _field_struct, "friction#0= do not slow at all in collision, 1= stop after collision", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("ELASTICITY", "What percentage of speed retained upon collision 0-1"),
+	{ _field_struct, "elasticity", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("AIR FRICTION", "Makes a particle slow as it travels through the air (% speed lost per second) 0-no friction, 1-stop particle completely"),
+	{ _field_struct, "elasticity", &particle_property_scalar_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_GROUP(emitter_tag, EMITTER_DEFINITION_TAG, 1, sizeof(c_emitter_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
+{
+	{ _field_long_integer, "max particle count" },
+	{ _field_real_bounds, "level of detail falloff->cutoff#world units" },
+	{ _field_block, "variables", &particle_variable_block },
+	FIELD_EXPLANATION("LIFESPAN", "in seconds"),
+	{ _field_struct, "emitter lifespan#(in seconds) used for looping emitters to control time elapsed between cycling.  If 0, then all particles will be emitted at once and looping will be disabled.", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("EMISSION RATE", "particles per second"),
+	{ _field_struct, "particle emission rate#(in particles per second)", &particle_property_scalar_struct },
+	FIELD_EXPLANATION("PARTICLE VELOCITY", "in world units per second"),
+	{ _field_struct, "particle velocity#(world units per second of particles when emitted", &particle_property_scalar_struct },
+	{ _field_block, "emission shapes", &emission_shape_block },
+	{ _field_block, "particle movement", &particle_movement_block },
+	{ _field_block, "events", &particle_event_block },
+	{ _field_block, "particle systems", &particle_system_definition_block },
+	FIELD_TERMINATOR
+};
+#endif
 
 /* ---------- public code */
 
@@ -253,7 +324,7 @@ void c_emitter_definition::initialize_particle(c_particle_system const *system, 
 		shape->initialize_particle(system, particle);
 	}
 
-	scale_vector3d(&particle->m_velocity, m_particle_velocity.evaluate(system->get_variables()) * (1.0f / 30.0f), &particle->m_velocity);
+	scale_vector3d(&particle->m_velocity, (m_particle_velocity.evaluate(system->get_variables())) * (1.0f / 30.0f), &particle->m_velocity);
 }
 
 void c_emitter_definition::update_particles(c_particle_system *system, c_particle *particles, unsigned short first_particle_index, unsigned short particle_count, unsigned short max_particle_count) const

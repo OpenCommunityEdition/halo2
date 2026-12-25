@@ -72,4 +72,10 @@ struct old_particle_definition
 	shader_effect shader;
 };
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_group particle_old_group;
+#endif
+
 #endif // __OLD_PARTICLE_DEFINITIONS_H__

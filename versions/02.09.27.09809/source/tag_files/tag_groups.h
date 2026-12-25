@@ -23,7 +23,9 @@ enum
 	_field_long_integer,
 	_field_angle,
 	_field_tag,
+	_field_char_enum,
 	_field_enum,
+	_field_long_enum,
 	_field_long_flags,
 	_field_word_flags,
 	_field_byte_flags,
@@ -52,6 +54,11 @@ enum
 	_field_real_fraction_bounds,
 	_field_tag_reference,
 	_field_block,
+	_field_long_block_flags,
+	_field_word_block_flags,
+	_field_byte_block_flags,
+	_field_char_block_index,
+	_field_custom_char_block_index,
 	_field_short_block_index,
 	_field_custom_short_block_index,
 	_field_long_block_index,
@@ -93,6 +100,8 @@ enum
 	_tag_group_is_not_editable_bit,
 	_tag_group_can_be_reloaded_bit,
 	_tag_group_is_part_of_scenario_bit,
+	/* a guess: sounds, the resources of scenarios and cellular automata have it */
+	_tag_group_is_not_in_cache_file_bit,
 	NUMBER_OF_TAG_GROUP_FLAGS
 };
 
@@ -101,6 +110,11 @@ enum
 	/* the byte swap codes are not enough to read an element: its fields have children */
 	_tag_field_set_has_children_bit = 0,
 	_tag_field_set_has_structs_bit,
+	_tag_field_set_needs_construction_bit,
+	_tag_field_set_has_old_string_ids_bit,
+	_tag_field_set_has_useless_padding_bit,
+	/* its elements are smaller in a cache file */
+	_tag_field_set_shrinks_in_cache_file_bit,
 	NUMBER_OF_TAG_FIELD_SET_FLAGS
 };
 
@@ -173,6 +187,7 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 #define FIELD_ARRAY_END { _field_array_end }
 #define FIELD_EXPLANATION(name, text) { _field_explanation, name, text }
 #define FIELD_CUSTOM(id) { _field_custom, NULL, NULL, id }
+#define FIELD_STRUCT(name, struct_definition) { _field_struct, name, &struct_definition }
 #define FIELD_TERMINATOR { _field_terminator }
 
 /* ---------- field sets */
@@ -187,6 +202,8 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 		(element_size), \
 		(alignment_bits), \
 		(parent_version), \
+		fields, \
+		#element_size, \
 		{ #fields "_byte_swap_definition", (element_size), NULL, BYTE_SWAP_DEFINITION_SIGNATURE, false }, \
 		0 \
 	}
@@ -197,10 +214,11 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 /* ---------- blocks */
 
 /* 'static' may stand in front of it. The string of the maximum has to be the one of the source, with macros replaced. */
-#define TAG_BLOCK_WITH_FIELD_SETS(name, string, maximum_element_count, field_sets, postprocess, format, delete_element, handle_missing) \
+#define TAG_BLOCK_DEFINITION(name, string, maximum_element_count, field_sets, postprocess, format, construct, delete_element, handle_missing) \
 	tag_block_definition name = \
 	{ \
 		string, \
+		#name, \
 		0, \
 		(maximum_element_count), \
 		#maximum_element_count, \
@@ -210,21 +228,33 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 		NULL, \
 		(postprocess_block_proc)(postprocess), \
 		(format_block_proc)(format), \
+		(construct_block_element_proc)(construct), \
 		(delete_block_proc)(delete_element), \
 		(handle_missing_tag_proc)(handle_missing) \
 	}
 
-#define TAG_BLOCK_WITH_FIELDS(storage, name, string, fields, maximum_element_count, element_size, alignment_bits, postprocess, format, delete_element, handle_missing) \
+#define TAG_BLOCK_WITH_FIELD_SETS(name, string, maximum_element_count, field_sets, postprocess, format, delete_element, handle_missing) \
+	TAG_BLOCK_DEFINITION(name, string, maximum_element_count, field_sets, postprocess, format, NULL, delete_element, handle_missing)
+
+#define TAG_BLOCK_WITH_FIELDS_FULL(storage, name, string, fields, maximum_element_count, element_size, alignment_bits, postprocess, format, construct, delete_element, handle_missing) \
 	extern tag_field fields[]; \
 	extern tag_field_set name##_field_sets[1]; \
-	storage TAG_BLOCK_WITH_FIELD_SETS(name, string, maximum_element_count, name##_field_sets, postprocess, format, delete_element, handle_missing); \
+	storage TAG_BLOCK_DEFINITION(name, string, maximum_element_count, name##_field_sets, postprocess, format, construct, delete_element, handle_missing); \
 	static tag_field_set name##_field_sets[1] = \
 	{ \
 		TAG_FIELD_SET_FULL(fields, 0, NULL, NONE, element_size, alignment_bits, 0) \
 	}
 
+#define TAG_BLOCK_WITH_FIELDS(storage, name, string, fields, maximum_element_count, element_size, alignment_bits, postprocess, format, delete_element, handle_missing) \
+	TAG_BLOCK_WITH_FIELDS_FULL(storage, name, string, fields, maximum_element_count, element_size, alignment_bits, postprocess, format, NULL, delete_element, handle_missing)
+
 #define TAG_BLOCK_FULL(storage, name, string, maximum_element_count, element_size, alignment_bits, postprocess, format, delete_element) \
 	TAG_BLOCK_WITH_FIELDS(storage, name, string, name##_fields, maximum_element_count, element_size, alignment_bits, postprocess, format, delete_element, NULL); \
+	static tag_field name##_fields[] =
+
+/* 'construct' is called with the address of a new element, for structures with a constructor */
+#define TAG_BLOCK_CONSTRUCTED(storage, name, string, maximum_element_count, element_size, postprocess, format, construct, delete_element) \
+	TAG_BLOCK_WITH_FIELDS_FULL(storage, name, string, name##_fields, maximum_element_count, element_size, 0, postprocess, format, construct, delete_element, NULL); \
 	static tag_field name##_fields[] =
 
 #define TAG_BLOCK(name, maximum_element_count, element_size, postprocess, format, delete_element) \
@@ -247,17 +277,20 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 
 /* ---------- structs */
 
-#define TAG_STRUCT_FULL(storage, name, tag, display_name, element_size, postprocess) \
-	TAG_BLOCK_WITH_FIELDS(storage, name##_block, #name, name##_fields, 1, element_size, 0, postprocess, NULL, NULL, NULL); \
+#define TAG_STRUCT_CONSTRUCTED(storage, name, tag, display_name, element_size, postprocess, construct) \
+	TAG_BLOCK_WITH_FIELDS_FULL(storage, name##_block, #name, name##_fields, 1, element_size, 0, postprocess, NULL, construct, NULL, NULL); \
 	storage tag_struct_definition name = { #name, (tag), (display_name), &name##_block }; \
 	static tag_field name##_fields[] =
+
+#define TAG_STRUCT_FULL(storage, name, tag, display_name, element_size, postprocess) \
+	TAG_STRUCT_CONSTRUCTED(storage, name, tag, display_name, element_size, postprocess, NULL)
 
 #define TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(static, name, tag, display_name, element_size, NULL)
 #define GLOBAL_TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(extern, name, tag, display_name, element_size, NULL)
 
 /* ---------- groups */
 
-#define TAG_GROUP_WITH_BLOCK(name, group_tag, version, flags, parent_tag, postprocess, block) \
+#define TAG_GROUP_DEFINITION(name, group_tag, version, flags, parent_tag, postprocess, prepare_to_save, postprocess_for_sync, sync_flags, block) \
 	tag_group name##_group = \
 	{ \
 		#name, \
@@ -267,8 +300,14 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 		(version), \
 		false, \
 		(postprocess_tag_proc)(postprocess), \
+		(prepare_to_save_tag_proc)(prepare_to_save), \
+		(postprocess_tag_for_sync_proc)(postprocess_for_sync), \
+		(sync_flags), \
 		&block \
 	}
+
+#define TAG_GROUP_WITH_BLOCK(name, group_tag, version, flags, parent_tag, postprocess, block) \
+	TAG_GROUP_DEFINITION(name, group_tag, version, flags, parent_tag, postprocess, NULL, NULL, 0, block)
 
 /* the header block has procedures of its own */
 #define TAG_GROUP_FULL(name, group_tag, version, element_size, flags, parent_tag, postprocess, postprocess_block, format_block, delete_block, handle_missing) \
@@ -349,10 +388,13 @@ union real_rgb_color;
 #ifdef TAG_BUILD
 
 typedef bool (*postprocess_block_proc)(long tag_index, void *element, bool for_editing);
-typedef char *(*format_block_proc)(long tag_index, tag_block *block, long element_index, char *string);
+typedef char *(*format_block_proc)(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+typedef void (*construct_block_element_proc)(void *element);
 typedef void (*delete_block_proc)(tag_block *block, long element_index);
 typedef void (*handle_missing_tag_proc)(unsigned long parent_group_tag, char const *parent_name, unsigned long load_flags, unsigned long group_tag, char const *name, long *tag_index);
 typedef bool (*postprocess_tag_proc)(long tag_index, bool for_editing);
+typedef void (*prepare_to_save_tag_proc)(long tag_index);
+typedef bool (*postprocess_tag_for_sync_proc)(long tag_index);
 typedef void (*byte_swap_tag_data_proc)(void *block_element, void *address, long size);
 typedef void (*copy_tag_data_proc)(void *block_element, void *destination, void const *source, long size, long unused);
 typedef bool (*convert_field_set_proc)(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
@@ -361,7 +403,7 @@ typedef bool (*block_index_custom_match_proc)(tag_field const *field, tag_block_
 
 struct tag_field
 {
-	short type;
+	long type;
 
 	/* name:units#description, with ^ for the name of the element, * for a field that is only shown, ! for an expert's field */
 	char const *name;
@@ -423,6 +465,7 @@ struct tag_struct_definition
 
 struct tag_field_set
 {
+	/* original_fields or runtime_combined_fields */
 	tag_field *field_ptr;
 	long index;
 	convert_field_set_proc convert;
@@ -433,13 +476,21 @@ struct tag_field_set
 	long element_size;
 	long alignment_bits;
 	long parent_version;
+	tag_field *original_fields;
+	char const *element_size_string;
 	byte_swap_definition bsd;
 	unsigned long flags;
+
+	/* the fields of the parents of a group in front of its own */
+	tag_field *runtime_combined_fields;
+	long cache_file_element_size;
+	long useless_padding_size;
 };
 
 struct tag_block_definition
 {
 	char const *name;
+	char const *block_name;
 	unsigned long flags;
 	long maximum_element_count;
 	char const *maximum_element_count_string;
@@ -449,6 +500,7 @@ struct tag_block_definition
 	void (*byte_swap_block)(void *element);
 	postprocess_block_proc postprocess_block;
 	format_block_proc format_block;
+	construct_block_element_proc construct_element;
 	delete_block_proc delete_block;
 	handle_missing_tag_proc handle_missing_tag;
 };
@@ -462,9 +514,13 @@ struct tag_group
 	short version;
 	bool byte_swap_codes_built;
 	postprocess_tag_proc postprocess_tag;
+	prepare_to_save_tag_proc prepare_to_save_tag;
+	postprocess_tag_for_sync_proc postprocess_tag_for_sync;
+	unsigned long sync_flags;
 	tag_block_definition *header_block_definition;
 	unsigned long child_tags[MAXIMUM_CHILDREN_PER_TAG];
 	short child_count;
+	char const *default_directory;
 };
 
 #endif // TAG_BUILD
@@ -524,13 +580,9 @@ public:
 	char const *get_string() const;
 
 #ifdef TAG_BUILD
-	void rebuild(void);
 	void set_string(char const *string);
 #endif
 
-#ifdef TAG_BUILD
-	char m_string[28];
-#endif
 	string_id m_id;
 };
 

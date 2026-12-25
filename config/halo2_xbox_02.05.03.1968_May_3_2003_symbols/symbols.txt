@@ -4899,7 +4899,7 @@ _IDirect3DDevice8_SetVertexData4f@24 = 0x0027E160 rasterizer_xbox_environment.ob
 # rasterizer_xbox_environment.obj
 ?below_fog_plane_warning_count@?FB@??environment_fog_begin@@YAXXZ@4FA = 0x00F9EEA4 rasterizer_xbox_environment.obj size:0x2
 # units.obj, last part
-?unit_get_seat_label@@YA?AW4string_id@@J@Z = 0x00089F10 units.obj
+?unit_get_seat_name@@YA?AW4string_id@@J@Z = 0x00089F10 units.obj
 ?unit_add_initial_weapons@@YAXJ@Z = 0x0008A480 units.obj
 ?unit_create_starting_weapon@@YAJJPBUstarting_weapon_info@@@Z = 0x0008AD90 units.obj
 ?unit_first_free_weapon_index@@YAFJ@Z = 0x0008B130 units.obj

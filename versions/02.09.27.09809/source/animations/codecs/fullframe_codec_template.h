@@ -34,6 +34,7 @@ public:
 		bool result = false;
 
 #ifdef TAG_BUILD
+		array_template<byte> *buffer = compressed_data;
 		c_animation_data animation_data;
 
 		animation->get_local_animation_data(&animation_data);
@@ -42,12 +43,13 @@ public:
 		{
 			s_animation_codec_header const *uncompressed_header = (s_animation_codec_header const *)animation_data.get_uncompressed_data();
 			real_orientation orientation;
+			long node_index;
+			long component_index;
 
-			compressed_data->resize(sizeof(s_fullframe_codec_header));
+			buffer->resize(sizeof(s_fullframe_codec_header));
+			component_index = 0;
 
-			long rotation_index = 0;
-
-			for (long node_index = 0; node_index < animation->node_count; node_index++)
+			for (node_index = 0; node_index < animation->node_count; node_index++)
 			{
 				if (animation_data.node_contains_animated_rotation_data((short)node_index))
 				{
@@ -58,7 +60,7 @@ public:
 						t_rotation rotation;
 						real_quaternion decompressed_rotation;
 
-						codec_system_decompress_rotation_component(uncompressed_header, rotation_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
+						codec_system_decompress_rotation_component(uncompressed_header, component_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
 
 						if (frame_index > 0 && quaternions_dot(&last_rotation, &orientation.rotation) < 0.0f)
 						{
@@ -71,18 +73,17 @@ public:
 						last_rotation = orientation.rotation;
 						rotation.compress(&orientation.rotation);
 						rotation.decompress(&decompressed_rotation);
-						compressed_data->append(&rotation, sizeof(rotation));
+						buffer->append(&rotation, sizeof(rotation));
 					}
 
-					rotation_index++;
+					component_index++;
 				}
 			}
 
-			long translation_offset = compressed_data->count;
+			long translation_offset = buffer->count;
+			component_index = 0;
 
-			long translation_index = 0;
-
-			for (long node_index = 0; node_index < animation->node_count; node_index++)
+			for (node_index = 0; node_index < animation->node_count; node_index++)
 			{
 				if (animation_data.node_contains_animated_translation_data((short)node_index))
 				{
@@ -90,20 +91,19 @@ public:
 					{
 						t_translation translation;
 
-						codec_system_decompress_translation_component(uncompressed_header, translation_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
+						codec_system_decompress_translation_component(uncompressed_header, component_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
 						translation.compress(&orientation.translation);
-						compressed_data->append(&translation, sizeof(translation));
+						buffer->append(&translation, sizeof(translation));
 					}
 
-					translation_index++;
+					component_index++;
 				}
 			}
 
-			long scale_offset = compressed_data->count;
+			long scale_offset = buffer->count;
+			component_index = 0;
 
-			long scale_index = 0;
-
-			for (long node_index = 0; node_index < animation->node_count; node_index++)
+			for (node_index = 0; node_index < animation->node_count; node_index++)
 			{
 				if (animation_data.node_contains_animated_scale_data((short)node_index))
 				{
@@ -111,16 +111,16 @@ public:
 					{
 						t_scale scale;
 
-						codec_system_decompress_scale_component(uncompressed_header, scale_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
+						codec_system_decompress_scale_component(uncompressed_header, component_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
 						scale.compress(&orientation.scale);
-						compressed_data->append(&scale, sizeof(scale));
+						buffer->append(&scale, sizeof(scale));
 					}
 
-					scale_index++;
+					component_index++;
 				}
 			}
 
-			s_fullframe_codec_header *header = (s_fullframe_codec_header *)compressed_data->get_elements();
+			s_fullframe_codec_header *header = (s_fullframe_codec_header *)buffer->get_elements();
 
 			csmemset(header, 0, sizeof(s_fullframe_codec_header));
 			csmemcpy(header, uncompressed_header, sizeof(s_animation_codec_header));

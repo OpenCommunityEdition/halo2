@@ -77,6 +77,8 @@ struct sector_bsp2d_node
 #ifdef TAG_BUILD
 static bool create_pathfinding_data(scenario *scenario, short structure_bsp_index, bool verbose);
 static void initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index);
+static void initialize_vertex_constructor_from_vertex(sector_vertex *vertex, collision_bsp *bsp, long index);
+static pathfinding_hint_data *get_hint(short hint_index);
 #endif
 static long recursive_traverse_sector_bsp2d_node(long ref, real_point2d const *point, pathfinding_data const *pf_data);
 static short pathfinding_object_get_object_ref_index(long object_index);
@@ -502,9 +504,8 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 		match_assert(THIS_FILE, 640, vertex_index == c);
 
 		sector_vertex *vertex = vertex_constructor_get(vertex_index);
-		small_collision_vertex *collision_vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, small_collision_vertex);
 
-		vertex->point = collision_vertex->point;
+		initialize_vertex_constructor_from_vertex(vertex, bsp, vertex_index);
 	}
 
 	progress_done();
@@ -782,6 +783,11 @@ static void initialize_link_constructor_from_edge(link_constructor *link, collis
 	link->flags = FLAG(_sector_link_environment_edge);
 }
 
+static void initialize_vertex_constructor_from_vertex(sector_vertex *vertex, collision_bsp *bsp, long index)
+{
+	vertex->point = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, index, small_collision_vertex)->point;
+}
+
 long create_link(long index)
 {
 	long link_index = dynamic_array_add_element(&g_link_array);
@@ -833,12 +839,17 @@ long create_vertex(void)
 	return vertex_index;
 }
 
+static pathfinding_hint_data *get_hint(short hint_index)
+{
+	return &global_hints[hint_index];
+}
+
 long create_hint(void)
 {
 	if (global_num_hints < MAXIMUM_PATHFINDING_HINTS)
 	{
 		long hint_index = global_num_hints;
-		pathfinding_hint_data *hint = &global_hints[(short)hint_index];
+		pathfinding_hint_data *hint = get_hint(hint_index);
 
 		hint->next_hint = NONE;
 		hint->type = NONE;

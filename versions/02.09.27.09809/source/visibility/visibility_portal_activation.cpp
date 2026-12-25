@@ -191,8 +191,9 @@ static void portal_activation_door_portal_search_for_doors(void)
 			for (long side_index = 0; side_index < 2; side_index++)
 			{
 				long reference_index;
+				long cluster_index = portal->cluster_indices[side_index];
 
-				for (long object_index = cluster_get_first_collideable_object(&reference_index, portal->cluster_indices[side_index]);
+				for (long object_index = cluster_get_first_collideable_object(&reference_index, cluster_index);
 					object_index != NONE;
 					object_index = cluster_get_next_collideable_object(&reference_index))
 				{

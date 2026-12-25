@@ -159,7 +159,7 @@ public:
 		return csstricmp(static_cast<char const*>(bar->m_node_names[directory->name_index]) + 1, name) < 0;
 	}
 
-	bool operator()(node_file const& file, CString const& name) const
+	bool operator()(node_file const& file, char const* name) const
 	{
 		return csstricmp(bar->m_node_names[file.name_index], name) < 0;
 	}
@@ -1583,10 +1583,8 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 
 				drag_image.hbmpDragImage = bitmap;
 				drag_image.crColorKey = CLR_DEFAULT;
-				drag_image.ptOffset.x = tree_view->ptDrag.x - rectangle.left;
-				drag_image.ptOffset.y = tree_view->ptDrag.y - rectangle.top;
-				drag_image.sizeDragImage.cx = rectangle.Width();
-				drag_image.sizeDragImage.cy = rectangle.Height();
+				drag_image.ptOffset = CPoint(tree_view->ptDrag) - CSize(rectangle.left, rectangle.top);
+				drag_image.sizeDragImage = CSize(rectangle.Width(), rectangle.Height());
 				helper->InitializeFromBitmap(&drag_image, data_object);
 				bitmap.Detach();
 			}

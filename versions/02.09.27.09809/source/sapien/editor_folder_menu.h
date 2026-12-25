@@ -12,7 +12,7 @@ public:
 	~c_editor_folder_menu();
 
 	/* Whether the command was one of the menu. */
-	bool on_command(WORD id);
+	BOOL on_command(int id);
 
 private:
 	long unknown0[3];

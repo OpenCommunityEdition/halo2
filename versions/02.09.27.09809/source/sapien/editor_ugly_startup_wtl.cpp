@@ -11,6 +11,7 @@
 #include "sapien/editor.h"
 #include "sapien/editor_save.h"
 #include "sapien/editor_windows.h"
+#include "sapien/generic_blackboard.inl"
 #include "sapien/child_frame.h"
 #include "sapien/options_frame.h"
 #include "sapien/output_frame.h"
@@ -127,6 +128,13 @@ static void save_on_premature_exit(void)
 		tag_rename(global_scenario_index, name);
 		editor_save_tag_scenario(false);
 	}
+}
+
+/* Called when an assertion fails, before the program ends. */
+void editor_save_progress(void)
+{
+	save_on_premature_exit();
+	save_on_exit = false;
 }
 
 int CALLBACK HaloWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char *lpCmdLine, int nCmdShow)

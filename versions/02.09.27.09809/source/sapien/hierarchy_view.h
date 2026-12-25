@@ -35,7 +35,7 @@ class new_hierarchy_item;
 class tag_block_interface;
 
 /* What the editor asks of the view with the hierarchy. */
-class __declspec(novtable) c_hierarchy_view_interface
+class c_hierarchy_view_interface
 {
 public:
 	virtual void navigate_to_block(tag_block_interface *block, long element_index) = 0;

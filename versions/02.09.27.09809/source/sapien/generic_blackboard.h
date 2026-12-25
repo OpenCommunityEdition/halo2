@@ -105,7 +105,7 @@ public:
 
 	virtual void clear_descriptor()
 	{
-		std::for_each(active_handlers.begin(), active_handlers.end(), boost::mem_fn(&handler_type::cleanup_handler));
+		std::for_each(active_handlers.begin(), active_handlers.end(), boost::bind(&handler_type::cleanup_handler, _1));
 		active_handlers.clear();
 	}
 

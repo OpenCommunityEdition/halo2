@@ -6,6 +6,7 @@
 #include "networking/messages/network_messages.h"
 #include "networking/messages/network_messages_out_of_band.h"
 #include "networking/session/network_session.h"
+#include "saved_games/game_variant.h"
 
 /* ---------- constants */
 
@@ -15,8 +16,7 @@ enum
 {
 	k_network_qos_response_bits = 2,
 	k_network_platform_bits = 2,
-	k_network_session_type_bits = 1,
-	k_network_game_engine_count = 8
+	k_network_session_type_bits = 1
 };
 
 /* ---------- types */
@@ -190,7 +190,7 @@ bool c_network_message_broadcast_reply::decode(c_bitstream *packet, long message
 	message_success = !packet->error_occurred();
 	message_success = message_success && message->platform >= 0 && message->platform < k_transport_platform_count;
 	message_success = message_success && message->session_type >= 0 && message->session_type < k_network_session_type_count;
-	message_success = message_success && message->game_engine >= 0 && message->game_engine < k_network_game_engine_count;
+	message_success = message_success && message->game_engine >= 0 && message->game_engine < NUMBER_OF_GAME_ENGINES;
 	message_success = message_success && message->machine_count > 0 && message->machine_count <= k_network_maximum_machines_per_session;
 	message_success = message_success && message->player_count >= 0 && message->player_count <= k_network_maximum_players_per_session;
 	message_success = message_success && message->maximum_player_count > 0 && message->maximum_player_count <= k_network_maximum_players_per_session;

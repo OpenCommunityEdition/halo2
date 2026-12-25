@@ -192,7 +192,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 			finished = true;
 			m_time_to_target = 0;
 		}
-		else if (m_started_decelerating || current_distance_to_decelerate > target_distance || (real)(m_maximum_counter - m_counter) <= k_deceleration_ticks + 1.0f)
+		else if (m_started_decelerating || target_distance < current_distance_to_decelerate || (real)(m_maximum_counter - m_counter) <= k_deceleration_ticks + 1.0f)
 		{
 			real desired_ending_speed = PIN(m_initial_target_velocity_dot_vector * 1.5, 0.75, 3.5) * game_tick_length();
 			real velocity_magnitude = magnitude3d(&current_velocity_per_tick);
@@ -203,8 +203,8 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 			if (!m_started_decelerating)
 			{
 				m_started_decelerating = true;
-				m_deceleration_speed = MAX(desired_ending_speed, velocity_magnitude - desired_ending_speed);
-				m_deceleration_distance = MAX(_valid_real_epsilon, target_distance);
+				m_deceleration_speed = FLOOR(velocity_magnitude - desired_ending_speed, desired_ending_speed);
+				m_deceleration_distance = FLOOR(target_distance, _valid_real_epsilon);
 			}
 
 			if (dot_product3d(&velocity_direction, aiming) > k_sine_5_degrees * velocity_magnitude && current_velocity_magnitude != 0.0f)
@@ -234,7 +234,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 				real acceleration = (m_deceleration_speed + desired_ending_speed) / k_deceleration_ticks;
 
 				point_from_line3d((real_point3d const *)&current_velocity_per_tick, &velocity_direction, -MIN(acceleration, velocity_magnitude), (real_point3d *)&physics_output->new_velocity);
-				if (desired_ending_speed > velocity_magnitude - acceleration + _valid_real_epsilon)
+				if (velocity_magnitude - acceleration + _valid_real_epsilon < desired_ending_speed)
 				{
 					finished = true;
 					m_time_to_target = 0;

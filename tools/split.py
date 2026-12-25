@@ -676,12 +676,14 @@ def main():
     parser.add_argument("--jobs", type=int, default=None)
     parser.add_argument("--folded", action="store_true", help="the linker folded functions with the same code")
     parser.add_argument("--homes", type=Path, help="map of a version that is not folded, for the objects of static functions")
+    parser.add_argument("--home-symbols", type=Path, help="symbols.txt of that version, for static functions its map lacks")
     args = parser.parse_args()
 
     xbe = load_executable(args.xbe)
     linker_map = LinkerMap(args.map)
     if args.homes:
-        linker_map.correct_homes(LinkerMap(args.homes))
+        linker_map.correct_homes(LinkerMap(args.homes), [(name, obj) for name, obj, size in load_extra_symbols(args.home_symbols).values()
+                                                         if size is None] if args.home_symbols else ())
     splitter = Splitter(xbe, linker_map, load_extra_symbols(args.symbols), set(args.library),
                         load_constants(args.symbols), load_raw(args.symbols),
                         load_first_indices(args.symbols), load_outside(args.symbols))

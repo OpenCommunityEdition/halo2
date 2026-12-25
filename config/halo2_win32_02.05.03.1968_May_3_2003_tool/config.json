@@ -22,6 +22,8 @@
     ],
     // The linker folded functions with the same code.
     "folded": true,
+    // The objects of the folded static functions, which the map lists under that of another function, are known from the game.
+    "homes": "halo2_xbox_02.05.03.1968_May_3_2003_symbols",
     "progress_categories": {
         "blamlib": "blamlib",
         "tool": "tool",

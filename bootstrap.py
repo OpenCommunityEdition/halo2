@@ -200,10 +200,11 @@ def check_xdk():
 
 def split(config, force):
     xbe, linker_map, symbols = executable(config), original(config, "map"), CONFIG_DIR / "symbols.txt"
-    homes = None
+    homes = home_symbols = None
     if "homes" in config:  # a version whose map knows the objects of folded functions
         homes = next((ORIG_DIR.parent / config["homes"]).glob("*.map"), None)
-    inputs = [xbe, linker_map, symbols, tool("delink"), *([homes] if homes else [])] + \
+        home_symbols = CONFIG_DIR.parent / config["homes"] / "symbols.txt"
+    inputs = [xbe, linker_map, symbols, tool("delink"), *([homes, home_symbols] if homes else [])] + \
              [Path("tools") / n for n in ("split.py", "xbe.py", "linker_map.py", "statics.py", "coff.py", "folded.py")]
     stamp = SPLIT_DIR / "stamp"
     state = "\n".join([sha256(p) for p in inputs] + config["libraries"])
@@ -220,7 +221,7 @@ def split(config, force):
     if config.get("folded"):
         command.append("--folded")
     if homes:
-        command += ["--homes", homes]
+        command += ["--homes", homes, "--home-symbols", home_symbols]
     subprocess.run(command, check=True, env={**os.environ, "RUST_LOG": "warn"})
     subprocess.run([sys.executable, "tools/verify_split.py", "--xbe", xbe, "--work", SPLIT_DIR,
                     "--out", new], check=True)

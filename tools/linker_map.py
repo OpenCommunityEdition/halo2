@@ -60,14 +60,17 @@ class LinkerMap:
                 self.symbols.append(Symbol(segment, offset, m[3], int(m[4], 16), bool(m[5]), bool(m[6]),
                                            static, library, obj))
 
-    def correct_homes(self, other):
+    def correct_homes(self, other, more=()):
         """Functions the linker folded into one from another object are listed under the object of that one when they are
-        static. Take their object from the map of another version of the same code, where nothing was folded."""
+        static. Take their object from the map of another version of the same code, where nothing was folded, and from `more`, (name, object)
+        of static functions that map lacks."""
         name = lambda s: s.name.split("@@")[0]
         homes = collections.defaultdict(set)
         for s in other.symbols:
             if s.function and s.static:
                 homes[name(s)].add(s.object)
+        for symbol, home in more:
+            homes[symbol.split("@@")[0]].add(home)
         libraries = {s.object: s.library for s in self.symbols if s.object}
         shared = collections.Counter(s.address for s in self.symbols if s.function)
         # Equal statics of several objects became one: the map lists it once for each, but always with the same object.

@@ -888,14 +888,14 @@ void HaloS3TC::DecodeBlockAlpha3(S3TCBlockAlpha3 *pblockSrc, S3TC_COLOR colorDst
 	}
 }
 
-void HaloS3TC::DecodeBlockAlpha3__single_pixel(S3TCBlockAlpha3 const *pblockSrc_raw, S3TC_COLOR *colorDst, short u, short v)
+void HaloS3TC::DecodeBlockAlpha3__single_pixel(S3TCBlockAlpha3 const *pblockSrc, S3TC_COLOR *colorDst, short u, short v)
 {
 	unsigned short alut[8];
 
-	DecodeBlockRGB__single_pixel(&pblockSrc_raw->rgb, colorDst, u, v);
+	DecodeBlockRGB__single_pixel(&pblockSrc->rgb, colorDst, u, v);
 
-	alut[0] = pblockSrc_raw->alpha0;
-	alut[1] = pblockSrc_raw->alpha1;
+	alut[0] = pblockSrc->alpha0;
+	alut[1] = pblockSrc->alpha1;
 
 	if (alut[0] > alut[1])
 	{
@@ -918,12 +918,12 @@ void HaloS3TC::DecodeBlockAlpha3__single_pixel(S3TCBlockAlpha3 const *pblockSrc_
 
 	if (v < 2)
 	{
-		s3tc_pixel_bits dwBM = pblockSrc_raw->alphabm[0] | (pblockSrc_raw->alphabm[1] << 8) | (pblockSrc_raw->alphabm[2] << 16);
+		s3tc_pixel_bits dwBM = pblockSrc->alphabm[0] | (pblockSrc->alphabm[1] << 8) | (pblockSrc->alphabm[2] << 16);
 		colorDst->rgba[3] = (unsigned char)alut[(dwBM >> (3 * (u + 4 * v))) & 7];
 	}
 	else
 	{
-		s3tc_pixel_bits dwBM = pblockSrc_raw->alphabm[3] | (pblockSrc_raw->alphabm[4] << 8) | (pblockSrc_raw->alphabm[5] << 16);
+		s3tc_pixel_bits dwBM = pblockSrc->alphabm[3] | (pblockSrc->alphabm[4] << 8) | (pblockSrc->alphabm[5] << 16);
 		colorDst->rgba[3] = (unsigned char)alut[(dwBM >> (3 * (u + 4 * (v - 2)))) & 7];
 	}
 }

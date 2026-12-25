@@ -134,15 +134,6 @@ struct leaf_map
 	tag_block connections;
 };
 
-#ifdef TAG_BUILD
-struct structure_marker
-{
-	char name[32];
-	real_quaternion rotation;
-	real_point3d position;
-};
-
-#endif
 struct structure_bsp
 {
 	tag_block import_info;

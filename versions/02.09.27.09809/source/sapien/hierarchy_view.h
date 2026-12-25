@@ -32,13 +32,13 @@ enum
 /* ---------- types */
 
 class new_hierarchy_item;
-struct tag_block_definition;
+class tag_block_interface;
 
 /* What the editor asks of the view with the hierarchy. */
 class __declspec(novtable) c_hierarchy_view_interface
 {
 public:
-	virtual void navigate_to_block(tag_block_definition const *definition, long element_index) = 0;
+	virtual void navigate_to_block(tag_block_interface *block, long element_index) = 0;
 	virtual void navigate_to_folder(long folder_index) = 0;
 };
 
@@ -127,7 +127,7 @@ public:
 	virtual void on_active_type_changed();
 	virtual void on_activate_selection(select_item_transaction const &transaction);
 
-	virtual void navigate_to_block(tag_block_definition const *definition, long element_index);
+	virtual void navigate_to_block(tag_block_interface *block, long element_index);
 	virtual void navigate_to_folder(long folder_index);
 
 	BEGIN_MSG_MAP(CTreelistviewView)

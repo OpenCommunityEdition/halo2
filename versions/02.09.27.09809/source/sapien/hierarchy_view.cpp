@@ -123,8 +123,8 @@ private:
 
 /* ---------- prototypes */
 
-/* The container in the tree that shows the block with the definition, or NULL. */
-hierarchy_item_container *find_block_hierarchy_container(tag_block_definition const *definition);
+/* The container in the tree that shows the block, or NULL. */
+hierarchy_item_container *find_block_hierarchy_container(tag_block_interface *block);
 
 /* Tells the item about the folder, if it is one that shows the folders of a block. */
 static void hierarchy_item_navigate_to_folder(hierarchy_item_base *item, long folder_index);
@@ -507,9 +507,9 @@ void CTreelistviewView::on_activate_selection(select_item_transaction const &tra
 {
 }
 
-void CTreelistviewView::navigate_to_block(tag_block_definition const *definition, long element_index)
+void CTreelistviewView::navigate_to_block(tag_block_interface *block, long element_index)
 {
-	hierarchy_item_container *container = find_block_hierarchy_container(definition);
+	hierarchy_item_container *container = find_block_hierarchy_container(block);
 
 	if (container && container->tree_item.Select())
 	{

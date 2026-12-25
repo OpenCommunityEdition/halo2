@@ -29,6 +29,8 @@ public:
 
 	CArray<HBITMAP, HBITMAP> bitmaps[NUMBER_OF_BITMAP_VIEW_PLATES];
 	CArray<void*, void*> bitmap_bits[NUMBER_OF_BITMAP_VIEW_PLATES];
+	long unknown_A0;
+	long unknown_A4;
 
 protected:
 	virtual BOOL OnNewDocument();

@@ -21,7 +21,7 @@
 
 enum
 {
-	SPHERE_TREE_TEST_NODE_TAG = 'sptt',
+	SPHERE_TREE_TEST_NODE_TAG = 'spht',
 	SPHERE_TREE_TEST_DIVISIONS = 40,
 
 	MAXIMUM_SPHERES_PER_TREE = 2048
@@ -223,9 +223,10 @@ void c_sphere_tree_test_game_view_message_handler::process_post(game_view_messag
 
 void c_sphere_tree::test_line(real_point3d const *start, real_point3d const *end, bool *failed) const
 {
-	c_sphere_flags flags(MAXIMUM_SPHERES_PER_TREE, 0);
+	c_sphere_flags flags;
 	long sphere_index;
 
+	flags.fill(MAXIMUM_SPHERES_PER_TREE, 0);
 	intersect_line(&flags, start, end, 0, &m_bounds);
 
 	for (sphere_index = 0; sphere_index < m_sphere_count; sphere_index++)
@@ -382,8 +383,10 @@ c_sphere_tree::c_sphere_tree(short const *cluster_indices, short cluster_count)
 	{
 		long object_index = object_indices[sphere_index];
 		s_tree_sphere &sphere = m_spheres[sphere_index];
+		object_datum const *object = object_get(object_index);
 
-		object_get_bounding_sphere(object_index, (real_point3d *)sphere.center, &sphere.radius);
+		*(real_point3d *)sphere.center = object->object.bounding_sphere_center;
+		sphere.radius = object->object.bounding_sphere_radius;
 		sphere_indices[sphere_index] = sphere_index;
 		m_bounds.x0 = MIN(m_bounds.x0, sphere.n[_sphere_tree_axis_x]);
 		m_bounds.x1 = MAX(m_bounds.x1, sphere.n[_sphere_tree_axis_x]);

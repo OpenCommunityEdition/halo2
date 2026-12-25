@@ -154,18 +154,9 @@ static bool scenario_handle_split_ai_action(long scenario_index, long ai_resourc
 
 /* ---------- globals */
 
-extern tag_block_definition ai_animation_reference_block;
-extern tag_block_definition ai_conversation_block;
-extern tag_block_definition ai_recording_reference_block;
-extern tag_block_definition ai_script_reference_block;
-extern tag_block_definition character_palette_block;
 extern tag_block_definition cs_script_data_block;
-extern tag_block_definition orders_block;
 extern tag_block_definition structure_bsp_background_sound_palette_block;
 extern tag_block_definition structure_bsp_sound_environment_palette_block;
-extern tag_block_definition style_palette_block;
-extern tag_block_definition triggers_block;
-extern tag_block_definition zone_block;
 
 long default_scenario_ai_type = _scenario_ai_resource0;
 

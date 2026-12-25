@@ -59,7 +59,8 @@ bool connected_seam_sealer_remover::remove(void)
 
 						for (long triangle_edge = 0; triangle_edge < k_edges_per_triangle_count; triangle_edge++)
 						{
-							long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[triangle_edge]);
+							long edge_designator = triangle->edge_designators[triangle_edge];
+							long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
 							connected_edge const *edge = geometry->edges.get_element(edge_index);
 							bool found_neighbor = false;
 

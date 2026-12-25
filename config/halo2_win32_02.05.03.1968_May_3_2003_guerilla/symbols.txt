@@ -13163,3 +13163,6 @@ outside 0x007E0998 scenario_definitions.obj _scenario_environment_object_block_f
 ??_R0?AV?$CComObjectStack@Vtag_reference_data_source@@@ATL@@@8 = 0x007B0CF8 explorer_tree_bar.obj size:0x41
 __1 = 0x0082B588 explorer_tree_bar.obj size:0x1
 _oops = 0x0082B589 explorer_tree_bar.obj size:0x1
+
+# explorer_tree_bar.obj
+_state_image_index = 0x0082B58C explorer_tree_bar.obj size:0x4

@@ -156,10 +156,11 @@ static void physics_model_postprocess_phantoms(long physics_model_definition_ind
 static void physics_model_postprocess_primitive_flags(long physics_model_definition_index);
 static void physics_model_postprocess_node_constraint_edges(long physics_model_definition_index, bool for_editing);
 static void physics_model_postprocess_node_constraint_edge_materials(long physics_model_definition_index);
-static string_id physics_model_get_node_material_name(long node_index, long physics_model_definition_index);
+static string_id physics_model_get_node_material_name(long physics_model_definition_index, long node_index);
 static long tag_block_get_shape_index_hack(tag_block const *block, hkShape const *shape);
 static bool rigid_body_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool phantom_type_convert_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static void polyhedron_delete_element(tag_block *block, long element_index);
 static bool physics_model_convert_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool physics_model_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static char *rigid_body_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
@@ -677,7 +678,7 @@ TAG_BLOCK_ALIGNED(triangles_block, k_maximum_shapes_per_physics_model, sizeof(s_
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(polyhedra_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_polyhedron), 4, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(polyhedra_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_polyhedron), 4, NULL, NULL, polyhedron_delete_element)
 {
 	{ _field_string_id, "name^*" },
 	{ _field_short_block_index, "material*", &materials_block },
@@ -1005,22 +1006,26 @@ static char *node_constraint_edge_format(long tag_index, tag_block *block, long 
 static tag_block *constraint_resolve_block_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(tag_index);
+	s_physics_model_constraint_reference const *reference = (s_physics_model_constraint_reference const *)parent_element_address;
 	long element_size;
 
-	return physics_model_constraint_reference_get_tag_block(physics_model, (s_physics_model_constraint_reference const *)parent_element_address, &element_size);
+	return physics_model_constraint_reference_get_tag_block(physics_model, reference, &element_size);
 }
 
 static bool constraint_block_definition_can_match_field(tag_field const *field, tag_block_definition const *block_definition)
 {
+	bool result = false;
+
 	for (long constraint_type = 0; constraint_type < NUMBEROF(constraint_block_definitions); constraint_type++)
 	{
 		if (constraint_block_definitions[constraint_type] == block_definition)
 		{
-			return true;
+			result = true;
+			break;
 		}
 	}
 
-	return false;
+	return result;
 }
 
 static bool rigid_body_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
@@ -1081,6 +1086,10 @@ static bool phantom_type_convert_v0(unsigned long version, tag_field const *old_
 	new_phantom_type->maximum_alignment_angular_velocity = old_phantom_type->maximum_alignment_angular_velocity;
 
 	return true;
+}
+
+static void polyhedron_delete_element(tag_block *block, long element_index)
+{
 }
 
 static bool physics_model_convert_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
@@ -1270,7 +1279,7 @@ static void physics_model_postprocess_primitive_flags(long physics_model_definit
 }
 
 /* The material of an end of an edge is the best one of the first rigid body of its node. */
-static string_id physics_model_get_node_material_name(long node_index, long physics_model_definition_index)
+static string_id physics_model_get_node_material_name(long physics_model_definition_index, long node_index)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
 	string_id material_name = _string_id_empty_string;
@@ -1304,11 +1313,11 @@ static void physics_model_postprocess_node_constraint_edge_materials(long physic
 
 			if (constraint_bodies->node_index_a != NONE && edge->material_name_a == _string_id_empty_string)
 			{
-				edge->material_name_a = physics_model_get_node_material_name(constraint_bodies->node_index_a, physics_model_definition_index);
+				edge->material_name_a = physics_model_get_node_material_name(physics_model_definition_index, constraint_bodies->node_index_a);
 			}
 			if (edge->node_index_b != NONE && edge->material_name_b == _string_id_empty_string)
 			{
-				edge->material_name_b = physics_model_get_node_material_name(constraint_bodies->node_index_b, physics_model_definition_index);
+				edge->material_name_b = physics_model_get_node_material_name(physics_model_definition_index, constraint_bodies->node_index_b);
 			}
 
 			edge->runtime_material_type_a = c_global_material_type(edge->material_name_a);
@@ -1577,12 +1586,12 @@ static void physics_model_compute_mass_distribution(s_physics_model_definition *
 			}
 		}
 		break;
+	case HK_SHAPE_TRANSFORM:
+		physics_model_compute_mass_distribution(physics_model, static_cast<hkTransformShape const *>(shape)->getChildShape(), mass, center_of_mass, inertia_tensor, has_phantom);
+		break;
 	case HK_SHAPE_BV_TREE:
 	case HK_SHAPE_MOPP:
 		physics_model_compute_mass_distribution(physics_model, static_cast<hkBvTreeShape const *>(shape)->getShapeCollection(), mass, center_of_mass, inertia_tensor, has_phantom);
-		break;
-	case HK_SHAPE_TRANSFORM:
-		physics_model_compute_mass_distribution(physics_model, static_cast<hkTransformShape const *>(shape)->getChildShape(), mass, center_of_mass, inertia_tensor, has_phantom);
 		break;
 	default:
 		match_halt(THIS_FILE, 1508);

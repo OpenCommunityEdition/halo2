@@ -489,7 +489,8 @@ static e_async_completion async_read_position_callback(s_async_task *in_task)
 
 	if (set_file_pointer_result != INVALID_SET_FILE_POINTER)
 	{
-		BOOL read_file_success = ReadFile(read_task->file, offset_pointer(read_task->buffer, read_task->total_bytes_read), read_size, &bytes_read, NULL);
+		void *destination = offset_pointer(read_task->buffer, read_task->total_bytes_read);
+		BOOL read_file_success = ReadFile(read_task->file, destination, read_size, &bytes_read, NULL);
 
 		async_record_read(read_size);
 		report_io_error(read_file_success);

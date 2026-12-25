@@ -627,6 +627,7 @@
             "versions/02.09.27.09809/source/sound/sound_math.cpp": "blamlibWin32Tag_Debug/sound_math.obj",
             "versions/02.09.27.09809/source/sound/sound_playback_controller.cpp": "blamlibWin32Tag_Debug/sound_playback_controller.obj",
             "versions/02.09.27.09809/source/sound/sound_preferences.cpp": "blamlibWin32Tag_Debug/sound_preferences.obj",
+            "versions/02.09.27.09809/source/sound/sound_remote.cpp": "blamlibWin32Tag_Debug/sound_remote.obj",
             "versions/02.09.27.09809/source/sound/sound_scenery.cpp": "blamlibWin32Tag_Debug/sound_scenery.obj",
             "versions/02.09.27.09809/source/sound/sound_scenery_definitions.cpp": "blamlibWin32Tag_Debug/sound_scenery_definitions.obj",
             "versions/02.09.27.09809/source/sound/sound_voice_manager.cpp": "blamlibWin32Tag_Debug/sound_voice_manager.obj",

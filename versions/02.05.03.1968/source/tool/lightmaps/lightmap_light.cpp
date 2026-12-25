@@ -112,7 +112,7 @@ void c_point_light_lightmap_light::light_tint_color_along_vector(real_vector3d c
 						real_rgb_color color;
 						unsigned long pixel;
 
-						pixel = bitmap_2d_get_pixel(bitmap, set_real_point2d(&texcoord, (bitmap->width - 1) * u / bitmap->width, (bitmap->height - 1) * v / bitmap->height), 1.0f);
+						pixel = bitmap_2d_get_pixel(bitmap, set_real_point2d(&texcoord, ((real)(bitmap->width - 1)) * u / bitmap->width, ((real)(bitmap->height - 1)) * v / bitmap->height), 1.0f);
 						pixel32_to_real_rgb_color(pixel, &color);
 						tint_color->red *= color.red;
 						tint_color->green *= color.green;

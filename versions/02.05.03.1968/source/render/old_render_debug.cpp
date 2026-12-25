@@ -22,6 +22,7 @@
 #include "interface/interface.h"
 #include "main/main_render.h"
 #include "math/color_math.h"
+#include "memory/array.h"
 #include "objects/damage.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"

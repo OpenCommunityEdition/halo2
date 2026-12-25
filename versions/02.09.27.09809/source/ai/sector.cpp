@@ -501,8 +501,22 @@ bool translate_links_v3_v4(unsigned long version, tag_field const *old_fields, l
 		new_link->index = old_link->index;
 		new_link->index2 = old_link->index2;
 		new_link->hint_index = old_link->hint_index;
-		new_link->links[0] = old_link->links[0] < UNSIGNED_SHORT_MAX ? old_link->links[0] : UNSIGNED_SHORT_MAX;
-		new_link->links[1] = old_link->links[1] < UNSIGNED_SHORT_MAX ? old_link->links[1] : UNSIGNED_SHORT_MAX;
+		if (old_link->links[0] < UNSIGNED_SHORT_MAX)
+		{
+			new_link->links[0] = (word)old_link->links[0];
+		}
+		else
+		{
+			new_link->links[0] = UNSIGNED_SHORT_MAX;
+		}
+		if (old_link->links[1] < UNSIGNED_SHORT_MAX)
+		{
+			new_link->links[1] = (word)old_link->links[1];
+		}
+		else
+		{
+			new_link->links[1] = UNSIGNED_SHORT_MAX;
+		}
 		new_link->sectors[0] = old_link->sectors[0];
 		new_link->sectors[1] = old_link->sectors[1];
 
@@ -955,15 +969,18 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 
 			if (!hint->deleted)
 			{
-				while (hint->next_hint_index != NONE)
+				long next_hint_index = hint->next_hint_index;
+
+				while (next_hint_index != NONE)
 				{
-					hint_constructor *next_hint = hint_constructor_get(hint->next_hint_index);
+					hint_constructor *next_hint = hint_constructor_get(next_hint_index);
 
 					if (!next_hint->deleted)
 					{
 						break;
 					}
-					hint->next_hint_index = next_hint->next_hint_index;
+					next_hint_index = next_hint->next_hint_index;
+					hint->next_hint_index = next_hint_index;
 				}
 			}
 		}
@@ -985,8 +1002,8 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 				}
 				else
 				{
-					sector_indices[c] = NONE;
 					discarded_sector_count++;
+					sector_indices[c] = NONE;
 				}
 			}
 			else

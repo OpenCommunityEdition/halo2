@@ -175,7 +175,7 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 			real dx;
 			real dy;
 			real dz;
-			real distance_squared;
+			real squared_distance;
 
 			stack.pop();
 
@@ -207,16 +207,16 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 				}
 			}
 
+			squared_distance = distance_squared(&photon->position, find_photons_globals.point);
 			dx = photon->position.x - find_photons_globals.point->x;
 			dy = photon->position.y - find_photons_globals.point->y;
 			dz = photon->position.z - find_photons_globals.point->z;
-			distance_squared = dx * dx + dy * dy + dz * dz;
 
-			if (find_photons_globals.minimum_bounce_count <= photon->bounce_count && find_photons_globals.radius_squared > distance_squared)
+			if (find_photons_globals.minimum_bounce_count <= photon->bounce_count && find_photons_globals.radius_squared > squared_distance)
 			{
 				real distance_to_surface = dx * find_photons_globals.normal->i + dy * find_photons_globals.normal->j + dz * find_photons_globals.normal->k;
 
-				if (find_photons_globals.radius_squared > distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + distance_squared)
+				if (find_photons_globals.radius_squared > distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + squared_distance)
 				{
 					real_vector3d normal;
 
@@ -228,7 +228,7 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 							s_found_photon found_photon;
 
 							found_photon.photon = photon;
-							found_photon.distance_squared = distance_squared;
+							found_photon.distance_squared = squared_distance;
 							find_photons_globals.found_photons[*found_count] = found_photon;
 							(*found_count)++;
 						}
@@ -238,7 +238,7 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 							s_found_photon found_photon;
 
 							found_photon.photon = photon;
-							found_photon.distance_squared = distance_squared;
+							found_photon.distance_squared = squared_distance;
 
 							if (*found_count + 1 == find_photons_globals.maximum_count)
 							{
@@ -246,7 +246,7 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 								(*found_count)++;
 								std::make_heap(find_photons_globals.found_photons, find_photons_globals.found_photons + find_photons_globals.maximum_count, compare);
 							}
-							else if (distance_squared < find_photons_globals.found_photons[0].distance_squared)
+							else if (squared_distance < find_photons_globals.found_photons[0].distance_squared)
 							{
 								std::pop_heap(find_photons_globals.found_photons, find_photons_globals.found_photons + find_photons_globals.maximum_count, c_compare_photons_by_distance(find_photons_globals.point));
 								find_photons_globals.found_photons[find_photons_globals.maximum_count - 1] = found_photon;
@@ -412,6 +412,17 @@ static void balance_segment(s_photon **balanced_photons, s_photon **photons, lon
 	}
 }
 
+inline void enclose_photons(real_rectangle3d *bounds, s_photon **photons, long photon_count)
+{
+	long index = 0;
+
+	while (index < photon_count)
+	{
+		real_rectangle3d_enclose_point(bounds, &photons[index]->position);
+		index++;
+	}
+}
+
 void c_photon_map::balance()
 {
 	long photon_count = m_photons.size() - 1;
@@ -440,11 +451,7 @@ void c_photon_map::balance()
 		}
 
 		m_bounds = *global_null_rectangle3d;
-		index = 0;
-		while (index < photon_count)
-		{
-			real_rectangle3d_enclose_point(&m_bounds, &photons[++index]->position);
-		}
+		enclose_photons(&m_bounds, &photons[1], photon_count);
 
 		balance_segment(&balanced_photons[0], &photons[0], 1, 1, photon_count, &m_bounds);
 

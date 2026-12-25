@@ -100,6 +100,7 @@ static void object_placement_set_in_limbo(long object_index, bool in_limbo);
 static bool scenario_object_lookup_sort(s_scenario_object_lookup const *a, s_scenario_object_lookup const *b);
 static bool scenario_object_lookup_compare(s_scenario_object_lookup const &lookup, c_object_identifier const &object_identifier);
 static void object_placement_reconnect_to_map_internal(void);
+void havok_shapes_clear_mopp_object_index_array();
 #endif
 
 static s_scenario_object *find_scenario_object(e_object_type object_type, long scenario_datum_index);
@@ -173,6 +174,11 @@ void object_placement_initialize_for_new_structure_bsp(void)
 		object_placement_create_bsp_objects();
 	}
 	progress_done();
+
+#ifdef TAG_BUILD
+	havok_shapes_clear_mopp_object_index_array();
+	object_placement_reconnect_to_map_internal();
+#endif
 }
 
 void object_placement_dispose_from_old_structure_bsp(void)
@@ -670,7 +676,7 @@ void object_placement_create_bsp_objects(void)
 				{
 					s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, scenario_datum_index, scenario_datum_element_size);
 
-					if (scenario_object->header.name_index == NONE)
+					if (!scenario_object_managed_by_script(scenario_object))
 					{
 						bool object_is_persistent = scenario_object_has_persistent_state(scenario_object);
 						bool can_place_object = !object_is_persistent && scenario_object_can_be_placed_in_active_bsp(object_type, scenario_object, 0);
@@ -1029,18 +1035,20 @@ void object_placement_reindex_scenario_datums(e_object_type object_type, long *o
 	{
 		if (object->object.object_identifier.is_scenario_object())
 		{
+			short *scenario_datum_index = &object->object.scenario_datum_index;
+
 			match_assert(THIS_FILE, 466, object->object.scenario_datum_index!=NONE);
 
 			object_type_unplace(iterator.index);
-			object->object.scenario_datum_index = (short)index_map[object->object.scenario_datum_index];
+			*scenario_datum_index = (short)index_map[*scenario_datum_index];
 
-			if (object->object.scenario_datum_index != NONE)
+			if (*scenario_datum_index == NONE)
 			{
-				object_type_place(iterator.index, find_scenario_object(object_type, object->object.scenario_datum_index));
+				object_delete_immediately(iterator.index);
 			}
 			else
 			{
-				object_delete_immediately(iterator.index);
+				object_type_place(iterator.index, find_scenario_object(object_type, *scenario_datum_index));
 			}
 		}
 	}
@@ -1065,14 +1073,16 @@ void object_placement_reindex_object_names(long *old_to_new_index_map, long inde
 
 	while ((object = (object_datum *)object_iterator_next(&iterator)) != NULL)
 	{
-		if (object->object.name_index != NONE)
+		short *object_name_index = &object->object.name_index;
+
+		if (*object_name_index != NONE)
 		{
-			object->object.name_index = (short)index_map[object->object.name_index];
+			*object_name_index = (short)index_map[*object_name_index];
 		}
 
-		if (object->object.name_index != NONE && IN_RANGE(object->object.name_index, 0, name_count - 1))
+		if (*object_name_index != NONE && IN_RANGE(*object_name_index, 0, name_count - 1))
 		{
-			object_indices[object->object.name_index] = iterator.index;
+			object_indices[*object_name_index] = iterator.index;
 		}
 	}
 

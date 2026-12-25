@@ -526,7 +526,7 @@ bool object_damage_update(long object_index)
 				simulation_action_object_update(object_index, FLAG(_simulation_object_update_shield_vitality_bit));
 				awake = true;
 			}
-			else if (maximum_shield_vitality > object->object.shield_vitality)
+			else if (object->object.shield_vitality < maximum_shield_vitality)
 			{
 				if (object->object.shield_stun_ticks == 0)
 				{
@@ -614,7 +614,7 @@ bool object_damage_update(long object_index)
 				body_recharge_fraction = damage_info->body_recharge_fraction;
 			}
 
-			if (body_recharge_fraction > object->object.body_vitality && body_recharge_velocity > 0.0f)
+			if (object->object.body_vitality < body_recharge_fraction && body_recharge_velocity > 0.0f)
 			{
 				if (object->object.body_stun_ticks == 0)
 				{

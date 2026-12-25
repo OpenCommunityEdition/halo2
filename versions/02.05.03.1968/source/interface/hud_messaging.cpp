@@ -64,7 +64,7 @@ struct hud_message
 	char message_offset;
 };
 
-union hud_state_message_info
+union state_info
 {
 	icon_hud_element_definition const *icon;
 	struct
@@ -77,7 +77,7 @@ union hud_state_message_info
 struct hud_state_message
 {
 	wchar_t message_buffer[HUD_CUSTOM_MESSAGE_LENGTH + 1];
-	hud_state_message_info info[MAX_STATE_TEXT_PANELS];
+	state_info info[MAX_STATE_TEXT_PANELS];
 	hud_state_message_definition *state_message;
 	bool valid;
 	byte is_text_flags;

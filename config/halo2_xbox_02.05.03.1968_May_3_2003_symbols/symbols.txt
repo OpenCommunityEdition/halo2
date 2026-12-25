@@ -2023,3 +2023,11 @@ _unit_control_v4_map = 0x0081DF58 recorded_animation_initialize.obj size:0x18
 # recorded_animations.obj
 _playback_codec = 0x007FC258 recorded_animations.obj size:0x10
 _animation_threads_debug = 0x00F84A68 recorded_animations.obj size:0x4
+# behavior_alert.obj
+_k_behavior_return_continue = 0x0081D654 behavior_alert.obj size:0x4
+?alert_condition_flags@@3JA = 0x0081D660 behavior_alert.obj size:0x4
+
+# behavior_avoid.obj
+_k_behavior_return_none = 0x0081D6A0 behavior_avoid.obj size:0x4
+_k_behavior_return_continue = 0x0081D6A4 behavior_avoid.obj size:0x4
+?avoid_condition_flags@@3JA = 0x0081D6A8 behavior_avoid.obj size:0x4

@@ -9,7 +9,7 @@
 #include "cseries/cseries_errors.h"
 #include "models/model_animation_definitions.h"
 #include "tag_files/string_ids.h"
-#include "tag_files/tag_files.h"
+#include "cache/cache_files.h"
 
 /* ---------- forward declarations */
 

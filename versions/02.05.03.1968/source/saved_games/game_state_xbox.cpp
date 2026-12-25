@@ -94,13 +94,13 @@ void game_state_create_or_open_file(void)
 	match_assert(THIS_FILE, 103, !xbox_game_state_globals.file_open);
 
 	async_create_file(GAME_STATE_TEMPORARY_STORAGE_FILENAME, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), _open_disposition_open_always, 0,
-		_async_category_none, _async_priority_blocking_generic, &xbox_game_state_globals.file, &done);
+		_async_category_none, _async_priority_generic_blocking, &xbox_game_state_globals.file, &done);
 	async_yield_until_done(&done, false);
 
 	success = file_handle_is_valid(xbox_game_state_globals.file);
 	if (success)
 	{
-		async_set_file_size(xbox_game_state_globals.file, k_game_state_storage_file_size, _async_category_none, _async_priority_blocking_generic, &success, &done);
+		async_set_file_size(xbox_game_state_globals.file, k_game_state_storage_file_size, _async_category_none, _async_priority_generic_blocking, &success, &done);
 		async_yield_until_done(&done, false);
 	}
 
@@ -120,7 +120,7 @@ void game_state_close_file(void)
 
 	match_assert(THIS_FILE, 140, xbox_game_state_globals.file_open);
 
-	async_close_file(xbox_game_state_globals.file, _async_category_none, _async_priority_blocking_generic, &done);
+	async_close_file(xbox_game_state_globals.file, _async_category_none, _async_priority_generic_blocking, &done);
 	async_yield_until_done(&done, false);
 	xbox_game_state_globals.file_open = false;
 }

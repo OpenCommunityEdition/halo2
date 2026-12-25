@@ -315,41 +315,41 @@ bool c_scenery_object_proxy::is_culled(s_nu_grid_hit const *hit)
 
 void c_world_proxy::compute_indirect_illumination_entries()
 {
-	long scenery_object_count;
-	long instance_count;
 	char description[100];
 
 	m_structure_proxy->get_intermediate_geometry()->compute_indirect_illumination_entries(NULL, &m_structure_proxy->m_indirect_illumination_entries, global_identity4x3, "structure", false);
 
-	scenery_object_count = m_scenery_objects.size();
-	for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
 	{
-		c_scenery_object_proxy *scenery_object;
-
-		sprintf(description, "object %d of %d", scenery_object_index, scenery_object_count);
-		scenery_object = m_scenery_objects[scenery_object_index];
-		if (scenery_object)
+		long scenery_object_count = m_scenery_objects.size();
+		for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
 		{
-			bool culled = lightmap_cluster_is_culled(scenery_object->m_cluster_index);
+			c_scenery_object_proxy *scenery_object;
 
-			scenery_object->m_intermediate_geometry->compute_indirect_illumination_entries(scenery_object, &scenery_object->m_indirect_illumination_entries, global_identity4x3, description, culled);
+			sprintf(description, "object %d of %d", scenery_object_index, scenery_object_count);
+			scenery_object = m_scenery_objects[scenery_object_index];
+			if (scenery_object)
+			{
+				scenery_object->m_intermediate_geometry->compute_indirect_illumination_entries(scenery_object, &scenery_object->m_indirect_illumination_entries, global_identity4x3, description, lightmap_cluster_is_culled(scenery_object->m_cluster_index));
+			}
 		}
 	}
 
-	instance_count = m_instanced_geometries.size();
-	for (long instance_index = 0; instance_index < instance_count; instance_index++)
 	{
-		c_instanced_geometry_proxy *instance;
-
-		sprintf(description, "poop %d of %d", instance_index, instance_count);
-		instance = m_instanced_geometries[instance_index];
-		if (instance && instance->m_lightmap)
+		long instance_count = m_instanced_geometries.size();
+		for (long instance_index = 0; instance_index < instance_count; instance_index++)
 		{
-			s_instanced_geometry_definition *definition = m_instanced_geometry_definitions[instance->m_definition_index];
+			c_instanced_geometry_proxy *instance;
 
-			if (definition)
+			sprintf(description, "poop %d of %d", instance_index, instance_count);
+			instance = m_instanced_geometries[instance_index];
+			if (instance && instance->m_lightmap)
 			{
-				definition->m_parameterized_geometry->m_intermediate_geometry->compute_indirect_illumination_entries(instance, &instance->m_indirect_illumination_entries, &instance->m_transform, description, instance->m_culled);
+				s_instanced_geometry_definition *definition = m_instanced_geometry_definitions[instance->m_definition_index];
+
+				if (definition)
+				{
+					definition->m_parameterized_geometry->m_intermediate_geometry->compute_indirect_illumination_entries(instance, &instance->m_indirect_illumination_entries, &instance->m_transform, description, instance->m_culled);
+				}
 			}
 		}
 	}

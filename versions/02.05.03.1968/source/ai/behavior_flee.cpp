@@ -47,33 +47,33 @@ short behavior_flee_get_desire(long actor_index)
 	if (!actor->meta.swarm)
 	{
 		character_general_properties *general_properties = character_definition_general_properties_get(actor->meta.character_definition_index);
-		short panic_threshold;
+		short minimum_panic_level;
 
 		switch (general_properties->type)
 		{
 		case _actor_elite:
-			panic_threshold = _actor_panic_grenade_attached_to_us;
+			minimum_panic_level = _actor_panic_grenade_attached_to_us;
 			break;
 		case _actor_jackal:
-			panic_threshold = _actor_panic_damage;
+			minimum_panic_level = _actor_panic_damage;
 			break;
 		case _actor_grunt:
-			panic_threshold = _actor_panic_damage;
+			minimum_panic_level = _actor_panic_damage;
 			break;
 		case _actor_engineer:
-			panic_threshold = _actor_panic_damage;
+			minimum_panic_level = _actor_panic_damage;
 			break;
 		case _actor_marine:
-			panic_threshold = _actor_panic_damage;
+			minimum_panic_level = _actor_panic_damage;
 			break;
 		case _actor_crew:
-			panic_threshold = _actor_panic_damage;
+			minimum_panic_level = _actor_panic_damage;
 			break;
 		default:
 			return _desire_none;
 		}
 
-		if (actor->stimuli.panic_type >= panic_threshold &&
+		if (actor->stimuli.panic_type >= minimum_panic_level &&
 			(actor->emotions.last_flee_failed_time == NONE || actor->emotions.last_flee_failed_time + 7 < game_time_get()))
 		{
 			desire = _desire_important;
@@ -103,34 +103,34 @@ bool behavior_flee_activate(long actor_index, behavior_state *state)
 	state_data->flee_firing_position_index = FP_REF_NONE;
 	if (!state_data->initialized)
 	{
-		short force_panic_threshold;
+		short force_panic_level;
 
 		switch (general_properties->type)
 		{
 		case _actor_elite:
-			force_panic_threshold = _actor_panic_melee_attached_to_us;
+			force_panic_level = _actor_panic_melee_attached_to_us;
 			break;
 		case _actor_jackal:
-			force_panic_threshold = _actor_panic_no_cover_available;
+			force_panic_level = _actor_panic_no_cover_available;
 			break;
 		case _actor_grunt:
-			force_panic_threshold = _actor_panic_surprise;
+			force_panic_level = _actor_panic_surprise;
 			break;
 		case _actor_engineer:
-			force_panic_threshold = _actor_panic_grenade_attached_to_us;
+			force_panic_level = _actor_panic_grenade_attached_to_us;
 			break;
 		case _actor_marine:
-			force_panic_threshold = _actor_panic_never;
+			force_panic_level = _actor_panic_never;
 			break;
 		case _actor_crew:
-			force_panic_threshold = _actor_panic_grenade_attached_to_us;
+			force_panic_level = _actor_panic_grenade_attached_to_us;
 			break;
 		default:
 			match_vassert(THIS_FILE, 146, false, "FALSE");
 		}
 
 		state_data->panic_type = actor->stimuli.panic_type;
-		state_data->forced_flee_ticks = actor->stimuli.panic_type >= force_panic_threshold ? FLEE_FORCED_TICKS : 0;
+		state_data->forced_flee_ticks = actor->stimuli.panic_type >= force_panic_level ? FLEE_FORCED_TICKS : 0;
 		state_data->flee_prop_index = NONE;
 		if (actor->stimuli.panic_type > _actor_panic_none && actor->stimuli.panic_prop_index != NONE)
 		{
@@ -649,7 +649,7 @@ static void action_flee_find_flee_position(long actor_index, bool currently_flee
 		prop_ref_datum *target_pref = prop_ref_get(flee_state_data->flee_prop_index);
 		prop_state *target_state = prop_state_get(target_pref);
 		path_input input;
-		::path_state approach_path_state;
+		::path_state state;
 		bool dummy_straight_line;
 
 		if (prop_acknowledged(target_pref))
@@ -664,17 +664,17 @@ static void action_flee_find_flee_position(long actor_index, bool currently_flee
 			(target_state->vehicle_index == NONE) ? target_pref->object_index : target_state->vehicle_index);
 		path_input_set_start(&input, &target_state->pathfinding_point, target_state->pathfinding_sector_index);
 		path_input_set_target_object(&input, actor->meta.unit_index);
-		path_state_new(&input, &approach_path_state, NULL);
+		path_state_new(&input, &state, NULL);
 		path_state_destination(
-			&approach_path_state,
+			&state,
 			&new_firing_position.definition->position,
 			new_firing_position.definition->sector_index,
 			0.0f);
 
-		if (path_state_find(&approach_path_state))
+		if (path_state_find(&state))
 		{
 			flee_state_data->has_approach_point = path_state_approach_point(
-				&approach_path_state,
+				&state,
 				&new_firing_position.definition->position,
 				new_firing_position.definition->sector_index,
 				&dummy_straight_line,

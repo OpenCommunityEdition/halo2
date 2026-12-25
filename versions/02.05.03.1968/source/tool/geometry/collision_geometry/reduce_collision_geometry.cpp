@@ -148,6 +148,8 @@ long collision_geometry::surface_get_cluster_index(long surface_index) const
 	long cluster_index = NONE;
 	connected_triangle_designators const *surface_designators = surface_to_connected_triangle_designators.get_element(surface_index);
 
+	match_assert(THIS_FILE, 213, sizeof(surface_designators->triangle_designators.element(0)) == sizeof(long));
+
 	if (surface_designators->triangle_designators.count > 0)
 	{
 		long connected_triangle_index = LARGE_BSP3D_DESIGNATOR_INDEX(surface_designators->triangle_designators.element(0));

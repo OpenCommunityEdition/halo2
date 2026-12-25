@@ -670,10 +670,10 @@ public:
 	real_rectangle3d world_bounds;
 
 	/* bit vectors, empty as long as nothing is discarded */
-	array_template<long> discarded_point_flags;
-	array_template<long> discarded_vertex_flags;
-	array_template<long> discarded_edge_flags;
-	array_template<long> discarded_triangle_flags;
+	array_template<unsigned long> discarded_point_flags;
+	array_template<unsigned long> discarded_vertex_flags;
+	array_template<unsigned long> discarded_edge_flags;
+	array_template<unsigned long> discarded_triangle_flags;
 
 	array_template<parsed_intermediate_material> parsed_intermediate_materials;
 	bool shader_collections_loaded;

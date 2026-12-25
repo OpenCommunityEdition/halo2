@@ -6,7 +6,6 @@
 #include "ai/ai.h"
 #include "ai/ai_debug.h"
 #include "ai/ai_orders.h"
-#include "ai/ai_scenario_definitions.h"
 #include "ai/ai_script.h"
 #include "ai/character_definitions.h"
 #include "ai/clump.h"
@@ -104,6 +103,11 @@ void debug_print_orders(char *name, long old_order_index, long new_order_index);
 /* ---------- globals */
 
 #ifdef TAG_BUILD
+extern enum_definition global_ai_grenade_type_enum;
+extern tag_block_definition ai_animation_reference_block;
+extern tag_block_definition character_palette_block;
+extern tag_block_definition orders_block;
+extern tag_block_definition zone_block;
 #endif
 
 unsigned long style_all[BIT_VECTOR_SIZE_IN_LONGS(k_behavior_names_count)];

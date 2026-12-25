@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/actor_definitions.h"
 #include "ai/actors.h"
 #include "ai/character_definitions.h"
 #include "ai/styles.h"
@@ -18,6 +17,8 @@
 #ifdef TAG_BUILD
 
 /* ---------- prototypes */
+
+extern enum_definition actor_type_enum;
 
 static char *format_attitude_properties_block(long tag_index, tag_block *block, long element_index, char *string);
 static bool character_vitality_properties_postprocess(long tag_index, character_vitality_properties *properties, bool for_editing);

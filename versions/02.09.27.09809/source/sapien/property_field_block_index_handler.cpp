@@ -82,12 +82,12 @@ struct s_block_element_name_less
 
 	bool operator()(long first_index, long second_index) const
 	{
-		return _stricmp(names->at(first_index), names->at(second_index)) < 0;
+		return names->at(first_index).CompareNoCase(names->at(second_index)) < 0;
 	}
 
 	bool operator()(long index, CString const &text) const
 	{
-		return _stricmp(names->at(index), text) < 0;
+		return names->at(index).CompareNoCase(text) < 0;
 	}
 
 	std::vector<CString> const *names;

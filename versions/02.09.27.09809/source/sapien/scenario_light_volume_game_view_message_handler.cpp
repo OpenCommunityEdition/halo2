@@ -82,7 +82,7 @@ public:
 		}
 		case _field_editing_message_item_added:
 		{
-			long light_index = message.index;
+			long light_index = message.focus_index;
 
 			remote_add_light(light_index);
 			remote_modify_light(light_index + 1, light_index, true);

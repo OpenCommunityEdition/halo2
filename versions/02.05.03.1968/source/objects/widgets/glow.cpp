@@ -699,7 +699,7 @@ static void glow_normal_particle_update_position(long object_index, glow_datum *
 
 static void glow_particles_initialize(glow_datum *glow)
 {
-	glow_definition *definition = glow_definition_get(glow->definition_index);
+	glow_definition const *definition = glow_definition_get(glow->definition_index);
 	short particle_index;
 	bool positive_direction = true;
 	glow_particle *particle;

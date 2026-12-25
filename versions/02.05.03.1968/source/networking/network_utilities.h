@@ -51,15 +51,12 @@ struct s_player_appearance;
 /* ---------- prototypes */
 
 void network_set_machine_name_ascii(char const *name);
-bool network_get_machine_name(wchar_t *name, long name_length);
+void network_set_machine_name(wchar_t const *name);
+void network_get_machine_name(wchar_t *name, long name_length);
+bool network_get_random_player_name(wchar_t *name, long name_length);
 
 /* ---------- globals */
 
 extern bool g_bandwidth_profiler;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-bool network_get_random_player_name(unsigned short *name, long name_length);
-void network_set_machine_name(unsigned short const *name);
 
 #endif // __NETWORK_UTILITIES_H__

@@ -139,10 +139,10 @@ private:
 	c_network_out_of_band_consumer *m_out_of_band_consumer;
 	long m_channel_count;
 	s_link_channel m_channels[k_network_link_maximum_channels];
-	c_network_time_statistics m_packets_transmitted;
-	c_network_time_statistics m_packets_received;
-	c_network_time_statistics m_upstream_bandwidth;
-	c_network_time_statistics m_downstream_bandwidth;
+	c_network_statistics m_packets_transmitted;
+	c_network_statistics m_packets_received;
+	c_network_statistics m_upstream_bandwidth;
+	c_network_statistics m_downstream_bandwidth;
 	s_network_simulation_parameters m_simulation_parameters;
 	s_network_simulation_state m_simulation_state;
 	c_network_simulation_queue m_incoming_queue;

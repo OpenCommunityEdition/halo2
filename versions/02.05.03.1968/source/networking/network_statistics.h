@@ -8,21 +8,12 @@
 
 /* ---------- types */
 
-class c_network_time_statistics
+class c_network_statistics
 {
 public:
-	c_network_time_statistics(void)
-	{
-		m_period_duration_msec = 0;
-		m_interval_duration_msec = 0;
-		m_period_inverse_seconds = 0.0f;
-	}
+	c_network_statistics(long period_duration_msec);
+	~c_network_statistics(void);
 
-	~c_network_time_statistics(void)
-	{
-	}
-
-	void initialize(long period_duration_msec);
 	void reset(void);
 	void add_event(long value);
 	unsigned __int64 total_events(void) const;
@@ -53,39 +44,20 @@ private:
 	s_statistics_interval m_stored_total;
 };
 
-class c_network_window_statistics
+/* ---------- inline code */
+
+inline c_network_statistics::c_network_statistics(long period_duration_msec)
 {
-public:
-	c_network_window_statistics(void)
-	{
-		m_window_size = 0;
-	}
+	match_assert("..\\..\\source\\networking\\network_statistics.h", 67, period_duration_msec>0);
 
-	~c_network_window_statistics(void)
-	{
-	}
+	m_period_duration_msec = period_duration_msec;
+	m_interval_duration_msec = m_period_duration_msec / k_network_statistics_interval_count;
+	m_period_inverse_seconds = 1000.0f / (real)m_period_duration_msec;
+	reset();
+}
 
-	void initialize(long window_size);
-	void reset(void);
-	void add_event(long value);
-	long window_size(void) const;
-	long window_aperture_msec(void) const;
-	real average_values_in_window(void);
-
-private:
-	static long const k_network_statistics_maximum_window_size = 32;
-
-	struct s_statistics_window_entry
-	{
-		unsigned long timestamp;
-		long value;
-	};
-
-	long m_window_size;
-	long m_window_next_entry;
-	s_statistics_window_entry m_window_entries[k_network_statistics_maximum_window_size];
-	long m_window_total_values;
-	long m_window_aperture_msec;
-};
+inline c_network_statistics::~c_network_statistics(void)
+{
+}
 
 #endif // __NETWORK_STATISTICS_H__

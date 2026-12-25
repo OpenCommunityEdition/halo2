@@ -60,8 +60,8 @@ public:
 	long m_total_latency_min_msec;
 	long m_total_latency_max_msec;
 	long m_total_latency_sum_msec;
-	c_network_time_statistics m_bandwidth_incoming_stats;
-	c_network_time_statistics m_bandwidth_outgoing_stats;
+	c_network_statistics m_bandwidth_incoming_stats;
+	c_network_statistics m_bandwidth_outgoing_stats;
 	real m_current_bandwidth_incoming_kbps;
 	real m_current_bandwidth_outgoing_kbps;
 	long m_current_bandwidth_incoming_buffer_bytes;

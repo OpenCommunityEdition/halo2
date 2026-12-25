@@ -203,12 +203,12 @@ private:
 		unsigned long last_inactive_timestamp;
 		unsigned long undesired_connection_timestamp;
 		unsigned long undesired_connection_empty_timestamp;
-		c_network_time_statistics received_bytes_statistics;
-		c_network_window_statistics packet_round_trip_statistics;
-		c_network_time_statistics transmitted_bytes_statistics;
-		c_network_time_statistics acknowledged_bytes_statistics;
-		c_network_window_statistics packet_loss_statistics;
-		c_network_window_statistics packet_warning_statistics;
+		c_network_statistics received_bytes_statistics;
+		c_network_statistics packet_round_trip_statistics;
+		c_network_statistics transmitted_bytes_statistics;
+		c_network_statistics acknowledged_bytes_statistics;
+		c_network_statistics packet_loss_statistics;
+		c_network_statistics packet_warning_statistics;
 		unsigned long last_packet_slot_timestamp;
 		__int64 last_packet_slot_absolute_time;
 		long target_bandwidth_bps;
@@ -471,7 +471,7 @@ private:
 	long m_bandwidth_known_good_kbps;
 	long m_bandwidth_known_bad_kbps;
 	long m_bandwidth_target_kbps;
-	c_network_time_statistics m_bandwidth_statistics;
+	c_network_statistics m_bandwidth_statistics;
 	unsigned long m_bandwidth_adjust_timestamp;
 	unsigned long m_bandwidth_flood_backoff_timestamp;
 	long m_bandwidth_clear_check_count;

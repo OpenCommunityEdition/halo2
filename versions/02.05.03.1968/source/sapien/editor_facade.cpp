@@ -815,7 +815,6 @@ private:
 	{
 		unsigned long keys = modifier_keys & ~FLAG(_editor_modifier_key_alt_bit);
 
-
 		if (!multi_selection_in_progress)
 		{
 			if (keys)

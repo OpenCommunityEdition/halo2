@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "animations/animation_id.h"
 #include "math/real_math.h"
 #include "memory/static_arrays.h"
 #include "objects/object_scenario_definitions.h"
@@ -16,8 +15,7 @@
 
 enum
 {
-	MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS = 8,
-	k_vehicle_acceleration_axis_count = 3
+	MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS = 8
 };
 
 enum e_vehicle_flags
@@ -27,6 +25,7 @@ enum e_vehicle_flags
 	_vehicle_control_crouch_bit,
 	_vehicle_control_jump_bit,
 	_vehicle_upending_bit,
+	_vehicle_control_turning_around_bit,             /* a tank whose throttle points backward */
 	k_vehicle_flags_count
 };
 
@@ -41,31 +40,12 @@ enum
 	NUMBER_OF_VEHICLE_UPENDING_TYPES
 };
 
-enum e_vehicle_trick_type
-{
-	_vehicle_trick_type_none = 0,
-	_vehicle_trick_type_left_barrel_roll,
-	_vehicle_trick_type_right_barrel_roll,
-	_vehicle_trick_type_back_loop,
-	k_vehicle_trick_type_count
-};
-
-/* _vehicle_datum.damage_flags */
-enum
-{
-	_vehicle_light_damage_left_turn_bit = 0,
-	_vehicle_major_damage_left_turn_bit,
-	_vehicle_light_damage_right_turn_bit,
-	_vehicle_major_damage_right_turn_bit,
-	_vehicle_light_damage_engine_bit,
-	_vehicle_major_damage_engine_bit
-};
-
 /* ---------- forward declarations */
 
 enum string_id;
 struct object_placement_data;
 struct real_orientation;
+struct status_line;
 union real_point3d;
 union real_rectangle3d;
 union real_vector3d;
@@ -89,58 +69,22 @@ struct _vehicle_datum
 	unsigned char upending_type;
 	unsigned char upending_ticks;
 	unsigned char on_ground_ticks;
-	unsigned char trick_type;                        /* e_vehicle_trick_type */
-	unsigned char trick_ticks;
-	word damage_flags;
 	real speed;
 	real slide;
 	real turn;
 	real wheel;
-	real rear_wheel;
 	real left_tread;
 	real right_tread;
 	real hover;
 	real thrust;
-	real engine_angular_velocity;
-	real torque_from_wheels;
-	real cruising_to_loaded_transition;
-	unsigned char braking_ticks;
-	unsigned char clutch_in_ticks;
-	unsigned char ticks_in_gear;
-	unsigned char ticks_above_shift_threshold;
-	unsigned char ticks_below_shift_threshold;
-	byte unknown375[2];
-	char gear;                                       /* e_vehicle_gear */
-	char desired_gear;
-	short slipping_wheels_bit_vector;
-	unsigned char suspension_last_measurement[MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS];
 	unsigned char suspension[MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS];
+	real_point3d hover_position;
+	real_vector3d collision_force;
+	real_vector3d collision_torque;
+	unsigned long stuck_mass_point_flags;
 	long squad_index;
 	long next_vehicle_index;
-	long starting_location_name;
 	long bipeds_killed;
-	unsigned long disallowed_seats;
-	unsigned long reserved_seats;
-	long last_pathfinding_attempt_time;
-	long pathfinding_surface_index;
-	long pathfinding_sector_index;
-	long pathfinding_instanced_geometry_index;
-	long pathfinding_object_index;
-	unsigned long pathfinding_bsp_reference;
-	real_point3d pathfinding_point;
-	real hack_speed;
-	real hack_throttle;
-	real_point3d hack_last_position;
-	real_vector3d hack_translation;
-	real mean_antigrav_fraction;
-	long last_known_animation_graph_index;
-	c_animation_id steering_animation_id;
-	c_animation_id roll_animation_id;
-	c_animation_id throttle_animation_id;
-	c_animation_id velocity_animation_id;
-	c_animation_id wheel_animation_id;
-	c_animation_id rear_wheel_animation_id;
-	c_animation_id acceleration_animation_id[k_vehicle_acceleration_axis_count];
 };
 
 struct vehicle_datum
@@ -165,40 +109,32 @@ void vehicles_dispose(void);
 void vehicle_place(long vehicle_index, s_scenario_vehicle *scenario_vehicle);
 void vehicle_reset(long vehicle_index);
 bool vehicle_new(long vehicle_index);
+void vehicle_delete(long vehicle_index);
 void vehicle_update_control_classic(long vehicle_index, real *steering_reference);
+void vehicle_update_control_direct_turn(long vehicle_index);
 void vehicle_update_control_tank(long vehicle_index);
 void vehicle_update_control(long vehicle_index, real *steering);
+void vehicle_update_flipping(long vehicle_index);
 bool vehicle_update(long vehicle_index);
+void vehicle_preprocess_node_orientations(long vehicle_index, real_orientation *node_orientations);
 bool vehicle_causes_collision_damage(long vehicle_index);
 bool vehicle_build_update(long vehicle_index, void *buffer, short *offset, short size);
 bool vehicle_parse_update(long vehicle_index, void *buffer, short *offset, short size);
+void vehicle_accelerate(long vehicle_index, real_vector3d const *acceleration);
+void vehicle_hover(long vehicle_index, bool hover_flag);
 void vehicle_render_debug(long vehicle_index);
+long vehicle_find_pathfinding_surface_index(long vehicle_index, real_point3d *pathfinding_point);
 bool vehicle_is_flipped(long vehicle_index);
+void vehicle_export_function_values(long vehicle_index);
 bool vehicle_moving_near_any_player(void);
 bool vehicle_stuck(long vehicle_index, real_vector3d *approximate_direction);
 long vehicle_count_bipeds_killed(long vehicle_index);
-void vehicle_hover(long vehicle_index, bool hover_flag);
-void vehicle_preprocess_node_orientations(long vehicle_index, real_orientation *node_orientations);
 
 /* ---------- globals */
 
+extern bool debug_objects_vehicle_powered_mass_points;
 extern bool vehicle_status_display;
-extern real k_TUNING_HACK_cruising_throttle;
-extern real k_TUNING_HACK_finger_off_stick_deceleration_factor;
-extern real k_TUNING_HACK_full_gravity_speed;
-extern real k_TUNING_HACK_loop_trick_duration;
-extern real k_TUNING_HACK_maximum_trick_frequency;
-extern real k_TUNING_HACK_roll_trick_duration;
-extern real k_TUNING_HACK_strafe_boost_scale_factor;
-extern real k_TUNING_HACK_zero_gravity_speed;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void vehicle_delete(long vehicle_index);
-void vehicle_update_control_direct_turn(long);
-void vehicle_update_flipping(long vehicle_index);
-void vehicle_accelerate(long vehicle_index, real_vector3d const *acceleration);
-long vehicle_find_pathfinding_surface_index(long vehicle_index, real_point3d *pathfinding_point);
-void vehicle_export_function_values(long vehicle_index);
+extern status_line vehicle_status_meters[];
+extern real non_linear_turning;
 
 #endif // __VEHICLES_H__

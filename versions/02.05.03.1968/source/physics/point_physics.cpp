@@ -215,7 +215,7 @@ unsigned long point_physics_update(
 
 					if (collision_global_material_index)
 					{
-						*collision_global_material_index = collision.global_material_type;
+						*collision_global_material_index = collision.global_material_index;
 					}
 
 					component_vectors_from_normal3d(translational_velocity, &collision.plane.n, &velocity_parallel, &velocity_perpendicular);

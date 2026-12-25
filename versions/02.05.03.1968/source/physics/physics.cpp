@@ -58,8 +58,6 @@ real global_physics_collision_depth = 0.2f;
 real_plane3d depths_of_hell = { { 0.0f, 0.0f, 1.0f }, -256.0f };
 bool debug_physics_disable_penetration_freeze;
 
-static s_global_material_index const k_global_material_index_none = { NONE };
-
 /* ---------- public code */
 
 void physics_set_gravity_absolute(real gravity)

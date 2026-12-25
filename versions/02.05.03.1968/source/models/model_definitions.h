@@ -178,7 +178,6 @@ struct s_model_definition
 	tag_block materials;
 	tag_block damage_info;                        /* s_model_damage_info */
 	tag_block old_damage_info;                    /* damage_resistance */
-	tag_block targets;
 	tag_block runtime_regions;
 	tag_block runtime_nodes;
 	unsigned long runtime_node_list_checksum;

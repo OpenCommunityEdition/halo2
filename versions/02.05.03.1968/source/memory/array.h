@@ -63,6 +63,14 @@ struct array_template : public dynamic_array
 		dynamic_array_delete(this);
 	}
 
+	array_template<t_type> &operator=(array_template<t_type> const &source)
+	{
+		resize_fill(source.count, 0);
+		csmemcpy(elements, source.elements, source.element_size * source.count);
+
+		return *this;
+	}
+
 	bool is_valid_index(long index) const
 	{
 		return VALID_INDEX(index, count);

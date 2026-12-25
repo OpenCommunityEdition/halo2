@@ -11,10 +11,10 @@
 
 /* ---------- code */
 
-bsp_chopper::bsp_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real clip_epsilon, bool exact_clip)
+bsp_chopper::bsp_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real clip_epsilon, bool snap_to_plane)
 {
 	epsilon = clip_epsilon;
-	this->exact_clip = exact_clip;
+	this->snap_to_plane = snap_to_plane;
 	current_depth = 0;
 
 	match_assert_valid_real(THIS_FILE, 31, epsilon);
@@ -37,8 +37,8 @@ real_plane3d const &bsp_chopper::get_plane(long plane_index) const
 	return planes[plane_index];
 }
 
-bsp_line_chopper::bsp_line_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool exact_clip)
-	: bsp_chopper(node_count, nodes, plane_count, planes, epsilon, exact_clip)
+bsp_line_chopper::bsp_line_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane)
+	: bsp_chopper(node_count, nodes, plane_count, planes, epsilon, snap_to_plane)
 {
 }
 
@@ -71,7 +71,7 @@ void bsp_line_chopper::chop_recursive(long child_index, real t0, real t1)
 		if (below && above)
 		{
 			bool upward = slope > 0.0f;
-			real offset = exact_clip ? 0.0f : (upward ? -epsilon : epsilon);
+			real offset = snap_to_plane ? 0.0f : (upward ? -epsilon : epsilon);
 			real first_t1 = slope != 0.0f ? -((distance - offset) / slope) : t1;
 			real second_t0 = slope != 0.0f ? -((offset + distance) / slope) : t0;
 
@@ -96,8 +96,8 @@ void bsp_line_chopper::chop_recursive(long child_index, real t0, real t1)
 	}
 }
 
-bsp_polygon_chopper::bsp_polygon_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool exact_clip, bool scale_epsilon)
-	: bsp_chopper(node_count, nodes, plane_count, planes, epsilon, exact_clip)
+bsp_polygon_chopper::bsp_polygon_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane, bool scale_epsilon)
+	: bsp_chopper(node_count, nodes, plane_count, planes, epsilon, snap_to_plane)
 {
 	this->scale_epsilon = scale_epsilon;
 }
@@ -153,8 +153,8 @@ bool bsp_polygon_chopper::chop_polygon(long plane_index, real_polygon3d const &p
 			plane_epsilon = epsilon;
 		}
 
-		polygon.clip(plane, false, plane_epsilon, exact_clip, below_polygon);
-		polygon.clip(plane, true, plane_epsilon, exact_clip, above_polygon);
+		polygon.clip(plane, false, plane_epsilon, snap_to_plane, below_polygon);
+		polygon.clip(plane, true, plane_epsilon, snap_to_plane, above_polygon);
 	}
 
 	return polygon_on_plane;
@@ -204,8 +204,8 @@ void bsp_polygon_chopper::chop_recursive(long child_index, real_polygon3d const 
 	}
 }
 
-bsp_connection_builder::bsp_connection_builder(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool exact_clip, bool scale_epsilon)
-	: bsp_polygon_chopper(node_count, nodes, plane_count, planes, epsilon, exact_clip, scale_epsilon)
+bsp_connection_builder::bsp_connection_builder(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane, bool scale_epsilon)
+	: bsp_polygon_chopper(node_count, nodes, plane_count, planes, epsilon, snap_to_plane, scale_epsilon)
 {
 }
 

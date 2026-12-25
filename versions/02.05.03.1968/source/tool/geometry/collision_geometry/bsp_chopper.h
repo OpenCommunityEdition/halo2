@@ -19,7 +19,7 @@ struct real_polygon3d;
 class bsp_chopper
 {
 protected:
-	bsp_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool exact_clip);
+	bsp_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane);
 	virtual ~bsp_chopper()
 	{
 	}
@@ -59,7 +59,7 @@ protected:
 	long plane_count;
 	real_plane3d const *planes;
 	real epsilon;
-	bool exact_clip; // the epsilon only decides on which side something lies, the cut is on the plane
+	bool snap_to_plane; // the epsilon only decides on which side something lies, the cut is on the plane
 	long current_depth;
 	long node_stack[MAXIMUM_BSP3D_DEPTH];
 };
@@ -67,7 +67,7 @@ protected:
 class bsp_line_chopper : public bsp_chopper
 {
 public:
-	bsp_line_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool exact_clip);
+	bsp_line_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane);
 
 	void chop(real_point3d const *point, real_vector3d const *vector);
 
@@ -86,7 +86,7 @@ private:
 class bsp_polygon_chopper : public bsp_chopper
 {
 public:
-	bsp_polygon_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool exact_clip, bool scale_epsilon);
+	bsp_polygon_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane, bool scale_epsilon);
 
 	void chop(real_polygon3d const &polygon, long polygon_plane_designator);
 
@@ -109,7 +109,7 @@ private:
 class bsp_connection_builder : public bsp_polygon_chopper
 {
 public:
-	bsp_connection_builder(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool exact_clip, bool scale_epsilon);
+	bsp_connection_builder(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane, bool scale_epsilon);
 
 	void build_connections(real_polygon3d const &polygon, long polygon_plane_designator);
 

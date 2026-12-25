@@ -335,9 +335,11 @@ void c_decorator_placement_definition::choose_projected_decal_permutation(s_deco
 		{
 			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, permutation.get_index(), bitmap_group_sequence);
 
-			if (sequence->sprites.count > 0)
+			short sprite_count = (short)sequence->sprites.count;
+
+			if (sprite_count > 0)
 			{
-				decal.sprite_index = (byte)_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 626, 0, (short)(sequence->sprites.count - 1));
+				decal.sprite_index = (byte)_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 626, 0, sprite_count - 1);
 			}
 		}
 	}
@@ -757,7 +759,7 @@ void decorator_brush_set_scale(
 			s_decorator_placement placement = g_decorator_brush.get_selected_placement(index);
 
 			/* the macro draws up to three random numbers */
-			placement.compressed_scale = (long)(real)(PIN(scale + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 886, -variation, variation), 0.0f, 1.0f) * DECORATOR_SCALE_STEPS);
+			placement.compressed_scale = compress_scale(PIN(scale + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 886, -variation, variation), 0.0f, 1.0f));
 			g_decorator_brush.set_selected_placement(index, placement);
 		}
 
@@ -788,7 +790,7 @@ void decorator_brush_enlarge(
 			s_decorator_placement placement = g_decorator_brush.get_selected_placement(index);
 			real scale = decompress_scale(placement.compressed_scale);
 
-			placement.compressed_scale = (long)(real)(PIN(scale + amount + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 920, -variation, variation), 0.0f, 1.0f) * DECORATOR_SCALE_STEPS);
+			placement.compressed_scale = compress_scale(PIN(scale + amount + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 920, -variation, variation), 0.0f, 1.0f));
 			g_decorator_brush.set_selected_placement(index, placement);
 		}
 
@@ -819,7 +821,7 @@ void decorator_brush_shrink(
 			s_decorator_placement placement = g_decorator_brush.get_selected_placement(index);
 			real scale = decompress_scale(placement.compressed_scale);
 
-			placement.compressed_scale = (long)(real)(PIN(scale - amount + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 953, -variation, variation), 0.0f, 1.0f) * DECORATOR_SCALE_STEPS);
+			placement.compressed_scale = compress_scale(PIN(scale - amount + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 953, -variation, variation), 0.0f, 1.0f));
 			g_decorator_brush.set_selected_placement(index, placement);
 		}
 
@@ -846,7 +848,7 @@ void decorator_brush_rotate_randomly(
 			s_decorator_placement placement = g_decorator_brush.get_selected_placement(index);
 			real rotation = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 982, 0.0f, 1.0f);
 
-			placement.compressed_rotation = (long)(real)(PIN(rotation, 0.0f, 1.0f) * DECORATOR_ROTATION_STEPS);
+			placement.compressed_rotation = compress_rotation(rotation);
 			g_decorator_brush.set_selected_placement(index, placement);
 		}
 

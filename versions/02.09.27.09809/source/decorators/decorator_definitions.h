@@ -478,12 +478,12 @@ inline real_vector3d decompress_up_vector(unsigned long compressed_up)
 #ifdef TAG_BUILD
 inline unsigned long compress_scale(real scale)
 {
-	return (long)(real)(PIN(scale, 0.0f, 1.0f) * DECORATOR_SCALE_STEPS);
+	return real_to_long_round(PIN(scale, 0.0f, 1.0f) * DECORATOR_SCALE_STEPS);
 }
 
 inline unsigned long compress_rotation(real rotation)
 {
-	return (long)(real)(PIN(rotation, 0.0f, 1.0f) * DECORATOR_ROTATION_STEPS);
+	return real_to_long_round(PIN(rotation, 0.0f, 1.0f) * DECORATOR_ROTATION_STEPS);
 }
 #endif
 

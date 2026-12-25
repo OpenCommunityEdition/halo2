@@ -871,9 +871,9 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 		tag_block_resize(&old_mode->animations, 0);
 	}
 
-	if (animation_graph->object_overlays.count > 0)
+	if (0 < animation_graph->object_overlays.count)
 	{
-		for (long overlay_index = 0; animation_graph->object_overlays.count > overlay_index; overlay_index++)
+		for (long overlay_index = 0; overlay_index < animation_graph->object_overlays.count; overlay_index++)
 		{
 			animation_graph_object_overlay *overlay = TAG_BLOCK_GET_ELEMENT(&animation_graph->object_overlays, overlay_index, animation_graph_object_overlay);
 
@@ -1104,12 +1104,9 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 
 					match_assert(THIS_FILE, 1079, old_weapon_type);
 
-					string_id weapon_type_name = old_weapon_type->label.m_id;
-
-					if (weapon_type_name == _string_id_empty_string)
-					{
-						weapon_type_name = old_weapon_class->label.m_id;
-					}
+					string_id weapon_type_name = old_weapon_type->label.m_id != _string_id_empty_string ?
+						old_weapon_type->label.m_id :
+						old_weapon_class->label.m_id;
 
 					mode->m_default_weapon_type_name = weapon_type_name;
 					mode_add_weapon_type(m_default_rig_index, mode_index, weapon_type_name, old_weapon_class->label.m_id);

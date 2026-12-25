@@ -9,6 +9,7 @@
 #include "guerilla/FieldCEdit.h"
 #include "guerilla/field_dialog_named.h"
 #include "guerilla/resource.h"
+#include "guerilla/tag_information.h"
 
 /* ---------- constants */
 
@@ -64,16 +65,6 @@ public:
 
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);
-
-	const tag_reference_definition* get_definition() const
-	{
-		return (const tag_reference_definition*)field_info->field->definition;
-	}
-
-	tag_reference* get_reference() const
-	{
-		return (tag_reference*)field_info->address;
-	}
 
 	short build_groups(short maximum_group_count, const tag_group** const groups);
 

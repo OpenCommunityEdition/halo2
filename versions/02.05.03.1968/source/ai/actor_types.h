@@ -26,7 +26,9 @@ enum e_actor_type
 	_actor_sentinel,
 	_actor_none,
 	_actor_mounted_weapon,
-	k_actor_type_count
+	NUMBER_OF_ACTOR_TYPES,
+
+	MAXIMUM_NUMBER_OF_ACTOR_TYPES = 16
 };
 
 enum
@@ -57,23 +59,20 @@ enum
 struct actor_type_definition
 {
 	char const *name;
+	short race;
 	bool swarm;
-	short leader_type;
 };
 
 /* ---------- prototypes */
 
+void actor_types_initialize(void);
 char const *actor_type_get_name(short actor_type);
+short actor_type_get_race(short actor_type);
 bool actor_type_get_swarm(short actor_type);
 
 /* ---------- globals */
 
-extern short const g_actor_type_default_team[k_actor_type_count];
-extern char const *global_actor_type_names[k_actor_type_count];
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void actor_types_initialize(void);
-short actor_type_get_race(short actor_type);
+extern short const g_actor_type_default_team[NUMBER_OF_ACTOR_TYPES];
+extern char const *global_actor_type_names[NUMBER_OF_ACTOR_TYPES];
 
 #endif // __ACTOR_TYPES_H__

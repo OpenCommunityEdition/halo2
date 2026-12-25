@@ -42,6 +42,6 @@ struct custom_behavior_list
 
 /* ---------- globals */
 
-extern custom_behavior_list global_custom_behavior_list[k_actor_type_count];
+extern custom_behavior_list global_custom_behavior_list[NUMBER_OF_ACTOR_TYPES];
 
 #endif // __ACTOR_TYPE_CUSTOM_BEHAVIOR_H__

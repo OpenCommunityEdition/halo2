@@ -221,7 +221,7 @@ hs_enum_definition const hs_enum_table[NUMBER_OF_HS_ENUM_TYPES] =
 {
 	{ k_campaign_difficulty_levels_count, global_campaign_difficulty_level_names }, // _hs_type_enum_game_difficulty
 	{ k_campaign_team_count, global_campaign_team_names },                          // _hs_type_enum_team
-	{ k_actor_type_count, global_actor_type_names },                                // _hs_type_enum_actor_type
+	{ NUMBER_OF_ACTOR_TYPES, global_actor_type_names },                                // _hs_type_enum_actor_type
 	{ NUMBER_OF_HUD_ANCHORS, global_hud_anchor_names },                             // _hs_type_enum_hud_corner
 	{ k_number_of_model_states, global_model_state_names }                          // _hs_type_enum_model_state
 };

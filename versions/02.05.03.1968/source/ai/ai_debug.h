@@ -120,7 +120,6 @@ enum
 #else
 #define AI_DEBUG_ENABLED(setting) (false)
 #define ACTOR_DEBUG_SET(actor_debug, member, value) ((void)0)
-#define ai_behavior_modification_allowed() (false)
 #define ai_debug_get_path_storage(actor_index) (NULL)
 #define ai_debug_actor_deleted(actor_index) ((void)0)
 #define ai_debug_dispose() ((void)0)
@@ -136,7 +135,8 @@ enum
 
 /* ---------- forward declarations */
 
-enum string_id;
+struct actor_datum;
+union real_argb_color;
 
 /* ---------- types */
 
@@ -517,53 +517,18 @@ struct ai_debug_state
 
 /* ---------- prototypes */
 
-void ai_debug_change_selected_squad(bool search_forwards);
-void ai_debug_change_selected_actor(bool search_forwards);
-void ai_debug_render(void);
-#ifdef DEBUG
-path_debug_storage *ai_debug_get_path_storage(long actor_index);
-#endif
-real_point3d *ai_debug_drawstack(void);
-void ai_debug_drawstack_setup(real_point3d const *drawstack_base);
-void ai_debug_select_squad(long squad_index);
-void ai_debug_select_actor(long squad_index, long actor_index);
-
-#ifdef DEBUG
 void ai_debug_initialize_for_new_map(void);
-bool ai_behavior_modification_allowed(void);
-void ai_debug_actor_deleted(long actor_index);
-void ai_debug_dispose(void);
-void ai_debug_dispose_from_old_map(void);
-void ai_debug_update(void);
-void ai_debug_lineoffire_success(bool success);
-void ai_debug_lineoffire_addpill(real_point3d *base, real_vector3d *directedheight, real width, bool hit);
-void ai_debug_lineoffire_new(real_point3d *origin, real_vector3d *vector);
-void ai_debug_initialize(void);
-void ai_debug_lineofsight(real_point3d const *p0, short p0_cluster_index, real_point3d const *p1, short p1_cluster_index);
-void ai_debug_sound_point_set(void);
-#else
-inline void ai_debug_initialize_for_new_map(void)
-{
-}
-#endif
-
-/* ---------- globals */
-
-extern ai_debug_state ai_debug;
-extern actor_debug_info *actor_debug_array;
-extern real_argb_color global_temporary_render_color;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct actor_datum;
-struct path_debug_storage;
-union real_argb_color;
-union real_point3d;
-
 void ai_debug_clear_storage(void);
 path_debug_storage *ai_debug_get_last_path(long actor_index);
-void ai_debug_teleport_to(char const *encounter_index);
+void ai_debug_render(void);
+void ai_debug_change_selected_squad(bool search_forwards);
+void ai_debug_change_selected_actor(bool search_forwards);
+void ai_debug_teleport_to(char const *encounter_name);
+void ai_debug_select_squad(long squad_index);
 void ai_debug_select_zone(long zone_index);
+void ai_debug_select_actor(long squad_index, long actor_index);
+void ai_debug_drawstack_setup(real_point3d const *drawstack_base);
+real_point3d *ai_debug_drawstack(void);
 real_point3d *ai_debug_drawstack_offset(real height);
 void ai_debug_string(char const *string, short tab_count, short const *tabs, real_argb_color const *color);
 bool ai_debug_highlight_cluster(short index, real_argb_color const **highlight_color);
@@ -581,5 +546,28 @@ void ai_debug_idle_look_addprop(long prop_index, real distance);
 void render_command_scripts_helper(actor_datum *actor, long cs_index);
 void render_command_scripts(void);
 void debug_render_actor_errors(void);
+
+#ifdef DEBUG
+void ai_debug_initialize(void);
+void ai_debug_dispose(void);
+void ai_debug_dispose_from_old_map(void);
+void ai_debug_actor_deleted(long actor_index);
+path_debug_storage *ai_debug_get_path_storage(long actor_index);
+void ai_debug_update(void);
+void ai_debug_sound_point_set(void);
+void ai_debug_lineoffire_new(real_point3d *origin, real_vector3d *vector);
+void ai_debug_lineoffire_addpill(real_point3d *base, real_vector3d *directedheight, real width, bool hit);
+void ai_debug_lineoffire_success(bool success);
+void ai_debug_lineofsight(real_point3d const *p0, short p0_cluster_index, real_point3d const *p1, short p1_cluster_index);
+#endif
+
+/* ---------- globals */
+
+extern real_argb_color global_temporary_render_color;
+extern ai_debug_state ai_debug;
+extern actor_debug_info *actor_debug_array;
+extern path_debug_storage *actor_path_debug_array;
+extern real_point3d global_ai_debug_drawstack_last_position;
+extern real_point3d global_ai_debug_drawstack_next_position;
 
 #endif // __AI_DEBUG_H__

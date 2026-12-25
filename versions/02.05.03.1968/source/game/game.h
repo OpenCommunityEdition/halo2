@@ -70,7 +70,8 @@ enum e_game_team
 	_campaign_team_sentinel,
 	_campaign_team_heretic,
 	_campaign_team_prophet,
-	k_campaign_team_count = 10,
+	NUMBER_OF_CAMPAIGN_TEAMS = 10,
+	k_campaign_team_count = NUMBER_OF_CAMPAIGN_TEAMS,
 
 	/* the colors of the code: the tags show teams 2, 3 and 7 as yellow, green and pink */
 	_multiplayer_team_red = 0,

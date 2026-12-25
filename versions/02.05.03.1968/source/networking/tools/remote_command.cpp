@@ -146,7 +146,7 @@ struct remote_delete_object
 	long datum_index;
 };
 
-struct remote_sound_command_data
+struct s_remote_sound_command
 {
 	long sound_command;
 };
@@ -202,7 +202,7 @@ static bool remote_command_get_object_handler(char const *command_name, long pla
 static bool remote_command_process_add_object(struct remote_add_object const *command);
 static bool remote_command_process_modify_object(struct remote_modify_object const *command, long placement_data_size, void const *placement_data);
 static bool remote_command_process_delete_object(struct remote_delete_object const *command);
-static bool remote_command_process_tag_placement(s_remote_tag_placement const *command);
+static bool remote_command_process_tag_placement(s_remote_tag_placement const *tag_placement);
 static bool require_camera_transmission(observer_result const *new_result, observer_result const *old_result);
 static bool require_object_transmission(s_scenario_object const *new_object, s_scenario_object const *old_object);
 static bool require_light_transmission(s_scenario_light_datum const *new_light, s_scenario_light_datum const *old_light);
@@ -345,7 +345,7 @@ static data_packet_definition remote_command_packet_sound_command =
 {
 	"remote_command_packet_sound_command",
 	0,
-	sizeof(remote_sound_command_data),
+	sizeof(s_remote_sound_command),
 	REMOTE_COMMAND_PACKET_VERSION,
 	remote_command_packet_sound_command_fields,
 };
@@ -657,13 +657,13 @@ static bool remote_command_process_received_chunk(char *buffer, long buffer_leng
 				if (header[0] == REMOTE_COMMAND_HEADER_START && strncmp(&header[1], REMOTE_COMMAND_HEADER_TAG, REMOTE_COMMAND_HEADER_TAG_LENGTH) == 0)
 				{
 					char const *packet_length_string = &header[1 + REMOTE_COMMAND_HEADER_TAG_LENGTH];
-					char const *payload_length_string = strchr(packet_length_string, REMOTE_COMMAND_HEADER_PAYLOAD);
+					char const *separator = strchr(packet_length_string, REMOTE_COMMAND_HEADER_PAYLOAD);
 					long packet_length = atoi(packet_length_string);
 					long payload_size = 0;
 
-					if (payload_length_string)
+					if (separator)
 					{
-						payload_size = atoi(payload_length_string + 1);
+						payload_size = atoi(separator + 1);
 					}
 
 					if (packet_length - payload_size > 0 && packet_length - payload_size <= MAXIMUM_ENCODED_REMOTE_COMMAND_PACKET_SIZE &&
@@ -706,15 +706,15 @@ static bool remote_command_process_received_chunk(char *buffer, long buffer_leng
 
 			if (remote_command_globals.reception_packet_received == remote_command_globals.reception_packet_total_size)
 			{
-				long encoded_command_size = remote_command_globals.reception_packet_total_size - remote_command_globals.reception_packet_payload_size;
-				short encoded_packet_size = (short)encoded_command_size;
+				long original_encoded_size = remote_command_globals.reception_packet_total_size - remote_command_globals.reception_packet_payload_size;
+				short encoded_packet_size = (short)original_encoded_size;
 				short packet_type;
 				short packet_version;
 				char decoded_packet[MAXIMUM_DECODED_REMOTE_COMMAND_PACKET_SIZE];
 
 				if (data_packet_group_decode_packet(&remote_command_packets_group, decoded_packet, remote_command_globals.reception_packet_buffer, &encoded_packet_size, &packet_type, &packet_version, _packet_class_remote_command))
 				{
-					void const *payload = remote_command_globals.reception_packet_payload_size ? &remote_command_globals.reception_packet_buffer[encoded_command_size] : NULL;
+					void const *payload = remote_command_globals.reception_packet_payload_size ? &remote_command_globals.reception_packet_buffer[original_encoded_size] : NULL;
 
 					if (packet_version == REMOTE_COMMAND_PACKET_VERSION)
 					{
@@ -730,9 +730,9 @@ static bool remote_command_process_received_chunk(char *buffer, long buffer_leng
 				}
 				else
 				{
-					char const *reason = data_packet_groups_get_error();
+					char const *error_string = data_packet_groups_get_error();
 
-					error(_error_silent, "### ERROR remote command client couldn't decode packet; reason '%s'", reason ? reason : "unknown");
+					error(_error_silent, "### ERROR remote command client couldn't decode packet; reason '%s'", error_string ? error_string : "unknown");
 				}
 
 				remote_command_globals.reception_header_size = NONE;
@@ -778,7 +778,7 @@ static bool remote_command_process_command(long command_type, void const *comman
 			break;
 
 		case _remote_command_sound_command:
-			success = process_remote_sound_command(((remote_sound_command_data const *)command_buffer)->sound_command, payload, payload_size);
+			success = process_remote_sound_command(((s_remote_sound_command const *)command_buffer)->sound_command, payload, payload_size);
 			break;
 
 		case _remote_command_hs_expression:
@@ -915,17 +915,17 @@ static bool remote_command_process_delete_object(struct remote_delete_object con
 	return success;
 }
 
-static bool remote_command_process_tag_placement(s_remote_tag_placement const *command)
+static bool remote_command_process_tag_placement(s_remote_tag_placement const *tag_placement)
 {
 	bool success = false;
-	tag_group *group = tag_group_get(command->group_tag);
+	tag_group *group = tag_group_get(tag_placement->group_tag);
 	char const *group_name = group == NULL ? "unknown" : group->name;
-	char const *tag_path = command->tag_path;
-	long tag_index = tag_loaded(command->group_tag, tag_path);
+	char const *tag_path = tag_placement->tag_path;
+	long tag_index = tag_loaded(tag_placement->group_tag, tag_path);
 
 	if (tag_index == NONE)
 	{
-		tag_index = tag_load(command->group_tag, tag_path, 0);
+		tag_index = tag_load(tag_placement->group_tag, tag_path, 0);
 	}
 
 	if (tag_index != NONE)
@@ -935,7 +935,7 @@ static bool remote_command_process_tag_placement(s_remote_tag_placement const *c
 		if (user_index != NONE)
 		{
 			observer_result const *camera = observer_get_camera(user_index);
-			unsigned long base_group_tag = tag_group_get_base_class(command->group_tag);
+			unsigned long base_group_tag = tag_group_get_base_class(tag_placement->group_tag);
 
 			if (base_group_tag == OBJECT_DEFINITION_TAG && tag_index != NONE)
 			{
@@ -1287,7 +1287,7 @@ static bool apply_light_deletion(long type, long scenario_light_index)
 
 bool remote_sound_command(long sound_command, void *command_data, long command_length)
 {
-	remote_sound_command_data command;
+	s_remote_sound_command command;
 
 	command.sound_command = sound_command;
 

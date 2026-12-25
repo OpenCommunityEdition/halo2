@@ -624,7 +624,7 @@ static bool import_font(char const *file_name)
 						}
 					}
 
-					for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
+					for (long icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
 					{
 						long width = icon_bitmaps[icon_index]->width;
 						long height = icon_bitmaps[icon_index]->height;
@@ -723,9 +723,13 @@ static bool import_font(char const *file_name)
 
 						for (short row = 0; row < character.bitmap_height; row++)
 						{
+							long y = glyph->y + row;
+
 							for (short column = 0; column < character.bitmap_width; column++)
 							{
-								unpacked_buffer[unpacked_pixel_count++] = (byte)pixels[glyph->y * texture_width + row * texture_width + glyph->x + column];
+								long x = glyph->x + column;
+
+								unpacked_buffer[unpacked_pixel_count++] = (byte)pixels[y * texture_width + x];
 							}
 						}
 
@@ -893,7 +897,7 @@ cleanup:
 			match_free(THIS_FILE, 922, glyph_set);
 		}
 
-		for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
+		for (long icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
 		{
 			if (icon_bitmaps[icon_index])
 			{

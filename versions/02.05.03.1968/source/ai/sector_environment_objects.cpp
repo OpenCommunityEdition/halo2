@@ -1025,7 +1025,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 	bool collinear;
 	long start_vertex_index = NONE;
 	long end_vertex_index = NONE;
-	real t[2] = { -REAL_MAX, REAL_MAX };
+	real t_start = -REAL_MAX;
+	real t_end = REAL_MAX;
 	real_point3d start_intersection;
 	real_point3d end_intersection;
 	sector_constructor *sector = sector_constructor_get(sector_index);
@@ -1044,20 +1045,20 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 	sector_link_iterator_new(&iterator, sector_index, NONE);
 	while ((link = sector_link_iterator_next(&iterator)) != NULL)
 	{
-		real old_t0 = t[0];
-		real old_t1 = t[1];
-		short clip = clip_line_against_link(&point, &vector, sector, link, normal, &t[0], &t[1], &collinear);
+		real old_t_start = t_start;
+		real old_t_end = t_end;
+		short clip = clip_line_against_link(&point, &vector, sector, link, normal, &t_start, &t_end, &collinear);
 
 		if (clip == _clip_line_start || clip == _clip_line_touches_start)
 		{
-			if (t[0] > old_t0 || link1_index == NONE)
+			if (t_start > old_t_start || link1_index == NONE)
 			{
 				real_point3d clip_point;
 				real_vector3d link_vector;
 				real length;
 				real distance;
 
-				point_from_line3d(&point, &vector, t[0], &clip_point);
+				point_from_line3d(&point, &vector, t_start, &clip_point);
 				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
 				length = normalize3d(&link_vector);
 				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
@@ -1070,14 +1071,14 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		}
 		else if (clip == _clip_line_end || clip == _clip_line_touches_end)
 		{
-			if (t[1] < old_t1 || link2_index == NONE)
+			if (t_end < old_t_end || link2_index == NONE)
 			{
 				real_point3d clip_point;
 				real_vector3d link_vector;
 				real length;
 				real distance;
 
-				point_from_line3d(&point, &vector, t[1], &clip_point);
+				point_from_line3d(&point, &vector, t_end, &clip_point);
 				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
 				length = normalize3d(&link_vector);
 				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
@@ -1094,32 +1095,31 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 	{
 		real_vector3d split_vector;
 		real_vector3d cross;
-		link_constructor *link1;
-		link_constructor *link2;
+		link_constructor *links[2];
 		bool break_start;
 		bool break_end;
 
-		point_from_line3d(&point, &vector, t[0], &start_intersection);
-		point_from_line3d(&point, &vector, t[1], &end_intersection);
+		point_from_line3d(&point, &vector, t_start, &start_intersection);
+		point_from_line3d(&point, &vector, t_end, &end_intersection);
 
-		link1 = link_constructor_get(link1_index);
-		if (distance3d(&start_intersection, &vertex_constructor_get(link1->index)->point) < VERTEX_WELD_DISTANCE)
+		links[0] = link_constructor_get(link1_index);
+		if (distance3d(&start_intersection, &vertex_constructor_get(links[0]->index)->point) < VERTEX_WELD_DISTANCE)
 		{
-			start_vertex_index = link1->index;
+			start_vertex_index = links[0]->index;
 		}
-		else if (distance3d(&start_intersection, &vertex_constructor_get(link1->index2)->point) < VERTEX_WELD_DISTANCE)
+		else if (distance3d(&start_intersection, &vertex_constructor_get(links[0]->index2)->point) < VERTEX_WELD_DISTANCE)
 		{
-			start_vertex_index = link1->index2;
+			start_vertex_index = links[0]->index2;
 		}
 
-		link2 = link_constructor_get(link2_index);
-		if (distance3d(&end_intersection, &vertex_constructor_get(link2->index)->point) < VERTEX_WELD_DISTANCE)
+		links[1] = link_constructor_get(link2_index);
+		if (distance3d(&end_intersection, &vertex_constructor_get(links[1]->index)->point) < VERTEX_WELD_DISTANCE)
 		{
-			end_vertex_index = link2->index;
+			end_vertex_index = links[1]->index;
 		}
-		else if (distance3d(&end_intersection, &vertex_constructor_get(link2->index2)->point) < VERTEX_WELD_DISTANCE)
+		else if (distance3d(&end_intersection, &vertex_constructor_get(links[1]->index2)->point) < VERTEX_WELD_DISTANCE)
 		{
-			end_vertex_index = link2->index2;
+			end_vertex_index = links[1]->index2;
 		}
 
 		match_vassert(THIS_FILE, 1906, fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON");
@@ -1139,7 +1139,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 		/* the new sector is on the front of the cutting plane */
 		cross_product3d(normal, &split_vector, &cross);
-		if (dot_product3d(&cross, &cutting_plane->n) < 0.0f)
+		real dot = dot_product3d(&cross, &cutting_plane->n);
+		if (dot < 0.0f)
 		{
 			real_point3d temp_point;
 			long temp_index;
@@ -1173,15 +1174,15 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			intersection_point2 = temp_point;
 		}
 
-		link1 = link_constructor_get(link1_index);
-		link2 = link_constructor_get(link2_index);
+		links[0] = link_constructor_get(link1_index);
+		links[1] = link_constructor_get(link2_index);
 
 		bool exists = link1_index == link2_index ||
 			(start_vertex_index != NONE && end_vertex_index != NONE &&
-			((link1->index == start_vertex_index && link1->index2 == end_vertex_index) ||
-			(link1->index2 == start_vertex_index && link1->index == end_vertex_index) ||
-			(link2->index == start_vertex_index && link2->index2 == end_vertex_index) ||
-			(link2->index2 == start_vertex_index && link2->index == end_vertex_index)));
+			((links[0]->index == start_vertex_index && links[0]->index2 == end_vertex_index) ||
+			(links[0]->index2 == start_vertex_index && links[0]->index == end_vertex_index) ||
+			(links[1]->index == start_vertex_index && links[1]->index2 == end_vertex_index) ||
+			(links[1]->index2 == start_vertex_index && links[1]->index == end_vertex_index)));
 		if (exists)
 		{
 			if (ai_debug.pathfinding_generation_verbose)
@@ -1200,13 +1201,13 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			real_vector3d link_vector;
 			real_vector3d internal_normal;
 
-			if (link1->sectors[1] == sector_index)
+			if (links[0]->sectors[1] == sector_index)
 			{
-				vector_from_points3d(&vertex_constructor_get(link1->index2)->point, &vertex_constructor_get(link1->index)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[0]->index2)->point, &vertex_constructor_get(links[0]->index)->point, &link_vector);
 			}
 			else
 			{
-				vector_from_points3d(&vertex_constructor_get(link1->index)->point, &vertex_constructor_get(link1->index2)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[0]->index)->point, &vertex_constructor_get(links[0]->index2)->point, &link_vector);
 			}
 
 			cross_product3d(normal, &link_vector, &internal_normal);
@@ -1214,7 +1215,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			{
 				real_plane3d internal_plane;
 
-				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(link1->index)->point, &internal_normal);
+				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[0]->index)->point, &internal_normal);
 				match_assert(THIS_FILE, 2012, plane3d_distance_to_point(&internal_plane, intersection_point1) > 0.0f);
 				match_assert(THIS_FILE, 2013, plane3d_distance_to_point(&internal_plane, intersection_point2) > 0.0f);
 			}
@@ -1228,9 +1229,9 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		{
 			if (point1_bounded)
 			{
-				if (!test_collinearity(&vertex_constructor_get(link1->index)->point, &start_intersection, &vertex_constructor_get(link1->index2)->point))
+				if (!test_collinearity(&vertex_constructor_get(links[0]->index)->point, &start_intersection, &vertex_constructor_get(links[0]->index2)->point))
 				{
-					test_collinearity(&vertex_constructor_get(link1->index)->point, &start_intersection, &vertex_constructor_get(link1->index2)->point);
+					test_collinearity(&vertex_constructor_get(links[0]->index)->point, &start_intersection, &vertex_constructor_get(links[0]->index2)->point);
 
 					return false;
 				}
@@ -1252,8 +1253,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			break_start = true;
 		}
 
-		link1 = link_constructor_get(link1_index);
-		link2 = link_constructor_get(link2_index);
+		links[0] = link_constructor_get(link1_index);
+		links[1] = link_constructor_get(link2_index);
 		sector = sector_constructor_get(sector_index);
 		match_assert(THIS_FILE, 2081, start_vertex_index != NONE);
 		match_assert(THIS_FILE, 2082, get_ccw_vertex(link1_index, sector) == start_vertex_index);
@@ -1263,13 +1264,13 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			real_vector3d link_vector;
 			real_vector3d internal_normal;
 
-			if (link2->sectors[1] == sector_index)
+			if (links[1]->sectors[1] == sector_index)
 			{
-				vector_from_points3d(&vertex_constructor_get(link2->index2)->point, &vertex_constructor_get(link2->index)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[1]->index2)->point, &vertex_constructor_get(links[1]->index)->point, &link_vector);
 			}
 			else
 			{
-				vector_from_points3d(&vertex_constructor_get(link2->index)->point, &vertex_constructor_get(link2->index2)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[1]->index)->point, &vertex_constructor_get(links[1]->index2)->point, &link_vector);
 			}
 
 			cross_product3d(normal, &link_vector, &internal_normal);
@@ -1277,7 +1278,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			{
 				real_plane3d internal_plane;
 
-				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(link2->index)->point, &internal_normal);
+				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[1]->index)->point, &internal_normal);
 				match_assert(THIS_FILE, 2099, plane3d_distance_to_point(&internal_plane, intersection_point1) > 0.0f);
 				match_assert(THIS_FILE, 2100, plane3d_distance_to_point(&internal_plane, intersection_point2) > 0.0f);
 			}
@@ -1291,9 +1292,9 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		{
 			if (point2_bounded)
 			{
-				if (!test_collinearity(&vertex_constructor_get(link2->index)->point, &end_intersection, &vertex_constructor_get(link2->index2)->point))
+				if (!test_collinearity(&vertex_constructor_get(links[1]->index)->point, &end_intersection, &vertex_constructor_get(links[1]->index2)->point))
 				{
-					test_collinearity(&vertex_constructor_get(link2->index)->point, &end_intersection, &vertex_constructor_get(link2->index2)->point);
+					test_collinearity(&vertex_constructor_get(links[1]->index)->point, &end_intersection, &vertex_constructor_get(links[1]->index2)->point);
 
 					return false;
 				}
@@ -1315,8 +1316,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			break_end = true;
 		}
 
-		link1 = link_constructor_get(link1_index);
-		link2 = link_constructor_get(link2_index);
+		links[0] = link_constructor_get(link1_index);
+		links[1] = link_constructor_get(link2_index);
 		sector = sector_constructor_get(sector_index);
 		match_assert(THIS_FILE, 2164, end_vertex_index != NONE);
 		match_assert(THIS_FILE, 2165, get_ccw_vertex(link2_index, sector) == end_vertex_index);
@@ -1329,8 +1330,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		long post_link2_index;
 		long cur_link_index;
 
-		link1 = link_constructor_get(link1_index);
-		link2 = link_constructor_get(link2_index);
+		links[0] = link_constructor_get(link1_index);
+		links[1] = link_constructor_get(link2_index);
 		sector = sector_constructor_get(sector_index);
 		split_link = link_constructor_get(split_link_index);
 		split_link->flags = 0;
@@ -1379,8 +1380,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			break_link(split_link_index, intersection_point2);
 		}
 
-		link1 = link_constructor_get(link1_index);
-		link2 = link_constructor_get(link2_index);
+		links[0] = link_constructor_get(link1_index);
+		links[1] = link_constructor_get(link2_index);
 		split_link = link_constructor_get(split_link_index);
 
 		if (new_link_index)

@@ -678,8 +678,7 @@ bool structure_builder::determine_portal_links(long portal_index)
 	structure_builder_cluster_link *best_links[2][2] = { { NULL, NULL }, { NULL, NULL } };
 	long leak_cluster_index = NONE;
 	bool leak_ignorable = false;
-	real leak_area;
-	real other_leak_area;
+	real leak_areas[2];
 	bool success = true;
 	long report_index;
 	long link_index;
@@ -716,8 +715,8 @@ bool structure_builder::determine_portal_links(long portal_index)
 				}
 
 				leak_cluster_index = link->cluster_index;
-				leak_area = link->area;
-				other_leak_area = other_link->area;
+				leak_areas[0] = link->area;
+				leak_areas[1] = other_link->area;
 				leak_ignorable = ignorable;
 			}
 
@@ -736,14 +735,14 @@ bool structure_builder::determine_portal_links(long portal_index)
 	if (leak_cluster_index != NONE && (!best_links[0][0] || !best_links[1][0] || !leak_ignorable))
 	{
 		report_index = match_report_warning(THIS_FILE, 1407)(error_state, "portal leakage", "portal #%d was touched by cluster #%d on both sides, so somehow the cluster leaked around the portal (leaf areas %f/%f)",
-			portal_index, leak_cluster_index, leak_area, other_leak_area);
+			portal_index, leak_cluster_index, leak_areas[0], leak_areas[1]);
 
 		success = false;
 	}
 	else if (leak_cluster_index != NONE && TEST_FLAG(parameter_flags, _structure_builder_parameter_verbose_bit))
 	{
 		match_report_warning(THIS_FILE, 1415)(error_state, "portal possible leakage", "portal #%d was touched by cluster #%d on both sides (but it's ignorable) - maybe the cluster leaked around the portal (leaf areas %f/%f)",
-			portal_index, leak_cluster_index, leak_area, other_leak_area);
+			portal_index, leak_cluster_index, leak_areas[0], leak_areas[1]);
 	}
 
 	if (success)
@@ -770,8 +769,6 @@ bool structure_builder::determine_portal_links(long portal_index)
 						portal_index, portal_side, best_links[portal_side][0]->cluster_index, best_link_area, best_links[portal_side][1]->cluster_index, next_link_area);
 
 					success = false;
-					error_state->add_polygon(report_index, portal.vertices.get_elements(), portal.vertices.count, global_real_argb_yellow);
-					portal.unconnected = true;
 					break;
 				}
 			}

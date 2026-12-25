@@ -7,20 +7,19 @@
 #include "cseries/cseries.h"
 #include "interface/signal_slot.h"
 #include "interface/user_interface.h"
-#include "interface/user_interface_memory.h"
 #include "interface/user_interface_widget_list.h"
-#include "interface/user_interface_widget_list_item.h"
 #include "interface/user_interface_widget_window.h"
 
 /* ---------- constants */
 
-enum e_settings_list_item
+enum
 {
-	_settings_list_item_player_profiles = 0,
-	_settings_list_item_game_types,
-
-	k_settings_list_item_count = 3
+	k_number_of_settings_list_items = 3
 };
+
+/* ---------- forward declarations */
+
+class c_list_item_widget;
 
 /* ---------- classes */
 
@@ -28,52 +27,33 @@ class c_settings_list : public c_list_widget
 {
 public:
 	c_settings_list(short controller_mask);
-
-	virtual c_list_item_widget *get_list_item_array()
-	{
-		return m_list_items;
-	}
-
-	virtual long get_list_item_array_count();
-
+	virtual void initialize();
+	virtual void dispose();
 	virtual void format_item(c_list_item_widget *item, e_list_item_skin skin);
 
 	void setting_selected(s_event_record *const &event, long const &datum_index);
 
-private:
-	c_list_item_widget m_list_items[k_settings_list_item_count];
+protected:
+	c_list_item_widget *m_list_items[k_number_of_settings_list_items];
 	c_slot2<c_settings_list, s_event_record *, long> m_item_selected_slot;
-	bool m_has_third_item;
 };
 
-class c_screen_settings : public c_screen_with_menu
+class c_screen_settings : public c_screen_widget
 {
 public:
-	c_screen_settings(e_user_interface_channel channel, e_window_index window_index, short controller_mask) :
-		c_screen_with_menu(_screen_settings, channel, window_index, controller_mask, &m_list),
-		m_list(controller_mask)
-	{
-		user_interface_end_variant_editing();
-		user_interface_clear_playlist();
-	}
+	c_screen_settings(e_user_interface_channel channel, e_window_index window_index);
+	virtual void allocate_interactive_child_widget_objects();
+	virtual void initialize(s_screen_widget_setup_parameters *parameters);
 
 	virtual c_screen_widget *(*get_load_function())(s_screen_widget_setup_parameters *)
 	{
-		return &c_screen_settings::load;
+		return load;
 	}
 
-	static c_screen_widget *load(s_screen_widget_setup_parameters *parameters)
-	{
-		c_screen_widget *screen = UI_NEW
-			c_screen_settings(parameters->channel, parameters->window_index, parameters->controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_settings.h", 71, screen != NULL);
-		screen->set_allocated(true);
-		user_interface_advance_to_screen(screen, parameters);
-		return screen;
-	}
+	static c_screen_widget *load(s_screen_widget_setup_parameters *parameters);
 
-private:
-	c_settings_list m_list;
+protected:
+	c_settings_list *m_list;
 };
 
 #endif // __SCREEN_SETTINGS_H__

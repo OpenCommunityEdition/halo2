@@ -3171,3 +3171,5 @@ _IDirect3DDevice8_End@4 = 0x00206430 rasterizer_xbox_lens_flares.obj
 ?rasterizer_sun_glow_convolve@@YAFFFF@Z = 0x00207040 rasterizer_xbox_lens_flares.obj
 constant 0xB0B080 rasterizer_xbox_lens_flares.obj
 _rasterizer_sun_glow_draw_profile = 0x00800C88 rasterizer_xbox_lens_flares.obj size:0x5F8
+_g_last_status_time = 0x00F9D810 screen_multiplayer_pregame_lobby.obj size:0x4
+_g_last_add_player_time = 0x00F9D814 screen_multiplayer_pregame_lobby.obj size:0x4

@@ -12,6 +12,11 @@ class c_screen_background_pane : public c_screen_widget
 {
 public:
 	c_screen_background_pane(e_user_interface_channel channel, e_window_index window_index);
+
+	virtual void allocate_interactive_child_widget_objects()
+	{
+	}
+
 	virtual void initialize(s_screen_widget_setup_parameters *parameters);
 
 	virtual c_screen_widget *(*get_load_function())(s_screen_widget_setup_parameters *)

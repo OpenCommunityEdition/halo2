@@ -6,7 +6,6 @@
 
 #include "cseries/cseries.h"
 #include "interface/user_interface.h"
-#include "interface/user_interface_memory.h"
 #include "interface/user_interface_widget_window.h"
 
 /* ---------- constants */
@@ -25,9 +24,15 @@ class c_bitmap_widget;
 class c_screen_gamertag_passcode_entry : public c_screen_widget
 {
 public:
-	c_screen_gamertag_passcode_entry(e_user_interface_channel channel, e_window_index window_index, short controller_mask);
+	c_screen_gamertag_passcode_entry(e_user_interface_channel channel, e_window_index window_index);
 	virtual bool handle_event(s_event_record *event);
+
+	virtual void allocate_interactive_child_widget_objects()
+	{
+	}
+
 	virtual void initialize(s_screen_widget_setup_parameters *parameters);
+
 	virtual c_screen_widget *(*get_load_function())(s_screen_widget_setup_parameters *)
 	{
 		return load;

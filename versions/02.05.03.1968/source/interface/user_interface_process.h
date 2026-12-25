@@ -8,9 +8,13 @@
 #include "interface/user_interface.h"
 #include "interface/user_interface_memory.h"
 
-/* ---------- forward declarations */
+/* ---------- constants */
 
-enum e_user_interface_process_id;
+enum e_user_interface_process_id
+{
+	_process_controller_sign_in = 0,
+	_process_controller_sign_out
+};
 
 /* ---------- classes */
 

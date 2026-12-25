@@ -3689,3 +3689,4 @@ _oddball_globals = 0x00FA8DA8 game_engine_oddball.obj size:0x104
 # game_engine_race.obj
 ?race_engine@@3Ugame_engine@@A = 0x00818E80 game_engine_race.obj size:0x84
 _race_globals = 0x00FA8A28 game_engine_race.obj size:0xD0
+?hs_sound_get_gain_reference@@YAPAMPBD@Z = 0x002D5A50 hs_library_external.obj

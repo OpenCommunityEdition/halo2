@@ -31,7 +31,7 @@
 
 static bool bitmap_format_type_valid_width(short format, short type, short width);
 static bool bitmap_format_type_valid_height(short format, short type, short height);
-bool bitmap_format_type_valid_depth(short format, short type, short depth);
+static bool bitmap_format_type_valid_depth(short format, short type, short depth);
 static unsigned long bitmap_get_pixel_internal(void const *base_address, long pixels_size, byte *mipmap_address, short x, short y, short mipmap_width, short mipmap_height, short format, word flags);
 
 /* ---------- globals */

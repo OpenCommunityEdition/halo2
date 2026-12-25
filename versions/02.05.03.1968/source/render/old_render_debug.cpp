@@ -620,17 +620,17 @@ static void build_pill_points(real_point3d const *base, real_vector3d const *hei
 
 static real build_height_matrix(real_point3d const *base, real_vector3d const *height, real_matrix4x3 *matrix)
 {
-	real length;
+	real height_magnitude;
 
 	matrix->scale = 1.0f;
 	matrix->up = *height;
 	perpendicular3d(&matrix->up, &matrix->left);
-	length = normalize3d(&matrix->up);
+	height_magnitude = normalize3d(&matrix->up);
 	normalize3d(&matrix->left);
 	cross_product3d(&matrix->left, &matrix->up, &matrix->forward);
 	matrix->position = *base;
 
-	return length;
+	return height_magnitude;
 }
 
 void OLD_render_debug_pill(bool immediate, real_point3d const *base, real_vector3d const *height, real width, real_argb_color const *color)
@@ -647,27 +647,27 @@ void OLD_render_debug_pill(bool immediate, real_point3d const *base, real_vector
 		real_point3d yz_bottom_points[NUMBER_OF_HALF_CIRCLE_POINTS];
 		real_point3d zx_top_points[NUMBER_OF_HALF_CIRCLE_POINTS];
 		real_point3d zx_bottom_points[NUMBER_OF_HALF_CIRCLE_POINTS];
-		short i;
+		short segment_index;
 
 		build_pill_points(base, height, width, xy_top_points, xy_bottom_points, yz_top_points, yz_bottom_points, zx_top_points, zx_bottom_points);
 
-		for (i = 0; i < CIRCLE_DIVISIONS; i++)
+		for (segment_index = 0; segment_index < CIRCLE_DIVISIONS; segment_index++)
 		{
-			OLD_render_debug_line(immediate, &xy_top_points[i], &xy_top_points[i + 1], color);
-			OLD_render_debug_line(immediate, &xy_bottom_points[i], &xy_bottom_points[i + 1], color);
+			OLD_render_debug_line(immediate, &xy_top_points[segment_index], &xy_top_points[segment_index + 1], color);
+			OLD_render_debug_line(immediate, &xy_bottom_points[segment_index], &xy_bottom_points[segment_index + 1], color);
 		}
 
-		for (i = 0; i < CIRCLE_DIVISIONS; i += QUARTER_CIRCLE_DIVISIONS)
+		for (segment_index = 0; segment_index < CIRCLE_DIVISIONS; segment_index += QUARTER_CIRCLE_DIVISIONS)
 		{
-			OLD_render_debug_line(immediate, &xy_top_points[i], &xy_bottom_points[i], color);
+			OLD_render_debug_line(immediate, &xy_top_points[segment_index], &xy_bottom_points[segment_index], color);
 		}
 
-		for (i = 0; i < HALF_CIRCLE_DIVISIONS; i++)
+		for (segment_index = 0; segment_index < HALF_CIRCLE_DIVISIONS; segment_index++)
 		{
-			OLD_render_debug_line(immediate, &yz_top_points[i], &yz_top_points[i + 1], color);
-			OLD_render_debug_line(immediate, &yz_bottom_points[i], &yz_bottom_points[i + 1], color);
-			OLD_render_debug_line(immediate, &zx_top_points[i], &zx_top_points[i + 1], color);
-			OLD_render_debug_line(immediate, &zx_bottom_points[i], &zx_bottom_points[i + 1], color);
+			OLD_render_debug_line(immediate, &yz_top_points[segment_index], &yz_top_points[segment_index + 1], color);
+			OLD_render_debug_line(immediate, &yz_bottom_points[segment_index], &yz_bottom_points[segment_index + 1], color);
+			OLD_render_debug_line(immediate, &zx_top_points[segment_index], &zx_top_points[segment_index + 1], color);
+			OLD_render_debug_line(immediate, &zx_bottom_points[segment_index], &zx_bottom_points[segment_index + 1], color);
 		}
 	}
 	else
@@ -842,23 +842,23 @@ void OLD_render_debug_box_outline_unclipped(bool immediate, real_rectangle3d con
 
 void OLD_render_debug_polygon(real_point3d const *points, short point_count, real_argb_color const *color)
 {
-	short i;
+	short point_index;
 
 	if (point_count > 1)
 	{
 		match_assert(THIS_FILE, 1019, points);
 		match_assert(THIS_FILE, 1020, color);
 
-		for (i = 1; i < point_count - 1; i++)
+		for (point_index = 1; point_index < point_count - 1; point_index++)
 		{
-			OLD_render_debug_triangle(true, &points[0], &points[i], &points[i + 1], color);
+			OLD_render_debug_triangle(true, &points[0], &points[point_index], &points[point_index + 1], color);
 		}
 	}
 }
 
 void OLD_render_debug_polygon_edges(real_point3d const *points, short point_count, real_argb_color const *color)
 {
-	short i;
+	short point_index;
 
 	if (point_count > 1)
 	{
@@ -869,9 +869,9 @@ void OLD_render_debug_polygon_edges(real_point3d const *points, short point_coun
 		{
 			OLD_render_debug_line(true, &points[point_count - 1], &points[0], color);
 
-			for (i = 1; i < point_count; i++)
+			for (point_index = 1; point_index < point_count; point_index++)
 			{
-				OLD_render_debug_line(true, &points[i - 1], &points[i], color);
+				OLD_render_debug_line(true, &points[point_index - 1], &points[point_index], color);
 			}
 		}
 	}

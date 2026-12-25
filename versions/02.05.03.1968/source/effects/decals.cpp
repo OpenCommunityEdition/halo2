@@ -1071,9 +1071,6 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 						}
 
 						{
-							real intensity;
-							real_rgb_color decal_color;
-
 							decal->position = collision->point;
 							decal->creation_time = game_time_get();
 							decal->sequence_index = (char)sequence_index;
@@ -1083,9 +1080,14 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 							decal->decay_time = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2728, definition->decay_time_lower_bounds, definition->decay_time_upper_bounds);
 							decal->quad_count = decal_quad_count;
 							decal->definition_index = decal_definition_index;
-							intensity = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2736, definition->intensity_lower_bounds, definition->intensity_upper_bounds);
-							rgb_colors_interpolate(&decal_color, (definition->flags >> 1) & 3, &definition->color_lower_bounds, &definition->color_upper_bounds, _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2744, 0.0f, 1.0f));
-							decal->color = real_a_rgb_color_to_pixel32(intensity, &decal_color);
+							{
+								real intensity;
+								real_rgb_color decal_color;
+
+								intensity = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2736, definition->intensity_lower_bounds, definition->intensity_upper_bounds);
+								rgb_colors_interpolate(&decal_color, (definition->flags >> 1) & 3, &definition->color_lower_bounds, &definition->color_upper_bounds, _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2744, 0.0f, 1.0f));
+								decal->color = real_a_rgb_color_to_pixel32(intensity, &decal_color);
+							}
 							decal->intensity = UNSIGNED_CHAR_MAX;
 
 							for (decal_surface_index = vertex_index = quad_index = 0; decal_surface_index < decal_geometry.decal_surface_count; decal_surface_index++)

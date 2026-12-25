@@ -11565,3 +11565,7 @@ _particle_system_type_update_physics_enum = 0x007ED8B0 particle_system_definitio
 
 # particle_system_definitions.obj
 _particle_system_type_update_physics_enum_strings = 0x007ED8AC particle_system_definitions.obj size:0x4
+
+# decals.obj
+_decal_wrap_parameters = 0x00774718 decals.obj size:0x40
+?decal_points2d_temp@?JA@??decal_clip_to_surface@@YAXPBUdecal_projection@@PAUdecal_geometry@@J_NMFPAJPAF34@Z@4PAY0M@Treal_point2d@@A = 0x00BA09F0 decals.obj size:0xC0

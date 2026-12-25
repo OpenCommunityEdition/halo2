@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "bitmaps/bitmaps.h"
+#include "cseries/async.h"
 #include "cseries/cseries.h"
 
 /* ---------- constants */

@@ -246,7 +246,7 @@ static void texture_cache_load_low_detail_textures(cache_file_header const *head
 		match_assert(THIS_FILE, 296, disk_low_detail_cache_size <= memory_low_detail_cache_size);
 
 		xbox_texture_cache_globals.low_detail_cache_available = true;
-		cache_file_read(NONE, header->low_detail_texture_offset, disk_low_detail_cache_size, xbox_texture_cache_globals.low_detail_cache_base_address, &loaded, _async_priority_blocking_generic);
+		cache_file_read(NONE, header->low_detail_texture_offset, disk_low_detail_cache_size, xbox_texture_cache_globals.low_detail_cache_base_address, &loaded, _async_priority_generic_blocking);
 		async_yield_until_done_attributed(&loaded, false, _yield_for_texture_cache);
 	}
 }
@@ -717,7 +717,7 @@ static bool texture_cache_start_loading_bitmap(bitmap_data *bitmap, e_texture_si
 	bool success = false;
 	long size = bitmap->pixels_size[texture_size];
 	long cache_block_index = lruv_block_new(xbox_texture_cache_globals.standard_cache, size, minimum_age);
-	async_priority priority = block ? _async_priority_blocking_render : _async_priority_predicted;
+	async_priority priority = block ? _async_priority_blocking_render : _async_priority_predicted_resources;
 
 	if (cache_block_index != NONE)
 	{

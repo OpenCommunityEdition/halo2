@@ -219,8 +219,8 @@ void rasterizer_initialize(void)
 		global_d3d_object= Direct3DCreate8(D3D_SDK_VERSION);
 		if (!global_d3d_object)
 		{
-			error(_error_delayed, "### ERROR failed to create D3D object");
-			error(_error_delayed, "===> you need to restart your machine <===");
+			error(_error_log, "### ERROR failed to create D3D object");
+			error(_error_log, "===> you need to restart your machine <===");
 			success= false;
 		}
 
@@ -279,18 +279,24 @@ void rasterizer_initialize(void)
 						d3d_present_parameters.Flags= 0;
 						d3d_present_parameters.Windowed= true;
 						d3d_present_parameters.BackBufferFormat= d3d_display_mode.Format;
+						d3d_present_parameters.BackBufferWidth= rasterizer_globals.screen_bounds.x1;
 						d3d_present_parameters.SwapEffect= D3DSWAPEFFECT_DISCARD;
 						d3d_present_parameters.EnableAutoDepthStencil= true;
+						d3d_present_parameters.BackBufferHeight= rasterizer_globals.screen_bounds.y1;
+
+
 						switch (d3d_display_mode.Format)
 						{
 						case D3DFMT_A8R8G8B8:
 						case D3DFMT_X8R8G8B8:
 							d3d_present_parameters.AutoDepthStencilFormat= D3DFMT_D24S8;
+							g_d3d_uses_stencil= true;
 							break;
 						case D3DFMT_R5G6B5:
 						case D3DFMT_X1R5G5B5:
 						case D3DFMT_A1R5G5B5:
 							d3d_present_parameters.AutoDepthStencilFormat= D3DFMT_D16;
+							g_d3d_uses_stencil= false;
 							break;
 						default:
 							if (adapter_count==1)
@@ -336,8 +342,8 @@ void rasterizer_initialize(void)
 				if (!success)
 				{
 					global_d3d_device= NULL;
-					error(_error_delayed, "### ERROR failed to create D3D device");
-					error(_error_delayed, "===> you need to restart your machine <===");
+					error(_error_log, "### ERROR failed to create D3D device");
+					error(_error_log, "===> you need to restart your machine <===");
 				}
 				else if (global_d3d_device)
 				{
@@ -442,7 +448,7 @@ void rasterizer_initialize(void)
 		}
 		else
 		{
-			error(_error_delayed, "### ERROR failed to initialize rasterizer");
+			error(_error_log, "### ERROR failed to initialize rasterizer");
 		}
 		rasterizer_bloom_override_globals_initialize();
 	}

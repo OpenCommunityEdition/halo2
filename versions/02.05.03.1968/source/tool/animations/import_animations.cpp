@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
+#include "cseries/progress.h"
 #include "cseries/track_memory.h"
 #include "errors/error_report.h"
 #include "math/real_math.h"

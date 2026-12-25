@@ -4545,3 +4545,4 @@ _profile_section_rasterizer_wait = 0x007E5090 main_time.obj size:0x5F8
 # main.obj
 ?debug_console_pauses_game@@3_NA = 0x007D0C34 main.obj size:0x1
 ?x_recursion_lock@?1??main_halt_and_catch_fire@@YAXXZ@4_NA = 0x00887F60 main.obj size:0x1
+# structure_runtime_decals.obj

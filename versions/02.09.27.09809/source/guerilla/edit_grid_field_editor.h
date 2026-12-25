@@ -5,11 +5,18 @@
 /* ---------- headers */
 
 #include "guerilla/InPlaceList.h"
+#include "tag_files/tag_groups.h"
+#include "tool/tag_block_format_element.h"
+
+/* ---------- constants */
+
+enum
+{
+	MAXIMUM_CELL_TEXT_LENGTH = 256
+};
 
 /* ---------- types */
 
-struct tag_block;
-struct tag_field;
 class CGridCtrl;
 class field_information;
 class edit_grid_ui_state;
@@ -40,8 +47,31 @@ public:
 	{
 	}
 
-	virtual long get_string_count();
-	virtual CString get_string(long index);
+	virtual long get_string_count()
+	{
+		return m_block->count + (m_has_none ? 1 : 0);
+	}
+
+	virtual CString get_string(long index)
+	{
+		CString string;
+
+		if (m_has_none)
+		{
+			index--;
+		}
+
+		char* buffer = string.GetBuffer(MAXIMUM_CELL_TEXT_LENGTH);
+
+		if (!format_block_element_name(m_tag_index, m_block, index, buffer, MAXIMUM_CELL_TEXT_LENGTH))
+		{
+			csstrnzcpy(buffer, index == NONE ? "NONE" : "BAD", MAXIMUM_CELL_TEXT_LENGTH);
+		}
+		buffer[MAXIMUM_CELL_TEXT_LENGTH - 1] = '\0';
+		string.ReleaseBuffer();
+
+		return string;
+	}
 
 private:
 	long m_tag_index;

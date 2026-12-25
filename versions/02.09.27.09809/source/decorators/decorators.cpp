@@ -1615,7 +1615,7 @@ void c_decorator_placement_definition::build_cache_block(
 
 													tag_block_resize(&data->decal_vertices, group.first_vertex_index + group.vertex_count + decal_vertex_count);
 													vertex = TAG_BLOCK_GET_ELEMENT(&data->decal_vertices, group.first_vertex_index + group.vertex_count, rasterizer_vertex_decorator_decal);
-													group.vertex_count += (word)decal_vertex_count;
+													group.vertex_count += decal_vertex_count;
 
 													for (long triangle_index = 0; triangle_index < decal_vertex_count / 3; triangle_index++, source += 3)
 													{

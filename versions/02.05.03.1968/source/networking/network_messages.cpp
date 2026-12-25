@@ -390,14 +390,14 @@ static dword network_game_message_buffer[(MAXIMUM_NETWORK_GAME_ENCODED_MESSAGE_S
 
 /* ---------- public code */
 
-unsigned short *create_network_game_message(short message_type, void *message_struct, unsigned short message_struct_size)
+unsigned short *create_network_game_message(short packet_type, void *message_struct, unsigned short message_struct_size)
 {
 	byte encoded_message[MAXIMUM_NETWORK_GAME_ENCODED_MESSAGE_SIZE];
 	long encoded_message_size = sizeof(encoded_message);
 	message_header *message = NULL;
 	char const *packet_type_name = "<unknown packet type>";
 
-	switch (message_type)
+	switch (packet_type)
 	{
 	case _message_type_client_broadcast_game_search:
 		match_assert(THIS_FILE, 145, message_struct_size==sizeof(message_client_broadcast_game_search));
@@ -509,7 +509,7 @@ unsigned short *create_network_game_message(short message_type, void *message_st
 		break;
 	}
 
-	switch (message_type)
+	switch (packet_type)
 	{
 	case _message_type_client_broadcast_game_search:
 		packet_type_name = "_message_type_client_broadcast_game_search";
@@ -603,11 +603,11 @@ unsigned short *create_network_game_message(short message_type, void *message_st
 		break;
 	}
 
-	if (encode_network_game_message(message_struct, encoded_message, &encoded_message_size, message_type))
+	if (encode_network_game_message(message_struct, encoded_message, &encoded_message_size, packet_type))
 	{
 		if (encoded_message_size < sizeof(encoded_message))
 		{
-			encoded_message[encoded_message_size] = (byte)message_type;
+			encoded_message[encoded_message_size] = (byte)packet_type;
 			encoded_message_size++;
 
 			message = create_message(_message_type_packet, encoded_message, (word)encoded_message_size, network_game_message_buffer, sizeof(network_game_message_buffer));

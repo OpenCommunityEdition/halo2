@@ -41,13 +41,13 @@ void CDialogScrollView::on_new_item(new_item_transaction const &transaction)
 void CDialogScrollView::on_delete_selected_items(delete_item_transaction const &transaction)
 {
 	m_selected_items.clear();
-	m_selected_items.resize(FLOOR(m_selected_items.size() - transaction.items.set_flag_count(), 0));
+	m_selected_items.resize(FLOOR(m_selected_items.size() - transaction.deleted_items.set_flag_count(), 0));
 	reset_addresses();
 }
 
 void CDialogScrollView::on_set_selection(select_item_transaction const &transaction)
 {
-	m_selected_items = transaction.items;
+	m_selected_items = transaction.current_selected_items;
 	reset_addresses();
 }
 

@@ -96,7 +96,7 @@ inline real _real_random_range(unsigned long *seed, char const *source_file, uns
 #ifdef _XBOX
 	random_seed_debug(seed, "real_random_range", source_file, source_line);
 #endif
-	return ((real)(advance_random_seed(seed) >> 16) * (1.0f / UNSIGNED_SHORT_MAX)) * (upper_bound - lower_bound) + lower_bound;
+	return (((real)(advance_random_seed(seed) >> 16) * (1.0f / UNSIGNED_SHORT_MAX)) * (upper_bound - lower_bound) + lower_bound);
 }
 
 #endif // __RANDOM_MATH_H__

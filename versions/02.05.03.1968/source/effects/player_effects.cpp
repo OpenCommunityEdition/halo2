@@ -706,8 +706,8 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 			datum->direction.k = 0.0f;
 
 			{
-				real scale = (_real_random_range(get_global_local_random_seed_address(), THIS_FILE, 876, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound));
-				real jitter_angle = (_real_random_range(get_global_local_random_seed_address(), THIS_FILE, 877, 0.0f, 2.0f * _pi));
+				real scale = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 876, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound);
+				real jitter_angle = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 877, 0.0f, 2.0f * _pi);
 
 				cross_product3d(&datum->direction, global_up3d, &datum->jitter);
 				normalize3d(&datum->jitter);

@@ -39,7 +39,7 @@ public:
 	virtual long duplicate_item(bool capture_undo) = 0;
 	virtual void invalidate_items(bit_vector const &items) = 0;
 	virtual void activate_selection() = 0;
-	virtual void navigate_to_block(tag_block_definition const *definition, long element_index) = 0;
+	virtual void navigate_to_block(tag_block_interface *block, long element_index) = 0;
 	virtual void navigate_to_new_folder(long folder_index) = 0;
 	virtual void capture_undo_state() = 0;
 	virtual void reload_to_current_state(bool reload_from_disk) = 0;

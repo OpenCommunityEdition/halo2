@@ -658,9 +658,9 @@ public:
 		}
 	}
 
-	virtual void navigate_to_block(tag_block_definition const *definition, long element_index)
+	virtual void navigate_to_block(tag_block_interface *block, long element_index)
 	{
-		navigation_info.reset(new c_navigate_to_block_info(definition, element_index));
+		navigation_info.reset(new c_navigate_to_block_info(block, element_index));
 	}
 
 	virtual void navigate_to_new_folder(long folder_index)
@@ -949,19 +949,19 @@ private:
 	class c_navigate_to_block_info : public c_navigation_info
 	{
 	public:
-		c_navigate_to_block_info(tag_block_definition const *new_definition, long new_element_index) :
-			definition(new_definition),
+		c_navigate_to_block_info(tag_block_interface *new_block, long new_element_index) :
+			block(new_block),
 			element_index(new_element_index)
 		{
 		}
 
 		virtual void navigate()
 		{
-			global_hierarchy_view->navigate_to_block(definition, element_index);
+			global_hierarchy_view->navigate_to_block(block, element_index);
 		}
 
 	private:
-		tag_block_definition const *definition;
+		tag_block_interface *block;
 		long element_index;
 	};
 

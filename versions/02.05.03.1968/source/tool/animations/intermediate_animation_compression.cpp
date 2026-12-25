@@ -373,7 +373,13 @@ void intermediate_animation_node__correct_compressed_info(intermediate_animation
 
 				if (valid_real_vector3d(&compressed_vector) && valid_real_vector3d(&original_vector))
 				{
-					real distance = distance3d((real_point3d *)&compressed_vector, (real_point3d *)&original_vector);
+					real_vector3d difference;
+					real distance;
+
+					difference.i = original_vector.i - compressed_vector.i;
+					difference.j = original_vector.j - compressed_vector.j;
+					difference.k = original_vector.k - compressed_vector.k;
+					distance = magnitude3d(&difference);
 
 					if (distance!=0.0f)
 					{

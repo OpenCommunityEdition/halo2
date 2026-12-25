@@ -638,7 +638,7 @@ static void render_motion_sensor(long user_index, bool in_multiplayer, point2d c
 		{
 			short sensor_index = (motion_sensor_globals->sensor_active_index + MAX_SENSOR_HISTORY - history_index) % MAX_SENSOR_HISTORY;
 			motion_sensor_datum *sensor = &motion_sensor->sensor_data[sensor_index];
-			real radius = (MAX_SENSOR_HISTORY - history_index) / 10.0f;
+			real radius = ((real)(MAX_SENSOR_HISTORY - history_index)) / 10.0f;
 			real fade = radius * radius;
 			short blip_index;
 

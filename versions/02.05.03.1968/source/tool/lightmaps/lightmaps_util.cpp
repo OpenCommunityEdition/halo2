@@ -169,27 +169,25 @@ bool lightmap_test_vector_ignore_sky(real_point3d const *point, real_vector3d co
 	}
 	while (hit && collision.type != _collision_result_object && material_is_transparent_or_sky(collision.material_index));
 
-	if (!hit)
+	if (hit && !allow_backfacing && dot_product3d(&direction, &collision.plane.n) > 0.0f && fabs(plane3d_distance_to_point(&collision.plane, &original_point)) > 0.01f)
 	{
-		return hit;
+		hit = false;
 	}
 
-	if (!allow_backfacing && dot_product3d(&direction, &collision.plane.n) > 0.0f && fabs(plane3d_distance_to_point(&collision.plane, &original_point)) > 0.01f)
+	if (hit)
 	{
-		return false;
-	}
-
-	if (out_point)
-	{
-		*out_point = collision.point;
-	}
-	if (out_normal)
-	{
-		*out_normal = collision.plane.n;
-	}
-	if (out_collision)
-	{
-		*out_collision = collision;
+		if (out_point)
+		{
+			*out_point = collision.point;
+		}
+		if (out_normal)
+		{
+			*out_normal = collision.plane.n;
+		}
+		if (out_collision)
+		{
+			*out_collision = collision;
+		}
 	}
 
 	return hit;
@@ -197,6 +195,7 @@ bool lightmap_test_vector_ignore_sky(real_point3d const *point, real_vector3d co
 
 bool lightmap_line_of_sight(bool sky_is_visible, real_point3d const *point, real_vector3d const *vector, real_rgb_color *tint_color, real *distance)
 {
+	bool visible = false;
 	real remaining_distance = 1.0f;
 	real length = magnitude3d(vector);
 	real epsilon = MIN(LIGHTMAP_TEST_EPSILON, LIGHTMAP_TEST_EPSILON / length);
@@ -222,7 +221,8 @@ bool lightmap_line_of_sight(bool sky_is_visible, real_point3d const *point, real
 
 		if (!hit || sky_is_visible && collision.material_index == NONE && dot_product3d(&test_vector, &collision.plane.n) < 0.0f)
 		{
-			return true;
+			visible = true;
+			break;
 		}
 
 		if (TEST_FLAG(collision.flags, _collision_surface_two_sided_bit) && collision.location.leaf_index != NONE)
@@ -235,12 +235,12 @@ bool lightmap_line_of_sight(bool sky_is_visible, real_point3d const *point, real
 		else
 		{
 			*distance += collision.t * remaining_distance;
-			return false;
+			break;
 		}
 	}
 	while (remaining_distance > LIGHTMAP_TEST_EPSILON);
 
-	return false;
+	return visible;
 }
 
 long robust_cluster_index_at_point(real_point3d const *point)

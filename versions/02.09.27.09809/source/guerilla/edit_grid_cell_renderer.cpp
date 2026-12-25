@@ -2,6 +2,7 @@
 
 #include "stdafx.h"
 #include "guerilla/edit_grid_cell_renderer.h"
+#include "guerilla/edit_grid_edit_state.h"
 #include "guerilla/GridCtrl.h"
 #include "bitmaps/bitmap_utilities.h"
 #include "bitmaps/bitmaps_inlines.h"
@@ -75,11 +76,13 @@ public:
 	{
 		cell_render_data data = { dc, row, column, &rect, state, erase_background };
 
-		field_information* field_info = m_ui_state->get_field_info(row);
+		if (m_ui_state->get_field_info(row))
+		{
+			long indent = draw_field_indent(&data);
 
-		draw_indent(&data, 0, field_info && field_info->field->type == _field_block);
-		draw_status_box(&data);
-		draw_data_and_background(&data, 0);
+			draw_status_box(&data);
+			draw_data_and_background(&data, indent);
+		}
 
 		return true;
 	}
@@ -88,10 +91,11 @@ public:
 	{
 		cell_render_data data = { dc, row, column, &rect, state, erase_background };
 
-		field_information* field_info = m_ui_state->get_field_info(row);
-
-		draw_indent(&data, 0, field_info && field_info->field->type == _field_block);
-		draw_data_and_background(&data, 0);
+		if (m_ui_state->get_field_info(row))
+		{
+			draw_field_indent(&data);
+			draw_data_and_background(&data, 0);
+		}
 
 		return true;
 	}
@@ -100,12 +104,9 @@ public:
 	{
 		cell_render_data data = { NULL, row, column, &rect, 0, FALSE };
 
-		field_information* field_info = m_ui_state->get_field_info(row);
-
-		draw_indent(&data, 0, field_info && field_info->field->type == _field_block);
+		draw_field_indent(&data);
 		draw_status_box(&data);
 	}
-
 
 private:
 	struct cell_render_data
@@ -140,6 +141,22 @@ private:
 
 			data->rect->left += (field_info->get_indent() + extra_indent) * INDENT_WIDTH;
 		}
+	}
+
+	long draw_field_indent(cell_render_data* data) const
+	{
+		field_information* field_info = m_ui_state->get_field_info(data->row);
+
+		if (field_info && field_info->field->type == _field_block)
+		{
+			draw_indent(data, 0, true);
+		}
+		else
+		{
+			draw_indent(data, 0, false);
+		}
+
+		return 0;
 	}
 
 	void draw_status_box(cell_render_data* data) const
@@ -220,7 +237,7 @@ private:
 					break;
 				}
 
-				text_color = GetSysColor(data->column >= 0 && m_ui_state->is_cell_read_only(data->row, data->column) ? COLOR_GRAYTEXT : COLOR_WINDOWTEXT);
+				text_color = data->column >= 0 && m_ui_state->is_cell_read_only(data->row, data->column) ? RGB(96, 96, 96) : GetSysColor(COLOR_WINDOWTEXT);
 			}
 		}
 
@@ -239,7 +256,7 @@ private:
 			data->dc->FillRect(data->rect, &background_brush);
 		}
 
-		if (cell_data || data->column < 0)
+		if (cell_data || data->column < 0 || m_edit_state->can_edit_cell(data->row, data->column, m_ui_state->is_cell_read_only(data->row, data->column), false))
 		{
 			bool is_block = field_info->field->type == _field_block;
 

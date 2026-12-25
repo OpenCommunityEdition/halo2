@@ -17,15 +17,41 @@ enum
 
 /* ---------- types */
 
-typedef void (*communication_packet_proc)(long packet_type, void const *packet, long payload_size, void const *payload);
+typedef bool (*communication_packet_proc)(long packet_type, void const *packet, long payload_size, void const *payload);
 
-/* Sends packets with a payload over a connection of bytes and finds them again in it. A packet begins with ">tag:SIZE:PAYLOAD/". */
-class c_communication_packet_manager
+/* What both ends of a connection have to agree on. */
+class c_communication_packet_protocol
+{
+protected:
+	c_communication_packet_protocol(char const *name, data_packet_group_definition *packet_group, unsigned long signature, long version) :
+		m_name(name),
+		m_packet_group(packet_group),
+		m_signature(signature),
+		m_version(version)
+	{
+	}
+
+	char const *m_name;
+	data_packet_group_definition *m_packet_group;
+	unsigned long m_signature;
+	long m_version;
+};
+
+/* Writes packets with a payload for a connection of bytes. A packet begins with ">tag:SIZE:PAYLOAD/". */
+class c_communication_packet_encoder : public c_communication_packet_protocol
+{
+public:
+	c_communication_packet_encoder(char const *name, data_packet_group_definition *packet_group, unsigned long signature, long version);
+
+	bool encode_packet(long packet_type, void *packet, long payload_size, void const *payload, void *out_packet_buffer, long *out_packet_length, long maximum_packet_length);
+};
+
+/* Finds the packets again in the bytes of a connection. */
+class c_communication_packet_manager : public c_communication_packet_protocol
 {
 public:
 	c_communication_packet_manager(char const *name, data_packet_group_definition *packet_group, unsigned long signature, long version, communication_packet_proc packet_proc);
 
-	bool encode_packet(long packet_type, void *packet, long payload_size, void const *payload, void *out_packet_buffer, long *out_packet_length, long maximum_packet_length);
 	bool receive(char const *buffer, long buffer_length);
 
 private:
@@ -37,10 +63,6 @@ private:
 		m_packet_received = 0;
 	}
 
-	char const *m_name;
-	data_packet_group_definition *m_packet_group;
-	unsigned long m_signature;
-	long m_version;
 	communication_packet_proc m_packet_proc;
 	long m_header_length;
 	char m_header[k_maximum_communication_packet_header_length + 1];

@@ -4,6 +4,7 @@
 
 #include <deque>
 #include <functional>
+#include <memory>
 #include <algorithm>
 #include <afxrich.h>
 #include <malloc.h>
@@ -19,6 +20,8 @@
 #include "cseries/progress.h"
 #include "game/game.h"
 #include "guerilla/about_dialog.h"
+#include "guerilla/ai_dialogue_document.h"
+#include "guerilla/ai_dialogue_frame.h"
 #include "guerilla/bitmap_view.h"
 #include "guerilla/bitmap_view_doc.h"
 #include "guerilla/edit_grid_tag_interface_factory.h"
@@ -33,7 +36,9 @@
 #include "guerilla/multi_tag_document.h"
 #include "guerilla/multi_tag_frame.h"
 #include "guerilla/new_dialog.h"
+#include "guerilla/packet_pipe.h"
 #include "guerilla/ProgressWnd.h"
+#include "guerilla/remote_console_dialog.h"
 #include "guerilla/structured_resource.h"
 #include "guerilla/tag_database.h"
 #include "guerilla/tag_document.h"
@@ -97,6 +102,14 @@ enum
 	_guerilla_command_compare_tags = 0
 };
 
+enum
+{
+	k_guerilla_command_signature = 'grc!',
+	k_guerilla_command_version = 1,
+	k_maximum_encoded_guerilla_command_length = 1024,
+	k_maximum_decoded_guerilla_command_length = 1024
+};
+
 struct s_guerilla_compare_tags_command
 {
 	char old_path[256];
@@ -147,8 +160,6 @@ private:
 
 /* ---------- prototypes */
 
-struct WSAData;
-BOOL AFXAPI AfxSocketInit(WSAData* data = NULL);
 bool rasterizer_is_initialized(void);
 void tags_interface_reload_changed_tags(void);
 void xbox_connection_update(void);
@@ -170,6 +181,40 @@ static progress_callbacks g_progress_callbacks =
 	guerilla_progress_done,
 	&g_progress_window
 };
+
+static data_packet_field guerilla_command_diff_fields[] =
+{
+	{ __pack_string, 255 },
+	{ __pack_string, 255 },
+	{ __pack_end }
+};
+
+static data_packet_definition guerilla_command_diff =
+{
+	"guerilla_command_diff",
+	0,
+	sizeof(s_guerilla_compare_tags_command),
+	k_guerilla_command_version,
+	guerilla_command_diff_fields
+};
+
+static data_packet_group_packet g_guerilla_command_packets[] =
+{
+	{ 0, &guerilla_command_diff }
+};
+
+static data_packet_group_definition g_guerilla_command_packet_group =
+{
+	"g_guerilla_command_packet_group",
+	NUMBEROF(g_guerilla_command_packets),
+	1,
+	k_maximum_decoded_guerilla_command_length,
+	k_maximum_encoded_guerilla_command_length,
+	g_guerilla_command_packets
+};
+
+/* A second guerilla that is started with "-diff" sends its command to the first one through this pipe. */
+static std::auto_ptr<c_packet_pipe_server> g_command_server;
 
 static c_tag_source_safe_tags_interface* g_previous_source_safe_tags_interface;
 
@@ -223,6 +268,7 @@ BEGIN_MESSAGE_MAP(guerilla_application, CWinApp)
 	ON_COMMAND(ID_SOURCECONTROL_SUPPRESS_DIALOGS, OnSourceControlSuppressDialogs)
 	ON_UPDATE_COMMAND_UI(ID_SOURCECONTROL_SUPPRESS_DIALOGS, OnUpdateSourceControlSuppressDialogs)
 	ON_COMMAND(ID_FILE_OPEN_MIXING_BOARD, OnFileOpenMixingBoard)
+	ON_COMMAND(ID_VIEW_REMOTE_CONSOLE, OnViewRemoteConsole)
 END_MESSAGE_MAP()
 
 /* ---------- code */
@@ -392,16 +438,64 @@ static bool compare_tags(long packet_type, void const* packet, long payload_size
 	return true;
 }
 
-static void compare_tags_of_command_line()
+/* Carries out "-diff OLD NEW" here or lets the guerilla that runs already do it. */
+static bool compare_tags_of_command_line(bool in_this_process)
 {
+	bool success = false;
+
 	if (__argc >= 4 && !strcmp(__argv[1], "-diff"))
 	{
 		s_guerilla_compare_tags_command command;
 
 		csstrnzcpy(command.old_path, __argv[2], sizeof(command.old_path));
 		csstrnzcpy(command.new_path, __argv[3], sizeof(command.new_path));
-		compare_tags(_guerilla_command_compare_tags, &command, 0, NULL);
+
+		if (in_this_process)
+		{
+			compare_tags(_guerilla_command_compare_tags, &command, 0, NULL);
+		}
+		else
+		{
+			c_packet_pipe_client client("guerilla", "guerilla commands", &g_guerilla_command_packet_group, k_guerilla_command_signature, k_guerilla_command_version);
+
+			if (client.valid())
+			{
+				client.send(_guerilla_command_compare_tags, &command, 0, NULL);
+				success = true;
+			}
+		}
 	}
+
+	return success;
+}
+
+/* The idle loop of the application reads the packets: a message without a window wakes it. */
+static UINT command_server_thread(void* parameter)
+{
+	guerilla_application* application = static_cast<guerilla_application*>(parameter);
+
+	while (g_command_server.get() && g_command_server->wait())
+	{
+		PostThreadMessage(application->m_nThreadID, WM_NULL, 0, 0);
+	}
+
+	return 0;
+}
+
+void guerilla_application::start_command_server_thread()
+{
+	if (g_command_server.get())
+	{
+		CWinThread* thread = AfxBeginThread(command_server_thread, this);
+
+		thread->m_bAutoDelete = TRUE;
+	}
+}
+
+void guerilla_application::OnViewRemoteConsole()
+{
+	m_remote_console->ShowWindow(SW_SHOW);
+	m_remote_console->SetFocus();
 }
 
 BOOL guerilla_application::InitInstance()
@@ -413,7 +507,17 @@ BOOL guerilla_application::InitInstance()
 	AfxInitRichEdit2();
 	AfxSocketInit();
 
-	// The original opens a channel here through which a second guerilla sends its commands ("-diff"). It is not written yet.
+	g_command_server.reset(new c_packet_pipe_server("guerilla", "guerilla command", &g_guerilla_command_packet_group, k_guerilla_command_signature, k_guerilla_command_version, compare_tags));
+
+	if (!g_command_server->valid())
+	{
+		g_command_server.reset();
+
+		if (compare_tags_of_command_line(false))
+		{
+			return FALSE;
+		}
+	}
 
 	m_tag_image_list.Create(IDB_TAG_IMAGES, 16, 0, RGB(0, 128, 128));
 	m_source_control_image_list.Create(IDB_SOURCE_CONTROL_IMAGES, 16, 0, RGB(0, 128, 128));
@@ -459,7 +563,7 @@ BOOL guerilla_application::InitInstance()
 	bitmap_template = new CMultiDocTemplate(IDR_BITMAP, RUNTIME_CLASS(bitmap_view_doc), RUNTIME_CLASS(CMDIChildWnd), RUNTIME_CLASS(bitmap_view));
 	hud_interface_template = new CMultiDocTemplate(IDR_HUD_INTERFACE, RUNTIME_CLASS(hud_interface_view_doc), RUNTIME_CLASS(CMDIChildWnd), RUNTIME_CLASS(hud_interface_view));
 	remote_command_template = new CMultiDocTemplate(IDR_FIELD_DIALOG, RUNTIME_CLASS(c_hs_remote_command_document), RUNTIME_CLASS(CMDIChildWnd), RUNTIME_CLASS(tag_remote_command_view));
-	// The template of c_ai_dialogue_document is missing: its classes are not written yet.
+	// The template of c_ai_dialogue_document is missing: its view is not written yet.
 	ai_dialogue_template = NULL;
 	m_initialized = true;
 
@@ -481,8 +585,10 @@ BOOL guerilla_application::InitInstance()
 
 				progress_set_custom_callbacks(&g_progress_callbacks);
 				g_previous_source_safe_tags_interface = tag_source_safe_set_tags_interface(&g_source_safe_tags_interface);
+				start_command_server_thread();
 				tag_source_safe_set_error_handler(print_vss_error);
 				shell_initialize();
+				m_remote_console = new c_remote_console_dialog(CWnd::FromHandle(frame->m_hWndMDIClient));
 
 				if (!rasterizer_is_initialized())
 				{
@@ -493,7 +599,10 @@ BOOL guerilla_application::InitInstance()
 					{
 						ProcessShellCommand(command_line_info);
 					}
-					compare_tags_of_command_line();
+					if (g_command_server.get())
+					{
+						compare_tags_of_command_line(true);
+					}
 				}
 
 				return TRUE;
@@ -565,6 +674,11 @@ BOOL guerilla_application::OnIdle(LONG count)
 		if (done)
 		{
 			g_active_idle_handlers = g_idle_handlers;
+
+			if (g_command_server.get())
+			{
+				g_command_server->update();
+			}
 		}
 	}
 
@@ -1201,6 +1315,7 @@ void guerilla_application::load_workspace(CString path)
 			static_cast<guerilla_frame*>(m_pMainWnd)->load_preferences(*node);
 			import_command_history_load(*node);
 			tool_command_history_load(*node);
+			m_remote_console->load_preferences(*node);
 		}
 	}
 	catch (...)
@@ -1235,6 +1350,7 @@ void guerilla_application::save_workspace(CString path)
 		static_cast<guerilla_frame*>(m_pMainWnd)->save_preferences(node);
 		import_command_history_save(node);
 		tool_command_history_save(node);
+		m_remote_console->save_preferences(node);
 		document.save_data();
 	}
 	catch (...)

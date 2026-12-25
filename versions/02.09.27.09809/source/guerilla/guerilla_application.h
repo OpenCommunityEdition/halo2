@@ -11,6 +11,7 @@
 /* ---------- types */
 
 class idle_handler;
+class c_remote_console_dialog;
 class guerilla_frame;
 class tag_document;
 
@@ -87,12 +88,13 @@ private:
 	void update_vss_item(tag_document* document, bool synchronize);
 	void load_workspace(CString path);
 	void save_workspace(CString path);
+	void start_command_server_thread();
 
 	bool m_loading_workspace;
 	bool m_save_silently;
 	bool m_initialized;
 	bool m_xsync_running;
-	CDialog* m_remote_console;
+	c_remote_console_dialog* m_remote_console;
 };
 
 /* ---------- globals */

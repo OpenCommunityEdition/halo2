@@ -14,7 +14,13 @@
 
 /* ---------- code */
 
-bool c_communication_packet_manager::encode_packet(long packet_type, void *packet, long payload_size, void const *payload, void *out_packet_buffer, long *out_packet_length, long maximum_packet_length)
+c_communication_packet_encoder::c_communication_packet_encoder(char const *name, data_packet_group_definition *packet_group, unsigned long signature, long version) :
+	c_communication_packet_protocol(name, packet_group, signature, version)
+{
+	data_packet_group_initialize(m_packet_group);
+}
+
+bool c_communication_packet_encoder::encode_packet(long packet_type, void *packet, long payload_size, void const *payload, void *out_packet_buffer, long *out_packet_length, long maximum_packet_length)
 {
 	bool success = false;
 
@@ -61,10 +67,7 @@ bool c_communication_packet_manager::encode_packet(long packet_type, void *packe
 }
 
 c_communication_packet_manager::c_communication_packet_manager(char const *name, data_packet_group_definition *packet_group, unsigned long signature, long version, communication_packet_proc packet_proc) :
-	m_name(name),
-	m_packet_group(packet_group),
-	m_signature(signature),
-	m_version(version),
+	c_communication_packet_protocol(name, packet_group, signature, version),
 	m_packet_proc(packet_proc),
 	m_header_length(0),
 	m_packet_total_size(0),

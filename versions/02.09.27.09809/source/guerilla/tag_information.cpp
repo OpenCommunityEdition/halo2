@@ -239,6 +239,11 @@ char *field_information::get_help(char *string, short maximum_length)
 	return unpack_name_field(string, field->name, maximum_length, '#');
 }
 
+char *field_information::get_color(char *string, short maximum_length)
+{
+	return unpack_name_field(string, field->name, maximum_length, '|');
+}
+
 char *field_information::unpack_name_field(char *string, char const *name, short maximum_length, char separator)
 {
 	short index = NONE;

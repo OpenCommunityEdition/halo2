@@ -37,6 +37,7 @@ public:
 	virtual int create(CWnd* parent, field_information* field_info) = 0;
 	virtual int update(int save_and_validate);
 	virtual void postprocess();
+	virtual bool child_modified(field_information* child_field_info);
 
 	static bool expert_mode;
 
@@ -47,11 +48,14 @@ protected:
 	virtual bool can_field_name_be_modified(const char* name);
 	virtual int post_create_initialize(tag_view_interface* view);
 	virtual int size_recursive(tag_view_interface* view, CPoint* position);
+	virtual void set_height(int height);
+	virtual void enable_control(CWnd* window);
 	virtual void SetModifiedFlag();
 
 	int create(CWnd* parent, UINT template_id, field_information* field_info, short field_type);
 	void set_field_parent(tag_view_interface* parent);
 	void CheckEnablement(CDataExchange* data_exchange);
+	bool is_visible();
 
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 	virtual BOOL OnInitDialog();
@@ -59,7 +63,7 @@ protected:
 	virtual void PostNcDestroy();
 
 	afx_msg void OnPaint();
-	afx_msg void OnEnable(BOOL enable);
+	afx_msg void OnWindowPosChanging(WINDOWPOS* window_position);
 
 	DECLARE_MESSAGE_MAP()
 
@@ -70,6 +74,9 @@ protected:
 	tag_view_interface* m_field_parent;
 	field_dialog_static_text m_static_texts[MAXIMUM_STATIC_TEXTS_PER_FIELD_DIALOG];
 	short m_static_text_count;
+	COLORREF m_color;
+	bool m_position_locked;
+	CPoint m_position;
 };
 
 #endif // __FIELD_DIALOG_H__

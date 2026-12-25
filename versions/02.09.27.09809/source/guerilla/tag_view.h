@@ -11,6 +11,7 @@
 class field_dialog;
 class field_information;
 class tag_document;
+struct tag_block;
 
 class tag_view_interface
 {
@@ -18,6 +19,15 @@ public:
 	virtual BOOL create_children_recursive(field_information* first_field, CWnd* parent, CSize* size, CPoint* position, field_dialog** out_first_field_dialog);
 	virtual CRect get_field_dialog_rect_recursive(field_dialog* first_field_dialog, CWnd* window);
 	virtual void on_child_size_change(field_dialog* child, const CSize& old_size, const CSize& new_size);
+
+	virtual BOOL is_field_dialog_visible(field_dialog* dialog)
+	{
+		return TRUE;
+	}
+
+	virtual void on_block_element_modified(tag_block* block, long element_index) = 0;
+	virtual void save_undo_state() = 0;
+	virtual CPoint get_scroll_offset() = 0;
 
 protected:
 	virtual void resize_self_on_child_size_change(const CSize& old_size, const CSize& new_size) = 0;
@@ -38,6 +48,11 @@ public:
 	virtual ~tag_view();
 
 	virtual void OnInitialUpdate();
+
+	virtual BOOL is_field_dialog_visible(field_dialog* dialog);
+	virtual void on_block_element_modified(tag_block* block, long element_index);
+	virtual void save_undo_state();
+	virtual CPoint get_scroll_offset();
 
 protected:
 	friend class FieldCButton;

@@ -70,6 +70,7 @@ public:
 	virtual char *get_visible_name(char *string, short maximum_length);
 	virtual char *get_units(char *string, short maximum_length);
 	virtual char *get_help(char *string, short maximum_length);
+	virtual char *get_color(char *string, short maximum_length);
 	virtual bool is_read_only() const;
 	virtual bool is_read_only(char const *name) const;
 	virtual bool is_really_read_only() const;

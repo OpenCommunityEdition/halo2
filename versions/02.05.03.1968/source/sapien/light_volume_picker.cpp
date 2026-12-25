@@ -220,6 +220,7 @@ public:
 		original_near_distance = light->light.near_distance;
 		original_falloff_distance = light->light.falloff_distance;
 		original_cutoff_distance = light->light.cutoff_distance;
+
 		real cutoff_distance = light->light.cutoff_distance;
 
 		if (cutoff_distance > _valid_real_epsilon)
@@ -1120,7 +1121,8 @@ bool on_light_editing_flags_update(unsigned long flags, long bit_index, bool val
 						if (light_get_definition(*light))
 						{
 							scenario_object_palette_entry *entry = light_get_palette_entry(*light);
-							long definition_index = tag_load(entry->reference.group_tag, entry->reference.name, 0xD);
+							long definition_index = tag_load(entry->reference.group_tag, entry->reference.name,
+								FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit));
 							bool saved = false;
 
 							if (definition_index != NONE && definition_index != entry->reference.index)

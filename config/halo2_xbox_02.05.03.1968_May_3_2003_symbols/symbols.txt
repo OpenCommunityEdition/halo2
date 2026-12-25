@@ -626,3 +626,10 @@ _IDirect3DVertexBuffer8_Unlock@4 = 0x001FB560 rasterizer_xbox_vertex_buffers.obj
 _IDirect3DVertexBuffer8_BlockUntilNotBusy@4 = 0x001FB320 rasterizer_xbox_vertex_buffers.obj
 _IDirect3DVertexBuffer8_Register@8 = 0x001FB340 rasterizer_xbox_vertex_buffers.obj
 _IDirect3DIndexBuffer8_Unlock@4 = 0x001FBC30 rasterizer_xbox_vertex_buffers.obj
+
+# rasterizer_xbox_submit.obj
+_rasterizer_submit_indices_profile = 0x007DEFF0 rasterizer_xbox_submit.obj size:0x5F8
+
+# rasterizer_xbox_vertex_buffers.obj
+_D3DVertexBuffer_Unlock@4 = 0x001FB580 rasterizer_xbox_vertex_buffers.obj
+_D3DIndexBuffer_Unlock@4 = 0x001FBC50 rasterizer_xbox_vertex_buffers.obj

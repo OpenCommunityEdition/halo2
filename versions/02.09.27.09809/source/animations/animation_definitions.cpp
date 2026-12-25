@@ -5341,8 +5341,9 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 
 		for_each_animation_id(mark_animation_unused, false);
 
-		long starting_count = resources.animations.count;
 		long removal_count = 0;
+		long starting_count = resources.animations.count;
+		long final_count = resources.animations.count;
 
 		animation_index = 0;
 
@@ -5354,14 +5355,13 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 			{
 				removal_count++;
 				remove_animation(file, animation_index);
+				final_count = resources.animations.count;
 			}
 			else
 			{
 				animation_index++;
 			}
 		}
-
-		long final_count = resources.animations.count;
 
 		match_assert(THIS_FILE, 5812, removal_count+final_count == starting_count);
 	}

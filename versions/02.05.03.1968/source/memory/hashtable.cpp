@@ -73,6 +73,7 @@ void hash_table_reset(s_hash_table *table)
 
 	csmemset(table->buckets, 0, table->number_of_buckets * sizeof(s_hash_table_bucket *) + table->maximum_elements * sizeof(s_hash_table_bucket));
 
+	/* an original bug: sizeof(s_hash_table) is missing, so the first elements overlap the last buckets */
 	free_list_elements = (s_hash_table_bucket *)offset_pointer(table, table->number_of_buckets * sizeof(s_hash_table_bucket *));
 	free_list_count = table->maximum_elements;
 	table->free_list = NULL;

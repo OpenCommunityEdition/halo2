@@ -117,6 +117,20 @@ static real k_eighth_circle = k_quarter_pi;
 		(up)->i, (up)->j, (up)->k, \
 		(left)->i, (left)->j, (left)->k))
 
+/* The game stops in the debugger, the tools only write it to the log. */
+#ifdef _XBOX
+#define match_real_math_vwarn(line, expression, string) match_vwarn(REAL_MATH_H, line, expression, string)
+#else
+#define match_real_math_vwarn(line, expression, string) \
+	do \
+	{ \
+		if (!(expression)) \
+		{ \
+			error(_error_silent, string); \
+		} \
+	} while (0)
+#endif
+
 #define match_assert_valid_real_matrix4x3(file, line, matrix) \
 	match_assert_valid_real_matrix4x3_named(file, line, matrix, #matrix)
 
@@ -985,11 +999,7 @@ inline real vector_intersect_plane2d(real_point2d const *point, real_vector2d co
 	}
 	else
 	{
-#ifdef _XBOX
-		match_vwarn(REAL_MATH_H, 1502, false, "vector intersecting a parallel plane, no valid result");
-#else
-		error(_error_silent, "vector intersecting a parallel plane, no valid result");
-#endif
+		match_real_math_vwarn(1502, false, "vector intersecting a parallel plane, no valid result");
 		result = 0.0f;
 	}
 
@@ -1051,11 +1061,7 @@ inline real vector_intersect_plane3d(real_point3d const *point, real_vector3d co
 	}
 	else
 	{
-#ifdef _XBOX
-		match_vwarn(REAL_MATH_H, 1601, false, "vector intersecting a parallel plane, no valid result");
-#else
-		error(_error_silent, "vector intersecting a parallel plane, no valid result");
-#endif
+		match_real_math_vwarn(1601, false, "vector intersecting a parallel plane, no valid result");
 		result = 0.0f;
 	}
 

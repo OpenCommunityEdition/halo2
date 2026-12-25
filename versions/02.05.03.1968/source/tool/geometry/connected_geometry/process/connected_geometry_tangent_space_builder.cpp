@@ -530,15 +530,12 @@ long connected_tangent_space_builder::build_tangent_space_axes(real_vector3d con
 	else
 	{
 		real scale = 1.0f / determinant;
-		real u_scale;
-		real v_scale;
-
-		u_scale = scale * t->j;
-		v_scale = -(scale * s->j);
+		real u_scale = scale * t->j;
+		real v_scale = -scale * s->j;
 		scale_vector3d(u, u_scale, &binormal);
 		vector_from_line3d(&binormal, v, v_scale, &binormal);
 
-		u_scale = -(scale * t->i);
+		u_scale = -scale * t->i;
 		v_scale = scale * s->i;
 		scale_vector3d(u, u_scale, &tangent);
 		vector_from_line3d(&tangent, v, v_scale, &tangent);

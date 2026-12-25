@@ -91,6 +91,7 @@ enum
 	_object_cinematic_collision_bit,
 	_object_do_not_recompute_node_matrices_bit,
 	_object_no_collisions_bit,
+	_object_static_pathfinding_bit,
 	NUMBER_OF_OBJECT_DATA_FLAGS
 };
 

@@ -37,7 +37,6 @@ struct collision_bsp_test_vector_result
 {
 	real t;
 	real_plane3d const *plane;
-	long leaf_index;
 	long surface_index;
 	long plane_designator;
 	byte flags;

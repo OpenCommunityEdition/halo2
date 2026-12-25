@@ -56,6 +56,7 @@ struct collision_model_pathfinding_sphere
 {
 	short node_index;
 	word flags;
+	long unused4[3];
 	real_point3d center;
 	real radius;
 };

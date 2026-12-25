@@ -358,9 +358,9 @@ bool path_state_build_path(
 	path_state *state,
 	path_result *path)
 {
-	actor_datum *actor = NULL;
-
 	profile_enter(ai_general_path_build_path_section);
+
+	actor_datum *actor = NULL;
 
 	if (actor_index != NONE)
 	{

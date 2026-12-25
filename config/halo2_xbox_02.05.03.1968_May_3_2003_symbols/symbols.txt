@@ -2405,3 +2405,11 @@ _g_bitstream_value_names = 0x00803708 bitstream.obj size:0x1C
 ?path_heap_bubble_down@@YAXPAUpath_state@@F@Z = 0x002A1EA0 path.obj
 ?path_heap_insert@@YAXPAUpath_state@@FF@Z = 0x002A23B0 path.obj
 ?build_path_links_for_sector@@YAFPBUpathfinding_data@@JPAUpath_link@@@Z = 0x002A2590 path.obj
+
+# path.obj
+_ai_path_approach_point_from_origin_section = 0x00810928 path.obj size:0x5F8
+_ai_path_distance_from_origin_section = 0x00810F20 path.obj size:0x5F8
+_ai_general_path_find_section = 0x00811B10 path.obj size:0x5F8
+
+# path.obj
+_ai_general_path_build_path_section = 0x00811518 path.obj size:0x5F8

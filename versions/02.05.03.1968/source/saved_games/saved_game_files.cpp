@@ -93,7 +93,7 @@ static long count_enumerated_profiles_in_mapfile(e_memory_unit memory_unit);
 static bool remove_nth_entry_in_mapfile(e_memory_unit memory_unit, word n);
 static bool saved_game_files_take_mapfile_mutex(void);
 static void saved_game_files_release_mapfile_mutex(void);
-static long build_saved_game_file_index(long type, e_memory_unit memory_unit, long n, bool default_file, bool checksum_valid);
+static long build_saved_game_file_index(long type, e_memory_unit memory_unit, long enumerated_index, bool is_default, bool checksum_valid);
 
 /* ---------- globals */
 
@@ -354,7 +354,7 @@ long create_enumerated_saved_game_file(word saved_game_file_type, char controlle
 			if (create_result == ERROR_SUCCESS)
 			{
 				enumerated_saved_game_file file = { 0 };
-				word checksum_size;
+				word offset_to_checksum;
 				file_reference file_ref;
 				bool should_delete = true;
 
@@ -368,12 +368,12 @@ long create_enumerated_saved_game_file(word saved_game_file_type, char controlle
 				{
 				case _saved_game_file_type_player_profile:
 					_snprintf(file.full_path, sizeof(file.full_path) - 1, "%s%s", directory_path, PLAYER_PROFILE_FILE_NAME);
-					checksum_size = sizeof(player_profile);
+					offset_to_checksum = sizeof(player_profile);
 					game_state_create_persistent_storage(directory_path);
 					break;
 				case _saved_game_file_type_game_variant:
 					_snprintf(file.full_path, sizeof(file.full_path) - 1, "%s%s", directory_path, GAME_VARIANT_FILE_NAME);
-					checksum_size = sizeof(game_variant);
+					offset_to_checksum = sizeof(game_variant);
 					break;
 				default:
 					match_unreachable(THIS_FILE, 430);
@@ -642,22 +642,22 @@ void saved_game_file_get_useable_untitled_profile_name(wchar_t *const display_na
 		{
 			char root_path[k_memory_unit_pathname_length] = "";
 			char directory_path[256] = "";
-			long untitled_index;
+			long index;
 
 			saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, root_path, sizeof(root_path));
 
-			for (untitled_index = 0; untitled_index < k_maximum_untitled_saved_games; untitled_index++)
+			for (index = 0; index < k_maximum_untitled_saved_games; index++)
 			{
-				unsigned long create_result;
+				unsigned long error_code;
 
 				usnzprintf(display_name, MAXIMUM_SAVED_GAME_NAME_LENGTH,
-					unicode_string_list_get_string(string_list_index, _saved_game_file_string_untitled_profile_name_format), untitled_index + 1);
+					unicode_string_list_get_string(string_list_index, _saved_game_file_string_untitled_profile_name_format), index + 1);
 
 				DEBUG_XBOX_MEMORY_CONSUMER("XCreateSaveGame", 777);
-				create_result = XCreateSaveGame(root_path, display_name, OPEN_EXISTING, 0, directory_path, sizeof(directory_path));
+				error_code = XCreateSaveGame(root_path, display_name, OPEN_EXISTING, 0, directory_path, sizeof(directory_path));
 				xbox_memory_consumer_end();
 
-				if (create_result == ERROR_SUCCESS)
+				if (error_code == ERROR_SUCCESS)
 				{
 				}
 				else
@@ -666,7 +666,7 @@ void saved_game_file_get_useable_untitled_profile_name(wchar_t *const display_na
 				}
 			}
 
-			if (untitled_index == k_maximum_untitled_saved_games)
+			if (index == k_maximum_untitled_saved_games)
 			{
 				error(_error_silent, "%d untitled saved games! clean up your hard drive!!", k_maximum_untitled_saved_games);
 				*display_name = L'\0';
@@ -918,7 +918,7 @@ short saved_game_perform_file_system_checks(void)
 bool saved_game_file_name_unique(wchar_t *name)
 {
 #ifdef _XBOX
-	bool success = false;
+	bool unique = false;
 
 	if (name && *name)
 	{
@@ -929,12 +929,12 @@ bool saved_game_file_name_unique(wchar_t *name)
 		if (XCreateSaveGame(saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, root_path, sizeof(root_path)),
 			name, OPEN_EXISTING, 0, directory_path, sizeof(directory_path)) != ERROR_SUCCESS)
 		{
-			success = true;
+			unique = true;
 		}
 		xbox_memory_consumer_end();
 	}
 
-	return success;
+	return unique;
 #else
 	return false;
 #endif
@@ -1171,7 +1171,7 @@ static bool memory_units_have_changed_since_last_enumeration(void)
 static void enumerate_memory_units(void)
 {
 	long memory_unit_index = 0;
-	long number_of_enumerated_files = 0;
+	long count = 0;
 
 	for (; memory_unit_index < k_number_of_memory_units; memory_unit_index++)
 	{
@@ -1188,16 +1188,16 @@ static void enumerate_memory_units(void)
 				{
 					char root_path[k_memory_unit_pathname_length] = "";
 					XGAME_FIND_DATA game_data;
-					HANDLE handle;
+					HANDLE enumeration_info;
 					BOOL has_file;
 
 					DEBUG_XBOX_MEMORY_CONSUMER("iterating_through_saved_game_files", 1416);
-					for (handle = XFindFirstSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, root_path, sizeof(root_path)), &game_data), has_file = handle != INVALID_HANDLE_VALUE ? true : false;
-						has_file && number_of_enumerated_files < MAXIMUM_ENUMERATED_SAVED_GAME_FILES_ANY_TYPE_PER_MEMORY_UNIT;
-						has_file = XFindNextSaveGame(handle, &game_data))
+					for (enumeration_info = XFindFirstSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, root_path, sizeof(root_path)), &game_data), has_file = enumeration_info != INVALID_HANDLE_VALUE ? true : false;
+						has_file && count < MAXIMUM_ENUMERATED_SAVED_GAME_FILES_ANY_TYPE_PER_MEMORY_UNIT;
+						has_file = XFindNextSaveGame(enumeration_info, &game_data))
 					{
 						enumerated_saved_game_file file = { 0 };
-						word checksum_size;
+						word offset_to_checksum;
 						file_reference file_ref;
 
 						if (_snprintf(file.full_path, sizeof(file.full_path) - 1, "%s%s", game_data.szSaveGameDirectory, PLAYER_PROFILE_FILE_NAME) > 0
@@ -1205,14 +1205,14 @@ static void enumerate_memory_units(void)
 							&& file_exists(&file_ref))
 						{
 							file.type = _saved_game_file_type_player_profile;
-							checksum_size = sizeof(player_profile);
+							offset_to_checksum = sizeof(player_profile);
 						}
 						else if (_snprintf(file.full_path, sizeof(file.full_path) - 1, "%s%s", game_data.szSaveGameDirectory, GAME_VARIANT_FILE_NAME) > 0
 							&& file_reference_create_from_path(&file_ref, file.full_path, false)
 							&& file_exists(&file_ref))
 						{
 							file.type = _saved_game_file_type_game_variant;
-							checksum_size = sizeof(game_variant);
+							offset_to_checksum = sizeof(game_variant);
 						}
 						else
 						{
@@ -1252,7 +1252,7 @@ static void enumerate_memory_units(void)
 
 							if (enumerate_saved_game_file(&file))
 							{
-								number_of_enumerated_files++;
+								count++;
 							}
 							else
 							{
@@ -1261,7 +1261,7 @@ static void enumerate_memory_units(void)
 						}
 					}
 
-					if (handle != INVALID_HANDLE_VALUE && !XFindClose(handle))
+					if (enumeration_info != INVALID_HANDLE_VALUE && !XFindClose(enumeration_info))
 					{
 						error(_error_silent, "XFindClose() failed");
 					}
@@ -1269,7 +1269,7 @@ static void enumerate_memory_units(void)
 
 					if (memory_unit == _memory_unit_hard_drive)
 					{
-						number_of_enumerated_files += enumerate_default_profiles();
+						count += enumerate_default_profiles();
 					}
 				}
 #else
@@ -1800,14 +1800,14 @@ static void saved_game_files_release_mapfile_mutex(void)
 	release_mutex(saved_game_files_globals.mapfile_mutex);
 }
 
-static long build_saved_game_file_index(long type, e_memory_unit memory_unit, long n, bool default_file, bool checksum_valid)
+static long build_saved_game_file_index(long type, e_memory_unit memory_unit, long enumerated_index, bool is_default, bool checksum_valid)
 {
 	long index = type & SAVED_GAME_FILE_TYPE_MASK;
 
 	index |= (memory_unit << MEMORY_UNIT_INDEX_SHIFT) & MEMORY_UNIT_INDEX_MASK;
-	index |= (n << ENUMERATED_INDEX_SHIFT) & ENUMERATED_INDEX_MASK;
+	index |= (enumerated_index << ENUMERATED_INDEX_SHIFT) & ENUMERATED_INDEX_MASK;
 
-	if (default_file == true)
+	if (is_default == true)
 	{
 		index |= FLAG(_saved_game_file_index_default_bit);
 	}

@@ -3119,7 +3119,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 				{
 					long point_index = *merged_plane_fit.point_indices.get_element(i);
 					real_point3d const *position = merged_plane_fit.points.get_element(i);
-					real error = fabs(plane3d_distance_to_point(&merged_plane, position));
+					real error = fabs(merged_plane.n.i * position->x + merged_plane.n.j * position->y + merged_plane.n.k * position->z - merged_plane.d);
 
 					maximum_merged_error = MAX(maximum_merged_error, error);
 				}
@@ -3147,7 +3147,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 				{
 					long point_index = *merged_plane_fit.point_indices.get_element(i);
 					real_point3d const *position = merged_plane_fit.points.get_element(i);
-					real distance = fabs(plane3d_distance_to_point(&merged_plane, position));
+					real distance = fabs(merged_plane.n.i * position->x + merged_plane.n.j * position->y + merged_plane.n.k * position->z - merged_plane.d);
 					real distance_tolerance = *point_move_distance_tolerances.get_element(point_index);
 					real error = distance / distance_tolerance;
 

@@ -15024,3 +15024,5 @@ _k_behavior_return_none = 0x007E6C38 scenario_definitions.obj size:0x4
 
 # styles.obj
 _k_behavior_return_none = 0x007D8898 styles.obj size:0x4
+# connected_geometry_plane_builder.obj
+__merge_plane_error_scale = 0x006E4980 connected_geometry_plane_builder.obj size:0x4

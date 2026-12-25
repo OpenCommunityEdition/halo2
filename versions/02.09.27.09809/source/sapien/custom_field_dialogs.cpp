@@ -644,7 +644,7 @@ protected:
 		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
 		{
 			CWindow button = GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index);
-			BOOL editable = TEST_FLAG(editable_flags, bit_index);
+			bool editable = TEST_FLAG(editable_flags, bit_index);
 
 			if (editable != button.IsWindowEnabled())
 			{

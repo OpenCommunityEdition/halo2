@@ -148,7 +148,7 @@ public:
 
 	virtual bool can_activate()
 	{
-		return *m_object_name_index != NONE && input_key_frames_down(_key_caps_lock);
+		return *m_object_name_index != NONE && input_key_frames_down(_key_caps_lock) > 0;
 	}
 
 	virtual void initialize()
@@ -157,7 +157,7 @@ public:
 		{
 			m_recording = true;
 
-			if (input_key_frames_down(_key_shift) || m_initialization_script.IsEmpty())
+			if (input_key_frames_down(_key_shift) > 0 || m_initialization_script.IsEmpty())
 			{
 				get_initialization_script();
 			}
@@ -174,7 +174,7 @@ public:
 	{
 		if (m_recording)
 		{
-			if (!stop && !input_key_frames_down(_key_caps_lock))
+			if (!stop && input_key_frames_down(_key_caps_lock) == 0)
 			{
 				m_input_recorder.update();
 			}
@@ -293,7 +293,10 @@ void animation_recorder_tool::render()
 {
 	if (m_selection_ticks)
 	{
-		real scale = game_ticks_to_seconds(m_selection_ticks--) * 2.0f;
+		real scale = game_ticks_to_seconds(m_selection_ticks) * 2.0f;
+
+		m_selection_ticks--;
+
 		long object_index = object_index_from_name_index(m_object_name_index);
 
 		if (object_index != NONE)
@@ -343,7 +346,7 @@ void cinema_tool_update(void)
 
 void animation_recorder_tool::update_tick()
 {
-	bool stop = input_key_frames_down(_key_shift) && input_key_frames_down(_key_q);
+	bool stop = input_key_frames_down(_key_shift) > 0 && input_key_frames_down(_key_q) > 0;
 
 	if (m_current_task)
 	{

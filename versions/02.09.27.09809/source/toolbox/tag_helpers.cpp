@@ -27,15 +27,14 @@ void recursive_field_finder::find(tag_field const *fields)
 bool recursive_field_finder::find_recursive(tag_field const *fields, tag_block_definition const *definition)
 {
 	bool found = false;
-	tag_field_scan_state state;
+	c_tag_field_scanner scanner(fields, NULL);
 
-	tag_field_scan_state_new(&state, fields, NULL);
-	tag_field_scan_state_add_all_field_types(&state);
-	while (tag_field_scan(&state))
+	scanner.add_all_scan_types();
+	while (scanner.next())
 	{
-		if (state.field->type == _field_block)
+		if (scanner.type() == _field_block)
 		{
-			tag_block_definition const *block_definition = (tag_block_definition const *)state.field->definition;
+			tag_block_definition const *block_definition = (tag_block_definition const *)scanner.definition();
 
 			if (find_recursive(block_definition->current_field_set->field_ptr, block_definition) && !found)
 			{
@@ -43,7 +42,7 @@ bool recursive_field_finder::find_recursive(tag_field const *fields, tag_block_d
 				blocks->new_element() = definition;
 			}
 		}
-		else if (!found && BIT_VECTOR_TEST_FLAG(field_types, state.field->type))
+		else if (!found && BIT_VECTOR_TEST_FLAG(field_types, scanner.type()))
 		{
 			found = true;
 			blocks->new_element() = definition;

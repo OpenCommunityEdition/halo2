@@ -419,6 +419,16 @@ public:
 	}
 
 #ifdef TAG_BUILD
+	bool contains_default_data() const
+	{
+		return data_sizes.contains_default_data();
+	}
+
+	bool contains_static_node_flags_data() const
+	{
+		return data_sizes.contains_static_node_flags_data();
+	}
+
 	bool contains_uncompressed_data() const
 	{
 		return data_sizes.contains_uncompressed_data();

@@ -127,8 +127,10 @@ void font_initialize_emergancy(void)
 
 void font_initialize(void)
 {
+#ifndef TAG_BUILD
 	bool success = true;
 
+#endif // TAG_BUILD
 	for (long font = 0; font < NUMBEROF(g_font_indices); font++)
 	{
 		g_font_indices[font] = _font_index_fallback;
@@ -138,12 +140,14 @@ void font_initialize(void)
 	{
 		csmemset(font_header_globals, 0, sizeof(font_header_globals));
 
+#ifndef TAG_BUILD
 		success = cache_files_copy_fonts();
 		if (!success)
 		{
 			damaged_media_halt_and_display_error();
 		}
 
+#endif // TAG_BUILD
 		c_static_string<256> font_table_path;
 		char font_table_name[256];
 		char buffer[k_maximum_font_table_size];
@@ -566,12 +570,22 @@ static void font_load(e_font_index font, char const *filename, bool blocking)
 	{
 		async_yield_until_done_attributed(&header->loading_finished, false, _yield_for_font_cache);
 
+#ifdef TAG_BUILD
+		font_header_validate(&header->public_header);
+
+		if (header->public_header.version != k_font_version)
+		{
+			match_assert(THIS_FILE, 718, k_font_version == header->public_header.version);
+			font_invalidate_cached_fonts();
+		}
+#else
 		if (header->public_header.version != k_font_version)
 		{
 			font_invalidate_cached_fonts();
 		}
 
 		font_header_validate(&header->public_header);
+#endif // TAG_BUILD
 	}
 }
 
@@ -588,7 +602,11 @@ static e_async_completion font_load_callback(s_async_task *in_task)
 	if (!file_handle_is_valid(header->file))
 	{
 		char path[256];
+#ifdef TAG_BUILD
+		unsigned long share_mode = FILE_SHARE_READ;
+#else
 		unsigned long share_mode = 0;
+#endif // TAG_BUILD
 
 		csnzprintf(path, sizeof(path), "%s%s", k_hard_drive_font_directory, file_name);
 		header->file.handle = CreateFile(path, GENERIC_READ, share_mode, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);

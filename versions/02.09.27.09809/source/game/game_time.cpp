@@ -379,7 +379,7 @@ static void game_time_set_rate_scale_direct(real rate_scale)
 
 	game_time_globals->tick_rate = (short)target_rate;
 	game_time_globals->tick_length = 1.0f / (real)target_rate;
-	game_time_globals->speed = (real)options->game_tick_rate / (real)target_rate;
+	game_time_globals->speed = ((real)options->game_tick_rate) / (real)target_rate;
 	debug_game_speed = game_time_globals->speed;
 }
 

@@ -166,6 +166,7 @@ struct s_unit_lipsync_scales
 	real decay_weight;
 };
 
+#ifdef TAG_BUILD
 struct s_unit_additional_node_names
 {
 	string_id preferred_gun_node;
@@ -176,6 +177,7 @@ struct s_posture_definition
 	string_id name;
 	real_vector3d pill_offset;
 };
+#endif
 
 struct unit_hud_reference
 {

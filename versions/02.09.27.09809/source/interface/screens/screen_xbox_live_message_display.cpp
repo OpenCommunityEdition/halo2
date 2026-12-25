@@ -152,9 +152,11 @@ void c_xbox_live_message_display_list::set_current_message(s_message_summary con
 
 	if (m_current_message != NULL)
 	{
+#ifndef TAG_BUILD
 		bool in_squad = false;
 		in_squad = user_interface_network_player_is_in_squad(reinterpret_cast<s_player_identifier const *>(message));
 		bool can_accept_game = !in_squad;
+#endif
 
 		include_skip = true;
 		add_send_feedback = true;
@@ -165,7 +167,11 @@ void c_xbox_live_message_display_list::set_current_message(s_message_summary con
 		}
 		else if (online_message_is_game_invite(m_current_message))
 		{
+#ifdef TAG_BUILD
+			accept_invite = true;
+#else
 			accept_invite = can_accept_game;
+#endif
 			can_decline_invite = true;
 		}
 		else if (online_message_is_clan_recruit(m_current_message))

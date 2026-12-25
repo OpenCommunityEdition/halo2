@@ -683,9 +683,9 @@ static bool cheat_drop_effect(unsigned long drop_group_tag, char const *drop_tag
 		{
 			real_point3d point = collision.point;
 
-			point.x -= forward->i * 0.25f;
-			point.y -= forward->j * 0.25f;
-			point.z -= forward->k * 0.25f;
+			point.x -= (forward->i * 0.25f);
+			point.y -= (forward->j * 0.25f);
+			point.z -= (forward->k * 0.25f);
 			effect_new_from_point_vector(effect_definition_index, &point, forward, &collision.plane.n, _match_all_markers, _effect_deterministic);
 			success = true;
 		}

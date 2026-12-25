@@ -84,7 +84,7 @@ void c_material_string_editor::dispose(void)
 
 bool c_material_string_editor::is_menu(long item) const
 {
-	return (item & MATERIAL_STRING_MENU_FLAG) ? true : false;
+	return TEST_MASK(item, MATERIAL_STRING_MENU_FLAG);
 }
 
 long c_material_string_editor::get_child_count(long item) const
@@ -143,10 +143,7 @@ bool c_material_string_editor::get_string(long item, char *string, unsigned long
 
 bool c_material_string_editor::string_exists(char const *string) const
 {
-	c_material_string_compare compare(&strings);
-	array_template<long> *indices = (array_template<long> *)&sorted_indices;
-
-	return std::binary_search(indices->begin(), indices->end(), string, compare);
+	return std::binary_search(const_cast<array_template<long> &>(sorted_indices).begin(), const_cast<array_template<long> &>(sorted_indices).end(), string, c_material_string_compare(&strings));
 }
 
 void c_material_string_editor::initialize(long tag_index)

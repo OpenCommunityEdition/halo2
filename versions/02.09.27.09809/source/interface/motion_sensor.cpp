@@ -709,11 +709,13 @@ static void tiny_point2d_set(
 	tiny_point2d *tiny_position,
 	real_point2d *position)
 {
-	real x = PIN(position->x, 0.0f, 64.0f);
-	real y = PIN(position->y, 0.0f, 64.0f);
+	real_point2d pinned;
 
-	tiny_position->x = (char)x;
-	tiny_position->y = (char)y;
+	pinned.x = PIN(position->x, 0.0f, 64.0f);
+	pinned.y = PIN(position->y, 0.0f, 64.0f);
+
+	tiny_position->x = (char)pinned.x;
+	tiny_position->y = (char)pinned.y;
 }
 
 static void motion_sensor_blip_set_type_and_size(
@@ -953,7 +955,7 @@ static void render_motion_sensor(
 			long blip_index;
 			long index = (motion_sensor_globals->sensor_active_index + history_index) % MAX_SENSOR_HISTORY;
 			motion_sensor_datum *sensor = &sensor_player->sensor_data[index];
-			real radius = (real)(MAX_SENSOR_HISTORY - history_index) / (real)MAX_SENSOR_HISTORY;
+			real radius = ((real)(MAX_SENSOR_HISTORY - history_index)) / (real)MAX_SENSOR_HISTORY;
 			real fade = radius * radius;
 
 			radius = (real)(pow(1.0f - radius, 3.5f) * 7.0f + 1.0f);

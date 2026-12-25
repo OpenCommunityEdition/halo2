@@ -787,6 +787,7 @@ bool water_definition_postprocess(long tag_index, s_water_definition *water_defi
 		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
 		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_rigid);
 		word row_count = 0;
+		long vertices_per_row = k_water_vertices_per_row;
 		geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
 
 		if (vertex_buffer_interface->geometry_is_prebuilt && vertex_buffer_interface->geometry_is_prebuilt())
@@ -809,15 +810,16 @@ bool water_definition_postprocess(long tag_index, s_water_definition *water_defi
 			{
 				long bytes_written = 0;
 				real x = 0.0f;
-				real maximum_angle = k_half_pi - angle_step * (1.0f / 3.0f);
+				real angle = -(angle_step * 12.0f);
+				real maximum_angle = 1.5707964f - angle_step * (1.0f / 3.0f);
 
-				for (real angle = -(angle_step * 12.0f); angle < maximum_angle; angle += angle_step)
+				for (; angle < maximum_angle; angle += angle_step)
 				{
 					x = tangent(angle);
 					real y = square_root((x * x + 1.0f) * (half_width_squared / (side_length * side_length - half_width_squared)));
 
 					row_count++;
-					for (word column = 0; column < k_water_vertices_per_row; column++)
+					for (word column = 0; column < vertices_per_row; column++)
 					{
 						vertices->x = x;
 						vertices->y = -((real)column * (2.0f / k_water_quads_per_row * y) - y);
@@ -830,10 +832,10 @@ bool water_definition_postprocess(long tag_index, s_water_definition *water_defi
 				/* the last row lies at the far plane */
 				if (x < far_z)
 				{
-					real y = square_root(half_width_squared / (side_length * side_length - half_width_squared) * (far_z * far_z + 1.0f));
+					real y = square_root((far_z * far_z + 1.0f) * (half_width_squared / (side_length * side_length - half_width_squared)));
 
 					row_count++;
-					for (word column = 0; column < k_water_vertices_per_row; column++)
+					for (word column = 0; column < vertices_per_row; column++)
 					{
 						vertices->x = far_z;
 						vertices->y = -((real)column * (2.0f / k_water_quads_per_row * y) - y);

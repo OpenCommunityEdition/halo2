@@ -396,8 +396,7 @@ struct s_physics_model_material
 	string_id local_name;
 	string_id global_name;
 	short phantom_type_block_index;
-	char proxy_collision_group;
-	char pad;
+	word flags;
 };
 
 struct s_physics_model_primitive

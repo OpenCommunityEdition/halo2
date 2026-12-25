@@ -45,6 +45,7 @@ void c_function_default_editor_base::initialize(void)
 	long function_offset;
 
 	m_valid_parameters = 0;
+	m_miscellaneous_parameter_count = 0;
 	csmemset(m_parameter_offsets, NONE, sizeof(m_parameter_offsets));
 	csmemset(m_parameter_fields, 0, sizeof(m_parameter_fields));
 
@@ -87,14 +88,11 @@ void c_function_default_editor_base::initialize(void)
 
 	m_block_offset = -function_offset;
 
-	SET_FLAG(m_valid_parameters, _function_parameter_input, m_parameter_offsets[_function_parameter_input] != NONE);
-	m_parameter_offsets[_function_parameter_input] -= function_offset;
-	SET_FLAG(m_valid_parameters, _function_parameter_range, m_parameter_offsets[_function_parameter_range] != NONE);
-	m_parameter_offsets[_function_parameter_range] -= function_offset;
-	SET_FLAG(m_valid_parameters, _function_parameter_output_modifier, m_parameter_offsets[_function_parameter_output_modifier] != NONE);
-	m_parameter_offsets[_function_parameter_output_modifier] -= function_offset;
-	SET_FLAG(m_valid_parameters, _function_parameter_output_modifier_input, m_parameter_offsets[_function_parameter_output_modifier_input] != NONE);
-	m_parameter_offsets[_function_parameter_output_modifier_input] -= function_offset;
+	for (long parameter = 0; parameter < k_function_parameter_count; parameter++)
+	{
+		SET_FLAG(m_valid_parameters, parameter, m_parameter_offsets[parameter] != NONE);
+		m_parameter_offsets[parameter] -= function_offset;
+	}
 }
 
 bool c_function_default_editor_base::function_parameter_valid(long tag_index, c_function_definition *function, e_function_parameter parameter)
@@ -105,12 +103,20 @@ bool c_function_default_editor_base::function_parameter_valid(long tag_index, c_
 	if (get_valid_parameters(function, &valid_parameters) && TEST_BIT(valid_parameters, parameter))
 	{
 		tag_field const *parameter_field = m_parameter_fields[parameter];
-		void const *address = (byte const *)function + m_parameter_offsets[parameter];
 
 		if (parameter_field)
 		{
+			void const *address = (byte const *)function + m_parameter_offsets[parameter];
+
 			switch (tag_field_get_value_type(parameter_field))
 			{
+			case _tag_field_value_enum:
+				{
+					enum_definition const *definition = (enum_definition const *)parameter_field->definition;
+
+					valid = IN_RANGE(tag_field_get_enum(parameter_field, address), 0, definition->count - 1);
+				}
+				break;
 			case _tag_field_value_block_index:
 			case _tag_field_value_custom_block_index:
 				{
@@ -126,13 +132,6 @@ bool c_function_default_editor_base::function_parameter_valid(long tag_index, c_
 					{
 						valid = true;
 					}
-				}
-				break;
-			case _tag_field_value_enum:
-				{
-					enum_definition const *definition = (enum_definition const *)parameter_field->definition;
-
-					valid = IN_RANGE(tag_field_get_enum(parameter_field, address), 0, definition->count - 1);
 				}
 				break;
 			case _tag_field_value_string:
@@ -159,18 +158,18 @@ bool c_function_default_editor_base::set_function_parameter_value_index(c_functi
 
 		switch (tag_field_get_value_type(parameter_field))
 		{
-		case _tag_field_value_block_index:
-		case _tag_field_value_custom_block_index:
-			/* the first value is 'none' */
-			tag_field_set_block_index(parameter_field, address, MAX(value_index - 1, NONE));
-			success = true;
-			break;
 		case _tag_field_value_enum:
 			tag_field_set_enum(parameter_field, address, value_index);
 			success = true;
 			break;
 		case _tag_field_value_string:
 			tag_field_set_string(parameter_field, address, parameter_string);
+			success = true;
+			break;
+		case _tag_field_value_block_index:
+		case _tag_field_value_custom_block_index:
+			/* the first value is 'none' */
+			tag_field_set_block_index(parameter_field, address, MAX(value_index - 1, NONE));
 			success = true;
 			break;
 		}
@@ -195,18 +194,18 @@ bool c_function_default_editor_base::get_function_parameter_value_index(long tag
 
 		switch (parameter_field->type)
 		{
+		case _field_enum:
+		case _field_long_enum:
+			*out_value_index = tag_field_get_enum(parameter_field, address);
+			csstrnzcpy(out_parameter_string, "", out_parameter_string_size);
+			success = true;
+			break;
 		case _field_string:
 		case _field_long_string:
 		case _field_string_id:
 		case _field_old_string_id:
 			tag_field_get_string(parameter_field, address, out_parameter_string, out_parameter_string_size);
 			*out_value_index = NONE;
-			success = true;
-			break;
-		case _field_enum:
-		case _field_long_enum:
-			*out_value_index = tag_field_get_enum(parameter_field, address);
-			csstrnzcpy(out_parameter_string, "", out_parameter_string_size);
 			success = true;
 			break;
 		case _field_char_block_index:
@@ -240,6 +239,12 @@ bool c_function_default_editor_base::get_parameter_definition(long tag_index, c_
 
 		switch (parameter_field->type)
 		{
+		case _field_enum:
+		case _field_long_enum:
+			out_function_definition->type = _function_value_enum;
+			out_function_definition->definition = parameter_field->definition;
+			success = true;
+			break;
 		case _field_string:
 		case _field_long_string:
 		case _field_string_id:
@@ -248,14 +253,6 @@ bool c_function_default_editor_base::get_parameter_definition(long tag_index, c_
 			out_function_definition->definition = parameter_field->id != 'sted' ? parameter_field->definition : NULL;
 			success = true;
 			break;
-		case _field_enum:
-		case _field_long_enum:
-			out_function_definition->type = _function_value_enum;
-			out_function_definition->definition = parameter_field->definition;
-			success = true;
-			break;
-		case _field_char_block_index:
-		case _field_custom_char_block_index:
 		case _field_short_block_index:
 		case _field_custom_short_block_index:
 		case _field_long_block_index:
@@ -325,6 +322,18 @@ c_function_default_scalar_editor::c_function_default_scalar_editor(tag_block_def
 bool c_function_default_scalar_editor::get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types)
 {
 	*out_valid_color_types = FLAG(c_function_definition::_function_color_graph_type_scalar);
+
+	return true;
+}
+
+c_function_default_scalar_editor_without_parameters::c_function_default_scalar_editor_without_parameters(tag_block_definition const *block_definition) :
+	c_function_default_scalar_editor(block_definition)
+{
+}
+
+bool c_function_default_scalar_editor_without_parameters::get_valid_parameters(c_function_definition *function, unsigned long *out_valid_parameters)
+{
+	*out_valid_parameters = 0;
 
 	return true;
 }

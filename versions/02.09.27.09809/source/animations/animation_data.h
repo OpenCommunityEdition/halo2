@@ -468,6 +468,21 @@ public:
 	{
 		return BIT_VECTOR_TEST_FLAG(get_animated_scale_flags(), node_index);
 	}
+
+	bool node_contains_static_rotation_data(short node_index) const
+	{
+		return BIT_VECTOR_TEST_FLAG(get_static_rotation_flags(), node_index);
+	}
+
+	bool node_contains_static_translation_data(short node_index) const
+	{
+		return BIT_VECTOR_TEST_FLAG(get_static_translation_flags(), node_index);
+	}
+
+	bool node_contains_static_scale_data(short node_index) const
+	{
+		return BIT_VECTOR_TEST_FLAG(get_static_scale_flags(), node_index);
+	}
 #endif
 
 	bool node_contains_animated_translation_data(short node_index) const

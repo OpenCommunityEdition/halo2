@@ -38,8 +38,8 @@ struct s_vertex_incident_light
 {
 	s_vertex_incident_light()
 	{
-		direction = *global_zero_vector3d;
 		luminance = 0.0f;
+		direction = *global_zero_vector3d;
 		weight = 0.0f;
 	}
 
@@ -81,7 +81,9 @@ struct s_vertex_radiance
 
 	void clear()
 	{
-		radiance.red = radiance.green = radiance.blue = 0.0f;
+		radiance.red = 0.0f;
+		radiance.green = 0.0f;
+		radiance.blue = 0.0f;
 		weight = 0.0f;
 	}
 
@@ -388,7 +390,7 @@ public:
 	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
-	s_scenery_section *find_section(long section_index);
+	s_scenery_section *find_section(short section_index);
 	void set_bounds_from_geometry();
 
 	/* only the highest level of detail is in the way of the light, or only what is seen together with a section */
@@ -396,7 +398,7 @@ public:
 	void activate_section_grids(long section_num);
 
 	void rasterize(long *progress, long progress_total);
-	structure_lightmap_scenery_object_info write_to_tag(structure_lightmap_bucket_reference *bucket_reference);
+	void write_to_tag(structure_lightmap_scenery_object_info *info, structure_lightmap_bucket_reference *bucket_reference);
 
 	c_object_identifier m_object_identifier;
 	long m_render_model_checksum;

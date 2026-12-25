@@ -3497,9 +3497,9 @@ void cs_approach(long object_index, real distance, real max_distance, real follo
 		cs->approach_pending = true;
 		cs->approach_blocking = true;
 		cs->approach_object_index = object_index;
-		cs->approach_distance_sq = distance * distance;
-		cs->approach_max_distance_sq = max_distance * max_distance;
-		cs->approach_follow_distance_sq = follow_distance * follow_distance;
+		cs->approach_distance_sq = SQR(distance);
+		cs->approach_max_distance_sq = SQR(max_distance);
+		cs->approach_follow_distance_sq = SQR(follow_distance);
 		if (object_index != NONE)
 		{
 			cs_face_object(true, object_index);
@@ -3517,9 +3517,9 @@ void cs_start_approach(long object_index, real distance, real max_distance, real
 		cs->approach_pending = true;
 		cs->approach_blocking = false;
 		cs->approach_object_index = object_index;
-		cs->approach_distance_sq = distance * distance;
-		cs->approach_max_distance_sq = max_distance * max_distance;
-		cs->approach_follow_distance_sq = follow_distance * follow_distance;
+		cs->approach_distance_sq = SQR(distance);
+		cs->approach_max_distance_sq = SQR(max_distance);
+		cs->approach_follow_distance_sq = SQR(follow_distance);
 		if (object_index != NONE)
 		{
 			cs_face_object(true, object_index);

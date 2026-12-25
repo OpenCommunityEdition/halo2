@@ -2298,6 +2298,7 @@ long c_candy_monitor_manager::remap_vehicle_definition_by_classification(long de
 		break;
 	default:
 		match_unreachable(THIS_FILE, 2822);
+		break;
 	}
 
 	return remapped_definition_index;

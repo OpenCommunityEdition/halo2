@@ -1263,7 +1263,7 @@ static void physics_model_postprocess_primitive_flags(long physics_model_definit
 			primitive->flags = 0;
 			if (primitive->material_index != NONE)
 			{
-				primitive->flags = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, primitive->material_index, s_physics_model_material)->proxy_collision_group;
+				primitive->flags = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, primitive->material_index, s_physics_model_material)->flags;
 			}
 		}
 	}

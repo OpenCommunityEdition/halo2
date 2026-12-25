@@ -4203,3 +4203,6 @@ _item_update_section = 0x007F95C8 items.obj
 # ai_profile.obj
 ?global_ai_meter_definitions@@3PAUai_meter_definition@@A = 0x007E91D0 ai_profile.obj size:0xD8
 ?spray_mode_names@?1??ai_profile_change_render_spray@@YAFXZ@4PAPBDA = 0x007E92A8 ai_profile.obj size:0xC
+?guard_speak_post_combat@@YA_NJPAUguard_state_data@@@Z = 0x00305EA0 behavior_guard.obj
+?postcombat_speak@@YA_NJPAUguard_state_data@@@Z = 0x003012B0 behavior_postcombat.obj
+?patrol_choose_next_area@@YA_NJPAUpatrol_state_data@@@Z = 0x002FD080 behavior_patrol.obj

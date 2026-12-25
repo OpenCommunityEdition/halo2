@@ -102,7 +102,7 @@ s_model_skinning *rasterizer_model_get_skinning(
 {
 	match_assert(THIS_FILE, 92, model);
 
-	return (s_model_skinning *)rasterizer_memory_get(model->skinning);
+	return (s_model_skinning *)rasterizer_memory_get(model->skinning_memory_index);
 }
 
 void rasterizer_model_compute_cost(
@@ -313,8 +313,8 @@ static void rasterizer_model_compute_region_section_indices(
 	byte *region_section_indices)
 {
 	long region_index;
-	render_model_definition const *render_model= NULL;
 	object_datum const *object= NULL;
+	render_model_definition const *render_model= NULL;
 
 	match_assert(THIS_FILE, 434, info);
 	match_assert(THIS_FILE, 435, info->level_of_detail>=0 && info->level_of_detail<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
@@ -387,13 +387,13 @@ long rasterizer_model_compute_lightmap_index_from_object(
 					render_model_definition const *render_model= render_model_definition_get(model->render_model.index);
 					structure_lightmap const *global_lightmap= global_structure_lightmap_get();
 					structure_lightmap_group const *lightmap_group= TAG_BLOCK_GET_ELEMENT(&global_lightmap->groups, 0, structure_lightmap_group);
-					structure_lightmap_scenery_object_info const *scenery_object_info= TAG_BLOCK_GET_ELEMENT(&lightmap_group->scenery_object_infos, scenery->scenery.lightmap_object_index, structure_lightmap_scenery_object_info);
+					structure_lightmap_scenery_object const *scenery_object= TAG_BLOCK_GET_ELEMENT(&lightmap_group->scenery_objects, scenery->scenery.lightmap_object_index, structure_lightmap_scenery_object);
 
 					checksum= get_real_point3d_checksum(&scenery->object.position) ^
 						get_real_vector3d_checksum(&scenery->object.forward) ^
 						get_real_vector3d_checksum(&scenery->object.up) ^
 						render_model->runtime_import_info_checksum;
-					if (scenery_object_info->checksum==checksum)
+					if (checksum==scenery_object->checksum)
 					{
 						lightmap_index= scenery->scenery.lightmap_object_index;
 					}
@@ -433,8 +433,8 @@ static void rasterizer_model_compute_memory_usage(
 			region_usage->vertex_count+= section->section_info.opaque_vertex_count;
 			region_usage->vertex_stride= sizeof(real_point3d);
 			SET_FLAG(region_usage->flags, _region_memory_usage_has_vertices_bit, true);
+			region_usage->plane_count+= section->section_info.software_plane_count;
 		}
-		region_usage->plane_count+= section->section_info.software_plane_count;
 
 		memory_usage->vertex_count+= region_usage->vertex_count;
 		memory_usage->plane_count+= region_usage->plane_count;
@@ -458,13 +458,13 @@ static void rasterizer_model_allocate_memory(
 	{
 		s_rasterizer_model_region *region= rasterizer_model_get_region(model, region_index);
 		s_rasterizer_model_region_memory_usage const *region_usage= &memory_usage->regions[region_index];
-		long vertex_data= NONE;
+		long vertex_memory_index= NONE;
 
 		region->planes= rasterizer_memory_allocate(_rasterizer_memory_pool_CPU, region_usage->plane_count, k_rasterizer_plane_size_in_bytes);
 		if (region_usage->flags & FLAG(_region_memory_usage_has_vertices_bit))
 		{
-			vertex_data= rasterizer_memory_allocate(_rasterizer_memory_pool_GPU, region_usage->vertex_count, sizeof(real_point3d));
-			region->vertex_buffer_index= (short)rasterizer_memory_allocate_vertex_buffer(1, region_usage->vertex_count, vertex_data, region_usage->vertex_stride);
+			vertex_memory_index= rasterizer_memory_allocate(_rasterizer_memory_pool_GPU, region_usage->vertex_count, sizeof(real_point3d));
+			region->vertex_buffer_index= (short)rasterizer_memory_allocate_vertex_buffer(1, region_usage->vertex_count, vertex_memory_index, region_usage->vertex_stride);
 		}
 		else
 		{
@@ -474,11 +474,11 @@ static void rasterizer_model_allocate_memory(
 
 	if (memory_usage->skinning_matrix_count>0)
 	{
-		model->skinning= rasterizer_memory_allocate(_rasterizer_memory_pool_CPU, 1, render_model_get_skinning_size_in_bytes(memory_usage->skinning_matrix_count));
+		model->skinning_memory_index= rasterizer_memory_allocate(_rasterizer_memory_pool_CPU, 1, render_model_get_skinning_size_in_bytes(memory_usage->skinning_matrix_count));
 	}
 	else
 	{
-		model->skinning= NONE;
+		model->skinning_memory_index= NONE;
 	}
 }
 
@@ -512,7 +512,7 @@ static void rasterizer_model_build_skinning(
 {
 	match_assert(THIS_FILE, 689, model);
 
-	if (model->skinning!=NONE)
+	if (model->skinning_memory_index!=NONE)
 	{
 		s_model_skinning *skinning= rasterizer_model_get_skinning(model);
 

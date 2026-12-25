@@ -2491,3 +2491,11 @@ _rasterizer_transparent_globals = 0x00B2CD78 rasterizer_transparent_geometry.obj
 ?face_mapping_inverse_table@?1??rasterizer_xbox_bitmap_rebuild_hardware_format@@YA_NPAUbitmap_data@@W4e_texture_size@@@Z@4QBFB = 0x006FF860 rasterizer_swizzle.obj size:0xC
 # rasterizer_vertex_definitions.obj
 _rasterizer_vertex_declaration_table = 0x0071CFD0 rasterizer_vertex_definitions.obj size:0x3F4
+# rasterizer_models.obj
+?rasterizer_model_compute_lighting@@YAXPBUs_render_submission_parameters@@PAUs_rasterizer_model@@@Z = 0x0026A900 rasterizer_models.obj
+?rasterizer_model_compute_region_section_indices@@YAXPBUs_rendered_model_info@@PAE@Z = 0x0026AB70 rasterizer_models.obj
+?rasterizer_model_copy_shader_inputs@@YAXPBUs_render_submission_parameters@@PAUs_rasterizer_model@@@Z = 0x0026AE20 rasterizer_models.obj
+?rasterizer_model_compute_memory_usage@@YAXPBUs_rendered_model_info@@PBEPAUs_rasterizer_model_memory_usage@@@Z = 0x0026B380 rasterizer_models.obj
+?rasterizer_model_allocate_memory@@YAXPBUs_rasterizer_model_memory_usage@@PAUs_rasterizer_model@@@Z = 0x0026B690 rasterizer_models.obj
+?rasterizer_model_load_sections@@YA_NPBUs_rasterizer_model@@@Z = 0x0026B870 rasterizer_models.obj
+?rasterizer_model_build_skinning@@YAXJPAUs_rasterizer_model@@@Z = 0x0026B960 rasterizer_models.obj

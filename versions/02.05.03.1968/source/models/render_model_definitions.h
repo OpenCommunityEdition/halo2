@@ -44,7 +44,7 @@ struct render_model_definition
 {
 	c_old_string_id name;
 	word flags;
-	word pad06;
+	word pad22;
 	long runtime_import_info_checksum;
 	byte unknown28[12]; /* 0x28 */
 
@@ -57,23 +57,7 @@ struct render_model_definition
 	/* render_model_section */
 	tag_block sections;
 
-	/* dword: one bit for each pair of sections */
-	tag_block invalid_section_pair_bits;
-
-	/* render_model_section_group */
-	tag_block section_groups;
-
-	char section_group_indices[NUMBER_OF_GEOMETRY_DETAIL_LEVELS];
-	word pad42;
-	long node_list_checksum;
-
-	/* render_model_node */
-	tag_block nodes;
-
-	byte unknown50[8];
-
-	/* render_model_marker_group */
-	tag_block marker_groups;
+	byte unknown58[0x48];
 
 	/* geometry_material */
 	tag_block materials;

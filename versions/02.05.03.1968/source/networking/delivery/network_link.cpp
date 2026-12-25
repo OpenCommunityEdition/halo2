@@ -279,7 +279,7 @@ bool c_network_link::remove_channel(long channel_index)
 
 long c_network_link::get_associated_channel(long packet_mode, transport_address const *address) const
 {
-	long associated_channel_index = NONE;
+	long channel_index = NONE;
 	long i;
 
 	match_assert(THIS_FILE, 373, address);
@@ -306,13 +306,13 @@ long c_network_link::get_associated_channel(long packet_mode, transport_address 
 
 			if (mode_matches)
 			{
-				associated_channel_index = m_channels[i].channel_index;
+				channel_index = m_channels[i].channel_index;
 				break;
 			}
 		}
 	}
 
-	return associated_channel_index;
+	return channel_index;
 }
 
 void c_network_link::process_incoming_packets()

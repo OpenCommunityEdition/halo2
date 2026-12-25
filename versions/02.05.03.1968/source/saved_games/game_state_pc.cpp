@@ -79,3 +79,16 @@ unsigned char game_state_read_from_file(void)
 {
 	return false;
 }
+
+unsigned char game_state_read_header_from_persistent_storage(void *header, unsigned long header_size)
+{
+	return false;
+}
+
+void game_state_write_to_persistent_storage(void *buffer, unsigned long header_size, unsigned long buffer_size)
+{
+}
+
+void game_state_read_from_persistent_storage(void *buffer, unsigned long buffer_size)
+{
+}

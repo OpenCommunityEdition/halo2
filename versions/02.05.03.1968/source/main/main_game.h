@@ -21,6 +21,10 @@ void main_game_change(long game_connection, game_options const *options);
 bool main_game_change_in_progress(void);
 void main_game_change_abort(void);
 void main_game_change_update(void);
+#ifndef _XBOX
+void main_game_reload_map(void);
+void main_game_reload_map_by_name(char const *map_name);
+#endif
 bool main_game_change_immediate(long game_connection, game_options const *options, unsigned short player_count, network_player *players);
 void main_game_goto_next_level(void);
 bool main_game_load_map(long game_connection, game_options const *options);

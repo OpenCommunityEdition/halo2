@@ -312,18 +312,20 @@ void game_state_try_and_load_from_persistent_storage(void)
 #endif
 }
 
-#ifdef _XBOX
 void game_state_save_to_persistent_storage(void)
 {
+#ifdef _XBOX
 	if (game_is_campaign() && !game_is_cooperative())
 	{
 		game_state_revert();
 		game_state_write_to_persistent_storage(game_state_globals.base_address, &game_state_globals.header->checksum, sizeof(game_state_header), k_game_state_file_size);
 	}
+#endif
 }
 
 bool game_state_test_persistent_storage(char *const map_name, short *difficulty, bool *corrupted)
 {
+#ifdef _XBOX
 	game_state_header header;
 
 	if (game_state_read_header_from_persistent_storage(&header, &header.checksum, sizeof(header), k_game_state_file_size, corrupted))
@@ -334,6 +336,7 @@ bool game_state_test_persistent_storage(char *const map_name, short *difficulty,
 		return true;
 	}
 	else
+#endif
 	{
 		*difficulty = _campaign_difficulty_level_normal;
 		strcpy(map_name, "");
@@ -341,7 +344,6 @@ bool game_state_test_persistent_storage(char *const map_name, short *difficulty,
 		return false;
 	}
 }
-#endif
 
 void game_state_save_core(char const *name)
 {
@@ -681,6 +683,16 @@ static void game_state_backups_set_upload_complete(bool complete)
 bool game_state_backups_upload_complete(void)
 {
 	return game_state_globals.upload_game_state_recent_backup_complete && game_state_globals.upload_game_state_old_backup_complete;
+}
+#else
+bool game_state_backups_upload_to_debug_server(void)
+{
+	return false;
+}
+
+bool game_state_backups_upload_complete(void)
+{
+	return true;
 }
 #endif
 

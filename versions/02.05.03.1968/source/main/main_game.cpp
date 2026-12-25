@@ -76,7 +76,11 @@ void main_game_launch_default(void)
 {
 	if (!main_game_globals.map_change_pending)
 	{
+#ifdef _XBOX
 		FILE *file = fopen("d:\\launch.txt", "r");
+#else
+		FILE *file = fopen("launch.txt", "r");
+#endif
 
 		if (file)
 		{
@@ -159,6 +163,33 @@ void main_game_change_abort(void)
 {
 	main_game_globals.map_change_pending = false;
 }
+
+#ifndef _XBOX
+void main_game_reload_map(void)
+{
+	if (main_game_globals.map_loaded)
+	{
+		main_game_reload_map_by_name(main_game_globals.map_name);
+	}
+	else
+	{
+		error(_error_silent, "main_reload_map: no game is loaded!");
+	}
+}
+
+void main_game_reload_map_by_name(char const *map_name)
+{
+	if (game_in_progress() && !game_is_networked())
+	{
+		game_options options;
+
+		csmemcpy(&options, game_options_get(), sizeof(options));
+		csstrnzcpy(options.map_name, map_name, sizeof(options.map_name));
+		options.load_level_only = true;
+		main_game_change(_game_connection_local, &options);
+	}
+}
+#endif
 
 void main_game_change_update(void)
 {

@@ -125,9 +125,13 @@ void rasterizer_progress_bar_end(void)
 
 bool main_blocking_load_in_progress(real *progress)
 {
+#ifdef TAG_BUILD
+	return false;
+#else
 	return loading_globals.blocking_map_name &&
 		cache_files_get_file_status(loading_globals.blocking_map_name) == _cache_file_loading &&
 		cache_files_copy_in_progress(progress);
+#endif
 }
 
 void main_tag_load_begin(long game_mode, char const *map_name)

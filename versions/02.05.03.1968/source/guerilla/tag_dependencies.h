@@ -17,23 +17,25 @@ public:
 
 	bool operator<(c_tag_description const& other) const
 	{
+		bool less = false;
+
 		if (group_tag < other.group_tag)
 		{
-			return true;
+			less = true;
 		}
-		if (group_tag == other.group_tag)
+		else if (group_tag == other.group_tag)
 		{
 			if (name_checksum < other.name_checksum)
 			{
-				return true;
+				less = true;
 			}
-			if (name_checksum == other.name_checksum)
+			else if (name_checksum == other.name_checksum)
 			{
-				return name.CompareNoCase(other.name) < 0;
+				less = name.CompareNoCase(other.name) < 0;
 			}
 		}
 
-		return false;
+		return less;
 	}
 
 	CString name;

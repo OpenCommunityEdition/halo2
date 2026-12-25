@@ -224,14 +224,14 @@ LRESULT CTreelistviewView::OnTVSelChanged(int idCtrl, NMHDR *pnmh, BOOL &bHandle
 
 	if (notification->itemNew.hItem != notification->itemOld.hItem)
 	{
-		node_information_facade *node_info = NULL;
-
 		if (notification->itemOld.hItem)
 		{
 			get_node_handler(notification->itemOld.hItem).on_node_lose_focus(*this);
 		}
 
 		m_selected_item = NULL;
+
+		node_information_facade *node_info = NULL;
 
 		if (notification->itemNew.hItem)
 		{

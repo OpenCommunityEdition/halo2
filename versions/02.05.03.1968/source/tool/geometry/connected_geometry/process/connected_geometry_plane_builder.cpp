@@ -2660,8 +2660,9 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 	{
 		connected_vertex const *vertex = geometry->vertices.get_element(triangle->vertex_indices[vertex_index_index]);
 		connected_point const *point = geometry->points.get_element(vertex->point_index);
+		long point_index = vertex->point_index;
 
-		point_indices[vertex_index_index] = vertex->point_index;
+		point_indices[vertex_index_index] = point_index;
 		positions[vertex_index_index] = &point->position;
 
 		match_assert(THIS_FILE, 974, current_point_bitvector.bit_vector_test_flag(point_indices[vertex_index_index]));
@@ -2728,7 +2729,8 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 					plane->contains_nonportal = true;
 				}
 
-				found_points[0] = found_points[1] = found_points[2] = false;
+				found_points[1] = found_points[2] = false;
+				found_points[0] = false;
 
 				for (i = 0; i < plane->point_designators.count; i++)
 				{

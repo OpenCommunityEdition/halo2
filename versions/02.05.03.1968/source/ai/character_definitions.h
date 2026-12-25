@@ -199,6 +199,11 @@ struct character_presearch_properties
 	real max_uncover_distance;
 };
 
+/* the game still has the old name of this structure */
+#ifdef _XBOX
+#define character_burst_geometry actor_burst_geometry
+#endif
+
 struct character_burst_geometry
 {
 	real burst_origin_radius;

@@ -10,7 +10,7 @@ struct file_reference;
 
 void netdebug_upload_file(char const *, char const *, void (*)(void *), void *);
 inline char *file_reference_get_filename(file_reference const *reference, char *name);
-bool netdebug_initialize(char const *title_string, char const *build_identifier_string, char const *system_identifier_string);
+byte netdebug_initialize(char *title_string, char *build_identifier_string, char *system_identifier_string);
 void netdebug_dispose(void);
 
 /* ---------- inline functions */

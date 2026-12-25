@@ -320,7 +320,7 @@ static void game_globals_initialize_for_new_map(game_options const *options)
 	csmemcpy(&game_globals->options, options, sizeof(game_options));
 	game_globals->options.load_level_only = false;
 
-	if (game_is_multiplayer() || game_globals->options.game_variant.game_engine_index != _game_engine_type_none)
+	if (game_is_multiplayer() || game_globals->options.game_variant.game_engine_index != _game_engine_none)
 	{
 		game_engine_variant_cleanup(&game_globals->options.game_variant);
 	}
@@ -407,7 +407,7 @@ void remove_quitting_players_from_game(void)
 
 void game_tick(void)
 {
-	real game_dt = game_globals->players_are_double_speed ? 0.5f * SECONDS_PER_TICK : SECONDS_PER_TICK;
+	real game_dt = game_globals->players_are_double_speed ? 1.0f / (2 * TICKS_PER_SECOND) : 1.0f / TICKS_PER_SECOND;
 
 	match_assert(THIS_FILE, 550, game_globals && game_globals->map_active && game_globals->structure_bsp_active);
 
@@ -492,56 +492,12 @@ bool game_options_match(game_options const *options1, game_options const *option
 			break;
 		case _game_mode_multiplayer:
 			match = match && options1->multiplayer_player_count == options2->multiplayer_player_count;
-			match = match && csmemcmp(&options1->game_variant, &options2->game_variant, sizeof(game_variant)) == 0;
+			match = match && csmemcmp(&options1->game_variant, &options2->game_variant, sizeof(game_variant));
 			break;
 		}
 	}
 
 	return match;
-}
-
-void game_create_players(word local_machine_index, network_player *network_players)
-{
-	switch (game_mode_get())
-	{
-	case _game_mode_ui_shell:
-	case _game_mode_editor:
-		game_create_ui_shell_player();
-		break;
-	default:
-		if (local_machine_index >= 0 && local_machine_index < 4)
-		{
-			long player_index;
-			network_player *player;
-
-			match_assert(THIS_FILE, 847, network_players);
-
-			for (player_index = 0, player = network_players; player_index < k_maximum_players && network_player_is_valid(player); player_index++, player++)
-			{
-				network_game_spawn_player(player);
-			}
-
-			match_assert(THIS_FILE, 859, players_count()>0);
-		}
-		else
-		{
-			match_assert(THIS_FILE, 863, network_players==NULL);
-			game_create_local_players();
-		}
-		break;
-	}
-
-	if (game_engine_running())
-	{
-		c_data_iterator<player_datum> player_iterator;
-
-		player_iterator.begin(player_data);
-
-		while (player_iterator.next())
-		{
-			game_engine_player_added(player_iterator.get_index());
-		}
-	}
 }
 
 static void game_create_ui_shell_player(void)
@@ -668,6 +624,50 @@ static int __cdecl sort_controllers_ascending(void const *p1, void const *p2)
 	return ret;
 }
 
+void game_create_players(word local_machine_index, network_player *network_players)
+{
+	switch (game_mode_get())
+	{
+	case _game_mode_ui_shell:
+	case _game_mode_editor:
+		game_create_ui_shell_player();
+		break;
+	default:
+		if (local_machine_index >= 0 && local_machine_index < 4)
+		{
+			long player_index;
+			network_player *player;
+
+			match_assert(THIS_FILE, 847, network_players);
+
+			for (player_index = 0, player = network_players; player_index < k_maximum_players && network_player_is_valid(player); player_index++, player++)
+			{
+				network_game_spawn_player(player);
+			}
+
+			match_assert(THIS_FILE, 859, players_count()>0);
+		}
+		else
+		{
+			match_assert(THIS_FILE, 863, network_players==NULL);
+			game_create_local_players();
+		}
+		break;
+	}
+
+	if (game_engine_running())
+	{
+		c_data_iterator<player_datum> player_iterator;
+
+		player_iterator.begin(player_data);
+
+		while (player_iterator.next())
+		{
+			game_engine_player_added(player_iterator.get_index());
+		}
+	}
+}
+
 void game_initial_pulse(void)
 {
 	game_engine_game_starting();
@@ -787,18 +787,18 @@ static void game_loss_update(void)
 
 static void game_remote_debug_reporting_initialize(void)
 {
-	char *title = "halo2";
-	char *build = "02.05.03.1968__symbols";
-	char system_name[32];
-	DWORD system_name_size = sizeof(system_name);
+	char *title_string = "halo2";
+	char *build_identifier_string = "02.05.03.1968__symbols";
+	char system_identifier_string[32];
+	DWORD system_identifier_string_length = sizeof(system_identifier_string);
 
-	if (DmGetXboxName(system_name, &system_name_size) != XBDM_NOERR)
+	if (DmGetXboxName(system_identifier_string, &system_identifier_string_length) != XBDM_NOERR)
 	{
-		strncpy(system_name, "unknown_system", sizeof(system_name) - 1);
+		strncpy(system_identifier_string, "unknown_system", sizeof(system_identifier_string) - 1);
 	}
 
-	system_name[sizeof(system_name) - 1] = '\0';
-	netdebug_initialize(title, build, system_name);
+	system_identifier_string[sizeof(system_identifier_string) - 1] = '\0';
+	netdebug_initialize(title_string, build_identifier_string, system_identifier_string);
 }
 
 static void game_remote_debug_reporting_dispose(void)

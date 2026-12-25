@@ -16,6 +16,7 @@ enum
 {
 	MAXIMUM_PLAYER_NAME_LENGTH = 12,
 	MAXIMUM_MULTIPLAYER_PLAYERS = 16,
+	k_maximum_campaign_players = 2,
 	k_maximum_players = 16,
 	k_maximum_machines = 16
 };

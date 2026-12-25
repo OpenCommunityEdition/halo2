@@ -65,14 +65,17 @@ struct game_options
 {
 	long game_mode;
 	unsigned long random_seed;
-	char scenario_path[256];
+	char map_name[256];
+
 	short campaign_difficulty;
 	char campaign_player_count;
-	bool unknown10B;
-	char unknown10C;
-	byte unknown10D[0x3];
+	bool campaign_allow_persistent_storage;
+
+	char multiplayer_player_count;
 	game_variant game_variant;
-	byte unknown178[0x8];
+
+	e_main_menu_entry_point main_menu_entry_point;
+	bool load_level_only;
 };
 
 #endif // __GAME_OPTIONS_H__

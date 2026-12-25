@@ -4,7 +4,7 @@
 
 /* ---------- headers */
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include "cseries/cseries.h"
 #include "sound/platform_sound.h"
 

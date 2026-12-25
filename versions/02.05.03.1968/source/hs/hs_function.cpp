@@ -76,6 +76,7 @@
 #include "sound/platform_sound.h"
 #include "sound/sound_manager.h"
 #include "structures/structure_lens_flares.h"
+#include "tag_files/tag_groups.h"
 #include "units/unit_scripting_commands.h"
 #include "units/units.h"
 #include "units/vehicles.h"
@@ -84,8 +85,10 @@
 
 #define HS_FUNCTION_H "..\\..\\source\\hs\\hs_function.h"
 
-#define hs_random_range(lower_bound, upper_bound) _random_range(get_global_random_seed_address(), HS_FUNCTION_H, 142, (lower_bound), (upper_bound))
-#define hs_real_random_range(lower_bound, upper_bound) _real_random_range(get_global_random_seed_address(), HS_FUNCTION_H, 143, (lower_bound), (upper_bound))
+#undef random_range
+#undef real_random_range
+#define random_range(lower_bound, upper_bound) _random_range(get_global_random_seed_address(), HS_FUNCTION_H, 142, (lower_bound), (upper_bound))
+#define real_random_range(lower_bound, upper_bound) _real_random_range(get_global_random_seed_address(), HS_FUNCTION_H, 143, (lower_bound), (upper_bound))
 
 #define HS_C_TYPE(type) HS_C_TYPE_##type
 
@@ -222,18 +225,6 @@ static void function##_evaluate( \
 		thread = DATUM_GET(hs_thread_data, thread_index, hs_thread); \
 		thread->sleep_until = HS_SLEEP_COMMAND_SCRIPT_ATOM; \
 	} \
- \
-	return; \
-}
-
-/* Functions that do nothing in this build. */
-#define HS_EVALUATE_STUB(return_type, function) \
-static void function##_evaluate( \
-	short function_index, \
-	long thread_index, \
-	bool initialize) \
-{ \
-	hs_return(thread_index, 0); \
  \
 	return; \
 }
@@ -456,7 +447,23 @@ static hs_function_definition const function##_definition = \
 	{type0, type1, type2, type3} \
 }
 
-#define HS_FUNCTION_STUB_0(return_type, name, function, documentation) \
+/* Functions of the builds with tags; in the game they do nothing. */
+#ifdef TAG_BUILD
+#define HS_FUNCTION_TAG_BUILD_0 HS_FUNCTION_0
+#define HS_FUNCTION_TAG_BUILD_1 HS_FUNCTION_1
+#else
+#define HS_EVALUATE_STUB(return_type, function) \
+static void function##_evaluate( \
+	short function_index, \
+	long thread_index, \
+	bool initialize) \
+{ \
+	hs_return(thread_index, 0); \
+ \
+	return; \
+}
+
+#define HS_FUNCTION_TAG_BUILD_0(return_type, name, function, documentation) \
 HS_EVALUATE_STUB(return_type, function) \
 static hs_function_definition const function##_definition = \
 { \
@@ -470,7 +477,7 @@ static hs_function_definition const function##_definition = \
 	0 \
 }
 
-#define HS_FUNCTION_STUB_1(return_type, name, function, documentation, type0) \
+#define HS_FUNCTION_TAG_BUILD_1(return_type, name, function, documentation, type0) \
 HS_EVALUATE_STUB(return_type, function) \
 static hs_function_definition const function##_definition = \
 { \
@@ -484,6 +491,7 @@ static hs_function_definition const function##_definition = \
 	1, \
 	{type0} \
 }
+#endif
 
 /* ---------- globals */
 
@@ -884,8 +892,8 @@ HS_FUNCTION_2(_hs_type_real, objects_distance_to_flag, hs_objects_distance_to_fl
 HS_FUNCTION_0(_hs_type_void, script_recompile, hs_recompile, "recompiles scripts.");
 HS_FUNCTION_0(_hs_type_void, script_doc, hs_doc, "saves a file called hs_doc.txt with parameters for all script commands.");
 HS_FUNCTION_1(_hs_type_void, help, hs_help, "prints a description of the named function.", _hs_type_string);
-HS_FUNCTION_2(_hs_type_short_integer, random_range, hs_random_range, "returns a random value in the range [lower bound, upper bound)", _hs_type_short_integer, _hs_type_short_integer);
-HS_FUNCTION_2(_hs_type_real, real_random_range, hs_real_random_range, "returns a random value in the range [lower bound, upper bound)", _hs_type_real, _hs_type_real);
+HS_FUNCTION_2(_hs_type_short_integer, random_range, random_range, "returns a random value in the range [lower bound, upper bound)", _hs_type_short_integer, _hs_type_short_integer);
+HS_FUNCTION_2(_hs_type_real, real_random_range, real_random_range, "returns a random value in the range [lower bound, upper bound)", _hs_type_real, _hs_type_real);
 HS_FUNCTION_2(_hs_type_void, numeric_countdown_timer_set, numeric_countdown_timer_set, "<milliseconds>, <auto_start>", _hs_type_long_integer, _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_short_integer, numeric_countdown_timer_get, numeric_countdown_timer_get, "<digit_index>", _hs_type_short_integer);
 HS_FUNCTION_0(_hs_type_void, numeric_countdown_timer_stop, numeric_countdown_timer_stop, "");
@@ -1119,8 +1127,8 @@ HS_FUNCTION_2(_hs_type_void, camera_set_animation, scripted_camera_set_animation
 HS_FUNCTION_4(_hs_type_void, camera_set_animation_relative, scripted_camera_set_animation_relative, "begins a prerecorded camera animation synchronized to unit relative to cutscene flag.", _hs_type_animation_graph, _hs_type_string, _hs_type_unit, _hs_type_cutscene_flag);
 HS_FUNCTION_1(_hs_type_void, camera_set_first_person, scripted_camera_set_first_person, "makes the scripted camera follow a unit.", _hs_type_unit);
 HS_FUNCTION_1(_hs_type_void, camera_set_dead, scripted_camera_set_dead, "makes the scripted camera zoom out around a unit as if it were dead.", _hs_type_unit);
-HS_FUNCTION_STUB_1(_hs_type_void, camera_place_relative, scripted_camera_set_placement_relative, "all subsequent camera placement in sapien be marked as relative to this object", _hs_type_object);
-HS_FUNCTION_STUB_0(_hs_type_void, camera_place_worldspace, scripted_camera_set_placement_absolute, "all subsequent camera placement in sapien will be marked as worldspace");
+HS_FUNCTION_TAG_BUILD_1(_hs_type_void, camera_place_relative, scripted_camera_set_placement_relative, "all subsequent camera placement in sapien be marked as relative to this object", _hs_type_object);
+HS_FUNCTION_TAG_BUILD_0(_hs_type_void, camera_place_worldspace, scripted_camera_set_placement_absolute, "all subsequent camera placement in sapien will be marked as worldspace");
 HS_FUNCTION_0(_hs_type_short_integer, camera_time, scripted_camera_time, "returns the number of ticks remaining in the current camera interpolation.");
 HS_FUNCTION_0(_hs_type_void, debug_camera_save, director_save_camera, "saves the camera position and facing.");
 HS_FUNCTION_0(_hs_type_void, debug_camera_load, director_load_camera, "loads the saved camera position and facing.");
@@ -1174,8 +1182,8 @@ HS_FUNCTION_0(_hs_type_void, sound_cache_flush, sound_cache_flush, "i'm a rebel!
 HS_FUNCTION_0(_hs_type_void, debug_memory, debug_dump_memory, "dumps memory leaks.");
 HS_FUNCTION_0(_hs_type_void, debug_memory_by_file, debug_dump_memory_by_file, "dumps memory leaks by source file.");
 HS_FUNCTION_1(_hs_type_void, debug_memory_for_file, debug_dump_memory_for_file, "dumps memory leaks from the specified source file.", _hs_type_string);
-HS_FUNCTION_STUB_0(_hs_type_void, debug_tags, tag_groups_dump_memory, "writes all memory being used by tag files into tag_dump.txt");
-HS_FUNCTION_STUB_0(_hs_type_void, tags_verify_all, tags_verify_all, "verifies usage of infidel fields is correct");
+HS_FUNCTION_TAG_BUILD_0(_hs_type_void, debug_tags, tag_groups_dump_memory, "writes all memory being used by tag files into tag_dump.txt");
+HS_FUNCTION_TAG_BUILD_0(_hs_type_void, tags_verify_all, tags_verify_all, "verifies usage of infidel fields is correct");
 HS_FUNCTION_0(_hs_type_void, profile_reset, profile_reset, "resets profiling data.");
 HS_FUNCTION_1(_hs_type_void, profile_activate, profile_sections_activate, "activates profile sections based on a substring.", _hs_type_string);
 HS_FUNCTION_1(_hs_type_void, profile_deactivate, profile_sections_deactivate, "deactivates profile sections based on a substring.", _hs_type_string);
@@ -1432,8 +1440,8 @@ hs_function_definition const *hs_function_table[] =
 	&hs_recompile_definition,
 	&hs_doc_definition,
 	&hs_help_definition,
-	&hs_random_range_definition,
-	&hs_real_random_range_definition,
+	&random_range_definition,
+	&real_random_range_definition,
 	&numeric_countdown_timer_set_definition,
 	&numeric_countdown_timer_get_definition,
 	&numeric_countdown_timer_stop_definition,

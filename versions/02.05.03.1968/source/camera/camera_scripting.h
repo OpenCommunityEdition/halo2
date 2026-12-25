@@ -39,4 +39,9 @@ long scripted_camera_object_relative_to(void);
 void scripted_camera_update(void *unused_void_camera, camera_control const *controls, observer_command *result);
 short scripted_camera_time(void);
 
+#ifdef TAG_BUILD
+void scripted_camera_set_placement_relative(long object_index);
+void scripted_camera_set_placement_absolute(void);
+#endif
+
 #endif // __CAMERA_SCRIPTING_H__

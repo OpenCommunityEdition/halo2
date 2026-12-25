@@ -4411,6 +4411,7 @@ _k_quarter_pi = 0x0077C3B8 hs_function.obj size:0x4
 _k_one_over_root2 = 0x0077C3BC hs_function.obj size:0x4
 _k_cosine30 = 0x0077C3C0 hs_function.obj size:0x4
 _k_sine30 = 0x0077C3C4 hs_function.obj size:0x4
+# hs_function.obj
 _begin_definition = 0x0077C3C8 hs_function.obj size:0x20
 _begin_random_definition = 0x0077C3E8 hs_function.obj size:0x20
 _if_definition = 0x0077C408 hs_function.obj size:0x20
@@ -4500,6 +4501,8 @@ _hs_doc_definition = 0x0077CF54 hs_function.obj size:0x20
 _hs_help_definition = 0x0077CF74 hs_function.obj size:0x24
 _hs_random_range_definition = 0x0077CF98 hs_function.obj size:0x24
 _hs_real_random_range_definition = 0x0077CFBC hs_function.obj size:0x24
+_random_range_definition = 0x0077CF98 hs_function.obj size:0x24
+_real_random_range_definition = 0x0077CFBC hs_function.obj size:0x24
 _numeric_countdown_timer_set_definition = 0x0077CFE0 hs_function.obj size:0x24
 _numeric_countdown_timer_get_definition = 0x0077D004 hs_function.obj size:0x24
 _numeric_countdown_timer_stop_definition = 0x0077D028 hs_function.obj size:0x20

@@ -997,8 +997,8 @@ bool build_simulation_definition_table(void)
 
 	if (scenario)
 	{
-		unsigned long group_tags[] = { WEAPON_DEFINITION_TAG, DAMAGE_EFFECT_DEFINITION_TAG, OBJECT_DEFINITION_TAG, PROJECTILE_DEFINITION_TAG, ITEM_DEFINITION_TAG };
 		long table_size = 0;
+		unsigned long group_tags[] = { WEAPON_DEFINITION_TAG, DAMAGE_EFFECT_DEFINITION_TAG, OBJECT_DEFINITION_TAG, PROJECTILE_DEFINITION_TAG, ITEM_DEFINITION_TAG };
 		long definition_element_count = 0;
 
 		for (long group_index = 0; group_index < NUMBEROF(group_tags); group_index++)

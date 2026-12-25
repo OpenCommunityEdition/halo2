@@ -2646,6 +2646,7 @@ _k_seconds_per_tick = 0x007A11A8 decals.obj size:0x4
 ?debug_decals@@3_NA = 0x00ED63A0 decals.obj size:0x4
 _decal_globals = 0x00ED63A4 decals.obj size:0x4
 _decal_geometry = 0x00ED63A8 decals.obj size:0x7804
+outside 0x00ED6390 decals.obj _decal_geometry -0x18 in ?render_debug_decals@@YAXXZ
 ?global_decal_data@@3PAUs_data_array@@A = 0x00EDDBAC decals.obj size:0x4
 _k_cosine45 = 0x00EDDBB0 decals.obj size:0x4
 _k_sine45 = 0x00EDDBB4 decals.obj size:0x4

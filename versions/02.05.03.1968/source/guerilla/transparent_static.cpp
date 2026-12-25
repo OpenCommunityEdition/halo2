@@ -11,9 +11,18 @@ LRESULT CALLBACK transparent_static_proc(HWND window, UINT message, WPARAM wpara
 
 BOOL transparent_static::m_bRegistered = transparent_static::Register();
 
-/* ---------- message map */
+/* ---------- code */
 
 IMPLEMENT_DYNCREATE(transparent_static, CStatic)
+
+transparent_static::transparent_static() :
+	m_single_line(FALSE)
+{
+}
+
+transparent_static::~transparent_static()
+{
+}
 
 BEGIN_MESSAGE_MAP(transparent_static, CWnd)
 	ON_WM_ERASEBKGND()
@@ -21,7 +30,16 @@ BEGIN_MESSAGE_MAP(transparent_static, CWnd)
 	ON_WM_ENABLE()
 END_MESSAGE_MAP()
 
-/* ---------- code */
+LRESULT CALLBACK transparent_static_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+{
+	switch (message)
+	{
+	case WM_NCCREATE:
+		return (new transparent_static)->SubclassWindow(window);
+	default:
+		return DefWindowProc(window, message, wparam, lparam);
+	}
+}
 
 BOOL transparent_static::Register()
 {
@@ -40,26 +58,6 @@ BOOL transparent_static::Register()
 	return RegisterClass(&window_class) != 0;
 }
 
-LRESULT CALLBACK transparent_static_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
-{
-	switch (message)
-	{
-	case WM_NCCREATE:
-		return (new transparent_static)->SubclassWindow(window);
-	default:
-		return DefWindowProc(window, message, wparam, lparam);
-	}
-}
-
-transparent_static::transparent_static() :
-	m_single_line(FALSE)
-{
-}
-
-transparent_static::~transparent_static()
-{
-}
-
 WNDPROC* transparent_static::GetSuperWndProcAddr()
 {
 	static WNDPROC super_window_proc;
@@ -70,6 +68,11 @@ WNDPROC* transparent_static::GetSuperWndProcAddr()
 BOOL transparent_static::OnEraseBkgnd(CDC* dc)
 {
 	return TRUE;
+}
+
+void transparent_static::OnEnable(BOOL enable)
+{
+	Invalidate();
 }
 
 void transparent_static::OnPaint()
@@ -89,11 +92,6 @@ void transparent_static::OnPaint()
 	dc.DrawTextEx((LPTSTR)(LPCTSTR)text, -1, &rect, m_single_line ? DT_WORDBREAK | DT_VCENTER | DT_SINGLELINE : DT_WORDBREAK | DT_VCENTER, NULL);
 	dc.SelectObject(old_font);
 	dc.SetTextColor(old_color);
-}
-
-void transparent_static::OnEnable(BOOL enable)
-{
-	Invalidate();
 }
 
 void transparent_static::set_single_line(BOOL single_line)

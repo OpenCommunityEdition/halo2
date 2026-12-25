@@ -537,7 +537,11 @@ FILE *upopen(wchar_t const *command, wchar_t const *mode)
 	match_assert(THIS_FILE, 1250, command != NULL);
 	match_assert(THIS_FILE, 1251, mode != NULL);
 
+#ifdef _XBOX
 	return NULL;
+#else
+	return _wpopen(command, mode);
+#endif // _XBOX
 }
 
 int uremove(wchar_t const *path)

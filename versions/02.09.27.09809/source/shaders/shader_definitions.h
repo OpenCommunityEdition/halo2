@@ -262,6 +262,7 @@ struct s_shader_definition
 #endif
 };
 
+#ifdef TAG_BUILD
 /* The runtime flags of templates, light responses and passes are set by the postprocessing of the tags. */
 enum
 {
@@ -283,6 +284,7 @@ struct s_shader_light_response_definition
 	word pad;
 };
 
+#endif
 struct s_shader_template_property
 {
 	word type;
@@ -330,7 +332,11 @@ struct s_shader_template
 {
 	tag_data documentation;
 	string_id default_material_name;
+#ifdef TAG_BUILD
 	word runtime_flags;
+#else
+	byte unknownc[2];
+#endif
 	word flags;
 	tag_block properties;
 	tag_block categories;
@@ -363,8 +369,12 @@ struct s_shader_pass
 {
 	tag_data documentation;
 	tag_block parameters;
+#ifdef TAG_BUILD
 	word runtime_flags;
 	word pad12;
+#else
+	byte unknown10[4];
+#endif
 	tag_block implementations;
 	tag_block postprocess_definition;
 };

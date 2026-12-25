@@ -246,8 +246,8 @@ void ai_debug_dispose_from_old_map(void)
 	}
 	else
 	{
-		squad_definition *squad = TAG_BLOCK_GET_ELEMENT(&scenario->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(ai_debug.selected_squad_index), squad_definition);
-		strncpy(ai_debug.selected_squad_name, squad->name, sizeof(ai_debug.selected_squad_name));
+		squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&scenario->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(ai_debug.selected_squad_index), struct squad_definition);
+		strncpy(ai_debug.selected_squad_name, squad_definition->name, sizeof(ai_debug.selected_squad_name));
 		ai_debug.selected_squad_name[sizeof(ai_debug.selected_squad_name) - 1] = '\0';
 	}
 }
@@ -921,9 +921,9 @@ static void ai_debug_render_actor(long actor_index, bool render_exclusive, long 
 			if (actor->meta.swarm_cache_index != NONE)
 			{
 				swarm_datum *swarm = swarm_get(actor->meta.swarm_cache_index);
-				for (short unit_index = 0; unit_index < swarm->unit_count; unit_index++)
+				for (short unit_num = 0; unit_num < swarm->unit_count; unit_num++)
 				{
-					ai_debug_highlight_unit(swarm->unit_indices[unit_index], render_exclusive, actor_action_debug_color(actor_index));
+					ai_debug_highlight_unit(swarm->unit_indices[unit_num], render_exclusive, actor_action_debug_color(actor_index));
 				}
 			}
 		}
@@ -3212,8 +3212,8 @@ static void ai_debug_render_ballistic_lineoffire(void)
 
 bool ai_debug_highlight_cluster(short index, real_argb_color const **highlight_color)
 {
-	bool highlight = false;
-	return highlight;
+	bool result = false;
+	return result;
 }
 
 void ai_debug_lineofsight_reset(void)
@@ -3410,8 +3410,8 @@ char *ai_debug_describe_actor(long actor_index, long unit_index, bool include_sq
 	if (unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(unit_index);
-		unit_definition *definition = unit_definition_get(unit->definition_index);
-		tag_name = tag_name_strip_path(definition->object.model.name);
+		unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+		tag_name = tag_name_strip_path(unit_definition->object.model.name);
 		if (unit->object.name_index != NONE)
 		{
 			scenario_object_name *scenario_object_name = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, unit->object.name_index, struct scenario_object_name);
@@ -3774,14 +3774,14 @@ static void ai_debug_render_speech(void)
 
 		if (ai_debug.render_dialogue_variants)
 		{
-			unit_definition *definition = unit_definition_get(unit->definition_index);
-			if (definition->unit.dialogue_variants.count > 0)
+			unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+			if (unit_definition->unit.dialogue_variants.count > 0)
 			{
 				char const *name = "<none>";
 				short variant_number = NONE;
-				for (short variant_index = 0; variant_index < definition->unit.dialogue_variants.count; variant_index++)
+				for (short variant_index = 0; variant_index < unit_definition->unit.dialogue_variants.count; variant_index++)
 				{
-					dialogue_variant_definition *variant = TAG_BLOCK_GET_ELEMENT(&definition->unit.dialogue_variants, variant_index, dialogue_variant_definition);
+					dialogue_variant_definition *variant = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.dialogue_variants, variant_index, dialogue_variant_definition);
 					if (variant->dialogue_variant.index == unit->unit.dialogue_index)
 					{
 						variant_number = variant->variant_number;

@@ -1818,29 +1818,35 @@ s_decorator_group &c_decorator_cell_collection::split_group(
 {
 	match_assert(THIS_FILE, 2421, group_index>=0 && group_index<m_decorator_group_count);
 
-	long size = bounds.x1 - bounds.x0;
-	long size_y = bounds.y1 - bounds.y0;
-	long size_z = bounds.z1 - bounds.z0;
+	long sizes[3];
+
+	sizes[_x] = bounds.x1 - bounds.x0;
+	sizes[_y] = bounds.y1 - bounds.y0;
+	sizes[_z] = bounds.z1 - bounds.z0;
 	long axis = _x;
+	long size = sizes[_x];
 	s_decorator_group &group = placement_definition.get_decorator_group(m_first_group_index + group_index);
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
-	long placement_count = group.placement_count;
 	long first_placement_index = group.first_placement_index;
-	long cluster_index = group.cluster_index;
+	long placement_count = group.placement_count;
 	long cache_block_index = group.cache_block_index;
+	long cluster_index = group.cluster_index;
 
-	if (size < size_y)
+	if (size < sizes[_y])
 	{
 		axis = _y;
-		size = size_y;
+		size = sizes[_y];
 	}
-	if (size < size_z)
+	if (size < sizes[_z])
 	{
 		axis = _z;
 	}
 
+	s_decorator_cache_block_data *data = cache_block.get_data();
+	s_decorator_placement *placements = TAG_BLOCK_GET_ELEMENT(&data->placements, first_placement_index, s_decorator_placement);
+
 	qsort_elements(
-		TAG_BLOCK_GET_ELEMENT(&cache_block.get_data()->placements, first_placement_index, s_decorator_placement),
+		placements,
 		group.placement_count,
 		sizeof(s_decorator_placement),
 		g_placement_compare_functions[axis],
@@ -1864,16 +1870,15 @@ void c_decorator_cache_block::delete_element(tag_block *block, long element_inde
 	TAG_BLOCK_GET_ELEMENT(block, element_index, c_decorator_cache_block)->delete_buffers();
 }
 
-static void decorator_group_get_bounds(
-	s_decorator_group const &group,
+void s_decorator_group::get_bounds(
 	c_decorator_cache_block const &cache_block,
-	s_decorator_group_bounds *bounds)
+	s_decorator_group_bounds *bounds) const
 {
-	if (group.placement_count > 0)
+	if (placement_count > 0)
 	{
-		for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
+		for (long placement_index = 0; placement_index < placement_count; placement_index++)
 		{
-			long absolute_placement_index = group.first_placement_index + placement_index;
+			long absolute_placement_index = first_placement_index + placement_index;
 
 			if (absolute_placement_index >= 0 && absolute_placement_index < cache_block.get_placement_count())
 			{
@@ -1881,12 +1886,12 @@ static void decorator_group_get_bounds(
 
 				if (placement_index > 0)
 				{
-					bounds->x0 = MIN(bounds->x0, (long)placement.x);
-					bounds->x1 = MAX(bounds->x1, (long)placement.x);
-					bounds->y0 = MIN(bounds->y0, (long)placement.y);
-					bounds->y1 = MAX(bounds->y1, (long)placement.y);
-					bounds->z0 = MIN(bounds->z0, (long)placement.z);
-					bounds->z1 = MAX(bounds->z1, (long)placement.z);
+					bounds->x0 = MIN(bounds->x0, placement.x);
+					bounds->x1 = MAX(bounds->x1, placement.x);
+					bounds->y0 = MIN(bounds->y0, placement.y);
+					bounds->y1 = MAX(bounds->y1, placement.y);
+					bounds->z0 = MIN(bounds->z0, placement.z);
+					bounds->z1 = MAX(bounds->z1, placement.z);
 				}
 				else
 				{
@@ -2095,17 +2100,12 @@ static void split_groups_of_cell_by_cluster(
 					position.z += cell_z * k_decorator_block_size;
 
 					scenario_location_from_point(&location, &position);
-					if (location.cluster_index != NONE)
-					{
-						cluster_index = location.cluster_index;
-					}
-					else
+					if (location.cluster_index == NONE)
 					{
 						real_vector3d down = decompress_up_vector(placement.compressed_up);
 						collision_result collision;
 
 						negate_vector3d(&down, &down);
-						collision.location.cluster_index = NONE;
 						position.x -= down.i * 0.2f;
 						position.y -= down.j * 0.2f;
 						position.z -= down.k * 0.2f;
@@ -2115,17 +2115,17 @@ static void split_groups_of_cell_by_cluster(
 							cluster_index = collision.location.cluster_index;
 						}
 					}
+					else
+					{
+						cluster_index = location.cluster_index;
+					}
 
-					if (cluster_index == NONE)
+					if (cluster_index != NONE)
 					{
-						collection.delete_placement_from_group(placement_definition, group, placement_index);
-					}
-					else if (group.cluster_index == NONE)
-					{
-						group.cluster_index = (short)cluster_index;
-					}
-					else if (group.cluster_index != cluster_index)
-					{
+						if (group.cluster_index != NONE)
+						{
+							if (group.cluster_index != cluster_index)
+							{
 						s_decorator_placement moved_placement = placement;
 
 						collection.delete_placement_from_group(placement_definition, group, placement_index);
@@ -2144,6 +2144,16 @@ static void split_groups_of_cell_by_cluster(
 						cluster_group.cache_block_index = collection.m_decorator_cache_block_index;
 						cluster_group.cluster_index = (short)cluster_index;
 						collection.add_placement_to_group(placement_definition, cluster_group, moved_placement);
+							}
+						}
+						else
+						{
+							group.cluster_index = (short)cluster_index;
+						}
+					}
+					else
+					{
+						collection.delete_placement_from_group(placement_definition, group, placement_index);
 					}
 				}
 			}
@@ -2151,12 +2161,6 @@ static void split_groups_of_cell_by_cluster(
 	}
 }
 
-static __forceinline real decorator_group_bounds_get_radius(s_decorator_group_bounds const &bounds)
-{
-	real_point3d extent = decompress_position((bounds.x1 - bounds.x0) >> 1, (bounds.y1 - bounds.y0) >> 1, (bounds.z1 - bounds.z0) >> 1);
-
-	return magnitude3d((real_vector3d const *)&extent);
-}
 
 static void split_large_groups_of_cell(
 	c_decorator_placement_definition &placement_definition,
@@ -2181,10 +2185,12 @@ static void split_large_groups_of_cell(
 					TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference)->index);
 				c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
 				s_decorator_group_bounds bounds;
+				real_point3d extent;
 				real radius;
 
-				decorator_group_get_bounds(group, cache_block, &bounds);
-				radius = decorator_group_bounds_get_radius(bounds);
+				group.get_bounds(cache_block, &bounds);
+				extent = decompress_position((bounds.x1 - bounds.x0) >> 1, (bounds.y1 - bounds.y0) >> 1, (bounds.z1 - bounds.z0) >> 1);
+				radius = magnitude3d((real_vector3d const *)&extent);
 
 				if (group.placement_count > g_minimum_group_placement_counts[decorator_class.get_type()] &&
 					(radius > g_maximum_group_radii[decorator_class.get_type()] ||
@@ -2198,8 +2204,9 @@ static void split_large_groups_of_cell(
 
 						s_decorator_group const &split_group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
 
-						decorator_group_get_bounds(split_group, cache_block, &bounds);
-						radius = decorator_group_bounds_get_radius(bounds);
+						split_group.get_bounds(cache_block, &bounds);
+						extent = decompress_position((bounds.x1 - bounds.x0) >> 1, (bounds.y1 - bounds.y0) >> 1, (bounds.z1 - bounds.z0) >> 1);
+						radius = magnitude3d((real_vector3d const *)&extent);
 						split = radius > g_maximum_group_radii[decorator_class.get_type()] ||
 							split_group.placement_count > g_maximum_group_placement_counts[decorator_class.get_type()];
 					}

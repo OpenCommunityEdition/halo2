@@ -66,6 +66,11 @@ struct s_decorator_placement_reference
 };
 #endif
 
+#ifdef TAG_BUILD
+class c_decorator_cache_block;
+struct s_decorator_group_bounds;
+#endif
+
 /* Placements of the same permutation in the same cell and cluster. */
 struct s_decorator_group
 {
@@ -84,6 +89,10 @@ struct s_decorator_group
 	unsigned long x : 10;
 	unsigned long y : 10;
 	unsigned long z : 12;
+
+#ifdef TAG_BUILD
+	void get_bounds(c_decorator_cache_block const &cache_block, s_decorator_group_bounds *bounds) const;
+#endif
 };
 
 /* Loaded by the geometry cache. */

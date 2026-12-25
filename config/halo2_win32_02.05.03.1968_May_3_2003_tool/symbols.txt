@@ -7994,6 +7994,24 @@ _k_full_circle = 0x008B8410 structure_bsp_definitions.obj size:0x4
 _k_half_circle = 0x008B8414 structure_bsp_definitions.obj size:0x4
 _k_quarter_circle = 0x008B8418 structure_bsp_definitions.obj size:0x4
 _k_eighth_circle = 0x008B841C structure_bsp_definitions.obj size:0x4
+# analyze_structure.obj
+_k_2pi = 0x006EF964 analyze_structure.obj size:0x4
+_k_pi = 0x006EF968 analyze_structure.obj size:0x4
+_k_half_pi = 0x006EF96C analyze_structure.obj size:0x4
+_k_quarter_pi = 0x006EF970 analyze_structure.obj size:0x4
+_k_one_over_root2 = 0x006EF974 analyze_structure.obj size:0x4
+_k_cosine30 = 0x006EF978 analyze_structure.obj size:0x4
+_k_sine30 = 0x006EF97C analyze_structure.obj size:0x4
+_print_header = 0x007C7C48 analyze_structure.obj size:0x1
+_structure_analysis_file = 0x00861754 analyze_structure.obj size:0x4
+_k_cosine45 = 0x00861758 analyze_structure.obj size:0x4
+_k_sine45 = 0x0086175C analyze_structure.obj size:0x4
+_k_cosine60 = 0x00861760 analyze_structure.obj size:0x4
+_k_sine60 = 0x00861764 analyze_structure.obj size:0x4
+_k_full_circle = 0x00861768 analyze_structure.obj size:0x4
+_k_half_circle = 0x0086176C analyze_structure.obj size:0x4
+_k_quarter_circle = 0x00861770 analyze_structure.obj size:0x4
+_k_eighth_circle = 0x00861774 analyze_structure.obj size:0x4
 
 # structure_build_portals.obj
 _k_2pi = 0x006F1290 structure_build_portals.obj size:0x4
@@ -8003,6 +8021,7 @@ _k_quarter_pi = 0x006F129C structure_build_portals.obj size:0x4
 _k_one_over_root2 = 0x006F12A0 structure_build_portals.obj size:0x4
 _k_cosine30 = 0x006F12A4 structure_build_portals.obj size:0x4
 _k_sine30 = 0x006F12A8 structure_build_portals.obj size:0x4
+_k_minimum_leaf_coverage = 0x006F12AC structure_build_portals.obj size:0x4
 _k_cosine45 = 0x00861818 structure_build_portals.obj size:0x4
 _k_sine45 = 0x0086181C structure_build_portals.obj size:0x4
 _k_cosine60 = 0x00861820 structure_build_portals.obj size:0x4

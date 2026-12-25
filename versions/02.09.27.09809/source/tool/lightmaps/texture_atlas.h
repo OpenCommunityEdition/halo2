@@ -140,19 +140,6 @@ public:
 	c_lightmap_vector<long> m_parameterized_triangle_triangle_indices;
 
 private:
-	__forceinline long get_valid_pixel_count()
-	{
-		long subchart_count = m_subcharts.size();
-		long valid_pixel_count = 0;
-
-		for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
-		{
-			valid_pixel_count += m_subcharts[subchart_index].get_valid_pixel_count();
-		}
-
-		return valid_pixel_count;
-	}
-
 	void find_neighbor_fragments(s_get_pixel_color_data *data);
 	bool get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unlit, bool unlit, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid);
 	void add_sample_to_proxy(c_texture_chart_triangle_fragment const *fragment, real u, real v, real_rgb_radiance const *radiance, real_vector3d const *incident_direction);

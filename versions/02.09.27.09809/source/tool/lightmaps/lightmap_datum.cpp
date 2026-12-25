@@ -182,7 +182,7 @@ void build_structure_lights()
 }
 
 /* Makes a chart for every part of a section. Returns NULL if nothing in the section gets a lightmap. */
-static c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geometry, long section_index, geometry_section const *section, s_section_lightmap *lightmap)
+c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geometry, long section_index, geometry_section const *section, s_section_lightmap *lightmap)
 {
 	c_texture_atlas *atlas = NULL;
 	c_lightmap_vector<long> section_triangle_indices;

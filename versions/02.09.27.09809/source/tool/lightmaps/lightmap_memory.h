@@ -226,7 +226,9 @@ public:
 
 		match_assert(LIGHTMAP_MEMORY_FILE, 251, offset<m_element_count);
 
-		return m_blocks[block_index][element_index];
+		T *block = m_blocks[block_index];
+
+		return block[element_index];
 	}
 
 	long push_back(T const &element)

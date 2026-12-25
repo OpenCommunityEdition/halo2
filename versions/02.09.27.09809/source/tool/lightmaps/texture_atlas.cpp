@@ -73,16 +73,12 @@ struct packable_box
 		return a.bounds.x1 - a.bounds.x0 > b.bounds.x1 - b.bounds.x0;
 	}
 
-	long_rectangle2d placed_rectangle() const
+	void placed_rectangle(long_rectangle2d *rectangle) const
 	{
-		long_rectangle2d rectangle;
-
-		rectangle.x0 = bounds.x0 + offset.x;
-		rectangle.x1 = bounds.x1 + offset.x;
-		rectangle.y0 = bounds.y0 + offset.y;
-		rectangle.y1 = bounds.y1 + offset.y;
-
-		return rectangle;
+		rectangle->x0 = bounds.x0 + offset.x;
+		rectangle->x1 = bounds.x1 + offset.x;
+		rectangle->y0 = bounds.y0 + offset.y;
+		rectangle->y1 = bounds.y1 + offset.y;
 	}
 
 	void rotate()
@@ -105,7 +101,7 @@ struct packable_box
 
 struct s_get_pixel_color_data
 {
-	std::vector<c_texture_chart_triangle_fragment> fragments;
+	c_lightmap_vector<c_texture_chart_triangle_fragment> fragments;
 	real_rectangle2d bounds;
 };
 
@@ -276,8 +272,9 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 					vector_from_points2d(&triangle[edge_index], &other_triangle[point_index], &offset);
 					t = dot_product2d(&edge, &offset) / length_squared;
 					t = PIN(t, 0.0f, 1.0f);
-					x = fabs(offset.i - edge.i * t);
-					y = fabs(offset.j - edge.j * t);
+					point_from_line2d((real_point2d const *)&offset, &edge, -t, (real_point2d *)&offset);
+					x = fabs(offset.i);
+					y = fabs(offset.j);
 					if (MAX(x, y) <= MINIMUM_TRIANGLE_SEPARATION)
 					{
 						return true;
@@ -290,7 +287,7 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 	return false;
 }
 
-static void radiance_to_pixel_color(real_rgb_radiance const *radiance, real_rgb_color *color)
+void radiance_to_pixel_color(real_rgb_radiance const *radiance, real_rgb_color *color)
 {
 	real_linear_rgb_color linear_color;
 
@@ -346,11 +343,11 @@ bool c_texture_chart::triangles_share_vertex(long triangle_index0, long triangle
 	c_texture_chart_triangle const *triangle1 = &m_triangles[triangle_index1];
 	bool result = false;
 
-	for (long index0 = 0; !result && index0 < k_vertices_per_triangle_count; index0++)
+	for (long index0 = 0; index0 < k_vertices_per_triangle_count && !result; index0++)
 	{
 		long parameterized_vertex_index = m_vertices[triangle0->m_vertex_indices[index0]].parameterized_vertex_index;
 
-		for (long index1 = 0; !result && index1 < k_vertices_per_triangle_count; index1++)
+		for (long index1 = 0; index1 < k_vertices_per_triangle_count && !result; index1++)
 		{
 			if (parameterized_vertex_index == m_vertices[triangle1->m_vertex_indices[index1]].parameterized_vertex_index)
 			{
@@ -1029,7 +1026,14 @@ inline long get_radiance_bitmap_width(long valid_pixel_count)
 /* The pixels of all subcharts lie one after the other in the bitmap, without those that no triangle covers. */
 void c_texture_chart::create_radiance_bitmap(long bitmap_group_index, long expected_bitmap_index)
 {
-	long total_valid_pixel_count = get_valid_pixel_count();
+	long subchart_count = m_subcharts.size();
+	long total_valid_pixel_count = 0;
+
+	for (long valid_subchart_index = 0; valid_subchart_index < subchart_count; valid_subchart_index++)
+	{
+		total_valid_pixel_count += m_subcharts[valid_subchart_index].get_valid_pixel_count();
+	}
+
 	bitmap_group *group = bitmap_group_get(bitmap_group_index);
 	long output_width = get_radiance_bitmap_width(total_valid_pixel_count);
 	long output_height = total_valid_pixel_count / output_width + 1;
@@ -1049,18 +1053,25 @@ void c_texture_chart::create_radiance_bitmap(long bitmap_group_index, long expec
 /* A sign, 10 bits of the mantissa and the exponent, from the highest bit to the lowest. */
 inline word real_to_half(real value)
 {
-	long bits = *(long *)&value;
-	long sign = bits >> 31;
-	long mantissa = bits & 0x7FFFFF;
-	long exponent = ((bits >> 23) & 0xFF) - 127;
+	long sign = *(long *)&value >> 31;
+	long mantissa = *(long *)&value & 0x7FFFFF;
+	long exponent = ((*(long *)&value >> 23) & 0xFF) - 127;
 
-	return (word)((((sign << 10) | (mantissa >> 13)) << 5) | (PIN(exponent, -15, 16) + 15));
+	exponent = PIN(exponent, -15, 16);
+
+	return (word)((((sign << 10) | (mantissa >> 13)) << 5) | (exponent + 15));
 }
 
 void c_texture_chart::write_out_radiance_bitmap(long bitmap_group_index, long bitmap_index)
 {
 	long subchart_count = m_subcharts.size();
-	long total_valid_pixel_count = get_valid_pixel_count();
+	long total_valid_pixel_count = 0;
+
+	for (long valid_subchart_index = 0; valid_subchart_index < subchart_count; valid_subchart_index++)
+	{
+		total_valid_pixel_count += m_subcharts[valid_subchart_index].get_valid_pixel_count();
+	}
+
 	bitmap_group *group = bitmap_group_get(bitmap_group_index);
 	long output_width = get_radiance_bitmap_width(total_valid_pixel_count);
 	long output_height = total_valid_pixel_count / output_width + 1;
@@ -1114,13 +1125,6 @@ void c_texture_chart::read_in_radiance_bitmaps(long bitmap_group_index, long *bi
 {
 	bitmap_group *group = bitmap_group_get(bitmap_group_index);
 	bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, *bitmap_index, bitmap_data);
-	long subchart_count;
-	long total_valid_pixel_count;
-	long read_pixel_count = 0;
-	long subchart_index = 0;
-	long remaining_pixel_count;
-	long subchart_pixel_count;
-	long pixel_index = 0;
 
 	if (!bitmap)
 	{
@@ -1128,10 +1132,19 @@ void c_texture_chart::read_in_radiance_bitmaps(long bitmap_group_index, long *bi
 		exit(-1);
 	}
 
-	subchart_count = m_subcharts.size();
-	total_valid_pixel_count = get_valid_pixel_count();
-	remaining_pixel_count = m_subcharts[0].get_valid_pixel_count();
-	subchart_pixel_count = m_subcharts[0].m_pixels.size();
+	long subchart_count = m_subcharts.size();
+	long total_valid_pixel_count = 0;
+
+	for (long valid_subchart_index = 0; valid_subchart_index < subchart_count; valid_subchart_index++)
+	{
+		total_valid_pixel_count += m_subcharts[valid_subchart_index].get_valid_pixel_count();
+	}
+
+	long subchart_index = 0;
+	long remaining_pixel_count = m_subcharts[subchart_index].get_valid_pixel_count();
+	long subchart_pixel_count = m_subcharts[subchart_index].m_pixels.size();
+	long read_pixel_count = 0;
+	long pixel_index = 0;
 
 	for (long y = 0; y < bitmap->height; y++)
 	{
@@ -1139,12 +1152,14 @@ void c_texture_chart::read_in_radiance_bitmaps(long bitmap_group_index, long *bi
 		{
 			real_rgb_radiance const *source = (real_rgb_radiance const *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
 
-			if (source->red < 0.0f)
+			if (source->red < 0.0)
 			{
 				break;
 			}
 
-			while (m_subcharts[subchart_index].m_pixels[pixel_index].red < 0.0f)
+			real_rgb_radiance *destination = &m_subcharts[subchart_index].m_pixels[pixel_index];
+
+			while (destination->red < 0.0f)
 			{
 				if (pixel_index > subchart_pixel_count)
 				{
@@ -1152,9 +1167,10 @@ void c_texture_chart::read_in_radiance_bitmaps(long bitmap_group_index, long *bi
 					exit(-1);
 				}
 				pixel_index++;
+				destination = &m_subcharts[subchart_index].m_pixels[pixel_index];
 			}
 
-			m_subcharts[subchart_index].m_pixels[pixel_index] = *source;
+			*destination = *source;
 			pixel_index++;
 			read_pixel_count++;
 			remaining_pixel_count--;
@@ -1184,12 +1200,14 @@ void c_texture_chart::read_in_radiance_bitmaps(long bitmap_group_index, long *bi
 bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes, long_point2d *bounds)
 {
 	c_lightmap_vector<packable_box *> blocking_boxes;
-	long_rectangle2d start = placed_rectangle();
-	long_rectangle2d swept = start;
+	long_rectangle2d start;
+	long_rectangle2d swept;
 	std::list<packable_box *>::iterator iterator;
 	long distance;
 	long_point2d translation;
 
+	placed_rectangle(&start);
+	swept = start;
 	switch (direction)
 	{
 	case _packing_direction_positive_y:
@@ -1214,7 +1232,9 @@ bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes,
 
 	for (iterator = placed_boxes->begin(); iterator != placed_boxes->end(); ++iterator)
 	{
-		long_rectangle2d obstacle = (*iterator)->placed_rectangle();
+		long_rectangle2d obstacle;
+
+		(*iterator)->placed_rectangle(&obstacle);
 
 		if (MAX(obstacle.x0, swept.x0) < MIN(obstacle.x1, swept.x1) && MAX(obstacle.y0, swept.y0) < MIN(obstacle.y1, swept.y1))
 		{
@@ -1301,7 +1321,7 @@ static void pack_boxes(long_point2d *bounds, std::list<packable_box *> *boxes, s
 				}
 				while (moved_y || moved_x);
 
-				rectangle = box.placed_rectangle();
+				box.placed_rectangle(&rectangle);
 				if (rectangle.x0 >= 0 && rectangle.x1 <= bounds->x && rectangle.y0 >= 0 && rectangle.y1 <= bounds->y)
 				{
 					**iterator = box;
@@ -1324,7 +1344,6 @@ static void pack_boxes(long_point2d *bounds, std::list<packable_box *> *boxes, s
 void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 {
 	long triangle_count = m_triangle_indices.size();
-	real_rgb_radiance const zero_radiance = {0.0f, 0.0f, 0.0f};
 	long index;
 
 	m_real_bounds = *global_null_rectangle2d;
@@ -1352,7 +1371,7 @@ void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 
 	m_width = m_bounds.x1 - m_bounds.x0;
 	m_height = m_bounds.y1 - m_bounds.y0;
-	m_pixels.resize(m_width * m_height, zero_radiance);
+	m_pixels.resize(m_width * m_height);
 }
 
 /* Grows the fragments of a pixel by the triangles around them, as far as they reach into its bounds. */
@@ -1578,10 +1597,7 @@ void c_texture_atlas::pack(long unused)
 					c_texture_chart_subchart *placed_subchart = &m_charts[box->chart_index]->m_subcharts[box->subchart_index];
 					long_rectangle2d rectangle;
 
-					rectangle.x0 = box->bounds.x0 + box->offset.x;
-					rectangle.x1 = box->bounds.x1 + box->offset.x;
-					rectangle.y0 = box->bounds.y0 + box->offset.y;
-					rectangle.y1 = box->bounds.y1 + box->offset.y;
+					box->placed_rectangle(&rectangle);
 					rectangle.x0 += subbox->x0;
 					rectangle.x1 += subbox->x0;
 					rectangle.y0 += subbox->y0;
@@ -1641,13 +1657,13 @@ void c_texture_atlas::pack(long unused)
 
 	if (m_width > MAXIMUM_ATLAS_SIZE || m_height > MAXIMUM_ATLAS_SIZE)
 	{
-		if (m_object_index == NONE)
+		if (m_object_index != NONE)
 		{
-			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- cluster index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_section_index, (long)m_width, (long)m_height);
+			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- scenario object index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_object_index, (long)m_width, (long)m_height);
 		}
 		else
 		{
-			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- scenario object index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_object_index, (long)m_width, (long)m_height);
+			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- cluster index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_section_index, (long)m_width, (long)m_height);
 		}
 	}
 
@@ -1655,18 +1671,15 @@ void c_texture_atlas::pack(long unused)
 	{
 		packable_box const *box = *iterator;
 		long_rectangle2d rectangle;
-		long_rectangle2d const *bounds = &box->bounds;
 
-		rectangle.x0 = bounds->x0 + box->offset.x;
-		rectangle.x1 = bounds->x1 + box->offset.x;
-		rectangle.y0 = bounds->y0 + box->offset.y;
-		rectangle.y1 = bounds->y1 + box->offset.y;
-
+		box->placed_rectangle(&rectangle);
 		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.x0 = rectangle.x0;
 		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.x1 = rectangle.x1;
 		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.y0 = rectangle.y0;
 		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.y1 = rectangle.y1;
 		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_rotated = box->rotated;
+
+		c_texture_chart_subchart const *subchart = &m_charts[box->chart_index]->m_subcharts[box->subchart_index];
 	}
 }
 
@@ -1681,11 +1694,10 @@ void c_texture_chart_subchart::adjust(long y0, long y1, long x0, long x1)
 	if (old_width != new_width || old_height != new_height)
 	{
 		c_lightmap_vector<real_rgb_radiance> old_pixels = m_pixels;
-		real_rgb_radiance const zero_radiance = {0.0f, 0.0f, 0.0f};
 		long x;
 		long y;
 
-		m_pixels.resize(new_height * new_width, zero_radiance);
+		m_pixels.resize(new_height * new_width);
 
 		for (y = 0; y < new_height; y++)
 		{
@@ -1717,7 +1729,6 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 	{
 		{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {-1, -1}, {1, -1}
 	};
-	real_rgb_radiance const zero_radiance = {0.0f, 0.0f, 0.0f};
 	long new_width = (m_width >> 1) + (m_width & 1);
 	long new_height = (m_height >> 1) + (m_height & 1);
 
@@ -1726,7 +1737,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 		c_lightmap_vector<real_rgb_radiance> new_pixels;
 		bool similar = true;
 
-		new_pixels.resize(new_width * new_height, zero_radiance);
+		new_pixels.resize(new_width * new_height);
 
 		for (long y = 0; similar && y < new_height; y++)
 		{
@@ -1800,7 +1811,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 			break;
 		}
 
-		m_pixels.resize(0, zero_radiance);
+		m_pixels.resize(0);
 		m_pixels.insert(m_pixels.end(), new_pixels.begin(), new_pixels.end());
 		m_reduction_count++;
 		m_width = new_width;
@@ -1815,7 +1826,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 
 		new_width = m_width + 2;
 		new_height = m_height + 2;
-		new_pixels.resize(new_width * new_height, zero_radiance);
+		new_pixels.resize(new_width * new_height);
 
 		for (long y = 0; y < new_height; y++)
 		{
@@ -1853,7 +1864,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 			}
 		}
 
-		m_pixels.resize(0, zero_radiance);
+		m_pixels.resize(0);
 		m_pixels.insert(m_pixels.end(), new_pixels.begin(), new_pixels.end());
 		m_width = new_width;
 		m_height = new_height;
@@ -2074,8 +2085,8 @@ void c_texture_atlas::analyze_subcharts(bool reduce)
 /* Copies the subcharts into a new bitmap. A slave writes the light itself, for the program that puts the parts together. */
 long c_texture_atlas::rasterize(long bitmap_group_index)
 {
-	long chart_count = m_charts.size();
 	long bitmap_index = NONE;
+	long chart_count = m_charts.size();
 	bool write_radiance = global_lightmap_control.slave_index != NONE;
 
 	if (bitmap_group_index != NONE)
@@ -2085,144 +2096,155 @@ long c_texture_atlas::rasterize(long bitmap_group_index)
 		long height = (long)m_height;
 		bitmap_data *bitmap;
 
-		if (write_radiance)
-		{
-			bitmap_index = bitmap_group_add_bitmap(group, (short)width, (short)height, 1, _bitmap_type_2d, _bitmap_format_rgbfp16, 0);
-		}
-		else
+		if (!write_radiance)
 		{
 			bitmap_index = bitmap_group_add_bitmap(group, (short)width, (short)height, 1, _bitmap_type_2d, _bitmap_format_a8r8g8b8, 0);
 		}
-		if (bitmap_index == NONE)
+		else
+		{
+			bitmap_index = bitmap_group_add_bitmap(group, (short)width, (short)height, 1, _bitmap_type_2d, _bitmap_format_rgbfp16, 0);
+		}
+		if (bitmap_index != NONE)
+		{
+			bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+
+			for (long y = 0; y < height; y++)
+			{
+				for (long x = 0; x < width; x++)
+				{
+					bool odd = ((x + y) & 1) != 0;
+
+					if (!write_radiance)
+					{
+						*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = odd ? 0x00804040 : 0x00808040;
+					}
+					else
+					{
+						real_argb_color *destination = (real_argb_color *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
+
+						destination->alpha = 0.0f;
+						destination->red = 0.5f;
+						destination->green = odd ? 0.5f : 0.25f;
+						destination->blue = 0.25f;
+					}
+				}
+			}
+
+			for (long chart_index = 0; chart_index < chart_count; chart_index++)
+			{
+				c_texture_chart *chart = m_charts[chart_index];
+				long subchart_count = chart->m_subcharts.size();
+
+				for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
+				{
+					c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
+					c_lightmap_vector<real_rgb_radiance> no_pixels;
+					c_texture_chart_subchart const *parent = subchart;
+					long subchart_height = subchart->m_height;
+					long subchart_width = subchart->m_width;
+					bool rotated = false;
+					long_point2d offset;
+
+					offset.x = 0;
+					offset.y = 0;
+					do
+					{
+						rotated ^= parent->m_rotated;
+						if (parent->m_rotated)
+						{
+							long swap = offset.x;
+
+							offset.x = offset.y;
+							offset.y = swap;
+						}
+						offset.x = (long)(offset.x + parent->m_packed_bounds.x0);
+						offset.y = (long)(offset.y + parent->m_packed_bounds.y0);
+						parent = parent->m_parent;
+					}
+					while (parent);
+
+					for (long y = 0; y < subchart_height; y++)
+					{
+						for (long x = 0; x < subchart_width; x++)
+						{
+							if (write_radiance)
+							{
+								real_rgb_radiance const *pixel = &subchart->m_pixels[x + y * subchart->m_width];
+								bool opaque = false;
+								real_argb_color *destination;
+
+								if (pixel->red != NO_RADIANCE)
+								{
+									opaque = true;
+								}
+
+								if (rotated)
+								{
+									destination = (real_argb_color *)bitmap_2d_address(bitmap, (short)(y + offset.x), (short)(x + offset.y), 0);
+								}
+								else
+								{
+									destination = (real_argb_color *)bitmap_2d_address(bitmap, (short)(x + offset.x), (short)(y + offset.y), 0);
+								}
+
+								if (opaque)
+								{
+									destination->red = pixel->red;
+									destination->green = pixel->green;
+									destination->blue = pixel->blue;
+									destination->alpha = 1.0f;
+								}
+							}
+							else
+							{
+								real_rgb_radiance const *pixel = &subchart->m_pixels[x + y * subchart->m_width];
+								unsigned long pixel_color = 0x008080FF;
+								bool opaque;
+								unsigned long *destination;
+
+								if (pixel->red == NO_RADIANCE)
+								{
+									opaque = false;
+								}
+								else
+								{
+									real_rgb_color color;
+
+									opaque = true;
+									radiance_to_pixel_color(pixel, &color);
+									pixel_color = real_rgb_color_to_pixel32(&color) | 0xFF000000;
+								}
+
+								if (rotated)
+								{
+									destination = (unsigned long *)bitmap_2d_address(bitmap, (short)(y + offset.x), (short)(x + offset.y), 0);
+								}
+								else
+								{
+									destination = (unsigned long *)bitmap_2d_address(bitmap, (short)(x + offset.x), (short)(y + offset.y), 0);
+								}
+
+								if (opaque)
+								{
+									*destination = pixel_color;
+								}
+								else if (!PIXEL32_IS_OPAQUE(*destination))
+								{
+									((byte *)destination)[3] = 0x80;
+								}
+							}
+						}
+					}
+
+					/* the pixels are not needed any more */
+					subchart->m_pixels.clear();
+				}
+			}
+		}
+		else
 		{
 			printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
 			exit(-1);
-		}
-		bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
-
-		for (long y = 0; y < height; y++)
-		{
-			for (long x = 0; x < width; x++)
-			{
-				bool odd = ((x + y) & 1) != 0;
-
-				if (write_radiance)
-				{
-					real_argb_color *destination = (real_argb_color *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
-
-					destination->alpha = 0.0f;
-					destination->red = 0.5f;
-					destination->green = odd ? 0.5f : 0.25f;
-					destination->blue = 0.25f;
-				}
-				else
-				{
-					*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = odd ? 0x00804040 : 0x00808040;
-				}
-			}
-		}
-
-		for (long chart_index = 0; chart_index < chart_count; chart_index++)
-		{
-			c_texture_chart *chart = m_charts[chart_index];
-			long subchart_count = chart->m_subcharts.size();
-
-			for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
-			{
-				c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
-				c_texture_chart_subchart const *parent = subchart;
-				long subchart_height = subchart->m_height;
-				long subchart_width = subchart->m_width;
-				bool rotated = false;
-				long_point2d offset;
-
-				offset.x = 0;
-				offset.y = 0;
-				do
-				{
-					rotated ^= parent->m_rotated;
-					if (parent->m_rotated)
-					{
-						long swap = offset.x;
-
-						offset.x = offset.y;
-						offset.y = swap;
-					}
-					offset.x = (long)(offset.x + parent->m_packed_bounds.x0);
-					offset.y = (long)(offset.y + parent->m_packed_bounds.y0);
-					parent = parent->m_parent;
-				}
-				while (parent);
-
-				for (long y = 0; y < subchart_height; y++)
-				{
-					for (long x = 0; x < subchart_width; x++)
-					{
-						real_rgb_radiance const *pixel = &subchart->m_pixels[x + y * subchart->m_width];
-						bool opaque = pixel->red != NO_RADIANCE;
-
-						if (write_radiance)
-						{
-							real_argb_color *destination;
-
-							if (rotated)
-							{
-								destination = (real_argb_color *)bitmap_2d_address(bitmap, (short)(y + offset.x), (short)(x + offset.y), 0);
-							}
-							else
-							{
-								destination = (real_argb_color *)bitmap_2d_address(bitmap, (short)(x + offset.x), (short)(y + offset.y), 0);
-							}
-
-							if (opaque)
-							{
-								destination->red = pixel->red;
-								destination->green = pixel->green;
-								destination->blue = pixel->blue;
-								destination->alpha = 1.0f;
-							}
-						}
-						else
-						{
-							unsigned long pixel_color = 0x008080FF;
-							unsigned long *destination;
-
-							if (opaque)
-							{
-								real_rgb_color color;
-
-								radiance_to_pixel_color(pixel, &color);
-								pixel_color = real_rgb_color_to_pixel32(&color) | 0xFF000000;
-							}
-
-							if (rotated)
-							{
-								destination = (unsigned long *)bitmap_2d_address(bitmap, (short)(y + offset.x), (short)(x + offset.y), 0);
-							}
-							else
-							{
-								destination = (unsigned long *)bitmap_2d_address(bitmap, (short)(x + offset.x), (short)(y + offset.y), 0);
-							}
-
-							if (opaque)
-							{
-								*destination = pixel_color;
-							}
-							else if (!PIXEL32_IS_OPAQUE(*destination))
-							{
-								((byte *)destination)[3] = 0x80;
-							}
-						}
-					}
-				}
-
-				/* the pixels are not needed any more */
-				{
-					c_lightmap_vector<real_rgb_radiance> no_pixels;
-
-					subchart->m_pixels.swap(no_pixels);
-				}
-			}
 		}
 	}
 

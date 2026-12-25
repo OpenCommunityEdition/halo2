@@ -352,6 +352,15 @@ enum
 	NUMBER_OF_OBJECT_FUNCTION_REFERENCES
 };
 
+/* _shader_effect.framebuffer_fade_mode */
+enum
+{
+	_shader_framebuffer_fade_mode_none = 0,
+	_shader_framebuffer_fade_mode_fade_when_perpendicular,
+	_shader_framebuffer_fade_mode_fade_when_parallel,
+	NUMBER_OF_SHADER_FRAMEBUFFER_FADE_MODES
+};
+
 /* ---------- types */
 
 struct shader_radiosity_properties

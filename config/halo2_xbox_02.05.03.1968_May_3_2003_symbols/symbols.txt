@@ -3954,3 +3954,15 @@ _function_input_texture_offsets = 0x007694AC shader_transparent_chicago_preproce
 ?update_client_get_update@@YAPAUupdate@@J@Z = 0x001C9920 player_queues_new.obj
 _update_server_globals = 0x00F6FF98 player_queues_new.obj size:0x410C
 _update_client_globals = 0x00F740A8 player_queues_new.obj size:0x10494
+# render_visibility.obj
+?profile_section_visibility_compute_volume_intersections@?1??render_visibility_find_visible_lit_region@@YA_N_N@Z@4Uprofile_section@@A = 0x007E7358 render_visibility.obj size:0x5F8
+?build_sprites_build_vertices@@YA_NPAXK0@Z = 0x00147CF0 render_sprite.obj
+?build_sprite_transform_origin_and_direction@@YAXPBUbuild_sprite_data@@KPBTreal_point3d@@PBTreal_vector3d@@PAT2@PAT3@4@Z = 0x001484B0 render_sprite.obj
+?build_sprite_compute_basis@@YAXPBUbuild_sprite_data@@FKPBTreal_point3d@@PBTreal_vector3d@@PAUreal_matrix4x3@@@Z = 0x001486D0 render_sprite.obj
+?build_sprite_compute_scale@@YAXPBUbuild_sprite_data@@FKPBTreal_point3d@@PBUbitmap_data@@PAM@Z = 0x001489F0 render_sprite.obj
+?build_sprite_get_group@@YAFPAUbuild_sprite_data@@PAUbitmap_data@@@Z = 0x00148AB0 render_sprite.obj
+?build_sprite_debug@@YAXPBUbuild_sprite_data@@FFFPBTreal_point3d@@PBTreal_vector3d@@MMK@Z = 0x00148C30 render_sprite.obj
+?build_sprite_globals@@3U__unnamed@@A = 0x00E8E078 render_sprite.obj size:0x48038
+
+# render_sprite.obj
+_one_over_full_circle = 0x0070C4FC render_sprite.obj size:0x4

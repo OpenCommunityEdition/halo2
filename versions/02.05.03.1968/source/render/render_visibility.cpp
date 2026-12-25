@@ -369,7 +369,7 @@ static inline void render_visibility_add_lit_object_simple(light_datum *light, b
 
 		object_get_bounding_sphere(object_index, &center, &radius);
 
-		if (object_unmarked_function(object_index) && point_in_sphere(&light->bounding_center, &center, light->bounding_radius + radius))
+		if (object_unmarked_function(object_index) && point_in_sphere(&light->bounding_center, &center, (light->bounding_radius) + radius))
 		{
 			long lit_object_index = render_visible_light.object_count++;
 
@@ -709,6 +709,9 @@ bool visible = false;
 				if (camera_visibility_cluster->volume_counts[0] > 0 && light_visibility_cluster->volume_counts[projection_index] > 0)
 				{
 					visible = render_visibility_find_cluster_intersections(camera_visibility_cluster_index, light_visibility_cluster_index, projection_index, create_convex_hull);
+				}
+				if (visible)
+				{
 				}
 				result = result || visible;
 				camera_index++;

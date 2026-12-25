@@ -7,8 +7,11 @@
 #include "errors/error_report.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"
+#include "memory/hashtable.h"
 #include "models/render_model_definitions.h"
+#include "objects/object_types.h"
 #include "shaders/shaders.h"
+#include "tag_files/files.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
@@ -38,6 +41,16 @@ enum
 	_parsed_material_ai_deafening_bit,
 	_parsed_material_no_shadow_bit,
 	_parsed_material_shadow_only_bit,
+	_parsed_material_lightmap_only_bit,
+	_parsed_material_precise_bit,
+	_parsed_material_conveyor_bit,
+	_parsed_material_portal_one_way_bit,
+	_parsed_material_portal_door_bit,
+	_parsed_material_portal_no_way_bit,
+	_parsed_material_unknown18_bit,
+	_parsed_material_unknown19_bit,
+	_parsed_material_portal_one_way_reversed_bit,
+	_parsed_material_unknown21_bit,
 	NUMBER_OF_PARSED_MATERIAL_FLAGS
 };
 
@@ -49,7 +62,11 @@ enum
 
 enum
 {
+	/* the last three are guessed from their names */
 	_connected_material_property_lightmap_resolution = 0,
+	_connected_material_property_lightmap_power,
+	_connected_material_property_light_half_life,
+	_connected_material_property_diffuse_scale,
 	NUMBER_OF_CONNECTED_MATERIAL_PROPERTIES
 };
 
@@ -68,12 +85,16 @@ static char const *connected_material_type_names[NUMBER_OF_CONNECTED_MATERIAL_TY
 
 static char const *connected_material_property_names[NUMBER_OF_CONNECTED_MATERIAL_PROPERTIES] =
 {
-	"lm"
+	"lm",
+	"lp",
+	"hl",
+	"ds"
 };
 
 static char const parsed_material_flag_characters[NUMBER_OF_PARSED_MATERIAL_FLAGS] =
 {
-	'%', '#', '?', '!', '@', '*', '$', '^', '-', '&', '=', '.'
+	'%', '#', '?', '!', '@', '*', '$', '^', '-', '&', '=', '.',
+	';', ')', '>', '<', '|', '~', '(', '{', '}', '['
 };
 
 static char const geometry_classification_characters[NUMBER_OF_PARSED_GEOMETRY_CLASSIFICATIONS] =
@@ -93,15 +114,15 @@ bool connected_geometry::add_intermediate_geometry(intermediate_geometry const *
 	bool success;
 	long material_index;
 
-	match_assert(THIS_FILE, 84, intermediate_geometry);
-	match_assert(THIS_FILE, 85, parameters);
-	match_assert(THIS_FILE, 88, !TEST_FLAG(status_flags, _connected_geometry_status_built_geometry_bit));
+	match_assert(THIS_FILE, 105, intermediate_geometry);
+	match_assert(THIS_FILE, 106, parameters);
+	match_assert(THIS_FILE, 109, !TEST_BIT(status_flags, _connected_geometry_status_built_geometry_bit));
 
 	load_parameter_flags = parameters->flags;
 
 	if (forced_geometry_classification != NONE)
 	{
-		match_assert(THIS_FILE, 94, forced_geometry_classification == parameters->forced_geometry_classification);
+		match_assert(THIS_FILE, 115, forced_geometry_classification == parameters->forced_geometry_classification);
 	}
 	else
 	{
@@ -145,8 +166,8 @@ long connected_geometry::find_triangle_node_index(long const *point_node_indices
 {
 	long node_index;
 
-	match_assert(THIS_FILE, 164, point_node_indices);
-	match_assert(THIS_FILE, 165, nodes.count > 0);
+	match_assert(THIS_FILE, 185, point_node_indices);
+	match_assert(THIS_FILE, 186, nodes.count > 0);
 
 	if (point_node_indices[0] == point_node_indices[1] && point_node_indices[0] != NONE)
 	{
@@ -177,7 +198,7 @@ long connected_geometry::find_triangle_node_index(long const *point_node_indices
 		node_index = 0;
 	}
 
-	match_assert(THIS_FILE, 196, nodes.is_valid_index(node_index));
+	match_assert(THIS_FILE, 217, nodes.is_valid_index(node_index));
 
 	return node_index;
 }
@@ -242,7 +263,7 @@ bool connected_geometry::build(void)
 	bool success = true;
 	long section_index;
 
-	match_assert(THIS_FILE, 321, !TEST_FLAG(status_flags, _connected_geometry_status_built_geometry_bit));
+	match_assert(THIS_FILE, 342, !TEST_BIT(status_flags, _connected_geometry_status_built_geometry_bit));
 
 	assert_meta_info_is_valid();
 
@@ -327,8 +348,8 @@ bool connected_geometry::build(void)
 
 						if (!remapped_section->empty)
 						{
-							match_assert(THIS_FILE, 422, remapped_section->region_index == region_index);
-							match_assert(THIS_FILE, 423, remapped_section->permutation_index == permutation_index);
+							match_assert(THIS_FILE, 483, remapped_section->region_index == region_index);
+							match_assert(THIS_FILE, 484, remapped_section->permutation_index == permutation_index);
 
 							permutation->section_indices.element(new_section_count++) = remapped_section_index;
 						}
@@ -372,8 +393,8 @@ bool connected_geometry::build(void)
 						long section_index = permutation->section_indices.element(permutation_section_index);
 						connected_section *section = sections.get_element(section_index);
 
-						match_assert(THIS_FILE, 478, section->region_index==region_index);
-						match_assert(THIS_FILE, 479, section->permutation_index==permutation_index);
+						match_assert(THIS_FILE, 548, section->region_index==region_index);
+						match_assert(THIS_FILE, 549, section->permutation_index==permutation_index);
 
 						if (TEST_FLAG(parameter_flags, _connected_geometry_parameter_ignore_LODs_bit))
 						{
@@ -381,7 +402,7 @@ bool connected_geometry::build(void)
 						}
 						else
 						{
-							match_assert(THIS_FILE, 487, section->highest_LOD_index>=0 && section->highest_LOD_index<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
+							match_assert(THIS_FILE, 557, section->highest_LOD_index>=0 && section->highest_LOD_index<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
 							permutation->LOD_section_indices[section->highest_LOD_index] = section_index;
 						}
 					}
@@ -441,7 +462,7 @@ bool connected_geometry::build(void)
 						}
 					}
 
-					match_assert(THIS_FILE, 557, section->valid_LOD_flags!=0);
+					match_assert(THIS_FILE, 632, section->valid_LOD_flags!=0);
 				}
 			}
 		}
@@ -480,13 +501,13 @@ bool connected_geometry::build(void)
 
 /* ---------- private code */
 
-bool connected_geometry::parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool parse_material_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const
+bool connected_geometry::parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const
 {
 	char material_name_buffer[256];
 	char shader_name_buffer[256];
 	char *ptr;
 
-	match_assert(THIS_FILE, 623, material_name);
+	match_assert(THIS_FILE, 698, material_name);
 
 	csstrnzcpy(material_name_buffer, material_name, sizeof(material_name_buffer));
 	csstrnzcpy(shader_name_buffer, shader_name ? shader_name : "", sizeof(shader_name_buffer));
@@ -496,7 +517,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		munge_legacy_shader_name(material_name_buffer, shader_name_buffer);
 	}
 
-	match_assert(THIS_FILE, 634, out_material);
+	match_assert(THIS_FILE, 709, out_material);
 
 	out_material->valid = true;
 	csstrnzcpy(out_material->intermediate_material_name, material_name_buffer, sizeof(out_material->intermediate_material_name));
@@ -526,8 +547,8 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		}
 		else if (out_material->type != shader_material_type)
 		{
-			match_assert(THIS_FILE, 666, shader_material_type>=0 && shader_material_type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
-			match_report_warning(THIS_FILE, 668)(error_state, "*material name conflict",
+			match_assert(THIS_FILE, 741, shader_material_type>=0 && shader_material_type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
+			match_report_warning(THIS_FILE, 743)(error_state, "*material name conflict",
 				"material name '%s' contains a material type which overrides type '+%s' found in the shader name '%s'",
 				material_name, connected_material_type_names[shader_material_type], shader_name);
 		}
@@ -566,7 +587,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 
 		if (out_material->geometry_classification == NONE)
 		{
-			match_report_warning(THIS_FILE, 713)(error_state, "*material has unknown geometry classification",
+			match_report_warning(THIS_FILE, 788)(error_state, "*material has unknown geometry classification",
 				"material '%s' has unknown geometry classification type '%c'",
 				material_name, ptr[1]);
 		}
@@ -591,13 +612,17 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 
 		if (out_material->texcoord_usage == NONE)
 		{
-			match_report_warning(THIS_FILE, 744)(error_state, "*material has unknown texcoord usage",
+			match_report_warning(THIS_FILE, 819)(error_state, "*material has unknown texcoord usage",
 				"material '%s' has unknown texcoord usage type '%c'",
 				material_name, ptr[1]);
 		}
 	}
 
-	if (parse_material_permutation && shader_name)
+	if (shader_name &&
+		(out_material->type == _connected_material_type_sky ||
+		out_material->type == _connected_material_type_media ||
+		out_material->type == _connected_material_type_portal ||
+		(out_material->type == _connected_material_type_normal && TEST_FLAG(out_material->flags, _parsed_material_breakable_bit))))
 	{
 		char *digit_ptr;
 
@@ -621,7 +646,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 
 			while (isdigit(*digit_ptr))
 			{
-				match_assert(THIS_FILE, 781, digit_ptr < shader_name_buffer + sizeof(shader_name_buffer) - 1);
+				match_assert(THIS_FILE, 860, digit_ptr < shader_name_buffer + sizeof(shader_name_buffer) - 1);
 				*digit_ptr = ' ';
 				digit_ptr++;
 			}
@@ -649,7 +674,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 				}
 				else
 				{
-					match_report_warning(THIS_FILE, 815)(error_state, "*material has unknown LOD index",
+					match_report_warning(THIS_FILE, 894)(error_state, "*material has unknown LOD index",
 						"material '%s' has unknown LOD index '%s'",
 						material_name, token);
 				}
@@ -668,8 +693,8 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 
 		if (found_region_name && found_permutation_name)
 		{
-			match_assert(THIS_FILE, 841, strcmp(out_material->region_name, "") != 0);
-			match_assert(THIS_FILE, 842, strcmp(out_material->permutation_name, "") != 0);
+			match_assert(THIS_FILE, 920, strcmp(out_material->region_name, "") != 0);
+			match_assert(THIS_FILE, 921, strcmp(out_material->permutation_name, "") != 0);
 		}
 		else if (use_default_region_and_permutation)
 		{
@@ -691,12 +716,12 @@ void connected_geometry::munge_legacy_shader_name(char *material_name, char *sha
 
 	if (strcmp(shader_name, "+exactportal") == 0)
 	{
-		strcpy(shader_name, "+portal.");
+		csstrnzcpy(shader_name, "+portal.", 256);
 	}
 
 	if (strchr(shader_name, '$'))
 	{
-		strcpy(shader_name, "+media");
+		csstrnzcpy(shader_name, "+media", 256);
 	}
 
 	ladder = strstr(shader_name, "+ladder");
@@ -745,7 +770,7 @@ long connected_geometry::parse_intermediate_material_type(char const *original_n
 			strncpy(buffer, type_name, end - type_name);
 			buffer[end - type_name] = '\0';
 
-			match_report_warning(THIS_FILE, 936)(error_state, "*unknown material type",
+			match_report_warning(THIS_FILE, 1015)(error_state, "*unknown material type",
 				"didn't understand material type '%s' parsing %s name '%s'",
 				buffer, name_is_material ? "material" : "shader", original_name);
 
@@ -834,7 +859,6 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 			char *start;
 			char *end;
 			char *ptr;
-			unsigned int length;
 			long property_type;
 			long property_index;
 
@@ -845,9 +869,12 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 				start--;
 			}
 
-			length = MIN(sizeof(property_name) - 1, separator - start);
-			strncpy(property_name, start, length);
-			property_name[length] = '\0';
+			csstrnzcpy(property_name, start, sizeof(property_name));
+
+			if ((unsigned long)(separator - start) < sizeof(property_name))
+			{
+				property_name[separator - start] = '\0';
+			}
 
 			end = separator;
 
@@ -856,9 +883,12 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 				end++;
 			}
 
-			length = MIN(sizeof(property_value) - 1, end - separator - 1);
-			strncpy(property_value, separator + 1, length);
-			property_value[length] = '\0';
+			csstrnzcpy(property_value, separator + 1, sizeof(property_value));
+
+			if ((unsigned long)(end - separator - 1) < sizeof(property_value))
+			{
+				property_value[end - separator - 1] = '\0';
+			}
 
 			property_type = NONE;
 
@@ -873,13 +903,13 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 
 			if (property_type == NONE)
 			{
-				match_report_warning(THIS_FILE, 1078)(error_state, "*unknown material property",
+				match_report_warning(THIS_FILE, 1163)(error_state, "*unknown material property",
 					"unknown material property name '%s' parsing %s name '%s'",
 					property_name, name_is_material ? "material" : "shader", original_name);
 			}
 			else if (!isdigit(property_value[0]))
 			{
-				match_report_warning(THIS_FILE, 1088)(error_state, "*invalid material property",
+				match_report_warning(THIS_FILE, 1173)(error_state, "*invalid material property",
 					"couldn't find numeric property value in '%s'/'%s' parsing %s name '%s'",
 					property_name, property_value, name_is_material ? "material" : "shader", original_name);
 			}
@@ -894,7 +924,7 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 
 			for (ptr = start; ptr < end; ptr++)
 			{
-				match_assert(THIS_FILE, 1114, *ptr!='\0');
+				match_assert(THIS_FILE, 1199, *ptr!='\0');
 				*ptr = ' ';
 			}
 		}
@@ -924,7 +954,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 {
 	unsigned long material_flags = 0;
 
-	match_assert(THIS_FILE, 1160, has_shader || !shader_is_transparent);
+	match_assert(THIS_FILE, 1245, has_shader || !shader_is_transparent);
 
 	if (material_type == _connected_material_type_normal || (material_type == _connected_material_type_media && has_shader))
 	{
@@ -939,7 +969,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 			}
 			else if (!silent)
 			{
-				match_report_warning(THIS_FILE, 1188)(error_state, "*unexpected material flags",
+				match_report_warning(THIS_FILE, 1273)(error_state, "*unexpected material flags",
 					"material '%s' has collision flags which are not valid with this kind of model", material_name);
 			}
 		}
@@ -965,7 +995,8 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 				!TEST_FLAG(parsed_flags, _parsed_material_render_only_bit) &&
 				!TEST_FLAG(parsed_flags, _parsed_material_large_collideable_bit) &&
 				!TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) &&
-				!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit))
+				!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit) &&
+				!TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
 			{
 				SET_FLAG(material_flags, _connected_material_structure_bit, true);
 			}
@@ -976,7 +1007,8 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 	if (material_type == _connected_material_type_normal &&
 		!TEST_FLAG(parsed_flags, _parsed_material_render_only_bit) &&
 		!TEST_FLAG(parsed_flags, _parsed_material_large_collideable_bit) &&
-		!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit))
+		!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit) &&
+		!TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
 	{
 		SET_FLAG(material_flags, _connected_material_render_decalable_bit, true);
 	}
@@ -990,7 +1022,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 			break;
 
 		case _connected_material_type_normal:
-			if (!TEST_FLAG(parsed_flags, _parsed_material_render_only_bit))
+			if (!TEST_FLAG(parsed_flags, _parsed_material_render_only_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
 			{
 				SET_FLAG(material_flags, _connected_material_collision_bit, true);
 			}
@@ -1022,7 +1054,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 
 			if (!silent)
 			{
-				match_report_warning(THIS_FILE, 1303)(error_state, "*unexpected material flags",
+				match_report_warning(THIS_FILE, 1391)(error_state, "*unexpected material flags",
 					"material '%s' is marked as shadow-only, which is not valid for structures", material_name);
 			}
 		}
@@ -1033,13 +1065,13 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 
 			if (!silent && shader_is_transparent)
 			{
-				match_report_warning(THIS_FILE, 1322)(error_state, "*unexpected material flags",
+				match_report_warning(THIS_FILE, 1410)(error_state, "*unexpected material flags",
 					"material '%s' has a transparent shader, which only makes sense on two-sided geometry", material_name);
 			}
 		}
 		else
 		{
-			if (!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit))
+			if (!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
 			{
 				SET_FLAG(material_flags, _connected_material_render_visible_bit, true);
 				SET_FLAG(material_flags, _connected_material_render_transparent_bit, shader_is_transparent);
@@ -1047,7 +1079,9 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 
 			if (!TEST_FLAG(parsed_flags, _parsed_material_transparent_one_sided_bit) && !TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit))
 			{
-				if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_collision_bit) && !TEST_FLAG(parsed_flags, _parsed_material_render_only_bit))
+				if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_collision_bit) &&
+					!TEST_FLAG(parsed_flags, _parsed_material_render_only_bit) &&
+					!TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
 				{
 					SET_FLAG(material_flags, _connected_material_render_two_sided_bit, true);
 				}
@@ -1058,25 +1092,32 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 			}
 			else if ((TEST_FLAG(parsed_flags, _parsed_material_two_sided_bit) || TEST_FLAG(parsed_flags, _parsed_material_transparent_two_sided_bit)) && !silent)
 			{
-				match_report_warning(THIS_FILE, 1354)(error_state, "*unexpected material flags",
+				match_report_warning(THIS_FILE, 1443)(error_state, "*unexpected material flags",
 					"material '%s' is marked as two-sided, but it can't be", material_name);
 			}
 		}
 
-		if (!shader_is_transparent && !TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) && !TEST_FLAG(parsed_flags, _parsed_material_no_shadow_bit))
+		if (!shader_is_transparent && !TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) && !TEST_FLAG(parsed_flags, _parsed_material_no_shadow_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
 		{
 			SET_FLAG(material_flags, _connected_material_render_shadow_casting_bit, true);
 		}
 
-		if (!TEST_FLAG(material_flags, _connected_material_render_visible_bit) && !TEST_FLAG(material_flags, _connected_material_render_shadow_casting_bit))
+		if (!TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit) &&
+			!TEST_FLAG(material_flags, _connected_material_render_visible_bit) &&
+			!TEST_FLAG(material_flags, _connected_material_render_shadow_casting_bit))
 		{
 			SET_FLAG(material_flags, _connected_material_render_bit, false);
 
 			if (!silent)
 			{
-				match_report_warning(THIS_FILE, 1392)(error_state, "*unexpected material flags",
+				match_report_warning(THIS_FILE, 1484)(error_state, "*unexpected material flags",
 					"material '%s' is marked as shadow-only, but it cannot cast shadows so it will never be rendered", material_name);
 			}
+		}
+
+		if (TEST_FLAG(parsed_flags, _parsed_material_unknown21_bit))
+		{
+			SET_FLAG(material_flags, _connected_material_render_unknown11_bit, true);
 		}
 	}
 	else if ((TEST_FLAG(parsed_flags, _parsed_material_transparent_one_sided_bit) ||
@@ -1085,7 +1126,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 		TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) ||
 		TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit)) && !silent)
 	{
-		match_report_warning(THIS_FILE, 1410)(error_state, "*unexpected material flags",
+		match_report_warning(THIS_FILE, 1508)(error_state, "*unexpected material flags",
 			"material '%s' is not renderable, but has flags that only make sense on render geometry", material_name);
 	}
 
@@ -1108,7 +1149,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 				}
 				else if (!silent)
 				{
-					match_report_warning(THIS_FILE, 1442)(error_state, "*unexpected material flags",
+					match_report_warning(THIS_FILE, 1540)(error_state, "*unexpected material flags",
 						"material '%s' is marked as breakable, but is not renderable", material_name);
 				}
 			}
@@ -1123,13 +1164,16 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 				SET_FLAG(material_flags, _connected_material_collision_separate_sides_bit, true);
 			}
 		}
+
+		SET_FLAG(material_flags, _connected_material_collision_conveyor_bit, TEST_FLAG(parsed_flags, _parsed_material_conveyor_bit));
 	}
 	else if ((TEST_FLAG(parsed_flags, _parsed_material_collision_only_bit) ||
 		TEST_FLAG(parsed_flags, _parsed_material_large_collideable_bit) ||
 		TEST_FLAG(parsed_flags, _parsed_material_ladder_bit) ||
-		TEST_FLAG(parsed_flags, _parsed_material_breakable_bit)) && !silent)
+		TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) ||
+		TEST_FLAG(parsed_flags, _parsed_material_conveyor_bit)) && !silent)
 	{
-		match_report_warning(THIS_FILE, 1472)(error_state, "*unexpected material flags",
+		match_report_warning(THIS_FILE, 1574)(error_state, "*unexpected material flags",
 			"material '%s' is not collidable, but has flags that only make sense on collision geometry", material_name);
 	}
 
@@ -1139,11 +1183,50 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 		{
 			SET_FLAG(material_flags, _connected_material_portal_deafening_bit, true);
 		}
+
+		if (TEST_FLAG(parsed_flags, _parsed_material_portal_one_way_bit))
+		{
+			SET_FLAG(material_flags, _connected_material_portal_one_way_bit, true);
+		}
+
+		if (TEST_FLAG(parsed_flags, _parsed_material_portal_door_bit))
+		{
+			SET_FLAG(material_flags, _connected_material_portal_door_bit, true);
+		}
+
+		if (TEST_FLAG(parsed_flags, _parsed_material_portal_no_way_bit))
+		{
+			SET_FLAG(material_flags, _connected_material_portal_no_way_bit, true);
+		}
+
+		if (TEST_FLAG(parsed_flags, _parsed_material_portal_one_way_reversed_bit))
+		{
+			SET_FLAG(material_flags, _connected_material_portal_one_way_reversed_bit, true);
+		}
 	}
-	else if (TEST_FLAG(parsed_flags, _parsed_material_ai_deafening_bit) && !silent)
+	else if ((TEST_FLAG(parsed_flags, _parsed_material_ai_deafening_bit) ||
+		TEST_FLAG(parsed_flags, _parsed_material_portal_one_way_bit) ||
+		TEST_FLAG(parsed_flags, _parsed_material_portal_door_bit) ||
+		TEST_FLAG(parsed_flags, _parsed_material_portal_no_way_bit) ||
+		TEST_FLAG(parsed_flags, _parsed_material_portal_one_way_reversed_bit)) && !silent)
 	{
-		match_report_warning(THIS_FILE, 1495)(error_state, "*unexpected material flags",
+		match_report_warning(THIS_FILE, 1622)(error_state, "*unexpected material flags",
 			"material '%s' is not a portal, but has flags that only make sense on portals", material_name);
+	}
+
+	if (TEST_FLAG(parsed_flags, _parsed_material_precise_bit))
+	{
+		SET_FLAG(material_flags, _connected_material_precise_bit, true);
+	}
+
+	if (TEST_FLAG(parsed_flags, _parsed_material_unknown18_bit))
+	{
+		SET_FLAG(material_flags, _connected_material_unknown4_bit, true);
+	}
+
+	if (TEST_FLAG(parsed_flags, _parsed_material_unknown19_bit))
+	{
+		SET_FLAG(material_flags, _connected_material_unknown5_bit, true);
 	}
 
 	return material_flags;
@@ -1159,14 +1242,14 @@ bool connected_geometry::section_apply_geometry_classification(long section_inde
 	long point_index;
 	long triangle_vertex_index;
 
-	match_assert(THIS_FILE, 1520, !TEST_FLAG(status_flags, _connected_geometry_status_built_geometry_bit));
+	match_assert(THIS_FILE, 1670, !TEST_BIT(status_flags, _connected_geometry_status_built_geometry_bit));
 
 	if (forced_geometry_classification != NONE)
 	{
 		section->desired_geometry_classification = forced_geometry_classification;
 	}
 
-	match_assert(THIS_FILE, 1533, section->most_influential_node_index==NONE);
+	match_assert(THIS_FILE, 1683, section->most_influential_node_index==NONE);
 
 	for (point_index = 0; point_index < section->temp_points.count; point_index++)
 	{
@@ -1189,7 +1272,7 @@ bool connected_geometry::section_apply_geometry_classification(long section_inde
 	{
 		connected_triangle *triangle = section->temp_triangles.get_element(triangle_index);
 
-		match_assert(THIS_FILE, 1562, triangle->most_influential_node_index==NONE);
+		match_assert(THIS_FILE, 1712, triangle->most_influential_node_index==NONE);
 
 		for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 		{
@@ -1214,7 +1297,7 @@ bool connected_geometry::section_apply_geometry_classification(long section_inde
 
 		if (section->most_influential_node_index != NONE)
 		{
-			match_assert(THIS_FILE, 1587, triangle->most_influential_node_index==section->most_influential_node_index);
+			match_assert(THIS_FILE, 1737, triangle->most_influential_node_index==section->most_influential_node_index);
 		}
 	}
 
@@ -1224,7 +1307,7 @@ bool connected_geometry::section_apply_geometry_classification(long section_inde
 		{
 			if (forced_geometry_classification == NONE)
 			{
-				match_report_warning(THIS_FILE, 1599)(error_state, "*couldn't apply desired geometry classification",
+				match_report_warning(THIS_FILE, 1749)(error_state, "*couldn't apply desired geometry classification",
 					"couldn't apply rigid geometry classification to section '%s'", section->name);
 				section->desired_geometry_classification = NONE;
 			}
@@ -1239,9 +1322,9 @@ bool connected_geometry::section_apply_geometry_classification(long section_inde
 	{
 		if (found_skinned_triangle)
 		{
-			match_report_warning(THIS_FILE, 1621)(error_state, "*couldn't apply desired geometry classification",
+			match_report_warning(THIS_FILE, 1771)(error_state, "*couldn't apply desired geometry classification",
 				"couldn't apply rigid-boned geometry classification to section '%s'", section->name);
-			match_assert(THIS_FILE, 1627, forced_geometry_classification==NONE);
+			match_assert(THIS_FILE, 1777, forced_geometry_classification==NONE);
 			section->desired_geometry_classification = NONE;
 		}
 	}
@@ -1290,7 +1373,7 @@ bool connected_geometry::section_apply_geometry_classification(long section_inde
 		{
 			connected_triangle *triangle = section->temp_triangles.get_element(triangle_index);
 
-			match_assert(THIS_FILE, 1684, triangle->most_influential_node_index!=NONE);
+			match_assert(THIS_FILE, 1834, triangle->most_influential_node_index!=NONE);
 
 			for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 			{
@@ -1322,7 +1405,7 @@ bool connected_geometry::section_apply_geometry_classification(long section_inde
 				break;
 
 			default:
-				match_unreachable(THIS_FILE, 1719);
+				match_unreachable(THIS_FILE, 1869);
 				break;
 			}
 		}
@@ -1335,7 +1418,7 @@ bool connected_geometry::add_intermediate_materials(intermediate_geometry const 
 {
 	bool success;
 
-	match_assert(THIS_FILE, 1738, intermediate_geometry);
+	match_assert(THIS_FILE, 1888, intermediate_geometry);
 
 	if (create_materials(intermediate_geometry) && create_sections(intermediate_geometry))
 	{
@@ -1357,7 +1440,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 	bool legacy_parsing = false;
 	long material_index;
 
-	match_assert(THIS_FILE, 1759, intermediate_geometry);
+	match_assert(THIS_FILE, 1909, intermediate_geometry);
 
 	if (!TEST_FLAG(parameter_flags, _connected_geometry_parameter_ignore_regions_bit))
 	{
@@ -1386,15 +1469,15 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 
 			if (found_identical_name)
 			{
-				match_report_comment(THIS_FILE, 1791)(error_state,
+				match_report_comment(THIS_FILE, 1941)(error_state,
 					"found a material name exactly the same as its shader name, this is an old JMS file (model will be a single region)",
 					"'%s': identical material/shader names found - assuming legacy parsing mode (single default region/permutation)",
 					intermediate_geometry->name);
 			}
 			else
 			{
-				match_assert(THIS_FILE, 1798, !found_multipart_name);
-				match_report_comment(THIS_FILE, 1799)(error_state,
+				match_assert(THIS_FILE, 1948, !found_multipart_name);
+				match_report_comment(THIS_FILE, 1949)(error_state,
 					"no region/permutation found in material names, model will be a single region",
 					"'%s': no multi-part materials found - assuming legacy parsing mode (single default region/permutation)",
 					intermediate_geometry->name);
@@ -1418,7 +1501,6 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 			}
 			else if (parse_intermediate_material_name(material->name, material->shader_name,
 				!TEST_FLAG(parameter_flags, _connected_geometry_parameter_ignore_regions_bit),
-				TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_bit),
 				legacy_parsing, parsed_intermediate_material))
 			{
 				char shader_path[256];
@@ -1435,7 +1517,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 				{
 					has_shader = locate_shader(parsed_intermediate_material->shader_name, &intermediate_geometry->file, &shader_group_tag, shader_path);
 
-					shader_is_transparent = has_shader && shader_transparency_from_path(shader_path);
+					shader_is_transparent = shader_transparency_from_path(shader_path);
 				}
 
 				if (TEST_FLAG(parameter_flags, _connected_geometry_parameter_ignore_LODs_bit))
@@ -1457,8 +1539,8 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 
 				if (!uses_material_permutation && parsed_intermediate_material->permutation_index != 0)
 				{
-					match_assert(THIS_FILE, 1902, parsed_intermediate_material->type>=0 && parsed_intermediate_material->type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
-					match_report_warning(THIS_FILE, 1905)(error_state, "material permutation discarded",
+					match_assert(THIS_FILE, 2044, parsed_intermediate_material->type>=0 && parsed_intermediate_material->type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
+					match_report_warning(THIS_FILE, 2047)(error_state, "material permutation discarded",
 						"'%s': material '%s' type '%s' doesn't know how to use material permutation indices",
 						intermediate_geometry->name, material->name, connected_material_type_names[parsed_intermediate_material->type]);
 				}
@@ -1476,7 +1558,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 					&parsed_intermediate_material->properties,
 					true,
 					&new_material);
-				match_assert(THIS_FILE, 1925, materials.is_valid_index(parsed_intermediate_material->connected_material_index));
+				match_assert(THIS_FILE, 2067, materials.is_valid_index(parsed_intermediate_material->connected_material_index));
 
 				if (new_material)
 				{
@@ -1491,7 +1573,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 			}
 			else
 			{
-				match_report_error(THIS_FILE, 1942)(error_state, "failed to parse MAX material name",
+				match_report_error(THIS_FILE, 2084)(error_state, "failed to parse MAX material name",
 					"'%s': failed to parse MAX material name '%s'",
 					intermediate_geometry->name, material->name);
 			}
@@ -1505,13 +1587,13 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 		if (!legacy_parsing && intermediate_geometry->materials.count > 0)
 		{
 			legacy_parsing = true;
-			match_report_warning(THIS_FILE, 1957)(error_state, "couldn't parse any MAX materials - trying to parse material names as legacy",
+			match_report_warning(THIS_FILE, 2099)(error_state, "couldn't parse any MAX materials - trying to parse material names as legacy",
 				"'%s': couldn't parse any of the %d MAX materials - ignoring region/permutation names and trying again",
 				intermediate_geometry->name, intermediate_geometry->materials.count);
 		}
 		else
 		{
-			match_report_error(THIS_FILE, 1968)(error_state, "unable to parse any materials",
+			match_report_error(THIS_FILE, 2110)(error_state, "unable to parse any materials",
 				"'%s': failed to successfully parse any of the %d MAX materials",
 				intermediate_geometry->name, intermediate_geometry->materials.count);
 			break;
@@ -1533,7 +1615,7 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 	{
 		if (TEST_FLAG(parameter_flags, _connected_geometry_parameter_verbose_bit) && !TEST_FLAG(status_flags, _connected_geometry_status_legacy_material_names_bit))
 		{
-			match_report_comment(THIS_FILE, 2002)(error_state, "material didn't specify an LOD index",
+			match_report_comment(THIS_FILE, 2144)(error_state, "material didn't specify an LOD index",
 				"'%s': material '%s' needs to have an LOD index 'L*' in its name (e.g. 'L5 grunt torso')",
 				intermediate_geometry->name, material->name);
 		}
@@ -1568,26 +1650,23 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 
 		if (material->LOD_index != NONE)
 		{
-			_snprintf(LOD_name, sizeof(LOD_name), "L%d ", material->LOD_index + 1);
-			LOD_name[sizeof(LOD_name) - 1] = '\0';
+			csnzprintf(LOD_name, sizeof(LOD_name), "L%d ", material->LOD_index + 1);
 		}
 
 		if (node_index != NONE)
 		{
 			intermediate_node const *intermediate_node = intermediate_geometry->nodes.get_element(node_index);
 
-			_snprintf(node_name, sizeof(node_name), " %s", intermediate_node->name);
-			node_name[sizeof(node_name) - 1] = '\0';
+			csnzprintf(node_name, sizeof(node_name), " %s", intermediate_node->name);
 		}
 
-		_snprintf(section->name, sizeof(section->name), "%s%s %s%s", LOD_name, permutation->name, region->name, node_name);
-		section->name[sizeof(section->name) - 1] = '\0';
+		csnzprintf(section->name, sizeof(section->name), "%s%s %s%s", LOD_name, permutation->name, region->name, node_name);
 	}
 	else
 	{
 		if (section->desired_geometry_classification != NONE && section->desired_geometry_classification != material->geometry_classification)
 		{
-			match_report_error(THIS_FILE, 2073)(error_state, "different geometry classifications specified for section",
+			match_report_error(THIS_FILE, 2212)(error_state, "different geometry classifications specified for section",
 				"'%s': different geometry classifications specified for section #%d (material '%s')",
 				intermediate_geometry->name, section_index, section->material_name);
 			material->valid = false;
@@ -1602,7 +1681,7 @@ bool connected_geometry::create_sections(intermediate_geometry const *intermedia
 	bool success = true;
 	long material_index;
 
-	match_assert(THIS_FILE, 2092, intermediate_geometry);
+	match_assert(THIS_FILE, 2231, intermediate_geometry);
 
 	if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_sections_bit))
 	{
@@ -1616,10 +1695,10 @@ bool connected_geometry::create_sections(intermediate_geometry const *intermedia
 				long permutation_index;
 
 				region_index = get_region(material->region_name, true, NULL);
-				match_assert(THIS_FILE, 2109, regions.is_valid_index(region_index));
+				match_assert(THIS_FILE, 2248, regions.is_valid_index(region_index));
 
 				permutation_index = region_get_permutation(region_index, material->permutation_name, true, NULL);
-				match_assert(THIS_FILE, 2113, (regions.get_element(region_index))->permutations.is_valid_index(permutation_index));
+				match_assert(THIS_FILE, 2252, (regions.get_element(region_index))->permutations.is_valid_index(permutation_index));
 
 				if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_sections_by_node_bit))
 				{
@@ -1659,7 +1738,7 @@ bool connected_geometry::create_sections(intermediate_geometry const *intermedia
 
 	if (sections.count == 0)
 	{
-		match_report_error(THIS_FILE, 2167)(error_state, "failed to parse all material names",
+		match_report_error(THIS_FILE, 2306)(error_state, "failed to parse all material names",
 			"'%s'", intermediate_geometry->name);
 		success = false;
 	}
@@ -1672,11 +1751,11 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 	bool success = true;
 	long node_index;
 
-	match_assert(THIS_FILE, 2183, intermediate_geometry);
+	match_assert(THIS_FILE, 2322, intermediate_geometry);
 
 	if (jms_file_count == 0)
 	{
-		match_assert(THIS_FILE, 2190, nodes.count == 0);
+		match_assert(THIS_FILE, 2329, nodes.count == 0);
 
 		nodes.resize(intermediate_geometry->nodes.count);
 
@@ -1694,7 +1773,7 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 
 			if (node_index == 0)
 			{
-				match_assert(THIS_FILE, 2209, node->parent_node_index==NONE);
+				match_assert(THIS_FILE, 2348, node->parent_node_index==NONE);
 				matrix4x3_from_orientation(&node->default_matrix, &node->default_orientation);
 			}
 			else
@@ -1702,7 +1781,7 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 				connected_node *parent_node = nodes.get_element(node->parent_node_index);
 				real_matrix4x3 matrix;
 
-				match_assert(THIS_FILE, 2218, node->parent_node_index<node_index);
+				match_assert(THIS_FILE, 2357, node->parent_node_index<node_index);
 				matrix4x3_from_orientation(&matrix, &node->default_orientation);
 				matrix4x3_multiply(&parent_node->default_matrix, &matrix, &node->default_matrix);
 			}
@@ -1738,35 +1817,35 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 							}
 							else
 							{
-								match_report_error(THIS_FILE, 2254)(error_state, "node graph doesn't match previous files",
+								match_report_error(THIS_FILE, 2393)(error_state, "node graph doesn't match previous files",
 									"'%s': node '%s' orientation does not match", intermediate_geometry->name, intermediate_node->name);
 								break;
 							}
 						}
 						else
 						{
-							match_report_error(THIS_FILE, 2263)(error_state, "node graph doesn't match previous files",
+							match_report_error(THIS_FILE, 2402)(error_state, "node graph doesn't match previous files",
 								"'%s': node '%s' sibling does not match", intermediate_geometry->name, intermediate_node->name);
 							break;
 						}
 					}
 					else
 					{
-						match_report_error(THIS_FILE, 2272)(error_state, "node graph doesn't match previous files",
+						match_report_error(THIS_FILE, 2411)(error_state, "node graph doesn't match previous files",
 							"'%s': node '%s' child does not match", intermediate_geometry->name, intermediate_node->name);
 						break;
 					}
 				}
 				else
 				{
-					match_report_error(THIS_FILE, 2281)(error_state, "node graph doesn't match previous files",
+					match_report_error(THIS_FILE, 2420)(error_state, "node graph doesn't match previous files",
 						"'%s': node '%s' parent does not match", intermediate_geometry->name, intermediate_node->name);
 					break;
 				}
 			}
 			else
 			{
-				match_report_error(THIS_FILE, 2290)(error_state, "node graph doesn't match previous files",
+				match_report_error(THIS_FILE, 2429)(error_state, "node graph doesn't match previous files",
 					"'%s': node '%s' name does not match (was '%s')", intermediate_geometry->name, intermediate_node->name, node->name);
 				break;
 			}
@@ -1774,7 +1853,7 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 	}
 	else
 	{
-		match_report_error(THIS_FILE, 2306)(error_state, "node graph doesn't match previous files",
+		match_report_error(THIS_FILE, 2445)(error_state, "node graph doesn't match previous files",
 			"'%s': node count %d does not match (was %d)", intermediate_geometry->name, intermediate_geometry->nodes.count, nodes.count);
 		success = false;
 	}
@@ -1790,7 +1869,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 	long first_marker_index = markers.count;
 	long marker_index;
 
-	match_assert(THIS_FILE, 2329, intermediate_geometry);
+	match_assert(THIS_FILE, 2468, intermediate_geometry);
 
 	markers.resize(first_marker_index + intermediate_geometry->markers.count);
 
@@ -1803,6 +1882,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 		marker->permutation_index = NONE;
 		marker->node_index = intermediate_marker->node_index;
 		marker->orientation = intermediate_marker->orientation;
+		csstrnzcpy(marker->jms_filename, intermediate_marker->jms_name, sizeof(marker->jms_filename));
 
 		if (strcmp(intermediate_marker->name, "") == 0)
 		{
@@ -1810,7 +1890,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 		}
 		else
 		{
-			char marker_name[TAG_STRING_LENGTH + 1];
+			char marker_name[256];
 			char *open_parenthesis;
 			char *close_parenthesis;
 			char *ptr;
@@ -1834,7 +1914,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 
 					for (perm_ptr = permutation_name; ptr < close_parenthesis && !isspace(*ptr); )
 					{
-						match_assert(THIS_FILE, 2382, perm_ptr - permutation_name < TAG_STRING_LENGTH);
+						match_assert(THIS_FILE, 2522, perm_ptr - permutation_name < TAG_STRING_LENGTH);
 						*perm_ptr = *ptr;
 						ptr++;
 						perm_ptr++;
@@ -1849,7 +1929,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 
 					for (region_ptr = region_name; ptr < close_parenthesis && !isspace(*ptr); )
 					{
-						match_assert(THIS_FILE, 2395, region_ptr - region_name < TAG_STRING_LENGTH);
+						match_assert(THIS_FILE, 2535, region_ptr - region_name < TAG_STRING_LENGTH);
 						*region_ptr = *ptr;
 						ptr++;
 						region_ptr++;
@@ -1901,7 +1981,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 				}
 				else
 				{
-					match_report_error(THIS_FILE, 2365)(error_state, "marker name has bad parentheses",
+					match_report_error(THIS_FILE, 2505)(error_state, "marker name has bad parentheses",
 						"'%s': marker '%s' has bad parentheses - format must be '(permutation region) name'",
 						intermediate_geometry->name, marker_name);
 				}
@@ -1929,6 +2009,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 
 bool connected_geometry::add_environment_objects(intermediate_geometry const *intermediate_geometry)
 {
+	bool success = true;
 	long first_palette_index = environment_object_palette.count;
 	long first_object_index;
 	long palette_index;
@@ -1940,30 +2021,156 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 	{
 		intermediate_instance_path const *instance_path = intermediate_geometry->instance_paths.get_element(palette_index);
 		connected_environment_object_palette_entry *palette_entry = environment_object_palette.get_element(first_palette_index + palette_index);
+		s_file_reference file;
+		char directory_name[256];
+		char directory[256];
+		char *relative_path;
 
-		/* always true, so the program does not have its text: that and the line are inferred */
-		match_assert(THIS_FILE, 2480, sizeof(palette_entry->name) == sizeof(instance_path->path));
-		csstrnzcpy(palette_entry->name, instance_path->path, sizeof(palette_entry->name));
+		file_reference_create_from_path(&file, instance_path->path, false);
+		file_reference_get_name(&file, FLAG(_name_parent_directory_bit), directory_name);
+		file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
+		relative_path = strstr(directory, "\\data\\");
+
+		if (relative_path)
+		{
+			relative_path += strlen("\\data\\");
+
+			if (csstricmp(directory_name, "render") == 0)
+			{
+				s_file_reference parent;
+				char parent_name[256];
+				char parent_directory[256];
+
+				/* the tag has the name of the directory that contains the render directory */
+				file_reference_create_from_path(&parent, relative_path, true);
+				file_reference_remove_directory(&parent);
+				file_reference_get_name(&parent, FLAG(_name_parent_directory_bit), parent_name);
+				file_reference_get_name(&parent, FLAG(_name_directory_bit), parent_directory);
+				csstrnzcpy(palette_entry->name, parent_directory, sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, parent_name, sizeof(palette_entry->name));
+			}
+			else
+			{
+				csstrnzcpy(palette_entry->name, relative_path, sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, instance_path->name, sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, "\\", sizeof(palette_entry->name));
+				csstrnzcat(palette_entry->name, instance_path->name, sizeof(palette_entry->name));
+			}
+		}
+		else
+		{
+			error(_error_silent, "### ERROR cannot generate a path from xref'd filename '%s'", instance_path->path);
+			success = false;
+		}
 	}
 
-	first_object_index = environment_objects.count;
-	environment_objects.resize(first_object_index + intermediate_geometry->instance_markers.count);
-
-	for (object_index = 0; object_index < intermediate_geometry->instance_markers.count; object_index++)
 	{
-		intermediate_instance_marker const *instance_marker = intermediate_geometry->instance_markers.get_element(object_index);
-		connected_environment_object *object = environment_objects.get_element(first_object_index + object_index);
+		c_hash_table<long, char> object_names;
+		bool object_names_valid = object_names.create("structure object names", 0x8000, 0x4000, string_hash_table_hash_function, string_hash_table_compare_function, THIS_FILE, 2698, g_normal_allocation);
 
-		object->palette_index = first_palette_index + instance_marker->path_index;
-		object->unique_id = instance_marker->unique_identifier;
-		object->orientation = instance_marker->orientation;
-		csstrnzcpy(object->name, instance_marker->name, sizeof(object->name));
+		first_object_index = environment_objects.count;
+		environment_objects.resize(first_object_index + intermediate_geometry->instance_markers.count);
+
+		for (object_index = 0; object_index < intermediate_geometry->instance_markers.count; object_index++)
+		{
+			intermediate_instance_marker const *instance_marker = intermediate_geometry->instance_markers.get_element(object_index);
+			connected_environment_object *object = environment_objects.get_element(first_object_index + object_index);
+			char const *type_name;
+			char const *object_name;
+
+			object->palette_index = first_palette_index + instance_marker->path_index;
+			object->unique_id = instance_marker->unique_identifier;
+			object->orientation = instance_marker->orientation;
+			object->object_definition_tag = NONE;
+			csstrnzcpy(object->name, instance_marker->name, sizeof(object->name));
+			csstrnzcpy(object->object_name, "", sizeof(object->object_name));
+
+			/* ?type? */
+			type_name = strchr(instance_marker->name, '?');
+
+			if (type_name)
+			{
+				char const *type_name_end;
+				unsigned long type_name_length;
+				long object_type;
+
+				type_name++;
+				type_name_end = strchr(type_name, '?');
+				type_name_length = type_name_end ? type_name_end - type_name : strlen(type_name);
+
+				for (object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+				{
+					object_type_definition const *definition = object_type_definition_get((e_object_type)object_type);
+
+					if (definition->placement_tag_block_offset != NONE &&
+						definition->palette_tag_block_offset != NONE &&
+						csstrnicmp(type_name, definition->name, type_name_length) == 0)
+					{
+						object->object_definition_tag = definition->group_tag;
+						break;
+					}
+				}
+			}
+
+			/* "name" */
+			object_name = strchr(instance_marker->name, '"');
+
+			if (object_name)
+			{
+				char const *object_name_end;
+				unsigned long object_name_length;
+
+				object_name++;
+				object_name_end = strchr(object_name, '"');
+				object_name_length = object_name_end ? object_name_end - object_name : strlen(object_name);
+
+				if (object_name_length >= sizeof(object->object_name))
+				{
+					error(_error_silent, "structure object name '%.*s' is too long, truncating to '%.*s'",
+						object_name_length, object_name, sizeof(object->object_name) - 1, object_name);
+					csstrnzcpy(object->object_name, object_name, sizeof(object->object_name));
+				}
+				else
+				{
+					csstrnzcpy(object->object_name, object_name, object_name_length + 1);
+				}
+
+				if (object_names_valid)
+				{
+					long other_object_index;
+
+					if (object_names.find(object->object_name, &other_object_index))
+					{
+						error(_error_silent, "structure objects '%s' and '%s' are exporting the same object name",
+							intermediate_geometry->instance_markers.get_element(other_object_index)->name, instance_marker->name);
+					}
+					else
+					{
+						object_names.add(object->object_name, &object_index);
+					}
+				}
+			}
+		}
+
+		if (object_names.created())
+		{
+			object_names.dispose(THIS_FILE, 2811);
+		}
+	}
+
+	if (!success)
+	{
+		error(_error_silent, "### some environment objects could not find paths correctly!");
+		error(_error_silent, "### make sure all .max files reside in the data\\ directory, and inside a \\render subdirectory for each object");
+		error(_error_silent, "### example: c:\\halo2\\data\\scenarios\\objects\\forerunner\\door2\\render\\door2.max");
 	}
 
 	SET_FLAG(status_flags, _connected_geometry_status_adding_environment_objects_bit, false);
 	assert_meta_info_is_valid();
 
-	return true;
+	return success;
 }
 
 bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_geometry const *intermediate_geometry)
@@ -1971,17 +2178,17 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 	long failed_triangle_count = 0;
 	long unattached_vertex_count = 0;
 
-	match_assert(THIS_FILE, 2547, intermediate_geometry);
+	match_assert(THIS_FILE, 2847, intermediate_geometry);
 
 	if (intermediate_geometry->vertices.count != 0 && intermediate_geometry->triangles.count != 0)
 	{
-		long *section_vertex_indices = match_new_array(THIS_FILE, 2559, long, sections.count * intermediate_geometry->vertices.count);
-		unsigned long *section_vertex_flags = match_new_array(THIS_FILE, 2560, unsigned long, BIT_VECTOR_SIZE_IN_LONGS(sections.count * intermediate_geometry->vertices.count));
-		long *triangle_section_indices = match_new_array(THIS_FILE, 2561, long, intermediate_geometry->triangles.count);
-		long *section_triangle_indices = match_new_array(THIS_FILE, 2562, long, intermediate_geometry->triangles.count);
-		long *material_failed_triangle_counts = match_new_array(THIS_FILE, 2563, long, parsed_intermediate_materials.count);
-		long *section_vertex_counts = match_new_array(THIS_FILE, 2564, long, sections.count);
-		long *section_triangle_counts = match_new_array(THIS_FILE, 2565, long, sections.count);
+		long *section_vertex_indices = match_new_array(THIS_FILE, 2859, long, sections.count * intermediate_geometry->vertices.count);
+		unsigned long *section_vertex_flags = match_new_array(THIS_FILE, 2860, unsigned long, BIT_VECTOR_SIZE_IN_LONGS(sections.count * intermediate_geometry->vertices.count));
+		long *triangle_section_indices = match_new_array(THIS_FILE, 2861, long, intermediate_geometry->triangles.count);
+		long *section_triangle_indices = match_new_array(THIS_FILE, 2862, long, intermediate_geometry->triangles.count);
+		long *material_failed_triangle_counts = match_new_array(THIS_FILE, 2863, long, parsed_intermediate_materials.count);
+		long *section_vertex_counts = match_new_array(THIS_FILE, 2864, long, sections.count);
+		long *section_triangle_counts = match_new_array(THIS_FILE, 2865, long, sections.count);
 		long section_index;
 		long intermediate_vertex_index;
 		long intermediate_triangle_index;
@@ -2072,7 +2279,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 			}
 			else
 			{
-				match_assert(THIS_FILE, 2665, sections.is_valid_index(section_index));
+				match_assert(THIS_FILE, 2965, sections.is_valid_index(section_index));
 
 				triangle_section_indices[intermediate_triangle_index] = section_index;
 				section_triangle_indices[intermediate_triangle_index] = section_triangle_counts[section_index]++;
@@ -2082,7 +2289,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 					long intermediate_vertex_index = intermediate_triangle->vertex_indices[triangle_vertex_index];
 					long section_vertex_index = intermediate_vertex_index * sections.count + section_index;
 
-					match_assert(THIS_FILE, 2675, intermediate_geometry->vertices.is_valid_index(intermediate_vertex_index));
+					match_assert(THIS_FILE, 2975, intermediate_geometry->vertices.is_valid_index(intermediate_vertex_index));
 
 					if (!BIT_VECTOR_TEST_FLAG(section_vertex_flags, section_vertex_index))
 					{
@@ -2122,7 +2329,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 					connected_vertex *vertex;
 					connected_point *point;
 
-					match_assert(THIS_FILE, 2715, section->temp_vertices.is_valid_index(vertex_index));
+					match_assert(THIS_FILE, 3015, section->temp_vertices.is_valid_index(vertex_index));
 
 					vertex = section->temp_vertices.get_element(section_vertex_indices[section_vertex_index]);
 					vertex->section_index = NONE;
@@ -2141,7 +2348,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 				}
 				else
 				{
-					match_assert(THIS_FILE, 2740, vertex_index == NONE);
+					match_assert(THIS_FILE, 3040, vertex_index == NONE);
 				}
 			}
 
@@ -2187,7 +2394,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 					material_index = get_material(_connected_material_type_normal, material_flags, 0, "unknown", NONE, NULL, 0, NULL, true, NULL);
 				}
 
-				match_assert(THIS_FILE, 2806, materials.is_valid_index(material_index));
+				match_assert(THIS_FILE, 3106, materials.is_valid_index(material_index));
 
 				triangle->section_index = NONE;
 				triangle->subsection_index = NONE;
@@ -2197,7 +2404,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 				for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 				{
 					triangle->vertex_indices[triangle_vertex_index] = section_vertex_indices[intermediate_triangle->vertex_indices[triangle_vertex_index] * sections.count + section_index];
-					match_assert(THIS_FILE, 2820, section->temp_vertices.is_valid_index(triangle->vertex_indices[triangle_vertex_index]));
+					match_assert(THIS_FILE, 3120, section->temp_vertices.is_valid_index(triangle->vertex_indices[triangle_vertex_index]));
 				}
 
 				csmemset(triangle->edge_designators, NONE, sizeof(triangle->edge_designators));
@@ -2209,7 +2416,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 		{
 			long material_index;
 
-			match_report_warning(THIS_FILE, 2830)(error_state, "*couldn't find correct section for some triangles",
+			match_report_warning(THIS_FILE, 3130)(error_state, "*couldn't find correct section for some triangles",
 				"couldn't find correct section for %d triangles - maybe the material names are invalid?", failed_triangle_count);
 
 			for (material_index = 0; material_index < intermediate_geometry->materials.count; material_index++)
@@ -2228,13 +2435,13 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 			error(_error_silent, "### WARNING '%s': %d vertices were not attached to any triangle", intermediate_geometry->name, unattached_vertex_count);
 		}
 
-		match_delete_array(THIS_FILE, 2857, section_vertex_flags);
-		match_delete_array(THIS_FILE, 2858, section_vertex_indices);
-		match_delete_array(THIS_FILE, 2859, triangle_section_indices);
-		match_delete_array(THIS_FILE, 2860, section_triangle_indices);
-		match_delete_array(THIS_FILE, 2861, material_failed_triangle_counts);
-		match_delete_array(THIS_FILE, 2862, section_vertex_counts);
-		match_delete_array(THIS_FILE, 2863, section_triangle_counts);
+		match_delete_array(THIS_FILE, 3157, section_vertex_flags);
+		match_delete_array(THIS_FILE, 3158, section_vertex_indices);
+		match_delete_array(THIS_FILE, 3159, triangle_section_indices);
+		match_delete_array(THIS_FILE, 3160, section_triangle_indices);
+		match_delete_array(THIS_FILE, 3161, material_failed_triangle_counts);
+		match_delete_array(THIS_FILE, 3162, section_vertex_counts);
+		match_delete_array(THIS_FILE, 3163, section_triangle_counts);
 
 		SET_FLAG(status_flags, _connected_geometry_status_adding_vertices_and_triangles_bit, false);
 		assert_meta_info_is_valid();
@@ -2261,7 +2468,7 @@ void connected_geometry::section_merge_temporary_geometry(long section_index)
 	section->point_count = section->temp_points.count;
 	points.resize(points.count + section->temp_points.count);
 
-	_snprintf(progress_description, sizeof(progress_description), "section #%d: merging points", section_index);
+	csnzprintf(progress_description, sizeof(progress_description), "section #%d: merging points", section_index);
 	progress_new(progress_description);
 
 	for (section_point_index = 0; section_point_index < section->temp_points.count; section_point_index++)
@@ -2280,7 +2487,7 @@ void connected_geometry::section_merge_temporary_geometry(long section_index)
 	section->vertex_count = section->temp_vertices.count;
 	vertices.resize(vertices.count + section->temp_vertices.count);
 
-	_snprintf(progress_description, sizeof(progress_description), "section #%d: merging vertices", section_index);
+	csnzprintf(progress_description, sizeof(progress_description), "section #%d: merging vertices", section_index);
 	progress_new(progress_description);
 
 	for (section_vertex_index = 0; section_vertex_index < section->temp_vertices.count; section_vertex_index++)
@@ -2306,7 +2513,7 @@ void connected_geometry::section_merge_temporary_geometry(long section_index)
 	section->triangle_count = section->temp_triangles.count;
 	triangles.resize(triangles.count + section->temp_triangles.count);
 
-	_snprintf(progress_description, sizeof(progress_description), "section #%d: merging triangles", section_index);
+	csnzprintf(progress_description, sizeof(progress_description), "section #%d: merging triangles", section_index);
 	progress_new(progress_description);
 
 	for (section_triangle_index = 0; section_triangle_index < section->temp_triangles.count; section_triangle_index++)

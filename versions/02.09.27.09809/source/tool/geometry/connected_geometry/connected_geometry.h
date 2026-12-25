@@ -654,7 +654,7 @@ private:
 	void parse_intermediate_material_properties(char const *original_name, char *name, bool name_is_material, array_template<connected_material_property> *properties) const;
 	unsigned long parse_intermediate_material_flags(char *name) const;
 	void copy_parsed_name(char *name, char *out_name, long out_name_size) const;
-	bool parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool parse_permutation_index, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const;
+	bool parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const;
 	unsigned long compute_material_flags(long material_type, long parsed_flags, char const *material_name, char const *shader_name, bool silent, bool has_shader, bool shader_is_transparent) const;
 
 	bool add_intermediate_materials(intermediate_geometry const *intermediate_geometry);

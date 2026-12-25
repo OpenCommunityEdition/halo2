@@ -1883,10 +1883,10 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 			long address = y * size_x + x;
 			dword pixel = src_data[address];
 
-			buffers[3][address] = (byte)(pixel >> 24) * (1.0f / 255.0f);
-			buffers[0][address] = (byte)(pixel >> 16) * (1.0f / 255.0f);
-			buffers[1][address] = (byte)(pixel >> 8) * (1.0f / 255.0f);
-			buffers[2][address] = (byte)pixel * (1.0f / 255.0f);
+			buffers[3][address] = (pixel >> 24) * (1.0f / 255.0f);
+			buffers[0][address] = ((pixel >> 16) & 0xFF) * (1.0f / 255.0f);
+			buffers[1][address] = ((pixel >> 8) & 0xFF) * (1.0f / 255.0f);
+			buffers[2][address] = (pixel & 0xFF) * (1.0f / 255.0f);
 		}
 	}
 
@@ -1988,8 +1988,8 @@ static bool process_gradient(dword *dst_data, long size_x, long size_y, real exp
 
 				u = u + u - 1.0f;
 				v = v + v - 1.0f;
-				distance = 1.0f - fabsf(v * v >= u * u ? v : u);
-				w = 1.0f - sqrtf(1.0f - distance * distance);
+				distance = 1.0f - fabs(v * v >= u * u ? v : u);
+				w = 1.0f - sqrt(1.0f - distance * distance);
 			}
 
 			dst_data[y * size_x + x] = build_pixel(real_to_channel(v * u), real_to_channel(w), real_to_channel(u), real_to_channel(u));

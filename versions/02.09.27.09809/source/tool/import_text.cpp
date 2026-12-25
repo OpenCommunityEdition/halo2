@@ -293,7 +293,7 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 		}
 	}
 
-	do
+	for (;;)
 	{
 		wchar_t const *identifier_end = ustrpbrk(text, L"= \t");
 		wchar_t const *equals = ustrchr(text, '=');
@@ -315,40 +315,39 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 			next_line = line_end ? line_end + 1 : NULL;
 		}
 
-		if (identifier_end && line_end && equals && quote &&
-			identifier_end <= equals && text < equals && equals < quote && quote < line_end)
+		if (!(identifier_end && line_end && equals && quote &&
+			identifier_end <= equals && text < equals && equals < quote && quote < line_end))
 		{
-			wchar_t wide_identifier[k_maximum_text_import_identifier_length];
-			char identifier[k_maximum_text_import_identifier_length];
-			wchar_t string[k_maximum_text_import_string_length];
-			bool in_string = true;
-			string_id id;
-			long character_index;
+			break;
+		}
 
-			for (character_index = 0; character_index < k_maximum_text_import_identifier_length - 1 && text < identifier_end; character_index++)
+		wchar_t wide_identifier[k_maximum_text_import_identifier_length];
+		char identifier[k_maximum_text_import_identifier_length];
+		wchar_t string[k_maximum_text_import_string_length];
+		bool in_string = true;
+		string_id id;
+		long i;
+
+		for (i = 0; i < k_maximum_text_import_identifier_length - 1 && text < identifier_end; i++)
+		{
+			wide_identifier[i] = *text++;
+		}
+		wide_identifier[i] = '\0';
+
+		if (i == k_maximum_text_import_identifier_length - 1)
+		{
+			error(_error_silent, "###WARNING string identifier truncated");
+		}
+
+		wchar_string_to_ascii_string(wide_identifier, identifier, sizeof(identifier));
+		id = string_id_new(identifier);
+
+		text = quote + 1;
+		for (i = 0; in_string && i < k_maximum_text_import_string_length - 1; i++)
+		{
+			if (text < line_end)
 			{
-				wide_identifier[character_index] = *text++;
-			}
-			wide_identifier[character_index] = '\0';
-
-			if (character_index == k_maximum_text_import_identifier_length - 1)
-			{
-				error(_error_silent, "###WARNING string identifier truncated");
-			}
-
-			wchar_string_to_ascii_string(wide_identifier, identifier, sizeof(identifier));
-			id = string_id_new(identifier);
-
-			text = quote + 1;
-			for (character_index = 0; in_string && character_index < k_maximum_text_import_string_length - 1; character_index++)
-			{
-				if (text >= line_end)
-				{
-					error(_error_silent, "unterminated string entry (string_id= '%s')", identifier);
-					success = false;
-					/* the original goes on until the string is full */
-				}
-				else if (*text == '"')
+				if (*text == '"')
 				{
 					in_string = false;
 				}
@@ -357,121 +356,131 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 					switch (text[1])
 					{
 					case '"':
-						string[character_index] = '"';
+						string[i] = '"';
 						text += 2;
 						break;
 
 					case '\'':
-						string[character_index] = '\'';
+						string[i] = '\'';
 						text += 2;
 						break;
 
 					case ';':
-						string[character_index] = ';';
+						string[i] = ';';
 						text += 2;
 						break;
 
 					case '?':
-						string[character_index] = '?';
+						string[i] = '?';
 						text += 2;
 						break;
 
 					case '\\':
-						string[character_index] = '\\';
+						string[i] = '\\';
 						text += 2;
 						break;
 
 					case 'a':
-						string[character_index] = '\a';
+						string[i] = '\a';
 						text += 2;
 						break;
 
 					case 'b':
-						string[character_index] = '\b';
+						string[i] = '\b';
 						text += 2;
 						break;
 
 					case 'f':
-						string[character_index] = '\f';
+						string[i] = '\f';
 						text += 2;
 						break;
 
 					case 'n':
-						string[character_index] = '\n';
+						string[i] = '\n';
 						text += 2;
 						break;
 
 					case 'r':
-						string[character_index] = '\r';
+						string[i] = '\r';
 						text += 2;
 						break;
 
 					case 't':
-						string[character_index] = '\t';
+						string[i] = '\t';
 						text += 2;
 						break;
 
 					case 'v':
-						string[character_index] = '\v';
+						string[i] = '\v';
 						text += 2;
 						break;
 
 					default:
 						error(_error_silent, "###WARNING unknown escape character ('\\%c') : string_id= '%s'", text[1], identifier);
-						string[character_index] = text[1];
+						string[i] = text[1];
 						text += 2;
 						break;
 					}
 				}
 				else
 				{
-					string[character_index] = *text++;
+					string[i] = *text++;
 				}
 			}
-
-			if (success)
+			else
 			{
-				match_assert(THIS_FILE, 472, character_index>0);
-				string[character_index - 1] = '\0';
+				error(_error_silent, "unterminated string entry (string_id= '%s')", identifier);
+				success = false;
+				/* the original goes on until the string is full */
+			}
+		}
 
-				success = wchar_parse_private_use_characters(string);
-				if (success)
-				{
-					if (character_index == k_maximum_text_import_string_length - 1)
-					{
-						error(_error_silent, "###WARNING imported unicode text string truncated - string was too long!");
-					}
+		if (!success)
+		{
+			return success;
+		}
 
-					if (expected_string_count == NONE || *string_count < expected_string_count)
-					{
-						if (text_import_add_string(id, language, string))
-						{
-							++*string_count;
-						}
-					}
-					else
-					{
-						error(_error_silent, "### more than the expected number of localized strings found");
-						success = false;
-					}
+		match_assert(THIS_FILE, 472, i>0);
+		string[i - 1] = '\0';
 
-					text = next_line;
-				}
-				else
-				{
-					error(_error_silent, "failed to import %s, bad private character in string_id '%s'", tag_get_name(tag_index), identifier);
-				}
+		success = wchar_parse_private_use_characters(string);
+		if (!success)
+		{
+			error(_error_silent, "failed to import %s, bad private character in string_id '%s'", tag_get_name(tag_index), identifier);
+			return success;
+		}
+
+		if (i == k_maximum_text_import_string_length - 1)
+		{
+			error(_error_silent, "###WARNING imported unicode text string truncated - string was too long!");
+		}
+
+		if (expected_string_count == NONE || *string_count < expected_string_count)
+		{
+			if (text_import_add_string(id, language, string))
+			{
+				++*string_count;
 			}
 		}
 		else
 		{
-			error(_error_silent, "malformed string entry");
+			error(_error_silent, "### more than the expected number of localized strings found");
 			success = false;
 		}
-	}
-	while (success && !(text && (*text == '\r' || *text == '\n' || *text == '\0')));
 
-	return success;
+		text = next_line;
+		if (text && (*text == '\r' || *text == '\n' || *text == '\0'))
+		{
+			return success;
+		}
+		if (!success)
+		{
+			return success;
+		}
+	}
+
+	error(_error_silent, "malformed string entry");
+	return false;
 }
 
 static bool text_import_add_string(string_id id, e_language language, wchar_t const *string)

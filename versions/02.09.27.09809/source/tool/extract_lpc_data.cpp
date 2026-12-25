@@ -297,7 +297,7 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 	{
 		real period = m_sound_info.samples_per_second / SYNTHESIZED_FREQUENCY;
 
-		synthesized_samples[i] = (short)((fmod((double)(int)i, (double)period) / (period + period) - 1.0) * 32767.0);
+		synthesized_samples[i] = (short)((fmod((double)(int)i, (double)period) / (period + period) - 1.0f) * 32767.0f);
 	}
 
 	for (i = 0; i < samples.size(); i += m_samples_per_filter)
@@ -317,9 +317,9 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 			for (int sample_index = 0; sample_index < filter_sample_length; sample_index++)
 			{
 				/* a Hamming window */
-				real window = 0.54f - (real)cos(sample_index * (2.0f * _pi) / (real)(filter_sample_length - 1)) * 0.46f;
+				real window = (real)cos(sample_index * (2.0f * _pi) / (real)(filter_sample_length - 1));
 
-				windowed_samples.element(sample_index) = (short)(window * sample_input_start[sample_index]);
+				windowed_samples.element(sample_index) = (short)((0.54f - window * 0.46f) * sample_input_start[sample_index]);
 			}
 
 			boost::shared_ptr<c_lpc_filter> filter(new c_lpc_filter(m_weight_count, k_lpc_spectrum_size, windowed_samples.begin(), windowed_samples.end()));

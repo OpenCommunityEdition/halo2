@@ -117,7 +117,7 @@ short ai_debug_lineofsight_findpoint(real_point3d const *point, short cluster_in
 
 void ai_debug_render_firing_position(firing_position_ref ref, real_argb_color const *color, bool solid, bool normal, bool open);
 void ai_debug_render_zone_firing_positions(void);
-void ai_debug_render_failed_link(path_step_source *source);
+void ai_debug_render_failed_link(path_step_source *source, real_argb_color const *color);
 long ai_debug_actor_get_squad(long actor_index);
 void ai_debug_render_dynamic_firing_set(long actor_index);
 void ai_debug_render_behavior_stacks(void);
@@ -1231,7 +1231,7 @@ void ai_debug_render_zone_firing_positions(void)
 	}
 }
 
-void ai_debug_render_failed_link(path_step_source *source)
+void ai_debug_render_failed_link(path_step_source *source, real_argb_color const *color)
 {
 	if (source->type == NONE)
 	{
@@ -2468,7 +2468,7 @@ void ai_debug_render_path_storage(path_debug_storage *path)
 				if (TEST_BIT(path->result.error_info.error_stage, threshold_index))
 				{
 					path_step_source *source = &path->result.error_info.failed_threshold[threshold_index];
-					ai_debug_render_failed_link(source);
+					ai_debug_render_failed_link(source, global_real_argb_red);
 				}
 			}
 		}
@@ -4686,8 +4686,6 @@ void ai_debug_render(void)
 	if (ai_globals->ai_initialized_for_map)
 	{
 		rectangle2d bounds;
-		long squad_index = ai_debug.selected_squad_index;
-
 		rasterizer_get_screen_bounds(&bounds);
 		global_ai_debug_string_position = bounds.y1 - 20;
 		ai_debug.current_render_id = (ai_debug.current_render_id + 1) % 1000;
@@ -4695,7 +4693,7 @@ void ai_debug_render(void)
 		if (ai_debug.selected_actor_index != NONE)
 		{
 			actor_datum *actor = actor_get(ai_debug.selected_actor_index);
-			squad_index = actor->meta.squad_index;
+			ai_debug.selected_squad_index = actor->meta.squad_index;
 		}
 
 		if (ai_debug.select_this_actor)
@@ -4721,9 +4719,9 @@ void ai_debug_render(void)
 			{
 				ai_debug_render_ballistic_lineoffire();
 			}
-			if (squad_index != NONE && (ai_debug.selected_actor_index == NONE || ai_debug.render_all_actors))
+			if (ai_debug.selected_squad_index != NONE && (ai_debug.selected_actor_index == NONE || ai_debug.render_all_actors))
 			{
-				ai_debug_render_squad(squad_index);
+				ai_debug_render_squad(ai_debug.selected_squad_index);
 			}
 			if (ai_debug.selected_actor_index != NONE && !ai_debug.render_all_actors)
 			{

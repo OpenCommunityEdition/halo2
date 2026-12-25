@@ -2750,3 +2750,26 @@ _magic_number = 0x007D0F88 rasterizer_text.obj size:0x2
 _local_active_camouflage_visibility_flag = 0x00C8F88C rasterizer_xbox_active_camouflage.obj size:0x1
 _local_active_camouflage_debug_cached_flag = 0x00C8F88D rasterizer_xbox_active_camouflage.obj size:0x1
 _local_active_camouflage_debug_cache_count = 0x00C8F890 rasterizer_xbox_active_camouflage.obj size:0x2
+?render_visibility_object_should_be_carmack_reverse@@YA_NJ@Z = 0x0010A6D0 render_visibility.obj
+?render_visibility_subcluster_should_be_carmack_reverse@@YA_NPBTreal_rectangle3d@@@Z = 0x0010A900 render_visibility.obj
+?render_visibility_add_lit_object_simple@@YAXPAUlight_datum@@_NJ@Z = 0x0010AE40 render_visibility.obj
+?render_visibility_light_project_camera@@YAXXZ = 0x0010B660 render_visibility.obj
+?render_visibility_find_cluster_intersections@@YA_NJJJ_N@Z = 0x0010BB70 render_visibility.obj
+?render_visibility_build_projection@@YAXPBUrender_camera@@PBUrender_projection@@JPAUvisibility_projection@@@Z = 0x0010C350 render_visibility.obj
+?render_visibility_find_objects@@YAJPAJJ@Z = 0x0010C7B0 render_visibility.obj
+?render_visibility_find_in_clusters@@YAJPBUvisibility_region@@PAJJP6AJ1J@ZP6AJ1@ZP6AXJPATreal_point3d@@PAM@ZP6A_NJ@Z7@Z = 0x0010C870 render_visibility.obj
+?render_visibility_find_lights@@YAJPAJJ@Z = 0x0010C990 render_visibility.obj
+?render_visibility_find_clusters@@YAJPAJ0JPAKJ01J@Z = 0x0010C9E0 render_visibility.obj
+?render_visibility_find_lit_objects_in_cluster@@YAXJJ_N00@Z = 0x0010D050 render_visibility.obj
+?render_visibility_find_shadow_casting_objects_in_cluster@@YAXJJ_N0@Z = 0x0010D0F0 render_visibility.obj
+?render_visibility_should_be_carmack_reverse@@YA_NPBTreal_point3d@@M0PBTreal_rectangle3d@@@Z = 0x0010D220 render_visibility.obj
+?render_visibility_get_lit_cluster_index@@YAJJ@Z = 0x0010E7E0 render_visibility.obj
+?render_visibility@@3Urender_visibility_globals@@A = 0x00D48220 render_visibility.obj size:0x23D84
+?render_visible_light@@3Urender_visible_light_globals@@A = 0x00CFCBA0 render_visibility.obj size:0x4B680
+
+# render_visibility.obj
+?profile_section_visibility_camera_region_computation@?6??render_visibility_compute@@YAXPBUrender_camera@@JPBUrender_projection@@@Z@4Uprofile_section@@A = 0x007E6768 render_visibility.obj size:0x5F8
+?profile_section_visibility_light_region_computation@?1??render_visibility_light_compute_lit_region@@YAXJ@Z@4Uprofile_section@@A = 0x007E6D60 render_visibility.obj size:0x5F8
+?profile_section_visibility_find_lit_objects@?1??render_visibility_find_lit_objects@@YAXPBUlight_definition@@JJ@Z@4Uprofile_section@@A = 0x007E7950 render_visibility.obj size:0x5F8
+?profile_section_visibility_find_shadow_casting_objects@?1??render_visibility_find_shadow_casting_objects@@YAXPBUlight_definition@@JJ@Z@4Uprofile_section@@A = 0x007E7F48 render_visibility.obj size:0x5F8
+?warn@?1??render_visibility_find_objects@@YAJPAJJ@Z@4_NA = 0x007E8540 render_visibility.obj size:0x1

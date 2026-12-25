@@ -45,6 +45,7 @@ static real const k_root_5 = 2.236068f;
 #define REAL_MIN -FLT_MAX
 
 static long const k_faces_per_cube_count = 6;
+static long const k_edges_per_cube_count = 12;
 
 /* The compiler numbers run-time initializers (_$E9, _$E11, ...), so all ten have to be here, in this order. */
 static real k_cosine45 = k_one_over_root2;

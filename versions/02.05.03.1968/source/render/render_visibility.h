@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "main/console.h"
 #include "math/real_math.h"
 #include "visibility/visibility.h"
 
@@ -94,34 +93,6 @@ struct render_visibility_globals
 	long visible_light_indices[MAXIMUM_RENDERED_LIGHTS];
 };
 
-/* Marks what the intersections of a light's region with the camera's region touch: once for what is lit and once for what casts shadows. */
-class find_lit_or_shadow_casting_object_visitor
-{
-public:
-	void visit_object_index(long object_index, bool casts_shadows);
-	void visit_subcluster(long cluster_index, long subcluster_index, long region_cluster_index, bool casts_shadows);
-
-	void initialize_debug_text()
-	{
-		m_debug_text[0] = 0;
-	}
-
-	void render_debug_text()
-	{
-		if (m_debug_text[0])
-		{
-			console_printf("%s", m_debug_text);
-		}
-	}
-
-	visibility_volume_intersection *m_intersections;
-	long m_intersection_count;
-	long m_projection_index;
-	bool m_casts_shadows;
-	bool m_find_lit;
-	char m_debug_text[256];
-};
-
 /* ---------- prototypes */
 
 void debug_pvs(bool on);
@@ -152,8 +123,6 @@ bool render_visibility_box_should_be_carmack_reverse(real_point3d const *point, 
 void render_visibility_reset_visible_clusters_for_frame(void);
 void render_visibility_add_current_visible_clusters_to_frame_visible_clusters(void);
 bool render_visibility_location_visible_in_frame(location const *location);
-void visibility_cluster_visit_contents(long region_cluster_index, find_lit_or_shadow_casting_object_visitor &visitor, bool visit_subclusters, bool visit_objects);
-real_rectangle3d *real_rectangle3d_expand(real_rectangle3d const *bounds, real expansion, real_rectangle3d *result);
 
 /* ---------- globals */
 

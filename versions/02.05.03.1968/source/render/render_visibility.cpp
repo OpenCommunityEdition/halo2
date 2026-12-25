@@ -44,20 +44,13 @@ typedef bool (*marker_proc)(long index);
 
 /* ---------- prototypes */
 
-static bool render_visibility_object_should_be_carmack_reverse(long object_index);
-static bool render_visibility_subcluster_should_be_carmack_reverse(real_rectangle3d const *bounds);
-static void render_visibility_add_lit_object_simple(light_datum const *light, bool casts_shadows, long object_index);
 static void render_visibility_light_project_camera(void);
-static bool render_visibility_find_cluster_intersections(long camera_visibility_cluster_index, long light_visibility_cluster_index, long projection_index, bool create_convex_hull);
 static void render_visibility_build_projection(render_camera const *camera, render_projection const *projection, long camera_cluster_reference, visibility_projection *visibility_projection);
 static long render_visibility_find_objects(long *object_indices, long maximum_object_count);
-static long render_visibility_find_in_clusters(visibility_region const *region, long *indices, long maximum_count, cluster_get_first_proc get_first, cluster_get_next_proc get_next, get_bounding_sphere_proc get_bounding_sphere, marker_proc unmarked, marker_proc mark);
 static long render_visibility_find_lights(long *light_indices, long maximum_light_count);
 static long render_visibility_find_clusters(long *visible_cluster_indices, long *visible_cluster_first_subcluster_bitvector_indices, long maximum_visible_cluster_count, unsigned long *cluster_visible_bitvector, long maximum_cluster_count, long *subcluster_visible_count, unsigned long *subcluster_visible_bitvector, long maximum_subcluster_visible_bitvector_count);
 static void render_visibility_find_lit_objects_in_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects, bool casts_shadows);
 static void render_visibility_find_shadow_casting_objects_in_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects);
-static bool render_visibility_should_be_carmack_reverse(real_point3d const *camera_position, real tolerance, real_point3d const *light_position, real_rectangle3d const *bounds);
-static long render_visibility_get_lit_cluster_index(long region_cluster_index);
 
 /* ---------- globals */
 
@@ -236,113 +229,34 @@ void render_visibility_compute(render_camera const *camera, long camera_cluster_
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
-void render_visibility_light_entire_visible_world(light_definition const *light, long light_index, long light_object_index)
+static inline bool render_visibility_object_should_be_carmack_reverse(long object_index)
 {
-	structure_bsp *structure = global_structure_bsp_get();
-	bool casts_shadows = !TEST_FLAG(light->flags, _light_no_shadow_bit);
-	long lit_subcluster_index;
-
-	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_visibility);
-
-	match_assert(THIS_FILE, 364, render_visible_light.valid);
-
-	render_visible_light.cluster_count = MIN(render_visibility.cluster_count, MAXIMUM_LIT_CLUSTERS);
-	csmemcpy(render_visible_light.cluster_indices, render_visibility.cluster_indices, render_visible_light.cluster_count * sizeof(long));
-	csmemcpy(render_visible_light.cluster_first_subcluster_indices, render_visibility.cluster_first_subcluster_indices, render_visible_light.cluster_count * sizeof(long));
-	csmemset(render_visible_light.subcluster_lit_bitvector, 0, sizeof(render_visible_light.subcluster_lit_bitvector));
-	csmemset(render_visible_light.subcluster_shadow_casting_bitvector, 0, sizeof(render_visible_light.subcluster_shadow_casting_bitvector));
-	csmemset(render_visible_light.subcluster_carmack_reverse_bitvector, 0, sizeof(render_visible_light.subcluster_carmack_reverse_bitvector));
-
-	if (casts_shadows)
-	{
-		render_visibility_light_project_camera();
-	}
-
-	lit_subcluster_index = 0;
-	for (long lit_cluster_index = 0; lit_cluster_index < render_visible_light.cluster_count; lit_cluster_index++)
-	{
-		long cluster_index = render_visible_light.cluster_indices[lit_cluster_index];
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
-		long subcluster_index;
-
-		for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
-		{
-			if (BIT_VECTOR_TEST_FLAG(render_visibility.subcluster_bitvector, lit_subcluster_index))
-			{
-				BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_lit_bitvector, lit_subcluster_index, true);
-
-				if (casts_shadows)
-				{
-					structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
-					bool carmack_reverse = render_visibility_subcluster_should_be_carmack_reverse(&subcluster->bounds);
-
-					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, lit_subcluster_index, true);
-					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, lit_subcluster_index, carmack_reverse);
-				}
-			}
-			lit_subcluster_index++;
-		}
-	}
-	render_visible_light.subcluster_count = lit_subcluster_index;
-
-	render_visible_light.object_count = 0;
-	for (long visible_object_index = 0; visible_object_index < render_visibility.object_count; visible_object_index++)
-	{
-		if (render_visible_light.object_count < MAXIMUM_LIT_OBJECTS)
-		{
-			long object_index = render_visibility.object_indices[visible_object_index];
-			bool lit = render_object_should_be_lit(object_index, light, light_index, light_object_index, NULL);
-			bool shadow_casting = casts_shadows && render_object_should_cast_shadow(object_index, light, light_index, light_object_index);
-			bool carmack_reverse = shadow_casting && render_visibility_object_should_be_carmack_reverse(object_index);
-
-			if (lit || shadow_casting)
-			{
-				long lit_object_index = render_visible_light.object_count++;
-
-				match_assert(THIS_FILE, 436, (lit_object_index >= 0) && (lit_object_index < MAXIMUM_LIT_OBJECTS));
-
-				render_visible_light.object_indices[lit_object_index] = object_index;
-				BIT_VECTOR_SET_FLAG(render_visible_light.object_lit_bitvector, lit_object_index, lit);
-				BIT_VECTOR_SET_FLAG(render_visible_light.object_shadow_casting_bitvector, lit_object_index, shadow_casting);
-				BIT_VECTOR_SET_FLAG(render_visible_light.object_carmack_reverse_bitvector, lit_object_index, carmack_reverse);
-			}
-		}
-		else
-		{
-			break;
-		}
-	}
-
-	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
-}
-
-static bool render_visibility_object_should_be_carmack_reverse(long object_index)
-{
-	bool result = false;
-	real_point3d center;
+	bool found = false;
+	real_point3d object_center;
 	real radius;
+	long projection_index;
 
-	object_get_bounding_sphere(object_index, &center, &radius);
+	object_get_bounding_sphere(object_index, &object_center, &radius);
 
-	for (long projection_index = 0; projection_index < render_visible_light.projection_count; projection_index++)
+	for (projection_index = 0; projection_index < render_visible_light.projection_count; projection_index++)
 	{
 		real_rectangle3d bounds;
 
-		if (visibility_project_sphere(&render_visible_light.projections[projection_index], &center, radius, &bounds))
+		if (visibility_project_sphere(&render_visible_light.projections[projection_index], &object_center, radius, &bounds))
 		{
 			bounds.z0 = REAL_MIN;
 			if (rectangle_intersects_rectangle3d(&bounds, &render_visible_light.projected_camera_bounds[projection_index]))
 			{
-				result = true;
+				found = true;
 				break;
 			}
 		}
 	}
 
-	return result;
+	return found;
 }
 
-static bool render_visibility_subcluster_should_be_carmack_reverse(real_rectangle3d const *subcluster_bounds)
+static inline bool render_visibility_subcluster_should_be_carmack_reverse(real_rectangle3d const *subcluster_bounds)
 {
 	bool result = false;
 
@@ -364,92 +278,87 @@ static bool render_visibility_subcluster_should_be_carmack_reverse(real_rectangl
 	return result;
 }
 
-void render_visibility_compute_lit_and_shadow_casting_objects_simple(light_definition const *definition, long light_index)
+void render_visibility_light_entire_visible_world(light_definition const *light, long light_index, long light_object_index)
 {
-	light_datum *light = light_get(light_index);
+	long bit_index;
 	structure_bsp *structure = global_structure_bsp_get();
-	bool casts_shadows = !TEST_FLAG(definition->flags, _light_no_shadow_bit);
-	long subcluster_count = 0;
-	light_cluster_iterator iterator;
-	short cluster_reference;
+	bool cast_shadow = !TEST_FLAG(light->flags, _light_no_shadow_bit);
 
 	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_visibility);
 
-	match_assert(THIS_FILE, 498, render_visible_light.valid);
+	match_assert(THIS_FILE, 364, render_visible_light.valid);
 
-	render_visible_light.cluster_count = 0;
-	render_visible_light.subcluster_count = 0;
-	render_visible_light.object_count = 0;
-
-	for (cluster_reference = light_get_first_cluster(&iterator, light_index); cluster_reference != NONE; cluster_reference = light_get_next_cluster(&iterator, light_index))
-	{
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_reference, structure_cluster);
-		long lit_cluster_index = render_visible_light.cluster_count;
-
-		if (lit_cluster_index < MAXIMUM_LIT_CLUSTERS)
-		{
-			render_visible_light.cluster_indices[lit_cluster_index] = cluster_reference;
-			render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] = subcluster_count;
-			render_visible_light.cluster_count++;
-			subcluster_count += cluster->subclusters.count;
-		}
-	}
-	render_visible_light.subcluster_count = subcluster_count;
-
+	render_visible_light.cluster_count = MIN(render_visibility.cluster_count, MAXIMUM_LIT_CLUSTERS);
+	csmemcpy(render_visible_light.cluster_indices, render_visibility.cluster_indices, render_visible_light.cluster_count * sizeof(long));
+	csmemcpy(render_visible_light.cluster_first_subcluster_indices, render_visibility.cluster_first_subcluster_indices, render_visible_light.cluster_count * sizeof(long));
 	csmemset(render_visible_light.subcluster_lit_bitvector, 0, sizeof(render_visible_light.subcluster_lit_bitvector));
 	csmemset(render_visible_light.subcluster_shadow_casting_bitvector, 0, sizeof(render_visible_light.subcluster_shadow_casting_bitvector));
 	csmemset(render_visible_light.subcluster_carmack_reverse_bitvector, 0, sizeof(render_visible_light.subcluster_carmack_reverse_bitvector));
 
+	if (cast_shadow)
 	{
-		long lit_subcluster_index = 0;
+		render_visibility_light_project_camera();
+	}
 
-		object_marker_begin();
-		for (long lit_cluster_index = 0; lit_cluster_index < render_visible_light.cluster_count; lit_cluster_index++)
+	bit_index = 0;
+	for (long lit_cluster_index = 0; lit_cluster_index < render_visible_light.cluster_count; lit_cluster_index++)
+	{
+		long cluster_index = render_visible_light.cluster_indices[lit_cluster_index];
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+		long subcluster_index;
+
+		for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
 		{
-			long cluster_index = render_visible_light.cluster_indices[lit_cluster_index];
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
-			long subcluster_index;
-			long object_index;
-			long reference_index;
-
-			render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] = lit_subcluster_index;
-
-			for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
+			if (BIT_VECTOR_TEST_FLAG(render_visibility.subcluster_bitvector, bit_index))
 			{
-				structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
+				BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_lit_bitvector, bit_index, true);
 
-				if (sphere_intersects_rectangle3d(&light->bounding_center, light->bounding_radius, &subcluster->bounds))
+				if (cast_shadow)
 				{
-					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_lit_bitvector, lit_subcluster_index, true);
+					structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
+					bool carmack_reverse = render_visibility_subcluster_should_be_carmack_reverse(&subcluster->bounds);
 
-					if (casts_shadows)
-					{
-						bool carmack_reverse = true;
-
-						BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, lit_subcluster_index, true);
-						BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, lit_subcluster_index, carmack_reverse);
-					}
+					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, bit_index, true);
+					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, bit_index, carmack_reverse);
 				}
-				lit_subcluster_index++;
 			}
+			bit_index++;
+		}
+	}
+	render_visible_light.subcluster_count = bit_index;
 
-			for (object_index = cluster_get_first_noncollideable_object(&reference_index, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&reference_index))
-			{
-				render_visibility_add_lit_object_simple(light, casts_shadows, object_index);
-			}
+	render_visible_light.object_count = 0;
+	for (long visible_object_index = 0; visible_object_index < render_visibility.object_count; visible_object_index++)
+	{
+		if (render_visible_light.object_count < MAXIMUM_LIT_OBJECTS)
+		{
+			long object_index = render_visibility.object_indices[visible_object_index];
+			bool lit = render_object_should_be_lit(object_index, light, light_index, light_object_index, NULL);
+			bool should_cast_shadow = cast_shadow && render_object_should_cast_shadow(object_index, light, light_index, light_object_index);
+			bool carmack_reverse = should_cast_shadow && render_visibility_object_should_be_carmack_reverse(object_index);
 
-			for (object_index = cluster_get_first_collideable_object(&reference_index, cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&reference_index))
+			if (lit || should_cast_shadow)
 			{
-				render_visibility_add_lit_object_simple(light, casts_shadows, object_index);
+				long lit_object_index = render_visible_light.object_count++;
+
+				match_assert(THIS_FILE, 436, (lit_object_index >= 0) && (lit_object_index < MAXIMUM_LIT_OBJECTS));
+
+				render_visible_light.object_indices[lit_object_index] = object_index;
+				BIT_VECTOR_SET_FLAG(render_visible_light.object_lit_bitvector, lit_object_index, lit);
+				BIT_VECTOR_SET_FLAG(render_visible_light.object_shadow_casting_bitvector, lit_object_index, should_cast_shadow);
+				BIT_VECTOR_SET_FLAG(render_visible_light.object_carmack_reverse_bitvector, lit_object_index, carmack_reverse);
 			}
 		}
-		object_marker_end();
+		else
+		{
+			break;
+		}
 	}
 
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
-static void render_visibility_add_lit_object_simple(light_datum const *light, bool casts_shadows, long object_index)
+static inline void render_visibility_add_lit_object_simple(light_datum *light, bool casts_shadows, long object_index)
 {
 	if (render_visible_light.object_count < MAXIMUM_LIT_OBJECTS)
 	{
@@ -472,6 +381,91 @@ static void render_visibility_add_lit_object_simple(light_datum const *light, bo
 			BIT_VECTOR_SET_FLAG(render_visible_light.object_carmack_reverse_bitvector, lit_object_index, casts_shadows);
 		}
 	}
+}
+
+void render_visibility_compute_lit_and_shadow_casting_objects_simple(light_definition const *definition, long light_index)
+{
+	light_datum *light = light_get(light_index);
+	structure_bsp *structure = global_structure_bsp_get();
+	bool cast_shadow = !TEST_FLAG(definition->flags, _light_no_shadow_bit);
+	long subcluster_base_index = 0;
+	light_cluster_iterator iterator;
+	short cluster_index;
+
+	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_visibility);
+
+	match_assert(THIS_FILE, 498, render_visible_light.valid);
+
+	render_visible_light.cluster_count = 0;
+	render_visible_light.subcluster_count = 0;
+	render_visible_light.object_count = 0;
+
+	for (cluster_index = light_get_first_cluster(&iterator, light_index); cluster_index != NONE; cluster_index = light_get_next_cluster(&iterator, light_index))
+	{
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+		long lit_cluster_index = render_visible_light.cluster_count;
+
+		if (lit_cluster_index < MAXIMUM_LIT_CLUSTERS)
+		{
+			render_visible_light.cluster_indices[lit_cluster_index] = cluster_index;
+			render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] = subcluster_base_index;
+			render_visible_light.cluster_count++;
+			subcluster_base_index += cluster->subclusters.count;
+		}
+	}
+	render_visible_light.subcluster_count = subcluster_base_index;
+
+	csmemset(render_visible_light.subcluster_lit_bitvector, 0, sizeof(render_visible_light.subcluster_lit_bitvector));
+	csmemset(render_visible_light.subcluster_shadow_casting_bitvector, 0, sizeof(render_visible_light.subcluster_shadow_casting_bitvector));
+	csmemset(render_visible_light.subcluster_carmack_reverse_bitvector, 0, sizeof(render_visible_light.subcluster_carmack_reverse_bitvector));
+
+	{
+		long lit_subcluster_index = 0;
+
+		object_marker_begin();
+		for (long lit_cluster_index = 0; lit_cluster_index < render_visible_light.cluster_count; lit_cluster_index++)
+		{
+			long cluster_index = render_visible_light.cluster_indices[lit_cluster_index];
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+			long subcluster_index;
+			long object_index;
+			long state;
+
+			render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] = lit_subcluster_index;
+
+			for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
+			{
+				structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
+
+				if (sphere_intersects_rectangle3d(&light->bounding_center, light->bounding_radius, &subcluster->bounds))
+				{
+					BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_lit_bitvector, lit_subcluster_index, true);
+
+					if (cast_shadow)
+					{
+						bool carmack_reverse = true;
+
+						BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, lit_subcluster_index, true);
+						BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, lit_subcluster_index, carmack_reverse);
+					}
+				}
+				lit_subcluster_index++;
+			}
+
+			for (object_index = cluster_get_first_noncollideable_object(&state, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&state))
+			{
+				render_visibility_add_lit_object_simple(light, cast_shadow, object_index);
+			}
+
+			for (object_index = cluster_get_first_collideable_object(&state, cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&state))
+			{
+				render_visibility_add_lit_object_simple(light, cast_shadow, object_index);
+			}
+		}
+		object_marker_end();
+	}
+
+	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
 void visibility_copy_region_from_structure_bsp(long precomputed_lighting_index, long *projection_count, visibility_projection *projections, visibility_region *region)
@@ -544,6 +538,105 @@ void render_visibility_light_compute_lit_region(long precomputed_lighting_index)
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
+static inline bool render_visibility_find_cluster_intersections(long camera_visibility_cluster_index, long light_visibility_cluster_index, long projection_index, bool create_convex_hull)
+{
+	bool success = false;
+	visibility_cluster const *camera_visibility_cluster;
+	visibility_cluster *light_visibility_cluster;
+	long light_volume_index;
+
+	match_assert(THIS_FILE, 693, camera_visibility_cluster_index>=0 && camera_visibility_cluster_index<render_visibility.region.cluster_count);
+	match_assert(THIS_FILE, 694, light_visibility_cluster_index>=0 && light_visibility_cluster_index<render_visible_light.region.cluster_count);
+
+	camera_visibility_cluster = visibility_region_get_cluster(&render_visibility.region, camera_visibility_cluster_index);
+	light_visibility_cluster = &render_visible_light.region.clusters[light_visibility_cluster_index];
+
+	for (light_volume_index = 0; light_volume_index < light_visibility_cluster->volume_counts[projection_index]; light_volume_index++)
+	{
+		visibility_volume const *light_volume = visibility_region_get_cluster_volume(&render_visible_light.region, light_visibility_cluster, projection_index, light_volume_index);
+		long camera_volume_index;
+
+		for (camera_volume_index = 0; camera_volume_index < camera_visibility_cluster->volume_counts[0]; camera_volume_index++)
+		{
+			visibility_volume const *camera_volume = visibility_region_get_cluster_volume(&render_visibility.region, camera_visibility_cluster, 0, camera_volume_index);
+
+			if (render_visible_light.region.intersection_count < MAXIMUM_INTERSECTIONS_PER_VISIBILITY_REGION)
+			{
+				visibility_volume_intersection *intersection = &render_visible_light.region.intersections[render_visible_light.region.intersection_count];
+				bool intersects;
+
+				match_assert(THIS_FILE, 714, render_visibility.region.projection_count==1);
+
+				intersects = visibility_volumes_intersect(render_visible_light.region.projections[light_volume->projection_index], light_volume, render_visibility.region.projections[0], camera_volume, intersection, true);
+				if (intersects)
+				{
+					long intersection_index = render_visible_light.region.intersection_count++;
+
+					intersection->light_volume_index = light_visibility_cluster->first_volume_indices[projection_index] + light_volume_index;
+					intersection->light_projection_index = projection_index;
+
+					if (light_visibility_cluster->first_intersection_indices[projection_index] == NONE)
+					{
+						light_visibility_cluster->first_intersection_indices[projection_index] = (short)intersection_index;
+					}
+					light_visibility_cluster->intersection_counts[projection_index]++;
+
+					if (render_visible_light.projection_first_intersection_indices[projection_index] == NONE)
+					{
+						render_visible_light.projection_first_intersection_indices[projection_index] = intersection_index;
+					}
+					render_visible_light.projection_intersection_counts[projection_index]++;
+
+					success = true;
+				}
+			}
+			else
+			{
+				match_vwarn(THIS_FILE, 748, false, "exceeded MAXIMUM_INTERSECTIONS_PER_VISIBILITY_REGION");
+				return false;
+			}
+		}
+	}
+
+	return success;
+}
+
+static inline long render_visibility_get_lit_cluster_index(long region_cluster_index)
+{
+	long lit_cluster_index = render_visible_light.region_cluster_to_lit_cluster_table[region_cluster_index];
+
+	if (lit_cluster_index == NONE)
+	{
+		if (render_visible_light.cluster_count < MAXIMUM_LIT_CLUSTERS)
+		{
+			visibility_cluster const *region_cluster = visibility_region_get_cluster(&render_visible_light.region, region_cluster_index);
+			structure_bsp *structure = global_structure_bsp_get();
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, region_cluster->cluster_index, structure_cluster);
+
+			if (render_visible_light.subcluster_count + cluster->subclusters.count < MAXIMUM_LIT_SUBCLUSTERS)
+			{
+				lit_cluster_index = render_visible_light.cluster_count;
+				render_visible_light.cluster_indices[lit_cluster_index] = region_cluster->cluster_index;
+				render_visible_light.region_cluster_to_lit_cluster_table[region_cluster_index] = lit_cluster_index;
+				render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] = render_visible_light.subcluster_count;
+				render_visible_light.subcluster_count += cluster->subclusters.count;
+				BIT_VECTOR_SET_FLAG(render_visible_light.cluster_bitvector, region_cluster->cluster_index, true);
+				render_visible_light.cluster_count++;
+			}
+			else
+			{
+				match_vwarn(THIS_FILE, 785, false, "exceeded MAXIMUM_LIT_SUBCLUSTERS");
+			}
+		}
+		else
+		{
+			match_vwarn(THIS_FILE, 790, false, "exceeded MAXIMUM_LIT_CLUSTERS");
+		}
+	}
+
+	return lit_cluster_index;
+}
+
 static void render_visibility_light_project_camera(void)
 {
 	match_assert(THIS_FILE, 802, render_visible_light.valid);
@@ -551,10 +644,10 @@ static void render_visibility_light_project_camera(void)
 	for (long projection_index = 0; projection_index < render_visible_light.projection_count; projection_index++)
 	{
 		real_point3d const *center = &render.camera.position;
-		real radius = 2.0f * render.camera.z_near;
-		bool projected = visibility_project_sphere(&render_visible_light.projections[projection_index], center, radius, &render_visible_light.projected_camera_bounds[projection_index]);
+		real radius = render.camera.z_near * 2.0f;
+		bool success = visibility_project_sphere(&render_visible_light.projections[projection_index], center, radius, &render_visible_light.projected_camera_bounds[projection_index]);
 
-		render_visible_light.camera_is_projected[projection_index] = projected;
+		render_visible_light.camera_is_projected[projection_index] = success;
 
 		if (false)
 		{
@@ -596,22 +689,22 @@ bool render_visibility_find_visible_lit_region(bool create_convex_hull)
 		{
 			long camera_visibility_cluster_index = render_visibility.region.cluster_remap_table[camera_index];
 			long light_visibility_cluster_index = render_visible_light.region.cluster_remap_table[light_index];
-			visibility_cluster const *camera_cluster = visibility_region_get_cluster(&render_visibility.region, camera_visibility_cluster_index);
-			visibility_cluster const *light_cluster = visibility_region_get_cluster(&render_visible_light.region, light_visibility_cluster_index);
+			visibility_cluster const *camera_visibility_cluster = visibility_region_get_cluster(&render_visibility.region, camera_visibility_cluster_index);
+			visibility_cluster const *light_visibility_cluster = visibility_region_get_cluster(&render_visible_light.region, light_visibility_cluster_index);
 
-			if (camera_cluster->cluster_index < light_cluster->cluster_index)
+			if (camera_visibility_cluster->cluster_index < light_visibility_cluster->cluster_index)
 			{
 				camera_index++;
 			}
-			else if (camera_cluster->cluster_index > light_cluster->cluster_index)
+			else if (camera_visibility_cluster->cluster_index > light_visibility_cluster->cluster_index)
 			{
 				light_index++;
 			}
 			else
 			{
-				bool visible = false;
+bool visible = false;
 
-				if (camera_cluster->volume_counts[0] > 0 && light_cluster->volume_counts[projection_index] > 0)
+				if (camera_visibility_cluster->volume_counts[0] > 0 && light_visibility_cluster->volume_counts[projection_index] > 0)
 				{
 					visible = render_visibility_find_cluster_intersections(camera_visibility_cluster_index, light_visibility_cluster_index, projection_index, create_convex_hull);
 				}
@@ -629,78 +722,16 @@ bool render_visibility_find_visible_lit_region(bool create_convex_hull)
 	return result;
 }
 
-static bool render_visibility_find_cluster_intersections(long camera_visibility_cluster_index, long light_visibility_cluster_index, long projection_index, bool create_convex_hull)
-{
-	bool result = false;
-	visibility_cluster const *camera_cluster;
-	visibility_cluster *light_cluster;
-	long light_volume_index;
-
-	match_assert(THIS_FILE, 693, camera_visibility_cluster_index>=0 && camera_visibility_cluster_index<render_visibility.region.cluster_count);
-	match_assert(THIS_FILE, 694, light_visibility_cluster_index>=0 && light_visibility_cluster_index<render_visible_light.region.cluster_count);
-
-	camera_cluster = visibility_region_get_cluster(&render_visibility.region, camera_visibility_cluster_index);
-	light_cluster = &render_visible_light.region.clusters[light_visibility_cluster_index];
-
-	for (light_volume_index = 0; light_volume_index < light_cluster->volume_counts[projection_index]; light_volume_index++)
-	{
-		visibility_volume const *light_volume = visibility_region_get_cluster_volume(&render_visible_light.region, light_cluster, projection_index, light_volume_index);
-		long camera_volume_index;
-
-		for (camera_volume_index = 0; camera_volume_index < camera_cluster->volume_counts[0]; camera_volume_index++)
-		{
-			visibility_volume const *camera_volume = visibility_region_get_cluster_volume(&render_visibility.region, camera_cluster, 0, camera_volume_index);
-
-			if (render_visible_light.region.intersection_count < MAXIMUM_INTERSECTIONS_PER_VISIBILITY_REGION)
-			{
-				visibility_volume_intersection *intersection = &render_visible_light.region.intersections[render_visible_light.region.intersection_count];
-				bool intersects;
-
-				match_assert(THIS_FILE, 714, render_visibility.region.projection_count==1);
-
-				intersects = visibility_volumes_intersect(render_visible_light.region.projections[light_volume->projection_index], light_volume, render_visibility.region.projections[0], camera_volume, intersection, true);
-				if (intersects)
-				{
-					long intersection_index = render_visible_light.region.intersection_count++;
-
-					intersection->light_volume_index = light_cluster->first_volume_indices[projection_index] + light_volume_index;
-					intersection->light_projection_index = projection_index;
-
-					if (light_cluster->first_intersection_indices[projection_index] == NONE)
-					{
-						light_cluster->first_intersection_indices[projection_index] = (short)intersection_index;
-					}
-					light_cluster->intersection_counts[projection_index]++;
-
-					if (render_visible_light.projection_first_intersection_indices[projection_index] == NONE)
-					{
-						render_visible_light.projection_first_intersection_indices[projection_index] = intersection_index;
-					}
-					render_visible_light.projection_intersection_counts[projection_index]++;
-
-					result = true;
-				}
-			}
-			else
-			{
-				match_vwarn(THIS_FILE, 748, false, "exceeded MAXIMUM_INTERSECTIONS_PER_VISIBILITY_REGION");
-				return false;
-			}
-		}
-	}
-
-	return result;
-}
-
 void render_visibility_find_lit_objects(light_definition const *light, long light_index, long light_object_index)
 {
 	static profile_section profile_section_visibility_find_lit_objects = { "visibility_find_lit_objects", NONE, true };
-	bool casts_shadows = !TEST_FLAG(light->flags, _light_no_shadow_bit);
+	long projection_index;
+	bool cast_shadow = !TEST_FLAG(light->flags, _light_no_shadow_bit);
 
 	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_visibility);
 	profile_enter(profile_section_visibility_find_lit_objects);
 
-	for (long projection_index = 0; projection_index < render_visible_light.region.projection_count; projection_index++)
+	for (projection_index = 0; projection_index < render_visible_light.region.projection_count; projection_index++)
 	{
 		for (long region_cluster_index = 0; region_cluster_index < render_visible_light.region.cluster_count; region_cluster_index++)
 		{
@@ -713,7 +744,7 @@ void render_visibility_find_lit_objects(light_definition const *light, long ligh
 					region_cluster_index,
 					!TEST_FLAG(light->flags, _light_environment_doesnt_cast_stencil_shadows_bit),
 					!TEST_FLAG(light->flags, _light_objects_dont_cast_stencil_shadows_bit),
-					casts_shadows);
+					cast_shadow);
 			}
 		}
 	}
@@ -789,6 +820,57 @@ static void render_visibility_build_projection(render_camera const *camera, rend
 	match_assert(THIS_FILE, 1041, success);
 }
 
+static inline long render_visibility_find_in_clusters(visibility_region const *region, long *indices, long maximum_count, cluster_get_first_proc get_first, cluster_get_next_proc get_next, get_bounding_sphere_proc get_bounding_sphere, marker_proc unmarked, marker_proc mark)
+{
+	long region_cluster_index;
+	long result_count = 0;
+
+	for (region_cluster_index = 0; region_cluster_index < region->cluster_count; region_cluster_index++)
+	{
+		visibility_cluster const *cluster = visibility_region_get_cluster(region, region_cluster_index);
+		long state;
+		long index;
+
+		for (index = get_first(&state, cluster->cluster_index); index != NONE; index = get_next(&state))
+		{
+			if (unmarked(index))
+			{
+				real_point3d center;
+				real radius;
+
+				get_bounding_sphere(index, &center, &radius);
+
+				if (result_count < maximum_count)
+				{
+					bool is_visible = false;
+
+					if (render.camera_cluster_index == NONE)
+					{
+						is_visible = true;
+					}
+					else if (render_use_full_pvs)
+					{
+						is_visible = true;
+					}
+					else if (visibility_region_test_sphere(region, region_cluster_index, &center, radius))
+					{
+						is_visible = true;
+					}
+
+					if (is_visible)
+					{
+						indices[result_count] = index;
+						result_count++;
+						mark(index);
+					}
+				}
+			}
+		}
+	}
+
+	return result_count;
+}
+
 static long render_visibility_find_objects(long *object_indices, long maximum_object_count)
 {
 	long object_count = 0;
@@ -807,56 +889,6 @@ static long render_visibility_find_objects(long *object_indices, long maximum_ob
 	}
 
 	return object_count;
-}
-
-static long render_visibility_find_in_clusters(visibility_region const *region, long *indices, long maximum_count, cluster_get_first_proc get_first, cluster_get_next_proc get_next, get_bounding_sphere_proc get_bounding_sphere, marker_proc unmarked, marker_proc mark)
-{
-	long count = 0;
-
-	for (long region_cluster_index = 0; region_cluster_index < region->cluster_count; region_cluster_index++)
-	{
-		visibility_cluster const *cluster = visibility_region_get_cluster(region, region_cluster_index);
-		long reference_index;
-		long index;
-
-		for (index = get_first(&reference_index, cluster->cluster_index); index != NONE; index = get_next(&reference_index))
-		{
-			if (unmarked(index))
-			{
-				real_point3d center;
-				real radius;
-
-				get_bounding_sphere(index, &center, &radius);
-
-				if (count < maximum_count)
-				{
-					bool visible = false;
-
-					if (render.camera_cluster_index == NONE)
-					{
-						visible = true;
-					}
-					else if (render_use_full_pvs)
-					{
-						visible = true;
-					}
-					else if (visibility_region_test_sphere(region, region_cluster_index, &center, radius))
-					{
-						visible = true;
-					}
-
-					if (visible)
-					{
-						indices[count] = index;
-						count++;
-						mark(index);
-					}
-				}
-			}
-		}
-	}
-
-	return count;
 }
 
 static long render_visibility_find_lights(long *light_indices, long maximum_light_count)
@@ -889,8 +921,8 @@ static long render_visibility_find_clusters(long *visible_cluster_indices, long 
 
 	for (region_cluster_index = 0; region_cluster_index < render_visibility.region.cluster_count; region_cluster_index++)
 	{
-		visibility_cluster const *visibility_cluster = visibility_region_get_cluster(&render_visibility.region, region_cluster_index);
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, visibility_cluster->cluster_index, structure_cluster);
+		visibility_cluster const *region_cluster = visibility_region_get_cluster(&render_visibility.region, region_cluster_index);
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, region_cluster->cluster_index, structure_cluster);
 		bool any_subcluster_visible = false;
 
 		if (subcluster_bitvector_count + cluster->subclusters.count < maximum_subcluster_visible_bitvector_count)
@@ -898,19 +930,19 @@ static long render_visibility_find_clusters(long *visible_cluster_indices, long 
 			for (long subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
 			{
 				structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
-				bool visible;
+				bool subcluster_visible;
 
 				if (render_use_full_pvs)
 				{
-					visible = true;
+					subcluster_visible = true;
 				}
 				else
 				{
-					visible = visibility_region_test_box(&render_visibility.region, region_cluster_index, &subcluster->bounds, false);
+					subcluster_visible = visibility_region_test_box(&render_visibility.region, region_cluster_index, &subcluster->bounds, false);
 				}
 
-				BIT_VECTOR_SET_FLAG(subcluster_visible_bitvector, subcluster_bitvector_count + subcluster_index, visible);
-				any_subcluster_visible |= visible;
+				BIT_VECTOR_SET_FLAG(subcluster_visible_bitvector, subcluster_bitvector_count + subcluster_index, subcluster_visible);
+				any_subcluster_visible |= subcluster_visible;
 			}
 		}
 		else
@@ -918,8 +950,8 @@ static long render_visibility_find_clusters(long *visible_cluster_indices, long 
 			match_vwarn(THIS_FILE, 1245, false, "render_visibility_find_clusters: overflowed maximum_subcluster_visible_bitvector_count");
 		}
 
-		visible_cluster_indices[visible_cluster_count] = visibility_cluster->cluster_index;
-		BIT_VECTOR_SET_FLAG(cluster_visible_bitvector, visibility_cluster->cluster_index, true);
+		visible_cluster_indices[visible_cluster_count] = region_cluster->cluster_index;
+		BIT_VECTOR_SET_FLAG(cluster_visible_bitvector, region_cluster->cluster_index, true);
 
 		if (any_subcluster_visible)
 		{
@@ -945,6 +977,357 @@ static long render_visibility_find_clusters(long *visible_cluster_indices, long 
 	*subcluster_visible_count = subcluster_bitvector_count;
 
 	return visible_cluster_count;
+}
+
+inline real_rectangle3d *real_rectangle3d_expand(real_rectangle3d const *bounds, real expansion, real_rectangle3d *result)
+{
+	result->x0 = bounds->x0 - expansion;
+	result->x1 = bounds->x1 + expansion;
+	result->y0 = bounds->y0 - expansion;
+	result->y1 = bounds->y1 + expansion;
+	result->z0 = bounds->z0 - expansion;
+	result->z1 = bounds->z1 + expansion;
+
+	return result;
+}
+
+/* Whether the shadow volume of a box can contain a sphere around the camera. */
+static inline bool render_visibility_should_be_carmack_reverse(real_point3d const *camera_position, real tolerance, real_point3d const *light_position, real_rectangle3d const *bounds)
+{
+	real px = camera_position->x - light_position->x;
+	real py = camera_position->y - light_position->y;
+	real pz = camera_position->z - light_position->z;
+	real x0 = bounds->x0 - light_position->x;
+	real y0 = bounds->y0 - light_position->y;
+	real z0 = bounds->z0 - light_position->z;
+	real x1 = bounds->x1 - light_position->x;
+	real y1 = bounds->y1 - light_position->y;
+	real z1 = bounds->z1 - light_position->z;
+
+	if (x0 <= 0.0f && y0 <= 0.0f && z0 <= 0.0f && x1 >= 0.0f && y1 >= 0.0f && z1 >= 0.0f)
+	{
+		return true;
+	}
+
+	if (x0 >= 0.0f && px + tolerance <= x0) return false;
+	if (y0 >= 0.0f && py + tolerance <= y0) return false;
+	if (z0 >= 0.0f && pz + tolerance <= z0) return false;
+	if (x1 <= 0.0f && px - tolerance >= x1) return false;
+	if (y1 <= 0.0f && py - tolerance >= y1) return false;
+	if (z1 <= 0.0f && pz - tolerance >= z1) return false;
+
+	if (x0 * y0 <= 0.0f && ((px + tolerance) * y0 - (py + tolerance) * x0) * x0 >= 0.0f) return false;
+	if (x0 * y1 >= 0.0f && ((px + tolerance) * y1 - (py - tolerance) * x0) * x0 <= 0.0f) return false;
+	if (x0 * z0 <= 0.0f && ((px + tolerance) * z0 - (pz + tolerance) * x0) * x0 >= 0.0f) return false;
+	if (x0 * z1 >= 0.0f && ((px + tolerance) * z1 - (pz - tolerance) * x0) * x0 <= 0.0f) return false;
+	if (y0 * z0 <= 0.0f && ((py + tolerance) * z0 - (pz + tolerance) * y0) * y0 >= 0.0f) return false;
+	if (y0 * z1 >= 0.0f && ((py + tolerance) * z1 - (pz - tolerance) * y0) * y0 <= 0.0f) return false;
+	if (x1 * y0 >= 0.0f && ((px - tolerance) * y0 - (py + tolerance) * x1) * x1 >= 0.0f) return false;
+	if (x1 * y1 <= 0.0f && ((px - tolerance) * y1 - (py - tolerance) * x1) * x1 <= 0.0f) return false;
+	if (x1 * z0 >= 0.0f && ((px - tolerance) * z0 - (pz + tolerance) * x1) * x1 >= 0.0f) return false;
+	if (x1 * z1 <= 0.0f && ((px - tolerance) * z1 - (pz - tolerance) * x1) * x1 <= 0.0f) return false;
+	if (y1 * z0 >= 0.0f && ((py - tolerance) * z0 - (pz + tolerance) * y1) * y1 >= 0.0f) return false;
+	if (y1 * z1 <= 0.0f && ((py - tolerance) * z1 - (pz - tolerance) * y1) * y1 <= 0.0f) return false;
+
+	return true;
+}
+
+/* Marks what the intersections of a light's region with the camera's region touch: once for what is lit and once for what casts shadows. */
+class find_lit_or_shadow_casting_object_visitor
+{
+public:
+	void initialize_debug_text()
+	{
+		m_debug_text[0] = 0;
+	}
+
+	void render_debug_text()
+	{
+		if (m_debug_text[0])
+		{
+			console_printf("%s", m_debug_text);
+		}
+	}
+
+	void visit_object_index(long object_index, bool casts_shadows)
+	{
+		object_datum const *object = object_get(object_index);
+		bool object_casts_shadow = !TEST_FLAG(object->object.flags, _object_shadowless_bit);
+		bool should_test = m_find_lit ? object_unmarked_function(object_index) : (object_unmarked_function_secondary(object_index) && object_casts_shadow);
+
+		{
+			static profile_section profile_section_visibility_visit_object_index = { "visibility_visit_object_index", NONE, true };
+
+			profile_enter(profile_section_visibility_visit_object_index);
+
+			if (should_test)
+			{
+				real_point3d object_center;
+				real radius;
+				real_rectangle3d visible_bounds;
+
+				object_get_bounding_sphere(object_index, &object_center, &radius);
+				real_rectangle3d_expand(&render_visible_light.region.projections[m_projection_index]->volume.world_bounds, radius, &visible_bounds);
+
+				if (point_in_rectangle3d(&object_center, &visible_bounds))
+				{
+					real_rectangle3d object_rectangle = *global_null_rectangle3d;
+					bool visible = visibility_project_sphere(render_visible_light.region.projections[m_projection_index], &object_center, radius, &object_rectangle);
+					long index;
+
+					if (!m_find_lit)
+					{
+						object_rectangle.z0 = REAL_MIN;
+					}
+
+					if (visible)
+					{
+						for (index = 0; index < m_intersection_count; index++)
+						{
+							visibility_volume_intersection *intersection = &m_intersections[index];
+
+							if (rectangle_intersects_rectangle3d(&object_rectangle, &intersection->intersection_bounds))
+							{
+								if (m_find_lit)
+								{
+									real_rectangle3d_enclose_rectangle(&intersection->lit_bounds, &object_rectangle);
+									real_rectangle2d_clamp_bounds((real_rectangle2d *)&intersection->lit_bounds, &render_visible_light.region.projections[0]->volume.frustum_bounds);
+								}
+
+								if (object_unmarked_function_secondary(object_index))
+								{
+									if (m_find_lit)
+									{
+										object_mark_function(object_index);
+										global_profile_objects_lit++;
+									}
+									object_mark_function_secondary(object_index);
+									global_profile_objects_shadow_casting++;
+
+									if (render_visible_light.object_count < MAXIMUM_LIT_OBJECTS)
+									{
+										long lit_object_index = render_visible_light.object_count++;
+
+										render_visible_light.object_indices[lit_object_index] = object_index;
+										if (m_find_lit)
+										{
+											BIT_VECTOR_SET_FLAG(render_visible_light.object_lit_bitvector, lit_object_index, true);
+										}
+										if (casts_shadows && m_casts_shadows)
+										{
+											BIT_VECTOR_SET_FLAG(render_visible_light.object_shadow_casting_bitvector, lit_object_index, true);
+										}
+
+										{
+											real_rectangle3d object_bounds;
+											bool carmack_reverse;
+
+											set_real_rectangle3d(&object_bounds, object_center.x - radius, object_center.x + radius, object_center.y - radius, object_center.y + radius, object_center.z - radius, object_center.z + radius);
+											carmack_reverse = render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &object_bounds);
+											BIT_VECTOR_SET_FLAG(render_visible_light.object_carmack_reverse_bitvector, lit_object_index, carmack_reverse);
+										}
+									}
+									else
+									{
+										match_vwarn(THIS_FILE, 1477, false, "exceeded MAXIMUM_LIT_OBJECTS");
+										return;
+									}
+								}
+								else if (m_find_lit)
+								{
+									match_vwarn(THIS_FILE, 1485, false, "visit_object_index() is angry");
+								}
+								break;
+							}
+						}
+					}
+				}
+			}
+
+			profile_exit(profile_section_visibility_visit_object_index);
+		}
+	}
+
+	void visit_subcluster(long cluster_index, long subcluster_index, long region_cluster_index, bool casts_shadows)
+	{
+		structure_bsp *structure = global_structure_bsp_get();
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+		structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
+		long lit_cluster_index = render_visibility_get_lit_cluster_index(region_cluster_index);
+		bool already_marked = !m_find_lit && BIT_VECTOR_TEST_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index);
+		real_rectangle3d projected_bounds;
+
+		{
+			static profile_section profile_section_visibility_visit_subcluster = { "visibility_visit_subcluster", NONE, true };
+
+			profile_enter(profile_section_visibility_visit_subcluster);
+
+			if (!already_marked)
+			{
+				bool visible = false;
+				real_point3d edges[k_edges_per_cube_count][2];
+
+				if (rectangle_intersects_rectangle3d(&subcluster->bounds, &render_visible_light.region.projections[m_projection_index]->volume.world_bounds))
+				{
+					rectangle3d_build_edges(&subcluster->bounds, k_edges_per_cube_count, edges);
+					visible = visibility_project_connected_points_clipped(render_visible_light.region.projections[m_projection_index], 0.0f, edges[0], k_edges_per_cube_count * 2, NULL, NULL, 0, &projected_bounds, true, true, false);
+
+					if (visible)
+					{
+						for (long index = 0; index < m_intersection_count; index++)
+						{
+							visibility_volume_intersection *intersection = &m_intersections[index];
+							bool bounds_intersect;
+
+							if (m_find_lit)
+							{
+								bounds_intersect = rectangle_intersects_rectangle3d(&projected_bounds, &intersection->intersection_bounds);
+							}
+							else
+							{
+								projected_bounds.z0 = REAL_MIN;
+								bounds_intersect = rectangle_intersects_rectangle3d(&projected_bounds, &intersection->lit_bounds);
+							}
+
+							if (bounds_intersect)
+							{
+								bool intersects = true;
+
+								if (visibility_perform_final_checks)
+								{
+									if (m_find_lit)
+									{
+										real_rectangle3d camera_bounds;
+
+										visibility_project_box(&render_visibility.projection, &subcluster->bounds, &camera_bounds);
+										intersects = rectangle_intersects_rectangle2d(&render_visibility.projection.volume.frustum_bounds, (real_rectangle2d *)&camera_bounds);
+									}
+									else if (intersection->projected_points_convex_hull_count >= 3)
+									{
+										intersects = convex_hull2d_intersects_box2d(intersection->projected_points_convex_hull_count, intersection->project_points_convex_hull, (real_rectangle2d *)&projected_bounds);
+									}
+								}
+
+								if (intersects)
+								{
+									if (visibility_debug_subcluster_lighting_text_list)
+									{
+										bool listed = m_find_lit ?
+											BIT_VECTOR_TEST_FLAG(render_visible_light.subcluster_lit_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index) :
+											BIT_VECTOR_TEST_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index);
+
+										listed = false;
+										if (!listed && strlen(m_debug_text) < sizeof(m_debug_text) - 32)
+										{
+											csnzappendf(m_debug_text, sizeof(m_debug_text), "%c(%d %d %d %d),", m_find_lit ? 'l' : 's', cluster_index, subcluster_index, region_cluster_index, m_projection_index);
+										}
+									}
+
+									if (m_find_lit)
+									{
+										real_rectangle3d_enclose_rectangle(&intersection->lit_bounds, &projected_bounds);
+										real_rectangle2d_clamp_bounds((real_rectangle2d *)&intersection->lit_bounds, &render_visible_light.region.projections[0]->volume.frustum_bounds);
+									}
+
+									if (visibility_debug_subcluster_lighting)
+									{
+										long debug_subcluster_index = system_milliseconds() / 600 % 12;
+
+										if (!visibility_debug_subcluster_cycle)
+										{
+											debug_subcluster_index = subcluster_index;
+										}
+										else
+										{
+											console_printf("%d", debug_subcluster_index);
+										}
+
+										if (subcluster_index == debug_subcluster_index)
+										{
+											if (m_find_lit)
+											{
+												OLD_render_debug_box_outline(false, &subcluster->bounds, &global_real_argb_color_table[subcluster_index % 13 + 3]);
+											}
+											else
+											{
+												OLD_render_debug_box_outline(false, &subcluster->bounds, &global_real_argb_color_table[2]);
+											}
+										}
+									}
+
+									if (m_find_lit)
+									{
+										BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_lit_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index, true);
+									}
+									if (casts_shadows && m_casts_shadows)
+									{
+										BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index, true);
+									}
+
+									{
+										bool carmack_reverse = render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &subcluster->bounds);
+										BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index, carmack_reverse);
+									}
+									break;
+								}
+							}
+						}
+					}
+				}
+			}
+
+			profile_exit(profile_section_visibility_visit_subcluster);
+		}
+	}
+
+	visibility_volume_intersection *m_intersections;
+	long m_intersection_count;
+	long m_projection_index;
+	bool m_casts_shadows;
+	bool m_find_lit;
+	char m_debug_text[256];
+};
+
+inline void visibility_cluster_visit_contents(long region_cluster_index, find_lit_or_shadow_casting_object_visitor &visitor, bool visit_subclusters, bool visit_objects)
+{
+	visibility_cluster const *region_cluster = visibility_region_get_cluster(&render_visible_light.region, region_cluster_index);
+	long object_index;
+	long state;
+
+	if (visitor.m_find_lit || visit_objects)
+	{
+		for (object_index = cluster_get_first_noncollideable_object(&state, region_cluster->cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&state))
+		{
+			visitor.visit_object_index(object_index, visit_objects);
+		}
+
+		for (object_index = cluster_get_first_collideable_object(&state, region_cluster->cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&state))
+		{
+			visitor.visit_object_index(object_index, visit_objects);
+		}
+	}
+
+	if (visitor.m_find_lit || visit_subclusters)
+	{
+		structure_bsp *structure = global_structure_bsp_get();
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, region_cluster->cluster_index, structure_cluster);
+		long subcluster_index;
+
+		if (visibility_debug_subcluster_lighting_text_list)
+		{
+			visitor.initialize_debug_text();
+		}
+
+		for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
+		{
+			visitor.visit_subcluster(region_cluster->cluster_index, subcluster_index, region_cluster_index, visit_subclusters);
+		}
+
+		if (visibility_debug_subcluster_lighting_text_list)
+		{
+			visitor.render_debug_text();
+		}
+	}
 }
 
 static void render_visibility_find_lit_objects_in_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects, bool casts_shadows)
@@ -994,47 +1377,6 @@ bool render_visibility_box_should_be_carmack_reverse(real_point3d const *point, 
 	return render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, point, bounds);
 }
 
-/* Whether the shadow volume of a box can contain a sphere around the camera. */
-static bool render_visibility_should_be_carmack_reverse(real_point3d const *camera_position, real tolerance, real_point3d const *light_position, real_rectangle3d const *bounds)
-{
-	real dx = camera_position->x - light_position->x;
-	real dy = camera_position->y - light_position->y;
-	real dz = camera_position->z - light_position->z;
-	real x0 = bounds->x0 - light_position->x;
-	real y0 = bounds->y0 - light_position->y;
-	real z0 = bounds->z0 - light_position->z;
-	real x1 = bounds->x1 - light_position->x;
-	real y1 = bounds->y1 - light_position->y;
-	real z1 = bounds->z1 - light_position->z;
-
-	if (x0 <= 0.0f && y0 <= 0.0f && z0 <= 0.0f && x1 >= 0.0f && y1 >= 0.0f && z1 >= 0.0f)
-	{
-		return true;
-	}
-
-	if (x0 >= 0.0f && dx + tolerance <= x0) return false;
-	if (y0 >= 0.0f && dy + tolerance <= y0) return false;
-	if (z0 >= 0.0f && dz + tolerance <= z0) return false;
-	if (x1 <= 0.0f && dx - tolerance >= x1) return false;
-	if (y1 <= 0.0f && dy - tolerance >= y1) return false;
-	if (z1 <= 0.0f && dz - tolerance >= z1) return false;
-
-	if (x0 * y0 <= 0.0f && ((dx + tolerance) * y0 - (dy + tolerance) * x0) * x0 >= 0.0f) return false;
-	if (x0 * y1 >= 0.0f && ((dx + tolerance) * y1 - (dy - tolerance) * x0) * x0 <= 0.0f) return false;
-	if (x0 * z0 <= 0.0f && ((dx + tolerance) * z0 - (dz + tolerance) * x0) * x0 >= 0.0f) return false;
-	if (x0 * z1 >= 0.0f && ((dx + tolerance) * z1 - (dz - tolerance) * x0) * x0 <= 0.0f) return false;
-	if (y0 * z0 <= 0.0f && ((dy + tolerance) * z0 - (dz + tolerance) * y0) * y0 >= 0.0f) return false;
-	if (y0 * z1 >= 0.0f && ((dy + tolerance) * z1 - (dz - tolerance) * y0) * y0 <= 0.0f) return false;
-	if (x1 * y0 >= 0.0f && ((dx - tolerance) * y0 - (dy + tolerance) * x1) * x1 >= 0.0f) return false;
-	if (x1 * y1 <= 0.0f && ((dx - tolerance) * y1 - (dy - tolerance) * x1) * x1 <= 0.0f) return false;
-	if (x1 * z0 >= 0.0f && ((dx - tolerance) * z0 - (dz + tolerance) * x1) * x1 >= 0.0f) return false;
-	if (x1 * z1 <= 0.0f && ((dx - tolerance) * z1 - (dz - tolerance) * x1) * x1 <= 0.0f) return false;
-	if (y1 * z0 >= 0.0f && ((dy - tolerance) * z0 - (dz + tolerance) * y1) * y1 >= 0.0f) return false;
-	if (y1 * z1 <= 0.0f && ((dy - tolerance) * z1 - (dz - tolerance) * y1) * y1 <= 0.0f) return false;
-
-	return true;
-}
-
 void render_visibility_reset_visible_clusters_for_frame(void)
 {
 	csmemset(render_visibility.frame_cluster_bitvector, 0, sizeof(render_visibility.frame_cluster_bitvector));
@@ -1055,313 +1397,3 @@ bool render_visibility_location_visible_in_frame(location const *location)
 	return BIT_VECTOR_TEST_FLAG(render_visibility.frame_cluster_bitvector, location->cluster_index);
 }
 
-void visibility_cluster_visit_contents(long region_cluster_index, find_lit_or_shadow_casting_object_visitor &visitor, bool visit_subclusters, bool visit_objects)
-{
-	visibility_cluster const *visibility_cluster = visibility_region_get_cluster(&render_visible_light.region, region_cluster_index);
-
-	if (visitor.m_find_lit || visit_objects)
-	{
-		long reference_index;
-		long object_index;
-
-		for (object_index = cluster_get_first_noncollideable_object(&reference_index, visibility_cluster->cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&reference_index))
-		{
-			visitor.visit_object_index(object_index, visit_objects);
-		}
-
-		for (object_index = cluster_get_first_collideable_object(&reference_index, visibility_cluster->cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&reference_index))
-		{
-			visitor.visit_object_index(object_index, visit_objects);
-		}
-	}
-
-	if (visitor.m_find_lit || visit_subclusters)
-	{
-		structure_bsp *structure = global_structure_bsp_get();
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, visibility_cluster->cluster_index, structure_cluster);
-		long subcluster_index;
-
-		if (visibility_debug_subcluster_lighting_text_list)
-		{
-			visitor.initialize_debug_text();
-		}
-
-		for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
-		{
-			visitor.visit_subcluster(visibility_cluster->cluster_index, subcluster_index, region_cluster_index, visit_subclusters);
-		}
-
-		if (visibility_debug_subcluster_lighting_text_list)
-		{
-			visitor.render_debug_text();
-		}
-	}
-}
-
-void find_lit_or_shadow_casting_object_visitor::visit_object_index(long object_index, bool casts_shadows)
-{
-	object_datum const *object = object_get(object_index);
-	bool object_casts_shadow = !TEST_FLAG(object->object.flags, _object_shadowless_bit);
-	bool visit = m_find_lit ? object_unmarked_function(object_index) : (object_unmarked_function_secondary(object_index) && object_casts_shadow);
-	static profile_section profile_section_visibility_visit_object_index = { "visibility_visit_object_index", NONE, true };
-
-	profile_enter(profile_section_visibility_visit_object_index);
-
-	if (visit)
-	{
-		real_point3d center;
-		real radius;
-		real_rectangle3d bounds;
-
-		object_get_bounding_sphere(object_index, &center, &radius);
-		real_rectangle3d_expand(&render_visible_light.region.projections[m_projection_index]->volume.world_bounds, radius, &bounds);
-
-		if (point_in_rectangle3d(&center, &bounds))
-		{
-			real_rectangle3d projected_bounds = *global_null_rectangle3d;
-			bool projected = visibility_project_sphere(render_visible_light.region.projections[m_projection_index], &center, radius, &projected_bounds);
-			long index;
-
-			if (!m_find_lit)
-			{
-				projected_bounds.z0 = REAL_MIN;
-			}
-
-			if (projected)
-			{
-				for (index = 0; index < m_intersection_count; index++)
-				{
-					visibility_volume_intersection *intersection = &m_intersections[index];
-
-					if (rectangle_intersects_rectangle3d(&projected_bounds, &intersection->intersection_bounds))
-					{
-						if (m_find_lit)
-						{
-							real_rectangle3d_enclose_rectangle(&intersection->lit_bounds, &projected_bounds);
-							real_rectangle2d_clamp_bounds((real_rectangle2d *)&intersection->lit_bounds, &render_visible_light.region.projections[0]->volume.frustum_bounds);
-						}
-
-						if (object_unmarked_function_secondary(object_index))
-						{
-							if (m_find_lit)
-							{
-								object_mark_function(object_index);
-								global_profile_objects_lit++;
-							}
-							object_mark_function_secondary(object_index);
-							global_profile_objects_shadow_casting++;
-
-							if (render_visible_light.object_count < MAXIMUM_LIT_OBJECTS)
-							{
-								long lit_object_index = render_visible_light.object_count++;
-								real_rectangle3d object_bounds;
-								bool carmack_reverse;
-
-								render_visible_light.object_indices[lit_object_index] = object_index;
-								if (m_find_lit)
-								{
-									BIT_VECTOR_SET_FLAG(render_visible_light.object_lit_bitvector, lit_object_index, true);
-								}
-								if (casts_shadows && m_casts_shadows)
-								{
-									BIT_VECTOR_SET_FLAG(render_visible_light.object_shadow_casting_bitvector, lit_object_index, true);
-								}
-
-								set_real_rectangle3d(&object_bounds, center.x - radius, center.x + radius, center.y - radius, center.y + radius, center.z - radius, center.z + radius);
-								carmack_reverse = render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &object_bounds);
-								BIT_VECTOR_SET_FLAG(render_visible_light.object_carmack_reverse_bitvector, lit_object_index, carmack_reverse);
-							}
-							else
-							{
-								match_vwarn(THIS_FILE, 1477, false, "exceeded MAXIMUM_LIT_OBJECTS");
-								return;
-							}
-						}
-						else if (m_find_lit)
-						{
-							match_vwarn(THIS_FILE, 1485, false, "visit_object_index() is angry");
-						}
-						break;
-					}
-				}
-			}
-		}
-	}
-
-	profile_exit(profile_section_visibility_visit_object_index);
-}
-
-real_rectangle3d *real_rectangle3d_expand(real_rectangle3d const *bounds, real expansion, real_rectangle3d *result)
-{
-	result->x0 = bounds->x0 - expansion;
-	result->x1 = bounds->x1 + expansion;
-	result->y0 = bounds->y0 - expansion;
-	result->y1 = bounds->y1 + expansion;
-	result->z0 = bounds->z0 - expansion;
-	result->z1 = bounds->z1 + expansion;
-
-	return result;
-}
-
-void find_lit_or_shadow_casting_object_visitor::visit_subcluster(long cluster_index, long subcluster_index, long region_cluster_index, bool casts_shadows)
-{
-	structure_bsp *structure = global_structure_bsp_get();
-	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
-	structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
-	long lit_cluster_index = render_visibility_get_lit_cluster_index(region_cluster_index);
-	bool already_visited = !m_find_lit && BIT_VECTOR_TEST_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index);
-	real_rectangle3d projected_bounds;
-	static profile_section profile_section_visibility_visit_subcluster = { "visibility_visit_subcluster", NONE, true };
-
-	profile_enter(profile_section_visibility_visit_subcluster);
-
-	if (!already_visited)
-	{
-		bool projected = false;
-		real_point3d edges[k_edges_per_cube_count][2];
-
-		if (rectangle_intersects_rectangle3d(&subcluster->bounds, &render_visible_light.region.projections[m_projection_index]->volume.world_bounds))
-		{
-			rectangle3d_build_edges(&subcluster->bounds, k_edges_per_cube_count, edges);
-			projected = visibility_project_connected_points_clipped(render_visible_light.region.projections[m_projection_index], 0.0f, edges[0], k_edges_per_cube_count * 2, NULL, NULL, 0, &projected_bounds, true, true, false);
-
-			if (projected)
-			{
-				for (long index = 0; index < m_intersection_count; index++)
-				{
-					visibility_volume_intersection *intersection = &m_intersections[index];
-					bool intersects;
-
-					if (m_find_lit)
-					{
-						intersects = rectangle_intersects_rectangle3d(&projected_bounds, &intersection->intersection_bounds);
-					}
-					else
-					{
-						projected_bounds.z0 = REAL_MIN;
-						intersects = rectangle_intersects_rectangle3d(&projected_bounds, &intersection->lit_bounds);
-					}
-
-					if (intersects)
-					{
-						bool visible = true;
-
-						if (visibility_perform_final_checks)
-						{
-							if (m_find_lit)
-							{
-								real_rectangle3d camera_bounds;
-
-								visibility_project_box(&render_visibility.projection, &subcluster->bounds, &camera_bounds);
-								visible = rectangle_intersects_rectangle2d(&render_visibility.projection.volume.frustum_bounds, (real_rectangle2d *)&camera_bounds);
-							}
-							else if (intersection->projected_points_convex_hull_count >= 3)
-							{
-								visible = convex_hull2d_intersects_box2d(intersection->projected_points_convex_hull_count, intersection->project_points_convex_hull, (real_rectangle2d *)&projected_bounds);
-							}
-						}
-
-						if (visible)
-						{
-							if (visibility_debug_subcluster_lighting_text_list)
-							{
-								bool listed = m_find_lit ?
-									BIT_VECTOR_TEST_FLAG(render_visible_light.subcluster_lit_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index) :
-									BIT_VECTOR_TEST_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index);
-
-								listed = false;
-								if (!listed && strlen(m_debug_text) < sizeof(m_debug_text) - 32)
-								{
-									csnzappendf(m_debug_text, sizeof(m_debug_text), "%c(%d %d %d %d),", m_find_lit ? 'l' : 's', cluster_index, subcluster_index, region_cluster_index, m_projection_index);
-								}
-							}
-
-							if (m_find_lit)
-							{
-								real_rectangle3d_enclose_rectangle(&intersection->lit_bounds, &projected_bounds);
-								real_rectangle2d_clamp_bounds((real_rectangle2d *)&intersection->lit_bounds, &render_visible_light.region.projections[0]->volume.frustum_bounds);
-							}
-
-							if (visibility_debug_subcluster_lighting)
-							{
-								long debug_subcluster_index = system_milliseconds() / 600 % 12;
-
-								if (!visibility_debug_subcluster_cycle)
-								{
-									debug_subcluster_index = subcluster_index;
-								}
-								else
-								{
-									console_printf("%d", debug_subcluster_index);
-								}
-
-								if (subcluster_index == debug_subcluster_index)
-								{
-									if (m_find_lit)
-									{
-										OLD_render_debug_box_outline(false, &subcluster->bounds, &global_real_argb_color_table[subcluster_index % 13 + 3]);
-									}
-									else
-									{
-										OLD_render_debug_box_outline(false, &subcluster->bounds, &global_real_argb_color_table[2]);
-									}
-								}
-							}
-
-							if (m_find_lit)
-							{
-								BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_lit_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index, true);
-							}
-							if (casts_shadows && m_casts_shadows)
-							{
-								BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_shadow_casting_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index, true);
-							}
-
-							bool carmack_reverse = render_visibility_should_be_carmack_reverse(&render_visibility.projection.basis_to_world.origin, k_carmack_reverse_near_plane_distance, &render_visible_light.projections[0].basis_to_world.origin, &subcluster->bounds);
-							BIT_VECTOR_SET_FLAG(render_visible_light.subcluster_carmack_reverse_bitvector, render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] + subcluster_index, carmack_reverse);
-							break;
-						}
-					}
-				}
-			}
-		}
-	}
-
-	profile_exit(profile_section_visibility_visit_subcluster);
-}
-
-static long render_visibility_get_lit_cluster_index(long region_cluster_index)
-{
-	long lit_cluster_index = render_visible_light.region_cluster_to_lit_cluster_table[region_cluster_index];
-
-	if (lit_cluster_index == NONE)
-	{
-		if (render_visible_light.cluster_count < MAXIMUM_LIT_CLUSTERS)
-		{
-			visibility_cluster const *visibility_cluster = visibility_region_get_cluster(&render_visible_light.region, region_cluster_index);
-			structure_bsp *structure = global_structure_bsp_get();
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, visibility_cluster->cluster_index, structure_cluster);
-
-			if (render_visible_light.subcluster_count + cluster->subclusters.count < MAXIMUM_LIT_SUBCLUSTERS)
-			{
-				lit_cluster_index = render_visible_light.cluster_count;
-				render_visible_light.cluster_indices[lit_cluster_index] = visibility_cluster->cluster_index;
-				render_visible_light.region_cluster_to_lit_cluster_table[region_cluster_index] = lit_cluster_index;
-				render_visible_light.cluster_first_subcluster_indices[lit_cluster_index] = render_visible_light.subcluster_count;
-				render_visible_light.subcluster_count += cluster->subclusters.count;
-				BIT_VECTOR_SET_FLAG(render_visible_light.cluster_bitvector, visibility_cluster->cluster_index, true);
-				render_visible_light.cluster_count++;
-			}
-			else
-			{
-				match_vwarn(THIS_FILE, 785, false, "exceeded MAXIMUM_LIT_SUBCLUSTERS");
-			}
-		}
-		else
-		{
-			match_vwarn(THIS_FILE, 790, false, "exceeded MAXIMUM_LIT_CLUSTERS");
-		}
-	}
-
-	return lit_cluster_index;
-}

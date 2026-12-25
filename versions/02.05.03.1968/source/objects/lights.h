@@ -132,6 +132,7 @@ struct light_datum
 	long marker;
 	long first_cluster_reference_index;
 	long creation_time;
+	long unknown18;
 	real_point3d bounding_center;
 	real bounding_radius;
 	real_point3d lod_sphere_center;

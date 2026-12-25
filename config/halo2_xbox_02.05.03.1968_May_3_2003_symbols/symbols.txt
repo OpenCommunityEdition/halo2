@@ -1165,9 +1165,9 @@ _cond_definition = 0x0073FB60 hs_function.obj size:0x20
 _set_definition = 0x0073FB80 hs_function.obj size:0x20
 _and_definition = 0x0073FBA0 hs_function.obj size:0x20
 _or_definition = 0x0073FBC0 hs_function.obj size:0x20
-_plus_definition = 0x0073FBE0 hs_function.obj size:0x20
-_minus_definition = 0x0073FC00 hs_function.obj size:0x20
-_times_definition = 0x0073FC20 hs_function.obj size:0x20
+_add_definition = 0x0073FBE0 hs_function.obj size:0x20
+_subtract_definition = 0x0073FC00 hs_function.obj size:0x20
+_multiply_definition = 0x0073FC20 hs_function.obj size:0x20
 _divide_definition = 0x0073FC40 hs_function.obj size:0x20
 _min_definition = 0x0073FC60 hs_function.obj size:0x20
 _max_definition = 0x0073FC80 hs_function.obj size:0x20
@@ -3504,9 +3504,9 @@ _slayer_globals = 0x00FA8ED0 game_engine_slayer.obj size:0x80
 
 # game_engine_multiplayer_sounds.obj
 _sound_is_queueable = 0x008036B4 game_engine_multiplayer_sounds.obj size:0x2B
-_queued_sound_count = 0x00F96110 game_engine_multiplayer_sounds.obj size:0x4
-_queued_sounds = 0x00F96114 game_engine_multiplayer_sounds.obj size:0x28 from:0x8
-outside 0x00F96110 game_engine_multiplayer_sounds.obj _queued_sounds -0x4 in ?game_engine_update_multiplayer_sound@@YAXXZ at 0x5E
+_mp_sound_queue_count = 0x00F96110 game_engine_multiplayer_sounds.obj size:0x4
+_mp_sound_queue = 0x00F96114 game_engine_multiplayer_sounds.obj size:0x28 from:0x8
+outside 0x00F96110 game_engine_multiplayer_sounds.obj _mp_sound_queue -0x4 in ?game_engine_update_multiplayer_sound@@YAXXZ at 0x5E
 
 # game_engine_oddball.obj
 ?oddball_engine_initialize_for_new_map@@YA_NXZ = 0x002DCFC0 game_engine_oddball.obj

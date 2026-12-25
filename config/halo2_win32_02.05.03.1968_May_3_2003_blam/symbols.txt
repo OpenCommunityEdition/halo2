@@ -3444,8 +3444,8 @@ _k_eighth_circle = 0x00F0D2AC game_engine_king.obj size:0x4
 
 # game_engine_multiplayer_sounds.obj
 _sound_is_queueable = 0x0087FF28 game_engine_multiplayer_sounds.obj size:0x2B
-_queued_sound_count = 0x00EF9A9C game_engine_multiplayer_sounds.obj size:0x4
-_queued_sounds = 0x00EF9AA0 game_engine_multiplayer_sounds.obj size:0x28
+_mp_sound_queue_count = 0x00EF9A9C game_engine_multiplayer_sounds.obj size:0x4
+_mp_sound_queue = 0x00EF9AA0 game_engine_multiplayer_sounds.obj size:0x28
 
 # game_engine_oddball.obj
 _k_2pi = 0x007ECCE4 game_engine_oddball.obj size:0x4
@@ -4091,9 +4091,9 @@ _cond_definition = 0x007BD238 hs_function.obj size:0x20
 _set_definition = 0x007BD258 hs_function.obj size:0x20
 _and_definition = 0x007BD278 hs_function.obj size:0x20
 _or_definition = 0x007BD298 hs_function.obj size:0x20
-_plus_definition = 0x007BD2B8 hs_function.obj size:0x20
-_minus_definition = 0x007BD2D8 hs_function.obj size:0x20
-_times_definition = 0x007BD2F8 hs_function.obj size:0x20
+_add_definition = 0x007BD2B8 hs_function.obj size:0x20
+_subtract_definition = 0x007BD2D8 hs_function.obj size:0x20
+_multiply_definition = 0x007BD2F8 hs_function.obj size:0x20
 _divide_definition = 0x007BD318 hs_function.obj size:0x20
 _min_definition = 0x007BD338 hs_function.obj size:0x20
 _max_definition = 0x007BD358 hs_function.obj size:0x20

@@ -81,29 +81,29 @@ static bool sound_is_queueable[NUMBER_OF_MULTIPLAYER_SOUNDS] =
 	false   /* _multiplayer_sound_countdown_timer_end */
 };
 
-static long queued_sound_count;
-static queued_mp_sound queued_sounds[MAXIMUM_QUEUED_SOUNDS];
+static long mp_sound_queue_count;
+static queued_mp_sound mp_sound_queue[MAXIMUM_QUEUED_SOUNDS];
 
 /* ---------- code */
 
 void game_engine_update_multiplayer_sound(void)
 {
-	if (queued_sound_count)
+	if (mp_sound_queue_count)
 	{
-		queued_sounds[0].ticks_left--;
+		mp_sound_queue[0].ticks_left--;
 
-		if (queued_sounds[0].ticks_left == 0)
+		if (mp_sound_queue[0].ticks_left == 0)
 		{
-			for (long i = 1; i < queued_sound_count; i++)
+			for (long i = 1; i < mp_sound_queue_count; i++)
 			{
-				queued_sounds[i - 1] = queued_sounds[i];
+				mp_sound_queue[i - 1] = mp_sound_queue[i];
 			}
 
-			queued_sound_count--;
+			mp_sound_queue_count--;
 
-			if (queued_sound_count)
+			if (mp_sound_queue_count)
 			{
-				_game_engine_play_multiplayer_sound(queued_sounds[0].index);
+				_game_engine_play_multiplayer_sound(mp_sound_queue[0].index);
 			}
 		}
 	}
@@ -144,7 +144,7 @@ void game_engine_play_multiplayer_sound(long index)
 	{
 		push_queued_sound(index, get_sound_length_in_ticks(index) + 5);
 
-		if (queued_sound_count == 1)
+		if (mp_sound_queue_count == 1)
 		{
 			_game_engine_play_multiplayer_sound(index);
 		}
@@ -157,11 +157,11 @@ void game_engine_play_multiplayer_sound(long index)
 
 static void push_queued_sound(long index, long delay_in_ticks)
 {
-	if (queued_sound_count < (long)NUMBEROF(queued_sounds))
+	if (mp_sound_queue_count < (long)NUMBEROF(mp_sound_queue))
 	{
-		queued_sounds[queued_sound_count].index = index;
-		queued_sounds[queued_sound_count].ticks_left = delay_in_ticks;
-		queued_sound_count++;
+		mp_sound_queue[mp_sound_queue_count].index = index;
+		mp_sound_queue[mp_sound_queue_count].ticks_left = delay_in_ticks;
+		mp_sound_queue_count++;
 	}
 }
 
@@ -203,9 +203,9 @@ void game_engine_intialize_queued_sounds(void)
 {
 	long k_initial_delay_in_ticks = 2 * TICKS_PER_SECOND;
 
-	csmemset(queued_sounds, 0, sizeof(queued_sounds));
-	queued_sound_count = 0;
-	queued_sound_count = 1;
-	queued_sounds[0].index = NONE;
-	queued_sounds[0].ticks_left = k_initial_delay_in_ticks;
+	csmemset(mp_sound_queue, 0, sizeof(mp_sound_queue));
+	mp_sound_queue_count = 0;
+	mp_sound_queue_count = 1;
+	mp_sound_queue[0].index = NONE;
+	mp_sound_queue[0].ticks_left = k_initial_delay_in_ticks;
 }

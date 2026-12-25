@@ -579,7 +579,7 @@ static hs_function_definition const or_definition =
 	0
 };
 
-static hs_function_definition const plus_definition =
+static hs_function_definition const add_definition =
 {
 	_hs_type_real,
 	"+",
@@ -591,7 +591,7 @@ static hs_function_definition const plus_definition =
 	0
 };
 
-static hs_function_definition const minus_definition =
+static hs_function_definition const subtract_definition =
 {
 	_hs_type_real,
 	"-",
@@ -603,7 +603,7 @@ static hs_function_definition const minus_definition =
 	0
 };
 
-static hs_function_definition const times_definition =
+static hs_function_definition const multiply_definition =
 {
 	_hs_type_real,
 	"*",
@@ -1360,9 +1360,9 @@ hs_function_definition const *hs_function_table[] =
 	&set_definition,
 	&and_definition,
 	&or_definition,
-	&plus_definition,
-	&minus_definition,
-	&times_definition,
+	&add_definition,
+	&subtract_definition,
+	&multiply_definition,
 	&divide_definition,
 	&min_definition,
 	&max_definition,

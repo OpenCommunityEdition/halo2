@@ -1076,7 +1076,7 @@ static void crosshairs_draw(
 										bool no_grenades = true;
 										short grenade_index;
 
-										for (grenade_index = 0; grenade_index < k_unit_grenade_types_count; grenade_index++)
+										for (grenade_index = 0; grenade_index < NUMBER_OF_UNIT_GRENADE_TYPES; grenade_index++)
 										{
 											no_grenades = no_grenades && !unit->unit.grenade_counts[grenade_index];
 										}
@@ -1299,7 +1299,7 @@ static void hud_update_weapon_local_player(
 				bool no_grenades = true;
 				short grenade_index;
 
-				for (grenade_index = 0; grenade_index < k_unit_grenade_types_count; grenade_index++)
+				for (grenade_index = 0; grenade_index < NUMBER_OF_UNIT_GRENADE_TYPES; grenade_index++)
 				{
 					no_grenades = no_grenades && !unit->unit.grenade_counts[grenade_index];
 				}

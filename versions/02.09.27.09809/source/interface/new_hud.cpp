@@ -1122,7 +1122,7 @@ static void new_hud_update_user(long user_index)
 		if (user_state->winning_fraction != target)
 		{
 			real step = 2.0f / (real)game_tick_rate();
-			if (target > user_state->winning_fraction)
+			if (user_state->winning_fraction < target)
 			{
 				user_state->winning_fraction = MIN(user_state->winning_fraction + step, 1.0f);
 			}
@@ -1155,7 +1155,7 @@ static void new_hud_update_user(long user_index)
 				user_state->last_shield_time = game_time_get();
 			}
 		}
-		else if (unit->object.shield_vitality > user_state->last_shield)
+		else if (user_state->last_shield < unit->object.shield_vitality)
 		{
 			user_state->last_shield = unit->object.shield_vitality;
 			user_state->shield_damage_time = -1.0f;
@@ -1196,7 +1196,7 @@ static void new_hud_update_sounds(long user_index, s_new_hud_temporary_user_stat
 		{
 			SET_FLAG(sound_flags, _hud_sound_shield_recharging_bit, TEST_FLAG(temporary_user_state->unit_damage_flags, _object_shield_charging_bit));
 			SET_FLAG(sound_flags, _hud_sound_shield_damaged_bit, user_state->last_shield > temporary_user_state->shield_vitality);
-			SET_FLAG(sound_flags, _hud_sound_shield_low_bit, k_player_vitality_hud_beeps > temporary_user_state->shield_vitality && temporary_user_state->shield_vitality > 0.0f);
+			SET_FLAG(sound_flags, _hud_sound_shield_low_bit, temporary_user_state->shield_vitality < k_player_vitality_hud_beeps && temporary_user_state->shield_vitality > 0.0f);
 			SET_FLAG(sound_flags, _hud_sound_shield_empty_bit, temporary_user_state->shield_vitality == 0.0f);
 			SET_FLAG(sound_flags, _hud_sound_rocket_locking_bit, temporary_user_state->primary_weapon.locking);
 			SET_FLAG(sound_flags, _hud_sound_rocket_locked_bit, temporary_user_state->primary_weapon.locked);
@@ -1617,7 +1617,7 @@ static real new_hud_get_cinematic_fade(void)
 
 static void new_hud_cinematic_fade_update(void)
 {
-	if (new_hud_globals->cinematic_fade_target > new_hud_globals->cinematic_fade)
+	if (new_hud_globals->cinematic_fade < new_hud_globals->cinematic_fade_target)
 	{
 		new_hud_globals->cinematic_fade += fabs(new_hud_globals->cinematic_fade_delta);
 		if (new_hud_globals->cinematic_fade > new_hud_globals->cinematic_fade_target)

@@ -9138,6 +9138,9 @@ _hs_tag_reference_definition = 0x00809FB0 hs_scenario_definitions.obj size:0xC
 _hs_source_data_definition = 0x0080A054 hs_scenario_definitions.obj size:0x1C
 
 # connected_geometry_plane_builder.obj
+
+# connected_geometry_plane_builder.obj
+__plane_normal_precise_epsilon = 0x006E4958 connected_geometry_plane_builder.obj size:0x4
 __add_point_distance_scale = 0x006E4964 connected_geometry_plane_builder.obj size:0x4
 __least_squares_damping = 0x006E4968 connected_geometry_plane_builder.obj size:0x4
 __move_point_error_scale = 0x006E496C connected_geometry_plane_builder.obj size:0x4

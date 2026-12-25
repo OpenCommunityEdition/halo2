@@ -38,6 +38,7 @@ static real const _plane_point_converged_tolerance = 0.1f * _plane_point_toleran
 
 #define DEGREES_TO_RADIANS(degrees) ((degrees) * 0.0174532925f)
 
+#define BSP3D_EPSILON (1.0f / 4096.0f)
 #define REAL_PRECISION FLT_EPSILON
 
 #define realpoint3dcmp(a, b) (realcmp((a)->x, (b)->x) && realcmp((a)->y, (b)->y) && realcmp((a)->z, (b)->z))
@@ -200,7 +201,7 @@ void connected_plane_builder::update_diagnostics_for_point(long point_index)
 			diagnostics.moved_point_beyond_tolerance_count++;
 		}
 
-		if (point->distance > _plane_point_tolerance)
+		if (point->distance > BSP3D_EPSILON)
 		{
 			diagnostics.moved_point_beyond_bsp_epsilon_count++;
 		}
@@ -1513,81 +1514,100 @@ bool connected_plane_builder::plane3d_from_points_precise(real_plane3d *plane, r
 /* always finds a plane: for points on a line, one that contains the line and looks where the normals do */
 void connected_plane_builder::plane3d_from_points_robust(real_plane3d *plane, real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_vector3d const *normal0, real_vector3d const *normal1, real_vector3d const *normal2)
 {
+	bool success = false;
 	real_vector3d normal;
-	real_vector3d a;
-	real_vector3d b;
 	real d0;
 	real d1;
 	real d2;
 	real d;
 
-	vector_from_points3d(point0, point1, &a);
-	vector_from_points3d(point0, point2, &b);
-	cross_product3d(&a, &b, &normal);
-
-	if (normalize3d(&normal) <= _plane_normal_robust_epsilon)
 	{
+		real_vector3d a;
+		real_vector3d b;
+
+		vector_from_points3d(point0, point1, &a);
+		vector_from_points3d(point0, point2, &b);
+		cross_product3d(&a, &b, &normal);
+		success = normalize3d(&normal) > _plane_normal_robust_epsilon;
+	}
+
+	if (!success)
+	{
+		real_vector3d a;
+		real_vector3d b;
+
 		vector_from_points3d(point1, point2, &a);
 		vector_from_points3d(point1, point0, &b);
 		cross_product3d(&a, &b, &normal);
+		success = normalize3d(&normal) > _plane_normal_robust_epsilon;
+	}
 
-		if (normalize3d(&normal) <= _plane_normal_robust_epsilon)
+	if (!success)
+	{
+		real_vector3d a;
+		real_vector3d b;
+
+		vector_from_points3d(point2, point0, &a);
+		vector_from_points3d(point2, point1, &b);
+		cross_product3d(&a, &b, &normal);
+		success = normalize3d(&normal) > _plane_normal_robust_epsilon;
+	}
+
+	if (!success)
+	{
+		real_vector3d edge01;
+		real_vector3d edge12;
+		real_vector3d edge20;
+		real_vector3d longest_edge;
+		real length01;
+		real length12;
+		real length20;
+
+		vector_from_points3d(point0, point1, &edge01);
+		vector_from_points3d(point1, point2, &edge12);
+		vector_from_points3d(point2, point0, &edge20);
+		length01 = magnitude_squared3d(&edge01);
+		length12 = magnitude_squared3d(&edge12);
+		length20 = magnitude_squared3d(&edge20);
+
+		if (length12 > length20)
 		{
-			vector_from_points3d(point2, point0, &a);
-			vector_from_points3d(point2, point1, &b);
-			cross_product3d(&a, &b, &normal);
+			longest_edge = length01 > length12 ? edge01 : edge12;
+		}
+		else
+		{
+			longest_edge = length01 > length20 ? edge01 : edge20;
+		}
 
-			if (normalize3d(&normal) <= _plane_normal_robust_epsilon)
+		if (normalize3d(&longest_edge) > _plane_normal_robust_epsilon)
+		{
+			real_vector3d average_normal;
+
+			add_vectors3d(normal0, normal1, &average_normal);
+			add_vectors3d(&average_normal, normal2, &average_normal);
+
+			if (normalize3d(&average_normal) > _plane_normal_robust_epsilon)
 			{
-				real_vector3d edge01;
-				real_vector3d edge12;
-				real_vector3d edge20;
-				real_vector3d longest_edge;
-				real length01;
-				real length12;
-				real length20;
-				bool success = false;
+				real_vector3d perpendicular;
 
-				vector_from_points3d(point0, point1, &edge01);
-				vector_from_points3d(point1, point2, &edge12);
-				vector_from_points3d(point2, point0, &edge20);
-				length01 = magnitude_squared3d(&edge01);
-				length12 = magnitude_squared3d(&edge12);
-				length20 = magnitude_squared3d(&edge20);
-
-				longest_edge = length12 > length20 ? (length01 > length12 ? edge01 : edge12) : (length01 > length20 ? edge01 : edge20);
-
-				if (normalize3d(&longest_edge) > _plane_normal_robust_epsilon)
-				{
-					real_vector3d average_normal;
-
-					add_vectors3d(normal0, normal1, &average_normal);
-					add_vectors3d(&average_normal, normal2, &average_normal);
-
-					if (normalize3d(&average_normal) > _plane_normal_robust_epsilon)
-					{
-						real_vector3d perpendicular;
-
-						cross_product3d(&longest_edge, &average_normal, &perpendicular);
-						cross_product3d(&perpendicular, &longest_edge, &normal);
-						success = normalize3d(&normal) > _plane_normal_robust_epsilon;
-					}
-
-					if (!success)
-					{
-						real_vector3d perpendicular;
-
-						cross_product3d(&longest_edge, global_up3d, &perpendicular);
-						cross_product3d(&perpendicular, global_up3d, &normal);
-						success = normalize3d(&normal) > _plane_normal_robust_epsilon;
-					}
-				}
-
-				if (!success)
-				{
-					normal = *global_up3d;
-				}
+				cross_product3d(&longest_edge, &average_normal, &perpendicular);
+				cross_product3d(&perpendicular, &longest_edge, &normal);
+				success = normalize3d(&normal) > _plane_normal_robust_epsilon;
 			}
+
+			if (!success)
+			{
+				real_vector3d perpendicular;
+
+				cross_product3d(&longest_edge, global_up3d, &perpendicular);
+				cross_product3d(&perpendicular, global_up3d, &normal);
+				success = normalize3d(&normal) > _plane_normal_robust_epsilon;
+			}
+		}
+
+		if (!success)
+		{
+			normal = *global_up3d;
 		}
 	}
 

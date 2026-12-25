@@ -51,7 +51,21 @@ structured_resource_node& operator<<(structured_resource_node& node, CString con
 	return node;
 }
 
+structured_resource_node& operator<<(structured_resource_node& node, CAtlString const& value)
+{
+	node.store_datum(_variant_t(value));
+
+	return node;
+}
+
 structured_resource_node const& operator>>(structured_resource_node const& node, CString& value)
+{
+	value = static_cast<char const*>(node.retrieve_datum().operator _bstr_t());
+
+	return node;
+}
+
+structured_resource_node const& operator>>(structured_resource_node const& node, CAtlString& value)
 {
 	value = static_cast<char const*>(node.retrieve_datum().operator _bstr_t());
 

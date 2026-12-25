@@ -4,6 +4,8 @@
 
 /* ---------- headers */
 
+#include <atlstr.h>
+
 #include <vector>
 
 /* ---------- types */
@@ -11,7 +13,7 @@
 /* A named list of tag groups: the explorer shows only the tags of these groups. The groups are sorted. */
 struct tag_filter
 {
-	CString name;
+	CAtlString name;
 	std::vector<unsigned long> group_tags;
 };
 

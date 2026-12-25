@@ -61,15 +61,15 @@ private:
 };
 
 /* counts the numbers of a range without storing them */
-class counting_iterator : public std::iterator<std::random_access_iterator_tag, long, long, long const*, long>
+class counting_iterator : public std::iterator<std::forward_iterator_tag, unsigned long, unsigned long>
 {
 public:
-	counting_iterator(long value) :
+	counting_iterator(unsigned long value) :
 		value(value)
 	{
 	}
 
-	long operator*() const
+	unsigned long operator*() const
 	{
 		return value;
 	}
@@ -86,18 +86,6 @@ public:
 		return counting_iterator(value++);
 	}
 
-	counting_iterator& operator+=(long offset)
-	{
-		value += offset;
-
-		return *this;
-	}
-
-	long operator-(counting_iterator const& other) const
-	{
-		return value - other.value;
-	}
-
 	bool operator==(counting_iterator const& other) const
 	{
 		return value == other.value;
@@ -109,7 +97,7 @@ public:
 	}
 
 private:
-	long value;
+	unsigned long value;
 };
 
 /* the order of the directories of a node, which are known by their index, and of names of directories */
@@ -120,12 +108,12 @@ struct directory_name_compare
 	{
 	}
 
-	bool operator()(long index, CString const& name) const
+	bool operator()(unsigned long index, CAtlString const& name) const
 	{
 		return static_cast<char const*>(directory->directories[index]->name) + 1 < name;
 	}
 
-	bool operator()(CString const& name, long index) const
+	bool operator()(CAtlString const& name, unsigned long index) const
 	{
 		return name < static_cast<char const*>(directory->directories[index]->name) + 1;
 	}
@@ -141,12 +129,12 @@ struct file_name_compare
 	{
 	}
 
-	bool operator()(long index, CString const& name) const
+	bool operator()(unsigned long index, CAtlString const& name) const
 	{
 		return directory->files[index].name < name;
 	}
 
-	bool operator()(CString const& name, long index) const
+	bool operator()(CAtlString const& name, unsigned long index) const
 	{
 		return name < directory->files[index].name;
 	}
@@ -178,13 +166,13 @@ public:
 
 	long get_flags(char const* name)
 	{
-		std::map<CString, long>::iterator iter = m_flags.find(name);
+		std::map<CAtlString, long>::iterator iter = m_flags.find(name);
 
 		return iter != m_flags.end() ? iter->second : 0;
 	}
 
 private:
-	std::map<CString, long> m_flags;
+	std::map<CAtlString, long> m_flags;
 };
 
 /* finds the item of a path in the tree; also the order of the names of files and directories */
@@ -199,7 +187,7 @@ public:
 
 	HTREEITEM find_item(char const* path);
 
-	bool operator()(boost::shared_ptr<node_directory> const& directory, CString const& name) const
+	bool operator()(boost::shared_ptr<node_directory> const& directory, CAtlString const& name) const
 	{
 		return csstricmp(static_cast<char const*>(bar->m_node_names[directory->name_index]) + 1, name) < 0;
 	}
@@ -210,7 +198,7 @@ public:
 	}
 
 private:
-	HTREEITEM find_item_recursive(node_directory const& directory, CString const& path);
+	HTREEITEM find_item_recursive(node_directory const& directory, CAtlString const& path);
 
 	explorer_tree_bar* bar;
 	bool exact;
@@ -355,16 +343,16 @@ void node_base::set_flags(unsigned long new_flags)
 
 HTREEITEM directory_path_matcher::find_item(char const* path)
 {
-	CString relative_path(path);
+	CAtlString relative_path(path);
 
 	return find_item_recursive(*bar->m_root_directory, relative_path);
 }
 
-HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& directory, CString const& path)
+HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& directory, CAtlString const& path)
 {
 	HTREEITEM result = NULL;
-	CString name(path);
-	CString rest;
+	CAtlString name(path);
+	CAtlString rest;
 	int separator = name.Find('\\');
 
 	if (separator != NONE)
@@ -373,7 +361,7 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 		rest = path.Mid(separator + 1);
 	}
 
-	CString const& directory_name = bar->m_node_names[directory.name_index];
+	CAtlString const& directory_name = bar->m_node_names[directory.name_index];
 
 	if (!exact || !csstricmp(name, static_cast<char const*>(directory_name) + 1))
 	{
@@ -383,7 +371,7 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 		}
 		else
 		{
-			CString next_name;
+			CAtlString next_name;
 			int next_separator = rest.Find('\\');
 
 			if (next_separator != NONE)
@@ -430,7 +418,7 @@ void directory_expanded_state::save(structured_resource_node& node)
 		item = tree->GetRootItem();
 	}
 
-	CString first_visible_item = bar->get_item_path(item);
+	CAtlString first_visible_item = bar->get_item_path(item);
 
 	node["FIRST_VISIBLE_ITEM"] << first_visible_item;
 }
@@ -449,7 +437,7 @@ void directory_expanded_state::save_recursive(boost::shared_ptr<node_directory> 
 bool directory_expanded_state::load(structured_resource_node const& node)
 {
 	bool result = load_recursive(*bar->m_root_directory, node["EXPANDED_PATH"]);
-	CString first_visible_item;
+	CAtlString first_visible_item;
 
 	node["FIRST_VISIBLE_ITEM"] >> first_visible_item;
 	tree->EnsureVisible(directory_path_matcher(bar, false).find_item(first_visible_item));
@@ -462,8 +450,8 @@ bool directory_expanded_state::load_recursive(node_directory& directory, structu
 	bool matches;
 
 	{
-		CString const& directory_name = bar->m_node_names[directory.name_index];
-		CString node_name;
+		CAtlString const& directory_name = bar->m_node_names[directory.name_index];
+		CAtlString node_name;
 
 		node["NODE_NAME"] >> node_name;
 		matches = node_name == directory_name;
@@ -477,11 +465,11 @@ bool directory_expanded_state::load_recursive(node_directory& directory, structu
 		std::deque<boost::shared_ptr<node_directory> >::iterator last = directory.directories.end();
 		structured_resource_node::const_iterator child = node.get_first_child("EXPANDED_PATH");
 		structured_resource_node::const_iterator last_child;
-		CString child_name;
+		CAtlString child_name;
 
 		while (child != last_child && iter != last)
 		{
-			CString const& directory_name = bar->m_node_names[(*iter)->name_index];
+			CAtlString const& directory_name = bar->m_node_names[(*iter)->name_index];
 
 			if (child_name.IsEmpty())
 			{
@@ -703,7 +691,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 	match_assert(THIS_FILE, 890, directory);
 
-	CString path = get_item_path(item);
+	CAtlString path = get_item_path(item);
 	array_template<s_source_control_file> controlled_files;
 	array_template<s_source_control_path> controlled_directories;
 
@@ -714,8 +702,8 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 	source_control_flags_map file_flags(controlled_files);
 	source_control_flags_map directory_flags(controlled_directories);
-	std::vector<CString> directory_names;
-	std::vector<CString> file_names;
+	std::vector<CAtlString> directory_names;
+	std::vector<CAtlString> file_names;
 	long count = 0;
 
 	{
@@ -730,7 +718,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 			{
 				++count;
 
-				CString name(finder.GetFileName());
+				CAtlString name = finder.GetFileName();
 
 				name.MakeLower();
 
@@ -789,13 +777,13 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	}
 
 	{
-		std::vector<CString> added(directory_names.size());
-		std::vector<CString>::iterator last = std::set_difference(directory_names.begin(), directory_names.end(), counting_iterator(0), counting_iterator(directory->directories.size()), added.begin(), directory_name_compare(directory));
+		std::vector<CAtlString> added(directory_names.size());
+		std::vector<CAtlString>::iterator last = std::set_difference(directory_names.begin(), directory_names.end(), counting_iterator(0), counting_iterator(directory->directories.size()), added.begin(), directory_name_compare(directory));
 		long index = 0;
 
-		for (std::vector<CString>::iterator iter = added.begin(); iter != last; ++iter)
+		for (std::vector<CAtlString>::iterator iter = added.begin(); iter != last; ++iter)
 		{
-			CString name(*iter);
+			CAtlString name = *iter;
 
 			index = *std::upper_bound(counting_iterator(index), counting_iterator(directory->directories.size()), name, directory_name_compare(directory));
 
@@ -816,14 +804,14 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	}
 
 	{
-		std::vector<CString> added(file_names.size());
-		std::vector<CString>::iterator last = std::set_difference(file_names.begin(), file_names.end(), counting_iterator(0), counting_iterator(directory->files.size()), added.begin(), file_name_compare(directory));
+		std::vector<CAtlString> added(file_names.size());
+		std::vector<CAtlString>::iterator last = std::set_difference(file_names.begin(), file_names.end(), counting_iterator(0), counting_iterator(directory->files.size()), added.begin(), file_name_compare(directory));
 		long index = 0;
 		HTREEITEM last_directory = !directory->directories.empty() ? directory->directories.back()->tree_item : TVI_FIRST;
 
-		for (std::vector<CString>::iterator iter = added.begin(); iter != last; ++iter)
+		for (std::vector<CAtlString>::iterator iter = added.begin(); iter != last; ++iter)
 		{
-			CString name(*iter);
+			CAtlString name = *iter;
 			char const* extension = strrchr(name, '.');
 
 			if (extension)
@@ -903,7 +891,7 @@ HTREEITEM explorer_tree_bar::insert_folder(HTREEITEM parent, HTREEITEM insert_af
 
 	match_assert(THIS_FILE, 1158, directory);
 
-	directory->name = CString('\\') + name;
+	directory->name = CAtlString('\\') + name;
 	directory->name_index = add_node_name(directory->name);
 
 	insert.hParent = parent;
@@ -955,7 +943,7 @@ HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_afte
 	return file->tree_item;
 }
 
-long explorer_tree_bar::add_node_name(CString name)
+long explorer_tree_bar::add_node_name(CAtlString name)
 {
 	long index;
 
@@ -968,19 +956,19 @@ long explorer_tree_bar::add_node_name(CString name)
 	else
 	{
 		index = m_node_names.size();
-		m_node_names.push_back(CString(name));
+		m_node_names.push_back(CAtlString(name));
 	}
 
 	return index;
 }
 
-CString explorer_tree_bar::get_item_path(HTREEITEM item)
+CAtlString explorer_tree_bar::get_item_path(HTREEITEM item)
 {
-	CString path;
+	CAtlString path;
 
 	while (item)
 	{
-		path = m_tree.GetItemText(item) + "\\" + path;
+		path = CAtlString(m_tree.GetItemText(item)) + "\\" + path;
 		item = m_tree.GetParentItem(item);
 	}
 
@@ -991,16 +979,16 @@ CString explorer_tree_bar::get_item_path(HTREEITEM item)
 
 HTREEITEM explorer_tree_bar::get_item_from_path(char const* path)
 {
-	CString relative_path(path);
+	CAtlString relative_path(path);
 
 	if (!PathIsRelative(path))
 	{
-		CString current_directory;
+		CAtlString current_directory;
 
 		GetCurrentDirectory(MAX_PATH, current_directory.GetBuffer(MAX_PATH + 1));
 		current_directory.ReleaseBuffer(MAX_PATH);
 
-		CString uncanonical_path;
+		CAtlString uncanonical_path;
 
 		PathRelativePathTo(uncanonical_path.GetBuffer(MAX_PATH + 1), current_directory, FILE_ATTRIBUTE_DIRECTORY, path, 0);
 		uncanonical_path.ReleaseBuffer();
@@ -1118,7 +1106,7 @@ void explorer_tree_bar::OnActivateItems(LRESULT* result)
 
 void explorer_tree_bar::open_tag(HTREEITEM item)
 {
-	CString path = get_item_path(item);
+	CAtlString path = get_item_path(item);
 	CDocument* document = AfxGetApp()->OpenDocumentFile(path);
 
 	if (document)
@@ -1142,7 +1130,7 @@ BOOL explorer_tree_bar::update_idle()
 	{
 		HTREEITEM item = (HTREEITEM)completion_key;
 		boost::shared_ptr<node_directory> directory = item_directory_map[item];
-		CString path = get_item_path(item);
+		CAtlString path = get_item_path(item);
 
 		if (directory)
 		{
@@ -1479,7 +1467,7 @@ void explorer_tree_bar::OnCancel()
 void explorer_tree_bar::save_preferences(structured_resource_node& node)
 {
 	directory_expanded_state(this, &m_tree).save(node);
-	node["ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CString(""));
+	node["ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CAtlString(""));
 
 	if (m_filters_changed)
 	{
@@ -1535,7 +1523,7 @@ void explorer_tree_bar::load_preferences(structured_resource_node const& node)
 	reset_filter_list();
 	directory_expanded_state(this, &m_tree).load(node);
 
-	CString active_filter_name;
+	CAtlString active_filter_name;
 
 	node["ACTIVE_FILTER"] >> active_filter_name;
 
@@ -1684,7 +1672,7 @@ bool explorer_tree_bar::get_item_data_object(HTREEITEM item, IDataObject** data_
 
 	if (item)
 	{
-		CString path = get_item_path(item);
+		CAtlString path = get_item_path(item);
 		char* file_part = NULL;
 
 		GetFullPathName(path, MAX_PATH, path.GetBuffer(MAX_PATH), &file_part);
@@ -1719,13 +1707,13 @@ void explorer_tree_bar::OnEditCopy()
 
 	if (item && m_selected_items.size() == 1 && item_is_tag(item))
 	{
-		CString path = get_item_path(item);
+		CAtlString path = get_item_path(item);
 		CString name;
 		tag_group const* group;
 
 		if (path_to_name_and_group(path, name, &group))
 		{
-			CString text;
+			CAtlString text;
 			tag_reference reference;
 			tag_field field;
 
@@ -1785,7 +1773,7 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 				can_checkin = can_checkin || TEST_FLAG(file->flags, _source_control_file_checked_out_bit) || !TEST_FLAG(file->flags, _source_control_file_controlled_bit);
 
 				{
-					CString path(get_item_path(item));
+					CString path = get_item_path(item);
 					CString name;
 					tag_group const* group;
 
@@ -1850,7 +1838,7 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 
 						match_assert(THIS_FILE, 2138, tag_file);
 
-						CString path(get_item_path(item));
+						CString path = get_item_path(item);
 						CString name;
 						tag_group const* group = NULL;
 
@@ -1872,7 +1860,7 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 
 						match_assert(THIS_FILE, 2158, tag_file);
 
-						CString path(get_item_path(item));
+						CString path = get_item_path(item);
 
 						source_control_show_history(path);
 					}
@@ -1887,7 +1875,7 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 
 						if (item_is_tag(item))
 						{
-							CString path(get_item_path(item));
+							CString path = get_item_path(item);
 							CString name;
 							tag_group const* group;
 
@@ -1944,7 +1932,7 @@ void explorer_tree_bar::copy_or_move_tags(bool copy)
 	for (full_iterator<std::set<HTREEITEM> > iter(items.begin(), items.end()); iter; ++iter)
 	{
 		HTREEITEM item = *iter;
-		CString path = get_item_path(item);
+		CAtlString path = get_item_path(item);
 
 		if (tag_from_item(item))
 		{
@@ -1984,7 +1972,7 @@ void explorer_tree_bar::copy_or_move_tags(bool copy)
 
 void explorer_tree_bar::perform_source_control(bool (*function)(array_template<s_source_control_path> const* paths))
 {
-	std::deque<CString> item_paths;
+	std::deque<CAtlString> item_paths;
 
 	std::transform(m_selected_items.begin(), m_selected_items.end(), std::back_inserter(item_paths), boost::bind(&explorer_tree_bar::get_item_path, this, _1));
 
@@ -2017,7 +2005,7 @@ void explorer_tree_bar::OnSourceControlCheckin()
 
 		if (item_is_tag(item))
 		{
-			CString path(get_item_path(item));
+			CString path = get_item_path(item);
 			CString name;
 			tag_group const* group;
 
@@ -2049,7 +2037,7 @@ void explorer_tree_bar::refresh_ss_status(HTREEITEM item)
 
 		match_assert(THIS_FILE, 2393, tag_file);
 
-		CString path = get_item_path(item);
+		CAtlString path = get_item_path(item);
 
 		tag_file->set_flags(source_control_get_file_flags(path));
 	}
@@ -2063,7 +2051,7 @@ void explorer_tree_bar::make_writeable(HTREEITEM item)
 
 		match_assert(THIS_FILE, 2406, tag_file);
 
-		CString path = get_item_path(item);
+		CAtlString path = get_item_path(item);
 		CString name;
 		tag_group const* group;
 

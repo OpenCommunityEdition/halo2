@@ -7,6 +7,8 @@
 #include "cseries/cseries.h"
 #include "source_control/source_control.h"
 
+#include <atlstr.h>
+
 #include <boost/shared_ptr.hpp>
 
 #include <deque>
@@ -41,7 +43,7 @@ struct node_base
 
 	void set_flags(unsigned long new_flags);
 
-	CString name;
+	CAtlString name;
 	CTreeCtrl* tree;
 	HTREEITEM tree_item;
 	long name_index;

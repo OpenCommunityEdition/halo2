@@ -69,7 +69,7 @@ protected:
 	void reset_filter_list();
 	HTREEITEM insert_folder(HTREEITEM parent, HTREEITEM insert_after, char const* name, boost::shared_ptr<node_directory> directory);
 	HTREEITEM insert_file(HTREEITEM parent, HTREEITEM insert_after, char const* name, node_file* file);
-	long add_node_name(CString name);
+	long add_node_name(CAtlString name);
 
 	BOOL item_is_tag(HTREEITEM item);
 
@@ -79,7 +79,7 @@ protected:
 	}
 
 	node_file* tag_from_item(HTREEITEM item);
-	CString get_item_path(HTREEITEM item);
+	CAtlString get_item_path(HTREEITEM item);
 	HTREEITEM get_item_from_path(char const* path);
 	bool get_item_data_object(HTREEITEM item, IDataObject** data_object);
 
@@ -135,7 +135,7 @@ protected:
 	long m_new_item_selected;
 	HTREEITEM m_last_selected_item;
 	std::set<HTREEITEM> m_selected_items;
-	std::vector<CString> m_node_names;
+	std::vector<CAtlString> m_node_names;
 	std::priority_queue<long> m_free_node_names;
 	boost::shared_ptr<node_directory> m_root_directory;
 	std::map<HTREEITEM, boost::shared_ptr<node_directory> > item_directory_map;

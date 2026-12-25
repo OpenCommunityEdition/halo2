@@ -92,6 +92,7 @@ private:
 	long shared_vertex_index(long edge0_index, long edge1_index);
 	void validate();
 	real vertex_distance(long vertex_index0, long vertex_index1);
+	void add_edge_to_intermediate_edge(long intermediate_edge_index, long edge_index);
 
 public:
 	/* for every edge of the intermediate geometry, the edges it became: more than one where the texture is cut */

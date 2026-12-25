@@ -27,6 +27,9 @@
 #include "saved_games/player_profile.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_load_parameters.h"
+#ifdef TAG_BUILD
+#include "scenario/scenario_resource_definitions.h"
+#endif
 #include "scenario/wind.h"
 #include "sound/sound_definitions.h"
 #include "structures/structure_bsp_definitions.h"
@@ -56,6 +59,7 @@ static void scenario_invalidate_internal(void);
 static void scenario_invalidate_structure_bsp_internal(void);
 static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bool unload_old_structure_bsp);
 #ifdef TAG_BUILD
+void scenario_tags_fixup(void);
 static bool scenario_structure_bsp_move_lightmap_geometry(long structure_bsp_index, long structure_lightmap_index);
 static void geometry_section_info_move(geometry_section_info *dest, geometry_section_info *src);
 static void geometry_block_info_move(geometry_block_info *dest, geometry_block_info *src);
@@ -97,6 +101,9 @@ static bool global_scenario_quick_load;
 
 void scenario_initialize(void)
 {
+#ifdef TAG_BUILD
+	scenario_resources_initialize();
+#endif
 }
 
 void scenario_dispose(void)
@@ -170,9 +177,7 @@ bool scenario_load(char const *name)
 
 	if (scenario_tags_load(name))
 	{
-#ifndef TAG_BUILD
 		scenario_tags_fixup();
-#endif
 		success = true;
 	}
 	else
@@ -983,6 +988,11 @@ static void scenario_tags_fixup(void)
 }
 
 #else
+
+/* a tag is fixed up when its file is loaded */
+void scenario_tags_fixup(void)
+{
+}
 
 /* the tags come from their own files, not from a map */
 

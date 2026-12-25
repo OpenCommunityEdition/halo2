@@ -2535,9 +2535,9 @@ void scenario_update_cluster_data(long scenario_index, long cluster_data_index)
 
 /* ---------- script files */
 
-char *hs_source_file_get_name(s_file_reference const *file, char *name)
+char *hs_source_file_get_directory(s_file_reference const *file, char *directory)
 {
-	return file_reference_get_name(file, FLAG(_name_filename_bit), name);
+	return file_reference_get_name(file, FLAG(_name_directory_bit), directory);
 }
 
 static int __cdecl alphabetize_file_references(void const *element0, void const *element1)
@@ -2545,8 +2545,8 @@ static int __cdecl alphabetize_file_references(void const *element0, void const 
 	char name0[k_maximum_filename_length];
 	char name1[k_maximum_filename_length];
 
-	hs_source_file_get_name((s_file_reference const *)element0, name0);
-	hs_source_file_get_name((s_file_reference const *)element1, name1);
+	file_reference_get_name((s_file_reference const *)element0, FLAG(_name_filename_bit), name0);
+	file_reference_get_name((s_file_reference const *)element1, FLAG(_name_filename_bit), name1);
 
 	return csstricmp(name0, name1);
 }
@@ -2569,7 +2569,7 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 			char tag_directory[k_maximum_filename_length];
 
 			file_reference_create_from_path(&file, name, false);
-			file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
+			hs_source_file_get_directory(&file, directory);
 			hs_scenario_get_script_directories(tag_get_name(scenario_index), data_directory, sizeof(data_directory), tag_directory, sizeof(tag_directory));
 
 			if (csstricmp(data_directory, directory) == 0)
@@ -2581,7 +2581,7 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 				bool duplicate = false;
 
 				file_reference_get_name(&file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
-				hs_source_file_get_name(&file, script_name);
+				file_reference_get_name(&file, FLAG(_name_filename_bit), script_name);
 
 				count = script_sources->count;
 

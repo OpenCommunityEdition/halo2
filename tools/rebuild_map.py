@@ -50,7 +50,7 @@ HEADER = REBUILT + """: {title} came without a map.
 # Evidence: code   the code is that of our source, down to everything it calls and reads
 #           ref    proven code calls or reads it under this name
 #           place  similar code at the place between two proven functions where the source has it
-#           hand   entered by a person: the tool leaves these lines alone
+#           hand   entered by a person: the tool leaves these lines alone. With library:- as object: code of a library, not ours
 #           none   not known: the name is that of the first program that has the function and its address there
 # Which object an unproven function belongs to comes from the file name in its assertions, or else from its neighbours.
 timestamp {timestamp:08x}
@@ -482,6 +482,7 @@ def assemble(arguments):
             if real(key) and program.is_start(address):
                 names[address].setdefault(key, evidence)
     objects_of_old = {}
+    foreign = {address for address, kind, evidence, home, _ in old if evidence == "hand" and home == "library:-"}  # a person says so
     for address, kind, evidence, home, name in old:
         if kind[0] == "f" and program.is_start(address):
             obj = home.rpartition(":")[2].removesuffix(".obj")
@@ -503,7 +504,7 @@ def assemble(arguments):
                 sure[address], = known
         homes_found = spread(program, sure | asserted)
         # Behind the handlers of exceptions lie the initializers of variables, a few of each object: only those with a name are sure.
-        return {a: o for a, o in homes_found.items() if not after <= a or a in sure}
+        return {a: o for a, o in homes_found.items() if (not after <= a or a in sure) and a not in foreign}
 
     # Short functions that several places could have: the one in the right object.
     homes_now, claims = objects(), collections.defaultdict(list)

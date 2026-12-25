@@ -191,15 +191,6 @@ struct animation_graph_animation_index
 	short animation_index;
 };
 
-struct animation_graph_object_overlay
-{
-	short animation_index;
-	short function_index;
-	short function_controls;
-	short pad;
-	long unused[3];
-};
-
 struct animation_graph_ik_point
 {
 	c_old_string_id marker_name;

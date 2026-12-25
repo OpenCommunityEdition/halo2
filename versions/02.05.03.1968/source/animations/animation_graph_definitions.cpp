@@ -790,8 +790,8 @@ void c_animation2_graph_definition::copy_legacy_weaponclass_ik(c_indexing_refere
 			animation_graph_ik_point const *old_ik_point = TAG_BLOCK_GET_ELEMENT(&old_weapon_class->ik_points, index, animation_graph_ik_point);
 			s_animation2_ik_point_definition *ik_point = weapon_class->get_ik_point(index);
 
-			ik_point->marker = old_ik_point->marker.m_id;
-			ik_point->attach_to_marker = old_ik_point->attach_to_marker.m_id;
+			ik_point->marker = old_ik_point->marker_name.m_id;
+			ik_point->attach_to_marker = old_ik_point->attach_to_marker_name.m_id;
 		}
 	}
 }
@@ -809,8 +809,8 @@ void c_animation2_graph_definition::copy_legacy_seat_ik(long mode_index, animati
 			animation_graph_ik_point const *old_ik_point = TAG_BLOCK_GET_ELEMENT(&old_mode->ik_points, index, animation_graph_ik_point);
 			s_animation2_ik_point_definition *ik_point = mode->get_ik_point(index);
 
-			ik_point->marker = old_ik_point->marker.m_id;
-			ik_point->attach_to_marker = old_ik_point->attach_to_marker.m_id;
+			ik_point->marker = old_ik_point->marker_name.m_id;
+			ik_point->attach_to_marker = old_ik_point->attach_to_marker_name.m_id;
 		}
 	}
 }
@@ -1094,10 +1094,10 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 					copy_legacy_aiming_screen(aim_move_impulse_index, &old_weapon_class->aiming_screen_bounds, weapon_class_reference.get_offset());
 				}
 
-				if (old_weapon_class->hand_marker.m_id != _string_id_empty_string && old_weapon_class->hand_marker.m_id != _string_id_invalid)
+				if (old_weapon_class->hand_marker_name.m_id != _string_id_empty_string && old_weapon_class->hand_marker_name.m_id != _string_id_invalid)
 				{
-					weapon_class->m_grip_marker_name = old_weapon_class->grip_marker.m_id;
-					weapon_class->m_hand_marker_name = old_weapon_class->hand_marker.m_id;
+					weapon_class->m_grip_marker_name = old_weapon_class->grip_marker_name.m_id;
+					weapon_class->m_hand_marker_name = old_weapon_class->hand_marker_name.m_id;
 				}
 
 				if (old_weapon_class->weapon_types.count == 0)

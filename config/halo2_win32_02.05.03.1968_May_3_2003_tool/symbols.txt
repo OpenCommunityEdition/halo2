@@ -10747,3 +10747,7 @@ _animation2_ik_point_struct_block_field_sets = 0x007F5268 animation_graph_defini
 _animation2_ik_point_block_fields = 0x007F52E0 animation_graph_definitions.obj size:0x20
 _animation2_rename_block_fields = 0x007F5410 animation_graph_definitions.obj size:0x30
 _indexing_list_struct_block_field_sets = 0x007F5550 animation_graph_definitions.obj size:0x38
+
+# animation_graph_definitions.obj
+_animation2_ik_point_struct_fields = 0x007F5238 animation_graph_definitions.obj size:0x30
+_indexing_list_struct_fields = 0x007F5530 animation_graph_definitions.obj size:0x20

@@ -67,4 +67,9 @@ zone_definition *zone_definition_get(long index);
 
 extern zone_area_ref ZONE_AREA_REF_NONE;
 
+#ifdef TAG_BUILD
+extern tag_block_definition areas_block;
+extern tag_block_definition zone_block;
+#endif
+
 #endif // __ZONE_H__

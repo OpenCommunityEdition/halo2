@@ -58,7 +58,7 @@ BOOL modify_filter_dialog::OnInitDialog()
 
 	long index = 0;
 
-	for (full_iterator<std::vector<tag_filter> > iter(filters); iter; ++iter)
+	for (full_iterator<std::vector<tag_filter> > iter(filters.begin(), filters.end()); iter; ++iter)
 	{
 		filter_list.InsertItem(index, (*iter).name);
 		index++;

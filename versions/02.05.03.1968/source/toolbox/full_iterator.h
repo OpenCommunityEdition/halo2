@@ -4,17 +4,16 @@
 
 /* ---------- types */
 
-/* visits all elements of a standard container: for (full_iterator<container> iter(elements); iter; ++iter) */
+/* visits all elements of a standard container: for (full_iterator<container> iter(elements.begin(), elements.end()); iter; ++iter) */
 template<typename t_container>
 struct full_iterator
 {
 	typedef typename t_container::iterator iterator;
 	typedef typename t_container::reference reference;
 
-	full_iterator(t_container &container) :
-		current(container.begin()),
-		container(container),
-		last(container.end())
+	full_iterator(iterator first, iterator last) :
+		current(first),
+		last(last)
 	{
 	}
 
@@ -41,7 +40,6 @@ struct full_iterator
 	}
 
 	iterator current;
-	t_container &container;
 	iterator last;
 };
 

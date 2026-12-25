@@ -3,7 +3,6 @@
 #include "stdafx.h"
 #include "cseries/cseries.h"
 #include "guerilla/tags_source_safe.h"
-#include "guerilla/tag_utilities.h"
 
 #include "boost/bind.hpp"
 #include "boost/weak_ptr.hpp"
@@ -258,7 +257,7 @@ boost::shared_ptr<tag_source_safe_object> tag_source_safe_object_get_from_name_a
 	CString file_name(name);
 
 	file_name += '.';
-	file_name += tag_group_get_name(group_tag);
+	file_name += tag_group_get(group_tag)->name;
 	return tag_source_safe_object_get_internal(file_name, group_tag, CString(name));
 }
 

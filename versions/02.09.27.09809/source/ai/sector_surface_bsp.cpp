@@ -64,6 +64,7 @@ static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices);
 static void local_centroid(pathfinding_data *pf_data, long link_index, long sector_index, real_point3d *centroid);
 static bool find_edge_normal(pathfinding_data *pf_data, long link_index, real_vector3d *normal);
 static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *link, real_vector3d *plane_normal, real_point3d *plane_point, real_vector3d *edge_normal, real_vector3d *direction, long vertex_index, long surface_index, long edge_index, real_point3d point, int depth, long *vertex_indices, long *surface_indices, long *edge_indices, bool reversed);
+static bool split_edge_between_vertices(sector_link *link, long end_vertex_index, real_vector3d *edge_normal, long vertex_index);
 static void create_surface_2dbsp(long surface_index);
 static void create_2dbsps(bool verbose);
 static short estimate_cost(bsp2d_node_constructor *node, long first_node_index);
@@ -426,6 +427,44 @@ static bool find_edge_normal(pathfinding_data *pf_data, long link_index, real_ve
 	return true;
 }
 
+/* A link between two vertices of the collision bsp that an edge connects lies along this edge. */
+static bool split_edge_between_vertices(sector_link *link, long end_vertex_index, real_vector3d *edge_normal, long vertex_index)
+{
+	bool found = false;
+	collision_edge *found_edge = NULL;
+	ev_iterator iterator;
+	collision_edge *edge;
+
+	ev_iterator_new(&iterator, vertex_index);
+	while ((edge = ev_iterator_next(&iterator)) != NULL)
+	{
+		if (iterator.other_vertex_index == end_vertex_index)
+		{
+			real_plane3d plane0;
+			real_plane3d plane1;
+			real_vector3d normal;
+
+			bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[0])->plane_designator, &plane0);
+			bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[1])->plane_designator, &plane1);
+			add_vectors3d(&plane0.n, &plane1.n, &normal);
+			normalize3d(&normal);
+
+			if (dot_product3d(&normal, edge_normal) > -0.2f)
+			{
+				found_edge = edge;
+				found = true;
+			}
+		}
+	}
+
+	if (found)
+	{
+		bsp2d_node_split_edge(link, found_edge, found_edge->vertex_indices[1] == vertex_index);
+	}
+
+	return found;
+}
+
 /* Splits the surfaces under a link, from a point on one of them to the end of the link. */
 static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *link, real_vector3d *plane_normal, real_point3d *plane_point, real_vector3d *edge_normal, real_vector3d *direction, long vertex_index, long surface_index, long edge_index, real_point3d point, int depth, long *vertex_indices, long *surface_indices, long *edge_indices, bool reversed)
 {
@@ -435,57 +474,36 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 
 	if (vertex_index != NONE)
 	{
-		real best_alignment;
+		real best_distance = k_real_max;
 		ev_iterator vertex_iterator;
+		real_point3d target;
 		collision_edge *edge;
 
-		/* the surface at the vertex that the link enters */
+		if (split_edge_between_vertices(link, end_vertex_index, edge_normal, vertex_index))
+		{
+			return;
+		}
+
+		/* the surface at the vertex that comes closest to where the link goes */
+		add_vectors3d((real_vector3d *)&point, direction, (real_vector3d *)&target);
 		ev_iterator_new(&vertex_iterator, vertex_index);
-		best_alignment = -0.01f;
 		while ((edge = ev_iterator_next(&vertex_iterator)) != NULL)
 		{
-			long other_edge_index;
-			collision_edge *other_edge;
+			long other_edge_index = collision_edge_get_next_edge_index(edge, vertex_iterator.surface_index);
+			collision_edge *other_edge = collision_edge_get(global_sector_bsp, other_edge_index);
 			real_vector3d vector0;
 			real_vector3d vector1;
 
-			if (vertex_iterator.other_vertex_index == end_vertex_index)
-			{
-				real_plane3d plane0;
-				real_plane3d plane1;
-				real_vector3d normal;
-				bool facing;
-
-				bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[0])->plane_designator, &plane0);
-				bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[1])->plane_designator, &plane1);
-				set_real_vector3d(&normal, plane0.n.i + plane1.n.i, plane0.n.j + plane1.n.j, plane0.n.k + plane1.n.k);
-				normalize3d(&normal);
-
-				facing = dot_product3d(&normal, edge_normal) > -0.2;
-				if (facing)
-				{
-					bsp2d_node_split_edge(link, edge, edge->vertex_indices[1] == vertex_index);
-
-					return;
-				}
-			}
-
-			other_edge_index = collision_edge_get_next_edge_index(edge, vertex_iterator.surface_index);
-			other_edge = collision_edge_get(global_sector_bsp, other_edge_index);
 			match_assert(THIS_FILE, 614, other_edge_index != NONE);
 
 			vector_from_points3d(&point, &collision_vertex_get(global_sector_bsp, vertex_iterator.other_vertex_index)->point, &vector0);
 			if (other_edge->vertex_indices[0] == vertex_index)
 			{
-				collision_vertex *vertex = collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[1]);
-
-				vector_from_points3d(&point, &vertex->point, &vector1);
+				vector_from_points3d(&point, &collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[1])->point, &vector1);
 			}
 			else if (other_edge->vertex_indices[1] == vertex_index)
 			{
-				collision_vertex *vertex = collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[0]);
-
-				vector_from_points3d(&point, &vertex->point, &vector1);
+				vector_from_points3d(&point, &collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[0])->point, &vector1);
 			}
 			else
 			{
@@ -494,29 +512,16 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 
 			if (dot_product3d(&vector0, plane_normal) >= 0.0f && dot_product3d(&vector1, plane_normal) < 0.0f)
 			{
-				real_plane3d plane;
+				real_plane3d surface_plane;
 
-				bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, vertex_iterator.surface_index)->plane_designator, &plane);
-				if (dot_product3d(&plane.n, edge_normal) > -0.2)
+				bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, vertex_iterator.surface_index)->plane_designator, &surface_plane);
+				if (dot_product3d(&surface_plane.n, edge_normal) > -0.2)
 				{
-					real_vector3d middle;
-					real alignment0;
-					real alignment1;
-					real middle_alignment;
-					real alignment;
+					real distance = fabs(plane3d_distance_to_point(&surface_plane, &target));
 
-					normalize3d(&vector0);
-					normalize3d(&vector1);
-					add_vectors3d(&vector0, &vector1, &middle);
-					normalize3d(&middle);
-
-					alignment0 = dot_product3d(&vector0, direction);
-					alignment1 = dot_product3d(&vector1, direction);
-					middle_alignment = dot_product3d(&middle, direction);
-					alignment = MAX(alignment0, MAX(alignment1, middle_alignment));
-					if (alignment > best_alignment)
+					if (distance < best_distance)
 					{
-						best_alignment = alignment;
+						best_distance = distance;
 						surface_index = vertex_iterator.surface_index;
 					}
 				}
@@ -580,7 +585,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 					real_vector3d vector;
 
 					vector_from_points3d(plane_point, &vertex->point, &vector);
-					if (fabs(dot_product3d(&vector, plane_normal)) < 0.01)
+					if (fabs(dot_product3d(&vector, plane_normal)) < 0.005)
 					{
 						real distance;
 
@@ -704,7 +709,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 			plane3d_from_point_and_normal(&end_plane, &sector_vertex_get(pf_data, link_vertex_index)->point, direction);
 			distance_to_end = plane3d_distance_to_point(&end_plane, &new_point);
 			reached_end = false;
-			if (distance_to_end > -0.01)
+			if (distance_to_end > -0.005)
 			{
 				reached_end = true;
 			}

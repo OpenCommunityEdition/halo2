@@ -171,9 +171,15 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 	{
 		render_model_compound_node const *compound_node = TAG_BLOCK_GET_ELEMENT(&section_group->compound_nodes, compound_node_index, render_model_compound_node);
 		real node_weight_sum = 0.0f;
+#ifdef TAG_BUILD
+		real_orientation compound_orientation;
+
+		csmemset(&compound_orientation, 0, sizeof(compound_orientation));
+#else
 		s_model_skinning_matrix compound_matrix;
 
 		csmemset(&compound_matrix, 0, sizeof(compound_matrix));
+#endif
 
 		for (long node_num = 0; node_num < NUMBEROF(compound_node->node_indices); node_num++)
 		{
@@ -183,7 +189,11 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 
 			if (node_index != 255)
 			{
+#ifdef TAG_BUILD
+				real_matrix4x3 const *node_matrix = &rendering_node_matrices[node_index];
+#else
 				s_model_skinning_matrix const *node_matrix = &base_node_matrices[node_index];
+#endif
 				real node_weight;
 
 				/* The last weight is what is missing to one. */
@@ -199,9 +209,20 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 				match_assert(THIS_FILE, 299, node_index>=0 && node_index<render_model->nodes.count);
 				match_assert(THIS_FILE, 300, node_weight>=0.0f && node_weight<=1.0f);
 
+#ifdef TAG_BUILD
+				real_orientation node_orientation;
+
+				matrix4x3_to_orientation(node_matrix, &node_orientation);
+				quaternions_interpolate_and_normalize(&compound_orientation.rotation, &node_orientation.rotation, node_weight_sum / node_weight, &compound_orientation.rotation);
+				compound_orientation.translation.x += node_orientation.translation.x * node_weight;
+				compound_orientation.translation.y += node_orientation.translation.y * node_weight;
+				compound_orientation.translation.z += node_orientation.translation.z * node_weight;
+				compound_orientation.scale += node_orientation.scale * node_weight;
+#else
 				offset_vector4d(&compound_matrix.x, &node_matrix->x, node_weight, &compound_matrix.x);
 				offset_vector4d(&compound_matrix.y, &node_matrix->y, node_weight, &compound_matrix.y);
 				offset_vector4d(&compound_matrix.z, &node_matrix->z, node_weight, &compound_matrix.z);
+#endif
 
 				node_weight_sum += node_weight;
 			}
@@ -215,7 +236,15 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 		match_assert(THIS_FILE, 322, fabsf(node_weight_sum - 1.0f)<_real_epsilon);
 		match_assert(THIS_FILE, 323, base_node_matrix_count<NUMBEROF(skinning->matrices));
 
+#ifdef TAG_BUILD
+		real_matrix4x3 compound_matrix;
+
+		quaternion_normalize(&compound_orientation.rotation);
+		matrix4x3_from_orientation(&compound_matrix, &compound_orientation);
+		model_skinning_matrix_from_real_matrix4x3(&base_node_matrices[base_node_matrix_count++], &compound_matrix);
+#else
 		base_node_matrices[base_node_matrix_count++] = compound_matrix;
+#endif
 	}
 
 	if (TEST_BIT(render_model->flags, _render_model_force_node_maps_bit))

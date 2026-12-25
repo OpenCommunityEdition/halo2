@@ -3883,7 +3883,24 @@ _texture_cache_print_blocks = 0x00B28BED xbox_texture_cache.obj size:0x1
 _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 ?structure_clusters_in_sphere_recursive@@YAFFPBTreal_point3d@@MFPAF@Z = 0x00135E50 structures.obj
 
-?vertex_shader_table@@3PAUvertex_shader_desc@@A = 0x007FFF18 rasterizer_xbox_vertex_shaders.obj size:0xD5C
+# 0xD5C bytes long, but only the first 14 entries are referred to; the rest would take numbers in data for pointers
+?vertex_shader_table@@3PAUvertex_shader_desc@@A = 0x007FFF18 rasterizer_xbox_vertex_shaders.obj size:0x118
+constant 0x7FFFFF animation_graph_definitions.obj
+constant 0x7FFFFF draw_string.obj
+constant 0x7FFFFF render_lod.obj
+constant 0x7FFFFF sound_dsound_xbox.obj
+constant 0x7FFFFF tif_lzw.obj
+constant 0x800000 animation_graph_definitions.obj
+constant 0x800000 collision_debug.obj
+constant 0x800000 collisions.obj
+constant 0x800000 damage.obj
+constant 0x800000 draw_string.obj
+constant 0x800000 input_xbox.obj
+constant 0x800000 objects.obj
+constant 0x800000 render_lod.obj
+constant 0x800000 unit_scripting_commands.obj
+constant 0x800000 units.obj
+constant 0x800000 weapons.obj
 
 # rasterizer_xbox_water.obj
 _water_needs_update_flag = 0x00C8F868 rasterizer_xbox_water.obj size:0x1

@@ -140,11 +140,12 @@ CStrip **FindBestCachedStrip(CStripList *strips, const CVertCache &cache);
 
 int CStripper::GetNeighborCount(int triangle_index)
 {
-	int first_neighbor = triangle_index*6;
-	int neighbor_count = m_neighbors[first_neighbor+0] != NO_NEIGHBOR && !m_used[m_neighbors[first_neighbor+0]] ? 1 : 0;
+	int neighbor_count = 0;
 
-	neighbor_count += m_neighbors[first_neighbor+1] != NO_NEIGHBOR && !m_used[m_neighbors[first_neighbor+1]] ? 1 : 0;
-	neighbor_count += m_neighbors[first_neighbor+2] != NO_NEIGHBOR && !m_used[m_neighbors[first_neighbor+2]] ? 1 : 0;
+	for (int edge_index = 0; edge_index < 3; edge_index++)
+	{
+		neighbor_count += IsAvailable(GetNeighbor(triangle_index, edge_index));
+	}
 
 	return neighbor_count;
 }
@@ -180,7 +181,7 @@ int CStripper::CreateStrip(int triangle_index, int edge_index, int maximum_lengt
 
 	clockwise = !clockwise;
 
-	int edge = SWAP_EDGE(edge_index, !clockwise);
+	int edge = NEXT_EDGE(edge_index, clockwise);
 	int next_triangle = m_neighbors[triangle_index*6+edge];
 	int next_edge = m_neighbors[triangle_index*6+edge+3];
 	int length = 3;
@@ -251,9 +252,8 @@ int CStripper::CreateStrip(int triangle_index, int edge_index, int maximum_lengt
 
 		strip_triangles[length] = triangle_index;
 		strip_vertices[length] = (edge_index+2)%3;
-		length++;
-
 		m_used[triangle_index] = TRUE;
+		length++;
 	}
 
 	// this was only a trial: BuildStrips() marks the triangles of the best strip
@@ -271,15 +271,15 @@ void CStripper::BuildStrips(CStripList *strips, int maximum_length, BOOL look_ah
 {
 	int strip_triangles[MAXIMUM_STRIP_LENGTH+1];
 	int strip_vertices[MAXIMUM_STRIP_LENGTH+1];
-	BOOL clockwise = TRUE;
 
 	csmemset(m_used, 0, m_triangle_count*sizeof(m_used[0]));
 
+	BOOL clockwise = TRUE;
+
 	while (TRUE)
 	{
-		int best_triangle;
 		int best_edge;
-		int swap_count;
+		int best_triangle;
 		float best_swap_ratio = 2.f;
 		int best_neighbor_count = INT_MAX;
 
@@ -299,6 +299,7 @@ void CStripper::BuildStrips(CStripList *strips, int maximum_length, BOOL look_ah
 				{
 					for (int edge_index = 0; edge_index<3; edge_index++)
 					{
+						int swap_count;
 						int length = CreateStrip(triangle_index, edge_index, maximum_length, &swap_count, look_ahead, clockwise, strip_triangles, strip_vertices);
 						float swap_ratio = (length == 3) ? 1.f : (float)swap_count/(float)length;
 
@@ -319,6 +320,7 @@ void CStripper::BuildStrips(CStripList *strips, int maximum_length, BOOL look_ah
 			break;
 		}
 
+		int swap_count;
 		int length = CreateStrip(best_triangle, best_edge, maximum_length, &swap_count, look_ahead, clockwise, strip_triangles, strip_vertices);
 		int index;
 
@@ -548,8 +550,7 @@ CStrip **FindBestCachedStrip(CStripList *strips, const CVertCache &cache)
 int CStripper::CreateLongStrip(CStripList *strips, WORD **strip_indices, stripify_allocate_proc allocate)
 {
 	// two indices to connect each strip with the next one, and one to correct the winding
-	DWORD index_count = 0;
-	DWORD maximum_index_count = strips->m_strip_count*3+2;
+	int maximum_index_count = strips->m_strip_count*3+2;
 	DWORD index;
 
 	for (DWORD strip_index = 0; strip_index<strips->m_strip_count; strip_index++)
@@ -558,6 +559,7 @@ int CStripper::CreateLongStrip(CStripList *strips, WORD **strip_indices, stripif
 	}
 
 	WORD *indices = (WORD *)allocate(maximum_index_count*sizeof(WORD));
+	int index_count = 0;
 	CVertCache cache;
 	CStrip **strip_reference = strips->GetHead();
 	CStrip *strip = *strip_reference;

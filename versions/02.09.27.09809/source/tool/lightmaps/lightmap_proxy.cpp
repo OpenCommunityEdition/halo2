@@ -1457,3 +1457,100 @@ void c_world_proxy::finish_rasterization()
 		}
 	}
 }
+
+void c_world_proxy::prepare_rasterization()
+{
+	long scenery_object_count;
+	long instance_count;
+	char description[100];
+
+	m_structure_proxy->m_incident_lights.resize(m_structure_proxy->get_intermediate_geometry()->m_intermediate_vertices.size(), s_vertex_incident_light());
+
+	scenery_object_count = m_scenery_objects.size();
+	for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
+	{
+		c_scenery_object_proxy *scenery_object;
+
+		sprintf(description, "object %d of %d", scenery_object_index, scenery_object_count);
+		scenery_object = m_scenery_objects[scenery_object_index];
+		if (scenery_object)
+		{
+			scenery_object->m_incident_lights.resize(scenery_object->m_intermediate_geometry->m_intermediate_vertices.size(), s_vertex_incident_light());
+		}
+	}
+
+	instance_count = m_instanced_geometries.size();
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
+	{
+		c_instanced_geometry_proxy *instance;
+
+		sprintf(description, "poop %d of %d", instance_index, instance_count);
+		instance = m_instanced_geometries[instance_index];
+		if (instance && instance->m_lightmap)
+		{
+			s_instanced_geometry_definition const *definition = m_instanced_geometry_definitions[instance->m_definition_index];
+
+			instance->m_incident_lights.resize(definition->m_parameterized_geometry->m_intermediate_geometry->m_intermediate_vertices.size(), s_vertex_incident_light());
+			if (instance->m_per_vertex)
+			{
+				instance->m_vertex_radiances.resize(definition->m_parameterized_geometry->m_intermediate_geometry->m_intermediate_vertices.size(), s_vertex_radiance());
+			}
+		}
+	}
+}
+
+c_photon_map *c_section_proxy::get_photon_map(long photon_map_index)
+{
+	while ((unsigned long)photon_map_index >= m_photon_maps.size())
+	{
+		m_photon_maps.push_back(NULL);
+	}
+	if (!m_photon_maps[photon_map_index])
+	{
+		m_photon_maps[photon_map_index] = match_new(THIS_FILE, 3691, c_photon_map)(k_expected_photon_count);
+	}
+
+	return m_photon_maps[photon_map_index];
+}
+
+c_photon_map *c_structure_proxy::get_photon_map(long photon_map_index)
+{
+	while ((unsigned long)photon_map_index >= m_photon_maps.size())
+	{
+		m_photon_maps.push_back(NULL);
+	}
+	if (!m_photon_maps[photon_map_index])
+	{
+		m_photon_maps[photon_map_index] = match_new(THIS_FILE, 4065, c_photon_map)(k_expected_photon_count);
+	}
+
+	return m_photon_maps[photon_map_index];
+}
+
+c_photon_map *c_instanced_geometry_proxy::get_photon_map(long photon_map_index)
+{
+	while ((unsigned long)photon_map_index >= m_photon_maps.size())
+	{
+		m_photon_maps.push_back(NULL);
+	}
+	if (!m_photon_maps[photon_map_index])
+	{
+		m_photon_maps[photon_map_index] = match_new(THIS_FILE, 4164, c_photon_map)(k_expected_photon_count);
+	}
+
+	return m_photon_maps[photon_map_index];
+}
+
+c_photon_map *c_scenery_object_proxy::get_photon_map(long photon_map_index)
+{
+	while ((unsigned long)photon_map_index >= m_photon_maps.size())
+	{
+		m_photon_maps.push_back(NULL);
+	}
+	if (!m_photon_maps[photon_map_index])
+	{
+		m_photon_maps[photon_map_index] = match_new(THIS_FILE, 4468, c_photon_map)(k_expected_photon_count);
+	}
+
+	return m_photon_maps[photon_map_index];
+}

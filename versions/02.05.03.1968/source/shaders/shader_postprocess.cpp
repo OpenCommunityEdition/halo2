@@ -122,19 +122,12 @@ bool shader_postprocess_build(tag_block const *shader_parameters, s_shader_templ
 	long lighting_model;
 	long *lighting_model_index;
 
-	if (shader_parameters && shader_template && lighting_models && lighting_model_indices)
-	{
-		success = true;
-		tag_block_resize(lighting_models, 0);
-		tag_block_resize(lighting_model_indices, k_shader_global_lighting_model_count);
-	}
-	else
-	{
-		success = false;
-	}
-
+	success = shader_parameters && shader_template && lighting_models && lighting_model_indices;
 	if (success)
 	{
+		tag_block_resize(lighting_models, 0);
+		tag_block_resize(lighting_model_indices, k_shader_global_lighting_model_count);
+
 		for (template_index = 0; success && template_index < shader_template->global_lighting_models.count; template_index++)
 		{
 			s_shader_template_global_lighting_model_reference const *src_lighting_model = TAG_BLOCK_GET_ELEMENT(&shader_template->global_lighting_models, template_index, s_shader_template_global_lighting_model_reference);

@@ -77,8 +77,8 @@ struct s_user_interface_globals
 class c_test_list : public c_list_widget
 {
 public:
-	c_test_list() :
-		c_list_widget(NONE)
+	c_test_list(short controller_mask) :
+		c_list_widget(controller_mask)
 	{
 	}
 
@@ -936,7 +936,11 @@ c_screen_test::c_screen_test() :
 	m_button28(28),
 	m_button29(29),
 	m_button30(30),
-	m_button31(31)
+	m_button31(31),
+	m_list0(NONE),
+	m_list1(NONE),
+	m_list2(NONE),
+	m_list3(NONE)
 {
 	m_id = (e_screen_id)0;
 }

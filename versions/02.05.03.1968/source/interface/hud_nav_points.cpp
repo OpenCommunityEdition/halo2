@@ -444,13 +444,17 @@ void custom_render_nav_point(long user_index, real_point3d const *position_point
 	{
 		hud_waypoint_arrow *arrow = TAG_BLOCK_GET_ELEMENT(&hud_globals->waypoint.arrows, nav_index, hud_waypoint_arrow);
 		real_point3d position = *position_pointer;
-		real_point3d cam_pos;
 		real_point2d screen_position;
 		real distance;
 		real scale;
 
-		unit_get_camera_position(USER_GET_UNIT_INDEX(user_index), &cam_pos);
-		distance = distance3d(&cam_pos, position_pointer);
+		{
+			real_point3d cam_pos;
+
+			unit_get_camera_position(USER_GET_UNIT_INDEX(user_index), &cam_pos);
+			distance = distance3d(&cam_pos, position_pointer);
+		}
+
 		if (distance > 15.0f)
 		{
 			scale = 0.5f;

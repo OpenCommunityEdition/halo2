@@ -253,10 +253,10 @@ void user_interface_controller_verify_xbox_live_account_passcode(char controller
 		SET_FLAG(controller->flags, _user_interface_controller_live_account_passcode_verified_bit, true);
 	}
 	else
-#endif
 	{
 		SET_FLAG(controller->flags, _user_interface_controller_live_account_passcode_verified_bit, false);
 	}
+#endif
 }
 
 bool user_interface_controller_xbox_live_account_passcode_verified(char controller_index)
@@ -503,6 +503,7 @@ void user_interface_controller_clear_all_multiplayer_joins(void)
 
 static void event_manager_update(unsigned long now)
 {
+#ifdef _XBOX
 	for (char controller_index = 0; controller_index < k_number_of_controllers; controller_index++)
 	{
 		if (input_has_gamepad(controller_index))
@@ -607,6 +608,54 @@ static void event_manager_update(unsigned long now)
 			}
 		}
 	}
+#else
+	/* the keyboard stands in for a gamepad */
+	if (g_simulated_controller_index >= 0 && g_simulated_controller_index < k_number_of_controllers)
+	{
+		char controller_index = (char)g_simulated_controller_index;
+		point2d vector;
+
+		vector.x = (input_key_ticks_down(_key_right_arrow) > 0) - (input_key_ticks_down(_key_left_arrow) > 0);
+		vector.y = -(input_key_ticks_down(_key_down_arrow) > 0) + (input_key_ticks_down(_key_up_arrow) > 0);
+
+		if (vector.x != 0 || vector.y != 0)
+		{
+			vector.x *= SHORT_MAX;
+			vector.y *= SHORT_MAX;
+			event_manager_tab(controller_index, &vector, now, _controller_component_stick_left_thumb);
+		}
+
+		if (input_key_ticks_down(_key_a) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_a);
+		}
+
+		if (input_key_ticks_down(_key_b) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_b);
+		}
+
+		if (input_key_ticks_down(_key_x) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_x);
+		}
+
+		if (input_key_ticks_down(_key_y) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_y);
+		}
+
+		if (input_key_ticks_down(_key_return) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_start);
+		}
+
+		if (input_key_ticks_down(_key_f6) == 1)
+		{
+			event_manager_button_pressed(controller_index, _controller_component_button_back);
+		}
+	}
+#endif
 }
 
 static void event_manager_tab(char controller_index, point2d const *vector, unsigned long now, e_controller_component component)

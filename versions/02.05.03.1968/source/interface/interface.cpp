@@ -185,9 +185,12 @@ static void interface_splitscreen_render(void)
 
 	if (render_globals.player_window_count > 1)
 	{
-		rectangle2d bar = { 239, 0, 241, 640 };
+		{
+			rectangle2d bar = { 239, 0, 241, 640 };
 
-		draw_quad(&bar, 0xFF000000);
+			draw_quad(&bar, 0xFF000000);
+		}
+
 		if (render_globals.player_window_count > 2)
 		{
 			if (render_globals.player_window_count == 3)

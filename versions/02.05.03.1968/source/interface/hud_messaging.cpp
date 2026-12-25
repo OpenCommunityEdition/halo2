@@ -480,10 +480,10 @@ void hud_render_timer(long user_index)
 
 	if (time_code_time != NONE)
 	{
-		short tab_stops[] = { 640 };
+		short tab_stop = 640;
 		long elapsed_time;
 
-		draw_string_set_tab_stops(tab_stops, NUMBEROF(tab_stops));
+		draw_string_set_tab_stops(&tab_stop, 1);
 		elapsed_time = (time_code_stop_time != NONE ? time_code_stop_time : game_time_get()) - time_code_time;
 		sprintf(temporary, "%d", elapsed_time);
 		OLD_render_debug_string(temporary);

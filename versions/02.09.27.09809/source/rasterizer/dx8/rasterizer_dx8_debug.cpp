@@ -133,12 +133,12 @@ void rasterizer_debug_line(real_point3d const *p0, real_point3d const *p1, real_
 		match_assert(THIS_FILE, 131, rasterizer_dx8_globals.type==_rasterizer_debug_line);
 		if (rasterizer_dx8_globals.cached_element_count < MAXIMUM_CACHED_DEBUG_VERTEX_BUFFER_SIZE)
 		{
-			debug_vertex *vertices= &rasterizer_dx8_globals.vertices[first_vertex_index];
+			debug_vertex *vertices= rasterizer_dx8_globals.vertices;
 
-			vertices[0].point= *p0;
-			vertices[1].point= *p1;
-			vertices[0].color= color0 ? real_argb_color_to_pixel32(color0) : 0xFFFFFFFF;
-			vertices[1].color= color1 ? real_argb_color_to_pixel32(color1) : vertices[0].color;
+			vertices[first_vertex_index + 0].point= *p0;
+			vertices[first_vertex_index + 1].point= *p1;
+			vertices[first_vertex_index + 0].color= color0 ? real_argb_color_to_pixel32(color0) : 0xFFFFFFFF;
+			vertices[first_vertex_index + 1].color= color1 ? real_argb_color_to_pixel32(color1) : vertices[first_vertex_index + 0].color;
 			rasterizer_dx8_globals.cached_element_count++;
 		}
 	}
@@ -146,13 +146,13 @@ void rasterizer_debug_line(real_point3d const *p0, real_point3d const *p1, real_
 	{
 		short const vertex_size= sizeof(debug_vertex);
 		debug_vertex *aliased_locked_vertices= NULL;
+		debug_vertex *vertices;
 
 		match_assert(THIS_FILE, 149, local_d3d_vertex_buffer);
 		RASTERIZER_DX8_CALL(IDirect3DVertexBuffer8_Lock(local_d3d_vertex_buffer, vertex_size*0, vertex_size*k_vertices_per_line_count, (unsigned char**)&aliased_locked_vertices, D3DLOCK_DISCARD));
-		if (success && aliased_locked_vertices)
+		vertices= aliased_locked_vertices;
+		if (success && vertices)
 		{
-			debug_vertex *vertices= aliased_locked_vertices;
-
 			match_assert(THIS_FILE, 165, p0 && p1);
 			vertices[0].point= *p0;
 			vertices[1].point= *p1;
@@ -180,14 +180,14 @@ void rasterizer_debug_triangle(real_point3d const *p0, real_point3d const *p1, r
 		match_assert(THIS_FILE, 204, p0 && p1 && p2);
 		if (rasterizer_dx8_globals.cached_element_count < MAXIMUM_CACHED_DEBUG_VERTEX_BUFFER_SIZE)
 		{
-			debug_vertex *vertices= &rasterizer_dx8_globals.vertices[first_vertex_index];
+			debug_vertex *vertices= rasterizer_dx8_globals.vertices;
 
-			vertices[0].point= *p0;
-			vertices[1].point= *p1;
-			vertices[2].point= *p2;
-			vertices[0].color= color0 ? real_argb_color_to_pixel32(color0) : 0xFFFFFFFF;
-			vertices[1].color= color1 ? real_argb_color_to_pixel32(color1) : vertices[0].color;
-			vertices[2].color= color2 ? real_argb_color_to_pixel32(color2) : vertices[1].color;
+			vertices[first_vertex_index + 0].point= *p0;
+			vertices[first_vertex_index + 1].point= *p1;
+			vertices[first_vertex_index + 2].point= *p2;
+			vertices[first_vertex_index + 0].color= color0 ? real_argb_color_to_pixel32(color0) : 0xFFFFFFFF;
+			vertices[first_vertex_index + 1].color= color1 ? real_argb_color_to_pixel32(color1) : vertices[first_vertex_index + 0].color;
+			vertices[first_vertex_index + 2].color= color2 ? real_argb_color_to_pixel32(color2) : vertices[first_vertex_index + 1].color;
 			rasterizer_dx8_globals.cached_element_count++;
 		}
 	}
@@ -195,13 +195,13 @@ void rasterizer_debug_triangle(real_point3d const *p0, real_point3d const *p1, r
 	{
 		short const vertex_size= sizeof(debug_vertex);
 		debug_vertex *aliased_locked_vertices= NULL;
+		debug_vertex *vertices;
 
 		match_assert(THIS_FILE, 224, local_d3d_vertex_buffer);
 		RASTERIZER_DX8_CALL(IDirect3DVertexBuffer8_Lock(local_d3d_vertex_buffer, vertex_size*0, vertex_size*k_vertices_per_triangle_count, (unsigned char**)&aliased_locked_vertices, D3DLOCK_DISCARD));
-		if (success && aliased_locked_vertices)
+		vertices= aliased_locked_vertices;
+		if (success && vertices)
 		{
-			debug_vertex *vertices= aliased_locked_vertices;
-
 			match_assert(THIS_FILE, 236, p0 && p1 && p2);
 			vertices[0].point= *p0;
 			vertices[1].point= *p1;
@@ -223,7 +223,7 @@ void rasterizer_debug_cached_type_begin(long type)
 
 	if (type==_rasterizer_debug_line || type==_rasterizer_debug_triangle)
 	{
-		long size= type==_rasterizer_debug_line ? k_vertices_per_line_count * sizeof(debug_vertex) : k_vertices_per_triangle_count * sizeof(debug_vertex);
+		long size;
 
 		match_assert(THIS_FILE, 268, !rasterizer_dx8_globals.caching_geometry);
 		rasterizer_dx8_globals.caching_geometry= true;
@@ -232,6 +232,17 @@ void rasterizer_debug_cached_type_begin(long type)
 		rasterizer_dx8_globals.cached_element_count= 0;
 		match_assert(THIS_FILE, 274, global_d3d_device);
 		match_assert(THIS_FILE, 275, rasterizer_dx8_globals.cached_d3d_vertex_buffer);
+		switch (type)
+		{
+		case _rasterizer_debug_line:
+			size= k_vertices_per_line_count * sizeof(debug_vertex);
+			break;
+		case _rasterizer_debug_triangle:
+			size= k_vertices_per_triangle_count * sizeof(debug_vertex);
+			break;
+		default:
+			match_unreachable(THIS_FILE, 286);
+		}
 		RASTERIZER_DX8_CALL(IDirect3DVertexBuffer8_Lock(rasterizer_dx8_globals.cached_d3d_vertex_buffer, 0, size*MAXIMUM_CACHED_DEBUG_VERTEX_BUFFER_SIZE, (unsigned char**)&rasterizer_dx8_globals.vertices, D3DLOCK_DISCARD));
 	}
 }
@@ -292,10 +303,6 @@ void rasterizer_debug_dispose(void)
 
 void rasterizer_debug_begin_screenspace(void)
 {
-	real vsh_constants__screenproj[4*VSH_CONSTANTS__SCREENPROJ_COUNT]= { 0.0f };
-	real pixel_width;
-	real pixel_height;
-
 	match_assert(THIS_FILE, 372, global_d3d_device);
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_CULLMODE, D3DCULL_NONE);
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, false);
@@ -304,19 +311,20 @@ void rasterizer_debug_begin_screenspace(void)
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZBIAS, 0);
 	rasterizer_set_vertex_shader(_vertex_shader_screen);
 
-	pixel_width= 1.0f/(global_window_parameters.camera.viewport_bounds.x1 - global_window_parameters.camera.viewport_bounds.x0);
-	pixel_height= 1.0f/(global_window_parameters.camera.viewport_bounds.y1 - global_window_parameters.camera.viewport_bounds.y0);
-	vsh_constants__screenproj[0]= 2.0f*pixel_width;
-	vsh_constants__screenproj[3]= -1.0f - pixel_width;
-	vsh_constants__screenproj[5]= -2.0f*pixel_height;
-	vsh_constants__screenproj[7]= 1.0f + pixel_height;
-	vsh_constants__screenproj[11]= 0.5f;
-	vsh_constants__screenproj[15]= 1.0f;
-	vsh_constants__screenproj[16]= 1.0f;
-	vsh_constants__screenproj[17]= 1.0f;
-	vsh_constants__screenproj[18]= 0.0f;
-	vsh_constants__screenproj[19]= 1.0f;
-	IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__SCREENPROJ_OFFSET, vsh_constants__screenproj, VSH_CONSTANTS__SCREENPROJ_COUNT);
+	{
+		short viewport_width= global_window_parameters.camera.viewport_bounds.x1 - global_window_parameters.camera.viewport_bounds.x0;
+		short viewport_height= global_window_parameters.camera.viewport_bounds.y1 - global_window_parameters.camera.viewport_bounds.y0;
+		real vsh_constants__screenproj[VSH_CONSTANTS__SCREENPROJ_COUNT][4]=
+		{
+			{ 2.0f/viewport_width, 0.0f, 0.0f, -1.0f - 1.0f/viewport_width },
+			{ 0.0f, -2.0f/viewport_height, 0.0f, 1.0f + 1.0f/viewport_height },
+			{ 0.0f, 0.0f, 0.0f, 0.5f },
+			{ 0.0f, 0.0f, 0.0f, 1.0f },
+			{ 1.0f, 1.0f, 0.0f, 1.0f }
+		};
+
+		IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__SCREENPROJ_OFFSET, vsh_constants__screenproj, VSH_CONSTANTS__SCREENPROJ_COUNT);
+	}
 
 	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
 	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
@@ -333,7 +341,7 @@ void rasterizer_debug_line_screenspace(point2d const *point0, point2d const *poi
 void rasterizer_debug_quad_screenspace(point2d const *points, real_argb_color const *colors, long color_count)
 {
 	debug_screenspace_vertex vertices[4];
-	long index;
+	short index;
 
 	match_assert(THIS_FILE, 438, points && colors && (color_count==1 || color_count==4));
 	match_assert(THIS_FILE, 439, global_d3d_device);

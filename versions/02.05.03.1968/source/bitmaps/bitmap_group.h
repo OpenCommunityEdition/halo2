@@ -144,6 +144,7 @@ struct bitmap_group
 /* ---------- forward declarations */
 
 struct bitmap_data;
+struct tag_reference_definition;
 
 /* ---------- prototypes */
 

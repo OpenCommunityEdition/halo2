@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "cseries/cseries.h"
 #include "guerilla/resource.h"
 #include "tag_files/tag_groups.h"
 
@@ -96,8 +97,8 @@ CString get_root_directory();
 int path_to_name_and_group(char const* path, CString& name, tag_group const** group);
 CString path_from_name_and_group(char const* name, tag_group const* group);
 void path_set_relative_path(char const* path);
-bool tag_get_new_name(tag group_tag, char const* name, CString& new_name, CString& new_path);
-void find_and_open_referrent_tags(tag group_tag, char const* name);
+bool tag_get_new_name(unsigned long group_tag, char const* name, CString& new_name, CString& new_path);
+void find_and_open_referrent_tags(unsigned long group_tag, char const* name);
 void copy_text_to_clipboard(CString text);
 CString get_text_from_clipboard();
 CString extract_file_name(IDataObject* data_object, long index);

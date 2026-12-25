@@ -41,6 +41,9 @@
 enum
 {
 	NETWORK_GAME_CLIENT_SEARCHING_TIMEOUT_MILLISECONDS = 5000,
+#ifndef _XBOX
+	NETWORK_GAME_CLIENT_GAME_UI_TIMEOUT_MILLISECONDS = 60000,
+#endif
 	NETWORK_GAME_CLIENT_GAME_TIMEOUT_MILLISECONDS = 15000,
 	NETWORK_GAME_CLIENT_GAME_ACKNOWLEDGEMENT_TIMEOUT_MILLISECONDS = 25000,
 	NETWORK_GAME_CLIENT_GAME_START_TIMEOUT_MILLISECONDS = 60000,
@@ -1491,12 +1494,14 @@ static void network_game_client_update_precache_status(network_game_client *clie
 		if (client->game.map_name[0])
 		{
 			bool precaching = false;
+#ifdef _XBOX
 			short status = cache_files_get_file_status(client->game.map_name);
 
 			if (status != _cache_file_failed_to_load && status != _cache_file_loaded)
 			{
 				precaching = true;
 			}
+#endif
 
 			if (!precaching)
 			{
@@ -1952,6 +1957,21 @@ static bool network_game_client_channel_idle(network_game_client *client, long t
 			break;
 
 		case _network_game_client_timeout_game:
+#ifndef _XBOX
+			if (milliseconds_since_receive >= NETWORK_GAME_CLIENT_GAME_UI_TIMEOUT_MILLISECONDS)
+			{
+				has_timed_out = true;
+				error(
+					_error_silent,
+					"client channel 'game-ui' timeout: last receive at %d, time since %d > %d",
+					channel->last_receive_activity(),
+					milliseconds_since_receive,
+					NETWORK_GAME_CLIENT_GAME_UI_TIMEOUT_MILLISECONDS);
+			}
+
+			break;
+
+#endif
 		case _network_game_client_timeout_ingame:
 			if (milliseconds_since_receive >= NETWORK_GAME_CLIENT_GAME_TIMEOUT_MILLISECONDS)
 			{

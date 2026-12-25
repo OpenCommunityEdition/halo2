@@ -18,7 +18,7 @@ class c_remote_command_field_dialog : public CDialog
 public:
 	virtual bool create(tag_remote_command_view* view, c_hs_remote_command_field* field) = 0;
 	virtual bool size_recursive(tag_remote_command_view* view, CPoint* position);
-	virtual bool update(bool active, bool* changed);
+	virtual void update(bool active, bool* changed);
 	virtual void on_change();
 
 	virtual BOOL OnInitDialog();

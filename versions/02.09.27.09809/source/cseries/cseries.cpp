@@ -207,6 +207,8 @@ void display_assert(char const *information, char const *file, long line, bool f
 #endif
 
 #ifdef DEBUG
+#undef memmove
+
 void *csmemcpy(void *destination, void const *source, unsigned int size)
 {
 	match_assert(THIS_FILE, 301, size==0 || (destination && source));

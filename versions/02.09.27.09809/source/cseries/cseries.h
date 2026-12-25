@@ -61,6 +61,7 @@ typedef float real;
 #define stricmp csstricmp
 #ifdef DEBUG
 #define memcmp csmemcmp
+#define memmove csmemmove
 #define strcmp strcmp_debug
 #define strlen strlen_debug
 #define strncmp strncmp_debug

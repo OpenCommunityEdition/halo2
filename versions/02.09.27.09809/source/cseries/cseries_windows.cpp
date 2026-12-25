@@ -8,7 +8,11 @@
 #include "memory/static_arrays.h"
 
 #include "cseries/system_headers.h"
+#ifdef _XBOX
 #include <xbdm.h>
+#else
+#include <objbase.h>
+#endif
 #include <time.h>
 
 /* ---------- macros */
@@ -40,6 +44,57 @@ static bool g_set_never_a_debugger_present;
 
 /* ---------- public code */
 
+#ifndef _XBOX
+
+/* A library in the directory "bin" next to the program is preferred. */
+void *get_library_procedure(char const *library_name, char const *procedure_name)
+{
+	void *procedure = NULL;
+	HMODULE library = NULL;
+	char path[MAX_PATH];
+
+	if (GetModuleFileName(NULL, path, sizeof(path)))
+	{
+		char *separator = strrchr(path, '\\');
+
+		if (separator != NULL)
+		{
+			separator[1] = '\0';
+			csstrnzcat(path, "bin\\", sizeof(path));
+			csstrnzcat(path, library_name, sizeof(path));
+			library = LoadLibrary(path);
+		}
+	}
+
+	if (library == NULL)
+	{
+		library = LoadLibrary(library_name);
+	}
+
+	if (library != NULL)
+	{
+		procedure = GetProcAddress(library, procedure_name);
+	}
+
+	return procedure;
+}
+
+bool debugging_dialogs_enabled(void)
+{
+	char value[2] = { 0 };
+
+	return GetEnvironmentVariable("DONT_TREAD_ON_ME_WITH_DEBUGGING_DIALOGS", value, sizeof(value)) == 0;
+}
+
+bool tool_upload_spawning_enabled(void)
+{
+	char value[2] = { 0 };
+
+	return GetEnvironmentVariable("DONT_SPAWN_TOOL_FOR_UPLOADS", value, sizeof(value)) == 0;
+}
+
+#endif
+
 #ifdef DEBUG
 void display_debug_string(char const *string)
 {
@@ -55,17 +110,66 @@ void display_debug_string(char const *string)
 
 void handle_fatal_error(unsigned long exception_code, char const *exception_string)
 {
+#ifndef _XBOX
+	char message[512];
+
+	csnzprintf(message, sizeof(message), "%s\nWould you like a programmer to debug this?\n(You can also view more extensive error messages in debug.txt)",
+		exception_string ? exception_string : "<unknown error>");
+
+	if (debugging_dialogs_enabled())
+	{
+		char const *title = "FATAL EXECUTION ERROR";
+
+		if (exception_code == NONE)
+		{
+			title = "ASSERTION FAILED";
+		}
+
+		if (MessageBox(NULL, message, title, MB_YESNO | MB_TASKMODAL) == IDYES)
+		{
+			char command[520] = "";
+
+			if (command[0] == '\0')
+			{
+				GetCurrentDirectory(sizeof(command), command);
+				csnzappendf(command, sizeof(command), "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
+					GetCurrentProcessId(), exception_code == NONE ? STATUS_BREAKPOINT : exception_code);
+			}
+
+			if (system(command) == 0)
+			{
+				while (!is_debugger_present())
+				{
+					Sleep(0);
+				}
+			}
+		}
+	}
+#endif
 }
 #endif
 
 void system_exit(int code)
 {
+#ifdef _XBOX
 	main_halt_and_catch_fire();
+#else
+	exit(code);
+#endif
 }
 
 void system_unique_identifier_get(system_unique_identifier *identifier)
 {
+#ifdef _XBOX
 	match_halt(THIS_FILE, 205);
+#else
+	csmemset(identifier, 0, sizeof(*identifier));
+
+	if (CoCreateGuid((GUID *)identifier) != S_OK)
+	{
+		match_halt(THIS_FILE, 216);
+	}
+#endif
 }
 
 bool system_unique_identifiers_equal(system_unique_identifier const *identifier1, system_unique_identifier const *identifier2)
@@ -90,7 +194,17 @@ unsigned long system_seconds(void)
 
 void system_get_user_name(char *name, short size)
 {
+#ifdef _XBOX
 	strncpy_debug(name, "xbox", size);
+#else
+	unsigned long name_size = size;
+
+	if (!GetUserName(name, &name_size))
+	{
+		csstrnzcpy(name, "User Name", size);
+		SetLastError(0);
+	}
+#endif
 }
 
 void system_get_date_and_time(char *string, short max_length, bool filename_format)
@@ -267,10 +381,21 @@ void system_memory_information_get(s_system_memory_information *information)
 
 void system_show_wait_cursor(void)
 {
+#ifndef _XBOX
+	HCURSOR cursor = LoadCursor(NULL, IDC_WAIT);
+
+	if (cursor)
+	{
+		SetCursor(cursor);
+	}
+#endif
 }
 
 void system_alert(char const *error_message)
 {
+#ifndef _XBOX
+	MessageBox(NULL, error_message, "Error", MB_OK);
+#endif
 }
 
 #ifdef DEBUG
@@ -278,10 +403,27 @@ bool is_debugger_present(void)
 {
 	bool debugger_present = false;
 
+#ifdef _XBOX
 	if (!g_set_never_a_debugger_present && (g_set_always_a_debugger_present || DmIsDebuggerPresent()))
 	{
 		debugger_present = true;
 	}
+#else
+	/* Windows 95 does not have the function */
+	HMODULE library = LoadLibrary("Kernel32.dll");
+
+	if (library)
+	{
+		BOOL (WINAPI *is_debugger_present_procedure)(void) = (BOOL (WINAPI *)(void))GetProcAddress(library, "IsDebuggerPresent");
+
+		if (is_debugger_present_procedure && is_debugger_present_procedure())
+		{
+			debugger_present = true;
+		}
+
+		FreeLibrary(library);
+	}
+#endif
 
 	return debugger_present;
 }

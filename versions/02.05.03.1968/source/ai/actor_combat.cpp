@@ -1612,8 +1612,9 @@ bool actor_combat_find_grenade_target(long actor_index, real_point3d const *gren
 
 	if (!grenade_properties)
 	{
+		goto exit;
 	}
-	else
+
 	{
 		real distance = distance3d(&actor->input.position.body_position, grenade_target);
 
@@ -1640,6 +1641,7 @@ bool actor_combat_find_grenade_target(long actor_index, real_point3d const *gren
 		}
 	}
 
+exit:
 	return success;
 }
 
@@ -1649,7 +1651,7 @@ bool actor_combat_check_collateral_damage(long actor_index, real enemy_radius, r
 	bool safe_target = true;
 	short enemy_count = 0;
 	long enemy_actor_indices[MAXIMUM_COLLATERAL_DAMAGE_ENEMY_ACTORS];
-	short enemy_actors_counted = 0;
+	short enemy_actor_count = 0;
 
 	{
 		actor_prop_ref_iterator iterator;
@@ -1679,9 +1681,9 @@ bool actor_combat_check_collateral_damage(long actor_index, real enemy_radius, r
 						{
 							long prop_actor_index = prop_get(prop_ref->prop_index)->actor_index;
 
-							if ((unsigned long)enemy_actors_counted < MAXIMUM_COLLATERAL_DAMAGE_ENEMY_ACTORS)
+							if ((unsigned long)enemy_actor_count < MAXIMUM_COLLATERAL_DAMAGE_ENEMY_ACTORS)
 							{
-								enemy_actor_indices[enemy_actors_counted++] = prop_actor_index;
+								enemy_actor_indices[enemy_actor_count++] = prop_actor_index;
 							}
 
 							if (prop_get(prop_ref->prop_index)->swarm)
@@ -1724,7 +1726,7 @@ bool actor_combat_check_collateral_damage(long actor_index, real enemy_radius, r
 				bool already_counted = false;
 				short index;
 
-				for (index = 0; index < enemy_actors_counted; index++)
+				for (index = 0; index < enemy_actor_count; index++)
 				{
 					if (enemy_actor_indices[index] == iterator.index)
 					{

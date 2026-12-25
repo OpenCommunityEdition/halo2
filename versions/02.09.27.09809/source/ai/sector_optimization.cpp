@@ -391,7 +391,7 @@ static bool surfaces_compatible(long sector_index0, long sector_index1, link_con
 			link && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
 		{
 			/* an interior sector may be joined with one that lies outside of the object */
-			short object_index = TEST_FLAG(s0->flags, _sector_interior) ? s0->node_index : s1->node_index;
+			short object_index = TEST_FLAG(s0->flags, _sector_interior) ? s0->interior_object_index : s1->interior_object_index;
 			long sector_index = TEST_FLAG(s0->flags, _sector_interior) ? sector_index1 : sector_index0;
 
 			if (object_index != NONE && sector_inside_environment_object(object_index, sector_index))

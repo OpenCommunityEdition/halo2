@@ -35,12 +35,12 @@ short environment_object_get_object_ref_index(long runtime_object_index);
 long find_runtime_environment_objects(scenario *scenario, long *out_runtime_object_indices, long maximum_object_count);
 #ifdef TAG_BUILD
 void environment_objects_initialize_pathfinding(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
-void generate_sectors_from_environment_objects(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
-void generate_intersection_links(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
+bool generate_sectors_from_environment_objects(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
+bool generate_intersection_links(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
 void mark_interior_sectors(void);
 bool sector_inside_environment_object(short object_index, long sector_index);
 void environment_objects_fix_sector_indices(pathfinding_data *pf_data, long *sector_indices);
-void environment_objects_generate_bsp_references(pathfinding_data *pf_data);
+void generate_pathfinding_hints(pathfinding_data *pf_data);
 bool environment_objects_pathfinding_possible(scenario *scenario, short bsp_index);
 
 /* ---------- globals */

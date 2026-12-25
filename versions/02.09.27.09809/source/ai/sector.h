@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/ai_hint_definitions.h"
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
@@ -234,8 +235,8 @@ struct sector_constructor
 	long hint_index;
 	long surface_index;
 	long first_link_index;
-	short object_index;
-	short node_index;
+	short object_index;                            /* the environment object it belongs to */
+	short interior_object_index;                   /* the environment object it lies in */
 	real_vector3d normal;
 	bool unknown20;
 	bool two_sided_ceiling;
@@ -252,18 +253,26 @@ struct link_constructor
 	long hint_index;
 	long links[2];
 	long sectors[2];
-	short unknown20;
-	real unknown24;
+	short intersection_object_index;
+	real intersection_dot;
 	bool unknown28;
 	bool deleted;
-	long unknown_sector_index;
+	long intersection_sector_index;
 };
 
 /* a hint, while pathfinding data are generated */
 struct hint_constructor
 {
 	short type;
-	long data[7];
+	union
+	{
+		long data[7];
+		struct
+		{
+			hint_intersection_data links;
+			real_vector3d link_vector;
+		} intersection;
+	};
 	long next_hint_index;
 	bool deleted;
 };

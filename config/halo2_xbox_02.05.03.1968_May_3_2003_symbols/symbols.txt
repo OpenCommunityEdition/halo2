@@ -4082,3 +4082,12 @@ _g_current_simulation_parameters = 0x00C9E8DC network_globals.obj size:0x30
 ?ping_id@?4??network_test_ping@@YAXXZ@4GA = 0x00CFBD58 network_globals.obj size:0x2
 ?network_test_packet_write@@YAXPAVc_bitstream@@@Z = 0x000F8B90 network_globals.obj
 ?network_test_packet_read@@YA_NPAVc_bitstream@@@Z = 0x000F8CC0 network_globals.obj
+# rasterizer_dynamic_reflect.obj
+
+
+# rasterizer_dynamic_reflect.obj
+?rasterizer_dynamic_reflect_copy_face@@YAXJ@Z = 0x000C2810 rasterizer_dynamic_reflect.obj
+
+# rasterizer_dynamic_reflect.obj
+_IDirect3DDevice8_Begin@8 = 0x000C2C80 rasterizer_dynamic_reflect.obj
+_IDirect3DDevice8_End@4 = 0x000C2CA0 rasterizer_dynamic_reflect.obj

@@ -76,9 +76,9 @@ void rasterizer_dynamic_reflect_find_camera_position(void)
 	{
 		object_marker marker;
 		char const *marker_name = "dynamic_source";
-		short marker_count = object_get_markers_by_name(iterator.get_index(), marker_name, &marker, 1);
+		short result = object_get_markers_by_name(iterator.get_index(), marker_name, &marker, 1);
 
-		if (marker_count)
+		if (result)
 		{
 			dynamic_reflect_camera_position = marker.matrix.position;
 			dynamic_reflect_camera_object_index = iterator.get_index();
@@ -137,7 +137,7 @@ void rasterizer_dynamic_reflect_begin_face(long face, render_camera *camera)
 		break;
 	case _cube_map_positive_y:
 		camera->forward.j = 1.0f;
-		camera->up.k = 1.0f;
+		camera->up.k = -1.0f;
 		break;
 	case _cube_map_negative_y:
 		camera->forward.j = -1.0f;

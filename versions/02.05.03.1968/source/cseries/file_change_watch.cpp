@@ -1,11 +1,24 @@
 /* ---------- headers */
 
+#ifdef SAPIEN_BUILD
+#include "sapien/stdafx.h"
+#include "sapien/editor_facade_interface.h"
+#include "sapien/scenario_save.h"
+#include "main/console.h"
+#include "scenario/scenario.h"
+#include "scenario/scenario_resource_definitions.h"
+#include "tag_files/tag_files.h"
+#include "tag_files/tag_group_tags.h"
+#include "tag_files/tag_groups.h"
+#include "tool/tags_interface.h"
+#else
 #include "cseries/cseries.h"
 #include "cseries/cseries_platform.h"
-#include "cseries/file_change_watch.h"
 #include "wtl/atlmisc.h"
-#include "math/real_math.h"
 #include "tag_files/files.h"
+#endif
+#include "cseries/file_change_watch.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 
@@ -19,6 +32,7 @@ enum
 
 typedef BOOL (__stdcall *read_directory_changes_proc)(HANDLE directory, void *buffer, unsigned long buffer_size, BOOL watch_subtree, unsigned long notify_filter, unsigned long *bytes_returned, OVERLAPPED *overlapped, void (__stdcall *completion_routine)(unsigned long error_code, unsigned long bytes_transferred, OVERLAPPED *overlapped));
 
+#ifndef SAPIEN_BUILD
 class file_change_watch_datum
 {
 public:
@@ -33,6 +47,19 @@ public:
 	HANDLE m_directory_handle;
 	unsigned char m_buffer[k_file_change_buffer_size];
 };
+#endif // !SAPIEN_BUILD
+
+#ifdef SAPIEN_BUILD
+
+/* ---------- prototypes */
+
+bool path_to_name_and_group(char const *path, WTL::CString &name, tag_group const **group);
+
+unsigned long tag_checksum(long tag_index);
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *checksum);
+long tag_reload(unsigned long group_tag, char const *name, bool *is_part_of_scenario);
+
+#endif // SAPIEN_BUILD
 
 /* ---------- globals */
 
@@ -42,6 +69,7 @@ HANDLE file_change_event;
 OVERLAPPED file_change_overlapped;
 read_directory_changes_proc ReadDirectoryChangesWFunc;
 
+#ifndef SAPIEN_BUILD
 static HANDLE console_input;
 
 /* ---------- inline code */
@@ -73,6 +101,7 @@ inline bool file_change_watch_datum::wait_for_change(bool wait) const
 
 	return WaitForMultipleObjects(NUMBEROF(handles), handles, FALSE, wait ? INFINITE : 0) == WAIT_OBJECT_0;
 }
+#endif // !SAPIEN_BUILD
 
 /* ---------- code */
 
@@ -95,7 +124,9 @@ void file_change_watch_initialize(void)
 			ReadDirectoryChangesWFunc(tags_directory, file_change_buffer, sizeof(file_change_buffer), TRUE, FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_LAST_WRITE, NULL, &file_change_overlapped, NULL);
 		}
 
+#ifndef SAPIEN_BUILD
 		console_input = CreateFile("CONIN$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+#endif // !SAPIEN_BUILD
 	}
 }
 
@@ -104,6 +135,122 @@ void file_change_watch_dispose(void)
 	CloseHandle(file_change_event);
 	CloseHandle(tags_directory);
 }
+
+#ifdef SAPIEN_BUILD
+
+bool path_to_name_and_group(char const *path, WTL::CString &name, tag_group const **group)
+{
+	name = path;
+
+	int extension = name.ReverseFind('.');
+
+	if (extension != -1)
+	{
+		*group = tags_interface::find_tag_group(name.Right(name.GetLength() - extension - 1));
+		name = name.Left(extension);
+
+		return *group != NULL;
+	}
+
+	return false;
+}
+
+void file_change_watch_update(bool *scenario_changed, bool *resources_saved)
+{
+	if (scenario_changed)
+	{
+		*scenario_changed = false;
+	}
+
+	if (ReadDirectoryChangesWFunc)
+	{
+		unsigned long bytes_transferred;
+		bool any_reloaded = false;
+
+		while (GetOverlappedResult(tags_directory, &file_change_overlapped, &bytes_transferred, FALSE))
+		{
+			ResetEvent(file_change_event);
+
+			FILE_NOTIFY_INFORMATION *information = (FILE_NOTIFY_INFORMATION *)file_change_buffer;
+			unsigned long next_offset = 0;
+			bool saved = false;
+
+			do
+			{
+				information = (FILE_NOTIFY_INFORMATION *)((unsigned char *)information + next_offset);
+				next_offset = information->NextEntryOffset;
+
+				wchar_t wide_name[MAX_PATH + 1];
+				unsigned long length = MIN(MAX_PATH, information->FileNameLength / sizeof(wchar_t));
+
+				wcsncpy(wide_name, information->FileName, length);
+				wide_name[length] = 0;
+
+				WTL::CString path(wide_name);
+
+				if (information->Action == FILE_ACTION_MODIFIED)
+				{
+					WTL::CString name;
+					tag_group const *group;
+
+					if (path_to_name_and_group(path, name, &group) && tag_loaded_exact(group->group_tag, name) != NONE)
+					{
+						bool reload = true;
+						bool is_part_of_scenario;
+						long tag_index = tag_loaded_exact(group->group_tag, name);
+
+						if (tag_is_scenario_resource(tag_index))
+						{
+							unsigned long checksum;
+
+							if (tag_file_exists(group->group_tag, name) &&
+								tag_file_checksum(group->group_tag, name, &checksum) &&
+								(tag_read_only(tag_index) != tag_file_read_only(group->group_tag, name) || checksum != tag_checksum(tag_index)))
+							{
+								if (!saved)
+								{
+									editor_save_scenario_resources(global_scenario_index, false, false);
+									*resources_saved = true;
+									saved = true;
+								}
+
+								*scenario_changed = true;
+							}
+							else
+							{
+								reload = false;
+							}
+						}
+
+						name.MakeLower();
+
+						if (reload && tag_reload(group->group_tag, name, &is_part_of_scenario) != NONE)
+						{
+							any_reloaded = true;
+							console_printf("'%s.%s' reloaded", (char const *)name, group->name);
+						}
+
+						if (is_part_of_scenario && group->group_tag == STRUCTURE_BSP_TAG && scenario_changed)
+						{
+							*scenario_changed = is_part_of_scenario;
+						}
+					}
+				}
+			}
+			while (next_offset);
+
+			file_change_overlapped.hEvent = file_change_event;
+			ReadDirectoryChangesWFunc(tags_directory, file_change_buffer, sizeof(file_change_buffer), TRUE, FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_LAST_WRITE, NULL, &file_change_overlapped, NULL);
+		}
+
+		if (any_reloaded)
+		{
+			global_editor_facade->reset_views(false);
+		}
+	}
+}
+
+#else
 
 unsigned long file_change_watch_create(file_reference const *directory)
 {
@@ -217,3 +364,5 @@ void file_change_watch_do_work(unsigned long watch, file_change_callback callbac
 		}
 	}
 }
+
+#endif // SAPIEN_BUILD

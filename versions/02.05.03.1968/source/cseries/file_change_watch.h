@@ -26,6 +26,9 @@ typedef void (*file_change_callback)(void *context, file_change_type type, file_
 
 void file_change_watch_initialize(void);
 void file_change_watch_dispose(void);
+#ifdef SAPIEN_BUILD
+void file_change_watch_update(bool *scenario_changed, bool *resources_saved);
+#endif // SAPIEN_BUILD
 unsigned long file_change_watch_create(file_reference const *directory);
 void file_change_watch_delete(unsigned long watch);
 void file_change_watch_do_work(unsigned long watch, file_change_callback callback, void *context, bool wait, bool *enter_pressed);

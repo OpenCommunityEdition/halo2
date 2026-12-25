@@ -29,6 +29,7 @@
 #include "saved_games/game_state.h"
 #include "scenario/fog_definitions.h"
 #include "scenario/scenario.h"
+#include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "scenario/scenario_fog.h"
 #include "scenario/scenario_resource_definitions.h"
 #include "scenario/sky_definitions.h"
@@ -1244,7 +1245,7 @@ void scenario_tags_unload(void)
 
 bool scenario_structure_bsp_load(scenario_structure_bsp_reference *reference)
 {
-	geometry_cache_flush();
+	rasterizer_flush_palettes_for_bsp_load();
 	resolve_tag_reference(&reference->structure_lightmap);
 
 	return resolve_tag_reference(&reference->structure_bsp);

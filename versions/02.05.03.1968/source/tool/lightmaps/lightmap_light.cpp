@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_windows.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 #include "errors/error_report.h"
@@ -140,28 +141,27 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 	if (cluster_index != NONE && BIT_VECTOR_TEST_FLAG(m_visible_clusters, cluster_index))
 	{
 		real_point3d origin = *point;
-		real_vector3d light_vector;
 		real_point3d light_point;
-		real_vector3d direction;
 
 		if (m_geometry.geometry_type == _light_type_projective)
 		{
 			real t;
+			real_vector3d near_vector;
 
 			if (!(plane3d_distance_to_point(&m_near_plane, &origin) > _real_epsilon))
 			{
 				return;
 			}
 
-			vector_from_points3d(&origin, &m_geometry.intermediate.origin, &light_vector);
-			t = vector_intersect_plane3d(&origin, &light_vector, &m_near_plane);
+			vector_from_points3d(&origin, &m_geometry.intermediate.origin, &near_vector);
+			t = vector_intersect_plane3d(&origin, &near_vector, &m_near_plane);
 
 			if (!(t > _real_epsilon && t < 1.0f - _real_epsilon))
 			{
 				return;
 			}
 
-			point_from_line3d(&origin, &light_vector, t, &light_point);
+			point_from_line3d(&origin, &near_vector, t, &light_point);
 		}
 		else
 		{
@@ -170,6 +170,7 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 
 		{
 			real_plane3d plane;
+			real_vector3d light_vector;
 
 			vector_from_points3d(&origin, &light_point, &light_vector);
 			plane3d_from_point_and_normal(&plane, point, geometric_normal);
@@ -186,7 +187,7 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 
 					if (light_type_is_spherical((short)m_geometry.geometry_type))
 					{
-						direction = light_vector;
+						real_vector3d direction = light_vector;
 						real radius = m_light->bounding_radius * (1.0f / 3.0f);
 						real cosine = 1.0f;
 						real distance = normalize3d(&direction);
@@ -204,7 +205,8 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 					{
 						real cosine = 1.0f;
 						real_matrix4x3 matrix;
-							real_vector3d local_vector;
+						real_vector3d local_vector;
+						real_vector3d direction;
 						real width;
 						real falloff_width;
 
@@ -220,7 +222,7 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 						matrix4x3_inverse_transform_vector(&matrix, &light_vector, &local_vector);
 						width = 2.0f * ((m_geometry.intermediate.origin_offset - local_vector.i) * m_geometry.intermediate.frustum.projection.i) + m_geometry.intermediate.frustum.size.i;
 						falloff_width = 2.0f * ((m_geometry.frustum.falloff_distance + m_geometry.intermediate.origin_offset) * m_geometry.intermediate.frustum.projection.i) + m_geometry.intermediate.frustum.size.i;
-						scale = falloff_width * m_geometry.intermediate.frustum.inverse_aspect * falloff_width / (width * m_geometry.intermediate.frustum.inverse_aspect * width) * cosine;
+						scale = falloff_width * (falloff_width * m_geometry.intermediate.frustum.inverse_aspect) / (width * (width * m_geometry.intermediate.frustum.inverse_aspect)) * cosine;
 					}
 
 					radiance->red += scale * m_radiance.red;
@@ -393,14 +395,14 @@ bool c_point_light_lightmap_light::get_random_cast_info(real_point3d *point, rea
 
 		skew = m_geometry.intermediate.frustum.skew;
 		normalize3d(&skew);
-		u -= 0.5f;
-		v -= 0.5f;
+		real centered_u = u - 0.5f;
+		real centered_v = v - 0.5f;
 		point_from_line3d(&m_light->state.position, &skew, 0.0f, &near_point);
 		point_from_line3d(&m_light->state.position, &skew, cutoff_distance, &far_point);
-		point_from_line3d(&near_point, &m_geometry.intermediate.basis_right, u * near_width, &near_point);
-		point_from_line3d(&far_point, &m_geometry.intermediate.basis_right, u * far_width, &far_point);
-		point_from_line3d(&near_point, &m_light->state.up, v * near_height, &near_point);
-		point_from_line3d(&far_point, &m_light->state.up, v * far_height, &far_point);
+		point_from_line3d(&near_point, &m_geometry.intermediate.basis_right, centered_u * near_width, &near_point);
+		point_from_line3d(&far_point, &m_geometry.intermediate.basis_right, centered_u * far_width, &far_point);
+		point_from_line3d(&near_point, &m_light->state.up, centered_v * near_height, &near_point);
+		point_from_line3d(&far_point, &m_light->state.up, centered_v * far_height, &far_point);
 		*point = near_point;
 		vector_from_points3d(&near_point, &far_point, direction);
 		normalize3d(direction);
@@ -503,7 +505,9 @@ void c_surface_lightmap_light::end_glowing_material()
 
 	set_real_point3d(&minimum, bounds.x0, bounds.y0, bounds.z0);
 	set_real_point3d(&maximum, bounds.x1, bounds.y1, bounds.z1);
-	midpoint3d(&maximum, &minimum, &m_center);
+	m_center.x = (bounds.x1 + bounds.x0) * 0.5f;
+	m_center.y = (bounds.y1 + bounds.y0) * 0.5f;
+	m_center.z = (bounds.z1 + bounds.z0) * 0.5f;
 	m_bounding_radius = distance3d(&minimum, &maximum) * 0.5f;
 }
 
@@ -538,7 +542,8 @@ void c_surface_lightmap_light::get_tint_color_from_texcoord(real_point2d const *
 
 real c_surface_lightmap_light::approximate_solid_angle(real_point3d const *point)
 {
-	real angle = arctangent(m_bounding_radius, distance3d(point, &m_center));
+	real distance = distance3d(point, &m_center);
+	real angle = (real)atan2(m_bounding_radius, distance);
 
 	return angle * angle * (8.0f * _pi);
 }
@@ -604,7 +609,7 @@ void c_surface_lightmap_light::direct_radiance_at_point(real_point3d const *poin
 			plane3d_from_point_and_normal(&plane, point, geometric_normal);
 			plane3d_from_point_and_normal(&light_plane, &light_point, &light_normal);
 
-			if (plane3d_distance_to_point(&plane, &light_point) >= 0.0f && plane3d_distance_to_point(&light_plane, point) >= 0.0f)
+			if (!(plane3d_distance_to_point(&plane, &light_point) < 0.0f || plane3d_distance_to_point(&light_plane, point) < 0.0f))
 			{
 				real_rgb_color occlusion_color;
 				real occlusion;
@@ -625,7 +630,7 @@ void c_surface_lightmap_light::direct_radiance_at_point(real_point3d const *poin
 					cosine = PIN(cosine, 0.0f, 1.0f);
 					light_cosine = dot_product3d(&light_direction, &light_normal);
 					light_cosine = PIN(light_cosine, 0.0f, 1.0f);
-					scale = light_cosine * cosine * m_area / (distance * distance * _pi);
+					scale = m_area * (light_cosine * cosine) / (distance * distance * _pi);
 					get_tint_color_from_texcoord(&light_texcoord, &tint_color);
 					sample_radiance.red = scale * m_radiance;
 					sample_radiance.green = scale * m_radiance;
@@ -715,7 +720,7 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 				real v = real_random_stratified(v_index, k_sky_relevance_v_samples);
 				real_point3d point;
 
-				shade_vector3d((real_vector3d const *)&m_quad[0], (real_vector3d const *)&m_quad[2], (real_vector3d const *)&m_quad[1], u, v, (real_vector3d *)&point);
+				shade_vector3d((real_vector3d const *)&m_quad[0], (real_vector3d const *)&m_quad[1], (real_vector3d const *)&m_quad[2], v, u, (real_vector3d *)&point);
 
 				if (lightmap_test_vector_ignore_sky(&point, &m_direction, true, false, NULL, NULL, NULL) && irrelevant)
 				{
@@ -783,13 +788,14 @@ void c_sky_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 bool c_sky_lightmap_light::submit_sky(real_vector3d const *direction, real_rgb_color const *radiance, real solid_angle)
 {
 	bool success = true;
+	real area = photon_quad_from_vector(direction, m_quad);
 	real relevant_area;
 
-	m_area = photon_quad_from_vector(direction, m_quad);
-	m_casts_photons = true;
 	m_casts_direct_light = global_lightmap_control.store_direct_photons ? true : false;
+	m_casts_photons = true;
 	m_direction = *direction;
 	m_radiance = *radiance;
+	m_area = area;
 	m_photon_power = m_radiance;
 	m_power = normalize_photon_power(&m_photon_power) * m_area * solid_angle;
 	csmemset(m_sky_relevance, 0, sizeof(m_sky_relevance));
@@ -835,7 +841,12 @@ void c_sun_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 
 			jittered_vector_by_degrees(&sun_vector, RADIANS_TO_DEGREES(m_angular_radius), &vector);
 
-			if (dot_product3d(geometric_normal, &vector) >= 0.0f && !lightmap_test_vector_ignore_sky(point, &vector, true, true, NULL, NULL, NULL))
+			if (dot_product3d(&vector, geometric_normal) < 0.0f)
+			{
+				continue;
+			}
+
+			if (!lightmap_test_vector_ignore_sky(point, &vector, true, true, NULL, NULL, NULL))
 			{
 				real cosine = dot_product3d(&vector, normal);
 
@@ -861,8 +872,7 @@ bool c_sun_lightmap_light::submit_sky_sun(real_vector3d const *direction, real_r
 	m_angular_radius = angular_radius;
 	m_area = compute_relevant_area() * area;
 	m_photon_power = m_radiance;
-	m_power = normalize_photon_power(&m_photon_power) / global_lightmap_control.global_diffuse_reflection;
-	m_power *= m_area;
+	m_power = m_area * (normalize_photon_power(&m_photon_power) / global_lightmap_control.global_diffuse_reflection);
 
 	return true;
 }
@@ -977,15 +987,15 @@ void c_lightmap_light_glowing_surface_builder::build_lights()
 		{
 			if (vertex_used[vertex_index])
 			{
-				light->add_vertex(vertex_index, m_vertices[vertex_index]);
+				light->add_vertex(vertex_index, &m_vertices[vertex_index].position, &m_vertices[vertex_index].normal, &m_vertices[vertex_index].texcoord);
 			}
 		}
 
 		for (triangle_index = 0; triangle_index < light_triangle_count; triangle_index++)
 		{
-			light->add_triangle(NONE, m_triangles[light_triangles[triangle_index]].vertex_indices[0],
-				m_triangles[light_triangles[triangle_index]].vertex_indices[1],
-				m_triangles[light_triangles[triangle_index]].vertex_indices[2]);
+			long light_triangle_index = light_triangles[triangle_index];
+
+			light->add_triangle(NONE, m_triangles[light_triangle_index].vertex_indices[0], m_triangles[light_triangle_index].vertex_indices[1], m_triangles[light_triangle_index].vertex_indices[2]);
 		}
 
 		light->end_glowing_material();

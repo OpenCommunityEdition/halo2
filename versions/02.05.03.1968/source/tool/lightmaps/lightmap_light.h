@@ -109,8 +109,13 @@ public:
 	void add_triangle(long surface_index, long index0, long index1, long index2);
 	void end_glowing_material();
 
-	void add_vertex(long index, s_lightmap_light_vertex const &vertex)
+	void add_vertex(long index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord)
 	{
+		s_lightmap_light_vertex vertex;
+
+		vertex.position = *position;
+		vertex.normal = *normal;
+		vertex.texcoord = *texcoord;
 		m_vertex_indices[index] = m_vertices.size();
 		m_vertices.push_back(vertex);
 	}

@@ -5,6 +5,7 @@
 /* ---------- constants */
 
 #define IDD_FLAGS 170
+#define IDD_BITMAP_VIEW 10
 #define IDD_ABOUT 1010
 #define IDD_ANGLE 140
 #define IDD_REAL_PLANE2D 6030
@@ -19,6 +20,10 @@
 #define IDC_ROLL 380
 #define IDC_FLAGS_LIST 410
 #define IDC_REMOTE_COMMAND_SLIDER 475
+#define IDC_MIPMAP_BOX 441
+#define IDC_BITMAP_BOX 442
+#define IDC_ZOOM_BOX 443
+#define IDC_BITMAP_WINDOW 446
 #define IDC_SPLITTER 1000
 #define IDC_FPOINT 1001
 #define IDC_ANGLE 141

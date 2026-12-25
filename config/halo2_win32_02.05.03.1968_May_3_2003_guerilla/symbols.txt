@@ -12349,3 +12349,11 @@ _unit_weapon_block_field_sets = 0x007EEB8C unit_definitions.obj size:0x38
 ??_R0?AVtransparent_static@@@8 = 0x007AF808 transparent_static.obj size:0x21
 ?super_window_proc@?1??GetSuperWndProcAddr@transparent_static@@UAEPAP6GJPAUHWND__@@IIJ@ZXZ@4P6GJ0IIJ@ZA = 0x0082B344 transparent_static.obj size:0x4
 ?m_bRegistered@transparent_static@@1HA = 0x0082B348 transparent_static.obj size:0x4
+constant 0xCC0020 bitmap_view.obj
+
+# bitmap_view.obj
+?messageMap@bitmap_view@@1UAFX_MSGMAP@@B = 0x006C2384 bitmap_view.obj size:0x8
+??_R2bitmap_view@@8 = 0x00794D68 bitmap_view.obj size:0x1D
+??_R0?AVCScrollView@@@8 = 0x007B0D80 bitmap_view.obj size:0x1A
+??_R0?AVbitmap_view@@@8 = 0x007B0DB4 bitmap_view.obj size:0x1A
+_alpha_names = 0x007B0DD0 bitmap_view.obj size:0x8

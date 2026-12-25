@@ -79,7 +79,7 @@ struct lightmap_bucket_vertex
 void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color);
 
 static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, structure_lightmap_render_info *render_info, short additional_vertex_count);
-static real get_maximum_error_increase(c_lightmap_vector<real> const *errors, c_lightmap_vector<real> const *original_errors);
+static real get_maximum_error_increase(c_lightmap_vector<real> const *original_errors, c_lightmap_vector<real> const *errors);
 static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, unsigned long *visited_vertices, long vertex_index, long pass);
 static void share_incident_lights(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights);
 static void fill_invalid_geometry_vertices(c_lightmap_intermediate_geometry const *geometry, c_vertex_radiances *radiances, c_vertex_incident_lights *incident_lights);
@@ -764,8 +764,8 @@ bool c_instanced_geometry_proxy::get_indirect_illumination(s_nu_grid_hit const *
 
 bool c_instanced_geometry_proxy::get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry)
 {
-	s_instanced_geometry_definition const *definition = global_lightmap_control.world_proxy->m_instanced_geometry_definitions[m_definition_index];
 	bool result = false;
+	s_instanced_geometry_definition const *definition = global_lightmap_control.world_proxy->m_instanced_geometry_definitions[m_definition_index];
 
 	if (definition)
 	{
@@ -777,9 +777,9 @@ bool c_instanced_geometry_proxy::get_geometry(s_nu_grid_hit const *hit, c_lightm
 }
 
 /* How much worse the errors of the atlases of a palette have become. */
-static real get_maximum_error_increase(c_lightmap_vector<real> const *errors, c_lightmap_vector<real> const *original_errors)
+static real get_maximum_error_increase(c_lightmap_vector<real> const *original_errors, c_lightmap_vector<real> const *errors)
 {
-	long count = MIN(errors->size(), original_errors->size());
+	long count = MIN(original_errors->size(), errors->size());
 	real maximum_increase = 0.0f;
 
 	for (long index = 0; index < count; index++)
@@ -1113,9 +1113,11 @@ void c_structure_proxy::add_light_sample(real_vector3d const *incident_direction
 	{
 		if (vertex_indices[index] != NONE && weights[index] > _real_epsilon)
 		{
-			m_incident_lights[vertex_indices[index]].add(incident_direction, luminance * weights[index]);
+			s_vertex_incident_light *light = &m_incident_lights[vertex_indices[index]];
+			light->add(incident_direction, luminance * weights[index]);
 		}
 	}
+
 }
 
 void c_instanced_geometry_proxy::add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights)
@@ -1124,9 +1126,11 @@ void c_instanced_geometry_proxy::add_light_sample(real_vector3d const *incident_
 	{
 		if (vertex_indices[index] != NONE && weights[index] > _real_epsilon)
 		{
-			m_incident_lights[vertex_indices[index]].add(incident_direction, luminance * weights[index]);
+			s_vertex_incident_light *light = &m_incident_lights[vertex_indices[index]];
+			light->add(incident_direction, luminance * weights[index]);
 		}
 	}
+
 }
 
 /* The light at a point, for the vertices that it belongs to. Foliage gets light from its other side, too. */
@@ -1271,9 +1275,11 @@ void c_scenery_object_proxy::add_light_sample(real_vector3d const *incident_dire
 	{
 		if (vertex_indices[index] != NONE && weights[index] > _real_epsilon)
 		{
-			m_incident_lights[vertex_indices[index]].add(incident_direction, luminance * weights[index]);
+			s_vertex_incident_light *light = &m_incident_lights[vertex_indices[index]];
+			light->add(incident_direction, luminance * weights[index]);
 		}
 	}
+
 }
 
 /* The first pass gives a vertex the light of all vertices that are the same, the second gives it back to them. */
@@ -2193,7 +2199,7 @@ void c_world_proxy::add_atlas_to_palette(c_texture_atlas *atlas, long cluster_in
 				palette->m_atlases.push_back(atlas);
 				palette->build_and_get_errors(&errors);
 				palette->m_errors.push_back(own_error);
-				error_increase = get_maximum_error_increase(&errors, &palette->m_errors);
+				error_increase = get_maximum_error_increase(&palette->m_errors, &errors);
 				palette->m_errors.pop_back();
 				palette->m_atlases.pop_back();
 				if (error_increase < best_error_increase)

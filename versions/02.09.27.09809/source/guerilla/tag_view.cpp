@@ -130,11 +130,11 @@ END_MESSAGE_MAP()
 tag_view::tag_view() :
 	CFormView(tag_view::IDD),
 	m_scroll_offset(0, 0),
-	m_scroll_to_focus(FALSE),
 	m_modified_element_index(NONE),
 	m_modified_block_definition(NULL),
 	m_scroll_size_changed(false)
 {
+	m_scroll_to_focus = FALSE;
 }
 
 tag_view::~tag_view()
@@ -241,13 +241,13 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 {
 	const UINT flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_NOOWNERZORDER;
 	CWnd* parent = child->GetParent();
-	std::deque<s_window_position> positions;
 	CRect rect;
 
 	child->GetWindowRect(&rect);
 	parent->ScreenToClient(&rect);
 
 	int y = rect.top + new_size.cy;
+	std::deque<s_window_position> positions;
 	field_dialog* dialog;
 
 	for (dialog = child->m_next_field_dialog; dialog; dialog = dialog->m_next_field_dialog)
@@ -262,9 +262,9 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 		y += rect.Height();
 	}
 
-	int count = positions.size();
+	HDWP deferred_positions = BeginDeferWindowPos(positions.size());
 	int index = 0;
-	HDWP deferred_positions = BeginDeferWindowPos(count);
+	int count = positions.size();
 
 	while (deferred_positions && index < count)
 	{
@@ -280,7 +280,7 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 	}
 	else
 	{
-		for (index = 0; index < static_cast<int>(positions.size()); index++)
+		for (count = positions.size(); count > 0; count--)
 		{
 			// the original does this, too, although there is no dialog any more
 			dialog->SetWindowPos(NULL, rect.left, y, 0, 0, flags);
@@ -291,20 +291,23 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 
 	match_assert(THIS_FILE, 353, self_window);
 
-	if (parent == self_window)
+	if (parent != self_window)
+	{
+		if (parent->IsKindOf(RUNTIME_CLASS(field_dialog)))
+		{
+			field_dialog* parent_dialog = static_cast<field_dialog*>(parent);
+			CRect old_rect;
+			CRect new_rect;
+
+			parent_dialog->GetWindowRect(&old_rect);
+			parent_dialog->set_height(y);
+			parent_dialog->GetWindowRect(&new_rect);
+			on_child_size_change(parent_dialog, old_rect.Size(), new_rect.Size());
+		}
+	}
+	else
 	{
 		resize_self_on_child_size_change(old_size, new_size);
-	}
-	else if (parent->IsKindOf(RUNTIME_CLASS(field_dialog)))
-	{
-		field_dialog* parent_dialog = static_cast<field_dialog*>(parent);
-		CRect old_rect;
-		CRect new_rect;
-
-		parent_dialog->GetWindowRect(&old_rect);
-		parent_dialog->set_height(y);
-		parent_dialog->GetWindowRect(&new_rect);
-		on_child_size_change(parent_dialog, old_rect.Size(), new_rect.Size());
 	}
 }
 
@@ -339,7 +342,6 @@ CPoint tag_view::get_scroll_offset()
 void tag_view::OnInitialUpdate()
 {
 	CFrameWnd* frame = GetParentFrame();
-	tag_document* document = GetDocument();
 	BOOL success;
 
 	{
@@ -347,12 +349,13 @@ void tag_view::OnInitialUpdate()
 		CSize size;
 		CPoint position(0, 0);
 
-		success = create_children_recursive(document->m_tag_information.get_first_field(), this, &size, &position, &m_first_field_dialog);
+		success = create_children_recursive(GetDocument()->m_tag_information.get_first_field(), this, &size, &position, &m_first_field_dialog);
 		SetScrollSizes(MM_TEXT, size);
 		CFormView::OnInitialUpdate();
 
 		if (!guerilla.should_save_silently())
 		{
+			tag_document* document = GetDocument();
 			CRect client_rect;
 
 			frame->GetParent()->GetClientRect(&client_rect);
@@ -418,11 +421,8 @@ void tag_view::OnInitialUpdate()
 
 BOOL tag_view::OnCmdMsg(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info)
 {
-	if (CFormView::OnCmdMsg(id, code, extra, handler_info))
-	{
-		return TRUE;
-	}
-	if (GetParentFrame()->CCmdTarget::OnCmdMsg(id, code, extra, handler_info))
+	if (CFormView::OnCmdMsg(id, code, extra, handler_info) ||
+		GetParentFrame()->CCmdTarget::OnCmdMsg(id, code, extra, handler_info))
 	{
 		return TRUE;
 	}
@@ -435,12 +435,15 @@ BOOL tag_view::PreTranslateMessage(MSG* message)
 	// the extra buttons of the mouse
 	if (message->message == WM_XBUTTONUP)
 	{
-		switch (HIWORD(message->wParam))
+		UINT button = HIWORD(message->wParam);
+
+		if (button == XBUTTON1)
 		{
-		case XBUTTON1:
 			OnNavigateBack();
 			return TRUE;
-		case XBUTTON2:
+		}
+		else if (button == XBUTTON2)
+		{
 			OnNavigateForward();
 			return TRUE;
 		}
@@ -744,9 +747,10 @@ void tag_view::update_block_index_fields(tag_block_definition const* block_defin
 
 		if (dialog && field_info->address)
 		{
-			switch (field_info->field->type)
+			long type = field_info->field->type;
+
+			if (type == _field_block)
 			{
-			case _field_block:
 				if (dialog->is_visible())
 				{
 					block_information* block_info = static_cast<block_information*>(field_info);
@@ -761,12 +765,9 @@ void tag_view::update_block_index_fields(tag_block_definition const* block_defin
 						dialog_of_block->refresh_block_list();
 					}
 				}
-				break;
-
-			case _field_char_block_index:
-			case _field_custom_char_block_index:
-			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			}
+			else if (type == _field_short_block_index || type == _field_custom_short_block_index || type == _field_long_block_index || type == _field_custom_long_block_index)
+			{
 				if (field_info->is_block_name() ||
 					(tag_field_matches_block_definition(field_info->field, block_definition) && element_index == tag_field_get_block_index(field_info->field, field_info->address)))
 				{
@@ -775,7 +776,6 @@ void tag_view::update_block_index_fields(tag_block_definition const* block_defin
 						dialog->update(FALSE);
 					}
 				}
-				break;
 			}
 		}
 	}
@@ -799,14 +799,13 @@ void tag_view::update_modified_block()
 
 void tag_view::OnTimer(UINT timer_id)
 {
-	switch (timer_id)
+	if (timer_id == MODIFIED_BLOCK_TIMER_ID)
 	{
-	case MODIFIED_BLOCK_TIMER_ID:
 		update_modified_block();
-		break;
-	default:
+	}
+	else
+	{
 		Default();
-		break;
 	}
 }
 
@@ -832,9 +831,8 @@ tag_view::navigation_focus_ptr tag_view::get_navigation_focus()
 	navigation_focus_ptr focus(new s_navigation_focus);
 
 	GetDocument()->m_tag_information.get_first_field()->save_block_states(focus->block_states, s_navigation_focus::MAXIMUM_BLOCK_STATES);
-	focus->focus_window = GetFocus();
 
-	CWnd* window = focus->focus_window;
+	CWnd* window = focus->focus_window = GetFocus();
 
 	while (window && !window->IsKindOf(RUNTIME_CLASS(field_dialog)))
 	{

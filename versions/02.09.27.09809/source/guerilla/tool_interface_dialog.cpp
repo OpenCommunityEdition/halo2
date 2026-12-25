@@ -160,13 +160,17 @@ void tool_interface_dialog::OnOK()
 		{
 			import_class_argument const* class_argument = &import->arguments[argument_index - 1];
 
-			if (class_argument->type == _import_argument_tag_file && argument.ReverseFind('.') != -1)
+			switch (class_argument->type)
 			{
-				argument = argument.Left(argument.ReverseFind('.'));
-			}
-			else if (class_argument->type == _import_argument_flag)
-			{
+			case _import_argument_tag_file:
+				if (argument.ReverseFind('.') != -1)
+				{
+					argument = argument.Left(argument.ReverseFind('.'));
+				}
+				break;
+			case _import_argument_flag:
 				use_release = argument.CompareNoCase("yes") == 0;
+				break;
 			}
 		}
 

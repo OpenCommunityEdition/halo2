@@ -43,6 +43,7 @@ public:
 
 protected:
 	friend class tag_view_interface;
+	friend class tag_view;
 
 	virtual bool can_be_modified();
 	virtual bool can_field_name_be_modified(const char* name);

@@ -125,7 +125,7 @@ void tag_import_options_dialog::OnOK()
 	for (unsigned long argument_index = 0; argument_index < parameters.m_arguments.size(); ++argument_index)
 	{
 		output_generator.set_header(parameters.m_arguments[argument_index]);
-		import_command_exec(parameters.m_arguments[argument_index], &output_generator);
+		import_command_exec(parameters.m_arguments[argument_index], false, &output_generator);
 	}
 
 	import_command_end();

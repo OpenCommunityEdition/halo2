@@ -32,6 +32,8 @@ public:
 	virtual void save_preferences(structured_resource_node& node);
 	virtual void load_preferences(const structured_resource_node& node);
 
+	void toggle_split();
+
 protected:
 	afx_msg void OnSetFocus(CWnd* old_window);
 

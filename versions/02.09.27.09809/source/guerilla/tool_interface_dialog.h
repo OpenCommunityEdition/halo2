@@ -26,6 +26,8 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
+	class CPropTreeCheckItem;
+
 	CPropTreeOptionCombo* command_combo;
 };
 

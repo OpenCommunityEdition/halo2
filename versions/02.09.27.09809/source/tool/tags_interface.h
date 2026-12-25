@@ -36,6 +36,9 @@ public:
 	static void tag_set_modified(long tag_index, bool modified);
 	static bool tag_get_modified(long tag_index);
 
+	static void tag_hold(long tag_index); // keeps a copy of the tag, that tag_fetch brings back
+	static void tag_fetch(long tag_index);
+
 	static long tag_open_count();
 	static bool tag_get_open_tags(long *tag_indices, long maximum_count);
 

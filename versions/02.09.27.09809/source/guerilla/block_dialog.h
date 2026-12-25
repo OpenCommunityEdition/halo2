@@ -19,6 +19,7 @@ class block_dialog : public field_dialog
 	DECLARE_DYNCREATE(block_dialog)
 
 	friend class field_dialog;
+	friend class tag_view;
 
 public:
 	block_dialog();
@@ -58,6 +59,7 @@ protected:
 	}
 
 	void update_block_list();
+	void refresh_block_list();
 	void check_blockname(field_information* field);
 
 	afx_msg void OnBlockDropdown();

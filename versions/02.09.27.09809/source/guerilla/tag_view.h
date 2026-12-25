@@ -6,12 +6,16 @@
 
 #include "guerilla/resource.h"
 
+#include <boost/shared_ptr.hpp>
+#include <deque>
+
 /* ---------- types */
 
 class field_dialog;
 class field_information;
 class tag_document;
 struct tag_block;
+struct tag_block_definition;
 
 class tag_view_interface
 {
@@ -48,6 +52,10 @@ public:
 	virtual ~tag_view();
 
 	virtual void OnInitialUpdate();
+	virtual BOOL OnCmdMsg(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info);
+	virtual BOOL PreTranslateMessage(MSG* message);
+	virtual BOOL OnScroll(UINT scroll_code, UINT position, BOOL do_scroll = TRUE);
+	virtual BOOL OnScrollBy(CSize scroll_size, BOOL do_scroll = TRUE);
 
 	virtual BOOL is_field_dialog_visible(field_dialog* dialog);
 	virtual void on_block_element_modified(tag_block* block, long element_index);
@@ -59,7 +67,28 @@ protected:
 	friend class FieldCComboBox;
 	friend class FieldCEdit;
 
+	/* where the user was: the elements of all blocks and the focus */
+	struct s_navigation_focus
+	{
+		enum
+		{
+			MAXIMUM_BLOCK_STATES = 256
+		};
+
+		long block_states[MAXIMUM_BLOCK_STATES];
+		CWnd* focus_window;
+		field_dialog* focus_dialog;
+	};
+
+	typedef boost::shared_ptr<s_navigation_focus> navigation_focus_ptr;
+	typedef std::deque<navigation_focus_ptr> navigation_focus_stack;
+
 	tag_view();
+
+	navigation_focus_ptr get_navigation_focus();
+	void set_navigation_focus(navigation_focus_ptr focus);
+	void update_block_index_fields(tag_block_definition const* block_definition, long element_index, field_information* parent, field_information* first_field);
+	void update_modified_block();
 
 	virtual void resize_self_on_child_size_change(const CSize& old_size, const CSize& new_size);
 
@@ -82,12 +111,23 @@ protected:
 	afx_msg void OnUpdateShowBlockSizes(CCmdUI* command_ui);
 	afx_msg void OnShowBlockSizes();
 	afx_msg void OnFileGetTagReport();
+	afx_msg void OnHoldTag();
+	afx_msg void OnFetchTag();
+	afx_msg void OnTimer(UINT timer_id);
+	afx_msg void OnNavigateBack();
+	afx_msg void OnNavigateForward();
 
 	DECLARE_MESSAGE_MAP()
 
 	field_dialog* m_first_field_dialog;
-	CSize m_size;
+	CPoint m_scroll_offset;
 	BOOL m_scroll_to_focus;
+	long m_modified_element_index;
+	tag_block_definition const* m_modified_block_definition;
+	CSize m_scroll_size;
+	bool m_scroll_size_changed;
+	navigation_focus_stack m_back_stack;
+	navigation_focus_stack m_forward_stack;
 };
 
 #endif // __TAG_VIEW_H__

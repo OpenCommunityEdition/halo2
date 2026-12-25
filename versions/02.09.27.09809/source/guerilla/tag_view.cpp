@@ -4,6 +4,8 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "tag_files/tag_groups.h"
+#include "tag_files/tag_group_editing.h"
+#include "tool/tags_interface.h"
 #include "guerilla/block_dialog.h"
 #include "guerilla/child_dialog_layout_manager.h"
 #include "guerilla/error_dialog.h"
@@ -12,6 +14,7 @@
 #include "guerilla/field_dialog_list.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/tag_document.h"
+#include "guerilla/tag_frame.h"
 #include "guerilla/tag_import_definitions.h"
 #include "guerilla/tag_import_options_dialog.h"
 #include "guerilla/tag_import_windows.h"
@@ -22,11 +25,13 @@
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE "tag_view.cpp"
+#define THIS_FILE ".\\tag_view.cpp"
 
 enum
 {
-	TAG_VIEW_FRAME_MARGIN = 36
+	TAG_VIEW_FRAME_MARGIN = 36,
+	MODIFIED_BLOCK_TIMER_ID = 'tvbr',
+	MODIFIED_BLOCK_TIMER_MILLISECONDS = 200
 };
 
 /* ---------- types */
@@ -54,6 +59,44 @@ public:
 	}
 };
 
+struct s_window_position
+{
+	s_window_position(CWnd* window, int x, int y) :
+		window(window),
+		x(x),
+		y(y)
+	{
+	}
+
+	CWnd* window;
+	int x;
+	int y;
+};
+
+/* a window that does not draw itself for a while */
+class c_window_redraw_lock
+{
+public:
+	c_window_redraw_lock(CWnd* window) :
+		m_window(window->GetSafeHwnd()),
+		m_locked(::SendMessage(m_window, WM_SETREDRAW, FALSE, 0) == 0)
+	{
+	}
+
+	~c_window_redraw_lock()
+	{
+		if (m_locked)
+		{
+			::SendMessage(m_window, WM_SETREDRAW, TRUE, 0);
+			::InvalidateRect(m_window, NULL, FALSE);
+		}
+	}
+
+private:
+	HWND m_window;
+	bool m_locked;
+};
+
 /* ---------- message map */
 
 IMPLEMENT_DYNCREATE(tag_view, CFormView)
@@ -75,14 +118,22 @@ BEGIN_MESSAGE_MAP(tag_view, CFormView)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_SHOW_BLOCK_SIZES, OnUpdateShowBlockSizes)
 	ON_COMMAND(ID_VIEW_SHOW_BLOCK_SIZES, OnShowBlockSizes)
 	ON_COMMAND(ID_FILE_GET_TAG_REPORT, OnFileGetTagReport)
+	ON_COMMAND(ID_EDIT_HOLD_TAG, OnHoldTag)
+	ON_COMMAND(ID_EDIT_FETCH_TAG, OnFetchTag)
+	ON_WM_TIMER()
+	ON_COMMAND(ID_VIEW_NAVIGATE_BACK, OnNavigateBack)
+	ON_COMMAND(ID_VIEW_NAVIGATE_FORWARD, OnNavigateForward)
 END_MESSAGE_MAP()
 
 /* ---------- code */
 
 tag_view::tag_view() :
 	CFormView(tag_view::IDD),
-	m_size(0, 0),
-	m_scroll_to_focus(FALSE)
+	m_scroll_offset(0, 0),
+	m_scroll_to_focus(FALSE),
+	m_modified_element_index(NONE),
+	m_modified_block_definition(NULL),
+	m_scroll_size_changed(false)
 {
 }
 
@@ -92,7 +143,7 @@ tag_view::~tag_view()
 
 BOOL tag_view_interface::create_children_recursive(field_information* first_field, CWnd* parent, CSize* size, CPoint* position, field_dialog** out_first_field_dialog)
 {
-	match_assert(THIS_FILE, 116, out_first_field_dialog);
+	match_assert(THIS_FILE, 149, out_first_field_dialog);
 
 	BOOL success = TRUE;
 	c_tag_view_layout_manager layout_manager;
@@ -125,26 +176,43 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 
 			if (dialog_class && !first_field->is_invisible())
 			{
+				*next_field_dialog = NULL;
+
 				field_dialog* dialog = static_cast<field_dialog*>(dialog_class->CreateObject());
+				bool created = false;
 
-				if (dialog &&
-					dialog->create(parent, first_field) &&
-					dialog->post_create_initialize(this) &&
-					dialog->size_recursive(this, position))
+				if (dialog && dialog->create(parent, first_field))
 				{
-					CRect rect;
+					if (dialog->post_create_initialize(this) && dialog->size_recursive(this, position))
+					{
+						CRect rect;
 
-					dialog->set_field_parent(this);
-					dialog->GetWindowRect(&rect);
-					parent->ScreenToClient(&rect);
-					layout_manager.update_position_and_bounds(rect, size, position);
-					*next_field_dialog = dialog;
-					next_field_dialog = &dialog->m_next_field_dialog;
+						if (dynamic_cast<tag_view_interface*>(parent) == this)
+						{
+							dialog->m_position_locked = true;
+							dialog->m_position = *position;
+						}
+						dialog->set_field_parent(this);
+						dialog->GetClientRect(&rect);
+						rect.OffsetRect(*position);
+						layout_manager.update_position_and_bounds(rect, size, position);
+						*next_field_dialog = dialog;
+						next_field_dialog = &dialog->m_next_field_dialog;
+						created = true;
+					}
+					else
+					{
+						delete dialog;
+					}
 				}
-				else if (first_field->field->type != _field_custom)
+				if (!created)
 				{
-					success = FALSE;
-					break;
+					first_field->dialog = NULL;
+					if (first_field->field->type != _field_custom)
+					{
+						success = FALSE;
+						break;
+					}
 				}
 			}
 		}
@@ -171,84 +239,294 @@ CRect tag_view_interface::get_field_dialog_rect_recursive(field_dialog* first_fi
 
 void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& old_size, const CSize& new_size)
 {
-	int height_change = new_size.cy - old_size.cy;
+	const UINT flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_NOOWNERZORDER;
 	CWnd* parent = child->GetParent();
+	std::deque<s_window_position> positions;
+	CRect rect;
 
-	for (field_dialog* dialog = child->m_next_field_dialog; dialog; dialog = dialog->m_next_field_dialog)
+	child->GetWindowRect(&rect);
+	parent->ScreenToClient(&rect);
+
+	int y = rect.top + new_size.cy;
+	field_dialog* dialog;
+
+	for (dialog = child->m_next_field_dialog; dialog; dialog = dialog->m_next_field_dialog)
 	{
-		CRect rect;
-
 		dialog->GetWindowRect(&rect);
 		parent->ScreenToClient(&rect);
-		dialog->SetWindowPos(NULL, rect.left, rect.top + height_change, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_NOOWNERZORDER);
+		if (dialog->m_position_locked)
+		{
+			dialog->m_position = CPoint(rect.left, y) + get_scroll_offset();
+		}
+		positions.push_back(s_window_position(dialog, rect.left, y));
+		y += rect.Height();
+	}
+
+	int count = positions.size();
+	int index = 0;
+	HDWP deferred_positions = BeginDeferWindowPos(count);
+
+	while (deferred_positions && index < count)
+	{
+		const s_window_position& position = positions[index];
+
+		deferred_positions = DeferWindowPos(deferred_positions, position.window->GetSafeHwnd(), NULL, position.x, position.y, 0, 0, flags);
+		index++;
+	}
+
+	if (deferred_positions)
+	{
+		EndDeferWindowPos(deferred_positions);
+	}
+	else
+	{
+		for (index = 0; index < static_cast<int>(positions.size()); index++)
+		{
+			// the original does this, too, although there is no dialog any more
+			dialog->SetWindowPos(NULL, rect.left, y, 0, 0, flags);
+		}
 	}
 
 	CWnd* self_window = dynamic_cast<CWnd*>(this);
 
-	match_assert(THIS_FILE, 225, self_window);
+	match_assert(THIS_FILE, 353, self_window);
 
-	if (parent != self_window)
-	{
-		if (parent->IsKindOf(RUNTIME_CLASS(field_dialog)))
-		{
-			CRect old_rect;
-			CRect new_rect;
-
-			parent->GetWindowRect(&old_rect);
-			parent->SetWindowPos(NULL, 0, 0, old_rect.Width(), old_rect.Height() + height_change, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
-			parent->GetWindowRect(&new_rect);
-			on_child_size_change(static_cast<field_dialog*>(parent), old_rect.Size(), new_rect.Size());
-		}
-	}
-	else
+	if (parent == self_window)
 	{
 		resize_self_on_child_size_change(old_size, new_size);
+	}
+	else if (parent->IsKindOf(RUNTIME_CLASS(field_dialog)))
+	{
+		field_dialog* parent_dialog = static_cast<field_dialog*>(parent);
+		CRect old_rect;
+		CRect new_rect;
+
+		parent_dialog->GetWindowRect(&old_rect);
+		parent_dialog->set_height(y);
+		parent_dialog->GetWindowRect(&new_rect);
+		on_child_size_change(parent_dialog, old_rect.Size(), new_rect.Size());
 	}
 }
 
 void tag_view::resize_self_on_child_size_change(const CSize& old_size, const CSize& new_size)
 {
-	SetScrollSizes(MM_TEXT, GetTotalSize() - old_size + new_size);
+	if (!m_scroll_size_changed)
+	{
+		m_scroll_size = GetTotalSize();
+		Invalidate(FALSE);
+	}
+	m_scroll_size += new_size - old_size;
+	m_scroll_size_changed = true;
+}
+
+BOOL tag_view::is_field_dialog_visible(field_dialog* dialog)
+{
+	CRect dialog_rect;
+	CRect view_rect;
+	CRect visible_rect;
+
+	dialog->GetWindowRect(&dialog_rect);
+	GetWindowRect(&view_rect);
+
+	return !dialog_rect.IsRectEmpty() && visible_rect.IntersectRect(&dialog_rect, &view_rect);
+}
+
+CPoint tag_view::get_scroll_offset()
+{
+	return m_scroll_offset;
 }
 
 void tag_view::OnInitialUpdate()
 {
-	CPoint position(0, 0);
-	BOOL success = create_children_recursive(GetDocument()->m_tag_information.get_first_field(), this, &m_size, &position, &m_first_field_dialog);
-
-	SetScrollSizes(MM_TEXT, m_size);
-	CFormView::OnInitialUpdate();
-
 	CFrameWnd* frame = GetParentFrame();
-	CRect client_rect;
+	tag_document* document = GetDocument();
+	BOOL success;
 
-	frame->GetParent()->GetClientRect(&client_rect);
-
-	CSize client_size = client_rect.Size();
-	CRect frame_rect;
-
-	frame->GetWindowRect(&frame_rect);
-	frame->GetParent()->ScreenToClient(&frame_rect);
-
-	CSize frame_size = frame_rect.Size();
-	CRect view_rect;
-
-	GetWindowRect(&view_rect);
-
-	CSize view_size = view_rect.Size();
-	CSize border_size = frame_size - view_size;
-	WINDOWPLACEMENT placement;
-
-	frame->GetWindowPlacement(&placement);
-	placement.rcNormalPosition.right = placement.rcNormalPosition.left + MIN(m_size.cx + border_size.cx + TAG_VIEW_FRAME_MARGIN, client_size.cx - placement.rcNormalPosition.left);
-	placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + MIN(m_size.cy + border_size.cy + TAG_VIEW_FRAME_MARGIN, client_size.cy - placement.rcNormalPosition.top);
-	frame->SetWindowPlacement(&placement);
-
-	if (!success)
 	{
-		errors_clear();
-		MessageBox("Guerilla ran out of Windows resources to display tag data; try closing some tags.");
+		c_window_redraw_lock redraw_lock(this);
+		CSize size;
+		CPoint position(0, 0);
+
+		success = create_children_recursive(document->m_tag_information.get_first_field(), this, &size, &position, &m_first_field_dialog);
+		SetScrollSizes(MM_TEXT, size);
+		CFormView::OnInitialUpdate();
+
+		if (!guerilla.should_save_silently())
+		{
+			CRect client_rect;
+
+			frame->GetParent()->GetClientRect(&client_rect);
+
+			CSize client_size = client_rect.Size();
+			CRect frame_rect;
+
+			frame->GetWindowRect(&frame_rect);
+			frame->GetParent()->ScreenToClient(&frame_rect);
+
+			CSize frame_size = frame_rect.Size();
+			CRect view_rect;
+
+			GetWindowRect(&view_rect);
+
+			CSize border_size = frame_size - view_rect.Size();
+			WINDOWPLACEMENT placement;
+
+			frame->GetWindowPlacement(&placement);
+
+			// the only document goes to the corner
+			CDocTemplate* document_template = document->GetDocTemplate();
+			POSITION document_position = document_template->GetFirstDocPosition();
+
+			if (document_template->GetNextDoc(document_position) == document && !document_position)
+			{
+				placement.rcNormalPosition.left = 0;
+				placement.rcNormalPosition.top = 0;
+			}
+			placement.rcNormalPosition.right = placement.rcNormalPosition.left + MIN(size.cx + border_size.cx + TAG_VIEW_FRAME_MARGIN, client_size.cx - placement.rcNormalPosition.left);
+			placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + MIN(size.cy + border_size.cy + TAG_VIEW_FRAME_MARGIN, client_size.cy - placement.rcNormalPosition.top);
+			frame->SetWindowPlacement(&placement);
+			if (!guerilla.should_save_silently())
+			{
+				document->synchronize_block_states(FALSE);
+			}
+		}
+
+		if (frame->IsKindOf(RUNTIME_CLASS(tag_frame)))
+		{
+			static_cast<tag_frame*>(frame)->toggle_split();
+		}
+
+		if (!success)
+		{
+			field_dialog* dialog = m_first_field_dialog;
+
+			m_first_field_dialog = NULL;
+			while (dialog)
+			{
+				field_dialog* next_dialog = dialog->m_next_field_dialog;
+
+				dialog->DestroyWindow();
+				dialog = next_dialog;
+			}
+			errors_clear();
+			MessageBox("Guerilla ran out of Windows resources to display tag data; try closing some tags.");
+		}
 	}
+
+	RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+}
+
+BOOL tag_view::OnCmdMsg(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info)
+{
+	if (CFormView::OnCmdMsg(id, code, extra, handler_info))
+	{
+		return TRUE;
+	}
+	if (GetParentFrame()->CCmdTarget::OnCmdMsg(id, code, extra, handler_info))
+	{
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+BOOL tag_view::PreTranslateMessage(MSG* message)
+{
+	// the extra buttons of the mouse
+	if (message->message == WM_XBUTTONUP)
+	{
+		switch (HIWORD(message->wParam))
+		{
+		case XBUTTON1:
+			OnNavigateBack();
+			return TRUE;
+		case XBUTTON2:
+			OnNavigateForward();
+			return TRUE;
+		}
+	}
+
+	return FALSE;
+}
+
+BOOL tag_view::OnScroll(UINT scroll_code, UINT position, BOOL do_scroll)
+{
+	// the message has only 16 bits for the position
+	if (HIBYTE(scroll_code) == SB_THUMBTRACK)
+	{
+		SCROLLINFO scroll_info;
+
+		if (GetScrollInfo(SB_VERT, &scroll_info))
+		{
+			position = scroll_info.nTrackPos;
+		}
+	}
+
+	return CFormView::OnScroll(scroll_code, position, do_scroll);
+}
+
+/* as in MFC, but the offset is kept */
+BOOL tag_view::OnScrollBy(CSize scroll_size, BOOL do_scroll)
+{
+	DWORD style = GetStyle();
+	CScrollBar* scroll_bar = GetScrollBarCtrl(SB_VERT);
+
+	if ((scroll_bar != NULL && !scroll_bar->IsWindowEnabled()) || (scroll_bar == NULL && !(style & WS_VSCROLL)))
+	{
+		scroll_size.cy = 0;
+	}
+	scroll_bar = GetScrollBarCtrl(SB_HORZ);
+	if ((scroll_bar != NULL && !scroll_bar->IsWindowEnabled()) || (scroll_bar == NULL && !(style & WS_HSCROLL)))
+	{
+		scroll_size.cx = 0;
+	}
+
+	int old_x = GetScrollPos(SB_HORZ);
+	int maximum_x = GetScrollLimit(SB_HORZ);
+	int x = old_x + scroll_size.cx;
+
+	if (x < 0)
+	{
+		x = 0;
+	}
+	else if (x > maximum_x)
+	{
+		x = maximum_x;
+	}
+
+	int old_y = GetScrollPos(SB_VERT);
+	int maximum_y = GetScrollLimit(SB_VERT);
+	int y = old_y + scroll_size.cy;
+
+	if (y < 0)
+	{
+		y = 0;
+	}
+	else if (y > maximum_y)
+	{
+		y = maximum_y;
+	}
+
+	if (x == old_x && y == old_y)
+	{
+		return FALSE;
+	}
+
+	if (do_scroll)
+	{
+		m_scroll_offset = CPoint(x, y);
+		ScrollWindow(-(x - old_x), -(y - old_y));
+		if (x != old_x)
+		{
+			SetScrollPos(SB_HORZ, x);
+		}
+		if (y != old_y)
+		{
+			SetScrollPos(SB_VERT, y);
+		}
+	}
+
+	return TRUE;
 }
 
 void tag_view::OnNextTag()
@@ -338,11 +616,20 @@ void tag_view::OnSetFocus(CWnd* old_window)
 
 void tag_view::OnPaint()
 {
+	if (m_scroll_size_changed)
+	{
+		SetScrollSizes(MM_TEXT, m_scroll_size);
+		m_scroll_size_changed = false;
+	}
+
 	CPaintDC dc(this);
-	CRect rect(0, 0, 100, 100);
+	CRect rect;
+
+	GetClientRect(&rect);
+
 	CBrush brush;
 
-	brush.Attach(reinterpret_cast<HBRUSH>(COLOR_BTNTEXT));
+	brush.Attach(GetSysColorBrush(COLOR_BTNFACE));
 	dc.FillRect(rect, &brush);
 }
 
@@ -350,7 +637,7 @@ void tag_view::OnUpdateEditImportTag(CCmdUI* command_ui)
 {
 	tag_document* doc = GetDocument();
 
-	match_assert(THIS_FILE, 419, doc->IsKindOf(RUNTIME_CLASS(tag_document)));
+	match_assert(THIS_FILE, 713, doc->IsKindOf(RUNTIME_CLASS(tag_document)));
 	command_ui->Enable(tag_has_import_class(doc->m_tag_information.get_group_tag()));
 }
 
@@ -358,7 +645,7 @@ void tag_view::OnEditImportTag()
 {
 	tag_document* doc = GetDocument();
 
-	match_assert(THIS_FILE, 428, doc->IsKindOf(RUNTIME_CLASS(tag_document)));
+	match_assert(THIS_FILE, 722, doc->IsKindOf(RUNTIME_CLASS(tag_document)));
 
 	if (tag_has_import_class(doc->m_tag_information.get_group_tag()))
 	{
@@ -425,7 +712,7 @@ void tag_view::OnFileGetTagReport()
 		command.Format("tag-file-report \"%s.%s\"", document->m_tag_information.get_name(), document->m_tag_information.get_group()->name);
 		output_generator.set_header(command);
 		import_command_begin();
-		import_command_exec(command, &output_generator);
+		import_command_exec(command, false, &output_generator);
 		import_command_end();
 
 		if (!output_generator.m_output.IsEmpty())
@@ -436,4 +723,177 @@ void tag_view::OnFileGetTagReport()
 			dialog.DoModal();
 		}
 	}
+}
+
+void tag_view::OnHoldTag()
+{
+	tags_interface::tag_hold(GetDocument()->m_tag_information.get_tag_index());
+}
+
+void tag_view::OnFetchTag()
+{
+	tags_interface::tag_fetch(GetDocument()->m_tag_information.get_tag_index());
+}
+
+/* the fields that are an index into this block show the name of the element */
+void tag_view::update_block_index_fields(tag_block_definition const* block_definition, long element_index, field_information* parent, field_information* first_field)
+{
+	for (field_information* field_info = first_field; field_info; field_info = field_info->get_next_field())
+	{
+		field_dialog* dialog = field_info->dialog;
+
+		if (dialog && field_info->address)
+		{
+			switch (field_info->field->type)
+			{
+			case _field_block:
+				if (dialog->is_visible())
+				{
+					block_information* block_info = static_cast<block_information*>(field_info);
+					block_dialog* dialog_of_block = static_cast<block_dialog*>(dialog);
+
+					if (dialog_of_block->m_expanded)
+					{
+						update_block_index_fields(block_definition, element_index, field_info, block_info->get_first_child_field());
+					}
+					if (block_info->block_name_uses_block_index())
+					{
+						dialog_of_block->refresh_block_list();
+					}
+				}
+				break;
+
+			case _field_char_block_index:
+			case _field_custom_char_block_index:
+			case _field_short_block_index:
+			case _field_custom_short_block_index:
+				if (field_info->is_block_name() ||
+					(tag_field_matches_block_definition(field_info->field, block_definition) && element_index == tag_field_get_block_index(field_info->field, field_info->address)))
+				{
+					if (dialog->is_visible())
+					{
+						dialog->update(FALSE);
+					}
+				}
+				break;
+			}
+		}
+	}
+}
+
+void tag_view::update_modified_block()
+{
+	if (m_modified_element_index != NONE && m_modified_block_definition)
+	{
+		c_window_redraw_lock redraw_lock(this);
+		field_information* first_field = GetDocument()->m_tag_information.get_first_field();
+
+		if (first_field)
+		{
+			update_block_index_fields(m_modified_block_definition, m_modified_element_index, NULL, first_field);
+		}
+	}
+	m_modified_block_definition = NULL;
+	m_modified_element_index = NONE;
+}
+
+void tag_view::OnTimer(UINT timer_id)
+{
+	switch (timer_id)
+	{
+	case MODIFIED_BLOCK_TIMER_ID:
+		update_modified_block();
+		break;
+	default:
+		Default();
+		break;
+	}
+}
+
+void tag_view::on_block_element_modified(tag_block* block, long element_index)
+{
+	tag_block_definition const* block_definition = block->definition;
+
+	if ((m_modified_element_index != element_index || m_modified_block_definition != block_definition) &&
+		m_modified_element_index != NONE &&
+		m_modified_block_definition)
+	{
+		KillTimer(MODIFIED_BLOCK_TIMER_ID);
+		update_modified_block();
+	}
+
+	SetTimer(MODIFIED_BLOCK_TIMER_ID, MODIFIED_BLOCK_TIMER_MILLISECONDS, NULL);
+	m_modified_block_definition = block_definition;
+	m_modified_element_index = element_index;
+}
+
+tag_view::navigation_focus_ptr tag_view::get_navigation_focus()
+{
+	navigation_focus_ptr focus(new s_navigation_focus);
+
+	GetDocument()->m_tag_information.get_first_field()->save_block_states(focus->block_states, s_navigation_focus::MAXIMUM_BLOCK_STATES);
+	focus->focus_window = GetFocus();
+
+	CWnd* window = focus->focus_window;
+
+	while (window && !window->IsKindOf(RUNTIME_CLASS(field_dialog)))
+	{
+		window = window->GetParent();
+	}
+	focus->focus_dialog = static_cast<field_dialog*>(window);
+
+	return focus;
+}
+
+void tag_view::set_navigation_focus(navigation_focus_ptr focus)
+{
+	if (focus.get())
+	{
+		if (focus->focus_dialog)
+		{
+			focus->focus_dialog->GotoDlgCtrl(focus->focus_window);
+		}
+		else if (focus->focus_window)
+		{
+			focus->focus_window->SetFocus();
+			OnFocusChange(focus->focus_window);
+		}
+
+		tag_document* document = GetDocument();
+
+		document->m_tag_information.get_first_field()->restore_block_states(focus->block_states, s_navigation_focus::MAXIMUM_BLOCK_STATES);
+		document->synchronize_block_states(FALSE);
+	}
+}
+
+void tag_view::OnNavigateBack()
+{
+	if (!m_back_stack.empty())
+	{
+		navigation_focus_ptr focus = get_navigation_focus();
+
+		m_forward_stack.push_back(focus);
+		focus = m_back_stack.back();
+		m_back_stack.pop_back();
+		set_navigation_focus(focus);
+	}
+}
+
+void tag_view::OnNavigateForward()
+{
+	if (!m_forward_stack.empty())
+	{
+		navigation_focus_ptr focus = get_navigation_focus();
+
+		m_back_stack.push_back(focus);
+		focus = m_forward_stack.back();
+		m_forward_stack.pop_back();
+		set_navigation_focus(focus);
+	}
+}
+
+void tag_view::save_undo_state()
+{
+	m_forward_stack.clear();
+	m_back_stack.push_back(get_navigation_focus());
 }

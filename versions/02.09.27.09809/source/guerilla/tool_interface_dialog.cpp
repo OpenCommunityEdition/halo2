@@ -19,7 +19,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "tool_interface_dialog.cpp"
+#define THIS_FILE ".\\tool_interface_dialog.cpp"
 
 /* ---------- types */
 
@@ -102,6 +102,21 @@ private:
 	std::map<long, long> values;
 };
 
+// a check box whose text is "yes" or "no"
+class tool_interface_dialog::CPropTreeCheckItem : public CPropTreeItem
+{
+public:
+	virtual CString GetItemText()
+	{
+		return CString(IsChecked() ? "yes" : "no");
+	}
+
+	virtual void SetItemText(CString text)
+	{
+		Check(text.CompareNoCase("no") != 0);
+	}
+};
+
 /* ---------- message map */
 
 BEGIN_MESSAGE_MAP(tool_interface_dialog, property_tree_dialog_base)
@@ -126,6 +141,7 @@ void tool_interface_dialog::OnOK()
 	CString command_line;
 	CStringArray arguments;
 	CString verb;
+	bool use_release = false;
 	long command_index;
 
 	command_combo->extract_arguments(&command_index, &arguments);
@@ -148,9 +164,13 @@ void tool_interface_dialog::OnOK()
 			{
 				argument = argument.Left(argument.ReverseFind('.'));
 			}
+			else if (class_argument->type == _import_argument_flag)
+			{
+				use_release = argument.CompareNoCase("yes") == 0;
+			}
 		}
 
-		if (argument.Find(' ') != -1)
+		if (argument.IsEmpty() || argument.Find(' ') != -1)
 		{
 			argument = "\"" + argument + "\"";
 		}
@@ -161,7 +181,7 @@ void tool_interface_dialog::OnOK()
 
 	import_command_begin();
 	output_generator.set_header(command_line);
-	import_command_exec(command_line, &output_generator);
+	import_command_exec(command_line, use_release, &output_generator);
 	import_command_end();
 
 	if (!output_generator.m_output.IsEmpty())
@@ -285,8 +305,12 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 					combo->SetCurSel(0);
 					break;
 				}
+				case _import_argument_flag:
+					item = property_tree->InsertItem(new CPropTreeCheckItem(), root_item);
+					item->HasCheckBox(NULL, TRUE);
+					break;
 				default:
-					match_unreachable(THIS_FILE, 295);
+					match_unreachable(THIS_FILE, 313);
 					break;
 				}
 

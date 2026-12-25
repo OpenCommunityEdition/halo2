@@ -50,7 +50,7 @@ void import_command_end()
 	}
 }
 
-bool import_command_exec(CString command, import_output_generator* output_generator)
+bool import_command_exec(CString command, bool use_release, import_output_generator* output_generator)
 {
 	HANDLE read_pipe_inheritable;
 	HANDLE write_pipe;
@@ -70,7 +70,9 @@ bool import_command_exec(CString command, import_output_generator* output_genera
 	startup_info.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
 	startup_info.hStdError = write_pipe;
 
-	char command_line[256] = "tool ";
+	char command_line[256];
+
+	strcpy(command_line, use_release ? "bin\\toolrelease " : "tool ");
 
 	strcat(command_line, command);
 

@@ -159,6 +159,11 @@ public:
 		return block_name_field;
 	}
 
+	bool block_name_uses_block_index() const
+	{
+		return m_block_name_uses_block_index;
+	}
+
 protected:
 	block_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
 	virtual ~block_information();
@@ -172,6 +177,7 @@ public:
 	long element_index;
 	field_information *first_child_field;
 	field_information *block_name_field;
+	bool m_block_name_uses_block_index;
 };
 
 /* An open tag with all its fields. */

@@ -727,17 +727,17 @@ void rasterizer_window_set_fog(render_fog const *fog)
 		real eye_distance_to_fog_plane;
 		real atmospheric_fog_depth;
 		real eye_distance_to_camera_plane;
-		real atmospheric_inverse_depth;
+		real one_over_atmospheric_range;
 
-		atmospheric_inverse_depth= 1.0f/(global_window_parameters.fog.atmospheric_maximum_distance - global_window_parameters.fog.atmospheric_minimum_distance);
+		one_over_atmospheric_range= 1.0f/(global_window_parameters.fog.atmospheric_maximum_distance - global_window_parameters.fog.atmospheric_minimum_distance);
 		eye_distance_to_fog_plane= plane3d_distance_to_point(&global_window_parameters.fog.plane, &global_window_parameters.camera.position);
 		eye_distance_to_camera_plane= dot_product3d((real_vector3d const *)&global_window_parameters.camera.position, &global_window_parameters.camera.forward);
 		planar_fog_inverse_distance= 1.0f/global_window_parameters.fog.planar_maximum_distance;
 		planar_fog_inverse_depth= 1.0f/global_window_parameters.fog.planar_maximum_depth;
-		vsh_constants__fog[0]= atmospheric_inverse_depth * global_window_parameters.camera.forward.i;
-		vsh_constants__fog[1]= atmospheric_inverse_depth * global_window_parameters.camera.forward.j;
-		vsh_constants__fog[2]= atmospheric_inverse_depth * global_window_parameters.camera.forward.k;
-		vsh_constants__fog[3]= -atmospheric_inverse_depth * (eye_distance_to_camera_plane + global_window_parameters.fog.atmospheric_minimum_distance);
+		vsh_constants__fog[0]= one_over_atmospheric_range * global_window_parameters.camera.forward.i;
+		vsh_constants__fog[1]= one_over_atmospheric_range * global_window_parameters.camera.forward.j;
+		vsh_constants__fog[2]= one_over_atmospheric_range * global_window_parameters.camera.forward.k;
+		vsh_constants__fog[3]= -one_over_atmospheric_range * (eye_distance_to_camera_plane + global_window_parameters.fog.atmospheric_minimum_distance);
 		vsh_constants__fog[4]= -planar_fog_inverse_depth * global_window_parameters.fog.plane.n.i;
 		vsh_constants__fog[5]= -planar_fog_inverse_depth * global_window_parameters.fog.plane.n.j;
 		vsh_constants__fog[6]= -planar_fog_inverse_depth * global_window_parameters.fog.plane.n.k;

@@ -31,32 +31,6 @@ enum
 	k_dialogue_priority_count
 };
 
-/* The involuntary vocalizations, see ai_dialogue_get_involuntary_vocalization_index. */
-enum
-{
-	_vocalization_death_default = 0,
-	_vocalization_death_impact,
-	_vocalization_death_massive,
-	_vocalization_death_tormented,
-	_vocalization_death_headshot,
-	_vocalization_death_silent,
-	_vocalization_death_dramatic,
-	_vocalization_pain_default,
-	_vocalization_pain_medium,
-	_vocalization_pain_major,
-	_vocalization_pain_shield,
-	_vocalization_pain_impact,
-	_vocalization_scream_flee = 12,
-	_vocalization_scream_cower = 13,
-	_vocalization_scream_fall = 14,
-	_vocalization_roar_berserk = 16,
-	_vocalization_postcombat = 17,
-	_vocalization_roar_melee = 18,
-	_vocalization_roar_meleeleap = 19,
-	_vocalization_stun = 20,
-	_vocalization_scream_reanimate = 21
-};
-
 /* ---------- types */
 
 struct damage_data;

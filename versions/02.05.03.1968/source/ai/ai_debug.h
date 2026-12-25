@@ -6,9 +6,11 @@
 
 #include "cseries/cseries.h"
 #include "ai/actor_moving_flying_vehicle_obstacle_avoidance.h"
+#include "ai/ai_communication.h"
 #include "ai/firing_positions.h"
 #include "ai/path.h"
 #include "math/real_math.h"
+#include "units/dialogue_definitions.h"
 
 /* ---------- constants */
 
@@ -294,8 +296,7 @@ struct ai_debug_state
 	bool path_disable_obstacle_avoidance;
 	bool path_disable_smoothing;
 	bool oversteer_disable;
-	bool debug_all_disposable;
-	byte unknown13[0x21];                          /* 0x13 */
+	char selected_zone_name[32];
 	long selected_zone_index;
 	char selected_squad_name[32];
 	long selected_squad_index;
@@ -311,7 +312,10 @@ struct ai_debug_state
 	real path_attractor_radius;
 	real path_attractor_weight;
 	real path_accept_radius;
-	bool path_destructible;
+	unsigned long communication_suppress_flags[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_AI_COMMUNICATION_TYPES)];
+	unsigned long communication_ignore_flags[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_AI_COMMUNICATION_TYPES)];
+	unsigned long vocalization_focus_flags[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_VOCALIZATION_TYPES)];
+	byte unknownAC[0x4];                           /* 0xAC */
 	bool communication_focus_enable;
 	bool communication_random_disabled;
 	bool communication_timeout_disabled;
@@ -334,7 +338,6 @@ struct ai_debug_state
 	bool print_migration;
 	bool print_automatic_migration;
 	bool print_scripting;
-	bool print_disposal;
 	bool print_surprise;
 	bool print_command_lists;
 	bool print_damage_modifiers;
@@ -346,7 +349,6 @@ struct ai_debug_state
 	bool print_unfinished_paths;
 	bool print_bsp_transition;
 	bool print_uncovering;
-	bool naimad_spew;
 	bool render;
 	bool render_all_actors;
 	bool render_inactive_actors;
@@ -370,7 +372,6 @@ struct ai_debug_state
 	bool render_states;
 	bool render_support_surfaces;
 	bool render_recent_damage;
-	bool render_current_damage;
 	bool render_threats;
 	bool render_emotions;
 	bool render_audibility;
@@ -384,13 +385,6 @@ struct ai_debug_state
 	bool render_trigger;
 	bool render_projectile_aiming;
 	bool render_aiming_validity;
-	bool render_dialogue;
-	bool render_dialogue_triggers;
-	bool render_dialogue_queue;
-	short render_dialogue_queue_team;
-	bool render_dialogue_player_weights;
-	bool dialogue_test_mode;
-	string_id break_on_vocalization;
 	bool render_speech;
 	bool render_teams;
 	bool render_player_ratings;
@@ -401,6 +395,7 @@ struct ai_debug_state
 	bool render_vehicle_avoidance;
 	bool render_vehicles_enterable;
 	bool render_melee_check;
+	bool render_dialogue_variants;
 	bool render_grenades;
 	bool render_danger_zones;
 	bool render_charge_decisions;
@@ -413,7 +408,6 @@ struct ai_debug_state
 	bool render_paths_raw;
 	bool render_paths_smoothed;
 	bool render_paths_avoided;
-	bool render_paths_error_thresholds;
 	short render_paths_avoidance_segment;
 	bool render_paths_avoidance_obstacles;
 	bool render_paths_avoidance_search;
@@ -433,10 +427,8 @@ struct ai_debug_state
 	bool render_vector_avoidance_objects;
 	bool render_vector_avoidance_intermediate;
 	bool render_postcombat;
-	bool render_dynamic_firing_positions;
 	bool render_clumps;
 	bool render_clump_props;
-	bool render_clump_props_all;
 	bool render_sectors;
 	long render_sectors_max;
 	long render_sectors_min;
@@ -444,18 +436,10 @@ struct ai_debug_state
 	bool render_sector_link_errors;
 	bool render_intersection_links;
 	bool render_non_walkable_sectors;
-	bool render_threshold_links;
 	bool render_sector_geometry_errors;
 	long render_link_specific;
 	bool render_links;
-	bool render_user_hints;
-	bool render_hints;
-	bool render_object_hints;
-	bool render_object_hints_all;
-	bool render_object_properties;
-	bool render_hints_movement;
 	bool render_behavior_stack;
-	bool render_behavior_stack_all;
 	bool render_combat_status;
 	bool render_decisions;
 	bool debug_tracking_data;
@@ -465,24 +449,15 @@ struct ai_debug_state
 	long refreshed_prop_index;
 	bool render_tracked_props;
 	bool render_joint_behaviors;
-	bool render_swarm;
-	bool render_flocks;
 	bool render_command_scripts;
-	bool render_scenes;
-	bool render_scene_failures;
-	bool render_dialogue_variants;
 	bool hide_actor_errors;
 	bool orders_print_entries_verbose;
 	bool orders_print_entries;
 	bool render_orders;
-	bool render_suppress_combat;
 	bool render_vehicle_turns;
-	bool render_vehicle_interest;
 	bool valid_turn_info;
 	bool render_action_selection_failure;
-	bool render_all_firing_positions;
 	bool render_discarded_firing_positions;
-	bool render_firing_position_info;
 	bool inspect_avoidance_failure;
 	long current_render_id;
 	bool lineoffire_valid;
@@ -511,11 +486,9 @@ struct ai_debug_state
 	real ballistic_pillwidth[MAXIMUM_BALLISTIC_PILLS];
 	long ballistic_numpoints;
 	real_point3d ballistic_points[MAXIMUM_BALLISTIC_POINTS];
-	byte unknown4C82C[0x10];                       /* 0x4C82C */
+	byte unknown4C834[0x10];                       /* 0x4C834 */
 	bool path_start_valid;
 	real_point3d path_start_point;
-	real_point3d cached_world_start_point;
-	real_point3d cached_world_end_point;
 	long path_start_surface_index;
 	long path_start_sector_index;
 	long path_start_unit_index;
@@ -538,7 +511,12 @@ struct ai_debug_state
 	short prop_idle_look_count;
 	long prop_idle_look_indices[MAXIMUM_IDLE_LOOK_PROPS];
 	real prop_idle_look_distances[MAXIMUM_IDLE_LOOK_PROPS];
-	byte unknown9421C[0xC];                        /* 0x9421C */
+	bool speak_active;
+	bool speak_list;
+	bool speak_list_skip_unused;
+	long speaking_unit_index;
+	short speak_delay_timer;
+	short vocalization_type;
 	vector_avoidance_debug_info vector_avoidance;
 };
 

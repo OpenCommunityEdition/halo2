@@ -68,7 +68,7 @@ TAG_BLOCK(old_object_function_block, 4, sizeof(s_old_object_function_definition)
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_CONSTRUCTED(static, object_function_block, "object_function_block", k_maximum_object_functions, sizeof(s_object_function_definition), blam04_sub_005e03b0, NULL, tool04_sub_006cad60, NULL)
+TAG_BLOCK_CONSTRUCTED(static, object_function_block, "object_function_block", k_maximum_object_functions, sizeof(s_object_function_definition), object_function_postprocess, NULL, object_function_initialize, NULL)
 {
 	{ _field_long_flags, "flags", &object_function_flags },
 	{ _field_string_id, "import name", &g_object_import_function_list, 'sted' },
@@ -84,7 +84,7 @@ TAG_BLOCK_CONSTRUCTED(static, object_function_block, "object_function_block", k_
 static unsigned long const object_attachment_type_reference_group_tags[] = { LIGHT_DEFINITION_TAG, LIGHT_VOLUME_DEFINITION_TAG, LIQUID_DEFINITION_TAG, CONTRAIL_DEFINITION_TAG, EFFECT_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, LENS_FLARE_DEFINITION_TAG, NONE };
 static tag_reference_definition object_attachment_type_reference = { 0, NONE, object_attachment_type_reference_group_tags };
 
-TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, sizeof(object_attachment_definition), NULL, NULL, NULL)
+TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, sizeof(struct object_attachment_definition), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "type^", &object_attachment_type_reference },
 	{ _field_old_string_id, "marker" },
@@ -100,14 +100,14 @@ TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, s
 static unsigned long const object_widget_reference_group_tags[] = { ANTENNA_DEFINITION_TAG, 'devo', 'whip', 'BooM', LIQUID_DEFINITION_TAG, NONE };
 static tag_reference_definition object_widget_reference = { 0, NONE, object_widget_reference_group_tags };
 
-TAG_BLOCK(object_widget_block, MAXIMUM_WIDGETS_PER_OBJECT, sizeof(object_definition_widget), NULL, NULL, NULL)
+TAG_BLOCK(object_widget_block, MAXIMUM_WIDGETS_PER_OBJECT, sizeof(struct object_definition_widget), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "type", &object_widget_reference },
 	FIELD_USELESS_PAD(16),
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(object_change_color_initial_permutation, MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_INITIAL_PERMUTATIONS, sizeof(object_change_color_initial_permutation), NULL, NULL, NULL)
+TAG_BLOCK(object_change_color_initial_permutation, MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_INITIAL_PERMUTATIONS, sizeof(struct object_change_color_initial_permutation), NULL, NULL, NULL)
 {
 	{ _field_real, "weight" },
 	{ _field_real_rgb_color, "color lower bound" },
@@ -122,7 +122,7 @@ GLOBAL_TAG_FLAGS(global_rgb_interpolation_flags, 2)
 	"...more colors#blends colors through more hues (goes the long way around the color wheel)"
 };
 
-TAG_BLOCK(object_change_color_function, MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_FUNCTIONS, sizeof(object_change_color_function), NULL, NULL, NULL)
+TAG_BLOCK(object_change_color_function, MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_FUNCTIONS, sizeof(struct object_change_color_function), NULL, NULL, NULL)
 {
 	FIELD_PAD(4),
 	{ _field_long_flags, "scale flags", &global_rgb_interpolation_flags },
@@ -133,7 +133,7 @@ TAG_BLOCK(object_change_color_function, MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_FU
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(object_change_colors, k_object_change_color_count, sizeof(object_change_color_definition), NULL, format_change_color, NULL)
+TAG_BLOCK(object_change_colors, k_object_change_color_count, sizeof(struct object_change_color_definition), NULL, format_change_color, NULL)
 {
 	FIELD_USELESS_PAD(32),
 	{ _field_block, "initial permutations", &object_change_color_initial_permutation },
@@ -159,7 +159,7 @@ TAG_FLAGS(object_ai_properties_flags, NUMBER_OF_OBJECT_AI_PROPERTIES_FLAGS)
 	"dynamic cover"
 };
 
-TAG_BLOCK(object_ai_properties_block, 1, sizeof(object_ai_properties), NULL, NULL, NULL)
+TAG_BLOCK(object_ai_properties_block, 1, sizeof(struct object_ai_properties), NULL, NULL, NULL)
 {
 	{ _field_long_flags, "ai flags", &object_ai_properties_flags },
 	{ _field_string_id, "ai type name#used for combat dialogue, etc." },
@@ -205,7 +205,7 @@ TAG_FLAGS(object_flags, k_object_definition_flags_count)
 
 static TAG_REFERENCE_DEFINITION(object_crate_object_reference, CRATE_DEFINITION_TAG);
 
-TAG_GROUP(object, OBJECT_DEFINITION_TAG, 1, sizeof(_object_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, blam04_sub_005e0520)
+TAG_GROUP(object, OBJECT_DEFINITION_TAG, 1, sizeof(struct _object_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, object_postprocess)
 {
 	FIELD_PAD(2),
 	{ _field_word_flags, "flags", &object_flags },

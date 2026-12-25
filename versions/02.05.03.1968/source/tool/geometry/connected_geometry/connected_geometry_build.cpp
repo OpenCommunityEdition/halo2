@@ -1966,7 +1966,7 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 		connected_environment_object *object = environment_objects.get_element(first_object_index + object_index);
 
 		object->palette_index = first_palette_index + instance_marker->path_index;
-		object->unknown_44 = instance_marker->unique_identifier;
+		object->unique_id = instance_marker->unique_identifier;
 		object->orientation = instance_marker->orientation;
 		csstrnzcpy(object->name, instance_marker->name, sizeof(object->name));
 	}

@@ -675,7 +675,7 @@ bool structure_builder::build_environment_objects()
 		object->rotation = source_object->orientation.rotation;
 		object->position = source_object->orientation.translation;
 		object->palette_index = (short)source_object->palette_index;
-		object->unique_id = source_object->unknown_44;
+		object->unique_id = source_object->unique_id;
 	}
 	progress_done();
 

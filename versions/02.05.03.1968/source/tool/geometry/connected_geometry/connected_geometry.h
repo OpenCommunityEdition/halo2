@@ -343,7 +343,7 @@ struct connected_environment_object
 	char name[32];
 	real_orientation orientation;
 	long palette_index;
-	long unknown_44;
+	long unique_id;
 };
 
 struct connected_point

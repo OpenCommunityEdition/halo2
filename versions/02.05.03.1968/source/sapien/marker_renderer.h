@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "math/color_math.h"
 #include "math/real_math_types.h"
 
 /* ---------- forward declarations */

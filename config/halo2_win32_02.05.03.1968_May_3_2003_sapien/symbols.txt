@@ -13729,3 +13729,37 @@ _k_half_circle = 0x008A14E0 cluster_paint_point_game_view_message_handler.obj si
 _k_quarter_circle = 0x008A14E4 cluster_paint_point_game_view_message_handler.obj size:0x4
 _k_eighth_circle = 0x008A14E8 cluster_paint_point_game_view_message_handler.obj size:0x4
 _cluster_paint_point_game_view_message_handler = 0x008A14EC cluster_paint_point_game_view_message_handler.obj size:0xC
+# render_z_fail_primitives.obj
+_k_2pi = 0x00715C88 render_z_fail_primitives.obj size:0x4
+_k_pi = 0x00715C8C render_z_fail_primitives.obj size:0x4
+_k_half_pi = 0x00715C90 render_z_fail_primitives.obj size:0x4
+_k_quarter_pi = 0x00715C94 render_z_fail_primitives.obj size:0x4
+_k_one_over_root2 = 0x00715C98 render_z_fail_primitives.obj size:0x4
+_k_cosine30 = 0x00715C9C render_z_fail_primitives.obj size:0x4
+_k_sine30 = 0x00715CA0 render_z_fail_primitives.obj size:0x4
+??_7z_fail_transparent_marker_renderer@@6B@ = 0x00715CBC render_z_fail_primitives.obj size:0xC
+??_R2z_fail_transparent_marker_renderer@@8 = 0x007E8E4C render_z_fail_primitives.obj size:0x9
+??_R0?AVz_fail_transparent_marker_renderer@@@8 = 0x0080763C render_z_fail_primitives.obj size:0x31
+_k_cosine45 = 0x008A1CC0 render_z_fail_primitives.obj size:0x4
+_k_sine45 = 0x008A1CC4 render_z_fail_primitives.obj size:0x4
+_k_cosine60 = 0x008A1CC8 render_z_fail_primitives.obj size:0x4
+_k_sine60 = 0x008A1CCC render_z_fail_primitives.obj size:0x4
+_k_full_circle = 0x008A1CD0 render_z_fail_primitives.obj size:0x4
+_k_half_circle = 0x008A1CD4 render_z_fail_primitives.obj size:0x4
+_k_quarter_circle = 0x008A1CD8 render_z_fail_primitives.obj size:0x4
+_k_eighth_circle = 0x008A1CDC render_z_fail_primitives.obj size:0x4
+
+# object_editing_message_board.obj
+??_7?$generic_blackboard@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@6B@ = 0x00715C74 object_editing_message_board.obj size:0x14
+??_R2?$generic_blackboard@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@8 = 0x007E8E04 object_editing_message_board.obj size:0x9
+??_R0?AV?$blackboard@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@8 = 0x00807588 object_editing_message_board.obj size:0x53
+??_R0?AV?$generic_blackboard@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@8 = 0x008075E0 object_editing_message_board.obj size:0x5B
+__1 = 0x008A1C70 object_editing_message_board.obj size:0x4
+?global_object_editing_blackboard@@3PAV?$blackboard@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@A = 0x008A1C74 object_editing_message_board.obj size:0x4
+?handlers@?1??update_handler_list@?$self_registered_handler_list@V?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@@SAABV?$set@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@U?$less@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@std@@V?$allocator@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@3@@std@@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@_N@Z@4V34@A = 0x008A1C78 object_editing_message_board.obj size:0xC
+?$S6@?1??update_handler_list@?$self_registered_handler_list@V?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@@SAABV?$set@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@U?$less@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@std@@V?$allocator@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@@3@@std@@PAV?$post_handler@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@_N@Z@4IA = 0x008A1C84 object_editing_message_board.obj size:0x4
+?object_editing_blackboard@?1??initialize_object_editing_blackboard@@YAXXZ@4V?$generic_blackboard@Uobject_edit_message@@Uobject_edit_message_descriptor@@@@A = 0x008A1C88 object_editing_message_board.obj size:0x34
+
+# object_editing_message_board.obj
+?$S4@?1??initialize_object_editing_blackboard@@YAXXZ@4IA = 0x008A1CBC object_editing_message_board.obj size:0x4
+constant 0xCF0000 rasterizer_dx8_main.obj

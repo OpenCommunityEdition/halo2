@@ -46,6 +46,19 @@ static bool stop_generating_intersections;
 
 /* ---------- code */
 
+/* From the space of a node of an environment object to the world; the point stays as it was when the object does not exist. */
+static inline void environment_object_transform_point(scenario *scenario, short scenery_index, short node_index, real_point3d const *point, real_point3d *result)
+{
+	long object_index = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery)->scenery.object_index;
+
+	if (object_index != NONE)
+	{
+		real_matrix4x3 *node_matrices = object_get_node_matrices(object_index);
+
+		matrix4x3_transform_points(&node_matrices[node_index], 1, point, result);
+	}
+}
+
 /* Makes sectors, links and vertices from the collision models of the scenery that actors can walk on. */
 bool generate_sectors_from_environment_objects(scenario *scenario, short structure_bsp_index)
 {
@@ -58,7 +71,8 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 
 	for (scenery_index = 0; scenery_index < scenery_count; scenery_index++)
 	{
-		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery);
+		long index = scenery_index;
+		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, index, s_scenario_scenery);
 		collision_model_bsp_iterator iterator;
 		bool valid = false;
 
@@ -66,7 +80,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 		{
 			if (object_try_and_get(scenery->scenery.object_index))
 			{
-				if (scenery_pathfindable(scenario, scenery) && environment_object_bsp_iterator_new(scenario, scenery_index, &iterator))
+				if (scenery_pathfindable(scenario, scenery) && environment_object_bsp_iterator_new(scenario, (short)index, &iterator))
 				{
 					valid = true;
 				}
@@ -112,14 +126,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 							long new_vertex_index = create_vertex();
 							sector_vertex *new_vertex = vertex_constructor_get(new_vertex_index);
 							small_collision_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, small_collision_vertex);
-							long object_index = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery)->scenery.object_index;
-
-							if (object_index != NONE)
-							{
-								real_matrix4x3 *node_matrices = object_get_node_matrices(object_index);
-
-								matrix4x3_transform_points(&node_matrices[(short)bsp_index], 1, &vertex->point, &new_vertex->point);
-							}
+							environment_object_transform_point(scenario, scenery_index, (short)bsp_index, &vertex->point, &new_vertex->point);
 						}
 
 						for (edge_index = 0; edge_index < bsp->edges.count; edge_index++)

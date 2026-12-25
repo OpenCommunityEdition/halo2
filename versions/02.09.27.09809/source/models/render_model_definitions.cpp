@@ -6,13 +6,18 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/runtime_platform.h"
 #include "geometry/geometry_block.h"
+#include "errors/error_report.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"
 #include "memory/static_arrays.h"
+#include "models/model_definitions.h"
 #include "models/render_model_definitions.h"
+#include "physics/bsp3d.h"
+#include "physics/collision_model_definitions.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/rasterizer_vertex_types.h"
+#include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_group_dependencies.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -29,7 +34,110 @@ enum
 };
 
 #ifdef TAG_BUILD
+enum
+{
+	MAXIMUM_NODES_PER_RENDER_MODEL_SECTION = 40,
+	MAXIMUM_SECTIONS_PER_RENDER_MODEL = 255,
+	MAXIMUM_SHARED_EDGES_PER_GEOMETRY_SECTION = 16384,
+	MAXIMUM_SHARED_EDGE_GROUPS_PER_GEOMETRY_SECTION = 512,
+	MAXIMUM_DSQ_VERTICES_PER_RENDER_MODEL_SECTION = 65536,
+	MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_MODEL_SECTION = 262144,
+	MAXIMUM_DSQ_SILHOUETTE_QUADS_PER_RENDER_MODEL_SECTION = 65536,
+	MAXIMUM_MARKERS_PER_RENDER_MODEL_MARKER_GROUP = 256,
+	MAXIMUM_MARKER_GROUPS_PER_RENDER_MODEL = 4096,
+	MAXIMUM_SURFACE_REFERENCES_PER_STRUCTURE = 262144,
+	k_max_cluster_data_size = 34560,
+	k_max_pca_per_vertex_data_size = 150405120
+};
+#endif
+
+#ifdef TAG_BUILD
 /* ---------- types */
+
+struct render_model_forward_shared_edge
+{
+	word triangle_index;
+};
+
+struct render_model_shared_edge_group
+{
+	short first_shared_edge_index;
+	short shared_edge_count;
+	byte pad4;
+	byte adjacent_region_index;
+	byte pad6;
+	byte section_set_index;
+};
+
+struct render_model_backward_shared_edge
+{
+	word vertex_indices[2];
+	word triangle_index;
+};
+
+struct render_model_dsq_vertex
+{
+	real_point3d position;
+	real_plane3d plane;
+	long node_index;
+};
+
+struct render_model_dsq_silhouette_quad
+{
+	word vertex_indices[4];
+};
+
+/* It had what the stencil shadows are built from. */
+struct render_model_section_data_old
+{
+	geometry_section section;
+	geometry_point_data point_data;
+
+	/* byte */
+	tag_block node_map;
+
+	geometry_isq_info isq_info;
+
+	/* render_model_forward_shared_edge */
+	tag_block forward_shared_edges;
+
+	/* render_model_shared_edge_group */
+	tag_block forward_shared_edge_groups;
+
+	/* render_model_backward_shared_edge */
+	tag_block backward_shared_edges;
+
+	/* render_model_shared_edge_group */
+	tag_block backward_shared_edge_groups;
+
+	/* render_model_dsq_vertex */
+	tag_block raw_vertices;
+
+	/* word */
+	tag_block strip_indices;
+
+	/* render_model_dsq_silhouette_quad */
+	tag_block silhouette_quads;
+
+	short carmack_silhouette_quad_count;
+	word pad162;
+	long unknown164;
+};
+
+struct node_render_leaves
+{
+	/* structure_leaf */
+	tag_block collision_leaves;
+
+	/* structure_surface_reference */
+	tag_block surface_references;
+};
+
+struct section_render_leaves
+{
+	/* node_render_leaves */
+	tag_block node_render_leaves;
+};
 
 struct s_prt_raw_vertex
 {
@@ -55,11 +163,371 @@ void render_model_prt_info_delete(tag_block *block, long prt_info_index);
 
 static void render_model_postprocess_unfuck_old_model(render_model_definition *render_model);
 static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_cache_interface *block_cache_interface);
+static bool render_model_marker_group_postprocess(long tag_index, render_model_marker_group *marker_group, bool for_editing);
+static bool convert_render_model_section_data(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+
+/* ---------- globals */
+
+extern enum_definition global_geometry_classification_enum_definition;
+
+TAG_BLOCK_NAMED(render_model_permutation_block, "permutation", MAXIMUM_PERMUTATIONS_PER_MODEL_REGION, sizeof(struct render_model_permutation), NULL, NULL, NULL)
+{
+	{ _field_old_string_id, "name^*" },
+	{ _field_short_integer, "L1 section index*:(super low)" },
+	{ _field_short_integer, "L2 section index*:(low)" },
+	{ _field_short_integer, "L3 section index*:(medium)" },
+	{ _field_short_integer, "L4 section index*:(high)" },
+	{ _field_short_integer, "L5 section index*:(super high)" },
+	{ _field_short_integer, "L6 section index*:(hollywood)" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_region_block, "region", MAXIMUM_REGIONS_PER_MODEL, sizeof(struct render_model_region), NULL, NULL, NULL)
+{
+	{ _field_old_string_id, "name^*" },
+	{ _field_short_integer, "node map offset (OLD)*" },
+	{ _field_short_integer, "node map size (OLD)*" },
+	{ _field_block, "permutations*", &render_model_permutation_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_node_block, "node", MAXIMUM_NODES_PER_MODEL, sizeof(struct render_model_node), NULL, NULL, NULL)
+{
+	{ _field_old_string_id, "name^*" },
+	{ _field_short_block_index, "parent node*", &render_model_node_block },
+	{ _field_short_block_index, "first child node*", &render_model_node_block },
+	{ _field_short_block_index, "next sibling node*", &render_model_node_block },
+	{ _field_short_integer, "import node index*" },
+	{ _field_real_point3d, "default translation*" },
+	{ _field_real_quaternion, "default rotation*" },
+	{ _field_real_vector3d, "inverse forward*" },
+	{ _field_real_vector3d, "inverse left*" },
+	{ _field_real_vector3d, "inverse up*" },
+	{ _field_real_point3d, "inverse position*" },
+	{ _field_real, "inverse scale*" },
+	{ _field_real, "distance from parent*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_node_map_block, "index", MAXIMUM_NODES_PER_RENDER_MODEL_SECTION, sizeof(byte), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "node index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_forward_shared_edge_block, "forward shared edge", MAXIMUM_SHARED_EDGES_PER_GEOMETRY_SECTION, sizeof(struct render_model_forward_shared_edge), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "triangle index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_shared_edge_group_block, "shared edge group", MAXIMUM_SHARED_EDGE_GROUPS_PER_GEOMETRY_SECTION, sizeof(struct render_model_shared_edge_group), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "first shared edge index*" },
+	{ _field_short_integer, "shared edge count*" },
+	FIELD_PAD(1),
+	{ _field_char_integer, "adjacent region index*" },
+	FIELD_PAD(1),
+	{ _field_char_integer, "section set index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_backward_shared_edge_block, "backward shared edge", MAXIMUM_SHARED_EDGES_PER_GEOMETRY_SECTION, sizeof(struct render_model_backward_shared_edge), NULL, NULL, NULL)
+{
+	{ _field_array_start, "vertex indices*", (void *)(2) },
+		{ _field_short_integer, "vertex index*" },
+	FIELD_ARRAY_END,
+	{ _field_short_integer, "triangle index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_dsq_raw_vertex_block, "vertex", MAXIMUM_DSQ_VERTICES_PER_RENDER_MODEL_SECTION, sizeof(struct render_model_dsq_vertex), NULL, NULL, NULL)
+{
+	{ _field_real_point3d, "position*" },
+	{ _field_real_plane3d, "plane*" },
+	{ _field_long_integer, "node index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_dsq_strip_index_block, "index", MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_MODEL_SECTION, sizeof(word), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "vertex index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_dsq_silhouette_quad_block, "quad", MAXIMUM_DSQ_SILHOUETTE_QUADS_PER_RENDER_MODEL_SECTION, sizeof(struct render_model_dsq_silhouette_quad), NULL, NULL, NULL)
+{
+	{ _field_array_start, "vertex indices*", (void *)(4) },
+		{ _field_short_integer, "vertex index*" },
+	FIELD_ARRAY_END,
+	FIELD_TERMINATOR
+};
+
+static tag_field render_model_section_data_tag_field_old[] =
+{
+	FIELD_STRUCT("section*", global_geometry_section_struct),
+	FIELD_STRUCT("point data*", global_geometry_point_data_struct),
+	{ _field_block, "node map*", &render_model_node_map_block },
+	FIELD_EXPLANATION("ISQ INFO", ""),
+	FIELD_STRUCT("isq info*", global_geometry_isq_info_struct),
+	{ _field_block, "forward shared edges*", &render_model_forward_shared_edge_block },
+	{ _field_block, "forward shared edge groups*", &render_model_shared_edge_group_block },
+	{ _field_block, "backward shared edges*", &render_model_backward_shared_edge_block },
+	{ _field_block, "backward shared edge groups*", &render_model_shared_edge_group_block },
+	FIELD_EXPLANATION("DSQ INFO", ""),
+	{ _field_block, "raw vertices*", &render_model_dsq_raw_vertex_block },
+	{ _field_block, "strip indices*", &render_model_dsq_strip_index_block },
+	{ _field_block, "silhouette quads*", &render_model_dsq_silhouette_quad_block },
+	{ _field_short_integer, "Carmack-silhouette quad count*" },
+	FIELD_PAD(2),
+	FIELD_PAD(4),
+	FIELD_TERMINATOR
+};
+
+static tag_field render_model_section_data_tag_field_new[] =
+{
+	FIELD_STRUCT("section*", global_geometry_section_struct),
+	FIELD_STRUCT("point data*", global_geometry_point_data_struct),
+	{ _field_block, "node map*", &render_model_node_map_block },
+	FIELD_PAD(4),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set render_model_section_data_block_field_sets[] =
+{
+	TAG_FIELD_SET(render_model_section_data_tag_field_old, 0, convert_render_model_section_data, sizeof(struct render_model_section_data_old)),
+	TAG_FIELD_SET(render_model_section_data_tag_field_new, 0, NULL, sizeof(struct render_model_section_data))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(render_model_section_data_block, "render_model_section_data_block", 1, render_model_section_data_block_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_FLAGS(render_model_section_flags, 1)
+{
+	"geometry postprocessed"
+};
+
+TAG_BLOCK(render_model_section_block, MAXIMUM_SECTIONS_PER_RENDER_MODEL, sizeof(struct render_model_section), render_model_postprocess_section, NULL, render_model_section_delete)
+{
+	{ _field_enum, "", &global_geometry_classification_enum_definition },
+	FIELD_PAD(2),
+	FIELD_STRUCT("section info*", global_geometry_section_info_struct),
+	{ _field_short_block_index, "rigid node*", &render_model_node_block },
+	{ _field_word_flags, "flags", &render_model_section_flags },
+	{ _field_block, "section data*", &render_model_section_data_block },
+	FIELD_STRUCT("geometry block info*", global_geometry_block_info_struct),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_invalid_section_pairs_block, "bitvector", BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SECTIONS_PER_RENDER_MODEL*(MAXIMUM_SECTIONS_PER_RENDER_MODEL - 1)/2), sizeof(dword), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "bits*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_compound_node_block, "compound node", MAXIMUM_NODES_PER_MODEL, sizeof(struct render_model_compound_node), NULL, NULL, NULL)
+{
+	{ _field_array_start, "node indices*", (void *)(4) },
+		{ _field_char_integer, "node index*" },
+	FIELD_ARRAY_END,
+	{ _field_array_start, "node weights*", (void *)(3) },
+		{ _field_real, "node weight*" },
+	FIELD_ARRAY_END,
+	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(render_model_section_group_detail_levels_flags, 6)
+{
+	"L1 (super low)",
+	"L2 (low)",
+	"L3 (medium)",
+	"L4 (high)",
+	"L5 (super high)",
+	"L6 (hollywood)"
+};
+
+TAG_BLOCK_NAMED(render_model_section_group_block, "section group", NUMBER_OF_GEOMETRY_DETAIL_LEVELS, sizeof(struct render_model_section_group), NULL, NULL, NULL)
+{
+	{ _field_word_flags, "detail levels*", &render_model_section_group_detail_levels_flags },
+	FIELD_PAD(2),
+	{ _field_block, "compound nodes*", &render_model_compound_node_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_node_map_block_OLD, "index", MAXIMUM_NODES_PER_RENDER_MODEL_SECTION*MAXIMUM_REGIONS_PER_MODEL, sizeof(byte), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "node index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_marker_block, "marker", MAXIMUM_MARKERS_PER_RENDER_MODEL_MARKER_GROUP, sizeof(struct render_model_marker), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "region index*" },
+	{ _field_char_integer, "permutation index*" },
+	{ _field_char_integer, "node index*" },
+	FIELD_PAD(1),
+	{ _field_real_point3d, "translation*" },
+	{ _field_real_quaternion, "rotation*" },
+	{ _field_real, "scale" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_marker_group_block, "marker group", MAXIMUM_MARKER_GROUPS_PER_RENDER_MODEL, sizeof(struct render_model_marker_group), render_model_marker_group_postprocess, NULL, NULL)
+{
+	{ _field_old_string_id, "name^*" },
+	{ _field_block, "markers*", &render_model_marker_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(prt_section_info_block, "prt section info", MAXIMUM_SECTIONS_PER_RENDER_MODEL, sizeof(struct prt_section_info), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "section index*" },
+	{ _field_long_integer, "pca data offset*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(prt_lod_info_block, "prt lod info", NUMBER_OF_GEOMETRY_DETAIL_LEVELS, sizeof(struct prt_lod_info), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "cluster offset*" },
+	{ _field_block, "section info*", &prt_section_info_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(prt_cluster_basis_block, "cluster basis", k_max_cluster_data_size, sizeof(real), NULL, NULL, NULL)
+{
+	{ _field_real, "basis data" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(prt_raw_pca_data_block, "raw pca data", k_max_pca_per_vertex_data_size, sizeof(real), NULL, NULL, NULL)
+{
+	{ _field_real, "raw pca data" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(prt_vertex_buffers_block, "vertex buffers", MAXIMUM_SECTIONS_PER_RENDER_MODEL, sizeof(rasterizer_vertex_buffer), NULL, NULL, NULL)
+{
+	{ _field_vertex_buffer, "vertex buffer*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(prt_info_block, 1, sizeof(struct prt_info), NULL, NULL, render_model_prt_info_delete)
+{
+	{ _field_short_integer, "SH Order*" },
+	{ _field_short_integer, "num of clusters*" },
+	{ _field_short_integer, "pca vectors per cluster*" },
+	{ _field_short_integer, "number of rays*" },
+	{ _field_short_integer, "number of bounces*" },
+	{ _field_short_integer, "mat index for sbsfc scattering*" },
+	{ _field_real, "length scale*" },
+	{ _field_short_integer, "number of lods in model*" },
+	FIELD_PAD(2),
+	{ _field_block, "lod info*", &prt_lod_info_block },
+	{ _field_block, "cluster basis*", &prt_cluster_basis_block },
+	{ _field_block, "raw_pca_data*", &prt_raw_pca_data_block },
+	{ _field_block, "vertex buffers*", &prt_vertex_buffers_block },
+	FIELD_STRUCT("geometry block info*", global_geometry_block_info_struct),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(bsp_leaf_block, MAXIMUM_LEAVES_PER_BSP3D, sizeof(struct structure_leaf), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "cluster*" },
+	{ _field_short_integer, "surface reference count*" },
+	{ _field_long_integer, "first surface reference index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(bsp_surface_reference_block, MAXIMUM_SURFACE_REFERENCES_PER_STRUCTURE, sizeof(struct structure_surface_reference), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "strip index*" },
+	{ _field_short_integer, "lightmap triangle index*" },
+	{ _field_long_integer, "bsp node index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(node_render_leaves_block, MAXIMUM_BSPS_PER_COLLISION_REGION, sizeof(struct node_render_leaves), NULL, NULL, NULL)
+{
+	{ _field_block, "collision leaves*", &bsp_leaf_block },
+	{ _field_block, "surface references*", &bsp_surface_reference_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(section_render_leaves_block, MAXIMUM_SECTIONS_PER_RENDER_MODEL, sizeof(struct section_render_leaves), NULL, NULL, NULL)
+{
+	{ _field_block, "node render leaves*", &node_render_leaves_block },
+	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(render_model_flags, 4)
+{
+	"UNUSED",
+	"force carmack-reverse",
+	"force node maps",
+	"geometry postprocessed"
+};
+
+TAG_BLOCK_NAMED(render_model_block, "render_model", 1, sizeof(struct render_model_definition), NULL, NULL, NULL)
+{
+	{ _field_old_string_id, "name*" },
+	{ _field_word_flags, "flags*", &render_model_flags },
+	FIELD_PAD(2),
+	FIELD_PAD(4),
+	{ _field_block, "import info*", &global_tag_import_info_block },
+	{ _field_block, "compression info*", &global_geometry_compression_info_block },
+	{ _field_block, "regions*", &render_model_region_block },
+	{ _field_block, "sections*", &render_model_section_block },
+	{ _field_block, "invalid section pair bits*", &render_model_invalid_section_pairs_block },
+	{ _field_block, "section groups*", &render_model_section_group_block },
+	{ _field_char_integer, "L1 section group index*:(super low)" },
+	{ _field_char_integer, "L2 section group index*:(low)" },
+	{ _field_char_integer, "L3 section group index*:(medium)" },
+	{ _field_char_integer, "L4 section group index*:(high)" },
+	{ _field_char_integer, "L5 section group index*:(super high)" },
+	{ _field_char_integer, "L6 section group index*:(hollywood)" },
+	FIELD_PAD(2),
+	{ _field_long_integer, "node list checksum*" },
+	{ _field_block, "nodes*", &render_model_node_block },
+	{ _field_block, "node map (OLD)*", &render_model_node_map_block_OLD },
+	{ _field_block, "marker groups*", &render_model_marker_group_block },
+	{ _field_block, "materials*", &global_geometry_material_block },
+	{ _field_block, "errors*", &global_error_report_categories_block },
+	{ _field_real, "don't draw over camera cosine angle#dont draw fp model when camera > this angle cosine (-1,1) Sugg. -0.2. 0 disables." },
+	{ _field_block, "PRT info", &prt_info_block },
+	{ _field_block, "section render leaves", &section_render_leaves_block },
+	FIELD_TERMINATOR
+};
+
+TAG_GROUP_DEFINITION(render_model, RENDER_MODEL_DEFINITION_TAG, 5, FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, render_model_postprocess, NULL, render_model_build_geometry_blocks, 4, render_model_block);
 #endif
 
 /* ---------- public code */
 
 #ifdef TAG_BUILD
+static bool convert_render_model_section_data(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	render_model_section_data_old *old_section_data = (render_model_section_data_old *)old_elements;
+	render_model_section_data *section_data = (render_model_section_data *)new_elements;
+
+	section_data->section = old_section_data->section;
+	section_data->point_data = old_section_data->point_data;
+	tag_block_move(&section_data->node_map, &old_section_data->node_map);
+
+	tag_block_resize(&old_section_data->isq_info.raw_planes, 0);
+	tag_data_resize(&old_section_data->isq_info.runtime_plane_data, 0);
+	tag_block_resize(&old_section_data->isq_info.rigid_plane_groups, 0);
+	tag_block_resize(&old_section_data->isq_info.explicit_edges, 0);
+	tag_block_resize(&old_section_data->forward_shared_edges, 0);
+	tag_block_resize(&old_section_data->forward_shared_edge_groups, 0);
+	tag_block_resize(&old_section_data->backward_shared_edges, 0);
+	tag_block_resize(&old_section_data->backward_shared_edge_groups, 0);
+	tag_block_resize(&old_section_data->raw_vertices, 0);
+	tag_block_resize(&old_section_data->strip_indices, 0);
+	tag_block_resize(&old_section_data->silhouette_quads, 0);
+	section_data->unknown6c = old_section_data->unknown164;
+
+	return true;
+}
+
 /* The node maps were in the regions, before the sections had their own. */
 static void render_model_postprocess_unfuck_old_model(render_model_definition *render_model)
 {
@@ -282,6 +750,11 @@ bool render_model_postprocess(long tag_index, bool for_editing)
 	}
 
 	return success;
+}
+
+static bool render_model_marker_group_postprocess(long tag_index, render_model_marker_group *marker_group, bool for_editing)
+{
+	return true;
 }
 
 void render_model_section_delete(tag_block *block, long section_index)

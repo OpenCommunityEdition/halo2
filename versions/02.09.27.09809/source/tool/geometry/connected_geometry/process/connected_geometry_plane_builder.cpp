@@ -34,8 +34,7 @@ static real const _plane_minimum_flatness = 10.0f;
 static real const _plane_maximum_thinness = 0.1f;
 
 static real const _plane_point_converged_tolerance = 0.1f * _plane_point_tolerance;
-/* the value is guessed: the program computes it at startup */
-static real const _precise_point_distance_tolerance = 0.1f * _plane_point_tolerance;
+static real const _precise_point_distance_tolerance = 0.5f * _plane_point_tolerance;
 
 /* ---------- macros */
 
@@ -496,10 +495,10 @@ void connected_plane_builder::find_correct_planes()
 	{
 		planar_geometry *plane = planes.get_element(plane_index);
 		real tolerance = plane_point_tolerance(&plane->original_plane);
-		long incorrect_original_point_count = 0;
-		long incorrect_moved_point_count = 0;
 		real maximum_original_error = 0.0f;
 		real maximum_moved_error = 0.0f;
+		long incorrect_original_point_count = 0;
+		long incorrect_moved_point_count = 0;
 
 		progress_update(plane_index, planes.count);
 
@@ -674,10 +673,9 @@ void connected_plane_builder::move_point_1plane(moved_point *point, long plane_i
 
 	find_closest_point_on_1plane(&point->original_position, &plane->original_plane, &distance, &point->solution_position);
 
-	distance = fabs(distance);
-	point->original_error = distance;
+	point->original_error = fabs(distance);
 	point->solution_error = 0.0f;
-	point->distance = distance;
+	point->distance = fabs(distance);
 
 	if (should_move_point(&point->original_position, &point->solution_position, 1, point->original_error, point->solution_error, point->distance, point->distance_tolerance))
 	{
@@ -2587,8 +2585,8 @@ bool connected_plane_builder::build(long flags, real tiny_geometry_size, real ti
 	this->tiny_move_point_distance_tolerance[_plane_builder_grid_portal] = _portal_tolerance_scale * tiny_move_point_distance_tolerance;
 	this->large_add_point_distance_tolerance[_plane_builder_grid_portal] = _portal_tolerance_scale * large_add_point_distance_tolerance;
 	this->large_move_point_distance_tolerance[_plane_builder_grid_portal] = _portal_tolerance_scale * large_move_point_distance_tolerance;
-	this->add_triangle_normal_cosine_tolerance[_plane_builder_grid_portal] = cosine(DEGREES_TO_RADIANS(_portal_tolerance_scale * add_triangle_normal_angle_tolerance));
-	this->merge_plane_normal_angle_tolerance[_plane_builder_grid_portal] = DEGREES_TO_RADIANS(_portal_tolerance_scale * merge_plane_normal_angle_tolerance);
+	this->add_triangle_normal_cosine_tolerance[_plane_builder_grid_portal] = cosine(DEGREES_TO_RADIANS(_portal_tolerance_scale) * add_triangle_normal_angle_tolerance);
+	this->merge_plane_normal_angle_tolerance[_plane_builder_grid_portal] = DEGREES_TO_RADIANS(_portal_tolerance_scale) * merge_plane_normal_angle_tolerance;
 
 	begin();
 
@@ -2661,8 +2659,8 @@ void connected_plane_builder::build_planes()
 			}
 		}
 
-		diagnostics.iteration_count++;
 		previous_split_count = split_count;
+		diagnostics.iteration_count++;
 
 		if (diagnostics.iteration_count >= MAXIMUM_PLANE_BUILDER_ITERATIONS)
 		{
@@ -3714,9 +3712,7 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 		match_assert_valid_real_normal3d(THIS_FILE, 2310, &entry->merge_info.plane.n);
 		match_assert_valid_real_normal3d(THIS_FILE, 2311, &merge_info->plane.n);
 
-		long other_plane_index = entry->plane_index;
-
-		if (other_plane_index != plane_index && other_plane_index != NONE)
+		if (entry->plane_index != plane_index && entry->plane_index != NONE)
 		{
 			real_vector3d const *normal = &merge_info->plane.n;
 			real normal_cosine = dot_product3d(&entry->merge_info.plane.n, normal);
@@ -3726,17 +3722,17 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 			if (normals_match)
 			{
 				real distance0 = fabs(dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&merge_info->centroid) - dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&entry->merge_info.centroid));
-				real distance1 = fabs(dot_product3d((real_vector3d const *)&merge_info->centroid, normal) - dot_product3d((real_vector3d const *)&entry->merge_info.centroid, normal));
+				real distance1 = fabs(dot_product3d(normal, (real_vector3d const *)&merge_info->centroid) - dot_product3d(normal, (real_vector3d const *)&entry->merge_info.centroid));
 
 				if ((merge_info->debug || entry->merge_info.debug) &&
 					(distance0 < 10.0f * merge_plane_distance_tolerance || distance1 < 10.0f * merge_plane_distance_tolerance))
 				{
 					planar_geometry const *plane = planes.get_element(plane_index);
-					planar_geometry const *other_plane = planes.get_element(other_plane_index);
+					planar_geometry const *other_plane = planes.get_element(entry->plane_index);
 
 					error(_error_silent, "DEBUG PLANE %d/%d: consider merge: #%d tri_count %d (%f %f %f / %f) pt %f %f %f vs #%d tri_count %d (%f %f %f / %f) pt %f %f %f - distances %f %f (threshold %f)",
 						plane_index,
-						other_plane_index,
+						entry->plane_index,
 						plane_index,
 						plane->triangle_indices.count,
 						merge_info->plane.n.i,
@@ -3746,7 +3742,7 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 						merge_info->centroid.x,
 						merge_info->centroid.y,
 						merge_info->centroid.z,
-						other_plane_index,
+						entry->plane_index,
 						other_plane->triangle_indices.count,
 						entry->merge_info.plane.n.i,
 						entry->merge_info.plane.n.j,
@@ -3762,7 +3758,7 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 
 				if (distance0 < merge_plane_distance_tolerance || distance1 < merge_plane_distance_tolerance)
 				{
-					bool merged = merge_planes(plane_index, other_plane_index, merge_phase);
+					bool merged = merge_planes(plane_index, entry->plane_index, merge_phase);
 
 					if (merged)
 					{

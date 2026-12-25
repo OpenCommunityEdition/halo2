@@ -40,13 +40,13 @@ enum
 /* ---------- prototypes */
 
 static void xbox_get_full_remote_path(char const *file_name, char *full_path, long maximum_length);
-void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length);
-bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path);
+static void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length);
+static bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path);
 bool xbox_copy_file_should_copy_file(char const *local_file_name);
 void xbox_copy_file_to_update(char const *local_file_name);
 bool file_is_source_safe_file(char const *file_name);
 bool xbox_set_security(bool enable);
-char *get_local_machine_name(void);
+static char *get_local_machine_name(void);
 static char *xbdm_result_to_string(unsigned long result);
 
 /* ---------- globals */
@@ -122,7 +122,7 @@ void xbox_set_root_directory(char const *root_directory)
 	}
 }
 
-void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length)
+static void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length)
 {
 	char current_directory[MAXIMUM_XBOX_PATH_LENGTH];
 
@@ -173,7 +173,7 @@ bool xbox_make_directory(char const *remote_directory)
 	return success;
 }
 
-bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path)
+static bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path)
 {
 	bool success = false;
 
@@ -516,7 +516,7 @@ bool xbox_add_user_access(char const *user_name, unsigned long access)
 	return success;
 }
 
-char *get_local_machine_name(void)
+static char *get_local_machine_name(void)
 {
 	return getenv("COMPUTERNAME");
 }

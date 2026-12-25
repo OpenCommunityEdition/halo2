@@ -17,7 +17,7 @@
 
 /* ---------- code */
 
-void environment_begin_pass(void)
+static void environment_begin_pass(void)
 {
 	bool success = true;
 
@@ -42,7 +42,7 @@ void environment_begin_pass(void)
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 2, D3DTSS_COLOROP, D3DTOP_DISABLE));
 }
 
-bool environment_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data)
+static bool environment_begin_cluster(structure_cluster const *cluster, structure_cluster_data const *cluster_data)
 {
 	bool success = true;
 
@@ -61,7 +61,7 @@ bool environment_begin_cluster(structure_cluster const *cluster, structure_clust
 	return success;
 }
 
-bool environment_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *material)
+static bool environment_begin_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *material)
 {
 	bool visible = false;
 
@@ -102,7 +102,7 @@ bool environment_begin_material(structure_cluster const *cluster, structure_clus
 	return visible;
 }
 
-void environment_draw_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *material, long strip_index_count, unsigned short const *strip_indices, long triangle_count)
+static void environment_draw_material(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *material, long strip_index_count, unsigned short const *strip_indices, long triangle_count)
 {
 	bool success = true;
 

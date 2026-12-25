@@ -38,7 +38,7 @@ struct old_bitmap_data
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-bool postprocess_bitmap(long tag_index, void *bitmap, bool editing);
+static bool postprocess_bitmap(long tag_index, void *bitmap, bool editing);
 static void delete_bitmap(tag_block *bitmaps_block, long bitmap_index);
 bool load_old_bitmap(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_address, tag_field const *new_fields, long new_count, long new_element_size, void *new_address);
 static bool postprocess_bitmap_group(long bitmap_group_index, bool editing);
@@ -274,7 +274,7 @@ bool bitmap_downsample = false;
 
 #ifdef TAG_BUILD
 
-bool postprocess_bitmap(long tag_index, void *bitmap, bool editing)
+static bool postprocess_bitmap(long tag_index, void *bitmap, bool editing)
 {
 	return true;
 }

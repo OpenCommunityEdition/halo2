@@ -117,7 +117,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 	match_assert(THIS_FILE, 126, out_geometry_section_info);
 	match_assert(THIS_FILE, 127, out_geometry_section);
 
-	tag_set_word(&out_geometry_section_info->geometry_classification, r_section->geometry_classification, NUMBER_OF_GEOMETRY_CLASSIFICATIONS + 1);
+	tag_set_word(&out_geometry_section_info->geometry_classification, r_section->geometry_classification, NUMBER_OF_GEOMETRY_CLASSIFICATIONS);
 	tag_set_word(&out_geometry_section_info->geometry_compression_flags, geometry_compression_flags, FLAG(NUMBER_OF_GEOMETRY_COMPRESSION_FLAGS));
 
 	if (has_shadow_manifolds)
@@ -162,13 +162,13 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 		out_vertex->secondary_texcoord = r_vertex->texcoords[1];
 	}
 
-	tool_tag_block_resize(THIS_FILE, 184, &out_geometry_section->indices, r_section->strip_indices.count);
+	tool_tag_block_resize(THIS_FILE, 184, &out_geometry_section->indices, r_section->indices.count);
 
 	word *out_index = (word *)out_geometry_section->indices.address;
 
-	for (long index = 0; index < r_section->strip_indices.count; index++, out_index++)
+	for (long index = 0; index < r_section->indices.count; index++, out_index++)
 	{
-		tag_set_word(out_index, r_section->strip_indices.element(index), r_section->vertices.count);
+		tag_set_word(out_index, r_section->indices.element(index), r_section->vertices.count);
 	}
 
 	long first_subpart_index = 0;
@@ -204,8 +204,8 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 		tag_set_word(&out_part->type, r_part->geometry_part_type, NUMBER_OF_GEOMETRY_PART_TYPES);
 		tag_set_word(&out_part->flags, flags, FLAG(NUMBER_OF_GEOMETRY_PART_FLAGS));
 		tag_set_short(&out_part->material_index, material_index, has_auxillary_override_render_materials ? auxillary_override_render_materials->count : materials.count);
-		tag_set_word(&out_part->strip_start_index, r_part->section_start_index, r_section->strip_indices.count);
-		tag_set_word(&out_part->strip_length, r_part->indices_length, r_section->strip_indices.count - r_part->section_start_index + 1);
+		tag_set_word(&out_part->strip_start_index, r_part->section_start_index, r_section->indices.count);
+		tag_set_word(&out_part->strip_length, r_part->indices_length, r_section->indices.count - r_part->section_start_index + 1);
 		tag_set_byte((byte *)&out_part->maximum_nodes_per_vertex, r_part->vertex_info.max_nodes_per_vertex == NONE ? 0 : r_part->vertex_info.max_nodes_per_vertex, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX + 1);
 
 		long contributing_compound_node_count = r_part->contributing_compound_node_count;

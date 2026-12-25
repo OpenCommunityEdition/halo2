@@ -16,6 +16,9 @@ enum
 	_geometry_classification_rigid,
 	_geometry_classification_rigid_boned,
 	_geometry_classification_skinned,
+#ifdef TAG_BUILD
+	_geometry_classification_unsupported_reimport,
+#endif
 	NUMBER_OF_GEOMETRY_CLASSIFICATIONS
 };
 

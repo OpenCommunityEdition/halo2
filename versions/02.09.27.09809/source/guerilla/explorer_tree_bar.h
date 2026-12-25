@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries_windows.h"
+#include "guerilla/explorer_bar_node.h"
 #include "guerilla/resource.h"
 #include "guerilla/tag_filter.h"
 
@@ -22,11 +23,7 @@
 
 /* ---------- types */
 
-struct node_directory;
-struct node_file;
 class structured_resource_node;
-
-typedef BOOL (WINAPI* read_directory_changes_function)(HANDLE directory, LPVOID buffer, DWORD buffer_length, BOOL watch_subtree, DWORD notify_filter, LPDWORD bytes_returned, LPOVERLAPPED overlapped, LPOVERLAPPED_COMPLETION_ROUTINE completion_routine);
 
 class explorer_tree_bar : public CDialog
 {
@@ -51,6 +48,7 @@ public:
 
 	BOOL update_idle();
 	void refresh_file_status(char const* path);
+	void refresh_entire_tree();
 
 	afx_msg void OnFileRefresh();
 
@@ -62,13 +60,9 @@ protected:
 	virtual void OnCancel();
 
 	void initialize_tree_data();
+	void remove_file(node_file* file);
+	void remove_directory(boost::shared_ptr<node_directory> directory);
 	void populate_tree_item(HTREEITEM item);
-	void refresh_entire_tree();
-
-	bool refresh_is_due() const
-	{
-		return m_refresh_pending && (long)(system_milliseconds() - m_change_time) > 0 && IsWindowVisible();
-	}
 
 	void filter_directory(boost::shared_ptr<node_directory>& directory, DWORD parent_state);
 	bool file_is_visible(node_file const& file) const;
@@ -90,10 +84,8 @@ protected:
 	bool get_item_data_object(HTREEITEM item, IDataObject** data_object);
 
 	void open_tag(HTREEITEM item);
-	void get_latest(HTREEITEM item);
-	void checkout(HTREEITEM item);
-	void checkin(HTREEITEM item);
-	void undo_checkout(HTREEITEM item);
+	void perform_source_control(bool (*function)(array_template<s_source_control_path> const* paths));
+	void copy_or_move_tags(bool copy);
 	void refresh_ss_status(HTREEITEM item);
 	void make_writeable(HTREEITEM item);
 
@@ -146,22 +138,17 @@ protected:
 	std::vector<CString> m_node_names;
 	std::priority_queue<long> m_free_node_names;
 	boost::shared_ptr<node_directory> m_root_directory;
-	std::map<HTREEITEM, boost::shared_ptr<node_directory> > m_directories;
-	HANDLE m_change_directory;
-	HANDLE m_change_event;
+	std::map<HTREEITEM, boost::shared_ptr<node_directory> > item_directory_map;
+	HANDLE m_completion_port;
+	read_directory_changes_function m_read_directory_changes;
 	HTREEITEM m_root_item;
 	std::deque<tag_filter> m_filters;
 	long m_active_filter_index;
-	OVERLAPPED m_change_overlapped;
-	read_directory_changes_function m_read_directory_changes;
-	BYTE m_change_buffer[2 * (sizeof(FILE_NOTIFY_INFORMATION) + MAX_PATH * sizeof(WCHAR))];
-	bool unknown_5EC;
-	long unknown_5F0;
+	bool unknown_1A4;
+	bool m_filters_changed;
+	long unknown_1A8;
 	IShellFolderPtr m_desktop_folder;
 	IMallocPtr m_shell_allocator;
-	bool m_connected_to_source_control;
-	long m_change_time;
-	bool m_refresh_pending;
 };
 
 #endif // __EXPLORER_TREE_BAR_H__

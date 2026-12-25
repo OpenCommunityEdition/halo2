@@ -75,6 +75,15 @@ public:
 	virtual bool is_active() = 0;
 };
 
+class c_nu_grid
+{
+public:
+	virtual ~c_nu_grid();
+	virtual bool test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit);
+
+	bool build(bool print_statistics);
+};
+
 /* ---------- prototypes */
 
 void nug_designator_get_coordinates(long nug_designator, long *x, long *y, long *z);

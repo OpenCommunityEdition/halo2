@@ -5,6 +5,8 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
+#include "cseries/cseries_windows.h"
 #include "cseries/progress.h"
 #include "math/color_math.h"
 #include "math/random_math.h"
@@ -109,8 +111,48 @@ public:
 
 	void begin();
 	void end();
-	void write_time(unsigned long start_time, unsigned long end_time, char *write_location, long maximum_length);
-	void update(char const *update_text, bool finished);
+
+	void write_time(unsigned long start_time, unsigned long end_time, char *write_location, long maximum_length)
+	{
+		unsigned long seconds = (end_time - start_time) / 1000;
+		unsigned long minutes = seconds / 60;
+		unsigned long hours = minutes / 60;
+
+		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 172, write_location);
+		csnzprintf(write_location, maximum_length, "%.2d:%.2d:%.2d [h:m:s]", hours, minutes - hours * 60, seconds - minutes * 60);
+	}
+
+	void update(char const *update_text, bool finished)
+	{
+		unsigned long time = system_milliseconds();
+		s_system_memory_information memory_information;
+		char step_time[1024];
+		char total_time[1024];
+		char memory_text[1024];
+		char text[1024];
+		unsigned long memory_used;
+
+		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 189, m_log_file);
+		system_memory_information_get(&memory_information);
+		write_time(m_last_update_time, time, step_time, sizeof(step_time));
+		write_time(m_start_time, time, total_time, sizeof(total_time));
+		m_last_update_time = time;
+		memory_used = memory_information.total - m_initial_memory_used - memory_information.free;
+		csnzprintf(memory_text, sizeof(memory_text), "  - mem (used= %.2fMB, free= %.2fMB)", memory_used * (1.0f / (1024.0f * 1024.0f)), (unsigned long)memory_information.free * (1.0f / (1024.0f * 1024.0f)));
+		if (finished)
+		{
+			csnzprintf(text, sizeof(text), "Finished! (total time: %s)", total_time);
+		}
+		else
+		{
+			match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 211, update_text);
+			csnzprintf(text, sizeof(text), "Finished %s in %s (%s total)", update_text, step_time, total_time);
+		}
+		fprintf(m_log_file, "%s\r\n", text);
+		fprintf(m_log_file, "%s\r\n", memory_text);
+		error(_error_silent, "%s", text);
+		error(_error_silent, "%s", memory_text);
+	}
 
 	FILE *m_log_file;
 	unsigned long m_start_time;
@@ -185,14 +227,17 @@ struct s_lightmap_control
 
 /* ---------- prototypes */
 
+void initialize_lightmap_globals(bool verbose);
 bool lightmap_quality_setting_is_valid(char const *quality_setting, bool show_hidden);
 void lightmap_print_quality_settings(bool show_hidden);
+void gather_lights();
+long dispose_light_transport_managers();
 
 void generate_lightmaps(char **arguments);
 void generate_lightmaps_merge(char **arguments);
 void generate_lightmaps_slave(char **arguments);
 void generate_light_probes(char **arguments);
-void generate_radiance_bitmaps(char **arguments);
+void generate_lightmaps_debug(char **arguments);
 void generate_render_model_lightmaps(char **arguments);
 
 real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *radiance, long unused, real_vector3d *incident_direction);

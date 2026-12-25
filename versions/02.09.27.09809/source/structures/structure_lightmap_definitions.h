@@ -23,10 +23,32 @@ enum
 
 struct structure_lightmap
 {
+#ifdef TAG_BUILD
+	/* zero stands for the lightmapper's own value */
+	real search_distance_lower_bound;
+	real search_distance_upper_bound;
+	real luminels_per_world_unit;
+	real output_white_reference;
+	real output_black_reference;
+	real output_schlick_parameter;
+	real diffuse_map_scale;
+	real sun_scale;
+	real sky_scale;
+	real indirect_scale;
+	real prt_scale;
+	real surface_light_scale;
+	real scenario_light_scale;
+#else
 	byte unknown0[52];
+#endif
 	real light_probe_interpolation_override;
 	byte unknown38[72];
 	tag_block groups;
+#ifdef TAG_BUILD
+	byte unknown8c[12];
+	tag_block errors;                                /* error_report_category */
+	byte unknowna4[104];
+#endif
 };
 
 struct structure_lightmap_group
@@ -69,9 +91,14 @@ struct structure_lightmap_lighting_environment
 	real rotation_speed;
 	real_vector3d bump_direction;
 	real_rgb_color color_tint;
+#ifdef TAG_BUILD
+	short procedural_override;
+	word flags;
+#else
 	byte procedural_override;
 	byte flags;
 	byte unknownbe[2];
+#endif
 	real procedural_parameters0[4];
 	real procedural_parameters1[3];
 };

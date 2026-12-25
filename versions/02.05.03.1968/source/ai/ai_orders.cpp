@@ -28,7 +28,7 @@
 
 enum
 {
-	MAXIMUM_TRIGGERS = 128
+	k_maximum_triggers = 128
 };
 
 enum
@@ -400,12 +400,12 @@ static bool translate_orders_v1_v2(unsigned long version, tag_field const *old_f
 
 void orders_initialize(void)
 {
-	g_trigger_activations = (long *)game_state_malloc("orders activations", NULL, sizeof(long) * BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_TRIGGERS));
+	g_trigger_activations = (long *)game_state_malloc("orders activations", NULL, sizeof(long) * BIT_VECTOR_SIZE_IN_LONGS(k_maximum_triggers));
 }
 
 void orders_initialize_for_new_map(void)
 {
-	csmemset(g_trigger_activations, 0, sizeof(long) * BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_TRIGGERS));
+	csmemset(g_trigger_activations, 0, sizeof(long) * BIT_VECTOR_SIZE_IN_LONGS(k_maximum_triggers));
 }
 
 short order_next_order(long squad_index, long squad_group_index, short order_index)
@@ -684,22 +684,22 @@ bool group_condition_satisfied(order_completion_condition_definition *condition,
 
 bool players_in_trigger_volume(short trigger_volume_index, bool all)
 {
-	bool result = false;
 	c_data_iterator<player_datum> iterator;
+	bool result = false;
 
 	iterator.begin(player_data);
 	while (iterator.next())
 	{
 		player_datum *player = iterator.get_datum();
-		bool in_volume = scenario_trigger_volume_test_object(trigger_volume_index, player->unit_index);
+		bool inside = scenario_trigger_volume_test_object(trigger_volume_index, player->unit_index);
 
 		if (all)
 		{
-			result &= in_volume;
+			result &= inside;
 		}
-		else if (in_volume)
+		else if (inside)
 		{
-			result = in_volume;
+			result = inside;
 			break;
 		}
 	}
@@ -721,14 +721,14 @@ void run_entry_script(long ai_index, short order_index)
 	if (orders->enter_script_index != NONE)
 	{
 		global_script_context.current_squad_index = ai_index;
-		hs_script *script_entry = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_scripts, orders->enter_script_index, hs_script);
-		hs_runtime_evaluate(script_entry->root_expression_index, false);
+		hs_script *script = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_scripts, orders->enter_script_index, hs_script);
+		hs_runtime_evaluate(script->root_expression_index, false);
 	}
 }
 
 bool orders_verify_script_references(orders_definition *orders)
 {
-	bool result = true;
+	bool valid = true;
 
 	orders->enter_script_index = NONE;
 	if (strlen(orders->script_name) > 0)
@@ -737,16 +737,16 @@ bool orders_verify_script_references(orders_definition *orders)
 		if (orders->enter_script_index == NONE)
 		{
 			error(_error_silent, "AI ERROR: Entry script %s not found for orders %s", orders->script_name, orders->name);
-			result = false;
+			valid = false;
 		}
 	}
 
-	return result;
+	return valid;
 }
 
 bool trigger_verify_script_references(trigger_definition *trigger)
 {
-	bool result = true;
+	bool valid = true;
 
 	for (long i = 0; i < trigger->conditions.count; i++)
 	{
@@ -758,17 +758,17 @@ bool trigger_verify_script_references(trigger_definition *trigger)
 			if (condition->exit_condition_script_index == NONE)
 			{
 				error(_error_silent, "AI ERROR: Condition script %s not found for trigger %s", condition->exit_condition_script, trigger->name);
-				result = false;
+				valid = false;
 			}
 		}
 	}
 
-	return result;
+	return valid;
 }
 
 short orders_get_by_name(char const *name)
 {
-	short order_index = NONE;
+	short index = NONE;
 	scenario *scenario = global_scenario_get();
 
 	if (scenario != NULL)
@@ -779,13 +779,13 @@ short orders_get_by_name(char const *name)
 
 			if (_strnicmp(orders->name, name, sizeof(orders->name)) == 0)
 			{
-				order_index = i;
+				index = i;
 				break;
 			}
 		}
 	}
 
-	return order_index;
+	return index;
 }
 
 bool order_locked(short order_index)

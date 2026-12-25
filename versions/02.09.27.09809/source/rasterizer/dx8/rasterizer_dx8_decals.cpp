@@ -56,11 +56,23 @@ void rasterizer_decal_vertices_unlock(void)
 {
 }
 
+void rasterizer_decal_update_index(long decal_index)
+{
+}
+
+void rasterizer_decal_clear_at_cache_index(long cache_index)
+{
+}
+
+void rasterizer_decal_check_index(long decal_index)
+{
+}
+
 void rasterizer_decals_begin(long layer)
 {
 }
 
-void rasterizer_decals_draw(long cluster_index)
+void rasterizer_decals_draw(long cluster_index, short flags)
 {
 }
 

@@ -1,3 +1,5 @@
+#ifdef _XBOX
+
 /* ---------- headers */
 
 #include "cseries/cseries.h"
@@ -395,3 +397,5 @@ void rasterizer_decorator_cross_sprite_render(long shader_index, short primitive
 {
 	rasterizer_decorator_screen_sprite_render(shader_index, primitive_list_index, level_of_detail, layer_index, pass_index, user_data, geometry);
 }
+
+#endif // _XBOX

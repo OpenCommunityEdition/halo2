@@ -851,7 +851,11 @@ static char blip_type_get(
 
 					if (game_is_multiplayer() &&
 						unit->unit.player_index != NONE &&
+#ifdef _XBOX
 						voice_player_is_talking(DATUM_INDEX_TO_ABSOLUTE_INDEX(unit->unit.player_index)))
+#else
+						false)
+#endif
 					{
 						if (blip_type == _blip_type_enemy)
 						{

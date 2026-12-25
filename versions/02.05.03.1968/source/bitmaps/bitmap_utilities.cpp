@@ -6,6 +6,9 @@
 #include "bitmaps/bitmap_utilities.h"
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/s3tc/s3tc.h"
+#ifndef _XBOX
+#include "bitmaps/xgraphics_win32.h"
+#endif
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/profile.h"
@@ -1071,7 +1074,7 @@ static void bitmap_2d_sharpen(bitmap_data *bitmap, real sharpen_amount, short co
 
 				for (i = 0, stop_index = 4; i < stop_index; i++)
 				{
-					short wrapped_i = i + 4*bitmap->width;
+					short wrapped_i = i + sizeof(pixel32)*bitmap->width;
 
 					dest_row[i] = (byte)PIN(-negative_table[previous_row[wrapped_i - 4]]
 						- negative_table[previous_row[i]]
@@ -1097,9 +1100,9 @@ static void bitmap_2d_sharpen(bitmap_data *bitmap, real sharpen_amount, short co
 						- negative_table[next_row[i + 4]], 0, PIXEL32_COMPONENT_MASK);
 				}
 
-				for (stop_index += 4; i < stop_index; i++)
+				for (stop_index += sizeof(pixel32); i < stop_index; i++)
 				{
-					short wrapped_i = i - 4*bitmap->width;
+					short wrapped_i = i - sizeof(pixel32)*bitmap->width;
 
 					dest_row[i] = (byte)PIN(-negative_table[previous_row[i - 4]]
 						- negative_table[previous_row[i]]
@@ -1395,9 +1398,9 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, rea
 					normalize3d(&normal);
 
 					alpha = PIXEL32_ALPHA(*(pixel32 *)bitmap_2d_address(bitmap, x, y, 0));
-					red = real_to_long_round((normal.i + 1.0f) / 2.0f * 255.0f + 0.5f);
-					green = real_to_long_round((normal.j + 1.0f) / 2.0f * 255.0f + 0.5f);
-					blue = real_to_long_round((normal.k + 1.0f) / 2.0f * 255.0f + 0.5f);
+					red = real_to_long_round(((normal.i + 1.0f) / 2) * 255 + 0.5f);
+					green = real_to_long_round(((normal.j + 1.0f) / 2) * 255 + 0.5f);
+					blue = real_to_long_round(((normal.k + 1.0f) / 2) * 255 + 0.5f);
 
 					buffer[x + y * bitmap->width] = PIXEL32_FROM_ARGB(
 						PIN(alpha, 0, 255),
@@ -1619,7 +1622,45 @@ static void bitmap_2d_compress_to_mipmap(bitmap_data const *source_bitmap, bitma
 	match_assert(THIS_FILE, 2132, MAX(1, destination_bitmap->depth >>destination_mipmap_index)== source_bitmap->depth);
 	match_assert(THIS_FILE, 2133, TEST_FLAG(destination_bitmap->flags, _bitmap_compressed_bit));
 
+#ifdef _XBOX
 	match_halt(THIS_FILE, 2163);
+#else
+	long compressed_format;
+	long block_size;
+
+	switch (destination_bitmap->format)
+	{
+	case _bitmap_format_dxt1:
+		compressed_format = _xbox_d3dfmt_dxt1;
+		block_size = sizeof(HaloS3TC::S3TCBlockRGB);
+		break;
+	case _bitmap_format_dxt3:
+		compressed_format = _xbox_d3dfmt_dxt3;
+		block_size = sizeof(HaloS3TC::S3TCBlockAlpha4);
+		break;
+	case _bitmap_format_dxt5:
+		compressed_format = _xbox_d3dfmt_dxt5;
+		block_size = sizeof(HaloS3TC::S3TCBlockAlpha3);
+		break;
+	default:
+		match_vassert(THIS_FILE, 2146, false, "### ERROR unsupported compressed bitmap format");
+	}
+
+	long height = MAX(1, destination_bitmap->height >> destination_mipmap_index);
+	long width = MAX(1, destination_bitmap->width >> destination_mipmap_index);
+
+	XGCompressRect(
+		bitmap_mipmap_address(destination_bitmap, destination_mipmap_index),
+		compressed_format,
+		bitmap_mipmap_get_width(destination_bitmap, destination_mipmap_index) * block_size / k_compressed_block_dimension,
+		width,
+		height,
+		bitmap_mipmap_address(source_bitmap, 0),
+		_xbox_d3dfmt_lin_a8r8g8b8,
+		bitmap_mipmap_get_row_pitch(source_bitmap, 0),
+		0.0f,
+		0);
+#endif
 
 	return;
 }

@@ -81,7 +81,10 @@ enum
 
 	_bitmap_free_on_delete_bit,
 	_bitmap_cached_bit,
-	k_bitmap_flag_count
+	k_bitmap_flag_count,
+
+	/* The others are set at run time. */
+	k_bitmap_tag_flag_count = _bitmap_free_on_delete_bit
 };
 
 enum e_bitmap_usage
@@ -168,8 +171,8 @@ struct bitmap_data
 	point2d registration_point;
 	short mipmap_count;
 	short low_detail_mipmap_count;
-	long unknown18;
-	long pixels_offset[k_texture_size_count];
+	long pixels_offset;
+	long cache_pixels_offset[k_texture_size_count];
 	long cache_block_index[k_texture_size_count];
 	long pixels_size[k_texture_size_count];
 	void *cache_base_address[k_texture_size_count];

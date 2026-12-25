@@ -20,6 +20,8 @@
 
 /* ---------- macros */
 
+#define PROJECT_ONTO_CUBE_MAP_FACE(sample, u, v, depth) set_real_vector2d(sample, (real)(u) / (real)(depth), (real)(v) / (real)(depth))
+
 /* What is missing to the next multiple of the size of a compressed block. */
 #define BITMAP_BLOCK_PADDING(size) \
 	((k_compressed_block_dimension - ((size) & (k_compressed_block_dimension - 1))) & (k_compressed_block_dimension - 1))
@@ -657,22 +659,22 @@ unsigned long bitmap_cube_map_get_pixel(bitmap_data const *bitmap, real_vector3d
 	switch (face_index)
 	{
 	case _cube_map_positive_x:
-		set_real_vector2d(&sample, -(vector->k) / vector->i, (vector->j) / vector->i);
+		PROJECT_ONTO_CUBE_MAP_FACE(&sample, -vector->k, vector->j, vector->i);
 		break;
 	case _cube_map_negative_x:
-		set_real_vector2d(&sample, vector->i / -vector->j, (vector->k) / -vector->j);
+		PROJECT_ONTO_CUBE_MAP_FACE(&sample, vector->i, vector->k, -vector->j);
 		break;
 	case _cube_map_positive_y:
-		set_real_vector2d(&sample, (vector->k) / -vector->i, (vector->j) / -vector->i);
+		PROJECT_ONTO_CUBE_MAP_FACE(&sample, vector->k, vector->j, -vector->i);
 		break;
 	case _cube_map_negative_y:
-		set_real_vector2d(&sample, vector->i / (vector->j), -vector->k / vector->j);
+		PROJECT_ONTO_CUBE_MAP_FACE(&sample, vector->i, -vector->k, vector->j);
 		break;
 	case _cube_map_positive_z:
-		set_real_vector2d(&sample, vector->i / (vector->k), (vector->j) / vector->k);
+		PROJECT_ONTO_CUBE_MAP_FACE(&sample, vector->i, vector->j, vector->k);
 		break;
 	case _cube_map_negative_z:
-		set_real_vector2d(&sample, -vector->i / -vector->k, (vector->j) / -vector->k);
+		PROJECT_ONTO_CUBE_MAP_FACE(&sample, -vector->i, vector->j, -vector->k);
 		break;
 	default:
 		match_unreachable(THIS_FILE, 775);

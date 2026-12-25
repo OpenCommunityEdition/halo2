@@ -1617,3 +1617,11 @@ _cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffe
 _region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
 # build_bsp3d.obj
 _k_leaf_color_epsilon = 0x006E93E0 build_bsp3d.obj size:0x4
+# bitmap_group.obj
+?global_bitmap_reference_optional@@3Utag_reference_definition@@A = 0x007D3BF4 bitmap_group.obj size:0xC
+_bitmap_types = 0x007D3C0C bitmap_group.obj size:0xC
+_bitmap_formats = 0x007D3C64 bitmap_group.obj size:0xC
+_bitmap_flags = 0x007D3C90 bitmap_group.obj size:0x8
+?bitmap_tags_v2@@3PAUtag_field@@A = 0x007D3D98 bitmap_group.obj size:0x170
+_bitmap_block = 0x007D4498 bitmap_group.obj size:0x30
+?bitmap_group@@3Utag_group@@A = 0x007D44C8 bitmap_group.obj size:0x60

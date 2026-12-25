@@ -25,7 +25,10 @@ enum e_bitmap_group_usage
 	_bitmap_group_usage_height_map_a8l8,
 	_bitmap_group_usage_height_map_g8b8,
 	_bitmap_group_usage_height_map_g8b8_with_alpha,
-	k_bitmap_group_usage_count
+	k_bitmap_group_usage_count,
+
+	/* The others are only set by the tool. */
+	NUMBER_OF_BITMAP_GROUP_USAGES = _bitmap_group_usage_height_map_blue_255
 };
 
 enum e_bitmap_group_type
@@ -35,7 +38,58 @@ enum e_bitmap_group_type
 	_bitmap_group_type_cube_maps,
 	_bitmap_group_type_sprites,
 	_bitmap_group_type_interface_bitmaps,
-	k_bitmap_group_type_count
+	NUMBER_OF_BITMAP_GROUP_TYPES
+};
+
+enum
+{
+	_bitmap_group_format_compressed_color_key_transparency = 0,
+	_bitmap_group_format_compressed_explicit_alpha,
+	_bitmap_group_format_compressed_interpolated_alpha,
+	_bitmap_group_format_16bit_color,
+	_bitmap_group_format_32bit_color,
+	_bitmap_group_format_monochrome,
+	NUMBER_OF_BITMAP_GROUP_FORMATS
+};
+
+enum
+{
+	_bitmap_group_diffusion_dither_bit = 0,
+	_bitmap_group_disable_vector_compression_bit,
+	_bitmap_group_uniform_sprite_sequences_bit,
+	_bitmap_group_extract_sprites_filthy_bug_fix_bit,
+	_bitmap_group_use_sharp_bump_filter_bit,
+	_bitmap_group_use_bump_map_dithering_bit,
+	k_bitmap_group_flag_count
+};
+
+enum
+{
+	_bitmap_group_sprite_budget_32 = 0,
+	_bitmap_group_sprite_budget_64,
+	_bitmap_group_sprite_budget_128,
+	_bitmap_group_sprite_budget_256,
+	_bitmap_group_sprite_budget_512,
+	k_bitmap_group_sprite_budget_count
+};
+
+enum
+{
+	_bitmap_group_sprite_usage_blend_add_sub_max = 0,
+	_bitmap_group_sprite_usage_mul_min,
+	_bitmap_group_sprite_usage_double_multiply,
+	k_bitmap_group_sprite_usage_count
+};
+
+enum
+{
+	BITMAP_GROUP_VERSION = 7,
+	BITMAP_GROUP_SHOW_BITMAP_CUSTOM_ID = 'bshw',
+
+	MAXIMUM_BITMAPS_PER_BITMAP_GROUP = 2048,
+	MAXIMUM_SEQUENCES_PER_BITMAP_GROUP = 256,
+	MAXIMUM_SPRITES_PER_SEQUENCE = 64,
+	MAXIMUM_BITMAP_PIXELS_SIZE = 128 * MEG
 };
 
 /* ---------- macros */
@@ -96,5 +150,16 @@ struct bitmap_data;
 bitmap_data *bitmap_group_try_and_get_bitmap(long bitmap_group_index, short bitmap_index);
 real_rectangle2d const *bitmap_group_get_bounding_rect_from_sequence(long bitmap_group_index, short sequence_index, short frame_index);
 bitmap_data *bitmap_group_get_bitmap_from_sequence(long bitmap_group_index, short sequence_index, short frame_index);
+
+#ifdef TAG_BUILD
+short bitmap_group_add_bitmap(bitmap_group *group, short width, short height, short depth, short type, short format, short mipmap_count);
+#endif
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_bitmap_reference;
+extern tag_reference_definition global_bitmap_reference_optional;
+#endif
 
 #endif // __BITMAP_GROUP_H__

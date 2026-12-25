@@ -102,6 +102,11 @@ struct array_template
 		return (t_type const *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
 	}
 
+	t_type *try_and_get_element(long index)
+	{
+		return is_valid_index(index) ? get_element(index) : NULL;
+	}
+
 	t_type &element(long index)
 	{
 		return *(t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
@@ -289,6 +294,11 @@ struct array_template
 		}
 	}
 
+	void sort(bool (*compare)(t_type const *a, t_type const *b, void const *compare_data), void const *compare_data)
+	{
+		qsort_elements(elements, count, element_size, (sort_elements_compare_function)compare, compare_data);
+	}
+
 	/* sorts the elements; inverse_map_table: old index of each new element, forward_map_table: new index of each old element */
 	void map_sort(bool (*compare)(t_type const *a, t_type const *b, void const *compare_data), void const *compare_data, array_template<long> *inverse_map_table, array_template<long> *forward_map_table)
 	{
@@ -345,7 +355,7 @@ struct array_template
 		}
 	}
 
-	long search(void const *key, long (*compare)(void const *key, void const *element, void const *compare_data), void const *compare_data) const
+	long search(void const *key, long (*const compare)(void const *key, void const *element, void const *compare_data), void const *compare_data)
 	{
 		match_assert(ARRAY_H, 461, key);
 

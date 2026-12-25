@@ -5,16 +5,18 @@
 /* ---------- headers */
 
 #include "boost/scoped_ptr.hpp"
-#include "sapien/scenario_object_picker_container.h"
+#include "ai/ai_hint_definitions.h"
+#include "sapien/ai_hint_base_picker.h"
 
 /* ---------- types */
 
-class scenario_object_collection;
 class c_ai_hint_line_point_draw_position_task;
 class c_ai_hint_line_point_move_position_task;
 
+extern tag_block_definition user_hint_line_segment_block;
+
 /* The two ends of a climb hint. */
-class c_ai_hint_line_picker : public scenario_object_picker_container
+class c_ai_hint_line_picker : public c_ai_hint_base_picker<user_hint_line_segment, user_hint_line_segment_block>
 {
 public:
 	c_ai_hint_line_picker(scenario_object_collection &collection);
@@ -47,7 +49,6 @@ protected:
 	virtual long get_picker_count() const;
 
 private:
-	scenario_object_collection &m_collection;
 	boost::scoped_ptr<c_ai_hint_line_point_move_position_task> m_move_position_task;
 	boost::scoped_ptr<c_ai_hint_line_point_draw_position_task> m_draw_position_task;
 };

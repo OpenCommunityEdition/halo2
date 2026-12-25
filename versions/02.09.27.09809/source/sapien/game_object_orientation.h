@@ -6,6 +6,7 @@
 
 #include "ai/ai_reference_frame.h"
 #include "math/real_math.h"
+#include "sapien/visible_object_collection.h"
 #include "scenario/scenario.h"
 
 /* ---------- constants */
@@ -17,12 +18,6 @@ enum null_orientation_type
 };
 
 /* ---------- structures */
-
-struct game_object_orientation
-{
-	real_vector3d forward;
-	real_vector3d up;
-};
 
 struct s_decorator_projected_decal;
 

@@ -171,7 +171,7 @@ public:
 
 	static c_screen_widget *load_without_gamertag_offer(s_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_single_player_profile_select *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_single_player_profile_select.h", 194)
+		c_screen_single_player_profile_select *screen = UI_NEW
 			c_screen_single_player_profile_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
 		match_assert("..\\..\\source\\interface\\screens\\screen_single_player_profile_select.h", 195, screen != NULL);
 		screen->set_allocated(true);
@@ -182,7 +182,7 @@ public:
 
 	static c_screen_widget *load_with_gamertag_offer(s_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_single_player_profile_select *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_single_player_profile_select.h", 205)
+		c_screen_single_player_profile_select *screen = UI_NEW
 			c_screen_single_player_profile_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
 		match_assert("..\\..\\source\\interface\\screens\\screen_single_player_profile_select.h", 206, screen != NULL);
 		screen->set_allocated(true);
@@ -224,7 +224,7 @@ public:
 
 	static c_screen_widget *load(s_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_single_player_profile_select_fancy *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_single_player_profile_select.h", 282)
+		c_screen_single_player_profile_select_fancy *screen = UI_NEW
 			c_screen_single_player_profile_select_fancy(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
 		match_assert("..\\..\\source\\interface\\screens\\screen_single_player_profile_select.h", 283, screen != NULL);
 		screen->set_allocated(true);

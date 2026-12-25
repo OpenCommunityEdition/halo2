@@ -43,13 +43,10 @@ void terminal_gets_end(terminal_gets_state *state);
 bool terminal_update(real dt);
 void terminal_suppress_output(bool suppress_output);
 void terminal_draw(void);
+void telnet_console_print(char *string);
 
 /* ---------- globals */
 
-extern bool g_terminal_render_enable;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void telnet_console_print(char *string);
+extern bool terminal_render_enable;
 
 #endif // __TERMINAL_H__

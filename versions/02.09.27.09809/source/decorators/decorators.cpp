@@ -630,26 +630,22 @@ static void build_sprite_vertices(
 {
 	if (decorator_type == _decorator_type_cross_quad)
 	{
-		real sine = sin(rotation);
-		real cosine = cos(rotation);
-
-		for (short vertex_index = 0; vertex_index < NUMBEROF(k_sprite_corners); vertex_index++, vertices++)
+		for (short vertex_index = 0; vertex_index < 8; vertices++, vertex_index++)
 		{
-			real_point3d const *corner = &k_sprite_corners[vertex_index];
-			real_point3d point = *corner;
+			real_point3d point = k_sprite_corners[vertex_index];
 			real_matrix4x3 matrix;
 
 			point.z = (point.z - (1.0f - origin->y)) * height;
-			if (vertex_index < 4)
-			{
-				point.y = (point.y - origin->x) * width;
-			}
-			else
+			if (vertex_index >= 4)
 			{
 				point.x = (point.x - origin->x) * width;
 			}
+			else
+			{
+				point.y = (point.y - origin->x) * width;
+			}
 
-			matrix4x3_rotation_from_axis_and_angle(&matrix, axis, sine, cosine);
+			matrix4x3_rotation_from_axis_and_angle(&matrix, axis, sin(rotation), cos(rotation));
 			matrix4x3_transform_point(&matrix, &point, &point);
 
 			vertices->position = *position;
@@ -659,13 +655,13 @@ static void build_sprite_vertices(
 
 			if (vertex_index < 4)
 			{
-				vertices->texcoord.x = corner->y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
-				vertices->texcoord.y = corner->z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
+				vertices->texcoord.x = k_sprite_corners[vertex_index].y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
+				vertices->texcoord.y = k_sprite_corners[vertex_index].z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
 			}
 			else
 			{
-				vertices->texcoord.x = corner->x > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
-				vertices->texcoord.y = corner->z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
+				vertices->texcoord.x = k_sprite_corners[vertex_index].x > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
+				vertices->texcoord.y = k_sprite_corners[vertex_index].z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
 			}
 			vertices->color = color;
 		}
@@ -685,19 +681,16 @@ static void build_sprite_vertices(
 	}
 	else
 	{
-		for (long vertex_index = 0; vertex_index < 4; vertex_index++, vertices++)
+		for (short vertex_index = 0; vertex_index < 4; vertices++, vertex_index++)
 		{
 			real_point3d const *corner = &k_sprite_corners[vertex_index];
-			real_vector3d offset;
+			real_point3d point = *corner;
 
-			offset.i = corner->x;
-			offset.j = corner->y - origin->x;
-			offset.k = corner->z - (1.0f - origin->y);
+			point.y -= origin->x;
+			point.z -= 1.0f - origin->y;
 
 			vertices->position = *position;
-			vertices->offset.i = offset.i;
-			vertices->offset.j = offset.j * width;
-			vertices->offset.k = offset.k * height;
+			set_real_vector3d(&vertices->offset, point.x, point.y * width, point.z * height);
 			vertices->axis = *axis;
 
 			if (decorator_type == _decorator_type_screen_facing_quad)

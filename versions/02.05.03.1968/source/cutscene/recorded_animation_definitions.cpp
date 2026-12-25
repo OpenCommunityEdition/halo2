@@ -6,6 +6,8 @@
 #include "cutscene/recorded_animation_playback_v1.h"
 #include "scenario/scenario.h"
 
+#ifdef TAG_BUILD
+
 /* ---------- prototypes */
 
 static void byte_swap_recording(void *block_element, void *data, long size);
@@ -28,8 +30,11 @@ GLOBAL_TAG_BLOCK(recorded_animation_block, MAXIMUM_RECORDED_ANIMATIONS_PER_MAP, 
 	FIELD_TERMINATOR
 };
 
+#endif
+
 /* ---------- code */
 
+#ifdef TAG_BUILD
 static void byte_swap_recording(void *block_element, void *data, long size)
 {
 	recorded_animation_definition const *animation = (recorded_animation_definition const *)block_element;
@@ -46,6 +51,7 @@ static void byte_swap_recording(void *block_element, void *data, long size)
 		break;
 	}
 }
+#endif
 
 short scenario_get_animation_by_name(scenario *scenario, char const *animation_name)
 {

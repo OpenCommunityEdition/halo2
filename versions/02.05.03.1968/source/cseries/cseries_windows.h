@@ -27,6 +27,11 @@ struct s_system_memory_information
 	long tracked_nonheap_size;
 };
 
+/* ---------- forward declarations */
+
+struct _CONTEXT;
+struct _EXCEPTION_POINTERS;
+
 /* ---------- prototypes */
 
 #ifdef DEBUG
@@ -36,30 +41,24 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 #endif
 void system_unique_identifier_get(system_unique_identifier *identifier);
 bool system_unique_identifiers_equal(system_unique_identifier const *identifier1, system_unique_identifier const *identifier2);
+bool system_unique_identifier_to_string(system_unique_identifier const *identifier, char *string, long maximum_length);
+bool system_unique_identifier_from_string(char const *string, system_unique_identifier *identifier);
 void system_get_user_name(char *name, short size);
 void *system_malloc_aligned(unsigned int size, long alignment_bits);
 void system_free_aligned(void *aligned_pointer);
 void *system_realloc_aligned(void *old_aligned_pointer, unsigned int new_size, long alignment_bits);
 unsigned int system_get_used_memory_size_aligned(void *aligned_pointer);
+void *system_pointer_from_aligned_pointer(void *aligned_pointer);
 void system_memory_information_get(s_system_memory_information *information);
 void system_show_wait_cursor(void);
 void system_alert(char const *error_message);
 unsigned long system_milliseconds(void);
 unsigned long system_seconds(void);
+int generic_exception_filter(unsigned long _exception_code, _EXCEPTION_POINTERS *exception_information);
+void dump_execution_state(_CONTEXT *context);
 
 #ifdef DEBUG
 void display_debug_string(char const *string);
 #endif
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct _CONTEXT;
-struct _EXCEPTION_POINTERS;
-
-bool system_unique_identifier_to_string(system_unique_identifier const *, char *, long);
-bool system_unique_identifier_from_string(char const *, system_unique_identifier *);
-void *system_pointer_from_aligned_pointer(void *aligned_pointer);
-int generic_exception_filter(unsigned long exception_code, _EXCEPTION_POINTERS *exception_information);
-void dump_execution_state(_CONTEXT *);
 
 #endif // __CSERIES_WINDOWS_H__

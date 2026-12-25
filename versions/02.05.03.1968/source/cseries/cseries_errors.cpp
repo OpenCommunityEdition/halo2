@@ -256,10 +256,10 @@ void write_to_error_file(char *string, bool date)
 		{
 			if (date)
 			{
-				SYSTEMTIME time;
+				SYSTEMTIME st;
 
-				GetLocalTime(&time);
-				fprintf(handle, "%02d.%02d.%02d %02d:%02d:%02d.%03d  ", time.wMonth, time.wDay, time.wYear % 100, time.wHour, time.wMinute, time.wSecond, time.wMilliseconds);
+				GetLocalTime(&st);
+				fprintf(handle, "%02d.%02d.%02d %02d:%02d:%02d.%03d  ", st.wMonth, st.wDay, st.wYear % 100, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
 			}
 
 			fprintf(handle, "%s", string);
@@ -289,16 +289,16 @@ bool upload_error_file_query(file_reference *reference)
 
 void upload_error_file_complete(void)
 {
-	file_reference reference;
-	file_reference old_reference;
+	file_reference debug_file;
+	file_reference previous_debug_file;
 
-	file_reference_create_from_path(&reference, "d:\\debug.txt", false);
-	file_reference_create_from_path(&old_reference, "d:\\old_uploaded_debug.txt", false);
+	file_reference_create_from_path(&debug_file, "d:\\debug.txt", false);
+	file_reference_create_from_path(&previous_debug_file, "d:\\old_uploaded_debug.txt", false);
 
-	if (file_exists(&old_reference))
+	if (file_exists(&previous_debug_file))
 	{
-		file_delete(&old_reference);
+		file_delete(&previous_debug_file);
 	}
 
-	file_rename(&reference, "old_uploaded_debug.txt");
+	file_rename(&debug_file, "old_uploaded_debug.txt");
 }

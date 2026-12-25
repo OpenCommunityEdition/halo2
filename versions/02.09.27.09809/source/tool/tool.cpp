@@ -403,7 +403,12 @@ static import_class const *get_import_class_by_verb(char *verb)
 
 static void print_import_class_usage(import_class const *import)
 {
-	char const *verb = IMPORT_CLASS_VERB(import);
+	char const *verb = import->verb;
+
+	if (*verb == '~')
+	{
+		verb++;
+	}
 
 	if (verb)
 	{

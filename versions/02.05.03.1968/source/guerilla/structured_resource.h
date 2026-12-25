@@ -50,12 +50,17 @@ public:
 
 		structured_resource_node const& operator*()
 		{
-			if (!m_node.get())
+			if (m_node.get())
 			{
-				throw std::exception("node does not exist");
+				return *m_node;
 			}
 
-			return *m_node;
+			throw std::exception("node does not exist");
+		}
+
+		bool operator!=(const_iterator const& other) const
+		{
+			return m_node.get() != other.m_node.get();
 		}
 
 		operator bool() const
@@ -101,12 +106,17 @@ public:
 
 		structured_resource_node& operator*()
 		{
-			if (!m_node.get())
+			if (m_node.get())
 			{
-				throw std::exception("node does not exist");
+				return *m_node;
 			}
 
-			return *m_node;
+			throw std::exception("node does not exist");
+		}
+
+		bool operator!=(iterator const& other) const
+		{
+			return m_node.get() != other.m_node.get();
 		}
 
 		operator bool() const

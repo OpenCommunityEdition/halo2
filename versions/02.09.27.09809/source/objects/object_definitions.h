@@ -36,7 +36,17 @@ enum
 	_object_function_invert_bit = 0,
 	_object_function_mapping_does_not_control_activation_bit,
 	_object_function_always_active_bit,
-	_object_function_random_time_offset_bit
+	_object_function_random_time_offset_bit,
+	NUMBER_OF_OBJECT_FUNCTION_DEFINITION_FLAGS
+};
+
+enum
+{
+	k_maximum_object_functions = 256,
+	k_maximum_number_of_attachments_per_object = 16,
+	MAXIMUM_WIDGETS_PER_OBJECT = 4,
+	MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_INITIAL_PERMUTATIONS = 32,
+	MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_FUNCTIONS = 4
 };
 
 enum
@@ -49,7 +59,21 @@ enum
 {
 	_object_ai_properties_destroyable_cover_bit = 0,
 	_object_ai_properties_pathfindable_on_destruction_bit,
-	_object_ai_properties_dynamic_cover_bit
+	_object_ai_properties_dynamic_cover_bit,
+	NUMBER_OF_OBJECT_AI_PROPERTIES_FLAGS
+};
+
+/* object_ai_properties.ai_size */
+enum
+{
+	_object_ai_size_default = 0,
+	_object_ai_size_tiny,
+	_object_ai_size_small,
+	_object_ai_size_medium,
+	_object_ai_size_large,
+	_object_ai_size_huge,
+	_object_ai_size_immobile,
+	NUMBER_OF_OBJECT_AI_SIZES
 };
 
 enum
@@ -62,7 +86,17 @@ enum
 {
 	_object_lightmap_shadow_mode_default = 0,
 	_object_lightmap_shadow_mode_never,
-	_object_lightmap_shadow_mode_always
+	_object_lightmap_shadow_mode_always,
+	NUMBER_OF_OBJECT_LIGHTMAP_SHADOW_MODES
+};
+
+/* _object_definition.sweetener_size */
+enum
+{
+	_object_sweetener_size_small = 0,
+	_object_sweetener_size_medium,
+	_object_sweetener_size_large,
+	NUMBER_OF_OBJECT_SWEETENER_SIZES
 };
 
 /* ---------- macros */
@@ -124,7 +158,7 @@ struct _object_definition
 	word pad1;
 	tag_block attachments;                        /* object_attachment_definition */
 	tag_block widgets;                            /* object_definition_widget */
-	tag_block old_functions;
+	tag_block old_functions;                      /* s_old_object_function_definition */
 	tag_block change_colors;                      /* object_change_color_definition */
 	tag_block predicted_resources;
 };
@@ -138,6 +172,12 @@ struct object_definition
 struct object_definition_widget
 {
 	tag_reference type;
+};
+
+struct s_old_object_function_definition
+{
+	long unused[19];
+	string_id usage;
 };
 
 struct s_object_function_definition
@@ -174,5 +214,12 @@ struct object_change_color_definition
 	tag_block initial_permutations;               /* object_change_color_initial_permutation */
 	tag_block functions;                          /* object_change_color_function */
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition global_object_change_color_enum;
+extern flags_definition global_rgb_interpolation_flags;
+#endif
 
 #endif // __OBJECT_DEFINITIONS_H__

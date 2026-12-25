@@ -23,10 +23,15 @@ struct collision_model_definition
 	tag_block errors;
 	unsigned long flags;
 	byte unused1c[0x7C];
-	tag_block materials;
-	tag_block regions;
-	tag_block pathfinding_spheres;
-	tag_block nodes;
+	tag_block materials;                          /* collision_model_material */
+	tag_block regions;                            /* collision_model_region */
+	tag_block pathfinding_spheres;                /* collision_model_pathfinding_sphere */
+	tag_block nodes;                              /* collision_model_node */
+};
+
+struct collision_model_material
+{
+	string_id name;
 };
 
 struct collision_model_region
@@ -57,6 +62,16 @@ struct collision_model_pathfinding_sphere
 	long unused4[3];
 	real_point3d center;
 	real radius;
+};
+
+struct collision_model_node
+{
+	c_old_string_id name;
+	short region_index;
+	short parent_node_index;
+	short next_sibling_node_index;
+	short first_child_node_index;
+	long unused[6];
 };
 
 #endif // __COLLISION_MODEL_DEFINITIONS_H__

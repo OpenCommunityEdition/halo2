@@ -167,6 +167,8 @@ class hkSphereShape :
 	public hkConvexShape
 {
 public:
+	hkSphereShape(hkReal radius);
+
 	hkSphereShape(bool finish) :
 		hkConvexShape(finish)
 	{
@@ -193,6 +195,8 @@ class hkLineSegmentShape :
 	public hkConvexShape
 {
 public:
+	hkLineSegmentShape(hkReal radius, hkVector4 const &bottom, hkVector4 const &top);
+
 	hkLineSegmentShape(bool finish) :
 		hkConvexShape(finish)
 	{
@@ -231,7 +235,7 @@ class hkTriangleShape :
 	public hkConvexShape
 {
 public:
-	hkTriangleShape(hkVector4 const &vertex0, hkVector4 const &vertex1, hkVector4 const &vertex2) :
+	HK_FORCE_INLINE hkTriangleShape(hkVector4 const &vertex0, hkVector4 const &vertex1, hkVector4 const &vertex2) :
 		hkConvexShape(0.0f)
 	{
 		m_vertices[0] = vertex0;
@@ -277,6 +281,8 @@ class hkBoxShape :
 	public hkConvexShape
 {
 public:
+	hkBoxShape(hkVector4 const &halfExtent);
+
 	hkBoxShape(bool finish) :
 		hkConvexShape(finish)
 	{
@@ -318,6 +324,8 @@ public:
 		hkVector4 y;
 		hkVector4 z;
 	};
+
+	hkConvexVerticesShape(hkReal const *vertices, int stride, int count);
 
 	hkConvexVerticesShape(bool finish) :
 		hkConvexShape(finish),
@@ -391,6 +399,11 @@ public:
 		return m_childShape;
 	}
 
+	hkTransform &getTransform()
+	{
+		return m_transform;
+	}
+
 	hkTransform const &getTransform() const
 	{
 		return m_transform;
@@ -454,6 +467,12 @@ class hkListShape :
 	public hkShapeCollection
 {
 public:
+	HK_FORCE_INLINE hkListShape(hkShape **child_shapes, int count) :
+		hkShapeCollection(false, NULL),
+		m_childShapes(child_shapes, count)
+	{
+	}
+
 	hkListShape(bool finish) :
 		hkShapeCollection(finish),
 		m_childShapes(finish)

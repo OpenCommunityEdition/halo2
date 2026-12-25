@@ -8947,3 +8947,89 @@ _k_full_circle = 0x00861788 build_audibility.obj size:0x4
 _k_half_circle = 0x0086178C build_audibility.obj size:0x4
 _k_quarter_circle = 0x00861790 build_audibility.obj size:0x4
 _k_eighth_circle = 0x00861794 build_audibility.obj size:0x4
+
+# import_render_model.obj
+_k_2pi = 0x006DE930 import_render_model.obj size:0x4
+_k_pi = 0x006DE934 import_render_model.obj size:0x4
+_k_half_pi = 0x006DE938 import_render_model.obj size:0x4
+_k_quarter_pi = 0x006DE93C import_render_model.obj size:0x4
+_k_one_over_root2 = 0x006DE940 import_render_model.obj size:0x4
+_k_cosine30 = 0x006DE944 import_render_model.obj size:0x4
+_k_sine30 = 0x006DE948 import_render_model.obj size:0x4
+_k_cosine45 = 0x00861418 import_render_model.obj size:0x4
+_k_sine45 = 0x0086141C import_render_model.obj size:0x4
+_k_cosine60 = 0x00861420 import_render_model.obj size:0x4
+_k_sine60 = 0x00861424 import_render_model.obj size:0x4
+_k_full_circle = 0x00861428 import_render_model.obj size:0x4
+_k_half_circle = 0x0086142C import_render_model.obj size:0x4
+_k_quarter_circle = 0x00861430 import_render_model.obj size:0x4
+_k_eighth_circle = 0x00861434 import_render_model.obj size:0x4
+
+# import_collision_model.obj
+_k_2pi = 0x006DDAA8 import_collision_model.obj size:0x4
+_k_pi = 0x006DDAAC import_collision_model.obj size:0x4
+_k_half_pi = 0x006DDAB0 import_collision_model.obj size:0x4
+_k_quarter_pi = 0x006DDAB4 import_collision_model.obj size:0x4
+_k_one_over_root2 = 0x006DDAB8 import_collision_model.obj size:0x4
+_k_cosine30 = 0x006DDABC import_collision_model.obj size:0x4
+_k_sine30 = 0x006DDAC0 import_collision_model.obj size:0x4
+_k_cosine45 = 0x008613B8 import_collision_model.obj size:0x4
+_k_sine45 = 0x008613BC import_collision_model.obj size:0x4
+_k_cosine60 = 0x008613C0 import_collision_model.obj size:0x4
+_k_sine60 = 0x008613C4 import_collision_model.obj size:0x4
+_k_full_circle = 0x008613C8 import_collision_model.obj size:0x4
+_k_half_circle = 0x008613CC import_collision_model.obj size:0x4
+_k_quarter_circle = 0x008613D0 import_collision_model.obj size:0x4
+_k_eighth_circle = 0x008613D4 import_collision_model.obj size:0x4
+
+# import_structure.obj
+_k_2pi = 0x006DED74 import_structure.obj size:0x4
+_k_pi = 0x006DED78 import_structure.obj size:0x4
+_k_half_pi = 0x006DED7C import_structure.obj size:0x4
+_k_quarter_pi = 0x006DED80 import_structure.obj size:0x4
+_k_one_over_root2 = 0x006DED84 import_structure.obj size:0x4
+_k_cosine30 = 0x006DED88 import_structure.obj size:0x4
+_k_sine30 = 0x006DED8C import_structure.obj size:0x4
+_k_cosine45 = 0x00861438 import_structure.obj size:0x4
+_k_sine45 = 0x0086143C import_structure.obj size:0x4
+_k_cosine60 = 0x00861440 import_structure.obj size:0x4
+_k_sine60 = 0x00861444 import_structure.obj size:0x4
+_k_full_circle = 0x00861448 import_structure.obj size:0x4
+_k_half_circle = 0x0086144C import_structure.obj size:0x4
+_k_quarter_circle = 0x00861450 import_structure.obj size:0x4
+_k_eighth_circle = 0x00861454 import_structure.obj size:0x4
+
+# import_physics.obj
+_k_2pi = 0x006DDF34 import_physics.obj size:0x4
+_k_pi = 0x006DDF38 import_physics.obj size:0x4
+_k_half_pi = 0x006DDF3C import_physics.obj size:0x4
+_k_quarter_pi = 0x006DDF40 import_physics.obj size:0x4
+_k_one_over_root2 = 0x006DDF44 import_physics.obj size:0x4
+_k_cosine30 = 0x006DDF48 import_physics.obj size:0x4
+_k_sine30 = 0x006DDF4C import_physics.obj size:0x4
+_k_cosine45 = 0x008613D8 import_physics.obj size:0x4
+_k_sine45 = 0x008613DC import_physics.obj size:0x4
+_k_cosine60 = 0x008613E0 import_physics.obj size:0x4
+_k_sine60 = 0x008613E4 import_physics.obj size:0x4
+_k_full_circle = 0x008613E8 import_physics.obj size:0x4
+_k_half_circle = 0x008613EC import_physics.obj size:0x4
+_k_quarter_circle = 0x008613F0 import_physics.obj size:0x4
+_k_eighth_circle = 0x008613F4 import_physics.obj size:0x4
+
+# import_physics_model.obj
+_k_2pi = 0x006DE050 import_physics_model.obj size:0x4
+_k_pi = 0x006DE054 import_physics_model.obj size:0x4
+_k_half_pi = 0x006DE058 import_physics_model.obj size:0x4
+_k_quarter_pi = 0x006DE05C import_physics_model.obj size:0x4
+_k_one_over_root2 = 0x006DE060 import_physics_model.obj size:0x4
+_k_cosine30 = 0x006DE064 import_physics_model.obj size:0x4
+_k_sine30 = 0x006DE068 import_physics_model.obj size:0x4
+?physics_model_import_definitions@@3PAUimport_definition@@A = 0x007C7BE8 import_physics_model.obj size:0x10
+_k_cosine45 = 0x008613F8 import_physics_model.obj size:0x4
+_k_sine45 = 0x008613FC import_physics_model.obj size:0x4
+_k_cosine60 = 0x00861400 import_physics_model.obj size:0x4
+_k_sine60 = 0x00861404 import_physics_model.obj size:0x4
+_k_full_circle = 0x00861408 import_physics_model.obj size:0x4
+_k_half_circle = 0x0086140C import_physics_model.obj size:0x4
+_k_quarter_circle = 0x00861410 import_physics_model.obj size:0x4
+_k_eighth_circle = 0x00861414 import_physics_model.obj size:0x4

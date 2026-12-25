@@ -227,6 +227,8 @@ public:
 	array_template<long> vertex_remap_table;
 	array_template<long> edge_remap_table;
 	array_template<long> surface_remap_table;
+
+	long unknown_128;
 };
 
 #endif // __COLLISION_GEOMETRY_H__

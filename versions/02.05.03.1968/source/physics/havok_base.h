@@ -278,6 +278,14 @@ public:
 
 /* ---------- arrays */
 
+template <typename X>
+HK_FORCE_INLINE void hkMath_swap(X &a, X &b)
+{
+	X temporary = a;
+	a = b;
+	b = temporary;
+}
+
 struct hkArrayUtil
 {
 	static void _reserve(void *array, int count, int element_size);
@@ -302,6 +310,14 @@ public:
 
 	HK_FORCE_INLINE hkArray(bool finish, T *data) :
 		m_data(data)
+	{
+	}
+
+	/* The array does not own its elements. */
+	HK_FORCE_INLINE hkArray(T *data, int size) :
+		m_data(data),
+		m_size(size),
+		m_capacityAndDeallocateFlag(size | DONT_DEALLOCATE_DATA_MASK)
 	{
 	}
 
@@ -373,6 +389,33 @@ public:
 		}
 	}
 
+	/* Moves the elements to memory that the array does not own. */
+	HK_FORCE_INLINE void relocate(T *data, int size)
+	{
+		Storage storage;
+
+		storage.m_data = data;
+		storage.m_size = size;
+		storage.m_capacityAndDeallocateFlag = size | DONT_DEALLOCATE_DATA_MASK;
+		copyElements(data, m_data, size);
+
+		hkMath_swap(m_data, storage.m_data);
+		hkMath_swap(m_size, storage.m_size);
+		hkMath_swap(m_capacityAndDeallocateFlag, storage.m_capacityAndDeallocateFlag);
+		if ((storage.m_capacityAndDeallocateFlag & DONT_DEALLOCATE_DATA_MASK) == 0)
+		{
+			hkDeallocateChunk<T>(storage.m_data, storage.m_capacityAndDeallocateFlag & CAPACITY_MASK, HK_MEMORY_CLASS_ARRAY);
+		}
+	}
+
+	static HK_FORCE_INLINE void copyElements(T *destination, T const *source, int count)
+	{
+		for (int i = 0; i < count; i++)
+		{
+			destination[i] = source[i];
+		}
+	}
+
 	HK_FORCE_INLINE void setSize(int n)
 	{
 		reserve(n);
@@ -384,6 +427,13 @@ protected:
 	{
 		CAPACITY_MASK = unsigned(-1) >> 1,
 		DONT_DEALLOCATE_DATA_MASK = ~CAPACITY_MASK
+	};
+
+	struct Storage
+	{
+		T *m_data;
+		int m_size;
+		int m_capacityAndDeallocateFlag;
 	};
 
 	void releaseMemory()
@@ -411,6 +461,11 @@ public:
 
 	HK_FORCE_INLINE hkInplaceArray(bool finish, T *data) :
 		hkArray<T>(finish, data)
+	{
+	}
+
+	HK_FORCE_INLINE hkInplaceArray(T *data, int size) :
+		hkArray<T>(data, size)
 	{
 	}
 

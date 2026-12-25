@@ -27,7 +27,8 @@ enum e_physics_shape_type
 	_physics_shape_type_list,
 	_physics_shape_type_mopp,
 
-	k_physics_shape_type_count
+	k_physics_shape_type_count,
+	k_physics_primitive_type_count = _physics_shape_type_list
 };
 
 /* ---------- macros */
@@ -104,6 +105,27 @@ struct s_physics_model_polyhedron :
 	hkConvexVerticesShape polyhedron_shape;
 };
 
+struct s_physics_model_material
+{
+	string_id name;
+	string_id global_name;
+};
+
+struct s_physics_model_mass_distribution
+{
+	hkVector4 center_of_mass;
+	hkMatrix3 inertia_tensor;
+};
+
+struct s_physics_model_node
+{
+	string_id name;
+	word flags;
+	short parent_node_index;
+	short next_sibling_node_index;
+	short first_child_node_index;
+};
+
 struct s_physics_model_permutation
 {
 	string_id name;
@@ -123,7 +145,7 @@ struct s_physics_model_definition
 	byte unknown_08[0x2C];
 	tag_block node_constraint_edges;
 	tag_block rigid_bodies;                       /* s_physics_model_rigid_body */
-	tag_block materials;
+	tag_block materials;                          /* s_physics_model_material */
 	tag_block spheres;                            /* s_physics_model_sphere */
 	tag_block pills;                              /* s_physics_model_pill */
 	tag_block boxes;                              /* s_physics_model_box */
@@ -131,7 +153,7 @@ struct s_physics_model_definition
 	tag_block polyhedra;                          /* s_physics_model_polyhedron */
 	tag_block polyhedron_vertices;                /* hkConvexVerticesShape::FourVectors */
 	tag_block polyhedron_planes;                  /* hkVector4 */
-	tag_block mass_distributions;
+	tag_block mass_distributions;                 /* s_physics_model_mass_distribution */
 	tag_block lists;                              /* hkListShape */
 	tag_block list_shapes;                        /* hkShape * */
 	tag_block mopps;                              /* hkMoppBvTreeShape */
@@ -139,10 +161,18 @@ struct s_physics_model_definition
 	tag_block hinge_constraints;
 	tag_block ragdoll_constraints;
 	tag_block regions;                            /* s_physics_model_region */
-	tag_block nodes;
+	tag_block nodes;                              /* s_physics_model_node */
+	tag_block import_info;                        /* tag_import_info */
+	tag_block errors;                             /* error_report_category */
 };
 
 /* ---------- prototypes */
+
+tag_block *physics_model_get_primitives(s_physics_model_definition *physics_model, short shape_type);
+tag_block const *physics_model_get_primitives(s_physics_model_definition const *physics_model, short shape_type);
+s_physics_model_primitive *physics_model_get_primitive(tag_block *primitives, short primitive_index);
+s_physics_model_primitive const *physics_model_get_primitive(tag_block const *primitives, short primitive_index);
+char const *physics_shape_type_string(short shape_type);
 
 void physics_model_fixup(long physics_model_definition_index, bool vtables_only);
 hkShape *physics_model_fixup_shape_pointer(s_physics_model_definition const *physics_model, hkShape const *shape);

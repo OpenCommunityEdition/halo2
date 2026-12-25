@@ -1303,10 +1303,10 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 			instance->group_tag = group_tag;
 			instance->parent_group_tags[0] = group->parent_tag;
 			instance->parent_group_tags[1] = group->parent_tag == NONE ? NONE : tag_group_get(group->parent_tag)->parent_tag;
-			instance->postprocessed = !TEST_FLAG(flags, _tag_load_without_postprocess_bit);
 			for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
 			instance->for_editing = for_editing;
 			instance->orphan = TEST_FLAG(flags, _tag_load_orphan_bit);
+			instance->postprocessed = !TEST_FLAG(flags, _tag_load_without_postprocess_bit);
 			instance->read_only = read_only;
 			instance->checksum = checksum;
 			instance->root_block.count = 1;

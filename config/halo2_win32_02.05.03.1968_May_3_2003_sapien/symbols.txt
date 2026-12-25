@@ -12950,3 +12950,33 @@ _k_eighth_circle = 0x0089FBAC editor_scenario_palette.obj size:0x4
 # clusterpaint_tool_render.obj
 ?points@?DB@??render_portals_recursive@portal_renderer@@QAEXFF@Z@4V?$vector@Treal_point3d@@V?$allocator@Treal_point3d@@@std@@@std@@A = 0x0089EF9C clusterpaint_tool_render.obj size:0x10
 ??_B?DB@??render_portals_recursive@portal_renderer@@QAEXFF@Z@5DB@ = 0x0089EFAC clusterpaint_tool_render.obj size:0x4
+
+# pvs_game_view_message_handler.obj
+_k_2pi = 0x00714D58 pvs_game_view_message_handler.obj size:0x4
+_k_pi = 0x00714D5C pvs_game_view_message_handler.obj size:0x4
+_k_half_pi = 0x00714D60 pvs_game_view_message_handler.obj size:0x4
+_k_quarter_pi = 0x00714D64 pvs_game_view_message_handler.obj size:0x4
+_k_one_over_root2 = 0x00714D68 pvs_game_view_message_handler.obj size:0x4
+_k_cosine30 = 0x00714D6C pvs_game_view_message_handler.obj size:0x4
+_k_sine30 = 0x00714D70 pvs_game_view_message_handler.obj size:0x4
+??_7c_pvs_debug_game_view_message_handler@@6B@ = 0x00714D78 pvs_game_view_message_handler.obj size:0xC
+??_R2c_pvs_debug_game_view_message_handler@@8 = 0x007E81B8 pvs_game_view_message_handler.obj size:0xD
+_k_cosine45 = 0x008A1550 pvs_game_view_message_handler.obj size:0x4
+_k_sine45 = 0x008A1554 pvs_game_view_message_handler.obj size:0x4
+_k_cosine60 = 0x008A1558 pvs_game_view_message_handler.obj size:0x4
+_k_sine60 = 0x008A155C pvs_game_view_message_handler.obj size:0x4
+_k_full_circle = 0x008A1560 pvs_game_view_message_handler.obj size:0x4
+_k_half_circle = 0x008A1564 pvs_game_view_message_handler.obj size:0x4
+_k_quarter_circle = 0x008A1568 pvs_game_view_message_handler.obj size:0x4
+_k_eighth_circle = 0x008A156C pvs_game_view_message_handler.obj size:0x4
+_global_pvs_debug_game_view_message_handler = 0x008A1570 pvs_game_view_message_handler.obj size:0x8
+
+# ai_tag_edit_handler.obj
+??_7?$self_registered_post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@6B@ = 0x00714B30 ai_tag_edit_handler.obj size:0xC
+??_7ai_update_handler@@6B@ = 0x00714B40 ai_tag_edit_handler.obj size:0xC
+??_R2?$self_registered_post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@8 = 0x007E7E14 ai_tag_edit_handler.obj size:0x9
+??_R2ai_update_handler@@8 = 0x007E7E5C ai_tag_edit_handler.obj size:0xD
+??_R0?AV?$post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@8 = 0x00805550 ai_tag_edit_handler.obj size:0x51
+??_R0?AV?$self_registered_post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@8 = 0x008055A8 ai_tag_edit_handler.obj size:0x61
+??_R0?AVai_update_handler@@@8 = 0x0080560C ai_tag_edit_handler.obj size:0x20
+_global_ai_update_handler = 0x008A1448 ai_tag_edit_handler.obj size:0x4

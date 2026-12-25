@@ -41,7 +41,7 @@ has five more, only in `versions/02.05.03.1968/source`:
 |---|---|---|
 | `zlib` | zlib 1.1.4, with minizip's `zip.c` | [madler/zlib, tag v1.1.4](https://github.com/madler/zlib/tree/v1.1.4), with Bungie's changes |
 | `libtiff` | libtiff by Sam Leffler, 1992 | [the Halo 1 decomp](https://github.com/punpckhdq/halo/tree/main/source/bitmaps/libtiff), modified |
-| `boost` | Boost 1.28.0: the smart pointers and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `config` and `utility` |
+| `boost` | Boost 1.28.0: the smart pointers, `bind`, `mem_fn`, `ref` and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `bind`, `config` and `utility` |
 | `wtl/atlmisc.h` | parts of `CString` of WTL 7.5, Common Public License (`CPL.TXT`) | [WTL on SourceForge](https://sourceforge.net/projects/wtl/) |
 | `tool/geometry/render_geometry/NvTriStrip*`, `VertexCache.h` | NvTriStrip by NVIDIA | [turbulenz/NvTriStrip](https://github.com/turbulenz/NvTriStrip) |
 | `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | `Strips.zip` of [the article](http://www.codercorner.com/Strips.htm), only the include lines and types changed |

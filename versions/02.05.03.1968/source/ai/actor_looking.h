@@ -6,6 +6,41 @@
 
 #include "cseries/cseries.h"
 
+/* ---------- constants */
+
+enum
+{
+	_secondary_look_none = 0,
+	_secondary_look_environmental_noise,
+	_secondary_look_started_moving_prop,
+	_secondary_look_weapon_impact,
+	_secondary_look_newly_acknowledged_prop,
+	_secondary_look_bumped_prop,
+	_secondary_look_detonation,
+	_secondary_look_shooting_prop,
+	_secondary_look_communicating_prop,
+	_secondary_look_communicated_direction,
+	_secondary_look_combat_stimulus_prop,
+	_secondary_look_damage,
+	_secondary_look_dangerous_object,
+	_secondary_look_scripted,
+	NUMBER_OF_SECONDARY_LOOK_TYPES
+};
+
+enum
+{
+	_secondary_look_priority_none = 0,
+	_secondary_look_priority_default,
+	_secondary_look_priority_idle_look,
+	_secondary_look_priority_idle_aim,
+	_secondary_look_priority_aim,
+	_secondary_look_priority_turn_and_aim,
+	_secondary_look_priority_stop_and_aim,
+	_secondary_look_priority_override,
+	_secondary_look_priority_override_exact_facing,
+	NUMBER_OF_SECONDARY_LOOK_PRIORITIES
+};
+
 /* ---------- forward declarations */
 
 struct direction_specification;

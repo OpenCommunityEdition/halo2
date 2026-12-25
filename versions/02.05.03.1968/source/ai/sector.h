@@ -69,6 +69,8 @@ enum
 
 /* ---------- macros */
 
+#define global_pathfinding_data_get() TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_pathfinding_data, global_structure_bsp_index, pathfinding_data)
+
 #define LINK_NULL(link_index) ((long)(link_index) == NONE || (long)(link_index) == UNSIGNED_SHORT_MAX)
 
 /* ---------- forward declarations */

@@ -9,12 +9,6 @@
 
 /* ---------- types */
 
-struct squad_group_iterator
-{
-	c_data_iterator<squad_group_datum> iterator;
-	long index;
-};
-
 /* ---------- prototypes */
 
 void squad_groups_test_activation(void);

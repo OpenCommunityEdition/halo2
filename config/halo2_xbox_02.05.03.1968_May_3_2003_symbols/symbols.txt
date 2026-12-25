@@ -2862,3 +2862,37 @@ outside 0x006DFBA8 rasterizer_xbox_main.obj _D3DDIRTYFROMRENDERSTATE -0x170
 ?fog_atmospheric_setup@@YA_NPAX@Z = 0x00280770 rasterizer_xbox_fog.obj
 ?fog_atmospheric_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x002809D0 rasterizer_xbox_fog.obj
 ?z@?1??fog_stencil_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z@4MA = 0x00F9EEE8 rasterizer_xbox_fog.obj size:0x4
+?ai_place_pending_mounted_weapons@@YAXXZ = 0x00170E90 ai.obj
+?ai_enemies_endanger_player@@YA_N_N@Z = 0x00171AD0 ai.obj
+?ai_flush_spatial_effects@@YAXXZ = 0x00171D30 ai.obj
+
+# ai.obj
+_profile_section_ai_update = 0x007F21B8 ai.obj size:0x5F8
+_profile_section_line_of_sight_primary_expand_target = 0x007F27B0 ai.obj size:0x5F8
+_profile_section_line_of_sight_primary_expand_source = 0x007F2DA8 ai.obj size:0x5F8
+_profile_section_line_of_sight_primary = 0x007F33A0 ai.obj size:0x5F8
+_profile_section_line_of_sight_early_out = 0x007F3998 ai.obj size:0x5F8
+_profile_section_line_of_sight = 0x007F3F90 ai.obj size:0x5F8
+_profile_section_ai_handle_death = 0x007F4588 ai.obj size:0x5F8
+_profile_section_ai_handle_damage = 0x007F4B80 ai.obj size:0x5F8
+_profile_section_game_ai_unit_effects = 0x007F5178 ai.obj size:0x5F8
+?ai_communication_find_actor_to_reply_to_player@@YAJJJFFPAM@Z = 0x0028BA80 ai_communication.obj
+?actor_reset_idle_vocalization_timer@@YAXJ@Z = 0x0028CB10 ai_communication.obj
+?reply_filter_close@@YA_NJPAUai_information_packet@@J@Z = 0x0028CC00 ai_communication.obj
+?reply_filter_not_close@@YA_NJPAUai_information_packet@@J@Z = 0x0028CC90 ai_communication.obj
+?reply_filter_searching@@YA_NJPAUai_information_packet@@J@Z = 0x0028CD20 ai_communication.obj
+?reply_filter_same_platoon@@YA_NJPAUai_information_packet@@J@Z = 0x0028CD30 ai_communication.obj
+?reply_filter_fighting@@YA_NJPAUai_information_packet@@J@Z = 0x0028CDF0 ai_communication.obj
+?reply_filter_fighting_close@@YA_NJPAUai_information_packet@@J@Z = 0x0028CE10 ai_communication.obj
+?reply_filter_same_target@@YA_NJPAUai_information_packet@@J@Z = 0x0028CE60 ai_communication.obj
+?reply_filter_no_certain_target@@YA_NJPAUai_information_packet@@J@Z = 0x0028CF50 ai_communication.obj
+?reply_filter_flee_leader@@YA_NJPAUai_information_packet@@J@Z = 0x0028CFA0 ai_communication.obj
+?ai_communication_consider_speech@@YAFJFFF_N0PAFPAMPAJPAD@Z = 0x0028D000 ai_communication.obj
+?ai_communication_update_speech_timers@@YAXJFFFF@Z = 0x0028D2E0 ai_communication.obj
+?ai_communication_find_specific_actor_to_talk@@YAJJJJMFFFFFF@Z = 0x0028D770 ai_communication.obj
+?ai_communication_actor_talk_weight@@YAMJJPATreal_point3d@@J0MFFFFFF@Z = 0x0028D850 ai_communication.obj
+?ai_communication_find_global_actor_to_talk@@YAJFFJJMFFFFFF@Z = 0x0028DD50 ai_communication.obj
+?ai_communication_look_secondary_at_unit@@YAXJFFJJ@Z = 0x0028DF00 ai_communication.obj
+?ai_conversation_begin@@YA_NJPA_N@Z = 0x0028EDE0 ai_communication.obj
+?ai_conversation_new@@YAJF_N@Z = 0x0028F640 ai_communication.obj
+?ai_conversation_find_participant@@YA_NJFPA_N00PAM@Z = 0x0028F790 ai_communication.obj

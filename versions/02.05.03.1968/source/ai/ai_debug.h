@@ -534,7 +534,7 @@ void ai_debug_select_squad(long squad_index);
 void ai_debug_select_actor(long squad_index, long actor_index);
 
 #ifdef DEBUG
-void ai_debug_initialize_for_new_map(long game_state_proc_flags);
+void ai_debug_initialize_for_new_map(void);
 bool ai_behavior_modification_allowed(void);
 void ai_debug_actor_deleted(long actor_index);
 void ai_debug_dispose(void);
@@ -547,7 +547,7 @@ void ai_debug_initialize(void);
 void ai_debug_lineofsight(real_point3d const *p0, short p0_cluster_index, real_point3d const *p1, short p1_cluster_index);
 void ai_debug_sound_point_set(void);
 #else
-inline void ai_debug_initialize_for_new_map(long game_state_proc_flags)
+inline void ai_debug_initialize_for_new_map(void)
 {
 }
 #endif

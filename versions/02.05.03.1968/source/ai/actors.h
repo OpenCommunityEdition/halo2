@@ -67,6 +67,7 @@ enum
 {
 	MAXIMUM_ACTORS_PER_MAP = 256,
 	MAXIMUM_TRACKED_PROPS_PER_ACTOR = 10,
+	MAXIMUM_NUMBER_OF_UNITS_PER_SWARM = 16,
 	MAX_BEHAVIOR_LAYERS = 4,
 	MAXIMUM_ACTOR_INVITATIONS = 4
 };
@@ -162,6 +163,7 @@ enum
 /* ---------- macros */
 
 #define actor_get(index) (DATUM_GET(actor_data, index, actor_datum))
+#define swarm_get(index) (DATUM_GET(swarm_data, index, swarm_datum))
 #define actor_try_and_get(index) ((actor_datum *)datum_try_and_get(actor_data, index))
 
 /* ---------- forward declarations */
@@ -633,6 +635,17 @@ struct actor_datum
 	actor_script_data commands;
 };
 
+struct swarm_datum
+{
+	short identifier;
+	short unit_count;
+	long actor_index;
+	short swarm_intermittent_action_timer;
+	real_point3d swarm_center;
+	long unit_indices[MAXIMUM_NUMBER_OF_UNITS_PER_SWARM];
+	long component_indices[MAXIMUM_NUMBER_OF_UNITS_PER_SWARM];
+};
+
 struct actor_iterator
 {
 	c_data_iterator<actor_datum> iterator;
@@ -683,8 +696,8 @@ real_argb_color const *actor_activation_debug_color(long actor_index);
 bool actor_is_noncombat(long actor_index);
 bool actor_in_combat(long actor_index);
 bool actor_is_fighting(long actor_index);
-void actor_handle_damage(long actor_index, short damage_category, long aggressor_unit_index, real damage_fraction, real_vector3d const *damage_velocity);
-void actor_handle_stun(long actor_index, real stun, real_vector3d const *damage_velocity);
+void actor_handle_damage(long actor_index, short damage_category, long aggressor_unit_index, real damage_fraction, real_vector3d *damage_velocity);
+void actor_handle_stun(long actor_index, real stun, real_vector3d *damage_velocity);
 void actor_erase(long actor_index, bool immediate);
 void actors_update(void);
 void actors_freeze(void);
@@ -701,6 +714,7 @@ void actors_dispose_from_old_map(void);
 /* ---------- globals */
 
 extern s_data_array *actor_data;
+extern s_data_array *swarm_data;
 extern c_hash_table<long, long> g_actor_firing_position_hash;
 extern long global_updating_actor_index;
 extern long g_movement_mode_names[k_actor_movement_mode_count];

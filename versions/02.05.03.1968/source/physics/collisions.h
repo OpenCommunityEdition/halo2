@@ -43,10 +43,14 @@ enum e_collision_test_flag
 	_collision_test_objects_controls_bit,
 	_collision_test_objects_light_fixtures_bit,
 	_collision_test_objects_sound_scenery_bit,
-	_collision_test_objects_last_type_bit,
+	_collision_test_objects_last_type_bit = _collision_test_objects_sound_scenery_bit,
 
 	_collision_test_try_to_keep_location_valid_bit,
 	_collision_test_ignore_passthrough_bipeds_bit,
+	_collision_test_ignore_child_objects_bit,
+	_collision_test_ignore_nonpathfindable_objects_bit,
+	_collision_test_ignore_dead_bipeds_bit,
+	_collision_test_allow_early_out_bit,
 
 	k_collision_test_flags_count
 };
@@ -58,6 +62,13 @@ enum
 		FLAG(_collision_test_objects_vehicles_bit) |
 		FLAG(_collision_test_objects_scenery_bit) |
 		FLAG(_collision_test_objects_machines_bit),
+
+	k_perception_collision_flags =
+		FLAG(_collision_test_front_facing_surfaces_bit) |
+		FLAG(_collision_test_back_facing_surfaces_bit) |
+		FLAG(_collision_test_structure_bit) |
+		FLAG(_collision_test_objects_bit) |
+		_collision_test_objects_sight_blocking_flags,
 
 	_collision_test_objects_all_types_flags =
 		FLAG(_collision_test_objects_last_type_bit + 1) - FLAG(_collision_test_objects_first_type_bit),

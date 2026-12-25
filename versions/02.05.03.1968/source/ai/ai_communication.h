@@ -2,6 +2,11 @@
 #define __AI_COMMUNICATION_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "ai/ai_scenario_definitions.h"
+
 /* ---------- constants */
 
 enum
@@ -66,10 +71,75 @@ enum
 	NUMBER_OF_AI_COMMUNICATION_TYPES
 };
 
-/* ---------- types */
+enum
+{
+	_ai_conversation_status_none = 0,
+	_ai_conversation_status_trying_to_begin,
+	_ai_conversation_status_waiting_for_participants,
+	_ai_conversation_status_playing,
+	_ai_conversation_status_waiting_to_advance,
+	_ai_conversation_status_unable_to_begin,
+	_ai_conversation_status_finished_successfully,
+	_ai_conversation_status_finished_prematurely,
+	NUMBER_OF_AI_CONVERSATION_STATUSES
+};
+
+enum
+{
+	_comm_hostility_none = 0,
+	_comm_hostility_self,
+	_comm_hostility_friend,
+	_comm_hostility_enemy,
+	_comm_hostility_traitor,
+	NUMBER_OF_AI_COMMUNICATION_HOSTILITIES
+};
+
+enum
+{
+	MAXIMUM_CONVERSATIONS_IN_GAME = 8,
+	MAXIMUM_CONVERSATIONS_PER_MAP = 128
+};
+
+/* ---------- macros */
+
+#define conversation_get(index) (DATUM_GET(conversation_data, index, conversation_datum))
+
+/* ---------- forward declarations */
 
 struct ai_information_data;
 struct ai_information_packet;
+struct s_data_array;
+
+/* ---------- types */
+
+struct conversation_datum
+{
+	short identifier;
+	short conversation_definition_index;
+	bool scripted;
+	bool any_line_spoken;
+	bool begun;
+	bool finished;
+	bool waiting_to_advance;
+	bool told_to_advance;
+	long creation_time;
+	long triggering_player_unit_index;
+	unsigned long participant_bitmask;
+	short dialogue_indices[MAXIMUM_PARTICIPANTS_PER_CONVERSATION];
+	long actor_indices[MAXIMUM_PARTICIPANTS_PER_CONVERSATION];
+	short line_index;
+	short line_participant_index;
+	short line_delay_timer;
+	word line_flags;
+	long line_actor_index;
+	long line_unit_index;
+	long line_address_unit_index;
+	long line_sound_index;
+	bool line_unspatialized;
+	bool line_spoken;
+	bool line_finished;
+	bool line_advance;
+};
 
 /* ---------- prototypes/AI_COMMUNICATION.CPP */
 
@@ -80,7 +150,7 @@ void ai_communication_dispose_from_old_map(void);
 char const *ai_communication_get_type_name(short communication_type);
 short ai_communication_get_type_by_name(char const *name);
 void ai_communication_packet_new(ai_information_packet *information);
-void ai_communication_event(short, long, long, short, short, ai_information_data *);
+void ai_communication_event(short communication_type, long subject_unit_index, long cause_unit_index, short hostility, short damage_type, ai_information_data *information_data);
 void ai_communication_started(long unit_index, short priority, short vocalization_type, ai_information_packet *ai_information);
 void ai_communication_notify(long unit_index, short priority, short vocalization_type, ai_information_packet *ai_information);
 void ai_communication_finished(long unit_index, short priority, short vocalization_type, bool reply_to_player, long preselected_reply_actor_index, ai_information_packet *ai_information);
@@ -96,5 +166,9 @@ void ai_conversation_update(void);
 void ai_conversation_actor_deleted(long actor_index);
 void ai_conversation_unit_died(long unit_index, bool deleted);
 void ai_conversation_finish(long conversation_index, bool unable_to_begin, bool success);
+
+/* ---------- globals */
+
+extern s_data_array *conversation_data;
 
 #endif // __AI_COMMUNICATION_H__

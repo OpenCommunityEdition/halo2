@@ -29,6 +29,29 @@ enum e_actor_type
 	k_actor_type_count
 };
 
+enum
+{
+	_race_player_bit = 0,
+	_race_human_bit,
+	_race_covenant_bit,
+	_race_floodcombat_bit,
+	_race_floodcarrier_bit,
+	_race_floodinfection_bit,
+	_race_sentinel_bit,
+	NUMBER_OF_ACTOR_RACE_FLAGS,
+
+	_race_none = 0,
+	_race_player = FLAG(_race_player_bit),
+	_race_human = FLAG(_race_human_bit),
+	_race_covenant = FLAG(_race_covenant_bit),
+	_race_floodcombat = FLAG(_race_floodcombat_bit),
+	_race_floodcarrier = FLAG(_race_floodcarrier_bit),
+	_race_floodinfection = FLAG(_race_floodinfection_bit),
+	_race_flood = _race_floodcombat | _race_floodcarrier | _race_floodinfection,
+	_race_sentinel = FLAG(_race_sentinel_bit),
+	_race_all = MASK(NUMBER_OF_ACTOR_RACE_FLAGS)
+};
+
 /* ---------- types */
 
 struct actor_type_definition

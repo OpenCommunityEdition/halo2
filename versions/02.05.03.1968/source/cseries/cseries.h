@@ -273,6 +273,8 @@ extern "C"
 	int strcmp_debug(char const *s1, char const *s2);
 	char *strcpy_debug(char *s1, char const *s2);
 	char *strncpy_debug(char *s1, char const *s2, unsigned int size);
+	char *csstrupr(char *string);
+	char *csstrlwr(char *string);
 }
 #endif
 

@@ -22,11 +22,12 @@ enum
 enum e_sound_type
 {
 	_sound_type_speech = 0,
+	_sound_type_bump,
 	_sound_type_shooting,
 	_sound_type_weapon_impact,
 	_sound_type_weapon_detonation,
 	_sound_type_environmental_noise,
-	k_sound_type_count
+	NUMBER_OF_SOUND_TYPES
 };
 
 /* ---------- types */

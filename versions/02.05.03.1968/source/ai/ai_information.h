@@ -20,6 +20,13 @@ enum e_ai_information_type
 	NUMBER_OF_AI_INFORMATION_TYPES
 };
 
+enum
+{
+	_ai_information_look_none = 0,
+	_ai_information_look_unit,
+	_ai_information_look_object
+};
+
 /* ---------- types */
 
 struct ai_allegiance_information_data

@@ -3417,3 +3417,8 @@ _geometry_cache_sorted_block_infos = 0x00B28C58 xbox_geometry_cache.obj size:0x4
 
 # xbox_geometry_cache.obj
 ?last_stabbed_time@?1??geometry_cache_report_stab@@YAXPAUgeometry_block_info@@@Z@4KA = 0x00B28C50 xbox_geometry_cache.obj size:0x4
+?predicted_resources_render_model_geometry_precache@@YAXJ@Z = 0x001AEB40 predicted_resources.obj
+?predicted_resources_cluster_geometry_precache@@YAXJJ@Z = 0x001AEBB0 predicted_resources.obj
+?predicted_resources_lightmap_cluster_geometry_precache@@YAXJJ@Z = 0x001AEC00 predicted_resources.obj
+?predicted_resources_lightmap_scenery_object_geometry_precache@@YAXJJ@Z = 0x001AECA0 predicted_resources.obj
+?predicted_resources_sound_precache@@YAXJ@Z = 0x001AED80 predicted_resources.obj

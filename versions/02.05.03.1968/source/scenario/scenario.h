@@ -190,7 +190,7 @@ struct scenario_structure_bsp_reference
 	unsigned long unused[1];
 	tag_reference structure_bsp;
 	tag_reference structure_lightmap;
-	long unused_lightmap_settings[7];
+	long unused_lightmap_settings[6];
 	word flags;
 	word pad0;
 	short default_sky_index;

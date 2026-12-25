@@ -42,6 +42,7 @@
 #include "guerilla/tag_view.h"
 #include "guerilla/tags_source_safe.h"
 #include "guerilla/tool_command_history.h"
+#include "guerilla/tool_interface_dialog.h"
 #include "guerilla/xbox_connect_dialog.h"
 #include "memory/array.h"
 #include "networking/tools/remote_command.h"
@@ -594,6 +595,13 @@ void guerilla_application::OnFileExportAll()
 			tags.export(dialog.GetPathName());
 		}
 	}
+}
+
+void guerilla_application::OnFileRunTool()
+{
+	tool_interface_dialog dialog(AfxGetMainWnd());
+
+	dialog.DoModal();
 }
 
 void guerilla_application::OnFileFixDependencies()

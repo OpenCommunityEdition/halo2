@@ -114,7 +114,6 @@ public:
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		CRect list_rect;
-		CRect rect;
 
 		if (!editor_get_registry_data("type_list_rect", &list_rect))
 		{
@@ -126,17 +125,21 @@ public:
 			MoveWindow(&list_rect);
 		}
 
-		CWindow frame = GetDlgItem(_scenario_type_list_frame);
-		CWindow ok_button = GetDlgItem(IDOK);
+		/* The pages go between the frame and the button. */
+		{
+			CWindow frame = GetDlgItem(_scenario_type_list_frame);
+			CWindow ok_button = GetDlgItem(IDOK);
+			CRect rect;
 
-		GetClientRect(&list_rect);
-		frame.GetWindowRect(&rect);
-		ScreenToClient(&rect);
-		list_offset = rect.top - list_rect.top;
-		list_rect.top = rect.top;
-		ok_button.GetWindowRect(&rect);
-		ScreenToClient(&rect);
-		list_rect.bottom = rect.top;
+			GetClientRect(&list_rect);
+			frame.GetWindowRect(&rect);
+			ScreenToClient(&rect);
+			list_offset = rect.top - list_rect.top;
+			list_rect.top = rect.top;
+			ok_button.GetWindowRect(&rect);
+			ScreenToClient(&rect);
+			list_rect.bottom = rect.top;
+		}
 
 		CMessageLoop *message_loop = _Module.GetMessageLoop();
 		message_loop->AddMessageFilter(this);
@@ -196,12 +199,17 @@ public:
 			type_lists[0].ShowWindow(SW_SHOW);
 		}
 
-		int item_height = classes.GetItemHeight(0);
+		/* Room for the list that drops down. */
+		{
+			int item_height = classes.GetItemHeight(0);
+			CRect rect;
 
-		classes.GetWindowRect(&rect);
-		ScreenToClient(&rect);
-		rect.bottom = rect.top + item_height * k_scenario_type_list_class_height;
-		classes.MoveWindow(&rect);
+			classes.GetWindowRect(&rect);
+			ScreenToClient(&rect);
+			rect.bottom = rect.top + item_height * k_scenario_type_list_class_height;
+			classes.MoveWindow(&rect);
+		}
+
 		initialized = true;
 
 		return TRUE;

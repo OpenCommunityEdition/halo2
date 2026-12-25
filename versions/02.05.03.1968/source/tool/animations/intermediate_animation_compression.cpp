@@ -128,10 +128,6 @@ static __forceinline bool quaternions_are_equal(real_quaternion const *q0, real_
 	return realcmp(q0->w, q1->w) && realcmp(q0->v.i, q1->v.i) && realcmp(q0->v.j, q1->v.j) && realcmp(q0->v.k, q1->v.k);
 }
 
-static __forceinline bool points_are_equal(real_point3d const *a, real_point3d const *b)
-{
-	return realcmp(a->x, b->x) && realcmp(a->y, b->y) && realcmp(a->z, b->z);
-}
 
 /* the same rotation, with the signs of all members changed */
 static __forceinline bool quaternions_are_opposite(real_quaternion const *q0, real_quaternion const *q1)
@@ -192,13 +188,12 @@ bool intermediate_animation_actor__compress(char *name, long model_index, array_
 /* finds the nodes that move at all */
 void intermediate_animation_actor__flag_nodes_with_animation(animation *animation, intermediate_animation_actor const *actor)
 {
+	global_flagged_node_count = 0;
+	global_unflagged_node_count = 0;
 	bool verify_all_nodes_used[MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION] = { false };
 	intermediate_animation_frame const *first_frame;
 	short model_count;
-	long verify_index;
 
-	global_flagged_node_count = 0;
-	global_unflagged_node_count = 0;
 	csmemset(verify_all_nodes_used, 0, sizeof(verify_all_nodes_used));
 
 	first_frame = &actor->frames[0];
@@ -242,14 +237,17 @@ void intermediate_animation_actor__flag_nodes_with_animation(animation *animatio
 				for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
 				{
 					intermediate_animation_frame_node *frame_node = const_cast<intermediate_animation_frame_node *>(&actor->frames[frame_index].nodes[node_index]);
-
 					bool equal_rotation = quaternions_are_equal(&first_frame_node->orientation.rotation, &frame_node->orientation.rotation);
 					bool opposite_rotation = quaternions_are_opposite(&first_frame_node->orientation.rotation, &frame_node->orientation.rotation);
 
 					same_rotation &= equal_rotation || opposite_rotation;
-					same_translation &= points_are_equal(&model_node->orientation.translation, &frame_node->orientation.translation);
-					same_scale &= realcmp(frame_node->orientation.scale, 1.0f);
+
+					bool equal_translation = realcmp(model_node->orientation.translation.x, frame_node->orientation.translation.x) &&
+						realcmp(model_node->orientation.translation.y, frame_node->orientation.translation.y) &&
+						realcmp(model_node->orientation.translation.z, frame_node->orientation.translation.z);
+					same_translation &= equal_translation;
 					frame_node->default_translation = model_node->orientation.translation;
+					same_scale &= realcmp(frame_node->orientation.scale, 1.0f);
 				}
 			}
 
@@ -262,9 +260,11 @@ void intermediate_animation_actor__flag_nodes_with_animation(animation *animatio
 	}
 	while (model_count>0);
 
-	for (verify_index = 0; verify_index<animation->node_count; verify_index++)
+	long node_index;
+
+	for (node_index = 0; node_index<animation->node_count; node_index++)
 	{
-		match_assert(THIS_FILE, 578, verify_all_nodes_used[verify_index]);
+		match_assert(THIS_FILE, 578, verify_all_nodes_used[node_index]);
 	}
 }
 
@@ -1219,7 +1219,9 @@ void calc_stream_velocities(intermediate_animation_stream *stream)
 		real_quaternion current = frame_node->orientation.rotation;
 		intermediate_animation_frame_node *next_frame_node = &stream->actor->frames[frame_index+1].nodes[stream->node_index];
 		real_quaternion next = next_frame_node->orientation.rotation;
-		stream->velocities[frame_index] = angle_between_quaternions(&current, &next);
+		double velocity = angle_between_quaternions(&current, &next);
+
+		stream->velocities[frame_index] = velocity;
 	}
 }
 

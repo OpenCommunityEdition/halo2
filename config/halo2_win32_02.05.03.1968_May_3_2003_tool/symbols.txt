@@ -12772,3 +12772,7 @@ _global_parent_directory_name = 0x00861898 animation_joints.obj size:0x100
 _global_model_index = 0x00861998 animation_joints.obj size:0x4
 _global_bs = 0x0086199C animation_joints.obj size:0x4
 outside 0x00861897 animation_joints.obj _global_parent_directory_name -0x1
+
+# intermediate_animation_compression.obj
+_global_unflagged_node_count = 0x00861A10 intermediate_animation_compression.obj size:0x4
+_global_flagged_node_count = 0x00861A14 intermediate_animation_compression.obj size:0x8

@@ -26,7 +26,7 @@ enum
 
 /* ---------- globals */
 
-c_rasterizer_primitive_list c_rasterizer_primitive_list::g_rasterizer_primitives_by_scene_type[k_rasterizer_primitive_scene_type_count];
+c_rasterizer_primitive_list c_rasterizer_primitive_list::g_rasterizer_primitives_by_scene_type[NUMBER_OF_RENDER_SCENE_TYPES];
 
 c_rasterizer_primitive_list::sort_function c_rasterizer_primitive_list::g_sort_func[] =
 {

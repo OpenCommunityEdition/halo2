@@ -539,14 +539,16 @@ void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *
 bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_index_file *file)
 {
 	tag_file_index_header const *header = tag_file_index_verify(iterator->tag_file_index);
+	bool success = false;
 	bool found = false;
 
-	while (!found)
+	do
 	{
 		tag_file_index_entry const *entry;
 
 		if (!IN_RANGE(iterator->next_file_index, 0, header->tag_file_count - 1))
 		{
+			success = false;
 			break;
 		}
 
@@ -597,9 +599,11 @@ bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_in
 				csstrnzcpy(file->short_name, short_name, sizeof(file->short_name));
 			}
 		}
-	}
 
-	return found;
+		success = true;
+	} while (!found);
+
+	return success;
 }
 
 bool tag_file_indices_creator_tags_equal(void const *index0, void const *index1)

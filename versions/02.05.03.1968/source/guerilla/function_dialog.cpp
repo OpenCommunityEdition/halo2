@@ -78,15 +78,11 @@ inline pixel32 colorref_to_pixel32(COLORREF color)
 	return (((GetRValue(color) << 8) | GetGValue(color)) << 8) | GetBValue(color);
 }
 
-inline void set_gradient_vertex(TRIVERTEX* vertex, long x, long y, pixel32 color)
-{
-	vertex->x = x;
-	vertex->y = y;
-	vertex->Red = ((color >> 16) & 0xff) << 8;
-	vertex->Green = ((color >> 8) & 0xff) << 8;
-	vertex->Blue = (color & 0xff) << 8;
-	vertex->Alpha = 0xff00;
-}
+#define SET_GRADIENT_VERTEX_COLOR(vertex, color) \
+	(vertex).Red = (((color) >> 16) & 0xff) << 8; \
+	(vertex).Green = (((color) >> 8) & 0xff) << 8; \
+	(vertex).Blue = ((color) & 0xff) << 8; \
+	(vertex).Alpha = 0xff00
 
 c_function_dialog::c_function_dialog(c_function_dialog_parent* parent) :
 	m_parent(parent),
@@ -347,7 +343,9 @@ END_MESSAGE_MAP()
 
 void c_function_dialog::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 {
-	if (IN_RANGE(pScrollBar->GetDlgCtrlID(), k_first_spinner_id, k_first_spinner_id + NUMBEROF(m_value_spinners) - 1))
+	int control_id = pScrollBar->GetDlgCtrlID();
+
+	if (IN_RANGE(control_id, k_first_spinner_id, k_first_spinner_id + NUMBEROF(m_value_spinners) - 1))
 	{
 		match_assert(THIS_FILE, 293, pScrollBar->IsKindOf(RUNTIME_CLASS(CSpinButtonCtrl)));
 
@@ -487,13 +485,6 @@ void c_function_dialog::reset_function_type_controls()
 	tag_field_fill_combo_box_filtered(&m_color_count, &color_graph_type_enum_definition, &valid_color_types);
 }
 
-long control_id_to_parameter_type(int control_id)
-{
-	long parameter = std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) - g_parameter_control_ids;
-
-	return IN_RANGE(parameter, 0, k_function_parameter_count - 1) ? parameter : NONE;
-}
-
 void c_function_dialog::reset_input_value_controls()
 {
 	static const c_dialog_control_list* parameter_id_lists[k_function_parameter_count] =
@@ -597,7 +588,9 @@ void c_function_dialog::reset_input_value_controls()
 
 		if (m_valid_parameters & FLAG(_function_parameter_range))
 		{
-			GetDlgItem(IDC_FUNCTION_RANGE_INPUT)->EnableWindow(m_function->get_ranged());
+			CWnd* range_box = GetDlgItem(IDC_FUNCTION_RANGE_INPUT);
+
+			range_box->EnableWindow(m_function->get_ranged());
 		}
 	}
 	else
@@ -794,8 +787,10 @@ BOOL c_function_dialog::OnInitDialog()
 	gradient->GetWindowRect(&m_gradient_rect);
 	ScreenToClient(&m_gradient_rect);
 	gradient->DestroyWindow();
-	m_small_graph_frame_rect.left = m_large_graph_frame_rect.left = m_gradient_rect.left;
-	m_small_graph_frame_rect.right = m_large_graph_frame_rect.right = m_gradient_rect.right;
+	m_large_graph_frame_rect.left = m_gradient_rect.left;
+	m_large_graph_frame_rect.right = m_gradient_rect.right;
+	m_small_graph_frame_rect.left = m_gradient_rect.left;
+	m_small_graph_frame_rect.right = m_gradient_rect.right;
 	colors->GetWindowRect(&m_colors_rect);
 	ScreenToClient(&m_colors_rect);
 	colors->DestroyWindow();
@@ -812,14 +807,16 @@ BOOL c_function_dialog::OnInitDialog()
 		m_gradient_dc = new c_function_dc(&dc, m_gradient_rect.Size(), CSize(0, 0));
 	}
 
-	CRect client_rect;
-	CRect toggle_rect;
+	{
+		CRect client_rect;
+		CRect toggle_rect;
 
-	GetClientRect(&client_rect);
-	m_expanded_size = client_rect.Size();
-	graph_toggle->GetWindowRect(&toggle_rect);
-	ScreenToClient(&toggle_rect);
-	m_collapsed_size = CSize(m_expanded_size.cx, toggle_rect.bottom + 2);
+		GetClientRect(&client_rect);
+		m_expanded_size = client_rect.Size();
+		graph_toggle->GetWindowRect(&toggle_rect);
+		ScreenToClient(&toggle_rect);
+		m_collapsed_size = CSize(m_expanded_size.cx, toggle_rect.bottom + 2);
+	}
 
 	UpdateData(FALSE);
 	reset_function_type_controls();
@@ -946,13 +943,10 @@ void c_function_dialog::OnMeasureItem(int control_id, MEASUREITEMSTRUCT* measure
 void c_function_dialog::update_output_text(const CRect& rect, const CPoint& point, e_function_graph_rect graph_rect, real_point2d* out_point)
 {
 	real_point2d output;
-	real y = 1.0f - (real)(point.y - rect.top) / rect.Height();
+	CPoint offset = point - rect.TopLeft();
+	real y = PIN(1.0f - (real)offset.y / rect.Height(), 0.0f, 1.0f);
+	real x = PIN((real)offset.x / rect.Width(), 0.0f, 1.0f);
 
-	y = PIN(y, 0.0f, 1.0f);
-
-	real x = (real)(point.x - rect.left) / rect.Width();
-
-	x = PIN(x, 0.0f, 1.0f);
 	output.x = x;
 	output.y = y;
 
@@ -1022,7 +1016,7 @@ bool c_function_dialog::find_function_point(const real_point2d& point, s_functio
 		{
 			long point_index = (point_offset + first_point_index) % point_count;
 
-			if (distance_squared2d(m_function->get_control_point(graph_index, point_index), &point) < SQR(0.05f))
+			if (distance_squared2d(m_function->get_control_point(graph_index, point_index), &point) <= SQR(0.05f))
 			{
 				s_function_point function_point;
 
@@ -1072,34 +1066,31 @@ void c_function_dialog::unhilight_point()
 
 CRect c_function_dialog::calc_graph_rect(const CRect& rect)
 {
-	long top;
-	long bottom;
-	long left;
-	long right;
+	CRect result;
 
 	if (rect.Height() > k_graph_height)
 	{
-		top = rect.top + (rect.Height() - k_graph_height) / 2;
-		bottom = top + k_graph_height;
+		result.top = rect.top + (rect.Height() - k_graph_height) / 2;
+		result.bottom = result.top + k_graph_height;
 	}
 	else
 	{
-		top = rect.top + k_graph_border;
-		bottom = rect.bottom - k_graph_border;
+		result.top = rect.top + k_graph_border;
+		result.bottom = rect.bottom - k_graph_border;
 	}
 
 	if (rect.Width() > k_graph_width)
 	{
-		left = rect.left + (rect.Width() - k_graph_width) / 2;
-		right = left + k_graph_width;
+		result.left = rect.left + (rect.Width() - k_graph_width) / 2;
+		result.right = result.left + k_graph_width;
 	}
 	else
 	{
-		left = rect.left;
-		right = rect.right;
+		result.left = rect.left;
+		result.right = rect.right;
 	}
 
-	return CRect(left, top, right, bottom);
+	return result;
 }
 
 void c_function_dialog::update_function_graph()
@@ -1124,12 +1115,16 @@ void c_function_dialog::update_function_graph()
 				pixel32 top_color = m_function->evaluate_color(1.0f);
 				pixel32 bottom_color = m_function->evaluate_color(0.0f);
 
-				set_gradient_vertex(&vertices[0], 0, 0, top_color);
-				set_gradient_vertex(&vertices[1], m_graph_rect.Width(), m_graph_rect.Height(), bottom_color);
-				rects[0].UpperLeft = 0;
-				rects[0].LowerRight = 1;
 				vertex_count = 2;
 				rect_count = 1;
+				vertices[0].x = 0;
+				vertices[0].y = 0;
+				SET_GRADIENT_VERTEX_COLOR(vertices[0], top_color);
+				vertices[1].x = m_graph_rect.Width();
+				vertices[1].y = m_graph_rect.Height();
+				SET_GRADIENT_VERTEX_COLOR(vertices[1], bottom_color);
+				rects[0].UpperLeft = 0;
+				rects[0].LowerRight = 1;
 				break;
 			}
 			case 3:
@@ -1141,15 +1136,21 @@ void c_function_dialog::update_function_graph()
 				rect_count = color_count - 1;
 				for (long rect_index = 0; rect_index < rect_count; rect_index++)
 				{
+					long upper_index = 2 * rect_index;
+					long lower_index = upper_index + 1;
 					pixel32 bottom_color = m_function->get_color(rect_index);
 					pixel32 top_color = m_function->get_color(rect_index + 1);
 					long bottom = m_graph_rect.Height() - m_graph_rect.Height() * rect_index / rect_count;
 					long top = m_graph_rect.Height() - m_graph_rect.Height() * (rect_index + 1) / rect_count;
 
-					set_gradient_vertex(&vertices[2 * rect_index], 0, top, top_color);
-					set_gradient_vertex(&vertices[2 * rect_index + 1], m_graph_rect.Width(), bottom, bottom_color);
-					rects[rect_index].UpperLeft = 2 * rect_index;
-					rects[rect_index].LowerRight = 2 * rect_index + 1;
+					vertices[upper_index].x = 0;
+					vertices[upper_index].y = top;
+					SET_GRADIENT_VERTEX_COLOR(vertices[upper_index], top_color);
+					vertices[lower_index].x = m_graph_rect.Width();
+					vertices[lower_index].y = bottom;
+					SET_GRADIENT_VERTEX_COLOR(vertices[lower_index], bottom_color);
+					rects[rect_index].UpperLeft = upper_index;
+					rects[rect_index].LowerRight = lower_index;
 				}
 				break;
 			}
@@ -1198,21 +1199,23 @@ void c_function_dialog::update_function_graph()
 			{
 				long graph_index = (first_graph_index + graph_offset) % graph_count;
 				CPen thick_pen(PS_SOLID, 3, m_point_selected && m_selected_point.graph_index == graph_index ? RGB(0x80, 0x80, 0x80) : RGB(0, 0, 0));
-				CPen thin_pen(PS_SOLID, 1, graph_index ? RGB(0xff, 0, 0) : RGB(0, 0xff, 0));
+				CPen thin_pen(PS_SOLID, 1, graph_index == 0 ? RGB(0, 0xff, 0) : RGB(0xff, 0, 0));
 				CPen* pens[] = { &thick_pen, &thin_pen };
 
 				for (unsigned long pen_index = 0; pen_index < NUMBEROF(pens); pen_index++)
 				{
 					CPen* old_pen = m_graph_dc->SelectObject(pens[pen_index]);
-					const real_point2d* point0 = m_function->get_control_point(graph_index, 0);
-					const real_point2d* point1 = m_function->get_control_point(graph_index, 1);
-					const real_point2d* point2 = m_function->get_control_point(graph_index, 2);
-					const real_point2d* point3 = m_function->get_control_point(graph_index, 3);
+					const real_point2d* points[4];
 
-					m_graph_dc->MoveTo(m_graph_rect.Width() * point0->x, real_to_long_round(m_graph_rect.Height() * (1.0f - point0->y)));
-					m_graph_dc->LineTo(m_graph_rect.Width() * point1->x, real_to_long_round(m_graph_rect.Height() * (1.0f - point1->y)));
-					m_graph_dc->MoveTo(m_graph_rect.Width() * point2->x, real_to_long_round(m_graph_rect.Height() * (1.0f - point2->y)));
-					m_graph_dc->LineTo(m_graph_rect.Width() * point3->x, real_to_long_round(m_graph_rect.Height() * (1.0f - point3->y)));
+					points[0] = m_function->get_control_point(graph_index, 0);
+					points[1] = m_function->get_control_point(graph_index, 1);
+					points[2] = m_function->get_control_point(graph_index, 2);
+					points[3] = m_function->get_control_point(graph_index, 3);
+
+					m_graph_dc->MoveTo(m_graph_rect.Width() * points[0]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[0]->y)));
+					m_graph_dc->LineTo(m_graph_rect.Width() * points[1]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[1]->y)));
+					m_graph_dc->MoveTo(m_graph_rect.Width() * points[2]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[2]->y)));
+					m_graph_dc->LineTo(m_graph_rect.Width() * points[3]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[3]->y)));
 					m_graph_dc->SelectObject(old_pen);
 				}
 			}
@@ -1226,7 +1229,7 @@ void c_function_dialog::update_function_graph()
 			{
 				long graph_index = (first_graph_index + graph_offset) % graph_count;
 				CPen thick_pen(PS_SOLID, 3, m_point_selected && m_selected_point.graph_index == graph_index ? RGB(0xff, 0xff, 0xff) : RGB(0, 0, 0));
-				CPen thin_pen(PS_SOLID, 1, graph_index ? RGB(0xff, 0, 0) : RGB(0, 0xff, 0));
+				CPen thin_pen(PS_SOLID, 1, graph_index == 0 ? RGB(0, 0xff, 0) : RGB(0xff, 0, 0));
 				CPen* pens[] = { &thick_pen, &thin_pen };
 				real range = graph_index;
 
@@ -1272,7 +1275,7 @@ void c_function_dialog::update_function_graph()
 
 						unsigned char component = intensity * 255.0f;
 
-						m_graph_dc->FillSolidRect(x - 2, y - 2, 5, 5, graph_index ? RGB(component, 0, 0) : RGB(0, component, 0));
+						m_graph_dc->FillSolidRect(x - 2, y - 2, 5, 5, graph_index == 0 ? RGB(0, component, 0) : RGB(component, 0, 0));
 					}
 				}
 			}
@@ -1282,8 +1285,6 @@ void c_function_dialog::update_function_graph()
 		{
 			TRIVERTEX vertices[k_gradient_vertex_count];
 			GRADIENT_TRIANGLE triangles[k_gradient_triangle_count];
-			TRIVERTEX* vertex = vertices;
-			GRADIENT_TRIANGLE* triangle = triangles;
 
 			for (long column = 0; column <= k_gradient_width; column++)
 			{
@@ -1292,10 +1293,14 @@ void c_function_dialog::update_function_graph()
 				for (long row = 0; row <= k_gradient_height; row++)
 				{
 					real range = 1.0f - row * 0.05f;
-					pixel32 color = m_function->evaluate_color(m_function->evaluate(input, range));
+					real output = m_function->evaluate(input, range);
+					pixel32 color = m_function->evaluate_color(output);
 
-					set_gradient_vertex(vertex, m_gradient_rect.Width() * column / k_gradient_width, m_gradient_rect.Height() * row / k_gradient_height, color);
-					vertex++;
+					long vertex_index = column * (k_gradient_height + 1) + row;
+
+					vertices[vertex_index].x = m_gradient_rect.Width() * column / k_gradient_width;
+					vertices[vertex_index].y = m_gradient_rect.Height() * row / k_gradient_height;
+					SET_GRADIENT_VERTEX_COLOR(vertices[vertex_index], color);
 				}
 			}
 
@@ -1304,15 +1309,15 @@ void c_function_dialog::update_function_graph()
 				for (long triangle_row = 0; triangle_row < k_gradient_height; triangle_row++)
 				{
 					long vertex_index = triangle_column * (k_gradient_height + 1) + triangle_row;
+					long upper_index = 2 * (triangle_column * k_gradient_height + triangle_row);
+					long lower_index = upper_index + 1;
 
-					triangle->Vertex1 = vertex_index;
-					triangle->Vertex2 = vertex_index + (k_gradient_height + 1);
-					triangle->Vertex3 = vertex_index + 1;
-					triangle++;
-					triangle->Vertex1 = vertex_index + 1;
-					triangle->Vertex2 = vertex_index + (k_gradient_height + 1) + 1;
-					triangle->Vertex3 = vertex_index + (k_gradient_height + 1);
-					triangle++;
+					triangles[upper_index].Vertex1 = vertex_index;
+					triangles[upper_index].Vertex2 = vertex_index + (k_gradient_height + 1);
+					triangles[upper_index].Vertex3 = vertex_index + 1;
+					triangles[lower_index].Vertex1 = vertex_index + 1;
+					triangles[lower_index].Vertex2 = vertex_index + (k_gradient_height + 1) + 1;
+					triangles[lower_index].Vertex3 = vertex_index + (k_gradient_height + 1);
 				}
 			}
 
@@ -1328,9 +1333,7 @@ void c_function_dialog::update_function_graph()
 		m_graph_dc->FillSolidRect(0, 0, m_graph_rect.Width(), m_graph_rect.Height(), RGB(0, 0, 0));
 	}
 
-	CClientDC dc(this);
-
-	on_graph_draw(&dc);
+	redraw_graph();
 }
 
 void c_function_dialog::on_graph_draw(CDC* dc)
@@ -1376,16 +1379,20 @@ void c_function_dialog::process_task_command(c_function_editor_task* (c_function
 				SetCapture();
 				m_current_task.reset(new_task);
 			}
-			return;
 		}
 		else if (m_gradient_rect.PtInRect(point))
 		{
 			update_output_text(m_gradient_rect, point, _function_graph_rect_gradient, NULL);
-			return;
+		}
+		else
+		{
+			m_output_text.SetWindowText("");
 		}
 	}
-
-	m_output_text.SetWindowText("");
+	else
+	{
+		m_output_text.SetWindowText("");
+	}
 }
 
 void c_function_dialog::OnLButtonDown(UINT flags, CPoint point)
@@ -1428,4 +1435,11 @@ void c_function_dialog::OnMouseMove(UINT flags, CPoint point)
 {
 	CDialog::OnMouseMove(flags, point);
 	process_task_command(&c_function_editor_task::on_mouse_move, point);
+}
+
+long control_id_to_parameter_type(int control_id)
+{
+	long parameter = std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) - g_parameter_control_ids;
+
+	return IN_RANGE(parameter, 0, k_function_parameter_count - 1) ? parameter : NONE;
 }

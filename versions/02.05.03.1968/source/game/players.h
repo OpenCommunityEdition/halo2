@@ -40,6 +40,24 @@ enum e_player_respawn_failure
 	k_player_respawn_failure_count
 };
 
+/* action_result of a player_datum */
+enum
+{
+	_player_action_result_reload = 0,
+	_player_action_result_pickup_powerup,
+	_player_action_result_pickup_weapon,
+	_player_action_result_exit_vehicle,
+	_player_action_result_swap_for_grenades,
+	_player_action_result_swap_for_powerup,
+	_player_action_result_swap_for_weapon,
+	_player_action_result_add_weapon_to_inventory,
+	_player_action_result_enter_vehicle,
+	_player_action_result_evict_from_vehicle,
+	_player_action_result_touch_device,
+	_player_action_result_flip_vehicle,
+	NUMBER_OF_PLAYER_ACTION_RESULTS
+};
+
 /* ---------- forward declarations */
 
 enum e_controller_index;

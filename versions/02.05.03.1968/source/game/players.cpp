@@ -64,24 +64,6 @@ enum
 	MAXIMUM_WEAPONS_PER_PLAYER = 2
 };
 
-/* player_datum.action_result */
-enum
-{
-	_player_action_result_reload = 0,
-	_player_action_result_pickup_powerup,
-	_player_action_result_pickup_weapon,
-	_player_action_result_exit_vehicle,
-	_player_action_result_swap_for_grenades,
-	_player_action_result_swap_for_powerup,
-	_player_action_result_swap_for_weapon,
-	_player_action_result_add_weapon_to_inventory,
-	_player_action_result_enter_vehicle,
-	_player_action_result_evict_from_vehicle,
-	_player_action_result_touch_device,
-	_player_action_result_flip_vehicle,
-	NUMBER_OF_PLAYER_ACTION_RESULTS
-};
-
 /* ---------- types */
 
 struct team_datum

@@ -33,9 +33,11 @@ public:
 			case _sound_import_single_file:
 				run_single_file_command(directory);
 				break;
-			case _sound_import_multi_layer:
 			case _sound_import_looping:
 			case _sound_import_looping_scenery:
+				import_sounds(directory, m_import_parameters);
+				break;
+			case _sound_import_multi_layer:
 				import_sounds(directory, m_import_parameters);
 				break;
 			case _sound_import_single_mixed:
@@ -60,9 +62,7 @@ private:
 
 			while (file_finder.next(&file, NULL))
 			{
-				sound_file_info info;
-
-				if (sound_file_info_get(&info, &file))
+				if (file_is_sound(&file))
 				{
 					import_sounds(&file, m_import_parameters);
 				}
@@ -72,11 +72,9 @@ private:
 		{
 			s_file_reference file;
 
-			sound_file_info info;
-
 			file_reference_copy(&file, directory);
 
-			if (sound_file_info_get(&info, &file))
+			if (file_is_sound(&file))
 			{
 				import_sounds(directory, m_import_parameters);
 			}
@@ -218,8 +216,10 @@ static void import_sounds_from_command_line(char **arguments, sound_import_type 
 {
 	s_sound_import_parameters parameters;
 
+	char const *class_name = arguments[1];
+
 	parameters.import_type = import_type;
-	parameters.class_index = (short)string_list_find(arguments[1], NUMBER_OF_SOUND_CLASSES, sound_class_names);
+	parameters.class_index = (short)string_list_find(class_name, NUMBER_OF_SOUND_CLASSES, sound_class_names);
 
 	if (parameters.class_index != NONE)
 	{

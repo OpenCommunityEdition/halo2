@@ -165,7 +165,6 @@ static void print_and_clear_error(long indent);
 static long tag_block_find_element_with_name(tag_block const *block, char const *name);
 static long tag_block_find_or_create_element_with_name(tag_block *block, char const *name, bool *created);
 static bool sound_is_single_file(long tag_index);
-bool file_is_sound(s_file_reference const *reference);
 static bool file_reference_from_sound_tag(long tag_index, s_file_reference *reference, bool directory);
 static void file_reference_create_localized(s_file_reference const *original_file_reference, e_language language, s_file_reference *out_file_reference);
 static long find_output_effect(char const *name);

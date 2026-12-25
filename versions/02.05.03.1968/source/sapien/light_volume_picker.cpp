@@ -92,7 +92,6 @@ public:
 		s_scenario_light *light = get_light(tool->get_focus_index());
 		real_point3d ray_origin;
 		real_vector3d ray_direction;
-		real_point3d position;
 		real_vector3d direction;
 
 		original_light = *light;
@@ -111,7 +110,8 @@ public:
 			direction.n[axis] = 1.0f;
 		}
 
-		position = point_attribute->get_value(*light);
+		real_point3d position = point_attribute->get_value(*light);
+
 		translate_task.set_position_and_vector(direction, position, -find_closest_point_to_ray_from_ray(&position, &direction, &ray_origin, &ray_direction));
 		translate_task.initialize(tool, screen_point);
 	}
@@ -157,8 +157,6 @@ public:
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
 		s_scenario_light *light = get_light(tool->get_focus_index());
-		real_point3d ray_origin;
-		real_vector3d ray_direction;
 
 		if (light_get_type(*light) != _light_type_spherical)
 		{
@@ -190,12 +188,17 @@ public:
 			normalize3d(&direction);
 		}
 
+		real_point3d ray_origin;
+		real_vector3d ray_direction;
+		real cutoff_distance;
+
 		global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
 		calculate_point_on_plane_from_ray(*light, ray_origin, ray_direction, &hit_point);
 		original_near_distance = light->light.near_distance;
 		original_falloff_distance = light->light.falloff_distance;
 		original_cutoff_distance = light->light.cutoff_distance;
-		falloff_fraction = light->light.cutoff_distance > _valid_real_epsilon ? original_falloff_distance / light->light.cutoff_distance : 1.0f;
+		cutoff_distance = light->light.cutoff_distance;
+		falloff_fraction = cutoff_distance > _valid_real_epsilon ? original_falloff_distance / cutoff_distance : 1.0f;
 	}
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
@@ -275,18 +278,25 @@ public:
 		real_matrix4x3 transform;
 		real_point3d ray_origin;
 		real_vector3d ray_direction;
-		real_point3d hit_point;
-		real_vector3d direction;
+		real distance;
 
 		original_light = *light;
 		light_get_local_transform(*light, &transform);
-		direction = transform.up;
-		center = point_attribute->get_value(*light);
-		point_from_line3d(&center, &direction, distance_attribute->get_value(*light), &center);
-		plane.n = direction;
-		plane.d = dot_product3d(&plane.n, (real_vector3d *)&center);
+
+		{
+			real_vector3d direction = transform.up;
+
+			center = point_attribute->get_value(*light);
+			point_from_line3d(&center, &direction, distance_attribute->get_value(*light), &center);
+			plane.n = direction;
+			plane.d = dot_product3d(&plane.n, (real_vector3d *)&center);
+		}
+
+		real_point3d hit_point;
+
 		global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
-		point_from_line3d(&ray_origin, &ray_direction, vector_intersect_plane3d(&ray_origin, &ray_direction, &plane), &hit_point);
+		distance = vector_intersect_plane3d(&ray_origin, &ray_direction, &plane);
+		point_from_line3d(&ray_origin, &ray_direction, distance, &hit_point);
 		vector_from_points3d(&center, &hit_point, &original_offset);
 		original_scale = scale_attribute->get_value(*light);
 	}
@@ -299,10 +309,12 @@ public:
 		real_vector3d ray_direction;
 		real_point3d hit_point;
 		real_vector3d offset;
+		real distance;
 		real scale;
 
 		global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
-		point_from_line3d(&ray_origin, &ray_direction, vector_intersect_plane3d(&ray_origin, &ray_direction, &plane), &hit_point);
+		distance = vector_intersect_plane3d(&ray_origin, &ray_direction, &plane);
+		point_from_line3d(&ray_origin, &ray_direction, distance, &hit_point);
 		vector_from_points3d(&center, &hit_point, &offset);
 		scale = dot_product3d(&offset, &original_offset) / magnitude_squared3d(&original_offset) * original_scale;
 		*light = original_light;
@@ -612,13 +624,15 @@ public:
 	virtual bool hit_test(s_scenario_light const &light, real_matrix4x3 const &transform, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point)
 	{
 		real_point3d position = point_attribute->get_value(light);
-		real_point3d target_point = light_get_target_point(light);
+		real_point3d target_point;
 		real_point3d local_origin;
 		real distance;
 		real cutoff_distance;
 		real width;
 		real height;
+		bool hit;
 
+		target_point = light_get_target_point(light);
 		matrix4x3_inverse_transform_point(&transform, &origin, &local_origin);
 		matrix4x3_inverse_transform_point(&transform, &position, &position);
 		matrix4x3_inverse_transform_point(&transform, &target_point, &target_point);
@@ -632,7 +646,6 @@ public:
 			real_vector3d local_direction;
 			real_rectangle3d bounds;
 			real scale;
-			bool hit;
 
 			matrix4x3_inverse_transform_vector(&transform, &direction, &local_direction);
 			scale = distance / cutoff_distance;
@@ -648,8 +661,6 @@ public:
 				point_from_line3d(&local_origin, &local_direction, (distance - local_origin.z) / local_direction.k, &local_hit_point);
 				matrix4x3_transform_point(&transform, &local_hit_point, hit_point);
 			}
-
-			return hit;
 		}
 		else
 		{
@@ -661,15 +672,15 @@ public:
 			point_from_line3d(&origin, &direction, 1.0f, &end);
 			t = fast_vector_intersection_with_sphere(&end, &back, &light.object.position, distance + border);
 
-			if (t < FLT_MAX)
+			hit = t < FLT_MAX;
+
+			if (hit)
 			{
 				point_from_line3d(&end, &back, t, hit_point);
-
-				return true;
 			}
-
-			return false;
 		}
+
+		return hit;
 	}
 
 private:
@@ -1023,7 +1034,17 @@ bool on_light_editing_flags_update(unsigned long flags, long bit_index, bool val
 
 							light_get_local_transform(*light, &transform);
 							quaternion_from_unit_vectors(&rotation, &transform.up, &direction);
-							rotate_light_axes(rotation, &transform);
+							quaternion_transform_point(&rotation, (real_point3d const *)&transform.forward, (real_point3d *)&transform.forward);
+							quaternion_transform_point(&rotation, (real_point3d const *)&transform.up, (real_point3d *)&transform.up);
+							quaternion_transform_point(&rotation, (real_point3d const *)&transform.left, (real_point3d *)&transform.left);
+
+							if (!valid_real_vector3d_axes3(&transform.forward, &transform.left, &transform.up))
+							{
+								normalize3d(&transform.up);
+								cross_product3d(&transform.up, &transform.forward, &transform.left);
+								normalize3d(&transform.left);
+								cross_product3d(&transform.left, &transform.up, &transform.forward);
+							}
 							matrix4x3_rotation_to_angles(&transform, &light->object.rotation);
 						}
 
@@ -1109,7 +1130,13 @@ void set_light_to_position_and_orientation(long light_count, long light_index, s
 	public:
 		virtual bool test_flag(int flag) const
 		{
-			return flag == _light_volume_snap_light_to_surface_normal_bit;
+			switch (flag)
+			{
+				case _light_volume_snap_light_to_surface_normal_bit:
+					return true;
+				default:
+					return false;
+			}
 		}
 	};
 

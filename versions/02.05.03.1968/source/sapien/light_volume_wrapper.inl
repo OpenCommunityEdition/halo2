@@ -148,26 +148,6 @@ void move_target_point_to_cutoff_plane(s_scenario_light *light);
 
 /* ---------- code */
 
-inline bool real_in_range(real value, real minimum, real maximum)
-{
-	return minimum <= value && value <= maximum;
-}
-
-inline void rotate_light_axes(real_quaternion const &rotation, real_matrix4x3 *transform)
-{
-	quaternion_transform_point(&rotation, (real_point3d const *)&transform->forward, (real_point3d *)&transform->forward);
-	quaternion_transform_point(&rotation, (real_point3d const *)&transform->up, (real_point3d *)&transform->up);
-	quaternion_transform_point(&rotation, (real_point3d const *)&transform->left, (real_point3d *)&transform->left);
-
-	if (!valid_real_vector3d_axes3(&transform->forward, &transform->left, &transform->up))
-	{
-		normalize3d(&transform->up);
-		cross_product3d(&transform->up, &transform->forward, &transform->left);
-		normalize3d(&transform->left);
-		cross_product3d(&transform->left, &transform->up, &transform->forward);
-	}
-}
-
 void light_get_local_transform(s_scenario_light const &light, real_matrix4x3 *transform)
 {
 	matrix4x3_rotation_from_angles(transform, light.object.rotation.yaw, light.object.rotation.pitch, light.object.rotation.roll);
@@ -209,7 +189,17 @@ real light_definition_get_default_height_scale(light_definition const *definitio
 
 real light_definition_get_default_field_of_view(light_definition const *definition)
 {
-	return definition && real_in_range(RADIANS_TO_DEGREES(definition->geometry.frustum.field_of_view), 15.0f, 120.0f) ? definition->geometry.frustum.field_of_view : DEGREES_TO_RADIANS(60.0f);
+	if (definition)
+	{
+		real field_of_view = RADIANS_TO_DEGREES(definition->geometry.frustum.field_of_view);
+
+		if (15.0f <= field_of_view && field_of_view <= 120.0f)
+		{
+			return definition->geometry.frustum.field_of_view;
+		}
+	}
+
+	return DEGREES_TO_RADIANS(60.0f);
 }
 
 real light_definition_get_default_cutoff(light_definition const *definition)
@@ -451,7 +441,14 @@ public:
 	{
 		real_vector3d offset = *global_zero_vector3d;
 
-		offset.k = light_get_type(light) == _light_type_pyramid ? light_get_cutoff_distance(light, false) : 0.0f;
+		if (light_get_type(light) != _light_type_pyramid)
+		{
+			offset.k = 0.0f;
+		}
+		else
+		{
+			offset.k = light_get_cutoff_distance(light, false);
+		}
 
 		switch (type)
 		{
@@ -484,7 +481,7 @@ class light_volume_scaling_plane : public light_volume_attribute<real>
 public:
 	virtual real get_value(s_scenario_light const &light) const
 	{
-		return light_get_type(light) == _light_type_pyramid ? light_get_cutoff_distance(light, false) : 0.0f;
+		return light_get_type(light) != _light_type_pyramid ? 0.0f : light_get_cutoff_distance(light, false);
 	}
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real const &value, boost::shared_ptr<light_volume_editing_flags> flags)
@@ -593,12 +590,25 @@ class light_datum_width_scaler : public light_volume_attribute<real>
 public:
 	virtual real get_value(s_scenario_light const &light) const
 	{
-		return light_get_type(light) == _light_type_pyramid ? light_get_projection_width(light, light_get_cutoff_distance(light, false)) : light.light.width;
+		return light_get_type(light) != _light_type_pyramid ? light.light.width : light_get_projection_width(light, light_get_cutoff_distance(light, false));
 	}
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
-		if (light_get_type(*light) == _light_type_pyramid)
+		if (light_get_type(*light) != _light_type_pyramid)
+		{
+			real height = light->light.width * light->light.height_scale;
+			real projection_height = light_get_projection_height(*light, 1.0f);
+			real field_of_view;
+
+			light->light.width = MAX(value, 0.075f);
+			height /= light->light.width;
+			light->light.height_scale = PIN(height, MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE);
+			light_get_projection_height(*light, 1.0f);
+			field_of_view = arctangent((projection_height / light->light.height_scale - light->light.width) * 0.5f, 1.0f) * 2.0f;
+			light->light.field_of_view = PIN(field_of_view, MINIMUM_LIGHT_FIELD_OF_VIEW, MAXIMUM_LIGHT_FIELD_OF_VIEW);
+		}
+		else
 		{
 			real projection_height = light_get_projection_height(*light, 1.0f);
 			real distance = light_get_cutoff_distance(*light, false);
@@ -611,19 +621,6 @@ public:
 			}
 
 			light->light.height_scale = PIN(projection_height / light_get_projection_width(*light, 1.0f), MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE);
-		}
-		else
-		{
-			real height = light->light.width * light->light.height_scale;
-			real projection_height = light_get_projection_height(*light, 1.0f);
-			real field_of_view;
-
-			light->light.width = MAX(value, 0.075f);
-			height /= light->light.width;
-			light->light.height_scale = PIN(height, MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE);
-			light_get_projection_height(*light, 1.0f);
-			field_of_view = arctangent((projection_height / light->light.height_scale - light->light.width) * 0.5f, 1.0f) * 2.0f;
-			light->light.field_of_view = PIN(field_of_view, MINIMUM_LIGHT_FIELD_OF_VIEW, MAXIMUM_LIGHT_FIELD_OF_VIEW);
 		}
 	}
 };
@@ -641,16 +638,16 @@ public:
 		if (flags->test_flag(_light_volume_lock_falloff_scale_bit))
 		{
 			real falloff_fraction = (light->light.cutoff_distance - light->light.falloff_distance) / light->light.cutoff_distance;
-			real cutoff_distance = value;
+			real cutoff_distance;
 
-			light->light.cutoff_distance = cutoff_distance;
+			light->light.cutoff_distance = cutoff_distance = value;
 
 			if (cutoff_distance * falloff_fraction < MINIMUM_LIGHT_FALLOFF_LENGTH)
 			{
 				real near_distance;
 
 				cutoff_distance = MINIMUM_LIGHT_FALLOFF_LENGTH / falloff_fraction;
-				near_distance = value - cutoff_distance;
+				near_distance = light->light.cutoff_distance - cutoff_distance;
 
 				if (light_get_type(*light) != _light_type_spherical)
 				{
@@ -666,7 +663,7 @@ public:
 		{
 			light->light.cutoff_distance = MAX(value, MINIMUM_LIGHT_FALLOFF_LENGTH);
 			light->light.cutoff_distance = MAX(light->light.cutoff_distance, MINIMUM_LIGHT_FALLOFF_LENGTH);
-			light->light.falloff_distance = MIN(light->light.cutoff_distance - MINIMUM_LIGHT_FALLOFF_LENGTH, light->light.falloff_distance);
+			light->light.falloff_distance = MIN(light->light.falloff_distance, light->light.cutoff_distance - MINIMUM_LIGHT_FALLOFF_LENGTH);
 		}
 
 		move_target_point_to_cutoff_plane(light);
@@ -818,7 +815,17 @@ private:
 
 		if (flags->test_flag(_light_volume_snap_light_to_surface_normal_bit))
 		{
-			rotate_light_axes(rotation, transform);
+			quaternion_transform_point(&rotation, (real_point3d const *)&transform->forward, (real_point3d *)&transform->forward);
+			quaternion_transform_point(&rotation, (real_point3d const *)&transform->up, (real_point3d *)&transform->up);
+			quaternion_transform_point(&rotation, (real_point3d const *)&transform->left, (real_point3d *)&transform->left);
+
+			if (!valid_real_vector3d_axes3(&transform->forward, &transform->left, &transform->up))
+			{
+				normalize3d(&transform->up);
+				cross_product3d(&transform->up, &transform->forward, &transform->left);
+				normalize3d(&transform->left);
+				cross_product3d(&transform->left, &transform->up, &transform->forward);
+			}
 		}
 
 		matrix4x3_rotation_to_angles(transform, &new_light->object.rotation);

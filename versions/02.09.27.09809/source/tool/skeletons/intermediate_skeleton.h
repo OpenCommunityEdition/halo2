@@ -7,7 +7,6 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "memory/array.h"
-#include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 
@@ -30,7 +29,7 @@ public:
 	long parent_node_index;
 	long first_child_node_index;
 	long next_sibling_node_index;
-	c_old_string_id original_name;
+	char original_name[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
 	char prefix[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
 	char postfix[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
 };
@@ -120,9 +119,8 @@ bool intermediate_skeleton::create(t_node *source_nodes, long node_count)
 		intermediate_skeleton_node *node = &nodes[node_index];
 		t_node *source_node = &source_nodes[node_index];
 
-		node->original_name.set_string((char const *)&source_node->name);
+		csstrnzcpy(node->original_name, source_node->name, sizeof(node->original_name));
 		node->name_unify();
-		node->original_name.rebuild();
 		node->parent_node_index = source_node->parent_node_index;
 		node->first_child_node_index = source_node->first_child_node_index;
 		node->next_sibling_node_index = source_node->next_sibling_node_index;
@@ -237,7 +235,7 @@ bool intermediate_skeleton::apply_node_remap(t_node *source_nodes, long node_cou
 		intermediate_skeleton_node *node = &nodes[node_index];
 		t_node *source_node = &source_nodes[node_index];
 
-		strcpy(source_node->name, node->name);
+		csstrnzcpy(source_node->name, node->name, sizeof(source_node->name));
 		source_node->parent_node_index = node->parent_node_index;
 		source_node->next_sibling_node_index = node->next_sibling_node_index;
 		source_node->first_child_node_index = node->first_child_node_index;

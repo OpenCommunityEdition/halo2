@@ -15,12 +15,22 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "geometry\\intermediate_geometry\\intermediate_geometry.cpp"
+#define THIS_FILE ".\\geometry\\intermediate_geometry\\intermediate_geometry.cpp"
 
 static real const k_maximum_vertex_position = 1000000.0f;
 static real const k_maximum_vertex_texcoord = 1000.0f;
 
 #define NODE_WEIGHT_TOLERANCE (1.0f / 128.0f)
+
+/* ---------- macros */
+
+#define ADD_POINT_TO_NODE_BOUNDS(node, point) \
+	(node)->bounds_minimum.x = MIN((node)->bounds_minimum.x, (point)->x); \
+	(node)->bounds_minimum.y = MIN((node)->bounds_minimum.y, (point)->y); \
+	(node)->bounds_minimum.z = MIN((node)->bounds_minimum.z, (point)->z); \
+	(node)->bounds_maximum.x = MAX((node)->bounds_maximum.x, (point)->x); \
+	(node)->bounds_maximum.y = MAX((node)->bounds_maximum.y, (point)->y); \
+	(node)->bounds_maximum.z = MAX((node)->bounds_maximum.z, (point)->z)
 
 /* ---------- types */
 
@@ -32,9 +42,18 @@ struct intermediate_geometry_import_data
 	connected_geometry_load_parameters parameters;
 };
 
+struct intermediate_geometry_enumerate_data
+{
+	error_report_state *error_state;
+	bool verbose;
+	intermediate_geometry_callback callback;
+	void *user_data;
+};
+
 /* ---------- prototypes */
 
-static bool intermediate_geometry_import_jms(file_reference *file, void *user_data);
+static bool intermediate_geometry_import_jms(s_file_reference *file, void *user_data);
+static bool intermediate_geometry_enumerate_jms(s_file_reference *file, void *user_data);
 
 /* ---------- globals */
 
@@ -43,17 +62,37 @@ import_definition intermediate_geometry_import_definitions[] =
 	{ "jms", intermediate_geometry_import_jms }
 };
 
+import_definition intermediate_geometry_enumerate_definitions[] =
+{
+	{ "jms", intermediate_geometry_enumerate_jms }
+};
+
 /* ---------- code */
 
 intermediate_geometry::intermediate_geometry(error_report_state *error_state, unsigned long flags)
 {
-	match_assert(THIS_FILE, 50, VALID_BITS(flags, NUMBER_OF_INTERMEDIATE_GEOMETRY_FLAGS));
-	match_assert(THIS_FILE, 51, error_state);
+	reset();
+	setup(error_state, flags);
+}
 
-	csmemset(name, 0, sizeof(name));
+void intermediate_geometry::reset()
+{
+	csstrnzcpy(name, "", sizeof(name));
+	file_reference_create(&file, 0);
+	csmemset(&bounding_sphere, 0, sizeof(bounding_sphere));
+	node_checksum = NONE;
+	version = NONE;
+	flags = 0;
+	error_state = NULL;
+}
+
+void intermediate_geometry::setup(error_report_state *error_state, unsigned long flags)
+{
+	match_assert(THIS_FILE, 116, VALID_BITS(flags, NUMBER_OF_INTERMEDIATE_GEOMETRY_FLAGS));
+	match_assert(THIS_FILE, 117, error_state);
+
 	this->flags = flags;
 	this->error_state = error_state;
-	parse_string_ptr = NULL;
 }
 
 intermediate_geometry::~intermediate_geometry()
@@ -65,18 +104,19 @@ intermediate_geometry::~intermediate_geometry()
 	triangles.clear();
 }
 
-bool intermediate_geometry::parse_jms(file_reference *file)
+bool intermediate_geometry::parse_jms(s_file_reference *file)
 {
 	bool success = true;
 
 	file_reference_copy(&this->file, file);
 	file_reference_get_name(&this->file, FLAG(_name_filename_bit), name);
-	csstrlwr(name);
+	csstrnlwr(name, sizeof(name));
 
 	success = success && parse();
 	if (success)
 	{
 		fix_nodes();
+		compute_node_bounds();
 		if (!TEST_FLAG(flags, _intermediate_geometry_nodes_only_bit))
 		{
 			fix_materials();
@@ -108,37 +148,197 @@ void intermediate_geometry::fix_orientations()
 	}
 }
 
-void intermediate_geometry::remap_marker_node_indices(array_template<long> const *node_remap)
+inline void intermediate_geometry::remap_node_index(long *node_index, array_template<long> const *node_remap) const
 {
-	long marker_index;
-
-	for (marker_index = 0; marker_index < markers.count; marker_index++)
+	if (*node_index != NONE && nodes.is_valid_index(*node_index))
 	{
-		intermediate_marker *marker = markers.get_element(marker_index);
-
-		if (marker->node_index != NONE && nodes.is_valid_index(marker->node_index))
-		{
-			marker->node_index = node_remap->element(marker->node_index);
-		}
+		*node_index = node_remap->element(*node_index);
 	}
 }
 
-void intermediate_geometry::remap_vertex_node_indices(array_template<long> const *node_remap)
+void intermediate_geometry::remap_node_indices(array_template<long> const *node_remap)
 {
-	long vertex_index;
+	long index;
 
-	for (vertex_index = 0; vertex_index < vertices.count; vertex_index++)
+	for (index = 0; index < markers.count; index++)
 	{
-		intermediate_vertex *vertex = vertices.get_element(vertex_index);
+		intermediate_marker *marker = markers.get_element(index);
+
+		remap_node_index(&marker->node_index, node_remap);
+	}
+
+	for (index = 0; index < vertices.count; index++)
+	{
+		intermediate_vertex *vertex = vertices.get_element(index);
 		long node_num;
 
 		for (node_num = 0; node_num < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; node_num++)
 		{
-			if (vertex->node_indices[node_num] != NONE && nodes.is_valid_index(vertex->node_indices[node_num]))
+			remap_node_index(&vertex->node_indices[node_num], node_remap);
+		}
+	}
+
+	for (index = 0; index < spheres.count; index++)
+	{
+		intermediate_sphere *sphere = spheres.get_element(index);
+
+		remap_node_index(&sphere->node_index, node_remap);
+	}
+
+	for (index = 0; index < boxes.count; index++)
+	{
+		intermediate_box *box = boxes.get_element(index);
+
+		remap_node_index(&box->node_index, node_remap);
+	}
+
+	for (index = 0; index < capsules.count; index++)
+	{
+		intermediate_capsule *capsule = capsules.get_element(index);
+
+		remap_node_index(&capsule->node_index, node_remap);
+	}
+
+	for (index = 0; index < convex_shapes.count; index++)
+	{
+		intermediate_convex_shape *convex_shape = convex_shapes.get_element(index);
+
+		remap_node_index(&convex_shape->node_index, node_remap);
+	}
+
+	for (index = 0; index < hinge_constraints.count; index++)
+	{
+		intermediate_hinge_constraint *constraint = hinge_constraints.get_element(index);
+
+		remap_node_index(&constraint->node_index_a, node_remap);
+		remap_node_index(&constraint->node_index_b, node_remap);
+	}
+
+	for (index = 0; index < ragdoll_constraints.count; index++)
+	{
+		intermediate_ragdoll_constraint *constraint = ragdoll_constraints.get_element(index);
+
+		remap_node_index(&constraint->node_index_a, node_remap);
+		remap_node_index(&constraint->node_index_b, node_remap);
+	}
+
+	for (index = 0; index < point_to_point_constraints.count; index++)
+	{
+		intermediate_point_to_point_constraint *constraint = point_to_point_constraints.get_element(index);
+
+		remap_node_index(&constraint->node_index_a, node_remap);
+		remap_node_index(&constraint->node_index_b, node_remap);
+	}
+
+	for (index = 0; index < prismatic_constraints.count; index++)
+	{
+		intermediate_prismatic_constraint *constraint = prismatic_constraints.get_element(index);
+
+		remap_node_index(&constraint->node_index_a, node_remap);
+		remap_node_index(&constraint->node_index_b, node_remap);
+	}
+}
+
+void intermediate_geometry::compute_node_bounds()
+{
+	if (nodes.count > 0)
+	{
+		real_orientation *absolute_orientations = new real_orientation[nodes.count];
+		long node_index;
+		long marker_index;
+		long vertex_index;
+
+		for (node_index = 0; node_index < nodes.count; node_index++)
+		{
+			intermediate_node *node = nodes.get_element(node_index);
+			long child_node_index;
+
+			if (node->parent_node_index != NONE && format.worldspace_nodes)
 			{
-				vertex->node_indices[node_num] = node_remap->element(vertex->node_indices[node_num]);
+				orientations_multiply(&absolute_orientations[node->parent_node_index], &node->orientation, &absolute_orientations[node_index]);
+			}
+			else
+			{
+				absolute_orientations[node_index] = node->orientation;
+			}
+
+			set_real_point3d(&node->bounds_minimum, REAL_MAX, REAL_MAX, REAL_MAX);
+			set_real_point3d(&node->bounds_maximum, REAL_MIN, REAL_MIN, REAL_MIN);
+
+			for (child_node_index = node->first_child_node_index; child_node_index != NONE; )
+			{
+				intermediate_node const *child_node = nodes.get_element(child_node_index);
+
+				ADD_POINT_TO_NODE_BOUNDS(node, &child_node->orientation.translation);
+				child_node_index = child_node->next_sibling_node_index;
 			}
 		}
+
+		for (marker_index = 0; marker_index < markers.count; marker_index++)
+		{
+			intermediate_marker *marker = markers.get_element(marker_index);
+
+			if (marker->node_index != NONE)
+			{
+				intermediate_node *node;
+
+				/* does nothing, also in the original: for a breakpoint? */
+				if (marker->node_index == 6)
+				{
+					marker->node_index = 6;
+				}
+
+				node = nodes.get_element(marker->node_index);
+				ADD_POINT_TO_NODE_BOUNDS(node, &marker->orientation.translation);
+			}
+		}
+
+		for (vertex_index = 0; vertex_index < vertices.count; vertex_index++)
+		{
+			intermediate_vertex *vertex = vertices.get_element(vertex_index);
+			long node_num;
+
+			for (node_num = 0; node_num < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; node_num++)
+			{
+				if (vertex->node_indices[node_num] != NONE)
+				{
+					real_matrix4x3 matrix;
+					real_point3d point;
+					intermediate_node *node;
+
+					matrix4x3_from_orientation(&matrix, &absolute_orientations[vertex->node_indices[node_num]]);
+					matrix4x3_inverse_transform_point(&matrix, &vertex->position, &point);
+					node = nodes.get_element(vertex->node_indices[node_num]);
+
+					/* as above */
+					if (vertex->node_indices[node_num] == 6)
+					{
+						vertex->node_indices[node_num] = 6;
+					}
+
+					ADD_POINT_TO_NODE_BOUNDS(node, &point);
+				}
+			}
+		}
+
+		for (node_index = 0; node_index < nodes.count; node_index++)
+		{
+			intermediate_node *node = nodes.get_element(node_index);
+
+			if (node->bounds_minimum.x > node->bounds_maximum.x ||
+				node->bounds_minimum.y > node->bounds_maximum.y ||
+				node->bounds_minimum.z > node->bounds_maximum.z)
+			{
+				node->bounds_minimum.x = -_real_epsilon;
+				node->bounds_minimum.y = -_real_epsilon;
+				node->bounds_minimum.z = -_real_epsilon;
+				node->bounds_maximum.x = _real_epsilon;
+				node->bounds_maximum.y = _real_epsilon;
+				node->bounds_maximum.z = _real_epsilon;
+			}
+		}
+
+		delete [] absolute_orientations;
 	}
 }
 
@@ -158,8 +358,7 @@ void intermediate_geometry::fix_nodes()
 		{
 			fix_orientations();
 		}
-		remap_marker_node_indices(&skeleton.original_to_sorted_indices);
-		remap_vertex_node_indices(&skeleton.original_to_sorted_indices);
+		remap_node_indices(&skeleton.original_to_sorted_indices);
 
 		for (node_index = 0; node_index < nodes.count; node_index++)
 		{
@@ -167,7 +366,7 @@ void intermediate_geometry::fix_nodes()
 
 			if (!valid_real_orientation(&node->orientation))
 			{
-				match_report_warning(THIS_FILE, 237)(error_state, "*node had bad orientation",
+				match_report_warning(THIS_FILE, 191)(error_state, "*node had bad orientation",
 					"JMS '%s' node '%s' had bad orientation", name, node->name);
 				node->orientation = *global_identity_orientation;
 			}
@@ -186,14 +385,14 @@ void intermediate_geometry::fix_markers()
 
 		if (!nodes.is_valid_index(marker->node_index))
 		{
-			match_report_warning(THIS_FILE, 266)(error_state, "*marker had invalid node index",
+			match_report_warning(THIS_FILE, 473)(error_state, "*marker had invalid node index",
 				"JMS '%s' marker '%s' has invalid node index %d not in [0,%d)", name, marker->name, marker->node_index, nodes.count);
 			marker->node_index = NONE;
 		}
 
 		if (!valid_real_orientation(&marker->orientation))
 		{
-			match_report_warning(THIS_FILE, 280)(error_state, "*marker had bad orientation",
+			match_report_warning(THIS_FILE, 487)(error_state, "*marker had bad orientation",
 				"JMS '%s' marker '%s' has bad orientation", name, marker->name);
 			marker->orientation = *global_identity_orientation;
 		}
@@ -273,37 +472,37 @@ void intermediate_geometry::fix_vertices()
 
 	if (invalid_position_count)
 	{
-		match_report_warning(THIS_FILE, 367)(error_state, "*JMS had vertices with invalid positions",
+		match_report_warning(THIS_FILE, 574)(error_state, "*JMS had vertices with invalid positions",
 			"JMS '%s' had %d vertices with invalid positions", name, invalid_position_count);
 	}
 	if (invalid_normal_count)
 	{
-		match_report_warning(THIS_FILE, 377)(error_state, "*JMS had vertices with invalid positions",
+		match_report_warning(THIS_FILE, 584)(error_state, "*JMS had vertices with invalid positions",
 			"JMS '%s' had %d vertices with invalid normals", name, invalid_normal_count);
 	}
 	if (zero_length_normal_count)
 	{
-		match_report_warning(THIS_FILE, 387)(error_state, "*JMS had vertices with zero-length normals",
+		match_report_warning(THIS_FILE, 594)(error_state, "*JMS had vertices with zero-length normals",
 			"JMS '%s' had %d vertices with zero-length normals", name, zero_length_normal_count);
 	}
 	if (invalid_node_index_count)
 	{
-		match_report_warning(THIS_FILE, 397)(error_state, "*JMS had vertices with invalid node indices",
+		match_report_warning(THIS_FILE, 604)(error_state, "*JMS had vertices with invalid node indices",
 			"JMS '%s' had %d vertices with invalid node indices", name, invalid_node_index_count);
 	}
 	if (invalid_node_weight_count)
 	{
-		match_report_warning(THIS_FILE, 407)(error_state, "*JMS had vertices with invalid node weights",
+		match_report_warning(THIS_FILE, 614)(error_state, "*JMS had vertices with invalid node weights",
 			"JMS '%s' had %d vertices with invalid node weights", name, invalid_node_weight_count);
 	}
 	if (worldspace_attached_count)
 	{
-		match_report_warning(THIS_FILE, 417)(error_state, "*JMS had vertices not attached to valid nodes",
+		match_report_warning(THIS_FILE, 624)(error_state, "*JMS had vertices not attached to valid nodes",
 			"JMS '%s' had %d vertices not attached to valid nodes", name, worldspace_attached_count);
 	}
 	if (invalid_texcoord_count)
 	{
-		match_report_warning(THIS_FILE, 427)(error_state, "*JMS had vertices with invalid texcoords",
+		match_report_warning(THIS_FILE, 634)(error_state, "*JMS had vertices with invalid texcoords",
 			"JMS '%s' had %d vertices with invalid texcoords", name, invalid_texcoord_count);
 	}
 }
@@ -319,9 +518,9 @@ void intermediate_geometry::fix_vertex_nodes(long vertex_index, long *out_invali
 	long node_num;
 	long influence_index;
 
-	match_assert(THIS_FILE, 451, out_invalid_node_index_count);
-	match_assert(THIS_FILE, 452, out_invalid_node_weight_count);
-	match_assert(THIS_FILE, 453, out_worldspace_attached_count);
+	match_assert(THIS_FILE, 658, out_invalid_node_index_count);
+	match_assert(THIS_FILE, 659, out_invalid_node_weight_count);
+	match_assert(THIS_FILE, 660, out_worldspace_attached_count);
 
 	invalid_node_index = false;
 	invalid_node_weight = false;
@@ -405,7 +604,7 @@ void intermediate_geometry::fix_vertex_nodes(long vertex_index, long *out_invali
 		{
 			real node_weight;
 
-			match_assert(THIS_FILE, 555, node_weight_sum>0.0f);
+			match_assert(THIS_FILE, 762, node_weight_sum>0.0f);
 
 			node_weight = influence->node_weight / node_weight_sum;
 			influence->node_weight = PIN(node_weight, 0.0f, 1.0f);
@@ -475,12 +674,12 @@ void intermediate_geometry::fix_triangles()
 
 	if (invalid_material_count > 0)
 	{
-		match_report_warning(THIS_FILE, 637)(error_state, "*JMS had triangles with invalid material indices",
+		match_report_warning(THIS_FILE, 844)(error_state, "*JMS had triangles with invalid material indices",
 			"JMS '%s' had %d triangles with invalid material indices", name, invalid_material_count);
 	}
 	if (invalid_triangle_count > 0)
 	{
-		match_report_warning(THIS_FILE, 647)(error_state, "*JMS discarded triangles because of invalid vertex indices",
+		match_report_warning(THIS_FILE, 854)(error_state, "*JMS discarded triangles because of invalid vertex indices",
 			"JMS '%s' discarded %d triangles because of invalid vertex indices", name, invalid_triangle_count);
 
 		for (triangle_index = triangles.count - 1; triangle_index >= 0; triangle_index--)
@@ -513,29 +712,27 @@ bool intermediate_geometry::compare_node_influences_by_weight(intermediate_node_
 		return false;
 	}
 
-	match_vassert(THIS_FILE, 680, false, "node indices must not be equal");
+	match_vassert(THIS_FILE, 887, false, "node indices must not be equal");
 
 	return false;
 }
 
 void intermediate_geometry::assert_is_valid() const
 {
-	long marker_index;
-	long vertex_index;
-	long triangle_index;
+	long index;
 
-	for (marker_index = 0; marker_index < markers.count; marker_index++)
+	for (index = 0; index < markers.count; index++)
 	{
-		intermediate_marker const *marker = markers.get_element(marker_index);
+		intermediate_marker const *marker = markers.get_element(index);
 
 		match_assert(THIS_FILE, 901, marker->node_index==NONE || nodes.is_valid_index(marker->node_index));
-		match_assert_valid_real_orientation(THIS_FILE, 695, &marker->orientation);
+		match_assert_valid_real_orientation(THIS_FILE, 902, &marker->orientation);
 		match_assert(THIS_FILE, 903, marker->orientation.scale>=0.0f);
 	}
 
-	for (vertex_index = 0; vertex_index < vertices.count; vertex_index++)
+	for (index = 0; index < vertices.count; index++)
 	{
-		intermediate_vertex const *vertex = vertices.get_element(vertex_index);
+		intermediate_vertex const *vertex = vertices.get_element(index);
 		real node_weight_sum = 0.0f;
 		long node_num;
 		long texcoord_index;
@@ -566,19 +763,19 @@ void intermediate_geometry::assert_is_valid() const
 				}
 			}
 		}
-		match_vassert(THIS_FILE, 740, realcmp(node_weight_sum, 1.0f), "realcmp(node_weight_sum, 1.0f)");
+		match_vassert(THIS_FILE, 947, realcmp(node_weight_sum, 1.0f), "realcmp(node_weight_sum, 1.0f)");
 
 		for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; texcoord_index++)
 		{
-			match_assert_valid_real_point2d(THIS_FILE, 744, &vertex->texcoords[texcoord_index]);
+			match_assert_valid_real_point2d(THIS_FILE, 951, &vertex->texcoords[texcoord_index]);
 		}
-		match_assert_valid_real_point3d(THIS_FILE, 747, &vertex->position);
-		match_assert_valid_real_normal3d(THIS_FILE, 748, &vertex->normal);
+		match_assert_valid_real_point3d(THIS_FILE, 954, &vertex->position);
+		match_assert_valid_real_normal3d(THIS_FILE, 955, &vertex->normal);
 	}
 
-	for (triangle_index = 0; triangle_index < triangles.count; triangle_index++)
+	for (index = 0; index < triangles.count; index++)
 	{
-		intermediate_triangle const *triangle = triangles.get_element(triangle_index);
+		intermediate_triangle const *triangle = triangles.get_element(index);
 		long vertex_num;
 
 		match_assert(THIS_FILE, 964, materials.is_valid_index(triangle->material_index));
@@ -589,14 +786,14 @@ void intermediate_geometry::assert_is_valid() const
 	}
 }
 
-static bool intermediate_geometry_import_jms(file_reference *file, void *user_data)
+static bool intermediate_geometry_import_jms(s_file_reference *file, void *user_data)
 {
 	intermediate_geometry_import_data *data = (intermediate_geometry_import_data *)user_data;
 	intermediate_geometry geometry(data->geometry->error_state, 0);
 	char filename[k_maximum_filename_length];
 	bool success = true;
 
-	match_assert(THIS_FILE, 780, data->geometry);
+	match_assert(THIS_FILE, 987, data->geometry);
 
 	file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename);
 
@@ -626,7 +823,7 @@ static bool intermediate_geometry_import_jms(file_reference *file, void *user_da
 	return true;
 }
 
-long intermediate_geometry_load_directory(file_reference const *directory, connected_geometry *geometry, bool verbose, connected_geometry_load_parameters const *parameters, tag_block *import_info)
+long intermediate_geometry_load_directory(s_file_reference const *directory, connected_geometry *geometry, bool verbose, connected_geometry_load_parameters const *parameters, tag_block *import_info)
 {
 	intermediate_geometry_import_data data;
 
@@ -636,7 +833,49 @@ long intermediate_geometry_load_directory(file_reference const *directory, conne
 	data.import_info = import_info;
 	csmemcpy(&data.parameters, parameters, sizeof(data.parameters));
 
-	use_import_definitions(intermediate_geometry_import_definitions, NUMBEROF(intermediate_geometry_import_definitions), directory, &data);
+	use_import_definitions(intermediate_geometry_import_definitions, NUMBEROF(intermediate_geometry_import_definitions), directory, &data, TEST_FLAG(parameters->flags, _connected_geometry_load_only_last_file_bit));
 
 	return data.geometry->jms_file_error_count == 0;
+}
+
+static bool intermediate_geometry_enumerate_jms(s_file_reference *file, void *user_data)
+{
+	intermediate_geometry_enumerate_data *data = (intermediate_geometry_enumerate_data *)user_data;
+	intermediate_geometry geometry(data->error_state, 0);
+	bool success;
+
+	if (!geometry.parse_jms(file))
+	{
+		success = false;
+	}
+	else
+	{
+		success = data->callback(&geometry, data->user_data);
+
+		if (success && data->verbose)
+		{
+			char filename[k_maximum_filename_length];
+
+			file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename);
+			printf("=== successfully enumerated JMS file '%s':\n", filename);
+		}
+	}
+
+	return success;
+}
+
+bool intermediate_geometry_enumerate_directory(s_file_reference const *data_directory, intermediate_geometry_callback callback, void *user_data, error_report_state *error_state, bool verbose)
+{
+	intermediate_geometry_enumerate_data data;
+
+	match_assert(THIS_FILE, 1086, data_directory);
+	match_assert(THIS_FILE, 1087, callback);
+	match_assert(THIS_FILE, 1088, error_state);
+
+	data.error_state = error_state;
+	data.verbose = verbose;
+	data.callback = callback;
+	data.user_data = user_data;
+
+	return use_import_definitions(intermediate_geometry_enumerate_definitions, NUMBEROF(intermediate_geometry_enumerate_definitions), data_directory, &data, false);
 }

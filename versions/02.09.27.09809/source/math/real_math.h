@@ -90,6 +90,21 @@ static real k_one_over_golden_ratio = 1.0f / ((1.0f + k_root_5) * 0.5f);
 #define match_assert_valid_real_normal2d(file, line, normal) \
 	match_vassert(file, line, valid_real_normal2d(normal), csnzprintf(temporary, sizeof(temporary), \
 		"%s: assert_valid_real_normal2d(%f, %f)", #normal, (normal)->i, (normal)->j))
+#define match_assert_valid_real_orientation(file, line, orientation) \
+	if (!valid_real_orientation(orientation)) \
+	{ \
+		char const *string = #orientation; \
+		match_vassert(file, line, valid_real((orientation)->scale), csnzprintf(temporary, sizeof(temporary), \
+			"%s had a bad scale (%f)", string, (orientation)->scale)); \
+		match_vassert(file, line, valid_real_quaternion(&(orientation)->rotation), csnzprintf(temporary, sizeof(temporary), \
+			"%s had a bad rotation (%f, %f, %f / %f)", string, (orientation)->rotation.v.i, \
+			(orientation)->rotation.v.j, (orientation)->rotation.v.k, (orientation)->rotation.w)); \
+		match_vassert(file, line, valid_real_point3d(&(orientation)->translation), csnzprintf(temporary, sizeof(temporary), \
+			"%s had a bad translation (%f, %f, %f)", string, (orientation)->translation.x, \
+			(orientation)->translation.y, (orientation)->translation.z)); \
+		match_vassert(file, line, valid_real_orientation(orientation), csnzprintf(temporary, sizeof(temporary), \
+			"%s: assert_valid_real_orientation", string)); \
+	}
 #define match_assert_valid_real_normal3d(file, line, normal) \
 	match_vassert(file, line, valid_real_normal3d(normal), csnzprintf(temporary, sizeof(temporary), \
 		"%s: assert_valid_real_normal3d(%f, %f, %f)", #normal, (normal)->i, (normal)->j, (normal)->k))
@@ -663,6 +678,8 @@ inline bool valid_real_vector2d(real_vector2d const *v);
 inline bool valid_real_point3d(real_point3d const *p);
 inline bool valid_real_vector3d(real_vector3d const *v);
 inline bool valid_real_normal3d(real_vector3d const *n);
+inline bool valid_real_quaternion(real_quaternion const *q);
+inline bool valid_real_orientation(real_orientation const *o);
 inline bool valid_real_plane3d(real_plane3d const *p);
 inline bool valid_real_euler_angles2d(real_euler_angles2d const *a);
 inline bool valid_real_vector3d_axes2(real_vector3d const *f, real_vector3d const *u);
@@ -1501,6 +1518,16 @@ inline bool valid_real_vector3d(real_vector3d const *v)
 inline bool valid_real_normal3d(real_vector3d const *n)
 {
 	return valid_realcmp(magnitude_squared3d(n), 1.0f);
+}
+
+inline bool valid_real_quaternion(real_quaternion const *q)
+{
+	return valid_realcmp(q->v.i * q->v.i + q->v.j * q->v.j + q->v.k * q->v.k + q->w * q->w, 1.0f);
+}
+
+inline bool valid_real_orientation(real_orientation const *o)
+{
+	return valid_real(o->scale) && valid_real_quaternion(&o->rotation) && valid_real_point3d(&o->translation);
 }
 
 inline bool valid_real_plane3d(real_plane3d const *p)

@@ -72,6 +72,7 @@ enum
 	_connected_geometry_load_shaders_using_collections_bit,
 	_connected_geometry_load_shaders_using_directories_bit,
 	_connected_geometry_load_legacy_shader_names_bit,
+	_connected_geometry_load_only_last_file_bit,
 	NUMBER_OF_CONNECTED_GEOMETRY_LOAD_PARAMETER_FLAGS
 };
 

@@ -24,47 +24,28 @@ struct s_network_simulation_parameters
 	long loss_spike_chance_ppt;
 	long loss_spike_amount_ppt;
 	long loss_spike_duration_msec;
-	long bandwidth_limit_incoming_kbps;
-	long bandwidth_limit_incoming_buffer_kbytes;
-	long bandwidth_limit_outgoing_kbps;
-	long bandwidth_limit_outgoing_buffer_kbytes;
 };
 
-class s_network_simulation_state
+struct s_network_simulation_state
 {
-public:
-	s_network_simulation_state()
-	{
-	}
-
-	~s_network_simulation_state()
-	{
-	}
-
-	bool m_latency_spiking;
-	bool m_loss_spiking;
-	unsigned long m_latency_variation_period_timestamp;
-	unsigned long m_latency_spike_end_timestamp;
-	unsigned long m_loss_spike_end_timestamp;
-	unsigned long m_last_spike_check_timestamp;
-	bool m_last_incoming_packet_lost;
-	bool m_last_outgoing_packet_lost;
-	long m_last_incoming_packet_latency_msec;
-	long m_last_outgoing_packet_latency_msec;
-	long m_last_latency_variation_msec;
-	long m_total_packet_received_count;
-	long m_total_packet_sent_count;
-	long m_total_packet_lost_count;
-	long m_total_latency_packet_count;
-	long m_total_latency_min_msec;
-	long m_total_latency_max_msec;
-	long m_total_latency_sum_msec;
-	real m_current_bandwidth_incoming_kbps;
-	real m_current_bandwidth_outgoing_kbps;
-	long m_current_bandwidth_incoming_buffer_bytes;
-	long m_current_bandwidth_outgoing_buffer_bytes;
-	unsigned long m_last_bandwidth_incoming_timestamp;
-	unsigned long m_last_bandwidth_outgoing_timestamp;
+	bool latency_spiking;
+	bool loss_spiking;
+	unsigned long latency_variation_period_timestamp;
+	unsigned long latency_spike_end_timestamp;
+	unsigned long loss_spike_end_timestamp;
+	unsigned long last_spike_check_timestamp;
+	bool last_incoming_packet_lost;
+	bool last_outgoing_packet_lost;
+	long last_incoming_packet_latency_msec;
+	long last_outgoing_packet_latency_msec;
+	long last_latency_variation_msec;
+	long total_packet_received_count;
+	long total_packet_sent_count;
+	long total_packet_lost_count;
+	long total_latency_packet_count;
+	long total_latency_min_msec;
+	long total_latency_max_msec;
+	long total_latency_sum_msec;
 };
 
 class c_network_simulation_queue
@@ -80,9 +61,7 @@ public:
 	{
 	}
 
-	bool initialize_queue();
-	void destroy_queue();
-	static bool get_packet_delivery(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp, long packet_size_on_wire, bool incoming_packet, unsigned long *delivery_timestamp);
+	static bool get_packet_delivery(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp, bool incoming_packet, unsigned long *delivery_timestamp);
 	static void reset_simulation_state(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp);
 	static void update_simulation_state(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp);
 	static void start_latency_spike(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp);
@@ -97,17 +76,10 @@ private:
 	static long const k_network_simulation_maximum_packets = 1024;
 	static long const k_network_simulation_payload_buffer_size = 0x10000;
 
-	enum
-	{
-		_network_simulated_packet_delivered_bit = 0,
-		k_network_simulated_packet_flag_count,
-	};
-
 	struct s_network_simulated_packet
 	{
 		unsigned long delivery_timestamp;
-		short packet_mode;
-		word packet_flags;
+		long packet_mode;
 		transport_address address;
 		long payload_length;
 		long payload_block_index;

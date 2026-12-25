@@ -1782,3 +1782,4 @@ _D3DDevice_SetVertexShaderConstant = 0x00316C30 rasterizer_xbox_particles.obj
 ?error_string@?1??winsock_error_to_string@@YAPADH@Z@4PADA = 0x00803A6C transport_endpoint_set_winsock.obj size:0x4
 ?last_error@?1??winsock_error_to_string@@YAPADH@Z@4HA = 0x00F9D9DC transport_endpoint_set_winsock.obj size:0x4
 _transport_initialized = 0x00CFCB09 transport.obj size:0x1
+?network_globals@@3Us_network_globals@@A = 0x00C9E90C network_globals.obj size:0x10

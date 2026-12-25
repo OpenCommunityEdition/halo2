@@ -533,6 +533,8 @@ bool structure_builder::collect_valid_portals()
 	array_template<long> forward_map_table;
 	bool found_invalid;
 	long index;
+	long cluster_index;
+	long connection_index;
 	long designator_index;
 
 	inverse_map_table.resize(portals.count);
@@ -556,9 +558,9 @@ bool structure_builder::collect_valid_portals()
 		}
 	}
 
-	for (index = 0; index<clusters.count; index++)
+	for (cluster_index = 0; cluster_index<clusters.count; cluster_index++)
 	{
-		structure_builder_cluster *cluster = clusters.get_element(index);
+		structure_builder_cluster *cluster = clusters.get_element(cluster_index);
 
 		for (designator_index = 0; designator_index<cluster->portal_designators.count; designator_index++)
 		{
@@ -572,9 +574,9 @@ bool structure_builder::collect_valid_portals()
 		}
 	}
 
-	for (index = 0; index<leaf_portal_connections.count; index++)
+	for (connection_index = 0; connection_index<leaf_portal_connections.count; connection_index++)
 	{
-		structure_builder_leaf_portal_connection *connection = leaf_portal_connections.get_element(index);
+		structure_builder_leaf_portal_connection *connection = leaf_portal_connections.get_element(connection_index);
 
 		for (designator_index = 0; designator_index<connection->portal_designators.count; designator_index++)
 		{
@@ -649,10 +651,15 @@ long structure_builder::add_portal(long triangle_index, array_template<long> con
 		vector_from_points3d(&points[1], &points[2], &next_edge_vector);
 		cross_product3d(&edge_vector, &next_edge_vector, &winding_normal);
 
-		if (magnitude_squared3d(&winding_normal)>0.001f && dot_product3d(&winding_normal, &triangle_plane.n)<=0.0f)
+		if (magnitude_squared3d(&winding_normal)>0.001f)
 		{
-			convex = false;
-			break;
+			real cosine = dot_product3d(&winding_normal, &triangle_plane.n);
+
+			if (cosine<=0.0f)
+			{
+				convex = false;
+				break;
+			}
 		}
 	}
 
@@ -716,18 +723,21 @@ long structure_builder::add_portal(long triangle_index, array_template<long> con
 	else
 	{
 		connected_triangle const *triangle = connected->triangles.get_element(triangle_index);
+		long plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator);
 		long report_index = match_report_warning(THIS_FILE, 902)(
 			connected->error_state,
 			"portal non-convex vs plane",
 			"portal from triangle #%d on plane #%d (%d triangles, %d edges) didn't have a convex edge loop and was discarded",
 			triangle_index,
-			TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator),
+			plane_index,
 			triangle_indices->count,
 			edge_designator_loop->count);
 
 		for (edge_index = 0; edge_index<edge_designator_loop->count; edge_index++)
 		{
-			connected->error_add_edge(report_index, connected->error_state, TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator_loop->element(edge_index)), global_real_argb_magenta);
+			long connected_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator_loop->element(edge_index));
+
+			connected->error_add_edge(report_index, connected->error_state, connected_edge_index, global_real_argb_magenta);
 		}
 	}
 
@@ -1015,7 +1025,8 @@ bool structure_builder::build_portal_fragments()
 void structure_builder::add_portal_fragment(structure_builder &builder, long portal_plane_index, long leaf0_index, long leaf1_index, long point_count, real_point3d const *points, real fragment_area)
 {
 	structure_builder_portal_plane *portal_plane = builder.portal_planes.get_element(portal_plane_index);
-	structure_builder_portal_fragment *fragment = portal_plane->fragments.get_new_element();
+	long fragment_index = portal_plane->fragments.new_element_index();
+	structure_builder_portal_fragment *fragment = portal_plane->fragments.get_element(fragment_index);
 
 	match_assert(THIS_FILE, 1376, leaf0_index!=NONE);
 	match_assert(THIS_FILE, 1377, leaf1_index!=NONE);

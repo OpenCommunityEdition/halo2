@@ -1228,7 +1228,7 @@ static short path_add_steps(pathfinding_data const *pf_data, obstacle_path *path
 					obstacle_index,
 					direction_index > 0,
 					seed_disc_index,
-					(step->total_distance - step->distance) + distance,
+					step->total_distance - step->distance + distance,
 					step_index);
 
 				if (new_step_index != NONE)

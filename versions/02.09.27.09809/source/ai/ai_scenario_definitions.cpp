@@ -626,7 +626,7 @@ short choose_random_array_element(void *array, short element_size, short element
 			if (!BIT_VECTOR_TEST_FLAG(used_bit_vector, index))
 			{
 				total_weight += *weight;
-				if (total_weight >= random_weight)
+				if (random_weight <= total_weight)
 				{
 					random_index = index;
 					break;

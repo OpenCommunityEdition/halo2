@@ -1,9 +1,7 @@
 /* ---------- headers */
 
-#ifndef DEBUG
 /* The character tests are the functions of the library, not the inline ones of the header. */
 #define _WCTYPE_INLINE_DEFINED
-#endif
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
@@ -570,7 +568,11 @@ FILE *upopen(wchar_t const *command, wchar_t const *mode)
 	match_assert(THIS_FILE, 1164, command != NULL);
 	match_assert(THIS_FILE, 1165, mode != NULL);
 
+#ifdef TAG_BUILD
+	return _wpopen(command, mode);
+#else
 	return NULL;
+#endif // TAG_BUILD
 }
 
 int uremove(wchar_t const *path)

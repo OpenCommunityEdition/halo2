@@ -619,14 +619,11 @@ static void character_data_do_work_lifecycle_character_data_being_read(s_charact
 
 static void font_character_make_valid(s_font_character *font_character)
 {
-	match_assert(THIS_FILE, 677, (font_character->bitmap_width >= 0) && (font_character->bitmap_width <= k_font_character_maximum_bitmap_width));
-	match_assert(THIS_FILE, 678, (font_character->bitmap_height >= 0) && (font_character->bitmap_height <= k_font_character_maximum_bitmap_height));
-	match_assert(THIS_FILE, 679, (font_character->packed_size > 0) && (font_character->packed_size <= k_font_maximum_packed_byte_count));
-
 	if (font_character->bitmap_width < 0 || font_character->bitmap_width > k_font_character_maximum_bitmap_width ||
 		font_character->bitmap_height < 0 || font_character->bitmap_height > k_font_character_maximum_bitmap_height ||
 		font_character->packed_size <= 0 || font_character->packed_size > k_font_maximum_packed_byte_count)
 	{
+		match_vassert(THIS_FILE, 685, false, "font character make valid found an invalid character");
 		font_character->bitmap_width = PIN(font_character->bitmap_width, 0, k_font_character_maximum_bitmap_width);
 		font_character->bitmap_height = PIN(font_character->bitmap_height, 0, k_font_character_maximum_bitmap_height);
 		font_character->packed_size = PIN(font_character->packed_size, 1, k_font_maximum_packed_byte_count);

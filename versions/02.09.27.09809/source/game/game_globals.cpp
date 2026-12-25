@@ -246,6 +246,12 @@ char const *global_material_type_strings[NUMBER_OF_MATERIAL_TYPES] =
 
 #ifdef TAG_BUILD
 
+enum_definition global_material_type_enum =
+{
+	NUMBEROF(global_material_type_strings),
+	global_material_type_strings
+};
+
 extern bool g_cache_file_build_in_progress;
 
 extern enum_definition global_grenade_type_enum;

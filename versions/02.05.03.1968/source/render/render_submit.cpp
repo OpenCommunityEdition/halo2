@@ -338,9 +338,11 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		rasterizer_submit_stipple(data->model->model_alpha / 255.0f);
 		rasterizer_transparent_geometry_TIMBITS(&data->section_data->section, &data->section->section_info, part, NULL, material->shader.index, 0);
 
+#ifdef _XBOX
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 12, data->node_matrix.x.i, data->node_matrix.x.j, data->node_matrix.x.k, data->node_matrix.x.l);
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 13, data->node_matrix.y.i, data->node_matrix.y.j, data->node_matrix.y.k, data->node_matrix.y.l);
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 14, data->node_matrix.z.i, data->node_matrix.z.j, data->node_matrix.z.k, data->node_matrix.z.l);
+#endif // _XBOX
 
 		shader_setup(material->shader.index, index, _render_layer_transparent, 0, 0, 0.0f, &setup_result);
 		rasterizer_shader_submit(&setup_result);
@@ -351,7 +353,9 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		render_submit_profile_add(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_indices, part->strip_length);
 
 		rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&data->section_data->section.strip_indices, part->strip_start_index, word), part->strip_length, material->shader.index);
+#ifdef _XBOX
 		global_d3d_device->SetVertexShaderInput(0, 0, NULL);
+#endif // _XBOX
 	}
 }
 

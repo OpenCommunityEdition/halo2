@@ -17,7 +17,7 @@ enum e_aim_assist_parameters_flags
 	k_number_of_aim_assist_parameters_flags
 };
 
-/* s_aim_assist_throttle_parameters.flags, s_aim_assist_result.flags */
+/* s_aim_assist_behavior.flags, s_aim_assist_result.flags */
 enum e_aim_assist_throttle_flags
 {
 	_aim_assist_requires_player_input_bit = 0,
@@ -38,7 +38,7 @@ struct aim_assist_parameters
 	unsigned long flags;
 };
 
-struct s_aim_assist_throttle_parameters
+struct s_aim_assist_behavior
 {
 	real throttle_magnitude;
 	real throttle_minimum_distance;

@@ -57,7 +57,7 @@ struct aim_assist_target
 
 static bool aim_assist_compute(aim_assist_parameters const *parameters, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, aim_assist_target *target);
 static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d const *p1, long ignore_object_index, long target_object_index);
-static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, aim_assist_parameters *parameters, s_aim_assist_throttle_parameters *throttle_parameters);
+static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, aim_assist_parameters *parameters, s_aim_assist_behavior *throttle_parameters);
 static bool pin_aiming_for_player(long player_index);
 static short find_aim_assist_targets(aim_assist_parameters const *parameters, short position_cluster_index, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, short maximum_target_count, aim_assist_target *targets);
 static short find_aim_assist_targets_recursive(aim_assist_parameters const *parameters, long object_index, real_point3d const *position, real_vector3d const *direction, real distance, real angle_sine, real angle_cosine, long ignore_object_index, short ignore_team_index, short maximum_target_count, aim_assist_target *targets);
@@ -76,7 +76,7 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 	player_datum *player = player_get(player_index);
 	long unit_index = unit_get_aiming_unit_index(player->unit_index);
 	aim_assist_parameters parameters;
-	s_aim_assist_throttle_parameters unused_parameters;
+	s_aim_assist_behavior unused_parameters;
 
 	match_assert_valid_real_normal3d(THIS_FILE, 101, direction);
 
@@ -182,7 +182,7 @@ long player_aim_assist(long user_index, real *autoaim_level, real *magnetism_lev
 		player_datum *player = player_get(player_index);
 		long unit_index = unit_get_aiming_unit_index(player->unit_index);
 		aim_assist_parameters parameters;
-		s_aim_assist_throttle_parameters throttle_parameters;
+		s_aim_assist_behavior throttle_parameters;
 
 		if (unit_get_aim_assist_parameters(unit_index, player_control_get_zoom_level(user_index), &parameters, &throttle_parameters))
 		{
@@ -366,7 +366,7 @@ static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d 
 	return visible;
 }
 
-static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, aim_assist_parameters *parameters, s_aim_assist_throttle_parameters *throttle_parameters)
+static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, aim_assist_parameters *parameters, s_aim_assist_behavior *throttle_parameters)
 {
 	bool success = false;
 

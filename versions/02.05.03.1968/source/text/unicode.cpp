@@ -1,5 +1,8 @@
 /* ---------- headers */
 
+/* the functions of the library, not the inline versions of its headers */
+#define _WCTYPE_INLINE_DEFINED
+
 #include "cseries/cseries.h"
 #include "text/unicode.h"
 #include <stdarg.h>

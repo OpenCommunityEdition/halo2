@@ -58,7 +58,9 @@
 #include "text/draw_string.h"
 
 #include "cseries/cseries_platform.h"
+#ifdef _XBOX
 #include <d3d8perf.h>
+#endif // _XBOX
 
 /* ---------- constants */
 
@@ -66,12 +68,16 @@
 
 /* ---------- macros */
 
+#ifdef _XBOX
 #define render_decals_profile(decal_layer) \
 { \
 	D3DPERF_BeginEvent(D3DCOLOR_ARGB(0xff, 0xff, 0xff, 0), "render_decals" #decal_layer); \
 	render_decals(decal_layer); \
 	D3DPERF_EndEvent(); \
 }
+#else // _XBOX
+#define render_decals_profile(decal_layer) render_decals(decal_layer)
+#endif // _XBOX
 
 /* ---------- prototypes */
 

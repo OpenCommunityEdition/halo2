@@ -6,6 +6,15 @@
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_primitive.h"
 #include "rasterizer/rasterizer_profile.h"
+#include "render/render.h"
+#include "render/render_layers.h"
+#include "render/render_lod.h"
+
+#include <math.h>
+#include "cseries/cseries_platform.h"
+
+#ifdef _XBOX
+
 #include "rasterizer/xbox/rasterizer_xbox_draw.h"
 #include "rasterizer/xbox/rasterizer_xbox_draw_primitives.h"
 #include "rasterizer/xbox/rasterizer_xbox_environment.h"
@@ -16,12 +25,6 @@
 #include "rasterizer/xbox/rasterizer_xbox_stencilshadow_draw.h"
 #include "rasterizer/xbox/rasterizer_xbox_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
-#include "render/render.h"
-#include "render/render_layers.h"
-#include "render/render_lod.h"
-
-#include <math.h>
-#include "cseries/cseries_platform.h"
 #include <d3d8perf.h>
 
 /* ---------- constants */
@@ -860,3 +863,5 @@ static bool render_layer_bumpaccum_display_vertex(long stream_index, real_rectan
 
 	return true;
 }
+
+#endif // _XBOX

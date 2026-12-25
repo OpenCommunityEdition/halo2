@@ -8848,3 +8848,8 @@ _build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
 # cache_file_vertex_buffers.obj
 _cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
 _region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
+?font_drawing_globals@@3Us_font_drawing_globals@@A = 0x00954B68 draw_string.obj size:0x58
+
+# render.obj
+?render_weather_particle_systems_enabled@@3_NA = 0x008073CA render.obj size:0x1
+_font_header_globals = 0x008B6F30 font_group.obj size:0x1220

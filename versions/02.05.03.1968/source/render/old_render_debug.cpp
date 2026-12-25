@@ -161,14 +161,14 @@ struct cache_entry
 
 		struct
 		{
-			char *string;
+			char const *string;
 			short tab_stops[MAXIMUM_NUMBER_OF_TAB_STOPS];
 			short tab_stop_count;
 		} string;
 
 		struct
 		{
-			char *string;
+			char const *string;
 			real_point3d point;
 			real_argb_color color;
 		} string_at_point;
@@ -192,7 +192,7 @@ static void render_debug_cache_draw(void);
 static void render_debug_string_immediate(char const *string);
 static void render_debug_string_at_point_immediate(real_point3d const *point, char const *string, real_argb_color const *color);
 static void render_debug_add_cache_entry(short type, ...);
-static char *render_debug_add_cache_string(char const *string);
+static char const *render_debug_add_cache_string(char const *string);
 static void render_debug_camera(void);
 static void render_debug_player(void);
 static void render_debug_structure(void);
@@ -1102,7 +1102,7 @@ static void render_debug_add_cache_entry(short type, ...)
 			break;
 		case _cache_entry_type_string:
 		{
-			char *string = render_debug_add_cache_string(va_arg(arguments, char const *));
+			char const *string = render_debug_add_cache_string(va_arg(arguments, char const *));
 
 			if (string)
 			{
@@ -1121,7 +1121,7 @@ static void render_debug_add_cache_entry(short type, ...)
 		}
 		case _cache_entry_type_string_at_point:
 		{
-			char *string = render_debug_add_cache_string(va_arg(arguments, char const *));
+			char const *string = render_debug_add_cache_string(va_arg(arguments, char const *));
 
 			if (string)
 			{
@@ -1146,7 +1146,7 @@ static void render_debug_add_cache_entry(short type, ...)
 	}
 }
 
-static char *render_debug_add_cache_string(char const *string)
+static char const *render_debug_add_cache_string(char const *string)
 {
 	short search_index;
 	char *cache_string = NULL;

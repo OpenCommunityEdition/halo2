@@ -13,7 +13,6 @@
 enum
 {
 	FONT_VERSION = 0xF0000001,
-	MAXIMUM_LOADED_FONTS = 10,
 	MAXIMUM_KERNED_CHARACTER = 255,
 	MAXIMUM_KERNING_PAIRS = 96
 };
@@ -24,6 +23,13 @@ enum
 	FONT_FILE_PUBLIC_HEADER_OFFSET = 0x200,
 	FONT_FILE_CHARACTER_INDICES_OFFSET = 0x400,
 	FONT_FILE_CHARACTERS_OFFSET = 0x40400
+};
+
+/* the font files that are loaded: several fonts can have the same */
+enum internal_font_id
+{
+	_invalid_internal_font = NONE,
+	MAXIMUM_LOADED_FONTS = 10
 };
 
 enum font_id

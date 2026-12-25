@@ -130,9 +130,9 @@ struct font_character_load_parameters
 static void font_load(long font, char const *filename, bool blocking);
 static async_completion font_load_callback(async_task *in_task);
 static async_completion font_character_load_callback(async_task *in_task);
-static font_header *font_get_header_internal(long internal_id);
+static font_header *font_get_header_internal(internal_font_id internal_id);
 static long font_character_get_key(font_header *header, utf32 character);
-static long font_header_get_internal_id(font_header *header);
+static internal_font_id font_header_get_internal_id(font_header *header);
 static utf32 font_map_private_character(font_header *header, utf32 character);
 static byte encode_pixel(byte pixel);
 static long get_run_length(byte *src, long max, bool valid_encoding_only);
@@ -141,7 +141,7 @@ static byte decode_pixel(byte quantized_pixel);
 /* ---------- globals */
 
 static font_header_global font_header_globals[MAXIMUM_LOADED_FONTS];
-static long font_indices[PUBLIC_FONT_ID_COUNT];
+static internal_font_id font_indices[PUBLIC_FONT_ID_COUNT];
 
 lra_cache *font_pixels_cache;
 async_cache *font_character_cache;
@@ -211,7 +211,7 @@ void font_initialize(void)
 			}
 			else
 			{
-				font_indices[font_table_index] = next_font_index;
+				font_indices[font_table_index] = (internal_font_id)next_font_index;
 				font_load(next_font_index, name, false);
 				next_font_index++;
 			}
@@ -396,7 +396,7 @@ void font_character_request_proc(long block_index, void *block, async_task *task
 {
 	long font_index = block_index >> UTF32_BITS;
 	word utf16_character = (word)(block_index & MAXIMUM_UTF_16);
-	font_header *public_header = font_get_header_internal(font_index);
+	font_header *public_header = font_get_header_internal((internal_font_id)font_index);
 	font_header_global *font_header = (font_header_global *)public_header;
 	font_character_global *new_character = (font_character_global *)block;
 	font_character_load_parameters *parameters;
@@ -500,7 +500,7 @@ font_hardware_hook *font_character_get_hardware_hook(font_character *character)
 	return hardware_hook;
 }
 
-static font_header *font_get_header_internal(long internal_id)
+static font_header *font_get_header_internal(internal_font_id internal_id)
 {
 	font_header_global *font_header = &font_header_globals[internal_id];
 	::font_header *header = NULL;
@@ -523,7 +523,7 @@ static font_header *font_get_header_internal(long internal_id)
 
 font_header *font_get_header(font_id font)
 {
-	long internal_id = font_indices[font];
+	internal_font_id internal_id = font_indices[font];
 	font_header *header = font_get_header_internal(internal_id);
 
 	return header;
@@ -699,7 +699,7 @@ font_character *font_character_load(font_header *header, utf32 character)
 
 static long font_character_get_key(font_header *header, utf32 character)
 {
-	long id = font_header_get_internal_id(header);
+	internal_font_id id = font_header_get_internal_id(header);
 	long block_index = (id << UTF32_BITS) | character.character;
 
 	match_assert(THIS_FILE, 875, id == ((id << UTF32_BITS) >> UTF32_BITS));
@@ -708,10 +708,10 @@ static long font_character_get_key(font_header *header, utf32 character)
 	return block_index;
 }
 
-static long font_header_get_internal_id(font_header *header)
+static internal_font_id font_header_get_internal_id(font_header *header)
 {
 	font_header_global *font_header = (font_header_global *)header;
-	long internal_id = font_header - font_header_globals;
+	internal_font_id internal_id = (internal_font_id)(font_header - font_header_globals);
 
 	return internal_id;
 }

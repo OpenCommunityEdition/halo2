@@ -196,7 +196,7 @@ long find_runtime_environment_objects(scenario *scenario, long *out_runtime_obje
 	short instanced_geometry_count = 0;
 
 	match_assert(THIS_FILE, 1905, out_runtime_object_indices);
-	match_assert(THIS_FILE, 1906, scenario->scenery.count<=maximum_object_count);
+	match_assert(THIS_FILE, 2681, scenario->scenery.count<=maximum_object_count);
 
 	csmemset(out_runtime_object_indices, NONE, maximum_object_count * sizeof(long));
 
@@ -2109,8 +2109,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			end_vertex_index = links[1]->index2;
 		}
 
-		match_vassert(THIS_FILE, 1906, fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON");
-		match_vassert(THIS_FILE, 1907, fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON");
+		match_vassert(THIS_FILE, 2681, fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON");
+		match_vassert(THIS_FILE, 2682, fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON");
 
 		if (start_vertex_index != NONE && get_ccw_vertex(link1_index, sector) != start_vertex_index)
 		{
@@ -2203,8 +2203,12 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 				real_plane3d internal_plane;
 
 				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[0]->index)->point, &internal_normal);
-				match_assert(THIS_FILE, 2012, plane3d_distance_to_point(&internal_plane, intersection_point1) > 0.0f);
-				match_assert(THIS_FILE, 2013, plane3d_distance_to_point(&internal_plane, intersection_point2) > 0.0f);
+
+				if (ai_debug.pathfinding_generation_verbose &&
+					(plane3d_distance_to_point(&internal_plane, intersection_point1) <= 0.0f || plane3d_distance_to_point(&internal_plane, intersection_point2) <= 0.0f))
+				{
+					error(_error_silent, "### Pathfinding generation ERROR: Intersection point outside of bounds of sector!");
+				}
 			}
 		}
 		else if (distance3d(&start_intersection, intersection_point1) > MAXIMUM_INTERSECTION_ERROR)
@@ -2226,7 +2230,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 				start_vertex_index = break_link(link1_index, &start_intersection, NULL);
 				if (get_ccw_vertex(link1_index, sector) != start_vertex_index)
 				{
-					match_assert(THIS_FILE, 2054, get_cw_vertex(link1_index, sector) == start_vertex_index);
+					match_assert(THIS_FILE, 2829, get_cw_vertex(link1_index, sector) == start_vertex_index);
 					link1_index = cw_link(link1_index, sector_index);
 				}
 			}
@@ -2243,8 +2247,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		links[0] = link_constructor_get(link1_index);
 		links[1] = link_constructor_get(link2_index);
 		sector = sector_constructor_get(sector_index);
-		match_assert(THIS_FILE, 2081, start_vertex_index != NONE);
-		match_assert(THIS_FILE, 2082, get_ccw_vertex(link1_index, sector) == start_vertex_index);
+		match_assert(THIS_FILE, 2855, start_vertex_index != NONE);
+		match_assert(THIS_FILE, 2856, get_ccw_vertex(link1_index, sector) == start_vertex_index);
 
 		if (!point2_bounded)
 		{
@@ -2266,8 +2270,12 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 				real_plane3d internal_plane;
 
 				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[1]->index)->point, &internal_normal);
-				match_assert(THIS_FILE, 2099, plane3d_distance_to_point(&internal_plane, intersection_point1) > 0.0f);
-				match_assert(THIS_FILE, 2100, plane3d_distance_to_point(&internal_plane, intersection_point2) > 0.0f);
+
+				if (ai_debug.pathfinding_generation_verbose &&
+					(plane3d_distance_to_point(&internal_plane, intersection_point1) <= 0.0f || plane3d_distance_to_point(&internal_plane, intersection_point2) <= 0.0f))
+				{
+					error(_error_silent, "### Pathfinding generation ERROR: Intersection point outside of bounds of sector!");
+				}
 			}
 		}
 		else if (distance3d(&end_intersection, intersection_point2) > MAXIMUM_INTERSECTION_ERROR)
@@ -2289,7 +2297,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 				end_vertex_index = break_link(link2_index, &end_intersection, NULL);
 				if (get_ccw_vertex(link2_index, sector) != end_vertex_index)
 				{
-					match_assert(THIS_FILE, 2139, get_cw_vertex(link2_index, sector) == end_vertex_index);
+					match_assert(THIS_FILE, 2921, get_cw_vertex(link2_index, sector) == end_vertex_index);
 					link2_index = cw_link(link2_index, sector_index);
 				}
 			}
@@ -2306,8 +2314,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		links[0] = link_constructor_get(link1_index);
 		links[1] = link_constructor_get(link2_index);
 		sector = sector_constructor_get(sector_index);
-		match_assert(THIS_FILE, 2164, end_vertex_index != NONE);
-		match_assert(THIS_FILE, 2165, get_ccw_vertex(link2_index, sector) == end_vertex_index);
+		match_assert(THIS_FILE, 2946, end_vertex_index != NONE);
+		match_assert(THIS_FILE, 2947, get_ccw_vertex(link2_index, sector) == end_vertex_index);
 
 		long split_link_index = create_link(0);
 		long new_sector_index = create_sector(sector->surface_index);
@@ -2320,16 +2328,15 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		links[0] = link_constructor_get(link1_index);
 		links[1] = link_constructor_get(link2_index);
 		sector = sector_constructor_get(sector_index);
-		split_link = link_constructor_get(split_link_index);
-		split_link->flags = 0;
-		SET_FLAG(split_link->flags, _sector_link_environment_edge, TEST_FLAG(sector->flags, _sector_source_environment));
-
 		new_sector = sector_constructor_get(new_sector_index);
 		new_sector->flags = sector->flags;
 		new_sector->first_link_index = split_link_index;
 		new_sector->surface_index = sector->surface_index;
 		new_sector->normal = sector->normal;
 
+		split_link = link_constructor_get(split_link_index);
+		split_link->flags = 0;
+		SET_FLAG(split_link->flags, _sector_link_environment_edge, TEST_FLAG(sector->flags, _sector_source_environment));
 		split_link->sectors[0] = sector_index;
 		split_link->sectors[1] = new_sector_index;
 		split_link->index = start_vertex_index;
@@ -2337,8 +2344,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 		post_link1_index = get_ccw_link(link1_index, sector_index);
 		post_link2_index = get_ccw_link(link2_index, sector_index);
-		match_assert(THIS_FILE, 2202, get_cw_vertex(post_link1_index, sector) == start_vertex_index);
-		match_assert(THIS_FILE, 2203, get_cw_vertex(post_link2_index, sector) == end_vertex_index);
+		match_assert(THIS_FILE, 2981, get_cw_vertex(post_link1_index, sector) == start_vertex_index);
+		match_assert(THIS_FILE, 2982, get_cw_vertex(post_link2_index, sector) == end_vertex_index);
 
 		set_ccw_link(link1_index, sector, split_link_index);
 		split_link->links[1] = post_link1_index;
@@ -2352,7 +2359,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			link_constructor *cur_link = link_constructor_get(cur_link_index);
 			bool rev = cur_link->sectors[1] == sector_index;
 
-			match_assert(THIS_FILE, 2223, cur_link->sectors[rev]== sector_index);
+			match_assert(THIS_FILE, 3004, cur_link->sectors[rev]== sector_index);
 			cur_link->sectors[rev] = new_sector_index;
 			cur_link_index = cur_link->links[rev];
 		}

@@ -822,10 +822,7 @@ static bool parse_source_register_is_valid(e_parse_register source_register, e_p
 	case _parse_register_C0:
 	case _parse_register_C1:
 	case _parse_register_fog:
-		if (destination == _parse_destination_general_combiner_color || destination == _parse_destination_final_combiner_E || destination == _parse_destination_final_combiner_F || destination == _parse_destination_final_combiner_color)
-		{
-			valid = true;
-		}
+		valid = destination == _parse_destination_general_combiner_color || destination == _parse_destination_final_combiner_E || destination == _parse_destination_final_combiner_F || destination == _parse_destination_final_combiner_color;
 		break;
 	case _parse_register_zero:
 	case _parse_register_R0_alpha:

@@ -16,7 +16,8 @@ enum field_address_type
 	_field_address_type_1,
 	_field_address_type_2,
 	_field_address_type_3,
-	_field_address_type_4
+	_field_address_type_4,
+	_field_address_type_5
 };
 
 /* ---------- forward declarations */

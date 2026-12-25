@@ -6,7 +6,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\tag_files\\tag_group_template_definitions.cpp"
+#define THIS_FILE "\\halo2\\source\\tag_files\\tag_group_template_definitions.cpp"
 
 /* ---------- code */
 

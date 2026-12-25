@@ -7,9 +7,15 @@
 
 /* ---------- globals */
 
+extern s_tag_template_definition g_sound_effect_tag_template_definition;
+extern s_tag_template_definition g_particle_physics_tag_template_definition;
+
 static s_tag_template_definition const *g_tag_template_definitions[] =
 {
 	&g_shader_tag_template_definition,
+	&g_particle_tag_template_definition,
+	&g_sound_effect_tag_template_definition,
+	&g_particle_physics_tag_template_definition
 };
 
 /* ---------- code */

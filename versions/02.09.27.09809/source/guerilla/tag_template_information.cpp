@@ -6,12 +6,11 @@
 #include "bitmaps/bitmaps.h"
 #include "math/real_math.h"
 #include "tag_files/string_ids.h"
-#include "tag_files/tag_group_template_list.h"
 #include "tool/tags_interface.h"
 
 /* ---------- constants */
 
-#define THIS_FILE "tag_template_information.cpp"
+#define THIS_FILE ".\\tag_template_information.cpp"
 
 /* ---------- code */
 
@@ -24,11 +23,6 @@ c_tag_template_reference_information::c_tag_template_reference_information(block
 	m_field.definition = definition;
 }
 
-unsigned long c_tag_template_reference_information::get_field_render_flags(void* address, void* default_address) const
-{
-	return 0;
-}
-
 void* c_tag_template_reference_information::fixup_address(void* address, field_address_type type) const
 {
 	return address ? m_tag_with_template_info->get_template_reference() : NULL;
@@ -36,6 +30,7 @@ void* c_tag_template_reference_information::fixup_address(void* address, field_a
 
 void c_tag_template_reference_information::reset_field(void* address)
 {
+	tag_reference_set(m_tag_with_template_info->get_template_reference(), NONE, "");
 }
 
 c_tag_template_category_information::c_tag_template_category_information(block_information* parent, c_tag_with_template_information* tag_info, s_tag_template_category* category) :
@@ -46,7 +41,7 @@ c_tag_template_category_information::c_tag_template_category_information(block_i
 	string_id_get_string(category->name, m_name);
 	m_field.type = _field_explanation;
 	m_field.name = m_name;
-	m_field.definition = "";
+	m_field.definition = category->explanation;
 	m_field.id = NONE;
 }
 
@@ -114,6 +109,10 @@ unsigned long c_tag_template_parameter_information::get_field_render_flags(void*
 			flags |= 0x10;
 			break;
 	}
+	if (field->id == 'fned')
+	{
+		flags |= 0x20;
+	}
 
 	return flags;
 }
@@ -124,7 +123,12 @@ void* c_tag_template_parameter_information::fixup_address(void* address, field_a
 
 	if (m_field.id == 'fned')
 	{
-		result = m_category->get_parameter(m_parameter_index, type == _field_address_type_2);
+		result = address ? m_category->get_parameter(m_parameter_index, 0) : m_category->get_default_parameter(m_parameter_index);
+		if (!result && address && (type == _field_address_type_2 || type == _field_address_type_3))
+		{
+			result = m_category->get_parameter(m_parameter_index, FLAG(_tag_template_get_parameter_create_bit));
+			tags_interface::tag_set_modified(tag_info->get_tag_index(), true);
+		}
 	}
 	else
 	{
@@ -133,6 +137,7 @@ void* c_tag_template_parameter_information::fixup_address(void* address, field_a
 			case _field_address_type_0:
 			case _field_address_type_3:
 			case _field_address_type_4:
+			case _field_address_type_5:
 				result = address;
 				break;
 
@@ -154,7 +159,7 @@ void* c_tag_template_parameter_information::fixup_address(void* address, field_a
 				break;
 
 			default:
-				match_vassert(THIS_FILE, 150, FALSE, "shader parameter info can't handle this field address type");
+				match_vassert(THIS_FILE, 168, FALSE, "template parameter info can't handle this field address type");
 				break;
 		}
 	}
@@ -220,7 +225,7 @@ void c_tag_template_parameter_information::refresh_parameter_help(e_tag_template
 c_tag_template_parameter_block_information::c_tag_template_parameter_block_information(block_information* parent, tag_block* block, c_tag_with_template_information* tag_info) :
 	block_information(parent, &m_field, 0, 0, block, tag_info)
 {
-	m_field.name = "UNUSED PARAMETERS";
+	m_field.name = "RAW PARAMETERS";
 	m_field.definition = block->definition;
 	m_field.type = _field_block;
 }
@@ -228,11 +233,6 @@ c_tag_template_parameter_block_information::c_tag_template_parameter_block_infor
 void* c_tag_template_parameter_block_information::fixup_address(void* address, field_address_type type) const
 {
 	return address ? this->address : NULL;
-}
-
-c_tag_with_template_information::c_tag_with_template_information() :
-	m_template_tag_index(NONE)
-{
 }
 
 c_tag_with_template_information::~c_tag_with_template_information()
@@ -251,11 +251,13 @@ bool c_tag_with_template_information::create_tag_fields_recursive(block_informat
 
 	if (fields == tag_group_get(get_group_tag())->header_block_definition->current_field_set->field_ptr)
 	{
-		m_template_definition = tag_template_definition_get(get_group_tag());
+		match_assert(THIS_FILE, 375, m_template_interface);
+
+		m_template_interface->initialize(tag_index, m_template_block_offset);
 
 		tag_reference_definition const* reference_definition = NULL;
 		field_information** next_field_link = link;
-		tag_reference* reference = m_template_definition->get_template_reference(tag_index, &reference_definition);
+		tag_reference* reference = m_template_interface->get_template_reference(&reference_definition);
 
 		if (reference)
 		{
@@ -273,35 +275,34 @@ bool c_tag_with_template_information::create_tag_fields_recursive(block_informat
 
 			if (m_template_tag_index != NONE)
 			{
-				s_tag_template_layout layout;
-
-				csmemset(&layout, 0, sizeof(layout));
-				m_template_definition->fill_layout(m_template_tag_index, &layout);
-
-				long category_count = layout.category_count;
-
-				for (long category_index = 0; category_index < category_count; category_index++)
+				csmemset(&m_layout, 0, sizeof(m_layout));
+				if (m_template_interface->fill_layout(m_template_tag_index, &m_layout))
 				{
-					s_tag_template_category* category = &layout.categories[category_index];
-					c_tag_template_category_information* category_information = new c_tag_template_category_information(parent, this, category);
+					long category_count = m_layout.category_count;
 
-					*next_field_link = category_information;
-					next_field_link = &category_information->next_field;
-
-					long parameter_count = category->parameter_count;
-
-					for (long parameter_index = 0; parameter_index < parameter_count; parameter_index++)
+					for (long category_index = 0; category_index < category_count; category_index++)
 					{
-						field_information* parameter_information = new c_tag_template_parameter_information(category_information, this, &category->parameters[parameter_index]);
+						s_tag_template_category* category = &m_layout.categories[category_index];
+						c_tag_template_category_information* category_information = new c_tag_template_category_information(parent, this, category);
 
-						*next_field_link = parameter_information;
-						next_field_link = &parameter_information->next_field;
+						*next_field_link = category_information;
+						next_field_link = &category_information->next_field;
+
+						long parameter_count = category->parameter_count;
+
+						for (long parameter_index = 0; parameter_index < parameter_count; parameter_index++)
+						{
+							field_information* parameter_information = new c_tag_template_parameter_information(category_information, this, &category->parameters[parameter_index]);
+
+							*next_field_link = parameter_information;
+							next_field_link = &parameter_information->next_field;
+						}
 					}
 				}
 			}
 		}
 
-		tag_block* parameter_block = m_template_definition->get_parameter_block(tag_index);
+		tag_block* parameter_block = m_template_interface->get_parameter_block();
 
 		if (parameter_block)
 		{
@@ -317,4 +318,17 @@ bool c_tag_with_template_information::create_tag_fields_recursive(block_informat
 	}
 
 	return result;
+}
+
+c_tag_with_template_information::c_tag_with_template_information(boost::shared_ptr<c_tag_template_interface> template_interface) :
+	m_template_tag_index(NONE),
+	m_template_block_offset(NONE),
+	m_template_interface(template_interface)
+{
+	match_assert(THIS_FILE, 468, m_template_interface);
+}
+
+void c_tag_with_template_information::set_template_block_offset(__int64 block_offset)
+{
+	m_template_block_offset = block_offset;
 }

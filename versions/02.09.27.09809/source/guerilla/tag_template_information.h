@@ -7,6 +7,8 @@
 #include "guerilla/tag_information.h"
 #include "tag_files/tag_group_template_definitions.h"
 
+#include "boost/shared_ptr.hpp"
+
 /* ---------- types */
 
 class c_tag_with_template_information;
@@ -17,7 +19,6 @@ class c_tag_template_reference_information : public field_information
 	friend class c_tag_with_template_information;
 
 public:
-	virtual unsigned long get_field_render_flags(void* address, void* default_address) const;
 	virtual void* fixup_address(void* address, field_address_type type) const;
 	virtual void reset_field(void* address);
 
@@ -99,34 +100,35 @@ protected:
 class c_tag_with_template_information : public tag_information
 {
 public:
-	c_tag_with_template_information();
+	c_tag_with_template_information(boost::shared_ptr<c_tag_template_interface> template_interface);
 	virtual ~c_tag_with_template_information();
 
 	virtual void tag_close();
+	virtual void set_template_block_offset(__int64 block_offset);
 
 	tag_reference* get_template_reference() const
 	{
-		return m_template_definition->get_template_reference(tag_index, NULL);
+		return m_template_interface->get_template_reference(NULL);
 	}
 
 	bool get_parameter_help(long category_index, long parameter_index, e_tag_template_help_type type, s_tag_template_parameter_help* help) const
 	{
-		return m_template_definition->get_parameter_help(m_template_tag_index, tag_index, category_index, parameter_index, type, help);
+		return m_template_interface->get_parameter_help(m_template_tag_index, category_index, parameter_index, type, help);
 	}
 
 	void* get_default_parameter(long category_index, long parameter_index) const
 	{
-		return m_template_definition->get_default_parameter(m_template_tag_index, category_index, parameter_index);
+		return m_template_interface->get_default_parameter(m_template_tag_index, category_index, parameter_index);
 	}
 
 	void* get_parameter(long category_index, long parameter_index, unsigned long flags) const
 	{
-		return m_template_definition->get_parameter(m_template_tag_index, tag_index, category_index, parameter_index, flags);
+		return m_template_interface->get_parameter(m_template_tag_index, category_index, parameter_index, flags);
 	}
 
 	void clear_parameter(long category_index, long parameter_index)
 	{
-		m_template_definition->clear_parameter(m_template_tag_index, tag_index, category_index, parameter_index);
+		m_template_interface->clear_parameter(m_template_tag_index, category_index, parameter_index);
 	}
 
 private:
@@ -134,7 +136,9 @@ private:
 
 protected:
 	long m_template_tag_index;
-	s_tag_template_definition const* m_template_definition;
+	__int64 m_template_block_offset;             /* of the block that has the template, NONE for the whole tag */
+	boost::shared_ptr<c_tag_template_interface> m_template_interface;
+	s_tag_template_layout m_layout;
 };
 
 /* ---------- inline code */

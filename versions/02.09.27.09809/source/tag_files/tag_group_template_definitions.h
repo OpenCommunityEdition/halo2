@@ -34,7 +34,14 @@ enum
 	k_tag_template_parameter_help_flag_count
 };
 
-/* flags of s_tag_template_definition.get_parameter */
+/* s_tag_template_definition.flags */
+enum
+{
+	_tag_template_whole_tag_bit = 0,              /* the whole tag has a template, not only a block of it */
+	k_tag_template_flag_count
+};
+
+/* flags of c_tag_template_interface.get_parameter */
 enum
 {
 	_tag_template_get_parameter_create_bit = 0,
@@ -53,7 +60,7 @@ struct s_tag_template_parameter
 {
 	long index;
 	string_id name;
-	short type;
+	long type;
 	void const *definition;
 	unsigned long id;
 };
@@ -62,6 +69,7 @@ struct s_tag_template_category
 {
 	long index;                                   /* NONE for the parameters that every tag has */
 	string_id name;
+	char explanation[256];
 	long parameter_count;
 	s_tag_template_parameter parameters[k_maximum_parameters_per_tag_template_category];
 };
@@ -79,18 +87,42 @@ struct s_tag_template_parameter_help
 	bitmap_data *bitmap;
 };
 
+/* what the template of a tag knows about the fields of the tag */
+class c_tag_template_interface
+{
+public:
+	c_tag_template_interface() :
+		m_tag_index(NONE)
+	{
+	}
+
+	virtual void initialize(long tag_index, __int64 block_offset)
+	{
+		m_tag_index = tag_index;
+	}
+
+	virtual tag_reference *get_template_reference(tag_reference_definition const **out_definition) = 0;
+	virtual bool fill_layout(long template_tag_index, s_tag_template_layout *layout) = 0;
+	virtual bool get_parameter_help(long template_tag_index, long category_index, long parameter_index, e_tag_template_help_type help_type, s_tag_template_parameter_help *help) = 0;
+	virtual void *get_default_parameter(long template_tag_index, long category_index, long parameter_index) = 0;
+	virtual void *get_parameter(long template_tag_index, long category_index, long parameter_index, unsigned long flags) = 0;
+	virtual void clear_parameter(long template_tag_index, long category_index, long parameter_index) = 0;
+
+	virtual tag_block *get_parameter_block()
+	{
+		return NULL;
+	}
+
+protected:
+	long m_tag_index;
+};
+
 /* a group of tags whose fields depend on another tag, the template */
 struct s_tag_template_definition
 {
 	unsigned long group_tag;
-	tag_reference *(*get_template_reference)(long tag_index, tag_reference_definition const **out_definition);
-	bool (*fill_layout)(long template_tag_index, s_tag_template_layout *layout);
-	bool (*get_parameter_help)(long template_tag_index, long tag_index, long category_index, long parameter_index, e_tag_template_help_type help_type, s_tag_template_parameter_help *help);
-	void *(*get_default_parameter)(long template_tag_index, long category_index, long parameter_index);
-	void *(*get_parameter)(long template_tag_index, long tag_index, long category_index, long parameter_index, unsigned long flags);
-	void (*clear_parameter)(long template_tag_index, long tag_index, long category_index, long parameter_index);
-	tag_block *(*get_parameter_block)(long tag_index);
-	real_rgb_color color;
+	unsigned long flags;
+	c_tag_template_interface *(*create_interface)();
 };
 
 /* ---------- prototypes */

@@ -34,6 +34,7 @@ static real const _plane_minimum_flatness = 10.0f;
 static real const _plane_maximum_thinness = 0.1f;
 
 static real const _plane_point_converged_tolerance = 0.1f * _plane_point_tolerance;
+/* the value is guessed: the program computes it at startup */
 static real const _precise_point_distance_tolerance = 0.1f * _plane_point_tolerance;
 
 /* ---------- macros */

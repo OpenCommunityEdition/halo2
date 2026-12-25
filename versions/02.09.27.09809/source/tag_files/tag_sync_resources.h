@@ -8,7 +8,7 @@
 class c_tag_sync_resources
 {
 public:
-	virtual void unknown0() = 0;
+	virtual long align_offset(long offset) = 0;
 	virtual void *get_scratch_space(long size, long *actual_size) = 0;
 	virtual bool add_resource(long type, void const *data, long size, long *offset) = 0;
 };

@@ -163,10 +163,16 @@ struct pursue_evaluation_data
 	bool tenacious;
 };
 
+struct cover_evaluation_data
+{
+	bool allow_occluded_points;
+};
+
 union evaluation_data
 {
 	panic_evaluation_data panic;
 	pursue_evaluation_data pursue;
+	cover_evaluation_data cover;
 };
 
 struct firing_position_influence_point

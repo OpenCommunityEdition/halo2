@@ -154,6 +154,26 @@ enum e_actor_surprise
 	_actor_surprise_unprepared_damage
 };
 
+enum e_actor_panic
+{
+	_actor_panic_none = 0,
+	_actor_panic_damage,
+	_actor_panic_friend_fleeing,
+	_actor_panic_friend_same_type_killed,
+	_actor_panic_no_cover_available,
+	_actor_panic_unopposable_enemy,
+	_actor_panic_platoon_retreating,
+	_actor_panic_surprise,
+	_actor_panic_friend_leader_type_killed,
+	_actor_panic_grenade_attached_to_us,
+	_actor_panic_delayed_projectile_attached_to_us,
+	_actor_panic_melee_attached_to_us,
+	_actor_panic_burning_to_death,
+	_actor_panic_scripted,
+	_actor_panic_never,
+	NUMBER_OF_ACTOR_PANIC_TYPES
+};
+
 enum
 {
 	_glance_priority_look = 0,

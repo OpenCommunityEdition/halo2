@@ -193,16 +193,23 @@ struct fight_state_data
 struct flee_state_data
 {
 	short forced_flee_ticks;
+	short flee_stationary_ticks;
 	bool flee_from_last_visible_location;
+	bool allow_occluded_points;
 	bool find_new_flee_position;
 	firing_position_ref flee_firing_position_index;
 	bool flee_firing_position_found_randomly;
+	short panic_type;
 	bool unable_to_flee;
 	bool done_fleeing;
-	byte unknownC[0x4];		/* 0x0C */
+	bool communicated_flee;
+	long last_communication_time;
 	long flee_ticks;
+	long flee_prop_index;
 	long flee_actor_index;
 	bool initialized;
+	bool has_approach_point;
+	real_point3d approach_point;
 };
 
 struct flight_wander_data

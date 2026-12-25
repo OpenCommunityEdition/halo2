@@ -455,10 +455,9 @@ static bool shader_postprocess_build_vs_constants(tag_block const *shader_parame
 			}
 		}
 
-		long parameter_index = NONE;
-
 		if (constant->source_extern != 0)
 		{
+			long parameter_index = NONE;
 			s_shader_postprocess_vs_constant *postprocess_constant = shader_postprocess_get_or_add_vs_constant(result, shader_pass_index, implementation_index, constant->type, constant->register_index);
 			long overlay_index = tag_block_add_element(&postprocess_constant->overlays);
 			s_shader_postprocess_overlay *overlay = TAG_BLOCK_GET_ELEMENT(&postprocess_constant->overlays, overlay_index, s_shader_postprocess_overlay);
@@ -470,6 +469,7 @@ static bool shader_postprocess_build_vs_constants(tag_block const *shader_parame
 		}
 		else
 		{
+			long parameter_index = NONE;
 			s_shader_parameter const *shader_parameter = shader_postprocess_get_parameter_from_shader(shader_parameters, constant->parameter_name, &parameter_index);
 			s_shader_template_parameter const *template_parameter = shader_postprocess_get_parameter_from_template(shader_template, constant->parameter_name);
 
@@ -537,10 +537,9 @@ static bool shader_postprocess_build_ps_constants(tag_block const *shader_parame
 			}
 		}
 
-		long parameter_index = NONE;
-
 		if (constant->source_extern != 0)
 		{
+			long parameter_index = NONE;
 			s_shader_postprocess_ps_constant *postprocess_constant = shader_postprocess_get_or_add_ps_constant(result, shader_pass_index, implementation_index, constant->type, constant->register_index);
 			long overlay_index = tag_block_add_element(&postprocess_constant->overlays);
 			s_shader_postprocess_overlay *overlay = TAG_BLOCK_GET_ELEMENT(&postprocess_constant->overlays, overlay_index, s_shader_postprocess_overlay);
@@ -552,6 +551,7 @@ static bool shader_postprocess_build_ps_constants(tag_block const *shader_parame
 		}
 		else
 		{
+			long parameter_index = NONE;
 			s_shader_parameter const *shader_parameter = shader_postprocess_get_parameter_from_shader(shader_parameters, constant->parameter_name, &parameter_index);
 			s_shader_template_parameter const *template_parameter = shader_postprocess_get_parameter_from_template(shader_template, constant->parameter_name);
 

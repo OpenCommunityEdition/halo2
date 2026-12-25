@@ -12700,6 +12700,7 @@ _k_eighth_circle = 0x0089EE18 create_tool_handler.obj size:0x4
 ?rasterizer_debug_options@@3U0@A = 0x0081B780 rasterizer_globals.obj size:0x120
 ?window_globals@@3Uwindow_data@@A = 0x0089FBD0 editor_ugly_startup_wtl.obj size:0x94
 ?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
+
 # property_field_factory.obj
 _k_2pi = 0x00710360 property_field_factory.obj size:0x4
 _k_pi = 0x00710364 property_field_factory.obj size:0x4

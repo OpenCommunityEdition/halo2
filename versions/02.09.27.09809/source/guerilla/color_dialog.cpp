@@ -168,7 +168,7 @@ BOOL color_dialog::create(CWnd* parent, field_information* field)
 		m_is_real = true;
 		break;
 	default:
-		match_vassert(THIS_FILE, 150, false, "halt()");
+		match_halt(THIS_FILE, 150);
 		break;
 	}
 
@@ -207,7 +207,7 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 			pixel32_to_real_argb_color(*(unsigned long*)field_info->address, color);
 			break;
 		default:
-			match_vassert(THIS_FILE, 191, false, "halt()");
+			match_halt(THIS_FILE, 191);
 			break;
 		}
 	}
@@ -239,7 +239,7 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 			*(unsigned long*)field_info->address = pixel;
 			break;
 		default:
-			match_vassert(THIS_FILE, 218, false, "halt()");
+			match_halt(THIS_FILE, 218);
 			break;
 		}
 	}

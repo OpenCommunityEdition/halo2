@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "edit_grid_tag_header.cpp"
+#define THIS_FILE ".\\edit_grid_tag_header.cpp"
 
 /* ---------- types */
 
@@ -25,7 +25,7 @@ struct tag_header_buttons
 
 		for (const button_initializer* iter = first_button; iter != last_button; ++iter)
 		{
-			match_assert(THIS_FILE, 37, commands.is_valid_index(iter->button));
+			match_assert(THIS_FILE, 43, commands.is_valid_index(iter->button));
 
 			commands.element(iter->button) = iter->command;
 		}
@@ -89,9 +89,9 @@ struct tag_header_button_render_info
 	/* returns the rectangle of a button, and advances to the next one */
 	bool get_next_button_rect(int* button, CPoint* upper_left, CRect* bounding_rect) const
 	{
-		match_assert(THIS_FILE, 153, button);
-		match_assert(THIS_FILE, 154, upper_left);
-		match_assert(THIS_FILE, 155, bounding_rect);
+		match_assert(THIS_FILE, 159, button);
+		match_assert(THIS_FILE, 160, upper_left);
+		match_assert(THIS_FILE, 161, bounding_rect);
 
 		bool valid = buttons.commands.is_valid_index(*button);
 

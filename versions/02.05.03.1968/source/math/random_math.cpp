@@ -32,8 +32,10 @@ static void generate_random_direction_table(void);
 static long global_random_seed_allow_use_count;
 static unsigned long global_local_random_seed;
 static unsigned long global_random_seed;
+#ifdef _XBOX
 static FILE *random_seed_debug_file;
 static bool random_seed_debug_log_enabled;
+#endif
 
 /* Written by generate_random_direction_table(). */
 static real_vector3d const random_direction_table[RANDOM_DIRECTION_TABLE_SIZE] =
@@ -50,21 +52,25 @@ void random_math_initialize(void)
 
 	generate_random_direction_table();
 
+#ifdef _XBOX
 	random_seed_debug_file = fopen(RANDOM_SEED_DEBUG_FILE_NAME, "w");
 	if (random_seed_debug_file)
 	{
 		fprintf(random_seed_debug_file, "code reference function: %s at address: %x\n", "random_math_initialize", random_math_initialize);
 		fflush(random_seed_debug_file);
 	}
+#endif
 }
 
 void random_math_dispose(void)
 {
+#ifdef _XBOX
 	if (random_seed_debug_file)
 	{
 		fclose(random_seed_debug_file);
 		random_seed_debug_file = NULL;
 	}
+#endif
 }
 
 long get_number_suitable_for_initializing_random_seed(void)
@@ -117,6 +123,8 @@ bool global_random_seed_usable(void)
 	return global_random_seed_allow_use_count > 0;
 }
 
+#ifdef _XBOX
+
 void random_seed_debug_log(bool enable)
 {
 	random_seed_debug_log_enabled = enable;
@@ -154,6 +162,8 @@ void random_seed_debug_out_of_sync(void)
 		fflush(random_seed_debug_file);
 	}
 }
+
+#endif
 
 real_vector3d *_random_direction3d(unsigned long *seed, char const *source_file, unsigned long source_line, real_vector3d *direction)
 {

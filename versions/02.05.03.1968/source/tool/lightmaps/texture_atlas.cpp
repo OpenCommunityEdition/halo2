@@ -1698,35 +1698,35 @@ void c_texture_chart::build_subcharts()
 			real_point2d points[3];
 			long subchart_triangle_count;
 			long index;
-			long vertex_index;
 
 			triangle_index = queue.front();
 			queue.pop();
 
 			subchart_triangle_count = subchart.m_triangle_indices.size();
 			triangle = &m_triangles[triangle_index];
-			for (vertex_index = 0; vertex_index < 3; vertex_index++)
-			{
-				points[vertex_index] = m_vertices[triangle->m_vertex_indices[vertex_index]].m_point;
-			}
+			points[0] = m_vertices[triangle->m_vertex_indices[0]].m_point;
+			points[1] = m_vertices[triangle->m_vertex_indices[1]].m_point;
+			points[2] = m_vertices[triangle->m_vertex_indices[2]].m_point;
+
+			bool fits = true;
 
 			for (index = 0; index < subchart_triangle_count; index++)
 			{
 				c_texture_chart_triangle const *other_triangle = &m_triangles[subchart.m_triangle_indices[index]];
 				real_point2d other_points[3];
 
-				for (vertex_index = 0; vertex_index < 3; vertex_index++)
-				{
-					other_points[vertex_index] = m_vertices[other_triangle->m_vertex_indices[vertex_index]].m_point;
-				}
+				other_points[0] = m_vertices[other_triangle->m_vertex_indices[0]].m_point;
+				other_points[1] = m_vertices[other_triangle->m_vertex_indices[1]].m_point;
+				other_points[2] = m_vertices[other_triangle->m_vertex_indices[2]].m_point;
 
 				if (triangles_intersect2d(points, other_points))
 				{
+					fits = false;
 					break;
 				}
 			}
 
-			if (index == subchart_triangle_count)
+			if (fits)
 			{
 				long neighbors[3];
 				long neighbor_index;

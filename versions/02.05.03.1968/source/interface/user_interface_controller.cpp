@@ -47,7 +47,6 @@ struct s_user_interface_controller
 	long clan_enumeration_task_index;
 	long clan_member_enumeration_task_index;
 	wchar_t display_name[k_maximum_player_profile_name_length];
-	s_halo_state_data_wire halo_state_wire;
 	unsigned long online_presence_flags;
 	bool online_session_id_valid;
 	bool online_status_dirty;

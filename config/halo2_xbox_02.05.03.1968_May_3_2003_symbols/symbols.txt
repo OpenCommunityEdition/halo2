@@ -2103,3 +2103,6 @@ _lightning_globals = 0x00FA8530 lightning.obj size:0x4
 ?online_handle_successful_logon@@YA_NXZ = 0x001E3E90 online_task_xbox.obj
 ?online_process_general_task@@YAXPAUs_online_task@@J@Z = 0x001E4410 online_task_xbox.obj
 ?online_reestablish_service_logon@@YA_NJ@Z = 0x001E4570 online_task_xbox.obj
+
+# voice_xbox.obj
+_g_voice_engine = 0x00F8C3D0 voice_xbox.obj size:0x60

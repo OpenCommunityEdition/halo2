@@ -667,7 +667,7 @@ static void colony_render_immediate(long object_index, long widget_index)
 			{
 				real fade_out = (colony->time - spore->death_time) / 1.5f;
 
-				size_scale *= FLOOR(1.0f - fade_out, 0.0f);
+				size_scale *= MAX(0.0f, 1.0f - fade_out);
 			}
 
 			if (TEST_BIT(spore->flags, _spore_biomass_bit))
@@ -778,8 +778,7 @@ static void colony_render_ball(unsigned long *seed, real_point3d const *position
 	real_vector2d detail_texcoords[4];
 	real_vector2d texture_coordinates[4];
 	real_point3d vertices[4];
-	real_vector2d minimum_sprite_corner;
-	real_vector2d maximum_sprite_corner;
+	real_vector2d sprite_corners[2];
 	long dimension_index;
 
 	if (normal)
@@ -810,10 +809,10 @@ static void colony_render_ball(unsigned long *seed, real_point3d const *position
 	normalize3d(&view_direction);
 
 	sprite_index = _random_range(seed, NULL, THIS_FILE, 1017, 0, 16);
-	minimum_sprite_corner.i = (sprite_index % 4) * 0.25f;
-	minimum_sprite_corner.j = (sprite_index / 4) * 0.25f;
-	maximum_sprite_corner.i = minimum_sprite_corner.i + 0.25f;
-	maximum_sprite_corner.j = minimum_sprite_corner.j + 0.25f;
+	sprite_corners[0].i = (sprite_index % 4) * 0.25f;
+	sprite_corners[0].j = (sprite_index / 4) * 0.25f;
+	sprite_corners[1].i = sprite_corners[0].i + 0.25f;
+	sprite_corners[1].j = sprite_corners[0].j + 0.25f;
 
 	detail_texcoords[0].i = 0.0f;
 	detail_texcoords[0].j = 0.0f;
@@ -840,14 +839,14 @@ static void colony_render_ball(unsigned long *seed, real_point3d const *position
 		point_from_line3d(&vertices[2], &spore_axes[up_axis_index], (size->n[right_axis_index]), &vertices[2]);
 		point_from_line3d(&vertices[3], &spore_axes[up_axis_index], (size->n[right_axis_index]), &vertices[3]);
 
-		texture_coordinates[0].i = minimum_sprite_corner.i;
-		texture_coordinates[0].j = minimum_sprite_corner.j;
-		texture_coordinates[1].i = maximum_sprite_corner.i;
-		texture_coordinates[1].j = minimum_sprite_corner.j;
-		texture_coordinates[2].i = maximum_sprite_corner.i;
-		texture_coordinates[2].j = maximum_sprite_corner.j;
-		texture_coordinates[3].i = minimum_sprite_corner.i;
-		texture_coordinates[3].j = maximum_sprite_corner.j;
+		texture_coordinates[0].i = sprite_corners[0].i;
+		texture_coordinates[0].j = sprite_corners[0].j;
+		texture_coordinates[1].i = sprite_corners[1].i;
+		texture_coordinates[1].j = sprite_corners[0].j;
+		texture_coordinates[2].i = sprite_corners[1].i;
+		texture_coordinates[2].j = sprite_corners[1].j;
+		texture_coordinates[3].i = sprite_corners[0].i;
+		texture_coordinates[3].j = sprite_corners[1].j;
 
 		view_dot = fabs(dot_product3d(&spore_axes[dimension_index], &view_direction));
 		spore_color.rgb = *global_real_rgb_white;

@@ -43,6 +43,7 @@
 #include "networking/network_event.h"
 #include "objects/object_types.h"
 #include "scenario/scenario.h"
+#include "tag_files/files.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -1277,4 +1278,155 @@ static bool hs_compile_source(bool fail_on_error)
 
 void resize_scenario_syntax_data(long count)
 {
+#ifdef TAG_BUILD
+	scenario *scenario = global_scenario_try_and_get();
+
+	if (scenario)
+	{
+		bool connected = !TEST_BIT(g_hs_syntax_data->flags, _data_array_disconnected_bit);
+
+		if (connected)
+		{
+			data_disconnect(g_hs_syntax_data);
+		}
+
+		tag_block_resize(&scenario->hs_syntax_datums, count);
+
+		if (connected)
+		{
+			data_connect(g_hs_syntax_data, scenario->hs_syntax_datums.count, scenario->hs_syntax_datums.address);
+		}
+	}
+#endif
 }
+
+#ifdef TAG_BUILD
+bool hs_scenario_clean(scenario *scenario)
+{
+	bool had_scripts = scenario->hs_scripts.count > 0;
+
+	tag_block_delete_all_elements(&scenario->hs_scripts);
+
+	return had_scripts;
+}
+
+bool hs_scenario_merge(scenario *master, scenario const *slave)
+{
+	short slave_source_file_index;
+	bool success = true;
+
+	for (slave_source_file_index = 0; slave_source_file_index < slave->hs_source_files.count; slave_source_file_index++)
+	{
+		short master_source_file_index;
+		hs_source_file *slave_source_file = TAG_BLOCK_GET_ELEMENT(&slave->hs_source_files, slave_source_file_index, hs_source_file);
+
+		for (master_source_file_index = 0; master_source_file_index < master->hs_source_files.count; master_source_file_index++)
+		{
+			if (!csstricmp(slave_source_file->name, TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, master_source_file_index, hs_source_file)->name))
+			{
+				break;
+			}
+		}
+
+		if (master_source_file_index == master->hs_source_files.count)
+		{
+			short new_source_file_index = tag_block_add_element(&master->hs_source_files);
+
+			if (new_source_file_index != NONE)
+			{
+				hs_source_file *master_source_file = TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, new_source_file_index, hs_source_file);
+
+				csstrnzcpy(master_source_file->name, slave_source_file->name, sizeof(master_source_file->name));
+
+				if (tag_data_resize(&master_source_file->source, slave_source_file->source.size))
+				{
+					csmemcpy(master_source_file->source.address, slave_source_file->source.address, slave_source_file->source.size);
+				}
+				else
+				{
+					success = false;
+				}
+			}
+			else
+			{
+				success = false;
+			}
+		}
+	}
+
+	hs_scenario_clean(master);
+
+	return success;
+}
+
+bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *file)
+{
+	bool success = false;
+
+	if (file_exists(file))
+	{
+		unsigned long source_bytes;
+		void *source = file_read_into_memory(file, &source_bytes);
+
+		if (source)
+		{
+			if (tag_data_resize(&source_file->source, source_bytes + 1))
+			{
+				char name[256];
+				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
+
+				file_reference_get_name(file, FLAG(_name_filename_bit), name);
+				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
+				csmemcpy(destination, source, source_bytes);
+				destination[source_bytes] = '\0';
+				success = true;
+			}
+			else
+			{
+				error(_error_silent, "maximum source file size exceeded.");
+			}
+
+			match_free(THIS_FILE, 1078, source);
+		}
+		else
+		{
+			error(_error_silent, "couldn't read source file into memory.");
+		}
+	}
+
+	return success;
+}
+
+bool hs_rebuild_source_file(hs_source_file *source_file, s_file_reference const *directory)
+{
+	s_file_reference file;
+	char name[256];
+
+	csstrnzcpy(name, source_file->name, sizeof(name));
+	csstrnzcat(name, ".hsc", sizeof(name));
+	file_reference_copy(&file, directory);
+	file_reference_set_name(&file, name);
+
+	return hs_initialize_source_file(source_file, &file);
+}
+
+void hs_scenario_get_script_directories(char const *tag_path, char *data_directory, long data_directory_size, char *tag_directory, long tag_directory_size)
+{
+	char *file_name;
+
+	match_assert(THIS_FILE, 1274, tag_path);
+	match_assert(THIS_FILE, 1275, data_directory);
+	match_assert(THIS_FILE, 1276, tag_directory);
+
+	csstrnzcpy(tag_directory, tag_path, tag_directory_size);
+	file_name = strrchr(tag_directory, '\\');
+
+	if (file_name)
+	{
+		*file_name = '\0';
+	}
+
+	csnzappendf(tag_directory, tag_directory_size, "\\scripts");
+	csnzprintf(data_directory, data_directory_size, "data\\%s", tag_directory);
+}
+#endif

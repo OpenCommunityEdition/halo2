@@ -12401,3 +12401,34 @@ _alpha_names = 0x007B0DD0 bitmap_view.obj size:0x8
 ?s_nInstanceCount@CPropTree@@1IA = 0x0082BC00 PropTree.obj size:0x4
 _strOfficeFontName = 0x0082BC04 PropTree.obj size:0x4
 _strDefaultFontName = 0x0082BC08 PropTree.obj size:0x4
+# function_editor_tasks.obj
+_k_2pi = 0x006CD61C function_editor_tasks.obj size:0x4
+_k_pi = 0x006CD620 function_editor_tasks.obj size:0x4
+_k_half_pi = 0x006CD624 function_editor_tasks.obj size:0x4
+_k_quarter_pi = 0x006CD628 function_editor_tasks.obj size:0x4
+_k_one_over_root2 = 0x006CD62C function_editor_tasks.obj size:0x4
+_k_cosine30 = 0x006CD630 function_editor_tasks.obj size:0x4
+_k_sine30 = 0x006CD634 function_editor_tasks.obj size:0x4
+??_R2c_move_function_point_task@@8 = 0x00797030 function_editor_tasks.obj size:0x9
+??_R0?AVc_move_function_point_task@@@8 = 0x007B2D08 function_editor_tasks.obj size:0x29
+_k_cosine45 = 0x0082BC50 function_editor_tasks.obj size:0x4
+_k_sine45 = 0x0082BC54 function_editor_tasks.obj size:0x4
+_k_cosine60 = 0x0082BC58 function_editor_tasks.obj size:0x4
+_k_sine60 = 0x0082BC5C function_editor_tasks.obj size:0x4
+_k_full_circle = 0x0082BC60 function_editor_tasks.obj size:0x4
+_k_half_circle = 0x0082BC64 function_editor_tasks.obj size:0x4
+_k_quarter_circle = 0x0082BC68 function_editor_tasks.obj size:0x4
+_k_eighth_circle = 0x0082BC6C function_editor_tasks.obj size:0x4
+
+# modify_filter_dialog.obj
+?messageMap@modify_filter_dialog@@1UAFX_MSGMAP@@B = 0x006C20AC modify_filter_dialog.obj size:0x8
+?_messageEntries@modify_filter_dialog@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006C20B8 modify_filter_dialog.obj size:0x108
+??_R2modify_filter_dialog@@8 = 0x00794CE4 modify_filter_dialog.obj size:0x15
+??_R0?AVmodify_filter_dialog@@@8 = 0x007B0D5C modify_filter_dialog.obj size:0x23
+
+# real_fraction_dialog.obj
+??_R2real_fraction_dialog@@8 = 0x00795B40 real_fraction_dialog.obj size:0x21
+??_R0?AVreal_fraction_dialog@@@8 = 0x007B1598 real_fraction_dialog.obj size:0x23
+
+# tag_group_template_list.obj
+_g_tag_template_definitions = 0x007B5D6C tag_group_template_list.obj size:0x4

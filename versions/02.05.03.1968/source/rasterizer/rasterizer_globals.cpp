@@ -12,6 +12,7 @@
 /* ---------- globals */
 
 rasterizer_clip_planes rasterizer_clip_defaults = { 0.015625f, 1024.0f };
+#ifdef _XBOX
 struct rasterizer_debug_options rasterizer_debug_options =
 {
 	false, /* floating_point_zbuffer */
@@ -112,6 +113,108 @@ struct rasterizer_debug_options rasterizer_debug_options =
 	false, /* wbuffer_clip_enable */
 	false, /* far_clip_nudge */
 };
+#else
+struct rasterizer_debug_options rasterizer_debug_options =
+{
+	false, /* floating_point_zbuffer */
+	0, /* vblank_interval */
+	0, /* flicker_filter */
+	false, /* soft_display_filter */
+	{ 0 }, /* unknown9 */
+	0, /* stats */
+	0, /* mode */
+	{ 255, 255 }, /* unknown12 */
+	false, /* wireframe_enabled */
+	NONE, /* debug_model_lod */
+	false, /* debug_transparents */
+	false, /* debug_meter_shader */
+	true, /* models */
+	false, /* model_transparents */
+	true, /* draw_first_person_weapon_first */
+	false, /* stencil_mask */
+	true, /* environment */
+	false, /* decals */
+	false, /* water */
+	false, /* lens_flares */
+	0, /* lens_flares_dof_region */
+	false, /* dynamic_unlit_geometry */
+	false, /* dynamic_lit_geometry */
+	true, /* draw_dynamic_screen_geometry */
+	false, /* draw_hud_motion_sensor */
+	false, /* detail_objects */
+	true, /* debug_geometry */
+	false, /* debug_geometry_multipass */
+	true, /* fog_atmosphere */
+	false, /* fog_plane */
+	false, /* bump_mapping */
+	1.0f, /* lightmap_ambient */
+	0, /* _lightmap_mode */
+	0, /* pad3 */
+	false, /* lightmap_incident_radiosity */
+	true, /* lightmap_filtering */
+	0.0f, /* model_lighting_ambient */
+	true, /* environment_alpha_testing */
+	false, /* environment_specular_mask */
+	false, /* shadows_convolution */
+	false, /* shadows_debug */
+	false, /* water_mipmapping */
+	false, /* active_camouflage */
+	false, /* active_camouflage_multipass */
+	false, /* plasma_energy */
+	false, /* lens_flares_occlusion */
+	false, /* lens_flares_occlusion_debug */
+	false, /* ray_of_buddha */
+	false, /* screen_flashes */
+	false, /* screen_effects */
+	false, /* DXTC_noise */
+	false, /* secondary_render_target_debug */
+	false, /* profile_log */
+	0.4f, /* detail_objects_offset_multiplier */
+	8, /* zbias */
+	0.00390625f, /* zoffset */
+	false, /* safe_frame_bounds */
+	true, /* zsprites */
+	false, /* filthy_decal_fog_hack */
+	true, /* smart */
+	false, /* splitscreen_VB_optimization */
+	false, /* counters_enabled */
+	false, /* markers_enabled */
+	false, /* profile_print_locks */
+	0.0f, /* profile_objectlock_time */
+	1.0f, /* pad3_scale */
+	0.0f, /* f0 */
+	0.0f, /* f1 */
+	0.0f, /* f2 */
+	0.0f, /* f3 */
+	0.0f, /* f4 */
+	0.0f, /* f5 */
+	1.0f, /* g0 */
+	1.0f, /* g1 */
+	1.0f, /* g2 */
+	1.0f, /* g3 */
+	1.0f, /* g4 */
+	1.0f, /* g5 */
+	1.0f, /* g6 */
+	1.0f, /* g7 */
+	1.0f, /* g8 */
+	1.0f, /* g9 */
+	1.0f, /* g10 */
+	1.0f, /* g11 */
+	{ 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }, /* unknownB4 */
+	false, /* frame_dump */
+	0, /* unknown105 */
+	false, /* transparent_pixel_counter */
+	0, /* debug_view */
+	NULL, /* debug_bitmap */
+	0, /* pad4 */
+	true, /* shaders */
+	false, /* karma_events */
+	false, /* tiny */
+	0, /* busywork */
+	false, /* wbuffer_clip_enable */
+	false, /* far_clip_nudge */
+};
+#endif
 stencilshadow_control_info stencilshadow_control =
 {
 	false, /* debug */

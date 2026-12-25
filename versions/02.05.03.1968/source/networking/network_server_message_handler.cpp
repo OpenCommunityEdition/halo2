@@ -56,7 +56,7 @@ static bool network_game_server_handle_message_client_switch_to_pregame(network_
 
 /* ---------- globals */
 
-char address_string[192];
+char address_string[64];
 
 /* ---------- public code */
 

@@ -65,6 +65,20 @@ static void calc_object_animation_joints(long animation_graph_index);
 
 /* ---------- globals */
 
+static char const *joint_names[] =
+{
+	"floodcombat elite",
+	"floodcombat elite",
+	"spine",
+	"l forearm",
+	"l hand",
+	"grunt",
+	"elite",
+	"neck",
+	"mandible"
+};
+static real joint_fraction = 0.9f;
+
 static char global_parent_directory_name[256];
 static long global_model_index;
 static ball_and_socket_data *global_bs;

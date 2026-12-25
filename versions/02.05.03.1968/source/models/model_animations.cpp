@@ -25,7 +25,7 @@ long hs_model_animation_data_uncompressed_size = 0;
 long hs_model_animation_data_compression_savings_in_bytes = 0;
 long hs_model_animation_data_compression_savings_in_bytes_at_import = 0;
 real hs_model_animation_data_compression_savings_in_percent = 0.0f;
-long hs_model_animation_bullshit[16] = { 0 };
+long hs_model_animation_bullshit[4] = { 0 };
 
 /* ---------- public code */
 

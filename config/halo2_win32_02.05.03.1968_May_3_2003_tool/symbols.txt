@@ -13513,6 +13513,7 @@ _k_half_circle = 0x00868874 file_change_watch.obj size:0x4
 _k_quarter_circle = 0x00868878 file_change_watch.obj size:0x4
 _k_eighth_circle = 0x0086887C file_change_watch.obj size:0x4
 
+# animation_joints.obj
 
 # intermediate_animation_compression.obj
 _global_unflagged_node_count = 0x00861A10 intermediate_animation_compression.obj size:0x4
@@ -13710,8 +13711,6 @@ _animation_graph_object_overlay_function_enum_strings = 0x007F6628 model_animati
 _animation_graph_object_overlay_function_enum = 0x007F6638 model_animation_definitions.obj size:0xC
 _animation_graph_object_overlay_function_controls_enum_strings = 0x007F6644 model_animation_definitions.obj size:0x8
 _animation_graph_object_overlay_function_controls_enum = 0x007F664C model_animation_definitions.obj size:0xC
-_animation_graph_object_overlay_block_fields = 0x007F6658 model_animation_definitions.obj size:0x60
-_animation_graph_object_overlay_block = 0x007F66F0 model_animation_definitions.obj size:0x30
 _animation_graph_unit_seat_ik_point_fields = 0x007F6720 model_animation_definitions.obj size:0x30
 _animation_graph_unit_seat_ik_point_field_sets = 0x007F6750 model_animation_definitions.obj size:0x38
 _animation_graph_unit_seat_ik_point = 0x007F6788 model_animation_definitions.obj size:0x30
@@ -14658,7 +14657,6 @@ _material_physics_properties_fields_v1 = 0x007D5C00 materials_definitions.obj si
 _material_physics_properties_block = 0x007D5CD0 materials_definitions.obj size:0x30
 
 # model_animation_definitions.obj
-_animation_graph_object_overlay_block_field_sets = 0x007F66B8 model_animation_definitions.obj size:0x38
 
 # object_definitions.obj
 _object_function_reference_enum = 0x007D459C object_definitions.obj size:0xC
@@ -14818,3 +14816,211 @@ _object_function_flags = 0x007D45F4 object_definitions.obj size:0xC
 
 # render_model_definitions.obj
 _render_model_backward_shared_edge_block_fields = 0x007FA880 render_model_definitions.obj size:0x50
+
+# Zone.obj
+_k_behavior_return_continue = 0x0080910C Zone.obj size:0x4
+
+# actor_definitions.obj
+_k_behavior_return_continue = 0x007E3C1C actor_definitions.obj size:0x4
+
+# actor_firing_position.obj
+_k_behavior_return_continue = 0x0082C5C4 actor_firing_position.obj size:0x4
+
+# actor_type_carrier.obj
+_k_behavior_return_continue = 0x00836B34 actor_type_carrier.obj size:0x4
+
+# actor_type_crew.obj
+_k_behavior_return_continue = 0x00836B64 actor_type_crew.obj size:0x4
+
+# actor_type_custom_behavior.obj
+_k_behavior_return_continue = 0x00833F3C actor_type_custom_behavior.obj size:0x4
+
+# actor_type_elite.obj
+_k_behavior_return_continue = 0x00833D4C actor_type_elite.obj size:0x4
+
+# actor_type_engineer.obj
+_k_behavior_return_continue = 0x00836B84 actor_type_engineer.obj size:0x4
+
+# actor_type_flood.obj
+_k_behavior_return_continue = 0x00836B54 actor_type_flood.obj size:0x4
+
+# actor_type_hunter.obj
+_k_behavior_return_continue = 0x00836B94 actor_type_hunter.obj size:0x4
+
+# actor_type_infection.obj
+_k_behavior_return_continue = 0x00836B44 actor_type_infection.obj size:0x4
+
+# actor_type_jackal.obj
+_k_behavior_return_continue = 0x00836BA4 actor_type_jackal.obj size:0x4
+
+# actor_type_marine.obj
+_k_behavior_return_continue = 0x00836B74 actor_type_marine.obj size:0x4
+
+# actor_type_mounted_weapon.obj
+_k_behavior_return_continue = 0x00836B14 actor_type_mounted_weapon.obj size:0x4
+
+# actor_type_sentinel.obj
+_k_behavior_return_continue = 0x00836B24 actor_type_sentinel.obj size:0x4
+
+# actors.obj
+_k_behavior_return_continue = 0x0080C840 actors.obj size:0x4
+
+# ai_communication.obj
+_k_behavior_return_continue = 0x00833ACC ai_communication.obj size:0x4
+
+# ai_debug.obj
+_k_behavior_return_continue = 0x00823340 ai_debug.obj size:0x4
+
+# ai_scenario_definitions.obj
+_k_behavior_return_continue = 0x0080887C ai_scenario_definitions.obj size:0x4
+
+# behavior_alert.obj
+_k_behavior_return_none = 0x00833E30 behavior_alert.obj size:0x4
+
+# behavior_idle.obj
+_k_behavior_return_none = 0x00833E0C behavior_idle.obj size:0x4
+
+# behavior_null.obj
+_k_behavior_return_none = 0x00833F28 behavior_null.obj size:0x4
+
+# behavior_patrol.obj
+_k_behavior_return_none = 0x00833D30 behavior_patrol.obj size:0x4
+
+# behavior_suppress.obj
+_k_behavior_return_none = 0x00833C10 behavior_suppress.obj size:0x4
+
+# behavior_vehicle_fight.obj
+_k_behavior_return_none = 0x00833DE4 behavior_vehicle_fight.obj size:0x4
+
+# behavior_wander.obj
+_k_behavior_return_none = 0x00833D3C behavior_wander.obj size:0x4
+
+# bitmap_utilities.obj
+_one_over_unsigned_short_max = 0x00751D64 bitmap_utilities.obj size:0x4
+
+# character_definitions.obj
+_k_behavior_return_continue = 0x007D761C character_definitions.obj size:0x4
+
+# cl_engine.obj
+_k_behavior_return_continue = 0x008105F4 cl_engine.obj size:0x4
+
+# clump.obj
+_k_behavior_return_continue = 0x0082F594 clump.obj size:0x4
+
+# connected_geometry_plane_builder.obj
+__merge_plane_error_scale = 0x006E4980 connected_geometry_plane_builder.obj size:0x4
+
+# debug_keys.obj
+_k_behavior_return_continue = 0x00807944 debug_keys.obj size:0x4
+
+# error_geometry_old.obj
+_error_geometry_scale = 0x007FD7FC error_geometry_old.obj size:0x4
+
+# hs_function.obj
+_k_behavior_return_continue = 0x008291C4 hs_function.obj size:0x4
+
+# hs_runtime.obj
+_k_behavior_return_continue = 0x00826104 hs_runtime.obj size:0x4
+
+# lightning_definitions.obj
+_lightning_marker_flags_strings = 0x007EE3D8 lightning_definitions.obj size:0x4
+
+# object_definitions.obj
+_object_function_bounds_mode_enum_strings = 0x007D45A8 object_definitions.obj size:0xC
+_object_function_flags_strings = 0x007D45E8 object_definitions.obj size:0xC
+
+# profile_render.obj
+_k_profile_graph_seconds = 0x00776E74 profile_render.obj size:0x4
+
+# props.obj
+_k_behavior_return_continue = 0x008319FC props.obj size:0x4
+
+# scenario_definitions.obj
+_k_behavior_return_continue = 0x007E6C3C scenario_definitions.obj size:0x4
+
+# styles.obj
+_k_behavior_return_continue = 0x007D889C styles.obj size:0x4
+
+# Zone.obj
+_k_behavior_return_none = 0x00809108 Zone.obj size:0x4
+
+# actor_definitions.obj
+_k_behavior_return_none = 0x007E3C18 actor_definitions.obj size:0x4
+
+# actor_firing_position.obj
+_k_behavior_return_none = 0x0082C5C0 actor_firing_position.obj size:0x4
+
+# actor_type_carrier.obj
+_k_behavior_return_none = 0x00836B30 actor_type_carrier.obj size:0x4
+
+# actor_type_crew.obj
+_k_behavior_return_none = 0x00836B60 actor_type_crew.obj size:0x4
+
+# actor_type_custom_behavior.obj
+_k_behavior_return_none = 0x00833F38 actor_type_custom_behavior.obj size:0x4
+
+# actor_type_elite.obj
+_k_behavior_return_none = 0x00833D48 actor_type_elite.obj size:0x4
+
+# actor_type_engineer.obj
+_k_behavior_return_none = 0x00836B80 actor_type_engineer.obj size:0x4
+
+# actor_type_flood.obj
+_k_behavior_return_none = 0x00836B50 actor_type_flood.obj size:0x4
+
+# actor_type_hunter.obj
+_k_behavior_return_none = 0x00836B90 actor_type_hunter.obj size:0x4
+
+# actor_type_infection.obj
+_k_behavior_return_none = 0x00836B40 actor_type_infection.obj size:0x4
+
+# actor_type_jackal.obj
+_k_behavior_return_none = 0x00836BA0 actor_type_jackal.obj size:0x4
+
+# actor_type_marine.obj
+_k_behavior_return_none = 0x00836B70 actor_type_marine.obj size:0x4
+
+# actor_type_mounted_weapon.obj
+_k_behavior_return_none = 0x00836B10 actor_type_mounted_weapon.obj size:0x4
+
+# actor_type_sentinel.obj
+_k_behavior_return_none = 0x00836B20 actor_type_sentinel.obj size:0x4
+
+# actors.obj
+_k_behavior_return_none = 0x0080C83C actors.obj size:0x4
+
+# ai_communication.obj
+_k_behavior_return_none = 0x00833AC8 ai_communication.obj size:0x4
+
+# ai_debug.obj
+_k_behavior_return_none = 0x0082333C ai_debug.obj size:0x4
+
+# ai_scenario_definitions.obj
+_k_behavior_return_none = 0x00808878 ai_scenario_definitions.obj size:0x4
+
+# character_definitions.obj
+_k_behavior_return_none = 0x007D7618 character_definitions.obj size:0x4
+
+# cl_engine.obj
+_k_behavior_return_none = 0x008105F0 cl_engine.obj size:0x4
+
+# clump.obj
+_k_behavior_return_none = 0x0082F590 clump.obj size:0x4
+
+# debug_keys.obj
+_k_behavior_return_none = 0x00807940 debug_keys.obj size:0x4
+
+# hs_function.obj
+_k_behavior_return_none = 0x008291C0 hs_function.obj size:0x4
+
+# hs_runtime.obj
+_k_behavior_return_none = 0x00826100 hs_runtime.obj size:0x4
+
+# props.obj
+_k_behavior_return_none = 0x008319F8 props.obj size:0x4
+
+# scenario_definitions.obj
+_k_behavior_return_none = 0x007E6C38 scenario_definitions.obj size:0x4
+
+# styles.obj
+_k_behavior_return_none = 0x007D8898 styles.obj size:0x4

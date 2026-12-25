@@ -26,7 +26,7 @@
 
 /* ---------- types */
 
-/* visits all elements of a container: for (full_iterator<...> iter(container); iter; ++iter) */
+/* visits all elements of a container: while (iter) { ...; ++iter; } */
 template<typename t_container>
 struct full_iterator
 {
@@ -127,7 +127,7 @@ void editor_dispose_save_data_for_old_map(void)
 bool editor_save_as_scenario(void)
 {
 	bool success = false;
-	CFileDialog dialog(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags\0*.scenario\0", window_globals.hWnd);
+	CFileDialog dialog(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags\0*.scenario", window_globals.hWnd);
 	bool selected;
 
 	dialog.m_ofn.lpstrInitialDir = directory;
@@ -141,9 +141,7 @@ bool editor_save_as_scenario(void)
 		PathRelativePathTo(path, current_directory, FILE_ATTRIBUTE_DIRECTORY, dialog.m_ofn.lpstrFile, 0);
 		if (strstr(path, TAGS_DIRECTORY) == path)
 		{
-			long extension_offset = strlen(path) - strlen(SCENARIO_EXTENSION);
-
-			if (strstr(path, SCENARIO_EXTENSION) - path == extension_offset)
+			if (strstr(path, SCENARIO_EXTENSION) - path == strlen(path) - strlen(SCENARIO_EXTENSION))
 			{
 				*strstr(path, SCENARIO_EXTENSION) = 0;
 				strncpy(editor_globals.options.map_name, &path[strlen(TAGS_DIRECTORY)], 255);
@@ -176,12 +174,7 @@ bool editor_save_as_scenario(void)
 
 void editor_set_modified(long tag_index, bool modified)
 {
-	if (tag_index == NONE)
-	{
-		tag_index = global_property_information->get_active_tag_index();
-	}
-
-	modified_tags[tag_index] = modified;
+	modified_tags[tag_index == NONE ? global_property_information->get_active_tag_index() : tag_index] = modified;
 }
 
 bool editor_is_tag_modified(long tag_index)
@@ -208,7 +201,7 @@ bool editor_save_tag_as(long tag_index)
 
 	if (tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
-		CFileDialog dialog(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags\0*.scenario\0", window_globals.hWnd);
+		CFileDialog dialog(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags\0*.scenario", window_globals.hWnd);
 		bool selected;
 
 		dialog.m_ofn.lpstrInitialDir = directory;
@@ -222,9 +215,7 @@ bool editor_save_tag_as(long tag_index)
 			PathRelativePathTo(path, current_directory, FILE_ATTRIBUTE_DIRECTORY, dialog.m_ofn.lpstrFile, 0);
 			if (strstr(path, TAGS_DIRECTORY) == path)
 			{
-				long extension_offset = strlen(path) - strlen(SCENARIO_EXTENSION);
-
-				if (strstr(path, SCENARIO_EXTENSION) - path == extension_offset)
+				if (strstr(path, SCENARIO_EXTENSION) - path == strlen(path) - strlen(SCENARIO_EXTENSION))
 				{
 					*strstr(path, SCENARIO_EXTENSION) = 0;
 					tag_rename(tag_index, &path[strlen(TAGS_DIRECTORY)]);
@@ -283,9 +274,12 @@ long editor_check_should_save(void)
 {
 	long result = 0;
 
-	for (full_iterator<std::map<long, bool> > tag(modified_tags); tag && !result; ++tag)
+	full_iterator<std::map<long, bool> > tag(modified_tags);
+
+	while (!result && tag)
 	{
 		result = editor_check_should_save_tag(tag.current->first);
+		++tag;
 	}
 
 	return result;

@@ -4587,22 +4587,28 @@ hkRigidBody *c_havok_component::build_rigid_body(hkShape const *shape, bool use_
 			match_assert(THIS_FILE, 5655, is_havok_convex_shape(convex_child_shape));
 			body_info.m_shape = convex_child_shape;
 
-			hkTransform body_transform;
-			body_transform.setMul(*transform, transform_shape->getTransform());
-			body_info.m_position = body_transform.getTranslation();
-			body_info.m_rotation.set(body_transform.getRotation());
-			body_info.m_rotation.normalize();
+			{
+				hkTransform body_transform;
+				body_transform.setMul(*transform, transform_shape->getTransform());
+				body_info.m_position = body_transform.getTranslation();
+				body_info.m_rotation.set(body_transform.getRotation());
+				body_info.m_rotation.normalize();
+			}
 
-			hkVector4 transformed_center_of_mass;
 			SET_BIT(m_flags, _has_phantom_transform_bit, true);
 			m_phantom_transform.setInverse(transform_shape->getTransform());
-			transformed_center_of_mass.setTransformedPos(m_phantom_transform, body_info.m_centerOfMass);
-			body_info.m_centerOfMass = transformed_center_of_mass;
+			{
+				hkVector4 transformed_center_of_mass;
+				transformed_center_of_mass.setTransformedPos(m_phantom_transform, body_info.m_centerOfMass);
+				body_info.m_centerOfMass = transformed_center_of_mass;
+			}
 
 #ifdef DEBUG
-			real_matrix4x3 phantom_transform;
-			matrix4x3_from_hkTransform(&phantom_transform, &m_phantom_transform);
-			match_assert_valid_real_matrix4x3(THIS_FILE, 5683, &phantom_transform);
+			{
+				real_matrix4x3 phantom_transform;
+				matrix4x3_from_hkTransform(&phantom_transform, &m_phantom_transform);
+				match_assert_valid_real_matrix4x3(THIS_FILE, 5683, &phantom_transform);
+			}
 #endif
 		}
 	}

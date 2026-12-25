@@ -102,6 +102,11 @@ public:
 		return m_vertices.count;
 	}
 
+	long get_index_count(void) const
+	{
+		return m_indices.count;
+	}
+
 	triangle_buffer const *get_triangle_buffer(void) const
 	{
 		return &m_triangle_buffer;

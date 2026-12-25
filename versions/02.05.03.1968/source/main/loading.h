@@ -8,31 +8,19 @@
 
 /* ---------- constants */
 
-enum e_map_load_type
+enum level_loading_options
 {
-	_map_load_type_precache = 0,
-	_map_load_type_pending,
-	_map_load_type_immediate
-};
-
-enum e_map_load_status
-{
-	_map_load_status_none = 0,
-	_map_load_status_loading,
-	_map_load_status_loaded,
-	_map_load_status_failed_to_load
+	_level_loading_precache = 0,
+	_level_loading_blocking
 };
 
 /* ---------- prototypes */
 
-bool main_load_map(char const *map_name, e_map_load_type map_load_type);
-bool main_blocking_load_in_progress(real *progress);
-void main_tag_load_begin(long, char const *);
-void main_tag_load_end(void);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void rasterizer_progress_bar_begin(bool);
+bool main_load_map(char const *map_name, level_loading_options loading_options);
+void rasterizer_progress_bar_begin(bool in_game);
 void rasterizer_progress_bar_end(void);
+bool main_blocking_load_in_progress(real *progress);
+void main_tag_load_begin(long game_mode, char const *map_name);
+void main_tag_load_end(void);
 
 #endif // __LOADING_H__

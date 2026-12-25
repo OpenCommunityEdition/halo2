@@ -6,23 +6,26 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- forward declarations */
+/* ---------- constants */
 
-enum e_controller_index;
-enum e_language;
-enum e_main_menu_item;
-enum e_map_id;
-enum e_network_game_hopper;
-enum e_xbox_live_main_menu_item;
-struct file_last_modification_date;
-struct game_variant;
-struct s_network_bandwidth_persistent_data;
+enum
+{
+	k_global_preferences_name_length = 128
+};
+
+/* ---------- types */
+
+struct global_preferences
+{
+	long version;
+	long last_language;
+	char last_campaign_level[k_global_preferences_name_length];
+	char last_used_player_profile_directory[k_global_preferences_name_length];
+	char last_used_multiplayer_variant_directory[k_global_preferences_name_length];
+	char last_used_multiplayer_map[k_global_preferences_name_length];
+};
 
 /* ---------- prototypes */
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct global_preferences;
 
 global_preferences *global_preferences_get(void);
 void global_preferences_write(void);

@@ -27,10 +27,15 @@ enum e_cache_file_load_action
 enum cache_file_status
 {
 	_cache_file_not_loaded = 0,
-	_cache_file_pending,
 	_cache_file_loading,
 	_cache_file_loaded,
 	_cache_file_failed_to_load
+};
+
+enum cache_file_priority
+{
+	_cache_file_priority_blocking = 0,
+	_cache_file_priority_background
 };
 
 /* ---------- prototypes */
@@ -41,8 +46,10 @@ bool cache_file_open(char const *scenario_name, void *void_header);
 void cache_file_close(void);
 void cache_file_block_until_not_busy(void);
 cache_file_status cache_files_get_file_status(char const *map_name);
+bool cache_files_copy_start(char const *map_name, cache_file_priority priority);
+void cache_files_copy_set_priority(bool blocking);
 void cache_files_copy_do_work(void);
-bool cache_files_copy_in_progress(real *);
+bool cache_files_copy_in_progress(real *progress);
 void cache_files_copy_halt(void);
 long cache_file_round_up_read_size(long size);
 
@@ -60,7 +67,5 @@ void tags_header_register_vertex_buffers(cache_file_tags_header *);
 void tags_header_deregister_vertex_buffers(cache_file_tags_header *);
 void structure_bsp_header_register_vertex_buffers(cache_file_structure_bsp_header *structure_bsp_header);
 void structure_bsp_header_deregister_vertex_buffers(cache_file_structure_bsp_header *structure_bsp_header);
-// does not compile yet: bool cache_files_copy_start(char const *, cache_file_priority);
-void cache_files_copy_set_priority(bool);
 
 #endif // __CACHE_FILES_WINDOWS_H__

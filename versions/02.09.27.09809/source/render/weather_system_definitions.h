@@ -50,6 +50,9 @@ enum e_weather_particle_type
 /* ---------- types */
 
 class c_weather_system;
+#ifdef TAG_BUILD
+class c_geometry_block_cache_interface;
+#endif
 
 /* What the video card needs of a particle. */
 struct s_weather_particle
@@ -85,6 +88,10 @@ public:
 	bool destroy();
 	bool update(c_weather_system *weather_system, real distance);
 	bool render();
+#ifdef TAG_BUILD
+	static bool postprocess(long tag_index, c_particle_system_lite *particle_system, bool for_editing);
+	bool prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+#endif
 
 private:
 	bool set_pixel_shader(bool rain);
@@ -182,6 +189,9 @@ public:
 	bool update(real elapsed_time, bool update_particles, bool update_background_plates, real distance);
 	bool render(bool render_particles, bool render_background_plates);
 	bool destroy();
+#ifdef TAG_BUILD
+	static bool postprocess_for_sync(long tag_index, c_geometry_block_cache_interface *cache_interface);
+#endif
 
 private:
 	tag_block m_particle_systems;

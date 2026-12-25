@@ -485,13 +485,15 @@ void cache_file_vertex_buffer_region::dump_vertex_buffer_data(void *buffer, void
 
 	{
 		array_template<long> cache_file_vertex_buffer_indices;
+		long cache_file_vertex_buffer_index_count;
 		long hardware_vertex_buffer_index;
 
-		output_vertex_data = buffer;
-		output_vertex_data_virtual_address = offset_pointer(virtual_base, pointer_difference(real_base, buffer));
+		output_vertex_data = align_pointer(buffer, VERTEX_DATA_ALIGNMENT_BITS);
+		output_vertex_data_virtual_address = offset_pointer(virtual_base, pointer_difference(real_base, output_vertex_data));
 		csmemcpy(output_vertex_data, vertex_data_base, vertex_data_size);
 
-		cache_file_vertex_buffer_indices.resize_fill(definition->vertex_buffer_count, 0);
+		cache_file_vertex_buffer_index_count = definition->vertex_buffer_count;
+		cache_file_vertex_buffer_indices.resize_fill(cache_file_vertex_buffer_index_count, 0);
 
 		/* find all of them before the first one changes */
 		for (hardware_vertex_buffer_index = 0; hardware_vertex_buffer_index < definition->vertex_buffer_count; hardware_vertex_buffer_index++)

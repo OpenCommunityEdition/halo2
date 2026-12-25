@@ -12941,3 +12941,10 @@ _k_full_circle = 0x0089FBA0 editor_scenario_palette.obj size:0x4
 _k_half_circle = 0x0089FBA4 editor_scenario_palette.obj size:0x4
 _k_quarter_circle = 0x0089FBA8 editor_scenario_palette.obj size:0x4
 _k_eighth_circle = 0x0089FBAC editor_scenario_palette.obj size:0x4
+# clusterpaint_tool_render.obj
+?renderer@?1??render@cluster_palette_index_helper@@UAEXPAUstructure_bsp@@J@Z@4Vportal_renderer@@A = 0x0089EFB0 clusterpaint_tool_render.obj size:0x18
+?$S18@?1??render@cluster_palette_index_helper@@UAEXPAUstructure_bsp@@J@Z@4IA = 0x0089EFC8 clusterpaint_tool_render.obj size:0x4
+
+# clusterpaint_tool_render.obj
+?points@?DB@??render_portals_recursive@portal_renderer@@QAEXFF@Z@4V?$vector@Treal_point3d@@V?$allocator@Treal_point3d@@@std@@@std@@A = 0x0089EF9C clusterpaint_tool_render.obj size:0x10
+??_B?DB@??render_portals_recursive@portal_renderer@@QAEXFF@Z@5DB@ = 0x0089EFAC clusterpaint_tool_render.obj size:0x4

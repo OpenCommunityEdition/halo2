@@ -1084,7 +1084,7 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 							decal->quad_count = decal_quad_count;
 							decal->definition_index = decal_definition_index;
 							intensity = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2736, definition->intensity_lower_bounds, definition->intensity_upper_bounds);
-							rgb_colors_interpolate(&decal_color, (definition->flags >> 1) & 3, &definition->color_lower_bounds, &definition->color_upper_bounds, (_real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2744, 0.0f, 1.0f)));
+							rgb_colors_interpolate(&decal_color, (definition->flags >> 1) & 3, &definition->color_lower_bounds, &definition->color_upper_bounds, _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2744, 0.0f, 1.0f));
 							decal->color = real_a_rgb_color_to_pixel32(intensity, &decal_color);
 							decal->intensity = UNSIGNED_CHAR_MAX;
 

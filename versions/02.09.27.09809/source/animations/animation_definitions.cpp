@@ -4510,11 +4510,12 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 
 void c_model_animation_graph::build_inheritance_list(long graph_index)
 {
-	c_model_animation_graph const *graph = this;
 	c_model_animation_graph const *parent_graph = get_parent_graph();
 
 	if (parent_graph)
 	{
+		c_model_animation_graph const *graph = this;
+
 		tag_block_delete_all_elements(&runtime_data.inheritence_block);
 
 		while (parent_graph)

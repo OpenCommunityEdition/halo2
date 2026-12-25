@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cache/cache_files.h"
 #include "game/game_globals.h"
 #include "game/game_time.h"
 #include "game/materials.h"
@@ -20,7 +21,6 @@
 #include "scenario/scenario.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
-#include "units/biped_definitions.h"
 #include "units/bipeds.h"
 #include "units/unit_definitions.h"
 #include "units/vehicles.h"

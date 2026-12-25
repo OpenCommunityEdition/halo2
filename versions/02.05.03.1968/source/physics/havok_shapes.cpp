@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "animations/animation_navigator.h"
+#include "cache/cache_files.h"
 #include "math/real_math.h"
 #include "objects/objects.h"
 #include "objects/scenery.h"

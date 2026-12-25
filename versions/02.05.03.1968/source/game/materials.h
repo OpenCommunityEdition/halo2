@@ -39,7 +39,8 @@ struct s_global_material_definition
 	string_id general_armor;
 	string_id specific_armor;
 	s_material_physics_properties physics_properties;
-	byte unknown28[0x50];
+	tag_reference material_physics;               /* s_material_physics_definition */
+	byte unknown38[0x40];
 };
 
 /* ---------- prototypes */

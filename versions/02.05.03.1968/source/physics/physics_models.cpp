@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cache/cache_files.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"

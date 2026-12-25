@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/firing_positions.h"
 #include "ai/zone.h"
 #include "math/real_math.h"
 #include "memory/data.h"

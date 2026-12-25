@@ -148,7 +148,13 @@ struct character_vitality_properties
 	unsigned long flags;
 	real body_vitality;
 	real shield_vitality;
-	byte unknownC[0x54];
+	byte unknownC[0x34];
+	real runtime_current_damage_decay_rate;
+	real runtime_current_damage_decay_delay;
+	byte unknown48[0x8];
+	real runtime_recent_damage_decay_rate;
+	real runtime_recent_damage_decay_delay;
+	byte unknown58[0x8];
 	real ai_stun_threshold;
 	real ai_stun_time_min;
 	real ai_stun_time_max;

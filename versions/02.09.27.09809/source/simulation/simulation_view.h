@@ -118,7 +118,7 @@ class c_simulation_distributed_view
 public:
 	void *operator new(unsigned int size, void *address)
 	{
-		match_assert(SIMULATION_VIEW_H, 328, size==sizeof(c_simulation_distributed_view));
+		match_assert(SIMULATION_VIEW_H, 330, size==sizeof(c_simulation_distributed_view));
 		return address;
 	}
 
@@ -148,7 +148,7 @@ class c_simulation_view
 public:
 	void *operator new(unsigned int size, void *address)
 	{
-		match_assert(SIMULATION_VIEW_H, 140, size==sizeof(c_simulation_view));
+		match_assert(SIMULATION_VIEW_H, 141, size==sizeof(c_simulation_view));
 		return address;
 	}
 
@@ -223,56 +223,56 @@ public:
 
 	c_simulation_world *get_world() const
 	{
-		match_assert(SIMULATION_VIEW_H, 374, exists());
+		match_assert(SIMULATION_VIEW_H, 376, exists());
 
 		return m_world;
 	}
 
 	long get_world_view_index() const
 	{
-		match_assert(SIMULATION_VIEW_H, 385, exists());
+		match_assert(SIMULATION_VIEW_H, 387, exists());
 
 		return m_world_view_index;
 	}
 
 	long view_type() const
 	{
-		match_assert(SIMULATION_VIEW_H, 393, exists());
+		match_assert(SIMULATION_VIEW_H, 395, exists());
 
 		return m_view_type;
 	}
 
 	bool is_client_view() const
 	{
-		match_assert(SIMULATION_VIEW_H, 401, exists());
+		match_assert(SIMULATION_VIEW_H, 403, exists());
 
 		return TEST_BIT(k_simulation_view_mask_client, m_view_type);
 	}
 
 	bool is_distributed() const
 	{
-		match_assert(SIMULATION_VIEW_H, 409, exists());
+		match_assert(SIMULATION_VIEW_H, 411, exists());
 
 		return m_view_type == _simulation_view_type_distributed_to_remote_authority || m_view_type == _simulation_view_type_distributed_to_remote_client;
 	}
 
 	long get_channel() const
 	{
-		match_assert(SIMULATION_VIEW_H, 434, exists());
+		match_assert(SIMULATION_VIEW_H, 436, exists());
 
 		return m_channel_index;
 	}
 
 	unsigned long get_connection_identifier() const
 	{
-		match_assert(SIMULATION_VIEW_H, 442, exists());
+		match_assert(SIMULATION_VIEW_H, 444, exists());
 
 		return m_channel_connection_identifier;
 	}
 
 	long get_observer_channel() const
 	{
-		match_assert(SIMULATION_VIEW_H, 450, exists());
+		match_assert(SIMULATION_VIEW_H, 452, exists());
 
 		return m_observer_channel_index;
 	}
@@ -324,7 +324,7 @@ public:
 
 	bool ready_to_establish() const
 	{
-		match_assert(SIMULATION_VIEW_H, 510, exists());
+		match_assert(SIMULATION_VIEW_H, 512, exists());
 
 		return m_view_establishment_mode == _simulation_view_establishment_mode_connected && m_remote_establishment_mode == _simulation_view_establishment_mode_connected;
 	}
@@ -333,8 +333,8 @@ public:
 	{
 		bool in_game = true;
 
-		match_assert(SIMULATION_VIEW_H, 520, exists());
-		match_assert(SIMULATION_VIEW_H, 521, is_client_view());
+		match_assert(SIMULATION_VIEW_H, 522, exists());
+		match_assert(SIMULATION_VIEW_H, 523, is_client_view());
 
 		if (m_view_type == _simulation_view_type_synchronous_to_remote_client)
 		{
@@ -356,7 +356,7 @@ public:
 	{
 		bool established = false;
 
-		match_assert(SIMULATION_VIEW_H, 550, exists());
+		match_assert(SIMULATION_VIEW_H, 552, exists());
 
 		if (m_channel_index != NONE)
 		{
@@ -368,7 +368,7 @@ public:
 
 	bool active() const
 	{
-		match_assert(SIMULATION_VIEW_H, 563, exists());
+		match_assert(SIMULATION_VIEW_H, 565, exists());
 
 		return m_simulation_active;
 	}

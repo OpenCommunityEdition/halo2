@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "animations/codecs/compression_tools.h"
 #include "math/real_math.h"
 
 /* ---------- macros */
@@ -75,6 +76,7 @@ public:
 	}
 #endif
 
+#ifdef _XBOX
 	/* The weights need no scale, because the result is normalized. */
 	__forceinline void interpolate(c_quantized_quaternion_8byte const *next_quaternion, real t, real v, real_quaternion *real_data) const
 	{
@@ -123,6 +125,19 @@ public:
 			movaps [eax], xmm1
 		}
 	}
+#else
+	__forceinline void interpolate(c_quantized_quaternion_8byte const *next_quaternion, real t, real v, real_quaternion *real_data) const
+	{
+		match_assert(QUANTIZED_DATA_TYPES_H, 161, next_quaternion);
+
+		real_quaternion next_real_data;
+
+		t *= approximate_reciprocal(t + v);
+		decompress(real_data);
+		next_quaternion->decompress(&next_real_data);
+		fast_short_arc_quaternion_interpolate_and_normalize(real_data, &next_real_data, t, real_data);
+	}
+#endif
 
 	short i;
 	short j;

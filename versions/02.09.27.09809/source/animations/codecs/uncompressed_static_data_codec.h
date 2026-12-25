@@ -54,21 +54,21 @@ public:
 	}
 
 private:
-	static c_quantized_quaternion_8byte const *get_node_rotation_list(s_animation_codec_header const *header, long node)
+	__forceinline static c_quantized_quaternion_8byte const *get_node_rotation_list(s_animation_codec_header const *header, long node)
 	{
 		match_assert(UNCOMPRESSED_STATIC_DATA_CODEC_H, 42, node<header->total_rotated_nodes);
 
 		return (c_quantized_quaternion_8byte const *)((s_fullframe_codec_header const *)header + 1) + node;
 	}
 
-	static real_point3d const *get_node_translation_list(s_animation_codec_header const *header, long node)
+	__forceinline static real_point3d const *get_node_translation_list(s_animation_codec_header const *header, long node)
 	{
 		match_assert(UNCOMPRESSED_STATIC_DATA_CODEC_H, 50, node<header->total_translated_nodes);
 
 		return (real_point3d const *)((byte const *)header + header->translation_offset) + node;
 	}
 
-	static real const *get_node_scale_list(s_animation_codec_header const *header, long node)
+	__forceinline static real const *get_node_scale_list(s_animation_codec_header const *header, long node)
 	{
 		match_assert(UNCOMPRESSED_STATIC_DATA_CODEC_H, 58, node<header->total_scaled_nodes);
 

@@ -123,6 +123,11 @@ struct array_template
 		return *(t_type const *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
 	}
 
+	long get_size_in_bytes() const
+	{
+		return count * element_size;
+	}
+
 	t_type *get_elements()
 	{
 		return elements;
@@ -153,6 +158,18 @@ struct array_template
 		}
 
 		new (get_element(index)) t_type;
+
+		return index;
+	}
+
+	long add_element(t_type const *source)
+	{
+		long index = new_element_index();
+
+		if (index != NONE)
+		{
+			element(index) = *source;
+		}
 
 		return index;
 	}

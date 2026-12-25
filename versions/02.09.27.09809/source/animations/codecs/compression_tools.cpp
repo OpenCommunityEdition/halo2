@@ -183,7 +183,6 @@ void delete_compression_workspace(c_model_animation_graph const *graph, c_model_
 	delete[] workspace->world.frames;
 	delete[] workspace->node_orientations;
 	delete[] workspace->tolerances;
-	delete workspace;
 }
 
 /* the largest squared distance between the corners of a node's bounds in both orientations */

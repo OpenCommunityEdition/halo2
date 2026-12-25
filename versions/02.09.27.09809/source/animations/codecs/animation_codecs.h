@@ -35,7 +35,8 @@ enum e_animation_codec_type
 {
 	k_single_frame_codec = 0,
 	k_full_frame_codec,
-	k_large_key_frame_codec
+	k_large_key_frame_codec,
+	k_small_key_frame_codec
 };
 
 enum e_animation_codec_time_value
@@ -49,10 +50,11 @@ enum e_animation_codec_time_value
 
 class c_model_animation;
 class c_model_animation_graph;
+template<typename t_type> struct array_template;
 
 /* ---------- types */
 
-typedef bool (*codec_animation_compressor)(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, void *buffer);
+typedef bool (*codec_animation_compressor)(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data);
 
 class c_codec_description
 {
@@ -78,6 +80,9 @@ c_codec_description const *get_codec_description(long type);
 
 #ifdef TAG_BUILD
 bool compress_animation(long graph_index, c_model_animation *animation, long compression_setting);
+real compute_codec_score(real error_value, real compression_rate);
+void decompress_node_orientation(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *compression_header, long node_index, unsigned long frame_index, real_orientation *orientation);
+void decompress_node_orientation_to_root(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *compression_header, long node_index, unsigned long frame_index, real_orientation *orientation);
 #endif
 
 /* ---------- globals */

@@ -300,6 +300,13 @@ public:
 		return m_data_sizes->contains_compressed_data();
 	}
 
+#ifdef TAG_BUILD
+	bool contains_uncompressed_data() const
+	{
+		return m_data_sizes->contains_uncompressed_data();
+	}
+#endif
+
 	bool contains_default_data() const
 	{
 		return m_data_sizes->contains_default_data();

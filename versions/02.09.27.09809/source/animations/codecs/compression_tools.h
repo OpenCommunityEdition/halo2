@@ -7,6 +7,7 @@
 #include "cseries/cseries.h"
 #include "animations/animation_compute_orientations.h"
 #include "math/real_math.h"
+#include "memory/array.h"
 
 #include <xmmintrin.h>
 
@@ -14,7 +15,8 @@
 
 enum
 {
-	KEYFRAME_KEY_COUNT_BITS = 12
+	KEYFRAME_KEY_COUNT_BITS = 12,
+	MAXIMUM_FRAMES_BETWEEN_KEYS = 60
 };
 
 /* ---------- macros */
@@ -54,10 +56,30 @@ template<typename t_type>
 class c_raw_data_wrapper
 {
 public:
+#ifdef TAG_BUILD
+	c_raw_data_wrapper()
+	{
+	}
+
+	~c_raw_data_wrapper()
+	{
+	}
+
+	void compress(t_type const *real_data)
+	{
+		csmemcpy(&base_class, real_data, sizeof(base_class));
+	}
+#endif
+
 	void decompress(t_type *real_data) const
 	{
 		csmemcpy(real_data, &base_class, sizeof(base_class));
 	}
+
+#ifndef _XBOX
+	/* only for quaternions */
+	void interpolate(c_raw_data_wrapper<t_type> const *next_quaternion, real t, real v, real_quaternion *real_data) const;
+#endif
 
 	t_type base_class;
 };
@@ -146,7 +168,9 @@ __forceinline void find_keyframed_data(s_keyframe_codec_header const *local_head
 	*key_time = *key_time + *key_index;
 	*key_payload = *key_payload + *key_index;
 
+#ifdef _XBOX
 	_mm_prefetch((char const *)*key_payload, _MM_HINT_T0);
+#endif
 }
 
 #ifdef _XBOX
@@ -352,6 +376,276 @@ __forceinline void fast_quaternion_multiply(real_quaternion const *q0, real_quat
 
 	*result = product;
 }
+#endif
+
+#ifndef _XBOX
+__forceinline void fast_quaternion_normalize(real_quaternion *q)
+{
+	real magnitude_squared = quaternions_dot(q, q);
+
+	match_assert(COMPRESSION_TOOLS_H, 496, magnitude_squared >= 0.0f);
+
+	real one_over_magnitude = approximate_reciprocal_square_root(magnitude_squared);
+
+	q->v.i = q->v.i * one_over_magnitude;
+	q->v.j = q->v.j * one_over_magnitude;
+	q->v.k = q->v.k * one_over_magnitude;
+	q->w = q->w * one_over_magnitude;
+}
+
+template<>
+__forceinline void c_raw_data_wrapper<real_quaternion>::interpolate(c_raw_data_wrapper<real_quaternion> const *next_quaternion, real t, real v, real_quaternion *real_data) const
+{
+	match_assert(COMPRESSION_TOOLS_H, 551, real_data);
+
+	*real_data = base_class;
+
+	real_quaternion next_real_data = next_quaternion->base_class;
+
+	real_data->v.i = real_data->v.i * v + next_real_data.v.i * t;
+	real_data->v.j = real_data->v.j * v + next_real_data.v.j * t;
+	real_data->v.k = real_data->v.k * v + next_real_data.v.k * t;
+	real_data->w = real_data->w * v + next_real_data.w * t;
+	fast_quaternion_normalize(real_data);
+}
+#endif
+
+#ifdef TAG_BUILD
+template<typename t_payload>
+void add_key(word key_time, t_payload const *new_key, array_template<word> *key_times, array_template<t_payload> *key_payloads)
+{
+	match_assert(COMPRESSION_TOOLS_H, 674, new_key);
+	match_assert(COMPRESSION_TOOLS_H, 675, key_payloads);
+	match_assert(COMPRESSION_TOOLS_H, 676, key_times);
+
+	key_times->add_element(&key_time);
+	key_payloads->add_element(new_key);
+}
+
+/* These three make a key of a frame, and put into the workspace what the decompression gives between the last key and this one. */
+template<typename t_rotation>
+bool compress_rotation_key(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b, t_rotation const *last_key, t_rotation *new_key)
+{
+	match_assert(COMPRESSION_TOOLS_H, 697, graph);
+	match_assert(COMPRESSION_TOOLS_H, 698, animation);
+	match_assert(COMPRESSION_TOOLS_H, 699, last_key);
+	match_assert(COMPRESSION_TOOLS_H, 700, new_key);
+
+	real_quaternion q0;
+	real_quaternion q1;
+
+	last_key->decompress(&q0);
+	q1 = workspace->node_orientations[key_time_b].rotation;
+
+	if (quaternions_dot(&q0, &q1) < 0.0f)
+	{
+		q1.v.i = -q1.v.i;
+		q1.v.j = -q1.v.j;
+		q1.v.k = -q1.v.k;
+		q1.w = -q1.w;
+	}
+
+	new_key->compress(&q1);
+	new_key->decompress(&q1);
+	quaternions_dot(&q0, &q1);
+	workspace->local.frames[key_time_b][node_index].rotation = q1;
+
+	real inverse_range = approximate_reciprocal((real)(key_time_b - key_time_a));
+
+	for (long frame_index = key_time_a + 1; frame_index < key_time_b; frame_index++)
+	{
+		real_quaternion rotation;
+		real t = ((real)frame_index - (real)key_time_a) * inverse_range;
+
+		quaternions_interpolate(&q0, &q1, t, &rotation);
+		fast_quaternion_normalize(&rotation);
+		workspace->local.frames[frame_index][node_index].rotation = rotation;
+	}
+
+	return true;
+}
+
+template<typename t_translation>
+bool compress_translation_key(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b, t_translation const *last_key, t_translation *new_key)
+{
+	real_point3d p0;
+	real_point3d p1;
+
+	last_key->decompress(&p0);
+	p1 = workspace->node_orientations[key_time_b].translation;
+	new_key->compress(&p1);
+	new_key->decompress(&p1);
+	workspace->local.frames[key_time_b][node_index].translation = p1;
+
+	real inverse_range = approximate_reciprocal((real)(key_time_b - key_time_a));
+
+	for (long frame_index = key_time_a + 1; frame_index < key_time_b; frame_index++)
+	{
+		real t = ((real)frame_index - (real)key_time_a) * inverse_range;
+
+		fast_translation_interpolate(&p0, &p1, t, &workspace->local.frames[frame_index][node_index].translation);
+	}
+
+	return true;
+}
+
+template<typename t_scale>
+bool compress_scale_key(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b, t_scale const *last_key, t_scale *new_key)
+{
+	real s0;
+	real s1;
+
+	last_key->decompress(&s0);
+	s1 = workspace->node_orientations[key_time_b].scale;
+	new_key->compress(&s1);
+	new_key->decompress(&s1);
+	workspace->local.frames[key_time_b][node_index].scale = s1;
+
+	real inverse_range = approximate_reciprocal((real)(key_time_b - key_time_a));
+
+	for (long frame_index = key_time_a + 1; frame_index < key_time_b; frame_index++)
+	{
+		real t = ((real)frame_index - (real)key_time_a) * inverse_range;
+
+		fast_scale_interpolate(s0, s1, t, &workspace->local.frames[frame_index][node_index].scale);
+	}
+
+	return true;
+}
+
+/* These three find the keys of a node: each key is as far from the last one as the tolerance of the frames between them allows. */
+template<typename t_rotation>
+void find_rotation_keys(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, real tolerance_scale, unsigned long correction_flags, array_template<word> *key_times, array_template<t_rotation> *key_payloads)
+{
+	match_assert(COMPRESSION_TOOLS_H, 837, graph);
+	match_assert(COMPRESSION_TOOLS_H, 838, animation);
+	match_assert(COMPRESSION_TOOLS_H, 839, workspace);
+	match_assert(COMPRESSION_TOOLS_H, 840, key_times);
+	match_assert(COMPRESSION_TOOLS_H, 841, key_payloads);
+
+	t_rotation last_key;
+	t_rotation new_key;
+
+	prepare_node_for_compression(graph, animation, workspace, node_index, tolerance_scale, correction_flags);
+	last_key.compress(&workspace->node_orientations[0].rotation);
+	add_key(0, &last_key, key_times, key_payloads);
+
+	word last_frame = animation->frame_count - 1;
+	long last_keyframe = 0;
+	word key_time_a = 0;
+	word key_time_b = MIN(MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+
+	while (key_time_a < last_frame)
+	{
+		match_assert(COMPRESSION_TOOLS_H, 858, key_time_b>key_time_a);
+
+		if ((compress_rotation_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &last_key, &new_key) &&
+			interpolated_frames_within_tolerance(graph, animation, workspace, node_index, key_time_a, key_time_b)) ||
+			key_time_b == key_time_a + 1)
+		{
+			add_key(key_time_b, &new_key, key_times, key_payloads);
+			last_key = new_key;
+			last_keyframe = key_time_b;
+			key_time_a = key_time_b;
+			key_time_b = MIN(key_time_b + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+		}
+		else
+		{
+			key_time_b--;
+		}
+	}
+
+	match_assert(COMPRESSION_TOOLS_H, 898, last_keyframe==last_frame);
+}
+
+template<typename t_translation>
+void find_translation_keys(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, real tolerance_scale, unsigned long correction_flags, array_template<word> *key_times, array_template<t_translation> *key_payloads)
+{
+	match_assert(COMPRESSION_TOOLS_H, 913, graph);
+	match_assert(COMPRESSION_TOOLS_H, 914, animation);
+	match_assert(COMPRESSION_TOOLS_H, 915, workspace);
+	match_assert(COMPRESSION_TOOLS_H, 916, key_times);
+	match_assert(COMPRESSION_TOOLS_H, 917, key_payloads);
+
+	t_translation last_key;
+	t_translation new_key;
+
+	prepare_node_for_compression(graph, animation, workspace, node_index, tolerance_scale, correction_flags);
+	last_key.compress(&workspace->node_orientations[0].translation);
+	add_key(0, &last_key, key_times, key_payloads);
+
+	word last_frame = animation->frame_count - 1;
+	long last_keyframe = 0;
+	word key_time_a = 0;
+	word key_time_b = MIN(MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+
+	while (key_time_a < last_frame)
+	{
+		match_assert(COMPRESSION_TOOLS_H, 934, key_time_b>key_time_a);
+
+		if ((compress_translation_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &last_key, &new_key) &&
+			interpolated_frames_within_tolerance(graph, animation, workspace, node_index, key_time_a, key_time_b)) ||
+			key_time_b == key_time_a + 1)
+		{
+			add_key(key_time_b, &new_key, key_times, key_payloads);
+			last_key = new_key;
+			last_keyframe = key_time_b;
+			key_time_a = key_time_b;
+			key_time_b = MIN(key_time_b + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+		}
+		else
+		{
+			key_time_b--;
+		}
+	}
+
+	match_assert(COMPRESSION_TOOLS_H, 974, last_keyframe==last_frame);
+}
+
+template<typename t_scale>
+void find_scale_keys(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, real tolerance_scale, unsigned long correction_flags, array_template<word> *key_times, array_template<t_scale> *key_payloads)
+{
+	match_assert(COMPRESSION_TOOLS_H, 988, graph);
+	match_assert(COMPRESSION_TOOLS_H, 989, animation);
+	match_assert(COMPRESSION_TOOLS_H, 990, workspace);
+	match_assert(COMPRESSION_TOOLS_H, 991, key_times);
+	match_assert(COMPRESSION_TOOLS_H, 992, key_payloads);
+
+	t_scale last_key;
+	t_scale new_key;
+
+	prepare_node_for_compression(graph, animation, workspace, node_index, tolerance_scale, correction_flags);
+	last_key.compress(&workspace->node_orientations[0].scale);
+	add_key(0, &last_key, key_times, key_payloads);
+
+	word last_frame = animation->frame_count - 1;
+	long last_keyframe = 0;
+	word key_time_a = 0;
+	word key_time_b = MIN(MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+
+	while (key_time_a < last_frame)
+	{
+		match_assert(COMPRESSION_TOOLS_H, 1009, key_time_b>key_time_a);
+
+		if ((compress_scale_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &last_key, &new_key) &&
+			interpolated_frames_within_tolerance(graph, animation, workspace, node_index, key_time_a, key_time_b)) ||
+			key_time_b == key_time_a + 1)
+		{
+			add_key(key_time_b, &new_key, key_times, key_payloads);
+			last_key = new_key;
+			last_keyframe = key_time_b;
+			key_time_a = key_time_b;
+			key_time_b = MIN(key_time_b + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
+		}
+		else
+		{
+			key_time_b--;
+		}
+	}
+
+	match_assert(COMPRESSION_TOOLS_H, 1049, last_keyframe==last_frame);
+}
+
 #endif
 
 #endif // __COMPRESSION_TOOLS_H__

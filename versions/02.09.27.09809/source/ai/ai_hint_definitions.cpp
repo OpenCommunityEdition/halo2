@@ -8,17 +8,24 @@
 #include "ai/character_definitions.h"
 #include "ai/path.h"
 #include "ai/sector.h"
+#include "ai/sector_environment_objects.h"
 #include "ai/sector_geometry.h"
+#include "ai/zone.h"
 #include "game/game_globals.h"
 #include "items/projectiles.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
+#include "memory/array.h"
 #include "memory/data.h"
 #include "models/render_models.h"
+#include "objects/object_definitions.h"
 #include "objects/objects.h"
+#include "physics/collision_models.h"
+#include "physics/collisions.h"
 #include "render/render_debug.h"
 #include "scenario/scenario.h"
 #include "tag_files/string_ids.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "units/unit_animation.h"
 
@@ -39,6 +46,94 @@ enum
 	k_max_object_hint_markers = 32
 };
 
+#ifdef TAG_BUILD
+#define CLIMB_HINT_COLLISION_FLAGS 0x84000D
+
+enum
+{
+	_user_hint_bidirectional_bit = 0,
+	_user_hint_closed_bit
+};
+
+enum
+{
+	k_max_points_per_flight_hint = 10,
+	k_max_flight_hints_per_bsp = 50
+};
+#endif
+
+#ifdef TAG_BUILD
+struct user_hint_jump
+{
+	word flags;
+	short geometry_index;
+	short force_jump_height;
+	word control_flags;
+};
+
+struct user_hint_climb
+{
+	word flags;
+	short geometry_index;
+};
+
+struct user_hint_point_v1
+{
+	real_point3d point;
+};
+
+struct user_hint_ray_v1
+{
+	real_point3d point;
+	real_vector3d vector;
+};
+
+struct user_hint_line_segment_v1
+{
+	long flags;
+	real_point3d point0;
+	real_point3d point1;
+};
+
+struct user_hint_parallelogram_v1
+{
+	long flags;
+	real_point3d point0;
+	real_point3d point1;
+	real_point3d point2;
+	real_point3d point3;
+};
+
+struct pathfinding_hint_data_v1
+{
+	short type;
+	union
+	{
+		struct
+		{
+			long unknown0;
+			hint_intersection_data data;
+		} intersection;
+
+		struct
+		{
+			byte unknown0[0x34];
+			word destination_sector_index;
+		} jump;
+
+		struct
+		{
+			word sector_index;
+			byte unknown2[0x1A];
+			short mode;
+		} climb;
+
+		long unknown4[21];
+	};
+	short next_hint;
+};
+#endif
+
 /* ---------- prototypes */
 
 bool ai_hint_get_hoist_height(short height_index, real *min, real *max);
@@ -48,6 +143,301 @@ static bool ai_hint_find_root_entry_matrix(long unit_index, string_id mode_name,
 static void render_hoist_hints(long object_index, dword flags, bool active_only);
 static void render_vault_hints(long object_index, dword flags, bool active_only);
 static void render_mount_hints(long object_index, dword flags, bool active_only);
+
+#ifdef TAG_BUILD
+/* sector_analysis.cpp and sector_geometry.cpp; the names are not known */
+bool sector_is_aligned_wall(pathfinding_data const *pf_data, ai_point3d const *point, long sector_index);
+bool pathfinding_test_sector2d(pathfinding_data const *pf_data, real_point3d const *start, long start_sector_index, real_vector3d const *direction, real distance, path_collision_result *result, long *next_sector_index);
+
+/* sector_environment_objects.cpp */
+bool test_environment_object(scenario *scenario, short object_reference_index, long object_index, short structure_bsp_index, short *object_type, collision_model_bsp_iterator *iterator);
+#endif
+
+/* ---------- tag definitions */
+
+#ifdef TAG_BUILD
+
+extern enum_definition character_movement_jump_height_enum;
+extern char const *character_movement_jump_height_enum_strings[];
+extern char const *object_ai_size_enum_strings[];
+
+static bool translate_user_hint_point_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static bool translate_user_hint_ray_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static bool translate_user_hint_line_segment_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static bool translate_user_hint_parallelogram_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static bool translate_pathfinding_hint_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static bool translate_pathfinding_hint_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static bool translate_pathfinding_hint_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+
+TAG_FLAGS(user_hint_line_segment_flags, 2)
+{
+	"bidirectional",
+	"closed"
+};
+
+static tag_field user_hint_point_fields_v1[] =
+{
+	{ _field_real_point3d, "Point" },
+	FIELD_TERMINATOR
+};
+
+static tag_field user_hint_point_fields_v2[] =
+{
+	{ _field_real_point3d, "Point" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set user_hint_point_block_field_sets[] =
+{
+	TAG_FIELD_SET(user_hint_point_fields_v1, 0, translate_user_hint_point_v1_v2, sizeof(user_hint_point_v1)),
+	TAG_FIELD_SET(user_hint_point_fields_v2, 0, NULL, sizeof(struct user_hint_point))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(user_hint_point_block, "user_hint_point_block", 200, user_hint_point_block_field_sets, NULL, NULL, NULL, NULL);
+
+static tag_field user_hint_ray_fields_v1[] =
+{
+	{ _field_real_point3d, "Point" },
+	{ _field_real_vector3d, "Vector" },
+	FIELD_TERMINATOR
+};
+
+static tag_field user_hint_ray_fields_v2[] =
+{
+	{ _field_real_point3d, "Point" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	{ _field_real_vector3d, "Vector" },
+	FIELD_TERMINATOR
+};
+
+static tag_field_set user_hint_ray_block_field_sets[] =
+{
+	TAG_FIELD_SET(user_hint_ray_fields_v1, 0, translate_user_hint_ray_v1_v2, sizeof(user_hint_ray_v1)),
+	TAG_FIELD_SET(user_hint_ray_fields_v2, 0, NULL, sizeof(struct user_hint_ray))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(user_hint_ray_block, "user_hint_ray_block", 200, user_hint_ray_block_field_sets, NULL, NULL, NULL, NULL);
+
+static tag_field user_hint_line_segment_fields_v1[] =
+{
+	{ _field_long_flags, "Flags", &user_hint_line_segment_flags },
+	{ _field_real_point3d, "Point 0" },
+	{ _field_real_point3d, "Point 1" },
+	FIELD_TERMINATOR
+};
+
+static tag_field user_hint_line_segment_fields_v2[] =
+{
+	{ _field_long_flags, "Flags", &user_hint_line_segment_flags },
+	{ _field_real_point3d, "Point 0" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	{ _field_real_point3d, "Point 1" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set user_hint_line_segment_block_field_sets[] =
+{
+	TAG_FIELD_SET(user_hint_line_segment_fields_v1, 0, translate_user_hint_line_segment_v1_v2, sizeof(user_hint_line_segment_v1)),
+	TAG_FIELD_SET(user_hint_line_segment_fields_v2, 0, NULL, sizeof(struct user_hint_line_segment))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(user_hint_line_segment_block, "user_hint_line_segment_block", 200, user_hint_line_segment_block_field_sets, NULL, NULL, NULL, NULL);
+
+static tag_field user_hint_parallelogram_fields_v1[] =
+{
+	{ _field_long_flags, "Flags", &user_hint_line_segment_flags },
+	{ _field_real_point3d, "Point 0" },
+	{ _field_real_point3d, "Point 1" },
+	{ _field_real_point3d, "Point 2" },
+	{ _field_real_point3d, "Point 3" },
+	FIELD_TERMINATOR
+};
+
+static tag_field user_hint_parallelogram_fields_v2[] =
+{
+	{ _field_long_flags, "Flags", &user_hint_line_segment_flags },
+	{ _field_real_point3d, "Point 0" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	{ _field_real_point3d, "Point 1" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	{ _field_real_point3d, "Point 2" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	{ _field_real_point3d, "Point 3" },
+	{ _field_short_integer, "reference frame*" },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set user_hint_parallelogram_block_field_sets[] =
+{
+	TAG_FIELD_SET(user_hint_parallelogram_fields_v1, 0, translate_user_hint_parallelogram_v1_v2, sizeof(user_hint_parallelogram_v1)),
+	TAG_FIELD_SET(user_hint_parallelogram_fields_v2, 0, NULL, sizeof(struct user_hint_parallelogram))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(user_hint_parallelogram_block, "user_hint_parallelogram_block", 200, user_hint_parallelogram_block_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_BLOCK(user_hint_polygon_block, 200, sizeof(struct user_hint_polygon), NULL, NULL, NULL)
+{
+	{ _field_long_flags, "Flags", &user_hint_line_segment_flags },
+	{ _field_block, "Points", &user_hint_point_block },
+	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(user_hint_well_flags, 1)
+{
+	"bidirectional"
+};
+
+TAG_ENUM(user_hint_well_point_type_enum, 3)
+{
+	"jump",
+	"climb",
+	"hoist"
+};
+
+TAG_BLOCK(user_hint_well_point_block, 200, sizeof(struct user_hint_well_point), NULL, NULL, NULL)
+{
+	{ _field_enum, "type", &user_hint_well_point_type_enum },
+	FIELD_PAD(2),
+	{ _field_real_vector3d, "point" },
+	{ _field_short_integer, "reference frame" },
+	FIELD_PAD(2),
+	{ _field_long_integer, "sector index" },
+	{ _field_real_euler_angles2d, "normal" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(user_hint_well_block, 200, sizeof(struct user_hint_well), NULL, NULL, NULL)
+{
+	{ _field_long_flags, "flags", &user_hint_well_flags },
+	{ _field_block, "points", &user_hint_well_point_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(user_hint_flight_point_block, k_max_points_per_flight_hint, sizeof(struct user_hint_flight_point), NULL, NULL, NULL)
+{
+	{ _field_real_vector3d, "point" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(user_hint_flight_block, k_max_flight_hints_per_bsp, sizeof(struct user_flight_hint), NULL, NULL, NULL)
+{
+	FIELD_USELESS_PAD(4),
+	{ _field_block, "points", &user_hint_flight_point_block },
+	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(user_hint_jump_control_flags, 1)
+{
+	"magic lift"
+};
+
+TAG_BLOCK(user_hint_jump_block, 200, sizeof(struct user_hint_jump), NULL, NULL, NULL)
+{
+	{ _field_word_flags, "Flags", &user_hint_line_segment_flags },
+	{ _field_short_block_index, "geometry index*", &user_hint_parallelogram_block },
+	{ _field_enum, "force jump height", &character_movement_jump_height_enum },
+	{ _field_word_flags, "control flags", &user_hint_jump_control_flags },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(user_hint_climb_block, 200, sizeof(struct user_hint_climb), NULL, NULL, NULL)
+{
+	{ _field_word_flags, "Flags", &user_hint_line_segment_flags },
+	{ _field_short_block_index, "geometry index*", &user_hint_line_segment_block },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(user_hint_block, 1, sizeof(struct user_hint_data), NULL, NULL, NULL)
+{
+	FIELD_USELESS_PAD(48),
+	{ _field_block, "point geometry", &user_hint_point_block },
+	{ _field_block, "ray geometry", &user_hint_ray_block },
+	{ _field_block, "line segment geometry", &user_hint_line_segment_block },
+	{ _field_block, "parallelogram geometry", &user_hint_parallelogram_block },
+	{ _field_block, "polygon geometry", &user_hint_polygon_block },
+	FIELD_USELESS_PAD(48),
+	{ _field_block, "jump hints", &user_hint_jump_block },
+	{ _field_block, "climb hints", &user_hint_climb_block },
+	{ _field_block, "well hints", &user_hint_well_block },
+	{ _field_block, "flight hints", &user_hint_flight_block },
+	FIELD_TERMINATOR
+};
+
+TAG_ENUM(pathfinding_hints_hint_type_enum, k_hint_type_count)
+{
+	"intersection link",
+	"jump link",
+	"climb link",
+	"vault link",
+	"mount link",
+	"hoist link",
+	"wall jump link",
+	"breakable floor"
+};
+
+static tag_field hints_v1[] =
+{
+	{ _field_enum, "hint type", &pathfinding_hints_hint_type_enum },
+	FIELD_PAD(2),
+	FIELD_PAD(84),
+	{ _field_short_integer, "Next hint index" },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+static tag_field hints_v2[] =
+{
+	{ _field_enum, "hint type", &pathfinding_hints_hint_type_enum },
+	{ _field_short_integer, "Next hint index" },
+	{ _field_short_integer, "hint data 0*" },
+	{ _field_short_integer, "hint data 1*" },
+	{ _field_short_integer, "hint data 2*" },
+	{ _field_short_integer, "hint data 3*" },
+	{ _field_short_integer, "hint data 4*" },
+	{ _field_short_integer, "hint data 5*" },
+	{ _field_short_integer, "hint data 6*" },
+	{ _field_short_integer, "hint data 7*" },
+	FIELD_TERMINATOR
+};
+
+static tag_field_set pathfinding_hints_block_field_sets[] =
+{
+	TAG_FIELD_SET(hints_v1, 0, translate_pathfinding_hint_v1, sizeof(pathfinding_hint_data_v1)),
+	TAG_FIELD_SET(hints_v2, 0, translate_pathfinding_hint_v2, sizeof(pathfinding_hint_data)),
+	TAG_FIELD_SET(hints_v2, 0, translate_pathfinding_hint_v3, sizeof(pathfinding_hint_data)),
+	TAG_FIELD_SET(hints_v2, 0, NULL, sizeof(struct pathfinding_hint_data))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(pathfinding_hints_block, "pathfinding_hints_block", SHORT_MAX, pathfinding_hints_block_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_FLAGS(special_movement_flags, 7)
+{
+	"jump",
+	"climb",
+	"vault",
+	"mount",
+	"hoist",
+	"wall jump",
+	"n/a"
+};
+
+GLOBAL_TAG_BLOCK(special_movement_block, 1, sizeof(struct special_movement_definition), NULL, NULL, NULL)
+{
+	{ _field_long_flags, "Special movement 1", &special_movement_flags },
+	FIELD_TERMINATOR
+};
+
+#endif
 
 /* ---------- globals */
 
@@ -72,6 +462,304 @@ char const *g_hoist_height_names[k_jump_height_count] =
 };
 
 /* ---------- code */
+
+#ifdef TAG_BUILD
+
+static bool translate_user_hint_point_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	user_hint_point_v1 *old_hint = (user_hint_point_v1 *)old_elements;
+	user_hint_point *new_hint = (user_hint_point *)new_elements;
+
+	if (version == 0 && old_element_size == sizeof(user_hint_point_v1))
+	{
+		new_hint->point.point = old_hint->point;
+		new_hint->point.reference_frame = NONE;
+	}
+	else
+	{
+		match_assert(THIS_FILE, 132, 0);
+		return false;
+	}
+
+	return true;
+}
+
+static bool translate_user_hint_ray_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	user_hint_ray_v1 *old_hint = (user_hint_ray_v1 *)old_elements;
+	user_hint_ray *new_hint = (user_hint_ray *)new_elements;
+
+	if (version == 0 && old_element_size == sizeof(user_hint_ray_v1))
+	{
+		new_hint->point.point = old_hint->point;
+		new_hint->point.reference_frame = NONE;
+		new_hint->vector = old_hint->vector;
+	}
+	else
+	{
+		match_assert(THIS_FILE, 186, 0);
+		return false;
+	}
+
+	return true;
+}
+
+static bool translate_user_hint_line_segment_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	user_hint_line_segment_v1 *old_hint = (user_hint_line_segment_v1 *)old_elements;
+	user_hint_line_segment *new_hint = (user_hint_line_segment *)new_elements;
+
+	if (version == 0 && old_element_size == sizeof(user_hint_line_segment_v1))
+	{
+		new_hint->flags = old_hint->flags;
+		new_hint->point0.point = old_hint->point0;
+		new_hint->point0.reference_frame = NONE;
+		new_hint->point1.point = old_hint->point1;
+		new_hint->point1.reference_frame = NONE;
+	}
+	else
+	{
+		match_assert(THIS_FILE, 246, 0);
+		return false;
+	}
+
+	return true;
+}
+
+static bool translate_user_hint_parallelogram_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	user_hint_parallelogram_v1 *old_hint = (user_hint_parallelogram_v1 *)old_elements;
+	user_hint_parallelogram *new_hint = (user_hint_parallelogram *)new_elements;
+
+	if (version == 0 && old_element_size == sizeof(user_hint_parallelogram_v1))
+	{
+		new_hint->flags = old_hint->flags;
+		new_hint->point0.point = old_hint->point0;
+		new_hint->point0.reference_frame = NONE;
+		new_hint->point1.point = old_hint->point1;
+		new_hint->point1.reference_frame = NONE;
+		new_hint->point2.point = old_hint->point2;
+		new_hint->point2.reference_frame = NONE;
+		new_hint->point3.point = old_hint->point3;
+		new_hint->point3.reference_frame = NONE;
+	}
+	else
+	{
+		match_assert(THIS_FILE, 316, 0);
+		return false;
+	}
+
+	return true;
+}
+
+static bool translate_pathfinding_hint_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	pathfinding_hint_data_v1 *old_hint = (pathfinding_hint_data_v1 *)old_elements;
+	pathfinding_hint_data *new_hint = (pathfinding_hint_data *)new_elements;
+
+	if (version == 0 && old_element_size == sizeof(pathfinding_hint_data_v1))
+	{
+		new_hint->type = old_hint->type;
+		new_hint->next_hint = old_hint->next_hint;
+
+		switch (new_hint->type)
+		{
+		case _hint_type_intersection:
+			new_hint->intersection = old_hint->intersection.data;
+			break;
+		case _hint_type_jump:
+			new_hint->jump.point_index0 = 0;
+			new_hint->jump.flags = 0;
+			new_hint->jump.point_index1 = 1;
+			new_hint->jump.point_index2 = 2;
+			new_hint->jump.point_index3 = 3;
+			new_hint->jump.destination_sector_index = old_hint->jump.destination_sector_index;
+			new_hint->jump.reference_frame0 = NONE;
+			new_hint->jump.reference_frame1 = NONE;
+			break;
+		case _hint_type_climb:
+			new_hint->climb.sector_index = old_hint->climb.sector_index;
+			new_hint->climb.point_index = 0;
+			new_hint->climb.normal_index = 1;
+			new_hint->climb.mode = old_hint->climb.mode;
+			new_hint->climb.unknown8 = 0;
+			break;
+		}
+	}
+	else
+	{
+		match_assert(THIS_FILE, 562, 0);
+		return false;
+	}
+
+	return true;
+}
+
+static bool translate_pathfinding_hint_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	pathfinding_hint_data *old_hint = (pathfinding_hint_data *)old_elements;
+	pathfinding_hint_data *new_hint = (pathfinding_hint_data *)new_elements;
+
+	if (version == 1 && old_element_size == sizeof(pathfinding_hint_data))
+	{
+		*new_hint = *old_hint;
+
+		switch (new_hint->type)
+		{
+		case _hint_type_jump:
+			new_hint->jump.reference_frame0 = NONE;
+			new_hint->jump.reference_frame1 = NONE;
+			new_hint->jump.flags = 0;
+			break;
+		case _hint_type_climb:
+			new_hint->climb.unknown8 = 0;
+			break;
+		}
+	}
+	else
+	{
+		match_assert(THIS_FILE, 617, 0);
+		return false;
+	}
+
+	return true;
+}
+
+static bool translate_pathfinding_hint_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	pathfinding_hint_data *old_hint = (pathfinding_hint_data *)old_elements;
+	pathfinding_hint_data *new_hint = (pathfinding_hint_data *)new_elements;
+
+	if (version == 2 && old_element_size == sizeof(pathfinding_hint_data))
+	{
+		*new_hint = *old_hint;
+
+		switch (new_hint->type)
+		{
+		case _hint_type_jump:
+			new_hint->jump.flags = 0;
+			break;
+		case _hint_type_climb:
+			new_hint->climb.unknown8 = 0;
+			break;
+		}
+	}
+	else
+	{
+		match_assert(THIS_FILE, 655, 0);
+		return false;
+	}
+
+	return true;
+}
+
+static void describe_climb_hint(user_hint_data *user_hints, short hint_index, char *string, long size)
+{
+	user_hint_climb *hint = TAG_BLOCK_GET_ELEMENT(&user_hints->climb_hints, hint_index, user_hint_climb);
+
+	if (hint->geometry_index >= 0 && hint->geometry_index < user_hints->line_segment_geometry.count)
+	{
+		user_hint_line_segment *geometry = TAG_BLOCK_GET_ELEMENT(&user_hints->line_segment_geometry, hint->geometry_index, user_hint_line_segment);
+
+		csnzprintf(string, size, "climb-hint #%d (%f %f %f, frame #%d)", hint_index, geometry->point0.point.x, geometry->point0.point.y, geometry->point0.point.z, geometry->point0.reference_frame);
+	}
+	else
+	{
+		csnzprintf(string, size, "climb-hint #%d (invalid geometry)", hint_index);
+	}
+}
+
+static void describe_jump_hint(user_hint_data *user_hints, short hint_index, char *string, long size)
+{
+	user_hint_jump *hint = TAG_BLOCK_GET_ELEMENT(&user_hints->jump_hints, hint_index, user_hint_jump);
+
+	if (hint->geometry_index >= 0 && hint->geometry_index < user_hints->parallelogram_geometry.count)
+	{
+		user_hint_parallelogram *geometry = TAG_BLOCK_GET_ELEMENT(&user_hints->parallelogram_geometry, hint->geometry_index, user_hint_parallelogram);
+
+		csnzprintf(string, size, "jump-hint #%d (%f %f %f, frame #%d)", hint_index, geometry->point0.point.x, geometry->point0.point.y, geometry->point0.point.z, geometry->point0.reference_frame);
+	}
+	else
+	{
+		csnzprintf(string, size, "jump-hint #%d (invalid geometry)", hint_index);
+	}
+}
+
+static void describe_well_hint(user_hint_data *user_hints, short hint_index, char *string, long size)
+{
+	user_hint_well *well = TAG_BLOCK_GET_ELEMENT(&user_hints->well_hints, hint_index, user_hint_well);
+
+	if (well->points.count > 0)
+	{
+		user_hint_well_point *point = TAG_BLOCK_GET_ELEMENT(&well->points, 0, user_hint_well_point);
+
+		csnzprintf(string, size, "well-hint #%d (%f %f %f, frame #%d)", hint_index, point->position.point.x, point->position.point.y, point->position.point.z, point->position.reference_frame);
+	}
+	else
+	{
+		csnzprintf(string, size, "well-hint #%d (no points)", hint_index);
+	}
+}
+
+static void describe_object_hint(long object_index, char *string, long size)
+{
+	real_point3d origin;
+
+	object_get_origin(object_index, &origin);
+	csnzprintf(string, size, "object '%s' (%f %f %f)", object_describe(object_index), origin.x, origin.y, origin.z);
+}
+
+/* whether an actor climbs or jumps to this point */
+void user_hint_well_classify_point(user_hint_well *well, short point_index)
+{
+	user_hint_well_point *point = TAG_BLOCK_GET_ELEMENT(&well->points, point_index, user_hint_well_point);
+	user_hint_well_point *previous_point = NULL;
+	real_vector3d normal;
+	real_vector3d previous_normal;
+	real_vector3d vector;
+
+	vector3d_from_euler_angles2d(&vector, &point->normal);
+	if (!ai_reference_frame_transform_vector(point->position.reference_frame, &vector, &normal))
+	{
+		normal = vector;
+	}
+
+	if (point_index > 0)
+	{
+		previous_point = TAG_BLOCK_GET_ELEMENT(&well->points, point_index - 1, user_hint_well_point);
+		vector3d_from_euler_angles2d(&vector, &previous_point->normal);
+		if (!ai_reference_frame_transform_vector(previous_point->position.reference_frame, &vector, &previous_normal))
+		{
+			previous_normal = vector;
+		}
+	}
+
+	point->type = NONE;
+
+	if (previous_point && point->position.reference_frame == previous_point->position.reference_frame)
+	{
+		if (dot_product3d(&normal, &previous_normal) > 0.98f || point_index == well->points.count - 1)
+		{
+			real_point3d position;
+			real_point3d previous_position;
+
+			ai_point_get_position(&point->position, &position);
+			ai_point_get_position(&previous_point->position, &previous_position);
+			vector_from_points3d(&previous_position, &position, &vector);
+			if (normalize3d(&vector) > 0.0f && fabs(dot_product3d(&vector, global_up3d)) > 0.95)
+			{
+				point->type = _user_hint_well_point_climb;
+			}
+		}
+	}
+
+	if (point->type == NONE)
+	{
+		point->type = _user_hint_well_point_jump;
+	}
+}
+
+#endif
 
 bool ai_hint_test_jump(real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3, short jump_height)
 {
@@ -1068,6 +1756,29 @@ static void render_mount_hints(long object_index, dword flags, bool active_only)
 
 void ai_render_object_properties(void)
 {
+#ifdef TAG_BUILD
+	s_object_iterator iterator;
+	object_datum *object;
+
+	object_iterator_begin(&iterator, _object_mask_biped | _object_mask_vehicle | _object_mask_crate, 0);
+	while ((object = object_iterator_next(&iterator)) != NULL)
+	{
+		object_definition *definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+
+		if (definition->object.ai_properties.count > 0)
+		{
+			object_ai_properties *properties = TAG_BLOCK_GET_ELEMENT(&definition->object.ai_properties, 0, object_ai_properties);
+			char string[200];
+
+			ai_debug_drawstack_setup(&object->object.bounding_sphere_center);
+			render_debug_string_at_point(
+				ai_debug_drawstack(),
+				csnzprintf(string, sizeof(string), "leap size: %s", character_movement_jump_height_enum_strings[properties->leap_jump_speed]),
+				global_real_argb_blue);
+			render_debug_string_at_point(ai_debug_drawstack(), object_ai_size_enum_strings[properties->ai_size], global_real_argb_blue);
+		}
+	}
+#endif
 }
 
 void debug_hints_movement(long actor_index)
@@ -1108,3 +1819,992 @@ void debug_hints_movement(long actor_index)
 		}
 	}
 }
+
+#ifdef TAG_BUILD
+
+/* the wall that is climbed: its normal, without the vertical part */
+static bool climb_hint_find_wall_normal(real_vector3d const *direction, real_vector3d const *surface_normal, real_vector3d *normal, real_point3d const *start, real_vector3d const *vector, real distance)
+{
+	bool result = false;
+	real_point3d point;
+	collision_result collision;
+
+	point_from_line3d(start, surface_normal, 0.05f, &point);
+	point_from_line3d(&point, direction, distance, &point);
+
+	if (collision_test_vector(CLIMB_HINT_COLLISION_FLAGS, &point, vector, NONE, NONE, &collision))
+	{
+		*normal = collision.plane.n;
+		normal->k = 0.0f;
+		if (normalize3d(normal) > 0.0f)
+		{
+			result = true;
+		}
+	}
+
+	return result;
+}
+
+static short jump_hint_get_height_flags(real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3)
+{
+	long flags = 0;
+	bool success = false;
+
+	for (short height_index = 0; height_index < k_jump_height_count; height_index++)
+	{
+		/* who can jump that far can do it with the greater heights, too */
+		if (!success)
+		{
+			success = ai_hint_test_jump(point0, point1, point2, point3, height_index);
+		}
+		if (success)
+		{
+			flags |= FLAG(height_index);
+		}
+	}
+
+	return (short)flags;
+}
+
+/* follows the wall from the lower to the upper end of the line, and leaves a hint in every sector on the way */
+static bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_line_segment *line_segment, char const *name, real_vector3d const *normal0, real_vector3d const *normal1, bool report_errors)
+{
+	bool result = true;
+	long bottom_vertex_index = NONE;
+	long bottom_normal_index = NONE;
+	long bottom_sector_index = NONE;
+	long top_vertex_index = NONE;
+	long top_normal_index = NONE;
+	long top_sector_index = NONE;
+	real_vector3d vector;
+	real_vector3d horizontal;
+	real_vector3d vertical;
+	real_vector3d normal_vector;
+	real_point3d point;
+	real_point3d position;
+	real_point3d wall_point;
+	real horizontal_distance;
+	real vertical_distance;
+	real remaining_distance;
+	long sector_index;
+	long wall_sector_index;
+	long normal_index;
+	sector *start_sector;
+	sector *wall_sector;
+	collision_result collision;
+
+	if (line_segment->point0.reference_frame != line_segment->point1.reference_frame)
+	{
+		if (report_errors)
+		{
+			error(_error_category_design, _error_silent, "AI WARNING: %s Climb hints may not cross reference frames", name);
+		}
+		return false;
+	}
+
+	if (!ai_reference_frame_verify(line_segment->point0.reference_frame) || !ai_reference_frame_verify(line_segment->point1.reference_frame))
+	{
+		if (report_errors)
+		{
+			error(_error_category_design, _error_silent, "AI WARNING: %s Climb hint attached to object that is currently disconnected from the bsp!", name);
+		}
+		return false;
+	}
+
+	vector_from_points3d(&line_segment->point0.point, &line_segment->point1.point, &vector);
+	horizontal = vector;
+	horizontal.k = 0.0f;
+	vertical = vector;
+	vertical.i = 0.0f;
+	vertical.j = 0.0f;
+	horizontal_distance = normalize3d(&horizontal);
+	vertical_distance = normalize3d(&vertical);
+	if (normalize3d(&vector) <= 0.0f || vertical_distance <= 0.0f)
+	{
+		return result;
+	}
+
+	point = line_segment->point0.point;
+	ai_point_get_position(&line_segment->point0, &position);
+	sector_index = sector_index_from_point(pf_data, &position, normal0, NULL, collision);
+	if (LINK_NULL(sector_index))
+	{
+		if (report_errors)
+		{
+			error(_error_category_design, _error_silent, "AI WARNING: %s Climb hint has invalid start", name);
+		}
+		return false;
+	}
+
+	start_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
+	if (start_sector->flags & _sector_wall_mask)
+	{
+		scale_vector3d(normal0, -1.0f, &horizontal);
+	}
+
+	if (!climb_hint_find_wall_normal(&vertical, normal0, &normal_vector, &point, &horizontal, vertical_distance * 0.25f))
+	{
+		return result;
+	}
+
+	remaining_distance = vertical_distance;
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1649, (real_vector3d *)&normal_vector, global_up3d);
+
+	if (TEST_BIT(start_sector->flags, _sector_floor))
+	{
+		path_collision_result floor_result;
+		sector_link *link;
+		long hint_index;
+		long vertex_index;
+		pathfinding_hint_data *hint;
+
+		/* from the floor to the wall */
+		if (horizontal_distance <= 0.0f
+			|| !pathfinding_test_ray2d(pf_data, &point, sector_index, NONE, &horizontal, horizontal_distance, &floor_result)
+			|| !floor_result.collision
+			|| floor_result.link_index == UNSIGNED_SHORT_MAX)
+		{
+			return result;
+		}
+
+		point = floor_result.point;
+		sector_index = floor_result.sector_index;
+		start_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
+		link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, floor_result.link_index, sector_link);
+		wall_sector_index = link->sectors[0] == sector_index ? link->sectors[1] : link->sectors[0];
+		if (LINK_NULL(wall_sector_index))
+		{
+			return result;
+		}
+
+		wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
+		if (!(wall_sector->flags & _sector_wall_mask))
+		{
+			long other_sector_index = link_constructor_get(floor_result.link_index)->unknown_sector_index;
+
+			if (other_sector_index != NONE)
+			{
+				wall_sector_index = other_sector_index;
+				wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
+			}
+		}
+
+		wall_point = point;
+		if (!(wall_sector->flags & _sector_wall_mask))
+		{
+			return result;
+		}
+
+		hint_index = create_hint(pf_data);
+		if (hint_index == NONE)
+		{
+			return result;
+		}
+
+		hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+		vertex_index = create_vertex(pf_data);
+		normal_index = create_vertex(pf_data);
+		if (vertex_index != NONE)
+		{
+			real_point3d *vertex;
+			real_vector3d *normal;
+
+			if (normal_index == NONE)
+			{
+				return result;
+			}
+
+			vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index, sector_vertex)->point;
+			normal = (real_vector3d *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, normal_index, sector_vertex)->point;
+			hint->type = _hint_type_climb;
+			hint->climb.sector_index = (word)wall_sector_index;
+			hint->climb.mode = _climb_hint_mode_in;
+			*vertex = point;
+			hint->climb.point_index = (word)vertex_index;
+			hint->climb.normal_index = (word)normal_index;
+			hint->next_hint = start_sector->hint_index;
+			start_sector->hint_index = (short)hint_index;
+			*normal = normal_vector;
+
+			bottom_vertex_index = vertex_index;
+			bottom_sector_index = sector_index;
+			bottom_normal_index = normal_index;
+		}
+	}
+	else
+	{
+		if (!(start_sector->flags & _sector_wall_mask))
+		{
+			return result;
+		}
+
+		normal_index = create_vertex(pf_data);
+		if (normal_index != NONE)
+		{
+			*(real_vector3d *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, normal_index, sector_vertex)->point = normal_vector;
+		}
+		wall_sector_index = sector_index;
+		wall_sector = start_sector;
+		wall_point = point;
+	}
+
+	if (normal_index != NONE)
+	{
+		short wall_flags = wall_sector->flags & _sector_wall_mask;
+		bool done = false;
+
+		while (!done)
+		{
+			path_collision_result wall_result;
+			long next_sector_index;
+			sector *next_sector;
+			long hint_index;
+			long vertex_index;
+			pathfinding_hint_data *hint;
+
+			if (!pathfinding_test_sector2d(pf_data, &wall_point, wall_sector_index, &vertical, remaining_distance + 0.05f, &wall_result, &next_sector_index))
+			{
+				return false;
+			}
+
+			if (wall_result.collision)
+			{
+				wall_sector_index = next_sector_index;
+			}
+			else
+			{
+				next_sector_index = wall_sector_index;
+			}
+			if (LINK_NULL(wall_sector_index))
+			{
+				return false;
+			}
+
+			next_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
+			if (!TEST_BIT(next_sector->flags, _sector_floor) && (next_sector->flags & _sector_wall_mask) != wall_flags)
+			{
+				return false;
+			}
+
+			hint_index = create_hint(pf_data);
+			if (hint_index == NONE)
+			{
+				return false;
+			}
+			hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+			vertex_index = create_vertex(pf_data);
+			if (vertex_index == NONE)
+			{
+				return false;
+			}
+
+			TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index, sector_vertex)->point = wall_result.point;
+			hint->type = _hint_type_climb;
+			hint->climb.sector_index = (word)next_sector_index;
+			hint->climb.point_index = (word)vertex_index;
+			hint->climb.normal_index = (word)normal_index;
+			hint->next_hint = wall_sector->hint_index;
+			wall_sector->hint_index = (short)hint_index;
+
+			if (!wall_result.collision)
+			{
+				hint->climb.mode = _climb_hint_mode_perch;
+				done = true;
+			}
+			else if (TEST_BIT(next_sector->flags, _sector_floor))
+			{
+				hint->climb.mode = _climb_hint_mode_out;
+				top_vertex_index = vertex_index;
+				top_sector_index = next_sector_index;
+				top_normal_index = normal_index;
+				done = true;
+			}
+			else
+			{
+				hint->climb.mode = _climb_hint_mode_default;
+				wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
+				wall_point = wall_result.point;
+				remaining_distance -= wall_result.t;
+			}
+		}
+	}
+
+	/* a climb from floor to floor that is not too high can be hoisted, too */
+	if (bottom_vertex_index != NONE && top_vertex_index != NONE
+		&& !LINK_NULL(bottom_sector_index) && !LINK_NULL(top_sector_index)
+		&& bottom_normal_index != NONE && top_normal_index != NONE)
+	{
+		short hoist_flags = 0;
+		real_point3d *bottom = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, bottom_vertex_index, sector_vertex)->point;
+		real_point3d *top = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, top_vertex_index, sector_vertex)->point;
+		real height = top->z - bottom->z;
+
+		for (short height_index = 0; height_index < k_climb_hint_hoist_count; height_index++)
+		{
+			real min;
+			real max;
+
+			if (ai_hint_get_hoist_height(height_index, &min, &max) && height >= min && height <= max)
+			{
+				hoist_flags |= FLAG(height_index);
+			}
+		}
+
+		if (hoist_flags > 0)
+		{
+			long hint_index = create_hint(pf_data);
+
+			if (hint_index != NONE)
+			{
+				pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+				sector *bottom_sector;
+
+				hint->type = _hint_type_hoist;
+				hint->hoist.sector_index = (word)top_sector_index;
+				hint->hoist.point_index0 = (word)bottom_vertex_index;
+				hint->hoist.point_index1 = (word)top_vertex_index;
+				hint->hoist.normal_index = (word)top_normal_index;
+				hint->hoist.flags = hoist_flags;
+				bottom_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, bottom_sector_index, sector);
+				hint->next_hint = bottom_sector->hint_index;
+				bottom_sector->hint_index = (short)hint_index;
+			}
+		}
+	}
+
+	return result;
+}
+
+static void jump_hint_set_flags(pathfinding_hint_data *hint, real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3, unsigned long const *jump_height_flags, bool magic_lift)
+{
+	hint->jump.control_flags = 0;
+
+	if (magic_lift)
+	{
+		hint->jump.flags = FLAG(k_jump_height_count) - 1;
+		hint->jump.control_flags = FLAG(_jump_control_magic_lift_bit);
+	}
+	else if (jump_height_flags)
+	{
+		hint->jump.flags = (char)*jump_height_flags;
+	}
+	else
+	{
+		real_point3d position0;
+		real_point3d position1;
+		real_point3d position2;
+		real_point3d position3;
+
+		if (ai_reference_frame_transform_point(hint->jump.reference_frame0, point0, &position0)
+			&& ai_reference_frame_transform_point(hint->jump.reference_frame0, point1, &position1)
+			&& ai_reference_frame_transform_point(hint->jump.reference_frame1, point2, &position2)
+			&& ai_reference_frame_transform_point(hint->jump.reference_frame1, point3, &position3))
+		{
+			hint->jump.flags = (char)jump_hint_get_height_flags(&position0, &position1, &position2, &position3);
+		}
+		else
+		{
+			hint->jump.flags = 0;
+		}
+	}
+}
+
+/* cuts the two rails of a jump at the borders of the sectors, and leaves a hint for each pair of sectors */
+static bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_parallelogram *parallelogram, char const *name, real_vector3d const *normal0, real_vector3d const *normal1, unsigned long const *jump_height_flags, bool magic_lift, bool report_errors)
+{
+	bool result = true;
+	real_point3d position0;
+	real_point3d position1;
+	real_point3d position2;
+	real_point3d position3;
+	ai_point3d start0;
+	ai_point3d start1;
+	ai_point3d end;
+	real_vector3d rail0;
+	real_vector3d rail1;
+	real length0;
+	real length1;
+	short reference_frame0;
+	short reference_frame1;
+	long sector_index0;
+	long sector_index1;
+	collision_result collision;
+
+	if (!ai_reference_frame_verify(parallelogram->point0.reference_frame)
+		|| !ai_reference_frame_verify(parallelogram->point1.reference_frame)
+		|| !ai_reference_frame_verify(parallelogram->point2.reference_frame)
+		|| !ai_reference_frame_verify(parallelogram->point3.reference_frame))
+	{
+		error(_error_silent, "AI WARNING: Tried to generate hints that were attahed to an object located outside the map.");
+		return false;
+	}
+
+	ai_point_get_position(&parallelogram->point0, &position0);
+	ai_point_get_position(&parallelogram->point1, &position1);
+	ai_point_get_position(&parallelogram->point2, &position2);
+	ai_point_get_position(&parallelogram->point3, &position3);
+
+	sector_index0 = sector_index_from_point(pf_data, &position0, normal0, &start0, collision);
+	sector_index_from_point(pf_data, &position1, normal0, &end, collision);
+	if (end.reference_frame != start0.reference_frame)
+	{
+		if (report_errors)
+		{
+			error(_error_category_design, _error_silent, "AI WARNING: First rail of jump hint %s must all be on the same reference frame", name);
+		}
+		return false;
+	}
+	reference_frame0 = start0.reference_frame;
+	vector_from_points3d(&start0.point, &end.point, &rail0);
+	length0 = normalize3d(&rail0);
+
+	sector_index1 = sector_index_from_point(pf_data, &position2, normal1, &start1, collision);
+	sector_index_from_point(pf_data, &position3, normal1, &end, collision);
+	if (end.reference_frame != start1.reference_frame)
+	{
+		if (report_errors)
+		{
+			error(_error_category_design, _error_silent, "AI WARNING: Second rail of jump hint %s must all be on the same reference frame", name);
+		}
+		return false;
+	}
+	reference_frame1 = start1.reference_frame;
+	vector_from_points3d(&start1.point, &end.point, &rail1);
+	length1 = normalize3d(&rail1);
+
+	if (sector_index0 == NONE || sector_index1 == NONE)
+	{
+		return result;
+	}
+
+	if (length0 <= 0.01f && length1 <= 0.01f)
+	{
+		/* from a point to a point */
+		long hint_index = create_hint(pf_data);
+
+		if (hint_index != NONE)
+		{
+			pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+			sector *sector0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index0, sector);
+			sector *sector1 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index1, sector);
+			long vertex_index0 = create_vertex(pf_data);
+			long vertex_index1 = create_vertex(pf_data);
+
+			if (vertex_index0 != NONE && vertex_index1 != NONE)
+			{
+				real_point3d *vertex0 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index0, sector_vertex)->point;
+				real_point3d *vertex1 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index1, sector_vertex)->point;
+
+				hint->type = TEST_BIT(sector1->flags, _sector_floor) ? _hint_type_jump : _hint_type_wall_jump;
+				*vertex0 = start0.point;
+				*vertex1 = start1.point;
+				hint->jump.destination_sector_index = (word)sector_index1;
+				hint->jump.point_index0 = (word)vertex_index0;
+				hint->jump.point_index1 = (word)vertex_index0;
+				hint->jump.point_index2 = (word)vertex_index1;
+				hint->jump.point_index3 = (word)vertex_index1;
+				hint->jump.reference_frame0 = reference_frame0;
+				hint->jump.reference_frame1 = reference_frame1;
+				jump_hint_set_flags(hint, vertex0, vertex0, vertex1, vertex1, jump_height_flags, magic_lift);
+				hint->next_hint = sector0->hint_index;
+				sector0->hint_index = (short)hint_index;
+			}
+		}
+	}
+	else
+	{
+		real remaining0 = length0;
+
+		while (remaining0 > 0.001f)
+		{
+			path_collision_result result0;
+			long next_sector_index0;
+			real remaining1;
+
+			if (sector_index0 == NONE)
+			{
+				return false;
+			}
+
+			if (!pathfinding_test_sector2d(pf_data, &start0.point, sector_index0, &rail0, remaining0, &result0, &next_sector_index0) || result0.t <= 0.0f)
+			{
+				if (ai_debug.naimad_spew && result0.t <= 0.0f)
+				{
+					error(_error_silent, "AI WARNING: collision_result invalid (t < 0) for jump attach sector");
+				}
+				return result;
+			}
+
+			remaining1 = result0.t / length0 * length1;
+			while (remaining1 > 0.001f)
+			{
+				path_collision_result result1;
+				long next_sector_index1;
+				sector *sector0;
+				sector *sector1;
+
+				if (sector_index1 == NONE)
+				{
+					remaining0 = 0.0f;
+					result = false;
+					break;
+				}
+
+				if (!pathfinding_test_sector2d(pf_data, &start1.point, sector_index1, &rail1, remaining1, &result1, &next_sector_index1) || result1.t <= 0.0f)
+				{
+					if (ai_debug.naimad_spew && result1.t <= 0.0f)
+					{
+						error(_error_silent, "AI WARNING: collision_result invalid (t < 0) for jump attach sector");
+					}
+					return result;
+				}
+
+				sector0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index0, sector);
+				sector1 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index1, sector);
+				if (TEST_BIT(sector0->flags, _sector_walkable) && TEST_BIT(sector1->flags, _sector_walkable))
+				{
+					long hint_index = create_hint(pf_data);
+					pathfinding_hint_data *hint;
+					long vertex_index0;
+					long vertex_index1;
+					long vertex_index2;
+					long vertex_index3;
+					real_point3d *vertex0;
+					real_point3d *vertex1;
+					real_point3d *vertex2;
+					real_point3d *vertex3;
+
+					if (hint_index == NONE)
+					{
+						return result;
+					}
+
+					hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+					vertex_index0 = create_vertex(pf_data);
+					vertex_index1 = create_vertex(pf_data);
+					vertex_index2 = create_vertex(pf_data);
+					vertex_index3 = create_vertex(pf_data);
+					if (vertex_index0 == NONE || vertex_index1 == NONE || vertex_index2 == NONE || vertex_index3 == NONE)
+					{
+						return result;
+					}
+
+					vertex0 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index0, sector_vertex)->point;
+					vertex1 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index1, sector_vertex)->point;
+					vertex2 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index2, sector_vertex)->point;
+					vertex3 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index3, sector_vertex)->point;
+
+					hint->type = TEST_BIT(sector1->flags, _sector_floor) ? _hint_type_jump : _hint_type_wall_jump;
+					*vertex0 = start0.point;
+					point_from_line3d(&start0.point, &rail0, result1.t / length1 * length0, &start0.point);
+					*vertex1 = start0.point;
+					*vertex2 = start1.point;
+					*vertex3 = result1.point;
+					hint->jump.point_index0 = (word)vertex_index0;
+					hint->jump.point_index1 = (word)vertex_index1;
+					hint->jump.point_index2 = (word)vertex_index2;
+					hint->jump.point_index3 = (word)vertex_index3;
+					hint->jump.destination_sector_index = (word)sector_index1;
+					hint->jump.reference_frame0 = reference_frame0;
+					hint->jump.reference_frame1 = reference_frame1;
+					jump_hint_set_flags(hint, vertex0, vertex1, vertex2, vertex3, jump_height_flags, magic_lift);
+					hint->next_hint = sector0->hint_index;
+					sector0->hint_index = (short)hint_index;
+				}
+				else
+				{
+					point_from_line3d(&start0.point, &rail0, result1.t / length1 * length0, &start0.point);
+				}
+
+				if (next_sector_index1 != NONE
+					&& !TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, next_sector_index1, sector)->flags, _sector_walkable))
+				{
+					return result;
+				}
+
+				if (result1.collision)
+				{
+					sector_index1 = next_sector_index1;
+				}
+				remaining1 -= result1.t;
+				start1.point = result1.point;
+			}
+
+			if (next_sector_index0 != NONE
+				&& !TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, next_sector_index0, sector)->flags, _sector_walkable))
+			{
+				return result;
+			}
+
+			remaining0 -= result0.t;
+			sector_index0 = next_sector_index0;
+			start0.point = result0.point;
+		}
+	}
+
+	return result;
+}
+
+static void mark_aligned_firing_point_sectors(pathfinding_data *pf_data, collision_bsp *bsp)
+{
+	scenario *scenario = global_scenario_get();
+
+	for (short zone_index = 0; zone_index < scenario->ai_zones.count; zone_index++)
+	{
+		zone_definition *zone = TAG_BLOCK_GET_ELEMENT(&scenario->ai_zones, zone_index, zone_definition);
+
+		if (zone->runtime_structure_bsp_reference_index == global_structure_bsp_index)
+		{
+			for (short point_index = 0; point_index < zone->firing_points.count; point_index++)
+			{
+				firing_position_definition *firing_point = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, point_index, firing_position_definition);
+
+				if (ai_reference_frame_verify(firing_point->position.reference_frame))
+				{
+					real_point3d position;
+					real_vector3d local_normal;
+					real_vector3d normal;
+					collision_result collision;
+					long sector_index;
+
+					ai_point_get_position(&firing_point->position, &position);
+					vector3d_from_euler_angles2d(&local_normal, &firing_point->normal);
+					if (!ai_reference_frame_transform_vector(firing_point->position.reference_frame, &local_normal, &normal))
+					{
+						normal = local_normal;
+					}
+
+					sector_index = sector_index_from_point(pf_data, &position, &normal, NULL, collision);
+					if (sector_index != NONE && sector_is_aligned_wall(pf_data, &firing_point->position, sector_index))
+					{
+						sector_constructor_get(sector_index)->unknown23 = true;
+					}
+				}
+			}
+		}
+	}
+}
+
+static void create_user_climb_hint(pathfinding_data *pf_data, user_hint_data *user_hints, collision_bsp *bsp, short hint_index)
+{
+	char name[1024];
+	user_hint_climb *climb;
+
+	describe_climb_hint(user_hints, hint_index, name, sizeof(name));
+	climb = TAG_BLOCK_GET_ELEMENT(&user_hints->climb_hints, hint_index, user_hint_climb);
+
+	if (climb->geometry_index != NONE)
+	{
+		match_assert(THIS_FILE, 1504, (climb->geometry_index >= 0) && (climb->geometry_index < user_hints->line_segment_geometry.count));
+
+		user_hint_line_segment *line_segment = TAG_BLOCK_GET_ELEMENT(&user_hints->line_segment_geometry, climb->geometry_index, user_hint_line_segment);
+
+		if (!create_climb_hints(pf_data, bsp, line_segment, name, global_up3d, global_up3d, true))
+		{
+			error(_error_category_design, _error_silent, "AI WARNING: Unable to create climb hint for climb %i", hint_index);
+		}
+	}
+}
+
+static void create_user_jump_hint(pathfinding_data *pf_data, user_hint_data *user_hints, collision_bsp *bsp, short hint_index)
+{
+	char name[1024];
+	unsigned long jump_height_flags = 0;
+	bool force_jump_height = false;
+	user_hint_jump *jump;
+	long parallelogram_index;
+
+	describe_jump_hint(user_hints, hint_index, name, sizeof(name));
+	jump = TAG_BLOCK_GET_ELEMENT(&user_hints->jump_hints, hint_index, user_hint_jump);
+	parallelogram_index = jump->geometry_index;
+
+	if (parallelogram_index != NONE)
+	{
+		user_hint_parallelogram *parallelogram = TAG_BLOCK_GET_ELEMENT(&user_hints->parallelogram_geometry, parallelogram_index, user_hint_parallelogram);
+
+		match_assert(THIS_FILE, 845, (parallelogram_index >= 0) && (parallelogram_index < user_hints->parallelogram_geometry.count));
+
+		if (jump->force_jump_height > 0)
+		{
+			/* this height and all above it */
+			jump_height_flags = (FLAG(8 - jump->force_jump_height) - 1) << (jump->force_jump_height - 1);
+			force_jump_height = true;
+		}
+
+		if (create_jump_hints(pf_data, bsp, parallelogram, name, global_up3d, global_up3d, force_jump_height ? &jump_height_flags : NULL, TEST_BIT(jump->control_flags, _jump_control_magic_lift_bit), true))
+		{
+			if (TEST_BIT(jump->flags, _user_hint_bidirectional_bit))
+			{
+				user_hint_parallelogram reversed;
+
+				reversed.flags = parallelogram->flags;
+				reversed.point0 = parallelogram->point2;
+				reversed.point1 = parallelogram->point3;
+				reversed.point2 = parallelogram->point0;
+				reversed.point3 = parallelogram->point1;
+
+				if (!create_jump_hints(pf_data, bsp, &reversed, name, global_up3d, global_up3d, force_jump_height ? &jump_height_flags : NULL, TEST_BIT(jump->control_flags, _jump_control_magic_lift_bit), true))
+				{
+					error(_error_category_design, _error_silent, "AI WARNING: Unable to create reverse jump hint for %s", name);
+				}
+			}
+		}
+		else
+		{
+			error(_error_category_design, _error_silent, "AI WARNING: Unable to create jump hints for %s", name);
+		}
+	}
+	else
+	{
+		error(_error_category_design, _error_silent, "AI WARNING: Unable to find parallelogram hint geometry for %s", name);
+	}
+}
+
+static void create_object_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, long object_index)
+{
+	short maximum_marker_index = 10;
+	char name[1024];
+
+	describe_object_hint(object_index, name, sizeof(name));
+
+	/* the markers may have gaps, but not of more than 10 */
+	for (short marker_index = 1; marker_index <= maximum_marker_index; marker_index++)
+	{
+		char marker_name[50];
+		object_marker marker;
+
+		if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_climb_%.2da", marker_index)), &marker, 1) > 0)
+		{
+			maximum_marker_index = marker_index + 10;
+
+			if (dot_product3d(&marker.matrix.forward, global_up3d) >= 0.9f)
+			{
+				user_hint_line_segment line_segment;
+
+				line_segment.point0.point = marker.matrix.position;
+				line_segment.point0.reference_frame = NONE;
+
+				if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_climb_%.2db", marker_index)), &marker, 1) > 0
+					&& dot_product3d(&marker.matrix.forward, global_up3d) >= 0.9f)
+				{
+					line_segment.point1.point = marker.matrix.position;
+					line_segment.point1.reference_frame = NONE;
+					create_climb_hints(pf_data, bsp, &line_segment, name, global_up3d, global_up3d, false);
+				}
+			}
+		}
+	}
+}
+
+static void create_object_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, long object_index)
+{
+	short maximum_marker_index = 10;
+	char name[1024];
+
+	describe_object_hint(object_index, name, sizeof(name));
+
+	for (short marker_index = 1; marker_index <= maximum_marker_index; marker_index++)
+	{
+		char marker_name[50];
+		object_marker marker;
+
+		if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_jump_%.2da", marker_index)), &marker, 1) > 0)
+		{
+			maximum_marker_index = marker_index + 10;
+
+			if (dot_product3d(&marker.matrix.forward, global_up3d) >= 0.9f)
+			{
+				user_hint_parallelogram parallelogram;
+
+				parallelogram.point0.point = marker.matrix.position;
+				parallelogram.point0.reference_frame = NONE;
+				point_from_line3d(&marker.matrix.position, &marker.matrix.up, marker.radius, &parallelogram.point1.point);
+				parallelogram.point1.reference_frame = NONE;
+
+				if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_jump_%.2db", marker_index)), &marker, 1) > 0
+					&& dot_product3d(&marker.matrix.forward, global_up3d) >= 0.9f)
+				{
+					parallelogram.point2.point = marker.matrix.position;
+					parallelogram.point2.reference_frame = NONE;
+					point_from_line3d(&marker.matrix.position, &marker.matrix.up, marker.radius, &parallelogram.point3.point);
+					parallelogram.point3.reference_frame = NONE;
+
+					if (create_jump_hints(pf_data, bsp, &parallelogram, name, global_up3d, global_up3d, NULL, false, false))
+					{
+						user_hint_parallelogram reversed;
+
+						reversed.point0 = parallelogram.point2;
+						reversed.point1 = parallelogram.point3;
+						reversed.point2 = parallelogram.point0;
+						reversed.point3 = parallelogram.point1;
+						create_jump_hints(pf_data, bsp, &reversed, name, global_up3d, global_up3d, NULL, false, false);
+					}
+				}
+			}
+		}
+	}
+}
+
+static void create_user_well_hint(pathfinding_data *pf_data, user_hint_data *user_hints, collision_bsp *bsp, short hint_index)
+{
+	char name[1024];
+	user_hint_well *well;
+
+	describe_well_hint(user_hints, hint_index, name, sizeof(name));
+	well = TAG_BLOCK_GET_ELEMENT(&user_hints->well_hints, hint_index, user_hint_well);
+
+	for (short point_index = 0; point_index < well->points.count; point_index++)
+	{
+		user_hint_well_point *point = TAG_BLOCK_GET_ELEMENT(&well->points, point_index, user_hint_well_point);
+		collision_result collision;
+		real_point3d position;
+		real_vector3d local_normal;
+		real_vector3d normal;
+
+		ai_point_get_position(&point->position, &position);
+		vector3d_from_euler_angles2d(&local_normal, &point->normal);
+		if (!ai_reference_frame_transform_vector(point->position.reference_frame, &local_normal, &normal))
+		{
+			normal = local_normal;
+		}
+
+		point->sector_index = sector_index_from_point(pf_data, &position, &normal, &point->position, collision);
+		if (LINK_NULL(point->sector_index))
+		{
+			return;
+		}
+
+		user_hint_well_classify_point(well, point_index);
+
+		if (point_index == 0)
+		{
+			sector *point_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, point->sector_index, sector);
+
+			/* a well that begins on a wall */
+			if (point_sector->flags & _sector_wall_mask)
+			{
+				long pathfinding_hint_index = create_hint(pf_data);
+
+				if (pathfinding_hint_index != NONE)
+				{
+					pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, pathfinding_hint_index, pathfinding_hint_data);
+					short vertex_index = (short)create_vertex(pf_data);
+					long normal_index = create_vertex(pf_data);
+
+					if (normal_index != NONE)
+					{
+						real_point3d *vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index, sector_vertex)->point;
+						real_vector3d *normal_vertex = (real_vector3d *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, normal_index, sector_vertex)->point;
+
+						*vertex = point->position.point;
+						*normal_vertex = local_normal;
+						hint->type = _hint_type_climb;
+						hint->climb.mode = _climb_hint_mode_perch;
+						hint->climb.sector_index = (word)point->sector_index;
+						hint->climb.normal_index = (word)normal_index;
+						hint->climb.point_index = vertex_index;
+						hint->climb.unknown8 = 0;
+						hint->next_hint = point_sector->hint_index;
+						point_sector->hint_index = (short)pathfinding_hint_index;
+					}
+				}
+			}
+		}
+	}
+
+	for (short point_index = 1; point_index < well->points.count; point_index++)
+	{
+		user_hint_well_point *point0 = TAG_BLOCK_GET_ELEMENT(&well->points, point_index - 1, user_hint_well_point);
+		user_hint_well_point *point1 = TAG_BLOCK_GET_ELEMENT(&well->points, point_index, user_hint_well_point);
+		real_vector3d local_normal0;
+		real_vector3d local_normal1;
+		real_vector3d normal0;
+		real_vector3d normal1;
+
+		vector3d_from_euler_angles2d(&local_normal0, &point0->normal);
+		vector3d_from_euler_angles2d(&local_normal1, &point1->normal);
+		if (!ai_reference_frame_transform_vector(point0->position.reference_frame, &local_normal0, &normal0))
+		{
+			normal0 = local_normal0;
+		}
+		if (!ai_reference_frame_transform_vector(point1->position.reference_frame, &local_normal1, &normal1))
+		{
+			normal1 = local_normal1;
+		}
+
+		switch (point1->type)
+		{
+		case _user_hint_well_point_jump:
+		case _user_hint_well_point_hoist:
+			{
+				user_hint_parallelogram parallelogram;
+
+				parallelogram.point0 = point0->position;
+				parallelogram.point1 = point0->position;
+				parallelogram.point2 = point1->position;
+				parallelogram.point3 = point1->position;
+				if (!create_jump_hints(pf_data, bsp, &parallelogram, name, &normal0, &normal1, NULL, false, true))
+				{
+					return;
+				}
+			}
+			break;
+		case _user_hint_well_point_climb:
+			{
+				user_hint_line_segment line_segment;
+
+				line_segment.point0 = point0->position;
+				line_segment.point1 = point1->position;
+				create_climb_hints(pf_data, bsp, &line_segment, name, &normal0, &normal1, true);
+			}
+			break;
+		}
+	}
+}
+
+void ai_create_user_hints(void)
+{
+	pathfinding_data *pf_data = global_pathfinding_data_get();
+
+	if (pf_data && pf_data->user_hints.count > 0)
+	{
+		user_hint_data *user_hints = TAG_BLOCK_GET_ELEMENT(&pf_data->user_hints, 0, user_hint_data);
+		collision_bsp *bsp = global_collision_bsp_get();
+		long object_indices[2000];
+		scenario *scenario;
+		long object_count;
+
+		for (short i = 0; i < user_hints->jump_hints.count; i++)
+		{
+			create_user_jump_hint(pf_data, user_hints, bsp, i);
+		}
+		for (short i = 0; i < user_hints->climb_hints.count; i++)
+		{
+			create_user_climb_hint(pf_data, user_hints, bsp, i);
+		}
+		for (short i = 0; i < user_hints->well_hints.count; i++)
+		{
+			create_user_well_hint(pf_data, user_hints, bsp, i);
+		}
+
+		scenario = global_scenario_get();
+		object_count = find_runtime_environment_objects(scenario, object_indices, NUMBEROF(object_indices));
+		for (short i = 0; i < object_count; i++)
+		{
+			short object_type;
+			collision_model_bsp_iterator iterator;
+
+			if (object_indices[i] != NONE
+				&& test_environment_object(scenario, i, object_indices[i], global_structure_bsp_index, &object_type, &iterator)
+				&& object_type == 1)
+			{
+				create_object_jump_hints(pf_data, bsp, object_indices[i]);
+				create_object_climb_hints(pf_data, bsp, object_indices[i]);
+			}
+		}
+
+		mark_aligned_firing_point_sectors(pf_data, bsp);
+	}
+}
+
+#endif // TAG_BUILD

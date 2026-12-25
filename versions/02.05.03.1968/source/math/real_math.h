@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
 #include "math/real_math_types.h"
@@ -984,7 +985,11 @@ inline real vector_intersect_plane2d(real_point2d const *point, real_vector2d co
 	}
 	else
 	{
+#ifdef _XBOX
 		match_vwarn(REAL_MATH_H, 1502, false, "vector intersecting a parallel plane, no valid result");
+#else
+		error(_error_silent, "vector intersecting a parallel plane, no valid result");
+#endif
 		result = 0.0f;
 	}
 
@@ -1046,7 +1051,11 @@ inline real vector_intersect_plane3d(real_point3d const *point, real_vector3d co
 	}
 	else
 	{
+#ifdef _XBOX
 		match_vwarn(REAL_MATH_H, 1601, false, "vector intersecting a parallel plane, no valid result");
+#else
+		error(_error_silent, "vector intersecting a parallel plane, no valid result");
+#endif
 		result = 0.0f;
 	}
 

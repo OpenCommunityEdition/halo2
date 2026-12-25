@@ -27,15 +27,6 @@ enum
 	FONT_PIXELS_CACHE_SIZE = 4096
 };
 
-/* A font file: a header, the index of every character, and the characters. */
-enum
-{
-	FONT_FILE_PUBLIC_HEADER_OFFSET = 0x200,
-	FONT_FILE_CHARACTER_INDICES_OFFSET = 0x400,
-	FONT_FILE_CHARACTERS_OFFSET = 0x40400,
-	FONT_FILE_CHARACTER_SIZE = 16
-};
-
 enum
 {
 	MAXIMUM_ASCII_CHARACTER = 127,
@@ -111,6 +102,13 @@ struct font_header_global
 	long task_id;
 };
 
+struct font_character_global
+{
+	font_character public_character;
+	void *compressed_pixels;
+	font_hardware_hook hardware_hook;
+};
+
 struct font_load_task
 {
 	long font;
@@ -122,7 +120,7 @@ struct font_character_load_parameters
 {
 	long font;
 	long character;
-	font_character *font_character;
+	font_character_global *font_character;
 	long character_index;
 	long state;
 };
@@ -152,14 +150,14 @@ async_cache *font_character_cache;
 
 void font_character_allocate_pixels(void *reference, void *data)
 {
-	font_character *character = (font_character *)reference;
+	font_character_global *character = (font_character_global *)reference;
 
 	character->compressed_pixels = data;
 }
 
 void font_character_deallocate_pixels(void *reference)
 {
-	font_character *character = (font_character *)reference;
+	font_character_global *character = (font_character_global *)reference;
 
 	character->compressed_pixels = NULL;
 }
@@ -229,7 +227,7 @@ void font_initialize(void)
 	font_pixels_cache = lra_new("font_pixels_cache", FONT_PIXELS_CACHE_SIZE, font_character_allocate_pixels, font_character_deallocate_pixels, NULL);
 	match_assert(THIS_FILE, 184, font_pixels_cache);
 
-	font_character_cache = async_cache_initialize("font character cache", sizeof(font_character), MAXIMUM_CACHED_CHARACTERS, _async_category_none, _async_priority_generic_blocking, _async_priority_predicted_resources,
+	font_character_cache = async_cache_initialize("font character cache", sizeof(font_character_global), MAXIMUM_CACHED_CHARACTERS, _async_category_none, _async_priority_generic_blocking, _async_priority_predicted_resources,
 		font_character_request_proc, font_character_load_callback, font_character_unload_proc);
 	match_assert(THIS_FILE, 196, font_character_cache);
 }
@@ -345,17 +343,17 @@ static async_completion font_character_load_callback(async_task *in_task)
 	}
 	else if (parameters->state == _character_load_state_character)
 	{
-		unsigned long new_position = SetFilePointer(header->file.handle, FONT_FILE_CHARACTERS_OFFSET + parameters->character_index * FONT_FILE_CHARACTER_SIZE, NULL, FILE_BEGIN);
+		unsigned long new_position = SetFilePointer(header->file.handle, FONT_FILE_CHARACTERS_OFFSET + parameters->character_index * sizeof(font_character), NULL, FILE_BEGIN);
 		unsigned long bytes_read;
-		BOOL success = ReadFile(header->file.handle, parameters->font_character, FONT_FILE_CHARACTER_SIZE, &bytes_read, NULL);
+		BOOL success = ReadFile(header->file.handle, parameters->font_character, sizeof(font_character), &bytes_read, NULL);
 
-		if (!success || bytes_read != FONT_FILE_CHARACTER_SIZE)
+		if (!success || bytes_read != sizeof(font_character))
 		{
 			failed = true;
 			goto cleanup;
 		}
 
-		font_character_validate(parameters->font_character);
+		font_character_validate(&parameters->font_character->public_character);
 		parameters->state++;
 		callback_status = _async_completion_retry;
 	}
@@ -363,11 +361,11 @@ static async_completion font_character_load_callback(async_task *in_task)
 	{
 		if (parameters->font_character->compressed_pixels)
 		{
-			unsigned long new_position = SetFilePointer(header->file.handle, parameters->font_character->pixel_address, NULL, FILE_BEGIN);
+			unsigned long new_position = SetFilePointer(header->file.handle, parameters->font_character->public_character.pixel_address, NULL, FILE_BEGIN);
 			unsigned long bytes_read;
-			BOOL success = ReadFile(header->file.handle, parameters->font_character->compressed_pixels, parameters->font_character->packed_size, &bytes_read, NULL);
+			BOOL success = ReadFile(header->file.handle, parameters->font_character->compressed_pixels, parameters->font_character->public_character.packed_size, &bytes_read, NULL);
 
-			if (!success || bytes_read != parameters->font_character->packed_size)
+			if (!success || bytes_read != parameters->font_character->public_character.packed_size)
 			{
 				failed = true;
 				goto cleanup;
@@ -400,7 +398,7 @@ void font_character_request_proc(long block_index, void *block, async_task *task
 	word utf16_character = (word)(block_index & MAXIMUM_UTF_16);
 	font_header *public_header = font_get_header_internal(font_index);
 	font_header_global *font_header = (font_header_global *)public_header;
-	font_character *new_character = (font_character *)block;
+	font_character_global *new_character = (font_character_global *)block;
 	font_character_load_parameters *parameters;
 
 	match_assert(THIS_FILE, 455, font_header->loading_finished);
@@ -425,7 +423,7 @@ void font_character_request_proc(long block_index, void *block, async_task *task
 
 void font_character_unload_proc(long block_index, void *block)
 {
-	font_character *character = (font_character *)block;
+	font_character_global *character = (font_character_global *)block;
 	font_hardware_hook **reference = character->hardware_hook.hardware_character_reference;
 
 	if (reference)
@@ -443,13 +441,13 @@ void font_character_unload_proc(long block_index, void *block)
 void font_get_character_pixels(font_header *header, font_character *character, void *buffer, long *buffer_size)
 {
 	font_header_global *font_header = (font_header_global *)header;
-	font_character *font_character = character;
+	font_character_global *font_character = (font_character_global *)character;
 	long bpp = 1;
 
 	match_assert(THIS_FILE, 515, font_header != NULL);
 	match_assert(THIS_FILE, 516, font_character != NULL);
 
-	long unpacked_size = font_character->bitmap_height * font_character->bitmap_width;
+	long unpacked_size = font_character->public_character.bitmap_height * font_character->public_character.bitmap_width;
 	long packed_size = character->packed_size;
 
 	match_assert(THIS_FILE, 522, buffer != NULL);
@@ -496,7 +494,7 @@ void font_get_character_pixels(font_header *header, font_character *character, v
 
 font_hardware_hook *font_character_get_hardware_hook(font_character *character)
 {
-	font_character *font_character = character;
+	font_character_global *font_character = (font_character_global *)character;
 	font_hardware_hook *hardware_hook = &font_character->hardware_hook;
 
 	return hardware_hook;

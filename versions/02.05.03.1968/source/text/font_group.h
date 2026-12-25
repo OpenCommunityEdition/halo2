@@ -18,6 +18,14 @@ enum
 	MAXIMUM_KERNING_PAIRS = 96
 };
 
+/* A font file: a header, the index of every character, and the characters. */
+enum
+{
+	FONT_FILE_PUBLIC_HEADER_OFFSET = 0x200,
+	FONT_FILE_CHARACTER_INDICES_OFFSET = 0x400,
+	FONT_FILE_CHARACTERS_OFFSET = 0x40400
+};
+
 enum font_id
 {
 	_invalid_font = NONE,
@@ -66,7 +74,7 @@ struct font_hardware_hook
 	font_hardware_hook **hardware_character_reference;
 };
 
-/* The font file has everything up to pixel_address. */
+/* As it is in the font file. */
 struct font_character
 {
 	short character_width;
@@ -76,8 +84,6 @@ struct font_character
 	short bitmap_origin_x;
 	short bitmap_origin_y;
 	long pixel_address;
-	void *compressed_pixels;
-	font_hardware_hook hardware_hook;
 };
 
 /* ---------- forward declarations */

@@ -205,7 +205,9 @@ struct _XONLINE_USER
 	long hr;
 };
 
+#ifdef _XBOX
 #pragma pack(push, 1)
+#endif
 struct _XONLINE_FRIEND
 {
 	s_xuid xuid;
@@ -218,7 +220,9 @@ struct _XONLINE_FRIEND
 	byte StateData[MAX_STATEDATA_SIZE];
 	byte bReserved;
 };
+#ifdef _XBOX
 #pragma pack(pop)
+#endif
 
 struct _XONLINE_ACCEPTED_GAMEINVITE
 {

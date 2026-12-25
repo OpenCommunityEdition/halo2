@@ -65,9 +65,8 @@ static DWORD const d3d_buffer_usage[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DUS
 static D3DPOOL const d3d_buffer_pool[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DPOOL_MANAGED, D3DPOOL_DEFAULT, D3DPOOL_MANAGED };
 
 D3DCAPS8 global_d3d_caps;
-IDirect3DDevice8 *global_d3d_device;
-
 static IDirect3D8 *d3d;
+IDirect3DDevice8 *global_d3d_device;
 
 /* ---------- code */
 
@@ -118,12 +117,20 @@ HWND rasterizer_window_initialize(void)
 
 	if (success)
 	{
-		RECT client_rect;
 		RECT window_rect;
+		RECT client_rect;
+		long client_width;
+		long client_height;
+		long window_width;
+		long window_height;
 
 		GetClientRect(hwnd, &client_rect);
 		GetWindowRect(hwnd, &window_rect);
-		success= SetWindowPos(hwnd, HWND_NOTOPMOST, 50, 50, width - (client_rect.right - client_rect.left) + (window_rect.right - window_rect.left), height - (client_rect.bottom - client_rect.top) + (window_rect.bottom - window_rect.top), SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOMOVE)>0;
+		client_width= client_rect.right - client_rect.left;
+		client_height= client_rect.bottom - client_rect.top;
+		window_width= window_rect.right - window_rect.left;
+		window_height= window_rect.bottom - window_rect.top;
+		success= SetWindowPos(hwnd, HWND_NOTOPMOST, 50, 50, width - client_width + window_width, height - client_height + window_height, SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOMOVE)>0;
 	}
 
 	if (success)
@@ -181,7 +188,11 @@ void rasterizer_initialize(void)
 		{
 			HWND hwnd= rasterizer_window_initialize();
 
-			if (hwnd)
+			if (!hwnd)
+			{
+				success= false;
+			}
+			else
 			{
 				UINT adapter_count= IDirect3D8_GetAdapterCount(d3d);
 				UINT adapter_index;
@@ -208,9 +219,9 @@ void rasterizer_initialize(void)
 						D3DPRESENT_PARAMETERS d3d_present_parameters;
 
 						csmemset(&d3d_present_parameters, 0, sizeof(d3d_present_parameters));
-						d3d_present_parameters.BackBufferFormat= d3d_display_mode.Format;
 						d3d_present_parameters.Flags= 0;
 						d3d_present_parameters.Windowed= true;
+						d3d_present_parameters.BackBufferFormat= d3d_display_mode.Format;
 						d3d_present_parameters.SwapEffect= D3DSWAPEFFECT_DISCARD;
 						d3d_present_parameters.EnableAutoDepthStencil= true;
 						switch (d3d_display_mode.Format)
@@ -271,10 +282,6 @@ void rasterizer_initialize(void)
 					error(_error_delayed, "### ERROR failed to create D3D device");
 					error(_error_delayed, "===> you need to restart your machine <===");
 				}
-			}
-			else
-			{
-				success= false;
 			}
 		}
 		if (success)
@@ -431,12 +438,13 @@ bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameter
 	rasterizer_active_camouflage_set_visibility(false);
 
 	{
+		render_camera const *camera= &parameters->camera;
 		D3DVIEWPORT8 d3d_viewport;
 
-		d3d_viewport.X= parameters->camera.viewport_bounds.x0;
-		d3d_viewport.Y= parameters->camera.viewport_bounds.y0;
-		d3d_viewport.Width= parameters->camera.viewport_bounds.x1 - parameters->camera.viewport_bounds.x0;
-		d3d_viewport.Height= parameters->camera.viewport_bounds.y1 - parameters->camera.viewport_bounds.y0;
+		d3d_viewport.X= camera->viewport_bounds.x0;
+		d3d_viewport.Y= camera->viewport_bounds.y0;
+		d3d_viewport.Width= camera->viewport_bounds.x1 - camera->viewport_bounds.x0;
+		d3d_viewport.Height= camera->viewport_bounds.y1 - camera->viewport_bounds.y0;
 		d3d_viewport.MinZ= 0.0f;
 		d3d_viewport.MaxZ= 1.0f;
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetViewport(global_d3d_device, &d3d_viewport));
@@ -444,27 +452,35 @@ bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameter
 	}
 
 	rasterizer_profile_begin(_rasterizer_profile_old_clear);
-	if (global_window_parameters.clear_mode!=_rasterizer_window_clear_none)
+
 	{
+		bool clear;
 		pixel32 background_color;
 
 		switch (global_window_parameters.clear_mode)
 		{
+		case _rasterizer_window_clear_none:
+			clear= false;
+			break;
 		case _rasterizer_window_clear_color:
+			clear= true;
 			background_color= real_rgb_color_to_pixel32(&global_window_parameters.clear_color);
 			break;
 		case _rasterizer_window_clear_accumulate:
+			clear= true;
 			background_color= 0x00004060;
 			break;
 		default:
 			match_unreachable(THIS_FILE, 603);
 			break;
 		}
-		if (success)
+
+		if (clear)
 		{
 			RASTERIZER_DX8_CALL(IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL, background_color, 1.0f, 0));
 		}
 	}
+
 	rasterizer_profile_end(_rasterizer_profile_old_clear);
 
 	if (fog->atmospheric_maximum_distance==0.0f)
@@ -472,28 +488,27 @@ bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameter
 		fog->atmospheric_minimum_distance= parameters->camera.z_far;
 		fog->atmospheric_maximum_distance= parameters->camera.z_far*2.0f;
 	}
-	switch (fog->planar_mode)
+	if (fog->planar_mode==_render_fog_planar_mode_none)
 	{
-	case _render_fog_planar_mode_none:
 		fog->planar_maximum_distance= 1.0f;
 		fog->planar_maximum_depth= 1.0f;
 		fog->planar_color= *global_real_rgb_white;
 		plane3d_from_point_and_normal(&fog->plane, &parameters->camera.position, &parameters->camera.forward);
-		break;
-	case _render_fog_planar_mode_immersed:
+	}
+	else if (fog->planar_mode==_render_fog_planar_mode_immersed)
+	{
 		match_assert(THIS_FILE, 643, fog->planar_maximum_distance!=0.0f);
 		fog->planar_maximum_depth= 1.0f;
 		plane3d_from_point_and_normal(&fog->plane, &parameters->camera.position, &parameters->camera.forward);
 		fog->plane.d+= parameters->camera.z_far;
-		break;
 	}
 
 	{
 		real vsh_constants__viewproj[4*VSH_CONSTANTS__VIEWPROJ_COUNT];
 		real const *world_to_view_matrix= parameters->projection.world_to_view.n[0];
 		real const (*projection_matrix)[4]= parameters->projection.projection_matrix;
-		long i;
-		long j;
+		short i;
+		short j;
 
 		for (j= 0; j<4; j++)
 		{
@@ -564,7 +579,7 @@ void rasterizer_window_end(void)
 void rasterizer_frame_end(void)
 {
 	bool success= true;
-	long index;
+	short index;
 
 	match_assert(THIS_FILE, 858, global_d3d_device);
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_EndScene(global_d3d_device));

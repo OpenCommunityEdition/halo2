@@ -60,28 +60,48 @@ static void create_plate(char **arguments, bool raw)
 	char const *directory_name = arguments[0];
 	bool success = true;
 
-	if (files && bitmaps)
+	if (!files || !bitmaps)
 	{
-		s_file_reference file;
+		printf("couldn't allocate memory.\n");
+		success = false;
+	}
+
+	if (success)
+	{
 		char path[k_maximum_filename_length];
 		short file_count;
 
-		file_reference_create(&file, 0);
-		file_reference_add_directory(&file, directory_name);
-		file_count = (short)find_files(0, &file, k_maximum_plate_files, files);
+		{
+			s_file_reference directory;
+
+			file_reference_create(&directory, 0);
+			file_reference_add_directory(&directory, directory_name);
+			file_count = (short)find_files(0, &directory, k_maximum_plate_files, files);
+		}
 
 		if (file_count > 0)
 		{
-			short bitmap_count = 0;
-			short plate_width = 0;
-			short plate_height = 0;
+			qsort_elements(files, file_count, sizeof(s_file_reference), compare_file_names, NULL);
+		}
+		else
+		{
+			printf("no files found.\n");
+			success = false;
+		}
+
+		if (success)
+		{
+			short bitmap_count;
+			short plate_width;
+			short plate_height;
 			short file_index;
 			short pass;
 
-			qsort_elements(files, file_count, sizeof(s_file_reference), compare_file_names, NULL);
 			printf("found %d files...\n", file_count);
 
-			for (file_index = 0; file_index < file_count; file_index++)
+			bitmap_count = 0;
+
+			for (file_index = 0; success && file_index < file_count; file_index++)
 			{
 				bitmap_data *bitmap = NULL;
 
@@ -128,17 +148,16 @@ static void create_plate(char **arguments, bool raw)
 
 									if (bitmap && bitmap->base_address)
 									{
-										unsigned long *pixels = (unsigned long *)bitmap->base_address;
+										unsigned long *pixels;
 										long pixel_index;
 
-										fread(pixels, pixel_count, sizeof(unsigned long), raw_file);
+										fread(bitmap->base_address, pixel_count, sizeof(unsigned long), raw_file);
+										pixels = (unsigned long *)bitmap->base_address;
 
 										// the file has red first
 										for (pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 										{
-											unsigned long pixel = pixels[pixel_index];
-
-											pixels[pixel_index] = (pixel & 0xFF000000) | ((pixel & 0xFF) << 16) | (pixel & 0xFF00) | ((pixel >> 16) & 0xFF);
+											pixels[pixel_index] = (pixels[pixel_index] & 0xFF000000) | ((((pixels[pixel_index] & 0xFF) << 8) | ((pixels[pixel_index] >> 8) & 0xFF)) << 8) | ((pixels[pixel_index] >> 16) & 0xFF);
 										}
 
 										fclose(raw_file);
@@ -169,13 +188,15 @@ static void create_plate(char **arguments, bool raw)
 				{
 					char const *error_string = tiff_import(&files[file_index], &bitmap, NULL, _bitmap_format_a8r8g8b8);
 
-					if (error_string)
+					if (!error_string)
+					{
+						bitmaps[bitmap_count++] = bitmap;
+					}
+					else
 					{
 						printf("%d: \"%s\" ### ERROR: %s\n", file_index, path, error_string);
 						continue;
 					}
-
-					bitmaps[bitmap_count++] = bitmap;
 				}
 
 				if (bitmap)
@@ -223,8 +244,9 @@ static void create_plate(char **arguments, bool raw)
 				short height = 0;
 				short bitmap_index;
 
-				if (pass == 1)
+				switch (pass)
 				{
+				case 1:
 					plate_bitmap = bitmap_2d_new(plate_width, plate_height, 0, _bitmap_format_a8r8g8b8, 0);
 
 					if (plate_bitmap)
@@ -247,6 +269,7 @@ static void create_plate(char **arguments, bool raw)
 						printf("couldn't allocate plate.\n");
 						success = false;
 					}
+					break;
 				}
 
 				for (bitmap_index = 0; bitmap_index < bitmap_count; bitmap_index++)
@@ -256,7 +279,6 @@ static void create_plate(char **arguments, bool raw)
 					if (pass == 1)
 					{
 						point2d point;
-						short divider_x;
 
 						point.x = x + k_plate_border_width;
 						point.y = k_plate_border_width;
@@ -268,13 +290,12 @@ static void create_plate(char **arguments, bool raw)
 
 						if (bitmap_index < bitmap_count - 1)
 						{
-							divider_x = point.x + bitmap->width + 3;
+							*(unsigned long *)bitmap_2d_address(plate_bitmap, point.x + bitmap->width + 3, point.y, 0) = _plate_color_divider;
 						}
 						else
 						{
-							divider_x = point.x + bitmap->width + 1;
+							*(unsigned long *)bitmap_2d_address(plate_bitmap, point.x + bitmap->width + 1, point.y, 0) = _plate_color_divider;
 						}
-						*(unsigned long *)bitmap_2d_address(plate_bitmap, divider_x, point.y, 0) = _plate_color_divider;
 
 						if (bitmap_index == 0)
 						{
@@ -294,8 +315,16 @@ static void create_plate(char **arguments, bool raw)
 					}
 
 					x += bitmap->width + k_plate_border_width;
-					width = MAX(width, x);
-					height = MAX(height, bitmap->height);
+
+					if (x > width)
+					{
+						width = x;
+					}
+
+					if (height < bitmap->height)
+					{
+						height = bitmap->height;
+					}
 				}
 
 				if (pass == 0)
@@ -317,6 +346,7 @@ static void create_plate(char **arguments, bool raw)
 
 			if (success)
 			{
+				s_file_reference file;
 				char const *error_string;
 
 				csstrnzcpy(path, directory_name, sizeof(path));
@@ -324,24 +354,16 @@ static void create_plate(char **arguments, bool raw)
 				file_reference_create_from_path(&file, path, false);
 				error_string = tiff_export(&file, plate_bitmap);
 
-				if (error_string)
-				{
-					printf("couldn't write tiff file '%s': %s\n", path, error_string);
-				}
-				else
+				if (!error_string)
 				{
 					printf("successfully created '%s'.\n", path);
 				}
+				else
+				{
+					printf("couldn't write tiff file '%s': %s\n", path, error_string);
+				}
 			}
 		}
-		else
-		{
-			printf("no files found.\n");
-		}
-	}
-	else
-	{
-		printf("couldn't allocate memory.\n");
 	}
 
 	if (files)

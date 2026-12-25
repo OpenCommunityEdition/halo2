@@ -1510,7 +1510,7 @@ static long play_animation_on_player(long tag_index, __int64 field_offset)
 
 		if (tag_find_block_from_offset(tag_index, field_offset, &offset_result) && offset_result.block)
 		{
-			if (offset_result.element_index == PIN(offset_result.element_index, 0, offset_result.block->count - 1))
+			if (PIN(offset_result.element_index, 0, offset_result.block->count - 1) == offset_result.element_index)
 			{
 				c_model_animation const *animation = TAG_BLOCK_GET_ELEMENT(offset_result.block, offset_result.element_index, c_model_animation);
 				c_static_string<1024> expression;

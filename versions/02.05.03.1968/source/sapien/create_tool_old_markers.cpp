@@ -89,11 +89,12 @@ void render_marker_plane(marker_renderer const *renderer, real_quaternion const 
 	corner.n[axis0] = length;
 	corner.n[axis1] = length;
 
-	real_point3d *point0 = &axis_points[axis0];
-	real_point3d *point1 = &axis_points[axis1];
-
 	quaternion_transform_point(rotation, &corner, &corner);
+
+	real_point3d *point0 = &axis_points[axis0];
 	quaternion_transform_point(rotation, point0, point0);
+
+	real_point3d *point1 = &axis_points[axis1];
 	quaternion_transform_point(rotation, point1, point1);
 
 	point0->x += position->x;

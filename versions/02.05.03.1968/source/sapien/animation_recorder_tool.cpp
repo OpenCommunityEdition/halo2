@@ -76,8 +76,58 @@ public:
 	}
 
 private:
-	void update_control_stream();
-	void save_current_animation();
+	void update_control_stream()
+	{
+		unit_datum *unit = unit_get(m_unit_index);
+		unit_control_data control;
+
+		control.animation_seat = _string_id_combat;
+		control.aiming_speed = 0;
+		control.throttle = unit->unit.throttle;
+		control.weapon_index = unit->unit.current_weapon_index;
+		control.grenade_index = unit->unit.current_grenade_index;
+		control.zoom_level = unit->unit.current_zoom_level;
+		control.control_flags = unit->unit.control_flags;
+		control.looking_vector = unit->unit.desired_looking_vector;
+		control.aiming_vector = unit->unit.desired_aiming_vector;
+		control.facing_vector = unit->unit.desired_facing_vector;
+		m_control_stream.push_back(control);
+	}
+
+	void save_current_animation()
+	{
+		m_compressor.end_recording();
+
+		if (m_compressor.recording_successful())
+		{
+			editor_release_game_focus();
+
+			CCinemaSaveDlg dialog("animation");
+
+			if (dialog.DoModal() == IDOK)
+			{
+				tag_block_interface *block = find_block_interface(global_scenario_index, global_scenario_get()->recorded_animations.definition);
+				long index = global_game_view->add_item();
+
+				if (index != NONE)
+				{
+					strncpy(((recorded_animation_definition *)block->get_element(index))->name, dialog.m_name, 31);
+					tag_data_resize(&((recorded_animation_definition *)block->get_element(index))->animation_data, m_compressor.stream_size());
+					csmemcpy(((recorded_animation_definition *)block->get_element(index))->animation_data.address, m_compressor.stream(), m_compressor.stream_size());
+					((recorded_animation_definition *)block->get_element(index))->version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
+					((recorded_animation_definition *)block->get_element(index))->flags = 0;
+					((recorded_animation_definition *)block->get_element(index))->ticks = m_control_stream.size();
+					((recorded_animation_definition *)block->get_element(index))->unit_control_data_version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
+					editor_set_modified(NONE, true);
+					recorded_animation_verify((recorded_animation_definition *)block->get_element(index));
+				}
+
+				global_game_view->update(true);
+			}
+
+			editor_set_game_focus();
+		}
+	}
 
 	animation_compressor m_compressor;
 	std::deque<unit_control_data> m_control_stream;
@@ -92,14 +142,119 @@ public:
 	{
 	}
 
-	virtual bool can_activate();
-	virtual void initialize();
-	virtual bool update(bool stop);
-	virtual void dispose();
+	virtual bool can_activate()
+	{
+		return *m_object_name_index != NONE && input_key_is_down(_key_caps_lock);
+	}
+
+	virtual void initialize()
+	{
+		if (*m_object_name_index != NONE)
+		{
+			m_recording = true;
+
+			if (input_key_is_down(_key_shift) || m_initialization_script.IsEmpty())
+			{
+				get_initialization_script();
+			}
+
+			start_recording(*m_object_name_index);
+		}
+		else
+		{
+			MessageBox(window_globals.hWnd, "You can't start a recording on an unnamed object.", "Oops...", MB_OK);
+		}
+	}
+
+	virtual bool update(bool stop)
+	{
+		if (m_recording)
+		{
+			if (!stop && !input_key_is_down(_key_caps_lock))
+			{
+				m_input_recorder.update();
+			}
+			else
+			{
+				player_input_enable(false);
+				m_input_recorder.stop_recording();
+				m_recording = false;
+			}
+		}
+
+		return m_recording;
+	}
+
+	virtual void dispose()
+	{
+		player_control_set_unit_index(players_first_active_user(), NONE);
+		player_input_enable(false);
+
+		if (*m_object_name_index != NONE)
+		{
+			unit_set_actively_controlled(object_index_from_name_index(*m_object_name_index), false);
+		}
+	}
 
 private:
-	void get_initialization_script();
-	void start_recording(short object_name_index);
+	void get_initialization_script()
+	{
+		struct foo
+		{
+			static void init_script_dlg(CWindow &dialog, CString &script)
+			{
+				CWindow(dialog.GetDlgItem(IDC_INITIALIZATION_SCRIPT)).SetWindowText(script);
+			}
+
+			static void ok_script_dlg(CWindow &dialog, CString &script)
+			{
+				CWindow edit = dialog.GetDlgItem(IDC_INITIALIZATION_SCRIPT);
+				int length = edit.GetWindowTextLength() + 1;
+
+				edit.GetWindowText(script.GetBufferSetLength(length), length);
+				script.ReleaseBuffer();
+			}
+		};
+
+		editor_release_game_focus();
+
+		CSapienSimpleDialog<> dialog;
+
+		dialog.DoModal(IDD_INITIALIZATION_SCRIPT, boost::bind(&foo::init_script_dlg, _1, boost::ref(m_initialization_script)), boost::bind(&foo::ok_script_dlg, _1, boost::ref(m_initialization_script)));
+		editor_set_game_focus();
+	}
+
+	void start_recording(short object_name_index)
+	{
+		char script[MAXIMUM_INITIALIZATION_SCRIPT_LENGTH];
+		long unit_index = object_index_from_name_index(object_name_index);
+
+		player_control_set_unit_index(players_first_active_user(), NONE);
+		player_input_enable(false);
+		unit_set_actively_controlled(unit_index, false);
+
+		strcpy(script, m_initialization_script);
+
+		for (char *line = script; line && *line; )
+		{
+			char *next_line = strchr(line, '\n');
+
+			if (next_line)
+			{
+				*next_line++ = '\0';
+			}
+
+			hs_compile_and_evaluate(line, false);
+			line = next_line;
+		}
+
+		m_unit_index = object_index_from_name_index(object_name_index);
+		m_input_recorder.start_recording(m_unit_index);
+		player_control_set_unit_index(players_first_active_user(), m_unit_index);
+		unit_set_actively_controlled(m_unit_index, true);
+		first_person_weapons_update();
+		player_input_enable(true);
+	}
 
 	short const *m_object_name_index;
 	bool m_recording;
@@ -229,163 +384,6 @@ void animation_recorder_tool::update_tick()
 animation_recorder_tool::animation_recorder_tool()
 {
 	m_tasks.push_back(boost::shared_ptr<task>(new recording_manager(&m_object_name_index)));
-}
-
-bool recording_manager::can_activate()
-{
-	return *m_object_name_index != NONE && input_key_is_down(_key_caps_lock);
-}
-
-void recording_manager::initialize()
-{
-	if (*m_object_name_index != NONE)
-	{
-		m_recording = true;
-
-		if (input_key_is_down(_key_shift) || m_initialization_script.IsEmpty())
-		{
-			get_initialization_script();
-		}
-
-		start_recording(*m_object_name_index);
-	}
-	else
-	{
-		MessageBox(window_globals.hWnd, "You can't start a recording on an unnamed object.", "Oops...", MB_OK);
-	}
-}
-
-bool recording_manager::update(bool stop)
-{
-	if (m_recording)
-	{
-		if (!stop && !input_key_is_down(_key_caps_lock))
-		{
-			m_input_recorder.update();
-		}
-		else
-		{
-			player_input_enable(false);
-			m_input_recorder.stop_recording();
-			m_recording = false;
-		}
-	}
-
-	return m_recording;
-}
-
-void recording_manager::dispose()
-{
-	player_control_set_unit_index(players_first_active_user(), NONE);
-	player_input_enable(false);
-
-	if (*m_object_name_index != NONE)
-	{
-		unit_set_actively_controlled(object_index_from_name_index(*m_object_name_index), false);
-	}
-}
-
-void recording_manager::get_initialization_script()
-{
-	struct foo
-	{
-		static void init_script_dlg(CWindow &dialog, CString &script)
-		{
-			CWindow(dialog.GetDlgItem(IDC_INITIALIZATION_SCRIPT)).SetWindowText(script);
-		}
-
-		static void ok_script_dlg(CWindow &dialog, CString &script)
-		{
-			CWindow edit = dialog.GetDlgItem(IDC_INITIALIZATION_SCRIPT);
-			int length = edit.GetWindowTextLength() + 1;
-
-			edit.GetWindowText(script.GetBufferSetLength(length), length);
-			script.ReleaseBuffer();
-		}
-	};
-
-	editor_release_game_focus();
-
-	CSapienSimpleDialog<> dialog;
-
-	dialog.DoModal(IDD_INITIALIZATION_SCRIPT, boost::bind(&foo::init_script_dlg, _1, boost::ref(m_initialization_script)), boost::bind(&foo::ok_script_dlg, _1, boost::ref(m_initialization_script)));
-	editor_set_game_focus();
-}
-
-void recording_manager::start_recording(short object_name_index)
-{
-	char script[MAXIMUM_INITIALIZATION_SCRIPT_LENGTH];
-	long unit_index = object_index_from_name_index(object_name_index);
-
-	player_control_set_unit_index(players_first_active_user(), NONE);
-	player_input_enable(false);
-	unit_set_actively_controlled(unit_index, false);
-
-	strcpy(script, m_initialization_script);
-
-	for (char *line = script; line && *line; )
-	{
-		char *next_line = strchr(line, '\n');
-
-		if (next_line)
-		{
-			*next_line++ = '\0';
-		}
-
-		hs_compile_and_evaluate(line, false);
-		line = next_line;
-	}
-
-	m_unit_index = object_index_from_name_index(object_name_index);
-	m_input_recorder.start_recording(m_unit_index);
-	player_control_set_unit_index(players_first_active_user(), m_unit_index);
-	unit_set_actively_controlled(m_unit_index, true);
-	first_person_weapons_update();
-	player_input_enable(true);
-}
-
-void unit_input_recorder::update_control_stream()
-{
-	unit_datum *unit = unit_get(m_unit_index);
-	unit_control_data control;
-
-	control.animation_seat = 0;
-	m_control_stream.push_back(control);
-}
-
-void unit_input_recorder::save_current_animation()
-{
-	m_compressor.end_recording();
-
-	if (m_compressor.recording_successful())
-	{
-		editor_release_game_focus();
-
-		CCinemaSaveDlg dialog("animation");
-
-		if (dialog.DoModal() == IDOK)
-		{
-			tag_block_interface *block = find_block_interface(global_scenario_index, global_scenario_get()->recorded_animations.definition);
-			long index = global_game_view->add_item();
-
-			if (index != NONE)
-			{
-				strncpy(((recorded_animation_definition *)block->get_element(index))->name, dialog.m_name, 31);
-				tag_data_resize(&((recorded_animation_definition *)block->get_element(index))->animation_data, m_compressor.stream_size());
-				csmemcpy(((recorded_animation_definition *)block->get_element(index))->animation_data.address, m_compressor.stream(), m_compressor.stream_size());
-				((recorded_animation_definition *)block->get_element(index))->version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
-				((recorded_animation_definition *)block->get_element(index))->flags = 0;
-				((recorded_animation_definition *)block->get_element(index))->ticks = m_control_stream.size();
-				((recorded_animation_definition *)block->get_element(index))->unit_control_data_version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
-				editor_set_modified(NONE, true);
-				recorded_animation_verify((recorded_animation_definition *)block->get_element(index));
-			}
-
-			global_game_view->update(true);
-		}
-
-		editor_set_game_focus();
-	}
 }
 
 void animation_recorder_tool::reset()

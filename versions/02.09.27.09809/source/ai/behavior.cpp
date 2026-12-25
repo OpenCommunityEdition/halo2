@@ -14990,7 +14990,7 @@ bool cure_isolation_test_vector(long actor_index, real_vector3d *target_vector, 
 		{
 			ai_point3d ai_point;
 			long sector_index = sector_index_from_point(pathfinding, &origin, global_up3d, &ai_point, collision_result);
-			if (collision_result.point.z < last_z + 0.1f && start_point.z - collision_result.point.z < 2.0f)
+			if (collision_result.point.z < (last_z + 0.1f) && start_point.z - collision_result.point.z < 2.0f)
 			{
 				if (sector_index != NONE &&
 					(ps == NULL || path_node_from_hash_table(ps, sector_index) == NONE) &&

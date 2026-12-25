@@ -2071,3 +2071,6 @@ _g_string_id_buffers_offset = 0x00ACAA14 tag_groups.obj size:0x4
 
 # files.obj
 ?file_location_volume_names@@3PAY0BAA@DA = 0x0087F8C8 files.obj size:0x200
+?tag_group_to_widget_type@@YAFK@Z = 0x001AF9D0 widgets.obj
+?pow1@@YAMMM@Z = 0x002C5F70 light_volumes.obj
+?light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z = 0x002C5C20 light_volumes.obj

@@ -10,9 +10,11 @@
 
 enum
 {
-	_widget_type_antenna = 0,
-	_widget_type_cloth,
-	_widget_type_liquid,
+	_widget_type_flag = 0,
+	_widget_type_antenna,
+	_widget_type_glow,
+	_widget_type_light_volume,
+	_widget_type_lightning,
 	NUMBER_OF_WIDGET_TYPES
 };
 
@@ -24,7 +26,6 @@ enum
 /* ---------- forward declarations */
 
 struct s_data_array;
-struct s_rendered_geometry;
 
 /* ---------- prototypes */
 

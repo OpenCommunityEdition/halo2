@@ -88,8 +88,10 @@ struct planar_geometry
 	array_template<long> point_designators;
 	array_template<long> triangle_indices;
 	bool originally_correct;
-	bool incorrect;
+	bool moved_correct;
+	bool rebuilt_incorrect;
 	real maximum_error;
+	real error_term;
 	long point_count;
 	real total_point_error;
 	real maximum_point_error;
@@ -126,6 +128,7 @@ struct plane_merge_info
 {
 	real_plane3d plane;
 	real_point3d centroid;
+	bool debug;
 };
 
 struct plane_bucket_entry
@@ -163,6 +166,7 @@ struct plane_builder_diagnostics
 {
 	long point_count;
 	long portal_point_count;
+	long precise_point_count;
 	long tiny_point_count;
 	long medium_point_count;
 	long large_point_count;
@@ -180,7 +184,6 @@ struct plane_builder_diagnostics
 	real original_maximum_plane_error;
 	long iteration_count;
 	long split_plane_count;
-	long total_split_count;
 	long maximum_split_count;
 	long detached_triangle_count;
 	long projected_point_count[NUMBER_OF_MOVED_POINT_TYPES];

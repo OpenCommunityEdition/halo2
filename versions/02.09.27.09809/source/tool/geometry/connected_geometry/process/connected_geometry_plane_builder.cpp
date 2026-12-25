@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
+#include "cseries/cseries_errors.h"
 #include "errors/error_report.h"
 #include "math/integer_math.h"
 #include "math/real_math.h"
@@ -16,8 +17,8 @@
 
 enum
 {
-	MAXIMUM_PLANE_BUILDER_ITERATIONS = 200,
-	MAXIMUM_PLANE_BUILDER_FRAGMENTS = 200
+	MAXIMUM_PLANE_BUILDER_ITERATIONS = 1000,
+	NUMBER_OF_SPLIT_PASSES = 4
 };
 
 static real const _plane_normal_precise_epsilon = 1e-12f;
@@ -33,6 +34,7 @@ static real const _plane_minimum_flatness = 10.0f;
 static real const _plane_maximum_thinness = 0.1f;
 
 static real const _plane_point_converged_tolerance = 0.1f * _plane_point_tolerance;
+static real const _precise_point_distance_tolerance = 0.1f * _plane_point_tolerance;
 
 /* ---------- macros */
 
@@ -53,16 +55,16 @@ static real const _plane_point_converged_tolerance = 0.1f * _plane_point_toleran
 
 void connected_plane_builder::begin()
 {
-	match_assert(THIS_FILE, 393, geometry);
-	match_assert(THIS_FILE, 395, TEST_FLAG(geometry->status_flags, _connected_geometry_status_built_geometry_bit));
-	match_assert(THIS_FILE, 397, !TEST_FLAG(geometry->status_flags, _connected_geometry_status_built_planes_bit));
+	match_assert(THIS_FILE, 400, geometry);
+	match_assert(THIS_FILE, 402, TEST_BIT(geometry->status_flags, _connected_geometry_status_built_geometry_bit));
+	match_assert(THIS_FILE, 404, !TEST_BIT(geometry->status_flags, _connected_geometry_status_built_planes_bit));
 
 	csmemset(&diagnostics, 0, sizeof(diagnostics));
 }
 
 void connected_plane_builder::end()
 {
-	match_assert(THIS_FILE, 407, geometry);
+	match_assert(THIS_FILE, 414, geometry);
 
 	SET_FLAG(geometry->status_flags, _connected_geometry_status_built_planes_bit, true);
 
@@ -74,7 +76,7 @@ void connected_plane_builder::end()
 
 void connected_plane_builder::print_merge_diagnostics(long merge_phase) const
 {
-	match_assert(THIS_FILE, 423, (merge_phase >= 0) && (merge_phase < NUMBER_OF_PLANE_BUILDER_MERGE_PHASES));
+	match_assert(THIS_FILE, 430, (merge_phase >= 0) && (merge_phase < NUMBER_OF_PLANE_BUILDER_MERGE_PHASES));
 
 	char const *phase_name = merge_phase == _plane_builder_merge_phase_initial ? "initial" : merge_phase == _plane_builder_merge_phase_post_split ? "post-split" : "final";
 
@@ -101,12 +103,13 @@ void connected_plane_builder::print_merge_diagnostics(long merge_phase) const
 
 void connected_plane_builder::print_diagnostics() const
 {
-	match_assert(THIS_FILE, 445, geometry);
-	match_assert(THIS_FILE, 446, TEST_FLAG(geometry->status_flags, _connected_geometry_status_built_planes_bit));
+	match_assert(THIS_FILE, 414, geometry);
+	match_assert(THIS_FILE, 453, TEST_BIT(geometry->status_flags, _connected_geometry_status_built_planes_bit));
 
-	printf("analyzed %d points (%d portal, %d/%d/%d tiny/medium/large)\n",
+	printf("analyzed %d points (%d portal, %d/%d/%d/%d precise/tiny/medium/large)\n",
 		diagnostics.point_count,
 		diagnostics.portal_point_count,
+		diagnostics.precise_point_count,
 		diagnostics.tiny_point_count,
 		diagnostics.medium_point_count,
 		diagnostics.large_point_count);
@@ -124,11 +127,10 @@ void connected_plane_builder::print_diagnostics() const
 		diagnostics.original_average_plane_error,
 		diagnostics.original_maximum_plane_error);
 	print_merge_diagnostics(_plane_builder_merge_phase_initial);
-	printf("convergence required %d iterations and %d splits (max/total %d/%d), had to detach %d triangles\n",
+	printf("convergence required %d iterations and %d splits (max per iter %d), had to detach %d triangles\n",
 		diagnostics.iteration_count,
 		diagnostics.split_plane_count,
 		diagnostics.maximum_split_count,
-		diagnostics.total_split_count,
 		diagnostics.detached_triangle_count);
 	printf("    moved %d points (%d > bsp_epsilon, %d > tolerance, max %f)\n",
 		diagnostics.moved_point_count,
@@ -230,7 +232,7 @@ void connected_plane_builder::remove_point_from_plane(long point_designator, lon
 		}
 	}
 
-	match_assert(THIS_FILE, 1586, found);
+	match_assert(THIS_FILE, 1660, found);
 
 	if (PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator))
 	{
@@ -246,7 +248,7 @@ void connected_plane_builder::remove_point_from_plane(long point_designator, lon
 			}
 		}
 
-		match_assert(THIS_FILE, 1604, found);
+		match_assert(THIS_FILE, 1678, found);
 	}
 }
 
@@ -302,7 +304,7 @@ void connected_plane_builder::remove_triangle_from_plane(long triangle_index)
 		{
 			if (point_index == point_indices[vertex_num])
 			{
-				match_assert(THIS_FILE, 1682, PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator));
+				match_assert(THIS_FILE, 1756, PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator));
 
 				if (!points_still_on_plane[vertex_num])
 				{
@@ -326,11 +328,11 @@ void connected_plane_builder::remove_triangle_from_plane(long triangle_index)
 							}
 						}
 
-						match_assert(THIS_FILE, 1711, found);
+						match_assert(THIS_FILE, 1785, found);
 					}
 				}
 
-				match_assert(THIS_FILE, 1715, !found_points[vertex_num]);
+				match_assert(THIS_FILE, 1789, !found_points[vertex_num]);
 				found_points[vertex_num] = true;
 				break;
 			}
@@ -350,7 +352,7 @@ void connected_plane_builder::remove_triangle_from_plane(long triangle_index)
 			}
 		}
 
-		match_assert(THIS_FILE, 1737, found);
+		match_assert(THIS_FILE, 1811, found);
 	}
 
 	triangle->plane_designator = NONE;
@@ -369,9 +371,9 @@ void connected_plane_builder::remove_triangle_from_plane(long triangle_index)
 
 void connected_plane_builder::add_plane_to_grid(long plane_index, plane_merge_info const *merge_info, plane_grid *grid) const
 {
-	match_assert(THIS_FILE, 2147, planes.is_valid_index(plane_index));
-	match_assert(THIS_FILE, 2148, merge_info);
-	match_assert(THIS_FILE, 2149, grid);
+	match_assert(THIS_FILE, 2261, planes.is_valid_index(plane_index));
+	match_assert(THIS_FILE, 2262, merge_info);
+	match_assert(THIS_FILE, 2263, grid);
 
 	for (long side = 0; side < 2; side++)
 	{
@@ -383,9 +385,9 @@ void connected_plane_builder::add_plane_to_grid(long plane_index, plane_merge_in
 		grid_coordinates[_y] = real_to_long_floor(scale * merge_info->plane.n.j * sign + 0.5f);
 		grid_coordinates[_z] = real_to_long_floor(scale * merge_info->plane.n.k * sign + 0.5f);
 
-		match_assert(THIS_FILE, 2159, (grid_coordinates[_x] >= -grid->radius) && (grid_coordinates[_x] <= +grid->radius));
-		match_assert(THIS_FILE, 2160, (grid_coordinates[_y] >= -grid->radius) && (grid_coordinates[_y] <= +grid->radius));
-		match_assert(THIS_FILE, 2161, (grid_coordinates[_z] >= -grid->radius) && (grid_coordinates[_z] <= +grid->radius));
+		match_assert(THIS_FILE, 2273, (grid_coordinates[_x] >= -grid->radius) && (grid_coordinates[_x] <= +grid->radius));
+		match_assert(THIS_FILE, 2274, (grid_coordinates[_y] >= -grid->radius) && (grid_coordinates[_y] <= +grid->radius));
+		match_assert(THIS_FILE, 2275, (grid_coordinates[_z] >= -grid->radius) && (grid_coordinates[_z] <= +grid->radius));
 
 		plane_bucket *bucket = grid->buckets.get_element(PLANE_GRID_BUCKET_INDEX(grid, grid_coordinates[_x], grid_coordinates[_y], grid_coordinates[_z]));
 		plane_bucket_entry *entry = bucket->entries.get_new_element();
@@ -456,25 +458,22 @@ void connected_plane_builder::calculate_bucket_grid_diagnostics(plane_grid const
 			cumulative_bucket_count = new_cumulative_bucket_count;
 		}
 
-		match_assert(THIS_FILE, 2365, cumulative_bucket_count == diagnostics->buckets_filled_count);
+		match_assert(THIS_FILE, 2496, cumulative_bucket_count == diagnostics->buckets_filled_count);
 	}
 }
 
 void connected_plane_builder::find_correct_planes()
 {
-	long point_count = 0;
-	real total_point_error = 0.0f;
-	real total_plane_error = 0.0f;
-	real maximum_point_error = 0.0f;
-	real maximum_plane_error = 0.0f;
-
 	progress_new("finding correct planes");
 
 	for (long plane_index = 0; plane_index < planes.count; plane_index++)
 	{
 		planar_geometry *plane = planes.get_element(plane_index);
 		real tolerance = plane_point_tolerance(&plane->original_plane);
-		real plane_error = 0.0f;
+		long incorrect_original_point_count = 0;
+		long incorrect_moved_point_count = 0;
+		real maximum_original_error = 0.0f;
+		real maximum_moved_error = 0.0f;
 
 		progress_update(plane_index, planes.count);
 
@@ -484,33 +483,47 @@ void connected_plane_builder::find_correct_planes()
 
 			if (PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator))
 			{
-				connected_point const *point = geometry->points.get_element(PLANE_POINT_DESIGNATOR_INDEX(point_designator));
-				real point_error = fabs(plane3d_distance_to_point(&plane->original_plane, &point->position));
+				long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
+				connected_point const *point = geometry->points.get_element(point_index);
+				moved_point const *moved = moved_points.get_element(point_index);
+				real original_error = fabs(plane3d_distance_to_point(&plane->original_plane, &point->position));
+				real moved_error = fabs(plane3d_distance_to_point(&plane->plane, &moved->position));
 
-				plane_error = MAX(plane_error, point_error);
+				if (original_error > tolerance)
+				{
+					incorrect_original_point_count++;
+				}
 
-				point_count++;
-				total_point_error += point_error;
-				maximum_point_error = MAX(maximum_point_error, point_error);
+				if (moved_error > tolerance)
+				{
+					incorrect_moved_point_count++;
+				}
+
+				maximum_original_error = MAX(maximum_original_error, original_error);
+				maximum_moved_error = MAX(maximum_moved_error, moved_error);
 			}
 		}
 
-		plane->originally_correct = plane_error < tolerance;
+		plane->originally_correct = incorrect_original_point_count == 0;
+		plane->moved_correct = incorrect_moved_point_count == 0;
 
-		total_plane_error += plane_error;
-		maximum_plane_error = MAX(maximum_plane_error, plane_error);
+		if (plane->debug)
+		{
+			error(_error_silent, "DEBUG PLANE %d: find_correct_planes: tri_count %d point_count %d orig-points %d / %f moved-points %d / %f tolerance %f -> %s %s",
+				plane_index,
+				plane->triangle_indices.count,
+				plane->point_designators.count,
+				incorrect_original_point_count,
+				maximum_original_error,
+				incorrect_moved_point_count,
+				maximum_moved_error,
+				tolerance,
+				plane->originally_correct ? "ORIG-CORRECT" : "ORIG-INCORRECT",
+				plane->moved_correct ? "MOVE-CORRECT" : "MOVE-INCORRECT");
+		}
 	}
 
 	progress_done();
-
-	if (planes.count > 0 && point_count > 0)
-	{
-		diagnostics.original_point_plane_count = point_count;
-		diagnostics.original_average_point_error = total_point_error / point_count;
-		diagnostics.original_average_plane_error = total_plane_error / planes.count;
-		diagnostics.original_maximum_point_error = maximum_point_error;
-		diagnostics.original_maximum_plane_error = maximum_plane_error;
-	}
 }
 
 void connected_plane_builder::reset_movement_pass()
@@ -529,7 +542,7 @@ void connected_plane_builder::begin_move_pass(long pass_index)
 	{
 		planar_geometry *plane = planes.get_element(plane_index);
 
-		plane->incorrect = false;
+		plane->rebuilt_incorrect = false;
 		plane->maximum_error = 0.0f;
 	}
 
@@ -713,7 +726,7 @@ void connected_plane_builder::move_point_3plane(moved_point *point, long plane_i
 			break;
 
 		default:
-			match_unreachable(THIS_FILE, 3331);
+			match_unreachable(THIS_FILE, 3461);
 			break;
 		}
 	}
@@ -743,7 +756,7 @@ bool connected_plane_builder::least_squares_solve_point_on_plane_equations(real 
 	double vector[3];
 	double result[3];
 
-	match_assert(THIS_FILE, 3392, solution);
+	match_assert(THIS_FILE, 3522, solution);
 
 	matrix[0][0] = sum_ii;
 	matrix[0][1] = sum_ij;
@@ -786,9 +799,9 @@ bool connected_plane_builder::least_squares_find_point_on_planes(array_template<
 	real maximum_error = 0.0f;
 	bool success = false;
 
-	match_assert(THIS_FILE, 3433, plane_equations);
-	match_assert(THIS_FILE, 3434, starting_point);
-	match_assert(THIS_FILE, 3435, position);
+	match_assert(THIS_FILE, 3553, plane_equations);
+	match_assert(THIS_FILE, 3554, starting_point);
+	match_assert(THIS_FILE, 3555, position);
 
 	for (long index = 0; index < plane_equations->count; index++)
 	{
@@ -833,7 +846,7 @@ void connected_plane_builder::move_point_multiplane(moved_point *point, array_te
 	bool success = false;
 	long index;
 
-	match_assert(THIS_FILE, 3533, plane_indices->count >= 2);
+	match_assert(THIS_FILE, 3667, plane_indices->count >= 2);
 
 	plane_equations.resize(plane_indices->count);
 	point->original_error = 0.0f;
@@ -861,7 +874,7 @@ void connected_plane_builder::move_point_multiplane(moved_point *point, array_te
 			point->solution_error = MAX(point->solution_error, error);
 		}
 
-		match_assert(THIS_FILE, 3567, point->solution_error <= 10.0f * point->original_error);
+		match_assert(THIS_FILE, 3701, point->solution_error <= 10.0f * point->original_error);
 
 		point->distance = distance3d(&point->original_position, &point->solution_position);
 
@@ -896,9 +909,9 @@ void connected_plane_builder::move_point_multiplane(moved_point *point, array_te
 
 void connected_plane_builder::move_point_to_planes(real_point3d const *position, bool portal, real distance_tolerance, array_template<long> const *plane_indices, moved_point *point) const
 {
-	match_assert(THIS_FILE, 3622, position);
-	match_assert(THIS_FILE, 3623, plane_indices);
-	match_assert(THIS_FILE, 3624, point);
+	match_assert(THIS_FILE, 3756, position);
+	match_assert(THIS_FILE, 3757, plane_indices);
+	match_assert(THIS_FILE, 3758, point);
 
 	csmemset(point, 0, sizeof(moved_point));
 	point->original_position = *position;
@@ -1005,7 +1018,7 @@ void connected_plane_builder::move_points(long pass_index)
 
 void connected_plane_builder::clear_plane_fit_information(plane_fit_info *fit_info) const
 {
-	match_assert(THIS_FILE, 3801, fit_info);
+	match_assert(THIS_FILE, 3935, fit_info);
 
 	fit_info->point_indices.clear();
 	fit_info->real_points.clear();
@@ -1017,7 +1030,7 @@ void connected_plane_builder::clear_plane_fit_information(plane_fit_info *fit_in
 
 void connected_plane_builder::copy_plane_fit_information(plane_fit_info *dest_fit, plane_fit_info const *src_fit) const
 {
-	match_assert(THIS_FILE, 3817, dest_fit && src_fit);
+	match_assert(THIS_FILE, 3952, dest_fit && src_fit);
 
 	dest_fit->point_indices.copy_from(&src_fit->point_indices);
 	dest_fit->real_points.copy_from(&src_fit->real_points);
@@ -1061,8 +1074,8 @@ void connected_plane_builder::remove_point_from_plane_fit_information(plane_fit_
 {
 	double_point3d double_point;
 
-	match_assert(THIS_FILE, 4002, fit_info);
-	match_assert(THIS_FILE, 4003, point);
+	match_assert(THIS_FILE, 4011, fit_info);
+	match_assert(THIS_FILE, 4012, point);
 
 	double_point.x = point->x;
 	double_point.y = point->y;
@@ -1072,7 +1085,7 @@ void connected_plane_builder::remove_point_from_plane_fit_information(plane_fit_
 	{
 		if (*fit_info->point_indices.get_element(point_index_index) == point_index)
 		{
-			match_assert(THIS_FILE, 3873, realpoint3dcmp(point, fit_info->real_points.get_element(point_index_index)));
+			match_assert(THIS_FILE, 4031, realpoint3dcmp(point, fit_info->real_points.get_element(point_index_index)));
 
 			fit_info->point_indices.delete_element(point_index_index);
 			fit_info->real_points.delete_element(point_index_index);
@@ -1230,6 +1243,7 @@ bool connected_plane_builder::rebuild_plane_equation(long plane_index)
 	real maximum_original_error;
 	real tolerance;
 	bool incorrect;
+	bool debug = plane->debug;
 
 	clear_plane_fit_information(plane_fit);
 
@@ -1246,7 +1260,12 @@ bool connected_plane_builder::rebuild_plane_equation(long plane_index)
 		}
 	}
 
-	if (plane->plane_fit.real_points.count <= 3 || !least_squares_fit_plane_through_points(plane_fit, &plane->original_plane, false, &plane->plane))
+	if (plane->precise)
+	{
+		plane->plane = plane->original_plane;
+	}
+
+	if (plane->precise || plane->plane_fit.real_points.count <= 3 || !least_squares_fit_plane_through_points(plane_fit, &plane->original_plane, false, &plane->plane))
 	{
 		if (plane->triangle_indices.count == 0)
 		{
@@ -1269,7 +1288,7 @@ bool connected_plane_builder::rebuild_plane_equation(long plane_index)
 				real_plane3d triangle_plane;
 				real dot_product;
 
-				match_assert(THIS_FILE, 4345, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == plane_index);
+				match_assert(THIS_FILE, 4535, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == plane_index);
 
 				build_triangle_plane(triangle_index, true, &triangle_plane);
 
@@ -1318,8 +1337,27 @@ bool connected_plane_builder::rebuild_plane_equation(long plane_index)
 
 	incorrect = maximum_error > tolerance;
 	incorrect_plane_count += incorrect;
-	plane->incorrect = incorrect;
+	plane->rebuilt_incorrect = incorrect;
 	plane->maximum_error = maximum_error;
+
+	if (debug)
+	{
+		error(_error_silent, "DEBUG PLANE %d: tri_count %d original (%f %f %f / %f err %f) rebuilt (%f %f %f / %f err %f) tolerance %f -> %s",
+			plane_index,
+			plane->triangle_indices.count,
+			plane->original_plane.n.i,
+			plane->original_plane.n.j,
+			plane->original_plane.n.k,
+			plane->original_plane.d,
+			maximum_original_error,
+			plane->plane.n.i,
+			plane->plane.n.j,
+			plane->plane.n.k,
+			plane->plane.d,
+			maximum_error,
+			tolerance,
+			incorrect ? "INCORRECT" : "CORRECT");
+	}
 
 	return incorrect;
 }
@@ -1362,8 +1400,8 @@ void connected_plane_builder::split_find_plane_segment_recursive(long plane_inde
 	real triangle_error;
 	real original_triangle_error;
 
-	match_assert(THIS_FILE, 4585, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == plane_index);
-	match_assert(THIS_FILE, 4586, !triangle_touched_bitvector->bit_vector_test_flag(triangle_index));
+	match_assert(THIS_FILE, 4759, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == plane_index);
+	match_assert(THIS_FILE, 4760, !triangle_touched_bitvector->bit_vector_test_flag(triangle_index));
 
 	triangle_touched_bitvector->bit_vector_set_flag(triangle_index, true);
 
@@ -1413,23 +1451,8 @@ bool connected_plane_builder::sort_incorrect_planes(long index0, long index1, vo
 	array_template<planar_geometry> const *planes = (array_template<planar_geometry> const *)data;
 	planar_geometry const *plane0 = planes->get_element(index0);
 	planar_geometry const *plane1 = planes->get_element(index1);
-	bool only_portal0;
-	bool only_portal1;
-	real average_error0;
-	real average_error1;
-
-	if (plane0->originally_correct && !plane1->originally_correct)
-	{
-		return true;
-	}
-
-	if (!plane0->originally_correct && plane1->originally_correct)
-	{
-		return false;
-	}
-
-	only_portal0 = plane0->contains_portal && !plane0->contains_nonportal;
-	only_portal1 = plane1->contains_portal && !plane1->contains_nonportal;
+	bool only_portal0 = plane0->contains_portal && !plane0->contains_nonportal;
+	bool only_portal1 = plane1->contains_portal && !plane1->contains_nonportal;
 
 	if (only_portal0 && !only_portal1)
 	{
@@ -1441,13 +1464,7 @@ bool connected_plane_builder::sort_incorrect_planes(long index0, long index1, vo
 		return false;
 	}
 
-	match_assert(THIS_FILE, 5641, plane0->point_designators.count > 0);
-	match_assert(THIS_FILE, 5642, plane1->point_designators.count > 0);
-
-	average_error0 = plane0->total_point_error / plane0->point_designators.count;
-	average_error1 = plane0->total_point_error / plane0->point_designators.count;
-
-	return MAX(average_error0, plane0->maximum_error) < MAX(average_error1, plane1->maximum_error);
+	return plane0->error_term < plane1->error_term;
 }
 
 void connected_plane_builder::copy_planes_and_positions() const
@@ -1658,9 +1675,9 @@ void connected_plane_builder::plane3d_from_points_robust(real_plane3d *plane, re
 	d2 = dot_product3d((real_vector3d const *)point2, &normal);
 	d = (d0 + d1 + d2) / 3.0f;
 
-	match_assert(THIS_FILE, 6318, fabs(d0 - d) < MAX(_plane_point_tolerance, d * REAL_PRECISION));
-	match_assert(THIS_FILE, 6319, fabs(d1 - d) < _plane_point_tolerance);
-	match_assert(THIS_FILE, 6320, fabs(d2 - d) < _plane_point_tolerance);
+	match_assert(THIS_FILE, 6527, fabs(d0 - d) < MAX(_plane_point_tolerance, d * REAL_PRECISION));
+	match_assert(THIS_FILE, 6528, fabs(d1 - d) < _plane_point_tolerance);
+	match_assert(THIS_FILE, 6529, fabs(d2 - d) < _plane_point_tolerance);
 
 	plane->n = normal;
 	plane->d = d;
@@ -1793,7 +1810,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 							connected_point const *other_point = geometry->points.get_element(other_vertex->point_index);
 							real error;
 
-							match_assert(THIS_FILE, 4807, (other_vertex->point_index != edge->point_indices[0]) && (other_vertex->point_index != edge->point_indices[1]));
+							match_assert(THIS_FILE, 4990, (other_vertex->point_index != edge->point_indices[0]) && (other_vertex->point_index != edge->point_indices[1]));
 
 							error = fabs(plane3d_distance_to_point(&triangle_plane, &other_point->position));
 
@@ -1819,7 +1836,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 						}
 					}
 
-					match_assert(THIS_FILE, 4835, neighbor_triangle_index_index < plane->triangle_indices.count);
+					match_assert(THIS_FILE, 5018, neighbor_triangle_index_index < plane->triangle_indices.count);
 				}
 				else
 				{
@@ -2082,8 +2099,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			}
 		}
 
-		match_assert(THIS_FILE, 5239, pass_index < 6);
-		match_assert(THIS_FILE, 5240, !split || ((changed_triangle_count > 0) && (unchanged_triangle_count > 0)));
+		match_assert(THIS_FILE, 5417, pass_index < 6);
+		match_assert(THIS_FILE, 5418, !split || ((changed_triangle_count > 0) && (unchanged_triangle_count > 0)));
 
 		if (split)
 		{
@@ -2116,8 +2133,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			new_point_bitvector.resize(geometry->points.count);
 			existing_point_bitvector.resize(geometry->points.count);
 
-			match_assert(THIS_FILE, 5353, new_plane->triangle_indices.count == 0);
-			match_assert(THIS_FILE, 5354, existing_plane->triangle_indices.count == 0);
+			match_assert(THIS_FILE, 5531, new_plane->triangle_indices.count == 0);
+			match_assert(THIS_FILE, 5532, existing_plane->triangle_indices.count == 0);
 
 			clear_plane_fit_information(&new_plane->original_plane_fit);
 			clear_plane_fit_information(&new_plane->allpoint_plane_fit);
@@ -2211,8 +2228,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 				}
 			}
 
-			match_assert(THIS_FILE, 5462, new_plane->triangle_indices.count == changed_triangle_count);
-			match_assert(THIS_FILE, 5463, existing_plane->triangle_indices.count == unchanged_triangle_count);
+			match_assert(THIS_FILE, 5640, new_plane->triangle_indices.count == changed_triangle_count);
+			match_assert(THIS_FILE, 5641, existing_plane->triangle_indices.count == unchanged_triangle_count);
 
 			connected_triangle const *starting_triangle = geometry->triangles.get_element(starting_triangle_index);
 
@@ -2241,8 +2258,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			new_plane->plane = new_plane->original_plane;
 			existing_plane->plane = existing_plane->original_plane;
 
-			match_assert(THIS_FILE, 5510, new_plane->point_designators.count == 0);
-			match_assert(THIS_FILE, 5511, existing_plane->point_designators.count == 0);
+			match_assert(THIS_FILE, 5706, new_plane->point_designators.count == 0);
+			match_assert(THIS_FILE, 5707, existing_plane->point_designators.count == 0);
 
 			for (designator_index = 0; designator_index < point_designators.count; designator_index++)
 			{
@@ -2296,10 +2313,10 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 				}
 			}
 
-			match_assert(THIS_FILE, 5577, new_plane->triangle_indices.count >= 1);
-			match_assert(THIS_FILE, 5578, existing_plane->triangle_indices.count >= 1);
-			match_assert(THIS_FILE, 5579, new_plane->point_designators.count >= 3);
-			match_assert(THIS_FILE, 5580, existing_plane->point_designators.count >= 3);
+			match_assert(THIS_FILE, 5773, new_plane->triangle_indices.count >= 1);
+			match_assert(THIS_FILE, 5774, existing_plane->triangle_indices.count >= 1);
+			match_assert(THIS_FILE, 5775, new_plane->point_designators.count >= 3);
+			match_assert(THIS_FILE, 5776, existing_plane->point_designators.count >= 3);
 		}
 	}
 
@@ -2322,13 +2339,13 @@ connected_plane_builder::~connected_plane_builder()
 
 bool connected_plane_builder::build(long flags, real tiny_geometry_size, real tiny_add_point_distance_tolerance, real tiny_move_point_distance_tolerance, real large_geometry_size, real large_add_point_distance_tolerance, real large_move_point_distance_tolerance, real add_triangle_normal_angle_tolerance, real merge_plane_normal_angle_tolerance, real merge_plane_tolerance_scale, real node_weight_epsilon)
 {
-	match_assert(THIS_FILE, 172, VALID_BITS(flags, NUMBER_OF_CONNECTED_PLANE_BUILDER_FLAGS));
-	match_assert(THIS_FILE, 173, tiny_add_point_distance_tolerance > 0.0f);
-	match_assert(THIS_FILE, 174, tiny_move_point_distance_tolerance > 0.0f);
-	match_assert(THIS_FILE, 175, large_geometry_size > tiny_geometry_size);
-	match_assert(THIS_FILE, 176, large_add_point_distance_tolerance > tiny_move_point_distance_tolerance);
-	match_assert(THIS_FILE, 177, large_move_point_distance_tolerance > tiny_move_point_distance_tolerance);
-	match_assert(THIS_FILE, 178, add_triangle_normal_angle_tolerance > 0.0f);
+	match_assert(THIS_FILE, 176, VALID_BITS(flags, NUMBER_OF_CONNECTED_PLANE_BUILDER_FLAGS));
+	match_assert(THIS_FILE, 177, tiny_add_point_distance_tolerance > 0.0f);
+	match_assert(THIS_FILE, 178, tiny_move_point_distance_tolerance > 0.0f);
+	match_assert(THIS_FILE, 179, large_geometry_size > tiny_geometry_size);
+	match_assert(THIS_FILE, 180, large_add_point_distance_tolerance > tiny_move_point_distance_tolerance);
+	match_assert(THIS_FILE, 181, large_move_point_distance_tolerance > tiny_move_point_distance_tolerance);
+	match_assert(THIS_FILE, 182, add_triangle_normal_angle_tolerance > 0.0f);
 
 	this->flags = flags;
 	this->tiny_geometry_size = tiny_geometry_size;
@@ -2371,7 +2388,6 @@ void connected_plane_builder::build_planes()
 	analyze_initial_points();
 	create_initial_planes();
 	globally_merge_planes(_plane_builder_merge_phase_initial);
-	find_correct_planes();
 	reset_movement_pass();
 
 	{
@@ -2399,6 +2415,7 @@ void connected_plane_builder::build_planes()
 			rebuild_plane_equations(pass_index);
 		}
 
+		find_correct_planes();
 		find_incorrect_planes();
 		split_count = split_incorrect_planes();
 		bit_vector_or(geometry->points.count, (unsigned long const *)accepted_point_bitvector.elements, (unsigned long const *)finished_point_bitvector.elements, (unsigned long *)finished_point_bitvector.elements);
@@ -2412,8 +2429,6 @@ void connected_plane_builder::build_planes()
 					break;
 				}
 
-				/* always true, so the program does not have its text: that and the line are inferred */
-				match_assert(THIS_FILE, 320, split_count == 0);
 				globally_merge_planes(_plane_builder_merge_phase_post_split);
 				SET_FLAG(status_flags, _plane_builder_status_merged_post_split_bit, true);
 				reset_movement_pass();
@@ -2429,7 +2444,7 @@ void connected_plane_builder::build_planes()
 
 		if (diagnostics.iteration_count >= MAXIMUM_PLANE_BUILDER_ITERATIONS)
 		{
-			match_report_error(THIS_FILE, 346)(error_state, "plane builder unable to converge", "aborting after MAXIMUM_PLANE_BUILDER_ITERATIONS (%d)", diagnostics.iteration_count, incorrect_plane_count);
+			match_report_error(THIS_FILE, 353)(error_state, "plane builder unable to converge", "aborting after MAXIMUM_PLANE_BUILDER_ITERATIONS (%d)", diagnostics.iteration_count, incorrect_plane_count);
 			failed = true;
 			break;
 		}
@@ -2540,6 +2555,7 @@ void connected_plane_builder::analyze_initial_points()
 
 	for (point_index = 0; point_index < geometry->points.count; point_index++)
 	{
+		connected_point const *point = geometry->points.get_element(point_index);
 		real shortest_edge_length = *point_shortest_edge_lengths.get_element(point_index);
 		bool portal = portal_point_bitvector.bit_vector_test_flag(point_index);
 		real add_distance_tolerance;
@@ -2547,7 +2563,13 @@ void connected_plane_builder::analyze_initial_points()
 
 		progress_update(point_index, geometry->points.count);
 
-		if (shortest_edge_length <= tiny_geometry_size)
+		if (point->precise)
+		{
+			add_distance_tolerance = _precise_point_distance_tolerance;
+			move_distance_tolerance = _precise_point_distance_tolerance;
+			diagnostics.precise_point_count++;
+		}
+		else if (shortest_edge_length <= tiny_geometry_size)
 		{
 			add_distance_tolerance = shortest_edge_length * tiny_add_point_scale[portal];
 			move_distance_tolerance = shortest_edge_length * tiny_move_point_scale[portal];
@@ -2601,9 +2623,9 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 		points[vertex_index_index] = geometry->points.get_element(vertex->point_index);
 	}
 
-	match_assert(THIS_FILE, 844, point_indices[0]!=point_indices[1]);
-	match_assert(THIS_FILE, 845, point_indices[1]!=point_indices[2]);
-	match_assert(THIS_FILE, 846, point_indices[2]!=point_indices[0]);
+	match_assert(THIS_FILE, 860, point_indices[0]!=point_indices[1]);
+	match_assert(THIS_FILE, 861, point_indices[1]!=point_indices[2]);
+	match_assert(THIS_FILE, 862, point_indices[2]!=point_indices[0]);
 
 	diagnostics.initial_plane_count++;
 
@@ -2614,7 +2636,7 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 
 	if (!plane3d_from_points_precise(&plane->original_plane, &points[0]->position, &points[1]->position, &points[2]->position))
 	{
-		match_report_warning(THIS_FILE, 859)(error_state, "triangle has degenerate plane", "couldn't build precise plane for triangle #%d, might be collinear or degenerate", triangle_index);
+		match_report_warning(THIS_FILE, 878)(error_state, "triangle has degenerate plane", "couldn't build precise plane for triangle #%d, might be collinear or degenerate", triangle_index);
 
 		plane3d_from_points_robust(&plane->original_plane, &points[0]->position, &points[1]->position, &points[2]->position, normals[0], normals[1], normals[2]);
 		plane->degenerate = true;
@@ -2644,16 +2666,16 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 		diagnostics.rigid_plane_count++;
 	}
 
-	match_assert_valid_real_plane3d(THIS_FILE, 894, &plane->original_plane);
-	match_assert(THIS_FILE, 895, plane3d_passes_through_point(&plane->original_plane, &points[0]->position, _plane_point_tolerance));
-	match_assert(THIS_FILE, 896, plane3d_passes_through_point(&plane->original_plane, &points[1]->position, _plane_point_tolerance));
-	match_assert(THIS_FILE, 897, plane3d_passes_through_point(&plane->original_plane, &points[2]->position, _plane_point_tolerance));
+	match_assert_valid_real_plane3d(THIS_FILE, 913, &plane->original_plane);
+	match_assert(THIS_FILE, 914, plane3d_passes_through_point(&plane->original_plane, &points[0]->position, _plane_point_tolerance));
+	match_assert(THIS_FILE, 915, plane3d_passes_through_point(&plane->original_plane, &points[1]->position, _plane_point_tolerance));
+	match_assert(THIS_FILE, 916, plane3d_passes_through_point(&plane->original_plane, &points[2]->position, _plane_point_tolerance));
 
 	if (plane->rigid)
 	{
 		for (vertex_index_index = 0; vertex_index_index < k_vertices_per_triangle_count; vertex_index_index++)
 		{
-			match_assert(THIS_FILE, 906, geometry->compare_node_weighting(plane->node_indices, plane->node_weights, points[vertex_index_index]->node_indices, points[vertex_index_index]->node_weights, node_weight_epsilon));
+			match_assert(THIS_FILE, 925, geometry->compare_node_weighting(plane->node_indices, plane->node_weights, points[vertex_index_index]->node_indices, points[vertex_index_index]->node_weights, node_weight_epsilon));
 		}
 	}
 
@@ -2677,7 +2699,7 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 		add_point_to_plane_fit_information(&plane->original_plane_fit, point_index, &points[vertex_index_index]->position);
 	}
 
-	match_assert(THIS_FILE, 939, triangle->plane_designator == NONE);
+	match_assert(THIS_FILE, 958, triangle->plane_designator == NONE);
 
 	triangle->plane_designator = TRIANGLE_PLANE_DESIGNATOR(plane_index, false);
 	plane->triangle_indices.new_element() = triangle_index;
@@ -2690,7 +2712,9 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 {
 	planar_geometry *plane = planes.get_element(plane_index);
 	connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
-	bool portal = geometry->materials.get_element(triangle->material_index)->type == _connected_material_type_portal;
+	connected_material const *material = geometry->materials.get_element(triangle->material_index);
+	bool portal = material->type == _connected_material_type_portal;
+	bool triangle_is_precise = TEST_FLAG(material->flags, _connected_material_precise_bit);
 	bool success = false;
 	long point_indices[k_vertices_per_triangle_count];
 	real_point3d const *positions[k_vertices_per_triangle_count];
@@ -2706,37 +2730,43 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 		point_indices[vertex_index_index] = point_index;
 		positions[vertex_index_index] = &point->position;
 
-		match_assert(THIS_FILE, 974, current_point_bitvector.bit_vector_test_flag(point_indices[vertex_index_index]));
+		match_assert(THIS_FILE, 1003, current_point_bitvector.bit_vector_test_flag(point_indices[vertex_index_index]));
 	}
 
-	if (plane3d_from_points_precise(&triangle_plane, positions[0], positions[1], positions[2]))
+	if (plane3d_from_points_precise(&triangle_plane, positions[0], positions[1], positions[2]) && triangle_is_precise == plane->precise)
 	{
 		real normal_cosine = dot_product3d(&triangle_plane.n, &plane->original_plane.n);
 
 		if (fabs(normal_cosine) >= add_triangle_normal_cosine_tolerance[portal])
 		{
-			long other_plane_index = triangle->plane_designator;
+			real tolerance = plane_point_tolerance(&plane->original_plane);
+			real maximum_error = 0.0f;
+			long j;
 
-			if (other_plane_index != NONE)
+			for (j = 0; j < k_vertices_per_triangle_count; j++)
 			{
-				other_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(other_plane_index);
+				real error = plane3d_distance_to_point(&plane->original_plane, positions[j]);
 
-				if (other_plane_index != plane_index)
+				maximum_error = MAX(maximum_error, error);
+			}
+
+			if (!plane->precise || maximum_error <= tolerance)
+			{
+				long other_plane_index = triangle->plane_designator;
+
+				if (other_plane_index != NONE)
 				{
-					if (!merge_planes(plane_index, other_plane_index, _plane_builder_merge_phase_initial))
+					other_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(other_plane_index);
+
+					if (other_plane_index != plane_index && !merge_planes(plane_index, other_plane_index, _plane_builder_merge_phase_initial))
 					{
 						planar_geometry const *other_plane = planes.get_element(other_plane_index);
-						real maximum_error = 0.0f;
 						real maximum_other_error = 0.0f;
-
-						long j;
 
 						for (j = 0; j < k_vertices_per_triangle_count; j++)
 						{
-							real error = plane3d_distance_to_point(&plane->original_plane, positions[j]);
 							real other_error = plane3d_distance_to_point(&other_plane->original_plane, positions[j]);
 
-							maximum_error = MAX(maximum_error, error);
 							maximum_other_error = MAX(maximum_other_error, other_error);
 						}
 
@@ -2746,76 +2776,78 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 						}
 					}
 				}
-			}
 
-			if (triangle->plane_designator == NONE)
-			{
-				bool reversed = normal_cosine < 0.0f;
-
-				triangle->plane_designator = TRIANGLE_PLANE_DESIGNATOR(plane_index, reversed);
-				plane->triangle_indices.new_element() = triangle_index;
-				diagnostics.triangle_count++;
-				success = true;
-
-				bool added_points = false;
-				bool found_points[k_vertices_per_triangle_count];
-				long i;
-
-				if (portal)
+				if (triangle->plane_designator == NONE)
 				{
-					plane->contains_portal = true;
-				}
-				else
-				{
-					plane->contains_nonportal = true;
-				}
+					bool reversed = normal_cosine < 0.0f;
 
-				found_points[1] = found_points[2] = false;
-				found_points[0] = false;
+					triangle->plane_designator = TRIANGLE_PLANE_DESIGNATOR(plane_index, reversed);
+					plane->triangle_indices.new_element() = triangle_index;
+					diagnostics.triangle_count++;
+					success = true;
 
-				for (i = 0; i < plane->point_designators.count; i++)
-				{
-					long point_designator = *plane->point_designators.get_element(i);
-					long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
-					bool point_on_triangle = PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator);
-					long vertex_num;
+					match_assert(THIS_FILE, 1103, triangle_is_precise==plane->precise);
 
-					for (vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
+					bool added_points = false;
+					bool found_points[k_vertices_per_triangle_count];
+					long i;
+
+					if (portal)
 					{
-						if (point_index == point_indices[vertex_num])
+						plane->contains_portal = true;
+					}
+					else
+					{
+						plane->contains_nonportal = true;
+					}
+
+					found_points[1] = found_points[2] = false;
+					found_points[0] = false;
+
+					for (i = 0; i < plane->point_designators.count; i++)
+					{
+						long point_designator = *plane->point_designators.get_element(i);
+						long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
+						bool point_on_triangle = PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator);
+						long vertex_num;
+
+						for (vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
 						{
-							if (!point_on_triangle)
+							if (point_index == point_indices[vertex_num])
 							{
-								point_plane_set *plane_set = point_plane_sets.get_element(point_index);
+								if (!point_on_triangle)
+								{
+									point_plane_set *plane_set = point_plane_sets.get_element(point_index);
 
-								plane_set->triangle_plane_indices.new_element() = plane_index;
-								*plane->point_designators.get_element(i) = PLANE_POINT_DESIGNATOR(point_index, true);
+									plane_set->triangle_plane_indices.new_element() = plane_index;
+									*plane->point_designators.get_element(i) = PLANE_POINT_DESIGNATOR(point_index, true);
 
-								match_assert(THIS_FILE, 1083, !current_point_on_triangle_bitvector.bit_vector_test_flag(point_index));
+									match_assert(THIS_FILE, 1139, !current_point_on_triangle_bitvector.bit_vector_test_flag(point_index));
 
-								current_point_on_triangle_bitvector.bit_vector_set_flag(point_index, true);
-								add_point_to_plane_fit_information(&plane->original_plane_fit, point_indices[vertex_num], positions[vertex_num]);
-								added_points = true;
+									current_point_on_triangle_bitvector.bit_vector_set_flag(point_index, true);
+									add_point_to_plane_fit_information(&plane->original_plane_fit, point_indices[vertex_num], positions[vertex_num]);
+									added_points = true;
+								}
+
+								match_assert(THIS_FILE, 1147, !found_points[vertex_num]);
+
+								found_points[vertex_num] = true;
 							}
-
-							match_assert(THIS_FILE, 1091, !found_points[vertex_num]);
-
-							found_points[vertex_num] = true;
 						}
 					}
-				}
 
-				match_assert(THIS_FILE, 1097, found_points[0] && found_points[1] && found_points[2]);
+					match_assert(THIS_FILE, 1153, found_points[0] && found_points[1] && found_points[2]);
 
-				if (added_points)
-				{
-					real_plane3d new_plane;
-
-					if (least_squares_fit_plane_through_points(&plane->original_plane_fit, &plane->original_plane, false, &new_plane))
+					if (added_points)
 					{
-						match_assert(THIS_FILE, 1107, dot_product3d(&new_plane.n, &plane->original_plane.n) > 0.0f);
+						real_plane3d new_plane;
 
-						plane->original_plane = new_plane;
+						if (least_squares_fit_plane_through_points(&plane->original_plane_fit, &plane->original_plane, false, &new_plane))
+						{
+							match_assert(THIS_FILE, 1163, dot_product3d(&new_plane.n, &plane->original_plane.n) > 0.0f);
+
+							plane->original_plane = new_plane;
+						}
 					}
 				}
 			}
@@ -2833,8 +2865,8 @@ bool connected_plane_builder::should_add_point_to_plane(long plane_index, long p
 
 	if (current_plane_index == plane_index)
 	{
-		match_assert(THIS_FILE, 1128, !current_point_bitvector.bit_vector_test_flag(point_index));
-		match_assert(THIS_FILE, 1129, !current_point_on_triangle_bitvector.bit_vector_test_flag(point_index));
+		match_assert(THIS_FILE, 1184, !current_point_bitvector.bit_vector_test_flag(point_index));
+		match_assert(THIS_FILE, 1185, !current_point_on_triangle_bitvector.bit_vector_test_flag(point_index));
 	}
 
 	if (!plane->degenerate && plane->rigid && geometry->compare_node_weighting(plane->node_indices, plane->node_weights, point->node_indices, point->node_weights, node_weight_epsilon))
@@ -2886,12 +2918,12 @@ bool connected_plane_builder::add_point_to_plane(long plane_index, long point_in
 	point_plane_set *plane_set;
 	long i;
 
-	match_assert(THIS_FILE, 1246, !current_point_bitvector.bit_vector_test_flag(point_index));
-	match_assert(THIS_FILE, 1247, !current_point_on_triangle_bitvector.bit_vector_test_flag(point_index));
+	match_assert(THIS_FILE, 1302, !current_point_bitvector.bit_vector_test_flag(point_index));
+	match_assert(THIS_FILE, 1303, !current_point_on_triangle_bitvector.bit_vector_test_flag(point_index));
 
-	match_assert(THIS_FILE, 1250, plane->triangle_indices.count > 0);
-	match_assert(THIS_FILE, 1251, plane->point_designators.count >= 3);
-	match_assert(THIS_FILE, 1252, plane->allpoint_plane_fit.real_points.count >= 3);
+	match_assert(THIS_FILE, 1306, plane->triangle_indices.count > 0);
+	match_assert(THIS_FILE, 1307, plane->point_designators.count >= 3);
+	match_assert(THIS_FILE, 1308, plane->allpoint_plane_fit.real_points.count >= 3);
 
 	plane_set = point_plane_sets.get_element(point_index);
 	current_point_bitvector.bit_vector_set_flag(point_index, true);
@@ -2915,8 +2947,8 @@ bool connected_plane_builder::add_point_to_plane(long plane_index, long point_in
 			bool all_points_on_plane = true;
 			long k;
 
-			match_assert(THIS_FILE, 1286, (triangle_vertex_num >= 0) && (triangle_vertex_num < k_vertices_per_triangle_count));
-			match_assert(THIS_FILE, 1287, triangle->vertex_indices[triangle_vertex_num] == vertex_index);
+			match_assert(THIS_FILE, 1342, (triangle_vertex_num >= 0) && (triangle_vertex_num < k_vertices_per_triangle_count));
+			match_assert(THIS_FILE, 1343, triangle->vertex_indices[triangle_vertex_num] == vertex_index);
 
 			for (k = 0; k < k_vertices_per_triangle_count; k++)
 			{
@@ -2945,13 +2977,13 @@ bool connected_plane_builder::add_point_to_plane(long plane_index, long point_in
 		plane_set = point_plane_sets.get_element(point_index);
 		current_point_bitvector.bit_vector_set_flag(point_index, false);
 
-		match_assert(THIS_FILE, 1327, plane->point_designators.element(plane->point_designators.count - 1) == PLANE_POINT_DESIGNATOR(point_index, false));
+		match_assert(THIS_FILE, 1383, plane->point_designators.element(plane->point_designators.count - 1) == PLANE_POINT_DESIGNATOR(point_index, false));
 		plane->point_designators.delete_element(plane->point_designators.count - 1);
 
-		match_assert(THIS_FILE, 1330, plane_set->total_plane_count > 0);
+		match_assert(THIS_FILE, 1386, plane_set->total_plane_count > 0);
 		plane_set->total_plane_count--;
 
-		match_assert(THIS_FILE, 1333, plane_set->enforced_plane_indices.element(plane_set->enforced_plane_indices.count - 1) == plane_index);
+		match_assert(THIS_FILE, 1389, plane_set->enforced_plane_indices.element(plane_set->enforced_plane_indices.count - 1) == plane_index);
 		plane_set->enforced_plane_indices.delete_element(plane_set->enforced_plane_indices.count - 1);
 
 		remove_point_from_plane_fit_information(&plane->allpoint_plane_fit, point_index, &point->position);
@@ -2995,7 +3027,7 @@ void connected_plane_builder::create_initial_planes()
 					connected_point const *point = geometry->points.get_element(point_index);
 					long j;
 
-					match_assert(THIS_FILE, 1380, current_point_bitvector.bit_vector_test_flag(point_index));
+					match_assert(THIS_FILE, 1436, current_point_bitvector.bit_vector_test_flag(point_index));
 
 					for (j = 0; j < point->adjacent_edge_designators.count; j++)
 					{
@@ -3004,7 +3036,7 @@ void connected_plane_builder::create_initial_planes()
 						connected_edge const *edge = geometry->edges.get_element(POINT_EDGE_DESIGNATOR_INDEX(edge_designator));
 						long other_point_index;
 
-						match_assert(THIS_FILE, 1391, edge->point_indices[edge_endpoint] == point_index);
+						match_assert(THIS_FILE, 1447, edge->point_indices[edge_endpoint] == point_index);
 
 						other_point_index = edge->point_indices[!edge_endpoint];
 
@@ -3029,8 +3061,8 @@ void connected_plane_builder::create_initial_planes()
 				long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
 				bool point_on_triangle = PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator);
 
-				match_assert(THIS_FILE, 1422, current_point_bitvector.bit_vector_test_flag(point_index));
-				match_assert(THIS_FILE, 1423, current_point_on_triangle_bitvector.bit_vector_test_flag(point_index) == point_on_triangle);
+				match_assert(THIS_FILE, 1478, current_point_bitvector.bit_vector_test_flag(point_index));
+				match_assert(THIS_FILE, 1479, current_point_on_triangle_bitvector.bit_vector_test_flag(point_index) == point_on_triangle);
 
 				current_point_bitvector.bit_vector_set_flag(point_index, false);
 				current_point_on_triangle_bitvector.bit_vector_set_flag(point_index, false);
@@ -3039,15 +3071,31 @@ void connected_plane_builder::create_initial_planes()
 				{
 					point_plane_set *plane_set = point_plane_sets.get_element(point_index);
 
-					match_assert(THIS_FILE, 1434, plane_set->enforced_plane_indices.element(plane_set->enforced_plane_indices.count - 1) == current_plane_index);
+					match_assert(THIS_FILE, 1490, plane_set->enforced_plane_indices.element(plane_set->enforced_plane_indices.count - 1) == current_plane_index);
 					plane_set->enforced_plane_indices.delete_element(plane_set->enforced_plane_indices.count - 1);
 
 					if (point_on_triangle)
 					{
-						match_assert(THIS_FILE, 1439, plane_set->triangle_plane_indices.element(plane_set->triangle_plane_indices.count - 1) == current_plane_index);
+						match_assert(THIS_FILE, 1495, plane_set->triangle_plane_indices.element(plane_set->triangle_plane_indices.count - 1) == current_plane_index);
 						plane_set->triangle_plane_indices.delete_element(plane_set->triangle_plane_indices.count - 1);
 					}
 				}
+			}
+
+			if (plane->debug)
+			{
+				error(_error_silent, "DEBUG PLANE %d: initial tri_count %d point_count%d plane (%f %f %f / %f) %s %s %s %s",
+					current_plane_index,
+					plane->triangle_indices.count,
+					plane->point_designators.count,
+					plane->original_plane.n.i,
+					plane->original_plane.n.j,
+					plane->original_plane.n.k,
+					plane->original_plane.d,
+					plane->rigid ? "RIGID" : "SKINNED",
+					plane->enforced ? "ENFORCED" : "NON-ENFORCED",
+					plane->contains_portal ? "PORTAL" : "",
+					plane->contains_nonportal ? "NORMAL" : "");
 			}
 
 			current_plane_index = NONE;
@@ -3091,7 +3139,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 				existing_plane_fit = &plane->plane_fit;
 				break;
 			default:
-				match_unreachable(THIS_FILE, 1804);
+				match_unreachable(THIS_FILE, 1921);
 				break;
 		}
 
@@ -3099,10 +3147,10 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 		copy_plane_fit_information(&merged_plane_fit, existing_plane_fit);
 		copy_plane_fit_information(&merged_allpoint_plane_fit, &plane->allpoint_plane_fit);
 
-		match_assert(THIS_FILE, 1812, plane->triangle_indices.count > 0);
-		match_assert(THIS_FILE, 1813, merged_point_designators.count >= 3);
-		match_assert(THIS_FILE, 1814, merged_plane_fit.real_points.count >= 3);
-		match_assert(THIS_FILE, 1815, merged_allpoint_plane_fit.real_points.count >= 3);
+		match_assert(THIS_FILE, 1929, plane->triangle_indices.count > 0);
+		match_assert(THIS_FILE, 1930, merged_point_designators.count >= 3);
+		match_assert(THIS_FILE, 1931, merged_plane_fit.real_points.count >= 3);
+		match_assert(THIS_FILE, 1932, merged_allpoint_plane_fit.real_points.count >= 3);
 
 		for (i = 0; i < other_plane->point_designators.count; i++)
 		{
@@ -3122,7 +3170,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 					position = &moved_points.element(point_index).position;
 					break;
 				default:
-					match_unreachable(THIS_FILE, 1839);
+					match_unreachable(THIS_FILE, 1956);
 					break;
 			}
 
@@ -3161,7 +3209,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 			real maximum_merged_error;
 			bool merge;
 
-			match_assert(THIS_FILE, 1888, dot_product3d(&plane->original_plane.n, &merged_plane.n) > 0.0f);
+			match_assert(THIS_FILE, 2003, dot_product3d(&plane->original_plane.n, &merged_plane.n) > 0.0f);
 
 			if (merge_phase == _plane_builder_merge_phase_final)
 			{
@@ -3219,7 +3267,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 					connected_triangle *triangle = geometry->triangles.get_element(*other_plane->triangle_indices.get_element(i));
 					bool reversed = TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator);
 
-					match_assert(THIS_FILE, 1991, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == other_plane_index);
+					match_assert(THIS_FILE, 2102, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == other_plane_index);
 
 					if (flipped)
 					{
@@ -3285,14 +3333,14 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 
 					if (plane_index == current_plane_index)
 					{
-						match_assert(THIS_FILE, 2068, current_point_bitvector.count > 0);
-						match_assert(THIS_FILE, 2069, current_point_on_triangle_bitvector.count > 0);
+						match_assert(THIS_FILE, 2179, current_point_bitvector.count > 0);
+						match_assert(THIS_FILE, 2180, current_point_on_triangle_bitvector.count > 0);
 
 						current_point_bitvector.bit_vector_set_flag(point_index, true);
 						current_point_on_triangle_bitvector.bit_vector_set_flag(point_index, PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator));
 					}
 
-					match_assert(THIS_FILE, 2076, other_plane_index != current_plane_index);
+					match_assert(THIS_FILE, 2187, other_plane_index != current_plane_index);
 				}
 
 				plane->triangle_indices.append(&other_plane->triangle_indices);
@@ -3314,7 +3362,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 						copy_plane_fit_information(&plane->plane_fit, &merged_plane_fit);
 						break;
 					default:
-						match_unreachable(THIS_FILE, 2103);
+						match_unreachable(THIS_FILE, 2215);
 						break;
 				}
 
@@ -3341,8 +3389,8 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 	{
 		plane_bucket_entry *entry = bucket->entries.get_element(i);
 
-		match_assert_valid_real_normal3d(THIS_FILE, 2196, &entry->merge_info.plane.n);
-		match_assert_valid_real_normal3d(THIS_FILE, 2197, &merge_info->plane.n);
+		match_assert_valid_real_normal3d(THIS_FILE, 2310, &entry->merge_info.plane.n);
+		match_assert_valid_real_normal3d(THIS_FILE, 2311, &merge_info->plane.n);
 
 		long other_plane_index = entry->plane_index;
 
@@ -3355,8 +3403,42 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 
 			if (normals_match)
 			{
-				if ((real)fabs(dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&merge_info->centroid) - dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&entry->merge_info.centroid)) < merge_plane_distance_tolerance ||
-					(real)fabs(dot_product3d((real_vector3d const *)&merge_info->centroid, normal) - dot_product3d((real_vector3d const *)&entry->merge_info.centroid, normal)) < merge_plane_distance_tolerance)
+				real distance0 = fabs(dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&merge_info->centroid) - dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&entry->merge_info.centroid));
+				real distance1 = fabs(dot_product3d((real_vector3d const *)&merge_info->centroid, normal) - dot_product3d((real_vector3d const *)&entry->merge_info.centroid, normal));
+
+				if ((merge_info->debug || entry->merge_info.debug) &&
+					(distance0 < 10.0f * merge_plane_distance_tolerance || distance1 < 10.0f * merge_plane_distance_tolerance))
+				{
+					planar_geometry const *plane = planes.get_element(plane_index);
+					planar_geometry const *other_plane = planes.get_element(other_plane_index);
+
+					error(_error_silent, "DEBUG PLANE %d/%d: consider merge: #%d tri_count %d (%f %f %f / %f) pt %f %f %f vs #%d tri_count %d (%f %f %f / %f) pt %f %f %f - distances %f %f (threshold %f)",
+						plane_index,
+						other_plane_index,
+						plane_index,
+						plane->triangle_indices.count,
+						merge_info->plane.n.i,
+						merge_info->plane.n.j,
+						merge_info->plane.n.k,
+						merge_info->plane.d,
+						merge_info->centroid.x,
+						merge_info->centroid.y,
+						merge_info->centroid.z,
+						other_plane_index,
+						other_plane->triangle_indices.count,
+						entry->merge_info.plane.n.i,
+						entry->merge_info.plane.n.j,
+						entry->merge_info.plane.n.k,
+						entry->merge_info.plane.d,
+						entry->merge_info.centroid.x,
+						entry->merge_info.centroid.y,
+						entry->merge_info.centroid.z,
+						distance0,
+						distance1,
+						merge_plane_distance_tolerance);
+				}
+
+				if (distance0 < merge_plane_distance_tolerance || distance1 < merge_plane_distance_tolerance)
 				{
 					bool merged = merge_planes(plane_index, other_plane_index, merge_phase);
 
@@ -3390,9 +3472,9 @@ long connected_plane_builder::merge_plane_in_grid(long plane_index, plane_merge_
 		grid_coordinates[_y] = real_to_long_floor(scale * merge_info->plane.n.j * sign + 0.5f);
 		grid_coordinates[_z] = real_to_long_floor(scale * merge_info->plane.n.k * sign + 0.5f);
 
-		match_assert(THIS_FILE, 2256, (grid_coordinates[_x] >= -grid->radius) && (grid_coordinates[_x] <= +grid->radius));
-		match_assert(THIS_FILE, 2257, (grid_coordinates[_y] >= -grid->radius) && (grid_coordinates[_y] <= +grid->radius));
-		match_assert(THIS_FILE, 2258, (grid_coordinates[_z] >= -grid->radius) && (grid_coordinates[_z] <= +grid->radius));
+		match_assert(THIS_FILE, 2387, (grid_coordinates[_x] >= -grid->radius) && (grid_coordinates[_x] <= +grid->radius));
+		match_assert(THIS_FILE, 2388, (grid_coordinates[_y] >= -grid->radius) && (grid_coordinates[_y] <= +grid->radius));
+		match_assert(THIS_FILE, 2389, (grid_coordinates[_z] >= -grid->radius) && (grid_coordinates[_z] <= +grid->radius));
 
 		for (offset_indices[_x] = 0; offset_indices[_x] < 3; offset_indices[_x]++)
 		{
@@ -3471,18 +3553,22 @@ long connected_plane_builder::globally_merge_planes(long merge_phase)
 					fit_info = &plane->plane_fit;
 					break;
 				default:
-					match_unreachable(THIS_FILE, 2432);
+					match_unreachable(THIS_FILE, 2563);
 					break;
 			}
 
-			if (fit_info->real_points.count == 0)
+			if (fit_info->double_points.count == 0)
 			{
 				point_from_line3d(global_origin3d, &merge_info->plane.n, merge_info->plane.d, &merge_info->centroid);
 			}
 			else
 			{
-				scale_vector3d((real_vector3d const *)&fit_info->sum, 1.0f / fit_info->real_points.count, (real_vector3d *)&merge_info->centroid);
+				merge_info->centroid.x = (real)(fit_info->sum.i / fit_info->double_points.count);
+				merge_info->centroid.y = (real)(fit_info->sum.j / fit_info->double_points.count);
+				merge_info->centroid.z = (real)(fit_info->sum.k / fit_info->double_points.count);
 			}
+
+			merge_info->debug = plane->debug;
 		}
 
 		progress_done();
@@ -3549,9 +3635,8 @@ long connected_plane_builder::split_incorrect_planes()
 	char description[256];
 	long incorrect_plane_index_count = 0;
 	long split_plane_count = 0;
-	long maximum_split_count = 0;
-	long total_split_count = 0;
 	long plane_index;
+	long pass_index;
 	long i;
 
 	csnzprintf(description, sizeof(description), "pass %3d    - splitting planes", diagnostics.iteration_count);
@@ -3562,52 +3647,64 @@ long connected_plane_builder::split_incorrect_planes()
 
 	for (plane_index = 0; plane_index < planes.count; plane_index++)
 	{
-		planar_geometry const *plane = planes.get_element(plane_index);
+		planar_geometry *plane = planes.get_element(plane_index);
 
-		if (plane->incorrect || plane->incorrect_point_indices.count > 0)
+		if (plane->triangle_indices.count > 1)
 		{
-			*incorrect_plane_indices.get_element(incorrect_plane_index_count++) = plane_index;
+			real average_error = plane->total_point_error / plane->point_designators.count;
+
+			plane->error_term = MAX(average_error, plane->maximum_error);
+
+			if (!plane->moved_correct || plane->incorrect_point_indices.count > 0)
+			{
+				*incorrect_plane_indices.get_element(incorrect_plane_index_count++) = plane_index;
+
+				if (plane->debug)
+				{
+					error(_error_silent, "DEBUG PLANE %d: consider_split: tri_count %d point_count %d %s attributed_points %d error_term %f",
+						plane_index,
+						plane->triangle_indices.count,
+						plane->point_designators.count,
+						plane->rebuilt_incorrect ? "REBUILT-INCORRECT" : "CORRECT",
+						plane->incorrect_point_indices.count,
+						plane->error_term);
+				}
+			}
+		}
+		else
+		{
+			plane->error_term = 0.0f;
 		}
 	}
 
 	incorrect_plane_indices.resize(incorrect_plane_index_count);
 	qsort_4byte(incorrect_plane_indices.elements, incorrect_plane_indices.count, sort_incorrect_planes, &planes);
 
-	for (i = 0; i < incorrect_plane_indices.count; i++)
+	/* first the planes that moving the points did not mend, and precise planes only when nothing else can be split */
+	for (pass_index = 0; pass_index < NUMBER_OF_SPLIT_PASSES; pass_index++)
 	{
-		plane_index = *incorrect_plane_indices.get_element(i);
-
-		progress_update(i, incorrect_plane_indices.count);
-
-		if (!split_plane_bitvector.bit_vector_test_flag(plane_index))
+		for (i = 0; i < incorrect_plane_indices.count; i++)
 		{
 			planar_geometry const *plane;
-			long split_count = 0;
 
-			do
-			{
-				if (!split_plane(plane_index, false, false, &split_plane_bitvector))
-				{
-					break;
-				}
+			plane_index = *incorrect_plane_indices.get_element(i);
+			plane = planes.get_element(plane_index);
 
-				plane = planes.get_element(plane_index);
-				split_count++;
+			progress_update(i, incorrect_plane_indices.count);
 
-				if (split_count >= MAXIMUM_PLANE_BUILDER_FRAGMENTS)
-				{
-					match_report_warning(THIS_FILE, 5733)(error_state, "plane builder failed correct plane equation by splitting", "aborting split of plane #%d after MAXIMUM_PLANE_BUILDER_FRAGMENTS splits (%d)", plane_index, MAXIMUM_PLANE_BUILDER_FRAGMENTS);
-					break;
-				}
-			}
-			while (plane->incorrect && rebuild_plane_equation(plane_index));
-
-			if (split_count > 0)
+			if (!split_plane_bitvector.bit_vector_test_flag(plane_index) &&
+				(pass_index >= 1 || !plane->moved_correct) &&
+				(pass_index >= 2 || !plane->originally_correct) &&
+				(pass_index >= 3 || !plane->precise) &&
+				split_plane(plane_index, false, false, &split_plane_bitvector))
 			{
 				split_plane_count++;
-				total_split_count += split_count;
-				maximum_split_count = MAX(maximum_split_count, split_count);
 			}
+		}
+
+		if (split_plane_count > 0)
+		{
+			break;
 		}
 	}
 
@@ -3634,8 +3731,7 @@ long connected_plane_builder::split_incorrect_planes()
 	}
 
 	diagnostics.split_plane_count += split_plane_count;
-	diagnostics.total_split_count += total_split_count;
-	diagnostics.maximum_split_count = MAX(diagnostics.maximum_split_count, maximum_split_count);
+	diagnostics.maximum_split_count = MAX(diagnostics.maximum_split_count, split_plane_count);
 
 	return split_plane_count;
 }
@@ -3708,7 +3804,7 @@ void connected_plane_builder::detach_incorrect_triangles()
 				triangle_error = MAX(triangle_error, error);
 			}
 
-			match_assert(THIS_FILE, 5872, triangle_error < plane_tolerance);
+			match_assert(THIS_FILE, 6082, triangle_error < plane_tolerance);
 
 			remove_triangle_from_plane(triangle_index);
 
@@ -3831,7 +3927,7 @@ void connected_plane_builder::compact_final_planes()
 					connected_triangle *triangle = geometry->triangles.get_element(*new_plane->triangle_indices.get_element(i));
 					bool reversed = TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator);
 
-					match_assert(THIS_FILE, 6011, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == plane_index);
+					match_assert(THIS_FILE, 6221, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == plane_index);
 
 					triangle->plane_designator = TRIANGLE_PLANE_DESIGNATOR(new_plane_index, reversed);
 				}
@@ -3861,7 +3957,7 @@ void connected_plane_builder::compact_final_planes()
 		{
 			long triangle_count = planes.get_element(plane_index)->triangle_indices.count;
 
-			match_assert(THIS_FILE, 6042, triangle_count > 0);
+			match_assert(THIS_FILE, 6252, triangle_count > 0);
 
 			(*triangle_count_histogram.get_element(triangle_count))++;
 			total_triangle_count += triangle_count;
@@ -3873,7 +3969,7 @@ void connected_plane_builder::compact_final_planes()
 			}
 		}
 
-		match_assert(THIS_FILE, 6052, total_triangle_count == geometry->triangles.count);
+		match_assert(THIS_FILE, 6262, total_triangle_count == geometry->triangles.count);
 
 		diagnostics.final_plane_count = planes.count;
 		diagnostics.final_portal_plane_count = portal_plane_count;
@@ -3917,7 +4013,7 @@ void connected_plane_builder::compact_final_planes()
 				cumulative_count = new_cumulative_count;
 			}
 
-			match_assert(THIS_FILE, 6099, cumulative_count == multitri_plane_count);
+			match_assert(THIS_FILE, 6309, cumulative_count == multitri_plane_count);
 		}
 	}
 }

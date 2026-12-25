@@ -12092,3 +12092,6 @@ _unit_seat_flags = 0x007418B8 unit_definitions.obj size:0x8
 _unit_seat_flags_strings = 0x007F4588 unit_definitions.obj size:0x30
 _unit_group_tags = 0x007F4A14 unit_definitions.obj size:0xC
 _unit_reference = 0x007F4A20 unit_definitions.obj size:0x10
+# sector_geometry.obj
+?test_ray_2d_failure_direction@@3Treal_vector3d@@A = 0x00E8007C sector_geometry.obj size:0xC
+?test_ray_2d_failure_start_point@@3Treal_point3d@@A = 0x00E80088 sector_geometry.obj size:0xC

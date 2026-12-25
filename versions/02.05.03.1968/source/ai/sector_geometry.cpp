@@ -318,7 +318,7 @@ bool pathfinding_test_ray2d(
 
 					if (success)
 					{
-						if (result->t - current_t < -0.1)
+						if ((result->t - current_t) < -0.1)
 						{
 							if (iteration_count == 0)
 							{
@@ -333,7 +333,7 @@ bool pathfinding_test_ray2d(
 
 						current_t = result->t;
 
-						if (result->t - distance > 0.0001)
+						if ((result->t - distance) > 0.0001)
 						{
 							if (end_sector_index == NONE || end_sector_index == result->sector_index)
 							{

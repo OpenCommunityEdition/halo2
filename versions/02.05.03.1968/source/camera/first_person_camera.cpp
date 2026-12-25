@@ -165,7 +165,7 @@ void first_person_camera_update(void *camera_data, camera_control const *control
 
 		if (biped)
 		{
-			real lean = SGN(biped->biped.lean) * transition_function_evaluate(_transition_function_early, fabs(biped->biped.lean));
+			real lean = SGN(biped->biped.bank) * transition_function_evaluate(_transition_function_early, fabs(biped->biped.bank));
 			real lean_angle = global_lean_angle * lean;
 			real turn_angle = global_lean_turn_angle * lean;
 			real return_angle = -global_lean_return_amount * lean_angle;

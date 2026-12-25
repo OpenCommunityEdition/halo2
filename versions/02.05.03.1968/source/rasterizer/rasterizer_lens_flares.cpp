@@ -122,7 +122,6 @@ static real lens_flare_evaluate_corona_rotation_function(short function, rasteri
 		break;
 	default:
 		match_vassert(THIS_FILE, 144, false, "### ERROR unsupported lens flare corona rotation function");
-		break;
 	}
 
 	if (function!=_lens_flare_corona_rotation_function_none && dy!=0.0f)

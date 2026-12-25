@@ -179,7 +179,9 @@ bool rasterizer_model_process(s_render_submission_parameters const *parameters, 
 	if (success)
 	{
 		rasterizer_model_build_skinning_matrices(memory_usage.skinning_matrix_count, model);
+#ifdef _XBOX
 		rasterizer_stencilshadow_isq_object_do_skinning_work(model);
+#endif
 	}
 	else
 	{
@@ -397,6 +399,7 @@ static void rasterizer_model_compute_memory_usage(s_rendered_model_info const *i
 	csmemset(memory_usage, 0, sizeof(*memory_usage));
 	for (region_index= 0; region_index<render_model->regions.count; region_index++)
 	{
+#ifdef _XBOX
 		long section_index= region_section_indices[region_index];
 		render_model_section const *section= TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 		s_rasterizer_model_region_memory_usage *region_usage= &memory_usage->regions[region_index];
@@ -414,6 +417,7 @@ static void rasterizer_model_compute_memory_usage(s_rendered_model_info const *i
 		memory_usage->vertex_count+= region_usage->vertex_count;
 		memory_usage->plane_count+= region_usage->plane_count;
 		memory_usage->section_vertex_count+= section->section_info.total_vertex_count;
+#endif
 		memory_usage->skinning_matrix_count= render_model_get_skinning_matrix_count(info->render_model_index, info->level_of_detail, region_section_indices);
 	}
 }

@@ -43,7 +43,7 @@
 
 /* ---------- prototypes */
 
-static bool action_charge_valid_melee_destination(long actor_index, real_point3d const *melee_target_point);
+static bool action_charge_valid_melee_destination(long actor_index, real_point3d *melee_target_point);
 
 /* ---------- globals */
 
@@ -491,7 +491,7 @@ bool melee_activate_helper(long actor_index, behavior_state *data, bool leaping)
 	return result;
 }
 
-static bool action_charge_valid_melee_destination(long actor_index, real_point3d const *melee_target_point)
+static bool action_charge_valid_melee_destination(long actor_index, real_point3d *melee_target_point)
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool valid = true;

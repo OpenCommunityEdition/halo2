@@ -530,6 +530,10 @@ void ai_scripting_place(long ai_index)
 
 	if (ai_index != NONE)
 	{
+#ifdef TAG_BUILD
+		squads_build_hierarchy();
+#endif
+
 		ai_index_squad_iterator iterator;
 		ai_index_squad_iterator_new(ai_index, &iterator);
 		squad_datum *squad;
@@ -556,6 +560,10 @@ void ai_scripting_place_in_vehicle(long ai_index, long parent_ai_index)
 	{
 		if (parent_ai_index != NONE && AI_INDEX_GET_TYPE(parent_ai_index) == _ai_index_squad)
 		{
+#ifdef TAG_BUILD
+			squads_build_hierarchy();
+#endif
+
 			long parent_squad_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(parent_ai_index);
 			ai_index_squad_iterator iterator;
 			ai_index_squad_iterator_new(ai_index, &iterator);
@@ -1669,6 +1677,9 @@ void ai_scripting_force_active_by_unit(long unit_index, bool active)
 
 void ai_scripting_reconnect(void)
 {
+#ifdef TAG_BUILD
+	ai_scenario_attach_structure_bsp(global_scenario_get(), global_structure_bsp_index_get(), global_structure_bsp_get(), false);
+#endif
 }
 
 void ai_scripting_playfight(long ai_index, bool playfight)

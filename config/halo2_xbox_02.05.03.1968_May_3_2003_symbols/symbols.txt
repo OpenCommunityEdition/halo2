@@ -4655,7 +4655,7 @@ _ai_general_actor_update_section = 0x007F89D0 actors.obj size:0x5F8
 _k_behavior_return_none = 0x0081D6AC behavior_flee.obj size:0x4
 _k_behavior_return_continue = 0x0081D6B0 behavior_flee.obj size:0x4
 ?flee_condition_flags@@3JA = 0x0081D6B4 behavior_flee.obj size:0x4
-?action_charge_valid_melee_destination@@YA_NJPBTreal_point3d@@@Z = 0x00306F80 behavior_charge.obj
+?action_charge_valid_melee_destination@@YA_NJPATreal_point3d@@@Z = 0x00306F80 behavior_charge.obj
 
 # behavior_charge.obj
 _k_behavior_return_none = 0x0081D700 behavior_charge.obj size:0x4

@@ -1456,3 +1456,7 @@ $L8021 = 0x006C7AF1 screen_press_start_introduction.obj
 ?rasterizer_globals@@3Us_rasterizer_globals@@A = 0x009541E0 rasterizer_globals.obj size:0x60
 # game_state_pc.obj
 _pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
+# ai_debug.obj
+?ai_debug@@3Uai_debug_state@@A = 0x00C1C6A8 ai_debug.obj size:0x8E8BC
+?global_clump_states@@3PAUclump_state@@A = 0x0082F598 clump.obj size:0x60
+_ai_clump_update_state_section = 0x00830810 clump.obj size:0x5F8

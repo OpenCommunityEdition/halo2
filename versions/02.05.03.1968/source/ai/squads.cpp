@@ -69,7 +69,6 @@ enum
 
 /* ---------- prototypes */
 
-void squads_build_hierarchy(void);
 void squad_new(squad_definition *squad_definition);
 void squad_group_new(squad_group_definition *squad_group_definition);
 short squad_placement_find_seat(long vehicle_index, short seat_type, short *num_filled);

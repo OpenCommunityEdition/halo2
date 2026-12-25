@@ -241,6 +241,7 @@ void squads_dispose(void);
 void squads_initialize_for_new_map(void);
 void squads_dispose_from_old_map(void);
 void squads_create_for_new_map(void);
+void squads_build_hierarchy(void);
 void squads_update(void);
 void squads_update_dirty_status(void);
 void squads_unit_died(long unit_index);

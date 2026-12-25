@@ -114,4 +114,13 @@ struct ai_conversation
 	tag_block unused_block;
 };
 
+struct scenario;
+struct structure_bsp;
+
+/* ---------- prototypes */
+
+#ifdef TAG_BUILD
+void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp, bool force);
+#endif
+
 #endif // __AI_SCENARIO_DEFINITIONS_H__

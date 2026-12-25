@@ -85,13 +85,19 @@ AI_DEBUG.CPP
 #include <stdio.h>
 #include <string.h>
 
+#pragma optimize("", off)
+
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\ai\\ai_debug.cpp"
 
 enum
 {
+#ifdef _XBOX
 	MAXIMUM_PATH_DEBUG_STORAGE = 4
+#else
+	MAXIMUM_PATH_DEBUG_STORAGE = 1
+#endif
 };
 
 /* ---------- macros */

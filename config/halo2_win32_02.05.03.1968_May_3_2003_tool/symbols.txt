@@ -1615,3 +1615,5 @@ _build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
 # cache_file_vertex_buffers.obj
 _cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
 _region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
+# build_bsp3d.obj
+_k_leaf_color_epsilon = 0x006E93E0 build_bsp3d.obj size:0x4

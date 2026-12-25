@@ -414,13 +414,13 @@ void bsp3d_engineer_s::build_connection_points()
 	{
 		for (bool sign = false; ; sign = true)
 		{
+			real_point2d *points = connection_points[axis_index][sign];
 			long component_a = global_projection3d_mappings[axis_index][sign][0];
-			long component_b = global_projection3d_mappings[axis_index][sign][1];
 			real a0 = geometry->world_bounds.m[component_a][0];
 			real a1 = geometry->world_bounds.m[component_a][1];
+			long component_b = global_projection3d_mappings[axis_index][sign][1];
 			real b0 = geometry->world_bounds.m[component_b][0];
 			real b1 = geometry->world_bounds.m[component_b][1];
-			real_point2d *points = connection_points[axis_index][sign];
 
 			set_real_point2d(&points[0], a0, b0);
 			set_real_point2d(&points[1], a1, b0);
@@ -556,8 +556,8 @@ void bsp3d_engineer_s::build_child(node_s const *parent, child_s *&child, array_
 
 long bsp3d_engineer_s::choose_splitting_plane(array_template<polygon_plane_s> const &polygon_planes)
 {
-	double best_cost = DBL_MAX;
 	long best_plane_index = NONE;
+	double best_cost = DBL_MAX;
 
 	if (polygon_planes.count > MAXIMUM_POLYGON_PLANES_TO_TEST)
 	{
@@ -982,6 +982,7 @@ void bsp3d_engineer_s::color_leaves()
 	progress_set_custom_callbacks(&callbacks);
 
 	real previous_delta = delta;
+
 	for (long iteration = 0; iteration < MAXIMUM_LEAF_COLORING_ITERATIONS; iteration++)
 	{
 		char description[256];

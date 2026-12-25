@@ -415,7 +415,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 
 				small_bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[0])->plane_designator, &plane0);
 				small_bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[1])->plane_designator, &plane1);
-				add_vectors3d(&plane0.n, &plane1.n, &normal);
+				set_real_vector3d(&normal, plane0.n.i + plane1.n.i, plane0.n.j + plane1.n.j, plane0.n.k + plane1.n.k);
 				normalize3d(&normal);
 
 				if (dot_product3d(&normal, edge_normal) > -0.2)
@@ -813,6 +813,8 @@ long create_surface_bsp2d_node(long first_node_index)
 	bsp2d_node_constructor *node;
 	real_plane2d plane;
 	long node_index;
+	long next_node_index;
+	long child_index;
 
 	/* the edge that divides the others best */
 	for (node_index = first_node_index; node_index != NONE; node_index = node->next_node_index)
@@ -831,39 +833,35 @@ long create_surface_bsp2d_node(long first_node_index)
 	node = bsp2d_node_constructor_get(best_node_index);
 	plane2d_from_points(&plane, &node->points[1], &node->points[0]);
 
-	above_node_index = NONE;
-	below_node_index = NONE;
-	node_index = first_node_index;
-
 	if (distance2d(&node->points[0], &node->points[1]) < 0.0001)
 	{
 		/* too short: go on without it */
-		while (node_index != NONE)
-		{
-			long next_node_index;
+		long remaining_node_index = NONE;
 
+		for (node_index = first_node_index; node_index != NONE; node_index = next_node_index)
+		{
 			node = bsp2d_node_constructor_get(node_index);
 			next_node_index = node->next_node_index;
 			if (node_index != best_node_index)
 			{
-				node->next_node_index = above_node_index;
-				above_node_index = node_index;
+				node->next_node_index = remaining_node_index;
+				remaining_node_index = node_index;
 			}
-			node_index = next_node_index;
 		}
 
-		if (above_node_index != NONE)
+		if (remaining_node_index != NONE)
 		{
-			return create_surface_bsp2d_node(above_node_index);
+			return create_surface_bsp2d_node(remaining_node_index);
 		}
 
 		return NONE;
 	}
 
-	while (node_index != NONE)
-	{
-		long next_node_index;
+	above_node_index = NONE;
+	below_node_index = NONE;
 
+	for (node_index = first_node_index; node_index != NONE; node_index = next_node_index)
+	{
 		node = bsp2d_node_constructor_get(node_index);
 		next_node_index = node->next_node_index;
 
@@ -921,24 +919,22 @@ long create_surface_bsp2d_node(long first_node_index)
 		{
 			node->next_node_index = NONE;
 		}
-
-		node_index = next_node_index;
 	}
 
 	node = bsp2d_node_constructor_get(best_node_index);
 
-	if (above_node_index != NONE && (above_child_index = create_surface_bsp2d_node(above_node_index)) != NONE)
+	if (above_node_index != NONE && (child_index = create_surface_bsp2d_node(above_node_index)) != NONE)
 	{
-		above_child_index |= BSP2D_NODE_FLAG;
+		above_child_index = child_index | BSP2D_NODE_FLAG;
 	}
 	else
 	{
 		above_child_index = node->sector_indices[0];
 	}
 
-	if (below_node_index != NONE && (below_child_index = create_surface_bsp2d_node(below_node_index)) != NONE)
+	if (below_node_index != NONE && (child_index = create_surface_bsp2d_node(below_node_index)) != NONE)
 	{
-		below_child_index |= BSP2D_NODE_FLAG;
+		below_child_index = child_index | BSP2D_NODE_FLAG;
 	}
 	else
 	{

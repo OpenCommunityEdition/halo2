@@ -6,6 +6,7 @@
 #include "bitmaps/bitmaps.h"
 #include "cseries/debug_memory.h"
 #include "math/color_math.h"
+#include "math/integer_math.h"
 #include "math/real_math.h"
 #include "models/render_models.h"
 #include "objects/objects.h"
@@ -32,7 +33,7 @@ enum
 
 /* ---------- macros */
 
-#define CELL_STATE(rule_index, state_index) ((byte)(((rule_index) << 4) | (state_index)))
+#define CELL_STATE(rule_index, state_index) (((rule_index) << 4) | (state_index))
 #define CELL_STATE_GET_FIRST_OF_RULE(state) ((state) & 0xF0)
 
 /* ---------- structures */
@@ -157,8 +158,6 @@ static cellular_automata2d *global_cellular_automata2d;
 
 static unsigned long cellular_automata2d_random_seed = 'uber';
 
-static short const neighbor_x_offsets[k_cells_per_neighborhood] = { 1, 1, -1, -1, 0, 1, 0, -1, 0 };
-static short const neighbor_y_offsets[k_cells_per_neighborhood] = { 1, -1, -1, 1, 1, 0, -1, 0, 0 };
 
 /* ---------- public code */
 
@@ -259,28 +258,32 @@ void cellular_automata2d_update(real dt)
 
 	if (ca && ca->submitted)
 	{
+		bool update = true;
+
 		if (!ca->needs_update)
 		{
 			ca->accumulator += dt;
+			update = ca->accumulator > ca->update_period;
 
-			if (ca->accumulator <= ca->update_period)
+			if (update)
 			{
-				ca->submitted = false;
-				return;
-			}
+				ca->accumulator -= ca->update_period;
 
-			ca->accumulator -= ca->update_period;
-
-			if (ca->accumulator > ca->update_period)
-			{
-				ca->accumulator = ca->update_period;
+				if (ca->accumulator > ca->update_period)
+				{
+					ca->accumulator = ca->update_period;
+				}
 			}
 		}
 
-		cellular_automata2d_update_cells(ca);
-		cellular_automata2d_update_bitmap(ca);
-		cellular_automata2d_update_offsets(ca);
-		ca->needs_update = false;
+		if (update)
+		{
+			cellular_automata2d_update_cells(ca);
+			cellular_automata2d_update_bitmap(ca);
+			cellular_automata2d_update_offsets(ca);
+			ca->needs_update = false;
+		}
+
 		ca->submitted = false;
 	}
 }
@@ -578,6 +581,7 @@ static void cellular_automata2d_update_cells(cellular_automata2d *ca)
 {
 	byte dead_cell_penalty = ca->dead_cell_penalty;
 	byte live_cell_bonus = ca->live_cell_bonus;
+	byte maximum_value = ~live_cell_bonus;
 	cellular_automata2d_cell *cells = ca->cells;
 	cellular_automata2d_cell const *cell = cells;
 	short y;
@@ -586,21 +590,21 @@ static void cellular_automata2d_update_cells(cellular_automata2d *ca)
 	{
 		cellular_automata2d_cell *new_cell = &ca->row_buffer[(y & 1) * k_cellular_automata2d_size];
 
-		for (short x = 0; x < k_cellular_automata2d_size; x++)
+		for (short x = 0; x < k_cellular_automata2d_size; x++, cell++, new_cell++)
 		{
 			short neighbor_count = 0;
 			byte lowest_neighbor_gene = UNSIGNED_CHAR_MAX;
 
-			for (long neighbor_index = 0; neighbor_index < k_neighbors_per_cell; neighbor_index++)
+			for (short neighbor_index = 0; neighbor_index < k_neighbors_per_cell; neighbor_index++)
 			{
-				byte neighbor_x = (byte)(x + neighbor_x_offsets[neighbor_index]);
-				byte neighbor_y = (byte)(y + neighbor_y_offsets[neighbor_index]);
-				byte neighbor_state = cells[neighbor_y * k_cellular_automata2d_size + neighbor_x].state;
+				long neighbor_x = (x + direction_delta_x[neighbor_index]) & (k_cellular_automata2d_size - 1);
+				long neighbor_y = (y + direction_delta_y[neighbor_index]) & (k_cellular_automata2d_size - 1);
+				cellular_automata2d_cell const *neighbor = &cells[(neighbor_y << 8) | neighbor_x];
 
-				if (neighbor_state)
+				if (neighbor->state)
 				{
-					lowest_neighbor_gene = MIN(lowest_neighbor_gene, neighbor_state);
-					neighbor_count += ca->counts_as[neighbor_state];
+					lowest_neighbor_gene = MIN(lowest_neighbor_gene, neighbor->state);
+					neighbor_count += ca->counts_as[neighbor->state];
 				}
 			}
 
@@ -617,17 +621,14 @@ static void cellular_automata2d_update_cells(cellular_automata2d *ca)
 				new_cell->state = ca->next_states[cell->state][neighbor_count];
 			}
 
-			if (new_cell->state)
+			if (new_cell->state == 0)
 			{
-				new_cell->value = cell->value < (byte)~live_cell_bonus ? cell->value + live_cell_bonus : ~live_cell_bonus;
+				new_cell->value = cell->value < dead_cell_penalty ? 0 : cell->value - dead_cell_penalty;
 			}
 			else
 			{
-				new_cell->value = cell->value >= dead_cell_penalty ? cell->value - dead_cell_penalty : 0;
+				new_cell->value = cell->value >= maximum_value ? maximum_value : cell->value + live_cell_bonus;
 			}
-
-			new_cell++;
-			cell++;
 		}
 
 		/* A row is written back when the row below no longer needs it. */
@@ -688,9 +689,9 @@ static void cellular_automata2d_place_cells(cellular_automata2d *ca, short rule_
 
 			for (short state_index = 0; state_index < k_maximum_states_per_rule; state_index++)
 			{
-				if (random_value <= ca->placement_weights[(rule_index << 4) | state_index])
+				if (random_value <= ca->placement_weights[CELL_STATE(rule_index, state_index)])
 				{
-					cell->state = state_index ? CELL_STATE(rule_index, state_index) : 0;
+					cell->state = state_index == 0 ? 0 : CELL_STATE(rule_index, state_index);
 					break;
 				}
 			}

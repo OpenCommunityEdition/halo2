@@ -77,7 +77,7 @@ struct cellular_automata_definition
 /* The age of a cell is 0 when it is empty, and negative when it is infected: then it counts up to its death. */
 struct cellular_automata_cell
 {
-	char genes[2];
+	byte genes[2];
 	char age;
 	byte virus_gene;
 };
@@ -161,7 +161,7 @@ struct cellular_automata_direction
 /* ---------- prototypes */
 
 static void cellular_automata_render(cellular_automata const *ca, real_point3d const *position, real_vector3d const *forward, real_vector3d const *left, real_vector3d const *up);
-static cellular_automata_cell const *cellular_automata_get_neighbor(short direction_index, cellular_automata const *ca, cellular_automata_cell const *cell, short x, short y, short z);
+static cellular_automata_cell const *cellular_automata_get_neighbor(cellular_automata_cell const *cell, cellular_automata const *ca, short x, short y, short z, short direction_index);
 static word cellular_automata_get_pixel(cellular_automata_cell const *cell, cellular_automata_cell const *previous_cell);
 static byte cellular_automata_random(void);
 static bool cellular_automata_random_boolean(void);
@@ -169,7 +169,7 @@ static bool cellular_automata_random_chance(byte chance);
 static byte cellular_automata_mutate_gene(byte gene);
 static byte cellular_automata_random_range(byte lower_bound, byte upper_bound);
 static void cellular_automata_build_bit_counts(void);
-static byte cellular_automata_count_bits(byte value);
+static char cellular_automata_count_bits(byte value);
 static void cellular_automata_render_immediate(long object_index, long widget_index);
 static void cellular_automata_update_cell(cellular_automata_cell const *cell, cellular_automata const *ca, cellular_automata_cell *new_cell, short x, short y, short z);
 static void cellular_automata_place_cells(cellular_automata *ca);
@@ -179,7 +179,7 @@ static void cellular_automata_update_cells(cellular_automata *ca);
 
 /* ---------- globals */
 
-static byte global_bit_counts[256];
+static char global_bit_counts[256];
 static char global_random_directions[k_random_directions];
 static cellular_automata *global_cellular_automata;
 static bool global_ca_submitted;
@@ -274,8 +274,8 @@ long cellular_automata_new(long definition_index)
 		ca->last_z = ca->z_count - 1;
 		ca->last_row_offset = ca->x_count * ca->last_y;
 		ca->cells_per_plane = ca->x_count * ca->y_count;
-		ca->cell_count = ca->z_count * ca->cells_per_plane;
 		ca->last_plane_offset = ca->last_z * ca->cells_per_plane;
+		ca->cell_count = ca->z_count * ca->cells_per_plane;
 		ca->layer_counts[0] = ca->x_count;
 		ca->layer_counts[1] = ca->y_count;
 		ca->layer_counts[2] = ca->z_count;
@@ -307,41 +307,41 @@ long cellular_automata_new(long definition_index)
 
 		if (page)
 		{
-			long dimension_index;
+			short dimension_index;
 			short layer_index;
 
 			for (dimension_index = 0; dimension_index < 3; dimension_index++)
 			{
-				cellular_automata_dimension *dimension = &ca->dimensions[dimension_index];
-
 				switch (dimension_index)
 				{
 				case 0:
-					dimension->width = ca->y_count;
-					dimension->height = ca->z_count;
+					ca->dimensions[dimension_index].width = ca->y_count;
+					ca->dimensions[dimension_index].height = ca->z_count;
 					break;
 				case 1:
-					dimension->width = ca->z_count;
-					dimension->height = ca->x_count;
+					ca->dimensions[dimension_index].width = ca->z_count;
+					ca->dimensions[dimension_index].height = ca->x_count;
 					break;
 				case 2:
-					dimension->width = ca->x_count;
-					dimension->height = ca->y_count;
+					ca->dimensions[dimension_index].width = ca->x_count;
+					ca->dimensions[dimension_index].height = ca->y_count;
 					break;
 				}
 
 				for (layer_index = 0; layer_index <= ca->layer_counts[dimension_index]; layer_index++)
 				{
-					texture_indices[dimension_index][layer_index] = texture_page_texture_new(page, dimension->width, dimension->height, true);
+					texture_indices[dimension_index][layer_index] = texture_page_texture_new(page, ca->dimensions[dimension_index].width, ca->dimensions[dimension_index].height, true);
 					match_vassert(THIS_FILE, 348, texture_indices[dimension_index][layer_index]!=NONE, "texture_indices[dimension][layer_index]!=NONE");
 				}
 			}
 
 			/* the smallest bitmap that holds all layers */
-			for (short new_size = k_initial_bitmap_size / 2; texture_page_resize(page, new_size, new_size); new_size >>= 1)
+			while (texture_page_resize(page, bitmap_size >> 1, bitmap_size >> 1))
 			{
-				bitmap_size = new_size;
+				bitmap_size >>= 1;
 			}
+
+			real size = (real)bitmap_size;
 
 			for (dimension_index = 0; dimension_index < 3; dimension_index++)
 			{
@@ -349,7 +349,7 @@ long cellular_automata_new(long definition_index)
 				{
 					texture_page_texture const *texture = texture_page_texture_get(page, texture_indices[dimension_index][layer_index]);
 					cellular_automata_layer *layer = &ca->dimensions[dimension_index].layers[layer_index];
-					real pixel_size = 1.0f / (real)bitmap_size;
+					real pixel_size = 1.0f / size;
 
 					layer->pixel_offset = texture->x + texture->y * bitmap_size;
 					layer->u0 = (real)texture->x * pixel_size;
@@ -382,7 +382,7 @@ long cellular_automata_new(long definition_index)
 
 		if (!ca->bitmap || !rasterizer_bitmap_new(ca->bitmap))
 		{
-			error(_error_silent, "### ERROR cellular ca failed to initialize");
+			error(_error_silent, "### ERROR cellular automata failed to initialize");
 			success = false;
 		}
 
@@ -419,28 +419,32 @@ void cellular_automata_update(real dt)
 	if (global_ca_initialized && global_ca_submitted)
 	{
 		cellular_automata *ca = global_cellular_automata;
+		bool update = true;
 
 		if (!ca->needs_update)
 		{
 			ca->accumulator += dt;
 
-			if (ca->accumulator <= ca->update_period)
-			{
-				global_ca_submitted = false;
-				return;
-			}
+			update = ca->accumulator > ca->update_period;
 
-			ca->accumulator -= ca->update_period;
-
-			if (ca->accumulator > ca->update_period)
+			if (update)
 			{
-				ca->accumulator = ca->update_period;
+				ca->accumulator -= ca->update_period;
+
+				if (ca->accumulator > ca->update_period)
+				{
+					ca->accumulator = ca->update_period;
+				}
 			}
 		}
 
-		cellular_automata_update_cells(ca);
-		cellular_automata_update_bitmap(global_cellular_automata);
-		global_cellular_automata->needs_update = false;
+		if (update)
+		{
+			cellular_automata_update_cells(ca);
+			cellular_automata_update_bitmap(global_cellular_automata);
+			global_cellular_automata->needs_update = false;
+		}
+
 		global_ca_submitted = false;
 	}
 }
@@ -513,7 +517,7 @@ static void cellular_automata_render(cellular_automata const *ca, real_point3d c
 					real_vector2d texcoords[4];
 					real_vector2d detail_texcoords[4];
 
-					for (long point_index = 0; point_index < NUMBEROF(points); point_index++)
+					for (short point_index = 0; point_index < NUMBEROF(points); point_index++)
 					{
 						point_from_line3d(&corners[point_index], normal, offset, &points[point_index]);
 					}
@@ -546,7 +550,7 @@ static void cellular_automata_render(cellular_automata const *ca, real_point3d c
 }
 
 /* The cells wrap around at the sides of the box. */
-static cellular_automata_cell const *cellular_automata_get_neighbor(short direction_index, cellular_automata const *ca, cellular_automata_cell const *cell, short x, short y, short z)
+static cellular_automata_cell const *cellular_automata_get_neighbor(cellular_automata_cell const *cell, cellular_automata const *ca, short x, short y, short z, short direction_index)
 {
 	cellular_automata_direction const *direction = &global_neighbor_directions[global_random_directions[direction_index]];
 	cellular_automata_cell const *result = cell;
@@ -589,8 +593,6 @@ static cellular_automata_cell const *cellular_automata_get_neighbor(short direct
 /* the color of the face between two cells */
 static word cellular_automata_get_pixel(cellular_automata_cell const *cell, cellular_automata_cell const *previous_cell)
 {
-	word pixel = 0;
-
 	if (previous_cell)
 	{
 		if (!cell || (cell->age == 0 && previous_cell->age != 0) || (cell->age < 0 && previous_cell->age >= 0))
@@ -602,32 +604,38 @@ static word cellular_automata_get_pixel(cellular_automata_cell const *cell, cell
 		}
 	}
 
-	if (cell->age != 0)
+	if (cell->age == 0)
 	{
-		if (!previous_cell || previous_cell->age == 0 ? cell->age >= 0 : previous_cell->age < 0 && cell->age >= 0)
-		{
-			byte gene0 = cell->genes[0];
-			byte gene1 = cell->genes[1];
-			byte color = (gene1 ^ (gene1 << 4)) & 0xF0;
-
-			if (cell->genes[0] >= 0)
-			{
-				pixel = (gene0 & 7) | (((gene0 & 0xF8) | (color << 5) | 6) << 2);
-			}
-			else
-			{
-				pixel = ((gene0 | 0x6000) >> 4) | (((gene0 & 0xF) | (color << 2)) << 5);
-			}
-		}
-		else if (!previous_cell || previous_cell->age == 0)
-		{
-			short intensity = (short)MIN(-cell->age, 15);
-
-			pixel = ((intensity << 10) | ((cell->virus_gene ^ (cell->virus_gene << 5)) & 0xF0)) << 1;
-		}
+		return 0;
 	}
 
-	return pixel;
+	if (previous_cell && previous_cell->age != 0)
+	{
+		if (previous_cell->age >= 0 || cell->age < 0)
+		{
+			return 0;
+		}
+	}
+	else if (cell->age < 0)
+	{
+		long intensity = MIN(-cell->age, 15);
+		long virus_gene = cell->virus_gene;
+
+		return (((virus_gene ^ (virus_gene << 5)) & 0xF0) | (intensity << 10)) << 1;
+	}
+
+	long gene1 = cell->genes[1];
+	byte gene0 = cell->genes[0];
+	word red = gene1 ^ (gene1 << 4);
+
+	if (TEST_FLAG(gene0, 7))
+	{
+		return (word)(((red & 0xF0) << 7) | (((gene0 & 0xF) | 0x30U) << 5) | (gene0 >> 4));
+	}
+	else
+	{
+		return (word)(((red & 0xF0) << 7) | ((gene0 & 0xF8) << 2) | 0x18 | (gene0 & 7));
+	}
 }
 
 static byte cellular_automata_random(void)
@@ -644,7 +652,9 @@ static bool cellular_automata_random_boolean(void)
 
 static bool cellular_automata_random_chance(byte chance)
 {
-	return cellular_automata_random() < chance;
+	bool result = cellular_automata_random() < chance;
+
+	return result;
 }
 
 static byte cellular_automata_mutate_gene(byte gene)
@@ -661,7 +671,7 @@ static void cellular_automata_build_bit_counts(void)
 {
 	for (short value = 0; value <= UNSIGNED_CHAR_MAX; value++)
 	{
-		byte bit_count = 0;
+		short bit_count = 0;
 
 		for (short bits = value; bits; bits >>= 1)
 		{
@@ -671,11 +681,11 @@ static void cellular_automata_build_bit_counts(void)
 			}
 		}
 
-		global_bit_counts[value] = bit_count;
+		global_bit_counts[value] = (char)bit_count;
 	}
 }
 
-static byte cellular_automata_count_bits(byte value)
+static char cellular_automata_count_bits(byte value)
 {
 	return global_bit_counts[value];
 }
@@ -687,17 +697,17 @@ static void cellular_automata_update_cell(cellular_automata_cell const *cell, ce
 	if (new_cell->age == 0)
 	{
 		/* The mask leaves cells out: nothing grows there. */
-		if (new_cell->genes[0] != NONE && cellular_automata_random_chance(ca->cell_birth_chance))
+		if (new_cell->genes[0] != UNSIGNED_CHAR_MAX && cellular_automata_random_chance(ca->cell_birth_chance))
 		{
 			short first_direction = cellular_automata_random();
 			cellular_automata_cell const *mother = NULL;
-			cellular_automata_cell const *father = NULL;
+			cellular_automata_cell const *father;
 
 			for (short neighbor_index = 0; neighbor_index < k_neighbors_per_search; neighbor_index++)
 			{
-				cellular_automata_cell const *neighbor = cellular_automata_get_neighbor(neighbor_index + first_direction, ca, cell, x, y, z);
+				cellular_automata_cell const *neighbor = cellular_automata_get_neighbor(cell, ca, x, y, z, neighbor_index + first_direction);
 
-				if (neighbor->age > 0)
+				if (neighbor->age != 0 && neighbor->age >= 0)
 				{
 					if (!mother)
 					{
@@ -712,95 +722,66 @@ static void cellular_automata_update_cell(cellular_automata_cell const *cell, ce
 				}
 			}
 
+			if (mother && father && !TEST_FLAG(father->genes[0], 7))
+			{
+				cellular_automata_cell const *temporary_cell = mother;
+
+				mother = father;
+				father = temporary_cell;
+			}
+
 			if (mother)
 			{
+				bool valid = true;
 				byte mother_gene;
 				byte father_gene;
 
-				if (father && father->genes[0] >= 0)
-				{
-					cellular_automata_cell const *temporary_cell = father;
-
-					father = mother;
-					mother = temporary_cell;
-				}
-
-				if (mother->genes[0] < 0)
+				if (TEST_FLAG(mother->genes[0], 7))
 				{
 					mother_gene = mother->genes[0];
 					father_gene = mother->genes[0];
 				}
 				else if (father)
 				{
-					mother_gene = cellular_automata_random_boolean() ? mother->genes[0] : mother->genes[1];
+					bool use_first_gene = cellular_automata_random_boolean();
+
+					mother_gene = use_first_gene ? mother->genes[0] : mother->genes[1];
 					father_gene = cellular_automata_random_boolean() ? father->genes[0] : father->genes[1];
 				}
 				else
 				{
-					return;
+					valid = false;
 				}
 
-				if (global_mother_gene_counter++ % ca->cell_gene_mutates_1_in == 0)
+				if (valid)
 				{
-					mother_gene = cellular_automata_mutate_gene(mother_gene);
-				}
-
-				if (global_father_gene_counter++ % ca->cell_gene_mutates_1_in == 0)
-				{
-					father_gene = cellular_automata_mutate_gene(father_gene);
-				}
-
-				if (cellular_automata_random_boolean())
-				{
-					new_cell->genes[1] = father_gene;
-					new_cell->genes[0] = mother_gene;
-				}
-				else
-				{
-					new_cell->genes[0] = father_gene;
-					new_cell->genes[1] = mother_gene;
-				}
-
-				new_cell->age = 1;
-			}
-		}
-	}
-	else if (new_cell->age > 0)
-	{
-		if (new_cell->age != SCHAR_MAX)
-		{
-			new_cell->age++;
-		}
-
-		if (new_cell->age > ca->minimum_infection_age && cellular_automata_random_chance(ca->cell_infection_chance))
-		{
-			short first_direction = cellular_automata_random();
-
-			for (short neighbor_index = 0; neighbor_index < k_neighbors_per_search; neighbor_index++)
-			{
-				cellular_automata_cell const *neighbor = cellular_automata_get_neighbor(neighbor_index + first_direction, ca, cell, x, y, z);
-
-				if (neighbor->age < 0)
-				{
-					byte virus_gene = neighbor->virus_gene;
-
-					if (global_virus_gene_counter++ % ca->virus_gene_mutates_1_in == 0)
+					if (global_mother_gene_counter++ % ca->cell_gene_mutates_1_in == 0)
 					{
-						virus_gene = cellular_automata_mutate_gene(virus_gene);
+						mother_gene = cellular_automata_mutate_gene(mother_gene);
 					}
 
-					if (cellular_automata_count_bits(virus_gene ^ (byte)new_cell->genes[0]) <= k_maximum_infection_gene_difference)
+					if (global_father_gene_counter++ % ca->cell_gene_mutates_1_in == 0)
 					{
-						new_cell->age = -(char)cellular_automata_random_range(ca->infected_cell_lifespan[0], ca->infected_cell_lifespan[1]);
-						new_cell->virus_gene = virus_gene;
+						father_gene = cellular_automata_mutate_gene(father_gene);
 					}
 
-					break;
+					if (cellular_automata_random_boolean())
+					{
+						new_cell->genes[1] = father_gene;
+						new_cell->genes[0] = mother_gene;
+					}
+					else
+					{
+						new_cell->genes[0] = father_gene;
+						new_cell->genes[1] = mother_gene;
+					}
+
+					new_cell->age = 1;
 				}
 			}
 		}
 	}
-	else
+	else if (new_cell->age < 0)
 	{
 		new_cell->age++;
 
@@ -809,6 +790,50 @@ static void cellular_automata_update_cell(cellular_automata_cell const *cell, ce
 			new_cell->virus_gene = 0;
 			new_cell->genes[1] = 0;
 			new_cell->genes[0] = 0;
+		}
+	}
+	else
+	{
+		if (new_cell->age < SCHAR_MAX)
+		{
+			new_cell->age++;
+		}
+
+		if (new_cell->age > ca->minimum_infection_age && cellular_automata_random_chance(ca->cell_infection_chance))
+		{
+			short first_direction = cellular_automata_random();
+			cellular_automata_cell const *infected_neighbor = NULL;
+
+			for (short neighbor_index = 0; neighbor_index < k_neighbors_per_search; neighbor_index++)
+			{
+				cellular_automata_cell const *neighbor = cellular_automata_get_neighbor(cell, ca, x, y, z, neighbor_index + first_direction);
+
+				if (neighbor->age < 0)
+				{
+					infected_neighbor = neighbor;
+					break;
+				}
+			}
+
+			if (infected_neighbor)
+			{
+				byte virus_gene;
+
+				if (global_virus_gene_counter++ % ca->virus_gene_mutates_1_in == 0)
+				{
+					virus_gene = cellular_automata_mutate_gene(infected_neighbor->virus_gene);
+				}
+				else
+				{
+					virus_gene = infected_neighbor->virus_gene;
+				}
+
+				if (cellular_automata_count_bits(virus_gene ^ new_cell->genes[0]) <= k_maximum_infection_gene_difference)
+				{
+					new_cell->age = -(char)cellular_automata_random_range(ca->infected_cell_lifespan[0], ca->infected_cell_lifespan[1]);
+					new_cell->virus_gene = virus_gene;
+				}
+			}
 		}
 	}
 }
@@ -836,46 +861,31 @@ static void cellular_automata_place_cells(cellular_automata *ca)
 	{
 		for (short y = 0; y < ca->y_count; y++)
 		{
-			for (short x = 0; x < ca->x_count; x++)
+			for (short x = 0; x < ca->x_count; x++, cell++)
 			{
 				long height = ca->z_count;
 
 				if (mask && x < mask->width && y < mask->height)
 				{
-					height = (long)((real)(*(byte const *)bitmap_2d_address(mask, x, y, 0) * ca->z_count) * (1.0f / 255.0f));
+					byte mask_value = *(byte const *)bitmap_2d_address(mask, x, y, 0);
+
+					height = real_to_long_round((real)(mask_value * ca->z_count) * (1.0f / 255.0f));
 				}
 
-				if (z < height)
+				if (z >= height)
 				{
-					cell->genes[0] = (char)0x80;
-					cell->genes[1] = (char)0x80;
-					cell->virus_gene = 0;
-
-					if (cellular_automata_random_chance(ca->new_cell_filled_chance))
-					{
-						if (cellular_automata_random_chance(ca->new_cell_infected_chance))
-						{
-							cell->age = -(char)cellular_automata_random_range(ca->infected_cell_lifespan[0], ca->infected_cell_lifespan[1]);
-						}
-						else
-						{
-							cell->age = 1;
-						}
-					}
-					else
-					{
-						cell->age = 0;
-					}
+					cell->genes[0] = cell->genes[1] = cell->virus_gene = UNSIGNED_CHAR_MAX;
+					cell->age = 0;
 				}
 				else
 				{
-					cell->virus_gene = UNSIGNED_CHAR_MAX;
-					cell->genes[1] = NONE;
-					cell->genes[0] = NONE;
-					cell->age = 0;
+					cell->genes[0] = 0x80;
+					cell->genes[1] = 0x80;
+					cell->virus_gene = 0;
+					cell->age = !cellular_automata_random_chance(ca->new_cell_filled_chance) ?
+						0 :
+						(!cellular_automata_random_chance(ca->new_cell_infected_chance) ? 1 : -cellular_automata_random_range(ca->infected_cell_lifespan[0], ca->infected_cell_lifespan[1]));
 				}
-
-				cell++;
 			}
 		}
 	}
@@ -890,12 +900,12 @@ static void cellular_automata_build_random_directions(void)
 
 		do
 		{
-			byte direction = cellular_automata_random() % k_neighbor_directions;
+			char direction = cellular_automata_random() % NUMBEROF(global_neighbor_directions);
 
 			unique = true;
 			global_random_directions[index] = direction;
 
-			for (short previous_index = MAX(index - k_neighbors_per_search, 0); previous_index < index; previous_index++)
+			for (short previous_index = MAX(0, index - k_neighbors_per_search); previous_index < index; previous_index++)
 			{
 				if (global_random_directions[previous_index] == direction)
 				{
@@ -913,20 +923,18 @@ static void cellular_automata_update_bitmap(cellular_automata *ca)
 	short pixels_per_row;
 	short x, y, z;
 
-	for (long dimension_index = 0; dimension_index < 3; dimension_index++)
+	for (short dimension_index = 0; dimension_index < 3; dimension_index++)
 	{
-		cellular_automata_dimension *dimension = &ca->dimensions[dimension_index];
-
 		for (short layer_index = 0; layer_index <= ca->layer_counts[dimension_index]; layer_index++)
 		{
-			cellular_automata_layer *layer = &dimension->layers[layer_index];
+			cellular_automata_layer *layer = &ca->dimensions[dimension_index].layers[layer_index];
 
 			if (ca->needs_update || cellular_automata_random_chance(ca->detail_texture_change_chance))
 			{
 				layer->detail_u0 = (real)(cellular_automata_random() % ca->detail_texture_width) * ca->detail_texture_cell_size;
 				layer->detail_v0 = (real)(cellular_automata_random() % ca->detail_texture_width) * ca->detail_texture_cell_size;
-				layer->detail_u1 = (real)dimension->width * ca->detail_texture_cell_size + layer->detail_u0;
-				layer->detail_v1 = (real)dimension->height * ca->detail_texture_cell_size + layer->detail_v0;
+				layer->detail_u1 = (real)ca->dimensions[dimension_index].width * ca->detail_texture_cell_size + layer->detail_u0;
+				layer->detail_v1 = (real)ca->dimensions[dimension_index].height * ca->detail_texture_cell_size + layer->detail_v0;
 			}
 		}
 	}
@@ -1025,7 +1033,7 @@ static void cellular_automata_update_cells(cellular_automata *ca)
 
 		for (short y = 0; y < ca->y_count; y++)
 		{
-			for (short x = 0; x < ca->x_count; x++)
+			for (short x = 0; x < ca->x_count; x++, cell++, new_cell++)
 			{
 				cellular_automata_update_cell(cell, ca, new_cell, x, y, z);
 
@@ -1038,9 +1046,6 @@ static void cellular_automata_update_cells(cellular_automata *ca)
 						none_infected = false;
 					}
 				}
-
-				cell++;
-				new_cell++;
 			}
 		}
 

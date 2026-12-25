@@ -42,6 +42,7 @@
 #include "hs/hs_library_external.h"
 #include "hs/hs_runtime.h"
 #include "hs/object_lists.h"
+#include "input/input_xbox.h"
 #include "interface/attract_mode.h"
 #include "interface/hud.h"
 #include "interface/hud_messaging.h"
@@ -62,6 +63,8 @@
 #include "networking/network_event.h"
 #include "networking/network_globals.h"
 #include "networking/network_utilities.h"
+#include "networking/online/online_task_xbox.h"
+#include "networking/online/voice_xbox.h"
 #include "networking/tools/network_debug_dump.h"
 #include "networking/tools/network_webstats.h"
 #include "networking/tools/remote_command.h"
@@ -103,6 +106,7 @@
 #include "sound/game_sound.h"
 #include "sound/game_sound_player_effects.h"
 #include "sound/sound_classes.h"
+#include "sound/sound_dsound_xbox.h"
 #include "sound/sound_manager.h"
 #include "structures/structure_lightmap_definitions.h"
 #include "tag_files/tag_groups.h"
@@ -118,11 +122,7 @@
 #include "units/vehicles.h"
 
 #ifdef _XBOX
-#include "input/input_xbox.h"
-#include "networking/online/online_task_xbox.h"
-#include "networking/online/voice_xbox.h"
 #include "sound/platform_sound_effects_xbox.h"
-#include "sound/sound_dsound_xbox.h"
 #endif
 
 /* ---------- constants */
@@ -1837,7 +1837,11 @@ HS_FUNCTION_1(_hs_type_void, vehicle_enable_ghost_effects, vehicle_enable_ghost_
 HS_FUNCTION_1(_hs_type_void, ice_cream_flavor_stock, ice_cream_flavor_stock, "", _hs_type_long_integer);
 HS_FUNCTION_1(_hs_type_boolean, ice_cream_flavor_available, ice_cream_flavor_available, "", _hs_type_long_integer);
 HS_FUNCTION_6(_hs_type_void, set_global_sound_environment, scripting_game_sound_set_global_environment, "this is your brain on drugs", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_long_integer, _hs_type_real);
+#ifdef _XBOX
 HS_FUNCTION_0(_hs_type_void, reset_dsp_image, platform_sound_reset_dsp_image, "if we ever need to use this someone is getting fired");
+#else
+HS_FUNCTION_STUB_0(_hs_type_void, reset_dsp_image, platform_sound_reset_dsp_image, "if we ever need to use this someone is getting fired");
+#endif
 HS_FUNCTION_0(_hs_type_void, game_save_cinematic_skip, game_save_cinematic_skip, "don't use this, except in one place.");
 HS_FUNCTION_0(_hs_type_void, cinematic_outro_start, cinematic_outro_start, "flag this cutscene as an outro cutscene");
 HS_FUNCTION_1(_hs_type_void, cinematic_enable_ambience_details, scripting_game_sound_enable_ambience_details, "enable/disable ambience details in cinematics", _hs_type_boolean);

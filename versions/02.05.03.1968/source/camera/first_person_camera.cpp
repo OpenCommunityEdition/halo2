@@ -28,8 +28,8 @@ static void first_person_camera_for_unit_and_vector(long unit_index, real_vector
 
 /* ---------- globals */
 
-real global_lean_angle = 20.0f * _pi / 180.0f;
-real global_lean_turn_angle = 30.0f * _pi / 180.0f;
+real global_lean_angle = 0.34906584f; /* 20 degrees */
+real global_lean_turn_angle = 0.5235988f; /* 30 degrees */
 real global_lean_pivot_offset = 1.3f;
 real global_lean_return_amount = 0.6f;
 
@@ -165,7 +165,7 @@ void first_person_camera_update(void *camera_data, camera_control const *control
 
 		if (biped)
 		{
-			real lean = SGN(biped->biped.bank) * transition_function_evaluate(_transition_function_early, fabs(biped->biped.bank));
+			real lean = SGN(biped->biped.lean) * transition_function_evaluate(_transition_function_early, fabs(biped->biped.lean));
 			real lean_angle = global_lean_angle * lean;
 			real turn_angle = global_lean_turn_angle * lean;
 			real return_angle = -global_lean_return_amount * lean_angle;

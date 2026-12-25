@@ -28,6 +28,7 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "scenario/scenario.h"
+#include "structures/structure_lightmap_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_lightmap_definitions.h"
 #include "visibility/visibility_collection.h"
@@ -472,6 +473,11 @@ static void rasterizer_draw_environment_error_report(void)
 {
 #ifdef TAG_BUILD
 	error_report_render(&global_structure_bsp_get()->errors, NULL);
+
+	if (global_structure_lightmap_get())
+	{
+		error_report_render(&global_structure_lightmap_get()->errors, NULL);
+	}
 #endif
 }
 

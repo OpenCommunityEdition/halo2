@@ -492,24 +492,28 @@ bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_
 	bitmap->depth= 1;
 	bitmap->type= _bitmap_type_2d;
 	rasterizer_hardware_format_to_bitmap_format(d3d_surfacedesc.Format, &bitmap_format, &bitmap_linear, false);
-	if (bitmap_format!=NONE)
+	if (bitmap_format==NONE)
+	{
+		success= false;
+	}
+	else
 	{
 		D3DLOCKED_RECT d3d_locked_rect;
 
 		bitmap->format= (short)bitmap_format;
-		if (bitmap_linear)
-		{
-			SET_FLAG(bitmap->flags, _bitmap_linear_bit, true);
-		}
-		else
+		if (!bitmap_linear)
 		{
 			SET_FLAG(bitmap->flags, _bitmap_has_power_of_two_dimensions_bit, true);
 		}
-		if (bitmap_format>=_bitmap_format_dxt1 && bitmap_format<=_bitmap_format_dxt5)
+		else
+		{
+			SET_FLAG(bitmap->flags, _bitmap_linear_bit, true);
+		}
+		if (bitmap->format>=_bitmap_format_dxt1 && bitmap->format<=_bitmap_format_dxt5)
 		{
 			SET_FLAG(bitmap->flags, _bitmap_compressed_bit, true);
 		}
-		if (bitmap_format==_bitmap_format_p8)
+		if (bitmap->format==_bitmap_format_p8)
 		{
 			SET_FLAG(bitmap->flags, _bitmap_palettized_bit, true);
 		}
@@ -518,10 +522,6 @@ bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_
 		bitmap->base_address= d3d_locked_rect.pBits;
 		IDirect3DTexture8_UnlockRect(texture, 0);
 		bitmap->pixels_size[0]= bitmap->width * bitmap->height * bitmap_format_get_bits_per_pixel(bitmap->format) / CHAR_BITS;
-	}
-	else
-	{
-		success= false;
 	}
 
 	return success;

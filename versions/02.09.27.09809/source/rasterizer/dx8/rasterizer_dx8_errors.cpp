@@ -25,13 +25,13 @@ void rasterizer_error(long hr, char const *format, ...)
 	va_list arglist;
 
 	va_start(arglist, format);
-	vsprintf(error_line_string, format, arglist);
+	cvsnzprintf(error_line_string, sizeof(error_line_string), format, arglist);
 	va_end(arglist);
 
 	result= D3DXGetErrorStringA(hr, error_desc_string, sizeof(error_desc_string) - 1);
 	if (FAILED(result))
 	{
-		strcpy(error_desc_string, "<can't get description>");
+		csstrnzcpy(error_desc_string, "<can't get description>", sizeof(error_desc_string));
 	}
 
 	switch (hr)

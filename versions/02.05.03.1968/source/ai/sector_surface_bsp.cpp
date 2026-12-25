@@ -168,7 +168,7 @@ bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, boo
 		long ref_index = tag_block_add_element(&global_pathfinding_data->bsp2d_refs);
 		bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, ref_index, bsp2d_ref);
 
-		ref->bsp2d_node_index = 0;
+		ref->index = 0;
 	}
 
 	create_edge_refs(pf_data, vertex_indices);
@@ -725,13 +725,13 @@ void bsp2d_node_split_edge(sector_link *link, small_collision_edge *edge, bool r
 
 	if (!BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index0))
 	{
-		ref0->bsp2d_node_index = sector_index0;
+		ref0->index = sector_index0;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index0, true);
 	}
 
 	if (!BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index1))
 	{
-		ref1->bsp2d_node_index = sector_index1;
+		ref1->index = sector_index1;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index1, true);
 	}
 }
@@ -760,21 +760,21 @@ void bsp2d_node_split_surface(real_point3d *point0, real_point3d *point1, long s
 
 	if (surface_index != NONE && !BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index))
 	{
-		ref->bsp2d_node_index = node_index | BSP2D_NODE_FLAG;
+		ref->index = node_index | BSP2D_NODE_FLAG;
 		node->next_node_index = NONE;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index, true);
 	}
 	else
 	{
-		if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
+		if (ref->index & BSP2D_NODE_FLAG)
 		{
-			node->next_node_index = ref->bsp2d_node_index & ~BSP2D_NODE_FLAG;
+			node->next_node_index = ref->index & ~BSP2D_NODE_FLAG;
 		}
 		else
 		{
 			node->next_node_index = NONE;
 		}
-		ref->bsp2d_node_index = node_index | BSP2D_NODE_FLAG;
+		ref->index = node_index | BSP2D_NODE_FLAG;
 	}
 }
 
@@ -783,9 +783,9 @@ static void create_surface_2dbsp(long surface_index)
 {
 	bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref);
 
-	if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
+	if (ref->index & BSP2D_NODE_FLAG)
 	{
-		ref->bsp2d_node_index = create_surface_bsp2d_node(ref->bsp2d_node_index & ~BSP2D_NODE_FLAG) | BSP2D_NODE_FLAG;
+		ref->index = create_surface_bsp2d_node(ref->index & ~BSP2D_NODE_FLAG) | BSP2D_NODE_FLAG;
 	}
 }
 
@@ -824,7 +824,7 @@ long create_surface_bsp2d_node(long first_node_index)
 	long below_node_index;
 	long above_child_index;
 	long below_child_index;
-	long bsp2d_node_index;
+	long index;
 	large_bsp2d_node *bsp2d_node;
 	bsp2d_node_constructor *node;
 	real_plane2d plane;
@@ -965,13 +965,13 @@ long create_surface_bsp2d_node(long first_node_index)
 		below_child_index = node->sector_indices[1];
 	}
 
-	bsp2d_node_index = tag_block_add_element(&global_pathfinding_data->bsp2d_nodes);
-	bsp2d_node = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_nodes, bsp2d_node_index, large_bsp2d_node);
+	index = tag_block_add_element(&global_pathfinding_data->bsp2d_nodes);
+	bsp2d_node = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_nodes, index, large_bsp2d_node);
 	bsp2d_node->plane = plane;
 	bsp2d_node->child_indices[0] = above_child_index;
 	bsp2d_node->child_indices[1] = below_child_index;
 
-	return bsp2d_node_index;
+	return index;
 }
 
 /* How unevenly the edges lie around the line through one of them. */
@@ -1046,7 +1046,7 @@ static void flood_fill_untouched_surfaces(bool verbose, pathfinding_data *pf_dat
 				{
 					error(_error_silent, "### WARNING: No suitable sector found for flood-filled surface (setting sector-ref to 0)\n");
 				}
-				TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref)->bsp2d_node_index = 0;
+				TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref)->index = 0;
 			}
 		}
 	}
@@ -1130,7 +1130,7 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 		bsp2d_ref *ref = (bsp2d_ref *)pathfinding_find_bsp2d_ref(pf_data, surface_index, object_index, bsp_reference);
 
 		match_assert(THIS_FILE, 1389, ref);
-		ref->bsp2d_node_index = sector_index;
+		ref->index = sector_index;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index, true);
 		number_of_flood_filled_surfaces++;
 	}

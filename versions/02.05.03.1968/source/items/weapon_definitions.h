@@ -377,10 +377,4 @@ struct weapon_definition
 	_weapon_definition weapon;
 };
 
-/* ---------- prototypes */
-
-#ifdef TAG_BUILD
-real weapon_definition_get_damage_potential(long weapon_definition_index, real *rounds_per_second);
-#endif
-
 #endif // __WEAPON_DEFINITIONS_H__

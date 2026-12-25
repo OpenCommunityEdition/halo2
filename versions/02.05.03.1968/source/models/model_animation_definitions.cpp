@@ -29,6 +29,9 @@
 
 /* ---------- prototypes */
 
+long equalize_tag_blocks(tag_block *block0, tag_block *block1);
+animation_graph_unit_seat *find_seat(animation_graph *graph, char const *name);
+animation_graph_weapon_type *find_weapon_type(animation_graph_weapon_class *weapon_class, char const *name);
 static void byte_swap_frame_info(animation *animation, void *data, long size);
 static void byte_swap_animation_frame_data(animation *animation, void *data, long size);
 static void byte_swap_animation_default_data(animation *animation, void *data, long size);

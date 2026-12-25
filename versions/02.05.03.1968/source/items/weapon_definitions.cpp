@@ -36,6 +36,7 @@ enum
 
 /* ---------- prototypes */
 
+real weapon_definition_get_damage_potential(long weapon_definition_index, real *rounds_per_second);
 static char *format_trigger_definition(long tag_index, tag_block *block, long trigger_index, char *string);
 static char *format_magazine(long tag_index, tag_block *block, long magazine_index, char *string);
 static bool melee_damage_parameters_postprocess(long tag_index, void *element, bool for_editing);

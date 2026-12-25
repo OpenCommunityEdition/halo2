@@ -54,6 +54,7 @@ struct geometry_block_footer
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
+void geometry_block_unlink(geometry_block_info *block_info);
 static bool geometry_section_build_vertex_buffer_info(rasterizer_vertex_buffer *vertex_buffer, word primary_locator, word secondary_locator, geometry_block_info *block_info);
 static bool geometry_section_add_resource(long type, word primary_locator, word secondary_locator, long resource_data_size, long alignment_bits, geometry_block_info *block_info);
 #endif

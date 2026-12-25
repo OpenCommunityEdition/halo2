@@ -348,12 +348,9 @@ animation *animation_graph_get_animation(animation_graph const *animation_graph,
 
 #ifdef TAG_BUILD
 char *animation_list_get_string(animation_list const *list, short index);
-long equalize_tag_blocks(tag_block *block0, tag_block *block1);
-animation_graph_unit_seat *find_seat(animation_graph *animation_graph, char const *name);
 animation_graph_unit_seat *find_or_add_seat(animation_graph *animation_graph, char const *name, bool *added);
 animation_graph_weapon_class *find_weapon_class(animation_graph_unit_seat *seat, char const *name);
 animation_graph_weapon_class *find_or_add_weapon_class(animation_graph_unit_seat *seat, char const *name, bool *added);
-animation_graph_weapon_type *find_weapon_type(animation_graph_weapon_class *weapon_class, char const *name);
 animation_graph_weapon_type *find_or_add_weapon_type(animation_graph_weapon_class *weapon_class, char const *name, bool *added);
 #endif
 

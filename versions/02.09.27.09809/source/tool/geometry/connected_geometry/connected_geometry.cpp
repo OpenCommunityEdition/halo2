@@ -2568,6 +2568,11 @@ void connected_geometry::copy_section_data(connected_section *dest, connected_se
 	}
 }
 
+bool connected_geometry::compare_regions(connected_region const *a, connected_region const *b, void const *data)
+{
+	return strcmp(a->name, b->name) > 0;
+}
+
 void connected_geometry::copy_point_data(connected_point *dest, connected_point const *src) const
 {
 	match_assert(THIS_FILE, 3704, dest);

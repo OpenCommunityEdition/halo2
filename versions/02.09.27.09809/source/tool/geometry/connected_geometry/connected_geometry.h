@@ -644,9 +644,11 @@ private:
 
 	/* ---------- prototypes/CONNECTED_GEOMETRY_BUILD.CPP */
 
+	static bool compare_regions(connected_region const *a, connected_region const *b, void const *_this);
 	static bool compare_sections(connected_section const *a, connected_section const *b, void const *_this);
 	long find_triangle_node_index(long const *point_node_indices);
 	bool section_apply_geometry_classification(long section_index);
+	void apply_orientation_to_model_space(void);
 	void section_merge_temporary_geometry(long section_index);
 
 	void munge_legacy_shader_name(char *material_name, char *shader_name) const;

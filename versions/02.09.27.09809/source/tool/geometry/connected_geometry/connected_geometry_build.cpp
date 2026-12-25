@@ -258,6 +258,62 @@ bool connected_geometry::compare_sections(connected_section const *a, connected_
 	return false;
 }
 
+void connected_geometry::apply_orientation_to_model_space(void)
+{
+	if (!realcmp(orientation_to_model_space.rotation.w, global_identity_orientation->rotation.w) ||
+		!realcmp(orientation_to_model_space.rotation.v.i, global_identity_orientation->rotation.v.i) ||
+		!realcmp(orientation_to_model_space.rotation.v.j, global_identity_orientation->rotation.v.j) ||
+		!realcmp(orientation_to_model_space.rotation.v.k, global_identity_orientation->rotation.v.k) ||
+		!realcmp(orientation_to_model_space.translation.x, global_identity_orientation->translation.x) ||
+		!realcmp(orientation_to_model_space.translation.y, global_identity_orientation->translation.y) ||
+		!realcmp(orientation_to_model_space.translation.z, global_identity_orientation->translation.z) ||
+		!realcmp(orientation_to_model_space.scale, global_identity_orientation->scale))
+	{
+		real_matrix4x3 matrix;
+		long node_index;
+		long marker_index;
+		long section_index;
+
+		matrix4x3_from_orientation(&matrix, &orientation_to_model_space);
+
+		for (node_index = 0; node_index < nodes.count; node_index++)
+		{
+			connected_node *node = nodes.get_element(node_index);
+
+			matrix4x3_multiply(&node->default_matrix, &matrix, &node->default_matrix);
+			orientations_multiply(&orientation_to_model_space, &node->default_orientation, &node->default_orientation);
+		}
+
+		for (marker_index = 0; marker_index < markers.count; marker_index++)
+		{
+			connected_marker *marker = markers.get_element(marker_index);
+
+			orientations_multiply(&orientation_to_model_space, &marker->orientation, &marker->orientation);
+		}
+
+		for (section_index = 0; section_index < sections.count; section_index++)
+		{
+			connected_section *section = sections.get_element(section_index);
+			long point_index;
+			long vertex_index;
+
+			for (point_index = 0; point_index < section->temp_points.count; point_index++)
+			{
+				connected_point *point = section->temp_points.get_element(point_index);
+
+				matrix4x3_transform_point(&matrix, &point->position, &point->position);
+			}
+
+			for (vertex_index = 0; vertex_index < section->temp_vertices.count; vertex_index++)
+			{
+				connected_vertex *vertex = section->temp_vertices.get_element(vertex_index);
+
+				matrix4x3_transform_normal(&matrix, &vertex->normal, &vertex->normal);
+			}
+		}
+	}
+}
+
 bool connected_geometry::build(void)
 {
 	bool success = true;
@@ -266,6 +322,7 @@ bool connected_geometry::build(void)
 	match_assert(THIS_FILE, 342, !TEST_BIT(status_flags, _connected_geometry_status_built_geometry_bit));
 
 	assert_meta_info_is_valid();
+	apply_orientation_to_model_space();
 
 	if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_bit))
 	{
@@ -324,6 +381,36 @@ bool connected_geometry::build(void)
 		{
 			array_template<long> inverse_map_table;
 			array_template<long> forward_map_table;
+			long marker_index;
+
+			inverse_map_table.resize(regions.count);
+			forward_map_table.resize(regions.count);
+			regions.map_sort(compare_regions, NULL, &inverse_map_table, &forward_map_table);
+
+			for (marker_index = 0; marker_index < markers.count; marker_index++)
+			{
+				connected_marker *marker = markers.get_element(marker_index);
+
+				if (marker->region_index != NONE)
+				{
+					marker->region_index = forward_map_table.element(marker->region_index);
+				}
+			}
+
+			for (section_index = 0; section_index < sections.count; section_index++)
+			{
+				connected_section *section = sections.get_element(section_index);
+
+				if (section->region_index != NONE)
+				{
+					section->region_index = forward_map_table.element(section->region_index);
+				}
+			}
+		}
+
+		{
+			array_template<long> inverse_map_table;
+			array_template<long> forward_map_table;
 			long region_index;
 			long permutation_index;
 
@@ -364,11 +451,23 @@ bool connected_geometry::build(void)
 		{
 			if (sections.get_element(section_index)->empty)
 			{
-				sections.resize(section_index);
+				if (section_index == 0)
+				{
+					error(_error_silent, "### ERROR you seem to have no geometry in your JMS");
+					success = false;
+				}
+				else
+				{
+					sections.resize(section_index);
+				}
+
 				break;
 			}
 		}
+	}
 
+	if (success)
+	{
 		if (regions.count > 0)
 		{
 			long region_index;
@@ -438,7 +537,11 @@ bool connected_geometry::build(void)
 						permutation->LOD_section_indices[LOD_index] = first_section_index;
 					}
 
-					match_assert(THIS_FILE, 531, first_section_index!=NONE);
+					if (first_section_index == NONE)
+					{
+						error(_error_silent, "### ERROR you seem to have no geometry in region '%s'", region->name);
+						match_vassert(THIS_FILE, 605, first_section_index!=NONE, "you seem to have no geometry in this this region");
+					}
 				}
 			}
 
@@ -482,6 +585,7 @@ bool connected_geometry::build(void)
 		}
 
 		compute_world_bounds();
+		mark_precise_geometry();
 
 		SET_FLAG(status_flags, _connected_geometry_status_built_geometry_bit, true);
 

@@ -931,3 +931,11 @@ void structure_builder::write_weather_polyhedra(structure_bsp *structure) const
 		}
 	}
 }
+
+void structure_builder::assert_portals_valid() const
+{
+}
+
+void structure_builder::assert_clusters_valid() const
+{
+}

@@ -48,8 +48,8 @@ private:
 
 /* in havok.cpp, ai_debug.cpp and scenario.cpp; their headers lack them */
 void havok_editor_scenery_changed(void);
-long ai_debug_actor_index_from_object(long object_index);
-long ai_debug_squad_index_from_actor(long actor_index);
+long ai_debug_object_get_actor(long object_index);
+long ai_debug_actor_get_squad(long actor_index);
 void ai_debug_select_actor_by_object(long object_index);
 void scenario_build_bsp_switch_triggers(long scenario_index, bool verbose);
 
@@ -57,8 +57,6 @@ void scenario_build_bsp_switch_triggers(long scenario_index, bool verbose);
 
 /* in editor.cpp */
 extern bool editor_is_switching_structure_bsp;
-extern bool editor_map_is_loaded;
-
 static c_player_simulation_game_view_message_handler global_player_simulation_game_view_message_handler;
 
 /* ---------- code */
@@ -176,21 +174,21 @@ void c_player_simulation_game_view_message_handler::process_post(game_view_messa
 				collision.object_index != NONE &&
 				TEST_MASK(FLAG(object_header_get(collision.object_index)->type), FLAG(_object_type_biped) | FLAG(_object_type_vehicle) | FLAG(_object_type_creature)))
 			{
-				long actor_index = ai_debug_actor_index_from_object(collision.object_index);
+				long actor_index = ai_debug_object_get_actor(collision.object_index);
 
 				if (actor_index != NONE)
 				{
 					if (editor_is_key_down(VK_CONTROL))
 					{
-						long squad_index = ai_debug_squad_index_from_actor(actor_index);
+						long squad_index = ai_debug_actor_get_squad(actor_index);
 
 						ai_debug_select_squad(squad_index);
-						selected_ai_index = (word)squad_index;
+						selected_ai_index = squad_index & 0xffff;
 					}
 					else
 					{
 						ai_debug_select_actor_by_object(collision.object_index);
-						selected_ai_index = (word)actor_index | FLAG(31);
+						selected_ai_index = (actor_index & 0xffff) | FLAG(31);
 					}
 				}
 			}

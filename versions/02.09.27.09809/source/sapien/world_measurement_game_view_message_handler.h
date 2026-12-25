@@ -46,10 +46,9 @@ protected:
 
 			if (IN_RANGE(active_point_index, 0, k_point_count - 1))
 			{
-				unsigned long collision_flags = get_collision_flags();
 				collision_result collision;
 
-				if (collision_test_vector(collision_flags, &message.ray_origin, &message.ray_vector, NONE, NONE, &collision))
+				if (collision_test_vector(get_collision_flags(), &message.ray_origin, &message.ray_vector, NONE, NONE, &collision))
 				{
 					points[active_point_index] = collision.point;
 					valid_point_flags |= FLAG(active_point_index);

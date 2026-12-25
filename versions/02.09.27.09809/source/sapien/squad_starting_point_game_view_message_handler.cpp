@@ -37,19 +37,9 @@ static c_squad_starting_point_name_render_game_view_message_handler global_squad
 
 bool c_squad_starting_point_name_render_game_view_message_handler::can_handle_type(game_view_message_descriptor const &descriptor)
 {
-	bool can_handle = false;
+	tag_block_interface *block_interface = descriptor.field_extractor ? descriptor.field_extractor->get_tag_block() : NULL;
 
-	if (descriptor.field_extractor)
-	{
-		tag_block_interface *block_interface = descriptor.field_extractor->get_tag_block();
-
-		if (block_interface)
-		{
-			can_handle = block_interface->get_definition() == &squads_block || block_interface->resolve_element_reference(&squads_block);
-		}
-	}
-
-	return can_handle;
+	return block_interface && (block_interface->get_definition() == &squads_block || block_interface->resolve_element_reference(&squads_block));
 }
 
 void c_squad_starting_point_name_render_game_view_message_handler::cleanup_handler()
@@ -94,8 +84,10 @@ void c_squad_starting_point_name_render_game_view_message_handler::render_squad(
 
 		if (view->point_visible(position))
 		{
-			char text[256] = "";
+			char text[256];
 			char name[64];
+
+			text[0] = '\0';
 
 			csstrnzcat(text, format_block_element_name(global_scenario_index, &scenario->ai_character_palette, starting_location.character_palette_index == NONE ? squad->character_palette_index : starting_location.character_palette_index, name, sizeof(name)), sizeof(text));
 			csstrnzcat(text, "|n", sizeof(text));

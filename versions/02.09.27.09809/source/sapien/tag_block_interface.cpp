@@ -16,7 +16,6 @@
 
 long tag_block_interface::get_block_index(long index, tag_block_definition const *definition)
 {
-	long block_index = NONE;
 	void *element = get_element(index);
 	c_tag_field_scanner scanner(get_fields(), element);
 
@@ -26,6 +25,8 @@ long tag_block_interface::get_block_index(long index, tag_block_definition const
 	scanner.add_scan_type(_field_custom_short_block_index);
 	scanner.add_scan_type(_field_long_block_index);
 	scanner.add_scan_type(_field_custom_long_block_index);
+
+	long block_index = NONE;
 
 	while (scanner.next())
 	{
@@ -41,7 +42,6 @@ long tag_block_interface::get_block_index(long index, tag_block_definition const
 
 bool tag_block_interface::set_block_index(long index, tag_block_definition const *definition, long block_index)
 {
-	bool found = false;
 	void *element = get_element(index);
 	c_tag_field_scanner scanner(get_fields(), element);
 
@@ -51,6 +51,8 @@ bool tag_block_interface::set_block_index(long index, tag_block_definition const
 	scanner.add_scan_type(_field_custom_short_block_index);
 	scanner.add_scan_type(_field_long_block_index);
 	scanner.add_scan_type(_field_custom_long_block_index);
+
+	bool found = false;
 
 	while (scanner.next())
 	{

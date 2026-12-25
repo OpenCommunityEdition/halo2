@@ -35,7 +35,7 @@ void editor_initialize(void);
 void editor_initialize_for_new_map(void);
 bool editor_save_tag_scenario(bool save_as);
 bool editor_set_scenario(char const *path);
-void editor_set_scenario_chosen(bool chosen);
+void editor_set_exit_requested(bool requested);
 
 void source_control_initialize(void);
 void source_control_dispose(void);
@@ -170,7 +170,7 @@ int Run(char *lpstrCmdLine, int nCmdShow)
 	if (lpstrCmdLine && strcmp(lpstrCmdLine, "") != 0 && csstricmp(lpstrCmdLine, "SAPIEN_NO_RENDER") != 0)
 	{
 		editor_set_scenario(lpstrCmdLine);
-		editor_set_scenario_chosen(true);
+		editor_set_exit_requested(true);
 	}
 	else
 	{

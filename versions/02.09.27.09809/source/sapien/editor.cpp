@@ -34,9 +34,11 @@ static void editor_progress_done(char const *description, void *user_data);
 
 void editor_decorator_brush_initialize(void);
 
-/* The names of these three are ours: each empties a set or map of its file. */
-void editor_stubs_dispose(void);
-void editor_stubs_dispose_from_old_map(void);
+/* The names of these are ours. */
+void editor_folders_initialize(void);
+void editor_folders_dispose(void);
+void editor_folders_initialize_for_new_map(void);
+void editor_folders_dispose_from_old_map(void);
 void editor_registry_forget_recent_tags(void);
 
 bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
@@ -55,11 +57,12 @@ static bool map_is_changing;
 static dword active_commands;
 static CProgressWindow *progress_window;
 
-bool game_is_running;
+bool editor_map_is_loaded;
 
 static unsigned long scenario_checksum = NONE;
 static bool structure_bsp_active;
 static bool ui_state_saved;
+static bool exit_requested;
 
 static progress_callbacks editor_progress_callbacks =
 {
@@ -132,7 +135,7 @@ real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color)
 
 bool game_in_editor(void)
 {
-	return true;
+	return !editor_globals.no_render;
 }
 
 void editor_initialize(void)
@@ -153,12 +156,13 @@ void editor_initialize(void)
 	editor_collision_planes_initialize();
 	editor_decorator_brush_initialize();
 	global_editor_facade->initialize();
+	editor_folders_initialize();
 	ui_state_saved = false;
 }
 
 void editor_dispose(void)
 {
-	editor_stubs_dispose();
+	editor_folders_dispose();
 	editor_facade_delete_ui_states();
 	global_editor_facade->dispose();
 	editor_collision_planes_dispose();
@@ -175,7 +179,7 @@ void editor_initialize_for_new_map(void)
 {
 	static BOOL main_frame_initialized = FALSE;
 
-	game_is_running = true;
+	editor_map_is_loaded = true;
 	structure_bsp_active = false;
 
 	if (!tag_file_checksum(tag_get_group_tag(global_scenario_index), tag_get_name(global_scenario_index), &scenario_checksum))
@@ -202,14 +206,17 @@ void editor_initialize_for_new_map(void)
 
 	editor_initialize_persist_data_for_new_map();
 	editor_initialize_objects_for_new_map();
+	editor_collision_planes_initialize_for_new_map();
+	editor_folders_initialize_for_new_map();
 }
 
 void editor_dispose_from_old_map(void)
 {
 	scenario_checksum = NONE;
-	game_is_running = false;
+	editor_map_is_loaded = false;
 	structure_bsp_active = false;
-	editor_stubs_dispose_from_old_map();
+	editor_folders_dispose_from_old_map();
+	editor_collision_planes_dispose_from_old_map();
 	editor_names_dispose_from_old_map();
 	editor_dispose_objects_from_old_map();
 	editor_dispose_persist_data_for_new_map();
@@ -341,7 +348,7 @@ void editor_get_scenario(bool keep_current)
 
 	if (!editor_get_registry_string("last directory", directory, &directory_size))
 	{
-		csstrnzcpy(directory, "tags\\levels", sizeof(directory));
+		csstrnzcpy(directory, "tags\\scenarios", sizeof(directory));
 	}
 
 	dialog.m_ofn.lpstrInitialDir = directory;
@@ -350,11 +357,21 @@ void editor_get_scenario(bool keep_current)
 	{
 		if (!editor_set_scenario(dialog.m_ofn.lpstrFile))
 		{
-			MessageBox(window_globals.hWnd, "You tried to open a non-scenario tag. Bad!", "Oops...", MB_OK);
+			MessageBox(window_globals.hWnd, "You tried to open a non-scenario tag. Bad! (or set your working directory fool!)", "Oops...", MB_OK);
 		}
 	}
 	else if (!keep_current)
 	{
 		csstrnzcpy(editor_globals.options.scenario_path, "", sizeof(editor_globals.options.scenario_path));
 	}
+}
+
+bool editor_exit_requested(void)
+{
+	return exit_requested;
+}
+
+void editor_set_exit_requested(bool requested)
+{
+	exit_requested = requested;
 }

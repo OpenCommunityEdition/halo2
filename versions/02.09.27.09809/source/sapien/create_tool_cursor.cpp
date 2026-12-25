@@ -26,7 +26,7 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 
 	result->type = NONE;
 
-	if (game_is_running)
+	if (editor_map_is_loaded)
 	{
 		collision_result collision;
 		real_point3d test_point = *point;

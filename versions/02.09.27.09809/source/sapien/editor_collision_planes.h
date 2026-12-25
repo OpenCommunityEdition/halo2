@@ -26,6 +26,9 @@ struct s_editor_collision_plane
 
 void editor_collision_planes_initialize(void);
 void editor_collision_planes_dispose(void);
+/* The original calls an empty function in the place of each of these. That they belong to the planes is a guess. */
+void editor_collision_planes_initialize_for_new_map(void);
+void editor_collision_planes_dispose_from_old_map(void);
 
 /* ---------- globals */
 

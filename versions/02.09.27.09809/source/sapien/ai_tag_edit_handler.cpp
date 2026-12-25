@@ -182,9 +182,9 @@ bool c_ai_verify_update_handler::can_handle_type(field_editing_descriptor const 
 
 	m_fields = block ? block->get_fields() : NULL;
 
-	if (!(descriptor.active &&
-		m_fields &&
-		(m_fields == orders_block.current_field_set->field_ptr || m_fields == triggers_block.current_field_set->field_ptr)))
+	if (!descriptor.active ||
+		!m_fields ||
+		(m_fields != orders_block.current_field_set->field_ptr && m_fields != triggers_block.current_field_set->field_ptr))
 	{
 		return false;
 	}

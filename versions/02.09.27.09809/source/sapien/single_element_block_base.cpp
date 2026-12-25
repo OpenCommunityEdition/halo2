@@ -109,25 +109,23 @@ void single_element_block_base::remove_child_block_interface(tag_block_interface
 	tag_block_interface *previous_block_interface = NULL;
 	tag_block_interface *block_interface;
 
-	for (block_interface = m_child_block_interface; block_interface; block_interface = block_interface->get_sibling_block_interface())
+	for (block_interface = m_child_block_interface; block_interface && block_interface != child; block_interface = block_interface->get_sibling_block_interface())
 	{
-		if (block_interface == child)
-		{
-			tag_block_interface *next_block_interface = block_interface->get_sibling_block_interface();
-
-			if (previous_block_interface)
-			{
-				previous_block_interface->set_sibling_block_interface(next_block_interface);
-			}
-			else
-			{
-				m_child_block_interface = next_block_interface;
-			}
-
-			break;
-		}
-
 		previous_block_interface = block_interface;
+	}
+
+	if (block_interface)
+	{
+		tag_block_interface *next_block_interface = block_interface->get_sibling_block_interface();
+
+		if (previous_block_interface)
+		{
+			previous_block_interface->set_sibling_block_interface(next_block_interface);
+		}
+		else
+		{
+			m_child_block_interface = next_block_interface;
+		}
 	}
 }
 

@@ -127,7 +127,7 @@ private:
 				{
 					relative_object_name_index = object_name_index;
 					relative_object_render_ticks = (short)game_seconds_to_ticks_round(0.5f);
-					editor_camera_set_unit_focus(object_index_from_name_index(object_name_index));
+					editor_camera_set_unit_focus(object_index_from_name_index(relative_object_name_index));
 				}
 				break;
 			}

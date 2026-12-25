@@ -86,12 +86,7 @@ void *c_decorator_decal_field_extractor::get_address()
 
 bool c_decorator_decal_field_extractor::can_display_field(tag_field const *field)
 {
-	if (decorator_placements_can_be_edited())
-	{
-		return field->id == 'dset' || field->id == 'crap';
-	}
-
-	return decorator_paint_option_can_be_displayed(field);
+	return decorator_placements_can_be_edited() ? field->id == 'dset' || field->id == 'crap' : decorator_paint_option_can_be_displayed(field);
 }
 
 void c_decorator_decal_field_extractor::update(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &selection)

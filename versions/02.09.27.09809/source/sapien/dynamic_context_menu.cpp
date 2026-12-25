@@ -7,7 +7,8 @@
 
 c_dynamic_context_menu::c_dynamic_context_menu(HWND parent, POINT point)
 {
-	RECT rect = { point.x, point.y, point.x, point.y };
+	CPoint position(point);
+	CRect rect(position, position);
 
 	Create(parent, rect);
 	m_menu.CreatePopupMenu();
@@ -50,11 +51,13 @@ bool c_dynamic_context_menu::add_item(HMENU menu, long value, char const *text)
 
 LRESULT c_dynamic_context_menu::OnInitMenuPopup(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
-	CMenuHandle menu = (HMENU)wParam;
 	MENUINFO menu_info;
 
 	menu_info.cbSize = sizeof(menu_info);
 	menu_info.fMask = MIM_MENUDATA;
+
+	CMenuHandle menu = (HMENU)wParam;
+
 	menu.GetMenuInfo(&menu_info);
 	on_open_submenu(menu, menu_info.dwMenuData, lParam);
 

@@ -174,7 +174,7 @@ public:
 	{
 		if (m_recording)
 		{
-			if (!stop && input_key_frames_down(_key_caps_lock) == 0)
+			if (!stop && !(input_key_frames_down(_key_caps_lock) > 0))
 			{
 				m_input_recorder.update();
 			}

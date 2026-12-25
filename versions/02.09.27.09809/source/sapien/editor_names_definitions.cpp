@@ -83,7 +83,9 @@ long c_script_point_sets_name_checker::get_count() const
 
 void c_script_point_sets_name_checker::get_name(long index, char *name, long maximum_length) const
 {
-	csstrnzcpy(name, TAG_BLOCK_GET_ELEMENT(&m_script_data->point_sets, index, cs_point_set)->name, maximum_length);
+	cs_point_set const *point_set = TAG_BLOCK_GET_ELEMENT(&m_script_data->point_sets, index, cs_point_set);
+
+	csstrnzcpy(name, point_set->name, maximum_length);
 }
 
 bool c_script_point_sets_name_checker::names_conflict(long first_index, long second_index) const

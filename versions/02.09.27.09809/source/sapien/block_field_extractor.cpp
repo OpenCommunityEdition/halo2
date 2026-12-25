@@ -130,7 +130,7 @@ void block_field_extractor_factory::initialize_block_data(field_information_extr
 
 			tag_block_definition const *definition = (tag_block_definition const *)scan.field->definition;
 
-			if (scan.base_address_offset == block_offset)
+			if (scan.next_offset - scan.size == block_offset)
 			{
 				block_data.definition = definition;
 				block_data.name = scan.field->name;

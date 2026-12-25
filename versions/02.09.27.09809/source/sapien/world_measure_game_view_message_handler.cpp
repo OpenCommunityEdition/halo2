@@ -35,7 +35,9 @@ static c_world_measure_game_view_message_handler global_world_measure_game_view_
 
 bool c_world_measure_game_view_message_handler::can_handle_type(game_view_message_descriptor const &descriptor)
 {
-	return global_editor_facade->get_current_node_tag() == WORLD_MEASURE_NODE_TAG;
+	bool can_handle = global_editor_facade->get_current_node_tag() == WORLD_MEASURE_NODE_TAG;
+
+	return can_handle;
 }
 
 unsigned long c_world_measure_game_view_message_handler::get_collision_flags()
@@ -54,7 +56,7 @@ void c_world_measure_game_view_message_handler::render_points(real_point3d const
 			real_point3d text_position = points[0];
 
 			text_position.z += 0.2f;
-			render_debug_string_at_point(&text_position, csnzprintf(temporary, sizeof(temporary), "%.2f", sqrt(distance_squared3d(&points[0], &points[1]))), global_real_argb_yellow);
+			render_debug_string_at_point(&text_position, csnzprintf(temporary, sizeof(temporary), "%.2f", distance3d(&points[0], &points[1])), global_real_argb_yellow);
 		}
 
 		if (TEST_FLAG(valid_point_flags, 0))

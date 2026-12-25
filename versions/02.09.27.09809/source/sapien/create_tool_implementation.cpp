@@ -236,21 +236,18 @@ void create_tool_implementation::on_left_button_down(point2d const &point)
 
 		if (!current_task)
 		{
-			if (previous_task == default_task)
-			{
-				if (object_collection)
-				{
-					bit_vector items;
-
-					items.resize(selected_items.size());
-					items.set();
-					object_collection->get_invalid_items(items, &invalid_items);
-					global_editor_facade->invalidate_items(invalid_items);
-				}
-			}
-			else
+			if (previous_task != default_task)
 			{
 				global_game_view->update(true);
+			}
+			else if (object_collection)
+			{
+				bit_vector items;
+
+				items.resize(selected_items.size());
+				items.set();
+				object_collection->get_invalid_items(items, &invalid_items);
+				global_editor_facade->invalidate_items(invalid_items);
 			}
 
 			current_task = default_task;

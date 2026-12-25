@@ -23,10 +23,7 @@ public:
 
 	virtual void reset(node_information_facade *facade);
 	virtual void activate(node_information_facade *facade);
-
-	virtual void deactivate(node_information_facade *facade)
-	{
-	}
+	virtual void deactivate(node_information_facade *owner);
 
 	virtual void destroy(node_information_facade *facade)
 	{

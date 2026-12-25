@@ -28,6 +28,10 @@ typedef std::map<__int64, std::deque<long> > editor_folder_map;
 
 /* ---------- prototypes */
 
+void editor_folders_initialize(void);
+void editor_folders_dispose(void);
+void editor_folders_initialize_for_new_map(void);
+void editor_folders_dispose_from_old_map(void);
 void editor_folders_update(long tag_offset, tag_block_interface *block);
 
 /* ---------- globals */
@@ -40,6 +44,24 @@ static editor_folder_field_map g_editor_folder_fields;
 static editor_folder_map g_editor_folders;
 
 /* ---------- code */
+
+void editor_folders_initialize(void)
+{
+}
+
+void editor_folders_dispose(void)
+{
+	g_editor_folder_fields.clear();
+}
+
+void editor_folders_initialize_for_new_map(void)
+{
+}
+
+void editor_folders_dispose_from_old_map(void)
+{
+	g_editor_folders.clear();
+}
 
 void editor_folders_update(long tag_offset, tag_block_interface *block)
 {

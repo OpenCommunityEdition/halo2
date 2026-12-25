@@ -207,7 +207,9 @@ public:
 
 		if (changed)
 		{
-			parent_view()->update_field(m_field->field, m_address, &c_enum_updater(value));
+			c_enum_updater updater(value);
+
+			parent_view()->update_field(m_field->field, m_address, &updater);
 			parent_view()->set_modified();
 		}
 

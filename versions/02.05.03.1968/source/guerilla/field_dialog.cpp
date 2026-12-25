@@ -130,6 +130,16 @@ void field_dialog::postprocess()
 {
 }
 
+bool field_dialog::can_be_modified()
+{
+	return (expert_mode && !field_info->tag_info->is_read_only()) || !field_info->is_read_only();
+}
+
+bool field_dialog::can_field_name_be_modified(const char* name)
+{
+	return (expert_mode && !field_info->tag_info->is_read_only()) || !field_info->is_read_only(name);
+}
+
 int field_dialog::post_create_initialize(tag_view_interface* view)
 {
 	static char class_name[8];
@@ -156,6 +166,16 @@ int field_dialog::size_recursive(tag_view_interface* view, CPoint* position)
 	SetWindowPos(NULL, position->x, position->y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
 
 	return TRUE;
+}
+
+void field_dialog::SetModifiedFlag()
+{
+	update(TRUE);
+
+	if (field_info->tag_info->get_document())
+	{
+		field_info->tag_info->get_document()->set_modified();
+	}
 }
 
 void field_dialog::PostNcDestroy()

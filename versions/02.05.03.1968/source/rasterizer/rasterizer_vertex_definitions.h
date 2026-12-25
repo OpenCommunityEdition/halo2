@@ -120,6 +120,10 @@ enum
 	MAXIMUM_REGISTER_MAPPINGS_PER_VERTEX_DECLARATION = 10
 };
 
+/* ---------- forward declarations */
+
+struct geometry_vertex;
+
 /* ---------- types */
 
 /* The format is an e_vertex_element_type, or the number of bytes that a _rasterizer_vertex_attribute_skip_bytes skips. */
@@ -211,29 +215,23 @@ rasterizer_vertex_declaration const *rasterizer_vertex_get_declaration(long vert
 real uncompress_int8_to_real(byte i);
 real uncompress_int16_to_real(short i);
 void uncompress_int32_to_real_vector3d(unsigned long i, real_vector3d *result);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct geometry_vertex;
-union real_vector3d;
-
-void rasterizer_vertex_write_skip_bytes(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
-void rasterizer_vertex_write_position(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
-void rasterizer_vertex_write_node_indices(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *node_indices, void const **data);
-void rasterizer_vertex_write_node_weights(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *node_weights, void const **data);
-void rasterizer_vertex_write_texcoord(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
-void rasterizer_vertex_write_normal(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
-void rasterizer_vertex_write_binormal(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
-void rasterizer_vertex_write_tangent(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
-void rasterizer_vertex_write_anisotropic_binormal(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
-void rasterizer_vertex_write_secondary_texcoord(rasterizer_vertex_register_mapping const *, geometry_vertex const *, void const **);
+void rasterizer_vertex_write_skip_bytes(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_position(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_node_indices(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_node_weights(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_texcoord(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_normal(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_binormal(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_tangent(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_anisotropic_binormal(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
+void rasterizer_vertex_write_secondary_texcoord(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data);
 void rasterizer_vertex_write(rasterizer_vertex_declaration const *declaration, geometry_vertex const *vertex, void const **data);
 bool rasterizer_vertex_type_is_always_compressed(long type);
 long rasterizer_vertex_get_declaration_from_buffer_index(long vertex_buffer_index, long geometry_classification, unsigned long compression_flags, long max_nodes_per_vertex, bool transparent);
 long rasterizer_vertex_get_declaration_from_auxiliary_buffer_index(long vertex_buffer_index, long geometry_classification, long geometry_subclassification, unsigned long compression_flags, bool transparent);
 long rasterizer_vertex_get_type_from_declaration_index(long declaration_index);
-unsigned char compress_real_to_int8(real z);
-unsigned char compress_real_to_int8_clamp(real z);
+byte compress_real_to_int8(real z);
+byte compress_real_to_int8_clamp(real z);
 short compress_real_to_int16(real z);
 short compress_real_to_int16_clamp(real z);
 unsigned long compress_real_vector3d_to_int32(real_vector3d const *v);

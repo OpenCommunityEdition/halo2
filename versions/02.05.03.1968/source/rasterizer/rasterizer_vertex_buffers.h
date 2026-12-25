@@ -8,6 +8,10 @@
 
 #include <xtl.h>
 
+/* ---------- forward declarations */
+
+struct rasterizer_vertex_declaration;
+
 /* ---------- types */
 
 struct rasterizer_vertex_buffer
@@ -25,12 +29,7 @@ struct rasterizer_vertex_buffer
 
 void rasterizer_vertex_buffer_register(rasterizer_vertex_buffer *vertex_buffer, void *actual_vertex_data, bool block_until_not_busy);
 bool rasterizer_vertex_buffer_valid_range(rasterizer_vertex_buffer const *vertex_buffer, long first_vertex_index, long vertex_count);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct rasterizer_vertex_declaration;
-
-long rasterizer_vertex_buffer_get_stride(rasterizer_vertex_buffer const *);
+long rasterizer_vertex_buffer_get_stride(rasterizer_vertex_buffer const *vertex_buffer);
 long rasterizer_vertex_buffer_get_size(rasterizer_vertex_buffer const *vertex_buffer);
 bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
 bool rasterizer_vertex_buffer_write_vertices(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void const *vertex_data, long vertex_data_size);

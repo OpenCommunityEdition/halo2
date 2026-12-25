@@ -167,11 +167,7 @@ struct bitmap_data
 	word flags;
 	point2d registration_point;
 	short mipmap_count;
-
-	/* In hundredths of a mipmap. */
-	byte lod_bias;
-
-	c_enum<e_bitmap_cache_usage, byte, _bitmap_cache_usage_default, k_bitmap_cache_usage_count> usage;
+	short low_detail_mipmap_count;
 	long unknown18;
 	long pixels_offset[k_texture_size_count];
 	long cache_block_index[k_texture_size_count];
@@ -181,10 +177,10 @@ struct bitmap_data
 	void *hardware_format;
 	void *base_address;
 
+	s_low_detail_format low_detail_format;
+
 	/* The low detail format is enough from this level of detail on. */
 	real low_detail_lod;
-
-	s_low_detail_format low_detail_format;
 
 	/* Until when hardware_format can be used without touching the cache block. */
 	long hardware_format_lruv_age;

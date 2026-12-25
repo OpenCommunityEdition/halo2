@@ -54,6 +54,7 @@ enum
 
 	KERNEL_SIZE = 3,
 	NUMBER_OF_NOISE_SAMPLES = 4,
+	NUMBER_OF_CONVOLUTION_BUFFERS = 4,
 
 	MINIMUM_PROCEDURAL_BITMAP_SIZE = 16,
 	MAXIMUM_PROCEDURAL_BITMAP_SIZE = 4096
@@ -305,25 +306,6 @@ static inline void store_weighted_pixel(trace_temporary_pixel *temporary_pixel, 
 	}
 }
 
-static inline void copy_temporary_pixels(trace_pixel *pixels, trace_temporary_pixel const *temporary_pixels, long size_x, long size_y, long thickening_pass)
-{
-	long x, y;
-
-	for (y = 0; y < size_y; y++)
-	{
-		for (x = 0; x < size_x; x++)
-		{
-			long address = y * size_x + x;
-
-			if (pixels[address].thickening_pass == thickening_pass)
-			{
-				pixels[address].vector = temporary_pixels[address].vector;
-				pixels[address].time = temporary_pixels[address].time;
-			}
-		}
-	}
-}
-
 static bool process_trace(dword const *src_data, dword *dst_data, dword *err_data, long size_x, long size_y, real time_bias, real time_scale, real minimum_delta_time, real maximum_delta_time, bool expand_borders, bool linear, bool closed, bool periodic)
 {
 	static long wire_value_error_count;
@@ -538,7 +520,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					entry = &queue[queue_write_index++];
 					entry->x = x;
 					entry->y = y;
-					entry->time = (byte)(src_data[address] >> 8) * (1.0f / 255.0f) + time_bias;
+					entry->time = ((src_data[address] >> 8) & 0xFF) * (1.0f / 255.0f) + time_bias;
 					entry->direction = NONE;
 					entry->last_pixel_address = NONE;
 					entry->seed_pixel_address = address;
@@ -614,7 +596,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				trace_pixel *last_pixel = &pixels[pixel->last_pixel_address];
 
 				match_assert(THIS_FILE, 976, entry->direction!=NONE);
-				direction_flags = (byte)~FLAG(get_opposite_direction(entry->direction));
+				direction_flags = ~FLAG(get_opposite_direction(entry->direction)) & (FLAG(NUMBER_OF_TRACE_DIRECTIONS) - 1);
 				match_assert(THIS_FILE, 979, pixel->last_pixel_address!=NONE);
 				match_assert(THIS_FILE, 980, pixel->seed_pixel_address!=address);
 
@@ -684,7 +666,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							entry0 = &queue[queue_write_index++];
 							entry0->x = x0;
 							entry0->y = y0;
-							entry0->time = ((minimum_delta_time - maximum_delta_time) * (byte)src_pixel0 * (1.0f / 255.0f) + maximum_delta_time) * distance * time_scale + entry->time;
+							entry0->time = ((minimum_delta_time - maximum_delta_time) * (src_pixel0 & 0xFF) * (1.0f / 255.0f) + maximum_delta_time) * distance * time_scale + entry->time;
 							entry0->last_pixel_address = address;
 							entry0->direction = direction;
 							entry0->seed_pixel_address = pixel->seed_pixel_address;
@@ -1005,7 +987,19 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				}
 			}
 
-			copy_temporary_pixels(pixels, temp_pixels, size_x, size_y, pass_index + 1);
+			for (y = 0; y < size_y; y++)
+			{
+				for (x = 0; x < size_x; x++)
+				{
+					long address = y * size_x + x;
+
+					if (pixels[address].thickening_pass == pass_index + 1)
+					{
+						pixels[address].vector = temp_pixels[address].vector;
+						pixels[address].time = temp_pixels[address].time;
+					}
+				}
+			}
 
 			if (changed_pixel_count <= 0)
 			{
@@ -1032,15 +1026,15 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							real_vector2d vector = { 0.0f, 0.0f };
 							real time = 0.0f;
 							real total_weight = 0.0f;
-							long i, j;
+							long dx, dy;
 
-							for (j = 0; j < KERNEL_SIZE; j++)
+							for (dy = -1; dy <= 1; dy++)
 							{
-								for (i = 0; i < KERNEL_SIZE; i++)
+								for (dx = -1; dx <= 1; dx++)
 								{
-									real weight = kernel[i][j];
-									long x0 = (x + size_x - 1 + i) % size_x;
-									long y0 = (y + size_y - 1 + j) % size_y;
+									real weight = kernel[dx + 1][dy + 1];
+									long x0 = (x + dx + size_x) % size_x;
+									long y0 = (y + dy + size_y) % size_y;
 									trace_pixel *pixel0 = &pixels[y0 * size_x + x0];
 
 									if (pixel0->thickening_pass == pass_index + 1)
@@ -1058,7 +1052,19 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					}
 				}
 
-				copy_temporary_pixels(pixels, temp_pixels, size_x, size_y, pass_index + 1);
+				for (y = 0; y < size_y; y++)
+				{
+					for (x = 0; x < size_x; x++)
+					{
+						long address = y * size_x + x;
+
+						if (pixels[address].thickening_pass == pass_index + 1)
+						{
+							pixels[address].vector = temp_pixels[address].vector;
+							pixels[address].time = temp_pixels[address].time;
+						}
+					}
+				}
 			}
 
 			printf("(%d pixels)\n", changed_pixel_count);
@@ -1089,15 +1095,15 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 						real_vector2d vector = { 0.0f, 0.0f };
 						real time = 0.0f;
 						real total_weight = 0.0f;
-						long i, j;
+						long dx, dy;
 
-						for (j = 0; j < KERNEL_SIZE; j++)
+						for (dy = -1; dy <= 1; dy++)
 						{
-							for (i = 0; i < KERNEL_SIZE; i++)
+							for (dx = -1; dx <= 1; dx++)
 							{
-								real weight = kernel[i][j];
-								long x0 = (x + size_x - 1 + i) % size_x;
-								long y0 = (y + size_y - 1 + j) % size_y;
+								real weight = kernel[dx + 1][dy + 1];
+								long x0 = (x + dx + size_x) % size_x;
+								long y0 = (y + dy + size_y) % size_y;
 								trace_pixel *pixel0 = &pixels[y0 * size_x + x0];
 
 								if (pixel0->visited)
@@ -1116,7 +1122,19 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			}
 
 			// only the pixels of the thickening pass with the number of this smoothing pass are taken over
-			copy_temporary_pixels(pixels, temp_pixels, size_x, size_y, smoothing_index + 1);
+			for (y = 0; y < size_y; y++)
+			{
+				for (x = 0; x < size_x; x++)
+				{
+					long address = y * size_x + x;
+
+					if (pixels[address].thickening_pass == smoothing_index + 1)
+					{
+						pixels[address].vector = temp_pixels[address].vector;
+						pixels[address].time = temp_pixels[address].time;
+					}
+				}
+			}
 		}
 
 		match_free(THIS_FILE, 1632, temp_pixels);
@@ -1322,15 +1340,15 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 								{ 1.0f, 2.0f, 1.0f }
 							};
 							real total_weight = 0.0f;
-							long i, j;
+							long dx, dy;
 
-							for (j = 0; j < KERNEL_SIZE; j++)
+							for (dy = -1; dy <= 1; dy++)
 							{
-								for (i = 0; i < KERNEL_SIZE; i++)
+								for (dx = -1; dx <= 1; dx++)
 								{
-									real weight = kernel[i][j];
-									long x0 = (x + size_x - 1 + i) % size_x;
-									long y0 = (y + size_y - 1 + j) % size_y;
+									real weight = kernel[dx + 1][dy + 1];
+									long x0 = (x + dx + size_x) % size_x;
+									long y0 = (y + dy + size_y) % size_y;
 									long address0 = y0 * size_x + x0;
 
 									gradient += weight * src_buffer[address0];
@@ -1481,9 +1499,8 @@ static bool process_quadratic(dword const *src_data, dword *dst_data, long size_
 			long address = y * size_x + x;
 			byte alpha = (byte)(src_data[address] >> 24);
 			real t = alpha * (1.0f / 255.0f);
-			real s = 1.0f - t;
-			real a = PIN(s * s, 0.0f, 1.0f);
-			real b = PIN(s * t * 2.0f, 0.0f, 1.0f);
+			real a = PIN((1.0f - t) * (1.0f - t), 0.0f, 1.0f);
+			real b = PIN(2.0f * (1.0f - t) * t, 0.0f, 1.0f);
 			real c = PIN(t * t, 0.0f, 1.0f);
 
 			dst_data[address] = BUILD_PIXEL(alpha, REAL_TO_CHANNEL(a), REAL_TO_CHANNEL(b), REAL_TO_CHANNEL(c));
@@ -1550,23 +1567,26 @@ static bool process_plasma_control(dword const *src_data, dword *dst_data, long 
 	return true;
 }
 
-static inline real interpolate_cubic(real const &v0, real const &v1, real const &v2, real const &v3, real t)
+static inline real interpolate_cubic(real const *v, real t)
 {
-	real p = (v3 - v2) - (v0 - v1);
-	real q = (v0 - v1) - p;
-	real r = v2 - v0;
+	real p = (v[3] - v[2]) - (v[0] - v[1]);
+	real q = (v[0] - v[1]) - p;
+	real r = v[2] - v[0];
 
-	return ((p * t + q) * t + r) * t + v1;
+	return ((p * t + q) * t + r) * t + v[1];
 }
 
 static real interpolate_noise(real const *samples, real x, real y)
 {
-	real v0 = interpolate_cubic(samples[0], samples[1], samples[2], samples[3], x);
-	real v1 = interpolate_cubic(samples[4], samples[5], samples[6], samples[7], x);
-	real v2 = interpolate_cubic(samples[8], samples[9], samples[10], samples[11], x);
-	real v3 = interpolate_cubic(samples[12], samples[13], samples[14], samples[15], x);
+	real values[NUMBER_OF_NOISE_SAMPLES];
+	long i;
 
-	return interpolate_cubic(v0, v1, v2, v3, y);
+	for (i = 0; i < NUMBER_OF_NOISE_SAMPLES; i++)
+	{
+		values[i] = interpolate_cubic(&samples[i * NUMBER_OF_NOISE_SAMPLES], x);
+	}
+
+	return interpolate_cubic(values, y);
 }
 
 static real *add_noise(long size_x, long size_y, long frequency_x, long frequency_y, real exponent, real scale, real *noise)
@@ -1857,7 +1877,7 @@ static bool process_noise(dword *dst_data, long size_x, long size_y, long skip_l
 
 static bool process_convolution(dword const *src_data, dword *dst_data, long size_x, long size_y, long pass_count, long blur_pass_count, real exponent, real bias)
 {
-	real *buffers[4];
+	real *buffers[NUMBER_OF_CONVOLUTION_BUFFERS];
 	long x, y;
 	long pass_index;
 	long buffer_size;
@@ -1882,13 +1902,12 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 	{
 		for (x = 0; x < size_x; x++)
 		{
-			long address = y * size_x + x;
-			dword pixel = src_data[address];
+			dword pixel = src_data[y * size_x + x];
 
-			buffers[3][address] = (pixel >> 24) * (1.0f / 255.0f);
-			buffers[0][address] = ((pixel >> 16) & 0xFF) * (1.0f / 255.0f);
-			buffers[1][address] = ((pixel >> 8) & 0xFF) * (1.0f / 255.0f);
-			buffers[2][address] = (pixel & 0xFF) * (1.0f / 255.0f);
+			buffers[3][y * size_x + x] = (pixel >> 24) * (1.0f / 255.0f);
+			buffers[0][y * size_x + x] = ((pixel >> 16) & 0xFF) * (1.0f / 255.0f);
+			buffers[1][y * size_x + x] = ((pixel >> 8) & 0xFF) * (1.0f / 255.0f);
+			buffers[2][y * size_x + x] = (pixel & 0xFF) * (1.0f / 255.0f);
 		}
 	}
 
@@ -1898,7 +1917,7 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 
 		printf("pass %d ...\n", pass_index + 1);
 
-		for (buffer_index = 0; buffer_index < NUMBEROF(buffers); buffer_index++)
+		for (buffer_index = 0; buffer_index < NUMBER_OF_CONVOLUTION_BUFFERS; buffer_index++)
 		{
 			for (y = 0; y < size_y; y++)
 			{
@@ -1906,7 +1925,9 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 				{
 					long address = y * size_x + x;
 
-					buffers[buffer_index][address] = PIN(powf(buffers[buffer_index][address], exponent) + bias, 0.0f, 1.0f);
+					real value = buffers[buffer_index][address];
+
+					buffers[buffer_index][address] = PIN(powf(value, exponent) + bias, 0.0f, 1.0f);
 				}
 			}
 
@@ -1988,7 +2009,7 @@ static bool process_gradient(dword *dst_data, long size_x, long size_y, real exp
 
 				u = u + u - 1.0f;
 				v = v + v - 1.0f;
-				distance = 1.0f - fabs(v * v < u * u ? u : v);
+				distance = 1.0f - fabs(u * u > v * v ? u : v);
 				w = 1.0f - sqrt(1.0f - distance * distance);
 			}
 

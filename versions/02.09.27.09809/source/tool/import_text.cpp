@@ -323,13 +323,13 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 			identifier_end <= equals && text < equals && equals < quote && quote < line_end))
 		{
 			error(_error_silent, "malformed string entry");
-			return false;
+			success = false;
+			break;
 		}
 
 		wchar_t wide_identifier[k_maximum_text_import_identifier_length];
 		char identifier[k_maximum_text_import_identifier_length];
 		wchar_t string[k_maximum_text_import_string_length];
-		wchar_t const *source;
 		bool in_string = true;
 		string_id id;
 		long i;
@@ -348,82 +348,70 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 		wchar_string_to_ascii_string(wide_identifier, identifier, sizeof(identifier));
 		id = string_id_new(identifier);
 
-		source = quote + 1;
+		text = quote + 1;
 		for (i = 0; in_string && i < k_maximum_text_import_string_length - 1; i++)
 		{
-			if (source < line_end)
+			if (text < line_end)
 			{
-				switch (*source)
+				switch (*text)
 				{
 				case '\\':
-					switch (source[1])
+					switch (text[1])
 					{
 					case 'n':
 						string[i] = '\n';
-						source += 2;
 						break;
 
 					case 't':
 						string[i] = '\t';
-						source += 2;
 						break;
 
 					case 'v':
 						string[i] = '\v';
-						source += 2;
 						break;
 
 					case 'b':
 						string[i] = '\b';
-						source += 2;
 						break;
 
 					case 'r':
 						string[i] = '\r';
-						source += 2;
 						break;
 
 					case 'f':
 						string[i] = '\f';
-						source += 2;
 						break;
 
 					case 'a':
 						string[i] = '\a';
-						source += 2;
 						break;
 
 					case '\\':
 						string[i] = '\\';
-						source += 2;
 						break;
 
 					case '?':
 						string[i] = '?';
-						source += 2;
 						break;
 
 					case '\'':
 						string[i] = '\'';
-						source += 2;
 						break;
 
 					case '"':
 						string[i] = '"';
-						source += 2;
 						break;
 
 					case ';':
 						string[i] = ';';
-						source += 2;
 						break;
 
 					default:
-						error(_error_silent, "###WARNING unknown escape character ('\\%c') : string_id= '%s'", (char)source[1], identifier);
-						string[i] = source[1];
-						source += 2;
+						error(_error_silent, "###WARNING unknown escape character ('\\%c') : string_id= '%s'", (char)text[1], identifier);
+						string[i] = text[1];
 						break;
 					}
+					text += 2;
 					break;
 
 				case '"':
@@ -431,7 +419,7 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 					break;
 
 				default:
-					string[i] = *source++;
+					string[i] = *text++;
 					break;
 				}
 			}
@@ -445,7 +433,7 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 
 		if (!success)
 		{
-			return success;
+			break;
 		}
 
 		match_assert(THIS_FILE, 472, i>0);
@@ -455,7 +443,7 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 		if (!success)
 		{
 			error(_error_silent, "failed to import %s, bad private character in string_id '%s'", tag_get_name(tag_index), identifier);
-			return success;
+			break;
 		}
 
 		if (i == k_maximum_text_import_string_length - 1)
@@ -650,11 +638,15 @@ void write_unicode_property_ranges(char const *source_name, char const *property
 		{
 			result = fgets(line, sizeof(line) - 1, source);
 
-			long character = NONE;
 			bool has_property = false;
+			long character = NONE;
 			char const *name;
 
-			if (result)
+			if (!result)
+			{
+				has_property = false;
+			}
+			else
 			{
 				char const *token = strtok_debug(result, ";");
 				long field_count = sscanf(token, "%x", &character);
@@ -689,10 +681,6 @@ void write_unicode_property_ranges(char const *source_name, char const *property
 					last_character = NONE;
 				}
 			}
-			else
-			{
-				has_property = false;
-			}
 
 			if (first_character != NONE && !has_property)
 			{
@@ -716,14 +704,14 @@ void write_unicode_property_ranges(char const *source_name, char const *property
 				last_character = character;
 				csstrnzcpy(last_name, name, sizeof(last_name));
 			}
-			else if (first_character == NONE && has_property)
+			else if (has_property && first_character == NONE)
 			{
 				first_character = character;
 				csstrnzcpy(first_name, name, sizeof(first_name));
 				last_character = character;
 				csstrnzcpy(last_name, name, sizeof(last_name));
 			}
-			else if (first_character == NONE && !has_property)
+			else if (!has_property && first_character == NONE)
 			{
 			}
 			else

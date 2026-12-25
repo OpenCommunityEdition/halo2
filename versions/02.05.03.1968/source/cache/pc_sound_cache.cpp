@@ -20,18 +20,6 @@ void sound_cache_delete(void)
 {
 }
 
-void sound_cache_open(void)
-{
-}
-
-void sound_cache_close(void)
-{
-}
-
-void sound_cache_flush(void)
-{
-}
-
 void sound_cache_idle(void)
 {
 }
@@ -63,5 +51,21 @@ unsigned long _sound_cache_sound_request(sound_permutation *sound, unsigned long
 }
 
 void sound_cache_sound_finished(sound_permutation *sound)
+{
+}
+
+void sound_cache_open(void)
+{
+}
+
+void sound_cache_close(void)
+{
+}
+
+void sound_cache_debug_render(void)
+{
+}
+
+void sound_cache_flush(void)
 {
 }

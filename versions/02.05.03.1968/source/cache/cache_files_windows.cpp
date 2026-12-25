@@ -914,6 +914,7 @@ static bool scenario_name_matches_cache_file_path(char const *map_name, char con
 
 /* ---------- prototypes */
 
+static void build_cache_file_error(char const *message);
 static bool build_cache_file_write(void const *buffer, unsigned long buffer_size, long *file_offset);
 
 /* ---------- globals */
@@ -956,8 +957,7 @@ bool build_cache_file_begin(char const *scenario_name)
 	}
 	else
 	{
-		error(_error_silent, "%s (#%d)", "couldn't create new cache file", GetLastError());
-		SetLastError(ERROR_SUCCESS);
+		build_cache_file_error("couldn't create new cache file");
 	}
 
 	return success;
@@ -1001,8 +1001,7 @@ bool build_cache_file_end(void const *header)
 	}
 	else
 	{
-		error(_error_silent, "%s (#%d)", "couldn't seek to start of new cache file", GetLastError());
-		SetLastError(ERROR_SUCCESS);
+		build_cache_file_error("couldn't seek to start of new cache file");
 	}
 
 	return success;
@@ -1016,6 +1015,12 @@ void build_cache_file_cancel(void)
 		DeleteFileA(TEMPORARY_CACHE_FILE_NAME);
 		build_cache_file_globals.building = false;
 	}
+}
+
+static void build_cache_file_error(char const *message)
+{
+	error(_error_silent, "%s (#%d)", message, GetLastError());
+	SetLastError(ERROR_SUCCESS);
 }
 
 static bool build_cache_file_write(void const *buffer, unsigned long buffer_size, long *file_offset)
@@ -1043,11 +1048,33 @@ static bool build_cache_file_write(void const *buffer, unsigned long buffer_size
 	}
 	else
 	{
-		error(_error_silent, "%s (#%d)", "couldn't write to cache file", GetLastError());
-		SetLastError(ERROR_SUCCESS);
+		build_cache_file_error("couldn't write to cache file");
 	}
 
 	return success;
+}
+
+/* There are no map files: everything is read from the tag at once. */
+long cache_file_read(long tag_index, long offset, long size, void *buffer, bool *completion_flag_reference, async_priority priority)
+{
+	match_assert(THIS_FILE, 1402, buffer);
+	match_assert(THIS_FILE, 1403, tag_index!=NONE);
+	match_assert(THIS_FILE, 1404, offset>=0 && size>=0);
+	match_assert(THIS_FILE, 1405, completion_flag_reference);
+
+	if (tag_file_open(tag_get_group_tag(tag_index), tag_get_name(tag_index), NULL, NULL, false, NULL))
+	{
+		tag_file_read(offset, size, false, buffer);
+		tag_files_flush();
+		*completion_flag_reference = true;
+	}
+
+	return NONE;
+}
+
+long cache_file_round_up_read_size(long size)
+{
+	return size;
 }
 
 #endif // TAG_BUILD

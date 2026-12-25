@@ -12732,3 +12732,5 @@ outside 0x00819154 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_
 # cVSS.obj
 __TI2?AVuse_count_is_zero@boost@@ = 0x00813554 cVSS.obj size:0x10
 ??_R0?AVuse_count_is_zero@boost@@@8 = 0x0089FFB4 cVSS.obj size:0x26
+
+constant 0xC20418 leaf_map.obj

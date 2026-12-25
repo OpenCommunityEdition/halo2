@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "bitmaps/bitmaps.h"
 #include "cache/texture_cache.h"
+#include "cseries/debug_memory.h"
 
 /* ---------- constants */
 
@@ -23,6 +24,10 @@ void *_texture_cache_bitmap_get_hardware_format(bitmap_data *bitmap, long flags,
 	return bitmap->hardware_format;
 }
 
+void texture_cache_debug_render(void)
+{
+}
+
 void texture_cache_open(void)
 {
 }
@@ -37,4 +42,14 @@ void texture_cache_idle(void)
 
 void texture_cache_flush(void)
 {
+}
+
+void *texture_cache_malloc(long size)
+{
+	return match_malloc(THIS_FILE, 62, size);
+}
+
+void texture_cache_free(void *pointer)
+{
+	match_free(THIS_FILE, 69, pointer);
 }

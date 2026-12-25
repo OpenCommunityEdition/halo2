@@ -197,6 +197,31 @@ typedef c_tag_field_set_translator<s_old_scenario_light, s_scenario_light, 0, 1>
 		new_object->object.environment_object_index = old_object->object.environment_object_index; \
 	}
 
+#define DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(new_type, old_type) \
+	void scenario_object_with_permutation_copy(new_type *new_object, old_type *old_object) \
+	{ \
+		scenario_object_copy(new_object, old_object); \
+		csmemcpy(new_object->permutation.unused0, old_object->permutation.unused0, sizeof(old_object->permutation.unused0)); \
+		csmemcpy(new_object->permutation.unused1, old_object->permutation.unused1, sizeof(old_object->permutation.unused1)); \
+	}
+
+#define DEFINE_SCENARIO_UNIT_COPY(new_type, old_type) \
+	void scenario_unit_copy(new_type *new_object, old_type *old_object) \
+	{ \
+		scenario_object_with_permutation_copy(new_object, old_object); \
+		new_object->unit.body_vitality = old_object->unit.body_vitality; \
+		new_object->unit.flags = old_object->unit.flags; \
+	}
+
+#define DEFINE_SCENARIO_DEVICE_COPY(new_type, old_type) \
+	void scenario_device_copy(new_type *new_object, old_type *old_object) \
+	{ \
+		scenario_object_copy(new_object, old_object); \
+		new_object->device.power_group_index = old_object->device.power_group_index; \
+		new_object->device.position_group_index = old_object->device.position_group_index; \
+		new_object->device.flags = old_object->device.flags; \
+	}
+
 /* ---------- prototypes */
 
 bool scenery_placement_postprocess(long tag_index, s_scenario_scenery *scenery, bool for_editing);
@@ -213,14 +238,24 @@ void scenario_object_copy(s_scenario_light_fixture *new_object, s_old_scenario_l
 void scenario_object_copy(s_scenario_object *new_object, s_old_scenario_sound_scenery_datum *old_object);
 void scenario_object_copy(s_scenario_light *new_object, s_old_scenario_light *old_object);
 
+void scenario_object_with_permutation_copy(s_scenario_scenery *new_object, s_old_scenario_scenery_datum *old_object);
+void scenario_object_with_permutation_copy(s_scenario_weapon *new_object, s_old_scenario_weapon_datum *old_object);
+void scenario_object_with_permutation_copy(s_scenario_biped *new_object, s_old_scenario_biped_datum *old_object);
+void scenario_object_with_permutation_copy(s_scenario_vehicle *new_object, s_old_scenario_vehicle_datum *old_object);
+
+void scenario_unit_copy(s_scenario_biped *new_object, s_old_scenario_biped_datum *old_object);
+void scenario_unit_copy(s_scenario_vehicle *new_object, s_old_scenario_vehicle_datum *old_object);
+
+void scenario_device_copy(s_scenario_machine *new_object, s_old_scenario_machine_datum *old_object);
+void scenario_device_copy(s_scenario_control *new_object, s_old_scenario_control_datum *old_object);
+void scenario_device_copy(s_scenario_light_fixture *new_object, s_old_scenario_light_fixture_datum *old_object);
+
 /* ---------- translators */
 
 template<>
 bool c_scenario_scenery_translator::translate_old_to_new_type(s_old_scenario_scenery_datum *old_scenery, s_scenario_scenery *new_scenery)
 {
-	scenario_object_copy(new_scenery, old_scenery);
-	csmemcpy(new_scenery->permutation.unused0, old_scenery->permutation.unused0, sizeof(old_scenery->permutation.unused0));
-	csmemcpy(new_scenery->permutation.unused1, old_scenery->permutation.unused1, sizeof(old_scenery->permutation.unused1));
+	scenario_object_with_permutation_copy(new_scenery, old_scenery);
 	new_scenery->scenery.pathfinding_flags = old_scenery->scenery.pathfinding_flags;
 	new_scenery->scenery.pathfinding_object_index = old_scenery->scenery.pathfinding_object_index;
 	new_scenery->scenery.object_index = old_scenery->scenery.object_index;
@@ -242,9 +277,7 @@ bool c_scenario_equipment_translator::translate_old_to_new_type(s_old_scenario_e
 template<>
 bool c_scenario_weapon_translator::translate_old_to_new_type(s_old_scenario_weapon_datum *old_weapon, s_scenario_weapon *new_weapon)
 {
-	scenario_object_copy(new_weapon, old_weapon);
-	csmemcpy(new_weapon->permutation.unused0, old_weapon->permutation.unused0, sizeof(old_weapon->permutation.unused0));
-	csmemcpy(new_weapon->permutation.unused1, old_weapon->permutation.unused1, sizeof(old_weapon->permutation.unused1));
+	scenario_object_with_permutation_copy(new_weapon, old_weapon);
 	new_weapon->weapon.rounds_loaded = old_weapon->rounds_loaded;
 	new_weapon->weapon.rounds_total = old_weapon->rounds_total;
 	new_weapon->weapon.flags = old_weapon->flags;
@@ -255,11 +288,7 @@ bool c_scenario_weapon_translator::translate_old_to_new_type(s_old_scenario_weap
 template<>
 bool c_scenario_biped_translator::translate_old_to_new_type(s_old_scenario_biped_datum *old_biped, s_scenario_biped *new_biped)
 {
-	scenario_object_copy(new_biped, old_biped);
-	csmemcpy(new_biped->permutation.unused0, old_biped->permutation.unused0, sizeof(old_biped->permutation.unused0));
-	csmemcpy(new_biped->permutation.unused1, old_biped->permutation.unused1, sizeof(old_biped->permutation.unused1));
-	new_biped->unit.body_vitality = old_biped->unit.body_vitality;
-	new_biped->unit.flags = old_biped->unit.flags;
+	scenario_unit_copy(new_biped, old_biped);
 
 	return true;
 }
@@ -267,11 +296,7 @@ bool c_scenario_biped_translator::translate_old_to_new_type(s_old_scenario_biped
 template<>
 bool c_scenario_vehicle_translator::translate_old_to_new_type(s_old_scenario_vehicle_datum *old_vehicle, s_scenario_vehicle *new_vehicle)
 {
-	scenario_object_copy(new_vehicle, old_vehicle);
-	csmemcpy(new_vehicle->permutation.unused0, old_vehicle->permutation.unused0, sizeof(old_vehicle->permutation.unused0));
-	csmemcpy(new_vehicle->permutation.unused1, old_vehicle->permutation.unused1, sizeof(old_vehicle->permutation.unused1));
-	new_vehicle->unit.body_vitality = old_vehicle->unit.body_vitality;
-	new_vehicle->unit.flags = old_vehicle->unit.flags;
+	scenario_unit_copy(new_vehicle, old_vehicle);
 
 	return true;
 }
@@ -279,10 +304,7 @@ bool c_scenario_vehicle_translator::translate_old_to_new_type(s_old_scenario_veh
 template<>
 bool c_scenario_machine_translator::translate_old_to_new_type(s_old_scenario_machine_datum *old_machine, s_scenario_machine *new_machine)
 {
-	scenario_object_copy(new_machine, old_machine);
-	new_machine->device.power_group_index = old_machine->device.power_group_index;
-	new_machine->device.position_group_index = old_machine->device.position_group_index;
-	new_machine->device.flags = old_machine->device.flags;
+	scenario_device_copy(new_machine, old_machine);
 	new_machine->machine.flags = old_machine->machine.flags;
 
 	return true;
@@ -291,10 +313,7 @@ bool c_scenario_machine_translator::translate_old_to_new_type(s_old_scenario_mac
 template<>
 bool c_scenario_control_translator::translate_old_to_new_type(s_old_scenario_control_datum *old_control, s_scenario_control *new_control)
 {
-	scenario_object_copy(new_control, old_control);
-	new_control->device.power_group_index = old_control->device.power_group_index;
-	new_control->device.position_group_index = old_control->device.position_group_index;
-	new_control->device.flags = old_control->device.flags;
+	scenario_device_copy(new_control, old_control);
 	new_control->control.flags = old_control->control.flags;
 	new_control->control.hud_override_string_list_index = old_control->control.hud_override_string_list_index;
 
@@ -304,10 +323,7 @@ bool c_scenario_control_translator::translate_old_to_new_type(s_old_scenario_con
 template<>
 bool c_scenario_light_fixture_translator::translate_old_to_new_type(s_old_scenario_light_fixture_datum *old_light_fixture, s_scenario_light_fixture *new_light_fixture)
 {
-	scenario_object_copy(new_light_fixture, old_light_fixture);
-	new_light_fixture->device.power_group_index = old_light_fixture->device.power_group_index;
-	new_light_fixture->device.position_group_index = old_light_fixture->device.position_group_index;
-	new_light_fixture->device.flags = old_light_fixture->device.flags;
+	scenario_device_copy(new_light_fixture, old_light_fixture);
 	new_light_fixture->light_fixture.color = old_light_fixture->light_fixture.color;
 	new_light_fixture->light_fixture.intensity = old_light_fixture->light_fixture.intensity;
 	new_light_fixture->light_fixture.falloff_angle = old_light_fixture->light_fixture.falloff_angle;
@@ -1123,3 +1139,15 @@ DEFINE_SCENARIO_OBJECT_COPY(s_scenario_control, s_old_scenario_control_datum)
 DEFINE_SCENARIO_OBJECT_COPY(s_scenario_light_fixture, s_old_scenario_light_fixture_datum)
 DEFINE_SCENARIO_OBJECT_COPY(s_scenario_object, s_old_scenario_sound_scenery_datum)
 DEFINE_SCENARIO_OBJECT_COPY(s_scenario_light, s_old_scenario_light)
+
+DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_scenery, s_old_scenario_scenery_datum)
+DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_weapon, s_old_scenario_weapon_datum)
+DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_biped, s_old_scenario_biped_datum)
+DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_vehicle, s_old_scenario_vehicle_datum)
+
+DEFINE_SCENARIO_UNIT_COPY(s_scenario_biped, s_old_scenario_biped_datum)
+DEFINE_SCENARIO_UNIT_COPY(s_scenario_vehicle, s_old_scenario_vehicle_datum)
+
+DEFINE_SCENARIO_DEVICE_COPY(s_scenario_machine, s_old_scenario_machine_datum)
+DEFINE_SCENARIO_DEVICE_COPY(s_scenario_control, s_old_scenario_control_datum)
+DEFINE_SCENARIO_DEVICE_COPY(s_scenario_light_fixture, s_old_scenario_light_fixture_datum)

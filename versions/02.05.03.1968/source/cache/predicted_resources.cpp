@@ -29,10 +29,13 @@
 
 #define THIS_FILE "\\prophets\\source\\cache\\predicted_resources.cpp"
 
+#define SHADER_TAG 'shdr'
+
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
 static long predicted_resources_get_global_scenario_structure_bsp_block_index(structure_bsp *structure);
+static bool predicted_resources_should_predict_object_type(long type);
 #endif
 static void predicted_resources_render_model_geometry_precache(long render_model_index);
 static void predicted_resources_cluster_geometry_precache(long structure_bsp_index, long cluster_index);
@@ -131,12 +134,7 @@ void predicted_resources_add_resoures_from_object_index(tag_block *predicted_res
 {
 	object_datum *object = object_get(object_index);
 
-	switch (object->object.type)
-	{
-	case _object_type_scenery:
-	case _object_type_machine:
-	case _object_type_control:
-	case _object_type_light_fixture:
+	if (predicted_resources_should_predict_object_type(object->object.type))
 	{
 		object_definition *definition = object_definition_get(object->definition_index);
 		long structure_bsp_block_index = predicted_resources_get_global_scenario_structure_bsp_block_index(global_structure_bsp_get());
@@ -148,9 +146,37 @@ void predicted_resources_add_resoures_from_object_index(tag_block *predicted_res
 		{
 			predicted_resources_add_resource(predicted_resources, _predicted_resource_lightmap_scenery_object_geometry, structure_bsp_block_index, (short)lightmap_object_index);
 		}
+	}
+}
+
+static bool predicted_resources_should_predict_object_type(long type)
+{
+	bool should_predict = false;
+
+	switch (type)
+	{
+	case _object_type_scenery:
+	case _object_type_machine:
+	case _object_type_control:
+	case _object_type_light_fixture:
+		should_predict = true;
 		break;
 	}
+
+	return should_predict;
+}
+
+long predicted_resources_size(tag_block *predicted_resources)
+{
+	long size = 0;
+	short index;
+
+	for (index = 0; index < predicted_resources->count; index++)
+	{
+		predicted_resource *resource = TAG_BLOCK_GET_ELEMENT(predicted_resources, index, predicted_resource);
 	}
+
+	return size;
 }
 
 void predicted_resources_add_resources_from_model_tag(tag_block *predicted_resources, long model_index)
@@ -174,6 +200,33 @@ void predicted_resources_add_resources_from_render_model_tag(tag_block *predicte
 		render_model_definition *render_model = render_model_definition_get(render_model_index);
 
 		predicted_resources_add_resource(predicted_resources, _predicted_resource_render_model_geometry, render_model_index, NONE);
+	}
+}
+
+void predicted_resources_add_resources_from_shader_tag(tag_block *predicted_resources, long shader_index, short bitmap_index)
+{
+	match_assert(THIS_FILE, 253, predicted_resources);
+
+	if (shader_index != NONE)
+	{
+		tag_field_scan_state state;
+
+		tag_field_scan_state_new(&state, tag_group_get(tag_get_group_tag(shader_index))->header_block_definition->current_field_set->field_ptr, tag_get(SHADER_TAG, shader_index));
+		tag_field_scan_state_add_field_type(&state, _field_tag_reference);
+
+		while (tag_field_scan(&state))
+		{
+			tag_reference const *reference = (tag_reference const *)state.address;
+
+			match_assert(THIS_FILE, 267, state.field->type==_field_tag_reference);
+
+			if (reference->index != NONE && reference->group_tag == BITMAP_GROUP_TAG)
+			{
+				bitmap_group *bitmap_group = bitmap_group_get(reference->index);
+
+				predicted_resources_add_resource(predicted_resources, _predicted_resource_bitmap, reference->index, bitmap_index % bitmap_group->bitmaps.count);
+			}
+		}
 	}
 }
 

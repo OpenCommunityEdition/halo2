@@ -63,9 +63,13 @@ class Compiled:
         section = self.coff.sections[symbol.section - 1]
         return min(later, default=max(section.size, len(section.data)))
 
-    def code(self, symbol, padding=b"\xcc"):
+    def code(self, symbol, size=0):
+        """The bytes without the fields of its relocations, and those. `size` is that of the original function: padding after it, from
+        the linker or from the compiler, is left out."""
         section = self.coff.sections[symbol.section - 1]
-        code = bytearray(section.data[symbol.value:self.end(symbol)].rstrip(padding))
+        code = bytearray(section.data[symbol.value:self.end(symbol)])
+        if size and not code[size:].strip(b"\xcc\x90"):
+            del code[size:]
         relocations = {}
         for offset, index, _ in section.relocations:
             at = offset - symbol.value
@@ -99,7 +103,7 @@ def find(compiled, unit, model, units, xbe, known):
         entry = units[unit].get(symbol.name)
         if entry is None or (symbol.type == FUNCTION) == ("section" in entry):
             continue
-        code, relocations = compiled.code(symbol, b"\xcc" if symbol.type == FUNCTION else b"")
+        code, relocations = compiled.code(symbol, entry["size"] if symbol.type == FUNCTION else 0)
         if symbol.type != FUNCTION:
             # The size from the map runs up to the next named symbol, so it can be too large.
             size = compiled.end(symbol) - symbol.value

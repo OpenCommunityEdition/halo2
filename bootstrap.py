@@ -291,6 +291,8 @@ def include(path, folder=""):
 
 def includes_for(folder=""):
     paths = [HAVOK_DIR / "sdk/include", ROCKALL_DIR, BUILD_DIR, compiler()[1]]
+    if compiler()[1] != XDK_DIR / "include":
+        paths.append(XDK_DIR.parent / "include")  # the SDK's headers for Windows programs that talk to an Xbox, such as xboxdbg.h
     return [include(p, "" if p.parts[0] == "external_libraries" else folder) for p in paths]
 
 

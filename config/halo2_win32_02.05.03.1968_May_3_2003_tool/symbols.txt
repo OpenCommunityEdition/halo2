@@ -9562,3 +9562,6 @@ _k_full_circle = 0x008617A8 build_pvs.obj size:0x4
 _k_half_circle = 0x008617AC build_pvs.obj size:0x4
 _k_quarter_circle = 0x008617B0 build_pvs.obj size:0x4
 _k_eighth_circle = 0x008617B4 build_pvs.obj size:0x4
+
+# chop_triangles.obj
+??_7triangle_cluster_axe_s@@6B@ = 0x006EFE84 chop_triangles.obj size:0x10

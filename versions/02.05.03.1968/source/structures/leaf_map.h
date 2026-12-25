@@ -86,4 +86,8 @@ void leaf_map_get_leaf_bounds(leaf_map const *map, long leaf_index, real_point3d
 void leaf_map_close_connection(leaf_map *map, long connection_index);
 long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index, long maximum_leaf_storage, visited_leaf_storage *leaf_storage, long maximum_path_length, long *path_leaf_indices, long *path_connection_indices, real_point3d *path_leaf_centroids, real_point3d *path_connection_centroids);
 
+/* ---------- globals */
+
+extern tag_block_definition global_map_leaf_block;
+
 #endif // __LEAF_MAP_H__

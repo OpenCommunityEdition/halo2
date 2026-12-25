@@ -269,6 +269,7 @@ private:
 	void portal_plane_project_points(long portal_index, long point_count, real_point3d const *points, real_point2d *projected_points) const;
 	void ensure_winding2d(long point_count, real_point2d *points) const;
 	bool classify_leaf_connections();
+	void mark_leaf_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, long leaf_index);
 	long find_leaf_connection(long leaf0_index, long leaf1_index) const;
 	bool build_leaves();
 	bool color_portal_fragments();

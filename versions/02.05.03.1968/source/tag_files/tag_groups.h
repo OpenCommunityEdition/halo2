@@ -510,6 +510,7 @@ string_id string_id_exists(char const *string);
 char *string_id_get_string(string_id id, char *text);
 char const *string_id_get_string_const(string_id id);
 
+void tag_block_initialize(tag_block *block, tag_block_definition const *definition);
 void *tag_block_get_element_with_size(tag_block const *block, long index, long element_size);
 
 #ifdef DEBUG

@@ -13,7 +13,7 @@ struct select_item_transaction;
 struct invalidate_item_transaction;
 
 /* What the tree of the hierarchy view keeps for each of its nodes. */
-class new_hierarchy_item
+class __declspec(novtable) new_hierarchy_item
 {
 public:
 	virtual ~new_hierarchy_item()

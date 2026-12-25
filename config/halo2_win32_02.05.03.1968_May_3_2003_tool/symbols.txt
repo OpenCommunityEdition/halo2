@@ -1425,3 +1425,27 @@ outside 0x00B99124 weather_particle_systems.obj _weather_particle_system_globals
 ?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
 _error_report_render_globals = 0x00836BB0 error_report_render.obj size:0x4002
 outside 0x0083ABB2 error_report_render.obj _error_report_render_globals +0x4002
+
+# sound_aiff.obj
+_aiff_container_chunk_bs_codes = 0x0082525C sound_aiff.obj size:0x18
+_aiff_container_chunk_bs_definition = 0x00825274 sound_aiff.obj size:0x14
+_aiff_chunk_bs_codes = 0x00825288 sound_aiff.obj size:0x14
+_aiff_chunk_bs_definition = 0x0082529C sound_aiff.obj size:0x14
+_aiff_format_info_p1_bs_codes = 0x008252B0 sound_aiff.obj size:0x20
+_aiff_format_info_p1_bs_definition = 0x008252D0 sound_aiff.obj size:0x14
+_aiff_sample_rate_11k = 0x008252E4 sound_aiff.obj size:0xC
+_aiff_sample_rate_22k = 0x008252F0 sound_aiff.obj size:0xC
+_aiff_sample_rate_44k = 0x008252FC sound_aiff.obj size:0xA
+
+# sound_wave.obj
+_riff_container_chunk_bs_codes = 0x008251AC sound_wave.obj size:0x18
+_riff_container_chunk_bs_definition = 0x008251C4 sound_wave.obj size:0x14
+_riff_chunk_type_bs_codes = 0x008251D8 sound_wave.obj size:0x10
+_riff_chunk_type_bs_definition = 0x008251E8 sound_wave.obj size:0x14
+_riff_chunk_length_bs_codes = 0x008251FC sound_wave.obj size:0x10
+_riff_chunk_length_bs_definition = 0x0082520C sound_wave.obj size:0x14
+_riff_chunk_bs_codes = 0x00825220 sound_wave.obj size:0x28
+_riff_chunk_bs_definition = 0x00825248 sound_wave.obj size:0x14
+
+# sound_manager.obj
+?sound_fade_exponent@@3MA = 0x008197A8 sound_manager.obj size:0x4

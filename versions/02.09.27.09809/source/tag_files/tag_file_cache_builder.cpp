@@ -656,3 +656,9 @@ c_tag_file_cache_builder *tag_file_cache_builder_new(
 
 	return builder;
 }
+
+void tag_file_cache_builder_delete(
+	c_tag_file_cache_builder *builder)
+{
+	delete builder;
+}

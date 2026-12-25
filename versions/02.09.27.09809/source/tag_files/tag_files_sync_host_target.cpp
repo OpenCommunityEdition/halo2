@@ -8,6 +8,7 @@
 #include "cseries/progress.h"
 #include "cseries/runtime_platform.h"
 #include "memory/array.h"
+#include "memory/static_arrays.h"
 #include "shell/shell_xbox.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_file_cache_builder.h"
@@ -73,7 +74,7 @@ public:
 
 private:
 	c_sync_target *m_target;
-	char m_cache_file_name[256];
+	c_static_string<256> m_cache_file_name;
 	s_file_reference m_temp_file;
 	c_file_persist_stream m_temp_stream;
 	unsigned long m_max_temp_file_entry_size;
@@ -97,15 +98,8 @@ public:
 	bool save_old_index(c_persist_stream *persist_stream) const;
 	bool save_new_index(c_persist_stream *persist_stream) const;
 
-	bool has_old_index() const
-	{
-		return m_old_index != NULL;
-	}
-
-	char const *get_target_name() const
-	{
-		return m_target_name ? m_target_name : "<unknown>";
-	}
+	bool has_old_index() const;
+	char const *get_target_name() const;
 
 private:
 	bool precache_tag(tag_file_index_file *file, c_sync_target *target, char const *local_path, char const *remote_path);
@@ -222,18 +216,19 @@ bool sync_copy_miscellaneous_files(
 bool c_tag_file_synchronizer::build_new_index(
 	sync_file_index_builder *index_builder)
 {
-	if (index_builder)
-	{
-		m_new_index = tag_file_index_build_custom(m_old_index, m_target_name, (s_tag_file_index_builder *)index_builder, true);
+	m_new_index = index_builder ? tag_file_index_build_custom(m_old_index, m_target_name, (s_tag_file_index_builder *)index_builder, true) : tag_file_index_build(m_old_index, m_target_name, NULL, true);
 
-		return m_new_index != NULL;
-	}
-	else
-	{
-		m_new_index = tag_file_index_build(m_old_index, m_target_name, NULL, true);
+	return m_new_index != NULL;
+}
 
-		return m_new_index != NULL;
-	}
+bool c_tag_file_synchronizer::has_old_index() const
+{
+	return m_old_index != NULL;
+}
+
+char const *c_tag_file_synchronizer::get_target_name() const
+{
+	return m_target_name ? m_target_name : "<unknown>";
 }
 
 bool c_tag_file_synchronizer::precache_tag(
@@ -295,7 +290,7 @@ bool c_cached_sync_target::commit()
 
 			if (!m_temp_stream.set_position(target_file_entry->temp_file_offset) ||
 				!m_temp_stream.read(buffer, target_file_entry->buffer_size) ||
-				!m_target->write_file(m_cache_file_name, target_file_entry->target_offset, buffer, target_file_entry->buffer_size))
+				!m_target->write_file(m_cache_file_name.get_string(), target_file_entry->target_offset, buffer, target_file_entry->buffer_size))
 			{
 				success = false;
 			}
@@ -351,6 +346,7 @@ bool c_tag_file_synchronizer::load(
 	unsigned long flags)
 {
 	bool index_loaded = false;
+	bool cache_loaded = false;
 	bool success = false;
 	bool clean = TEST_BIT(flags, _tag_files_sync_clean_bit);
 
@@ -361,6 +357,8 @@ bool c_tag_file_synchronizer::load(
 			index_loaded = true;
 			if (target->file_exists(g_tag_cache_file_name))
 			{
+				cache_loaded = true;
+
 				c_nested_persist_stream cache_index_stream(persist_stream, m_header.cache_index_offset, m_header.cache_index_size);
 
 				m_cache_builder = tag_file_cache_builder_new(flags, &cache_index_stream, g_tag_cache_file_name);
@@ -384,23 +382,23 @@ bool c_tag_file_synchronizer::load(
 					}
 				}
 			}
-			else
-			{
-				m_cache_builder = tag_file_cache_builder_new(flags, NULL, g_tag_cache_file_name);
-			}
 		}
 		else
 		{
 			error(_error_silent, "### ERROR could not load old tag file system");
-			m_cache_builder = tag_file_cache_builder_new(flags, NULL, g_tag_cache_file_name);
 		}
 	}
-	else
+
+	if (!cache_loaded)
 	{
 		m_cache_builder = tag_file_cache_builder_new(flags, NULL, g_tag_cache_file_name);
 	}
 
-	if (m_cache_builder)
+	if (!m_cache_builder)
+	{
+		error(_error_silent, "### ERROR could not create/load tag file cache builder");
+	}
+	else
 	{
 		success = true;
 		if (!index_loaded && !clean)
@@ -424,10 +422,6 @@ bool c_tag_file_synchronizer::load(
 			success = target->create_file(g_tag_cache_file_name, 0x80000000, true, false);
 		}
 	}
-	else
-	{
-		error(_error_silent, "### ERROR could not create/load tag file cache builder");
-	}
 
 	return success;
 }
@@ -440,6 +434,8 @@ bool c_tag_file_synchronizer::check_target_index(
 
 	if (m_old_index)
 	{
+		bool index_valid = true;
+
 		progress_new("checking xbox index file");
 
 		if (target->file_exists(TAG_FILE_INDEX_NAME))
@@ -448,7 +444,7 @@ bool c_tag_file_synchronizer::check_target_index(
 			{
 				error(_error_silent, "index files do not match: copying all tags from scratch!");
 				error(_error_silent, "(somebody else has probably been synchronizing with this xbox)");
-				copy_all_tags = true;
+				index_valid = false;
 			}
 		}
 		else if (target->file_exists(BACKUP_TAG_FILE_INDEX_NAME))
@@ -461,20 +457,21 @@ bool c_tag_file_synchronizer::check_target_index(
 			{
 				error(_error_silent, "backup index files do not match: copying all tags from scratch!");
 				error(_error_silent, "(somebody else has probably been synchronizing with this xbox)");
-				copy_all_tags = true;
+				index_valid = false;
 			}
 		}
 		else
 		{
 			error(_error_silent, "couldn't find index file on xbox: copying all tags from scratch!");
-			copy_all_tags = true;
+			index_valid = false;
 		}
 
-		if (copy_all_tags)
+		if (!index_valid)
 		{
 			tag_file_index_free(m_old_index);
 			m_old_index = NULL;
 			m_cache_builder->clear();
+			copy_all_tags = true;
 		}
 
 		progress_done();
@@ -510,14 +507,17 @@ bool c_tag_file_synchronizer::prepare(
 {
 	tag_file_indices_difference difference;
 	tag_file_index_file file;
-	long total_copy_count = 0;
 
 	match_assert(THIS_FILE, 776, out_total_copy_count);
 	match_assert(THIS_FILE, 777, out_differences);
 
+	long total_copy_count = 0;
+
 	if (m_old_index)
 	{
-		if (TEST_BIT(flags, _tag_files_sync_recache_failed_tags_bit))
+		bool recache_failed_tags = TEST_BIT(flags, _tag_files_sync_recache_failed_tags_bit);
+
+		if (recache_failed_tags)
 		{
 			tag_file_index_iterator iterator;
 
@@ -613,7 +613,7 @@ bool c_tag_file_synchronizer::copy_tags(
 			}
 			else
 			{
-				error(_error_silent, "### FAILED TO PRECACHE '%s'", local_path);
+				error(_error_silent, "### FAILED TO PRECACHE '%s'", local_path, remote_path);
 			}
 			copy_count++;
 			progress_update_with_description(copy_count, total_copy_count, local_path);
@@ -677,7 +677,7 @@ bool c_tag_file_synchronizer::copy_tags(
 			{
 				tag_file_index_file_invalidate(&file);
 				tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
-				error(_error_silent, "### FAILED TO COPY '%s'", local_path);
+				error(_error_silent, "### FAILED TO COPY '%s'", local_path, remote_path);
 			}
 			copy_count++;
 			progress_update_with_description(copy_count, total_copy_count, local_path);
@@ -695,11 +695,11 @@ c_cached_sync_target::c_cached_sync_target(
 	char const *cache_file_name,
 	unsigned long flags) :
 	m_target(target),
+	m_cache_file_name(cache_file_name),
 	m_temp_stream(temp_directory, "hugh_jass_temp_file.splat", FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | 0x60),
 	m_max_temp_file_entry_size(0),
 	m_direct(TEST_BIT(flags, _tag_files_sync_custom_bit))
 {
-	csstrnzcpy(m_cache_file_name, cache_file_name, sizeof(m_cache_file_name));
 	file_reference_create(&m_temp_file, NONE);
 	file_reference_copy(&m_temp_file, temp_directory);
 }
@@ -770,7 +770,7 @@ bool c_cached_sync_target::write_file(
 
 	if (!m_direct)
 	{
-		if (strcmp(m_cache_file_name, remote_path) == 0)
+		if (strcmp(m_cache_file_name.get_string(), remote_path) == 0)
 		{
 			unsigned long temp_file_offset;
 
@@ -850,7 +850,7 @@ c_tag_file_synchronizer::~c_tag_file_synchronizer()
 	}
 	if (m_cache_builder)
 	{
-		delete m_cache_builder;
+		tag_file_cache_builder_delete(m_cache_builder);
 		m_cache_builder = NULL;
 	}
 }
@@ -874,8 +874,8 @@ bool tag_file_system_save(
 		header.version = TAG_FILE_SYSTEM_VERSION;
 		header.index_offset = sizeof(header);
 		header.index_size = index_data.count;
-		header.cache_index_size = cache_index_data.count;
 		header.cache_index_offset = sizeof(header) + index_data.count;
+		header.cache_index_size = cache_index_data.count;
 
 		if (persist_stream->write(&header, sizeof(header)) &&
 			persist_stream->write(index_data.elements, index_data.count) &&
@@ -965,9 +965,7 @@ bool tag_files_sync_to_target(
 
 				if (synchronizer.prepare(&cached_target, flags, &total_copy_count, &differences))
 				{
-					bool list_only = TEST_BIT(flags, _tag_files_sync_custom_bit);
-
-					if (!list_only && differences && synchronizer.has_old_index())
+					if (!TEST_BIT(flags, _tag_files_sync_custom_bit) && differences && synchronizer.has_old_index())
 					{
 						bool backup_created = false;
 
@@ -989,7 +987,7 @@ bool tag_files_sync_to_target(
 
 					if (synchronizer.copy_tags(target, &cached_target, flags, total_copy_count, &differences))
 					{
-						if (!list_only && index_file.open(FLAG(_permission_write_bit)) && synchronizer.save_new_index(&index_file) && index_file.close())
+						if (!TEST_BIT(flags, _tag_files_sync_custom_bit) && index_file.open(FLAG(_permission_write_bit)) && synchronizer.save_new_index(&index_file) && index_file.close())
 						{
 							if (target->copy_file_to(index_path, TAG_FILE_INDEX_NAME, false))
 							{

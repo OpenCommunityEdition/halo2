@@ -32,5 +32,6 @@ public:
 /* ---------- prototypes */
 
 c_tag_file_cache_builder *tag_file_cache_builder_new(unsigned long flags, c_persist_stream *persist_stream, char const *cache_file_name);
+void tag_file_cache_builder_delete(c_tag_file_cache_builder *builder);
 
 #endif // __TAG_FILE_CACHE_BUILDER_H__

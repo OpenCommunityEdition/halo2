@@ -54,6 +54,7 @@ enum
 {
 	_sound_definition_fit_to_compression_block_size_bit = 0,
 	_sound_definition_linked_permutations_bit,
+	_sound_definition_always_spatialized_bit,
 	NUMBER_OF_SOUND_DEFINITION_FLAGS
 };
 
@@ -113,7 +114,8 @@ struct sound_permutation
 	long cache_block_index;
 	void *cache_base_address;
 	long cache_tag_index;
-	long unused0;
+	short runtime_permutation_index;
+	unsigned short unused0;
 	long runtime_tag_index;
 	tag_data samples;
 	tag_data mouth_data;

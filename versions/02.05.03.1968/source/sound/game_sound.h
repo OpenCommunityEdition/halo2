@@ -20,13 +20,10 @@ enum e_sound_spatialization_mode
 
 enum e_game_looping_sound_state
 {
-	_game_looping_sound_starting = 0,
-	_game_looping_sound_active,
+	_game_looping_sound_active = 0,
 	_game_looping_sound_deactivating,
 	_game_looping_sound_inactive,
-	k_number_of_game_looping_sound_states,
-
-	k_game_looping_sound_active_flags = FLAG(_game_looping_sound_starting) | FLAG(_game_looping_sound_active)
+	k_number_of_game_looping_sound_states
 };
 
 /* ---------- types */
@@ -39,10 +36,13 @@ struct sound_location
 	location game_location;
 };
 
-struct s_game_looping_sound_parameters
+struct sound_attachment_data
 {
-	e_game_looping_sound_state loop_state;
-	bool use_alternate;
+	long definition_index;
+	short function_index;
+	short node_index;
+	real_point3d position;
+	real_vector3d forward;
 };
 
 /* ---------- forward declarations */
@@ -51,48 +51,9 @@ enum string_id;
 struct location;
 union real_point3d;
 union real_vector3d;
-struct s_game_looping_sound_parameters;
-struct s_platform_sound_playback_definition;
 struct sound_source;
-struct s_sound_tracker;
-struct structure_bsp;
-struct s_game_sound_deterministic_permutation;
-struct s_game_sound_globals;
+struct game_sound_global_data;
 struct s_data_array;
-
-/* ---------- classes */
-
-class c_game_sound_impulse_parameters
-{
-public:
-	c_game_sound_impulse_parameters(long definition_index, real scale);
-
-	long submit_attached_sound(long object_index, short node_index, real_point3d const *position, real_vector3d const *forward);
-	long submit_attached_sound_from_marker(long object_index, string_id marker_label);
-	long submit_unattached_object_sound(long object_index, string_id marker_label);
-	long submit_unattached_sound(sound_location const *location);
-	long submit_unspatialized_sound();
-
-	c_game_sound_impulse_parameters &set_playback_label(string_id playback_label)
-	{
-		m_playback_label = playback_label;
-
-		return *this;
-	}
-
-	c_game_sound_impulse_parameters &set_deterministic_permutation(s_game_sound_deterministic_permutation const *deterministic_permutation)
-	{
-		m_deterministic_permutation = deterministic_permutation;
-
-		return *this;
-	}
-
-private:
-	string_id m_playback_label;
-	long m_definition_index;
-	real m_scale;
-	s_game_sound_deterministic_permutation const *m_deterministic_permutation;
-};
 
 /* ---------- prototypes */
 
@@ -118,25 +79,16 @@ void game_sound_clear(void);
 void game_sound_restore(void);
 long unattached_impulse_sound_new(long definition_index, sound_location const *location, real scale);
 long unspatialized_impulse_sound_new(long definition_index, real scale);
-
-/* ---------- globals */
-
-extern s_game_sound_globals *game_sound_globals;
-extern s_data_array *game_looping_sound_data;
-extern bool debug_sound_environment;
-extern bool debug_sound_impulse_time;
-extern bool background_sound_meter_display;
-extern bool g_use_dynamic_object_obstruction;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct sound_attachment_data;
-struct sound_source;
-
 long game_looping_sound_new(long object_index, long definition_index, char const *marker_name, short function_index);
 long scripted_sound_time(long definition_index);
 bool track_object_impulse_sound(long object_index, sound_attachment_data const *attachment_data, sound_source *source);
 void game_sound_set_mouth_aperture(long object_index, real mouth_aperture);
 void compute_sound_obstruction(long local_player_index, sound_source *source, real distance);
+
+/* ---------- globals */
+
+extern game_sound_global_data *game_sound_globals;
+extern s_data_array *game_looping_sound_data;
+extern bool debug_sound_environment;
 
 #endif // __GAME_SOUND_H__

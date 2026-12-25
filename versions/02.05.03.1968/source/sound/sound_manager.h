@@ -22,6 +22,12 @@ enum e_sound_playback_bit
 	k_number_of_sound_playback_flags
 };
 
+enum e_sound_source_bit
+{
+	_sound_source_dont_obstruct_bit = 0,
+	k_number_of_sound_source_flags
+};
+
 enum e_looping_sound_refresh_state
 {
 	_looping_sound_refresh_start = 0,
@@ -62,6 +68,8 @@ struct sound_permutation;
 struct sound_source
 {
 	char spatialization_mode;
+	char default_spatialization_mode;
+	unsigned short flags;
 	real scale;
 	real gain;
 	sound_location location;

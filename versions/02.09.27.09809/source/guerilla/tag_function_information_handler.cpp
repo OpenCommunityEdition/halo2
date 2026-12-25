@@ -162,7 +162,7 @@ c_function_tag_information::c_function_tag_information(c_function_editor_definit
 {
 	s_tag_template_parameter parameter;
 
-	tag_template_build_function_parameter("function", function_editor, &parameter);
+	tag_template_build_function_parameter("", function_editor, &parameter);
 	m_function_field.type = parameter.type;
 	m_function_field.name = "function";
 	m_function_field.definition = parameter.definition;

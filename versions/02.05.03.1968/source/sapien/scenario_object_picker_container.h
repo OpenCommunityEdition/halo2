@@ -19,6 +19,7 @@ struct collision_result;
 class scenario_object_picker_container
 {
 	friend class object_picker_container_composite;
+	friend struct object_picker_composite_init;
 
 public:
 	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const = 0;

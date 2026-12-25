@@ -36,9 +36,14 @@
 
 /* ---------- prototypes */
 
+static long scenario_num_environment_objects(scenario *scenario, short structure_bsp_index);
+static void set_environment_object_pathfinding_ref_index(long scenery_index, short pathfinding_object_index);
 static bool environment_object_bsp_iterator_new(scenario *scenario, short scenery_index, collision_model_bsp_iterator *iterator);
+static bool environment_object_get_bounding_sphere(scenario *scenario, pathfinding_data *pf_data, short object_ref_index, real_point3d *center, real *radius);
+static void environment_object_transform_vertex(scenario *scenario, short scenery_index, short node_index, real_point3d *point, real_point3d *result);
 static void environment_objects_fix_runtime_references(pathfinding_data *pf_data, short structure_bsp_index);
 static bool calculate_sector_normal(long sector_index, real_vector3d *normal);
+static bool test_environment_object(scenario *scenario, long scenery_index, long structure_bsp_index, collision_model_bsp_iterator *iterator);
 
 /* ---------- globals */
 
@@ -46,56 +51,25 @@ static bool stop_generating_intersections;
 
 /* ---------- code */
 
-/* From the space of a node of an environment object to the world; the point stays as it was when the object does not exist. */
-static inline void environment_object_transform_point(scenario *scenario, short scenery_index, short node_index, real_point3d const *point, real_point3d *result)
-{
-	long object_index = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery)->scenery.object_index;
-
-	if (object_index != NONE)
-	{
-		real_matrix4x3 *node_matrices = object_get_node_matrices(object_index);
-
-		matrix4x3_transform_points(&node_matrices[node_index], 1, point, result);
-	}
-}
-
 /* Makes sectors, links and vertices from the collision models of the scenery that actors can walk on. */
 bool generate_sectors_from_environment_objects(scenario *scenario, short structure_bsp_index)
 {
 	short object_ref_count = 0;
 	pathfinding_data *pf_data = TAG_BLOCK_GET_ELEMENT(&scenario->ai_pathfinding_data, structure_bsp_index, pathfinding_data);
-	short scenery_count = (short)scenario->scenery.count;
+	short scenery_count = (short)scenario_num_environment_objects(scenario, structure_bsp_index);
 	short scenery_index;
 
 	tag_block_resize(&pf_data->object_refs, scenery_count);
 
 	for (scenery_index = 0; scenery_index < scenery_count; scenery_index++)
 	{
-		long index = scenery_index;
-		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, index, s_scenario_scenery);
 		collision_model_bsp_iterator iterator;
-		bool valid = false;
 
-		if (scenery->scenery.object_index != NONE)
-		{
-			if (object_try_and_get(scenery->scenery.object_index))
-			{
-				if (scenery_pathfindable(scenario, scenery) && environment_object_bsp_iterator_new(scenario, (short)index, &iterator))
-				{
-					valid = true;
-				}
-			}
-			else
-			{
-				scenery->scenery.object_index = NONE;
-			}
-		}
-
-		if (valid)
+		if (test_environment_object(scenario, scenery_index, structure_bsp_index, &iterator))
 		{
 			environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_count, environment_object_reference);
 
-			TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->scenery, scenery_index, s_scenario_scenery)->scenery.pathfinding_object_index = object_ref_count;
+			set_environment_object_pathfinding_ref_index(scenery_index, object_ref_count);
 			object_ref->scenery_index = scenery_index;
 			object_ref_count++;
 
@@ -126,7 +100,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 							long new_vertex_index = create_vertex();
 							sector_vertex *new_vertex = vertex_constructor_get(new_vertex_index);
 							small_collision_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, small_collision_vertex);
-							environment_object_transform_point(scenario, scenery_index, (short)bsp_index, &vertex->point, &new_vertex->point);
+							environment_object_transform_vertex(scenario, scenery_index, (short)bsp_index, &vertex->point, &new_vertex->point);
 						}
 
 						for (edge_index = 0; edge_index < bsp->edges.count; edge_index++)
@@ -176,7 +150,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 		}
 		else
 		{
-			TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->scenery, scenery_index, s_scenario_scenery)->scenery.pathfinding_object_index = NONE;
+			set_environment_object_pathfinding_ref_index(scenery_index, NONE);
 		}
 	}
 
@@ -304,16 +278,11 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index)
 
 				if (sector_index < first_sector || TEST_FLAG(sector2->flags, _sector_source_environment))
 				{
-					environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, environment_object_reference);
-					s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, object_ref->scenery_index, s_scenario_scenery);
+					real_point3d center;
+					real radius;
 
-					if (scenery->scenery.object_index != NONE && object_try_and_get(scenery->scenery.object_index))
+					if (environment_object_get_bounding_sphere(scenario, pf_data, object_ref_index, &center, &radius))
 					{
-						real_point3d center;
-						real radius;
-
-						object_get_bounding_sphere(scenery->scenery.object_index, &center, &radius);
-
 						if (quick_sphere_sector_intersection(&center, radius, sector_index) && calculate_sector_normal(sector_index, &normal2))
 						{
 							long first_new_sector_index = global_num_sectors;
@@ -873,6 +842,16 @@ static bool calculate_sector_normal(long sector_index, real_vector3d *normal)
 	return false;
 }
 
+static long scenario_num_environment_objects(scenario *scenario, short structure_bsp_index)
+{
+	return scenario->scenery.count;
+}
+
+static void set_environment_object_pathfinding_ref_index(long scenery_index, short pathfinding_object_index)
+{
+	TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->scenery, scenery_index, s_scenario_scenery)->scenery.pathfinding_object_index = pathfinding_object_index;
+}
+
 static bool environment_object_bsp_iterator_new(scenario *scenario, short scenery_index, collision_model_bsp_iterator *iterator)
 {
 	s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery);
@@ -897,6 +876,38 @@ static bool environment_object_bsp_iterator_new(scenario *scenario, short scener
 	return success;
 }
 
+static bool environment_object_get_bounding_sphere(scenario *scenario, pathfinding_data *pf_data, short object_ref_index, real_point3d *center, real *radius)
+{
+	environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, environment_object_reference);
+	s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, object_ref->scenery_index, s_scenario_scenery);
+	bool success = false;
+
+	if (scenery->scenery.object_index != NONE && object_try_and_get(scenery->scenery.object_index))
+	{
+		success = true;
+
+		if (center && radius)
+		{
+			object_get_bounding_sphere(scenery->scenery.object_index, center, radius);
+		}
+	}
+
+	return success;
+}
+
+/* From the space of a node of an environment object to the world; the point stays as it was when the object does not exist. */
+static void environment_object_transform_vertex(scenario *scenario, short scenery_index, short node_index, real_point3d *point, real_point3d *result)
+{
+	long object_index = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery)->scenery.object_index;
+
+	if (object_index != NONE)
+	{
+		real_matrix4x3 *node_matrices = object_get_node_matrices(object_index);
+
+		matrix4x3_transform_points(&node_matrices[node_index], 1, point, result);
+	}
+}
+
 static void environment_objects_fix_runtime_references(pathfinding_data *pf_data, short structure_bsp_index)
 {
 	scenario *scenario = global_scenario_get();
@@ -917,6 +928,29 @@ static void environment_objects_fix_runtime_references(pathfinding_data *pf_data
 			}
 		}
 	}
+}
+
+static bool test_environment_object(scenario *scenario, long scenery_index, long structure_bsp_index, collision_model_bsp_iterator *iterator)
+{
+	s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery);
+	bool valid = false;
+
+	if (scenery->scenery.object_index != NONE)
+	{
+		if (object_try_and_get(scenery->scenery.object_index))
+		{
+			if (scenery_pathfindable(scenario, scenery) && environment_object_bsp_iterator_new(scenario, (short)scenery_index, iterator))
+			{
+				valid = true;
+			}
+		}
+		else
+		{
+			scenery->scenery.object_index = NONE;
+		}
+	}
+
+	return valid;
 }
 
 void test_link(pathfinding_data *pf_data, long link_index)

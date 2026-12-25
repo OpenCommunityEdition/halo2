@@ -284,29 +284,59 @@ long shader_bitmap_type_from_texture_mode(long texture_mode)
 	switch (texture_mode)
 	{
 	case _pixel_shader_texture_mode_2d:
+		bitmap_type = _bitmap_type_2d;
+		break;
 	case _pixel_shader_texture_mode_2d_dependent_ar:
+		bitmap_type = _bitmap_type_2d;
+		break;
 	case _pixel_shader_texture_mode_2d_dependent_gb:
+		bitmap_type = _bitmap_type_2d;
+		break;
 	case _pixel_shader_texture_mode_2d_bumpenv:
+		bitmap_type = _bitmap_type_2d;
+		break;
 	case _pixel_shader_texture_mode_2d_bumpenv_luminance:
+		bitmap_type = _bitmap_type_2d;
+		break;
 	case _pixel_shader_texture_mode_dot_product_2d:
+		bitmap_type = _bitmap_type_2d;
+		break;
 	case _pixel_shader_texture_mode_dot_product_zw:
 		bitmap_type = _bitmap_type_2d;
 		break;
 	case _pixel_shader_texture_mode_3d:
+		bitmap_type = _bitmap_type_3d;
+		break;
 	case _pixel_shader_texture_mode_3d_brdf:
+		bitmap_type = _bitmap_type_3d;
+		break;
 	case _pixel_shader_texture_mode_dot_product_3d:
 		bitmap_type = _bitmap_type_3d;
 		break;
 	case _pixel_shader_texture_mode_cube_map:
+		bitmap_type = _bitmap_type_cube_map;
+		break;
 	case _pixel_shader_texture_mode_dot_product_cube_map:
+		bitmap_type = _bitmap_type_cube_map;
+		break;
 	case _pixel_shader_texture_mode_dot_reflect_diffuse:
+		bitmap_type = _bitmap_type_cube_map;
+		break;
 	case _pixel_shader_texture_mode_dot_reflect_specular:
+		bitmap_type = _bitmap_type_cube_map;
+		break;
 	case _pixel_shader_texture_mode_dot_reflect_specular_const:
 		bitmap_type = _bitmap_type_cube_map;
 		break;
 	case _pixel_shader_texture_mode_passthrough:
+		bitmap_type = NONE;
+		break;
 	case _pixel_shader_texture_mode_texkill:
+		bitmap_type = NONE;
+		break;
 	case _pixel_shader_texture_mode_dot_product:
+		bitmap_type = NONE;
+		break;
 	case _pixel_shader_texture_mode_none:
 		bitmap_type = NONE;
 		break;

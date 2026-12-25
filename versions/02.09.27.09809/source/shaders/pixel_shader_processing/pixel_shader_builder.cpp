@@ -318,7 +318,7 @@ void build_pixel_shader_register(e_parse_register register_index, e_parse_regist
 
 static long get_hardware_register(e_parse_register register_index, e_parse_register_mapping register_mapping)
 {
-	long hardware_register = PS_REGISTER_ZERO;
+	long hardware_register;
 
 	switch (register_index)
 	{
@@ -432,6 +432,9 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 		break;
 	case _parse_register_R0_plus_D1:
 		hardware_register = PS_REGISTER_V1R0_SUM;
+		break;
+	default:
+		hardware_register = PS_REGISTER_ZERO;
 		break;
 	}
 

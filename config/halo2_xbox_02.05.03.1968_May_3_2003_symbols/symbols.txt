@@ -1870,3 +1870,8 @@ _game_time_statistics = 0x00AEE464 game_time.obj size:0x1C
 # render_contrails.obj
 ?render_contrail@@YAXPAUcontrail_datum@@PAUcontrail_definition@@F@Z = 0x0014A310 render_contrails.obj
 ?contrail_vertex_builder@@YA_NPAXK0@Z = 0x0014A480 render_contrails.obj
+# runtime_state.obj
+?runtime_state_fatal_error_callback@@YAXXZ = 0x00055880 runtime_state.obj
+?runtime_state_get_core_file@@YAXPBDPAUfile_reference@@@Z = 0x00055A10 runtime_state.obj
+# sort.obj
+?shortsort_elements@@YAXPAD0I_NP6A_NPBX22@Z2@Z = 0x0011E130 sort.obj

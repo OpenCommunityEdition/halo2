@@ -146,7 +146,7 @@ void runtime_state_load_default(void)
 void runtime_state_save_core(char const *core_name)
 {
 	file_reference file;
-	unsigned long error_code;
+	unsigned long file_open_error;
 
 	runtime_state_get_core_file(core_name, &file);
 	file_create_parent_directories_if_not_present(&file);
@@ -156,7 +156,7 @@ void runtime_state_save_core(char const *core_name)
 		file_create(&file);
 	}
 
-	if (file_open(&file, FLAG(_permission_write_bit), &error_code))
+	if (file_open(&file, FLAG(_permission_write_bit), &file_open_error))
 	{
 		s_runtime_state_core_header header;
 
@@ -185,12 +185,12 @@ static void runtime_state_get_core_file(char const *core_name, file_reference *f
 void runtime_state_load_core(char const *core_name)
 {
 	file_reference file;
-	unsigned long error_code;
+	unsigned long file_open_error;
 	bool loaded = false;
 
 	runtime_state_get_core_file(core_name, &file);
 
-	if (file_open(&file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(&file, FLAG(_permission_read_bit), &file_open_error))
 	{
 		s_runtime_state_core_header header;
 

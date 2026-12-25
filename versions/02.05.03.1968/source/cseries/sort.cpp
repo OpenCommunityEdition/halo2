@@ -100,7 +100,7 @@ void qsort_elements(void *base, unsigned int num, unsigned int element_size, sor
 	int_copy = element_size % sizeof(long) == 0 && (unsigned int)base % sizeof(long) == 0;
 
 	lo = (char *)base;
-	hi = (char *)base + (num - 1) * element_size;
+	hi = (char *)base + element_size * (num - 1);
 
 recurse:
 

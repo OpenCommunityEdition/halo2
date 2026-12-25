@@ -4,7 +4,9 @@
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
+#include "bitmaps/bitmaps_inlines.h"
 #include "cache/texture_cache.h"
+#include "cseries/cseries_errors.h"
 #include "effects/decal_definitions.h"
 #include "effects/decals.h"
 #include "game/game_time.h"
@@ -25,6 +27,8 @@
 #include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_runtime_decals.h"
+#include "structures/structures.h"
+#include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 

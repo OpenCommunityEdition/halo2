@@ -2625,6 +2625,7 @@ _k_seconds_per_tick = 0x00730F10 decals.obj size:0x4
 ?debug_decals@@3_NA = 0x00936EB0 decals.obj size:0x4
 _decal_globals = 0x00936EB4 decals.obj size:0x4
 _decal_geometry = 0x00936EB8 decals.obj size:0x7804
+outside 0x00936EA0 decals.obj _decal_geometry -0x18 in ?render_debug_decals@@YAXXZ
 ?global_decal_data@@3PAUs_data_array@@A = 0x0093E6BC decals.obj size:0x4
 _k_cosine45 = 0x0093E6C0 decals.obj size:0x4
 _k_sine45 = 0x0093E6C4 decals.obj size:0x4
@@ -14976,6 +14977,8 @@ constant 0x7FFFFF hud_draw.obj
 constant 0x800000 hud_draw.obj
 constant 0x7FFFFF hud_weapon.obj
 constant 0x800000 hud_weapon.obj
+constant 0x7FFFFF decals.obj
+constant 0x800000 decals.obj
 constant 0x800000 collision_debug.obj
 constant 0x7FFFFF objects.obj
 constant 0x7FFFFF breakable_surfaces.obj

@@ -20,6 +20,7 @@
 #define KILOGRAMS_PER_GRAM 0.001f
 #define SPHERE_VOLUME_OVER_RADIUS_CUBED 4.1887903f
 #define CUBIC_CENTIMETERS_PER_WORLD_UNIT_CUBED 28316848.0f
+#define SQUARE_CENTIMETERS_PER_SQUARE_METER 10000.0f
 
 enum
 {
@@ -37,8 +38,15 @@ enum
 	NUMBER_OF_POINT_PHYSICS_DEFINITION_FLAGS
 };
 
+/* ---------- macros */
+
+#define PER_SECOND(per_tick) ((real)((per_tick) * TICKS_PER_SECOND))
+
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+static bool point_physics_postprocess(long tag_index, point_physics_definition *definition, bool for_editor);
+#endif
 static void render_debug_point_physics(point_physics_definition const *definition, real_point3d const *position, real radius);
 
 /* ---------- globals */
@@ -67,6 +75,25 @@ void point_physics_initialize_for_new_map(void)
 void point_physics_dispose_from_old_map(void)
 {
 }
+
+#ifdef TAG_BUILD
+static bool point_physics_postprocess(
+	long tag_index,
+	point_physics_definition *definition,
+	bool for_editor)
+{
+	if (!for_editor)
+	{
+		definition->air_friction *= SQUARE_CENTIMETERS_PER_SQUARE_METER;
+		definition->water_friction *= SQUARE_CENTIMETERS_PER_SQUARE_METER;
+		definition->runtime_water_buoyancy_scale = 1.0f - 2.0f * definition->density / (global_water_density + definition->density);
+		definition->runtime_air_buoyancy_scale = 1.0f - 2.0f * definition->density / (global_air_density + definition->density);
+		definition->runtime_mass_over_radius_cubed = KILOGRAMS_PER_GRAM * definition->density * SPHERE_VOLUME_OVER_RADIUS_CUBED * CUBIC_CENTIMETERS_PER_WORLD_UNIT_CUBED;
+	}
+
+	return true;
+}
+#endif
 
 real point_physics_definition_get_mass(
 	point_physics_definition *physics,
@@ -161,7 +188,7 @@ unsigned long point_physics_update(
 			velocity_fraction_lost = friction != 0.0f ? 1.0f : 0.0f;
 		}
 
-		translational_velocity->k += global_gravity * TICKS_PER_SECOND * TICKS_PER_SECOND * buoyancy_scale * dt;
+		translational_velocity->k += PER_SECOND(PER_SECOND(global_gravity)) * buoyancy_scale * dt;
 		translational_velocity->i += velocity_fraction_lost * (local_velocity.i - translational_velocity->i);
 		translational_velocity->j += velocity_fraction_lost * (local_velocity.j - translational_velocity->j);
 		translational_velocity->k += velocity_fraction_lost * (local_velocity.k - translational_velocity->k);

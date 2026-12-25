@@ -12,7 +12,9 @@
 #include "scenario/scenario.h"
 #include "tag_files/tag_groups.h"
 
+#ifdef _XBOX
 #include <xmmintrin.h>
+#endif
 
 /* ---------- constants */
 
@@ -537,20 +539,25 @@ static void bsp3d_test_sphere_recursive(test_sphere_data *data, long child_index
 	}
 }
 
+/* Only the Xbox has something to prefetch with. */
 inline void prefetch_node(collision_bsp const *bsp, long index)
 {
 	if (!(index & k_small_bsp3d_leaf_flag))
 	{
 		small_bsp3d_node const *node = TAG_BLOCK_GET_ELEMENT(&bsp->bsp3d.nodes, (short)(index & k_small_bsp3d_child_index_mask), small_bsp3d_node);
 
+#ifdef _XBOX
 		_mm_prefetch((char const *)node, _MM_HINT_NTA);
+#endif
 	}
 	else if (index != NONE)
 	{
 		long leaf_index = index & k_small_bsp3d_child_index_mask;
 		small_collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, small_collision_leaf);
 
+#ifdef _XBOX
 		_mm_prefetch((char const *)leaf, _MM_HINT_NTA);
+#endif
 	}
 }
 
@@ -589,6 +596,7 @@ static void collision_surface_test_sphere(test_sphere_data *data, long surface_i
 	{
 		bool vertex_or_edge_added = false;
 
+#ifdef _XBOX
 		{
 			real distance_squared;
 			long edge_index = surface->first_edge_index;
@@ -633,6 +641,28 @@ static void collision_surface_test_sphere(test_sphere_data *data, long surface_i
 			}
 			while (edge_index != surface->first_edge_index);
 		}
+#else
+		{
+			long edge_index = surface->first_edge_index;
+
+			do
+			{
+				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, collision_edge);
+				bool edge_reversed = edge->surface_indices[1] == surface_index;
+				long vertex_index = edge->vertex_indices[edge_reversed];
+				real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, vertex_index, collision_vertex)->point;
+
+				if (point_in_sphere(point, data->center, data->radius))
+				{
+					add_feature(&data->result->vertex_count, data->result->vertex_indices, vertex_index);
+					vertex_or_edge_added = true;
+				}
+
+				edge_index = edge->edge_indices[edge_reversed];
+			}
+			while (edge_index != surface->first_edge_index);
+		}
+#endif
 
 		{
 			long edge_index = surface->first_edge_index;

@@ -1015,6 +1015,7 @@ bool c_function_dialog::find_function_point(const real_point2d& point, s_functio
 	match_assert(THIS_FILE, 1331, m_function);
 	match_assert(THIS_FILE, 1332, out_function_point);
 
+	bool found = false;
 	long graph_count = m_function->get_graph_count();
 	long first_graph_index = m_point_selected ? m_selected_point.graph_index + (find_next ? 1 : 0) : 0;
 	long first_point_index = m_point_selected ? m_selected_point.point_index + (find_next ? 1 : 0) : 0;
@@ -1028,19 +1029,23 @@ bool c_function_dialog::find_function_point(const real_point2d& point, s_functio
 		{
 			long point_index = (point_offset + first_point_index) % point_count;
 
-			if (distance_squared2d(m_function->get_control_point(graph_index, point_index), &point) <= SQR(0.05f))
+			double distance_squared = distance_squared2d(m_function->get_control_point(graph_index, point_index), &point);
+
+			if ((real)distance_squared <= SQR(0.05f))
 			{
 				s_function_point function_point;
 
+				found = true;
 				function_point.graph_index = graph_index;
 				function_point.point_index = point_index;
 				*out_function_point = function_point;
-				return true;
+				goto done;
 			}
 		}
 	}
 
-	return false;
+done:
+	return found;
 }
 
 void c_function_dialog::select_point(unsigned char graph_index, unsigned char point_index)

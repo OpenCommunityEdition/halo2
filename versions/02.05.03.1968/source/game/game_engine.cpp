@@ -1,18 +1,18 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "game/game_engine.h"
 #include "cseries/cseries_windows.h"
 #include "effects/player_effects.h"
+#include "game/aim_assist.h"
 #include "game/game.h"
 #include "game/game_allegiance.h"
+#include "game/game_engine.h"
 #include "game/game_engine_list.h"
 #include "game/game_engine_multiplayer_sounds.h"
 #include "game/game_globals.h"
 #include "game/game_options.h"
 #include "game/game_statistics.h"
 #include "game/game_time.h"
-#include "game/aim_assist.h"
 #include "game/player_control.h"
 #include "game/player_rumble.h"
 #include "game/players.h"
@@ -127,6 +127,7 @@ static void game_engine_predict_resources(void);
 /* ---------- globals */
 
 _game_engine_globals game_engine_globals;
+long timeout_for_endgame_sound;
 netgame_goal global_goal[MAXIMUM_NETGAME_GOALS];
 
 short debug_player_color = NONE;

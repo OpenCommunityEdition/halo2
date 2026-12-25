@@ -331,6 +331,7 @@ void get_postgame_hilite_colors(real_argb_color *normal, real_argb_color *column
 /* ---------- globals */
 
 extern _game_engine_globals game_engine_globals;
+extern long timeout_for_endgame_sound;
 extern netgame_goal global_goal[MAXIMUM_NETGAME_GOALS];
 extern short debug_player_color;
 

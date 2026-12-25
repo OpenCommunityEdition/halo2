@@ -69,13 +69,6 @@ struct s_scenario_object
 	s_scenario_object_datum object;
 };
 
-/* one for every structure bsp */
-struct pathfinding_object_index_list
-{
-	short bsp_index;
-	short pathfinding_object_index;
-};
-
 struct s_scenario_object_permutation
 {
 	string_id variant_name;

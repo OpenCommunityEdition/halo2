@@ -2,7 +2,7 @@
 #define __BEHAVIOR_FORMATION_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct ai_information_data;
 struct behavior_state;

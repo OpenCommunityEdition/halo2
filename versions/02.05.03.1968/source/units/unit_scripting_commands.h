@@ -2,8 +2,6 @@
 #define __UNIT_SCRIPTING_COMMANDS_H__
 #pragma once
 
-/* ---------- types */
-
 /* ---------- prototypes/UNIT_SCRIPTING_COMMANDS.CPP */
 
 void unit_scripting_set_maximum_vitality(long unit_index, real body_vitality, real shield_vitality);

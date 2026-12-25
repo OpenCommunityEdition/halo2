@@ -56,12 +56,6 @@ enum
 	k_observer_real_velocities_count = k_observer_cartesian_velocities_count + k_observer_polar_velocities_count
 };
 
-enum e_adjust_for_fov_scale
-{
-	_dont_adjust_for_fov_scale = 0,
-	_adjust_for_fov_scale
-};
-
 /* ---------- macros */
 
 #define DEFAULT_HORIZONTAL_FIELD_OF_VIEW (70.0f * _pi / 180.0f)

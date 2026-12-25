@@ -19,13 +19,10 @@ enum
 
 /* ---------- forward declarations */
 
-struct object_marker;
 struct obstacles;
 struct path_collision_result;
 struct path_input;
-struct path_result;
 struct path_state;
-struct special_movement;
 
 /* ---------- prototypes */
 

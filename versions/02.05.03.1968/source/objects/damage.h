@@ -115,8 +115,6 @@ bool area_effect_damages_object(long object_index, damage_data *damage_data);
 
 extern bool debug_damage;
 extern bool debug_damage_disable_damage_info;
-extern bool debug_damage_radius;
 extern bool debug_damage_verbose;
-extern bool debug_player_damage;
 
 #endif // __DAMAGE_H__

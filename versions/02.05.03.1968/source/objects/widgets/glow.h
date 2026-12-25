@@ -2,7 +2,7 @@
 #define __GLOW_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct render_animation;
 struct render_lighting;

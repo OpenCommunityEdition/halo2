@@ -2,7 +2,7 @@
 #define __BEHAVIOR_IDLE_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct behavior_state;
 

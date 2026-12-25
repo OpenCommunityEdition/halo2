@@ -2,7 +2,7 @@
 #define __BEHAVIOR_UNCOVER_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct behavior_state;
 

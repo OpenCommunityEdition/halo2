@@ -9,7 +9,6 @@
 #include "cseries/profile.h"
 #include "math/real_math.h"
 #include "scenario/scenario.h"
-#include "scenario/scenario_definitions.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */

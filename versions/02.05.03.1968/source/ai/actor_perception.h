@@ -18,16 +18,6 @@ enum
 	NUMBER_OF_ACTOR_PERCEPTION_TYPES
 };
 
-enum
-{
-	_perception_modality_intuition = 0,
-	_perception_modality_sight,
-	_perception_modality_sound,
-	_perception_modality_speech,
-	_perception_modality_bump,
-	k_perception_modality_count
-};
-
 /* ---------- forward declarations */
 
 struct actor_datum;

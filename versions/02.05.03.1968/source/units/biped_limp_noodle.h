@@ -2,7 +2,7 @@
 #define __BIPED_LIMP_NOODLE_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 union real_vector3d;
 

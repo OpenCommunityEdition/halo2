@@ -8,7 +8,6 @@
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
-#include "objects/damage_owner.h"
 #include "objects/object_types.h"
 #include "saved_games/player_profile.h"
 #include "scenario/scenario.h"
@@ -151,25 +150,17 @@ enum
 
 /* ---------- forward declarations */
 
-enum e_ai_sound_volume;
-enum e_sound_type;
 enum string_id;
 class hkRigidBody;
 struct cluster_partition;
 struct object_marker;
-struct object_region_information;
 struct real_matrix4x3;
-struct real_orientation;
-struct render_lighting;
-struct render_model_definition;
-struct s_animation_key_event;
 struct s_scenario_object;
 struct s_scenario_object_permutation;
 struct tag_block;
+union real_vector3d;
 
 /* ---------- types */
-
-union real_vector3d;
 
 struct objects_information
 {

@@ -18,13 +18,4 @@ enum e_campaign_difficulty_level
 	NUMBER_OF_CAMPAIGN_DIFFICULTY_LEVELS = k_campaign_difficulty_levels_count
 };
 
-/* ---------- public code */
-
-inline e_campaign_difficulty_level &operator++(e_campaign_difficulty_level &difficulty)
-{
-	difficulty = (e_campaign_difficulty_level)(difficulty + 1);
-
-	return difficulty;
-}
-
 #endif // __CAMPAIGN_H__

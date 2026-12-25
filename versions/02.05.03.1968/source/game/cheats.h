@@ -6,29 +6,6 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- constants */
-
-/* the skulls */
-enum e_ice_cream_flavor
-{
-	_ice_cream_flavor_envy = 0,
-	_ice_cream_flavor_grunt_birthday_party,
-	_ice_cream_flavor_assassin,
-	_ice_cream_flavor_thunderstorm,
-	_ice_cream_flavor_famine,
-	_ice_cream_flavor_iwhbyd,
-	_ice_cream_flavor_blind,
-	_ice_cream_flavor_ghost,
-	_ice_cream_flavor_black_eye,
-	_ice_cream_flavor_catch,
-	_ice_cream_flavor_sputnik,
-	_ice_cream_flavor_iron,
-	_ice_cream_flavor_mythic,
-	_ice_cream_flavor_angry,
-	_ice_cream_flavor_whuppopotamus,
-	k_ice_cream_flavor_count
-};
-
 /* ---------- forward declarations */
 
 struct gamepad_state;

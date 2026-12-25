@@ -53,15 +53,6 @@ enum
 
 enum
 {
-	_model_target_lock_on_human_bit = 0,
-	_model_target_lock_on_plasma_bit,
-	_model_target_headshot_bit,
-	_model_target_vulnerable_bit,
-	k_number_of_model_target_lock_on_flags
-};
-
-enum
-{
 	_model_permutation_cannot_be_chosen_randomly_bit = 0,
 	k_number_of_model_permutation_flags
 };
@@ -229,13 +220,6 @@ struct s_model_variant_state
 	word state;
 };
 
-struct s_model_variant_object
-{
-	string_id parent_marker_name;
-	string_id child_marker_name;
-	tag_reference child_object;
-};
-
 struct s_model_material
 {
 	string_id name;
@@ -245,23 +229,6 @@ struct s_model_material
 	short runtime_damage_material_index;
 	string_id global_material_name;
 	s_global_material_index runtime_material_type;
-};
-
-struct s_model_target_lock_on_data
-{
-	unsigned long flags;
-	real lock_on_distance;
-};
-
-struct s_model_target
-{
-	string_id marker_name;
-	real size;
-	real cone_angle;
-	short damage_section_index;
-	short variant_index;
-	real targeting_relevance;
-	s_model_target_lock_on_data lock_on_data;
 };
 
 struct s_model_region

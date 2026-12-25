@@ -116,10 +116,8 @@ enum
 // Release versions have no AI debugging: its settings are constants there.
 #ifdef DEBUG
 #define AI_DEBUG_ENABLED(setting) (ai_debug.setting)
-#define ACTOR_DEBUG_SET(actor_debug, member, value) ((actor_debug)->member = (value))
 #else
 #define AI_DEBUG_ENABLED(setting) (false)
-#define ACTOR_DEBUG_SET(actor_debug, member, value) ((void)0)
 #define ai_debug_get_path_storage(actor_index) (NULL)
 #define ai_debug_actor_deleted(actor_index) ((void)0)
 #define ai_debug_dispose() ((void)0)

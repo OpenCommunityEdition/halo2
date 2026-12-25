@@ -11,7 +11,6 @@
 
 struct obstacles;
 struct obstacles_test_pill_result;
-struct special_movement;
 
 /* ---------- prototypes */
 

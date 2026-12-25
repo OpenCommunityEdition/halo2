@@ -81,10 +81,6 @@ enum
 		collision_log_end_time(function, collision_start_time); \
 	}
 
-/* ---------- forward declarations */
-
-struct collision_bsp;
-
 /* ---------- prototypes */
 
 void collision_log_initialize(void);

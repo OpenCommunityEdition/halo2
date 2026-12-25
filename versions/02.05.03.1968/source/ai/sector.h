@@ -21,11 +21,6 @@ enum e_pathfinding_policy
 
 enum
 {
-	_pathfinding_object_mobile_bit = 0
-};
-
-enum
-{
 	_sector_walkable = 0,
 	_sector_breakable,
 	_sector_mobile,
@@ -41,11 +36,6 @@ enum
 	_sector_step,
 	_sector_interior,
 	NUMBER_OF_SECTOR_FLAGS
-};
-
-enum
-{
-	_sector_wall_mask = FLAG(_sector_wall_north) | FLAG(_sector_wall_south) | FLAG(_sector_wall_east) | FLAG(_sector_wall_west)
 };
 
 enum
@@ -71,18 +61,15 @@ enum
 
 #define global_pathfinding_data_get() TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_pathfinding_data, global_structure_bsp_index, pathfinding_data)
 
-#define LINK_NULL(link_index) ((long)(link_index) == NONE || (long)(link_index) == UNSIGNED_SHORT_MAX)
-
 /* ---------- forward declarations */
 
 struct bsp2d_ref;
 struct collision_result;
 struct sector_constructor;
 union real_argb_color;
+union real_point3d;
 
 /* ---------- types */
-
-union real_point3d;
 
 struct sector
 {
@@ -105,13 +92,6 @@ struct sector_link
 struct sector_vertex
 {
 	real_point3d point;
-};
-
-struct environment_object_node_reference
-{
-	short reference_frame_index;
-	char projection_axis;
-	bool projection_sign;
 };
 
 struct environment_object_bsp_reference

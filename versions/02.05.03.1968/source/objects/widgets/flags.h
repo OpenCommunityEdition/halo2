@@ -2,7 +2,7 @@
 #define __FLAGS_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct flag_cell_datum;
 struct flag_datum;

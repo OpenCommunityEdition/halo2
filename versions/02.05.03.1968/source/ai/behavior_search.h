@@ -2,7 +2,7 @@
 #define __BEHAVIOR_SEARCH_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct behavior_state;
 struct uncover_behavior_state_data;

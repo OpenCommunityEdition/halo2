@@ -8,67 +8,16 @@
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
-#include "objects/damage_owner.h"
 #include "scenario/scenario.h"
-
-/* ---------- constants */
-
-enum e_effect_creation_flags
-{
-	_effect_creation_create_attached_bit = 0,
-	_effect_creation_create_looping_bit,
-	_effect_creation_create_deterministic_bit,
-	_effect_creation_lighting_sampled_bit,
-	k_effect_creation_flag_count
-};
-
-enum e_effect_deterministic
-{
-	_effect_not_deterministic = 0,
-	_effect_deterministic
-};
-
-/* What build_common_effect_vectors makes. */
-enum
-{
-	_common_effect_vector_normal = 0,
-	_common_effect_vector_forward,
-	_common_effect_vector_backward,
-	_common_effect_vector_reflection,
-	_common_effect_vector_gravity,
-	_common_effect_vector_up,
-	k_common_effect_vector_count
-};
-
-/* What build_gravity_effect_vectors makes. */
-enum
-{
-	_gravity_effect_vector_gravity = 0,
-	_gravity_effect_vector_up,
-	k_gravity_effect_vector_count
-};
-
-enum e_match_all_markers
-{
-	_match_normal_markers = 0,
-	_match_all_markers
-};
 
 /* ---------- forward declarations */
 
 enum string_id;
-class c_particle_system;
-class c_particle_system_definition;
-struct collision_result;
-struct real_matrix4x3;
-struct s_damage_owner;
-union real_point2d;
 union real_point3d;
+union real_rgb_color;
 union real_vector3d;
 
 /* ---------- types */
-
-union real_rgb_color;
 
 struct effects_information
 {
@@ -82,37 +31,6 @@ struct effect_vector_field
 	void *identifier;
 	void (*translational)(real_vector3d *, real_point3d const *, void *);
 	void (*angular)(real_vector3d *, real_point3d const *, void *);
-};
-
-struct s_effect_vector
-{
-	real_point3d position;
-	real_vector3d forward;
-	string_id name;
-};
-
-struct s_effect_creation_data
-{
-	c_flags<e_effect_creation_flags, unsigned long, k_effect_creation_flag_count> flags;
-	long definition_index;
-	long object_index;
-	s_damage_owner damage_owner;
-	short node_index;
-	s_effect_vector const *effect_vectors;
-	long effect_vector_count;
-	real_vector3d translational_velocity;
-	string_id input_marker_name;
-	string_id scale_a_function_reference;
-	string_id scale_b_function_reference;
-	short change_color_reference;
-	real scale_a;
-	real scale_b;
-	real_rgb_color const *color;
-	effect_vector_field const *impulse_field;
-	real_point2d const *impact_size;
-	unsigned long lightmap_color;
-	unsigned long diffuse_texture_color;
-	collision_result *collision;
 };
 
 /* ---------- prototypes */
@@ -131,7 +49,6 @@ void effect_add_particle_system(long effect_index, long particle_system_index);
 real effect_get_scale_a(long effect_index);
 real effect_get_scale_b(long effect_index);
 void effects_information_get(effects_information *information);
-void build_common_effect_vectors(real_point3d const *point, real_vector3d const *forward, real_vector3d const *normal, s_effect_vector *effect_vectors);
 void effect_stop(long effect_index, bool and_delete);
 long effect_new_from_object(long definition_index, long damage_owner, long object_index, real scale_a, real scale_b, real_rgb_color const *color, effect_vector_field const *impulse_field);
 bool effect_delete(long effect_index);
@@ -142,11 +59,7 @@ long effect_new_attached_from_markers(long definition_index, long owner_object_i
 
 extern s_data_array *effect_data;
 extern s_data_array *effect_location_data;
-extern bool effects_enable;
 extern bool effects_corpse_nonviolent;
-extern bool debug_effects_play_distances;
 extern bool debug_effects_nonviolent;
-extern bool debug_effects_locations;
-extern bool debug_effects_allocation;
 
 #endif // __EFFECTS_H__

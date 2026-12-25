@@ -11,13 +11,6 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
-/* ---------- constants */
-
-enum
-{
-	k_maximum_collision_model_nodes = 255
-};
-
 /* ---------- macros */
 
 #define collision_model_definition_get(index) ((struct collision_model_definition *)tag_get(COLLISION_MODEL_DEFINITION_TAG, index))
@@ -65,7 +58,5 @@ struct collision_model_pathfinding_sphere
 	real_point3d center;
 	real radius;
 };
-
-/* ---------- prototypes */
 
 #endif // __COLLISION_MODEL_DEFINITIONS_H__

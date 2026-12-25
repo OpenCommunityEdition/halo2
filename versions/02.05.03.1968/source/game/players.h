@@ -60,11 +60,13 @@ enum
 
 /* ---------- forward declarations */
 
-enum e_controller_index;
-enum string_id;
-struct game_options;
 struct object_placement_data;
-struct unit_weapon_pickup_result;
+struct player_action;
+struct s_player_configuration;
+union real_euler_angles2d;
+union real_point3d;
+union real_rgb_color;
+union real_vector3d;
 
 /* ---------- types */
 
@@ -112,12 +114,6 @@ struct player_datum
 	bool quit_out_of_game;
 };
 
-struct s_player_information
-{
-	s_player_identifier identifier;
-	s_player_configuration configuration;
-};
-
 /* ---------- macros */
 
 #define player_get(index) (DATUM_GET(player_data, index, player_datum))
@@ -128,25 +124,6 @@ struct s_player_information
 	(player_index_from_unit_index(unit_index) == NONE ? NONE : player_get(player_index_from_unit_index(unit_index))->user_index)
 
 #define player_try_and_get(index) ((player_datum *)datum_try_and_get(player_data, index))
-
-/* ---------- forward declarations */
-
-struct game_player_options;
-struct player_action;
-union real_euler_angles2d;
-union real_point3d;
-union real_rgb_color;
-union real_vector3d;
-struct s_clan_identifier;
-struct s_machine_identifier;
-struct s_persistent_campaign_player;
-struct s_player_action_context;
-struct s_player_appearance;
-struct s_player_configuration;
-struct s_player_identifier;
-struct s_player_information;
-struct s_player_interaction;
-struct simulation_update;
 
 /* ---------- prototypes */
 

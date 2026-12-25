@@ -44,7 +44,6 @@ enum
 /* ---------- forward declarations */
 
 struct direction_specification;
-union real_point3d;
 union real_vector3d;
 
 /* ---------- prototypes */

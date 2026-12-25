@@ -122,20 +122,6 @@ enum e_pursuit_location_type
 
 enum
 {
-	_pursuit_failure_none = 0,
-	_pursuit_failure_time,
-	_pursuit_failure_space,
-	_pursuit_failure_restricted,
-	k_pursuit_failure_count
-};
-
-enum
-{
-	k_maximum_discarded_pursuit_areas = 5
-};
-
-enum
-{
 	_prop_stimulus_none = -1,
 	_prop_stimulus_bump = 0,
 	_prop_stimulus_shooting = 1,
@@ -145,7 +131,6 @@ enum
 /* ---------- macros */
 
 #define PROP_GET(index) (DATUM_GET(prop_data, (index), prop_datum))
-#define PROP_TRY_AND_GET(index) ((prop_datum *)datum_try_and_get(prop_data, (index)))
 #define PROP_REF_GET(index) (DATUM_GET(prop_ref_data, (index), prop_ref_datum))
 #define PROP_REF_TRY_AND_GET(index) ((prop_ref_datum *)datum_try_and_get(prop_ref_data, (index)))
 #define TRACKING_GET(index) (DATUM_GET(tracking_data, (index), tracking_datum))
@@ -309,12 +294,6 @@ struct tracking_datum
 	short identifier;
 	prop_state state;
 	prop_view view;
-};
-
-struct tracking_datum_iterator
-{
-	c_data_iterator<tracking_datum> iterator;
-	long index;
 };
 
 /* ---------- prototypes */

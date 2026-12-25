@@ -2,7 +2,7 @@
 #define __ACTIONS_H__
 #pragma once
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct behavior_state;
 union real_argb_color;

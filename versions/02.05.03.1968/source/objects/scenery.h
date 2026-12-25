@@ -16,9 +16,6 @@ enum
 
 /* ---------- forward declarations */
 
-enum string_id;
-struct object_placement_data;
-struct real_matrix4x3;
 struct s_scenario_scenery;
 struct scenario;
 union real_vector3d;

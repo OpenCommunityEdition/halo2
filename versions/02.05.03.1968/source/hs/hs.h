@@ -198,8 +198,6 @@ enum
 
 /* ---------- types */
 
-enum string_id;
-
 struct hs_syntax_node
 {
 	short identifier;

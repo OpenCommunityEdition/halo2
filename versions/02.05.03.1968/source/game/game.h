@@ -33,31 +33,6 @@ enum e_game_mode
 	k_game_mode_count
 };
 
-enum e_game_simulation_type
-{
-	_game_simulation_none = 0,
-	_game_simulation_local,
-	_game_simulation_synchronous_client,
-	_game_simulation_synchronous_server,
-	_game_simulation_distributed_client,
-	_game_simulation_distributed_server,
-	k_game_simulation_count
-};
-
-enum e_game_network_type
-{
-	_game_network_type_none = 0,
-	_game_network_type_offline,
-	_game_network_type_system_link,
-	_game_network_type_xbox_live,
-	k_game_network_type_count
-};
-
-enum e_game_playback_type
-{
-	_game_playback_none = 0
-};
-
 enum e_game_team
 {
 	_game_team_none = NONE,
@@ -87,54 +62,14 @@ enum e_game_team
 	k_maximum_teams = 16
 };
 
-enum e_game_time_holiday
-{
-	_game_time_holiday_none = 0,
-	_game_time_holiday_christmas,
-	_game_time_holiday_new_years,
-	_game_time_holiday_american_halloween,
-	_game_time_holiday_bungie_day,
-	_game_time_holiday_american_independence,
-	_game_time_holiday_kenyan_independence,
-	k_game_time_holiday_count
-};
-
-enum e_cluster_activation_reason
-{
-	_cluster_activation_reason_none = 0,
-	_cluster_activation_reason_player_pvs,
-	_cluster_activation_reason_ai,
-	_cluster_activation_reason_scripted_object,
-	_cluster_activation_reason_scripted_camera,
-	_cluster_activation_reason_player_pvs_inactive,
-	k_cluster_activation_reason_count
-};
-
-enum
-{
-	k_maximum_player_skill_level = 127,
-	k_maximum_player_experience = 0x3FFFFFFF
-};
-
 /* ---------- forward declarations */
 
 struct game_options;
+struct network_player;
 
 /* ---------- types */
 
-struct network_player;
-
-struct s_machine_identifier
-{
-	byte identifier[6];
-};
-
 struct s_player_identifier
-{
-	byte identifier[12];
-};
-
-struct s_clan_identifier
 {
 	byte identifier[12];
 };
@@ -144,16 +79,6 @@ struct s_player_configuration
 	wchar_t name[MAXIMUM_PLAYER_NAME_LENGTH];
 	char primary_color_index;
 	short team_index;
-};
-
-struct s_date_and_time
-{
-	long year;
-	long month;
-	long day;
-	long hour;
-	long minute;
-	long second;
 };
 
 /* ---------- prototypes */
@@ -188,7 +113,6 @@ void game_tick(void);
 /* ---------- globals */
 
 extern char const *global_campaign_difficulty_level_names[];
-extern bool global_playtest_mode;
 
 /* ---------- prototypes, from the map: names of parameters and place may be wrong */
 

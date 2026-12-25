@@ -6,10 +6,6 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- forward declarations */
-
-enum string_id;
-
 /* ---------- prototypes */
 
 void hs_object_destroy(long object_index);

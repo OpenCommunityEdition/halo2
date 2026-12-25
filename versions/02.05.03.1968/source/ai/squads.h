@@ -37,14 +37,6 @@ enum
 	k_ai_placement_seat_preference_count
 };
 
-enum
-{
-	_actor_starting_movement_default = 0,
-	_actor_starting_movement_climb,
-	_actor_starting_movement_flying,
-	k_actor_starting_movement_modes
-};
-
 /* squad_definition.flags */
 enum
 {

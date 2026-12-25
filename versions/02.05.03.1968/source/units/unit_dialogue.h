@@ -30,9 +30,11 @@ enum
 	NUMBER_OF_UNIT_SCREAM_TYPES
 };
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct damage_data;
+
+/* ---------- types */
 
 struct unit_speech_item
 {

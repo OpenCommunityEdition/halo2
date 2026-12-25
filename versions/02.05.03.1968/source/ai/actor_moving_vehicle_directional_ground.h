@@ -7,13 +7,6 @@
 #include "cseries/cseries.h"
 #include "math/real_math.h"
 
-/* ---------- forward declarations */
-
-struct character_vehicle_properties;
-struct obstacles;
-struct turn_info;
-struct unit_datum;
-
 /* ---------- prototypes */
 
 union real_vector3d;

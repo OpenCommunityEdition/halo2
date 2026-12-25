@@ -3,7 +3,6 @@
 #pragma once
 
 #include "networking/online/online_task.h"
-#include "game/multiplayer_game_hopper.h"
 #include "input/controllers.h"
 #include "main/levels.h"
 #include "math/color_math.h"

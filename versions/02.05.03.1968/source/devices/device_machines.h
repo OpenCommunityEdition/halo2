@@ -119,8 +119,4 @@ bool machine_update(long machine_index);
 void machine_bumped(long machine_index, long unit_index);
 void machine_try_to_open_with_damage(long machine_index);
 
-/* ---------- globals */
-
-extern bool debug_objects_machines;
-
 #endif // __DEVICE_MACHINES_H__

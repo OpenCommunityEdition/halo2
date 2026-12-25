@@ -160,12 +160,6 @@ enum
 	_glance_priority_face
 };
 
-enum
-{
-	_actor_weapon_overheated_bit = 0,
-	k_actor_weapon_flags
-};
-
 /* results of actor_perception_aiming_vector_test_blockage */
 enum
 {
@@ -173,12 +167,6 @@ enum
 	_actor_aiming_occluded,
 	_actor_aiming_blocked,
 	NUMBER_OF_ACTOR_AIMING_OBSTRUCTION_TYPES
-};
-
-enum
-{
-	_postcombat_flags_approached_bit = 0,
-	_postcombat_flags_approach_target_bit
 };
 
 enum
@@ -202,7 +190,6 @@ enum
 /* ---------- forward declarations */
 
 struct actor_starting_location_definition;
-struct orders_definition;
 union real_argb_color;
 
 /* ---------- types */

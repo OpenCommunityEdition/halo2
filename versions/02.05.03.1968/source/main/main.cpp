@@ -43,7 +43,6 @@
 #include "saved_games/player_profile.h"
 #include "saved_games/saved_game_files.h"
 #include "scenario/scenario.h"
-#include "scenario/scenario_definitions.h"
 #include "shell/shell.h"
 #include "sound/sound_manager.h"
 #include "tag_files/tag_files_xbox.h"

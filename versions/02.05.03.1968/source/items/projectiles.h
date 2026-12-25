@@ -36,8 +36,9 @@ enum e_projectile_action
 
 /* ---------- forward declarations */
 
-enum string_id;
-struct s_damage_owner;
+struct projectile_definition;
+union real_point3d;
+union real_vector3d;
 
 /* ---------- macros */
 
@@ -45,10 +46,6 @@ struct s_damage_owner;
 #define projectile_try_and_get(index) ((projectile_datum *)object_try_and_get_and_verify_type(index, _object_mask_projectile))
 
 /* ---------- types */
-
-struct projectile_definition;
-union real_point3d;
-union real_vector3d;
 
 struct _projectile_datum
 {

@@ -113,8 +113,6 @@ enum
 
 /* ---------- macros */
 
-/* a reference to a script point: the point set in the high word, the point in the low word */
-#define CS_POINT_REF_NEW(set_index, point_index) ((((set_index) & 0xFFFF) << 16) | ((point_index) & 0xFFFF))
 #define CS_POINT_REF_SET_INDEX(point_ref) (((point_ref) >> 16) & 0xFFFF)
 #define CS_POINT_REF_POINT_INDEX(point_ref) ((point_ref) & 0xFFFF)
 #define valid_point_ref(point_ref) ((point_ref) != NONE && CS_POINT_REF_SET_INDEX(point_ref) >= 0 && CS_POINT_REF_POINT_INDEX(point_ref) >= 0)

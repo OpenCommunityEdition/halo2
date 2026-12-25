@@ -4,7 +4,6 @@
 
 /* ---------- headers */
 
-#include "animations/animation_id.h"
 #include "cseries/cseries.h"
 #include "items/items.h"
 #include "items/weapon_definitions.h"
@@ -112,16 +111,12 @@ enum
 /* ---------- forward declarations */
 
 enum string_id;
-enum e_unit_messages;
-struct s_aim_assist_targeting_result;
-struct s_animation_key_event;
-struct s_scenario_weapon;
 struct real_orientation;
-
-/* ---------- types */
-
+struct s_scenario_weapon;
 union real_point3d;
 union real_vector3d;
+
+/* ---------- types */
 
 struct weapon_trigger
 {

@@ -2,8 +2,6 @@
 #define __WEATHER_PARTICLE_SYSTEMS_H__
 #pragma once
 
-/* ---------- types */
-
 /* ---------- prototypes/WEATHER_PARTICLE_SYSTEMS.CPP */
 
 void weather_particle_systems_initialize(void);

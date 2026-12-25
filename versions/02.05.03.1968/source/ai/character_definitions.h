@@ -39,31 +39,6 @@ enum
 
 enum
 {
-	_movement_hint_vault_step_bit = 0,
-	_movement_hint_vault_crouch_bit,
-	_movement_hint_mount_step_bit = 5,
-	_movement_hint_mount_crouch_bit,
-	_movement_hint_mount_stand_bit,
-	_movement_hint_hoist_step_bit = 10,
-	_movement_hint_hoist_crouch_bit,
-	_movement_hint_hoist_stand_bit
-};
-
-enum
-{
-	_character_jump_none = 0,
-	_character_jump_down,
-	_character_jump_step,
-	_character_jump_crouch,
-	_character_jump_stand,
-	_character_jump_storey,
-	_character_jump_tower,
-	_character_jump_infinite,
-	k_character_jump_count
-};
-
-enum
-{
 	_character_engage_perch_bit = 0,
 	_character_engage_fight_constant_movement_bit,
 	_character_engage_flight_fight_constant_movement_bit,
@@ -75,19 +50,6 @@ enum
 	_character_search_crouch_on_investigate_bit = 0,
 	_character_search_walk_on_pursuit_bit,
 	k_character_search_flags_count
-};
-
-enum
-{
-	_character_charge_offhand_melee_bit = 0,
-	_character_charge_berserk_when_charge_bit,
-	k_character_charge_flags_count
-};
-
-enum
-{
-	_character_boarding_airborne_bit = 0,
-	k_character_boarding_flags_count
 };
 
 enum
@@ -115,24 +77,11 @@ enum
 	NUMBER_OF_ACTOR_SPECIAL_FIRE_SITUATIONS
 };
 
-enum
-{
-	_character_vehicle_passengers_adopt_original_squad_bit = 0
-};
-
 /* ---------- macros */
 
 #define character_definition_get(index) ((struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, index))
 
 /* ---------- types */
-
-struct character_variant
-{
-	string_id variant_name;
-	short variant_index;
-	short pad0;
-	string_id dialogue_variant;
-};
 
 struct character_general_properties
 {

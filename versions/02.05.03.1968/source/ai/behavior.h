@@ -8,8 +8,6 @@
 
 /* ---------- forward declarations */
 
-class Joint_primitive_behavior;
-
 struct actor_datum;
 struct behavior_state;
 struct custom_child_list;

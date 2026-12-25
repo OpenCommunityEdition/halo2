@@ -11,7 +11,6 @@
 #include "models/render_model_definitions.h"
 #include "rasterizer/rasterizer.h"
 #include "scenario/scenario.h"
-#include "scenario/scenario_definitions.h"
 #include "sound/sound_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_lightmap_definitions.h"

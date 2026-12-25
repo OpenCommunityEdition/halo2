@@ -76,7 +76,6 @@ enum
 #define global_bsp3d_get() (::global_bsp3d)
 #define global_structure_lightmap_get() (::global_structure_lightmap)
 #define scenario_get_game_globals() (::global_game_globals)
-#define scenario_try_and_get_game_globals() (::global_game_globals)
 #endif
 
 /* ---------- types */
@@ -254,16 +253,6 @@ struct scenario_bsp_switch_trigger_volume
 	short safe_flag_index;                           /* a cutscene flag */
 };
 
-struct s_scenario_screen_effect_reference
-{
-	long unused[4];
-	tag_reference screen_effect;
-	string_id primary_input_name;
-	string_id secondary_input_name;
-	short runtime_primary_input_interpolator_index;
-	short runtime_secondary_input_interpolator_index;
-};
-
 struct scenario_decal_palette_entry
 {
 	tag_reference reference;
@@ -324,14 +313,6 @@ struct scenario_cutscene_title
 	real up_time;
 	real fade_out_time;
 	long unused[4];
-};
-
-/* bsp_index_key is made of the indices of both bsps, see object_placement_bsp_index_key_from_bsp_indices. The block is sorted by it. */
-struct s_scenario_bsp_switch_transition_volume
-{
-	long bsp_index_key;
-	short trigger_volume_index;
-	word pad;
 };
 
 enum
@@ -400,7 +381,6 @@ struct render_fog;
 struct sky;
 struct sound_environment;
 struct bsp3d;
-struct s_global_material_index;
 struct collision_bsp;
 union real_rgb_color;
 struct s_game_globals;
@@ -462,7 +442,6 @@ collision_bsp *global_collision_bsp_get(void);
 bsp3d *global_bsp3d_get(void);
 structure_lightmap *global_structure_lightmap_get(void);
 s_game_globals *scenario_get_game_globals(void);
-s_game_globals *scenario_try_and_get_game_globals(void);
 #endif
 
 /* ---------- globals */

@@ -57,20 +57,6 @@ enum
 
 enum
 {
-	_danger_none = 0,
-	_danger_broadly_facing,
-	_danger_shooting_near,
-	_danger_shooting_at,
-	_danger_extremely_close,
-	_danger_shield_damage,
-	_danger_shield_extended_damage,
-	_danger_body_damage,
-	_danger_body_extended_damage,
-	k_danger_level_count
-};
-
-enum
-{
 	MAXIMUM_RECENT_CONVERSATIONS = 16,
 	NUMBER_OF_CACHED_SPATIAL_EFFECTS = 32,
 	MAXIMUM_ENTERABLE_VEHICLES = 32,
@@ -83,12 +69,10 @@ enum
 
 /* ---------- forward declarations */
 
-struct real_matrix4x3;
 struct damage_data;
+union real_point3d;
 
 /* ---------- types */
-
-union real_point3d;
 
 struct recent_conversation
 {

@@ -17,9 +17,11 @@ enum
 	k_maximum_skinning_matrices = MAXIMUM_NODES_PER_MODEL + MAXIMUM_REGIONS_PER_MODEL * k_maximum_skinning_nodes_per_section
 };
 
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct real_matrix4x3;
+
+/* ---------- types */
 
 /* A 4x3 matrix by rows: x holds the i components of the axes and the x of the position. */
 struct s_model_skinning_matrix

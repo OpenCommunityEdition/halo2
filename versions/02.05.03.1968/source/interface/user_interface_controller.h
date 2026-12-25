@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "game/campaign.h"
-#include "game/multiplayer_game_hopper.h"
 #include "input/controllers.h"
 #include "main/levels.h"
 #include "saved_games/player_profile.h"

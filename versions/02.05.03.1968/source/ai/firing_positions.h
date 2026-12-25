@@ -12,18 +12,6 @@
 
 enum
 {
-	_firing_position_open_bit = 0,
-	_firing_position_partial_bit,
-	_firing_position_closed_bit,
-	_firing_position_mobile_bit,
-	_firing_position_wall_lean_bit,
-	_firing_position_perch_bit,
-	_firing_position_ground_bit,
-	_firing_position_dynamic_cover_bit
-};
-
-enum
-{
 	_firing_point_evaluation_mode_fight = 0,
 	_firing_point_evaluation_mode_panic,
 	_firing_point_evaluation_mode_cover,
@@ -42,13 +30,6 @@ enum
 	_firing_position_attack_vector_friend_player,
 	_firing_position_attack_vector_dangerous_enemy,
 	NUMBER_OF_FIRING_POSITION_ATTACK_VECTOR_TYPES
-};
-
-enum
-{
-	_dynamic_set_automatic = 0,
-	_dynamic_set_cover_markers,
-	k_dynamic_set_type_count
 };
 
 enum
@@ -101,26 +82,17 @@ enum
 	MAXIMUM_FIRING_POSITIONS_PER_ZONE = 512,
 	MAXIMUM_FIRING_POSITION_INFLUENCE_POINTS = 32,
 	MAXIMUM_FIRING_POSITION_ATTACK_VECTORS = 32,
-	NUMBER_OF_DISCARDED_FIRING_POSITIONS_PER_ACTOR = 4,
-	k_maximum_dynamic_firing_positions = 32,
-	k_max_flight_hint_evaluations = 30
+	NUMBER_OF_DISCARDED_FIRING_POSITIONS_PER_ACTOR = 4
 };
 
 /* ---------- macros */
 
 #define FIRING_POSITION_REF_RAW(ref) (*(long const *)&(ref))
-#define FIRING_POSITION_REF_DYNAMIC(ref) (((ref).source_index & 0x8000) != 0)
-#define FIRING_POSITION_REF_STATIC(ref) (!(((ref).source_index & 0x8000) != 0))
-#define FIRING_POSITION_REF_SET_INDEX(ref) ((ref).source_index & 0x7fff)
 #define fp_ref_equals(ref1, ref2) (FIRING_POSITION_REF_RAW(ref1) == FIRING_POSITION_REF_RAW(ref2))
-
-/* ---------- forward declarations */
-
-struct object_marker;
 
 /* ---------- types */
 
-/* source_index is a zone, or a dynamic firing set when its top bit is set */
+/* source_index is a zone */
 struct firing_position_ref
 {
 	short firing_position_index;
@@ -134,19 +106,6 @@ struct firing_position_definition
 	short cluster_index;
 	long owner_actor_index;
 	long sector_index;
-};
-
-struct flight_hint_evaluation
-{
-	short flight_hint_index;
-	short point_index;
-	short evaluation;
-};
-
-struct flight_evaluation_cache
-{
-	flight_hint_evaluation evaluations[k_max_flight_hint_evaluations];
-	short point_count;
 };
 
 struct panic_evaluation_data
@@ -275,24 +234,6 @@ struct actor_discarded_firing_position
 {
 	bool temporary;
 	firing_position_ref index;
-};
-
-struct dynamic_firing_set_datum
-{
-	short identifier;
-	short type;
-	long support_object_index;
-	short position_count;
-	short num_members;
-	real_point3d position;
-	real_vector3d up;
-	real_vector3d forward;
-	long sector_index;
-	bool state_valid;
-	long last_update_time;
-	c_static_flags<k_maximum_dynamic_firing_positions> initialized;
-	firing_position_definition firing_positions[k_maximum_dynamic_firing_positions];
-	short firing_position_types[k_maximum_dynamic_firing_positions];
 };
 
 #endif // __FIRING_POSITIONS_H__

@@ -25,22 +25,22 @@ class default_interaction_task : public interaction_task<t_interface>
 public:
 	virtual interaction_task<t_interface> *on_left_button_down(t_interface *user_interface, point2d const &point)
 	{
-		return this;
+		return NULL;
 	}
 
 	virtual interaction_task<t_interface> *on_left_button_up(t_interface *user_interface, point2d const &point)
 	{
-		return this;
+		return NULL;
 	}
 
 	virtual interaction_task<t_interface> *on_right_button_down(t_interface *user_interface, point2d const &point)
 	{
-		return this;
+		return NULL;
 	}
 
 	virtual interaction_task<t_interface> *on_right_button_up(t_interface *user_interface, point2d const &point)
 	{
-		return this;
+		return NULL;
 	}
 
 	virtual void render(t_interface *user_interface)

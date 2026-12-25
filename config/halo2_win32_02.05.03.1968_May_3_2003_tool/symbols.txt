@@ -9870,3 +9870,20 @@ _sound_encoding_oo_channel_counts = 0x00738650 sound_definitions.obj size:0x8
 _sound_compression_samples_per_byte = 0x00738658 sound_definitions.obj size:0x10
 _oo_unsigned_char_max = 0x00738668 sound_definitions.obj size:0x4
 outside 0x0075B78C hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74
+
+# connected_geometry_segment_finder.obj
+_k_2pi = 0x006E8918 connected_geometry_segment_finder.obj size:0x4
+_k_pi = 0x006E891C connected_geometry_segment_finder.obj size:0x4
+_k_half_pi = 0x006E8920 connected_geometry_segment_finder.obj size:0x4
+_k_quarter_pi = 0x006E8924 connected_geometry_segment_finder.obj size:0x4
+_k_one_over_root2 = 0x006E8928 connected_geometry_segment_finder.obj size:0x4
+_k_cosine30 = 0x006E892C connected_geometry_segment_finder.obj size:0x4
+_k_sine30 = 0x006E8930 connected_geometry_segment_finder.obj size:0x4
+_k_cosine45 = 0x00861584 connected_geometry_segment_finder.obj size:0x4
+_k_sine45 = 0x00861588 connected_geometry_segment_finder.obj size:0x4
+_k_cosine60 = 0x0086158C connected_geometry_segment_finder.obj size:0x4
+_k_sine60 = 0x00861590 connected_geometry_segment_finder.obj size:0x4
+_k_full_circle = 0x00861594 connected_geometry_segment_finder.obj size:0x4
+_k_half_circle = 0x00861598 connected_geometry_segment_finder.obj size:0x4
+_k_quarter_circle = 0x0086159C connected_geometry_segment_finder.obj size:0x4
+_k_eighth_circle = 0x008615A0 connected_geometry_segment_finder.obj size:0x4

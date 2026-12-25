@@ -45,8 +45,8 @@ public:
 
 private:
 	bool triangle_is_in_segment(long triangle_index) const;
-	bool edges_are_convex_at_point(long triangle_index, long edge0_designator, long edge1_designator) const;
-	long add_geometry_to_segment_recursive(long segment_material_index, long segment_plane_designator, long triangle_index, long segment_index, array_template<long> *segment_triangle_indices, array_template<long> *segment_edge_indices);
+	bool edges_are_convex_at_point(long plane_designator, long edge0_designator, long edge1_designator) const;
+	long add_geometry_to_segment_recursive(long segment_material_index, long triangle_index, long segment_index, long segment_plane_designator, array_template<long> *segment_triangle_indices, array_template<long> *segment_edge_indices);
 
 	connected_geometry const *geometry;
 	unsigned long find_flags;

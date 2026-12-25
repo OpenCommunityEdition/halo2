@@ -161,6 +161,16 @@ struct array_template
 		return element(new_element_index());
 	}
 
+	void insert_element(long index)
+	{
+		if (!dynamic_array_insert_element((dynamic_array *)this, index))
+		{
+			throw "out of memory";
+		}
+
+		new (get_element(index)) t_type;
+	}
+
 	void delete_element(long index)
 	{
 		element(index).~t_type();
@@ -259,9 +269,9 @@ struct array_template
 		dynamic_array_swap_elements((dynamic_array *)this, (dynamic_array *)source);
 	}
 
-	void copy_from(void const *source, long source_count)
+	__forceinline void copy_from(void const *source, long source_count)
 	{
-		resize_fill(source_count, 0);
+		resize(source_count);
 
 		match_assert(ARRAY_H, 305, source);
 

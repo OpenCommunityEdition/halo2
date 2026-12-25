@@ -37,7 +37,7 @@ inline void operator delete[](void *pointer, char const *file, long line, long a
 
 /* ---------- templates */
 
-/* Frees an array. The compiler puts the number of elements before those of a type with a destructor. */
+/* Destroys the elements of an array and frees it. The compiler puts the number of elements before those of a type with a destructor. */
 template<typename T> void track_delete_array_internal(char const *file, long line, T *array)
 {
 	long *block = (long *)array - 1;
@@ -48,6 +48,12 @@ template<typename T> void track_delete_array_internal(char const *file, long lin
 		long array_count = *block;
 
 		match_assert("..\\..\\source\\cseries\\cseries.h", 1123, size == sizeof(long) + array_count * sizeof(T));
+
+		for (long index = 0; index < array_count; index++)
+		{
+			array[index].~T();
+		}
+
 		debug_free(block, file, line);
 	}
 	else

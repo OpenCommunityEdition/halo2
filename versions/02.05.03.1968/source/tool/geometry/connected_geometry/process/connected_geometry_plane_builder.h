@@ -58,7 +58,7 @@ struct plane_fit_info
 {
 	array_template<long> point_indices;
 	array_template<real_point3d> points;
-	real_point3d sum;
+	real_vector3d sum;
 	real sum_xx;
 	real sum_yy;
 	real sum_zz;
@@ -310,6 +310,7 @@ private:
 	long current_plane_index;
 	array_template<unsigned long> current_point_bitvector;
 	array_template<unsigned long> current_point_on_triangle_bitvector;
+	array_template<unsigned long> current_triangle_bitvector;
 
 	/* points that need no further movement, and planes whose points have moved */
 	array_template<unsigned long> finished_point_bitvector;

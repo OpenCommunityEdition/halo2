@@ -179,6 +179,10 @@ public:
 	static bool validate_graph(long graph_index, long model_index);
 	bool reset_graph(long graph_index, long model_index, bool randomness_affects_game_state);
 	bool update_animation_channel_on_graph_change(c_animation_channel *anim_channel, string_id weapon_class_name, string_id weapon_type_name) const;
+#ifdef TAG_BUILD
+	bool graph_is_orphan() const;
+	bool update_animation_channels_on_graph_change();
+#endif
 	bool update_animation_channel_on_weapon_change(c_animation_channel *anim_channel, string_id weapon_class_name, string_id weapon_type_name) const;
 	bool setup_animation_channel_by_index(c_animation_channel *anim_channel, c_animation_id animation_id, unsigned long playback_flags) const;
 	bool setup_animation_channel_by_name(c_animation_channel *anim_channel, string_id animation_name, unsigned long playback_flags) const;

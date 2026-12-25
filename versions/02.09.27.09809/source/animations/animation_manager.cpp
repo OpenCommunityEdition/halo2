@@ -35,6 +35,13 @@ enum
 };
 
 #define ANALOG_SCALE_FULLY_OFF 0.0001f
+
+/* the codecs of the game write orientations with SSE */
+#ifdef _XBOX
+#define ALIGNED_REAL_ORIENTATION __declspec(align(16)) real_orientation
+#else
+#define ALIGNED_REAL_ORIENTATION real_orientation
+#endif
 #define ANALOG_SCALE_FULLY_ON (1.0f - ANALOG_SCALE_FULLY_OFF)
 
 /* ---------- prototypes */
@@ -289,11 +296,8 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
 
 		if (animation_id.valid())
 		{
-			if (animation_id == old_animation_id)
-			{
-				success = true;
-			}
-			else
+			success = animation_id == old_animation_id;
+			if (!success)
 			{
 				success = internal_setup_animation_channel(anim_channel, animation_id, impulse_name, NONE, NONE, graph_location, anim_channel->playback_flags());
 			}
@@ -307,6 +311,43 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
 
 	return success;
 }
+
+#ifdef TAG_BUILD
+/* the tag of the graph, or of one that it inherits from, was loaded again */
+bool c_animation_manager::graph_is_orphan() const
+{
+	bool result = false;
+
+	if (valid_graph())
+	{
+		result = tag_is_orphan(m_graph_tag_index);
+
+		if (!result)
+		{
+			result = get_graph()->inherited_graph_is_orphan();
+		}
+	}
+
+	return result;
+}
+
+bool c_animation_manager::update_animation_channels_on_graph_change()
+{
+	bool success = true;
+
+	for (long channel_index = 0; success && channel_index < NUMBER_OF_ANIMATION_MANAGER_CHANNELS; channel_index++)
+	{
+		c_animation_channel *channel = &m_channels[channel_index];
+
+		if (channel->valid())
+		{
+			success &= update_animation_channel_on_graph_change(channel, _string_id_current, _string_id_current);
+		}
+	}
+
+	return success;
+}
+#endif
 
 bool c_animation_manager::update_animation_channel_on_weapon_change(c_animation_channel *anim_channel, string_id weapon_class_name, string_id weapon_type_name) const
 {
@@ -743,9 +784,6 @@ bool c_animation_manager::setup_animation_channel_by_death_or_damage(c_animation
 	bool search_directions = true;
 	bool search_regions = true;
 	long direction_search_counter = 0;
-	string_id actual_mode;
-	string_id actual_weapon_class;
-	string_id actual_weapon_type;
 
 	while (search_directions && direction_search_counter < NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS)
 	{
@@ -757,6 +795,10 @@ bool c_animation_manager::setup_animation_channel_by_death_or_damage(c_animation
 
 		while (search_regions && region_search_counter < NUMBER_OF_DAMAGE_PARTS)
 		{
+			string_id actual_mode;
+			string_id actual_weapon_class;
+			string_id actual_weapon_type;
+
 			region_search_counter++;
 			animation_id = graph->find_damage_animation(
 				m_goal_settings.mode,
@@ -1053,7 +1095,7 @@ void c_animation_manager::animation_get_root_orientation(c_animation_id animatio
 
 void c_animation_manager::animation_get_root_matrix(c_animation_id animation_id, real animation_time, render_model_definition const *model, real_matrix4x3 *matrix) const
 {
-	__declspec(align(16)) real_orientation orientation = *global_identity_orientation;
+	ALIGNED_REAL_ORIENTATION orientation = *global_identity_orientation;
 
 	animation_get_root_orientation(animation_id, animation_time, model, &orientation);
 	matrix4x3_from_point_and_quaternion(matrix, &orientation.translation, &orientation.rotation);
@@ -1067,8 +1109,8 @@ void c_animation_manager::animation_get_root_velocity(c_animation_id animation_i
 
 	animation_time = MAX(animation_time, seconds_per_frame);
 
-	__declspec(align(16)) real_orientation orientation0 = *global_identity_orientation;
-	__declspec(align(16)) real_orientation orientation1 = *global_identity_orientation;
+	ALIGNED_REAL_ORIENTATION orientation0 = *global_identity_orientation;
+	ALIGNED_REAL_ORIENTATION orientation1 = *global_identity_orientation;
 
 	animation_get_root_orientation(animation_id, animation_time - seconds_per_frame, model, &orientation0);
 	animation_get_root_orientation(animation_id, animation_time, model, &orientation1);
@@ -2189,8 +2231,8 @@ void c_animation_manager::setup_transition_delta()
 	SET_BIT(m_internal_flags, _animation_manager_sliding_transition_bit, false);
 	if (m_channels[_animation_manager_transition_channel].valid() && m_channels[_animation_manager_state_channel].valid() && m_channels[_animation_manager_transition_channel].animation_allows_transition_adjustments())
 	{
-		__declspec(align(16)) real_orientation transition_ending_root_orientation = *global_identity_orientation;
-		__declspec(align(16)) real_orientation state_begining_root_orientation = *global_identity_orientation;
+		ALIGNED_REAL_ORIENTATION transition_ending_root_orientation = *global_identity_orientation;
+		ALIGNED_REAL_ORIENTATION state_begining_root_orientation = *global_identity_orientation;
 
 		animation_get_root_orientation(m_channels[_animation_manager_transition_channel].get_animation_id(), m_channels[_animation_manager_transition_channel].get_animation_duration(), NULL, &transition_ending_root_orientation);
 		animation_get_root_orientation(m_channels[_animation_manager_state_channel].get_animation_id(), 0.0f, NULL, &state_begining_root_orientation);

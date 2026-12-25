@@ -1069,12 +1069,21 @@ void c_texture_atlas::pack(long unused)
 				{
 					packable_box *box = *box_iterator;
 					c_texture_chart_subchart *placed_subchart = &m_charts[box->chart_index].m_subcharts[box->subchart_index];
-					rectangle2d rectangle = box->placed_rectangle();
+					rectangle2d rectangle;
 
-					placed_subchart->m_packed_bounds.x0 = (short)(subbox->x0 + rectangle.x0);
-					placed_subchart->m_packed_bounds.x1 = (short)(subbox->x0 + rectangle.x1);
-					placed_subchart->m_packed_bounds.y0 = (short)(subbox->y0 + rectangle.y0);
-					placed_subchart->m_packed_bounds.y1 = (short)(subbox->y0 + rectangle.y1);
+					rectangle.x0 = box->bounds.x0 + box->offset.x;
+					rectangle.x1 = box->bounds.x1 + box->offset.x;
+					rectangle.y0 = box->bounds.y0 + box->offset.y;
+					rectangle.y1 = box->bounds.y1 + box->offset.y;
+					rectangle.x0 += subbox->x0;
+					rectangle.x1 += subbox->x0;
+					rectangle.y0 += subbox->y0;
+					rectangle.y1 += subbox->y0;
+
+					placed_subchart->m_packed_bounds.x0 = rectangle.x0;
+					placed_subchart->m_packed_bounds.x1 = rectangle.x1;
+					placed_subchart->m_packed_bounds.y0 = rectangle.y0;
+					placed_subchart->m_packed_bounds.y1 = rectangle.y1;
 					placed_subchart->m_rotated = box->rotated;
 					placed_subchart->m_parent = subchart;
 					box_list.remove(box);
@@ -1083,41 +1092,43 @@ void c_texture_atlas::pack(long unused)
 		}
 	}
 
-	point2d size;
-
-	size.x = 8;
-	size.y = 8;
-
-	while (true)
 	{
-		std::list<packable_box *> remaining_boxes;
-		std::list<packable_box *> placed_boxes;
+		point2d size;
 
-		for (std::list<packable_box *>::iterator iterator = box_list.begin(); iterator != box_list.end(); ++iterator)
-		{
-			remaining_boxes.push_back(*iterator);
-		}
+		size.x = 8;
+		size.y = 8;
 
-		pack_boxes(&size, &remaining_boxes, &placed_boxes);
+		while (true)
+		{
+			std::list<packable_box *> remaining_boxes;
+			std::list<packable_box *> placed_boxes;
 
-		if (remaining_boxes.size() == 0)
-		{
-			m_width = size.x;
-			m_height = size.y;
-			break;
-		}
+			for (std::list<packable_box *>::iterator iterator = box_list.begin(); iterator != box_list.end(); ++iterator)
+			{
+				remaining_boxes.push_back(*iterator);
+			}
 
-		if (size.x > size.y)
-		{
-			size.y *= 2;
-		}
-		else if (size.x < size.y)
-		{
-			size.x *= 2;
-		}
-		else
-		{
-			size.y *= 2;
+			pack_boxes(&size, &remaining_boxes, &placed_boxes);
+
+			if (remaining_boxes.size() == 0)
+			{
+				m_width = size.x;
+				m_height = size.y;
+				break;
+			}
+
+			if (size.x > size.y)
+			{
+				size.y *= 2;
+			}
+			else if (size.x < size.y)
+			{
+				size.x *= 2;
+			}
+			else
+			{
+				size.y *= 2;
+			}
 		}
 	}
 
@@ -1129,7 +1140,13 @@ void c_texture_atlas::pack(long unused)
 	for (std::list<packable_box *>::iterator iterator = box_list.begin(); iterator != box_list.end(); ++iterator)
 	{
 		packable_box const *box = *iterator;
-		rectangle2d rectangle = box->placed_rectangle();
+		rectangle2d rectangle;
+		rectangle2d const *bounds = &box->bounds;
+
+		rectangle.x0 = bounds->x0 + box->offset.x;
+		rectangle.x1 = bounds->x1 + box->offset.x;
+		rectangle.y0 = bounds->y0 + box->offset.y;
+		rectangle.y1 = bounds->y1 + box->offset.y;
 
 		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x0 = rectangle.x0;
 		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x1 = rectangle.x1;

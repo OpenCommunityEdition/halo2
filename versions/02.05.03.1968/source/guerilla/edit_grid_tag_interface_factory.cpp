@@ -11,7 +11,7 @@
 
 CString tag_path_to_edit_grid_path(char const *path)
 {
-	tag_group const *group = NULL;
+	tag_group const *group;
 	CString result;
 	CString name;
 

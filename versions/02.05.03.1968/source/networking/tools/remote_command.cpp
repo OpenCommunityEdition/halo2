@@ -156,10 +156,6 @@ struct remote_command_globals_s
 
 /* ---------- prototypes */
 
-void *tag_block_get_element(tag_block const *block, long index);
-long tag_block_add_element(tag_block *block);
-void tag_block_delete_element(tag_block *block, long index);
-
 static void remote_command_disconnect(void);
 static bool remote_command_send_encoded(long encoded_command_size, void const *encoded_command_buffer, long payload_size, void const *payload);
 static bool remote_command_process_received_chunk(char *buffer, long buffer_length);

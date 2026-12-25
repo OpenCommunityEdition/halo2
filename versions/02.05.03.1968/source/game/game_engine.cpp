@@ -1588,7 +1588,7 @@ void game_engine_player_killed(long killing_player_index, long killing_object_in
 
 		if (message == game_engine_message_quit)
 		{
-			game_show_score_extended(NONE, message, dead_player_index);
+			game_show_score_extended(NONE, game_engine_message_quit, dead_player_index);
 		}
 		else if (message == game_engine_message_killed_by_friendly_fire)
 		{

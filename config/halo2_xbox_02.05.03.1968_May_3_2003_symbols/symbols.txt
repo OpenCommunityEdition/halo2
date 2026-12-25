@@ -2283,3 +2283,6 @@ _D3DDevice_SetVertexShaderConstant = 0x00202C20 rasterizer_xbox_widgets.obj
 ?string_list_find@@YAFPBDFQAPBD@Z = 0x0025E060 hs_compile.obj
 _whitespace_characters = 0x0073E3A8 hs_compile.obj size:0x2
 _eol_characters = 0x0073E3AC hs_compile.obj size:0x2
+?verify_item_location@@YAXJ@Z = 0x001A9780 items.obj
+?item_adjust_for_angular_velocity_change@@YAXJ@Z = 0x001AA330 items.obj
+?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PATreal_point3d@@@Z = 0x001AA480 items.obj

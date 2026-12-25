@@ -34,7 +34,7 @@ enum e_game_looping_sound_state
 struct sound_location
 {
 	real_point3d position;
-	unsigned long quantized_forward;
+	real_vector3d forward;
 	real_vector3d translational_velocity;
 	location game_location;
 };

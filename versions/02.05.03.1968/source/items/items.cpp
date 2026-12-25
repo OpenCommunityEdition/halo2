@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cache/cache_files.h"
 #include "cseries/profile.h"
 #include "effects/effects.h"
 #include "effects/material_effects.h"
@@ -36,8 +37,9 @@ enum
 		_collision_test_environment_flags |
 		FLAG(_collision_test_ignore_invisible_surfaces_bit) |
 		FLAG(_collision_test_objects_bit) |
-		(_collision_test_objects_all_types_flags & ~(FLAG(_collision_test_objects_weapons_bit) | FLAG(_collision_test_objects_equipment_bit))) |
-		FLAG(_collision_test_try_to_keep_location_valid_bit)
+		(_collision_test_objects_all_types_flags & ~(FLAG(_collision_test_objects_weapons_bit) | FLAG(_collision_test_objects_equipment_bit))),
+
+	_object_item_rest_type_mask = _object_mask_scenery | _object_mask_device
 };
 
 /* ---------- prototypes */

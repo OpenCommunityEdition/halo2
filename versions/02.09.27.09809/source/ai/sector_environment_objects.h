@@ -38,6 +38,7 @@ void environment_objects_initialize_pathfinding(scenario *scenario, short bsp_in
 void generate_sectors_from_environment_objects(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
 void generate_intersection_links(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
 void mark_interior_sectors(void);
+bool sector_inside_environment_object(short object_index, long sector_index);
 void environment_objects_fix_sector_indices(pathfinding_data *pf_data, long *sector_indices);
 void environment_objects_generate_bsp_references(pathfinding_data *pf_data);
 bool environment_objects_pathfinding_possible(scenario *scenario, short bsp_index);

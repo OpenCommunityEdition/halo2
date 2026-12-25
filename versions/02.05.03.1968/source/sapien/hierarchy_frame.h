@@ -54,7 +54,7 @@ public:
 };
 
 /* The window with the tree and the lists of everything in the scenario. */
-class CHierarchyMainFrame : public CMDIChildWindowImpl<CHierarchyMainFrame>, public CMessageFilter, public CUpdateUI<CHierarchyMainFrame>, public CIDEWindowConfig
+class CHierarchyMainFrame : public CMDIChildWindowImpl<CHierarchyMainFrame>, public CUpdateUI<CHierarchyMainFrame>, public CIDEWindowConfig, public CMessageFilter
 {
 public:
 	DECLARE_FRAME_WND_CLASS("halo_ide_hierarchy_frame", IDR_HIERARCHYFRAME)
@@ -124,7 +124,9 @@ public:
 
 	LRESULT OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		_Module.GetMessageLoop()->RemoveMessageFilter(this);
+		CMessageLoop *message_loop = _Module.GetMessageLoop();
+
+		message_loop->RemoveMessageFilter(this);
 		bHandled = FALSE;
 		global_editor_facade->remove_view(&m_view);
 		save_window_pref(*this);

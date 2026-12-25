@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -152,6 +153,7 @@ protected:
 
 	static void copy_field_a_to_b(tag_field const *field, long size, void const *a, void *b);
 
+public:
 	field_dialog *dialog;
 	tag_field const *field;
 	void *address;
@@ -190,10 +192,7 @@ public:
 
 	void set_element(long new_index);
 
-	long get_element()
-	{
-		return element_index;
-	}
+	long get_element();
 
 	bool new_element();
 	bool insert_element();
@@ -201,10 +200,7 @@ public:
 	void delete_element();
 	void delete_all_elements();
 
-	tag_block *get_block()
-	{
-		return (tag_block *)address;
-	}
+	tag_block *get_block();
 
 	long get_element_count()
 	{
@@ -256,14 +252,16 @@ public:
 	tag_group const *get_group() const;
 	bool is_read_only() const;
 
-	unsigned long get_group_tag() const
-	{
-		return group_tag;
-	}
+	unsigned long get_group_tag() const;
 
 	long get_tag_index() const
 	{
 		return tag_index;
+	}
+
+	void set_tag_index(long new_tag_index)
+	{
+		tag_index = new_tag_index;
 	}
 
 	tag_doc_interface *get_document() const
@@ -276,10 +274,7 @@ public:
 		document = new_document;
 	}
 
-	field_information *get_first_field()
-	{
-		return first_field;
-	}
+	field_information *get_first_field();
 
 	field_information *get_first_field_filtered(bool (*filter)(field_information *));
 	field_information *get_first_printable_field();

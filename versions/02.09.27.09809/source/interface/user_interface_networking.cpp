@@ -1295,7 +1295,7 @@ bool user_interface_squad_is_joining_allowed()
 			break;
 
 		default:
-			match_unreachable(THIS_FILE, 1548);
+			match_unreachable(THIS_FILE, 1546);
 			break;
 		}
 	}
@@ -1317,13 +1317,11 @@ e_session_game_mode user_interface_get_session_game_mode()
 		case _life_cycle_state_joining:
 			game_mode = _session_game_mode_joining;
 			break;
-		case _life_cycle_state_pre_game:
-			game_mode = _session_game_mode_pregame;
-			break;
 		case _life_cycle_state_matchmaking:
 		case _life_cycle_state_start_match:
 			game_mode = _session_game_mode_matchmaking;
 			break;
+		case _life_cycle_state_pre_game:
 		case _life_cycle_state_start_game:
 			game_mode = _session_game_mode_pregame;
 			break;
@@ -1337,7 +1335,6 @@ e_session_game_mode user_interface_get_session_game_mode()
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1594);
-			break;
 		}
 	}
 
@@ -2101,8 +2098,8 @@ s_player_configuration const *user_interface_group_get_player_data(long player_i
 	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index);
 	s_player_configuration const *player_data = NULL;
 
-	match_assert(THIS_FILE, 2493, absolute_index>=0 && absolute_index<k_network_maximum_players_per_session);
-	match_assert(THIS_FILE, 2494, user_interface_group_is_player_valid(player_index));
+	match_assert(THIS_FILE, 2515, absolute_index>=0 && absolute_index<k_network_maximum_players_per_session);
+	match_assert(THIS_FILE, 2516, user_interface_group_is_player_valid(player_index));
 
 	dword player_valid_flags;
 	s_network_session_player const *players;
@@ -2330,8 +2327,8 @@ long get_initial_countdown_timer()
 
 void user_interface_network_update_live_service_qos(s_transport_qos_result const *qos_result, e_online_nat_type nat_type)
 {
-	match_assert(THIS_FILE, 2729, qos_result);
-	match_assert(THIS_FILE, 2730, nat_type>=0 && nat_type<k_online_nat_type_count);
+	match_assert(THIS_FILE, 2723, qos_result);
+	match_assert(THIS_FILE, 2724, nat_type>=0 && nat_type<k_online_nat_type_count);
 
 	error(_error_silent,
 		"qos to live service: probes %d/%d ping min/med %d/%d bw dn/up %.1f/%.1f NAT type %d",

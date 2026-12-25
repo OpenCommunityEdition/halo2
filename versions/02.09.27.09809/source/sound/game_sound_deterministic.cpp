@@ -85,6 +85,11 @@ void game_sound_deterministic_dispose_from_old_map(void)
 {
 }
 
+static unsigned long *get_game_sound_deterministic_random_seed_address(void)
+{
+	return get_local_random_seed_address();
+}
+
 #ifdef TAG_BUILD
 /* The flags of a cache file are handed out when it is built, those of a tag here. */
 static bool game_sound_deterministic_allocate_flags(long sound_definition_index)
@@ -136,6 +141,11 @@ static void game_sound_deterministic_allocate_all_flags(void)
 			reported = true;
 		}
 	}
+}
+
+void game_sound_deterministic_handle_tag_reload(void)
+{
+	game_sound_deterministic_allocate_all_flags();
 }
 #endif
 
@@ -264,7 +274,7 @@ void game_sound_deterministic_pick_permutation(long sound_definition_index, s_ga
 					SET_BIT(last_permutation_played_index, last_played_bit, g_game_sound_deterministic_globals->deterministic_permutation_flags.test(last_played_flag_index));
 				}
 
-				unsigned long *random_seed = get_local_random_seed_address();
+				unsigned long *random_seed = get_game_sound_deterministic_random_seed_address();
 
 				out_deterministic_permutation->permutation_index = sound_definition_next_permutation_deterministic(sound, 0, (short)last_permutation_played_index,
 					&permutation_flags, random_seed, exhausted_permutations, ice_cream_flavor_available(_ice_cream_flavor_iwhbyd));

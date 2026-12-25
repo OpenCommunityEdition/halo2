@@ -6,6 +6,7 @@
 #include "cseries/cseries_errors.h"
 #include "errors/error_report.h"
 #include "source_control/source_control.h"
+#include "source_control/source_control_source_depot.h"
 #include "tag_files/files.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/tool.h"
@@ -27,9 +28,6 @@ struct s_find_model_nodes_data
 };
 
 /* ---------- prototypes */
-
-/* in source_control_source_depot.cpp, no header has it yet */
-bool source_control_logged_on(void);
 
 static bool find_model_nodes_import_jms(s_file_reference *file, void *user_data);
 
@@ -58,7 +56,7 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 
 		if (get_latest_files)
 		{
-			match_assert(THIS_FILE, 205, source_control_logged_on());
+			match_vassert(THIS_FILE, 205, source_control_connected(), "source_control_logged_on()");
 		}
 
 		while (true)
@@ -71,7 +69,7 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 				file_reference_get_name(render_directory, FLAG(_name_directory_bit), directory_name);
 				/* without the "data\" in front */
 				csnzprintf(name, sizeof(name), "c:\\halo2\\data\\%s\\*.*", &directory_name[5]);
-				source_control_get_latest_file(name);
+				source_depot_sync_file(name);
 			}
 
 			if (file_exists(render_directory))

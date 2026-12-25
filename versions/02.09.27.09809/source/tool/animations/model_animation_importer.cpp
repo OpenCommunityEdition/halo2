@@ -8,6 +8,7 @@
 #include "animations/codecs/animation_codecs.h"
 #include "cseries/cseries_errors.h"
 #include "source_control/source_control.h"
+#include "source_control/source_control_source_depot.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_field_values.h"
 #include "tag_files/tag_file_index.h"
@@ -42,12 +43,8 @@ enum
 
 /* ---------- prototypes */
 
-/* in source_control_source_depot.cpp and animation_compression_stats.cpp, no header has them yet */
-bool source_control_force_latest_file(char const *path);
-void source_control_initialize(void);
-bool source_control_connect(bool connect);
-void source_control_dispose(void);
-bool print_animation_compression_stats(bool verbose, long animation_graph_index);
+/* no header has them yet */
+void animation_compression_write_statistics(bool verbose, long animation_graph_index);
 
 static bool import_jma(s_file_reference *file, void *user_data);
 static bool import_jmm(s_file_reference *file, void *user_data);
@@ -105,7 +102,7 @@ void model_animation_reset_compression(char **arguments)
 		c_model_animation_graph::get_writable(animation_graph_index)->choose_desired_compression_settings();
 		tag_save(animation_graph_index);
 		new_size = tag_size(animation_graph_index);
-		printf("graph compression reset: old= %i, new= %i (%02f%%)", old_size, new_size, new_size * 100.0 / old_size);
+		printf("graph compression reset: old= %i, new= %i (%02f%%)", old_size, new_size, new_size * 100.0f / old_size);
 	}
 	else
 	{
@@ -129,7 +126,12 @@ void c_model_animation_importer::append_report(char const *prefix, char const *f
 		{
 			c_model_animation_graph *graph = m_new_graph.get_graph();
 			long used_size = strlen(m_report) + 1;
-			long length = MIN(strlen(line), (unsigned long)(sizeof(m_report) - used_size));
+			long length = strlen(line);
+
+			if (length > sizeof(m_report) - used_size)
+			{
+				length = sizeof(m_report) - used_size;
+			}
 
 			if (length > 0)
 			{
@@ -149,16 +151,16 @@ void c_model_animation_importer::append_report(char const *prefix, char const *f
 
 void c_model_animation_importer::print(long message_type, char const *format, ...)
 {
-	va_list arguments;
-
-	va_start(arguments, format);
 	if (format)
 	{
+		va_list arguments;
+
+		va_start(arguments, format);
 		append_report(message_prefixes[message_type], format, &arguments);
 		m_message_counts[message_type]++;
+		va_start(arguments, format);
 		error_va(_error_category_generic, _error_log, format, arguments);
 	}
-	va_end(arguments);
 }
 
 void c_model_animation_importer::print_results()
@@ -241,42 +243,49 @@ bool c_model_animation_importer::can_import_file(s_file_reference const *file)
 	return result;
 }
 
-bool c_model_animation_importer::load_intermediate_animation(s_file_reference *file, intermediate_animation **pp_intermediate, long flags)
+bool c_model_animation_importer::load_intermediate_animation(s_file_reference *reference, intermediate_animation **pp_intermediate, long flags)
 {
-	bool result = false;
+	bool result;
 	intermediate_animation *intermediate;
 
-	match_assert(THIS_FILE, 725, file);
+	match_assert(THIS_FILE, 725, reference);
 	match_assert(THIS_FILE, 726, pp_intermediate);
 
-	intermediate = intermediate_animation_new_from_jma(file);
+	result = false;
+	intermediate = intermediate_animation_new_from_jma(reference);
 	*pp_intermediate = intermediate;
 	if (intermediate)
 	{
-		if (global_version_number < INTERMEDIATE_ANIMATION_VERSION)
+		if (global_version_number >= INTERMEDIATE_ANIMATION_VERSION)
 		{
-			print(_import_message_error, "\nYOUR ANIMATION FILES ARE OUTDATED!\nPLEASE RUN \"animations-export\" TO UPDATE YOUR FILES!!!\n)");
-		}
-		else if (intermediate->actors.count != 1)
-		{
-			print(_import_message_error, "animations must have exactly one actor");
-		}
-		else
-		{
-			intermediate_animation_actor *actor = intermediate->actors.elements;
+			if (intermediate->actors.count == 1)
+			{
+				intermediate_animation_actor *actor = intermediate->actors.elements;
 
-			if (intermediate->frame_count <= 0 || intermediate->frame_count >= k_maximum_frames_per_imported_animation)
-			{
-				print(_import_message_error, "too many frames for animation");
-			}
-			else if (actor->node_count <= 0 || actor->node_count >= k_maximum_nodes_per_imported_animation)
-			{
-				print(_import_message_error, "too many nodes for animation");
+				if (intermediate->frame_count > 0 && intermediate->frame_count < k_maximum_frames_per_imported_animation)
+				{
+					if (actor->node_count > 0 && actor->node_count < k_maximum_nodes_per_imported_animation)
+					{
+						result = true;
+					}
+					else
+					{
+						print(_import_message_error, "too many nodes for animation");
+					}
+				}
+				else
+				{
+					print(_import_message_error, "too many frames for animation");
+				}
 			}
 			else
 			{
-				result = true;
+				print(_import_message_error, "animations must have exactly one actor");
 			}
+		}
+		else
+		{
+			print(_import_message_error, "\nYOUR ANIMATION FILES ARE OUTDATED!\nPLEASE RUN \"animations-export\" TO UPDATE YOUR FILES!!!\n)");
 		}
 	}
 
@@ -354,7 +363,9 @@ bool c_model_animation_importer::add_animation_entry(tag_block *block, string_id
 
 	if (find_named_block_entry_index(block, name) == NONE)
 	{
-		result = set_animation_entry_in_block(block, tag_block_add_element(block), name, NONE, animation_index);
+		long index = tag_block_add_element(block);
+
+		result = set_animation_entry_in_block(block, index, name, NONE, animation_index);
 	}
 
 	return result;
@@ -419,8 +430,6 @@ bool c_model_animation_importer::add_suspension(tag_block *block, string_id name
 
 bool c_model_animation_importer::add_object_overlay(tag_block *block, string_id name, short animation_index)
 {
-	bool result = false;
-
 	if (find_named_block_entry_index(block, name) == NONE)
 	{
 		s_object_overlay *object_overlay = (s_object_overlay *)tag_block_get_element(block, tag_block_add_element(block));
@@ -430,14 +439,16 @@ bool c_model_animation_importer::add_object_overlay(tag_block *block, string_id 
 		object_overlay->animation.set_index(animation_index);
 		object_overlay->object_function_reference = _string_id_empty_string;
 		object_overlay->mode = _object_overlay_mode_frame;
-		result = true;
+
+		return true;
 	}
 
-	return result;
+	return false;
 }
 
 bool c_model_animation_importer::finish_animations()
 {
+	bool result = false;
 	c_model_animation_graph *graph = m_new_graph.get_graph();
 
 	if (graph)
@@ -446,11 +457,10 @@ bool c_model_animation_importer::finish_animations()
 		graph->build_variation_links();
 		graph->resources.flags |= FLAG(k_imported_with_codec_compressors_bit);
 		graph->resources.compression_codec_version = k_model_animation_codec_version;
-
-		return true;
+		result = true;
 	}
 
-	return false;
+	return result;
 }
 
 static void restore_old_suspensions(tag_block const *old_block, tag_block *new_block)
@@ -547,15 +557,15 @@ void c_model_animation_importer::restore_old_graph_data()
 static void get_node_root_relative_orientation(long frame_index, long node_index, real_orientation *orientation, c_model_animation_graph const *graph, intermediate_animation_actor const *actor)
 {
 	intermediate_animation_frame const *frame = &actor->frames.elements[frame_index];
-	long actor_node_index = *graph_node_to_actor_node.get_element(node_index);
+	real_orientation const *local_orientation = &actor->frames.elements[frame_index].nodes.elements[*graph_node_to_actor_node.get_element(node_index)].orientation;
 	animation_graph_node const *node = graph->get_node(node_index);
 
-	*orientation = frame->nodes.elements[actor_node_index].orientation;
+	*orientation = *local_orientation;
 	while (node->parent_node_index != NONE)
 	{
 		long parent_node_index = node->parent_node_index;
+		long actor_node_index = *graph_node_to_actor_node.get_element(parent_node_index);
 
-		actor_node_index = *graph_node_to_actor_node.get_element(parent_node_index);
 		orientations_multiply(&frame->nodes.elements[actor_node_index].orientation, orientation, orientation);
 		quaternion_normalize(&orientation->rotation);
 		node = graph->get_node(parent_node_index);
@@ -564,13 +574,14 @@ static void get_node_root_relative_orientation(long frame_index, long node_index
 
 static bool add_transition(c_animation_graph_tokens *token_string, c_weapon_type *weapon_type, unsigned long source_index, unsigned long destination_index, short animation_index)
 {
-	bool result = false;
+	bool result;
 	long source_token_count;
 	long destination_token_count;
 
 	match_assert(THIS_FILE, 1444, weapon_type);
 	match_assert(THIS_FILE, 1445, token_string);
 
+	result = false;
 	source_token_count = destination_index - source_index - 1;
 	destination_token_count = token_string->get_token_count() - destination_index;
 	source_token_count = MIN(source_token_count, 3);
@@ -639,27 +650,30 @@ bool c_model_animation_importer::add_to_weapon_type(c_model_animation_graph *gra
 	}
 	else if (token_type == _animation_token_damage)
 	{
-		if (token_string->get_token_count() < token_index + 2)
-		{
-			print(_import_message_error, "Not enough tokens found in death/damage animation '%s'", string_id_get_string_const(token_string->get_name()));
-		}
-		else
+		if (token_string->get_token_count() >= token_index + 2)
 		{
 			long direction = token_string->get_damage_direction(token_index + 1);
 			long region = token_string->get_damage_region(token_index + 2);
 
-			if (direction == NONE)
+			if (direction != NONE)
 			{
-				print(_import_message_error, "'%s' is not a valid damage direction in animation '%s'.", token_string->get_token_string(token_index + 1), string_id_get_string_const(token_string->get_name()));
-			}
-			else if (region == NONE)
-			{
-				print(_import_message_error, "'%s' is not a valid damage region in animation '%s'.", token_string->get_token_string(token_index + 2), string_id_get_string_const(token_string->get_name()));
+				if (region != NONE)
+				{
+					result = add_damage_animation(token, weapon_type, direction, region, NONE, animation_index);
+				}
+				else
+				{
+					print(_import_message_error, "'%s' is not a valid damage region in animation '%s'.", token_string->get_token_string(token_index + 2), string_id_get_string_const(token_string->get_name()));
+				}
 			}
 			else
 			{
-				result = add_damage_animation(token, weapon_type, direction, region, NONE, animation_index);
+				print(_import_message_error, "'%s' is not a valid damage direction in animation '%s'.", token_string->get_token_string(token_index + 1), string_id_get_string_const(token_string->get_name()));
 			}
+		}
+		else
+		{
+			print(_import_message_error, "Not enough tokens found in death/damage animation '%s'", string_id_get_string_const(token_string->get_name()));
 		}
 	}
 	else
@@ -730,26 +744,27 @@ bool c_model_animation_importer::add_to_modes(c_model_animation_graph *animation
 
 bool c_model_animation_importer::add_animation_to_graph(c_model_animation_graph *graph, char const *animation_name, short animation_index, long animation_type)
 {
-	bool result = false;
 	c_animation_graph_tokens tokens(animation_name);
+	bool result;
 
 	tokens.add_default_tokens();
+	result = false;
 	if (tokens.get_token_count() >= 2)
 	{
-		switch (tokens.get_token_type(0))
+		long token_type = tokens.get_token_type(0);
+
+		if (token_type == _animation_token_object)
 		{
-			case _animation_token_object:
-				result = add_object_overlay(&graph->contents.object_overlays, tokens.get_token(1), animation_index);
-				break;
-
-			case _animation_token_vehicle_part:
-				tokens.get_token(1);
-				result = add_suspension(&graph->contents.suspensions, tokens.get_name(), animation_index);
-				break;
-
-			default:
-				result = add_to_modes(graph, animation_name, &tokens, animation_index, animation_type);
-				break;
+			result = add_object_overlay(&graph->contents.object_overlays, tokens.get_token(1), animation_index);
+		}
+		else if (token_type == _animation_token_vehicle_part)
+		{
+			tokens.get_token(1);
+			result = add_suspension(&graph->contents.suspensions, tokens.get_name(), animation_index);
+		}
+		else
+		{
+			result = add_to_modes(graph, animation_name, &tokens, animation_index, animation_type);
 		}
 
 		tokens.get_token(1);
@@ -826,21 +841,17 @@ bool c_model_animation_importer::process_rename_file()
 						*end = '\0';
 					}
 
-					if (new_name && strlen(new_name) && old_name && strlen(old_name))
+					if (new_name && strlen(new_name) > 0 && old_name && strlen(old_name) > 0)
 					{
 						c_animation_graph_tokens new_tokens(new_name);
 						c_animation_graph_tokens old_tokens(old_name);
-						long animation_index = find_named_block_entry_index(&graph->resources.animations, old_tokens.get_name());
+						short animation_index = (short)find_named_block_entry_index(&graph->resources.animations, old_tokens.get_name());
 
-						if (animation_index == NONE)
-						{
-							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", string_id_get_string_const(old_tokens.get_name()));
-						}
-						else
+						if (animation_index != NONE)
 						{
 							c_model_animation const *animation = (c_model_animation const *)tag_block_get_element(&graph->resources.animations, animation_index);
 
-							if (add_animation_to_graph(graph, string_id_get_string_const(new_tokens.get_name()), (short)animation_index, animation->animation_type))
+							if (add_animation_to_graph(graph, string_id_get_string_const(new_tokens.get_name()), animation_index, animation->animation_type))
 							{
 								print(_import_message_comment, "### renamed \"%s\" ==> \"%s\"", string_id_get_string_const(old_tokens.get_name()), string_id_get_string_const(new_tokens.get_name()));
 							}
@@ -848,6 +859,10 @@ bool c_model_animation_importer::process_rename_file()
 							{
 								print(_import_message_warning, "failed to add %s into the animation graph as a rename of %s.", string_id_get_string_const(new_tokens.get_name()), string_id_get_string_const(old_tokens.get_name()));
 							}
+						}
+						else
+						{
+							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", string_id_get_string_const(old_tokens.get_name()));
 						}
 					}
 					else if (strlen(new_name) || strlen(old_name))
@@ -930,7 +945,7 @@ bool c_model_animation_importer::populate_graph()
 	return result;
 }
 
-static void import_graph_node(c_model_animation_graph *graph, long node_index, intermediate_node const *source_node, long first_node_index, long model_bit)
+static __forceinline void import_graph_node(c_model_animation_graph *graph, long node_index, intermediate_node const *source_node, long first_node_index, long model_bit)
 {
 	animation_graph_node *node = TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node);
 	s_additional_node_data *additional_node_data = TAG_BLOCK_GET_ELEMENT(&graph->additional_node_data, node_index, s_additional_node_data);
@@ -1016,64 +1031,64 @@ bool c_model_animation_importer::open_graphs(char const *character_path, char co
 		m_nodes.model.enabled = false;
 	}
 
-	m_nodes.model.nodes.clear();
-	m_nodes.hands.nodes.clear();
+	m_nodes.model.nodes.resize_fill(0, 0);
+	m_nodes.hands.nodes.resize_fill(0, 0);
 
-	if (!find_model_nodes(&model_directory, &m_nodes.model.nodes, &m_nodes.model.checksum))
+	if (find_model_nodes(&model_directory, &m_nodes.model.nodes, &m_nodes.model.checksum))
 	{
-		print(_import_message_error, "no corresponding JMS file found for animation graph '%s', cannot import animations", m_tag_name);
-
-		return result;
-	}
-
-	if (m_nodes.hands.enabled && !find_model_nodes(&hands_directory, &m_nodes.hands.nodes, &m_nodes.hands.checksum))
-	{
-		print(_import_message_error, "no corresponding JMS file found for first-person hands animation graph '%s', cannot import animations", "objects\\characters\\masterchief\\fp");
-
-		return result;
-	}
-
-	graph = m_new_graph.get_graph();
-	if (!prepare_graph(graph))
-	{
-		print(_import_message_error, "Unable to prepare '%s' tag for import", m_tag_name);
-
-		return result;
-	}
-
-	node_count = m_nodes.hands.nodes.count + m_nodes.model.nodes.count;
-	if (tag_block_resize(&graph->resources.node_list, node_count) && tag_block_resize(&graph->additional_node_data, node_count))
-	{
-		long model_bit = k_animation_node_primary_model_bit;
-		long first_model_node_index = m_nodes.hands.nodes.count;
-		long i;
-
-		for (i = 0; i < node_count; i++)
+		if (!m_nodes.hands.enabled || find_model_nodes(&hands_directory, &m_nodes.hands.nodes, &m_nodes.hands.checksum))
 		{
-			TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, i, animation_graph_node)->model_flags = 0;
-		}
-
-		/* the hands come first, the weapon is the secondary model behind them */
-		for (i = 0; i < m_nodes.hands.nodes.count; i++)
-		{
-			import_graph_node(graph, i, m_nodes.hands.nodes.get_element(i), 0, k_animation_node_primary_model_bit);
-			model_bit = k_animation_node_secondary_model_bit;
-		}
-
-		for (i = 0; i < m_nodes.model.nodes.count; i++)
-		{
-			intermediate_node const *source_node = m_nodes.model.nodes.get_element(i);
-
-			import_graph_node(graph, first_model_node_index + i, source_node, first_model_node_index, model_bit);
-			if (source_node->parent_node_index == NONE && m_nodes.hands.nodes.count)
+			graph = m_new_graph.get_graph();
+			if (prepare_graph(graph))
 			{
-				m_weapon_root_node_index = first_model_node_index + i;
+				node_count = m_nodes.model.nodes.count + m_nodes.hands.nodes.count;
+				if (tag_block_resize(&graph->resources.node_list, node_count) && tag_block_resize(&graph->additional_node_data, node_count))
+				{
+					long model_bit = k_animation_node_primary_model_bit;
+					long first_model_node_index = m_nodes.hands.nodes.count;
+					long i;
+
+					for (short node_index = 0; node_index < node_count; node_index++)
+					{
+						TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node)->model_flags = 0;
+					}
+
+					/* the hands come first, the weapon is the secondary model behind them */
+					for (i = 0; i < m_nodes.hands.nodes.count; i++)
+					{
+						import_graph_node(graph, i, m_nodes.hands.nodes.get_element(i), 0, k_animation_node_primary_model_bit);
+						model_bit = k_animation_node_secondary_model_bit;
+					}
+
+					for (i = 0; i < m_nodes.model.nodes.count; i++)
+					{
+						intermediate_node const *source_node = m_nodes.model.nodes.get_element(i);
+
+						import_graph_node(graph, first_model_node_index + i, source_node, first_model_node_index, model_bit);
+						if (source_node->parent_node_index == NONE && m_nodes.hands.nodes.count)
+						{
+							m_weapon_root_node_index = first_model_node_index + i;
+						}
+					}
+				}
+
+				graph->build_left_arm_node_flags();
+				result = true;
+			}
+			else
+			{
+				print(_import_message_error, "Unable to prepare '%s' tag for import", m_tag_name);
 			}
 		}
+		else
+		{
+			print(_import_message_error, "no corresponding JMS file found for first-person hands animation graph '%s', cannot import animations", "objects\\characters\\masterchief\\fp");
+		}
 	}
-
-	graph->build_left_arm_node_flags();
-	result = true;
+	else
+	{
+		print(_import_message_error, "no corresponding JMS file found for animation graph '%s', cannot import animations", m_tag_name);
+	}
 
 	return result;
 }
@@ -1257,9 +1272,9 @@ c_model_animation_importer::c_model_animation_importer()
 
 bool c_model_animation_importer::import(char const *import_path, char const *character_path, char const *weapon_path, unsigned long flags)
 {
-	bool result = false;
-
 	match_assert(THIS_FILE, 383, import_path);
+
+	bool result = false;
 
 	m_flags = flags;
 	if (tool_build_paths(import_path, "animations", &m_directory, m_tag_directory, m_tag_name))
@@ -1267,30 +1282,33 @@ bool c_model_animation_importer::import(char const *import_path, char const *cha
 		if (open_graphs(character_path, weapon_path, flags)
 			&& use_import_definitions(import_definitions, NUMBEROF(import_definitions), &m_directory, this, false))
 		{
-			if (!finish_animations())
+			if (finish_animations())
 			{
-				print(_import_message_error, "failed to load all animations for %s", m_tag_directory);
-			}
-			else if (!populate_graph())
-			{
-				print(_import_message_error, "failed to prepare animation tag for %s", m_tag_directory);
-			}
-			else
-			{
-				print_results();
-				if (TEST_FLAG(m_flags, _import_animations_verbose_bit))
+				if (populate_graph())
 				{
-					print_animation_compression_stats(true, m_new_graph.get_tag_index());
-				}
+					print_results();
+					if (TEST_FLAG(m_flags, _import_animations_verbose_bit))
+					{
+						animation_compression_write_statistics(true, m_new_graph.get_tag_index());
+					}
 
-				if (m_new_graph.save())
-				{
-					result = m_message_counts[_import_message_error] == 0;
+					if (m_new_graph.save())
+					{
+						result = m_message_counts[_import_message_error] == 0;
+					}
+					else
+					{
+						print(_import_message_error, "failed to save animation tag for %s", m_tag_directory);
+					}
 				}
 				else
 				{
-					print(_import_message_error, "failed to save animation tag for %s", m_tag_directory);
+					print(_import_message_error, "failed to prepare animation tag for %s", m_tag_directory);
 				}
+			}
+			else
+			{
+				print(_import_message_error, "failed to load all animations for %s", m_tag_directory);
 			}
 		}
 
@@ -1318,7 +1336,7 @@ void reimport_model_animations(char **arguments)
 		{
 			void *tag_file_index;
 
-			source_control_force_latest_file("c:\\halo2\\tags\\....model_animation_graph");
+			source_depot_force_sync_file("c:\\halo2\\tags\\....model_animation_graph");
 			tag_file_index = tag_file_index_build(NULL, NULL, NULL, false);
 			if (tag_file_index)
 			{
@@ -1416,15 +1434,15 @@ void reimport_model_animations(char **arguments)
 
 									if (render_files[0])
 									{
-										source_control_get_latest_file(render_files);
+										source_depot_sync_file(render_files);
 									}
 									if (character_render_files[0])
 									{
-										source_control_get_latest_file(character_render_files);
+										source_depot_sync_file(character_render_files);
 									}
 									if (animation_files[0])
 									{
-										source_control_get_latest_file(animation_files);
+										source_depot_sync_file(animation_files);
 									}
 
 									success = importer.import(&weapon_directory[5], &hands_directory[5], &character_directory[5], FLAG(_import_animations_first_person_bit));
@@ -1438,7 +1456,7 @@ void reimport_model_animations(char **arguments)
 									find_render_directory(&directory, &render_directory, true);
 									if (animation_files[0])
 									{
-										source_control_get_latest_file(animation_files);
+										source_depot_sync_file(animation_files);
 									}
 
 									success = importer.import(&data_directory[5], NULL, NULL, 0);
@@ -1451,7 +1469,7 @@ void reimport_model_animations(char **arguments)
 								else
 								{
 									file_printf(&report_file, "*FAILED*\r\n");
-									source_control_undo_checkout_file(tag_path);
+									source_depot_revert_file(tag_path);
 								}
 
 								if (importer.get_report()->count > 0)

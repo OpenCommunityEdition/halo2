@@ -36,11 +36,6 @@ void generic_node_information_facade::reset()
 	{
 		extractor->reset();
 	}
-
-	if (get_user_interface())
-	{
-		user_interface->reset();
-	}
 }
 
 void generic_node_information_facade::activate()
@@ -114,8 +109,6 @@ void generic_node_information_facade::initialize_for_new_map()
 	{
 		extractor->initialize_for_new_map();
 	}
-
-	get_user_interface();
 }
 
 void generic_node_information_facade::dispose_from_old_map()
@@ -124,8 +117,6 @@ void generic_node_information_facade::dispose_from_old_map()
 	{
 		extractor->dispose_from_old_map();
 	}
-
-	get_user_interface();
 }
 
 void generic_node_information_facade::update_data(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &items)

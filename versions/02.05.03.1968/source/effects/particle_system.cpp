@@ -22,7 +22,7 @@
 #include "render/render_visibility.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
-#include "shaders/shader_postprocess_definitions.h"
+#include "shaders/shader_definitions.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */

@@ -12766,4 +12766,9 @@ _k_half_circle = 0x00868874 file_change_watch.obj size:0x4
 _k_quarter_circle = 0x00868878 file_change_watch.obj size:0x4
 _k_eighth_circle = 0x0086887C file_change_watch.obj size:0x4
 # intermediate_animation.obj
-_global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
+
+# animation_joints.obj
+_global_parent_directory_name = 0x00861898 animation_joints.obj size:0x100
+_global_model_index = 0x00861998 animation_joints.obj size:0x4
+_global_bs = 0x0086199C animation_joints.obj size:0x4
+outside 0x00861897 animation_joints.obj _global_parent_directory_name -0x1

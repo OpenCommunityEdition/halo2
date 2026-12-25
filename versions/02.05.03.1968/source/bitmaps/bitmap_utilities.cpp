@@ -11,6 +11,7 @@
 #endif
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
+#include "cseries/track_memory.h"
 #include "cseries/profile.h"
 #include "cseries/progress.h"
 #include "math/color_math.h"

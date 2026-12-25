@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "cache/texture_cache.h"
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"

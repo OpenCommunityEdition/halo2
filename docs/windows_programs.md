@@ -80,6 +80,6 @@ Run `python bootstrap.py` after adding a file. `tools/ida_import.py` names an ID
 - **Other people's code.** By their names, `GridCtrl`, `GridCell*`, `InPlace*` and `TitleTip` look like Chris Maunder's MFC Grid Control,
   and `PropTree*`, `CoolDialogBar` and `ProgressWnd` like published MFC classes, too. If so, take the published source and its license instead of
   decompiling them, and list them in [project.md](project.md#third-party-code).
-- **zlib**: guerilla and sapien contain zlib 1.1.3, as its texts say. The files are listed under `versions/02.05.03.1968/source/zlib`, but only
-  the headers are there yet. Take the published 1.1.3; `versions/02.09.15.09656/source/zlib` has 1.1.4 with Bungie's changes of 2004.
+- **zlib**: guerilla and sapien contain zlib 1.1.3, compiled without string pooling (`/GF-`); its few changes are listed in
+  [project.md](project.md#third-party-code). guerilla takes `adler32` from Direct3D (`d3dx8`), so only sapien has `adler32.c`.
 - **Libraries** such as MFC, ATL, Direct3D and Havok are not split and need no work.

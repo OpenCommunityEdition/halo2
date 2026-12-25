@@ -40,6 +40,7 @@ has five more, only in `versions/02.05.03.1968/source`:
 | Folder | Library | Source |
 |---|---|---|
 | `zlib` | zlib 1.1.4, with minizip's `zip.c` | [madler/zlib, tag v1.1.4](https://github.com/madler/zlib/tree/v1.1.4), with Bungie's changes |
+| `zlib` in `versions/02.05.03.1968/source` | zlib 1.1.3, in `guerilla.exe` and `sapien.exe` of May 2003 | [madler/zlib, tag v1.1.3](https://github.com/madler/zlib/tree/v1.1.3), changed: `zlibVersion` and `zError` begin with `blam_`; three loops in `trees.c` and `inftrees.c` test `> 0` instead of `!= 0` |
 | `libtiff` | libtiff by Sam Leffler, 1992 | [the Halo 1 decomp](https://github.com/punpckhdq/halo/tree/main/source/bitmaps/libtiff), modified |
 | `boost` | Boost 1.28.0: the smart pointers, `function`, `bind`, `mem_fn`, `ref` and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `function`, `bind`, `config`, `type_traits`, `static_assert`, `preprocessor` and `utility`; `type.hpp` from `core` |
 | `wtl/atlmisc.h` | parts of `CString` of WTL 7.5, Common Public License (`CPL.TXT`) | [WTL on SourceForge](https://sourceforge.net/projects/wtl/) |

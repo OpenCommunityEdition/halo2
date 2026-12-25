@@ -12945,3 +12945,45 @@ _set_alternate_sound_command_packet_definition_fields = 0x007B6CBC sound_remote.
 _set_alternate_sound_command_packet_definition = 0x007B6CF0 sound_remote.obj size:0x14
 _remote_sound_command_packets_group_packets = 0x007B6D04 sound_remote.obj size:0x20
 _remote_sound_command_packets_group = 0x007B6D24 sound_remote.obj size:0x14
+# crc32.obj
+_crc_table = 0x007776B8 crc32.obj size:0x400
+
+# deflate.obj
+_deflate_copyright = 0x00777AB8 deflate.obj size:0x38
+_configuration_table = 0x00777AF0 deflate.obj size:0x78
+?my_version@?1??deflateInit2_@@9@9 = 0x008253D4 deflate.obj size:0x4
+
+# infblock.obj
+_border = 0x007785A8 infblock.obj size:0x4C
+
+# inflate.obj
+?mark@?3??inflateSync@@9@9 = 0x00777B68 inflate.obj size:0x4
+
+# inftrees.obj
+_inflate_copyright = 0x007785F8 inftrees.obj size:0x30
+_cplens = 0x00778628 inftrees.obj size:0x80
+_cplext = 0x007786A8 inftrees.obj size:0x80
+_cpdist = 0x00778728 inftrees.obj size:0x78
+_cpdext = 0x007787A0 inftrees.obj size:0x78
+_fixed_bl = 0x008256D8 inftrees.obj size:0x4
+_fixed_bd = 0x008256DC inftrees.obj size:0x4
+_fixed_tl = 0x008256E0 inftrees.obj size:0x1000
+_fixed_td = 0x008266E0 inftrees.obj size:0x100
+
+# trees.obj
+_extra_blbits = 0x00777C60 trees.obj size:0x4C
+_extra_lbits = 0x00777B70 trees.obj size:0x78
+_extra_dbits = 0x00777BE8 trees.obj size:0x78
+_bl_order = 0x00777CAC trees.obj size:0x14
+_static_ltree = 0x00777CC0 trees.obj size:0x480
+_static_dtree = 0x00778140 trees.obj size:0x78
+__dist_code = 0x007781B8 trees.obj size:0x200
+__length_code = 0x007783B8 trees.obj size:0x100
+_base_length = 0x007784B8 trees.obj size:0x78
+_base_dist = 0x00778530 trees.obj size:0x78
+_static_l_desc = 0x00825450 trees.obj size:0x14
+_static_d_desc = 0x00825464 trees.obj size:0x14
+_static_bl_desc = 0x00825478 trees.obj size:0x14
+
+# zutil.obj
+_z_errmsg = 0x0082550C zutil.obj size:0x28

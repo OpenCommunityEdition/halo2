@@ -4,13 +4,13 @@
 
 /* ---------- headers */
 
+#include "tag_files/tag_group_tags.h"
 #include "units/unit_definitions.h"
 
 /* ---------- constants */
 
 enum
 {
-	BIPED_DEFINITION_TAG = 'bipd',
 	BIPED_DEFINITION_VERSION = 3
 };
 

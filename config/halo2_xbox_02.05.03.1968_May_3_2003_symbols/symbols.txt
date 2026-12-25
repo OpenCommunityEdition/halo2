@@ -2447,3 +2447,21 @@ _ai_general_path_build_path_section = 0x00811518 path.obj size:0x5F8
 ?player_powerup_on@@YAXJF@Z = 0x000A89D0 players.obj
 ?player_powerup_additional@@YAXJF@Z = 0x000A8A70 players.obj
 ?player_powerup_off@@YAXJF@Z = 0x000A8B00 players.obj
+
+# players.obj
+?blue@?7??player_over_shield_screen_effect@@YAXJ@Z@4MA = 0x007DE568 players.obj size:0x4
+?red@?7??player_over_shield_screen_effect@@YAXJ@Z@4MA = 0x007DE56C players.obj size:0x4
+?max_intensity@?7??player_over_shield_screen_effect@@YAXJ@Z@4MA = 0x007DE570 players.obj size:0x4
+?duration@?7??player_over_shield_screen_effect@@YAXJ@Z@4MA = 0x007DE574 players.obj size:0x4
+?screen_flash_type@?7??player_over_shield_screen_effect@@YAXJ@Z@4JA = 0x007DE578 players.obj size:0x4
+?green@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x007DE57C players.obj size:0x4
+?red@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x007DE580 players.obj size:0x4
+?max_intensity@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x007DE584 players.obj size:0x4
+?duration@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x007DE588 players.obj size:0x4
+?screen_flash_type@?7??player_active_camo_screen_effect@@YAXJ@Z@4JA = 0x007DE58C players.obj size:0x4
+?green@?7??player_over_shield_screen_effect@@YAXJ@Z@4MA = 0x00AEE444 players.obj size:0x4
+?alpha@?7??player_over_shield_screen_effect@@YAXJ@Z@4MA = 0x00AEE448 players.obj size:0x4
+?fade_function@?7??player_over_shield_screen_effect@@YAXJ@Z@4JA = 0x00AEE44C players.obj size:0x4
+?blue@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x00AEE450 players.obj size:0x4
+?alpha@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x00AEE454 players.obj size:0x4
+?fade_function@?7??player_active_camo_screen_effect@@YAXJ@Z@4JA = 0x00AEE458 players.obj size:0x4

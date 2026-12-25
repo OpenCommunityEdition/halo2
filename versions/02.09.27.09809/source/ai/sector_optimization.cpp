@@ -30,7 +30,7 @@ static bool remove_degenerate_sector(long sector_index);
 
 /* ---------- code */
 
-bool sectors_optimize(bool verbose)
+void sectors_optimize(bool verbose)
 {
 	short pass = 1;
 	bool changed;
@@ -57,8 +57,6 @@ bool sectors_optimize(bool verbose)
 	while (changed);
 
 	progress_done();
-
-	return true;
 }
 
 static bool collapse_links(bool verbose)

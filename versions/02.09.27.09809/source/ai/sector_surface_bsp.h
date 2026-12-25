@@ -13,7 +13,7 @@
 struct bsp2d_ref;
 struct pathfinding_data;
 struct sector_link;
-struct small_collision_edge;
+struct collision_edge;
 
 /* ---------- types */
 
@@ -28,7 +28,7 @@ struct bsp2d_node_constructor
 /* ---------- prototypes */
 
 bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, bool verbose);
-void bsp2d_node_split_edge(sector_link *link, small_collision_edge *edge, bool reversed);
+void bsp2d_node_split_edge(sector_link *link, collision_edge *edge, bool reversed);
 void bsp2d_node_split_environment_surface(real_point3d *point0, real_point3d *point1, long surface_index, long sector_index0, long sector_index1);
 void bsp2d_node_split_surface(real_point3d *point0, real_point3d *point1, long surface_index, long sector_index0, long sector_index1, real_plane3d *plane, bsp2d_ref *ref);
 long create_surface_bsp2d_node(long first_node_index);

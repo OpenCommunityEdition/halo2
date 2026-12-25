@@ -104,11 +104,23 @@ enum
 struct collision_bsp;
 struct dynamic_array;
 struct pathfinding_hint_data;
-struct small_collision_edge;
+struct collision_edge;
 #endif
 union real_argb_color;
 
 /* ---------- types */
+
+struct bsp2d_ref
+{
+	long bsp2d_node_index;
+};
+
+struct sector_bsp2d_node
+{
+	real_plane2d plane;
+	long front_child;
+	long back_child;
+};
 
 struct sector
 {
@@ -267,8 +279,8 @@ struct sector_link_iterator
 
 struct collision_surface_edge_iterator
 {
-	small_collision_edge *edge;
-	small_collision_edge *first_edge;
+	collision_edge *edge;
+	collision_edge *first_edge;
 	long edge_index;
 	long surface_index;
 	long vertex_index;
@@ -280,6 +292,7 @@ struct collision_surface_edge_iterator
 
 pathfinding_data *global_pathfinding_data_get(void);
 void sector_debug_object_pathfinding(long object_index);
+bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, long surface_index, long object_index, dword bsp_reference);
 long collision_surface_get_sector(long surface_index, long instanced_geometry_index, long object_index, unsigned long bsp_reference, real_point3d const *point);
 void get_sector_normal(sector *sector, real_vector3d *normal);
 bool pathfinding_data_valid(long scenario_index, short test_structure_index);
@@ -316,7 +329,7 @@ bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_poi
 void sector_link_iterator_new(sector_link_iterator *iterator, long sector_index, long first_link_index);
 link_constructor *sector_link_iterator_next(sector_link_iterator *iterator);
 void collision_surface_edge_iterator_new(collision_surface_edge_iterator *iterator, long surface_index);
-small_collision_edge *collision_surface_edge_iterator_next(collision_surface_edge_iterator *iterator);
+collision_edge *collision_surface_edge_iterator_next(collision_surface_edge_iterator *iterator);
 void verify_sector(long sector_index);
 long opposite_surface(link_constructor *link, sector_constructor *sector);
 bool replace_sector_ref(link_constructor *link, sector_constructor *sector, long sector_index);

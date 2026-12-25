@@ -38,20 +38,6 @@ enum
 	k_maximum_runtime_link_iterations = 2000
 };
 
-/* ---------- types */
-
-struct bsp2d_ref
-{
-	long bsp2d_node_index;
-};
-
-struct sector_bsp2d_node
-{
-	real_plane2d plane;
-	long front_child;
-	long back_child;
-};
-
 /* ---------- prototypes */
 
 bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, long surface_index, long object_index, dword bsp_reference);

@@ -31,20 +31,12 @@
 #define ANIMATION2_FIND_NAME(reference, list, block, type, name, begin_index) \
 	(reference).internal_use_the_macros_instead_of_this_function_to_find_name(list, true, block, sizeof(type), 0, name, begin_index)
 
+#define TAG_BLOCK_GET_FIRST_ELEMENT(block, type) \
+	((unsigned long)(block)->count == 0 ? NULL : TAG_BLOCK_GET_ELEMENT(block, 0, type))
+
 #define animation_get_default_data(animation) ((animation)->default_data.address)
 
 #define TEST_NODE_FLAG(flags, node_index) (BIT_VECTOR_TEST_FLAG(flags, node_index))
-
-/* ---------- private code */
-
-#ifdef TAG_BUILD
-
-inline void *tag_block_get_first_element(tag_block const *block, long element_size)
-{
-	return block->count == 0 ? NULL : tag_block_get_element_with_size(block, 0, element_size);
-}
-
-#endif
 
 /* ---------- tag definitions */
 
@@ -854,7 +846,7 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 
 	if (animation_graph->device_animations.count > 0 && animation_graph->unit_seats.count == 0)
 	{
-		animation_graph_device_animations *old_mode = (animation_graph_device_animations *)tag_block_get_first_element(&animation_graph->device_animations, sizeof(animation_graph_device_animations));
+		animation_graph_device_animations *old_mode = TAG_BLOCK_GET_FIRST_ELEMENT(&animation_graph->device_animations, animation_graph_device_animations);
 
 		match_assert(THIS_FILE, 789, old_mode);
 		copy_legacy_animation_list(default_mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &device_animation_list, &old_mode->animations, true);
@@ -863,7 +855,7 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 
 	if (animation_graph->weapon_animations.count > 0 && animation_graph->unit_seats.count == 0)
 	{
-		animation_graph_weapon_animations *old_mode = (animation_graph_weapon_animations *)tag_block_get_first_element(&animation_graph->weapon_animations, sizeof(animation_graph_weapon_animations));
+		animation_graph_weapon_animations *old_mode = TAG_BLOCK_GET_FIRST_ELEMENT(&animation_graph->weapon_animations, animation_graph_weapon_animations);
 
 		match_assert(THIS_FILE, 800, old_mode);
 		copy_legacy_animation_list(default_mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &weapon_animation_list, &old_mode->animations, true);
@@ -872,7 +864,7 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 
 	if (animation_graph->first_person_weapon_animations.count > 0)
 	{
-		animation_graph_first_person_weapon_animations *old_mode = (animation_graph_first_person_weapon_animations *)tag_block_get_first_element(&animation_graph->first_person_weapon_animations, sizeof(animation_graph_first_person_weapon_animations));
+		animation_graph_first_person_weapon_animations *old_mode = TAG_BLOCK_GET_FIRST_ELEMENT(&animation_graph->first_person_weapon_animations, animation_graph_first_person_weapon_animations);
 
 		match_assert(THIS_FILE, 811, old_mode);
 		copy_legacy_animation_list(default_mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &first_person_weapon_animation_list, &old_mode->animations, false);
@@ -881,7 +873,7 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 
 	if (animation_graph->object_overlays.count > 0)
 	{
-		for (long overlay_index = 0; overlay_index < animation_graph->object_overlays.count; overlay_index++)
+		for (long overlay_index = 0; animation_graph->object_overlays.count > overlay_index; overlay_index++)
 		{
 			animation_graph_object_overlay *overlay = TAG_BLOCK_GET_ELEMENT(&animation_graph->object_overlays, overlay_index, animation_graph_object_overlay);
 
@@ -905,7 +897,7 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 
 	if (animation_graph->vehicle_animations.count > 0)
 	{
-		animation_graph_vehicle_animations *old_vehicle = (animation_graph_vehicle_animations *)tag_block_get_first_element(&animation_graph->vehicle_animations, sizeof(animation_graph_vehicle_animations));
+		animation_graph_vehicle_animations *old_vehicle = TAG_BLOCK_GET_FIRST_ELEMENT(&animation_graph->vehicle_animations, animation_graph_vehicle_animations);
 
 		rig_add_mode(m_default_rig_index, _string_id_stand);
 
@@ -941,13 +933,13 @@ void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph 
 	{
 		for (long damage_type = 0; damage_type < damage_type_strings.count; damage_type++)
 		{
-			string_id damage_type_name = string_id_new(damage_type_strings.strings[damage_type]);
 			long damage_type_impulse_index = NONE;
+			string_id damage_type_name = string_id_new(damage_type_strings.strings[damage_type]);
 
 			for (long damage_direction = 0; damage_direction < damage_direction_strings.count; damage_direction++)
 			{
-				string_id damage_direction_name = string_id_new(damage_direction_strings.strings[damage_direction]);
 				long damage_direction_impulse_index = NONE;
+				string_id damage_direction_name = string_id_new(damage_direction_strings.strings[damage_direction]);
 
 				for (long damage_part = 0; damage_part < damage_part_strings.count; damage_part++)
 				{

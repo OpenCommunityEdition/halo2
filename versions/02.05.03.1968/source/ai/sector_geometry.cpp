@@ -478,7 +478,7 @@ bool pathfinding_test_pill2d(
 			result->link_index = left.link_index;
 		}
 
-		point_from_line3d(&start_point3d, &offset, -radius, &right_point);
+		point_from_line3d(&start_point3d, &offset, (-radius), &right_point);
 		scale_vector3d(&offset, -1.0f, &offset);
 		pathfinding_test_ray2d(pf_data, &start_point3d, sector_index, NONE, &offset, radius, &right);
 

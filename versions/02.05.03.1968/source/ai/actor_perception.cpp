@@ -128,7 +128,11 @@ static profile_section ai_prop_status_refresh_los = { "ai_prop_status_refresh_lo
 static profile_section ai_prop_status_refresh = { "ai_prop_status_refresh", NONE, true };
 static profile_section ai_prop_perceive = { "ai_prop_perceive", NONE, true };
 
+#ifdef _XBOX
 static bool verify_clump_prop_enemies;
+#else
+static bool const verify_clump_prop_enemies = false;
+#endif
 
 /* ---------- code */
 

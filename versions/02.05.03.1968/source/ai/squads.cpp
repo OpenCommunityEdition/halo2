@@ -1636,7 +1636,7 @@ void squad_update_status(long squad_index)
 			}
 			else
 			{
-				strength = (real)actor->meta.swarm_unit_count / (real)actor->meta.swarm_original_unit_count;
+				strength = ((real)actor->meta.swarm_unit_count / (real)actor->meta.swarm_original_unit_count);
 				count = actor->meta.swarm_unit_count;
 			}
 

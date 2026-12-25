@@ -318,7 +318,7 @@ bool unit_can_access_object(long unit_index, long object_index)
 
 	collision_log_begin_user(THIS_FILE, 639, _collision_user_units);
 	collision_found = collision_test_line(_collision_test_for_unit_access_obstruction_flags, &unit_camera_position, &object_position, object_get_ultimate_parent(unit_index), object_index, &collision);
-	collision_log_end_user(THIS_FILE, 645);
+	collision_log_end_user(THIS_FILE, 647);
 
 	return !collision_found;
 }

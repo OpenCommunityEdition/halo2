@@ -367,17 +367,12 @@ void placement_datum::move_and_snap_with_vector(real_vector3d const &vector, int
 
 			normalize3d(&ray);
 
-			double scale = (real)(sign * step) * 3.0f;
-
-			ray.i *= scale;
-			ray.j *= scale;
-			ray.k *= scale;
+			real scale = (real)(sign * step) * 3.0f;
+			scale_vector3d(&ray, scale, &ray);
 
 			if (collision_test_sphere(&start, marker_config.collision_radius, NONE))
 			{
-				start.x -= ray.i * 0.5f;
-				start.y -= ray.j * 0.5f;
-				start.z -= ray.k * 0.5f;
+				point_from_line3d(&start, &ray, -0.5f, &start);
 			}
 
 			if (global_game_view->collide_vector(start, ray, &collision))
@@ -397,8 +392,8 @@ void placement_datum::move_and_snap_with_vector(real_vector3d const &vector, int
 				normalize3d(&ray);
 				scale_vector3d(&ray, distance, &ray);
 				position.x += ray.i;
-				position.y += ray.j;
-				position.z += ray.k;
+				position.y = position.y + ray.j;
+				position.z = position.z + ray.k;
 			}
 		}
 	}

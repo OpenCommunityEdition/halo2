@@ -8,6 +8,7 @@
 #include "math/color_math.h"
 #include "math/function_definitions.h"
 #include "math/real_math.h"
+#include "shaders/shader_state_definitions.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -247,8 +248,10 @@ struct s_shader_definition
 	real lightmap_specular_brightness;
 	real lightmap_ambient_bias;
 	tag_block postprocess_properties;
+#ifndef TAG_BUILD
 	real added_depth_bias_offset;
 	real added_depth_bias_slope_scale;
+#endif
 };
 
 struct s_shader_template_property
@@ -266,7 +269,26 @@ struct s_shader_template_parameter
 	tag_reference default_bitmap;
 	real default_value;
 	real_rgb_color default_color;
-	byte unknown28[12];
+	word bitmap_type;
+	word pad3e;
+	word bitmap_animation_flags;
+	word pad42;
+	real bitmap_scale;
+};
+
+/* A pass that the template draws in a layer. */
+struct s_shader_template_pass_reference
+{
+	word layer;
+	word pad2;
+	tag_reference shader_pass;
+	byte unknown14[12];
+};
+
+struct s_shader_template_level_of_detail
+{
+	real projected_diameter;
+	tag_block passes;
 };
 
 struct s_shader_template_category
@@ -284,7 +306,8 @@ struct s_shader_template
 	tag_block properties;
 	tag_block categories;
 	tag_reference light_response;
-	byte unknown28[24];
+	tag_block levels_of_detail;
+	tag_block external_light_responses[2];
 	tag_reference auxiliary1_shader;
 	short auxiliary1_layer;
 	byte unknown4a[2];
@@ -303,15 +326,55 @@ struct s_shader_pass_parameter
 	tag_reference default_bitmap;
 	real default_value;
 	real_rgb_color default_color;
-	byte unknown28[4];
+	word source_extern;
+	word pad2a;
 };
 
 struct s_shader_pass
 {
 	tag_data documentation;
 	tag_block parameters;
-	byte unknown10[12];
+	byte unknown10[4];
+	tag_block implementations;
 	tag_block postprocess_definition;
+};
+
+struct s_shader_pass_texture
+{
+	string_id source_parameter_name;
+	word source_extern;
+	word pad6;
+	word unknown8;
+	word mode;
+
+	/* set when the tag is postprocessed */
+	word bitmap_type;
+
+	word dot_mapping;
+	word input_stage;
+	word pad12;
+	s_shader_texture_state state;
+};
+
+/* Where a parameter of the shader goes in a vertex shader. */
+struct s_shader_pass_constant
+{
+	string_id parameter_name;
+	word scale_by_texture_stage;
+	word register_bank;
+	word register_index;
+	word component_mask;
+};
+
+struct s_shader_pass_implementation
+{
+	word flags;
+	word pad2;
+	tag_block textures;
+	tag_reference vertex_shader;
+	tag_block vertex_shader_constants;
+	tag_data pixel_shader_code;
+	s_shader_state state;
 };
 
 #pragma pack(push, 2)
@@ -345,8 +408,16 @@ struct s_shader_pass_postprocess_implementation_new
 	s_tag_block_index ps_fragments;
 	s_tag_block_index ps_permutations;
 	s_tag_block_index ps_combiners;
-	byte unknownfc[4];
-	long vertex_shader_index;
+	union
+	{
+		tag_reference vertex_shader;
+
+		struct
+		{
+			byte unusedfc[sizeof(tag_reference) - sizeof(long)];
+			long vertex_shader_index;
+		};
+	};
 	unsigned long color_extern_flags[2];
 	unsigned long value_extern_flags[2];
 	unsigned long switch_extern_flags[1];
@@ -357,7 +428,7 @@ struct s_shader_pass_postprocess_implementation_new
 	s_tag_block_index pixel_constant_externs;
 	s_tag_block_index vertex_constant_externs;
 
-	/* Nothing in the game reads the rest. */
+	/* Nothing in the game reads the rest, only the postprocessing of the tools. */
 	s_tag_block_index ps_constants;
 	s_tag_block_index vs_constants;
 	s_tag_block_index ps_constant_info;
@@ -546,7 +617,8 @@ struct s_pixel_shader_combiner
 	unsigned long alpha_outputs;
 	unsigned long constant0;
 	unsigned long constant1;
-	byte unknown18[8];
+	byte color_register_pointer_indices[4];
+	byte alpha_register_pointer_indices[4];
 };
 
 struct s_shader_pass_postprocess_definition_new

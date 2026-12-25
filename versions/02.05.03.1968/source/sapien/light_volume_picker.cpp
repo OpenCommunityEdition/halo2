@@ -315,15 +315,16 @@ public:
 
 			center = point_attribute->get_value(*light);
 			point_from_line3d(&center, &direction, distance_attribute->get_value(*light), &center);
-			plane.n = direction;
-			plane.d = dot_product3d(&plane.n, (real_vector3d *)&center);
+			plane3d_from_point_and_normal(&plane, &center, &direction);
 		}
 
-
 		{
+			real_point3d ray_origin;
+			real_vector3d ray_direction;
 			real_point3d hit_point;
 
-			calculate_hit_point(screen_point, &hit_point);
+			global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
+			calculate_hit_point(ray_origin, ray_direction, &hit_point);
 			vector_from_points3d(&center, &hit_point, &original_offset);
 		}
 
@@ -334,26 +335,30 @@ public:
 	{
 		long light_index = tool->get_focus_index();
 		s_scenario_light *light = get_light(light_index);
+		real_point3d ray_origin;
+		real_vector3d ray_direction;
 		real_point3d hit_point;
 		real_vector3d offset;
-		real scale;
 
-		calculate_hit_point(screen_point, &hit_point);
+		global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
+		calculate_hit_point(ray_origin, ray_direction, &hit_point);
 		vector_from_points3d(&center, &hit_point, &offset);
-		scale = dot_product3d(&offset, &original_offset) / magnitude_squared3d(&original_offset) * original_scale;
+
+		real scale = dot_product3d(&offset, &original_offset);
+
+		scale /= magnitude_squared3d(&original_offset);
+		scale *= original_scale;
 		*light = original_light;
 		scale_attribute->set_value(light, scale);
 		remote_modify_light(collection.size(), light_index, false);
 	}
 
 private:
-	void calculate_hit_point(point2d const &screen_point, real_point3d *hit_point) const
+	void calculate_hit_point(real_point3d const &ray_origin, real_vector3d const &ray_direction, real_point3d *hit_point) const
 	{
-		real_point3d ray_origin;
-		real_vector3d ray_direction;
+		real t = vector_intersect_plane3d(&ray_origin, &ray_direction, &plane);
 
-		global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
-		point_from_line3d(&ray_origin, &ray_direction, vector_intersect_plane3d(&ray_origin, &ray_direction, &plane), hit_point);
+		point_from_line3d(&ray_origin, &ray_direction, t, hit_point);
 	}
 
 	light_volume_attribute<real> *scale_attribute;
@@ -397,8 +402,8 @@ public:
 		real_matrix4x3 transform;
 		real_point3d position;
 		real_point3d local_point;
-		real maximum_radius;
 		real radius;
+		real scale;
 
 		move_task.move_to(tool, screen_point);
 		light_index = tool->get_focus_index();
@@ -406,9 +411,11 @@ public:
 		move_task.get_position(&position);
 		light_get_local_transform(*light, &transform);
 		matrix4x3_inverse_transform_point(&transform, &position, &local_point);
-		maximum_radius = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		radius = magnitude2d((real_vector2d *)&local_point);
-		scale_vector2d((real_vector2d *)&local_point, MIN(radius, maximum_radius) / radius, (real_vector2d *)&local_point);
+		scale = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
+		radius = square_root(local_point.y * local_point.y + local_point.x * local_point.x);
+		scale = MIN(radius, scale) / radius;
+		local_point.x *= scale;
+		local_point.y *= scale;
 		matrix4x3_transform_point(&transform, &local_point, &position);
 		light->light.target_point = position;
 		light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, global_light_volume_editing_flags);

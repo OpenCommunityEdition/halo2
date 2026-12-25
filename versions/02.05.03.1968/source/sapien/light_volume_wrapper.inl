@@ -724,17 +724,19 @@ public:
 		real_matrix4x3 transform;
 		real_point3d local_point;
 		real maximum_radius;
-		real radius;
+		real scale;
 
 		light_get_local_transform(*light, &transform);
 		matrix4x3_inverse_transform_point(&transform, &value, &local_point);
 		local_point.z = MAX(local_point.z, MINIMUM_LIGHT_FALLOFF_LENGTH);
 		maximum_radius = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		radius = magnitude2d((real_vector2d *)&local_point);
+		scale = square_root(local_point.y * local_point.y + local_point.x * local_point.x);
 
-		if (radius > maximum_radius)
+		if (scale > maximum_radius)
 		{
-			scale_vector2d((real_vector2d *)&local_point, maximum_radius / radius, (real_vector2d *)&local_point);
+			scale = maximum_radius / scale;
+			local_point.x *= scale;
+			local_point.y *= scale;
 		}
 
 		light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, flags);

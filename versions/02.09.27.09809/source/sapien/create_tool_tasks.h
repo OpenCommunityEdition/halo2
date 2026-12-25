@@ -13,22 +13,6 @@
 
 /* ---------- types */
 
-class create_tool_move_task;
-
-/* The selected objects are dragged. */
-class move_selection_task : public default_interaction_task<create_tool_interface>
-{
-public:
-	virtual interaction_task<create_tool_interface> *on_left_button_up(create_tool_interface *user_interface, point2d const &point);
-	virtual interaction_task<create_tool_interface> *on_right_button_up(create_tool_interface *user_interface, point2d const &point);
-	virtual interaction_task<create_tool_interface> *on_mouse_move(create_tool_interface *user_interface, point2d const &point);
-	virtual void render(create_tool_interface *user_interface);
-	virtual void set_selection_type(create_tool_interface *user_interface, create_tool_move_task *move_task, point2d const &point);
-
-private:
-	create_tool_move_task *m_move_task;
-};
-
 /* A rectangle is drawn around the objects to select. */
 class bulk_selection_task : public default_interaction_task<create_tool_interface>
 {
@@ -61,7 +45,6 @@ public:
 	virtual interaction_task<create_tool_interface> *on_mouse_move(create_tool_interface *user_interface, point2d const &point);
 
 private:
-	move_selection_task *m_move_selection_task;
 	bulk_selection_task *m_bulk_selection_task;
 };
 

@@ -70,7 +70,11 @@ class c_old_string_id
 {
 public:
 	bool is_string(char const *string) const;
-	char const *get_string() const;
+
+	char const *get_string() const
+	{
+		return m_string;
+	}
 
 	char m_string[28];
 	string_id m_id;

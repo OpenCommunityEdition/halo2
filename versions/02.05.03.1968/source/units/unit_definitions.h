@@ -4,18 +4,48 @@
 
 /* ---------- headers */
 
-#include "memory/static_arrays.h"
 #include "objects/object_definitions.h"
+#include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 
-enum e_unit_seat_flags
+enum
 {
-	_unit_seat_invisible_bit = 0,
-	_unit_seat_locked_bit,
-	_unit_seat_driver_bit,
-	_unit_seat_gunner_bit,
-	_unit_seat_third_person_camera_bit,
+	_unit_has_circular_aiming_angles_bit = 0,
+	_unit_is_destroyed_after_dying_bit,
+	_unit_has_slow_animation_interpolation_bit,
+	_unit_fires_from_camera_bit,
+	_unit_has_entrance_points_inside_bounding_sphere_bit,
+	_unit_unused_bit,
+	_unit_causes_passenger_dialogue_bit,
+	_unit_resists_pings_bit,
+	_unit_melee_attack_is_fatal_bit,
+	_unit_does_not_reorient_during_pings_bit,
+	_unit_has_no_aiming_bit,
+	_unit_simple_creature_bit,
+	_unit_impact_melee_attaches_bit,
+	_unit_impact_melee_die_on_shield_bit,
+	_unit_cannot_open_doors_automatically_bit,
+	_unit_melee_attackers_cannot_attach_bit,
+	_unit_never_unsuspecting_bit,
+	_unit_shield_sapping_bit,
+	_unit_runs_around_flaming_bit,
+	_unit_is_inconsequential_bit,
+	_unit_is_special_bit,
+	_unit_ignored_by_autoaiming_bit,
+	_unit_shields_fry_infection_forms_bit,
+	_unit_integrated_light_controls_weapon_directly_bit,
+	_unit_integrated_light_fucking_lasts_forever_bit,
+	NUMBER_OF_UNIT_DEFINITION_FLAGS
+};
+
+enum
+{
+	_unit_seat_is_invisible_bit = 0,
+	_unit_seat_is_locked_bit,
+	_unit_seat_is_driver_bit,
+	_unit_seat_is_gunner_bit,
+	_unit_seat_has_third_person_camera_bit,
 	_unit_seat_allows_weapons_bit,
 	_unit_seat_third_person_on_enter_bit,
 	_unit_seat_slave_first_person_camera_bit,
@@ -23,17 +53,10 @@ enum e_unit_seat_flags
 	_unit_seat_not_valid_without_driver_bit,
 	_unit_seat_allow_noncombatants_bit,
 	_unit_seat_boarding_bit,
-	_unit_seat_ai_firing_disabled_at_full_acceleration_bit,
-	_unit_seat_boarding_enter_seat_bit,
-	_unit_seat_boarding_must_have_passenger_bit,
-	_unit_seat_occupant_causes_open_close_bit,
-	_unit_seat_not_for_player_bit,
-	_unit_seat_not_for_non_player_bit,
-	_unit_seat_player_only_gunner_bit,
-	_unit_seat_invisible_under_major_damage_bit = 19,
 	NUMBER_OF_UNIT_SEAT_FLAGS
 };
 
+/* unit_seat.ai_seat_type */
 enum
 {
 	_unit_ai_seat_none = 0,
@@ -47,146 +70,113 @@ enum
 
 enum
 {
+	_unit_camera_track_loose = 0,
+	_unit_camera_track_tight,
+	MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS
+};
+
+enum
+{
 	_unit_hud_default = 0,
 	_unit_hud_multiplayer,
 	NUMBER_OF_UNIT_HUD_TYPES
 };
 
-enum e_unit_definition_flags
-{
-	_unit_has_circular_aiming_angles_bit = 0,
-	_unit_is_destroyed_after_dying_bit,
-	_unit_has_slow_animation_interpolation_bit,
-	_unit_fires_from_camera_bit,
-	_unit_has_entrance_points_inside_bounding_sphere_bit,
-	_unit_does_not_show_readied_weapon_bit,
-	_unit_causes_passenger_dialogue_bit,
-	_unit_resists_pings_bit,
-	_unit_melee_attack_is_fatal_bit,
-	_unit_does_not_reorient_during_pings_bit,
-	_unit_has_no_aiming_bit,
-	_unit_simple_creature_bit,
-	_unit_impact_melee_attaches_bit,
-	_unit_impact_melee_die_on_shield_bit,
-	_unit_cannot_open_doors_automatically_bit,
-	_unit_melee_attackers_cannot_attach_bit,
-	_unit_never_unsuspecting_bit,
-	_unit_doesnt_transfer_flashlight_function_bit,
-	_unit_runs_around_flaming_bit,
-	_unit_is_inconsequential_target_bit,
-	_unit_is_special_bit,
-	_unit_ignored_by_autoaiming_bit,
-	_unit_shields_fry_infection_forms_bit,
-	_unit_unused2_bit,
-	_unit_unused3_bit,
-	_unit_turret_controls_parent_gunner_bit,
-	_unit_turret_receives_parent_gunner_bit,
-	_unit_turret_is_primary_gun_bit,
-	_unit_has_boost_bit,
-	k_unit_definition_flags_count
-};
-
 enum
 {
-	MAXIMUM_SEATS_PER_UNIT_DEFINITION = 32
+	MAXIMUM_SEATS_PER_UNIT_DEFINITION = 16,
+	MAXIMUM_INITIAL_WEAPONS_PER_UNIT = 4,
+	MAXIMUM_IK_MARKERS_PER_SEAT = 4,
+	MAXIMUM_DIALOGUE_VARIANTS_PER_UNIT = 16,
+	MAXIMUM_HUDS_PER_SEAT = 16
 };
 
 /* ---------- types */
 
-struct s_unit_camera_track
+struct unit_camera
 {
-	tag_reference track;
-};
-
-struct s_unit_camera
-{
-	string_id marker_name;
-	string_id submerged_marker_name;
+	c_old_string_id marker_name;
+	c_old_string_id submerged_marker_name;
 	real pitch_autolevel;
 	real pitch_minimum;
 	real pitch_maximum;
-	tag_block unit_camera_tracks;                 /* s_unit_camera_track */
+	tag_block unit_camera_tracks;                 /* unit_camera_track */
 };
 
-struct unit_seat_acceleration
+struct unit_camera_track
 {
-	real_vector3d scale;
-	real action_limit;
-	real attachment_limit;
-};
-
-struct unit_seat
-{
-	c_flags_no_init<e_unit_seat_flags, unsigned long, NUMBER_OF_UNIT_SEAT_FLAGS> flags;
-	string_id label;
-	string_id marker_name;
-	string_id entry_marker;
-	string_id boarding_grenade_marker;
-	string_id boarding_grenade_string_id;
-	string_id boarding_melee_string_id;
-	real ping_scale;
-	real turnover_time;
-	unit_seat_acceleration acceleration;
-	real scariness;
-	short ai_seat_type;
-	short boarding_seat;
-	real listener_interpolation_fraction;
-	real yaw_rate_min_speed;
-	real yaw_rate_max_speed;
-	real pitch_rate_min_speed;
-	real pitch_rate_max_speed;
-	real min_speed_reference;
-	real max_speed_reference;
-	real speed_exponent;
-	s_unit_camera camera;
-	tag_block new_hud_interfaces;                 /* unit_hud_reference */
-	string_id enter_seat_string_id;
-	real yaw_minimum;
-	real yaw_maximum;
-	tag_reference built_in_actor_reference;
-	real entry_radius;
-	real entry_marker_cone_angle;
-	real entry_marker_facing_angle;
-	real entry_maximum_relative_velocity;
-	string_id invisible_seat_region;
-	long invisible_seat_runtime_region_index;
-};
-
-struct s_unit_lipsync_scales
-{
-	real attack_weight;
-	real decay_weight;
+	tag_reference track;
+	long unused[3];
 };
 
 struct unit_hud_reference
 {
 	tag_reference hud;
+	long unused[8];
+};
+
+struct unit_seat
+{
+	unsigned long flags;
+	c_old_string_id label;
+	c_old_string_id marker_name;
+	long unused[8];
+	real_vector3d acceleration_scale;
+	real scariness;
+	short ai_seat_type;
+	short boarding_seat;
+	long unused2;
+	real yaw_rate;
+	real pitch_rate;
+	unit_camera camera;
+	tag_block seat_huds;                          /* unit_hud_reference */
+	long pad0;
+	short icon_text_index;
+	short pad;
+	real yaw_minimum;
+	real yaw_maximum;
+	tag_reference built_in_actor_reference;
+	long unused3[5];
 };
 
 struct powered_seat_definition
 {
+	long pad;
 	real powerup_time;
 	real powerdown_time;
+	long unused[14];
+};
+
+struct unit_initial_weapon
+{
+	tag_reference reference;
+	long unused[5];
 };
 
 struct dialogue_variant_definition
 {
 	short variant_number;
 	word pad;
+	long unused;
 	tag_reference dialogue_variant;
 };
 
 /* What follows the object in the definitions of bipeds and vehicles. */
 struct _unit_definition
 {
-	c_flags_no_init<e_unit_definition_flags, unsigned long, k_unit_definition_flags_count> flags;
+	unsigned long flags;
 	short default_team;
 	short constant_sound;
+	real child_damage_fraction;
 	tag_reference integrated_light_toggle_effect;
+	short function_modes[4];
 	real camera_field_of_view;
 	real camera_impulse_stiffness;
-	s_unit_camera camera;
-	unit_seat_acceleration acceleration;
+	unit_camera camera;
+	real_vector3d acceleration_scale;
+	real integrated_light_poweron_time;
+	real integrated_light_poweroff_time;
+	real integrated_light_lifespan;
 	real soft_ping_threshold;
 	real soft_ping_minimum_interrupt_time;
 	real hard_ping_threshold;
@@ -196,10 +186,11 @@ struct _unit_definition
 	real feign_death_time;
 	real evade_distance;
 	real dive_distance;
+	long movement_unused;
 	real stunned_movement_threshold;
 	real feign_death_chance;
 	real feign_death_repeat_chance;
-	tag_reference automatic_spawn_character;
+	tag_reference spawned_actor_variant;
 	short spawn_actor_lower_bound;
 	short spawn_actor_upper_bound;
 	real spawn_throw_velocity;
@@ -208,32 +199,23 @@ struct _unit_definition
 	real casual_aiming_modifier;
 	real looking_velocity_maximum;
 	real looking_acceleration_maximum;
-	string_id right_hand_node;
-	string_id left_hand_node;
-	string_id preferred_gun_node;
+	long unused4[2];
+	real ai_vehicle_avoidance_radius;
+	real ai_danger_radius;
 	tag_reference melee_damage;
-	tag_reference boarding_melee_damage;
-	tag_reference boarding_melee_response;
-	tag_reference landing_melee_damage;
-	tag_reference flurry_melee_damage;
-	tag_reference obstacle_smash_damage;
 	short blip_type;
-	short item_owner_size;
-	tag_block postures;
-	tag_block new_hud_interfaces;                 /* unit_hud_reference */
+	short pad;
+	long unused[3];
+	tag_block huds;                               /* unit_hud_reference */
 	tag_block dialogue_variants;                  /* dialogue_variant_definition */
 	real grenade_velocity;
 	short grenade_type;
 	short grenade_count;
+	short runtime_soft_ping_minimum_interrupt_ticks;
+	short runtime_hard_ping_minimum_interrupt_ticks;
 	tag_block powered_seats;                      /* powered_seat_definition */
 	tag_block initial_weapons;                    /* unit_initial_weapon */
 	tag_block seats;                              /* unit_seat */
-	real boost_peak_power;
-	real boost_rise_time;
-	real boost_peak_time;
-	real boost_fall_time;
-	real boost_dead_time;
-	s_unit_lipsync_scales lipsync_scales;
 };
 
 struct unit_definition
@@ -242,18 +224,9 @@ struct unit_definition
 	_unit_definition unit;
 };
 
-struct unit_initial_weapon
-{
-	tag_reference reference;
-};
-
 /* ---------- macros */
 
-#define unit_definition_get(index) ((struct unit_definition *)tag_get('unit', index))
-
-/* ---------- forward declarations */
-
-enum string_id;
+#define unit_definition_get(index) ((unit_definition *)tag_get('unit', index))
 
 /* ---------- prototypes */
 

@@ -6,7 +6,6 @@
 
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
-#include "math/function_definitions.h"
 #include "math/color_math.h"
 
 /* ---------- constants */
@@ -24,9 +23,17 @@ enum
 enum
 {
 	_object_function_invert_bit = 0,
-	_object_function_mapping_does_not_control_activation_bit,
+	_object_function_additive_bit,
 	_object_function_always_active_bit,
-	_object_function_random_time_offset_bit
+	NUMBER_OF_OBJECT_FUNCTION_DEFINITION_FLAGS
+};
+
+enum
+{
+	_object_function_clip_to_bounds = 0,
+	_object_function_clip_to_bounds_and_normalize,
+	_object_function_scale_to_fit_bounds,
+	NUMBER_OF_OBJECT_FUNCTION_BOUNDS_MODES
 };
 
 enum
@@ -37,22 +44,7 @@ enum
 
 enum
 {
-	_object_ai_properties_destroyable_cover_bit = 0,
-	_object_ai_properties_pathfindable_on_destruction_bit,
-	_object_ai_properties_dynamic_cover_bit
-};
-
-enum
-{
 	NUMBER_OF_CHANGE_COLOR_REFERENCES = 5
-};
-
-/* _object_definition.lightmap_shadow_mode */
-enum
-{
-	_object_lightmap_shadow_mode_default = 0,
-	_object_lightmap_shadow_mode_never,
-	_object_lightmap_shadow_mode_always
 };
 
 /* ---------- macros */
@@ -72,39 +64,31 @@ struct object_attachment_definition
 	long unused[4];
 };
 
-struct object_ai_properties
-{
-	unsigned long flags;
-	string_id type_name;
-	long pad0;
-	short ai_size;
-	short leap_jump_speed;
-};
-
 struct _object_definition
 {
 	short type;
-	word flags;
+	word flags;                                   /* e_object_definition_flags */
 	real bounding_radius;
 	real_point3d bounding_offset;
 	real_point3d origin_offset;
 	real acceleration_scale;
 	unsigned long runtime_flags;
-	long unused1[13];
-	string_id default_model_variant;
+	long unused0[6];
+	c_old_string_id default_model_variant;
 	tag_reference model;
-	long unused2[8];
+	tag_reference collision_model;
+	tag_reference physics;
 	tag_reference modifier_shader;
 	tag_reference creation_effect;
-	long unused3[21];
+	long unused1[21];
 	real render_bounding_radius;
 	short function_modes[4];
-	long unused4[11];
+	long unused2[11];
 	short icon_text_index;
 	short forced_shader_permutation_index;
 	tag_block attachments;                        /* object_attachment_definition */
 	tag_block widgets;                            /* object_definition_widget */
-	tag_block functions;                          /* s_object_function_definition */
+	tag_block functions;                          /* object_function_definition */
 	tag_block change_colors;                      /* object_change_color_definition */
 	tag_block predicted_resources;
 };
@@ -121,39 +105,52 @@ struct object_definition_widget
 	long unused[4];
 };
 
-struct s_object_function_definition
+struct object_function_definition
 {
 	unsigned long flags;
-	string_id import_name;
-	string_id export_name;
-	string_id turn_off_with_function_name;
+	real period;
+	short scale_period_by_function_index;
+	short function_type;
+	short scale_function_by_function_index;
+	short wobble_function_type;
+	real wobble_period;
+	real wobble_magnitude;
+	real square_wave_threshold;
+	short step_count;
+	short map_result_to_transition_function;
+	short sawtooth_count;
+	short add_function_index;
+	short scale_result_by_function_index;
+	short bounds_mode;
 	real lower_bound;
-	c_function_definition function;
-	string_id scale_by;
+	real upper_bound;
+	real pad2;
+	word pad3;
+	short turn_off_with_function_index;
+	real scale_by;
+	long unused1[63];
+	real runtime_reciprocal_bounds_range;
+	real runtime_reciprocal_sawtooth_count;
+	real runtime_reciprocal_step_count;
+	real runtime_one_over_period;
+	c_old_string_id usage;
 };
 
-struct object_change_color_initial_permutation
+struct object_change_color_permutation
 {
 	real weight;
 	real_rgb_color color_lower_bound;
 	real_rgb_color color_upper_bound;
-	string_id variant_name;
-};
-
-struct object_change_color_function
-{
-	long pad;
-	unsigned long scale_flags;
-	real_rgb_color color_lower_bound;
-	real_rgb_color color_upper_bound;
-	string_id darken_by;
-	string_id scaled_by;
 };
 
 struct object_change_color_definition
 {
-	tag_block initial_permutations;               /* object_change_color_initial_permutation */
-	tag_block functions;                          /* object_change_color_function */
+	short darken_by;
+	short scaled_by;
+	unsigned long scale_flags;
+	real_rgb_color color_lower_bound;
+	real_rgb_color color_upper_bound;
+	tag_block permutations;                       /* object_change_color_permutation */
 };
 
 #endif // __OBJECT_DEFINITIONS_H__

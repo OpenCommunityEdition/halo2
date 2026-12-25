@@ -1901,59 +1901,59 @@ CCellID CGridCtrl::SetFocusCell(CCellID cell)
 	CCellID idPrev = m_idCurrentCell;
 
 	// Some cells do not want the focus
-	if (IgnoreCellForSettingFocus(cell))
-		return idPrev;
-
-	// EFW - Bug Fix - Force focus to be in a non-fixed cell
-	if(cell.row != -1 && cell.row < GetFixedRowCount())
-		cell.row = GetFixedRowCount();
-	if(cell.col != -1 && cell.col < GetFixedColumnCount())
-		cell.col = GetFixedColumnCount();
-
-	m_idCurrentCell = cell;
-
-	if (IsValid(idPrev))
+	if (!IgnoreCellForSettingFocus(cell))
 	{
-		SetItemState(idPrev.row, idPrev.col,
-			GetItemState(idPrev.row, idPrev.col) & ~GVIS_FOCUSED);
-		RedrawCell(idPrev); // comment to reduce flicker
+		// EFW - Bug Fix - Force focus to be in a non-fixed cell
+		if(cell.row != -1 && cell.row < GetFixedRowCount())
+			cell.row = GetFixedRowCount();
+		if(cell.col != -1 && cell.col < GetFixedColumnCount())
+			cell.col = GetFixedColumnCount();
 
-		if (GetTrackFocusCell() && idPrev.col != m_idCurrentCell.col)
-			for (int row = 0; row < m_nFixedRows; row++)
-				RedrawCell(row, idPrev.col);
-		if (GetTrackFocusCell() && idPrev.row != m_idCurrentCell.row)
-			for (int col = 0; col < m_nFixedCols; col++)
-				RedrawCell(idPrev.row, col);
-	}
+		m_idCurrentCell = cell;
 
-	if (IsValid(m_idCurrentCell))
-	{
-		SetItemState(m_idCurrentCell.row, m_idCurrentCell.col,
-			GetItemState(m_idCurrentCell.row, m_idCurrentCell.col) | GVIS_FOCUSED);
+		if (IsValid(idPrev))
+		{
+			SetItemState(idPrev.row, idPrev.col,
+				GetItemState(idPrev.row, idPrev.col) & ~GVIS_FOCUSED);
+			RedrawCell(idPrev); // comment to reduce flicker
 
-		RedrawCell(m_idCurrentCell); // comment to reduce flicker
+			if (GetTrackFocusCell() && idPrev.col != m_idCurrentCell.col)
+				for (int row = 0; row < m_nFixedRows; row++)
+					RedrawCell(row, idPrev.col);
+			if (GetTrackFocusCell() && idPrev.row != m_idCurrentCell.row)
+				for (int col = 0; col < m_nFixedCols; col++)
+					RedrawCell(idPrev.row, col);
+		}
 
-		if (GetTrackFocusCell() && idPrev.col != m_idCurrentCell.col)
-			for (int row = 0; row < m_nFixedRows; row++)
-				RedrawCell(row, m_idCurrentCell.col);
-		if (GetTrackFocusCell() && idPrev.row != m_idCurrentCell.row)
-			for (int col = 0; col < m_nFixedCols; col++)
-				RedrawCell(m_idCurrentCell.row, col);
+		if (IsValid(m_idCurrentCell))
+		{
+			SetItemState(m_idCurrentCell.row, m_idCurrentCell.col,
+				GetItemState(m_idCurrentCell.row, m_idCurrentCell.col) | GVIS_FOCUSED);
 
-		// EFW - New addition.  If in list mode, make sure the selected
-		// row highlight follows the cursor.
-		// Removed by C Maunder 27 May
-		//if (m_bListMode)
-		//{
-		//    m_PrevSelectedCellMap.RemoveAll();
-		//    m_MouseMode = MOUSE_SELECT_ROW;
-		//    OnSelecting(m_idCurrentCell);
+			RedrawCell(m_idCurrentCell); // comment to reduce flicker
 
-			// Leave this off so that you can still drag the highlight around
-			// without selecting rows.
-			// m_MouseMode = MOUSE_NOTHING;
-		//}
+			if (GetTrackFocusCell() && idPrev.col != m_idCurrentCell.col)
+				for (int row = 0; row < m_nFixedRows; row++)
+					RedrawCell(row, m_idCurrentCell.col);
+			if (GetTrackFocusCell() && idPrev.row != m_idCurrentCell.row)
+				for (int col = 0; col < m_nFixedCols; col++)
+					RedrawCell(m_idCurrentCell.row, col);
 
+			// EFW - New addition.  If in list mode, make sure the selected
+			// row highlight follows the cursor.
+			// Removed by C Maunder 27 May
+			//if (m_bListMode)
+			//{
+			//    m_PrevSelectedCellMap.RemoveAll();
+			//    m_MouseMode = MOUSE_SELECT_ROW;
+			//    OnSelecting(m_idCurrentCell);
+
+				// Leave this off so that you can still drag the highlight around
+				// without selecting rows.
+				// m_MouseMode = MOUSE_NOTHING;
+			//}
+
+		}
 	}
 
 	return idPrev;
@@ -4498,10 +4498,10 @@ BOOL CGridCtrl::SetItemState(int nRow, int nCol, UINT state, UINT mask)
 	BOOL bSelected = IsCellSelected(nRow, nCol);
 
 	// Only the bits of the mask are changed
-	state = GetItemState(nRow, nCol, ~mask) | (state & mask);
+	UINT nState = GetItemState(nRow, nCol, ~mask) | (state & mask);
 
 	// If the cell is being unselected, remove it from the selected list
-	if (bSelected && !(state & GVIS_SELECTED))
+	if (bSelected && !(nState & GVIS_SELECTED))
 	{
 		CCellID cell;
 		DWORD key = MAKELONG(nRow, nCol);
@@ -4511,7 +4511,7 @@ BOOL CGridCtrl::SetItemState(int nRow, int nCol, UINT state, UINT mask)
 	}
 
 	// If cell is being selected, add it to the list of selected cells
-	else if (!bSelected && (state & GVIS_SELECTED))
+	else if (!bSelected && (nState & GVIS_SELECTED))
 	{
 		CCellID cell(nRow, nCol);
 		m_SelectedCellMap.SetAt(MAKELONG(nRow, nCol), cell);
@@ -4526,7 +4526,7 @@ BOOL CGridCtrl::SetItemState(int nRow, int nCol, UINT state, UINT mask)
 		return FALSE;
 
 	// Set the cell's state
-	pCell->SetState(state);
+	pCell->SetState(nState);
 
 	return TRUE;
 }
@@ -5240,31 +5240,34 @@ void CGridCtrl::EnsureVisible(int nRow, int nCol)
 
 	// Move one more if we only see a snall bit of the cell
 	CRect rectCell;
-	if (GetCellRect(nRow, nCol, rectCell))
+	if (!GetCellRect(nRow, nCol, rectCell))
 	{
-		GetClientRect(rectWindow);
+		pFocusWnd->SetFocus();
+		return;
+	}
 
-		// The previous fix was fixed properly by Martin Richter <martin.richter@grutzeck.de>
-		while (rectCell.right > rectWindow.right
-			   && rectCell.left > GetFixedColumnWidth())
+	GetClientRect(rectWindow);
+
+	// The previous fix was fixed properly by Martin Richter <martin.richter@grutzeck.de>
+	while (rectCell.right > rectWindow.right
+		   && rectCell.left > GetFixedColumnWidth())
+	{
+		SendMessage(WM_HSCROLL, SB_LINERIGHT, 0);
+		if (!GetCellRect(nRow, nCol, rectCell))
 		{
-			SendMessage(WM_HSCROLL, SB_LINERIGHT, 0);
-			if (!GetCellRect(nRow, nCol, rectCell))
-			{
-				pFocusWnd->SetFocus();
-				return;
-			}
+			pFocusWnd->SetFocus();
+			return;
 		}
+	}
 
-		while (rectCell.bottom > rectWindow.bottom
-			   && rectCell.top > GetFixedRowHeight())
+	while (rectCell.bottom > rectWindow.bottom
+		   && rectCell.top > GetFixedRowHeight())
+	{
+		SendMessage(WM_VSCROLL, SB_LINEDOWN, 0);
+		if (!GetCellRect(nRow, nCol, rectCell))
 		{
-			SendMessage(WM_VSCROLL, SB_LINEDOWN, 0);
-			if (!GetCellRect(nRow, nCol, rectCell))
-			{
-				pFocusWnd->SetFocus();
-				return;
-			}
+			pFocusWnd->SetFocus();
+			return;
 		}
 	}
 

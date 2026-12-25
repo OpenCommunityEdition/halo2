@@ -12763,3 +12763,36 @@ _k_eighth_circle = 0x0082BC2C function_dialog.obj size:0x4
 # text_list_grid_field_editor.obj
 _compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.obj size:0x98
 ?compound_to_single_field_map@@3V?$fixed_map@JJU?$less@J@std@@@@A = 0x0082B578 text_list_grid_field_editor.obj size:0x10
+
+# GridCtrl.obj
+??_7?$CTypedPtrArray@VCObArray@@PAV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@@6B@ = 0x006BDEB0 GridCtrl.obj size:0xC
+??_7CPen@@6B@ = 0x006BDEC0 GridCtrl.obj size:0xC
+??_7?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@6B@ = 0x006BDED0 GridCtrl.obj size:0xC
+??_7CBitmap@@6B@ = 0x006BDEE0 GridCtrl.obj size:0xC
+??_7?$CMap@KKVCCellID@@AAV1@@@6B@ = 0x006BDEF0 GridCtrl.obj size:0xC
+??_7CFileException@@6B@ = 0x006BDF8C GridCtrl.obj size:0x14
+??_R2?$CTypedPtrArray@VCObArray@@PAV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@@8 = 0x00792FA0 GridCtrl.obj size:0xD
+??_R2CPen@@8 = 0x00792FEC GridCtrl.obj size:0xD
+??_R2?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@8 = 0x00793038 GridCtrl.obj size:0xD
+??_R2CBitmap@@8 = 0x00793084 GridCtrl.obj size:0xD
+??_R2?$CMap@KKVCCellID@@AAV1@@@8 = 0x007930D0 GridCtrl.obj size:0x9
+??_R2CMemDC@@8 = 0x00793130 GridCtrl.obj size:0xD
+??_R2CFileException@@8 = 0x00793194 GridCtrl.obj size:0xD
+??_R2CGridCtrl@@8 = 0x007931E0 GridCtrl.obj size:0x11
+??_R0?AVCObArray@@@8 = 0x007AF900 GridCtrl.obj size:0x17
+??_R0?AV?$CTypedPtrArray@VCObArray@@PAV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@@@8 = 0x007AF918 GridCtrl.obj size:0x5E
+??_R0?AVCPen@@@8 = 0x007AF978 GridCtrl.obj size:0x13
+??_R0?AV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@8 = 0x007AF98C GridCtrl.obj size:0x3D
+??_R0?AVCBitmap@@@8 = 0x007AF9CC GridCtrl.obj size:0x16
+??_R0?AV?$CMap@KKVCCellID@@AAV1@@@@8 = 0x007AF9E4 GridCtrl.obj size:0x27
+??_R0?AVCDC@@@8 = 0x007AFA0C GridCtrl.obj size:0x12
+??_R0?AVCMemDC@@@8 = 0x007AFA20 GridCtrl.obj size:0x15
+??_R0PAVCMemoryException@@@8 = 0x007AFA38 GridCtrl.obj size:0x1F
+??_R0?AVCException@@@8 = 0x007AFA58 GridCtrl.obj size:0x19
+??_R0?AVCFileException@@@8 = 0x007AFA74 GridCtrl.obj size:0x1D
+??_R0PAVCFileException@@@8 = 0x007AFA94 GridCtrl.obj size:0x1D
+?bInProcedure@?1??Initialise@CGridCtrl@@IAEHXZ@4HA = 0x0082B358 GridCtrl.obj size:0x4
+?bAlreadyInsideThisProcedure@?1??OnSize@CGridCtrl@@IAEXIHH@Z@4HA = 0x0082B35C GridCtrl.obj size:0x4
+?cell@?BC@??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@4VCGridCell@@A = 0x0082B360 GridCtrl.obj size:0x34
+?gvdi@?6??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@4UtagGV_DISPINFO@@A = 0x0082B398 GridCtrl.obj size:0x74
+??_B?6??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@56 = 0x0082B40C GridCtrl.obj size:0x4

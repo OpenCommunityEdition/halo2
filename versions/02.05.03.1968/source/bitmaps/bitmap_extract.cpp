@@ -1631,11 +1631,22 @@ static void extract_pixels_to_mipmap(bitmap_data const *source_bitmap, bitmap_da
 
 	if (TEST_FLAG(destination_bitmap->flags, _bitmap_compressed_bit))
 	{
+		pixel32 const *transparent_color;
+
+		if (extract_data.valid_plate)
+		{
+			transparent_color = &extract_data.dummy_space_color;
+		}
+		else
+		{
+			transparent_color = NULL;
+		}
+
 		bitmap_compress_to_mipmap(
 			source_bitmap,
 			destination_bitmap,
 			destination_mipmap_index,
-			extract_data.valid_plate ? &extract_data.dummy_space_color : NULL);
+			transparent_color);
 	}
 	else if (destination_bitmap->format == _bitmap_format_p8_bump)
 	{

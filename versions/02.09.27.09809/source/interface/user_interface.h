@@ -647,6 +647,7 @@ void debug_render_title_safe_bounds(bool enable);
 void set_debug_frame_element_bounds(bool enable);
 bool get_debug_frame_element_bounds();
 void user_interface_debug_set_display_screen_tag_path(bool enable);
+bool user_interface_debug_display_screen_tag_path();
 void user_interface_debug_show_current_screen_tag(char const *channel_name);
 bool user_interface_beta_version();
 void user_interface_set_beta_version(bool beta_version);

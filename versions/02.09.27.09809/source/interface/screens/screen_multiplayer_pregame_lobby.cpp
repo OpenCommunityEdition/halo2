@@ -171,9 +171,9 @@ bool c_screen_multiplayer_pregame_lobby::m_local_box_canceled_matchmaking = fals
 
 c_screen_widget *c_screen_multiplayer_pregame_lobby::load(c_screen_widget_setup_parameters *parameters)
 {
-	c_screen_multiplayer_pregame_lobby *screen = UI_NEW(THIS_FILE, 81)
+	c_screen_multiplayer_pregame_lobby *screen = UI_NEW(THIS_FILE, 79)
 		c_screen_multiplayer_pregame_lobby(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-	match_assert(THIS_FILE, 82, screen != NULL);
+	match_assert(THIS_FILE, 80, screen != NULL);
 	screen->set_allocated(true);
 	user_interface_advance_to_screen(screen, parameters);
 	return screen;
@@ -206,11 +206,11 @@ c_screen_multiplayer_pregame_lobby::c_screen_multiplayer_pregame_lobby(
 {
 	match_assert(
 		THIS_FILE,
-		111,
+		112,
 		IN_RANGE(user_interface_controller_get_signed_in_controller_count(), 1, k_number_of_controllers));
 	match_assert(
 		THIS_FILE,
-		112,
+		113,
 		IN_RANGE(user_interface_controller_get_signed_in_non_guest_controller_count(), 1, k_number_of_controllers));
 }
 
@@ -1054,6 +1054,7 @@ void c_screen_multiplayer_pregame_lobby::update_game_player_listing(
 		player_bitmap = try_and_get_nth_bitmap_widget(speaker_widget_index);
 		if (player_bitmap != NULL)
 		{
+#ifdef _XBOX
 			bool has_voice = false;
 			bool is_talking = false;
 			short sprite_frame = _voice_sprite_talking;
@@ -1073,6 +1074,9 @@ void c_screen_multiplayer_pregame_lobby::update_game_player_listing(
 			{
 				sprite_frame = _voice_sprite_no_voice;
 			}
+#else
+			short sprite_frame = _voice_sprite_no_voice;
+#endif
 
 			player_bitmap->set_current_sprite_frame(sprite_frame);
 			player_bitmap->set_visible(true);
@@ -1246,8 +1250,8 @@ void c_screen_multiplayer_pregame_lobby::update_quick_options_values(
 	c_static_wchar_string<256> name_string;
 	c_static_wchar_string<256> value_string;
 
-	match_assert(THIS_FILE, 1331, variant!=NULL);
-	match_assert(THIS_FILE, 1332, option_text!=NULL);
+	match_assert(THIS_FILE, 1262, variant!=NULL);
+	match_assert(THIS_FILE, 1263, option_text!=NULL);
 
 	e_game_engine_setting setting;
 	switch (variant->game_engine_index)
@@ -2138,7 +2142,7 @@ void c_screen_multiplayer_pregame_lobby::button_clicked(s_event_record *const &e
 				{
 					c_screen_widget_setup_parameters parameters;
 					bool in_squad_and_session = user_interface_squad_set_game_setup_changing(true);
-					match_assert(THIS_FILE, 2363, in_squad_and_session);
+					match_assert(THIS_FILE, 2294, in_squad_and_session);
 					delay_or_cancel_countdown_if_running(event->controller);
 					parameters.initialize(
 						FLAG(event->controller),
@@ -2353,7 +2357,7 @@ static void sign_out_now(e_controller_index controller_index)
 	bool guest = user_interface_controller_xbox_live_is_guest_account(controller_index);
 	long local_non_guest_count = user_interface_controller_get_signed_in_non_guest_controller_count();
 
-	match_assert(THIS_FILE, 2645, IN_RANGE(local_non_guest_count, 1, 4));
+	match_assert(THIS_FILE, 2576, IN_RANGE(local_non_guest_count, 1, 4));
 
 	if (local_non_guest_count == 1 && !guest)
 	{
@@ -2361,7 +2365,7 @@ static void sign_out_now(e_controller_index controller_index)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 2653, user_interface_controller_get_signed_in_guest_count(controller_index) == 0);
+		match_assert(THIS_FILE, 2584, user_interface_controller_get_signed_in_guest_count(controller_index) == 0);
 		c_controller_sign_in_setup *sign_in_setup = user_interface_controller_get_sign_in_setup(controller_index);
 		sign_in_setup->sign_out(&sign_out_completed);
 	}

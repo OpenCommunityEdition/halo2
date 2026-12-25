@@ -149,6 +149,7 @@ void c_screen_loading_progress::update()
 					update_loading_progress_globals(scenario_path);
 				}
 
+#ifdef _XBOX
 				short max_width = m_bounds.x1 - m_bounds.x0;
 				c_bitmap_widget *progress_bitmap = try_and_get_nth_bitmap_widget(_loading_progress_bar_bitmap);
 				if (progress_bitmap != NULL)
@@ -160,6 +161,7 @@ void c_screen_loading_progress::update()
 					bitmap_bounds.x1 = bitmap_bounds.x0 + bitmap_width;
 					progress_bitmap->set_bounds(&bitmap_bounds);
 				}
+#endif
 			}
 		}
 		else if (!m_error_dialog_displayed)

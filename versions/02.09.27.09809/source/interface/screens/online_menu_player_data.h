@@ -54,16 +54,20 @@ inline s_xuid const *online_friend_get_xuid(_XONLINE_FRIEND const *online_friend
 		result = &online_friend->xuid;
 	}
 #endif
+
 	return result;
 }
 
 inline char const *online_friend_get_gamertag(_XONLINE_FRIEND const *online_friend)
 {
 	char const *result = "";
+#ifdef _XBOX
 	if (online_friend != NULL)
 	{
 		result = online_friend->szGamertag;
 	}
+#endif
+
 	return result;
 }
 

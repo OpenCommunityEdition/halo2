@@ -17,10 +17,18 @@ enum
 	XONLINE_GAMERTAG_SIZE = 16,
 	XONLINE_PASSCODE_LENGTH = 4,
 	XONLINE_USER_RESERVED_SIZE = 72,
+#ifdef _XBOX
 	XONLINE_MAX_STORED_ONLINE_USERS = 16,
+#else
+	XONLINE_MAX_STORED_ONLINE_USERS = 1,
+#endif
 	XONLINE_MAX_LOGON_USERS = 4,
 
+#ifdef _XBOX
 	MAX_FRIENDS = 100,
+#else
+	MAX_FRIENDS = 1,
+#endif
 	MAX_STATEDATA_SIZE = 32,
 	MAX_MUTELISTUSERS = 250
 };
@@ -308,7 +316,11 @@ inline void online_user_set_guest(_XONLINE_USER *user, word guest_number)
 
 inline long online_user_get_guest_number(_XONLINE_USER *user)
 {
+#ifdef _XBOX
 	return user->xuid.user_flags & XONLINE_USER_GUEST_MASK;
+#else
+	return 0;
+#endif
 }
 
 #endif // __ONLINE_XBOX_H__

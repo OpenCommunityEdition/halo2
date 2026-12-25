@@ -80,6 +80,12 @@ static short const director_script_camera_record_camera_modes[k_number_of_direct
 	_camera_orbiting
 };
 
+#ifdef TAG_BUILD
+#define k_camera_filename_format "%s_%s.txt"
+#else
+#define k_camera_filename_format "d:\\%s_%s.txt"
+#endif
+
 /* ---------- types */
 
 struct s_director_variable_definition
@@ -458,7 +464,7 @@ void director_save_camera_named(char const *name)
 	char filename[256];
 	FILE *camera_file;
 
-	csnzprintf(filename, sizeof(filename), "d:\\%s_%s.txt", name, scenario_get_name());
+	csnzprintf(filename, sizeof(filename), k_camera_filename_format, name, scenario_get_name());
 
 	camera_file = fopen(filename, "w");
 	if (camera_file)
@@ -487,7 +493,7 @@ void director_load_camera_named(char const *name)
 	char filename[255];
 	FILE *camera_file;
 
-	csnzprintf(filename, sizeof(filename), "d:\\%s_%s.txt", name, scenario_get_name());
+	csnzprintf(filename, sizeof(filename), k_camera_filename_format, name, scenario_get_name());
 
 	camera_file = fopen(filename, "r");
 	if (camera_file)

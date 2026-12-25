@@ -81,11 +81,18 @@ static bool create_render_model_lightmap_bitmap_groups(char const *render_model_
 	return success;
 }
 
-inline render_model_permutation const *get_first_permutation(render_model_definition const *render_model, long region_index)
+inline render_model_permutation const *get_first_permutation(tag_block const *regions, long region_index)
 {
-	render_model_region const *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region const);
+	render_model_region const *region = TAG_BLOCK_GET_ELEMENT(regions, region_index, render_model_region const);
 
 	return TAG_BLOCK_GET_ELEMENT(&region->permutations, 0, render_model_permutation const);
+}
+
+inline render_model_section *get_section(long render_model_index, long section_index)
+{
+	render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
+
+	return TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 }
 
 /* Returns false if every section of this level of detail has been lit with another one. */
@@ -93,26 +100,30 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 {
 	render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
 	c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 265, c_lightmap_intermediate_geometry);
-	bool found_new_section = false;
+	tag_block const *materials = &render_model->materials;
+	tag_block const *regions;
+	bool found_new_section;
 	long region_count;
 	long region_index;
 
-	geometry->add_materials(&render_model->materials);
-	region_count = render_model->regions.count;
+	geometry->add_materials(materials);
+	found_new_section = false;
+	regions = &render_model->regions;
+	region_count = regions->count;
 	lightmap_progress_new("importing render model for LOD");
 	for (region_index = 0; region_index < region_count; region_index++)
 	{
-		long section_index = get_first_permutation(render_model, region_index)->section_indices[level_of_detail];
+		long section_index = get_first_permutation(regions, region_index)->section_indices[level_of_detail];
 		render_model_section *section;
 		render_model_section_data const *section_data;
 
 		if (!BIT_VECTOR_TEST_FLAG(lit_section_bit_vector, section_index))
 		{
-			BIT_VECTOR_SET_FLAG(lit_section_bit_vector, section_index, true);
 			found_new_section = true;
+			BIT_VECTOR_SET_FLAG(lit_section_bit_vector, section_index, true);
 		}
 
-		section = TAG_BLOCK_GET_ELEMENT(&((render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index))->sections, section_index, render_model_section);
+		section = get_section(render_model_index, section_index);
 		section_data = render_model_section_get_cached_section_data(section);
 		section->flags.set(_render_model_section_geometry_postprocessed_bit, false);
 		geometry->add_section(&section_data->section, section_index, global_identity4x3, false, false, false);
@@ -128,10 +139,11 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 		world_proxy->m_structure_proxy->m_grid->m_owner = world_proxy->m_structure_proxy;
 		world_proxy->m_structure_proxy->m_intermediate_geometry = geometry;
 
-		region_count = render_model->regions.count;
+		long region_count = regions->count;
+
 		for (region_index = 0; region_index < region_count; region_index++)
 		{
-			long section_index = get_first_permutation(render_model, region_index)->section_indices[level_of_detail];
+			long section_index = get_first_permutation(regions, region_index)->section_indices[level_of_detail];
 			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
 			c_render_model_section_proxy *section_proxy;
 
@@ -144,10 +156,13 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 
 		for (region_index = 0; region_index < region_count; region_index++)
 		{
-			long section_index = get_first_permutation(render_model, region_index)->section_indices[level_of_detail];
+			render_model_region const *region = TAG_BLOCK_GET_ELEMENT(regions, region_index, render_model_region const);
+render_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, 0, render_model_permutation const);
+long section_index = permutation->section_indices[level_of_detail];
 			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
+			render_model_section_data const *section_data = render_model_section_get_cached_section_data(section);
 
-			build_glowing_surface_lights(&render_model_section_get_cached_section_data(section)->section, &render_model->materials, global_identity4x3, false);
+			build_glowing_surface_lights(&section_data->section, materials, global_identity4x3, false);
 		}
 	}
 

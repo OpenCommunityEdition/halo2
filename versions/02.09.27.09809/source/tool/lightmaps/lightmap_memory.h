@@ -76,7 +76,10 @@ public:
 
 	void deallocate(pointer elements, size_type count)
 	{
-		debug_free(elements, LIGHTMAP_MEMORY_FILE, 54);
+		if (elements)
+		{
+			debug_free(elements, LIGHTMAP_MEMORY_FILE, 54);
+		}
 	}
 
 	void construct(pointer element, T const &value)

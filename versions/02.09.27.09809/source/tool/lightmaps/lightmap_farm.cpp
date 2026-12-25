@@ -25,7 +25,6 @@ enum
 {
 	k_lightmap_farm_string_length = 256,
 	k_lightmap_farm_query_length = 512,
-	k_lightmap_farm_minimum_priority = 1,
 	k_lightmap_farm_maximum_priority = 10,
 
 	/* the values of the column "status" */
@@ -88,17 +87,18 @@ static void get_job_query(char const *scenario_directory, char const *bsp_name, 
 		_lightmap_farm_status_running);
 }
 
-static void get_bsp_path_relative_to_root(char const *bsp_path_relative_to_scenario, char *bsp_path_relative_to_root)
+static void get_bsp_path_relative_to_root(char const *bsp_path_relative_to_scenario, c_static_string<k_lightmap_farm_string_length> *bsp_path_relative_to_root)
 {
 	match_assert(THIS_FILE, 482, bsp_path_relative_to_scenario);
 	match_assert(THIS_FILE, 483, bsp_path_relative_to_root);
-	csstrnzcat(bsp_path_relative_to_root, "tags\\", k_lightmap_farm_string_length);
-	csstrnzcat(bsp_path_relative_to_root, bsp_path_relative_to_scenario, k_lightmap_farm_string_length);
-	csstrnzcat(bsp_path_relative_to_root, ".scenario_structure_bsp", k_lightmap_farm_string_length);
+	bsp_path_relative_to_root->append("tags\\");
+	bsp_path_relative_to_root->append(bsp_path_relative_to_scenario);
+	bsp_path_relative_to_root->append(".scenario_structure_bsp");
 }
 
 static bool scenario_is_valid(char const *scenario_directory)
 {
+	bool valid = false;
 	char path[k_lightmap_farm_string_length];
 
 	match_assert(THIS_FILE, 501, scenario_directory);
@@ -107,71 +107,96 @@ static bool scenario_is_valid(char const *scenario_directory)
 	{
 		source_control_initialize();
 	}
-	if (source_control_logged_on())
-	{
-		unsigned long flags = source_control_get_file_flags(path);
-
-		if (!flags)
-		{
-			console_printf("the scenario file %s does not exist in source control (or on disk)\n", path);
-			return false;
-		}
-		if (!TEST_FLAG(flags, _source_control_file_controlled_bit))
-		{
-			console_printf("%s does not exist in source control\n", path);
-			return false;
-		}
-	}
-	else
+	if (!source_control_logged_on())
 	{
 		console_printf("couldn't log into source control");
 		console_printf("I can't log in to source control, so I'm going to assume your scenario directory is valid\n");
+		valid = true;
+	}
+	else
+	{
+		unsigned long flags = source_control_get_file_flags(path);
+
+		if (flags)
+		{
+			if (TEST_FLAG(flags, _source_control_file_controlled_bit))
+			{
+				valid = true;
+			}
+			else
+			{
+				console_printf("%s does not exist in source control\n", path);
+			}
+		}
+		else
+		{
+			console_printf("the scenario file %s does not exist in source control (or on disk)\n", path);
+		}
 	}
 
-	return true;
+	return valid;
 }
 
-static bool bsp_path_is_valid(char const *bsp_path)
+static bool bsp_path_is_valid(c_static_string<k_lightmap_farm_string_length> const *bsp_path)
 {
-	char path[k_lightmap_farm_string_length];
+	bool valid = false;
+	c_static_string<k_lightmap_farm_string_length> path;
 
-	path[0] = '\0';
 	match_assert(THIS_FILE, 687, bsp_path);
 	if (!source_control_initialized())
 	{
 		source_control_initialize();
 	}
-	if (source_control_logged_on())
-	{
-		unsigned long flags;
-
-		get_bsp_path_relative_to_root(bsp_path, path);
-		flags = source_control_get_file_flags(path);
-		if (!flags)
-		{
-			console_printf("the bsp %s does not exist in source control (or on disk)\n", path);
-			return false;
-		}
-		if (!TEST_FLAG(flags, _source_control_file_controlled_bit))
-		{
-			console_printf("%s does not exist in source control\n", path);
-			return false;
-		}
-	}
-	else
+	if (!source_control_logged_on())
 	{
 		console_printf("couldn't log into source control");
 		console_printf("I can't log in to source control, so I'm going to assume your bsp name is valid\n");
+		valid = true;
+	}
+	else
+	{
+		unsigned long flags;
+
+		get_bsp_path_relative_to_root(bsp_path->get_string(), &path);
+		flags = source_control_get_file_flags(path);
+		if (flags)
+		{
+			if (TEST_FLAG(flags, _source_control_file_controlled_bit))
+			{
+				valid = true;
+			}
+			else
+			{
+				console_printf("%s does not exist in source control\n", path);
+			}
+		}
+		else
+		{
+			console_printf("the bsp %s does not exist in source control (or on disk)\n", path);
+		}
 	}
 
-	return true;
+	return valid;
 }
 
-static void get_bsp_name_from_path(char const *bsp_path, char *out_bsp_name)
+static void get_bsp_name_from_path(c_static_string<k_lightmap_farm_string_length> const *bsp_path, c_static_string<k_lightmap_farm_string_length> *out_bsp_name)
 {
 	match_assert(THIS_FILE, 766, bsp_path);
 	match_assert(THIS_FILE, 767, out_bsp_name);
-	csstrnzcpy(out_bsp_name, strrchr(bsp_path, '\\') + 1, k_lightmap_farm_string_length);
+	out_bsp_name->set(strrchr(bsp_path->get_string(), '\\') + 1);
+}
+
+static bool priority_is_valid(long priority)
+{
+	bool valid = true;
+
+	if (priority <= 0 || priority > k_lightmap_farm_maximum_priority)
+	{
+		console_printf("priority must be from 1-10 (1 is highest)\n");
+		valid = false;
+	}
+
+	return valid;
 }
 
 static bool insert_job(char const *scenario_directory, char const *bsp_name, char const *quality_setting, long priority, char const *user, char const *branch, char const *bsp_path)
@@ -187,7 +212,11 @@ static bool insert_job(char const *scenario_directory, char const *bsp_name, cha
 	match_assert(THIS_FILE, 425, bsp_path);
 
 	success = sql_client_initialize(&sql_client, lightmap_farm_server, lightmap_farm_database, lightmap_farm_user, lightmap_farm_password);
-	if (success)
+	if (!success)
+	{
+		error(_error_silent, "failed to initialize sql client");
+	}
+	else
 	{
 		c_static_string<k_lightmap_farm_query_length> query;
 
@@ -216,23 +245,23 @@ static bool insert_job(char const *scenario_directory, char const *bsp_name, cha
 		}
 		sql_client_dispose(&sql_client);
 	}
-	else
-	{
-		error(_error_silent, "failed to initialize sql client");
-	}
 
 	return success;
 }
 
 static bool job_is_new(char const *scenario_directory, char const *bsp_name)
 {
-	s_sql_client sql_client;
 	bool result = true;
+	s_sql_client sql_client;
 
 	match_assert(THIS_FILE, 572, scenario_directory);
 	match_assert(THIS_FILE, 573, bsp_name);
 
-	if (sql_client_initialize(&sql_client, lightmap_farm_server, lightmap_farm_database, lightmap_farm_user, lightmap_farm_password))
+	if (!sql_client_initialize(&sql_client, lightmap_farm_server, lightmap_farm_database, lightmap_farm_user, lightmap_farm_password))
+	{
+		error(_error_silent, "failed to initialize sql client");
+	}
+	else
 	{
 		char query[k_lightmap_farm_string_length];
 		long record_count = 0;
@@ -243,15 +272,11 @@ static bool job_is_new(char const *scenario_directory, char const *bsp_name)
 			result = false;
 		}
 	}
-	else
-	{
-		error(_error_silent, "failed to initialize sql client");
-	}
 
 	return result;
 }
 
-static bool get_bsp_path(char const *scenario_directory, char const *bsp_name, char *out_bsp_path)
+static bool get_bsp_path(char const *scenario_directory, char const *bsp_name, c_static_string<k_lightmap_farm_string_length> *out_bsp_path)
 {
 	bool found = false;
 	long scenario_index;
@@ -263,20 +288,18 @@ static bool get_bsp_path(char const *scenario_directory, char const *bsp_name, c
 	scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_directory, k_lightmap_farm_tag_load_flags);
 	if (scenario_index != NONE)
 	{
-		tag_block const *references = &((scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
+		struct scenario const *scenario = (struct scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
-		for (short structure_bsp_index = 0; structure_bsp_index < references->count && !found; structure_bsp_index++)
+		for (short structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count && !found; structure_bsp_index++)
 		{
-			char path[k_lightmap_farm_string_length];
-			char name[k_lightmap_farm_string_length];
+			c_static_string<k_lightmap_farm_string_length> path;
+			c_static_string<k_lightmap_farm_string_length> name;
 
-			path[0] = '\0';
-			name[0] = '\0';
-			csstrnzcpy(path, TAG_BLOCK_GET_ELEMENT(references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name, sizeof(path));
-			get_bsp_name_from_path(path, name);
+			path.set(TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name);
+			get_bsp_name_from_path(&path, &name);
 			if (strcmp(name, bsp_name) == 0)
 			{
-				csstrnzcpy(out_bsp_path, path, k_lightmap_farm_string_length);
+				out_bsp_path->set(path);
 				found = true;
 			}
 		}
@@ -297,17 +320,15 @@ static bool bsp_is_in_scenario(char const *scenario_directory, char const *bsp_n
 	scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_directory, k_lightmap_farm_tag_load_flags);
 	if (scenario_index != NONE)
 	{
-		tag_block const *references = &((scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
+		struct scenario const *scenario = (struct scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
-		for (short structure_bsp_index = 0; structure_bsp_index < references->count && !found; structure_bsp_index++)
+		for (short structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count && !found; structure_bsp_index++)
 		{
-			char path[k_lightmap_farm_string_length];
-			char name[k_lightmap_farm_string_length];
+			c_static_string<k_lightmap_farm_string_length> path;
+			c_static_string<k_lightmap_farm_string_length> name;
 
-			path[0] = '\0';
-			name[0] = '\0';
-			csstrnzcpy(path, TAG_BLOCK_GET_ELEMENT(references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name, sizeof(path));
-			get_bsp_name_from_path(path, name);
+			path.set(TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name);
+			get_bsp_name_from_path(&path, &name);
 			if (strcmp(name, bsp_name) == 0)
 			{
 				found = true;
@@ -321,27 +342,27 @@ static bool bsp_is_in_scenario(char const *scenario_directory, char const *bsp_n
 
 static bool update_job(long sql_record_id, structure_lightmap const *lightmap)
 {
-	char query[k_lightmap_farm_query_length] = "";
+	char query[k_lightmap_farm_query_length] = { 0 };
 	s_sql_client sql_client;
 	bool success = sql_client_initialize(&sql_client, lightmap_farm_server, lightmap_farm_database, lightmap_farm_user, lightmap_farm_password);
 
-	if (success)
+	if (!success)
 	{
-		csnzprintf(query, sizeof(query), "UPDATE lightmap_table_queue set col_luminels = '%f' where id = '%i'", lightmap->luminels_per_world_unit, sql_record_id);
-		success = sql_client_update(&sql_client, query);
-		if (success)
-		{
-			console_printf("sql record %i updated", sql_record_id);
-		}
-		else
-		{
-			console_printf("failed to update sql");
-		}
-		sql_client_dispose(&sql_client);
+		console_printf("failed to initialize sql client");
 	}
 	else
 	{
-		console_printf("failed to initialize sql client");
+		csnzprintf(query, sizeof(query), "UPDATE lightmap_table_queue set col_luminels = '%f' where id = '%i'", lightmap->luminels_per_world_unit, sql_record_id);
+		success = sql_client_update(&sql_client, query);
+		if (!success)
+		{
+			console_printf("failed to update sql");
+		}
+		else
+		{
+			console_printf("sql record %i updated", sql_record_id);
+		}
+		sql_client_dispose(&sql_client);
 	}
 
 	return success;
@@ -359,7 +380,7 @@ static void lightmap_farm_update_sql(char const *scenario_directory, char const 
 	}
 	else
 	{
-		char lightmap_path[1024] = "";
+		char lightmap_path[1024] = { 0 };
 		long lightmap_index;
 
 		csnzprintf(lightmap_path, sizeof(lightmap_path), "%s_%s_lightmap", scenario_directory, bsp_name);
@@ -372,13 +393,13 @@ static void lightmap_farm_update_sql(char const *scenario_directory, char const 
 		{
 			structure_lightmap const *lightmap = (structure_lightmap const *)tag_get(STRUCTURE_LIGHTMAP_TAG, lightmap_index);
 
-			if (lightmap)
+			if (!lightmap)
 			{
-				update_job(sql_record_id, lightmap);
+				console_printf("failed to load lightmap, exiting..");
 			}
 			else
 			{
-				console_printf("failed to load lightmap, exiting..");
+				update_job(sql_record_id, lightmap);
 			}
 		}
 	}
@@ -387,6 +408,7 @@ static void lightmap_farm_update_sql(char const *scenario_directory, char const 
 static void lightmap_farm_insert_jobs(char const *scenario_directory, char const *bsp_name, char const *quality_setting, long priority, char const *branch)
 {
 	bool success = false;
+	long scenario_index = NONE;
 	char user[128];
 
 	match_assert(THIS_FILE, 211, scenario_directory);
@@ -400,9 +422,8 @@ static void lightmap_farm_insert_jobs(char const *scenario_directory, char const
 		lightmap_print_quality_settings(false);
 		return;
 	}
-	if (priority < k_lightmap_farm_minimum_priority || priority > k_lightmap_farm_maximum_priority)
+	if (!priority_is_valid(priority))
 	{
-		console_printf("priority must be from 1-10 (1 is highest)\n");
 		console_printf("priority setting not valid\n");
 		return;
 	}
@@ -413,31 +434,57 @@ static void lightmap_farm_insert_jobs(char const *scenario_directory, char const
 	}
 
 	system_get_user_name(user, sizeof(user));
-	if (strncmp(bsp_name, "all", strlen(bsp_name)) == 0)
+	if (strncmp(bsp_name, "all", strlen(bsp_name)) != 0)
 	{
-		long scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_directory, k_lightmap_farm_tag_load_flags);
+		if (!bsp_is_in_scenario(scenario_directory, bsp_name))
+		{
+			console_printf("you gave me a bad bsp (or it's not checked in)\n");
+		}
+		else if (!job_is_new(scenario_directory, bsp_name))
+		{
+			console_printf("looks like this scenario/bsp pair is already in the farm, so I'm not inserting a new job");
+		}
+		else
+		{
+			c_static_string<k_lightmap_farm_string_length> path;
 
+			get_bsp_path(scenario_directory, bsp_name, &path);
+			if (!bsp_path_is_valid(&path))
+			{
+				console_printf("you gave me a bad bsp (or it's not checked in)\n");
+			}
+			else
+			{
+				success = insert_job(scenario_directory, bsp_name, quality_setting, priority, user, branch, path);
+				if (!success)
+				{
+					console_printf("ERROR: failed to insert lightmap job, check web page!\n");
+				}
+			}
+		}
+	}
+	else
+	{
+		scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_directory, k_lightmap_farm_tag_load_flags);
 		if (scenario_index == NONE)
 		{
 			console_printf("I couldn't load the scenario you specified, so I'm not inserting any jobs\n");
 		}
 		else
 		{
-			tag_block const *references = &((scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
+			struct scenario const *scenario = (struct scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 			bool valid = false;
 			short structure_bsp_index;
 
 			/* all of them or none */
-			for (structure_bsp_index = 0; structure_bsp_index < references->count; structure_bsp_index++)
+			for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++)
 			{
-				char path[k_lightmap_farm_string_length];
-				char name[k_lightmap_farm_string_length];
+				c_static_string<k_lightmap_farm_string_length> path;
+				c_static_string<k_lightmap_farm_string_length> name;
 
-				path[0] = '\0';
-				name[0] = '\0';
-				csstrnzcpy(path, TAG_BLOCK_GET_ELEMENT(references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name, sizeof(path));
-				get_bsp_name_from_path(path, name);
-				valid = bsp_path_is_valid(path);
+				path.set(TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name);
+				get_bsp_name_from_path(&path, &name);
+				valid = bsp_path_is_valid(&path);
 				if (!valid)
 				{
 					console_printf("Looks like %s is either checked out or does not exist\n", name);
@@ -451,17 +498,19 @@ static void lightmap_farm_insert_jobs(char const *scenario_directory, char const
 				}
 			}
 
-			if (valid)
+			if (!valid)
 			{
-				for (structure_bsp_index = 0; structure_bsp_index < references->count; structure_bsp_index++)
+				console_printf("problems with the bsps in this scenario, not inserting lightmap jobs\n");
+			}
+			else
+			{
+				for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++)
 				{
-					char path[k_lightmap_farm_string_length];
-					char name[k_lightmap_farm_string_length];
+					c_static_string<k_lightmap_farm_string_length> path;
+					c_static_string<k_lightmap_farm_string_length> name;
 
-					path[0] = '\0';
-					name[0] = '\0';
-					csstrnzcpy(path, TAG_BLOCK_GET_ELEMENT(references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name, sizeof(path));
-					get_bsp_name_from_path(path, name);
+					path.set(TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const)->structure_bsp.name);
+					get_bsp_name_from_path(&path, &name);
 					success = insert_job(scenario_directory, name, quality_setting, priority, user, branch, path);
 					if (!success)
 					{
@@ -470,39 +519,15 @@ static void lightmap_farm_insert_jobs(char const *scenario_directory, char const
 					}
 				}
 			}
-			else
-			{
-				console_printf("problems with the bsps in this scenario, not inserting lightmap jobs\n");
-			}
-			tag_unload(scenario_index);
+		}
+		if (scenario_index != NONE)
+		{
 		}
 	}
-	else if (!bsp_is_in_scenario(scenario_directory, bsp_name))
-	{
-		console_printf("you gave me a bad bsp (or it's not checked in)\n");
-	}
-	else if (!job_is_new(scenario_directory, bsp_name))
-	{
-		console_printf("looks like this scenario/bsp pair is already in the farm, so I'm not inserting a new job");
-	}
-	else
-	{
-		char path[k_lightmap_farm_string_length];
 
-		path[0] = '\0';
-		get_bsp_path(scenario_directory, bsp_name, path);
-		if (!bsp_path_is_valid(path))
-		{
-			console_printf("you gave me a bad bsp (or it's not checked in)\n");
-		}
-		else
-		{
-			success = insert_job(scenario_directory, bsp_name, quality_setting, priority, user, branch, path);
-			if (!success)
-			{
-				console_printf("ERROR: failed to insert lightmap job, check web page!\n");
-			}
-		}
+	if (scenario_index != NONE)
+	{
+		tag_unload(scenario_index);
 	}
 
 	if (success)
@@ -519,10 +544,20 @@ void lightmap_farm_command(char const **argv)
 	match_assert(THIS_FILE, 83, argv[3]);
 	match_assert(THIS_FILE, 84, argv[4]);
 
-	lightmap_farm_insert_jobs(argv[0], argv[1], argv[2], atoi(argv[3]), argv[4]);
+	char const *scenario_directory = argv[0];
+	char const *bsp_name = argv[1];
+	char const *quality_setting = argv[2];
+	long priority = atoi(argv[3]);
+	char const *branch = argv[4];
+
+	lightmap_farm_insert_jobs(scenario_directory, bsp_name, quality_setting, priority, branch);
 }
 
 void lightmap_farm_update_sql_command(char const **argv)
 {
-	lightmap_farm_update_sql(argv[0], argv[1], atoi(argv[2]));
+	char const *scenario_directory = argv[0];
+	char const *bsp_name = argv[1];
+	long sql_record_id = atoi(argv[2]);
+
+	lightmap_farm_update_sql(scenario_directory, bsp_name, sql_record_id);
 }

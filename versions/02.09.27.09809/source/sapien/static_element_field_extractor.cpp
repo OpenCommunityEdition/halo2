@@ -9,12 +9,12 @@
 
 field_information_extractor *c_static_element_field_extractor_factory::create(field_information_extractor *parent)
 {
-	return new c_static_element_field_extractor(parent, m_fields, m_element, m_can_display_field);
+	return new c_static_element_field_extractor(parent, m_element, m_fields, m_can_display_field);
 }
 
-c_static_element_field_extractor_factory::c_static_element_field_extractor_factory(tag_field const *fields, void *element, can_display_field_proc can_display_field) :
-	m_fields(fields),
+c_static_element_field_extractor_factory::c_static_element_field_extractor_factory(void *element, tag_field const *fields, can_display_field_proc can_display_field) :
 	m_element(element),
+	m_fields(fields),
 	m_can_display_field(can_display_field)
 {
 }

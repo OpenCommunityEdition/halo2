@@ -713,7 +713,7 @@ generic_node_information_factory *get_entire_hierarchy()
 
 		ADD_NODE_TAG(548, 'deco');
 		static generic_node_information_factory decorator_brush(
-			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(new c_static_element_field_extractor_factory(g_decorator_paint_options_fields, &g_decorator_paint_options, decorator_paint_option_can_be_displayed)).set_user_interface(NULL),
+			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(new c_static_element_field_extractor_factory(&g_decorator_paint_options, g_decorator_paint_options_fields, decorator_paint_option_can_be_displayed)).set_user_interface(NULL),
 			node_information_constant_data().set_node_name("Decorator brush").set_visual_type(0).set_edit_flags(0).set_node_tag('deco'));
 
 		ADD_NODE_TAG(549, 'dcpx');

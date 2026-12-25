@@ -14,10 +14,10 @@ typedef bool (*can_display_field_proc)(tag_field const *field);
 class c_static_element_field_extractor : public field_extractor_base
 {
 public:
-	c_static_element_field_extractor(field_information_extractor *parent, tag_field const *fields, void *element, can_display_field_proc can_display_field) :
+	c_static_element_field_extractor(field_information_extractor *parent, void *element, tag_field const *fields, can_display_field_proc can_display_field) :
 		field_extractor_base(parent),
-		m_fields(fields),
 		m_element(element),
+		m_fields(fields),
 		m_can_display_field(can_display_field)
 	{
 	}
@@ -48,21 +48,21 @@ public:
 	}
 
 private:
-	tag_field const *m_fields;
 	void *m_element;
+	tag_field const *m_fields;
 	can_display_field_proc m_can_display_field;
 };
 
 class c_static_element_field_extractor_factory : public field_extractor_factory
 {
 public:
-	c_static_element_field_extractor_factory(tag_field const *fields, void *element, can_display_field_proc can_display_field);
+	c_static_element_field_extractor_factory(void *element, tag_field const *fields, can_display_field_proc can_display_field);
 
 	virtual field_information_extractor *create(field_information_extractor *parent);
 
 private:
-	tag_field const *m_fields;
 	void *m_element;
+	tag_field const *m_fields;
 	can_display_field_proc m_can_display_field;
 };
 

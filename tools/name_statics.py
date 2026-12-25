@@ -34,6 +34,7 @@ from xbe import load as load_executable  # noqa: E402
 
 COMPILER_NAMES = re.compile(r"\$|__real@|\?\?_C@|_\$|__ehhandler|\[|\.")
 FUNCTION = 0x20
+COMDAT = 0x1000
 
 
 class Compiled:
@@ -96,6 +97,52 @@ def same_value(compiled, symbol, size, xbe, address):
     return all(a == b for i, (a, b) in enumerate(zip(ours, original)) if symbol.value + i not in pointers)
 
 
+def by_place(compiled, unit, units, xbe, named):
+    """{address: (name, object, size)} of the variables that stand between known ones: the linker keeps the order of a section. `named`
+    are the addresses with a name."""
+    found = {}
+    symbols = units[unit]
+    addresses = {name: entry["address"] for name, entry in symbols.items()}
+    for number, variables in compiled.by_section.items():
+        section = compiled.coff.sections[number - 1]
+        if section.flags & COMDAT or not section.name.startswith((".data", ".rdata")):
+            continue
+        variables = [v for v in variables if v.type != FUNCTION and not COMPILER_NAMES.match(v.name)]
+        for i, symbol in enumerate(variables):
+            if symbol.name in addresses:
+                continue
+            size = compiled.end(symbol) - symbol.value
+            around = [next((addresses[v.name] - v.value for v in side if v.name in addresses), None)
+                      for side in (variables[i::-1], variables[i:])]
+            # One neighbour is enough when the contents are unmistakable.
+            distinct = len(section.data[symbol.value:symbol.value + size].replace(b"\0", b"")) >= 4
+            for shift in dict.fromkeys(a for a in around if a is not None and (around[0] == around[1] or distinct)):
+                address = symbol.value + shift
+                place = xbe.section_at(address)
+                if place and not place.executable and named.get(address, "data_").startswith("data_") and \
+                        not any(address < a < address + size and not n.startswith("data_") for a, n in named.items()) and \
+                        same_value(compiled, symbol, size, xbe, address) and pointers_fit(compiled, symbol, size, xbe, address):
+                    found[address] = (symbol.name, unit.split("/")[1], size)
+                    break
+    return found
+
+
+def pointers_fit(compiled, symbol, size, xbe, address):
+    """Whether the original has a pointer wherever our variable has one, and the same text behind those to strings."""
+    section = compiled.coff.sections[symbol.section - 1]
+    for offset, index, _ in section.relocations:
+        if symbol.value <= offset < symbol.value + size:
+            value = int.from_bytes(xbe.read(address + offset - symbol.value, 4), "little")
+            target = compiled.coff.symbols[index]
+            if not value or xbe.section_at(value) is None:
+                return False
+            if target.name.startswith("??_C@") and target.section > 0:
+                text = bytes(compiled.coff.sections[target.section - 1].data[target.value:compiled.end(target)])
+                if xbe.read(value, len(text)) != text:
+                    return False
+    return True
+
+
 def find(compiled, unit, model, units, xbe, known):
     """{address: (name, object, size)} for what `compiled` tells about `unit`."""
     found = {}
@@ -107,7 +154,8 @@ def find(compiled, unit, model, units, xbe, known):
         if symbol.type != FUNCTION:
             # The size from the map runs up to the next named symbol, so it can be too large.
             size = compiled.end(symbol) - symbol.value
-            if not code or entry["size"] < size:
+            code = code or bytes(size)  # .bss
+            if entry["size"] < size:
                 continue
             if entry["size"] > size and entry["address"] not in known:
                 found[entry["address"]] = (symbol.name, unit.split("/")[1], size)
@@ -145,6 +193,9 @@ def find(compiled, unit, model, units, xbe, known):
                 continue
             if address not in known:
                 found[address] = (symbol.name, unit.split("/")[1], size)
+    for address, value in by_place(compiled, unit, units, xbe, model["names"]).items():
+        if address not in known and value[0] not in {name for name, *_ in found.values()}:
+            found.setdefault(address, value)
     return found
 
 

@@ -1,0 +1,364 @@
+/* ---------- headers */
+
+#include "stdafx.h"
+
+#include "memory/crc.h"
+#include "objects/object_placement.h"
+#include "objects/object_scenario_definitions.h"
+#include "objects/object_types.h"
+#include "render/render_debug.h"
+#include "sapien/bit_vector.h"
+#include "sapien/editor_names.h"
+#include "sapien/editor_names_definitions.h"
+#include "sapien/utility_wrappers.h"
+#include "scenario/scenario.h"
+#include "scenario/scenario_constants.h"
+#include "scenario/scenario_definitions.h"
+#include "tag_files/tag_group_editing.h"
+#include "tag_files/tag_groups.h"
+#include "toolbox/array_helpers.h"
+#include "toolbox/tag_helpers.h"
+#include "math/real_math.h"
+
+#include <algorithm>
+#include <map>
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\editor_names.cpp"
+
+enum
+{
+	k_editor_names_errors_length = 1024
+};
+
+/* ---------- types */
+
+/* The indices of the names with each checksum. */
+typedef std::map<unsigned long, dynamic_array_wrapper<long> > name_map;
+
+/* ---------- prototypes */
+
+bool validate_names_for_block(CString &errors, tag_block *block, editor_name_checker *checker, char const *parent_name);
+
+/* ---------- globals */
+
+name_map crc_name_map;
+char editor_names_errors[k_editor_names_errors_length];
+
+/* ---------- code */
+
+/* Goes through the blocks of the scenario whose elements refer to the names. */
+class object_name_block_iterator
+{
+public:
+	object_name_block_iterator() :
+		object_type(0)
+	{
+	}
+
+	tag_block *next()
+	{
+		tag_block *block = NULL;
+
+		while (object_type < NUMBER_OF_OBJECT_TYPES)
+		{
+			if (object_type_definition_get((e_object_type)object_type)->placement_tag_block_offset != NONE)
+			{
+				block = scenario_get_object_type_scenario_datums(global_scenario_get(), (e_object_type)object_type, NULL);
+			}
+
+			object_type++;
+
+			if (block)
+			{
+				return block;
+			}
+		}
+
+		if (object_type == NUMBER_OF_OBJECT_TYPES)
+		{
+			block = &global_scenario_get()->device_groups;
+			object_type++;
+		}
+
+		return block;
+	}
+
+private:
+	long object_type;
+};
+
+static void make_names_lower_case(tag_block_wrapper<scenario_object_name> &names)
+{
+	for (long i = 0; i < names.size(); i++)
+	{
+		csstrnlwr(names[i].name, sizeof(names[i].name));
+	}
+}
+
+/* Makes all names lower case and sorts them into the map. */
+static void editor_names_rebuild_map(void)
+{
+	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+
+	make_names_lower_case(names);
+	crc_name_map.clear();
+
+	for (long i = 0; i < names.size(); i++)
+	{
+		unsigned long crc;
+
+		crc_new(&crc);
+		crc_checksum_buffer(&crc, names[i].name, strlen(names[i].name));
+		crc_name_map[crc].push_back(i);
+	}
+}
+
+void editor_names_initialize_for_new_map(void)
+{
+	editor_names_rebuild_map();
+	csstrnzcpy(editor_names_errors, "", sizeof(editor_names_errors));
+}
+
+void editor_names_dispose_from_old_map(void)
+{
+	crc_name_map.clear();
+}
+
+/* Deletes the names that are empty or not used. */
+void editor_names_preprocess_before_save(void)
+{
+	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	long old_to_new_index_map[MAXIMUM_OBJECT_NAMES_PER_SCENARIO];
+	bit_vector deleted_names;
+	object_name_block_iterator iterator;
+
+	make_names_lower_case(names);
+	deleted_names.resize(names.size());
+	deleted_names.set();
+
+	for (tag_block *block = iterator.next(); block; block = iterator.next())
+	{
+		for (long i = 0; i < block->count; i++)
+		{
+			s_scenario_object_header const *header = (s_scenario_object_header const *)tag_block_get_element(block, i);
+
+			if (header->name_index != NONE && names[header->name_index].name[0])
+			{
+				deleted_names.set_flag(header->name_index, false);
+			}
+		}
+	}
+
+	tag_block_delete_elements_and_adjust_indexes(global_scenario_index, names.block, deleted_names.get_bits_direct());
+	build_old_to_new_index_map(deleted_names.get_bits_direct(), old_to_new_index_map, deleted_names.size());
+	object_placement_reindex_object_names(old_to_new_index_map, deleted_names.size());
+	editor_names_rebuild_map();
+	editor_reregister_objects();
+}
+
+void editor_names_update_name(short name_index, char const *name)
+{
+	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+
+	if (strlen(names[name_index].name))
+	{
+		unsigned long crc;
+
+		crc_new(&crc);
+		crc_checksum_buffer(&crc, names[name_index].name, strlen(names[name_index].name));
+
+		if (crc_name_map.find(crc) != crc_name_map.end())
+		{
+			dynamic_array_wrapper<long> &indices = crc_name_map[crc];
+			long index = std::find(indices.begin(), indices.end(), name_index) - indices.begin();
+
+			if (index < indices.size())
+			{
+				dynamic_array_delete_element(&indices, index);
+			}
+		}
+	}
+
+	csstrnzcpy(names[name_index].name, name, sizeof(names[name_index].name));
+
+	if (strlen(names[name_index].name))
+	{
+		unsigned long crc;
+
+		crc_new(&crc);
+		crc_checksum_buffer(&crc, names[name_index].name, strlen(names[name_index].name));
+		crc_name_map[crc].push_back(name_index);
+	}
+}
+
+long editor_names_get_count(char const *name)
+{
+	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	long count = 0;
+	unsigned long crc;
+
+	crc_new(&crc);
+	crc_checksum_buffer(&crc, name, strlen(name));
+
+	if (crc_name_map.find(crc) != crc_name_map.end())
+	{
+		dynamic_array_wrapper<long> &indices = crc_name_map[crc];
+
+		for (long i = 0; i < indices.size(); i++)
+		{
+			if (!csstricmp(names[indices[i]].name, name))
+			{
+				count++;
+			}
+		}
+	}
+
+	return count;
+}
+
+void editor_names_render(void)
+{
+	if (editor_names_errors[0])
+	{
+		render_debug_string(editor_names_errors);
+	}
+}
+
+static inline char const *get_name(tag_block *block, editor_name_checker *checker, long index)
+{
+	long offset = checker->name_offset;
+	char const *element = (char const *)tag_block_get_element(block, index);
+
+	return element + offset;
+}
+
+bool validate_names_for_block(CString &errors, tag_block *block, editor_name_checker *checker, char const *parent_name)
+{
+	bool valid = true;
+	name_map block_name_map;
+
+	for (long i = 0; i < block->count; i++)
+	{
+		char const *element = (char const *)tag_block_get_element(block, i);
+		char const *name = element + checker->name_offset;
+
+		if (strlen(name))
+		{
+			unsigned long crc;
+
+			crc_new(&crc);
+			crc_checksum_buffer(&crc, name, strlen(name));
+			block_name_map[crc].push_back(i);
+		}
+	}
+
+	for (name_map::const_iterator iter = block_name_map.begin(); iter != block_name_map.end(); ++iter)
+	{
+		dynamic_array_wrapper<long> const &indices = iter->second;
+
+		for (long j = 0; j < indices.size(); j++)
+		{
+			for (long k = j + 1; k < indices.size(); k++)
+			{
+				bool conflict;
+
+				if (checker->names_may_be_shared)
+				{
+					conflict = !checker->names_may_be_shared(checker, block, indices[j], indices[k]);
+				}
+				else
+				{
+					char const *first_name = get_name(block, checker, indices[j]);
+
+					conflict = csstricmp(first_name, get_name(block, checker, indices[k])) == 0 &&
+						!(checker->shared_name_prefix && strstr(first_name, checker->shared_name_prefix) == first_name);
+				}
+
+				if (conflict)
+				{
+					checker->print_name_error(checker, block, errors, indices[j], indices[k], parent_name);
+					valid = false;
+				}
+			}
+		}
+	}
+
+	return valid;
+}
+
+static bool validate_name_collection(CString &errors, c_editor_name_collection *collection)
+{
+	bool valid = true;
+	long count = collection->get_count();
+	name_map collection_name_map;
+
+	for (long i = 0; i < count; i++)
+	{
+		char name[256];
+
+		collection->get_name(i, name, sizeof(name));
+
+		if (strlen(name))
+		{
+			unsigned long crc;
+
+			csstrnlwr(name, sizeof(name));
+			crc_new(&crc);
+			crc_checksum_buffer(&crc, name, strlen(name));
+			collection_name_map[crc].push_back(i);
+		}
+	}
+
+	for (name_map::const_iterator iter = collection_name_map.begin(); iter != collection_name_map.end(); ++iter)
+	{
+		dynamic_array_wrapper<long> const &indices = iter->second;
+
+		for (long j = 0; j < indices.size(); j++)
+		{
+			for (long k = j + 1; k < indices.size(); k++)
+			{
+				if (collection->names_conflict(indices[j], indices[k]))
+				{
+					errors += collection->get_error(indices[j], indices[k]) + "\r\n";
+					valid = false;
+				}
+			}
+		}
+	}
+
+	return valid;
+}
+
+bool validate_names(CString *errors)
+{
+	bool valid = true;
+
+	match_assert(THIS_FILE, 343, errors);
+
+	*errors = "Compiling errors:\r\n";
+	editor_names_preprocess_before_save();
+
+	for (editor_name_checker *checker = name_checkers; checker->block_offset != NONE; checker++)
+	{
+		tag_block *block = (tag_block *)((char *)global_scenario_get() + checker->block_offset);
+
+		valid = validate_names_for_block(*errors, block, checker, NULL) && valid;
+	}
+
+	for (editor_name_collection_new_proc *collection_new = name_collections; *collection_new; collection_new++)
+	{
+		c_editor_name_collection *collection = (*collection_new)(global_scenario_index);
+
+		valid = validate_name_collection(*errors, collection) && valid;
+		delete collection;
+	}
+
+	if (valid)
+	{
+		errors->Empty();
+	}
+
+	return valid;
+}

@@ -29,6 +29,7 @@ void *tag_field_copy(tag_field const *field, void *destination, void const *sour
 bool tag_field_matches_block_definition(tag_field const *field, tag_block_definition const *block_definition);
 long tag_field_get_block_index(tag_field const *field, void const *address);
 void tag_field_set_block_index(tag_field const *field, void *address, long index);
+void tag_block_delete_elements_and_adjust_indexes(long tag_index, tag_block *block, unsigned long const *deleted_elements);
 long tag_field_get_enum(tag_field const *field, void const *address);
 void tag_field_set_enum(tag_field const *field, void *address, long value);
 long tag_field_max_string_size(tag_field const *field);

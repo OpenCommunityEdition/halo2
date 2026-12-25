@@ -211,8 +211,8 @@ struct looping_sound_detail
 struct looping_sound_definition
 {
 	unsigned long flags;
-	real music_play_time;
-	real unused_marty_love;
+	real zero_detail_sound_period;
+	real one_detail_sound_period;
 	real runtime_minimum_distance;
 	real runtime_maximum_distance;
 	tag_reference continuous_damage_effect;

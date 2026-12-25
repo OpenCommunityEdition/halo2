@@ -70,7 +70,7 @@ struct s_platform_sound_voice_properties
 	real outer_cone_gain;
 	real reverb_damping_factor;
 	real doppler_factor;
-	real unknown_1c;
+	real doppler_shift;
 };
 
 /* The sources are sorted by state, and the indices of each type of source are in a row. */

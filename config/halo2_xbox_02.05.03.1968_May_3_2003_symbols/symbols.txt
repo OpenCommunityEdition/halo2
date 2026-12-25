@@ -422,7 +422,7 @@ _nav_point_data = 0x00F9617C hud_nav_points.obj size:0x4
 _input_globals = 0x008800C8 input_xbox.obj size:0x2CC
 
 # looping_sound_manager.obj
-?g_looping_sound_data@@3PAUs_data_array@@A = 0x00AA6178 looping_sound_manager.obj size:0x4
+_g_looping_sound_manager_globals = 0x00AA6178 looping_sound_manager.obj size:0x4
 
 # main_game.obj
 _main_game_globals = 0x00C9CF20 main_game.obj size:0x50C
@@ -4470,3 +4470,17 @@ _g_object_indices = 0x00F6FD14 havok.obj size:0xC
 ?havok_build_environment_surface_list@@YAXXZ = 0x001B42F0 havok.obj
 ?havok_build_environment_surface_mopp@@YAXXZ = 0x001B4B40 havok.obj
 ?havok_build_environment_bsp@@YAXXZ = 0x001B4E80 havok.obj
+?looping_sound_controller_find@@YAJJ@Z = 0x0006D330 looping_sound_manager.obj
+?looping_sound_new@@YAJJKJJPBUsound_source@@@Z = 0x0006D3B0 looping_sound_manager.obj
+?looping_sound_controller_find_or_create@@YAJJ@Z = 0x0006D500 looping_sound_manager.obj
+?looping_sound_delete@@YAXJ@Z = 0x0006D640 looping_sound_manager.obj
+?looping_sound_new_sound@@YAJJJFFPAK@Z = 0x0006DAF0 looping_sound_manager.obj
+?track_loop_track_sound@@YA_NJPBXPAUsound_source@@@Z = 0x0006DFA0 looping_sound_manager.obj
+?sound_queue_looping_definition@@YAXPAUlooping_sound_track_datum@@JJ@Z = 0x0006E120 looping_sound_manager.obj
+?sound_commit_looping_definition@@YA_NPAUlooping_sound_datum@@PAUlooping_sound_track_datum@@JPAK@Z = 0x0006EB60 looping_sound_manager.obj
+?looping_sound_track_get_range_permutation_flags@@YAPAKPAUsound_definition@@PAUlooping_sound_datum@@JF_N@Z = 0x0006EDC0 looping_sound_manager.obj
+?detail_sound_random_offset@@YAXPAUlooping_sound_detail@@PATreal_vector3d@@@Z = 0x0006EE20 looping_sound_manager.obj
+?looping_sound_find@@YAJJ@Z = 0x0006EF10 looping_sound_manager.obj
+?render_debug_looping_sound@@YAXJPBUsound_source@@@Z = 0x0006EF70 looping_sound_manager.obj
+_sound_pitch_range_fade_time = 0x006EF184 looping_sound_manager.obj size:0x4
+_sound_inaudible_fade_back_in_time = 0x006EF188 looping_sound_manager.obj size:0x4

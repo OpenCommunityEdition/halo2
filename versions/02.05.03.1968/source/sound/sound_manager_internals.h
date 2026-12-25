@@ -161,6 +161,10 @@ struct s_sound_manager_globals
 	short voice_count;
 };
 
+/* ---------- prototypes */
+
+sound_channel_datum *channel_get(short index);
+
 /* ---------- globals */
 
 extern s_data_array *g_sound_data;

@@ -48,13 +48,13 @@ public:
 
 	CScenarioTypeListDlg() :
 		initialized(false),
-		active_type(NONE)
+		active_palette(NONE)
 	{
 	}
 
 	virtual void set_active_palette(unsigned long group_tag)
 	{
-		active_type = group_tag;
+		active_palette = group_tag;
 	}
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg)
@@ -71,6 +71,7 @@ public:
 		MESSAGE_HANDLER(WM_MOVE, OnMove)
 	END_MSG_MAP()
 
+	/* Works out where the lists are on the screen, but does nothing with it. */
 	LRESULT OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		if (initialized)
@@ -82,6 +83,7 @@ public:
 			window_rect.top += list_offset;
 			GetClientRect(&client_rect);
 			ClientToScreen(&client_rect);
+			client_rect.top = window_rect.top;
 		}
 
 		return TRUE;
@@ -136,7 +138,8 @@ public:
 		ScreenToClient(&rect);
 		list_rect.bottom = rect.top;
 
-		_Module.GetMessageLoop()->AddMessageFilter(this);
+		CMessageLoop *message_loop = _Module.GetMessageLoop();
+		message_loop->AddMessageFilter(this);
 
 		struct
 		{
@@ -161,7 +164,7 @@ public:
 			{ &global_scenario_get()->lights_palette, LIGHT_DEFINITION_TAG, NULL },
 		};
 		CComboBox classes = GetDlgItem(_scenario_type_list_classes);
-		int active_index = NONE;
+		int active_type = NONE;
 
 		classes.ResetContent();
 
@@ -174,20 +177,20 @@ public:
 
 			classes.AddString(types[i].name);
 
-			if (types[i].group_tag == active_type)
+			if (types[i].group_tag == active_palette)
 			{
 				match_warn("..\\..\\source\\sapien\\scenario_type_list_dlg.h", 161, active_type==NONE);
 				classes.SetCurSel(i);
-				active_index = i;
+				active_type = i;
 			}
 
 			type_lists[i].initialize(*types[i].palette, types[i].name, types[i].group_tag, _type_list_embedded_dialog);
 			type_lists[i].Create(*this, 0);
 			type_lists[i].MoveWindow(&list_rect);
-			type_lists[i].ShowWindow(i == active_index ? SW_SHOW : SW_HIDE);
+			type_lists[i].ShowWindow(i == active_type ? SW_SHOW : SW_HIDE);
 		}
 
-		if (active_index == NONE)
+		if (active_type == NONE)
 		{
 			classes.SetCurSel(0);
 			type_lists[0].ShowWindow(SW_SHOW);
@@ -227,7 +230,7 @@ public:
 private:
 	CTypeListDlg type_lists[k_scenario_type_list_count];
 	long list_offset;
-	unsigned long active_type;
+	unsigned long active_palette;
 	bool initialized;
 };
 

@@ -65,7 +65,7 @@ new_hierarchy_item &CTreelistviewView::get_node_handler(HTREEITEM tree_item)
 
 	if (tree_item)
 	{
-		node = (new_hierarchy_item *)m_tree_view.GetItemData(tree_item);
+		node = (new_hierarchy_item *)CTreeItem(tree_item, &m_tree_view).GetData();
 		match_assert(THIS_FILE, 124, node);
 	}
 
@@ -191,7 +191,7 @@ void CTreelistviewView::on_delete_selected_items(delete_item_transaction const &
 
 void CTreelistviewView::on_set_selection(select_item_transaction const &transaction)
 {
-	if (!started_operations.test(_selection_changed))
+	if (!started_operations.at(_selection_changed))
 	{
 		started_operations.set(_selection_changed);
 		queued_selection = transaction.items;
@@ -312,7 +312,7 @@ void CTreelistviewView::update_queued_selection()
 
 LRESULT CTreelistviewView::OnRefreshManually(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
-	if (!started_operations.test(_selection_changed) && selection_queued)
+	if (!started_operations.at(_selection_changed) && selection_queued)
 	{
 		int focus_index = m_list_view.GetNextItem(NONE, LVNI_FOCUSED);
 
@@ -331,7 +331,7 @@ LRESULT CTreelistviewView::OnLVItemChanged(int idCtrl, NMHDR *pnmh, BOOL &bHandl
 {
 	NMLISTVIEW *notification = (NMLISTVIEW *)pnmh;
 
-	if (!started_operations.test(_selection_changed) && (notification->uChanged & LVIF_STATE) != 0 && ((notification->uNewState ^ notification->uOldState) & LVIS_SELECTED) != 0)
+	if (!started_operations.at(_selection_changed) && (notification->uChanged & LVIF_STATE) != 0 && ((notification->uNewState ^ notification->uOldState) & LVIS_SELECTED) != 0)
 	{
 		update_queued_selection();
 
@@ -524,14 +524,9 @@ LRESULT CTreelistviewView::OnEditTypes(WORD wNotifyCode, WORD wID, HWND hWndCtl,
 
 void CTreelistviewView::RefreshButtons()
 {
-	CWindow add_button = m_dialog_bar.GetDlgItem(_hierarchy_add_button);
-	add_button.EnableWindow(editor_get_command_active_state(0));
-
-	CWindow delete_button = m_dialog_bar.GetDlgItem(_hierarchy_delete_button);
-	delete_button.EnableWindow(editor_get_command_active_state(1));
-
-	CWindow edit_button = m_dialog_bar.GetDlgItem(_hierarchy_edit_button);
-	edit_button.EnableWindow(editor_get_command_active_state(2));
+	::EnableWindow(m_dialog_bar.GetDlgItem(_hierarchy_add_button), editor_get_command_active_state(0));
+	::EnableWindow(m_dialog_bar.GetDlgItem(_hierarchy_delete_button), editor_get_command_active_state(1));
+	::EnableWindow(m_dialog_bar.GetDlgItem(_hierarchy_edit_button), editor_get_command_active_state(2));
 }
 
 void CInstanceListView::OnSetSelection(select_item_transaction const &transaction)

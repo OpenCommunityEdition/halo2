@@ -5049,3 +5049,22 @@ constant 0x00CCAA00 rasterizer_xbox_models.obj
 ?warn_about_skinned_transparents@?6??rasterizer_model_transparent_geometry_draw@@YAXXZ@4_NA = 0x0080B8C0 rasterizer_xbox_models.obj size:0x1
 ?warn_about_missing_shader@?4??render_model_section_get_part@@YA_NPBUrender_model_section@@JPAFPAPBGPAGPAJ4PATreal_vector2d@@@Z@4_NA = 0x0080B8C1 rasterizer_xbox_models.obj size:0x1
 ?below_fog_plane_warning_count@?FE@??rasterizer_stencilshadow_fog_begin@@YAXXZ@4FA = 0x00F9EE40 rasterizer_xbox_models.obj size:0x2
+?actor_perception_unit_from_swarm@@YAJJPAUactor_position_data@@JJ_N@Z = 0x002A6C60 actor_perception.obj
+?actor_perception_assess_projectile_danger@@YAXJJ@Z = 0x002A74A0 actor_perception.obj
+?actor_perception_assess_vehicle_danger@@YA_NJJ@Z = 0x002A76C0 actor_perception.obj
+?actor_perception_assess_suicide_danger@@YA_NJJ@Z = 0x002A78E0 actor_perception.obj
+?actor_perception_refresh_danger_zone@@YAXJ@Z = 0x002A7A90 actor_perception.obj
+?actor_emotion_unopposable_retreat@@YAXJ@Z = 0x002AAD90 actor_perception.obj
+
+# actor_perception.obj
+_global_combat_status_table = 0x0075B398 actor_perception.obj size:0x1C
+
+# actor_perception.obj
+_global_acknowledgement_speeds = 0x0075B3B4 actor_perception.obj size:0x20
+_ai_general_perception_update = 0x00812128 actor_perception.obj size:0x5F8
+_ai_prop_acknowledged_props_update = 0x00812720 actor_perception.obj size:0x5F8
+_ai_prop_actor_prop_state_refresh = 0x00812D18 actor_perception.obj size:0x5F8
+_ai_prop_status_refresh_los = 0x00813310 actor_perception.obj size:0x5F8
+_ai_prop_status_refresh = 0x00813908 actor_perception.obj size:0x5F8
+_ai_prop_perceive = 0x00813F00 actor_perception.obj size:0x5F8
+_verify_clump_prop_enemies = 0x00F9F574 actor_perception.obj size:0x1

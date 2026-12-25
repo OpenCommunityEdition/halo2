@@ -340,7 +340,7 @@ struct _weapon_definition
 	real properties_unused;
 	real ai_minimum_target_range;
 	real ai_idle_look_time_modifier;
-	real ai_unused;
+	real scariness;
 	real integrated_light_poweron_time;
 	real integrated_light_poweroff_time;
 	tag_reference integrated_light_on_effect;

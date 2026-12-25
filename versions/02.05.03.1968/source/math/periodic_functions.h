@@ -16,9 +16,7 @@ enum e_transition_function
 	_transition_function_late,
 	_transition_function_very_late,
 	_transition_function_cosine,
-	_transition_function_one,
-	_transition_function_zero,
-	k_transition_functions_count,
+	NUMBER_OF_TRANSITION_FUNCTIONS,
 };
 
 enum e_periodic_function
@@ -35,7 +33,7 @@ enum e_periodic_function
 	_periodic_function_jitter,
 	_periodic_function_wander,
 	_periodic_function_spark,
-	k_periodic_functions_count,
+	NUMBER_OF_PERIODIC_FUNCTIONS,
 };
 
 enum
@@ -57,7 +55,7 @@ real transition_function_evaluate(short function_type, real value);
 
 /* ---------- globals */
 
-extern unsigned char periodic_function_tables[k_periodic_functions_count][FUNCTION_TABLE_SIZE];
-extern unsigned char transition_function_tables[k_transition_functions_count][FUNCTION_TABLE_SIZE];
+extern unsigned char periodic_function_tables[NUMBER_OF_PERIODIC_FUNCTIONS][FUNCTION_TABLE_SIZE];
+extern unsigned char transition_function_tables[NUMBER_OF_TRANSITION_FUNCTIONS][FUNCTION_TABLE_SIZE];
 
 #endif // __PERIODIC_FUNCTIONS_H__

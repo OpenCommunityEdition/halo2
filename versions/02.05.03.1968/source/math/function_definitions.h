@@ -29,8 +29,6 @@ public:
 		_function_type_multi_linear_key,
 		_function_type_spline,
 		_function_type_multi_spline,
-		_function_type_exponent,
-		_function_type_spline2,
 		k_function_type_count,
 	};
 
@@ -46,25 +44,31 @@ public:
 
 	real evaluate(real input, real range) const;
 	real map_to_output_range(real normalized_output) const;
-	real evaluate_and_map_to_output_range(real input, real range) const;
 	unsigned long evaluate_color(real input) const;
 	void evaluate_color(real input, real_rgb_color *out_color) const;
-	bool get_ranged(void) const;
-	unsigned char get_function_type(void) const;
 	real get_clamp_range_min(void) const;
 	real get_clamp_range_max(void) const;
 	unsigned char get_color_graph_type(void) const;
-	unsigned char get_control_point_count(unsigned char graph_index) const;
-	real_point2d const *get_control_point(unsigned char graph_index, unsigned char point_index) const;
 
 private:
-	unsigned char m_type;
-	unsigned char m_flags;
-	unsigned char m_function_index;
-	unsigned char m_range_function_index;
-	real m_clamp_range_min;
-	real m_clamp_range_max;
-	tag_data m_data;
+	unsigned char m_function_type;
+	unsigned char m_flags : 4;
+	unsigned char m_color_graph_type : 4;
+	union
+	{
+		unsigned char m_function_index[k_maximum_graph_count];
+		unsigned char m_control_point_count[k_maximum_graph_count];
+	};
+	union
+	{
+		unsigned long m_colors[k_maximum_colors_per_function_field];
+		struct
+		{
+			real m_clamp_range_min;
+			real m_clamp_range_max;
+		};
+	};
+	tag_block m_data;
 };
 
 #endif // __FUNCTION_DEFINITIONS_H__

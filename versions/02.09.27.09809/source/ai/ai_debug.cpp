@@ -139,7 +139,6 @@ void debug_combat_status(void);
 void render_command_scripts_helper(actor_datum *actor, long cs_index);
 void render_command_scripts(void);
 
-void ai_debug_render_command_script(actor_datum *actor, long command_script_index);
 long ai_debug_get_this_actor(void);
 
 /* ---------- globals */
@@ -1247,7 +1246,9 @@ void ai_debug_render_behavior_stacks(void)
 
 		for (short layer = 0; layer <= actor->state.leaf_layer; layer++)
 		{
-			render_debug_string_at_point(ai_debug_drawstack(), behavior_names[actor->state.behavior_states[layer].behavior_index], global_real_argb_green);
+			short behavior_index = actor->state.behavior_states[layer].behavior_index;
+
+			render_debug_string_at_point(ai_debug_drawstack(), behavior_names[behavior_index], global_real_argb_green);
 		}
 	}
 }
@@ -1508,7 +1509,9 @@ long ai_debug_object_get_actor(long object_index)
 		actor_index = unit->unit.actor_index;
 		if (actor_index == NONE && unit->unit.motion_control_unit_index != NONE)
 		{
-			actor_index = unit_get(unit->unit.motion_control_unit_index)->unit.actor_index;
+			unit_datum *control_unit = unit_get(unit->unit.motion_control_unit_index);
+
+			actor_index = control_unit->unit.actor_index;
 		}
 	}
 	else if (object->object.object_identifier.get_type() == _object_type_creature)
@@ -1587,7 +1590,7 @@ void ai_debug_render_orders(void)
 
 		if (actor->meta.squad_index != NONE)
 		{
-			squad_datum *squad = DATUM_GET(squad_data, actor->meta.squad_index, squad_datum);
+			squad_datum *squad = (squad_datum *)datum_get_absolute(squad_data, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index));
 			squad_definition *def = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), squad_definition);
 
 			if (squad->orders_index != NONE)
@@ -1714,9 +1717,8 @@ void debug_render_joint_behaviors(void)
 		{
 			real_point3d leader_origin;
 			real_point3d position;
-			short index;
 			short current_behavior = NONE;
-			for (index = 0; index <= actor->state.leaf_layer; index++)
+			for (long index = 0; index <= actor->state.leaf_layer; index++)
 			{
 				behavior_state *bstate = &actor->state.behavior_states[index];
 				if (bstate->behavior_index != NONE && bstate->joint.jindex == iterator.index)
@@ -1738,7 +1740,7 @@ void debug_render_joint_behaviors(void)
 				render_debug_string_at_point(ai_debug_drawstack(), behavior_names[current_behavior], global_real_argb_green);
 			}
 
-			for (index = 1; index < MAX_JOINT_PARTICIPANTS; index++)
+			for (long index = 1; index < MAX_JOINT_PARTICIPANTS; index++)
 			{
 				if (joint->participants[index].actor_index != NONE)
 				{
@@ -1797,27 +1799,10 @@ void ai_debug_render_spatial_effects(void)
 
 void ai_debug_select_this_actor(void)
 {
-	ai_debug_select_and_describe_actor(ai_debug_get_this_actor());
+	long actor_index = ai_debug_get_this_actor();
+
+	ai_debug_select_and_describe_actor(actor_index);
 	ai_debug.select_this_actor = false;
-}
-
-void ai_debug_render_command_scripts(void)
-{
-	actor_iterator iterator;
-	actor_datum *actor;
-
-	actor_iterator_new(&iterator, false);
-	while ((actor = actor_iterator_next(&iterator)) != NULL)
-	{
-		if (actor->commands.first_command_script_index != NONE)
-		{
-			real_point3d position;
-
-			point_from_line3d(&actor->input.position.head_position, global_up3d, 0.1f, &position);
-			ai_debug_drawstack_setup(&position);
-			ai_debug_render_command_script(actor, actor->commands.first_command_script_index);
-		}
-	}
 }
 
 void ai_debug_set_path(real_point3d const *start_point, real_point3d const *end_point)

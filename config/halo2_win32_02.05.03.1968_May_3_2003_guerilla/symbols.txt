@@ -12862,3 +12862,8 @@ _k_eighth_circle = 0x0082B5FC color_dialog.obj size:0x4
 # text_list_grid_field_editor.obj
 _compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.obj size:0x98
 ?compound_to_single_field_map@@3V?$fixed_map@JJU?$less@J@std@@@@A = 0x0082B578 text_list_grid_field_editor.obj size:0x10
+# tag_import_history.obj
+??_R2?$counted_base_impl@PAUtag_import_command@@U?$checked_deleter@Utag_import_command@@@boost@@@detail@boost@@8 = 0x007972A0 tag_import_history.obj size:0x9
+??_R0?AV?$counted_base_impl@PAUtag_import_command@@U?$checked_deleter@Utag_import_command@@@boost@@@detail@boost@@@8 = 0x007B37E8 tag_import_history.obj size:0x77
+__1 = 0x0082BD20 tag_import_history.obj size:0x4
+?tag_import_command_history_globals@@3Utag_import_command_history_globals_definition@@A = 0x0082BD24 tag_import_history.obj size:0x14

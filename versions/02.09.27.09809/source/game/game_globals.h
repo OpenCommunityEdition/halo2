@@ -6,7 +6,6 @@
 
 #include "text/text_group.h"
 #include "tag_files/tag_groups.h"
-#include "math/color_math.h"
 #include "math/real_math.h"
 
 /* ---------- constants */
@@ -75,10 +74,10 @@ struct s_game_globals_rasterizer_data
 	word pad;
 	real active_camouflage_refraction_amount;
 	real active_camouflage_distance_falloff;
-	real_rgb_color active_camouflage_tint_color;
+	real active_camouflage_tint_color[3];         /* real_rgb_color */
 	real active_camouflage_hyper_stealth_refraction_amount;
 	real active_camouflage_hyper_stealth_distance_falloff;
-	real_rgb_color active_camouflage_hyper_stealth_tint_color;
+	real active_camouflage_hyper_stealth_tint_color[3]; /* real_rgb_color */
 	tag_reference unused_reference;
 };
 

@@ -43,6 +43,7 @@ public:
 		{
 			s_animation_codec_header const *uncompressed_header = (s_animation_codec_header const *)animation_data.get_uncompressed_data();
 			real_orientation orientation;
+			real_quaternion last_rotation;
 			long node_index;
 			long component_index;
 
@@ -53,8 +54,6 @@ public:
 			{
 				if (animation_data.node_contains_animated_rotation_data((short)node_index))
 				{
-					real_quaternion last_rotation;
-
 					for (long frame_index = 0; frame_index < animation->frame_count; frame_index++)
 					{
 						t_rotation rotation;

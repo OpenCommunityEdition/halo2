@@ -235,9 +235,9 @@ __forceinline void fast_short_arc_quaternion_interpolate_and_normalize(real_quat
 
 inline void fast_translation_interpolate(real_point3d const *p0, real_point3d const *p1, real t, real_point3d *result)
 {
-	result->x = (p1->x - p0->x) * t + p0->x;
-	result->y = (p1->y - p0->y) * t + p0->y;
-	result->z = (p1->z - p0->z) * t + p0->z;
+	result->x = ((p1->x - p0->x) * t) + p0->x;
+	result->y = ((p1->y - p0->y) * t) + p0->y;
+	result->z = ((p1->z - p0->z) * t) + p0->z;
 }
 
 inline void fast_scale_interpolate(real r0, real r1, real t, real *result)
@@ -402,10 +402,10 @@ __forceinline void c_raw_data_wrapper<real_quaternion>::interpolate(c_raw_data_w
 
 	real_quaternion next_real_data = next_quaternion->base_class;
 
-	real_data->v.i = real_data->v.i * v + next_real_data.v.i * t;
-	real_data->v.j = real_data->v.j * v + next_real_data.v.j * t;
-	real_data->v.k = real_data->v.k * v + next_real_data.v.k * t;
-	real_data->w = real_data->w * v + next_real_data.w * t;
+	real_data->v.i = (real_data->v.i * v) + (next_real_data.v.i * t);
+	real_data->v.j = (real_data->v.j * v) + (next_real_data.v.j * t);
+	real_data->v.k = (real_data->v.k * v) + (next_real_data.v.k * t);
+	real_data->w = (real_data->w * v) + (next_real_data.w * t);
 	fast_quaternion_normalize(real_data);
 }
 #endif

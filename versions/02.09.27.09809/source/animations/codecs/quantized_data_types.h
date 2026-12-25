@@ -87,10 +87,10 @@ public:
 
 	__forceinline void decompress(real_quaternion *real_data) const
 	{
-		real_data->v.i = i * (1.0f / SHORT_MAX);
-		real_data->v.j = j * (1.0f / SHORT_MAX);
-		real_data->v.k = k * (1.0f / SHORT_MAX);
-		real_data->w = w * (1.0f / SHORT_MAX);
+		real_data->v.i = (i * (1.0f / SHORT_MAX));
+		real_data->v.j = (j * (1.0f / SHORT_MAX));
+		real_data->v.k = (k * (1.0f / SHORT_MAX));
+		real_data->w = (w * (1.0f / SHORT_MAX));
 	}
 #endif
 

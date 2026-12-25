@@ -66,7 +66,7 @@ void editor_folders_update(long tag_offset, tag_block_interface *block)
 		s_editor_folder_field new_field;
 
 		new_field.field = scanner.field();
-		new_field.offset = (long)scanner.address();
+		new_field.offset = scanner.offset();
 		folder_field = g_editor_folder_fields.insert(editor_folder_field_map::value_type(definition, new_field)).first;
 	}
 

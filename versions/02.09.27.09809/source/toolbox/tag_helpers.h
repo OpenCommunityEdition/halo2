@@ -129,6 +129,9 @@ public:
 
 	tag_field const *field(void) const;
 	void const *address(void) const;
+#ifdef TAG_BUILD
+	long offset(void) const;
+#endif
 	char const *name(void) const;
 	void const *definition(void) const;
 	short type(void) const;

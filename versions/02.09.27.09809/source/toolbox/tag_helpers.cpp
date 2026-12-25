@@ -241,6 +241,15 @@ void const *c_tag_field_scanner::address(void) const
 	return m_state.address;
 }
 
+#ifdef TAG_BUILD
+
+long c_tag_field_scanner::offset(void) const
+{
+	return m_state.base_address_offset;
+}
+
+#endif
+
 char const *c_tag_field_scanner::name(void) const
 {
 	return m_state.field->name;

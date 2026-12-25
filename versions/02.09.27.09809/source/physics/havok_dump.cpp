@@ -315,62 +315,63 @@ static void havok_dump_collision_bsp(collision_bsp const *bsp)
 	match_assert(THIS_FILE, 314, bsp);
 
 	long surface_count = bsp->surfaces.count;
+	s_havok_dump_surface_shape *surface_shapes = NULL;
 
-	if (surface_count > 0)
+	if (bsp->surfaces.count > 0)
 	{
-		collision_surface const *last_surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_count - 1, collision_surface);
+		collision_surface const *last_surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, bsp->surfaces.count - 1, collision_surface);
 
 		if (TEST_BIT(last_surface->flags, _collision_surface_invalid_bit))
 		{
 			surface_count--;
 		}
+	}
 
-		if (surface_count > 0)
+	if (surface_count > 0)
+	{
+		long size = sizeof(long) + surface_count * sizeof(s_havok_dump_surface_shape);
+		s_havok_dump_surface_shapes *dump = (s_havok_dump_surface_shapes *)match_malloc(THIS_FILE, 333, size);
+		surface_shapes = dump->surface_shapes;
+
+		dump->surface_count = surface_count;
+		match_assert(THIS_FILE, 337, surface_shapes != NULL);
+
+		for (long surface_index = 0; surface_index < surface_count; surface_index++)
 		{
-			long size = sizeof(long) + surface_count * sizeof(s_havok_dump_surface_shape);
-			s_havok_dump_surface_shapes *dump = (s_havok_dump_surface_shapes *)match_malloc(THIS_FILE, 333, size);
-			s_havok_dump_surface_shape *surface_shapes = dump->surface_shapes;
+			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
+			s_havok_dump_surface_shape *surface_shape = &surface_shapes[surface_index];
 
-			dump->surface_count = surface_count;
-			match_assert(THIS_FILE, 337, surface_shapes != NULL);
+			match_assert(THIS_FILE, 344, !TEST_BIT(surface->flags, _collision_surface_invalid_bit));
 
-			for (long surface_index = 0; surface_index < surface_count; surface_index++)
+			long first_edge_index = surface->first_edge_index;
+			long edge_index = first_edge_index;
+
+			surface_shape->m_point_count = 0;
+
+			do
 			{
-				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
-				s_havok_dump_surface_shape *surface_shape = &surface_shapes[surface_index];
+				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+				bool side = edge->surface_indices[1] == surface_index;
+				collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[side], collision_vertex);
 
-				match_assert(THIS_FILE, 344, !TEST_BIT(surface->flags, _collision_surface_invalid_bit));
+				match_assert(THIS_FILE, 357, surface_shape->m_point_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
 
-				long first_edge_index = surface->first_edge_index;
-				long edge_index = first_edge_index;
+				real_vector4d *point = &surface_shape->m_points[surface_shape->m_point_count++];
 
-				surface_shape->m_point_count = 0;
+				point->i = vertex->point.x;
+				point->j = vertex->point.y;
+				point->k = vertex->point.z;
+				point->l = 0.0f;
 
-				do
-				{
-					collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
-					long side = edge->surface_indices[1] == surface_index;
-					collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[side], collision_vertex);
-
-					match_assert(THIS_FILE, 357, surface_shape->m_point_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
-
-					real_vector4d *point = &surface_shape->m_points[surface_shape->m_point_count++];
-
-					point->i = vertex->point.x;
-					point->j = vertex->point.y;
-					point->k = vertex->point.z;
-					point->l = 0.0f;
-
-					edge_index = edge->edge_indices[side];
-				}
-				while (edge_index != first_edge_index);
-
-				match_assert(THIS_FILE, 370, surface_shape->m_point_count >= k_vertices_per_triangle_count);
+				edge_index = edge->edge_indices[side];
 			}
+			while (edge_index != first_edge_index);
 
-			havok_dump_data(size, dump);
-			match_free(THIS_FILE, 375, dump);
+			match_assert(THIS_FILE, 370, surface_shape->m_point_count >= k_vertices_per_triangle_count);
 		}
+
+		havok_dump_data(size, dump);
+		match_free(THIS_FILE, 375, dump);
 	}
 }
 

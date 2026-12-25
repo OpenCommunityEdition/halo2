@@ -2184,9 +2184,9 @@ void actor_move_calculate_ground_movement(
 				real current_stopping;
 				real maximum_stopping;
 				actor_get_stopping_distances(actor_index, &current_stopping, &maximum_stopping);
-				if (!actor->control.path.destination_orders.keep_moving && current_stopping > distance)
+				if (!actor->control.path.destination_orders.keep_moving && distance < current_stopping)
 				{
-					if (distance > maximum_stopping + 0.05f && current_stopping > maximum_stopping)
+					if (maximum_stopping + 0.05f < distance && current_stopping > maximum_stopping)
 					{
 						real stopping_throttle = (distance - maximum_stopping) / (current_stopping - maximum_stopping);
 						maximum_throttle = MIN(maximum_throttle, stopping_throttle);

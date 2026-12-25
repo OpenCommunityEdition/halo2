@@ -853,7 +853,7 @@ void actor_combat_update(
 				{
 					real target_distance_sq = distance_squared3d(&gun_position, &actor->control.burst_target);
 
-					if (SQR(weapon_properties->minimum_firing_range) > target_distance_sq)
+					if (target_distance_sq < SQR(weapon_properties->minimum_firing_range))
 					{
 						real_vector3d gun_to_target;
 						vector_from_points3d(&gun_position, &actor->control.burst_target, &gun_to_target);

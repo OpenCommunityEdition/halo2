@@ -274,7 +274,7 @@ bool actor_moving_nondirectional_flying_vector_avoidance(
 
 			if (collided[_ray_up])
 			{
-				real fraction = MAX(0.0f, 1.0f - collision_distance[_ray_up] / avoidance_distance);
+				real fraction = FLOOR(1.0f - collision_distance[_ray_up] / avoidance_distance, 0.0f);
 				real angle = steering_maximum_angle * sqrt(fraction);
 
 				angle = CLAMP(angle, 0.0f, steering_maximum_angle);
@@ -284,7 +284,7 @@ bool actor_moving_nondirectional_flying_vector_avoidance(
 
 			if (collided[_ray_left])
 			{
-				real fraction = MAX(0.0f, 1.0f - collision_distance[_ray_left] / avoidance_distance);
+				real fraction = FLOOR(1.0f - collision_distance[_ray_left] / avoidance_distance, 0.0f);
 				real angle = steering_maximum_angle * sqrt(fraction);
 
 				angle = CLAMP(angle, 0.0f, steering_maximum_angle);
@@ -294,7 +294,7 @@ bool actor_moving_nondirectional_flying_vector_avoidance(
 
 			if (collided[_ray_down])
 			{
-				real fraction = MAX(0.0f, 1.0f - collision_distance[_ray_down] / avoidance_distance);
+				real fraction = FLOOR(1.0f - collision_distance[_ray_down] / avoidance_distance, 0.0f);
 				real angle = steering_maximum_angle * sqrt(fraction);
 
 				angle = CLAMP(angle, 0.0f, steering_maximum_angle);
@@ -304,7 +304,7 @@ bool actor_moving_nondirectional_flying_vector_avoidance(
 
 			if (collided[_ray_right])
 			{
-				real fraction = MAX(0.0f, 1.0f - collision_distance[_ray_right] / avoidance_distance);
+				real fraction = FLOOR(1.0f - collision_distance[_ray_right] / avoidance_distance, 0.0f);
 				real angle = steering_maximum_angle * sqrt(fraction);
 
 				angle = CLAMP(angle, 0.0f, steering_maximum_angle);

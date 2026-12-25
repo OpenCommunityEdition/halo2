@@ -123,7 +123,7 @@ short area_get_available_firing_positions(long actor_index, long zone_index, lon
 firing_position_ref FP_REF_NONE = { NONE, NONE };
 short global_temporary_sort_firing_position_count;
 firing_position const *global_temporary_sort_firing_position_array;
-static bool global_check_post_evaluation_bound;
+static bool const global_check_post_evaluation_bound = false;
 
 static pre_evaluator_table_entry const global_pre_evaluator_table[] =
 {
@@ -1012,7 +1012,7 @@ static void pre_evaluator_combatmove(long actor_index, firing_position_evaluatio
 				if (firing_position->path_distance_from_actor < evaluation_context->maximum_allowable_range)
 				{
 					real distance_ratio = firing_position->path_distance_from_actor / evaluation_context->maximum_allowable_range;
-					real evaluation = walk_weight * (1.0f - distance_ratio < 0.0f ? 0.0f : 1.0f - distance_ratio);
+					real evaluation = walk_weight * (0.0f > 1.0f - distance_ratio ? 0.0f : 1.0f - distance_ratio);
 					firing_position_store_evaluation_debug(evaluation_context, firing_position, evaluation, _evaluator_combatmove_walkdistance);
 				}
 			}
@@ -1599,6 +1599,8 @@ firing_position_ref actor_select_firing_position_internal(
 	short best_firing_position_index = NONE;
 	real best_firing_position_evaluation = 0.0f;
 
+	match_assert(THIS_FILE, 2473, area_path_state);
+	match_assert(THIS_FILE, 2474, area_path_state_valid);
 	*area_path_state_valid = false;
 
 	profile_enter(ai_general_firing_position_select);
@@ -3174,9 +3176,9 @@ void actor_set_current_firing_position(long actor_index, firing_position_ref fpi
 			prev_owner->firing_positions.current_position_index = FP_REF_NONE;
 			g_actor_firing_position_hash.set_data(FIRING_POSITION_REF_KEY(fpindex), &actor_index);
 #ifdef DEBUG
-			long dbg_index = NONE;
-			g_actor_firing_position_hash.find(FIRING_POSITION_REF_KEY(fpindex), &dbg_index);
-			match_vassert(THIS_FILE, 4256, dbg_index == actor_index, "debug_index == actor_index");
+			long debug_index = NONE;
+			g_actor_firing_position_hash.find(FIRING_POSITION_REF_KEY(fpindex), &debug_index);
+			match_assert(THIS_FILE, 4256, debug_index == actor_index);
 #endif
 		}
 		else

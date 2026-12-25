@@ -1597,3 +1597,8 @@ _tag_import_file_block_fields = 0x007FD838 tag_import_definitions.obj size:0x80
 
 # tag_import_definitions.obj
 ?tag_import_file_zipped_data_definition@@3Utag_data_definition@@A = 0x007FD818 tag_import_definitions.obj size:0x20
+
+# tool_files_windows.obj
+_xbox_connection = 0x00B29000 tool_files_windows.obj size:0x4
+_xbox_connection_initialized = 0x00B29004 tool_files_windows.obj size:0x1
+_xbox_root_directory = 0x008195B0 tool_files_windows.obj size:0x100

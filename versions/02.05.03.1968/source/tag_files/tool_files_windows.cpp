@@ -3,6 +3,8 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
+#include "source_safe/cVSS.h"
+#include "source_safe/cVSSItem.h"
 #include "tag_files/files.h"
 #include "tag_files/tool_files_windows.h"
 #include "toolbox/file_parser.h"
@@ -19,22 +21,29 @@
 #define XBOX_DRIVE_NAME "xe:\\"
 #define XBOX_COPY_FILE_DATASTORE_NAME "bin\\xbox_copy_file.dat"
 #define MACHINE_LIST_SEPARATOR "---<"
+#define SOURCE_SAFE_INI_FILE_NAME "\\\\gameshare\\share\\bungie\\prophets\\content\\srcsafe.ini"
+#define SOURCE_SAFE_MACHINE_LIST_NAME "$/Test/machinelist.txt"
+
+/* every character is scrambled with an exclusive or */
+#define XBOX_SCRAMBLED_ADMINISTRATOR_PASSWORD "_EUrttbk20"
 
 enum
 {
 	DIRECTORY_SEPARATOR = '\\',
 	MAXIMUM_XBOX_NAME_LENGTH = 128,
 	MAXIMUM_XBOX_PATH_LENGTH = 512,
-	XBOX_RETRY_DELAY = 1000
+	XBOX_RETRY_DELAY = 1000,
+	XBOX_ACCESS_ALL = DMPL_PRIV_READ | DMPL_PRIV_WRITE | DMPL_PRIV_CONTROL | DMPL_PRIV_CONFIGURE | DMPL_PRIV_MANAGE,
+	XBOX_PASSWORD_SCRAMBLE_MASK = 7
 };
 
 /* ---------- prototypes */
 
-static void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length);
-static bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path);
-static bool xbox_copy_file_should_copy_file(char const *local_file_name);
-static void xbox_copy_file_to_update(char const *local_file_name);
-static bool file_is_source_safe_file(char const *file_name);
+void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length);
+bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path);
+bool xbox_copy_file_should_copy_file(char const *local_file_name);
+void xbox_copy_file_to_update(char const *local_file_name);
+bool file_is_source_safe_file(char const *file_name);
 static char *xbdm_result_to_string(unsigned long result);
 
 /* ---------- globals */
@@ -51,13 +60,13 @@ bool xbox_initialize_connection(char const *xbox_name)
 	{
 		if (!xbox_name || DmSetXboxNameNoRegister(xbox_name) == XBDM_NOERR)
 		{
-			if (DmOpenConnection(&xbox_connection) == XBDM_NOERR)
+			if (DmOpenConnection(&xbox_connection) != XBDM_NOERR)
 			{
-				xbox_connection_initialized = true;
+				error(_error_silent, "DmOpenConnection failed");
 			}
 			else
 			{
-				error(_error_silent, "DmOpenConnection failed");
+				xbox_connection_initialized = true;
 			}
 		}
 		else
@@ -88,7 +97,9 @@ bool xbox_terminate_connection(void)
 
 bool xbox_get_target_system_name(char *name, long maximum_length)
 {
-	return DmGetXboxName(name, (DWORD *)&maximum_length) == XBDM_NOERR;
+	bool success = DmGetXboxName(name, (DWORD *)&maximum_length) == XBDM_NOERR;
+
+	return success;
 }
 
 void xbox_set_root_directory(char const *root_directory)
@@ -108,7 +119,7 @@ void xbox_set_root_directory(char const *root_directory)
 	}
 }
 
-static void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length)
+void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length)
 {
 	char current_directory[MAXIMUM_XBOX_PATH_LENGTH];
 
@@ -136,16 +147,21 @@ bool xbox_copy_file_from(char const *remote_file_name, char const *local_file_na
 
 bool xbox_make_directory(char const *remote_directory)
 {
-	bool success = false;
 	char remote_path[MAXIMUM_FILENAME_LENGTH];
+	bool success;
 
 	_snprintf(remote_path, sizeof(remote_path) - 1, "%s%s", xbox_root_directory, remote_directory);
+	success = false;
 
 	if (xbox_connection_initialized)
 	{
 		DM_FILE_ATTRIBUTES attributes;
 
-		if (DmGetFileAttributes(remote_path, &attributes) != XBDM_NOERR || !(attributes.Attributes & FILE_ATTRIBUTE_DIRECTORY))
+		if (DmGetFileAttributes(remote_path, &attributes) == XBDM_NOERR && (attributes.Attributes & FILE_ATTRIBUTE_DIRECTORY))
+		{
+			success = false;
+		}
+		else
 		{
 			success = DmMkdir(remote_path) == XBDM_NOERR;
 		}
@@ -154,7 +170,7 @@ bool xbox_make_directory(char const *remote_directory)
 	return success;
 }
 
-static bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path)
+bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path)
 {
 	bool success = false;
 
@@ -167,11 +183,12 @@ static bool xbox_recursively_make_remote_directory_containing_file(char const *r
 			char directory[MAXIMUM_XBOX_PATH_LENGTH];
 			char *separator;
 
-			parent_missing = false;
 			success = false;
+			parent_missing = false;
 			strcpy(directory, remote_path);
+			separator = strrchr(directory, DIRECTORY_SEPARATOR);
 
-			while ((separator = strrchr(directory, DIRECTORY_SEPARATOR)) != NULL && strrchr(separator - 1, DIRECTORY_SEPARATOR) != NULL)
+			while (separator != NULL && strrchr(separator - 1, DIRECTORY_SEPARATOR) != NULL)
 			{
 				DM_FILE_ATTRIBUTES attributes;
 
@@ -184,23 +201,20 @@ static bool xbox_recursively_make_remote_directory_containing_file(char const *r
 				}
 
 				parent_missing = true;
+				separator = strrchr(directory, DIRECTORY_SEPARATOR);
 			}
-		} while (success && parent_missing);
+
+			if (!success)
+			{
+				break;
+			}
+		} while (parent_missing);
 	}
 
 	return success;
 }
 
-static void xbox_copy_file_get_field_name(char const *local_file_name, char *field_name)
-{
-	char xbox_name[MAXIMUM_XBOX_NAME_LENGTH];
-	DWORD xbox_name_length = sizeof(xbox_name);
-
-	DmGetXboxName(xbox_name, &xbox_name_length);
-	sprintf(field_name, "%s.%s", local_file_name, xbox_name);
-}
-
-static bool xbox_copy_file_should_copy_file(char const *local_file_name)
+bool xbox_copy_file_should_copy_file(char const *local_file_name)
 {
 	bool should_copy = true;
 	HANDLE file = CreateFile(local_file_name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -208,17 +222,22 @@ static bool xbox_copy_file_should_copy_file(char const *local_file_name)
 	if (file != INVALID_HANDLE_VALUE)
 	{
 		char field_name[MAXIMUM_FILENAME_LENGTH + 1];
+		char xbox_name[MAXIMUM_XBOX_NAME_LENGTH];
 		FILETIME write_time;
-		FILETIME copied_write_time;
 
-		xbox_copy_file_get_field_name(local_file_name, field_name);
+		xbox_get_target_system_name(xbox_name, sizeof(xbox_name));
+		sprintf(field_name, "%s.%s", local_file_name, xbox_name);
 
-		if (GetFileTime(file, NULL, NULL, &write_time)
-			&& datastore_read(XBOX_COPY_FILE_DATASTORE_NAME, field_name, sizeof(copied_write_time), &copied_write_time)
-			&& write_time.dwHighDateTime == copied_write_time.dwHighDateTime
-			&& write_time.dwLowDateTime == copied_write_time.dwLowDateTime)
+		if (GetFileTime(file, NULL, NULL, &write_time))
 		{
-			should_copy = false;
+			FILETIME copied_write_time;
+
+			if (datastore_read(XBOX_COPY_FILE_DATASTORE_NAME, field_name, sizeof(copied_write_time), &copied_write_time)
+				&& write_time.dwHighDateTime == copied_write_time.dwHighDateTime
+				&& write_time.dwLowDateTime == copied_write_time.dwLowDateTime)
+			{
+				should_copy = false;
+			}
 		}
 
 		CloseHandle(file);
@@ -227,16 +246,18 @@ static bool xbox_copy_file_should_copy_file(char const *local_file_name)
 	return should_copy;
 }
 
-static void xbox_copy_file_to_update(char const *local_file_name)
+void xbox_copy_file_to_update(char const *local_file_name)
 {
 	HANDLE file = CreateFile(local_file_name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 
 	if (file != INVALID_HANDLE_VALUE)
 	{
 		char field_name[MAXIMUM_FILENAME_LENGTH + 1];
+		char xbox_name[MAXIMUM_XBOX_NAME_LENGTH];
 		FILETIME write_time;
 
-		xbox_copy_file_get_field_name(local_file_name, field_name);
+		xbox_get_target_system_name(xbox_name, sizeof(xbox_name));
+		sprintf(field_name, "%s.%s", local_file_name, xbox_name);
 
 		if (GetFileTime(file, NULL, NULL, &write_time))
 		{
@@ -251,104 +272,110 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 {
 	bool success = false;
 
-	if (GetFileAttributes(local_file_name) == NONE)
+	if (GetFileAttributes(local_file_name) != NONE)
 	{
-		SetLastError(ERROR_SUCCESS);
-		success = true;
-	}
-	else if (xbox_connection_initialized)
-	{
-		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
-		char local_path[MAXIMUM_XBOX_PATH_LENGTH];
-		DM_FILE_ATTRIBUTES attributes;
-		bool remote_file_exists;
-
-		_snprintf(remote_path, sizeof(remote_path) - 1, "%s%s", xbox_root_directory, remote_file_name);
-		remote_file_exists = DmGetFileAttributes(remote_path, &attributes) == XBDM_NOERR;
-
-		if (only_if_modified && remote_file_exists && !xbox_copy_file_should_copy_file(local_file_name))
+		if (xbox_connection_initialized)
 		{
-			success = true;
-		}
-		else
-		{
-			if (remote_file_exists && (attributes.Attributes & FILE_ATTRIBUTE_READONLY))
-			{
-				attributes.Attributes = FILE_ATTRIBUTE_NORMAL;
-				DmSetFileAttributes(remote_path, &attributes);
-			}
+			char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
+			DM_FILE_ATTRIBUTES attributes;
+			bool remote_file_exists;
 
-			xbox_get_full_local_path(local_file_name, local_path, sizeof(local_path) - 1);
-			printf("%s => %s\n", local_path, remote_path);
+			_snprintf(remote_path, sizeof(remote_path) - 1, "%s%s", xbox_root_directory, remote_file_name);
+			remote_file_exists = DmGetFileAttributes(remote_path, &attributes) == XBDM_NOERR;
 
-			if (DmDeleteFile(remote_path, FALSE) == XBDM_CANNOTACCESS)
+			if (!only_if_modified || !remote_file_exists || xbox_copy_file_should_copy_file(local_file_name))
 			{
-				error(_error_silent, "DmDeleteFile failed: xbox has this file open (try quitting halo)");
-			}
-			else
-			{
-				HRESULT result = DmSendFile(local_path, remote_path);
+				char local_path[MAXIMUM_XBOX_PATH_LENGTH];
+				HRESULT result;
 
-				if (result == XBDM_NOERR)
+				if (remote_file_exists && (attributes.Attributes & FILE_ATTRIBUTE_READONLY))
 				{
-					success = true;
+					attributes.Attributes = FILE_ATTRIBUTE_NORMAL;
+					DmSetFileAttributes(remote_path, &attributes);
 				}
-				else if (xbox_recursively_make_remote_directory_containing_file(remote_path))
-				{
-					while ((result = DmSendFile(local_path, remote_path)) != XBDM_NOERR)
-					{
-						if (result == XBDM_CONNECTIONLOST)
-						{
-							error(_error_silent, "DmSendFile() failed, connection to xbox lost... trying to reconnect");
-							xbox_terminate_connection();
 
-							if (!xbox_initialize_connection(NULL))
+				xbox_get_full_local_path(local_file_name, local_path, sizeof(local_path) - 1);
+				printf("%s => %s\n", local_path, remote_path);
+
+				if (DmDeleteFile(remote_path, FALSE) != XBDM_CANNOTACCESS)
+				{
+					result = DmSendFile(local_path, remote_path);
+
+					if (result == XBDM_NOERR)
+					{
+						success = true;
+					}
+					else if (xbox_recursively_make_remote_directory_containing_file(remote_path))
+					{
+						while (!success)
+						{
+							result = DmSendFile(local_path, remote_path);
+
+							if (result == XBDM_NOERR)
 							{
-								error(_error_silent, "unable to reconnect to xbox; trying again... (ctrl+c to abort)");
+								success = true;
+							}
+							else if (result == XBDM_CONNECTIONLOST)
+							{
+								error(_error_silent, "DmSendFile() failed, connection to xbox lost... trying to reconnect");
+								xbox_terminate_connection();
+
+								if (!xbox_initialize_connection(NULL))
+								{
+									error(_error_silent, "unable to reconnect to xbox; trying again... (ctrl+c to abort)");
+									Sleep(XBOX_RETRY_DELAY);
+								}
+							}
+							else
+							{
+								error(_error_silent, "DmSendFile() failed: hr 0x%08X (%s); trying again... (ctrl+c to abort)", result, xbdm_result_to_string(result));
 								Sleep(XBOX_RETRY_DELAY);
 							}
 						}
-						else
-						{
-							error(_error_silent, "DmSendFile() failed: hr 0x%08X (%s); trying again... (ctrl+c to abort)", result, xbdm_result_to_string(result));
-							Sleep(XBOX_RETRY_DELAY);
-						}
 					}
-
-					success = true;
+					else
+					{
+						error(_error_silent, "xbox copy failed: hr 0x%08X (%s)", result, xbdm_result_to_string(result));
+					}
 				}
 				else
 				{
-					error(_error_silent, "xbox copy failed: hr 0x%08X (%s)", result, xbdm_result_to_string(result));
+					error(_error_silent, "DmDeleteFile failed: xbox has this file open (try quitting halo)");
 				}
-			}
 
-			if (success)
-			{
-				if (only_if_modified)
+				if (!success)
+				{
+					error(_error_silent, "xbox copy failed on %s => %s", local_path, remote_path);
+				}
+				else if (only_if_modified)
 				{
 					xbox_copy_file_to_update(local_file_name);
 				}
 			}
 			else
 			{
-				error(_error_silent, "xbox copy failed on %s => %s", local_path, remote_path);
+				success = true;
 			}
 		}
+	}
+	else
+	{
+		SetLastError(ERROR_SUCCESS);
+		success = true;
 	}
 
 	return success;
 }
 
-static bool file_is_source_safe_file(char const *file_name)
+bool file_is_source_safe_file(char const *file_name)
 {
+	bool source_safe_file = false;
 	char const *source_safe_file_names[] =
 	{
 		"mssccprj.scc",
 		"vssver.scc",
 		NULL
 	};
-	bool source_safe_file = false;
 
 	for (long index = 0; source_safe_file_names[index]; index++)
 	{
@@ -433,7 +460,14 @@ bool xbox_is_secure(void)
 	{
 		BOOL security_enabled;
 
-		secure = DmIsSecurityEnabled(&security_enabled) == XBDM_NOERR && security_enabled;
+		if (DmIsSecurityEnabled(&security_enabled) != XBDM_NOERR)
+		{
+			secure = false;
+		}
+		else
+		{
+			secure = security_enabled != FALSE;
+		}
 	}
 
 	return secure;
@@ -467,4 +501,305 @@ bool xbox_add_user_access(char const *user_name, unsigned long access)
 	}
 
 	return success;
+}
+
+void get_machine_list_from_source_safe(char **local_path_to_machine_list)
+{
+	char user_name[256];
+	DWORD user_name_length = sizeof(user_name) - 1;
+	bool was_logged_on = cVSS::LoggedOn();
+	char *error_string = NULL;
+
+	match_assert(THIS_FILE, 623, local_path_to_machine_list);
+
+	GetUserName(user_name, &user_name_length);
+
+	if (!was_logged_on)
+	{
+		error_string = cVSS::Login(SOURCE_SAFE_INI_FILE_NAME, user_name, "");
+	}
+
+	if (error_string)
+	{
+		error(_error_log, "Error in SS Login: %s", error_string);
+		cVSS::Logoff();
+	}
+	else
+	{
+		cVSSItem *machine_list_item = cVSS::GetItem(SOURCE_SAFE_MACHINE_LIST_NAME);
+
+		if (machine_list_item)
+		{
+			machine_list_item->LocalPath(local_path_to_machine_list);
+			error_string = machine_list_item->GetLatest();
+
+			if (error_string)
+			{
+				error(_error_log, "Error in SS GetLatest: %s", error_string);
+			}
+		}
+
+		if (!was_logged_on)
+		{
+			cVSS::Logoff();
+		}
+	}
+}
+
+bool update_xbox_security_with_machine_list(char const *xbox_name, char const *machine_list_file_name)
+{
+	bool success = false;
+	file_reference machine_list_file;
+
+	match_assert(THIS_FILE, 670, machine_list_file_name);
+
+	file_reference_create_from_path(&machine_list_file, machine_list_file_name, false);
+
+	if (file_exists(&machine_list_file))
+	{
+		if (xbox_initialize_connection(xbox_name))
+		{
+			if (xbox_copy_file_should_copy_file(machine_list_file_name))
+			{
+				bool secure;
+
+				if (xbox_is_secure())
+				{
+					secure = true;
+				}
+				else
+				{
+					secure = false;
+
+					if (DmUseSharedConnection(TRUE) == XBDM_NOERR)
+					{
+						secure = xbox_enable_security();
+
+						if (secure)
+						{
+							char password[MAXIMUM_XBOX_NAME_LENGTH + 1];
+							char *character = password;
+							char const *scrambled_character = XBOX_SCRAMBLED_ADMINISTRATOR_PASSWORD;
+
+							secure = xbox_add_user_access(getenv("COMPUTERNAME"), XBOX_ACCESS_ALL) && secure;
+
+							while (*scrambled_character)
+							{
+								*character++ = *scrambled_character++ ^ XBOX_PASSWORD_SCRAMBLE_MASK;
+							}
+
+							*character = '\0';
+							secure = DmSetAdminPassword(password) == XBDM_NOERR && secure;
+						}
+					}
+
+					secure = DmUseSharedConnection(FALSE) == XBDM_NOERR && secure;
+				}
+
+				if (secure)
+				{
+					long machine_count = 0;
+					unsigned long size = 0;
+					char *machine_list = (char *)file_read_into_memory(&machine_list_file, &size);
+					file_parser parser(machine_list);
+
+					if (machine_list)
+					{
+						printf("Updating xbox access...\n");
+
+						while (parser.try_to_advance_line())
+						{
+							char machine_name[MAXIMUM_XBOX_NAME_LENGTH + 1];
+							char *character = machine_name;
+
+							parser.get_string(machine_name, MAXIMUM_XBOX_NAME_LENGTH, '\t');
+
+							while (*character && !isspace(*character))
+							{
+								character++;
+							}
+
+							if (*character)
+							{
+								*character = '\0';
+							}
+
+							if (strncmp(machine_name, MACHINE_LIST_SEPARATOR, strlen(MACHINE_LIST_SEPARATOR)) != 0 && xbox_add_user_access(machine_name, XBOX_ACCESS_ALL))
+							{
+								machine_count++;
+							}
+						}
+
+						match_free(THIS_FILE, 760, machine_list);
+						printf("Added access permission for %i new machine(s)\n", machine_count);
+						printf("Done\n");
+						xbox_copy_file_to_update(machine_list_file_name);
+						success = true;
+					}
+					else
+					{
+						error(_error_log, "Failed to read from machine list file?");
+					}
+				}
+				else
+				{
+					error(_error_log, "Xbox security setting unable to be verified");
+				}
+			}
+		}
+		else
+		{
+			error(_error_log, "Failed to connect to xbox");
+		}
+
+		xbox_terminate_connection();
+	}
+	else
+	{
+		error(_error_log, "Machine list file %s does not exist", machine_list_file_name);
+	}
+
+	return success;
+}
+
+/* ---------- private code */
+
+static char *xbdm_result_to_string(unsigned long result)
+{
+	char *string = "<unknown>";
+
+	if (result == XBDM_NOERR)
+	{
+		string = "XBDM_NOERR";
+	}
+	else if (result == XBDM_UNDEFINED)
+	{
+		string = "XBDM_UNDEFINED";
+	}
+	else if (result == XBDM_MAXCONNECT)
+	{
+		string = "XBDM_MAXCONNECT";
+	}
+	else if (result == XBDM_NOSUCHFILE)
+	{
+		string = "XBDM_NOSUCHFILE";
+	}
+	else if (result == XBDM_NOMODULE)
+	{
+		string = "XBDM_NOMODULE";
+	}
+	else if (result == XBDM_MEMUNMAPPED)
+	{
+		string = "XBDM_MEMUNMAPPED";
+	}
+	else if (result == XBDM_NOTHREAD)
+	{
+		string = "XBDM_NOTHREAD";
+	}
+	else if (result == XBDM_INVALIDCMD)
+	{
+		string = "XBDM_INVALIDCMD";
+	}
+	else if (result == XBDM_NOTSTOPPED)
+	{
+		string = "XBDM_NOTSTOPPED";
+	}
+	else if (result == XBDM_MUSTCOPY)
+	{
+		string = "XBDM_MUSTCOPY";
+	}
+	else if (result == XBDM_ALREADYEXISTS)
+	{
+		string = "XBDM_ALREADYEXISTS";
+	}
+	else if (result == XBDM_DIRNOTEMPTY)
+	{
+		string = "XBDM_DIRNOTEMPTY";
+	}
+	else if (result == XBDM_BADFILENAME)
+	{
+		string = "XBDM_BADFILENAME";
+	}
+	else if (result == XBDM_CANNOTCREATE)
+	{
+		string = "XBDM_CANNOTCREATE";
+	}
+	else if (result == XBDM_CANNOTACCESS)
+	{
+		string = "XBDM_CANNOTACCESS";
+	}
+	else if (result == XBDM_DEVICEFULL)
+	{
+		string = "XBDM_DEVICEFULL";
+	}
+	else if (result == XBDM_NOTDEBUGGABLE)
+	{
+		string = "XBDM_NOTDEBUGGABLE";
+	}
+	else if (result == XBDM_BADCOUNTTYPE)
+	{
+		string = "XBDM_BADCOUNTTYPE";
+	}
+	else if (result == XBDM_COUNTUNAVAILABLE)
+	{
+		string = "XBDM_COUNTUNAVAILABLE";
+	}
+	else if (result == XBDM_CANNOTCONNECT)
+	{
+		string = "XBDM_CANNOTCONNECT";
+	}
+	else if (result == XBDM_CONNECTIONLOST)
+	{
+		string = "XBDM_CONNECTIONLOST";
+	}
+	else if (result == XBDM_FILEERROR)
+	{
+		string = "XBDM_FILEERROR";
+	}
+	else if (result == XBDM_ENDOFLIST)
+	{
+		string = "XBDM_ENDOFLIST";
+	}
+	else if (result == XBDM_BUFFER_TOO_SMALL)
+	{
+		string = "XBDM_BUFFER_TOO_SMALL";
+	}
+	else if (result == XBDM_NOTXBEFILE)
+	{
+		string = "XBDM_NOTXBEFILE";
+	}
+	else if (result == XBDM_MEMSETINCOMPLETE)
+	{
+		string = "XBDM_MEMSETINCOMPLETE";
+	}
+	else if (result == XBDM_NOXBOXNAME)
+	{
+		string = "XBDM_NOXBOXNAME";
+	}
+	else if (result == XBDM_NOERRORSTRING)
+	{
+		string = "XBDM_NOERRORSTRING";
+	}
+	else if (result == XBDM_CONNECTED)
+	{
+		string = "XBDM_CONNECTED";
+	}
+	else if (result == XBDM_MULTIRESPONSE)
+	{
+		string = "XBDM_MULTIRESPONSE";
+	}
+	else if (result == XBDM_BINRESPONSE)
+	{
+		string = "XBDM_BINRESPONSE";
+	}
+	else if (result == XBDM_READYFORBIN)
+	{
+		string = "XBDM_READYFORBIN";
+	}
+	else if (result == XBDM_DEDICATED)
+	{
+		string = "XBDM_DEDICATED";
+	}
+
+	return string;
 }

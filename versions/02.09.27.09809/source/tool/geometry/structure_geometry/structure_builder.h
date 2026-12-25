@@ -239,12 +239,13 @@ private:
 
 	/* structure_build_portals.cpp */
 	void discard_portal(long portal_index);
-	void compute_portal_bounds(long portal_index, array_template<real_point2d> const *projected_points, array_template<real_point3d> const *points);
+	void compute_portal_bounds(long portal_index, array_template<real_point3d> const *points, array_template<real_point2d> const *projected_points);
 	bool join_portals();
+	bool build_portal_convex_hull(long portal_index, array_template<real_point3d> const *portal_vertices, array_template<real_point2d> *vertices2d, array_template<real_point3d> *hull_vertices, array_template<real_point2d> *hull_vertices2d);
 	bool build_portal_planes();
 	bool cut_leaves_by_portal_planes();
 	bool build_portal_fragments();
-	static void add_portal_fragment(structure_builder &builder, long portal_plane_index, long leaf0_index, long leaf1_index, long point_count, real_point3d const *points, real fragment_area);
+	static void add_portal_fragment(structure_builder &builder, long portal_plane_index, long leaf0_index, long leaf1_index, long point_count, real_point3d const *points, bool closes_connection, real fragment_area);
 	bool collect_portal_fragments();
 	bool find_portal_leak(long portal_plane_index, long fragment_index, long leaf0_index, long leaf1_index);
 	void generate_portal_leak_geometry(long portal_plane_index);

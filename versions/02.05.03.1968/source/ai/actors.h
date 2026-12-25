@@ -656,16 +656,8 @@ struct actor_iterator
 struct actor_nearby_actors_iterator
 {
 	c_data_iterator<actor_datum> iterator;
-	clump_iterator clump_iterator;
-	clump_actor_iterator clump_actor_iterator;
 	short type;
-	short team_index;
-	real distance;
-	real distance_squared;
-	long clump_index;
-	real_point3d origin;
-	long actor_index;
-	real actor_distance_squared;
+	long index;
 };
 
 /* ---------- prototypes */

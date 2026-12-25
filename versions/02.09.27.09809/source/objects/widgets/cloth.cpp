@@ -96,7 +96,14 @@ static void real_vector3d_exclude_from_pole_by_angle(real_vector3d *repulsive_ve
 static void cloth_reset_flag_to_default_positions(long cloth_datum_index);
 
 #ifdef TAG_BUILD
-static bool cloth_postprocess(long definition_index, bool for_editing);
+short cloth_find_link(long definition_index, short vertex_index1, short vertex_index2);
+long cloth_add_link(long definition_index, long vertex_index1, long vertex_index2);
+void cloth_add_rod(long definition_index, long vertex_index1, long vertex_index2, real inverse_default_distance);
+short cloth_find_opposite_vertex(long definition_index, short vertex_index1, short vertex_index2, short known_vertex_index);
+void cloth_add_rods_around_vertex(long definition_index, short vertex_index1, short vertex_index2, real default_distance);
+void cloth_build_links(long definition_index);
+void cloth_build_grid(long definition_index);
+bool cloth_postprocess(long definition_index, bool for_editing);
 #endif
 
 /* ---------- globals */
@@ -838,7 +845,7 @@ static void cloth_reset_flag_to_default_positions(long cloth_datum_index)
 
 #ifdef TAG_BUILD
 
-static short cloth_find_link(long definition_index, short vertex_index1, short vertex_index2)
+short cloth_find_link(long definition_index, short vertex_index1, short vertex_index2)
 {
 	cloth_definition const *definition = (cloth_definition const *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
@@ -856,7 +863,7 @@ static short cloth_find_link(long definition_index, short vertex_index1, short v
 	return NONE;
 }
 
-static long cloth_add_link(long definition_index, short vertex_index1, short vertex_index2)
+long cloth_add_link(long definition_index, long vertex_index1, long vertex_index2)
 {
 	cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
@@ -867,8 +874,8 @@ static long cloth_add_link(long definition_index, short vertex_index1, short ver
 	cloth_vertex_definition const *vertex1 = TAG_BLOCK_GET_ELEMENT(&definition->vertices, vertex_index1, cloth_vertex_definition);
 	cloth_vertex_definition const *vertex2 = TAG_BLOCK_GET_ELEMENT(&definition->vertices, vertex_index2, cloth_vertex_definition);
 
-	link->indices[0] = vertex_index1;
-	link->indices[1] = vertex_index2;
+	link->indices[0] = (short)vertex_index1;
+	link->indices[1] = (short)vertex_index2;
 	link->default_distance = distance3d(&vertex1->initial_position, &vertex2->initial_position);
 	link->damping_multiplier = 1.0f;
 
@@ -876,9 +883,9 @@ static long cloth_add_link(long definition_index, short vertex_index1, short ver
 }
 
 /* a longer link that keeps the cloth from folding: its length is relative to the link it goes along with */
-static void cloth_add_rod(long definition_index, short vertex_index1, short vertex_index2, real inverse_default_distance)
+void cloth_add_rod(long definition_index, long vertex_index1, long vertex_index2, real inverse_default_distance)
 {
-	if (vertex_index1 != vertex_index2 && cloth_find_link(definition_index, vertex_index1, vertex_index2) == NONE)
+	if (vertex_index1 != vertex_index2 && cloth_find_link(definition_index, (short)vertex_index1, (short)vertex_index2) == NONE)
 	{
 		cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 		cloth_vertex_definition const *vertex1 = TAG_BLOCK_GET_ELEMENT(&definition->vertices, vertex_index1, cloth_vertex_definition);
@@ -896,7 +903,7 @@ static void cloth_add_rod(long definition_index, short vertex_index1, short vert
 }
 
 /* the third vertex of the other triangle at an edge */
-static short cloth_find_opposite_vertex(long definition_index, short vertex_index1, short vertex_index2, short known_vertex_index)
+short cloth_find_opposite_vertex(long definition_index, short vertex_index1, short vertex_index2, short known_vertex_index)
 {
 	cloth_definition const *definition = (cloth_definition const *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
@@ -923,7 +930,7 @@ static short cloth_find_opposite_vertex(long definition_index, short vertex_inde
 	return NONE;
 }
 
-static void cloth_add_rods_around_vertex(long definition_index, short vertex_index1, short vertex_index2, real default_distance)
+void cloth_add_rods_around_vertex(long definition_index, short vertex_index1, short vertex_index2, real default_distance)
 {
 	if (vertex_index1 != vertex_index2)
 	{
@@ -951,7 +958,7 @@ static void cloth_add_rods_around_vertex(long definition_index, short vertex_ind
 	}
 }
 
-static void cloth_build_links(long definition_index)
+void cloth_build_links(long definition_index)
 {
 	cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
@@ -999,7 +1006,7 @@ static void cloth_build_links(long definition_index)
 	}
 }
 
-static void cloth_build_grid(long definition_index)
+void cloth_build_grid(long definition_index)
 {
 	cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
@@ -1095,7 +1102,7 @@ static void cloth_build_grid(long definition_index)
 	}
 }
 
-static bool cloth_postprocess(long definition_index, bool for_editing)
+bool cloth_postprocess(long definition_index, bool for_editing)
 {
 	cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 

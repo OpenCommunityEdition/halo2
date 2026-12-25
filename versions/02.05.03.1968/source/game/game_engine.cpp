@@ -69,7 +69,7 @@ enum
 		FLAG(_collision_test_objects_bit) |
 		FLAG(_collision_test_objects_bipeds_bit) |
 		FLAG(_collision_test_objects_vehicles_bit) |
-		FLAG(_collision_test_ignore_passthrough_bipeds_bit)
+		FLAG(_collision_test_skip_passthrough_bipeds_bit)
 };
 
 /* ---------- types */

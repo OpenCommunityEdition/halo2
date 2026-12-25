@@ -237,11 +237,11 @@ bool collision_test_vector(
 				{
 					structure_collision_material *material = TAG_BLOCK_GET_ELEMENT(&structure->collision_materials, structure_result.material_index, structure_collision_material);
 
-					collision->global_material_type = material->runtime_global_material_type;
+					collision->global_material_index = material->runtime_global_material_type;
 				}
 				else
 				{
-					collision->global_material_type = k_global_material_index_none;
+					collision->global_material_index = k_global_material_index_none;
 				}
 				collision->surface_index = structure_result.surface_index;
 				collision->plane_designator = structure_result.plane_designator;
@@ -302,7 +302,7 @@ bool collision_test_vector(
 							{
 								plane3d_negate(&collision->plane, &collision->plane);
 							}
-							collision->global_material_type = below_plane ? global_material_name_resolve(_string_id_liquid_thin_water) : k_global_material_index_none;
+							collision->global_material_index = below_plane ? global_material_name_resolve(_string_id_liquid_thin_water) : k_global_material_index_none;
 							hit = true;
 
 							if (early_out)
@@ -449,7 +449,7 @@ static bool object_test_vector(
 						collision->plane_designator = result.bsp_result.plane_designator;
 						collision->flags = result.bsp_result.flags;
 						collision->breakable_surface_index = result.bsp_result.breakable_surface_index;
-						object_get_material(instance.object_index, result.bsp_result.material_index, &collision->material_index, &collision->global_material_type);
+						object_get_material(instance.object_index, result.bsp_result.material_index, &collision->material_index, &collision->global_material_index);
 						hit = true;
 					}
 				}
@@ -467,7 +467,7 @@ static bool object_test_vector(
 						collision->type = _collision_result_object;
 						collision->t = result.t;
 						collision->plane = result.plane;
-						collision->global_material_type = k_global_material_index_none;
+						collision->global_material_index = k_global_material_index_none;
 						collision->object_index = object_index;
 						collision->region_index = NONE;
 						collision->node_index = NONE;
@@ -538,7 +538,7 @@ bool collision_test_vector_exit(
 				exit_collision->plane_designator = result.bsp_result.plane_designator;
 				exit_collision->flags = result.bsp_result.flags;
 				exit_collision->breakable_surface_index = result.bsp_result.breakable_surface_index;
-				object_get_material(instance.object_index, result.bsp_result.material_index, &exit_collision->material_index, &exit_collision->global_material_type);
+				object_get_material(instance.object_index, result.bsp_result.material_index, &exit_collision->material_index, &exit_collision->global_material_index);
 				hit = true;
 			}
 		}
@@ -575,7 +575,7 @@ bool collision_test_pill(
 		{
 			collision->type = _collision_result_structure;
 			collision->plane = structure_result.plane;
-			collision->global_material_type = global_material_name_resolve(_string_id_soft_terrain_dirt);
+			collision->global_material_index = global_material_name_resolve(_string_id_soft_terrain_dirt);
 			collision->surface_index = structure_result.surface_index;
 			collision->plane_designator = NONE;
 			collision->flags = 0;
@@ -629,7 +629,7 @@ bool collision_test_pill_new(
 		collision->t = t;
 		collision->plane.n = normal;
 		collision->plane.d = REAL_MAX;
-		collision->global_material_type = k_global_material_index_none;
+		collision->global_material_index = k_global_material_index_none;
 		collision->surface_index = NONE;
 		collision->plane_designator = NONE;
 		collision->flags = 0;

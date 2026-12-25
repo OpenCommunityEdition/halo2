@@ -124,12 +124,7 @@ enum
 		_collision_test_structure_geometry_flags |
 		FLAG(_collision_test_back_facing_surfaces_bit) |
 		FLAG(_collision_test_objects_bit) |
-		_collision_test_objects_sight_blocking_flags,
-
-	_collision_test_for_items_flags =
-		_collision_test_for_projectiles_flags |
-		(_collision_test_objects_all_types_flags &
-			~(FLAG(_collision_test_objects_weapons_bit) | FLAG(_collision_test_objects_equipment_bit)))
+		_collision_test_objects_sight_blocking_flags
 };
 
 /* ---------- forward declarations */

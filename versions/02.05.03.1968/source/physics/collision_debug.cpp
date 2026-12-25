@@ -271,7 +271,7 @@ void collision_debug_render(void)
 
 					render_debug_collision_surface(bsp, collision.surface_index, matrix, global_real_argb_red);
 
-					global_material_definition = global_get_material(collision.global_material_type);
+					global_material_definition = global_get_material(collision.global_material_index);
 					strcpy(material_name, "unknown");
 					if (global_material_definition)
 					{

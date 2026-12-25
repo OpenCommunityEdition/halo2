@@ -68,7 +68,9 @@ void hs_evaluate_sleep_until(short function_index, long thread_index, bool initi
 void hs_evaluate_wake(short function_index, long thread_index, bool initialize);
 void hs_evaluate_inspect(short function_index, long thread_index, bool initialize);
 void hs_evaluate_object_cast_up(short function_index, long thread_index, bool initialize);
+void hs_evaluate_debug_string(short function_index, long thread_index, bool initialize);
 long *hs_macro_function_evaluate(short function_index, long thread_index, bool initialize);
+long hs_cast(long thread_index, short actual_type, short desired_type, long value);
 void hs_return(long thread_index, long value);
 
 #ifdef DEBUG
@@ -83,7 +85,6 @@ extern hs_debug_data_definition hs_debug_data;
 #endif
 extern bool debug_scripting;
 extern bool debug_trigger_volumes;
-extern bool g_run_game_scripts;
 
 /* ---------- inline functions */
 
@@ -92,10 +93,5 @@ inline hs_syntax_node *hs_syntax_get(long index)
 	hs_syntax_node *result = DATUM_GET(g_hs_syntax_data, index, hs_syntax_node);
 	return result;
 }
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void hs_evaluate_debug_string(short function_index, long thread_index, bool initialize);
-long hs_cast(long thread_index, short actual_type, short desired_type, long value);
 
 #endif // __HS_RUNTIME_H__

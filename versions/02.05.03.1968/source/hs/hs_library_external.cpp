@@ -34,12 +34,6 @@
 
 #define THIS_FILE "\\prophets\\source\\hs\\hs_library_external.cpp"
 
-/* ---------- macros */
-
-/* The asserts of this file use it on c_flags. */
-#undef TEST_FLAG
-#define TEST_FLAG(flags, bit) ((flags).test(bit))
-
 /* ---------- prototypes */
 
 bool hs_trigger_volume_test_objects(short trigger_volume_index, long object_list_index, bool and);

@@ -187,12 +187,9 @@ struct looping_sound_track
 	tag_reference stop_sound;
 	tag_reference alternate_loop_sound;
 	tag_reference alternate_stop_sound;
+	long unused[3];
 	unsigned short output_effect;
 	unsigned short pad;
-	tag_reference alternate_transition_in_sound;
-	tag_reference alternate_transition_out_sound;
-	real alternate_crossfade_duration;
-	real alternate_fade_out_duration;
 };
 
 struct looping_sound_detail

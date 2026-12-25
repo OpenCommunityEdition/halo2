@@ -2,15 +2,12 @@
 
 #include "cseries/cseries.h"
 #include "ai/ai_debug.h"
-#include "ai/ai.h"
 #include "ai/ai_script.h"
-#include "cseries/cseries_errors.h"
 #include "cache/cache_files.h"
-#include "editor/editor_stubs.h"
+#include "cseries/cseries_errors.h"
 #include "game/game.h"
 #include "game/game_time.h"
 #include "hs/hs.h"
-#include "hs/hs_compile.h"
 #include "hs/hs_globals_external.h"
 #include "hs/hs_library_internal.h"
 #include "hs/hs_runtime.h"
@@ -23,10 +20,8 @@
 #include "memory/data.h"
 #include "objects/objects.h"
 #include "physics/collisions.h"
-#include "render/render.h"
-#include "render/render_debug.h"
-#include "saved_games/game_state_allocation.h"
 #include "render/old_render_debug.h"
+#include "render/render.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
 #include "tag_files/tag_groups.h"
@@ -76,9 +71,6 @@ struct s_hs_runtime_globals
 };
 
 /* ---------- prototypes */
-
-bool hs_syntax_node_exists(long index);
-long hs_cast(long thread_index, short actual_type, short desired_type, long value);
 
 static long hs_syntax_nth(long expression_index, short n);
 static void hs_inspect_boolean(short type, long value, char *buffer);

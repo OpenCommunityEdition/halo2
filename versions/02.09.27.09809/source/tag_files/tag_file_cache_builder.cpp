@@ -66,11 +66,11 @@ private:
 	bool m_restored;
 	bool m_unload_tags;
 	bool m_can_grow;
-	array_template<char> m_write_buffer;
-	array_template<char> m_temporary_buffer;
+	array_template<byte> m_write_buffer;
+	array_template<byte> m_temporary_buffer;
 	s_data_array *m_cache_blocks;
 	s_lruv_cache *m_disk_cache;
-	char m_target_file_name[256];
+	c_static_string<256> m_target_file_name;
 	c_static_array<char, k_target_write_buffer_size> m_target_write_buffer;
 	long m_target_file_offset;
 	long m_target_write_buffer_position;
@@ -80,7 +80,7 @@ private:
 class c_tag_cache_data_writer : public c_tag_sync_resources
 {
 public:
-	c_tag_cache_data_writer(tag_file_index_file *file, array_template<char> *write_buffer, array_template<char> *temporary_buffer, c_flags_no_init<long, unsigned long, k_number_of_tag_cache_types> cache_types);
+	c_tag_cache_data_writer(tag_file_index_file *file, array_template<byte> *write_buffer, array_template<byte> *temporary_buffer, c_flags_no_init<long, unsigned long, k_number_of_tag_cache_types> cache_types);
 
 	virtual long align_offset(long offset);
 	virtual void *get_scratch_space(long size, long *buffer_size);
@@ -93,8 +93,8 @@ private:
 
 	tag_file_index_file *m_file;
 	c_flags_no_init<long, unsigned long, k_number_of_tag_cache_types> m_cache_types;
-	array_template<char> *m_write_buffer;
-	array_template<char> *m_temporary_buffer;
+	array_template<byte> *m_write_buffer;
+	array_template<byte> *m_temporary_buffer;
 	long m_size;
 };
 
@@ -123,7 +123,7 @@ static bool tag_file_cache_block_locked(long block_index);
 /* ---------- globals */
 
 /* makes the vertex buffers of the xbox; its name is a guess */
-extern geometry_vertex_buffer_interface const g_xbox_geometry_vertex_buffer_interface;
+extern geometry_vertex_buffer_interface const tag_vertex_buffer_interface;
 
 /* ---------- code */
 
@@ -142,8 +142,7 @@ c_disk_tag_file_cache_builder::c_disk_tag_file_cache_builder(
 	m_target_file_offset(0),
 	m_target_write_buffer_position(0)
 {
-	m_target_file_name[0] = 0;
-	csstrnzcpy(m_target_file_name, target_file_name, sizeof(m_target_file_name));
+	m_target_file_name.set(target_file_name);
 	m_disk_cache = lruv_new("tag file cache", k_tag_file_cache_page_count, k_tag_file_cache_page_bits, k_maximum_tag_file_cache_blocks, NULL, tag_file_cache_block_locked, NULL, THIS_FILE, 155, g_normal_allocation);
 	m_cache_blocks = data_new("tag file cache blocks", k_maximum_tag_file_cache_blocks, sizeof(s_tag_file_cache_block), 0, THIS_FILE, 161, g_normal_allocation);
 	data_make_valid(m_cache_blocks);
@@ -158,10 +157,9 @@ c_disk_tag_file_cache_builder::~c_disk_tag_file_cache_builder()
 bool c_disk_tag_file_cache_builder::restore(
 	c_persist_stream *persist_stream)
 {
-	bool success = false;
-
 	match_assert(THIS_FILE, 179, persist_stream);
 
+	bool success = false;
 	c_disk_cache_chunk_reader chunk_reader(&m_dirty_group_tags, &m_cache_blocks, m_disk_cache);
 
 	chunk_reader.read_chunks(persist_stream);
@@ -202,14 +200,14 @@ void c_disk_tag_file_cache_builder::flush(
 {
 	if (m_target_write_buffer_position > 0)
 	{
-		if (target->write_file(m_target_file_name, m_target_file_offset, m_target_write_buffer.get_elements(), m_target_write_buffer_position))
+		if (target->write_file(m_target_file_name.get_string(), m_target_file_offset, m_target_write_buffer.get_elements(), m_target_write_buffer_position))
 		{
 			m_target_file_offset = NONE;
 			m_target_write_buffer_position = 0;
 		}
 		else
 		{
-			error(_error_log, "### ERROR failed to write cache data to target!!!");
+			error(_error_silent, "### ERROR failed to write cache data to target!!!");
 		}
 	}
 }
@@ -242,15 +240,15 @@ void c_disk_tag_file_cache_builder::write_cache_data(
 	{
 		long copy_size = k_target_write_buffer_size - m_target_write_buffer_position;
 
-		copy_size = MIN(copy_size, data_size);
+		copy_size = MIN(data_size, copy_size);
 		match_assert(THIS_FILE, 271, copy_size>=0);
 
 		if (copy_size > 0)
 		{
 			csmemcpy(&m_target_write_buffer[m_target_write_buffer_position], (char const *)data + data_position, copy_size);
 			m_target_write_buffer_position += copy_size;
-			data_position += copy_size;
 			data_size -= copy_size;
+			data_position += copy_size;
 		}
 
 		match_assert(THIS_FILE, 281, m_target_write_buffer_position<=k_target_write_buffer_size);
@@ -302,7 +300,7 @@ bool c_disk_tag_file_cache_builder::add_file(
 	match_vassert(THIS_FILE, 344, group->postprocess_tag_for_sync, "group->postprocess_on_sync");
 	match_vassert(THIS_FILE, 345, group->sync_flags!=0, "group->cache_type_flags!=0");
 
-	geometry_vertex_buffer_interface const *old_interface = geometry_vertex_buffer_interface_set(&g_xbox_geometry_vertex_buffer_interface);
+	geometry_vertex_buffer_interface const *old_interface = geometry_vertex_buffer_interface_set(&tag_vertex_buffer_interface);
 	c_stop_watch stop_watch;
 	long tag_index = tag_load(file->group_tag, file->name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit) | FLAG(_tag_load_without_default_bit));
 
@@ -332,29 +330,29 @@ bool c_disk_tag_file_cache_builder::add_file(
 					}
 					else
 					{
-						error(_error_log, "### WARNING couldn't save %s.%s to a temporary file", file->name, group->name);
+						error(_error_silent, "### WARNING couldn't save %s.%s to a temporary file", file->name, group->name);
 					}
 					file_delete(file_reference_create_from_path(&temporary_file, temporary_path, false));
 				}
 				else
 				{
-					error(_error_log, "### WARNING couldn't create temporary file for %s.%s", file->name, group->name);
+					error(_error_silent, "### WARNING couldn't create temporary file for %s.%s", file->name, group->name);
 				}
 			}
 			else
 			{
-				error(_error_log, "### WARNING couldn't commit cacheable data from %s.%s for xsyncing", file->name, group->name);
+				error(_error_silent, "### WARNING couldn't commit cacheable data from %s.%s for xsyncing", file->name, group->name);
 			}
 		}
 		else
 		{
-			error(_error_log, "### WARNING couldn't postprocess %s.%s for xsyncing", file->name, group->name);
+			error(_error_silent, "### WARNING couldn't postprocess %s.%s for xsyncing", file->name, group->name);
 		}
 		tag_unload(tag_index);
 	}
 	else
 	{
-		error(_error_log, "### WARNING couldn't load %s.%s for xsyncing", file->name, group->name);
+		error(_error_silent, "### WARNING couldn't load %s.%s for xsyncing", file->name, group->name);
 	}
 
 	geometry_vertex_buffer_interface_set(old_interface);
@@ -385,7 +383,7 @@ bool c_disk_tag_file_cache_builder::persist(
 			}
 			else
 			{
-				error(_error_log, "### ERROR couldn't save tag file disk cache");
+				error(_error_silent, "### ERROR couldn't save tag file disk cache");
 			}
 			chunk_writer.end_chunk(chunk_stream);
 		}
@@ -465,7 +463,7 @@ long c_disk_tag_file_cache_builder::new_block(
 
 			match_assert(THIS_FILE, 531, check_cache_block_index==new_cache_block_index);
 
-			s_tag_file_cache_block *cache_block = (s_tag_file_cache_block *)datum_get(m_cache_blocks, new_cache_block_index);
+			s_tag_file_cache_block *cache_block = (s_tag_file_cache_block *)datum_get(m_cache_blocks, check_cache_block_index);
 
 			cache_block->size = size;
 			cache_block->offset = lruv_block_get_address(m_disk_cache, new_cache_block_index);
@@ -477,19 +475,19 @@ long c_disk_tag_file_cache_builder::new_block(
 
 			if (new_size > old_size)
 			{
-				if (target->create_file(m_target_file_name, new_size, false, false))
+				if (target->create_file(m_target_file_name.get_string(), new_size, false, false))
 				{
 					lruv_resize(m_disk_cache, new_size >> k_tag_file_cache_page_bits);
 				}
 				else
 				{
-					error(_error_log, "### ERROR could not grow tag file cache");
+					error(_error_silent, "### ERROR could not grow tag file cache");
 					m_can_grow = false;
 				}
 			}
 			else
 			{
-				error(_error_log, "### ERROR tag file cache way too big.");
+				error(_error_silent, "### ERROR tag file cache way too big.");
 				m_can_grow = false;
 			}
 		}
@@ -498,7 +496,7 @@ long c_disk_tag_file_cache_builder::new_block(
 
 	if (new_cache_block_index == NONE)
 	{
-		error(_error_log, "### ERROR ran out of space in the disk cache, try xsync-clean");
+		error(_error_silent, "### ERROR ran out of space in the disk cache, try xsync-clean");
 	}
 
 	return new_cache_block_index;
@@ -506,8 +504,8 @@ long c_disk_tag_file_cache_builder::new_block(
 
 c_tag_cache_data_writer::c_tag_cache_data_writer(
 	tag_file_index_file *file,
-	array_template<char> *write_buffer,
-	array_template<char> *temporary_buffer,
+	array_template<byte> *write_buffer,
+	array_template<byte> *temporary_buffer,
 	c_flags_no_init<long, unsigned long, k_number_of_tag_cache_types> cache_types) :
 	m_file(file),
 	m_cache_types(cache_types),
@@ -570,7 +568,7 @@ bool c_tag_cache_data_writer::add_resource(
 			}
 			else
 			{
-				error(_error_log, "### WARNING could not resize write buffer while xsyncing '%s.%s'", m_file->name, tag_group_get(m_file->group_tag)->name);
+				error(_error_silent, "### WARNING could not resize write buffer while xsyncing '%s.%s'", m_file->name, tag_group_get(m_file->group_tag)->name);
 			}
 		}
 		else
@@ -580,7 +578,7 @@ bool c_tag_cache_data_writer::add_resource(
 	}
 	else
 	{
-		error(_error_log, "### WARNING could not write null cache data while xsyncing '%s.%s'", m_file->name, tag_group_get(m_file->group_tag)->name);
+		error(_error_silent, "### WARNING could not write null cache data while xsyncing '%s.%s'", m_file->name, tag_group_get(m_file->group_tag)->name);
 	}
 
 	return success;
@@ -590,7 +588,7 @@ bool c_tag_cache_data_writer::commit(
 	c_disk_tag_file_cache_builder *builder,
 	c_sync_target *target)
 {
-	return builder->store_cache_data(target, m_file, m_write_buffer->elements, m_size);
+	return builder->store_cache_data(target, m_file, m_write_buffer->get_elements(), m_size);
 }
 
 void c_tag_cache_data_writer::reserve(
@@ -625,16 +623,13 @@ void c_disk_cache_chunk_reader::handle_chunk(
 	long version,
 	c_persist_stream *chunk_stream)
 {
-	if (signature == k_tag_file_cache_disk_cache_signature)
-	{
-		if (!m_disk_cache_read && version == k_tag_file_cache_disk_cache_version && lruv_restore(m_disk_cache, chunk_stream, true))
-		{
-			m_disk_cache_read = true;
-		}
-	}
-	else
+	if (signature != k_tag_file_cache_disk_cache_signature)
 	{
 		c_tag_file_cache_chunk_reader::handle_chunk(signature, version, chunk_stream);
+	}
+	else if (!m_disk_cache_read && version == k_tag_file_cache_disk_cache_version && lruv_restore(m_disk_cache, chunk_stream, true))
+	{
+		m_disk_cache_read = true;
 	}
 }
 

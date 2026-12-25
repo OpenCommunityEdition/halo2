@@ -33,7 +33,7 @@ enum
 /* ---------- forward declarations */
 
 struct D3DVertexBuffer;
-struct s_tag_instance_datum;
+struct tag_instance_datum;
 struct scenario_structure_bsp_reference;
 
 /* ---------- types */
@@ -101,7 +101,7 @@ struct tag_iterator
 	union
 	{
 		/* What the users of the iterator ask for its index. */
-		c_data_iterator<s_tag_instance_datum> data_iterator;
+		c_data_iterator<tag_instance_datum> data_iterator;
 
 		struct
 		{

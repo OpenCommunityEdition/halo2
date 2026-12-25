@@ -530,6 +530,7 @@ void *tag_block_get_range_with_size(tag_block const *block, long index, long cou
 /* tag groups */
 void tag_groups_initialize(void);
 void tag_groups_dispose(void);
+void tag_groups_initialize_for_new_map(void);
 void tag_groups_dispose_from_old_map(void);
 void tag_groups_temporary_register(long count, tag_group const **groups);
 void tag_groups_dump_memory(void);
@@ -547,6 +548,8 @@ bool tag_save(long tag_index);
 bool tag_rename(long tag_index, char const *name);
 bool tag_verify(long tag_index);
 bool tag_reprocess(unsigned long group_tag, char const *name);
+long tag_reload(unsigned long group_tag, char const *name, bool *is_part_of_scenario);
+bool tag_postprocess(long tag_index);
 void tag_unload(long tag_index);
 void tag_orphan(long tag_index);
 bool tag_exists(unsigned long group_tag, char const *name);
@@ -559,6 +562,8 @@ tag_block *tag_get_root_block(long tag_index);
 char *tag_get_name(long tag_index);
 void tag_get_path(long tag_index, char *path);
 bool tag_read_only(long tag_index);
+long tag_size(long tag_index);
+unsigned long tag_checksum(long tag_index);
 unsigned long tag_name_hash(char const *name);
 void tag_set_progress_callback(void (*callback)(char const *name));
 void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag);
@@ -566,6 +571,7 @@ long tag_iterator_next(tag_iterator *iterator);
 
 /* tag data */
 bool tag_data_load(void *block_element, tag_data *data, bool fail_silently, void *address);
+void tag_data_unload(void *block_element, tag_data *data, bool free_data);
 bool tag_data_resize(tag_data *data, long size);
 bool tag_data_realloc(tag_data *data, long size);
 void tag_data_free(tag_data *data);
@@ -575,6 +581,7 @@ void reassign_tag_data_and_memory(tag_data *dest, tag_data *src);
 void tag_block_initialize(tag_block *block, tag_block_definition const *definition);
 void *tag_block_get_element(tag_block const *block, long index);
 long tag_block_add_element(tag_block *block);
+long tag_block_duplicate_element(tag_block *block, long index);
 long tag_block_insert_element(tag_block *block, long index);
 void tag_block_delete_element(tag_block *block, long index);
 void tag_block_delete_element_range(tag_block *block, long first_index, long count);
@@ -584,6 +591,8 @@ bool tag_block_resize(tag_block *block, long element_count);
 bool tag_block_realloc(tag_block *block, long element_count);
 void tag_block_free(tag_block *block);
 long tag_block_size(tag_block const *block);
+void tag_blocks_synchronize(tag_block *master_block, tag_block *slave_block);
+char *format_tag_block_element(long tag_index, tag_block *block, long element_index, char *buffer);
 bool duplicate_recursive_tag_block(tag_block const *source_block, long source_index, tag_block *destination_block, long destination_index);
 bool duplicate_recursive_tag_block_elements(tag_block const *source_block, tag_block *destination_block);
 
@@ -592,6 +601,8 @@ void tag_reference_set(tag_reference *reference, unsigned long group_tag, char c
 void tag_reference_copy(tag_reference const *src, tag_reference *dst);
 bool tag_references_match(tag_reference const *reference0, tag_reference const *reference1);
 bool resolve_tag_reference(tag_reference *reference);
+bool reference_is_valid(tag_reference const *reference);
+void create_tag_reference(tag_reference *reference);
 void destroy_tag_reference(tag_reference *reference);
 void reassign_tag_reference_and_memory(tag_reference *dest, tag_reference *src);
 
@@ -603,6 +614,7 @@ void *tag_field_copy(tag_field const *field, void *destination, void const *sour
 long tag_field_get_block_index(tag_field const *field, void const *address, bool fatal);
 void tag_field_set_block_index(tag_field const *field, void *address, long index, bool fatal);
 void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size, bool fatal);
+long tag_field_max_string_size(tag_field const *field);
 void tag_field_set_string(tag_field const *field, void *address, char const *in_string, bool fatal);
 tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address);
 tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address, tag_block *parent_block);
@@ -611,6 +623,8 @@ void tag_block_indexes_adjust(long tag_index, tag_block *block, long *new_indexe
 /* string ids */
 string_id string_id_new(char const *string);
 void string_id_reset(void);
+string_id string_id_unique_new(void);
+bool string_id_is_string(string_id id, char const *string);
 unsigned int string_id_length(string_id id);
 void string_id_get_pointers(char ***strings, long *count);
 

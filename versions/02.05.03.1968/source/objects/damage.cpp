@@ -864,8 +864,8 @@ void object_damage_update(long object_index)
 					object->object.recent_body_damage -= recent_decay;
 				}
 
-				object->object.current_body_damage = FLOOR(object->object.current_body_damage, 0.0f);
-				object->object.recent_body_damage = FLOOR(object->object.recent_body_damage, 0.0f);
+				object->object.current_body_damage = MAX(0.0f, object->object.current_body_damage);
+				object->object.recent_body_damage = MAX(0.0f, object->object.recent_body_damage);
 
 				if (object->object.current_body_damage == 0.0f && object->object.recent_body_damage == 0.0f)
 				{
@@ -913,8 +913,8 @@ void object_damage_update(long object_index)
 					object->object.recent_shield_damage -= recent_decay;
 				}
 
-				object->object.current_shield_damage = FLOOR(object->object.current_shield_damage, 0.0f);
-				object->object.recent_shield_damage = FLOOR(object->object.recent_shield_damage, 0.0f);
+				object->object.current_shield_damage = MAX(0.0f, object->object.current_shield_damage);
+				object->object.recent_shield_damage = MAX(0.0f, object->object.recent_shield_damage);
 
 				if (object->object.current_shield_damage == 0.0f && object->object.recent_shield_damage == 0.0f)
 				{

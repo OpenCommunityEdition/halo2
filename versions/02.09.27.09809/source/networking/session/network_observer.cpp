@@ -426,7 +426,9 @@ void c_network_observer::monitor()
 
 	adjust_bandwidth();
 	stream_update();
+#ifdef _XBOX
 	update_voice_repeater_use();
+#endif
 }
 
 long c_network_observer::observer_channel_iterate(
@@ -939,12 +941,15 @@ bool c_network_observer::voice_data_available(
 	long *voice_bytes_available) const
 {
 	bool data_available = false;
+#ifdef _XBOX
 	s_channel_observer const *observer = NULL;
 	c_network_session *active_voice_session = NULL;
+#endif
 
 	match_assert(THIS_FILE, 1220, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 1244, potentially_available || voice_bytes_available);
+	match_assert(THIS_FILE, 1221, potentially_available || voice_bytes_available);
 
+#ifdef _XBOX
 	observer = &m_channel_observers[observer_index];
 	if (voice_get_active_session(&active_voice_session))
 	{
@@ -958,11 +963,12 @@ bool c_network_observer::voice_data_available(
 			else if (network_voice_data_available(peer_index))
 			{
 				data_available = true;
-				match_assert(THIS_FILE, 1264, voice_bytes_available);
+				match_assert(THIS_FILE, 1241, voice_bytes_available);
 				*voice_bytes_available = network_voice_get_data_size(peer_index);
 			}
 		}
 	}
+#endif
 
 	return data_available;
 }
@@ -973,11 +979,14 @@ long c_network_observer::voice_data_build(
 	void *voice_data_buffer) const
 {
 	long voice_data_size = 0;
+#ifdef _XBOX
 	s_channel_observer const *observer = NULL;
 	c_network_session *active_voice_session = NULL;
+#endif
 
-	match_assert(THIS_FILE, 1283, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 1260, observer_index>=0 && observer_index<k_network_maximum_observers);
 
+#ifdef _XBOX
 	observer = &m_channel_observers[observer_index];
 	if (voice_get_active_session(&active_voice_session))
 	{
@@ -987,6 +996,7 @@ long c_network_observer::voice_data_build(
 			voice_data_size = network_voice_data_get(peer_index, voice_data_buffer, max_size);
 		}
 	}
+#endif
 
 	return voice_data_size;
 }
@@ -1033,7 +1043,7 @@ void c_network_observer::notify_channel_packet_acknowledged(
 	s_channel_observer *observer = &m_channel_observers[observer_index];
 	c_network_channel *channel = network_channel_get(observer->network_channel_index);
 
-	match_assert(THIS_FILE, 1363, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 1340, observer_index>=0 && observer_index<k_network_maximum_observers);
 	observer->packet_round_trip_statistics.add_event(round_trip_msec);
 	observer->acknowledged_bytes_statistics.add_event(bytes_on_wire);
 
@@ -2344,7 +2354,7 @@ bool c_network_observer::packet_rate_is_limiting(
 			maximum_packet_rate /= 2.0f;
 		}
 
-		if (maximum_packet_rate > packet_rate + 0.0001f)
+		if (packet_rate + 0.0001f < maximum_packet_rate)
 		{
 			rate_is_limiting = true;
 		}
@@ -3338,7 +3348,7 @@ static bool stream_expansion_compare_candidates(
 	match_assert(THIS_FILE, 4049, candidate2_index>=0 && candidate2_index<k_network_maximum_observers);
 	match_assert(THIS_FILE, 4050, candidate1_index!=candidate2_index);
 
-	return candidate_desires[candidate2_index] > candidate_desires[candidate1_index];
+	return candidate_desires[candidate1_index] < candidate_desires[candidate2_index];
 }
 
 void c_network_observer::stream_update()
@@ -4878,6 +4888,7 @@ void c_network_observer::stream_expansion_finalize_state(
 	}
 }
 
+#ifdef _XBOX
 void c_network_observer::update_voice_repeater_use()
 {
 	bool found_throttled_stream = false;
@@ -4917,6 +4928,7 @@ void c_network_observer::update_voice_repeater_use()
 
 	voice_set_repeater_use(voice_repeater_usage);
 }
+#endif
 
 void c_network_observer::update_voice_channel_count()
 {
@@ -4942,5 +4954,7 @@ void c_network_observer::update_voice_channel_count()
 		}
 	}
 
+#ifdef _XBOX
 	voice_set_outgoing_channel_count(in_game_channel_count, out_of_game_channel_count);
+#endif
 }

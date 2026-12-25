@@ -98,10 +98,6 @@ static void async_record_history(s_async_queue_element *element);
 
 s_async_statistics g_cached_statistics = {};
 s_thread_handle async_thread = {};
-#ifdef DEBUG
-long volatile work_list_lock_holder = 0;
-long volatile free_list_lock_holder = 0;
-#endif
 static s_async_statistics volatile g_async_statistics = {};
 static s_async_priority_statistics volatile g_async_priority_statistics = {};
 long task_ms_time_history[k_async_priorities_count][k_async_task_time_history_count] = {};
@@ -230,18 +226,12 @@ bool async_category_in_queue(e_async_category category)
 static void work_list_lock_internal(long line)
 {
 	mutex_take(async_globals.work_list_mutex);
-#ifdef DEBUG
-	work_list_lock_holder = line;
-#endif
 	g_async_statistics.work_list_locks += 1;
 }
 
 static void work_list_unlock(void)
 {
 	mutex_release(async_globals.work_list_mutex);
-#ifdef DEBUG
-	work_list_lock_holder = 0;
-#endif
 }
 
 long async_task_add(e_async_priority priority, s_async_task *task, e_async_category category, e_async_completion (*callback)(s_async_task *), bool volatile *done)
@@ -337,18 +327,12 @@ static s_async_queue_element *free_list_get_and_remove(void)
 static void free_list_lock_internal(long line)
 {
 	mutex_take(async_globals.free_list_mutex);
-#ifdef DEBUG
-	free_list_lock_holder = line;
-#endif
 	g_async_statistics.free_list_locks += 1;
 }
 
 static void free_list_unlock(void)
 {
 	mutex_release(async_globals.free_list_mutex);
-#ifdef DEBUG
-	free_list_lock_holder = 0;
-#endif
 }
 
 static long work_list_add(s_async_queue_element *element)
@@ -454,9 +438,6 @@ int __stdcall async_crashed(_EXCEPTION_POINTERS *exception_information)
 
 static unsigned long __stdcall async_main(void *parameter)
 {
-#ifdef DEBUG
-	async_work_function();
-#else
 	__try
 	{
 		async_work_function();
@@ -464,7 +445,6 @@ static unsigned long __stdcall async_main(void *parameter)
 	__except (async_crashed(GetExceptionInformation()))
 	{
 	}
-#endif
 
 	return 0;
 }
@@ -820,7 +800,11 @@ void async_statistics_display(void)
 
 			if (stream == NULL)
 			{
+#ifdef _XBOX
 				stream = fopen("d:\\async_statistics.csv", "w");
+#else
+				stream = fopen("async_statistics.csv", "w");
+#endif
 				if (stream != NULL)
 				{
 					fprintf(stream, "elapsed time,game time,work retired,milliseconds yielded,seeks,reads,writes,read kbytes,write kbytes\n");

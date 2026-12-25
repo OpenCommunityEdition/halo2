@@ -149,7 +149,11 @@ struct s_async_simple_callback_task
 /* ---------- prototypes */
 
 static unsigned long set_file_position(void *file, unsigned long offset);
+#ifdef _XBOX
 static void verify_writeable_memory(void *memory, long size);
+#else
+void verify_writeable_memory(void *memory, long size);
+#endif
 static void report_io_error(int success);
 static e_async_completion async_read_position_callback(s_async_task *in_task);
 static e_async_completion async_write_position_callback(s_async_task *in_task);
@@ -252,7 +256,7 @@ long async_create_file(char const *file_name, unsigned long desired_access, e_fi
 		break;
 
 	default:
-		match_unreachable(THIS_FILE, 223);
+		match_unreachable(THIS_FILE, 320);
 		break;
 	}
 
@@ -366,7 +370,7 @@ e_async_completion async_copy_file_callback(s_async_task *in_task)
 		break;
 
 	default:
-		match_vwarn(THIS_FILE, 380, false, "async copy state not handled");
+		match_vwarn(THIS_FILE, 477, false, "async copy state not handled");
 		break;
 	}
 
@@ -447,6 +451,7 @@ long async_read_position(s_file_handle file, void *buffer, long size, unsigned l
 	return task_id;
 }
 
+#ifdef _XBOX
 static void verify_writeable_memory(void *memory, long size)
 {
 	static profile_section profile_section_async_verify_memory = { "async_verify_memory", NONE, true };
@@ -467,6 +472,11 @@ static void verify_writeable_memory(void *memory, long size)
 #endif
 	}
 }
+#else
+void verify_writeable_memory(void *memory, long size)
+{
+}
+#endif
 
 static e_async_completion async_read_position_callback(s_async_task *in_task)
 {

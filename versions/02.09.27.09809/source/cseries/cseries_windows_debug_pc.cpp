@@ -38,8 +38,8 @@ typedef BOOL (WINAPI *minidump_write_dump_proc)(HANDLE process, DWORD process_id
 
 /* ---------- prototypes */
 
-static bool open_minidump(char const *file_name, s_file_reference *out_file);
-static bool create_temporary_minidump(s_file_reference *out_file);
+bool open_minidump(char const *file_name, s_file_reference *out_file);
+bool create_temporary_minidump(s_file_reference *out_file);
 static void write_memory_blocks_to_minidump(long memory_block_count, s_file_reference *file, c_minidump_stream *stream, unsigned long descriptors_position);
 
 /* ---------- globals */
@@ -184,7 +184,7 @@ void upload_crash_related_files_complete(void)
 {
 }
 
-static bool open_minidump(char const *file_name, s_file_reference *out_file)
+bool open_minidump(char const *file_name, s_file_reference *out_file)
 {
 	bool success = false;
 
@@ -215,7 +215,7 @@ static bool open_minidump(char const *file_name, s_file_reference *out_file)
 	return success;
 }
 
-static bool create_temporary_minidump(s_file_reference *out_file)
+bool create_temporary_minidump(s_file_reference *out_file)
 {
 	bool success = false;
 

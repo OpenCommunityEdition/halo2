@@ -21,12 +21,6 @@ enum e_vertex_shader_platform
 	k_vertex_shader_platform_count
 };
 
-enum
-{
-	k_vertex_shader_classification_count = 12,
-	k_maximum_vertex_shader_size = 2048
-};
-
 /* ---------- classes */
 
 class c_vertex_shader_classification

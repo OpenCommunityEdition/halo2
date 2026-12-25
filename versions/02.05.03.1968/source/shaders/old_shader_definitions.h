@@ -960,4 +960,9 @@ struct shader_stencilshadow
 
 shader *shader_get_and_verify_type(shader const *shader, short shader_type);
 
+/* ---------- globals */
+
+extern shader_effect global_shader_effect_additive;
+extern shader_effect global_shader_effect_alpha_blended;
+
 #endif // __OLD_SHADER_DEFINITIONS_H__

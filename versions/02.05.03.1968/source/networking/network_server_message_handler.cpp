@@ -48,6 +48,10 @@ static bool network_game_server_handle_message_client_remove_player_request_inga
 static bool network_game_server_handle_message_client_remove_player_request_postgame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size);
 static bool network_game_server_handle_message_client_switch_to_pregame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size);
 
+/* ---------- globals */
+
+char address_string[192];
+
 /* ---------- public code */
 
 bool network_game_server_handle_datagram(

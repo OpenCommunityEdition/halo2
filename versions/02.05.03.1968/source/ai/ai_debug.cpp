@@ -148,7 +148,6 @@ short global_ai_debug_string_position;
 real global_ai_debug_drawstack_height;
 real_point3d global_ai_debug_drawstack_last_position;
 real_point3d global_ai_debug_drawstack_next_position;
-real_argb_color global_temporary_render_color;
 ai_debug_state ai_debug;
 actor_debug_info *actor_debug_array = NULL;
 path_debug_storage *actor_path_debug_array = NULL;

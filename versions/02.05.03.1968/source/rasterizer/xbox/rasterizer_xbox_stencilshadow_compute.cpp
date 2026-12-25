@@ -105,6 +105,8 @@ static void cluster_build_strip_section(structure_cluster const *cluster, struct
 
 /* ---------- globals */
 
+float const *sse_unit_vector;
+float const *sse_short_to_int;
 static bool shared_edge_overflow_warning = true;
 static bool bad_shadow_volume_warning = true;
 

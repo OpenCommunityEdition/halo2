@@ -2,10 +2,50 @@
 
 #include "cseries/cseries.h"
 #include "shaders/old_shader_definitions.h"
+#include "shaders/shader_definitions.h"
+#include "tag_files/tag_group_tags.h"
 
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\shaders\\old_shader_definitions.cpp"
+
+/* ---------- globals */
+
+shader_effect global_shader_effect_additive =
+{
+	{
+		{ 0 },
+		{ 0 },
+		_shader_type_effect,
+		0
+	},
+	{
+		0,
+		_shader_framebuffer_blend_function_add,
+		_shader_framebuffer_fade_mode_none,
+		0,
+		{ 0 },
+		{ BITMAP_GROUP_TAG, "", 0, NONE }
+	}
+};
+
+shader_effect global_shader_effect_alpha_blended =
+{
+	{
+		{ 0 },
+		{ 0 },
+		_shader_type_effect,
+		0
+	},
+	{
+		0,
+		_shader_framebuffer_blend_function_alpha_blend,
+		_shader_framebuffer_fade_mode_none,
+		0,
+		{ 0 },
+		{ BITMAP_GROUP_TAG, "", 0, NONE }
+	}
+};
 
 /* ---------- code */
 

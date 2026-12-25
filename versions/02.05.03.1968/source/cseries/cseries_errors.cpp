@@ -34,6 +34,12 @@ enum
 
 /* ---------- types */
 
+struct upload_debug_global_data
+{
+	long unknown_00;
+	long unknown_04;
+};
+
 struct error_global_data
 {
 	bool output_to_debug_file;
@@ -52,6 +58,7 @@ static void reset_error_state(void);
 
 /* ---------- globals */
 
+upload_debug_global_data upload_debug_globals;
 error_global_data error_globals;
 
 /* ---------- code */

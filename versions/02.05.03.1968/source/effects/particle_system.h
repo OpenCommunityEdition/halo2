@@ -213,6 +213,7 @@ void render_particles(void);
 
 /* ---------- globals */
 
+extern bool render_debug_emitters;
 extern bool render_debug_particles;
 extern bool render_particle_systems_enabled;
 

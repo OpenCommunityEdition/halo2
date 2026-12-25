@@ -563,7 +563,6 @@ void ai_debug_lineofsight(real_point3d const *p0, short p0_cluster_index, real_p
 
 /* ---------- globals */
 
-extern real_argb_color global_temporary_render_color;
 extern ai_debug_state ai_debug;
 extern actor_debug_info *actor_debug_array;
 extern path_debug_storage *actor_path_debug_array;

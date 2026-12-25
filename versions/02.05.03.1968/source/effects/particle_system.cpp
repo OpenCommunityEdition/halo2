@@ -44,6 +44,9 @@ static void particle_system_render_opaque(long shader_index, long scene_type, lo
 
 s_data_array *c_particle_system::g_particle_system_data_array = NULL;
 
+bool render_debug_emitters = false;
+bool render_debug_particles = false;
+
 /* ---------- code */
 
 void c_particle_system::auto_start()

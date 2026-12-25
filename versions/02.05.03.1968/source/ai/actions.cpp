@@ -57,6 +57,8 @@ static dive_animation_possibility const k_dive_possibilities[] =
 	{ NONE, NONE, 0.0f }
 };
 
+real_argb_color global_temporary_render_color;
+
 /* ---------- code */
 
 void actor_behavior_update(long actor_index)

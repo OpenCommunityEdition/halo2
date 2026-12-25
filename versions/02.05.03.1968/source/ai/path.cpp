@@ -40,7 +40,7 @@ struct path_link
 {
 	long adjacent_sector_index;
 	short adjacent_pathfinding_sector_flags;
-	long link_index;
+	long sector_link_index;
 	real_point3d base_point;
 	real_vector3d link_vector;
 };
@@ -937,7 +937,7 @@ static bool path_state_traverse(
 						new_node->total_cost_estimate = total_cost_estimate;
 						new_node->quantized_cost_estimate = (short)quantized_cost_estimate;
 						new_node->depth = cheapest_node->depth + 1;
-						new_node->sector_link_index = link->link_index;
+						new_node->sector_link_index = link->sector_link_index;
 						new_node->debug_render_traverse_index = NONE;
 						new_node->closest_distance = REAL_MAX;
 
@@ -1177,7 +1177,7 @@ static short build_path_links_for_sector(
 				sector_vertex *p1;
 
 				plink->adjacent_sector_index = link->sectors[!link_reversed];
-				plink->link_index = link_index;
+				plink->sector_link_index = link_index;
 
 				if (plink->adjacent_sector_index != NONE)
 				{
@@ -1221,7 +1221,7 @@ static short build_path_links_for_sector(
 					sector_vertex *p1;
 
 					plink->adjacent_sector_index = link->sectors[!rev];
-					plink->link_index = link_index;
+					plink->sector_link_index = link_index;
 					plink->adjacent_pathfinding_sector_flags = environment_sectors[plink->adjacent_sector_index].flags;
 					p0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index, sector_vertex);
 					p1 = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index2, sector_vertex);
@@ -1308,7 +1308,7 @@ real path_attractor_weight(
 {
 	real_point3d closest_point;
 	real distance_squared;
-	real weight = 0.0f;
+	real attractor_weight = 0.0f;
 	real distance = REAL_MAX;
 
 	closest_point_to_attractor(p0, p1, &state->input.attractor_point, &closest_point);
@@ -1317,12 +1317,12 @@ real path_attractor_weight(
 	if (distance_squared < SQR(state->input.attractor_radius))
 	{
 		distance = square_root(distance_squared);
-		weight = (1.0f - distance / state->input.attractor_radius) * state->input.attractor_weight;
+		attractor_weight = (1.0f - distance / state->input.attractor_radius) * state->input.attractor_weight;
 	}
 
 	match_assert(THIS_FILE, 1762, distance_reference);
 
 	*distance_reference = distance;
 
-	return weight;
+	return attractor_weight;
 }

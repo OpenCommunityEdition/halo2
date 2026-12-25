@@ -115,9 +115,6 @@ public:
 	c_animation2_weapon_class_definition *find_weapon_class(string_id name) const;
 	void get_graph_classes(c_animation2_graph_definition **out_graph, c_animation2_rig_definition **out_rig) const;
 	void get_stage_classes(c_animation2_mode_definition **out_mode, c_animation2_state_definition **out_state, c_animation2_transition_definition **out_transition) const;
-	void get_node_orientations(render_model_definition const *render_model, real scale, real_orientation *node_orientations) const;
-	long get_frame_index() const;
-	bool valid_impulse() const;
 
 	bool valid() const
 	{
@@ -192,6 +189,21 @@ public:
 	long get_animation_index() const
 	{
 		return m_impulse.get_animation_index();
+	}
+
+	bool valid_impulse() const
+	{
+		return valid();
+	}
+
+	long get_frame_index() const
+	{
+		return real_to_long_chop(get_frame_time());
+	}
+
+	void get_node_orientations(render_model_definition const *render_model, real scale, real_orientation *node_orientations) const
+	{
+		m_impulse.get_node_orientations(this, render_model, scale, node_orientations);
 	}
 
 	real get_frame_time() const

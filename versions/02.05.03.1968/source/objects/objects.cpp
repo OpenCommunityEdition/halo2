@@ -1715,16 +1715,16 @@ void object_inverse_kinematics(long hand_object_index, string_id hand_marker_nam
 
 		if (shoulder_node_index != NONE)
 		{
-			real_matrix4x3 desired_hand_matrix;
 			real_matrix4x3 inverse_hand_matrix;
-			real_matrix4x3 hand_transform;
+			real_matrix4x3 desired_hand_matrix;
+			real_matrix4x3 hand_movement_matrix;
 
 			matrix4x3_inverse(&hand_marker.node_matrix, &desired_hand_matrix);
 			matrix4x3_multiply(&grip_marker.matrix, &desired_hand_matrix, &desired_hand_matrix);
 			matrix4x3_inverse(&node_matrices[hand_node_index], &inverse_hand_matrix);
 			inverse_kinematics_adjust_matrices(&desired_hand_matrix, &node_matrices[shoulder_node_index], &node_matrices[elbow_node_index], &node_matrices[hand_node_index]);
-			matrix4x3_multiply(&node_matrices[hand_node_index], &inverse_hand_matrix, &hand_transform);
-			model_adjust_node_matrices_children_recursive(hand_render_model, &hand_transform, hand_node_index, node_matrices);
+			matrix4x3_multiply(&node_matrices[hand_node_index], &inverse_hand_matrix, &hand_movement_matrix);
+			model_adjust_node_matrices_children_recursive(hand_render_model, &hand_movement_matrix, hand_node_index, node_matrices);
 		}
 	}
 }
@@ -2677,11 +2677,11 @@ void object_compute_node_matrices(long object_index)
 							if (TEST_FLAG(impulse->m_flags, _impulse_follows_object_function_bit) && impulse->m_object_function_index < object_definition->object.functions.count)
 							{
 								object_function_definition *function = TAG_BLOCK_GET_ELEMENT(&object_definition->object.functions, impulse->m_object_function_index, object_function_definition);
-								animation const *animation = impulse_navigator.get_animation(&object->object.animation);
-								real value = object->object.outgoing_function_values[impulse->m_object_function_index];
-								real frame_time = TEST_FLAG(function->flags, _object_function_additive_bit) ? animation->frame_count * value : (animation->frame_count - 1) * value;
+								animation const *overlay_animation = impulse_navigator.get_animation(&object->object.animation);
+								real overlay_value = object->object.outgoing_function_values[impulse->m_object_function_index];
+								real animation_time = TEST_FLAG(function->flags, _object_function_additive_bit) ? overlay_animation->frame_count * overlay_value : (overlay_animation->frame_count - 1) * overlay_value;
 
-								impulse_navigator.set_frame_time(frame_time);
+								impulse_navigator.set_frame_time(animation_time);
 								impulse_navigator.get_node_orientations(&object->object.animation, render_model, 1.0f, node_orientations);
 							}
 						}
@@ -2767,8 +2767,6 @@ void object_compute_node_matrices(long object_index)
 					{
 						real_matrix4x3 object_translation_matrix;
 						real_matrix4x3 object_rotation_matrix;
-						real_matrix4x3 offset_matrix;
-						real_matrix4x3 parent_node_matrix_no_scale_no_mirror;
 
 						matrix4x3_translation(&object_translation_matrix, &object->object.position);
 						matrix4x3_rotation_from_vectors(&object_rotation_matrix, &object->object.forward, &object->object.up);
@@ -2790,11 +2788,17 @@ void object_compute_node_matrices(long object_index)
 							matrix4x3_multiply(&object_rotation_matrix, &center_matrix, &object_rotation_matrix);
 						}
 
-						matrix4x3_translation(&offset_matrix, &object_definition->object.origin_offset);
-						matrix4x3_multiply(&object_rotation_matrix, &offset_matrix, &object_rotation_matrix);
+						{
+							real_matrix4x3 offset_matrix;
+
+							matrix4x3_translation(&offset_matrix, &object_definition->object.origin_offset);
+							matrix4x3_multiply(&object_rotation_matrix, &offset_matrix, &object_rotation_matrix);
+						}
 
 						if (parent_node_matrix)
 						{
+							real_matrix4x3 parent_node_matrix_no_scale_no_mirror;
+
 							if (parent_node_matrix->scale != 1.0f)
 							{
 								object_translation_matrix.position.x *= parent_node_matrix->scale;
@@ -2888,14 +2892,14 @@ void object_compute_node_matrices(long object_index)
 				if (render_model->nodes.count)
 				{
 					short node_stack[MAXIMUM_NODES_PER_MODEL];
-					short node_stack_index = 0;
-					short node_stack_count = 1;
+					short stack_index = 0;
+					short node_count = 1;
 
 					node_stack[0] = 0;
 
-					while (node_stack_index != node_stack_count)
+					while (stack_index != node_count)
 					{
-						short node_index = node_stack[node_stack_index++];
+						short node_index = node_stack[stack_index++];
 						render_model_node *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, node_index, render_model_node);
 
 						if (node_index != 0)
@@ -2907,12 +2911,12 @@ void object_compute_node_matrices(long object_index)
 
 						if (node->next_sibling_node_index != NONE)
 						{
-							node_stack[node_stack_count++] = node->next_sibling_node_index;
+							node_stack[node_count++] = node->next_sibling_node_index;
 						}
 
 						if (node->first_child_node_index != NONE)
 						{
-							node_stack[node_stack_count++] = node->first_child_node_index;
+							node_stack[node_count++] = node->first_child_node_index;
 						}
 					}
 				}
@@ -2938,7 +2942,7 @@ void object_compute_node_matrices(long object_index)
 		profile_enter(ocnm_reconnect_section);
 		{
 			real_point3d bounding_sphere_center;
-			bool reconnect;
+			bool needs_reconnect;
 
 			matrix4x3_transform_point(node_matrices, &object_definition->object.bounding_offset, &bounding_sphere_center);
 			object->object.bounding_sphere_radius = object_definition->object.bounding_radius;
@@ -2947,20 +2951,20 @@ void object_compute_node_matrices(long object_index)
 				object->object.bounding_sphere_radius *= object->object.scale;
 			}
 
-			reconnect = true;
-			reconnect &= TEST_FLAG(object->object.flags, _object_connected_to_map_bit);
-			reconnect &= TEST_FLAG(object->object.flags, _object_reconnect_when_moved_bit);
-			reconnect &= distance_squared3d(&bounding_sphere_center, &object->object.bounding_sphere_center) > 0.0f;
-			reconnect &= object->object.parent_object_index == NONE;
+			needs_reconnect = true;
+			needs_reconnect &= TEST_FLAG(object->object.flags, _object_connected_to_map_bit);
+			needs_reconnect &= TEST_FLAG(object->object.flags, _object_reconnect_when_moved_bit);
+			needs_reconnect &= distance_squared3d(&bounding_sphere_center, &object->object.bounding_sphere_center) > 0.0f;
+			needs_reconnect &= object->object.parent_object_index == NONE;
 
-			if (reconnect)
+			if (needs_reconnect)
 			{
 				object_disconnect_from_map(object_index);
 			}
 
 			object->object.bounding_sphere_center = bounding_sphere_center;
 
-			if (reconnect)
+			if (needs_reconnect)
 			{
 				object_reconnect_to_map(object_index, NULL);
 			}

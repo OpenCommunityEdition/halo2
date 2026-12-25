@@ -56,7 +56,10 @@ struct render_model_definition;
 class c_indexing_list_definition
 {
 public:
-	long *get_element(long index) const;
+	long *get_element(long index) const
+	{
+		return TAG_BLOCK_GET_ELEMENT(&m_elements, index, long);
+	}
 
 	tag_block m_elements;                            /* long */
 };

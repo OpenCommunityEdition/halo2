@@ -18,6 +18,7 @@
 | `tools/statics.py` | finds the static functions of a build whose map does not list them |
 | `tools/folded.py` | gives functions that the linker merged the same name on both sides |
 | `tools/verify_split.py` | checks the split objects against the original bytes |
+| `tools/read_pdb.py` | structures, functions and locals from an old `.pdb`, such as that of Halo PC |
 | `tools/ida_import.py` | names an IDA database |
 | `build/<build>/target`, `obj` | original and compiled objects |
 

@@ -291,9 +291,18 @@ To match a function:
    and run `python bootstrap.py`. `python tools/name_statics.py -v may03` names variables from the functions that match.
 
 About 135 files no longer exist in 2004, and many of those come from **Halo 1**: `actor_type_*`, `particles`, `model_animations`,
-`physics`, the `hud_*` files, the network managers. [The Halo 1 decomp](https://github.com/punpckhdq/halo) has source for 75 of them. The
-`.pdb` of the Halo PC trial (`01.00.00.0578`) has the original names of structures, members and local variables. Those names decide the
-order of the locals on the stack, so try them first.
+`physics`, the `hud_*` files, the network managers. Two references help with them:
+
+- [The Halo 1 decomp](https://github.com/punpckhdq/halo) has source for 75 of them.
+- The `.pdb` of the Halo PC trial (`01.00.00.0578`) has the original structures, parameters and local variables, which that source does
+  not always use. More than 1,700 functions of May 2003 have the same name there. The names of locals decide their order on the stack, so
+  try the original ones first. That build is optimized: variables the compiler removed are missing.
+
+```shell
+python tools/read_pdb.py halo.pdb type particle_datum      # members with their offsets
+python tools/read_pdb.py halo.pdb function particle_new    # parameters and locals
+python tools/read_pdb.py halo.pdb file particles.c         # all functions of a file
+```
 
 A comment `// static, not matched yet` marks the declaration of a static function that a matching one calls. Put `static` back when
 you add the function. In the same way, `// static, but nothing calls it yet` marks a function the compiler would leave out.

@@ -55,6 +55,7 @@ public:
 
 /* sends the command with the values of its fields to the game */
 bool hs_send_remote_command(char const *command, c_hs_remote_command_field **fields, long field_count);
+bool hs_remote_command_name_valid(char const *name);
 
 /* runs an expression that came from the editor */
 bool hs_process_remote_command(char const *expression);

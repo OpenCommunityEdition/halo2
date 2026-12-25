@@ -80,8 +80,7 @@ enum
 	k_unit_grenade_types_count
 };
 
-/* _unit_datum.flags */
-enum
+enum e_unit_flags
 {
 	_unit_actively_controlled_bit = 0,
 	_unit_changed_aiming_angles_bit,
@@ -113,7 +112,7 @@ enum
 	_unit_possessed_by_recording_bit,
 	_unit_desired_integrated_light_on_bit,
 	_unit_desired_integrated_light_off_bit,
-	NUMBER_OF_UNIT_DATUM_FLAGS
+	k_unit_datum_flags_count
 };
 
 /* unit_animation.flags */
@@ -237,7 +236,7 @@ struct _unit_datum
 	long swarm_actor_index;
 	long swarm_next_unit_index;
 	long swarm_prev_unit_index;
-	unsigned long flags;
+	unsigned long flags;                             /* e_unit_flags */
 	unsigned long control_flags;                     /* e_unit_control_flags */
 	short timer;
 	char shield_sap_timeout;

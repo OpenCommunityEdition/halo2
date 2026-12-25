@@ -16,7 +16,6 @@
 
 #define PROJECTILE_DEFINITION_TAG 'proj'
 
-
 enum
 {
 	_projectile_oriented_along_velocity_bit = 0,

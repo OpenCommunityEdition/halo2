@@ -516,7 +516,7 @@ bool weapon_update(long weapon_index)
 			{
 				if (trigger->idle_ticks < CHAR_MAX)
 				{
-					trigger->idle_ticks++;
+					trigger->idle_ticks += 1;
 				}
 
 				weapon_set_state(weapon_index, _weapon_state_idle, true);
@@ -719,6 +719,7 @@ bool weapon_update(long weapon_index)
 
 void weapon_export_function_values(long weapon_index)
 {
+	short function_index;
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
 	object_datum *export_object = (object_datum *)weapon;
@@ -728,7 +729,7 @@ void weapon_export_function_values(long weapon_index)
 		export_object = object_get(export_object->object.parent_object_index);
 	}
 
-	for (short function_index = 0; function_index < NUMBER_OF_INCOMING_OBJECT_FUNCTIONS; function_index++)
+	for (function_index = 0; function_index < NUMBER_OF_INCOMING_OBJECT_FUNCTIONS; function_index++)
 	{
 		short function_mode = weapon_definition->weapon.function_modes[function_index];
 
@@ -756,7 +757,6 @@ void weapon_export_function_values(long weapon_index)
 
 			case _weapon_function_illumination:
 			{
-				short trigger_index;
 				for (short trigger_index = 0; trigger_index < weapon_definition->weapon.triggers.count; trigger_index++)
 				{
 					weapon_trigger_definition *trigger_definition = TAG_BLOCK_GET_ELEMENT(
@@ -779,7 +779,7 @@ void weapon_export_function_values(long weapon_index)
 						magnitude = MAX(magnitude, charged_illumination);
 					}
 
-					magnitude = MAX(trigger->illumination, magnitude);
+					magnitude = FLOOR(trigger->illumination, magnitude);
 					trigger->illumination = magnitude;
 				}
 
@@ -1094,9 +1094,9 @@ void weapon_set_integrated_light_power(long weapon_index, real light_power)
 
 bool weapon_aim(long weapon_index, short trigger_index, real_point3d const *origin, real_point3d const *target_point, bool lob, real_vector3d *result_aim_vector, real *result_ticks, real *result_distance, bool *result_linear)
 {
+	bool success = false;
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
-	bool success = false;
 
 	if (trigger_index >= 0 && trigger_index < weapon_definition->weapon.triggers.count)
 	{
@@ -1197,17 +1197,16 @@ real weapon_compute_movement_penalty(long weapon_index, bool forward, bool zoome
 
 	switch (weapon_definition->weapon.movement_penalty_mode)
 	{
-	case _weapon_movement_penalty_when_zoomed:
-		if (!zoomed)
+	case _weapon_movement_penalty_when_zoomed_or_reloading:
+		if ((weapon->weapon.magazines[_weapon_magazine_primary].state == _magazine_reloading || weapon->weapon.magazines[_weapon_magazine_secondary].state == _magazine_reloading) && !zoomed)
 		{
 			penalty = 0.0f;
 		}
 
 		break;
 
-	case _weapon_movement_penalty_when_zoomed_or_reloading:
-		// original bug: clears the penalty while reloading unzoomed instead of while idle unzoomed (hcex too)
-		if ((weapon->weapon.magazines[_weapon_magazine_primary].state == _magazine_reloading || weapon->weapon.magazines[_weapon_magazine_secondary].state == _magazine_reloading) && !zoomed)
+	case _weapon_movement_penalty_when_zoomed:
+		if (!zoomed)
 		{
 			penalty = 0.0f;
 		}
@@ -1227,7 +1226,7 @@ short weapon_rotate_zoom_level(long weapon_index, short zoom_level)
 	{
 		if (zoom_level >= 0 && zoom_level < weapon_definition->weapon.zoom_level_count - 1)
 		{
-			zoom_level++;
+			zoom_level += 1;
 		}
 		else if (zoom_level == weapon_definition->weapon.zoom_level_count - 1)
 		{
@@ -1328,9 +1327,16 @@ bool weapon_prevents_grenade_throwing(long weapon_index)
 
 		prevents_grenade_throwing = TEST_FLAG(weapon_definition->weapon.flags, _weapon_prevents_grenade_throwing_bit);
 
-		if (weapon->weapon.state >= _weapon_state_primary_reload && weapon->weapon.state <= _weapon_state_put_away)
+		switch (weapon->weapon.state)
 		{
+		case _weapon_state_primary_reload:
+		case _weapon_state_secondary_reload:
+		case _weapon_state_primary_charged:
+		case _weapon_state_secondary_charged:
+		case _weapon_state_ready:
+		case _weapon_state_put_away:
 			prevents_grenade_throwing = true;
+			break;
 		}
 	}
 
@@ -1435,12 +1441,12 @@ static real weapon_trigger_get_charged_fraction(long weapon_index, short trigger
 
 	switch (trigger->state)
 	{
-	case _trigger_charging:
-		charged_fraction = 1.0f - (trigger->state_timer * SECONDS_PER_TICK) / trigger_definition->charging_time;
-		break;
-
 	case _trigger_charged:
 		charged_fraction = 1.0f;
+		break;
+
+	case _trigger_charging:
+		charged_fraction = 1.0f - (trigger->state_timer * SECONDS_PER_TICK) / trigger_definition->charging_time;
 		break;
 
 	default:
@@ -1597,7 +1603,6 @@ static void weapon_magazine_start_reload(long weapon_index, short magazine_index
 
 static void weapon_magazine_finish_reload(long weapon_index, short magazine_index)
 {
-	short rounds_loaded;
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_magazine *magazine = weapon_magazine_get(weapon, magazine_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
@@ -1605,21 +1610,26 @@ static void weapon_magazine_finish_reload(long weapon_index, short magazine_inde
 		&weapon_definition->weapon.magazines,
 		magazine_index,
 		weapon_magazine_definition);
+	short new_rounds_loaded;
 
 	if (TEST_FLAG(magazine_definition->flags, _weapon_magazine_wastes_rounds_when_reloaded_bit))
 	{
 		magazine->rounds_loaded = 0;
 	}
 
-	rounds_loaded = MIN(magazine_definition->rounds_reloaded, magazine->rounds_total) + magazine->rounds_loaded;
-	rounds_loaded = MIN(rounds_loaded, magazine_definition->rounds_loaded_maximum);
+	new_rounds_loaded = magazine->rounds_loaded + MIN(magazine_definition->rounds_reloaded, magazine->rounds_total);
+
+	if (new_rounds_loaded > magazine_definition->rounds_loaded_maximum)
+	{
+		new_rounds_loaded = magazine_definition->rounds_loaded_maximum;
+	}
 
 	if (!cheat.infinite_ammo && TEST_FLAG(weapon->item.flags, _item_belongs_to_player_bit))
 	{
-		magazine->rounds_total -= rounds_loaded - magazine->rounds_loaded;
+		magazine->rounds_total -= new_rounds_loaded - magazine->rounds_loaded;
 	}
 
-	magazine->rounds_loaded = rounds_loaded;
+	magazine->rounds_loaded = new_rounds_loaded;
 	magazine->state = _magazine_unchambered;
 	magazine->state_timer = 0;
 
@@ -2143,9 +2153,8 @@ static void weapon_reset(long weapon_index)
 
 static void trigger_create_projectiles(long weapon_index, short trigger_index)
 {
-	char const *trigger_marker_names[MAXIMUM_NUMBER_OF_TRIGGERS_PER_WEAPON];
+	char const *trigger_marker_name[MAXIMUM_NUMBER_OF_TRIGGERS_PER_WEAPON];
 	object_marker markers[MAXIMUM_MARKERS_PER_OBJECT];
-	short marker_count;
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_trigger *trigger = weapon_trigger_get(weapon, trigger_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
@@ -2154,10 +2163,12 @@ static void trigger_create_projectiles(long weapon_index, short trigger_index)
 		trigger_index,
 		weapon_trigger_definition);
 	long owner_object_index = weapon_get_owner_object_index(weapon_index);
+	short marker_count;
+	short marker_index;
 
-	trigger_marker_names[_weapon_trigger_primary] = "primary trigger";
-	trigger_marker_names[_weapon_trigger_secondary] = "secondary trigger";
-	marker_count = object_get_markers_by_name(weapon_get_effect_object_index(weapon_index), trigger_marker_names[trigger_index], markers, MAXIMUM_MARKERS_PER_OBJECT);
+	trigger_marker_name[_weapon_trigger_primary] = "primary trigger";
+	trigger_marker_name[_weapon_trigger_secondary] = "secondary trigger";
+	marker_count = object_get_markers_by_name(weapon_get_effect_object_index(weapon_index), trigger_marker_name[trigger_index], markers, MAXIMUM_MARKERS_PER_OBJECT);
 
 	if (!marker_count)
 	{
@@ -2169,7 +2180,7 @@ static void trigger_create_projectiles(long weapon_index, short trigger_index)
 		marker_count = 1;
 	}
 
-	for (short marker_index = 0; marker_index < marker_count; marker_index++)
+	for (marker_index = 0; marker_index < marker_count; marker_index++)
 	{
 		long projectile_definition_index;
 		short projectile_count;
@@ -2282,7 +2293,7 @@ static void trigger_create_projectiles(long weapon_index, short trigger_index)
 				data.position = origin;
 				data.forward = forward;
 
-				if (trigger->rate_of_fire == 0.0f || ++trigger->sequential_non_tracer_rounds >= trigger_definition->rounds_between_tracers)
+				if (trigger->rate_of_fire == 0.0f || trigger->sequential_non_tracer_rounds++ >= trigger_definition->rounds_between_tracers)
 				{
 					tracer = true;
 					trigger->sequential_non_tracer_rounds = 0;

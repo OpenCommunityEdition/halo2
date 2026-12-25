@@ -200,7 +200,7 @@ void vehicle_update_control_classic(long vehicle_index, real *steering_reference
 	}
 
 	desired_turn = vehicle->vehicle.speed < 0.0f ? -steering : steering;
-	physics_variable_position_update_seek_unit_conversion(&vehicle->vehicle.turn, &vehicle_definition->vehicle.turn, _pi / 180.0f, false, desired_turn, vehicle_definition->vehicle.turn_rate * (_pi / 180.0f) * (1.0f / TICKS_PER_SECOND));
+	physics_variable_position_update_seek_unit_conversion(&vehicle->vehicle.turn, &vehicle_definition->vehicle.turn, _pi / 180.0f, false, desired_turn, (vehicle_definition->vehicle.turn_rate * (_pi / 180.0f)) * SECONDS_PER_TICK);
 
 	*steering_reference = steering;
 }
@@ -341,7 +341,7 @@ void vehicle_update_control_direct_turn(long vehicle_index)
 		sprintf(vehicle_status_meters[_vehicle_status_meter_angle].text, "angle percentage %2.2f", magnitude3d(&vehicle->object.angular_velocity));
 	}
 
-	physics_variable_position_update_seek_unit_conversion(&vehicle->vehicle.turn, &vehicle_definition->vehicle.turn, _pi / 180.0f, false, desired_turn, vehicle_definition->vehicle.turn_rate * (_pi / 180.0f) * (1.0f / TICKS_PER_SECOND));
+	physics_variable_position_update_seek_unit_conversion(&vehicle->vehicle.turn, &vehicle_definition->vehicle.turn, _pi / 180.0f, false, desired_turn, (vehicle_definition->vehicle.turn_rate * (_pi / 180.0f)) * SECONDS_PER_TICK);
 
 	if (has_driver)
 	{
@@ -1986,7 +1986,7 @@ void vehicle_export_function_values(long vehicle_index)
 				break;
 
 			case _vehicle_function_speed_forward:
-				value = MAX(0.0f, vehicle->vehicle.speed) / maximum_speed_forward;
+				value = FLOOR(vehicle->vehicle.speed, 0.0f) / maximum_speed_forward;
 				break;
 
 			case _vehicle_function_speed_backward:
@@ -2109,7 +2109,7 @@ void vehicle_export_function_values(long vehicle_index)
 				{
 					real velocity = fabs(dot_product3d(&vehicle->object.translational_velocity, &vehicle->object.forward)) / maximum_speed;
 					real speed = fabs(vehicle->vehicle.speed) / maximum_speed_forward;
-					real airborne_fraction = vehicle->vehicle.airborne_ticks / 5.0f * 0.5f + 0.5f;
+					real airborne_fraction = (vehicle->vehicle.airborne_ticks / 5.0f) * 0.5f + 0.5f;
 
 					airborne_fraction = PIN(airborne_fraction, 0.0f, 1.0f);
 					value = velocity * (1.0f - airborne_fraction) + airborne_fraction * speed;

@@ -64,7 +64,7 @@ static void unit_align_facing(long unit_index, real_vector2d const *alignment_ve
 	}
 }
 
-static bool unit_action_animation_start(long unit_index, string_id impulse_name, short interpolation_frame_count)
+static bool unit_action_animation_start(long unit_index, long impulse_name, short interpolation_frame_count)
 {
 	bool result = false;
 	unit_datum *unit = unit_get(unit_index);
@@ -80,7 +80,7 @@ static bool unit_action_animation_start(long unit_index, string_id impulse_name,
 	}
 	else
 	{
-		result = navigator->find_parallel_impulse(impulse_navigator, weapon_navigator, impulse_name);
+		result = navigator->find_parallel_impulse(impulse_navigator, weapon_navigator, (string_id)impulse_name);
 	}
 
 	if (result && interpolation_frame_count > 0)
@@ -1037,7 +1037,7 @@ static bool unit_action_melee_submit(long unit_index, unit_action_request &reque
 
 	if (result)
 	{
-		result = unit_action_animation_start(unit_index, (string_id)request.melee.animation_name, 0);
+		result = unit_action_animation_start(unit_index, request.melee.animation_name, 0);
 
 		if (result)
 		{

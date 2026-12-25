@@ -142,7 +142,7 @@ struct biped_physics
 
 /* ---------- prototypes */
 
-static bool unit_animation_vehicle_ik(string_id state_name);
+static bool unit_animation_vehicle_ik(long state_name);
 static bool biped_animation_weapon_ik(long biped_index);
 static bool biped_find_ground_surface(long biped_index, real ground_distance, real_vector3d const *ground_direction, real_point3d *surface_point, real_vector3d *surface_normal, long *surface_index, long *object_index, unsigned long *bsp_reference);
 static void biped_verify_object_vectors(long biped_index, char const *debug_string);
@@ -636,7 +636,7 @@ void biped_postprocess_node_orientations(long biped_index, real_matrix4x3 *node_
 	}
 }
 
-static bool unit_animation_vehicle_ik(string_id state_name)
+static bool unit_animation_vehicle_ik(long state_name)
 {
 	bool result = true;
 
@@ -2349,7 +2349,7 @@ static void biped_falling_danger(long biped_index)
 						{
 							real velocity_squared = SQR(biped->object.translational_velocity.k) + 2.0f * global_gravity * (biped_position.z - ground_point.z);
 
-							if (SQR(falling_damage->runtime_maximum_damage_velocity) > velocity_squared)
+							if (velocity_squared < SQR(falling_damage->runtime_maximum_damage_velocity))
 							{
 								scream = false;
 							}

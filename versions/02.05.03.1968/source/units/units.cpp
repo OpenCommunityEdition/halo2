@@ -762,7 +762,7 @@ bool unit_update(long unit_index)
 			real aiming_change;
 
 			casual_modifier = unit->unit.aiming_speed == _unit_aiming_speed_casual ? unit_definition->unit.casual_aiming_modifier : 1.0f;
-			aiming_velocity_limit = (casual_modifier * unit_definition->unit.aiming_velocity_maximum) / TICKS_PER_SECOND;
+			aiming_velocity_limit = casual_modifier * unit_definition->unit.aiming_velocity_maximum / TICKS_PER_SECOND;
 			angular_acceleration_limit = casual_modifier * unit_definition->unit.aiming_acceleration_maximum / (TICKS_PER_SECOND * TICKS_PER_SECOND);
 			last_aiming_vector = unit->unit.aiming_vector;
 
@@ -6770,7 +6770,7 @@ void unit_start_running_blindly(long unit_index)
 			angle_range = DEGREES_TO_RADIANS(100.0f);
 		}
 
-		unit->unit.run_blindly_angle += _real_random_range(get_global_random_seed_address(), THIS_FILE, 9921, -angle_range, angle_range);
+		unit->unit.run_blindly_angle += (_real_random_range(get_global_random_seed_address(), THIS_FILE, 9921, -angle_range, angle_range));
 	}
 }
 

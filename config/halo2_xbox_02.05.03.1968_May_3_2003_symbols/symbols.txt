@@ -2906,7 +2906,7 @@ _k_real_epsilon = 0x006F39F8 matrix_math.obj size:0x4
 ?unit_action_vehicle_exit_immediate_submit@@YA_NJAAUunit_action_request@@@Z = 0x00185E00 unit_action_system.obj
 ?unit_action_throw_grenade@@YA_NJAAUunit_action_request@@@Z = 0x00185E20 unit_action_system.obj
 ?unit_align_facing@@YAXJPBTreal_vector2d@@@Z = 0x00186130 unit_action_system.obj
-?unit_action_animation_start@@YA_NJW4string_id@@F@Z = 0x00186310 unit_action_system.obj
+?unit_action_animation_start@@YA_NJJF@Z = 0x00186310 unit_action_system.obj
 ?unit_throw_grenade_move_to_hand@@YAXJ@Z = 0x00186460 unit_action_system.obj
 ?unit_throw_grenade_release@@YAXJ_N@Z = 0x00186730 unit_action_system.obj
 ?unit_action_primary_recoil_submit@@YA_NJAAUunit_action_request@@@Z = 0x00186AA0 unit_action_system.obj
@@ -4249,7 +4249,7 @@ _profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F
 
 # rasterizer_lights.obj
 ?rasterizer_build_light_constants@@YAXPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBTreal_rgb_color@@3MMPAJPAUrasterizer_light_constants@@@Z = 0x000D0F40 rasterizer_lights.obj
-?unit_animation_vehicle_ik@@YA_NW4string_id@@@Z = 0x0017BD90 bipeds.obj
+?unit_animation_vehicle_ik@@YA_NJ@Z = 0x0017BD90 bipeds.obj
 ?biped_animation_weapon_ik@@YA_NJ@Z = 0x0017BE10 bipeds.obj
 ?biped_find_ground_surface@@YA_NJMPBTreal_vector3d@@PATreal_point3d@@PAT1@PAJ3PAK@Z = 0x0017D020 bipeds.obj
 ?biped_verify_object_vectors@@YAXJPBD@Z = 0x0017DC90 bipeds.obj

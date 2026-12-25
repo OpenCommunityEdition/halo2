@@ -7,7 +7,6 @@
 #include "sapien/editor_facade_interface.h"
 #include "sapien/hierarchy_view.h"
 #include "sapien/item_transactions.h"
-#include "toolbox/misc_helpers.h"
 
 #include <algorithm>
 #include <functional>
@@ -24,6 +23,38 @@ enum
 };
 
 /* ---------- types */
+
+/* Sets a flag for as long as it exists: c_reentrancy_guard without its assertion. */
+class c_updating_lock
+{
+public:
+	c_updating_lock(bool &flag) :
+		m_flag(flag),
+		m_already_set(flag)
+	{
+		if (!m_already_set)
+		{
+			m_flag = true;
+		}
+	}
+
+	~c_updating_lock()
+	{
+		if (!m_already_set)
+		{
+			m_flag = false;
+		}
+	}
+
+	bool already_set() const
+	{
+		return m_already_set;
+	}
+
+private:
+	bool &m_flag;
+	bool m_already_set;
+};
 
 typedef std::map<tag_block_interface *, block_list_view_node *> block_list_view_node_map;
 
@@ -239,9 +270,9 @@ long block_list_view_node::add_item(long item_index)
 
 void block_list_view_node::set_selection(CTreelistviewView &view, long focus_index, bit_vector const &items)
 {
-	c_reentrancy_guard guard(&m_updating);
+	c_updating_lock lock(m_updating);
 
-	if (!guard.already_entered())
+	if (!lock.already_set())
 	{
 		get_rows_from_items(items, m_queued_selection);
 		m_queued_item_count = m_queued_selection.size();
@@ -329,7 +360,7 @@ void block_list_view_node::sort_items()
 void block_list_view_node::rebuild_list(CTreelistviewView &view, bool restore_selection)
 {
 	{
-		c_reentrancy_guard guard(&m_updating);
+		c_updating_lock lock(m_updating);
 
 		sort_items();
 
@@ -386,13 +417,13 @@ void block_list_view_node::on_node_set_focus(CTreelistviewView &view)
 
 		field_information::unpack_name_field(name, column.field->name, sizeof(name), NONE);
 
-		if (column.priority >= 0)
+		if (column.priority < 0)
 		{
-			position = view.m_list_view.GetHeader().GetItemCount();
+			position = fixed_column_count++;
 		}
 		else
 		{
-			position = fixed_column_count++;
+			position = view.m_list_view.GetHeader().GetItemCount();
 		}
 
 		position = view.m_list_view.InsertColumn(position, name, LVCFMT_LEFT, m_column_widths.element(column_index), column_index);
@@ -473,9 +504,15 @@ void block_list_view_node::on_item_get_disp_info(CTreelistviewView &view, LVITEM
 
 				if (view.m_list_view.GetHeader().GetItem(item.iSubItem, &header_item))
 				{
-					if (header_item.lParam)
+					long column_index = header_item.lParam - 1;
+
+					if (column_index == NONE)
 					{
-						s_field_filter const &column = m_columns.element(header_item.lParam - 1);
+						m_field_extractor->get_name(item_index, item.pszText, item.cchTextMax);
+					}
+					else
+					{
+						s_field_filter const &column = m_columns.element(column_index);
 
 						m_field_extractor->get_field_value_name(item_index, column.field, column.offset, item.pszText, item.cchTextMax);
 
@@ -483,10 +520,6 @@ void block_list_view_node::on_item_get_disp_info(CTreelistviewView &view, LVITEM
 						{
 							item.pszText[0] = ' ';
 						}
-					}
-					else
-					{
-						m_field_extractor->get_name(item_index, item.pszText, item.cchTextMax);
 					}
 				}
 
@@ -613,9 +646,9 @@ void block_list_view_node::on_invalidate_items(CTreelistviewView &view, invalida
 
 void block_list_view_node::on_refresh_manually(CTreelistviewView &view)
 {
-	c_reentrancy_guard guard(&m_updating);
+	c_updating_lock lock(m_updating);
 
-	if (!guard.already_entered() && m_selection_queued)
+	if (!lock.already_set() && m_selection_queued)
 	{
 		long focus_index = view.m_list_view.GetNextItem(NONE, LVNI_FOCUSED);
 
@@ -693,9 +726,9 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 		case LVN_ITEMCHANGED:
 		{
 			NMLISTVIEW const *change = (NMLISTVIEW const *)notification;
-			c_reentrancy_guard guard(&m_updating);
+			c_updating_lock lock(m_updating);
 
-			if (!guard.already_entered() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
+			if (!lock.already_set() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
 			{
 				update_queued_selection();
 

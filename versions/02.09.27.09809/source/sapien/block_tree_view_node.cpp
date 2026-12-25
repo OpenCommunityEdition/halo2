@@ -162,7 +162,7 @@ void block_tree_view_node::on_new_item(CTreelistviewView &view, new_item_transac
 	}
 }
 
-void block_tree_view_node::delete_children()
+inline void block_tree_view_node::delete_children()
 {
 	long count = child_items.size();
 
@@ -231,20 +231,20 @@ void block_tree_view_node::update_displayed_items()
 
 long block_tree_view_node::find_child_index(long item_index)
 {
-	if (!m_filtered_extractor)
+	if (m_filtered_extractor)
 	{
-		return item_index;
+		long child_index = std::lower_bound(m_displayed_items.begin(), m_displayed_items.end(), item_index) - m_displayed_items.begin();
+
+		/* the original looks only whether the element found is not 0, not whether it is item_index */
+		if (m_displayed_items.is_valid_index(child_index) && m_displayed_items.element(child_index))
+		{
+			return child_index;
+		}
+
+		return NONE;
 	}
 
-	long child_index = std::lower_bound(m_displayed_items.begin(), m_displayed_items.end(), item_index) - m_displayed_items.begin();
-
-	/* the original looks only whether the element found is not 0, not whether it is item_index */
-	if (m_displayed_items.is_valid_index(child_index) && m_displayed_items.element(child_index))
-	{
-		return child_index;
-	}
-
-	return NONE;
+	return item_index;
 }
 
 void block_tree_view_node::reset_data()

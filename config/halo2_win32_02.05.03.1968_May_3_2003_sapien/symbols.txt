@@ -14717,3 +14717,50 @@ _k_cosine60 = 0x00898E24 tag_information.obj size:0x4
 _k_cosine45 = 0x00898E28 tag_information.obj size:0x4
 _k_quarter_circle = 0x00898E2C tag_information.obj size:0x4
 constant 0x800000 units.obj
+outside 0x00BCC994 observer.obj _observer_globals +0xB94 in ?observer_initialize_for_new_map@@YAXXZ
+outside 0x00BCCA4C observer.obj _observer_globals +0xC4C
+outside 0x00BCCC74 observer.obj _observer_globals +0xE74
+outside 0x0090E574 director.obj _director_globals +0x4CC in ?director_update@@YAXM@Z
+outside 0x0090E578 director.obj _director_globals +0x4D0 in ?director_dispose_from_old_map@@YAXXZ
+outside 0x0090E5BC director.obj _director_globals +0x514
+outside 0x0090E66C director.obj _director_globals +0x5C4
+outside 0x008AE4A4 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+outside 0x00E7B9F4 weather_particle_systems.obj _weather_particle_system_globals +0x274 in ?weather_particle_systems_initialize_for_new_map@@YAXXZ
+outside 0x008096EC profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+outside 0x00897A70 cseries_errors.obj __iob +0x40
+outside 0x00F04A7C transport_security.obj _transport_security_globals +0x7C
+outside 0x00936E8C rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x18174 in ?rasterizer_dynamic_geometry_initialize@@YAXXZ
+outside 0x0082F867 tool_files_windows.obj _xbox_root_directory -0x1
+outside 0x0072163A hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62
+outside 0x007216BC hs_compile.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
+outside 0x007AB918 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
+outside 0x007AB93C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
+outside 0x00C72116 collision_usage.obj ?global_collision_periods@@3PAFA -0x2
+outside 0x00C72126 collision_usage.obj ?global_current_collision_users@@3PAFA -0x2
+outside 0x00EFACA8 screen_single_player_profile_select.obj _g_displayed_profile_names -0x100
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0
+outside 0x00721634 hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74
+outside 0x008566A4 animation_graph_definitions.obj ?damage_type_strings@@3Ustring_list@@A +0x4
+outside 0x008566BC animation_graph_definitions.obj ?damage_direction_strings@@3Ustring_list@@A +0x4
+outside 0x008566F0 animation_graph_definitions.obj ?damage_part_strings@@3Ustring_list@@A +0x4
+outside 0x00808438 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
+constant 0x7FFFFF animation_graph_definitions.obj
+constant 0x800000 animation_graph_definitions.obj
+constant 0x800000 weapons.obj
+constant 0x7FFFFF model_animations.obj
+constant 0x800000 model_animations.obj
+constant 0x800000 objects.obj
+constant 0x7FFFFF objects.obj
+constant 0x7FFFFF breakable_surfaces.obj
+constant 0x800000 breakable_surfaces.obj
+constant 0x800000 collisions.obj
+constant 0x7FFFFF draw_string.obj
+constant 0x800000 draw_string.obj
+constant 0x800000 unit_scripting_commands.obj
+constant 0x7FFFFF tif_lzw.obj
+constant 0x800000 damage.obj
+outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
+outside 0x007B2C4C function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ
+outside 0x00817180 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
+outside 0x0040D084 property_field_defs.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44

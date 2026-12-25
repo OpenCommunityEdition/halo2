@@ -1,6 +1,6 @@
 # guerilla.exe, blam.exe and sapien.exe
 
-The prototype of May 3 2003 came with Windows programs. `tool.exe` is being finished; these three are **set up and open to work on**: they are
+The prototype of May 3 2003 came with Windows programs. `tool.exe` is done but for a few functions; these three are **set up and open to work on**: they are
 split into objects, the source they share with the game and tool is built and compared, and everything else is still to be written.
 
 | Version | Program | Code that matches | Objects | with source | Its own objects |

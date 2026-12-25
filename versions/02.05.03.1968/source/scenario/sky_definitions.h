@@ -9,6 +9,15 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+enum
+{
+	MAXIMUM_SHADER_FUNCTIONS_PER_SKY = 8,
+	MAXIMUM_ANIMATIONS_PER_SKY = 8,
+	MAXIMUM_LENS_FLARES_PER_SKY = 8
+};
+
 /* ---------- macros */
 
 #define sky_definition_get(index) ((sky *)tag_get(SKY_DEFINITION_TAG, index))

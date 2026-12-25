@@ -12,6 +12,7 @@ enum
 	_field_render_highlight_bit,
 	_field_render_unused_bit,
 	_field_render_color_name_bit,
+	_field_render_variable_height_bit,
 	k_field_render_flag_count
 };
 

@@ -38,7 +38,7 @@ public:
 	virtual bool on_command_message(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info) = 0;
 	virtual void copy_to_clipboard() = 0;
 	virtual void paste_from_clipboard() = 0;
-	virtual void set_tag_index(long column, long tag_index) = 0;
+	virtual void set_template_block_offset(__int64 block_offset) = 0;
 	virtual void update_ui() = 0;
 	virtual void set_size(int width, int height) = 0;
 	virtual void set_focus() = 0;

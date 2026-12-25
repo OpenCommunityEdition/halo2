@@ -11569,3 +11569,19 @@ _particle_system_type_update_physics_enum_strings = 0x007ED8AC particle_system_d
 # decals.obj
 _decal_wrap_parameters = 0x00774718 decals.obj size:0x40
 ?decal_points2d_temp@?JA@??decal_clip_to_surface@@YAXPBUdecal_projection@@PAUdecal_geometry@@J_NMFPAJPAF34@Z@4PAY0M@Treal_point2d@@A = 0x00BA09F0 decals.obj size:0xC0
+# recorded_animation_initialize.obj
+_unit_control_v1_map = 0x0083B160 recorded_animation_initialize.obj size:0x78
+_unit_control_v2_map = 0x0083B1D8 recorded_animation_initialize.obj size:0x18
+_unit_control_v3_map = 0x0083B1F0 recorded_animation_initialize.obj size:0x18
+_unit_control_v4_map = 0x0083B208 recorded_animation_initialize.obj size:0x18
+
+# recorded_animations.obj
+_current_playback = 0x00821E48 recorded_animations.obj size:0x8
+
+# recorded_animation_initialize.obj
+_real_vector2d_bs_definition = 0x0083B128 recorded_animation_initialize.obj size:0x14
+_real_vector3d_bs_definition = 0x0083B148 recorded_animation_initialize.obj size:0x18
+
+# recorded_animation_initialize.obj
+_real_vector2d_bs_codes = 0x0083B120 recorded_animation_initialize.obj size:0x8
+_real_vector3d_bs_codes = 0x0083B13C recorded_animation_initialize.obj size:0xC

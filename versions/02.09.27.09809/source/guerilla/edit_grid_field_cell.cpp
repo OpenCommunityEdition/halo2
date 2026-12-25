@@ -5,6 +5,7 @@
 #include "guerilla/GridCtrl.h"
 #include "guerilla/edit_grid_field_cell.h"
 #include "guerilla/edit_grid_field_renderer.h"
+#include "guerilla/tag_function_information_handler.h"
 #include "guerilla/tag_information.h"
 #include "tag_files/tag_groups.h"
 
@@ -20,6 +21,13 @@ enum
 long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, const void* data, CGridDefaultCell& default_cell)
 {
 	unsigned long render_flags = field->get_field_render_flags(NULL, NULL);
+
+	c_field_information_handler* handler = c_field_information_handler::find_handler(field->field);
+
+	if (handler)
+	{
+		return handler->get_height(&grid, &default_cell, data, render_flags);
+	}
 
 	if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
 	{

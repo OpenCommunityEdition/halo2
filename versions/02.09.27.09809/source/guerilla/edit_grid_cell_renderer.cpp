@@ -8,6 +8,7 @@
 #include "bitmaps/bitmaps_inlines.h"
 #include "guerilla/edit_grid_field_renderer.h"
 #include "guerilla/edit_grid_ui_state.h"
+#include "guerilla/tag_function_information_handler.h"
 #include "guerilla/tag_information.h"
 #include "tag_files/tag_groups.h"
 
@@ -147,14 +148,7 @@ private:
 	{
 		field_information* field_info = m_ui_state->get_field_info(data->row);
 
-		if (field_info && field_info->field->type == _field_block)
-		{
-			draw_indent(data, 0, true);
-		}
-		else
-		{
-			draw_indent(data, 0, false);
-		}
+		draw_indent(data, 0, field_info && field_info->field->type == _field_block);
 
 		return 0;
 	}
@@ -189,7 +183,50 @@ private:
 		COLORREF text_color;
 		COLORREF background_color;
 
-		if (!cell_data && data->column >= 0)
+		c_field_information_handler* handler = c_field_information_handler::find_handler(field_info->field);
+
+		if (cell_data || data->column < 0)
+		{
+			if (data->state & (GVIS_SELECTED | GVIS_DROPHILITED))
+			{
+				text_color = GetSysColor(COLOR_HIGHLIGHTTEXT);
+				background_color = GetSysColor(COLOR_HIGHLIGHT);
+			}
+			else
+			{
+				if (!handler || !handler->get_background_color(field_info->field, &background_color, data->row, data->column, cell_data, m_ui_state))
+				{
+					switch (field_info->field->type)
+					{
+					case _field_block:
+					{
+						real_rgb_color color = *indent_colors[indent];
+
+						rgb_colors_interpolate(&color, 0, &color, global_real_rgb_white, 0.5f);
+						background_color = real_rgb_color_to_pixel32(&color);
+						break;
+					}
+					case _field_tag_reference:
+					{
+						real_rgb_color color = *indent_colors[1];
+
+						rgb_colors_interpolate(&color, 0, &color, global_real_rgb_white, 0.75f);
+						background_color = real_rgb_color_to_pixel32(&color);
+						break;
+					}
+					case _field_explanation:
+						background_color = GetSysColor(COLOR_INFOBK);
+						break;
+					default:
+						background_color = GetSysColor(COLOR_WINDOW);
+						break;
+					}
+				}
+
+				text_color = data->column >= 0 && m_ui_state->is_cell_read_only(data->row, data->column) ? RGB(96, 96, 96) : GetSysColor(COLOR_WINDOWTEXT);
+			}
+		}
+		else
 		{
 			if (data->state & (GVIS_SELECTED | GVIS_DROPHILITED))
 			{
@@ -201,44 +238,6 @@ private:
 			}
 
 			background_color = GetSysColor(COLOR_INACTIVEBORDER);
-		}
-		else
-		{
-			if (data->state & (GVIS_SELECTED | GVIS_DROPHILITED))
-			{
-				text_color = GetSysColor(COLOR_HIGHLIGHTTEXT);
-				background_color = GetSysColor(COLOR_HIGHLIGHT);
-			}
-			else
-			{
-				switch (field_info->field->type)
-				{
-				case _field_block:
-				{
-					real_rgb_color color = *indent_colors[indent];
-
-					rgb_colors_interpolate(&color, 0, &color, global_real_rgb_white, 0.5f);
-					background_color = real_rgb_color_to_pixel32(&color);
-					break;
-				}
-				case _field_tag_reference:
-				{
-					real_rgb_color color = *indent_colors[1];
-
-					rgb_colors_interpolate(&color, 0, &color, global_real_rgb_white, 0.75f);
-					background_color = real_rgb_color_to_pixel32(&color);
-					break;
-				}
-				case _field_explanation:
-					background_color = GetSysColor(COLOR_INFOBK);
-					break;
-				default:
-					background_color = GetSysColor(COLOR_WINDOW);
-					break;
-				}
-
-				text_color = data->column >= 0 && m_ui_state->is_cell_read_only(data->row, data->column) ? RGB(96, 96, 96) : GetSysColor(COLOR_WINDOWTEXT);
-			}
 		}
 
 		data->dc->SetBkMode(TRANSPARENT);

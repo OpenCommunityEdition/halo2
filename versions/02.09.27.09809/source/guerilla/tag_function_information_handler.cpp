@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include <map>
 #include "cseries/cseries.h"
 #include "guerilla/tag_function_information_handler.h"
 #include "editor/function_editor_definitions.h"
@@ -128,10 +129,10 @@ class c_function_information_handler : public c_field_information_handler
 public:
 	virtual void parse(tag_field const* field, file_parser* parser, void* address);
 	virtual char* format(long tag_index, tag_field const* field, void const* data, void const* parent_element, tag_block const* parent_block, char* buffer, long buffer_size, bool verbose, char separator);
-	virtual long get_height(long column, CGridCellBase* cell, c_function_definition* function, long row);
+	virtual long get_height(CGridCtrl* grid, CGridCellBase* cell, void const* data, unsigned long render_flags);
 	virtual long hit_test(edit_grid_tag_info* tag_info, long row, long column, c_function_definition* function, RECT const* rect, CPoint point, bool verbose, unsigned char flags);
 	virtual void draw(CDC* dc, RECT* rect, long row, long column, c_function_definition* function, edit_grid_tag_info* tag_info, unsigned char flags);
-	virtual bool get_background_color(edit_grid_tag_info* tag_info, COLORREF* bk_color, long row, long column, c_function_definition* function, unsigned char flags);
+	virtual bool get_background_color(tag_field const* field, COLORREF* bk_color, long row, long column, void* data, edit_grid_ui_state* ui_state);
 
 	virtual bool handles_field(tag_field const* field)
 	{
@@ -149,6 +150,8 @@ public:
 void get_function_cell_layout(long tag_index, c_function_editor_definition* function_editor, c_function_definition* function, CRect const& cell_rect, unsigned char flags, CRect* rects);
 
 /* ---------- globals */
+
+static std::multimap<unsigned long, c_field_information_handler*> g_field_information_handlers;
 
 extern tag_struct_definition mapping_function;
 
@@ -350,8 +353,10 @@ char* c_function_information_handler::format(long tag_index, tag_field const* fi
 	return buffer;
 }
 
-bool c_function_information_handler::get_background_color(edit_grid_tag_info* tag_info, COLORREF* bk_color, long row, long column, c_function_definition* function, unsigned char flags)
+bool c_function_information_handler::get_background_color(tag_field const* field, COLORREF* bk_color, long row, long column, void* data, edit_grid_ui_state* ui_state)
 {
+	c_function_definition* function = static_cast<c_function_definition*>(data);
+
 	match_assert(THIS_FILE, 451, bk_color);
 
 	// other functions than constants cannot be edited in the grid
@@ -388,4 +393,32 @@ long c_function_information_handler::hit_test(edit_grid_tag_info* tag_info, long
 	}
 
 	return part_index == k_function_cell_part_count ? NONE : part_index;
+}
+
+c_field_information_handler* c_field_information_handler::find_handler(tag_field const* field)
+{
+	typedef std::multimap<unsigned long, c_field_information_handler*> handler_map;
+
+	if (g_field_information_handlers.empty())
+	{
+		for (c_field_information_handler* handler = static_cast<c_field_information_handler*>(g_first); handler; handler = static_cast<c_field_information_handler*>(handler->m_next))
+		{
+			g_field_information_handlers.insert(handler_map::value_type(handler->get_field_id(), handler));
+		}
+	}
+
+	if (!g_field_information_handlers.empty())
+	{
+		std::pair<handler_map::iterator, handler_map::iterator> range = g_field_information_handlers.equal_range(field->id);
+
+		for (; range.first != range.second; ++range.first)
+		{
+			if (range.first->second->handles_field(field))
+			{
+				return range.first->second;
+			}
+		}
+	}
+
+	return NULL;
 }

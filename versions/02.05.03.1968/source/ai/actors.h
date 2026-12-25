@@ -100,6 +100,7 @@ enum
 	_look_type_none = 0,
 	_look_type_idle,
 	_look_type_default,
+	_look_type_glance,
 	k_look_type_count
 };
 

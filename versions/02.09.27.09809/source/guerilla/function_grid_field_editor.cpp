@@ -72,6 +72,19 @@ public:
 	{
 	}
 
+	virtual void on_block_element_modified(tag_block* block, long element_index)
+	{
+	}
+
+	virtual void save_undo_state()
+	{
+	}
+
+	virtual CPoint get_scroll_offset()
+	{
+		return CPoint(0, 0);
+	}
+
 	virtual BOOL OnInitDialog()
 	{
 		CRect window_rect;

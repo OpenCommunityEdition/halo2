@@ -74,7 +74,6 @@ public:
 	virtual bool is_read_only() const;
 	virtual bool is_read_only(char const *name) const;
 	virtual bool is_really_read_only() const;
-	virtual bool is_advanced() const;
 	virtual bool is_block_name() const;
 	virtual bool is_invisible() const;
 	virtual char *unpack_name_field(char *string, char const *name, short maximum_length, char separator);

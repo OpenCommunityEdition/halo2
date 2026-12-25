@@ -35,7 +35,7 @@ void real_fraction_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 			if (PIN(bounds[0], 0.0f, 1.0f) != bounds[0])
 			{
-				bounds[0] = PIN(bounds[0], 0.0f, 1.0f);
+				((real*)field_info->address)[0] = PIN(bounds[0], 0.0f, 1.0f);
 				data_exchange->m_bSaveAndValidate = FALSE;
 				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_LOWER_BOUND, ((real*)field_info->address)[0]);
 				data_exchange->m_bSaveAndValidate = TRUE;
@@ -45,7 +45,7 @@ void real_fraction_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 			if (PIN(bounds[1], 0.0f, 1.0f) != bounds[1])
 			{
-				bounds[1] = PIN(bounds[1], 0.0f, 1.0f);
+				((real*)field_info->address)[1] = PIN(bounds[1], 0.0f, 1.0f);
 				data_exchange->m_bSaveAndValidate = FALSE;
 				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_UPPER_BOUND, ((real*)field_info->address)[1]);
 				data_exchange->m_bSaveAndValidate = TRUE;

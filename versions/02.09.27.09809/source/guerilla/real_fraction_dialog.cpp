@@ -42,7 +42,7 @@ void real_fraction_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 			if (!IN_RANGE(*value, 0.0f, 1.0f))
 			{
-				*value = PIN(*value, 0.0f, 1.0f);
+				*(real*)field_info->address = PIN(*value, 0.0f, 1.0f);
 				data_exchange->m_bSaveAndValidate = FALSE;
 				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION, *(real*)field_info->address);
 				data_exchange->m_bSaveAndValidate = TRUE;

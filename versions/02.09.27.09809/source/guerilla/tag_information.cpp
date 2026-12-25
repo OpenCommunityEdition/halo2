@@ -289,11 +289,6 @@ bool field_information::is_really_read_only() const
 	return false;
 }
 
-bool field_information::is_advanced() const
-{
-	return field->name && strrchr(field->name, '!');
-}
-
 bool field_information::is_block_name() const
 {
 	return field->name && strrchr(field->name, '^');

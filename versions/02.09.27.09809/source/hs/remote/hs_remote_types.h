@@ -40,7 +40,7 @@ class c_hs_remote_command;
 class c_hs_remote_value_field : public c_hs_remote_command_field
 {
 public:
-	c_hs_remote_value_field(char const *name, unsigned long flags, hs_remote_type type) :
+	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, hs_remote_type type) :
 		m_name(name),
 		m_flags(flags),
 		m_command(NULL),
@@ -50,7 +50,7 @@ public:
 		initialize();
 	}
 
-	c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_real_bounds const &bounds) :
+	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_real_bounds const &bounds) :
 		m_name(name),
 		m_flags(flags),
 		m_command(NULL),
@@ -60,12 +60,10 @@ public:
 		m_data.real_bounds = bounds;
 		initialize();
 
-		real value = bounds.initial_value;
-
-		set_value(false, _hs_remote_type_real, &value);
+		set_real(bounds.initial_value);
 	}
 
-	c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_long_bounds const &bounds) :
+	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_long_bounds const &bounds) :
 		m_name(name),
 		m_flags(flags),
 		m_command(NULL),
@@ -75,9 +73,7 @@ public:
 		m_data.long_bounds = bounds;
 		initialize();
 
-		long value = bounds.initial_value;
-
-		set_value(false, _hs_remote_type_long, &value);
+		set_long(bounds.initial_value);
 	}
 
 	virtual ~c_hs_remote_value_field();
@@ -102,6 +98,16 @@ public:
 
 protected:
 	void initialize();
+
+	void set_real(real value)
+	{
+		set_value(false, _hs_remote_type_real, &value);
+	}
+
+	void set_long(long value)
+	{
+		set_value(false, _hs_remote_type_long, &value);
+	}
 
 	char const *m_name;
 	unsigned long m_flags;

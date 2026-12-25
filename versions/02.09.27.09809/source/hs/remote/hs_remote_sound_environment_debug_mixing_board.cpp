@@ -72,7 +72,7 @@ long c_sound_environment_debug_mixing_board::get_control_type(long control_index
 {
 	long field_index = control_index - 2;
 
-	if (PIN(field_index, 0, m_fields.count - 1) == field_index)
+	if (field_index == PIN(field_index, 0, m_fields.count - 1))
 	{
 		return _hs_remote_type_real;
 	}
@@ -102,7 +102,7 @@ c_hs_remote_command_field *c_sound_environment_debug_mixing_board::get_control_f
 	{
 		long field_index = control_index - 2;
 
-		if (PIN(field_index, 0, m_fields.count - 1) == field_index)
+		if (field_index == PIN(field_index, 0, m_fields.count - 1))
 		{
 			field = m_fields.element(field_index);
 		}

@@ -89,6 +89,45 @@ short charge_children_next(long actor_index, behavior_state *state, behavior_sta
 	}
 }
 
+static bool action_charge_valid_melee_destination(long actor_index, real_point3d *melee_target_point)
+{
+	actor_datum *actor = actor_get(actor_index);
+	bool valid = true;
+	real_point3d estimated_position;
+
+	if (actor->control.path.at_destination)
+	{
+		estimated_position = actor->input.position.head_position;
+	}
+	else if (actor->control.path.path.valid)
+	{
+		unit_estimate_position(actor->meta.unit_index, _unit_estimate_head_standing, &actor->control.path.path.endpoint.point, NULL, NULL, &estimated_position);
+	}
+	else
+	{
+		valid = false;
+	}
+
+	if (valid)
+	{
+		unsigned long collision_flags =
+			FLAG(_collision_test_front_facing_surfaces_bit) |
+			FLAG(_collision_test_back_facing_surfaces_bit) |
+			FLAG(_collision_test_ignore_breakable_surfaces_bit) |
+			FLAG(_collision_test_structure_bit);
+		collision_result collision;
+
+		collision_log_begin_user(THIS_FILE, 91, _collision_user_ai_melee);
+		if (!collision_test_line(collision_flags, &estimated_position, melee_target_point, NONE, &collision))
+		{
+			valid = true;
+		}
+		collision_log_end_user(THIS_FILE, 99);
+	}
+
+	return valid;
+}
+
 void charge_movement_helper(long actor_index, real minimum_range, real target_range, bool *moving, bool *unreachable)
 {
 	actor_datum *actor = actor_get(actor_index);
@@ -489,45 +528,6 @@ bool melee_activate_helper(long actor_index, behavior_state *data, bool leaping)
 	}
 
 	return result;
-}
-
-static bool action_charge_valid_melee_destination(long actor_index, real_point3d *melee_target_point)
-{
-	actor_datum *actor = actor_get(actor_index);
-	bool valid = true;
-	real_point3d estimated_position;
-
-	if (actor->control.path.at_destination)
-	{
-		estimated_position = actor->input.position.head_position;
-	}
-	else if (actor->control.path.path.valid)
-	{
-		unit_estimate_position(actor->meta.unit_index, _unit_estimate_head_standing, &actor->control.path.path.endpoint.point, NULL, NULL, &estimated_position);
-	}
-	else
-	{
-		valid = false;
-	}
-
-	if (valid)
-	{
-		unsigned long collision_flags =
-			FLAG(_collision_test_front_facing_surfaces_bit) |
-			FLAG(_collision_test_back_facing_surfaces_bit) |
-			FLAG(_collision_test_ignore_breakable_surfaces_bit) |
-			FLAG(_collision_test_structure_bit);
-		collision_result collision;
-
-		collision_log_begin_user(THIS_FILE, 91, _collision_user_ai_melee);
-		if (!collision_test_line(collision_flags, &estimated_position, melee_target_point, NONE, &collision))
-		{
-			valid = true;
-		}
-		collision_log_end_user(THIS_FILE, 99);
-	}
-
-	return valid;
 }
 
 bool behavior_melee_charge_activate(long actor_index, behavior_state *state_data)

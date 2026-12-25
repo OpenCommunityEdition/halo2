@@ -3,7 +3,7 @@
 #include "stdafx.h"
 #include "cseries/cseries.h"
 #include "guerilla/model_bulk_import_dialog.h"
-#include "guerilla/tag_import_definitions.h"
+#include "guerilla/tag_import_classes.h"
 #include "guerilla/tag_import_options_dialog.h"
 #include "guerilla/tag_information.h"
 #include "tag_files/tag_groups.h"

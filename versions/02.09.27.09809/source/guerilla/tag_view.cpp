@@ -15,7 +15,7 @@
 #include "guerilla/guerilla_application.h"
 #include "guerilla/tag_document.h"
 #include "guerilla/tag_frame.h"
-#include "guerilla/tag_import_definitions.h"
+#include "guerilla/tag_import_classes.h"
 #include "guerilla/tag_import_options_dialog.h"
 #include "guerilla/tag_import_windows.h"
 #include "guerilla/tag_information.h"

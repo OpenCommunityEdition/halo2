@@ -3,7 +3,7 @@
 #include "stdafx.h"
 #include "cseries/cseries.h"
 #include "guerilla/structured_resource.h"
-#include "guerilla/tag_import_definitions.h"
+#include "guerilla/tag_import_classes.h"
 #include "guerilla/tag_import_interfaces.h"
 #include "math/real_math.h"
 #include "tag_files/tag_files.h"

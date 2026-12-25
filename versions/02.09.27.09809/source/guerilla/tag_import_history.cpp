@@ -9,7 +9,7 @@
 #include <boost/ref.hpp>
 #include "guerilla/guerilla_application.h"
 #include "guerilla/structured_resource_windows.h"
-#include "guerilla/tag_import_definitions.h"
+#include "guerilla/tag_import_classes.h"
 #include "guerilla/tag_import_interfaces.h"
 
 /* ---------- constants */

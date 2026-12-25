@@ -304,11 +304,11 @@ long render_geometry::smash_node_influences(long *node_indices, real *node_weigh
 	if (optimizations.node_weight_denominator > 0)
 	{
 		array_template<render_compound_node_influence> temp_influences;
-		real scaled_weight_error_sum = 0.0f;
-		real node_weight_sum = 0.0f;
-		long influence_index;
 
 		build_node_influences(node_indices, node_weights, count, &temp_influences);
+
+		real scaled_weight_error_sum = 0.0f;
+		long influence_index;
 
 		for (influence_index = 0; influence_index < temp_influences.count; influence_index++)
 		{
@@ -330,6 +330,8 @@ long render_geometry::smash_node_influences(long *node_indices, real *node_weigh
 		match_assert(THIS_FILE, 761, temp_influences.count>0);
 
 		temp_influences.sort(compare_compound_node_influences_by_node_weight_error, this);
+
+		real node_weight_sum = 0.0f;
 
 		for (influence_index = 0; influence_index < temp_influences.count; influence_index++)
 		{
@@ -1173,12 +1175,12 @@ void render_geometry::assign_software_transform_flags()
 {
 	if (has_skinning)
 	{
-		array_template<unsigned long> visited_section_flags;
 		array_template<unsigned long> software_transform_section_flags;
-		long visited_section_count = 0;
+		array_template<unsigned long> visited_section_flags;
 		long first_section_index;
 
 		visited_section_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(sections.count), 0);
+		long visited_section_count = 0;
 		software_transform_section_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(sections.count), 0);
 
 		for (first_section_index = 0; first_section_index < sections.count; first_section_index++)
@@ -1202,8 +1204,8 @@ void render_geometry::assign_software_transform_flags()
 			if (!visited_section_flags.bit_vector_test_flag(first_section_index))
 			{
 				array_template<long> section_indices;
-				bool software_transform = false;
 				long section_reference_index = 0;
+				bool software_transform = false;
 
 				section_indices.new_element() = first_section_index;
 				visited_section_flags.bit_vector_set_flag(first_section_index, true);
@@ -1276,14 +1278,9 @@ void render_geometry::build_part_triangle_strip(long section_index, long part_in
 		array_template<word> temp_triangle_indices;
 		array_template<long> temp_vertex_indices;
 		long triangle_count = MIN(part->triangles.count - first_triangle_index, MAXIMUM_TRIANGLES_PER_STRIPIFY);
-		long rigid_node_index = NONE;
-		word *temp_strip_indices = NULL;
-		long strip_length;
-		long strip_start_index;
-		bool concatenate;
-		long index;
 
 		{
+			long rigid_node_index = NONE;
 			array_template<long> temp_vertex_remap_table;
 
 			for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
@@ -1333,53 +1330,63 @@ void render_geometry::build_part_triangle_strip(long section_index, long part_in
 			}
 		}
 
-		XB_stripify(triangle_count, temp_triangle_indices.elements, &strip_length, &temp_strip_indices, XBStrip_malloc);
-
-		match_assert(THIS_FILE, 2447, temp_strip_indices);
-		match_assert(THIS_FILE, 2448, strip_length>=(triangle_count + 2));
-		match_assert(THIS_FILE, 2449, strip_length<=triangle_count*max_indices_per_triangle);
-
-		strip_start_index = part->strip_indices.count;
-		concatenate = strip_start_index > 0;
-
-		if (concatenate)
 		{
-			long last_vertex_index = part->strip_indices.element(strip_start_index - 1);
-			long degenerate_index_count = (strip_start_index & 1) ? 3 : 2;
+			word *temp_strip_indices = NULL;
+			long strip_length;
 
-			part->strip_indices.grow_fill(degenerate_index_count + strip_length, NONE);
-			part->strip_indices.element(strip_start_index++) = last_vertex_index;
+			XB_stripify(triangle_count, temp_triangle_indices.elements, &strip_length, &temp_strip_indices, XBStrip_malloc);
 
-			if (degenerate_index_count == 3)
+			match_assert(THIS_FILE, 2447, temp_strip_indices);
+			match_assert(THIS_FILE, 2448, strip_length>=(triangle_count + 2));
+			match_assert(THIS_FILE, 2449, strip_length<=triangle_count*max_indices_per_triangle);
+
+			long strip_start_index = part->strip_indices.count;
+			bool concatenate = strip_start_index > 0;
+
+			if (concatenate)
 			{
+				long last_vertex_index = part->strip_indices.element(strip_start_index - 1);
+				long degenerate_index_count = 2;
+
+				if (strip_start_index & 1)
+				{
+					degenerate_index_count = 3;
+				}
+
+				part->strip_indices.grow_fill(degenerate_index_count + strip_length, NONE);
 				part->strip_indices.element(strip_start_index++) = last_vertex_index;
+
+				if (degenerate_index_count == 3)
+				{
+					part->strip_indices.element(strip_start_index++) = last_vertex_index;
+				}
 			}
-		}
-		else
-		{
-			part->strip_indices.resize_fill(strip_length, NONE);
-		}
-
-		for (index = 0; index < strip_length; index++)
-		{
-			long vertex_index = temp_strip_indices[index];
-
-			if (temp_vertex_indices.count > 0)
+			else
 			{
-				vertex_index = temp_vertex_indices.element(vertex_index);
+				part->strip_indices.resize_fill(strip_length, NONE);
 			}
 
-			if (concatenate && index == 0)
+			for (long index = 0; index < strip_length; index++)
 			{
+				long vertex_index = temp_strip_indices[index];
+
+				if (temp_vertex_indices.count > 0)
+				{
+					vertex_index = temp_vertex_indices.element(vertex_index);
+				}
+
+				if (concatenate && index == 0)
+				{
+					part->strip_indices.element(strip_start_index++) = vertex_index;
+				}
+
 				part->strip_indices.element(strip_start_index++) = vertex_index;
 			}
 
-			part->strip_indices.element(strip_start_index++) = vertex_index;
+			match_assert(THIS_FILE, 2503, strip_start_index==part->strip_indices.count);
+
+			debug_free(temp_strip_indices, THIS_FILE, 2506);
 		}
-
-		match_assert(THIS_FILE, 2503, strip_start_index==part->strip_indices.count);
-
-		debug_free(temp_strip_indices, THIS_FILE, 2506);
 
 		first_triangle_index += triangle_count;
 	}
@@ -1658,9 +1665,11 @@ bool render_geometry::collect_triangle_references_from_connected_edge(long conne
 
 					render_section const *section = sections.get_element(c_triangle->section_index);
 					render_part const *part = section->parts.get_element(triangle_reference->part_index);
+					long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_reference->triangle_designator);
 					long triangle_edge = EDGE_TRIANGLE_DESIGNATOR_EDGE(triangle_reference->triangle_designator);
-					render_triangle const *triangle = part->triangles.get_element(EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_reference->triangle_designator));
-					long expected_connected_triangle_edge = render_triangle_edge_table[CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator)][triangle_edge];
+					render_triangle const *triangle = part->triangles.get_element(triangle_index);
+					bool backfacing = CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator);
+					long expected_connected_triangle_edge = render_triangle_edge_table[backfacing][triangle_edge];
 					long expected_connected_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(c_triangle->edge_designators[expected_connected_triangle_edge]);
 
 					match_assert(THIS_FILE, 3075, connected_edge_index==expected_connected_edge_index);
@@ -1817,8 +1826,8 @@ void render_geometry::build_manifold_edges_and_delete_references(long connected_
 										manifold_edge->part_index = NONE;
 									}
 
-									manifold_edge->connected_edge_index = connected_edge_index;
 									manifold_edge->type = _render_manifold_edge_type_none;
+									manifold_edge->connected_edge_index = connected_edge_index;
 									manifold_edge->mapping_index = NONE;
 									manifold_edge->triangle_references[triangle_reversed1] = *triangle_reference1;
 									manifold_edge->triangle_references[!triangle_reversed1] = *triangle_reference2;
@@ -2437,11 +2446,11 @@ void render_geometry::build_geometry_classifications()
 	else if (has_skinning)
 	{
 		array_template<unsigned long> visited_section_flags;
-		long visited_section_count = 0;
 
 		progress_new("building geometry classifications");
 
 		visited_section_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(sections.count), 0);
+		long visited_section_count = 0;
 
 		for (first_section_index = 0; first_section_index < sections.count; first_section_index++)
 		{

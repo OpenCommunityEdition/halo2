@@ -46,7 +46,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 	match_assert(THIS_FILE, 57, out_geometry_section_info);
 	match_assert(THIS_FILE, 58, out_geometry_section);
 
-	tag_set_word(&out_geometry_section_info->geometry_classification, r_section->geometry_classification, NUMBER_OF_GEOMETRY_CLASSIFICATIONS + 1);
+	tag_set_word(&out_geometry_section_info->geometry_classification, r_section->geometry_classification, NUMBER_OF_GEOMETRY_CLASSIFICATIONS);
 	tag_set_word(&out_geometry_section_info->geometry_compression_flags, geometry_compression_flags, FLAG(NUMBER_OF_GEOMETRY_COMPRESSION_FLAGS));
 
 	if (has_shadow_manifolds)

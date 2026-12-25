@@ -98,15 +98,36 @@ protected:
 
 class c_tag_with_template_information : public tag_information
 {
-	friend class c_tag_template_reference_information;
-	friend class c_tag_template_category_information;
-	friend class c_tag_template_parameter_information;
-
 public:
 	c_tag_with_template_information();
 	virtual ~c_tag_with_template_information();
 
 	virtual void tag_close();
+
+	tag_reference* get_template_reference() const
+	{
+		return m_template_definition->get_template_reference(tag_index, NULL);
+	}
+
+	bool get_parameter_help(long category_index, long parameter_index, e_tag_template_help_type type, s_tag_template_parameter_help* help) const
+	{
+		return m_template_definition->get_parameter_help(m_template_tag_index, tag_index, category_index, parameter_index, type, help);
+	}
+
+	void* get_default_parameter(long category_index, long parameter_index) const
+	{
+		return m_template_definition->get_default_parameter(m_template_tag_index, category_index, parameter_index);
+	}
+
+	void* get_parameter(long category_index, long parameter_index, unsigned long flags) const
+	{
+		return m_template_definition->get_parameter(m_template_tag_index, tag_index, category_index, parameter_index, flags);
+	}
+
+	void clear_parameter(long category_index, long parameter_index)
+	{
+		m_template_definition->clear_parameter(m_template_tag_index, tag_index, category_index, parameter_index);
+	}
 
 private:
 	virtual bool create_tag_fields_recursive(block_information* parent, field_information** link, tag_field* fields, void* address);
@@ -120,12 +141,12 @@ protected:
 
 inline void c_tag_template_category_information::clear_parameter(long parameter_index)
 {
-	m_tag_with_template_info->m_template_definition->clear_parameter(m_tag_with_template_info->m_template_tag_index, m_tag_with_template_info->tag_index, m_category_index, parameter_index);
+	m_tag_with_template_info->clear_parameter(m_category_index, parameter_index);
 }
 
 inline bool c_tag_template_category_information::get_parameter_help(long parameter_index, e_tag_template_help_type type, s_tag_template_parameter_help* help)
 {
-	return m_tag_with_template_info->m_template_definition->get_parameter_help(m_tag_with_template_info->m_template_tag_index, m_tag_with_template_info->tag_index, m_category_index, parameter_index, type, help);
+	return m_tag_with_template_info->get_parameter_help(m_category_index, parameter_index, type, help);
 }
 
 #endif // __TAG_TEMPLATE_INFORMATION_H__

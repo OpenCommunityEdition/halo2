@@ -15,6 +15,19 @@ enum
 
 enum
 {
+	_message_type_unknown = 0,
+	_message_type_error,
+	_message_type_data,
+	_message_type_packet
+};
+
+enum
+{
+	MAXIMUM_ERROR_STRING_LENGTH = 128
+};
+
+enum
+{
 	_message_flag_encrypted_bit = 0,
 	_message_flag_new_encryption_key_bit,
 	k_number_of_message_flags
@@ -29,11 +42,19 @@ enum
 /* ---------- macros */
 
 #define GET_MESSAGE_FLAGS(message) ((unsigned short)((message) & MESSAGE_FLAG_BITS_MASK))
+#define GET_MESSAGE_TYPE(message) ((unsigned char)((((message) & 0xC) >> _message_type_bit0) & (NUMBER_OF_MESSAGE_TYPES - 1)))
 #define GET_MESSAGE_SIZE(message) ((unsigned short)((((message) & 0xFFF0) >> _message_size_bit0) & MAXIMUM_MESSAGE_SIZE))
+#define GET_MESSAGE_PACKET_TYPE(message, message_size) (((unsigned char const *)(message))[(message_size) - 1])
 
 /* ---------- types */
 
 typedef unsigned short message_header;
+
+struct message_error
+{
+	char error_string[MAXIMUM_ERROR_STRING_LENGTH];
+	unsigned char error_code;
+};
 
 /* ---------- prototypes/MESSAGE_HEADER.CPP */
 

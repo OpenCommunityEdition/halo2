@@ -209,12 +209,4 @@ struct s_network_message_raw_data
 	byte data[k_network_message_raw_data_maximum_size - sizeof(s_network_message_raw_data_header)];
 };
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-unsigned short *create_network_game_message(short message_type, void *message_struct, unsigned short message_struct_size);
-bool decode_network_game_message(void *, void *, short *, short *);
-bool pack_network_game_message_into_raw_message(unsigned short const *, s_network_message_raw_data *);
-unsigned short *unpack_network_game_message_from_raw_message(s_network_message_raw_data const *, void *, unsigned short);
-void network_event(char *format, ...);
-
 #endif // __NETWORK_MESSAGES_H__

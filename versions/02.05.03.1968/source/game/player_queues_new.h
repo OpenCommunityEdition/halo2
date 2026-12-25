@@ -2,11 +2,23 @@
 #define __PLAYER_QUEUES_NEW_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "game/player_control.h"
+#include "networking/network_game_manager.h"
+
+/* ---------- forward declarations */
+
+struct player_action_collection;
+
 /* ---------- types */
 
-struct game_update;
-struct player_action;
-struct player_action_collection;
+struct game_update
+{
+	word number_of_actions;
+	player_action actions[NETWORK_GAME_MAXIMUM_PLAYER_COUNT];
+};
 
 /* ---------- prototypes/PLAYER_QUEUES_NEW.CPP */
 

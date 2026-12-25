@@ -1357,9 +1357,9 @@ void ai_handle_stun(long unit_index, real stun, real_vector3d *damage_velocity)
 
 static void ai_place_pending_mounted_weapons(void)
 {
-	for (short index = 0; index < ai_globals->mounted_weapon_unit_count; index++)
+	for (short unit_index_index = 0; unit_index_index < ai_globals->mounted_weapon_unit_count; unit_index_index++)
 	{
-		long unit_index = ai_globals->mounted_weapon_unit_indices[index];
+		long unit_index = ai_globals->mounted_weapon_unit_indices[unit_index_index];
 		unit_datum *unit = unit_get(unit_index);
 		unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 		short seat_index;

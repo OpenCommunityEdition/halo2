@@ -1177,6 +1177,7 @@ void c_visibility_collection::create_render_visible_sections_for_attached_object
 	{
 		bool active_camouflage = false;
 
+#ifdef _XBOX
 		if (!effect_pass)
 		{
 			if (TEST_BIT(data->info.effect_flags, _render_object_effect_hologram_bit))
@@ -1264,6 +1265,7 @@ void c_visibility_collection::create_render_visible_sections_for_attached_object
 				create_render_visible_sections_for_attached_objects(&effect_data, false, true, ignore_first_person);
 			}
 		}
+#endif
 
 		if (!active_camouflage)
 		{

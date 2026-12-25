@@ -65,12 +65,6 @@
 #include "text/draw_string.h"
 #include "text/font_group.h"
 
-#ifndef _XBOX
-bool upload_debug_create_crash_archive(void);
-void crash_user_input_prompt(void);
-void upload_debug_launch_tool(void);
-#endif
-
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\main\\main.cpp"

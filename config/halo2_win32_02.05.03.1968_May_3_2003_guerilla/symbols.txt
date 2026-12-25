@@ -12532,3 +12532,62 @@ _k_eighth_circle = 0x0082B694 real_euler_angles3d_dialog.obj size:0x4
 ?messageMap@c_remote_command_real_dialog@@1UAFX_MSGMAP@@B = 0x006C9F0C remote_command_real_dialog.obj size:0x8
 ??_R2c_remote_command_real_dialog@@8 = 0x0079644C remote_command_real_dialog.obj size:0x19
 ??_R0?AVc_remote_command_real_dialog@@@8 = 0x007B195C remote_command_real_dialog.obj size:0x2B
+# tags_source_safe.obj
+??_7tag_source_safe_object@@6B@ = 0x006CE6C8 tags_source_safe.obj size:0x30
+??_7?$counted_base_impl@PAVtag_ss_object_impl@@U?$checked_deleter@Vtag_ss_object_impl@@@boost@@@detail@boost@@6B@ = 0x006CE6FC tags_source_safe.obj size:0x8
+??_R2tag_source_safe_object@@8 = 0x007973B8 tags_source_safe.obj size:0x5
+??_R2?$counted_base_impl@PAVtag_ss_object_impl@@U?$checked_deleter@Vtag_ss_object_impl@@@boost@@@detail@boost@@8 = 0x007973FC tags_source_safe.obj size:0x9
+??_R2tag_ss_object_impl@@8 = 0x00797444 tags_source_safe.obj size:0x9
+??_R0?AVtag_source_safe_object@@@8 = 0x007B3C24 tags_source_safe.obj size:0x25
+??_R0?AV?$counted_base_impl@PAVtag_ss_object_impl@@U?$checked_deleter@Vtag_ss_object_impl@@@boost@@@detail@boost@@@8 = 0x007B3C50 tags_source_safe.obj size:0x77
+??_R0?AVtag_ss_object_impl@@@8 = 0x007B3CC8 tags_source_safe.obj size:0x21
+__1 = 0x0082BDB8 tags_source_safe.obj size:0x4
+?g_item_map@@3V?$map@V?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@V?$weak_ptr@Vtag_ss_object_impl@@@boost@@UCStringLess@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@V?$weak_ptr@Vtag_ss_object_impl@@@boost@@@std@@@std@@@std@@A = 0x0082BDC4 tags_source_safe.obj size:0xC
+
+# InPlaceEdit.obj
+?messageMap@CInPlaceEdit@@1UAFX_MSGMAP@@B = 0x006BE73C InPlaceEdit.obj size:0x8
+?_messageEntries@CInPlaceEdit@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006BE748 InPlaceEdit.obj size:0x90
+??_7CEdit@@6B@ = 0x006BE7DC InPlaceEdit.obj size:0x134
+??_R2CEdit@@8 = 0x00793394 InPlaceEdit.obj size:0x11
+??_R2CInPlaceEdit@@8 = 0x007933E4 InPlaceEdit.obj size:0x15
+??_R0?AVCInPlaceEdit@@@8 = 0x007AFB74 InPlaceEdit.obj size:0x1B
+?bAlreadyEnding@?1??EndEdit@CInPlaceEdit@@QAEXXZ@4HA = 0x0082B414 InPlaceEdit.obj size:0x4
+
+# angle_dialog.obj
+_k_2pi = 0x006C3CA8 angle_dialog.obj size:0x4
+_k_pi = 0x006C3CAC angle_dialog.obj size:0x4
+_k_half_pi = 0x006C3CB0 angle_dialog.obj size:0x4
+_k_quarter_pi = 0x006C3CB4 angle_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C3CB8 angle_dialog.obj size:0x4
+_k_cosine30 = 0x006C3CBC angle_dialog.obj size:0x4
+_k_sine30 = 0x006C3CC0 angle_dialog.obj size:0x4
+??_R2angle_dialog@@8 = 0x007953B0 angle_dialog.obj size:0x21
+??_R0?AVangle_dialog@@@8 = 0x007B10FC angle_dialog.obj size:0x1B
+_k_cosine45 = 0x0082B5BC angle_dialog.obj size:0x4
+_k_sine45 = 0x0082B5C0 angle_dialog.obj size:0x4
+_k_cosine60 = 0x0082B5C4 angle_dialog.obj size:0x4
+_k_sine60 = 0x0082B5C8 angle_dialog.obj size:0x4
+_k_full_circle = 0x0082B5CC angle_dialog.obj size:0x4
+_k_half_circle = 0x0082B5D0 angle_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B5D4 angle_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B5D8 angle_dialog.obj size:0x4
+
+# real_plane2d_dialog.obj
+?messageMap@real_plane2d_dialog@@1UAFX_MSGMAP@@B = 0x006C6E34 real_plane2d_dialog.obj size:0x8
+_k_2pi = 0x006C6ED0 real_plane2d_dialog.obj size:0x4
+_k_pi = 0x006C6ED4 real_plane2d_dialog.obj size:0x4
+_k_half_pi = 0x006C6ED8 real_plane2d_dialog.obj size:0x4
+_k_quarter_pi = 0x006C6EDC real_plane2d_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C6EE0 real_plane2d_dialog.obj size:0x4
+_k_cosine30 = 0x006C6EE4 real_plane2d_dialog.obj size:0x4
+_k_sine30 = 0x006C6EE8 real_plane2d_dialog.obj size:0x4
+??_R2real_plane2d_dialog@@8 = 0x00795BA0 real_plane2d_dialog.obj size:0x1D
+??_R0?AVreal_plane2d_dialog@@@8 = 0x007B15BC real_plane2d_dialog.obj size:0x22
+_k_cosine45 = 0x0082B698 real_plane2d_dialog.obj size:0x4
+_k_sine45 = 0x0082B69C real_plane2d_dialog.obj size:0x4
+_k_cosine60 = 0x0082B6A0 real_plane2d_dialog.obj size:0x4
+_k_sine60 = 0x0082B6A4 real_plane2d_dialog.obj size:0x4
+_k_full_circle = 0x0082B6A8 real_plane2d_dialog.obj size:0x4
+_k_half_circle = 0x0082B6AC real_plane2d_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B6B0 real_plane2d_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B6B4 real_plane2d_dialog.obj size:0x4

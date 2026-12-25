@@ -54,6 +54,7 @@ struct geometry_block_footer
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
+void geometry_block_unlink(geometry_block_info *block_info);
 static bool geometry_section_build_vertex_buffer_info(rasterizer_vertex_buffer *vertex_buffer, word primary_locator, word secondary_locator, geometry_block_info *block_info);
 static bool geometry_section_add_resource(long type, word primary_locator, word secondary_locator, long resource_data_size, long alignment_bits, geometry_block_info *block_info);
 #endif
@@ -455,6 +456,15 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 	block_info->owner_tag_index = tag_index;
 	block_info->owner_tag_section_offset = (short)section_offset;
 	geometry_cache_block_new(block_info);
+}
+
+void geometry_block_unlink(geometry_block_info *block_info)
+{
+	match_assert(THIS_FILE, 629, block_info);
+
+	geometry_cache_block_delete(block_info);
+	block_info->owner_tag_index = NONE;
+	block_info->owner_tag_section_offset = 0;
 }
 
 #endif

@@ -13,16 +13,13 @@
 #include "math/real_math.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_shaders.h"
+#include "shaders/pixel_shader_processing/xbox_pixel_shader.h"
 #include "shaders/shader_definitions.h"
 #include "shaders/shader_setup.h"
+#include "shaders/xbox_shader_states.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
-
-#include "cseries/cseries_platform.h"
-
-/* only the game draws with shaders */
-#ifdef _XBOX
 
 /* ---------- constants */
 
@@ -55,13 +52,13 @@ enum
 /* ---------- prototypes */
 
 static unsigned long shader_setup_evaluate_overlays(tag_block const *overlays, long shader_index, bool vs_ps, real_vector4d *result);
-static unsigned long shader_setup_evaluate_parameter(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result);
-static unsigned long shader_setup_evaluate_parameter_animation(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result);
-static unsigned long shader_setup_evaluate_parameter_bitmap_transform(long shader_index, long parameter_index, long component_mask, real_vector4d *result);
-static unsigned long shader_setup_evaluate_extern(long extern_index, string_id name, long component_mask, long animation_type, bool vs_ps, real_vector4d *result);
-static real get_named_object_function(string_id name);
-static tag_block const *shader_setup_get_postprocess_layers(long shader_index, long global_lighting_model_index);
-static tag_block const *shader_setup_get_parameters(long shader_index);
+static unsigned long shader_setup_evaluate_overlay_animation(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result);
+static unsigned long shader_setup_evaluate_overlay_simple_animation(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result);
+static unsigned long shader_setup_evaluate_overlay_bitmap_xform_animation(long shader_index, long parameter_index, long component_mask, real_vector4d *result);
+static unsigned long shader_setup_evaluate_overlay_override(long extern_index, string_id name, long component_mask, long animation_type, bool vs_ps, real_vector4d *result);
+static real shader_setup_get_object_function(string_id name);
+static tag_block const *shader_setup_get_runtime_postprocess_layers(long shader_index, long global_lighting_model_index);
+static tag_block const *shader_setup_get_shader_parameters(long shader_index);
 
 /* ---------- public code */
 
@@ -87,7 +84,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 
 	profile_enter(profile_section_shader_setup);
 
-	tag_block const *postprocess_layers = shader_setup_get_postprocess_layers(shader_index, global_lighting_model_index);
+	tag_block const *postprocess_layers = shader_setup_get_runtime_postprocess_layers(shader_index, global_lighting_model_index);
 	s_shader_postprocess_layer const *postprocess_layer = TAG_BLOCK_GET_ELEMENT(postprocess_layers, layer_index, s_shader_postprocess_layer);
 	s_shader_postprocess_pass const *postprocess_pass = TAG_BLOCK_GET_ELEMENT(&postprocess_layer->passes, pass_index, s_shader_postprocess_pass);
 	s_shader_postprocess_implementation const *postprocess_implementation = TAG_BLOCK_GET_ELEMENT(&postprocess_pass->implementations, implementation_index, s_shader_postprocess_implementation);
@@ -139,19 +136,19 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 	{
 		s_shader_postprocess_ps_constant const *postprocess_constant = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->pixel_shader_constants, ps_constant_index, s_shader_postprocess_ps_constant);
 		s_shader_setup_ps_constant *result_constant = &result->ps_constants[ps_constant_index];
-		D3DPIXELSHADERDEF const *ps_data = (D3DPIXELSHADERDEF const *)result->pixel_shader_data;
+		XBOX_D3DPixelShaderDef const *ps_data = (XBOX_D3DPixelShaderDef const *)result->pixel_shader_data;
 
 		if (postprocess_constant->stage_index != k_ps_final_combiner_stage_index)
 		{
 			if (postprocess_constant->register_index == _ps_constant_register_c0)
 			{
 				result_constant->offset = (word)((byte const *)&ps_data->PSConstant0[postprocess_constant->stage_index] - (byte const *)ps_data);
-				result_constant->render_state = (word)(D3DRS_PSCONSTANT0_0 + postprocess_constant->stage_index);
+				result_constant->render_state = (word)(XBOX_D3DRS_PSCONSTANT0_0 + postprocess_constant->stage_index);
 			}
 			else if (postprocess_constant->register_index == _ps_constant_register_c1)
 			{
 				result_constant->offset = (word)((byte const *)&ps_data->PSConstant1[postprocess_constant->stage_index] - (byte const *)ps_data);
-				result_constant->render_state = (word)(D3DRS_PSCONSTANT1_0 + postprocess_constant->stage_index);
+				result_constant->render_state = (word)(XBOX_D3DRS_PSCONSTANT1_0 + postprocess_constant->stage_index);
 			}
 			else
 			{
@@ -163,12 +160,12 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 			if (postprocess_constant->register_index == _ps_constant_register_c0)
 			{
 				result_constant->offset = (word)((byte const *)&ps_data->PSFinalCombinerConstant0 - (byte const *)ps_data);
-				result_constant->render_state = D3DRS_PSFINALCOMBINERCONSTANT0;
+				result_constant->render_state = XBOX_D3DRS_PSFINALCOMBINERCONSTANT0;
 			}
 			else if (postprocess_constant->register_index == _ps_constant_register_c1)
 			{
 				result_constant->offset = (word)((byte const *)&ps_data->PSFinalCombinerConstant1 - (byte const *)ps_data);
-				result_constant->render_state = D3DRS_PSFINALCOMBINERCONSTANT1;
+				result_constant->render_state = XBOX_D3DRS_PSFINALCOMBINERCONSTANT1;
 			}
 			else
 			{
@@ -308,17 +305,17 @@ static unsigned long shader_setup_evaluate_overlays(tag_block const *overlays, l
 
 			if (overlay->parameter_index != NONE)
 			{
-				tag_block const *parameters = shader_setup_get_parameters(shader_index);
+				tag_block const *parameters = shader_setup_get_shader_parameters(shader_index);
 				s_shader_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(parameters, overlay->parameter_index, s_shader_parameter);
 
 				name = parameter->name;
 			}
 
-			valid_components |= shader_setup_evaluate_extern(overlay->extern_index, name, overlay->component_mask, shader_animation_type, vs_ps, result);
+			valid_components |= shader_setup_evaluate_overlay_override(overlay->extern_index, name, overlay->component_mask, shader_animation_type, vs_ps, result);
 		}
 		else if (overlay->parameter_index != NONE)
 		{
-			valid_components |= shader_setup_evaluate_parameter(shader_index, overlay->parameter_index, overlay->component_mask, shader_animation_type, vs_ps, result);
+			valid_components |= shader_setup_evaluate_overlay_animation(shader_index, overlay->parameter_index, overlay->component_mask, shader_animation_type, vs_ps, result);
 		}
 		else
 		{
@@ -329,26 +326,26 @@ static unsigned long shader_setup_evaluate_overlays(tag_block const *overlays, l
 	return valid_components;
 }
 
-static unsigned long shader_setup_evaluate_parameter(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result)
+static unsigned long shader_setup_evaluate_overlay_animation(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result)
 {
 	unsigned long valid_components = 0;
 
 	if (animation_type != NONE)
 	{
-		valid_components = shader_setup_evaluate_parameter_animation(shader_index, parameter_index, component_mask, animation_type, vs_ps, result);
+		valid_components = shader_setup_evaluate_overlay_simple_animation(shader_index, parameter_index, component_mask, animation_type, vs_ps, result);
 	}
 	else
 	{
 		match_assert(THIS_FILE, 415, vs_ps);
-		valid_components = shader_setup_evaluate_parameter_bitmap_transform(shader_index, parameter_index, component_mask, result);
+		valid_components = shader_setup_evaluate_overlay_bitmap_xform_animation(shader_index, parameter_index, component_mask, result);
 	}
 
 	return valid_components;
 }
 
-static unsigned long shader_setup_evaluate_parameter_animation(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result)
+static unsigned long shader_setup_evaluate_overlay_simple_animation(long shader_index, long parameter_index, long component_mask, long animation_type, bool vs_ps, real_vector4d *result)
 {
-	tag_block const *shader_parameter_block = shader_setup_get_parameters(shader_index);
+	tag_block const *shader_parameter_block = shader_setup_get_shader_parameters(shader_index);
 	s_shader_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(shader_parameter_block, parameter_index, s_shader_parameter);
 	real_rgb_color color = { 0.0f, 0.0f, 0.0f };
 	bool found = false;
@@ -363,8 +360,8 @@ static unsigned long shader_setup_evaluate_parameter_animation(long shader_index
 		if (animation_property->type == animation_type)
 		{
 			c_function_definition const *function = &animation_property->function;
-			real input = get_named_object_function(animation_property->input_name);
-			real range = get_named_object_function(animation_property->range_name);
+			real input = shader_setup_get_object_function(animation_property->input_name);
+			real range = shader_setup_get_object_function(animation_property->range_name);
 
 			if (animation_property->input_name == _string_id_empty_string)
 			{
@@ -438,9 +435,9 @@ static unsigned long shader_setup_evaluate_parameter_animation(long shader_index
 	return valid_components;
 }
 
-static unsigned long shader_setup_evaluate_parameter_bitmap_transform(long shader_index, long parameter_index, long component_mask, real_vector4d *result)
+static unsigned long shader_setup_evaluate_overlay_bitmap_xform_animation(long shader_index, long parameter_index, long component_mask, real_vector4d *result)
 {
-	tag_block const *shader_parameter_block = shader_setup_get_parameters(shader_index);
+	tag_block const *shader_parameter_block = shader_setup_get_shader_parameters(shader_index);
 	s_shader_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(shader_parameter_block, parameter_index, s_shader_parameter);
 	real_matrix4x3 xform = *global_identity4x3;
 	bool found = false;
@@ -449,12 +446,8 @@ static unsigned long shader_setup_evaluate_parameter_bitmap_transform(long shade
 	match_assert(THIS_FILE, 544, result);
 
 	{
-		real output_u_scale = 1.0f;
-		real output_v_scale = 1.0f;
-		real output_w_scale = 1.0f;
-		real u_translation = 0.0f;
-		real v_translation = 0.0f;
-		real w_translation = 0.0f;
+		real_vector3d output_scale = { 1.0f, 1.0f, 1.0f };
+		real_vector3d output_translation = { 0.0f, 0.0f, 0.0f };
 		real rotation_angle = 0.0f;
 		real cosine_amount = 1.0f;
 		real sine_amount = 0.0f;
@@ -463,8 +456,8 @@ static unsigned long shader_setup_evaluate_parameter_bitmap_transform(long shade
 		{
 			s_shader_animation_property const *animation_property = TAG_BLOCK_GET_ELEMENT(&parameter->animation_properties, property_index, s_shader_animation_property);
 			c_function_definition const *function = &animation_property->function;
-			real input = get_named_object_function(animation_property->input_name);
-			real range = get_named_object_function(animation_property->range_name);
+			real input = shader_setup_get_object_function(animation_property->input_name);
+			real range = shader_setup_get_object_function(animation_property->range_name);
 			real value = 0.0f;
 
 			if (animation_property->input_name == _string_id_empty_string)
@@ -484,25 +477,25 @@ static unsigned long shader_setup_evaluate_parameter_bitmap_transform(long shade
 			switch (animation_property->type)
 			{
 			case _shader_animation_type_bitmap_scale_uniform:
-				output_u_scale = output_v_scale = output_w_scale = value;
+				output_scale.i = output_scale.j = output_scale.k = value;
 				break;
 			case _shader_animation_type_bitmap_scale_x:
-				output_u_scale = value;
+				output_scale.i = value;
 				break;
 			case _shader_animation_type_bitmap_scale_y:
-				output_v_scale = value;
+				output_scale.j = value;
 				break;
 			case _shader_animation_type_bitmap_scale_z:
-				output_w_scale = value;
+				output_scale.k = value;
 				break;
 			case _shader_animation_type_bitmap_translation_x:
-				u_translation = value;
+				output_translation.i = value;
 				break;
 			case _shader_animation_type_bitmap_translation_y:
-				v_translation = value;
+				output_translation.j = value;
 				break;
 			case _shader_animation_type_bitmap_translation_z:
-				w_translation = value;
+				output_translation.k = value;
 				break;
 			case _shader_animation_type_bitmap_rotation_angle:
 				rotation_angle = value;
@@ -525,12 +518,12 @@ static unsigned long shader_setup_evaluate_parameter_bitmap_transform(long shade
 			sine_amount = sine(rotation_angle);
 		}
 
-		xform.forward.i = output_u_scale * cosine_amount;
-		xform.left.i = -output_u_scale * sine_amount;
-		xform.position.x = ((1.0f - cosine_amount + sine_amount) * 0.5f + u_translation) * output_u_scale;
-		xform.forward.j = output_v_scale * sine_amount;
-		xform.left.j = output_v_scale * cosine_amount;
-		xform.position.y = ((1.0f - cosine_amount - sine_amount) * 0.5f + v_translation) * output_v_scale;
+		xform.forward.i = output_scale.i * cosine_amount;
+		xform.left.i = -output_scale.i * sine_amount;
+		xform.position.x = ((1.0f - cosine_amount + sine_amount) * 0.5f + output_translation.i) * output_scale.i;
+		xform.forward.j = output_scale.j * sine_amount;
+		xform.left.j = output_scale.j * cosine_amount;
+		xform.position.y = ((1.0f - cosine_amount - sine_amount) * 0.5f + output_translation.j) * output_scale.j;
 		found = true;
 	}
 
@@ -589,7 +582,7 @@ static unsigned long shader_setup_evaluate_parameter_bitmap_transform(long shade
 	return valid_components;
 }
 
-static unsigned long shader_setup_evaluate_extern(long extern_index, string_id name, long component_mask, long animation_type, bool vs_ps, real_vector4d *result)
+static unsigned long shader_setup_evaluate_overlay_override(long extern_index, string_id name, long component_mask, long animation_type, bool vs_ps, real_vector4d *result)
 {
 	real_rgb_color color = { 0.0f, 0.0f, 0.0f };
 	bool found = false;
@@ -609,7 +602,9 @@ static unsigned long shader_setup_evaluate_extern(long extern_index, string_id n
 		real_rgb_color value = { 0.0f, 0.0f, 0.0f };
 
 		found = rasterizer_shader_get_color_override(extern_index, vs_ps, &value);
-		color = value;
+		color.red = value.red;
+		color.green = value.green;
+		color.blue = value.blue;
 	}
 
 	if (found)
@@ -648,7 +643,7 @@ static unsigned long shader_setup_evaluate_extern(long extern_index, string_id n
 	return valid_components;
 }
 
-static real get_named_object_function(string_id name)
+static real shader_setup_get_object_function(string_id name)
 {
 	real value = 0.0f;
 
@@ -660,7 +655,7 @@ static real get_named_object_function(string_id name)
 	return 0.0f;
 }
 
-static tag_block const *shader_setup_get_postprocess_layers(long shader_index, long global_lighting_model_index)
+static tag_block const *shader_setup_get_runtime_postprocess_layers(long shader_index, long global_lighting_model_index)
 {
 	switch (tag_get_group_tag(shader_index))
 	{
@@ -682,7 +677,7 @@ static tag_block const *shader_setup_get_postprocess_layers(long shader_index, l
 	return NULL;
 }
 
-static tag_block const *shader_setup_get_parameters(long shader_index)
+static tag_block const *shader_setup_get_shader_parameters(long shader_index)
 {
 	switch (tag_get_group_tag(shader_index))
 	{
@@ -724,4 +719,3 @@ long shader_setup_get_global_lighting_model_index(long shader_index, long lighti
 	return NONE;
 }
 
-#endif // _XBOX

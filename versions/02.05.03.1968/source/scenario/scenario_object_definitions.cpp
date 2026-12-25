@@ -339,7 +339,7 @@ bool c_scenario_light_translator::translate_old_to_new_type(s_old_scenario_light
 	new_light->light.width = old_light->light.width;
 	new_light->light.height_scale = old_light->light.height_scale;
 	new_light->light.field_of_view = old_light->light.field_of_view;
-	new_light->light.unused1 = old_light->light.unused1;
+	new_light->light.near_distance = old_light->light.near_distance;
 	new_light->light.falloff_distance = old_light->light.falloff_distance;
 	new_light->light.cutoff_distance = old_light->light.cutoff_distance;
 

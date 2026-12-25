@@ -8673,7 +8673,7 @@ _k_cosine30 = 0x007A1FB0 recorded_animations.obj size:0x4
 _k_sine30 = 0x007A1FB4 recorded_animations.obj size:0x4
 _current_playback = 0x0086EFA8 recorded_animations.obj size:0x8
 _v1_playback = 0x0086EFB0 recorded_animations.obj size:0x8
-_playback_codec = 0x0086EFB8 recorded_animations.obj size:0x10
+_playback_codec = 0x0086EFB8 recorded_animations.obj size:0x10 from:0x4
 ?debug_recording_newlines@@3FA = 0x0086EFC8 recorded_animations.obj size:0x2
 _animation_threads = 0x00EDFE2C recorded_animations.obj size:0x4
 ?debug_recording@@3_NA = 0x00EDFE30 recorded_animations.obj size:0x4
@@ -12584,3 +12584,34 @@ outside 0x00EE2658 cheats.obj _cheat_strings +0xC80 in ?cheats_process_gamepad@@
 outside 0x00BEEE40 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_player_get_custom_motion_sensor_positions@@YAFJPATreal_point2d@@PADF@Z
 outside 0x00BEEE40 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_render_nav_points@@YAXJ@Z
 outside 0x00F0D3B4 game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z
+
+# sound_remote.obj
+_start_sound_command_packet_definition_fields = 0x008802E4 sound_remote.obj size:0x28
+_start_sound_command_packet_definition = 0x0088030C sound_remote.obj size:0x14
+_stop_sound_command_packet_definition_fields = 0x00880320 sound_remote.obj size:0x20
+_stop_sound_command_packet_definition = 0x00880340 sound_remote.obj size:0x14
+_set_scale_sound_command_packet_definition_fields = 0x00880354 sound_remote.obj size:0x28
+_set_scale_sound_command_packet_definition = 0x0088037C sound_remote.obj size:0x14
+_set_alternate_sound_command_packet_definition_fields = 0x00880390 sound_remote.obj size:0x34
+_set_alternate_sound_command_packet_definition = 0x008803C4 sound_remote.obj size:0x14
+_remote_sound_command_packets_group_packets = 0x008803D8 sound_remote.obj size:0x20
+_remote_sound_command_packets_group = 0x008803F8 sound_remote.obj size:0x14
+_rasterizer_particle_globals = 0x00F03430 rasterizer_dx8_particles.obj size:0x4
+?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AD6680 rasterizer_globals.obj size:0x1C8
+# player_control.obj
+_k_mouse_yaw_scale = 0x007581CC player_control.obj size:0x4
+_k_mouse_pitch_scale = 0x007581D0 player_control.obj size:0x4
+?profile_section_player_control_update@?1??player_control_update@@YA_NM@Z@4Uprofile_section@@A = 0x00838438 player_control.obj size:0x5F8
+
+# game_engine.obj
+?blue@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383D8 game_engine.obj size:0x4
+?red@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383DC game_engine.obj size:0x4
+?green@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383E0 game_engine.obj size:0x4
+?max_intensity@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383E4 game_engine.obj size:0x4
+?alpha@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383E8 game_engine.obj size:0x4
+?duration@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x008383EC game_engine.obj size:0x4
+?screen_flash_type@?1??game_engine_update_teleporter@@YAXJ@Z@4FA = 0x008383F0 game_engine.obj size:0x2
+?fade_function@?1??game_engine_update_teleporter@@YAXJ@Z@4FA = 0x00BEEE60 game_engine.obj size:0x2
+?blocked_message_delay@?1??game_engine_update_teleporter@@YAXJ@Z@4JA = 0x00BEEE64 game_engine.obj size:0x4
+outside 0x0075A20C hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74 in ?hs_parse_tag_reference@@YA_NJ@Z
+outside 0x0075A212 hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62 in ?hs_parse_object_name@@YA_NJ@Z

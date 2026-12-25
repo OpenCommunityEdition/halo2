@@ -47,6 +47,15 @@ struct hs_source_file
 };
 
 #ifdef TAG_BUILD
+/* ---------- forward declarations */
+
+struct file_reference;
+
+/* ---------- prototypes */
+
+bool hs_initialize_source_file(hs_source_file *source_file, file_reference *file);
+bool hs_rebuild_source_file(hs_source_file *source_file, file_reference const *directory);
+
 /* ---------- globals */
 
 extern enum_definition hs_script_types_enum;

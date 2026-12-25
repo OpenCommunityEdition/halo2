@@ -4391,13 +4391,13 @@ _k_behavior_return_continue = 0x0081D570 behavior_wander.obj size:0x4
 ?character_can_begin_words@@YA_NG@Z = 0x00064350 draw_string.obj
 _text_bounds_globals = 0x00AA5260 draw_string.obj size:0xC
 ?shader_setup_evaluate_overlays@@YAKPBUtag_block@@J_NPATreal_vector4d@@@Z = 0x00271BF0 shader_setup.obj
-?shader_setup_evaluate_parameter@@YAKJJJJ_NPATreal_vector4d@@@Z = 0x00271EE0 shader_setup.obj
-?shader_setup_evaluate_parameter_animation@@YAKJJJJ_NPATreal_vector4d@@@Z = 0x00271FA0 shader_setup.obj
-?shader_setup_evaluate_parameter_bitmap_transform@@YAKJJJPATreal_vector4d@@@Z = 0x00272410 shader_setup.obj
-?shader_setup_evaluate_extern@@YAKJW4string_id@@JJ_NPATreal_vector4d@@@Z = 0x00272C40 shader_setup.obj
-?get_named_object_function@@YAMW4string_id@@@Z = 0x00272F00 shader_setup.obj
-?shader_setup_get_postprocess_layers@@YAPBUtag_block@@JJ@Z = 0x00272F40 shader_setup.obj
-?shader_setup_get_parameters@@YAPBUtag_block@@J@Z = 0x00273030 shader_setup.obj
+?shader_setup_evaluate_overlay_animation@@YAKJJJJ_NPATreal_vector4d@@@Z = 0x00271EE0 shader_setup.obj
+?shader_setup_evaluate_overlay_simple_animation@@YAKJJJJ_NPATreal_vector4d@@@Z = 0x00271FA0 shader_setup.obj
+?shader_setup_evaluate_overlay_bitmap_xform_animation@@YAKJJJPATreal_vector4d@@@Z = 0x00272410 shader_setup.obj
+?shader_setup_evaluate_overlay_override@@YAKJW4string_id@@JJ_NPATreal_vector4d@@@Z = 0x00272C40 shader_setup.obj
+?shader_setup_get_object_function@@YAMW4string_id@@@Z = 0x00272F00 shader_setup.obj
+?shader_setup_get_runtime_postprocess_layers@@YAPBUtag_block@@JJ@Z = 0x00272F40 shader_setup.obj
+?shader_setup_get_shader_parameters@@YAPBUtag_block@@J@Z = 0x00273030 shader_setup.obj
 
 # shader_setup.obj
 ?profile_section_shader_setup@?1??shader_setup@@YAXJJJJJMPAUs_shader_setup_data@@@Z@4Uprofile_section@@A = 0x0080B2C8 shader_setup.obj size:0x5F8

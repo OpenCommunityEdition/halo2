@@ -1010,7 +1010,7 @@ static bool require_light_transmission(s_scenario_light_datum const *new_light, 
 		REMOTE_COMMAND_REALS_EQUAL(new_light->width, old_light->width, REMOTE_COMMAND_REAL_EPSILON) &&
 		REMOTE_COMMAND_REALS_EQUAL(new_light->height_scale, old_light->height_scale, REMOTE_COMMAND_REAL_EPSILON) &&
 		REMOTE_COMMAND_REALS_EQUAL(new_light->field_of_view, old_light->field_of_view, REMOTE_COMMAND_REAL_EPSILON) &&
-		REMOTE_COMMAND_REALS_EQUAL(*(real const *)&new_light->unused1, *(real const *)&old_light->unused1, REMOTE_COMMAND_REAL_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(*(real const *)&new_light->near_distance, *(real const *)&old_light->near_distance, REMOTE_COMMAND_REAL_EPSILON) &&
 		REMOTE_COMMAND_REALS_EQUAL(new_light->falloff_distance, old_light->falloff_distance, REMOTE_COMMAND_REAL_EPSILON) &&
 		REMOTE_COMMAND_REALS_EQUAL(new_light->cutoff_distance, old_light->cutoff_distance, REMOTE_COMMAND_REAL_EPSILON) &&
 		distance_squared3d(&new_light->target_point, &old_light->target_point) < REMOTE_COMMAND_REAL_EPSILON * REMOTE_COMMAND_REAL_EPSILON;

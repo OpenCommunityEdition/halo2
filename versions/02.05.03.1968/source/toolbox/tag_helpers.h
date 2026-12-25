@@ -23,6 +23,9 @@ template<typename t_type>
 class tag_block_wrapper
 {
 public:
+	typedef t_type *iterator;
+	typedef t_type &reference;
+
 	tag_block_wrapper(tag_block *block) :
 		block(block)
 	{
@@ -46,12 +49,23 @@ public:
 		return *item;
 	}
 
-	t_type *begin()
+	t_type const &operator[](int index) const
 	{
-		return (t_type *)block->address;
+		match_assert(TAG_HELPERS_H, 112, block);
+
+		t_type const *item = (t_type const *)tag_block_get_element(block, index);
+
+		match_assert(TAG_HELPERS_H, 114, item);
+
+		return *item;
 	}
 
-	t_type *end()
+	iterator begin() const
+	{
+		return (iterator)block->address;
+	}
+
+	iterator end() const
 	{
 		return begin() + block->count;
 	}
@@ -75,6 +89,14 @@ private:
 };
 
 /* ---------- classes */
+
+/* A tag_reference with a name of its own. */
+class c_auto_tag_reference : public tag_reference
+{
+public:
+	c_auto_tag_reference(void);
+	~c_auto_tag_reference(void);
+};
 
 /* Goes over the fields of one element of a block, without the blocks below it. */
 class c_tag_field_scanner
@@ -103,11 +125,7 @@ private:
 class recursive_field_finder
 {
 public:
-	recursive_field_finder(array_template<tag_block_definition const *> *blocks, unsigned long const *field_types) :
-		blocks(blocks),
-		field_types(field_types)
-	{
-	}
+	recursive_field_finder(unsigned long const *field_types, array_template<tag_block_definition const *> *blocks);
 
 	void find(tag_field const *fields);
 
@@ -123,10 +141,14 @@ class recursive_field_iterator
 {
 public:
 	recursive_field_iterator(long tag_index);
+	recursive_field_iterator(tag_field *fields, void *address);
 
 	void add_scan_type(short type);
+	void add_all_scan_types(void);
 	bool next(void);
 	tag_field_scan_state &get(void);
+	tag_field_scan_state *get_parent(void);
+	tag_field_scan_state *get_parent(tag_field_scan_state *state);
 
 private:
 	void initialize(tag_field *fields, void *address);

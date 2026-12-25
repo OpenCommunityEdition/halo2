@@ -47,6 +47,7 @@ static bool shader_postprocess_build_constant(tag_block const *shader_parameters
 static bool shader_postprocess_build_vs_constants(tag_block const *shader_parameters, s_shader_template_definition const *shader_template, long shader_pass_index, long implementation_index, s_shader_postprocess_implementation *result);
 static bool shader_postprocess_build_ps_constants(tag_block const *shader_parameters, s_shader_template_definition const *shader_template, long shader_pass_index, long implementation_index, s_shader_postprocess_implementation *result);
 static bool shader_postprocess_build_textures(tag_block const *shader_parameters, s_shader_template_definition const *shader_template, long shader_pass_index, long implementation_index, s_shader_postprocess_implementation *result);
+static bool shader_postprocess_build_states(tag_block const *shader_parameters, s_shader_template_definition const *shader_template, long shader_pass_index, long implementation_index, s_shader_postprocess_implementation *result);
 static unsigned long shader_postprocess_build_valid_parameter_type_flags_from_component_mask(long component_mask);
 static long shader_postprocess_layer_to_render_layer(long layer, bool utility, bool light_response);
 static s_shader_postprocess_vs_constant *shader_postprocess_get_or_add_vs_constant(s_shader_postprocess_implementation *postprocess_implementation, long shader_pass_index, long implementation_index, long register_bank, long register_index);
@@ -351,7 +352,8 @@ static bool shader_postprocess_build_implementation(tag_block const *shader_para
 {
 	if (shader_postprocess_build_vs_constants(shader_parameters, shader_template, shader_pass_index, implementation_index, result) &&
 		shader_postprocess_build_ps_constants(shader_parameters, shader_template, shader_pass_index, implementation_index, result) &&
-		shader_postprocess_build_textures(shader_parameters, shader_template, shader_pass_index, implementation_index, result))
+		shader_postprocess_build_textures(shader_parameters, shader_template, shader_pass_index, implementation_index, result) &&
+		shader_postprocess_build_states(shader_parameters, shader_template, shader_pass_index, implementation_index, result))
 	{
 		return true;
 	}
@@ -666,6 +668,11 @@ static bool shader_postprocess_build_textures(tag_block const *shader_parameters
 	}
 
 	return success;
+}
+
+static bool shader_postprocess_build_states(tag_block const *shader_parameters, s_shader_template_definition const *shader_template, long shader_pass_index, long implementation_index, s_shader_postprocess_implementation *result)
+{
+	return true;
 }
 
 static unsigned long shader_postprocess_build_valid_parameter_type_flags_from_component_mask(long component_mask)

@@ -12,6 +12,7 @@
 #include "ai/behavior.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/debug_memory.h"
 #include "cseries/profile.h"
 #include "cseries/sort.h"
 #include "cutscene/recorded_animation_definitions.h"
@@ -35,6 +36,7 @@
 #include "models/model_definitions.h"
 #include "objects/object_types.h"
 #include "scenario/scenario.h"
+#include "tag_files/files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
@@ -890,6 +892,90 @@ static bool alphabetize(long string1_address, long string2_address, void const *
 
 	return result;
 }
+
+#ifdef TAG_BUILD
+
+bool hs_initialize_source_file(hs_source_file *source_file, file_reference *file)
+{
+	bool success = false;
+
+	if (file_exists(file))
+	{
+		unsigned long source_bytes;
+		void *source = file_read_into_memory(file, &source_bytes);
+
+		if (source)
+		{
+			if (tag_data_resize(&source_file->source, source_bytes + 1))
+			{
+				char name[256];
+				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
+
+				file_reference_get_name(file, FLAG(_name_filename_bit), name);
+				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
+				csmemcpy(destination, source, source_bytes);
+				destination[source_bytes] = '\0';
+				success = true;
+			}
+			else
+			{
+				error(_error_silent, "maximum source file size exceeded.");
+			}
+
+			match_free(THIS_FILE, 1078, source);
+		}
+		else
+		{
+			error(_error_silent, "couldn't read source file into memory.");
+		}
+	}
+
+	return success;
+}
+
+bool hs_rebuild_source_file(hs_source_file *source_file, file_reference const *directory)
+{
+	bool success = false;
+	file_reference file;
+	char name[256];
+
+	file_reference_copy(&file, directory);
+	strcpy(name, source_file->name);
+	strcat(name, ".hsc");
+	file_reference_set_name(&file, name);
+
+	if (file_exists(&file))
+	{
+		unsigned long source_bytes;
+		void *source = file_read_into_memory(&file, &source_bytes);
+
+		if (source)
+		{
+			if (tag_data_resize(&source_file->source, source_bytes + 1))
+			{
+				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
+
+				csmemcpy(destination, source, source_bytes);
+				destination[source_bytes] = '\0';
+				success = true;
+			}
+			else
+			{
+				error(_error_silent, "maximum source file size exceeded.");
+			}
+
+			match_free(THIS_FILE, 1124, source);
+		}
+		else
+		{
+			error(_error_silent, "couldn't read source file into memory.");
+		}
+	}
+
+	return success;
+}
+
+#endif
 
 void hs_help(char const *function_name)
 {

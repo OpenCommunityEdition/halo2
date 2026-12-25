@@ -13,6 +13,7 @@
 #include "game/player_control.h"
 #include "game/player_queues_new.h"
 #include "game/players.h"
+#include "input/input.h"
 #include "input/input_abstraction.h"
 #include "input/input_xbox.h"
 #include "interface/user_interface_controller.h"
@@ -121,6 +122,11 @@ bool player_autoaim_flag = true;
 bool player_magnetism_flag = true;
 real player_look_zoomed_scale = 0.5f;
 
+#ifndef _XBOX
+static real const k_mouse_yaw_scale = _pi / 1000.0f;
+static real const k_mouse_pitch_scale = _pi / 1000.0f;
+#endif
+
 static s_player_control_globals *player_control_globals;
 
 /* ---------- code */
@@ -198,6 +204,25 @@ bool player_control_update(real seconds_elapsed)
 	profile_enter(profile_section_player_control_update);
 	collision_log_begin_period(_collision_period_player_input);
 	update_client_queue_push();
+
+#ifndef _XBOX
+	if (input_key_ticks_down(_key_f1) == 1)
+	{
+		g_simulated_controller_index = 0;
+	}
+	else if (input_key_ticks_down(_key_f2) == 1)
+	{
+		g_simulated_controller_index = 1;
+	}
+	else if (input_key_ticks_down(_key_f3) == 1)
+	{
+		g_simulated_controller_index = 2;
+	}
+	else if (input_key_ticks_down(_key_f4) == 1)
+	{
+		g_simulated_controller_index = 3;
+	}
+#endif
 
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
@@ -364,6 +389,42 @@ static void player_control_get_controller_input(long user_index, char controller
 		aim_is_instantaneous = false;
 		found_control_input = true;
 	}
+#ifndef _XBOX
+	else if (controller_index == (char)g_simulated_controller_index)
+	{
+		mouse_state const *mouse = input_get_mouse_state();
+
+		*gamepad = NULL;
+		csmemset(&input_state, 0, sizeof(input_state));
+		aim_is_instantaneous = true;
+
+		if (mouse)
+		{
+			input_state.yaw = -(mouse->dx * k_mouse_yaw_scale);
+			input_state.pitch = -(mouse->dy * k_mouse_pitch_scale);
+		}
+
+		input_state.forward_movement = (real)(input_key_is_down(_key_w) - input_key_is_down(_key_s));
+		input_state.strafe = (real)(input_key_is_down(_key_a) - input_key_is_down(_key_d));
+		input_state.button_frames[_button_jump] = input_key_ticks_down(_key_space);
+		input_state.button_frames[_button_switch_grenade] = input_key_ticks_down(_key_c);
+		input_state.button_frames[_button_action_reload] = input_key_ticks_down(_key_f);
+		input_state.button_frames[_button_switch_weapon] = input_key_ticks_down(_key_r);
+		input_state.button_frames[_button_melee_attack] = input_key_ticks_down(_key_v);
+		input_state.button_frames[_button_flashlight] = input_key_ticks_down(_key_x);
+		input_state.button_frames[_button_throw_grenade] = input_mouse_button_ticks_down(_mouse_button_right);
+		input_state.button_frames[_button_fire] = input_mouse_button_ticks_down(_mouse_button_left);
+		input_state.button_frames[_button_start] = input_key_ticks_down(_key_return);
+		input_state.button_frames[_button_back] = input_key_ticks_down(_key_f6);
+		input_state.button_frames[_button_crouch] = input_key_ticks_down(_key_control);
+		input_state.button_frames[_button_scope_zoom] = MAX(input_key_ticks_down(_key_z), input_mouse_button_ticks_down(_mouse_button_middle));
+		input_state.button_frames[_button_lean_left] = input_key_ticks_down(_key_q);
+		input_state.button_frames[_button_lean_right] = input_key_ticks_down(_key_e);
+		input_state.button_frames[_button_accept] = input_key_ticks_down(_key_a);
+		input_state.button_frames[_button_cancel] = input_key_ticks_down(_key_b);
+		found_control_input = true;
+	}
+#endif
 
 	if (found_control_input)
 	{
@@ -406,8 +467,8 @@ static void player_control_get_controller_input(long user_index, char controller
 
 			if (aim_is_instantaneous)
 			{
-				angular_velocity.yaw = yaw_rate / (DEGREES_TO_RADIANS(120.0f) * SECONDS_PER_TICK) * input_state.yaw;
-				angular_velocity.pitch = pitch_rate / (DEGREES_TO_RADIANS(60.0f) * SECONDS_PER_TICK) * input_state.pitch;
+				angular_velocity.yaw = (yaw_rate / (DEGREES_TO_RADIANS(120.0f) * SECONDS_PER_TICK)) * input_state.yaw;
+				angular_velocity.pitch = (pitch_rate / (DEGREES_TO_RADIANS(60.0f) * SECONDS_PER_TICK)) * input_state.pitch;
 			}
 			else
 			{

@@ -348,6 +348,7 @@ bool geometry_postprocess_check_material_transparency(long tag_index, geometry_s
 void geometry_postprocess_materials(long tag_index, tag_block *materials);
 bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_point_data *point_data, geometry_isq_info *isq_info, geometry_section_info const *section_info, structure_lightmap_section const *lightmap_section);
 bool lightmap_section_postprocess(long tag_index, structure_lightmap_section *section, structure_lightmap_section_data *section_data);
+void geometry_section_initialize(geometry_section *geometry);
 void geometry_delete(geometry_section *geometry);
 #endif
 

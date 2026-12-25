@@ -15197,3 +15197,15 @@ _before_load_procs = 0x0082C528 game_state_procs.obj size:0xC
 _after_load_procs = 0x0082C534 game_state_procs.obj size:0x38
 ?g_sector_array@@3Udynamic_array@@A = 0x00AFED4C sector.obj size:0xc
 _tiffFieldInfo = 0x0083F510 tif_dirinfo.obj size:0x58C
+
+# sound_remote.obj
+_start_sound_command_packet_definition_fields = 0x008345BC sound_remote.obj size:0x28
+_start_sound_command_packet_definition = 0x008345E4 sound_remote.obj size:0x14
+_stop_sound_command_packet_definition_fields = 0x008345F8 sound_remote.obj size:0x20
+_stop_sound_command_packet_definition = 0x00834618 sound_remote.obj size:0x14
+_set_scale_sound_command_packet_definition_fields = 0x0083462C sound_remote.obj size:0x28
+_set_scale_sound_command_packet_definition = 0x00834654 sound_remote.obj size:0x14
+_set_alternate_sound_command_packet_definition_fields = 0x00834668 sound_remote.obj size:0x34
+_set_alternate_sound_command_packet_definition = 0x0083469C sound_remote.obj size:0x14
+_remote_sound_command_packets_group_packets = 0x008346B0 sound_remote.obj size:0x20
+_remote_sound_command_packets_group = 0x008346D0 sound_remote.obj size:0x14

@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "cseries/cseries.h"
 #include "guerilla/function_editor_tasks.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 

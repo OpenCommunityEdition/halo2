@@ -430,12 +430,8 @@ bool shader_get_bitmap_animation_xform_by_name(tag_block const *shader_parameter
 	if (parameter_index != NONE)
 	{
 		s_shader_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(shader_parameter_block, parameter_index, s_shader_parameter);
-		real output_u_scale = 1.0f;
-		real output_v_scale = 1.0f;
-		real output_w_scale = 1.0f;
-		real u_translation = 0.0f;
-		real v_translation = 0.0f;
-		real w_translation = 0.0f;
+		real_vector3d output_scale = { 1.0f, 1.0f, 1.0f };
+		real_vector3d output_translation = { 0.0f, 0.0f, 0.0f };
 		real rotation_angle = 0.0f;
 		real cosine_amount = 1.0f;
 		real sine_amount = 0.0f;
@@ -465,25 +461,25 @@ bool shader_get_bitmap_animation_xform_by_name(tag_block const *shader_parameter
 			switch (animation_property->type)
 			{
 			case _shader_animation_type_bitmap_scale_uniform:
-				output_u_scale = output_v_scale = output_w_scale = value;
+				output_scale.i = output_scale.j = output_scale.k = value;
 				break;
 			case _shader_animation_type_bitmap_scale_x:
-				output_u_scale = value;
+				output_scale.i = value;
 				break;
 			case _shader_animation_type_bitmap_scale_y:
-				output_v_scale = value;
+				output_scale.j = value;
 				break;
 			case _shader_animation_type_bitmap_scale_z:
-				output_w_scale = value;
+				output_scale.k = value;
 				break;
 			case _shader_animation_type_bitmap_translation_x:
-				u_translation = value;
+				output_translation.i = value;
 				break;
 			case _shader_animation_type_bitmap_translation_y:
-				v_translation = value;
+				output_translation.j = value;
 				break;
 			case _shader_animation_type_bitmap_translation_z:
-				w_translation = value;
+				output_translation.k = value;
 				break;
 			case _shader_animation_type_bitmap_rotation_angle:
 				rotation_angle = value;
@@ -507,12 +503,12 @@ bool shader_get_bitmap_animation_xform_by_name(tag_block const *shader_parameter
 		}
 
 		*bitmap_xform = *global_identity4x3;
-		bitmap_xform->forward.i = output_u_scale * cosine_amount;
-		bitmap_xform->left.i = -output_u_scale * sine_amount;
-		bitmap_xform->position.x = ((1.0f - cosine_amount + sine_amount) * 0.5f + u_translation) * output_u_scale;
-		bitmap_xform->forward.j = output_v_scale * sine_amount;
-		bitmap_xform->left.j = output_v_scale * cosine_amount;
-		bitmap_xform->position.y = ((1.0f - cosine_amount - sine_amount) * 0.5f + v_translation) * output_v_scale;
+		bitmap_xform->forward.i = output_scale.i * cosine_amount;
+		bitmap_xform->left.i = -output_scale.i * sine_amount;
+		bitmap_xform->position.x = ((1.0f - cosine_amount + sine_amount) * 0.5f + output_translation.i) * output_scale.i;
+		bitmap_xform->forward.j = output_scale.j * sine_amount;
+		bitmap_xform->left.j = output_scale.j * cosine_amount;
+		bitmap_xform->position.y = ((1.0f - cosine_amount - sine_amount) * 0.5f + output_translation.j) * output_scale.j;
 		found = true;
 	}
 

@@ -51,7 +51,7 @@ struct s_scenario_light_datum
 	real width;
 	real height_scale;
 	real field_of_view;
-	long unused1;
+	real near_distance;
 	real falloff_distance;
 	real cutoff_distance;
 	long unused2[32];

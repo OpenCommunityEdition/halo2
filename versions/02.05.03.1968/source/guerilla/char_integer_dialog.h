@@ -6,6 +6,7 @@
 
 #include "guerilla/FieldCEdit.h"
 #include "guerilla/field_dialog_named_with_units.h"
+#include "guerilla/resource.h"
 
 /* ---------- types */
 
@@ -15,16 +16,20 @@ class char_integer_dialog : public field_dialog_named_with_units
 
 public:
 	char_integer_dialog();
-	virtual ~char_integer_dialog();
 
-	virtual BOOL create(CWnd* parent, field_information* field);
+	enum
+	{
+		IDD = IDD_CHAR_INTEGER
+	};
+
+	virtual BOOL create(CWnd* parent, field_information* field_info);
 
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 
 	DECLARE_MESSAGE_MAP()
 
-	FieldCEdit value_control;
+	FieldCEdit m_value;
 };
 
 #endif // __CHAR_INTEGER_DIALOG_H__

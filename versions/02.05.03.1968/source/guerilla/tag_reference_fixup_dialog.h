@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "guerilla/property_tree_dialog_base.h"
+#include "guerilla/resource.h"
 #include "guerilla/tag_dependencies.h"
 
 #include <deque>
@@ -20,6 +21,11 @@ class tag_reference_fixup_dialog : public property_tree_dialog_base
 public:
 	tag_reference_fixup_dialog(tag_database* database, CWnd* parent = NULL);
 	virtual ~tag_reference_fixup_dialog();
+
+	enum
+	{
+		IDD = IDD_TAG_REFERENCE_FIXUP
+	};
 
 protected:
 	virtual void initialize_property_tree(CPropTree* property_tree);

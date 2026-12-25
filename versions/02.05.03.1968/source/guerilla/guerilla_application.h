@@ -23,7 +23,7 @@ public:
 
 	static void display_error(char* error_message);
 
-	CDocTemplate* FindDocTemplate(CString const& extension);
+	CDocTemplate* FindDocTemplate(CString const& file_type_id);
 	bool LoggedOnToSourceControl();
 	void save_current_workspace();
 	void add_idle_handler(idle_handler* handler);

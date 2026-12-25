@@ -28,6 +28,13 @@ enum
 	NUMBER_OF_IMPULSE_FLAGS
 };
 
+/* flags of the tag definition animation2_blend_flags, which no field uses */
+enum
+{
+	_impulse_blend_referenced_once_bit = 0,
+	NUMBER_OF_IMPULSE_BLEND_FLAGS
+};
+
 /* c_animation2_transition_definition.m_flags */
 enum
 {
@@ -143,13 +150,7 @@ public:
 	long animation_choose_random_permutation(long animation_index, bool affects_game_state);
 #ifdef TAG_BUILD
 	void copy_legacy_animation_graph(animation_graph const *old_graph);
-
-	void clear()
-	{
-		m_flags = 0;
-		m_rig_parent_index = NONE;
-		m_default_mode_name = _string_id_invalid;
-	}
+	void clear();
 #endif
 
 	animation_graph_node const *get_node(long node_index) const
@@ -213,15 +214,7 @@ public:
 	}
 
 #ifdef TAG_BUILD
-	void clear()
-	{
-		m_parent_name = _string_id_invalid;
-		m_name = _string_id_invalid;
-		m_default_weapon_type_name = _string_id_invalid;
-		match_assert("..\\..\\source\\animations\\animation_graph_definitions.h", 221, NUMBEROF(m_acceleration_impulse_indices) == k_total_acceleration_impulses);
-		csmemset(m_acceleration_impulse_indices, NONE, sizeof(m_acceleration_impulse_indices));
-		m_mouth_aperature_impulse_index = NONE;
-	}
+	void clear();
 #endif
 
 	string_id m_name;
@@ -243,15 +236,7 @@ class c_animation2_state_definition
 {
 public:
 #ifdef TAG_BUILD
-	void clear()
-	{
-		m_name = _string_id_invalid;
-		m_flags = 0;
-		m_transition_hub_index = NONE;
-		m_transition_list_index = NONE;
-		m_default_impulse_index = NONE;
-		m_impulse_list_index = NONE;
-	}
+	void clear();
 #endif
 
 	string_id m_name;
@@ -266,6 +251,10 @@ public:
 class c_animation2_transition_definition
 {
 public:
+#ifdef TAG_BUILD
+	void clear();
+#endif
+
 	string_id m_state_name;
 	string_id m_mode_name;
 	real m_interpolation_duration;
@@ -281,13 +270,7 @@ public:
 	long get_animation_index_by_offsets(long weapon_class_offset, long weapon_type_offset) const;
 #ifdef TAG_BUILD
 	void set_animation_index(long animation_index, long offset);
-
-	void clear()
-	{
-		m_flags = 0;
-		m_interpolation_duration = 0.0f;
-		m_extension_index = NONE;
-	}
+	void clear();
 #endif
 
 	string_id m_name;
@@ -310,6 +293,10 @@ private:
 class c_animation2_weapon_type_definition
 {
 public:
+#ifdef TAG_BUILD
+	void clear();
+#endif
+
 	string_id m_name;
 	string_id m_weapon_class_name;
 	string_id m_default_mode_name;
@@ -323,23 +310,36 @@ public:
 		return TAG_BLOCK_GET_ELEMENT(&m_ik_points, index, s_animation2_ik_point_definition);
 	}
 
+#ifdef TAG_BUILD
+	void clear();
+#endif
+
 	string_id m_name;
 	string_id m_grip_marker_name;
 	string_id m_hand_marker_name;
 	tag_block m_ik_points;                        /* s_animation2_ik_point_definition */
 };
 
-struct s_animation2_blend_weight_definition
+class c_animation2_blend_weight_definition
 {
-	long blend_value;
-	real blend_weight0;
-	real blend_weight1;
+public:
+#ifdef TAG_BUILD
+	void clear();
+#endif
+
+	long m_blend_value;
+	real m_blend_weight0;
+	real m_blend_weight1;
 };
 
 /* How far a mass point of a vehicle goes in and out. */
 class c_animation2_suspension_definition
 {
 public:
+#ifdef TAG_BUILD
+	void clear();
+#endif
+
 	short m_mass_point_index;
 	short m_animation_index;
 	real m_full_extension_ground_depth;
@@ -380,8 +380,12 @@ public:
 	void copy_legacy_weaponclass_ik(c_indexing_reference weapon_class_reference, animation_graph_weapon_class *old_weapon_class);
 	void copy_legacy_seat_ik(long mode_index, animation_graph_unit_seat *old_mode);
 	void copy_legacy_animation_graph(animation_graph *animation_graph);
+	long add_indexing_list();
+	bool state_add_transition(long mode_index, long state_index, string_id mode_name, string_id state_name);
 	bool mode_add_state(long mode_index, string_id name);
 	bool rig_add_parallel_impulse(long rig_index, string_id name, char animation_type_child, char animation_type_enum, bool fulltime);
+	bool mode_add_parallel_impulse(long mode_index, string_id name, char animation_type_child, char animation_type_enum);
+	bool transition_add_impulse(long transition_index, string_id name, char type_child, char type_animation);
 #endif
 
 	c_animation2_suspension_definition *get_suspension_data(long suspension_index) const
@@ -446,7 +450,7 @@ public:
 	tag_block m_transitions;                         /* c_animation2_transition_definition */
 	tag_block m_impulses;                            /* c_animation2_impulse_definition */
 	tag_block m_blend_screens;                       /* animation_aiming_screen_bounds */
-	tag_block m_blend_weights;                       /* s_animation2_blend_weight_definition */
+	tag_block m_blend_weights;                       /* c_animation2_blend_weight_definition */
 	tag_block m_weapon_types;                        /* c_animation2_weapon_type_definition */
 	tag_block m_weapon_classes;                      /* c_animation2_weapon_class_definition */
 	tag_block m_import_info;                         /* tag_import_info */

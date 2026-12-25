@@ -1122,6 +1122,7 @@ bool linear_equation_solve_4x4(real const a[4][4], real_vector4d const *b, real_
 	x->n[2] = z_pivot_row[2] - z_pivot_row[1] * x->n[3];
 	x->n[1] = y_pivot_row[3] - y_pivot_row[2] * x->n[3] - y_pivot_row[1] * x->n[2];
 	x->n[0] = x_pivot_row[4] - x_pivot_row[3] * x->n[3] - x_pivot_row[2] * x->n[2] - x_pivot_row[1] * x->n[1];
+#ifdef _XBOX
 	{
 		real_vector4d x_prime;
 		real_vector4d error;
@@ -1133,6 +1134,7 @@ bool linear_equation_solve_4x4(real const a[4][4], real_vector4d const *b, real_
 		subtract_vectors4d(&x_prime, b, &error);
 		match_assert(THIS_FILE, 1390, magnitude4d(&error) < _real_epsilon);
 	}
+#endif
 
 	return true;
 }

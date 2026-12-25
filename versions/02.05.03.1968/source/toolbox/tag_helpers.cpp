@@ -12,6 +12,12 @@
 
 /* ---------- code */
 
+recursive_field_finder::recursive_field_finder(unsigned long const *field_types, array_template<tag_block_definition const *> *blocks) :
+	blocks(blocks),
+	field_types(field_types)
+{
+}
+
 void recursive_field_finder::find(tag_field const *fields)
 {
 	find_recursive(fields, NULL);
@@ -52,6 +58,11 @@ recursive_field_iterator::recursive_field_iterator(long tag_index)
 	initialize(root_block->definition->current_field_set->field_ptr, tag_block_get_element(root_block, 0));
 }
 
+recursive_field_iterator::recursive_field_iterator(tag_field *fields, void *address)
+{
+	initialize(fields, address);
+}
+
 void recursive_field_iterator::initialize(tag_field *fields, void *address)
 {
 	scan_state_stack.new_element() = tag_field_scan_state();
@@ -68,7 +79,7 @@ bool recursive_field_iterator::next(void)
 
 	if (!blocks_found)
 	{
-		recursive_field_finder(&blocks, scan_state_stack.element(top).field_types).find(scan_state_stack.element(top).fields);
+		recursive_field_finder(scan_state_stack.element(top).field_types, &blocks).find(scan_state_stack.element(top).fields);
 		blocks_found = true;
 	}
 
@@ -168,9 +179,29 @@ void recursive_field_iterator::add_scan_type(short type)
 	scan_types.new_element() = type;
 }
 
+void recursive_field_iterator::add_all_scan_types(void)
+{
+	match_assert(THIS_FILE, 210, top==0);
+
+	tag_field_scan_state_add_all_field_types(&scan_state_stack.element(0));
+	scan_types.new_element() = NONE;
+}
+
 tag_field_scan_state &recursive_field_iterator::get(void)
 {
 	return scan_state_stack.element(top);
+}
+
+tag_field_scan_state *recursive_field_iterator::get_parent(void)
+{
+	return top > 0 ? scan_state_stack.get_element(top - 1) : NULL;
+}
+
+tag_field_scan_state *recursive_field_iterator::get_parent(tag_field_scan_state *state)
+{
+	long index = state - scan_state_stack.begin();
+
+	return state && index <= top && index > 0 ? scan_state_stack.get_element(index - 1) : NULL;
 }
 
 c_tag_field_scanner::c_tag_field_scanner(tag_field const *fields, void const *address)
@@ -226,4 +257,34 @@ short c_tag_field_scanner::type(void) const
 unsigned long c_tag_field_scanner::id(void) const
 {
 	return m_state.field->id;
+}
+
+/* with the largest elements of all blocks below; nothing calls it */
+long tag_block_get_max_element_size(tag_block_definition const *definition)
+{
+	long size = definition->current_field_set->element_size;
+	tag_field_scan_state state;
+
+	tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, NULL);
+	tag_field_scan_state_add_field_type(&state, _field_block);
+
+	while (tag_field_scan(&state))
+	{
+		tag_block_definition const *block_definition = (tag_block_definition const *)state.field->definition;
+
+		size += tag_block_get_max_element_size(block_definition) * block_definition->maximum_element_count;
+	}
+
+	return size;
+}
+
+c_auto_tag_reference::c_auto_tag_reference(void)
+{
+	name = (char *)match_malloc(THIS_FILE, 329, 1);
+	name_length = 0;
+}
+
+c_auto_tag_reference::~c_auto_tag_reference(void)
+{
+	match_free(THIS_FILE, 335, name);
 }

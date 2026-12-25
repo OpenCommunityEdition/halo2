@@ -5,6 +5,9 @@
 #include "ai/ai_script.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
+#ifndef _XBOX
+#include "editor/editor_stubs.h"
+#endif
 #include "game/game.h"
 #include "game/game_time.h"
 #include "hs/hs.h"
@@ -1023,6 +1026,12 @@ void hs_runtime_update(void)
 			{
 				internal_threads = true;
 			}
+#ifndef _XBOX
+			else if (!i_am_special && game_in_editor())
+			{
+				continue;
+			}
+#endif
 
 			if (thread->sleep_until >= 0 && thread->sleep_until <= time)
 			{

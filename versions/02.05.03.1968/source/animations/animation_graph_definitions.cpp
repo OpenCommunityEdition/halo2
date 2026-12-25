@@ -42,7 +42,7 @@
 
 #ifdef TAG_BUILD
 
-TAG_FLAGS(animation2_blend_flags, 1)
+TAG_FLAGS(animation2_blend_flags, NUMBER_OF_IMPULSE_BLEND_FLAGS)
 {
 	"_impulse_blend_referenced_once_flag"
 };
@@ -155,7 +155,7 @@ TAG_BLOCK(animation2_blend_screen_block, LONG_MAX, sizeof(animation_aiming_scree
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(animation2_blend_weight_block, LONG_MAX, sizeof(s_animation2_blend_weight_definition), NULL, NULL, NULL)
+TAG_BLOCK(animation2_blend_weight_block, LONG_MAX, sizeof(c_animation2_blend_weight_definition), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "blend value" },
 	{ _field_real, "blend weight0" },
@@ -445,6 +445,8 @@ bool c_animation2_graph_definition::rig_add_mode(long rig_index, string_id name)
 		long mode_index = tag_block_add_element(&m_modes);
 		c_animation2_mode_definition *mode = get_mode(mode_index);
 
+		/* the original has an assertion here that is always true, so its text is not in the executable: this one is a guess */
+		match_assert(THIS_FILE, 310, NUMBEROF(mode->m_acceleration_impulse_indices) == k_total_acceleration_impulses);
 		mode->clear();
 		mode->m_name = name;
 		*rig->m_mode_list.add_element() = mode_index;
@@ -1145,9 +1147,29 @@ void c_indexing_list_definition::resize(long element_count)
 	}
 }
 
+void c_animation2_rig_definition::clear()
+{
+	m_flags = 0;
+	m_rig_parent_index = NONE;
+	m_default_mode_name = _string_id_invalid;
+}
+
 void c_animation2_graph_definition::clear()
 {
 	m_default_state_name = _string_id_invalid;
+}
+
+void c_animation2_weapon_type_definition::clear()
+{
+	m_name = _string_id_invalid;
+	m_weapon_class_name = _string_id_invalid;
+}
+
+void c_animation2_weapon_class_definition::clear()
+{
+	m_name = _string_id_invalid;
+	m_grip_marker_name = _string_id_invalid;
+	m_hand_marker_name = _string_id_invalid;
 }
 
 #endif
@@ -1196,6 +1218,56 @@ long c_animation2_graph_definition::state_find_transition(long state_index, stri
 
 	return result;
 }
+
+#ifdef TAG_BUILD
+
+bool c_animation2_graph_definition::state_add_transition(long mode_index, long state_index, string_id mode_name, string_id state_name)
+{
+	bool result = false;
+
+	if (state_find_transition(state_index, mode_name, state_name) == NONE)
+	{
+		c_animation2_mode_definition *mode = get_mode(mode_index);
+		c_animation2_state_definition *state = get_state(state_index);
+		long transition_index = tag_block_add_element(&m_transitions);
+		c_animation2_transition_definition *transition = get_transition(transition_index);
+
+		transition->clear();
+		transition->m_mode_name = mode_name;
+		transition->m_state_name = state_name;
+
+		if (mode_name == mode->m_name)
+		{
+			match_assert(THIS_FILE, 1243, state_name != state->m_name);
+
+			if (state_name == m_default_state_name)
+			{
+				state->m_transition_hub_index = transition_index;
+				result = true;
+			}
+		}
+
+		if (!result)
+		{
+			*get_indexing_list(state->m_transition_list_index)->add_element() = transition_index;
+			result = true;
+		}
+	}
+
+	return result;
+}
+
+void c_animation2_state_definition::clear()
+{
+	m_flags = 0;
+	m_name = _string_id_invalid;
+	m_transition_hub_index = NONE;
+	m_transition_list_index = NONE;
+	m_default_impulse_index = NONE;
+	m_impulse_list_index = NONE;
+}
+
+#endif
 
 long c_animation2_graph_definition::mode_find_state(long mode_index, string_id name) const
 {
@@ -1270,6 +1342,15 @@ bool c_animation2_graph_definition::mode_add_state(long mode_index, string_id na
 	return result;
 }
 
+void c_animation2_mode_definition::clear()
+{
+	m_parent_name = _string_id_invalid;
+	m_name = _string_id_invalid;
+	m_default_weapon_type_name = _string_id_invalid;
+	csmemset(m_acceleration_impulse_indices, NONE, sizeof(m_acceleration_impulse_indices));
+	m_mouth_aperature_impulse_index = NONE;
+}
+
 #endif
 
 long c_animation2_mode_definition::acceleration_impulse_index(long index) const
@@ -1310,6 +1391,15 @@ long c_animation2_graph_definition::transition_find_impulse(long transition_inde
 
 #ifdef TAG_BUILD
 
+void c_animation2_transition_definition::clear()
+{
+	m_mode_name = _string_id_invalid;
+	m_state_name = _string_id_invalid;
+	m_flags = 0;
+	m_default_impulse_index = NONE;
+	m_impulse_list_index = NONE;
+}
+
 bool c_animation2_graph_definition::rig_add_parallel_impulse(long rig_index, string_id name, char animation_type_child, char animation_type_enum, bool fulltime)
 {
 	match_assert(THIS_FILE, 1472, (animation_type_enum != _impulse_animation_weaponclass_type) && (animation_type_enum != _impulse_animation_weapontype_type));
@@ -1329,6 +1419,57 @@ bool c_animation2_graph_definition::rig_add_parallel_impulse(long rig_index, str
 		}
 
 		result = true;
+	}
+
+	return result;
+}
+
+bool c_animation2_graph_definition::mode_add_parallel_impulse(long mode_index, string_id name, char animation_type_child, char animation_type_enum)
+{
+	bool result = false;
+
+	if (mode_find_parallel_impulse(mode_index, name) == NONE)
+	{
+		c_animation2_mode_definition *mode = get_mode(mode_index);
+		/* the original has an assertion here that is always true, so its text is not in the executable: this one is a guess */
+		match_assert(THIS_FILE, 1493, NUMBEROF(mode->m_acceleration_impulse_indices) == k_total_acceleration_impulses);
+		long *element = mode->m_parallel_impulse_list.add_element();
+
+		*element = add_unlinked_impulse(name, animation_type_child, animation_type_enum);
+	}
+
+	/* the original never reports that it added something */
+	return result;
+}
+
+bool c_animation2_graph_definition::transition_add_impulse(long transition_index, string_id name, char type_child, char type_animation)
+{
+	bool result = false;
+
+	if (transition_find_impulse(transition_index, name) == NONE)
+	{
+		c_animation2_transition_definition *transition = get_transition(transition_index);
+		long impulse_index = add_unlinked_impulse(name, type_child, type_animation);
+
+		match_assert(THIS_FILE, 1512, impulse_index != NONE);
+
+		if (name == _string_id_default)
+		{
+			transition->m_default_impulse_index = impulse_index;
+			result = true;
+		}
+		else
+		{
+			if (transition->m_impulse_list_index == NONE)
+			{
+				transition->m_impulse_list_index = tag_block_add_element(&m_indexing_lists);
+			}
+
+			c_indexing_list_definition *impulse_list = get_indexing_list(transition->m_impulse_list_index);
+
+			*impulse_list->add_element() = impulse_index;
+			result = true;
+		}
 	}
 
 	return result;
@@ -1571,6 +1712,40 @@ long c_animation2_rig_definition::find_animation(string_id name)
 
 	return result;
 }
+
+#ifdef TAG_BUILD
+
+void c_animation2_impulse_definition::clear()
+{
+	m_name = _string_id_invalid;
+	m_flags = 0;
+	m_type_animation = NONE;
+	m_type_child = NONE;
+	m_interpolation_duration = 0.0f;
+	m_extension_index = NONE;
+}
+
+void c_animation2_blend_weight_definition::clear()
+{
+	m_blend_value = NONE;
+	m_blend_weight0 = 0.0f;
+	m_blend_weight1 = 0.0f;
+}
+
+void c_animation2_suspension_definition::clear()
+{
+	m_mass_point_index = 0;
+	m_animation_index = NONE;
+	m_full_extension_ground_depth = 0.0f;
+	m_full_compression_ground_depth = 0.0f;
+}
+
+long c_animation2_graph_definition::add_indexing_list()
+{
+	return tag_block_add_element(&m_indexing_lists);
+}
+
+#endif
 
 void c_animation2_rig_definition::animation_get_blend_screen_node_orientations(long animation_index, real yaw, real pitch, animation_aiming_screen_bounds const *blend_screen, real_orientation *node_orientations) const
 {

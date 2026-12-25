@@ -1,5 +1,9 @@
 /* ---------- headers */
 
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "game/game_time.h"
@@ -465,6 +469,33 @@ short shader_type_from_tag(unsigned long group_tag)
 	}
 
 	return shader_type;
+}
+
+short shader_get_permutation_from_name(char const *name, char *base_name)
+{
+	short length = (short)strlen(name);
+	short base_length = length;
+	short permutation = 0;
+
+	match_assert(THIS_FILE, 502, length<TAG_FILE_NAME_LENGTH);
+
+	while (base_length > 0 && isdigit(name[base_length - 1]) || isspace(name[base_length - 1]))
+	{
+		base_length--;
+	}
+
+	if (length - base_length > 0)
+	{
+		permutation = (short)atoi(&name[base_length]);
+	}
+
+	if (base_name)
+	{
+		strcpy(base_name, name);
+		base_name[base_length] = '\0';
+	}
+
+	return permutation;
 }
 
 char const *shader_name_from_type(short shader_type)

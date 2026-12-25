@@ -37,7 +37,7 @@ public:
 		long index;
 	};
 
-	explicit bit_vector(long count = 0);
+	bit_vector(long count = 0);
 	bit_vector(bit_vector const &source);
 
 	~bit_vector()

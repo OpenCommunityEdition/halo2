@@ -32,8 +32,10 @@
 
 /* ---------- prototypes */
 
+static bool geometry_can_allocate_vertex_buffers(void);
 static bool geometry_postprocess_precompress_raw_vertices(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info, structure_lightmap_section const *lightmap_section);
+static bool geometry_postprocess_write_opaque_auxiliary_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_write_lightmap_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info, structure_lightmap_section const *lightmap_section);
 static bool geometry_postprocess_write_transparent_position_vertex_buffer(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_write_transparent_auxiliary_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
@@ -69,6 +71,11 @@ geometry_vertex_buffer_interface const *geometry_vertex_buffer_interface_set(geo
 geometry_vertex_buffer_interface const *geometry_vertex_buffer_interface_get(void)
 {
 	return global_vertex_buffer_interface;
+}
+
+static bool geometry_can_allocate_vertex_buffers(void)
+{
+	return global_vertex_buffer_interface != &default_vertex_buffer_interface || rasterizer_is_initialized();
 }
 
 /* ---------- definitions */
@@ -424,6 +431,14 @@ GLOBAL_TAG_STRUCT(global_geometry_block_info_struct, 'BLOK', "", sizeof(geometry
 
 /* ---------- code */
 
+void geometry_section_initialize(geometry_section *geometry)
+{
+	tag_block_initialize(&geometry->raw_vertices, &global_geometry_section_raw_vertex_block);
+	tag_block_initialize(&geometry->vertex_buffers, &global_geometry_section_vertex_buffer_block);
+	tag_block_initialize(&geometry->strip_indices, &global_geometry_section_strip_index_block);
+	tag_block_initialize(&geometry->parts, &global_geometry_part_block);
+}
+
 bool geometry_postprocess_check_material_transparency(long tag_index, geometry_section const *geometry, tag_block *materials)
 {
 	bool success = true;
@@ -653,13 +668,14 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_p
 		}
 	}
 
-	if (global_vertex_buffer_interface != &default_vertex_buffer_interface || rasterizer_is_initialized())
+	if (geometry_can_allocate_vertex_buffers())
 	{
 		match_assert(THIS_FILE, 937, geometry->raw_vertices.count<=MAXIMUM_VERTICES_PER_GEOMETRY_SECTION);
 		match_assert(THIS_FILE, 938, section_info);
 
 		success = success && geometry_postprocess_precompress_raw_vertices(tag_index, geometry, section_info);
 		success = success && geometry_postprocess_write_opaque_vertex_buffers(tag_index, geometry, section_info, lightmap_section);
+		success = success && geometry_postprocess_write_opaque_auxiliary_vertex_buffers(tag_index, geometry, section_info);
 		success = success && geometry_postprocess_write_lightmap_vertex_buffers(tag_index, geometry, section_info, lightmap_section);
 		success = success && geometry_postprocess_write_transparent_position_vertex_buffer(tag_index, geometry, section_info);
 		success = success && geometry_postprocess_write_transparent_auxiliary_vertex_buffers(tag_index, geometry, section_info);
@@ -836,6 +852,11 @@ bool lightmap_section_postprocess(long tag_index, structure_lightmap_section *se
 		tag_block_resize(&section_data->raw_incident_radiosity, 0);
 	}
 
+	return true;
+}
+
+static bool geometry_postprocess_write_opaque_auxiliary_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info)
+{
 	return true;
 }
 

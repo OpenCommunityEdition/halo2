@@ -146,7 +146,7 @@ public:
 	{
 		match_assert(TAG_BLOCK_INTERFACE_H, 181, can_access_pointer_data);
 
-		return begin() + block_interface->count();
+		return begin() + size();
 	}
 
 private:
@@ -159,8 +159,8 @@ template<typename t_type>
 class scenario_block_interface : public block_interface_wrapper<t_type>
 {
 public:
-	scenario_block_interface(tag_block const *in_block) :
-		block_interface_wrapper<t_type>(global_scenario_index, in_block)
+	scenario_block_interface(tag_block const &in_block) :
+		block_interface_wrapper<t_type>(global_scenario_index, &in_block)
 	{
 	}
 };

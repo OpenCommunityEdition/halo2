@@ -40,13 +40,16 @@ has five more, only in `versions/02.05.03.1968/source`:
 | Folder | Library | Source |
 |---|---|---|
 | `zlib` | zlib 1.1.4, with minizip's `zip.c` | [madler/zlib, tag v1.1.4](https://github.com/madler/zlib/tree/v1.1.4), with Bungie's changes |
+| `zlib` in `versions/02.05.03.1968/source` | zlib 1.1.3, in `guerilla.exe` and `sapien.exe` of May 2003 | [madler/zlib, tag v1.1.3](https://github.com/madler/zlib/tree/v1.1.3), changed: `zlibVersion` and `zError` begin with `blam_`; three loops in `trees.c` and `inftrees.c` test `> 0` instead of `!= 0` |
 | `libtiff` | libtiff by Sam Leffler, 1992 | [the Halo 1 decomp](https://github.com/punpckhdq/halo/tree/main/source/bitmaps/libtiff), modified |
 | `boost` | Boost 1.28.0: the smart pointers, `function`, `bind`, `mem_fn`, `ref` and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `function`, `bind`, `config`, `type_traits`, `static_assert`, `preprocessor` and `utility`; `type.hpp` from `core` |
 | `wtl/atlmisc.h` | parts of `CString` of WTL 7.5, Common Public License (`CPL.TXT`) | [WTL on SourceForge](https://sourceforge.net/projects/wtl/) |
 | `tool/geometry/render_geometry/NvTriStrip*`, `VertexCache.h` | NvTriStrip by NVIDIA | [turbulenz/NvTriStrip](https://github.com/turbulenz/NvTriStrip) |
 | `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | `Strips.zip` of [the article](http://www.codercorner.com/Strips.htm), only the include lines and types changed |
 | `tool/lightmaps/NEUQUANT.*` | NeuQuant by Anthony Dekker, 1994, with the license in the file | the author's page is gone; compared with the copy in [libgd](https://github.com/libgd/libgd/blob/master/src/gd_nnquant.c), which is based on it |
+| `guerilla/GridCtrl.*`, `GridCell*`, `CellRange.h`, `MemDC.h`, `GridDropTarget.*`, `TitleTip.*`, `InPlace*` | MFC Grid Control 2.23 by Chris Maunder, 1998-2001 (`MemDC.h` by Keith Rule), with the notice in each file | [MFC Grid control](https://www.codeproject.com/Articles/8/MFC-Grid-control-2-27) on CodeProject offers 2.27 ([author's repository](https://github.com/ChrisMaunder/MFC-GridCtrl)); compared with the copies of 2.23 in [HexEdit](https://github.com/AndrewWPhillips/HexEdit/tree/master/HexEdit/GridCtrl_src) and of 2.24 in [CdCoverCreator](https://github.com/matthias-christen/CdCoverCreator); changed as in the original |
 | `sapien/ProgressWindow.*` | `CProgressWnd` by Chris Maunder, 1998, with the notice in the files | "A Popup Progress Window" on [CodeProject](https://www.codeproject.com/Articles/73/A-Popup-Progress-Window), compared with the copy in [RenLib](https://github.com/gomoku/RenLib/blob/master/ProgressWnd.cpp); changed to WTL as in the original |
+| `guerilla/PropTree.*`, `PropTreeList`, `PropTreeInfo`, `PropTreeItem`, `PropTreeItemColor`, `PropTreeItemCombo`, `PropTreeItemEdit`, `PropTreeItemStatic` | `CPropTree` 1.0 by Scott Ramsay, 1998-2001, with the notice in the files; changed by Bungie | [CodeProject](https://www.codeproject.com/articles/1703), compared with the copy in the [Doom 3 source](https://github.com/id-Software/DOOM-3) (`neo/tools/common/PropTree`) |
 
 In libtiff, the calls to Halo 1's `match_malloc`, `match_realloc` and `match_free` are changed back to the plain `malloc`,
 `realloc` and `free` that Halo 2 uses. `tiffcompat.h` has a block that was added for Halo 1, marked `halo decomp add`.
@@ -54,6 +57,8 @@ In libtiff, the calls to Halo 1's `match_malloc`, `match_realloc` and `match_fre
 **NvTriStrip has no license text**: NVIDIA published the source, and neither that repository nor its files say under which terms it may be
 passed on. Pierre Terdiman allows the use of `PT_CustomArray` in commercial and other products and asks for a mail to him in return.
 NeuQuant may be used freely as long as its notice stays in the files, which it does.
+**The MFC Grid Control** may be used freely in compiled form; its notice allows passing the files on "unmodified", and these are changed. The
+author has since put version 2.27 under the Code Project Open License, which allows changed copies.
 
 NvTriStrip and NeuQuant are formatted and in places written in the form that gives the original's code. In Boost,
 two files are changed: `config/user.hpp` defines `BOOST_HAS_THREADS`, and `type_traits/transform_traits_spec.hpp` has one very
@@ -63,6 +68,10 @@ long macro split into several, because the compiler crashes on it under wibo. Th
 `guerilla/CoolDialogBar.*` is a class that was published on CodeGuru
 ([A DevStudio like CControlBar(2)](https://www.codeguru.com/windows/a-devstudio-like-ccontrolbar2/)). The published file was not available, so
 it is decompiled here like Bungie's own code: a notice or terms of its author may be missing, and members that the original's code does not name have our names.
+
+`guerilla/ProgressWnd.*` is `CProgressWnd` by Chris Maunder, 1998, published as
+[A Popup Progress Window](https://www.codeproject.com/Articles/73/A-Popup-Progress-Window), with small changes by Bungie. The published file
+could not be downloaded, so the source has not been compared with it, and the notice in the header gives the author's terms in our words.
 
 Havok 2.3.0, the Xbox SDK, the Windows and DirectX headers and the compiler are not in this repository. `source_safe/ssauto.h`
 is written for this project: it declares the four functions of the SourceSafe interfaces that tool calls, and only counts the others.

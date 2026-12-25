@@ -2191,3 +2191,13 @@ _hs_type_inspectors = 0x007FCE80 hs_runtime.obj size:0xDC
 ?parameter_types@?1??hs_evaluate_inequality@@YAXFJ_N@Z@4PAFA = 0x00F957F4 hs_runtime.obj size:0x4
 outside 0x007054EC hs_runtime.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
 outside 0x007E60CC hs_runtime.obj ?hs_type_names@@3PAPBDA +0xAC
+
+# hud_draw.obj
+?get_sprite_clip_rect@@YAPBTreal_rectangle2d@@JFF@Z = 0x002CCDD0 hud_draw.obj
+?hud_draw_bitmap_with_meter@@YAXJPAUrasterizer_meter_parameters@@PBUbitmap_data@@PBUhud_absolute_placement_definition@@PBUhud_placement_definition@@PBTreal_rectangle2d@@MMK_N55@Z = 0x002CE720 hud_draw.obj
+?hud_calculate_bitmap_bounds@@YAXPBUbitmap_data@@FPBTreal_rectangle2d@@PAT2@_N@Z = 0x002CE8D0 hud_draw.obj
+?hud_draw_bitmap_internal@@YAXPAUrasterizer_meter_parameters@@PBUbitmap_data@@PBTpoint2d@@PBTreal_rectangle2d@@3PBTreal_vector2d@@MK@Z = 0x002CEAC0 hud_draw.obj
+?hud_draw_multitexture_overlay@@YAXJPBUmultitexture_overlay_hud_element_definition@@PBTpoint2d@@PBTreal_rectangle2d@@2PBTreal_vector2d@@MK@Z = 0x002CED70 hud_draw.obj
+
+# hud_draw.obj
+?theta@?BH@??hud_draw_multitexture_overlay@@YAXJPBUmultitexture_overlay_hud_element_definition@@PBTpoint2d@@PBTreal_rectangle2d@@2PBTreal_vector2d@@MK@Z@4MA = 0x00FA8718 hud_draw.obj size:0x4

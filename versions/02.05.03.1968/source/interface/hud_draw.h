@@ -26,7 +26,7 @@ void hud_draw_meter(long local_player_index, hud_absolute_placement_definition c
 void hud_draw_numbers(long local_player_index, hud_absolute_placement_definition const *placement, number_hud_element_definition const *numbers, short value, short decimal_value, short draw_flags, long flash_reference_time, real override_scale);
 void hud_draw_static_element(long local_player_index, hud_absolute_placement_definition const *placement, static_hud_element_definition const *static_element, short draw_flags, long flash_reference_time);
 void hud_draw_weapon_overlays(long local_player_index, hud_absolute_placement_definition const *placement, weapon_hud_overlay_definition const *overlays, long type_flags, long reference_time, short draw_flags, bool in_multiplayer);
-void hud_draw_bitmap(long, bitmap_data const *, hud_absolute_placement_definition const *, hud_placement_definition const *, real_rectangle2d const *, real, real, unsigned long, bool, bool, bool);
+void hud_draw_bitmap(long local_player_index, bitmap_data const *bitmap, hud_absolute_placement_definition const *absolute_placement, hud_placement_definition const *placement, real_rectangle2d const *clip, real scale, real theta, unsigned long color, bool in_multiplayer, bool is_interface_bitmap, bool is_crosshair_bitmap);
 void hud_draw_bitmap_direct(bitmap_data const *bitmap, short placement, point2d const *point, real_rectangle2d const *clip, real scale, real theta, unsigned long color, bool is_interface_bitmap);
 
 #endif // __HUD_DRAW_H__

@@ -28,6 +28,18 @@ struct dynamic_screen_vertex
 	pixel32 color;
 };
 
+struct rasterizer_meter_parameters
+{
+	pixel32 gradient_min_color;
+	pixel32 gradient_max_color;
+	pixel32 background_color;
+	pixel32 flash_color;
+	bool flash_color_is_negative;
+	bool tint_mode_2;
+	pixel32 tint_color;
+	real gradient;
+};
+
 struct rasterizer_dynamic_screen_geometry_parameters
 {
 	rasterizer_meter_parameters const *meter_parameters;
@@ -35,7 +47,7 @@ struct rasterizer_dynamic_screen_geometry_parameters
 	bool map_anchor_screen[k_maximum_dynamic_screen_geometry_maps];
 	bitmap_data const *map[k_maximum_dynamic_screen_geometry_maps];
 	bool map_wrapped[k_maximum_dynamic_screen_geometry_maps];
-	real_point2d const *map_offset[k_maximum_dynamic_screen_geometry_maps];
+	real_point2d *map_offset[k_maximum_dynamic_screen_geometry_maps];
 	real_vector2d map_scale[k_maximum_dynamic_screen_geometry_maps];
 	real_vector2d map_texture_scale[k_maximum_dynamic_screen_geometry_maps];
 	real_rgb_color const *map_tint[k_maximum_dynamic_screen_geometry_maps][2];

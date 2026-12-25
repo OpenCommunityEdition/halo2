@@ -259,14 +259,6 @@ struct weapon_interface_state
 	real heat;
 	real age;
 	bool overheated;
-	bool fired;
-	real barrel_spin;
-	bool charged_plasma_pistol;
-	bool lock_available;
-	bool locking;
-	bool locked;
-	real locking_theta;
-	real_point3d lock_point;
 	short magazine_count;
 	weapon_interface_magazine_state magazines[k_magazines_per_weapon_datum];
 };

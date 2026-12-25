@@ -189,7 +189,6 @@ enum
 	_shader_transparent_generic_type_2d_map = 0,
 	_shader_transparent_generic_type_first_map_is_reflection_cube_map,
 	_shader_transparent_generic_type_first_map_is_object_centered_cube_map,
-	_shader_transparent_generic_type_first_map_is_viewer_centered_cube_map,
 	NUMBER_OF_SHADER_TRANSPARENT_GENERIC_TYPES
 };
 
@@ -211,7 +210,6 @@ enum
 	_shader_transparent_chicago_type_2d_map = 0,
 	_shader_transparent_chicago_type_first_map_is_reflection_cube_map,
 	_shader_transparent_chicago_type_first_map_is_object_centered_cube_map,
-	_shader_transparent_chicago_type_first_map_is_viewer_centered_cube_map,
 	NUMBER_OF_SHADER_TRANSPARENT_CHICAGO_TYPES
 };
 
@@ -303,7 +301,8 @@ enum
 {
 	_shader_transparent_generic_stage_color_mux_bit = 0,
 	_shader_transparent_generic_stage_alpha_mux_bit,
-	_shader_transparent_generic_stage_a_out_controls_color0_animation_bit
+	_shader_transparent_generic_stage_a_out_controls_color0_animation_bit,
+	_shader_transparent_generic_stage_constants_from_cinematic_layers_bit
 };
 
 enum
@@ -625,7 +624,8 @@ struct shader_transparent_chicago_map
 struct shader_transparent_generic_map
 {
 	word flags;
-	word pad;
+	byte cinematic_layer;
+	byte pad;
 	real_vector2d scale;
 	real_vector2d offset;
 	real rotation;

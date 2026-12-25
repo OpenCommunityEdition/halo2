@@ -88,8 +88,8 @@ struct geometry_section_info
 	word opaque_point_count;
 	word opaque_vertex_count;
 	word opaque_part_count;
-	char opaque_maximum_nodes_per_vertex;
-	char transparent_maximum_nodes_per_vertex;
+	byte opaque_maximum_nodes_per_vertex;
+	byte transparent_maximum_nodes_per_vertex;
 	word shadow_casting_rigid_triangle_count;
 	word geometry_classification;
 	word geometry_compression_flags;
@@ -112,7 +112,11 @@ struct geometry_part
 	word strip_length;
 	word first_subpart_index;
 	word subpart_count;
-	byte unknown10[0x1C];
+	byte unknown10[0xC];
+	word first_vertex_buffer_index;
+	byte unknown1e[0xA];
+	byte vertex_buffer_count;
+	byte unknown29[3];
 	real_point3d position;
 	byte unknown38[0x14];
 };
@@ -148,7 +152,10 @@ struct geometry_section
 	rasterizer_vertex_buffer position_vertex_buffer;
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer tangent_space_vertex_buffer;
-	byte unknown6c[0x2C];
+	rasterizer_vertex_buffer transparent_vertex_buffer;
+
+	/* rasterizer_vertex_buffer: what a transparent part needs besides */
+	tag_block vertex_buffers;
 
 	/* word */
 	tag_block strip_indices;

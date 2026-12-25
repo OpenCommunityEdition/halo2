@@ -3927,3 +3927,9 @@ _alpha_output_mappings = 0x00769798 shader_transparent_generic_preprocessor.obj 
 _color_function_inputs = 0x00769410 shader_transparent_chicago_preprocessor.obj size:0x68
 _alpha_function_inputs = 0x00769478 shader_transparent_chicago_preprocessor.obj size:0x34
 _function_input_texture_offsets = 0x007694AC shader_transparent_chicago_preprocessor.obj size:0x34
+
+# rasterizer_xbox_transparent_geometry.obj
+?rasterizer_transparent_geometry_set_vertex_shader_and_streams@@YAXJPBUgeometry_section@@PBUgeometry_section_info@@PBUgeometry_part@@@Z = 0x00279BD0 rasterizer_xbox_transparent_geometry.obj
+
+# rasterizer_xbox_transparent_geometry.obj
+?shader_name@?1??rasterizer_transparent_geometry_TACO_SALAD@@YA_NPBUgeometry_section@@PBUgeometry_section_info@@PBUgeometry_part@@PBUrender_animation@@JJ@Z@4PADA = 0x00F9EE64 rasterizer_xbox_transparent_geometry.obj size:0x20

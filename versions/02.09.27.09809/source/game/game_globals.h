@@ -163,12 +163,26 @@ struct s_ai_globals_definition
 	real berserking_actor_scariness;
 };
 
+struct s_game_globals_collision_damage
+{
+	tag_reference collision_damage;
+	real minimum_game_acceleration;
+	real maximum_game_acceleration;
+	real minimum_game_scale;
+	real maximum_game_scale;
+	real minimum_absolute_acceleration;
+	real maximum_absolute_acceleration;
+	real minimum_absolute_scale;
+	real maximum_absolute_scale;
+	long unused[8];
+};
+
 struct s_game_globals
 {
 	long unused0[43];
 	e_language language;
 	tag_block havok_cleanup_resources;
-	tag_block collision_damage;
+	tag_block collision_damage;                   /* s_game_globals_collision_damage */
 	tag_block sound_globals;
 	tag_block ai_globals;                         /* s_ai_globals_definition */
 	tag_block damage_table;

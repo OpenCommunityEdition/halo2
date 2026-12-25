@@ -15,6 +15,7 @@
 #include "objects/objects.h"
 #include "physics/collision_model_definitions.h"
 #include "scenario/scenario.h"
+#include "tag_files/string_ids.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -39,6 +40,7 @@ extern c_object_function_list g_object_export_function_list;
 extern c_object_function_list g_object_import_function_list;
 
 extern enum_definition global_jump_height_enum;
+extern tag_block_definition predicted_resource_block;
 extern tag_reference_definition global_effect_reference;
 extern tag_reference_definition global_material_effects_reference;
 extern tag_reference_definition global_shader_reference;
@@ -363,9 +365,11 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 					}
 					else
 					{
+						real maximum_radius = definition->object.bounding_radius * 1.25f;
+
 						SET_FLAG(definition->object.runtime_flags, _object_runtime_user_specified_bounding_sphere_bit, true);
 
-						if (definition->object.bounding_radius * 1.25f < model_object_data->bounding_sphere_radius)
+						if (maximum_radius < model_object_data->bounding_sphere_radius)
 						{
 							error(_error_category_objects, _error_silent, "### WARNING object '%s' has a bounding sphere radius much less than its model (%f vs %f)",
 								tag_get_name(tag_index),
@@ -402,7 +406,7 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 
 				for (permutation_index = 0; permutation_index < change_color->initial_permutations.count; permutation_index++)
 				{
-					object_change_color_initial_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&change_color->initial_permutations, permutation_index, object_change_color_initial_permutation);
+					struct object_change_color_initial_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&change_color->initial_permutations, permutation_index, struct object_change_color_initial_permutation);
 
 					if (permutation->weight > 0.0f)
 					{
@@ -418,16 +422,21 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 				{
 					for (permutation_index = 0; permutation_index < change_color->initial_permutations.count; permutation_index++)
 					{
-						TAG_BLOCK_GET_ELEMENT(&change_color->initial_permutations, permutation_index, object_change_color_initial_permutation)->weight = 1.0f;
+						TAG_BLOCK_GET_ELEMENT(&change_color->initial_permutations, permutation_index, struct object_change_color_initial_permutation)->weight = 1.0f;
 					}
 				}
 			}
 
-			for (function_index = 0; function_index < change_color->functions.count; function_index++)
+			if (change_color->functions.count > 0)
 			{
-				if (TAG_BLOCK_GET_ELEMENT(&change_color->functions, function_index, object_change_color_function)->scaled_by != _string_id_empty_string)
+				for (function_index = 0; function_index < change_color->functions.count; function_index++)
 				{
-					SET_FLAG(definition->object.runtime_flags, _object_runtime_scaled_change_colors_bit, true);
+					struct object_change_color_function *function = TAG_BLOCK_GET_ELEMENT(&change_color->functions, function_index, struct object_change_color_function);
+
+					if (function->scaled_by != _string_id_empty_string)
+					{
+						SET_FLAG(definition->object.runtime_flags, _object_runtime_scaled_change_colors_bit, true);
+					}
 				}
 			}
 		}
@@ -440,7 +449,7 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 
 			if (model_definition->collision_model.index != NONE)
 			{
-				collision_model_definition *collision_model = collision_model_definition_get(model_definition->collision_model.index);
+				collision_model_definition *collision_model = (collision_model_definition *)tag_get(COLLISION_MODEL_DEFINITION_TAG, model_definition->collision_model.index);
 
 				if (collision_model->pathfinding_spheres.count == 0)
 				{

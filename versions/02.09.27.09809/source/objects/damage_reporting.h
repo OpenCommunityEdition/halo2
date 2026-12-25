@@ -104,4 +104,10 @@ inline byte damage_reporting_info_get_modifier(byte damage_reporting_info)
 	return ((s_damage_reporting_info const *)&damage_reporting_info)->modifier;
 }
 
+#ifdef TAG_BUILD
+/* ---------- tag definitions */
+
+extern enum_definition damage_reporting_type_enum;
+#endif
+
 #endif // __DAMAGE_REPORTING_H__

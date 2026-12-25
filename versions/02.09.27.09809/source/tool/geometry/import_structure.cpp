@@ -22,7 +22,11 @@
 #include "tool/geometry/connected_geometry/connected_geometry_serialize.h"
 #include "tool/geometry/import_structure.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
+#include "tool/geometry/import_collision_model.h"
+#include "tool/geometry/import_physics_model.h"
+#include "tool/geometry/import_render_model.h"
 #include "tool/geometry/intermediate_scene/intermediate_scene.h"
+#include "tool/geometry/monitor_geometry_changes.h"
 #include "tool/geometry/render_geometry/render_geometry.h"
 #include "tool/geometry/structure_geometry/build_fog.h"
 #include "tool/geometry/structure_geometry/build_new_audibility.h"
@@ -750,4 +754,94 @@ static bool link_structure_bsp_to_scenario(char const *structure_bsp_name, char 
 	}
 
 	return scenario_index != NONE;
+}
+
+static bool extract_model_argument(char const *path, char *argument, long maximum_argument_length)
+{
+	s_file_reference file;
+	char directory_name[k_maximum_filename_length];
+
+	file_reference_create_from_path(&file, path, false);
+	file_reference_remove_name(&file);
+	file_reference_remove_directory(&file);
+	file_reference_get_fullpath(&file, directory_name);
+
+	char *name = strchr(directory_name, '\\');
+	if (name)
+	{
+		name++;
+	}
+	else
+	{
+		name = directory_name;
+	}
+
+	csnzprintf(argument, maximum_argument_length, "%s", name);
+	return true;
+}
+
+static bool extract_structure_argument(char const *path, char *argument, long maximum_argument_length)
+{
+	char *name = strchr(path, '\\');
+	if (name)
+	{
+		name++;
+	}
+	else
+	{
+		name = (char *)path;
+	}
+
+	csnzprintf(argument, maximum_argument_length, "%s", name);
+	return true;
+}
+
+static file_importer monitor_models_importers[] =
+{
+	{ "render", import_render_model, extract_model_argument },
+	{ "collision", import_collision_model, extract_model_argument },
+	{ "physics", import_physics_model, extract_model_argument }
+};
+
+static file_importer_table monitor_models_importer_table =
+{
+	monitor_models_importers,
+	NUMBEROF(monitor_models_importers)
+};
+
+static import_definition monitor_models_definitions[] =
+{
+	{ "jms", (import_file_proc)import_changed_file, NULL, NULL }
+};
+
+static file_importer monitor_structures_importers[] =
+{
+	{ "structure", structure_new_from_ass, extract_structure_argument }
+};
+
+static file_importer_table monitor_structures_importer_table =
+{
+	monitor_structures_importers,
+	NUMBEROF(monitor_structures_importers)
+};
+
+static import_definition monitor_structures_definitions[] =
+{
+	{ "ass", (import_file_proc)import_changed_file, NULL, NULL }
+};
+
+void monitor_models(char **arguments)
+{
+	s_file_reference directory;
+
+	file_reference_create_from_path(&directory, "data", true);
+	data_change_watch_with_import_definitions(monitor_models_definitions, NUMBEROF(monitor_models_definitions), &directory, &monitor_models_importer_table);
+}
+
+void monitor_structures(char **arguments)
+{
+	s_file_reference directory;
+
+	file_reference_create_from_path(&directory, "data", true);
+	data_change_watch_with_import_definitions(monitor_structures_definitions, NUMBEROF(monitor_structures_definitions), &directory, &monitor_structures_importer_table);
 }

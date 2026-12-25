@@ -591,13 +591,6 @@ private:
 	void build_centroids_and_bounds();
 	void build_marker_groups();
 	void build_edges();
-	void process_connected_edge(long connected_edge_index);
-	bool collect_triangle_references_from_connected_edge(long connected_edge_index, array_template<render_triangle_reference> *out_triangle_references) const;
-	void update_section_adjacent_section_indices(long connected_edge_index, array_template<render_triangle_reference> *triangle_references, bool shadow_casting);
-	void build_manifold_edges_and_delete_references(long connected_edge_index, array_template<render_triangle_reference> *triangle_references);
-	void add_triangle_references_to_region_adjacency(long connected_edge_index, array_template<render_triangle_reference> *triangle_references, bool ignore_open_edges);
-	void find_adjacent_regions_from_triangle_references(long connected_edge_index, array_template<render_triangle_reference> *triangle_references, array_template<long> *out_adjacent_region_indices, array_template<render_triangle_reference> *out_open_triangle_references) const;
-	void add_open_triangle_reference_to_section(long connected_edge_index, render_triangle_reference const *open_triangle_reference);
 	void sort_manifold_edges();
 	void build_implicit_and_explicit_edges();
 	void add_explicit_edge_to_section(long section_index, long manifold_edge_index);

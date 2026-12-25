@@ -40,10 +40,9 @@ ninja guerilla    # or blam, sapien
 Programs whose files are not in that folder are left out. The Havok SDK is needed for the files that use it: see [setup.md](setup.md). The
 compiler is Visual C++ 7.0, which `bootstrap.py` downloads with its Windows and DirectX headers.
 
-**MFC and ATL are missing.** The compiler package does not have the MFC 7.0 and ATL 7.0 headers that guerilla's own files need
-(`VC7\ATLMFC\INCLUDE` of Visual Studio .NET 2002), and ATL for sapien's. They are Microsoft's: use your own copy, keep it out of the
-repository, for example in `external_libraries`, and add its folder to the `flags` of `game_executable` in the version's `config.json`. The
-headers of 7.1 are a different version. sapien also uses WTL, as it was in early 2003.
+**MFC and ATL.** guerilla's own files need the headers of MFC 7.0 and ATL 7.0 (`Vc7\atlmfc\include` of Visual Studio .NET 2002). They are
+Microsoft's: use your own copy, in `external_libraries/atlmfc/include`. See [setup.md](setup.md#mfc-and-atl). The headers of 7.1 are a different
+version. sapien needs ATL, too, and WTL, as it was in early 2003.
 
 ## Working on a file
 
@@ -71,7 +70,10 @@ Run `python bootstrap.py` after adding a file. `tools/ida_import.py` names an ID
 - **Folders.** Paths come from the assertions, from tool and from the game. No assertion names the source file of most of the programs' own objects:
   `guerilla/` and `sapien/` are guesses for them, and so is `guerilla/` for the four files that both editors have (`structured_resource`,
   `structured_resource_windows`, `tag_information`, which an assertion confirms, and `tag_utilities`). Move them when you know better.
-- **Flags** of the programs' own objects: they are set to those of tool's. MFC projects often have more, such as `/D_WINDOWS` or `/D_MBCS`.
+- **Flags** of the programs' own objects. guerilla's are known: `/GR /D_WINDOWS /D_MBCS /DNDEBUG` on top of those of tool, as `config.json`
+  explains. `/D_WINDOWS` and the values of `WINVER`, `_WIN32_WINNT` and `_WIN32_IE` in `guerilla/stdafx.h` are guesses: nothing has shown them yet.
+  Files whose first initializer is `_$E1` in the map, such as `tag_information`, do not include `stdafx.h`; `atlbase.h` takes the first number.
+  sapien's are still those of tool's.
 - **Other people's code.** By their names, `GridCtrl`, `GridCell*`, `InPlace*` and `TitleTip` look like Chris Maunder's MFC Grid Control,
   and `PropTree*`, `CoolDialogBar` and `ProgressWnd` like published MFC classes, too. If so, take the published source and its license instead of
   decompiling them, and list them in [project.md](project.md#third-party-code).

@@ -114,12 +114,15 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 		{
 			unit_datum *unit = unit_get(unit_index);
 			real_vector3d camera_displacement;
-			real camera_to_unit_distance = magnitude3d(vector_from_points3d(&unit->object.position, &camera_position, &camera_displacement));
-			real_vector3d camera_offset = camera_direction;
+			real camera_to_unit_distance;
+			real_vector3d camera_offset;
 			real_vector3d ray_vector;
 			real_vector3d desired_direction;
 			collision_result collision;
 
+			vector_from_points3d(&unit->object.position, &camera_position, &camera_displacement);
+			camera_to_unit_distance = magnitude3d(&camera_displacement);
+			camera_offset = camera_direction;
 			normalize3d(&camera_offset);
 			scale_vector3d(&camera_offset, camera_to_unit_distance, &camera_offset);
 			set_real_point3d(&camera_position, camera_position.x + camera_offset.i, camera_position.y + camera_offset.j, camera_position.z + camera_offset.k);

@@ -1169,7 +1169,39 @@ property_information_interface *global_property_information = &facade;
 game_view_facade_interface *global_game_view_facade = &facade;
 hierarchy_view_facade_interface *global_hierarchy_facade_interface = &facade;
 
+/* what the views showed, while a map is unloaded for a moment */
+static std::deque<void *> ui_states;
+
 /* ---------- code */
+
+void editor_facade_pop_ui_state(void)
+{
+	void *state = ui_states.back();
+
+	global_editor_facade->initialize_for_new_map();
+	global_editor_facade->restore_ui_state(&state);
+	ui_states.pop_back();
+}
+
+void editor_facade_delete_ui_states(void)
+{
+	while (ui_states.size())
+	{
+		void *state = ui_states.back();
+
+		global_editor_facade->delete_ui_state(&state);
+		ui_states.pop_back();
+	}
+}
+
+void editor_facade_push_ui_state(void)
+{
+	void *state;
+
+	global_editor_facade->save_ui_state(&state);
+	global_editor_facade->dispose_from_old_map();
+	ui_states.push_back(state);
+}
 
 unsigned long editor_get_modifier_keys(void)
 {

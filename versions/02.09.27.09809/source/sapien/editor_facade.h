@@ -15,5 +15,8 @@ enum
 /* ---------- prototypes */
 
 unsigned long editor_get_modifier_keys(void);
+void editor_facade_push_ui_state(void);
+void editor_facade_pop_ui_state(void);
+void editor_facade_delete_ui_states(void);
 
 #endif // __EDITOR_FACADE_H__

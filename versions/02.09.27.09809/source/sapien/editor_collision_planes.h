@@ -22,6 +22,11 @@ struct s_editor_collision_plane
 	real height;
 };
 
+/* ---------- prototypes */
+
+void editor_collision_planes_initialize(void);
+void editor_collision_planes_dispose(void);
+
 /* ---------- globals */
 
 extern tag_block editor_collision_planes;

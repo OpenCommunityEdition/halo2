@@ -781,6 +781,15 @@ TAG_GROUP(scenario_structure_bsp, STRUCTURE_BSP_TAG, 5, sizeof(structure_bsp), F
 
 /* ---------- code */
 
+inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center)
+{
+	center->x = (bounds->x0 + bounds->x1) * 0.5f;
+	center->y = (bounds->y0 + bounds->y1) * 0.5f;
+	center->z = (bounds->z0 + bounds->z1) * 0.5f;
+
+	return center;
+}
+
 static bool structure_bsp_postprocess_cluster_group(long tag_index, structure_cluster *cluster, bool for_editing)
 {
 	bool success = true;

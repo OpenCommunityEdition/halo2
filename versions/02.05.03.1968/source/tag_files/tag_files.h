@@ -42,6 +42,7 @@ char const *tag_name_strip_path(char const *name);
 bool tag_file_report_error(bool fatal, long *worst_error, long error);
 bool tag_file_read_only(unsigned long group_tag, char const *name);
 bool tag_file_exists(unsigned long group_tag, char const *name);
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
 void tag_file_get_path(unsigned long group_tag, char const *name, char *path);
 
 #endif // __TAG_FILES_H__

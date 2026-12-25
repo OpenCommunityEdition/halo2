@@ -15367,3 +15367,8 @@ _k_eighth_circle = 0x0089D858 shell.obj size:0x4
 # rasterizer_debug_draw.obj
 ?detail_level_colors@?4??rasterizer_error_report_model_end@@YAXXZ@4PAPBTreal_argb_color@@A = 0x00F044FC rasterizer_debug_draw.obj size:0x18
 ?$S17@?4??rasterizer_error_report_model_end@@YAXXZ@4IA = 0x00F04514 rasterizer_debug_draw.obj size:0x4
+constant 0x7fffff tif_lzw.obj
+constant 0x800000 unit_scripting_commands.obj
+
+# file_change_watch.obj
+?file_change_overlapped@@3U_OVERLAPPED@@A = 0x008A1C38 file_change_watch.obj size:0x14

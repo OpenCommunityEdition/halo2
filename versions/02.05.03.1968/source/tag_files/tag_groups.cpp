@@ -128,6 +128,7 @@ static void build_group_byte_swap_codes(void);
 static void destroy_group_byte_swap_codes(void);
 static void build_byte_swap_codes_for_block_definition(tag_block_definition *block_definition);
 static void destroy_group_parents(void);
+static long tag_fields_count(tag_field const *fields);
 static void build_group_parents(void);
 static void destroy_byte_swap_codes_for_block_definition(tag_block_definition *block_definition);
 static void verify_block_field_definitions(tag_block_definition const *block);
@@ -746,6 +747,7 @@ void c_tag_block_stripper::strip_fields(void)
 void c_tag_block_stripper::calculate_stripped_fields(void)
 {
 	c_tag_field_scanner scanner(m_source_block->definition->current_field_set->field_ptr, NULL);
+	long count;
 
 	scanner.add_all_scan_types();
 	while (scanner.next())
@@ -758,9 +760,10 @@ void c_tag_block_stripper::calculate_stripped_fields(void)
 
 	match_assert(THIS_FILE, 376, address_is_aligned(m_stripped_element_size, m_source_block->definition->current_field_set->alignment_bits));
 
-	if (m_source_block->count && m_stripped_element_size != m_source_block->definition->current_field_set->element_size)
+	count = m_source_block->count;
+	if (count && m_stripped_element_size != m_source_block->definition->current_field_set->element_size)
 	{
-		m_stripped_data = match_malloc(THIS_FILE, 382, m_source_block->count * m_stripped_element_size);
+		m_stripped_data = match_malloc(THIS_FILE, 382, count * m_stripped_element_size);
 	}
 	else
 	{
@@ -1123,6 +1126,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 				if (tag_index != NONE)
 				{
 					s_tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
+					bool for_editing;
 					bool success = false;
 					c_tag_group_loader loader(group_tag, name, tag_index, flags);
 
@@ -1131,7 +1135,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 					instance->group_tag = group_tag;
 					instance->parent_group_tags[0] = group->parent_tag;
 					instance->parent_group_tags[1] = group->parent_tag == NONE ? NONE : tag_group_get(group->parent_tag)->parent_tag;
-					bool for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
+					for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
 					instance->for_editing = for_editing;
 					instance->orphan = TEST_FLAG(flags, _tag_load_orphan_bit);
 					instance->postprocessed = !TEST_FLAG(flags, _tag_load_without_postprocess_bit);
@@ -1733,16 +1737,12 @@ long tag_block_add_element(tag_block *block)
 	{
 		c_tag_group_loader loader(NONE, NULL, NONE, FLAG(_tag_load_for_editing_bit));
 
-		long new_element_index = block->count - 1;
-
-		generate_default_tag_block_element(block->definition, tag_block_get_element(block, new_element_index));
-		if (!loader.create_block_element(block, tag_block_get_element(block, new_element_index)))
+		element_index = block->count - 1;
+		generate_default_tag_block_element(block->definition, tag_block_get_element(block, element_index));
+		if (!loader.create_block_element(block, tag_block_get_element(block, element_index)))
 		{
 			block->count--;
-		}
-		else
-		{
-			element_index = new_element_index;
+			element_index = NONE;
 		}
 	}
 
@@ -2670,8 +2670,14 @@ static void tag_block_indexes_adjust_recursive(tag_block *block, long tag_index,
 					if (tag_field_matches_block_definition(state.field, adjusted_block->definition, true) && tag_block_index_resolve_with_reference(tag_index, state.field, state.address, element, block) == adjusted_block)
 					{
 						long index = tag_field_get_block_index(state.field, state.address, false);
+						long new_index = NONE;
 
-						tag_field_set_block_index(state.field, state.address, VALID_INDEX(index, count) ? new_indexes[index] : NONE, true);
+						if (VALID_INDEX(index, count))
+						{
+							new_index = new_indexes[index];
+						}
+
+						tag_field_set_block_index(state.field, state.address, new_index, true);
 					}
 					break;
 			}
@@ -2855,8 +2861,6 @@ static bool verify_recursive_tag_block(tag_block_definition const *definition, t
 				{
 					char *string = (char *)state.address;
 					unsigned long maximum_length = state.field->type == _field_long_string ? TAG_FILE_NAME_LENGTH : TAG_STRING_LENGTH;
-					bool found_character = false;
-					short character_index;
 
 					if (csstrnlen(string, maximum_length) == maximum_length && string[maximum_length])
 					{
@@ -2868,7 +2872,8 @@ static bool verify_recursive_tag_block(tag_block_definition const *definition, t
 						success = false;
 					}
 
-					for (character_index = (short)strlen(string) - 1; character_index >= 0; character_index--)
+					bool found_character = false;
+					for (short character_index = (short)strlen(string) - 1; character_index >= 0; character_index--)
 					{
 						if (string[character_index] < 0 || !isprint(string[character_index]))
 						{
@@ -2891,15 +2896,13 @@ static bool verify_recursive_tag_block(tag_block_definition const *definition, t
 				}
 				case _field_enum:
 				{
-					short *value = (short *)state.address;
-
-					if (*value < 0 || *value >= ((enum_definition const *)state.field->definition)->count)
+					if (*(short *)state.address < 0 || *(short *)state.address >= ((enum_definition const *)state.field->definition)->count)
 					{
 						if (report_errors)
 						{
 							error(_error_silent, "fixed corrupt tag enum field (%s).", state.field->name);
 						}
-						*value = 0;
+						*(short *)state.address = 0;
 						success = false;
 					}
 					break;
@@ -2908,7 +2911,7 @@ static bool verify_recursive_tag_block(tag_block_definition const *definition, t
 				{
 					flags_definition const *flags = (flags_definition const *)state.field->definition;
 
-					if (!VALID_FLAGS(*(unsigned long *)state.address, flags->count))
+					if (flags->count < LONG_BITS && (*(unsigned long *)state.address >> flags->count) != 0)
 					{
 						if (report_errors)
 						{
@@ -3325,6 +3328,18 @@ static void destroy_group_parents(void)
 	}
 }
 
+static long tag_fields_count(tag_field const *fields)
+{
+	tag_field_scan_state state;
+
+	tag_field_scan_state_new(&state, fields, NULL);
+	while (tag_field_scan(&state))
+	{
+	}
+
+	return state.field_index - 1;
+}
+
 /* A tag begins with the fields of its parents: give the groups without children the fields of the whole chain. */
 static void build_group_parents(void)
 {
@@ -3360,64 +3375,58 @@ static void build_group_parents(void)
 				long total_element_size = 0;
 				tag_group *parent_group = group;
 				long parent_field_set_index = field_set_index;
-				tag_field *combined_fields;
+				tag_field_set *field_set = &parent_group->header_block_definition->field_sets[parent_field_set_index];
+				byte *combined_fields;
 
-				while (parent_group)
+				do
 				{
-					tag_field_set *field_set;
-					tag_field_scan_state state;
-					long field_count;
-
 					match_assert(THIS_FILE, 4207, parent_group->header_block_definition);
 
-					field_set = &parent_group->header_block_definition->field_sets[parent_field_set_index];
-					tag_field_scan_state_new(&state, field_set->field_ptr, NULL);
-					while (tag_field_scan(&state))
-					{
-					}
-
-					field_count = state.field_index - 1;
-					total_field_count += field_count;
+					tag_chain[tag_chain_size].field_count = tag_fields_count(field_set->field_ptr);
+					total_field_count += tag_chain[tag_chain_size].field_count;
 					total_element_size += field_set->element_size;
-
 					tag_chain[tag_chain_size].group = parent_group;
-					tag_chain[tag_chain_size].field_count = field_count;
-					tag_chain[tag_chain_size].field_set_index = parent_field_set_index == NONE ? 0 : parent_field_set_index;
+					if (parent_field_set_index == NONE)
+					{
+						parent_field_set_index = 0;
+					}
+					tag_chain[tag_chain_size].field_set_index = parent_field_set_index;
 					tag_chain_size++;
 					match_assert(THIS_FILE, 4234, tag_chain_size<=MAXIMUM_TAGS_PER_TAG_CHAIN);
 
-					parent_field_set_index = field_set->parent_version;
 					parent_group = tag_group_get(parent_group->parent_tag);
-					if (parent_group && !VALID_INDEX(parent_field_set_index, parent_group->header_block_definition->field_set_count))
+					parent_field_set_index = field_set->parent_version;
+					if (parent_group)
 					{
-						match_vassert(THIS_FILE, 4244, false, "parent tag version outside valid range");
-						parent_field_set_index = parent_group->header_block_definition->field_set_count - 1;
+						if (!VALID_INDEX(parent_field_set_index, parent_group->header_block_definition->field_set_count))
+						{
+							match_vassert(THIS_FILE, 4244, false, "parent tag version outside valid range");
+							parent_field_set_index = parent_group->header_block_definition->field_set_count - 1;
+						}
+						field_set = &parent_group->header_block_definition->field_sets[parent_field_set_index];
 					}
-				}
+				} while (parent_group);
 
-				combined_fields = (tag_field *)match_malloc(THIS_FILE, 4255, (total_field_count + 1) * sizeof(tag_field));
+				combined_fields = (byte *)match_malloc(THIS_FILE, 4255, (total_field_count + 1) * sizeof(tag_field));
 				if (combined_fields)
 				{
-					tag_field *next_combined_field = combined_fields;
+					byte *next_combined_field = combined_fields;
 					short tag_chain_index;
 
 					for (tag_chain_index = tag_chain_size - 1; tag_chain_index >= 0; tag_chain_index--)
 					{
-						csmemcpy(
-							next_combined_field,
-							tag_chain[tag_chain_index].group->header_block_definition->field_sets[tag_chain[tag_chain_index].field_set_index].field_ptr,
-							tag_chain[tag_chain_index].field_count * sizeof(tag_field));
-						next_combined_field += tag_chain[tag_chain_index].field_count;
+						csmemcpy(next_combined_field, tag_chain[tag_chain_index].group->header_block_definition->field_sets[tag_chain[tag_chain_index].field_set_index].field_ptr, tag_chain[tag_chain_index].field_count * sizeof(tag_field));
+						next_combined_field += tag_chain[tag_chain_index].field_count * sizeof(tag_field);
 					}
 
-					match_vassert(THIS_FILE, 4277, next_combined_field - combined_fields == total_field_count,
-						"(struct tag_field *)next_combined_field-(struct tag_field *)combined_fields==total_field_count");
+					match_assert(THIS_FILE, 4277, (struct tag_field *)next_combined_field-(struct tag_field *)combined_fields==total_field_count);
 
 					csmemset(next_combined_field, 0, sizeof(tag_field));
-					next_combined_field->type = _field_terminator;
+					((tag_field *)next_combined_field)->type = _field_terminator;
 
-					group->header_block_definition->field_sets[field_set_index].field_ptr = combined_fields;
-					group->header_block_definition->field_sets[field_set_index].element_size = total_element_size;
+					field_set = &group->header_block_definition->field_sets[field_set_index];
+					field_set->field_ptr = (tag_field *)combined_fields;
+					field_set->element_size = total_element_size;
 				}
 			}
 		}
@@ -4021,6 +4030,7 @@ static void make_constant_strings(void)
 		for (string_index = 0; string_index < k_number_of_constant_string_ids; string_index++)
 		{
 			string_id id = string_id_exists(string_id_constant_strings[string_index].string);
+			long length;
 
 			if (id != _string_id_invalid)
 			{
@@ -4036,8 +4046,9 @@ static void make_constant_strings(void)
 				string_id_constant_strings[string_index].id = id;
 			}
 
+			length = string_id_length(id);
 			error(_error_silent, "\t_string_id_%-31s= ((%2d) << %d) | (%3d),",
-				string_id_get_string(id, buffer), string_id_length(id), k_string_id_length_shift, id & k_string_id_index_mask);
+				string_id_get_string(id, buffer), length, k_string_id_length_shift, id & k_string_id_index_mask);
 		}
 
 		error(_error_silent, "\nPASTE THIS INTO TAG_GROUP.CPP - REPLACE string_id_constant_strings[] ELEMENTS");

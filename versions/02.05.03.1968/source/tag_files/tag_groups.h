@@ -439,7 +439,7 @@ struct tag_block_definition
 	long maximum_element_count;
 	char const *maximum_element_count_string;
 	tag_field_set *field_sets;
-	long field_set_count;
+	unsigned long field_set_count;
 	tag_field_set *current_field_set;
 	void (*byte_swap_block)(void *element);
 	postprocess_block_proc postprocess_block;

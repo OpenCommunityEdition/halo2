@@ -12075,3 +12075,4 @@ _k_full_circle = 0x0086CFAC tag_groups.obj size:0x4
 _k_half_circle = 0x0086CFB0 tag_groups.obj size:0x4
 _k_quarter_circle = 0x0086CFB4 tag_groups.obj size:0x4
 _k_eighth_circle = 0x0086CFB8 tag_groups.obj size:0x4
+outside 0x007CA348 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ

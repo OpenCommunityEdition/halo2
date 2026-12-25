@@ -1203,16 +1203,24 @@ CString extract_file_name(IDataObject* data_object, long index)
 
 CString extract_text_from_data_object(IDataObject* data_object)
 {
-	tag_group const* group = NULL;
+	tag_group const* group;
 	CString text;
 	CComPtr<IDataObject> data(data_object);
 
 	if (data)
 	{
-		FORMATETC format = { CF_TEXT, NULL, 0, -1, TYMED_HGLOBAL };
+		FORMATETC format;
 		STGMEDIUM stg;
 
-		if (SUCCEEDED(data->GetData(&format, &stg)))
+		format.cfFormat = CF_TEXT;
+		format.ptd = NULL;
+		format.tymed = TYMED_HGLOBAL;
+		format.dwAspect = 0;
+		format.lindex = -1;
+
+		HRESULT result = data->GetData(&format, &stg);
+
+		if (SUCCEEDED(result))
 		{
 			text = static_cast<char const*>(GlobalLock(stg.hGlobal));
 			GlobalUnlock(stg.hGlobal);

@@ -64,9 +64,7 @@ private:
 
 struct editor_persist_globals
 {
-	editor_persist_globals();
-
-	CString get_node_name(CString name);
+	CString get_node_name(char const *name);
 	void load();
 	void save();
 
@@ -79,6 +77,11 @@ class editor_camera_point_data :
 	public editor_scenario_data
 {
 public:
+	editor_camera_point_data()
+	{
+		editor_register_scenario_data(this, _persist_data_type_configuration);
+	}
+
 	virtual char const *get_id();
 	virtual void archive(structured_resource_node &node);
 	virtual void extract(structured_resource_node const &node);
@@ -93,8 +96,8 @@ static structured_resource_node const &operator>>(structured_resource_node const
 
 /* ---------- globals */
 
-static editor_camera_point_data camera_point_data;
 static editor_persist_globals persist_globals;
+static editor_camera_point_data camera_point_data;
 
 /* ---------- code */
 
@@ -193,17 +196,14 @@ static structured_resource_node const &operator>>(structured_resource_node const
 	return node;
 }
 
-editor_persist_globals::editor_persist_globals()
+CString editor_persist_globals::get_node_name(char const *name)
 {
-	holders[_persist_data_type_configuration].add(&camera_point_data);
-}
+	CString node_name(name);
 
-CString editor_persist_globals::get_node_name(CString name)
-{
-	name.Replace('\\', '_');
-	name.Replace('$', '_');
+	node_name.Replace('\\', '_');
+	node_name.Replace('$', '_');
 
-	return name;
+	return node_name;
 }
 
 void editor_persist_globals::load()

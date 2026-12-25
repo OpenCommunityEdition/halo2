@@ -58,7 +58,12 @@ long editor_get_current_tag_index(void)
 {
 	long tag_index = global_editor_facade->get_current_tag_index();
 
-	return tag_index == NONE ? global_scenario_index : tag_index;
+	if (tag_index == NONE)
+	{
+		tag_index = global_scenario_index;
+	}
+
+	return tag_index;
 }
 
 static bool editor_save_loaded_tag(long tag_index)
@@ -159,14 +164,15 @@ void editor_set_modified(long tag_index, bool modified)
 
 bool editor_save_tag(long tag_index)
 {
+	bool saved = false;
+
 	if (editor_save_loaded_tag(tag_index))
 	{
 		editor_set_modified(tag_index, false);
-
-		return true;
+		saved = true;
 	}
 
-	return false;
+	return saved;
 }
 
 bool editor_save_tag_as(long tag_index)

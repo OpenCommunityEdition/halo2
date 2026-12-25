@@ -116,13 +116,15 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
 	std::map<CString, long>::iterator iter;
-	long baggage;
-	CString bloat_text;
-	CString size_text;
 	FILE *file;
+	long baggage;
 
 	visited_tags.clear();
 	baggage = calculate_baggage(tag_group_get('scnr')->name, "", 1, tag_group_get('scnr')->header_block_definition->current_field_set->field_ptr, global_scenario_get());
+
+	CString bloat_text;
+	CString size_text;
+
 	bloat_text.Format("aggregate bloat: %d\n", baggage);
 
 	for (iter = bloat_sizes.begin(); iter != bloat_sizes.end(); ++iter)

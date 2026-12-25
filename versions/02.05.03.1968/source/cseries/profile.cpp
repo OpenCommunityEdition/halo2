@@ -131,6 +131,9 @@ struct s_profile_globals
 	long attribution_stack[k_profile_attribution_maximum_stack_depth];
 	long attribution_subsystem_count;
 	profile_timesection attribution_timesections[k_profile_attribution_maximum_subsystem_count];
+
+	short sort_mode;
+	long summary_mode;
 };
 
 /* ---------- prototypes */
@@ -196,8 +199,6 @@ char const *format_strings[NUMBER_OF_PROFILE_DUMP_FORMAT_MODES] =
 };
 
 static s_profile_globals profile_globals;
-static short g_profile_sort_mode;
-static long g_profile_summary_mode;
 
 static real const k_profile_cpu_scale_msec = 100.0f;
 static real const k_profile_gpu_scale_msec = 100.0f;
@@ -349,14 +350,14 @@ void profile_summary_cycle(void)
 	if (!profile_summary_enabled)
 	{
 		profile_summary_enabled = true;
-		g_profile_summary_mode = _profile_summary_all;
+		profile_globals.summary_mode = _profile_summary_all;
 	}
 	else
 	{
-		g_profile_summary_mode++;
+		profile_globals.summary_mode++;
 	}
 
-	switch (g_profile_summary_mode)
+	switch (profile_globals.summary_mode)
 	{
 	case _profile_summary_all:
 		profile_summary_objects_enabled = true;
@@ -393,7 +394,7 @@ void profile_summary_cycle(void)
 		break;
 	}
 
-	console_printf("summary: %s", profile_summary_enabled ? k_profile_summary_names[g_profile_summary_mode] : "disabled");
+	console_printf("summary: %s", profile_summary_enabled ? k_profile_summary_names[profile_globals.summary_mode] : "disabled");
 }
 
 void profile_mode_cycle(long step)
@@ -689,7 +690,7 @@ void profile_dump(char const *name, short sort_mode, short format_mode, short ma
 	match_assert(THIS_FILE, 1037, maximum_section_count>0);
 	match_assert(THIS_FILE, 1038, buffer);
 
-	g_profile_sort_mode = sort_mode;
+	profile_globals.sort_mode = sort_mode;
 
 	if (active_only)
 	{
@@ -793,7 +794,7 @@ static int __cdecl compare_profile_sections(void const *a, void const *b)
 	}
 	else
 	{
-		switch (g_profile_sort_mode)
+		switch (profile_globals.sort_mode)
 		{
 		case _profile_sort_name:
 			result = strcmp((*section0)->name, (*section1)->name);
@@ -1108,7 +1109,7 @@ static void profile_interval_end(void)
 			}
 		}
 
-		g_profile_sort_mode = _profile_sort_total_time;
+		profile_globals.sort_mode = _profile_sort_total_time;
 		qsort(sections, active_section_count, sizeof(*sections), compare_profile_sections);
 
 		for (sorted_section_index = 0; sorted_section_index < active_section_count; sorted_section_index++)

@@ -446,8 +446,7 @@ _g_task_data = 0x00F8C430 online_task_xbox.obj size:0x4
 _player_effect_globals = 0x00E8ABF8 player_effects.obj size:0x4
 
 # profile.obj
-_profile_globals = 0x0087F2E8 profile.obj size:0x548
-_g_profile_summary_mode = 0x0087F834 profile.obj size:0x4
+_profile_globals = 0x0087F2E8 profile.obj size:0x550
 
 # rasterizer_dynamic_reflect.obj
 _dynamic_reflect_rendering_enabled = 0x00B2CD00 rasterizer_dynamic_reflect.obj size:0x1
@@ -3673,7 +3672,6 @@ _k_seconds_per_tick = 0x00719C80 decals.obj size:0x4
 ?profile_timesection_accrue@@YAXPAUprofile_timesection@@M@Z = 0x00028FE0 profile.obj
 ?profile_sections_change_activation@@YAXPBD_N@Z = 0x000290D0 profile.obj
 ?profile_get_value_scale@@YAMJ@Z = 0x00029250 profile.obj
-_g_profile_sort_mode = 0x0087F830 profile.obj size:0x2
 _g_profile_attribution_definitions = 0x007C4CF8 profile.obj size:0x4E0
 _k_profile_cpu_scale_msec = 0x006E3C10 profile.obj size:0x4
 _k_profile_gpu_scale_msec = 0x006E3C14 profile.obj size:0x4

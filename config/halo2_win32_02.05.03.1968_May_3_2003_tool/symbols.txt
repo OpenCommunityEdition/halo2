@@ -1105,7 +1105,6 @@ _update_client_globals = 0x00E6F628 player_queues_new.obj size:0x10498
 
 # profile.obj
 ?format_strings@@3PAPBDA = 0x00800234 profile.obj size:0xC
-_g_profile_summary_mode = 0x008D85A4 profile.obj size:0x4
 
 # profile_render.obj
 ?profile_list_count@@3JA = 0x00821F60 profile_render.obj size:0x4
@@ -1462,7 +1461,7 @@ _pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
 # intermediate_animation.obj
 _global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
 # profile.obj
-_profile_globals = 0x008D8058 profile.obj size:0x548
+_profile_globals = 0x008D8058 profile.obj size:0x550
 _k_2pi = 0x0075006C profile.obj size:0x4
 _k_cosine30 = 0x00750080 profile.obj size:0x4
 _k_cosine45 = 0x008D85AC profile.obj size:0x4

@@ -15,7 +15,8 @@ enum
 {
 	DIRECTORY_SEPARATOR = '\\',
 	EXTENSION_SEPARATOR = '.',
-	MAXIMUM_SEARCH_DEPTH = 16
+	MAXIMUM_SEARCH_DEPTH = 16,
+	DRIVE_NAME_LENGTH = 4
 };
 
 /* an assert spells it like this */
@@ -106,8 +107,8 @@ bool file_location_is_valid(short location)
 		unsigned long logical_drives;
 		short drive_index;
 
-		strcpy(location_volume_name, file_location_volume_names[location]);
-		csstrlwr(location_volume_name);
+		csstrnzcpy(location_volume_name, file_location_volume_names[location], sizeof(location_volume_name));
+		csstrnlwr(location_volume_name, sizeof(location_volume_name));
 		logical_drives = GetLogicalDrives();
 
 		for (drive_index = 0; drive_index <= 'Z' - 'A'; drive_index++)
@@ -120,7 +121,7 @@ bool file_location_is_valid(short location)
 
 				if (GetVolumeInformation(drive_name, volume_name, k_maximum_filename_length, NULL, NULL, NULL, NULL, 0))
 				{
-					csstrlwr(volume_name);
+					csstrnlwr(volume_name, sizeof(volume_name));
 
 					if (strcmp(location_volume_name, volume_name) == 0)
 					{
@@ -688,7 +689,7 @@ void find_files_end(s_find_file_data *in_find_file_data)
 	{
 		if (handles[depth] != INVALID_HANDLE_VALUE)
 		{
-			CloseHandle(handles[depth]);
+			FindClose(handles[depth]);
 			handles[depth] = INVALID_HANDLE_VALUE;
 		}
 
@@ -723,7 +724,7 @@ bool find_files_next(s_find_file_data *in_find_file_data, s_file_reference *file
 		}
 		else if (!FindNextFile(handles[depth], data))
 		{
-			CloseHandle(handles[depth]);
+			FindClose(handles[depth]);
 			handles[depth] = INVALID_HANDLE_VALUE;
 			file_path_remove_name(path);
 			depth -= 1;

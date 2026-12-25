@@ -307,6 +307,49 @@ bool error_report_state::add_skinned_vertex(long report_index, real_point3d cons
 	return success;
 }
 
+bool error_report_state::add_vector(long report_index, real_point3d const *position, real_vector3d const *forward, real length, real_argb_color const *color)
+{
+	return add_skinned_vector(report_index, position, NULL, NULL, NONE, forward, length, color);
+}
+
+bool error_report_state::add_skinned_vector(long report_index, real_point3d const *position, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_vector3d const *forward, real length, real_argb_color const *color)
+{
+	bool success = true;
+	error_report *report = get_report(report_index);
+
+	match_assert(THIS_FILE, 596, position);
+	match_assert(THIS_FILE, 597, forward);
+	match_assert(THIS_FILE, 598, length>0.0f);
+
+	if (report)
+	{
+		long line_index = tag_block_add_element(&report->lines);
+
+		if (line_index != NONE)
+		{
+			error_report_line *line = TAG_BLOCK_GET_ELEMENT(&report->lines, line_index, error_report_line);
+			real_point3d end;
+
+			point_from_line3d(position, forward, length, &end);
+			set_skinned_point(&line->points[0], 0, position, node_index_array, node_weight_array, nodes_per_point);
+			set_skinned_point(&line->points[1], 0, &end, node_index_array, node_weight_array, nodes_per_point);
+			line->color = *color;
+		}
+		else
+		{
+			error(_error_silent, "### OUT OF MEMORY failed to add error vector");
+			success = false;
+		}
+	}
+
+	return success;
+}
+
+bool error_report_state::add_triangle_outline(long report_index, real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_argb_color const *color)
+{
+	return add_skinned_triangle_outline(report_index, position0, position1, position2, NULL, NULL, NONE, color);
+}
+
 bool error_report_state::add_line(long report_index, real_point3d const *position0, real_point3d const *position1, real_argb_color const *color)
 {
 	return add_skinned_line(report_index, position0, position1, NULL, NULL, NONE, color);

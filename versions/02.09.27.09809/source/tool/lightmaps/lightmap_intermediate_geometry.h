@@ -45,7 +45,7 @@ struct s_add_part_data;
 /* The light that comes to one point of a triangle without going there directly from a light. */
 struct s_indirect_illumination_entry
 {
-	real_rgb_color radiance;
+	real_rgb_radiance radiance;
 };
 
 /* ---------- classes */
@@ -246,7 +246,7 @@ class c_lightmap_material
 {
 public:
 	bool passes_alpha_test(real_point2d const *texcoord) const;
-	real_rgb_color *get_transmission(real_point2d const *texcoord, real_rgb_color *transmission) const;
+	real_linear_rgb_color *get_transmission(real_point2d const *texcoord, real_linear_rgb_color *transmission) const;
 
 	bitmap_data const *m_diffuse_map;
 	bitmap_data const *m_alphatest_map;
@@ -272,7 +272,7 @@ public:
 	bool finish_building(tag_block *errors, long object_index);
 
 	void compute_indirect_illumination_entries(class c_lightmap_proxy *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve);
-	void get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_color *radiance) const;
+	void get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const;
 
 	real get_triangle_lightmap_resolution_scale(long triangle_index) const;
 	real get_triangle_lightmap_diffuse_scale(long triangle_index) const;

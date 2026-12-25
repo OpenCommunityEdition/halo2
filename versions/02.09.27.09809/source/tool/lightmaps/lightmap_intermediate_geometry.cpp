@@ -194,7 +194,7 @@ bool c_lightmap_material::passes_alpha_test(real_point2d const *texcoord) const
 	return (pixel & 0xFF000000) != 0;
 }
 
-real_rgb_color *c_lightmap_material::get_transmission(real_point2d const *texcoord, real_rgb_color *transmission) const
+real_linear_rgb_color *c_lightmap_material::get_transmission(real_point2d const *texcoord, real_linear_rgb_color *transmission) const
 {
 	unsigned long pixel = 0xFFFFFFFF;
 	real_argb_color color;
@@ -893,7 +893,7 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 					real_point3d position;
 					real_vector3d normal;
 
-					set_real_rgb_color(&entry.radiance, 0.0f, 0.0f, 0.0f);
+					entry.radiance.red = entry.radiance.green = entry.radiance.blue = 0.0f;
 					shade_vector3d((real_vector3d const *)&vertex0->m_position, (real_vector3d const *)&vertex1->m_position, (real_vector3d const *)&vertex2->m_position, u, v, (real_vector3d *)&position);
 					shade_vector3d(&vertex0->m_normal, &vertex1->m_normal, &vertex2->m_normal, u, v, &normal);
 					point_from_line3d(&position, &normal, INDIRECT_ILLUMINATION_SURFACE_OFFSET, &position);
@@ -906,7 +906,7 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 
 						for (long manager_index = 0; manager_index < manager_count; manager_index++)
 						{
-							real_rgb_color radiance;
+							real_rgb_radiance radiance;
 
 							global_lightmap_control.light_transport_managers[manager_index]->indirect_radiance_estimate(triangle_proxy, &position, &normal, &radiance);
 							entry.radiance.red += radiance.red;
@@ -924,13 +924,13 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 }
 
 /* Interpolates between the three entries around a point of the triangle. */
-void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_color *radiance) const
+void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const
 {
 	c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
 
 	if (m_mesh_triangles[triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit))
 	{
-		set_real_rgb_color(radiance, 0.0f, 0.0f, 0.0f);
+		radiance->red = radiance->green = radiance->blue = 0.0f;
 	}
 	else
 	{

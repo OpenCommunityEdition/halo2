@@ -10,6 +10,7 @@
 #include "math/random_math.h"
 #include "math/real_math.h"
 #include "tool/lightmaps/lightmap_memory.h"
+#include "tool/lightmaps/nu_grid.h"
 
 #include <stdio.h>
 
@@ -33,8 +34,9 @@ enum
 class c_light_transport_manager;
 class c_lightmap_light;
 class c_lightmap_proxy;
-class c_nu_grid;
+class c_sun_lightmap_light;
 class c_world_proxy;
+struct bitmap_data;
 class error_report_state;
 struct scenario_structure_bsp_reference;
 
@@ -150,13 +152,13 @@ struct s_lightmap_control
 	c_lightmap_log log;
 	long unknown94;
 	bool store_direct_photons;
-	c_lightmap_vector<c_lightmap_light *> sky_lights;
-	c_lightmap_vector<c_lightmap_light *> sun_lights;
+	c_lightmap_vector<bitmap_data const *> sky_cube_maps;
+	c_lightmap_vector<real> sky_cube_map_scales;
 	error_report_state *error_report;
 	c_world_proxy *world_proxy;
 	c_nu_grid *nu_grid;
 	c_lightmap_vector<c_light_transport_manager *> light_transport_managers;
-	c_lightmap_vector<c_lightmap_light *> probe_lights;
+	c_lightmap_vector<c_sun_lightmap_light *> sun_lights;
 	c_lightmap_vector<c_lightmap_light *> lights;
 	long unknownf8;
 	scenario_structure_bsp_reference const *structure_bsp_reference;
@@ -193,7 +195,7 @@ void generate_light_probes(char **arguments);
 void generate_radiance_bitmaps(char **arguments);
 void generate_render_model_lightmaps(char **arguments);
 
-real_rgb_color *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *shading_normal, real_rgb_color *radiance, long photon_owner_index, real_vector3d *incident_direction);
+real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *radiance, long unused, real_vector3d *incident_direction);
 
 /* ---------- globals */
 

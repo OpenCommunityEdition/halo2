@@ -147,11 +147,14 @@ public:
 	void clear_report_category(char const *name);
 
 	bool add_vertex(long report_index, real_point3d const *position, real size, real_argb_color const *color);
+	bool add_vector(long report_index, real_point3d const *position, real_vector3d const *forward, real length, real_argb_color const *color);
 	bool add_line(long report_index, real_point3d const *position0, real_point3d const *position1, real_argb_color const *color);
+	bool add_triangle_outline(long report_index, real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_argb_color const *color);
 	bool add_polygon(long report_index, real_point3d const *positions, long count, real_argb_color const *color);
 	bool add_comment(long report_index, char const *text, real_point3d const *position, real_argb_color const *color);
 
 	bool add_skinned_vertex(long report_index, real_point3d const *position, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real size, real_argb_color const *color);
+	bool add_skinned_vector(long report_index, real_point3d const *position, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_vector3d const *forward, real length, real_argb_color const *color);
 	bool add_skinned_line(long report_index, real_point3d const *position0, real_point3d const *position1, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
 	bool add_skinned_triangle(long report_index, real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
 	bool add_skinned_triangle_outline(long report_index, real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);

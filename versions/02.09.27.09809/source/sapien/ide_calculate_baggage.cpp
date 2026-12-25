@@ -18,6 +18,7 @@
 static std::vector<char const *> visited_tags;
 static std::map<CString, long> bloat_sizes;
 static std::map<CString, long> total_sizes;
+static std::map<char const *, std::map<std::pair<tag_field *, tag_field *>, long> > field_sizes;
 
 /* ---------- code */
 
@@ -55,13 +56,12 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 
 				if (index >= visited_tags.size())
 				{
-					tag_group *group;
-					void *tag;
-
 					resolve_tag_reference(reference);
 					visited_tags.push_back(reference->name);
-					group = tag_group_get(reference->group_tag);
-					tag = tag_get(reference->group_tag, reference->index);
+
+					tag_group *group = tag_group_get(reference->group_tag);
+					void *tag = tag_get(reference->group_tag, reference->index);
+
 					baggage += calculate_baggage(tag_group_get(reference->group_tag)->name, "", 1, group->header_block_definition->current_field_set->field_ptr, tag);
 				}
 			}
@@ -74,10 +74,11 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 
 			if (block && block->count)
 			{
-				tag_block_definition const *definition = block->definition;
+
+				baggage += calculate_baggage(name, block->definition->name, block->count, block->definition->current_field_set->field_ptr, tag_block_get_element(block, 0));
+
 				CString block_name;
 
-				baggage += calculate_baggage(name, definition->name, block->count, definition->current_field_set->field_ptr, tag_block_get_element(block, 0));
 				block_name.Format("%s::%s", name, block->definition->name);
 				total_sizes[block_name] += tag_block_size(block);
 			}
@@ -106,7 +107,6 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 
 		default:
 			match_vassert(THIS_FILE, 121, FALSE, "unreachable");
-			break;
 		}
 	}
 
@@ -131,7 +131,7 @@ LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl,
 	{
 		CString line;
 
-		line.Format("%s\tbloat:\t%d\n", (char const *)iter->first, iter->second);
+		line.Format("%s\tbloat:\t%d\n", iter->first, iter->second);
 		bloat_text += line;
 	}
 
@@ -139,15 +139,15 @@ LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl,
 	{
 		CString line;
 
-		line.Format("%s\ttotal size:\t%d\n", (char const *)iter->first, iter->second);
+		line.Format("%s\ttotal size:\t%d\n", iter->first, iter->second);
 		size_text += line;
 	}
 
 	file = fopen("baggage.txt", "a+t");
 	fprintf(file, "==scenario file %s==\n", editor_globals.options.scenario_path);
-	fprintf(file, "%s\n\n", (char const *)bloat_text);
+	fprintf(file, "%s\n\n", bloat_text);
 	fprintf(file, "==block sizes==\n\n");
-	fprintf(file, "%s\n", (char const *)size_text);
+	fprintf(file, "%s\n", size_text);
 	fclose(file);
 	terminal_printf(global_real_argb_white, "Bloat dumped to baggage.txt");
 

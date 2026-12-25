@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "visual_node_information.cpp"
+#define THIS_FILE ".\\visual_node_information.cpp"
 
 /* The pictures of the tree's image list. */
 enum

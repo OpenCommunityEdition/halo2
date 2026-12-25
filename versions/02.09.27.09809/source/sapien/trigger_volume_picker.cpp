@@ -212,7 +212,7 @@ void trigger_volume_move_side_task::move_to(create_tool_interface *tool, point2d
 	{
 		trigger_volume_picker_datum datum(object_index, *volume);
 
-		point_from_line3d(&volume->position, (&datum.matrix.forward) + axis, -distance, &volume->position);
+		point_from_line3d(&volume->position, &datum.matrix.forward + axis, (-distance), &volume->position);
 	}
 
 	editor_set_modified(NONE, true);

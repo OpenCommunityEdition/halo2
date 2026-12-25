@@ -123,8 +123,6 @@ short bitmap_group_add_bitmap(bitmap_group *group, short width, short height, sh
 
 /* ---------- code */
 
-// part 1
-
 void c_texture_chart_triangle_fragment::build(long parameterized_triangle_index, real_point2d const *p0, real_point2d const *p1, real_point2d const *p2)
 {
 	m_parameterized_triangle_index = parameterized_triangle_index;
@@ -307,6 +305,7 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 	c_texture_chart_triangle const *triangle = &m_triangles[triangle_index];
 	c_texture_chart_subchart const *subchart;
 	long vertex_index;
+	long point_index;
 
 	match_assert(THIS_FILE, 443, triangle->m_subchart_index!=NONE);
 	match_assert(THIS_FILE, 444, points);
@@ -318,27 +317,27 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 		points[vertex_index] = m_vertices[triangle->m_vertex_indices[vertex_index]].m_point;
 	}
 
-	for (vertex_index = 0; vertex_index < 3; vertex_index++)
+	for (point_index = 0; point_index < 3; point_index++)
 	{
-		points[vertex_index].x -= subchart->m_real_bounds.x0;
-		points[vertex_index].y -= subchart->m_real_bounds.y0;
+		points[point_index].x -= subchart->m_real_bounds.x0;
+		points[point_index].y -= subchart->m_real_bounds.y0;
 	}
 
 	do
 	{
 		if (subchart->m_rotated)
 		{
-			std::swap(points[0].x, points[0].y);
-			std::swap(points[1].x, points[1].y);
-			std::swap(points[2].x, points[2].y);
+			for (long swap_index = 0; swap_index < 3; swap_index++)
+			{
+				std::swap(points[swap_index].x, points[swap_index].y);
+			}
 		}
 
-		points[0].x += subchart->m_packed_bounds.x0;
-		points[0].y += subchart->m_packed_bounds.y0;
-		points[1].x += subchart->m_packed_bounds.x0;
-		points[1].y += subchart->m_packed_bounds.y0;
-		points[2].x += subchart->m_packed_bounds.x0;
-		points[2].y += subchart->m_packed_bounds.y0;
+		for (long offset_index = 0; offset_index < 3; offset_index++)
+		{
+			points[offset_index].x += subchart->m_packed_bounds.x0;
+			points[offset_index].y += subchart->m_packed_bounds.y0;
+		}
 
 		subchart = subchart->m_parent;
 	}
@@ -582,8 +581,6 @@ void c_texture_atlas::compute_per_vertex_info()
 		}
 	}
 }
-
-// part 2
 
 bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes, point2d *bounds)
 {

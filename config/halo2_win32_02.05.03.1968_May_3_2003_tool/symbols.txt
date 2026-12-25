@@ -1655,3 +1655,19 @@ _k_eighth_circle = 0x0086396C import_sounds.obj size:0x4
 
 # import_sound_commands.obj
 ?g_split_sound_options@@3PAPBDA = 0x007C9588 import_sound_commands.obj size:0xC
+# texture_atlas.obj
+_k_2pi = 0x006F6F7C texture_atlas.obj size:0x4
+_k_pi = 0x006F6F80 texture_atlas.obj size:0x4
+_k_half_pi = 0x006F6F84 texture_atlas.obj size:0x4
+_k_quarter_pi = 0x006F6F88 texture_atlas.obj size:0x4
+_k_one_over_root2 = 0x006F6F8C texture_atlas.obj size:0x4
+_k_cosine30 = 0x006F6F90 texture_atlas.obj size:0x4
+_k_sine30 = 0x006F6F94 texture_atlas.obj size:0x4
+_k_cosine45 = 0x00861C80 texture_atlas.obj size:0x4
+_k_sine45 = 0x00861C84 texture_atlas.obj size:0x4
+_k_cosine60 = 0x00861C88 texture_atlas.obj size:0x4
+_k_sine60 = 0x00861C8C texture_atlas.obj size:0x4
+_k_full_circle = 0x00861C90 texture_atlas.obj size:0x4
+_k_half_circle = 0x00861C94 texture_atlas.obj size:0x4
+_k_quarter_circle = 0x00861C98 texture_atlas.obj size:0x4
+_k_eighth_circle = 0x00861C9C texture_atlas.obj size:0x4

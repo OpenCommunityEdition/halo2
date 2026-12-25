@@ -3756,3 +3756,15 @@ outside 0x00AA52A2 old_render_debug.obj ?font_drawing_globals@@3Us_font_drawing_
 ?actor_look_valid_aim_vector@@YA_NMPATreal_vector3d@@0@Z = 0x002C1E90 actor_looking.obj
 ?actor_look_find_random_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@_NMMMMPAT2@@Z = 0x002C25D0 actor_looking.obj
 ?ai_profile@@3Uai_profile_state@@A = 0x00D925C8 ai_profile.obj size:0xE64
+?actor_combat_enable_special_fire_situation@@YA_NJF@Z = 0x002AF270 actor_combat.obj
+?actor_combat_allow_special_fire_situation@@YA_NJF@Z = 0x002AF3A0 actor_combat.obj
+?actor_get_weapon_vector@@YAXJPATreal_vector3d@@@Z = 0x002AF9E0 actor_combat.obj
+?actor_start_burst@@YAXJ@Z = 0x002AFB10 actor_combat.obj
+?actor_combat_find_nearby_target@@YAXPATreal_point3d@@M@Z = 0x002B0450 actor_combat.obj
+?actor_start_pause@@YAXJ@Z = 0x002B0580 actor_combat.obj
+?actor_start_first_burst_delay@@YA_NJPAUcharacter_weapon_properties@@@Z = 0x002B0660 actor_combat.obj
+?actor_combat_get_firing_parameters@@YAXJPAUcharacter_weapon_properties@@PAPAUactor_burst_geometry@@PAPAUactor_firing_pattern@@@Z = 0x002B0730 actor_combat.obj
+?actor_combat_retarget_grenade@@YA_NJPBTreal_point3d@@@Z = 0x002B0B40 actor_combat.obj
+?actor_combat_reaim_grenade@@YA_NJPBTreal_point3d@@@Z = 0x002B0BD0 actor_combat.obj
+?actor_get_grenade_definition@@YAPAUprojectile_definition@@F@Z = 0x002B0DD0 actor_combat.obj
+?actor_combat_build_grenade_trajectory@@YA_NFPBTreal_point3d@@M0PAM_NPATreal_vector3d@@1131@Z = 0x002B1550 actor_combat.obj

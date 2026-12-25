@@ -138,16 +138,9 @@ struct character_general_properties
 {
 	unsigned long flags;
 	short type;
-	byte unknown6[0x2];
+	short pad6;
+	byte unknown8[0x64];
 	real scariness;
-};
-
-struct character_placement_properties
-{
-	unsigned long flags;
-	real few_upgrade_chance[4];
-	real normal_upgrade_chance[4];
-	real many_upgrade_chance[4];
 };
 
 struct character_vitality_properties
@@ -155,13 +148,7 @@ struct character_vitality_properties
 	unsigned long flags;
 	real body_vitality;
 	real shield_vitality;
-	byte unknownC[0x34];
-	real runtime_current_damage_decay_rate;
-	real runtime_current_damage_decay_delay;
-	byte unknown48[0x8];
-	real runtime_recent_damage_decay_rate;
-	real runtime_recent_damage_decay_delay;
-	byte unknown58[0x8];
+	byte unknownC[0x54];
 	real ai_stun_threshold;
 	real ai_stun_time_min;
 	real ai_stun_time_max;
@@ -173,15 +160,22 @@ struct character_perception_properties
 	real maximum_vision_distance;
 	real central_vision_angle;
 	real maximum_vision_angle;
+	unsigned long unused;
 	real peripheral_vision_angle;
 	real peripheral_distance;
+	unsigned long unused4;
+	real_vector3d gun_offset_stand;
+	real_vector3d gun_offset_crouch;
 	real hearing_distance;
 	real notice_projectile_chance;
 	real notice_vehicle_chance;
-	real awareness_time_slow;
-	real awareness_time_default;
-	real awareness_time_fast;
-	real first_acknowledgement_surprise_distance;
+	unsigned long unused2[2];
+	real combat_awareness_time;
+	real guard_awareness_time;
+	real non_combat_awareness_time;
+	real runtime_awareness_delta_combat;
+	real runtime_awareness_delta_guard;
+	real runtime_awareness_delta_non_combat;
 };
 
 struct character_look_properties
@@ -202,73 +196,25 @@ struct character_movement_properties
 {
 	unsigned long flags;
 	real pathfinding_radius;
-	real destination_radius;
+	byte unknown8[0x18];
 	real grenade_dive_chance;
-	short obstacle_leap_size_min;
-	short obstacle_leap_size_max;
-	short obstacle_ignore_size;
-	short obstacle_smashable_size;
-	short obstacle_vaultable_size_DEPRECATED;
-	short jump_height;
-	unsigned long movement_hint_flags;
-	real throttle_scale;
-};
-
-struct character_swarm_properties
-{
-	short scatter_num_killed;
-	short pad1;
-	real scatter_radius;
-	real scatter_time;
-	real hound_min_distance;
-	real hound_max_distance;
-	real perlin_offset_scale;
-	real perlin_offset_period_min;
-	real perlin_offset_period_max;
-	real perlin_idle_movement_threshold;
-	real perlin_combat_movement_threshold;
-};
-
-struct character_ready_properties
-{
-	real ready_time_lower_bounds;
-	real ready_time_upper_bounds;
 };
 
 struct character_engage_properties
 {
 	unsigned long flags;
+	byte unknown4[0x10];
 	real crouch_danger_threshold;
 	real stand_danger_threshold;
-	real fight_move_danger_threshold;
-};
-
-struct character_charge_properties
-{
-	unsigned long flags;
-	real melee_consider_range;
-	real melee_chance;
-	real melee_attack_range;
-	real melee_abort_range;
-	real melee_attack_timer;
-	real melee_attack_delay_timer;
-	real melee_leap_range_lower_bound;
-	real melee_leap_range_upper_bound;
-	real melee_leap_chance;
-	real melee_leap_ideal_velocity;
-	real melee_leap_max_velocity;
-	real melee_leap_ballistic;
-	real melee_leap_delay_timer;
-	tag_reference berserk_weapon;
 };
 
 struct character_evasion_properties
 {
+	unsigned long flags;
 	real evasion_danger_threshold_attacking;
 	real evasion_delay_timer;
+	byte unknownC[0x4];
 	real evasion_chance;
-	real evasion_proximity_threshold;
-	real dive_retreat_chance;
 };
 
 struct character_cover_properties
@@ -276,6 +222,7 @@ struct character_cover_properties
 	unsigned long flags;
 	real hide_time_lower_bound;
 	real hide_time_upper_bound;
+	real hide_target_not_visible_time;
 	real cover_vitality_threshold;
 	real shield_fraction_hide;
 	real cover_check_delay;
@@ -284,40 +231,16 @@ struct character_cover_properties
 	real cover_danger_upper_threshold;
 	real cover_chance_lower_bound;
 	real cover_chance_upper_bound;
-	real proximity_self_preserve;
-	real disallow_cover_distance_from_visible_enemy;
-	real proximity_melee_distance;
-	real unreachable_enemy_cover_danger;
-	real scary_target_threshold;
-};
-
-struct character_retreat_properties
-{
-	unsigned long flags;
-	real shield_threshold;
-	real scary_target_threshold;
-	real danger_threshold;
-	real proximity_threshold;
-	real min_forced_cower_time;
-	real max_forced_cower_time;
-	real min_timeout_cower_time;
-	real max_timeout_cower_time;
-	real proximity_ambush_threshold;
-	real awareness_ambush_threshold;
-	real leader_dead_retreat_chance;
-	real peer_dead_retreat_chance;
-	real two_peers_dead_retreat_chance;
-	real zig_zag_angle;
-	real zig_zag_period;
-	real retreat_throw_grenade_chance;
-	tag_reference backup_weapon_reference;
+	byte unknown30[0x18];
 };
 
 struct character_search_properties
 {
 	unsigned long flags;
+	byte unknown4[0x18];
 	real search_time_lower_bound;
 	real search_time_upper_bound;
+	byte unknown24[0x18];
 	real uncover_distance_min;
 	real uncover_distance_max;
 };
@@ -325,100 +248,15 @@ struct character_search_properties
 struct character_presearch_properties
 {
 	unsigned long flags;
-	real min_presearch_time_min;
-	real min_presearch_time_max;
-	real max_presearch_time_min;
-	real max_presearch_time_max;
+	byte unknown4[0x18];
+	real min_presearch_time;
+	real max_presearch_time;
 	real min_certainty_radius;
-	real deprecated_max_uncover_distance;
-	real suppressing_fire_time_min;
-	real suppressing_fire_time_max;
+	real max_uncover_distance;
 };
 
-struct character_idle_properties
+struct actor_burst_geometry
 {
-	unsigned long flags;
-	real min_pose_delay_time;
-	real max_pose_delay_time;
-};
-
-struct character_vocalization_properties
-{
-	real look_comment_time;
-	real look_long_comment_time;
-};
-
-struct character_boarding_properties
-{
-	unsigned long flags;
-	real max_distance;
-	real abort_distance;
-	real max_speed;
-};
-
-struct character_boss_properties
-{
-	byte unknown0[0x4];
-	real flurry_damage_threshold;
-	real flurry_time;
-};
-
-struct character_accuracy_parameters
-{
-	real starting_accuracy;
-	real ending_accuracy;
-	real accuracy_time;
-};
-
-struct character_weapon_properties
-{
-	unsigned long flags;
-	tag_reference weapon;
-	real maximum_firing_range;
-	real minimum_firing_range;
-	real normal_combat_range_lower_bound;
-	real normal_combat_range_upper_bound;
-	real weapon_bombardment_range;
-	real max_special_target_distance;
-	real timid_combat_range_lower_bound;
-	real timid_combat_range_upper_bound;
-	real aggressive_combat_range_lower_bound;
-	real aggressive_combat_range_upper_bound;
-	real weapon_super_ballistic_range;
-	real min_ballistic_range;
-	real max_ballistic_range;
-	real min_ballistic_fraction;
-	real max_ballistic_fraction;
-	real first_burst_delay_lower_bound;
-	real first_burst_delay_upper_bound;
-	real surprise_delay_time;
-	real surprise_wildfire_time;
-	real death_wildfire_chance;
-	real death_wildfire_time;
-	real_vector3d gun_offset_stand;
-	real_vector3d gun_offset_crouch;
-	short special_fire_mode;
-	short special_fire_situation;
-	real special_fire_chance;
-	real special_fire_delay;
-	real special_damage_modifier;
-	real special_projectile_error;
-	real weapon_loaded_lower_bound;
-	real weapon_loaded_upper_bound;
-	short weapon_ammo_lower_bound;
-	short weapon_ammo_upper_bound;
-	character_accuracy_parameters normal_accuracy;
-	character_accuracy_parameters heroic_accuracy;
-	character_accuracy_parameters legendary_accuracy;
-	tag_block firing_patterns_v2;
-	tag_reference melee_damage;
-};
-
-struct character_firing_pattern
-{
-	real rate_of_fire;
-	real target_track_fraction;
-	real target_lead_fraction;
 	real burst_origin_radius;
 	real burst_origin_angle;
 	real burst_return_length_lower_bound;
@@ -428,16 +266,54 @@ struct character_firing_pattern
 	real burst_duration_upper_bound;
 	real burst_separation_lower_bound;
 	real burst_separation_upper_bound;
-	real weapon_damage_modifier;
-	real projectile_error_angle;
 	real burst_maximum_angular_velocity;
-	real burst_maximum_error_angle;
+	unsigned long unused;
 };
 
-struct character_firing_pattern_properties
+struct actor_firing_pattern
 {
+	real burst_duration_modifier;
+	real burst_separation_modifier;
+	real rate_of_fire_modifier;
+	real error_angle_modifier;
+	unsigned long unused[2];
+};
+
+struct character_weapon_properties
+{
+	unsigned long flags;
 	tag_reference weapon;
-	tag_block firing_patterns;
+	real maximum_firing_range;
+	real rate_of_fire;
+	real projectile_error_angle;
+	real first_burst_delay_lower_bound;
+	real first_burst_delay_upper_bound;
+	real surprise_delay_time;
+	real surprise_wildfire_time;
+	real death_wildfire_chance;
+	real death_wildfire_time;
+	real normal_combat_range_lower_bound;
+	real normal_combat_range_upper_bound;
+	real_vector3d gun_offset_stand;
+	real_vector3d gun_offset_crouch;
+	real target_track_fraction;
+	real target_lead_fraction;
+	real weapon_damage_modifier;
+	real damage_per_second;
+	actor_burst_geometry burst_geometry;
+	real special_damage_modifier;
+	real special_projectile_error;
+	real weapon_super_ballistic_range;
+	real weapon_bombardment_range;
+	short special_fire_mode;
+	short special_fire_situation;
+	real special_fire_chance;
+	real special_fire_delay;
+	byte unknownB0[0x18];
+	real weapon_loaded_lower_bound;
+	real weapon_loaded_upper_bound;
+	short weapon_ammo_lower_bound;
+	short weapon_ammo_upper_bound;
 };
 
 struct character_grenade_properties
@@ -445,123 +321,65 @@ struct character_grenade_properties
 	unsigned long flags;
 	short grenade_type;
 	short trajectory_type;
-	short pad00;
+	short stimulus_type;
 	short minimum_enemy_count;
 	real enemy_radius;
-	real grenade_ideal_velocity;
+	real grenade_unused;
 	real grenade_maximum_velocity;
 	real grenade_range_lower_bound;
 	real grenade_range_upper_bound;
 	real collateral_damage_radius;
 	real throw_grenade_chance;
 	real throw_grenade_delay;
-	real grenade_uncover_chance;
-	real anti_vehicle_grenade_chance;
+	real encounter_grenade_timeout;
+	unsigned long unused[4];
 	short grenades_lower_bound;
 	short grenades_upper_bound;
 	real dont_drop_grenades_chance;
 };
 
-struct character_vehicle_properties
-{
-	tag_reference unit;
-	tag_reference style;
-	unsigned long flags;
-	real ai_pathfinding_radius;
-	real ai_destination_radius;
-	real ai_decel_distance;
-	real ai_turning_radius;
-	real ai_inner_turning_radius;
-	real ai_ideal_turning_radius;
-	real ai_steering_max_angle;
-	real ai_max_steering_trigger_angle;
-	real ai_max_angle_delta;
-	real ai_oversteer_scale;
-	real ai_oversteer_angle_lower_bound;
-	real ai_oversteer_angle_upper_bound;
-	real ai_sideslip_distance;
-	real ai_avoidance_distance;
-	real min_urgency;
-	real ai_max_throttle;
-	real ai_min_throttle_scale_goal;
-	real ai_min_throttle_scale_turn;
-	real ai_min_throttle_scale_direction;
-	real ai_acceleration_scale;
-	real throttle_blending;
-	real theoretical_max_speed;
-	real throttle_error_scale;
-	real ai_aim_deviation_yaw;
-	real ai_charge_tight_angle_distance;
-	real ai_charge_tight_angle;
-	real ai_charge_repeat_time;
-	real ai_charge_look_ahead_time;
-	real charge_distance;
-	real charge_abort_distance;
-	real ram_timeout;
-	real ram_paralysis_time;
-	real ai_cover_damage_threshold;
-	real ai_cover_min_distance;
-	real ai_cover_time;
-	real ai_cover_min_boost_distance;
-	real turtling_recent_damage_threshold;
-	real turtling_min_time;
-	real turtling_timeout;
-	short object_ignore_size;
-	short pad10;
-};
-
 struct character_definition
 {
 	unsigned long flags;
+	byte unknown4[0x18];
 	tag_reference parent_reference;
 	tag_reference unit_reference;
 	tag_reference creature_reference;
 	tag_reference style_reference;
 	tag_reference major_character_reference;
-	tag_block variants;
+	byte unknown6C[0x50];
 	tag_block general;
+	tag_block unknownC8;
 	tag_block vitality;
-	tag_block placement;
 	tag_block perception;
+	tag_block unknownEC;
 	tag_block look;
 	tag_block movement;
-	tag_block swarm;
-	tag_block ready;
 	tag_block engage;
-	tag_block charge;
 	tag_block evasion;
 	tag_block cover;
-	tag_block retreat;
 	tag_block search;
 	tag_block presearch;
-	tag_block idle;
-	tag_block vocalization;
-	tag_block boarding;
-	tag_block boss;
 	tag_block weapon;
-	tag_block firing_pattern;
+	byte unknown158[0x18];
 	tag_block grenades;
-	tag_block vehicles;
 };
 
-/* ---------- prototypes */
+/* ---------- prototypes/CHARACTER_DEFINITIONS.CPP */
 
+character_general_properties *character_definition_general_properties_get(long character_definition_index);
 character_vitality_properties *character_definition_vitality_properties_get(long character_definition_index);
+character_perception_properties *character_definition_perception_properties_get(long character_definition_index);
+character_movement_properties *character_definition_movement_properties_get(long character_definition_index);
+character_engage_properties *character_definition_engage_properties_get(long actor_index, long character_definition_index);
+character_evasion_properties *character_definition_evasion_properties_get(long actor_index, long character_definition_index);
+character_cover_properties *character_definition_cover_properties_get(long actor_index, long character_definition_index);
+character_search_properties *character_definition_search_properties_get(long actor_index, long character_definition_index);
+character_presearch_properties *character_definition_presearch_properties_get(long actor_index, long character_definition_index);
+character_look_properties *character_definition_look_properties_get(long character_definition_index);
 character_weapon_properties *actor_weapon_properties_get(long actor_index);
 character_weapon_properties *character_weapon_properties_get(long actor_index, long weapon_definition_index);
 character_grenade_properties *actor_grenade_properties_get(long actor_index);
-character_general_properties *character_definition_general_properties_get(long character_definition_index);
-character_movement_properties *character_definition_movement_properties_get(long character_definition_index);
-character_look_properties *character_definition_look_properties_get(long character_definition_index);
 character_grenade_properties *character_grenade_properties_get(long character_definition_index, short type);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-character_perception_properties *character_definition_perception_properties_get(long);
-character_engage_properties *character_definition_engage_properties_get(long, long);
-character_evasion_properties *character_definition_evasion_properties_get(long, long);
-character_cover_properties *character_definition_cover_properties_get(long, long);
-character_search_properties *character_definition_search_properties_get(long, long);
-character_presearch_properties *character_definition_presearch_properties_get(long, long);
 
 #endif // __CHARACTER_DEFINITIONS_H__

@@ -667,7 +667,7 @@ bool actor_get_running_blind_vector(long actor_index, real_vector3d *run_vector)
 bool actor_has_unlimited_grenades(long actor_index);
 long actor_get_weapon(long actor_index);
 bool actor_has_ranged_weapon(long actor_index);
-bool actor_unit_control_throw_grenade(long actor_index);
+void actor_unit_control_throw_grenade(long actor_index);
 void actor_nearby_actors_iterator_new(long, actor_nearby_actors_iterator *, short);
 actor_datum *actor_nearby_actors_iterator_next(actor_nearby_actors_iterator *iterator);
 void actor_flush_position_indices(long actor_index);

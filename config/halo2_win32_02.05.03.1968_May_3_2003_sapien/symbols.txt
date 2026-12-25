@@ -5924,6 +5924,7 @@ _k_cosine30 = 0x0079AA34 main_render.obj size:0x4
 _k_sine30 = 0x0079AA38 main_render.obj size:0x8
 _main_blank_frame_colors = 0x0079AA40 main_render.obj size:0x48
 _player_windows = 0x00D34308 main_render.obj size:0x460
+outside 0x00D34228 main_render.obj _player_windows -0xE0
 _pregame_window = 0x00D34768 main_render.obj size:0xE0
 ?debug_force_all_player_views_to_default_player@@3_NA = 0x00D34849 main_render.obj size:0x3
 _k_cosine45 = 0x00D3484C main_render.obj size:0x4

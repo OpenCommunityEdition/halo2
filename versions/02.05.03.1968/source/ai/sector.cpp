@@ -881,6 +881,7 @@ short clip_line_against_link(real_point3d const *point, real_vector3d const *vec
 	real_vector3d link_normal;
 	real_plane3d link_plane;
 	bool facing;
+	bool intersects;
 	real t;
 
 	if (sector_constructor_get(link->sectors[1]) != sector)
@@ -905,19 +906,22 @@ short clip_line_against_link(real_point3d const *point, real_vector3d const *vec
 	plane3d_from_point_and_normal(&link_plane, &vertex_constructor_get(link->index)->point, &link_normal);
 	facing = dot_product3d(vector, &link_normal) < 0.0f;
 	*collinear = false;
+	intersects = vector_plane_intersection(point, vector, &link_plane, &t);
 
-	if (vector_plane_intersection(point, vector, &link_plane, &t))
+	if (intersects)
 	{
 		if (facing)
 		{
 			real old_t = *t1;
+			real difference;
 
 			if (t < *t1)
 			{
 				*t1 = t;
 				result = _clip_line_end;
 			}
-			if (fabs(t - old_t) < 0.005)
+			difference = t - old_t;
+			if (fabs(difference) < 0.005)
 			{
 				result = _clip_line_touches_end;
 			}
@@ -925,13 +929,15 @@ short clip_line_against_link(real_point3d const *point, real_vector3d const *vec
 		else
 		{
 			real old_t = *t0;
+			real difference;
 
 			if (t > *t0)
 			{
 				*t0 = t;
 				result = _clip_line_start;
 			}
-			if (fabs(t - old_t) < 0.005)
+			difference = t - old_t;
+			if (fabs(difference) < 0.005)
 			{
 				result = _clip_line_touches_start;
 			}

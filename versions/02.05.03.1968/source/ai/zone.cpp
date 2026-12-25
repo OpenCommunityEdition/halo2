@@ -187,9 +187,11 @@ static bool zone_postprocess(long tag_index, void *element, bool for_editing)
 		short next_area_index;
 		short current_area_index;
 		area_definition *area;
+		firing_position_definition *fp;
 
 		fp_index = 0;
-		next_area_index = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, 0, firing_position_definition)->area_index;
+		fp = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, 0, firing_position_definition);
+		next_area_index = fp->area_index;
 		current_area_index = next_area_index;
 		if (zone->areas.count > 0 && next_area_index >= 0)
 		{
@@ -210,7 +212,9 @@ static bool zone_postprocess(long tag_index, void *element, bool for_editing)
 				{
 					break;
 				}
-				next_area_index = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, fp_index, firing_position_definition)->area_index;
+				firing_position_definition *fp = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, fp_index, firing_position_definition);
+
+				next_area_index = fp->area_index;
 			} while (next_area_index == current_area_index);
 
 			if (area != NULL)
@@ -243,6 +247,7 @@ static bool zone_postprocess(long tag_index, void *element, bool for_editing)
 		if (area->count > 0)
 		{
 			short fp_index;
+			real scale;
 
 			area->mean_point = *global_origin3d;
 			area->std_dev = 0.0f;
@@ -251,15 +256,20 @@ static bool zone_postprocess(long tag_index, void *element, bool for_editing)
 			{
 				firing_position_definition *fp = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, fp_index, firing_position_definition);
 
-				add_vectors3d((real_vector3d *)&fp->position, (real_vector3d *)&area->mean_point, (real_vector3d *)&area->mean_point);
+				real_vector3d const *position = (real_vector3d const *)&fp->position;
+
+				add_vectors3d(position, (real_vector3d *)&area->mean_point, (real_vector3d *)&area->mean_point);
 			}
-			scale_vector3d((real_vector3d *)&area->mean_point, 1.0f / area->count, (real_vector3d *)&area->mean_point);
+			scale = 1.0f / area->count;
+			scale_vector3d((real_vector3d *)&area->mean_point, scale, (real_vector3d *)&area->mean_point);
 
 			for (fp_index = area->starting_index; fp_index < area->count + area->starting_index; fp_index++)
 			{
 				firing_position_definition *fp = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, fp_index, firing_position_definition);
 
-				area->std_dev += distance_squared3d(&fp->position, &area->mean_point);
+				real distance_squared = distance_squared3d(&fp->position, &area->mean_point);
+
+				area->std_dev += distance_squared;
 			}
 			area->std_dev = square_root(area->std_dev / area->count);
 		}

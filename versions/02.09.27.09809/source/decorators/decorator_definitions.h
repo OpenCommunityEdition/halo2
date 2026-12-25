@@ -79,10 +79,12 @@ struct s_decorator_placement
 class c_decorator_permutation_definition
 {
 public:
+#ifdef TAG_BUILD
 	string_id get_name() const
 	{
 		return m_name;
 	}
+#endif
 
 	byte get_fade_distance() const
 	{
@@ -152,10 +154,12 @@ private:
 class c_decorator_class_definition
 {
 public:
+#ifdef TAG_BUILD
 	string_id get_name() const
 	{
 		return m_name;
 	}
+#endif
 
 	byte get_type() const
 	{

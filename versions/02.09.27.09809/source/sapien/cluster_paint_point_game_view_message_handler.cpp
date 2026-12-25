@@ -350,13 +350,6 @@ inline void c_structure_cluster_select_task::get_device_point(real_point2d const
 	device_point->y = (short)((((normalized_point.y * 0.5f) + bounds.y0) + 0.5f) * height);
 }
 
-long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector)
-{
-	collision_result collision;
-
-	return collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), point, vector, NONE, NONE, &collision) ? collision.location.cluster_index : NONE;
-}
-
 inline long c_structure_cluster_select_task::update_query(game_view_interface *view, rectangle2d const &view_bounds, long column, long row)
 {
 	long query_index = row * (CLUSTER_QUERY_COLUMN_COUNT + 1) + column;
@@ -375,6 +368,14 @@ inline long c_structure_cluster_select_task::update_query(game_view_interface *v
 	}
 
 	return query_cluster_indices.element(query_index);
+}
+
+long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector)
+{
+	collision_result collision;
+	bool hit = collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), point, vector, NONE, NONE, &collision);
+
+	return hit ? collision.location.cluster_index : NONE;
 }
 
 inline void c_cluster_paint_point_game_view_message_handler::process_post(game_view_message const &message)

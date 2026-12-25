@@ -12306,12 +12306,15 @@ constant 0x800000 damage.obj
 constant 0x800000 connected_geometry_breakable_surface_builder.obj
 # Static functions the linker merged with equal ones, by the object they belong to.
 home ?actor_variant_definition_postprocess@@YA_NJ_N@Z actor_definitions.obj
+home ?byte_swap_meter_stencil_data@@YAXPAUmeter_definition@@PAXJ@Z meter_definitions.obj
 home ?damage_armor_modifier_compare_proc@@YA_NPBX00@Z game_globals.obj
 home ?damage_group_compare_proc@@YA_NPBX00@Z game_globals.obj
 home ?fix_blank_model@@YA_NPBDJJ@Z fix_tag_group.obj
 home ?fix_build_model_from_object@@YA_NPBDJJ@Z fix_tag_group.obj
 home ?fix_collision_model_node_bsps@@YA_NPBDJJ@Z fix_tag_group.obj
 home ?fix_rename_collision_models@@YA_NPBDJJ@Z fix_tag_group.obj
+home ?import_unicode_hud_text_file@@YA_NPAUfile_reference@@PAX@Z import_hud_text.obj
+home ?postprocess_animation@@YA_NJPAUanimation@@_N@Z model_animation_definitions.obj
 home ?postprocess_bitmap@@YA_NJPAX_N@Z bitmap_group.obj
 home ?postprocess_hud_globals@@YA_NJ_N@Z hud_definitions.obj
 outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48

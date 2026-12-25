@@ -192,8 +192,8 @@ struct bitmap_data
 	byte lod_bias;
 
 	c_enum<e_bitmap_cache_usage, byte, _bitmap_cache_usage_default, k_bitmap_cache_usage_count> usage;
-	long unknown18;
-	long pixels_offset[k_texture_size_count];
+	long pixels_offset;
+	long cache_pixels_offset[k_texture_size_count];
 	long cache_block_index[k_texture_size_count];
 	long pixels_size[k_texture_size_count];
 	void *cache_base_address[k_texture_size_count];

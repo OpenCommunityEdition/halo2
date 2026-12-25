@@ -1315,7 +1315,7 @@ e_add_resource_result bitmap_write_to_cache(bitmap_data *bitmap, void *context, 
 
 		if (success)
 		{
-			bitmap->pixels_offset[texture_size] = pixels_offset;
+			bitmap->cache_pixels_offset[texture_size] = pixels_offset;
 			bitmap->pixels_size[texture_size] = postprocessed_size;
 			bitmap->cache_block_index[texture_size] = NONE;
 			bitmap->cache_base_address[texture_size] = NULL;

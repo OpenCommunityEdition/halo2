@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries_platform.h"
+#include "math/integer_math.h"
 #include "math/real_math_types.h"
 #include "sapien/bit_vector.h"
 #include "sapien/generic_blackboard.h"

@@ -2368,3 +2368,6 @@ _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 # lruv_cache.obj
 ?lruv_cache_bytes_to_pages@@YAJPAUlruv_cache@@J@Z = 0x001562C0 lruv_cache.obj
 ?lruv_cache_verify@@YAXPAUlruv_cache@@_N@Z = 0x00156300 lruv_cache.obj
+
+# bitstream.obj
+_g_bitstream_value_names = 0x00803708 bitstream.obj size:0x1C

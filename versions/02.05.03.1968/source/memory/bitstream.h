@@ -31,9 +31,17 @@ enum
 	k_bitstream_debug_mode_bits = 8
 };
 
-/* ---------- forward declarations */
-
-struct s_transport_secure_address;
+enum
+{
+	_bitstream_value_identifier = 0,
+	_bitstream_value_integer,
+	_bitstream_value_signed_integer,
+	_bitstream_value_bool,
+	_bitstream_value_raw_data,
+	_bitstream_value_string,
+	_bitstream_value_string_wchar,
+	k_bitstream_value_count
+};
 
 /* ---------- types */
 
@@ -86,7 +94,6 @@ public:
 	void read_string_wchar(char const *debug_string, wchar_t *string, long max_string_size);
 
 private:
-	static long const k_bitstream_maximum_translation_table_size = 512;
 	static long const k_bitstream_maximum_value_count = 2048;
 	static long const k_bitstream_maximum_position_stack_size = 4;
 
@@ -106,11 +113,11 @@ private:
 
 	void reset(long state);
 	void write_bit_internal(bool value);
-	void write_bytes_internal(byte const *data, long size_in_bytes);
+	void write_bytes_internal(byte const *value, long length_bytes);
 	void write_bool_internal(bool value);
 	void write_value_internal(unsigned long value, long size_in_bits);
 	bool read_bit_internal();
-	void read_bytes_internal(byte *data, long size_in_bytes);
+	void read_bytes_internal(byte *value, long length_bytes);
 	bool read_bool_internal();
 	unsigned long read_value_internal(long size_in_bits);
 	static char const *value_type_to_string(long value_type);

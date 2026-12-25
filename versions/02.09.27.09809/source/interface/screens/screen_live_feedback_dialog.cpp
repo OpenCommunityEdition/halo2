@@ -168,6 +168,7 @@ void c_live_feedback_list::feedback_selected(s_event_record * const &event, long
 		user_interface_get_target_player(&target_player);
 		s_xuid const *target_xuid = user_interface_get_target_player_xuid(&target_player);
 
+#ifdef _XBOX
 		if (target_xuid != NULL && target_xuid->userid != 0)
 		{
 			if (m_feedback > _online_player_feedback_good_session)
@@ -189,6 +190,7 @@ void c_live_feedback_list::feedback_selected(s_event_record * const &event, long
 			}
 		}
 		else
+#endif
 		{
 			error(_error_silent, "target player xuid invalid");
 			user_interface_go_back(get_channel(), get_render_window());

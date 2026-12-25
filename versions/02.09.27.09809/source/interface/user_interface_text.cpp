@@ -479,7 +479,7 @@ void c_user_interface_text::render(
 		}
 
 		match_assert(THIS_FILE, 455, (text_rect->x1-text_rect->x0)!=0);
-		real scale = ((bottom_right.x - p1.x) * m_scale) / (real)(text_rect->x1 - text_rect->x0);
+		real scale = (bottom_right.x - p1.x) * m_scale / (real)(text_rect->x1 - text_rect->x0);
 
 		string_cached = precache_wchar_string(rendered_text);
 		if (string_cached)
@@ -572,7 +572,7 @@ void c_user_interface_text::compute_bounds_internal(
 	transformed_text_rect.y1 = (short)bottom_right.y;
 
 	match_assert(THIS_FILE, 557, (text_rect->x1-text_rect->x0)!=0);
-	real scale = ((bottom_right.x - top_left.x) * m_scale) / (real)(text_rect->x1 - text_rect->x0);
+	real scale = (bottom_right.x - top_left.x) * m_scale / (real)(text_rect->x1 - text_rect->x0);
 
 	rectangle2d text_bounds;
 	draw_wchar_string_compute_bounds(&transformed_text_rect, rendered_text, &text_bounds, out_caret_bounds, scale);

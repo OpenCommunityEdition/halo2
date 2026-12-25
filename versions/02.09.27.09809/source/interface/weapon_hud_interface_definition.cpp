@@ -331,7 +331,6 @@ static bool postprocess_weapon_hud_interface(long tag_index, bool for_editing)
 		weapon_hud_interface_definition *definition = weapon_hud_interface_definition_get(tag_index);
 		char const *name = tag_get_name(tag_index);
 		short index;
-		short item_index;
 
 		for (index = 0; index < definition->statics.count; index++)
 		{
@@ -370,7 +369,7 @@ static bool postprocess_weapon_hud_interface(long tag_index, bool for_editing)
 			}
 			else
 			{
-				for (item_index = 0; item_index < element->overlays.items.count; item_index++)
+				for (short item_index = 0; item_index < element->overlays.items.count; item_index++)
 				{
 					postprocess_overlay(name, TAG_BLOCK_GET_ELEMENT(&element->overlays.items, item_index, weapon_hud_overlay_item), item_index, bitmap_group_get(element->overlays.bitmap.index));
 				}
@@ -390,7 +389,7 @@ static bool postprocess_weapon_hud_interface(long tag_index, bool for_editing)
 			{
 				SET_FLAG(definition->valid_crosshair_types_flags, element->crosshair_type, true);
 
-				for (item_index = 0; item_index < element->crosshairs.items.count; item_index++)
+				for (short item_index = 0; item_index < element->crosshairs.items.count; item_index++)
 				{
 					postprocess_crosshair(name, TAG_BLOCK_GET_ELEMENT(&element->crosshairs.items, item_index, weapon_hud_crosshair_item), item_index, bitmap_group_get(element->crosshairs.bitmap.index));
 				}

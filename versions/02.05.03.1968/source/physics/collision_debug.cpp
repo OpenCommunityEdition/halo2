@@ -372,17 +372,20 @@ void collision_debug_render(void)
 			if (!collision_debug_repeat)
 			{
 				real_vector3d i;
-				real_vector3d row_step;
+				real_vector3d j;
 				real_vector3d k;
-				real_rectangle2d frustum_bounds = render.projection.projection_bounds;
 
-				set_real_vector3d(&i, (frustum_bounds.x1 - frustum_bounds.x0) * collision_debug_length / COLLISION_DEBUG_SPRAY_COLUMNS, 0.0f, 0.0f);
-				set_real_vector3d(&row_step, 0.0f, (frustum_bounds.y1 - frustum_bounds.y0) * collision_debug_length / COLLISION_DEBUG_SPRAY_ROWS, 0.0f);
-				set_real_vector3d(&k, collision_debug_length * frustum_bounds.x0, collision_debug_length * frustum_bounds.y0, -collision_debug_length);
+				{
+					real_rectangle2d bounds = render.projection.projection_bounds;
 
-				matrix4x3_transform_vector(&render.projection.view_to_world, &i, &i);
-				matrix4x3_transform_vector(&render.projection.view_to_world, &row_step, &row_step);
-				matrix4x3_transform_vector(&render.projection.view_to_world, &k, &k);
+					set_real_vector3d(&i, (bounds.x1 - bounds.x0) * collision_debug_length / COLLISION_DEBUG_SPRAY_COLUMNS, 0.0f, 0.0f);
+					set_real_vector3d(&j, 0.0f, (bounds.y1 - bounds.y0) * collision_debug_length / COLLISION_DEBUG_SPRAY_ROWS, 0.0f);
+					set_real_vector3d(&k, collision_debug_length * bounds.x0, collision_debug_length * bounds.y0, -collision_debug_length);
+
+					matrix4x3_transform_vector(&render.projection.view_to_world, &i, &i);
+					matrix4x3_transform_vector(&render.projection.view_to_world, &j, &j);
+					matrix4x3_transform_vector(&render.projection.view_to_world, &k, &k);
+				}
 
 				for (short y = 0; y < COLLISION_DEBUG_SPRAY_ROWS; y++)
 				{
@@ -391,9 +394,9 @@ void collision_debug_render(void)
 						collision_result result;
 						real_vector3d v;
 
-						v.i = x * i.i + k.i + y * row_step.i;
-						v.j = x * i.j + k.j + y * row_step.j;
-						v.k = x * i.k + k.k + y * row_step.k;
+						v.i = x * i.i + k.i + y * j.i;
+						v.j = x * i.j + k.j + y * j.j;
+						v.k = x * i.k + k.k + y * j.k;
 						if (collision_test_vector(flags, &render.camera.position, &v, ignore_object_index, &result))
 						{
 							BIT_VECTOR_SET_FLAG(saved_flags, y * COLLISION_DEBUG_SPRAY_COLUMNS + x, true);

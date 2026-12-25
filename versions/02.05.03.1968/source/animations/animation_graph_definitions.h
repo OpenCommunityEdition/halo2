@@ -102,10 +102,16 @@ public:
 		return animation_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&m_animations, animation_index, animation);
 	}
 
+	animation_graph_sound_reference const *get_sound_reference(long sound_index) const
+	{
+		return sound_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&m_sound_references, sound_index, animation_graph_sound_reference);
+	}
+
 	string_id m_name;
 	string_id m_default_mode_name;
 	real m_default_interpolation_duration;
-	byte m_unknown_c[16];
+	tag_block m_sound_references;                    /* animation_graph_sound_reference */
+	byte m_unknown_18[4];
 	c_indexing_list_definition m_mode_list;
 	c_indexing_list_definition m_weapon_type_list;
 	c_indexing_list_definition m_weapon_class_list;

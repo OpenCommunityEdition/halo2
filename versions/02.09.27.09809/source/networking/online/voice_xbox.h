@@ -25,9 +25,26 @@ void *voice_memory_allocate(unsigned long size, _XALLOC_ATTRIBUTES attributes);
 void voice_memory_free(void *pointer, _XALLOC_ATTRIBUTES attributes);
 unsigned long voice_memory_size(void *pointer, _XALLOC_ATTRIBUTES attributes);
 void voice_render(void);
+#ifdef _XBOX
 bool voice_lifecycle_in_game(void);
 bool voice_player_is_talking(long player_index);
 bool voice_local_player_hears_remote_talking_player(long local_player_index, long remote_player_index);
+#else
+inline bool voice_lifecycle_in_game(void)
+{
+	return false;
+}
+
+inline bool voice_player_is_talking(long player_index)
+{
+	return false;
+}
+
+inline bool voice_local_player_hears_remote_talking_player(long local_player_index, long remote_player_index)
+{
+	return false;
+}
+#endif
 bool voice_device_is_connected(e_controller_index controller_index);
 void voice_set_voice_repeater_peer_index(long peer_index);
 void voice_debug_spatalization(long player_index_a, long player_index_b);

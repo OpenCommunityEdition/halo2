@@ -339,14 +339,12 @@ void cheat_drop_tag_name(char const *tag_name)
 
 	if (separator)
 	{
-#ifdef TAG_BUILD
-		char const *group_name = separator + 1;
-		tag_group *group = NULL;
-#endif
-
 		*separator = '\0';
 
 #ifdef TAG_BUILD
+		char const *group_name = separator + 1;
+		tag_group *group = NULL;
+
 		while ((group = tag_group_get_next(group)) != NULL)
 		{
 			if (strcmp_debug(group->name, group_name) == 0)

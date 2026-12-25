@@ -1774,7 +1774,9 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 	player_datum *player = player_get(player_index);
 	player_datum *other_player = player_get(other_player_index);
 
-	if (other_player->unit_index != NONE)
+	long other_unit_index = other_player->unit_index;
+
+	if (other_unit_index != NONE)
 	{
 		if (player->unit_index == NONE && player->multiplayer.without_unit_timer != NONE)
 		{
@@ -1796,7 +1798,7 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 
 			if (player->multiplayer.in_vehicle_timer != NONE &&
 				player->unit_index != NONE &&
-				object_get_ultimate_parent(player->unit_index) == object_get_ultimate_parent(other_player->unit_index))
+				object_get_ultimate_parent(player->unit_index) == object_get_ultimate_parent(other_unit_index))
 			{
 				real vehicle_fade = (real)player->multiplayer.in_vehicle_timer / (real)game_tick_rate();
 
@@ -1913,7 +1915,7 @@ void game_engine_garbage_collect(void)
 				}
 				else
 				{
-					match_unreachable(THIS_FILE, 2351);
+					match_unreachable(THIS_FILE, 2358);
 				}
 
 				if (should_delete)
@@ -2296,7 +2298,7 @@ long c_candy_monitor_manager::remap_vehicle_definition_by_classification(long de
 		remapped_definition_index = get_remapped_turret_vehicle_from_setting_index(definition_index, current_game_variant()->secondary_turret_vehicle, variant_name);
 		break;
 	default:
-		match_unreachable(THIS_FILE, 2815);
+		match_unreachable(THIS_FILE, 2822);
 	}
 
 	return remapped_definition_index;
@@ -3487,6 +3489,12 @@ void game_engine_end_game(void)
 	}
 }
 
+static void game_engine_update_performance_throttles(long player_count)
+{
+	game_engine_globals->garbage_collect_speed = player_count > 8 ? _garbage_collect_speed_fast : _garbage_collect_speed_normal;
+	game_engine_globals->performance_flags.set(_game_engine_restrict_object_creation_from_effects_bit, player_count > 8);
+}
+
 void game_engine_update(void)
 {
 	long user_index;
@@ -3520,8 +3528,7 @@ void game_engine_update(void)
 			update_player_waypoint_data(player_iterator.get_index());
 		}
 
-		game_engine_globals->garbage_collect_speed = player_count > 8 ? _garbage_collect_speed_fast : _garbage_collect_speed_normal;
-		game_engine_globals->performance_flags.set(_game_engine_restrict_object_creation_from_effects_bit, player_count > 8);
+		game_engine_update_performance_throttles(player_count);
 
 		if (game_engine_has_teams())
 		{
@@ -4973,6 +4980,18 @@ bool game_engine_team_is_enemy(short our_team, short other_team)
 	return enemy;
 }
 
+#ifdef TAG_BUILD
+void game_engine_handle_tag_changes(void)
+{
+	long multiplayer_globals_index = scenario_get_game_globals()->multiplayer_globals.index;
+
+	if (multiplayer_globals_index != NONE && tag_is_orphan(multiplayer_globals_index))
+	{
+		game_engine_build_spawn_zone_globals();
+	}
+}
+#endif
+
 void game_engine_multiplayer_weapon_register(long weapon_index, short multiplayer_weapon_identifier)
 {
 	if (current_game_engine())
@@ -5961,8 +5980,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 					state_data->score_max = 4;
 					break;
 				default:
-					match_unreachable(THIS_FILE, 6964);
-					break;
+					match_unreachable(THIS_FILE, 6976);
 				}
 			}
 			else
@@ -6859,7 +6877,7 @@ static void build_player_row(point2d const *origin, real alpha, long player_inde
 		s_simulation_player_netdebug_data const *netdebug_data = &game_engine_globals->player_netdebug_data[player_absolute_index];
 		long filled_bar_count = 1;
 
-		match_assert(THIS_FILE, 7839, player_absolute_index>=0 && player_absolute_index<k_maximum_players);
+		match_assert(THIS_FILE, 7851, player_absolute_index>=0 && player_absolute_index<k_maximum_players);
 		if (simulation_format_player_netdebug_data(player_index, netdebug_data, &filled_bar_count))
 		{
 			build_rectangle_from_origin_and_offset(origin, s_score_data::k_place_width + s_score_data::k_emblem_width + name_width + column_width + score_width, 0, s_score_data::k_netstat_width, s_score_data::k_row_height, &block_rectangle);
@@ -7848,7 +7866,7 @@ bool game_engine_game_object_has_fallen_too_far(long object_index)
 			real_point3d position;
 
 			item_get_position_even_if_in_inventory(object_index, &position);
-			if (spawn_data->game_object_reset_height > position.z)
+			if (position.z < spawn_data->game_object_reset_height)
 			{
 				fallen_too_far = true;
 			}

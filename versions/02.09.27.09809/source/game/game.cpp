@@ -459,7 +459,7 @@ short game_get_active_structure_bsp_index(void)
 	match_assert(THIS_FILE, 650, game_globals->map_active);
 
 	short structure_bsp_index = game_globals->active_structure_bsp_index;
-	match_assert(THIS_FILE, 662, structure_bsp_index==NONE || (structure_bsp_index>=0 && structure_bsp_index<global_scenario_get()->structure_bsp_references.count));
+	match_assert(THIS_FILE, 654, structure_bsp_index==NONE || (structure_bsp_index>=0 && structure_bsp_index<global_scenario_get()->structure_bsp_references.count));
 
 	return structure_bsp_index;
 }

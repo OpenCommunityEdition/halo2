@@ -1,0 +1,236 @@
+/* ---------- headers */
+
+#include "stdafx.h"
+#include "cseries/cseries_windows.h"
+#include "cseries/cseries_windows_debug.h"
+#include "cache/cache_files.h"
+#include "game/game.h"
+#include "main/main.h"
+#include "math/real_math.h"
+#include "sapien/editor.h"
+#include "sapien/editor_save.h"
+#include "sapien/editor_windows.h"
+#include "sapien/child_frame.h"
+#include "sapien/options_frame.h"
+#include "sapien/output_frame.h"
+#include "sapien/hierarchy_frame.h"
+#include "sapien/property_frame.h"
+#include "sapien/ide_frame.h"
+#include "scenario/scenario.h"
+#include "shell/shell.h"
+#include "shell/shell_xbox.h"
+#include "structures/structures.h"
+#include "tag_files/tag_group_tags.h"
+#include "tag_files/tag_groups.h"
+#include "tool/tags_interface.h"
+
+/* ---------- prototypes */
+
+void editor_initialize(void);
+void editor_initialize_for_new_map(void);
+bool editor_save_tag_scenario(bool save_as);
+void editor_set_scenario(char const *path);
+void editor_set_scenario_chosen(bool chosen);
+
+void source_control_initialize(void);
+void source_control_dispose(void);
+
+int CALLBACK HaloWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char *lpCmdLine, int nCmdShow);
+
+/* ---------- globals */
+
+CAppModule _Module;
+
+static HANDLE shell_mutex;
+static char *shell_command_line;
+
+window_data window_globals;
+
+CMainFrame *main_frame;
+
+static bool save_on_exit = true;
+
+/* ---------- code */
+
+/* The scenario is not saved any more when the program ends. */
+void editor_cancel_save_on_exit(void)
+{
+	save_on_exit = false;
+}
+
+bool shell_platform_initialize(void)
+{
+	bool success = false;
+	char mutex_name[1024];
+	char directory[1024];
+
+	csstrnzcpy(mutex_name, window_globals.class_name, sizeof(mutex_name));
+	if (GetCurrentDirectory(sizeof(directory), directory))
+	{
+		char *slash;
+
+		csstrnzcat(mutex_name, " in ", sizeof(mutex_name));
+		csstrnzcat(mutex_name, directory, sizeof(mutex_name));
+		for (slash = strchr(mutex_name, '\\'); slash; slash = strchr(slash, '\\'))
+		{
+			*slash = '/';
+		}
+	}
+
+	shell_mutex = CreateMutex(NULL, TRUE, mutex_name);
+	if (shell_mutex && GetLastError() == ERROR_SUCCESS)
+	{
+		success = true;
+	}
+	else
+	{
+		system_alert("An instance of the game or one of the tools already exists.");
+	}
+
+	return success;
+}
+
+void shell_platform_dispose(void)
+{
+	CloseHandle(shell_mutex);
+}
+
+char *shell_get_command_line(void)
+{
+	return shell_command_line;
+}
+
+static void save_on_premature_exit(void)
+{
+	if (save_on_exit && global_scenario_index != NONE)
+	{
+		save_on_exit = false;
+
+		CString name = shell_command_line;
+		CString time;
+		int length;
+
+		length = GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", NULL, 0);
+		GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", time.GetBuffer(length + 1), length);
+		time.ReleaseBuffer();
+		name += time;
+		length = GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", NULL, 0);
+		GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", time.GetBuffer(length + 1), length);
+		time.ReleaseBuffer();
+		name += time;
+		name += "$";
+		tag_rename(global_scenario_index, name);
+		editor_save_tag_scenario(false);
+	}
+}
+
+int CALLBACK HaloWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char *lpCmdLine, int nCmdShow)
+{
+	__try
+	{
+		SetLastError(ERROR_SUCCESS);
+		shell_command_line = lpCmdLine;
+		window_globals.hInstance = hInstance;
+		atexit(save_on_premature_exit);
+		if (shell_initialize())
+		{
+			main_loop();
+			save_on_exit = false;
+			main_frame->DestroyWindow();
+			shell_dispose();
+		}
+		save_on_exit = false;
+	}
+	__except (generic_exception_filter(GetExceptionCode(), GetExceptionInformation()))
+	{
+	}
+
+	mouse_event(MOUSEEVENTF_MIDDLEUP, 0, 0, 0, 0);
+
+	return 0;
+}
+
+int Run(char *lpstrCmdLine, int nCmdShow)
+{
+	CMessageLoop theLoop;
+	int nRet;
+
+	_Module.AddMessageLoop(&theLoop);
+
+	CMainFrame wndMain;
+
+	main_frame = &wndMain;
+	editor_globals.no_render = csstricmp(lpstrCmdLine, "SAPIEN_NO_RENDER") == 0;
+	editor_globals.options.game_mode = 1;
+	if (lpstrCmdLine && strcmp(lpstrCmdLine, "") != 0 && csstricmp(lpstrCmdLine, "SAPIEN_NO_RENDER") != 0)
+	{
+		editor_set_scenario(lpstrCmdLine);
+		editor_set_scenario_chosen(true);
+	}
+	else
+	{
+		editor_get_scenario(false);
+	}
+	if (strcmp(editor_globals.options.scenario_path, "") != 0)
+	{
+		source_control_initialize();
+		wndMain.CreateEx();
+		wndMain.ShowWindow(SW_SHOW);
+		if (editor_globals.no_render)
+		{
+			MSG message;
+
+			shell_initialize();
+			game_initialize();
+			scenario_tags_load(editor_globals.options.scenario_path);
+			editor_initialize();
+			editor_initialize_for_new_map();
+			while (!PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE) || message.message != WM_QUIT)
+			{
+				shell_idle();
+			}
+			game_dispose();
+			shell_dispose();
+			main_frame->DestroyWindow();
+		}
+		else
+		{
+			editor_globals.no_render = false;
+			nRet = HaloWinMain(_Module.GetModuleInstance(), NULL, editor_globals.options.scenario_path, nCmdShow);
+		}
+		source_control_dispose();
+		_Module.RemoveMessageLoop();
+
+		return nRet;
+	}
+
+	return NONE;
+}
+
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char *lpstrCmdLine, int nCmdShow)
+{
+	int nRet = 0;
+
+	/* The original first asks a function that always returns true; its name is not known. */
+	__try
+	{
+		HRESULT hRes = ::OleInitialize(NULL);
+		INITCOMMONCONTROLSEX iccx;
+
+		iccx.dwSize = sizeof(iccx);
+		iccx.dwICC = ICC_COOL_CLASSES | ICC_BAR_CLASSES;
+
+		BOOL bRet = ::InitCommonControlsEx(&iccx);
+
+		hRes = _Module.Init(NULL, hInstance);
+		editor_initialize_registry();
+		nRet = Run(lpstrCmdLine, nCmdShow);
+		_Module.Term();
+		::OleUninitialize();
+	}
+	__except (generic_exception_filter(GetExceptionCode(), GetExceptionInformation()))
+	{
+	}
+
+	return nRet;
+}

@@ -469,6 +469,55 @@ static bool compare_sorted_triangle_entries(void const *p1, void const *p2, void
 	return atlas->m_charts[entry1->chart_index].m_triangles[entry1->triangle_index].m_ymin > atlas->m_charts[entry2->chart_index].m_triangles[entry2->triangle_index].m_ymin;
 }
 
+static __forceinline void add_light_to_vertices(s_texture_chart_vertex *const *vertices, c_lightmap_intermediate_vertex const *vertex0, c_lightmap_intermediate_vertex const *vertex1, c_lightmap_intermediate_vertex const *vertex2)
+{
+	real_plane3d plane;
+	real_vector3d normal;
+	real_point3d center;
+	real_vector3d incident_direction;
+	real incident_intensity;
+	real_rgb_color radiance;
+	long index;
+
+	plane3d_from_points(&plane, &vertex0->m_position, &vertex1->m_position, &vertex2->m_position);
+	normal = plane.n;
+
+	add_vectors3d((real_vector3d const *)&vertex0->m_position, (real_vector3d const *)&vertex1->m_position, (real_vector3d *)&center);
+	add_vectors3d((real_vector3d const *)&center, (real_vector3d const *)&vertex2->m_position, (real_vector3d *)&center);
+	scale_vector3d((real_vector3d const *)&center, 1.0f / 3.0f, (real_vector3d *)&center);
+
+	compute_incident_radiosity_at_point(&center, &normal, &incident_direction, &incident_intensity);
+	scale_vector3d(&incident_direction, incident_intensity, &incident_direction);
+	compute_dynamic_direct_radiance_at_point(&center, &normal, &radiance);
+
+	for (index = 0; index < 3; index++)
+	{
+		s_texture_chart_vertex *vertex = vertices[index];
+
+		add_vectors3d(&vertex->m_incident_direction, &incident_direction, &vertex->m_incident_direction);
+		add_real_rgb_colors(&vertex->m_color, &radiance, &vertex->m_color);
+		vertex->m_sample_count++;
+	}
+
+	/* original bugs: the point near the first vertex is taken for all three, and the light of the center is scaled again instead of the new one */
+	for (index = 0; index < 3; index++)
+	{
+		s_texture_chart_vertex *vertex;
+		real_vector3d center_to_vertex;
+		real_point3d point;
+		real_vector3d vertex_incident_direction;
+		real vertex_incident_intensity;
+
+		vector_from_points3d(&center, &vertex0->m_position, &center_to_vertex);
+		point_from_line3d(&center, &center_to_vertex, 0.75f, &point);
+		compute_incident_radiosity_at_point(&point, &normal, &vertex_incident_direction, &vertex_incident_intensity);
+		scale_vector3d(&incident_direction, incident_intensity, &incident_direction);
+		vertex = vertices[index];
+		add_vectors3d(&vertex->m_incident_direction, &vertex_incident_direction, &vertex->m_incident_direction);
+		vertex->m_sample_count++;
+	}
+}
+
 void c_texture_atlas::compute_per_vertex_info()
 {
 	long chart_count = m_charts.size();
@@ -498,13 +547,6 @@ void c_texture_atlas::compute_per_vertex_info()
 			c_parameterized_vertex const *parameterized_vertices[3];
 			long intermediate_vertex_indices[3];
 			c_lightmap_intermediate_vertex const *intermediate_vertices[3];
-			real_point3d const *points[3];
-			real_plane3d plane;
-			real_vector3d normal;
-			real_point3d center;
-			real_vector3d incident_direction;
-			real incident_intensity;
-			real_rgb_color radiance;
 			long index;
 
 			for (index = 0; index < 3; index++)
@@ -527,49 +569,7 @@ void c_texture_atlas::compute_per_vertex_info()
 				intermediate_vertices[index] = &m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_vertex_indices[index]];
 			}
 
-			for (index = 0; index < 3; index++)
-			{
-				points[index] = &intermediate_vertices[index]->m_position;
-			}
-
-			plane3d_from_points(&plane, points[0], points[1], points[2]);
-			normal = plane.n;
-
-			center.x = points[0]->x + points[1]->x + points[2]->x;
-			center.y = points[0]->y + points[1]->y + points[2]->y;
-			center.z = points[0]->z + points[1]->z + points[2]->z;
-			scale_vector3d((real_vector3d const *)&center, 1.0f / 3.0f, (real_vector3d *)&center);
-
-			compute_incident_radiosity_at_point(&center, &normal, &incident_direction, &incident_intensity);
-			scale_vector3d(&incident_direction, incident_intensity, &incident_direction);
-			compute_dynamic_direct_radiance_at_point(&center, &normal, &radiance);
-
-			for (index = 0; index < 3; index++)
-			{
-				s_texture_chart_vertex *vertex = vertices[index];
-
-				add_vectors3d(&vertex->m_incident_direction, &incident_direction, &vertex->m_incident_direction);
-				add_real_rgb_colors(&vertex->m_color, &radiance, &vertex->m_color);
-				vertex->m_sample_count++;
-			}
-
-			/* original bugs: the point near the first vertex is taken for all three, and the light of the center is scaled again instead of the new one */
-			for (index = 0; index < 3; index++)
-			{
-				s_texture_chart_vertex *vertex;
-				real_vector3d center_to_vertex;
-				real_point3d point;
-				real_vector3d vertex_incident_direction;
-				real vertex_incident_intensity;
-
-				vector_from_points3d(&center, points[0], &center_to_vertex);
-				point_from_line3d(&center, &center_to_vertex, 0.75f, &point);
-				compute_incident_radiosity_at_point(&point, &normal, &vertex_incident_direction, &vertex_incident_intensity);
-				scale_vector3d(&incident_direction, incident_intensity, &incident_direction);
-				vertex = vertices[index];
-				add_vectors3d(&vertex->m_incident_direction, &vertex_incident_direction, &vertex->m_incident_direction);
-				vertex->m_sample_count++;
-			}
+			add_light_to_vertices(vertices, intermediate_vertices[0], intermediate_vertices[1], intermediate_vertices[2]);
 		}
 
 		for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)

@@ -154,16 +154,13 @@ struct panic_evaluation_data
 	bool forced_to_flee;
 	real panic_minimum_distance;
 	real panic_minimum_target_distance;
-	real panic_ideal_target_distance;
 };
 
 struct pursue_evaluation_data
 {
-	bool orphan_prop_valid;
 	long orphan_prop_index;
 	long last_perceived_time;
 	bool tenacious;
-	bool friendly_pursuit;
 };
 
 union evaluation_data
@@ -191,33 +188,22 @@ struct firing_position_evaluation_context
 	evaluation_data evaluation_data;
 	bool allow_rejected_positions;
 	bool allow_outside_range;
-	bool disallow_dynamic_positions;
-	bool ignore_combat_range_unassailable;
 	real maximum_allowable_range;
 	real maximum_search_range;
 	bool specific_target_enable;
 	real_point3d specific_target_point;
-	real_point3d specific_target_pathfinding_point;
 	long specific_target_sector_index;
 	short specific_target_cluster_index;
 	bool attractor_enable;
 	real attractor_weight;
 	real attractor_radius;
-	bool attractor_no_avoid;
 	bool avoid_danger_zones;
 	bool find_path_direction_from_actor;
 	bool find_path_distance_to_target;
 	bool find_path_direction_from_target;
-	bool find_direction_from_target;
 	bool flying;
-	bool perch_only;
-	bool allow_flying;
-	bool allow_perch;
-	bool allow_fly_to_perch;
 	bool directional_driving;
 	bool directional_driving_cannot_stop;
-	real directional_weight;
-	object_marker *corner_markers;
 	unsigned long preferred_groups;
 	real preferred_weight;
 	long influence_point_count;
@@ -228,7 +214,6 @@ struct firing_position_evaluation_context
 	firing_position_attack_vector attack_vectors[MAXIMUM_FIRING_POSITION_ATTACK_VECTORS];
 	bool has_gun_offset_stand;
 	real_vector3d gun_offset_stand;
-	real_point3d center_of_mass;
 	bool has_target;
 	real target_current_distance;
 	real_point3d target_point;
@@ -236,6 +221,7 @@ struct firing_position_evaluation_context
 	real_point3d target_line_of_sight_position;
 	bool target_line_of_sight_optional;
 	long target_ignore_object_index;
+	long target_pathfinding_surface_index;
 	long target_pathfinding_sector_index;
 	real_point3d target_pathfinding_point;
 	short target_cluster_index;
@@ -252,11 +238,6 @@ struct firing_position_evaluation_context
 	short guard_area_index;
 	bool former_position_valid;
 	firing_position_ref former_position_index;
-	bool flag_prefs_valid;
-	short flag_prefs;
-	bool goal_points_only;
-	short area_type_flags;
-	flight_evaluation_cache flight_cache;
 #ifdef DEBUG
 	short debug_encounter_count;
 	short debug_considered_count;
@@ -272,25 +253,16 @@ struct firing_position
 	firing_position_definition *definition;
 	firing_position_ref original_index;
 	short line_of_sight;
-	real_point3d world_position;
 	real path_distance_from_actor;
 	real_vector3d path_direction_from_actor;
 	real path_distance_to_target;
 	real path_closest_approach_to_target;
 	real linear_distance_squared_to_target;
 	real_vector3d path_direction_from_target;
-	real_vector3d direction_from_target;
 	bool valid;
 	bool rejected;
 	real pre_evaluation;
 	real evaluation;
-	bool perch_point;
-	bool flight_point;
-	bool goal_area;
-	bool search_area;
-	short cornering_type;
-	real_point3d marker_point;
-	real_vector3d marker_alignment;
 };
 
 struct actor_discarded_firing_position

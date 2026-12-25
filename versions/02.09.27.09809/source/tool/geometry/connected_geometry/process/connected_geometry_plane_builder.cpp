@@ -103,7 +103,7 @@ void connected_plane_builder::print_merge_diagnostics(long merge_phase) const
 
 void connected_plane_builder::print_diagnostics() const
 {
-	match_assert(THIS_FILE, 414, geometry);
+	match_assert(THIS_FILE, 452, geometry);
 	match_assert(THIS_FILE, 453, TEST_BIT(geometry->status_flags, _connected_geometry_status_built_planes_bit));
 
 	printf("analyzed %d points (%d portal, %d/%d/%d/%d precise/tiny/medium/large)\n",
@@ -774,12 +774,11 @@ void connected_plane_builder::move_point_3plane(moved_point *point, long plane_i
 	}
 }
 
-bool connected_plane_builder::least_squares_solve_point_on_plane_equations(real sum_ii, real sum_jj, real sum_kk, real sum_ij, real sum_jk, real sum_ik, real sum_id, real sum_jd, real sum_kd, real_point3d *solution) const
+bool connected_plane_builder::least_squares_solve_point_on_plane_equations(double sum_ii, double sum_jj, double sum_kk, double sum_ij, double sum_jk, double sum_ik, double sum_id, double sum_jd, double sum_kd, double_point3d *solution) const
 {
 	bool success = false;
 	double matrix[3][3];
 	double vector[3];
-	double result[3];
 
 	match_assert(THIS_FILE, 3522, solution);
 
@@ -798,11 +797,8 @@ bool connected_plane_builder::least_squares_solve_point_on_plane_equations(real 
 	matrix[2][2] = sum_kk;
 	vector[2] = sum_kd;
 
-	if (linear_equation_solve_3x3(matrix, vector, result))
+	if (linear_equation_solve_3x3(matrix, vector, solution->n))
 	{
-		solution->x = (real)result[0];
-		solution->y = (real)result[1];
-		solution->z = (real)result[2];
 		success = true;
 	}
 
@@ -812,16 +808,17 @@ bool connected_plane_builder::least_squares_solve_point_on_plane_equations(real 
 /* damped, so that the point stays near where it is where the planes do not determine it */
 bool connected_plane_builder::least_squares_find_point_on_planes(array_template<real_plane3d> *plane_equations, real_point3d const *starting_point, real_point3d *position) const
 {
-	real sum_ii = 0.0f;
-	real sum_jj = 0.0f;
-	real sum_kk = 0.0f;
-	real sum_ij = 0.0f;
-	real sum_jk = 0.0f;
-	real sum_ik = 0.0f;
-	real sum_id = 0.0f;
-	real sum_jd = 0.0f;
-	real sum_kd = 0.0f;
+	double sum_ii = 0.0;
+	double sum_jj = 0.0;
+	double sum_kk = 0.0;
+	double sum_ij = 0.0;
+	double sum_jk = 0.0;
+	double sum_ik = 0.0;
+	double sum_id = 0.0;
+	double sum_jd = 0.0;
+	double sum_kd = 0.0;
 	real maximum_error = 0.0f;
+	double_point3d solution;
 	bool success = false;
 
 	match_assert(THIS_FILE, 3553, plane_equations);
@@ -830,34 +827,35 @@ bool connected_plane_builder::least_squares_find_point_on_planes(array_template<
 
 	for (long index = 0; index < plane_equations->count; index++)
 	{
-		real_plane3d *plane = plane_equations->get_element(index);
-		real error;
+		real_plane3d const *plane = plane_equations->get_element(index);
+		real error = fabs(plane3d_distance_to_point(plane, starting_point));
+		double i = plane->n.i;
+		double j = plane->n.j;
+		double k = plane->n.k;
+		double d = plane->d - (i * starting_point->x + j * starting_point->y + k * starting_point->z);
 
-		plane->d -= dot_product3d((real_vector3d const *)starting_point, &plane->n);
-
-		sum_ii += plane->n.i * plane->n.i;
-		sum_jj += plane->n.j * plane->n.j;
-		sum_kk += plane->n.k * plane->n.k;
-		sum_ij += plane->n.i * plane->n.j;
-		sum_jk += plane->n.j * plane->n.k;
-		sum_ik += plane->n.i * plane->n.k;
-		sum_id += plane->n.i * plane->d;
-		sum_jd += plane->n.j * plane->d;
-		sum_kd += plane->n.k * plane->d;
-
-		error = fabs(plane3d_distance_to_point(plane, starting_point));
 		maximum_error = MAX(maximum_error, error);
+
+		sum_ii += i * i;
+		sum_jj += j * j;
+		sum_kk += k * k;
+		sum_ij += i * j;
+		sum_jk += j * k;
+		sum_ik += i * k;
+		sum_id += i * d;
+		sum_jd += j * d;
+		sum_kd += k * d;
 	}
 
 	sum_ii += _least_squares_damping;
 	sum_jj += _least_squares_damping;
 	sum_kk += _least_squares_damping;
 
-	if (least_squares_solve_point_on_plane_equations(sum_ii, sum_jj, sum_kk, sum_ij, sum_jk, sum_ik, sum_id, sum_jd, sum_kd, position))
+	if (least_squares_solve_point_on_plane_equations(sum_ii, sum_jj, sum_kk, sum_ij, sum_jk, sum_ik, sum_id, sum_jd, sum_kd, &solution))
 	{
-		position->x += starting_point->x;
-		position->y += starting_point->y;
-		position->z += starting_point->z;
+		position->x = (real)(starting_point->x + solution.x);
+		position->y = (real)(starting_point->y + solution.y);
+		position->z = (real)(starting_point->z + solution.z);
 
 		success = true;
 	}
@@ -1105,6 +1103,8 @@ void connected_plane_builder::remove_point_from_plane_fit_information(plane_fit_
 	double_point.x = point->x;
 	double_point.y = point->y;
 	double_point.z = point->z;
+
+	match_assert(THIS_FILE, 4024, fit_info->real_points.count==fit_info->double_points.count);
 
 	for (long point_index_index = 0; point_index_index < fit_info->real_points.count; point_index_index++)
 	{
@@ -2546,7 +2546,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 
 connected_plane_builder::connected_plane_builder(connected_geometry *geometry, error_report_state *error_state)
 {
-	match_assert(THIS_FILE, 138, geometry);
+	match_assert(THIS_FILE, 142, geometry);
 
 	this->geometry = geometry;
 	this->error_state = error_state;

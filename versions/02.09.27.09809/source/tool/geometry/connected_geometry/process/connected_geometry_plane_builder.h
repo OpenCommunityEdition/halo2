@@ -253,7 +253,7 @@ private:
 	void move_point_1plane(moved_point *point, long plane_index) const;
 	void move_point_2plane(moved_point *point, long plane_index0, long plane_index1) const;
 	void move_point_3plane(moved_point *point, long plane_index0, long plane_index1, long plane_index2) const;
-	bool least_squares_solve_point_on_plane_equations(real sum_ii, real sum_jj, real sum_kk, real sum_ij, real sum_jk, real sum_ik, real sum_id, real sum_jd, real sum_kd, real_point3d *solution) const;
+	bool least_squares_solve_point_on_plane_equations(double sum_ii, double sum_jj, double sum_kk, double sum_ij, double sum_jk, double sum_ik, double sum_id, double sum_jd, double sum_kd, double_point3d *solution) const;
 	bool least_squares_find_point_on_planes(array_template<real_plane3d> *plane_equations, real_point3d const *starting_point, real_point3d *position) const;
 	void move_point_multiplane(moved_point *point, array_template<long> const *plane_indices) const;
 	void move_point_to_planes(real_point3d const *position, bool portal, real distance_tolerance, array_template<long> const *plane_indices, moved_point *point) const;

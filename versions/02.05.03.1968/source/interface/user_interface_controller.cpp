@@ -123,12 +123,13 @@ void user_interface_controller_update(void)
 		controller_index = user_interface_controller_get_next_controller(controller_index))
 	{
 		s_user_interface_controller *controller = user_interface_controller_get(controller_index);
-		char drive_letter;
 
 		SET_FLAG(controller->flags, _user_interface_controller_connected_bit, input_has_gamepad(controller_index));
 
 		if (TEST_BIT(controller->flags, _user_interface_controller_connected_bit))
 		{
+			char drive_letter;
+
 			SET_FLAG(controller->flags, _user_interface_controller_memory_unit_a_bit, input_gamepad_has_memory_unit(memory_unit_indices[controller_index * 2], &drive_letter));
 			SET_FLAG(controller->flags, _user_interface_controller_memory_unit_b_bit, input_gamepad_has_memory_unit(memory_unit_indices[controller_index * 2 + 1], &drive_letter));
 			SET_FLAG(controller->flags, _user_interface_controller_voice_connected_bit, voice_device_is_connected(controller_index));
@@ -204,9 +205,7 @@ void user_interface_controller_set_xbox_live_account(char controller_index, _XON
 
 	match_assert(THIS_FILE, 250, account!=NULL);
 
-	XUID *xuid = &account->xuid;
-
-	if (xuid->qwUserID != 0 && account->szGamertag[0] != '\0')
+	if (account->xuid.qwUserID != 0 && account->szGamertag[0] != '\0')
 	{
 		match_vassert(THIS_FILE, 255, TEST_BIT(controller->flags, _user_interface_controller_profile_chosen_bit), "player profile must be chosen prior to selecting gamertag");
 
@@ -237,7 +236,7 @@ bool user_interface_controller_xbox_live_account_selected(char controller_index)
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
-	return TEST_BIT(controller->flags, _user_interface_controller_live_account_chosen_bit);
+	return TEST_BIT(controller->flags, _user_interface_controller_live_account_chosen_bit) ? true : false;
 }
 
 void user_interface_controller_verify_xbox_live_account_passcode(char controller_index, unsigned char *const passcode)
@@ -260,7 +259,7 @@ bool user_interface_controller_xbox_live_account_passcode_verified(char controll
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
-	return TEST_BIT(controller->flags, _user_interface_controller_live_account_passcode_verified_bit);
+	return TEST_BIT(controller->flags, _user_interface_controller_live_account_passcode_verified_bit) ? true : false;
 }
 
 void user_interface_controller_set_xbox_live_account_signed_in(char controller_index, bool signed_in)
@@ -277,7 +276,7 @@ bool user_interface_controller_xbox_live_account_signed_in(char controller_index
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
-	return TEST_BIT(controller->flags, _user_interface_controller_live_account_signed_in_bit);
+	return TEST_BIT(controller->flags, _user_interface_controller_live_account_signed_in_bit) ? true : false;
 }
 
 void user_interface_controller_reset(char controller_index)
@@ -441,7 +440,7 @@ void user_interface_controller_unlock_all_single_player_levels(char controller_i
 	{
 		s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
-		for (long level_index = 0; level_index < NUMBEROF(controller->player_profile.single_player_map_flags); level_index++)
+		for (long level_index = 0; level_index < k_player_profile_single_player_level_count; level_index++)
 		{
 			SET_FLAG(controller->player_profile.single_player_map_flags[level_index], 0, true);
 			SET_FLAG(controller->player_profile.single_player_map_flags[level_index], 1, true);

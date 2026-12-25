@@ -287,20 +287,20 @@ long c_network_message_queue::read_from_packet(long *packet_sequence_number, c_b
 		{
 			long message_type;
 			long message_size;
-			byte message_buffer[k_network_message_maximum_size];
+			byte payload_buffer[k_network_message_maximum_size];
 
 			last_encoded_sequence_number = sequence_number;
 
-			if (m_message_types->decode_message(packet, &message_type, &message_size, message_buffer))
+			if (m_message_types->decode_message(packet, &message_type, &message_size, payload_buffer))
 			{
 				if (!packet->read_only_for_consistency())
 				{
 					if (message_type == _network_message_test)
 					{
-						network_test_messages_note_test_event("received", (s_network_message_test const *)message_buffer);
+						network_test_messages_note_test_event("received", (s_network_message_test const *)payload_buffer);
 					}
 
-					if (handle_message(sequence_number, message_type, message_size, message_buffer))
+					if (handle_message(sequence_number, message_type, message_size, payload_buffer))
 					{
 						// ok
 					}

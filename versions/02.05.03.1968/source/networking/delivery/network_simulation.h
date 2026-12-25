@@ -72,9 +72,8 @@ class c_network_simulation_queue
 public:
 	c_network_simulation_queue() :
 		m_packets(k_network_simulation_maximum_packets),
-		m_packet_storage(NULL)
+		m_payload(k_network_simulation_payload_buffer_size, m_payload_storage, true)
 	{
-		m_payload_storage = NULL;
 	}
 
 	~c_network_simulation_queue()
@@ -115,9 +114,9 @@ private:
 	};
 
 	c_ring_buffer m_packets;
-	s_network_simulated_packet *m_packet_storage;
+	s_network_simulated_packet m_packet_storage[k_network_simulation_maximum_packets];
 	c_ring_stream m_payload;
-	byte *m_payload_storage;
+	byte m_payload_storage[k_network_simulation_payload_buffer_size];
 };
 
 #endif // __NETWORK_SIMULATION_H__

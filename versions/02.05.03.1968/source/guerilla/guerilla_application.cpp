@@ -780,7 +780,7 @@ static void update_vss_item(tag_document* document)
 {
 	if (!document->m_source_safe_object.get())
 	{
-		document->m_source_safe_object = tag_source_safe_object_get(document->m_tag_information.get_tag_index());
+		document->m_source_safe_object = tag_source_safe_object_get(document->m_tag_information.tag_index);
 	}
 
 	if (document->m_source_safe_object.get())

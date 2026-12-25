@@ -100,7 +100,10 @@ select(os.environ.get("HALO2_VERSION", DEFAULT))
 
 
 def original(config, extension):
-    """An original file. `map` in config.json gives the linker map's name when it is not that of the executable."""
+    """An original file. `map` in config.json gives the linker map's name when it is not that of the executable. A program that
+    came without one has a map.txt in its config folder instead, which tools/rebuild_map.py wrote."""
+    if extension == "map" and "map" not in config["sha256"]:
+        return CONFIG_DIR / "map.txt"
     return ORIG_DIR / f"{config.get(extension, config['executable'])}.{extension}"
 
 
@@ -162,10 +165,11 @@ WIBO_DLLS = {
 def make_dlls(version):
     """Give the compiler the functions it needs for the headers of MFC and ATL and for precompiled headers, where wibo runs it."""
     bin_ = ROOT / "build/compilers" / COMPILERS[version][0] / "bin"
-    if WINDOWS or version == DEFAULT_COMPILER:
+    if WINDOWS:
         return
     for name, exports in WIBO_DLLS.items():
-        if (bin_ / f"{name}.dll").exists():
+        # The linker of 7.1 cannot make the second one under wibo. Only precompiled headers need it.
+        if (bin_ / f"{name}.dll").exists() or version == DEFAULT_COMPILER and name == "advapi32":
             continue
         with tempfile.TemporaryDirectory(dir="build") as temp:
             shutil.copyfile(f"tools/{name}.c", Path(temp) / f"{name}.c")
@@ -339,8 +343,9 @@ def include(path, folder=""):
 
 def includes_for(folder=""):
     generated = [BUILD_DIR] if load_json(CONFIG_DIR / "config.json")["extracted_data"] else []
-    paths = [HAVOK_DIR / "sdk/include", ROCKALL_DIR, *generated, compiler()[1]]
-    if compiler()[1] != XDK_DIR / "include":
+    headers = compiler()[1]
+    paths = [HAVOK_DIR / "sdk/include", ROCKALL_DIR, *generated, *headers]
+    if headers != [XDK_DIR / "include"]:
         paths.append(XDK_DIR.parent / "include")  # the SDK's headers for Windows programs that talk to an Xbox, such as xboxdbg.h
     return [include(p, "" if p.parts[0] == "external_libraries" else folder) for p in paths]
 
@@ -366,15 +371,19 @@ def find_file(directory, name):
 
 
 def compiler():
-    """The compiler and the system headers of the selected version.
+    """The compiler and the folders of the system headers of the selected version. `headers` in config.json is "compiler" for those
+    of its compiler, or a list of compilers and "xdk": the package of 7.1 has no Windows and DirectX headers, that of 7.0 does.
 
     The headers are those of the Xbox SDK when it is there. So is Visual C++ 7.1: the public one has the same cl.exe,
     c1.dll, c1xx.dll and c2.dll, but only the SDK brings the msvcr71.dll that cl.exe needs on Windows."""
     version = compiler_version()
     folder = Path("build/compilers") / COMPILERS[version][0]
-    headers = XDK_DIR / "include"
-    if not headers.is_dir() or load_json(CONFIG_DIR / "config.json").get("headers") == "compiler":
-        return folder / "bin/cl.exe", folder / "include"
+    headers = [XDK_DIR / "include"]
+    wanted = load_json(CONFIG_DIR / "config.json").get("headers")
+    if isinstance(wanted, list):
+        headers = [XDK_DIR / "include" if v == "xdk" else Path("build/compilers") / COMPILERS[v][0] / "include" for v in wanted]
+    elif wanted == "compiler" or not headers[0].is_dir():
+        return folder / "bin/cl.exe", [folder / "include"]
     cl = find_file(XDK_DIR / "bin/vc71", "cl.exe") if version == DEFAULT_COMPILER else None
     return cl or folder / "bin/cl.exe", headers
 
@@ -426,7 +435,7 @@ def generate(chosen):
                         "metadata": {"source_path": source, "progress_categories": [entry["progress_category"]]}}
                 if not (TARGET_DIR / target).exists():
                     raise SystemExit(f"{CONFIG_DIR}/objects.json: the split has no {target}")
-                if Path(source).exists():
+                if Path(source).exists() and source.split("/source/")[1] not in config.get("unported", ()):
                     obj = (OBJECT_DIR / f"{name}.obj").as_posix()
                     (ROOT / obj).parent.mkdir(parents=True, exist_ok=True)
                     unit["base_path"] = f"obj/{name}.obj"
@@ -496,7 +505,10 @@ def main():
     if not chosen:
         raise SystemExit("No original files: see README.md, Getting started")
     get_tools()
-    for version in {config.get("compiler", DEFAULT_COMPILER) for config in chosen.values()}:
+    used = {config.get("compiler", DEFAULT_COMPILER) for config in chosen.values()}
+    for config in chosen.values():
+        used.update(v for v in config.get("headers", ()) if v in COMPILERS)  # nothing in "compiler"
+    for version in sorted(used):
         get_compiler(version)
         make_dlls(version)
     check_atlmfc()

@@ -5,7 +5,7 @@
 #include "game/game_time.h"
 #include "toolbox/stop_watch.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- public code */
 

@@ -23,7 +23,7 @@
 #include "visibility/visibility_collection.h"
 #include "visibility/visibility_projections_and_volumes.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

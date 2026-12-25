@@ -2,7 +2,7 @@
 
 /* The original was compiled with a precompiled header. Its contents are not known; the optimizer orders two calls here by the number of declarations
    it has seen, and these bring enough of them. */
-#include <xtl.h>
+#include "cseries/system_headers.h"
 #include <xonline.h>
 #include <string>
 

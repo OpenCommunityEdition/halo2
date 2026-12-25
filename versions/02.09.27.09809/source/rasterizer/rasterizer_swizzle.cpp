@@ -8,7 +8,7 @@
 #include "memory/static_arrays.h"
 #include "rasterizer/rasterizer_swizzle.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- macros */
 

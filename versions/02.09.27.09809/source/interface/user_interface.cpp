@@ -79,7 +79,7 @@ USER_INTERFACE.CPP
 #include "text/unicode.h"
 #include "toolbox/file_helpers.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

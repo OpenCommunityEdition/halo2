@@ -38,7 +38,7 @@ NEW_HUD_DRAW.CPP
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

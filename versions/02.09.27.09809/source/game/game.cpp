@@ -107,7 +107,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

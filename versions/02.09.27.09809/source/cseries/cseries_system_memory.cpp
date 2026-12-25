@@ -3,7 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_system_memory.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

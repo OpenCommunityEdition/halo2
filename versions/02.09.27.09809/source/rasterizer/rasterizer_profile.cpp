@@ -16,7 +16,7 @@
 #include "render/render_submit.h"
 #include "visibility/visibility_collection.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 #include <d3d8perf.h>
 
 /* ---------- constants */

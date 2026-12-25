@@ -24,7 +24,7 @@
 #include "text/unicode.h"
 
 #include <new>
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

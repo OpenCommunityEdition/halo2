@@ -4,7 +4,7 @@
 #include "cseries/threads.h"
 #include "math/real_math.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- macros */
 

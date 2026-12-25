@@ -8,6 +8,8 @@ from pathlib import Path
 SEGMENT = re.compile(r"^ ([0-9a-f]{4}):([0-9a-f]{8}) ([0-9a-f]{8})H (\S+)\s+(CODE|DATA)$")
 SYMBOL = re.compile(r"^ ([0-9a-f]{4}):([0-9a-f]{8})       (\S+)\s+([0-9a-f]{8}) (f)?\s*(?:(i)\s+)?(\S.*)?$")
 
+REBUILT = "# Rebuilt by tools/rebuild_map.py"
+
 
 @dataclass(frozen=True)
 class Contribution:
@@ -38,6 +40,8 @@ class Symbol:
 class LinkerMap:
     def __init__(self, path):
         text = Path(path).read_text(encoding="latin1").replace("\r", "")
+        if text.startswith(REBUILT):
+            return self.read_rebuilt(text)
         self.timestamp = int(re.search(r"Timestamp is ([0-9a-f]+)", text)[1], 16)
         self.base = int(re.search(r"Preferred load address is ([0-9a-f]+)", text)[1], 16)
         self.contributions = []
@@ -59,6 +63,20 @@ class LinkerMap:
                 library, _, obj = (m[7] or "").rpartition(":")
                 self.symbols.append(Symbol(segment, offset, m[3], int(m[4], 16), bool(m[5]), bool(m[6]),
                                            static, library, obj))
+
+    def read_rebuilt(self, text):
+        """The map.txt of a program without a map: ADDRESS KIND EVIDENCE LIBRARY:OBJECT NAME, see tools/rebuild_map.py."""
+        self.contributions, self.symbols = [], []
+        for line in text.split("\n"):
+            fields = line.split("#", 1)[0].split()
+            if len(fields) == 2:
+                setattr(self, fields[0], int(fields[1], 16))
+            elif fields:
+                address, kind, _, home, name = fields
+                library, _, obj = home.rpartition(":")
+                address = int(address, 16)
+                self.symbols.append(Symbol(1, address - self.base, name, address, kind[0] == "f", False, kind.endswith("s"),
+                                           "" if library == "executable" else library, "" if obj == "-" else obj))
 
     def correct_homes(self, other, more=()):
         """Functions the linker folded into one from another object are listed under the object of that one when they are

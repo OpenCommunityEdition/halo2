@@ -7,9 +7,10 @@
 | `config/<build>/config.json` | the executable, libraries to split and compiler flags, with the evidence for them |
 | `config/<build>/objects.json` | source path of every original object |
 | `config/<build>/symbols.txt` | hand-made names for static variables |
+| `config/<build>/map.txt` | the rebuilt map of a program that came without one, with the evidence for every name |
 | `config/<build>/symbol_mappings.json` | `{unit: {target symbol: our symbol}}`, for names that cannot match |
 | `versions/02.09.15.09656/source` | decompiled source of Sep 15, the same for the symbols and the profile version |
-| `versions/02.09.27.09809/source` | decompiled source of Sep 27 |
+| `versions/02.09.27.09809/source` | decompiled source of Sep 27, for the game and the Windows programs of that day: see [windows_programs_2004.md](windows_programs_2004.md) |
 | `versions/02.05.03.1968/source` | decompiled source of May 3 2003, for the game and the Windows programs: see [below](#the-prototype-of-may-2003) |
 | `versions/<build>/external_libraries` | link to `external_libraries`, made by `bootstrap.py`, so that `__FILE__` in the Havok headers is the same as in the original |
 | `external_libraries/havok2` | your copy of the Havok 2.3.0 SDK (ignored by git) |
@@ -21,6 +22,7 @@
 | `tools/check_initializers.py` | compares the initializers of global objects in May 2003 |
 | `tools/verify_split.py` | checks the split objects against the original bytes |
 | `tools/read_pdb.py` | structures, functions and locals from an old `.pdb`, such as that of Halo PC |
+| `tools/rebuild_map.py` | makes `map.txt` from the source that matches |
 | `tools/ida_import.py` | names an IDA database |
 | `build/<build>/target`, `obj` | original and compiled objects |
 
@@ -35,7 +37,8 @@ and the editor stubs (`executable` in `config.json`). The other is in `blamlib`;
 ## Third-party code
 
 Halo 2 contains two open source libraries, which are included in the source folders instead of being decompiled. `tool.exe` of May 2003
-has five more, only in `versions/02.05.03.1968/source`:
+has five more, in `versions/02.05.03.1968/source`. The Windows programs of 2004 use some of them, too: `versions/02.09.27.09809/source` has the
+same files, with the same notices and terms.
 
 | Folder | Library | Source |
 |---|---|---|

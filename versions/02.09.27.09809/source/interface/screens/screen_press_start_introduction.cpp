@@ -26,7 +26,7 @@
 #include "saved_games/saved_game_files.h"
 #include "tag_files/tag_groups.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

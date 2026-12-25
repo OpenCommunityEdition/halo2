@@ -13,7 +13,7 @@
 #include "text/font_fallback.h"
 #include "text/font_group.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

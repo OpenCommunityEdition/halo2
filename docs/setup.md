@@ -67,6 +67,7 @@ external_libraries/atlmfc/include/atlbase.h
 ```
 
 `bootstrap.py` tells you if they are missing and rejects other versions: those of Visual Studio .NET 2003 (7.1) have other code in `CString`.
+The editors of September 2004 use MFC and ATL 7.1. Those come with the compiler: there is nothing to do.
 
 The compiler asks Windows' `ole32.dll` for help with `__interface` in these headers. On Linux, wibo has only half of what it needs, and
 cl.exe ends without a message (code 127). `bootstrap.py` compiles `tools/ole32.c` and puts that DLL beside cl.exe. The same goes
@@ -102,3 +103,8 @@ downloads the compiler, Visual C++ 7.0.
 
 The Windows programs of that day are versions of their own: `tool.exe`, `guerilla.exe`, `blam.exe` and `sapien.exe`, each with its map
 (`tooldebug.map` and so on). The same command copies those that are in the folder. See [windows_programs.md](windows_programs.md).
+
+## The Windows programs of September 2004
+
+`python bootstrap.py --orig "path/to/the/programs"` copies `blam.exe`, `tool.exe`, `sapien.exe` and `guerilla.exe` of build `02.09.27.09809`. They
+have no maps: `config/<version>/map.txt` takes their place. See [windows_programs_2004.md](windows_programs_2004.md).

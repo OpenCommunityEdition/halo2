@@ -65,6 +65,14 @@ struct bsp3d_node
 	}
 };
 
+#ifdef TAG_BUILD
+struct large_bsp3d_node
+{
+	long plane_index;
+	long child_indices[2];
+};
+#endif
+
 struct bsp2d
 {
 	tag_block nodes;

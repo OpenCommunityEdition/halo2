@@ -10,7 +10,7 @@
 #include "saved_games/saved_game_files_async_windows.h"
 #include "tag_files/files.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

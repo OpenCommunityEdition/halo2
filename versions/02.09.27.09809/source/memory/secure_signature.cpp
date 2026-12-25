@@ -3,7 +3,7 @@
 #include "cseries/cseries.h"
 #include "memory/secure_signature.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

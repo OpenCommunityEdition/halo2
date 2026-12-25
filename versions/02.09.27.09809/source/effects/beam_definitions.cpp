@@ -24,7 +24,7 @@
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_files.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

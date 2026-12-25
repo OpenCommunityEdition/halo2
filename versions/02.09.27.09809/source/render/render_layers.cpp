@@ -16,7 +16,7 @@
 #include "render/render_primitive.h"
 #include "shaders/shader_definitions.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 #include <string.h>
 
 /* ---------- constants */

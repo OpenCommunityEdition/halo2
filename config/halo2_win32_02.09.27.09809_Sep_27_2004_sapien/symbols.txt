@@ -1,0 +1,13 @@
+# Names that map.txt lacks or that need more than a name, such as the sizes of variables: see docs/matching.md.
+# Names of functions belong into map.txt.
+
+_k_damaged_media_bitmap_english = 0x00C376B0 damaged_media.obj size:0x53D raw
+_k_damaged_media_bitmap_japanese = 0x00C37BF0 damaged_media.obj size:0xA94 raw
+_k_damaged_media_bitmap_german = 0x00C38688 damaged_media.obj size:0x4EE raw
+_k_damaged_media_bitmap_french = 0x00C38B78 damaged_media.obj size:0x59F raw
+_k_damaged_media_bitmap_spanish = 0x00C39118 damaged_media.obj size:0x4A5 raw
+_k_damaged_media_bitmap_italian = 0x00C395C0 damaged_media.obj size:0x455 raw
+_k_damaged_media_bitmap_korean = 0x00C39A18 damaged_media.obj size:0x787 raw
+_k_damaged_media_bitmap_traditional_chinese = 0x00C3A1A0 damaged_media.obj size:0x951 raw
+?k_fallback_font_data@@3QBEB = 0x00BC7AD8 font_fallback.obj size:0x4393A raw
+_k_game_variant_metadata_image = 0x00BC5B08 saved_game_files.obj size:0x1000 raw

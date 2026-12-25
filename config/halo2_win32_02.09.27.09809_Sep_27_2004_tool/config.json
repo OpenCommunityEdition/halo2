@@ -1,0 +1,200 @@
+{
+    // tool.exe of Halo 2 02.09.27.09809 (Sep 27 2004): the command line program that imports assets into tags and builds maps.
+    // It shares its source with the game (sep27). It came without a map: map.txt was rebuilt, see docs/windows_programs_2004.md.
+    // Compiler: cl 13.10.3077 (Visual C++ 7.1), the same as for the game, but optimized with /O2 and with asserts.
+    // Paths are relative to build/cl, where tools/cl.py runs the compiler.
+    "name": "tool04",
+    "title": "02.09.27.09809, Sep 27 2004, tool.exe (Windows, optimized, with asserts)",
+    // C++ headers of 7.1, then the Windows and DirectX 8 headers that only the package of 7.0 has. The Xbox SDK's come last, for
+    // the files that still include some.
+    "headers": ["13.10.3077", "13.00.9466", "xdk"],
+    "executable": "tool",
+    "sha256": {
+        "exe": "59e2c374739342e1012791eb784a2bec7b17edfa06587cfb63a9fb0dbc75cf5b"
+    },
+    // `executable` stands for the objects that are linked without a library. That the libraries are those of the game is a guess.
+    "libraries": [
+        "executable",
+        "blamlibWin32Tag_Debug",
+        "graphicslibWin32Tag_Debug",
+        "libtiffWin32Tag_Debug",
+        "networkinglibWin32Tag_Debug",
+        "objectslibWin32Tag_Debug",
+        "zlibWin32Tag_Debug"
+    ],
+    // The linker folded functions with the same code.
+    "folded": true,
+    "progress_categories": {
+        "tool": "tool",
+        "blamlib": "blamlib",
+        "graphicslib": "graphicslib",
+        "libtiff": "libtiff",
+        "networkinglib": "networkinglib",
+        "objectslib": "objectslib",
+        "zlib": "zlib"
+    },
+    "extracted_data": {
+        "damaged_media_english.inl": {"symbol": "_k_damaged_media_bitmap_english", "size": "0x53D"},
+        "damaged_media_japanese.inl": {"symbol": "_k_damaged_media_bitmap_japanese", "size": "0xA94"},
+        "damaged_media_german.inl": {"symbol": "_k_damaged_media_bitmap_german", "size": "0x4EE"},
+        "damaged_media_french.inl": {"symbol": "_k_damaged_media_bitmap_french", "size": "0x59F"},
+        "damaged_media_spanish.inl": {"symbol": "_k_damaged_media_bitmap_spanish", "size": "0x4A5"},
+        "damaged_media_italian.inl": {"symbol": "_k_damaged_media_bitmap_italian", "size": "0x455"},
+        "damaged_media_korean.inl": {"symbol": "_k_damaged_media_bitmap_korean", "size": "0x787"},
+        "damaged_media_traditional_chinese.inl": {"symbol": "_k_damaged_media_bitmap_traditional_chinese", "size": "0x951"},
+        "fallback_font_data.inl": {"symbol": "?k_fallback_font_data@@3QBEB", "size": "0x4393A"},
+        "saved_game_image.inl": {"symbol": "_k_game_variant_metadata_image", "size": "0x1000"}
+    },
+    // Files with source that do not compile for Windows yet, most of them because they use the Xbox. Take a line out once one does.
+    "unported": [
+        "ai/ai_debug.cpp",
+        "ai/sector_optimization.cpp",
+        "ai/sector_surface_bsp.cpp",
+        "bitmaps/bitmap_drawing.cpp",
+        "bitmaps/bitmap_extract.cpp",
+        "cache/cache_file_builder.cpp",
+        "cache/cache_files.cpp",
+        "cache/pc_geometry_cache.cpp",
+        "cache/xbox_geometry_cache.cpp",
+        "cache/xbox_sound_cache.cpp",
+        "cseries/async_helpers.cpp",
+        "cseries/cseries.cpp",
+        "cseries/debug_memory.cpp",
+        "cseries/xbox_minidump.cpp",
+        "editor/function_editor_definitions.cpp",
+        "effects/decal_definitions.cpp",
+        "effects/effect_definitions.cpp",
+        "effects/particle_model_definitions.cpp",
+        "errors/error_report_render.cpp",
+        "game/game_engine_util.cpp",
+        "game/players.cpp",
+        "hs/hs_function.cpp",
+        "input/input_windows.cpp",
+        "interface/meter_definitions.cpp",
+        "interface/new_hud_draw.cpp",
+        "items/weapon_definitions.cpp",
+        "main/main_game.cpp",
+        "memory/array.cpp",
+        "memory/secure_signature.cpp",
+        "memory/texture_page.cpp",
+        "networking/online/online_pc.cpp",
+        "networking/online/online_task_xbox.cpp",
+        "networking/transport/transport_dns_winsock.cpp",
+        "objects/damage_resistance_definitions.cpp",
+        "objects/object_definitions.cpp",
+        "objects/widgets/antenna_definitions.cpp",
+        "objects/widgets/cloth.cpp",
+        "physics/collision_bsp_definitions.cpp",
+        "rasterizer/dx8/rasterizer_dx8_bitmaps.cpp",
+        "rasterizer/dx8/rasterizer_dx8_debug.cpp",
+        "rasterizer/dx8/rasterizer_dx8_dynamic_geometry.cpp",
+        "rasterizer/dx8/rasterizer_dx8_dynavobgeom.cpp",
+        "rasterizer/dx8/rasterizer_dx8_main.cpp",
+        "rasterizer/dx8/rasterizer_dx8_particles.cpp",
+        "rasterizer/dx8/rasterizer_dx8_text.cpp",
+        "rasterizer/dx8/rasterizer_dx8_vertex_buffers.cpp",
+        "rasterizer/rasterizer_dynamic_reflect.cpp",
+        "rasterizer/rasterizer_lens_flares.cpp",
+        "rasterizer/rasterizer_light_volumes.cpp",
+        "rasterizer/rasterizer_lights.cpp",
+        "rasterizer/rasterizer_occlusion.cpp",
+        "rasterizer/rasterizer_profile.cpp",
+        "rasterizer/rasterizer_swizzle.cpp",
+        "rasterizer/rasterizer_vertex_buffers.cpp",
+        "rasterizer/xbox/rasterizer_xbox_debug.cpp",
+        "rasterizer/xbox/rasterizer_xbox_decorators.cpp",
+        "rasterizer/xbox/rasterizer_xbox_porn_dof.cpp",
+        "render/render_layers.cpp",
+        "render/render_lights.cpp",
+        "render/render_prt.cpp",
+        "render/render_water.cpp",
+        "render/render_weather.cpp",
+        "saved_games/game_state_pc.cpp",
+        "saved_games/saved_game_files.cpp",
+        "saved_games/saved_game_files_async_windows.cpp",
+        "scenario/scenario_definitions.cpp",
+        "scenario/scenario_object_definitions.cpp",
+        "scenario/scenario_resource_definitions.cpp",
+        "shaders/shader_postprocess.cpp",
+        "shell/shell_windows.cpp",
+        "sound/game_sound_player_effects.cpp",
+        "sound/platform_sound_effect_postprocess_xbox.cpp",
+        "sound/platform_sound_effects_xbox.cpp",
+        "sound/sound_dsound_pc.cpp",
+        "sound/sound_dsound_xbox.cpp",
+        "sound/sound_manager.cpp",
+        "sound/sound_playback_controller.cpp",
+        "structures/detail_object_definitions.cpp",
+        "structures/leaf_map.cpp",
+        "tag_files/single_tag_file.cpp",
+        "tag_files/tag_file_index.cpp",
+        "tag_files/tag_group_loading.cpp",
+        "tag_files/tag_import_definitions.cpp",
+        "tag_files/tool_files_windows.cpp",
+        "tool/animations/intermediate_animation.cpp",
+        "tool/fix_tag_group.cpp",
+        "tool/geometry/collision_geometry/bsp_chopper.cpp",
+        "tool/geometry/collision_geometry/build_bsp3d.cpp",
+        "tool/geometry/collision_geometry/build_collision_bsp.cpp",
+        "tool/geometry/collision_geometry/build_collision_geometry.cpp",
+        "tool/geometry/collision_geometry/collision_geometry.cpp",
+        "tool/geometry/collision_geometry/reduce_collision_geometry.cpp",
+        "tool/geometry/connected_geometry/connected_geometry.cpp",
+        "tool/geometry/connected_geometry/connected_geometry_build.cpp",
+        "tool/geometry/connected_geometry/process/connected_geometry_plane_builder.cpp",
+        "tool/geometry/intermediate_geometry/intermediate_geometry.cpp",
+        "tool/geometry/render_geometry/render_geometry.cpp",
+        "tool/geometry/structure_geometry/build_pvs.cpp",
+        "tool/geometry/structure_geometry/chop_triangles.cpp",
+        "tool/geometry/structure_geometry/sort_bsp.cpp",
+        "tool/geometry/structure_geometry/structure_build_portals.cpp",
+        "tool/geometry/structure_geometry/structure_build_render_bsp.cpp",
+        "tool/geometry/structure_geometry/structure_build_subclusters.cpp",
+        "tool/geometry/structure_geometry/structure_builder.cpp",
+        "tool/import_windows_font.cpp",
+        "tool/lightmaps/lightmap_datum.cpp",
+        "tool/lightmaps/lightmap_intermediate_geometry.cpp",
+        "tool/lightmaps/photon_map.cpp",
+        "tool/lightmaps/texture_atlas.cpp",
+        "tool/reprocess_tag.cpp",
+        "tool/skeletons/intermediate_skeleton.cpp",
+        "tool/sounds/import_sounds.cpp",
+        "tool/tags_interface.cpp",
+        "tool/tool.cpp",
+        "units/dialogue_definitions.cpp"
+    ],
+    "source_cflags": {
+        // As in the game: these functions stand next to each other without padding.
+        "versions/02.09.27.09809/source/interface/": "game_size",
+        "versions/02.09.27.09809/source/interface/debug_menu/": "game"
+    },
+    "cflags": {
+        // /D_WIN32_WINNT=0x0400: the program imports SwitchToThread, which the headers only have from there on.
+        // /DHK_DEBUG: with it 125 functions more match.
+        "common": {
+            "flags": ["/nologo", "/O2", "/Oy-", "/DWIN32", "/D_WIN32_WINNT=0x0400", "/DTAG_BUILD", "/DDEBUG", "/DASSERTS_ENABLED", "/DHK_DEBUG", "/DCOMPILING_ROCKALL_LIBRARY", "/I..\\..\\source"]
+        },
+        "game": {
+            "base": "common",
+            "flags": ["/GF", "/Z7", "/TP", "/GX"]
+        },
+        "game_size": {
+            "base": "game",
+            "flags": ["/Os"]
+        },
+        "game_executable": {
+            "base": "game",
+            "flags": ["/DTOOL_BUILD"]
+        },
+        "library": {
+            "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]
+        },
+        "libtiff": {
+            "base": "library",
+            "flags": ["/DMSDOS", "/Dopen=_open", "/Dclose=_close", "/Dread=_read", "/Dwrite=_write", "/Dlseek=_lseek", "/Dfstat=_fstat"]
+        },
+        "zlib": {
+            "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF-", "/DWIN32"]
+        }
+    }
+}

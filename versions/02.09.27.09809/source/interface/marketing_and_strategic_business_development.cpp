@@ -14,7 +14,7 @@ MARKETING_AND_STRATEGIC_BUSINESS_DEVELOPMENT.CPP
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "tag_files/files.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

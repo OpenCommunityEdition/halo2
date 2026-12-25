@@ -54,7 +54,7 @@
 #include "units/units.h"
 #include "units/vehicle_definitions.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

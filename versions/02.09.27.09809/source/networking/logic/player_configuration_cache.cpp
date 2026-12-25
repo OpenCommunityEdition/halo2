@@ -20,7 +20,7 @@
 #include "tag_files/files.h"
 #include "text/unicode.h"
 
-#include <xtl.h>
+#include "cseries/system_headers.h"
 
 /* ---------- constants */
 

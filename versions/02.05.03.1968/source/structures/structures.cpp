@@ -81,11 +81,11 @@ void structures_dispose(void)
 bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_index, real_point3d const *point, real radius)
 {
 	cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
-	real distance = plane3d_distance_to_point(
+	real planar_distance = plane3d_distance_to_point(
 		TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal->plane_index, real_plane3d),
 		point);
 
-	if (fabs(distance) < radius)
+	if (fabs(planar_distance) < radius)
 	{
 		if (distance_squared3d(point, &portal->centroid) < (radius + portal->bounding_radius) * (radius + portal->bounding_radius))
 		{
@@ -94,11 +94,11 @@ bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_ind
 			real_point2d projected_centroid2d;
 			short vertex_index;
 			real projected_radius;
-			real_plane3d *surface_plane = TAG_BLOCK_GET_ELEMENT(&global_bsp3d_get()->planes, portal->plane_index, real_plane3d);
-			short projection = projection_from_vector3d(&surface_plane->n);
-			bool sign = projection_sign_from_vector3d(&surface_plane->n, projection);
+			real_plane3d *cluster_portal_plane = TAG_BLOCK_GET_ELEMENT(&global_bsp3d_get()->planes, portal->plane_index, real_plane3d);
+			short projection = projection_from_vector3d(&cluster_portal_plane->n);
+			bool sign = projection_sign_from_vector3d(&cluster_portal_plane->n, projection);
 
-			point_from_line3d(point, &surface_plane->n, (-distance), &projected_centroid3d);
+			point_from_line3d(point, &cluster_portal_plane->n, (-planar_distance), &projected_centroid3d);
 			project_point3d(&projected_centroid3d, projection, sign, &projected_centroid2d);
 
 			for (vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)
@@ -110,7 +110,7 @@ bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_ind
 					&projected_points[vertex_index]);
 			}
 
-			projected_radius = square_root(radius * radius - distance * distance);
+			projected_radius = square_root(radius * radius - planar_distance * planar_distance);
 
 			if (convex_hull2d_test_circle((short)portal->vertices.count, projected_points, &projected_centroid2d, projected_radius))
 			{
@@ -157,7 +157,7 @@ short structure_clusters_in_sphere(short cluster_index, real_point3d const *posi
 static short structure_clusters_in_sphere_recursive(short cluster_index, real_point3d const *position, real radius, short maximum_count, short *intersected_indices)
 {
 	short portal_index_index;
-	short spanning_cluster_count = 0;
+	short result_count = 0;
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
@@ -167,7 +167,7 @@ static short structure_clusters_in_sphere_recursive(short cluster_index, real_po
 	}
 
 	structure_cluster_mark(cluster_index);
-	spanning_cluster_count++;
+	result_count++;
 
 	for (portal_index_index = 0; portal_index_index < cluster->portal_indices.count; portal_index_index++)
 	{
@@ -185,56 +185,58 @@ static short structure_clusters_in_sphere_recursive(short cluster_index, real_po
 				maximum_count,
 				intersected_indices);
 
-			spanning_cluster_count += count;
+			result_count += count;
 			maximum_count -= count;
 			intersected_indices += count;
 		}
 	}
 
-	return spanning_cluster_count;
+	return result_count;
 }
 
 short structure_clusters_in_cone(short position_cluster_index, real_point3d const *position, real_vector3d const *direction, real distance, real sine, real cosine, short maximum_cluster_count, short *cluster_indices)
 {
-	structure_bsp *structure_bsp;
-	short stack_depth;
-	short cluster_stack[MAXIMUM_CLUSTERS_PER_STRUCTURE];
-	short count = 0;
+	short cluster_count = 0;
 
 	structure_cluster_marker_begin();
-	structure_bsp = global_structure_bsp_get();
-	stack_depth = 0;
-	structure_cluster_mark(position_cluster_index);
-	match_assert(THIS_FILE, 226, stack_depth<MAXIMUM_CLUSTERS_PER_STRUCTURE);
-	cluster_stack[stack_depth++] = position_cluster_index;
 
-	while (stack_depth > 0 && count < maximum_cluster_count)
 	{
-		short portal_index_index;
-		short cluster_index = cluster_stack[--stack_depth];
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+		structure_bsp *structure = global_structure_bsp_get();
+		short cluster_stack[MAXIMUM_CLUSTERS_PER_STRUCTURE];
+		short stack_depth = 0;
 
-		cluster_indices[count++] = cluster_index;
+		structure_cluster_mark(position_cluster_index);
+		match_assert(THIS_FILE, 226, stack_depth<MAXIMUM_CLUSTERS_PER_STRUCTURE);
+		cluster_stack[stack_depth++] = position_cluster_index;
 
-		for (portal_index_index = 0; portal_index_index < cluster->portal_indices.count; portal_index_index++)
+		while (stack_depth > 0 && cluster_count < maximum_cluster_count)
 		{
-			short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_index_index, short);
-			cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure_bsp->cluster_portals, portal_index, cluster_portal);
-			short next_cluster_index = portal->cluster_indices[0] == cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
+			short portal_index_index;
+			short cluster_index = cluster_stack[--stack_depth];
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
-			if (structure_cluster_unmarked(next_cluster_index) &&
-				sphere_intersects_cone3d(&portal->centroid, portal->bounding_radius, position, direction, distance, sine, cosine))
+			cluster_indices[cluster_count++] = cluster_index;
+
+			for (portal_index_index = 0; portal_index_index < cluster->portal_indices.count; portal_index_index++)
 			{
-				structure_cluster_mark(next_cluster_index);
-				match_assert(THIS_FILE, 248, stack_depth<MAXIMUM_CLUSTERS_PER_STRUCTURE);
-				cluster_stack[stack_depth++] = next_cluster_index;
+				short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_index_index, short);
+				cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
+				short next_cluster_index = portal->cluster_indices[0] == cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
+
+				if (structure_cluster_unmarked(next_cluster_index) &&
+					sphere_intersects_cone3d(&portal->centroid, portal->bounding_radius, position, direction, distance, sine, cosine))
+				{
+					structure_cluster_mark(next_cluster_index);
+					match_assert(THIS_FILE, 248, stack_depth<MAXIMUM_CLUSTERS_PER_STRUCTURE);
+					cluster_stack[stack_depth++] = next_cluster_index;
+				}
 			}
 		}
 	}
 
 	structure_cluster_marker_end();
 
-	return count;
+	return cluster_count;
 }
 
 void structure_cluster_marker_begin(void)
@@ -300,11 +302,11 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 		surface_reference_index < leaf->surface_reference_count + leaf->first_surface_reference_index;
 		surface_reference_index++)
 	{
-		structure_surface_reference *surface_reference = TAG_BLOCK_GET_ELEMENT(&structure->surface_references, surface_reference_index, structure_surface_reference);
+		structure_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&structure->surface_references, surface_reference_index, structure_surface_reference);
 
-		if (surface_reference->bsp3d_node_index != NONE)
+		if (reference->bsp3d_node_index != NONE)
 		{
-			small_bsp3d_node *node = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.nodes, surface_reference->bsp3d_node_index, small_bsp3d_node);
+			small_bsp3d_node *node = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.nodes, reference->bsp3d_node_index, small_bsp3d_node);
 
 			if (node->plane_index == plane_index || debug_structure_sampling)
 			{
@@ -320,10 +322,10 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 					long vertex_index;
 					real_point3d points[NUMBER_OF_VERTICES_PER_TRIANGLE];
 					long strip_triangle_index;
-					word *triangle_strip_indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.strip_indices, surface_reference->strip_index, word);
+					word *triangle_strip_indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.strip_indices, reference->strip_index, word);
 					bool triangle_is_valid = false;
 
-					structure_bsp_find_material_for_strip_index(structure, leaf->cluster_index, surface_reference->strip_index, &lightmap_index, &local_part_index, &strip_triangle_index);
+					structure_bsp_find_material_for_strip_index(structure, leaf->cluster_index, reference->strip_index, &lightmap_index, &local_part_index, &strip_triangle_index);
 
 					winding = (byte)(strip_triangle_index & 1);
 					vertex_order[0] = winding != 0;
@@ -354,7 +356,7 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 						if (!success && point_in_triangle3d(point, &points[0], &points[1], &points[2], s, t))
 						{
 							*out_part_strip_index = strip_triangle_index;
-							*out_lightmap_triangle_index = surface_reference->lightmap_triangle_index;
+							*out_lightmap_triangle_index = reference->lightmap_triangle_index;
 							*out_lightmap_index = lightmap_index;
 							*out_part_index = local_part_index;
 							success = true;
@@ -383,7 +385,7 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 
 bool structure_test_vector(real_point3d const *p, real_vector3d const *v, real_point3d *collision_point, bool require_lightmap, long *lightmap_index, long *cluster_index, long *part_index, long *part_strip_index, long *lightmap_triangle_index, real *s, real *t)
 {
-	unsigned long collision_flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit);
+	unsigned long structure_test_flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit);
 	collision_result collision;
 	bool done;
 	bool found = false;

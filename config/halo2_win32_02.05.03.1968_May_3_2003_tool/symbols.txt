@@ -12063,4 +12063,9 @@ outside 0x00863944 NEUQUANT.obj _lengthcount +0x0 in ?initnet@@YAXPAEHH@Z at 0x1
 # cheats.obj
 ?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
 # intermediate_animation.obj
-_global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
+
+# animation_joints.obj
+_global_parent_directory_name = 0x00861898 animation_joints.obj size:0x100
+_global_model_index = 0x00861998 animation_joints.obj size:0x4
+_global_bs = 0x0086199C animation_joints.obj size:0x4
+outside 0x00861897 animation_joints.obj _global_parent_directory_name -0x1

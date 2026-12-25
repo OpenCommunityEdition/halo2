@@ -150,8 +150,8 @@ bool intermediate_animation_actor__compress(char *name, long model_index, array_
 	{
 		intermediate_skeleton skeleton;
 
-		skeleton.create(import_animation_globals->model_nodes.elements, import_animation_globals->model_nodes.count);
-		skeleton.process_match(actor->nodes.elements, actor->nodes.count);
+		skeleton.create(import_animation_globals->model_nodes.get_elements(), import_animation_globals->model_nodes.count);
+		skeleton.process_match(actor->nodes.get_elements(), actor->nodes.count);
 		import_animation_globals->model_node_remap.copy_from(&skeleton.original_to_sorted_indices);
 	}
 
@@ -159,8 +159,8 @@ bool intermediate_animation_actor__compress(char *name, long model_index, array_
 	{
 		intermediate_skeleton skeleton;
 
-		skeleton.create(import_animation_globals->first_person_hands_nodes.elements, import_animation_globals->first_person_hands_nodes.count);
-		skeleton.process_match(actor->nodes.elements, actor->nodes.count);
+		skeleton.create(import_animation_globals->first_person_hands_nodes.get_elements(), import_animation_globals->first_person_hands_nodes.count);
+		skeleton.process_match(actor->nodes.get_elements(), actor->nodes.count);
 		import_animation_globals->first_person_hands_node_remap.copy_from(&skeleton.original_to_sorted_indices);
 	}
 
@@ -444,10 +444,11 @@ static bool intermediate_animation_node__save_compressed_keyframes(intermediate_
 static long recursive_get_max_child_count(intermediate_animation *animation, intermediate_animation_actor *actor, long node_index)
 {
 	long child_node_index;
-	long depth = 0;
+	long depth;
 
 	match_assert(THIS_FILE, 1178, node_index != NONE);
 
+	depth = 0;
 	child_node_index = actor->nodes[node_index].first_child_node_index;
 
 	if (child_node_index!=NONE)
@@ -477,8 +478,8 @@ static long recursive_count_parent_nodes(intermediate_animation *animation, inte
 
 	match_assert(THIS_FILE, 1217, node_index != NONE);
 
-	parent_node_index = actor->nodes[node_index].parent_node_index;
 	parent_count = 0;
+	parent_node_index = actor->nodes[node_index].parent_node_index;
 
 	while (parent_node_index!=NONE)
 	{
@@ -521,6 +522,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 	unsigned long *nodes_with_rotation_flags = animation->nodes_with_rotation_flags;
 	unsigned long *nodes_with_translation_flags = animation->nodes_with_translation_flags;
 	unsigned long *nodes_with_scale_flags = animation->nodes_with_scale_flags;
+	long &data_compressed_offset = animation->compressed_data_offset;
 	tag_data *data = &animation->data;
 	short animation_type = animation->type;
 	long rotation_keyframe_counts[MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION+1] = { 0 };
@@ -530,7 +532,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 	short translation_node_count = 0;
 	short scale_node_count = 0;
 	animation_compression_table_of_contents table_of_contents;
-	long &data_compressed_offset = animation->compressed_data_offset;
 	long data_compressed_size;
 	short node_index;
 
@@ -571,7 +572,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 	csmemset(&table_of_contents, 0, sizeof(animation_compression_table_of_contents));
 	table_of_contents.rotation_keyframe_indices_offset = sizeof(animation_compression_table_of_contents) + rotation_node_count*sizeof(unsigned long);
 	table_of_contents.rotation_first_frame_data_offset = table_of_contents.rotation_keyframe_indices_offset + rotation_keyframe_counts[rotation_node_count]*sizeof(short);
-	table_of_contents.rotation_keyframe_data_offset = table_of_contents.rotation_first_frame_data_offset + (animation->type==_animation_base ? (actor->nodes.count - rotation_node_count)*sizeof(compressed_quaternion_6byte) : 0);
+	table_of_contents.rotation_keyframe_data_offset = table_of_contents.rotation_first_frame_data_offset + (animation->type!=_animation_base ? 0 : (actor->nodes.count - rotation_node_count)*sizeof(compressed_quaternion_6byte));
 	table_of_contents.translation_keyframe_node_info_offset = table_of_contents.rotation_keyframe_data_offset + rotation_node_count*animation->frame_count + rotation_keyframe_counts[rotation_node_count]*(sizeof(compressed_quaternion_6byte)-1);
 	table_of_contents.translation_keyframe_indices_offset = table_of_contents.translation_keyframe_node_info_offset + translation_node_count*sizeof(unsigned long);
 	table_of_contents.translation_first_frame_data_offset = table_of_contents.translation_keyframe_indices_offset + translation_keyframe_counts[translation_node_count]*sizeof(short);
@@ -584,12 +585,12 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 
 	if (tag_data_resize(data, data_compressed_offset + data_compressed_size))
 	{
-		byte *pointer = (byte *)data->address + data_compressed_offset;
-		animation_compression_table_of_contents &TOC = *(animation_compression_table_of_contents *)pointer;
+		animation_compression_table_of_contents &TOC = *(animation_compression_table_of_contents *)((byte *)data->address + data_compressed_offset);
+		byte *pointer = (byte *)&TOC;
 		short compressed_node_index;
 
 		hs_model_animation_data_compression_savings_in_bytes_at_import += data_compressed_offset - data_compressed_size;
-		csmemcpy(pointer, &table_of_contents, sizeof(animation_compression_table_of_contents));
+		csmemcpy(&TOC, &table_of_contents, sizeof(animation_compression_table_of_contents));
 		pointer += sizeof(animation_compression_table_of_contents);
 		match_assert(THIS_FILE, 1600, sizeof(struct animation_compression_table_of_contents)+data_compressed_offset==(long)pointer-(long)data->address);
 
@@ -617,7 +618,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_rotation].count;
-				long keyframe_index;
+				short keyframe_index;
 
 				match_assert(THIS_FILE, 1633, keyframe_count>=1);
 
@@ -686,7 +687,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				intermediate_animation_frame_node const *reference = &actor->frames[0].nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_rotation].count;
-				long keyframe_index;
+				short keyframe_index;
 
 				match_assert(THIS_FILE, 1704, keyframe_count>=1);
 
@@ -759,7 +760,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_translation].count;
-				long keyframe_index;
+				short keyframe_index;
 
 				match_assert(THIS_FILE, 1792, keyframe_count>=1);
 
@@ -795,7 +796,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_frame_node const *reference = &actor->frames[0].nodes[node_index];
 				short keyframe_count = actor->nodes[node_index].keyframe_frame_indices[_intermediate_animation_stream_translation].count;
-				long keyframe_index;
+				short keyframe_index;
 
 				match_assert(THIS_FILE, 1861, keyframe_count>=1);
 
@@ -846,7 +847,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_scale].count;
-				long keyframe_index;
+				short keyframe_index;
 
 				match_assert(THIS_FILE, 1928, keyframe_count>=1);
 
@@ -882,7 +883,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_frame_node const *reference = &actor->frames[0].nodes[node_index];
 				short keyframe_count = actor->nodes[node_index].keyframe_frame_indices[_intermediate_animation_stream_scale].count;
-				long keyframe_index;
+				short keyframe_index;
 
 				match_assert(THIS_FILE, 1995, keyframe_count>=1);
 
@@ -1095,9 +1096,11 @@ static bool intermediate_animation_frame__test_removable(intermediate_animation_
 	case _intermediate_animation_stream_translation:
 		{
 			real_point3d translation;
+			real_vector3d difference;
 
 			points_interpolate(&start_node->orientation.translation, &end_node->orientation.translation, time, &translation);
-			error = distance3d(&translation, &frame_node->orientation.translation);
+			vector_from_points3d(&translation, &frame_node->orientation.translation, &difference);
+			error = magnitude3d(&difference);
 			max_error = translation_epsilons[stream->animation->animation->compression_setting];
 		}
 		break;
@@ -1141,25 +1144,26 @@ real convert_frame_index_to_interpolation_time(short key0_idx, short frame_index
 /* linear between vLow and vHigh */
 real get_max_error(real velocity)
 {
-	real slope;
 	real result;
 
 	if (velocity<=vLow.x)
 	{
-		return vLow.y;
+		result = vLow.y;
 	}
-
-	if (velocity>=vHigh.x)
+	else if (velocity>=vHigh.x)
 	{
-		return vHigh.y;
+		result = vHigh.y;
 	}
+	else
+	{
+		double slope = (vHigh.y - vLow.y)/(vHigh.x - vLow.x);
+		real intercept = vLow.y - vLow.x*slope;
 
-	slope = (vHigh.y - vLow.y)/(vHigh.x - vLow.x);
-	result = vLow.y - vLow.x*slope + velocity*slope;
+		result = velocity*slope + intercept;
 
-	match_assert(THIS_FILE, 2780, result < vHigh.y);
-	match_assert(THIS_FILE, 2781, result > vLow.y);
-
+		match_assert(THIS_FILE, 2780, result < vHigh.y);
+		match_assert(THIS_FILE, 2781, result > vLow.y);
+	}
 	return result;
 }
 
@@ -1203,9 +1207,10 @@ void calc_stream_velocities(intermediate_animation_stream *stream)
 
 	for (frame_index = stream->first_frame_index+1; frame_index<=stream->last_frame_index-1; frame_index++)
 	{
-		real_quaternion current = stream->actor->frames[frame_index].nodes[stream->node_index].orientation.rotation;
-		real_quaternion next = stream->actor->frames[frame_index+1].nodes[stream->node_index].orientation.rotation;
-
+		intermediate_animation_frame_node *frame_node = &stream->actor->frames[frame_index].nodes[stream->node_index];
+		real_quaternion current = frame_node->orientation.rotation;
+		intermediate_animation_frame_node *next_frame_node = &stream->actor->frames[frame_index+1].nodes[stream->node_index];
+		real_quaternion next = next_frame_node->orientation.rotation;
 		stream->velocities[frame_index] = angle_between_quaternions(&current, &next);
 	}
 }
@@ -1235,13 +1240,13 @@ void fix_quaternion_flips(intermediate_animation_stream *stream)
 /* searches the time at which the interpolation comes closest to the frame */
 real get_estimated_quaternion_time_of_frame(intermediate_animation_actor const *actor, short node_index, short key0_idx, short frame_index, short key1_idx)
 {
+	real time = 0.0f;
 	intermediate_animation_frame_node const *key0_node = &actor->frames[key0_idx].nodes[node_index];
 	intermediate_animation_frame_node const *key1_node = &actor->frames[key1_idx].nodes[node_index];
 	intermediate_animation_frame_node const *frame_node = &actor->frames[frame_index].nodes[node_index];
 	real_quaternion rotation = frame_node->compressed_orientation.rotation;
 	real_quaternion q0 = key0_node->compressed_orientation.rotation;
 	real_quaternion q1 = key1_node->compressed_orientation.rotation;
-	real time = 0.0f;
 
 	quaternion_normalize(&rotation);
 	quaternion_normalize(&q0);

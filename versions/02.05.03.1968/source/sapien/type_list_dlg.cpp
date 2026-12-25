@@ -246,11 +246,11 @@ void CTypeListDlg::refresh_list(bool create_columns)
 		counts.resize(palette.size());
 		for (long datum_index = 0; datum_index < scenario_datums->count; datum_index++)
 		{
-			short palette_index = *(short const *)tag_block_get_element(scenario_datums, datum_index);
+			short const *palette_index = (short const *)tag_block_get_element(scenario_datums, datum_index);
 
-			if (palette_index != NONE)
+			if (*palette_index != NONE)
 			{
-				counts.element(palette_index)++;
+				counts.element(*palette_index)++;
 			}
 		}
 

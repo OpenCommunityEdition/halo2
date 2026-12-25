@@ -12744,3 +12744,6 @@ outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netde
 constant 0xC20418 leaf_map.obj
 # function_definitions.obj
 _g_true_color_indices = 0x007D9BC8 function_definitions.obj size:0x14
+# rasterizer_debug_draw.obj
+?detail_level_colors@?4??rasterizer_error_report_model_end@@YAXXZ@4PAPBTreal_argb_color@@A = 0x00F034BC rasterizer_debug_draw.obj size:0x18
+?$S17@?4??rasterizer_error_report_model_end@@YAXXZ@4IA = 0x00F034D4 rasterizer_debug_draw.obj size:0x4

@@ -379,11 +379,11 @@ void rasterizer_error_report_model_end(void)
 
 			/* a triangle that faces the camera */
 			cross_product3d(&render.camera.up, &render.camera.forward, &left);
-			point_from_line3d(&position, &render.camera.up, bounding_radius * 0.5f, &top);
-			point_from_line3d(&position, &render.camera.up, -bounding_radius * 1.0f, &right_point);
+			point_from_line3d(&position, &render.camera.up, (bounding_radius * 0.5f), &top);
+			point_from_line3d(&position, &render.camera.up, (-bounding_radius * 1.0f), &right_point);
 			left_point = right_point;
-			point_from_line3d(&right_point, &left, -bounding_radius * 0.5f * sqrtf(3.0f), &right_point);
-			point_from_line3d(&left_point, &left, bounding_radius * 0.5f * sqrtf(3.0f), &left_point);
+			point_from_line3d(&right_point, &left, (-bounding_radius * 0.5f * sqrtf(3.0f)), &right_point);
+			point_from_line3d(&left_point, &left, (bounding_radius * 0.5f * sqrtf(3.0f)), &left_point);
 			render_debug_triangle_outline(&top, &right_point, &left_point, global_real_argb_pink);
 
 			string = "shadow-FUKT";

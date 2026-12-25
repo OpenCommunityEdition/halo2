@@ -1586,7 +1586,7 @@ static void first_person_weapon_build_node_matrices(long user_index, long weapon
 			{
 				match_assert(
 					THIS_FILE,
-					1956,
+					1957,
 					animation_graph_node_index>=0 && animation_graph_node_index<weapon_data->node_orientations_count);
 				weapon_orientations->node_orientations[animation_graph_node_index].rotation = node->default_rotation;
 				weapon_orientations->node_orientations[animation_graph_node_index].translation = node->default_translation;
@@ -1605,7 +1605,7 @@ static void first_person_weapon_build_node_matrices(long user_index, long weapon
 			{
 				match_assert(
 					THIS_FILE,
-					1975,
+					1976,
 					animation_graph_node_index>=0 && animation_graph_node_index<weapon_data->node_orientations_count);
 				weapon_orientations->node_orientations[animation_graph_node_index].rotation = node->default_rotation;
 				weapon_orientations->node_orientations[animation_graph_node_index].translation = node->default_translation;
@@ -1893,7 +1893,7 @@ static void first_person_weapon_build_node_matrices(long user_index, long weapon
 			{
 				match_assert(
 					THIS_FILE,
-					2194,
+					2195,
 					weapon_data->node_orientations_count==animation_manager->get_node_count());
 				animation_manager->interpolate_node_orientations(
 					(short)weapon_data->node_orientations_count,

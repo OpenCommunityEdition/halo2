@@ -210,7 +210,6 @@ struct key_stroke
 	byte modifier_flags;
 	char ascii_code;
 	short key_code;
-	bool repeating;
 };
 
 /* the Xbox has no mouse */

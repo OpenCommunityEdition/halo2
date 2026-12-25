@@ -15,6 +15,10 @@ struct key_stroke;
 struct mouse_state;
 struct status_line;
 
+/* ---------- macros */
+
+#define input_key_is_down(key_code) (input_key_ticks_down(key_code) > 0)
+
 /* ---------- prototypes */
 
 bool input_initialize(void);

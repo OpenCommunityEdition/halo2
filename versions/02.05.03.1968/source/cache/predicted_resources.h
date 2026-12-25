@@ -72,7 +72,7 @@ public:
 	static void stats_initialize()
 	{
 		csmemset(m_stats, 0, sizeof(m_stats));
-		status_lines_initialize(m_status_lines, m_status_flags, k_number_of_predicted_resource_types);
+		status_line_initialize(m_status_lines, m_status_flags, k_number_of_predicted_resource_types);
 		csmemset(m_status_flags, 0, sizeof(m_status_flags));
 		m_num_of_requested_geometry_blocks = 0;
 		m_num_of_requested_geometry_blocks_last_frame = 0;

@@ -356,7 +356,7 @@ _cheat_strings = 0x00ED7F50 cheats.obj size:0xC80
 ?global_collision_periods@@3PAFA = 0x00D6FBF0 collision_usage.obj size:0x10
 
 # console.obj
-_console_globals = 0x00888D78 console.obj size:0xA0C
+_console_globals = 0x00888DB8 console.obj size:0x9CC
 
 # convex_hulls.obj
 ?global_convex_hull3d_epsilon@@3MA = 0x007EFFA0 convex_hulls.obj size:0x4
@@ -2120,3 +2120,24 @@ _debug_memory_globals = 0x007C51E0 debug_memory.obj size:0x38
 ?initial_time@?1??system_debug_memory@@YAXPBD@Z@4_JA = 0x007C5228 debug_memory.obj size:0x8
 ?stream@?1??system_debug_memory@@YAXPBD@Z@4PAU_iobuf@@A = 0x0087FACC debug_memory.obj size:0x4
 ?start_memory@?1??system_debug_memory@@YAXPBD@Z@4Us_system_memory_information@@A = 0x0087FAD0 debug_memory.obj size:0x10
+?console_process_command@@YA_NPBD_N@Z = 0x00058C40 console.obj
+?console_complete@@YAXXZ = 0x00058CD0 console.obj
+?status_line_add_single@@YAXPAUstatus_line@@@Z = 0x000590D0 console.obj
+_console_color = 0x007D0C38 console.obj size:0x10
+?debug_key_select_this_actor@@YAX_N@Z = 0x00106230 debug_keys.obj
+?debug_key_select_next_encounter@@YAX_N@Z = 0x00106250 debug_keys.obj
+?debug_key_select_prev_encounter@@YAX_N@Z = 0x00106270 debug_keys.obj
+?debug_key_select_next_actor@@YAX_N@Z = 0x00106290 debug_keys.obj
+?debug_key_select_prev_actor@@YAX_N@Z = 0x001062B0 debug_keys.obj
+?debug_key_render_spray@@YAX_N@Z = 0x001062D0 debug_keys.obj
+?debug_key_profile_prev_mode@@YAX_N@Z = 0x001062F0 debug_keys.obj
+?debug_key_profile_next_mode@@YAX_N@Z = 0x00106310 debug_keys.obj
+?debug_key_profile_summary@@YAX_N@Z = 0x00106330 debug_keys.obj
+?debug_key_profile_freeze@@YAX_N@Z = 0x00106350 debug_keys.obj
+?debug_key_profile_reset@@YAX_N@Z = 0x00106370 debug_keys.obj
+?debug_key_erase_all_actors@@YAX_N@Z = 0x00106390 debug_keys.obj
+?debug_key_rotate_units@@YAX_N@Z = 0x001063B0 debug_keys.obj
+?debug_key_rotate_all_units@@YAX_N@Z = 0x00106450 debug_keys.obj
+?debug_key_ninja_rope@@YAX_N@Z = 0x001064F0 debug_keys.obj
+?debug_key_reload_map@@YAX_N@Z = 0x00106570 debug_keys.obj
+?debug_key_play_animation@@YAX_N@Z = 0x001065B0 debug_keys.obj

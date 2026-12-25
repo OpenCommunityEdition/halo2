@@ -92,7 +92,7 @@ inline ENUM_POSTFIX_INCREMENT(e_font_index)
 
 void font_initialize(void);
 void font_dispose(void);
-font_header const *font_get_header(font_id font);
+font_header *font_get_header(font_id font);
 short font_get_kerning_pair_offset(font_header const *header, unsigned long first_character, unsigned long second_character);
 long font_pack_character_pixels(long size, unsigned short *in_src, void *in_dst);
 long font_unpack_character_pixels(long size, void *in_src, unsigned short *in_dst);

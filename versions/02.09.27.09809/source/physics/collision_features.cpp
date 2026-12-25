@@ -538,7 +538,7 @@ bool collision_features_test_point(collision_feature_list const *features, real_
 			if (((feature_type == _collision_feature_sphere && collision_sphere_test_point(&features->spheres[feature_index], point, &feature_depth, &feature_plane)) ||
 				(feature_type == _collision_feature_cylinder && collision_cylinder_test_point(&features->cylinders[feature_index], point, &feature_depth, &feature_plane)) ||
 				(feature_type == _collision_feature_prism && collision_prism_test_point(&features->prisms[feature_index], point, &feature_depth, &feature_plane))) &&
-				feature_depth > deepest_feature_depth)
+				deepest_feature_depth < feature_depth)
 			{
 				deepest_feature_type = feature_type;
 				deepest_feature_index = feature_index;
@@ -696,7 +696,7 @@ bool collision_cylinder_test_vector(collision_cylinder const *cylinder, real_poi
 				return false;
 			}
 
-			t_in = MAX(0.0f, t_in);
+			t_in = FLOOR(t_in, 0.0f);
 			t_out = MIN(t_out, 1.0f);
 			if (hv != 0.0f)
 			{
@@ -888,7 +888,7 @@ bool collision_features_test_vector(collision_feature_list const *features, real
 			if (((feature_type == _collision_feature_sphere && collision_sphere_test_vector(&features->spheres[feature_index], point, vector, &current_t, &feature_plane)) ||
 				(feature_type == _collision_feature_cylinder && collision_cylinder_test_vector(&features->cylinders[feature_index], point, vector, &current_t, &feature_plane)) ||
 				(feature_type == _collision_feature_prism && collision_prism_test_vector(&features->prisms[feature_index], point, vector, &current_t, &feature_plane))) &&
-				current_t < closest_feature_t &&
+				closest_feature_t > current_t &&
 				dot_product3d(vector, &feature_plane.n) < -_real_epsilon)
 			{
 				closest_feature_t = current_t;

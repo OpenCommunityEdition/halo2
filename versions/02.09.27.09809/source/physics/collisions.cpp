@@ -596,7 +596,7 @@ bool object_test_vector_internal(
 
 			if (collision_model_instance_new(&instance, object_index) &&
 				collision_model_test_vector(&instance, bsp_flags, point, vector, &object_result) &&
-				object_result.bsp_result.t < collision->t)
+				collision->t > object_result.bsp_result.t)
 			{
 				collision->type = _collision_result_object;
 				collision->global_material_type = object_get_material(instance.object_index, object_result.bsp_result.material_index);
@@ -2003,7 +2003,7 @@ bool collision_get_unobstructed_point(
 		*new_radius = radius;
 	}
 
-	collision_log_end_user(THIS_FILE, 2240);
+	collision_log_end_user(THIS_FILE, 2238);
 
 	return fixed_sphere;
 }

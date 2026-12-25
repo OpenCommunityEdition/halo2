@@ -610,14 +610,18 @@ inline void prefetch_node(
 	{
 		bsp3d_node const *node = TAG_BLOCK_GET_ELEMENT(&bsp->bsp3d.nodes, index, bsp3d_node);
 
+#ifdef _XBOX
 		_mm_prefetch((char const *)node, _MM_HINT_NTA);
+#endif
 	}
 	else if (index != NONE)
 	{
 		long leaf_index = index & k_bsp3d_child_index_mask;
 		collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf);
 
+#ifdef _XBOX
 		_mm_prefetch((char const *)leaf, _MM_HINT_NTA);
+#endif
 	}
 }
 
@@ -661,10 +665,14 @@ static void collision_surface_test_sphere(
 		bool vertex_or_edge_added = false;
 
 		{
+#ifdef _XBOX
 			real distance_squared;
 			long edge_index = surface->first_edge_index;
 			real squared_radius = SQR(data->radius);
 			real *distance_squared_pointer = &distance_squared;
+#else
+			long edge_index = surface->first_edge_index;
+#endif
 
 			do
 			{
@@ -672,6 +680,7 @@ static void collision_surface_test_sphere(
 				bool edge_reversed = edge->surface_indices[1] == surface_index;
 				long vertex_index = edge->vertex_indices[edge_reversed];
 				real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, vertex_index, collision_vertex)->point;
+#ifdef _XBOX
 				real_point3d const *a_point = point;
 				real_point3d const *b_point = data->center;
 
@@ -695,6 +704,9 @@ static void collision_surface_test_sphere(
 				}
 
 				if (distance_squared <= squared_radius)
+#else
+				if (point_in_sphere(point, data->center, data->radius))
+#endif
 				{
 					add_feature(&data->result->vertex_count, data->result->vertex_indices, vertex_index);
 					vertex_or_edge_added = true;

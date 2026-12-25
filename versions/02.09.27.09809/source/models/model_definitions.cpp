@@ -1964,7 +1964,8 @@ static void model_postprocess_validate_physics_model(long model_index)
 				/* a permutation without physics takes those of the one before it, the first ones those of the first that has some */
 				for (order_index = 0; order_index < region->permutations.count; order_index++)
 				{
-					s_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_order[order_index], s_model_permutation);
+					long permutation_index = permutation_order[order_index];
+					s_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, s_model_permutation);
 					long found_permutation_index = NONE;
 					long physics_permutation_index;
 

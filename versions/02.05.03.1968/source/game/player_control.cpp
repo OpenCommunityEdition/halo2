@@ -831,8 +831,8 @@ static void player_control_modify_desired_angles(long user_index, real delta_yaw
 
 			object_get_markers_by_name(camera_info.unit_index, seat_definition->marker_name.get_string(), &seat_marker, 1);
 			euler_angles2d_from_vector3d(&seat_facing, &seat_marker.matrix.forward);
-			minimum = seat_facing.yaw + seat_definition->yaw_minimum;
-			maximum = seat_facing.yaw + seat_definition->yaw_maximum;
+			minimum = (seat_facing.yaw + seat_definition->yaw_minimum);
+			maximum = (seat_facing.yaw + seat_definition->yaw_maximum);
 			range = signed_angular_difference(minimum, maximum);
 			maximum_error = signed_angular_difference(player_control->desired_angles.yaw, maximum);
 			minimum_error = signed_angular_difference(minimum, player_control->desired_angles.yaw);

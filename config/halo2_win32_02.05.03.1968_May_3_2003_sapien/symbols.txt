@@ -15066,3 +15066,29 @@ outside 0x008ABA58 async.obj _g_async_priority_statistics +0x70 in ?async_statis
 
 # profile.obj
 outside 0x008096EC profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+# cluster_data_field_extractor.obj
+??_7c_cluster_data_field_extractor@@6B@ = 0x00714764 cluster_data_field_extractor.obj size:0x50
+??_R2c_cluster_data_field_extractor@@8 = 0x007E7BF4 cluster_data_field_extractor.obj size:0xD
+??_R0?AVc_cluster_data_field_extractor@@@8 = 0x00805438 cluster_data_field_extractor.obj size:0x2D
+
+# firing_point_game_view_message_handler.obj
+_k_2pi = 0x00714CE0 firing_point_game_view_message_handler.obj size:0x4
+_k_pi = 0x00714CE4 firing_point_game_view_message_handler.obj size:0x4
+_k_half_pi = 0x00714CE8 firing_point_game_view_message_handler.obj size:0x4
+_k_quarter_pi = 0x00714CEC firing_point_game_view_message_handler.obj size:0x4
+_k_one_over_root2 = 0x00714CF0 firing_point_game_view_message_handler.obj size:0x4
+_k_cosine30 = 0x00714CF4 firing_point_game_view_message_handler.obj size:0x4
+_k_sine30 = 0x00714CF8 firing_point_game_view_message_handler.obj size:0x4
+??_7ai_point_game_view_message_handler@@6B?$self_registered_post_handler@Ugame_view_message@@Ugame_view_message_descriptor@@@@@ = 0x00714D00 firing_point_game_view_message_handler.obj size:0xC
+??_R2ai_point_game_view_message_handler@@8 = 0x007E8118 firing_point_game_view_message_handler.obj size:0x15
+_ai_point_types = 0x008058A8 firing_point_game_view_message_handler.obj size:0x20
+??_R0?AVai_point_game_view_message_handler@@@8 = 0x008058C8 firing_point_game_view_message_handler.obj size:0x31
+_k_cosine45 = 0x008A14F8 firing_point_game_view_message_handler.obj size:0x4
+_k_sine45 = 0x008A14FC firing_point_game_view_message_handler.obj size:0x4
+_k_cosine60 = 0x008A1500 firing_point_game_view_message_handler.obj size:0x4
+_k_sine60 = 0x008A1504 firing_point_game_view_message_handler.obj size:0x4
+_k_full_circle = 0x008A1508 firing_point_game_view_message_handler.obj size:0x4
+_k_half_circle = 0x008A150C firing_point_game_view_message_handler.obj size:0x4
+_k_quarter_circle = 0x008A1510 firing_point_game_view_message_handler.obj size:0x4
+_k_eighth_circle = 0x008A1514 firing_point_game_view_message_handler.obj size:0x4
+?firing_point_handler@@3Vai_point_game_view_message_handler@@A = 0x008A1518 firing_point_game_view_message_handler.obj size:0xC

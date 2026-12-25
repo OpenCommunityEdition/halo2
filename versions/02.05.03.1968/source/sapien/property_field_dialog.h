@@ -53,17 +53,17 @@ public:
 	virtual BOOL PreTranslateMessage(MSG *pMsg);
 	virtual BOOL ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID = 0);
 
-	HWND Create(field_information *field, HWND parent, property_view_interface *view);
+	HWND Create(field_information *field, HWND parent, property_view_interface *property_view);
 	void Dispose();
 	void reset_address(void *address);
 	void reset_field_name();
 	bool handle_activate();
 
-	CTagStringEdit m_string_edit;
-	short m_field_type;
-	property_view_interface *m_view;
-	field_information *m_field;
-	field_info_dialog_handler *m_handler;
+	CTagStringEdit string_edit;
+	short field_type;
+	property_view_interface *view;
+	field_information *field_info;
+	field_info_dialog_handler *handler;
 };
 
 #endif // __PROPERTY_FIELD_DIALOG_H__

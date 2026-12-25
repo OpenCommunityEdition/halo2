@@ -246,13 +246,13 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 
 /* ---------- structs */
 
-#define TAG_STRUCT_FULL(storage, name, tag, display_name, element_size) \
-	TAG_BLOCK_WITH_FIELDS(storage, name##_block, #name, name##_fields, 1, element_size, 0, NULL, NULL, NULL, NULL); \
+#define TAG_STRUCT_FULL(storage, name, tag, display_name, element_size, postprocess) \
+	TAG_BLOCK_WITH_FIELDS(storage, name##_block, #name, name##_fields, 1, element_size, 0, postprocess, NULL, NULL, NULL); \
 	storage tag_struct_definition name = { #name, (tag), (display_name), &name##_block }; \
 	static tag_field name##_fields[] =
 
-#define TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(static, name, tag, display_name, element_size)
-#define GLOBAL_TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(extern, name, tag, display_name, element_size)
+#define TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(static, name, tag, display_name, element_size, NULL)
+#define GLOBAL_TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(extern, name, tag, display_name, element_size, NULL)
 
 /* ---------- groups */
 

@@ -169,16 +169,16 @@ void object_placement_initialize_for_new_structure_bsp(void)
 	match_assert(THIS_FILE, 129, global_structure_bsp_index==object_placement_globals->placed_structure_bsp_index);
 
 	progress_new("placing objects on bsp");
+#ifdef TAG_BUILD
+	havok_shapes_clear_mopp_object_index_array();
+	object_placement_reconnect_to_map_internal();
+#endif
+
 	if (!cinematic_in_progress() || !cinematic_suppressing_bsp_object_creation())
 	{
 		object_placement_create_bsp_objects();
 	}
 	progress_done();
-
-#ifdef TAG_BUILD
-	havok_shapes_clear_mopp_object_index_array();
-	object_placement_reconnect_to_map_internal();
-#endif
 }
 
 void object_placement_dispose_from_old_structure_bsp(void)

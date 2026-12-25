@@ -1101,7 +1101,8 @@ void render_geometry::remap_vertex_compound_node_indices(long section_group_inde
 
 	for (section_group_section_index = 0; section_group_section_index < section_group->section_indices.count; section_group_section_index++)
 	{
-		render_section *section = sections.get_element(section_group->section_indices.element(section_group_section_index));
+		long section_index = section_group->section_indices.element(section_group_section_index);
+		render_section *section = sections.get_element(section_index);
 		long part_index;
 
 		for (part_index = 0; part_index < section->parts.count; part_index++)
@@ -5511,10 +5512,8 @@ bool render_geometry::compare_explicit_edges_by_subcluster(render_explicit_edge 
 	render_part const *part2;
 	render_triangle const *triangle1;
 	render_triangle const *triangle2;
-	long lower_subcluster_index1;
-	long upper_subcluster_index1;
-	long lower_subcluster_index2;
-	long upper_subcluster_index2;
+	long subcluster_indices1[2];
+	long subcluster_indices2[2];
 
 	edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge1->manifold_edge_index);
 	triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
@@ -5523,8 +5522,8 @@ bool render_geometry::compare_explicit_edges_by_subcluster(render_explicit_edge 
 	part2 = section->parts.get_element(edge->triangle_references[1].part_index);
 	triangle1 = part1->triangles.get_element(triangle_index1);
 	triangle2 = part2->triangles.get_element(triangle_index2);
-	lower_subcluster_index1 = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
-	upper_subcluster_index1 = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
+	subcluster_indices1[0] = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
+	subcluster_indices1[1] = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
 
 	edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge2->manifold_edge_index);
 	triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
@@ -5533,22 +5532,22 @@ bool render_geometry::compare_explicit_edges_by_subcluster(render_explicit_edge 
 	part2 = section->parts.get_element(edge->triangle_references[1].part_index);
 	triangle1 = part1->triangles.get_element(triangle_index1);
 	triangle2 = part2->triangles.get_element(triangle_index2);
-	lower_subcluster_index2 = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
-	upper_subcluster_index2 = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
+	subcluster_indices2[0] = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
+	subcluster_indices2[1] = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
 
-	if (lower_subcluster_index1 > lower_subcluster_index2)
+	if (subcluster_indices1[0] > subcluster_indices2[0])
 	{
 		return true;
 	}
-	else if (lower_subcluster_index1 < lower_subcluster_index2)
+	else if (subcluster_indices1[0] < subcluster_indices2[0])
 	{
 		return false;
 	}
-	else if (upper_subcluster_index1 > upper_subcluster_index2)
+	else if (subcluster_indices1[1] > subcluster_indices2[1])
 	{
 		return true;
 	}
-	else if (upper_subcluster_index1 < upper_subcluster_index2)
+	else if (subcluster_indices1[1] < subcluster_indices2[1])
 	{
 		return false;
 	}

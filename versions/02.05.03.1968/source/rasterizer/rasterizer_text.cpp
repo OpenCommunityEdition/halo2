@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "bitmaps/bitmaps.h"
+#include "cseries/async.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/profile.h"
 #include "math/color_math.h"

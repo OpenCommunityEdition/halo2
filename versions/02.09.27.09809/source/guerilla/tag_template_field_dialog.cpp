@@ -199,22 +199,22 @@ void c_tag_template_field_dialog::OnCollapse()
 	CSize old_size;
 	CSize new_size;
 
-	m_collapsed = !m_collapsed;
+	m_expanded = !m_expanded;
 
-	if (m_collapsed)
-	{
-		SetWindowPos(NULL, 0, 0, m_collapsed_size.cx, m_collapsed_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
-		old_size = m_expanded_size;
-		new_size = m_collapsed_size;
-	}
-	else
+	if (m_expanded)
 	{
 		SetWindowPos(NULL, 0, 0, m_expanded_size.cx, m_expanded_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 		old_size = m_collapsed_size;
 		new_size = m_expanded_size;
 	}
+	else
+	{
+		SetWindowPos(NULL, 0, 0, m_collapsed_size.cx, m_collapsed_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		old_size = m_expanded_size;
+		new_size = m_collapsed_size;
+	}
 
-	GetDlgItem(IDC_TAG_TEMPLATE_COLLAPSE)->SetWindowText(m_collapsed ? "+" : "-");
+	GetDlgItem(IDC_TAG_TEMPLATE_COLLAPSE)->SetWindowText(m_expanded ? "-" : "+");
 	m_field_parent->on_child_size_change(this, old_size, new_size);
 }
 

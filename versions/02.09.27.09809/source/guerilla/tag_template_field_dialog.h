@@ -61,7 +61,7 @@ private:
 	CSize m_expanded_size;
 	CSize m_collapsed_size;
 	long m_grid_height;
-	bool m_collapsed;
+	bool m_expanded;
 };
 
 #endif // __TAG_TEMPLATE_FIELD_DIALOG_H__

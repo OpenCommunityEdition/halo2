@@ -21,6 +21,7 @@ enum
 /* ---------- macros */
 
 #define ZONE_AREA_REF_RAW(ref) (*(long const *)&(ref))
+#define zone_definition_get(zone_index) (TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_zones, DATUM_INDEX_TO_ABSOLUTE_INDEX(zone_index), struct zone_definition))
 
 /* ---------- forward declarations */
 

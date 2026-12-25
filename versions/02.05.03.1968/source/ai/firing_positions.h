@@ -156,6 +156,11 @@ struct panic_evaluation_data
 	real panic_minimum_target_distance;
 };
 
+struct cover_evaluation_data
+{
+	bool allow_occluded_points;
+};
+
 struct pursue_evaluation_data
 {
 	long orphan_prop_index;
@@ -171,6 +176,7 @@ struct cover_evaluation_data
 union evaluation_data
 {
 	panic_evaluation_data panic;
+	cover_evaluation_data cover;
 	pursue_evaluation_data pursue;
 	cover_evaluation_data cover;
 };
@@ -263,8 +269,8 @@ struct firing_position
 	real_vector3d path_direction_from_actor;
 	real path_distance_to_target;
 	real path_closest_approach_to_target;
-	real linear_distance_squared_to_target;
 	real_vector3d path_direction_from_target;
+	real linear_distance_squared_to_target;
 	bool valid;
 	bool rejected;
 	real pre_evaluation;

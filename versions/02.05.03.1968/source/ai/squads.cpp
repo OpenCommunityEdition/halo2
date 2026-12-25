@@ -66,7 +66,6 @@ enum
 #define SQUAD_GROUP_GET(squad_group_index) (DATUM_GET(squad_group_data, squad_group_index, squad_group_datum))
 #define squad_definition_get(squad_index) (TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition))
 #define squad_group_definition_get(squad_group_index) (TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squad_groups, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_group_index), struct squad_group_definition))
-#define zone_definition_get(zone_index) (TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_zones, DATUM_INDEX_TO_ABSOLUTE_INDEX(zone_index), struct zone_definition))
 
 /* ---------- prototypes */
 

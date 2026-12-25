@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "math/integer_math.h"
 #include "shaders/pixel_shader_processing/pixel_shader_parser.h"
 
 #include <ctype.h>
@@ -513,12 +514,14 @@ static char const *parse_register(char const *s, e_parse_register *register_inde
 /* The mapping that makes 0, 1 or 1/2 (after its own mapping) out of the zero register. */
 static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register register_index, e_parse_register_mapping register_mapping, bool general_combiner)
 {
-	e_parse_register_mapping mapping_to_zero = _parse_register_mapping_signed;
-	e_parse_register_mapping mapping_to_one = _parse_register_mapping_expand_negate;
+	e_parse_register_mapping mapping_to_zero;
+	e_parse_register_mapping mapping_to_one;
 	e_parse_register_mapping zero;
 	e_parse_register_mapping one;
 	e_parse_register_mapping one_half;
-	e_parse_register_mapping result = register_mapping;
+
+	mapping_to_zero = _parse_register_mapping_signed;
+	mapping_to_one = _parse_register_mapping_expand_negate;
 
 	if (!general_combiner)
 	{
@@ -574,19 +577,16 @@ static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register r
 	switch (register_index)
 	{
 	case _parse_register_zero:
-		result = zero;
-		break;
+		return zero;
 	case _parse_register_one:
-		result = one;
-		break;
+		return one;
 	case _parse_register_one_half:
-		result = one_half;
-		break;
+		return one_half;
 	default:
 		match_unreachable(THIS_FILE, 687);
 	}
 
-	return result;
+	return register_mapping;
 }
 
 static char const *parse_equation(char const *s, bool general_combiner, s_parse_equation_product *products, long *product_count, e_parse_output_mapping *output_mapping)

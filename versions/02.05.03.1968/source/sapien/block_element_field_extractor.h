@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "sapien/field_extractor_base.h"
-#include "sapien/field_extractor_factory.h"
 #include "sapien/single_element_block_interface.h"
 
 /* ---------- classes */

@@ -1983,7 +1983,14 @@ static bool check_unused_variants(char const *name, long tag_index, long old_tag
 
 static bool fix_resave_tag(char const *name, long tag_index, long old_tag_index)
 {
-	return tag_index != NONE;
+	bool result = false;
+
+	if (tag_index != NONE)
+	{
+		result = true;
+	}
+
+	return result;
 }
 
 static bool fix_convert_acceleration_screen(char const *name, long tag_index, long old_tag_index)

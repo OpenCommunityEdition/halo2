@@ -4,9 +4,9 @@
 #include "cseries/debug_memory.h"
 #include "math/real_math.h"
 #include "models/model_animation_definitions.h"
-#include "models/model_definitions.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tool/animations/animation_joints.h"
 
@@ -109,7 +109,7 @@ static long get_model_from_file_reference(file_reference *data_reference)
 		global_parent_directory_name[strlen(global_parent_directory_name)-1] = '\0';
 		strcat(model_name, global_parent_directory_name);
 
-		return tag_load(RENDER_MODEL_DEFINITION_TAG, &model_name[strlen("data\\")], 3);
+		return tag_load(RENDER_MODEL_DEFINITION_TAG, &model_name[sizeof("data\\")-1], FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit));
 	}
 
 	return NONE;
@@ -171,14 +171,15 @@ static void calc_joint_statistics(ball_and_socket_data *primary_axes, ball_and_s
 						rotation = fabs(acos(cosine));
 					}
 
-					bs->sorted_indices[index] = index;
 					bs->rotations[index] = rotation;
+					bs->sorted_indices[index] = index;
 				}
 
 				qsort(bs->sorted_indices, bs->number_vectors, sizeof(long), reinterpret_cast<int (__cdecl *)(void const *, void const *)>(global_qsort_current_bs_rotations));
 
 				bs->unknown_445DC = 0;
-				bs->average_range = bs->rotations[bs->number_vectors-1]/bs->number_vectors*(bs->number_vectors*BALL_AND_SOCKET_RANGE_SCALE);
+				bs->average_range = bs->rotations[bs->number_vectors-1]/bs->number_vectors;
+				bs->average_range *= bs->number_vectors*BALL_AND_SOCKET_RANGE_SCALE;
 
 				if (realcmp(bs->average_range, 0.0f))
 				{
@@ -263,15 +264,15 @@ static void calc_joint_statistics(ball_and_socket_data *primary_axes, ball_and_s
 static void calc_object_animation_joints(long animation_graph_index)
 {
 	animation_graph *graph = static_cast<animation_graph *>(tag_get(MODEL_ANIMATION_GRAPH_TAG, animation_graph_index));
-	real_orientation *current_node_orientations = static_cast<real_orientation *>(match_malloc(THIS_FILE, 341, MAXIMUM_NODES_PER_MODEL*sizeof(real_orientation)));
-	real_orientation *previous_node_orientations = static_cast<real_orientation *>(match_malloc(THIS_FILE, 342, MAXIMUM_NODES_PER_MODEL*sizeof(real_orientation)));
-	real_matrix4x3 *current_node_matrices = static_cast<real_matrix4x3 *>(match_malloc(THIS_FILE, 343, MAXIMUM_NODES_PER_MODEL*sizeof(real_matrix4x3)));
-	real_matrix4x3 *previous_node_matrices = static_cast<real_matrix4x3 *>(match_malloc(THIS_FILE, 344, MAXIMUM_NODES_PER_MODEL*sizeof(real_matrix4x3)));
-	ball_and_socket_data *primary_axes = static_cast<ball_and_socket_data *>(match_malloc(THIS_FILE, 345, MAXIMUM_NODES_PER_MODEL*sizeof(ball_and_socket_data)));
-	ball_and_socket_data *secondary_axes = static_cast<ball_and_socket_data *>(match_malloc(THIS_FILE, 346, MAXIMUM_NODES_PER_MODEL*sizeof(ball_and_socket_data)));
+	real_orientation *current_node_orientations = static_cast<real_orientation *>(match_malloc(THIS_FILE, 341, MAXIMUM_NODES_PER_ANIMATION*sizeof(real_orientation)));
+	real_orientation *previous_node_orientations = static_cast<real_orientation *>(match_malloc(THIS_FILE, 342, MAXIMUM_NODES_PER_ANIMATION*sizeof(real_orientation)));
+	real_matrix4x3 *current_node_matrices = static_cast<real_matrix4x3 *>(match_malloc(THIS_FILE, 343, MAXIMUM_NODES_PER_ANIMATION*sizeof(real_matrix4x3)));
+	real_matrix4x3 *previous_node_matrices = static_cast<real_matrix4x3 *>(match_malloc(THIS_FILE, 344, MAXIMUM_NODES_PER_ANIMATION*sizeof(real_matrix4x3)));
+	ball_and_socket_data *primary_axes = static_cast<ball_and_socket_data *>(match_malloc(THIS_FILE, 345, MAXIMUM_NODES_PER_ANIMATION*sizeof(ball_and_socket_data)));
+	ball_and_socket_data *secondary_axes = static_cast<ball_and_socket_data *>(match_malloc(THIS_FILE, 346, MAXIMUM_NODES_PER_ANIMATION*sizeof(ball_and_socket_data)));
 
-	csmemset(primary_axes, 0, MAXIMUM_NODES_PER_MODEL*sizeof(ball_and_socket_data));
-	csmemset(secondary_axes, 0, MAXIMUM_NODES_PER_MODEL*sizeof(ball_and_socket_data));
+	csmemset(primary_axes, 0, MAXIMUM_NODES_PER_ANIMATION*sizeof(ball_and_socket_data));
+	csmemset(secondary_axes, 0, MAXIMUM_NODES_PER_ANIMATION*sizeof(ball_and_socket_data));
 
 	calc_joint_statistics(primary_axes, secondary_axes, graph->nodes.count, animation_graph_index);
 

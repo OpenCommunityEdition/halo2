@@ -22,7 +22,6 @@ void antennas_dispose(void);
 long antenna_new(long antenna_definition_index);
 void antenna_delete(long antenna_index);
 void antenna_render(long object_index, long antenna_index, render_lighting const *lighting, render_animation const *animation);
-void antennas_render_submit(short collection_type, long antenna_index);
 void antennas_update(real dt);
 
 /* ---------- globals */

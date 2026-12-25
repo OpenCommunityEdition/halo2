@@ -28,6 +28,7 @@ enum
 	MAXIMUM_MARKERS_PER_GLOW_EFFECT = 5,
 	MAXIMUM_PARTICLES_PER_GLOW_EFFECT = 64,
 	MAXIMUM_GLOW_PARTICLES_PER_MAP = 512,
+	TICKS_PER_SECOND = 30
 };
 
 #define MINIMUM_TRAILING_PARTICLE_GENERATION_FREQUENCY 0.01f
@@ -104,6 +105,7 @@ static glow_particle *glow_normal_particle_new(glow_datum *glow, short index, sh
 static glow_particle *glow_trailing_particle_new(glow_datum *glow);
 static glow_particle *glow_particle_new(glow_datum *glow);
 static void get_particle_world_position(glow_datum *glow, glow_particle *particle, real rotation_per_unit_t);
+static void glow_particle_update_parent_marker(glow_datum *glow, glow_particle *particle);
 
 /* ---------- globals */
 
@@ -243,12 +245,7 @@ void glow_submit(long object_index, long widget_index, render_lighting const *li
 {
 	if (object_index != NONE && widget_index != NONE)
 	{
-		glow_definition *definition = glow_definition_get(glow_get(widget_index)->definition_index);
-		object_marker marker;
-		short marker_count;
-
 		glow_update(glow_get(widget_index), object_index);
-		marker_count = object_get_markers_by_name(object_index, definition->attachment_marker, &marker, 1);
 		glow_render(object_index, widget_index);
 	}
 }
@@ -267,54 +264,58 @@ static void glow_update(glow_datum *glow, long object_index)
 
 		if (!glow->initialized && glow->number_of_markers > 1)
 		{
-			short marker_index;
+			short present_marker_index;
 			short other_marker_index;
 			short next_marker[MAXIMUM_MARKERS_PER_GLOW_EFFECT];
 
-			for (marker_index = 0; marker_index < glow->number_of_markers; marker_index++)
+			for (present_marker_index = 0; present_marker_index < glow->number_of_markers; present_marker_index++)
 			{
-				short best_marker_index = NONE;
+				short best_next_marker_index = NONE;
 				real best_dot_product = 0.0f;
 
 				for (other_marker_index = 0; other_marker_index < glow->number_of_markers; other_marker_index++)
 				{
-					if (marker_index != other_marker_index)
+					if (present_marker_index != other_marker_index)
 					{
-						object_marker *marker = &glow->markers[marker_index];
+						object_marker *present_marker = &glow->markers[present_marker_index];
 						object_marker *other_marker = &glow->markers[other_marker_index];
 						real_vector3d forward;
 						real dot_product;
 
-						vector_from_points3d(&marker->matrix.position, &other_marker->matrix.position, &forward);
+						vector_from_points3d(&present_marker->matrix.position, &other_marker->matrix.position, &forward);
 						normalize3d(&forward);
-						dot_product = dot_product3d(&forward, &marker->matrix.forward);
+						dot_product = dot_product3d(&present_marker->matrix.forward, &forward);
 
 						if (dot_product > best_dot_product)
 						{
-							best_marker_index = other_marker_index;
+							best_next_marker_index = other_marker_index;
 							best_dot_product = dot_product;
 						}
 					}
 				}
 
-				next_marker[marker_index] = best_marker_index;
+				next_marker[present_marker_index] = best_next_marker_index;
 			}
 
 			{
 				short order_index = glow->number_of_markers;
 
-				for (other_marker_index = NONE; --order_index >= 0; other_marker_index = marker_index)
-				{
-					marker_index = glow->number_of_markers;
+				other_marker_index = NONE;
 
-					while (--marker_index >= 0)
+				while (--order_index >= 0)
+				{
+					present_marker_index = glow->number_of_markers;
+
+					while (--present_marker_index >= 0)
 					{
-						if (next_marker[marker_index] == other_marker_index)
+						if (next_marker[present_marker_index] == other_marker_index)
 						{
-							glow->marker_order[order_index] = marker_index;
+							glow->marker_order[order_index] = present_marker_index;
 							break;
 						}
 					}
+
+					other_marker_index = present_marker_index;
 				}
 			}
 
@@ -326,12 +327,12 @@ static void glow_update(glow_datum *glow, long object_index)
 
 				for (segment_index = 0; segment_index < glow->number_of_markers - 1; segment_index++)
 				{
-					short marker0_index = glow->marker_order[segment_index];
-					short marker1_index = glow->marker_order[segment_index + 1];
-					object_marker *marker0 = &glow->markers[marker0_index];
-					object_marker *marker1 = &glow->markers[marker1_index];
-					real_point3d p0 = marker0->matrix.position;
-					real_point3d p1 = marker1->matrix.position;
+					short present_marker_index = glow->marker_order[segment_index];
+					short next_marker_index = glow->marker_order[segment_index + 1];
+					object_marker *present_marker = &glow->markers[present_marker_index];
+					object_marker *marker = &glow->markers[next_marker_index];
+					real_point3d p0 = present_marker->matrix.position;
+					real_point3d p1 = marker->matrix.position;
 					real_vector3d segment;
 					real segment_length;
 
@@ -360,7 +361,10 @@ static void glow_update(glow_datum *glow, long object_index)
 					real magnitude;
 					real scale;
 
-					if (!object_get_function_value(object_index, definition->effect_rotational_velocity_attachment_index, &magnitude))
+					if (object_get_function_value(object_index, definition->effect_rotational_velocity_attachment_index, &magnitude))
+					{
+					}
+					else
 					{
 						magnitude = 0.0f;
 					}
@@ -377,7 +381,10 @@ static void glow_update(glow_datum *glow, long object_index)
 					real magnitude;
 					real scale;
 
-					if (!object_get_function_value(object_index, definition->effect_translational_velocity_attachment_index, &magnitude))
+					if (object_get_function_value(object_index, definition->effect_translational_velocity_attachment_index, &magnitude))
+					{
+					}
+					else
 					{
 						magnitude = 0.0f;
 					}
@@ -429,14 +436,14 @@ static void glow_update(glow_datum *glow, long object_index)
 
 			if (definition->trailing_particle_generation_frequency > MINIMUM_TRAILING_PARTICLE_GENERATION_FREQUENCY)
 			{
-				real ticks_per_particle = TICKS_PER_SECOND / definition->trailing_particle_generation_frequency;
+				real ticks_before_generating_trailing_particle = TICKS_PER_SECOND / definition->trailing_particle_generation_frequency;
 
-				if (ticks_per_particle < 1.0f)
+				if (ticks_before_generating_trailing_particle < 1.0f)
 				{
-					ticks_per_particle = 1.0f;
+					ticks_before_generating_trailing_particle = 1.0f;
 				}
 
-				while (glow->accumulated_trailing_particle_generation_ticks > ticks_per_particle)
+				while (glow->accumulated_trailing_particle_generation_ticks > ticks_before_generating_trailing_particle)
 				{
 					glow_particle *particle = glow_trailing_particle_new(glow);
 
@@ -456,11 +463,11 @@ static void glow_update(glow_datum *glow, long object_index)
 							glow->head_particle = particle;
 						}
 
-						glow->accumulated_trailing_particle_generation_ticks -= (short)ticks_per_particle;
+						glow->accumulated_trailing_particle_generation_ticks -= (short)ticks_before_generating_trailing_particle;
 					}
 					else
 					{
-						match_vassert(THIS_FILE, 521, false, "the map limit for the number of active glow particles has been reached");
+						match_vassert(THIS_FILE, 550, false, "the map limit for the number of active glow particles has been reached");
 						break;
 					}
 				}
@@ -518,8 +525,6 @@ static void glow_trailing_particle_update_velocity(glow_datum *glow, glow_partic
 
 static void glow_trailing_particle_update_position(glow_datum *glow, glow_particle *particle, real elapsed_time)
 {
-	glow_definition *definition = glow_definition_get(glow->definition_index);
-
 	particle->position.x += elapsed_time * particle->present_velocity.i;
 	particle->position.y += elapsed_time * particle->present_velocity.j;
 	particle->position.z += elapsed_time * particle->present_velocity.k;
@@ -527,29 +532,27 @@ static void glow_trailing_particle_update_position(glow_datum *glow, glow_partic
 
 static void glow_trailing_particle_age(glow_datum *glow, glow_particle *particle)
 {
-	glow_definition *definition = glow_definition_get(glow->definition_index);
-
 	if (particle->ticks_in_existence > particle->lifetime)
 	{
-		glow_particle *previous = particle->previous;
-		glow_particle *next = particle->next;
+		glow_particle *previous_particle = particle->previous;
+		glow_particle *next_particle = particle->next;
 
-		if (previous)
+		if (previous_particle)
 		{
-			previous->next = next;
+			previous_particle->next = next_particle;
 		}
 		else
 		{
-			glow->head_particle = next;
+			glow->head_particle = next_particle;
 		}
 
-		if (next)
+		if (next_particle)
 		{
-			next->previous = previous;
+			next_particle->previous = previous_particle;
 		}
 		else
 		{
-			glow->tail_particle = previous;
+			glow->tail_particle = previous_particle;
 		}
 
 		datum_delete(glow_globals.glow_particle_data, particle->index);
@@ -565,7 +568,10 @@ static void glow_normal_particle_update_color(long object_index, glow_datum *glo
 	{
 		real magnitude;
 
-		if (!object_get_function_value(object_index, definition->color_attachment_index, &magnitude))
+		if (object_get_function_value(object_index, definition->color_attachment_index, &magnitude))
+		{
+		}
+		else
 		{
 			magnitude = 0.0f;
 		}
@@ -586,15 +592,15 @@ static void glow_normal_particle_update_color(long object_index, glow_datum *glo
 
 	{
 		real normalized_t = particle->t / glow->total_time;
-		real edge_fade = definition->percentage_edge_fade * 0.5f;
+		real fade_distance = definition->percentage_edge_fade * 0.5f;
 
-		if (normalized_t < edge_fade)
+		if (normalized_t < fade_distance)
 		{
-			particle->fade = normalized_t / edge_fade;
+			particle->fade = normalized_t / fade_distance;
 		}
-		else if (normalized_t > 1.0f - edge_fade)
+		else if (normalized_t > 1.0f - fade_distance)
 		{
-			particle->fade = (1.0f - normalized_t) / edge_fade;
+			particle->fade = (1.0f - normalized_t) / fade_distance;
 		}
 		else
 		{
@@ -614,12 +620,14 @@ static void glow_normal_particle_update_position(long object_index, glow_datum *
 {
 	glow_definition *definition = glow_definition_get(glow->definition_index);
 	real magnitude;
+	real scale;
 
 	if (definition->distance_to_object_attachment_index != NONE)
 	{
-		real scale;
-
-		if (!object_get_function_value(object_index, definition->distance_to_object_attachment_index, &magnitude))
+		if (object_get_function_value(object_index, definition->distance_to_object_attachment_index, &magnitude))
+		{
+		}
+		else
 		{
 			magnitude = 0.0f;
 		}
@@ -636,6 +644,12 @@ static void glow_normal_particle_update_position(long object_index, glow_datum *
 
 		switch (definition->boundary_effect)
 		{
+		case _glow_effect_boundary_type_wrap:
+			while (particle->t < 0.0f)
+			{
+				particle->t += glow->total_time;
+			}
+			break;
 		case _glow_effect_boundary_type_bounce:
 			if (particle->t < 0.0f)
 			{
@@ -648,14 +662,8 @@ static void glow_normal_particle_update_position(long object_index, glow_datum *
 				SET_FLAG(particle->flags, _glow_particle_traversal_direction_negative_bit, false);
 			}
 			break;
-		case _glow_effect_boundary_type_wrap:
-			while (particle->t < 0.0f)
-			{
-				particle->t += glow->total_time;
-			}
-			break;
 		default:
-			match_vassert(THIS_FILE, 800, false, "glow effect received illegal boundary effect");
+			match_vassert(THIS_FILE, 825, false, "glow effect received illegal boundary effect");
 		}
 	}
 	else
@@ -664,6 +672,12 @@ static void glow_normal_particle_update_position(long object_index, glow_datum *
 
 		switch (definition->boundary_effect)
 		{
+		case _glow_effect_boundary_type_wrap:
+			while (particle->t > glow->total_time)
+			{
+				particle->t -= glow->total_time;
+			}
+			break;
 		case _glow_effect_boundary_type_bounce:
 			if (particle->t > glow->total_time)
 			{
@@ -676,14 +690,8 @@ static void glow_normal_particle_update_position(long object_index, glow_datum *
 				SET_FLAG(particle->flags, _glow_particle_traversal_direction_negative_bit, true);
 			}
 			break;
-		case _glow_effect_boundary_type_wrap:
-			while (particle->t > glow->total_time)
-			{
-				particle->t -= glow->total_time;
-			}
-			break;
 		default:
-			match_vassert(THIS_FILE, 829, false, "glow effect received illegal boundary effect");
+			match_vassert(THIS_FILE, 854, false, "glow effect received illegal boundary effect");
 		}
 	}
 
@@ -694,7 +702,7 @@ static void glow_particles_initialize(glow_datum *glow)
 {
 	glow_definition *definition = glow_definition_get(glow->definition_index);
 	short particle_index;
-	bool direction = true;
+	bool positive_direction = true;
 	glow_particle *particle;
 	glow_particle *previous_particle = NULL;
 
@@ -702,35 +710,37 @@ static void glow_particles_initialize(glow_datum *glow)
 	{
 		particle = glow_normal_particle_new(glow, particle_index, glow->number_of_particles);
 
-		if (!particle)
+		if (particle)
+		{
+			if (TEST_FLAG(definition->flags, _glow_particles_initial_direction_negative_bit))
+			{
+				SET_FLAG(particle->flags, _glow_particle_traversal_direction_negative_bit, true);
+			}
+
+			if (TEST_FLAG(definition->flags, _glow_particles_move_in_both_directions_bit))
+			{
+				SET_FLAG(particle->flags, _glow_particle_traversal_direction_negative_bit, !positive_direction);
+				positive_direction = !positive_direction;
+			}
+
+			if (!glow->head_particle)
+			{
+				glow->head_particle = particle;
+			}
+
+			if (previous_particle)
+			{
+				previous_particle->next = particle;
+			}
+
+			particle->previous = previous_particle;
+			glow->tail_particle = particle;
+			previous_particle = particle;
+		}
+		else
 		{
 			break;
 		}
-
-		if (TEST_FLAG(definition->flags, _glow_particles_initial_direction_negative_bit))
-		{
-			SET_FLAG(particle->flags, _glow_particle_traversal_direction_negative_bit, true);
-		}
-
-		if (TEST_FLAG(definition->flags, _glow_particles_move_in_both_directions_bit))
-		{
-			SET_FLAG(particle->flags, _glow_particle_traversal_direction_negative_bit, !direction);
-			direction = !direction;
-		}
-
-		if (!glow->head_particle)
-		{
-			glow->head_particle = particle;
-		}
-
-		if (previous_particle)
-		{
-			previous_particle->next = particle;
-		}
-
-		particle->previous = previous_particle;
-		glow->tail_particle = particle;
-		previous_particle = particle;
 	}
 }
 
@@ -745,22 +755,18 @@ static glow_particle *glow_normal_particle_new(glow_datum *glow, short index, sh
 	{
 		if (definition->distance_to_object_attachment_index == NONE)
 		{
-			particle->distance_to_object = real_local_random_range(
-				definition->minimum_distance_glow_particle_to_object,
-				definition->maximum_distance_glow_particle_to_object);
+			particle->distance_to_object = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 926, definition->minimum_distance_glow_particle_to_object, definition->maximum_distance_glow_particle_to_object);
 		}
 
 		if (definition->particle_size_attachment_index == NONE)
 		{
-			particle->initial_size = real_local_random_range(
-				definition->particle_size_lower_bound,
-				definition->particle_size_upper_bound);
+			particle->initial_size = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 933, definition->particle_size_lower_bound, definition->particle_size_upper_bound);
 			particle->initial_size = particle->initial_size / glow->bitmap_dimension;
 		}
 
 		if (definition->color_attachment_index == NONE && !TEST_FLAG(definition->flags, _glow_interpolate_color_per_particle_bit))
 		{
-			real color_random = real_local_random_range(0.0f, 1.0f);
+			real color_random = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 942, 0.0f, 1.0f);
 
 			particle->color.alpha = 1.0f;
 			particle->color.red = (definition->color_bound_1.red - definition->color_bound_0.red) * color_random + definition->color_bound_0.red;
@@ -771,19 +777,19 @@ static glow_particle *glow_normal_particle_new(glow_datum *glow, short index, sh
 		switch (definition->normal_particle_distribution)
 		{
 		case _glow_particle_distribution_type_random:
-			particle->t = real_local_random_range(0.0f, glow->total_time);
-			particle->initial_angle = real_local_random_range(0.0f, 2.0f * _pi);
+			particle->t = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 956, 0.0f, glow->total_time);
+			particle->initial_angle = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 957, 0.0f, 2.0f * _pi);
 			break;
 		case _glow_particle_distribution_type_uniform:
 		{
 			real normalized_t = (real)index / total;
 
 			particle->t = normalized_t * glow->total_time;
-			particle->initial_angle = real_local_random_range(0.0f, 2.0f * _pi);
+			particle->initial_angle = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 963, 0.0f, 2.0f * _pi);
 			break;
 		}
 		default:
-			match_halt(THIS_FILE, 945);
+			match_vassert(THIS_FILE, 967, false, NULL);
 		}
 	}
 
@@ -803,9 +809,7 @@ static glow_particle *glow_trailing_particle_new(glow_datum *glow)
 
 		if (glow->number_of_markers > 1)
 		{
-			particle->t = real_local_random_range(
-				definition->trailing_particle_minimum_normalized_t * glow->total_time,
-				definition->trailing_particle_maximum_normalized_t * glow->total_time);
+			particle->t = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 988, definition->trailing_particle_minimum_normalized_t * glow->total_time, definition->trailing_particle_maximum_normalized_t * glow->total_time);
 			get_particle_world_position(glow, particle, 0.0f);
 		}
 		else
@@ -824,25 +828,23 @@ static glow_particle *glow_trailing_particle_new(glow_datum *glow)
 			particle->initial_velocity = glow->markers[particle->parent_marker_index].matrix.up;
 			break;
 		case _glow_trailing_particle_emission_random:
-			particle->initial_velocity.i = real_local_random_range(-1.0f, 1.0f);
-			particle->initial_velocity.j = real_local_random_range(-1.0f, 1.0f);
-			particle->initial_velocity.k = real_local_random_range(-1.0f, 1.0f);
+			particle->initial_velocity.i = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1010, -1.0f, 1.0f);
+			particle->initial_velocity.j = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1011, -1.0f, 1.0f);
+			particle->initial_velocity.k = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1012, -1.0f, 1.0f);
 			normalize3d(&particle->initial_velocity);
 			break;
 		default:
-			match_vassert(THIS_FILE, 996, false, "unknown trailing particle distribution?");
+			match_vassert(THIS_FILE, 1018, false, "unknown trailing particle distribution?");
 		}
 
 		scale = definition->trailing_particle_velocity / TICKS_PER_SECOND;
 		particle->initial_velocity.i *= scale;
 		particle->initial_velocity.j *= scale;
 		particle->initial_velocity.k *= scale;
-		particle->initial_size = real_local_random_range(
-			definition->particle_size_lower_bound,
-			definition->particle_size_upper_bound);
+		particle->initial_size = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1029, definition->particle_size_lower_bound, definition->particle_size_upper_bound);
 		particle->initial_size = particle->initial_size / glow->bitmap_dimension;
 		particle->lifetime = (short)(definition->trailing_particle_lifetime * TICKS_PER_SECOND);
-		scale = real_local_random_range(0.0f, 1.0f);
+		scale = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1034, 0.0f, 1.0f);
 		particle->color.alpha = 1.0f;
 		particle->color.red = (definition->color_bound_1.red - definition->color_bound_0.red) * scale + definition->color_bound_0.red;
 		particle->color.green = (definition->color_bound_1.green - definition->color_bound_0.green) * scale + definition->color_bound_0.green;
@@ -867,155 +869,47 @@ static glow_particle *glow_particle_new(glow_datum *glow)
 	return particle;
 }
 
-__inline void point_from_parametric_line(real_point3d *p0, real_vector3d *forward, real t, real_point3d *result)
-{
-	result->x = t * forward->i + p0->x;
-	result->y = t * forward->j + p0->y;
-	result->z = t * forward->k + p0->y;
-}
-
 static void get_particle_world_position(glow_datum *glow, glow_particle *particle, real rotation_per_unit_t)
 {
 	real_point3d traversal_points[NUMBER_OF_TRAVERSAL_POINTS];
-	real_vector3d traversal_up_vectors[4];
-	real_vector3d traversal_left_vectors[4];
-	real traversal_time_indices[4];
-	real_vector3d forward;
-	real_vector3d u;
-	real_vector3d v;
-	short marker_index;
+	real_vector3d traversal_up_vectors[NUMBER_OF_TRAVERSAL_POINTS];
+	real_vector3d traversal_left_vectors[NUMBER_OF_TRAVERSAL_POINTS];
+	real traversal_time_indices[NUMBER_OF_TRAVERSAL_POINTS];
 
-	for (marker_index = 0; marker_index < glow->number_of_markers - 1; marker_index++)
+	glow_particle_update_parent_marker(glow, particle);
+
+	match_assert(THIS_FILE, 1116, glow->number_of_markers >= 4);
+
 	{
-		if (glow->marker_time_index[marker_index] <= particle->t && glow->marker_time_index[marker_index + 1] > particle->t)
+		short marker_index;
+		short traversal_marker_index;
+		short start_marker_index = particle->parent_marker_index;
+		short end_marker_index = particle->parent_marker_index + 1;
+
+		while (end_marker_index - start_marker_index + 1 < NUMBER_OF_TRAVERSAL_POINTS)
 		{
-			break;
+			if (start_marker_index > 0)
+			{
+				start_marker_index--;
+			}
+
+			if (end_marker_index < glow->number_of_markers - 1)
+			{
+				end_marker_index++;
+			}
 		}
-	}
 
-	match_assert(THIS_FILE, 1096, marker_index<glow->number_of_markers-1);
-	particle->parent_marker_index = PIN(marker_index, 0, glow->number_of_markers - 1);
-	match_assert(THIS_FILE, 1084, glow->number_of_markers > 1);
-
-	switch (glow->number_of_markers)
-	{
-	case 2:
-		traversal_points[0] = glow->markers[0].matrix.position;
-		traversal_points[3] = glow->markers[1].matrix.position;
-		traversal_up_vectors[0] = glow->markers[0].matrix.up;
-		traversal_up_vectors[3] = glow->markers[1].matrix.up;
-		traversal_time_indices[0] = glow->marker_time_index[0];
-		traversal_time_indices[3] = glow->marker_time_index[1];
-		vector_from_points3d(&traversal_points[0], &traversal_points[3], &forward);
-		point_from_parametric_line(&traversal_points[0], &forward, 0.25f, &traversal_points[1]);
-		point_from_parametric_line(&traversal_points[0], &forward, 0.75f, &traversal_points[2]);
-		vector_from_points3d(
-			(real_point3d *)&traversal_up_vectors[0],
-			(real_point3d *)&traversal_up_vectors[3],
-			&forward);
-		point_from_parametric_line(
-			(real_point3d *)&traversal_up_vectors[0],
-			&forward,
-			0.25f,
-			(real_point3d *)&traversal_up_vectors[1]);
-		point_from_parametric_line(
-			(real_point3d *)&traversal_up_vectors[0],
-			&forward,
-			0.75f,
-			(real_point3d *)&traversal_up_vectors[2]);
-		traversal_time_indices[1] = (traversal_time_indices[3] - traversal_time_indices[0]) * 0.25f + traversal_time_indices[0];
-		traversal_time_indices[2] = (traversal_time_indices[3] - traversal_time_indices[0]) * 0.75f + traversal_time_indices[0];
-		break;
-	case 3:
-		traversal_points[0] = glow->markers[0].matrix.position;
-		traversal_points[3] = glow->markers[2].matrix.position;
-		traversal_up_vectors[0] = glow->markers[0].matrix.up;
-		traversal_up_vectors[3] = glow->markers[2].matrix.up;
-		traversal_time_indices[0] = glow->marker_time_index[0];
-		traversal_time_indices[3] = glow->marker_time_index[2];
-
-		switch (particle->parent_marker_index)
+		for (marker_index = 0; marker_index < NUMBER_OF_TRAVERSAL_POINTS; marker_index++)
 		{
-		case 0:
-			traversal_points[1] = glow->markers[1].matrix.position;
-			traversal_up_vectors[1] = glow->markers[1].matrix.up;
-			traversal_time_indices[1] = glow->marker_time_index[1];
-			vector_from_points3d(&traversal_points[1], &traversal_points[3], &forward);
-			point_from_parametric_line(&traversal_points[1], &forward, 0.5f, &traversal_points[2]);
-			vector_from_points3d(
-				(real_point3d *)&traversal_up_vectors[1],
-				(real_point3d *)&traversal_up_vectors[3],
-				&forward);
-			point_from_parametric_line(
-				(real_point3d *)&traversal_up_vectors[1],
-				&forward,
-				0.5f,
-				(real_point3d *)&traversal_up_vectors[2]);
-			traversal_time_indices[2] = (traversal_time_indices[3] - traversal_time_indices[1]) * 0.5f + traversal_time_indices[1];
-			break;
-		case 1:
-			traversal_points[2] = glow->markers[1].matrix.position;
-			traversal_up_vectors[2] = glow->markers[1].matrix.up;
-			traversal_time_indices[2] = glow->marker_time_index[1];
-			vector_from_points3d(&traversal_points[0], &traversal_points[2], &forward);
-			point_from_parametric_line(&traversal_points[0], &forward, 0.5f, &traversal_points[1]);
-			vector_from_points3d(
-				(real_point3d *)&traversal_up_vectors[0],
-				(real_point3d *)&traversal_up_vectors[2],
-				&forward);
-			point_from_parametric_line(
-				(real_point3d *)&traversal_up_vectors[0],
-				&forward,
-				0.5f,
-				(real_point3d *)&traversal_up_vectors[1]);
-			traversal_time_indices[2] = (traversal_time_indices[2] - traversal_time_indices[0]) * 0.5f + traversal_time_indices[0];
-			break;
-		}
-		break;
-	default:
-		{
-			short first_marker_index;
-			short last_marker_index;
-			short traversal_index;
+			traversal_marker_index = glow->marker_order[start_marker_index + marker_index];
 
-			for (marker_index = 0; marker_index < glow->number_of_markers - 1; marker_index++)
-			{
-				if (glow->marker_time_index[marker_index] <= particle->t && particle->t <= glow->marker_time_index[marker_index + 1])
-				{
-					break;
-				}
-			}
-
-			match_assert(THIS_FILE, 1180, marker_index<glow->number_of_markers-1);
-			marker_index = PIN(marker_index, 0, glow->number_of_markers - 1);
-			first_marker_index = marker_index;
-			last_marker_index = marker_index + 1;
-
-			while (last_marker_index - first_marker_index + 1 < NUMBER_OF_TRAVERSAL_POINTS)
-			{
-				if (first_marker_index > 0)
-				{
-					first_marker_index--;
-				}
-
-				if (last_marker_index < glow->number_of_markers - 1)
-				{
-					last_marker_index++;
-				}
-			}
-
-			for (traversal_index = 0; traversal_index < NUMBER_OF_TRAVERSAL_POINTS; traversal_index++)
-			{
-				short traversal_marker_index = glow->marker_order[traversal_index + first_marker_index];
-
-				traversal_points[traversal_index] = glow->markers[traversal_marker_index].matrix.position;
-				traversal_up_vectors[traversal_index] = glow->markers[traversal_marker_index].matrix.up;
-				cross_product3d(
-					&glow->markers[traversal_marker_index].matrix.up,
-					&glow->markers[traversal_marker_index].matrix.forward,
-					&traversal_left_vectors[traversal_index]);
-				traversal_time_indices[traversal_index] = glow->marker_time_index[traversal_index + first_marker_index];
-			}
+			traversal_points[marker_index] = glow->markers[traversal_marker_index].matrix.position;
+			traversal_up_vectors[marker_index] = glow->markers[traversal_marker_index].matrix.up;
+			cross_product3d(
+				&glow->markers[traversal_marker_index].matrix.up,
+				&glow->markers[traversal_marker_index].matrix.forward,
+				&traversal_left_vectors[marker_index]);
+			traversal_time_indices[marker_index] = glow->marker_time_index[start_marker_index + marker_index];
 		}
 	}
 
@@ -1030,71 +924,70 @@ static void get_particle_world_position(glow_datum *glow, glow_particle *particl
 		traversal_time_indices[2],
 		traversal_time_indices[3],
 		particle->t);
-	nonuniform_cubic_spline_vector3d(
-		&u,
-		&traversal_up_vectors[0],
-		&traversal_up_vectors[1],
-		&traversal_up_vectors[2],
-		&traversal_up_vectors[3],
-		traversal_time_indices[0],
-		traversal_time_indices[1],
-		traversal_time_indices[2],
-		traversal_time_indices[3],
-		particle->t);
-	nonuniform_cubic_spline_vector3d(
-		&v,
-		&traversal_left_vectors[0],
-		&traversal_left_vectors[1],
-		&traversal_left_vectors[2],
-		&traversal_left_vectors[3],
-		traversal_time_indices[0],
-		traversal_time_indices[1],
-		traversal_time_indices[2],
-		traversal_time_indices[3],
-		particle->t);
 
+	if (particle->distance_to_object > 0.0f)
 	{
-		real angle = particle->t * rotation_per_unit_t + particle->initial_angle;
-		real sine_angle = sine(angle);
-		real cosine_angle = cosine(angle);
+		real_vector3d u;
+		real_vector3d v;
 
-		particle->position.x += (u.i * sine_angle + v.i * cosine_angle) * particle->distance_to_object;
-		particle->position.y += (u.j * sine_angle + v.j * cosine_angle) * particle->distance_to_object;
-		particle->position.z += (u.k * sine_angle + v.k * cosine_angle) * particle->distance_to_object;
+		nonuniform_cubic_spline_vector3d(
+			&u,
+			&traversal_up_vectors[0],
+			&traversal_up_vectors[1],
+			&traversal_up_vectors[2],
+			&traversal_up_vectors[3],
+			traversal_time_indices[0],
+			traversal_time_indices[1],
+			traversal_time_indices[2],
+			traversal_time_indices[3],
+			particle->t);
+		nonuniform_cubic_spline_vector3d(
+			&v,
+			&traversal_left_vectors[0],
+			&traversal_left_vectors[1],
+			&traversal_left_vectors[2],
+			&traversal_left_vectors[3],
+			traversal_time_indices[0],
+			traversal_time_indices[1],
+			traversal_time_indices[2],
+			traversal_time_indices[3],
+			particle->t);
+
+		{
+			real distance_to_object = particle->distance_to_object;
+			real theta = rotation_per_unit_t * particle->t + particle->initial_angle;
+			real sine_theta = sine(theta);
+			real cosine_theta = cosine(theta);
+
+			particle->position.x += u.i * distance_to_object * sine_theta + v.i * distance_to_object * cosine_theta;
+			particle->position.y += u.j * distance_to_object * sine_theta + v.j * distance_to_object * cosine_theta;
+			particle->position.z += u.k * distance_to_object * sine_theta + v.k * distance_to_object * cosine_theta;
+		}
 	}
+}
+
+static void glow_particle_update_parent_marker(glow_datum *glow, glow_particle *particle)
+{
+	short marker_index;
+
+	match_assert(THIS_FILE, 1084, glow->number_of_markers > 1);
+
+	for (marker_index = 0; marker_index < glow->number_of_markers - 1; marker_index++)
+	{
+		match_assert(THIS_FILE, 1088, glow->marker_time_index[marker_index]<=particle->t);
+
+		if (glow->marker_time_index[marker_index + 1] > particle->t)
+		{
+			break;
+		}
+	}
+
+	match_assert(THIS_FILE, 1096, marker_index<glow->number_of_markers-1);
+
+	marker_index = PIN(marker_index, 0, glow->number_of_markers - 1);
+	particle->parent_marker_index = marker_index;
 }
 
 void glow_render(long object_index, long widget_index)
 {
-	glow_datum *glow = glow_get(widget_index);
-	glow_definition *definition = glow_definition_get(glow->definition_index);
-	build_sprite_data data;
-	glow_particle *particle;
-
-	build_sprites_begin(
-		&data,
-		glow->number_of_particles,
-		definition->texture.index,
-		&global_shader_effect_additive,
-		0);
-
-	for (particle = glow->head_particle; particle; particle = particle->next)
-	{
-		object_marker *marker = &glow->markers[particle->parent_marker_index];
-
-		build_sprite(
-			&data,
-			_build_sprite_normal,
-			0,
-			0,
-			&particle->position,
-			&marker->matrix.forward,
-			0.0f,
-			particle->present_size,
-			&particle->color,
-			particle->fade,
-			0);
-	}
-
-	build_sprites_end(&data);
 }

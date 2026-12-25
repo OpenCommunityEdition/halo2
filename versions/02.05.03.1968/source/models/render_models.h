@@ -18,7 +18,6 @@ struct object_marker
 	short node_index;
 	real_matrix4x3 node_matrix;
 	real_matrix4x3 matrix;
-	real radius;
 };
 
 /* ---------- prototypes */

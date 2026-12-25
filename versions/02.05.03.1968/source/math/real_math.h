@@ -638,6 +638,8 @@ inline real ease_in_ease_out(real t);
 inline real ease_in_ease_out_heavy(real t);
 inline real uniform_cubic_spline(real f0, real f1, real f2, real f3, real t0, real h, real t);
 inline void uniform_cubic_spline_vector3d(real_vector3d *result, real_vector3d const *f0, real_vector3d const *f1, real_vector3d const *f2, real_vector3d const *f3, real t0, real h, real t);
+inline real nonuniform_cubic_spline(real f0, real f1, real f2, real f3, real t0, real t1, real t2, real t3, real t);
+inline void nonuniform_cubic_spline_vector3d(real_vector3d *result, real_vector3d const *f0, real_vector3d const *f1, real_vector3d const *f2, real_vector3d const *f3, real t0, real t1, real t2, real t3, real t);
 inline bool valid_real(real n);
 inline bool valid_realcmp(real x, real y);
 inline bool valid_real_point2d(real_point2d const *p);
@@ -1453,6 +1455,27 @@ inline void uniform_cubic_spline_vector3d(real_vector3d *result, real_vector3d c
 	result->n[0] = uniform_cubic_spline(f0->n[0], f1->n[0], f2->n[0], f3->n[0], t0, h, t);
 	result->n[1] = uniform_cubic_spline(f0->n[1], f1->n[1], f2->n[1], f3->n[1], t0, h, t);
 	result->n[2] = uniform_cubic_spline(f0->n[2], f1->n[2], f2->n[2], f3->n[2], t0, h, t);
+}
+
+inline real nonuniform_cubic_spline(real f0, real f1, real f2, real f3, real t0, real t1, real t2, real t3, real t)
+{
+	match_assert(REAL_MATH_H, 1712, t>= t0 && t <= t3);
+
+	f3 = (f3 - f2) / (t3 - t2);
+	f2 = (f2 - f1) / (t2 - t1);
+	f1 = (f1 - f0) / (t1 - t0);
+	f3 = (f3 - f2) / (t3 - t1);
+	f2 = (f2 - f1) / (t2 - t0);
+	f3 = (f3 - f2) / (t3 - t0);
+
+	return ((f3 * (t - t2) + f2) * (t - t1) + f1) * (t - t0) + f0;
+}
+
+inline void nonuniform_cubic_spline_vector3d(real_vector3d *result, real_vector3d const *f0, real_vector3d const *f1, real_vector3d const *f2, real_vector3d const *f3, real t0, real t1, real t2, real t3, real t)
+{
+	result->i = nonuniform_cubic_spline(f0->i, f1->i, f2->i, f3->i, t0, t1, t2, t3, t);
+	result->j = nonuniform_cubic_spline(f0->j, f1->j, f2->j, f3->j, t0, t1, t2, t3, t);
+	result->k = nonuniform_cubic_spline(f0->k, f1->k, f2->k, f3->k, t0, t1, t2, t3, t);
 }
 
 inline bool valid_real(real n)

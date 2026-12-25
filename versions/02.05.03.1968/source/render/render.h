@@ -104,6 +104,7 @@ struct render_parameters
 	bool __render_light_flags_are_enabled;
 	bool force_highest_level_of_detail;
 	render_split_screen_lod_parameters split_screen_lod;
+	real time_delta_since_tick_sec;
 };
 
 struct render_radiosity
@@ -127,6 +128,12 @@ struct render_distant_light
 {
 	real_rgb_color color;
 	real_vector3d direction;
+};
+
+struct render_animation
+{
+	real_rgb_color const *colors;
+	real const *values;
 };
 
 /* What an object is lit with. */

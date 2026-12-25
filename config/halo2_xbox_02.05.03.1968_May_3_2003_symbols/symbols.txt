@@ -2074,3 +2074,27 @@ _g_string_id_buffers_offset = 0x00ACAA14 tag_groups.obj size:0x4
 ?tag_group_to_widget_type@@YAFK@Z = 0x001AF9D0 widgets.obj
 ?pow1@@YAMMM@Z = 0x002C5F70 light_volumes.obj
 ?light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z = 0x002C5C20 light_volumes.obj
+
+# light_volumes.obj
+_light_volume_globals = 0x00FA8554 light_volumes.obj size:0x4
+?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00FA8578 light_volumes.obj size:0xB0
+
+# lightning.obj
+_lightning_globals = 0x00FA8530 lightning.obj size:0x4
+?antenna_update_attachment@@YAXPAUantenna_datum@@PAUantenna_definition@@PAUlocation@@PATreal_point3d@@PATreal_vector3d@@@Z = 0x002C8B70 antenna.obj
+?antenna_render_proper@@YAXPAUantenna_datum@@PAUantenna_definition@@@Z = 0x002C8CF0 antenna.obj
+?glow_update@@YAXPAUglow_datum@@J@Z = 0x002C62B0 glow.obj
+?glow_trailing_particle_update_color@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C6A10 glow.obj
+?glow_trailing_particle_update_size@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C6AD0 glow.obj
+?glow_trailing_particle_update_velocity@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C6B60 glow.obj
+?glow_trailing_particle_update_position@@YAXPAUglow_datum@@PAUglow_particle@@M@Z = 0x002C6C30 glow.obj
+?glow_trailing_particle_age@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C6C80 glow.obj
+?glow_normal_particle_update_color@@YAXJPAUglow_datum@@PAUglow_particle@@@Z = 0x002C6D20 glow.obj
+?glow_normal_particle_update_size@@YAXJPAUglow_datum@@PAUglow_particle@@@Z = 0x002C6F70 glow.obj
+?glow_normal_particle_update_position@@YAXJPAUglow_datum@@PAUglow_particle@@MM@Z = 0x002C6F90 glow.obj
+?glow_particles_initialize@@YAXPAUglow_datum@@@Z = 0x002C7300 glow.obj
+?glow_normal_particle_new@@YAPAUglow_particle@@PAUglow_datum@@FF@Z = 0x002C7470 glow.obj
+?glow_trailing_particle_new@@YAPAUglow_particle@@PAUglow_datum@@@Z = 0x002C7730 glow.obj
+?glow_particle_new@@YAPAUglow_particle@@PAUglow_datum@@@Z = 0x002C7AE0 glow.obj
+?get_particle_world_position@@YAXPAUglow_datum@@PAUglow_particle@@M@Z = 0x002C7B30 glow.obj
+?glow_particle_update_parent_marker@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C80B0 glow.obj

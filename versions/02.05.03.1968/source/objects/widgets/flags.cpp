@@ -369,15 +369,18 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 	{
 		point2d const parent_deltas[MAXIMUM_NUMBER_OF_ESTIMATED_POSITIONS] = { { -1, 0 }, { 0, 1 }, { 0, -1 } };
 		real parent_distances[MAXIMUM_NUMBER_OF_ESTIMATED_POSITIONS];
-		short i;
 
-		for (i = 0; i < MAXIMUM_NUMBER_OF_ESTIMATED_POSITIONS; i++)
 		{
-			real_vector2d parent_vector;
+			short i;
 
-			parent_vector.i = parent_deltas[i].x * flag_definition->cell_width_scale;
-			parent_vector.j = parent_deltas[i].y * flag_definition->cell_height_scale;
-			parent_distances[i] = magnitude2d(&parent_vector);
+			for (i = 0; i < MAXIMUM_NUMBER_OF_ESTIMATED_POSITIONS; i++)
+			{
+				real_vector2d parent_vector;
+
+				parent_vector.i = parent_deltas[i].x * flag_definition->cell_width_scale;
+				parent_vector.j = parent_deltas[i].y * flag_definition->cell_height_scale;
+				parent_distances[i] = magnitude2d(&parent_vector);
+			}
 		}
 
 		for (x = 0; x < flag_definition->width; x++)
@@ -392,7 +395,7 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 				short attachment_index = y_attachments[y];
 				flag_vertex_datum *vertex = flag_datum_get_vertex(flag, flag_definition, x, y);
 				real_vector3d turbulence;
-				real wind_scale;
+				real turbulence_magnitude;
 				real_point3d new_position;
 				location new_location;
 				short estimated_position_count = 0;
@@ -401,14 +404,14 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 
 				if (!under_water)
 				{
-					wind_scale = flag_definition->wind_noise *
+					turbulence_magnitude = flag_definition->wind_noise *
 						point_physics_definition_get(flag_definition->physics.index)->air_friction *
 						0.02f *
 						0.02f;
 				}
 				else
 				{
-					wind_scale = 0.4f *
+					turbulence_magnitude = 0.4f *
 						flag_definition->wind_noise *
 						point_physics_definition_get(flag_definition->physics.index)->water_friction *
 						0.02f *
@@ -417,9 +420,9 @@ void flag_update(flag_datum *flag, flag_definition *flag_definition, real time)
 				}
 
 				_random_direction3d(get_global_local_random_seed_address(), THIS_FILE, 462, &turbulence);
-				turbulence.i *= wind_scale;
-				turbulence.j *= wind_scale;
-				turbulence.k *= wind_scale;
+				turbulence.i *= turbulence_magnitude;
+				turbulence.j *= turbulence_magnitude;
+				turbulence.k *= turbulence_magnitude;
 				new_position = vertex->p;
 				new_location = attachment_location;
 				point_physics_update(
@@ -552,24 +555,24 @@ void flag_update_attachment(flag_datum *flag, flag_definition *flag_definition, 
 				&flag_definition->attachment_points,
 				attachment_point_index,
 				flag_attachment_point);
-			short clamped_height = PIN(attachment_point->height_to_next_attachment, 0, flag_definition->height - y) & 0xfffe;
+			short attachment_size = PIN(attachment_point->height_to_next_attachment, 0, flag_definition->height - y) & 0xfffe;
 			short y0 = y;
-			short y1 = y0 + clamped_height;
+			short y1 = y0 + attachment_size;
 
 			attachment_y[attachment_point_index] = y;
 			y_attachments[y] = attachment_point_index;
 
 			for (; y <= y1; y++)
 			{
-				real t = ((real)y - (real)y0) / ((real)y1 - (real)y0);
-				real one_minus_t = 1.0f - t;
+				real fraction = ((real)y - (real)y0) / ((real)y1 - (real)y0);
+				real one_minus_fraction = 1.0f - fraction;
 
-				attachment_force_points[y].x = one_minus_t * attachment_points[attachment_point_index].x +
-					t * attachment_points[attachment_point_index + 1].x;
-				attachment_force_points[y].y = one_minus_t * attachment_points[attachment_point_index].y +
-					t * attachment_points[attachment_point_index + 1].y;
-				attachment_force_points[y].z = one_minus_t * attachment_points[attachment_point_index].z +
-					t * attachment_points[attachment_point_index + 1].z;
+				attachment_force_points[y].x = one_minus_fraction * attachment_points[attachment_point_index].x +
+					fraction * attachment_points[attachment_point_index + 1].x;
+				attachment_force_points[y].y = one_minus_fraction * attachment_points[attachment_point_index].y +
+					fraction * attachment_points[attachment_point_index + 1].y;
+				attachment_force_points[y].z = one_minus_fraction * attachment_points[attachment_point_index].z +
+					fraction * attachment_points[attachment_point_index + 1].z;
 			}
 
 			y--;

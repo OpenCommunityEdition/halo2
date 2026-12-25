@@ -15,7 +15,16 @@ enum
 	_widget_type_glow,
 	_widget_type_light_volume,
 	_widget_type_lightning,
-	NUMBER_OF_WIDGET_TYPES
+	NUMBER_OF_WIDGET_TYPES,
+	_widget_type_internal_sprite = NUMBER_OF_WIDGET_TYPES,
+	_widget_type_internal_occlusion_test
+};
+
+/* The flags of rasterizer_widget_begin. */
+enum
+{
+	_widget_internal_zbuffer_bit = 0,
+	_widget_internal_zbuffer_write_bit
 };
 
 enum

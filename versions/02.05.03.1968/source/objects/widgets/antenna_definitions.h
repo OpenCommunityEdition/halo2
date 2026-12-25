@@ -38,7 +38,7 @@ struct antenna_vertex
 
 struct antenna_definition
 {
-	string_id attachment_marker_name;
+	char attachment_marker_name[32];
 	tag_reference texture;
 	tag_reference physics;
 	long reference_unused[20];

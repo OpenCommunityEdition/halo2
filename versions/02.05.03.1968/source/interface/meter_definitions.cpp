@@ -18,7 +18,7 @@
 
 static bool meter_definition_postprocess(long tag_index, bool for_editing);
 static bool meter_encode_stencil(bitmap_data *mask_bitmap, bitmap_data *levels_bitmap, byte *encoded_data, long *size);
-static void meter_byte_swap_encoded_stencil(void *block_element, void *address, long size);
+static void byte_swap_meter_stencil_data(meter_definition *meter, void *address, long size);
 
 /* ---------- globals */
 
@@ -46,7 +46,7 @@ TAG_ENUM(meter_anchor_colors_enum, NUMBER_OF_METER_COLOR_ANCHORS)
 	"at full"
 };
 
-static TAG_DATA_DEFINITION(meter_stencil_data_definition, 0, 0, MAXIMUM_METER_DEFINITION_ENCODED_STENCIL_SIZE, meter_byte_swap_encoded_stencil, NULL);
+static TAG_DATA_DEFINITION(meter_stencil_data_definition, 0, 0, MAXIMUM_METER_DEFINITION_ENCODED_STENCIL_SIZE, (byte_swap_tag_data_proc)byte_swap_meter_stencil_data, NULL);
 
 TAG_GROUP(meter, METER_DEFINITION_TAG, METER_DEFINITION_VERSION, sizeof(meter_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, meter_definition_postprocess)
 {
@@ -216,6 +216,6 @@ static bool meter_encode_stencil(bitmap_data *mask_bitmap, bitmap_data *levels_b
 	return true;
 }
 
-static void meter_byte_swap_encoded_stencil(void *block_element, void *address, long size)
+static void byte_swap_meter_stencil_data(meter_definition *meter, void *address, long size)
 {
 }

@@ -2,122 +2,437 @@
 #define HK_MATH2_MATH_H
 #pragma once
 
+/* Takes the place of hkMath.h and the headers of basetypes: see havok_base.h. */
+#define HK_MATH_SPHERE_H
+#define HK_MATH2_AABB_H
+#define HK_COLLIDE2_AABB_UTIL_H
+
 /* ---------- headers */
 
-#include "cseries/cseries.h"
-#include "physics/havok_referenced_object.h"
+#include "physics/havok_base.h"
 
-#include <hkbase/hkBase.h>
-#include <hkbase/config/hkConfigSimd.h>
-
-/* This header takes the place of the SDK's hkMath.h, whose include guard it has. SDK 2.3.0 tests for a length of 0 in
-   lengthInverse3, lengthInverse4, normalizeWithLength3 and normalizeWithLength4, Bungie's copy does not. The SDK's
-   lengthInverse and normalize functions get other names here, ours are below. Nothing uses normalizeWithLength. */
-
-typedef float hkReal;
-
-#include <hkmath2/impl/hkSseMathTypes.inl>
+#include <float.h>
+#include <math.h>
+#include <xmmintrin.h>
 
 /* ---------- constants */
 
-enum hkCanonicalAxis
+enum
 {
-	HK_AXIS_X = 0,
-	HK_AXIS_Y,
-	HK_AXIS_Z
+	HK_VECTOR3_COMPARE_MASK_XYZ = 7
 };
 
-/* ---------- structures */
+/* ---------- types */
 
-union hkIntUnion64
+typedef __m128 hkQuadReal;
+
+/* ---------- code */
+
+namespace hkMath
 {
-	hkInt64 i64;
-	hkUint64 u64;
-	hkInt32 i32[2];
-	hkUint32 u32[2];
-	hkInt16 i16[4];
-	hkUint16 u16[4];
-	hkInt8 i8[8];
-	hkUint8 u8[8];
-};
+	inline hkReal fabs(hkReal r)
+	{
+		return ::fabsf(r);
+	}
+
+	inline hkReal acos(hkReal r)
+	{
+		return ::acosf(r);
+	}
+
+	inline hkReal sqrtInverse(hkReal r)
+	{
+		return 1.0f / ::sqrtf(r);
+	}
+
+	template <typename T>
+	inline T max2(T x, T y)
+	{
+		return x > y ? x : y;
+	}
+}
 
 /* ---------- classes */
 
-class hkVector4;
-class hkQuaternion;
-class hkMatrix3;
-class hkRotation;
+class hkSimdReal
+{
+public:
+	HK_FORCE_INLINE hkSimdReal(hkQuadReal const &x) :
+		m_real(x)
+	{
+	}
+
+	HK_FORCE_INLINE hkSimdReal(hkReal x)
+	{
+		m_real = _mm_set_ss(x);
+	}
+
+	HK_FORCE_INLINE operator hkReal() const
+	{
+		hkReal s;
+
+		_mm_store_ss(&s, m_real);
+		return s;
+	}
+
+	HK_FORCE_INLINE hkQuadReal broadcast() const
+	{
+		return _mm_shuffle_ps(m_real, m_real, 0);
+	}
+
+	HK_FORCE_INLINE hkQuadReal const &quad() const
+	{
+		return m_real;
+	}
+
+private:
+	hkQuadReal m_real;
+};
+
 class hkTransform;
 
-#define lengthInverse3() lengthInverse3() const; hkSimdReal sdk_lengthInverse3()
-#define lengthInverse4() lengthInverse4() const; hkSimdReal sdk_lengthInverse4()
-#define normalize3() normalize3(); void sdk_normalize3()
-#define normalize4() normalize4(); void sdk_normalize4()
-#include <hkmath2/linear/hkVector4.h>
-#undef lengthInverse3
-#undef lengthInverse4
-#undef normalize3
-#undef normalize4
-
-#include <hkmath2/linear/hkQuaternion.h>
-#include <hkmath2/linear/hkMatrix3.h>
-#include <hkmath2/linear/hkRotation.h>
-#include <hkmath2/linear/hkTransform.h>
-
-/* ---------- inline code */
-
-#define lengthInverse3 sdk_lengthInverse3
-#define lengthInverse4 sdk_lengthInverse4
-#define normalize3 sdk_normalize3
-#define normalize4 sdk_normalize4
-/* the tests take 20 lines before the asserts, whose line numbers are those of Bungie's copy */
-#define assertMessage(message, id, description, file, line) assertMessage(message, id, description, file, (line) - 20)
-#include <hkmath2/linear/impl/hkSseVector4.inl>
-#undef lengthInverse3
-#undef lengthInverse4
-#undef normalize3
-#undef normalize4
-#undef assertMessage
-
-/* one step of Newton's method makes the estimate of 1/sqrt(x) precise */
-inline hkSimdReal hkVector4::lengthInverse3() const
+class hkVector4
 {
-	hkQuadReal const half = _mm_set_ss(0.5f);
-	hkQuadReal const three = _mm_set_ss(3.0f);
-	hkQuadReal length_squared = dot3(*this).getQuad();
-	hkQuadReal estimate = _mm_rsqrt_ss(length_squared);
+public:
+	HK_FORCE_INLINE hkVector4()
+	{
+	}
 
-	return _mm_mul_ss(_mm_mul_ss(half, estimate), _mm_sub_ss(three, _mm_mul_ss(_mm_mul_ss(length_squared, estimate), estimate)));
+	HK_FORCE_INLINE hkVector4(hkReal x, hkReal y, hkReal z, hkReal w = 0)
+	{
+		m_quad = _mm_setr_ps(x, y, z, w);
+	}
+
+	HK_FORCE_INLINE hkVector4(hkVector4 const &v)
+	{
+		m_quad = v.m_quad;
+	}
+
+	HK_FORCE_INLINE void operator=(hkVector4 const &v)
+	{
+		m_quad = v.m_quad;
+	}
+
+	HK_FORCE_INLINE void set(hkReal x, hkReal y, hkReal z, hkReal w = 0)
+	{
+		m_quad = _mm_setr_ps(x, y, z, w);
+	}
+
+	HK_FORCE_INLINE void setAll(hkReal x)
+	{
+		m_quad = _mm_set_ps1(x);
+	}
+
+	HK_FORCE_INLINE void setAll3(hkReal x)
+	{
+		m_quad = _mm_set_ps1(x);
+	}
+
+	HK_FORCE_INLINE void setZero4()
+	{
+		m_quad = _mm_setzero_ps();
+	}
+
+	HK_FORCE_INLINE void add4(hkVector4 const &a)
+	{
+		m_quad = _mm_add_ps(m_quad, a.m_quad);
+	}
+
+	HK_FORCE_INLINE void setAdd4(hkVector4 const &a, hkVector4 const &b)
+	{
+		m_quad = _mm_add_ps(a.m_quad, b.m_quad);
+	}
+
+	HK_FORCE_INLINE void sub4(hkVector4 const &a)
+	{
+		m_quad = _mm_sub_ps(m_quad, a.m_quad);
+	}
+
+	HK_FORCE_INLINE void setSub4(hkVector4 const &a, hkVector4 const &b)
+	{
+		m_quad = _mm_sub_ps(a.m_quad, b.m_quad);
+	}
+
+	HK_FORCE_INLINE void mul4(hkSimdReal const &r)
+	{
+		m_quad = _mm_mul_ps(r.broadcast(), m_quad);
+	}
+
+	HK_FORCE_INLINE void setMul4(hkSimdReal const &r, hkVector4 const &a)
+	{
+		m_quad = _mm_mul_ps(r.broadcast(), a.m_quad);
+	}
+
+	HK_FORCE_INLINE bool equals3(hkVector4 const &a, hkReal epsilon = 1e-3f) const
+	{
+		hkVector4 t;
+		t.setSub4(*this, a);
+		t.setAbs4(t);
+
+		hkVector4 epsilon_v;
+		epsilon_v.setAll3(epsilon);
+
+		int compare_mask = epsilon_v.compareLessThan4(t) & HK_VECTOR3_COMPARE_MASK_XYZ;
+		return compare_mask == 0;
+	}
+
+	HK_FORCE_INLINE int compareLessThan4(hkVector4 const &a) const
+	{
+		return _mm_movemask_ps(_mm_cmplt_ps(m_quad, a.quad()));
+	}
+
+	HK_FORCE_INLINE void setNeg4(hkVector4 const &v)
+	{
+		static hkUint32 const HK_ALIGNED_VARIABLE(negateMask[4], 16) = { 0x80000000, 0x80000000, 0x80000000, 0x80000000 };
+
+		m_quad = _mm_xor_ps(v.m_quad, *(hkQuadReal const *)&negateMask);
+	}
+
+	HK_FORCE_INLINE void setAbs4(hkVector4 const &v)
+	{
+		static hkUint32 const HK_ALIGNED_VARIABLE(absMask[4], 16) = { 0x7fffffff, 0x7fffffff, 0x7fffffff, 0x7fffffff };
+
+		m_quad = _mm_and_ps(v.m_quad, *(hkQuadReal const *)&absMask);
+	}
+
+	HK_FORCE_INLINE void _setTransformedPos(hkTransform const &a, hkVector4 const &b);
+
+	HK_FORCE_INLINE hkSimdReal dot3(hkVector4 const &a) const
+	{
+		hkQuadReal x2 = _mm_mul_ps(m_quad, a.m_quad);
+		hkQuadReal xySum = _mm_add_ss(_mm_shuffle_ps(x2, x2, _MM_SHUFFLE(1, 1, 1, 1)), x2);
+
+		return _mm_add_ss(_mm_shuffle_ps(x2, x2, _MM_SHUFFLE(2, 2, 2, 2)), xySum);
+	}
+
+	HK_FORCE_INLINE hkSimdReal length3() const
+	{
+		return _mm_sqrt_ss(dot3(*this).quad());
+	}
+
+	HK_FORCE_INLINE hkReal &operator()(int i)
+	{
+		return reinterpret_cast<hkReal *>(&m_quad)[i];
+	}
+
+	HK_FORCE_INLINE hkReal const &operator()(int i) const
+	{
+		return reinterpret_cast<hkReal const *>(&m_quad)[i];
+	}
+
+	HK_FORCE_INLINE hkQuadReal const &quad() const
+	{
+		return m_quad;
+	}
+
+	static HK_FORCE_INLINE hkVector4 const &getZero();
+
+private:
+	hkQuadReal m_quad;
+};
+
+extern hkVector4 const hkVector4Zero;
+
+inline hkVector4 const &hkVector4::getZero()
+{
+	return hkVector4Zero;
 }
 
-inline hkSimdReal hkVector4::lengthInverse4() const
+class hkMatrix3
 {
-	hkQuadReal const half = _mm_set_ss(0.5f);
-	hkQuadReal const three = _mm_set_ss(3.0f);
-	hkQuadReal length_squared = dot4(*this).getQuad();
-	hkQuadReal estimate = _mm_rsqrt_ss(length_squared);
+public:
+	HK_FORCE_INLINE hkMatrix3()
+	{
+	}
 
-	return _mm_mul_ss(_mm_mul_ss(half, estimate), _mm_sub_ss(three, _mm_mul_ss(_mm_mul_ss(length_squared, estimate), estimate)));
+	HK_FORCE_INLINE hkVector4 &getColumn(int i)
+	{
+		return m_col[i];
+	}
+
+	HK_FORCE_INLINE hkVector4 const &getColumn(int i) const
+	{
+		return m_col[i];
+	}
+
+	HK_FORCE_INLINE hkReal &operator()(int row, int column)
+	{
+		return getColumn(column)(row);
+	}
+
+	HK_FORCE_INLINE void setCols(hkVector4 const &column0, hkVector4 const &column1, hkVector4 const &column2)
+	{
+		getColumn(0) = column0;
+		getColumn(1) = column1;
+		getColumn(2) = column2;
+	}
+
+	HK_FORCE_INLINE void operator=(hkMatrix3 const &a)
+	{
+		setCols(a.getColumn(0), a.getColumn(1), a.getColumn(2));
+	}
+
+	HK_FORCE_INLINE void setZero()
+	{
+		getColumn(0).setZero4();
+		getColumn(1).setZero4();
+		getColumn(2).setZero4();
+	}
+
+	HK_FORCE_INLINE void setDiagonal(hkReal m00, hkReal m11, hkReal m22)
+	{
+		setZero();
+		(*this)(0, 0) = m00;
+		(*this)(1, 1) = m11;
+		(*this)(2, 2) = m22;
+	}
+
+protected:
+	hkVector4 m_col[3];
+};
+
+class hkRotation :
+	public hkMatrix3
+{
+public:
+	HK_FORCE_INLINE hkRotation()
+	{
+	}
+};
+
+class hkTransform
+{
+public:
+	HK_FORCE_INLINE hkTransform()
+	{
+	}
+
+	HK_FORCE_INLINE hkVector4 &getTranslation()
+	{
+		return m_translation;
+	}
+
+	HK_FORCE_INLINE hkVector4 const &getTranslation() const
+	{
+		return m_translation;
+	}
+
+	HK_FORCE_INLINE void setTranslation(hkVector4 const &translation)
+	{
+		m_translation = translation;
+	}
+
+	HK_FORCE_INLINE hkRotation &getRotation()
+	{
+		return m_rotation;
+	}
+
+	HK_FORCE_INLINE hkRotation const &getRotation() const
+	{
+		return m_rotation;
+	}
+
+private:
+	hkRotation m_rotation;
+	hkVector4 m_translation;
+};
+
+inline void hkVector4::_setTransformedPos(hkTransform const &a, hkVector4 const &b)
+{
+	hkRotation r = a.getRotation();
+	hkQuadReal b0 = _mm_shuffle_ps(b.m_quad, b.m_quad, _MM_SHUFFLE(0, 0, 0, 0));
+	hkQuadReal r0 = _mm_mul_ps(r.getColumn(0).m_quad, b0);
+	hkQuadReal b1 = _mm_shuffle_ps(b.m_quad, b.m_quad, _MM_SHUFFLE(1, 1, 1, 1));
+	hkQuadReal r1 = _mm_mul_ps(r.getColumn(1).m_quad, b1);
+	hkQuadReal b2 = _mm_shuffle_ps(b.m_quad, b.m_quad, _MM_SHUFFLE(2, 2, 2, 2));
+	hkQuadReal r2 = _mm_mul_ps(r.getColumn(2).m_quad, b2);
+
+	m_quad = _mm_add_ps(_mm_add_ps(r0, r1), _mm_add_ps(r2, a.getTranslation().m_quad));
 }
 
-inline void hkVector4::normalize3()
+/* The w of the position is the radius. */
+class hkSphere
 {
-	hkQuadReal length_inverse = lengthInverse3().broadcast();
+public:
+	HK_FORCE_INLINE hkSphere()
+	{
+	}
 
-	m_quad = _mm_mul_ps(length_inverse, m_quad);
-}
+	HK_FORCE_INLINE hkSphere(hkVector4 const &position, hkReal radius)
+	{
+		m_pos = position;
+		m_pos(3) = radius;
+	}
 
-inline void hkVector4::normalize4()
+	HK_FORCE_INLINE hkReal getRadius() const
+	{
+		return m_pos(3);
+	}
+
+	HK_FORCE_INLINE void setRadius(hkReal radius)
+	{
+		m_pos(3) = radius;
+	}
+
+	HK_FORCE_INLINE hkVector4 const &getPosition() const
+	{
+		return m_pos;
+	}
+
+	HK_FORCE_INLINE void setPosition(hkVector4 const &position)
+	{
+		m_pos(0) = position(0);
+		m_pos(1) = position(1);
+		m_pos(2) = position(2);
+	}
+
+protected:
+	hkVector4 m_pos;
+};
+
+class hkAabb
 {
-	hkQuadReal length_inverse = lengthInverse4().broadcast();
+public:
+	HK_FORCE_INLINE hkAabb()
+	{
+	}
 
-	m_quad = _mm_mul_ps(length_inverse, m_quad);
-}
+	hkVector4 m_min;
+	hkVector4 m_max;
+};
 
-#include <hkmath2/linear/impl/hkFpuMatrix3.inl>
-#include <hkmath2/linear/impl/hkFpuRotation.inl>
-#include <hkmath2/linear/impl/hkFpuQuaternion.inl>
-#include <hkmath2/linear/hkVector4.inl>
-#include <hkmath2/linear/hkTransform.inl>
+class hkAabbUtil
+{
+public:
+	static void calcAabb(hkTransform const &localToWorld, hkReal const *vertexArray, int numVertices, int striding, hkAabb &aabbOut);
+
+	static HK_FORCE_INLINE void calcAabb(hkTransform const &localToWorld, hkVector4 const &halfExtents, hkVector4 const &center, hkReal extraRadius, hkAabb &aabbOut)
+	{
+		hkVector4 transformedX;
+		transformedX.setMul4(halfExtents(0), localToWorld.getRotation().getColumn(0));
+		hkVector4 transformedY;
+		transformedY.setMul4(halfExtents(1), localToWorld.getRotation().getColumn(1));
+		hkVector4 transformedZ;
+		transformedZ.setMul4(halfExtents(2), localToWorld.getRotation().getColumn(2));
+
+		transformedX.setAbs4(transformedX);
+		transformedY.setAbs4(transformedY);
+		transformedZ.setAbs4(transformedZ);
+
+		hkVector4 &max = aabbOut.m_max;
+		hkVector4 &min = aabbOut.m_min;
+		hkVector4 extra;
+		extra.setAll3(extraRadius);
+		transformedZ.add4(extra);
+		max.setAdd4(transformedX, transformedY);
+		max.add4(transformedZ);
+		min.setNeg4(max);
+
+		hkVector4 temp;
+		temp._setTransformedPos(localToWorld, center);
+		max.add4(temp);
+		min.add4(temp);
+	}
+};
 
 #endif // HK_MATH2_MATH_H

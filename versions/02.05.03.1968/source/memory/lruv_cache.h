@@ -27,41 +27,25 @@ enum
 	k_lruv_cache_page_usage_flags_count
 };
 
-/* ---------- macros */
-
-#ifndef DEBUG
-// Release versions leave out where the allocation was made, in the calls as in the function itself.
-#define lruv_new(name, page_count, page_size_bits, maximum_block_count, delete_block, locked_block, usage, file, line, allocation) lruv_new(name, page_count, page_size_bits, maximum_block_count, delete_block, locked_block, usage, allocation)
-#define lruv_delete(cache, file, line) lruv_delete(cache)
-#endif
-
-/* Compiled out, but every cache still goes through them after lruv_new and around lruv_delete. */
-#define lruv_debug_register(cache) do {} while (0)
-#define lruv_debug_unregister(cache) do {} while (0)
-
 /* ---------- types */
 
-class c_allocation_base;
-class c_persist_stream;
-union real_rgb_color;
 struct _iobuf;
-struct s_data_array;
 struct lruv_cache;
 
+typedef void *(*lruv_allocate_proc)(char const *name, char const *type, long size);
 typedef void (*lruv_delete_block_proc)(long block_index);
 typedef bool (*lruv_locked_block_proc)(long block_index);
 typedef unsigned char (*lruv_usage_block_proc)(long block_index);
 typedef void (*lruv_header_proc)(_iobuf *file);
-typedef char const *(*lruv_name_block_proc)(char *buffer, long buffer_size, long block_index);
-typedef real_rgb_color const *(*lruv_page_usage_color_proc)(long row, unsigned char page_usage);
-typedef void (*lruv_page_list_get_string_proc)(char *buffer, long buffer_size, long block_index);
+typedef char const *(*lruv_name_block_proc)(char *buffer, long block_index);
 
 /* ---------- prototypes */
 
-lruv_cache *lruv_new(char const *, long, long, long, void (*)(long), bool (*)(long), unsigned char (*)(long));
+lruv_cache *lruv_new(char const *name, long page_count, long page_size_bits, long maximum_block_count, lruv_delete_block_proc delete_block_proc, lruv_locked_block_proc locked_block_proc, lruv_usage_block_proc usage_block_proc);
+lruv_cache *lruv_new_with_allocator(lruv_allocate_proc allocate_proc, char const *name, long page_count, long page_size_bits, long maximum_block_count, lruv_delete_block_proc delete_block_proc, lruv_locked_block_proc locked_block_proc, lruv_usage_block_proc usage_block_proc);
 long lruv_allocation_size(long maximum_block_count);
-void lruv_initialize(lruv_cache *, char const *, long, long, long, void (*)(long), bool (*)(long), unsigned char (*)(long));
-void lruv_update_function_pointers(lruv_cache *cache, void (*delete_block_proc)(long), bool (*locked_block_proc)(long));
+void lruv_initialize(lruv_cache *cache, char const *name, long page_count, long page_size_bits, long maximum_block_count, lruv_delete_block_proc delete_block_proc, lruv_locked_block_proc locked_block_proc, lruv_usage_block_proc usage_block_proc);
+void lruv_update_function_pointers(lruv_cache *cache, lruv_delete_block_proc delete_block_proc, lruv_locked_block_proc locked_block_proc);
 void lruv_delete(lruv_cache *cache);
 void lruv_idle(lruv_cache *cache);
 void lruv_flush(lruv_cache *cache);
@@ -75,16 +59,6 @@ void lruv_cache_get_page_usage(lruv_cache *cache, unsigned char *page_usage);
 void lruv_resize(lruv_cache *cache, long new_page_count);
 long lruv_get_page_count(lruv_cache *cache);
 bool lruv_has_locked_proc(lruv_cache const *cache);
-void lruv_debug_to_file(char const *path, char const *failed_allocation_name, long failed_allocation_size, lruv_cache *cache, void (*header_proc)(_iobuf *), char const * (*name_block_proc)(char *, long));
-
-/* ---------- globals */
-
-extern bool lruv_lirp_enabled;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct lruv_cache;
-
-lruv_cache *lruv_new_with_allocator(void * (*)(char const *, char const *, long), char const *, long, long, long, void (*)(long), bool (*)(long), unsigned char (*)(long));
+void lruv_debug_to_file(char const *path, char const *failed_allocation_name, long failed_allocation_size, lruv_cache *cache, lruv_header_proc header_proc, lruv_name_block_proc name_block_proc);
 
 #endif // __LRUV_CACHE_H__

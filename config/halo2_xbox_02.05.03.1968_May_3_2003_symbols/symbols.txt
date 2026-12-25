@@ -2342,3 +2342,25 @@ _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 ?memory_pool_verify@@YAXPAUmemory_pool@@@Z = 0x000E0390 memory_pool.obj
 ?memory_pool_block_valid@@YA_NPAUmemory_pool@@PAUmemory_pool_block@@@Z = 0x000E0630 memory_pool.obj
 ?memory_pool_block_get@@YAPAUmemory_pool_block@@PAUmemory_pool@@PAPAX@Z = 0x000E06B0 memory_pool.obj
+
+# data.obj
+?data_initialize_disconnected@@YAXPAUs_data_array@@PBDJJ@Z = 0x0005F1A0 data.obj
+?data_next_absolute_index@@YAJPAUs_data_array@@J@Z = 0x000602A0 data.obj
+?data_verify_slow@@YAXPBUs_data_array@@@Z = 0x00060BC0 data.obj
+?datum_initialize@@YAXPAUs_data_array@@PAUs_datum_header@@@Z = 0x00060DC0 data.obj
+?data_update_protection@@YAXPBUs_data_array@@@Z = 0x00061230 data.obj
+?build_interior_region@@YAXPAXJPAPAXPAJ@Z = 0x000615C0 data.obj
+?build_read_write_region@@YAXPAXJ0JPAPAXPAJ@Z = 0x000616F0 data.obj
+
+# async_cache.obj
+?async_cache_private_block_get_age@@YAGPAUasync_cache@@PAUasync_cache_private_block@@@Z = 0x000E4400 async_cache.obj
+?async_cache_time_difference@@YAGGG@Z = 0x000E4430 async_cache.obj
+?async_cache_internal_load@@YAPAXPAUasync_cache@@J_N1@Z = 0x000E44F0 async_cache.obj
+
+# lra_cache.obj
+?lra_default_new_block_proc@@YAXPAX0@Z = 0x000E4EB0 lra_cache.obj
+?lra_default_purge_block_proc@@YAXPAX@Z = 0x000E4EC0 lra_cache.obj
+?lra_purge_block@@YAXPAUlra_cache@@PAUlra_block@@@Z = 0x000E4ED0 lra_cache.obj
+?get_cache_block_offset@@YAJPAUlra_cache@@PAUlra_block@@@Z = 0x000E4F10 lra_cache.obj
+?verify_lra_cache_block@@YAXPAUlra_cache@@PAUlra_block@@@Z = 0x000E4F30 lra_cache.obj
+?verify_lra_cache@@YAXPAUlra_cache@@@Z = 0x000E5050 lra_cache.obj

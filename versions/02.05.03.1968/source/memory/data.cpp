@@ -1,11 +1,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "cseries/allocation.h"
-#include "cseries/profile.h"
+#include "cseries/debug_memory.h"
 #include "memory/data.h"
-#include "memory/persist.h"
-#include "memory/static_arrays.h"
+#include <string.h>
 
 /* ---------- constants */
 
@@ -15,159 +13,79 @@ enum
 {
 	DATA_ARRAY_SIGNATURE = 'd@t@',
 	DATA_ITERATOR_SIGNATURE = 'iter',
-	DATA_PERSIST_DATUM_SIGNATURE = '!@#$',
-	DATA_PERSIST_FOOTER_SIGNATURE = 'd@ft',
 
 	UNUSED_DATUM_PATTERN = 0xBA,
-	FIRST_DATUM_IDENTIFIER = 0x8000
+	FIRST_DATUM_IDENTIFIER = 0x8000,
+
+	k_page_size = 4096
 };
 
 /* Checking every datum is too slow to be on all the time. */
 static bool const k_data_verify_every_datum = false;
 
-/* ---------- types */
-
-struct s_data_array_persist_header
-{
-	c_static_string<32> name;
-	long size;
-	long count;
-	long actual_count;
-	long next_identifier;
-	unsigned long signature;
-};
-
 /* ---------- prototypes */
 
 extern "C" int __stdcall IsBadReadPtr(void const *pointer, unsigned int size);
 
-static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation, unsigned long *in_use_bit_vector);
-static void datum_initialize(s_data_array *data, s_datum_header *header);
-static long data_next_absolute_index(s_data_array const *data, long absolute_index);
-static void data_verify_slow(s_data_array const *data);
+static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size);
+static long data_next_absolute_index(s_data_array *data, long absolute_index);
 static bool memory_is_set(void *memory, byte value, long length);
+static void data_verify_slow(s_data_array const *data);
+static void datum_initialize(s_data_array *data, s_datum_header *header);
 static void data_unprotect_all(s_data_array const *data);
 static void data_update_protection(s_data_array const *data);
-#ifdef DEBUG
 static void data_set_protection(s_data_array const *data, long unproteced_element_count);
-#else
-#define data_set_protection(data, unproteced_element_count) ((void)0)
-#endif
 static void build_interior_region(void *start, long count, void **interior_start_reference, long *interior_count_reference);
 static void build_read_write_region(void *start, long count, void *interior_start, long interior_count, void **read_write_start_reference, long *read_write_count_reference);
-static bool data_should_verify_data_pattern(s_data_array const *data);
-
-/* ---------- globals */
-
-static profile_section data_set_protection_section = { "data_set_protection", NONE, true };
 
 /* ---------- code */
 
-s_data_array *data_new(char const *name, long maximum_count, long size, long alignment_bits, char const *source_file, long source_line, c_allocation_base *allocation)
+s_data_array *data_new_disconnected(char const *name, long maximum_count, long size)
 {
-	long allocation_size = data_allocation_size(maximum_count, size, alignment_bits);
-	s_data_array *data = (s_data_array *)allocation->ALLOCATE(allocation_size, source_file, source_line, "data", NULL, name);
+	long allocation_size = sizeof(s_data_array);
+	s_data_array *data = (s_data_array *)debug_malloc(allocation_size, 0, THIS_FILE, 46, "data", name, NULL);
 
 	if (data)
 	{
-		data_initialize(data, name, maximum_count, size, alignment_bits, allocation);
-		SET_BIT(data->flags, _data_array_protection_bit, true);
+		data_initialize_disconnected(data, name, maximum_count, size);
 	}
 
 	return data;
 }
 
-s_data_array *data_new_disconnected(char const *name, long maximum_count, long size, long alignment_bits, char const *source_file, long source_line, c_allocation_base *allocation)
+s_data_array *data_new_with_allocator(char const *name, long maximum_count, long size, void *(*allocator)(unsigned int size))
 {
-	long allocation_size = sizeof(s_data_array) + BIT_VECTOR_SIZE_IN_LONGS(maximum_count) * sizeof(unsigned long);
-	s_data_array *data = (s_data_array *)allocation->ALLOCATE(allocation_size, source_file, source_line, "data", NULL, name);
+	long allocation_size = data_allocation_size(maximum_count, size);
+	s_data_array *data = NULL;
+
+	if (allocator)
+	{
+		data = (s_data_array *)allocator(allocation_size);
+	}
+	else
+	{
+		data = (s_data_array *)debug_malloc(allocation_size, 0, THIS_FILE, 71, "data", name, NULL);
+	}
 
 	if (data)
 	{
-		unsigned long *in_use_bit_vector = (unsigned long *)offset_pointer(data, sizeof(s_data_array));
-
-		data_initialize_disconnected(data, name, maximum_count, size, alignment_bits, allocation, in_use_bit_vector);
+		data_initialize(data, name, maximum_count, size);
+		SET_FLAG(data->flags, _data_array_protection_bit, true);
 	}
 
 	return data;
 }
 
-void data_dispose(s_data_array *data, char const *source_file, long source_line)
+long data_allocation_size(long maximum_count, long size)
 {
-	c_allocation_base *allocation = data->allocation;
-
-	match_assert(THIS_FILE, 148, allocation != NULL);
-
-	data_verify(data);
-	data_unprotect_all(data);
-	csmemset(data, 0, sizeof(*data));
-
-	if (allocation)
-	{
-		allocation->DEALLOCATE(data, source_file, source_line);
-	}
-}
-
-long data_allocation_size(long maximum_count, long size, long alignment_bits)
-{
-	match_assert(THIS_FILE, 173, maximum_count>0 && maximum_count<=k_unsigned_short_max);
-	match_assert(THIS_FILE, 174, size>0);
-	match_assert(THIS_FILE, 175, alignment_bits>=0);
-	match_assert(THIS_FILE, 176, (size_t)size==align_address(size, alignment_bits));
-
-	return sizeof(s_data_array) + maximum_count * size + FLAG(alignment_bits) + BIT_VECTOR_SIZE_IN_LONGS(maximum_count) * sizeof(unsigned long) - 1;
-}
-
-void data_initialize(s_data_array *data, char const *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation)
-{
-	void *datums = align_pointer(data + 1, alignment_bits);
-	unsigned long *in_use_bit_vector = (unsigned long *)offset_pointer(datums, maximum_count * size);
-
-	data_initialize_disconnected(data, name, maximum_count, size, alignment_bits, allocation, in_use_bit_vector);
-
-	data->data = datums;
-	SET_BIT(data->flags, _data_array_disconnected_bit, false);
-	SET_BIT(data->flags, _data_array_can_disconnect_bit, false);
-	csmemset(data->in_use_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(maximum_count) * sizeof(unsigned long));
-
-	data_update_protection(data);
-}
-
-static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation, unsigned long *in_use_bit_vector)
-{
-	match_assert(THIS_FILE, 213, data);
-	match_assert(THIS_FILE, 214, name);
-	match_assert(THIS_FILE, 215, maximum_count>0 && maximum_count<=k_unsigned_short_max);
-	match_assert(THIS_FILE, 216, size>0);
-	match_assert(THIS_FILE, 217, alignment_bits>=0);
-	match_assert(THIS_FILE, 218, (size_t)size==align_address(size, alignment_bits));
-	match_assert(THIS_FILE, 219, allocation);
-	match_assert(THIS_FILE, 220, in_use_bit_vector);
-
-	csmemset(data, 0, sizeof(*data));
-	csstrnzcpy(data->name, name, sizeof(data->name));
-	data->maximum_count = maximum_count;
-	data->size = size;
-	data->alignment_bits = (byte)alignment_bits;
-	data->signature = DATA_ARRAY_SIGNATURE;
-	data->data = NULL;
-	data->valid = false;
-	data->in_use_bit_vector = in_use_bit_vector;
-	data->allocation = allocation;
-	SET_BIT(data->flags, _data_array_disconnected_bit, true);
-	SET_BIT(data->flags, _data_array_can_disconnect_bit, true);
-#ifdef DEBUG
-	SET_BIT(data->flags, _data_array_verify_data_pattern_bit, true);
-#endif
+	return sizeof(s_data_array) + maximum_count * size + BIT_VECTOR_SIZE_IN_LONGS(maximum_count) * sizeof(unsigned long);
 }
 
 void data_connect(s_data_array *data, long maximum_count, void *datums)
 {
-	match_assert(THIS_FILE, 250, TEST_BIT(data->flags, _data_array_disconnected_bit));
-	match_assert(THIS_FILE, 251, datums==align_pointer(datums, data->alignment_bits));
-	match_assert(THIS_FILE, 252, data->in_use_bit_vector);
+	match_assert(THIS_FILE, 97, TEST_FLAG(data->flags, _data_array_disconnected_bit));
 
-	SET_BIT(data->flags, _data_array_disconnected_bit, false);
+	SET_FLAG(data->flags, _data_array_disconnected_bit, false);
 	data->maximum_count = maximum_count;
 	data->data = datums;
 	data->valid = true;
@@ -176,7 +94,7 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
 	data->first_possibly_free_absolute_index = data->maximum_count;
 
 	/* seed the identifiers with the first two characters of the array's name */
-	strncpy_debug((char *)&data->next_identifier, data->name, sizeof(data->next_identifier));
+	strncpy((char *)&data->next_identifier, data->name, sizeof(data->next_identifier));
 	data->next_identifier |= FIRST_DATUM_IDENTIFIER;
 
 	data_unprotect_all(data);
@@ -186,13 +104,16 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
 		s_datum_header *header = (s_datum_header *)((byte *)data->data + index * data->size);
 		bool in_use = header->identifier ? true : false;
 
-		if (data_should_verify_data_pattern(data) && !in_use)
+		if (!in_use)
 		{
 			csmemset(header, UNUSED_DATUM_PATTERN, data->size);
 			header->identifier = 0;
 		}
 
-		BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, index, in_use);
+		if (data->in_use_bit_vector)
+		{
+			BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, index, in_use);
+		}
 
 		if (in_use)
 		{
@@ -210,13 +131,65 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
 
 void data_disconnect(s_data_array *data)
 {
-	match_assert(THIS_FILE, 310, !TEST_BIT(data->flags, _data_array_disconnected_bit));
-	match_assert(THIS_FILE, 311, SET_BIT(data->flags, _data_array_can_disconnect_bit, true));
+	match_assert(THIS_FILE, 155, !TEST_FLAG(data->flags, _data_array_disconnected_bit));
+	match_assert(THIS_FILE, 156, SET_FLAG(data->flags, _data_array_can_disconnect_bit, true));
 
 	data_unprotect_all(data);
-	SET_BIT(data->flags, _data_array_disconnected_bit, true);
+	SET_FLAG(data->flags, _data_array_disconnected_bit, true);
 	data->data = NULL;
 	data->valid = false;
+}
+
+static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size)
+{
+	match_assert(THIS_FILE, 173, maximum_count>0);
+	match_assert(THIS_FILE, 174, size>0);
+	match_assert(THIS_FILE, 175, name);
+	match_assert(THIS_FILE, 176, data);
+
+	csmemset(data, 0, sizeof(*data));
+	strncpy(data->name, name, sizeof(data->name) - 1);
+	data->maximum_count = maximum_count;
+	data->size = size;
+	data->signature = DATA_ARRAY_SIGNATURE;
+	data->data = NULL;
+	data->valid = false;
+	data->in_use_bit_vector = NULL;
+	SET_FLAG(data->flags, _data_array_disconnected_bit, true);
+	SET_FLAG(data->flags, _data_array_can_disconnect_bit, true);
+}
+
+void data_initialize(s_data_array *data, char const *name, long maximum_count, long size)
+{
+	match_assert(THIS_FILE, 199, maximum_count>0);
+	match_assert(THIS_FILE, 200, size>0);
+	match_assert(THIS_FILE, 201, name);
+	match_assert(THIS_FILE, 202, data);
+
+	data_initialize_disconnected(data, name, maximum_count, size);
+
+	data->flags = 0;
+	data->data = data + 1;
+	data->in_use_bit_vector = (unsigned long *)offset_pointer(data, sizeof(*data) + maximum_count * size);
+	csmemset(data->in_use_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(maximum_count) * sizeof(unsigned long));
+
+	data_update_protection(data);
+}
+
+void data_dispose_with_deallocator(s_data_array *data, void (*deallocator)(void *pointer))
+{
+	data_verify(data);
+	data_unprotect_all(data);
+	csmemset(data, 0, sizeof(*data));
+
+	if (deallocator)
+	{
+		deallocator(data);
+	}
+	else
+	{
+		debug_free(data, THIS_FILE, 232);
+	}
 }
 
 void data_make_valid(s_data_array *data)
@@ -232,273 +205,94 @@ void data_make_invalid(s_data_array *data)
 	data->valid = false;
 }
 
-void data_copy(s_data_array const *src, s_data_array *dst)
+long datum_new_at_index(s_data_array *data, long index)
 {
-	long index;
-	long size = src->size;
+	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
+	long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
 
-	match_assert(THIS_FILE, 352, src->size == dst->size);
-	match_assert(THIS_FILE, 353, src->maximum_count == dst->maximum_count);
+	data_verify(data);
+	match_assert(THIS_FILE, 267, data->valid);
 
-	/* an original bug: for NONE this reads far outside of the bit vector and always finds NONE, so nothing is copied */
-	for (index = data_next_absolute_index(src, NONE);
-		index != NONE;
-		index = data_next_absolute_index(src, index))
+	if (absolute_index >= 0 && absolute_index < data->maximum_count && identifier)
 	{
-		s_datum_header *src_datum = (s_datum_header *)((byte *)src->data + index * src->size);
-		s_datum_header *dst_datum = (s_datum_header *)((byte *)dst->data + index * dst->size);
+		s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
 
-		if (!DATUM_IS_FREE(dst_datum))
+		if (DATUM_IS_FREE(header))
 		{
-			datum_delete(dst, BUILD_DATUM_INDEX(dst_datum->identifier, index));
-		}
-
-		if (!DATUM_IS_FREE(src_datum))
-		{
-			datum_new_at_index(dst, BUILD_DATUM_INDEX(src_datum->identifier, index));
-			match_assert(THIS_FILE, 370, dst_datum->identifier == src_datum->identifier);
-			csmemcpy(dst_datum, src_datum, size);
-		}
-	}
-}
-
-long data_persist_compact_size(s_data_array const *data)
-{
-	return sizeof(s_data_array_persist_header) + data->actual_count * (sizeof(long) + data->size + sizeof(unsigned long)) + sizeof(unsigned long);
-}
-
-bool data_persist(s_data_array const *data, c_persist_stream *persist_stream, c_datum_persister *persister)
-{
-	bool result = false;
-
-	match_assert(THIS_FILE, 394, persist_stream);
-
-	if (persist_stream)
-	{
-		s_data_array_persist_header header;
-
-		header.name.set(data->name);
-		header.count = data->count;
-		header.actual_count = data->actual_count;
-		header.size = data->size;
-		header.next_identifier = data->next_identifier;
-		header.signature = data->signature;
-
-		if (!persist_stream->write(&header, sizeof(header)))
-		{
-			goto done;
-		}
-
-		for (long index = data_next_index((s_data_array *)data, NONE), count = 1;
-			index != NONE;
-			index = data_next_index((s_data_array *)data, index), count++)
-		{
-			if (count > data->actual_count)
+			if (data->in_use_bit_vector)
 			{
-				goto done;
+				BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, absolute_index, true);
 			}
 
-			void *datum = (byte *)data->data + DATUM_INDEX_TO_ABSOLUTE_INDEX(index) * data->size;
+			data->actual_count++;
 
-			if (!persist_stream->write(&index, sizeof(index)))
+			if (absolute_index >= data->count)
 			{
-				goto done;
+				data->count = absolute_index + 1;
+				data_update_protection(data);
 			}
 
-			if (persister)
+			datum_initialize(data, header);
+
+			if (identifier)
 			{
-				if (!persister->persist(datum, persist_stream))
-				{
-					goto done;
-				}
-			}
-			else if (!persist_stream->write(datum, data->size))
-			{
-				goto done;
+				header->identifier = (short)identifier;
 			}
 
-			{
-				unsigned long signature = DATA_PERSIST_DATUM_SIGNATURE;
-
-				if (!persist_stream->write(&signature, sizeof(signature)))
-				{
-					goto done;
-				}
-			}
-		}
-
-		{
-			unsigned long signature = DATA_PERSIST_FOOTER_SIGNATURE;
-
-			if (!persist_stream->write(&signature, sizeof(signature)))
-			{
-				goto done;
-			}
-		}
-
-		result = true;
-	}
-
-done:
-	return result;
-}
-
-bool data_restore(s_data_array *data, c_persist_stream *persist_stream, c_datum_persister *persister)
-{
-	bool result = false;
-
-	match_assert(THIS_FILE, 471, persist_stream);
-
-	if (persist_stream)
-	{
-		s_data_array_persist_header header;
-
-		if (!persist_stream->read(&header, sizeof(header)))
-		{
-			goto done;
-		}
-
-		if (!header.name.is_equal(data->name))
-		{
-			goto done;
-		}
-
-		if (header.signature != data->signature)
-		{
-			goto done;
-		}
-
-		if (header.size != data->size)
-		{
-			goto done;
-		}
-
-		if (header.count > data->maximum_count)
-		{
-			goto done;
-		}
-
-		if (header.actual_count > header.count)
-		{
-			goto done;
-		}
-
-		if (data->valid)
-		{
-			data_delete_all(data);
+			index = BUILD_DATUM_INDEX(header->identifier, absolute_index);
 		}
 		else
 		{
-			data_make_valid(data);
+			index = NONE;
 		}
-
-		for (long datum_count = 0; datum_count < header.actual_count; datum_count++)
-		{
-			long index;
-
-			if (!persist_stream->read(&index, sizeof(index)))
-			{
-				goto done;
-			}
-
-			long actual_index = datum_new_at_index(data, index);
-
-			if (actual_index == NONE || index != actual_index)
-			{
-				goto done;
-			}
-
-			void *datum = (byte *)data->data + DATUM_INDEX_TO_ABSOLUTE_INDEX(index) * data->size;
-
-			if (persister)
-			{
-				if (!persister->restore(datum, persist_stream))
-				{
-					goto done;
-				}
-			}
-			else if (!persist_stream->read(datum, data->size))
-			{
-				goto done;
-			}
-
-			{
-				unsigned long signature;
-
-				if (!persist_stream->read(&signature, sizeof(signature)) || signature != DATA_PERSIST_DATUM_SIGNATURE)
-				{
-					goto done;
-				}
-			}
-		}
-
-		{
-			unsigned long signature;
-
-			if (!persist_stream->read(&signature, sizeof(signature)) || signature != DATA_PERSIST_FOOTER_SIGNATURE)
-			{
-				goto done;
-			}
-		}
-
-		data->next_identifier = (short)header.next_identifier;
-		result = true;
 	}
-
-done:
-	return result;
-}
-
-void data_delete_all(s_data_array *data)
-{
-	match_assert(THIS_FILE, 580, data->valid);
-	match_assert(THIS_FILE, 581, data->in_use_bit_vector);
-
-	data_unprotect_all(data);
-
-	data->count = 0;
-	data->actual_count = 0;
-	data->first_possibly_free_absolute_index = 0;
-
-	strncpy_debug((char *)&data->next_identifier, data->name, sizeof(data->next_identifier));
-	data->next_identifier |= FIRST_DATUM_IDENTIFIER;
-	match_assert(THIS_FILE, 590, data->next_identifier < 0);
-
-	if (data_should_verify_data_pattern(data))
+	else
 	{
-		csmemset(data->data, UNUSED_DATUM_PATTERN, data->maximum_count * data->size);
+		index = NONE;
 	}
 
-	for (long index = 0; index < data->maximum_count; index++)
-	{
-		((s_datum_header *)((byte *)data->data + index * data->size))->identifier = 0;
-	}
-
-	csmemset(data->in_use_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(data->maximum_count) * sizeof(unsigned long));
-
-	data_verify(data);
-	data_update_protection(data);
+	return index;
 }
 
 long datum_new(s_data_array *data)
 {
 	long index = NONE;
 	long absolute_index = NONE;
+	long current_count;
+	long current_index;
 
-	match_assert(THIS_FILE, 616, !TEST_BIT(data->flags, _data_array_disconnected_bit));
-	match_assert(THIS_FILE, 617, data->data != NULL);
+	match_assert(THIS_FILE, 316, !TEST_FLAG(data->flags, _data_array_disconnected_bit));
+	match_assert(THIS_FILE, 317, data->data != NULL);
 
 	data_verify(data);
-	match_assert(THIS_FILE, 620, data->valid);
+	match_assert(THIS_FILE, 320, data->valid);
 
-	long current_count = data->count;
+	current_count = data->count;
 
-	for (long current_index = data->first_possibly_free_absolute_index; current_index < data->count; current_index++)
+	if (data->in_use_bit_vector)
 	{
-		if (!BIT_VECTOR_TEST_FLAG(data->in_use_bit_vector, current_index))
+		for (current_index = data->first_possibly_free_absolute_index; current_index < data->count; current_index++)
 		{
-			absolute_index = current_index;
-			break;
+			if (!BIT_VECTOR_TEST_FLAG(data->in_use_bit_vector, current_index))
+			{
+				absolute_index = current_index;
+				break;
+			}
+		}
+	}
+	else
+	{
+		s_datum_header *header = (s_datum_header *)((byte *)data->data + data->first_possibly_free_absolute_index * data->size);
+
+		for (current_index = data->first_possibly_free_absolute_index; current_index < current_count; current_index++)
+		{
+			if (DATUM_IS_FREE(header))
+			{
+				absolute_index = current_index;
+				break;
+			}
+
+			header = (s_datum_header *)offset_pointer(header, data->size);
 		}
 	}
 
@@ -511,9 +305,11 @@ long datum_new(s_data_array *data)
 	{
 		s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
 
-		match_assert(THIS_FILE, 645, DATUM_IS_FREE(header));
+		if (data->in_use_bit_vector)
+		{
+			BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, absolute_index, true);
+		}
 
-		BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, absolute_index, true);
 		data->actual_count++;
 		data->first_possibly_free_absolute_index = absolute_index + 1;
 
@@ -523,6 +319,7 @@ long datum_new(s_data_array *data)
 			data_update_protection(data);
 		}
 
+		match_assert(THIS_FILE, 377, DATUM_IS_FREE(header));
 		datum_initialize(data, header);
 		index = BUILD_DATUM_INDEX(header->identifier, absolute_index);
 	}
@@ -536,134 +333,18 @@ long datum_new(s_data_array *data)
 	return index;
 }
 
-long datum_new_at_index(s_data_array *data, long requested_index)
-{
-	long index;
-	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(requested_index);
-	long identifier = DATUM_INDEX_TO_IDENTIFIER(requested_index);
-
-	match_assert(THIS_FILE, 684, identifier!=0);
-
-	data_verify(data);
-	match_assert(THIS_FILE, 687, data->valid);
-
-	if (absolute_index >= 0 && absolute_index < data->maximum_count)
-	{
-		s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
-
-		if (DATUM_IS_FREE(header))
-		{
-			BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, absolute_index, true);
-			data->actual_count++;
-
-			if (absolute_index >= data->count)
-			{
-				data->count = absolute_index + 1;
-				data_update_protection(data);
-			}
-
-			datum_initialize(data, header);
-			header->identifier = identifier;
-			index = BUILD_DATUM_INDEX(header->identifier, absolute_index);
-		}
-		else
-		{
-			index = NONE;
-		}
-	}
-	else
-	{
-		index = NONE;
-	}
-
-	match_assert(THIS_FILE, 720, index==NONE || index==requested_index);
-
-	return index;
-}
-
-long datum_new_at_absolute_index(s_data_array *data, long absolute_index)
-{
-	long index;
-
-	match_assert(THIS_FILE, 732, DATUM_INDEX_TO_ABSOLUTE_INDEX(absolute_index)==absolute_index);
-	match_assert(THIS_FILE, 733, DATUM_INDEX_TO_IDENTIFIER(absolute_index)==0);
-
-	data_verify(data);
-	match_assert(THIS_FILE, 736, data->valid);
-
-	if (absolute_index >= 0 && absolute_index < data->maximum_count)
-	{
-		s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
-
-		if (DATUM_IS_FREE(header))
-		{
-			BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, absolute_index, true);
-			data->actual_count++;
-
-			if (absolute_index >= data->count)
-			{
-				data->count = absolute_index + 1;
-				data_update_protection(data);
-			}
-
-			datum_initialize(data, header);
-			index = BUILD_DATUM_INDEX(header->identifier, absolute_index);
-		}
-		else
-		{
-			index = NONE;
-		}
-	}
-	else
-	{
-		index = NONE;
-	}
-
-	match_assert(THIS_FILE, 767, index==NONE || DATUM_INDEX_TO_ABSOLUTE_INDEX(index)==absolute_index);
-
-	return index;
-}
-
-static void datum_initialize(s_data_array *data, s_datum_header *header)
-{
-	match_assert(THIS_FILE, 776, !IsBadReadPtr(data, sizeof(*data)));
-	match_assert(THIS_FILE, 777, !IsBadReadPtr(header, data->size));
-
-	if (data_should_verify_data_pattern(data))
-	{
-		byte *bytes = (byte *)header;
-		long byte_index;
-
-		for (byte_index = sizeof(s_datum_header); byte_index < data->size; byte_index++)
-		{
-			match_vassert(THIS_FILE, 789, bytes[byte_index] == UNUSED_DATUM_PATTERN,
-				csprintf(temporary, "%s index #%d isn't as free as it should be (something is writing to an unused datum)",
-					data->name,
-					(byte *)header - (byte *)data->data));
-		}
-	}
-
-	csmemset(header, 0, data->size);
-	match_assert(THIS_FILE, 794, data->next_identifier!=0);
-	header->identifier = data->next_identifier++;
-
-	if (data->next_identifier == NONE)
-	{
-		data->next_identifier = FIRST_DATUM_IDENTIFIER;
-	}
-}
-
 void datum_delete(s_data_array *data, long index)
 {
 	s_datum_header *header = (s_datum_header *)datum_get(data, index);
 	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
 
-	if (data_should_verify_data_pattern(data))
+	csmemset(header, UNUSED_DATUM_PATTERN, data->size);
+
+	if (data->in_use_bit_vector)
 	{
-		csmemset(header, UNUSED_DATUM_PATTERN, data->size);
+		BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, absolute_index, false);
 	}
 
-	BIT_VECTOR_SET_FLAG(data->in_use_bit_vector, absolute_index, false);
 	header->identifier = 0;
 
 	if (absolute_index < data->first_possibly_free_absolute_index)
@@ -686,198 +367,109 @@ void datum_delete(s_data_array *data, long index)
 	data->actual_count--;
 }
 
-#ifdef DEBUG
-void *datum_get(s_data_array *data, long index)
+void data_delete_all(s_data_array *data)
 {
-	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
-	s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
+	match_assert(THIS_FILE, 442, data->valid);
 
-	match_assert(THIS_FILE, 853, data);
-	match_assert(THIS_FILE, 854, data->valid);
-	match_vassert(THIS_FILE, 856, index != NONE,
-		csprintf(temporary, "tried to access %s index NONE", data->name));
-	match_vassert(THIS_FILE, 857, DATUM_INDEX_TO_IDENTIFIER(index) != 0,
-		csprintf(temporary, "tried to access %s using datum_get() with an absolute index #%d", data->name, index));
+	data_unprotect_all(data);
 
-	if (absolute_index < 0 || absolute_index >= data->count)
+	data->count = 0;
+	data->actual_count = 0;
+	data->first_possibly_free_absolute_index = 0;
+
+	strncpy((char *)&data->next_identifier, data->name, sizeof(data->next_identifier));
+	data->next_identifier |= FIRST_DATUM_IDENTIFIER;
+	match_assert(THIS_FILE, 451, data->next_identifier < 0);
+
+	csmemset(data->data, UNUSED_DATUM_PATTERN, data->maximum_count * data->size);
+
+	for (long index = 0; index < data->maximum_count; index++)
 	{
-		match_vassert(THIS_FILE, 862, false,
-			csprintf(temporary, "%s index #%d (0x%x) is out of range (%d)", data->name, absolute_index, index, data->count));
+		s_datum_header *header = (s_datum_header *)((byte *)data->data + index * data->size);
+
+		header->identifier = 0;
 	}
 
-	if (DATUM_IS_FREE(header))
+	if (data->in_use_bit_vector)
 	{
-		match_vassert(THIS_FILE, 867, false,
-			csprintf(temporary, "%s index #%d (0x%x) is unused", data->name, absolute_index, index));
+		csmemset(data->in_use_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(data->maximum_count) * sizeof(unsigned long));
 	}
 
-	if (header->identifier != DATUM_INDEX_TO_IDENTIFIER(index))
-	{
-		match_vassert(THIS_FILE, 872, false,
-			csprintf(temporary, "%s index #%d (0x%x) is changed, should be 0x%x", data->name, absolute_index, index, BUILD_DATUM_INDEX(header->identifier, absolute_index)));
-	}
-
-	match_assert(THIS_FILE, 875, header==align_pointer(header, data->alignment_bits));
-
-	return header;
-}
-
-void *datum_get_absolute(s_data_array *data, long absolute_index)
-{
-	s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
-
-	match_assert(THIS_FILE, 889, data);
-	match_assert(THIS_FILE, 890, data->valid);
-	match_vassert(THIS_FILE, 892, absolute_index != NONE,
-		csprintf(temporary, "tried to access %s index NONE", data->name));
-	match_vassert(THIS_FILE, 893, DATUM_INDEX_TO_IDENTIFIER(absolute_index) == 0,
-		csprintf(temporary, "tried to access %s using datum_get_absolute() with a non absolute index #%d", data->name, absolute_index));
-
-	if (absolute_index < 0 || absolute_index >= data->count)
-	{
-		match_vassert(THIS_FILE, 898, false,
-			csprintf(temporary, "%s absolute index #%d is out of range (%d)", data->name, absolute_index, data->count));
-	}
-
-	if (DATUM_IS_FREE(header))
-	{
-		match_vassert(THIS_FILE, 903, false,
-			csprintf(temporary, "%s absolute index #%d is unused", data->name, absolute_index));
-	}
-
-	match_assert(THIS_FILE, 906, header==align_pointer(header, data->alignment_bits));
-
-	return header;
-}
-#endif
-
-void *datum_try_and_get(s_data_array const *data, long index)
-{
-	void *result = NULL;
-
-	match_assert(THIS_FILE, 919, data);
-	match_assert(THIS_FILE, 920, data->valid);
-
-	if (index != NONE)
-	{
-		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
-		long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
-
-		match_vassert(THIS_FILE, 927, identifier != 0,
-			csprintf(temporary, "tried to access %s using datum_try_and_get() with an absolute index #%d", data->name, index));
-		match_vassert(THIS_FILE, 928, absolute_index >= 0 && absolute_index < data->maximum_count,
-			csprintf(temporary, "tried to access %s using datum_try_and_get() with an index 0x%08X outside maximum range [0, %d)", data->name, index, data->maximum_count));
-
-		if (absolute_index < data->count)
-		{
-			s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
-
-			if (!DATUM_IS_FREE(header) && header->identifier == identifier)
-			{
-				result = header;
-			}
-		}
-	}
-
-	match_assert(THIS_FILE, 942, result==align_pointer(result, data->alignment_bits));
-
-	return result;
-}
-
-void *datum_try_and_get_unsafe(s_data_array const *data, long index)
-{
-	void *result = NULL;
-
-	match_assert(THIS_FILE, 957, data);
-	match_assert(THIS_FILE, 958, data->valid);
-
-	if (index != NONE)
-	{
-		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
-		long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
-
-		if (absolute_index >= 0 && absolute_index < data->count)
-		{
-			s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
-
-			if (!DATUM_IS_FREE(header) && header->identifier == identifier)
-			{
-				result = header;
-			}
-		}
-	}
-
-	match_assert(THIS_FILE, 978, result==align_pointer(result, data->alignment_bits));
-
-	return result;
-}
-
-void *datum_try_and_get_absolute(s_data_array const *data, long absolute_index)
-{
-	void *result = NULL;
-
-	match_assert(THIS_FILE, 989, data);
-	match_assert(THIS_FILE, 990, data->valid);
-
-	if (absolute_index != NONE)
-	{
-		match_vassert(THIS_FILE, 994, DATUM_INDEX_TO_IDENTIFIER(absolute_index) == 0,
-			csprintf(temporary, "tried to access %s using datum_try_and_get_absolute() with a non absolute index #%d (0x%x)", data->name, DATUM_INDEX_TO_ABSOLUTE_INDEX(absolute_index), absolute_index));
-
-		if (absolute_index >= 0 && absolute_index < data->count)
-		{
-			s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
-
-			if (!DATUM_IS_FREE(header))
-			{
-				result = header;
-			}
-		}
-	}
-
-	match_assert(THIS_FILE, 1008, result==align_pointer(result, data->alignment_bits));
-
-	return result;
-}
-
-long datum_absolute_index_to_index(s_data_array *data, long absolute_index)
-{
-	long index = NONE;
-
-	if (absolute_index != NONE)
-	{
-		s_datum_header *header = (s_datum_header *)datum_get_absolute(data, absolute_index);
-
-		index = BUILD_DATUM_INDEX(header->identifier, absolute_index);
-	}
-
-	return index;
+	data_verify(data);
+	data_update_protection(data);
 }
 
 void data_iterator_begin(s_data_iterator *iterator, s_data_array *data)
 {
 	data_verify(data);
-	match_assert(THIS_FILE, 1034, data->valid);
+	match_assert(THIS_FILE, 480, data->valid);
 
 	iterator->data = data;
 	iterator->absolute_index = NONE;
 	iterator->index = NONE;
-#ifdef DEBUG
 	iterator->signature = (unsigned long)data ^ DATA_ITERATOR_SIGNATURE;
-#endif
+}
+
+/* Finds the first datum in use, from absolute_index on. */
+static long data_next_absolute_index(s_data_array *data, long absolute_index)
+{
+	long result = NONE;
+
+	data_verify(data);
+	match_assert(THIS_FILE, 501, data->valid);
+
+	if (absolute_index >= 0 && absolute_index < data->count)
+	{
+		unsigned long *in_use_bit_vector = data->in_use_bit_vector;
+
+		if (in_use_bit_vector)
+		{
+			do
+			{
+				if (BIT_VECTOR_TEST_FLAG(in_use_bit_vector, absolute_index))
+				{
+					result = absolute_index;
+					break;
+				}
+
+				absolute_index++;
+			}
+			while (absolute_index < data->count);
+		}
+		else
+		{
+			s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
+
+			do
+			{
+				if (!DATUM_IS_FREE(header))
+				{
+					result = absolute_index;
+					break;
+				}
+
+				absolute_index++;
+				header = (s_datum_header *)offset_pointer(header, data->size);
+			}
+			while (absolute_index < data->count);
+		}
+	}
+
+	return result;
 }
 
 void *data_iterator_next(s_data_iterator *iterator)
 {
 	void *result;
+	long next_absolute_index;
 	s_data_array *data = iterator->data;
 
-	match_vassert(THIS_FILE, 1056, iterator->signature == ((unsigned long)iterator->data ^ DATA_ITERATOR_SIGNATURE), "uninitialized iterator passed to iterator_next()");
+	match_vassert(THIS_FILE, 552, iterator->signature == ((unsigned long)iterator->data ^ DATA_ITERATOR_SIGNATURE), "uninitialized iterator passed to iterator_next()");
 
 	data_verify(data);
-	match_assert(THIS_FILE, 1060, data->valid);
+	match_assert(THIS_FILE, 555, data->valid);
 
-	long next_absolute_index = data_next_absolute_index(data, iterator->absolute_index + 1);
+	next_absolute_index = data_next_absolute_index(iterator->data, iterator->absolute_index == NONE ? 0 : iterator->absolute_index + 1);
 
 	if (next_absolute_index != NONE)
 	{
@@ -887,7 +479,7 @@ void *data_iterator_next(s_data_iterator *iterator)
 		iterator->index = BUILD_DATUM_INDEX(header->identifier, next_absolute_index);
 		result = header;
 
-		match_assert(THIS_FILE, 1072, iterator->index != NONE);
+		match_assert(THIS_FILE, 567, iterator->index != NONE);
 	}
 	else
 	{
@@ -896,72 +488,9 @@ void *data_iterator_next(s_data_iterator *iterator)
 		result = NULL;
 	}
 
-	match_assert(THIS_FILE, 1081, ((result == NULL) && (iterator->index == NONE)) || ((result != NULL) && (iterator->index != NONE)));
+	match_assert(THIS_FILE, 576, ((result == NULL) && (iterator->index == NONE)) || ((result != NULL) && (iterator->index != NONE)));
 
 	return result;
-}
-
-long data_next_index(s_data_array *data, long index)
-{
-	long absolute_index = index == NONE ? 0 : DATUM_INDEX_TO_ABSOLUTE_INDEX(index) + 1;
-	long next_absolute_index = data_next_absolute_index(data, absolute_index);
-
-	return datum_absolute_index_to_index(data, next_absolute_index);
-}
-
-/* Finds the first bit that is set, from absolute_index on. */
-static long data_next_absolute_index(s_data_array const *data, long absolute_index)
-{
-	__asm
-	{
-		mov ecx, data
-		mov eax, absolute_index
-		mov edx, [ecx]s_data_array.in_use_bit_vector
-		mov ecx, [ecx]s_data_array.count
-		cmp eax, ecx
-		jge not_found
-
-		; the rest of the first long
-		push ecx
-		mov ecx, eax
-		shr eax, LONG_BITS_BITS
-		mov ebx, [edx + eax * 4]
-		and ecx, LONG_BITS - 1
-		shr ebx, cl
-		bsf ebx, ebx
-		jnz found_in_first_long
-
-		; the longs after it
-		pop ecx
-		sub ecx, 1
-		sar ecx, LONG_BITS_BITS
-		sub ecx, eax
-		jbe not_found
-
-	next_long:
-		inc eax
-		mov ebx, [edx + eax * 4]
-		bsf ebx, ebx
-		loopz next_long
-		jnz found
-
-	not_found:
-		mov eax, NONE
-		jmp done
-
-	found:
-		shl eax, LONG_BITS_BITS
-		add eax, ebx
-		jmp done
-
-	found_in_first_long:
-		shl eax, LONG_BITS_BITS
-		add eax, ebx
-		add eax, ecx
-		pop ecx
-
-	done:
-	}
 }
 
 long data_last_index(s_data_array *data)
@@ -969,7 +498,7 @@ long data_last_index(s_data_array *data)
 	long test;
 	long index = NONE;
 
-	match_assert(THIS_FILE, 1184, data->valid);
+	match_assert(THIS_FILE, 587, data->valid);
 
 	while ((test = data_next_index(data, index)) != NONE)
 	{
@@ -979,14 +508,37 @@ long data_last_index(s_data_array *data)
 	return index;
 }
 
+long data_next_index(s_data_array *data, long index)
+{
+	long next_index;
+	long absolute_index;
+	long next_absolute_index;
+
+	match_assert(THIS_FILE, 601, data->valid);
+
+	next_index = NONE;
+	absolute_index = index == NONE ? 0 : DATUM_INDEX_TO_ABSOLUTE_INDEX(index) + 1;
+	next_absolute_index = data_next_absolute_index(data, absolute_index);
+
+	if (next_absolute_index != NONE)
+	{
+		s_datum_header *header = (s_datum_header *)((byte *)data->data + next_absolute_index * data->size);
+
+		next_index = BUILD_DATUM_INDEX(header->identifier, next_absolute_index);
+	}
+
+	return next_index;
+}
+
 long data_previous_index(s_data_array *data, long index)
 {
 	long prev_index = NONE;
+	long absolute_index;
 
 	data_verify(data);
-	match_assert(THIS_FILE, 1202, data->valid);
+	match_assert(THIS_FILE, 625, data->valid);
 
-	long absolute_index = index == NONE ? data->count - 1 : DATUM_INDEX_TO_ABSOLUTE_INDEX(index) - 1;
+	absolute_index = index == NONE ? data->count - 1 : DATUM_INDEX_TO_ABSOLUTE_INDEX(index) - 1;
 
 	if (absolute_index >= 0 && absolute_index < data->count)
 	{
@@ -1008,54 +560,54 @@ long data_previous_index(s_data_array *data, long index)
 	return prev_index;
 }
 
-#ifdef DEBUG
-void data_verify(s_data_array const *data)
+void *datum_try_and_get(s_data_array *data, long index)
 {
-	match_assert(THIS_FILE, 1275, data);
+	void *result = NULL;
 
-	if (data->signature == DATA_ARRAY_SIGNATURE &&
-		data->maximum_count >= 0 &&
-		data->count >= 0 &&
-		data->count <= data->maximum_count &&
-		data->first_possibly_free_absolute_index >= 0 &&
-		data->first_possibly_free_absolute_index <= data->maximum_count &&
-		data->actual_count >= 0 &&
-		data->actual_count <= data->count &&
-		(TEST_BIT(data->flags, _data_array_disconnected_bit) || data->data) &&
-		data->in_use_bit_vector)
+	if (index != NONE)
 	{
-		if (k_data_verify_every_datum)
+		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
+		long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
+
+		match_assert(THIS_FILE, 661, data->valid);
+		match_assert(THIS_FILE, 662, identifier || !TEST_FLAG(data->flags, _data_array_identifier_zero_invalid_bit));
+
+		if (absolute_index >= 0 && absolute_index < data->maximum_count)
 		{
-			data_verify_slow(data);
+			s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
+
+			if (!DATUM_IS_FREE(header) && (!identifier || header->identifier == identifier))
+			{
+				result = header;
+			}
 		}
 	}
-	else
-	{
-		match_vassert(THIS_FILE, 1292, false,
-			csprintf(temporary, "%s data array @%p is bad or not allocated", data->name, data));
-	}
+
+	return result;
 }
-#endif
 
-static void data_verify_slow(s_data_array const *data)
+void *datum_get(s_data_array *data, long index)
 {
-	for (long index = 0; index < data->maximum_count; index++)
+	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
+	long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
+
+	match_assert(THIS_FILE, 716, data->valid);
+	match_assert(THIS_FILE, 717, identifier || !TEST_FLAG(data->flags, _data_array_identifier_zero_invalid_bit));
+
+	if (absolute_index >= 0 && absolute_index < data->count)
 	{
-		s_datum_header *header = (s_datum_header *)((byte *)data->data + index * data->size);
+		s_datum_header *header = (s_datum_header *)((byte *)data->data + absolute_index * data->size);
 
-		if (DATUM_IS_FREE(header))
+		if (!DATUM_IS_FREE(header) && (!identifier || identifier == header->identifier))
 		{
-			bool memory_is_bad_data_pattern = memory_is_set(header + 1, UNUSED_DATUM_PATTERN, data->size - sizeof(*header));
-
-			match_vassert(THIS_FILE, 1260, memory_is_bad_data_pattern,
-				csprintf(temporary, "%s index #%d isn't as free as it should be (something is writing to an unused datum)", data->name, index));
-			match_assert(THIS_FILE, 1261, !BIT_VECTOR_TEST_FLAG(data->in_use_bit_vector, index));
-		}
-		else
-		{
-			match_assert(THIS_FILE, 1265, BIT_VECTOR_TEST_FLAG(data->in_use_bit_vector, index));
+			return header;
 		}
 	}
+
+	match_vassert(THIS_FILE, 733, index != NONE, csprintf(temporary, "tried to access %s index NONE", data->name));
+	match_vassert(THIS_FILE, 735, false, csprintf(temporary, "%s index #%d (0x%x) is unused or changed", data->name, DATUM_INDEX_TO_ABSOLUTE_INDEX(index), index));
+
+	return NULL;
 }
 
 static bool memory_is_set(void *memory, byte value, long length)
@@ -1076,6 +628,116 @@ static bool memory_is_set(void *memory, byte value, long length)
 	return is_equal;
 }
 
+void data_verify(s_data_array const *data)
+{
+	match_assert(THIS_FILE, 794, data);
+
+	if (data->signature == DATA_ARRAY_SIGNATURE &&
+		data->maximum_count >= 0 &&
+		data->count >= 0 &&
+		data->count <= data->maximum_count &&
+		data->first_possibly_free_absolute_index >= 0 &&
+		data->first_possibly_free_absolute_index <= data->maximum_count &&
+		data->actual_count >= 0 &&
+		data->actual_count <= data->count &&
+		(TEST_FLAG(data->flags, _data_array_disconnected_bit) || data->data))
+	{
+		if (k_data_verify_every_datum)
+		{
+			data_verify_slow(data);
+		}
+	}
+	else
+	{
+		match_vassert(THIS_FILE, 810, false, csprintf(temporary, "%s data array @%p is bad or not allocated", data->name, data));
+	}
+}
+
+static void data_verify_slow(s_data_array const *data)
+{
+	for (long index = 0; index < data->maximum_count; index++)
+	{
+		s_datum_header *header = (s_datum_header *)((byte *)data->data + index * data->size);
+
+		if (DATUM_IS_FREE(header))
+		{
+			bool memory_is_bad_data_pattern = memory_is_set(header + 1, UNUSED_DATUM_PATTERN, data->size - sizeof(*header));
+
+			match_vassert(THIS_FILE, 772, memory_is_bad_data_pattern,
+				csprintf(temporary, "%s index #%d isn't as free as it should be (something is writing to an unused datum)", data->name, index));
+
+			if (data->in_use_bit_vector)
+			{
+				match_assert(THIS_FILE, 776, !BIT_VECTOR_TEST_FLAG(data->in_use_bit_vector, index));
+			}
+		}
+		else
+		{
+			if (data->in_use_bit_vector)
+			{
+				match_assert(THIS_FILE, 783, BIT_VECTOR_TEST_FLAG(data->in_use_bit_vector, index));
+			}
+		}
+	}
+}
+
+static void datum_initialize(s_data_array *data, s_datum_header *header)
+{
+	byte *bytes;
+	long byte_index;
+
+	match_assert(THIS_FILE, 824, !IsBadReadPtr(data, sizeof(*data)));
+	match_assert(THIS_FILE, 825, !IsBadReadPtr(header, data->size));
+
+	bytes = (byte *)header;
+
+	for (byte_index = sizeof(s_datum_header); byte_index < data->size; byte_index++)
+	{
+		match_vassert(THIS_FILE, 837, bytes[byte_index] == UNUSED_DATUM_PATTERN,
+			csprintf(temporary, "%s index #%d isn't as free as it should be (something is writing to an unused datum)", data->name, (byte *)header - (byte *)data->data));
+	}
+
+	csmemset(header, 0, data->size);
+	match_assert(THIS_FILE, 843, data->next_identifier != 0);
+	header->identifier = data->next_identifier;
+	data->next_identifier++;
+
+	if (data->next_identifier == 0)
+	{
+		data->next_identifier = FIRST_DATUM_IDENTIFIER;
+	}
+}
+
+void data_copy(s_data_array const *src, s_data_array *dst)
+{
+	long index;
+	long size = src->size;
+
+	match_assert(THIS_FILE, 860, src->size == dst->size);
+	match_assert(THIS_FILE, 861, src->maximum_count == dst->maximum_count);
+
+	/* an original bug: NONE is no valid absolute index, so this finds nothing and nothing is copied */
+	for (index = data_next_absolute_index((s_data_array *)src, NONE);
+		index != NONE;
+		index = data_next_absolute_index((s_data_array *)src, index))
+	{
+		s_datum_header *src_datum = (s_datum_header *)((byte *)src->data + index * size);
+		s_datum_header *dst_datum = (s_datum_header *)((byte *)dst->data + index * size);
+
+		if (!DATUM_IS_FREE(dst_datum))
+		{
+			datum_delete(dst, BUILD_DATUM_INDEX(dst_datum->identifier, index));
+		}
+
+		if (!DATUM_IS_FREE(src_datum))
+		{
+			datum_new_at_index(dst, BUILD_DATUM_INDEX(src_datum->identifier, index));
+			match_assert(THIS_FILE, 878, dst_datum->identifier == src_datum->identifier);
+			csmemcpy(dst_datum, src_datum, size);
+		}
+	}
+}
+
 static void data_unprotect_all(s_data_array const *data)
 {
 	data_set_protection(data, data->maximum_count);
@@ -1086,59 +748,59 @@ static void data_update_protection(s_data_array const *data)
 	data_set_protection(data, data->count);
 }
 
-#ifdef DEBUG
 static void data_set_protection(s_data_array const *data, long unproteced_element_count)
 {
-	c_profile_section_scoped profile(&data_set_protection_section);
 	void *interior_start;
 	long interior_count;
 	void *read_write_start;
 	long read_write_count;
 
-	if (!TEST_BIT(data->flags, _data_array_protection_bit))
+	if (!TEST_FLAG(data->flags, _data_array_protection_bit))
 	{
 		/* this array is not protected */
 	}
-	else if (TEST_BIT(data->flags, _data_array_can_disconnect_bit))
+	else if (TEST_FLAG(data->flags, _data_array_can_disconnect_bit))
 	{
 		/* the memory of the datums is not the array's own */
 	}
 	else
 	{
-		match_assert(THIS_FILE, 1403, !TEST_BIT(data->flags, _data_array_disconnected_bit));
-		match_assert(THIS_FILE, 1404, data->data);
-		match_assert(THIS_FILE, 1405, data->size > 0);
-		match_assert(THIS_FILE, 1406, data->maximum_count > 0);
-		match_assert(THIS_FILE, 1407, unproteced_element_count >= 0);
-		match_assert(THIS_FILE, 1408, unproteced_element_count <= data->maximum_count);
+		void *no_access_start;
+		long no_access_count;
+
+		match_assert(THIS_FILE, 990, !TEST_FLAG(data->flags, _data_array_disconnected_bit));
+		match_assert(THIS_FILE, 991, data->data);
+		match_assert(THIS_FILE, 992, data->size > 0);
+		match_assert(THIS_FILE, 993, data->maximum_count > 0);
+		match_assert(THIS_FILE, 994, unproteced_element_count >= 0);
+		match_assert(THIS_FILE, 995, unproteced_element_count <= data->maximum_count);
 
 		build_interior_region(data->data, data->size * data->maximum_count, &interior_start, &interior_count);
 		build_read_write_region(data->data, data->size * unproteced_element_count, interior_start, interior_count, &read_write_start, &read_write_count);
 
-		void *no_access_start = offset_pointer(interior_start, read_write_count);
-		long no_access_count = interior_count - read_write_count;
+		no_access_start = offset_pointer(interior_start, read_write_count);
+		no_access_count = interior_count - read_write_count;
 
-		match_assert(THIS_FILE, 1422, interior_count >= read_write_count);
+		match_assert(THIS_FILE, 1009, interior_count >= read_write_count);
 
 		memory_set_protection(no_access_start, no_access_count, _memory_protection_noaccess);
 		memory_set_protection(read_write_start, read_write_count, _memory_protection_readwrite);
 	}
 }
-#endif
 
 static void build_interior_region(void *start, long count, void **interior_start_reference, long *interior_count_reference)
 {
-	unsigned long interior_start = ((unsigned long)start + k_physical_memory_page_mask) & ~k_physical_memory_page_mask;
+	unsigned long interior_start = ((unsigned long)start + (k_page_size - 1)) & ~(k_page_size - 1);
 	long bytes_rounded_up = interior_start - (unsigned long)start;
 	long interior_count = count;
 
-	match_assert(THIS_FILE, 1328, (bytes_rounded_up >= 0) && (bytes_rounded_up < k_physical_memory_page_size));
+	match_assert(THIS_FILE, 918, (bytes_rounded_up >= 0) && (bytes_rounded_up < k_page_size));
 
 	interior_count -= bytes_rounded_up;
 	interior_count = MAX(interior_count, 0);
-	interior_count &= ~k_physical_memory_page_mask;
+	interior_count &= ~(k_page_size - 1);
 
-	match_assert(THIS_FILE, 1337, (interior_start & k_physical_memory_page_mask) == 0);
+	match_assert(THIS_FILE, 927, (interior_start & (k_page_size - 1)) == 0);
 
 	*interior_start_reference = (void *)interior_start;
 	*interior_count_reference = interior_count;
@@ -1152,21 +814,14 @@ static void build_read_write_region(void *start, long count, void *interior_star
 
 	read_write_count -= bytes_rounded_up;
 	read_write_count = MAX(read_write_count, 0);
-	read_write_count = (read_write_count + k_physical_memory_page_mask) & ~k_physical_memory_page_mask;
+	read_write_count = (read_write_count + (k_page_size - 1)) & ~(k_page_size - 1);
 
-	match_assert(THIS_FILE, 1369, (interior_count + k_physical_memory_page_size) >= (read_write_count));
+	match_assert(THIS_FILE, 957, (interior_count + k_page_size) >= (read_write_count));
 
 	read_write_count = MIN(read_write_count, interior_count);
 
-	match_assert(THIS_FILE, 1372, (read_write_start & k_physical_memory_page_mask) == 0);
+	match_assert(THIS_FILE, 960, (read_write_start & (k_page_size - 1)) == 0);
 
 	*read_write_start_reference = (void *)read_write_start;
 	*read_write_count_reference = read_write_count;
-}
-
-static bool data_should_verify_data_pattern(s_data_array const *data)
-{
-	bool result = TEST_BIT(data->flags, _data_array_verify_data_pattern_bit);
-
-	return result;
 }

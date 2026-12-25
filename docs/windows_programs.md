@@ -73,8 +73,7 @@ Run `python bootstrap.py` after adding a file. `tools/ida_import.py` names an ID
 - **Flags** of the programs' own objects. guerilla's are known: `/GR /D_WINDOWS /D_MBCS /DNDEBUG` on top of those of tool, as `config.json`
   explains. `/D_WINDOWS` and the values of `WINVER`, `_WIN32_WINNT` and `_WIN32_IE` in `guerilla/stdafx.h` are guesses: nothing has shown them yet.
   Files whose first initializer is `_$E1` in the map, such as `tag_information`, do not include `stdafx.h`; `atlbase.h` takes the first number.
-  sapien's are explained in its `config.json`. The files in `sapien/` and those it shares with guerilla have `/Ob1`: only functions that are
-  defined in their class or marked `inline` are inlined. Its map marks those with `i`. Files in `sapien/` start with `#include "stdafx.h"`.
+  sapien's are explained in its `config.json`: the same without `/D_MBCS`. Files in `sapien/` start with `#include "stdafx.h"`.
 - **Other people's code.** By their names, `GridCtrl`, `GridCell*`, `InPlace*` and `TitleTip` look like Chris Maunder's MFC Grid Control,
   and `PropTree*`, `CoolDialogBar` and `ProgressWnd` like published MFC classes, too. If so, take the published source and its license instead of
   decompiling them, and list them in [project.md](project.md#third-party-code).

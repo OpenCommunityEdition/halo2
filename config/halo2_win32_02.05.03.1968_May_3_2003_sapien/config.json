@@ -33,10 +33,9 @@
         "zlib": "zlib"
     },
     "extracted_data": {},
-    // The physics files, and only these, have functions without a frame pointer. The files of sapien/ do not inline small functions that are
-    // not declared inline. Those of guerilla/ are also in guerilla.exe: each project had a stdafx.h of its own.
+    // The physics files, and only these, have functions without a frame pointer. The files of guerilla/ are also in guerilla.exe:
+    // each project had a stdafx.h of its own.
     "source_cflags": {
-        "versions/02.05.03.1968/source/sapien/": "sapien",
         "versions/02.05.03.1968/source/guerilla/": "sapien_guerilla",
         "versions/02.05.03.1968/source/physics/havok.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_shapes.cpp": "game_havok",
@@ -55,20 +54,16 @@
             "base": "game",
             "flags": ["/Oy"]
         },
-        // The program's own objects have run-time type information (/GR: `??_R0?AVCOptionsView@@@8`). /D_WINDOWS, /D_MBCS and /DNDEBUG are
-        // those of guerilla. /DSHANDLE_PTR=long is for what we compile with: see guerilla's config.json.
+        // The program's own objects have run-time type information (/GR: `??_R0?AVCOptionsView@@@8`). /D_WINDOWS and /DNDEBUG are
+        // those of guerilla. _MBCS is not defined: no object refers to a function such as _mbsrchr, but to strrchr.
+        // /DSHANDLE_PTR=long is for what we compile with: see guerilla's config.json.
         "game_executable": {
             "base": "game",
-            "flags": ["/GR", "/D_WINDOWS", "/D_MBCS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include", "/I..\\..\\external_libraries\\wtl\\include"]
-        },
-        // /Ob1: COptionsView::ProcessWindowMessage calls the short OnEraseBackground, which /O2 alone would inline.
-        "sapien": {
-            "base": "game_executable",
-            "flags": ["/Ob1"]
+            "flags": ["/GR", "/D_WINDOWS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include", "/I..\\..\\external_libraries\\wtl\\include"]
         },
         // Includes sapien/stdafx.h first. It has the same include guard as guerilla/stdafx.h, which is skipped then.
         "sapien_guerilla": {
-            "base": "sapien",
+            "base": "game_executable",
             "flags": ["/FIsapien\\stdafx.h"]
         },
         "library": {

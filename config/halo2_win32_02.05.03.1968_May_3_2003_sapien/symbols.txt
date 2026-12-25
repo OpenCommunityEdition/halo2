@@ -15155,3 +15155,6 @@ _visited_tags = 0x0089FDB0 ide_calculate_baggage.obj size:0x10
 _bloat_sizes = 0x0089FDC0 ide_calculate_baggage.obj size:0xC
 _block_sizes = 0x0089FDCC ide_calculate_baggage.obj size:0xC
 ?name_checkers@@3PAUeditor_name_checker@@A = 0x008074F8 editor_names_definitions.obj size:0x90
+
+# property_field_default_dialogs.obj
+constant 0x808080 property_field_default_dialogs.obj

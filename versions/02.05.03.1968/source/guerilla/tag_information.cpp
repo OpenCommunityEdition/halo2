@@ -6,11 +6,11 @@
 
 /* ---------- code */
 
-field_information::field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag) :
+field_information::field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info) :
 	dialog(NULL),
 	field(field),
 	address(address),
-	tag(tag),
+	tag_info(tag_info),
 	next_field(NULL),
 	parent_field(parent_field),
 	offset(offset),
@@ -35,5 +35,5 @@ unsigned long tag_information::get_group_tag() const
 
 field_information *tag_information::get_first_field()
 {
-	return first_field;
+	return fields;
 }

@@ -138,14 +138,14 @@ public:
 
 	tag_information *get_tag() const
 	{
-		return tag;
+		return tag_info;
 	}
 
 	inline long get_tag_index() const;
 	inline void set_modified();
 
 protected:
-	field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag);
+	field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
 
 	virtual ~field_information()
 	{
@@ -157,7 +157,7 @@ public:
 	field_dialog *dialog;
 	tag_field const *field;
 	void *address;
-	tag_information *tag;
+	tag_information *tag_info;
 	field_information *next_field;
 	block_information *parent_field;
 	long offset;
@@ -204,7 +204,9 @@ public:
 
 	long get_element_count()
 	{
-		return get_block() ? get_block()->count : 0;
+		tag_block *block = get_block();
+
+		return block ? block->count : 0;
 	}
 
 	tag_block_definition *get_block_definition()
@@ -219,7 +221,7 @@ public:
 	}
 
 protected:
-	block_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag);
+	block_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
 	virtual ~block_information();
 
 	void *get_element_field(long index, field_information *child_field, tag_block *block);
@@ -319,7 +321,7 @@ protected:
 
 	/* the field of the root block, which is in no tag definition */
 	tag_field *root_field;
-	field_information *first_field;
+	field_information *fields;
 	block_information *root_block;
 };
 
@@ -327,12 +329,12 @@ protected:
 
 inline long field_information::get_tag_index() const
 {
-	return tag->get_tag_index();
+	return tag_info->get_tag_index();
 }
 
 inline void field_information::set_modified()
 {
-	tag->get_document()->set_modified();
+	tag_info->get_document()->set_modified();
 }
 
 #endif // __TAG_INFORMATION_H__

@@ -18,8 +18,8 @@ file_parser::file_parser(char *file_data)
 {
 	data = file_data;
 	line = NULL;
-	end_of_file = false;
 	error = false;
+	current_version = false;
 	end_of_line = false;
 }
 
@@ -30,7 +30,7 @@ bool file_parser::try_to_advance_line(void)
 	line = NULL;
 	end_of_line = false;
 
-	if (!end_of_file)
+	if (!error)
 	{
 		while (isspace(*data))
 		{

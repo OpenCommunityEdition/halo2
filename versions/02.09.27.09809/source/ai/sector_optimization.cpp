@@ -952,16 +952,16 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 
 					long mid_link_index = iterator.link_index;
 					long mid_vertex_index = iterator.other_vertex_index;
-					long sector0 = iterator.sector_index;
-					long sector1 = iterator.other_sector_index;
+					long sector_index0 = iterator.sector_index;
+					long sector_index1 = iterator.other_sector_index;
 
 					if (start_index != NONE && end_index != NONE && mid_link_index != NONE &&
 						start_vertex_index != NONE && end_vertex_index != NONE &&
-						sector0 != NONE && sector1 != NONE && far_sector_index != NONE)
+						sector_index0 != NONE && sector_index1 != NONE && far_sector_index != NONE)
 					{
 						link_constructor *mid_link = link_constructor_get(mid_link_index);
 
-						if (surfaces_compatible(sector0, sector1, NULL) &&
+						if (surfaces_compatible(sector_index0, sector_index1, NULL) &&
 							!TEST_FLAG(mid_link->flags, _sector_link_intersection_edge) &&
 							mid_link->hint_index == NONE)
 						{
@@ -971,8 +971,8 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 							bool end_possible = false;
 							link_constructor *start_link = link_constructor_get(start_index);
 							link_constructor *end_link = link_constructor_get(end_index);
-							sector_constructor *s0 = sector_constructor_get(sector0);
-							sector_constructor *s1 = sector_constructor_get(sector1);
+							sector_constructor *sector0 = sector_constructor_get(sector_index0);
+							sector_constructor *sector1 = sector_constructor_get(sector_index1);
 							real_point3d *mid_point = &vertex_constructor_get(mid_vertex_index)->point;
 							real_point3d *start_point = &vertex_constructor_get(start_vertex_index)->point;
 							real_point3d *end_point = &vertex_constructor_get(end_vertex_index)->point;
@@ -984,13 +984,13 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 							{
 								if (start_link->links[start_reversed] != mid_link_index)
 								{
-									long post_mid_link_index = get_ccw_link(mid_link_index, sector1);
+									long post_mid_link_index = get_ccw_link(mid_link_index, sector_index1);
 
 									if (post_mid_link_index >= 0 && post_mid_link_index < global_num_links)
 									{
-										match_assert(THIS_FILE, 949, get_cw_vertex(post_mid_link_index, s1) == mid_vertex_index);
+										match_assert(THIS_FILE, 949, get_cw_vertex(post_mid_link_index, sector1) == mid_vertex_index);
 
-										long next_vertex_index = get_ccw_vertex(post_mid_link_index, s1);
+										long next_vertex_index = get_ccw_vertex(post_mid_link_index, sector1);
 
 										if (next_vertex_index >= 0 && next_vertex_index < global_num_vertices)
 										{
@@ -1005,15 +1005,15 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 									}
 								}
 
-								if (cw_link(end_index, sector1) != mid_link_index)
+								if (cw_link(end_index, sector_index1) != mid_link_index)
 								{
-									long pre_mid_link_index = cw_link(mid_link_index, sector0);
+									long pre_mid_link_index = cw_link(mid_link_index, sector_index0);
 
 									if (pre_mid_link_index >= 0 && pre_mid_link_index < global_num_links)
 									{
-										match_assert(THIS_FILE, 972, get_ccw_vertex(pre_mid_link_index, s0) == mid_vertex_index);
+										match_assert(THIS_FILE, 972, get_ccw_vertex(pre_mid_link_index, sector0) == mid_vertex_index);
 
-										long previous_vertex_index = get_cw_vertex(pre_mid_link_index, s0);
+										long previous_vertex_index = get_cw_vertex(pre_mid_link_index, sector0);
 
 										if (previous_vertex_index >= 0 && previous_vertex_index < global_num_vertices)
 										{
@@ -1043,15 +1043,15 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 										mid_link->index = start_vertex_index;
 									}
 
-									start_link->sectors[start_reversed] = sector1;
-									s0->first_link_index = mid_link_index;
+									start_link->sectors[start_reversed] = sector_index1;
+									sector0->first_link_index = mid_link_index;
 									success = true;
 								}
 								else if (end_possible)
 								{
-									link_constructor *previous_link = link_constructor_get(cw_link(end_index, sector1));
+									link_constructor *previous_link = link_constructor_get(cw_link(end_index, sector_index1));
 
-									if (previous_link->sectors[0] == sector1)
+									if (previous_link->sectors[0] == sector_index1)
 									{
 										previous_link->links[0] = mid_link_index;
 									}
@@ -1072,14 +1072,14 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 										mid_link->index = end_vertex_index;
 									}
 
-									end_link->sectors[!end_reversed] = sector0;
-									s1->first_link_index = mid_link_index;
+									end_link->sectors[!end_reversed] = sector_index0;
+									sector1->first_link_index = mid_link_index;
 									success = true;
 								}
 							}
 
-							verify_sector(sector0);
-							verify_sector(sector1);
+							verify_sector(sector_index0);
+							verify_sector(sector_index1);
 							verify_sector(far_sector_index);
 
 							if (success)

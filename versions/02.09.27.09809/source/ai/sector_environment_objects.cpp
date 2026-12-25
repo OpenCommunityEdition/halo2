@@ -194,7 +194,7 @@ long find_runtime_environment_objects(scenario *scenario, long *out_runtime_obje
 	short instanced_geometry_count = 0;
 
 	match_assert(THIS_FILE, 1905, out_runtime_object_indices);
-	match_assert(THIS_FILE, 2681, scenario->scenery.count<=maximum_object_count);
+	match_assert(THIS_FILE, 1906, scenario->scenery.count<=maximum_object_count);
 
 	csmemset(out_runtime_object_indices, NONE, maximum_object_count * sizeof(long));
 

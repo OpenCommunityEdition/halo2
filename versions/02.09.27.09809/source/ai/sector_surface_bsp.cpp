@@ -62,7 +62,7 @@ void ev_iterator_new(ev_iterator *iterator, long vertex_index);
 collision_edge *ev_iterator_next(ev_iterator *iterator);
 static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices);
 static void local_centroid(pathfinding_data *pf_data, long link_index, long sector_index, real_point3d *centroid);
-static void find_edge_normal(pathfinding_data *pf_data, long link_index, real_vector3d *normal);
+static bool find_edge_normal(pathfinding_data *pf_data, long link_index, real_vector3d *normal);
 static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *link, real_vector3d *plane_normal, real_point3d *plane_point, real_vector3d *edge_normal, real_vector3d *direction, long vertex_index, long surface_index, long edge_index, real_point3d point, int depth, long *vertex_indices, long *surface_indices, long *edge_indices, bool reversed);
 static void create_surface_2dbsp(long surface_index);
 static void create_2dbsps(bool verbose);
@@ -72,6 +72,8 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 
 /* ---------- globals */
 
+bool g_ignore_two_sided_ceiling_links = true;
+bool g_flood_fill_untouched_surfaces = true;
 edge_vertex_ref **vertex_look_up_table;
 edge_vertex_ref *ev_refs;
 dynamic_array bsp2d_node_array;
@@ -121,8 +123,8 @@ bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, boo
 {
 	long index;
 
-	ev_refs = (edge_vertex_ref *)match_malloc(THIS_FILE, 96, 2 * global_sector_bsp->edges.count * sizeof(edge_vertex_ref));
-	vertex_look_up_table = (edge_vertex_ref **)match_malloc(THIS_FILE, 97, global_sector_bsp->vertices.count * sizeof(edge_vertex_ref *));
+	ev_refs = (edge_vertex_ref *)match_malloc(THIS_FILE, 95, 2 * global_sector_bsp->edges.count * sizeof(edge_vertex_ref));
+	vertex_look_up_table = (edge_vertex_ref **)match_malloc(THIS_FILE, 96, global_sector_bsp->vertices.count * sizeof(edge_vertex_ref *));
 
 	for (index = 0; index < global_sector_bsp->vertices.count; index++)
 	{
@@ -158,8 +160,8 @@ bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, boo
 		printf("Creating sector bsps on collision surfaces...\n");
 	}
 
-	sector_valid_flags = (long *)match_malloc(THIS_FILE, 145, BIT_VECTOR_SIZE_IN_LONGS(global_sector_bsp->surfaces.count) * sizeof(long));
-	building_sector_flags = (long *)match_malloc(THIS_FILE, 146, BIT_VECTOR_SIZE_IN_LONGS(global_sector_bsp->surfaces.count) * sizeof(long));
+	sector_valid_flags = (long *)match_malloc(THIS_FILE, 144, BIT_VECTOR_SIZE_IN_LONGS(global_sector_bsp->surfaces.count) * sizeof(long));
+	building_sector_flags = (long *)match_malloc(THIS_FILE, 145, BIT_VECTOR_SIZE_IN_LONGS(global_sector_bsp->surfaces.count) * sizeof(long));
 	csmemset(sector_valid_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(global_sector_bsp->surfaces.count) * sizeof(long));
 	csmemset(building_sector_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(global_sector_bsp->surfaces.count) * sizeof(long));
 
@@ -173,18 +175,38 @@ bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, boo
 
 	create_edge_refs(pf_data, vertex_indices);
 	create_2dbsps(verbose);
-	flood_fill_untouched_surfaces(verbose, global_pathfinding_data);
+	if (g_flood_fill_untouched_surfaces)
+	{
+		flood_fill_untouched_surfaces(verbose, global_pathfinding_data);
+	}
 	progress_done();
 
-	match_free(THIS_FILE, 173, sector_valid_flags);
+	match_free(THIS_FILE, 179, sector_valid_flags);
 	sector_valid_flags = NULL;
-	match_free(THIS_FILE, 175, building_sector_flags);
+	match_free(THIS_FILE, 181, building_sector_flags);
 	building_sector_flags = NULL;
 
-	match_free(THIS_FILE, 178, vertex_look_up_table);
-	match_free(THIS_FILE, 179, ev_refs);
+	match_free(THIS_FILE, 184, vertex_look_up_table);
+	match_free(THIS_FILE, 185, ev_refs);
 
 	return true;
+}
+
+/* Actors do not walk on two-sided surfaces that look down. */
+static inline bool link_on_two_sided_ceiling(sector_link *link)
+{
+	bool result = false;
+
+	if (link->sectors[0] != NONE && sector_constructor_get(link->sectors[0])->two_sided_ceiling)
+	{
+		result = true;
+	}
+	if (link->sectors[1] != NONE && sector_constructor_get(link->sectors[1])->two_sided_ceiling)
+	{
+		result = true;
+	}
+
+	return result;
 }
 
 /* Follows every link over the surfaces it lies on, starting at an end whose place on the collision bsp is known. */
@@ -198,16 +220,16 @@ static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices)
 	long *edge_indices;
 	long index;
 
-	link_flags = (long *)match_malloc(THIS_FILE, 196, BIT_VECTOR_SIZE_IN_LONGS(link_count) * sizeof(long));
+	link_flags = (long *)match_malloc(THIS_FILE, 202, BIT_VECTOR_SIZE_IN_LONGS(link_count) * sizeof(long));
 	csmemset(link_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(global_pathfinding_data->sector_links.count) * sizeof(long));
 
-	surface_indices = (long *)match_malloc(THIS_FILE, 200, global_pathfinding_data->sector_vertices.count * sizeof(long));
+	surface_indices = (long *)match_malloc(THIS_FILE, 206, global_pathfinding_data->sector_vertices.count * sizeof(long));
 	for (index = 0; index < global_pathfinding_data->sector_vertices.count; index++)
 	{
 		surface_indices[index] = NONE;
 	}
 
-	edge_indices = (long *)match_malloc(THIS_FILE, 207, global_pathfinding_data->sector_vertices.count * sizeof(long));
+	edge_indices = (long *)match_malloc(THIS_FILE, 213, global_pathfinding_data->sector_vertices.count * sizeof(long));
 	for (index = 0; index < global_pathfinding_data->sector_vertices.count; index++)
 	{
 		edge_indices[index] = NONE;
@@ -231,20 +253,28 @@ static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices)
 					BIT_VECTOR_SET_FLAG(link_flags, index, true);
 					links_left--;
 				}
+				else if (g_ignore_two_sided_ceiling_links && link_on_two_sided_ceiling(link))
+				{
+					BIT_VECTOR_SET_FLAG(link_flags, index, true);
+					links_left--;
+				}
 				else
 				{
 					real_vector3d edge_normal;
 					real_vector3d plane_normal;
 					real_vector3d direction;
 
-					find_edge_normal(pf_data, index, &edge_normal);
-
-					if (vertex_indices[link->index] != NONE || surface_indices[link->index] != NONE || edge_indices[link->index] != NONE)
+					if (!find_edge_normal(pf_data, index, &edge_normal))
+					{
+						links_left--;
+						BIT_VECTOR_SET_FLAG(link_flags, index, true);
+					}
+					else if (vertex_indices[link->index] != NONE || surface_indices[link->index] != NONE || edge_indices[link->index] != NONE)
 					{
 						vector_from_points3d(&sector_vertex_get(global_pathfinding_data, link->index)->point, &sector_vertex_get(global_pathfinding_data, link->index2)->point, &direction);
-						normalize3d(&direction);
 						cross_product3d(&edge_normal, &direction, &plane_normal);
 						normalize3d(&plane_normal);
+						normalize3d(&direction);
 
 						recursive_create_edge_refs(
 							pf_data,
@@ -269,9 +299,9 @@ static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices)
 					else if (vertex_indices[link->index2] != NONE || surface_indices[link->index2] != NONE || edge_indices[link->index2] != NONE)
 					{
 						vector_from_points3d(&sector_vertex_get(global_pathfinding_data, link->index2)->point, &sector_vertex_get(global_pathfinding_data, link->index)->point, &direction);
-						normalize3d(&direction);
 						cross_product3d(&edge_normal, &direction, &plane_normal);
 						normalize3d(&plane_normal);
+						normalize3d(&direction);
 
 						recursive_create_edge_refs(
 							pf_data,
@@ -305,9 +335,9 @@ static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices)
 		error(_error_silent, "###warning: Not all edges could register themselves on a set of collision surfaces");
 	}
 
-	match_free(THIS_FILE, 320, surface_indices);
-	match_free(THIS_FILE, 321, edge_indices);
-	match_free(THIS_FILE, 322, link_flags);
+	match_free(THIS_FILE, 367, surface_indices);
+	match_free(THIS_FILE, 368, edge_indices);
+	match_free(THIS_FILE, 369, link_flags);
 }
 
 /* The middle between the neighbors of a link in its sector. */
@@ -349,7 +379,7 @@ static void local_centroid(pathfinding_data *pf_data, long link_index, long sect
 }
 
 /* The mean of the normals of the sectors on both sides of a link. */
-static void find_edge_normal(pathfinding_data *pf_data, long link_index, real_vector3d *normal)
+static bool find_edge_normal(pathfinding_data *pf_data, long link_index, real_vector3d *normal)
 {
 	sector_link *link = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->sector_links, link_index, sector_link);
 	real_vector3d normal0;
@@ -386,8 +416,14 @@ static void find_edge_normal(pathfinding_data *pf_data, long link_index, real_ve
 		}
 	}
 
-	normalize3d(normal);
-	match_assert(THIS_FILE, 433, magnitude3d(normal) > 0.99);
+	if (normalize3d(normal) == 0.0f)
+	{
+		return false;
+	}
+
+	match_assert(THIS_FILE, 491, magnitude3d(normal) > 0.99);
+
+	return true;
 }
 
 /* Splits the surfaces under a link, from a point on one of them to the end of the link. */
@@ -436,7 +472,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 
 			other_edge_index = collision_edge_get_next_edge_index(edge, vertex_iterator.surface_index);
 			other_edge = collision_edge_get(global_sector_bsp, other_edge_index);
-			match_assert(THIS_FILE, 543, other_edge_index != NONE);
+			match_assert(THIS_FILE, 614, other_edge_index != NONE);
 
 			vector_from_points3d(&point, &collision_vertex_get(global_sector_bsp, vertex_iterator.other_vertex_index)->point, &vector0);
 			if (other_edge->vertex_indices[0] == vertex_index)
@@ -453,7 +489,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 			}
 			else
 			{
-				match_assert(THIS_FILE, 557, FALSE);
+				match_assert(THIS_FILE, 628, false);
 			}
 
 			if (dot_product3d(&vector0, plane_normal) >= 0.0f && dot_product3d(&vector1, plane_normal) < 0.0f)
@@ -1061,78 +1097,107 @@ static void flood_fill_untouched_surfaces(bool verbose, pathfinding_data *pf_dat
 
 static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface_index, long object_index, unsigned long bsp_reference, collision_bsp const *bsp)
 {
-	long sector_index;
-	collision_surface_edge_iterator iterator;
-	collision_edge *edge;
-	real_point3d point;
-
 	BIT_VECTOR_SET_FLAG(building_sector_flags, surface_index, true);
 
+	long sector_index = NONE;
+	long best_surface_index = NONE;
+	long best_edge_index = NONE;
+	real best_dot = -k_real_max;
+	bool found_valid = false;
+	collision_surface_edge_iterator iterator;
+	collision_edge *edge;
+	real_plane3d plane;
+	real_vector3d normal;
+
+	bsp3d_get_plane_from_designator(&bsp->bsp3d, collision_surface_get(bsp, surface_index)->plane_designator, &plane);
+	normal = plane.n;
+
+	/* the neighbor whose normal is the most like that of the surface; those that have a sector come first */
 	collision_surface_edge_iterator_new(&iterator, surface_index);
-	sector_index = NONE;
 	while ((edge = collision_surface_edge_iterator_next(&iterator)) != NULL)
 	{
 		long other_surface_index = edge->surface_indices[0] == surface_index ? edge->surface_indices[1] : edge->surface_indices[0];
 
 		if (!BIT_VECTOR_TEST_FLAG(building_sector_flags, other_surface_index))
 		{
+			real_plane3d other_plane;
+			real_vector3d other_normal;
+			real dot;
+
 			if (BIT_VECTOR_TEST_FLAG(sector_valid_flags, other_surface_index))
 			{
-				collision_vertex *vertex0 = collision_vertex_get(bsp, edge->vertex_indices[0]);
-				collision_vertex *vertex1 = collision_vertex_get(bsp, edge->vertex_indices[1]);
-				real_vector3d edge_vector;
-				real_vector3d inward;
-				real_plane3d plane;
-
-				/* a point on the other surface, close to the edge */
-				add_vectors3d((real_vector3d *)&vertex0->point, (real_vector3d *)&vertex1->point, (real_vector3d *)&point);
-				scale_vector3d((real_vector3d *)&point, 0.5f, (real_vector3d *)&point);
-				bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, other_surface_index)->plane_designator, &plane);
-				vector_from_points3d(&vertex0->point, &vertex1->point, &edge_vector);
-				if (edge->surface_indices[1] == other_surface_index)
+				if (!found_valid)
 				{
-					cross_product3d(&plane.n, &edge_vector, &inward);
-				}
-				else
-				{
-					cross_product3d(&edge_vector, &plane.n, &inward);
-				}
-				normalize3d(&inward);
-				scale_vector3d(&inward, 0.5f, &inward);
-				add_vectors3d((real_vector3d *)&point, &inward, (real_vector3d *)&point);
-
-				sector_index = collision_surface_get_sector(other_surface_index, NONE, object_index, bsp_reference, &point);
-				if (sector_index == NONE)
-				{
-					if (ai_debug.pathfinding_generation_verbose)
-					{
-						error(_error_silent, "AI ERROR: Invalid sector index in sector bsp flood fill");
-					}
-				}
-				else
-				{
-					break;
+					found_valid = true;
+					best_dot = -k_real_max;
 				}
 			}
-			else
+			else if (found_valid)
 			{
-				sector_index = flood_fill_untouched_surface(pf_data, other_surface_index, object_index, bsp_reference, bsp);
-				if (sector_index != NONE)
-				{
-					break;
-				}
+				continue;
+			}
+
+			bsp3d_get_plane_from_designator(&bsp->bsp3d, collision_surface_get(bsp, other_surface_index)->plane_designator, &other_plane);
+			other_normal = other_plane.n;
+			dot = dot_product3d(&normal, &other_normal);
+			if (dot > best_dot)
+			{
+				best_dot = dot;
+				best_surface_index = other_surface_index;
+				best_edge_index = iterator.edge_index;
 			}
 		}
 	}
 
-	if (sector_index != NONE)
+	if (best_surface_index != NONE)
 	{
-		bsp2d_ref *ref = (bsp2d_ref *)pathfinding_find_bsp2d_ref(pf_data, surface_index, object_index, bsp_reference);
+		if (found_valid)
+		{
+			collision_edge *best_edge = collision_edge_get(bsp, best_edge_index);
+			collision_vertex *vertex0 = collision_vertex_get(bsp, best_edge->vertex_indices[0]);
+			collision_vertex *vertex1 = collision_vertex_get(bsp, best_edge->vertex_indices[1]);
+			real_point3d point;
+			real_vector3d edge_vector;
+			real_vector3d inward;
+			real_plane3d best_plane;
 
-		match_assert(THIS_FILE, 1389, ref);
-		ref->bsp2d_node_index = sector_index;
-		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index, true);
-		number_of_flood_filled_surfaces++;
+			/* a point on the other surface, close to the edge */
+			add_vectors3d((real_vector3d *)&vertex0->point, (real_vector3d *)&vertex1->point, (real_vector3d *)&point);
+			scale_vector3d((real_vector3d *)&point, 0.5f, (real_vector3d *)&point);
+			bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, best_surface_index)->plane_designator, &best_plane);
+			vector_from_points3d(&vertex0->point, &vertex1->point, &edge_vector);
+			if (best_edge->surface_indices[1] == best_surface_index)
+			{
+				cross_product3d(&best_plane.n, &edge_vector, &inward);
+			}
+			else
+			{
+				cross_product3d(&edge_vector, &best_plane.n, &inward);
+			}
+			normalize3d(&inward);
+			scale_vector3d(&inward, 0.5f, &inward);
+			add_vectors3d((real_vector3d *)&point, &inward, (real_vector3d *)&point);
+
+			sector_index = collision_surface_get_sector(best_surface_index, NONE, object_index, bsp_reference, &point);
+			if (sector_index == NONE && ai_debug.pathfinding_generation_verbose)
+			{
+				error(_error_category_ai, _error_silent, "AI ERROR: Invalid sector index in sector bsp flood fill");
+			}
+		}
+		else
+		{
+			sector_index = flood_fill_untouched_surface(pf_data, best_surface_index, object_index, bsp_reference, bsp);
+		}
+
+		if (sector_index != NONE)
+		{
+			bsp2d_ref *ref = (bsp2d_ref *)pathfinding_find_bsp2d_ref(pf_data, surface_index, object_index, bsp_reference);
+
+			match_assert(THIS_FILE, 1512, ref);
+			ref->bsp2d_node_index = sector_index;
+			BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index, true);
+			number_of_flood_filled_surfaces++;
+		}
 	}
 
 	BIT_VECTOR_SET_FLAG(building_sector_flags, surface_index, false);

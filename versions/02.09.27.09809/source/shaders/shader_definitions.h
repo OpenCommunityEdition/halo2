@@ -143,13 +143,15 @@ enum e_shader_bitmap_property
 	_shader_bitmap_property_lightmap_emissive_map,
 	_shader_bitmap_property_lightmap_alphatest_map,
 	_shader_bitmap_property_lightmap_translucent_map,
-	_shader_bitmap_property_active_camo_bump_map = 4
+	_shader_bitmap_property_active_camo_bump_map = 4,
+	k_shader_bitmap_property_count
 };
 
 enum e_shader_color_property
 {
 	_shader_color_property_lightmap_emissive_color = 0,
-	_shader_color_property_lightmap_translucent_color
+	_shader_color_property_lightmap_translucent_color,
+	k_shader_color_property_count
 };
 
 enum e_shader_value_property
@@ -159,7 +161,28 @@ enum e_shader_value_property
 	_shader_value_property_lightmap_half_life,
 	_shader_value_property_lightmap_diffuse_scale,
 	_shader_value_property_lightmap_translucent_alpha,
-	_shader_value_property_lightmap_foliage_scale
+	_shader_value_property_lightmap_foliage_scale,
+	k_shader_value_property_count
+};
+
+/* s_shader_template_property.type */
+enum e_shader_property_type
+{
+	_shader_property_type_unused = 0,
+	_shader_property_type_diffuse_map,
+	_shader_property_type_lightmap_emissive_map,
+	_shader_property_type_lightmap_emissive_color,
+	_shader_property_type_lightmap_emissive_power,
+	_shader_property_type_lightmap_resolution_scale,
+	_shader_property_type_lightmap_half_life,
+	_shader_property_type_lightmap_diffuse_scale,
+	_shader_property_type_lightmap_alphatest_map,
+	_shader_property_type_lightmap_translucent_map,
+	_shader_property_type_lightmap_translucent_color,
+	_shader_property_type_lightmap_translucent_alpha,
+	_shader_property_type_active_camo_bump_map,
+	_shader_property_type_lightmap_foliage_scale,
+	k_number_of_shader_template_properties
 };
 
 enum e_shader_framebuffer_blend_function
@@ -579,9 +602,17 @@ struct s_shader_pass_postprocess_texture_state
 	byte color_key_operation : 4;
 	byte maximum_anisotropy : 4;
 	byte maximum_mipmap_level : 4;
-	byte address_u;
-	byte address_v;
-	byte address_w;
+	union
+	{
+		struct
+		{
+			byte address_u;
+			byte address_v;
+			byte address_w;
+		};
+
+		byte address[3];
+	};
 	unsigned long border_color;
 	unsigned long color_key_color;
 	unsigned long color_sign;
@@ -922,5 +953,295 @@ struct s_shader_postprocess_definition_new
 	tag_block value_properties;
 	tag_block old_levels_of_detail;
 };
+
+/* What a parameter of a shader pass writes to a constant or a state. */
+#pragma pack(push, 1)
+
+struct s_shader_pass_postprocess_constant_new
+{
+	string_id parameter_name;
+	byte component_mask;
+	byte scale_by_texture_stage;
+	byte function_index;
+};
+
+/* What a constant or state is, without what sets it. */
+struct s_shader_constant_info
+{
+	union
+	{
+		struct
+		{
+			word constant_index : 4;
+			word constant_bank : 1;
+			word component_mask : 5;
+			word transform_index : 3;
+			word texture_stage_index : 3;
+			byte unused;
+		} vertex_constant;
+
+		struct
+		{
+			word fragment_index : 3;
+			word permutation_index : 3;
+			word combiner_stage_index : 4;
+			word constant_index : 1;
+			word scale_bias : 1;
+			word pad : 4;
+			byte component_mask : 3;
+			byte value_function : 3;
+			byte pad2 : 2;
+		} pixel_constant;
+
+		struct
+		{
+			byte render_state;
+			byte parameter_type;
+			byte unused;
+		} render_state;
+
+		struct
+		{
+			byte texture_stage_index;
+			byte texture_state;
+			byte parameter_type;
+		} texture_state;
+	};
+};
+
+struct s_shader_pass_postprocess_constant_info_new
+{
+	string_id parameter_name;
+	s_shader_constant_info info;
+};
+
+#pragma pack(pop)
+
+#ifdef TAG_BUILD
+
+/* The postprocessed shaders of before, which only the programs with tags know. */
+
+#pragma pack(push, 1)
+
+struct s_extern_reference
+{
+	char parameter_index;
+	char extern_index;
+};
+
+struct s_texture_stage_state
+{
+	byte state_index;
+	byte stage_index;
+	unsigned long value;
+};
+
+struct s_render_state_parameter
+{
+	char parameter_index;
+	byte parameter_type;
+	byte state_index;
+};
+
+struct s_texture_stage_state_parameter
+{
+	char parameter_index;
+	byte parameter_type;
+	byte state_index;
+	byte stage_index;
+};
+
+struct s_texture
+{
+	byte stage_index;
+	char parameter_index;
+	byte extern_index;
+	byte flags;
+};
+
+struct s_vertex_shader_constant
+{
+	byte register_index;
+	char parameter_index;
+	byte component_mask;
+	char scale_by_texture_stage;
+};
+
+struct s_shader_gpu_state
+{
+	tag_block render_states;
+	tag_block texture_stage_states;
+	tag_block render_state_parameters;
+	tag_block texture_stage_state_parameters;
+	tag_block textures;
+	tag_block vn_constants;
+	tag_block cn_constants;
+};
+
+struct s_shader_gpu_state_reference
+{
+	s_tag_block_index render_states;
+	s_tag_block_index texture_stage_states;
+	s_tag_block_index render_state_parameters;
+	s_tag_block_index texture_stage_state_parameters;
+	s_tag_block_index textures;
+	s_tag_block_index vn_constants;
+	s_tag_block_index cn_constants;
+};
+
+struct s_pixel_shader_constant
+{
+	char parameter_index;
+	byte combiner_index;
+	byte register_index;
+	byte component_mask;
+	byte value_function;
+	byte flags;
+};
+
+struct s_pixel_shader_permutation
+{
+	short enum_index;
+	word flags;
+	s_tag_block_index constants;
+	s_tag_block_index combiners;
+	unsigned long value_parameter_flags;
+	unsigned long color_parameter_flags;
+};
+
+struct s_shader_pass_postprocess_implementation
+{
+	s_shader_gpu_state gpu_state;
+	s_shader_gpu_state_reference gpu_constant_state;
+	s_shader_gpu_state_reference gpu_volatile_state;
+	s_shader_gpu_state_reference gpu_default_state;
+	tag_reference vertex_shader;
+	unsigned long value_extern_flags[2];
+	unsigned long color_extern_flags[2];
+	unsigned long switch_extern_flags[1];
+	unsigned long texture_extern_flags[1];
+	tag_block value_externs;
+	tag_block color_externs;
+	tag_block switch_externs;
+	short bitmap_parameter_count;
+	word padcc;
+	unsigned long pixel_shader[60]; /* a D3DPIXELSHADERDEF */
+	tag_block ps_fragments;
+	tag_block ps_permutations;
+	tag_block ps_combiners;
+	tag_block ps_constants;
+	unsigned long value_parameter_flags;
+	unsigned long color_parameter_flags;
+};
+
+struct s_shader_postprocess_bitmap
+{
+	char parameter_index;
+	byte flags;
+	long bitmap_group_index;
+	real log_bitmap_dimension;
+};
+
+struct s_shader_postprocess_bitmap_transform
+{
+	char parameter_index;
+	byte bitmap_transform_index;
+	real value;
+};
+
+struct s_shader_postprocess_value
+{
+	char parameter_index;
+	real value;
+};
+
+struct s_shader_postprocess_color
+{
+	char parameter_index;
+	real_rgb_color color;
+};
+
+struct s_shader_postprocess_bitmap_transform_overlay
+{
+	char parameter_index;
+	byte transform_index;
+	byte animation_property_type;
+	string_id input_name;
+	string_id range_name;
+	real time_period;
+	c_function_definition function;
+};
+
+struct s_shader_postprocess_value_overlay
+{
+	char parameter_index;
+	string_id input_name;
+	string_id range_name;
+	real time_period;
+	c_function_definition function;
+};
+
+struct s_shader_postprocess_color_overlay
+{
+	char parameter_index;
+	string_id input_name;
+	string_id range_name;
+	real time_period;
+	c_function_definition function;
+};
+
+struct s_shader_postprocess_vertex_shader_constant
+{
+	byte register_index;
+	byte register_bank;
+	real_vector4d data;
+};
+
+struct s_shader_postprocess_layer
+{
+	s_tag_block_index passes;
+};
+
+struct s_shader_postprocess_pass
+{
+	tag_reference shader_pass;
+	s_tag_block_index implementations;
+};
+
+struct s_shader_postprocess_implementation
+{
+	s_shader_gpu_state_reference gpu_constant_state;
+	s_shader_gpu_state_reference gpu_volatile_state;
+	s_tag_block_index bitmaps;
+	s_tag_block_index bitmap_transforms;
+	s_tag_block_index values;
+	s_tag_block_index colors;
+	s_tag_block_index bitmap_transform_overlays;
+	s_tag_block_index value_overlays;
+	s_tag_block_index color_overlays;
+	s_tag_block_index vertex_shader_constants;
+};
+
+struct s_shader_postprocess_level_of_detail
+{
+	real projected_height_percentage;
+	unsigned long available_layer_flags;
+	tag_block layers;
+	tag_block passes;
+	tag_block implementations;
+	tag_block bitmaps;
+	tag_block bitmap_transforms;
+	tag_block values;
+	tag_block colors;
+	tag_block bitmap_transform_overlays;
+	tag_block value_overlays;
+	tag_block color_overlays;
+	tag_block vertex_shader_constants;
+	s_shader_gpu_state gpu_state;
+};
+
+#pragma pack(pop)
+
+#endif // TAG_BUILD
 
 #endif // __SHADER_DEFINITIONS_H__

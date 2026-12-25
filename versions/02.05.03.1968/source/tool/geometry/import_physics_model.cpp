@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_windows.h"
 #include "physics/havok_math.h"
 #include "physics/havok_sdk_shapes.h"
 #include "cseries/cseries_errors.h"

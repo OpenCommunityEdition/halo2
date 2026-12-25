@@ -17,7 +17,6 @@
 enum
 {
 	MODEL_ROOT_NODE_INDEX = 0,
-	MAXIMUM_PERMUTATIONS_PER_MODEL_REGION = 32,
 	k_maximum_variants_per_model = 64
 };
 

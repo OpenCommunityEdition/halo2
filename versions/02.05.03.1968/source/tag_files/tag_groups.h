@@ -215,11 +215,12 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 
 #define TAG_BLOCK_WITH_FIELDS(storage, name, string, fields, maximum_element_count, element_size, alignment_bits, postprocess, format, delete_element, handle_missing) \
 	extern tag_field fields[]; \
-	static tag_field_set name##_field_sets[] = \
+	extern tag_field_set name##_field_sets[1]; \
+	storage TAG_BLOCK_WITH_FIELD_SETS(name, string, maximum_element_count, name##_field_sets, postprocess, format, delete_element, handle_missing); \
+	static tag_field_set name##_field_sets[1] = \
 	{ \
 		TAG_FIELD_SET_FULL(fields, 0, NULL, NONE, element_size, alignment_bits, 0) \
-	}; \
-	storage TAG_BLOCK_WITH_FIELD_SETS(name, string, maximum_element_count, name##_field_sets, postprocess, format, delete_element, handle_missing)
+	}
 
 #define TAG_BLOCK_FULL(storage, name, string, maximum_element_count, element_size, alignment_bits, postprocess, format, delete_element) \
 	TAG_BLOCK_WITH_FIELDS(storage, name, string, name##_fields, maximum_element_count, element_size, alignment_bits, postprocess, format, delete_element, NULL); \

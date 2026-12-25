@@ -735,6 +735,7 @@ short actor_visibility_at_point(long actor_index, actor_position_data *sense_pos
 
 		default:
 			match_unreachable(THIS_FILE, 1111);
+			break;
 		}
 
 		vision_distance *= knowledge_factor;

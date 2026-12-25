@@ -12,9 +12,13 @@
 enum
 {
 	_field_editing_message_item_added,
+	_field_editing_message_item_duplicated,
 	_field_editing_message_items_deleted,
 	_field_editing_message_data_changed,
 	_field_editing_message_views_updated,
+	_field_editing_message_undone,
+	_field_editing_message_redone,
+	_field_editing_message_items_moved,
 
 	NUMBER_OF_FIELD_EDITING_MESSAGES
 };
@@ -22,30 +26,34 @@ enum
 /* ---------- types */
 
 struct tag_field;
-class field_information_extractor;
+class c_selection_updater;
+class tag_block_interface;
 template<typename message_type, typename descriptor_type> class blackboard;
 
 struct field_editing_descriptor
 {
-	field_information_extractor *extractor;
+	tag_block_interface *block;
+	bool active;
 };
 
 struct field_editing_message
 {
-	field_editing_message(long type, field_information_extractor *extractor, tag_field const *field, void *data, bit_vector const &items, long index) :
+	field_editing_message(long type, tag_block_interface *block, tag_field const *field, void const *address, c_selection_updater const *updater, bit_vector const &items, long index) :
 		type(type),
-		extractor(extractor),
+		block(block),
 		field(field),
-		data(data),
+		address(address),
+		updater(updater),
 		items(items),
 		index(index)
 	{
 	}
 
 	long type;
-	field_information_extractor *extractor;
+	tag_block_interface *block;
 	tag_field const *field;
-	void *data;
+	void const *address;
+	c_selection_updater const *updater;
 	bit_vector items;
 	long index;
 };

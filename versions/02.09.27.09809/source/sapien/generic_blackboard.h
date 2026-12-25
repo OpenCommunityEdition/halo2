@@ -70,6 +70,7 @@ public:
 	virtual void add_handler(post_handler<message_type, descriptor_type> *handler) = 0;
 	virtual void remove_handler(post_handler<message_type, descriptor_type> *handler) = 0;
 	virtual void set_descriptor(descriptor_type const &descriptor) = 0;
+	virtual void clear_descriptor() = 0;
 	virtual void post_message(message_type const &message) = 0;
 };
 
@@ -98,9 +99,14 @@ public:
 
 	virtual void set_descriptor(descriptor_type const &descriptor)
 	{
+		clear_descriptor();
+		copy_if(handlers.begin(), handlers.end(), std::inserter(active_handlers, active_handlers.end()), boost::bind(&handler_type::can_handle_type, _1, descriptor));
+	}
+
+	virtual void clear_descriptor()
+	{
 		std::for_each(active_handlers.begin(), active_handlers.end(), boost::mem_fn(&handler_type::cleanup_handler));
 		active_handlers.clear();
-		copy_if(handlers.begin(), handlers.end(), std::inserter(active_handlers, active_handlers.end()), boost::bind(&handler_type::can_handle_type, _1, descriptor));
 	}
 
 	virtual void post_message(message_type const &message)

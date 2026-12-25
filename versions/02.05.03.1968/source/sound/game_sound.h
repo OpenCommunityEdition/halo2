@@ -101,6 +101,7 @@ void game_sound_dispose(void);
 void game_sound_initialize_for_new_map(void);
 void game_sound_dispose_from_old_map(void);
 void game_looping_sound_delete(long looping_sound_index);
+void scripted_sound_predict(long definition_index);
 void scripted_sound_new(long definition_index, long source_object_index, real scale);
 void scripted_sound_stop(long definition_index);
 void scripted_foley_predict(long definition_index);

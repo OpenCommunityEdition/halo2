@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include <xtl.h>
 #include "cseries/cseries.h"
 
 /* ---------- forward declarations */

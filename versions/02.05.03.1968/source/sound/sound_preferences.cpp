@@ -7,9 +7,10 @@
 
 static sound_preferences default_sound_preferences =
 {
-	{ 40, 41, 1 },
-	{ 36, 36, 1 },
-	51
+	{ 40, 41 },
+	{ 36, 36 },
+	51,
+	46
 };
 
 /* ---------- public code */

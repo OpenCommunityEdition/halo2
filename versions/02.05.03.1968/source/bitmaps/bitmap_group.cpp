@@ -1,9 +1,9 @@
 /* ---------- headers */
 
-#include "cache/texture_cache.h"
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
+#include "cache/texture_cache.h"
 #include "cseries/cseries_errors.h"
 #include "math/real_math.h"
 #include "tag_files/tag_defaults.h"

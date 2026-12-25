@@ -105,53 +105,55 @@ unsigned char bitmap_palette_find_closest_match(bool vectors, unsigned long cons
 
 	if (color->alpha <= 0.5f)
 	{
-		return NUMBER_OF_ENTRIES_IN_PALETTE - 1;
+		closest_match_index = NUMBER_OF_ENTRIES_IN_PALETTE - 1;
 	}
-
-	if (vectors)
+	else
 	{
-		match_assert(THIS_FILE, 120, palette == global_vector_palette);
-
-		if (!palette_vectors_initialized)
-		{
-			for (index = 0; index < NUMBER_OF_ENTRIES_IN_PALETTE && palette[index]; index++)
-			{
-				palette_vectors[index].i = 2.0f * (PIXEL32_RED(global_vector_palette[index]) / 255.0f) - 1.0f;
-				palette_vectors[index].j = 2.0f * (PIXEL32_GREEN(global_vector_palette[index]) / 255.0f) - 1.0f;
-				palette_vectors[index].k = 2.0f * (PIXEL32_BLUE(global_vector_palette[index]) / 255.0f) - 1.0f;
-				normalize3d(&palette_vectors[index]);
-			}
-
-			palette_vectors_initialized = true;
-		}
-
-		color_vector.i = color->red * 2.0f - 1.0f;
-		color_vector.j = color->green * 2.0f - 1.0f;
-		color_vector.k = color->blue * 2.0f - 1.0f;
-		normalize3d(&color_vector);
-	}
-
-	for (index = 0; index < NUMBER_OF_ENTRIES_IN_PALETTE && palette[index]; index++)
-	{
-		real error;
-
 		if (vectors)
 		{
-			error = 1.0f - dot_product3d(&color_vector, &palette_vectors[index]);
-		}
-		else
-		{
-			real red = fabs(PIXEL32_RED(palette[index]) / 255.0f - color->red);
-			real green = fabs(PIXEL32_GREEN(palette[index]) / 255.0f - color->green);
-			real blue = fabs(PIXEL32_BLUE(palette[index]) / 255.0f - color->blue);
+			match_assert(THIS_FILE, 120, palette == global_vector_palette);
 
-			error = red * red + green * green + blue * blue;
+			if (!palette_vectors_initialized)
+			{
+				for (index = 0; index < NUMBER_OF_ENTRIES_IN_PALETTE && palette[index]; index++)
+				{
+					palette_vectors[index].i = 2.0f * (PIXEL32_RED(global_vector_palette[index]) / 255.0f) - 1.0f;
+					palette_vectors[index].j = 2.0f * (PIXEL32_GREEN(global_vector_palette[index]) / 255.0f) - 1.0f;
+					palette_vectors[index].k = 2.0f * (PIXEL32_BLUE(global_vector_palette[index]) / 255.0f) - 1.0f;
+					normalize3d(&palette_vectors[index]);
+				}
+
+				palette_vectors_initialized = true;
+			}
+
+			color_vector.i = color->red * 2.0f - 1.0f;
+			color_vector.j = color->green * 2.0f - 1.0f;
+			color_vector.k = color->blue * 2.0f - 1.0f;
+			normalize3d(&color_vector);
 		}
 
-		if (error < closest_match_error)
+		for (index = 0; index < NUMBER_OF_ENTRIES_IN_PALETTE && palette[index]; index++)
 		{
-			closest_match_error = error;
-			closest_match_index = index;
+			real error;
+
+			if (vectors)
+			{
+				error = 1.0f - dot_product3d(&color_vector, &palette_vectors[index]);
+			}
+			else
+			{
+				real red = fabs(PIXEL32_RED(palette[index]) / 255.0f - color->red);
+				real green = fabs(PIXEL32_GREEN(palette[index]) / 255.0f - color->green);
+				real blue = fabs(PIXEL32_BLUE(palette[index]) / 255.0f - color->blue);
+
+				error = red * red + green * green + blue * blue;
+			}
+
+			if (error < closest_match_error)
+			{
+				closest_match_error = error;
+				closest_match_index = index;
+			}
 		}
 	}
 
@@ -247,7 +249,6 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *description, long central_grid_radius, real spiral_theta, real initial_growth, real maximum_phi)
 {
 	long palette_index = 0;
-	long central_grid_entry_count;
 	long x;
 	long y;
 	real theta;
@@ -273,24 +274,26 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 	{
 		for (x = 128 - central_grid_radius; x <= 127 + central_grid_radius; x++)
 		{
-			byte red = (byte)y;
-			byte green = (byte)x;
-			byte blue;
 			real_vector3d vector;
+			unsigned long pixel;
+			long blue;
+
+			pixel = ((y & 0xFF) << 16) | ((x & 0xFF) << 8);
 
 			vector.i = 2.0f * (y / 255.0f) - 1.0f;
 			vector.j = 2.0f * (x / 255.0f) - 1.0f;
 			vector.k = square_root(1.0f - vector.i * vector.i - vector.j * vector.j);
 
 			blue = PIN(real_to_long_round(255.0f * ((vector.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
+			pixel = (pixel & 0xFFFFFF00) | (blue & 0xFF);
+			pixel |= 0xFF000000;
 
 			match_assert(THIS_FILE, 404, palette_index < NUMBER_OF_ENTRIES_IN_PALETTE);
 
-			palette[palette_index++] = PIXEL32_FROM_ARGB(0xFF, red, green, blue);
+			palette[palette_index++] = pixel;
 		}
 	}
 
-	central_grid_entry_count = SQR(2 * central_grid_radius);
 	growth = initial_growth;
 	growth_acceleration = (maximum_phi - initial_growth * 254.0f) * (2.0f / (254.0f * 253.0f));
 	theta = 0.0f;
@@ -303,6 +306,7 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 		long red;
 		long green;
 		long blue;
+		bool duplicate = false;
 		long index;
 
 		vector.i = cosine(theta) * sine(phi);
@@ -314,15 +318,16 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 		blue = PIN(real_to_long_round(255.0f * ((vector.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
 		pixel = PIXEL32_FROM_ARGB(0xFF, red, green, blue);
 
-		for (index = 0; index < central_grid_entry_count; index++)
+		for (index = 0; index < SQR(2 * central_grid_radius); index++)
 		{
 			if (pixel == palette[index])
 			{
+				duplicate = true;
 				break;
 			}
 		}
 
-		if (index >= central_grid_entry_count)
+		if (!duplicate)
 		{
 			palette[palette_index++] = pixel;
 

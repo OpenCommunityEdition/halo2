@@ -23,7 +23,8 @@ void scenario_object_picker_container::update_selection_type(long *selected_type
 {
 	if (type != NONE)
 	{
-		real distsq = distance_squared3d(&origin, &hit_point);
+		real_vector3d vector;
+		real distsq = magnitude_squared3d(vector_from_points3d(&origin, &hit_point, &vector));
 
 		if (distsq < *min_distsq)
 		{
@@ -67,8 +68,9 @@ long object_picker_container_composite::hit_test(long object_index, real_point3d
 		real_point3d container_hit_point;
 		real container_distsq = *min_distsq;
 		long type = child_containers[container_index]->hit_test(object_index, origin, direction, &container_hit_point, &container_distsq);
+		real_point3d const &picked_point = container_hit_point;
 
-		update_selection_type(&result, first_type, type, origin, container_hit_point, min_distsq);
+		update_selection_type(&result, first_type, type, origin, picked_point, min_distsq);
 		first_type += first_types[container_index + 1];
 	}
 

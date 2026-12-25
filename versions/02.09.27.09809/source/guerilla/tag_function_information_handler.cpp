@@ -4,6 +4,7 @@
 #include "cseries/cseries.h"
 #include "guerilla/tag_function_information_handler.h"
 #include "editor/function_editor_definitions.h"
+#include "guerilla/edit_grid_tag_info.h"
 #include "guerilla/function_tag_information.h"
 #include "math/color_math.h"
 #include "tag_files/tag_group_template_definitions.h"
@@ -15,6 +16,12 @@
 
 #undef THIS_FILE
 #define THIS_FILE ".\\tag_function_information_handler.cpp"
+
+enum
+{
+	k_function_cell_part_count = 8,
+	k_function_cell_hit_parts = 0x7f              /* the last part is only a text */
+};
 
 #define FIELD_DELIMITER '#'
 #define VALUE_DELIMITER ','
@@ -121,6 +128,9 @@ class c_function_information_handler : public c_field_information_handler
 public:
 	virtual void parse(tag_field const* field, file_parser* parser, void* address);
 	virtual char* format(long tag_index, tag_field const* field, void const* data, void const* parent_element, tag_block const* parent_block, char* buffer, long buffer_size, bool verbose, char separator);
+	virtual long get_height(long column, CGridCellBase* cell, c_function_definition* function, long row);
+	virtual long hit_test(edit_grid_tag_info* tag_info, long row, long column, c_function_definition* function, RECT const* rect, CPoint point, bool verbose, unsigned char flags);
+	virtual void draw(CDC* dc, RECT* rect, long row, long column, c_function_definition* function, edit_grid_tag_info* tag_info, unsigned char flags);
 	virtual bool get_background_color(edit_grid_tag_info* tag_info, COLORREF* bk_color, long row, long column, c_function_definition* function, unsigned char flags);
 
 	virtual bool handles_field(tag_field const* field)
@@ -134,9 +144,15 @@ public:
 	}
 };
 
+/* ---------- prototypes */
+
+void get_function_cell_layout(long tag_index, c_function_editor_definition* function_editor, c_function_definition* function, CRect const& cell_rect, unsigned char flags, CRect* rects);
+
 /* ---------- globals */
 
 extern tag_struct_definition mapping_function;
+
+static c_function_information_handler g_function_information_handler;
 
 /* ---------- code */
 
@@ -352,4 +368,24 @@ bool c_function_information_handler::get_background_color(edit_grid_tag_info* ta
 	}
 
 	return true;
+}
+
+/* the part of the cell under a point, or NONE */
+long c_function_information_handler::hit_test(edit_grid_tag_info* tag_info, long row, long column, c_function_definition* function, RECT const* rect, CPoint point, bool verbose, unsigned char flags)
+{
+	long tag_index = tag_info->get_tag_index(column);
+	c_function_editor_definition* function_editor = static_cast<c_function_editor_definition*>(const_cast<void*>(tag_info->get_row_field_info(row)->field->definition));
+	CRect rects[k_function_cell_part_count];
+	long part_index;
+
+	get_function_cell_layout(tag_index, function_editor, function, *static_cast<CRect const*>(rect), flags, rects);
+	for (part_index = 0; part_index < k_function_cell_part_count; part_index++)
+	{
+		if (TEST_FLAG(k_function_cell_hit_parts, part_index) && PtInRect(&rects[part_index], point))
+		{
+			break;
+		}
+	}
+
+	return part_index == k_function_cell_part_count ? NONE : part_index;
 }

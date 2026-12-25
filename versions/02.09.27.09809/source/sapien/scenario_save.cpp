@@ -33,10 +33,17 @@ static void scenario_add_to_source_control(long scenario_index);
 bool scenario_save_temporary(long scenario_index)
 {
 	c_static_string<256> name;
+	bool saved;
 
 	name.print("temp_scenario\\%s", tag_get_name(scenario_index));
+	saved = tag_rename(scenario_index, name.get_string());
 
-	return tag_rename(scenario_index, name.get_string()) && tag_save(scenario_index);
+	if (saved)
+	{
+		saved = tag_save(scenario_index);
+	}
+
+	return saved;
 }
 
 bool editor_save_scenario_resources(long scenario_index, bool split, bool save, bool save_as)

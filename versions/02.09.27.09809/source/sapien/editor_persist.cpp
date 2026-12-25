@@ -89,10 +89,10 @@ public:
 
 /* ---------- prototypes */
 
-static structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point);
-static structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles);
-static structured_resource_node const &operator>>(structured_resource_node const &node, real_point3d &point);
-static structured_resource_node const &operator>>(structured_resource_node const &node, real_euler_angles2d &angles);
+structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point);
+structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles);
+structured_resource_node const &operator>>(structured_resource_node const &node, real_point3d &point);
+structured_resource_node const &operator>>(structured_resource_node const &node, real_euler_angles2d &angles);
 
 /* ---------- globals */
 
@@ -137,7 +137,7 @@ void editor_camera_point_data::archive(structured_resource_node &node)
 	node["ORIENTATION"] << orientation;
 }
 
-static structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point)
+structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point)
 {
 	node["X"] << point.x;
 	node["Y"] << point.y;
@@ -146,7 +146,7 @@ static structured_resource_node &operator<<(structured_resource_node &node, real
 	return node;
 }
 
-static structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles)
+structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles)
 {
 	node["YAW"] << angles.yaw;
 	node["PITCH"] << angles.pitch;
@@ -179,7 +179,7 @@ void editor_camera_point_data::extract(structured_resource_node const &node)
 	editor_camera_set_focus(&position, &orientation);
 }
 
-static structured_resource_node const &operator>>(structured_resource_node const &node, real_point3d &point)
+structured_resource_node const &operator>>(structured_resource_node const &node, real_point3d &point)
 {
 	node.get_first_child("X") >> point.x;
 	node.get_first_child("Y") >> point.y;
@@ -188,7 +188,7 @@ static structured_resource_node const &operator>>(structured_resource_node const
 	return node;
 }
 
-static structured_resource_node const &operator>>(structured_resource_node const &node, real_euler_angles2d &angles)
+structured_resource_node const &operator>>(structured_resource_node const &node, real_euler_angles2d &angles)
 {
 	node.get_first_child("YAW") >> angles.yaw;
 	node.get_first_child("PITCH") >> angles.pitch;

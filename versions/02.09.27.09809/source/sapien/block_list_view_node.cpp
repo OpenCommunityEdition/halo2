@@ -684,20 +684,17 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 			{
 				update_queued_selection();
 
-				if (change->iItem == NONE)
+				if (change->iItem != NONE)
 				{
-					if ((change->uNewState & LVIS_SELECTED) != 0)
-					{
-						m_queued_selection.set();
-					}
-					else
-					{
-						m_queued_selection.clear();
-					}
+					m_queued_selection.set_flag(change->iItem, (change->uNewState & LVIS_SELECTED) != 0);
+				}
+				else if ((change->uNewState & LVIS_SELECTED) != 0)
+				{
+					m_queued_selection.set();
 				}
 				else
 				{
-					m_queued_selection.set_flag(change->iItem, (change->uNewState & LVIS_SELECTED) != 0);
+					m_queued_selection.clear();
 				}
 
 				if (!m_selection_queued)
@@ -710,16 +707,24 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 			break;
 		}
 
-		case LVN_KEYDOWN:
+		case LVN_INSERTITEM:
 		{
-			if (((NMLVKEYDOWN *)notification)->wVKey == VK_F5)
-			{
-				rebuild_list(view, true);
-			}
-			else
-			{
-				handled = FALSE;
-			}
+			m_queued_item_count++;
+			break;
+		}
+
+		case LVN_DELETEITEM:
+		{
+			m_queued_item_count--;
+			m_items_deleted = true;
+			break;
+		}
+
+		case LVN_DELETEALLITEMS:
+		{
+			m_queued_item_count = 0;
+			m_queued_selection.resize(0);
+			result = TRUE;
 			break;
 		}
 
@@ -737,24 +742,16 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 			break;
 		}
 
-		case LVN_DELETEALLITEMS:
+		case LVN_KEYDOWN:
 		{
-			m_queued_item_count = 0;
-			m_queued_selection.resize(0);
-			result = TRUE;
-			break;
-		}
-
-		case LVN_DELETEITEM:
-		{
-			m_queued_item_count--;
-			m_items_deleted = true;
-			break;
-		}
-
-		case LVN_INSERTITEM:
-		{
-			m_queued_item_count++;
+			if (((NMLVKEYDOWN *)notification)->wVKey == VK_F5)
+			{
+				rebuild_list(view, true);
+			}
+			else
+			{
+				handled = FALSE;
+			}
 			break;
 		}
 

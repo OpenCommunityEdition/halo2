@@ -38,9 +38,9 @@ static bool particle_system_initialize(long new_system_index);
 static void particle_system_delete(long system_index);
 static void particle_system_update(real dtime, long system_index);
 static void particle_system_new_particles(particle_system_datum *system, short type_index, real dt);
-static void randomize_particle_variables(particle_system_type *type_definition, particle_system_type_particle_state_interpolated_randomized_variables *variables, short state_index);
-static void particle_system_next_type_state_index(particle_system_datum *system, particle_type *type, particle_system_type *type_definition);
-static void particle_system_next_particle_state_index(ps_particle_datum *particle, particle_system_type *type_definition);
+static void randomize_particle_variables(old_particle_system_type *type_definition, old_particle_system_type_particle_state_interpolated_randomized_variables *variables, short state_index);
+static void particle_system_next_type_state_index(particle_system_datum *system, particle_type *type, old_particle_system_type *type_definition);
+static void particle_system_next_particle_state_index(ps_particle_datum *particle, old_particle_system_type *type_definition);
 static void particle_system_render(long system_index);
 static void particle_system_update_default(particle_system_datum *system, real dtime);
 static void particle_system_new_particle_default(particle_system_datum const *system, short type_index, ps_particle_datum *particle, object_marker *marker);
@@ -250,7 +250,7 @@ static bool particle_system_initialize(long new_system_index)
 	for (type_index = 0; type_index < system_definition->types.count; type_index++)
 	{
 		particle_type *type = &system->types[type_index];
-		particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, particle_system_type);
+		old_particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, old_particle_system_type);
 
 		if (type_definition->type_states.count)
 		{
@@ -262,7 +262,7 @@ static bool particle_system_initialize(long new_system_index)
 
 			if (type_definition->type_states.count > 0)
 			{
-				particle_system_type_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, particle_system_type_state);
+				old_particle_system_type_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, old_particle_system_type_state);
 
 				type->time_left_in_state = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 448, state_definition->duration_lower_bound, state_definition->duration_upper_bound);
 				type->state_length = type->time_left_in_state;
@@ -354,7 +354,7 @@ static void particle_system_update(real dtime, long system_index)
 
 	for (type_index = 0; type_index < system_definition->types.count; type_index++)
 	{
-		particle_system_type *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, particle_system_type);
+		old_particle_system_type *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, old_particle_system_type);
 		particle_type *type = &system->types[type_index];
 
 		if (!TEST_FLAG(type_definition->flags, _particle_system_type_disabled_bit))
@@ -363,7 +363,7 @@ static void particle_system_update(real dtime, long system_index)
 
 			while (type->state_index != NONE)
 			{
-				particle_system_type_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, particle_system_type_state);
+				old_particle_system_type_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, old_particle_system_type_state);
 
 				if (type->time_left_in_state < 0.0f)
 				{
@@ -377,7 +377,7 @@ static void particle_system_update(real dtime, long system_index)
 					{
 						type->state_index = type->transition_state_index;
 						type->transition_state_index = NONE;
-						state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, particle_system_type_state);
+						state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, old_particle_system_type_state);
 						type->state_length = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 778, state_definition->duration_lower_bound, state_definition->duration_upper_bound);
 						type->time_left_in_state += type->state_length;
 					}
@@ -396,7 +396,7 @@ static void particle_system_update(real dtime, long system_index)
 						short variable_index;
 						real *variable = (real *)&type->variables;
 						real const *current_variable = (real const *)&state_definition->variables;
-						real const *target_variable = (real const *)&TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->transition_state_index, particle_system_type_state)->variables;
+						real const *target_variable = (real const *)&TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->transition_state_index, old_particle_system_type_state)->variables;
 						real weight1 = type->time_left_in_state / type->state_length;
 
 						weight1 = PIN(weight1, 0.0f, 1.0f);
@@ -468,10 +468,10 @@ static void particle_system_update(real dtime, long system_index)
 
 					if (particle->state_index == NONE && type_definition->particle_states.count > 0)
 					{
-						particle_system_type_particle_state const *state_definition;
+						old_particle_system_type_particle_state const *state_definition;
 
 						particle->state_index = 0;
-						state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, 0, particle_system_type_particle_state);
+						state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, 0, old_particle_system_type_particle_state);
 						particle->time_left_in_state = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 869, state_definition->duration_lower_bound, state_definition->duration_upper_bound);
 						particle->state_length = particle->time_left_in_state;
 						randomize_particle_variables(type_definition, &particle->randomized_variables, particle->state_index);
@@ -484,7 +484,7 @@ static void particle_system_update(real dtime, long system_index)
 
 					while (particle->state_index != NONE)
 					{
-						particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, particle_system_type_particle_state);
+						old_particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, old_particle_system_type_particle_state);
 
 						if (particle->time_left_in_state < 0.0f)
 						{
@@ -498,7 +498,7 @@ static void particle_system_update(real dtime, long system_index)
 							{
 								particle->state_index = particle->transition_state_index;
 								particle->transition_state_index = NONE;
-								state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, particle_system_type_particle_state);
+								state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, old_particle_system_type_particle_state);
 								particle->state_length = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 894, state_definition->duration_lower_bound, state_definition->duration_upper_bound);
 								particle->time_left_in_state += particle->state_length;
 							}
@@ -537,7 +537,7 @@ static void particle_system_update(real dtime, long system_index)
 					}
 					else
 					{
-						particle_system_type_state const *type_state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, particle_system_type_state);
+						old_particle_system_type_state const *type_state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, old_particle_system_type_state);
 
 						if (particle->transition_state_index == NONE)
 						{
@@ -579,9 +579,9 @@ static void particle_system_new_particles(particle_system_datum *system, short t
 {
 	particle_system_definition const *system_definition = particle_system_definition_get(system->definition_index);
 	particle_type *type = &system->types[type_index];
-	particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, particle_system_type);
+	old_particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, old_particle_system_type);
 	bool initializing = TEST_FLAG(system->flags, _particle_system_initializing_bit);
-	particle_system_type_state const *type_state_definition = initializing ? NULL : TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, particle_system_type_state);
+	old_particle_system_type_state const *type_state_definition = initializing ? NULL : TAG_BLOCK_GET_ELEMENT(&type_definition->type_states, type->state_index, old_particle_system_type_state);
 	object_marker markers[8];
 	short marker_count;
 	short desired_count;
@@ -680,9 +680,9 @@ static void particle_system_new_particles(particle_system_datum *system, short t
 	}
 }
 
-static void randomize_particle_variables(particle_system_type *type_definition, particle_system_type_particle_state_interpolated_randomized_variables *variables, short state_index)
+static void randomize_particle_variables(old_particle_system_type *type_definition, old_particle_system_type_particle_state_interpolated_randomized_variables *variables, short state_index)
 {
-	particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, state_index, particle_system_type_particle_state);
+	old_particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, state_index, old_particle_system_type_particle_state);
 	real color_fraction = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 646, 0.0f, 1.0f);
 
 	variables->animation_rate = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 648, state_definition->animation_rate_lower_bound, state_definition->animation_rate_upper_bound);
@@ -694,7 +694,7 @@ static void randomize_particle_variables(particle_system_type *type_definition, 
 	variables->color.blue = (state_definition->color_upper_bound.blue - state_definition->color_lower_bound.blue) * color_fraction + state_definition->color_lower_bound.blue;
 }
 
-static void particle_system_next_type_state_index(particle_system_datum *system, particle_type *type, particle_system_type *type_definition)
+static void particle_system_next_type_state_index(particle_system_datum *system, particle_type *type, old_particle_system_type *type_definition)
 {
 	short direction = type->states_moving_forward ? 1 : -1;
 
@@ -722,7 +722,7 @@ static void particle_system_next_type_state_index(particle_system_datum *system,
 	}
 }
 
-static void particle_system_next_particle_state_index(ps_particle_datum *particle, particle_system_type *type_definition)
+static void particle_system_next_particle_state_index(ps_particle_datum *particle, old_particle_system_type *type_definition)
 {
 	short direction = particle->states_moving_forward ? 1 : -1;
 
@@ -782,7 +782,7 @@ static void particle_system_render(long system_index)
 
 	for (type_index = 0; type_index < system_definition->types.count; type_index++)
 	{
-		particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, particle_system_type);
+		old_particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, old_particle_system_type);
 		particle_type const *type = &system->types[type_index];
 
 		if (type->state_index != NONE && !TEST_FLAG(type_definition->flags, _particle_system_type_disabled_bit))
@@ -796,8 +796,8 @@ static void particle_system_render(long system_index)
 
 				if (particle->valid && render_location_visible(&particle->location))
 				{
-					particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, particle_system_type_particle_state);
-					particle_system_type_particle_state const *transition_state_definition;
+					old_particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, old_particle_system_type_particle_state);
+					old_particle_system_type_particle_state const *transition_state_definition;
 					real_point3d position_viewer_space;
 					real_vector3d axis_viewer_space;
 					real weight1;
@@ -824,7 +824,7 @@ static void particle_system_render(long system_index)
 					}
 					else
 					{
-						transition_state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->transition_state_index, particle_system_type_particle_state);
+						transition_state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->transition_state_index, old_particle_system_type_particle_state);
 						transition_shader = &transition_state_definition->shader;
 						weight1 = particle->time_left_in_state / particle->state_length;
 						weight1 = PIN(weight1, 0.0f, 1.0f);
@@ -970,10 +970,10 @@ static void particle_system_new_particle_default(particle_system_datum const *sy
 static void particle_system_update_particle_default(particle_system_datum const *system, short type_index, real dtime, ps_particle_datum *particle)
 {
 	particle_system_definition const *system_definition = particle_system_definition_get(system->definition_index);
-	particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, particle_system_type);
+	old_particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, old_particle_system_type);
 	particle_type const *type = &system->types[type_index];
-	particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, particle_system_type_particle_state);
-	particle_system_type_particle_state_interpolated_variables variables;
+	old_particle_system_type_particle_state const *state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->state_index, old_particle_system_type_particle_state);
+	old_particle_system_type_particle_state_interpolated_variables variables;
 	point_physics_definition interpolated_physics;
 	point_physics_definition const *physics;
 	unsigned long physics_results;
@@ -995,7 +995,7 @@ static void particle_system_update_particle_default(particle_system_datum const 
 	}
 	else
 	{
-		particle_system_type_particle_state const *transition_state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->transition_state_index, particle_system_type_particle_state);
+		old_particle_system_type_particle_state const *transition_state_definition = TAG_BLOCK_GET_ELEMENT(&type_definition->particle_states, particle->transition_state_index, old_particle_system_type_particle_state);
 		real const *transition_state_variable;
 		real weight1 = particle->time_left_in_state / particle->state_length;
 		real weight2;
@@ -1031,7 +1031,7 @@ static void particle_system_update_explosion(particle_system_datum *system, real
 static void particle_system_new_particle_explosion(particle_system_datum const *system, short type_index, ps_particle_datum *particle, object_marker *marker)
 {
 	particle_system_definition const *system_definition = particle_system_definition_get(system->definition_index);
-	particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, particle_system_type);
+	old_particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, old_particle_system_type);
 	real xy_spread = *TAG_BLOCK_GET_ELEMENT(&type_definition->physics_constants, _explosion_type_definition_physics_constant_xy_spread, real);
 	real z_spread = *TAG_BLOCK_GET_ELEMENT(&type_definition->physics_constants, _explosion_type_definition_physics_constant_z_spread, real);
 	real intensity = *TAG_BLOCK_GET_ELEMENT(&type_definition->physics_constants, _explosion_type_definition_physics_constant_intensity, real);
@@ -1061,7 +1061,7 @@ static void particle_system_new_particle_explosion(particle_system_datum const *
 static void particle_system_new_particle_jet(particle_system_datum const *system, short type_index, ps_particle_datum *particle, object_marker *marker)
 {
 	particle_system_definition const *system_definition = particle_system_definition_get(system->definition_index);
-	particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, particle_system_type);
+	old_particle_system_type const *type_definition = TAG_BLOCK_GET_ELEMENT(&system_definition->types, type_index, old_particle_system_type);
 	real velocity = *TAG_BLOCK_GET_ELEMENT(&type_definition->physics_constants, _jet_type_definition_physics_constant_velocity, real);
 	real spread_fraction = *TAG_BLOCK_GET_ELEMENT(&type_definition->physics_constants, _jet_type_definition_physics_constant_spread_fraction, real);
 	real rotates_up = *TAG_BLOCK_GET_ELEMENT(&type_definition->physics_constants, _jet_type_definition_physics_constant_rotates_up, real);

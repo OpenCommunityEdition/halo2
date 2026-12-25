@@ -63,7 +63,7 @@ struct particle_type
 	short transition_state_index;
 	real time_left_in_state;
 	real state_length;
-	particle_system_type_state_interpolated_variables variables;
+	old_particle_system_type_state_interpolated_variables variables;
 	real fractional_particle_count;
 	bool states_moving_forward;
 	byte pad;
@@ -105,8 +105,8 @@ struct ps_particle_datum
 	real_vector3d axis;
 	real rotation;
 	real sprite_index;
-	particle_system_type_particle_state_interpolated_randomized_variables randomized_variables;
-	particle_system_type_particle_state_interpolated_randomized_variables transition_randomized_variables;
+	old_particle_system_type_particle_state_interpolated_randomized_variables randomized_variables;
+	old_particle_system_type_particle_state_interpolated_randomized_variables transition_randomized_variables;
 };
 
 /* ---------- prototypes/PARTICLE_SYSTEMS.CPP */

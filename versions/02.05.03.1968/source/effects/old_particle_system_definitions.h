@@ -42,7 +42,7 @@ enum
 	NUMBER_OF_PARTICLE_SYSTEM_UPDATE_PHYSICS
 };
 
-/* particle_system_type.flags */
+/* old_particle_system_type.flags */
 enum
 {
 	_particle_system_type_type_states_loop_bit = 0,
@@ -96,7 +96,7 @@ enum
 /* ---------- types */
 
 /* The particle systems of Halo 1, before c_particle_system_definition. */
-struct particle_system_type_particle_state_interpolated_randomized_variables
+struct old_particle_system_type_particle_state_interpolated_randomized_variables
 {
 	real scale;
 	real animation_rate;
@@ -104,20 +104,20 @@ struct particle_system_type_particle_state_interpolated_randomized_variables
 	real_argb_color color;
 };
 
-struct particle_system_type_particle_state_interpolated_variables
+struct old_particle_system_type_particle_state_interpolated_variables
 {
 	real radius;
 };
 
-struct particle_system_type_state_interpolated_variables
+struct old_particle_system_type_state_interpolated_variables
 {
-	particle_system_type_particle_state_interpolated_randomized_variables particle_state_randomized_multipliers;
-	particle_system_type_particle_state_interpolated_variables particle_state_multipliers;
+	old_particle_system_type_particle_state_interpolated_randomized_variables particle_state_randomized_multipliers;
+	old_particle_system_type_particle_state_interpolated_variables particle_state_multipliers;
 	real minimum_particle_count;
 	real particle_creation_rate;
 };
 
-struct particle_system_type_particle_state
+struct old_particle_system_type_particle_state
 {
 	char name[32];
 	real duration_lower_bound;
@@ -136,14 +136,14 @@ struct particle_system_type_particle_state
 	real rotation_rate_upper_bound;
 	real_argb_color color_lower_bound;
 	real_argb_color color_upper_bound;
-	particle_system_type_particle_state_interpolated_variables variables;
+	old_particle_system_type_particle_state_interpolated_variables variables;
 	tag_reference point_physics;
 	long unused1[9];
 	shader_effect shader;
 	tag_block physics_constants;
 };
 
-struct particle_system_type_state
+struct old_particle_system_type_state
 {
 	char name[32];
 	real duration_lower_bound;
@@ -151,14 +151,14 @@ struct particle_system_type_state
 	real transition_time_lower_bound;
 	real transition_time_upper_bound;
 	unsigned long flags;
-	particle_system_type_state_interpolated_variables variables;
+	old_particle_system_type_state_interpolated_variables variables;
 	long unused[21];
 	short particle_creation_physics;
 	short particle_update_physics;
 	tag_block physics_constants;
 };
 
-struct particle_system_type
+struct old_particle_system_type
 {
 	char name[32];
 	unsigned long flags;
@@ -166,7 +166,7 @@ struct particle_system_type
 	word pad;
 	short complex_sprite_render_mode;
 	short sprite_render_mode;
-	particle_system_type_particle_state_interpolated_variables variables;
+	old_particle_system_type_particle_state_interpolated_variables variables;
 	long unused[9];
 	short initial_particle_creation_physics;
 	word pad2;

@@ -173,6 +173,22 @@ public:
 		m_location = *location_ptr;
 	}
 
+	/* The definition the system was created from: in the editor it may change while the system runs. */
+	unsigned long get_definition_index() const
+	{
+		return m_definition_index;
+	}
+
+	long get_event_index() const
+	{
+		return m_event_index;
+	}
+
+	c_particle_system_definition const *get_definition() const
+	{
+		return &m_definition;
+	}
+
 private:
 	void auto_start();
 	void spawn_particle();

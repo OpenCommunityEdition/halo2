@@ -101,7 +101,7 @@ struct effect_datum
 	byte particles_counts[MAXIMUM_EFFECT_PARTICLES_PER_EVENT];
 	long first_particle_system_index;
 	long last_particle_system_index;
-	long unknown108;
+	long particle_system_count;
 };
 
 struct effect_marker_list
@@ -1116,6 +1116,48 @@ static void effect_update(long effect_index, real dt)
 			SET_FLAG(effect->flags, _effect_invisible_bit, false);
 		}
 	}
+
+#ifdef TAG_BUILD
+	{
+		effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
+		long particle_system_index = effect->first_particle_system_index;
+
+		while (particle_system_index != NONE)
+		{
+			c_particle_system *particle_system = c_particle_system::get(particle_system_index);
+			long next_particle_system_index = particle_system->get_next_sibling();
+
+			if (!particle_system->get_is_orphaned() && particle_system->get_event_index() == effect->event_index)
+			{
+				if (particle_system->get_definition_index() < event_definition->particle_systems.count && event_definition->particle_systems.count == effect->particle_system_count)
+				{
+					c_particle_system_definition const *particle_system_definition = TAG_BLOCK_GET_ELEMENT(&event_definition->particle_systems, particle_system->get_definition_index(), c_particle_system_definition);
+					c_particle_system_definition const *old_definition = particle_system->get_definition();
+
+					if (!realcmp(particle_system_definition->get_emitter_offset().i, old_definition->get_emitter_offset().i) ||
+						!realcmp(particle_system_definition->get_emitter_offset().j, old_definition->get_emitter_offset().j) ||
+						!realcmp(particle_system_definition->get_emitter_offset().k, old_definition->get_emitter_offset().k) ||
+						particle_system_definition->get_looping() != old_definition->get_looping() ||
+						particle_system_definition->get_emitter_def() != old_definition->get_emitter_def() ||
+						particle_system_definition->get_particle_def() != old_definition->get_particle_def() ||
+						particle_system_definition->get_start_offset() != old_definition->get_start_offset() ||
+						particle_system_definition->get_location_index() != old_definition->get_location_index())
+					{
+						particle_system->initialize(particle_system_definition);
+					}
+				}
+				else
+				{
+					particle_system->disable();
+				}
+			}
+
+			particle_system_index = next_particle_system_index;
+		}
+
+		effect->particle_system_count = event_definition->particle_systems.count;
+	}
+#endif
 
 	{
 		long particle_system_index = effect->first_particle_system_index;

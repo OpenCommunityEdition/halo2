@@ -69,8 +69,6 @@ public:
 		MESSAGE_HANDLER(WM_REFRESH_MANUALLY, OnRefreshManually)
 		MESSAGE_HANDLER(WM_CREATE, OnCreate)
 		MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
-		COMMAND_ID_HANDLER(0x8005, OnAddItem)
-		COMMAND_ID_HANDLER(0x8007, OnDelete)
 		NOTIFY_HANDLER(_hierarchy_tree_view_id, TVN_SELCHANGED, OnTVSelChanged)
 		NOTIFY_HANDLER(_hierarchy_tree_view_id, NM_RCLICK, OnTVRightClick)
 		NOTIFY_HANDLER(_hierarchy_tree_view_id, TVN_ENDLABELEDIT, OnTVEndLabelEdit)
@@ -86,6 +84,8 @@ public:
 		NOTIFY_HANDLER(_hierarchy_list_view_id, LVN_DELETEALLITEMS, OnLVDeleteAllItems)
 		NOTIFY_CODE_HANDLER(LVN_KEYDOWN, OnLVKeyDown)
 		NOTIFY_CODE_HANDLER(TVN_KEYDOWN, OnTVKeyDown)
+		COMMAND_ID_HANDLER(0x8005, OnAddItem)
+		COMMAND_ID_HANDLER(0x8007, OnDelete)
 		CHAIN_MSG_MAP(CSplitterWindow)
 	END_MSG_MAP()
 
@@ -142,6 +142,7 @@ private:
 	char m_edit_text[k_hierarchy_edit_text_length];
 	bool m_label_edit_enabled;
 	long unknown_1C0;
+	long unknown_1C4;
 };
 
 /* ---------- prototypes */

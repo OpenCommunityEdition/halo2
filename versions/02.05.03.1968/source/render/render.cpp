@@ -197,7 +197,7 @@ static void render_player_window(render_window *window)
 	long visible_sky_index;
 	render_fog fog;
 	real_rgb_color ambient_color;
-	real_rectangle2d window_frustum_bounds;
+	real_rectangle2d viewport_frustum_bounds;
 	render_projection view_projection;
 	render_mirror render_mirror;
 	bool has_mirror;
@@ -228,7 +228,7 @@ static void render_player_window(render_window *window)
 	structure_get_planar_fog((short)cluster_index, &fog);
 	render_adjust_atmospheric_z(visible_sky_index, &fog, &window->render_camera.z_near, &window->render_camera.z_far);
 
-	render_camera_build_viewport_frustum_bounds(&window->render_camera, &window_frustum_bounds);
+	render_camera_build_viewport_frustum_bounds(&window->render_camera, &viewport_frustum_bounds);
 
 	match_assert(THIS_FILE, 335, !memcmp(&window->render_camera.viewport_bounds, &window->rasterizer_camera.viewport_bounds, sizeof(rectangle2d)));
 	match_assert(THIS_FILE, 336, !memcmp(&window->render_camera.window_bounds, &window->rasterizer_camera.window_bounds, sizeof(rectangle2d)));
@@ -237,7 +237,7 @@ static void render_player_window(render_window *window)
 
 	if (render_globals.player_window_count == 1)
 	{
-		render_camera_build_projection(&window->render_camera, &window_frustum_bounds, &view_projection);
+		render_camera_build_projection(&window->render_camera, &viewport_frustum_bounds, &view_projection);
 
 		if (render_structure_find_mirror(&window->render_camera, &view_projection, cluster_index, &render_mirror))
 		{
@@ -251,7 +251,7 @@ static void render_player_window(render_window *window)
 				render_mirror.cluster_index,
 				render_mirror.leaf_index,
 				false,
-				&window_frustum_bounds,
+				&viewport_frustum_bounds,
 				_rasterizer_window_target_render_secondary,
 				NONE,
 				CHAR_MAX,
@@ -306,7 +306,7 @@ static void render_player_window(render_window *window)
 		cluster_index,
 		leaf_index,
 		lost_camera,
-		&window_frustum_bounds,
+		&viewport_frustum_bounds,
 		_rasterizer_window_target_render_primary,
 		window->user_index,
 		window->window_index,
@@ -691,12 +691,12 @@ void render_frame_pregame(render_window const *window)
 static void render_fullscreen_text(char const *text, real_rgb_color const *text_color, real_rgb_color const *shadow_color)
 {
 	rectangle2d bounds;
+	point2d cursor;
 	real_argb_color argb_color;
 	real_argb_color shadow_argb;
 	short height_adjust = -4;
 	short line_feed = -1;
 	real_argb_color const *shadow_reference = NULL;
-	point2d cursor;
 
 	cursor.x = 0;
 	cursor.y = 0;

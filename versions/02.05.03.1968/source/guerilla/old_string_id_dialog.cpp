@@ -39,14 +39,14 @@ void old_string_id_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_STRING_EDIT, m_edit);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
 		CString string;
 
-		tag_field_get_string(m_field_info->field, m_field_info->address, string.GetBuffer(OLD_STRING_ID_BUFFER_SIZE), OLD_STRING_ID_BUFFER_SIZE, true);
+		tag_field_get_string(field_info->field, field_info->address, string.GetBuffer(OLD_STRING_ID_BUFFER_SIZE), OLD_STRING_ID_BUFFER_SIZE, true);
 		string.ReleaseBuffer();
 		DDX_Text(data_exchange, IDC_STRING_EDIT, string);
 		DDV_MaxChars(data_exchange, string, MAXIMUM_OLD_STRING_ID_LENGTH);
-		tag_field_set_string(m_field_info->field, m_field_info->address, string, true);
+		tag_field_set_string(field_info->field, field_info->address, string, true);
 	}
 }

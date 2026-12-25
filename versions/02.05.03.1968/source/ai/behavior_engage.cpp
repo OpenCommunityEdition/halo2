@@ -138,7 +138,7 @@ short impulse_evasion_get_impulse(long actor_index, behavior_state *new_data)
 			BEHAVIOR_TIMER_EXPIRED(actor, _evasion_check_timer, defense_properties->evasion_delay_timer))
 		{
 			real random_number = _real_random(get_global_random_seed_address(), THIS_FILE, 0xa9);
-			if (random_number < defense_properties->evasion_chance && actor_action_try_to_evade(actor_index))
+			if (random_number < defense_properties->runtime_evasion_chance_per_tick && actor_action_try_to_evade(actor_index))
 			{
 				actor->emotions.perceived_danger = 0.0f;
 				BEHAVIOR_TIMER_SET(actor, _evasion_check_timer);

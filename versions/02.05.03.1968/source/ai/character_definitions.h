@@ -14,8 +14,6 @@ enum
 {
 	_character_general_swarm_bit = 0,
 	_character_general_flying_bit,
-	_character_general_dual_wields_bit,
-	_character_general_gravemind_bit,
 	k_character_general_flags_count
 };
 
@@ -28,36 +26,7 @@ enum
 enum
 {
 	_character_movement_allow_movement_danger_crouching_bit = 0,
-	_character_movement_disallow_sidestep_bit,
-	_character_movement_combat_near_friends_bit,
-	_character_movement_path_segment_hop_bit,
-	_character_movement_perch_bit,
-	_character_movement_has_flying_mode_bit,
-	_character_movement_disallow_crouch_bit,
 	k_character_movement_flags_count
-};
-
-enum
-{
-	_character_engage_perch_bit = 0,
-	_character_engage_fight_constant_movement_bit,
-	_character_engage_flight_fight_constant_movement_bit,
-	k_character_engage_flags_count
-};
-
-enum
-{
-	_character_search_crouch_on_investigate_bit = 0,
-	_character_search_walk_on_pursuit_bit,
-	k_character_search_flags_count
-};
-
-enum
-{
-	_character_weapon_burst_inhibits_movement_bit = 0,
-	_character_weapon_crouch_to_shoot_bit,
-	_character_weapon_use_extended_safe_to_save_range_bit,
-	k_character_weapon_flags_count
 };
 
 enum
@@ -77,6 +46,14 @@ enum
 	NUMBER_OF_ACTOR_SPECIAL_FIRE_SITUATIONS
 };
 
+enum
+{
+	_character_grenade_stimulus_never = 0,
+	_character_grenade_stimulus_visible_target,
+	_character_grenade_stimulus_seek_cover,
+	NUMBER_OF_CHARACTER_GRENADE_STIMULUS_TYPES
+};
+
 /* ---------- macros */
 
 #define character_definition_get(index) ((struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, index))
@@ -88,7 +65,7 @@ struct character_general_properties
 	unsigned long flags;
 	short type;
 	short pad6;
-	byte unknown8[0x64];
+	unsigned long unused8[25];
 	real scariness;
 };
 
@@ -97,13 +74,25 @@ struct character_vitality_properties
 	unsigned long flags;
 	real body_vitality;
 	real shield_vitality;
-	byte unknownC[0x34];
+	unsigned long unusedC[3];
+	real soft_ping_threshold_with_shields;
+	real soft_ping_threshold_no_shields;
+	real soft_ping_minimum_interrupt_time;
+	unsigned long unused24;
+	real hard_ping_threshold_with_shields;
+	real hard_ping_threshold_no_shields;
+	real hard_ping_minimum_interrupt_time;
+	unsigned long unused34;
+	real current_damage_decay_delay;
+	real current_damage_decay_time;
 	real runtime_current_damage_decay_rate;
 	real runtime_current_damage_decay_delay;
-	byte unknown48[0x8];
+	real recent_damage_decay_delay;
+	real recent_damage_decay_time;
 	real runtime_recent_damage_decay_rate;
 	real runtime_recent_damage_decay_delay;
-	byte unknown58[0x8];
+	real shield_recharge_delay_time;
+	real shield_recharge_time;
 	real ai_stun_threshold;
 	real ai_stun_time_min;
 	real ai_stun_time_max;
@@ -151,25 +140,25 @@ struct character_movement_properties
 {
 	unsigned long flags;
 	real pathfinding_radius;
-	byte unknown8[0x18];
+	unsigned long unused8[6];
 	real grenade_dive_chance;
 };
 
 struct character_engage_properties
 {
-	unsigned long flags;
-	byte unknown4[0x10];
+	unsigned long unused0;
+	unsigned long unused4[4];
 	real crouch_danger_threshold;
 	real stand_danger_threshold;
 };
 
 struct character_evasion_properties
 {
-	unsigned long flags;
+	unsigned long unused0;
 	real evasion_danger_threshold_attacking;
 	real evasion_delay_timer;
-	byte unknownC[0x4];
 	real evasion_chance;
+	real runtime_evasion_chance_per_tick;
 };
 
 struct character_cover_properties
@@ -186,16 +175,16 @@ struct character_cover_properties
 	real cover_danger_upper_threshold;
 	real cover_chance_lower_bound;
 	real cover_chance_upper_bound;
-	byte unknown30[0x18];
+	unsigned long unused30[6];
 };
 
 struct character_search_properties
 {
 	unsigned long flags;
-	byte unknown4[0x18];
+	unsigned long unused4[6];
 	real search_time_lower_bound;
 	real search_time_upper_bound;
-	byte unknown24[0x18];
+	unsigned long unused24[6];
 	real uncover_distance_min;
 	real uncover_distance_max;
 };
@@ -203,7 +192,7 @@ struct character_search_properties
 struct character_presearch_properties
 {
 	unsigned long flags;
-	byte unknown4[0x18];
+	unsigned long unused4[6];
 	real min_presearch_time;
 	real max_presearch_time;
 	real min_certainty_radius;
@@ -264,7 +253,7 @@ struct character_weapon_properties
 	short special_fire_situation;
 	real special_fire_chance;
 	real special_fire_delay;
-	byte unknownB0[0x18];
+	unsigned long unusedB0[6];
 	real weapon_loaded_lower_bound;
 	real weapon_loaded_upper_bound;
 	short weapon_ammo_lower_bound;
@@ -276,7 +265,7 @@ struct character_grenade_properties
 	unsigned long flags;
 	short grenade_type;
 	short trajectory_type;
-	short stimulus_type;
+	short pad8;
 	short minimum_enemy_count;
 	real enemy_radius;
 	real grenade_unused;
@@ -296,19 +285,19 @@ struct character_grenade_properties
 struct character_definition
 {
 	unsigned long flags;
-	byte unknown4[0x18];
+	unsigned long unused4[6];
 	tag_reference parent_reference;
 	tag_reference unit_reference;
 	tag_reference style_reference;
-	tag_reference creature_reference;
+	tag_reference actor_variant_reference;
 	tag_reference major_character_reference;
 	string_id variant_name;
-	byte unknown70[0x4C];
+	unsigned long unused70[19];
 	tag_block general;
-	tag_block unknownC8;
+	unsigned long unusedC8[3];
 	tag_block vitality;
 	tag_block perception;
-	tag_block unknownEC;
+	unsigned long unusedEC[3];
 	tag_block look;
 	tag_block movement;
 	tag_block engage;
@@ -317,7 +306,7 @@ struct character_definition
 	tag_block search;
 	tag_block presearch;
 	tag_block weapon;
-	byte unknown158[0x18];
+	unsigned long unused158[6];
 	tag_block grenades;
 };
 

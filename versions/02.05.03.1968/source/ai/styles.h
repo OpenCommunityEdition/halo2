@@ -32,20 +32,38 @@ enum
 	k_style_attitude_count
 };
 
+enum
+{
+	_style_new_behaviors_default_on_bit = 0,
+	k_style_control_flags_count
+};
+
+#define MAXIMUM_STYLES_PER_PALETTE 50
+
 /* ---------- forward declarations */
 
 struct orders_definition;
 
 /* ---------- types */
 
+struct style_behavior_name
+{
+	char name[32];
+};
+
 struct style_definition
 {
 	char name[32];
 	short status_decay_option;
-	byte unknown22[0x2];
+	short pad22;
 	short attitude;
-	byte unknown26[0x2A];
+	short pad26;
+	unsigned long unused28[9];
+	unsigned long flags;
 	unsigned long behavior_flags[BIT_VECTOR_SIZE_IN_LONGS(k_behavior_names_count)];
+	unsigned long unused_behavior_flags[3];
+	unsigned long unused64[21];
+	tag_block behavior_list; /* style_behavior_name */
 };
 
 /* ---------- prototypes */

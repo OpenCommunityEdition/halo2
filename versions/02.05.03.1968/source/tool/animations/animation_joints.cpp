@@ -150,29 +150,30 @@ static void calc_joint_statistics(ball_and_socket_data *primary_axes, ball_and_s
 
 	for (node_index = 0; node_index<node_count; node_index++)
 	{
-		ball_and_socket_data *primary_bs = &primary_axes[node_index];
 		short axis;
 
 		for (axis = 0; axis<NUMBER_OF_JOINT_AXES; axis++)
 		{
+			ball_and_socket_data *primary_bs = &primary_axes[node_index];
+			ball_and_socket_data *secondary_bs = &secondary_axes[node_index];
 			ball_and_socket_data *bs;
 
 			if (axis==_joint_axis_primary)
 			{
-				bs = primary_bs;
+				global_bs = primary_bs;
 			}
 			else
 			{
-				bs = &secondary_axes[node_index];
+				global_bs = secondary_bs;
 			}
-
-			global_bs = bs;
+			bs = global_bs;
 
 			if (bs->number_vectors>0)
 			{
 				long index;
+				long vector_count = bs->number_vectors;
 
-				scale_vector3d(&bs->base_vector, 1.0f/bs->number_vectors, &bs->base_vector);
+				scale_vector3d(&bs->base_vector, 1.0f/vector_count, &bs->base_vector);
 				normalize3d(&bs->base_vector);
 
 				for (index = 0; index<bs->number_vectors; index++)
@@ -193,7 +194,9 @@ static void calc_joint_statistics(ball_and_socket_data *primary_axes, ball_and_s
 
 				bs->unknown_445DC = 0;
 				real average_range = bs->rotations[bs->number_vectors-1]/bs->number_vectors;
-				bs->average_range = average_range*(bs->number_vectors*BALL_AND_SOCKET_RANGE_SCALE);
+				real scale = bs->number_vectors*BALL_AND_SOCKET_RANGE_SCALE;
+
+				bs->average_range = average_range*scale;
 
 				if (realcmp(bs->average_range, 0.0f))
 				{
@@ -220,7 +223,9 @@ static void calc_joint_statistics(ball_and_socket_data *primary_axes, ball_and_s
 					match_assert(THIS_FILE, 245, index >= 0 && index < bs->number_vectors);
 
 					bs->type = _joint_type_ball_and_socket;
-					bs->range = bs->rotations[bs->sorted_indices[index]];
+					long rotation_index = bs->sorted_indices[index];
+
+					bs->range = bs->rotations[rotation_index];
 				}
 
 				if (realcmp(bs->range, 0.0f) || (axis==_joint_axis_secondary && primary_bs->type==_joint_type_no_movement))
@@ -231,8 +236,9 @@ static void calc_joint_statistics(ball_and_socket_data *primary_axes, ball_and_s
 				if (axis==_joint_axis_secondary)
 				{
 					animation_graph_node *node = TAG_BLOCK_GET_ELEMENT(&graph->nodes, node_index, animation_graph_node);
+					long type = bs->type;
 
-					switch (bs->type)
+					switch (type)
 					{
 					case _joint_type_ball_and_socket:
 						node->flags = FLAG(_animation_graph_node_ball_socket_bit);

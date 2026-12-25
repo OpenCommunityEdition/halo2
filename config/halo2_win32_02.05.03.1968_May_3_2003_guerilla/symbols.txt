@@ -12916,3 +12916,21 @@ _g_idle_handlers = 0x0082B21C guerilla_application.obj size:0x14
 _g_active_idle_handlers = 0x0082B230 guerilla_application.obj size:0x14
 _g_tag_database = 0x0082B244 guerilla_application.obj size:0x28
 _g_progress_window = 0x0082B20C guerilla_application.obj size:0x4
+
+# shader_template_interface.obj
+_k_2pi = 0x0072BC34 shader_template_interface.obj size:0x4
+_k_pi = 0x0072BC38 shader_template_interface.obj size:0x4
+_k_half_pi = 0x0072BC3C shader_template_interface.obj size:0x4
+_k_quarter_pi = 0x0072BC40 shader_template_interface.obj size:0x4
+_k_one_over_root2 = 0x0072BC44 shader_template_interface.obj size:0x4
+_k_cosine30 = 0x0072BC48 shader_template_interface.obj size:0x4
+_k_sine30 = 0x0072BC4C shader_template_interface.obj size:0x4
+?g_shader_tag_template_definition@@3Us_tag_template_definition@@A = 0x007F6ADC shader_template_interface.obj size:0x2C
+_k_cosine45 = 0x008DDC4C shader_template_interface.obj size:0x4
+_k_sine45 = 0x008DDC50 shader_template_interface.obj size:0x4
+_k_cosine60 = 0x008DDC54 shader_template_interface.obj size:0x4
+_k_sine60 = 0x008DDC58 shader_template_interface.obj size:0x4
+_k_full_circle = 0x008DDC5C shader_template_interface.obj size:0x4
+_k_half_circle = 0x008DDC60 shader_template_interface.obj size:0x4
+_k_quarter_circle = 0x008DDC64 shader_template_interface.obj size:0x4
+_k_eighth_circle = 0x008DDC68 shader_template_interface.obj size:0x4

@@ -139,7 +139,7 @@ struct scenario_ai_resource
 
 /* ---------- prototypes */
 
-bool sort_resource_field(scenario_resource_field_definition const *field0, scenario_resource_field_definition const *field1, void const *data);
+static bool sort_resource_field(scenario_resource_field_definition const *field0, scenario_resource_field_definition const *field1, void const *data);
 
 static long scenario_resource_type_from_block_definition(tag_block_definition const *definition);
 static long get_loadable_tag_index(long tag_index);
@@ -148,6 +148,7 @@ static bool scenario_resource_type_can_edit(long scenario_index, long type);
 static bool block_definition_has_block_definition_recursive(tag_block_definition const *block_definition, tag_block_definition const *definition);
 static bool tag_block_match_element_recursive(tag_field const *fields, void *element0, void *element1);
 static long tag_block_find_element(tag_block *block, tag_block *source_block, long source_index);
+static bool block_is_ai_struct_block(tag_block_definition const *definition);
 static bool scenario_update_split_ai_recursive(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action);
 static bool scenario_update_split_ai(long scenario_index, long ai_resource_index, split_ai_action action);
 static bool scenario_handle_split_ai_action(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action);
@@ -532,12 +533,12 @@ static scenario_resource_private_definition *scenario_resource_private_definitio
 
 /* ---------- code */
 
-static inline scenario_resource_private_definition *scenario_resource_private_definition_get(long type)
+static inline scenario_resource_private_definition *get_resource_definition(long type)
 {
 	return IN_RANGE(type, 0, NUMBER_OF_SCENARIO_RESOURCE_TYPES - 1) ? scenario_resource_private_definitions[type] : NULL;
 }
 
-bool sort_resource_field(scenario_resource_field_definition const *field0, scenario_resource_field_definition const *field1, void const *data)
+static bool sort_resource_field(scenario_resource_field_definition const *field0, scenario_resource_field_definition const *field1, void const *data)
 {
 	return field0->type == field1->type ? field0->order > field1->order : field0->type > field1->type;
 }
@@ -551,7 +552,7 @@ static long scenario_resource_type_from_block_definition(tag_block_definition co
 	{
 		scenario_resource_field_definition const *resource_field;
 
-		for (resource_field = scenario_resource_private_definition_get(type)->fields; resource_field->type != _scenario_resource_field_terminator; resource_field++)
+		for (resource_field = get_resource_definition(type)->fields; resource_field->type != _scenario_resource_field_terminator; resource_field++)
 		{
 			if (resource_field->type == _scenario_resource_field_replace_block && resource_field->definition == definition)
 			{
@@ -638,6 +639,23 @@ static bool block_definition_has_block_definition_recursive(tag_block_definition
 	return found;
 }
 
+static bool block_is_ai_struct_block(tag_block_definition const *definition)
+{
+	bool result = false;
+	unsigned long index;
+
+	for (index = 0; index < NUMBEROF(split_ai_recursive_blocks); index++)
+	{
+		if (split_ai_recursive_blocks[index] == definition)
+		{
+			result = true;
+			break;
+		}
+	}
+
+	return result;
+}
+
 bool scenario_resource_can_edit_block_definition(long scenario_index, tag_block_definition const *definition, bool *block_in_resource)
 {
 	long type = scenario_resource_type_from_block_definition(definition);
@@ -672,7 +690,7 @@ void scenario_resources_initialize(void)
 
 	for (type = 0; type < NUMBER_OF_SCENARIO_RESOURCE_TYPES; type++)
 	{
-		scenario_resource_private_definition *definition = scenario_resource_private_definition_get(type);
+		scenario_resource_private_definition *definition = get_resource_definition(type);
 		scenario_resource_field_definition *fields = definition->fields;
 		long field_index;
 
@@ -714,7 +732,7 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 
 	match_assert(THIS_FILE, 1453, IN_RANGE(type, 0, NUMBER_OF_SCENARIO_RESOURCE_TYPES-1));
 
-	definition = scenario_resource_private_definition_get(type);
+	definition = get_resource_definition(type);
 	reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
 
 	if (!name)
@@ -903,7 +921,7 @@ bool scenario_resource_load(long scenario_index, scenario_resources_definition c
 
 	if (IN_RANGE(type, 0, resources->references.count - 1))
 	{
-		scenario_resource_private_definition *definition = scenario_resource_private_definition_get(type);
+		scenario_resource_private_definition *definition = get_resource_definition(type);
 		tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
 
 		if (reference->index != NONE)
@@ -1288,19 +1306,7 @@ static bool scenario_update_split_ai_recursive(long scenario_index, long ai_reso
 		{
 			if (resource_scanner.definition() == block_definition)
 			{
-				bool recursive = false;
-				unsigned long index;
-
-				for (index = 0; index < NUMBEROF(split_ai_recursive_blocks); index++)
-				{
-					if (split_ai_recursive_blocks[index] == block_definition)
-					{
-						recursive = action == _split_ai_action_append || (scenario_block->count && action == _split_ai_action_adjust_indexes);
-						break;
-					}
-				}
-
-				if (recursive)
+				if (block_is_ai_struct_block(block_definition) && (action == _split_ai_action_append || (scenario_block->count && action == _split_ai_action_adjust_indexes)))
 				{
 					tag_block *block = (tag_block *)scenario_scanner.address();
 

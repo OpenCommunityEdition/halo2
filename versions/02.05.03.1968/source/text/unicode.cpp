@@ -222,9 +222,10 @@ wchar_t *ustrnlwr(wchar_t *string, unsigned int count)
 
 	match_assert(THIS_FILE, 623, string != NULL);
 
-	for (p = string; *p != 0 && count >= 0; p++, count--)
+	for (p = string; *p != 0 && count >= 0; p++)
 	{
 		*p = utolower(*p);
+		count--;
 	}
 
 	return string;
@@ -236,9 +237,10 @@ wchar_t *ustrnupr(wchar_t *string, unsigned int count)
 
 	match_assert(THIS_FILE, 640, string != NULL);
 
-	for (p = string; *p != 0 && count >= 0; p++, count--)
+	for (p = string; *p != 0 && count >= 0; p++)
 	{
 		*p = utoupper(*p);
+		count--;
 	}
 
 	return string;

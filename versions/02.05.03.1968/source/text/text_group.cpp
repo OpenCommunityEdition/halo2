@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cache/cache_files.h"
 #include "text/text_group.h"
 
 /* ---------- code */

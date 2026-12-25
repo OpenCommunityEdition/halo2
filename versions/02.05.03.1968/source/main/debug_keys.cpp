@@ -128,18 +128,18 @@ void debug_keys_dispose(void)
 
 void debug_keys_update(void)
 {
-	bool shift_down = input_key_is_down(_key_shift);
-	bool ctrl_down = input_key_is_down(_key_control);
+	bool shift_down = input_key_is_down(_key_shift) ? true : false;
+	bool ctrl_down = input_key_is_down(_key_control) ? true : false;
 	bool modifier_down[k_debug_key_modifier_count];
 	long itr;
 	debug_key *key;
 
 	global_random_seed_allow_use();
 
-	modifier_down[_debug_key_no_modifier] = !shift_down && !ctrl_down;
-	modifier_down[_debug_key_shift] = shift_down && !ctrl_down;
-	modifier_down[_debug_key_ctrl] = !shift_down && ctrl_down;
-	modifier_down[_debug_key_shift_ctrl] = shift_down && ctrl_down;
+	modifier_down[_debug_key_no_modifier] = (!shift_down && !ctrl_down) ? true : false;
+	modifier_down[_debug_key_shift] = (shift_down && !ctrl_down) ? true : false;
+	modifier_down[_debug_key_ctrl] = (!shift_down && ctrl_down) ? true : false;
+	modifier_down[_debug_key_shift_ctrl] = (shift_down && ctrl_down) ? true : false;
 
 	for (itr = 0, key = global_debug_key_list; key->name; key++, itr++)
 	{
@@ -160,7 +160,9 @@ void debug_keys_update(void)
 
 					if (key->toggle_variable && key->variable)
 					{
-						*key->variable = !*key->variable;
+						bool new_value = !*key->variable;
+
+						*key->variable = new_value;
 					}
 
 					if (key->function)

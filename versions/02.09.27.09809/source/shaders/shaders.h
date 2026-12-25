@@ -19,6 +19,11 @@ s_shader_parameter const *shader_get_parameter_by_name(tag_block const *shader_p
 s_shader_template_parameter const *shader_template_get_default_parameter_by_name(long shader_template_index, long parameter_type, string_id parameter_name);
 void const *shader_get_parameter_address_by_name(tag_block const *shader_parameter_block, long shader_template_index, long parameter_type, string_id parameter_name);
 string_id shader_template_get_property_name(long shader_template_index, long property_type);
+#ifdef TAG_BUILD
+bool shader_transparency_from_template(long shader_template_index);
+bool shader_transparency_from_path(char const *tag_path);
+long shader_bitmap_type_from_texture_mode(long texture_mode);
+#endif
 void shader_get_bitmap_tag_indices(long shader_index, long maximum_bitmap_count, long *bitmap_count, long *bitmap_indices);
 bool shader_get_bitmap_by_name(tag_block const *shader_parameter_block, long shader_template_index, long shader_pass_index, string_id parameter_name, long *bitmap_group_index);
 bool shader_get_value_by_name(tag_block const *shader_parameter_block, long shader_template_index, long shader_pass_index, string_id parameter_name, real *result);

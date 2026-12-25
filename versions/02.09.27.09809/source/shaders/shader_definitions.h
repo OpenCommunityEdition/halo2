@@ -13,6 +13,14 @@
 
 /* ---------- constants */
 
+/* s_shader_definition.runtime_flags */
+enum
+{
+	_shader_runtime_postprocessed_bit = 0,
+	_shader_runtime_unknown1_bit,
+	_shader_runtime_transparent_bit
+};
+
 #define SHADER_LIGHT_RESPONSE_DEFINITION_TAG 'slit'
 #define SHADER_PASS_DEFINITION_TAG 'spas'
 #define SHADER_TEMPLATE_DEFINITION_TAG 'stem'
@@ -234,7 +242,7 @@ struct s_shader_definition
 	tag_reference shader_template;
 	string_id material_name;
 	tag_block runtime_properties;
-	byte unknown14[2];
+	word runtime_flags;
 	word flags;
 	tag_block parameters;
 	tag_block postprocess_definition;

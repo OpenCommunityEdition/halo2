@@ -6,6 +6,9 @@
 #include "rasterizer/rasterizer_globals.h"
 #include "render/render_layers.h"
 #include "shaders/shaders.h"
+#ifdef TAG_BUILD
+#include "shaders/pixel_shader_processing/pixel_shader_builder.h"
+#endif
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 
@@ -197,6 +200,124 @@ string_id shader_template_get_property_name(long shader_template_index, long pro
 
 	return result;
 }
+
+#ifdef TAG_BUILD
+
+bool shader_transparency_from_template(long shader_template_index)
+{
+	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	bool has_opaque_passes = false;
+	bool has_transparent_passes = false;
+
+	for (long level_of_detail_index = 0; level_of_detail_index < shader_template->levels_of_detail.count; level_of_detail_index++)
+	{
+		s_shader_template_level_of_detail const *level_of_detail = TAG_BLOCK_GET_ELEMENT(&shader_template->levels_of_detail, level_of_detail_index, s_shader_template_level_of_detail);
+
+		for (long pass_index = 0; pass_index < level_of_detail->passes.count; pass_index++)
+		{
+			s_shader_template_pass_reference const *pass_reference = TAG_BLOCK_GET_ELEMENT(&level_of_detail->passes, pass_index, s_shader_template_pass_reference);
+
+			if (pass_reference->layer != _shader_postprocess_layer_transparent)
+			{
+				has_opaque_passes = true;
+			}
+			else
+			{
+				has_transparent_passes = true;
+			}
+		}
+	}
+
+	return has_transparent_passes && !has_opaque_passes;
+}
+
+/* The tags are loaded only for the answer. */
+bool shader_transparency_from_path(char const *tag_path)
+{
+	bool transparent = false;
+
+	match_assert(THIS_FILE, 368, tag_path);
+
+	if (*tag_path)
+	{
+		bool shader_was_loaded = tag_loaded(SHADER_DEFINITION_TAG, tag_path) != NONE;
+		long shader_index = tag_load(SHADER_DEFINITION_TAG, tag_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+
+		if (shader_index != NONE)
+		{
+			s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
+
+			if (TEST_FLAG(shader->runtime_flags, _shader_runtime_postprocessed_bit))
+			{
+				transparent = TEST_FLAG(shader->runtime_flags, _shader_runtime_transparent_bit);
+			}
+			else if (*shader->shader_template.name)
+			{
+				bool shader_template_was_loaded = tag_loaded(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.name) != NONE;
+				long shader_template_index = tag_load(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+
+				if (shader_template_index != NONE)
+				{
+					transparent = shader_transparency_from_template(shader_template_index);
+
+					if (!shader_template_was_loaded)
+					{
+						tag_unload(shader_template_index);
+					}
+				}
+			}
+
+			if (!shader_was_loaded)
+			{
+				tag_unload(shader_index);
+			}
+		}
+	}
+
+	return transparent;
+}
+
+long shader_bitmap_type_from_texture_mode(long texture_mode)
+{
+	long bitmap_type = NONE;
+
+	switch (texture_mode)
+	{
+	case _pixel_shader_texture_mode_2d:
+	case _pixel_shader_texture_mode_2d_dependent_ar:
+	case _pixel_shader_texture_mode_2d_dependent_gb:
+	case _pixel_shader_texture_mode_2d_bumpenv:
+	case _pixel_shader_texture_mode_2d_bumpenv_luminance:
+	case _pixel_shader_texture_mode_dot_product_2d:
+	case _pixel_shader_texture_mode_dot_product_zw:
+		bitmap_type = _bitmap_type_2d;
+		break;
+	case _pixel_shader_texture_mode_3d:
+	case _pixel_shader_texture_mode_3d_brdf:
+	case _pixel_shader_texture_mode_dot_product_3d:
+		bitmap_type = _bitmap_type_3d;
+		break;
+	case _pixel_shader_texture_mode_cube_map:
+	case _pixel_shader_texture_mode_dot_product_cube_map:
+	case _pixel_shader_texture_mode_dot_reflect_diffuse:
+	case _pixel_shader_texture_mode_dot_reflect_specular:
+	case _pixel_shader_texture_mode_dot_reflect_specular_const:
+		bitmap_type = _bitmap_type_cube_map;
+		break;
+	case _pixel_shader_texture_mode_passthrough:
+	case _pixel_shader_texture_mode_texkill:
+	case _pixel_shader_texture_mode_dot_product:
+	case _pixel_shader_texture_mode_none:
+		bitmap_type = NONE;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 475);
+	}
+
+	return bitmap_type;
+}
+
+#endif
 
 void shader_get_bitmap_tag_indices(long shader_index, long maximum_bitmap_count, long *bitmap_count, long *bitmap_indices)
 {

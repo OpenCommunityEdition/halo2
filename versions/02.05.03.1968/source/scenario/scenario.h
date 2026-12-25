@@ -195,6 +195,18 @@ struct scenario
 	tag_block cluster_data;
 };
 
+/* An environment object of a structure bsp, and the object that was placed for it. */
+struct scenario_environment_object
+{
+	short structure_bsp_index;                    /* scenario_structure_bsp_reference */
+	short object_type;
+	long unique_id;
+	long unused;
+	unsigned long object_definition_tag;
+	long object_index;                            /* in the block of the type */
+	long unused1[11];
+};
+
 struct scenario_structure_bsp_reference
 {
 	long offset;

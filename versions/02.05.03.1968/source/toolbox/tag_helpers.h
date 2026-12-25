@@ -6,10 +6,73 @@
 
 #include "memory/array.h"
 #include "tag_files/tag_field_scan.h"
+#include "tag_files/tag_groups.h"
+
+/* ---------- constants */
+
+#define TAG_HELPERS_H "..\\..\\source\\toolbox\\tag_helpers.h"
 
 /* ---------- forward declarations */
 
 struct tag_block_definition;
+
+/* ---------- templates */
+
+/* A tag_block whose elements have a type. */
+template<typename t_type>
+class tag_block_wrapper
+{
+public:
+	tag_block_wrapper(tag_block *block) :
+		block(block)
+	{
+	}
+
+	bool full() const
+	{
+		match_assert(TAG_HELPERS_H, 97, block);
+
+		return block->count >= block->definition->maximum_element_count;
+	}
+
+	t_type &operator[](int index)
+	{
+		match_assert(TAG_HELPERS_H, 103, block);
+
+		t_type *item = (t_type *)tag_block_get_element(block, index);
+
+		match_assert(TAG_HELPERS_H, 105, item);
+
+		return *item;
+	}
+
+	t_type *begin()
+	{
+		return (t_type *)block->address;
+	}
+
+	t_type *end()
+	{
+		return begin() + block->count;
+	}
+
+	long append()
+	{
+		match_assert(TAG_HELPERS_H, 145, block);
+
+		return tag_block_add_element(block);
+	}
+
+	long size() const
+	{
+		match_assert(TAG_HELPERS_H, 169, block);
+
+		return block->count;
+	}
+
+private:
+	tag_block *block;
+};
 
 /* ---------- classes */
 

@@ -342,6 +342,12 @@ struct structure_marker
 	real_point3d position;
 };
 
+struct structure_environment_object_palette_entry
+{
+	tag_reference definition;
+	tag_reference model;
+};
+
 struct structure_environment_object
 {
 	char name[32];

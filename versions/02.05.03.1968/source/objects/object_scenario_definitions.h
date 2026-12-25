@@ -59,7 +59,7 @@ struct s_scenario_object_datum
 	real scale;
 	word transform_flags;
 	word manual_bsp_flags;
-	unsigned long unused;
+	long environment_object_index;                   /* scenario_environment_object */
 };
 
 /* Every kind of object in the scenario starts like this. */

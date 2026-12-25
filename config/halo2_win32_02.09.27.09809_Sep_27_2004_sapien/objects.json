@@ -5,6 +5,7 @@
         "objects": {
             "versions/02.09.27.09809/source/cseries/stack_walk_windows.cpp": "executable/stack_walk_windows.obj",
             "versions/02.09.27.09809/source/guerilla/structured_resource.cpp": "executable/structured_resource.obj",
+            "versions/02.09.27.09809/source/guerilla/tag_dependencies.cpp": "executable/tag_dependencies.obj",
             "versions/02.09.27.09809/source/guerilla/tag_information.cpp": "executable/tag_information.obj",
             "versions/02.09.27.09809/source/guerilla/tag_utilities.cpp": "executable/tag_utilities.obj",
             "versions/02.09.27.09809/source/sapien/ProgressWindow.cpp": "executable/progresswindow.obj",
@@ -285,6 +286,7 @@
             "versions/02.09.27.09809/source/debug/menu/debug_menu_value_hs_global_external.cpp": "blamlibWin32Tag_Debug/debug_menu_value_hs_global_external.obj",
             "versions/02.09.27.09809/source/decorators/decorator_brushes.cpp": "blamlibWin32Tag_Debug/decorator_brushes.obj",
             "versions/02.09.27.09809/source/decorators/decoratorutils.cpp": "blamlibWin32Tag_Debug/decoratorutils.obj",
+            "versions/02.09.27.09809/source/devices/device_definitions.cpp": "blamlibWin32Tag_Debug/device_definitions.obj",
             "versions/02.09.27.09809/source/dialogs/edit_text.cpp": "blamlibWin32Tag_Debug/edit_text.obj",
             "versions/02.09.27.09809/source/editor/editor_flags.cpp": "blamlibWin32Tag_Debug/editor_flags.obj",
             "versions/02.09.27.09809/source/editor/editor_scenario_definitions.cpp": "blamlibWin32Tag_Debug/editor_scenario_definitions.obj",
@@ -604,6 +606,7 @@
             "versions/02.09.27.09809/source/physics/physics_models.cpp": "blamlibWin32Tag_Debug/physics_models.obj",
             "versions/02.09.27.09809/source/physics/physics_variables.cpp": "blamlibWin32Tag_Debug/physics_variables.obj",
             "versions/02.09.27.09809/source/physics/point_physics.cpp": "blamlibWin32Tag_Debug/point_physics.obj",
+            "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_autoexposure.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_autoexposure.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_bitmaps.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_bitmaps.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_debug.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_debug.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_decals.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_decals.obj",

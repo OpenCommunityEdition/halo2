@@ -2098,3 +2098,8 @@ _lightning_globals = 0x00FA8530 lightning.obj size:0x4
 ?glow_particle_new@@YAPAUglow_particle@@PAUglow_datum@@@Z = 0x002C7AE0 glow.obj
 ?get_particle_world_position@@YAXPAUglow_datum@@PAUglow_particle@@M@Z = 0x002C7B30 glow.obj
 ?glow_particle_update_parent_marker@@YAXPAUglow_datum@@PAUglow_particle@@@Z = 0x002C80B0 glow.obj
+# online_task_xbox.obj
+?online_process_logon_task@@YAXPAUs_online_task@@J@Z = 0x001E3A50 online_task_xbox.obj
+?online_handle_successful_logon@@YA_NXZ = 0x001E3E90 online_task_xbox.obj
+?online_process_general_task@@YAXPAUs_online_task@@J@Z = 0x001E4410 online_task_xbox.obj
+?online_reestablish_service_logon@@YA_NJ@Z = 0x001E4570 online_task_xbox.obj

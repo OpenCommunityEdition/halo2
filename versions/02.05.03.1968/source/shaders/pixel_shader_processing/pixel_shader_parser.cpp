@@ -569,7 +569,6 @@ static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register r
 		zero = register_mapping;
 		one = register_mapping;
 		one_half = register_mapping;
-		break;
 	}
 
 	switch (register_index)
@@ -585,7 +584,6 @@ static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register r
 		break;
 	default:
 		match_unreachable(THIS_FILE, 687);
-		break;
 	}
 
 	return result;
@@ -778,7 +776,6 @@ static e_parse_destination parse_destination_from_destination_register(e_parse_r
 		break;
 	default:
 		match_unreachable(THIS_FILE, 882);
-		break;
 	}
 
 	return destination;
@@ -802,7 +799,6 @@ static e_parse_channel parse_channel_from_destination(e_parse_destination destin
 		break;
 	default:
 		match_unreachable(THIS_FILE, 906);
-		break;
 	}
 
 	return channel;
@@ -879,7 +875,6 @@ static bool parse_source_register_is_valid(e_parse_register source_register, e_p
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1011);
-		break;
 	}
 
 	if (destination == _parse_destination_final_combiner_E || destination == _parse_destination_final_combiner_F || destination == _parse_destination_final_combiner_color || destination == _parse_destination_final_combiner_alpha)
@@ -922,7 +917,6 @@ static bool parse_negate_register_mapping(e_parse_register_mapping *register_map
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1062);
-		break;
 	}
 
 	return true;
@@ -1190,7 +1184,6 @@ static bool parse_append_to_final_combiner_single_variable(e_parse_register dest
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1383);
-		break;
 	}
 
 	if (*final_register == _parse_register_none)
@@ -1434,7 +1427,6 @@ static char const *parse_append_constant_to_combiner(char const *s, long constan
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1665);
-		break;
 	}
 
 	if (*constant_set)
@@ -1554,7 +1546,6 @@ static bool parse_line(char const *s, s_parse_combiner *combiner)
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1802);
-			break;
 		}
 
 		if (!success)

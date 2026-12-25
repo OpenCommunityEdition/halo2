@@ -815,7 +815,6 @@ static bool shader_pass_postprocess(long shader_pass_index, bool for_editing)
 							break;
 						default:
 							match_unreachable(THIS_FILE, 1328);
-							break;
 						}
 					}
 

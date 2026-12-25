@@ -462,7 +462,6 @@ short shader_type_from_tag(unsigned long group_tag)
 		break;
 	default:
 		match_vassert(THIS_FILE, 488, false, "### ERROR unsupported shader group tag");
-		break;
 	}
 
 	return shader_type;

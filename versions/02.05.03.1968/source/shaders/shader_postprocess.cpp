@@ -452,7 +452,6 @@ static bool shader_postprocess_build_vs_constants(tag_block const *shader_parame
 				break;
 			default:
 				match_unreachable(THIS_FILE, 570);
-				break;
 			}
 		}
 
@@ -535,7 +534,6 @@ static bool shader_postprocess_build_ps_constants(tag_block const *shader_parame
 				break;
 			default:
 				match_unreachable(THIS_FILE, 695);
-				break;
 			}
 		}
 
@@ -689,7 +687,6 @@ static unsigned long shader_postprocess_build_valid_parameter_type_flags_from_co
 		break;
 	default:
 		match_unreachable(THIS_FILE, 935);
-		break;
 	}
 
 	return valid_parameter_type_flags;
@@ -723,7 +720,6 @@ static long shader_postprocess_layer_to_render_layer(long layer, bool utility, b
 			break;
 		default:
 			match_unreachable(THIS_FILE, 971);
-			break;
 		}
 	}
 	else
@@ -747,7 +743,6 @@ static long shader_postprocess_layer_to_render_layer(long layer, bool utility, b
 			break;
 		default:
 			match_unreachable(THIS_FILE, 994);
-			break;
 		}
 	}
 
@@ -995,7 +990,6 @@ static bool shader_pass_postprocess_build_vs_Vn_constants(long shader_pass_index
 								break;
 							default:
 								match_unreachable(THIS_FILE, 1326);
-								break;
 							}
 						}
 					}
@@ -1063,7 +1057,6 @@ static bool shader_pass_postprocess_build_vs_Cn_constants(long shader_pass_index
 								break;
 							default:
 								match_unreachable(THIS_FILE, 1417);
-								break;
 							}
 						}
 					}
@@ -1199,7 +1192,6 @@ static bool shader_pass_postprocess_build_pixel_shader(long shader_pass_index, l
 					break;
 				default:
 					match_unreachable(THIS_FILE, 1576);
-					break;
 				}
 			}
 
@@ -1263,7 +1255,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1653);
-			break;
 		}
 
 		if (result->bitmap_types[texture_index] == _shader_bitmap_type_cube_map)
@@ -1290,7 +1281,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 				break;
 			default:
 				match_unreachable(THIS_FILE, 1681);
-				break;
 			}
 		}
 
@@ -1324,7 +1314,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 				default:
 					match_unreachable(THIS_FILE, 1713);
 					address_mode = NONE;
-					break;
 				}
 
 				switch (address_mode)
@@ -1346,7 +1335,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 					break;
 				default:
 					match_unreachable(THIS_FILE, 1734);
-					break;
 				}
 
 				shader_pass_postprocess_add_state(result, texture_index, d3d_state, d3d_value);
@@ -1385,7 +1373,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 				default:
 					match_unreachable(THIS_FILE, 1774);
 					filter = NONE;
-					break;
 				}
 
 				switch (filter)
@@ -1410,7 +1397,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 					break;
 				default:
 					match_unreachable(THIS_FILE, 1798);
-					break;
 				}
 
 				shader_pass_postprocess_add_state(result, texture_index, d3d_state, d3d_value);
@@ -1437,7 +1423,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 				break;
 			default:
 				match_unreachable(THIS_FILE, 1826);
-				break;
 			}
 
 			shader_pass_postprocess_add_state(result, texture_index, XBOX_D3DTSS_MAXANISOTROPY, d3d_anisotropy);
@@ -1472,7 +1457,6 @@ static bool shader_pass_postprocess_build_texture_states(long shader_pass_index,
 					break;
 				default:
 					match_unreachable(THIS_FILE, 1865);
-					break;
 				}
 			}
 
@@ -1521,7 +1505,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1924);
-			break;
 		}
 	}
 	else if (state->channels_state.count > 0)
@@ -1603,7 +1586,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1991);
-			break;
 		}
 	}
 	else if (state->alpha_blend_state.count > 0)
@@ -1640,7 +1622,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 				break;
 			default:
 				match_unreachable(THIS_FILE, 2029);
-				break;
 			}
 
 			for (long factor_index = 0; factor_index < 2; factor_index++)
@@ -1696,7 +1677,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 					break;
 				default:
 					match_unreachable(THIS_FILE, 2082);
-					break;
 				}
 			}
 
@@ -1742,7 +1722,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 			break;
 		default:
 			match_unreachable(THIS_FILE, 2130);
-			break;
 		}
 	}
 	else if (state->depth_state.count > 0)
@@ -1791,7 +1770,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 			break;
 		default:
 			match_unreachable(THIS_FILE, 2179);
-			break;
 		}
 
 		if (TEST_FLAG(alpha_test_state->flags, _shader_state_sample_alpha_to_coverage_bit))
@@ -1831,7 +1809,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 			break;
 		default:
 			match_unreachable(THIS_FILE, 2212);
-			break;
 		}
 
 		switch (cull_state->front_face)
@@ -1844,7 +1821,6 @@ static bool shader_pass_postprocess_build_states(long shader_pass_index, long im
 			break;
 		default:
 			match_unreachable(THIS_FILE, 2224);
-			break;
 		}
 
 		shader_pass_postprocess_add_state(result, NONE, XBOX_D3DRS_CULLMODE, d3d_cull_mode);

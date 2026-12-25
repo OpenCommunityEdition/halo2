@@ -98,7 +98,6 @@ void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, 
 			break;
 		default:
 			match_unreachable(THIS_FILE, 269);
-			break;
 		}
 
 		switch (dot_mappings[stage_index])
@@ -129,7 +128,6 @@ void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, 
 			break;
 		default:
 			match_unreachable(THIS_FILE, 299);
-			break;
 		}
 	}
 
@@ -338,7 +336,6 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 		break;
 	default:
 		match_unreachable(THIS_FILE, 478);
-		break;
 	}
 
 	switch (register_mapping)
@@ -373,7 +370,6 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 		break;
 	default:
 		match_unreachable(THIS_FILE, 511);
-		break;
 	}
 
 	return hardware_register;
@@ -406,7 +402,6 @@ static long get_hardware_output_mapping(e_parse_output_mapping output_mapping)
 		break;
 	default:
 		match_unreachable(THIS_FILE, 532);
-		break;
 	}
 
 	return hardware_output_mapping;

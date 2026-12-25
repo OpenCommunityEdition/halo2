@@ -112,6 +112,22 @@ enum
 #define VEHICLE_CONDITION(vehicle_status) (FLAG(vehicle_status) << NUMBER_OF_ACTOR_COMBAT_STATUS_LEVELS)
 #define ALL_VEHICLE_CONDITIONS (VEHICLE_CONDITION(_vehicle_none) | VEHICLE_CONDITION(_vehicle_driver) | VEHICLE_CONDITION(_vehicle_passenger))
 
+#define action_valid(index) VALID_INDEX(index, NUMBER_OF_BEHAVIORS)
+
+#define behavior_allowed(header) \
+	((header)->disallowed != action_selection_nonce && \
+	 ((header)->condition_flags & global_condition_flags) == global_condition_flags)
+
+#define BEHAVIOR_TIMER_EXPIRED(actor, index, cooldown) \
+	((actor)->state.behavior_check_timer[index] == NONE || \
+	 (game_time_get() - (actor)->state.behavior_check_timer[index]) > (cooldown) * TICKS_PER_SECOND)
+
+#define BEHAVIOR_TIMER_SET(actor, index) \
+	if (VALID_INDEX(index, NUMBER_OF_BEHAVIOR_CHECK_TIMERS)) \
+	{ \
+		(actor)->state.behavior_check_timer[index] = game_time_get(); \
+	}
+
 /* ---------- types */
 
 class Behavior_header

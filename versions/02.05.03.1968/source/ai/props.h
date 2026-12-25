@@ -20,6 +20,7 @@ enum e_prop_type
 	_prop_type_friend,
 	_prop_type_danger_zone,
 	_prop_type_vehicle,
+	_prop_type_unknown5,
 	_prop_type_neutral_body,
 	_prop_type_enemy_body,
 	_prop_type_friend_body,
@@ -204,14 +205,6 @@ struct prop_state
 	bool dangerous_vehicle_driver;
 	bool preferred_target;
 	bool needs_update;
-};
-
-struct pursuit_location
-{
-	short type;
-	firing_position_ref firing_position_index;
-	long sector_index;
-	real_point3d position;
 };
 
 struct prop_view

@@ -7,6 +7,7 @@
 #include "cseries/cseries.h"
 #include "ai/ai_information.h"
 #include "ai/behavior.h"
+#include "ai/behavior_structures.h"
 #include "ai/props.h"
 #include "math/real_math.h"
 #include "memory/data.h"
@@ -112,6 +113,15 @@ struct joint_vehicle_flip_data
 	short current_position_index;
 };
 
+struct joint_crossfire_data
+{
+	long target_object_index;
+	real_vector3d target_vector;
+	long fire_ticks;
+	long move_ticks;
+	bool in_position;
+};
+
 struct joint_presearch_data
 {
 	long start_time;
@@ -137,6 +147,7 @@ struct joint_state_datum
 		joint_vehicle_data vehicle;
 		joint_vehicle_flip_data vehicle_flip;
 		joint_presearch_data presearch;
+		joint_crossfire_data crossfire;
 	};
 };
 

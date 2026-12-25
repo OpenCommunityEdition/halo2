@@ -366,7 +366,7 @@ unit_seat *unit_get_current_seat(long unit_index);
 bool unit_can_enter_seat(long unit_index, long parent_unit_index, short seat_index, long *occupant_unit_index_reference);
 bool unit_set_seat(long unit_index, char const *name);
 void unit_record_damage(long unit_index, real damage, short damage_category, bool died, long owner_player_index, short owner_team_index, long owner_object_index);
-void unit_estimate_position(long unit_index, short estimate_mode, real_point3d const *body_position, real_vector3d const *desired_facing, real_vector3d const *desired_gun_offset, real_point3d *estimated_position);
+void unit_estimate_position(long unit_index, short estimate_mode, real_point3d const *body_position, real_vector3d *desired_facing, real_vector3d *desired_gun_offset, real_point3d *estimated_position);
 long unit_get_aiming_unit_index(long unit_index);
 void unit_get_aiming_vector(long unit_index, real_vector3d *aiming_vector);
 void unit_get_looking_vector(long unit_index, real_vector3d *looking_vector);

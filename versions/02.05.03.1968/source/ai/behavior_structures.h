@@ -70,6 +70,30 @@ enum
 
 /* ---------- types */
 
+struct pursuit_location
+{
+	short type;
+	firing_position_ref firing_position_index;
+	short cluster_index;
+	long sector_index;
+	real_point3d position;
+};
+
+struct uncover_behavior_state_data
+{
+	bool started;
+	bool finished;
+	bool path_begun;
+	bool failed;
+	bool at_destination;
+	short search_ticks;
+	short search_desired_time;
+	short failure_ticks;
+	pursuit_location pursuit_location;
+	real uncover_distance_bounds;
+	bool presearch;
+};
+
 struct avoid_state_data
 {
 	short ticks;
@@ -107,23 +131,11 @@ struct charge_state_data
 
 struct cover_state_data
 {
-	bool initialized;
 	bool find_new_firing_position;
+	firing_position_ref cover_position;
 	short cover_ticks;
 	bool at_cover_point;
-	byte unknown5;		/* 0x05 */
 	bool finished;
-	bool alignment_valid;
-	real_vector3d alignment;
-	short vocalization_ticks;
-	short disallow_position_selection_ticks;
-	bool never_finish;
-	bool attach_to_cover;
-	real_point3d cover_point;
-	char cornering_type;
-	bool peeking;
-	bool posture_submitted;
-	bool reloaded_weapon;
 };
 
 struct cover_friend_data
@@ -138,6 +150,11 @@ struct cower_data
 	short timeout_ticks;
 	bool has_approach_point;
 	real_point3d approach_point;
+};
+
+struct crossfire_individual_data
+{
+	bool moving_to_position;
 };
 
 struct cure_isolation_data
@@ -171,17 +188,6 @@ struct engage_state_data
 struct fight_state_data
 {
 	short firing_position_timer;
-	short vocalization_ticks;
-	short stop_timer;
-	bool maneuver;
-	bool moving_to_visible;
-	bool ignore_lower_bound;
-	bool disallow_crouch;
-	bool attach_to_cover;
-	bool attempted_cover_attach;
-	real_point3d cover_point;
-	real_vector3d cover_alignment;
-	char cornering_type;
 };
 
 struct flee_state_data
@@ -220,12 +226,32 @@ struct grapple_data
 
 struct guard_state_data
 {
+	short wait_ticks;
+	short look_ticks;
+	bool path_begun;
+	bool post_combat;
+	bool post_combat_vocalized;
+	bool post_combat_shooting;
+	bool cower;
+	bool cower_panicked;
+	bool cower_from_retreat;
+	short cower_ticks;
 	bool find_new_guard_position;
-	bool pre_initialized;
-	short firing_position_prefs;
+	bool shout_about_dead_friend;
+	long shout_dead_friend_prop_index;
 	short guard_location_type;
-	bool exit_on_arrival;
-	firing_position_ref cached_guard_position;
+	union
+	{
+		firing_position_ref guard_firing_position_index;
+		struct
+		{
+			real_point3d position;
+			long sector_index;
+			real radius;
+		} guard_point;
+	};
+	long guard_look_prop_index;
+	bool guard_look_until_reached_point;
 };
 
 struct infection_form_eject_data
@@ -282,21 +308,6 @@ struct postcombat_approach_data
 	long approach_actor_index;
 };
 
-struct postcombat_state_data
-{
-	long look_prop_index;
-	short wait_ticks;
-	short timeout;
-	short guard_location_type;
-	bool post_combat_vocalized;
-	bool path_begun;
-	bool arrived;
-	bool finished;
-	real_point3d point;
-	long sector_index;
-	real radius;
-};
-
 struct ready_data
 {
 	short ticks;
@@ -317,9 +328,16 @@ struct scatter_data
 
 struct search_state_data
 {
-	bool finished;
-	short search_desired_time;
-	short vocalization_ticks;
+	bool search_done;
+	bool search_failed;
+	bool at_destination;
+	bool sneaking;
+	bool tenacious;
+	bool charging;
+	pursuit_location pursuit_location;
+	long search_desired_time;
+	long search_remaining_time;
+	long search_failure_timer;
 	long start_time;
 	long cached_target_prop;
 };
@@ -345,27 +363,7 @@ struct stunned_data
 
 struct suppressing_data
 {
-	long start_time;
 	real_point3d target_point;
-	short vocalization_ticks;
-	short min_presearch_time;
-};
-
-struct uncover_state_data
-{
-	bool finished;
-	bool started;
-	short line_of_sight_ticks;
-	real uncover_distance_bounds;
-	short failure_ticks;
-	short search_ticks;
-	short search_desired_time;
-	bool at_destination;
-	bool attach_to_cover;
-	bool attempted_cover_attach;
-	char cornering_type;
-	real_point3d cover_point;
-	real_vector3d cover_alignment;
 };
 
 struct vehicle_board_data
@@ -423,10 +421,6 @@ struct formation_data
 struct presearch_data
 {
 	real start_time;
-	short vocalization_ticks;
-	long cached_target_prop_index;
-	short min_presearch_time;
-	short max_presearch_time;
 };
 
 struct pursuit_sync_individual_data
@@ -472,8 +466,8 @@ struct joint_behavior_data
 	union
 	{
 		emerge_data emerge;
+		crossfire_individual_data crossfire;
 		formation_data formation;
-		presearch_data presearch;
 		pursuit_sync_individual_data pursuit_sync;
 		actor_surprise_data surprise;
 		vehicle_state_data vehicle;
@@ -513,8 +507,8 @@ struct behavior_state
 		patrol_state_data patrol;
 		perch_data perch;
 		player_pickup_data player_pickup;
-		postcombat_state_data postcombat;
 		postcombat_approach_data postcombat_approach;
+		presearch_data presearch;
 		ready_data ready;
 		retreat_data retreat;
 		scatter_data scatter;
@@ -523,7 +517,7 @@ struct behavior_state
 		stalk_data stalk;
 		stunned_data stunned;
 		suppressing_data suppressing;
-		uncover_state_data uncover;
+		uncover_behavior_state_data uncover;
 		vehicle_board_data vehicle_board;
 		vehicle_cover_data vehicle_cover;
 		vehicle_pickup_data vehicle_pickup;

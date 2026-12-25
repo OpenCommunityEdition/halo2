@@ -3876,3 +3876,6 @@ _texture_cache_block_start_time = 0x00B28BCC xbox_texture_cache.obj size:0x4
 _texture_cache_print_blocks = 0x00B28BED xbox_texture_cache.obj size:0x1
 ?last_warning_milliseconds@?1??texture_cache_report_stab@@YAXPAUbitmap_data@@@Z@4KA = 0x00B28C10 xbox_texture_cache.obj size:0x4
 ?texture_cache_debug_options@@3Utexture_cache_debug_options_definition@@A = 0x00B28BE4 xbox_texture_cache.obj size:0x8
+?guard_speak_post_combat@@YA_NJPAUguard_state_data@@@Z = 0x00305EA0 behavior_guard.obj
+?postcombat_speak@@YA_NJPAUguard_state_data@@@Z = 0x003012B0 behavior_postcombat.obj
+?patrol_choose_next_area@@YA_NJPAUpatrol_state_data@@@Z = 0x002FD080 behavior_patrol.obj

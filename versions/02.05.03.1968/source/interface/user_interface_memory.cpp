@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "interface/user_interface_memory.h"
+#include "math/real_math.h"
 #include "memory/memory_pool.h"
 
 /* ---------- constants */

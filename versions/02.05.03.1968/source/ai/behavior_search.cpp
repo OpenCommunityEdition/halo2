@@ -11,6 +11,7 @@
 #include "ai/props.h"
 #include "game/game_time.h"
 #include "math/random_math.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 

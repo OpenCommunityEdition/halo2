@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "math/color_math.h"
+#include "math/real_math.h"
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
 #include "rasterizer/xbox/shader_transparent_chicago_preprocessor.h"
 #include "shaders/old_shader_definitions.h"

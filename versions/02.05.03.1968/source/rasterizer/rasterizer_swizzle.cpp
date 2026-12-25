@@ -6,6 +6,7 @@
 #include "cseries/debug_memory.h"
 #include "math/integer_math.h"
 #include "rasterizer/rasterizer_swizzle.h"
+#include "math/real_math.h"
 
 #include <xtl.h>
 

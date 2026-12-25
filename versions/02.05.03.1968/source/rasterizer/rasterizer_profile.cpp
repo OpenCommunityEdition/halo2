@@ -7,6 +7,7 @@
 #include "cseries/sort.h"
 #include "math/color_math.h"
 #include "rasterizer/rasterizer_profile.h"
+#include "math/real_math.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "shaders/shader_definitions.h"
 #include "tag_files/tag_group_tags.h"

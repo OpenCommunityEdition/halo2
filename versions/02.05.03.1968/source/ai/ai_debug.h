@@ -9,7 +9,7 @@
 #include "ai/ai_communication.h"
 #include "ai/firing_positions.h"
 #include "ai/path.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "units/dialogue_definitions.h"
 
 /* ---------- constants */

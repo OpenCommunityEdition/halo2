@@ -7,7 +7,7 @@
 #include "cseries/cseries.h"
 #include "ai/firing_positions.h"
 #include "ai/zone.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/data.h"
 #include "scenario/scenario.h"
 

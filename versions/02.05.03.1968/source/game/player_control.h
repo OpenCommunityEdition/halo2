@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include "game/aim_assist.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "units/unit_control.h"
 
 /* ---------- constants */

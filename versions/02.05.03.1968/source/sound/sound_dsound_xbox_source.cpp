@@ -4,6 +4,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/profile.h"
+#include "math/real_math.h"
 #include "sound/sound_dsound_xbox.h"
 #include "sound/sound_dsound_xbox_source.h"
 

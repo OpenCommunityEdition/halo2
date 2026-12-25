@@ -10,6 +10,7 @@
 #include "cseries/debug_memory.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
+#include "math/real_math.h"
 #include "rasterizer/rasterizer_swizzle.h"
 #include "rasterizer/xbox/rasterizer_xbox_bitmaps.h"
 

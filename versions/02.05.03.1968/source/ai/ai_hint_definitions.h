@@ -6,7 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "ai/ai_hint_constants.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- types */

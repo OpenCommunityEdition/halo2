@@ -4,6 +4,7 @@
 #include "cseries/cseries_errors.h"
 #include "cache/cache_files.h"
 #include "math/random_math.h"
+#include "math/real_math.h"
 #include "sound/sound_classes.h"
 #include "sound/sound_definitions.h"
 

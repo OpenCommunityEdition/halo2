@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "math/function_definitions.h"
 #include "math/periodic_functions.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 

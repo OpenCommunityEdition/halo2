@@ -9,12 +9,6 @@
 
 /* ---------- constants */
 
-static real const k_degrees_to_radians = _pi / 180.0f;
-
-static real const k_default_horizontal_field_of_view = 70.0f * k_degrees_to_radians;
-static real const k_horizontal_field_of_view_min = 1.0f * k_degrees_to_radians;
-static real const k_horizontal_field_of_view_max = 110.0f * k_degrees_to_radians;
-
 enum
 {
 	_observer_command_valid_bit = 0,

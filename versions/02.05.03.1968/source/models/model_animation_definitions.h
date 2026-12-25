@@ -6,7 +6,7 @@
 
 #include "animations/animation_constants.h"
 #include "cseries/cseries.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */

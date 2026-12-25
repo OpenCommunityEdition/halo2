@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cache/physical_memory_map.h"
 #include "rasterizer/rasterizer_memory.h"
+#include "math/real_math.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 

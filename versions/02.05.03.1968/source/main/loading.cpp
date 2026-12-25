@@ -7,6 +7,7 @@
 #include "main/console.h"
 #include "main/loading.h"
 #include "main/main.h"
+#include "math/real_math.h"
 #include "scenario/scenario.h"
 #include "tag_files/tag_groups.h"
 #include <xtl.h>

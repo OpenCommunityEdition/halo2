@@ -4,6 +4,7 @@
 #include "cache/geometry_cache.h"
 #include "geometry/geometry_definitions_new.h"
 #include "structures/structure_bsp_definitions.h"
+#include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */

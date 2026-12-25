@@ -109,7 +109,12 @@ static s_camera_script_globals camera_script_globals =
 	0.0f,
 	{ 0.0f, 0.0f, 0.0f },
 	{ 0.0f, 0.0f, 1.0f },
-	{ 0.0f, 1.0f, 0.0f }
+	{ 0.0f, 1.0f, 0.0f },
+	observer_default_field_of_view(),
+	NONE,
+	{ { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+	{ { 0.0f, 0.0f, 0.0f }, { { 0.0f, 0.0f, 0.0f }, 1.0f }, 0, { 0.0f, 0.0f, 0.0f, 0.0f, 0, 0 } },
+	{ NONE, NONE, NONE, NONE }
 };
 
 /* ---------- public code */

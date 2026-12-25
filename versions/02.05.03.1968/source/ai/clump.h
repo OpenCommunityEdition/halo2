@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/data.h"
 #include "structures/structure_bsp_definitions.h"
 

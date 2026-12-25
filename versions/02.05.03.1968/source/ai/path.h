@@ -9,7 +9,7 @@
 #include "ai/ai_hint_definitions.h"
 #include "ai/firing_positions.h"
 #include "cseries/cseries_errors.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 
 /* ---------- constants */
 

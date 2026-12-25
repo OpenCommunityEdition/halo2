@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "rasterizer/xbox/rasterizer_xbox_shaders.h"
+#include "math/real_math.h"
 #include "shaders/shader_definitions.h"
 #include "tag_files/tag_group_tags.h"
 

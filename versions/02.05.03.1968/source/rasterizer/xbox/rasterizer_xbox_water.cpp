@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "rasterizer/xbox/rasterizer_xbox_water.h"
+#include "math/real_math.h"
 
 /* ---------- globals */
 

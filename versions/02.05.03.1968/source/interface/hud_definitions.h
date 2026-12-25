@@ -7,7 +7,7 @@
 #include "cseries/cseries.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */

@@ -5,6 +5,7 @@
 #include "cseries/cseries_windows.h"
 #include "cseries/debug_memory.h"
 #include "main/main.h"
+#include "math/real_math.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "shell/shell.h"
 #include "shell/shell_xbox.h"

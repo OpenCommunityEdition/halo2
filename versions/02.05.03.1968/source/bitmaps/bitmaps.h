@@ -6,7 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "math/integer_math.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/static_arrays.h"
 
 /* ---------- constants */

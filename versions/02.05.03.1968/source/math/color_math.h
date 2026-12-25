@@ -4,7 +4,7 @@
 
 /* ---------- headers */
 
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 
 /* ---------- constants */
 
@@ -184,8 +184,6 @@ unsigned long __cdecl real_rgb_color_to_pixel32(real_rgb_color const *color);
 unsigned long __cdecl real_a_rgb_color_to_pixel32(real alpha, real_rgb_color const *color);
 unsigned long __cdecl real_alpha_to_pixel32(real alpha);
 unsigned long real_alpha_intensity_to_pixel32(real alpha, real intensity);
-inline bool valid_real_rgb_color(real_rgb_color const *c);
-inline bool valid_real_argb_color(real_argb_color const *c);
 
 /* ---------- globals */
 
@@ -228,20 +226,5 @@ extern real_rgb_color const *global_real_rgb_aqua;
 extern real_rgb_color const *global_real_rgb_darkgreen;
 extern real_rgb_color const *global_real_rgb_salmon;
 extern real_rgb_color const *global_real_rgb_violet;
-
-/* ---------- inline code */
-
-inline bool valid_real_rgb_color(real_rgb_color const *c)
-{
-	return valid_real(c->red) && valid_real(c->green) && valid_real(c->blue)
-		&& c->red >= 0.0f && c->red <= 1.0f
-		&& c->green >= 0.0f && c->green <= 1.0f
-		&& c->blue >= 0.0f && c->blue <= 1.0f;
-}
-
-inline bool valid_real_argb_color(real_argb_color const *c)
-{
-	return valid_real(c->alpha) && c->alpha >= 0.0f && c->alpha <= 1.0f && valid_real_rgb_color(&c->rgb);
-}
 
 #endif // __COLOR_MATH_H__

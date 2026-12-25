@@ -8,7 +8,6 @@
 #include "game/materials.h"
 #include "memory/static_arrays.h"
 #include "objects/object_definitions.h"
-#include "objects/objects.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 

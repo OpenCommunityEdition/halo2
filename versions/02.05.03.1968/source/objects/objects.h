@@ -6,9 +6,10 @@
 
 #include "cseries/cseries.h"
 #include "animations/animation_navigator.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
+#include "objects/object_definitions.h"
 #include "objects/object_types.h"
 #include "saved_games/player_profile.h"
 #include "scenario/scenario.h"
@@ -21,12 +22,7 @@
 enum
 {
 	MAXIMUM_OBJECTS_PER_MAP = 2048,
-	k_maximum_objects_per_map = MAXIMUM_OBJECTS_PER_MAP,
-	NUMBER_OF_OBJECT_CHANGE_COLORS = 4,
-	NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS = 4,
-	NUMBER_OF_INCOMING_OBJECT_FUNCTIONS = 4,
-	MAXIMUM_NUMBER_OF_ATTACHMENTS_PER_OBJECT = 8,
-	MAXIMUM_REGIONS_PER_OBJECT = 16
+	k_maximum_objects_per_map = MAXIMUM_OBJECTS_PER_MAP
 };
 
 enum

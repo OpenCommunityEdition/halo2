@@ -7,7 +7,7 @@
 #include "cache/geometry_cache.h"
 #include "game/materials.h"
 #include "geometry/geometry_definitions_new.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/static_arrays.h"
 #include "physics/collision_bsp_definitions.h"
 #include "tag_files/tag_groups.h"

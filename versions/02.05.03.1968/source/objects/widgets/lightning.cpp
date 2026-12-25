@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "math/real_math.h"
 #include "memory/data.h"
 #include "objects/widgets/lightning.h"
 #include "saved_games/game_state.h"

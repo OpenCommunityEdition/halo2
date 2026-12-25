@@ -4,6 +4,7 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "rasterizer/xbox/rasterizer_xbox_errors.h"
+#include "math/real_math.h"
 
 #include <xtl.h>
 #include <d3dx8.h>

@@ -13,6 +13,7 @@
 #include "main/loading.h"
 #include "main/main_game.h"
 #include "math/random_math.h"
+#include "math/real_math.h"
 #include "memory/data.h"
 #include "networking/bungiexnet/message_header.h"
 #include "networking/delivery/network_channel.h"

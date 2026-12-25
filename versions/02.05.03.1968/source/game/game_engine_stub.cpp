@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "game/game_engine.h"
 #include "game/game_engine_list.h"
+#include "math/real_math.h"
 
 /* ---------- prototypes */
 

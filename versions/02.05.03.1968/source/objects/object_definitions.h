@@ -4,11 +4,20 @@
 
 /* ---------- headers */
 
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "tag_files/tag_groups.h"
 #include "math/color_math.h"
 
 /* ---------- constants */
+
+enum
+{
+	NUMBER_OF_OBJECT_CHANGE_COLORS = 4,
+	NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS = 4,
+	NUMBER_OF_INCOMING_OBJECT_FUNCTIONS = 4,
+	MAXIMUM_NUMBER_OF_ATTACHMENTS_PER_OBJECT = 8,
+	MAXIMUM_REGIONS_PER_OBJECT = 16
+};
 
 /* _object_definition.flags */
 enum

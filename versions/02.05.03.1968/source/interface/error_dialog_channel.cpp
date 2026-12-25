@@ -6,6 +6,7 @@ ERROR_DIALOG_CHANNEL.CPP
 
 #include "cseries/cseries.h"
 #include "interface/error_dialog_channel.h"
+#include "math/real_math.h"
 
 /* ---------- public code */
 

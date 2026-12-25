@@ -7,6 +7,7 @@
 #include "game/player_control.h"
 #include "game/player_queues_new.h"
 #include "game/players.h"
+#include "math/real_math.h"
 #include "memory/data.h"
 #include "networking/network_game_globals.h"
 #include "networking/network_game_manager.h"

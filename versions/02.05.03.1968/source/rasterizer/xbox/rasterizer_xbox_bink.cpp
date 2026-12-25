@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "bitmaps/bitmaps.h"
 #include "cseries/cseries_errors.h"
+#include "math/real_math.h"
 #include "rasterizer/rasterizer_profile.h"
 #include "rasterizer/rasterizer_swizzle.h"
 #include "rasterizer/xbox/rasterizer_xbox_bink.h"

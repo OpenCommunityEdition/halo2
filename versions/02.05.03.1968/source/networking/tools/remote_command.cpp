@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "networking/tools/remote_command.h"
+#include "math/real_math.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

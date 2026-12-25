@@ -9,7 +9,7 @@
 #include "ai/behavior.h"
 #include "ai/behavior_structures.h"
 #include "ai/props.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/data.h"
 
 /* ---------- constants */

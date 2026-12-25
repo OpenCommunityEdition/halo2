@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "models/model_animation_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"

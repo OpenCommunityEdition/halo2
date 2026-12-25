@@ -6,6 +6,7 @@
 #include "game/game.h"
 #include "game/game_allegiance.h"
 #include "game/game_globals.h"
+#include "math/real_math.h"
 #include "scenario/scenario.h"
 #include "tag_files/tag_groups.h"
 

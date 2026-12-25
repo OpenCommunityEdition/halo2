@@ -8,7 +8,7 @@
 #include "cache/cache_files.h"
 #include "effects/particle_property_definitions.h"
 #include "effects/particle_system_definitions.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 

@@ -7,7 +7,7 @@
 #include "cseries/cseries.h"
 #include "game/game.h"
 #include "math/color_math.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "saved_games/game_variant.h"
 #include "text/unicode.h"
 

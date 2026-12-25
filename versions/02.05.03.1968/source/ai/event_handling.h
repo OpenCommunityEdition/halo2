@@ -6,7 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "ai/ai_information.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 
 /* ---------- constants */
 

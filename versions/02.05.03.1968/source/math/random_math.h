@@ -4,7 +4,7 @@
 
 /* ---------- headers */
 
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 
 /* ---------- constants */
 

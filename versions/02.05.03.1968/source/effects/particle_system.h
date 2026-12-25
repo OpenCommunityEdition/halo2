@@ -7,7 +7,7 @@
 #include "cseries/cseries.h"
 #include "effects/emitter_definitions.h"
 #include "effects/particle_definitions.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/data.h"
 #include "scenario/scenario.h"
 

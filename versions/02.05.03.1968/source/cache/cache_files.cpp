@@ -7,6 +7,7 @@
 #include "cseries/async.h"
 #include "cseries/cseries_errors.h"
 #include "game/game_globals.h"
+#include "math/real_math.h"
 #include "scenario/scenario.h"
 #include "shell/shell.h"
 #include "tag_files/files.h"

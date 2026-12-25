@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "math/real_math.h"
 #include "memory/data.h"
 #include "objects/reference_lists.h"
 #include "saved_games/game_state.h"

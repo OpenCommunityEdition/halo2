@@ -7,7 +7,7 @@
 #include "cseries/cseries.h"
 #include "ai/behavior.h"
 #include "ai/zone.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
 #include "tag_files/tag_groups.h"

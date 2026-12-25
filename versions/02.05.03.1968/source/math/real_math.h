@@ -5,7 +5,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "math/color_math.h"
 #include "math/integer_math.h"
+#include "math/real_math_types.h"
 
 #include <float.h>
 #include <math.h>
@@ -158,195 +160,6 @@ static real k_eighth_circle = k_quarter_pi;
 #else
 #define match_assert_valid_real_matrix4x3_named(file, line, matrix, name)
 #endif
-
-/* ---------- types */
-
-union real_euler_angles2d
-{
-	real n[2];
-	struct
-	{
-		real yaw;
-		real pitch;
-	};
-};
-
-union real_euler_angles3d
-{
-	real n[3];
-	struct
-	{
-		real yaw;
-		real pitch;
-		real roll;
-	};
-};
-
-union real_point2d
-{
-	real n[2];
-	struct
-	{
-		real x;
-		real y;
-	};
-	struct
-	{
-		real u;
-		real v;
-	};
-};
-
-union real_point3d
-{
-	real n[3];
-	struct
-	{
-		real x;
-		real y;
-		real z;
-	};
-	struct
-	{
-		real u;
-		real v;
-		real w;
-	};
-};
-
-union real_vector2d
-{
-	real n[2];
-	struct
-	{
-		real i;
-		real j;
-	};
-};
-
-union real_vector3d
-{
-	real n[3];
-	struct
-	{
-		real i;
-		real j;
-		real k;
-	};
-};
-
-union double_vector3d
-{
-	double n[3];
-	struct
-	{
-		double i;
-		double j;
-		double k;
-	};
-};
-
-union real_vector4d
-{
-	real n[4];
-	struct
-	{
-		real i;
-		real j;
-		real k;
-		real l;
-	};
-};
-
-struct real_quaternion
-{
-	real_vector3d v;
-	real w;
-};
-
-struct real_orientation
-{
-	real_quaternion rotation;
-	real_point3d translation;
-	real scale;
-};
-
-struct real_matrix3x3
-{
-	union
-	{
-		real n[3][3];
-		real_vector3d basis[3];
-		struct
-		{
-			real_vector3d forward;
-			real_vector3d left;
-			real_vector3d up;
-		};
-	};
-};
-
-struct real_matrix4x3
-{
-	real scale;
-	union
-	{
-		real n[4][3];
-		real_matrix3x3 matrix3x3;
-		struct
-		{
-			real_vector3d basis[3];
-			real_point3d origin;
-		};
-		struct
-		{
-			real_vector3d forward;
-			real_vector3d left;
-			real_vector3d up;
-			real_point3d position;
-		};
-	};
-};
-
-struct real_plane2d
-{
-	real_vector2d n;
-	real d;
-};
-
-struct real_plane3d
-{
-	real_vector3d n;
-	real d;
-};
-
-union real_rectangle2d
-{
-	real n[4];
-	real m[2][2];
-	struct
-	{
-		real x0;
-		real x1;
-		real y0;
-		real y1;
-	};
-};
-
-union real_rectangle3d
-{
-	real n[6];
-	real m[3][2];
-	struct
-	{
-		real x0;
-		real x1;
-		real y0;
-		real y1;
-		real z0;
-		real z1;
-	};
-};
 
 /* ---------- prototypes */
 
@@ -630,6 +443,8 @@ inline long get_real_point3d_checksum(real_point3d const *point);
 inline real approximate_reciprocal(real x);
 inline real approximate_reciprocal_square_root(real x);
 inline real approximate_square_root(real x);
+inline bool valid_real_rgb_color(real_rgb_color const *c);
+inline bool valid_real_argb_color(real_argb_color const *c);
 
 /* ---------- globals */
 
@@ -1677,6 +1492,19 @@ inline real approximate_square_root(real x)
 	long result = (*(long *)&x >> 1) + 0x1fc00000;
 
 	return *(real *)&result;
+}
+
+inline bool valid_real_rgb_color(real_rgb_color const *c)
+{
+	return valid_real(c->red) && valid_real(c->green) && valid_real(c->blue)
+		&& c->red >= 0.0f && c->red <= 1.0f
+		&& c->green >= 0.0f && c->green <= 1.0f
+		&& c->blue >= 0.0f && c->blue <= 1.0f;
+}
+
+inline bool valid_real_argb_color(real_argb_color const *c)
+{
+	return valid_real(c->alpha) && c->alpha >= 0.0f && c->alpha <= 1.0f && valid_real_rgb_color(&c->rgb);
 }
 
 #endif // __REAL_MATH_H__

@@ -11,6 +11,7 @@
 #include "interface/user_interface_controller.h"
 #include "main/console.h"
 #include "math/integer_math.h"
+#include "math/real_math.h"
 #include "networking/online/online_xbox.h"
 #include "networking/online/voice_xbox.h"
 #include "saved_games/player_profile.h"

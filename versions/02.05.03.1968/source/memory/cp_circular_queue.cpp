@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/debug_memory.h"
 #include "memory/cp_circular_queue.h"
+#include "math/real_math.h"
 #include <string.h>
 #include <xtl.h>
 

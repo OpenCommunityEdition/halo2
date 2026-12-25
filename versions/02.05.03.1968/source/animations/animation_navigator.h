@@ -7,6 +7,7 @@
 #include "animations/animation_graph_definitions.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "math/real_math.h"
 #include "models/model_animation_definitions.h"
 #include "tag_files/string_ids.h"
 #include "cache/cache_files.h"

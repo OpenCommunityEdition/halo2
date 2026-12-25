@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "units/dialogue_definitions.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 

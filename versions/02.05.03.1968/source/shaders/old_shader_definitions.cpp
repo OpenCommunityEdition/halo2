@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "shaders/old_shader_definitions.h"
+#include "math/real_math.h"
 #include "shaders/shader_definitions.h"
 #include "tag_files/tag_group_tags.h"
 

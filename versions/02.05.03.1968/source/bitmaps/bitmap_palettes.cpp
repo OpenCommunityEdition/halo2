@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_palettes.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 

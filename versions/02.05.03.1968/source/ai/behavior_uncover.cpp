@@ -11,6 +11,7 @@
 #include "ai/firing_positions.h"
 #include "ai/path.h"
 #include "ai/props.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 

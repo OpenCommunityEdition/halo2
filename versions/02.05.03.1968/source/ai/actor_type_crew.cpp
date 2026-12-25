@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "ai/actor_types.h"
 #include "ai/behavior.h"
+#include "math/real_math.h"
 
 /* ---------- globals */
 

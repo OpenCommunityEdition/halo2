@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "math/real_math.h"
 #include "rasterizer/xbox/rasterizer_xbox_vertex_shaders.h"
 
 /* ---------- constants */

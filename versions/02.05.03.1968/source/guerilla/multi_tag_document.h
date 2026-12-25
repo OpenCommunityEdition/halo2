@@ -32,6 +32,11 @@ public:
 		parent_frame = frame;
 	}
 
+	multi_tag_frame *get_parent_frame() const
+	{
+		return parent_frame;
+	}
+
 	unsigned long get_group_tag() const
 	{
 		return group_tag;

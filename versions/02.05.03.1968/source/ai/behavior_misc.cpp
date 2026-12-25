@@ -21,8 +21,10 @@ bool behavior_plan_grenade_throw(long actor_index, real_point3d const *grenade_t
 	if (grenade_properties == NULL)
 	{
 		// This actor has no grenades.
+		goto done;
 	}
-	else if (actor_combat_find_grenade_target(actor_index, grenade_target, grenade_target_prop_index, &grenade_ignore_object_index))
+
+	if (actor_combat_find_grenade_target(actor_index, grenade_target, grenade_target_prop_index, &grenade_ignore_object_index))
 	{
 		if (!behavior_check_collateral_damage(actor_index, grenade_properties->enemy_radius, grenade_properties->collateral_damage_radius, grenade_target, &grenade_enemy_count))
 		{
@@ -32,6 +34,7 @@ bool behavior_plan_grenade_throw(long actor_index, real_point3d const *grenade_t
 			}
 		}
 	}
+done:
 	return result;
 }
 

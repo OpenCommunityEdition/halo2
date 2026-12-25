@@ -1254,7 +1254,7 @@ void squad_update_status(long squad_index)
 				count = actor->meta.swarm_unit_count;
 			}
 
-			squad->current_count += count;
+			squad->current_count = squad->current_count + count;
 			squad->current_swarm_count += count * actor->meta.swarm;
 			squad->current_strength_fraction += strength;
 			squad->current_in_combat_count += count * actor_in_combat(iterator.index);
@@ -2162,11 +2162,14 @@ void squad_actor_iterator_new(squad_actor_iterator *iterator, long squad_index)
 actor_datum *squad_actor_iterator_next(squad_actor_iterator *iterator)
 {
 	actor_datum *actor = NULL;
-	if (ai_globals->ai_initialized_for_map && iterator->next_index != NONE)
+	if (ai_globals->ai_initialized_for_map)
 	{
-		actor = DATUM_GET(actor_data, iterator->next_index, actor_datum);
-		iterator->index = iterator->next_index;
-		iterator->next_index = actor->meta.next_actor_index;
+		if (iterator->next_index != NONE)
+		{
+			actor = DATUM_GET(actor_data, iterator->next_index, actor_datum);
+			iterator->index = iterator->next_index;
+			iterator->next_index = actor->meta.next_actor_index;
+		}
 	}
 	return actor;
 }

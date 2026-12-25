@@ -4113,7 +4113,7 @@ static bool ai_conversation_begin(long conversation_index, bool *continue_trying
 
 								if (pref->status >= _prop_status_acknowledged)
 								{
-									closest_distance = pref->distance < closest_distance ? (real)(pref->distance) : closest_distance;
+									closest_distance = MIN(closest_distance, pref->distance);
 								}
 							}
 						}

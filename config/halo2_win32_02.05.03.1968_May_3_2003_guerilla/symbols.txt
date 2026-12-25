@@ -12872,3 +12872,8 @@ __1 = 0x0082BD20 tag_import_history.obj size:0x4
 ??_R2?$CMap@KKPAUCRuntimeClass@@PAU1@@@8 = 0x00795690 field_custom_dialog.obj size:0x9
 ??_R0?AV?$CMap@KKPAUCRuntimeClass@@PAU1@@@@8 = 0x007B124C field_custom_dialog.obj size:0x2F
 _custom_handler_map = 0x0082B630 field_custom_dialog.obj size:0x1C
+# field_dialog.obj
+??_7field_dialog@@6B@ = 0x006C50E4 field_dialog.obj size:0x17C
+??_R2field_dialog@@8 = 0x007956C0 field_dialog.obj size:0x15
+?expert_mode@field_dialog@@2_NA = 0x0082B64C field_dialog.obj size:0x1
+?class_name@?1??post_create_initialize@field_dialog@@MAEHPAVtag_view_interface@@@Z@4PADA = 0x0082B650 field_dialog.obj size:0x8

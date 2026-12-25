@@ -4,7 +4,9 @@
 #include "cseries/cseries.h"
 #include "guerilla/field_dialog.h"
 
+#include "guerilla/block_dialog.h"
 #include "guerilla/resource.h"
+#include "guerilla/tag_information.h"
 
 /* ---------- globals */
 
@@ -85,6 +87,45 @@ void field_dialog::set_field_parent(tag_view_interface* parent)
 	m_field_parent = parent;
 }
 
+int field_dialog::create(CWnd* parent, UINT template_id, field_information* field_info, short field_type)
+{
+	this->field_info = field_info;
+
+	int result = FALSE;
+
+	if (Create(template_id, parent))
+	{
+		this->field_info->dialog = this;
+		result = TRUE;
+	}
+
+	m_created = TRUE;
+
+	return result;
+}
+
+int field_dialog::update(int save_and_validate)
+{
+	int result = UpdateData(save_and_validate);
+
+	if (save_and_validate)
+	{
+		block_information* parent_field = field_info->get_parent_field();
+
+		if (parent_field)
+		{
+			block_dialog* parent_dialog = (block_dialog*)parent_field->dialog;
+
+			if (parent_dialog)
+			{
+				parent_dialog->check_blockname(field_info);
+			}
+		}
+	}
+
+	return result;
+}
+
 void field_dialog::postprocess()
 {
 }
@@ -117,9 +158,80 @@ int field_dialog::size_recursive(tag_view_interface* view, CPoint* position)
 	return TRUE;
 }
 
+void field_dialog::PostNcDestroy()
+{
+	if (field_info && field_info->dialog == this)
+	{
+		field_info->dialog = NULL;
+	}
+
+	delete this;
+}
+
 void field_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
 	CDialog::DoDataExchange(data_exchange);
+}
+
+void field_dialog::CheckEnablement(CDataExchange* data_exchange)
+{
+	Invalidate();
+
+	if (!data_exchange->m_bSaveAndValidate)
+	{
+		for (CWnd* window = GetWindow(GW_CHILD); window; window = window->GetNextWindow())
+		{
+			if (window->IsKindOf(RUNTIME_CLASS(CEdit)) ||
+				window->IsKindOf(RUNTIME_CLASS(CButton)) ||
+				window->IsKindOf(RUNTIME_CLASS(CComboBox)) ||
+				window->IsKindOf(RUNTIME_CLASS(CCheckListBox)))
+			{
+				window->EnableWindow(field_info->address && can_be_modified());
+			}
+			else
+			{
+				window->EnableWindow(field_info->address != NULL);
+			}
+
+			if (!field_info->address)
+			{
+				if (window->IsKindOf(RUNTIME_CLASS(CEdit)))
+				{
+					window->SetWindowText("");
+				}
+				else if (window->IsKindOf(RUNTIME_CLASS(CComboBox)))
+				{
+					((CComboBox*)window)->ResetContent();
+				}
+				else if (window->IsKindOf(RUNTIME_CLASS(CButton)))
+				{
+					((CButton*)window)->SetCheck(0);
+				}
+			}
+		}
+	}
+}
+
+BOOL field_dialog::OnInitDialog()
+{
+	if (m_tool_tip->Create(GetWindow(GW_OWNER)))
+	{
+		char help[256 + 1];
+
+		field_info->get_help(help, 256);
+
+		if (strlen(help))
+		{
+			m_tool_tip->AddTool(this, help);
+
+			for (CWnd* window = GetWindow(GW_CHILD); window; window = window->GetNextWindow())
+			{
+				m_tool_tip->AddTool(window, help);
+			}
+		}
+	}
+
+	return CDialog::OnInitDialog();
 }
 
 BOOL field_dialog::PreTranslateMessage(MSG* message)
@@ -134,6 +246,48 @@ BOOL field_dialog::PreTranslateMessage(MSG* message)
 	}
 
 	return CDialog::PreTranslateMessage(message);
+}
+
+void field_dialog::OnPaint()
+{
+	CPaintDC dc(this);
+	COLORREF old_color;
+	CFont* font = GetFont();
+
+	dc.SetBkMode(TRANSPARENT);
+
+	CFont* old_font = dc.SelectObject(font);
+
+	for (short text_index = 0; text_index < m_static_text_count; text_index++)
+	{
+		if (field_info->address)
+		{
+			COLORREF color = GetSysColor(COLOR_WINDOWTEXT);
+
+			old_color = dc.SetTextColor(color);
+			dc.DrawText(m_static_texts[text_index].text, &m_static_texts[text_index].rect, m_static_texts[text_index].format);
+		}
+		else
+		{
+			CRect highlight_rect = m_static_texts[text_index].rect;
+
+			highlight_rect.left++;
+			highlight_rect.bottom++;
+
+			COLORREF highlight_color = GetSysColor(COLOR_HIGHLIGHTTEXT);
+
+			old_color = dc.SetTextColor(highlight_color);
+			dc.DrawText(m_static_texts[text_index].text, &highlight_rect, m_static_texts[text_index].format);
+
+			COLORREF gray_color = GetSysColor(COLOR_GRAYTEXT);
+
+			dc.SetTextColor(gray_color);
+			dc.DrawText(m_static_texts[text_index].text, &m_static_texts[text_index].rect, m_static_texts[text_index].format);
+		}
+	}
+
+	dc.SelectObject(old_font);
+	dc.SetTextColor(old_color);
 }
 
 void field_dialog::OnEnable(BOOL enable)

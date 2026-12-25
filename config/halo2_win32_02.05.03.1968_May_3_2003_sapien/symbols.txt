@@ -15200,3 +15200,5 @@ _k_eighth_circle = 0x0089EDF4 create_tool_cursor.obj size:0x4
 ?hkVector4Zero@@3VhkVector4@@B = 0x00F09FC0 hkVector4.obj size:0x10
 ?global_rasterizer_state@@3Urasterizer_state@@A = 0x0090D0E8 rasterizer_globals.obj size:0x190
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x0090CF20 rasterizer_globals.obj size:0x1C8
+# object_picker_container_composite.obj
+__1 = 0x0089F054 object_picker_container_composite.obj size:0x4

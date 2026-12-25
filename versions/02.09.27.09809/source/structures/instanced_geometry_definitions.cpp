@@ -109,7 +109,7 @@ static tag_field_set structure_instanced_geometry_render_info_struct_field_sets[
 TAG_BLOCK_WITH_FIELD_SETS(structure_instanced_geometry_render_info_struct_block, "structure_instanced_geometry_render_info_struct", 1, structure_instanced_geometry_render_info_struct_field_sets, NULL, NULL, NULL, NULL);
 tag_struct_definition structure_instanced_geometry_render_info_struct = { "structure_instanced_geometry_render_info_struct", 'igri', "", &structure_instanced_geometry_render_info_struct_block };
 
-GLOBAL_TAG_BLOCK(structure_bsp_instanced_geometry_definition_block, k_maximum_instance_geometry_definitions_per_structure_bsp, sizeof(structure_instanced_geometry_definition), structure_instanced_geometry_definition_postprocess, NULL, NULL) /* missing structure_instanced_geometry_definition_delete */
+GLOBAL_TAG_BLOCK(structure_bsp_instanced_geometry_definition_block, k_maximum_instance_geometry_definitions_per_structure_bsp, sizeof(structure_instanced_geometry_definition), structure_instanced_geometry_definition_postprocess, NULL, structure_instanced_geometry_definition_delete)
 {
 	{ _field_struct, "render info", &structure_instanced_geometry_render_info_struct },
 	{ _field_long_integer, "checksum*" },
@@ -206,7 +206,11 @@ bool structure_instanced_geometry_definition_postprocess(long tag_index, structu
 			if (geometry_postprocess(tag_index, &render_data->section, &definition->section_info))
 			{
 				get_runtime_platform_type();
-				success = success && geometry_section_build_block_info(tag_index, &definition->render_data, &definition->block_info);
+
+				if (!geometry_section_build_block_info(tag_index, &definition->render_data, &definition->block_info))
+				{
+					success = false;
+				}
 			}
 			else
 			{

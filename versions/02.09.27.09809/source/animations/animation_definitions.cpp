@@ -5708,9 +5708,9 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 			for (node_index = 0; node_index < node_count; node_index++)
 			{
-				total_nodes_with_animated_rotation += animation_data.node_contains_animated_rotation_data((short)node_index);
-				total_nodes_with_animated_translation += animation_data.node_contains_animated_translation_data((short)node_index);
-				total_nodes_with_animated_scale += animation_data.node_contains_animated_scale_data((short)node_index);
+				total_nodes_with_animated_rotation += animation_data.node_contains_animated_rotation_data((short)node_index) ? 1 : 0;
+				total_nodes_with_animated_translation += animation_data.node_contains_animated_translation_data((short)node_index) ? 1 : 0;
+				total_nodes_with_animated_scale += animation_data.node_contains_animated_scale_data((short)node_index) ? 1 : 0;
 			}
 
 			long counted_nodes_with_animated_rotation = bit_vector_count_bits(animation_data.get_animated_rotation_flags(), node_count);
@@ -5745,9 +5745,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 					/* The original looks at the address of the data (and at what is behind it on the stack) instead of the data here. */
 					if (animation_data.node_contains_animated_translation_data((short)node_index))
 					{
-						real_vector3d translation = *(real_vector3d const *)&uncompressed_data;
-
-						if (!valid_real_vector3d(&translation))
+						if (!valid_real_vector3d((real_vector3d const *)&uncompressed_data))
 						{
 							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad translation value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;

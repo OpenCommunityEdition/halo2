@@ -492,12 +492,12 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 		{
 			for (shrunk_x = 0; shrunk_x < destination_x; shrunk_x++)
 			{
-				short dy;
 				long alpha = 0;
 				long red = 0;
 				long green = 0;
 				long blue = 0;
 				long used_pixel_count = 0;
+				short dy;
 				pixel32 *destination_address = (pixel32 *)bitmap_2d_address(destination_bitmap, shrunk_x, shrunk_y, 0);
 
 				for (dy = 0; dy < scale_y; dy++)
@@ -1386,23 +1386,23 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, rea
 				}
 
 				{
-					long output_alpha = PIXEL32_ALPHA(*(pixel32 *)bitmap_2d_address(bitmap, x, y, 0));
-					long output_red;
-					long output_green;
-					long output_blue;
+					long alpha = PIXEL32_ALPHA(*(pixel32 *)bitmap_2d_address(bitmap, x, y, 0));
+					long red;
+					long green;
+					long blue;
 
 					normalize3d(&normal);
 
-					output_alpha = PIXEL32_ALPHA(*(pixel32 *)bitmap_2d_address(bitmap, x, y, 0));
-					output_red = real_to_long_round((normal.i + 1.0f) / 2.0f * 255.0f + 0.5f);
-					output_green = real_to_long_round((normal.j + 1.0f) / 2.0f * 255.0f + 0.5f);
-					output_blue = real_to_long_round((normal.k + 1.0f) / 2.0f * 255.0f + 0.5f);
+					alpha = PIXEL32_ALPHA(*(pixel32 *)bitmap_2d_address(bitmap, x, y, 0));
+					red = real_to_long_round((normal.i + 1.0f) / 2.0f * 255.0f + 0.5f);
+					green = real_to_long_round((normal.j + 1.0f) / 2.0f * 255.0f + 0.5f);
+					blue = real_to_long_round((normal.k + 1.0f) / 2.0f * 255.0f + 0.5f);
 
 					buffer[x + y * bitmap->width] = PIXEL32_FROM_ARGB(
-						PIN(output_alpha, 0, 255),
-						PIN(output_red, 0, 255),
-						PIN(output_green, 0, 255),
-						PIN(output_blue, 0, 255));
+						PIN(alpha, 0, 255),
+						PIN(red, 0, 255),
+						PIN(green, 0, 255),
+						PIN(blue, 0, 255));
 				}
 			}
 		}

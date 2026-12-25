@@ -26,7 +26,7 @@ void bitmap_fade(bitmap_data *bitmap, unsigned long fade_color, real fade_amount
 void bitmap_smooth(bitmap_data *bitmap, real filter_size);
 void bitmap_sharpen(bitmap_data *bitmap, real sharpen_amount);
 void bitmap_alpha_bleed(bitmap_data *bitmap, short passes);
-void bitmap_height_map(bitmap_data *, bool, real);
+void bitmap_height_map(bitmap_data *bitmap, bool use_sharp_filter, real bump_height);
 void bitmap_vector_map(bitmap_data *bitmap);
 void bitmap_compress_to_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short destination_mipmap_index, unsigned long const *transparent_color);
 void bitmap_uncompress_from_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short source_mipmap_index);

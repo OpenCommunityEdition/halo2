@@ -6003,7 +6003,7 @@ void unit_cause_melee_damage(long unit_index, bool silent, long target_object_in
 static void unit_melee_sound(long unit_index, long damage_definition_index, s_global_material_index material_index)
 {
 	s_global_material_definition *material = global_get_material(material_index);
-	tag_reference *sound = &material->sound_sweetener_medium;
+	tag_reference *sound = &material->sound_sweeteners[_material_sound_sweetener_medium];
 
 	if (sound->index != NONE)
 	{

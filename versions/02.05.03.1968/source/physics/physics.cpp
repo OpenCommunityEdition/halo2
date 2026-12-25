@@ -31,10 +31,6 @@
 
 #define THIS_FILE "\\prophets\\source\\physics\\physics.cpp"
 
-#define EARTH_GRAVITY 9.78f
-#define METERS_PER_WORLD_UNIT 3.048f
-#define SECONDS_PER_TICK (1.0f / TICKS_PER_SECOND)
-
 /* ---------- macros */
 
 #define DEGREES_TO_RADIANS(angle) ((angle) * 0.017453292f)
@@ -51,7 +47,7 @@ static void physics_update_old(long object_index, powered_mass_point_datum *powe
 
 /* ---------- globals */
 
-real global_gravity = EARTH_GRAVITY / METERS_PER_WORLD_UNIT * (SECONDS_PER_TICK * SECONDS_PER_TICK);
+real global_gravity = DEFAULT_GRAVITY;
 real global_water_density = 1.0f;
 real global_air_density = 0.0011f;
 real global_physics_collision_depth = 0.2f;
@@ -67,7 +63,7 @@ void physics_set_gravity_absolute(real gravity)
 
 void physics_set_gravity_earth_relative(real gravity)
 {
-	global_gravity = EARTH_GRAVITY / METERS_PER_WORLD_UNIT * (SECONDS_PER_TICK * SECONDS_PER_TICK) * gravity;
+	global_gravity = DEFAULT_GRAVITY * gravity;
 }
 
 inline s_material_physics_definition *material_physics_get(long material_physics_definition_index)

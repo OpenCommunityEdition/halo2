@@ -406,6 +406,8 @@ char const *material_get_name(short material_type);
 #ifdef TAG_BUILD
 struct enum_definition;
 
+void game_globals_discard_unused_resources(long scenario_type, s_game_globals *game_globals);
+
 extern enum_definition global_material_type_enum;
 #endif
 

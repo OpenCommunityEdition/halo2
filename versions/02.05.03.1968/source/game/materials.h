@@ -17,6 +17,15 @@ enum
 	k_maximum_material_types = 256
 };
 
+/* s_global_material_definition.sound_sweeteners */
+enum
+{
+	_material_sound_sweetener_small = 0,
+	_material_sound_sweetener_medium,
+	_material_sound_sweetener_large,
+	NUMBER_OF_MATERIAL_SOUND_SWEETENERS
+};
+
 /* ---------- forward declarations */
 
 enum string_id;
@@ -44,15 +53,13 @@ struct s_global_material_definition
 	string_id parent_name;
 	s_global_material_index parent_index;
 	short old_material_type;
-	word pad;
+	short inheritance_depth;                      /* 0 for a material without a parent */
 	string_id general_armor;
 	string_id specific_armor;
 	s_material_physics_properties physics_properties;
 	tag_reference material_physics;               /* s_material_physics_definition */
 	tag_reference breakable_surface;              /* s_breakable_surface_definition */
-	tag_reference sound_sweetener_small;
-	tag_reference sound_sweetener_medium;
-	tag_reference sound_sweetener_large;
+	tag_reference sound_sweeteners[NUMBER_OF_MATERIAL_SOUND_SWEETENERS];
 };
 
 /* ---------- prototypes */

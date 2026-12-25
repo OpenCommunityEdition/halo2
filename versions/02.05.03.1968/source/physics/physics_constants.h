@@ -6,6 +6,12 @@
 
 #include "cseries/cseries.h"
 
+/* ---------- constants */
+
+#define EARTH_GRAVITY 9.78f
+#define METERS_PER_WORLD_UNIT 3.048f
+#define DEFAULT_GRAVITY (EARTH_GRAVITY / METERS_PER_WORLD_UNIT * (SECONDS_PER_TICK * SECONDS_PER_TICK))
+
 /* ---------- globals */
 
 extern real global_gravity;

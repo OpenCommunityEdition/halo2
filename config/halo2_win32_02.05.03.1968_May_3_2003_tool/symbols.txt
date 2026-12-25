@@ -3147,6 +3147,40 @@ _k_half_circle = 0x00D6C338 collision_features.obj size:0x4
 _k_quarter_circle = 0x00D6C33C collision_features.obj size:0x4
 _k_eighth_circle = 0x00D6C340 collision_features.obj size:0x4
 
+# build_collision_geometry.obj
+_k_2pi = 0x006E9908 build_collision_geometry.obj size:0x4
+_k_pi = 0x006E990C build_collision_geometry.obj size:0x4
+_k_half_pi = 0x006E9910 build_collision_geometry.obj size:0x4
+_k_quarter_pi = 0x006E9914 build_collision_geometry.obj size:0x4
+_k_one_over_root2 = 0x006E9918 build_collision_geometry.obj size:0x4
+_k_cosine30 = 0x006E991C build_collision_geometry.obj size:0x4
+_k_sine30 = 0x006E9920 build_collision_geometry.obj size:0x4
+_k_cosine45 = 0x00861604 build_collision_geometry.obj size:0x4
+_k_sine45 = 0x00861608 build_collision_geometry.obj size:0x4
+_k_cosine60 = 0x0086160C build_collision_geometry.obj size:0x4
+_k_sine60 = 0x00861610 build_collision_geometry.obj size:0x4
+_k_full_circle = 0x00861614 build_collision_geometry.obj size:0x4
+_k_half_circle = 0x00861618 build_collision_geometry.obj size:0x4
+_k_quarter_circle = 0x0086161C build_collision_geometry.obj size:0x4
+_k_eighth_circle = 0x00861620 build_collision_geometry.obj size:0x4
+
+# reduce_collision_geometry.obj
+_k_2pi = 0x006EAF1C reduce_collision_geometry.obj size:0x4
+_k_pi = 0x006EAF20 reduce_collision_geometry.obj size:0x4
+_k_half_pi = 0x006EAF24 reduce_collision_geometry.obj size:0x4
+_k_quarter_pi = 0x006EAF28 reduce_collision_geometry.obj size:0x4
+_k_one_over_root2 = 0x006EAF2C reduce_collision_geometry.obj size:0x4
+_k_cosine30 = 0x006EAF30 reduce_collision_geometry.obj size:0x4
+_k_sine30 = 0x006EAF34 reduce_collision_geometry.obj size:0x4
+_k_cosine45 = 0x00861664 reduce_collision_geometry.obj size:0x4
+_k_sine45 = 0x00861668 reduce_collision_geometry.obj size:0x4
+_k_cosine60 = 0x0086166C reduce_collision_geometry.obj size:0x4
+_k_sine60 = 0x00861670 reduce_collision_geometry.obj size:0x4
+_k_full_circle = 0x00861674 reduce_collision_geometry.obj size:0x4
+_k_half_circle = 0x00861678 reduce_collision_geometry.obj size:0x4
+_k_quarter_circle = 0x0086167C reduce_collision_geometry.obj size:0x4
+_k_eighth_circle = 0x00861680 reduce_collision_geometry.obj size:0x4
+
 # collision_geometry.obj
 _k_2pi = 0x006EA4EC collision_geometry.obj size:0x4
 _k_pi = 0x006EA4F0 collision_geometry.obj size:0x4

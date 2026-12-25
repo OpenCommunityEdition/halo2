@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "generic_scenario_object_move_tasks.cpp"
+#define THIS_FILE ".\\generic_scenario_object_move_tasks.cpp"
 
 /* ---------- code */
 
@@ -48,6 +48,13 @@ void generic_translate_task::set_axis(long axis)
 void generic_rotate_task::set_plane(long plane)
 {
 	m_plane = plane;
+	m_world_space = false;
+}
+
+void generic_rotate_task::set_world_plane(long plane)
+{
+	m_plane = plane;
+	m_world_space = true;
 }
 
 void generic_translate_task::initialize(create_tool_interface *tool, point2d const &point)
@@ -62,7 +69,8 @@ void generic_translate_task::initialize(create_tool_interface *tool, point2d con
 	csmemset(&axis, 0, sizeof(axis));
 	axis.n[m_axis] = 1.0f;
 	m_collection.active_basis_from_index(focus_index, &basis);
-	m_collection.position_from_index(focus_index, &position);
+	bool has_position = m_collection.position_from_index(focus_index, &position);
+	match_warn(THIS_FILE, 78, has_position);
 	quaternion_transform_point(&basis, (real_point3d const *)&axis, (real_point3d *)&axis);
 	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
 	m_initial_distance = find_closest_point_to_ray_from_ray(&position, &axis, &origin, &direction);
@@ -81,7 +89,8 @@ void generic_translate_task::move_to(create_tool_interface *tool, point2d const 
 	csmemset(&axis, 0, sizeof(axis));
 	axis.n[m_axis] = 1.0f;
 	m_collection.active_basis_from_index(focus_index, &basis);
-	m_collection.position_from_index(focus_index, &position);
+	bool has_position = m_collection.position_from_index(focus_index, &position);
+	match_warn(THIS_FILE, 106, has_position);
 	quaternion_transform_point(&basis, (real_point3d const *)&axis, (real_point3d *)&axis);
 	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
 	distance = find_closest_point_to_ray_from_ray(&position, &axis, &origin, &direction);
@@ -104,7 +113,7 @@ void generic_rotate_task::calculate_planar_vector(point2d const &point, real_vec
 	real_vector3d direction;
 	real_point3d intersection;
 
-	match_assert(THIS_FILE, 212, vector);
+	match_assert(THIS_FILE, 225, vector);
 
 	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
 	point_from_line3d(&origin, &direction, vector_intersect_plane3d(&origin, &direction, &m_rotation_plane), &intersection);
@@ -128,9 +137,14 @@ void generic_rotate_task::initialize(create_tool_interface *tool, point2d const 
 
 	csmemset(&axis, 0, sizeof(axis));
 	axis.n[(m_plane + 2) % 3] = 1.0f;
-	m_collection.active_basis_from_index(focus_index, &basis);
-	quaternion_transform_point(&basis, (real_point3d const *)&axis, (real_point3d *)&axis);
-	normalize3d(&axis);
+
+	if (!m_world_space)
+	{
+		m_collection.active_basis_from_index(focus_index, &basis);
+		quaternion_transform_point(&basis, (real_point3d const *)&axis, (real_point3d *)&axis);
+		normalize3d(&axis);
+	}
+
 	m_collection.position_from_index(focus_index, &m_center);
 	plane3d_from_point_and_normal(&m_rotation_plane, &m_center, &axis);
 	calculate_planar_vector(point, &m_planar_vector);
@@ -158,7 +172,7 @@ void generic_rotate_task::move_to(create_tool_interface *tool, point2d const &po
 
 		csmemset(&axis, 0, sizeof(axis));
 		axis.n[(m_plane + 2) % 3] = 1.0f;
-		m_collection.rotate_selected_objects_with_vector_and_angle(axis, angle, tool->get_selected_items(), false);
+		m_collection.rotate_selected_objects_with_vector_and_angle(axis, angle, tool->get_selected_items(), m_world_space);
 		m_planar_vector = planar_vector;
 	}
 }

@@ -38,10 +38,13 @@ public:
 	virtual void initialize(create_tool_interface *tool, point2d const &point);
 	virtual void move_to(create_tool_interface *tool, point2d const &point);
 	virtual void set_plane(long plane);
+	virtual void set_world_plane(long plane);
 
 private:
 	void calculate_planar_vector(point2d const &point, real_vector3d *vector);
 
+	/* Turns around an axis of the world, not one of the object. */
+	bool m_world_space;
 	long m_plane;
 	scenario_object_collection &m_collection;
 	real_plane3d m_rotation_plane;

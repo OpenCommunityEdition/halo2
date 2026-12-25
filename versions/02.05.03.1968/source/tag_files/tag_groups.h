@@ -370,6 +370,13 @@ struct enum_definition
 	real_rgb_color const *colors;
 };
 
+/* how the value of a real field is shown, for example a gain in decibels */
+struct real_definition
+{
+	real (*convert_to_shown)(real value);
+	real (*convert_from_shown)(real shown);
+};
+
 struct flags_definition
 {
 	short count;

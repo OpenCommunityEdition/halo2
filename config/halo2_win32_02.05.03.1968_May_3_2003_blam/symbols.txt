@@ -12608,3 +12608,21 @@ _k_mouse_pitch_scale = 0x007581D0 player_control.obj size:0x4
 ?blocked_message_delay@?1??game_engine_update_teleporter@@YAXJ@Z@4JA = 0x00BEEE64 game_engine.obj size:0x4
 outside 0x0075A20C hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74 in ?hs_parse_tag_reference@@YA_NJ@Z
 outside 0x0075A212 hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62 in ?hs_parse_object_name@@YA_NJ@Z
+outside 0x008B40C4 async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+outside 0x00819154 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+outside 0x008A8410 cseries_errors.obj __iob +0x40
+constant 0xC20418 leaf_map.obj
+outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
+outside 0x007E7E08 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
+outside 0x007E7E2C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
+outside 0x00CF4B6E bitmap_utilities.obj ?negative_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA -0x2 in ?bitmap_sharpen@@YAXPAUbitmap_data@@M@Z
+outside 0x00CF4D6E bitmap_utilities.obj ?positive_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA -0x2
+outside 0x00CD0C4E collision_usage.obj ?global_collision_periods@@3PAFA -0x2
+outside 0x00CD0C5E collision_usage.obj ?global_current_collision_users@@3PAFA -0x2
+outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0
+outside 0x00CF4B6A bitmap_utilities.obj ?filter_coefficients@?1??bitmap_smooth@@YAXPAUbitmap_data@@M@Z@4PAFA +0x12 in ?bitmap_smooth@@YAXPAUbitmap_data@@M@Z
+constant 0xBFE500 tag_file_index.obj
+outside 0x00825D60 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
+outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
+outside 0x007DBA3C function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ
+outside 0x008521E8 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z

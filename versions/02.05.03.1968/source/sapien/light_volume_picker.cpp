@@ -308,12 +308,14 @@ public:
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
 		s_scenario_light *light = get_light(tool->get_focus_index());
-		real_matrix4x3 transform;
 
 		original_light = *light;
-		light_get_local_transform(*light, &transform);
 
 		{
+			real_matrix4x3 transform;
+
+			light_get_local_transform(*light, &transform);
+
 			real_vector3d direction = transform.up;
 
 			center = point_attribute->get_value(*light);
@@ -387,41 +389,49 @@ public:
 	{
 		long light_index = tool->get_focus_index();
 		s_scenario_light *light = get_light(light_index);
-		real_matrix4x3 transform;
-		real_plane3d plane;
 
 		editor.set_light(collection.size(), light_index, light, global_light_volume_editing_flags);
-		light_get_local_transform(*light, &transform);
-		plane.d = dot_product3d(&transform.up, (real_vector3d *)&light->light.target_point);
-		plane.n = transform.up;
-		move_task.set_position_and_plane(light->light.target_point, plane);
+
+		{
+			real_matrix4x3 transform;
+			real_plane3d plane;
+
+			light_get_local_transform(*light, &transform);
+			plane3d_from_point_and_normal(&plane, &light->light.target_point, &transform.up);
+			move_task.set_position_and_plane(light->light.target_point, plane);
+		}
+
 		move_task.initialize(tool, screen_point);
 	}
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
-		long light_index;
-		s_scenario_light *light;
-		real_matrix4x3 transform;
-		real_point3d position;
-		real_point3d local_point;
-		real radius;
-		real scale;
-
 		move_task.move_to(tool, screen_point);
-		light_index = tool->get_focus_index();
-		light = get_light(light_index);
+
+		long light_index = tool->get_focus_index();
+		s_scenario_light *light = get_light(light_index);
+		real_point3d position;
+
 		move_task.get_position(&position);
-		light_get_local_transform(*light, &transform);
-		matrix4x3_inverse_transform_point(&transform, &position, &local_point);
-		scale = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		radius = square_root(local_point.y * local_point.y + local_point.x * local_point.x);
-		scale = MIN(radius, scale) / radius;
-		local_point.x *= scale;
-		local_point.y *= scale;
-		matrix4x3_transform_point(&transform, &local_point, &position);
-		light->light.target_point = position;
-		light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, global_light_volume_editing_flags);
+
+		{
+			real_matrix4x3 transform;
+			real_point3d local_point;
+
+			light_get_local_transform(*light, &transform);
+			matrix4x3_inverse_transform_point(&transform, &position, &local_point);
+
+			real scale = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
+			real radius = square_root(local_point.y * local_point.y + local_point.x * local_point.x);
+
+			scale = MIN(radius, scale) / radius;
+			local_point.x *= scale;
+			local_point.y *= scale;
+			matrix4x3_transform_point(&transform, &local_point, &position);
+			light->light.target_point = position;
+			light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, global_light_volume_editing_flags);
+		}
+
 		remote_modify_light(collection.size(), light_index, false);
 		editor_set_modified(NONE, true);
 	}

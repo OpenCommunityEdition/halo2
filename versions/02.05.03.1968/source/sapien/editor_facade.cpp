@@ -1,7 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "editor_facade.h"
+#include "sapien/editor_facade.h"
 
 #include <algorithm>
 #include <deque>
@@ -266,24 +266,14 @@ public:
 	{
 		field_information_extractor *extractor = active_information->get_field_extractor();
 
-		if (can_edit && extractor)
-		{
-			return extractor->can_display_field_data(field, address, selection);
-		}
-
-		return false;
+		return can_edit && extractor ? extractor->can_display_field_data(field, address, selection) : 0;
 	}
 
 	virtual bool can_edit_field_data(tag_field const *field, void const *address)
 	{
 		field_information_extractor *extractor = active_information->get_field_extractor();
 
-		if (can_edit && extractor)
-		{
-			return extractor->can_edit_field_data(field, address, selection);
-		}
-
-		return false;
+		return can_edit && extractor ? extractor->can_edit_field_data(field, address, selection) : 0;
 	}
 
 	virtual bool should_enumerate_blocks()
@@ -399,7 +389,9 @@ public:
 
 	virtual void remove_view(editor_view_interface *view)
 	{
-		views.resize(std::remove(views.begin(), views.end(), view) - views.begin());
+		editor_view_interface **new_end = std::remove(views.begin(), views.end(), view);
+
+		views.resize(new_end - views.begin());
 	}
 
 	virtual void update_data_only(tag_field const *field, void const *address, void *data)
@@ -411,11 +403,7 @@ public:
 
 	virtual void set_active_node_information(node_information_facade *information)
 	{
-		if (last_updated_field)
-		{
-			capture_undo_state();
-			last_updated_field = NULL;
-		}
+		finish_field_update();
 
 		if (active_information)
 		{
@@ -441,15 +429,17 @@ public:
 		transaction.current_selected_items = selection;
 		active_information->set_selection(transaction);
 
-		field_editing_descriptor field_descriptor;
+		{
+			field_editing_descriptor descriptor = { active_information->get_field_extractor() };
 
-		field_descriptor.extractor = active_information->get_field_extractor();
-		global_field_editing_blackboard->set_descriptor(field_descriptor);
+			global_field_editing_blackboard->set_descriptor(descriptor);
+		}
 
-		object_edit_message_descriptor object_descriptor;
+		{
+			object_edit_message_descriptor descriptor = { active_information->get_field_extractor() };
 
-		object_descriptor.extractor = active_information->get_field_extractor();
-		global_object_editing_blackboard->set_descriptor(object_descriptor);
+			global_object_editing_blackboard->set_descriptor(descriptor);
+		}
 
 		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::on_active_type_changed));
 	}
@@ -501,7 +491,7 @@ public:
 			transaction.new_index = new_index;
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_new_item, _1, transaction));
 
-			field_editing_message message(_field_editing_message_item_added, active_information->get_field_extractor(), NULL, NULL, bit_vector(), new_index);
+			field_editing_message message(_field_editing_message_item_added, active_information->get_field_extractor(), NULL, NULL, 0, new_index);
 
 			global_field_editing_blackboard->post_message(message);
 
@@ -742,6 +732,15 @@ private:
 		long file_index;
 	};
 
+	void finish_field_update()
+	{
+		if (last_updated_field)
+		{
+			capture_undo_state();
+			last_updated_field = NULL;
+		}
+	}
+
 	long get_current_count()
 	{
 		if (active_information->is_block())
@@ -773,8 +772,8 @@ private:
 
 	void set_selection_internal(long index, unsigned long modifier_keys)
 	{
-		modifier_keys &= ~FLAG(_editor_modifier_key_alt_bit);
 		focus_index = index;
+		modifier_keys &= ~FLAG(_editor_modifier_key_alt_bit);
 		multi_selection_in_progress = false;
 
 		if (index != NONE)
@@ -814,11 +813,12 @@ private:
 
 	void set_multi_selection_internal(bit_vector const &items, bool finished, unsigned long modifier_keys)
 	{
-		modifier_keys &= ~FLAG(_editor_modifier_key_alt_bit);
+		unsigned long keys = modifier_keys & ~FLAG(_editor_modifier_key_alt_bit);
+
 
 		if (!multi_selection_in_progress)
 		{
-			if (modifier_keys)
+			if (keys)
 			{
 				multi_selection_base = selection;
 			}
@@ -831,7 +831,7 @@ private:
 			multi_selection_in_progress = true;
 		}
 
-		switch (modifier_keys)
+		switch (keys)
 		{
 			case 0:
 				selection = items;

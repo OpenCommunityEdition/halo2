@@ -162,6 +162,10 @@ struct geometry_section
 
 	/* geometry_part */
 	tag_block parts;
+
+	rasterizer_vertex_buffer lightmap_texcoord_vertex_buffer;
+	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
+	rasterizer_vertex_buffer fake_direct_illumination_vertex_buffer;
 };
 
 /* ---------- forward declarations */

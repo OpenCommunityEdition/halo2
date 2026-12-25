@@ -32,34 +32,43 @@ enum e_rasterizer_global_vertex_shader
 	_rasterizer_global_vertex_shader_simple_shadow
 };
 
-/* ---------- prototypes */
+/* How a shader is lit: the first word of its postprocess definition. */
+enum
+{
+	_shader_lighting_model_accumulated_bump = 0,
+	_shader_lighting_model_bump,
+	_shader_lighting_model_no_bump = 4
+};
 
-void rasterizer_shader_submit_initialize(void);
-void rasterizer_submit_renderstate(unsigned long state, unsigned long value);
-void rasterizer_submit_texture_stage_state(unsigned long texture_stage, unsigned long state, unsigned long value);
-void rasterizer_submit_stream_and_declaration_flush(void);
-void rasterizer_submit_stipple(real stipple_value);
+/* Where the incident light of the indirect lightmap layer comes from. */
+enum
+{
+	_shader_lightmap_type_texture = 0,
+	_shader_lightmap_type_section_texture,
+	_shader_lightmap_type_constant
+};
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+/* ---------- forward declarations */
 
-struct XBOX_D3DPixelShaderDef;
 struct geometry_section;
 struct geometry_section_info;
 struct rasterizer_vertex_buffer;
 struct s_shader_setup_data;
-struct s_shader_setup_ps_constant;
 struct s_shader_setup_texture;
 struct structure_lightmap_section;
 
-void rasterizer_shader_override_texture_cached_state(long, long, long);
-void rasterizer_shader_set_default_texture(long, long, long);
-void rasterizer_shader_set_texture(long, s_shader_setup_texture const *);
-void rasterizer_shader_set_texture_stage_usage(long, long);
-void rasterizer_shader_set_texture_stage_state(long, long, unsigned long);
-void rasterizer_shader_submit(s_shader_setup_data const *);
-void rasterizer_shader_set_render_state(long, unsigned long);
-void rasterizer_shader_set_pixel_shader(long, XBOX_D3DPixelShaderDef const *, long, s_shader_setup_ps_constant const *);
+/* ---------- prototypes */
+
+void rasterizer_submit_renderstate(unsigned long state, unsigned long value);
+void rasterizer_submit_stipple(real stipple_value);
+void rasterizer_submit_texture_stage_state(unsigned long texture_stage, unsigned long state, unsigned long value);
+void rasterizer_submit_stream_and_declaration_flush(void);
+void rasterizer_shader_override_texture_cached_state(long texture_stage_index, long bitmap_group_index, long bitmap_index);
+void rasterizer_shader_set_default_texture(long texture_stage, long type, long usage);
+void rasterizer_shader_set_texture(long texture_stage_index, s_shader_setup_texture const *setup_texture);
+void rasterizer_shader_submit(s_shader_setup_data const *data);
+void rasterizer_shader_submit_initialize(void);
 void rasterizer_shader_submit_set_to_default_state(void);
-void rasterizer_shader_program_frontend(long, long, long, geometry_section_info const *, geometry_section const *, rasterizer_vertex_buffer const *, structure_lightmap_section *);
+void rasterizer_shader_program_frontend(long layer_index, long lighting_model, long lightmap_type, geometry_section_info const *section_info, geometry_section const *section, rasterizer_vertex_buffer const *skinned_position_buffer, structure_lightmap_section *lightmap_section);
 
 #endif // __RASTERIZER_XBOX_SHADER_SUBMIT_H__

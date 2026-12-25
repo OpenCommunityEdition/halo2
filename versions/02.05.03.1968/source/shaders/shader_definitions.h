@@ -91,9 +91,9 @@ enum e_shader_texture_extern
 {
 	_shader_texture_extern_none = 0,
 	_shader_texture_extern_vector_normalization,
-	_shader_texture_extern_unused2,
+	_shader_texture_extern_target_bump_accumulate,
 	_shader_texture_extern_target_texture_accumulate,
-	_shader_texture_extern_unused4,
+	_shader_texture_extern_target_diffuse_accumulate,
 	_shader_texture_extern_target_frame_buffer,
 	_shader_texture_extern_target_z,
 	_shader_texture_extern_unused7,

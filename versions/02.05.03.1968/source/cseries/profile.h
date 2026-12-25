@@ -119,6 +119,16 @@ enum
 		profile_exit_private(&section); \
 	}
 
+/* for a whole function: what is between the two is a scope with a section of its own */
+#define profile_function_enter(name) \
+	{ \
+		static profile_section profile_section_##name = { #name, NONE, true }; \
+		profile_enter(profile_section_##name)
+
+#define profile_function_exit(name) \
+		profile_exit(profile_section_##name) \
+	}
+
 /* ---------- types */
 
 struct profile_section

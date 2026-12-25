@@ -74,7 +74,8 @@ struct structure_lightmap_lighting_environment
 
 struct structure_lightmap_section
 {
-	byte unknown0[0x8]; /* 0x00 */
+	short type;
+	byte unknown2[0x6]; /* 0x02 */
 	long bitmap_index;
 	long palette_type;
 	unsigned long *palette_data;
@@ -86,10 +87,10 @@ struct structure_lightmap_section
 
 struct structure_lightmap_section_data
 {
-	byte unknown0[40];
+	byte unknown0[0x28];
+	rasterizer_vertex_buffer unknown28;
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
-	rasterizer_vertex_buffer unknown70;
 };
 
 struct structure_lightmap_cluster_part

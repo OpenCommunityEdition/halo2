@@ -6,14 +6,13 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- prototypes */
-
-void rasterizer_screen_flash(void);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+/* ---------- forward declarations */
 
 struct rasterizer_screen_effect_parameters;
 
+/* ---------- prototypes */
+
 void rasterizer_screen_effect(rasterizer_screen_effect_parameters const *parameters);
+void rasterizer_screen_flash(void);
 
 #endif // __RASTERIZER_XBOX_SCREEN_EFFECT_H__

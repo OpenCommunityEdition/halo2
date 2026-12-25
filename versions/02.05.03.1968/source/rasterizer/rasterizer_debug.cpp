@@ -546,8 +546,8 @@ bool rasterizer_debug_get_cluster_lightmap_texture_coordinate(structure_cluster 
 	match_assert(THIS_FILE, 656, cluster);
 	match_assert(THIS_FILE, 657, cluster_data);
 
-	texcoords = (real_point2d const *)cluster_data->lightmap_texcoord_vertex_buffer.base_address;
-	if (texcoords && vertex_index >= 0 && vertex_index < cluster_data->lightmap_texcoord_vertex_buffer.count)
+	texcoords = (real_point2d const *)cluster_data->section.lightmap_texcoord_vertex_buffer.base_address;
+	if (texcoords && vertex_index >= 0 && vertex_index < cluster_data->section.lightmap_texcoord_vertex_buffer.count)
 	{
 		*texcoord = texcoords[vertex_index];
 		success = true;
@@ -565,8 +565,8 @@ bool rasterizer_debug_get_cluster_incident_radiosity(structure_cluster const *cl
 	match_assert(THIS_FILE, 681, cluster);
 	match_assert(THIS_FILE, 682, cluster_data);
 
-	incident_radiosities = (long const *)cluster_data->incident_radiosity_vertex_buffer.base_address;
-	if (incident_radiosities && vertex_index >= 0 && vertex_index < cluster_data->incident_radiosity_vertex_buffer.count)
+	incident_radiosities = (long const *)cluster_data->section.incident_radiosity_vertex_buffer.base_address;
+	if (incident_radiosities && vertex_index >= 0 && vertex_index < cluster_data->section.incident_radiosity_vertex_buffer.count)
 	{
 		*incident_radiosity = incident_radiosities[vertex_index];
 		success = true;
@@ -584,8 +584,8 @@ bool rasterizer_debug_get_cluster_fake_direct_illumination(structure_cluster con
 	match_assert(THIS_FILE, 706, cluster);
 	match_assert(THIS_FILE, 707, cluster_data);
 
-	illuminations = (unsigned long const *)cluster_data->fake_direct_illumination_vertex_buffer.base_address;
-	if (illuminations && vertex_index >= 0 && vertex_index < cluster_data->fake_direct_illumination_vertex_buffer.count)
+	illuminations = (unsigned long const *)cluster_data->section.fake_direct_illumination_vertex_buffer.base_address;
+	if (illuminations && vertex_index >= 0 && vertex_index < cluster_data->section.fake_direct_illumination_vertex_buffer.count)
 	{
 		*fake_direct_color = illuminations[vertex_index];
 		success = true;

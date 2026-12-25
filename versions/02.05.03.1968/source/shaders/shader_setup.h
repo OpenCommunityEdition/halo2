@@ -19,6 +19,29 @@ enum
 	k_shader_setup_maximum_override_states = 32
 };
 
+/* s_shader_setup_data.pixel_shader_type */
+enum e_pixel_shader_type
+{
+	_pixel_shader_type_bump_lightmap = 0,
+	_pixel_shader_type_reflection_cube_map,
+	_pixel_shader_type_bump_cube_maps,
+	_pixel_shader_type_texture_accumulate,
+	_pixel_shader_type_environment_map,
+	_pixel_shader_type_environment_map_bumped,
+	_pixel_shader_type_light,
+	_pixel_shader_type_light_utility,
+	_pixel_shader_type_detail_textures,
+	_pixel_shader_type_light_specular,
+	_pixel_shader_type_light_diffuse,
+	_pixel_shader_type_texture,
+	_pixel_shader_type_self_illumination,
+
+	/* pixel_shader_data has the whole shader. */
+	_pixel_shader_type_data,
+
+	NUMBER_OF_PIXEL_SHADER_TYPES
+};
+
 /* ---------- forward declarations */
 
 struct XBOX_D3DPixelShaderDef;

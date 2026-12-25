@@ -4512,3 +4512,21 @@ _sound_inaudible_fade_back_in_time = 0x006EF188 looping_sound_manager.obj size:0
 ?decode_ascii_string@@YA_NPAEPADPAXGPAJ3@Z = 0x002E48C0 data_encode.obj
 ?decode_utf16_string@@YA_NPAG0PAXGPAJ2_N@Z = 0x002E4980 data_encode.obj
 ?decode_utf32_string@@YA_NPAK0PAXGPAJ2_N@Z = 0x002E4AA0 data_encode.obj
+_D3DDevice_SetVertexShaderConstant = 0xCB330 rasterizer_xbox_shader_submit.obj
+_D3DDevice_GetRenderState = 0xCCB60 rasterizer_xbox_shader_submit.obj
+_D3DDevice_GetTextureStageState = 0xCCBA0 rasterizer_xbox_shader_submit.obj
+?shader_get_vertex_streams@@YAKJJJ@Z = 0xCD000 rasterizer_xbox_shader_submit.obj
+?shader_get_vertex_shader_index@@YAJJJJJJ@Z = 0xCD310 rasterizer_xbox_shader_submit.obj
+
+# rasterizer_xbox_shader_submit.obj
+?profile_section_rasterizer_shader_submit@?2??rasterizer_shader_submit@@YAXPBUs_shader_setup_data@@@Z@4Uprofile_section@@A = 0x007DF5E8 rasterizer_xbox_shader_submit.obj size:0x5F8
+?profile_section_rasterizer_shader_submit_initialize@?2??rasterizer_shader_submit_initialize@@YAXXZ@4Uprofile_section@@A = 0x007E01D8 rasterizer_xbox_shader_submit.obj size:0x5F8
+_g_shader_submit_globals = 0x00C1CA70 rasterizer_xbox_shader_submit.obj size:0x11D0
+_g_shader_submit_default_states = 0x00C1DC40 rasterizer_xbox_shader_submit.obj size:0x498
+_IDirect3DDevice8_SetVertexData2f@16 = 0x13ABF0 rasterizer_xbox_screen_effect.obj
+_IDirect3DDevice8_Begin@8 = 0x13AC30 rasterizer_xbox_screen_effect.obj
+_IDirect3DDevice8_End@4 = 0x13AC50 rasterizer_xbox_screen_effect.obj
+?rasterizer_screen_effect_set_texture_transforms@@YAXPBUrasterizer_screen_effect_parameters@@FF@Z = 0x13AC60 rasterizer_xbox_screen_effect.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x13BAA0 rasterizer_xbox_screen_effect.obj
+_D3DDevice_SetVertexShaderConstant = 0x13BAC0 rasterizer_xbox_screen_effect.obj
+?reciprocal_vector2d@@YA?ATreal_vector2d@@PBT1@@Z = 0x13BB10 rasterizer_xbox_screen_effect.obj

@@ -13,12 +13,14 @@
 #include "shell/shell_xbox.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
+#include "toolbox/full_iterator.h"
 #include "toolbox/tag_helpers.h"
 
 #include <set>
 
 /* ---------- prototypes */
 
+bool editor_save_loaded_tag(long tag_index);
 bool editor_save_scenario_resources(long scenario_index, bool split, bool save, bool save_as);
 bool editor_save_tag_scenario(bool save_as);
 void editor_registry_forget_recent_tags(void);
@@ -66,7 +68,7 @@ long editor_get_current_tag_index(void)
 	return tag_index;
 }
 
-static bool editor_save_loaded_tag(long tag_index)
+bool editor_save_loaded_tag(long tag_index)
 {
 	if (tag_get_group_tag(tag_index) == 'scnr')
 	{
@@ -140,7 +142,9 @@ bool editor_is_tag_modified(long tag_index)
 		tag_index = global_property_information->get_active_tag_index();
 	}
 
-	return modified_tags.find(c_tag_description(tag_get_group_tag(tag_index), tag_get_name(tag_index))) != modified_tags.end();
+	c_tag_description description(tag_get_group_tag(tag_index), tag_get_name(tag_index));
+
+	return modified_tags.find(description) != modified_tags.end();
 }
 
 void editor_set_modified(long tag_index, bool modified)
@@ -249,9 +253,9 @@ long editor_check_should_save_tag(long tag_index)
 long editor_check_should_save(void)
 {
 	long cancelled = FALSE;
-	std::set<c_tag_description>::iterator iter = modified_tags.begin();
+	full_iterator<std::set<c_tag_description> > iter(modified_tags.begin(), modified_tags.end());
 
-	while (!cancelled && iter != modified_tags.end())
+	while (!cancelled && iter)
 	{
 		long tag_index = tag_loaded(iter->group_tag, iter->name);
 

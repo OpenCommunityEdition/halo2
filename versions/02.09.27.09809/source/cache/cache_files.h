@@ -46,6 +46,9 @@ enum e_cache_file_progress_type
 /* ---------- forward declarations */
 
 struct s_tag_instance_datum;
+#ifdef TAG_BUILD
+struct tag_instance_datum;
+#endif
 struct scenario_structure_bsp_reference;
 
 /* ---------- types */
@@ -122,7 +125,11 @@ struct tag_iterator
 	union
 	{
 		/* What the users of the iterator ask for its index. */
+#ifdef TAG_BUILD
+		c_data_iterator<tag_instance_datum> data_iterator;
+#else
 		c_data_iterator<s_tag_instance_datum> data_iterator;
+#endif
 
 		struct
 		{

@@ -147,7 +147,7 @@ bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, 
 					{
 						while (valid && tag_field_scan(&scan_state))
 						{
-							if (scan_state.field_offset == resource->primary_locator && scan_state.field->type == _field_block)
+							if (scan_state.base_address_offset == resource->primary_locator && scan_state.field->type == _field_block)
 							{
 								tag_block_definition const *definition = (tag_block_definition const *)scan_state.field->definition;
 
@@ -155,7 +155,7 @@ bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, 
 								break;
 							}
 
-							if (scan_state.field_offset > resource->primary_locator)
+							if (scan_state.base_address_offset > resource->primary_locator)
 							{
 								valid = false;
 							}
@@ -173,13 +173,13 @@ bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, 
 					{
 						while (valid && tag_field_scan(&scan_state))
 						{
-							if (scan_state.field_offset == resource->primary_locator && scan_state.field->type == _field_data)
+							if (scan_state.base_address_offset == resource->primary_locator && scan_state.field->type == _field_data)
 							{
 								valid = true;
 								break;
 							}
 
-							if (scan_state.field_offset > resource->primary_locator)
+							if (scan_state.base_address_offset > resource->primary_locator)
 							{
 								valid = false;
 							}
@@ -249,13 +249,13 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 
 		while (success && tag_field_scan(&state))
 		{
-			match_vassert(THIS_FILE, 253, (byte *) state.address - (byte *) tag_section_address==state.field_offset, "(byte *) state.address - (byte *) tag_section_address==state.base_address_offset");
+			match_vassert(THIS_FILE, 253, (byte *) state.address - (byte *) tag_section_address==state.base_address_offset, "(byte *) state.address - (byte *) tag_section_address==state.base_address_offset");
 
 			switch (state.field->type)
 			{
 				case _field_vertex_buffer:
 				{
-					success = geometry_section_build_vertex_buffer_info((rasterizer_vertex_buffer *)state.address, (word)state.field_cache_file_offset, (word)state.field_offset, (word)NONE, block_info);
+					success = geometry_section_build_vertex_buffer_info((rasterizer_vertex_buffer *)state.address, (word)state.field_cache_file_offset, (word)state.base_address_offset, (word)NONE, block_info);
 					break;
 				}
 				case _field_data:
@@ -264,7 +264,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 
 					if (data->definition && data->size > 0 && data->address)
 					{
-						success = geometry_section_add_resource(_geometry_block_resource_tag_data, (word)state.field_cache_file_offset, (word)state.field_offset, (word)NONE, data->size, data->definition->alignment_bits, block_info);
+						success = geometry_section_add_resource(_geometry_block_resource_tag_data, (word)state.field_cache_file_offset, (word)state.base_address_offset, (word)NONE, data->size, data->definition->alignment_bits, block_info);
 					}
 					break;
 				}
@@ -295,7 +295,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 							}
 						}
 
-						success = geometry_section_add_resource(_geometry_block_resource_tag_block, (word)state.field_cache_file_offset, (word)state.field_offset, (word)element_size, block->count * element_size, block->definition->current_field_set->alignment_bits, block_info);
+						success = geometry_section_add_resource(_geometry_block_resource_tag_block, (word)state.field_cache_file_offset, (word)state.base_address_offset, (word)element_size, block->count * element_size, block->definition->current_field_set->alignment_bits, block_info);
 						match_assert(THIS_FILE, 342, fields);
 
 						/* the vertices of a block of vertex buffers go with it */
@@ -308,11 +308,11 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 							if (tag_field_scan(&vertex_checker_state))
 							{
 								match_assert(THIS_FILE, 349, vertex_checker_state.field->type==_field_vertex_buffer);
-								match_vassert(THIS_FILE, 350, vertex_checker_state.offset==element_size, "vertex_checker_state.next_offset==element_size");
-								match_vassert(THIS_FILE, 351, vertex_checker_state.field_offset==0, "vertex_checker_state.base_address_offset==0");
+								match_vassert(THIS_FILE, 350, vertex_checker_state.next_offset==element_size, "vertex_checker_state.next_offset==element_size");
+								match_vassert(THIS_FILE, 351, vertex_checker_state.base_address_offset==0, "vertex_checker_state.base_address_offset==0");
 
 								word cache_file_locator = (word)state.field_cache_file_offset;
-								word primary_locator = (word)state.field_offset;
+								word primary_locator = (word)state.base_address_offset;
 								for (long vertex_buffer_index = 0; success && vertex_buffer_index < block->count; vertex_buffer_index++)
 								{
 									success = geometry_section_build_vertex_buffer_info(TAG_BLOCK_GET_ELEMENT(block, vertex_buffer_index, rasterizer_vertex_buffer), cache_file_locator, primary_locator, (word)vertex_buffer_index, block_info);

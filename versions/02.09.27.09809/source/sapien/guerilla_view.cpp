@@ -66,7 +66,7 @@ void CGuerillaView::validate_custom_fields(const tag_field *fields)
 
 		match_assert(THIS_FILE, 91, new_state_scan_result);
 		match_assert(THIS_FILE, 92, master_state.field_index==new_state.field_index);
-		match_assert(THIS_FILE, 93, master_state.offset==new_state.offset);
+		match_assert(THIS_FILE, 93, master_state.base_address_offset==new_state.base_address_offset);
 		match_assert(THIS_FILE, 94, master_state.size==new_state.size);
 	}
 
@@ -74,7 +74,7 @@ void CGuerillaView::validate_custom_fields(const tag_field *fields)
 
 	match_assert(THIS_FILE, 98, master_state.done && new_state.done);
 	match_assert(THIS_FILE, 99, master_state.field_index==new_state.field_index);
-	match_assert(THIS_FILE, 100, master_state.offset==new_state.offset);
+	match_assert(THIS_FILE, 100, master_state.base_address_offset==new_state.base_address_offset);
 	match_assert(THIS_FILE, 101, master_state.size==new_state.size);
 
 	custom_field_count = master_state.field_index;

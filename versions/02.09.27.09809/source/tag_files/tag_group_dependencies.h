@@ -14,7 +14,17 @@ enum
 	k_maximum_marked_tags = 10000
 };
 
+#ifdef TAG_BUILD
+enum e_tag_reload_stage
+{
+	/* only the tags of groups that can be reloaded */
+	_tag_reload_stage_reloadable_groups = 0,
+	_tag_reload_stage_all_groups,
+	NUMBER_OF_TAG_RELOAD_STAGES
+};
+#else
 enum e_tag_reload_stage;
+#endif
 
 /* ---------- classes */
 
@@ -51,5 +61,11 @@ void tag_group_dependencies_register_dependency(long parent_tag_index, long chil
 void tag_group_dependencies_register_tag_get(long accessed_tag_index);
 void tag_group_dependencies_register_tag_unload(long unloaded_tag_index);
 void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage);
+
+#ifdef TAG_BUILD
+void tag_group_dependencies_reset(void);
+void tag_group_dependencies_set_tracked_tag_index(long tag_index);
+long tag_group_dependencies_reload_tag(long tag_index);
+#endif
 
 #endif // __TAG_GROUP_DEPENDENCIES_H__

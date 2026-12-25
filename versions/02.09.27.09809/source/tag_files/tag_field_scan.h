@@ -38,8 +38,8 @@ struct tag_field_scan_state
 	unsigned long field_types[TAG_FIELD_TYPE_BIT_VECTOR_SIZE];
 	long field_index;
 	long size;
-	long offset;
-	long cache_file_offset;
+	long next_offset;
+	long next_cache_file_offset;
 	bool done;
 	short stack_index;
 	tag_field_scan_stack_element stack[TAG_FIELD_SCAN_STACK_SIZE];
@@ -47,7 +47,7 @@ struct tag_field_scan_state
 	/* the result of the scan */
 	tag_field const *field;
 	void *address;
-	long field_offset;
+	long base_address_offset;
 	long field_cache_file_offset;
 };
 

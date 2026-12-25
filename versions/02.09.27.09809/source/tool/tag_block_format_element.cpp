@@ -58,7 +58,7 @@ block_element_formatter::t_block_name_map::iterator block_element_formatter::ret
 				block_name_field_data name_field;
 
 				name_field.field = state.field;
-				name_field.offset = state.offset - state.size;
+				name_field.offset = state.base_address_offset;
 
 				std::pair<t_block_name_map::iterator, bool> insert_retval = map.insert(t_block_name_map::value_type(definition, name_field));
 
@@ -280,7 +280,7 @@ char *field_formatter::format_with_block_reference(tag_block const *parent_block
 		case _field_custom_long_block_index:
 		{
 			tag_block *block = tag_block_index_resolve_with_reference(tag_index, field, data, parent_element, (tag_block *)parent_block);
-			long block_index = tag_field_get_block_index(field, data, false);
+			long block_index = tag_field_get_block_index(field, data);
 
 			if (!format_block_element_name(tag_index, block, block_index, buffer, buffer_size))
 			{

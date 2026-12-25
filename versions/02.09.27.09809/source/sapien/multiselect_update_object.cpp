@@ -200,7 +200,7 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 
 		for (field_index = 0; tag_field_scan(&state); field_index++)
 		{
-			long offset = state.offset - state.size;
+			long offset = state.base_address_offset;
 			void *source = (char *)focus_address + offset;
 
 			switch (state.field->type)
@@ -349,7 +349,7 @@ void multiselect_update_object::initialize_new_element(void *element)
 	{
 		if (state.field->type != _field_block)
 		{
-			tag_field_copy(state.field, (char *)element + state.offset - state.size, state.address);
+			tag_field_copy(state.field, (char *)element + state.next_offset - state.size, state.address);
 		}
 	}
 }

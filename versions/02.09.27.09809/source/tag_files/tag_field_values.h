@@ -13,7 +13,7 @@ union real_argb_color;
 /* ---------- prototypes */
 
 void tag_groups_initialize_for_new_map(void);
-long tag_reload(unsigned long group_tag, char const *name, bool *is_part_of_scenario);
+long tag_reload(unsigned long group_tag, char const *name);
 bool tag_postprocess(long tag_index);
 long tag_size(long tag_index);
 unsigned long tag_checksum(long tag_index);

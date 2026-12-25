@@ -9,7 +9,8 @@
 enum
 {
 	TAG_STRING_LENGTH = 31,
-	TAG_FILE_NAME_LENGTH = 255
+	TAG_FILE_NAME_LENGTH = 255,
+	k_tag_file_name_length = TAG_FILE_NAME_LENGTH + 1
 };
 
 #endif
@@ -48,7 +49,7 @@ bool tag_file_new(unsigned long group_tag, char const *name);
 bool tag_file_open(unsigned long group_tag, char const *name, bool *read_only, unsigned long *checksum, bool fail_silently, long *result_code);
 bool tag_file_seek(long position);
 bool tag_file_read(long position, long size, bool fail_silently, void *buffer);
-bool tag_file_write(long position, long size, void *buffer);
+bool tag_file_write(long position, long size, void const *buffer);
 bool tag_file_current_checksum(unsigned long *out_checksum);
 bool tag_file_needs_byteswapping(void);
 bool tag_file_has_broken_field_set_definitions(void);

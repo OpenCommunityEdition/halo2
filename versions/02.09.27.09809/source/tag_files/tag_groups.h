@@ -373,6 +373,7 @@ enum string_id;
 struct s_cache_file_header;
 
 #ifdef TAG_BUILD
+enum e_tag_reload_stage;
 struct tag_block;
 struct tag_block_definition;
 struct tag_data;
@@ -380,6 +381,7 @@ struct tag_data_definition;
 struct tag_field;
 struct tag_iterator;
 struct tag_reference;
+struct tag_struct_definition;
 union real_rgb_color;
 #endif
 
@@ -395,6 +397,7 @@ typedef void (*handle_missing_tag_proc)(unsigned long parent_group_tag, char con
 typedef bool (*postprocess_tag_proc)(long tag_index, bool for_editing);
 typedef void (*prepare_to_save_tag_proc)(long tag_index);
 typedef bool (*postprocess_tag_for_sync_proc)(long tag_index);
+typedef void (*tag_load_progress_callback)(unsigned long group_tag, char const *tag_name);
 typedef void (*byte_swap_tag_data_proc)(void *block_element, void *address, long size);
 typedef void (*copy_tag_data_proc)(void *block_element, void *destination, void const *source, long size, long unused);
 typedef bool (*convert_field_set_proc)(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
@@ -634,15 +637,24 @@ long tag_loaded(unsigned long group_tag, char const *name);
 long tag_loaded_exact(unsigned long group_tag, char const *name);
 void tags_verify_all(void);
 void *tag_get(unsigned long expected_group_tag, long tag_index);
+void *tag_try_and_get(unsigned long expected_group_tag, long tag_index);
 unsigned long tag_get_group_tag(long tag_index);
 tag_block *tag_get_root_block(long tag_index);
 char const *tag_get_name(long tag_index);
 void tag_get_path(long tag_index, char *path);
 bool tag_read_only(long tag_index);
-unsigned long tag_name_hash(char const *name);
-void tag_set_progress_callback(void (*callback)(char const *name));
+tag_load_progress_callback tag_set_progress_callback(tag_load_progress_callback callback);
 void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag);
 long tag_iterator_next(tag_iterator *iterator);
+
+/* tags that are loaded again */
+void tag_set_reload_stage(e_tag_reload_stage reload_stage);
+e_tag_reload_stage tag_get_reload_stage(void);
+bool tag_is_orphan(long tag_index);
+void tags_clear_reloaded_flags(void);
+void tag_suppress_load_errors(long tag_index);
+void tag_mark_for_reload(long tag_index);
+bool tag_marked_for_reload(long tag_index);
 
 /* tag data */
 bool tag_data_load(void *block_element, tag_data *data, bool fail_silently, void *address);
@@ -657,6 +669,7 @@ void *tag_block_get_element(tag_block const *block, long index);
 long tag_block_add_element(tag_block *block);
 long tag_block_insert_element(tag_block *block, long index);
 void tag_block_delete_element(tag_block *block, long index);
+void tag_block_delete_elements(tag_block *block, unsigned long const *deleted_items_bit_vector);
 void tag_block_delete_element_range(tag_block *block, long first_index, long count);
 void tag_block_delete_all_elements(tag_block *block);
 bool tag_block_swap_elements(tag_block *block, long index0, long index1);
@@ -665,10 +678,12 @@ bool tag_block_realloc(tag_block *block, long element_count);
 void tag_block_free(tag_block *block);
 void tag_block_move(tag_block *destination_block, tag_block *source_block);
 long tag_block_size(tag_block const *block);
+void tag_struct_construct(tag_struct_definition const *definition, void *address);
 bool duplicate_recursive_tag_block(tag_block const *source_block, long source_index, tag_block *destination_block, long destination_index);
 bool duplicate_recursive_tag_block_elements(tag_block const *source_block, tag_block *destination_block);
 
 /* tag references */
+char *tag_name_new(char const *name);
 void tag_reference_set(tag_reference *reference, unsigned long group_tag, char const *name);
 void tag_reference_copy(tag_reference const *src, tag_reference *dst);
 bool tag_references_match(tag_reference const *reference0, tag_reference const *reference1);
@@ -678,11 +693,17 @@ void reassign_tag_reference_and_memory(tag_reference *dest, tag_reference *src);
 
 /* tag fields */
 long tag_field_size(tag_field const *field);
+long tag_field_useless_padding_size(tag_field const *field);
+long tag_field_cache_file_size(tag_field const *field);
 char const *tag_field_type_name(long field_type);
 void const *tag_field_type_byte_swap_codes(long field_type);
 void *tag_field_copy(tag_field const *field, void *destination, void const *source);
-long tag_field_get_block_index(tag_field const *field, void const *address, bool fatal);
-void tag_field_set_block_index(tag_field const *field, void *address, long index, bool fatal);
+long tag_field_get_block_index(tag_field const *field, void const *address);
+void tag_field_set_block_index(tag_field const *field, void *address, long index);
+long tag_field_get_enum(tag_field const *field, void const *address);
+void tag_field_set_enum(tag_field const *field, void *address, long new_value);
+unsigned long tag_field_get_flags(tag_field const *field, void const *address);
+void tag_field_set_flags(tag_field const *field, void *address, unsigned long new_value);
 void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size, bool fatal);
 void tag_field_set_string(tag_field const *field, void *address, char const *in_string, bool fatal);
 tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address);

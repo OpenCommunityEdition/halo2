@@ -9,7 +9,6 @@
 #include "networking/tools/xbox_connection_manager.h"
 #include "shell/shell_xbox.h"
 #include "source_control/source_control.h"
-#include "source_control/source_control_source_depot.h"
 #include "tag_files/files.h"
 #include "tag_files/tool_files_windows.h"
 #include "toolbox/file_parser.h"
@@ -424,7 +423,7 @@ void get_machine_list_from_source_control(char const **local_path_to_machine_lis
 {
 	char user_name[256];
 	DWORD user_name_length = sizeof(user_name);
-	bool was_initialized = source_control_connected();
+	bool was_initialized = source_control_initialized();
 
 	match_assert(THIS_FILE, 1004, local_path_to_machine_list);
 
@@ -435,20 +434,17 @@ void get_machine_list_from_source_control(char const **local_path_to_machine_lis
 		source_control_initialize();
 	}
 
-	if (source_control_connected())
+	if (!source_control_connected())
 	{
-		if (source_depot_force_sync_file(MACHINE_LIST_FILE_NAME))
-		{
-			*local_path_to_machine_list = MACHINE_LIST_FILE_NAME;
-		}
-		else
-		{
-			error(_error_delayed, "couldn't retrieve machine list from source control");
-		}
+		error(_error_delayed, "couldn't log into source control");
+	}
+	else if (source_control_get_latest_file(MACHINE_LIST_FILE_NAME))
+	{
+		*local_path_to_machine_list = MACHINE_LIST_FILE_NAME;
 	}
 	else
 	{
-		error(_error_delayed, "couldn't log into source control");
+		error(_error_delayed, "couldn't retrieve machine list from source control");
 	}
 
 	if (!was_initialized)
@@ -777,7 +773,7 @@ void c_xbox_create_file_result_handler::handle_error(HRESULT result)
 		e_shell_user_choice choice;
 
 		csnzprintf(message, sizeof(message), "Unable to create %s, reboot your xbox? (Y: Reboot, N: Wait, C: Stop)", m_file_name);
-		choice = shell_ask_user(message, "xsync blocked", _shell_query_message);
+		choice = shell_ask_user(message, "xsync blocked", _shell_query_yes_no_cancel);
 
 		if (choice == _shell_user_yes)
 		{
@@ -1075,6 +1071,7 @@ bool xbox_create_file(char const *remote_file_name, unsigned long size, unsigned
 	if (xbox_connection_initialized)
 	{
 		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
+		bool overwrite = TEST_BIT(flags, _xbox_create_file_overwrite_bit);
 		bool always_set_size = TEST_BIT(flags, _xbox_create_file_always_set_size_bit);
 
 		xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path));
@@ -1106,7 +1103,7 @@ bool xbox_create_file(char const *remote_file_name, unsigned long size, unsigned
 
 				if (result == XBDM_NOSUCHFILE)
 				{
-					result = DmSetFileSize(remote_path, size, TEST_BIT(flags, _xbox_create_file_overwrite_bit) ? CREATE_ALWAYS : OPEN_EXISTING);
+					result = DmSetFileSize(remote_path, size, overwrite ? CREATE_ALWAYS : OPEN_EXISTING);
 				}
 				handler.process_result(result);
 			} while (handler.retry());

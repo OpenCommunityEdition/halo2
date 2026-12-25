@@ -39,6 +39,7 @@ struct s_source_control_file
 
 void source_control_initialize(void);
 void source_control_dispose(void);
+bool source_control_initialized(void);
 bool source_control_connect(bool connect);
 bool source_control_connected(void);
 char const *source_control_get_error(void);

@@ -406,6 +406,11 @@ char const *source_control_get_error(void)
 	return g_source_depot_error;
 }
 
+bool source_control_initialized(void)
+{
+	return g_sdapi != NULL;
+}
+
 bool source_control_connected(void)
 {
 	return g_sdapi && !g_source_depot_offline;

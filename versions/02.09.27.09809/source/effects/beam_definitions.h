@@ -27,6 +27,18 @@ public:
 		return m_location_index;
 	}
 
+#ifdef TAG_BUILD
+	void set_location_index(short location_index)
+	{
+		m_location_index = location_index;
+	}
+
+	long get_shader_index(void) const
+	{
+		return m_shader.index;
+	}
+#endif
+
 private:
 	static void render_transparent(unsigned char *user_data);
 	static bool build_geometry(long shader_index, short lightmap_instance_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry *rendered_geometry);
@@ -47,5 +59,9 @@ private:
 /* ---------- globals */
 
 extern bool render_debug_beams;
+
+#ifdef TAG_BUILD
+extern tag_block_definition beam_block;
+#endif
 
 #endif // __BEAM_DEFINITIONS_H__

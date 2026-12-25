@@ -68,7 +68,14 @@ struct decal_definition
 	byte unknown44[0x28];
 	_shader_decal shader;
 	real runtime_maximum_sprite_extent;
-	byte unknownA8[0x4];
+	word runtime_incremental_counter;
+	word pad;
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_decal_reference;
+#endif
 
 #endif // __DECAL_DEFINITIONS_H__

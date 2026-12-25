@@ -259,7 +259,7 @@ void contrails_update(real dt)
 			{
 				real frame_span = frame_period - contrail->frame_time;
 
-				if (remaining_dt >= frame_span)
+				if (frame_span <= remaining_dt)
 				{
 					contrail_next_frame(contrail);
 					remaining_dt -= frame_span;

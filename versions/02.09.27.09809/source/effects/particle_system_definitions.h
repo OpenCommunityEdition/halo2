@@ -148,6 +148,13 @@ public:
 		return m_location_index;
 	}
 
+#ifdef TAG_BUILD
+	void set_location_index(long location_index)
+	{
+		m_location_index = location_index;
+	}
+#endif
+
 	unsigned short get_coordinate_system(void) const
 	{
 		return m_coordinate_system;
@@ -255,5 +262,11 @@ private:
 	real m_inverse_lod_out_feather_distance;
 	tag_block m_emitters;
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition particle_system_definition_block_new;
+#endif
 
 #endif // __PARTICLE_SYSTEM_DEFINITIONS_H__

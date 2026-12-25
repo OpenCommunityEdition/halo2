@@ -732,7 +732,7 @@ static real linear_ramp_pinned(real x, real x0, real y0, real x1, real y1)
 {
 	real y = linear_ramp(x, x0, y0, x1, y1);
 
-	if (y1 > y0)
+	if (y0 < y1)
 	{
 		return PIN(y, y0, y1);
 	}
@@ -874,7 +874,7 @@ static void colony_update(long colony_index, real delta_time)
 	real fruiting_body_distance_squared;
 
 	delta_time *= colonies_time_scale;
-	colony->growth_amount += FLOOR(colony->vigor, 0.4f) * delta_time / spore_growth_period;
+	colony->growth_amount += MAX(0.4f, colony->vigor) * delta_time / spore_growth_period;
 	colony->time += delta_time;
 
 	previous_fraction = power(0.7f, delta_time);
@@ -919,7 +919,7 @@ static void colony_update(long colony_index, real delta_time)
 
 		if (body->type != _fruiting_body_type_none)
 		{
-			if (body->maximum_resources > body->resources)
+			if (body->resources < body->maximum_resources)
 			{
 				real radius_growth_speed = 0.2f;
 				real full_volume = body->size * 0.002f;
@@ -1261,7 +1261,7 @@ bool colony_find_closest_fruiting_body(
 			{
 				real distance_squared = distance_squared3d(search_point, &fruiting_body->position);
 
-				if (*closest_distance_squared > distance_squared)
+				if (distance_squared < *closest_distance_squared)
 				{
 					if (closest_fruiting_body_index)
 					{
@@ -1999,7 +1999,7 @@ static void spore_contribute_fruit(long colony_index, long spore_index, long fru
 	match_assert(THIS_FILE, 2514, fruiting_body_index>=0 && fruiting_body_index<k_maximum_fruiting_bodies_per_colony);
 	match_assert(THIS_FILE, 2515, fruiting_body->type!=_fruiting_body_type_none);
 
-	if (colony->biomass >= 0.25f && fruiting_body->maximum_resources > fruiting_body->resources)
+	if (colony->biomass >= 0.25f && fruiting_body->resources < fruiting_body->maximum_resources)
 	{
 		colony->biomass = colony->biomass - 0.25f;
 		fruiting_body->resources = fruiting_body->resources + 0.25f;

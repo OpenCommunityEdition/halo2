@@ -164,7 +164,7 @@ struct effect_datum
 	real scale_a;
 	real scale_b;
 	real_point2d impact_size;
-	c_static_array<long, MAXIMUM_EFFECT_LOCATIONS> location_datum_indices;
+	c_static_array<long, k_maximum_effect_locations_count> location_datum_indices;
 	long first_particle_system_index;
 	long last_particle_system_index;
 	unsigned long lightmap_color;
@@ -653,7 +653,7 @@ static bool effect_in_player_range(s_effect_creation_data const *creation_data)
 				{
 					real distance_squared = distance_squared3d(&result->position, &creation_data->collision->point);
 
-					if (best_distance_squared > distance_squared)
+					if (distance_squared < best_distance_squared)
 					{
 						best_distance_squared = distance_squared;
 					}
@@ -3296,6 +3296,21 @@ static bool effect_handle_deleted_object(long effect_index)
 
 void effects_handle_tag_changes(void)
 {
+#ifdef TAG_BUILD
+	for (long effect_index = data_next_index(effect_data, NONE); effect_index != NONE; effect_index = data_next_index(effect_data, effect_index))
+	{
+		effect_datum *effect = effect_get(effect_index);
+
+		if (tag_is_orphan(effect->definition_index))
+		{
+			effect_delete_particle_systems(effect);
+			if (!effect->flags.test(_effect_stopped_bit))
+			{
+				effect_start(effect_index);
+			}
+		}
+	}
+#endif
 }
 
 static bool visible_sky_effect(effect_datum *effect)

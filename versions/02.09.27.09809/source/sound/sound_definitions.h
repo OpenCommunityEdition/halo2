@@ -406,6 +406,11 @@ inline long sound_samples_per_second(short sample_rate);
 
 extern long const sound_sample_rate_samples_per_second[];
 
+#ifdef TAG_BUILD
+extern tag_reference_definition global_looping_sound_reference;
+extern tag_reference_definition global_sound_reference;
+#endif
+
 /* ---------- inline code */
 
 #ifdef DEBUG

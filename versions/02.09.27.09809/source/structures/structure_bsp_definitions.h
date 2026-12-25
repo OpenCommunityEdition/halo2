@@ -379,13 +379,6 @@ struct structure_instanced_geometry_instance
 };
 
 #ifdef TAG_BUILD
-struct structure_marker
-{
-	char name[32];
-	real_quaternion rotation;
-	real_point3d position;
-};
-
 struct structure_environment_object_palette_entry
 {
 	tag_reference definition;

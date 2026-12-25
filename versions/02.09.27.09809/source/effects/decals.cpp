@@ -1121,8 +1121,6 @@ bool decal_new_from_collision(
 	csmemset(&inherited_geometry, 0, sizeof(inherited_geometry));
 	inherited_geometry.valid = false;
 
-	match_assert(THIS_FILE, 2458, !editor_geometry);
-
 	while (definition_index != NONE && collision->location.cluster_index != NONE)
 	{
 		decal_new_setup setup;
@@ -1178,7 +1176,7 @@ bool decal_new_from_collision_setup(
 	decal_new_setup *setup,
 	s_decal_inherited_geometry *inherited_geometry)
 {
-	decal_definition const *definition = decal_definition_get(definition_index);
+	decal_definition *definition = decal_definition_get(definition_index);
 	real_point3d world_point = collision->point;
 	bool result = true;
 
@@ -1241,7 +1239,7 @@ bool decal_new_from_collision_setup(
 			{
 				s_decal_recent_instance *instance = &decal_globals->recent_instances[slot_index];
 
-				if (!instance->definition_index || (instance->expiration_time > 0.0f && time_in_seconds > instance->expiration_time))
+				if (!instance->definition_index || (instance->expiration_time > 0.0f && instance->expiration_time < time_in_seconds))
 				{
 					instance->definition_index = definition_index;
 					instance->position = world_point;
@@ -1323,7 +1321,7 @@ bool decal_new_from_collision_setup(
 					normalize2d(&direction_vector);
 					velocity_dot = dot_product2d((real_vector2d const *)&plane_velocity, &direction_vector);
 
-					if (smallest_dot > velocity_dot)
+					if (velocity_dot < smallest_dot)
 					{
 						smallest_dot = velocity_dot;
 						best_direction = direction;
@@ -1385,6 +1383,13 @@ bool decal_new_from_collision_setup(
 		{
 			setup->sequence_index = forced_sequence_index;
 		}
+#ifdef TAG_BUILD
+		else if (TEST_BIT(definition->flags, _decal_definition_SAPIEN_ONLY_incremental_counter_bit))
+		{
+			setup->sequence_index = definition->runtime_incremental_counter++;
+			definition->runtime_incremental_counter %= setup->bitmap_group->sequences.count;
+		}
+#endif
 		else
 		{
 			if (!inherited_geometry->valid)
@@ -1456,6 +1461,32 @@ bool decal_new_from_collision_setup(
 	if (result)
 	{
 		decal_projection_create(&setup->basis, &setup->extent, &setup->projection);
+#ifdef TAG_BUILD
+		if (editor_geometry)
+		{
+			for (long vertex_index = 0; vertex_index < NUMBEROF(editor_geometry->positions); vertex_index++)
+			{
+				real_vector2d vector;
+				real u;
+				real v;
+				real_point3d position;
+
+				vector_from_points2d(&setup->projection.decal_points2d[0], &setup->projection.decal_points2d[vertex_index], &vector);
+				u = cross_product2d(&vector, &setup->projection.texture_v_axis) * setup->projection.texture_scale;
+				v = -(cross_product2d(&vector, &setup->projection.texture_u_axis) * setup->projection.texture_scale);
+				u = PIN((setup->sprite_bounds.x1 - setup->sprite_bounds.x0) * u + setup->sprite_bounds.x0, 0.0f, 1.0f);
+				v = PIN((setup->sprite_bounds.y1 - setup->sprite_bounds.y0) * v + setup->sprite_bounds.y0, 0.0f, 1.0f);
+				editor_geometry->texcoords[vertex_index].x = u;
+				editor_geometry->texcoords[vertex_index].y = v;
+				project_point2d(&setup->projection.decal_points2d[vertex_index], &collision->plane, setup->projection.axis, setup->projection.sign, &position);
+				point_from_line3d(&position, &collision->plane.n, rasterizer_debug_options.decal_z_geometry_offset, &editor_geometry->positions[vertex_index]);
+			}
+
+			editor_geometry->sequence = setup->sequence;
+			editor_geometry->sprite = setup->sprite;
+			editor_geometry->bitmap_index = setup->bitmap_index;
+		}
+#endif
 		setup->projection_bounds.x0 = setup->projection_bounds.x1 = setup->basis.up.i;
 		setup->projection_bounds.y0 = setup->projection_bounds.y1 = setup->basis.up.j;
 		setup->projection_bounds.z0 = setup->projection_bounds.z1 = setup->basis.up.k;
@@ -1839,7 +1870,7 @@ void decal_clip_to_surface(
 		bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &surface_plane);
 		surface_angle = angle_between_normals3d(&surface_plane.n, &projection->plane.n);
 
-		if (k_degrees_to_radians * decal_wrap_parameters[type].minimum_wrap_angle >= surface_angle &&
+		if (surface_angle <= k_degrees_to_radians * decal_wrap_parameters[type].minimum_wrap_angle &&
 			decal_surface_to_plane_distance(bsp, surface_index, &projection->plane) < radius * 0.05f)
 		{
 			static real_point2d decal_points2d_temp[2][MAXIMUM_POINTS_PER_DECAL_SURFACE];

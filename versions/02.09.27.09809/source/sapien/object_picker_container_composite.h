@@ -15,10 +15,13 @@ struct object_picker_composite_init
 	object_picker_composite_init();
 
 	object_picker_composite_init &add_picker(scenario_object_picker_container const *picker);
+	/* the one that moves a new object */
+	object_picker_composite_init &add_default_picker(scenario_object_picker_container const *picker);
 
 	dynamic_array_wrapper<scenario_object_picker_container const *> child_containers;
 	dynamic_array_wrapper<long> first_types;
 	long picker_count;
+	long default_container_index;
 };
 
 /* Several containers as one: their types follow each other. */
@@ -46,6 +49,7 @@ private:
 
 	dynamic_array_wrapper<scenario_object_picker_container const *> child_containers;
 	dynamic_array_wrapper<long> first_types;
+	long default_container_index;
 };
 
 #endif // __OBJECT_PICKER_CONTAINER_COMPOSITE_H__

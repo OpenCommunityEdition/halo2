@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "property_complex_field_defs.cpp"
+#define THIS_FILE ".\\property_complex_field_defs.cpp"
 
 enum
 {
@@ -102,7 +102,7 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 	CStatic border;
 
 	font = CWindow(window).GetFont();
-	match_assert(THIS_FILE, 37, definition);
+	match_assert(THIS_FILE, 32, definition);
 	check_box_window = GetDlgItem(window, IDC_FLAG_CHECK_BOX);
 	GetWindowRect(check_box_window, &client_rect);
 	check_box_height = client_rect.Height();
@@ -199,8 +199,8 @@ void field_flags_exchange(bool save, tag_field const *field, void *address, HWND
 	flags_definition *definition = field_info && field_info->field ? (flags_definition *)field_info->field->definition : NULL;
 	long flag_index;
 
-	match_assert(THIS_FILE, 253, field_data);
-	match_assert(THIS_FILE, 254, field_info);
+	match_assert(THIS_FILE, 248, field_data);
+	match_assert(THIS_FILE, 249, field_info);
 	SetProp(window, "disabled", (HANDLE)(address == NULL));
 
 	if (!field_data->initialized)
@@ -233,7 +233,7 @@ void field_flags_exchange(bool save, tag_field const *field, void *address, HWND
 					break;
 
 				default:
-					match_halt(THIS_FILE, 299);
+					match_halt(THIS_FILE, 294);
 					break;
 				}
 			}
@@ -259,7 +259,7 @@ void field_flags_exchange(bool save, tag_field const *field, void *address, HWND
 					break;
 
 				default:
-					match_halt(THIS_FILE, 322);
+					match_halt(THIS_FILE, 316);
 					break;
 				}
 
@@ -277,9 +277,9 @@ void field_editor_color_exchange(bool save, tag_field const *field, void *addres
 	int style_index;
 	bool real_components;
 
-	match_assert(THIS_FILE, 378, field_data);
-	match_assert(THIS_FILE, 379, field_info);
-	match_assert(THIS_FILE, 380, field_info->field);
+	match_assert(THIS_FILE, 372, field_data);
+	match_assert(THIS_FILE, 373, field_info);
+	match_assert(THIS_FILE, 374, field_info->field);
 
 	switch (field_info->field->type)
 	{
@@ -314,7 +314,7 @@ void field_editor_color_exchange(bool save, tag_field const *field, void *addres
 		break;
 
 	default:
-		match_assert(THIS_FILE, 409, FALSE);
+		match_assert(THIS_FILE, 403, FALSE);
 		break;
 	}
 
@@ -435,7 +435,7 @@ static void field_color_convert(BOOL to_real_argb, tag_field const *field, void 
 			break;
 
 		default:
-			match_assert(THIS_FILE, 541, FALSE);
+			match_assert(THIS_FILE, 535, FALSE);
 			break;
 		}
 	}
@@ -469,7 +469,7 @@ static void field_color_convert(BOOL to_real_argb, tag_field const *field, void 
 			break;
 
 		default:
-			match_assert(THIS_FILE, 568, FALSE);
+			match_assert(THIS_FILE, 562, FALSE);
 			break;
 		}
 	}
@@ -524,10 +524,10 @@ void field_field_data_exchange(bool save, tag_field const *field, void *address,
 	HWND edit = GetDlgItem(window, IDC_DATA_TEXT);
 	tag_data *data = (tag_data *)address;
 
-	match_assert(THIS_FILE, 629, field_data);
-	match_assert(THIS_FILE, 630, field_info);
-	match_assert(THIS_FILE, 631, field_info->field);
-	match_assert(THIS_FILE, 632, edit);
+	match_assert(THIS_FILE, 623, field_data);
+	match_assert(THIS_FILE, 624, field_info);
+	match_assert(THIS_FILE, 625, field_info->field);
+	match_assert(THIS_FILE, 626, edit);
 
 	if (data && data->definition && TEST_FLAG(data->definition->flags, _tag_data_is_text_bit))
 	{
@@ -559,12 +559,12 @@ void field_field_data_exchange(bool save, tag_field const *field, void *address,
 		{
 			if (tag_data_resize(data, text.GetLength() + 1))
 			{
-				strcpy((char *)data->address, text);
+				csstrnzcpy((char *)data->address, text, data->size);
 				dialog.DDX_Int(IDC_DATA_SIZE, data->size, FALSE, FALSE);
 			}
 			else
 			{
-				error(_error_immediate, "error: couldn't resize tag data");
+				match_vassert(THIS_FILE, 666, false, "error: couldn't resize tag data");
 			}
 		}
 	}
@@ -603,12 +603,12 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 	HWND title = GetDlgItem(parent_win, IDC_EXPLANATION_TITLE);
 	HWND text = GetDlgItem(parent_win, IDC_EXPLANATION_TEXT);
 
-	match_assert(THIS_FILE, 695, parent_win);
-	match_assert(THIS_FILE, 696, field_data);
-	match_assert(THIS_FILE, 697, field_info);
-	match_assert(THIS_FILE, 698, border);
-	match_assert(THIS_FILE, 699, title);
-	match_assert(THIS_FILE, 700, text);
+	match_assert(THIS_FILE, 689, parent_win);
+	match_assert(THIS_FILE, 690, field_data);
+	match_assert(THIS_FILE, 691, field_info);
+	match_assert(THIS_FILE, 692, border);
+	match_assert(THIS_FILE, 693, title);
+	match_assert(THIS_FILE, 694, text);
 
 	if (!field_data->initialized)
 	{

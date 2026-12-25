@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "object_picker_container_composite.cpp"
+#define THIS_FILE ".\\object_picker_container_composite.cpp"
 
 /* ---------- code */
 
@@ -35,7 +35,8 @@ void scenario_object_picker_container::update_selection_type(long *selected_type
 }
 
 object_picker_composite_init::object_picker_composite_init() :
-	picker_count(0)
+	picker_count(0),
+	default_container_index(NONE)
 {
 	first_types.push_back(0);
 }
@@ -49,7 +50,15 @@ object_picker_composite_init &object_picker_composite_init::add_picker(scenario_
 	return *this;
 }
 
-object_picker_container_composite::object_picker_container_composite(object_picker_composite_init &init)
+object_picker_composite_init &object_picker_composite_init::add_default_picker(scenario_object_picker_container const *picker)
+{
+	default_container_index = child_containers.size();
+
+	return add_picker(picker);
+}
+
+object_picker_container_composite::object_picker_container_composite(object_picker_composite_init &init) :
+	default_container_index(init.default_container_index)
 {
 	dynamic_array_swap_elements(&child_containers, &init.child_containers);
 	dynamic_array_swap_elements(&first_types, &init.first_types);
@@ -57,7 +66,7 @@ object_picker_container_composite::object_picker_container_composite(object_pick
 
 long object_picker_container_composite::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
-	match_assert(THIS_FILE, 64, min_distsq);
+	match_assert(THIS_FILE, 99, min_distsq);
 
 	long result = NONE;
 	long first_type = 0;
@@ -82,7 +91,7 @@ create_tool_move_task *object_picker_container_composite::get_move_task(long typ
 	long relative_type;
 	long container_index = get_container_index_and_relative_type(type, &relative_type);
 
-	match_assert(THIS_FILE, 94, container_index!=NONE);
+	match_assert(THIS_FILE, 129, container_index!=NONE);
 
 	return child_containers[container_index]->get_move_task(relative_type);
 }
@@ -92,7 +101,7 @@ bool object_picker_container_composite::is_valid_type(long type) const
 	long relative_type;
 	long container_index = get_container_index_and_relative_type(type, &relative_type);
 
-	match_assert(THIS_FILE, 104, container_index!=NONE);
+	match_assert(THIS_FILE, 139, container_index!=NONE);
 
 	return child_containers[container_index]->is_valid_type(relative_type);
 }
@@ -125,14 +134,23 @@ bool object_picker_container_composite::ignore_sphere_center_for_culling() const
 
 long object_picker_container_composite::get_default_type() const
 {
-	return child_containers[0]->get_default_type() + first_types[0];
+	long type = child_containers[default_container_index]->get_default_type();
+
+	if (default_container_index > 0)
+	{
+		type += first_types[default_container_index];
+	}
+
+	return type;
 }
 
 bool object_picker_container_composite::initialize_object(long object_index, editor_collision_result const &collision) const
 {
 	bool result = true;
 
-	for (scenario_object_picker_container const *const *container = child_containers.begin(); container != child_containers.end(); ++container)
+	scenario_object_picker_container const *const *end = child_containers.end();
+
+	for (scenario_object_picker_container const *const *container = child_containers.begin(); container != end; ++container)
 	{
 		result = result && (*container)->initialize_object(object_index, collision);
 	}
@@ -154,7 +172,7 @@ long object_picker_container_composite::get_container_index_and_relative_type(lo
 		long const *first_type = std::upper_bound(first_types.begin(), first_types.end(), type) - 1;
 
 		container_index = first_type - first_types.begin();
-		match_assert(THIS_FILE, 166, container_index<child_containers.size());
+		match_assert(THIS_FILE, 203, container_index<child_containers.size());
 		*relative_type = type - *first_type;
 	}
 	else

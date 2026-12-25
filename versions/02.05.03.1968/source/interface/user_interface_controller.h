@@ -48,7 +48,6 @@ enum e_controller_component
 
 /* ---------- forward declarations */
 
-enum e_bungienet_user;
 enum e_window_index;
 struct _XONLINE_USER;
 struct s_player_configuration;

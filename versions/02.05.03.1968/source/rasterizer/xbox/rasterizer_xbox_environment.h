@@ -7,7 +7,7 @@
 struct structure_cluster;
 struct structure_cluster_data;
 
-/* ---------- prototypes/RASTERIZER_XBOX_ENVIRONMENT.CPP */
+/* ---------- prototypes */
 
 void environment_dpndnt_setup_shader(void);
 void environment_dpndnt_light_shader(void);

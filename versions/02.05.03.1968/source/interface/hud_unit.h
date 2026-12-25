@@ -2,9 +2,7 @@
 #define __HUD_UNIT_H__
 #pragma once
 
-/* ---------- types */
-
-/* ---------- prototypes/HUD_UNIT.CPP */
+/* ---------- prototypes */
 
 void hud_initialize_unit_interface(void);
 void hud_initialize_unit_interface_for_new_map(void);

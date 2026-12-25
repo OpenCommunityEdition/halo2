@@ -8,7 +8,7 @@ struct render_model_section;
 struct structure_cluster;
 struct structure_cluster_data;
 
-/* ---------- prototypes/RASTERIZER_XBOX_STENCILSHADOW_DRAW.CPP */
+/* ---------- prototypes */
 
 void rasterizer_xbox_stencilshadow_draw_initialize(void);
 bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_index_count, word *back_indices, word back_index_count, render_model_section const *section, void const *skinned_vertices);

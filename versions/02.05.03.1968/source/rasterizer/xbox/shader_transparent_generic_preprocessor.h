@@ -7,7 +7,7 @@
 struct pixel_shader;
 struct shader;
 
-/* ---------- prototypes/SHADER_TRANSPARENT_GENERIC_PREPROCESSOR.CPP */
+/* ---------- prototypes */
 
 bool shader_transparent_generic_create(shader const *shader, struct pixel_shader *pixel_shader);
 

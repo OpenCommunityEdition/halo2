@@ -18,7 +18,6 @@
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
-#include "rasterizer/xbox/rasterizer_xbox_text.h"
 #include "rasterizer/xbox/rasterizer_xbox_vertex_shaders.h"
 
 #include <xtl.h>

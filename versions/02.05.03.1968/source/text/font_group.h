@@ -86,7 +86,7 @@ struct async_cache;
 struct async_task;
 struct lra_cache;
 
-/* ---------- prototypes/FONT_GROUP.CPP */
+/* ---------- prototypes */
 
 void font_initialize(void);
 void font_dispose(void);

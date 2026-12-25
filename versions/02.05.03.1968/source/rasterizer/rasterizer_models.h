@@ -94,7 +94,7 @@ struct s_rasterizer_model
 	long object_index;
 };
 
-/* ---------- prototypes/RASTERIZER_MODELS.CPP */
+/* ---------- prototypes */
 
 s_rasterizer_model_region *rasterizer_model_get_region(s_rasterizer_model *rasterizer_model, long region_index);
 s_rasterizer_model_region const *rasterizer_model_get_region_const(s_rasterizer_model const *rasterizer_model, long region_index);

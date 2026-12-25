@@ -36,7 +36,7 @@ struct http_request_parameters
 	FILE *post_stream;
 };
 
-/* ---------- prototypes/HTTP_CLIENT.CPP */
+/* ---------- prototypes */
 
 byte http_client_process_request(http_request_parameters *request_parameters, void *output_buffer, long *output_buffer_size, byte *content_is_text, byte *submission_rejected);
 void http_url_encode(char *url, char *encoded_url, long maximum_encoded_url_length);

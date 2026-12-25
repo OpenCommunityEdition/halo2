@@ -10,7 +10,7 @@
 
 struct bitmap_data;
 
-/* ---------- prototypes/XBOX_TEXTURE_CACHE.CPP */
+/* ---------- prototypes */
 
 bool bitmap_has_texture_size(bitmap_data *bitmap, e_texture_size texture_size);
 void *texture_cache_steal_memory(long size);

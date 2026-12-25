@@ -311,7 +311,7 @@ struct message_client_graceful_game_exit_postgame
 
 struct s_network_message_raw_data;
 
-/* ---------- prototypes/NETWORK_MESSAGES.CPP */
+/* ---------- prototypes */
 
 unsigned short *create_network_game_message(short message_type, void *message_struct, unsigned short message_struct_size);
 bool decode_network_game_message(void *message_struct, void *encoded_message, short *encoded_message_size, short *expected_packet_type);

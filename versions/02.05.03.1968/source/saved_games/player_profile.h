@@ -18,60 +18,7 @@ enum
 	k_player_profile_single_player_level_count = 16,
 	k_number_of_default_profiles = 2,
 
-	k_number_of_foreground_emblems = 64,
-	k_number_of_background_emblems = 32,
-
 	k_default_look_sensitivity = 3
-};
-
-enum e_player_color_index
-{
-	_player_color_none = NONE,
-	_player_color_first = 0,
-	_player_color_00 = _player_color_first,
-	_player_color_01,
-	_player_color_02,
-	_player_color_03,
-	_player_color_04,
-	_player_color_05,
-	_player_color_06,
-	_player_color_07,
-	_player_color_08,
-	_player_color_09,
-	_player_color_10,
-	_player_color_11,
-	_player_color_12,
-	_player_color_13,
-	_player_color_14,
-	_player_color_15,
-	_player_color_16,
-	_player_color_17,
-	k_player_color_index_count,
-
-	k_default_primary_color = _player_color_10,
-	k_default_secondary_color = _player_color_00,
-	k_default_tertiary_color = _player_color_00,
-	k_default_quaternary_color = _player_color_10
-};
-
-enum e_player_character_type
-{
-	_player_character_type_none = NONE,
-	_player_character_type_masterchief = 0,
-	_player_character_type_dervish,
-	_player_character_type_spartan,
-	_player_character_type_elite,
-	k_player_character_type_count
-};
-
-/* s_emblem_info.flags */
-enum e_emblem_info_flags
-{
-	_emblem_info_flag_alternate_foreground_channel_off = 0,
-	_emblem_info_flag_flip_foreground,
-	_emblem_info_flag_flip_background,
-	_emblem_info_flag_always_visible,
-	k_emblem_info_flags_count
 };
 
 /* player_profile.flags; the high byte is the index of a default profile */
@@ -86,28 +33,6 @@ enum e_profile_flags
 struct player_profile;
 
 /* ---------- types */
-
-typedef c_enum<e_player_color_index, char, _player_color_none, k_player_color_index_count> c_player_color_index;
-typedef c_enum<e_player_character_type, char, _player_character_type_none, k_player_character_type_count> c_player_character_type;
-
-struct s_emblem_info
-{
-	byte foreground_emblem_index;
-	byte background_emblem_index;
-	c_flags_no_init<e_emblem_info_flags, byte, k_emblem_info_flags_count> flags;
-	byte pad3;
-};
-
-struct s_player_appearance
-{
-	c_player_color_index change_color_index[k_object_change_color_count];
-	c_player_character_type player_character_type;
-	s_emblem_info emblem_info;
-	byte unknown9;                                /* no array: the functions with one of these on the stack have no security cookie */
-	byte unknownA;
-	byte unknownB;
-	long unknownC;
-};
 
 struct s_controller_settings
 {

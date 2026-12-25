@@ -219,7 +219,6 @@ struct _XONLINE_USER;
 struct s_animation_keyframe_reference;
 struct s_event_record;
 struct game_variant;
-struct s_game_variant_playlist;
 struct s_list_item_skin_definition;
 struct player_profile;
 struct s_user_interface_tag_globals;

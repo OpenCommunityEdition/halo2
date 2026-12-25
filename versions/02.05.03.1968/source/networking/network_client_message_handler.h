@@ -7,7 +7,7 @@
 struct network_game_client;
 struct transport_address;
 
-/* ---------- prototypes/NETWORK_CLIENT_MESSAGE_HANDLER.CPP */
+/* ---------- prototypes */
 
 bool network_game_client_handle_message(network_game_client *client, unsigned short *message, short message_size, transport_address const *source_address);
 

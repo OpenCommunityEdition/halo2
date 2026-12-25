@@ -7,7 +7,7 @@
 union real_point3d;
 struct structure_bsp;
 
-/* ---------- prototypes/STRUCTURE_LENS_FLARES.CPP */
+/* ---------- prototypes */
 
 long cluster_index_from_point(structure_bsp const *structure_bsp, real_point3d const *point);
 void structure_lens_flares_place(void);

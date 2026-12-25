@@ -6,7 +6,7 @@
 
 class c_network_message_type_collection;
 
-/* ---------- prototypes/NETWORK_MESSAGES_SESSION.CPP */
+/* ---------- prototypes */
 
 void network_message_types_register_session(c_network_message_type_collection *message_collection);
 char const *network_message_join_refuse_get_reason_string(long join_refuse_reason);

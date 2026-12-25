@@ -27,7 +27,7 @@ protected:
 	bool m_active;
 };
 
-/* ---------- prototypes/CONTROLLER_SIGNOUT_PROCESS.CPP */
+/* ---------- prototypes */
 
 c_controller_sign_out_process *initiate_controller_signout_process(e_screen_id owner_screen_id, char controller_index);
 

@@ -7,7 +7,7 @@
 struct shader;
 struct transparent_geometry_group;
 
-/* ---------- prototypes/RASTERIZER_XBOX_WATER.CPP */
+/* ---------- prototypes */
 
 void rasterizer_water_set_visibility_for_frame(bool visibility);
 void rasterizer_water_set_visibility_for_window(bool visibility);

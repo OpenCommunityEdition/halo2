@@ -67,7 +67,7 @@ struct network_game_data
 	long number_of_games_played;
 };
 
-/* ---------- prototypes/NETWORK_GAME_MANAGER.CPP */
+/* ---------- prototypes */
 
 void network_game_invalidate(network_game_data *game);
 void network_game_invalidate_machine(network_game_data *game, unsigned short machine_index);

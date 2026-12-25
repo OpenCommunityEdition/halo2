@@ -110,7 +110,7 @@ struct network_game_client
 	bool connection_going_stale;
 };
 
-/* ---------- prototypes/NETWORK_CLIENT_MANAGER.CPP */
+/* ---------- prototypes */
 
 network_game_client *network_game_client_create(void);
 void network_game_client_dispose(network_game_client *client);

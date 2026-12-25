@@ -108,7 +108,7 @@ struct s_shader_setup_data
 	long override_state_count;
 };
 
-/* ---------- prototypes/SHADER_SETUP.CPP */
+/* ---------- prototypes */
 
 real shader_setup_compute_mipmap_lod(short bitmap_size, real texture_scale, real projected_size);
 void shader_setup(long shader_index, long global_lighting_model_index, long layer_index, long pass_index, long implementation_index, real projected_size, s_shader_setup_data *result);

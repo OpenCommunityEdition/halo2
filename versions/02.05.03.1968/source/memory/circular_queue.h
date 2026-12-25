@@ -2,9 +2,11 @@
 #define __CIRCULAR_QUEUE_H__
 #pragma once
 
-/* ---------- prototypes/CIRCULAR_QUEUE.CPP */
+/* ---------- forward declarations */
 
 struct circular_queue;
+
+/* ---------- prototypes */
 
 circular_queue *circular_queue_new(char *name, long buffer_size);
 void circular_queue_delete(circular_queue *queue);

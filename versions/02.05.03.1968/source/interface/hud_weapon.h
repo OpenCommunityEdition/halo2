@@ -8,7 +8,7 @@ struct rasterizer_screen_effect_parameters;
 struct weapon_definition;
 struct weapon_interface_state;
 
-/* ---------- prototypes/HUD_WEAPON.CPP */
+/* ---------- prototypes */
 
 void hud_initialize_weapon_interface(void);
 void hud_initialize_weapon_interface_for_new_map(void);

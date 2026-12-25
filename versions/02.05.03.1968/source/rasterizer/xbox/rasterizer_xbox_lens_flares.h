@@ -9,10 +9,9 @@
 /* ---------- forward declarations */
 
 union real_point3d;
+struct rasterizer_lens_flare_submit_parameters;
 
 /* ---------- prototypes */
-
-struct rasterizer_lens_flare_submit_parameters;
 
 void rasterizer_sun_glow_draw(rasterizer_lens_flare_submit_parameters const *flare);
 

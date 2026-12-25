@@ -26,7 +26,7 @@ struct transport_endpoint;
 
 typedef void (*network_connection_rejection_procedure)(transport_endpoint *endpoint);
 
-/* ---------- prototypes/NETWORK_CONNECTION.CPP */
+/* ---------- prototypes */
 
 network_connection *network_connection_new(unsigned long flags, unsigned short well_known_port);
 void network_connection_delete(network_connection *connection);

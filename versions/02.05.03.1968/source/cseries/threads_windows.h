@@ -17,7 +17,7 @@ enum
 struct mutex;
 struct thread;
 
-/* ---------- prototypes/THREADS_WINDOWS.CPP */
+/* ---------- prototypes */
 
 thread *create_thread(long (*function)(void *), void *function_input, unsigned long flags);
 unsigned char thread_has_exited(thread *thread, long *result_reference);

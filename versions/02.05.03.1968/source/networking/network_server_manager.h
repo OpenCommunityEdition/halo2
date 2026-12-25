@@ -83,7 +83,7 @@ struct network_game_server
 	bool sent_start_game_message;
 };
 
-/* ---------- prototypes/NETWORK_SERVER_MANAGER.CPP */
+/* ---------- prototypes */
 
 network_game_server *network_game_server_create(void);
 void network_game_server_dispose(network_game_server *server);

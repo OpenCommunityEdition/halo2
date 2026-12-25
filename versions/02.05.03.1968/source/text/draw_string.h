@@ -79,7 +79,7 @@ struct s_font_drawing_globals
 	short paragraph_indent;
 };
 
-/* ---------- prototypes/DRAW_STRING.CPP */
+/* ---------- prototypes */
 
 void draw_string_initialize(void);
 void draw_string_initialize_for_new_map(void);

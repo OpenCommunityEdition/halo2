@@ -9,7 +9,7 @@ struct lra_cache;
 typedef void (*lra_new_block_proc)(void *reference, void *data);
 typedef void (*lra_purge_block_proc)(void *reference);
 
-/* ---------- prototypes/LRA_CACHE.CPP */
+/* ---------- prototypes */
 
 lra_cache *lra_new(char *name, long size, lra_new_block_proc new_block_proc, lra_purge_block_proc purge_block_proc, void *base_address);
 void lra_dispose(lra_cache *cache);

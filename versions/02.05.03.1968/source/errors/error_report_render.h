@@ -7,7 +7,7 @@
 struct s_model_skinning;
 struct tag_block;
 
-/* ---------- prototypes/ERROR_REPORT_RENDER.CPP */
+/* ---------- prototypes */
 
 void error_report_show_substring(char const *substring);
 void error_report_hide_substring(char const *substring);

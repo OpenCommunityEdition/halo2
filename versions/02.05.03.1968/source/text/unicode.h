@@ -95,11 +95,6 @@ enum e_utf32
 
 /* ---------- types */
 
-struct utf8
-{
-	byte character;
-};
-
 struct utf16
 {
 	word character;

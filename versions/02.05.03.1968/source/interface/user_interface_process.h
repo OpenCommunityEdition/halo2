@@ -40,7 +40,7 @@ protected:
 	e_user_interface_process_id m_process_id;
 };
 
-/* ---------- inline functions */
+/* ---------- inline code */
 
 inline void ui_track_delete(c_user_interface_process *process)
 {

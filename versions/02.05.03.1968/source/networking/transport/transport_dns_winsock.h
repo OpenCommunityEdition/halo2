@@ -22,7 +22,7 @@ struct dns_result
 	char name[k_maximum_dns_name_length];
 };
 
-/* ---------- prototypes/TRANSPORT_DNS_WINSOCK.CPP */
+/* ---------- prototypes */
 
 bool transport_dns_name_to_address(dns_result *result);
 bool transport_dns_address_to_name(dns_result *result);

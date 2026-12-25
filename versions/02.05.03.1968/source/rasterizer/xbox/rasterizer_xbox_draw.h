@@ -6,7 +6,7 @@
 
 struct render_model_definition;
 
-/* ---------- prototypes/RASTERIZER_XBOX_DRAW.CPP */
+/* ---------- prototypes */
 
 void rasterizer_pass_begin(long pass_index);
 void rasterizer_environment_draw(long scene_type);

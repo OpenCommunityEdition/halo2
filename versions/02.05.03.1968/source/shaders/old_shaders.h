@@ -10,7 +10,7 @@ struct render_animation;
 struct shader;
 struct shader_texture_animation;
 
-/* ---------- prototypes/OLD_SHADERS.CPP */
+/* ---------- prototypes */
 
 bool shader_is_mirror(shader *shader);
 bool shader_is_destructable(shader *shader);

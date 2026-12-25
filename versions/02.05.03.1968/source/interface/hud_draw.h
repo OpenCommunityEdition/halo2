@@ -15,7 +15,7 @@ union real_rectangle2d;
 struct static_hud_element_definition;
 struct weapon_hud_overlay_definition;
 
-/* ---------- prototypes/HUD_DRAW.CPP */
+/* ---------- prototypes */
 
 real hud_globals_get_scale(bool in_multiplayer);
 void hud_calculate_point(long local_player_index, hud_absolute_placement_definition const *absolute_placement, hud_placement_definition const *placement, bitmap_data const *bitmap_data, bool in_multiplayer, real override_scale, point2d *result);

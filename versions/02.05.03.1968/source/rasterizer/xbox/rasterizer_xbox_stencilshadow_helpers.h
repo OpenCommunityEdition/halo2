@@ -51,7 +51,7 @@ struct s_isq_globals
 	};
 };
 
-/* ---------- prototypes/RASTERIZER_XBOX_STENCILSHADOW_HELPERS.CPP */
+/* ---------- prototypes */
 
 void rasterizer_stencilshadow_isq_initialize(void);
 void rasterizer_stencilshadow_isq_begin_frame(void);

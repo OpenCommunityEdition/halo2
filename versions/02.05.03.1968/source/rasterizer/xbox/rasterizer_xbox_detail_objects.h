@@ -6,7 +6,7 @@
 
 struct detail_object_view_data;
 
-/* ---------- prototypes/RASTERIZER_XBOX_DETAIL_OBJECTS.CPP */
+/* ---------- prototypes */
 
 bool rasterizer_detail_objects_initialize(void);
 void rasterizer_detail_objects_dispose(void);

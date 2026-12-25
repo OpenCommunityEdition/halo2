@@ -9,7 +9,7 @@ struct network_game_server;
 struct network_player;
 struct transport_address;
 
-/* ---------- prototypes/NETWORK_SERVER_MESSAGE_HANDLER.CPP */
+/* ---------- prototypes */
 
 bool network_game_server_handle_datagram(network_game_server *server, unsigned short *message, short datagram_size, transport_address const *source_address);
 bool network_game_server_handle_client_message(network_game_server *server, network_client_machine *machine, unsigned short *message, short message_buffer_size);

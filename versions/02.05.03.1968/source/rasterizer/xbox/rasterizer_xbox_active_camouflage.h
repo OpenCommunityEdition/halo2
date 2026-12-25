@@ -6,7 +6,7 @@
 
 struct transparent_geometry_group;
 
-/* ---------- prototypes/RASTERIZER_XBOX_ACTIVE_CAMOUFLAGE.CPP */
+/* ---------- prototypes */
 
 void rasterizer_active_camouflage_set_visibility(bool visibility);
 void rasterizer_active_camouflage_cache_primary_render_target(void);

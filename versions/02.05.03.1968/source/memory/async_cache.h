@@ -15,7 +15,7 @@ typedef void (*async_cache_create_task_proc)(long block_index, void *block, asyn
 typedef async_completion (*async_cache_task_proc)(async_task *task);
 typedef void (*async_cache_delete_block_proc)(long async_task_id, void *block);
 
-/* ---------- prototypes/ASYNC_CACHE.CPP */
+/* ---------- prototypes */
 
 async_cache *async_cache_initialize(char *name, long data_size, long block_count, async_category category, async_priority precache_priority, async_priority load_priority, async_cache_create_task_proc create_task_proc, async_cache_task_proc task_proc, async_cache_delete_block_proc delete_block_proc);
 void async_cache_dispose(async_cache *cache);

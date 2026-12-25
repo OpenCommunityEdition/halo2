@@ -2,7 +2,7 @@
 #define __TAG_FILES_XBOX_H__
 #pragma once
 
-/* ---------- prototypes/TAG_FILES_XBOX.CPP */
+/* ---------- prototypes */
 
 void tag_files_xbox_load_index_file(void);
 void tag_files_xbox_unload_index_file(void);

@@ -7,7 +7,7 @@
 struct pixel_shader;
 struct shader;
 
-/* ---------- prototypes/SHADER_TRANSPARENT_CHICAGO_PREPROCESSOR.CPP */
+/* ---------- prototypes */
 
 bool shader_transparent_chicago_create(shader const *shader, struct pixel_shader *pixel_shader);
 

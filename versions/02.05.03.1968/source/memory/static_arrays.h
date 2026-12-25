@@ -17,36 +17,6 @@
 
 /* ---------- types */
 
-template<typename t_type, typename t_storage_type, long k_minimum_value, long k_maximum_value_plus_one>
-class c_enum
-{
-public:
-	c_enum &operator=(t_type value)
-	{
-		m_value = (t_storage_type)value;
-
-		return *this;
-	}
-
-	operator t_type() const
-	{
-		return (t_type)m_value;
-	}
-
-	bool operator==(t_type value) const
-	{
-		return value == (t_type)m_value;
-	}
-
-	bool in_range() const
-	{
-		return m_value >= k_minimum_value && m_value < k_maximum_value_plus_one;
-	}
-
-private:
-	t_storage_type m_value;
-};
-
 template<typename t_type, typename t_storage_type, long k_maximum_count>
 class c_flags_no_init
 {

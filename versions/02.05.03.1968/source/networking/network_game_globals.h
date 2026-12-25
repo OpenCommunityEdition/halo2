@@ -9,7 +9,7 @@ struct network_game_data;
 struct network_game_server;
 struct network_player;
 
-/* ---------- prototypes/NETWORK_GAME_GLOBALS.CPP */
+/* ---------- prototypes */
 
 bool network_game_is_active(void);
 void network_game_set_number_of_games_played(long number_of_games_played);

@@ -9,22 +9,14 @@
 /* ---------- forward declarations */
 
 union real_rectangle2d;
+union point2d;
+union real_point3d;
+union real_rgb_color;
 
 /* ---------- prototypes */
 
 bool rasterizer_debug_initialize(void);
 void rasterizer_debug_dispose(void);
-
-/* ---------- globals */
-
-extern bool global_inside_debug_block;
-
-/* ---------- prototypes/RASTERIZER_XBOX_DEBUG.CPP */
-
-union point2d;
-union real_point3d;
-union real_rgb_color;
-
 void rasterizer_debug_drawing_begin(bool opaque, long z_bias);
 void rasterizer_debug_drawing_end(void);
 void rasterizer_debug_immediate_begin(void);
@@ -37,5 +29,9 @@ void rasterizer_debug_immediate_line_screenspace(point2d const *p0, point2d cons
 void rasterizer_debug_immediate_linestrip_screenspace(point2d const *points, short point_count, real_rgb_color const *color);
 void rasterizer_debug_immediate_quad_screenspace(point2d const *points, real_rgb_color const *colors, long color_count);
 void rasterizer_debug_immediate_end_screenspace(void);
+
+/* ---------- globals */
+
+extern bool global_inside_debug_block;
 
 #endif // __RASTERIZER_XBOX_DEBUG_H__

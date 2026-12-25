@@ -10,7 +10,6 @@
 /* ---------- forward declarations */
 
 class c_bitstream;
-struct s_player_appearance;
 
 /* ---------- prototypes */
 

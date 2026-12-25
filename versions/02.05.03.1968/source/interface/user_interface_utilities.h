@@ -213,11 +213,8 @@ enum
 
 /* ---------- forward declarations */
 
-enum e_player_character_type;
 struct bitmap_data;
 struct rasterizer_dynamic_screen_geometry_parameters;
-struct s_machine_identifier;
-struct game_player_options;
 union real_point2d;
 union real_point3d;
 union real_rectangle2d;

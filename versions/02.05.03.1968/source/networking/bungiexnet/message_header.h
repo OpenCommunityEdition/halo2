@@ -60,7 +60,7 @@ struct message_error
 	unsigned char error_code;
 };
 
-/* ---------- prototypes/MESSAGE_HEADER.CPP */
+/* ---------- prototypes */
 
 unsigned short *create_message(unsigned char type, void const *data, unsigned short data_size, void *buffer, unsigned short buffer_size);
 void build_message_header(unsigned short *msg, unsigned short length, unsigned char type, unsigned char flags);

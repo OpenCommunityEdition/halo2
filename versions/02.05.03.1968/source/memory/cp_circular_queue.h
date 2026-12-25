@@ -6,7 +6,7 @@
 
 struct cp_circular_queue;
 
-/* ---------- prototypes/CP_CIRCULAR_QUEUE.CPP */
+/* ---------- prototypes */
 
 cp_circular_queue *cp_circular_queue_new(char *name, long element_size, long element_count);
 void cp_circular_queue_delete(cp_circular_queue *queue);

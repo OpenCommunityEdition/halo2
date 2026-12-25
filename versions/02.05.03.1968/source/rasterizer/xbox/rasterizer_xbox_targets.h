@@ -53,7 +53,7 @@ struct D3DTexture;
 struct D3DCubeTexture;
 struct D3DVertexBuffer;
 
-/* ---------- globals/RASTERIZER_XBOX_MAIN.CPP */
+/* ---------- globals */
 
 extern D3DSurface *global_d3d_surface_b;
 extern D3DCubeTexture *global_d3d_texture_dynamic_cubemap;

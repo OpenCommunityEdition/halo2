@@ -27,10 +27,9 @@ enum e_rasterizer_widget_flags
 /* ---------- forward declarations */
 
 struct bitmap_data;
+union real_point3d;
 
 /* ---------- prototypes */
-
-union real_point3d;
 
 void rasterizer_widget_begin(short type, unsigned short flags);
 bool rasterizer_widget_set_texture(short stage_index, long bitmap_group_index, short sequence_index);

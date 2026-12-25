@@ -28,7 +28,7 @@ enum
 	k_number_of_encoding_tokens
 };
 
-/* ---------- prototypes/DATA_ENCODE.CPP */
+/* ---------- prototypes */
 
 bool data_encode(void *structure, long structure_size, word *encoding, void *encoded_buffer, long *encoded_buffer_size, bool byte_swap);
 bool data_decode(void *structure, long structure_size, word *encoding, void *encoded_buffer, long encoded_buffer_size, bool byte_swap);

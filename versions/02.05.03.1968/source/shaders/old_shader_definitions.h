@@ -956,7 +956,7 @@ struct shader_stencilshadow
 	_shader_stencilshadow stencilshadow;
 };
 
-/* ---------- prototypes/OLD_SHADER_DEFINITIONS.CPP */
+/* ---------- prototypes */
 
 shader *shader_get_and_verify_type(shader const *shader, short shader_type);
 

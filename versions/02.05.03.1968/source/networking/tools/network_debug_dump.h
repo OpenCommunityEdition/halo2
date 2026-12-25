@@ -6,7 +6,7 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- prototypes/NETWORK_DEBUG_DUMP.CPP */
+/* ---------- prototypes */
 
 byte netdebug_initialize(char *title_string, char *build_identifier_string, char *system_identifier_string);
 void netdebug_dispose(void);

@@ -13023,3 +13023,7 @@ _k_quarter_circle = 0x0082BD6C tag_information.obj size:0x4
 ?messageMap@real_fraction_bounds_dialog@@1UAFX_MSGMAP@@B = 0x006C6A34 real_fraction_bounds_dialog.obj size:0x8
 ??_R2real_fraction_bounds_dialog@@8 = 0x00795AE0 real_fraction_bounds_dialog.obj size:0x21
 ??_R0?AVreal_fraction_bounds_dialog@@@8 = 0x007B156C real_fraction_bounds_dialog.obj size:0x2A
+outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
+outside 0x0072F860 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
+outside 0x0072F884 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
+outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48

@@ -855,14 +855,14 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 	for (link_index = 0; link_index < link_count; link_index++)
 	{
 		link_constructor *link = link_constructor_get(link_index);
-		short hint0_index;
-		short next_hint_index;
+		short hint_index = link->hint_index;
 
-		for (hint0_index = link->hint_index; hint0_index != NONE; hint0_index = next_hint_index)
+		while (hint_index != NONE)
 		{
-			pathfinding_hint_data *hint0 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint0_index, pathfinding_hint_data);
+			pathfinding_hint_data *hint0 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+			short hint0_index = hint_index;
 
-			next_hint_index = hint0->next_hint;
+			hint_index = hint0->next_hint;
 
 			if (TEST_FLAG(link->flags, _sector_link_intersection_edge))
 			{
@@ -900,8 +900,8 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 					match_assert(THIS_FILE, 1132, new_link->sectors[0] == sector_index0);
 					new_link->sectors[1] = sector_index1;
 					new_link->links[0] = link_index;
-					new_link->links[1] = NONE;
 					new_link->hint_index = NONE;
+					new_link->links[1] = NONE;
 					SET_FLAG(new_link->flags, _sector_link_environment_edge, false);
 
 					hint0->intersection.link_index = new_link_index;
@@ -925,20 +925,25 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 						sector_link_iterator iterator;
 						link_constructor *sector_link;
 						real_vector3d normal;
-						real_vector3d vector;
 						real_vector3d cross;
 						real_plane3d plane;
 						long vertex_index0;
 						long vertex_index1;
-						real distance1 = 0.01f;
-						real distance0 = 0.01f;
+						real distance1;
+						real distance0;
 
 						calculate_sector_normal(sector_index1, &normal);
-						vertex_index0 = new_link->index;
 						vertex_index1 = new_link->index2;
-						vector_from_points3d(&vertex_constructor_get(vertex_index1)->point, &vertex_constructor_get(vertex_index0)->point, &vector);
-						cross_product3d(&normal, &vector, &cross);
-						plane3d_from_point_and_normal(&plane, &vertex_constructor_get(vertex_index1)->point, &cross);
+						vertex_index0 = new_link->index;
+						distance1 = 0.01f;
+						distance0 = 0.01f;
+						{
+							real_vector3d vector;
+
+							vector_from_points3d(&vertex_constructor_get(vertex_index1)->point, &vertex_constructor_get(vertex_index0)->point, &vector);
+							cross_product3d(&normal, &vector, &cross);
+							plane3d_from_point_and_normal(&plane, &vertex_constructor_get(vertex_index1)->point, &cross);
+						}
 
 						hint1->intersection.adjacent_object_links[0] = NONE;
 						hint1->intersection.adjacent_object_links[1] = NONE;
@@ -963,21 +968,22 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 							if (plane3d_distance_to_point(&plane, point0) * plane3d_distance_to_point(&plane, point1) < 0.0f)
 							{
 								real distance;
-								real link_distance;
+								real_plane3d link_plane;
+								real_vector3d vector;
 
 								vector_from_points3d(point0, point1, &vector);
 								cross_product3d(&normal, &vector, &cross);
 								normalize3d(&cross);
-								link_distance = dot_product3d(&cross, (real_vector3d *)point0);
+								plane3d_from_point_and_normal(&link_plane, point0, &cross);
 
-								distance = fabs(dot_product3d(&cross, (real_vector3d *)&vertex_constructor_get(vertex_index1)->point) - link_distance);
+								distance = fabs(plane3d_distance_to_point(&link_plane, &vertex_constructor_get(vertex_index1)->point));
 								if (distance < distance1)
 								{
 									distance1 = distance;
 									hint1->intersection.adjacent_object_links[1] = iterator.link_index;
 								}
 
-								distance = fabs(dot_product3d(&cross, (real_vector3d *)&vertex_constructor_get(vertex_index0)->point) - link_distance);
+								distance = fabs(plane3d_distance_to_point(&link_plane, &vertex_constructor_get(vertex_index0)->point));
 								if (distance < distance0)
 								{
 									distance0 = distance;

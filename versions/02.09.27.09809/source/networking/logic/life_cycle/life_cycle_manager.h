@@ -77,7 +77,7 @@ public:
 
 	c_group_session_request_handler *get_group_session_request_handler() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 170, m_group_session_request_handler!=NULL);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 171, m_group_session_request_handler!=NULL);
 		return m_group_session_request_handler;
 	}
 

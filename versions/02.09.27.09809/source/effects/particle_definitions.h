@@ -94,7 +94,11 @@ private:
 	tag_block m_locations;
 	tag_block m_attached_particle_systems;
 	tag_block m_postprocess_definition;
+#ifdef TAG_BUILD
 	long m_unknown_flags;
+#else
+	byte unknown94[0x4];
+#endif
 	unsigned long m_used_particle_states;
 	real_vector4d m_sprite_corner;
 	real_rectangle2d m_sprite_bounds;

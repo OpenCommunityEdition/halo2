@@ -218,7 +218,7 @@ class c_animation2_weapon_type_definition
 public:
 	string_id m_name;
 	string_id m_weapon_class_name;
-	long m_unknown_8;
+	string_id m_mode_name;
 };
 
 class c_animation2_weapon_class_definition

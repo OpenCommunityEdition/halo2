@@ -212,7 +212,7 @@ struct s_game_globals_player_control
 	real sprint_speed_bonus;
 	real sprint_delay;
 	real sprint_time;
-	real sprint_unused;
+	real sprint_turning_loss;
 	real sprint_decay_rate;
 	long sprint_airborne_ticks;
 	real sprint_minimum_velocity;

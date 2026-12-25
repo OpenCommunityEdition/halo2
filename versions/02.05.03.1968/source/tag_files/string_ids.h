@@ -72,6 +72,7 @@ enum string_id
 	_string_id_leap_start = 0x0a00003a,
 	_string_id_leap_airborne = 0x0d00003b,
 	_string_id_leap_melee = 0x0a00003c,
+	_string_id_shield_sapping = 0x0d00003c,    /* no string of the game: the enumerator after leap_airborne */
 	_string_id_airborne_dead = 0x0d00003e,
 	_string_id_landing_dead = 0x0c00003f,
 	_string_id_acc_front_back = 0x0e000040,

@@ -188,6 +188,7 @@ animation *animation_graph_get_animation(animation_graph const *animation_graph,
 
 extern string_id damage_type_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_TYPES];
 extern string_id damage_direction_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS];
+extern string_id damage_part_string_id_list[];
 
 /* ---------- public code */
 

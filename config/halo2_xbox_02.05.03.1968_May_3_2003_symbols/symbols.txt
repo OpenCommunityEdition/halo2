@@ -5101,3 +5101,28 @@ _ai_firing_position_post_eval = 0x00814BE0 actor_firing_position.obj size:0x5F8
 _global_check_post_evaluation_bound = 0x00FA84A8 actor_firing_position.obj size:0x1
 _global_pre_evaluator_table = 0x0075DAE8 actor_firing_position.obj size:0x48
 _global_post_evaluator_table = 0x0075DB30 actor_firing_position.obj size:0x30
+# units.obj
+_unit_globals = 0x00ACAB04 units.obj size:0x4
+?unit_verify_vectors@@YAXJPBD@Z = 0x0007F9F0 units.obj
+?unit_vectors_are_valid@@YA_NJ@Z = 0x0007FF20 units.obj
+?unit_should_clip_aiming_vector@@YA_NJ@Z = 0x00080090 units.obj
+?unit_in_third_person_on_enter_seat@@YA_NJ@Z = 0x000800E0 units.obj
+?unit_euler_axis_buildplan@@YAXMMMMPAUeuler_axis_plan@@@Z = 0x00082920 units.obj
+?unit_euler_axis_couple@@YAXPAUeuler_axis_plan@@0MM@Z = 0x000832D0 units.obj
+?unit_has_animation_mode@@YA_NJW4string_id@@@Z = 0x00083900 units.obj
+
+# units.obj
+?magic_base_animation_seat_index@@3FA = 0x007D8B04 units.obj size:0x4
+_unit_animation_update_section = 0x007D9108 units.obj size:0x5F8
+_unit_update_section = 0x007D8B10 units.obj size:0x5F8
+
+# units.obj
+?last_time@?BJI@??unit_update@@YA_NJ@Z@4JA = 0x007D8B08 units.obj size:0x4
+?unit_integrated_night_vision_is_active@@YA_NJ@Z = 0x00084500 units.obj
+?unit_ping_animation@@YAXJ_N0000MFPATreal_vector2d@@@Z = 0x000852E0 units.obj
+?unit_get_seat_name@@YA?AW4string_id@@J@Z = 0x00089F10 units.obj
+?unit_set_damage_animation@@YAXJW4string_id@@JJJ@Z = 0x00085A40 units.obj
+
+# units.obj
+_unit_damage_aftermath_section = 0x007D9700 units.obj size:0x5F8
+_unit_died_section = 0x007D9CF8 units.obj size:0x5F8

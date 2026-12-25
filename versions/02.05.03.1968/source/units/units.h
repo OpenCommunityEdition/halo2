@@ -63,6 +63,7 @@ enum
 	k_maximum_weapons_per_unit = 4,
 	MAXIMUM_WEAPONS_PER_UNIT = k_maximum_weapons_per_unit,
 	k_maximum_unit_attackers = 4,
+	MAXIMUM_ATTACKERS_PER_UNIT = k_maximum_unit_attackers,
 	NUMBER_OF_UNIT_USER_ANIMATIONS = 2
 };
 
@@ -162,7 +163,7 @@ enum
 	_unit_estimate_head_standing,
 	_unit_estimate_head_crouching,
 	_unit_estimate_gun_position,
-	k_unit_estimate_position_modes_count
+	NUMBER_OF_UNIT_ESTIMATE_POSITION_MODES
 };
 
 enum
@@ -444,6 +445,9 @@ extern real debug_unit_active_camo_frequency_modulator_bias;
 extern bool debug_unit_all_animations;
 extern bool debug_unit_animations;
 extern bool debug_unit_illumination;
+extern bool stun_enable;
+extern bool debug_damage_taken;
+extern short magic_base_animation_seat_index;
 
 /* ---------- prototypes, from the map: names of parameters and place may be wrong */
 
@@ -476,11 +480,11 @@ void unit_destroy(long unit_index);
 void unit_died(long unit_index, bool feigned);
 void unit_get_center_of_mass(long unit_index, real_point3d *center_of_mass);
 bool unit_clip_to_aiming_bounds(long unit_index, real_vector3d *vector, bool use_aiming_screen);
-bool unit_ai_melee_attack_begin(long, bool, real_vector2d const *);
+bool unit_ai_melee_attack_begin(long unit_index, bool continuous, real_vector2d const *alignment_vector);
 bool unit_leap_begin(long unit_index, real_vector2d const *alignment_vector);
 void unit_scripting_set_emotion_animation(long unit_index, char const *animation_name);
 void unit_scripting_enter_vehicle(long unit_index, long parent_unit_index, char const *seat_name);
-void unit_scripting_board_vehicle(long unit_index, char const *seat_name_id);
+void unit_scripting_board_vehicle(long unit_index, char const *seat_name);
 void unit_scripting_suspended(long unit_index, bool suspend);
 void unit_scripting_can_blink(long unit_index, bool can_blink);
 short vehicle_scripting_find_available_seats(long unit_index, char const *seat_substring_name, short seat_desire_type, short *seat_indices, short seat_max_indices);

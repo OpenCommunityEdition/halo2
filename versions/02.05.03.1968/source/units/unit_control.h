@@ -27,14 +27,34 @@ enum e_unit_control_flags
 	_unit_control_throw_grenade_bit,
 	_unit_control_swap_weapons_bit,
 	_unit_control_cheat_jetpack_bit,
-	k_unit_control_flags_count
+	NUMBER_OF_UNIT_CONTROL_FLAGS,
+	k_unit_control_flags_count = NUMBER_OF_UNIT_CONTROL_FLAGS,
+
+	UNIT_CONTROL_DRIVER_MASK =
+		FLAG(_unit_control_crouch_modifier_bit) |
+		FLAG(_unit_control_jump_bit) |
+		FLAG(_unit_control_integrated_light_bit) |
+		FLAG(_unit_control_exact_facing_bit) |
+		FLAG(_unit_control_action_bit) |
+		FLAG(_unit_control_use_equipment_bit) |
+		FLAG(_unit_control_melee_attack_bit) |
+		FLAG(_unit_control_lean_left_bit) |
+		FLAG(_unit_control_lean_right_bit) |
+		FLAG(_unit_control_force_alert_bit),
+
+	UNIT_CONTROL_GUNNER_MASK =
+		FLAG(_unit_control_weapon_reload_bit) |
+		FLAG(_unit_control_weapon_primary_trigger_bit) |
+		FLAG(_unit_control_weapon_secondary_trigger_bit) |
+		FLAG(_unit_control_throw_grenade_bit) |
+		FLAG(_unit_control_swap_weapons_bit)
 };
 
 enum e_unit_aiming_speed
 {
 	_unit_aiming_speed_alert = 0,
 	_unit_aiming_speed_casual,
-	k_unit_aiming_speeds_count
+	NUMBER_OF_UNIT_AIMING_SPEEDS
 };
 
 enum e_unit_weapon_set

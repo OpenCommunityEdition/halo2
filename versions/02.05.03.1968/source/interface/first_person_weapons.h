@@ -10,6 +10,7 @@
 
 /* ---------- constants */
 
+/* message_type of first_person_weapon_message_from_unit */
 enum
 {
 	_first_person_weapon_message_primary_fire = 0,
@@ -42,30 +43,6 @@ enum
 enum
 {
 	MAXIMUM_NUMBER_OF_FIRST_PERSON_MODELS = 4
-};
-
-/* message_type of first_person_weapon_message_from_unit */
-enum
-{
-	_first_person_weapon_message_primary_fire = 0,
-	_first_person_weapon_message_secondary_fire,
-	_first_person_weapon_message_primary_misfire,
-	_first_person_weapon_message_secondary_misfire,
-	_first_person_weapon_message_melee,
-	_first_person_weapon_message_light_on,
-	_first_person_weapon_message_light_off,
-	_first_person_weapon_message_shotgun_enter_reload,
-	_first_person_weapon_message_shotgun_exit_reload,
-	_first_person_weapon_message_reload_while_empty,
-	_first_person_weapon_message_reload_while_full,
-	_first_person_weapon_message_put_away,
-	_first_person_weapon_message_ready,
-	_first_person_weapon_message_drop,
-	_first_person_weapon_message_charged,
-	_first_person_weapon_message_overheating,
-	_first_person_weapon_message_overheating_super_recoil,
-	_first_person_weapon_message_throw_grenade,
-	NUMBER_OF_FIRST_PERSON_WEAPON_MESSAGES
 };
 
 /* ---------- forward declarations */

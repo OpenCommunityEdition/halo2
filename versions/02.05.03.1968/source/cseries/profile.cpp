@@ -1,5 +1,7 @@
 /* ---------- headers */
 
+#include "cseries/cseries_platform.h"
+
 #include "cseries/cseries.h"
 #include "cseries/profile.h"
 #include "cseries/profile_render.h"
@@ -942,7 +944,24 @@ static void profile_set_mode_immediate(e_profile_mode mode)
 
 static void profile_calibrate(void)
 {
+#ifdef _XBOX
 	profile_globals.timer_frequency = CPU_CYCLES_PER_SECOND;
+#else
+	LARGE_INTEGER start_counter;
+	LARGE_INTEGER end_counter;
+	LARGE_INTEGER counter_frequency;
+	__int64 start_time = profile_get_time();
+
+	QueryPerformanceCounter(&start_counter);
+	QueryPerformanceFrequency(&counter_frequency);
+
+	do
+	{
+		QueryPerformanceCounter(&end_counter);
+	} while (end_counter.QuadPart < start_counter.QuadPart + counter_frequency.QuadPart / 100);
+
+	profile_globals.timer_frequency = (profile_get_time() - start_time) * counter_frequency.QuadPart / (end_counter.QuadPart - start_counter.QuadPart);
+#endif
 	profile_globals.calibrated = true;
 }
 

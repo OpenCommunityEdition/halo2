@@ -269,6 +269,7 @@ extern "C"
 inline unsigned int align_address(unsigned int address, long alignment_bits);
 inline unsigned int address_from_pointer(void const *pointer);
 inline void *pointer_from_address(unsigned int address);
+inline void *align_pointer(void *pointer, long alignment_bits);
 inline void *offset_pointer(void *pointer, long offset);
 inline void const *offset_pointer(void const *pointer, long offset);
 inline long pointer_difference(void const *a, void const *b);
@@ -300,6 +301,11 @@ inline unsigned int address_from_pointer(void const *pointer)
 inline void *pointer_from_address(unsigned int address)
 {
 	return (void *)address;
+}
+
+inline void *align_pointer(void *pointer, long alignment_bits)
+{
+	return pointer_from_address(align_address(address_from_pointer(pointer), alignment_bits));
 }
 
 inline void *offset_pointer(void *pointer, long offset)

@@ -1611,3 +1611,7 @@ _tag_file_globals = 0x008B51D0 tag_files.obj size:0x258
 _temporary_scenario_directory = 0x0074AC18 tag_files_xbox.obj size:0xE
 # cache_files_windows.obj
 _build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110
+
+# cache_file_vertex_buffers.obj
+_cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
+_region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4

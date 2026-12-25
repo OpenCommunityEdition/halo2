@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "camera/observer.h"
+#include "cseries/cseries_errors.h"
 #include "editor/editor_flags.h"
 #include "editor/editor_stubs.h"
 #include "errors/error_geometry_old.h"
@@ -13,6 +14,7 @@
 #include "networking/tools/remote_command.h"
 #include "render/render_debug.h"
 #include "scenario/scenario.h"
+#include "tag_files/tag_groups.h"
 #include "toolbox/game_helpers.h"
 
 #include <stdio.h>
@@ -81,7 +83,16 @@ void editor_flags_clear(void)
 {
 	if (!game_in_editor())
 	{
+#ifdef TAG_BUILD
+		scenario *scenario = global_scenario_try_and_get();
+
+		if (scenario)
+		{
+			tag_block_delete_all_elements(&scenario->comments);
+		}
+#else
 		g_cache_file_flags_count = 0;
+#endif
 	}
 }
 
@@ -196,6 +207,51 @@ static void editor_flag_new_internal(char const *name, char const *description, 
 	}
 }
 
+#ifdef TAG_BUILD
+
+static editor_comment_definition *editor_flag_create(void)
+{
+	editor_comment_definition *new_flag = NULL;
+	scenario *scenario = global_scenario_try_and_get();
+
+	if (scenario)
+	{
+		long index = tag_block_add_element(&scenario->comments);
+
+		if (index != NONE)
+		{
+			new_flag = TAG_BLOCK_GET_ELEMENT(&scenario->comments, index, editor_comment_definition);
+		}
+	}
+
+	return new_flag;
+}
+
+static editor_comment_definition const *editor_flags_get(long *flag_count)
+{
+	match_assert(THIS_FILE, 269, flag_count);
+
+	editor_comment_definition const *flag_array = NULL;
+	scenario *scenario = global_scenario_try_and_get();
+
+	if (scenario)
+	{
+		*flag_count = scenario->comments.count;
+		if (scenario->comments.count > 0)
+		{
+			flag_array = TAG_BLOCK_GET_RANGE(&scenario->comments, 0, scenario->comments.count, editor_comment_definition);
+		}
+	}
+	else
+	{
+		*flag_count = 0;
+	}
+
+	return flag_array;
+}
+
+#else
+
 static editor_comment_definition *editor_flag_create(void)
 {
 	editor_comment_definition *new_flag = NULL;
@@ -231,6 +287,8 @@ static editor_comment_definition const *editor_flags_get(long *flag_count)
 
 	return flag_array;
 }
+
+#endif
 
 void editor_flag_render(char const *name, char const *description, real_point3d const *point, real_argb_color const *name_color, real_argb_color const *text_color)
 {
@@ -294,7 +352,11 @@ void editor_flags_dump_named_filtered(char const *filter, char const *name)
 	{
 		c_static_string<256> geometry_name;
 
+#ifdef _XBOX
 		geometry_name.set("d:\\");
+#else
+		geometry_name.set("");
+#endif
 		geometry_name.append(scenario_get_name());
 		if (name && name[0])
 		{
@@ -363,7 +425,11 @@ void editor_flags_export_named_filtered(char const *filter, char const *name)
 	{
 		c_static_string<256> file_name;
 
+#ifdef _XBOX
 		file_name.set("d:\\");
+#else
+		file_name.set("");
+#endif
 		file_name.append(scenario_get_name());
 		if (name && name[0])
 		{
@@ -398,6 +464,65 @@ void editor_flags_export_named_filtered(char const *filter, char const *name)
 
 void editor_flags_import(char const *comment_file_path)
 {
+#ifdef TAG_BUILD
+	scenario *scenario = global_scenario_try_and_get();
+
+	if (scenario)
+	{
+		c_static_string<256> path;
+		FILE *file;
+
+		path.print("%s", comment_file_path);
+		file = fopen(path.get_string(), "r");
+		if (file)
+		{
+			long comment_count = 0;
+
+			while (!feof(file))
+			{
+				long comment_index = tag_block_add_element(&scenario->comments);
+
+				if (comment_index != NONE)
+				{
+					editor_comment_definition *comment = TAG_BLOCK_GET_ELEMENT(&scenario->comments, comment_index, editor_comment_definition);
+
+					if (fscanf(file, "%f %f %f\n", &comment->position.x, &comment->position.y, &comment->position.z) == 3
+						&& fgets(comment->name, sizeof(comment->name), file)
+						&& (strchr(comment->name, '\n') || !fscanf(file, "%*s\n"))
+						&& fgets(comment->comment, sizeof(comment->comment), file)
+						&& (strchr(comment->comment, '\n') || !fscanf(file, "%*s\n")))
+					{
+						char *line_end = strchr(comment->name, '\n');
+
+						if (line_end)
+						{
+							*line_end = '\0';
+						}
+						line_end = strchr(comment->comment, '\n');
+						if (line_end)
+						{
+							*line_end = '\0';
+						}
+						comment_count++;
+					}
+					else
+					{
+						error(_error_silent, "could not import comments starting at %d", comment_count);
+						tag_block_delete_element(&scenario->comments, comment_index);
+						break;
+					}
+				}
+				else
+				{
+					error(_error_silent, "could not add comments starting at %d", comment_count);
+					break;
+				}
+			}
+
+			fclose(file);
+		}
+	}
+#endif
 }
 
 void render_debug_scenario_comments(void)

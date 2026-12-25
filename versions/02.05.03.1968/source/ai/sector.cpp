@@ -1229,6 +1229,7 @@ bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_poi
 {
 	sector_link_iterator iterator0;
 	link_constructor *link0;
+	bool result = false;
 
 	sector_link_iterator_new(&iterator0, sector_index0, NONE);
 	while ((link0 = sector_link_iterator_next(&iterator0)) != NULL)
@@ -1276,13 +1277,19 @@ bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_poi
 					*point = vertex_constructor_get(link0->index)->point;
 					*vector = vector0;
 
-					return true;
+					result = true;
+					break;
 				}
 			}
 		}
+
+		if (result)
+		{
+			break;
+		}
 	}
 
-	return false;
+	return result;
 }
 
 long break_link(long link_index, real_point3d *point)

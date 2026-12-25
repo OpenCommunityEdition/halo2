@@ -76,7 +76,7 @@ static long light_new_from_scenario(long definition_index, long scenario_light_i
 static void light_update_state(long light_index);
 static void light_submit_lens_flares(long light_index);
 static void lights_submit_cluster_lens_flares(long cluster_index);
-static void find_point_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count);
+static void find_point_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightness, real *light_attenuations, long *light_count, long maximum_count);
 static real light_attenuation(real radius, real distance);
 static void brighten_real_rgb_color(real_rgb_color *color, real fraction);
 static void light_update_bounding_sphere(long light_index);
@@ -1958,14 +1958,14 @@ short light_get_next_cluster(light_cluster_iterator *iterator, long light_index)
 	return cluster_index;
 }
 
-static void find_point_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count)
+static void find_point_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightness, real *light_attenuations, long *light_count, long maximum_count)
 {
 	long light_index;
-	long iterator;
+	long state;
 
 	match_assert(THIS_FILE, 2697, lights_globals.marker_initialized);
 
-	for (light_index = cluster_get_first_light(&iterator, cluster_index); light_index != NONE; light_index = cluster_get_next_light(&iterator))
+	for (light_index = cluster_get_first_light(&state, cluster_index); light_index != NONE; light_index = cluster_get_next_light(&state))
 	{
 		if (light_unmarked(light_index))
 		{
@@ -1994,9 +1994,9 @@ static void find_point_lights_for_object_in_cluster(long object_index, long clus
 
 						for (slot = 0; slot < *light_count; slot++)
 						{
-							if (light_brightnesses[slot] < smallest_brightness)
+							if (light_brightness[slot] < smallest_brightness)
 							{
-								smallest_brightness = light_brightnesses[slot];
+								smallest_brightness = light_brightness[slot];
 								smallest_index = slot;
 							}
 						}
@@ -2010,7 +2010,7 @@ static void find_point_lights_for_object_in_cluster(long object_index, long clus
 					if (slot < maximum_count)
 					{
 						light_indices[slot] = light_index;
-						light_brightnesses[slot] = brightness;
+						light_brightness[slot] = brightness;
 						light_attenuations[slot] = attenuation;
 					}
 				}
@@ -2137,16 +2137,16 @@ void build_distant_lights(long flags, render_radiosity *radiosity, render_lighti
 
 static void brighten_real_rgb_color(real_rgb_color *color, real fraction)
 {
-	real maximum = MAX(color->red, MAX(color->green, color->blue));
+	real maximum_component = MAX(color->red, MAX(color->green, color->blue));
 	real color_scale = 1.0f + fraction;
 
-	if (maximum * color_scale > 1.0f)
+	if (maximum_component * color_scale > 1.0f)
 	{
-		color_scale = 1.0f / maximum;
+		color_scale = 1.0f / maximum_component;
 	}
-	else if (maximum * color_scale < fraction)
+	else if (maximum_component * color_scale < fraction)
 	{
-		color_scale = fraction / maximum;
+		color_scale = fraction / maximum_component;
 	}
 
 	color->red *= color_scale;

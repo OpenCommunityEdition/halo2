@@ -492,8 +492,8 @@ long cluster_get_next_noncollideable_object(long *reference_index);
 
 #ifdef DEBUG
 void *object_get_and_verify_type(long object_index, unsigned long valid_type_flags);
-void *object_header_block_get(long object_index, object_header_block_reference const *reference);
-void *object_header_block_get_with_count(long object_index, object_header_block_reference const *reference, unsigned int element_size, long *element_count);
+void *object_header_block_get(long object_index, object_header_block_reference *reference);
+void *object_header_block_get_with_count(long object_index, object_header_block_reference *reference, unsigned int element_size, long *element_count);
 #endif
 
 /* ---------- classes */

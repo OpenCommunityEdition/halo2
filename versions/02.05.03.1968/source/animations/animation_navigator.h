@@ -208,7 +208,7 @@ public:
 
 			if (animation && (frame_time < 0.0f || frame_time > animation->frame_count - 1))
 			{
-				error(2, "frame time out of bounds");
+				error(_error_silent, "frame time out of bounds");
 				frame_time = PIN(frame_time, 0.0f, animation->frame_count - 1);
 			}
 		}

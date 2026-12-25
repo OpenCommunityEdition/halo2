@@ -5,7 +5,10 @@
 #include "tag_files/string_ids.h"
 #include "game/aim_assist.h"
 #include "objects/objects.h"
+#include "units/unit_action_system.h"
 #include "units/unit_control.h"
+#include "units/unit_definitions.h"
+#include "units/unit_dialogue.h"
 
 /* ---------- constants */
 
@@ -59,7 +62,8 @@ enum
 {
 	k_maximum_weapons_per_unit = 4,
 	MAXIMUM_WEAPONS_PER_UNIT = k_maximum_weapons_per_unit,
-	k_maximum_unit_attackers = 4
+	k_maximum_unit_attackers = 4,
+	NUMBER_OF_UNIT_USER_ANIMATIONS = 2
 };
 
 enum
@@ -76,7 +80,8 @@ enum
 	k_unit_grenade_types_count
 };
 
-enum e_unit_flags
+/* _unit_datum.flags */
+enum
 {
 	_unit_actively_controlled_bit = 0,
 	_unit_changed_aiming_angles_bit,
@@ -108,7 +113,17 @@ enum e_unit_flags
 	_unit_possessed_by_recording_bit,
 	_unit_desired_integrated_light_on_bit,
 	_unit_desired_integrated_light_off_bit,
-	k_unit_datum_flags_count
+	NUMBER_OF_UNIT_DATUM_FLAGS
+};
+
+/* unit_animation.flags */
+enum
+{
+	_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit = 0,
+	_unit_animation_showing_acceleration_bit,
+	_unit_animation_ignore_translation_bit,
+	_unit_animation_fallen_on_front_bit,
+	NUMBER_OF_UNIT_ANIMATION_FLAGS
 };
 
 enum
@@ -126,12 +141,11 @@ enum
 	_unit_ping_death = _unit_ping_death_soft
 };
 
-/* unit_datum.arbiter_active_camouflage_state */
+/* _unit_datum.cause_for_camo_regrowth */
 enum
 {
-	_arbiter_active_camouflage_ready = 0,
-	_arbiter_active_camouflage_active,
-	_arbiter_active_camouflage_recharging
+	cause_for_camo_regrowth_default = 0,
+	cause_for_camo_regrowth_shot_fired
 };
 
 /* mode of unit_add_weapon_to_inventory */
@@ -166,36 +180,11 @@ enum
 	k_unit_nearby_seat_results_count
 };
 
-enum e_unit_drop_type
-{
-	_unit_drop_type_default = 0,
-	_unit_drop_type_delete,
-	_unit_drop_type_dual_primary,
-	_unit_drop_type_dual_secondary,
-	_unit_drop_type_response_to_deletion,
-	k_unit_drop_type_count
-};
-
-enum e_unit_hand
-{
-	_unit_hand_primary = 0,
-	_unit_hand_secondary
-};
-
 enum
 {
 	_scenario_unit_dead_bit = 0,
 	_scenario_unit_closed_bit,
 	_scenario_unit_not_enterable_by_player_bit
-};
-
-/* melee_type of unit_cause_ai_melee_attack */
-enum
-{
-	_unit_melee_default = 0,
-	_unit_melee_landing,
-	_unit_melee_flurry,
-	k_unit_melee_type_count
 };
 
 /* ---------- forward declarations */
@@ -210,8 +199,35 @@ struct unit_attacker
 {
 	unsigned long game_time_stamp;
 	real damage_inflicted;
-	long damage_owner_object_index;
-	long damage_owner_player_index;
+	long object_index;
+	long player_index;
+};
+
+struct unit_animation
+{
+	word flags;
+	c_animation2_weapon_navigator weapon;
+	c_animation2_impulse_navigator action;
+	c_animation2_impulse_navigator aiming_screen;
+	c_animation2_impulse_navigator emotion;
+	c_animation2_impulse_navigator overlay_action;
+	c_animation2_impulse_navigator looking_screen;
+	c_animation2_impulse_navigator soft_ping;
+	string_id desired_seat;
+	long last_ping_animation_index;
+	bool aiming_with_euler_screen;
+	bool looking_with_euler_screen;
+	real_rectangle2d aiming_screen_bounds;
+	real_rectangle2d looking_screen_bounds;
+	long external_animation_graph_index;
+	long unknown_a4;
+};
+
+/* What the update of the animation wants. */
+struct unit_animation_update_data
+{
+	string_id state_desired;
+	bool crouching;
 };
 
 /* What follows the object in bipeds and vehicles. */
@@ -221,7 +237,7 @@ struct _unit_datum
 	long swarm_actor_index;
 	long swarm_next_unit_index;
 	long swarm_prev_unit_index;
-	unsigned long flags;                             /* e_unit_flags */
+	unsigned long flags;
 	unsigned long control_flags;                     /* e_unit_control_flags */
 	short timer;
 	char shield_sap_timeout;
@@ -246,11 +262,7 @@ struct _unit_datum
 	char melee_continuous_damage_effect_timer;
 	byte flaming_death_delay;
 	char weapon_drop_delay_ticks;
-	char grenade_throw_state;
-	short grenade_throw_ticks;
-	short grenade_throw_full_power_ticks;
-	long grenade_object_index;
-	long animation[40];                              /* unit_animation */
+	unit_animation animation;
 	real ambient_illumination;
 	real self_illumination;
 	real mouth_aperture;
@@ -285,7 +297,7 @@ struct _unit_datum
 	real active_camouflage;
 	real active_camouflage_super_amount;
 	long dialogue_index;
-	long speech[37];                                 /* unit_speech */
+	unit_speech speech;
 	short last_damage_category;
 	short delayed_damage_timer;
 	real delayed_damage_peak;
@@ -301,7 +313,9 @@ struct _unit_datum
 	short killing_spree_count;
 	long killing_spree_last_time;
 	unit_attacker attackers[k_maximum_unit_attackers];
-	long unknown_530[7];
+	short user_animation_indices[NUMBER_OF_UNIT_USER_ANIMATIONS];
+	s_unit_action_state action_state;
+	unit_animation_update_data animation_update;
 };
 
 struct unit_datum
@@ -309,36 +323,6 @@ struct unit_datum
 	long definition_index;
 	_object_datum object;
 	_unit_datum unit;
-};
-
-struct unit_weapon_pickup_result
-{
-	bool can_pick_up[k_unit_weapon_set_count];
-	bool can_swap_for_current[k_unit_weapon_set_count];
-};
-
-struct unit_interface_state
-{
-	real shield_vitality;
-	real body_vitality;
-	bool is_single_wielding;
-	bool is_dual_wielding;
-	bool grenades_disabled;
-};
-
-struct unit_seat_source
-{
-	long unit_index;
-	short seat_index;
-	struct unit_seat const *seat;
-};
-
-struct unit_passenger_iterator
-{
-	long unit_index;
-	long passenger_unit_index;
-	short passenger_seat_index;
-	long next_child_index;
 };
 
 struct s_scenario_unit_datum
@@ -349,16 +333,10 @@ struct s_scenario_unit_datum
 
 /* ---------- macros */
 
-#ifndef DEBUG
-#define unit_verify_inventory(unit_index) ((void)0)
-#define unit_control_verify(control_data) ((void)0)
-#define unit_verify_vectors(unit_index, debugstring) ((void)0)
-#endif
-
 #define unit_get(index) ((unit_datum *)object_get_and_verify_type(index, _object_mask_unit))
 #define unit_try_and_get(index) ((unit_datum *)object_try_and_get_and_verify_type(index, _object_mask_unit))
-#define unit_get_current_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index)
-#define user_index_from_unit_index(unit_index) (player_index_from_unit_index(unit_index) == NONE ? NONE : player_get(player_index_from_unit_index(unit_index))->user_index)
+#define unit_get_current_weapon_index(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index)
+#define unit_get_desired_weapon_index(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.desired_weapon_index)
 
 /* ---------- forward declarations */
 
@@ -368,33 +346,9 @@ struct real_matrix4x3;
 union real_point3d;
 union real_rectangle2d;
 union real_vector3d;
-struct s_damage_aftermath_result_data;
 struct damage_data;
 struct s_scenario_unit_datum;
-struct s_unit_player_melee_damage_target;
-struct s_unit_weapon_set;
-struct unit_animation_control_data;
-struct unit_passenger_iterator;
 struct unit_seat;
-struct unit_seat_source;
-
-/* ---------- classes */
-
-class c_multi_unit_passenger_iterator
-{
-private:
-	long m_primary_unit_index;
-	long m_current_unit_index;
-	long m_next_child_index;
-
-public:
-	void begin(long unit_index);
-	bool next();
-
-	long m_passenger_parent_unit_index;
-	long m_passenger_unit_index;
-	short m_passenger_seat_index;
-};
 
 /* ---------- prototypes */
 
@@ -475,12 +429,6 @@ void unit_handle_weapon_state_change(long unit_index, long new_weapon_state);
 void unit_unzoom(long unit_index);
 void unit_create_reflexive_damage(long unit_index, long damage_effect_index);
 void unit_adjust_projectile_ray(long unit_index, real_point3d *origin, real_vector3d *forward, real *inherited_velocity, bool offset_origin, bool offset_aim);
-
-#ifdef DEBUG
-void unit_verify_inventory(long unit_index);
-void unit_control_verify(unit_control_data const *control_data);
-void unit_verify_vectors(long unit_index, char const *debugstring);
-#endif
 
 /* ---------- globals */
 

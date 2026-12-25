@@ -329,35 +329,15 @@ struct unit_action_request
 	};
 };
 
-/* The action_storage block of a unit. */
+/* What the actions of a unit keep in it. */
 struct s_unit_action_state
 {
-	unsigned long flags;
-	c_static_flags<k_unit_action_count> executing_actions;
+	unsigned long executing_actions[1];
 	char throw_state;
-	bool throw_predicted;
-	char throw_ticks;
-	char throw_full_power_ticks;
+	byte throw_ticks;
+	short throw_full_power_ticks;
 	long throw_object_index;
-	short throw_type_index;
-	char smash_type;
-	long smash_object_index;
-	short smash_object_ticks;
-	short resurrection_ticks;
-	real_point3d perch_jump_target_point;
-	long player_melee_state;                         /* the string id of the attack, _unit_action_none without one */
-	bool player_melee_prediction;
-	unsigned char player_melee_scale;
-	char player_melee_tick;
-	char player_melee_attack_tick;
-	char player_melee_combo_tick;
-	char player_melee_end_tick;
-	c_enum<e_unit_posture, short, _unit_posture_none, k_unit_posture_count> posture;
-	short emit_ai_ticks;
-	short emit_ai_squad_index;
-	short emit_ai_starting_location_index;
-	short berserk_ticks;
-	bool turret_deployed;
+	long unknown_0c;
 };
 
 /* ---------- prototypes */

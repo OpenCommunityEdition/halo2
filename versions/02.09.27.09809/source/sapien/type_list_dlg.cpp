@@ -44,14 +44,6 @@ static inline char const *tag_name_get_file_name(char const *name)
 	return file_name;
 }
 
-static inline void append_integer(CString &string, long value)
-{
-	char buffer[10];
-
-	wsprintf(buffer, "%d", value);
-	string += buffer;
-}
-
 BOOL CTypeListDlg::PreTranslateMessage(MSG *pMsg)
 {
 	return IsDialogMessage(pMsg);
@@ -67,7 +59,7 @@ void CTypeListDlg::initialize(tag_block &new_palette, char const *new_extension,
 
 	if (scanner.next())
 	{
-		match_vassert(THIS_FILE, 39, scanner.address() == (void const *)1, "tag block does not have a tag reference as its first field");
+		match_vassert(THIS_FILE, 39, (char const *)scanner.address() - (char const *)1 == 0, "tag block does not have a tag reference as its first field");
 	}
 	else
 	{
@@ -103,14 +95,18 @@ LRESULT CTypeListDlg::OnDeleteType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOO
 	{
 		long index = palette_count - deleted_index - 1;
 
-		if (type_list.GetItemState(index, LVIS_SELECTED))
+		bool selected = type_list.GetItemState(index, LVIS_SELECTED) != 0;
+
+		if (selected)
 		{
 			type_list.DeleteItem(index);
 			deleted_items.set_flag(index, true);
 		}
 	}
 
-	editor_delete_block_elements(global_scenario_index, palette.block, deleted_items);
+	tag_block *block = palette.block;
+
+	editor_delete_block_elements(global_scenario_index, block, deleted_items);
 	editor_set_modified(global_scenario_index, true);
 	global_editor_facade->reset_views(false);
 
@@ -155,8 +151,9 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 
 		while (*file_name)
 		{
-			char tag_name[MAX_PATH] = "";
+			char tag_name[MAX_PATH];
 
+			csstrnzcpy(tag_name, "", sizeof(tag_name));
 			if (!tag_directory.IsEmpty())
 			{
 				csstrnzcpy(tag_name, tag_directory, sizeof(tag_name));
@@ -201,23 +198,25 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 			file_name += strlen(file_name) + 1;
 		}
 
-		CString message("Not all the selected tags could be added to the palette:");
-		bool show_message = false;
+		{
+			CString message("Not all the selected tags could be added to the palette:");
+			bool show_message = false;
 
-		if (load_failed)
-		{
-			show_message = true;
-			message += "\n\tYou selected one or more files that couldn't be loaded correctly.";
-		}
-		if (wrong_type)
-		{
-			show_message = true;
-			message += "\n\tYou selected one or more files that conflict with the palette tag type.";
-		}
-		if (show_message)
-		{
-			message += "\n\nContact your nearest Bungie programmer for assistance.";
-			MessageBox(message, "Whoops", MB_OK);
+			if (load_failed)
+			{
+				show_message = true;
+				message += "\n\tYou selected one or more files that couldn't be loaded correctly.";
+			}
+			if (wrong_type)
+			{
+				show_message = true;
+				message += "\n\tYou selected one or more files that conflict with the palette tag type.";
+			}
+			if (show_message)
+			{
+				message += "\n\nContact your nearest Bungie programmer for assistance.";
+				MessageBox(message, "Whoops", MB_OK);
+			}
 		}
 	}
 
@@ -277,7 +276,7 @@ void CTypeListDlg::refresh_list(bool create_columns)
 		{
 			CString count_string;
 
-			append_integer(count_string, counts.element(index));
+			count_string.Format("%d", counts.element(index));
 			type_list.SetItem(index, 1, LVIF_TEXT, count_string, 0, 0, 0, 0);
 		}
 	}

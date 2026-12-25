@@ -421,7 +421,9 @@ long scenario_decal_picker::hit_test(long object_index, real_point3d const &orig
 
 	for (long type = 0; type < k_picker_count; ++type)
 	{
-		if (pickers[type] && pickers[type]->hit_test(*decal, origin, direction, &point))
+		scenario_decal_attribute_picker *picker = pickers[type];
+
+		if (picker && picker->hit_test(*decal, origin, direction, &point))
 		{
 			update_selection_type(&selected_type, 0, type, origin, point, hit_distance);
 		}

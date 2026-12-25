@@ -42,7 +42,7 @@
 
 #ifdef TAG_BUILD
 
-TAG_FLAGS(animation2_blend_flags, 1)
+TAG_FLAGS(animation2_blend_flags, NUMBER_OF_IMPULSE_BLEND_FLAGS)
 {
 	"_impulse_blend_referenced_once_flag"
 };

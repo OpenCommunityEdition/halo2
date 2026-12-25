@@ -28,6 +28,13 @@ enum
 	NUMBER_OF_IMPULSE_FLAGS
 };
 
+/* flags of the tag definition animation2_blend_flags, which no field uses */
+enum
+{
+	_impulse_blend_referenced_once_bit = 0,
+	NUMBER_OF_IMPULSE_BLEND_FLAGS
+};
+
 /* c_animation2_transition_definition.m_flags */
 enum
 {

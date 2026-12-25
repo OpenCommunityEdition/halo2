@@ -243,6 +243,5 @@ private:
 /* ---------- prototypes */
 
 long intermediate_geometry_load_directory(file_reference const *directory, connected_geometry *geometry, bool verbose, connected_geometry_load_parameters const *parameters, tag_block *import_info);
-bool intermediate_geometry_import_jms(file_reference *file, void *data);
 
 #endif // __INTERMEDIATE_GEOMETRY_H__

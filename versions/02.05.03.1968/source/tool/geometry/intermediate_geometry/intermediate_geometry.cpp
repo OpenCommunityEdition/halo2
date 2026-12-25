@@ -32,6 +32,10 @@ struct intermediate_geometry_import_data
 	connected_geometry_load_parameters parameters;
 };
 
+/* ---------- prototypes */
+
+static bool intermediate_geometry_import_jms(file_reference *file, void *user_data);
+
 /* ---------- globals */
 
 import_definition intermediate_geometry_import_definitions[] =
@@ -585,7 +589,7 @@ void intermediate_geometry::assert_is_valid() const
 	}
 }
 
-bool intermediate_geometry_import_jms(file_reference *file, void *user_data)
+static bool intermediate_geometry_import_jms(file_reference *file, void *user_data)
 {
 	intermediate_geometry_import_data *data = (intermediate_geometry_import_data *)user_data;
 	intermediate_geometry geometry(data->geometry->error_state, 0);

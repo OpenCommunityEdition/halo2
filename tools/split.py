@@ -251,6 +251,19 @@ class Splitter:
             self.names.setdefault(address, name)
         self.names[0] = EXCEPT_LIST
 
+        # An incrementally linked build begins with a table of jumps, through which functions without a library are called.
+        # A jump gets the name of its function.
+        self.jumps = {}
+        table = self.xbe.read(self.text.va, min(0x4000, self.text.end - self.text.va))
+        at = len(table) - len(table.lstrip(bytes([FILL])))
+        while table[at:at + 1] == b"\xE9":
+            target = self.text.va + at + 5 + int.from_bytes(table[at + 1:at + 5], "little", signed=True)
+            if self.text.va + at in by_address or target not in self.names:
+                break
+            self.jumps[self.text.va + at] = target
+            self.names[self.text.va + at] = self.names[target]
+            at += 5
+
         # __ehhandler$name is `mov eax, table; jmp ___CxxFrameHandler`. tools/cl.py gives our tables the same names.
         for address, symbols in by_address.items():
             for s in symbols:
@@ -484,6 +497,8 @@ class Splitter:
             "functions": [{"start": a, "end": a + size, "name": self.names[a], "thunk": False, "lib": False,
                            "static": a not in public, "public": a in public, "thunk_target": None}
                           for a, size in sorted(self.functions.items())] +
+                         [{"start": a, "end": a + 5, "name": self.names[t], "thunk": True, "lib": False, "static": False,
+                           "public": True, "thunk_target": t} for a, t in sorted(self.jumps.items())] +
                          [{"start": a, "end": a + size, "name": name, "thunk": False, "lib": False,
                            "static": a not in public, "public": a in public, "thunk_target": None}
                           for a, name, size in sorted([(a, name, size) for a, (name, _, size) in self.extra.items() if size] +

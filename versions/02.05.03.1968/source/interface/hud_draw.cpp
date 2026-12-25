@@ -672,7 +672,7 @@ void hud_draw_static_element(long local_player_index, hud_absolute_placement_def
 
 void hud_draw_weapon_overlays(long local_player_index, hud_absolute_placement_definition const *placement, weapon_hud_overlay_definition const *overlays, long type_flags, long reference_time, short draw_flags, bool in_multiplayer)
 {
-	long index;
+	int index;
 
 	for (index = 0; index < overlays->items.count; index++)
 	{

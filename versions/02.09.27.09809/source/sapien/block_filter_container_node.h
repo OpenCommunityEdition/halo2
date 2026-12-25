@@ -8,10 +8,14 @@
 
 /* ---------- types */
 
+class block_field_extractor_base;
+class block_node_information_factory;
+
 /* Shows a block in containers of its own, one for each folder. Its members are not known yet: only the interface is here. */
 class c_block_filter_container_node : public hierarchy_contained_item
 {
 public:
+	c_block_filter_container_node(hierarchy_item_container *container, block_field_extractor_base *extractor, block_node_information_factory *factory);
 	virtual ~c_block_filter_container_node();
 
 	virtual new_hierarchy_item *find_node(dword const *path, long path_length);

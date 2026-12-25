@@ -9,7 +9,7 @@
 
 /* ---------- types */
 
-class block_field_extractor;
+class block_field_extractor_base;
 class block_hierarchy_item_container;
 class block_node_information_factory;
 
@@ -17,7 +17,7 @@ class block_node_information_factory;
 class block_tree_view_node : public hierarchy_contained_item
 {
 public:
-	block_tree_view_node(hierarchy_item_container *container, block_field_extractor *extractor, block_node_information_factory *factory);
+	block_tree_view_node(hierarchy_item_container *container, block_field_extractor_base *extractor, block_node_information_factory *factory);
 	virtual ~block_tree_view_node();
 
 	virtual void on_update(CTreelistviewView &view, bit_vector const &selected_items);
@@ -36,7 +36,7 @@ private:
 	void remove_child(CTreelistviewView &view, long index);
 
 	block_node_information_factory *m_factory;
-	block_field_extractor *m_extractor;
+	block_field_extractor_base *m_extractor;
 	dynamic_array_wrapper<block_hierarchy_item_container *> child_items;
 	bool m_resetting;
 };

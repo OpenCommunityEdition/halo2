@@ -17,7 +17,9 @@
 #include "rasterizer/rasterizer_widgets.h"
 #include "rasterizer/xbox/rasterizer_xbox_lens_flares.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
+#ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
+#endif
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_widgets.h"
@@ -126,7 +128,7 @@ bool rasterizer_lens_flare_submit(long lens_flare_index, bool first_person, long
 				vector_from_points3d(&render.camera.position, position, &camera_to_lens_flare);
 				distance = dot_product3d(&render.camera.forward, &camera_to_lens_flare);
 
-				if (lens_flare->near_fade_distance == lens_flare->far_fade_distance || distance < lens_flare->far_fade_distance)
+				if (lens_flare->near_fade_distance == lens_flare->far_fade_distance || lens_flare->far_fade_distance > distance)
 				{
 					long occlusion_index = NONE;
 					s_rasterizer_occlusion_attachment_info attachment_info;
@@ -166,6 +168,7 @@ void rasterizer_lens_flares_submit_occlusion_tests(void)
 	rasterizer_profile_begin(_rasterizer_profile_lens_flare_submit);
 	rasterizer_profile_insert_section_begin("lensflare occlusion", NULL);
 
+#ifdef _XBOX
 	rasterizer_shader_submit_initialize();
 	rasterizer_set_target(global_window_parameters.rasterizer_target, 0, true);
 	rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
@@ -195,6 +198,7 @@ void rasterizer_lens_flares_submit_occlusion_tests(void)
 
 	rasterizer_submit_global_vertex_shader(_rasterizer_global_vertex_shader_lens_flare);
 	rasterizer_submit_stream_and_declaration_flush();
+#endif
 
 	if (!rasterizer_screenshot_in_progress())
 	{
@@ -210,6 +214,7 @@ void rasterizer_lens_flares_draw(void)
 	rasterizer_profile_begin(_rasterizer_profile_lens_flare);
 	rasterizer_profile_insert_section_begin("lensflares draw", NULL);
 
+#ifdef _XBOX
 	rasterizer_shader_submit_initialize();
 	rasterizer_set_target(global_window_parameters.rasterizer_target, 0, true);
 	rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
@@ -247,6 +252,7 @@ void rasterizer_lens_flares_draw(void)
 
 	rasterizer_submit_global_vertex_shader(_rasterizer_global_vertex_shader_lens_flare);
 	rasterizer_submit_stream_and_declaration_flush();
+#endif
 
 	g_rasterizer_lens_flare_globals.z_buffer_enabled = false;
 	g_rasterizer_lens_flare_globals.sun_count = 0;
@@ -459,6 +465,7 @@ static long rasterizer_lens_flare_submit_d3d_visibility_test_func(void const *oc
 				visible_pixels = (screen_bounds.x1 - screen_bounds.x0) * (screen_bounds.y1 - screen_bounds.y0);
 				if (visible_pixels > 0.0f && visible_pixels <= 2147483648.0f)
 				{
+#ifdef _XBOX
 					screen_point.k = PIN(screen_point.k, 0.0f, 16777215.0f);
 					screen_point.l = PIN(screen_point.l, 0.0f, 16777215.0f);
 					D3DDevice::Begin(D3DPT_TRIANGLEFAN);
@@ -467,6 +474,7 @@ static long rasterizer_lens_flare_submit_d3d_visibility_test_func(void const *oc
 					D3DDevice::SetVertexData4f(D3DVSDE_POSITION, screen_bounds.x1, screen_bounds.y1, screen_point.k, screen_point.l);
 					D3DDevice::SetVertexData4f(D3DVSDE_POSITION, screen_bounds.x0, screen_bounds.y1, screen_point.k, screen_point.l);
 					D3DDevice::End();
+#endif
 					result = (long)visible_pixels;
 				}
 			}
@@ -652,17 +660,23 @@ static long rasterizer_lens_flare_draw_func(void const *occlusion, void *user_da
 								{
 									if (!g_rasterizer_lens_flare_globals.z_buffer_enabled)
 									{
+#ifdef _XBOX
 										rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_USEW);
+#endif
 										g_rasterizer_lens_flare_globals.z_buffer_enabled = true;
 									}
 								}
 								else if (g_rasterizer_lens_flare_globals.z_buffer_enabled)
 								{
+#ifdef _XBOX
 									rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_FALSE);
+#endif
 									g_rasterizer_lens_flare_globals.z_buffer_enabled = false;
 								}
 
+#ifdef _XBOX
 								D3DDevice::SetVertexData2f(D3DVSDE_BACKSPECULAR, PIN(1.0f - reflection->modulation_factor, 0.0f, 1.0f), 0.0f);
+#endif
 								rasterizer_widget_draw_sprite3d_rotated(&reflection_position,
 									reflection_scale.i * reflection_radius,
 									reflection_scale.j * reflection_radius,

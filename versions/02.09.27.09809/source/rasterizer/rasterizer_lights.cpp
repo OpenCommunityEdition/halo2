@@ -392,9 +392,9 @@ void rasterizer_light_begin(long light_index, light_state const *state, light_de
 		if (projected &&
 			frustum_bounds->x1 != frustum_bounds->x0 &&
 			frustum_bounds->y1 != frustum_bounds->y0 &&
-			frustum_bounds->x1 >= bounds.x0 &&
+			bounds.x0 <= frustum_bounds->x1 &&
 			bounds.x1 >= frustum_bounds->x0 &&
-			frustum_bounds->y1 >= bounds.y0 &&
+			bounds.y0 <= frustum_bounds->y1 &&
 			bounds.y1 >= frustum_bounds->y0)
 		{
 			real y0 = bounds.y0;

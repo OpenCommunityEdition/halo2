@@ -10,7 +10,9 @@
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_light_volumes.h"
 #include "rasterizer/rasterizer_widgets.h"
+#ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
+#endif
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_widgets.h"
@@ -84,7 +86,7 @@ void rasterizer_light_volume_draw(byte *render_data)
 
 			vector_from_points3d(&data->position, &render.camera.position, &camera_vector);
 			distance = normalize3d(&camera_vector);
-			if (definition->cutoff_distance_from_camera > definition->falloff_distance_from_camera)
+			if (definition->falloff_distance_from_camera < definition->cutoff_distance_from_camera)
 			{
 				fade_scale = PIN((definition->cutoff_distance_from_camera - distance) / (definition->cutoff_distance_from_camera - definition->falloff_distance_from_camera), 0.0f, 1.0f);
 			}
@@ -141,7 +143,7 @@ void rasterizer_light_volume_draw(byte *render_data)
 							real min_radius = volume->radius_function.evaluate_and_map_to_output_range(0.0f, facing_scale);
 							real max_radius = volume->radius_function.evaluate_and_map_to_output_range(1.0f, facing_scale);
 
-							if (max_radius > min_radius)
+							if (min_radius < max_radius)
 							{
 								min_radius = MAX(min_radius, max_radius * k_light_volume_minimum_radius_ratio);
 							}
@@ -313,7 +315,7 @@ bool rasterizer_light_volume_draw_sprites(s_light_volume_sprite const *sprites, 
 				min_depth = PIN(z - sprites[sprite_index].scale.j * near_amount, render.camera.z_near, render.camera.z_far);
 				far_depth = PIN(sprites[sprite_index].scale.j * far_depth_scale + z, render.camera.z_near, render.camera.z_far);
 
-				if (far_depth > min_depth &&
+				if (min_depth < far_depth &&
 					z != 0.0f &&
 					rasterizer_fog_amazing_incredible_shit((void const *)NONE, min_depth, far_depth, _rasterizer_fog_mode_light_volumes, true, true, true, false, &new_depth) &&
 					z != 0.0f &&
@@ -322,6 +324,7 @@ bool rasterizer_light_volume_draw_sprites(s_light_volume_sprite const *sprites, 
 					real size_scale = (new_depth / z) * perspective_scale + (1.0f - perspective_scale);
 
 					point_from_line3d(&sprites[sprite_index].position, &to_camera, -(z - new_depth) * sprites[sprite_index].scale.j * move_scale, &point);
+#ifdef _XBOX
 					rasterizer_submit_global_vertex_shader(_rasterizer_global_vertex_shader_light_volume_fuzzy);
 					rasterizer_submit_stream_and_declaration_flush();
 					rasterizer_synchronize_textures();
@@ -338,6 +341,7 @@ bool rasterizer_light_volume_draw_sprites(s_light_volume_sprite const *sprites, 
 						{ 0.0f, 1.0f, 0.0f, 0.0f }
 					};
 					D3DDevice::SetVertexShaderConstant(VSH_CONSTANTS__TEXTURE_XFORM_START_INDEX, constants, VSH_CONSTANTS__TEXTURE_XFORM_COUNT);
+#endif
 					rasterizer_widget_draw_sprite3d_rotated2(&point, new_depth, size_scale * MAX(sprites[sprite_index].scale.i, sprites[sprite_index].scale.j), size_scale * sprites[sprite_index].scale.j, angles[sprite_index].i, angles[sprite_index].j, sprites[sprite_index].color);
 				}
 			}
@@ -358,6 +362,7 @@ static void rasterizer_light_volume_setup(void)
 	if (light_volume_widget_ended)
 	{
 		rasterizer_widget_begin(_rasterizer_widget_type_sprite, _rasterizer_widget_blend_mode_additive, FLAG(_rasterizer_widget_zbuffer_bit));
+#ifdef _XBOX
 		rasterizer_submit_renderstate(D3DRS_ALPHATESTENABLE, FALSE);
 		rasterizer_submit_texture_stage_state(0, D3DTSS_COLORSIGN, 0);
 		rasterizer_submit_texture_stage_state(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
@@ -373,6 +378,7 @@ static void rasterizer_light_volume_setup(void)
 		pixel_shader.definition.PSRGBOutputs[0] = PS_COMBINEROUTPUTS(PS_REGISTER_R0, PS_REGISTER_DISCARD, PS_REGISTER_DISCARD, PS_COMBINEROUTPUT_IDENTITY);
 		pixel_shader.definition.PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(PS_REGISTER_T0, PS_REGISTER_R0, PS_REGISTER_ZERO, PS_REGISTER_ZERO);
 		rasterizer_submit_pixel_shader(&pixel_shader);
+#endif
 
 		light_volume_widget_ended = false;
 	}

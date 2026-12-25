@@ -7,6 +7,7 @@
 
 #include "cutscene/recorded_animation_definitions.h"
 #include "objects/object_types.h"
+#include "math/real_math.h"
 #include "scenario/scenario.h"
 #include "tag_files/tag_groups.h"
 
@@ -38,13 +39,15 @@ editor_name_checker name_checkers[] =
 void print_scenario_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
 	block_interface_wrapper<scenario_object_name> names(global_scenario_index, block);
-	tag_group *second_group = tag_group_get(object_type_definition_get(names[second_index].runtime_object_type)->group_tag);
-	tag_group *first_group = tag_group_get(object_type_definition_get(names[first_index].runtime_object_type)->group_tag);
+	long first = first_index;
+	long second = second_index;
+	tag_group *second_group = tag_group_get(object_type_definition_get(names[second].runtime_object_type)->group_tag);
+	tag_group *first_group = tag_group_get(object_type_definition_get(names[first].runtime_object_type)->group_tag);
 
 	sprintf(temporary, "%s %d and %s %d have the same name \"%s\"|n",
-		first_group->name, names[first_index].runtime_scenario_datum_index,
-		second_group->name, names[second_index].runtime_scenario_datum_index,
-		names[first_index].name);
+		first_group->name, names[first].runtime_scenario_datum_index,
+		second_group->name, names[second].runtime_scenario_datum_index,
+		names[first].name);
 	errors += temporary;
 }
 

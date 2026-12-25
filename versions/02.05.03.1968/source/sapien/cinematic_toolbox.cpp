@@ -5,6 +5,7 @@
 
 #include "sapien/game_view_interface.h"
 
+#include "math/real_math.h"
 #include "objects/objects.h"
 #include "physics/collisions.h"
 #include "units/units.h"

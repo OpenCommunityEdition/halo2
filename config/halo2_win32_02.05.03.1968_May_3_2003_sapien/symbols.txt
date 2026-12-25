@@ -13521,3 +13521,20 @@ _k_full_circle = 0x0089EDC8 recorded_animation_compress_v1.obj size:0x4
 _k_half_circle = 0x0089EDCC recorded_animation_compress_v1.obj size:0x4
 _k_quarter_circle = 0x0089EDD0 recorded_animation_compress_v1.obj size:0x4
 _k_eighth_circle = 0x0089EDD4 recorded_animation_compress_v1.obj size:0x4
+
+# editor_names_definitions.obj
+_k_2pi = 0x00715B8C editor_names_definitions.obj size:0x4
+_k_pi = 0x00715B90 editor_names_definitions.obj size:0x4
+_k_half_pi = 0x00715B94 editor_names_definitions.obj size:0x4
+_k_quarter_pi = 0x00715B98 editor_names_definitions.obj size:0x4
+_k_one_over_root2 = 0x00715B9C editor_names_definitions.obj size:0x4
+_k_cosine30 = 0x00715BA0 editor_names_definitions.obj size:0x4
+_k_sine30 = 0x00715BA4 editor_names_definitions.obj size:0x4
+_k_cosine45 = 0x008A17DC editor_names_definitions.obj size:0x4
+_k_sine45 = 0x008A17E0 editor_names_definitions.obj size:0x4
+_k_cosine60 = 0x008A17E4 editor_names_definitions.obj size:0x4
+_k_sine60 = 0x008A17E8 editor_names_definitions.obj size:0x4
+_k_full_circle = 0x008A17EC editor_names_definitions.obj size:0x4
+_k_half_circle = 0x008A17F0 editor_names_definitions.obj size:0x4
+_k_quarter_circle = 0x008A17F4 editor_names_definitions.obj size:0x4
+_k_eighth_circle = 0x008A17F8 editor_names_definitions.obj size:0x4

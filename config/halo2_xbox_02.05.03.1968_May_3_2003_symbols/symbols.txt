@@ -336,7 +336,7 @@ _avoidance_ray_offsets = 0x007563E8 actor_moving_flying_vehicle_obstacle_avoidan
 # ai_debug.obj
 ?global_ai_debug_drawstack_last_position@@3Treal_point3d@@A = 0x00ED8BF8 ai_debug.obj size:0xC
 ?global_ai_debug_drawstack_next_position@@3Treal_point3d@@A = 0x00ED8C04 ai_debug.obj size:0xC
-?ai_debug@@3Uai_debug_state@@A = 0x00ED8C18 ai_debug.obj size:0x8E8B4
+?ai_debug@@3Uai_debug_state@@A = 0x00ED8C10 ai_debug.obj size:0x8E8BC
 
 # async_task_buffer.obj
 _g_async_task_buffer_state = 0x00C94ED0 async_task_buffer.obj size:0x8010

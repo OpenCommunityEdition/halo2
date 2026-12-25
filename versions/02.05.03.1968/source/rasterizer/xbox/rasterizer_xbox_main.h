@@ -179,9 +179,11 @@ long rasterizer_build_hack_palette(unsigned long *palette_data);
 
 /* ---------- globals */
 
+#ifdef _XBOX
 extern D3DDevice *global_d3d_device;
 extern D3DSurface *global_d3d_surface_b;
 extern long _cull_front;
 extern long _cull_back;
+#endif
 
 #endif // __RASTERIZER_XBOX_MAIN_H__

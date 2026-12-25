@@ -665,7 +665,7 @@ bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameter
 	rasterizer_profile_end(_rasterizer_profile_clear);
 	rasterizer_set_frustum_z(-1.0f, -1.0f);
 	IDirect3DDevice8_SetVertexData4f(global_d3d_device, 15, 0.0f, 0.5f, 1.0f, 42.0f);
-	SetRenderStateSmart(D3DRS_FILLMODE, rasterizer_debug_options.wireframe ? D3DFILL_WIREFRAME : D3DFILL_SOLID);
+	SetRenderStateSmart(D3DRS_FILLMODE, rasterizer_debug_options.wireframe_enabled ? D3DFILL_WIREFRAME : D3DFILL_SOLID);
 	if (!success)
 	{
 		error(_error_silent, "### ERROR rasterizer_window_begin failed");

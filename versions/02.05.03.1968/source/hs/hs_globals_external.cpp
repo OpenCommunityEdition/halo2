@@ -113,7 +113,7 @@ HS_GLOBAL_EXTERNAL(rasterizer_flicker_filter, _hs_type_long_integer, &rasterizer
 HS_GLOBAL_EXTERNAL(rasterizer_soft_display_filter, _hs_type_boolean, &rasterizer_debug_options.soft_display_filter);
 HS_GLOBAL_EXTERNAL(rasterizer_stats, _hs_type_short_integer, &rasterizer_debug_options.stats);
 HS_GLOBAL_EXTERNAL(rasterizer_mode, _hs_type_short_integer, &rasterizer_debug_options.mode);
-HS_GLOBAL_EXTERNAL(rasterizer_wireframe, _hs_type_boolean, &rasterizer_debug_options.wireframe);
+HS_GLOBAL_EXTERNAL(rasterizer_wireframe, _hs_type_boolean, &rasterizer_debug_options.wireframe_enabled);
 HS_GLOBAL_EXTERNAL(rasterizer_shaders, _hs_type_boolean, &rasterizer_debug_options.shaders);
 HS_GLOBAL_EXTERNAL(rasterizer_smart, _hs_type_boolean, &rasterizer_debug_options.smart);
 HS_GLOBAL_EXTERNAL(rasterizer_debug_model_lod, _hs_type_short_integer, &rasterizer_debug_options.debug_model_lod);

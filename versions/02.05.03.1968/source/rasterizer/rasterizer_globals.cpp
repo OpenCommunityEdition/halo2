@@ -22,7 +22,7 @@ struct rasterizer_debug_options rasterizer_debug_options =
 	0, /* stats */
 	0, /* mode */
 	{ 255, 255 }, /* unknown12 */
-	false, /* wireframe */
+	false, /* wireframe_enabled */
 	NONE, /* debug_model_lod */
 	false, /* debug_transparents */
 	false, /* debug_meter_shader */

@@ -138,7 +138,7 @@ struct rasterizer_debug_options
 	short stats;
 	short mode;
 	byte unknown12[0x2]; /* 0x12 */
-	bool wireframe;
+	bool wireframe_enabled;
 	short debug_model_lod;
 	bool debug_transparents;
 	bool debug_meter_shader;

@@ -1391,3 +1391,13 @@ _g_async_priority_statistics = 0x008FBD10 async.obj size:0x6C
 ?initial_time@?1??system_debug_memory@@YAXPBD@Z@4_JA = 0x007D4FA8 debug_memory.obj size:0x8
 ?start_memory@?1??system_debug_memory@@YAXPBD@Z@4Us_system_memory_information@@A = 0x008B564C debug_memory.obj size:0x10
 outside 0x008FE7CC async.obj ?free_list_blocks@@3PAUasync_queue_element@@A +0x25BC
+# rasterizer_dx8_vertex_shaders.obj
+_vertex_shader_code_debug = 0x0079A508 rasterizer_dx8_vertex_shaders.obj size:0x58
+_vertex_shader_code_environment_fakelight = 0x0079A560 rasterizer_dx8_vertex_shaders.obj size:0x118
+_vertex_shader_code_model_fakelight = 0x0079A678 rasterizer_dx8_vertex_shaders.obj size:0x278
+_vertex_shader_code_screen = 0x0079A8F0 rasterizer_dx8_vertex_shaders.obj size:0x68
+_vertex_shader_code_effect = 0x0079A958 rasterizer_dx8_vertex_shaders.obj size:0xA0
+_vertex_shader_code_particle_camera_facing = 0x0079A9F8 rasterizer_dx8_vertex_shaders.obj size:0x1B8
+_vertex_shader_code_particle_drawprim = 0x0079ABB0 rasterizer_dx8_vertex_shaders.obj size:0x60
+_vertex_shader_code_particle_direction_facing = 0x0079AC10 rasterizer_dx8_vertex_shaders.obj size:0x268
+_vertex_shader_code_particle_axis_aligned = 0x0079AE78 rasterizer_dx8_vertex_shaders.obj size:0x2C0

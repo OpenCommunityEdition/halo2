@@ -1,0 +1,39 @@
+#ifndef __RASTERIZER_DX8_H__
+#define __RASTERIZER_DX8_H__
+#pragma once
+
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "cseries/cseries_platform.h"
+#include "math/real_math.h"
+#include "rasterizer/dx8/rasterizer_dx8_vertex_shaders.h"
+
+/* ---------- constants */
+
+enum
+{
+	RASTERIZER_MAXIMUM_TEXTURE_STAGES = 2
+};
+
+/* the constants of the vertex shaders */
+enum
+{
+	VSH_CONSTANTS__VIEWPROJ_OFFSET = 0,
+	VSH_CONSTANTS__VIEWPROJ_COUNT = 6,
+	VSH_CONSTANTS__FOG_OFFSET = 6,
+	VSH_CONSTANTS__FOG_COUNT = 2,
+	VSH_CONSTANTS__FAKELIGHT_OFFSET = 11,
+	VSH_CONSTANTS__FAKELIGHT_COUNT = 4,
+	VSH_CONSTANTS__INVERSE_OFFSET = 88,
+	VSH_CONSTANTS__INVERSE_COUNT = 3,
+	VSH_CONSTANTS__SCREENPROJ_OFFSET = 91,
+	VSH_CONSTANTS__SCREENPROJ_COUNT = 5
+};
+
+/* ---------- globals */
+
+extern IDirect3DDevice8 *global_d3d_device;
+extern D3DCAPS8 global_d3d_caps;
+
+#endif // __RASTERIZER_DX8_H__

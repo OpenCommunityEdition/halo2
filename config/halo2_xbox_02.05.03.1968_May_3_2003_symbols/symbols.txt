@@ -2935,3 +2935,27 @@ _int64_bs_codes = 0x0081E044 byte_swapping.obj size:0x10
 ?object_compute_autoaim_target@@YAXJPBTreal_point3d@@PBTreal_vector3d@@PAT1@@Z = 0x00214610 aim_assist.obj
 ?compare_targets@@YAHPBX0@Z = 0x00214780 aim_assist.obj
 ?object_can_be_targeted_player@@YA_NJPAX@Z = 0x00214890 aim_assist.obj
+# integer_math.obj
+_integer_origin2d = 0x00AA5B18 integer_math.obj size:0x4
+
+# random_math.obj
+?generate_random_direction_table@@YAXXZ = 0x000749A0 random_math.obj
+_global_random_seed_allow_use_count = 0x00ACAA38 random_math.obj size:0x4
+_global_local_random_seed = 0x00ACAA3C random_math.obj size:0x4
+_global_random_seed = 0x00ACAA40 random_math.obj size:0x4
+_random_seed_debug_file = 0x00ACAA44 random_math.obj size:0x4
+_random_seed_debug_log_enabled = 0x00ACAA48 random_math.obj size:0x1
+_random_direction_table = 0x006F02E0 random_math.obj size:0x3018
+
+# real_math.obj
+_private_identity_orientation = 0x006EAB44 real_math.obj size:0x20
+_private_identity4x3 = 0x006EAB64 real_math.obj size:0x34
+_private_negative_identity4x3 = 0x006EAB98 real_math.obj size:0x34
+_private_null_rectangle = 0x006EABCC real_math.obj size:0x18
+_private_zero_rectangle = 0x006EABE4 real_math.obj size:0x18
+?global_projection3d_mappings@@3QAY111$$CBFA = 0x006EABFC real_math.obj size:0x18
+__plane_normal_cross_epsilon = 0x006EAC14 real_math.obj size:0x4
+
+# matrix_math.obj
+?nr_pythag@@YAMMM@Z = 0x0007C260 matrix_math.obj
+_k_real_epsilon = 0x006F39F8 matrix_math.obj size:0x4

@@ -16,9 +16,11 @@
 
 #define _pi 3.1415927f
 
-/* These exist twice, as literals and as the constants below. It matters which one a function uses. */
 #define _real_epsilon 0.0001f
 #define _valid_real_epsilon 0.001f
+
+#define REAL_MAX FLT_MAX
+#define REAL_MIN -FLT_MAX
 
 enum
 {
@@ -41,12 +43,8 @@ static real const k_real_epsilon = 0.0001f;
 static real const k_valid_real_epsilon = 0.001f;
 static real const k_root_5 = 2.236068f;
 
-#define REAL_MAX FLT_MAX
-#define REAL_MIN -FLT_MAX
-
 static long const k_faces_per_cube_count = 6;
 
-/* The compiler numbers run-time initializers (_$E9, _$E11, ...), so all ten have to be here, in this order. */
 static real k_cosine45 = k_one_over_root2;
 static real k_sine45 = k_one_over_root2;
 static real k_cosine60 = k_sine30;
@@ -55,13 +53,11 @@ static real k_full_circle = k_2pi;
 static real k_half_circle = k_pi;
 static real k_quarter_circle = k_half_pi;
 static real k_eighth_circle = k_quarter_pi;
-static real k_golden_ratio = (1.0f + k_root_5) * 0.5f;
-static real k_one_over_golden_ratio = 1.0f / ((1.0f + k_root_5) * 0.5f);
 
 /* ---------- macros */
 
 #define realcmp_epsilon(x, y, epsilon) (fabs((x) - (y)) < (epsilon))
-#define realcmp(x, y) (fabs((x) - (y)) < k_real_epsilon)
+#define realcmp(x, y) (fabs((x) - (y)) < _real_epsilon)
 #define realpoint3dcmp(a, b) (realcmp((a)->x, (b)->x) && realcmp((a)->y, (b)->y) && realcmp((a)->z, (b)->z))
 
 #define match_assert_valid_real(file, line, value) \
@@ -412,7 +408,7 @@ real_vector3d *reflect_vector3d(real_vector3d const *incident, real_vector3d con
 real_vector3d *refract_vector3d(real_vector3d const *incident, real_vector3d const *normal, real coefficient_of_refraction, real_vector3d *refraction);
 void component_vectors_from_normal3d(real_vector3d const *vector, real_vector3d const *normal, real_vector3d *parallel, real_vector3d *perpendicular);
 void component_vectors_from_direction3d(real_vector3d const *vector, real_vector3d const *direction, real_vector3d *parallel, real_vector3d *perpendicular);
-void quaternions_dot(real_quaternion const *, real_quaternion const *, real *);
+void quaternions_dot(real_quaternion const *q0, real_quaternion const *q1, real *result);
 void quaternion_inverse(real_quaternion *q);
 void quaternion_normalize(real_quaternion *q);
 void approximate_quaternion_normalize(real_quaternion *q);
@@ -548,8 +544,8 @@ real_matrix3x3 *matrix3x3_from_axis_and_angle(real_matrix3x3 *matrix, real_vecto
 real_matrix3x3 *matrix3x3_multiply(real_matrix3x3 const *a, real_matrix3x3 const *b, real_matrix3x3 *result);
 real_vector3d *matrix3x3_transform_vector(real_matrix3x3 const *matrix, real_vector3d const *vector, real_vector3d *result);
 real_vector3d *matrix3x3_inverse_transform_vector(real_matrix3x3 const *matrix, real_vector3d const *vector, real_vector3d *result);
-bool linear_equation_solve_3x3(double const a[3][3], double const b[3], double x[3]);
-bool linear_equation_solve_4x4(double const a[4][4], double const b[4], double x[4]);
+bool linear_equation_solve_3x3(real_matrix3x3 const *a, real_vector3d const *b, real_vector3d *x);
+bool linear_equation_solve_4x4(real const a[4][4], real_vector4d const *b, real_vector4d *x);
 bool singular_value_decomposition(real const *matrix, long row_count, long column_count, real *out_singular_values, real *out_range_basis_matrix, real *out_nullspace_basis_matrix);
 
 inline real sine(real angle);
@@ -584,8 +580,6 @@ inline real_vector2d *negate_vector2d(real_vector2d const *a, real_vector2d *res
 inline short projection_from_vector3d(real_vector3d const *n);
 inline bool projection_sign_from_vector3d(real_vector3d const *n, short projection);
 inline real_point2d *project_point3d(real_point3d const *p3d, short projection, bool sign, real_point2d *p2d);
-inline real_point3d *project_point3d(real_point3d const *p3d, short projection, bool sign, real_point3d *p3d_out);
-inline real_point3d *inverse_project_point3d(real_point3d const *p3d, short projection, bool sign, real_point3d *p3d_out);
 inline real_point3d *project_point2d(real_point2d const *p2d, real_plane3d const *plane, short projection, bool sign, real_point3d *p3d);
 inline real_point3d *set_real_point3d(real_point3d *p, real x, real y, real z);
 inline real_vector3d *set_real_vector3d(real_vector3d *v, real i, real j, real k);
@@ -668,6 +662,7 @@ inline long real_to_long_floor(real x);
 inline long real_to_long_ceiling(real x);
 inline long real_to_long_chop(real x);
 inline real_vector4d *add_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result);
+inline real_vector4d *subtract_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result);
 inline bool valid_real_vector3d_right_handed_axes3(real_vector3d const *f, real_vector3d const *l, real_vector3d const *u);
 inline bool valid_real_normal2d(real_vector2d const *n);
 inline real_vector3d *approximate_normalize3d(real_vector3d *v);
@@ -676,26 +671,9 @@ inline bool valid_real_sine_cosine(real sine, real cosine);
 inline bool valid_real_plane2d(real_plane2d const *p);
 inline bool rectangle_intersects_rectangle3d(real_rectangle3d const *bounds0, real_rectangle3d const *bounds1);
 inline bool limit2d(real_vector2d *vector, real length);
-inline long get_real_vector3d_checksum(real_vector3d const *vector)
-{
-	long checksum;
-
-	match_assert(REAL_MATH_H, 2031, vector);
-	checksum = *(long const *)&vector->i ^ *(long const *)&vector->j ^ *(long const *)&vector->k;
-
-	return checksum;
-}
-
-inline long get_real_point3d_checksum(real_point3d const *point)
-{
-	long checksum;
-
-	match_assert(REAL_MATH_H, 2043, point);
-	checksum = *(long const *)&point->x ^ *(long const *)&point->y ^ *(long const *)&point->z;
-
-	return checksum;
-}
-
+inline long get_real_vector3d_checksum(real_vector3d const *vector);
+inline long get_real_point3d_checksum(real_point3d const *point);
+inline real approximate_reciprocal(real x);
 inline real approximate_reciprocal_square_root(real x);
 inline real approximate_square_root(real x);
 
@@ -735,18 +713,7 @@ extern real_rectangle2d const *global_zero_rectangle2d;
 extern real_rectangle3d const *global_zero_rectangle3d;
 extern real_vector2d const *global_zero_vector2d;
 extern real_vector3d const *global_zero_vector3d;
-extern real_vector4d const *global_zero_vector4d;
-extern short const global_projection3d_mappings[3][2][3];
-extern short const global_projection3d_inverse_mappings[3][2][3];
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-real approximate_reciprocal(real x);
-real acos(real);
-real atan2(real, real);
-real cos(real);
-real fmod(real, real);
-real sin(real);
+extern short const global_projection3d_mappings[3][2][2];
 
 /* ---------- inline code */
 
@@ -772,30 +739,26 @@ inline real arctangent(real y, real x)
 
 inline real arccosine(real x)
 {
-	match_assert(REAL_MATH_H, 707, x>=-1.0f-k_real_epsilon && x<=+1.0f+k_real_epsilon);
-
-	return acos(PIN(x, -1.0f, 1.0f));
+	return acos(x);
 }
 
 inline real arcsine(real x)
 {
-	match_assert(REAL_MATH_H, 715, x>=-1.0f-k_real_epsilon && x<=+1.0f+k_real_epsilon);
-
-	return asin(PIN(x, -1.0f, 1.0f));
+	return asin(x);
 }
 
 inline real signed_angular_difference(real angle1, real angle2)
 {
 	real delta = angle2 - angle1;
 
-	if (delta >= k_half_circle)
+	if (delta >= _pi)
 	{
-		delta -= k_full_circle;
+		delta -= 2.0f * _pi;
 	}
 
-	if (delta <= -k_half_circle)
+	if (delta <= -_pi)
 	{
-		delta += k_full_circle;
+		delta += 2.0f * _pi;
 	}
 
 	return delta;
@@ -971,14 +934,14 @@ inline short projection_from_vector3d(real_vector3d const *n)
 
 inline bool projection_sign_from_vector3d(real_vector3d const *n, short projection)
 {
-	match_assert(REAL_MATH_H, 1138, projection>=_x && projection<=_z);
+	match_assert(REAL_MATH_H, 1051, projection>=_x && projection<=_z);
 
 	return n->n[projection] > 0.0f;
 }
 
 inline real_point2d *project_point3d(real_point3d const *p3d, short projection, bool sign, real_point2d *p2d)
 {
-	match_assert(REAL_MATH_H, 1149, projection>=_x && projection<=_z);
+	match_assert(REAL_MATH_H, 1062, projection>=_x && projection<=_z);
 
 	set_real_point2d(
 		p2d,
@@ -986,32 +949,6 @@ inline real_point2d *project_point3d(real_point3d const *p3d, short projection, 
 		p3d->n[global_projection3d_mappings[projection][sign][1]]);
 
 	return p2d;
-}
-
-inline real_point3d *project_point3d(real_point3d const *p3d, short projection, bool sign, real_point3d *p3d_out)
-{
-	match_assert(REAL_MATH_H, 1164, projection>=_x && projection<=_z);
-
-	set_real_point3d(
-		p3d_out,
-		p3d->n[global_projection3d_mappings[projection][sign][0]],
-		p3d->n[global_projection3d_mappings[projection][sign][1]],
-		p3d->n[global_projection3d_mappings[projection][sign][2]]);
-
-	return p3d_out;
-}
-
-inline real_point3d *inverse_project_point3d(real_point3d const *p3d, short projection, bool sign, real_point3d *p3d_out)
-{
-	match_assert(REAL_MATH_H, 1180, projection>=_x && projection<=_z);
-
-	set_real_point3d(
-		p3d_out,
-		p3d->n[global_projection3d_inverse_mappings[projection][sign][0]],
-		p3d->n[global_projection3d_inverse_mappings[projection][sign][1]],
-		p3d->n[global_projection3d_inverse_mappings[projection][sign][2]]);
-
-	return p3d_out;
 }
 
 inline real_point3d *project_point2d(real_point2d const *p2d, real_plane3d const *plane, short projection, bool sign, real_point3d *p3d)
@@ -1022,7 +959,7 @@ inline real_point3d *project_point2d(real_point2d const *p2d, real_plane3d const
 	component_a = global_projection3d_mappings[projection][sign][0];
 	component_b = global_projection3d_mappings[projection][sign][1];
 
-	match_assert(REAL_MATH_H, 1201, projection>=_x && projection<=_z);
+	match_assert(REAL_MATH_H, 1081, projection>=_x && projection<=_z);
 
 	p3d->n[component_a] = p2d->n[0];
 	p3d->n[component_b] = p2d->n[1];
@@ -1301,6 +1238,7 @@ inline real vector_intersect_plane2d(real_point2d const *point, real_vector2d co
 	}
 	else
 	{
+		match_vwarn(REAL_MATH_H, 1502, false, "vector intersecting a parallel plane, no valid result");
 		result = 0.0f;
 	}
 
@@ -1341,7 +1279,7 @@ inline real_plane3d *plane3d_from_points(real_plane3d *plane, real_point3d const
 inline real_plane3d *plane3d_negate(real_plane3d const *plane, real_plane3d *result)
 {
 	negate_vector3d(&plane->n, &result->n);
-	result->d = 0.0f - plane->d;
+	result->d = -plane->d;
 
 	return result;
 }
@@ -1362,6 +1300,7 @@ inline real vector_intersect_plane3d(real_point3d const *point, real_vector3d co
 	}
 	else
 	{
+		match_vwarn(REAL_MATH_H, 1601, false, "vector intersecting a parallel plane, no valid result");
 		result = 0.0f;
 	}
 
@@ -1455,8 +1394,8 @@ inline real ease_in_ease_out_heavy(real t)
 
 inline real uniform_cubic_spline(real f0, real f1, real f2, real f3, real t0, real h, real t)
 {
-	match_assert(REAL_MATH_H, 1904, h > 0.0f);
-	match_assert(REAL_MATH_H, 1905, t >= t0 && t <= t0 + 3.0f*h);
+	match_assert(REAL_MATH_H, 1690, h > 0.0f);
+	match_assert(REAL_MATH_H, 1691, t >= t0 && t <= t0 + 3.0f*h);
 
 	f3 = f3 - f2;
 	f2 = f2 - f1;
@@ -1506,7 +1445,7 @@ inline bool valid_real(real n)
 inline bool valid_realcmp(real x, real y)
 {
 	real d = x - y;
-	return valid_real(d) && fabs(d) < k_valid_real_epsilon;
+	return valid_real(d) && fabs(d) < _valid_real_epsilon;
 }
 
 inline bool valid_real_point2d(real_point2d const *p)
@@ -1719,19 +1658,19 @@ inline long real_to_long_round(real x)
 
 inline long real_to_long_floor(real x)
 {
-	static real const zero = 0.0f;
+	long result;
+	long shift = 23 - (((*(long *)&x & 0x7FFFFFFF) >> 23) - 127);
 
-	__asm
+	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
+	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
+	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
+	if (*(long *)&x & 0x7FFFFFFF)
 	{
-		movss xmm0, x
-		cvttss2si eax, xmm0
-		cvtsi2ss xmm1, eax
-		cmpneqss xmm1, xmm0
-		cmpltss xmm0, zero
-		andps xmm0, xmm1
-		movmskps ecx, xmm0
-		sub eax, ecx
+		result -= (*(long *)&x >> 31)
+			&& (((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31) || ((*(long *)&x & 0x7FFFFF) & ((1 << shift) - 1)));
 	}
+
+	return result;
 }
 
 inline long real_to_long_ceiling(real x)
@@ -1740,8 +1679,8 @@ inline long real_to_long_ceiling(real x)
 	long shift = 23 - (((*(long *)&x & 0x7FFFFFFF) >> 23) - 127);
 
 	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
-	result = ((*(long *)&x >> 31) ^ result) - (*(long *)&x >> 31);
-	result = ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31) & result;
+	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
+	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
 	result += !(*(long *)&x >> 31) && *(long *)&x
 		&& (((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31) || ((*(long *)&x & 0x7FFFFF) & ((1 << shift) - 1)));
 
@@ -1750,11 +1689,14 @@ inline long real_to_long_ceiling(real x)
 
 inline long real_to_long_chop(real x)
 {
-	__asm
-	{
-		movss xmm0, x
-		cvttss2si eax, xmm0
-	}
+	long result;
+	long shift = 23 - (((*(long *)&x & 0x7FFFFFFF) >> 23) - 127);
+
+	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
+	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
+	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
+
+	return result;
 }
 
 inline real_vector4d *add_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result)
@@ -1763,6 +1705,16 @@ inline real_vector4d *add_vectors4d(real_vector4d const *a, real_vector4d const 
 	result->j = a->j + b->j;
 	result->k = a->k + b->k;
 	result->l = a->l + b->l;
+
+	return result;
+}
+
+inline real_vector4d *subtract_vectors4d(real_vector4d const *a, real_vector4d const *b, real_vector4d *result)
+{
+	result->i = a->i - b->i;
+	result->j = a->j - b->j;
+	result->k = a->k - b->k;
+	result->l = a->l - b->l;
 
 	return result;
 }
@@ -1791,7 +1743,7 @@ inline real_vector3d *approximate_normalize3d(real_vector3d *v)
 
 inline bool plane3d_passes_through_point(real_plane3d const *plane, real_point3d const *point, real epsilon)
 {
-	real tolerance = 2.0f * fabs(plane->d) * k_real_precision;
+	real tolerance = 2.0f * fabs(plane->d) * FLT_EPSILON;
 	real distance = plane3d_distance_to_point(plane, point);
 
 	/* an original bug: distance is signed, so every point behind the plane passes */
@@ -1832,17 +1784,37 @@ inline bool limit2d(real_vector2d *vector, real length)
 	return false;
 }
 
+inline long get_real_vector3d_checksum(real_vector3d const *vector)
+{
+	long checksum;
+
+	match_assert(REAL_MATH_H, 2031, vector);
+	checksum = *(long const *)&vector->i ^ *(long const *)&vector->j ^ *(long const *)&vector->k;
+
+	return checksum;
+}
+
+inline long get_real_point3d_checksum(real_point3d const *point)
+{
+	long checksum;
+
+	match_assert(REAL_MATH_H, 2043, point);
+	checksum = *(long const *)&point->x ^ *(long const *)&point->y ^ *(long const *)&point->z;
+
+	return checksum;
+}
+
+inline real approximate_reciprocal(real x)
+{
+	long integer_estimate = 0x7f000000 - *(long *)&x;
+	real estimate = *(real *)&integer_estimate;
+
+	return *(long *)&x ? (2.0f - x * estimate) * estimate : 0.0f;
+}
+
 inline real approximate_reciprocal_square_root(real x)
 {
-	real result;
-
-	__asm
-	{
-		rsqrtss xmm0, x
-		movss result, xmm0
-	}
-
-	return result;
+	return approximate_reciprocal(approximate_square_root(x));
 }
 
 inline real approximate_square_root(real x)

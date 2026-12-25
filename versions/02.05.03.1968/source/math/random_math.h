@@ -13,61 +13,47 @@
 
 /* ---------- macros */
 
-#ifndef DEBUG
-#define random_seed_allow_use() ((void)0)
-#define random_seed_disallow_use() ((void)0)
-#endif
-
-#define local_random() _random(get_local_random_seed_address(), __FILE__, __LINE__)
-#define local_random_boolean() _random_boolean(get_local_random_seed_address(), __FILE__, __LINE__)
-#define local_random_range(lower_bound, upper_bound) _random_range(get_local_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
-#define local_real_random() _real_random(get_local_random_seed_address(), __FILE__, __LINE__)
-#define local_real_random_range(lower_bound, upper_bound) _real_random_range(get_local_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
-#define local_random_direction3d(direction) _random_direction3d(get_local_random_seed_address(), __FILE__, __LINE__, (direction))
-#define random() _random(get_random_seed_address(), __FILE__, __LINE__)
-#define random_boolean() _random_boolean(get_random_seed_address(), __FILE__, __LINE__)
-#define random_range(lower_bound, upper_bound) _random_range(get_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
-#define real_random() _real_random(get_random_seed_address(), __FILE__, __LINE__)
-#define real_random_range(lower_bound, upper_bound) _real_random_range(get_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
-#define random_direction3d(direction) _random_direction3d(get_random_seed_address(), __FILE__, __LINE__, (direction))
-#define random_orientation(forward, up) _random_orientation(get_random_seed_address(), __FILE__, __LINE__, (forward), (up))
-#define random_vector_in_cone3d(axis, inner_cone_angle, outer_cone_angle, result) _random_vector_in_cone3d(get_random_seed_address(), __FILE__, __LINE__, (axis), (inner_cone_angle), (outer_cone_angle), (result))
+#define local_random() _random(get_global_local_random_seed_address(), __FILE__, __LINE__)
+#define local_random_boolean() _random_boolean(get_global_local_random_seed_address(), __FILE__, __LINE__)
+#define local_random_range(lower_bound, upper_bound) _random_range(get_global_local_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
+#define local_real_random() _real_random(get_global_local_random_seed_address(), __FILE__, __LINE__)
+#define local_real_random_range(lower_bound, upper_bound) _real_random_range(get_global_local_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
+#define local_random_direction3d(direction) _random_direction3d(get_global_local_random_seed_address(), __FILE__, __LINE__, (direction))
+#define random() _random(get_global_random_seed_address(), __FILE__, __LINE__)
+#define random_boolean() _random_boolean(get_global_random_seed_address(), __FILE__, __LINE__)
+#define random_range(lower_bound, upper_bound) _random_range(get_global_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
+#define real_random() _real_random(get_global_random_seed_address(), __FILE__, __LINE__)
+#define real_random_range(lower_bound, upper_bound) _real_random_range(get_global_random_seed_address(), __FILE__, __LINE__, (lower_bound), (upper_bound))
+#define random_direction3d(direction) _random_direction3d(get_global_random_seed_address(), __FILE__, __LINE__, (direction))
+#define random_orientation(forward, up) _random_orientation(get_global_random_seed_address(), __FILE__, __LINE__, (forward), (up))
+#define random_vector_in_cone3d(axis, inner_cone_angle, outer_cone_angle, result) _random_vector_in_cone3d(get_global_random_seed_address(), __FILE__, __LINE__, (axis), (inner_cone_angle), (outer_cone_angle), (result))
 
 #define advance_random_seed(seed) (*(seed) = RANDOM_A * *(seed) + RANDOM_C)
-
-/* ---------- forward declarations */
-
-struct game_options;
 
 /* ---------- prototypes */
 
 void random_math_initialize(void);
 void random_math_dispose(void);
+long get_number_suitable_for_initializing_random_seed(void);
+unsigned long *get_global_random_seed_address(void);
 void set_random_seed(unsigned long seed);
 unsigned long get_random_seed(void);
-unsigned long *get_random_seed_address(void);
-unsigned long *get_local_random_seed_address(void);
+unsigned long *get_global_local_random_seed_address(void);
+void global_random_seed_allow_use(void);
+void global_random_seed_disallow_use(void);
+bool global_random_seed_usable(void);
+void random_seed_debug_log(bool enable);
 void random_seed_debug(unsigned long *seed, char const *function, char const *source_file, unsigned long source_line);
 void random_seed_debug_out_of_sync(void);
-real_vector3d *_random_direction3d(unsigned long *, char const *, unsigned long, real_vector3d *);
-void _random_orientation(unsigned long *, char const *, unsigned long, real_vector3d *, real_vector3d *);
-real_vector3d *_random_vector_in_cone3d(unsigned long *, char const *, unsigned long, real_vector3d const *, real, real, real_vector3d *);
+real_vector3d *_random_direction3d(unsigned long *seed, char const *source_file, unsigned long source_line, real_vector3d *direction);
+void _random_orientation(unsigned long *seed, char const *source_file, unsigned long source_line, real_vector3d *forward, real_vector3d *up);
+real_vector3d *_random_vector_in_cone3d(unsigned long *seed, char const *source_file, unsigned long source_line, real_vector3d const *axis, real inner_cone_angle, real outer_cone_angle, real_vector3d *result);
 
 inline unsigned short _random(unsigned long *seed, char const *source_file, unsigned long source_line);
 inline bool _random_boolean(unsigned long *seed, char const *source_file, unsigned long source_line);
 inline short _random_range(unsigned long *seed, char const *source_file, unsigned long source_line, short lower_bound, short upper_bound);
 inline real _real_random(unsigned long *seed, char const *source_file, unsigned long source_line);
 inline real _real_random_range(unsigned long *seed, char const *source_file, unsigned long source_line, real lower_bound, real upper_bound);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-long get_number_suitable_for_initializing_random_seed(void);
-unsigned long *get_global_random_seed_address(void);
-unsigned long *get_global_local_random_seed_address(void);
-void global_random_seed_allow_use(void);
-void global_random_seed_disallow_use(void);
-bool global_random_seed_usable(void);
-void random_seed_debug_log(bool enable);
 
 /* ---------- inline code */
 

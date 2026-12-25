@@ -19,7 +19,6 @@
 
 /* ---------- prototypes */
 
-bool clump_allow_group_behavior(long clump_index, short behavior_index);
 static long clump_new_joint_behavior(long actor_index, short behavior_index);
 
 /* ---------- globals */

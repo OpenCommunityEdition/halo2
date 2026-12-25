@@ -222,6 +222,7 @@ void joint_primitive_behavior_control(long actor_index, behavior_state *data);
 bool joint_mutex_group_activate(long actor_index, behavior_state *data);
 void joint_mutex_group_deactivate(long actor_index, behavior_state *data);
 short joint_mutex_group_decide(long actor_index, short layer, behavior_state *new_data);
+bool clump_allow_group_behavior(long clump_index, short behavior_index);
 short find_invitation_index(long actor_index, long jindex);
 short find_empty_invitation_index(long actor_index, short priority);
 bool invite_actor(long actor_index, long invited_actor_index, long jindex, short priority, real grade);

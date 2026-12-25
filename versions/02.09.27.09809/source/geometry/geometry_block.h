@@ -34,7 +34,11 @@ struct geometry_block_resource
 {
 	c_enum<e_geometry_block_resource_type, unsigned char, _geometry_block_resource_tag_block, k_geometry_block_resource_count> type;
 	char alignment_bits;
+#ifdef TAG_BUILD
 	word cache_file_locator;
+#else
+	word pad;
+#endif
 	word primary_locator;
 	word secondary_locator;
 	long resource_data_size;

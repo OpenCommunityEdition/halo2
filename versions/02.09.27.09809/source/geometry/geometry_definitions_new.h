@@ -111,8 +111,6 @@ enum
 
 /* ---------- forward declarations */
 
-union real_rgb_color;
-
 #ifdef TAG_BUILD
 struct rasterizer_vertex_buffer;
 struct rasterizer_vertex_declaration;
@@ -272,8 +270,12 @@ struct geometry_section
 	/* rasterizer_vertex_buffer */
 	tag_block vertex_buffers;
 
+#ifdef TAG_BUILD
 	/* a Direct3D index buffer, only on the PC */
 	void *index_buffer;
+#else
+	byte unknown40[0x4];
+#endif
 };
 
 #ifdef TAG_BUILD
@@ -347,6 +349,8 @@ struct geometry_vertex_buffer_interface
 	bool (*vertex_buffer_unlock)(rasterizer_vertex_buffer *vertex_buffer);
 };
 #endif
+
+union real_rgb_color;
 
 /* ---------- globals */
 

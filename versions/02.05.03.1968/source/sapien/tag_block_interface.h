@@ -146,7 +146,7 @@ public:
 	{
 		match_assert(TAG_BLOCK_INTERFACE_H, 181, can_access_pointer_data);
 
-		return begin() + block_interface->count();
+		return begin() + size();
 	}
 
 private:

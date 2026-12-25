@@ -1560,3 +1560,8 @@ outside 0x00953DEC rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals
 
 # lightmaps.obj
 ?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
+
+# file_change_watch.obj
+_console_input = 0x00868408 file_change_watch.obj size:0x4
+?file_change_overlapped@@3U_OVERLAPPED@@A = 0x00868848 file_change_watch.obj size:0x14
+outside 0x004A65E4 file_change_watch.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44

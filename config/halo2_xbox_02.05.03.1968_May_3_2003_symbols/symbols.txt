@@ -5067,4 +5067,4 @@ _ai_prop_actor_prop_state_refresh = 0x00812D18 actor_perception.obj size:0x5F8
 _ai_prop_status_refresh_los = 0x00813310 actor_perception.obj size:0x5F8
 _ai_prop_status_refresh = 0x00813908 actor_perception.obj size:0x5F8
 _ai_prop_perceive = 0x00813F00 actor_perception.obj size:0x5F8
-_verify_clump_prop_enemies = 0x00F9F574 actor_perception.obj size:0x1
+_verify_clump_prop_enemies = 0x00F9F574 actor_perception.obj size:0x4

@@ -91,45 +91,43 @@ void s_vertex_incident_light::add(real_vector3d const *incident_direction, real 
 {
 	real_vector3d vector = *incident_direction;
 	real magnitude = normalize3d(&vector);
+	real_vector3d scaled;
+	scaled.i = vector.i * scale;
+	scaled.j = vector.j * scale;
+	scaled.k = vector.k * scale;
 
-	direction.i += vector.i * scale;
-	direction.j += vector.j * scale;
-	direction.k += vector.k * scale;
+	direction.i += scaled.i;
+	direction.j += scaled.j;
+	direction.k += scaled.k;
 	luminance += magnitude * scale;
 	weight += scale;
 }
 
 void s_vertex_radiance::add(s_vertex_radiance const *other)
 {
-	if (weight > -1.0f && weight > _real_epsilon || other->weight > -1.0f)
-	{
-		if (weight > -1.0f)
-		{
-			if (other->weight > -1.0f)
-			{
-				radiance.red += other->radiance.red;
-				radiance.green += other->radiance.green;
-				radiance.blue += other->radiance.blue;
-				weight += other->weight;
-			}
-		}
-		else
-		{
-			*this = *other;
-		}
-	}
-	else
+	if ((weight <= -1.0f || !(weight > _real_epsilon)) && other->weight <= -1.0f)
 	{
 		radiance.red = 1.0f;
 		radiance.green = 1.0f;
 		radiance.blue = 1.0f;
 		weight = -1.0f;
 	}
+	else if (weight <= -1.0f)
+	{
+		*this = *other;
+	}
+	else if (!(other->weight <= -1.0f))
+	{
+		radiance.red += other->radiance.red;
+		radiance.green += other->radiance.green;
+		radiance.blue += other->radiance.blue;
+		weight += other->weight;
+	}
 }
 
 void s_vertex_radiance::get_output_color(real_rgb_color *color) const
 {
-	if (weight > _real_epsilon && weight > -1.0f)
+	if (weight > _real_epsilon && !(weight <= -1.0f))
 	{
 		real scale = 1.0f / weight;
 		real_rgb_radiance mean;
@@ -616,9 +614,9 @@ void c_scenery_object_proxy::activate_default_grids()
 		s_scenery_section const *section = &m_sections[section_num];
 		bool visible = false;
 
-		if (TEST_FLAG(section->level_of_detail_flags, 5))
+		if (TEST_FLAG(section->level_of_detail_flags, 5) && TEST_FLAG(section->permutation_flags, 0))
 		{
-			visible = TEST_FLAG(section->permutation_flags, 0);
+			visible = true;
 		}
 		if (m_section_grids[section_num])
 		{

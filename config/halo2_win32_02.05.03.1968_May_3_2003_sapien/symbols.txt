@@ -13418,3 +13418,52 @@ _k_half_circle = 0x008A1784 root_tag_block_interface.obj size:0x4
 _k_quarter_circle = 0x008A1788 root_tag_block_interface.obj size:0x4
 _k_eighth_circle = 0x008A178C root_tag_block_interface.obj size:0x4
 _root_block_interfaces = 0x008A1790 root_tag_block_interface.obj size:0xC
+# create_tool_implementation.obj
+_k_2pi = 0x00711768 create_tool_implementation.obj size:0x4
+_k_pi = 0x0071176C create_tool_implementation.obj size:0x4
+_k_half_pi = 0x00711770 create_tool_implementation.obj size:0x4
+_k_quarter_pi = 0x00711774 create_tool_implementation.obj size:0x4
+_k_one_over_root2 = 0x00711778 create_tool_implementation.obj size:0x4
+_k_cosine30 = 0x0071177C create_tool_implementation.obj size:0x4
+_k_sine30 = 0x00711780 create_tool_implementation.obj size:0x4
+??_7create_tool_implementation@@6B@ = 0x007117AC create_tool_implementation.obj size:0x84
+??_R2create_tool_implementation@@8 = 0x007E4608 create_tool_implementation.obj size:0xD
+??_R2c_object_reset_z_dialog@@8 = 0x007E4684 create_tool_implementation.obj size:0x1D
+??_R0?AVselection_user_interface@@@8 = 0x007FDE34 create_tool_implementation.obj size:0x27
+??_R0?AVcreate_tool_implementation@@@8 = 0x007FDE80 create_tool_implementation.obj size:0x29
+??_R0?AV?$CDialogImpl@Vc_object_reset_z_dialog@@VCWindow@ATL@@@ATL@@@8 = 0x007FDEF0 create_tool_implementation.obj size:0x49
+??_R0?AVc_object_reset_z_dialog@@@8 = 0x007FDF3C create_tool_implementation.obj size:0x26
+?x_direction@c_object_reset_z_dialog@@2HA = 0x0089EE98 create_tool_implementation.obj size:0x4
+_k_cosine45 = 0x0089EE9C create_tool_implementation.obj size:0x4
+_k_sine45 = 0x0089EEA0 create_tool_implementation.obj size:0x4
+_k_cosine60 = 0x0089EEA4 create_tool_implementation.obj size:0x4
+_k_sine60 = 0x0089EEA8 create_tool_implementation.obj size:0x4
+_k_full_circle = 0x0089EEAC create_tool_implementation.obj size:0x4
+_k_half_circle = 0x0089EEB0 create_tool_implementation.obj size:0x4
+_k_quarter_circle = 0x0089EEB4 create_tool_implementation.obj size:0x4
+_k_eighth_circle = 0x0089EEB8 create_tool_implementation.obj size:0x4
+
+# simple_marker_renderer.obj
+_k_2pi = 0x00716148 simple_marker_renderer.obj size:0x4
+_k_pi = 0x0071614C simple_marker_renderer.obj size:0x4
+_k_half_pi = 0x00716150 simple_marker_renderer.obj size:0x4
+_k_quarter_pi = 0x00716154 simple_marker_renderer.obj size:0x4
+_k_one_over_root2 = 0x00716158 simple_marker_renderer.obj size:0x4
+_k_cosine30 = 0x0071615C simple_marker_renderer.obj size:0x4
+_k_sine30 = 0x00716160 simple_marker_renderer.obj size:0x4
+_idle_marker_brightness = 0x00716164 simple_marker_renderer.obj size:0x4
+_idle_hilighted_marker_brightness = 0x00716168 simple_marker_renderer.obj size:0x4
+_selected_marker_brightness = 0x0071616C simple_marker_renderer.obj size:0x4
+_selected_hilighted_marker_brightness = 0x00716170 simple_marker_renderer.obj size:0x4
+_marker_colors = 0x00716178 simple_marker_renderer.obj size:0x70
+_k_cosine45 = 0x008A1D68 simple_marker_renderer.obj size:0x4
+_k_sine45 = 0x008A1D6C simple_marker_renderer.obj size:0x4
+_k_cosine60 = 0x008A1D70 simple_marker_renderer.obj size:0x4
+_k_sine60 = 0x008A1D74 simple_marker_renderer.obj size:0x4
+_k_full_circle = 0x008A1D78 simple_marker_renderer.obj size:0x4
+_k_half_circle = 0x008A1D7C simple_marker_renderer.obj size:0x4
+_k_quarter_circle = 0x008A1D80 simple_marker_renderer.obj size:0x4
+_k_eighth_circle = 0x008A1D84 simple_marker_renderer.obj size:0x4
+
+# atlbase.obj
+?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atlbase.obj size:0x3C

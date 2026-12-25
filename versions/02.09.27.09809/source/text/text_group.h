@@ -70,6 +70,28 @@ public:
 	void string_list_get_string(string_id string, wchar_t *buffer, long buffer_count, long start_index, long count);
 	void string_list_get_normal_string(string_id string, c_static_wchar_string<256> *buffer, long start_index, long count);
 
+#ifdef TAG_BUILD
+	/* used while a cache file is built */
+	bool allocate(long buffer_size);
+	void add_string(string_id string, utf8 const *text);
+	bool write_to_cache_file();
+
+	long get_num_of_strings() const
+	{
+		return m_num_of_strings;
+	}
+
+	long get_string_data_size() const
+	{
+		return m_string_data_size;
+	}
+
+	bool has_data() const
+	{
+		return m_string_data && m_string_references;
+	}
+#endif
+
 private:
 	utf8 const *get_string_utf8(string_id string, long start_index, long count);
 

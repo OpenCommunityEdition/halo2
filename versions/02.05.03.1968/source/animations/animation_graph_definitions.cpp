@@ -15,7 +15,11 @@
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#ifdef TAG_BUILD
+#include "tag_files/tag_import_definitions.h"
+#endif
 
+#include <limits.h>
 #include <math.h>
 
 /* ---------- constants */
@@ -31,7 +35,265 @@
 
 #define TEST_NODE_FLAG(flags, node_index) (BIT_VECTOR_TEST_FLAG(flags, node_index))
 
+/* ---------- tag definitions */
+
+#ifdef TAG_BUILD
+
+TAG_FLAGS(animation2_blend_flags, 1)
+{
+	"_impulse_blend_referenced_once_flag"
+};
+
+/* commas are missing in the next two lists, so that names are joined */
+TAG_ENUM(animation2_impulse_child_type_enum, 4)
+{
+	"_impulse_child_invalid_type"
+	"_impulse_child_animation_type",
+	"_impulse_child_aim_type",
+	"_impulse_child_blend_type"
+	"_impulse_child_suspension_type",
+	NULL
+};
+
+TAG_ENUM(animation2_impulse_animation_type_enum, 4)
+{
+	"_impulse_animation_invalid_type"
+	"_impulse_animation_weaponless_type  (index)",
+	"_impulse_animation_weapontype_type  (list index)",
+	"_impulse_animation_weaponclass_type (list index)",
+	NULL
+};
+
+TAG_FLAGS(animation2_impulse_flags, NUMBER_OF_IMPULSE_FLAGS)
+{
+	"_impulse_function_extension_flag",
+	"_impulse_modeless_flag",
+	"_impulse_parallel_impulse_flag",
+	"_impulse_interuptable_flag",
+	"_impulse_overlay_scale_flag"
+};
+
+TAG_FLAGS(animation2_transition_flags, NUMBER_OF_TRANSITION_FLAGS)
+{
+	"_transition_mode_same_as_source_flag",
+	"_transition_is_interpolation_flag"
+};
+
+TAG_FLAGS(animation2_state_flags, 0)
+{
+	"state_forwarding_loop_test_bit"
+};
+
+TAG_FLAGS(animation2_rig_flags, NUMBER_OF_RIG_FLAGS)
+{
+	"weapon class list is range",
+	"weapon type list is range",
+	"mode list is range",
+	"force no compression"
+};
+
+TAG_BLOCK(animation2_weapon_type_block, LONG_MAX, sizeof(c_animation2_weapon_type_definition), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name" },
+	{ _field_string_id, "class_name" },
+	{ _field_string_id, "m_default_mode_name" },
+	FIELD_TERMINATOR
+};
+
+TAG_STRUCT(animation2_ik_point_struct, 'a2ik', "", sizeof(s_animation2_ik_point_definition))
+{
+	{ _field_string_id, "marker_name" },
+	{ _field_string_id, "attached_to_marker_name" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_ik_point_block, LONG_MAX, sizeof(s_animation2_ik_point_definition), NULL, NULL, NULL)
+{
+	{ _field_struct, "", &animation2_ik_point_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_weapon_class_block, LONG_MAX, sizeof(c_animation2_weapon_class_definition), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name" },
+	{ _field_struct, "attachment point", &animation2_ik_point_struct },
+	{ _field_block, "ik points", &animation2_ik_point_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_rename_block, LONG_MAX, sizeof(s_animation2_rename_definition), NULL, NULL, NULL)
+{
+	{ _field_string_id, "new_filename" },
+	{ _field_string_id, "old_filename" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(indexing_list_element_block, LONG_MAX, sizeof(long), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "value" },
+	FIELD_TERMINATOR
+};
+
+TAG_STRUCT(indexing_list_struct, 'a2il', "", sizeof(c_indexing_list_definition))
+{
+	{ _field_block, "elements", &indexing_list_element_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(indexing_list_block, LONG_MAX, sizeof(c_indexing_list_definition), NULL, NULL, NULL)
+{
+	{ _field_struct, "", &indexing_list_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_blend_screen_block, LONG_MAX, sizeof(animation_aiming_screen_bounds), NULL, NULL, NULL)
+{
+	{ _field_struct, "", &animation_aiming_screen_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_blend_weight_block, LONG_MAX, sizeof(s_animation2_blend_weight_definition), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "blend value" },
+	{ _field_real, "blend weight0" },
+	{ _field_real, "blend weight1" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_suspension_animation_block, LONG_MAX, sizeof(c_animation2_suspension_definition), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "mass point index" },
+	{ _field_short_block_index, "animation^", &animation_block },
+	{ _field_real, "full extension ground_depth" },
+	{ _field_real, "full compression ground_depth" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_impulse_block, LONG_MAX, sizeof(c_animation2_impulse_definition), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name" },
+	{ _field_word_flags, "flags", &animation2_impulse_flags },
+	{ _field_char_integer, "type_child", &animation2_impulse_child_type_enum },
+	{ _field_char_integer, "type_animation", &animation2_impulse_animation_type_enum },
+	{ _field_real, "interpolation" },
+	{ _field_struct, "child/animation list", &indexing_list_struct },
+	{ _field_long_integer, "abstract index or list (blend\\aim)" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_transition_block, LONG_MAX, sizeof(c_animation2_transition_definition), NULL, NULL, NULL)
+{
+	{ _field_string_id, "destination_state_name" },
+	{ _field_string_id, "destination_mode_name" },
+	{ _field_real, "default_interpolation" },
+	{ _field_long_flags, "flags", &animation2_transition_flags },
+	{ _field_long_integer, "impulse default index" },
+	{ _field_long_integer, "impulse list index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_state_block, LONG_MAX, sizeof(c_animation2_state_definition), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name" },
+	{ _field_long_flags, "flags", &animation2_state_flags },
+	{ _field_long_integer, "transition_hub_index" },
+	{ _field_long_integer, "transition_list_index" },
+	{ _field_long_integer, "impulse default index" },
+	{ _field_long_integer, "impulse list index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_mode_block, LONG_MAX, sizeof(c_animation2_mode_definition), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name" },
+	{ _field_struct, "weapon_type_list", &indexing_list_struct },
+	{ _field_struct, "weapon_class_list", &indexing_list_struct },
+	{ _field_struct, "states_list", &indexing_list_struct },
+	{ _field_struct, "parallel_impulse_list", &indexing_list_struct },
+	{ _field_struct, "fulltime parallel_impulse_list", &indexing_list_struct },
+	{ _field_string_id, "parent name" },
+	FIELD_PAD(4),
+	{ _field_string_id, "default_weapon_type_name" },
+	{ _field_real, "default_interpolation" },
+	{ _field_block, "ik_points", &animation2_ik_point_block },
+	{ _field_long_integer, "x-axis acceleration impulse index" },
+	{ _field_long_integer, "y-axis acceleration impulse index" },
+	{ _field_long_integer, "z-axis acceleration impulse index" },
+	{ _field_long_integer, "talking impulse index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(animation2_rig_block, LONG_MAX, sizeof(c_animation2_rig_definition), NULL, NULL, NULL)
+{
+	{ _field_long_flags, "flags", &animation2_rig_flags },
+	{ _field_string_id, "default_mode_name" },
+	{ _field_real, "default_interpolation" },
+	{ _field_block, "sound_references", &animation_graph_sound_reference_block },
+	{ _field_long_integer, "m_rig_parent_index" },
+	{ _field_struct, "mode_list*", &indexing_list_struct },
+	{ _field_struct, "weapon_type_list*", &indexing_list_struct },
+	{ _field_struct, "weapon_class_list*", &indexing_list_struct },
+	{ _field_struct, "parallel_impulse_list*", &indexing_list_struct },
+	{ _field_struct, "fulltime parallel_impulse_list*", &indexing_list_struct },
+	{ _field_struct, "inherited_nodes_list*", &indexing_list_struct },
+	{ _field_struct, "mirroring_nodes_list*", &indexing_list_struct },
+	{ _field_block, "nodes*", &animation_graph_node_block },
+	{ _field_long_integer, "nodes checksum*" },
+	{ _field_block, "animations*", &animation_block },
+	{ _field_block, "animation_rename_list", &animation2_rename_block },
+	FIELD_TERMINATOR
+};
+
+static TAG_REFERENCE_DEFINITION(animation2_graph_parent_graph_reference, ANIMATION2_GRAPH_DEFINITION_TAG);
+
+TAG_GROUP(animation2_graph, ANIMATION2_GRAPH_DEFINITION_TAG, 4, sizeof(c_animation2_graph_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
+{
+	FIELD_PAD(16),
+	{ _field_tag_reference, "parent graph", &animation2_graph_parent_graph_reference },
+	FIELD_PAD(4),
+	FIELD_PAD(4),
+	{ _field_string_id, "default_state_name" },
+	{ _field_block, "indexing_lists", &indexing_list_block },
+	{ _field_block, "rigs", &animation2_rig_block },
+	{ _field_block, "modes", &animation2_mode_block },
+	{ _field_block, "states", &animation2_state_block },
+	{ _field_block, "transitions", &animation2_transition_block },
+	{ _field_block, "impulses", &animation2_impulse_block },
+	{ _field_block, "blend_screens", &animation2_blend_screen_block },
+	{ _field_block, "blend_weights", &animation2_blend_weight_block },
+	{ _field_block, "weapon_types", &animation2_weapon_type_block },
+	{ _field_block, "weapon_classes", &animation2_weapon_class_block },
+	{ _field_block, "import_info*", &global_tag_import_info_block },
+	{ _field_block, "suspension_data", &animation2_suspension_animation_block },
+	FIELD_TERMINATOR
+};
+
+#endif
+
 /* ---------- code */
+
+#ifdef TAG_BUILD
+
+bool c_animation2_graph_definition::impulse_add_impulse(long impulse_index, string_id name, char type_animation)
+{
+	bool result = false;
+
+	if (impulse_find_impulse(impulse_index, name) == NONE)
+	{
+		c_animation2_impulse_definition *impulse = get_impulse(impulse_index);
+
+		match_assert(THIS_FILE, 177, impulse->m_type_child == _impulse_child_blend_type);
+
+		long *element = impulse->m_child_list.add_element();
+
+		*element = add_unlinked_impulse(name, _impulse_child_blend_type, type_animation);
+		result = true;
+	}
+
+	return result;
+}
+
+#endif
 
 c_indexing_reference c_animation2_graph_definition::mode_find_weapon_type(long mode_index, string_id name) const
 {
@@ -109,6 +371,88 @@ long c_animation2_graph_definition::rig_find_mode(long rig_index, string_id name
 	return result;
 }
 
+#ifdef TAG_BUILD
+
+bool c_animation2_graph_definition::mode_add_weapon_class(long rig_index, long mode_index, string_id name)
+{
+	bool result = false;
+
+	if (mode_find_weapon_class(mode_index, name).get_value() == NONE)
+	{
+		c_animation2_mode_definition *mode = get_mode(mode_index);
+		long weapon_class_index = rig_find_weapon_class(rig_index, name);
+
+		if (weapon_class_index == NONE)
+		{
+			c_animation2_rig_definition *rig = get_rig(rig_index);
+
+			weapon_class_index = tag_block_add_element(&m_weapon_classes);
+			match_assert(THIS_FILE, 261, weapon_class_index != NONE);
+			*rig->m_weapon_class_list.add_element() = weapon_class_index;
+
+			c_animation2_weapon_class_definition *weapon_class = get_weapon_class(weapon_class_index);
+
+			weapon_class->m_name = name;
+		}
+
+		*mode->m_weapon_class_list.add_element() = weapon_class_index;
+		result = true;
+	}
+
+	return result;
+}
+
+bool c_animation2_graph_definition::mode_add_weapon_type(long rig_index, long mode_index, string_id name, string_id weapon_class_name)
+{
+	bool result = false;
+
+	if (mode_find_weapon_type(mode_index, name).get_value() == NONE)
+	{
+		c_animation2_mode_definition *mode = get_mode(mode_index);
+		long weapon_type_index = rig_find_weapon_type(rig_index, name);
+
+		if (weapon_type_index == NONE)
+		{
+			c_animation2_rig_definition *rig = get_rig(rig_index);
+
+			weapon_type_index = tag_block_add_element(&m_weapon_types);
+			match_assert(THIS_FILE, 298, weapon_type_index != NONE);
+			*rig->m_weapon_type_list.add_element() = weapon_type_index;
+
+			c_animation2_weapon_type_definition *weapon_type = get_weapon_type(weapon_type_index);
+
+			weapon_type->m_name = name;
+			weapon_type->m_weapon_class_name = weapon_class_name;
+		}
+
+		*mode->m_weapon_type_list.add_element() = weapon_type_index;
+		result = true;
+	}
+
+	return result;
+}
+
+bool c_animation2_graph_definition::rig_add_mode(long rig_index, string_id name)
+{
+	bool result = false;
+
+	if (rig_find_mode(rig_index, name) == NONE)
+	{
+		c_animation2_rig_definition *rig = get_rig(rig_index);
+		long mode_index = tag_block_add_element(&m_modes);
+		c_animation2_mode_definition *mode = get_mode(mode_index);
+
+		mode->clear();
+		mode->m_name = name;
+		*rig->m_mode_list.add_element() = mode_index;
+		result = true;
+	}
+
+	return result;
+}
+
+#endif
+
 long c_animation2_graph_definition::state_find_impulse(long state_index, string_id impulse_name) const
 {
 	match_assert(THIS_FILE, 0x140, (impulse_name != _string_id_invalid) && (impulse_name != _string_id_empty_string));
@@ -136,6 +480,677 @@ long c_animation2_graph_definition::state_find_impulse(long state_index, string_
 
 	return result;
 }
+
+#ifdef TAG_BUILD
+
+bool c_animation2_graph_definition::state_add_impulse(long state_index, string_id name, char type_child, char type_animation)
+{
+	bool result = false;
+
+	if (state_find_impulse(state_index, name) == NONE)
+	{
+		c_animation2_state_definition *state = get_state(state_index);
+		long impulse_index = add_unlinked_impulse(name, type_child, type_animation);
+
+		match_assert(THIS_FILE, 366, impulse_index != NONE);
+
+		if (name == _string_id_default)
+		{
+			state->m_default_impulse_index = impulse_index;
+		}
+		else
+		{
+			if (state->m_impulse_list_index == NONE)
+			{
+				state->m_impulse_list_index = tag_block_add_element(&m_indexing_lists);
+			}
+
+			c_indexing_list_definition *impulse_list = get_indexing_list(state->m_impulse_list_index);
+
+			*impulse_list->add_element() = impulse_index;
+		}
+
+		result = true;
+	}
+
+	return result;
+}
+
+long c_animation2_graph_definition::add_unlinked_impulse(string_id name, char type_child, char type_animation)
+{
+	long result = tag_block_add_element(&m_impulses);
+	c_animation2_impulse_definition *impulse = get_impulse(result);
+
+	impulse->clear();
+	impulse->m_name = name;
+	impulse->m_type_child = type_child;
+	impulse->m_type_animation = type_animation;
+
+	return result;
+}
+
+long c_animation2_graph_definition::add_blend_screen(animation_aiming_screen_bounds const *aim_data)
+{
+	if (aim_data->negative_pitch_frame_count || aim_data->positive_pitch_frame_count)
+	{
+		match_warn(THIS_FILE, 405, (aim_data->negative_pitch_delta >= 0.0f ) && (aim_data->negative_pitch_delta <= k_2pi));
+		match_warn(THIS_FILE, 406, (aim_data->positive_pitch_delta >= 0.0f ) && (aim_data->positive_pitch_delta <= k_2pi));
+	}
+
+	if (aim_data->negative_yaw_frame_count || aim_data->positive_yaw_frame_count)
+	{
+		match_warn(THIS_FILE, 410, (aim_data->negative_yaw_delta >= 0.0f ) && (aim_data->negative_yaw_delta <= k_2pi));
+		match_warn(THIS_FILE, 411, (aim_data->positive_yaw_delta >= 0.0f ) && (aim_data->positive_yaw_delta <= k_2pi));
+	}
+
+	long result = tag_block_add_element(&m_blend_screens);
+
+	match_assert(THIS_FILE, 415, result != NONE);
+	*get_blend_screen(result) = *aim_data;
+
+	return result;
+}
+
+long c_animation2_graph_definition::add_suspension_data(animation_graph_vehicle_suspension_animation const *const data)
+{
+	long result = tag_block_add_element(&m_suspensions);
+
+	match_assert(THIS_FILE, 432, result != NONE);
+
+	c_animation2_suspension_definition *suspension = get_suspension_data(result);
+
+	suspension->m_mass_point_index = data->mass_point_index;
+	suspension->m_animation_index = data->animation_index;
+	suspension->m_full_extension_ground_depth = data->full_extension_ground_depth;
+	suspension->m_full_compression_ground_depth = data->full_compression_ground_depth;
+
+	return result;
+}
+
+long c_animation2_graph_definition::copy_legacy_animation(long mode_index, char type_animation, long offset, string_id name, short old_animation_type, short old_animation_index, bool fulltime)
+{
+	long impulse_index = NONE;
+
+	match_assert(THIS_FILE, 454, old_animation_index != NONE);
+
+	c_animation2_rig_definition *rig = get_rig(0);
+
+	if (old_animation_type == _animation_base && mode_index != NONE)
+	{
+		long state_index = mode_find_state(mode_index, name);
+
+		if (state_find_impulse(state_index, _string_id_default) == NONE)
+		{
+			mode_add_state(mode_index, name);
+			state_index = mode_find_state(mode_index, name);
+			match_assert(THIS_FILE, 470, state_index != NONE);
+			state_add_impulse(state_index, _string_id_default, _impulse_child_animation_type, type_animation);
+		}
+
+		impulse_index = state_find_impulse(state_index, _string_id_default);
+		match_assert(THIS_FILE, 476, impulse_index != NONE);
+	}
+	else if (mode_index != NONE)
+	{
+		impulse_index = mode_find_parallel_impulse(mode_index, name);
+
+		if (impulse_index == NONE)
+		{
+			c_animation2_mode_definition *mode = get_mode(mode_index);
+			long *element = mode->m_parallel_impulse_list.add_element();
+
+			*element = add_unlinked_impulse(name, _impulse_child_animation_type, type_animation);
+			impulse_index = *element;
+
+			if (fulltime)
+			{
+				*mode->m_fulltime_parallel_impulse_list.add_element() = impulse_index;
+			}
+
+			c_animation2_impulse_definition *impulse = get_impulse(impulse_index);
+
+			SET_FLAG(impulse->m_flags, _impulse_parallel_impulse_bit, true);
+
+			if (name == _string_id_acc_front_back)
+			{
+				mode->m_acceleration_impulse_indices[_accel_impulse_front_back] = impulse_index;
+			}
+			else if (name == _string_id_acc_left_right)
+			{
+				mode->m_acceleration_impulse_indices[_accel_impulse_left_right] = impulse_index;
+			}
+			else if (name == _string_id_acc_up_down)
+			{
+				mode->m_acceleration_impulse_indices[_accel_impulse_up_down] = impulse_index;
+			}
+			else if (name == _string_id_talk)
+			{
+				mode->m_mouth_aperature_impulse_index = impulse_index;
+			}
+
+		}
+	}
+	else
+	{
+		impulse_index = rig_find_parallel_impulse(0, name);
+
+		if (impulse_index == NONE)
+		{
+			long *element = rig->m_parallel_impulse_list.add_element();
+
+			*element = add_unlinked_impulse(name, _impulse_child_animation_type, type_animation);
+			impulse_index = *element;
+
+			if (fulltime)
+			{
+				*rig->m_fulltime_parallel_impulse_list.add_element() = impulse_index;
+			}
+
+			c_animation2_impulse_definition *impulse = get_impulse(impulse_index);
+
+			SET_FLAG(impulse->m_flags, _impulse_modeless_bit, true);
+			SET_FLAG(impulse->m_flags, _impulse_parallel_impulse_bit, true);
+		}
+	}
+
+	if (offset == NONE)
+	{
+		offset = 0;
+	}
+
+	get_impulse(impulse_index)->set_animation_index(old_animation_index, offset);
+
+	return impulse_index;
+}
+
+void c_animation2_graph_definition::copy_legacy_animation_list(long mode_index, char type_animation, long offset, animation_graph const *old_graph, animation_list const *const list, tag_block const *const animations, bool fulltime)
+{
+	match_assert(THIS_FILE, 569, list);
+	match_assert(THIS_FILE, 570, animations);
+
+	for (long index = 0; index < list->count && index < animations->count; index++)
+	{
+		string_id name = string_id_new(animation_list_get_string(list, (short)index));
+
+		if (index >= 0 && index < animations->count)
+		{
+			short animation_index = ((animation_graph_animation_index *)animations->address)[index].animation_index;
+
+			if (animation_index != NONE)
+			{
+				animation const *animation = animation_graph_get_animation(old_graph, animation_index);
+
+				copy_legacy_animation(mode_index, type_animation, offset, name, animation->type, animation_index, fulltime);
+			}
+		}
+	}
+}
+
+void c_animation2_graph_definition::copy_legacy_suspension_data(long impulse_index, animation_graph_vehicle_suspension_animation *data, long offset)
+{
+	match_assert(THIS_FILE, 592, data);
+
+	c_animation2_rig_definition *rig = get_rig(0);
+
+	match_assert(THIS_FILE, 595, rig);
+
+	c_animation2_impulse_definition *impulse = get_impulse(impulse_index);
+
+	match_assert(THIS_FILE, 597, impulse);
+	match_assert(THIS_FILE, 598, impulse->m_type_animation != _impulse_animation_invalid_type);
+	match_assert(THIS_FILE, 599, impulse->m_type_animation != _impulse_animation_weapontype_type);
+
+	long suspension_index = add_suspension_data(data);
+
+	impulse->m_type_child = _impulse_child_suspension_type;
+
+	if (impulse->m_type_animation == _impulse_animation_weaponless_type)
+	{
+		impulse->m_extension_index = suspension_index;
+	}
+	else
+	{
+		if (impulse->m_extension_index == NONE)
+		{
+			impulse->m_extension_index = tag_block_add_element(&m_indexing_lists);
+		}
+
+		c_indexing_list_definition *list = get_indexing_list(impulse->m_extension_index);
+
+		if (list->m_elements.count <= offset)
+		{
+			list->resize(offset + 1);
+		}
+
+		*list->get_element(offset) = suspension_index;
+	}
+}
+
+void c_animation2_graph_definition::copy_legacy_aiming_screen(long impulse_index, animation_aiming_screen_bounds const *aim_data, long offset)
+{
+	match_assert(THIS_FILE, 637, aim_data);
+
+	c_animation2_rig_definition *rig = get_rig(0);
+
+	match_assert(THIS_FILE, 640, rig);
+
+	c_animation2_impulse_definition *impulse = get_impulse(impulse_index);
+
+	match_assert(THIS_FILE, 642, impulse);
+	match_assert(THIS_FILE, 643, impulse->m_type_animation != _impulse_animation_invalid_type);
+	match_assert(THIS_FILE, 644, impulse->m_type_animation != _impulse_animation_weapontype_type);
+
+	long blend_screen_index = add_blend_screen(aim_data);
+
+	impulse->m_type_child = _impulse_child_aim_type;
+
+	if (impulse->m_type_animation == _impulse_animation_weaponless_type)
+	{
+		impulse->m_blend_screen_index = blend_screen_index;
+	}
+	else
+	{
+		if (impulse->m_blend_screen_index == NONE)
+		{
+			impulse->m_blend_screen_index = tag_block_add_element(&m_indexing_lists);
+		}
+
+		c_indexing_list_definition *list = get_indexing_list(impulse->m_blend_screen_index);
+
+		if (list->m_elements.count <= offset)
+		{
+			list->resize(offset + 1);
+		}
+
+		*list->get_element(offset) = blend_screen_index;
+	}
+}
+
+void c_animation2_graph_definition::copy_legacy_weaponclass_ik(c_indexing_reference weapon_class_reference, animation_graph_weapon_class *old_weapon_class)
+{
+	c_animation2_weapon_class_definition *weapon_class = get_weapon_class(weapon_class_reference.get_value());
+
+	if (weapon_class->m_ik_points.count < old_weapon_class->ik_points.count)
+	{
+		tag_block_resize(&weapon_class->m_ik_points, old_weapon_class->ik_points.count);
+
+		for (long index = 0; index < old_weapon_class->ik_points.count; index++)
+		{
+			animation_graph_ik_point const *old_ik_point = TAG_BLOCK_GET_ELEMENT(&old_weapon_class->ik_points, index, animation_graph_ik_point);
+			s_animation2_ik_point_definition *ik_point = weapon_class->get_ik_point(index);
+
+			ik_point->marker = old_ik_point->marker.m_id;
+			ik_point->attach_to_marker = old_ik_point->attach_to_marker.m_id;
+		}
+	}
+}
+
+void c_animation2_graph_definition::copy_legacy_seat_ik(long mode_index, animation_graph_unit_seat *old_mode)
+{
+	c_animation2_mode_definition *mode = get_mode(mode_index);
+
+	if (mode->m_ik_points.count < old_mode->ik_points.count)
+	{
+		tag_block_resize(&mode->m_ik_points, old_mode->ik_points.count);
+
+		for (long index = 0; index < old_mode->ik_points.count; index++)
+		{
+			animation_graph_ik_point const *old_ik_point = TAG_BLOCK_GET_ELEMENT(&old_mode->ik_points, index, animation_graph_ik_point);
+			s_animation2_ik_point_definition *ik_point = mode->get_ik_point(index);
+
+			ik_point->marker = old_ik_point->marker.m_id;
+			ik_point->attach_to_marker = old_ik_point->attach_to_marker.m_id;
+		}
+	}
+}
+
+/* The nodes, sounds and animations of the old graph. */
+void c_animation2_rig_definition::copy_legacy_animation_graph(animation_graph const *old_graph)
+{
+	duplicate_recursive_tag_block_elements(&old_graph->animations, &m_animations);
+	duplicate_recursive_tag_block_elements(&old_graph->sound_references, &m_sound_references);
+	duplicate_recursive_tag_block_elements(&old_graph->nodes, &m_nodes);
+	m_node_list_checksum = old_graph->node_list_checksum;
+
+	byte const *remap_table = (byte const *)old_graph->inherited_animation_graph_nodes_remap_table.address;
+
+	m_inherited_nodes_list.resize(old_graph->inherited_animation_graph_nodes_remap_table.size);
+
+	for (long node_index = 0; node_index < m_inherited_nodes_list.m_elements.count; node_index++)
+	{
+		*m_inherited_nodes_list.get_element(node_index) = remap_table[node_index];
+	}
+}
+
+void c_animation2_graph_definition::copy_legacy_animation_graph(animation_graph *animation_graph)
+{
+	match_assert(THIS_FILE, 760, animation_graph);
+
+	SET_FLAG(animation_graph->flags, _animation_graph_uses_animation2_bit, true);
+	clear();
+	m_graph_index = animation_graph->animation2_graph_index;
+	m_default_rig_index = tag_block_add_element(&m_rigs);
+
+	c_animation2_rig_definition *rig = get_rig(m_default_rig_index);
+
+	match_assert(THIS_FILE, 774, rig);
+	rig->clear();
+	rig->copy_legacy_animation_graph(animation_graph);
+	rig->m_default_mode_name = _string_id_default;
+	rig_add_mode(m_default_rig_index, _string_id_default);
+
+	long default_mode_index = rig_find_mode(m_default_rig_index, rig->m_default_mode_name);
+
+	if (animation_graph->device_animations.count > 0 && animation_graph->unit_seats.count == 0)
+	{
+		animation_graph_device_animations *old_mode = animation_graph->device_animations.count ? TAG_BLOCK_GET_ELEMENT(&animation_graph->device_animations, 0, animation_graph_device_animations) : NULL;
+
+		match_assert(THIS_FILE, 789, old_mode);
+		copy_legacy_animation_list(default_mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &device_animation_list, &old_mode->animations, true);
+		tag_block_resize(&old_mode->animations, 0);
+	}
+
+	if (animation_graph->weapon_animations.count > 0 && animation_graph->unit_seats.count == 0)
+	{
+		animation_graph_weapon_animations *old_mode = animation_graph->weapon_animations.count ? TAG_BLOCK_GET_ELEMENT(&animation_graph->weapon_animations, 0, animation_graph_weapon_animations) : NULL;
+
+		match_assert(THIS_FILE, 800, old_mode);
+		copy_legacy_animation_list(default_mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &weapon_animation_list, &old_mode->animations, true);
+		tag_block_resize(&old_mode->animations, 0);
+	}
+
+	if (animation_graph->first_person_weapon_animations.count > 0)
+	{
+		animation_graph_first_person_weapon_animations *old_mode = animation_graph->first_person_weapon_animations.count ? TAG_BLOCK_GET_ELEMENT(&animation_graph->first_person_weapon_animations, 0, animation_graph_first_person_weapon_animations) : NULL;
+
+		match_assert(THIS_FILE, 811, old_mode);
+		copy_legacy_animation_list(default_mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &first_person_weapon_animation_list, &old_mode->animations, false);
+		tag_block_resize(&old_mode->animations, 0);
+	}
+
+	if (animation_graph->object_overlays.count > 0)
+	{
+		for (long overlay_index = 0; overlay_index < animation_graph->object_overlays.count; overlay_index++)
+		{
+			animation_graph_object_overlay *overlay = TAG_BLOCK_GET_ELEMENT(&animation_graph->object_overlays, overlay_index, animation_graph_object_overlay);
+
+			match_assert(THIS_FILE, 828, overlay);
+
+			if (overlay->animation_index != NONE && overlay->function_index != 1)
+			{
+				animation const *animation = animation_graph_get_animation(animation_graph, overlay->animation_index);
+
+				rig_add_parallel_impulse(m_default_rig_index, animation->name.m_id, _impulse_child_animation_type, _impulse_animation_weaponless_type, true);
+
+				c_animation2_impulse_definition *impulse = get_impulse(*rig->m_fulltime_parallel_impulse_list.get_element(overlay_index));
+
+				SET_FLAG(impulse->m_flags, _impulse_function_extension_bit, true);
+				impulse->m_object_function_index = overlay->function_index;
+			}
+		}
+
+		tag_block_resize(&animation_graph->object_overlays, 0);
+	}
+
+	if (animation_graph->vehicle_animations.count > 0)
+	{
+		animation_graph_vehicle_animations *old_vehicle = TAG_BLOCK_GET_ELEMENT(&animation_graph->vehicle_animations, 0, animation_graph_vehicle_animations);
+
+		rig_add_mode(m_default_rig_index, _string_id_stand);
+
+		long stand_mode_index = rig_find_mode(m_default_rig_index, _string_id_stand);
+
+		match_assert(THIS_FILE, 852, stand_mode_index != NONE);
+		rig->m_default_mode_name = _string_id_stand;
+		copy_legacy_animation_list(stand_mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &vehicle_animation_list, &old_vehicle->animations, true);
+
+		for (long suspension_index = 0; suspension_index < old_vehicle->suspension_animations.count; suspension_index++)
+		{
+			animation_graph_vehicle_suspension_animation *suspension = TAG_BLOCK_GET_ELEMENT(&old_vehicle->suspension_animations, suspension_index, animation_graph_vehicle_suspension_animation);
+			animation const *animation = animation_graph_get_animation(animation_graph, suspension->animation_index);
+			long impulse_index = copy_legacy_animation(stand_mode_index, _impulse_animation_weaponless_type, 0, animation->name.m_id, animation->type, suspension->animation_index, true);
+
+			if (impulse_index != NONE)
+			{
+				copy_legacy_suspension_data(impulse_index, suspension, 0);
+			}
+		}
+
+		long steering_impulse_index = mode_find_parallel_impulse(stand_mode_index, _string_id_steering);
+
+		if (steering_impulse_index != NONE)
+		{
+			copy_legacy_aiming_screen(steering_impulse_index, &old_vehicle->steering_screen_bounds, 0);
+		}
+
+		tag_block_resize(&animation_graph->vehicle_animations, 0);
+	}
+
+	if (animation_graph->unit_damage_animations.count > 0)
+	{
+		for (long damage_type = 0; damage_type < damage_type_strings.count; damage_type++)
+		{
+			string_id damage_type_name = string_id_new(damage_type_strings.strings[damage_type]);
+			long damage_type_impulse_index = NONE;
+
+			for (long damage_direction = 0; damage_direction < damage_direction_strings.count; damage_direction++)
+			{
+				string_id damage_direction_name = string_id_new(damage_direction_strings.strings[damage_direction]);
+				long damage_direction_impulse_index = NONE;
+
+				for (long damage_part = 0; damage_part < damage_part_strings.count; damage_part++)
+				{
+					string_id damage_part_name = string_id_new(damage_part_strings.strings[damage_part]);
+					long damage_animation_index = build_damage_animation_index((short)damage_type, (short)damage_direction, (short)damage_part);
+
+					if (damage_animation_index < animation_graph->unit_damage_animations.count && damage_animation_index >= 0)
+					{
+						short animation_index = ((animation_graph_animation_index *)animation_graph->unit_damage_animations.address)[damage_animation_index].animation_index;
+
+						if (animation_index != NONE)
+						{
+							animation const *animation = animation_graph_get_animation(animation_graph, animation_index);
+
+							if (damage_type_impulse_index == NONE)
+							{
+								if (animation->type == _animation_overlay)
+								{
+									rig_add_parallel_impulse(m_default_rig_index, damage_type_name, _impulse_child_blend_type, _impulse_animation_invalid_type, false);
+									damage_type_impulse_index = rig_find_parallel_impulse(m_default_rig_index, damage_type_name);
+									match_assert(THIS_FILE, 924, damage_type_impulse_index != NONE);
+
+									c_animation2_impulse_definition *impulse = get_impulse(damage_type_impulse_index);
+
+									SET_FLAG(impulse->m_flags, _impulse_modeless_bit, true);
+									SET_FLAG(impulse->m_flags, _impulse_parallel_impulse_bit, true);
+								}
+								else
+								{
+									rig_add_mode(m_default_rig_index, _string_id_stand);
+
+									long stand_mode_index = rig_find_mode(m_default_rig_index, _string_id_stand);
+
+									match_assert(THIS_FILE, 938, stand_mode_index != NONE);
+
+									if (damage_type_name == _string_id_h_ping)
+									{
+										mode_add_state(stand_mode_index, _string_id_h_ping);
+
+										long state_index = mode_find_state(stand_mode_index, _string_id_h_ping);
+
+										match_assert(THIS_FILE, 944, state_index != NONE);
+										state_add_impulse(state_index, _string_id_default, _impulse_child_blend_type, _impulse_animation_invalid_type);
+										damage_type_impulse_index = state_find_impulse(state_index, _string_id_default);
+										match_assert(THIS_FILE, 948, damage_type_impulse_index != NONE);
+									}
+									else
+									{
+										mode_add_state(stand_mode_index, _string_id_landing_dead);
+
+										long state_index = mode_find_state(stand_mode_index, _string_id_landing_dead);
+
+										match_assert(THIS_FILE, 954, state_index != NONE);
+										state_add_impulse(state_index, damage_type_name, _impulse_child_blend_type, _impulse_animation_invalid_type);
+										damage_type_impulse_index = state_find_impulse(state_index, damage_type_name);
+										match_assert(THIS_FILE, 958, damage_type_impulse_index != NONE);
+									}
+								}
+							}
+
+							if (damage_direction_impulse_index == NONE)
+							{
+								impulse_add_impulse(damage_type_impulse_index, damage_direction_name, _impulse_animation_invalid_type);
+								damage_direction_impulse_index = impulse_find_impulse(damage_type_impulse_index, damage_direction_name);
+								match_assert(THIS_FILE, 967, damage_direction_impulse_index != NONE);
+
+								c_animation2_impulse_definition *impulse = get_impulse(damage_direction_impulse_index);
+
+								SET_FLAG(impulse->m_flags, _impulse_modeless_bit, true);
+							}
+
+							impulse_add_impulse(damage_direction_impulse_index, damage_part_name, _impulse_animation_weaponless_type);
+
+							long damage_part_impulse_index = impulse_find_impulse(damage_direction_impulse_index, damage_part_name);
+							c_animation2_impulse_definition *impulse = get_impulse(damage_part_impulse_index);
+
+							SET_FLAG(impulse->m_flags, _impulse_modeless_bit, true);
+							impulse->set_animation_index(animation_index, 0);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	if (animation_graph->unit_seats.count > 0)
+	{
+		rig->m_default_mode_name = _string_id_stand;
+		m_default_state_name = _string_id_idle;
+
+		for (long seat_index = 0; seat_index < animation_graph->unit_seats.count; seat_index++)
+		{
+			animation_graph_unit_seat *old_mode = TAG_BLOCK_GET_ELEMENT(&animation_graph->unit_seats, seat_index, animation_graph_unit_seat);
+
+			match_assert(THIS_FILE, 1003, old_mode);
+			match_assert(THIS_FILE, 1004, old_mode->label.m_id != _string_id_empty_string);
+			rig_add_mode(m_default_rig_index, old_mode->label.m_id);
+
+			long mode_index = rig_find_mode(m_default_rig_index, old_mode->label.m_id);
+			c_animation2_mode_definition *mode = get_mode(mode_index);
+
+			copy_legacy_seat_ik(mode_index, old_mode);
+			copy_legacy_animation_list(mode_index, _impulse_animation_weaponless_type, 0, animation_graph, &unit_seat_animation_list, &old_mode->animations, false);
+
+			long look_impulse_index = mode_find_parallel_impulse(mode_index, _string_id_look);
+
+			if (look_impulse_index != NONE)
+			{
+				copy_legacy_aiming_screen(look_impulse_index, &old_mode->looking_screen_bounds, 0);
+			}
+
+			if (old_mode->weapon_classes.count == 0)
+			{
+				mode_add_weapon_class(m_default_rig_index, mode_index, old_mode->label.m_id);
+				mode_add_weapon_type(m_default_rig_index, mode_index, old_mode->label.m_id, old_mode->label.m_id);
+			}
+
+			for (long weapon_class_index = 0; weapon_class_index < old_mode->weapon_classes.count; weapon_class_index++)
+			{
+				c_indexing_reference weapon_class_reference;
+				animation_graph_weapon_class *old_weapon_class = TAG_BLOCK_GET_ELEMENT(&old_mode->weapon_classes, weapon_class_index, animation_graph_weapon_class);
+
+				match_assert(THIS_FILE, 1033, old_weapon_class);
+				mode_add_weapon_class(m_default_rig_index, mode_index, old_weapon_class->label.m_id);
+				weapon_class_reference = mode_find_weapon_class(mode_index, old_weapon_class->label.m_id);
+				match_assert(THIS_FILE, 1037, weapon_class_reference.get_value() != NONE);
+				copy_legacy_weaponclass_ik(weapon_class_reference, old_weapon_class);
+
+				c_animation2_weapon_class_definition *weapon_class = get_weapon_class(weapon_class_reference.get_value());
+
+				copy_legacy_animation_list(mode_index, _impulse_animation_weaponclass_type, weapon_class_reference.get_offset(), animation_graph, &weapon_class_animation_list, &old_weapon_class->animations, false);
+
+				long aim_still_impulse_index = mode_find_parallel_impulse(mode_index, _string_id_aim_still);
+
+				if (aim_still_impulse_index != NONE)
+				{
+					copy_legacy_aiming_screen(aim_still_impulse_index, &old_weapon_class->aiming_screen_bounds, weapon_class_reference.get_offset());
+				}
+
+				long aim_move_impulse_index = mode_find_parallel_impulse(mode_index, _string_id_aim_move);
+
+				if (aim_move_impulse_index != NONE)
+				{
+					copy_legacy_aiming_screen(aim_move_impulse_index, &old_weapon_class->aiming_screen_bounds, weapon_class_reference.get_offset());
+				}
+
+				if (old_weapon_class->hand_marker.m_id != _string_id_empty_string && old_weapon_class->hand_marker.m_id != _string_id_invalid)
+				{
+					weapon_class->m_grip_marker_name = old_weapon_class->grip_marker.m_id;
+					weapon_class->m_hand_marker_name = old_weapon_class->hand_marker.m_id;
+				}
+
+				if (old_weapon_class->weapon_types.count == 0)
+				{
+					mode_add_weapon_type(m_default_rig_index, mode_index, old_weapon_class->label.m_id, old_weapon_class->label.m_id);
+				}
+
+				for (long weapon_type_index = 0; weapon_type_index < old_weapon_class->weapon_types.count; weapon_type_index++)
+				{
+					c_indexing_reference weapon_type_reference;
+					animation_graph_weapon_type *old_weapon_type = TAG_BLOCK_GET_ELEMENT(&old_weapon_class->weapon_types, weapon_type_index, animation_graph_weapon_type);
+
+					match_assert(THIS_FILE, 1079, old_weapon_type);
+
+					string_id weapon_type_name = old_weapon_type->label.m_id;
+
+					if (weapon_type_name == _string_id_empty_string)
+					{
+						weapon_type_name = old_weapon_class->label.m_id;
+					}
+
+					mode->m_default_weapon_type_name = weapon_type_name;
+					mode_add_weapon_type(m_default_rig_index, mode_index, weapon_type_name, old_weapon_class->label.m_id);
+					weapon_type_reference = mode_find_weapon_type(mode_index, weapon_type_name);
+					copy_legacy_animation_list(mode_index, _impulse_animation_weapontype_type, weapon_type_reference.get_offset(), animation_graph, &weapon_type_animation_list, &old_weapon_type->animations, false);
+				}
+			}
+
+			long *list_element = mode->m_weapon_type_list.get_element(0);
+
+			match_assert(THIS_FILE, 1092, list_element != NULL);
+			mode->m_default_weapon_type_name = get_weapon_type(*list_element)->m_name;
+		}
+	}
+
+	tag_block_resize(&animation_graph->object_overlays, 0);
+	tag_block_resize(&animation_graph->unit_seats, 0);
+	tag_block_resize(&animation_graph->weapon_animations, 0);
+	tag_block_resize(&animation_graph->vehicle_animations, 0);
+	tag_block_resize(&animation_graph->device_animations, 0);
+	tag_block_resize(&animation_graph->unit_damage_animations, 0);
+	tag_block_resize(&animation_graph->first_person_weapon_animations, 0);
+	tag_block_resize(&animation_graph->sound_references, 0);
+	tag_block_resize(&animation_graph->animations, 0);
+}
+
+void c_indexing_list_definition::resize(long element_count)
+{
+	long index = m_elements.count;
+
+	tag_block_resize(&m_elements, element_count);
+
+	for (; index < m_elements.count; index++)
+	{
+		*get_element(index) = NONE;
+	}
+}
+
+void c_animation2_graph_definition::clear()
+{
+	m_default_state_name = _string_id_invalid;
+}
+
+#endif
 
 long c_animation2_graph_definition::state_find_transition(long state_index, string_id mode_name, string_id state_name) const
 {
@@ -230,6 +1245,33 @@ long c_animation2_graph_definition::mode_find_parallel_impulse(long mode_index, 
 	return result;
 }
 
+#ifdef TAG_BUILD
+
+bool c_animation2_graph_definition::mode_add_state(long mode_index, string_id name)
+{
+	bool result = false;
+
+	if (mode_find_state(mode_index, name) == NONE)
+	{
+		c_animation2_mode_definition *mode = get_mode(mode_index);
+		long state_index = tag_block_add_element(&m_states);
+
+		match_assert(THIS_FILE, 1372, state_index != NONE);
+
+		c_animation2_state_definition *state = get_state(state_index);
+
+		match_assert(THIS_FILE, 1374, state);
+		state->clear();
+		state->m_name = name;
+		*mode->m_state_list.add_element() = state_index;
+		result = true;
+	}
+
+	return result;
+}
+
+#endif
+
 long c_animation2_mode_definition::acceleration_impulse_index(long index) const
 {
 	match_assert(THIS_FILE, 0x57b, index >= 0);
@@ -266,6 +1308,34 @@ long c_animation2_graph_definition::transition_find_impulse(long transition_inde
 	return result;
 }
 
+#ifdef TAG_BUILD
+
+bool c_animation2_graph_definition::rig_add_parallel_impulse(long rig_index, string_id name, char animation_type_child, char animation_type_enum, bool fulltime)
+{
+	match_assert(THIS_FILE, 1472, (animation_type_enum != _impulse_animation_weaponclass_type) && (animation_type_enum != _impulse_animation_weapontype_type));
+
+	bool result = false;
+
+	if (rig_find_parallel_impulse(rig_index, name) == NONE)
+	{
+		c_animation2_rig_definition *rig = get_rig(rig_index);
+		long *element = rig->m_parallel_impulse_list.add_element();
+
+		*element = add_unlinked_impulse(name, animation_type_child, animation_type_enum);
+
+		if (fulltime)
+		{
+			*rig->m_fulltime_parallel_impulse_list.add_element() = *element;
+		}
+
+		result = true;
+	}
+
+	return result;
+}
+
+#endif
+
 long c_animation2_impulse_definition::get_animation_index(c_animation2_weapon_navigator const *weapon) const
 {
 	match_assert(THIS_FILE, 0x614, !((m_type_child == _impulse_child_invalid_type) && (m_type_child == _impulse_child_blend_type)));
@@ -283,6 +1353,27 @@ long c_animation2_impulse_definition::get_animation_index(c_animation2_weapon_na
 
 	return child_index == NULL ? NONE : *child_index;
 }
+
+#ifdef TAG_BUILD
+
+void c_animation2_impulse_definition::set_animation_index(long animation_index, long offset)
+{
+	match_assert(THIS_FILE, 1578, m_type_child != _impulse_child_invalid_type);
+
+	if (m_child_list.m_elements.count <= offset)
+	{
+		m_child_list.resize(offset + 1);
+	}
+
+	long *child_index = get_pointer_to_child_index(offset, offset);
+
+	if (child_index)
+	{
+		*child_index = animation_index;
+	}
+}
+
+#endif
 
 long c_animation2_impulse_definition::get_animation_index_by_offsets(long weapon_class_offset, long weapon_type_offset) const
 {

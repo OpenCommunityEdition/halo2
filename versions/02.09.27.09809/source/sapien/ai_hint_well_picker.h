@@ -13,6 +13,8 @@ class scenario_object_collection;
 class c_ai_hint_well_point_draw_position_task;
 class c_ai_hint_well_point_move_position_task;
 
+struct user_hint_well;
+
 /* The points of a well hint. */
 class c_ai_hint_well_picker : public scenario_object_picker_container
 {
@@ -45,6 +47,7 @@ public:
 
 protected:
 	virtual long get_picker_count() const;
+	virtual user_hint_well *get_hint(long object_index) const;
 
 private:
 	boost::scoped_ptr<c_ai_hint_well_point_move_position_task> m_move_position_task;

@@ -13,6 +13,8 @@ class scenario_object_collection;
 class c_ai_flight_hint_point_draw_position_task;
 class c_ai_flight_hint_point_move_position_task;
 
+struct user_flight_hint;
+
 /* The points of a flight hint. */
 class c_ai_flight_hint_picker : public scenario_object_picker_container
 {
@@ -47,6 +49,7 @@ public:
 
 protected:
 	virtual long get_picker_count() const;
+	virtual user_flight_hint *get_hint(long object_index) const;
 
 private:
 	boost::scoped_ptr<c_ai_flight_hint_point_move_position_task> m_move_position_task;

@@ -19,6 +19,12 @@
 
 #define THIS_FILE "\\halo2\\source\\debug\\menu\\debug_menu_main.cpp"
 
+#ifdef _XBOX
+#define DEBUG_MENU_INIT_FILENAME "d:\\debug_menu_init.txt"
+#else
+#define DEBUG_MENU_INIT_FILENAME "bin\\debug_menu_init.txt"
+#endif
+
 /* ---------- classes */
 
 class c_main_menu :
@@ -106,7 +112,7 @@ void debug_menu_initialize(void)
 	g_debug_menu_globals.m_main_menu = new c_main_menu();
 	csmemset(&g_debug_menu_globals.m_current_gamepad, 0, sizeof(g_debug_menu_globals.m_current_gamepad));
 
-	debug_menu_parse(debug_menu_get_main_menu(), "d:\\debug_menu_init.txt");
+	debug_menu_parse(debug_menu_get_main_menu(), DEBUG_MENU_INIT_FILENAME);
 	debug_menu_parse(debug_menu_get_main_menu(), "d:\\debug_menu_user_init.txt");
 }
 

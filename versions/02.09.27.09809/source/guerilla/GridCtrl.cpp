@@ -936,12 +936,14 @@ void CGridCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 		return;
 	}
 
-	NMKEY key;
+	{
+		NMKEY key;
 
-	key.nVKey = nChar;
-	key.uFlags = nFlags;
-	if (SendNotifyToParent(NM_KEYDOWN, &key.hdr))
-		return;
+		key.nVKey = nChar;
+		key.uFlags = nFlags;
+		if (SendNotifyToParent(NM_KEYDOWN, &key.hdr))
+			return;
+	}
 
 	CCellID next = m_idCurrentCell;
 	BOOL bChangeLine = FALSE;
@@ -2368,8 +2370,10 @@ COleDataSource* CGridCtrl::CopyTextFromGrid()
 		str.ReleaseBuffer();
 	}
 
-	char c = '\0';
-	sf.Write(&c, 1);
+	{
+		char c = '\0';
+		sf.Write(&c, 1);
+	}
 
 	DWORD dwLen = (DWORD) sf.GetLength();
 	HGLOBAL hMem = sf.Detach();
@@ -3684,7 +3688,7 @@ BOOL CGridCtrl::SetColumnCount(int nCols)
 }
 
 // Insert a column at a given position, or add to end of columns (if nColumn = -1)
-int CGridCtrl::InsertColumn(LPCTSTR strHeading,
+int CGridCtrl::InsertColumn(CString strHeading,
 							UINT nFormat /* = DT_CENTER|DT_VCENTER|DT_SINGLELINE */,
 							int nColumn  /* = -1 */,
 							BOOL bResetScroll /* = TRUE */)
@@ -3777,7 +3781,7 @@ int CGridCtrl::InsertColumn(LPCTSTR strHeading,
 }
 
 // Insert a row at a given position, or add to end of rows (if nRow = -1)
-int CGridCtrl::InsertRow(LPCTSTR strHeading, int nRow /* = -1 */)
+int CGridCtrl::InsertRow(CString strHeading, int nRow /* = -1 */)
 {
 	if (nRow >= 0 && nRow < m_nFixedRows)
 	{
@@ -4349,6 +4353,59 @@ BOOL CGridCtrl::SortItems(PFNLVCOMPARE pfnCompare, int nCol, BOOL bAscending, LP
 
 /////////////////////////////////////////////////////////////////////////////
 // CGridCtrl data functions
+CGridCellBase* CGridCtrl::GetCell(int nRow, int nCol) const
+{
+	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
+		return NULL;
+
+	if (GetVirtualMode())
+	{
+		CGridCellBase* pCell = GetDefaultCell(nRow < m_nFixedRows, nCol < m_nFixedCols);
+		static GV_DISPINFO gvdi;
+		gvdi.item.row     = nRow;
+		gvdi.item.col     = nCol;
+		gvdi.item.mask    = 0xFFFFFFFF;
+		gvdi.item.nState  = 0;
+		gvdi.item.nFormat = pCell->GetFormat();
+		gvdi.item.iImage  = pCell->GetImage();
+		gvdi.item.crBkClr = pCell->GetBackClr();
+		gvdi.item.crFgClr = pCell->GetTextClr();
+		gvdi.item.lParam  = pCell->GetData();
+		memcpy(&gvdi.item.lfFont, pCell->GetFont(), sizeof(LOGFONT));
+		gvdi.item.nMargin = pCell->GetMargin();
+		gvdi.item.strText.Empty();
+
+		// Fix the state bits
+		if (IsCellSelected(nRow, nCol))   gvdi.item.nState |= GVIS_SELECTED;
+		if (nRow < GetFixedRowCount())    gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDROW);
+		if (nCol < GetFixedColumnCount()) gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDCOL);
+		if (GetFocusCell() == CCellID(nRow, nCol)) gvdi.item.nState |= GVIS_FOCUSED;
+		
+		if (m_pfnCallback)
+			m_pfnCallback(&gvdi, m_lParam);
+		else
+			SendDisplayRequestToParent(&gvdi);
+
+		static CGridCell cell;
+		cell.SetState(gvdi.item.nState);
+		cell.SetFormat(gvdi.item.nFormat);
+		cell.SetImage(gvdi.item.iImage);
+		cell.SetBackClr(gvdi.item.crBkClr);
+		cell.SetTextClr(gvdi.item.crFgClr);
+		cell.SetData(gvdi.item.lParam);
+		cell.SetFont(&(gvdi.item.lfFont));
+		cell.SetMargin(gvdi.item.nMargin);
+		cell.SetText(gvdi.item.strText);
+		cell.SetGrid((CGridCtrl*)this);
+
+		return (CGridCellBase*) &cell;
+	}
+
+	GRID_ROW* pRow = m_RowData[nRow];
+	if (!pRow) return NULL;
+	return pRow->GetAt(nCol);
+}
+
 BOOL CGridCtrl::SetItem(const GV_ITEM* pItem)
 {
 	if (!pItem || GetVirtualMode())
@@ -5278,7 +5335,8 @@ void CGridCtrl::EnsureVisible(int nRow, int nCol)
 	CRect rectCell;
 	if (!GetCellRect(nRow, nCol, rectCell))
 	{
-		pFocusWnd->SetFocus();
+		if (pFocusWnd)
+			pFocusWnd->SetFocus();
 		return;
 	}
 
@@ -5291,7 +5349,8 @@ void CGridCtrl::EnsureVisible(int nRow, int nCol)
 		SendMessage(WM_HSCROLL, SB_LINERIGHT, 0);
 		if (!GetCellRect(nRow, nCol, rectCell))
 		{
-			pFocusWnd->SetFocus();
+			if (pFocusWnd)
+				pFocusWnd->SetFocus();
 			return;
 		}
 	}
@@ -5302,13 +5361,15 @@ void CGridCtrl::EnsureVisible(int nRow, int nCol)
 		SendMessage(WM_VSCROLL, SB_LINEDOWN, 0);
 		if (!GetCellRect(nRow, nCol, rectCell))
 		{
-			pFocusWnd->SetFocus();
+			if (pFocusWnd)
+				pFocusWnd->SetFocus();
 			return;
 		}
 	}
 
 	// restore focus
-	pFocusWnd->SetFocus();
+	if (pFocusWnd)
+		pFocusWnd->SetFocus();
 }
 
 BOOL CGridCtrl::IsCellEditable(CCellID &cell) const
@@ -6131,6 +6192,9 @@ void CGridCtrl::OnLButtonUp(UINT nFlags, CPoint point)
 	// TRACE0("CGridCtrl::OnLButtonUp\n");
 
 	CWnd::OnLButtonUp(nFlags, point);
+
+	if (!m_bLMouseButtonDown)
+		return;
 
 	m_bLMouseButtonDown = FALSE;
 

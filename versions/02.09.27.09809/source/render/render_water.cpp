@@ -32,6 +32,12 @@
 
 #include "cseries/system_headers.h"
 
+#ifdef TAG_BUILD
+#include "geometry/geometry_block.h"
+
+#include <math.h>
+#endif
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\render\\render_water.cpp"
@@ -45,6 +51,17 @@ enum
 	k_water_visibility_test_pixel_count = 640 * 480,
 	k_water_minimum_visible_pixel_count = 10
 };
+
+#ifdef TAG_BUILD
+/* The water is a grid that is fine near the horizon of the camera. */
+enum
+{
+	k_water_vertices_per_row = 29,
+	k_water_quads_per_row = k_water_vertices_per_row - 1,
+	k_water_maximum_vertex_count = 5000,
+	k_max_index_buffer_size = 10000
+};
+#endif
 
 /* Registers of the water's vertex shader. */
 enum
@@ -731,6 +748,127 @@ void c_water_renderer::set_water_constants(s_water_definition const *water)
 	constant_data.k = water->sun_spot_color.blue;
 	constant_data.l = 1.0f;
 	D3DDevice::SetVertexShaderConstant(_water_vertex_constant_sun_spot_color, &constant_data, 1);
+}
+#endif
+
+#ifdef TAG_BUILD
+void water_definition_delete(tag_block *block, long element_index)
+{
+	if (block->count > 0)
+	{
+		s_water_definition *water_definition = TAG_BLOCK_GET_ELEMENT(block, element_index, s_water_definition);
+
+		geometry_cache_block_delete(&water_definition->block_info);
+
+		if (water_definition->section.count > 0)
+		{
+			geometry_section *section = TAG_BLOCK_GET_ELEMENT(&water_definition->section, 0, geometry_section);
+
+			if (section && section->vertex_buffers.count > 0)
+			{
+				rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
+
+				geometry_vertex_buffer_interface_get()->vertex_buffer_delete(vertex_buffer);
+			}
+		}
+	}
+}
+
+bool water_definition_postprocess(long tag_index, s_water_definition *water_definition, bool for_editing)
+{
+	if (!for_editing && water_definition->field_of_view != 0.0f && !water_definition->block_info.flags.test(_geometry_block_cached_bit))
+	{
+		tag_block_resize(&water_definition->section, 1);
+		geometry_section *section = TAG_BLOCK_GET_ELEMENT(&water_definition->section, 0, geometry_section);
+
+		geometry_block_info_initialize(&water_definition->block_info);
+		tag_block_resize(&section->vertex_buffers, 1);
+
+		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
+		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_rigid);
+		word row_count = 0;
+		geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
+
+		if (vertex_buffer_interface->geometry_is_prebuilt && vertex_buffer_interface->geometry_is_prebuilt())
+		{
+			geometry_section_verify_block_info(tag_index, &water_definition->section, &water_definition->block_info);
+		}
+		else if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, k_water_maximum_vertex_count, 0, 0, true, NULL, 0, tag_index))
+		{
+			real field_of_view = water_definition->field_of_view == 0.0f ? 1.0f : water_definition->field_of_view;
+			real aspect = water_definition->aspect == 0.0f ? 4.0f / 3.0f : water_definition->aspect;
+			real far_z = water_definition->far_z == 0.0f ? 256.0f : water_definition->far_z;
+			real angle_step = field_of_view * 0.04f;
+			real half_width = aspect * tangent(field_of_view * 0.5f);
+			real half_width_squared = half_width * half_width;
+			real side_length = square_root(half_width_squared + 1.0f);
+			real_point3d *vertices;
+			long expected_buffer_size;
+
+			if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, k_water_maximum_vertex_count, (void **)&vertices, &expected_buffer_size))
+			{
+				long bytes_written = 0;
+				real x = 0.0f;
+				real maximum_angle = k_half_pi - angle_step * (1.0f / 3.0f);
+
+				for (real angle = -(angle_step * 12.0f); angle < maximum_angle; angle += angle_step)
+				{
+					x = tangent(angle);
+					real y = square_root((x * x + 1.0f) * (half_width_squared / (side_length * side_length - half_width_squared)));
+
+					row_count++;
+					for (word column = 0; column < k_water_vertices_per_row; column++)
+					{
+						vertices->x = x;
+						vertices->y = -((real)column * (2.0f / k_water_quads_per_row * y) - y);
+						vertices->z = 0.0f;
+						vertices++;
+						bytes_written += sizeof(real_point3d);
+					}
+				}
+
+				/* the last row lies at the far plane */
+				if (x < far_z)
+				{
+					real y = square_root(half_width_squared / (side_length * side_length - half_width_squared) * (far_z * far_z + 1.0f));
+
+					row_count++;
+					for (word column = 0; column < k_water_vertices_per_row; column++)
+					{
+						vertices->x = far_z;
+						vertices->y = -((real)column * (2.0f / k_water_quads_per_row * y) - y);
+						vertices->z = 0.0f;
+						vertices++;
+						bytes_written += sizeof(real_point3d);
+					}
+				}
+
+				vertex_buffer_interface->vertex_buffer_unlock(vertex_buffer);
+				match_assert(THIS_FILE, 213, bytes_written<= expected_buffer_size);
+			}
+
+			long num_indices = (row_count - 1) * k_water_quads_per_row * 4;
+			match_assert(THIS_FILE, 219, num_indices < k_max_index_buffer_size);
+
+			tag_block_resize(&section->indices, num_indices);
+			word *indices = (word *)section->indices.address;
+
+			for (word row = 0; row < row_count - 1; row++)
+			{
+				for (word column = 0; column < k_water_quads_per_row; column++)
+				{
+					*indices++ = row * k_water_vertices_per_row + column;
+					*indices++ = (row + 1) * k_water_vertices_per_row + column;
+					*indices++ = (row + 1) * k_water_vertices_per_row + column + 1;
+					*indices++ = row * k_water_vertices_per_row + column + 1;
+				}
+			}
+
+			geometry_section_build_block_info(tag_index, &water_definition->section, &water_definition->block_info);
+		}
+	}
+
+	return true;
 }
 #endif
 

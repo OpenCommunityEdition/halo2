@@ -10,7 +10,6 @@
 
 /* ---------- forward declarations */
 
-struct bitmap_data;
 union point2d;
 union real_rgb_color;
 union rectangle2d;

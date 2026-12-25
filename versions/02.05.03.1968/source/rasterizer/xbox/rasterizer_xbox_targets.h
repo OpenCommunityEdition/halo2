@@ -49,7 +49,6 @@ enum e_rasterizer_window_target
 /* ---------- forward declarations */
 
 struct D3DSurface;
-struct D3DTexture;
 struct D3DCubeTexture;
 struct D3DVertexBuffer;
 

@@ -8,10 +8,7 @@
 
 /* ---------- forward declarations */
 
-struct cluster_portal;
-struct collision_result;
 union real_point3d;
-union real_rgb_color;
 union real_vector3d;
 struct structure_bsp;
 struct render_fog;

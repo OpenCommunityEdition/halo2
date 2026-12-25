@@ -209,20 +209,15 @@ enum e_button_key
 
 /* ---------- forward declarations */
 
-enum e_controller_index;
 enum e_online_logon_result;
 enum e_user_interface_channel;
 class c_screen_widget;
 class c_user_interface_process;
 class c_user_interface_widget;
-struct _XONLINE_USER;
 struct s_animation_keyframe_reference;
 struct s_event_record;
-struct game_variant;
 struct s_list_item_skin_definition;
-struct player_profile;
 struct s_user_interface_tag_globals;
-struct s_xuid;
 
 /* ---------- types */
 

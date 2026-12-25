@@ -8,12 +8,6 @@
 #include "networking/online/online_task.h"
 #include "networking/online/online_xbox.h"
 
-/* ---------- forward declarations */
-
-struct _XONLINE_USER;
-struct s_xuid;
-enum string_id;
-
 /* ---------- prototypes */
 
 void online_initialize(void);

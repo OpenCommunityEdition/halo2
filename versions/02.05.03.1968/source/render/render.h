@@ -13,13 +13,6 @@
 
 enum
 {
-	_render_pass_all = 0,
-	_render_pass_first,
-	_render_pass_second
-};
-
-enum
-{
 	_render_frame_none = 0,
 	_render_frame_pregame,
 	_render_frame_blank,
@@ -63,10 +56,7 @@ enum
 
 /* ---------- forward declarations */
 
-enum string_id;
 struct bitmap_data;
-union point2d;
-union real_point3d;
 union real_rgb_color;
 union real_vector3d;
 
@@ -156,7 +146,7 @@ void render_frame_present(bitmap_data *screenshot_bitmap);
 void render_scene_geometry(long scene_type, long render_layer);
 void render_frame(long frame_type, long window_count, long player_window_count, render_window const *windows, real time_delta_since_tick_sec);
 void render_frame_pregame(render_window const *window);
-void render_blank_frame(char const *text, real_rgb_color const *background_color, real_rgb_color const *text_color, real_rgb_color const *shadow_color, long, long);
+void render_blank_frame(char const *text, real_rgb_color const *background_color, real_rgb_color const *text_color, real_rgb_color const *shadow_color, long first_line, long line_count);
 
 /* ---------- globals */
 
@@ -168,23 +158,15 @@ extern long global_profile_objects_lit;
 extern long global_profile_objects_shadow_casting;
 extern bool render_environment_enabled;
 extern bool render_objects_enabled;
-extern bool render_instanced_geometry_enabled;
 extern struct render_globals render_globals;
-extern bool render_colonies_enabled;
 extern bool render_particle_systems_enabled;
 extern bool render_contrails_enabled;
 extern bool render_sky_enabled;
 extern bool render_fog_enabled;
-extern bool render_patchy_fog_enabled;
 extern bool render_lens_flares_enabled;
 extern bool render_decals_enabled;
 extern bool render_lights_enabled;
 extern bool render_particles_enabled;
 extern bool render_weather_particle_systems_enabled;
-extern bool render_old_dof;
-extern bool render_disable_screen_effects_not_first_person;
-extern bool shader_submit_record_globals_active;
-extern bool shader_submit_record_globals_active_verbose;
-extern real g_shader_and_mipmap_lod_scale;
 
 #endif // __RENDER_H__

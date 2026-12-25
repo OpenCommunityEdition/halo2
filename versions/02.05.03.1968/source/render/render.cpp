@@ -718,7 +718,7 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 	}
 }
 
-void render_blank_frame(char const *text, real_rgb_color const *background_color, real_rgb_color const *text_color, real_rgb_color const *shadow_color, long, long)
+void render_blank_frame(char const *text, real_rgb_color const *background_color, real_rgb_color const *text_color, real_rgb_color const *shadow_color, long first_line, long line_count)
 {
 	rasterizer_frame_begin_parameters parameters;
 	rasterizer_window_begin_parameters rasterizer_parameters;

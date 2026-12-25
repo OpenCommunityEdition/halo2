@@ -6,10 +6,6 @@
 
 #include "cseries/cseries.h"
 #include "math/integer_math.h"
-#include "text/unicode.h"
-
-#include <stdarg.h>
-#include <string.h>
 
 /* ---------- constants */
 

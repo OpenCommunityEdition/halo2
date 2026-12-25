@@ -9,10 +9,6 @@ enum
 	TAG_STRING_LENGTH = 31
 };
 
-/* ---------- forward declarations */
-
-enum string_id;
-
 /* ---------- prototypes */
 
 bool tag_file_report_error(bool fatal, long *worst_error, long error);

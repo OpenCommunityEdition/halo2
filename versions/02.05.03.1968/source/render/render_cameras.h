@@ -7,15 +7,6 @@
 #include "math/integer_math.h"
 #include "math/real_math.h"
 
-/* ---------- constants */
-
-enum e_player_window_arrangement
-{
-	_player_window_arrangement_single = 0,
-	_player_window_arrangement_vertical,
-	_player_window_arrangement_horizontal
-};
-
 /* ---------- types */
 
 struct observer_result;

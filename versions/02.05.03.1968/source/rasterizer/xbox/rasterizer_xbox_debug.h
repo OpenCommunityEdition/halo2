@@ -8,7 +8,6 @@
 
 /* ---------- forward declarations */
 
-union real_rectangle2d;
 union point2d;
 union real_point3d;
 union real_rgb_color;

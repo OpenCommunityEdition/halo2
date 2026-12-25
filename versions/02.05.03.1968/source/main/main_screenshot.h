@@ -8,7 +8,6 @@
 
 /* ---------- forward declarations */
 
-struct render_camera;
 struct render_window;
 
 /* ---------- prototypes */

@@ -8,7 +8,6 @@
 
 /* ---------- forward declarations */
 
-struct s_transport_secure_address;
 struct transport_address;
 
 /* ---------- prototypes */

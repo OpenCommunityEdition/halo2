@@ -49,7 +49,7 @@ struct s_render_structure_globals
 
 typedef void (*structure_material_strip_section_proc)(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_index_count, long first_shadow_index, void *user_data);
 
-/* ---------- prototypes/RENDER_STRUCTURE.CPP */
+/* ---------- prototypes */
 
 s_render_structure_built_geometry *render_structure_get_built_geometry(long scene_type);
 bool render_structure_find_mirror(render_camera const *camera, render_projection const *projection, long camera_cluster_index, render_mirror *mirror);

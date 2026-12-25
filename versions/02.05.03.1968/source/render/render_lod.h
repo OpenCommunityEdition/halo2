@@ -31,7 +31,7 @@ struct s_render_lod_debug_globals
 	real lod_distance_scale;
 };
 
-/* ---------- prototypes/RENDER_LOD.CPP */
+/* ---------- prototypes */
 
 void render_lod_initialize(void);
 void render_lod_frame_begin(long player_window_count);

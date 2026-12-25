@@ -55,12 +55,9 @@ enum sound_event_fade_reason
 /* ---------- forward declarations */
 
 struct s_sound_channel_properties;
-struct sound_channel_datum;
 struct sound_channel_summary;
 struct sound_datum;
-struct sound_definition;
 struct sound_environment;
-struct sound_listener;
 struct sound_permutation;
 
 /* ---------- types */

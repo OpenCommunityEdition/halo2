@@ -182,12 +182,6 @@ struct s_render_target_state
 	bool tiled;
 };
 
-/* ---------- prototypes */
-
-void vertex_shader_lruv_delete_block_proc(long block_index);
-bool vertex_shader_lruv_locked_block_proc(long block_index);
-void rasterizer_submit_declaration(rasterizer_vertex_declaration const *declaration, long stream_index);
-
 /* ---------- globals */
 
 static profile_section rasterizer_submit_indices_profile = { "rasterizer_submit_indices", NONE, true };

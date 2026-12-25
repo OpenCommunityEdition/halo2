@@ -10,7 +10,6 @@
 
 union real_point3d;
 union real_vector2d;
-union real_vector4d;
 union real_point2d;
 
 /* ---------- prototypes */

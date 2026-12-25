@@ -91,10 +91,6 @@ struct structure_lightmap_section_data
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 };
 
-/* ---------- forward declarations */
-
-struct structure_cluster;
-
 /* ---------- prototypes */
 
 bool structure_lightmap_section_data_available(structure_lightmap_section const *section);

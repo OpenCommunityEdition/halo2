@@ -8,7 +8,6 @@
 
 /* ---------- forward declarations */
 
-union real_point3d;
 struct rasterizer_lens_flare_submit_parameters;
 
 /* ---------- prototypes */

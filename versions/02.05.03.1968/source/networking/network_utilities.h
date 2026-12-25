@@ -7,10 +7,6 @@
 #include "cseries/cseries.h"
 #include "math/color_math.h"
 
-/* ---------- forward declarations */
-
-class c_bitstream;
-
 /* ---------- prototypes */
 
 void network_set_machine_name_ascii(char const *name);

@@ -6,10 +6,6 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- forward declarations */
-
-struct s_transport_secure_identifier;
-
 /* ---------- prototypes */
 
 unsigned long network_time_get(void);

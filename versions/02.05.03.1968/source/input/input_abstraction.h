@@ -6,11 +6,6 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- forward declarations */
-
-enum e_controller_index;
-union real_euler_angles2d;
-
 /* ---------- constants */
 
 enum

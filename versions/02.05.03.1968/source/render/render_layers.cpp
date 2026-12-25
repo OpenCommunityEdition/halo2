@@ -63,8 +63,7 @@ static bool render_layer_bumpaccum_display_vertex(long stream_index, real_rectan
 
 /* ---------- globals */
 
-/* The layers that are drawn from the primitive list of their scene. Without the braces the compiler would use the
-   value instead of the variable. */
+/* The layers that are drawn from the primitive list of their scene. */
 static unsigned long const g_layers_which_use_primitive_lists =
 {
 	FLAG(_render_layer_bumpaccum_utility) |

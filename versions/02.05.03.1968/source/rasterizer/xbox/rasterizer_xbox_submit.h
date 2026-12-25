@@ -24,10 +24,6 @@ enum e_vertex_shader_class
 
 /* ---------- forward declarations */
 
-struct geometry_compression_info;
-struct geometry_part;
-struct geometry_section;
-struct geometry_section_info;
 struct rasterizer_vertex_buffer;
 struct rasterizer_vertex_declaration;
 struct pixel_shader;

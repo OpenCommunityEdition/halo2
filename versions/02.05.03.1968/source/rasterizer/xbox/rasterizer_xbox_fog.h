@@ -6,12 +6,6 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- forward declarations */
-
-struct render_fog;
-union real_point3d;
-union real_vector3d;
-
 /* ---------- prototypes */
 
 void rasterizer_fog_draw(void);

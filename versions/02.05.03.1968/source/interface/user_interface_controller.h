@@ -48,10 +48,7 @@ enum e_controller_component
 
 /* ---------- forward declarations */
 
-enum e_window_index;
 struct _XONLINE_USER;
-struct s_player_configuration;
-struct s_player_identifier;
 struct player_profile;
 struct s_user_interface_controller;
 

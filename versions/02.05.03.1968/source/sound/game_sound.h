@@ -47,7 +47,6 @@ struct sound_attachment_data
 
 /* ---------- forward declarations */
 
-enum string_id;
 struct location;
 union real_point3d;
 union real_vector3d;

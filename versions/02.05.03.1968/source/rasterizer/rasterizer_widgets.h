@@ -26,7 +26,6 @@ enum e_rasterizer_widget_flags
 
 /* ---------- forward declarations */
 
-struct bitmap_data;
 union real_point3d;
 
 /* ---------- prototypes */

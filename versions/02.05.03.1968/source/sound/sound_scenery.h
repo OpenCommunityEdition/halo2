@@ -14,10 +14,6 @@
 
 #define SOUND_SCENERY_DEFINITION_TAG 'ssce'
 
-/* ---------- forward declarations */
-
-struct object_placement_data;
-
 /* ---------- types */
 
 struct _sound_scenery_definition

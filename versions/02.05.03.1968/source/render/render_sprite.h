@@ -90,7 +90,7 @@ struct build_sprite_data
 	build_sprite_group groups[MAXIMUM_NUMBER_OF_BUILD_SPRITE_BITMAPS];
 };
 
-/* ---------- prototypes/RENDER_SPRITE.CPP */
+/* ---------- prototypes */
 
 void build_sprite_prepare_for_window(void);
 

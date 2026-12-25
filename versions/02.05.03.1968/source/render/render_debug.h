@@ -10,16 +10,8 @@
 
 union real_argb_color;
 union real_point3d;
-union real_rectangle3d;
 union real_vector3d;
-struct real_matrix4x3;
 struct collision_result;
-struct real_matrix3x3;
-struct real_plane3d;
-union real_point2d;
-struct real_quaternion;
-union real_rectangle2d;
-union real_vector2d;
 
 /* ---------- prototypes */
 

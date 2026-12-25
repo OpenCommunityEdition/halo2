@@ -43,13 +43,13 @@ struct lruv_cache
 
 struct lruv_cache_block : s_datum_header
 {
-	word pad;
+	byte unused_flags[2];
 	long page_count;
 	long first_page_index;
 	long next_block_index;
 	long previous_block_index;
 	unsigned long last_used_frame_index;
-	unsigned long unused;
+	unsigned long unused[1];
 };
 
 struct lruv_cache_hole
@@ -449,18 +449,18 @@ bool lruv_block_touched(lruv_cache *cache, long block_index)
 
 void lruv_cache_get_page_usage(lruv_cache *cache, unsigned char *page_usage)
 {
-	c_data_iterator<lruv_cache_block> block_iterator;
+	c_data_iterator<lruv_cache_block> iterator;
 
 	lruv_cache_verify(cache, true);
 	csmemset(page_usage, 0, cache->page_count);
 
-	block_iterator.begin(cache->blocks);
-	while (block_iterator.next())
+	iterator.begin(cache->blocks);
+	while (iterator.next())
 	{
-		lruv_cache_block *block = block_iterator.get_datum();
+		lruv_cache_block *block = iterator.get_datum();
 		unsigned char block_usage = FLAG(_lruv_cache_page_usage_allocated_bit);
 
-		if (cache->locked_block_proc && cache->locked_block_proc(block_iterator.get_index()))
+		if (cache->locked_block_proc && cache->locked_block_proc(iterator.get_index()))
 		{
 			SET_FLAG(block_usage, _lruv_cache_page_usage_locked_bit, true);
 		}
@@ -477,7 +477,7 @@ void lruv_cache_get_page_usage(lruv_cache *cache, unsigned char *page_usage)
 
 		if (cache->usage_block_proc)
 		{
-			unsigned char custom = cache->usage_block_proc(block_iterator.get_index());
+			unsigned char custom = cache->usage_block_proc(iterator.get_index());
 
 			match_assert(THIS_FILE, 648, (custom & FLAG_RANGE(0, k_lruv_cache_page_usage_flags_built_in_count-1)) == 0);
 			block_usage |= custom;

@@ -12040,7 +12040,6 @@ _scenario_resource_private_definitions = 0x007D75E8 scenario_resource_definition
 # scenario.obj
 _scenario_new_name = 0x008B8758 scenario.obj size:0x100
 # particles.obj
-_particle_effect_marker_names = 0x00821E7C particles.obj size:0x8
 
 # Zone.obj
 _areas_block_field_sets = 0x00809188 Zone.obj size:0x38
@@ -12271,7 +12270,6 @@ _pathfinding_hint_type_enum_strings = 0x00812D00 sector.obj size:0x4
 
 # sector.obj
 _environment_object_bsp_refs_fields = 0x00812BB0 sector.obj size:0x40
-_player_control_globals = 0x00B87AA0 player_control.obj size:0x4
 
 # ai_script.obj
 ?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8
@@ -12321,7 +12319,6 @@ outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray
 outside 0x00861270 tool.obj ?command_line@@3PADA +0x100 in ?get_command_line@@YAFPAPAPAD@Z at 0x2F
 outside 0x00863944 NEUQUANT.obj _lengthcount +0x0 in ?initnet@@YAXPAEHH@Z at 0x11
 # cheats.obj
-?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
 # intermediate_animation.obj
 
 # animation_joints.obj
@@ -12420,11 +12417,8 @@ _k_half_circle = 0x00955528 cache_files.obj size:0x4
 _k_quarter_circle = 0x0095552C cache_files.obj size:0x4
 _k_eighth_circle = 0x00955530 cache_files.obj size:0x4
 # sector_geometry.obj
-?test_ray_2d_failure_direction@@3Treal_vector3d@@A = 0x00E8007C sector_geometry.obj size:0xC
-?test_ray_2d_failure_start_point@@3Treal_point3d@@A = 0x00E80088 sector_geometry.obj size:0xC
 
 # ai_script.obj
-?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8
 # model_definitions.obj
 _model_render_model_reference = 0x007FA934 model_definitions.obj size:0xC
 _model_collision_model_reference = 0x007FA940 model_definitions.obj size:0xC
@@ -12738,6 +12732,799 @@ constant 0x800000 units.obj
 
 # synchronize_environment_objects.obj: the catch block of basic_string::_Copy returns the address where to go on
 outside 0x0040A15D synchronize_environment_objects.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D
+# NEUQUANT.obj
+?alphadec@@3HA = 0x0086394C NEUQUANT.obj size:0x4
+
+# actions.obj
+?global_temporary_render_color@@3Treal_argb_color@@A = 0x00E88EC8 actions.obj size:0x10
+
+# actor_firing_position.obj
+?global_temporary_sort_firing_position_array@@3PBUfiring_position@@B = 0x00E880BC actor_firing_position.obj size:0x4
+
+# actor_looking.obj
+_k_degrees_to_radians = 0x00798304 actor_looking.obj size:0x4
+
+# actor_moving.obj
+?g_obstacles_cache@@3Uobstacles@@A = 0x00E882A0 actor_moving.obj size:0xC08
+
+# actor_moving_flying_vehicle_obstacle_avoidance.obj
+_sense_ray_avoidance_weights = 0x007A62B8 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x120
+_avoid_ray_avoidance_weights = 0x007A63D8 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x8
+_avoid_ray_adjacent_fractions = 0x007A63E0 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x8
+
+# actor_moving_vehicle_directional_ground.obj
+_k_rad = 0x007A89E8 actor_moving_vehicle_directional_ground.obj size:0x4
+?round_turn_center@@3Treal_point3d@@A = 0x00ED8840 actor_moving_vehicle_directional_ground.obj size:0xC
+
+# actor_moving_vehicle_nondirectional_flying.obj
+_k_rad = 0x007A89C8 actor_moving_vehicle_nondirectional_flying.obj size:0x4
+
+# actor_moving_vehicle_nondirectional_ground.obj
+_k_rad = 0x007A8988 actor_moving_vehicle_nondirectional_ground.obj size:0x4
+
+# actor_perception.obj
+_global_combat_status_table = 0x00795360 actor_perception.obj size:0x1C
+_global_acknowledgement_speeds = 0x0079537C actor_perception.obj size:0x20
+?profile_section_ai_prop_actor_prop_state_refresh@?1??actor_prop_state_refresh@@YAXJJPAUactor_position_data@@0_N@Z@4Uprofile_section@@A = 0x00832ED0 actor_perception.obj size:0x5F8
+
+# actor_type_elite.obj
+?charge_when_cornered_impulse@@3VBehavior_impulse@@A = 0x00E89318 actor_type_elite.obj size:0x14
+
+# actor_type_grunt.obj
+?scared_by_leader_behavior@@3VJoint_primitive_behavior@@A = 0x00E890D0 actor_type_grunt.obj size:0x50
+
+# actors.obj
+_global_movement_animation_states = 0x00761B98 actors.obj size:0x18
+?actor_data@@3PAUs_data_array@@A = 0x009555D0 actors.obj size:0x4
+
+# ai.obj
+?ai_globals@@3PAUai_globals_type@@A = 0x00B980F0 ai.obj size:0x4
+
+# ai_communication.obj
+?global_reply_events@@3PAUdialogue_event_status@@A = 0x00E88238 ai_communication.obj size:0x4
+
+# ai_debug.obj
+_global_ai_debug_firing_position_colors = 0x00777DE0 ai_debug.obj size:0x110
+?actor_path_debug_array@@3PAUpath_debug_storage@@A = 0x00CAAF68 ai_debug.obj size:0x4
+
+# ai_orders.obj
+?g_trigger_activations@@3PAJA = 0x00955534 ai_orders.obj size:0x4
+
+# ai_profile.obj
+?global_ai_profile_string_position@@3FA = 0x00E68260 ai_profile.obj size:0x4
+
+# animation_joints.obj
+_k_2pi = 0x006F39D4 animation_joints.obj size:0x4
+_k_pi = 0x006F39D8 animation_joints.obj size:0x4
+_k_half_pi = 0x006F39DC animation_joints.obj size:0x4
+_k_quarter_pi = 0x006F39E0 animation_joints.obj size:0x4
+_k_one_over_root2 = 0x006F39E4 animation_joints.obj size:0x4
+_k_cosine30 = 0x006F39E8 animation_joints.obj size:0x4
+_k_sine30 = 0x006F39EC animation_joints.obj size:0x4
+_k_cosine45 = 0x008619A0 animation_joints.obj size:0x4
+_k_sine45 = 0x008619A4 animation_joints.obj size:0x4
+_k_cosine60 = 0x008619A8 animation_joints.obj size:0x4
+_k_sine60 = 0x008619AC animation_joints.obj size:0x4
+_k_full_circle = 0x008619B0 animation_joints.obj size:0x4
+_k_half_circle = 0x008619B4 animation_joints.obj size:0x4
+_k_quarter_circle = 0x008619B8 animation_joints.obj size:0x4
+_k_eighth_circle = 0x008619BC animation_joints.obj size:0x4
+
+# antenna.obj
+?antenna_data@@3PAUs_data_array@@A = 0x00ED85C8 antenna.obj size:0x4
+
+# antenna_definitions.obj
+_k_2pi = 0x00738158 antenna_definitions.obj size:0x4
+_k_pi = 0x0073815C antenna_definitions.obj size:0x4
+_k_half_pi = 0x00738160 antenna_definitions.obj size:0x4
+_k_quarter_pi = 0x00738164 antenna_definitions.obj size:0x4
+_k_one_over_root2 = 0x00738168 antenna_definitions.obj size:0x4
+_k_cosine30 = 0x0073816C antenna_definitions.obj size:0x4
+_k_sine30 = 0x00738170 antenna_definitions.obj size:0x4
+_antenna_bitmaps_reference = 0x007EF5D8 antenna_definitions.obj size:0x10
+_antenna_vertex_block_fields = 0x007EF5E8 antenna_definitions.obj size:0xB0
+_antenna_vertex_block_field_sets = 0x007EF698 antenna_definitions.obj size:0x38
+_antenna_block_fields = 0x007EF700 antenna_definitions.obj size:0xA0
+_antenna_block_field_sets = 0x007EF7A0 antenna_definitions.obj size:0x38
+_antenna_block = 0x007EF7D8 antenna_definitions.obj size:0x30
+?antenna_group@@3Utag_group@@A = 0x007EF808 antenna_definitions.obj size:0x60
+_k_cosine45 = 0x008B852C antenna_definitions.obj size:0x4
+_k_sine45 = 0x008B8530 antenna_definitions.obj size:0x4
+_k_cosine60 = 0x008B8534 antenna_definitions.obj size:0x4
+_k_sine60 = 0x008B8538 antenna_definitions.obj size:0x4
+_k_full_circle = 0x008B853C antenna_definitions.obj size:0x4
+_k_half_circle = 0x008B8540 antenna_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8544 antenna_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8548 antenna_definitions.obj size:0x4
+
+# async.obj
+?async_thread@@3PAXA = 0x008FBCE8 async.obj size:0x4
+?async_task_timing_lines@@3PAUstatus_line@@A = 0x008FE790 async.obj size:0x9FC
+
+# behavior.obj
+?global_style_vector@@3PAKA = 0x0080E810 behavior.obj size:0x4
+?global_condition_flags@@3JA = 0x009567A4 behavior.obj size:0x4
+
+# behavior_alert.obj
+?alert_behavior@@3VMutex_group@@A = 0x00E89554 behavior_alert.obj size:0x30
+
+# behavior_avoid.obj
+?avoid_behavior@@3VPrimitive_behavior@@A = 0x00E896F4 behavior_avoid.obj size:0x30
+
+# behavior_charge.obj
+?charge_behavior@@3VMutex_group@@A = 0x00E89988 behavior_charge.obj size:0x30
+
+# behavior_cover.obj
+?cover_behavior@@3VPrimitive_behavior@@A = 0x00E891F4 behavior_cover.obj size:0x30
+
+# behavior_crossfire.obj
+?crossfire_behavior@@3VJoint_primitive_behavior@@A = 0x00E89838 behavior_crossfire.obj size:0x50
+
+# behavior_engage.obj
+?engage_behavior@@3VMutex_group@@A = 0x00E89190 behavior_engage.obj size:0x30
+
+# behavior_follow.obj
+?follow_behavior@@3VPrimitive_behavior@@A = 0x00E8934C behavior_follow.obj size:0x30
+
+# behavior_formation.obj
+?formation_behavior@@3VJoint_primitive_behavior@@A = 0x00E89248 behavior_formation.obj size:0x50
+
+# behavior_guard.obj
+?guard_behavior@@3VPrimitive_behavior@@A = 0x00E898A8 behavior_guard.obj size:0x30
+
+# behavior_investigate.obj
+?investigate_behavior@@3VPrimitive_behavior@@A = 0x00E89654 behavior_investigate.obj size:0x30
+
+# behavior_postcombat.obj
+?postcombat_behavior@@3VMutex_group@@A = 0x00E89604 behavior_postcombat.obj size:0x30
+
+# behavior_presearch.obj
+?presearch_behavior@@3VMutex_group@@A = 0x00E89000 behavior_presearch.obj size:0x30
+
+# behavior_root.obj
+?root_behavior@@3VMutex_group@@A = 0x00E893C4 behavior_root.obj size:0x30
+
+# behavior_search.obj
+?search_behavior@@3VMutex_group@@A = 0x00E89080 behavior_search.obj size:0x30
+
+# behavior_self_preserve.obj
+?self_preservation_behavior@@3VMutex_group@@A = 0x00E89774 behavior_self_preserve.obj size:0x30
+
+# behavior_stunned.obj
+?stunned_behavior@@3VPrimitive_behavior@@A = 0x00E88F38 behavior_stunned.obj size:0x30
+
+# behavior_suppress.obj
+?suppress_behavior@@3VPrimitive_behavior@@A = 0x00E88F88 behavior_suppress.obj size:0x30
+
+# behavior_surprise.obj
+?surprise_behavior@@3VJoint_primitive_behavior@@A = 0x00E897C8 behavior_surprise.obj size:0x50
+
+# behavior_uncover.obj
+?uncover_behavior@@3VPrimitive_behavior@@A = 0x00E896A4 behavior_uncover.obj size:0x30
+
+# behavior_vehicle_fight.obj
+?vehicle_fight_behavior@@3VPrimitive_behavior@@A = 0x00E89414 behavior_vehicle_fight.obj size:0x30
+
+# bink_playback.obj
+?debug_bink@@3_NA = 0x00B277A8 bink_playback.obj size:0x1
+
+# bipeds.obj
+?debug_objects_biped_physics_pills@@3_NA = 0x00B27ED1 bipeds.obj size:0x1
+?biped_meter_display@@3_NA = 0x00B289F4 bipeds.obj size:0x2
+
+# bitmap_group.obj
+_bitmap_data_block_field_sets = 0x007D3F08 bitmap_group.obj size:0x70
+_bitmap_data_block = 0x007D3F78 bitmap_group.obj size:0x30
+_bitmap_group_sprite_block_fields = 0x007D3FA8 bitmap_group.obj size:0x90
+_bitmap_group_sprite_block_field_sets = 0x007D4038 bitmap_group.obj size:0x38
+_bitmap_group_sprite_block = 0x007D4070 bitmap_group.obj size:0x30
+_bitmap_group_sequence_block_fields = 0x007D40A0 bitmap_group.obj size:0x60
+_bitmap_group_sequence_block_field_sets = 0x007D4100 bitmap_group.obj size:0x38
+_bitmap_group_sequence_block = 0x007D4138 bitmap_group.obj size:0x30
+_bitmap_group_flags_strings = 0x007D4168 bitmap_group.obj size:0x18
+_bitmap_group_flags = 0x007D4180 bitmap_group.obj size:0x8
+_bitmap_group_types_strings = 0x007D4188 bitmap_group.obj size:0x14
+_bitmap_group_types = 0x007D419C bitmap_group.obj size:0xC
+_bitmap_group_usages_strings = 0x007D41A8 bitmap_group.obj size:0x18
+_bitmap_group_usages = 0x007D41C0 bitmap_group.obj size:0xC
+_bitmap_group_formats_strings = 0x007D41CC bitmap_group.obj size:0x18
+_bitmap_group_formats = 0x007D41E4 bitmap_group.obj size:0xC
+_bitmap_group_sprite_budgets_strings = 0x007D41F0 bitmap_group.obj size:0x14
+_bitmap_group_sprite_budgets = 0x007D4204 bitmap_group.obj size:0xC
+_bitmap_group_sprite_usages_strings = 0x007D4210 bitmap_group.obj size:0xC
+_bitmap_group_sprite_usages = 0x007D421C bitmap_group.obj size:0xC
+_bitmap_pixel_data = 0x007D4228 bitmap_group.obj size:0x1C
+_color_plate_data = 0x007D4244 bitmap_group.obj size:0x1C
+_bitmap_block_fields = 0x007D4260 bitmap_group.obj size:0x200
+?bitmap_downsample@@3_NA = 0x008B5188 bitmap_group.obj size:0x4
+
+# build_bsp3d.obj
+_k_2pi = 0x006E93C4 build_bsp3d.obj size:0x4
+_k_pi = 0x006E93C8 build_bsp3d.obj size:0x4
+_k_half_pi = 0x006E93CC build_bsp3d.obj size:0x4
+_k_quarter_pi = 0x006E93D0 build_bsp3d.obj size:0x4
+_k_one_over_root2 = 0x006E93D4 build_bsp3d.obj size:0x4
+_k_cosine30 = 0x006E93D8 build_bsp3d.obj size:0x4
+_k_sine30 = 0x006E93DC build_bsp3d.obj size:0x4
+_k_cosine45 = 0x008615C4 build_bsp3d.obj size:0x4
+_k_sine45 = 0x008615C8 build_bsp3d.obj size:0x4
+_k_cosine60 = 0x008615CC build_bsp3d.obj size:0x4
+_k_sine60 = 0x008615D0 build_bsp3d.obj size:0x4
+_k_full_circle = 0x008615D4 build_bsp3d.obj size:0x4
+_k_half_circle = 0x008615D8 build_bsp3d.obj size:0x4
+_k_quarter_circle = 0x008615DC build_bsp3d.obj size:0x4
+_k_eighth_circle = 0x008615E0 build_bsp3d.obj size:0x4
+
+# build_collision_bsp.obj
+_k_2pi = 0x006E9730 build_collision_bsp.obj size:0x4
+_k_pi = 0x006E9734 build_collision_bsp.obj size:0x4
+_k_half_pi = 0x006E9738 build_collision_bsp.obj size:0x4
+_k_quarter_pi = 0x006E973C build_collision_bsp.obj size:0x4
+_k_one_over_root2 = 0x006E9740 build_collision_bsp.obj size:0x4
+_k_cosine30 = 0x006E9744 build_collision_bsp.obj size:0x4
+_k_sine30 = 0x006E9748 build_collision_bsp.obj size:0x4
+_k_cosine45 = 0x008615E4 build_collision_bsp.obj size:0x4
+_k_sine45 = 0x008615E8 build_collision_bsp.obj size:0x4
+_k_cosine60 = 0x008615EC build_collision_bsp.obj size:0x4
+_k_sine60 = 0x008615F0 build_collision_bsp.obj size:0x4
+_k_full_circle = 0x008615F4 build_collision_bsp.obj size:0x4
+_k_half_circle = 0x008615F8 build_collision_bsp.obj size:0x4
+_k_quarter_circle = 0x008615FC build_collision_bsp.obj size:0x4
+_k_eighth_circle = 0x00861600 build_collision_bsp.obj size:0x4
+
+# cache_file_vertex_buffers.obj
+__TI2?AVuse_count_is_zero@boost@@ = 0x007C0CC0 cache_file_vertex_buffers.obj size:0x10
+??_R0?AVuse_count_is_zero@boost@@@8 = 0x00819588 cache_file_vertex_buffers.obj size:0x26
+
+# cache_files_windows.obj
+?display_precache_progress@@3_NA = 0x00B28FB8 cache_files_windows.obj size:0x4
+
+# character_definitions.obj
+_character_general_block_fields = 0x007D7640 character_definitions.obj size:0x60
+_character_general_block_field_sets = 0x007D76A0 character_definitions.obj size:0x38
+_character_vitality_block_fields = 0x007D7718 character_definitions.obj size:0x190
+_character_vitality_block_field_sets = 0x007D78A8 character_definitions.obj size:0x38
+_character_perception_block_fields = 0x007D7920 character_definitions.obj size:0x120
+_character_perception_block_field_sets = 0x007D7A40 character_definitions.obj size:0x38
+_character_look_block_fields = 0x007D7AA8 character_definitions.obj size:0xC0
+_character_look_block_field_sets = 0x007D7B68 character_definitions.obj size:0x38
+_character_movement_block_fields = 0x007D7BE0 character_definitions.obj size:0x50
+_character_movement_block_field_sets = 0x007D7C30 character_definitions.obj size:0x38
+_character_engage_block_fields = 0x007D7C98 character_definitions.obj size:0x50
+_character_engage_block_field_sets = 0x007D7CE8 character_definitions.obj size:0x38
+_character_evasion_block_fields = 0x007D7D50 character_definitions.obj size:0x60
+_character_evasion_block_field_sets = 0x007D7DB0 character_definitions.obj size:0x38
+_character_cover_block_fields = 0x007D7E18 character_definitions.obj size:0xD0
+_character_cover_block_field_sets = 0x007D7EE8 character_definitions.obj size:0x38
+_character_search_block_fields = 0x007D7F60 character_definitions.obj size:0x70
+_character_search_block_field_sets = 0x007D7FD0 character_definitions.obj size:0x38
+_character_presearch_block_fields = 0x007D8038 character_definitions.obj size:0x60
+_character_presearch_block_field_sets = 0x007D8098 character_definitions.obj size:0x38
+_character_weapon_reference = 0x007D8100 character_definitions.obj size:0xC
+_character_weapons_block_fields = 0x007D8140 character_definitions.obj size:0x280
+_character_weapons_block_field_sets = 0x007D83C0 character_definitions.obj size:0x38
+_global_ai_grenade_type_enum_strings = 0x007D8428 character_definitions.obj size:0xC
+?global_ai_grenade_type_enum@@3Uenum_definition@@A = 0x007D8434 character_definitions.obj size:0xC
+_character_grenade_trajectory_type_enum_strings = 0x007D8440 character_definitions.obj size:0xC
+_character_grenade_trajectory_type_enum = 0x007D844C character_definitions.obj size:0xC
+_character_grenade_stimulus_type_enum_strings = 0x007D8458 character_definitions.obj size:0xC
+_character_grenade_stimulus_type_enum = 0x007D8464 character_definitions.obj size:0xC
+_character_grenades_block_fields = 0x007D8470 character_definitions.obj size:0x110
+_character_grenades_block_field_sets = 0x007D8580 character_definitions.obj size:0x38
+_character_grenades_block = 0x007D85B8 character_definitions.obj size:0x30
+_character_flags_strings = 0x007D85E8 character_definitions.obj size:0x4
+_character_flags = 0x007D85EC character_definitions.obj size:0x8
+_character_parent_character_reference = 0x007D85F4 character_definitions.obj size:0xC
+_character_unit_reference = 0x007D8600 character_definitions.obj size:0xC
+_character_style_reference = 0x007D860C character_definitions.obj size:0xC
+_character_actor_variant_reference = 0x007D8618 character_definitions.obj size:0xC
+_character_major_character_reference = 0x007D8624 character_definitions.obj size:0xC
+_character_block_fields = 0x007D8630 character_definitions.obj size:0x1A0
+_character_block_field_sets = 0x007D87D0 character_definitions.obj size:0x38
+_character_block = 0x007D8808 character_definitions.obj size:0x30
+?character_group@@3Utag_group@@A = 0x007D8838 character_definitions.obj size:0x60
+
+# cinematics.obj
+?cinematic_globals@@3PAUcinematic_globals_definition@@A = 0x009554F0 cinematics.obj size:0x4
+
+# clump.obj
+?clump_data@@3PAUs_data_array@@A = 0x00E880E0 clump.obj size:0x4
+
+# collision_bsp_definitions.obj
+_k_2pi = 0x0074D998 collision_bsp_definitions.obj size:0x4
+_k_pi = 0x0074D99C collision_bsp_definitions.obj size:0x4
+_k_half_pi = 0x0074D9A0 collision_bsp_definitions.obj size:0x4
+_k_quarter_pi = 0x0074D9A4 collision_bsp_definitions.obj size:0x4
+_k_one_over_root2 = 0x0074D9A8 collision_bsp_definitions.obj size:0x4
+_k_cosine30 = 0x0074D9AC collision_bsp_definitions.obj size:0x4
+_k_sine30 = 0x0074D9B0 collision_bsp_definitions.obj size:0x4
+_k_cosine45 = 0x008D7FF8 collision_bsp_definitions.obj size:0x4
+_k_sine45 = 0x008D7FFC collision_bsp_definitions.obj size:0x4
+_k_cosine60 = 0x008D8000 collision_bsp_definitions.obj size:0x4
+_k_sine60 = 0x008D8004 collision_bsp_definitions.obj size:0x4
+_k_full_circle = 0x008D8008 collision_bsp_definitions.obj size:0x4
+_k_half_circle = 0x008D800C collision_bsp_definitions.obj size:0x4
+_k_quarter_circle = 0x008D8010 collision_bsp_definitions.obj size:0x4
+_k_eighth_circle = 0x008D8014 collision_bsp_definitions.obj size:0x4
+
+# collision_debug.obj
+?collision_debug_phantom_bsp_found@@3_NA = 0x00E67A39 collision_debug.obj size:0x3
+
+# collision_model_definitions.obj
+_k_2pi = 0x00745C64 collision_model_definitions.obj size:0x4
+_k_pi = 0x00745C68 collision_model_definitions.obj size:0x4
+_k_half_pi = 0x00745C6C collision_model_definitions.obj size:0x4
+_k_quarter_pi = 0x00745C70 collision_model_definitions.obj size:0x4
+_k_one_over_root2 = 0x00745C74 collision_model_definitions.obj size:0x4
+_k_cosine30 = 0x00745C78 collision_model_definitions.obj size:0x4
+_k_sine30 = 0x00745C7C collision_model_definitions.obj size:0x4
+_k_cosine45 = 0x008B86CC collision_model_definitions.obj size:0x4
+_k_sine45 = 0x008B86D0 collision_model_definitions.obj size:0x4
+_k_cosine60 = 0x008B86D4 collision_model_definitions.obj size:0x4
+_k_sine60 = 0x008B86D8 collision_model_definitions.obj size:0x4
+_k_full_circle = 0x008B86DC collision_model_definitions.obj size:0x4
+_k_half_circle = 0x008B86E0 collision_model_definitions.obj size:0x4
+_k_quarter_circle = 0x008B86E4 collision_model_definitions.obj size:0x4
+_k_eighth_circle = 0x008B86E8 collision_model_definitions.obj size:0x4
+
+# collision_usage.obj
+?global_collision_period_depth@@3FA = 0x00B02B9C collision_usage.obj size:0x4
+
+# collisions.obj
+?debug_collision_skip_vectors@@3_NA = 0x008FBC35 collisions.obj size:0x3
+
+# color_table_group.obj
+_color_block_field_sets = 0x007F4F98 color_table_group.obj size:0x38
+?global_color_table_reference@@3Utag_reference_definition@@A = 0x007F5000 color_table_group.obj size:0xC
+_color_table_block_fields = 0x007F500C color_table_group.obj size:0x20
+_color_table_block_field_sets = 0x007F502C color_table_group.obj size:0x38
+_color_table_block = 0x007F5064 color_table_group.obj size:0x34
+?color_table_group@@3Utag_group@@A = 0x007F5098 color_table_group.obj size:0x60
+
+# connected_geometry_plane_builder.obj
+__plane_normal_robust_epsilon = 0x006E495C connected_geometry_plane_builder.obj size:0x4
+
+# console.obj
+?g_status_line_tail@@3PAUstatus_line@@A = 0x008B6EE4 console.obj size:0x4
+
+# contrail_definitions.obj
+_contrail_point_states_block_fields = 0x007F2CD8 contrail_definitions.obj size:0xB0
+_contrail_point_states_block_field_sets = 0x007F2D88 contrail_definitions.obj size:0x38
+_contrail_block_fields = 0x007F2E68 contrail_definitions.obj size:0x320
+_contrail_block_field_sets = 0x007F3188 contrail_definitions.obj size:0x38
+_contrail_block = 0x007F31C0 contrail_definitions.obj size:0x30
+?global_contrail_reference@@3Utag_reference_definition@@A = 0x007F3250 contrail_definitions.obj size:0xC
+
+# contrails.obj
+?contrail_data@@3PAUs_data_array@@A = 0x00B9919C contrails.obj size:0x4
+
+# damage.obj
+_k_global_material_index_none = 0x007772CC damage.obj size:0x4
+?debug_damage@@3_NA = 0x00C15DD7 damage.obj size:0x1
+
+# damage_effect_definitions.obj
+_k_2pi = 0x0071BFE4 damage_effect_definitions.obj size:0x4
+_k_pi = 0x0071BFE8 damage_effect_definitions.obj size:0x4
+_k_half_pi = 0x0071BFEC damage_effect_definitions.obj size:0x4
+_k_quarter_pi = 0x0071BFF0 damage_effect_definitions.obj size:0x4
+_k_one_over_root2 = 0x0071BFF4 damage_effect_definitions.obj size:0x4
+_k_cosine30 = 0x0071BFF8 damage_effect_definitions.obj size:0x4
+_k_sine30 = 0x0071BFFC damage_effect_definitions.obj size:0x4
+?global_continuous_damage_reference@@3Utag_reference_definition@@A = 0x007D9014 damage_effect_definitions.obj size:0xC
+_screen_flash_type_enum_strings = 0x007D9020 damage_effect_definitions.obj size:0x1C
+_screen_flash_type_enum = 0x007D903C damage_effect_definitions.obj size:0xC
+_screen_flash_priority_enum_strings = 0x007D9048 damage_effect_definitions.obj size:0xC
+_screen_flash_priority_enum = 0x007D9054 damage_effect_definitions.obj size:0xC
+_damage_side_effect_enum_strings = 0x007D9060 damage_effect_definitions.obj size:0x10
+_damage_side_effect_enum = 0x007D9070 damage_effect_definitions.obj size:0xC
+_damage_category_enum_strings = 0x007D907C damage_effect_definitions.obj size:0x34
+_damage_category_enum = 0x007D90B0 damage_effect_definitions.obj size:0xC
+_damage_flags_strings = 0x007D90BC damage_effect_definitions.obj size:0x34
+_damage_flags = 0x007D90F0 damage_effect_definitions.obj size:0x8
+_damage_effect_flags_strings = 0x007D90F8 damage_effect_definitions.obj size:0x4
+_damage_effect_flags = 0x007D90FC damage_effect_definitions.obj size:0xC
+_damage_effect_block_fields = 0x007D9108 damage_effect_definitions.obj size:0x5B0
+_damage_effect_block_field_sets = 0x007D96B8 damage_effect_definitions.obj size:0x38
+_damage_effect_block = 0x007D96F0 damage_effect_definitions.obj size:0x30
+?damage_effect_group@@3Utag_group@@A = 0x007D9720 damage_effect_definitions.obj size:0x60
+_continuous_damage_effect_block_fields = 0x007D9780 damage_effect_definitions.obj size:0x480
+_continuous_damage_effect_block_field_sets = 0x007D9C00 damage_effect_definitions.obj size:0x38
+_continuous_damage_effect_block = 0x007D9C38 damage_effect_definitions.obj size:0x30
+_k_cosine45 = 0x008B8204 damage_effect_definitions.obj size:0x4
+_k_sine45 = 0x008B8208 damage_effect_definitions.obj size:0x4
+_k_cosine60 = 0x008B820C damage_effect_definitions.obj size:0x4
+_k_sine60 = 0x008B8210 damage_effect_definitions.obj size:0x4
+_k_full_circle = 0x008B8214 damage_effect_definitions.obj size:0x4
+_k_half_circle = 0x008B8218 damage_effect_definitions.obj size:0x4
+_k_quarter_circle = 0x008B821C damage_effect_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8220 damage_effect_definitions.obj size:0x4
+
+# damage_resistance_definitions.obj
+_global_damage_resistance_flags_definition_strings = 0x00814A9C damage_resistance_definitions.obj size:0x1C
+?global_damage_resistance_flags_definition@@3Uflags_definition@@A = 0x00814AB8 damage_resistance_definitions.obj size:0x8
+_damage_material_old_flags_strings = 0x00814AC0 damage_resistance_definitions.obj size:0x4
+_damage_material_old_flags = 0x00814AC4 damage_resistance_definitions.obj size:0xC
+_global_damage_materials_old_block_fields = 0x00814AD0 damage_resistance_definitions.obj size:0x90
+_global_damage_materials_old_block_field_sets = 0x00814B60 damage_resistance_definitions.obj size:0x38
+?global_damage_materials_old_block@@3Utag_block_definition@@A = 0x00814B98 damage_resistance_definitions.obj size:0x30
+_global_damage_nodes_block_fields = 0x00814BC8 damage_resistance_definitions.obj size:0x40
+_global_damage_nodes_block_field_sets = 0x00814C08 damage_resistance_definitions.obj size:0x38
+?global_damage_nodes_block@@3Utag_block_definition@@A = 0x00814C40 damage_resistance_definitions.obj size:0x30
+_damage_region_flags_strings = 0x00814C70 damage_resistance_definitions.obj size:0x28
+_damage_region_flags = 0x00814C98 damage_resistance_definitions.obj size:0x8
+_damage_permutations_block_fields = 0x00814CA0 damage_resistance_definitions.obj size:0x20
+_damage_permutations_block_field_sets = 0x00814CC0 damage_resistance_definitions.obj size:0x38
+_damage_permutations_block = 0x00814CF8 damage_resistance_definitions.obj size:0x30
+_global_damage_regions_block_fields = 0x00814D28 damage_resistance_definitions.obj size:0x80
+_global_damage_regions_block_field_sets = 0x00814DA8 damage_resistance_definitions.obj size:0x38
+?global_damage_regions_block@@3Utag_block_definition@@A = 0x00814DE0 damage_resistance_definitions.obj size:0x30
+_global_damage_modifiers_block_fields = 0x00814E10 damage_resistance_definitions.obj size:0x20
+_global_damage_modifiers_block_field_sets = 0x00814E30 damage_resistance_definitions.obj size:0x38
+?global_damage_modifiers_block@@3Utag_block_definition@@A = 0x00814E68 damage_resistance_definitions.obj size:0x30
+_global_damage_resistance_block_fields = 0x00814E98 damage_resistance_definitions.obj size:0x300
+_global_damage_resistance_block_field_sets = 0x00815198 damage_resistance_definitions.obj size:0x38
+?global_damage_resistance_block@@3Utag_block_definition@@A = 0x008151D0 damage_resistance_definitions.obj size:0x30
+_damage_part_node_names = 0x00815200 damage_resistance_definitions.obj size:0x160
+
+# debug_keys.obj
+?global_debug_key_down@@3PAJA = 0x009542C4 debug_keys.obj size:0x4
+
+# debug_memory.obj
+?g_emergancy_memory_reserve@@3PAXA = 0x008B5648 debug_memory.obj size:0x4
+
+# decal_definitions.obj
+?global_decal_reference@@3Utag_reference_definition@@A = 0x007E1DE0 decal_definitions.obj size:0xC
+_decal_flags_strings = 0x007E1DEC decal_definitions.obj size:0x24
+_decal_flags = 0x007E1E10 decal_definitions.obj size:0x8
+_decal_type_enum_strings = 0x007E1E18 decal_definitions.obj size:0x10
+_decal_type_enum = 0x007E1E28 decal_definitions.obj size:0xC
+_decal_layer_enum_strings = 0x007E1E34 decal_definitions.obj size:0x14
+_decal_layer_enum = 0x007E1E48 decal_definitions.obj size:0x10
+_decal_block_fields = 0x007E1E58 decal_definitions.obj size:0x220
+_decal_block_field_sets = 0x007E2078 decal_definitions.obj size:0x38
+_decal_block = 0x007E20B0 decal_definitions.obj size:0x30
+
+# decals.obj
+?debug_decals@@3_NA = 0x00B991C0 decals.obj size:0x4
+?global_decal_data@@3PAUs_data_array@@A = 0x00BA09CC decals.obj size:0x4
+
+# device_definitions.obj
+_k_2pi = 0x0073429C device_definitions.obj size:0x4
+_k_pi = 0x007342A0 device_definitions.obj size:0x4
+_k_half_pi = 0x007342A4 device_definitions.obj size:0x4
+_k_quarter_pi = 0x007342A8 device_definitions.obj size:0x4
+_k_one_over_root2 = 0x007342AC device_definitions.obj size:0x4
+_k_cosine30 = 0x007342B0 device_definitions.obj size:0x4
+_k_sine30 = 0x007342B4 device_definitions.obj size:0x4
+_device_effect_reference_group_tags = 0x007EC6B8 device_definitions.obj size:0xC
+_device_effect_reference = 0x007EC6C4 device_definitions.obj size:0xC
+_device_block_fields = 0x007EC708 device_definitions.obj size:0x190
+_device_block_field_sets = 0x007EC898 device_definitions.obj size:0x38
+_device_block = 0x007EC8D0 device_definitions.obj size:0x30
+?device_group@@3Utag_group@@A = 0x007EC900 device_definitions.obj size:0x60
+_machine_type_enum_strings = 0x007EC960 device_definitions.obj size:0xC
+_machine_type_enum = 0x007EC96C device_definitions.obj size:0xC
+_machine_definition_flags_strings = 0x007EC978 device_definitions.obj size:0xC
+_machine_definition_flags = 0x007EC984 device_definitions.obj size:0x8
+_machine_collision_response_enum_strings = 0x007EC98C device_definitions.obj size:0x8
+_machine_collision_response_enum = 0x007EC994 device_definitions.obj size:0xC
+_device_machine_block_fields = 0x007EC9A0 device_definitions.obj size:0xA0
+_device_machine_block_field_sets = 0x007ECA40 device_definitions.obj size:0x38
+_device_machine_block = 0x007ECA78 device_definitions.obj size:0x30
+?device_machine_group@@3Utag_group@@A = 0x007ECAA8 device_definitions.obj size:0x60
+_control_type_enum_strings = 0x007ECB08 device_definitions.obj size:0x10
+_control_type_enum = 0x007ECB18 device_definitions.obj size:0xC
+_control_trigger_enum_strings = 0x007ECB24 device_definitions.obj size:0x8
+_control_trigger_enum = 0x007ECB2C device_definitions.obj size:0xC
+_device_control_block_fields = 0x007ECB38 device_definitions.obj size:0x90
+_device_control_block_field_sets = 0x007ECBC8 device_definitions.obj size:0x38
+_device_control_block = 0x007ECC00 device_definitions.obj size:0x30
+?device_control_group@@3Utag_group@@A = 0x007ECC30 device_definitions.obj size:0x60
+_device_light_fixture_block_fields = 0x007ECC90 device_definitions.obj size:0x30
+_device_light_fixture_block_field_sets = 0x007ECCC0 device_definitions.obj size:0x38
+_device_light_fixture_block = 0x007ECCF8 device_definitions.obj size:0x30
+_k_cosine45 = 0x008B846C device_definitions.obj size:0x4
+_k_sine45 = 0x008B8470 device_definitions.obj size:0x4
+_k_cosine60 = 0x008B8474 device_definitions.obj size:0x4
+_k_sine60 = 0x008B8478 device_definitions.obj size:0x4
+_k_full_circle = 0x008B847C device_definitions.obj size:0x4
+_k_half_circle = 0x008B8480 device_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8484 device_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8488 device_definitions.obj size:0x4
+
+# devices.obj
+?debug_objects_devices@@3_NA = 0x00B2780C devices.obj size:0x1
+?device_groups_non_gamestate@@3_NA = 0x00B27814 devices.obj size:0x3
+
+# director.obj
+?director_camera_scripted@@3PA_NA = 0x00B29948 director.obj size:0x4
+?director_camera_switch_fast@@3_NA = 0x00B29E18 director.obj size:0x4
+
+# editor_flying_camera.obj
+_speed_multiples = 0x0079DD14 editor_flying_camera.obj size:0x14
+
+# effect_definitions.obj
+_k_2pi = 0x0073B3E4 effect_definitions.obj size:0x4
+_k_pi = 0x0073B3E8 effect_definitions.obj size:0x4
+_k_half_pi = 0x0073B3EC effect_definitions.obj size:0x4
+_k_quarter_pi = 0x0073B3F0 effect_definitions.obj size:0x4
+_k_one_over_root2 = 0x0073B3F4 effect_definitions.obj size:0x4
+_k_cosine30 = 0x0073B3F8 effect_definitions.obj size:0x4
+_k_sine30 = 0x0073B3FC effect_definitions.obj size:0x4
+_k_cosine45 = 0x008B85AC effect_definitions.obj size:0x4
+_k_sine45 = 0x008B85B0 effect_definitions.obj size:0x4
+_k_cosine60 = 0x008B85B4 effect_definitions.obj size:0x4
+_k_sine60 = 0x008B85B8 effect_definitions.obj size:0x4
+_k_full_circle = 0x008B85BC effect_definitions.obj size:0x4
+_k_half_circle = 0x008B85C0 effect_definitions.obj size:0x4
+_k_quarter_circle = 0x008B85C4 effect_definitions.obj size:0x4
+_k_eighth_circle = 0x008B85C8 effect_definitions.obj size:0x4
+
+# effects.obj
+?debug_effects_nonviolent@@3_NA = 0x00B99150 effects.obj size:0x4
+
+# emitter_definitions.obj
+_emission_shape_type_enum_strings = 0x007ED404 emitter_definitions.obj size:0x14
+_emission_shape_type_enum = 0x007ED418 emitter_definitions.obj size:0x10
+_emission_shape_block_fields = 0x007ED428 emitter_definitions.obj size:0x70
+_emission_shape_block_field_sets = 0x007ED498 emitter_definitions.obj size:0x38
+_emission_shape_block = 0x007ED4D0 emitter_definitions.obj size:0x30
+_particle_movement_type_enum_strings = 0x007ED500 emitter_definitions.obj size:0x8
+_particle_movement_type_enum = 0x007ED508 emitter_definitions.obj size:0xC
+_particle_movement_collision_flags_strings = 0x007ED514 emitter_definitions.obj size:0x10
+_particle_movement_collision_flags = 0x007ED524 emitter_definitions.obj size:0xC
+_particle_movement_block_fields = 0x007ED530 emitter_definitions.obj size:0xC0
+_particle_movement_block_field_sets = 0x007ED5F0 emitter_definitions.obj size:0x38
+_particle_movement_block = 0x007ED628 emitter_definitions.obj size:0x30
+_emitter_tag_block_fields = 0x007ED658 emitter_definitions.obj size:0xE0
+_emitter_tag_block_field_sets = 0x007ED738 emitter_definitions.obj size:0x38
+_emitter_tag_block = 0x007ED770 emitter_definitions.obj size:0x30
+?emitter_tag_group@@3Utag_group@@A = 0x007ED7A0 emitter_definitions.obj size:0x60
+
+# error_geometry_old.obj
+_error_geometry_transform = 0x007FD7C8 error_geometry_old.obj size:0x34
+
+# error_report.obj
+_k_2pi = 0x0074C3EC error_report.obj size:0x4
+_k_pi = 0x0074C3F0 error_report.obj size:0x4
+_k_half_pi = 0x0074C3F4 error_report.obj size:0x4
+_k_quarter_pi = 0x0074C3F8 error_report.obj size:0x4
+_k_one_over_root2 = 0x0074C3FC error_report.obj size:0x4
+_k_cosine30 = 0x0074C400 error_report.obj size:0x4
+_k_sine30 = 0x0074C404 error_report.obj size:0x4
+_k_cosine45 = 0x008D7F58 error_report.obj size:0x4
+_k_sine45 = 0x008D7F5C error_report.obj size:0x4
+_k_cosine60 = 0x008D7F60 error_report.obj size:0x4
+_k_sine60 = 0x008D7F64 error_report.obj size:0x4
+_k_full_circle = 0x008D7F68 error_report.obj size:0x4
+_k_half_circle = 0x008D7F6C error_report.obj size:0x4
+_k_quarter_circle = 0x008D7F70 error_report.obj size:0x4
+_k_eighth_circle = 0x008D7F74 error_report.obj size:0x4
+
+# error_report_definitions.obj
+_error_report_vertices_block_fields = 0x00812F70 error_report_definitions.obj size:0xA0
+_error_report_vertices_block_field_sets = 0x00813010 error_report_definitions.obj size:0x38
+_error_report_vectors_block_fields = 0x00813078 error_report_definitions.obj size:0xB0
+_error_report_vectors_block_field_sets = 0x00813128 error_report_definitions.obj size:0x38
+_error_report_lines_block_field_sets = 0x00813190 error_report_definitions.obj size:0x38
+_error_report_triangles_block_field_sets = 0x008131F8 error_report_definitions.obj size:0x38
+_error_report_quads_block_field_sets = 0x00813260 error_report_definitions.obj size:0x38
+_error_report_comments_block_fields = 0x008132C8 error_report_definitions.obj size:0xA0
+_error_report_comments_block_field_sets = 0x00813368 error_report_definitions.obj size:0x38
+_error_reports_block_fields = 0x008133D0 error_report_definitions.obj size:0x130
+_error_reports_block_field_sets = 0x00813500 error_report_definitions.obj size:0x38
+_global_error_report_categories_block_fields = 0x00813568 error_report_definitions.obj size:0x80
+_global_error_report_categories_block_field_sets = 0x008135E8 error_report_definitions.obj size:0x38
+?global_error_report_categories_block@@3Utag_block_definition@@A = 0x00813620 error_report_definitions.obj size:0x30
+_error_report_lines_block_fields = 0x00813650 error_report_definitions.obj size:0xB0
+
+# error_report_render.obj
+?error_geometry_tangent_space@@3JA = 0x00ED8A8C error_report_render.obj size:0x4
+
+# file_change_watch.obj
+?ReadDirectoryChangesWFunc@@3P6GHPAX0KHKPAKPAU_OVERLAPPED@@P6GXKK2@Z@ZA = 0x0086885C file_change_watch.obj size:0x4
+
+# flag_definitions.obj
+_flag_block_fields = 0x007EF970 flag_definitions.obj size:0x100
+_flag_block_field_sets = 0x007EFA70 flag_definitions.obj size:0x38
+_flag_block = 0x007EFAA8 flag_definitions.obj size:0x30
+?flag_group@@3Utag_group@@A = 0x007EFAD8 flag_definitions.obj size:0x60
+
+# flags.obj
+?flag_data@@3PAUs_data_array@@A = 0x00ED85EC flags.obj size:0x4
+
+# fog_definitions.obj
+_k_2pi = 0x00726C84 fog_definitions.obj size:0x4
+_k_pi = 0x00726C88 fog_definitions.obj size:0x4
+_k_half_pi = 0x00726C8C fog_definitions.obj size:0x4
+_k_quarter_pi = 0x00726C90 fog_definitions.obj size:0x4
+_k_one_over_root2 = 0x00726C94 fog_definitions.obj size:0x4
+_k_cosine30 = 0x00726C98 fog_definitions.obj size:0x4
+_k_sine30 = 0x00726C9C fog_definitions.obj size:0x4
+_fog_screen_flags_definition_strings = 0x007E23CC fog_definitions.obj size:0xC
+_k_cosine45 = 0x008B82C4 fog_definitions.obj size:0x4
+_k_sine45 = 0x008B82C8 fog_definitions.obj size:0x4
+_k_cosine60 = 0x008B82CC fog_definitions.obj size:0x4
+_k_sine60 = 0x008B82D0 fog_definitions.obj size:0x4
+_k_full_circle = 0x008B82D4 fog_definitions.obj size:0x4
+_k_half_circle = 0x008B82D8 fog_definitions.obj size:0x4
+_k_quarter_circle = 0x008B82DC fog_definitions.obj size:0x4
+_k_eighth_circle = 0x008B82E0 fog_definitions.obj size:0x4
+
+# game_engine_multiplayer_sounds.obj
+_sound_is_queueable = 0x0082C56C game_engine_multiplayer_sounds.obj size:0x2B
+
+# game_globals.obj
+_k_sine30 = 0x0070A2F8 game_globals.obj size:0x4
+_k_global_material_index_none = 0x0070A2FC game_globals.obj size:0x4
+?global_material_type_enum@@3Uenum_definition@@A = 0x007CA45C game_globals.obj size:0xC
+_old_particle_reference = 0x007CA468 game_globals.obj size:0xC
+_old_breakable_surface_particle_effect_flags_strings = 0x007CA474 game_globals.obj size:0x8
+_old_breakable_surface_particle_effect_flags = 0x007CA47C game_globals.obj size:0xC
+_old_breakable_surface_particle_effect_block_fields = 0x007CA488 game_globals.obj size:0xD0
+_old_breakable_surface_particle_effect_block_field_sets = 0x007CA558 game_globals.obj size:0x38
+_old_breakable_surface_particle_effect_block = 0x007CA590 game_globals.obj size:0x30
+_old_materials_block_fields = 0x007CA5C0 game_globals.obj size:0x170
+_old_materials_block_field_sets = 0x007CA730 game_globals.obj size:0x38
+_old_materials_block = 0x007CA768 game_globals.obj size:0x30
+_vehicle_reference = 0x007CA798 game_globals.obj size:0xC
+_vehicles_block_fields = 0x007CA7A4 game_globals.obj size:0x20
+_vehicles_block_field_sets = 0x007CA7C4 game_globals.obj size:0x38
+_vehicles_block = 0x007CA7FC game_globals.obj size:0x30
+_sounds_block_fields = 0x007CA82C game_globals.obj size:0x20
+_sounds_block_field_sets = 0x007CA84C game_globals.obj size:0x38
+_sounds_block = 0x007CA884 game_globals.obj size:0x30
+_unit_reference = 0x007CA8B4 game_globals.obj size:0xC
+_multiplayer_information_block_fields = 0x007CA8C0 game_globals.obj size:0x90
+_multiplayer_information_block_field_sets = 0x007CA950 game_globals.obj size:0x38
+_multiplayer_information_block = 0x007CA988 game_globals.obj size:0x30
+_player_information_block_fields = 0x007CA9B8 game_globals.obj size:0x1C0
+_player_information_block_field_sets = 0x007CAB78 game_globals.obj size:0x38
+_player_information_block = 0x007CABB0 game_globals.obj size:0x30
+_first_person_hands_reference = 0x007CABE0 game_globals.obj size:0x10
+_first_person_interface_block_fields = 0x007CABF0 game_globals.obj size:0xA0
+_first_person_interface_block_field_sets = 0x007CAC90 game_globals.obj size:0x38
+_first_person_interface_block = 0x007CACC8 game_globals.obj size:0x30
+_falling_damage_block_fields = 0x007CACF8 game_globals.obj size:0xC0
+_falling_damage_block_field_sets = 0x007CADB8 game_globals.obj size:0x38
+_falling_damage_block = 0x007CADF0 game_globals.obj size:0x30
+_rasterizer_data_flags_strings = 0x007CAE20 game_globals.obj size:0x4
+_rasterizer_data_flags = 0x007CAE24 game_globals.obj size:0xC
+_rasterizer_data_block_fields = 0x007CAE30 game_globals.obj size:0x220
+_rasterizer_data_block_field_sets = 0x007CB050 game_globals.obj size:0x38
+_rasterizer_data_block = 0x007CB088 game_globals.obj size:0x30
+_interface_tag_references_fields = 0x007CB0B8 game_globals.obj size:0x120
+_interface_tag_references_field_sets = 0x007CB1D8 game_globals.obj size:0x38
+_interface_tag_references = 0x007CB210 game_globals.obj size:0x30
+_cheat_weapons_block_fields = 0x007CB240 game_globals.obj size:0x20
+_cheat_weapons_block_field_sets = 0x007CB260 game_globals.obj size:0x38
+_cheat_weapons_block = 0x007CB298 game_globals.obj size:0x30
+_cheat_powerups_block_fields = 0x007CB2C8 game_globals.obj size:0x20
+_cheat_powerups_block_field_sets = 0x007CB2E8 game_globals.obj size:0x38
+_cheat_powerups_block = 0x007CB320 game_globals.obj size:0x30
+_grenades_block_fields = 0x007CB350 game_globals.obj size:0x70
+_grenades_block_field_sets = 0x007CB3C0 game_globals.obj size:0x38
+_grenades_block = 0x007CB3F8 game_globals.obj size:0x30
+_difficulty_block_fields = 0x007CB428 game_globals.obj size:0x770
+_difficulty_block_field_sets = 0x007CBB98 game_globals.obj size:0x38
+_difficulty_block = 0x007CBBD0 game_globals.obj size:0x30
+_look_function_block_fields = 0x007CBC00 game_globals.obj size:0x20
+_look_function_block_field_sets = 0x007CBC20 game_globals.obj size:0x38
+_look_function_block = 0x007CBC58 game_globals.obj size:0x30
+_player_control_block_fields = 0x007CBC88 game_globals.obj size:0x1A0
+_player_control_block_field_sets = 0x007CBE28 game_globals.obj size:0x38
+_player_control_block = 0x007CBE60 game_globals.obj size:0x30
+_camera_block_fields = 0x007CBE90 game_globals.obj size:0x20
+_camera_block_field_sets = 0x007CBEB0 game_globals.obj size:0x38
+_camera_block = 0x007CBEE8 game_globals.obj size:0x30
+?global_sound_names@@3PAPBDA = 0x007CBF18 game_globals.obj size:0x8
+_sound_block_fields = 0x007CBF20 game_globals.obj size:0x20
+_sound_block_field_sets = 0x007CBF40 game_globals.obj size:0x38
+_sound_block = 0x007CBF78 game_globals.obj size:0x30
+_armor_modifier_block_fields = 0x007CBFA8 game_globals.obj size:0x30
+_armor_modifier_block_field_sets = 0x007CBFD8 game_globals.obj size:0x38
+_armor_modifier_block = 0x007CC010 game_globals.obj size:0x30
+_damage_group_block_fields = 0x007CC040 game_globals.obj size:0x30
+_damage_group_block_field_sets = 0x007CC070 game_globals.obj size:0x38
+_damage_group_block = 0x007CC0A8 game_globals.obj size:0x30
+_game_globals_damage_block_fields = 0x007CC0D8 game_globals.obj size:0x20
+_game_globals_damage_block_field_sets = 0x007CC0F8 game_globals.obj size:0x38
+_game_globals_damage_block = 0x007CC130 game_globals.obj size:0x30
+_ai_globals_block_fields = 0x007CC160 game_globals.obj size:0xC0
+_ai_globals_block_field_sets = 0x007CC220 game_globals.obj size:0x38
+_ai_globals_block = 0x007CC258 game_globals.obj size:0x30
+_globals_block_fields = 0x007CC288 game_globals.obj size:0x140
+_globals_block_field_sets = 0x007CC3C8 game_globals.obj size:0x38
+_globals_block = 0x007CC400 game_globals.obj size:0x30
+?globals_group@@3Utag_group@@A = 0x007CC430 game_globals.obj size:0x60
+
+# game_preferences.obj
+?global_preference_initialized@@3_NA = 0x00D6C320 game_preferences.obj size:0x1
+
+# game_save.obj
+?debug_game_save@@3_NA = 0x00BA21B8 game_save.obj size:0x4
+
+# game_sound.obj
+?game_looping_sound_data@@3PAUs_data_array@@A = 0x00B98E5C game_sound.obj size:0x4
+
+# game_state.obj
+?recover_saved_games_hack@@3_NA = 0x00954F0C game_state.obj size:0x4
+
+# game_time.obj
+?debug_pause_game@@3_NA = 0x00954E7D game_time.obj size:0x4
+
+# game_variant.obj
+?thread_input@@3Ugame_variant_write_internal_input@@A = 0x00D6BE18 game_variant.obj size:0x70
+
+# glow_definitions.obj
+_k_2pi = 0x00737928 glow_definitions.obj size:0x4
+_k_pi = 0x0073792C glow_definitions.obj size:0x4
+_k_half_pi = 0x00737930 glow_definitions.obj size:0x4
+_k_quarter_pi = 0x00737934 glow_definitions.obj size:0x4
+_k_one_over_root2 = 0x00737938 glow_definitions.obj size:0x4
+_k_cosine30 = 0x0073793C glow_definitions.obj size:0x4
+_k_sine30 = 0x00737940 glow_definitions.obj size:0x4
+_glow_block_fields = 0x007EEC70 glow_definitions.obj size:0x340
+_glow_block_field_sets = 0x007EEFB0 glow_definitions.obj size:0x38
+_glow_block = 0x007EEFE8 glow_definitions.obj size:0x30
+_k_cosine45 = 0x008B84EC glow_definitions.obj size:0x4
+_k_sine45 = 0x008B84F0 glow_definitions.obj size:0x4
+_k_cosine60 = 0x008B84F4 glow_definitions.obj size:0x4
+_k_sine60 = 0x008B84F8 glow_definitions.obj size:0x4
+_k_full_circle = 0x008B84FC glow_definitions.obj size:0x4
+_k_half_circle = 0x008B8500 glow_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8504 glow_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8508 glow_definitions.obj size:0x4
+
+# havok.obj
+?g_havok_jumping_beans@@3_NA = 0x00B03B65 havok.obj size:0x3
+
+# hs.obj
+?g_hs_syntax_data@@3PAUs_data_array@@A = 0x009542FC hs.obj size:0x4
+
+# hs_globals_external.obj
+_debug_simulate_gamepad_definition = 0x0082A48C hs_globals_external.obj size:0xC
+_run_game_scripts_definition = 0x0082B958 hs_globals_external.obj size:0xC
+_default_scenario_ai_type_definition = 0x0082B9A0 hs_globals_external.obj size:0xC
+
+# hs_runtime.obj
+?hs_thread_data@@3PAUs_data_array@@A = 0x00E6B2A4 hs_runtime.obj size:0x4
+?i_am_special@@3_NA = 0x00E6B2AC hs_runtime.obj size:0x4
+
+# hs_scenario_definitions.obj
+_data_array_header_byte_swap_codes = 0x0080A108 hs_scenario_definitions.obj size:0x38
+_data_array_header_byte_swap_definition = 0x0080A140 hs_scenario_definitions.obj size:0x14
+_syntax_node_byte_swap_codes = 0x0080A154 hs_scenario_definitions.obj size:0x28
+_syntax_node_byte_swap_definition = 0x0080A17C hs_scenario_definitions.obj size:0x14
+
+# hud.obj
+?hud_scripted_globals@@3PAUhud_scripted_globals_definition@@A = 0x00954ECC hud.obj size:0x4
+
+# hud_definitions.obj
+?global_hud_anchor_enum_definition@@3Uenum_definition@@A = 0x007DC488 hud_definitions.obj size:0xC
+?global_hud_use_on_map_type_enum_definition@@3Uenum_definition@@A = 0x007DC4A0 hud_definitions.obj size:0xC
+?global_hud_blip_type_definition@@3Uenum_definition@@A = 0x007DC4B8 hud_definitions.obj size:0xC
+?global_hud_scaling_flags_definition@@3Uflags_definition@@A = 0x007DC4CC hud_definitions.obj size:0x8
+?global_hud_number_flags_definition@@3Uflags_definition@@A = 0x007DC4E0 hud_definitions.obj size:0x8
+?global_hud_meter_flags_definition@@3Uflags_definition@@A = 0x007DC4FC hud_definitions.obj size:0x8
+?global_hud_screen_effect_definition@@3Utag_block_definition@@A = 0x007DC720 hud_definitions.obj size:0x30
+?global_hud_multitexture_overlay_effector_definition@@3Utag_block_definition@@A = 0x007DC978 hud_definitions.obj size:0x30
+?global_hud_multitexture_overlay_definition@@3Utag_block_definition@@A = 0x007DCBF0 hud_definitions.obj size:0x30
+?global_hud_flash_flags_definition@@3Uflags_definition@@A = 0x007DCC24 hud_definitions.obj size:0x8
+?global_hud_globals_reference@@3Utag_reference_definition@@A = 0x007DCC58 hud_definitions.obj size:0xC
+?global_hud_sound_reference@@3Utag_reference_definition@@A = 0x007DCC70 hud_definitions.obj size:0x10
+?hud_number_group@@3Utag_group@@A = 0x007DCD88 hud_definitions.obj size:0x60
+?hud_globals_group@@3Utag_group@@A = 0x007DD710 hud_definitions.obj size:0x60
+
+# hud_messaging.obj
+_button_mappings = 0x007D5538 hud_messaging.obj size:0x10
+?hud_msg_def@@3PAUhud_messaging_parameters_definition@@A = 0x008B6F0C hud_messaging.obj size:0x4
+
+# hud_messaging_definitions.obj
+?hud_message_text_group@@3Utag_group@@A = 0x007DBB90 hud_messaging_definitions.obj size:0x60
+
+# import_animations.obj
+?import_animation_globals@@3PAUimport_animation_globals_s@@A = 0x008619C0 import_animations.obj size:0x4
 
 # import_bitmaps.obj
 _import_bitmaps_definitions = 0x007C6F18 import_bitmaps.obj size:0x20
@@ -12776,3 +13563,1304 @@ outside 0x00861897 animation_joints.obj _global_parent_directory_name -0x1
 # intermediate_animation_compression.obj
 _global_unflagged_node_count = 0x00861A10 intermediate_animation_compression.obj size:0x4
 _global_flagged_node_count = 0x00861A14 intermediate_animation_compression.obj size:0x8
+
+# input_windows.obj
+?g_simulated_controller_index@@3JA = 0x00954E58 input_windows.obj size:0x4
+
+# intermediate_animation.obj
+_k_2pi = 0x006F4A20 intermediate_animation.obj size:0x4
+_k_pi = 0x006F4A24 intermediate_animation.obj size:0x4
+_k_half_pi = 0x006F4A28 intermediate_animation.obj size:0x4
+_k_quarter_pi = 0x006F4A2C intermediate_animation.obj size:0x4
+_k_one_over_root2 = 0x006F4A30 intermediate_animation.obj size:0x4
+_k_cosine30 = 0x006F4A34 intermediate_animation.obj size:0x4
+_k_sine30 = 0x006F4A38 intermediate_animation.obj size:0x4
+?global_version_number@@3JA = 0x008619E4 intermediate_animation.obj size:0x4
+_k_cosine45 = 0x008619EC intermediate_animation.obj size:0x4
+_k_sine45 = 0x008619F0 intermediate_animation.obj size:0x4
+_k_cosine60 = 0x008619F4 intermediate_animation.obj size:0x4
+_k_sine60 = 0x008619F8 intermediate_animation.obj size:0x4
+_k_full_circle = 0x008619FC intermediate_animation.obj size:0x4
+_k_half_circle = 0x00861A00 intermediate_animation.obj size:0x4
+_k_quarter_circle = 0x00861A04 intermediate_animation.obj size:0x4
+_k_eighth_circle = 0x00861A08 intermediate_animation.obj size:0x4
+
+# joint_behavior.obj
+?joint_data@@3PAUs_data_array@@A = 0x00ED8630 joint_behavior.obj size:0x4
+
+# light_definitions.obj
+_k_2pi = 0x00728478 light_definitions.obj size:0x4
+_k_pi = 0x0072847C light_definitions.obj size:0x4
+_k_half_pi = 0x00728480 light_definitions.obj size:0x4
+_k_quarter_pi = 0x00728484 light_definitions.obj size:0x4
+_k_one_over_root2 = 0x00728488 light_definitions.obj size:0x4
+_k_cosine30 = 0x0072848C light_definitions.obj size:0x4
+_k_sine30 = 0x00728490 light_definitions.obj size:0x4
+_light_lens_flare_reference = 0x007E2798 light_definitions.obj size:0xC
+_light_type_enum_definition_strings = 0x007E27A4 light_definitions.obj size:0x10
+?light_type_enum_definition@@3Uenum_definition@@A = 0x007E27B4 light_definitions.obj size:0xC
+_light_specular_mask_enum_strings = 0x007E27C0 light_definitions.obj size:0x10
+_light_specular_mask_enum = 0x007E27D0 light_definitions.obj size:0xC
+_light_falloff_function_enum_strings = 0x007E27DC light_definitions.obj size:0x10
+_light_falloff_function_enum = 0x007E27EC light_definitions.obj size:0xC
+_light_falloff_geometry_enum_strings = 0x007E27F8 light_definitions.obj size:0xC
+_light_falloff_geometry_enum = 0x007E2804 light_definitions.obj size:0xC
+_light_diffuse_contrast_enum_strings = 0x007E2810 light_definitions.obj size:0x10
+_light_diffuse_contrast_enum = 0x007E2820 light_definitions.obj size:0xC
+_light_specular_contrast_enum_strings = 0x007E282C light_definitions.obj size:0x10
+_light_specular_contrast_enum = 0x007E283C light_definitions.obj size:0xC
+_light_default_lightmap_setting_enum_strings = 0x007E2848 light_definitions.obj size:0xC
+_light_default_lightmap_setting_enum = 0x007E2854 light_definitions.obj size:0xC
+_light_distance_fading_enum_strings = 0x007E2860 light_definitions.obj size:0x14
+_light_distance_fading_enum = 0x007E2874 light_definitions.obj size:0xC
+_light_block_fields = 0x007E2880 light_definitions.obj size:0x4A0
+_light_block_field_sets = 0x007E2D20 light_definitions.obj size:0x38
+_light_block = 0x007E2D58 light_definitions.obj size:0x30
+?global_lens_flare_reference@@3Utag_reference_definition@@A = 0x007E2DE8 light_definitions.obj size:0xC
+_lens_flare_reflection_flags_strings = 0x007E2DF4 light_definitions.obj size:0x10
+_lens_flare_reflection_flags = 0x007E2E04 light_definitions.obj size:0x8
+_lens_flare_scale_function_enum_strings = 0x007E2E0C light_definitions.obj size:0x10
+_lens_flare_scale_function_enum = 0x007E2E1C light_definitions.obj size:0xC
+_lens_flare_reflection_animation_flags_strings = 0x007E2E28 light_definitions.obj size:0x8
+_lens_flare_reflection_animation_flags = 0x007E2E30 light_definitions.obj size:0x8
+_lens_flare_reflection_block_fields = 0x007E2E38 light_definitions.obj size:0x190
+_lens_flare_reflection_block_field_sets = 0x007E2FC8 light_definitions.obj size:0x38
+_lens_flare_reflection_block = 0x007E3000 light_definitions.obj size:0x30
+_lens_flare_occlusion_offset_direction_enum_strings = 0x007E3030 light_definitions.obj size:0xC
+_lens_flare_occlusion_offset_direction_enum = 0x007E303C light_definitions.obj size:0xC
+_lens_flare_rotation_function_enum_strings = 0x007E3048 light_definitions.obj size:0x14
+_lens_flare_rotation_function_enum = 0x007E305C light_definitions.obj size:0xC
+_lens_flare_flags_strings = 0x007E3068 light_definitions.obj size:0x4
+_lens_flare_flags = 0x007E306C light_definitions.obj size:0xC
+_lens_flare_block_fields = 0x007E3078 light_definitions.obj size:0x1B0
+_lens_flare_block_field_sets = 0x007E3228 light_definitions.obj size:0x38
+_lens_flare_block = 0x007E3260 light_definitions.obj size:0x30
+_k_cosine45 = 0x008B82E4 light_definitions.obj size:0x4
+_k_sine45 = 0x008B82E8 light_definitions.obj size:0x4
+_k_cosine60 = 0x008B82EC light_definitions.obj size:0x4
+_k_sine60 = 0x008B82F0 light_definitions.obj size:0x4
+_k_full_circle = 0x008B82F4 light_definitions.obj size:0x4
+_k_half_circle = 0x008B82F8 light_definitions.obj size:0x4
+_k_quarter_circle = 0x008B82FC light_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8300 light_definitions.obj size:0x4
+
+# light_volume_definitions.obj
+_light_volume_frame_block_fields = 0x007EE820 light_volume_definitions.obj size:0xF0
+_light_volume_frame_block_field_sets = 0x007EE910 light_volume_definitions.obj size:0x38
+_light_volume_block_fields = 0x007EE988 light_volume_definitions.obj size:0x1A0
+_light_volume_block_field_sets = 0x007EEB28 light_volume_definitions.obj size:0x38
+_light_volume_block = 0x007EEB60 light_volume_definitions.obj size:0x30
+?light_volume_group@@3Utag_group@@A = 0x007EEB90 light_volume_definitions.obj size:0x60
+
+# lightning_definitions.obj
+_lightning_block_fields = 0x007EE648 lightning_definitions.obj size:0x110
+_lightning_block_field_sets = 0x007EE758 lightning_definitions.obj size:0x38
+_lightning_block = 0x007EE790 lightning_definitions.obj size:0x30
+?lightning_group@@3Utag_group@@A = 0x007EE7C0 lightning_definitions.obj size:0x60
+
+# looping_sound_manager.obj
+?g_looping_sound_data@@3PAUs_data_array@@A = 0x00ED6BFC looping_sound_manager.obj size:0x4
+
+# main.obj
+?debug_no_drawing@@3_NA = 0x008D7EAC main.obj size:0x4
+
+# main_render.obj
+?debug_force_all_player_views_to_default_player@@3_NA = 0x00B295A1 main_render.obj size:0x3
+
+# main_time.obj
+?last_framerate_time@@3MA = 0x00B29008 main_time.obj size:0x8
+?debug_frame_rate_stabilization@@3_NA = 0x00B2903E main_time.obj size:0x2
+
+# material_effect_definitions.obj
+?material_effect_names@@3PAPBDA = 0x007D8D9C material_effect_definitions.obj size:0x34
+_material_effect_material_block_fields = 0x007D8DD0 material_effect_definitions.obj size:0x40
+_material_effect_material_block_field_sets = 0x007D8E10 material_effect_definitions.obj size:0x38
+_material_effect_material_block = 0x007D8E48 material_effect_definitions.obj size:0x30
+_material_effect_block_fields = 0x007D8E78 material_effect_definitions.obj size:0x30
+_material_effect_block_field_sets = 0x007D8EA8 material_effect_definitions.obj size:0x38
+_material_effect_block = 0x007D8EE0 material_effect_definitions.obj size:0x30
+_material_effects_block_fields = 0x007D8F10 material_effect_definitions.obj size:0x30
+_material_effects_block_field_sets = 0x007D8F40 material_effect_definitions.obj size:0x38
+_material_effects_block = 0x007D8F78 material_effect_definitions.obj size:0x30
+
+# material_effects.obj
+?debug_material_effects@@3_NA = 0x00ED04D8 material_effects.obj size:0x4
+
+# materials_definitions.obj
+_breakable_surface_particle_reference = 0x007D5898 materials_definitions.obj size:0xC
+_breakable_surface_particle_effect_block_fields = 0x007D58B8 materials_definitions.obj size:0x90
+_breakable_surface_particle_effect_block_field_sets = 0x007D5948 materials_definitions.obj size:0x38
+_breakable_surface_block_fields = 0x007D59B0 materials_definitions.obj size:0x50
+_breakable_surface_block_field_sets = 0x007D5A00 materials_definitions.obj size:0x38
+_breakable_surface_block = 0x007D5A38 materials_definitions.obj size:0x30
+?breakable_surface_group@@3Utag_group@@A = 0x007D5A68 materials_definitions.obj size:0x60
+_material_physics_block_fields = 0x007D5AC8 materials_definitions.obj size:0x70
+_material_physics_block_field_sets = 0x007D5B38 materials_definitions.obj size:0x38
+_material_physics_block = 0x007D5B70 materials_definitions.obj size:0x30
+?material_physics_group@@3Utag_group@@A = 0x007D5BA0 materials_definitions.obj size:0x60
+_material_physics_properties_fields = 0x007D5C10 materials_definitions.obj size:0x50
+_material_physics_properties_field_sets = 0x007D5C60 materials_definitions.obj size:0x70
+_material_physics_properties_struct = 0x007D5D00 materials_definitions.obj size:0x10
+_materials_block_fields = 0x007D5D10 materials_definitions.obj size:0xE0
+_materials_block_field_sets = 0x007D5DF0 materials_definitions.obj size:0x38
+?materials_block@@3Utag_block_definition@@A = 0x007D5E28 materials_definitions.obj size:0x30
+
+# meter_definitions.obj
+?global_meter_reference@@3Utag_reference_definition@@A = 0x007E2140 meter_definitions.obj size:0xC
+?meter_group@@3Utag_group@@A = 0x007E2340 meter_definitions.obj size:0x60
+
+# model_animation_definitions.obj
+_k_2pi = 0x007445C8 model_animation_definitions.obj size:0x4
+_k_pi = 0x007445CC model_animation_definitions.obj size:0x4
+_k_half_pi = 0x007445D0 model_animation_definitions.obj size:0x4
+_k_quarter_pi = 0x007445D4 model_animation_definitions.obj size:0x4
+_k_one_over_root2 = 0x007445D8 model_animation_definitions.obj size:0x4
+_k_cosine30 = 0x007445DC model_animation_definitions.obj size:0x4
+_k_sine30 = 0x007445E0 model_animation_definitions.obj size:0x4
+_animation_frame_info_xy_translation_bs_codes = 0x007F5FD0 model_animation_definitions.obj size:0x14
+_animation_frame_info_xy_translation_bs_definition = 0x007F5FE4 model_animation_definitions.obj size:0x14
+_animation_frame_info_xy_translation_yaw_rotation_bs_codes = 0x007F5FF8 model_animation_definitions.obj size:0x18
+_animation_frame_info_xy_translation_yaw_rotation_bs_definition = 0x007F6010 model_animation_definitions.obj size:0x14
+_animation_frame_info_xyz_translation_yaw_rotation_bs_codes = 0x007F6024 model_animation_definitions.obj size:0x1C
+_animation_frame_info_xyz_translation_yaw_rotation_bs_definition = 0x007F6040 model_animation_definitions.obj size:0x14
+_animation_frame_info_none_bs_codes = 0x007F6054 model_animation_definitions.obj size:0xC
+_animation_frame_info_none_bs_definition = 0x007F6060 model_animation_definitions.obj size:0x14
+_animation_frame_info_bs_definitions = 0x007F6074 model_animation_definitions.obj size:0x10
+_animation_node_translation_bs_codes = 0x007F6084 model_animation_definitions.obj size:0x18
+_animation_node_translation_bs_definition = 0x007F609C model_animation_definitions.obj size:0x14
+_animation_node_rotation_bs_codes = 0x007F60B0 model_animation_definitions.obj size:0x1C
+_animation_node_rotation_bs_definition = 0x007F60CC model_animation_definitions.obj size:0x14
+_animation_node_scale_bs_codes = 0x007F60E0 model_animation_definitions.obj size:0x10
+_animation_node_scale_bs_definition = 0x007F60F0 model_animation_definitions.obj size:0x18
+_animation_aiming_screen_struct_fields = 0x007F6108 model_animation_definitions.obj size:0x90
+_animation_aiming_screen_struct_block_field_sets = 0x007F6198 model_animation_definitions.obj size:0x38
+?animation_aiming_screen_struct@@3Utag_struct_definition@@A = 0x007F6200 model_animation_definitions.obj size:0x10
+_frame_info_data_definition = 0x007F6210 model_animation_definitions.obj size:0x1C
+_animation_frame_data_definition = 0x007F622C model_animation_definitions.obj size:0x1C
+_animation_default_data_definition = 0x007F6248 model_animation_definitions.obj size:0x1C
+_animation_graph_sound_reference_block_fields = 0x007F6264 model_animation_definitions.obj size:0x30
+_animation_graph_sound_reference_block_field_sets = 0x007F6294 model_animation_definitions.obj size:0x38
+?animation_graph_sound_reference_block@@3Utag_block_definition@@A = 0x007F62CC model_animation_definitions.obj size:0x30
+_animation_type_enum_strings = 0x007F62FC model_animation_definitions.obj size:0xC
+_animation_type_enum = 0x007F6308 model_animation_definitions.obj size:0xC
+_animation_frame_info_type_enum_strings = 0x007F6314 model_animation_definitions.obj size:0x10
+_animation_frame_info_type_enum = 0x007F6324 model_animation_definitions.obj size:0xC
+_animation_flags_strings = 0x007F6330 model_animation_definitions.obj size:0xC
+_animation_flags = 0x007F633C model_animation_definitions.obj size:0x8
+_animation_compression_setting_enum_strings = 0x007F6344 model_animation_definitions.obj size:0x10
+_animation_compression_setting_enum = 0x007F6354 model_animation_definitions.obj size:0xC
+_animation_block_fields = 0x007F6360 model_animation_definitions.obj size:0x260
+_animation_block_field_sets = 0x007F65C0 model_animation_definitions.obj size:0x38
+?animation_block@@3Utag_block_definition@@A = 0x007F65F8 model_animation_definitions.obj size:0x30
+_animation_graph_object_overlay_function_enum_strings = 0x007F6628 model_animation_definitions.obj size:0x10
+_animation_graph_object_overlay_function_enum = 0x007F6638 model_animation_definitions.obj size:0xC
+_animation_graph_object_overlay_function_controls_enum_strings = 0x007F6644 model_animation_definitions.obj size:0x8
+_animation_graph_object_overlay_function_controls_enum = 0x007F664C model_animation_definitions.obj size:0xC
+_animation_graph_object_overlay_block_fields = 0x007F6658 model_animation_definitions.obj size:0x60
+_animation_graph_object_overlay_block = 0x007F66F0 model_animation_definitions.obj size:0x30
+_animation_graph_unit_seat_ik_point_fields = 0x007F6720 model_animation_definitions.obj size:0x30
+_animation_graph_unit_seat_ik_point_field_sets = 0x007F6750 model_animation_definitions.obj size:0x38
+_animation_graph_unit_seat_ik_point = 0x007F6788 model_animation_definitions.obj size:0x30
+_weapon_type_animation_block_fields = 0x007F67B8 model_animation_definitions.obj size:0x20
+_weapon_type_animation_block_field_sets = 0x007F67D8 model_animation_definitions.obj size:0x38
+_weapon_type_animation_block = 0x007F6810 model_animation_definitions.obj size:0x30
+_animation_graph_weapon_type_block_fields = 0x007F6840 model_animation_definitions.obj size:0x40
+_animation_graph_weapon_type_block_field_sets = 0x007F6880 model_animation_definitions.obj size:0x38
+_animation_graph_weapon_type_block = 0x007F68B8 model_animation_definitions.obj size:0x30
+_weapon_class_animation_block_fields = 0x007F68E8 model_animation_definitions.obj size:0x20
+_weapon_class_animation_block_field_sets = 0x007F6908 model_animation_definitions.obj size:0x38
+_weapon_class_animation_block = 0x007F6940 model_animation_definitions.obj size:0x30
+_unit_damage_animations_fields = 0x007F6970 model_animation_definitions.obj size:0x20
+_unit_damage_animations_field_sets = 0x007F6990 model_animation_definitions.obj size:0x38
+_unit_damage_animations = 0x007F69C8 model_animation_definitions.obj size:0x30
+_animation_graph_weapon_class_block_fields = 0x007F69F8 model_animation_definitions.obj size:0x90
+_animation_graph_weapon_class_block_field_sets = 0x007F6A88 model_animation_definitions.obj size:0x38
+_animation_graph_weapon_class_block = 0x007F6AC0 model_animation_definitions.obj size:0x30
+_unit_seat_animation_block_fields = 0x007F6AF0 model_animation_definitions.obj size:0x20
+_unit_seat_animation_block_field_sets = 0x007F6B10 model_animation_definitions.obj size:0x38
+_unit_seat_animation_block = 0x007F6B48 model_animation_definitions.obj size:0x30
+_animation_graph_unit_seat_block_fields = 0x007F6B78 model_animation_definitions.obj size:0x80
+_animation_graph_unit_seat_block_field_sets = 0x007F6BF8 model_animation_definitions.obj size:0x38
+?animation_graph_unit_seat_block@@3Utag_block_definition@@A = 0x007F6C30 model_animation_definitions.obj size:0x30
+_weapon_animation_block_fields = 0x007F6C60 model_animation_definitions.obj size:0x20
+_weapon_animation_block_field_sets = 0x007F6C80 model_animation_definitions.obj size:0x38
+_weapon_animation_block = 0x007F6CB8 model_animation_definitions.obj size:0x30
+_animation_graph_weapon_animations_block_fields = 0x007F6CE8 model_animation_definitions.obj size:0x30
+_animation_graph_weapon_animations_block_field_sets = 0x007F6D18 model_animation_definitions.obj size:0x38
+_animation_graph_weapon_animations_block = 0x007F6D50 model_animation_definitions.obj size:0x30
+_first_person_weapon_block_fields = 0x007F6D80 model_animation_definitions.obj size:0x20
+_first_person_weapon_block_field_sets = 0x007F6DA0 model_animation_definitions.obj size:0x38
+_animation_graph_first_person_weapon_animations_block_fields = 0x007F6E08 model_animation_definitions.obj size:0x30
+_animation_graph_first_person_weapon_animations_block_field_sets = 0x007F6E38 model_animation_definitions.obj size:0x38
+_animation_graph_first_person_weapon_animations_block = 0x007F6E70 model_animation_definitions.obj size:0x30
+_suspension_animation_block_fields = 0x007F6EA0 model_animation_definitions.obj size:0x60
+_suspension_animation_block_field_sets = 0x007F6F00 model_animation_definitions.obj size:0x38
+_suspension_animation_block = 0x007F6F38 model_animation_definitions.obj size:0x30
+_vehicle_animation_block_fields = 0x007F6F68 model_animation_definitions.obj size:0x20
+_vehicle_animation_block_field_sets = 0x007F6F88 model_animation_definitions.obj size:0x38
+_animation_graph_vehicle_animations_block_fields = 0x007F6FF0 model_animation_definitions.obj size:0x60
+_animation_graph_vehicle_animations_block_field_sets = 0x007F7050 model_animation_definitions.obj size:0x38
+_animation_graph_vehicle_animations_block = 0x007F7088 model_animation_definitions.obj size:0x30
+_device_animation_block_fields = 0x007F70B8 model_animation_definitions.obj size:0x20
+_device_animation_block_field_sets = 0x007F70D8 model_animation_definitions.obj size:0x38
+_device_animation_block = 0x007F7110 model_animation_definitions.obj size:0x30
+_device_animations_fields = 0x007F7140 model_animation_definitions.obj size:0x30
+_device_animations_field_sets = 0x007F7170 model_animation_definitions.obj size:0x38
+_device_animations = 0x007F71A8 model_animation_definitions.obj size:0x30
+_animation_graph_node_joint_flags_strings = 0x007F71D8 model_animation_definitions.obj size:0xC
+_animation_graph_node_joint_flags = 0x007F71E4 model_animation_definitions.obj size:0xC
+_animation_graph_node_block_fields = 0x007F71F0 model_animation_definitions.obj size:0xA0
+_animation_graph_node_block_field_sets = 0x007F7290 model_animation_definitions.obj size:0x38
+?animation_graph_node_block@@3Utag_block_definition@@A = 0x007F72C8 model_animation_definitions.obj size:0x30
+_model_animations_flags_strings = 0x007F72F8 model_animation_definitions.obj size:0x10
+_model_animations_flags = 0x007F7308 model_animation_definitions.obj size:0x8
+_model_animations_inherited_animation_graph_reference = 0x007F7310 model_animation_definitions.obj size:0xC
+_animation_graph_inheritance_remap_definition = 0x007F731C model_animation_definitions.obj size:0x1C
+_model_animations_block_fields = 0x007F7338 model_animation_definitions.obj size:0x130
+_model_animations_block_field_sets = 0x007F7468 model_animation_definitions.obj size:0x38
+_model_animations_block = 0x007F74A0 model_animation_definitions.obj size:0x30
+?model_animations_group@@3Utag_group@@A = 0x007F74D0 model_animation_definitions.obj size:0x60
+_damage_type_string_entries = 0x007F7530 model_animation_definitions.obj size:0x10
+_damage_direction_string_entries = 0x007F7548 model_animation_definitions.obj size:0x10
+_damage_part_string_entries = 0x007F7560 model_animation_definitions.obj size:0x2C
+_weapon_type_animation_list_entries = 0x007F7594 model_animation_definitions.obj size:0x28
+_weapon_class_animation_list_entries = 0x007F75C8 model_animation_definitions.obj size:0xDC
+_unit_seat_animation_list_entries = 0x007F76B0 model_animation_definitions.obj size:0x78
+_first_person_weapon_animation_list_entries = 0x007F7730 model_animation_definitions.obj size:0x84
+_weapon_animation_list_entries = 0x007F77BC model_animation_definitions.obj size:0x2C
+_vehicle_animation_list_entries = 0x007F77F0 model_animation_definitions.obj size:0x20
+_device_animation_list_entries = 0x007F7818 model_animation_definitions.obj size:0x8
+_k_cosine45 = 0x008B86AC model_animation_definitions.obj size:0x4
+_k_sine45 = 0x008B86B0 model_animation_definitions.obj size:0x4
+_k_cosine60 = 0x008B86B4 model_animation_definitions.obj size:0x4
+_k_sine60 = 0x008B86B8 model_animation_definitions.obj size:0x4
+_k_full_circle = 0x008B86BC model_animation_definitions.obj size:0x4
+_k_half_circle = 0x008B86C0 model_animation_definitions.obj size:0x4
+_k_quarter_circle = 0x008B86C4 model_animation_definitions.obj size:0x4
+_k_eighth_circle = 0x008B86C8 model_animation_definitions.obj size:0x4
+
+# model_animations.obj
+?hs_model_animation_bullshit@@3PAJA = 0x008D862C model_animations.obj size:0x10
+
+# model_skinning.obj
+?debug_render_model_skinning_disable@@3_NA = 0x00ED04B4 model_skinning.obj size:0x4
+
+# motion_sensor.obj
+_blip_colors = 0x00793C10 motion_sensor.obj size:0x54
+?debug_motion_sensor_draw_all_units@@3_NA = 0x00E7FF48 motion_sensor.obj size:0x2
+
+# network_client_manager.obj
+?network_game_client_dont_use_directly_in_use@@3_NA = 0x00ED7BED network_client_manager.obj size:0x3
+
+# network_connection.obj
+?global_connection_dont_timeout@@3_NA = 0x00ED8AD0 network_connection.obj size:0x1
+
+# network_globals.obj
+?g_network_channel_status_lines@@3PAUstatus_line@@A = 0x00B2A1A0 network_globals.obj size:0x11C
+?g_network_link_status_line@@3Ustatus_line@@A = 0x00B2A4F8 network_globals.obj size:0x120
+?g_network_test_channel_accept@@3_NA = 0x00B2A662 network_globals.obj size:0x2
+
+# network_server_manager.obj
+?network_game_server_memory_do_not_use_directly_in_use@@3_NA = 0x00E7FF28 network_server_manager.obj size:0x1
+
+# network_server_message_handler.obj
+?address_string@@3PADA = 0x00ED8AD8 network_server_message_handler.obj size:0x40
+
+# object_definitions.obj
+_k_2pi = 0x007118C0 object_definitions.obj size:0x4
+_k_pi = 0x007118C4 object_definitions.obj size:0x4
+_k_half_pi = 0x007118C8 object_definitions.obj size:0x4
+_k_quarter_pi = 0x007118CC object_definitions.obj size:0x4
+_k_one_over_root2 = 0x007118D0 object_definitions.obj size:0x4
+_k_cosine30 = 0x007118D4 object_definitions.obj size:0x4
+_k_sine30 = 0x007118D8 object_definitions.obj size:0x4
+_global_object_change_color_enum_strings = 0x007D4528 object_definitions.obj size:0x14
+?global_object_change_color_enum@@3Uenum_definition@@A = 0x007D453C object_definitions.obj size:0xC
+_global_object_function_enum_strings = 0x007D4548 object_definitions.obj size:0x14
+?global_object_function_enum@@3Uenum_definition@@A = 0x007D455C object_definitions.obj size:0xC
+_outgoing_object_function_names = 0x007D4568 object_definitions.obj size:0x10
+_object_widget_reference = 0x007D4910 object_definitions.obj size:0xC
+_object_widget_block_fields = 0x007D491C object_definitions.obj size:0x30
+_object_widget_block_field_sets = 0x007D494C object_definitions.obj size:0x38
+_object_change_color_permutations_fields = 0x007D49B8 object_definitions.obj size:0x40
+_object_change_color_permutations_field_sets = 0x007D49F8 object_definitions.obj size:0x38
+_global_rgb_interpolation_flags_strings = 0x007D4A60 object_definitions.obj size:0x8
+?global_rgb_interpolation_flags@@3Uflags_definition@@A = 0x007D4A68 object_definitions.obj size:0x8
+_object_change_colors_fields = 0x007D4A70 object_definitions.obj size:0x70
+_object_change_colors_field_sets = 0x007D4AE0 object_definitions.obj size:0x38
+_object_change_colors = 0x007D4B18 object_definitions.obj size:0x30
+_object_model_reference = 0x007D4B48 object_definitions.obj size:0x10
+_object_function_mode_enum_strings = 0x007D4B58 object_definitions.obj size:0x70
+_object_function_mode_enum = 0x007D4BC8 object_definitions.obj size:0xC
+_object_flags_strings = 0x007D4BD4 object_definitions.obj size:0x10
+_object_flags = 0x007D4BE4 object_definitions.obj size:0xC
+_object_block_fields = 0x007D4BF0 object_definitions.obj size:0x1D0
+_object_block_field_sets = 0x007D4DC0 object_definitions.obj size:0x38
+_object_block = 0x007D4DF8 object_definitions.obj size:0x30
+?object_group@@3Utag_group@@A = 0x007D4E28 object_definitions.obj size:0x60
+_k_cosine45 = 0x008B51AC object_definitions.obj size:0x4
+_k_sine45 = 0x008B51B0 object_definitions.obj size:0x4
+_k_cosine60 = 0x008B51B4 object_definitions.obj size:0x4
+_k_sine60 = 0x008B51B8 object_definitions.obj size:0x4
+_k_full_circle = 0x008B51BC object_definitions.obj size:0x4
+_k_half_circle = 0x008B51C0 object_definitions.obj size:0x4
+_k_quarter_circle = 0x008B51C4 object_definitions.obj size:0x4
+_k_eighth_circle = 0x008B51C8 object_definitions.obj size:0x4
+
+# object_lights.obj
+_default_radiosity = 0x0075698C object_lights.obj size:0x24
+_lightmap_sample_raycast_sideways = 0x00756A14 object_lights.obj size:0x30
+?object_light_debug_local_light_basis@@3_NA = 0x008FAEAA object_lights.obj size:0x1
+?lights_game_globals@@3PAUlights_game_globals_definition@@A = 0x008FAEC4 object_lights.obj size:0x4
+
+# object_lists.obj
+?object_list_header_data@@3PAUs_data_array@@A = 0x00E6B340 object_lists.obj size:0x4
+
+# object_types.obj
+?first_object_type_definition@@3PAUobject_type_definition@@A = 0x008B8878 object_types.obj size:0x4
+
+# objects.obj
+?collideable_object_cluster_partition@@3Ucluster_partition@@A = 0x008D8AE0 objects.obj size:0xC
+?object_memory_non_gamestate@@3_NA = 0x008D8AF0 objects.obj size:0x4
+?debug_object_garbage_collection@@3_NA = 0x008D8AF8 objects.obj size:0x1
+?debug_objects_functions@@3_NA = 0x008D8B11 objects.obj size:0x1
+
+# observer.obj
+?observer_meter_display@@3_NA = 0x00B04BDC observer.obj size:0x4
+
+# old_render_debug.obj
+?debug_camera@@3_NA = 0x00901C21 old_render_debug.obj size:0x1
+_render_debug_cache_string_overflow_warned = 0x0093BC54 old_render_debug.obj size:0x1
+
+# old_shaders.obj
+?numeric_countdown_timer_on@@3_NA = 0x008D7F9C old_shaders.obj size:0x4
+
+# particle.obj
+?g_memory_pool@c_particle@@0PAUmemory_pool@@A = 0x00B03990 particle.obj size:0x4
+
+# particle_definitions.obj
+_k_seconds_per_tick = 0x0073A5B0 particle_definitions.obj size:0x4
+_particle_old_block_fields = 0x007F0B00 particle_definitions.obj size:0x380
+_particle_old_block_field_sets = 0x007F0E80 particle_definitions.obj size:0x38
+_particle_old_block = 0x007F0EB8 particle_definitions.obj size:0x30
+?particle_old_group@@3Utag_group@@A = 0x007F0EE8 particle_definitions.obj size:0x60
+_particle_flags_strings = 0x007F0F48 particle_definitions.obj size:0x14
+_particle_flags = 0x007F0F5C particle_definitions.obj size:0x8
+_particle_billboard_style_enum_strings = 0x007F0F64 particle_definitions.obj size:0xC
+_particle_billboard_style_enum = 0x007F0F70 particle_definitions.obj size:0x10
+_particle_block_fields = 0x007F0F80 particle_definitions.obj size:0x260
+_particle_block_field_sets = 0x007F11E0 particle_definitions.obj size:0x38
+_particle_block = 0x007F1218 particle_definitions.obj size:0x30
+?particle_group@@3Utag_group@@A = 0x007F1248 particle_definitions.obj size:0x60
+
+# particle_event_definitions.obj
+_particle_action_effect_reference = 0x00813974 particle_event_definitions.obj size:0xC
+_particle_action_block_fields = 0x00813980 particle_event_definitions.obj size:0x60
+_particle_action_block_field_sets = 0x008139E0 particle_event_definitions.obj size:0x38
+_particle_event_block_fields = 0x00813A48 particle_event_definitions.obj size:0x30
+_particle_event_block_field_sets = 0x00813A78 particle_event_definitions.obj size:0x38
+?particle_event_block@@3Utag_block_definition@@A = 0x00813AB0 particle_event_definitions.obj size:0x30
+_particle_event_names = 0x00813AE0 particle_event_definitions.obj size:0x14
+
+# particle_system.obj
+?render_debug_particles@@3_NA = 0x00B039B9 particle_system.obj size:0x3
+
+# particle_system_definitions.obj
+_k_2pi = 0x0073617C particle_system_definitions.obj size:0x4
+_k_pi = 0x00736180 particle_system_definitions.obj size:0x4
+_k_half_pi = 0x00736184 particle_system_definitions.obj size:0x4
+_k_quarter_pi = 0x00736188 particle_system_definitions.obj size:0x4
+_k_one_over_root2 = 0x0073618C particle_system_definitions.obj size:0x4
+_k_cosine30 = 0x00736190 particle_system_definitions.obj size:0x4
+_k_sine30 = 0x00736194 particle_system_definitions.obj size:0x4
+_k_cosine45 = 0x008B84CC particle_system_definitions.obj size:0x4
+_k_sine45 = 0x008B84D0 particle_system_definitions.obj size:0x4
+_k_cosine60 = 0x008B84D4 particle_system_definitions.obj size:0x4
+_k_sine60 = 0x008B84D8 particle_system_definitions.obj size:0x4
+_k_full_circle = 0x008B84DC particle_system_definitions.obj size:0x4
+_k_half_circle = 0x008B84E0 particle_system_definitions.obj size:0x4
+_k_quarter_circle = 0x008B84E4 particle_system_definitions.obj size:0x4
+_k_eighth_circle = 0x008B84E8 particle_system_definitions.obj size:0x4
+
+# particle_systems.obj
+?particle_systems@@3PAUs_data_array@@A = 0x00B98E84 particle_systems.obj size:0x4
+
+# particles.obj
+?old_particle_data@@3PAUs_data_array@@A = 0x00B99174 particles.obj size:0x4
+
+# path_obstacle_avoidance.obj
+?debug_obstacle_path_finishing@@3_NA = 0x00E6B235 path_obstacle_avoidance.obj size:0x1
+?debug_obstacle_path@@3_NA = 0x00E6B259 path_obstacle_avoidance.obj size:0x2
+
+# pc_geometry_cache.obj
+?debug_geometry_cache@@3_NA = 0x00AFEDA3 pc_geometry_cache.obj size:0x1
+
+# pc_sound_cache.obj
+?debug_sound_cache@@3_NA = 0x00B039DE pc_sound_cache.obj size:0x1
+
+# pc_texture_cache.obj
+?debug_texture_cache@@3_NA = 0x009019F4 pc_texture_cache.obj size:0x1
+
+# photon_map.obj
+?vector_table@c_compressed_euler_angles2d@@0PATreal_vector3d@@A = 0x00861C18 photon_map.obj size:0x4
+
+# physics.obj
+_k_global_material_index_none = 0x0076B494 physics.obj size:0x4
+?scales@?CA@??physics_compute_biped_collision@@YA_NPAUcollision_model_instance@@J@Z@4PAMA = 0x00813880 physics.obj size:0xC
+?debug_physics_disable_penetration_freeze@@3_NA = 0x00AFEEF4 physics.obj size:0x4
+
+# physics_definitions.obj
+_inertial_matrix_block_fields = 0x007F3260 physics_definitions.obj size:0x40
+_inertial_matrix_block_field_sets = 0x007F32A0 physics_definitions.obj size:0x38
+_powered_mass_point_block_fields = 0x007F3330 physics_definitions.obj size:0xA0
+_powered_mass_point_block_field_sets = 0x007F33D0 physics_definitions.obj size:0x38
+_mass_point_block_fields = 0x007F3460 physics_definitions.obj size:0x120
+_mass_point_block_field_sets = 0x007F3580 physics_definitions.obj size:0x38
+_physics_block_fields = 0x007F35E8 physics_definitions.obj size:0x190
+
+# players.obj
+?debug_render_player_teleport@@3_NA = 0x00955078 players.obj size:0x4
+
+# point_physics.obj
+_point_physics_flags_strings = 0x007EC52C point_physics.obj size:0x18
+_point_physics_flags = 0x007EC544 point_physics.obj size:0xC
+_point_physics_block_fields = 0x007EC550 point_physics.obj size:0xA0
+?debug_point_physics@@3_NA = 0x008B8440 point_physics.obj size:0x4
+
+# profile.obj
+_k_profile_cpu_scale_msec = 0x00750088 profile.obj size:0x4
+_k_profile_gpu_scale_msec = 0x0075008C profile.obj size:0x4
+
+# props.obj
+?prop_data@@3PAUs_data_array@@A = 0x00E8810C props.obj size:0x4
+
+# rasterizer_dx8_debug.obj
+?stupid_count@@3JA = 0x00BA2368 rasterizer_dx8_debug.obj size:0x4
+
+# rasterizer_dx8_main.obj
+?global_d3d_caps@@3U_D3DCAPS8@@A = 0x00AFEDF8 rasterizer_dx8_main.obj size:0xD4
+?global_d3d_device@@3PAUIDirect3DDevice8@@A = 0x00AFEED0 rasterizer_dx8_main.obj size:0x4
+
+# rasterizer_globals.obj
+?global_scene_parameters@@3Urasterizer_scene_begin_parameters@@A = 0x00953E70 rasterizer_globals.obj size:0xC
+?global_rasterizer_data@@3PBUs_game_globals_rasterizer_data@@B = 0x009541D8 rasterizer_globals.obj size:0x4
+?global_frame_parameters@@3Urasterizer_frame_begin_parameters@@A = 0x00954240 rasterizer_globals.obj size:0xC
+
+# rasterizer_memory.obj
+_rasterizer_memory_globals = 0x00E8A3D0 rasterizer_memory.obj size:0x46044
+
+# rasterizer_primitive.obj
+?g_sort_orders_by_layer@c_rasterizer_primitive_list@@0PAGA = 0x00D743C8 rasterizer_primitive.obj size:0x34
+
+# recorded_animation_definitions.obj
+_recorded_animation_block_fields = 0x0080A1E8 recorded_animation_definitions.obj size:0xA0
+
+# recorded_animation_playback.obj
+_animation_seat_event_data_bs_definition = 0x00832228 recorded_animation_playback.obj size:0x14
+_aiming_speed_event_data_bs_definition = 0x00832240 recorded_animation_playback.obj size:0x14
+_control_flags_event_data_bs_codes = 0x00832254 recorded_animation_playback.obj size:0x4
+_control_flags_event_data_bs_definition = 0x00832258 recorded_animation_playback.obj size:0x14
+_weapon_index_event_data_bs_codes = 0x0083226C recorded_animation_playback.obj size:0x4
+_weapon_index_event_data_bs_definition = 0x00832270 recorded_animation_playback.obj size:0x14
+_throttle_event_data_bs_codes = 0x00832284 recorded_animation_playback.obj size:0x8
+_throttle_event_data_bs_definition = 0x0083228C recorded_animation_playback.obj size:0x14
+_vector_char_difference_data_bs_definition = 0x008322A8 recorded_animation_playback.obj size:0x14
+_vector_short_difference_data_bs_codes = 0x008322BC recorded_animation_playback.obj size:0x8
+_vector_short_difference_data_bs_definition = 0x008322C4 recorded_animation_playback.obj size:0x14
+
+# recorded_animation_playback_v1.obj
+_animation_event_v1_bs_codes = 0x008320F4 recorded_animation_playback_v1.obj size:0x8
+_animation_event_v1_bs_definition = 0x008320FC recorded_animation_playback_v1.obj size:0x14
+_animation_seat_set_event_v1_bs_definition = 0x00832114 recorded_animation_playback_v1.obj size:0x14
+_aiming_speed_set_event_v1_bs_definition = 0x0083212C recorded_animation_playback_v1.obj size:0x14
+_control_flags_set_event_v1_bs_codes = 0x00832140 recorded_animation_playback_v1.obj size:0x4
+_control_flags_set_event_v1_bs_definition = 0x00832144 recorded_animation_playback_v1.obj size:0x14
+_weapon_index_set_event_v1_bs_codes = 0x00832158 recorded_animation_playback_v1.obj size:0x4
+_weapon_index_set_event_v1_bs_definition = 0x0083215C recorded_animation_playback_v1.obj size:0x14
+_throttle_set_event_v1_bs_codes = 0x00832170 recorded_animation_playback_v1.obj size:0x8
+_throttle_set_event_v1_bs_definition = 0x00832178 recorded_animation_playback_v1.obj size:0x14
+_multi_vector_set_event_v1_bs_codes = 0x0083218C recorded_animation_playback_v1.obj size:0xC
+_multi_vector_set_event_v1_bs_definition = 0x00832198 recorded_animation_playback_v1.obj size:0x14
+_angle_vector_set_event_v1_bs_codes = 0x008321AC recorded_animation_playback_v1.obj size:0x8
+_angle_vector_set_event_v1_bs_definition = 0x008321B4 recorded_animation_playback_v1.obj size:0x14
+
+# recorded_animations.obj
+_v1_playback = 0x00821E50 recorded_animations.obj size:0x8
+?debug_recording@@3_NA = 0x00B98118 recorded_animations.obj size:0x4
+
+# render.obj
+_k_2pi = 0x00759538 render.obj size:0x4
+_k_pi = 0x0075953C render.obj size:0x4
+_k_half_pi = 0x00759540 render.obj size:0x4
+_k_quarter_pi = 0x00759544 render.obj size:0x4
+_k_one_over_root2 = 0x00759548 render.obj size:0x4
+_k_cosine30 = 0x0075954C render.obj size:0x4
+_k_sine30 = 0x00759550 render.obj size:0x4
+?render_globals@@3U0@A = 0x00901BAC render.obj size:0x38
+?global_profile_objects_shadow_casting@@3JA = 0x00901BF4 render.obj size:0x4
+_k_cosine45 = 0x00901BF8 render.obj size:0x4
+_k_sine45 = 0x00901BFC render.obj size:0x4
+_k_cosine60 = 0x00901C00 render.obj size:0x4
+_k_sine60 = 0x00901C04 render.obj size:0x4
+_k_full_circle = 0x00901C08 render.obj size:0x4
+_k_half_circle = 0x00901C0C render.obj size:0x4
+_k_quarter_circle = 0x00901C10 render.obj size:0x4
+_k_eighth_circle = 0x00901C14 render.obj size:0x4
+
+# render_cameras.obj
+?debug_camera_projection@@3_NA = 0x00D7788D render_cameras.obj size:0x3
+
+# render_layers.obj
+_k_2pi = 0x007794B0 render_layers.obj size:0x4
+_k_pi = 0x007794B4 render_layers.obj size:0x4
+_k_half_pi = 0x007794B8 render_layers.obj size:0x4
+_k_quarter_pi = 0x007794BC render_layers.obj size:0x4
+_k_one_over_root2 = 0x007794C0 render_layers.obj size:0x4
+_k_cosine30 = 0x007794C4 render_layers.obj size:0x4
+_k_sine30 = 0x007794C8 render_layers.obj size:0x4
+_k_cosine45 = 0x00D7784C render_layers.obj size:0x4
+_k_sine45 = 0x00D77850 render_layers.obj size:0x4
+_k_cosine60 = 0x00D77854 render_layers.obj size:0x4
+_k_sine60 = 0x00D77858 render_layers.obj size:0x4
+_k_full_circle = 0x00D7785C render_layers.obj size:0x4
+_k_half_circle = 0x00D77860 render_layers.obj size:0x4
+_k_quarter_circle = 0x00D77864 render_layers.obj size:0x4
+_k_eighth_circle = 0x00D77868 render_layers.obj size:0x4
+
+# render_lights.obj
+_default_light_states = 0x00779DA8 render_lights.obj size:0xF0
+?render_default_lighting@@3_NA = 0x00E6798D render_lights.obj size:0x1
+
+# render_lod.obj
+_k_visible_models_memory_scale = 0x0076DA40 render_lod.obj size:0x4
+_k_lit_models_memory_scale = 0x0076DA44 render_lod.obj size:0x4
+?render_lod_debug_globals@@3Us_render_lod_debug_globals@@A = 0x00B04C20 render_lod.obj size:0x18
+
+# render_model_definitions.obj
+_k_2pi = 0x00746A4C render_model_definitions.obj size:0x4
+_k_pi = 0x00746A50 render_model_definitions.obj size:0x4
+_k_half_pi = 0x00746A54 render_model_definitions.obj size:0x4
+_k_quarter_pi = 0x00746A58 render_model_definitions.obj size:0x4
+_k_one_over_root2 = 0x00746A5C render_model_definitions.obj size:0x4
+_k_cosine30 = 0x00746A60 render_model_definitions.obj size:0x4
+_k_sine30 = 0x00746A64 render_model_definitions.obj size:0x4
+_render_model_dsq_silhouette_quad_block_field_sets = 0x007F9DA8 render_model_definitions.obj size:0x38
+_render_model_section_data_block_fields = 0x007F9E10 render_model_definitions.obj size:0x110
+_render_model_section_data_block_field_sets = 0x007F9F20 render_model_definitions.obj size:0x38
+_render_model_section_block_fields = 0x007F9F88 render_model_definitions.obj size:0x80
+_render_model_section_block_field_sets = 0x007FA008 render_model_definitions.obj size:0x38
+_render_model_invalid_section_pairs_block_field_sets = 0x007FA090 render_model_definitions.obj size:0x38
+_render_model_invalid_section_pairs_block = 0x007FA0C8 render_model_definitions.obj size:0x30
+_render_model_compound_node_block_fields = 0x007FA118 render_model_definitions.obj size:0x70
+_render_model_compound_node_block_field_sets = 0x007FA188 render_model_definitions.obj size:0x38
+_render_model_section_group_block_fields = 0x007FA1F0 render_model_definitions.obj size:0x40
+_render_model_section_group_block_field_sets = 0x007FA230 render_model_definitions.obj size:0x38
+_render_model_node_map_block_OLD_field_sets = 0x007FA2B8 render_model_definitions.obj size:0x38
+_render_model_marker_block_fields = 0x007FA320 render_model_definitions.obj size:0x70
+_render_model_marker_block_field_sets = 0x007FA390 render_model_definitions.obj size:0x38
+_render_model_marker_group_block_field_sets = 0x007FA428 render_model_definitions.obj size:0x38
+_render_model_block_fields = 0x007FA490 render_model_definitions.obj size:0x190
+_render_model_block_field_sets = 0x007FA620 render_model_definitions.obj size:0x38
+_render_model_block = 0x007FA658 render_model_definitions.obj size:0x30
+?render_model_group@@3Utag_group@@A = 0x007FA688 render_model_definitions.obj size:0x60
+_k_cosine45 = 0x008B86EC render_model_definitions.obj size:0x4
+_k_sine45 = 0x008B86F0 render_model_definitions.obj size:0x4
+_k_cosine60 = 0x008B86F4 render_model_definitions.obj size:0x4
+_k_sine60 = 0x008B86F8 render_model_definitions.obj size:0x4
+_k_full_circle = 0x008B86FC render_model_definitions.obj size:0x4
+_k_half_circle = 0x008B8700 render_model_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8704 render_model_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8708 render_model_definitions.obj size:0x4
+
+# render_models.obj
+?debug_render_model_names@@3_NA = 0x00B03B94 render_models.obj size:0x4
+
+# render_objects.obj
+?debug_objects@@3_NA = 0x00C1C621 render_objects.obj size:0x1
+
+# render_sprite.obj
+_one_over_full_circle = 0x0070F174 render_sprite.obj size:0x4
+?build_sprite_globals@@3U__unnamed@@A = 0x0086D130 render_sprite.obj size:0x48038
+
+# render_structure.obj
+?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D77900 render_structure.obj size:0xF0024
+
+# render_submit.obj
+_k_2pi = 0x0076C42C render_submit.obj size:0x4
+_k_pi = 0x0076C430 render_submit.obj size:0x4
+_k_half_pi = 0x0076C434 render_submit.obj size:0x4
+_k_quarter_pi = 0x0076C438 render_submit.obj size:0x4
+_k_one_over_root2 = 0x0076C43C render_submit.obj size:0x4
+_k_cosine30 = 0x0076C440 render_submit.obj size:0x4
+_k_sine30 = 0x0076C444 render_submit.obj size:0x4
+?render_submit_profile_enabled@@3_NA = 0x00B03B38 render_submit.obj size:0x4
+_k_cosine45 = 0x00B03B3C render_submit.obj size:0x4
+_k_sine45 = 0x00B03B40 render_submit.obj size:0x4
+_k_cosine60 = 0x00B03B44 render_submit.obj size:0x4
+_k_sine60 = 0x00B03B48 render_submit.obj size:0x4
+_k_full_circle = 0x00B03B4C render_submit.obj size:0x4
+_k_half_circle = 0x00B03B50 render_submit.obj size:0x4
+_k_quarter_circle = 0x00B03B54 render_submit.obj size:0x4
+_k_eighth_circle = 0x00B03B58 render_submit.obj size:0x4
+
+# render_visibility.obj
+?render_use_full_pvs@@3_NA = 0x00CFC6F8 render_visibility.obj size:0x1
+
+# scenario.obj
+?global_scenario@@3PAUscenario@@A = 0x008B8750 scenario.obj size:0x4
+
+# scenario_object_definitions.obj
+_k_2pi = 0x00761B10 scenario_object_definitions.obj size:0x4
+_k_pi = 0x00761B14 scenario_object_definitions.obj size:0x4
+_k_half_pi = 0x00761B18 scenario_object_definitions.obj size:0x4
+_k_quarter_pi = 0x00761B1C scenario_object_definitions.obj size:0x4
+_k_one_over_root2 = 0x00761B20 scenario_object_definitions.obj size:0x4
+_k_cosine30 = 0x00761B24 scenario_object_definitions.obj size:0x4
+_k_sine30 = 0x00761B28 scenario_object_definitions.obj size:0x4
+_k_cosine45 = 0x009555A8 scenario_object_definitions.obj size:0x4
+_k_sine45 = 0x009555AC scenario_object_definitions.obj size:0x4
+_k_cosine60 = 0x009555B0 scenario_object_definitions.obj size:0x4
+_k_sine60 = 0x009555B4 scenario_object_definitions.obj size:0x4
+_k_full_circle = 0x009555B8 scenario_object_definitions.obj size:0x4
+_k_half_circle = 0x009555BC scenario_object_definitions.obj size:0x4
+_k_quarter_circle = 0x009555C0 scenario_object_definitions.obj size:0x4
+_k_eighth_circle = 0x009555C4 scenario_object_definitions.obj size:0x4
+
+# scenario_resource_definitions.obj
+?master_block_start@@3PAPBUscenario_resource_field_definition@@A = 0x008B8174 scenario_resource_definitions.obj size:0x30
+
+# scenery_group.obj
+_k_2pi = 0x0073F154 scenery_group.obj size:0x4
+_k_pi = 0x0073F158 scenery_group.obj size:0x4
+_k_half_pi = 0x0073F15C scenery_group.obj size:0x4
+_k_quarter_pi = 0x0073F160 scenery_group.obj size:0x4
+_k_one_over_root2 = 0x0073F164 scenery_group.obj size:0x4
+_k_cosine30 = 0x0073F168 scenery_group.obj size:0x4
+_k_sine30 = 0x0073F16C scenery_group.obj size:0x4
+_scenery_block_fields = 0x007F3860 scenery_group.obj size:0x50
+_scenery_block_field_sets = 0x007F38B0 scenery_group.obj size:0x38
+_scenery_block = 0x007F38E8 scenery_group.obj size:0x30
+?scenery_group@@3Utag_group@@A = 0x007F3918 scenery_group.obj size:0x60
+_k_cosine45 = 0x008B860C scenery_group.obj size:0x4
+_k_sine45 = 0x008B8610 scenery_group.obj size:0x4
+_k_cosine60 = 0x008B8614 scenery_group.obj size:0x4
+_k_sine60 = 0x008B8618 scenery_group.obj size:0x4
+_k_full_circle = 0x008B861C scenery_group.obj size:0x4
+_k_half_circle = 0x008B8620 scenery_group.obj size:0x4
+_k_quarter_circle = 0x008B8624 scenery_group.obj size:0x4
+_k_eighth_circle = 0x008B8628 scenery_group.obj size:0x4
+
+# sector.obj
+?global_sector_bsp@@3PAUcollision_bsp@@A = 0x00AFED7C sector.obj size:0x4
+
+# sector_geometry.obj
+?new_test_ray_2d_failure_valid@@3_NA = 0x00E80095 sector_geometry.obj size:0x3
+
+# sector_surface_bsp.obj
+_k_2pi = 0x00799188 sector_surface_bsp.obj size:0x4
+_k_pi = 0x0079918C sector_surface_bsp.obj size:0x4
+_k_half_pi = 0x00799190 sector_surface_bsp.obj size:0x4
+_k_quarter_pi = 0x00799194 sector_surface_bsp.obj size:0x4
+_k_one_over_root2 = 0x00799198 sector_surface_bsp.obj size:0x4
+_k_cosine30 = 0x0079919C sector_surface_bsp.obj size:0x4
+_k_sine30 = 0x007991A0 sector_surface_bsp.obj size:0x4
+?number_of_flood_filled_surfaces@@3JA = 0x00E89A84 sector_surface_bsp.obj size:0x4
+_k_cosine45 = 0x00E89A88 sector_surface_bsp.obj size:0x4
+_k_sine45 = 0x00E89A8C sector_surface_bsp.obj size:0x4
+_k_cosine60 = 0x00E89A90 sector_surface_bsp.obj size:0x4
+_k_sine60 = 0x00E89A94 sector_surface_bsp.obj size:0x4
+_k_full_circle = 0x00E89A98 sector_surface_bsp.obj size:0x4
+_k_half_circle = 0x00E89A9C sector_surface_bsp.obj size:0x4
+_k_quarter_circle = 0x00E89AA0 sector_surface_bsp.obj size:0x4
+_k_eighth_circle = 0x00E89AA4 sector_surface_bsp.obj size:0x4
+
+# shader_definitions.obj
+_k_2pi = 0x0072DD90 shader_definitions.obj size:0x4
+_k_pi = 0x0072DD94 shader_definitions.obj size:0x4
+_k_half_pi = 0x0072DD98 shader_definitions.obj size:0x4
+_k_quarter_pi = 0x0072DD9C shader_definitions.obj size:0x4
+_k_one_over_root2 = 0x0072DDA0 shader_definitions.obj size:0x4
+_k_cosine30 = 0x0072DDA4 shader_definitions.obj size:0x4
+_k_sine30 = 0x0072DDA8 shader_definitions.obj size:0x4
+_k_cosine45 = 0x008B8344 shader_definitions.obj size:0x4
+_k_sine45 = 0x008B8348 shader_definitions.obj size:0x4
+_k_cosine60 = 0x008B834C shader_definitions.obj size:0x4
+_k_sine60 = 0x008B8350 shader_definitions.obj size:0x4
+_k_full_circle = 0x008B8354 shader_definitions.obj size:0x4
+_k_half_circle = 0x008B8358 shader_definitions.obj size:0x4
+_k_quarter_circle = 0x008B835C shader_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8360 shader_definitions.obj size:0x4
+?g_shader_animation_color_editor@@3Vc_function_default_color_editor@@A = 0x008B839C shader_definitions.obj size:0x38
+
+# shader_postprocess_definitions.obj
+_k_2pi = 0x0076470C shader_postprocess_definitions.obj size:0x4
+_k_pi = 0x00764710 shader_postprocess_definitions.obj size:0x4
+_k_half_pi = 0x00764714 shader_postprocess_definitions.obj size:0x4
+_k_quarter_pi = 0x00764718 shader_postprocess_definitions.obj size:0x4
+_k_one_over_root2 = 0x0076471C shader_postprocess_definitions.obj size:0x4
+_k_cosine30 = 0x00764720 shader_postprocess_definitions.obj size:0x4
+_k_sine30 = 0x00764724 shader_postprocess_definitions.obj size:0x4
+_k_cosine45 = 0x009567E0 shader_postprocess_definitions.obj size:0x4
+_k_sine45 = 0x009567E4 shader_postprocess_definitions.obj size:0x4
+_k_cosine60 = 0x009567E8 shader_postprocess_definitions.obj size:0x4
+_k_sine60 = 0x009567EC shader_postprocess_definitions.obj size:0x4
+_k_full_circle = 0x009567F0 shader_postprocess_definitions.obj size:0x4
+_k_half_circle = 0x009567F4 shader_postprocess_definitions.obj size:0x4
+_k_quarter_circle = 0x009567F8 shader_postprocess_definitions.obj size:0x4
+_k_eighth_circle = 0x009567FC shader_postprocess_definitions.obj size:0x4
+
+# shader_setup.obj
+_k_2pi = 0x007AE3FC shader_setup.obj size:0x4
+_k_pi = 0x007AE400 shader_setup.obj size:0x4
+_k_half_pi = 0x007AE404 shader_setup.obj size:0x4
+_k_quarter_pi = 0x007AE408 shader_setup.obj size:0x4
+_k_one_over_root2 = 0x007AE40C shader_setup.obj size:0x4
+_k_cosine30 = 0x007AE410 shader_setup.obj size:0x4
+_k_sine30 = 0x007AE414 shader_setup.obj size:0x4
+_k_cosine45 = 0x00ED92B4 shader_setup.obj size:0x4
+_k_sine45 = 0x00ED92B8 shader_setup.obj size:0x4
+_k_cosine60 = 0x00ED92BC shader_setup.obj size:0x4
+_k_sine60 = 0x00ED92C0 shader_setup.obj size:0x4
+_k_full_circle = 0x00ED92C4 shader_setup.obj size:0x4
+_k_half_circle = 0x00ED92C8 shader_setup.obj size:0x4
+_k_quarter_circle = 0x00ED92CC shader_setup.obj size:0x4
+_k_eighth_circle = 0x00ED92D0 shader_setup.obj size:0x4
+
+# sky_definitions.obj
+_k_2pi = 0x00729224 sky_definitions.obj size:0x4
+_k_pi = 0x00729228 sky_definitions.obj size:0x4
+_k_half_pi = 0x0072922C sky_definitions.obj size:0x4
+_k_quarter_pi = 0x00729230 sky_definitions.obj size:0x4
+_k_one_over_root2 = 0x00729234 sky_definitions.obj size:0x4
+_k_cosine30 = 0x00729238 sky_definitions.obj size:0x4
+_k_sine30 = 0x0072923C sky_definitions.obj size:0x4
+_k_cosine45 = 0x008B8304 sky_definitions.obj size:0x4
+_k_sine45 = 0x008B8308 sky_definitions.obj size:0x4
+_k_cosine60 = 0x008B830C sky_definitions.obj size:0x4
+_k_sine60 = 0x008B8310 sky_definitions.obj size:0x4
+_k_full_circle = 0x008B8314 sky_definitions.obj size:0x4
+_k_half_circle = 0x008B8318 sky_definitions.obj size:0x4
+_k_quarter_circle = 0x008B831C sky_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8320 sky_definitions.obj size:0x4
+
+# sound_classes.obj
+?sound_class_data@@3PAUsound_class_datum@@A = 0x008FBCA0 sound_classes.obj size:0x4
+
+# sound_definitions.obj
+?pitch_cent_definition@@3Ureal_definition@@A = 0x007EFCD0 sound_definitions.obj size:0x8
+?sound_class_enum@@3Uenum_definition@@A = 0x007EFD84 sound_definitions.obj size:0xC
+?sound_group@@3Utag_group@@A = 0x007F0338 sound_definitions.obj size:0x60
+?looping_sound_detail_fields_v2@@3PAUtag_field@@A = 0x007F0458 sound_definitions.obj size:0xB0
+?looping_sound_detail_block@@3Utag_block_definition@@A = 0x007F0578 sound_definitions.obj size:0x30
+?looping_sound_track_fields_v2@@3PAUtag_field@@A = 0x007F0680 sound_definitions.obj size:0xE0
+?looping_sound_track_block@@3Utag_block_definition@@A = 0x007F07D0 sound_definitions.obj size:0x30
+?looping_sound_fields_v2@@3PAUtag_field@@A = 0x007F08F0 sound_definitions.obj size:0xC0
+?sound_looping_group@@3Utag_group@@A = 0x007F0A50 sound_definitions.obj size:0x60
+
+# sound_environment_definitions.obj
+?global_sound_environment_reference@@3Utag_reference_definition@@A = 0x007E32F0 sound_environment_definitions.obj size:0x10
+?sound_environment_group@@3Utag_group@@A = 0x007E3498 sound_environment_definitions.obj size:0x60
+
+# sound_manager.obj
+_sound_inaudible_fade_out_time = 0x00771E0C sound_manager.obj size:0x4
+_sound_inaudible_fade_back_in_time = 0x00771E10 sound_manager.obj size:0x4
+_sound_player_fade_out_time = 0x00771E14 sound_manager.obj size:0x4
+?loud_dialog_hack@@3_NA = 0x00B298E8 sound_manager.obj size:0x1
+?use_player_spatialization@@3_NA = 0x00B298F0 sound_manager.obj size:0x2
+?debug_speaker_output_rms@@3_NA = 0x00B29901 sound_manager.obj size:0x1
+
+# split_collision_bsp.obj
+_k_2pi = 0x006EBA68 split_collision_bsp.obj size:0x4
+_k_pi = 0x006EBA6C split_collision_bsp.obj size:0x4
+_k_half_pi = 0x006EBA70 split_collision_bsp.obj size:0x4
+_k_quarter_pi = 0x006EBA74 split_collision_bsp.obj size:0x4
+_k_one_over_root2 = 0x006EBA78 split_collision_bsp.obj size:0x4
+_k_cosine30 = 0x006EBA7C split_collision_bsp.obj size:0x4
+_k_sine30 = 0x006EBA80 split_collision_bsp.obj size:0x4
+_k_cosine45 = 0x00861684 split_collision_bsp.obj size:0x4
+_k_sine45 = 0x00861688 split_collision_bsp.obj size:0x4
+_k_cosine60 = 0x0086168C split_collision_bsp.obj size:0x4
+_k_sine60 = 0x00861690 split_collision_bsp.obj size:0x4
+_k_full_circle = 0x00861694 split_collision_bsp.obj size:0x4
+_k_half_circle = 0x00861698 split_collision_bsp.obj size:0x4
+_k_quarter_circle = 0x0086169C split_collision_bsp.obj size:0x4
+_k_eighth_circle = 0x008616A0 split_collision_bsp.obj size:0x4
+
+# squads.obj
+_actor_seat_type_enum = 0x00809414 squads.obj size:0xC
+_starting_weapon_reference = 0x00809420 squads.obj size:0x10
+?actor_starting_location_fields_v3@@3PAUtag_field@@A = 0x008095E0 squads.obj size:0xE0
+_actor_starting_locations_field_sets = 0x008096C0 squads.obj size:0xA8
+?actor_starting_locations_block@@3Utag_block_definition@@A = 0x00809768 squads.obj size:0x30
+_move_positions_block_fields = 0x00809798 squads.obj size:0xA0
+_move_positions_block_field_sets = 0x00809838 squads.obj size:0x38
+_move_positions_block = 0x00809870 squads.obj size:0x30
+_squad_major_upgrade_enum_strings = 0x008098A0 squads.obj size:0x14
+_squad_major_upgrade_enum = 0x008098B4 squads.obj size:0xC
+_squad_unique_leader_type_enum_strings = 0x008098C0 squads.obj size:0x14
+_squad_unique_leader_type_enum = 0x008098D4 squads.obj size:0xC
+_squad_flags_strings = 0x008098E0 squads.obj size:0x34
+_squad_flags = 0x00809914 squads.obj size:0x8
+_squad_team_enum_strings = 0x0080991C squads.obj size:0x28
+_squad_team_enum = 0x00809944 squads.obj size:0xC
+_squad_groups_block_fields = 0x00809950 squads.obj size:0x60
+_squad_groups_block_field_sets = 0x008099B0 squads.obj size:0x38
+?squads_v2@@3PAUtag_field@@A = 0x00809A18 squads.obj size:0x170
+_squads_field_sets = 0x00809B88 squads.obj size:0x70
+?squad_group_data@@3PAUs_data_array@@A = 0x00955584 squads.obj size:0x4
+
+# structure_bsp_definitions.obj
+?sort_structure_bsp@@3PAUstructure_bsp@@A = 0x008B83FC structure_bsp_definitions.obj size:0x4
+
+# structure_detail_objects.obj
+?debug_detail_objects@@3_NA = 0x00D6BB60 structure_detail_objects.obj size:0x4
+
+# structures.obj
+?debug_fog_planes@@3_NA = 0x008FAEF0 structures.obj size:0x1
+?debug_structure_sampling@@3_NA = 0x008FB700 structures.obj size:0x4
+
+# styles.obj
+_behavior_names_block_fields = 0x007D88B4 styles.obj size:0x20
+_behavior_names_block_field_sets = 0x007D88D4 styles.obj size:0x38
+_behavior_names_block = 0x007D890C styles.obj size:0x30
+_style_behaviors1_flags = 0x007D893C styles.obj size:0x8
+_style_behaviors2_flags = 0x007D8944 styles.obj size:0xC
+_style_unused_behaviors_flags_strings = 0x007D8950 styles.obj size:0x80
+_style_unused_behaviors_flags = 0x007D89D0 styles.obj size:0x8
+_style_control_flags_strings = 0x007D89D8 styles.obj size:0x4
+_style_control_flags = 0x007D89DC styles.obj size:0x8
+_style_status_decay_option_enum_strings = 0x007D89E4 styles.obj size:0xC
+_style_status_decay_option_enum = 0x007D89F0 styles.obj size:0xC
+_style_attitude_enum_strings = 0x007D89FC styles.obj size:0xC
+_style_attitude_enum = 0x007D8A08 styles.obj size:0x10
+_style_block_fields = 0x007D8A18 styles.obj size:0x120
+_style_block_field_sets = 0x007D8B38 styles.obj size:0x38
+_style_block = 0x007D8B70 styles.obj size:0x30
+?style_group@@3Utag_group@@A = 0x007D8BA0 styles.obj size:0x60
+_style_palette_reference = 0x007D8C00 styles.obj size:0xC
+_style_palette_block_fields = 0x007D8C0C styles.obj size:0x20
+_style_palette_block_field_sets = 0x007D8C2C styles.obj size:0x38
+?style_palette_block@@3Utag_block_definition@@A = 0x007D8C64 styles.obj size:0x30
+
+# synchronize_environment_objects.obj
+_k_2pi = 0x006DC674 synchronize_environment_objects.obj size:0x4
+_k_pi = 0x006DC678 synchronize_environment_objects.obj size:0x4
+_k_half_pi = 0x006DC67C synchronize_environment_objects.obj size:0x4
+_k_quarter_pi = 0x006DC680 synchronize_environment_objects.obj size:0x4
+_k_one_over_root2 = 0x006DC684 synchronize_environment_objects.obj size:0x4
+_k_cosine30 = 0x006DC688 synchronize_environment_objects.obj size:0x4
+_k_sine30 = 0x006DC68C synchronize_environment_objects.obj size:0x4
+__TI2PAD = 0x007BA734 synchronize_environment_objects.obj size:0x10
+__TI3?AVout_of_range@std@@ = 0x007BA87C synchronize_environment_objects.obj size:0x10
+__TI3?AVlength_error@std@@ = 0x007BA900 synchronize_environment_objects.obj size:0x10
+??_R0PAX@8 = 0x007C7234 synchronize_environment_objects.obj size:0xD
+??_R0PAD@8 = 0x007C7244 synchronize_environment_objects.obj size:0xD
+??_R0?AVlogic_error@std@@@8 = 0x007C726C synchronize_environment_objects.obj size:0x1E
+??_R0?AVout_of_range@std@@@8 = 0x007C728C synchronize_environment_objects.obj size:0x1F
+??_R0?AVlength_error@std@@@8 = 0x007C72AC synchronize_environment_objects.obj size:0x1F
+_k_cosine45 = 0x00861150 synchronize_environment_objects.obj size:0x4
+_k_sine45 = 0x00861154 synchronize_environment_objects.obj size:0x4
+_k_cosine60 = 0x00861158 synchronize_environment_objects.obj size:0x4
+_k_sine60 = 0x0086115C synchronize_environment_objects.obj size:0x4
+_k_full_circle = 0x00861160 synchronize_environment_objects.obj size:0x4
+_k_half_circle = 0x00861164 synchronize_environment_objects.obj size:0x4
+_k_quarter_circle = 0x00861168 synchronize_environment_objects.obj size:0x4
+_k_eighth_circle = 0x0086116C synchronize_environment_objects.obj size:0x4
+
+# tags_interface.obj
+?tag_notify_map@@3V?$multimap@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@@std@@A = 0x008613AC tags_interface.obj size:0xC
+
+# text_group.obj
+?global_string_list_reference@@3Utag_reference_definition@@A = 0x007D5550 text_group.obj size:0xC
+_string_data_definition = 0x007D555C text_group.obj size:0x1C
+_string_list_string_reference_block_fields = 0x007D5578 text_group.obj size:0x20
+_string_list_string_reference_block_field_sets = 0x007D5598 text_group.obj size:0x38
+_string_list_block_fields = 0x007D5600 text_group.obj size:0x20
+_string_list_block_field_sets = 0x007D5620 text_group.obj size:0x38
+_string_list_block = 0x007D5658 text_group.obj size:0x30
+?global_unicode_string_list_reference@@3Utag_reference_definition@@A = 0x007D56E8 text_group.obj size:0xC
+_unicode_string_data_definition = 0x007D56F4 text_group.obj size:0x1C
+_unicode_string_list_string_reference_block_fields = 0x007D5710 text_group.obj size:0x20
+_unicode_string_list_string_reference_block_field_sets = 0x007D5730 text_group.obj size:0x38
+_unicode_string_list_block_fields = 0x007D5798 text_group.obj size:0x20
+_unicode_string_list_block_field_sets = 0x007D57B8 text_group.obj size:0x38
+_unicode_string_list_block = 0x007D57F0 text_group.obj size:0x30
+?unicode_string_list_group@@3Utag_group@@A = 0x007D5820 text_group.obj size:0x60
+
+# tif_compress.obj
+_rcsid = 0x0083FAD0 tif_compress.obj size:0x5C
+
+# tif_dirinfo.obj
+_rcsid = 0x0083F4B0 tif_dirinfo.obj size:0x60
+
+# tif_dirread.obj
+_rcsid = 0x0083FB60 tif_dirread.obj size:0x5C
+
+# tif_dirwrite.obj
+_rcsid = 0x0083FE80 tif_dirwrite.obj size:0x5C
+
+# tif_error.obj
+_rcsid = 0x0083F3F0 tif_error.obj size:0x5C
+
+# tif_lzw.obj
+_rcsid = 0x0083FFA8 tif_lzw.obj size:0x58
+?module@?1??LZWEncode@@9@9 = 0x00840018 tif_lzw.obj size:0xA
+
+# tif_open.obj
+_rcsid = 0x0083F078 tif_open.obj size:0x58
+
+# tif_read.obj
+_rcsid = 0x0083F230 tif_read.obj size:0x58
+?module@?1??TIFFReadRawStrip@@9@9 = 0x0083F288 tif_read.obj size:0x14
+?module@?1??TIFFReadRawTile@@9@9 = 0x0083F2AC tif_read.obj size:0x10
+?module@?1??TIFFFillTile@@9@9 = 0x0083F2BC tif_read.obj size:0x10
+
+# tif_swab.obj
+_rcsid = 0x0083FBD0 tif_swab.obj size:0x58
+
+# tif_warning.obj
+_rcsid = 0x0083F390 tif_warning.obj size:0x5C
+
+# tif_write.obj
+_rcsid = 0x0083F150 tif_write.obj size:0x5C
+?module@?1??TIFFWriteEncodedStrip@@9@9 = 0x0083F1C0 tif_write.obj size:0x18
+?module@?1??TIFFWriteRawStrip@@9@9 = 0x0083F1D8 tif_write.obj size:0x14
+?module@?1??TIFFWriteEncodedTile@@9@9 = 0x0083F1EC tif_write.obj size:0x18
+?module@?1??TIFFWriteRawTile@@9@9 = 0x0083F204 tif_write.obj size:0x14
+
+# tool.obj
+?command_argv@@3PAPADA = 0x00861270 tool.obj size:0x40
+
+# transport_address.obj
+?g_transport_address_string@@3PADA = 0x00ED6DD8 transport_address.obj size:0x100
+
+# unit_hud_interface_definition.obj
+?global_unit_hud_interface_reference@@3Utag_reference_definition@@A = 0x007DD7B8 unit_hud_interface_definition.obj size:0xC
+
+# units.obj
+_k_global_material_index_none = 0x007621E8 units.obj size:0x4
+?debug_unit_all_animations@@3_NA = 0x009555FE units.obj size:0x1
+
+# user_interface.obj
+_g_test_screen_tag_name = 0x00815360 user_interface.obj size:0x4
+_g_list_data = 0x00B26D70 user_interface.obj size:0x4
+
+# user_interface_widget_group.obj
+_k_2pi = 0x0071E440 user_interface_widget_group.obj size:0x4
+_k_pi = 0x0071E444 user_interface_widget_group.obj size:0x4
+_k_half_pi = 0x0071E448 user_interface_widget_group.obj size:0x4
+_k_quarter_pi = 0x0071E44C user_interface_widget_group.obj size:0x4
+_k_one_over_root2 = 0x0071E450 user_interface_widget_group.obj size:0x4
+_k_cosine30 = 0x0071E454 user_interface_widget_group.obj size:0x4
+_k_sine30 = 0x0071E458 user_interface_widget_group.obj size:0x4
+?g_user_interface_globals_reference@@3Utag_reference_definition@@A = 0x007D9CE0 user_interface_widget_group.obj size:0xC
+?user_interface_list_skin_definition_group@@3Utag_group@@A = 0x007DADE0 user_interface_widget_group.obj size:0x60
+?user_interface_screen_widget_definition_group@@3Utag_group@@A = 0x007DB300 user_interface_widget_group.obj size:0x60
+?user_interface_globals_definition_group@@3Utag_group@@A = 0x007DB8E8 user_interface_widget_group.obj size:0x60
+_k_cosine45 = 0x008B8224 user_interface_widget_group.obj size:0x4
+_k_sine45 = 0x008B8228 user_interface_widget_group.obj size:0x4
+_k_cosine60 = 0x008B822C user_interface_widget_group.obj size:0x4
+_k_sine60 = 0x008B8230 user_interface_widget_group.obj size:0x4
+_k_full_circle = 0x008B8234 user_interface_widget_group.obj size:0x4
+_k_half_circle = 0x008B8238 user_interface_widget_group.obj size:0x4
+_k_quarter_circle = 0x008B823C user_interface_widget_group.obj size:0x4
+_k_eighth_circle = 0x008B8240 user_interface_widget_group.obj size:0x4
+
+# vehicles.obj
+?gamepad_stick_scale@?O@??vehicle_update_control_direct_turn@@YAXJ@Z@4MB = 0x0076E91C vehicles.obj size:0x4
+?debug_objects_vehicle_powered_mass_points@@3_NA = 0x00B27918 vehicles.obj size:0x1
+?vehicle_status_meters@@3PAUstatus_line@@A = 0x00B27920 vehicles.obj size:0x58C
+?vehicle_status_display@@3_NA = 0x00B27EAC vehicles.obj size:0x3
+
+# visibility.obj
+?visibility_debug_region_volumes_by_cluster_index@@3_NA = 0x00D6BB30 visibility.obj size:0x1
+?visibility_disable_traversal_order_sorting@@3_NA = 0x00D6BB3D visibility.obj size:0x1
+
+# weapon_hud_interface_definition.obj
+?global_weapon_hud_interface_reference@@3Utag_reference_definition@@A = 0x007DEAC0 weapon_hud_interface_definition.obj size:0xC
+?weapon_hud_interface_group@@3Utag_group@@A = 0x007DFB18 weapon_hud_interface_definition.obj size:0x60
+?global_grenade_hud_interface_reference@@3Utag_reference_definition@@A = 0x007DFD40 weapon_hud_interface_definition.obj size:0xC
+?grenade_hud_interface_group@@3Utag_group@@A = 0x007E03D0 weapon_hud_interface_definition.obj size:0x60
+
+# weather_particle_definitions.obj
+_k_2pi = 0x00737EC0 weather_particle_definitions.obj size:0x4
+_k_pi = 0x00737EC4 weather_particle_definitions.obj size:0x4
+_k_half_pi = 0x00737EC8 weather_particle_definitions.obj size:0x4
+_k_quarter_pi = 0x00737ECC weather_particle_definitions.obj size:0x4
+_k_one_over_root2 = 0x00737ED0 weather_particle_definitions.obj size:0x4
+_k_cosine30 = 0x00737ED4 weather_particle_definitions.obj size:0x4
+_k_sine30 = 0x00737ED8 weather_particle_definitions.obj size:0x4
+_k_cosine45 = 0x008B850C weather_particle_definitions.obj size:0x4
+_k_sine45 = 0x008B8510 weather_particle_definitions.obj size:0x4
+_k_cosine60 = 0x008B8514 weather_particle_definitions.obj size:0x4
+_k_sine60 = 0x008B8518 weather_particle_definitions.obj size:0x4
+_k_full_circle = 0x008B851C weather_particle_definitions.obj size:0x4
+_k_half_circle = 0x008B8520 weather_particle_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8524 weather_particle_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8528 weather_particle_definitions.obj size:0x4
+
+# weather_particle_systems.obj
+?weather_particle_data@@3PAUs_data_array@@A = 0x00B98EA8 weather_particle_systems.obj size:0x8
+
+# widgets.obj
+?widget_data@@3PAUs_data_array@@A = 0x00BA0AFC widgets.obj size:0x4
+
+# antenna_definitions.obj
+_antenna_vertex_block = 0x007EF6D0 antenna_definitions.obj size:0x30
+
+# character_definitions.obj
+_character_unused_flags = 0x007D7624 character_definitions.obj size:0x8
+_character_general_flags = 0x007D7634 character_definitions.obj size:0xC
+_character_general_block = 0x007D76D8 character_definitions.obj size:0x30
+_character_vitality_flags_strings = 0x007D7708 character_definitions.obj size:0x4
+_character_vitality_flags = 0x007D770C character_definitions.obj size:0xC
+_character_vitality_block = 0x007D78E0 character_definitions.obj size:0x30
+_character_perception_flags_strings = 0x007D7910 character_definitions.obj size:0x4
+_character_perception_flags = 0x007D7914 character_definitions.obj size:0xC
+_character_perception_block = 0x007D7A78 character_definitions.obj size:0x30
+_character_look_block = 0x007D7BA0 character_definitions.obj size:0x30
+_character_movement_flags_strings = 0x007D7BD0 character_definitions.obj size:0x4
+_character_movement_flags = 0x007D7BD4 character_definitions.obj size:0xC
+_character_movement_block = 0x007D7C68 character_definitions.obj size:0x30
+_character_engage_block = 0x007D7D20 character_definitions.obj size:0x30
+_character_evasion_block = 0x007D7DE8 character_definitions.obj size:0x30
+_character_cover_block = 0x007D7F20 character_definitions.obj size:0x30
+_character_search_flags_strings = 0x007D7F50 character_definitions.obj size:0x4
+_character_search_flags = 0x007D7F54 character_definitions.obj size:0xC
+_character_search_block = 0x007D8008 character_definitions.obj size:0x30
+_character_presearch_block = 0x007D80D0 character_definitions.obj size:0x30
+_character_special_fire_mode_enum_strings = 0x007D810C character_definitions.obj size:0xC
+_character_special_fire_mode_enum = 0x007D8118 character_definitions.obj size:0xC
+_character_special_fire_situation_enum_strings = 0x007D8124 character_definitions.obj size:0x10
+_character_special_fire_situation_enum = 0x007D8134 character_definitions.obj size:0xC
+_character_weapons_block = 0x007D83F8 character_definitions.obj size:0x30
+
+# color_table_group.obj
+_color_block_fields = 0x007F4F68 color_table_group.obj size:0x30
+_color_block = 0x007F4FD0 color_table_group.obj size:0x30
+
+# contrail_definitions.obj
+_contrail_point_state_scale_flags = 0x007F2CD0 contrail_definitions.obj size:0x8
+_contrail_point_states_block = 0x007F2DC0 contrail_definitions.obj size:0x30
+_contrail_render_type_enum_strings = 0x007F2DF0 contrail_definitions.obj size:0x18
+_contrail_render_type_enum = 0x007F2E08 contrail_definitions.obj size:0xC
+_contrail_flags_strings = 0x007F2E14 contrail_definitions.obj size:0x1C
+_contrail_flags = 0x007F2E30 contrail_definitions.obj size:0x8
+_contrail_scale_flags_strings = 0x007F2E38 contrail_definitions.obj size:0x28
+_contrail_scale_flags = 0x007F2E60 contrail_definitions.obj size:0x8
+
+# device_definitions.obj
+_device_function_mode_enum_strings = 0x007EC6D0 device_definitions.obj size:0x1C
+_device_function_mode_enum = 0x007EC6EC device_definitions.obj size:0xC
+_device_definition_flags_strings = 0x007EC6F8 device_definitions.obj size:0x8
+_device_definition_flags = 0x007EC700 device_definitions.obj size:0x8
+
+# error_report_definitions.obj
+_error_report_type_enum = 0x00812F38 error_report_definitions.obj size:0xC
+_error_report_flags = 0x00812F4C error_report_definitions.obj size:0x8
+_error_report_string_data = 0x00812F54 error_report_definitions.obj size:0x1C
+_error_report_vertices_block = 0x00813048 error_report_definitions.obj size:0x30
+_error_report_vectors_block = 0x00813160 error_report_definitions.obj size:0x30
+_error_report_lines_block = 0x008131C8 error_report_definitions.obj size:0x30
+_error_report_triangles_block = 0x00813230 error_report_definitions.obj size:0x30
+_error_report_quads_block = 0x00813298 error_report_definitions.obj size:0x30
+_error_report_comments_block = 0x008133A0 error_report_definitions.obj size:0x30
+_error_reports_block = 0x00813538 error_report_definitions.obj size:0x30
+_error_report_triangles_block_fields = 0x00813700 error_report_definitions.obj size:0xB0
+_error_report_quads_block_fields = 0x008137B0 error_report_definitions.obj size:0xB0
+
+# flag_definitions.obj
+_flag_attachment_point_block = 0x007EF8F0 flag_definitions.obj size:0x30
+_flag_flags = 0x007EF924 flag_definitions.obj size:0x8
+_flag_trailing_edge_shape_enum = 0x007EF94C flag_definitions.obj size:0xC
+_flag_attached_edge_shape_enum = 0x007EF960 flag_definitions.obj size:0xC
+
+# glow_definitions.obj
+_glow_boundary_effect_enum = 0x007EEBF8 glow_definitions.obj size:0xC
+_glow_normal_particle_distribution_enum = 0x007EEC0C glow_definitions.obj size:0xC
+_glow_trailing_particle_distribution_enum = 0x007EEC24 glow_definitions.obj size:0xC
+_glow_attachment_enum = 0x007EEC44 glow_definitions.obj size:0xC
+_glow_flags = 0x007EEC68 glow_definitions.obj size:0x8
+
+# light_definitions.obj
+_light_flags = 0x007E2790 light_definitions.obj size:0x8
+
+# light_volume_definitions.obj
+_light_volume_frame_block = 0x007EE948 light_volume_definitions.obj size:0x30
+_light_volume_flags_strings = 0x007EE978 light_volume_definitions.obj size:0x8
+_light_volume_flags = 0x007EE980 light_volume_definitions.obj size:0x8
+
+# lightning_definitions.obj
+_lightning_marker_block = 0x007EE4E0 lightning_definitions.obj size:0x30
+_lightning_shader_block = 0x007EE608 lightning_definitions.obj size:0x30
+
+# materials_definitions.obj
+_material_old_material_physics_reference = 0x007D5880 materials_definitions.obj size:0xC
+_material_breakable_surface_reference = 0x007D588C materials_definitions.obj size:0xC
+_breakable_surface_particle_effect_flags_strings = 0x007D58A4 materials_definitions.obj size:0x8
+_breakable_surface_particle_effect_flags = 0x007D58AC materials_definitions.obj size:0xC
+_breakable_surface_particle_effect_block = 0x007D5980 materials_definitions.obj size:0x30
+_material_physics_properties_fields_v1 = 0x007D5C00 materials_definitions.obj size:0x10
+_material_physics_properties_block = 0x007D5CD0 materials_definitions.obj size:0x30
+
+# model_animation_definitions.obj
+_animation_graph_object_overlay_block_field_sets = 0x007F66B8 model_animation_definitions.obj size:0x38
+
+# object_definitions.obj
+_object_function_reference_enum = 0x007D459C object_definitions.obj size:0xC
+_object_function_block = 0x007D47B8 object_definitions.obj size:0x30
+_object_attachment_block = 0x007D48C8 object_definitions.obj size:0x30
+_object_widget_group_tags = 0x007D48F8 object_definitions.obj size:0x18
+_object_widget_block = 0x007D4984 object_definitions.obj size:0x34
+_object_change_color_permutations = 0x007D4A30 object_definitions.obj size:0x30
+
+# particle_definitions.obj
+_particle_old_flags = 0x007F0AE0 particle_definitions.obj size:0x8
+
+# particle_event_definitions.obj
+_particle_action_type_enum = 0x0081394C particle_event_definitions.obj size:0xC
+_particle_action_kill_flags = 0x0081395C particle_event_definitions.obj size:0x8
+_particle_action_effect_group_tags = 0x00813964 particle_event_definitions.obj size:0x10
+_particle_action_block = 0x00813A18 particle_event_definitions.obj size:0x30
+
+# physics_definitions.obj
+_inertial_matrix_block = 0x007F32D8 physics_definitions.obj size:0x30
+_powered_mass_point_flags_strings = 0x007F3308 physics_definitions.obj size:0x1C
+_powered_mass_point_flags = 0x007F3324 physics_definitions.obj size:0xC
+_powered_mass_point_block = 0x007F3408 physics_definitions.obj size:0x30
+_mass_point_flags_strings = 0x007F3438 physics_definitions.obj size:0x4
+_mass_point_flags = 0x007F343C physics_definitions.obj size:0x8
+_mass_point_friction_type_enum_strings = 0x007F3444 physics_definitions.obj size:0x10
+_mass_point_friction_type_enum = 0x007F3454 physics_definitions.obj size:0xC
+_mass_point_block = 0x007F35B8 physics_definitions.obj size:0x30
+
+# recorded_animation_definitions.obj
+_recorded_animation_event_stream_data = 0x0080A1C8 recorded_animation_definitions.obj size:0x20
+
+# recorded_animation_playback.obj
+_animation_seat_event_data_bs_codes = 0x00832224 recorded_animation_playback.obj size:0x4
+_aiming_speed_event_data_bs_codes = 0x0083223C recorded_animation_playback.obj size:0x4
+_vector_char_difference_data_bs_codes = 0x008322A0 recorded_animation_playback.obj size:0x8
+
+# recorded_animation_playback_v1.obj
+_animation_seat_set_event_v1_bs_codes = 0x00832110 recorded_animation_playback_v1.obj size:0x4
+_aiming_speed_set_event_v1_bs_codes = 0x00832128 recorded_animation_playback_v1.obj size:0x4
+
+# render_model_definitions.obj
+_render_model_flags = 0x007F9738 render_model_definitions.obj size:0x8
+_render_model_region_block = 0x007F98B0 render_model_definitions.obj size:0x30
+_render_model_node_block = 0x007F99F8 render_model_definitions.obj size:0x30
+_render_model_node_map_block = 0x007F9A80 render_model_definitions.obj size:0x30
+_render_model_forward_shared_edge_block = 0x007F9B08 render_model_definitions.obj size:0x30
+_render_model_shared_edge_group_block = 0x007F9BE0 render_model_definitions.obj size:0x30
+_render_model_backward_shared_edge_block = 0x007F9C48 render_model_definitions.obj size:0x30
+_render_model_dsq_raw_vertex_block = 0x007F9CF0 render_model_definitions.obj size:0x30
+_render_model_dsq_strip_index_block = 0x007F9D78 render_model_definitions.obj size:0x30
+_render_model_dsq_silhouette_quad_block = 0x007F9DE0 render_model_definitions.obj size:0x30
+_render_model_section_data_block = 0x007F9F58 render_model_definitions.obj size:0x30
+_render_model_section_block = 0x007FA040 render_model_definitions.obj size:0x30
+_render_model_invalid_section_pairs_block_fields = 0x007FA070 render_model_definitions.obj size:0x20
+_render_model_section_group_detail_levels_flags_strings = 0x007FA0F8 render_model_definitions.obj size:0x18
+_render_model_section_group_detail_levels_flags = 0x007FA110 render_model_definitions.obj size:0x8
+_render_model_compound_node_block = 0x007FA1C0 render_model_definitions.obj size:0x30
+_render_model_section_group_block = 0x007FA268 render_model_definitions.obj size:0x30
+_render_model_node_map_block_OLD_fields = 0x007FA298 render_model_definitions.obj size:0x20
+_render_model_node_map_block_OLD = 0x007FA2F0 render_model_definitions.obj size:0x30
+_render_model_marker_block = 0x007FA3C8 render_model_definitions.obj size:0x30
+_render_model_marker_group_block_fields = 0x007FA3F8 render_model_definitions.obj size:0x30
+_render_model_marker_group_block = 0x007FA460 render_model_definitions.obj size:0x30
+_render_model_dsq_silhouette_quad_block_fields = 0x007FA8D0 render_model_definitions.obj size:0x40
+
+# scenery_group.obj
+_scenery_pathfinding_policy_enum = 0x007F3848 scenery_group.obj size:0xC
+_scenery_flags = 0x007F3858 scenery_group.obj size:0x8
+
+# squads.obj
+_actor_seat_type_enum_strings = 0x008093F4 squads.obj size:0x20
+
+# text_group.obj
+_string_list_string_reference_block = 0x007D55D0 text_group.obj size:0x30
+_unicode_string_list_string_reference_block = 0x007D5768 text_group.obj size:0x30
+
+# character_definitions.obj
+_character_unused_flags_strings = 0x007D7620 character_definitions.obj size:0x4
+_character_general_flags_strings = 0x007D762C character_definitions.obj size:0x8
+
+# contrail_definitions.obj
+_contrail_point_state_scale_flags_strings = 0x007F2CB8 contrail_definitions.obj size:0x18
+
+# error_report_definitions.obj
+_error_report_type_enum_strings = 0x00812F28 error_report_definitions.obj size:0x10
+_error_report_flags_strings = 0x00812F44 error_report_definitions.obj size:0x8
+
+# flag_definitions.obj
+_flag_attachment_point_block_fields = 0x007EF868 flag_definitions.obj size:0x50
+_flag_attachment_point_block_field_sets = 0x007EF8B8 flag_definitions.obj size:0x38
+_flag_flags_strings = 0x007EF920 flag_definitions.obj size:0x4
+_flag_trailing_edge_shape_enum_strings = 0x007EF938 flag_definitions.obj size:0x14
+_flag_attached_edge_shape_enum_strings = 0x007EF958 flag_definitions.obj size:0x8
+
+# glow_definitions.obj
+_glow_boundary_effect_enum_strings = 0x007EEBF0 glow_definitions.obj size:0x8
+_glow_normal_particle_distribution_enum_strings = 0x007EEC04 glow_definitions.obj size:0x8
+_glow_trailing_particle_distribution_enum_strings = 0x007EEC18 glow_definitions.obj size:0xC
+_glow_attachment_enum_strings = 0x007EEC30 glow_definitions.obj size:0x14
+_glow_flags_strings = 0x007EEC50 glow_definitions.obj size:0x18
+
+# light_definitions.obj
+_light_flags_strings = 0x007E2748 light_definitions.obj size:0x48
+
+# lightning_definitions.obj
+_lightning_marker_block_fields = 0x007EE3E8 lightning_definitions.obj size:0xC0
+_lightning_marker_block_field_sets = 0x007EE4A8 lightning_definitions.obj size:0x38
+_lightning_shader_block_fields = 0x007EE510 lightning_definitions.obj size:0xC0
+_lightning_shader_block_field_sets = 0x007EE5D0 lightning_definitions.obj size:0x38
+
+# object_definitions.obj
+_object_function_reference_enum_strings = 0x007D4578 object_definitions.obj size:0x24
+_object_function_block_fields = 0x007D4600 object_definitions.obj size:0x180
+_object_function_block_field_sets = 0x007D4780 object_definitions.obj size:0x38
+_object_attachment_block_fields = 0x007D4810 object_definitions.obj size:0x80
+_object_attachment_block_field_sets = 0x007D4890 object_definitions.obj size:0x38
+
+# particle_definitions.obj
+_particle_old_flags_strings = 0x007F0AB0 particle_definitions.obj size:0x30
+
+# particle_event_definitions.obj
+_particle_action_type_enum_strings = 0x00813934 particle_event_definitions.obj size:0x18
+_particle_action_kill_flags_strings = 0x00813958 particle_event_definitions.obj size:0x4
+
+# render_model_definitions.obj
+_render_model_flags_strings = 0x007F9730 render_model_definitions.obj size:0x8
+_render_model_permutation_block_fields = 0x007F9740 render_model_definitions.obj size:0x80
+_render_model_permutation_block_field_sets = 0x007F97C0 render_model_definitions.obj size:0x38
+_render_model_permutation_block = 0x007F97F8 render_model_definitions.obj size:0x30
+_render_model_region_block_fields = 0x007F9828 render_model_definitions.obj size:0x50
+_render_model_region_block_field_sets = 0x007F9878 render_model_definitions.obj size:0x38
+_render_model_node_block_fields = 0x007F98E0 render_model_definitions.obj size:0xE0
+_render_model_node_block_field_sets = 0x007F99C0 render_model_definitions.obj size:0x38
+_render_model_node_map_block_fields = 0x007F9A28 render_model_definitions.obj size:0x20
+_render_model_node_map_block_field_sets = 0x007F9A48 render_model_definitions.obj size:0x38
+_render_model_forward_shared_edge_block_fields = 0x007F9AB0 render_model_definitions.obj size:0x20
+_render_model_forward_shared_edge_block_field_sets = 0x007F9AD0 render_model_definitions.obj size:0x38
+_render_model_shared_edge_group_block_fields = 0x007F9B38 render_model_definitions.obj size:0x70
+_render_model_shared_edge_group_block_field_sets = 0x007F9BA8 render_model_definitions.obj size:0x38
+_render_model_backward_shared_edge_block_field_sets = 0x007F9C10 render_model_definitions.obj size:0x38
+_render_model_dsq_raw_vertex_block_fields = 0x007F9C78 render_model_definitions.obj size:0x40
+_render_model_dsq_raw_vertex_block_field_sets = 0x007F9CB8 render_model_definitions.obj size:0x38
+_render_model_dsq_strip_index_block_fields = 0x007F9D20 render_model_definitions.obj size:0x20
+_render_model_dsq_strip_index_block_field_sets = 0x007F9D40 render_model_definitions.obj size:0x38
+
+# scenery_group.obj
+_scenery_pathfinding_policy_enum_strings = 0x007F3840 scenery_group.obj size:0x8
+_scenery_flags_strings = 0x007F3854 scenery_group.obj size:0x4
+
+# lightning_definitions.obj
+_lightning_marker_flags = 0x007EE3DC lightning_definitions.obj size:0xC
+
+# object_definitions.obj
+_object_function_bounds_mode_enum = 0x007D45B4 object_definitions.obj size:0xC
+_object_function_flags = 0x007D45F4 object_definitions.obj size:0xC
+
+# render_model_definitions.obj
+_render_model_backward_shared_edge_block_fields = 0x007FA880 render_model_definitions.obj size:0x50

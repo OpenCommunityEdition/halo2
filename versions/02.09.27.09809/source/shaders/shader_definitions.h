@@ -203,7 +203,27 @@ enum e_shader_framebuffer_blend_function
 
 enum e_shader_template_flags
 {
-	_shader_template_force_active_camo_bit = 0
+	_shader_template_force_active_camo_bit = 0,
+	_shader_template_water_bit,
+	_shader_template_foliage_bit,
+	_shader_template_hide_standard_parameters_bit
+};
+
+/* s_shader_template_parameter.flags */
+enum e_shader_template_parameter_flags
+{
+	_shader_template_parameter_animated_bit = 0,
+	_shader_template_parameter_hide_bitmap_reference_bit
+};
+
+/* s_shader_template_parameter.bitmap_animation_flags */
+enum e_shader_template_bitmap_animation_flags
+{
+	_shader_template_bitmap_animation_scale_uniform_bit = 0,
+	_shader_template_bitmap_animation_scale_bit,
+	_shader_template_bitmap_animation_translation_bit,
+	_shader_template_bitmap_animation_rotation_bit,
+	_shader_template_bitmap_animation_index_bit
 };
 
 /* How much larger or smaller than usual a shader appears, for its level of detail. */

@@ -67,6 +67,11 @@ public:
 	{
 		return m_billboard_type;
 	}
+
+	tag_reference *get_shader_template(void)
+	{
+		return &m_shader_template;
+	}
 #endif
 
 	void render_particles(c_particle_system const *system, c_particle_location const *location, long shader_index, long layer_index, long pass_index) const;

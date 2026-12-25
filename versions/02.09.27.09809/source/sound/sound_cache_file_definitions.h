@@ -30,6 +30,16 @@ struct s_sound_definition_scale_modifiers;
 struct s_sound_permutation_chunk;
 struct s_sound_promotion_parameters;
 
+/*
+The programs with tags work on the sounds as their tag files have them: there the structures with the names of the cache file are the long ones of
+sound_definitions.h, and those of the cache file itself are called packed.
+*/
+#ifdef TAG_BUILD
+struct s_cache_file_sound_definition_extra_info;
+struct s_cache_file_sound_permutation;
+struct s_cache_file_sound_pitch_range;
+#endif
+
 /* ---------- types */
 
 typedef c_enum<long, char, NONE, k_maximum_cache_file_sound_index> c_cache_file_sound_index;
@@ -40,7 +50,11 @@ struct s_sound_parameter_range_shorts
 	short upper_bound;
 };
 
+#ifdef TAG_BUILD
+struct s_packed_sound_definition
+#else
 struct s_cache_file_sound_definition
+#endif
 {
 	unsigned short flags;
 	char class_index;
@@ -64,13 +78,19 @@ struct s_cache_file_sound_pitch_range_parameters
 	s_sound_parameter_range_shorts runtime_bend;
 };
 
+#ifdef TAG_BUILD
+struct s_packed_sound_pitch_range
+#else
 struct s_cache_file_sound_pitch_range
+#endif
 {
+#ifndef TAG_BUILD
 	void set_last_permutation_index(s_cache_file_sound_definition *owning_sound, short new_last_permutation_index);
 	void set_discarded_permutation_index(s_cache_file_sound_definition *owning_sound, short new_discarded_permutation_index);
 	short get_last_permutation_index(s_cache_file_sound_definition *owning_sound) const;
 	short get_discarded_permutation_index(s_cache_file_sound_definition *owning_sound) const;
 	long get_first_deterministic_flag_index(s_cache_file_sound_definition *owning_sound) const;
+#endif
 
 	short import_name_index;
 	short pitch_range_parameter_index;
@@ -81,7 +101,11 @@ struct s_cache_file_sound_pitch_range
 	short permutation_count;
 };
 
+#ifdef TAG_BUILD
+struct s_packed_sound_permutation
+#else
 struct s_cache_file_sound_permutation
+#endif
 {
 	short import_name_index;
 	unsigned short encoded_skip_fraction;
@@ -93,7 +117,11 @@ struct s_cache_file_sound_permutation
 	short chunk_count;
 };
 
+#ifdef TAG_BUILD
+struct s_packed_sound_definition_extra_info
+#else
 struct s_cache_file_sound_definition_extra_info
+#endif
 {
 	tag_block encoded_dialogue_section;
 	geometry_block_info block_info;

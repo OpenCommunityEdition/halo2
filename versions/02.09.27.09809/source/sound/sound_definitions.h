@@ -191,14 +191,36 @@ struct s_sound_promotion_parameters
 	long runtime_suppression_timeout;
 };
 
+#ifndef TAG_BUILD
 /* Only the start. */
+#endif
 struct s_sound_permutation_raw_info
 {
 	string_id skip_fraction_name;
 	tag_data samples;
 	tag_data mouth_data;
 	tag_data lipsync_data;
+#ifdef TAG_BUILD
+	tag_block markers;                            /* s_sound_permutation_marker */
+	short compression;
+	char language;
+	char pad;
+#endif
 };
+
+#ifdef TAG_BUILD
+struct s_sound_permutation_marker
+{
+	long marker_id;
+	string_id name;
+	long sample_offset;
+};
+
+struct s_sound_definition_language_permutation_info
+{
+	tag_block raw_infos;                          /* s_sound_permutation_raw_info */
+};
+#endif
 
 struct s_sound_permutation_dialogue_info
 {
@@ -213,6 +235,73 @@ struct s_sound_encoded_dialogue_section
 	tag_data encoded_data;
 	tag_block permutation_dialogue_info;
 };
+
+#ifdef TAG_BUILD
+/* What the sounds of the tag files are made of; the cache files have the packed ones of sound_cache_file_definitions.h. */
+struct s_cache_file_sound_definition_extra_info
+{
+	tag_block language_permutation_infos;         /* s_sound_definition_language_permutation_info */
+	tag_block encoded_dialogue_section;           /* s_sound_encoded_dialogue_section */
+	geometry_block_info block_info;
+};
+
+struct s_cache_file_sound_permutation
+{
+	string_id name;
+	real skip_fraction;
+	real_decibel gain_db;
+	long sample_size;
+	short permutation_info_index;
+	unsigned short language_neutral_milliseconds;
+	tag_block chunks;                             /* s_sound_permutation_chunk */
+};
+
+struct s_cache_file_sound_pitch_range
+{
+	void set_first_deterministic_flag_index(s_cache_file_sound_definition *owning_sound, long new_first_deterministic_flag_index);
+	void set_last_permutation_index(s_cache_file_sound_definition *owning_sound, short new_last_permutation_index);
+	void set_discarded_permutation_index(s_cache_file_sound_definition *owning_sound, short new_discarded_permutation_index);
+	short get_last_permutation_index(s_cache_file_sound_definition *owning_sound) const;
+	short get_discarded_permutation_index(s_cache_file_sound_definition *owning_sound) const;
+	long get_first_deterministic_flag_index(s_cache_file_sound_definition *owning_sound) const;
+
+	string_id name;
+	short natural_pitch;
+	union
+	{
+		struct
+		{
+			char internal_runtime_last_permutation_index;
+			char internal_runtime_discarded_permutation_index;
+		};
+		unsigned short internal_first_flag_index;
+	};
+	s_sound_parameter_range_shorts bend;
+	s_sound_parameter_range_shorts runtime_bend;
+	unsigned long internal_runtime_permutation_flags;
+	tag_block permutations;                       /* s_cache_file_sound_permutation */
+};
+
+struct s_cache_file_sound_definition
+{
+	unsigned long flags;
+	char class_index;
+	c_enum<e_sound_sample_rate, char, 0, 3> sample_rate;
+	char output_effect;
+	char import_type;
+	s_sound_definition_playback_parameters playback;
+	s_sound_definition_scale_modifiers scale;
+	short pad0;
+	c_enum<e_sound_encoding, char, 0, 3> encoding;
+	c_enum<e_sound_compression, char, 0, 5> compression;
+	s_sound_promotion_parameters promotion;
+	long maximum_play_milliseconds;
+	long unknown80[2];
+	tag_block pitch_ranges;                       /* s_cache_file_sound_pitch_range */
+	tag_block platform_parameters;                /* s_sound_definition_custom_playback_definition */
+	tag_block extra_infos;                        /* s_cache_file_sound_definition_extra_info */
+};
+#endif
 
 struct looping_sound_track
 {

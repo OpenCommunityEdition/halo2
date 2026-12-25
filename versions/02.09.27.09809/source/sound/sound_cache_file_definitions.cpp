@@ -17,6 +17,8 @@
 
 #define THIS_FILE "\\halo2\\source\\sound\\sound_cache_file_definitions.cpp"
 
+#ifndef TAG_BUILD
+
 /* ---------- globals */
 
 s_sound_cache_file_gestalt_definition *g_sound_gestalt = NULL;
@@ -236,3 +238,4 @@ void sound_pitch_range_set_runtime_permutation_flags(s_cache_file_sound_definiti
 	}
 }
 
+#endif // !TAG_BUILD

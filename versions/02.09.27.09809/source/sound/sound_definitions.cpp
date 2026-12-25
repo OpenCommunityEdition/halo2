@@ -6,6 +6,7 @@
 #include "cseries/cseries_errors.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
+#include "sound/platform_sound_effect_definitions.h"
 #include "sound/sound_cache_file_definitions.h"
 #include "sound/sound_classes.h"
 #include "sound/sound_definitions.h"
@@ -21,6 +22,18 @@ enum
 	_sound_definition_update_gain = 0,
 	_sound_definition_update_override_location
 };
+
+#ifdef TAG_BUILD
+
+/* ---------- types */
+
+struct s_sound_definition_custom_playback_definition
+{
+	s_platform_sound_playback_definition playback;
+	tag_block unused;
+};
+
+#endif
 
 /* ---------- prototypes */
 
@@ -163,6 +176,165 @@ static long sound_get_permutation_raw_sample_size(s_cache_file_sound_definition 
 
 	return permutation->sample_size;
 }
+
+#ifdef TAG_BUILD
+
+/* The cache files have their own of these, see sound_cache_file_definitions.cpp. */
+
+s_sound_definition_playback_parameters const *sound_definition_get_playback_parameters(s_cache_file_sound_definition const *definition)
+{
+	match_assert(THIS_FILE, 3324, definition);
+
+	return &definition->playback;
+}
+
+s_sound_definition_playback_parameters *sound_definition_try_and_get_mutable_playback_parameters(s_cache_file_sound_definition *definition)
+{
+	match_assert(THIS_FILE, 3331, definition);
+
+	return &definition->playback;
+}
+
+s_sound_definition_scale_modifiers const *sound_definition_get_scale_modifiers(s_cache_file_sound_definition const *definition)
+{
+	match_assert(THIS_FILE, 3338, definition);
+
+	return &definition->scale;
+}
+
+long sound_pitch_range_get_natural_pitch(s_cache_file_sound_pitch_range const *pitch_range)
+{
+	match_assert(THIS_FILE, 3345, pitch_range);
+
+	return pitch_range->natural_pitch;
+}
+
+s_sound_parameter_range_shorts const *sound_pitch_range_get_bend_bounds(s_cache_file_sound_pitch_range const *pitch_range)
+{
+	match_assert(THIS_FILE, 3352, pitch_range);
+
+	return &pitch_range->bend;
+}
+
+s_sound_parameter_range_shorts const *sound_pitch_range_get_runtime_bend_bounds(s_cache_file_sound_pitch_range const *pitch_range)
+{
+	match_assert(THIS_FILE, 3359, pitch_range);
+
+	return &pitch_range->runtime_bend;
+}
+
+s_cache_file_sound_pitch_range *sound_definition_get_pitch_range(s_cache_file_sound_definition *sound, long index)
+{
+	return TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, index, s_cache_file_sound_pitch_range);
+}
+
+s_cache_file_sound_permutation *sound_pitch_range_get_permutation(s_cache_file_sound_pitch_range *range, long index)
+{
+	return TAG_BLOCK_GET_ELEMENT(&range->permutations, index, s_cache_file_sound_permutation);
+}
+
+s_sound_permutation_chunk *sound_permutation_get_chunk(s_cache_file_sound_permutation *permutation, long index)
+{
+	return TAG_BLOCK_GET_ELEMENT(&permutation->chunks, index, s_sound_permutation_chunk);
+}
+
+string_id sound_pitch_range_get_name(s_cache_file_sound_pitch_range const *range)
+{
+	match_assert(THIS_FILE, 3387, range);
+
+	return range->name;
+}
+
+string_id sound_permutation_get_name(s_cache_file_sound_permutation const *permutation)
+{
+	match_assert(THIS_FILE, 3394, permutation);
+
+	return permutation->name;
+}
+
+long sound_definition_get_pitch_range_count(s_cache_file_sound_definition const *sound)
+{
+	match_assert(THIS_FILE, 3401, sound);
+
+	return sound->pitch_ranges.count;
+}
+
+long sound_pitch_range_get_permutation_count(s_cache_file_sound_pitch_range const *range)
+{
+	match_assert(THIS_FILE, 3408, range);
+
+	return range->permutations.count;
+}
+
+long sound_permutation_get_chunk_count(s_cache_file_sound_permutation const *permutation)
+{
+	match_assert(THIS_FILE, 3415, permutation);
+
+	return permutation->chunks.count;
+}
+
+real_decibel sound_permutation_get_gain_db(s_cache_file_sound_permutation const *permutation)
+{
+	match_assert(THIS_FILE, 3422, permutation);
+
+	return permutation->gain_db;
+}
+
+real sound_permutation_get_skip_fraction(s_cache_file_sound_permutation const *permutation)
+{
+	match_assert(THIS_FILE, 3429, permutation);
+
+	return permutation->skip_fraction;
+}
+
+s_sound_promotion_parameters *sound_definition_try_and_get_promotion_parameters(s_cache_file_sound_definition *sound)
+{
+	match_assert(THIS_FILE, 3436, sound);
+
+	return sound->promotion.rules.count > 0 ? &sound->promotion : NULL;
+}
+
+s_cache_file_sound_definition_extra_info *sound_definition_get_extra_info(s_cache_file_sound_definition *sound)
+{
+	match_assert(THIS_FILE, 3443, sound);
+
+	return TAG_BLOCK_GET_ELEMENT(&sound->extra_infos, 0, s_cache_file_sound_definition_extra_info);
+}
+
+s_cache_file_sound_definition_extra_info *sound_definition_try_and_get_extra_info(s_cache_file_sound_definition *sound)
+{
+	match_assert(THIS_FILE, 3450, sound);
+
+	return sound->extra_infos.count > 0 ? sound_definition_get_extra_info(sound) : NULL;
+}
+
+s_platform_sound_playback_definition const *sound_definition_try_and_get_platform_playback(s_cache_file_sound_definition *sound)
+{
+	match_assert(THIS_FILE, 3460, sound);
+
+	return sound->platform_parameters.count > 0 ? &TAG_BLOCK_GET_ELEMENT(&sound->platform_parameters, 0, s_sound_definition_custom_playback_definition)->playback : NULL;
+}
+
+unsigned long sound_pitch_range_get_runtime_permutation_flags(s_cache_file_sound_definition const *definition, s_cache_file_sound_pitch_range const *pitch_range)
+{
+	match_assert(THIS_FILE, 3468, definition);
+	match_assert(THIS_FILE, 3469, pitch_range);
+
+	return !sound_class_get(definition->class_index)->is_deterministic() ? pitch_range->internal_runtime_permutation_flags : 0;
+}
+
+void sound_pitch_range_set_runtime_permutation_flags(s_cache_file_sound_definition const *definition, s_cache_file_sound_pitch_range const *pitch_range, unsigned long permutation_flags)
+{
+	match_assert(THIS_FILE, 3480, definition);
+	match_assert(THIS_FILE, 3481, pitch_range);
+
+	if (!sound_class_get(definition->class_index)->is_deterministic())
+	{
+		((s_cache_file_sound_pitch_range *)pitch_range)->internal_runtime_permutation_flags = permutation_flags;
+	}
+}
+
+#endif
 
 real sound_definition_get_maximum_distance(long sound_definition_index)
 {

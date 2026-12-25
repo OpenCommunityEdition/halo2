@@ -9,6 +9,12 @@
 
 /* ---------- constants */
 
+#ifdef _XBOX
+#define GLOBAL_PREFERENCES_FILE_NAME "z:\\preferences.dat"
+#else
+#define GLOBAL_PREFERENCES_FILE_NAME "saved\\preferences.dat"
+#endif
+
 enum
 {
 	k_global_preferences_version = 0
@@ -66,7 +72,7 @@ static void global_preferences_init(void)
 	global_preference_initialized = true;
 	csmemset(&global_preferences_internals, 0, sizeof(global_preferences_internals));
 
-	async_create_file("z:\\preferences.dat", FLAG(_permission_read_bit) | FLAG(_permission_write_bit), _open_disposition_open_always,
+	async_create_file(GLOBAL_PREFERENCES_FILE_NAME, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), _open_disposition_open_always,
 		FLAG(_file_flag_sequential_scan_bit), _async_category_none, _async_priority_generic_blocking, &global_preferences_internals.file, &done);
 	async_yield_until_done(&done, false);
 

@@ -7264,7 +7264,7 @@ _k_quarter_pi = 0x007738DC recorded_animations.obj size:0x4
 _k_one_over_root2 = 0x007738E0 recorded_animations.obj size:0x4
 _k_cosine30 = 0x007738E4 recorded_animations.obj size:0x4
 _k_sine30 = 0x007738E8 recorded_animations.obj size:0x4
-_playback_codec = 0x00821E58 recorded_animations.obj size:0x10
+_playback_codec = 0x00821E58 recorded_animations.obj size:0x10 from:0x4
 _animation_threads = 0x00B98114 recorded_animations.obj size:0x4
 _animation_threads_debug = 0x00B9811C recorded_animations.obj size:0x4
 _k_cosine45 = 0x00B98120 recorded_animations.obj size:0x4
@@ -10200,3 +10200,10 @@ _k_half_circle = 0x008B8338 actor_definitions.obj size:0x4
 _k_quarter_circle = 0x008B833C actor_definitions.obj size:0x4
 _k_eighth_circle = 0x008B8340 actor_definitions.obj size:0x4
 _actor_variant_change_colors_block_fields = 0x007E47B8 actor_definitions.obj size:0x40
+
+# recorded_animation_definitions.obj
+_recorded_animation_block_field_sets = 0x0080A288 recorded_animation_definitions.obj size:0x38
+?recorded_animation_block@@3Utag_block_definition@@A = 0x0080A2C0 recorded_animation_definitions.obj size:0x30
+
+# loading.obj
+_loading_globals = 0x00D6BB98 loading.obj size:0x118

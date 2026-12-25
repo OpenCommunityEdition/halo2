@@ -11,7 +11,15 @@
 
 enum
 {
-	RECORDED_ANIMATION_VERSION = 4,
+	_recorded_animation_version_1 = 1,
+	_recorded_animation_version_2,
+	_recorded_animation_version_3,
+	_recorded_animation_version_4,
+	RECORDED_ANIMATION_VERSION = _recorded_animation_version_4
+};
+
+enum
+{
 	MAXIMUM_RECORDED_ANIMATIONS_PER_MAP = 1024,
 	MAXIMUM_RECORDED_ANIMATION_DATA_SIZE = 2 * 1024 * 1024,
 	RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION = 4
@@ -48,6 +56,10 @@ struct animation_playback_controller
 /* ---------- forward declarations */
 
 struct scenario;
+
+/* ---------- globals */
+
+extern tag_block_definition recorded_animation_block;
 
 /* ---------- prototypes */
 

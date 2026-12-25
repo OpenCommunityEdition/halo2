@@ -13,6 +13,7 @@
 #include "input/input.h"
 #include "input/input_xbox.h"
 #include "main/debug_keys.h"
+#include "main/main.h"
 #include "main/main_game.h"
 #include "math/random_math.h"
 #include "memory/data.h"
@@ -33,7 +34,7 @@ enum
 
 /* ---------- types */
 
-typedef void (*debug_keypress_function)(bool key_is_down);
+typedef void (*debug_keypress_function)(byte key_is_down);
 
 struct debug_key
 {
@@ -48,23 +49,27 @@ struct debug_key
 
 /* ---------- prototypes */
 
-static void debug_key_select_this_actor(bool key_is_down);
-static void debug_key_select_next_encounter(bool key_is_down);
-static void debug_key_select_prev_encounter(bool key_is_down);
-static void debug_key_select_next_actor(bool key_is_down);
-static void debug_key_select_prev_actor(bool key_is_down);
-static void debug_key_render_spray(bool key_is_down);
-static void debug_key_profile_prev_mode(bool key_is_down);
-static void debug_key_profile_next_mode(bool key_is_down);
-static void debug_key_profile_summary(bool key_is_down);
-static void debug_key_profile_freeze(bool key_is_down);
-static void debug_key_profile_reset(bool key_is_down);
-static void debug_key_erase_all_actors(bool key_is_down);
-static void debug_key_rotate_units(bool key_is_down);
-static void debug_key_rotate_all_units(bool key_is_down);
-static void debug_key_ninja_rope(bool key_is_down);
-static void debug_key_reload_map(bool key_is_down);
-static void debug_key_play_animation(bool key_is_down);
+static void debug_key_select_this_actor(byte key_is_down);
+static void debug_key_select_next_encounter(byte key_is_down);
+static void debug_key_select_prev_encounter(byte key_is_down);
+static void debug_key_select_next_actor(byte key_is_down);
+static void debug_key_select_prev_actor(byte key_is_down);
+static void debug_key_render_spray(byte key_is_down);
+static void debug_key_profile_prev_mode(byte key_is_down);
+static void debug_key_profile_next_mode(byte key_is_down);
+static void debug_key_profile_summary(byte key_is_down);
+static void debug_key_profile_freeze(byte key_is_down);
+static void debug_key_profile_reset(byte key_is_down);
+static void debug_key_erase_all_actors(byte key_is_down);
+static void debug_key_rotate_units(byte key_is_down);
+static void debug_key_rotate_all_units(byte key_is_down);
+static void debug_key_ninja_rope(byte key_is_down);
+#ifdef _XBOX
+static void debug_key_reload_map(byte key_is_down);
+#else
+static void debug_key_exit_game(byte key_is_down);
+#endif
+static void debug_key_play_animation(byte key_is_down);
 
 /* ---------- globals */
 
@@ -80,14 +85,21 @@ debug_key global_debug_key_list[] =
 	{ "Rotate Units", _key_backslash, _debug_key_no_modifier, debug_key_rotate_units, true, false, NULL },
 	{ "Rotate All Units", _key_right_bracket, _debug_key_no_modifier, debug_key_rotate_all_units, true, false, NULL },
 	{ "Ninja Rope", _key_left_bracket, _debug_key_no_modifier, debug_key_ninja_rope, true, false, NULL },
+#ifdef _XBOX
 	{ "Breakpoint", _key_b, _debug_key_no_modifier, NULL, true, false, &ai_debug.enter_debugger },
+#endif
 	{ "Play Animation", _key_k, _debug_key_no_modifier, debug_key_play_animation, true, false, NULL },
 	{ "Profile Next Mode", _key_f7, _debug_key_no_modifier, debug_key_profile_next_mode, true, false, NULL },
 	{ "Profile Prev Mode", _key_f7, _debug_key_shift, debug_key_profile_prev_mode, true, false, NULL },
 	{ "Profile Freeze", _key_f8, _debug_key_no_modifier, debug_key_profile_freeze, true, false, NULL },
 	{ "Profile Reset", _key_f9, _debug_key_no_modifier, debug_key_profile_reset, true, false, NULL },
 	{ "Profile Summary", _key_f10, _debug_key_no_modifier, debug_key_profile_summary, true, false, NULL },
+#ifdef _XBOX
 	{ "Reload Map", _key_escape, _debug_key_no_modifier, debug_key_reload_map, false, false, NULL },
+#else
+	{ "Exit Game", _key_end, _debug_key_no_modifier, debug_key_exit_game, false, false, NULL },
+	{ "Exit Game", _key_escape, _debug_key_no_modifier, debug_key_exit_game, false, false, NULL },
+#endif
 	{ NULL, NONE, _debug_key_no_modifier, NULL, false, false, NULL }
 };
 
@@ -188,7 +200,7 @@ void debug_keys_update(void)
 
 /* ---------- private code */
 
-static void debug_key_select_this_actor(bool key_is_down)
+static void debug_key_select_this_actor(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -196,7 +208,7 @@ static void debug_key_select_this_actor(bool key_is_down)
 	}
 }
 
-static void debug_key_select_next_encounter(bool key_is_down)
+static void debug_key_select_next_encounter(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -204,7 +216,7 @@ static void debug_key_select_next_encounter(bool key_is_down)
 	}
 }
 
-static void debug_key_select_prev_encounter(bool key_is_down)
+static void debug_key_select_prev_encounter(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -212,7 +224,7 @@ static void debug_key_select_prev_encounter(bool key_is_down)
 	}
 }
 
-static void debug_key_select_next_actor(bool key_is_down)
+static void debug_key_select_next_actor(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -220,7 +232,7 @@ static void debug_key_select_next_actor(bool key_is_down)
 	}
 }
 
-static void debug_key_select_prev_actor(bool key_is_down)
+static void debug_key_select_prev_actor(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -228,7 +240,7 @@ static void debug_key_select_prev_actor(bool key_is_down)
 	}
 }
 
-static void debug_key_render_spray(bool key_is_down)
+static void debug_key_render_spray(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -236,7 +248,7 @@ static void debug_key_render_spray(bool key_is_down)
 	}
 }
 
-static void debug_key_profile_prev_mode(bool key_is_down)
+static void debug_key_profile_prev_mode(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -244,7 +256,7 @@ static void debug_key_profile_prev_mode(bool key_is_down)
 	}
 }
 
-static void debug_key_profile_next_mode(bool key_is_down)
+static void debug_key_profile_next_mode(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -252,7 +264,7 @@ static void debug_key_profile_next_mode(bool key_is_down)
 	}
 }
 
-static void debug_key_profile_summary(bool key_is_down)
+static void debug_key_profile_summary(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -260,7 +272,7 @@ static void debug_key_profile_summary(bool key_is_down)
 	}
 }
 
-static void debug_key_profile_freeze(bool key_is_down)
+static void debug_key_profile_freeze(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -268,7 +280,7 @@ static void debug_key_profile_freeze(bool key_is_down)
 	}
 }
 
-static void debug_key_profile_reset(bool key_is_down)
+static void debug_key_profile_reset(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -276,7 +288,7 @@ static void debug_key_profile_reset(bool key_is_down)
 	}
 }
 
-static void debug_key_erase_all_actors(bool key_is_down)
+static void debug_key_erase_all_actors(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -284,7 +296,7 @@ static void debug_key_erase_all_actors(bool key_is_down)
 	}
 }
 
-static void debug_key_rotate_units(bool key_is_down)
+static void debug_key_rotate_units(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -308,7 +320,7 @@ static void debug_key_rotate_units(bool key_is_down)
 	}
 }
 
-static void debug_key_rotate_all_units(bool key_is_down)
+static void debug_key_rotate_all_units(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -332,7 +344,7 @@ static void debug_key_rotate_all_units(bool key_is_down)
 	}
 }
 
-static void debug_key_ninja_rope(bool key_is_down)
+static void debug_key_ninja_rope(byte key_is_down)
 {
 	if (key_is_down)
 	{
@@ -350,14 +362,24 @@ static void debug_key_ninja_rope(bool key_is_down)
 	}
 }
 
-static void debug_key_reload_map(bool key_is_down)
+#ifdef _XBOX
+static void debug_key_reload_map(byte key_is_down)
 {
 	if (key_is_down && game_in_progress() && !game_is_networked() && game_is_campaign())
 	{
 		main_game_reset_map();
 	}
 }
+#else
+static void debug_key_exit_game(byte key_is_down)
+{
+	if (key_is_down)
+	{
+		main_exit_game();
+	}
+}
+#endif
 
-static void debug_key_play_animation(bool key_is_down)
+static void debug_key_play_animation(byte key_is_down)
 {
 }

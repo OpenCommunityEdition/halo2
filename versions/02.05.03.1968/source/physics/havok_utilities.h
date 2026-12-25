@@ -28,6 +28,10 @@ void hkVector4_from_real_rectangle3d_half_extents(hkVector4 *v, real_rectangle3d
 void hkAabb_from_real_rectangle3d(hkAabb *aabb, real_rectangle3d const *bounds);
 void hkTransform_from_matrix4x3(hkTransform *transform, real_matrix4x3 const *matrix);
 
+#ifdef TAG_BUILD
+long mopp_code_data_append_mopp_code(tag_data *data, hkMoppCode *mopp_code);
+void mopp_code_data_byte_swap_data(void *block_element, void *address, long size);
+#endif
 hkMoppCode *mopp_code_data_get_mopp_code(tag_data *data, long offset);
 
 #endif // __HAVOK_UTILITIES_H__

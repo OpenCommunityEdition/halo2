@@ -1716,9 +1716,7 @@ bool c_model_animation::insert_animation_data(dynamic_array const *data, char da
 
 		if (data_sizes.total_size() == 0)
 		{
-			result = tag_data_resize(&animation_tag_data, copy_size);
-
-			if (result)
+			if (tag_data_resize(&animation_tag_data, copy_size))
 			{
 				csmemcpy(animation_tag_data.address, new_data, copy_size);
 
@@ -1753,6 +1751,10 @@ bool c_model_animation::insert_animation_data(dynamic_array const *data, char da
 					data_sizes.set_compressed_data_size(copy_size);
 					break;
 				}
+			}
+			else
+			{
+				result = false;
 			}
 		}
 		else

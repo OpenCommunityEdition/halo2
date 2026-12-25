@@ -171,13 +171,14 @@ void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 	point = point - bitmap_rect.TopLeft();
 
 	int zoom = m_zoom_box.GetItemData(m_zoom_index);
-	CRect zoom_rect(0, 0, zoom * m_bitmap.bmWidth, zoom * m_bitmap.bmHeight);
+	CRect zoom_rect(CPoint(0, 0), CSize(zoom * m_bitmap.bmWidth, zoom * m_bitmap.bmHeight));
 
 	if (m_zoom_index != -1 && zoom_rect.PtInRect(point))
 	{
-		int x = point.x / zoom;
-		int y = point.y / zoom;
-		unsigned long color = ((unsigned long*)GetDocument()->bitmap_bits[m_mipmap_index][m_bitmap_index])[y * m_bitmap.bmWidth + x];
+		point.x /= zoom;
+		point.y /= zoom;
+		unsigned long* bits = (unsigned long*)GetDocument()->bitmap_bits[m_mipmap_index][m_bitmap_index];
+		unsigned long color = bits[point.y * m_bitmap.bmWidth + point.x];
 		CString text;
 		CToolInfo tool_info;
 

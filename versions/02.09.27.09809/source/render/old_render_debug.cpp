@@ -44,6 +44,7 @@
 #include "scenario/scenario.h"
 #include "simulation/simulation.h"
 #include "sound/sound_manager.h"
+#include "structures/leaf_map.h"
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_detail_objects.h"
 #include "structures/structures.h"
@@ -148,7 +149,9 @@ void render_debug_clients(void)
 		simulation_debug_render();
 		object_lights_debug_render();
 		data_mine_render();
+#ifdef _XBOX
 		voice_render();
+#endif
 		debug_render_observer();
 		render_debug_scenario_comments();
 	}
@@ -371,6 +374,46 @@ static void render_debug_structure(void)
 			}
 		}
 	}
+
+#ifndef _XBOX
+	{
+		structure_bsp const *structure = global_structure_bsp_get();
+
+		if (debug_leaf0_index >= 0 && debug_leaf0_index < structure->leaf_map.leaves.count &&
+			debug_leaf1_index >= 0 && debug_leaf1_index < structure->leaf_map.leaves.count)
+		{
+			render_debug_leaf_path(&structure->leaf_map, debug_leaf0_index, debug_leaf1_index);
+		}
+		else if (debug_leaf0_index >= 0 && debug_leaf0_index < structure->leaf_map.leaves.count)
+		{
+			render_debug_leaf(&structure->leaf_map, debug_leaf0_index, false, false, true, true);
+		}
+		else if (debug_leaf1_index >= 0 && debug_leaf1_index < structure->leaf_map.leaves.count)
+		{
+			render_debug_leaf(&structure->leaf_map, debug_leaf1_index, true, true, false, false);
+		}
+
+		if (debug_leaf_connection_index >= 0 && debug_leaf_connection_index < structure->leaf_map.connections.count)
+		{
+			render_debug_leaf_connection(&structure->leaf_map, debug_leaf_connection_index, true, true);
+		}
+
+		if (debug_cluster_index >= 0 && debug_cluster_index < structure->clusters.count)
+		{
+			long leaf_index;
+
+			for (leaf_index = 0; leaf_index < structure->leaf_map.leaves.count; leaf_index++)
+			{
+				structure_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&structure->leaves, leaf_index, structure_leaf);
+
+				if (leaf->cluster_index == debug_cluster_index)
+				{
+					render_debug_leaf(&structure->leaf_map, leaf_index, true, false, true, true);
+				}
+			}
+		}
+	}
+#endif
 }
 
 static void render_debug_bsp(void)
@@ -414,7 +457,11 @@ static void render_debug_bsp(void)
 
 		if (input_key_frames_down(_key_b) > 0)
 		{
+#ifdef _XBOX
 			FILE *file = fopen("d:\\debug_bsp.txt", "w");
+#else
+			FILE *file = fopen("debug_bsp.txt", "w");
+#endif
 
 			if (file)
 			{

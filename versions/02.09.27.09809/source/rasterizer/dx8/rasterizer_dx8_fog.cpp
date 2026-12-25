@@ -29,3 +29,8 @@ bool rasterizer_ui_progress_running(void)
 {
 	return false;
 }
+
+bool rasterizer_fog_amazing_incredible_shit(void const *data, real zmin, real zmax, long mode, bool centered_adjustment, bool zmin_adjustment_allowed, bool zmax_adjustment_allowed, bool setup_only, real *distance)
+{
+	return true;
+}

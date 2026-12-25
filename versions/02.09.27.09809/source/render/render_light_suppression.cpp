@@ -273,7 +273,7 @@ bool c_environment_light_suppressor::should_swap(long index0, long index1, e_sor
 		swap = m_lights[index0].light.screen_size < m_lights[index1].light.screen_size;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 320);
+		match_unreachable(THIS_FILE, 313);
 		break;
 	}
 

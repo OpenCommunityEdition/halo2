@@ -289,6 +289,7 @@ void render_player_window(render_window *window, bool is_texture_camera)
 	long leaf_index;
 	bool lost_camera;
 	long visible_sky_index;
+	bool visible_sky_model;
 	s_render_fog fog;
 	real_rectangle2d viewport_frustum_bounds;
 	bool has_mirror = false;
@@ -319,17 +320,19 @@ void render_player_window(render_window *window, bool is_texture_camera)
 		lost_camera = true;
 	}
 
-	real_rgb_color sky_color = global_real_argb_white->rgb;
-	bool sky_color_active = false;
-	bool visible_sky_model = structure_get_sky(cluster_index, &visible_sky_index, &sky_color, &sky_color_active);
-
-	scenario_get_fog(cluster_index, &window->render_camera.position, &window->render_camera.forward, visible_sky_model, render_fog_enabled, &fog);
-	if (sky_color_active)
 	{
-		fog.clear_color = sky_color;
+		real_rgb_color sky_color = global_real_argb_white->rgb;
+		bool sky_color_active = false;
+		visible_sky_model = structure_get_sky(cluster_index, &visible_sky_index, &sky_color, &sky_color_active);
+
+		scenario_get_fog(cluster_index, &window->render_camera.position, &window->render_camera.forward, visible_sky_model, render_fog_enabled, &fog);
+		if (sky_color_active)
+		{
+			fog.clear_color = sky_color;
+		}
 	}
 
-	if (fog.view_max_distance_valid && window->render_camera.z_far > fog.view_max_distance && fog.view_max_distance > window->render_camera.z_near)
+	if (fog.view_max_distance_valid && fog.view_max_distance < window->render_camera.z_far && fog.view_max_distance > window->render_camera.z_near)
 	{
 		window->render_camera.z_far = fog.view_max_distance;
 	}
@@ -465,7 +468,9 @@ static void render_view(
 	parameters.vision_mode = vision_mode;
 
 	success = rasterizer_window_begin(&parameters);
+#ifdef _XBOX
 	rasterizer_xbox_setup_window_level_of_detail_constants();
+#endif
 
 	if (!success)
 	{
@@ -606,13 +611,17 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 
 				if (render_fog_enabled && depth_range != _render_scene_depth_range_near)
 				{
+#ifdef _XBOX
 					rasterizer_fog_draw_fullscreen_atmospheric_fog();
+#endif
 					render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_fog);
 				}
 
 				if (rasterizer_debug_options.water)
 				{
+#ifdef _XBOX
 					c_water_renderer::reset_refraction_state();
+#endif
 
 					if (!TEST_BIT(render.fog.camera_immersion_flags, _scenario_atmospheric_fog_camera_immersion_disable_water_bit))
 					{
@@ -631,11 +640,15 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 				{
 					if (render.fog.patchy_fog_sort_behind_transparents)
 					{
+#ifdef _XBOX
 						rasterizer_fog_draw_fullscreen_patchy_fog(true, true);
+#endif
 					}
 					else if (render_section_visibility_get_model_group_count() > 0)
 					{
+#ifdef _XBOX
 						rasterizer_fog_draw_fullscreen_patchy_fog(true, false);
+#endif
 					}
 				}
 
@@ -672,14 +685,19 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 					}
 					else if (render_section_visibility_get_model_group_count() > 0)
 					{
+#ifdef _XBOX
 						rasterizer_fog_draw_fullscreen_patchy_fog(false, true);
+#endif
 					}
+#ifdef _XBOX
 					else
 					{
 						rasterizer_fog_draw_fullscreen_patchy_fog(true, true);
 					}
+#endif
 				}
 
+#ifdef _XBOX
 				global_rasterizer_state.first_person = true;
 
 				if (render.user_index != NONE && director_get_perspective(render.user_index) == _director_perspective_first_person)
@@ -716,6 +734,7 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 				}
 
 				global_rasterizer_state.first_person = false;
+#endif
 
 				if (rasterizer_debug_options.lens_flares_occluded_by_active_camo && depth_range != _render_scene_depth_range_near)
 				{
@@ -1017,7 +1036,7 @@ static void render_nonplayer_window(render_window *window)
 			break;
 		}
 		default:
-			match_unreachable(THIS_FILE, 1486);
+			match_unreachable(THIS_FILE, 1490);
 	}
 
 	rasterizer_window_end();
@@ -1068,7 +1087,6 @@ void render_frame_pregame(render_window const *window)
 {
 	rasterizer_frame_begin_parameters parameters;
 	rasterizer_window_begin_parameters rasterizer_parameters;
-	real blocking_load_progress;
 
 	render_globals.frame_type = _render_frame_pregame;
 	render_globals.frame_index++;
@@ -1111,9 +1129,12 @@ void render_frame_pregame(render_window const *window)
 	status_line_draw();
 	main_time_frame_rate_display();
 
+	{
+	real blocking_load_progress;
 	if (main_blocking_load_in_progress(&blocking_load_progress))
 	{
 		rasterizer_progress_bar_display(blocking_load_progress);
+	}
 	}
 
 	rasterizer_window_end();

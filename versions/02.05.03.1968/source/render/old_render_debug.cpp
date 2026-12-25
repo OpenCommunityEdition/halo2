@@ -1325,9 +1325,9 @@ static void render_debug_structure(void)
 
 		for (edge_index = 0; edge_index < bsp->edges.count; edge_index++)
 		{
-			collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
-			collision_vertex const *v0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], collision_vertex);
-			collision_vertex const *v1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], collision_vertex);
+			small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
+			small_collision_vertex const *v0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], small_collision_vertex);
+			small_collision_vertex const *v1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], small_collision_vertex);
 
 			OLD_render_debug_line_unclipped(true, &v0->point, &v1->point, global_real_argb_green);
 		}

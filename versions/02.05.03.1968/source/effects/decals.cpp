@@ -833,7 +833,7 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 					if (surface_index != NONE)
 					{
 						real_plane3d surface_plane1;
-						collision_surface const *surface1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, collision_surface);
+						small_collision_surface const *surface1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, small_collision_surface);
 						short other_deviant_surface_index;
 
 						small_bsp3d_get_plane_from_designator(&collision_bsp->bsp3d, surface1->plane_designator, &surface_plane1);
@@ -848,7 +848,7 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 							if (other_surface_index != NONE)
 							{
 								real_plane3d surface_plane2;
-								collision_surface const *surface2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, other_surface_index, collision_surface);
+								small_collision_surface const *surface2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, other_surface_index, small_collision_surface);
 								real surface_angle;
 
 								small_bsp3d_get_plane_from_designator(&collision_bsp->bsp3d, surface2->plane_designator, &surface_plane2);
@@ -876,21 +876,21 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 							for (bunch_index = 0; bunch_index < deviant_surface_bunch_size; bunch_index++)
 							{
 								long surface_index = deviant_surface_bunch[bunch_index];
-								collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, collision_surface);
+								small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, small_collision_surface);
 								long edge_index = surface->first_edge_index;
 
 								do
 								{
 									real distance1;
 									real distance2;
-									collision_vertex const *endpoint1;
-									collision_vertex const *endpoint2;
+									small_collision_vertex const *endpoint1;
+									small_collision_vertex const *endpoint2;
 									bool forward;
-									collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, collision_edge);
+									small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, small_collision_edge);
 
 									forward = edge->surface_indices[1] == surface_index;
-									endpoint1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[!forward], collision_vertex);
-									endpoint2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], collision_vertex);
+									endpoint1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[!forward], small_collision_vertex);
+									endpoint2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], small_collision_vertex);
 									distance1 = fabs(plane3d_distance_to_point(&projection.plane, &endpoint1->point));
 									distance2 = fabs(plane3d_distance_to_point(&projection.plane, &endpoint2->point));
 
@@ -1300,7 +1300,7 @@ static void decal_clip_to_surface(decal_projection const *projection, s_decal_ge
 		short working_surface_queue_write_index;
 		short working_deviant_surface_count;
 		collision_bsp const *collision_bsp = global_collision_bsp_get();
-		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, collision_surface);
+		small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, small_collision_surface);
 
 		match_assert(THIS_FILE, 1179, projection);
 		match_assert(THIS_FILE, 1180, geometry);
@@ -1334,15 +1334,15 @@ static void decal_clip_to_surface(decal_projection const *projection, s_decal_ge
 			do
 			{
 				real_plane2d surface_edge_plane;
-				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, collision_edge);
+				small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, small_collision_edge);
 				bool forward = edge->surface_indices[1] == surface_index;
-				collision_vertex const *endpoint1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[!forward], collision_vertex);
+				small_collision_vertex const *endpoint1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[!forward], small_collision_vertex);
 
 				output_points = decal_points2d_temp[edge_count & 1];
 
 				if (!edge_count)
 				{
-					collision_vertex const *previous_vertex = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], collision_vertex);
+					small_collision_vertex const *previous_vertex = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], small_collision_vertex);
 
 					project_point3d(&previous_vertex->point, projection->axis, projection->sign, &surface_point2d_previous);
 				}
@@ -1366,7 +1366,7 @@ static void decal_clip_to_surface(decal_projection const *projection, s_decal_ge
 					if (update_queue && clipped && working_surface_queue_write_index < MAXIMUM_DECAL_SURFACE_QUEUE_SIZE)
 					{
 						real_vector3d surface_edge_vector;
-						collision_vertex const *endpoint2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], collision_vertex);
+						small_collision_vertex const *endpoint2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], small_collision_vertex);
 
 						vector_from_points3d(&endpoint1->point, &endpoint2->point, &surface_edge_vector);
 						bool intersects = fast_vector_intersects_sphere(&endpoint1->point, &surface_edge_vector, &projection->basis.position, radius * decal_wrap_parameters[type].radius_exclusion_multiplier);
@@ -1454,14 +1454,14 @@ static void decal_clip_to_surface(decal_projection const *projection, s_decal_ge
 
 			do
 			{
-				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, collision_edge);
+				small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, small_collision_edge);
 				bool forward = edge->surface_indices[1] == surface_index;
-				collision_vertex const *endpoint1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[!forward], collision_vertex);
+				small_collision_vertex const *endpoint1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[!forward], small_collision_vertex);
 
 				if (working_surface_queue_write_index < MAXIMUM_DECAL_SURFACE_QUEUE_SIZE)
 				{
 					real_vector3d surface_edge_vector;
-					collision_vertex const *endpoint2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], collision_vertex);
+					small_collision_vertex const *endpoint2 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[forward], small_collision_vertex);
 
 					vector_from_points3d(&endpoint1->point, &endpoint2->point, &surface_edge_vector);
 					bool intersects = fast_vector_intersects_sphere(&endpoint1->point, &surface_edge_vector, &projection->basis.position, radius * decal_wrap_parameters[type].radius_exclusion_multiplier);

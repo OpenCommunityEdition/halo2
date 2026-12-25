@@ -269,9 +269,9 @@ void collision_features_from_vertex(
 	collision_feature_list *features)
 {
 	real_point3d point;
-	collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, collision_vertex const);
-	collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, vertex->first_edge_index, collision_edge const);
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[0], collision_surface const);
+	small_collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, small_collision_vertex const);
+	small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, vertex->first_edge_index, small_collision_edge const);
+	small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[0], small_collision_surface const);
 
 	collision_features_from_point(
 		matrix ? matrix4x3_transform_point(matrix, &vertex->point, &point) : &vertex->point,
@@ -296,14 +296,14 @@ void collision_features_from_edge(
 	unsigned long bsp_reference,
 	collision_feature_list *features)
 {
-	collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge const);
-	collision_surface const *surface0 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[0], collision_surface const);
-	collision_surface const *surface1 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[1], collision_surface const);
+	small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge const);
+	small_collision_surface const *surface0 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[0], small_collision_surface const);
+	small_collision_surface const *surface1 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[1], small_collision_surface const);
 
 	if (surface0->plane_designator != surface1->plane_designator)
 	{
-		collision_vertex const *vertex0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], collision_vertex const);
-		collision_vertex const *vertex1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], collision_vertex const);
+		small_collision_vertex const *vertex0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], small_collision_vertex const);
+		small_collision_vertex const *vertex1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], small_collision_vertex const);
 		long plane0_index = surface0->plane_designator & k_bsp3d_plane_designator_index_mask;
 		long plane1_index = surface1->plane_designator & k_bsp3d_plane_designator_index_mask;
 		real_plane3d const *plane0 = TAG_BLOCK_GET_ELEMENT(&bsp->bsp3d.planes, plane0_index, real_plane3d const);
@@ -346,12 +346,12 @@ void collision_features_from_surface(
 	unsigned long bsp_reference,
 	collision_feature_list *features)
 {
-	collision_surface const *surface;
+	small_collision_surface const *surface;
 	real_plane3d plane;
 	real_point3d points[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 	short point_count;
 
-	surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
+	surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface const);
 	point_count = collision_surface_polygon(bsp, surface_index, points);
 	small_bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &plane);
 

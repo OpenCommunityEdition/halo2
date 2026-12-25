@@ -28,14 +28,14 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, l
 	hkConvexShape(g_havok_shape_radius),
 	m_point_count(0)
 {
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_is_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], collision_vertex)->point;
+		real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], small_collision_vertex)->point;
 		real_point3d transformed_point;
 
 		if (matrix)
@@ -103,7 +103,7 @@ c_collision_geometry_shape::c_collision_geometry_shape(collision_bsp const *bsp)
 
 	for (long vertex_index = 0; vertex_index < m_bsp->vertices.count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &TAG_BLOCK_GET_ELEMENT(&m_bsp->vertices, vertex_index, collision_vertex)->point);
+		real_rectangle3d_enclose_point(&bounds, &TAG_BLOCK_GET_ELEMENT(&m_bsp->vertices, vertex_index, small_collision_vertex)->point);
 	}
 
 	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
@@ -200,7 +200,7 @@ c_environment_shape::c_environment_shape()
 
 	for (long vertex_index = 0; vertex_index < bsp->vertices.count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, collision_vertex)->point);
+		real_rectangle3d_enclose_point(&bounds, &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, small_collision_vertex)->point);
 	}
 
 	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);

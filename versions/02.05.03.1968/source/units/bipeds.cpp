@@ -3147,7 +3147,7 @@ static void biped_update_physics(long biped_index, biped_physics *physics)
 			if (physics->existing_support_surface_index >= 0 && physics->existing_support_surface_index < collision_bsp->surfaces.count)
 			{
 				real distance;
-				collision_surface *original_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, physics->existing_support_surface_index, collision_surface);
+				small_collision_surface *original_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, physics->existing_support_surface_index, small_collision_surface);
 				long edge_index = original_surface->first_edge_index;
 
 				small_bsp3d_get_plane_from_designator(&collision_bsp->bsp3d, original_surface->plane_designator, &original_plane);
@@ -3155,13 +3155,13 @@ static void biped_update_physics(long biped_index, biped_physics *physics)
 				point_from_line3d(&new_position, &original_plane.n, -distance, &original_plane_point);
 				do
 				{
-					collision_edge *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, collision_edge);
+					small_collision_edge *edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, small_collision_edge);
 					bool reverse_edge = physics->existing_support_surface_index == edge->surface_indices[1];
 					long adjacent_surface_index = edge->surface_indices[!reverse_edge];
 
 					if (adjacent_surface_index != NONE)
 					{
-						collision_surface *adjacent_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, adjacent_surface_index, collision_surface);
+						small_collision_surface *adjacent_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, adjacent_surface_index, small_collision_surface);
 
 						if (TEST_FLAG(physics->in_flags, _biped_physics_in_climb_anything_bit) || TEST_FLAG(adjacent_surface->flags, _collision_surface_climbable_bit))
 						{
@@ -3177,8 +3177,8 @@ static void biped_update_physics(long biped_index, biped_physics *physics)
 								real_vector3d p0_p1;
 								real_vector3d p0_q;
 								real_point3d edge_point;
-								real_point3d p0 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[0], collision_vertex)->point;
-								real_point3d p1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[1], collision_vertex)->point;
+								real_point3d p0 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[0], small_collision_vertex)->point;
+								real_point3d p1 = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, edge->vertex_indices[1], small_collision_vertex)->point;
 								real t;
 								real edge_distance_sq;
 
@@ -3639,7 +3639,7 @@ static void biped_find_nearby_structure_surface(long biped_index)
 
 		for (index = 0; index < sphere_test_result.surface_count; index++)
 		{
-			collision_surface *nearby_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, sphere_test_result.surface_indices[index], collision_surface);
+			small_collision_surface *nearby_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, sphere_test_result.surface_indices[index], small_collision_surface);
 			real_plane3d plane;
 			real distance;
 

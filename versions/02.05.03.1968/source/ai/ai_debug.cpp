@@ -2708,15 +2708,15 @@ static void ai_debug_render_firing_positions(long actor_index)
 static void ai_debug_render_surface(structure_bsp const *structure_bsp, long surface_index, real offset, real_argb_color const *color)
 {
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp);
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
+	small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface);
 	long edge_index = surface->first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		collision_vertex const *point0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], collision_vertex);
-		collision_vertex const *point1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], collision_vertex);
+		small_collision_vertex const *point0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], small_collision_vertex);
+		small_collision_vertex const *point1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], small_collision_vertex);
 		OLD_render_debug_line_offset(true, &point0->point, &point1->point, color, 0.015f + offset);
 		edge_index = edge->edge_indices[edge_reversed];
 	}

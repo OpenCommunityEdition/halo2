@@ -116,9 +116,9 @@ static __int64 vector_start_time;
 
 real collision_edge_length(collision_bsp const *bsp, long edge_index)
 {
-	collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
-	real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], collision_vertex)->point;
-	real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], collision_vertex)->point;
+	small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
+	real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], small_collision_vertex)->point;
+	real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], small_collision_vertex)->point;
 
 	return distance3d(point0, point1);
 }
@@ -126,12 +126,12 @@ real collision_edge_length(collision_bsp const *bsp, long edge_index)
 short collision_surface_edge_count(collision_bsp const *bsp, long surface_index)
 {
 	short count = 0;
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
 
 		count += 1;
@@ -145,15 +145,15 @@ short collision_surface_edge_count(collision_bsp const *bsp, long surface_index)
 real collision_surface_perimeter(collision_bsp const *bsp, long surface_index)
 {
 	real perimeter = 0.0f;
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
-		real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex)->point;
+		real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
+		real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex)->point;
 
 		perimeter += distance3d(point0, point1);
 		edge_index = edge->edge_indices[edge_reversed];
@@ -167,20 +167,20 @@ real collision_surface_area(collision_bsp const *bsp, long surface_index)
 {
 	real_plane3d plane;
 	real area = 0.0f;
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
-	collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, surface->first_edge_index, collision_edge);
+	small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface);
+	small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, surface->first_edge_index, small_collision_edge);
 	bool edge_reversed = edge->surface_indices[1] == surface_index;
-	real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
+	real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
 
 	small_bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &plane);
 
-	edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge->edge_indices[edge_reversed], collision_edge);
+	edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge->edge_indices[edge_reversed], small_collision_edge);
 	edge_reversed = edge->surface_indices[1] == surface_index;
 
 	while (edge->edge_indices[edge_reversed] != surface->first_edge_index)
 	{
-		real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
-		real_point3d const *point2 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex)->point;
+		real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
+		real_point3d const *point2 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex)->point;
 		real_vector3d v0;
 		real_vector3d v1;
 
@@ -189,7 +189,7 @@ real collision_surface_area(collision_bsp const *bsp, long surface_index)
 
 		area += triple_product3d(&v0, &v1, &plane.n) * 0.5f;
 
-		edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge->edge_indices[edge_reversed], collision_edge);
+		edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge->edge_indices[edge_reversed], small_collision_edge);
 		edge_reversed = edge->surface_indices[1] == surface_index;
 	}
 
@@ -199,14 +199,14 @@ real collision_surface_area(collision_bsp const *bsp, long surface_index)
 short collision_surface_polygon(collision_bsp const *bsp, long surface_index, real_point3d *points)
 {
 	short point_count = 0;
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex);
+		small_collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex);
 
 		match_assert(THIS_FILE, 230, point_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
 
@@ -221,7 +221,7 @@ short collision_surface_polygon(collision_bsp const *bsp, long surface_index, re
 
 real_point3d *collision_surface_project_point2d(collision_bsp const *bsp, long surface_index, short projection_axis, bool projection_sign, real_point2d const *p2d, real_point3d *p3d)
 {
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
+	small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface);
 	real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&bsp->bsp3d.planes, surface->plane_designator & k_bsp3d_plane_designator_index_mask, real_plane3d);
 
 	project_point2d(p2d, plane, projection_axis, projection_sign, p3d);
@@ -231,15 +231,15 @@ real_point3d *collision_surface_project_point2d(collision_bsp const *bsp, long s
 
 bool collision_surface_test_point2d(collision_bsp const *bsp, long surface_index, short projection_axis, bool projection_sign, real_point2d const *point)
 {
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
-		real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex)->point;
+		real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
+		real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex)->point;
 		real_point2d q0;
 		real_point2d q1;
 		real_vector2d x0;
@@ -268,15 +268,15 @@ bool collision_surface_find_closest_point2d(collision_bsp const *bsp, long surfa
 	bool before_last_edge;
 	bool before_first_edge;
 	bool beyond_first_edge;
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
-		real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex)->point;
+		real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
+		real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex)->point;
 		bool before_this_edge = false;
 		bool beyond_this_edge = false;
 		real_point2d q0;
@@ -339,9 +339,9 @@ bool collision_surface_find_closest_point2d(collision_bsp const *bsp, long surfa
 	if (beyond_last_edge && (before_first_edge || !beyond_first_edge) ||
 		before_first_edge && (beyond_last_edge || !before_last_edge))
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *p = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
+		real_point3d const *p = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
 
 		project_point3d(p, projection_axis, projection_sign, result);
 		return false;
@@ -355,7 +355,7 @@ bool collision_surface_find_closest_point2d(collision_bsp const *bsp, long surfa
 
 bool collision_surface_test_line2d(collision_bsp const *bsp, long surface_index, short projection_axis, bool projection_sign, real_point2d const *point, real_vector2d const *vector, collision_surface_test_line2d_result *result)
 {
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	result->enter_t = REAL_MIN;
@@ -367,10 +367,10 @@ bool collision_surface_test_line2d(collision_bsp const *bsp, long surface_index,
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		real_point2d const *q0 = (real_point2d const *)&TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], collision_vertex)->point;
-		real_point2d const *q1 = (real_point2d const *)&TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], collision_vertex)->point;
+		real_point2d const *q0 = (real_point2d const *)&TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], small_collision_vertex)->point;
+		real_point2d const *q1 = (real_point2d const *)&TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], small_collision_vertex)->point;
 		real_vector2d w;
 		real_vector2d x;
 		real vw;
@@ -499,7 +499,7 @@ static void bsp3d_test_sphere_recursive(test_sphere_data *data, long child_index
 	else if (child_index != NONE)
 	{
 		long leaf_index = child_index & k_small_bsp3d_child_index_mask;
-		collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf);
+		small_collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, small_collision_leaf);
 		long reference_index;
 
 		if (data->result->leaf_count < MAXIMUM_COLLISION_LEAVES_PER_TEST)
@@ -511,7 +511,7 @@ static void bsp3d_test_sphere_recursive(test_sphere_data *data, long child_index
 			reference_index < leaf->first_bsp2d_reference_index + leaf->bsp2d_reference_count;
 			reference_index++)
 		{
-			bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&data->bsp->bsp2d_references, reference_index, bsp2d_reference);
+			small_bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&data->bsp->bsp2d_references, reference_index, small_bsp2d_reference);
 			short stack_index;
 
 			for (stack_index = 0; stack_index < data->stack_depth; stack_index++)
@@ -548,7 +548,7 @@ inline void prefetch_node(collision_bsp const *bsp, long index)
 	else if (index != NONE)
 	{
 		long leaf_index = index & k_small_bsp3d_child_index_mask;
-		collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf);
+		small_collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, small_collision_leaf);
 
 		_mm_prefetch((char const *)leaf, _MM_HINT_NTA);
 	}
@@ -581,7 +581,7 @@ static void bsp2d_test_sphere_recursive(test_sphere_data *data, long child_index
 
 static void collision_surface_test_sphere(test_sphere_data *data, long surface_index)
 {
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, collision_surface);
+	small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, small_collision_surface);
 
 	if (!TEST_BIT(surface->flags, _collision_surface_breakable_bit) ||
 		surface->breakable_surface_index < 0 || surface->breakable_surface_index >= data->breakable_surface_count ||
@@ -597,10 +597,10 @@ static void collision_surface_test_sphere(test_sphere_data *data, long surface_i
 
 			do
 			{
-				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, collision_edge);
+				small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, small_collision_edge);
 				bool edge_reversed = edge->surface_indices[1] == surface_index;
 				long vertex_index = edge->vertex_indices[edge_reversed];
-				real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, vertex_index, collision_vertex)->point;
+				real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, vertex_index, small_collision_vertex)->point;
 				real_point3d const *a_point = point;
 				real_point3d const *b_point = data->center;
 
@@ -639,10 +639,10 @@ static void collision_surface_test_sphere(test_sphere_data *data, long surface_i
 
 			do
 			{
-				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, collision_edge);
+				small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, small_collision_edge);
 				bool edge_reversed = edge->surface_indices[1] == surface_index;
-				real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
-				real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex)->point;
+				real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
+				real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex)->point;
 				real_vector3d v;
 
 				vector_from_points3d(p0, p1, &v);
@@ -668,10 +668,10 @@ static void collision_surface_test_sphere(test_sphere_data *data, long surface_i
 
 				do
 				{
-					collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, collision_edge);
+					small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, small_collision_edge);
 					bool edge_reversed = edge->surface_indices[1] == surface_index;
-					real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
-					real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex)->point;
+					real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
+					real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex)->point;
 					real_point2d q0;
 					real_point2d q1;
 					real_vector2d v0;
@@ -807,7 +807,7 @@ static bool collision_bsp_test_vector_recursive(test_vector_data *data, long chi
 		if (child_index != NONE)
 		{
 			leaf_index = child_index & k_small_bsp3d_child_index_mask;
-			contents = TEST_BIT(TAG_BLOCK_GET_ELEMENT(&data->bsp->leaves, leaf_index, collision_leaf)->flags, _collision_leaf_contains_two_sided_bit) ? (byte)_contents_semi_empty : (byte)_contents_empty;
+			contents = TEST_BIT(TAG_BLOCK_GET_ELEMENT(&data->bsp->leaves, leaf_index, small_collision_leaf)->flags, _collision_leaf_contains_two_sided_bit) ? (byte)_contents_semi_empty : (byte)_contents_empty;
 		}
 
 		if (TEST_BIT(data->flags, _collision_bsp_test_front_facing_surfaces_bit) &&
@@ -836,7 +836,7 @@ static bool collision_bsp_test_vector_recursive(test_vector_data *data, long chi
 
 			if (surface_index != NONE)
 			{
-				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, collision_surface);
+				small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, small_collision_surface);
 
 				if ((!TEST_BIT(surface->flags, _collision_surface_invisible_bit) || !TEST_BIT(data->flags, _collision_bsp_test_ignore_invisible_surfaces_bit)) &&
 					(!TEST_BIT(surface->flags, _collision_surface_breakable_bit) || !TEST_BIT(data->flags, _collision_bsp_test_ignore_breakable_surfaces_bit)))
@@ -875,14 +875,14 @@ static bool collision_bsp_test_vector_recursive(test_vector_data *data, long chi
 
 static long collision_leaf_test_vector(collision_bsp const *bsp, short breakable_surface_count, byte const *breakable_surface_flags, real_point3d const *point, real_vector3d const *vector, long leaf_index, long plane_index, real t, bool test_surface_flag)
 {
-	collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf);
+	small_collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, small_collision_leaf);
 	long reference_index;
 
 	for (reference_index = leaf->first_bsp2d_reference_index;
 		reference_index < leaf->first_bsp2d_reference_index + leaf->bsp2d_reference_count;
 		reference_index++)
 	{
-		bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&bsp->bsp2d_references, reference_index, bsp2d_reference);
+		small_bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&bsp->bsp2d_references, reference_index, small_bsp2d_reference);
 
 		if ((reference->plane_designator & k_bsp3d_plane_designator_index_mask) == plane_index)
 		{
@@ -910,7 +910,7 @@ static long collision_leaf_test_vector(collision_bsp const *bsp, short breakable
 
 static bool collision_surface_test_point(collision_bsp const *bsp, short breakable_surface_count, byte const *breakable_surface_flags, long surface_index, short projection_axis, bool projection_sign, real_point2d const *point)
 {
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
+	small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface);
 	long edge_index;
 
 	if (breakable_surface_flags &&
@@ -925,10 +925,10 @@ static bool collision_surface_test_point(collision_bsp const *bsp, short breakab
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		collision_vertex const *vertex0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex);
-		collision_vertex const *vertex1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex);
+		small_collision_vertex const *vertex0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex);
+		small_collision_vertex const *vertex1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex);
 		real_point2d p0;
 		real_point2d p1;
 		real_vector2d v;
@@ -1016,14 +1016,14 @@ static bool bsp3d_test_pill_recursive(test_pill_data *data, long child_index)
 		long leaf_index = child_index & k_small_bsp3d_child_index_mask;
 
 		{
-			collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&data->bsp->leaves, leaf_index, collision_leaf);
+			small_collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&data->bsp->leaves, leaf_index, small_collision_leaf);
 			long reference_index;
 
 			for (reference_index = leaf->first_bsp2d_reference_index;
 				reference_index < leaf->first_bsp2d_reference_index + leaf->bsp2d_reference_count;
 				reference_index++)
 			{
-				bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&data->bsp->bsp2d_references, reference_index, bsp2d_reference);
+				small_bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&data->bsp->bsp2d_references, reference_index, small_bsp2d_reference);
 				short stack_index;
 
 				for (stack_index = 0; stack_index < data->stack_depth; stack_index++)
@@ -1060,7 +1060,7 @@ static bool bsp3d_test_pill_recursive(test_pill_data *data, long child_index)
 
 							if (collision_surface_test_point(data->bsp, 0, NULL, surface_index, data->projection_axis, data->projection_sign, &p2d))
 							{
-								collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, collision_surface);
+								small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, small_collision_surface);
 
 								data->result->t = t;
 
@@ -1152,15 +1152,15 @@ static bool bsp2d_test_pill_recursive(test_pill_data *data, long child_index)
 static bool collision_surface_test_pill(test_pill_data *data, long surface_index)
 {
 	bool hit = false;
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, collision_surface);
+	small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&data->bsp->surfaces, surface_index, small_collision_surface);
 	long edge_index = surface->first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&data->bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[edge_reversed], collision_vertex)->point;
-		real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[!edge_reversed], collision_vertex)->point;
+		real_point3d const *p0 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[edge_reversed], small_collision_vertex)->point;
+		real_point3d const *p1 = &TAG_BLOCK_GET_ELEMENT(&data->bsp->vertices, edge->vertex_indices[!edge_reversed], small_collision_vertex)->point;
 		real_vector3d v;
 		real t;
 		real u;
@@ -1411,7 +1411,7 @@ static bool collision_bsp_test_pill_new_recursive(test_pill_new_data *data, long
 void render_debug_collision_vertex(collision_bsp const *bsp, long vertex_index, real_matrix4x3 const *matrix, real size, real_argb_color const *color)
 {
 	real_point3d transformed_point;
-	real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, collision_vertex)->point;
+	real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, small_collision_vertex)->point;
 
 	if (matrix)
 	{
@@ -1423,9 +1423,9 @@ void render_debug_collision_vertex(collision_bsp const *bsp, long vertex_index, 
 
 void render_debug_collision_edge(collision_bsp const *bsp, long edge_index, real_matrix4x3 const *matrix, real_argb_color const *color)
 {
-	collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
-	real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], collision_vertex)->point;
-	real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], collision_vertex)->point;
+	small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
+	real_point3d const *point0 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], small_collision_vertex)->point;
+	real_point3d const *point1 = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], small_collision_vertex)->point;
 	real_point3d transformed_point0;
 	real_point3d transformed_point1;
 
@@ -1440,12 +1440,12 @@ void render_debug_collision_edge(collision_bsp const *bsp, long edge_index, real
 
 void render_debug_collision_surface(collision_bsp const *bsp, long surface_index, real_matrix4x3 const *matrix, real_argb_color const *color)
 {
-	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, small_collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
 	{
-		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_reversed = edge->surface_indices[1] == surface_index;
 
 		render_debug_collision_edge(bsp, edge_index, matrix, color);

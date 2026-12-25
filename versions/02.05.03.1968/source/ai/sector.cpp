@@ -153,7 +153,7 @@ long collision_surface_get_sector(long surface_index, long object_index, unsigne
 
 		if (bsp2d_ref != NULL)
 		{
-			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, collision_surface);
+			small_collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, small_collision_surface);
 			real_plane3d real_plane;
 			real_point2d point2d;
 			bool sign;

@@ -263,7 +263,7 @@ void collision_debug_render(void)
 				if (bsp)
 				{
 					char material_name[128];
-					collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, collision.surface_index, collision_surface const);
+					small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, collision.surface_index, small_collision_surface const);
 					real cosine = MAX(fabs(collision.plane.n.i), MAX(fabs(collision.plane.n.j), fabs(collision.plane.n.k)));
 					s_global_material_definition *global_material_definition;
 					char const *old_material_name = "none/dirt";

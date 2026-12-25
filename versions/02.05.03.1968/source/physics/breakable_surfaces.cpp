@@ -223,14 +223,14 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 	bool do_effect = breakable_surface_effect_enabled;
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 	collision_bsp *collision_bsp = global_collision_bsp_get();
-	::collision_surface const *collision_surface = NULL;
+	small_collision_surface const *collision_surface = NULL;
 	structure_collision_material const *collision_material = NULL;
 	s_global_material_definition const *breakable_material = NULL;
 	s_breakable_surface_definition const *breakable_surface = NULL;
 
 	if (do_effect)
 	{
-		collision_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, seed_surface_index, ::collision_surface);
+		collision_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, seed_surface_index, small_collision_surface);
 		do_effect = collision_surface != NULL;
 	}
 
@@ -270,7 +270,7 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 		{
 			real_point2d surface_vertices2d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 			real_point3d surface_vertices3d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
-			::collision_surface const *surface;
+			small_collision_surface const *surface;
 			real_plane3d surface_plane;
 			real_rectangle2d surface_bounds;
 			long surface_index;
@@ -283,7 +283,7 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 			long edge_index;
 
 			surface_index = surface_queue[surface_queue_read_index++];
-			surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, ::collision_surface);
+			surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, small_collision_surface);
 
 			edge_index = surface->first_edge_index;
 			surface_vertex_index = 0;
@@ -294,15 +294,15 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 
 			do
 			{
-				::collision_edge const *surface_edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, ::collision_edge);
+				small_collision_edge const *surface_edge = TAG_BLOCK_GET_ELEMENT(&collision_bsp->edges, edge_index, small_collision_edge);
 				bool surface_edge_reversed = surface_edge->surface_indices[1] == surface_index;
-				real_point3d const *vertex_point = &TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, surface_edge->vertex_indices[!surface_edge_reversed], collision_vertex)->point;
+				real_point3d const *vertex_point = &TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, surface_edge->vertex_indices[!surface_edge_reversed], small_collision_vertex)->point;
 				long neighbor_surface_index = surface_edge->surface_indices[!surface_edge_reversed];
 				short surface_queue_index;
 
 				if (surface_vertex_index==0)
 				{
-					real_point3d const *next_vertex_point = &TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, surface_edge->vertex_indices[surface_edge_reversed], collision_vertex)->point;
+					real_point3d const *next_vertex_point = &TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, surface_edge->vertex_indices[surface_edge_reversed], small_collision_vertex)->point;
 					real_vector3d t_normal;
 					real_vector3d s_normal;
 
@@ -373,7 +373,7 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 
 				if (neighbor_surface_index!=NONE)
 				{
-					::collision_surface const *neighbor_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, neighbor_surface_index, ::collision_surface);
+					small_collision_surface const *neighbor_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, neighbor_surface_index, small_collision_surface);
 
 					if (neighbor_surface->breakable_surface_index==breakable_surface_index &&
 						neighbor_surface->material_index==collision_surface->material_index)

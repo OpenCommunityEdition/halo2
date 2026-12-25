@@ -86,20 +86,33 @@ struct collision_bsp
 	tag_block vertices;
 };
 
-struct collision_leaf
+struct small_collision_leaf
 {
 	byte flags;
 	byte bsp2d_reference_count;
 	word first_bsp2d_reference_index;
 };
 
-struct bsp2d_reference
+struct large_collision_leaf
+{
+	word flags;
+	word bsp2d_reference_count;
+	long first_bsp2d_reference_index;
+};
+
+struct small_bsp2d_reference
 {
 	short plane_designator;
 	short root_index;
 };
 
-struct collision_surface
+struct large_bsp2d_reference
+{
+	long plane_designator;
+	long root_index;
+};
+
+struct small_collision_surface
 {
 	short plane_designator;
 	word first_edge_index;
@@ -108,7 +121,16 @@ struct collision_surface
 	short material_index;
 };
 
-struct collision_edge
+struct large_collision_surface
+{
+	long plane_designator;
+	long first_edge_index;
+	byte flags;
+	byte breakable_surface_index;
+	short material_index;
+};
+
+struct small_collision_edge
 {
 	word vertex_indices[2];
 	word edge_indices[2];
@@ -116,11 +138,36 @@ struct collision_edge
 	long unknown_0C;
 };
 
-struct collision_vertex
+struct large_collision_edge
+{
+	long vertex_indices[2];
+	long edge_indices[2];
+	long surface_indices[2];
+};
+
+struct small_collision_vertex
 {
 	real_point3d point;
 	word first_edge_index;
 	short sink;
 };
+
+struct large_collision_vertex
+{
+	real_point3d point;
+	long first_edge_index;
+};
+
+/* ---------- prototypes */
+
+#ifdef TAG_BUILD
+bool shrink_bsp3d_nodes(long count, small_bsp3d_node *small_nodes, large_bsp3d_node const *large_nodes);
+bool shrink_bsp2d_nodes_absolute(long count, small_bsp2d_node *small_nodes, large_bsp2d_node const *large_nodes);
+bool shrink_bsp2d_references(long count, small_bsp2d_reference *small_references, large_bsp2d_reference const *large_references);
+bool shrink_collision_leaves(long count, small_collision_leaf *small_leaves, large_collision_leaf const *large_leaves);
+bool shrink_collision_surfaces(long count, small_collision_surface *small_surfaces, large_collision_surface const *large_surfaces);
+bool shrink_collision_edges(long count, small_collision_edge *small_edges, large_collision_edge const *large_edges);
+bool shrink_collision_vertices(long count, small_collision_vertex *small_vertices, large_collision_vertex const *large_vertices);
+#endif
 
 #endif // __COLLISION_BSP_DEFINITIONS_H__

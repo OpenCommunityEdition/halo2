@@ -266,7 +266,7 @@ bool item_update(long item_index)
 				item->item.bsp_index == global_structure_bsp_index_get())
 			{
 				collision_bsp *bsp = global_collision_bsp_get();
-				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
+				small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, small_collision_surface);
 
 				if (TEST_FLAG(surface->flags, _collision_surface_breakable_bit) &&
 					!breakable_surface_extant(surface->breakable_surface_index))
@@ -464,7 +464,7 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 					if (object_get_markers_by_string_id(item_index, _string_id_ground_point, &marker, 1))
 					{
 						collision_bsp *bsp = global_collision_bsp_get();
-						collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
+						small_collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, small_collision_surface);
 						real_plane3d collision_plane;
 						real_point3d new_point;
 						real distance;

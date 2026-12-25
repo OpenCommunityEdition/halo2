@@ -277,6 +277,7 @@ bool c_function_default_editor_base::get_miscellaneous_parameter_definition(long
 
 	if (parameter_index < m_miscellaneous_parameter_count)
 	{
+		long target_index = parameter_index;
 		long index = 0;
 		c_tag_field_scanner scanner(m_block_definition->current_field_set->field_ptr, (byte const *)function + m_block_offset);
 
@@ -287,7 +288,7 @@ bool c_function_default_editor_base::get_miscellaneous_parameter_definition(long
 		{
 			if (scanner.id() == _function_miscellaneous_parameter_field_id)
 			{
-				if (index == parameter_index)
+				if (index == target_index)
 				{
 					out_misc_value_definition->field = scanner.field();
 					out_misc_value_definition->address = scanner.address();

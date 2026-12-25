@@ -113,7 +113,7 @@ struct geometry_section_old
 
 void geometry_postprocess_pin_texcoord(real_point2d *texcoord);
 static void convert_geometry_parts(tag_block *new_parts, tag_block const *old_parts);
-static void convert_geometry_subparts(tag_block *subparts, tag_block const *parts);
+void convert_geometry_subparts(tag_block *subparts, tag_block const *parts);
 static bool convert_geometry_section(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool geometry_is_prebuilt(void);
 static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_section *geometry, geometry_section_info const *section_info);
@@ -646,7 +646,7 @@ static void convert_geometry_parts(tag_block *new_parts, tag_block const *old_pa
 	}
 }
 
-static void convert_geometry_subparts(tag_block *subparts, tag_block const *parts)
+void convert_geometry_subparts(tag_block *subparts, tag_block const *parts)
 {
 	if (parts->count > 0)
 	{
@@ -1601,7 +1601,9 @@ void geometry_delete(geometry_section *geometry)
 {
 	for (long vertex_buffer_index = 0; vertex_buffer_index < geometry->vertex_buffers.count; vertex_buffer_index++)
 	{
-		global_vertex_buffer_interface->vertex_buffer_delete(TAG_BLOCK_GET_ELEMENT(&geometry->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer));
+		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&geometry->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer);
+
+		global_vertex_buffer_interface->vertex_buffer_delete(vertex_buffer);
 	}
 
 	if (geometry->index_buffer)

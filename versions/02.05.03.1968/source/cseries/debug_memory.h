@@ -18,9 +18,6 @@
 #define match_malloc(file, line, size) debug_malloc(size, false, file, line, NULL, NULL, NULL)
 #define match_realloc(file, line, pointer, size) debug_realloc(pointer, size, false, file, line, NULL, NULL, NULL)
 #define match_free(file, line, pointer) debug_free(pointer, file, line)
-#define match_new(file, line, type) new (file, line, 0) type
-#define match_new_array(file, line, type, count) new (file, line, 0) type[count]
-#define match_delete_array(file, line, array) track_delete_array_internal(file, line, array)
 
 // Release versions don't track memory: every block comes straight from the system.
 #ifndef DEBUG
@@ -103,48 +100,5 @@ void xbox_memory_consumer_end(void);
 #define xbox_memory_consumer_end() ((void)0)
 #endif
 #endif
-
-/* ---------- inline code */
-
-inline void *operator new(unsigned int size, char const *file, long line, long alignment_bits)
-{
-	return debug_malloc(size, alignment_bits, file, line, NULL, NULL, NULL);
-}
-
-inline void operator delete(void *pointer, char const *file, long line, long alignment_bits)
-{
-	debug_free(pointer, file, line);
-}
-
-inline void *operator new[](unsigned int size, char const *file, long line, long alignment_bits)
-{
-	return debug_malloc(size, alignment_bits, file, line, NULL, NULL, NULL);
-}
-
-inline void operator delete[](void *pointer, char const *file, long line, long alignment_bits)
-{
-	debug_free(pointer, file, line);
-}
-
-/* ---------- templates */
-
-/* Frees an array, whether its block starts with the number of elements or not. */
-template<typename T> void track_delete_array_internal(char const *file, long line, T *array)
-{
-	long *block = (long *)array - 1;
-
-	if (debug_pointer_valid(block))
-	{
-		unsigned int size = debug_get_used_memory_size(block, file, line);
-		long array_count = *block;
-
-		match_assert("..\\..\\source\\cseries\\cseries.h", 1123, size == sizeof(long) + array_count * sizeof(T));
-		debug_free(block, file, line);
-	}
-	else
-	{
-		debug_free(array, file, line);
-	}
-}
 
 #endif // __DEBUG_MEMORY_H__

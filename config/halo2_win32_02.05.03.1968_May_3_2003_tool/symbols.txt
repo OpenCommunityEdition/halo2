@@ -12223,8 +12223,8 @@ _spawned_actor_reference = 0x007F4A08 unit_definitions.obj size:0xC
 
 # units.obj
 ?last_time@?BJI@??unit_update@@YA_NJ@Z@4JA = 0x0080DA40 units.obj size:0x4
-_unit_update_section = 0x0080DA48 units.obj size:0x5F8
-_unit_damage_aftermath_section = 0x0080E040 units.obj size:0x5F8
+?profile_section_unit_update@?1??unit_update@@YA_NJ@Z@4Uprofile_section@@A = 0x0080DA48 units.obj size:0x5F8
+?profile_section_unit_damage_aftermath@?1??unit_damage_aftermath@@YAXJPAUdamage_data@@KMMF@Z@4Uprofile_section@@A = 0x0080E040 units.obj size:0x5F8
 _unit_seat_flags = 0x007418B8 unit_definitions.obj size:0x8
 _unit_seat_flags_strings = 0x007F4588 unit_definitions.obj size:0x30
 _unit_group_tags = 0x007F4A14 unit_definitions.obj size:0xC
@@ -12731,3 +12731,4 @@ _starting_equipment_flags_definition_strings = 0x007E70A8 scenario_definitions.o
 _cutscene_title_justification_enum_definition_strings = 0x007E7AB0 scenario_definitions.obj size:0xC
 _unmerged_scenario_blocks = 0x007E8F88 scenario_definitions.obj size:0x24
 outside 0x007E80A0 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
+constant 0x800000 units.obj

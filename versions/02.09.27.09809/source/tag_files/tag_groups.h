@@ -610,6 +610,7 @@ bool tag_block_swap_elements(tag_block *block, long index0, long index1);
 bool tag_block_resize(tag_block *block, long element_count);
 bool tag_block_realloc(tag_block *block, long element_count);
 void tag_block_free(tag_block *block);
+void tag_block_move(tag_block *destination_block, tag_block *source_block);
 long tag_block_size(tag_block const *block);
 bool duplicate_recursive_tag_block(tag_block const *source_block, long source_index, tag_block *destination_block, long destination_index);
 bool duplicate_recursive_tag_block_elements(tag_block const *source_block, tag_block *destination_block);

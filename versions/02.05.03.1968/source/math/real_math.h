@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
 #include "math/real_math_types.h"

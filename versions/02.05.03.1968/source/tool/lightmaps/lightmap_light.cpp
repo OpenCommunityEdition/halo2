@@ -58,38 +58,42 @@ void c_point_light_lightmap_light::light_tint_color_along_vector(real_vector3d c
 			{
 				real_matrix4x3 matrix;
 				real_vector3d local_vector;
-				real_vector3d local_origin;
-				real_vector3d center;
+				real_vector2d center;
 
 				matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
 				matrix4x3_inverse_transform_vector(&matrix, vector, &local_vector);
-				vector_from_points3d(&m_light->origin, &m_geometry.intermediate.origin, &local_origin);
-				matrix4x3_inverse_transform_vector(&matrix, &local_origin, &local_origin);
 
-				if (local_origin.i < -_real_epsilon)
 				{
-					scale_vector3d(&local_origin, 1.0f / local_origin.i, &center);
-				}
-				else
-				{
-					center.j = 0.0f;
-					center.k = 0.0f;
+					real_vector3d local_origin;
+
+					vector_from_points3d(&m_light->origin, &m_geometry.intermediate.origin, &local_origin);
+					matrix4x3_inverse_transform_vector(&matrix, &local_origin, &local_origin);
+
+					if (local_origin.i < -_real_epsilon)
+					{
+						center.i = (1.0f / local_origin.i) * local_origin.j;
+						center.j = (1.0f / local_origin.i) * local_origin.k;
+					}
+					else
+					{
+						center.i = 0.0f;
+						center.j = 0.0f;
+					}
 				}
 
 				if (local_vector.i < -_real_epsilon)
 				{
-					real_vector3d projected;
+					real_vector2d projected;
 					real u;
 					real v;
 
-					scale_vector3d(&local_vector, 1.0f / local_vector.i, &projected);
-					projected.j -= center.j;
-					projected.k -= center.k;
+					projected.i = (1.0f / local_vector.i) * local_vector.j - center.i;
+					projected.j = (1.0f / local_vector.i) * local_vector.k - center.j;
 
-					if (fabs(projected.j) < m_geometry.intermediate.frustum.projection.i && fabs(projected.k) < m_geometry.intermediate.frustum.projection.j)
+					if (fabs(projected.i) < m_geometry.intermediate.frustum.projection.i && fabs(projected.j) < m_geometry.intermediate.frustum.projection.j)
 					{
-						u = (projected.j + m_geometry.intermediate.frustum.projection.i) / (2.0f * m_geometry.intermediate.frustum.projection.i);
-						v = (projected.k + m_geometry.intermediate.frustum.projection.j) / (2.0f * m_geometry.intermediate.frustum.projection.j);
+						u = (projected.i + m_geometry.intermediate.frustum.projection.i) / (2.0f * m_geometry.intermediate.frustum.projection.i);
+						v = (projected.j + m_geometry.intermediate.frustum.projection.j) / (2.0f * m_geometry.intermediate.frustum.projection.j);
 					}
 					else
 					{
@@ -137,7 +141,7 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 		real_point3d origin = *point;
 		real_vector3d light_vector;
 		real_point3d light_point;
-		real_plane3d plane;
+		real_vector3d direction;
 		bool visible = true;
 
 		if (m_geometry.geometry_type == _light_type_projective)
@@ -163,69 +167,68 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 			light_point = m_light->state.position;
 		}
 
-		if (!visible)
+		if (visible)
 		{
-			return;
-		}
+			real_plane3d plane;
 
-		vector_from_points3d(&origin, &light_point, &light_vector);
-		plane3d_from_point_and_normal(&plane, point, geometric_normal);
+			vector_from_points3d(&origin, &light_point, &light_vector);
+			plane3d_from_point_and_normal(&plane, point, geometric_normal);
 
-		if (plane3d_distance_to_point(&plane, &light_point) > -_real_epsilon)
-		{
-			real_rgb_color occlusion_color;
-			real occlusion;
-
-			if (lightmap_line_of_sight(false, &origin, &light_vector, &occlusion_color, &occlusion))
+			if (plane3d_distance_to_point(&plane, &light_point) > -_real_epsilon)
 			{
-				real_rgb_color tint_color;
-				real scale;
+				real_rgb_color occlusion_color;
+				real occlusion;
 
-				if (light_type_is_spherical((short)m_geometry.geometry_type))
+				if (lightmap_line_of_sight(false, &origin, &light_vector, &occlusion_color, &occlusion))
 				{
-					real_vector3d direction = light_vector;
-					real radius = m_light->bounding_radius * (1.0f / 3.0f);
-					real cosine = 1.0f;
-					real distance = normalize3d(&direction);
+					real_rgb_color tint_color;
+					real scale;
 
-					scale = radius * radius * (4.0f * _pi) / (distance * distance * (4.0f * _pi));
-
-					if (use_normal)
+					if (light_type_is_spherical((short)m_geometry.geometry_type))
 					{
-						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
+						direction = light_vector;
+						real radius = m_light->bounding_radius * (1.0f / 3.0f);
+						real cosine = 1.0f;
+						real distance = normalize3d(&direction);
+
+						scale = radius * radius * (4.0f * _pi) / (distance * distance * (4.0f * _pi));
+
+						if (use_normal)
+						{
+							cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
+						}
+
+						scale *= cosine;
+					}
+					else
+					{
+						real cosine = 1.0f;
+						real_matrix4x3 matrix;
+							real_vector3d local_vector;
+						real width;
+						real falloff_width;
+
+						matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
+						vector_from_points3d(point, &m_geometry.intermediate.origin, &direction);
+						normalize3d(&direction);
+
+						if (use_normal)
+						{
+							cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
+						}
+
+						matrix4x3_inverse_transform_vector(&matrix, &light_vector, &local_vector);
+						width = 2.0f * ((m_geometry.intermediate.origin_offset - local_vector.i) * m_geometry.intermediate.frustum.projection.i) + m_geometry.intermediate.frustum.size.i;
+						falloff_width = 2.0f * ((m_geometry.frustum.falloff_distance + m_geometry.intermediate.origin_offset) * m_geometry.intermediate.frustum.projection.i) + m_geometry.intermediate.frustum.size.i;
+						scale = falloff_width * m_geometry.intermediate.frustum.inverse_aspect * falloff_width / (width * m_geometry.intermediate.frustum.inverse_aspect * width) * cosine;
 					}
 
-					scale *= cosine;
+					radiance->red += scale * m_radiance.red;
+					radiance->green += scale * m_radiance.green;
+					radiance->blue += scale * m_radiance.blue;
+					light_tint_color_along_vector(&light_vector, &tint_color);
+					tint_radiance(&tint_color, radiance);
 				}
-				else
-				{
-					real cosine = 1.0f;
-					real_matrix4x3 matrix;
-					real_vector3d direction;
-					real_vector3d local_vector;
-					real width;
-					real falloff_width;
-
-					matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
-					vector_from_points3d(point, &m_geometry.intermediate.origin, &direction);
-					normalize3d(&direction);
-
-					if (use_normal)
-					{
-						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
-					}
-
-					matrix4x3_inverse_transform_vector(&matrix, &light_vector, &local_vector);
-					width = 2.0f * ((m_geometry.intermediate.origin_offset - local_vector.i) * m_geometry.intermediate.frustum.projection.i) + m_geometry.intermediate.frustum.size.i;
-					falloff_width = 2.0f * ((m_geometry.frustum.falloff_distance + m_geometry.intermediate.origin_offset) * m_geometry.intermediate.frustum.projection.i) + m_geometry.intermediate.frustum.size.i;
-					scale = falloff_width * m_geometry.intermediate.frustum.inverse_aspect * falloff_width / (width * m_geometry.intermediate.frustum.inverse_aspect * width) * cosine;
-				}
-
-				radiance->red += scale * m_radiance.red;
-				radiance->green += scale * m_radiance.green;
-				radiance->blue += scale * m_radiance.blue;
-				light_tint_color_along_vector(&light_vector, &tint_color);
-				tint_radiance(&tint_color, radiance);
 			}
 		}
 	}
@@ -349,6 +352,7 @@ bool c_point_light_lightmap_light::get_random_cast_info(real_point3d *point, rea
 {
 	real_rgb_color tint_color = *global_real_rgb_white;
 	real survival_probability;
+	bool survives;
 
 	if (light_type_is_spherical((short)m_geometry.geometry_type))
 	{
@@ -406,7 +410,9 @@ bool c_point_light_lightmap_light::get_random_cast_info(real_point3d *point, rea
 	tint_radiance(&tint_color, power);
 	survival_probability = normalize_photon_power(power);
 
-	return real_random() < survival_probability;
+	survives = real_random() < survival_probability;
+
+	return survives;
 }
 
 /* ---------- glowing surfaces */
@@ -640,6 +646,7 @@ bool c_surface_lightmap_light::get_random_cast_info(real_point3d *point, real_ve
 	real_point2d texcoord;
 	real_rgb_color tint_color;
 	real survival_probability;
+	bool survives;
 
 	stratified_random_point_on_surface(0, 1, point, &normal, &texcoord);
 	random_diffuse_vector(&normal, direction);
@@ -650,7 +657,9 @@ bool c_surface_lightmap_light::get_random_cast_info(real_point3d *point, real_ve
 	tint_radiance(&tint_color, power);
 	survival_probability = normalize_photon_power(power);
 
-	return real_random() < survival_probability;
+	survives = real_random() < survival_probability;
+
+	return survives;
 }
 
 /* ---------- giant quads */
@@ -743,6 +752,7 @@ bool c_giant_quad_lightmap_light::get_random_cast_info(real_point3d *point, real
 	real u;
 	real v;
 	real survival_probability;
+	bool survives;
 
 	do
 	{
@@ -758,7 +768,9 @@ bool c_giant_quad_lightmap_light::get_random_cast_info(real_point3d *point, real
 	*direction = m_direction;
 	survival_probability = normalize_photon_power(power);
 
-	return real_random() < survival_probability;
+	survives = real_random() < survival_probability;
+
+	return survives;
 }
 
 /* ---------- skies */

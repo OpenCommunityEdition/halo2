@@ -493,7 +493,7 @@ long first_person_weapon_build_models(
 					if (body_render_model->nodes.count == unit_render_model->nodes.count &&
 						body_render_model->node_list_checksum == unit_render_model->node_list_checksum &&
 						(body_render_model->dont_draw_over_cosine_angle == 0.0f ||
-							body_render_model->dont_draw_over_cosine_angle > render.camera.forward.k))
+							render.camera.forward.k < body_render_model->dont_draw_over_cosine_angle))
 					{
 						first_person_weapon_build_model(
 							first_person_object_index,
@@ -544,12 +544,12 @@ static void first_person_weapon_build_model(
 	}
 	else
 	{
-		match_assert(THIS_FILE, 458, animation_graph_node_count>0 && animation_graph_node_count<=MAXIMUM_NODES_PER_FIRST_PERSON_MODEL);
+		match_assert(THIS_FILE, 461, animation_graph_node_count>0 && animation_graph_node_count<=MAXIMUM_NODES_PER_FIRST_PERSON_MODEL);
 		if ((unsigned long)animation_graph_node_count > MAXIMUM_NODES_PER_FIRST_PERSON_MODEL)
 		{
 			match_vwarn(
 				THIS_FILE,
-				463,
+				466,
 				false,
 				"too many nodes in the first-person model - must increase MAXIMUM_NODES_PER_FIRST_PERSON_MODEL and tell Bernie");
 			animation_graph_node_count = MAXIMUM_NODES_PER_FIRST_PERSON_MODEL;
@@ -778,8 +778,8 @@ real_matrix4x3 const *first_person_weapon_get_camera_relative_node_matrix(
 	short node_count = weapon_data->animation_manager.get_node_count();
 #endif
 
-	match_assert(THIS_FILE, 984, node_index>=0 && node_index<node_count);
-	match_assert(THIS_FILE, 987, node_index>=0 && node_index<MAXIMUM_NODES_PER_FIRST_PERSON_MODEL);
+	match_assert(THIS_FILE, 983, node_index>=0 && node_index<node_count);
+	match_assert(THIS_FILE, 986, node_index>=0 && node_index<MAXIMUM_NODES_PER_FIRST_PERSON_MODEL);
 	return &weapon_data->node_matrices[node_index];
 }
 
@@ -796,9 +796,9 @@ void first_person_weapon_get_worldspace_node_matrix(
 	short node_count = weapon_data->animation_manager.get_node_count();
 #endif
 
-	match_assert(THIS_FILE, 1003, node_index>=0 && node_index<node_count);
-	match_assert(THIS_FILE, 1006, node_index>=0 && node_index<MAXIMUM_NODES_PER_FIRST_PERSON_MODEL);
-	match_assert(THIS_FILE, 1007, node_matrix);
+	match_assert(THIS_FILE, 1002, node_index>=0 && node_index<node_count);
+	match_assert(THIS_FILE, 1005, node_index>=0 && node_index<MAXIMUM_NODES_PER_FIRST_PERSON_MODEL);
+	match_assert(THIS_FILE, 1006, node_matrix);
 	matrix4x3_multiply(&first_person_weapon->estimated_root_matrix, &weapon_data->node_matrices[node_index], node_matrix);
 }
 
@@ -872,8 +872,8 @@ static void handle_first_person_animation_event_callback(
 	s_animation_key_event const *key_event,
 	long weapon_slot)
 {
-	match_assert(THIS_FILE, 1496, user_index!=NONE);
-	match_assert(THIS_FILE, 1497, key_event!=0);
+	match_assert(THIS_FILE, 1495, user_index!=NONE);
+	match_assert(THIS_FILE, 1496, key_event!=0);
 
 	struct first_person_weapon *first_person_weapon = first_person_weapon_get(user_index);
 	if (first_person_weapon != NULL &&
@@ -1254,8 +1254,8 @@ static void first_person_weapon_update(long user_index)
 
 static s_weapon_orientations *first_person_get_weapon_orientations(long user_index, long weapon_slot)
 {
-	match_assert(THIS_FILE, 272, user_index>=0 && user_index<k_number_of_users);
-	match_assert(THIS_FILE, 273, weapon_slot>=0 && weapon_slot<k_first_person_max_weapons);
+	match_assert(THIS_FILE, 275, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 276, weapon_slot>=0 && weapon_slot<k_first_person_max_weapons);
 	return &first_person_weapon_orientations[user_index].weapon_orientations[weapon_slot];
 }
 
@@ -1562,10 +1562,10 @@ static void first_person_weapon_build_node_matrices(long user_index, long weapon
 			first_person_weapon_switch_weapons(user_index, weapon_slot);
 		}
 
-		match_assert(THIS_FILE, 1933, TEST_BIT(weapon_data->flags, _weapon_node_table_valid_bit));
-		match_assert(THIS_FILE, 1934, weapon_data->weapon_node_remapping_table_count==weapon_model->nodes.count);
-		match_assert(THIS_FILE, 1936, TEST_BIT(weapon_data->flags, _arm_node_table_valid_bit));
-		match_assert(THIS_FILE, 1937, weapon_data->hands_node_remapping_table_count==hands_model->nodes.count);
+		match_assert(THIS_FILE, 1931, TEST_BIT(weapon_data->flags, _weapon_node_table_valid_bit));
+		match_assert(THIS_FILE, 1932, weapon_data->weapon_node_remapping_table_count==weapon_model->nodes.count);
+		match_assert(THIS_FILE, 1934, TEST_BIT(weapon_data->flags, _arm_node_table_valid_bit));
+		match_assert(THIS_FILE, 1935, weapon_data->hands_node_remapping_table_count==hands_model->nodes.count);
 
 		weapon_data->node_orientations_count = weapon_data->animation_manager.get_node_count();
 		s_weapon_orientations *weapon_orientations = first_person_get_weapon_orientations(user_index, weapon_slot);
@@ -2189,7 +2189,7 @@ static void model_remap_node_matrices_to_match_animation_graph(
 	{
 		match_vwarn(
 			THIS_FILE,
-			2547,
+			2550,
 			false,
 			"too many nodes in the first-person model - must increase MAXIMUM_NODES_PER_FIRST_PERSON_MODEL and tell Bernie");
 		model_node_matrix_count = model_node_matrix_max_count;
@@ -2214,6 +2214,7 @@ static void model_remap_node_matrices_to_match_animation_graph(
 
 static void first_person_weapon_predict(long user_index, long weapon_slot)
 {
+#ifdef _XBOX
 	first_person_weapon *fp_weapon = first_person_weapon_get(user_index);
 	first_person_weapon_data *weapon_data = first_person_weapon_get_weapon_data(fp_weapon, weapon_slot);
 
@@ -2224,6 +2225,7 @@ static void first_person_weapon_predict(long user_index, long weapon_slot)
 		predicted_resources_precache_all(&definition->weapon.predicted_resources);
 	}
 	weapon_data->ticks_until_predict = k_first_person_predict_ticks;
+#endif
 }
 
 c_model_animation const *weapon_get_deterministic_first_person_animation(long weapon_index, string_id animation_name, long *out_sound_definition_index)
@@ -2315,7 +2317,7 @@ short weapon_get_deterministic_first_person_animation_duration_ticks(long weapon
 			break;
 
 		default:
-			match_unreachable(THIS_FILE, 2768);
+			match_unreachable(THIS_FILE, 2771);
 			break;
 		}
 

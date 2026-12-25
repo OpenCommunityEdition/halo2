@@ -10824,3 +10824,25 @@ _k_eighth_circle = 0x00861814 structure_build_clusters.obj size:0x4
 # connected_geometry_plane_builder.obj
 __plane_minimum_flatness = 0x006E4974 connected_geometry_plane_builder.obj size:0x4
 __plane_maximum_thinness = 0x006E4978 connected_geometry_plane_builder.obj size:0x4
+
+# shader_postprocess.obj
+_k_2pi = 0x007658B4 shader_postprocess.obj size:0x4
+_k_pi = 0x007658B8 shader_postprocess.obj size:0x4
+_k_half_pi = 0x007658BC shader_postprocess.obj size:0x4
+_k_quarter_pi = 0x007658C0 shader_postprocess.obj size:0x4
+_k_one_over_root2 = 0x007658C4 shader_postprocess.obj size:0x4
+_k_cosine30 = 0x007658C8 shader_postprocess.obj size:0x4
+_k_sine30 = 0x007658CC shader_postprocess.obj size:0x4
+_legacy_fallback_lighting_models = 0x007658D0 shader_postprocess.obj size:0x14
+_bump_lightmap_separate_envmap_fallback_lighting_models = 0x007658E4 shader_postprocess.obj size:0x14
+_bump_lightmap_integrated_envmap_fallback_lighting_models = 0x007658F8 shader_postprocess.obj size:0x14
+_lightmap_integrated_envmap_fallback_lighting_models = 0x0076590C shader_postprocess.obj size:0x14
+_lightmap_fallback_lighting_models = 0x00765920 shader_postprocess.obj size:0x14
+_k_cosine45 = 0x00AFE4D4 shader_postprocess.obj size:0x4
+_k_sine45 = 0x00AFE4D8 shader_postprocess.obj size:0x4
+_k_cosine60 = 0x00AFE4DC shader_postprocess.obj size:0x4
+_k_sine60 = 0x00AFE4E0 shader_postprocess.obj size:0x4
+_k_full_circle = 0x00AFE4E4 shader_postprocess.obj size:0x4
+_k_half_circle = 0x00AFE4E8 shader_postprocess.obj size:0x4
+_k_quarter_circle = 0x00AFE4EC shader_postprocess.obj size:0x4
+_k_eighth_circle = 0x00AFE4F0 shader_postprocess.obj size:0x4

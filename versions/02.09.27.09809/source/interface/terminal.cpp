@@ -406,7 +406,9 @@ void terminal_printf(real_argb_color const *color, char const *format, ...)
 			va_end(arglist);
 
 			line->tabstop = strstr(line->buffer, "|t") != NULL;
+#ifdef _XBOX
 			telnet_console_print(line->buffer);
+#endif
 
 			if (terminal_globals.console_output)
 			{

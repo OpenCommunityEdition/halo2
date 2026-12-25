@@ -14,6 +14,8 @@ enum
 {
 	k_maximum_cloths = 8,
 	k_maximum_vertices_per_cloth = 128,
+	k_maximum_indices_per_cloth = 768,
+	k_maximum_links_per_cloth = 640,
 	k_maximum_attachments_per_cloth = 6
 };
 

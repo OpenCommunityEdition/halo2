@@ -453,7 +453,7 @@ void objects_update(void)
 	short absolute_index;
 	object_header_datum *object_header;
 
-	profile_attribute_enter_private(_profile_system_game, _profile_game_subsystem_object_update);
+	profile_attribute_enter_private(_profile_system_game, _profile_game_subsystem_objects);
 	profile_enter(objects_update_section);
 
 	object_globals->active_garbage_object_count = 0;
@@ -547,7 +547,7 @@ void objects_update(void)
 	objects_garbage_collection();
 
 	profile_exit(objects_update_section);
-	profile_attribute_exit_private(_profile_system_game, _profile_game_subsystem_object_update);
+	profile_attribute_exit_private(_profile_system_game, _profile_game_subsystem_objects);
 }
 
 void object_activate(long object_index)

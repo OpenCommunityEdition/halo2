@@ -1,7 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "create_tool_cursor.h"
+#include "sapien/create_tool_cursor.h"
 #include "math/real_math.h"
 #include "objects/object_placement.h"
 #include "objects/object_scenario_definitions.h"
@@ -29,9 +29,9 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 
 	if (game_is_running)
 	{
+		long ignore_object_index = NONE;
 		real_point3d test_point = *point;
 		real_vector3d test_vector = *vector;
-		long ignore_object_index = NONE;
 		long ignored_object_count = 0;
 		unsigned long test_flags = _collision_test_for_projectiles_flags;
 

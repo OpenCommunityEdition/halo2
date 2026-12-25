@@ -80,6 +80,15 @@ public:
 		m_output_modifier_input_index = output_modifier_input_index;
 	}
 
+	void duplicate(c_particle_property const *property)
+	{
+		m_input_index = property->m_input_index;
+		m_range_input_index = property->m_range_input_index;
+		m_output_modifier_input_index = property->m_output_modifier_input_index;
+		m_output_modifier_type = property->m_output_modifier_type;
+		m_function.duplicate(&property->m_function);
+	}
+
 	void postprocess(bool scalar);
 	bool same_for_all_particles(void) const;
 #endif

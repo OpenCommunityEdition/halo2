@@ -28,6 +28,25 @@ public:
 		return m_property;
 	}
 
+#ifdef TAG_BUILD
+	c_particle_property &get_property(void)
+	{
+		return m_property;
+	}
+
+	long get_parameter_id(void) const
+	{
+		return m_parameter_id;
+	}
+
+	void set_parameter_id(long parameter_id)
+	{
+		m_parameter_id = parameter_id;
+	}
+
+	static bool __cdecl sort_function(void const *a, void const *b, void const *data);
+#endif
+
 private:
 	long m_parameter_id;
 	c_particle_property m_property;
@@ -49,6 +68,26 @@ public:
 	{
 		return m_type;
 	}
+
+#ifdef TAG_BUILD
+	void set_type(long type)
+	{
+		m_type = (unsigned short)type;
+	}
+
+	c_particle_controller_parameter *get_parameter(long parameter_index)
+	{
+		return TAG_BLOCK_GET_ELEMENT(&m_parameters, parameter_index, c_particle_controller_parameter);
+	}
+
+	c_particle_controller_parameter *find_parameter(long parameter_id);
+	c_particle_controller_parameter *add_parameter(long parameter_id);
+	void delete_parameter(long parameter_id);
+	void sort_parameters(void);
+	void postprocess(void);
+
+	static bool __cdecl sort_function(void const *a, void const *b, void const *data);
+#endif
 
 	void update_particles(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time, unsigned long flags) const
 	{
@@ -141,6 +180,20 @@ public:
 	{
 		return (c_particle_movement_definition const *)tag_get(PARTICLE_MOVEMENT_DEFINITION_TAG, tag_index);
 	}
+
+#ifdef TAG_BUILD
+	c_particle_controller *find_controller(long type);
+	void add_controller(long type);
+	void delete_controller(long type);
+	void sort_controllers(void);
+	c_particle_property *find_property(long type, long parameter_id);
+	c_particle_property *find_template_property(long type, long parameter_id);
+	c_particle_property *add_property(long type, long parameter_id);
+	void delete_property(long type, long parameter_id);
+	void sort_properties(long type);
+
+	static bool postprocess(long tag_index, bool for_editing);
+#endif
 
 	unsigned long get_flags(void) const
 	{

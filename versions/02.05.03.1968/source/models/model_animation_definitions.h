@@ -211,4 +211,16 @@ inline short animation_sound_frame_index(animation const *animation)
 	return animation->private_sound_frame_index;
 }
 
+/* ---------- public code */
+
+inline byte animation_left_foot_frame_index(animation const *animation)
+{
+	return animation->private_left_foot_frame_index;
+}
+
+inline byte animation_right_foot_frame_index(animation const *animation)
+{
+	return animation->private_right_foot_frame_index;
+}
+
 #endif // __MODEL_ANIMATION_DEFINITIONS_H__

@@ -43,6 +43,7 @@ enum e_contact_point
 {
 	_contact_point_left_foot = 0,
 	_contact_point_right_foot,
+	_contact_point_both_feet,
 	k_contact_point_count
 };
 
@@ -156,8 +157,6 @@ void biped_stop_limp_body_physics(long biped_index);
 void biped_exit_seat_end(long biped_index, long old_vehicle_index);
 bool biped_flying_through_air(long biped_index);
 void biped_build_flying_axes(real_vector3d const *forward_vector, real_vector3d *left_vector, real_vector3d *up_vector);
-unsigned char animation_left_foot_frame_index(animation const *animation);
-unsigned char animation_right_foot_frame_index(animation const *animation);
 
 /* ---------- globals */
 

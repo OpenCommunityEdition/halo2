@@ -4311,3 +4311,36 @@ _profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F
 
 # rasterizer_lights.obj
 ?rasterizer_build_light_constants@@YAXPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBTreal_rgb_color@@3MMPAJPAUrasterizer_light_constants@@@Z = 0x000D0F40 rasterizer_lights.obj
+?biped_state_allows_mode_inverse_kinematics@@YA_NW4string_id@@@Z = 0x0017BD90 bipeds.obj
+?biped_allows_weapon_inverse_kinematics@@YA_NJ@Z = 0x0017BE10 bipeds.obj
+?biped_find_surface@@YA_NJMPBTreal_vector3d@@PATreal_point3d@@PAT1@PAJ3PAK@Z = 0x0017D020 bipeds.obj
+?biped_verify_object_vectors@@YAXJPBD@Z = 0x0017DC90 bipeds.obj
+?biped_update_turning@@YAXJPAUunit_animation_update_data@@@Z = 0x0017DE70 bipeds.obj
+?biped_update_moving@@YAXJPAUunit_animation_update_data@@@Z = 0x0017E720 bipeds.obj
+?biped_get_sprint_speed_scale@@YAMJPAUbiped_datum@@@Z = 0x00180160 bipeds.obj
+?biped_bumped_object@@YAXJJPBTreal_vector3d@@@Z = 0x001804E0 bipeds.obj
+?biped_falling_danger@@YAXJ@Z = 0x00180670 bipeds.obj
+?biped_vehicle_speech@@YAXJ@Z = 0x00180840 bipeds.obj
+?biped_check_discard@@YA_NJ@Z = 0x00180A60 bipeds.obj
+?biped_falling_damage@@YAXJM@Z = 0x00180B70 bipeds.obj
+?biped_update_dead@@YAXJPAUunit_animation_update_data@@@Z = 0x00180E20 bipeds.obj
+?biped_apply_rotation@@YAXJ@Z = 0x00180F70 bipeds.obj
+?biped_update_airborne@@YAXJPAUunit_animation_update_data@@@Z = 0x00181130 bipeds.obj
+?biped_start_landing@@YAXJM@Z = 0x00181370 bipeds.obj
+?biped_update_landing@@YAXJPAUunit_animation_update_data@@@Z = 0x001814E0 bipeds.obj
+?biped_update_slipping@@YAXJPAUunit_animation_update_data@@@Z = 0x001815B0 bipeds.obj
+?biped_update_jumping@@YAXJPAUunit_animation_update_data@@@Z = 0x001816C0 bipeds.obj
+?biped_jump@@YA_NJ@Z = 0x001819E0 bipeds.obj
+?biped_update_physics@@YAXJPAUbiped_physics@@@Z = 0x00181E80 bipeds.obj
+?biped_try_to_make_footsteps@@YAXJ@Z = 0x00184420 bipeds.obj
+?biped_make_footstep@@YAXJFF@Z = 0x00184690 bipeds.obj
+?biped_find_nearby_support_surface@@YAXJ@Z = 0x00184870 bipeds.obj
+?biped_snap_facing@@YAXJ@Z = 0x00184B90 bipeds.obj
+
+# bipeds.obj
+?fudge_vectors@?CO@??biped_fix_position@@YA_NJJPBTreal_point3d@@PAT2@M_N22@Z@4QBTreal_vector3d@@B = 0x00711178 bipeds.obj size:0x144
+?rider_ejection@@3_NA = 0x007F63A6 bipeds.obj size:0x2
+_biped_update_section = 0x007F63A8 bipeds.obj size:0x5F8
+_biped_fix_position_section = 0x007F69A0 bipeds.obj size:0x5F8
+_biped_exit_seat_end_section = 0x007F6F98 bipeds.obj size:0x5F8
+?biped_meters@@3PAUstatus_line@@A = 0x00ED73E0 bipeds.obj size:0xB18

@@ -50,7 +50,6 @@ struct animation_graph_node;
 struct real_matrix4x3;
 struct real_orientation;
 struct render_model_definition;
-struct s_animation2_ik_point_definition;
 
 /* ---------- classes */
 
@@ -130,6 +129,12 @@ public:
 	byte m_unknown_8c[12];
 };
 
+struct s_animation2_ik_point_definition
+{
+	string_id marker;
+	string_id attach_to_marker;
+};
+
 class c_animation2_mode_definition
 {
 public:
@@ -140,7 +145,10 @@ public:
 		return m_mouth_aperature_impulse_index;
 	}
 
-	s_animation2_ik_point_definition *get_ik_point(long index) const;
+	s_animation2_ik_point_definition *get_ik_point(long index) const
+	{
+		return index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&m_ik_points, index, s_animation2_ik_point_definition);
+	}
 
 	string_id m_name;
 	c_indexing_list_definition m_weapon_class_list;
@@ -151,7 +159,7 @@ public:
 	byte m_unknown_40[8];
 	string_id m_default_weapon_name;
 	real m_interpolation_duration;
-	byte m_unknown_50[12];
+	tag_block m_ik_points;                        /* s_animation2_ik_point_definition */
 	long m_acceleration_impulse_indices[k_total_acceleration_impulses];
 	long m_mouth_aperature_impulse_index;
 };
@@ -211,7 +219,10 @@ public:
 class c_animation2_weapon_class_definition
 {
 public:
-	s_animation2_ik_point_definition *get_ik_point(long index) const;
+	s_animation2_ik_point_definition *get_ik_point(long index) const
+	{
+		return TAG_BLOCK_GET_ELEMENT(&m_ik_points, index, s_animation2_ik_point_definition);
+	}
 
 	string_id m_name;
 	string_id m_grip_marker_name;

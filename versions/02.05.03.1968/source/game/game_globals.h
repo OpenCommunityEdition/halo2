@@ -208,7 +208,15 @@ struct s_game_globals_player_control
 	real magnetism_friction;
 	real magnetism_adhesion;
 	real magnetism_inconsequential_target_scale;
-	real magnetism_unused[13];
+	real magnetism_unused[5];
+	real sprint_speed_bonus;
+	real sprint_delay;
+	real sprint_time;
+	real sprint_unused;
+	real sprint_decay_rate;
+	long sprint_airborne_ticks;
+	real sprint_minimum_velocity;
+	real sprint_unused2;
 	real look_acceleration_time;
 	real look_acceleration_scale;
 	real look_pegging_threshold;

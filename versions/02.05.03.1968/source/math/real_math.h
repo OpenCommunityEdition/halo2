@@ -60,6 +60,8 @@ static real k_eighth_circle = k_quarter_pi;
 
 #define realcmp_epsilon(x, y, epsilon) (fabs((x) - (y)) < (epsilon))
 #define realcmp(x, y) (fabs((x) - (y)) < _real_epsilon)
+#define vector_from_line3d(vector0, vector1, t, result) \
+	((real_vector3d *)point_from_line3d((real_point3d const *)(vector0), (vector1), (t), (real_point3d *)(result)))
 #define realpoint3dcmp(a, b) (realcmp((a)->x, (b)->x) && realcmp((a)->y, (b)->y) && realcmp((a)->z, (b)->z))
 
 #define match_assert_valid_real(file, line, value) \

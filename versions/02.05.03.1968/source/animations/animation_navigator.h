@@ -28,7 +28,11 @@ public:
 	bool set_weapon(c_animation2_graph_navigator const *navigator, string_id weapon_name);
 	void get_classes(c_animation2_graph_navigator const *navigator, c_animation2_weapon_class_definition **out_weapon_class, c_animation2_weapon_type_definition **out_weapon_type) const;
 	bool sync_with_mode(c_animation2_graph_navigator const *navigator);
-	bool valid();
+
+	bool valid()
+	{
+		return m_weapon_type.get_value() != NONE && m_weapon_class.get_value() != NONE;
+	}
 
 	c_indexing_reference m_weapon_type;
 	c_indexing_reference m_weapon_class;

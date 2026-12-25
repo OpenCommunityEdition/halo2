@@ -1,7 +1,3 @@
-/*
-CONNECTED_GEOMETRY_EDGE_BUILDER.CPP
-*/
-
 /* ---------- headers */
 
 #include "cseries/cseries.h"

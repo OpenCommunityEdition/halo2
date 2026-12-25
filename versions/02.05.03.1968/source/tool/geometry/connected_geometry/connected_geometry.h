@@ -13,6 +13,7 @@
 
 enum
 {
+	k_vertices_per_line_count = 2,
 	k_vertices_per_triangle_count = 3,
 	k_edges_per_triangle_count = 3
 };

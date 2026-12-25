@@ -1,7 +1,3 @@
-/*
-CONNECTED_GEOMETRY_POINT_WELDER.CPP
-*/
-
 /* ---------- headers */
 
 #include "cseries/cseries.h"
@@ -418,7 +414,8 @@ void connected_point_welder::build_point_neighborhoods(void)
 
 			while (i < neighborhood->point_reference_indices.count)
 			{
-				point_reference const *reference2 = point_references.get_element(*neighborhood->point_reference_indices.get_element(i++));
+				long reference2_index = *neighborhood->point_reference_indices.get_element(i++);
+				point_reference const *reference2 = point_references.get_element(reference2_index);
 				point_group const *group = point_groups.get_element(reference2->group_index);
 				long j;
 
@@ -528,12 +525,14 @@ void connected_point_welder::weld_point_positions(void)
 				long point_index1 = point_references.get_element(*neighborhood->point_reference_indices.get_element(i))->point_index;
 				connected_point const *point1 = geometry->points.get_element(point_index1);
 
-				if (*subneighborhood_indices.get_element(point_index1) == NONE)
+				long subneighborhood_index = *subneighborhood_indices.get_element(point_index1);
+
+				if (subneighborhood_index == NONE)
 				{
-					long subneighborhood_index = subneighborhood_count++;
 					long subneighborhood_point_count = 1;
 					long j;
 
+					subneighborhood_index = subneighborhood_count++;
 					*subneighborhood_indices.get_element(point_index1) = subneighborhood_index;
 
 					for (j = i + 1; j < neighborhood->point_reference_indices.count; j++)

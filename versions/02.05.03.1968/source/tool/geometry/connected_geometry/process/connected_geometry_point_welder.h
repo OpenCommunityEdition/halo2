@@ -1,9 +1,6 @@
-/*
-CONNECTED_GEOMETRY_POINT_WELDER.H
-*/
-
 #ifndef __CONNECTED_GEOMETRY_POINT_WELDER_H__
 #define __CONNECTED_GEOMETRY_POINT_WELDER_H__
+#pragma once
 
 /* ---------- headers */
 

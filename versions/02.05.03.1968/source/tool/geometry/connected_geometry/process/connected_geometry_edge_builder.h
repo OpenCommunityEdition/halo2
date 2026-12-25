@@ -1,9 +1,6 @@
-/*
-CONNECTED_GEOMETRY_EDGE_BUILDER.H
-*/
-
 #ifndef __CONNECTED_GEOMETRY_EDGE_BUILDER_H__
 #define __CONNECTED_GEOMETRY_EDGE_BUILDER_H__
+#pragma once
 
 /* ---------- headers */
 

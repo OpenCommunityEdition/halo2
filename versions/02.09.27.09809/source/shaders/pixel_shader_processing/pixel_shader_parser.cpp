@@ -1649,7 +1649,9 @@ static char const *parse_append_constant_to_combiner(char const *s, long constan
 		{
 			byte unused;
 
-			return parse_byte(s, &unused, color_variable_name, color_function_type);
+			s = parse_byte(s, &unused, color_variable_name, color_function_type);
+
+			return s;
 		}
 
 		s = parse_expected_char(s, '{');

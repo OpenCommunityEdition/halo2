@@ -746,12 +746,8 @@ bool shader_get_bitmap_2D_animation_slope(long shader_index, e_shader_bitmap_pro
 unsigned long shader_evaluate_bitmap_animation(s_shader_parameter const *parameter, real bitmap_scale, long component_mask, real time, real_matrix4x3 *bitmap_xform, real_vector4d *result)
 {
 	unsigned long valid_components = 0;
-	real output_u_scale = 1.0f;
-	real output_v_scale = 1.0f;
-	real output_w_scale = 1.0f;
-	real u_translation = 0.0f;
-	real v_translation = 0.0f;
-	real w_translation = 0.0f;
+	real_vector3d scale = { 1.0f, 1.0f, 1.0f };
+	real_vector3d translation = { 0.0f, 0.0f, 0.0f };
 	real rotation_angle = 0.0f;
 	real cosine_amount = 1.0f;
 	real sine_amount = 0.0f;
@@ -768,9 +764,9 @@ unsigned long shader_evaluate_bitmap_animation(s_shader_parameter const *paramet
 
 	if (component_mask >= _shader_component_mask_x_uniform_scale)
 	{
-		output_u_scale = bitmap_scale;
-		output_v_scale = bitmap_scale;
-		output_w_scale = bitmap_scale;
+		scale.i = bitmap_scale;
+		scale.j = bitmap_scale;
+		scale.k = bitmap_scale;
 	}
 
 	for (long property_index = 0; property_index < parameter->animation_properties.count; property_index++)
@@ -798,25 +794,25 @@ unsigned long shader_evaluate_bitmap_animation(s_shader_parameter const *paramet
 		switch (animation_property->type)
 		{
 		case _shader_animation_type_bitmap_scale_uniform:
-			output_u_scale = output_v_scale = output_w_scale = value;
+			scale.i = scale.j = scale.k = value;
 			break;
 		case _shader_animation_type_bitmap_scale_x:
-			output_u_scale = value;
+			scale.i = value;
 			break;
 		case _shader_animation_type_bitmap_scale_y:
-			output_v_scale = value;
+			scale.j = value;
 			break;
 		case _shader_animation_type_bitmap_scale_z:
-			output_w_scale = value;
+			scale.k = value;
 			break;
 		case _shader_animation_type_bitmap_translation_x:
-			u_translation = value;
+			translation.i = value;
 			break;
 		case _shader_animation_type_bitmap_translation_y:
-			v_translation = value;
+			translation.j = value;
 			break;
 		case _shader_animation_type_bitmap_translation_z:
-			w_translation = value;
+			translation.k = value;
 			break;
 		case _shader_animation_type_bitmap_rotation_angle:
 			rotation_angle = value * k_2pi;
@@ -843,22 +839,22 @@ unsigned long shader_evaluate_bitmap_animation(s_shader_parameter const *paramet
 
 	if (dimension == 2)
 	{
-		bitmap_xform->forward.i = output_u_scale * cosine_amount;
-		bitmap_xform->left.i = -output_u_scale * sine_amount;
-		bitmap_xform->position.x = (1.0f - cosine_amount + sine_amount) * 0.5f + u_translation;
-		bitmap_xform->forward.j = output_v_scale * sine_amount;
-		bitmap_xform->left.j = output_v_scale * cosine_amount;
-		bitmap_xform->position.y = (1.0f - cosine_amount - sine_amount) * 0.5f + v_translation;
-		bitmap_xform->up.k = output_w_scale;
+		bitmap_xform->forward.i = scale.i * cosine_amount;
+		bitmap_xform->left.i = -scale.i * sine_amount;
+		bitmap_xform->position.x = (1.0f - cosine_amount + sine_amount) * 0.5f + translation.i;
+		bitmap_xform->forward.j = scale.j * sine_amount;
+		bitmap_xform->left.j = scale.j * cosine_amount;
+		bitmap_xform->position.y = (1.0f - cosine_amount - sine_amount) * 0.5f + translation.j;
+		bitmap_xform->up.k = scale.k;
 	}
 	else if (dimension == 3)
 	{
-		bitmap_xform->forward.i = output_u_scale;
-		bitmap_xform->position.x = u_translation;
-		bitmap_xform->left.j = output_v_scale;
-		bitmap_xform->position.y = v_translation;
-		bitmap_xform->up.k = output_w_scale;
-		bitmap_xform->position.z = w_translation;
+		bitmap_xform->forward.i = scale.i;
+		bitmap_xform->position.x = translation.i;
+		bitmap_xform->left.j = scale.j;
+		bitmap_xform->position.y = translation.j;
+		bitmap_xform->up.k = scale.k;
+		bitmap_xform->position.z = translation.k;
 	}
 	else
 	{

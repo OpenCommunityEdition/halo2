@@ -136,7 +136,6 @@ bool shader_validate(long shader_index)
 			match_assert(THIS_FILE, 115, shader_template);
 
 			invalid_light_responses = &shader_template->external_light_responses[_external_light_responses_invalid];
-			valid_light_responses = &shader_template->external_light_responses[_external_light_responses_valid];
 
 			for (index = 0; index < invalid_light_responses->count; index++)
 			{
@@ -149,6 +148,8 @@ bool shader_validate(long shader_index)
 					break;
 				}
 			}
+
+			valid_light_responses = &shader_template->external_light_responses[_external_light_responses_valid];
 
 			for (index = 0; index < valid_light_responses->count; index++)
 			{
@@ -400,9 +401,9 @@ bool shader_pass_validate(long shader_pass_index)
 		match_vassert(THIS_FILE, 504, temp_parameter_count<NUMBEROF(temp_parameters), "must increase the size of the temp_parameter array");
 
 		temp_parameter->name = parameter->name;
+		temp_parameter->type = parameter->type;
 		temp_parameter->category_index = NONE;
 		temp_parameter->parameter_index = parameter_index;
-		temp_parameter->type = parameter->type;
 		temp_parameter->flags = NULL;
 		temp_parameter->valid = true;
 		temp_parameter->referenced = false;
@@ -450,17 +451,20 @@ bool shader_pass_validate(long shader_pass_index)
 				}
 				else
 				{
+					bool found = false;
+
 					for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 					{
 						s_temp_parameter *temp_parameter = &temp_parameters[temp_parameter_index];
 
 						if (temp_parameter->valid && temp_parameter->name == texture->source_parameter_name && temp_parameter->type == _shader_parameter_type_bitmap)
 						{
+							found = true;
 							break;
 						}
 					}
 
-					if (temp_parameter_index < temp_parameter_count)
+					if (found)
 					{
 						s_shader_pass_parameter *parameter;
 						long texture_bitmap_type;
@@ -948,9 +952,9 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 					match_vassert(THIS_FILE, 778, temp_parameter_count<NUMBEROF(temp_parameters), "must increase the size of the temp_parameter array");
 
 					temp_parameter->name = parameter->name;
+					temp_parameter->type = parameter->type;
 					temp_parameter->category_index = category_index;
 					temp_parameter->parameter_index = parameter_index;
-					temp_parameter->type = parameter->type;
 					temp_parameter->flags = &parameter->flags;
 					temp_parameter->valid = true;
 					temp_parameter->referenced = false;
@@ -1075,17 +1079,22 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 		{
 			s_shader_template_property const *property = TAG_BLOCK_GET_ELEMENT(properties_block, property_index, s_shader_template_property);
 
+			s_temp_parameter const *temp_parameter;
+			bool found = false;
+
 			for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 			{
-				if (temp_parameters[temp_parameter_index].name == property->parameter_name && temp_parameters[temp_parameter_index].internal)
+				temp_parameter = &temp_parameters[temp_parameter_index];
+
+				if (temp_parameter->name == property->parameter_name && temp_parameter->internal)
 				{
+					found = true;
 					break;
 				}
 			}
 
-			if (temp_parameter_index < temp_parameter_count)
+			if (found)
 			{
-				s_temp_parameter const *temp_parameter = &temp_parameters[temp_parameter_index];
 				long expected_type = NONE;
 				char const *property_name = shader_property_get_string(property->type, &expected_type);
 
@@ -1104,14 +1113,14 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 				valid = false;
 			}
 
-			if (BIT_VECTOR_TEST_FLAG(property_flags, property->type))
+			if (!BIT_VECTOR_TEST_FLAG(property_flags, property->type))
 			{
-				error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has %s property associated with multiple parameters", tag_group_string, tag_get_name(tag_index), shader_property_get_string(property->type, NULL));
-				valid = false;
+				BIT_VECTOR_SET_FLAG(property_flags, property->type, true);
 			}
 			else
 			{
-				BIT_VECTOR_SET_FLAG(property_flags, property->type, true);
+				error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has %s property associated with multiple parameters", tag_group_string, tag_get_name(tag_index), shader_property_get_string(property->type, NULL));
+				valid = false;
 			}
 		}
 	}

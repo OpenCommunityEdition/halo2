@@ -291,10 +291,9 @@ void import_levels(char **arguments)
 			{
 				s_campaign_ui_level_definition *level = TAG_BLOCK_GET_ELEMENT(&ui_levels->campaign_levels, level_index, s_campaign_ui_level_definition);
 
+				c_static_string<256> bitmap_name;
 				level->map_id = (e_map_id)NONE;
 				level->campaign_id = (e_campaign_id)NONE;
-
-				c_static_string<256> bitmap_name;
 
 				bitmap_name.print("ui\\code_global_bitmaps\\campaign%d", level_index);
 				tag_reference_set(&level->bitmap, BITMAP_GROUP_TAG, bitmap_name.get_string());
@@ -312,10 +311,9 @@ void import_levels(char **arguments)
 			{
 				s_multiplayer_ui_level_definition *level = TAG_BLOCK_GET_ELEMENT(&ui_levels->multiplayer_levels, level_index, s_multiplayer_ui_level_definition);
 
-				level->map_id = (e_map_id)NONE;
-
 				c_static_string<256> bitmap_name;
 
+				level->map_id = (e_map_id)NONE;
 				bitmap_name.print("ui\\code_global_bitmaps\\multiplayer%d", level_index);
 				tag_reference_set(&level->bitmap, BITMAP_GROUP_TAG, bitmap_name.get_string());
 			}

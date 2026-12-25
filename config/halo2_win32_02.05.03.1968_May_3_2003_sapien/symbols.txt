@@ -12605,3 +12605,5 @@ _k_full_circle = 0x0089F3D4 options_view.obj size:0x4
 _k_half_circle = 0x0089F3D8 options_view.obj size:0x4
 _k_quarter_circle = 0x0089F3DC options_view.obj size:0x4
 _k_eighth_circle = 0x0089F3E0 options_view.obj size:0x4
+?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
+?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atlbase.obj size:0x3C

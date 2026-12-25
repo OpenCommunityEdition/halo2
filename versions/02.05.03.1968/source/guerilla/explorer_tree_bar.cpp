@@ -1662,7 +1662,6 @@ void explorer_tree_bar::OnEditCopy()
 void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 {
 	CPoint point;
-	long tag_count = 0;
 
 	*result = 0;
 	GetCursorPos(&point);
@@ -1684,6 +1683,7 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 	bool can_checkout = false;
 	bool can_checkin = false;
 	bool read_only = true;
+	long tag_count = 0;
 
 	{
 		for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
@@ -1693,9 +1693,10 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 
 			if (file)
 			{
-				if (controlled || TEST_FLAG(file->flags, _source_control_status_controlled_bit))
+				controlled = controlled || TEST_FLAG(file->flags, _source_control_status_controlled_bit);
+
+				if (controlled)
 				{
-					controlled = true;
 					can_checkout = can_checkout || !(file->flags & (FLAG(_source_control_status_checked_out_bit) | FLAG(_source_control_status_checked_out_by_others_bit)));
 					can_checkin = can_checkin || TEST_FLAG(file->flags, _source_control_status_checked_out_bit);
 				}
@@ -1716,71 +1717,73 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 		}
 	}
 
-	CMenu menu;
-
-	menu.LoadMenu(IDR_EXPLORER_MENU);
-
-	CMenu* popup = menu.GetSubMenu(0);
-
-	popup->EnableMenuItem(ID_SOURCECONTROL_GETLATEST, controlled ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-	popup->EnableMenuItem(ID_SOURCECONTROL_CHECKOUT, controlled && can_checkout ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-	popup->EnableMenuItem(ID_SOURCECONTROL_CHECKIN, controlled && can_checkin ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-	popup->EnableMenuItem(ID_SOURCECONTROL_UNDOCHECKOUT, controlled && can_checkin ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-	popup->EnableMenuItem(ID_FIND_REFERRING_TAGS, tag_count == 1 ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-	popup->EnableMenuItem(ID_MAKE_WRITEABLE, read_only ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-
-	int command = popup->TrackPopupMenu(TPM_RETURNCMD, point.x, point.y, this);
-
-	if (command)
 	{
-		switch (command)
+		CMenu menu;
+
+		menu.LoadMenu(IDR_EXPLORER_MENU);
+
+		CMenu* popup = menu.GetSubMenu(0);
+
+		popup->EnableMenuItem(ID_SOURCECONTROL_GETLATEST, controlled ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+		popup->EnableMenuItem(ID_SOURCECONTROL_CHECKOUT, controlled && can_checkout ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+		popup->EnableMenuItem(ID_SOURCECONTROL_CHECKIN, controlled && can_checkin ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+		popup->EnableMenuItem(ID_SOURCECONTROL_UNDOCHECKOUT, controlled && can_checkin ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+		popup->EnableMenuItem(ID_FIND_REFERRING_TAGS, tag_count == 1 ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+		popup->EnableMenuItem(ID_MAKE_WRITEABLE, read_only ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+
+		int command = popup->TrackPopupMenu(TPM_RETURNCMD, point.x, point.y, this);
+
+		if (command)
 		{
-		case ID_SOURCECONTROL_GETLATEST:
-			OnSourceControlGetLatest();
-			break;
-		case ID_SOURCECONTROL_CHECKOUT:
-			OnSourceControlCheckout();
-			break;
-		case ID_SOURCECONTROL_CHECKIN:
-			OnSourceControlCheckin();
-			break;
-		case ID_SOURCECONTROL_UNDOCHECKOUT:
-			OnSourceControlUndocheckout();
-			break;
-		case ID_MAKE_WRITEABLE:
-			update_selection(boost::bind(&explorer_tree_bar::make_writeable, this, _1));
-			break;
-		case ID_FIND_REFERRING_TAGS:
-			if (m_selected_items.size() == 1)
+			switch (command)
 			{
-				HTREEITEM item = *m_selected_items.begin();
-
-				if (item_is_tag(item))
+			case ID_SOURCECONTROL_GETLATEST:
+				OnSourceControlGetLatest();
+				break;
+			case ID_SOURCECONTROL_CHECKOUT:
+				OnSourceControlCheckout();
+				break;
+			case ID_SOURCECONTROL_CHECKIN:
+				OnSourceControlCheckin();
+				break;
+			case ID_SOURCECONTROL_UNDOCHECKOUT:
+				OnSourceControlUndocheckout();
+				break;
+			case ID_MAKE_WRITEABLE:
+				update_selection(boost::bind(&explorer_tree_bar::make_writeable, this, _1));
+				break;
+			case ID_FIND_REFERRING_TAGS:
+				if (m_selected_items.size() == 1)
 				{
-					node_file* tag_file = tag_from_item(item);
+					HTREEITEM item = *m_selected_items.begin();
 
-					match_assert(THIS_FILE, 1953, tag_file);
-
-					CString path = get_item_path(item);
-					CString name;
-					tag_group const* group = NULL;
-
-					if (path_to_name_and_group(path, name, &group))
+					if (item_is_tag(item))
 					{
-						find_and_open_referrent_tags(group->group_tag, name);
+						node_file* tag_file = tag_from_item(item);
+
+						match_assert(THIS_FILE, 1953, tag_file);
+
+						CString path = get_item_path(item);
+						CString name;
+						tag_group const* group = NULL;
+
+						if (path_to_name_and_group(path, name, &group))
+						{
+							find_and_open_referrent_tags(group->group_tag, name);
+						}
 					}
 				}
+				break;
+			default:
+				match_warn(THIS_FILE, 1967, false);
+				break;
 			}
-			break;
-		default:
-			match_warn(THIS_FILE, 1967, false);
-			break;
+
+			guerilla.OnFileRefresh();
 		}
 
-		guerilla.OnFileRefresh();
+		*result = 1;
 	}
-
-	*result = 1;
 }
 
 void explorer_tree_bar::OnSourceControlGetLatest()

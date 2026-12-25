@@ -537,16 +537,16 @@ void ai_debug_update(void)
 				if (biped != NULL)
 				{
 					long start_surface_index;
-					long start_object_index;
+					long pathfinding_object_index;
 					real_point3d start_point;
 					long start_sector_index;
-					unsigned long start_bsp_reference;
+					unsigned long bsp_reference;
 
-					biped_find_pathfinding_location(unit_index, &start_surface_index, &start_sector_index, &start_point, &start_object_index, &start_bsp_reference);
+					biped_find_pathfinding_location(unit_index, &start_surface_index, &start_sector_index, &start_point, &pathfinding_object_index, &bsp_reference);
 
 					if (start_surface_index != NONE)
 					{
-						ai_point3d_new(&start_point, start_object_index, start_bsp_reference, &ai_debug.path_start_point);
+						ai_point3d_new(&start_point, pathfinding_object_index, bsp_reference, &ai_debug.path_start_point);
 						ai_debug.path_start_surface_index = start_surface_index;
 						ai_debug.path_start_sector_index = start_sector_index;
 						ai_debug.path_start_unit_index = unit_index;
@@ -597,8 +597,6 @@ void ai_debug_update(void)
 		if (ai_debug.path_start_valid)
 		{
 			path_input input;
-			special_movement movement;
-
 			path_input_new(&input, 0.2f, false, ai_debug.path_start_unit_index, 0.0f);
 			path_input_set_start(&input, &ai_debug.path_start_point, ai_debug.path_start_sector_index);
 
@@ -625,19 +623,21 @@ void ai_debug_update(void)
 			}
 
 			match_assert(THIS_FILE, 586, k_hint_type_count < 32);
-			movement.flags = 0xff;
-			movement.jump_height_flags = 0x3f;
-			movement.jump_infinite = true;
-			movement.hint_type_flags = 0xffff;
-			movement.ignore_size = 1;
-			movement.swipable_size = 0;
-			movement.leapable_size_min = 0;
-			movement.leapable_size_max = 0;
-			movement.ignored_obstacle_object_index = NONE;
+			struct special_movement special_movement;
+
+			special_movement.flags = 0xff;
+			special_movement.jump_height_flags = 0x3f;
+			special_movement.jump_infinite = true;
+			special_movement.hint_type_flags = 0xffff;
+			special_movement.ignore_size = 1;
+			special_movement.swipable_size = 0;
+			special_movement.leapable_size_min = 0;
+			special_movement.leapable_size_max = 0;
+			special_movement.ignored_obstacle_object_index = NONE;
 
 			ai_debug.path.error_info.error_stage = 0;
 			ai_debug.path.error_info.num_thresholds = 0;
-			path_state_new(&input, &ai_debug.path_state, &ai_debug.path.error_info, &ai_debug.path_debug, &movement);
+			path_state_new(&input, &ai_debug.path_state, &ai_debug.path.error_info, &ai_debug.path_debug, &special_movement);
 
 			if (ai_debug.path_destination_valid && !ai_debug.path_flood)
 			{
@@ -660,7 +660,7 @@ void ai_debug_update(void)
 		}
 	}
 
-	if (ai_debug.fix_defending_guard_firing_positions && dynamic_cache_file_open())
+	if (ai_debug.fix_defending_guard_firing_positions && game_in_editor())
 	{
 		long count = 0;
 
@@ -668,7 +668,7 @@ void ai_debug_update(void)
 		ai_debug.fix_defending_guard_firing_positions = false;
 	}
 
-	if (ai_debug.fix_actor_variants && dynamic_cache_file_open())
+	if (ai_debug.fix_actor_variants && game_in_editor())
 	{
 		scenario *scenario = global_scenario_get();
 		long count = 0;
@@ -1270,22 +1270,19 @@ void ai_debug_render_dynamic_firing_set(long actor_index)
 
 void ai_debug_render_behavior_stacks(void)
 {
+	real_point3d drawstack_position;
 	actor_iterator iterator;
-	actor_datum *actor;
-
 	actor_iterator_new(&iterator, true);
+	actor_datum *actor;
 	while ((actor = actor_iterator_next(&iterator)) != NULL)
 	{
-		real_point3d position;
-
-		point_from_line3d(&actor->input.position.head_position, global_up3d, 0.1f, &position);
-		ai_debug_drawstack_setup(&position);
+		point_from_line3d(&actor->input.position.head_position, global_up3d, 0.1f, &drawstack_position);
+		ai_debug_drawstack_setup(&drawstack_position);
 
 		for (short layer = 0; layer <= actor->state.leaf_layer; layer++)
 		{
-			short behavior_index = actor->state.behavior_states[layer].behavior_index;
-
-			render_debug_string_at_point(ai_debug_drawstack(), behavior_names[behavior_index], global_real_argb_green);
+			short bindex = actor->state.behavior_states[layer].behavior_index;
+			render_debug_string_at_point(ai_debug_drawstack(), behavior_names[bindex], global_real_argb_green);
 		}
 	}
 }
@@ -1410,22 +1407,19 @@ void ai_debug_perception_data(void)
 void ai_debug_render_dialogue_variants(void)
 {
 	actor_iterator iterator;
-	actor_datum *actor;
-
 	actor_iterator_new(&iterator, false);
+	actor_datum *actor;
 	while ((actor = actor_iterator_next(&iterator)) != NULL)
 	{
 		if (actor->meta.unit_index != NONE)
 		{
 			unit_datum *unit = unit_get(actor->meta.unit_index);
-			s_unit_speech *speech = (s_unit_speech *)object_header_block_get(actor->meta.unit_index, &unit->unit.speech_storage);
-
-			if (speech->dialogue_index != NONE)
+			s_unit_speech *unit_speech = (s_unit_speech *)OBJECT_HEADER_BLOCK_GET(actor->meta.unit_index, unit, &unit->unit.speech_storage);
+			if (unit_speech->dialogue_index != NONE)
 			{
+				s_dialogue_definition *dialogue_definition = dialogue_definition_get(unit_speech->dialogue_index);
 				char designator[128];
-				s_dialogue_definition *dialogue = dialogue_definition_get(speech->dialogue_index);
-
-				string_id_get_string(dialogue->designator, designator);
+				string_id_get_string(dialogue_definition->designator, designator);
 				render_debug_string_at_point(&actor->input.position.head_position, designator, global_real_argb_white);
 			}
 		}
@@ -1488,11 +1482,11 @@ void ai_debug_select_actor_by_object(long object_index)
 	else if (object->object.object_identifier.get_type() == _object_type_creature)
 	{
 		creature_datum *creature = (creature_datum *)object;
-		swarm_creature_state *ai = creature->creature.ai_state_type == _ai_creature_state_swarm ? (swarm_creature_state *)object_header_block_get(object_index, &creature->creature.ai_state_storage) : NULL;
+		swarm_creature_state *creature_state = creature->creature.ai_state_type == _ai_creature_state_swarm ? (swarm_creature_state *)object_header_block_get(object_index, &creature->creature.ai_state_storage) : NULL;
 
-		if (ai != NULL)
+		if (creature_state != NULL)
 		{
-			actor_index = ai->actor_index;
+			actor_index = creature_state->actor_index;
 		}
 	}
 
@@ -1507,21 +1501,21 @@ void ai_debug_select_actor_by_object(long object_index)
 
 void ai_debug_render_speech(void)
 {
-	s_object_iterator iterator;
-	unit_datum *unit;
+	c_object_iterator<unit_datum> iterator;
+	iterator.begin(_object_mask_unit, 0);
 
-	object_iterator_begin(&iterator, _object_mask_unit, 0);
-	while ((unit = (unit_datum *)object_iterator_next(&iterator)) != NULL)
+	while (iterator.next())
 	{
-		s_unit_speech *speech = (s_unit_speech *)object_header_block_get(iterator.index, &unit->unit.speech_storage);
-
-		if (speech->current.priority > _dialogue_priority_none && !speech->finished)
+		long unit_index = iterator.get_index();
+		unit_datum *unit = iterator.get_datum();
+		s_unit_speech *unit_speech = (s_unit_speech *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.speech_storage);
+		if (unit_speech->current.priority > 0 && !unit_speech->finished)
 		{
 			real_point3d head_position;
-
-			unit_get_head_position(iterator.index, &head_position);
-			render_debug_string_at_point(&head_position,
-				csnzprintf(temporary, sizeof(temporary), "%s", vocalization_get_line(speech->current.vocalization_index)),
+			unit_get_head_position(iterator.get_index(), &head_position);
+			render_debug_string_at_point(
+				&head_position,
+				csnzprintf(temporary, sizeof(temporary), "%s", vocalization_get_line(unit_speech->current.vocalization_index)),
 				global_real_argb_white);
 		}
 	}
@@ -1586,11 +1580,11 @@ long ai_debug_object_get_actor(long object_index)
 	else if (object->object.object_identifier.get_type() == _object_type_creature)
 	{
 		creature_datum *creature = (creature_datum *)object;
-		swarm_creature_state *ai = creature->creature.ai_state_type == _ai_creature_state_swarm ? (swarm_creature_state *)object_header_block_get(object_index, &creature->creature.ai_state_storage) : NULL;
+		swarm_creature_state *creature_state = creature->creature.ai_state_type == _ai_creature_state_swarm ? (swarm_creature_state *)object_header_block_get(object_index, &creature->creature.ai_state_storage) : NULL;
 
-		if (ai != NULL)
+		if (creature_state != NULL)
 		{
-			actor_index = ai->actor_index;
+			actor_index = creature_state->actor_index;
 		}
 	}
 
@@ -2831,41 +2825,43 @@ void ai_debug_render_sectors(void)
 
 void ai_debug_render_unit_speech(void)
 {
-	s_object_iterator iterator;
-	unit_datum *unit;
+	c_object_iterator<unit_datum> iterator;
+	iterator.begin(_object_mask_unit, 0);
 
-	object_iterator_begin(&iterator, _object_mask_unit, 0);
-	while ((unit = (unit_datum *)object_iterator_next(&iterator)) != NULL)
+	while (iterator.next())
 	{
-		s_unit_speech *speech = (s_unit_speech *)object_header_block_get(iterator.index, &unit->unit.speech_storage);
-		real_point3d head_position;
-		real_point3d drawstack_position;
+		long unit_index = iterator.get_index();
+		unit_datum *unit = iterator.get_datum();
+		s_unit_speech *unit_speech = (s_unit_speech *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.speech_storage);
 
-		unit_get_head_position(iterator.index, &head_position);
-		point_from_line3d(&head_position, global_up3d, 0.1f, &drawstack_position);
-		ai_debug_drawstack_setup(&drawstack_position);
-
-		if (ai_debug.render_speech && speech->current.priority > _dialogue_priority_none)
 		{
-			char vocalization_name[128];
+			real_point3d stack_base;
+			real_point3d head_position;
 
-			vocalization_get_name(speech->current.vocalization_index, vocalization_name, sizeof(vocalization_name));
-			render_debug_string_at_point(ai_debug_drawstack(),
+			unit_get_head_position(iterator.get_index(), &head_position);
+			point_from_line3d(&head_position, global_up3d, 0.1f, &stack_base);
+			ai_debug_drawstack_setup(&stack_base);
+		}
+
+		if (ai_debug.render_speech && unit_speech->current.priority > 0)
+		{
+			char temp[128];
+			vocalization_get_name(unit_speech->current.vocalization_index, temp, sizeof(temp));
+			render_debug_string_at_point(
+				ai_debug_drawstack(),
 				csnzprintf(temporary, sizeof(temporary), "%s %s %s (%d %d)",
-					dialogue_priority_get_name(speech->current.priority),
-					vocalization_name,
-					speech->current.sound_definition_index != NONE ? tag_name_strip_path(tag_get_name(speech->current.sound_definition_index)) : "NONE",
-					speech->sound_timer,
-					speech->post_delay_timer),
+					dialogue_priority_get_name(unit_speech->current.priority),
+					unit_speech->current.vocalization_index == NONE ? "NONE" : temp,
+					unit_speech->current.sound_definition_index == NONE ? "NONE" : tag_name_strip_path(tag_get_name(unit_speech->current.sound_definition_index)),
+					unit_speech->sound_timer,
+					unit_speech->post_delay_timer),
 				global_real_argb_white);
 		}
 
-		if (ai_debug.print_speech && !ai_debug.render_speech && speech->current.priority > _dialogue_priority_none)
+		if (ai_debug.print_speech && !ai_debug.render_speech && unit_speech->current.priority > 0)
 		{
-			char description[512];
 			real_argb_color const *color;
-
-			switch (speech->current.priority)
+			switch (unit_speech->current.priority)
 			{
 			case _dialogue_priority_involuntary:
 			case _dialogue_priority_death:
@@ -2879,7 +2875,11 @@ void ai_debug_render_unit_speech(void)
 				break;
 			}
 
-			render_debug_string_at_point(ai_debug_drawstack(), unit_describe_speech(iterator.index, false, sizeof(description), description), color);
+			char speechbuf[512];
+			render_debug_string_at_point(
+				ai_debug_drawstack(),
+				unit_describe_speech(iterator.get_index(), false, sizeof(speechbuf), speechbuf),
+				color);
 		}
 	}
 }
@@ -2888,57 +2888,51 @@ void ai_debug_render_scenes(void)
 {
 	scenario *scenario = global_scenario_get();
 	c_data_iterator<joint_command_script_datum> iterator;
-
 	iterator.begin(joint_command_script_data);
+
 	while (iterator.next())
 	{
 		joint_command_script_datum *joint_cs = iterator.get_datum();
-
 		if (joint_cs->scene_index != NONE && joint_cs->scene_index >= 0 && joint_cs->scene_index < scenario->ai_mission_dialogue_scenes.count)
 		{
 			ai_scene *scene = TAG_BLOCK_GET_ELEMENT(&scenario->ai_mission_dialogue_scenes, joint_cs->scene_index, ai_scene);
-			real_point3d center = *global_origin3d;
+			real_point3d average = *global_origin3d;
 			real count = 0.0f;
-			short member_index;
+			real_point3d stack_point;
 
-			for (member_index = 0; member_index < joint_cs->member_count; member_index++)
+			for (short member_index = 0; member_index < joint_cs->member_count; member_index++)
 			{
 				if (joint_cs->members[member_index].actor_index != NONE)
 				{
 					actor_datum *actor = actor_get(joint_cs->members[member_index].actor_index);
-					real_point3d position;
-					char role_name[128];
-
-					point_from_line3d(&actor->input.position.head_position, global_up3d, 0.1f, &position);
-					ai_debug_drawstack_setup(&position);
+					point_from_line3d(&actor->input.position.head_position, global_up3d, 0.1f, &stack_point);
+					ai_debug_drawstack_setup(&stack_point);
 
 					match_assert(THIS_FILE, 5725, (joint_cs->members[member_index].role_index >= 0) && (joint_cs->members[member_index].role_index < scene->roles.count));
-
 					ai_scene_role *role = TAG_BLOCK_GET_ELEMENT(&scene->roles, joint_cs->members[member_index].role_index, ai_scene_role);
+					char role_string[128];
+					string_id_get_string(role->name, role_string);
+					render_debug_string_at_point(ai_debug_drawstack(), role_string, global_real_argb_green);
 
-					string_id_get_string(role->name, role_name);
-					render_debug_string_at_point(ai_debug_drawstack(), role_name, global_real_argb_green);
-					add_vectors3d((real_vector3d *)&actor->input.position.body_position, (real_vector3d *)&center, (real_vector3d *)&center);
+					add_vectors3d((real_vector3d *)&actor->input.position.body_position, (real_vector3d *)&average, (real_vector3d *)&average);
 					count += 1.0f;
 				}
 			}
 
 			if (count > 0.0f)
 			{
+				scale_vector3d((real_vector3d *)&average, 1.0f / count, (real_vector3d *)&average);
 				char scene_name[128];
-
-				scale_vector3d((real_vector3d *)&center, 1.0f / count, (real_vector3d *)&center);
 				string_id_get_string(scene->name, scene_name);
-				render_debug_string_at_point(&center, scene_name, global_real_argb_green);
+				render_debug_string_at_point(&average, scene_name, global_real_argb_green);
 			}
 
-			for (member_index = 0; member_index < joint_cs->member_count; member_index++)
+			for (short member_index = 0; member_index < joint_cs->member_count; member_index++)
 			{
 				if (joint_cs->members[member_index].actor_index != NONE)
 				{
 					actor_datum *actor = actor_get(joint_cs->members[member_index].actor_index);
-
-					render_debug_line(true, &center, &actor->input.position.head_position, global_real_argb_green);
+					render_debug_line(true, &average, &actor->input.position.head_position, global_real_argb_green);
 				}
 			}
 		}

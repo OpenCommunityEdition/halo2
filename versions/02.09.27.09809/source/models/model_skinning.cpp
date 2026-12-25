@@ -8,7 +8,9 @@
 #include "objects/objects.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#ifdef _XBOX
 #include <xmmintrin.h>
+#endif
 
 /* ---------- constants */
 
@@ -88,13 +90,17 @@ long render_model_build_skinning_for_base_nodes(long render_model_index, real_ma
 
 	for (long node_index = 0; node_index < render_model->nodes.count; node_index++)
 	{
+#ifdef _XBOX
 		_mm_prefetch((char const *)(&object_node_matrices[node_index] + 1), _MM_HINT_T0);
 		_mm_prefetch((char const *)(&object_node_matrices[node_index] + 1) + 32, _MM_HINT_T0);
+#endif
 
 		render_model_node const *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, node_index, render_model_node);
 
+#ifdef _XBOX
 		_mm_prefetch((char const *)&(node + 1)->default_inverse_matrix, _MM_HINT_T0);
 		_mm_prefetch((char const *)&(node + 1)->default_inverse_matrix + 32, _MM_HINT_T0);
+#endif
 
 		s_model_skinning_matrix *base_node_matrix = &base_node_matrices[node_index];
 
@@ -122,7 +128,11 @@ long render_model_build_skinning_for_base_nodes(long render_model_index, real_ma
 
 void render_model_build_skinning(long object_index, long render_model_index, real_matrix4x3 const *input_object_node_matrices, byte const *region_section_indices, long level_of_detail, bool first_person, long expected_total_matrix_count, s_model_skinning *skinning)
 {
+#ifdef _XBOX
 	__declspec(align(16)) s_model_skinning_matrix base_node_matrix_storage[MAXIMUM_NODES_PER_MODEL];
+#else
+	s_model_skinning_matrix base_node_matrix_storage[MAXIMUM_NODES_PER_MODEL];
+#endif
 	s_model_skinning_matrix *base_node_matrices = base_node_matrix_storage;
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);
 	long section_group_index = render_model->section_group_indices[level_of_detail];

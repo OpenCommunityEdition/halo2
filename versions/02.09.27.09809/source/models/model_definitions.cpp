@@ -562,12 +562,7 @@ static bool model_variant_state_convert_v1(unsigned long version, tag_field cons
 
 	new_state->permutation_name = old_state->permutation_name;
 
-	if (old_state->state < k_number_of_model_states)
-	{
-		new_state->state = old_state->state;
-		new_state->state_property_flags = 0;
-	}
-	else
+	if (old_state->state >= k_number_of_model_states)
 	{
 		new_state->state = _model_state_default;
 
@@ -592,6 +587,11 @@ static bool model_variant_state_convert_v1(unsigned long version, tag_field cons
 			match_unreachable(THIS_FILE, 645);
 			break;
 		}
+	}
+	else
+	{
+		new_state->state = old_state->state;
+		new_state->state_property_flags = 0;
 	}
 
 	return true;
@@ -659,7 +659,9 @@ static void model_strip_dialogue(long model_index)
 
 	for (variant_index = 0; variant_index < model->variants.count; variant_index++)
 	{
-		tag_reference_set(&TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant)->dialogue, NONE, "");
+		s_model_variant *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant);
+
+		tag_reference_set(&variant->dialogue, NONE, "");
 	}
 }
 
@@ -1034,8 +1036,8 @@ static void model_postprocess_validate_animation_graph(long model_index)
 
 	if (model->animation_graph.index != NONE)
 	{
-		char error_string[k_model_error_length] = "";
 		c_model_animation_graph const *graph = c_model_animation_graph::get(model->animation_graph.index);
+		char error_string[k_model_error_length] = "";
 		long node_index;
 		short animation_index;
 
@@ -1160,7 +1162,11 @@ static void model_postprocess_variant_states(long model_index, long variant_inde
 		{
 			BIT_VECTOR_SET_FLAG(used_states, flattened_state_index, true);
 
-			if (variant_state->permutation_name != _string_id_empty_string)
+			if (variant_state->permutation_name == _string_id_empty_string)
+			{
+				variant_state->runtime_permutation_index = NONE;
+			}
+			else
 			{
 				long runtime_permutation_index = model_find_permutation_by_name(model_index, variant_region->runtime_region_index, variant_state->permutation_name);
 
@@ -1179,10 +1185,6 @@ static void model_postprocess_variant_states(long model_index, long variant_inde
 						string_id_get_string_const(variant_state->permutation_name));
 					variant_state->runtime_permutation_index = NONE;
 				}
-			}
-			else
-			{
-				variant_state->runtime_permutation_index = NONE;
 			}
 		}
 		else
@@ -1722,8 +1724,8 @@ static bool compare_permutation_states(long a, long b, void const *compare_data)
 /* Orders the permutations of a region from the most to the least damaged. */
 static bool model_region_sort_permutations_by_state(long model_index, long region_index, c_permutation_order *permutation_order)
 {
-	char error_string[1024] = "";
 	s_model_definition *model = model_definition_get(model_index);
+	char error_string[1024] = "";
 	bool region_found = false;
 
 	permutation_order->set_all(NONE);
@@ -1847,8 +1849,8 @@ static void model_postprocess_validate_physics_model(long model_index)
 
 	if (model->physics_model.index != NONE)
 	{
-		char error_string[k_model_error_length] = "";
 		s_physics_model_definition *physics_model = physics_model_definition_get(model->physics_model.index);
+		char error_string[k_model_error_length] = "";
 		long phantom_type_index;
 		long node_index;
 		long region_index;

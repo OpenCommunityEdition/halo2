@@ -11,6 +11,7 @@
 /* ---------- forward declarations */
 
 class c_persist_stream;
+class c_sync_target;
 
 /* ---------- constants */
 
@@ -87,6 +88,9 @@ void const *tag_file_index_get();
 void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *tag_file_index, unsigned long key_group_tag, char const *key_name, bool match_path_prefix);
 bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_index_file *file);
 bool tag_file_indices_creator_tags_equal(void const *index0, void const *index1);
+#ifdef TAG_BUILD
+bool tag_file_index_matches_target(void const *tag_file_index, c_sync_target *target, unsigned long index_offset, char const *file_name);
+#endif
 bool tag_file_indices_target_systems_equal(void const *tag_file_index, char const *target_system_name);
 void tag_file_indices_difference_new(tag_file_indices_difference *difference, void const *old_index, void const *new_index);
 void tag_file_indices_difference_new_with_forced_groups(tag_file_indices_difference *difference, void const *old_index, void const *new_index, unsigned long const *forced_group_tags, long forced_group_tag_count);

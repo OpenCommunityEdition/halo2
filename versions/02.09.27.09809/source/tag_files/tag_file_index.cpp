@@ -11,6 +11,9 @@
 #include "tag_files/files.h"
 #include "tag_files/tag_file_index.h"
 #include "tag_files/tag_files.h"
+#ifdef TAG_BUILD
+#include "tag_files/tag_files_sync_host_target.h"
+#endif
 #include "tag_files/tag_groups.h"
 #include "toolbox/simple_persist_streams.h"
 #include <stdio.h>
@@ -549,6 +552,31 @@ bool tag_file_indices_creator_tags_equal(void const *index0, void const *index1)
 
 	return system_unique_identifiers_equal(&header1->creator_tag, &header0->creator_tag);
 }
+
+#ifdef TAG_BUILD
+
+/* The name is inferred: does the index in this file of the target have the same creator tag? */
+bool tag_file_index_matches_target(void const *tag_file_index, c_sync_target *target, unsigned long index_offset, char const *file_name)
+{
+	bool matches = false;
+	tag_file_index_header const *header = tag_file_index_verify(tag_file_index);
+
+	if (header)
+	{
+		tag_file_index_header target_header;
+		unsigned long size_read;
+
+		if (target->read_file(file_name, index_offset, &target_header, sizeof(target_header), &size_read) &&
+			tag_file_index_header_valid(&target_header))
+		{
+			matches = system_unique_identifiers_equal(&target_header.creator_tag, &header->creator_tag);
+		}
+	}
+
+	return matches;
+}
+
+#endif
 
 bool tag_file_indices_target_systems_equal(void const *tag_file_index, char const *target_system_name)
 {

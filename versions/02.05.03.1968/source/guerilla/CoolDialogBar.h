@@ -8,7 +8,7 @@
 
 /* ---------- types */
 
-/* a docking bar that holds a dialog and can be resized, after CCoolDialogBar published on codeguru.com */
+/* a docking bar that holds a dialog and can be resized; the class was published on codeguru.com, see docs/project.md */
 class CCoolDialogBar : public CControlBar
 {
 public:

@@ -166,9 +166,9 @@ BOOL CCoolDialogBar::Create(CWnd* pParentWnd, CDialog* pDialog, const CString& p
 	CRect rect;
 
 	m_pDialog->GetWindowRect(rect);
-	m_sizeHorz = m_sizeFloat = m_sizeVert = rect.Size();
-	m_sizeVert.cx += m_cxEdge + m_cxBorder;
+	m_sizeHorz = m_sizeVert = m_sizeFloat = rect.Size();
 	m_sizeHorz.cy += m_cxEdge + m_cxBorder;
+	m_sizeVert.cx += m_cxEdge + m_cxBorder;
 	SetDlgCtrlID(nID);
 
 	return TRUE;
@@ -595,9 +595,9 @@ void CCoolDialogBar::DrawGripper(CDC& dc)
 
 	if (m_dwStyle & CBRS_ORIENT_HORZ)
 	{
+		m_rectGripper.top = gripper.top + 40;
 		m_rectGripper.bottom = gripper.bottom;
 		m_rectGripper.left = gripper.left;
-		m_rectGripper.top = gripper.top + 40;
 		m_rectGripper.right = gripper.left + 20;
 
 		m_rectClose.left = gripper.left + 7;
@@ -610,9 +610,9 @@ void CCoolDialogBar::DrawGripper(CDC& dc)
 		m_rectUndock.OffsetRect(0, 13);
 		dc.DrawFrameControl(m_rectUndock, DFC_CAPTION, DFCS_CAPTIONMAX);
 
+		gripper.top += 38;
 		gripper.bottom -= 10;
 		gripper.left += 10;
-		gripper.top += 38;
 		gripper.right = gripper.left + 3;
 		dc.Draw3dRect(gripper, m_clrBtnHilight, m_clrBtnShadow);
 		gripper.OffsetRect(4, 0);
@@ -635,8 +635,8 @@ void CCoolDialogBar::DrawGripper(CDC& dc)
 		m_rectUndock.OffsetRect(-13, 0);
 		dc.DrawFrameControl(m_rectUndock, DFC_CAPTION, DFCS_CAPTIONMAX);
 
-		gripper.left += 10;
 		gripper.right -= 38;
+		gripper.left += 10;
 		gripper.top += 10;
 		gripper.bottom = gripper.top + 3;
 		dc.Draw3dRect(gripper, m_clrBtnHilight, m_clrBtnShadow);

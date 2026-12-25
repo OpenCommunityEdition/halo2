@@ -264,8 +264,8 @@ real main_time_update(void)
 		seconds_elapsed = (current_milliseconds - main_time_globals.last_milliseconds) / 1000.0f;
 	}
 
-	seconds_elapsed *= game_speed;
 #else
+	real game_speed = 1.0f;
 	__int64 current_vblank_index;
 	real seconds_elapsed;
 
@@ -278,6 +278,8 @@ real main_time_update(void)
 
 	current_vblank_index = rasterizer_globals.vblank_index;
 #endif
+
+	seconds_elapsed *= game_speed;
 
 	if (movie_recording())
 	{

@@ -20,7 +20,7 @@ enum
 };
 
 /* e_function_parameter */
-static unsigned long const function_parameter_field_ids[k_function_parameter_count] =
+static int const function_parameter_field_ids[k_function_parameter_count] =
 {
 	'fnin',
 	'fnir',

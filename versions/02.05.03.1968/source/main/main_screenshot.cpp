@@ -18,6 +18,12 @@
 
 #define THIS_FILE "\\prophets\\source\\main\\main_screenshot.cpp"
 
+#ifdef _XBOX
+#define MOVIE_FRAME_FILE_NAME_FORMAT "d:\\movie\\frame%06d.tif"
+#else
+#define MOVIE_FRAME_FILE_NAME_FORMAT "movie\\frame%06d.tif"
+#endif
+
 enum
 {
 	k_maximum_screenshot_size = 32,
@@ -90,7 +96,7 @@ bool screenshot_render(render_window *window)
 
 			if (movie_recording())
 			{
-				_snprintf(filename, sizeof(filename), "d:\\movie\\frame%06d.tif", movie_globals.recording_frame_index++);
+				_snprintf(filename, sizeof(filename), MOVIE_FRAME_FILE_NAME_FORMAT, movie_globals.recording_frame_index++);
 			}
 			else
 			{

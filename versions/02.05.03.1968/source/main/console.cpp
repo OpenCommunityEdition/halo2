@@ -26,6 +26,12 @@
 
 #define THIS_FILE "\\prophets\\source\\main\\console.cpp"
 
+#ifdef _XBOX
+#define INITIAL_COMMANDS_FILE_NAME "d:\\init.txt"
+#else
+#define INITIAL_COMMANDS_FILE_NAME "init.txt"
+#endif
+
 enum
 {
 	_console_key = _key_backquote,
@@ -93,11 +99,11 @@ void console_execute_initial_commands(void)
 
 	if (!game_in_editor())
 	{
-		init = fopen("d:\\init.txt", "r");
+		init = fopen(INITIAL_COMMANDS_FILE_NAME, "r");
 	}
 	else
 	{
-		init = fopen("editor_d:\\init.txt", "r");
+		init = fopen("editor_" INITIAL_COMMANDS_FILE_NAME, "r");
 	}
 
 	if (init)

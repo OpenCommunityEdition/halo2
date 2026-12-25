@@ -10,6 +10,12 @@
 
 #define THIS_FILE "\\prophets\\source\\networking\\logic\\network_life_cycle.cpp"
 
+#ifdef _XBOX
+#define LOCAL_TRANSPORT_PLATFORM _transport_platform_xbox
+#else
+#define LOCAL_TRANSPORT_PLATFORM _transport_platform_pc
+#endif
+
 /* ---------- types */
 
 struct s_network_life_cycle_globals
@@ -255,7 +261,7 @@ static bool network_life_cycle_create_local_squad(long squad_session_class)
 
 	if (life_cycle_globals.squad_session->disconnected())
 	{
-		if (life_cycle_globals.squad_session->create_session(squad_session_class, 0, 0))
+		if (life_cycle_globals.squad_session->create_session(squad_session_class, 0, LOCAL_TRANSPORT_PLATFORM))
 		{
 			created_squad = true;
 		}

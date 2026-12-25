@@ -43,11 +43,7 @@ void structure_bsp_header_deregister_vertex_buffers(cache_file_structure_bsp_hea
 cache_file_status cache_files_get_file_status(char const *map_name);
 bool cache_files_copy_start(char const *map_name, cache_file_priority priority);
 void cache_files_copy_set_priority(bool blocking);
-#ifdef TAG_BUILD
-inline void cache_files_copy_do_work(void);
-#else
 void cache_files_copy_do_work(void);
-#endif
 bool cache_files_copy_in_progress(real *progress);
 void cache_files_copy_halt(void);
 long cache_file_round_up_read_size(long size);
@@ -64,14 +60,5 @@ void build_cache_file_cancel(void);
 /* ---------- globals */
 
 extern bool display_precache_progress;
-
-/* ---------- inline code */
-
-#ifdef TAG_BUILD
-/* tags are loaded from their files, there is no map to copy */
-inline void cache_files_copy_do_work(void)
-{
-}
-#endif
 
 #endif // __CACHE_FILES_WINDOWS_H__

@@ -231,7 +231,9 @@ static void main_loop_body(void)
 	async_idle();
 	shell_idle();
 	tag_files_xbox_reload_changed_tags();
+#ifndef TAG_BUILD
 	cache_files_copy_do_work();
+#endif
 	async_statistics_display();
 
 	if (!shell_application_is_paused())

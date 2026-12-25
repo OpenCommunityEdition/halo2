@@ -215,7 +215,7 @@ TAG_BLOCK_WITH_FIELD_SETS(global_collision_bsp_block, "global_collision_bsp_bloc
 
 /* These return false when the value does not fit. */
 
-static bool shrink_byte(byte &small_value, word large_value)
+static bool shrink_index_byte(byte &small_value, word large_value)
 {
 	small_value = (byte)large_value;
 
@@ -223,14 +223,14 @@ static bool shrink_byte(byte &small_value, word large_value)
 }
 
 /* An unsigned index, where UNSIGNED_SHORT_MAX stands for NONE. */
-static bool shrink_word(word &small_value, long large_value)
+static bool shrink_index_word(word &small_value, long large_value)
 {
 	small_value = (word)large_value;
 
 	return large_value >= 0 && large_value < UNSIGNED_SHORT_MAX;
 }
 
-static bool shrink_short(short &small_value, long large_value)
+static bool shrink_index_short(short &small_value, long large_value)
 {
 	small_value = (short)large_value;
 
@@ -268,7 +268,7 @@ bool shrink_bsp3d_nodes(long count, small_bsp3d_node *small_nodes, large_bsp3d_n
 		small_bsp3d_node *small = &small_nodes[index];
 		large_bsp3d_node const *large = &large_nodes[index];
 
-		if (shrink_short(small->plane_index, large->plane_index) &&
+		if (shrink_index_short(small->plane_index, large->plane_index) &&
 			shrink_designator(small->child_indices[0], large->child_indices[0]) &&
 			shrink_designator(small->child_indices[1], large->child_indices[1]))
 		{
@@ -291,7 +291,7 @@ static bool shrink_first_bsp2d_reference(small_collision_leaf *small, large_coll
 
 	if (small->bsp2d_reference_count != 0)
 	{
-		success = shrink_word(small->first_bsp2d_reference_index, large->first_bsp2d_reference_index);
+		success = shrink_index_word(small->first_bsp2d_reference_index, large->first_bsp2d_reference_index);
 	}
 	else
 	{
@@ -310,8 +310,8 @@ bool shrink_collision_leaves(long count, small_collision_leaf *small_leaves, lar
 		small_collision_leaf *small = &small_leaves[index];
 		large_collision_leaf const *large = &large_leaves[index];
 
-		if (shrink_byte(small->flags, large->flags) &&
-			shrink_byte(small->bsp2d_reference_count, large->bsp2d_reference_count) &&
+		if (shrink_index_byte(small->flags, large->flags) &&
+			shrink_index_byte(small->bsp2d_reference_count, large->bsp2d_reference_count) &&
 			shrink_first_bsp2d_reference(small, large))
 		{
 		}
@@ -342,6 +342,59 @@ bool shrink_bsp2d_references(long count, small_bsp2d_reference *small_references
 		{
 			error(_error_silent, "### ERROR couldn't shrink reference #%d (p#%d r#%d)", index, large->plane_designator, large->root_index);
 			success = false;
+		}
+	}
+
+	return success;
+}
+
+/* The nodes of the small form are indexed from the node itself. */
+bool shrink_bsp2d_nodes_node_offset(long count, large_bsp2d_node const *large_nodes, small_bsp2d_node *small_nodes)
+{
+	bool success = true;
+
+	for (long index = 0; index < count; index++)
+	{
+		large_bsp2d_node const *large = &large_nodes[index];
+		small_bsp2d_node *small = &small_nodes[index];
+
+		small->plane = large->plane;
+
+		for (long child = 0; child < NUMBEROF(large->child_indices); child++)
+		{
+			long large_index = large->child_indices[child];
+			short small_index = NONE;
+
+			if (!TEST_FLAG(large_index, 31))
+			{
+				long node_offset = large_index - index;
+
+				if (node_offset < SHORT_MAX)
+				{
+					small_index = (short)(node_offset & MASK(15));
+				}
+				else
+				{
+					error(_error_silent, "### ERROR couldn't build small bsp2d node (#%d) because it referenced an out of range node (#%d)", index, large_index);
+					success = false;
+				}
+			}
+			else
+			{
+				long leaf_index = large_index & MASK(31);
+
+				if (leaf_index < SHORT_MAX)
+				{
+					small_index = (short)(FLAG(15) | leaf_index);
+				}
+				else
+				{
+					error(_error_silent, "### ERROR couldn't build small bsp2d node (#%d) because it referenced an out of range leaf (#%d)", index, leaf_index);
+					success = false;
+				}
+			}
+
+			small->child_indices[child] = small_index;
 		}
 	}
 
@@ -382,8 +435,8 @@ bool shrink_collision_surfaces(long count, small_collision_surface *small_surfac
 		large_collision_surface const *large = &large_surfaces[index];
 
 		if (shrink_designator(small->plane_designator, large->plane_designator) &&
-			shrink_word(small->first_edge_index, large->first_edge_index) &&
-			shrink_short(small->material_index, large->material_index))
+			shrink_index_word(small->first_edge_index, large->first_edge_index) &&
+			shrink_index_short(small->material_index, large->material_index))
 		{
 			small->flags = large->flags;
 			small->breakable_surface_index = large->breakable_surface_index;
@@ -407,12 +460,12 @@ bool shrink_collision_edges(long count, small_collision_edge *small_edges, large
 		small_collision_edge *small = &small_edges[index];
 		large_collision_edge const *large = &large_edges[index];
 
-		if (shrink_word(small->vertex_indices[0], large->vertex_indices[0]) &&
-			shrink_word(small->vertex_indices[1], large->vertex_indices[1]) &&
-			shrink_word(small->edge_indices[0], large->edge_indices[0]) &&
-			shrink_word(small->edge_indices[1], large->edge_indices[1]) &&
-			shrink_short(small->surface_indices[0], large->surface_indices[0]) &&
-			shrink_short(small->surface_indices[1], large->surface_indices[1]))
+		if (shrink_index_word(small->vertex_indices[0], large->vertex_indices[0]) &&
+			shrink_index_word(small->vertex_indices[1], large->vertex_indices[1]) &&
+			shrink_index_word(small->edge_indices[0], large->edge_indices[0]) &&
+			shrink_index_word(small->edge_indices[1], large->edge_indices[1]) &&
+			shrink_index_short(small->surface_indices[0], large->surface_indices[0]) &&
+			shrink_index_short(small->surface_indices[1], large->surface_indices[1]))
 		{
 			small->unknown_0C = 0;
 		}
@@ -435,7 +488,7 @@ bool shrink_collision_vertices(long count, small_collision_vertex *small_vertice
 		small_collision_vertex *small = &small_vertices[index];
 		large_collision_vertex const *large = &large_vertices[index];
 
-		if (shrink_word(small->first_edge_index, large->first_edge_index))
+		if (shrink_index_word(small->first_edge_index, large->first_edge_index))
 		{
 			small->point = large->point;
 			small->sink = 0;

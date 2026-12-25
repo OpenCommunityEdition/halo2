@@ -177,7 +177,7 @@ void c_sphere_tree_test_game_view_message_handler::process_post(game_view_messag
 		break;
 
 	case _game_view_message_render:
-		if (m_tree)
+		if (m_tree.get())
 		{
 			real_rectangle2d const bounds = render.projection.projection_bounds;
 			real_vector3d right;

@@ -59,6 +59,7 @@ void connected_geometry::setup(char const *name, char const *source_name, error_
 
 bool connected_geometry::check_designator_reference_exists(array_template<long> const *designators, long designator_primary_index_mask, long reference_index) const
 {
+	bool exists = false;
 	long designator_index;
 
 	match_assert(THIS_FILE, 107, designators);
@@ -68,11 +69,12 @@ bool connected_geometry::check_designator_reference_exists(array_template<long> 
 	{
 		if ((designators->element(designator_index) & designator_primary_index_mask) == reference_index)
 		{
-			return true;
+			exists = true;
+			break;
 		}
 	}
 
-	return false;
+	return exists;
 }
 
 bool connected_geometry::check_designators_are_valid(array_template<long> const *designators, long designator_primary_index_range, long designator_secondary_index_bits, long designator_secondary_index_range, long designator_has_flag) const
@@ -124,9 +126,14 @@ bool connected_geometry::check_designators_are_valid(array_template<long> const 
 
 long connected_geometry::remap_designator(long designator, long designator_primary_index_mask, array_template<long> const *remap_table) const
 {
+	long primary_index = designator & designator_primary_index_mask;
+
 	match_assert(THIS_FILE, 194, remap_table);
 
-	return remap_table->element(designator & designator_primary_index_mask) | (designator & ~designator_primary_index_mask);
+	designator &= ~designator_primary_index_mask;
+	designator |= remap_table->element(primary_index);
+
+	return designator;
 }
 
 void connected_geometry::remap_designator_array(array_template<long> *designators, long designator_primary_index_mask, array_template<long> const *remap_table) const
@@ -138,7 +145,9 @@ void connected_geometry::remap_designator_array(array_template<long> *designator
 
 	for (designator_index = 0; designator_index < designators->count; designator_index++)
 	{
-		designators->element(designator_index) = remap_designator(designators->element(designator_index), designator_primary_index_mask, remap_table);
+		long designator = designators->element(designator_index);
+
+		designators->element(designator_index) = remap_designator(designator, designator_primary_index_mask, remap_table);
 	}
 }
 
@@ -222,7 +231,7 @@ void connected_geometry::reapply_geometry_classifications(void)
 				}
 
 				match_assert(THIS_FILE, 535, section->most_influential_node_index==rigid_node_index);
-				nodes_per_point = MIN(nodes_per_point, 1);
+				nodes_per_point = MIN(1, nodes_per_point);
 				break;
 			}
 
@@ -243,13 +252,13 @@ void connected_geometry::reapply_geometry_classifications(void)
 					match_assert(THIS_FILE, 558, triangle->most_influential_node_index==rigid_node_index);
 				}
 
-				nodes_per_point = MIN(nodes_per_point, 1);
+				nodes_per_point = MIN(1, nodes_per_point);
 				break;
 			}
 
 			case _geometry_classification_skinned:
 			{
-				nodes_per_point = MIN(nodes_per_point, MAXIMUM_NODE_INDICES_PER_CONNECTED_POINT);
+				nodes_per_point = MIN(MAXIMUM_NODE_INDICES_PER_CONNECTED_POINT, nodes_per_point);
 				break;
 			}
 
@@ -381,8 +390,9 @@ long connected_geometry::section_add_jms_file(long section_index, file_reference
 {
 	connected_section *section = sections.get_element(section_index);
 	long jms_file_index = section->jms_files.new_element_index();
+	file_reference *jms_file = section->jms_files.get_element(jms_file_index);
 
-	file_reference_copy(section->jms_files.get_element(jms_file_index), file);
+	file_reference_copy(jms_file, file);
 
 	return jms_file_index;
 }
@@ -605,9 +615,13 @@ bool connected_geometry::compare_triangle_designators_by_section(long const *a, 
 	long triangle_index_a = VERTEX_TRIANGLE_DESIGNATOR_INDEX(*a);
 	long triangle_index_b = VERTEX_TRIANGLE_DESIGNATOR_INDEX(*b);
 
+
 	match_assert(THIS_FILE, 3293, _this);
 
-	return geometry->triangles.get_element(triangle_index_a)->section_index > geometry->triangles.get_element(triangle_index_b)->section_index;
+	connected_triangle const *triangle_a = geometry->triangles.get_element(triangle_index_a);
+	connected_triangle const *triangle_b = geometry->triangles.get_element(triangle_index_b);
+
+	return triangle_a->section_index > triangle_b->section_index;
 }
 
 bool connected_geometry::compare_triangle_designators_by_material(long const *a, long const *b, void const *_this)
@@ -618,7 +632,10 @@ bool connected_geometry::compare_triangle_designators_by_material(long const *a,
 
 	match_assert(THIS_FILE, 3312, _this);
 
-	return geometry->triangles.get_element(triangle_index_a)->material_index > geometry->triangles.get_element(triangle_index_b)->material_index;
+	connected_triangle const *triangle_a = geometry->triangles.get_element(triangle_index_a);
+	connected_triangle const *triangle_b = geometry->triangles.get_element(triangle_index_b);
+
+	return triangle_a->material_index > triangle_b->material_index;
 }
 
 void connected_geometry::copy_point_data(connected_point *dest, connected_point const *src) const
@@ -766,9 +783,10 @@ bool connected_geometry::compare_node_weighting(long const *const node_indices_a
 
 		if (node_index_a == NONE && node_index_b == NONE)
 		{
-			return true;
+			break;
 		}
-		else if (node_index_a != NONE && (node_index_a < node_index_b || node_index_b == NONE))
+
+		if (node_index_a != NONE && (node_index_a < node_index_b || node_index_b == NONE))
 		{
 			if (fabs(node_weight_a) > epsilon)
 			{
@@ -801,6 +819,8 @@ bool connected_geometry::compare_node_weighting(long const *const node_indices_a
 			sorted_index_b++;
 		}
 	}
+
+	return true;
 }
 
 bool connected_geometry::delete_point_vertex_index(long point_index, long vertex_index)
@@ -1148,9 +1168,7 @@ bool connected_geometry::error_add_plane_triangles(long report_index, error_repo
 
 void connected_geometry::report_summary(connected_geometry_summary *summary) const
 {
-	bool LOD_used[NUMBER_OF_GEOMETRY_DETAIL_LEVELS];
 	long region_index;
-	long section_index;
 
 	match_assert(THIS_FILE, 6225, summary);
 
@@ -1177,16 +1195,21 @@ void connected_geometry::report_summary(connected_geometry_summary *summary) con
 		}
 	}
 
-	csmemset(LOD_used, false, sizeof(LOD_used));
-
-	for (section_index = 0; section_index < sections.count; section_index++)
 	{
-		connected_section const *section = sections.get_element(section_index);
+		bool LOD_used[NUMBER_OF_GEOMETRY_DETAIL_LEVELS];
+		long section_index;
 
-		if (section->highest_LOD_index >= 0 && section->highest_LOD_index < NUMBER_OF_GEOMETRY_DETAIL_LEVELS && !LOD_used[section->highest_LOD_index])
+		csmemset(LOD_used, false, sizeof(LOD_used));
+
+		for (section_index = 0; section_index < sections.count; section_index++)
 		{
-			summary->LOD_count++;
-			LOD_used[section->highest_LOD_index] = true;
+			connected_section const *section = sections.get_element(section_index);
+
+			if (section->highest_LOD_index >= 0 && section->highest_LOD_index < NUMBER_OF_GEOMETRY_DETAIL_LEVELS && !LOD_used[section->highest_LOD_index])
+			{
+				summary->LOD_count++;
+				LOD_used[section->highest_LOD_index] = true;
+			}
 		}
 	}
 }

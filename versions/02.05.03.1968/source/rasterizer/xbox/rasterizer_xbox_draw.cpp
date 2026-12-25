@@ -28,11 +28,6 @@
 
 #define THIS_FILE "\\prophets\\source\\rasterizer\\xbox\\rasterizer_xbox_draw.cpp"
 
-enum
-{
-	NUMBER_OF_RENDER_SCENE_TYPES = 3
-};
-
 /* ---------- macros */
 
 #define PROFILE_EVENT_COLOR D3DCOLOR_ARGB(255, 255, 255, 127)

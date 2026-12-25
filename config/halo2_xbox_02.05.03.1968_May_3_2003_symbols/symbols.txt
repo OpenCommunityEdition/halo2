@@ -3074,3 +3074,7 @@ _g_async_priority_statistics = 0x00882C80 async.obj size:0x6C
 ?async_write_position_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E5FD0 async_helpers.obj
 ?set_file_size_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E61D0 async_helpers.obj
 ?read_entire_file_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E6310 async_helpers.obj
+
+# orbiting_camera.obj
+_orbiting_camera_latency = 0x00716974 orbiting_camera.obj size:0x4
+_orbiting_camera_z_offset = 0x00716978 orbiting_camera.obj size:0x4

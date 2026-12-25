@@ -8,6 +8,7 @@ Try it on a build whose map has them: tools/statics.py --check -v symbols"""
 import argparse
 import bisect
 import collections
+import itertools
 import re
 
 from linker_map import Symbol
@@ -78,9 +79,9 @@ def find_statics(xbe, linker_map, ours):
                         if m and b"\0" not in xbe.read(value, m.end() - 1):
                             vote[m[1].decode().lower() + ".obj"] += 3
                 votes.append(vote)
-            score = lambda k: sum(v[before.object] - v[after.object] for v in votes[:k]) + \
-                sum(v[after.object] - v[before.object] for v in votes[k:])
-            split = max(range(len(run) + 1), key=lambda k: (score(k), k))
+            # The best place for the border: more votes for the first object before it, and for the second after it.
+            sums = [0, *itertools.accumulate(v[before.object] - v[after.object] for v in votes)]
+            split = max(range(len(run) + 1), key=lambda k: (sums[k], k))
             for i, a in enumerate(run):
                 owner[a] = before.object if i < split else after.object
 

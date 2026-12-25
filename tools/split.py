@@ -15,7 +15,10 @@ import argparse
 import bisect
 import collections
 import dataclasses
+import hashlib
 import json
+import os
+import pickle
 import re
 import struct
 import subprocess
@@ -34,6 +37,7 @@ from xbe import Xbe
 HEX = re.compile(r"0x([0-9a-f]+)")
 MEMORY = re.compile(r"\[([^\]]*)\]")
 CHUNK = 1500
+SCAN_VERSION = 1  # of what Scanner.instructions keeps
 FILL = 0xCC
 DIR32, REL32 = 6, 20
 EXECUTABLE = "executable"
@@ -109,11 +113,22 @@ class Scanner:
         self.low, self.high, self.exact = low, high, exact
         self.text_end, self.data_low, self.data_high = text_end, data_low, data_high
         self.cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        self.kept, self.new = {}, {}
 
     def inside(self, value):
         """Whether an address lies in a variable of known size."""
         i = bisect.bisect_right(self.begins, value) - 1
         return i >= 0 and value < self.sized[i][1]
+
+    def instructions(self, va, code):
+        """The instructions that can contain an address. That does not depend on any names, so it is kept."""
+        key = va, len(code)
+        if key not in self.kept:
+            self.kept[key] = self.new[key] = [
+                i for i in self.cs.disasm_lite(code, va)
+                if "fs:[0]" in i[3] or i[1] >= 5 and ("[" in i[3] or i[2][0] != "j" and i[2] != "call")
+                and any(self.low <= int(n, 16) < self.high for n in HEX.findall(i[3]))]
+        return self.kept[key]
 
     def scan(self, va, code):
         """Returns [(address of the field, target)]."""
@@ -121,13 +136,11 @@ class Scanner:
         tables = set()  # of pointers, in the code after the function's instructions
         end = va + len(code)
         limit = end  # start of the jump tables MSVC puts after the code
-        for address, size, mnemonic, operands in self.cs.disasm_lite(code, va):
+        for address, size, mnemonic, operands in self.instructions(va, code):
             if address >= limit:
                 break
             if "fs:[0]" in operands:
                 found.append((address + size - 4, 0))
-                continue
-            if size < 5 or mnemonic[0] == "j" and "[" not in operands or mnemonic == "call" and "[" not in operands:
                 continue
             memory = MEMORY.search(operands)
             for m in HEX.finditer(operands):
@@ -179,7 +192,8 @@ def _init_scanner(*args):
 
 
 def _scan(functions):
-    return [hit for va, code in functions for hit in _scanner.scan(va, code)]
+    _scanner.new = {}
+    return [hit for va, code in functions for hit in _scanner.scan(va, code)], _scanner.new
 
 
 def string_size(name, data):
@@ -326,10 +340,26 @@ class Splitter:
                   for i in range(0, len(ordered), CHUNK)]
         sized = sorted((a, a + size) for a, (_, _, size) in self.extra.items() if size)
         relocs = {}
-        with ProcessPoolExecutor(jobs, initializer=_init_scanner, 
-                                 initargs=(low, high, exact, self.xbe.section(".text").end, self.rdata.va, self.data.end, sized)) as pool:
-            for hits in pool.map(_scan, chunks):
-                relocs.update(hits)
+        settings = low, high, exact, self.xbe.section(".text").end, self.rdata.va, self.data.end, sized
+        digest = hashlib.sha256(repr((SCAN_VERSION, low, high)).encode() + self.xbe.data).hexdigest()
+        path = Path("build/cache") / f"scan-{digest[:20]}.pickle"
+        kept = pickle.loads(path.read_bytes()) if path.exists() else {}
+        if sum((a, self.functions[a]) not in kept for a in ordered) <= CHUNK:
+            _init_scanner(*settings)
+            _scanner.kept = kept
+            results = map(_scan, chunks)
+        else:
+            pool = ProcessPoolExecutor(jobs, initializer=_init_scanner, initargs=settings)
+            results = pool.map(_scan, chunks)
+        added = {}
+        for hits, new in results:
+            relocs.update(hits)
+            added |= new
+        if added:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_suffix(f".{os.getpid()}")
+            temporary.write_bytes(pickle.dumps(kept | added))
+            temporary.replace(path)
         by_object = collections.defaultdict(list)
         forced = set()
         for value, obj, _ in self.outside:
@@ -628,12 +658,12 @@ def main():
     aliases = splitter.folded() if args.folded else {}
     (args.work / "folded.json").write_text(json.dumps(aliases, indent=0, sort_keys=True))
     repaired = aimed = 0
+    places = sorted(relocs)
+    inside = lambda e: places[bisect.bisect_left(places, e["address"]):bisect.bisect_left(places, e["address"] + e["size"])]
     for unit, entries in units.items():
         tabled = {}
         for name, e in entries.items():
-            if "section" not in e and any(e["address"] <= t < e["address"] + e["size"]
-                                          for a in range(e["address"], e["address"] + e["size"])
-                                          if (t := relocs.get(a)) is not None):
+            if "section" not in e and any(e["address"] <= relocs[a] < e["address"] + e["size"] for a in inside(e)):
                 # Entries point into the function itself, so an addend is an offset from its start.
                 tabled[name] = lambda offset, base=e["address"]: relocs[base + offset] - base
         if tabled:
@@ -647,13 +677,13 @@ def main():
         for name, e in entries.items():
             if "section" in e:
                 continue
-            for a in range(e["address"], e["address"] + e["size"]):
-                place = relocs.get(a), unit.split("/")[-1]
+            for a in inside(e):
+                place = relocs[a], unit.split("/")[-1]
                 outside = splitter.outside.get((*place, name)) or splitter.outside.get((*place, None))
                 if outside:
                     targets[name, a - e["address"]] = outside
                     continue
-                variable = splitter.variable_at(relocs[a]) if own and a in relocs and a not in before else None
+                variable = splitter.variable_at(relocs[a]) if own and a not in before else None
                 if variable and variable[1] + ".obj" != unit.split("/")[-1] and variable[2]:
                     i = bisect.bisect_right(own, relocs[a])
                     if i < len(own) and own[i] - relocs[a] <= 0x1000:

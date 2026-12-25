@@ -9,22 +9,111 @@ triangles do not overlap, the light of every pixel is computed, and the subchart
 
 #include "tool/lightmaps/texture_atlas.h"
 
+#include "bitmaps/bitmap_group.h"
+#include "bitmaps/bitmap_macros.h"
+#include "bitmaps/bitmaps.h"
+#include "bitmaps/bitmaps_inlines.h"
+#include "cseries/cseries_errors.h"
+#include "cseries/progress.h"
 #include "cseries/sort.h"
+#include "geometry/geometry_definitions_new.h"
+#include "rasterizer/rasterizer_vertex_definitions.h"
+#include "structures/structure_lightmap_definitions.h"
 #include "tool/lightmaps/lightmap_intermediate_geometry.h"
 #include "tool/lightmaps/lightmaps.h"
 #include "tool/lightmaps/lightmaps_util.h"
 #include "tool/lightmaps/parametrized_geometry.h"
 
+#include <algorithm>
+#include <queue>
+
 /* ---------- constants */
 
 #define THIS_FILE "lightmaps\\texture_atlas.cpp"
 
+/* The directions in which a box is moved until it meets the bounds or another box. */
+enum
+{
+	_packing_direction_positive_y = 0,
+	_packing_direction_negative_y,
+	_packing_direction_positive_x,
+	_packing_direction_negative_x
+};
+
 /* ---------- types */
+
+struct packable_box
+{
+	static bool sort_by_area(packable_box const &a, packable_box const &b)
+	{
+		return a.bounds.x1 - a.bounds.x0 > b.bounds.x1 - b.bounds.x0;
+	}
+
+	rectangle2d placed_rectangle() const
+	{
+		rectangle2d rectangle;
+
+		rectangle.x0 = bounds.x0 + offset.x;
+		rectangle.x1 = bounds.x1 + offset.x;
+		rectangle.y0 = bounds.y0 + offset.y;
+		rectangle.y1 = bounds.y1 + offset.y;
+
+		return rectangle;
+	}
+
+	void rotate()
+	{
+		rectangle2d old_bounds = bounds;
+
+		bounds.x1 = old_bounds.x0 + old_bounds.y1 - old_bounds.y0;
+		bounds.y1 = old_bounds.y0 + old_bounds.x1 - old_bounds.x0;
+		rotated = !rotated;
+	}
+
+	bool move(long direction, std::list<packable_box *> *placed_boxes, point2d *bounds);
+
+	rectangle2d bounds;
+	point2d offset;
+	long chart_index;
+	long subchart_index;
+	bool rotated;
+};
 
 struct s_sorted_triangle_entry
 {
 	long chart_index;
 	long triangle_index;
+};
+
+struct s_get_pixel_color_data
+{
+	std::vector<c_texture_chart_triangle_fragment> fragments;
+	real_rectangle2d bounds;
+};
+
+struct s_find_neighbor_fragments_helper
+{
+	/* the fragment beside which the triangle lies, NONE for the first ones */
+	long fragment_index;
+
+	long parameterized_triangle_index;
+};
+
+/* A vertex of the section can have several places on the texture: one for each subchart it belongs to. */
+struct vertex_lookup_datum
+{
+	long chart_index;
+	long subchart_index;
+	long parameterized_vertex_index;
+	long raw_vertex_index;
+};
+
+struct s_textured_lightmap_vertex_info
+{
+	real_point2d point;
+	real_vector3d incident_direction;
+	real incident_intensity;
+	real_rgb_color color;
 };
 
 /* ---------- code */
@@ -483,3 +572,1316 @@ void c_texture_atlas::compute_per_vertex_info()
 }
 
 // part 2
+
+bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes, point2d *bounds)
+{
+	rectangle2d start = placed_rectangle();
+	rectangle2d swept = start;
+	std::vector<packable_box *> blocking_boxes;
+	std::list<packable_box *>::iterator iterator;
+	long distance;
+	short dx;
+	short dy;
+
+	switch (direction)
+	{
+	case _packing_direction_positive_y:
+		distance = bounds->y - start.y1;
+		swept.y1 = bounds->y;
+		break;
+	case _packing_direction_negative_y:
+		distance = -start.y0;
+		swept.y0 = 0;
+		break;
+	case _packing_direction_positive_x:
+		distance = bounds->x - start.x1;
+		swept.x1 = bounds->x;
+		break;
+	case _packing_direction_negative_x:
+		distance = -start.x0;
+		swept.x0 = 0;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 880);
+	}
+
+	for (iterator = placed_boxes->begin(); iterator != placed_boxes->end(); ++iterator)
+	{
+		rectangle2d obstacle = (*iterator)->placed_rectangle();
+
+		if (MAX(obstacle.x0, swept.x0) < MIN(obstacle.x1, swept.x1) && MAX(obstacle.y0, swept.y0) < MIN(obstacle.y1, swept.y1))
+		{
+			switch (direction)
+			{
+			case _packing_direction_positive_y:
+				distance = MIN(distance, obstacle.y0 - start.y1);
+				break;
+			case _packing_direction_negative_y:
+				distance = MAX(distance, obstacle.y1 - start.y0);
+				break;
+			case _packing_direction_positive_x:
+				distance = MIN(distance, obstacle.x0 - start.x1);
+				break;
+			case _packing_direction_negative_x:
+				distance = MAX(distance, obstacle.x1 - start.x0);
+				break;
+			default:
+				match_unreachable(THIS_FILE, 910);
+			}
+		}
+	}
+
+	if (distance == 0)
+	{
+		return false;
+	}
+
+	dx = 0;
+	dy = 0;
+	switch (direction)
+	{
+	case _packing_direction_positive_y:
+	case _packing_direction_negative_y:
+		dy = (short)distance;
+		break;
+	case _packing_direction_positive_x:
+	case _packing_direction_negative_x:
+		dx = (short)distance;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 934);
+	}
+	offset.x += dx;
+	offset.y += dy;
+
+	return true;
+}
+
+/* Drops the boxes one after the other into the corner of a rectangle: from the right to the left, and up as long as there is room. */
+void pack_boxes(point2d *bounds, std::list<packable_box *> *boxes, std::list<packable_box *> *placed_boxes)
+{
+	while (true)
+	{
+		std::list<packable_box *>::iterator best = boxes->end();
+		long pass_index;
+
+		for (pass_index = 0; pass_index < 2 && best == boxes->end(); pass_index++)
+		{
+			std::list<packable_box *>::iterator iterator;
+
+			for (iterator = boxes->begin(); iterator != boxes->end(); ++iterator)
+			{
+				packable_box box = **iterator;
+				rectangle2d rectangle;
+				point2d corner;
+				bool moved_x;
+				bool moved_y;
+
+				if (pass_index == 1)
+				{
+					box.rotate();
+				}
+
+				corner.x = bounds->x;
+				corner.y = 0;
+				box.offset.x = corner.x - box.bounds.x0;
+				box.offset.y = corner.y - box.bounds.y0;
+
+				do
+				{
+					moved_x = box.move(_packing_direction_negative_x, placed_boxes, bounds);
+					moved_y = box.move(_packing_direction_positive_y, placed_boxes, bounds);
+				}
+				while (moved_y || moved_x);
+
+				rectangle = box.placed_rectangle();
+				if (rectangle.x0 >= 0 && rectangle.x1 <= bounds->x && rectangle.y0 >= 0 && rectangle.y1 <= bounds->y)
+				{
+					**iterator = box;
+					best = iterator;
+					break;
+				}
+			}
+		}
+
+		if (best == boxes->end())
+		{
+			break;
+		}
+
+		placed_boxes->push_back(*best);
+		boxes->erase(best);
+	}
+}
+
+long c_texture_atlas::rasterize(long bitmap_group_index)
+{
+	long chart_count = m_charts.size();
+	long bitmap_index;
+
+	if (bitmap_group_index != NONE)
+	{
+		bitmap_group *group = bitmap_group_get(bitmap_group_index);
+		long width = (long)m_width;
+		long height = (long)m_height;
+		bitmap_data *bitmap;
+		long chart_index;
+		long x;
+		long y;
+
+		bitmap_index = bitmap_group_add_bitmap(group, (short)width, (short)height, 1, _bitmap_type_2d, _bitmap_format_a8r8g8b8, 0);
+		if (bitmap_index == NONE)
+		{
+			return bitmap_index;
+		}
+		bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+
+		for (y = 0; y < height; y++)
+		{
+			for (x = 0; x < width; x++)
+			{
+				*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = ((x + y) & 1) ? 0x00804040 : 0x00808040;
+			}
+		}
+
+		for (chart_index = 0; chart_index < chart_count; chart_index++)
+		{
+			c_texture_chart *chart = &m_charts[chart_index];
+			long subchart_count = chart->m_subcharts.size();
+			long subchart_index;
+
+			for (subchart_index = 0; subchart_index < subchart_count; subchart_index++)
+			{
+				c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
+				c_texture_chart_subchart const *parent;
+				long subchart_height = subchart->m_bounds.y1 - subchart->m_bounds.y0;
+				long subchart_width = subchart->m_bounds.x1 - subchart->m_bounds.x0;
+				point2d offset;
+				bool rotated = false;
+
+				offset.x = 0;
+				offset.y = 0;
+				parent = subchart;
+				do
+				{
+					rotated ^= parent->m_rotated;
+					if (parent->m_rotated)
+					{
+						std::swap(offset.x, offset.y);
+					}
+					offset.x = (short)(offset.x + parent->m_packed_bounds.x0);
+					offset.y = (short)(offset.y + parent->m_packed_bounds.y0);
+					parent = parent->m_parent;
+				}
+				while (parent);
+
+				for (y = 0; y < subchart_height; y++)
+				{
+					for (x = 0; x < subchart_width; x++)
+					{
+						unsigned long pixel = subchart->m_pixels[x + y * subchart_width];
+						unsigned long *address;
+
+						if (rotated)
+						{
+							address = (unsigned long *)bitmap_2d_address(bitmap, (short)(y + offset.x), (short)(x + offset.y), 0);
+						}
+						else
+						{
+							address = (unsigned long *)bitmap_2d_address(bitmap, (short)(x + offset.x), (short)(y + offset.y), 0);
+						}
+
+						if (PIXEL32_ALPHA_BITS(pixel) == 0xFF000000)
+						{
+							*address = pixel;
+						}
+						else if (PIXEL32_ALPHA_BITS(*address) != 0xFF000000)
+						{
+							((byte *)address)[3] = 0x80;
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return bitmap_index;
+}
+
+void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
+{
+	long triangle_count = m_triangle_indices.size();
+	long index;
+
+	m_real_bounds = *global_null_rectangle2d;
+
+	for (index = 0; index < triangle_count; index++)
+	{
+		c_texture_chart_triangle const *triangle = &chart->m_triangles[m_triangle_indices[index]];
+		long vertex_index;
+
+		for (vertex_index = 0; vertex_index < 3; vertex_index++)
+		{
+			real_rectangle2d_enclose_point(&m_real_bounds, &chart->m_vertices[triangle->m_vertex_indices[vertex_index]].m_point);
+		}
+	}
+
+	m_bounds.x0 = (short)(floor(m_real_bounds.x0) - 2.0);
+	m_bounds.x1 = (short)(ceil(m_real_bounds.x1) + 2.0);
+	m_bounds.y0 = (short)(floor(m_real_bounds.y0) - 2.0);
+	m_bounds.y1 = (short)(ceil(m_real_bounds.y1) + 2.0);
+
+	m_real_bounds.x0 = m_bounds.x0;
+	m_real_bounds.x1 = m_bounds.x1;
+	m_real_bounds.y0 = m_bounds.y0;
+	m_real_bounds.y1 = m_bounds.y1;
+
+	m_pixels.resize((m_bounds.x1 - m_bounds.x0) * (m_bounds.y1 - m_bounds.y0), 0);
+}
+
+/* Grows the fragments of a pixel by the triangles around them, as far as they reach into its bounds. */
+void c_texture_atlas::find_neighbor_fragments(s_get_pixel_color_data *data)
+{
+	c_lightmap_intermediate_geometry *intermediate_geometry = m_parameterized_geometry->m_intermediate_geometry;
+	std::vector<s_find_neighbor_fragments_helper> helpers;
+	long fragment_count = data->fragments.size();
+	long helper_index;
+	long index;
+
+	helpers.reserve(10);
+
+	for (index = 0; index < fragment_count; index++)
+	{
+		s_find_neighbor_fragments_helper helper;
+
+		helper.fragment_index = NONE;
+		helper.parameterized_triangle_index = data->fragments[index].m_parameterized_triangle_index;
+		helpers.push_back(helper);
+	}
+
+	for (index = 0; index < fragment_count; index++)
+	{
+		long intermediate_triangle_index = m_parameterized_geometry->m_triangles[data->fragments[index].m_parameterized_triangle_index].m_intermediate_triangle_index;
+		long helper_count = helpers.size();
+		long neighbor_indices[3];
+		long neighbor_index;
+
+		intermediate_geometry->get_triangle_neighbors(intermediate_triangle_index, neighbor_indices);
+
+		for (neighbor_index = 0; neighbor_index < 3; neighbor_index++)
+		{
+			if (neighbor_indices[neighbor_index] != NONE)
+			{
+				long parameterized_triangle_index = m_parameterized_geometry->m_intermediate_triangle_triangle_indices[neighbor_indices[neighbor_index]];
+
+				for (helper_index = 0; helper_index < helper_count; helper_index++)
+				{
+					if (helpers[helper_index].parameterized_triangle_index == parameterized_triangle_index)
+					{
+						break;
+					}
+				}
+
+				if (helper_index == helper_count && m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_valid)
+				{
+					s_find_neighbor_fragments_helper helper;
+
+					helper.fragment_index = index;
+					helper.parameterized_triangle_index = parameterized_triangle_index;
+					helpers.push_back(helper);
+				}
+			}
+		}
+	}
+
+	for (index = fragment_count; index < helpers.size(); index++)
+	{
+		long helper_count = helpers.size();
+		c_texture_chart_triangle_fragment const *fragment = &data->fragments[helpers[index].fragment_index];
+		long triangle_index = fragment->m_parameterized_triangle_index;
+		long adjascent_triangle_index = helpers[index].parameterized_triangle_index;
+		long intermediate_triangle_index = m_parameterized_geometry->m_triangles[triangle_index].m_intermediate_triangle_index;
+		long adjascent_intermediate_triangle_index = m_parameterized_geometry->m_triangles[adjascent_triangle_index].m_intermediate_triangle_index;
+		c_lightmap_intermediate_triangle const *intermediate_triangle = &intermediate_geometry->m_triangles[intermediate_triangle_index];
+		c_lightmap_intermediate_triangle const *adjascent_intermediate_triangle = &intermediate_geometry->m_triangles[adjascent_intermediate_triangle_index];
+
+		if (adjascent_intermediate_triangle->m_valid)
+		{
+			c_texture_chart_triangle_fragment new_fragment;
+			real_point2d points[3];
+			long shared_side_index;
+			long adjascent_shared_side_index;
+			long pass_index;
+
+			for (pass_index = 0; pass_index < 2; pass_index++)
+			{
+				long this_triangle_index = pass_index ? adjascent_intermediate_triangle_index : intermediate_triangle_index;
+				long other_triangle_index = pass_index ? intermediate_triangle_index : adjascent_intermediate_triangle_index;
+				c_lightmap_intermediate_triangle const *this_triangle = pass_index ? adjascent_intermediate_triangle : intermediate_triangle;
+				long *result = pass_index ? &adjascent_shared_side_index : &shared_side_index;
+				long side_index;
+
+				for (side_index = 0; side_index < k_edges_per_triangle_count; side_index++)
+				{
+					long edge_designator = this_triangle->m_edge_designators[side_index];
+
+					match_assert(THIS_FILE, 692, edge_designator!=NONE);
+
+					if (intermediate_geometry->other_triangle_index_from_edge(TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator), this_triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator)) == other_triangle_index)
+					{
+						*result = side_index;
+						break;
+					}
+				}
+
+				match_assert(THIS_FILE, 706, side_index!=k_edges_per_triangle_count);
+			}
+
+			place_adjascent_triangle(m_parameterized_geometry, triangle_index, fragment->m_points, shared_side_index, adjascent_triangle_index, points, adjascent_shared_side_index);
+			new_fragment.build(adjascent_triangle_index, &points[0], &points[1], &points[2]);
+
+			if (new_fragment.clip_by_rectangle(&data->bounds))
+			{
+				long new_fragment_index = data->fragments.size();
+				long new_intermediate_triangle_index = m_parameterized_geometry->m_triangles[new_fragment.m_parameterized_triangle_index].m_intermediate_triangle_index;
+				long neighbor_indices[3];
+				long neighbor_index;
+
+				data->fragments.push_back(new_fragment);
+				intermediate_geometry->get_triangle_neighbors(new_intermediate_triangle_index, neighbor_indices);
+
+				for (neighbor_index = 0; neighbor_index < 3; neighbor_index++)
+				{
+					if (neighbor_indices[neighbor_index] != NONE)
+					{
+						long parameterized_triangle_index = m_parameterized_geometry->m_intermediate_triangle_triangle_indices[neighbor_indices[neighbor_index]];
+
+						for (helper_index = 0; helper_index < helper_count; helper_index++)
+						{
+							if (helpers[helper_index].parameterized_triangle_index == parameterized_triangle_index)
+							{
+								break;
+							}
+						}
+
+						if (helper_index == helper_count)
+						{
+							s_find_neighbor_fragments_helper helper;
+
+							helper.fragment_index = new_fragment_index;
+							helper.parameterized_triangle_index = parameterized_triangle_index;
+							helpers.push_back(helper);
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+void c_texture_atlas::pack(long unused)
+{
+	std::vector<packable_box> boxes;
+	std::list<packable_box *> box_list;
+	std::list<packable_box *>::iterator iterator;
+	long chart_count = m_charts.size();
+	long chart_index;
+	long box_count;
+	long box_index;
+	point2d size;
+
+	for (chart_index = 0; chart_index < chart_count; chart_index++)
+	{
+		c_texture_chart *chart = &m_charts[chart_index];
+		long subchart_count = chart->m_subcharts.size();
+		long subchart_index;
+
+		for (subchart_index = 0; subchart_index < subchart_count; subchart_index++)
+		{
+			c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
+			rectangle2d bounds = subchart->m_bounds;
+			real_rectangle2d const *real_bounds = &subchart->m_real_bounds;
+			bool rotated = false;
+			real area = real_rectangle2d_area(real_bounds);
+			packable_box box;
+
+			/* the wide ones lie */
+			if (bounds.y1 - bounds.y0 > bounds.x1 - bounds.x0)
+			{
+				bounds.x1 = (short)(real_bounds->y1 - real_bounds->y0 + real_bounds->x0);
+				bounds.y1 = (short)(real_bounds->x1 - real_bounds->x0 + real_bounds->y0);
+				rotated = true;
+			}
+
+			box.bounds = bounds;
+			box.chart_index = chart_index;
+			box.subchart_index = subchart_index;
+			box.rotated = rotated;
+			boxes.push_back(box);
+		}
+	}
+
+	std::sort(boxes.begin(), boxes.end(), packable_box::sort_by_area);
+
+	box_count = boxes.size();
+	for (box_index = 0; box_index < box_count; box_index++)
+	{
+		box_list.push_back(&boxes[box_index]);
+	}
+
+	/* small subcharts go into the empty places of large ones */
+	for (iterator = box_list.begin(); iterator != box_list.end(); ++iterator)
+	{
+		c_texture_chart_subchart *subchart = &m_charts[(*iterator)->chart_index].m_subcharts[(*iterator)->subchart_index];
+		long subbox_count = subchart->m_empty_subboxes.size();
+		long subbox_index;
+
+		for (subbox_index = 0; subbox_index < subbox_count; subbox_index++)
+		{
+			rectangle2d const *subbox = &subchart->m_empty_subboxes[subbox_index];
+			std::list<packable_box *> remaining_boxes;
+			std::list<packable_box *> placed_boxes;
+			std::list<packable_box *>::iterator box_iterator;
+			point2d subbox_size;
+
+			subbox_size.x = subbox->x1 - subbox->x0;
+			subbox_size.y = subbox->y1 - subbox->y0;
+
+			for (box_iterator = box_list.begin(); box_iterator != box_list.end(); ++box_iterator)
+			{
+				if (*box_iterator != *iterator)
+				{
+					remaining_boxes.push_back(*box_iterator);
+				}
+			}
+
+			pack_boxes(&subbox_size, &remaining_boxes, &placed_boxes);
+
+			if (placed_boxes.size() != 0)
+			{
+				for (box_iterator = placed_boxes.begin(); box_iterator != placed_boxes.end(); ++box_iterator)
+				{
+					packable_box *box = *box_iterator;
+					c_texture_chart_subchart *placed_subchart = &m_charts[box->chart_index].m_subcharts[box->subchart_index];
+					rectangle2d rectangle = box->placed_rectangle();
+
+					rectangle.x0 += subbox->x0;
+					rectangle.x1 += subbox->x0;
+					rectangle.y0 += subbox->y0;
+					rectangle.y1 += subbox->y0;
+
+					placed_subchart->m_packed_bounds.x0 = rectangle.x0;
+					placed_subchart->m_packed_bounds.x1 = rectangle.x1;
+					placed_subchart->m_packed_bounds.y0 = rectangle.y0;
+					placed_subchart->m_packed_bounds.y1 = rectangle.y1;
+					placed_subchart->m_rotated = box->rotated;
+					placed_subchart->m_parent = subchart;
+					box_list.remove(box);
+				}
+			}
+		}
+	}
+
+	size.x = 8;
+	size.y = 8;
+
+	while (true)
+	{
+		std::list<packable_box *> remaining_boxes;
+		std::list<packable_box *> placed_boxes;
+
+		for (iterator = box_list.begin(); iterator != box_list.end(); ++iterator)
+		{
+			remaining_boxes.push_back(*iterator);
+		}
+
+		pack_boxes(&size, &remaining_boxes, &placed_boxes);
+
+		if (remaining_boxes.size() == 0)
+		{
+			m_width = size.x;
+			m_height = size.y;
+			break;
+		}
+
+		if (size.x > size.y)
+		{
+			size.y *= 2;
+		}
+		else if (size.x < size.y)
+		{
+			size.x *= 2;
+		}
+		else
+		{
+			size.y *= 2;
+		}
+	}
+
+	if (m_width > 4096.0f || m_height > 4096.0f)
+	{
+		error(_error_immediate, "atlas tried to build a %dx%d texture - this is too big!\nlower luminels per world unit", (long)m_width, (long)m_height);
+	}
+
+	for (iterator = box_list.begin(); iterator != box_list.end(); ++iterator)
+	{
+		packable_box const *box = *iterator;
+		rectangle2d rectangle = box->placed_rectangle();
+
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x0 = rectangle.x0;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x1 = rectangle.x1;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.y0 = rectangle.y0;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.y1 = rectangle.y1;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_rotated = box->rotated;
+	}
+}
+
+/* Cuts the subchart down to the rows and columns that hold light. */
+void c_texture_chart_subchart::adjust(long y0, long y1, long x0, long x1)
+{
+	long old_width = m_bounds.x1 - m_bounds.x0;
+	long old_height = m_bounds.y1 - m_bounds.y0;
+	long new_width = x1 - x0 + 1;
+	long new_height = y1 - y0 + 1;
+
+	if (old_width != new_width || old_height != new_height)
+	{
+		std::vector<unsigned long> old_pixels = m_pixels;
+		long x;
+		long y;
+
+		m_pixels.resize(new_height * new_width, 0);
+
+		for (y = 0; y < new_height; y++)
+		{
+			for (x = 0; x < new_width; x++)
+			{
+				m_pixels[x + y * new_width] = old_pixels[x + x0 + (y + y0) * old_width];
+			}
+		}
+
+		m_bounds.x0 += (short)x0;
+		m_bounds.y0 += (short)y0;
+		m_bounds.x1 += (short)(x1 - old_width + 1);
+		m_bounds.y1 += (short)(y1 - old_height + 1);
+
+		m_real_bounds.x0 = m_bounds.x0;
+		m_real_bounds.y0 = m_bounds.y0;
+		m_real_bounds.x1 = m_bounds.x1;
+		m_real_bounds.y1 = m_bounds.y1;
+	}
+}
+
+/* Grows boxes from a few points into the empty regions of the subchart, and marks them with an alpha of their own. */
+void c_texture_chart_subchart::find_empty_subboxes()
+{
+	long width = m_bounds.x1 - m_bounds.x0;
+	long height = m_bounds.y1 - m_bounds.y0;
+	point2d initial_points[9];
+	std::vector<point2d> points;
+	long index;
+
+	initial_points[0].x = 0;
+	initial_points[0].y = 0;
+	initial_points[1].x = (short)(width - 1);
+	initial_points[1].y = 0;
+	initial_points[2].x = (short)(width - 1);
+	initial_points[2].y = (short)(height - 1);
+	initial_points[3].x = 0;
+	initial_points[3].y = (short)(height - 1);
+	initial_points[4].x = (short)(width / 2);
+	initial_points[4].y = (short)(height / 2);
+	initial_points[5].x = (short)(width / 2);
+	initial_points[5].y = 0;
+	initial_points[6].x = (short)(width - 1);
+	initial_points[6].y = (short)(height / 2);
+	initial_points[7].x = (short)(width / 2);
+	initial_points[7].y = (short)(height - 1);
+	initial_points[8].x = 0;
+	initial_points[8].y = (short)(height / 2);
+
+	for (index = 0; index < 9; index++)
+	{
+		points.push_back(initial_points[index]);
+	}
+
+	for (index = 0; index < points.size(); index++)
+	{
+		point2d point = points[index];
+
+		if (pixel_is_empty(point.x, point.y))
+		{
+			byte const alphas[5] = { 0x40, 0x60, 0xA0, 0xC0, 0xDC };
+			rectangle2d box;
+			point2d side_points[4];
+			byte alpha;
+			bool grown;
+			long x;
+			long y;
+
+			box.x0 = point.x;
+			box.y0 = point.y;
+			box.x1 = point.x + 1;
+			box.y1 = point.y + 1;
+
+			do
+			{
+				grown = false;
+
+				for (y = box.y0; y < box.y1; y++)
+				{
+					if (!pixel_is_empty(box.x1, y))
+					{
+						break;
+					}
+				}
+				if (y == box.y1)
+				{
+					box.x1++;
+					grown = true;
+				}
+
+				for (y = box.y0; y < box.y1; y++)
+				{
+					if (!pixel_is_empty(box.x0 - 1, y))
+					{
+						break;
+					}
+				}
+				if (y == box.y1)
+				{
+					box.x0--;
+					grown = true;
+				}
+
+				for (x = box.x0; x < box.x1; x++)
+				{
+					if (!pixel_is_empty(x, box.y1))
+					{
+						break;
+					}
+				}
+				if (x == box.x1)
+				{
+					box.y1++;
+					grown = true;
+				}
+
+				for (x = box.x0; x < box.x1; x++)
+				{
+					if (!pixel_is_empty(x, box.y0 - 1))
+					{
+						break;
+					}
+				}
+				if (x == box.x1)
+				{
+					box.y0--;
+					grown = true;
+				}
+			}
+			while (grown);
+
+			m_empty_subboxes.push_back(box);
+
+			/* go on from the middle of every side */
+			side_points[0].x = (box.x0 + box.x1) / 2;
+			side_points[0].y = box.y1;
+			side_points[1].x = (box.x0 + box.x1) / 2;
+			side_points[1].y = box.y0 - 1;
+			side_points[2].x = box.x1;
+			side_points[2].y = (box.y0 + box.y1) / 2;
+			side_points[3].x = box.x0 - 1;
+			side_points[3].y = (box.y0 + box.y1) / 2;
+			points.push_back(side_points[0]);
+			points.push_back(side_points[1]);
+			points.push_back(side_points[2]);
+			points.push_back(side_points[3]);
+
+			alpha = alphas[m_empty_subboxes.size() % 5];
+			for (y = box.y0; y < box.y1; y++)
+			{
+				for (x = box.x0; x < box.x1; x++)
+				{
+					m_pixels[x + y * width] = alpha << 24;
+				}
+			}
+		}
+	}
+}
+
+unsigned long c_texture_atlas::get_pixel_color(real_point2d const *point, std::list<s_sorted_triangle_entry *> *active_triangles)
+{
+	s_get_pixel_color_data data;
+	std::list<s_sorted_triangle_entry *>::iterator iterator;
+	unsigned long result;
+
+	set_real_rectangle2d(&data.bounds, point->x - 1.0f, point->x + 1.0f, point->y - 1.0f, point->y + 1.0f);
+
+	for (iterator = active_triangles->begin(); iterator != active_triangles->end(); ++iterator)
+	{
+		s_sorted_triangle_entry const *entry = *iterator;
+		c_texture_chart_triangle const *triangle = &m_charts[entry->chart_index].m_triangles[entry->triangle_index];
+
+		if (triangle->m_parameterized_triangle_index >= 0
+			&& triangle->m_parameterized_triangle_index < m_parameterized_geometry->m_triangles.size()
+			&& m_parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index].m_valid)
+		{
+			c_texture_chart_triangle_fragment *fragment;
+
+			data.fragments.push_back(c_texture_chart_triangle_fragment());
+			fragment = &data.fragments[data.fragments.size() - 1];
+			fragment->build(triangle->m_parameterized_triangle_index, &triangle->m_subchart_relative_vertices[0], &triangle->m_subchart_relative_vertices[1], &triangle->m_subchart_relative_vertices[2]);
+			if (!fragment->clip_by_rectangle(&data.bounds))
+			{
+				data.fragments.pop_back();
+			}
+		}
+	}
+
+	if (data.fragments.size() != 0)
+	{
+		byte pixel_sample_count = global_lightmap_control.pixel_sample_count;
+		real_rgb_color color = *global_real_rgb_black;
+		long sample_count = 0;
+		real half_sample_size = 1.0f / (2 * pixel_sample_count);
+		long fragment_count;
+		long fragment_index;
+		long sample_x;
+		long sample_y;
+
+		find_neighbor_fragments(&data);
+		fragment_count = data.fragments.size();
+
+		for (sample_y = 0; sample_y < pixel_sample_count; sample_y++)
+		{
+			for (sample_x = 0; sample_x < pixel_sample_count; sample_x++)
+			{
+				real_point2d sample_point;
+
+				sample_point.x = point->x - 0.5f + (sample_x / (real)pixel_sample_count + half_sample_size);
+				sample_point.y = point->y - 0.5f + (sample_y / (real)pixel_sample_count + half_sample_size);
+
+				for (fragment_index = 0; fragment_index < fragment_count; fragment_index++)
+				{
+					c_texture_chart_triangle_fragment const *fragment = &data.fragments[fragment_index];
+					real u;
+					real v;
+
+					if (point_in_triangle2d(&sample_point, &fragment->m_points[0], &fragment->m_points[1], &fragment->m_points[2], &u, &v)
+						|| point_in_triangle2d(&sample_point, &fragment->m_points[0], &fragment->m_points[2], &fragment->m_points[1], &v, &u))
+					{
+						real_point3d position;
+						real_vector3d normal;
+						real_vector3d shading_normal;
+						real_rgb_color sample_color;
+
+						m_parameterized_geometry->get_worldspace_data(fragment->m_parameterized_triangle_index, u, v, &position, &normal, &shading_normal);
+						compute_light_value(&position, &normal, &shading_normal, &sample_color);
+						color.red += sample_color.red;
+						color.green += sample_color.green;
+						color.blue += sample_color.blue;
+						sample_count++;
+						break;
+					}
+				}
+			}
+		}
+
+		/* no triangle covers a sample: take the middle of what is within the pixel */
+		if (sample_count == 0)
+		{
+			for (fragment_index = 0; fragment_index < fragment_count; fragment_index++)
+			{
+				c_texture_chart_triangle_fragment const *fragment = &data.fragments[fragment_index];
+				real_point2d center = *global_origin2d;
+				long point_index;
+				real u;
+				real v;
+
+				for (point_index = 0; point_index < fragment->m_clipped_point_count; point_index++)
+				{
+					center.x += fragment->m_clipped_points[point_index].x;
+					center.y += fragment->m_clipped_points[point_index].y;
+				}
+				center.x /= fragment->m_clipped_point_count;
+				center.y /= fragment->m_clipped_point_count;
+
+				if (point_in_triangle2d(&center, &fragment->m_points[0], &fragment->m_points[1], &fragment->m_points[2], &u, &v)
+					|| point_in_triangle2d(&center, &fragment->m_points[0], &fragment->m_points[2], &fragment->m_points[1], &v, &u))
+				{
+					real_point3d position;
+					real_vector3d normal;
+					real_vector3d shading_normal;
+					real_rgb_color sample_color;
+
+					m_parameterized_geometry->get_worldspace_data(fragment->m_parameterized_triangle_index, u, v, &position, &normal, &shading_normal);
+					compute_light_value(&position, &normal, &shading_normal, &sample_color);
+					color.red += sample_color.red;
+					color.green += sample_color.green;
+					color.blue += sample_color.blue;
+					sample_count++;
+				}
+			}
+		}
+
+		if (sample_count != 0)
+		{
+			real scale = 1.0f / sample_count;
+
+			color.red *= scale;
+			color.green *= scale;
+			color.blue *= scale;
+			color.red = PIN(color.red, 0.0f, 1.0f);
+			color.green = PIN(color.green, 0.0f, 1.0f);
+			color.blue = PIN(color.blue, 0.0f, 1.0f);
+			result = real_rgb_color_to_pixel32(&color) | 0xFF000000;
+		}
+		else
+		{
+			result = 0xFF0000FF;
+		}
+	}
+	else
+	{
+		result = (((long)(point->x - 0.5f) + (long)(point->y - 0.5f)) & 1) ? 0x80804040 : 0x80808040;
+	}
+
+	return result;
+}
+
+void c_texture_atlas::analyze_subcharts()
+{
+	long chart_count = m_charts.size();
+	long chart_index;
+
+	for (chart_index = 0; chart_index < chart_count; chart_index++)
+	{
+		c_texture_chart *chart = &m_charts[chart_index];
+		long subchart_count = chart->m_subcharts.size();
+		long subchart_index;
+
+		for (subchart_index = 0; subchart_index < subchart_count; subchart_index++)
+		{
+			c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
+			long width = subchart->m_bounds.x1 - subchart->m_bounds.x0;
+			long height = subchart->m_bounds.y1 - subchart->m_bounds.y0;
+			long y0 = 0;
+			long y1 = height - 1;
+			long x0 = 0;
+			long x1 = width - 1;
+			long x;
+			long y;
+
+			while (true)
+			{
+				for (x = 0; x < width; x++)
+				{
+					if (PIXEL32_ALPHA_BITS(subchart->m_pixels[x + y0 * width]) == 0xFF000000)
+					{
+						break;
+					}
+				}
+				if (x != width)
+				{
+					break;
+				}
+				y0++;
+			}
+
+			while (true)
+			{
+				for (x = 0; x < width; x++)
+				{
+					if (PIXEL32_ALPHA_BITS(subchart->m_pixels[x + y1 * width]) == 0xFF000000)
+					{
+						break;
+					}
+				}
+				if (x != width)
+				{
+					break;
+				}
+				y1--;
+			}
+
+			while (true)
+			{
+				for (y = 0; y < height; y++)
+				{
+					if (PIXEL32_ALPHA_BITS(subchart->m_pixels[x0 + y * width]) == 0xFF000000)
+					{
+						break;
+					}
+				}
+				if (y != height)
+				{
+					break;
+				}
+				x0++;
+			}
+
+			while (true)
+			{
+				for (y = 0; y < height; y++)
+				{
+					if (PIXEL32_ALPHA_BITS(subchart->m_pixels[x1 + y * width]) == 0xFF000000)
+					{
+						break;
+					}
+				}
+				if (y != height)
+				{
+					break;
+				}
+				x1--;
+			}
+
+			subchart->adjust(y0, y1, x0, x1);
+			subchart->find_empty_subboxes();
+		}
+	}
+}
+
+void c_texture_atlas::rasterize_subcharts(long *progress, long total_pixel_count)
+{
+	long chart_count = m_charts.size();
+	long chart_index;
+
+	prepare_for_rasterization();
+
+	for (chart_index = 0; chart_index < chart_count; chart_index++)
+	{
+		c_texture_chart *chart = &m_charts[chart_index];
+		long subchart_count = chart->m_subcharts.size();
+		long subchart_index;
+
+		for (subchart_index = 0; subchart_index < subchart_count; subchart_index++)
+		{
+			c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
+			std::vector<s_sorted_triangle_entry> sorted_triangles;
+			std::list<s_sorted_triangle_entry *> active_triangles;
+			long next_triangle_index = 0;
+			long triangle_count = subchart->m_triangle_indices.size();
+			long height = subchart->m_bounds.y1 - subchart->m_bounds.y0;
+			long width = subchart->m_bounds.x1 - subchart->m_bounds.x0;
+			long index;
+			long x;
+			long y;
+
+			sorted_triangles.resize(triangle_count);
+			for (index = 0; index < (long)subchart->m_triangle_indices.size(); index++)
+			{
+				s_sorted_triangle_entry entry;
+
+				entry.chart_index = chart_index;
+				entry.triangle_index = subchart->m_triangle_indices[index];
+				sorted_triangles[index] = entry;
+			}
+			qsort_elements(sorted_triangles.begin(), sorted_triangles.size(), sizeof(s_sorted_triangle_entry), compare_sorted_triangle_entries, this);
+
+			for (y = 0; y < height; y++)
+			{
+				std::list<s_sorted_triangle_entry *>::iterator iterator;
+				real center_y = (real)y;
+				real bottom = center_y + 1.5f;
+				real top;
+
+				while (next_triangle_index < triangle_count)
+				{
+					s_sorted_triangle_entry *entry = &sorted_triangles[next_triangle_index];
+
+					if (m_charts[entry->chart_index].m_triangles[entry->triangle_index].m_ymin >= bottom)
+					{
+						break;
+					}
+					active_triangles.push_back(entry);
+					next_triangle_index++;
+				}
+
+				center_y += 0.5f;
+				top = center_y - 1.0f;
+				iterator = active_triangles.begin();
+				while (iterator != active_triangles.end())
+				{
+					if (m_charts[(*iterator)->chart_index].m_triangles[(*iterator)->triangle_index].m_ymax < top)
+					{
+						iterator = active_triangles.erase(iterator);
+					}
+					else
+					{
+						++iterator;
+					}
+				}
+
+				for (x = 0; x < width; x++)
+				{
+					real_point2d point;
+
+					point.x = x + 0.5f;
+					point.y = center_y;
+					subchart->m_pixels[x + y * width] = get_pixel_color(&point, &active_triangles);
+				}
+
+				*progress += width;
+				progress_update(*progress, total_pixel_count);
+			}
+		}
+	}
+}
+
+/* Floods over the neighbors: a triangle that would cover one of the subchart is left for another one. */
+void c_texture_chart::build_subcharts()
+{
+	std::vector<bool> visited(m_triangles.size(), false);
+
+	while (true)
+	{
+		long triangle_count = m_triangles.size();
+		long triangle_index;
+
+		for (triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+		{
+			if (!visited[triangle_index])
+			{
+				break;
+			}
+		}
+
+		if (triangle_index == triangle_count)
+		{
+			break;
+		}
+
+		c_texture_chart_subchart subchart;
+		std::queue<long> queue;
+
+		queue.push(triangle_index);
+		subchart.m_material_index = m_material_index;
+		subchart.m_parent = NULL;
+		subchart.m_rotated = false;
+
+		while (!queue.empty())
+		{
+			c_texture_chart_triangle const *triangle;
+			real_point2d points[3];
+			long subchart_triangle_count;
+			long index;
+			long vertex_index;
+
+			triangle_index = queue.front();
+			queue.pop();
+
+			subchart_triangle_count = subchart.m_triangle_indices.size();
+			triangle = &m_triangles[triangle_index];
+			for (vertex_index = 0; vertex_index < 3; vertex_index++)
+			{
+				points[vertex_index] = m_vertices[triangle->m_vertex_indices[vertex_index]].m_point;
+			}
+
+			for (index = 0; index < subchart_triangle_count; index++)
+			{
+				c_texture_chart_triangle const *other_triangle = &m_triangles[subchart.m_triangle_indices[index]];
+				real_point2d other_points[3];
+
+				for (vertex_index = 0; vertex_index < 3; vertex_index++)
+				{
+					other_points[vertex_index] = m_vertices[other_triangle->m_vertex_indices[vertex_index]].m_point;
+				}
+
+				if (triangles_intersect2d(points, other_points))
+				{
+					break;
+				}
+			}
+
+			if (index == subchart_triangle_count)
+			{
+				long neighbors[3];
+				long neighbor_index;
+
+				get_flattened_triangle_neighbors(triangle_index, neighbors);
+				subchart.m_triangle_indices.push_back(triangle_index);
+				m_triangles[triangle_index].m_subchart_index = m_subcharts.size();
+				visited[triangle_index] = true;
+
+				for (neighbor_index = 0; neighbor_index < 3; neighbor_index++)
+				{
+					long neighbor = neighbors[neighbor_index];
+
+					if (neighbor != NONE && !visited[neighbor])
+					{
+						queue.push(neighbor);
+					}
+				}
+			}
+		}
+
+		subchart.compute_bounds(this);
+		m_subcharts.push_back(subchart);
+	}
+}
+
+void c_texture_atlas::write_to_tag(geometry_section const *section, structure_lightmap_section *lightmap_section)
+{
+	long section_vertex_count = section->raw_vertices.count;
+	std::vector<std::vector<vertex_lookup_datum> > vertex_lookup;
+	std::vector<word> raw_indices;
+	std::vector<s_textured_lightmap_vertex_info> vertices;
+	std::vector<s_textured_lightmap_vertex_info> added_vertices;
+	std::vector<long> raw_vertex_map;
+	long last_solid_triangle_index = NONE;
+	long chart_count = m_charts.size();
+	long chart_index;
+
+	vertices.resize(section_vertex_count);
+	vertex_lookup.resize(section_vertex_count);
+
+	for (chart_index = 0; chart_index < chart_count; chart_index++)
+	{
+		c_texture_chart *chart = &m_charts[chart_index];
+		long triangle_count = chart->m_triangles.size();
+		long triangle_index;
+
+		for (triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+		{
+			c_texture_chart_triangle const *triangle = &chart->m_triangles[triangle_index];
+			long subchart_index = triangle->m_subchart_index;
+			c_lightmap_intermediate_triangle const *intermediate_triangle;
+			real_point2d points[3];
+			long raw_vertex_indices[3];
+			long index;
+
+			chart->get_packed_triangle_vertices(triangle_index, points);
+			intermediate_triangle = &chart->m_parameterized_geometry->m_intermediate_geometry->m_triangles[chart->m_parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index].m_intermediate_triangle_index];
+			match_assert(THIS_FILE, 2360, last_solid_triangle_index+1==intermediate_triangle->m_section_solid_triangle_index);
+			last_solid_triangle_index++;
+
+			raw_vertex_indices[0] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_raw_vertex_index;
+			raw_vertex_indices[1] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_raw_vertex_index;
+			raw_vertex_indices[2] = chart->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[2]].m_raw_vertex_index;
+
+			for (index = 0; index < 3; index++)
+			{
+				long raw_vertex_index = raw_vertex_indices[index];
+				std::vector<vertex_lookup_datum> &lookup = vertex_lookup[raw_vertex_index];
+				s_texture_chart_vertex const *vertex = &chart->m_vertices[triangle->m_vertex_indices[index]];
+				long lookup_count = lookup.size();
+
+				if (lookup_count == 0)
+				{
+					vertex_lookup_datum datum;
+					s_textured_lightmap_vertex_info info;
+
+					datum.chart_index = chart_index;
+					datum.subchart_index = subchart_index;
+					datum.parameterized_vertex_index = vertex->m_parameterized_vertex_index;
+					datum.raw_vertex_index = raw_vertex_index;
+
+					raw_indices.push_back((word)raw_vertex_indices[index]);
+					lookup.push_back(datum);
+
+					info.point = points[index];
+					info.incident_direction = vertex->m_incident_direction;
+					info.incident_intensity = vertex->m_incident_intensity;
+					info.color = vertex->m_color;
+					vertices[raw_vertex_index] = info;
+				}
+				else
+				{
+					long lookup_index;
+
+					for (lookup_index = 0; lookup_index < lookup_count; lookup_index++)
+					{
+						if (lookup[lookup_index].chart_index == chart_index
+							&& lookup[lookup_index].subchart_index == subchart_index
+							&& lookup[lookup_index].parameterized_vertex_index == vertex->m_parameterized_vertex_index)
+						{
+							raw_indices.push_back((word)lookup[lookup_index].raw_vertex_index);
+							break;
+						}
+					}
+
+					/* the texture is cut at this vertex: it becomes another one */
+					if (lookup_index == lookup_count)
+					{
+						vertex_lookup_datum datum;
+						s_textured_lightmap_vertex_info info;
+						long added_vertex_index = raw_vertex_map.size() + section_vertex_count;
+
+						datum.chart_index = chart_index;
+						datum.subchart_index = subchart_index;
+						datum.parameterized_vertex_index = vertex->m_parameterized_vertex_index;
+						datum.raw_vertex_index = added_vertex_index;
+
+						raw_vertex_map.push_back(raw_vertex_indices[index]);
+						lookup.push_back(datum);
+						raw_indices.push_back((word)added_vertex_index);
+
+						info.point = points[index];
+						info.incident_direction = vertex->m_incident_direction;
+						info.incident_intensity = vertex->m_incident_intensity;
+						info.color = vertex->m_color;
+						added_vertices.push_back(info);
+					}
+				}
+			}
+		}
+	}
+
+	lightmap_section->section_index = m_section_index;
+	lightmap_section->type = _structure_lightmap_section_raw;
+
+	if (tag_block_resize(&lightmap_section->section_data, 1))
+	{
+		structure_lightmap_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&lightmap_section->section_data, 0, structure_lightmap_section_data);
+
+		if (tag_block_resize(&section_data->raw_texcoords, section_vertex_count + added_vertices.size())
+			&& tag_block_resize(&section_data->raw_incident_radiosity, section_vertex_count + added_vertices.size())
+			&& tag_block_resize(&section_data->raw_fake_direct_illumination, section_vertex_count + added_vertices.size()))
+		{
+			real_point2d *texcoord = (real_point2d *)section_data->raw_texcoords.address;
+			unsigned long *incident_radiosity = (unsigned long *)section_data->raw_incident_radiosity.address;
+			word *fake_direct_illumination = (word *)section_data->raw_fake_direct_illumination.address;
+			long vertex_index;
+
+			for (vertex_index = 0; vertex_index < section_vertex_count; vertex_index++)
+			{
+				s_textured_lightmap_vertex_info const *info = &vertices[vertex_index];
+				unsigned long pixel = real_rgb_color_to_pixel32(&info->color);
+				real_vector3d incident_vector;
+
+				*fake_direct_illumination++ = PIXEL32_TO_PIXEL16_1555(pixel);
+				scale_vector3d(&info->incident_direction, info->incident_intensity, &incident_vector);
+				*incident_radiosity++ = compress_real_vector3d_to_int32_clamp(&incident_vector);
+				texcoord->x = info->point.x / m_width;
+				texcoord->y = info->point.y / m_height;
+				texcoord++;
+			}
+
+			for (vertex_index = 0; vertex_index < added_vertices.size(); vertex_index++)
+			{
+				s_textured_lightmap_vertex_info const *info = &added_vertices[vertex_index];
+				unsigned long pixel = real_rgb_color_to_pixel32(&info->color);
+				real_vector3d incident_vector;
+
+				*fake_direct_illumination++ = PIXEL32_TO_PIXEL16_1555(pixel);
+				scale_vector3d(&info->incident_direction, info->incident_intensity, &incident_vector);
+				*incident_radiosity++ = compress_real_vector3d_to_int32_clamp(&incident_vector);
+				texcoord->x = info->point.x / m_width;
+				texcoord->y = info->point.y / m_height;
+				texcoord++;
+			}
+		}
+
+		if (tag_block_resize(&section_data->raw_indices, raw_indices.size()))
+		{
+			csmemcpy(section_data->raw_indices.address, raw_indices.begin(), raw_indices.size() * sizeof(word));
+		}
+
+		if (tag_block_resize(&section_data->raw_vertex_map, raw_vertex_map.size()))
+		{
+			csmemcpy(section_data->raw_vertex_map.address, raw_vertex_map.begin(), raw_vertex_map.size() * sizeof(long));
+		}
+	}
+}

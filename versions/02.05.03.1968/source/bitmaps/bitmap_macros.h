@@ -70,4 +70,7 @@ enum
 		((((pixel) >> 4) & 0xf) << 4) | (((pixel) >> 4) & 0xf), \
 		(((pixel) & 0xf) << 4) | ((pixel) & 0xf))
 
+#define PIXEL32_TO_PIXEL16_1555(pixel) \
+	((((((((PIXEL32_ALPHA_BITS(pixel) ? 0x80 : 0) << 1) | (PIXEL32_RED(pixel) & 0xf8)) << 5) | (PIXEL32_GREEN(pixel) & 0xf8)) << 2) | (PIXEL32_BLUE(pixel) >> 3)))
+
 #endif // __BITMAP_MACROS_H__

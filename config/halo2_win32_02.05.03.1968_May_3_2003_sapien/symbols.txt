@@ -15464,3 +15464,23 @@ constant 0x00800000 new_hierarchy_items.obj
 # cseries_errors.obj
 ?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008996FC cseries_errors.obj size:0x4
 ?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x00899700 cseries_errors.obj size:0x4
+# guerilla_view.obj
+_k_2pi = 0x00710C08 guerilla_view.obj size:0x4
+_k_pi = 0x00710C0C guerilla_view.obj size:0x4
+_k_half_pi = 0x00710C10 guerilla_view.obj size:0x4
+_k_quarter_pi = 0x00710C14 guerilla_view.obj size:0x4
+_k_one_over_root2 = 0x00710C18 guerilla_view.obj size:0x4
+_k_cosine30 = 0x00710C1C guerilla_view.obj size:0x4
+_k_sine30 = 0x00710C20 guerilla_view.obj size:0x4
+??_7CGuerillaView@@6BCMessageFilter@WTL@@@ = 0x00710DB8 guerilla_view.obj size:0x4
+??_7CGuerillaView@@6B?$CScrollWindowImpl@VCDialogScrollView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@WTL@@@ = 0x00710DC0 guerilla_view.obj size:0xC
+??_R2property_view_interface@@8 = 0x007E3F80 guerilla_view.obj size:0x5
+??_R2CGuerillaView@@8 = 0x007E3FD4 guerilla_view.obj size:0x29
+_k_cosine45 = 0x0089ECB8 guerilla_view.obj size:0x4
+_k_sine45 = 0x0089ECBC guerilla_view.obj size:0x4
+_k_cosine60 = 0x0089ECC0 guerilla_view.obj size:0x4
+_k_sine60 = 0x0089ECC4 guerilla_view.obj size:0x4
+_k_full_circle = 0x0089ECC8 guerilla_view.obj size:0x4
+_k_half_circle = 0x0089ECCC guerilla_view.obj size:0x4
+_k_quarter_circle = 0x0089ECD0 guerilla_view.obj size:0x4
+_k_eighth_circle = 0x0089ECD4 guerilla_view.obj size:0x4

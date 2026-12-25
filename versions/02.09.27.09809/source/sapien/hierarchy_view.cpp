@@ -59,6 +59,7 @@ public:
 
 	std::vector<dword> node_path;
 	int list_view_top_index;
+	long unknown_18;
 };
 
 /* The menu of the right mouse button. The handlers of the messages of the view provide its lines. */
@@ -285,7 +286,7 @@ void CInstanceListView::allow_drag(bool allow)
 	m_drag_allowed = allow;
 }
 
-void CInstanceListView::begin_drag(POINT point)
+void CInstanceListView::begin_drag(CPoint point)
 {
 	if (m_drag_allowed)
 	{
@@ -648,7 +649,7 @@ LRESULT CTreelistviewView::OnLVNotify(int idCtrl, NMHDR *pnmh, BOOL &bHandled)
 
 	bHandled = FALSE;
 
-	if (PIN((int)pnmh->code, (int)LVN_LAST, (int)LVN_FIRST) == (int)pnmh->code)
+	if (PIN(pnmh->code, LVN_LAST, LVN_FIRST) == pnmh->code)
 	{
 		if (&selected_node_handler() == m_active_tree_item)
 		{
@@ -758,7 +759,7 @@ LRESULT CTreelistviewView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	SetSplitterExtendedStyle(0);
 	CSplitterWindow::OnCreate(uMsg, wParam, lParam, bHandled);
 
-	m_tree_view.Create(m_hWnd, rcDefault, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_EDITLABELS | TVS_SHOWSELALWAYS, WS_EX_CLIENTEDGE);
+	m_tree_view.Create(m_hWnd, rcDefault, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS, WS_EX_CLIENTEDGE);
 	m_tree_view.SetDlgCtrlID(_hierarchy_tree_view_id);
 
 	m_list_view.Create(m_hWnd, rcDefault, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | LVS_REPORT | LVS_SHOWSELALWAYS, WS_EX_CLIENTEDGE, _hierarchy_list_view_id);

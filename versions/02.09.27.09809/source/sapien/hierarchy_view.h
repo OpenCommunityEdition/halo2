@@ -90,7 +90,7 @@ public:
 
 	/* Whether the items can be moved with the mouse. */
 	void allow_drag(bool allow);
-	void begin_drag(POINT point);
+	void begin_drag(CPoint point);
 	void end_drag(bool drop);
 
 	bool m_drag_allowed;

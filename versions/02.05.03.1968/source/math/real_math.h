@@ -431,6 +431,7 @@ inline bool valid_real_vector3d_axes2(real_vector3d const *f, real_vector3d cons
 inline bool valid_real_vector3d_axes3(real_vector3d const *f, real_vector3d const *l, real_vector3d const *u);
 inline bool valid_real_matrix4x3(real_matrix4x3 const *m);
 inline real dequantize_byte_to_real(real min, real max, unsigned char value);
+inline real_rectangle3d *dequantize_byte_to_real_rectangle3d(real_rectangle3d const *parent, byte_rectangle3d const *rectangle, real_rectangle3d *result);
 inline void interpolate_scalar(real *current, real desired, real maximum_speed);
 inline real_rectangle2d *set_real_rectangle2d(real_rectangle2d *bounds, real x0, real x1, real y0, real y1);
 inline real_rectangle3d *set_real_rectangle3d(real_rectangle3d *bounds, real x0, real x1, real y0, real y1, real z0, real z1);
@@ -1221,6 +1222,18 @@ inline bool valid_real_matrix4x3(real_matrix4x3 const *m)
 inline real dequantize_byte_to_real(real min, real max, unsigned char value)
 {
 	return value == UNSIGNED_CHAR_MAX ? max : (max - min) * (value / (real)UNSIGNED_CHAR_MAX) + min;
+}
+
+inline real_rectangle3d *dequantize_byte_to_real_rectangle3d(real_rectangle3d const *parent, byte_rectangle3d const *rectangle, real_rectangle3d *result)
+{
+	result->x0 = dequantize_byte_to_real(parent->x0, parent->x1, rectangle->x0);
+	result->x1 = dequantize_byte_to_real(parent->x0, parent->x1, rectangle->x1);
+	result->y0 = dequantize_byte_to_real(parent->y0, parent->y1, rectangle->y0);
+	result->y1 = dequantize_byte_to_real(parent->y0, parent->y1, rectangle->y1);
+	result->z0 = dequantize_byte_to_real(parent->z0, parent->z1, rectangle->z0);
+	result->z1 = dequantize_byte_to_real(parent->z0, parent->z1, rectangle->z1);
+
+	return result;
 }
 
 inline void interpolate_scalar(real *current, real desired, real maximum_speed)

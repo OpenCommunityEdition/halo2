@@ -11,7 +11,7 @@
 /* Named after the strings in render_scene_type_names and geometry_type_names. */
 enum
 {
-	_render_submit_profile_type_visible = 0,
+	_render_submit_profile_type_visible = _render_scene_type_visible,
 	_render_submit_profile_type_lit,
 	_render_submit_profile_type_shadow_casting,
 	k_renders_submit_profile_type_count

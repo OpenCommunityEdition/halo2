@@ -5,15 +5,19 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "render/render.h"
 #include "render/render_layers.h"
 
 /* ---------- constants */
 
 #define RASTERIZER_PRIMITIVE_H "..\\..\\source\\rasterizer\\rasterizer_primitive.h"
 
+/* What the geometry of a primitive list is drawn for; NUMBER_OF_RENDER_SCENE_TYPES of them. */
 enum
 {
-	k_rasterizer_primitive_scene_type_count = 3
+	_render_scene_type_visible = 0,
+	_render_scene_type_lit,
+	_render_scene_type_shadow_casting
 };
 
 /* ---------- types */
@@ -75,7 +79,7 @@ private:
 	static bool sort_by_pass_vertex_shader(short a, short b, void const *compare_data);
 	static bool sort_by_pass_template(short a, short b, void const *compare_data);
 
-	static c_rasterizer_primitive_list g_rasterizer_primitives_by_scene_type[k_rasterizer_primitive_scene_type_count];
+	static c_rasterizer_primitive_list g_rasterizer_primitives_by_scene_type[NUMBER_OF_RENDER_SCENE_TYPES];
 	static sort_function g_sort_func[];
 	static word g_sort_orders_by_layer[k_number_of_render_layers];
 

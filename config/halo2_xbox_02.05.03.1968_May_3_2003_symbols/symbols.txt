@@ -3362,3 +3362,15 @@ _seconds_per_tick = 0x0070C958 particle_systems.obj size:0x4
 # particle_system.obj
 ?profile_section_update@?1??update@c_particle_system@@QAE_NPBUreal_matrix4x3@@M@Z@4Uprofile_section@@A = 0x0080A6D8 particle_system.obj size:0x5F8
 ?profile_section_render@?1??render@c_particle_system@@QBEXJJ@Z@4Uprofile_section@@A = 0x0080ACD0 particle_system.obj size:0x5F8
+?render_structure_build_geometry@@YAXJPBJ0PBKJ1PAUs_render_structure_built_geometry@@@Z = 0x00134010 render_structure.obj
+?build_material_strip@@YAJJJPBKPAGJ@Z = 0x001346E0 render_structure.obj
+?append_strip_to_strip@@YAJPAGJJ_NPBGJ@Z = 0x00134900 render_structure.obj
+?add_strip_index@@YAXPAGJPAJJ@Z = 0x00134F30 render_structure.obj
+?add_strip_indices@@YAXPAGJPAJPBGJ@Z = 0x00134FE0 render_structure.obj
+?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D9A320 render_structure.obj size:0xF0024
+
+# render_structure.obj
+?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x007EB0C8 render_structure.obj size:0x5F8
+?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x007EB6C0 render_structure.obj size:0x5F8
+_debug_strip_cluster = 0x00E8A344 render_structure.obj size:0x4
+_debug_strip_cluster_data = 0x00E8A348 render_structure.obj size:0x8

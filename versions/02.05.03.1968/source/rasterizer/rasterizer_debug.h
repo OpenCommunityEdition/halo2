@@ -6,6 +6,7 @@
 
 #include "math/color_math.h"
 #include "math/integer_math.h"
+#include "math/real_math.h"
 
 /* ---------- constants */
 

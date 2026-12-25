@@ -165,7 +165,7 @@ void render_submit_profile_render(void)
 		interface_set_bitmap_text_draw_mode(0, NONE, 0, 0, 5, 0);
 		strcpy(buffer, "");
 
-		for (long scene_type = 0; scene_type <= _render_submit_profile_type_lit; scene_type++)
+		for (long scene_type = 0; scene_type <= _render_scene_type_lit; scene_type++)
 		{
 			sprintf(buffer + strlen(buffer), "%s|n", render_scene_type_names[scene_type]);
 			sprintf(buffer + strlen(buffer), "%12s % 8s% 8s% 8s% 8s|n", "", "count", "prims", "calls", "indices");
@@ -265,7 +265,7 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 						render_submit_profile_increment(scene_type, _render_submit_geometry_type_models, _render_submit_attribute_primitives);
 						render_submit_dynamic_geometry(scene_type, material->shader.index, global_lighting_model, rasterize_model_part, model_part.user_data);
 					}
-					else if (scene_type == _render_submit_profile_type_visible)
+					else if (scene_type == _render_scene_type_visible)
 					{
 						s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 						long global_lighting_model_index = shader_setup_get_global_lighting_model_index(material->shader.index, global_lighting_model);
@@ -345,10 +345,10 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		shader_setup(material->shader.index, index, _render_layer_transparent, 0, 0, 0.0f, &setup_result);
 		rasterizer_shader_submit(&setup_result);
 
-		render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_count);
-		render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_primitives);
-		render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_calls);
-		render_submit_profile_add(_render_submit_profile_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_indices, part->strip_length);
+		render_submit_profile_increment(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_count);
+		render_submit_profile_increment(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_primitives);
+		render_submit_profile_increment(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_calls);
+		render_submit_profile_add(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_indices, part->strip_length);
 
 		rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&data->section_data->section.strip_indices, part->strip_start_index, word), part->strip_length, material->shader.index);
 		global_d3d_device->SetVertexShaderInput(0, 0, NULL);
@@ -391,7 +391,7 @@ static void render_submit_environment(long scene_type)
 						render_submit_profile_increment(scene_type, _render_submit_geometry_type_environment, _render_submit_attribute_primitives);
 						render_submit_dynamic_geometry(scene_type, material->shader.index, global_lighting_model, rasterize_environment_strip, (long)strip);
 					}
-					else if (scene_type == _render_submit_profile_type_visible)
+					else if (scene_type == _render_scene_type_visible)
 					{
 						s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 						long global_lighting_model_index = shader_setup_get_global_lighting_model_index(material->shader.index, global_lighting_model);
@@ -442,6 +442,6 @@ static void render_submit_transparent_environment_draw(byte *user_data)
 
 	if (global_lighting_model_index != NONE)
 	{
-		rasterize_environment_strip(data->shader_index, _render_submit_profile_type_visible, global_lighting_model_index, _render_layer_transparent, 0, (long)data->strip);
+		rasterize_environment_strip(data->shader_index, _render_scene_type_visible, global_lighting_model_index, _render_layer_transparent, 0, (long)data->strip);
 	}
 }

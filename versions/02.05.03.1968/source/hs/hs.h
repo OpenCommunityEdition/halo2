@@ -37,8 +37,6 @@ enum e_hs_type
 	_hs_type_long_integer,
 	_hs_type_string,
 	_hs_type_script,
-	_hs_type_string_id,
-	_hs_type_unit_seat_mapping,
 	_hs_type_trigger_volume,
 	_hs_type_cutscene_flag,
 	_hs_type_cutscene_camera_point,
@@ -52,7 +50,6 @@ enum e_hs_type
 	_hs_type_ai_orders,
 	_hs_type_starting_profile,
 	_hs_type_conversation,
-	_hs_type_structure_bsp,
 	_hs_type_navpoint,
 	_hs_type_point_ref,
 	_hs_type_style,
@@ -65,13 +62,10 @@ enum e_hs_type
 	_hs_type_damage,
 	_hs_type_looping_sound,
 	_hs_type_animation_graph,
+	_hs_type_actor_variant,
 	_hs_type_damage_effect,
 	_hs_type_object_definition,
 	_hs_type_bitmap,
-	_hs_type_shader,
-	_hs_type_render_model_definition,
-	_hs_type_structure_bsp_definition,
-	_hs_type_structure_lightmap_definition,
 	NOT_LAST_HS_TAG_REFERENCE_TYPE,
 	NUMBER_OF_HS_TAG_REFERENCE_TYPES = NOT_LAST_HS_TAG_REFERENCE_TYPE - FIRST_HS_TAG_REFERENCE_TYPE,
 	LAST_HS_TAG_REFERENCE_TYPE = NOT_LAST_HS_TAG_REFERENCE_TYPE - 1,
@@ -82,7 +76,6 @@ enum e_hs_type
 	_hs_type_enum_actor_type,
 	_hs_type_enum_hud_corner,
 	_hs_type_enum_model_state,
-	_hs_type_enum_network_event,
 	NOT_LAST_HS_ENUM_TYPE,
 	NUMBER_OF_HS_ENUM_TYPES = NOT_LAST_HS_ENUM_TYPE - FIRST_HS_ENUM_TYPE,
 	LAST_HS_ENUM_TYPE = NOT_LAST_HS_ENUM_TYPE - 1,
@@ -318,14 +311,12 @@ extern real const _hs_type_real_default;
 extern short const _hs_type_short_integer_default;
 extern long const _hs_type_long_integer_default;
 extern short const _hs_type_script_default;
-extern string_id const _hs_type_string_id_default;
-extern long const _hs_type_unit_seat_mapping_default;
 extern short const _hs_type_trigger_volume_default;
 extern short const _hs_type_cutscene_flag_default;
 extern short const _hs_type_cutscene_camera_point_default;
 extern short const _hs_type_cutscene_title_default;
 extern short const _hs_type_cutscene_recording_default;
-extern long const _hs_type_device_group_default;
+extern short const _hs_type_device_group_default;
 extern long const _hs_type_ai_default;
 extern short const _hs_type_ai_command_list_default;
 extern short const _hs_type_ai_command_script_default;
@@ -333,7 +324,6 @@ extern short const _hs_type_ai_behavior_default;
 extern short const _hs_type_ai_orders_default;
 extern short const _hs_type_starting_profile_default;
 extern short const _hs_type_conversation_default;
-extern short const _hs_type_structure_bsp_default;
 extern short const _hs_type_navpoint_default;
 extern long const _hs_type_point_ref_default;
 extern long const _hs_type_style_default;
@@ -344,19 +334,15 @@ extern long const _hs_type_looping_sound_default;
 extern long const _hs_type_effect_default;
 extern long const _hs_type_damage_default;
 extern long const _hs_type_animation_graph_default;
+extern long const _hs_type_actor_variant_default;
 extern long const _hs_type_damage_effect_default;
 extern long const _hs_type_object_definition_default;
 extern long const _hs_type_bitmap_default;
-extern long const _hs_type_shader_default;
-extern long const _hs_type_render_model_definition_default;
-extern long const _hs_type_structure_bsp_definition_default;
-extern long const _hs_type_structure_lightmap_definition_default;
 extern short const _hs_type_enum_game_difficulty_default;
 extern short const _hs_type_enum_team_default;
 extern short const _hs_type_enum_actor_type_default;
 extern short const _hs_type_enum_hud_corner_default;
 extern short const _hs_type_enum_model_state_default;
-extern short const _hs_type_enum_network_event_default;
 extern short const _hs_type_object_name_default;
 extern long const _hs_type_object_default;
 extern long const _hs_type_unit_default;

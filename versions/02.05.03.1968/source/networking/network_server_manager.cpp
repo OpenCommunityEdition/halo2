@@ -12,6 +12,7 @@ NETWORK_SERVER_MANAGER.CPP
 #include "game/game_engine.h"
 #include "game/game_time.h"
 #include "game/player_queues_new.h"
+#include "game/players.h"
 #include "main/levels.h"
 #include "math/random_math.h"
 #include "networking/bungiexnet/message_header.h"
@@ -52,7 +53,9 @@ enum
 	MAXIMUM_RANDOM_NAME_ATTEMPTS = 100,
 	NUMBER_OF_NETWORK_GAME_TEAMS = 2,
 	TEST_MESSAGE_UPDATE_INTERVAL = 100,
+	MINIMUM_NUMBER_OF_SERVER_PLAYERS = 2,
 	MAXIMUM_CLIENT_MESSAGE_SIZE = 2048,
+	MAXIMUM_SERVER_MESSAGE_SIZE = 1024,
 	MAXIMUM_SERVER_DATAGRAM_SIZE = 400
 };
 
@@ -1190,7 +1193,7 @@ void network_game_server_handle_client_update_packet(
 	{
 		network_event("received an outdated client update packet; ignoring (#%d / #%d)", message_packet->bits & CLIENT_UPDATE_NUMBER_MASK, machine->last_received_update_sequence_number);
 	}
-	else if (message_packet->player_count < 0 || message_packet->player_count > MAXIMUM_NETWORK_PLAYERS_PER_MACHINE)
+	else if (message_packet->player_count < 0 || message_packet->player_count > MAXIMUM_NUMBER_OF_LOCAL_PLAYERS)
 	{
 		network_event("client update packet from machine #%d had a bad player count %d; ignoring", machine->machine_index, message_packet->player_count);
 	}
@@ -1835,7 +1838,7 @@ bool network_game_server_send_message_to_all_machines(
 		if (network_game_server_client_machine_is_joined_to_game(server, client_machine) &&
 			network_game_server_client_channel_connected(server, client_machine))
 		{
-			byte message_buffer[MAXIMUM_NETWORK_GAME_ENCODED_MESSAGE_SIZE];
+			byte message_buffer[MAXIMUM_SERVER_MESSAGE_SIZE];
 
 			match_assert(THIS_FILE, 2082, GET_MESSAGE_SIZE(*message)<=sizeof(message_buffer));
 			csmemcpy(message_buffer, message, GET_MESSAGE_SIZE(*message));
@@ -2183,7 +2186,7 @@ static bool network_game_server_setup_game_from_playlist(
 
 	network_get_machine_name(local_machine_name, NUMBEROF(local_machine_name));
 	ustrnzcpy(server->game.name, local_machine_name, NUMBEROF(server->game.name));
-	server->game.minimum_players = MINIMUM_NETWORK_GAME_PLAYER_COUNT;
+	server->game.minimum_players = MINIMUM_NUMBER_OF_SERVER_PLAYERS;
 	server->game.maximum_players = NETWORK_GAME_MAXIMUM_PLAYER_COUNT;
 
 	if (server->game.variant.universal_variant.teams)

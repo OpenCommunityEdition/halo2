@@ -6,13 +6,15 @@
 
 #include "cseries/cseries.h"
 #include "game/player_control.h"
+#include "game/players.h"
 #include "networking/network_game_manager.h"
 
-/* ---------- forward declarations */
-
-struct player_action_collection;
-
 /* ---------- types */
+
+struct player_action_collection
+{
+	player_action actions[MAXIMUM_NUMBER_OF_LOCAL_PLAYERS];
+};
 
 struct game_update
 {

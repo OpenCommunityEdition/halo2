@@ -252,7 +252,7 @@ static void _data_packet_encode(data_packet_definition *packet_definition, data_
 				}
 				break;
 			default:
-				match_vassert(THIS_FILE, 323, false, "halt()");
+				match_vassert(THIS_FILE, 296, false, "halt()");
 			}
 		}
 		else

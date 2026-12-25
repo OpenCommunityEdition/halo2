@@ -1,0 +1,105 @@
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "editor/object_function_string_editor.h"
+#include "guerilla/tag_utilities.h"
+#include "objects/object_definitions.h"
+#include "objects/object_types.h"
+#include "tag_files/string_ids.h"
+#include "tag_files/tag_files.h"
+#include "tag_files/tag_group_tags.h"
+#include "tag_files/tag_groups.h"
+
+#ifdef TAG_BUILD
+
+/* ---------- globals */
+
+c_object_function_string_editor g_object_function_string_editor(true);
+c_object_function_string_editor g_object_type_function_string_editor(false);
+
+/* ---------- code */
+
+void c_object_function_string_editor::add_strings(long parent_index, enum_definition const *definition)
+{
+	for (long i = 0; i < definition->count; i++)
+	{
+		add_string(parent_index, i, definition->strings[i]);
+	}
+}
+
+void c_object_function_string_editor::dispose(void)
+{
+	clear();
+}
+
+void c_object_function_string_editor::initialize(long tag_index)
+{
+	unsigned long group_tag;
+	e_object_type object_type;
+	bool has_tag_functions;
+	long menu_count = 0;
+	long menu_index = 0;
+	long root_index;
+
+	clear();
+
+	group_tag = tag_get_group_tag(tag_index);
+	object_type = object_type_from_group_tag(group_tag);
+	if (object_type != NONE)
+	{
+		object_type_definition *type_definition = object_type_definition_get(object_type);
+
+		for (object_type_definition **part = type_definition->part_definitions; *part; part++)
+		{
+			if ((*part)->export_functions)
+			{
+				menu_count++;
+			}
+		}
+	}
+
+	has_tag_functions = include_tag_functions && tag_is_of_tag(group_tag, OBJECT_DEFINITION_TAG);
+	if (has_tag_functions)
+	{
+		if (((object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index))->object.functions.count > 0)
+		{
+			menu_count++;
+		}
+	}
+
+	root_index = add_root(menu_count);
+
+	if (has_tag_functions && ((object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index))->object.functions.count > 0)
+	{
+		tag_block const *functions = &((object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index))->object.functions;
+		long parent_index = add_child(root_index, menu_index, functions->count, tag_name_strip_path(tag_get_name(tag_index)), false);
+
+		for (long i = 0; i < functions->count; i++)
+		{
+			s_object_function_definition *function = TAG_BLOCK_GET_ELEMENT(functions, i, s_object_function_definition);
+
+			add_string(parent_index, i, string_id_get_string_const(function->export_name));
+		}
+		menu_index++;
+	}
+
+	if (object_type != NONE)
+	{
+		object_type_definition *type_definition = object_type_definition_get(object_type);
+
+		for (object_type_definition **part = type_definition->part_definitions; *part; part++)
+		{
+			enum_definition const *export_functions = (*part)->export_functions;
+
+			if (export_functions)
+			{
+				add_strings(add_child(root_index, menu_index, export_functions->count, (*part)->name, false), export_functions);
+				menu_index++;
+			}
+		}
+	}
+
+	sort();
+}
+
+#endif // TAG_BUILD

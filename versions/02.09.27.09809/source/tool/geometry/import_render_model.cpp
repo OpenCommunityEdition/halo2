@@ -403,7 +403,7 @@ void extract_render_model_data(char **arguments)
 			printf("    size............... %d bytes\n", import_file->size);
 			printf("    compressed size.... %d bytes\n", import_file->zipped_data.size);
 
-			_snprintf(path, sizeof(path), "temp\\%s", tag_name_strip_path(import_file->path));
+			csnzprintf(path, sizeof(path), "temp\\%s", tag_name_strip_path(import_file->path));
 			file_reference_create_from_path(&file, path, false);
 			if (file_create(&file) &&
 				file_open(&file, FLAG(_permission_write_bit), &open_error) &&

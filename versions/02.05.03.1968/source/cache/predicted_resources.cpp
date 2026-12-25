@@ -8,24 +8,290 @@
 #include "cache/predicted_resources.h"
 #include "cache/sound_cache.h"
 #include "cache/texture_cache.h"
+#include "effects/effect_definitions.h"
+#include "effects/old_particle_definitions.h"
+#include "items/weapon_definitions.h"
+#include "models/model_definitions.h"
 #include "models/render_model_definitions.h"
+#include "objects/object_definitions.h"
+#include "objects/objects.h"
 #include "rasterizer/rasterizer.h"
+#include "rasterizer/rasterizer_models.h"
 #include "scenario/scenario.h"
+#include "scenario/sky_definitions.h"
 #include "sound/sound_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_lightmap_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "\\prophets\\source\\cache\\predicted_resources.cpp"
+
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+static long predicted_resources_get_global_scenario_structure_bsp_block_index(structure_bsp *structure);
+#endif
 static void predicted_resources_render_model_geometry_precache(long render_model_index);
 static void predicted_resources_cluster_geometry_precache(long structure_bsp_index, long cluster_index);
 static void predicted_resources_lightmap_cluster_geometry_precache(long structure_bsp_block_index, long cluster_index);
 static void predicted_resources_lightmap_scenery_object_geometry_precache(long structure_bsp_block_index, long object_index);
 static void predicted_resources_sound_precache(long sound_definition_index);
 
+/* ---------- definitions */
+
+#ifdef TAG_BUILD
+TAG_ENUM(predicted_resource_type_enum, k_number_of_predicted_resource_types)
+{
+	"bitmap",
+	"sound",
+	"render model geometry",
+	"cluster geometry",
+	"cluster lightmap geometry",
+	"model lightmap geometry"
+};
+
+GLOBAL_TAG_BLOCK(predicted_resource_block, 1024, sizeof(predicted_resource), NULL, NULL, NULL)
+{
+	{ _field_enum, "type", &predicted_resource_type_enum },
+	{ _field_short_integer, "resource index" },
+	{ _field_long_integer, "tag index" },
+	FIELD_TERMINATOR
+};
+#endif
+
 /* ---------- code */
+
+#ifdef TAG_BUILD
+void predicted_resources_clear(tag_block *predicted_resources)
+{
+	tag_block_resize(predicted_resources, 0);
+}
+
+void predicted_resources_add_resource(tag_block *predicted_resources, short type, long tag_index, short resource_index)
+{
+	predicted_resource *resource;
+	short index;
+
+	switch (type)
+	{
+	case _predicted_resource_bitmap:
+	{
+		bitmap_group *bitmap_group = bitmap_group_get(tag_index);
+
+		match_assert(THIS_FILE, 111, resource_index>=0 && resource_index<bitmap_group->bitmaps.count);
+		break;
+	}
+	case _predicted_resource_sound:
+	{
+		sound_definition *sound = (sound_definition *)tag_get(SOUND_DEFINITION_TAG, tag_index);
+
+		match_assert(THIS_FILE, 117, resource_index==NONE);
+		break;
+	}
+	case _predicted_resource_render_model_geometry:
+		match_assert(THIS_FILE, 123, tag_index!=NONE);
+		match_assert(THIS_FILE, 124, resource_index==NONE);
+		break;
+	case _predicted_resource_cluster_geometry:
+	{
+		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
+
+		match_assert(THIS_FILE, 131, resource_index>=0 && resource_index<structure->clusters.count);
+		break;
+	}
+	case _predicted_resource_lightmap_cluster_geometry:
+	case _predicted_resource_lightmap_scenery_object_geometry:
+		break;
+	default:
+		match_halt(THIS_FILE, 146);
+		break;
+	}
+
+	for (index = 0; index < predicted_resources->count; index++)
+	{
+		resource = TAG_BLOCK_GET_ELEMENT(predicted_resources, index, predicted_resource);
+
+		if (tag_index == resource->tag_index && resource_index == resource->resource_index && type == resource->type)
+		{
+			return;
+		}
+	}
+
+	index = (short)tag_block_add_element(predicted_resources);
+	resource = TAG_BLOCK_GET_ELEMENT(predicted_resources, index, predicted_resource);
+	resource->type = type;
+	resource->tag_index = tag_index;
+	resource->resource_index = resource_index;
+}
+
+void predicted_resources_add_resoures_from_object_index(tag_block *predicted_resources, long object_index)
+{
+	object_datum *object = object_get(object_index);
+
+	switch (object->object.type)
+	{
+	case _object_type_scenery:
+	case _object_type_machine:
+	case _object_type_control:
+	case _object_type_light_fixture:
+	{
+		object_definition *definition = object_definition_get(object->definition_index);
+		long structure_bsp_block_index = predicted_resources_get_global_scenario_structure_bsp_block_index(global_structure_bsp_get());
+		long lightmap_object_index = rasterizer_model_compute_lightmap_index_from_object(object_index);
+
+		predicted_resources_add_resources_from_model_tag(predicted_resources, definition->object.model.index);
+
+		if (lightmap_object_index != NONE)
+		{
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_lightmap_scenery_object_geometry, structure_bsp_block_index, (short)lightmap_object_index);
+		}
+		break;
+	}
+	}
+}
+
+void predicted_resources_add_resources_from_model_tag(tag_block *predicted_resources, long model_index)
+{
+	match_assert(THIS_FILE, 210, predicted_resources);
+
+	if (model_index != NONE)
+	{
+		s_model_definition *model = model_definition_get(model_index);
+
+		predicted_resources_add_resources_from_render_model_tag(predicted_resources, model->render_model.index);
+	}
+}
+
+void predicted_resources_add_resources_from_render_model_tag(tag_block *predicted_resources, long render_model_index)
+{
+	match_assert(THIS_FILE, 226, predicted_resources);
+
+	if (render_model_index != NONE)
+	{
+		render_model_definition *render_model = render_model_definition_get(render_model_index);
+
+		predicted_resources_add_resource(predicted_resources, _predicted_resource_render_model_geometry, render_model_index, NONE);
+	}
+}
+
+void predicted_resources_add_resources_from_cluster(tag_block *predicted_resources, long structure_bsp_index, long structure_bsp_block_index, long cluster_index)
+{
+	long reference_index;
+	long object_index;
+
+	predicted_resources_add_resource(predicted_resources, _predicted_resource_cluster_geometry, structure_bsp_index, (short)cluster_index);
+	predicted_resources_add_resource(predicted_resources, _predicted_resource_lightmap_cluster_geometry, structure_bsp_block_index, (short)cluster_index);
+
+	for (object_index = cluster_get_first_noncollideable_object(&reference_index, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&reference_index))
+	{
+		predicted_resources_add_resoures_from_object_index(predicted_resources, object_index);
+	}
+
+	object_index = cluster_get_first_collideable_object(&reference_index, cluster_index);
+
+	while (object_index != NONE)
+	{
+		predicted_resources_add_resoures_from_object_index(predicted_resources, object_index);
+		object_index = cluster_get_next_collideable_object(&reference_index);
+	}
+}
+
+void predicted_resources_add_resources_from_effect_tag(tag_block *predicted_resources, long effect_index)
+{
+	match_assert(THIS_FILE, 312, predicted_resources);
+
+	if (effect_index != NONE)
+	{
+		if (tag_get_group_tag(effect_index) == SOUND_DEFINITION_TAG)
+		{
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, effect_index, NONE);
+		}
+		else
+		{
+			effect_definition *effect = effect_definition_get(effect_index);
+			short event_index;
+
+			for (event_index = 0; event_index < effect->events.count; event_index++)
+			{
+				effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&effect->events, event_index, effect_event_definition);
+				short particles_index;
+				short part_index;
+
+				for (particles_index = 0; particles_index < event->particles.count; particles_index++)
+				{
+					effect_particles_definition *particles = TAG_BLOCK_GET_ELEMENT(&event->particles, particles_index, effect_particles_definition);
+
+					predicted_resources_add_resources_from_particle_tag(predicted_resources, particles->particle.index);
+				}
+
+				for (part_index = 0; part_index < event->parts.count; part_index++)
+				{
+					effect_part_definition *part = TAG_BLOCK_GET_ELEMENT(&event->parts, part_index, effect_part_definition);
+
+					if (part->reference.group_tag == SOUND_DEFINITION_TAG)
+					{
+						predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, part->reference.index, NONE);
+					}
+				}
+			}
+		}
+	}
+}
+
+void predicted_resources_add_resources_from_particle_tag(tag_block *predicted_resources, long particle_index)
+{
+	match_assert(THIS_FILE, 362, predicted_resources);
+
+	if (particle_index != NONE)
+	{
+		old_particle_definition *particle = old_particle_definition_get(particle_index);
+
+		if (particle->bitmap.index != NONE)
+		{
+			bitmap_group *bitmap_group = bitmap_group_get(particle->bitmap.index);
+			short sequence_index;
+
+			for (sequence_index = particle->first_sequence_index;
+				sequence_index < particle->first_sequence_index + particle->initial_sequence_count + particle->looping_sequence_count + particle->final_sequence_count;
+				sequence_index++)
+			{
+				if (sequence_index >= 0 && sequence_index < bitmap_group->sequences.count)
+				{
+					bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, sequence_index, bitmap_group_sequence);
+					short sprite_index;
+
+					for (sprite_index = 0; sprite_index < sequence->sprites.count; sprite_index++)
+					{
+					}
+				}
+			}
+		}
+	}
+}
+
+void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_resources, long weapon_index)
+{
+	match_assert(THIS_FILE, 407, predicted_resources);
+
+	if (weapon_index != NONE)
+	{
+		weapon_definition *weapon = weapon_definition_get(weapon_index);
+
+		if (weapon->weapon.zoom_in_sound.index != NONE)
+		{
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon->weapon.zoom_in_sound.index, NONE);
+		}
+
+		if (weapon->weapon.zoom_out_sound.index != NONE)
+		{
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon->weapon.zoom_out_sound.index, NONE);
+		}
+	}
+}
+#endif
 
 void predicted_resources_precache(tag_block *predicted_resources)
 {
@@ -147,6 +413,9 @@ void predicted_resources_dispose_from_old_map(void)
 {
 }
 
+#ifdef TAG_BUILD
+static
+#endif
 long predicted_resources_get_global_scenario_structure_bsp_block_index(structure_bsp *structure)
 {
 	long result = NONE;
@@ -170,6 +439,39 @@ long predicted_resources_get_global_scenario_structure_bsp_block_index(structure
 
 void predicted_resources_initialize_for_new_structure_bsp(void)
 {
+#ifdef TAG_BUILD
+	scenario *scenario = global_scenario_get();
+	structure_bsp *structure = global_structure_bsp_get();
+	long structure_bsp_block_index = predicted_resources_get_global_scenario_structure_bsp_block_index(structure);
+	short cluster_index;
+
+	for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
+	{
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+		unsigned long *cluster_pvs = structure_bsp_get_cluster_pvs(structure, cluster_index);
+		short visible_cluster_index;
+
+		predicted_resources_clear(&cluster->predicted_resources);
+
+		if (cluster->sky_index >= 0 && cluster->sky_index < scenario->sky_references.count)
+		{
+			tag_reference *sky_reference = TAG_BLOCK_GET_ELEMENT(&scenario->sky_references, cluster->sky_index, tag_reference);
+
+			if (sky_reference->index != NONE)
+			{
+				predicted_resources_add_resources_from_render_model_tag(&cluster->predicted_resources, sky_definition_get(sky_reference->index)->model.index);
+			}
+		}
+
+		for (visible_cluster_index = 0; visible_cluster_index < structure->clusters.count; visible_cluster_index++)
+		{
+			if (BIT_VECTOR_TEST_FLAG(cluster_pvs, visible_cluster_index))
+			{
+				predicted_resources_add_resources_from_cluster(&cluster->predicted_resources, global_structure_bsp_tag_index_get(), structure_bsp_block_index, visible_cluster_index);
+			}
+		}
+	}
+#endif
 }
 
 void predicted_resources_dispose_from_old_structure_bsp(void)

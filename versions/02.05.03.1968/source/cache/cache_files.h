@@ -50,7 +50,8 @@ struct cache_file_header
 	char build_number[32];
 	short scenario_type;
 	unsigned long checksum;
-	byte unknown60[4];
+	bool compressed;
+	byte pad61[3];
 	file_last_modification_date slot_modification_date;
 	long low_detail_texture_number;
 	long low_detail_texture_offset;

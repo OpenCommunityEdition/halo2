@@ -25,12 +25,15 @@
 
 /* ---------- prototypes */
 
+#ifndef TAG_BUILD
 static cache_file_tag_instance *cache_file_tag_instance_get(long tag_index);
+#endif
 
 /* ---------- globals */
 
 char const *k_cache_file_extension = ".map";
 
+#ifndef TAG_BUILD
 cache_file_tag_instance *global_tag_instances;
 
 static struct
@@ -41,11 +44,13 @@ static struct
 	cache_file_tags_header *tags_header;
 	cache_file_structure_bsp_header *structure_bsp_header;
 } cache_file_globals;
+#endif
 
 /* ---------- code */
 
 char *cache_files_map_directory(void)
 {
+#ifdef _XBOX
 	static char *alternative_directories[] =
 	{
 		"d:\\maps_de\\",
@@ -99,6 +104,9 @@ char *cache_files_map_directory(void)
 	}
 
 	return map_directory;
+#else
+	return "maps\\";
+#endif
 }
 
 void cache_file_get_path(char const *map_name, char *path)
@@ -152,6 +160,7 @@ bool cache_file_header_verify(cache_file_header *header, char const *name, bool 
 	return false;
 }
 
+#ifndef TAG_BUILD
 cache_file_header const *cache_files_get_header(void)
 {
 	match_assert(THIS_FILE, 163, cache_file_globals.header.header_signature == k_cache_file_header_signature);
@@ -439,3 +448,4 @@ static cache_file_tag_instance *cache_file_tag_instance_get(long tag_index)
 
 	return tag_instance;
 }
+#endif

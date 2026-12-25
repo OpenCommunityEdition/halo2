@@ -37,6 +37,7 @@ void sound_cache_open(void);
 void sound_cache_flush(void);
 void sound_cache_close(void);
 void sound_cache_idle(void);
+void sound_cache_sound_new(long tag_index, sound_permutation *sound);
 void sound_cache_sound_delete(sound_permutation *sound);
 bool sound_cache_sound_loaded(sound_permutation *sound);
 bool sound_cache_sound_add_reference(sound_permutation *sound);

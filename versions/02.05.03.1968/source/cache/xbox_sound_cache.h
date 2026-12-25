@@ -8,7 +8,6 @@ struct sound_permutation;
 
 /* ---------- prototypes */
 
-void sound_cache_sound_new(long tag_index, sound_permutation *sound);
 char const *sound_cache_get_sound_cache_packet_name(char *buffer, long block_index);
 
 #endif // __XBOX_SOUND_CACHE_H__

@@ -1399,7 +1399,7 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 	structured_resource_document document("prefs\\tag_filters.xml");
 	structured_resource_node& root = document.edit_data();
 
-	full_iterator<std::deque<tag_filter> > filter(m_filters.begin(), m_filters.end());
+	full_const_iterator<std::deque<tag_filter> > filter(m_filters.begin(), m_filters.end());
 
 	while (filter)
 	{
@@ -1407,14 +1407,9 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 
 		(*filter_node)["NAME"] << filter->name;
 
-		std::vector<unsigned long>::iterator last_tag = filter->group_tags.end();
-		std::vector<unsigned long>::iterator first_tag = filter->group_tags.begin();
-		full_iterator<std::vector<unsigned long> > tag(first_tag, last_tag);
-
-		while (tag)
+		for (full_const_iterator<std::vector<unsigned long> > tag(filter->group_tags.begin(), filter->group_tags.end()); tag; ++tag)
 		{
 			*(*filter_node).add_child("TAG") << *tag;
-			++tag;
 		}
 
 		++filter;

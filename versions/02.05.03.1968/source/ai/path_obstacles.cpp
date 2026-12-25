@@ -84,7 +84,7 @@ short obstacles_test_circle(
 		{
 			struct disc const *disc = obstacles_get_disc(obstacles, disc_index);
 
-			if (point_in_circle(center, &disc->center, disc->radius + radius))
+			if (point_in_circle(center, &disc->center, (disc->radius) + radius))
 			{
 				return disc_index;
 			}
@@ -291,14 +291,14 @@ void obstacles_recompute(
 			if (obstacles->discs[seed_disc_index].obstacle_index == NONE)
 			{
 				short obstacle_index = obstacles->obstacle_count++;
-				unsigned long obstacle_flags[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_DISC_COUNT)];
+				byte obstacle_flags[MAXIMUM_DISC_COUNT / CHAR_BITS];
 				short disc_index;
 
-				obstacles_disc_neighborhood(obstacles, radius, seed_disc_index, (byte *)obstacle_flags);
+				obstacles_disc_neighborhood(obstacles, radius, seed_disc_index, obstacle_flags);
 
 				for (disc_index = 0; disc_index < obstacles->disc_count; disc_index++)
 				{
-					if (BIT_VECTOR_TEST_FLAG(obstacle_flags, disc_index))
+					if (BIT_VECTOR_TEST_FLAG((unsigned long *)obstacle_flags, disc_index))
 					{
 						obstacles->discs[disc_index].obstacle_index = obstacle_index;
 					}
@@ -340,7 +340,7 @@ void render_debug_obstacles(
 		{ 1.0f, 0.0f, 0.0f, 1.0f },
 		{ 1.0f, 0.0f, 0.0f, 0.5f }
 	};
-	real_argb_color color = { 1.0f, 1.0f, 0.0f, 0.0f };
+	real_argb_color red = { 1.0f, 1.0f, 0.0f, 0.0f };
 	short disc_index;
 
 	for (disc_index = 0; disc_index < obstacles->disc_count; disc_index++)
@@ -359,7 +359,7 @@ void render_debug_obstacles(
 		cur_color = colors;
 		if (TEST_FLAG(disc->flags, _disc_contains_goal_bit))
 		{
-			cur_color = &color;
+			cur_color = &red;
 		}
 
 		if (collision_test_vector(flags, &point, &vector, NONE, &collision))

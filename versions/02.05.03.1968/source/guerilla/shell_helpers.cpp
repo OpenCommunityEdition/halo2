@@ -27,9 +27,9 @@ bool path_matches_path_filter(bool directory, CString path, CString filter)
 		CString filter_copy = filter;
 		csstrtok_data token_data;
 
-		for (char* token = csstrtok(filter_copy.GetBuffer(), "|", false, &token_data); token && *token; token = csstrtok(NULL, "|", false, &token_data))
+		for (char* token = csstrtok(filter_copy.GetBuffer(filter_copy.GetLength() + 1), "|", false, &token_data); token && *token; token = csstrtok(NULL, "|", false, &token_data))
 		{
-			char full_path[MAX_PATH];
+			char full_path[MAX_PATH + 1];
 
 			strcpy(full_path, path);
 			PathAppend(full_path, token);
@@ -58,7 +58,10 @@ LPITEMIDLIST shell_pidl_from_full_path(CString path)
 		CComPtr<IShellFolder> desktop;
 
 		SHGetDesktopFolder(&desktop);
-		desktop->ParseDisplayName(NULL, NULL, _bstr_t(path.AllocSysString()), NULL, &pidl, NULL);
+
+		_bstr_t display_name(path.AllocSysString());
+
+		desktop->ParseDisplayName(NULL, NULL, display_name, NULL, &pidl, NULL);
 	}
 
 	return pidl;

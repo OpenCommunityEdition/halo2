@@ -52,7 +52,7 @@ struct s_function_miscellaneous_value_definition
 /* ---------- classes */
 
 /* How an editor shows the fields around a function. The custom field of a function has a pointer to one of these. */
-class c_function_editor
+class c_function_editor_definition
 {
 public:
 	virtual void initialize(void) = 0;
@@ -67,7 +67,7 @@ public:
 };
 
 /* a function without parameters */
-class c_function_default_editor : public c_function_editor
+class c_function_default_editor : public c_function_editor_definition
 {
 public:
 	virtual void initialize(void);
@@ -82,7 +82,7 @@ public:
 };
 
 /* a function in a block whose other fields are its parameters */
-class c_function_default_editor_base : public c_function_editor
+class c_function_default_editor_base : public c_function_editor_definition
 {
 public:
 	c_function_default_editor_base(tag_block_definition const *block_definition)

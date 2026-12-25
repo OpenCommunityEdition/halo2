@@ -7,6 +7,7 @@
 #define WINVER 0x0500
 #define _WIN32_WINNT 0x0500
 #define _WIN32_IE 0x0500
+#define _ATL_USE_DDX_FLOAT
 
 #include <atlbase.h>
 #include <atlapp.h>
@@ -17,7 +18,6 @@ extern CAppModule _Module;
 #include <atlframe.h>
 #include <atlctrls.h>
 #include <atlctrlw.h>
-#include <atlctrlx.h>
 #include <atldlgs.h>
 #include <atlsplit.h>
 #include <atlscrl.h>

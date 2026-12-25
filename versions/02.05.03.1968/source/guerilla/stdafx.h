@@ -20,5 +20,6 @@
 #include <afxdisp.h>
 #include <afxdtctl.h>
 #include <afxcmn.h>
+#include <atlbase.h>
 
 #endif // __STDAFX_H__

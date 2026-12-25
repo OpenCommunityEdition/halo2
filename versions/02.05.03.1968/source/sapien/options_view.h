@@ -40,7 +40,12 @@ class COptionsView : public CWindowImpl<COptionsView>, public CMessageFilter
 public:
 	DECLARE_WND_CLASS(NULL)
 
-	virtual BOOL PreTranslateMessage(MSG *pMsg);
+	~COptionsView();
+
+	virtual BOOL PreTranslateMessage(MSG *pMsg)
+	{
+		return IsDialogMessage(pMsg);
+	}
 
 	void SetDialog(int dialog_id, CMessageMap *message_map);
 

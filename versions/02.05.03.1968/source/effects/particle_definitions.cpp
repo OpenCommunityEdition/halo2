@@ -36,14 +36,6 @@
 #define MAXIMUM_OLD_PARTICLE_FRAMES_PER_SECOND 90.0f
 #endif
 
-/* ---------- types */
-
-struct s_particle_runtime_postprocess
-{
-	byte unknown0[0xC];
-	tag_block layers;
-};
-
 #ifdef TAG_BUILD
 /* ---------- prototypes */
 
@@ -380,14 +372,14 @@ tag_block const *c_particle_definition::get_shader_parameters(void) const
 
 tag_block *c_particle_definition::get_runtime_postprocess_layers(long index)
 {
-	s_particle_runtime_postprocess *postprocess = TAG_BLOCK_GET_ELEMENT(&m_runtime_postprocess, index, s_particle_runtime_postprocess);
+	s_shader_postprocess_global_lighting_model *postprocess = TAG_BLOCK_GET_ELEMENT(&m_runtime_postprocess, index, s_shader_postprocess_global_lighting_model);
 
 	return &postprocess->layers;
 }
 
 tag_block const *c_particle_definition::get_runtime_postprocess_layers(long index) const
 {
-	s_particle_runtime_postprocess const *postprocess = TAG_BLOCK_GET_ELEMENT(&m_runtime_postprocess, index, s_particle_runtime_postprocess const);
+	s_shader_postprocess_global_lighting_model const *postprocess = TAG_BLOCK_GET_ELEMENT(&m_runtime_postprocess, index, s_shader_postprocess_global_lighting_model const);
 
 	return &postprocess->layers;
 }

@@ -7,10 +7,6 @@
 
 LRESULT CALLBACK block_indent_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
-/* ---------- globals */
-
-BOOL block_indent::m_bRegistered = block_indent::Register();
-
 /* ---------- message map */
 
 IMPLEMENT_DYNCREATE(block_indent, CStatic)
@@ -20,6 +16,10 @@ BEGIN_MESSAGE_MAP(block_indent, CWnd)
 	ON_WM_PAINT()
 	ON_WM_ENABLE()
 END_MESSAGE_MAP()
+
+/* ---------- globals */
+
+BOOL block_indent::m_bRegistered = block_indent::Register();
 
 /* ---------- code */
 

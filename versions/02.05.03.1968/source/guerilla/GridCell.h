@@ -64,7 +64,7 @@ public:
 	virtual void  SetCoords(int /*nRow*/, int /*nCol*/) {}  // don't need to know the row and
 															// column for base implementation
 
-	virtual LPCTSTR     GetText() const             { return (m_strText.IsEmpty())? _T("") : LPCTSTR(m_strText); }
+	virtual LPCTSTR     GetText() const             { return (m_strText.IsEmpty())? _T("") : m_strText; }
 	virtual int         GetImage() const            { return m_nImage;  }
 	virtual LPARAM      GetData() const             { return m_lParam;  }
 	virtual CGridCtrl*  GetGrid() const             { return m_pGrid;   }

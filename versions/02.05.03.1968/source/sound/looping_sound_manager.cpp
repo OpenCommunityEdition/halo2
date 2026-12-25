@@ -229,7 +229,7 @@ s_data_array *g_looping_sound_data;
 static s_looping_sound_manager_globals *g_looping_sound_manager_globals;
 
 static real const sound_pitch_range_fade_time = 0.75f;
-static real const sound_inaudible_fade_back_in_time = 0.5f;
+static real const sound_inaudible_fade_back_in_time = 2.0f;
 
 /* ---------- code */
 

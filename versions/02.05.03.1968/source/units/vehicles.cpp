@@ -95,7 +95,7 @@ static void compute_airborne_ticks(long vehicle_index, powered_mass_point_datum 
 bool debug_objects_vehicle_powered_mass_points;
 status_line vehicle_status_meters[NUMBER_OF_VEHICLE_STATUS_METERS];
 bool vehicle_status_display;
-real non_linear_turning = 1.0f;
+real non_linear_turning = 1.5f;
 
 static profile_section profile_section_vehicle_update = { "vehicle_update", NONE, true };
 

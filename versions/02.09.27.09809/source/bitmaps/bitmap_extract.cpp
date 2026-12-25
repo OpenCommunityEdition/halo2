@@ -97,7 +97,7 @@ static short extract_get_bitmap_format(bitmap_data const *bitmap);
 static short extract_bitmap_to_group(bitmap_data const *bitmap);
 static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, long flags);
 static void extract_pixels_to_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short destination_mipmap_index);
-static void extract_pixels_from_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short source_mipmap_index);
+void extract_pixels_from_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short source_mipmap_index);
 static void build_texture_pages_by_sequence(texture_page **texture_pages, short *texture_page_count, short page_size, short spacing);
 static bool process_3d_bitmaps();
 static bool process_cube_maps();
@@ -116,7 +116,7 @@ bool bitmaps_extract_from_plate(bitmap_data const *plate, bitmap_group *group, c
 	bool success;
 
 	match_assert(THIS_FILE, 130, bitmap_verify(plate, TRUE));
-	match_assert(THIS_FILE, 182, group);
+	match_assert(THIS_FILE, 131, group);
 
 	compressed_plate_size = bitmap_get_pixel_data_size(plate);
 	group->import_width = plate->width;
@@ -132,7 +132,7 @@ bool bitmaps_extract_from_plate(bitmap_data const *plate, bitmap_group *group, c
 			&compressed_plate_size,
 			compressed_plate_size))
 		{
-			compressed_plate = debug_realloc(group->import_bitmap.address, compressed_plate_size, 0, THIS_FILE, 147, NULL, NULL, NULL);
+			compressed_plate = debug_realloc(group->import_bitmap.address, compressed_plate_size, 0, THIS_FILE, 146, NULL, NULL, NULL);
 
 			if (compressed_plate)
 			{
@@ -167,13 +167,13 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 	bool valid_plate;
 	bool success = true;
 
-	match_assert(THIS_FILE, 131, group);
+	match_assert(THIS_FILE, 182, group);
 	match_assert(THIS_FILE, 183, group->type >=0 && group->type <NUMBER_OF_BITMAP_GROUP_TYPES);
 	match_assert(THIS_FILE, 184, group->format>=0 && group->format<NUMBER_OF_BITMAP_GROUP_FORMATS);
 	match_assert(THIS_FILE, 185, group->usage >=0 && group->usage <NUMBER_OF_BITMAP_GROUP_USAGES);
 
 	extract_data.temporary_bitmap_count = 0;
-	extract_data.temporary_bitmaps = (extracted_bitmap *)match_malloc(THIS_FILE, 189, MAXIMUM_TEMPORARY_BITMAPS * sizeof(*extract_data.temporary_bitmaps));
+	extract_data.temporary_bitmaps = (extracted_bitmap *)match_malloc(THIS_FILE, 188, MAXIMUM_TEMPORARY_BITMAPS * sizeof(*extract_data.temporary_bitmaps));
 
 	if (!extract_data.temporary_bitmaps)
 	{
@@ -253,14 +253,14 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 			success = process_sprites();
 			break;
 		default:
-			match_vassert(THIS_FILE, 1579, false, "### ERROR unsupported bitmap group type");
+			match_vassert(THIS_FILE, 311, false, "### ERROR unsupported bitmap group type");
 			break;
 		}
 	}
 
 	if (extract_data.temporary_bitmaps)
 	{
-		match_free(THIS_FILE, 318, extract_data.temporary_bitmaps);
+		match_free(THIS_FILE, 317, extract_data.temporary_bitmaps);
 	}
 
 	return success;
@@ -704,7 +704,7 @@ static bool extract_bitmap(rectangle2d const *bounds)
 	bool warned_about_dxt1_alpha = false;
 	bool warned_about_zero_alpha = false;
 
-	match_assert(THIS_FILE, 1027, bounds);
+	match_assert(THIS_FILE, 811, bounds);
 
 	if (extract_adjust_bounds(bounds, &adjusted_bounds))
 	{
@@ -753,7 +753,10 @@ static bool extract_bitmap(rectangle2d const *bounds)
 						warned_about_zero_alpha = true;
 					}
 
-					if (extract_data.group->format == _bitmap_group_format_compressed_color_key_transparency)
+					if (extract_data.group->format == _bitmap_group_format_compressed_color_key_transparency &&
+						(extract_data.group->usage == _bitmap_group_usage_default ||
+						extract_data.group->usage == _bitmap_group_usage_detail_map ||
+						extract_data.group->usage == _bitmap_group_usage_height_map))
 					{
 						if (PIXEL32_ALPHA(color) != 0 && PIXEL32_ALPHA(color) != ALPHA_ONE && !warned_about_dxt1_alpha)
 						{
@@ -880,7 +883,7 @@ static bool extract_adjust_bounds(rectangle2d const *bounds, rectangle2d *adjust
 	short y;
 	bool found_data = false;
 
-	match_assert(THIS_FILE, 811, bounds);
+	match_assert(THIS_FILE, 1027, bounds);
 	match_assert(THIS_FILE, 1028, adjusted_bounds_reference);
 
 	adjusted_bounds_reference->y0 = SHORT_MAX;
@@ -1370,7 +1373,7 @@ static short extract_bitmap_to_group(bitmap_data const *bitmap)
 						error(_error_silent, "### WARNING tried to smooth an interface-bitmap group");
 						break;
 					default:
-						match_vassert(THIS_FILE, 311, false, "### ERROR unsupported bitmap group type");
+						match_vassert(THIS_FILE, 1579, false, "### ERROR unsupported bitmap group type");
 						break;
 					}
 				}
@@ -1423,7 +1426,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 		converted_bitmap = bitmap_cube_map_new(bitmap->width, bitmap->mipmap_count, _bitmap_format_a8r8g8b8, 0);
 		break;
 	default:
-		match_vassert(THIS_FILE, 3091, false, "### ERROR unsupported bitmap type");
+		match_vassert(THIS_FILE, 1657, false, "### ERROR unsupported bitmap type");
 		break;
 	}
 
@@ -1451,7 +1454,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 				mipmap_bitmap = bitmap_cube_map_new(width, 0, _bitmap_format_a8r8g8b8, 0);
 				break;
 			default:
-				match_vassert(THIS_FILE, 1657, false, "### ERROR unsupported bitmap type");
+				match_vassert(THIS_FILE, 1702, false, "### ERROR unsupported bitmap type");
 				break;
 			}
 
@@ -1481,7 +1484,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 			row_count = 3;
 			break;
 		default:
-			match_vassert(THIS_FILE, 1702, false, "### ERROR unsupported bitmap type");
+			match_vassert(THIS_FILE, 1745, false, "### ERROR unsupported bitmap type");
 			break;
 		}
 
@@ -1544,7 +1547,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 						mipmap_slice_count = k_cube_map_faces_count;
 						break;
 					default:
-						match_vassert(THIS_FILE, 1745, false, "### ERROR unsupported bitmap type");
+						match_vassert(THIS_FILE, 1815, false, "### ERROR unsupported bitmap type");
 						break;
 					}
 
@@ -1589,7 +1592,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 								bitmap_get_pixel_data_size(slice_bitmap));
 							break;
 						default:
-							match_vassert(THIS_FILE, 1815, false, "### ERROR unsupported bitmap type");
+							match_vassert(THIS_FILE, 1851, false, "### ERROR unsupported bitmap type");
 							break;
 						}
 
@@ -1718,10 +1721,10 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 {
 	short mipmap_index;
 
-	match_assert(THIS_FILE, 2264, bitmap_verify(source_bitmap, TRUE));
+	match_assert(THIS_FILE, 2005, bitmap_verify(source_bitmap, TRUE));
 	match_assert(THIS_FILE, 2006, destination_bitmap);
 	match_assert(THIS_FILE, 2007, destination_bitmap->base_address);
-	match_assert(THIS_FILE, 2270, destination_bitmap->type==source_bitmap->type);
+	match_assert(THIS_FILE, 2008, destination_bitmap->type==source_bitmap->type);
 	match_assert(THIS_FILE, 2009, destination_bitmap->width==source_bitmap->width);
 	match_assert(THIS_FILE, 2010, destination_bitmap->height==source_bitmap->height);
 	match_assert(THIS_FILE, 2011, destination_bitmap->depth==source_bitmap->depth);
@@ -1907,12 +1910,12 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 
 static void extract_pixels_to_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short destination_mipmap_index)
 {
-	match_assert(THIS_FILE, 2005, bitmap_verify(source_bitmap, TRUE));
+	match_assert(THIS_FILE, 2264, bitmap_verify(source_bitmap, TRUE));
 	match_assert(THIS_FILE, 2265, source_bitmap->width ==MAX(1, destination_bitmap->width >>destination_mipmap_index));
 	match_assert(THIS_FILE, 2266, source_bitmap->height==MAX(1, destination_bitmap->height>>destination_mipmap_index));
 	match_assert(THIS_FILE, 2267, source_bitmap->depth ==MAX(1, destination_bitmap->depth >>destination_mipmap_index));
 	match_assert(THIS_FILE, 2269, bitmap_verify(destination_bitmap, FALSE));
-	match_assert(THIS_FILE, 2008, destination_bitmap->type==source_bitmap->type);
+	match_assert(THIS_FILE, 2270, destination_bitmap->type==source_bitmap->type);
 	match_assert(THIS_FILE, 2271, destination_mipmap_index>=0 && destination_mipmap_index<=destination_bitmap->mipmap_count);
 	match_assert(THIS_FILE, 2272, !TEST_BIT(destination_bitmap->flags, _bitmap_swizzled_bit));
 
@@ -1987,7 +1990,7 @@ static void extract_pixels_to_mipmap(bitmap_data const *source_bitmap, bitmap_da
 				((word *)destination_pixels)[pixel_index] = (word)(PIXEL32_RED(pixel) | (PIXEL32_GREEN(pixel) << 8));
 				break;
 			case _bitmap_format_g8b8:
-				((word *)destination_pixels)[pixel_index] = (word)pixel;
+				((word *)destination_pixels)[pixel_index] = (word)(PIXEL32_BLUE(pixel) | (PIXEL32_GREEN(pixel) << 8));
 				break;
 			case _bitmap_format_p8_bump:
 				match_unreachable(THIS_FILE, 2347);
@@ -2002,7 +2005,7 @@ static void extract_pixels_to_mipmap(bitmap_data const *source_bitmap, bitmap_da
 	return;
 }
 
-static void extract_pixels_from_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short source_mipmap_index)
+void extract_pixels_from_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short source_mipmap_index)
 {
 	match_assert(THIS_FILE, 2366, bitmap_verify(destination_bitmap, TRUE));
 	match_assert(THIS_FILE, 2367, destination_bitmap->width ==MAX(1, source_bitmap->width >>source_mipmap_index));
@@ -2502,7 +2505,7 @@ bitmap_data *bitmap_convert_to_a8r8g8b8(bitmap_data const *source_bitmap, short 
 		bitmap = bitmap_cube_map_new(bitmap_mipmap_get_width(source_bitmap, mipmap_index), 0, _bitmap_format_a8r8g8b8, 0);
 		break;
 	default:
-		match_vassert(THIS_FILE, 1851, false, "### ERROR unsupported bitmap type");
+		match_vassert(THIS_FILE, 3091, false, "### ERROR unsupported bitmap type");
 		match_unreachable(THIS_FILE, 3092);
 		break;
 	}

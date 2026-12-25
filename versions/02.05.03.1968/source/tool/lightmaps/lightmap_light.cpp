@@ -26,7 +26,7 @@
 
 #define THIS_FILE "lightmaps\\lightmap_light.cpp"
 
-#define RADIANS_TO_DEGREES(radians) ((radians) * 57.29578f)
+#define SOLID_ANGLE_TO_SAMPLE_COUNT(solid_angle) ((solid_angle) * (100.0f / _pi))
 
 /* ---------- prototypes */
 
@@ -395,11 +395,11 @@ bool c_point_light_lightmap_light::get_random_cast_info(real_point3d *point, rea
 
 		skew = m_geometry.intermediate.frustum.skew;
 		normalize3d(&skew);
-		real centered_u = u - 0.5f;
-		real centered_v = v - 0.5f;
+		real centered_u = (u - 0.5f);
+		real centered_v = (v - 0.5f);
 		point_from_line3d(&m_light->state.position, &skew, 0.0f, &near_point);
 		point_from_line3d(&m_light->state.position, &skew, cutoff_distance, &far_point);
-		point_from_line3d(&near_point, &m_geometry.intermediate.basis_right, centered_u * near_width, &near_point);
+		point_from_line3d(&near_point, &m_geometry.intermediate.basis_right, (centered_u * near_width), &near_point);
 		point_from_line3d(&far_point, &m_geometry.intermediate.basis_right, centered_u * far_width, &far_point);
 		point_from_line3d(&near_point, &m_light->state.up, centered_v * near_height, &near_point);
 		point_from_line3d(&far_point, &m_light->state.up, centered_v * far_height, &far_point);
@@ -488,7 +488,15 @@ void c_surface_lightmap_light::end_glowing_material()
 		s_lightmap_light_triangle *triangle = &m_triangles[triangle_index];
 
 		triangle->probability = triangle->area / m_area;
-		triangle->cumulative_probability = triangle_index > 0 ? triangle->probability + m_triangles[triangle_index - 1].cumulative_probability : triangle->probability;
+
+		if (triangle_index > 0)
+		{
+			triangle->cumulative_probability = triangle->probability + m_triangles[triangle_index - 1].cumulative_probability;
+		}
+		else
+		{
+			triangle->cumulative_probability = triangle->probability;
+		}
 	}
 
 	m_radiance = m_emissive_power * 24.0f;
@@ -590,7 +598,7 @@ void c_surface_lightmap_light::direct_radiance_at_point(real_point3d const *poin
 
 	if (cluster_index != NONE && BIT_VECTOR_TEST_FLAG(m_visible_clusters, cluster_index))
 	{
-		long sample_count = (long)PIN(approximate_solid_angle(point) * (100.0f / _pi), 2.0f, 80.0f);
+		long sample_count = (long)PIN(SOLID_ANGLE_TO_SAMPLE_COUNT(approximate_solid_angle(point)), 2.0f, 80.0f);
 		real sample_scale = 1.0f / sample_count;
 		long sample_index;
 
@@ -829,7 +837,7 @@ void c_sun_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 	if (cluster_index != NONE && BIT_VECTOR_TEST_FLAG(m_visible_clusters, cluster_index))
 	{
 		long sample_count = (long)PIN(m_angular_radius * (5000.0f / _pi), 1.0f, 5000.0f);
-		real sample_scale = 1.0f / sample_count;
+		real sample_scale = (1.0f / sample_count);
 		real_vector3d sun_vector;
 		long sample_index;
 
@@ -839,9 +847,9 @@ void c_sun_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 		{
 			real_vector3d vector;
 
-			jittered_vector_by_degrees(&sun_vector, RADIANS_TO_DEGREES(m_angular_radius), &vector);
+			jittered_vector_by_degrees(&sun_vector, m_angular_radius * 57.29578f, &vector);
 
-			if (dot_product3d(&vector, geometric_normal) < 0.0f)
+			if ((dot_product3d(&vector, geometric_normal)) < 0.0f)
 			{
 				continue;
 			}

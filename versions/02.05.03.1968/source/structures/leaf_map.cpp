@@ -754,10 +754,10 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 	match_assert(THIS_FILE, 1561, leaf0_index!=leaf1_index);
 	match_assert(THIS_FILE, 1563, map->leaves.count<=MAXIMUM_LEAVES_PER_BSP3D);
 
+	write = 0;
 	csmemset(visited_leaves, 0, BIT_VECTOR_SIZE_IN_LONGS(map->leaves.count) * sizeof(unsigned long));
-	write = 1;
+	write++;
 	BIT_VECTOR_SET_FLAG(visited_leaves, leaf0_index, true);
-
 	leaf_storage[0].leaf_index = leaf0_index;
 	leaf_storage[0].previous_entry_index = NONE;
 	leaf_storage[0].path_depth = 0;

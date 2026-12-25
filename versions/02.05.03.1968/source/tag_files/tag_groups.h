@@ -68,8 +68,6 @@ class c_old_string_id
 {
 public:
 	bool is_string(char const *string) const;
-	void rebuild();
-	void set_string(char const *string);
 
 	char const *get_string() const
 	{

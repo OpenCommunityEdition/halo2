@@ -2,7 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
-#include "math/integer_math.h"
+#include "memory/static_arrays.h"
 #include "shaders/pixel_shader_processing/pixel_shader_parser.h"
 
 #include <ctype.h>

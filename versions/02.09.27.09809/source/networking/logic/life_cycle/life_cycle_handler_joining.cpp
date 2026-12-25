@@ -768,7 +768,6 @@ bool c_life_cycle_state_handler_joining::initiate_join(bool use_active_squad_mem
 	c_life_cycle_state_manager *manager = get_manager();
 	c_network_session *active_squad_session = manager->get_active_squad_session();
 	c_network_session *target_squad_session = manager->get_target_squad_session();
-	long player_count = 0;
 	bool success = false;
 
 	match_assert(THIS_FILE, 989, m_remote_join_data_valid);
@@ -776,6 +775,7 @@ bool c_life_cycle_state_handler_joining::initiate_join(bool use_active_squad_mem
 	match_assert(THIS_FILE, 997, active_squad_session->remote_session_join_data_valid(&m_remote_join_data));
 
 	s_player_identifier player_ids[k_maximum_players];
+	long player_count = 0;
 	csmemset(player_ids, 0, sizeof(player_ids));
 	if (use_active_squad_membership)
 	{

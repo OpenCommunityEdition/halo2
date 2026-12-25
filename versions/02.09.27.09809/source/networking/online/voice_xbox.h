@@ -70,10 +70,19 @@ unsigned long voice_get_controller_settings(e_controller_index controller_index)
 void voice_initialize_voice_engine(void);
 void voice_dispose_voice_engine(void);
 void network_process_voice_data(void const *voice_data, long size);
+#ifdef _XBOX
 void voice_initialize(void);
+#else
+inline void voice_initialize(void) {}
+#endif
 void voice_update_engine(void);
+#ifdef _XBOX
 void voice_update(void);
 bool voice_build_status_string(char *buffer, long buffer_size, bool newline);
+#else
+inline void voice_update(void) {}
+inline bool voice_build_status_string(char *buffer, long buffer_size, bool newline) { return false; }
+#endif
 unsigned long voice_get_local_player_mask(void);
 unsigned long voice_get_player_mask(void);
 unsigned long voice_get_player_mute_mask(long player_index);

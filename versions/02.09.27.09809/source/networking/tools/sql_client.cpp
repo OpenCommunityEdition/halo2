@@ -33,7 +33,11 @@ bool sql_client_initialize(
 	match_assert(THIS_FILE, 36, sql_password);
 
 	bool success = SUCCEEDED(CoInitialize(NULL));
-	if (success)
+	if (!success)
+	{
+		error(_error_silent, "failed to initialize COM in sql_client");
+	}
+	else
 	{
 		csstrnzcpy(client->sql_server, sql_server, sizeof(client->sql_server));
 		csstrnzcpy(client->sql_database, sql_database, sizeof(client->sql_database));
@@ -41,19 +45,15 @@ bool sql_client_initialize(
 		csstrnzcpy(client->sql_password, sql_password, sizeof(client->sql_password));
 		client->sql_connection = NULL;
 		success = sql_client_open_connection(client);
-		if (success)
+		if (!success)
+		{
+			error(_error_silent, "failed to open sql connection");
+		}
+		else
 		{
 			client->sql_connection->Errors->Clear();
 			client->initialized = true;
 		}
-		else
-		{
-			error(_error_silent, "failed to open sql connection");
-		}
-	}
-	else
-	{
-		error(_error_silent, "failed to initialize COM in sql_client");
 	}
 
 	return success;
@@ -141,13 +141,13 @@ bool sql_client_execute_non_query(
 		command->CommandText = sql_command;
 		client->sql_connection->Errors->Clear();
 		success = sql_client_execute_command(command, results);
-		if (success)
+		if (!success)
 		{
-			sql_client_dispose_results(results);
+			error(_error_silent, "failed to execute sql non query command");
 		}
 		else
 		{
-			error(_error_silent, "failed to execute sql non query command");
+			sql_client_dispose_results(results);
 		}
 	}
 
@@ -173,29 +173,29 @@ bool sql_client_execute_select(
 	if (success)
 	{
 		success = SUCCEEDED(results.CreateInstance(__uuidof(Recordset)));
-	}
-	if (success)
-	{
-		command->PutRefActiveConnection(client->sql_connection);
-		command->CommandText = sql_command;
-		client->sql_connection->Errors->Clear();
-		success = sql_client_execute_command(command, results);
 		if (success)
 		{
-			if (!results->EndOfFile)
+			command->PutRefActiveConnection(client->sql_connection);
+			command->CommandText = sql_command;
+			client->sql_connection->Errors->Clear();
+			success = sql_client_execute_command(command, results);
+			if (!success)
 			{
-				results->MoveFirst();
-				while (!results->EndOfFile)
-				{
-					(*records_selected_count)++;
-					results->MoveNext();
-				}
+				error(_error_silent, "failed to execute sql non query command");
 			}
-			sql_client_dispose_results(results);
-		}
-		else
-		{
-			error(_error_silent, "failed to execute sql non query command");
+			else
+			{
+				if (!results->EndOfFile)
+				{
+					results->MoveFirst();
+					while (!results->EndOfFile)
+					{
+						(*records_selected_count)++;
+						results->MoveNext();
+					}
+				}
+				sql_client_dispose_results(results);
+			}
 		}
 	}
 
@@ -248,15 +248,15 @@ void sql_client_close_connection(
 
 	try
 	{
-		sql_client->sql_connection->Close();
+		HRESULT result = sql_client->sql_connection->Close();
+		if (FAILED(result))
+		{
+			error(_error_silent, "failed to clise sql connection");
+		}
 	}
 	catch (_com_error &com_error)
 	{
 		sql_client_report_com_error(com_error);
-	}
-	catch (...)
-	{
-		error(_error_silent, "failed to clise sql connection");
 	}
 	sql_client->sql_connection = NULL;
 }
@@ -291,7 +291,11 @@ void sql_client_dispose_results(
 	{
 		try
 		{
-			results->Close();
+			HRESULT result = results->Close();
+			if (FAILED(result))
+			{
+				error(_error_silent, "failed to dispose sql results");
+			}
 		}
 		catch (_com_error &com_error)
 		{
@@ -300,10 +304,6 @@ void sql_client_dispose_results(
 				sql_client_report_com_error(com_error);
 			}
 		}
-		catch (...)
-		{
-			error(_error_silent, "failed to dispose sql results");
-		}
 		results = NULL;
 	}
 }
@@ -311,14 +311,11 @@ void sql_client_dispose_results(
 void sql_client_report_com_error(
 	_com_error &com_error)
 {
-	_bstr_t source = com_error.Source();
-	_bstr_t description = com_error.Description();
-
 	error(
 		_error_silent,
 		"COM error: Code= 0x%08lX (%s) Source= %s, Description= %s",
 		com_error.Error(),
 		com_error.ErrorMessage(),
-		(char const *)source,
-		(char const *)description);
+		(char const *)com_error.Source(),
+		(char const *)com_error.Description());
 }

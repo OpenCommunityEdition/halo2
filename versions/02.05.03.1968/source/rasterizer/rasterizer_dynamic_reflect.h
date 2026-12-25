@@ -13,13 +13,10 @@ struct render_camera;
 
 /* ---------- prototypes */
 
-void rasterizer_dynamic_reflect_begin_face(long, render_camera *);
+void rasterizer_dynamic_reflect_begin_face(long face, render_camera *camera);
 long rasterizer_dynamic_reflect_get_camera_object(void);
 void rasterizer_dynamic_reflect_set_state(bool rendering_enabled, bool filtering_enabled);
 bool rasterizer_dynamic_reflect_initialize(void);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 bool rasterizer_dynamic_reflect_rendering_enabled(void);
 bool rasterizer_dynamic_reflect_filtering_enabled(void);
 void rasterizer_dynamic_reflect_find_camera_position(void);

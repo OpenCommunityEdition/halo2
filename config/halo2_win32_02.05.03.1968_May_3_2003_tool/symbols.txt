@@ -1533,3 +1533,11 @@ _progress_globals = 0x008B88A0 progress.obj size:0x12C
 _dead_mans_handle_event = 0x007FD814 cseries_windows_debug.obj size:0x4
 # game_state_pc.obj
 _pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
+# transport_security.obj
+_transport_security_globals = 0x00ED8428 transport_security.obj size:0x7C
+
+# network_debug_dump1.obj
+_g_netdebug_globals = 0x00BA0B20 network_debug_dump1.obj size:0x1684
+
+# transport.obj
+_transport_initialized = 0x00BA0AF8 transport.obj size:0x1

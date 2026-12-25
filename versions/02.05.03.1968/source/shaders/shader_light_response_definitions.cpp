@@ -122,7 +122,6 @@ static bool shader_light_response_conversion_func(unsigned long version, tag_fie
 			continue;
 		}
 
-
 		if (new_pass)
 		{
 			new_pass->layer = old_pass->layer;

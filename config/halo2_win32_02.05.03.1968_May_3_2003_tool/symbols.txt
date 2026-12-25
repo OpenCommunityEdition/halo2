@@ -1187,6 +1187,10 @@ _g_displayed_profile_names = 0x00ED05E8 screen_single_player_profile_select.obj 
 ?terminal_render_enable@@3_NA = 0x007FD810 terminal.obj size:0x4
 _terminal_globals = 0x008D7F1C terminal.obj size:0x1C
 
+# tif_compress.obj
+_CompressionSchemes = 0x0083FB2C tif_compress.obj size:0x30
+outside 0x0083FB5C tif_compress.obj _CompressionSchemes +0x30
+
 # tif_dirinfo.obj
 _tiffDataWidth = 0x0083FA9C tif_dirinfo.obj size:0x34
 

@@ -614,11 +614,11 @@ static short object_ref_get_reference_frame_index(pathfinding_data *data, long o
 }
 
 static void ai_reference_frame_remap(
-	ai_reference_frame *old_frames,
 	pathfinding_data *data,
 	short *reference_frame,
 	real_point3d *point,
-	bool regenerated)
+	bool regenerated,
+	ai_reference_frame *old_frames)
 {
 	if (*reference_frame >= 0 && *reference_frame < k_maximum_reference_frames_per_map)
 	{
@@ -769,32 +769,32 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 			{
 				user_hint_point *point = TAG_BLOCK_GET_ELEMENT(&hints->point_geometry, point_index, user_hint_point);
 
-				ai_reference_frame_remap(old_frames, data, &point->point.reference_frame, &point->point.point, regenerated);
+				ai_reference_frame_remap(data, &point->point.reference_frame, &point->point.point, regenerated, old_frames);
 			}
 
 			for (short ray_index = 0; ray_index < hints->ray_geometry.count; ray_index++)
 			{
 				user_hint_ray *ray = TAG_BLOCK_GET_ELEMENT(&hints->ray_geometry, ray_index, user_hint_ray);
 
-				ai_reference_frame_remap(old_frames, data, &ray->point.reference_frame, &ray->point.point, regenerated);
+				ai_reference_frame_remap(data, &ray->point.reference_frame, &ray->point.point, regenerated, old_frames);
 			}
 
 			for (short line_index = 0; line_index < hints->line_segment_geometry.count; line_index++)
 			{
 				user_hint_line_segment *line = TAG_BLOCK_GET_ELEMENT(&hints->line_segment_geometry, line_index, user_hint_line_segment);
 
-				ai_reference_frame_remap(old_frames, data, &line->point0.reference_frame, &line->point0.point, regenerated);
-				ai_reference_frame_remap(old_frames, data, &line->point1.reference_frame, &line->point1.point, regenerated);
+				ai_reference_frame_remap(data, &line->point0.reference_frame, &line->point0.point, regenerated, old_frames);
+				ai_reference_frame_remap(data, &line->point1.reference_frame, &line->point1.point, regenerated, old_frames);
 			}
 
 			for (short parallelogram_index = 0; parallelogram_index < hints->parallelogram_geometry.count; parallelogram_index++)
 			{
 				user_hint_parallelogram *parallelogram = TAG_BLOCK_GET_ELEMENT(&hints->parallelogram_geometry, parallelogram_index, user_hint_parallelogram);
 
-				ai_reference_frame_remap(old_frames, data, &parallelogram->point0.reference_frame, &parallelogram->point0.point, regenerated);
-				ai_reference_frame_remap(old_frames, data, &parallelogram->point1.reference_frame, &parallelogram->point1.point, regenerated);
-				ai_reference_frame_remap(old_frames, data, &parallelogram->point2.reference_frame, &parallelogram->point2.point, regenerated);
-				ai_reference_frame_remap(old_frames, data, &parallelogram->point3.reference_frame, &parallelogram->point3.point, regenerated);
+				ai_reference_frame_remap(data, &parallelogram->point0.reference_frame, &parallelogram->point0.point, regenerated, old_frames);
+				ai_reference_frame_remap(data, &parallelogram->point1.reference_frame, &parallelogram->point1.point, regenerated, old_frames);
+				ai_reference_frame_remap(data, &parallelogram->point2.reference_frame, &parallelogram->point2.point, regenerated, old_frames);
+				ai_reference_frame_remap(data, &parallelogram->point3.reference_frame, &parallelogram->point3.point, regenerated, old_frames);
 			}
 
 			for (short polygon_index = 0; polygon_index < hints->polygon_geometry.count; polygon_index++)
@@ -805,7 +805,7 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 				{
 					user_hint_point *point = TAG_BLOCK_GET_ELEMENT(&polygon->points, point_index, user_hint_point);
 
-					ai_reference_frame_remap(old_frames, data, &point->point.reference_frame, &point->point.point, regenerated);
+					ai_reference_frame_remap(data, &point->point.reference_frame, &point->point.point, regenerated, old_frames);
 				}
 			}
 
@@ -817,7 +817,7 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 				{
 					user_hint_well_point *point = TAG_BLOCK_GET_ELEMENT(&well->points, point_index, user_hint_well_point);
 
-					ai_reference_frame_remap(old_frames, data, &point->position.reference_frame, &point->position.point, regenerated);
+					ai_reference_frame_remap(data, &point->position.reference_frame, &point->position.point, regenerated, old_frames);
 				}
 			}
 		}
@@ -839,10 +839,10 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 					sector_vertex *point2 = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->jump.point_index0, sector_vertex);
 					sector_vertex *point3 = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->jump.point_index0, sector_vertex);
 
-					ai_reference_frame_remap(old_frames, data, &hint->jump.reference_frame0, &point0->point, regenerated);
-					ai_reference_frame_remap(old_frames, data, &hint->jump.reference_frame1, &point2->point, regenerated);
-					ai_reference_frame_remap(old_frames, data, &reference_frame1, &point1->point, regenerated);
-					ai_reference_frame_remap(old_frames, data, &reference_frame3, &point3->point, regenerated);
+					ai_reference_frame_remap(data, &hint->jump.reference_frame0, &point0->point, regenerated, old_frames);
+					ai_reference_frame_remap(data, &hint->jump.reference_frame1, &point2->point, regenerated, old_frames);
+					ai_reference_frame_remap(data, &reference_frame1, &point1->point, regenerated, old_frames);
+					ai_reference_frame_remap(data, &reference_frame3, &point3->point, regenerated, old_frames);
 				}
 			}
 		}
@@ -857,7 +857,7 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 				{
 					firing_position_definition *firing_position = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, firing_position_index, firing_position_definition);
 
-					ai_reference_frame_remap(old_frames, data, &firing_position->position.reference_frame, &firing_position->position.point, regenerated);
+					ai_reference_frame_remap(data, &firing_position->position.reference_frame, &firing_position->position.point, regenerated, old_frames);
 				}
 
 				for (short area_index = 0; area_index < zone->areas.count; area_index++)
@@ -866,7 +866,7 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 
 					if (TEST_FLAG(area->flags, _area_flags_manual_reference_frame_bit))
 					{
-						ai_reference_frame_remap(old_frames, data, &area->manual_reference_frame, NULL, regenerated);
+						ai_reference_frame_remap(data, &area->manual_reference_frame, NULL, regenerated, old_frames);
 					}
 				}
 			}
@@ -886,12 +886,12 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 					{
 						cs_point *point = TAG_BLOCK_GET_ELEMENT(&point_set->point_data, point_index, cs_point);
 
-						ai_reference_frame_remap(old_frames, data, &point->position.reference_frame, &point->position.point, regenerated);
+						ai_reference_frame_remap(data, &point->position.reference_frame, &point->position.point, regenerated, old_frames);
 					}
 
 					if (TEST_BIT(point_set->flags, 0))
 					{
-						ai_reference_frame_remap(old_frames, data, &point_set->manual_reference_frame, NULL, regenerated);
+						ai_reference_frame_remap(data, &point_set->manual_reference_frame, NULL, regenerated, old_frames);
 					}
 				}
 			}
@@ -909,7 +909,7 @@ void ai_reference_frames_rebuild(scenario *scenario, bool pathfinding_regenerate
 				if (reference_frame >= 0 && reference_frame < k_maximum_reference_frames_per_map &&
 					old_frames[reference_frame].structure_bsp_index == structure_bsp_index)
 				{
-					ai_reference_frame_remap(old_frames, data, &location->position.reference_frame, &location->position.point, regenerated);
+					ai_reference_frame_remap(data, &location->position.reference_frame, &location->position.point, regenerated, old_frames);
 				}
 			}
 		}

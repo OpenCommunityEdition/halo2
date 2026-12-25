@@ -28,6 +28,14 @@ enum
 	MAXIMUM_STRIP_SECTIONS_PER_CLUSTER = 16384
 };
 
+/* ---------- types */
+
+struct s_render_structure_debug_strip
+{
+	structure_cluster const *cluster;
+	structure_cluster_data const *cluster_data;
+};
+
 /* ---------- prototypes */
 
 static void render_structure_build_geometry(long visible_cluster_count, long *visible_cluster_indices, long *visible_cluster_first_subcluster_indices, unsigned long *visible_cluster_bitvector, long visible_subcluster_count, unsigned long *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry);
@@ -39,8 +47,7 @@ static void append_strip_section(word *strip_indices, long max_strip_indices, lo
 /* ---------- globals */
 
 s_render_structure_globals render_structure_globals;
-static structure_cluster const *debug_strip_cluster;
-static structure_cluster_data const *debug_strip_cluster_data;
+static s_render_structure_debug_strip debug_strip;
 
 /* ---------- public code */
 
@@ -232,8 +239,8 @@ static long render_structure_build_material_strip(long cluster_index, long part_
 	long section_index;
 	long section_end;
 
-	debug_strip_cluster = cluster;
-	debug_strip_cluster_data = cluster_data;
+	debug_strip.cluster = cluster;
+	debug_strip.cluster_data = cluster_data;
 
 	end_index = part->first_strip_segment_index + part->strip_segment_count;
 	section_index = part->first_strip_segment_index;
@@ -271,8 +278,8 @@ static long render_structure_build_material_strip(long cluster_index, long part_
 		section_index = section_end + 1;
 	}
 
-	debug_strip_cluster = NULL;
-	debug_strip_cluster_data = NULL;
+	debug_strip.cluster = NULL;
+	debug_strip.cluster_data = NULL;
 
 	return index_count;
 }
@@ -335,11 +342,11 @@ static long append_strip_to_strip(word *strip_indices, long max_strip_indices, l
 			{
 				real_point3d points[4];
 
-				if (debug_strip_cluster && debug_strip_cluster_data &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, last_index, &points[0]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, second_to_last_index, &points[1]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, strip_indices[index_count - 3], &points[2]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, new_indices[2], &points[3]))
+				if (debug_strip.cluster && debug_strip.cluster_data &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, last_index, &points[0]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, second_to_last_index, &points[1]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, strip_indices[index_count - 3], &points[2]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, new_indices[2], &points[3]))
 				{
 					OLD_render_debug_k_graph(points, NUMBEROF(points), global_real_argb_cyan);
 				}
@@ -353,11 +360,11 @@ static long append_strip_to_strip(word *strip_indices, long max_strip_indices, l
 			{
 				real_point3d points[4];
 
-				if (debug_strip_cluster && debug_strip_cluster_data &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, last_index, &points[0]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, second_to_last_index, &points[1]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, strip_indices[index_count - 3], &points[2]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, new_indices[2], &points[3]))
+				if (debug_strip.cluster && debug_strip.cluster_data &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, last_index, &points[0]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, second_to_last_index, &points[1]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, strip_indices[index_count - 3], &points[2]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, new_indices[2], &points[3]))
 				{
 					OLD_render_debug_k_graph(points, NUMBEROF(points), global_real_argb_magenta);
 				}

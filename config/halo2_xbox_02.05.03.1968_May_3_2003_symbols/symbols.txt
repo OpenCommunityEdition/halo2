@@ -3277,8 +3277,7 @@ _seconds_per_tick = 0x0070C958 particle_systems.obj size:0x4
 # render_structure.obj
 ?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x007EB0C8 render_structure.obj size:0x5F8
 ?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x007EB6C0 render_structure.obj size:0x5F8
-_debug_strip_cluster = 0x00E8A344 render_structure.obj size:0x4
-_debug_strip_cluster_data = 0x00E8A348 render_structure.obj size:0x8
+_debug_strip = 0x00E8A344 render_structure.obj size:0xC
 # observer.obj
 ?observer_update_command@@YAXJ@Z = 0x0008FCB0 observer.obj
 ?observer_pass_time@@YAXJ@Z = 0x00091990 observer.obj

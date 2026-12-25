@@ -12728,3 +12728,4 @@ outside 0x00819154 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_
 ?hkVector4Zero@@3VhkVector4@@B = 0x00F17DD0 hkVector4.obj size:0x10
 ?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AD6848 rasterizer_globals.obj size:0x190
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AD6680 rasterizer_globals.obj size:0x1C8
+?rasterizer_debug_options@@3U0@A = 0x00825D68 rasterizer_globals.obj size:0x120

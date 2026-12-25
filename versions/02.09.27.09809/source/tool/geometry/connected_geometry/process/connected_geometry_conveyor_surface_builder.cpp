@@ -62,13 +62,8 @@ bool connected_conveyor_surface_builder::build(void)
 				vector_from_points3d(&point0->position, &point1->position, &edge1);
 				vector_from_points3d(&point0->position, &point2->position, &edge2);
 				determinant = u1 * v2 - u2 * v1;
-				if (fabs(determinant) < 0.0001f)
-				{
-					error(_error_silent, "### WARNING conveyor triangle using material %s isn't mapped nicely (if at all?)", geometry->materials.get_element(triangle->material_index)->name);
-					conveyor_u = *global_zero_vector3d;
-					conveyor_v = *global_zero_vector3d;
-				}
-				else
+				/* written this way round so the computed path is the one laid out first, as in the original */
+				if (fabs(determinant) >= 0.0001f)
 				{
 					real scale = 1.0f / determinant;
 
@@ -78,6 +73,12 @@ bool connected_conveyor_surface_builder::build(void)
 					conveyor_v.j = (u1 * edge2.j - u2 * edge1.j) * scale;
 					conveyor_u.k = (edge1.k * v2 - edge2.k * v1) * scale;
 					conveyor_v.k = (u1 * edge2.k - u2 * edge1.k) * scale;
+				}
+				else
+				{
+					error(_error_silent, "### WARNING conveyor triangle using material %s isn't mapped nicely (if at all?)", geometry->materials.get_element(triangle->material_index)->name);
+					conveyor_u = *global_zero_vector3d;
+					conveyor_v = *global_zero_vector3d;
 				}
 
 				indices = new_material_indices.get_element(triangle->material_index);

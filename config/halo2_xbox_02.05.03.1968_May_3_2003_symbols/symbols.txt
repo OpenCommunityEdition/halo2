@@ -4005,3 +4005,9 @@ _item_update_section = 0x007F95C8 items.obj
 ?weapon_magazine_state_interruptable@@YA_NFF@Z = 0x0017A890 weapons.obj
 ?weapon_set_state@@YA_NJJ_N@Z = 0x0017A8C0 weapons.obj
 _weapon_update_section = 0x007F5DA8 weapons.obj
+# animation_graph_definitions.obj
+_k_real_epsilon = 0x00713228 animation_graph_definitions.obj size:0x4
+?warn_about_missing_nodes@?M@??build_model_mapping_table@c_animation2_rig_definition@@QAE_NJPAJ@Z@4_NA = 0x007F7D5C animation_graph_definitions.obj size:0x1
+# animation_graph_definitions.obj
+_k_real_epsilon = 0x00713228 animation_graph_definitions.obj size:0x4
+?warn_about_missing_nodes@?M@??build_model_mapping_table@c_animation2_rig_definition@@QAE_NJPAJ@Z@4_NA = 0x007F7D5C animation_graph_definitions.obj size:0x1

@@ -159,8 +159,9 @@ long c_animation2_graph_definition::state_find_transition(long state_index, stri
 		if (result == NONE && state->m_transition_list_index != NONE)
 		{
 			c_indexing_reference reference;
+			long begin_index;
 
-			for (long begin_index = 0; begin_index != NONE; begin_index = reference.get_offset())
+			for (begin_index = 0; begin_index != NONE; begin_index = reference.get_offset())
 			{
 				ANIMATION2_FIND_NAME(reference, get_indexing_list(state->m_transition_list_index), &m_transitions, c_animation2_transition_definition, state_name, 0);
 
@@ -464,12 +465,13 @@ bool c_animation2_rig_definition::build_model_mapping_table(long model_index, lo
 long c_animation2_rig_definition::find_animation(string_id name)
 {
 	long result = NONE;
+	long animation_index;
 
-	for (long animation_index = 0; animation_index < m_animations.count; animation_index++)
+	for (animation_index = 0; animation_index < m_animations.count; animation_index++)
 	{
 		animation const *animation = get_animation(animation_index);
 
-		if (animation->name.m_id == name)
+		if (name == animation->name.m_id)
 		{
 			result = animation_index;
 			break;
@@ -493,7 +495,7 @@ void c_animation2_rig_definition::animation_get_blend_screen_node_orientations(l
 	}
 
 	real delta = yaw < 0.0f ? blend_screen->negative_yaw_delta : blend_screen->positive_yaw_delta;
-	real real_direction_index = delta < _real_epsilon ? 0.0f : yaw / delta;
+	real real_direction_index = delta < k_real_epsilon ? 0.0f : yaw / delta;
 
 	if (real_direction_index > blend_screen->positive_yaw_frame_count)
 	{
@@ -508,7 +510,7 @@ void c_animation2_rig_definition::animation_get_blend_screen_node_orientations(l
 	real_direction_index += blend_screen->negative_yaw_frame_count;
 
 	delta = pitch < 0.0f ? blend_screen->negative_pitch_delta : blend_screen->positive_pitch_delta;
-	real real_elevation_index = delta < _real_epsilon ? 0.0f : pitch / delta;
+	real real_elevation_index = delta < k_real_epsilon ? 0.0f : pitch / delta;
 
 	if (real_elevation_index > blend_screen->positive_pitch_frame_count)
 	{
@@ -526,31 +528,32 @@ void c_animation2_rig_definition::animation_get_blend_screen_node_orientations(l
 	match_assert(THIS_FILE, 0x77f, (real_elevation_index >= 0.0f) && (real_elevation_index <= elevation_width-1));
 
 	{
-		real elevation0 = floor(real_elevation_index);
-		real elevation1 = real_elevation_index < elevation_width - 1.0f ? elevation0 + 1.0f : elevation0;
-		real frame0 = elevation0 * direction_width + real_direction_index;
-		real frame1 = elevation1 * direction_width + real_direction_index;
-		real scale = elevation1 - real_elevation_index;
+		real lower_elevation = floor(real_elevation_index);
+		real upper_elevation = real_elevation_index < elevation_width - 1.0f ? lower_elevation + 1.0f : lower_elevation;
+		real lower_frame_index = lower_elevation * direction_width + real_direction_index;
+		real upper_frame_index = upper_elevation * direction_width + real_direction_index;
+		real interpolation_fraction = upper_elevation - real_elevation_index;
 		animation const *animation = get_animation(animation_index);
 
-		frame0 = PIN(frame0, 0.0f, animation->frame_count - 1.0f);
-		frame1 = PIN(frame1, 0.0f, animation->frame_count - 1.0f);
+		lower_frame_index = PIN(lower_frame_index, 0.0f, animation->frame_count - 1.0f);
+		upper_frame_index = PIN(upper_frame_index, 0.0f, animation->frame_count - 1.0f);
 
-		if (frame0 != frame1)
+		if (lower_frame_index != upper_frame_index)
 		{
-			animation_get_node_orientations(animation_index, frame0, scale, NULL, node_orientations);
-			animation_get_node_orientations(animation_index, frame1, 1.0f - scale, NULL, node_orientations);
+			animation_get_node_orientations(animation_index, lower_frame_index, interpolation_fraction, NULL, node_orientations);
+			animation_get_node_orientations(animation_index, upper_frame_index, 1.0f - interpolation_fraction, NULL, node_orientations);
 
 			struct animation const *animation = get_animation(animation_index);
+			long node_index;
 
-			for (long node_index = 0; node_index < animation->node_count; node_index++)
+			for (node_index = 0; node_index < animation->node_count; node_index++)
 			{
 				approximate_quaternion_normalize(&node_orientations[node_index].rotation);
 			}
 		}
 		else
 		{
-			animation_get_node_orientations(animation_index, frame0, 1.0f, NULL, node_orientations);
+			animation_get_node_orientations(animation_index, lower_frame_index, 1.0f, NULL, node_orientations);
 		}
 	}
 }
@@ -562,28 +565,33 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 	{
 		animation const *animation = get_animation(animation_index);
 		bool compressed = animation_is_compressed(animation);
-		real fraction = fmodf(frame_time, 1.0f);
+		real interpolation_fraction = fmodf(frame_time, 1.0f);
 		byte *default_data = (byte *)animation_get_default_data(animation);
-		long frame_floor = real_to_long_floor(frame_time);
-		byte *data_floor = (byte *)animation_get_frame_data(animation, (short)frame_floor);
-		long frame_ceiling = frame_floor < animation->frame_count - 1 ? real_to_long_ceiling(frame_time) : 0;
-		byte *data_ceiling = (byte *)animation_get_frame_data(animation, (short)frame_ceiling);
-		long rotation_index = 0;
-		long translation_index = 0;
-		long scale_index = 0;
+		long frame_time_floor = real_to_long_floor(frame_time);
+		byte *data_floor = (byte *)animation_get_frame_data(animation, (short)frame_time_floor);
+		long frame_time_ceiling = frame_time_floor < animation->frame_count - 1 ? real_to_long_ceiling(frame_time) : 0;
+		byte *data_ceiling = (byte *)animation_get_frame_data(animation, (short)frame_time_ceiling);
+		long adjusted_rotation_node_index = 0;
+		long adjusted_translation_node_index = 0;
+		long adjusted_scale_node_index = 0;
+		long animation_node_index;
+		long target_node_index;
+		unsigned long nodes_with_rotation_flags;
+		unsigned long nodes_with_translation_flags;
+		unsigned long nodes_with_scale_flags;
 
-		for (long node_index = 0; node_index < animation->node_count; node_index++)
+		for (animation_node_index = 0; animation_node_index < animation->node_count; animation_node_index++)
 		{
-			long has_rotation = TEST_NODE_FLAG(animation->nodes_with_rotation_flags, node_index);
-			long has_translation = TEST_NODE_FLAG(animation->nodes_with_translation_flags, node_index);
-			long has_scale = TEST_NODE_FLAG(animation->nodes_with_scale_flags, node_index);
-			long model_node_index = node_index;
+			nodes_with_rotation_flags = TEST_NODE_FLAG(animation->nodes_with_rotation_flags, animation_node_index);
+			nodes_with_translation_flags = TEST_NODE_FLAG(animation->nodes_with_translation_flags, animation_node_index);
+			nodes_with_scale_flags = TEST_NODE_FLAG(animation->nodes_with_scale_flags, animation_node_index);
+			target_node_index = animation_node_index;
 
-			if (model_node_index == MAXIMUM_NODES_PER_MODEL)
+			if (target_node_index == MAXIMUM_NODES_PER_MODEL)
 			{
 				if (!compressed)
 				{
-					if (has_rotation)
+					if (nodes_with_rotation_flags)
 					{
 						data_floor += sizeof(compressed_quaternion_8byte);
 						data_ceiling += sizeof(compressed_quaternion_8byte);
@@ -593,7 +601,7 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 						default_data += sizeof(compressed_quaternion_8byte);
 					}
 
-					if (has_translation)
+					if (nodes_with_translation_flags)
 					{
 						data_floor += sizeof(real_point3d);
 						data_ceiling += sizeof(real_point3d);
@@ -603,7 +611,7 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 						default_data += sizeof(real_point3d);
 					}
 
-					if (has_scale)
+					if (nodes_with_scale_flags)
 					{
 						data_floor += sizeof(real);
 						data_ceiling += sizeof(real);
@@ -615,34 +623,34 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 				}
 				else
 				{
-					if (has_rotation)
+					if (nodes_with_rotation_flags)
 					{
-						rotation_index++;
+						adjusted_rotation_node_index++;
 					}
 
-					if (has_translation)
+					if (nodes_with_translation_flags)
 					{
-						translation_index++;
+						adjusted_translation_node_index++;
 					}
 
-					if (has_scale)
+					if (nodes_with_scale_flags)
 					{
-						scale_index++;
+						adjusted_scale_node_index++;
 					}
 				}
 
 				continue;
 			}
 
-			real_orientation *orientation = &node_orientations[model_node_index];
+			real_orientation *orientation = &node_orientations[target_node_index];
 
-			if (has_rotation)
+			if (nodes_with_rotation_flags)
 			{
 				real_quaternion rotation;
 
 				if (compressed)
 				{
-					animation_get_keyframe_rotation(animation, frame_time, (short)rotation_index++, (short)node_index, &rotation);
+					animation_get_keyframe_rotation(animation, frame_time, (short)adjusted_rotation_node_index++, (short)animation_node_index, &rotation);
 				}
 				else
 				{
@@ -653,7 +661,7 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 					data_floor += sizeof(compressed_quaternion_8byte);
 					quaternion_decompress_8byte((compressed_quaternion_8byte *)data_ceiling, &rotation_ceiling);
 					data_ceiling += sizeof(compressed_quaternion_8byte);
-					quaternions_interpolate(&rotation_floor, &rotation_ceiling, fraction, &rotation);
+					quaternions_interpolate(&rotation_floor, &rotation_ceiling, interpolation_fraction, &rotation);
 				}
 
 				if (animation->type == _animation_overlay)
@@ -670,7 +678,7 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 			{
 				if (compressed)
 				{
-					approximate_quaternion_decompress_6byte_renormalized((compressed_quaternion_6byte *)((compressed_quaternion_8byte *)(data_floor + ((animation_compressed_data_header *)data_floor)->rotation_default_data_offset) + (node_index - rotation_index)), &orientation->rotation);
+					approximate_quaternion_decompress_6byte_renormalized((compressed_quaternion_6byte *)((compressed_quaternion_8byte *)(data_floor + ((animation_compressed_data_header *)data_floor)->rotation_default_data_offset) + (animation_node_index - adjusted_rotation_node_index)), &orientation->rotation);
 				}
 				else
 				{
@@ -679,13 +687,13 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 				}
 			}
 
-			if (has_translation)
+			if (nodes_with_translation_flags)
 			{
 				real_point3d translation;
 
 				if (compressed)
 				{
-					animation_get_keyframe_translation(render_model, (short)model_node_index, animation, frame_time, (short)translation_index++, (short)node_index, &translation);
+					animation_get_keyframe_translation(render_model, (short)target_node_index, animation, frame_time, (short)adjusted_translation_node_index++, (short)animation_node_index, &translation);
 				}
 				else
 				{
@@ -694,9 +702,9 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 					real_point3d translation_ceiling = *(real_point3d *)data_ceiling;
 					data_ceiling += sizeof(real_point3d);
 
-					translation.x = (1.0f - fraction) * translation_floor.x + translation_ceiling.x * fraction;
-					translation.y = (1.0f - fraction) * translation_floor.y + translation_ceiling.y * fraction;
-					translation.z = (1.0f - fraction) * translation_floor.z + translation_ceiling.z * fraction;
+					translation.x = (1.0f - interpolation_fraction) * translation_floor.x + translation_ceiling.x * interpolation_fraction;
+					translation.y = (1.0f - interpolation_fraction) * translation_floor.y + translation_ceiling.y * interpolation_fraction;
+					translation.z = (1.0f - interpolation_fraction) * translation_floor.z + translation_ceiling.z * interpolation_fraction;
 				}
 
 				if (animation->type == _animation_overlay)
@@ -716,7 +724,7 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 				{
 					if (render_model && animation->type != _animation_overlay)
 					{
-						render_model_node *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, model_node_index, render_model_node);
+						render_model_node *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, target_node_index, render_model_node);
 
 						orientation->translation = node->default_translation;
 					}
@@ -728,13 +736,13 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 				}
 			}
 
-			if (has_scale)
+			if (nodes_with_scale_flags)
 			{
 				real node_scale;
 
 				if (compressed)
 				{
-					animation_get_keyframe_scale(animation, frame_time, (short)scale_index++, (short)node_index, &node_scale);
+					animation_get_keyframe_scale(animation, frame_time, (short)adjusted_scale_node_index++, (short)animation_node_index, &node_scale);
 				}
 				else
 				{
@@ -743,13 +751,15 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 					real scale_ceiling = *(real *)data_ceiling;
 					data_ceiling += sizeof(real);
 
-					node_scale = (1.0f - fraction) * scale_floor + scale_ceiling * fraction;
+					node_scale = (1.0f - interpolation_fraction) * scale_floor + scale_ceiling * interpolation_fraction;
 				}
 
 				if (animation->type == _animation_overlay)
 				{
 					/* an original bug: the scale of the node is used where the scale of the animation was meant */
-					orientation->scale *= (1.0f - node_scale) + node_scale * node_scale;
+					real unscaled = 1.0f - node_scale;
+
+					orientation->scale *= node_scale * node_scale + unscaled;
 				}
 				else
 				{
@@ -794,16 +804,16 @@ void c_animation2_rig_definition::animation_get_root_matrix(long animation_index
 void c_animation2_rig_definition::animation_get_root_velocity(long animation_index, real frame_time, render_model_definition const *render_model, real_vector3d *velocity) const
 {
 	real_orientation previous_node_orientations[MAXIMUM_NODES_PER_MODEL];
-	real_orientation node_orientations[MAXIMUM_NODES_PER_MODEL];
+	real_orientation current_node_orientations[MAXIMUM_NODES_PER_MODEL];
 
 	if (frame_time == 0.0f)
 	{
 		frame_time += 1.0f;
 	}
 
-	animation_get_node_orientations(animation_index, frame_time, 1.0f, render_model, node_orientations);
+	animation_get_node_orientations(animation_index, frame_time, 1.0f, render_model, current_node_orientations);
 	animation_get_node_orientations(animation_index, frame_time - 1.0f, 1.0f, render_model, previous_node_orientations);
-	vector_from_points3d(&previous_node_orientations[0].translation, &node_orientations[0].translation, velocity);
+	vector_from_points3d(&previous_node_orientations[0].translation, &current_node_orientations[0].translation, velocity);
 }
 
 long c_animation2_rig_definition::animation_choose_random_permutation(long animation_index, bool affects_game_state)

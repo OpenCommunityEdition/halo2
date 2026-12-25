@@ -30,10 +30,6 @@
 
 #define advance_random_seed(seed) (*(seed) = RANDOM_A * *(seed) + RANDOM_C)
 
-#ifndef _XBOX
-#define random_seed_debug(seed, function, source_file, source_line)
-#endif
-
 /* ---------- prototypes */
 
 void random_math_initialize(void);
@@ -49,6 +45,8 @@ bool global_random_seed_usable(void);
 void random_seed_debug_log(bool enable);
 #ifdef _XBOX
 void random_seed_debug(unsigned long *seed, char const *function, char const *source_file, unsigned long source_line);
+#else
+inline void random_seed_debug(unsigned long *seed, char const *function, char const *source_file, unsigned long source_line);
 #endif
 void random_seed_debug_out_of_sync(void);
 real_vector3d *_random_direction3d(unsigned long *seed, char const *source_file, unsigned long source_line, real_vector3d *direction);
@@ -62,6 +60,14 @@ inline real _real_random(unsigned long *seed, char const *source_file, unsigned 
 inline real _real_random_range(unsigned long *seed, char const *source_file, unsigned long source_line, real lower_bound, real upper_bound);
 
 /* ---------- inline code */
+
+#ifndef _XBOX
+
+inline void random_seed_debug(unsigned long *seed, char const *function, char const *source_file, unsigned long source_line)
+{
+}
+
+#endif
 
 inline unsigned short _random(unsigned long *seed, char const *source_file, unsigned long source_line)
 {

@@ -7,6 +7,7 @@
 #include "memory/array.h"
 #include "physics/collision_model_definitions.h"
 #include "tag_files/files.h"
+#include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"

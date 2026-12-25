@@ -149,15 +149,6 @@ enum
 	_object_class_noncollideable = 1
 };
 
-enum e_object_source
-{
-	_object_source_none = -1,
-	_object_source_structure_object = 0,
-	_object_source_editor,
-	_object_source_dynamic,
-	_object_source_legacy
-};
-
 /* ---------- forward declarations */
 
 enum e_ai_sound_volume;
@@ -185,53 +176,6 @@ struct objects_information
 	short object_count;
 	short active_object_count;
 	real used_memory;
-};
-
-class c_object_identifier
-{
-public:
-	c_object_identifier()
-	{
-	}
-
-	~c_object_identifier()
-	{
-	}
-
-	void create_dynamic(e_object_type type);
-	void create_from_scenario(e_object_type type, long unique_id);
-	void create_from_structure(e_object_type type, short origin_bsp_index, long unique_id);
-	void clear();
-	void clear_for_deletion();
-	bool is_equal(c_object_identifier const *other) const;
-	s_scenario_object *find_scenario_object(long *out_scenario_object_index) const;
-	long find_object_index() const;
-
-	bool is_scenario_object() const
-	{
-		return TEST_MASK(FLAG(get_source()), FLAG(_object_source_structure_object) | FLAG(_object_source_editor));
-	}
-
-	e_object_type get_type() const
-	{
-		return (e_object_type)m_type;
-	}
-
-	e_object_source get_source() const
-	{
-		return (e_object_source)m_source;
-	}
-
-	short get_origin_bsp() const
-	{
-		return m_origin_bsp_index;
-	}
-
-private:
-	long m_unique_id;
-	short m_origin_bsp_index;
-	char m_type;
-	char m_source;
 };
 
 struct object_header_block_reference
@@ -354,15 +298,6 @@ struct object_placement_data
 	real_rgb_color change_colors[NUMBER_OF_OBJECT_CHANGE_COLORS];
 };
 
-/* What the cluster partitions store of each object. */
-struct s_object_cluster_payload
-{
-	short object_type;
-	word object_collision_cull_flags;
-	real_point3d bounding_sphere_center;
-	real bounding_sphere_radius;
-};
-
 struct object_cluster_iterator
 {
 	cluster_partition *cluster_partition;
@@ -378,25 +313,11 @@ struct s_object_iterator
 	unsigned long signature;
 };
 
-struct object_damage_section
-{
-	word response_flags;
-	byte current_damage;
-	word timed_response_index : 3;
-	word timed_response_timer : 13;
-	short damage_section_recharge_ticks;
-};
-
 /* ---------- macros */
 
 #ifndef DEBUG
 #define object_get_and_verify_type(object_index, valid_type_flags) (DATUM_GET(object_header_data, object_index, object_header_datum)->datum)
 #define object_header_block_get(object_index, reference) ((void *)((byte *)object_get(object_index) + (reference)->offset))
-#define OBJECT_HEADER_BLOCK_GET(object_index, object, reference) ((void *)((byte *)(object) + (reference)->offset))
-#define OBJECT_HEADER_BLOCK_GET_WITH_COUNT(object_index, object, reference, element_size, element_count) (*(element_count) = (reference)->size / (element_size), OBJECT_HEADER_BLOCK_GET(object_index, object, reference))
-#else
-#define OBJECT_HEADER_BLOCK_GET(object_index, object, reference) object_header_block_get(object_index, reference)
-#define OBJECT_HEADER_BLOCK_GET_WITH_COUNT(object_index, object, reference, element_size, element_count) object_header_block_get_with_count(object_index, reference, element_size, element_count)
 #endif
 
 #define object_get(index) ((object_datum *)object_get_and_verify_type(index, _object_mask_all))
@@ -405,7 +326,7 @@ struct object_damage_section
 
 #define object_header_get(index) (DATUM_GET(object_header_data, index, object_header_datum))
 
-/* ---------- prototypes */
+/* ---------- prototypes/OBJECTS.CPP */
 
 void objects_initialize(void);
 void objects_dispose(void);
@@ -414,87 +335,120 @@ void objects_dispose_from_old_map(void);
 void objects_initialize_for_new_structure_bsp(void);
 void objects_dispose_from_old_structure_bsp(void);
 void objects_update(void);
+void object_activate(long object_index);
 void object_deactivate(long object_index);
 void object_reset(long object_index);
+void object_set_position(long object_index, real_point3d const *position, real_vector3d const *forward, real_vector3d const *up);
+void object_set_scale(long object_index, real scale, short interpolation_time);
+void object_set_velocities(long object_index, real_vector3d const *translational_velocity, real_vector3d const *angular_velocity);
+void object_translate(long object_index, real_point3d const *new_position, location const *new_location);
+void object_placement_data_new(object_placement_data *data, long definition_index, long owner_object_index);
+bool object_placement_data_valid(object_placement_data const *data);
+long object_new(object_placement_data *data);
+void object_delete(long object_index);
 void object_delete_immediately(long object_index);
+void object_reconnect_to_map(long object_index, location const *location);
+void object_disconnect_from_map(long object_index);
 bool objects_can_connect_to_map(void);
+long cluster_get_first_noncollideable_object(long *reference_index, long cluster_reference);
+long cluster_get_next_noncollideable_object(long *reference_index);
+long cluster_get_first_collideable_object(long *reference_index, long cluster_reference);
+long cluster_get_next_collideable_object(long *reference_index);
 short object_get_first_cluster(object_cluster_iterator *iterator, long object_index);
 short object_get_next_cluster(object_cluster_iterator *iterator, long object_index);
+real_matrix4x3 *object_get_node_matrix(long object_index, short node_index);
+real_matrix4x3 *object_get_node_matrices(long object_index);
 string_id object_get_attachment_marker_name(long object_index, short attachment_index);
+short object_get_markers_by_string_id(long object_index, string_id name, object_marker *markers, short maximum_marker_count);
+short object_get_markers_by_name(long object_index, char const *name, object_marker *markers, short maximum_marker_count);
+void object_attach_to_marker(long parent_object_index, string_id parent_marker_name, long child_object_index, string_id child_marker_name);
+void object_align_marker_to_matrix(object_datum *object, object_marker const *child_marker, real_matrix4x3 const *destination_matrix);
+void object_attach_to_node(long parent_object_index, long child_object_index, short parent_node_index);
+void object_detach(long child_object_index);
+bool object_has_node(long object_index, short node_index);
+void object_set_automatic_deactivation(long object_index, bool automatic_deactivation);
+void object_set_hidden(long object_index, bool hidden);
+real_point3d *object_get_origin(long object_index, real_point3d *origin);
+void object_get_orientation(long object_index, real_vector3d *forward, real_vector3d *up);
 real_matrix4x3 *object_get_world_matrix(long object_index, real_matrix4x3 *matrix);
+void object_get_velocities(long object_index, real_vector3d *translational_velocity, real_vector3d *angular_velocity);
+location *object_get_location(long object_index, location *location);
+void object_start_interpolation(long object_index, short frame_count);
 void object_reset_interpolation(long object_index);
 void object_offset_interpolation(long object_index, real_vector3d *offset);
 void object_set_region_permutation_direct(long object_index, string_id region_name, string_id permutation_name);
 long object_get_variant_index(long object_index);
 long object_lookup_variant_index_from_name(long object_index, string_id variant_name);
-void object_set_model_state(long, long, long);
+void object_set_model_state(long object_index, long region_index, long model_state);
+void object_inverse_kinematics(long hand_object_index, string_id hand_marker_name, long grip_object_index, string_id grip_marker_name, real_matrix4x3 *node_matrices);
 bool object_get_function_value(long object_index, short function_index, real *value_reference);
+void *object_try_and_get_and_verify_type(long object_index, unsigned long valid_type_flags);
+void object_iterator_begin(s_object_iterator *iterator, unsigned long type_mask, unsigned char header_mask);
+object_datum *object_iterator_next(s_object_iterator *iterator);
+long object_count(long object_type_flags, long object_header_flags);
+long object_get_ultimate_parent(long object_index);
 bool object_owns_object(long potential_owner_object_index, long potential_owned_object_index);
+short objects_in_sphere(unsigned long class_flags, unsigned long type_flags, location const *location, real_point3d const *center, real radius, long *object_indices, short maximum_count);
 short objects_in_clusters_by_indices(unsigned long class_flags, short cluster_count, short const *cluster_indices, short maximum_object_count, long *object_indices);
+void object_add_scenario_permutation(long object_index, s_scenario_object_permutation *permutation);
 long object_new_by_name(short name_index, bool displace_previous_object);
+long object_index_from_name_index(short name_index);
 void object_set_object_index_for_name_index(short name_index, long object_index);
+void objects_fix_for_deleted_object(long deleted_object_index);
+void object_set_garbage(long object_index, bool garbage);
+void object_set_in_limbo(long object_index, bool in_limbo);
 bool object_visible_to_any_player(long object_index);
 void garbage_collect_now(void);
 void garbage_collect_unsafe(void);
+void objects_information_get(objects_information *information);
+void object_pvs_activate(long object_index);
+void object_pvs_set_object(long object_index);
+void object_pvs_set_camera_point(short camera_point_index);
+void object_pvs_clear(void);
+short objects_get_activating_cluster_index(void);
 void object_definition_predict(long definition_index);
+void object_predict(long object_index);
 void object_cinematic_lod(long object_index, bool beautiful);
 void object_cinematic_collision(long object_index, bool beautiful);
+void objects_paparazzi(void);
+bool object_force_inside_bsp(long object_index, real_point3d const *known_good_point);
+bool object_header_block_allocate(long object_index, short block_reference_offset, short size);
+void object_export_function_values(long object_index);
+void object_compute_node_matrices_recursive(long object_index);
+void object_compute_node_matrices(long object_index);
+void object_scripting_set_collideable(long object_index, bool collideable);
+void object_scripting_set_shield_effect(long object_index, real shield_value, real shield_time);
+void objects_scripting_set_scale(long object_index, real scale, short interpolation_frame_count);
+void objects_scripting_attach(long parent_object_index, char const *parent_marker_name, long child_object_index, char const *child_marker_name);
+void objects_scripting_detach(long parent_object_index, long child_object_index);
+void object_scripting_set_velocity(long object_index, real i);
+void object_scripting_set_velocity2(long object_index, real i, real j, real k);
 bool object_is_or_contains_player(long object_index);
+void object_marker_begin(void);
+void object_marker_end(void);
+bool object_unmarked_function_secondary(long object_index);
+bool object_mark_function_secondary(long object_index);
+bool object_unmarked_function(long object_index);
+bool object_mark_function(long object_index);
 void object_render_debug(long object_index);
-long object_new_from_scenario(short, long, s_scenario_object *, tag_block *);
+long object_new_from_scenario(short object_type, long scenario_datum_index, s_scenario_object *scenario_object, tag_block *palette);
 void objects_memory_compact(void);
 void objects_garbage_collection(void);
 long find_objects_from_point_vector(real_point3d const *position, real_vector3d const *direction, bool (*add_object_function)(long, void *), void *custom_data, long maximum_object_count, long *object_indices);
 void objects_dump_memory(void);
-void objects_information_get(objects_information *information);
-long object_count(long object_type_flags, long object_header_flags);
-long object_index_from_name_index(short name_index);
-real_matrix4x3 *object_get_node_matrix(long object_index, short node_index);
-short objects_in_sphere(unsigned long class_flags, unsigned long type_flags, location const *location, real_point3d const *center, real radius, long *object_indices, short maximum_count);
-real_matrix4x3 *object_get_node_matrices(long object_index);
-bool object_header_block_allocate(long object_index, short block_reference_offset, short size);
-long object_get_ultimate_parent(long object_index);
-real_point3d *object_get_origin(long object_index, real_point3d *origin);
-void object_get_orientation(long object_index, real_vector3d *forward, real_vector3d *up);
-void object_get_velocities(long object_index, real_vector3d *translational_velocity, real_vector3d *angular_velocity);
-void object_set_velocities(long object_index, real_vector3d const *translational_velocity, real_vector3d const *angular_velocity);
-void object_destroy(long object_index);
-short object_get_markers_by_string_id(long object_index, string_id name, object_marker *markers, short maximum_marker_count);
-void object_start_interpolation(long object_index, short frame_count);
-void object_set_position(long object_index, real_point3d const *position, real_vector3d const *forward, real_vector3d const *up);
-void object_attach_to_node(long parent_object_index, long child_object_index, short parent_node_index);
+
 inline short object_get_type(long object_index);
-void *object_try_and_get_and_verify_type(long object_index, unsigned long valid_type_flags);
-void object_compute_node_matrices(long object_index);
-void object_iterator_begin(s_object_iterator *iterator, unsigned long type_mask, unsigned char header_mask);
-object_datum *object_iterator_next(s_object_iterator *iterator);
-long object_impulse_sound_new(long object_index, long definition_index, short node_index, real_point3d const *position, real_vector3d const *forward, real scale);
-void object_placement_data_new(object_placement_data *data, long definition_index, long owner_object_index);
-long object_new(object_placement_data *data);
-void object_attach_to_marker(long parent_object_index, string_id parent_marker_name, long child_object_index, string_id child_marker_name);
-void object_detach(long object_index);
-void object_set_scale(long object_index, real scale, short interpolation_time);
-void object_marker_begin(void);
-void object_marker_end(void);
-void object_set_hidden(long object_index, bool hidden);
-void object_set_in_limbo(long object_index, bool in_limbo);
-void object_activate(long object_index);
-void object_set_garbage(long object_index, bool garbage);
-void object_align_marker_to_matrix(object_datum *object, object_marker const *child_marker, real_matrix4x3 const *destination_matrix);
-location *object_get_location(long object_index, location *location);
-void object_delete(long object_index);
-bool object_force_inside_bsp(long object_index, real_point3d const *known_good_point);
 inline void object_get_bounding_sphere(long object_index, real_point3d *center, real *radius);
-long cluster_get_first_collideable_object(long *reference_index, long cluster_reference);
-long cluster_get_next_collideable_object(long *reference_index);
-long cluster_get_first_noncollideable_object(long *reference_index, long cluster_reference);
-long cluster_get_next_noncollideable_object(long *reference_index);
 
 #ifdef DEBUG
 void *object_get_and_verify_type(long object_index, unsigned long valid_type_flags);
 void *object_header_block_get(long object_index, object_header_block_reference *reference);
-void *object_header_block_get_with_count(long object_index, object_header_block_reference *reference, unsigned int element_size, long *element_count);
 #endif
+
+/* ---------- prototypes of other files */
+
+void object_destroy(long object_index);
+long object_impulse_sound_new(long object_index, long definition_index, short node_index, real_point3d const *position, real_vector3d const *forward, real scale);
 
 /* ---------- classes */
 
@@ -530,79 +484,24 @@ private:
 
 /* ---------- globals */
 
-extern bool debug_objects_ground_plane;
-extern bool debug_objects_movement_mode;
 extern s_data_array *object_header_data;
-extern bool debug_objects_animation_times;
-extern bool debug_objects_profile_times;
-extern bool debug_objects_disable_node_animation;
-extern bool debug_objects_sound_spheres;
 extern bool debug_objects_names;
-extern bool debug_objects_full_names;
 extern bool debug_objects_functions;
 extern bool debug_objects_position_velocity;
-extern bool debug_objects_origin;
 extern bool debug_objects_root_node;
 extern bool debug_objects_bounding_spheres;
-extern bool debug_objects_dynamic_render_bounding_spheres;
-extern bool debug_objects_model_targets;
 extern bool debug_objects_collision_models;
-extern bool debug_objects_early_movers;
 extern bool debug_objects_physics_models;
-extern bool debug_objects_contact_points;
-extern bool debug_objects_constraints;
-extern bool debug_objects_vehicle_physics;
-extern bool debug_objects_mass;
-extern bool debug_objects_pathfinding;
-extern bool debug_objects_node_bounds;
-extern bool debug_objects_indices;
-extern bool debug_objects_garbage;
-extern bool debug_objects_active_nodes;
-extern bool debug_object_dump_log;
-extern s_damage_owner const *global_damage_owner_unknown;
-extern bool allow_all_sounds_on_player;
 extern bool debug_object_garbage_collection;
 extern bool debug_objects_render_models;
-extern bool debug_objects_sentinel_physics_ignore_lag;
-extern bool debug_objects_force_awake;
-extern bool debug_objects_force_render_time_node_processing;
-extern bool debug_objects_ignore_node_masks;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct location;
-union real_point3d;
-
-void object_translate(long object_index, real_point3d const *new_position, location const *new_location);
-bool object_placement_data_valid(object_placement_data const *);
-void object_reconnect_to_map(long object_index, location const *location);
-void object_disconnect_from_map(long object_index);
-short object_get_markers_by_name(long, char const *, object_marker *, short);
-bool object_has_node(long object_index, short node_index);
-void object_set_automatic_deactivation(long object_index, bool automatic_deactivation);
-void object_inverse_kinematics(long hand_object_index, string_id hand_marker_name, long grip_object_index, string_id grip_marker_name, real_matrix4x3 *node_matrices);
-void object_add_scenario_permutation(long object_index, s_scenario_object_permutation *permutation);
-void objects_fix_for_deleted_object(long deleted_object_index);
-void object_pvs_activate(long object_index);
-void object_pvs_set_object(long object_index);
-void object_pvs_set_camera_point(short camera_point_index);
-void object_pvs_clear(void);
-short objects_get_activating_cluster_index(void);
-void object_predict(long object_index);
-void objects_paparazzi(void);
-void object_export_function_values(long object_index);
-void object_compute_node_matrices_recursive(long object_index);
-void object_scripting_set_collideable(long object_index, bool collideable);
-void object_scripting_set_shield_effect(long object_index, real shield_value, real shield_time);
-void objects_scripting_set_scale(long object_index, real scale, short interpolation_frame_count);
-void objects_scripting_attach(long parent_object_index, char const *parent_marker_name, long child_object_index, char const *child_marker_name);
-void objects_scripting_detach(long parent_object_index, long child_object_index);
-void object_scripting_set_velocity(long object_index, real i);
-void object_scripting_set_velocity2(long object_index, real i, real j, real k);
-bool object_unmarked_function_secondary(long);
-bool object_mark_function_secondary(long);
-bool object_unmarked_function(long object_index);
-bool object_mark_function(long object_index);
+extern cluster_partition noncollideable_object_cluster_partition;
+extern cluster_partition collideable_object_cluster_partition;
+extern bool debug_objects_physics;
+extern bool debug_objects_pathfinding_spheres;
+extern long global_object_marker_combined;
+extern long global_object_marker_primary;
+extern long global_object_marker_secondary;
+extern bool object_memory_non_gamestate;
 
 /* ---------- inline code */
 

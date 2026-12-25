@@ -32,13 +32,6 @@ enum
 
 struct render_radiosity;
 
-/* Precomputed lighting of an object that asks for it, in the structure bsp. */
-struct s_object_fake_lightprobe
-{
-	c_object_identifier object_identifier;
-	render_lighting lighting;
-};
-
 /* ---------- forward declarations */
 
 struct collision_result;

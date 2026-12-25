@@ -1,10 +1,9 @@
 /* ---------- headers */
 
-#include "cseries/cseries.h"
+#include "stdafx.h"
 #include "sapien/editor_persist.h"
 
 #include "cseries/debug_memory.h"
-#include "cseries/cseries_platform.h"
 #include "math/real_math.h"
 #include "sapien/editor.h"
 #include "sapien/editor_names.h"
@@ -54,7 +53,9 @@ public:
 
 		persist_objects.push_back(object);
 
-		for (dynamic_array_wrapper<data_holder *>::full_iterator holder(data_holders); holder; ++holder)
+		dynamic_array_wrapper<data_holder *>::full_iterator holder(data_holders);
+
+		while (holder)
 		{
 			if (strcmp(&(*holder)->id[0], object->get_id()) == 0)
 			{
@@ -65,6 +66,8 @@ public:
 				data_holders.erase(holder.current);
 				break;
 			}
+
+			++holder;
 		}
 	}
 
@@ -95,16 +98,21 @@ public:
 
 	void extract(ibit_stream *stream)
 	{
-		for (dynamic_array_wrapper<data_holder *>::full_iterator holder(data_holders); holder; ++holder)
+		dynamic_array_wrapper<data_holder *>::full_iterator holder(data_holders);
+
+		while (holder)
 		{
 			delete *holder;
+			++holder;
 		}
 
 		data_holders.resize(0);
 
 		if (stream)
 		{
-			for (stream->read_string(temporary); strlen(temporary) > 0; stream->read_string(temporary))
+			stream->read_string(temporary);
+
+			while (strlen(temporary) > 0)
 			{
 				long size;
 				dynamic_array_wrapper<editor_scenario_data *>::iterator iter;
@@ -126,6 +134,8 @@ public:
 					stream->read(&holder->data[0], size);
 					data_holders.push_back(holder);
 				}
+
+				stream->read_string(temporary);
 			}
 		}
 		else
@@ -165,7 +175,9 @@ public:
 			{
 				ibit_stream stream(file_data, file_size);
 
-				for (stream.read_string(temporary); strlen(temporary) > 0; stream.read_string(temporary))
+				stream.read_string(temporary);
+
+				while (strlen(temporary) > 0)
 				{
 					map_persist_datum *datum = new map_persist_datum;
 					long size;
@@ -176,6 +188,7 @@ public:
 					datum->data.resize(size);
 					datum->pos = size;
 					stream.read(&datum->data[0], size);
+					stream.read_string(temporary);
 				}
 
 				match_free(THIS_FILE, 180, file_data);

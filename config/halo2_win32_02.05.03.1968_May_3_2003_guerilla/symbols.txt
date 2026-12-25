@@ -12432,3 +12432,22 @@ _k_eighth_circle = 0x0082BC6C function_editor_tasks.obj size:0x4
 
 # tag_group_template_list.obj
 _g_tag_template_definitions = 0x007B5D6C tag_group_template_list.obj size:0x4
+# edit_grid_cell_renderer.obj
+_k_2pi = 0x006BF3D4 edit_grid_cell_renderer.obj size:0x4
+_k_pi = 0x006BF3D8 edit_grid_cell_renderer.obj size:0x4
+_k_half_pi = 0x006BF3DC edit_grid_cell_renderer.obj size:0x4
+_k_quarter_pi = 0x006BF3E0 edit_grid_cell_renderer.obj size:0x4
+_k_one_over_root2 = 0x006BF3E4 edit_grid_cell_renderer.obj size:0x4
+_k_cosine30 = 0x006BF3E8 edit_grid_cell_renderer.obj size:0x4
+_k_sine30 = 0x006BF3EC edit_grid_cell_renderer.obj size:0x4
+??_B?BG@??draw_data_and_background@impl@edit_grid_cell_renderer@@ABEXPAUcell_render_data@12@J@Z@5BG@ = 0x0082B420 edit_grid_cell_renderer.obj size:0x4
+_k_cosine45 = 0x0082B428 edit_grid_cell_renderer.obj size:0x4
+_k_sine45 = 0x0082B42C edit_grid_cell_renderer.obj size:0x4
+_k_cosine60 = 0x0082B430 edit_grid_cell_renderer.obj size:0x4
+_k_sine60 = 0x0082B434 edit_grid_cell_renderer.obj size:0x4
+_k_full_circle = 0x0082B438 edit_grid_cell_renderer.obj size:0x4
+_k_half_circle = 0x0082B43C edit_grid_cell_renderer.obj size:0x4
+_k_quarter_circle = 0x0082B440 edit_grid_cell_renderer.obj size:0x4
+_k_eighth_circle = 0x0082B444 edit_grid_cell_renderer.obj size:0x4
+_indent_brushes = 0x0082B448 edit_grid_cell_renderer.obj size:0x70
+?indent_colors@@3PAPBTreal_rgb_color@@A = 0x0082B4B8 edit_grid_cell_renderer.obj size:0x38

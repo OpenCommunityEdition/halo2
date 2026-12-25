@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\bitmaps\\bitmaps_quantitize.cpp"
+#define THIS_FILE "\\halo2\\source\\bitmaps\\bitmaps_quantitize.cpp"
 
 enum
 {

@@ -219,7 +219,6 @@ void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_
 				long text_row = i % text_row_count;
 				long text_column_count = text.get_column_count(text_row);
 				long paste_column_count = text_column_count == 1 && column_count > 0 ? column_count : text_column_count;
-				field_information* field = m_ui_state->get_field_info(row);
 
 				for (long j = 0; j < paste_column_count; j++)
 				{
@@ -233,6 +232,7 @@ void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_
 						if (!cell_text.IsEmpty())
 						{
 							void* address = m_ui_state->get_cell_data(row, column, _field_address_type_3);
+							field_information* field = m_ui_state->get_field_info(row);
 
 							if (address && !m_ui_state->is_cell_read_only(row, column))
 							{

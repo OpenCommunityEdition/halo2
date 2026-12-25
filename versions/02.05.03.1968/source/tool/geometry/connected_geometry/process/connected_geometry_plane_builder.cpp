@@ -1875,382 +1875,384 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 	}
 
 	/* choose the triangles for the new plane: the first way of choosing that leaves triangles on both sides */
-	array_template<unsigned long> changed_triangle_bitvector;
-	array_template<unsigned long> portal_triangle_bitvector;
-	array_template<unsigned long> closer_triangle_bitvector;
-	array_template<unsigned long> closer_segment_bitvector;
-	array_template<real> changed_errors;
-	array_template<real> unchanged_errors;
-	real maximum_changed_portal_error = 0.0f;
-	real maximum_unchanged_portal_error = 0.0f;
-	bool portals_changed;
-	long pass_index;
-
-	closer_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
-	portal_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
-	closer_segment_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
-	changed_errors.resize(plane->triangle_indices.count);
-	unchanged_errors.resize(plane->triangle_indices.count);
-
-	for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
 	{
-		connected_triangle const *triangle = geometry->triangles.get_element(plane->triangle_indices.element(triangle_index_index));
-		connected_material const *material = geometry->materials.get_element(triangle->material_index);
-		real unchanged_error = 0.0f;
-		real changed_error = 0.0f;
+		array_template<unsigned long> changed_triangle_bitvector;
+		array_template<unsigned long> portal_triangle_bitvector;
+		array_template<unsigned long> closer_triangle_bitvector;
+		array_template<unsigned long> closer_segment_bitvector;
+		array_template<real> changed_errors;
+		array_template<real> unchanged_errors;
+		real maximum_changed_portal_error = 0.0f;
+		real maximum_unchanged_portal_error = 0.0f;
+		bool portals_changed;
+		long pass_index;
 
-		for (long vertex_index_index = 0; vertex_index_index < k_vertices_per_triangle_count; vertex_index_index++)
-		{
-			connected_vertex const *vertex = geometry->vertices.get_element(triangle->vertex_indices[vertex_index_index]);
-			connected_point const *point = geometry->points.get_element(vertex->point_index);
-			real unchanged_point_error = fabs(plane3d_distance_to_point(&unchanged_plane, &point->position));
-			real changed_point_error = fabs(plane3d_distance_to_point(&changed_plane, &point->position));
-
-			unchanged_error = MAX(unchanged_error, unchanged_point_error);
-			changed_error = MAX(changed_error, changed_point_error);
-		}
-
-		if (material->type == _connected_material_type_portal)
-		{
-			portal_triangle_bitvector.bit_vector_set_flag(triangle_index_index, true);
-			maximum_changed_portal_error = MAX(maximum_changed_portal_error, changed_error);
-			maximum_unchanged_portal_error = MAX(maximum_unchanged_portal_error, unchanged_error);
-		}
-
-		changed_errors.element(triangle_index_index) = changed_error;
-		unchanged_errors.element(triangle_index_index) = unchanged_error;
-		closer_triangle_bitvector.bit_vector_set_flag(triangle_index_index, changed_error < unchanged_error);
-	}
-
-	{
-		array_template<unsigned long> visited_triangle_bitvector;
-		array_template<unsigned long> segment_bitvector;
-
-		visited_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
-		segment_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(geometry->triangles.count));
+		closer_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
+		portal_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
+		closer_segment_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
+		changed_errors.resize(plane->triangle_indices.count);
+		unchanged_errors.resize(plane->triangle_indices.count);
 
 		for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
 		{
-			if (!visited_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
-			{
-				real unchanged_error = 0.0f;
-				real changed_error = 0.0f;
-				bool closer;
-
-				split_find_plane_segment_recursive(plane_index, plane->triangle_indices.element(triangle_index_index), &unchanged_plane, &unchanged_error, &changed_plane, &changed_error, &segment_bitvector);
-				closer = changed_error < unchanged_error;
-
-				for (long index = 0; index < plane->triangle_indices.count; index++)
-				{
-					long triangle_index = plane->triangle_indices.element(index);
-
-					if (segment_bitvector.bit_vector_test_flag(triangle_index))
-					{
-						closer_segment_bitvector.bit_vector_set_flag(index, closer);
-						visited_triangle_bitvector.bit_vector_set_flag(index, true);
-						segment_bitvector.bit_vector_set_flag(triangle_index, false);
-					}
-				}
-			}
-		}
-	}
-
-	portals_changed = maximum_changed_portal_error < maximum_unchanged_portal_error ? true : false;
-	changed_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
-
-	for (pass_index = 0; pass_index < 6; pass_index++)
-	{
-		real maximum_changed_error;
-		real maximum_unchanged_error;
-
-		changed_triangle_count = 0;
-		unchanged_triangle_count = 0;
-		maximum_changed_error = 0.0f;
-		maximum_unchanged_error = 0.0f;
-
-		for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
-		{
-			bool changed;
-
-			if (keep_portals_together && portal_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
-			{
-				changed = portals_changed;
-			}
-			else
-			{
-				if (pass_index == 0)
-				{
-					changed = closer_segment_bitvector.bit_vector_test_flag(triangle_index_index);
-				}
-				else if (pass_index == 1)
-				{
-					changed = closer_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
-				}
-				else if (pass_index == 2)
-				{
-					changed = incorrect_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
-				}
-				else if (pass_index == 3)
-				{
-					changed = incorrect_point_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
-				}
-				else if (pass_index == 4)
-				{
-					changed = !correct_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
-				}
-				else if (plane->contains_portal && plane->contains_nonportal)
-				{
-					if (portal_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
-					{
-						changed = portals_changed;
-					}
-					else
-					{
-						changed = !portals_changed;
-					}
-				}
-				else
-				{
-					changed = triangle_index_index == worst_triangle_index_index;
-				}
-			}
-
-			changed_triangle_bitvector.bit_vector_set_flag(triangle_index_index, changed);
-
-			if (changed)
-			{
-				changed_triangle_count++;
-				maximum_changed_error = MAX(maximum_changed_error, changed_errors.element(triangle_index_index));
-			}
-			else
-			{
-				unchanged_triangle_count++;
-				maximum_unchanged_error = MAX(maximum_unchanged_error, unchanged_errors.element(triangle_index_index));
-			}
-		}
-
-		if (changed_triangle_count > 0 && unchanged_triangle_count > 0)
-		{
-			split = true;
-			break;
-		}
-	}
-
-	match_assert(THIS_FILE, 5239, pass_index < 6);
-	match_assert(THIS_FILE, 5240, !split || ((changed_triangle_count > 0) && (unchanged_triangle_count > 0)));
-
-	if (split)
-	{
-		long existing_plane_index = plane_index;
-		long new_plane_index = planes.new_element_index();
-		planar_geometry *existing_plane = planes.get_element(existing_plane_index);
-		planar_geometry *new_plane = planes.get_element(new_plane_index);
-		array_template<long> triangle_indices;
-		array_template<long> point_designators;
-		long starting_triangle_index = existing_plane->starting_triangle_index;
-		long starting_plane_index;
-
-		triangle_indices.swap(&existing_plane->triangle_indices);
-		point_designators.swap(&existing_plane->point_designators);
-
-		new_plane->enforced = existing_plane->enforced && changed_triangle_count > 1;
-		existing_plane->enforced = existing_plane->enforced && unchanged_triangle_count > 1;
-		new_plane->contains_portal = false;
-		existing_plane->contains_portal = false;
-		new_plane->contains_nonportal = false;
-		existing_plane->contains_nonportal = false;
-		new_plane->rigid = existing_plane->rigid;
-		csmemcpy(new_plane->node_indices, existing_plane->node_indices, sizeof(new_plane->node_indices));
-		csmemcpy(new_plane->node_weights, existing_plane->node_weights, sizeof(new_plane->node_weights));
-
-		array_template<unsigned long> existing_point_bitvector;
-		array_template<unsigned long> new_point_bitvector;
-
-		new_point_bitvector.resize(geometry->points.count);
-		existing_point_bitvector.resize(geometry->points.count);
-
-		match_assert(THIS_FILE, 5353, new_plane->triangle_indices.count == 0);
-		match_assert(THIS_FILE, 5354, existing_plane->triangle_indices.count == 0);
-
-		clear_plane_fit_information(&new_plane->original_plane_fit);
-		clear_plane_fit_information(&new_plane->allpoint_plane_fit);
-		clear_plane_fit_information(&existing_plane->original_plane_fit);
-		clear_plane_fit_information(&existing_plane->allpoint_plane_fit);
-		clear_plane_fit_information(&new_plane->plane_fit);
-		clear_plane_fit_information(&existing_plane->plane_fit);
-
-		/* everything that touches the plane has to be checked again */
-		planes_bitvector->resize(BIT_VECTOR_SIZE_IN_LONGS(planes.count));
-		planes_bitvector->bit_vector_set_flag(existing_plane_index, true);
-		planes_bitvector->bit_vector_set_flag(new_plane_index, true);
-
-		for (long designator_index = 0; designator_index < point_designators.count; designator_index++)
-		{
-			long point_designator = point_designators.element(designator_index);
-			long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
-			connected_point const *point = geometry->points.get_element(point_index);
-			point_plane_set const *plane_set = point_plane_sets.get_element(point_index);
-
-			for (long vertex_index_index = 0; vertex_index_index < point->associated_vertex_indices.count; vertex_index_index++)
-			{
-				connected_vertex const *vertex = geometry->vertices.get_element(point->associated_vertex_indices.element(vertex_index_index));
-
-				for (long triangle_designator_index = 0; triangle_designator_index < vertex->associated_triangle_designators.count; triangle_designator_index++)
-				{
-					long triangle_index = VERTEX_TRIANGLE_DESIGNATOR_INDEX(vertex->associated_triangle_designators.element(triangle_designator_index));
-					connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
-
-					long triangle_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator);
-
-					planes_bitvector->bit_vector_set_flag(triangle_plane_index, true);
-				}
-			}
-
-			for (long plane_index_index = 0; plane_index_index < plane_set->enforced_plane_indices.count; plane_index_index++)
-			{
-				long enforced_plane_index = plane_set->enforced_plane_indices.element(plane_index_index);
-
-				planes_bitvector->bit_vector_set_flag(enforced_plane_index, true);
-			}
-		}
-
-		for (long triangle_index_index = 0; triangle_index_index < triangle_indices.count; triangle_index_index++)
-		{
-			long triangle_index = triangle_indices.element(triangle_index_index);
-			connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
+			connected_triangle const *triangle = geometry->triangles.get_element(plane->triangle_indices.element(triangle_index_index));
 			connected_material const *material = geometry->materials.get_element(triangle->material_index);
-			long destination_plane_index;
-			planar_geometry *destination_plane;
-			array_template<unsigned long> *destination_point_bitvector;
-			bool reversed;
-
-			if (changed_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
-			{
-				destination_plane_index = new_plane_index;
-				destination_plane = new_plane;
-				destination_point_bitvector = &new_point_bitvector;
-			}
-			else
-			{
-				destination_plane_index = existing_plane_index;
-				destination_plane = existing_plane;
-				destination_point_bitvector = &existing_point_bitvector;
-			}
-
-			reversed = TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator);
-			triangle->plane_designator = TRIANGLE_PLANE_DESIGNATOR(destination_plane_index, reversed);
-			destination_plane->triangle_indices.new_element() = triangle_index;
-
-			if (material->type == _connected_material_type_portal)
-			{
-				destination_plane->contains_portal = true;
-			}
-			else
-			{
-				destination_plane->contains_nonportal = true;
-			}
+			real unchanged_error = 0.0f;
+			real changed_error = 0.0f;
 
 			for (long vertex_index_index = 0; vertex_index_index < k_vertices_per_triangle_count; vertex_index_index++)
 			{
 				connected_vertex const *vertex = geometry->vertices.get_element(triangle->vertex_indices[vertex_index_index]);
 				connected_point const *point = geometry->points.get_element(vertex->point_index);
+				real unchanged_point_error = fabs(plane3d_distance_to_point(&unchanged_plane, &point->position));
+				real changed_point_error = fabs(plane3d_distance_to_point(&changed_plane, &point->position));
 
-				if (!destination_point_bitvector->bit_vector_test_flag(vertex->point_index))
-				{
-					add_point_to_plane_fit_information(&destination_plane->allpoint_plane_fit, vertex->point_index, &point->position);
-					add_point_to_plane_fit_information(&destination_plane->original_plane_fit, vertex->point_index, &point->position);
-					destination_point_bitvector->bit_vector_set_flag(vertex->point_index, true);
-				}
+				unchanged_error = MAX(unchanged_error, unchanged_point_error);
+				changed_error = MAX(changed_error, changed_point_error);
 			}
-		}
 
-		match_assert(THIS_FILE, 5462, new_plane->triangle_indices.count == changed_triangle_count);
-		match_assert(THIS_FILE, 5463, existing_plane->triangle_indices.count == unchanged_triangle_count);
-
-		starting_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(geometry->triangles.get_element(starting_triangle_index)->plane_designator);
-
-		if (starting_plane_index != new_plane_index)
-		{
-			new_plane->starting_triangle_index = new_plane->triangle_indices.element(0);
-		}
-
-		if (starting_plane_index != existing_plane_index)
-		{
-			existing_plane->starting_triangle_index = existing_plane->triangle_indices.element(0);
-		}
-
-		if (!least_squares_fit_plane_through_points(&new_plane->original_plane_fit, &original_plane, false, &new_plane->original_plane))
-		{
-			new_plane->original_plane = changed_plane;
-		}
-
-		if (!least_squares_fit_plane_through_points(&existing_plane->original_plane_fit, &original_plane, false, &existing_plane->original_plane))
-		{
-			existing_plane->original_plane = unchanged_plane;
-		}
-
-		new_plane->plane = new_plane->original_plane;
-		existing_plane->plane = existing_plane->original_plane;
-
-		match_assert(THIS_FILE, 5510, new_plane->point_designators.count == 0);
-		match_assert(THIS_FILE, 5511, existing_plane->point_designators.count == 0);
-
-		for (long point_designator_index = 0; point_designator_index < point_designators.count; point_designator_index++)
-		{
-			long point_designator = point_designators.element(point_designator_index);
-			long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
-			connected_point const *point = geometry->points.get_element(point_index);
-			point_plane_set *plane_set = point_plane_sets.get_element(point_index);
-
-			remove_point_from_plane(point_designator, plane_index);
-
-			if (new_point_bitvector.bit_vector_test_flag(point_index))
+			if (material->type == _connected_material_type_portal)
 			{
-				new_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, true);
-
-				if (new_plane->enforced)
-				{
-					plane_set->enforced_plane_indices.new_element() = new_plane_index;
-					plane_set->triangle_plane_indices.new_element() = new_plane_index;
-				}
-			}
-			else if (should_add_point_to_plane(new_plane_index, point_index))
-			{
-				new_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, false);
-
-				if (new_plane->enforced)
-				{
-					plane_set->enforced_plane_indices.new_element() = new_plane_index;
-					add_point_to_plane_fit_information(&new_plane->allpoint_plane_fit, point_index, &point->position);
-				}
+				portal_triangle_bitvector.bit_vector_set_flag(triangle_index_index, true);
+				maximum_changed_portal_error = MAX(maximum_changed_portal_error, changed_error);
+				maximum_unchanged_portal_error = MAX(maximum_unchanged_portal_error, unchanged_error);
 			}
 
-			if (existing_point_bitvector.bit_vector_test_flag(point_index))
-			{
-				existing_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, true);
+			changed_errors.element(triangle_index_index) = changed_error;
+			unchanged_errors.element(triangle_index_index) = unchanged_error;
+			closer_triangle_bitvector.bit_vector_set_flag(triangle_index_index, changed_error < unchanged_error);
+		}
 
-				if (existing_plane->enforced)
-				{
-					plane_set->enforced_plane_indices.new_element() = existing_plane_index;
-					plane_set->triangle_plane_indices.new_element() = existing_plane_index;
-				}
-			}
-			else if (should_add_point_to_plane(existing_plane_index, point_index))
-			{
-				existing_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, false);
+		{
+			array_template<unsigned long> visited_triangle_bitvector;
+			array_template<unsigned long> segment_bitvector;
 
-				if (existing_plane->enforced)
+			visited_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
+			segment_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(geometry->triangles.count));
+
+			for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
+			{
+				if (!visited_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
 				{
-					plane_set->enforced_plane_indices.new_element() = existing_plane_index;
-					add_point_to_plane_fit_information(&existing_plane->allpoint_plane_fit, point_index, &point->position);
+					real unchanged_error = 0.0f;
+					real changed_error = 0.0f;
+					bool closer;
+
+					split_find_plane_segment_recursive(plane_index, plane->triangle_indices.element(triangle_index_index), &unchanged_plane, &unchanged_error, &changed_plane, &changed_error, &segment_bitvector);
+					closer = changed_error < unchanged_error;
+
+					for (long index = 0; index < plane->triangle_indices.count; index++)
+					{
+						long triangle_index = plane->triangle_indices.element(index);
+
+						if (segment_bitvector.bit_vector_test_flag(triangle_index))
+						{
+							closer_segment_bitvector.bit_vector_set_flag(index, closer);
+							visited_triangle_bitvector.bit_vector_set_flag(index, true);
+							segment_bitvector.bit_vector_set_flag(triangle_index, false);
+						}
+					}
 				}
 			}
 		}
 
-		match_assert(THIS_FILE, 5577, new_plane->triangle_indices.count >= 1);
-		match_assert(THIS_FILE, 5578, existing_plane->triangle_indices.count >= 1);
-		match_assert(THIS_FILE, 5579, new_plane->point_designators.count >= 3);
-		match_assert(THIS_FILE, 5580, existing_plane->point_designators.count >= 3);
+		portals_changed = maximum_changed_portal_error < maximum_unchanged_portal_error ? true : false;
+		changed_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
+
+		for (pass_index = 0; pass_index < 6; pass_index++)
+		{
+			real maximum_changed_error;
+			real maximum_unchanged_error;
+
+			changed_triangle_count = 0;
+			unchanged_triangle_count = 0;
+			maximum_changed_error = 0.0f;
+			maximum_unchanged_error = 0.0f;
+
+			for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
+			{
+				bool changed;
+
+				if (keep_portals_together && portal_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
+				{
+					changed = portals_changed;
+				}
+				else
+				{
+					if (pass_index == 0)
+					{
+						changed = closer_segment_bitvector.bit_vector_test_flag(triangle_index_index);
+					}
+					else if (pass_index == 1)
+					{
+						changed = closer_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
+					}
+					else if (pass_index == 2)
+					{
+						changed = incorrect_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
+					}
+					else if (pass_index == 3)
+					{
+						changed = incorrect_point_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
+					}
+					else if (pass_index == 4)
+					{
+						changed = !correct_triangle_bitvector.bit_vector_test_flag(triangle_index_index);
+					}
+					else if (plane->contains_portal && plane->contains_nonportal)
+					{
+						if (portal_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
+						{
+							changed = portals_changed;
+						}
+						else
+						{
+							changed = !portals_changed;
+						}
+					}
+					else
+					{
+						changed = triangle_index_index == worst_triangle_index_index;
+					}
+				}
+
+				changed_triangle_bitvector.bit_vector_set_flag(triangle_index_index, changed);
+
+				if (changed)
+				{
+					changed_triangle_count++;
+					maximum_changed_error = MAX(maximum_changed_error, changed_errors.element(triangle_index_index));
+				}
+				else
+				{
+					unchanged_triangle_count++;
+					maximum_unchanged_error = MAX(maximum_unchanged_error, unchanged_errors.element(triangle_index_index));
+				}
+			}
+
+			if (changed_triangle_count > 0 && unchanged_triangle_count > 0)
+			{
+				split = true;
+				break;
+			}
+		}
+
+		match_assert(THIS_FILE, 5239, pass_index < 6);
+		match_assert(THIS_FILE, 5240, !split || ((changed_triangle_count > 0) && (unchanged_triangle_count > 0)));
+
+		if (split)
+		{
+			long existing_plane_index = plane_index;
+			long new_plane_index = planes.new_element_index();
+			planar_geometry *existing_plane = planes.get_element(existing_plane_index);
+			planar_geometry *new_plane = planes.get_element(new_plane_index);
+			array_template<long> triangle_indices;
+			array_template<long> point_designators;
+			long starting_triangle_index = existing_plane->starting_triangle_index;
+			long starting_plane_index;
+
+			triangle_indices.swap(&existing_plane->triangle_indices);
+			point_designators.swap(&existing_plane->point_designators);
+
+			new_plane->enforced = existing_plane->enforced && changed_triangle_count > 1;
+			existing_plane->enforced = existing_plane->enforced && unchanged_triangle_count > 1;
+			new_plane->contains_portal = false;
+			existing_plane->contains_portal = false;
+			new_plane->contains_nonportal = false;
+			existing_plane->contains_nonportal = false;
+			new_plane->rigid = existing_plane->rigid;
+			csmemcpy(new_plane->node_indices, existing_plane->node_indices, sizeof(new_plane->node_indices));
+			csmemcpy(new_plane->node_weights, existing_plane->node_weights, sizeof(new_plane->node_weights));
+
+			array_template<unsigned long> existing_point_bitvector;
+			array_template<unsigned long> new_point_bitvector;
+
+			new_point_bitvector.resize(geometry->points.count);
+			existing_point_bitvector.resize(geometry->points.count);
+
+			match_assert(THIS_FILE, 5353, new_plane->triangle_indices.count == 0);
+			match_assert(THIS_FILE, 5354, existing_plane->triangle_indices.count == 0);
+
+			clear_plane_fit_information(&new_plane->original_plane_fit);
+			clear_plane_fit_information(&new_plane->allpoint_plane_fit);
+			clear_plane_fit_information(&existing_plane->original_plane_fit);
+			clear_plane_fit_information(&existing_plane->allpoint_plane_fit);
+			clear_plane_fit_information(&new_plane->plane_fit);
+			clear_plane_fit_information(&existing_plane->plane_fit);
+
+			/* everything that touches the plane has to be checked again */
+			planes_bitvector->resize(BIT_VECTOR_SIZE_IN_LONGS(planes.count));
+			planes_bitvector->bit_vector_set_flag(existing_plane_index, true);
+			planes_bitvector->bit_vector_set_flag(new_plane_index, true);
+
+			for (long designator_index = 0; designator_index < point_designators.count; designator_index++)
+			{
+				long point_designator = point_designators.element(designator_index);
+				long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
+				connected_point const *point = geometry->points.get_element(point_index);
+				point_plane_set const *plane_set = point_plane_sets.get_element(point_index);
+
+				for (long vertex_index_index = 0; vertex_index_index < point->associated_vertex_indices.count; vertex_index_index++)
+				{
+					connected_vertex const *vertex = geometry->vertices.get_element(point->associated_vertex_indices.element(vertex_index_index));
+
+					for (long triangle_designator_index = 0; triangle_designator_index < vertex->associated_triangle_designators.count; triangle_designator_index++)
+					{
+						long triangle_index = VERTEX_TRIANGLE_DESIGNATOR_INDEX(vertex->associated_triangle_designators.element(triangle_designator_index));
+						connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
+
+						long triangle_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator);
+
+						planes_bitvector->bit_vector_set_flag(triangle_plane_index, true);
+					}
+				}
+
+				for (long plane_index_index = 0; plane_index_index < plane_set->enforced_plane_indices.count; plane_index_index++)
+				{
+					long enforced_plane_index = plane_set->enforced_plane_indices.element(plane_index_index);
+
+					planes_bitvector->bit_vector_set_flag(enforced_plane_index, true);
+				}
+			}
+
+			for (long triangle_index_index = 0; triangle_index_index < triangle_indices.count; triangle_index_index++)
+			{
+				long triangle_index = triangle_indices.element(triangle_index_index);
+				connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
+				connected_material const *material = geometry->materials.get_element(triangle->material_index);
+				long destination_plane_index;
+				planar_geometry *destination_plane;
+				array_template<unsigned long> *destination_point_bitvector;
+				bool reversed;
+
+				if (changed_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
+				{
+					destination_plane_index = new_plane_index;
+					destination_plane = new_plane;
+					destination_point_bitvector = &new_point_bitvector;
+				}
+				else
+				{
+					destination_plane_index = existing_plane_index;
+					destination_plane = existing_plane;
+					destination_point_bitvector = &existing_point_bitvector;
+				}
+
+				reversed = TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator);
+				triangle->plane_designator = TRIANGLE_PLANE_DESIGNATOR(destination_plane_index, reversed);
+				destination_plane->triangle_indices.new_element() = triangle_index;
+
+				if (material->type == _connected_material_type_portal)
+				{
+					destination_plane->contains_portal = true;
+				}
+				else
+				{
+					destination_plane->contains_nonportal = true;
+				}
+
+				for (long vertex_index_index = 0; vertex_index_index < k_vertices_per_triangle_count; vertex_index_index++)
+				{
+					connected_vertex const *vertex = geometry->vertices.get_element(triangle->vertex_indices[vertex_index_index]);
+					connected_point const *point = geometry->points.get_element(vertex->point_index);
+
+					if (!destination_point_bitvector->bit_vector_test_flag(vertex->point_index))
+					{
+						add_point_to_plane_fit_information(&destination_plane->allpoint_plane_fit, vertex->point_index, &point->position);
+						add_point_to_plane_fit_information(&destination_plane->original_plane_fit, vertex->point_index, &point->position);
+						destination_point_bitvector->bit_vector_set_flag(vertex->point_index, true);
+					}
+				}
+			}
+
+			match_assert(THIS_FILE, 5462, new_plane->triangle_indices.count == changed_triangle_count);
+			match_assert(THIS_FILE, 5463, existing_plane->triangle_indices.count == unchanged_triangle_count);
+
+			starting_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(geometry->triangles.get_element(starting_triangle_index)->plane_designator);
+
+			if (starting_plane_index != new_plane_index)
+			{
+				new_plane->starting_triangle_index = new_plane->triangle_indices.element(0);
+			}
+
+			if (starting_plane_index != existing_plane_index)
+			{
+				existing_plane->starting_triangle_index = existing_plane->triangle_indices.element(0);
+			}
+
+			if (!least_squares_fit_plane_through_points(&new_plane->original_plane_fit, &original_plane, false, &new_plane->original_plane))
+			{
+				new_plane->original_plane = changed_plane;
+			}
+
+			if (!least_squares_fit_plane_through_points(&existing_plane->original_plane_fit, &original_plane, false, &existing_plane->original_plane))
+			{
+				existing_plane->original_plane = unchanged_plane;
+			}
+
+			new_plane->plane = new_plane->original_plane;
+			existing_plane->plane = existing_plane->original_plane;
+
+			match_assert(THIS_FILE, 5510, new_plane->point_designators.count == 0);
+			match_assert(THIS_FILE, 5511, existing_plane->point_designators.count == 0);
+
+			for (long point_designator_index = 0; point_designator_index < point_designators.count; point_designator_index++)
+			{
+				long point_designator = point_designators.element(point_designator_index);
+				long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
+				connected_point const *point = geometry->points.get_element(point_index);
+				point_plane_set *plane_set = point_plane_sets.get_element(point_index);
+
+				remove_point_from_plane(point_designator, plane_index);
+
+				if (new_point_bitvector.bit_vector_test_flag(point_index))
+				{
+					new_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, true);
+
+					if (new_plane->enforced)
+					{
+						plane_set->enforced_plane_indices.new_element() = new_plane_index;
+						plane_set->triangle_plane_indices.new_element() = new_plane_index;
+					}
+				}
+				else if (should_add_point_to_plane(new_plane_index, point_index))
+				{
+					new_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, false);
+
+					if (new_plane->enforced)
+					{
+						plane_set->enforced_plane_indices.new_element() = new_plane_index;
+						add_point_to_plane_fit_information(&new_plane->allpoint_plane_fit, point_index, &point->position);
+					}
+				}
+
+				if (existing_point_bitvector.bit_vector_test_flag(point_index))
+				{
+					existing_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, true);
+
+					if (existing_plane->enforced)
+					{
+						plane_set->enforced_plane_indices.new_element() = existing_plane_index;
+						plane_set->triangle_plane_indices.new_element() = existing_plane_index;
+					}
+				}
+				else if (should_add_point_to_plane(existing_plane_index, point_index))
+				{
+					existing_plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, false);
+
+					if (existing_plane->enforced)
+					{
+						plane_set->enforced_plane_indices.new_element() = existing_plane_index;
+						add_point_to_plane_fit_information(&existing_plane->allpoint_plane_fit, point_index, &point->position);
+					}
+				}
+			}
+
+			match_assert(THIS_FILE, 5577, new_plane->triangle_indices.count >= 1);
+			match_assert(THIS_FILE, 5578, existing_plane->triangle_indices.count >= 1);
+			match_assert(THIS_FILE, 5579, new_plane->point_designators.count >= 3);
+			match_assert(THIS_FILE, 5580, existing_plane->point_designators.count >= 3);
+		}
 	}
 
 	return split;

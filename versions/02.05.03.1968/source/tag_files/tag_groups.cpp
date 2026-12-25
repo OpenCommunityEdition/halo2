@@ -1733,11 +1733,15 @@ long tag_block_add_element(tag_block *block)
 
 	match_assert(THIS_FILE, 1680, block && block->definition);
 
-	if (block->count < definition->maximum_element_count && tag_block_realloc(block, block->count + 1))
+	if (block->count >= definition->maximum_element_count || !tag_block_realloc(block, block->count + 1))
+	{
+		goto exit;
+	}
+
 	{
 		c_tag_group_loader loader(NONE, NULL, NONE, FLAG(_tag_load_for_editing_bit));
-
 		element_index = block->count - 1;
+
 		generate_default_tag_block_element(block->definition, tag_block_get_element(block, element_index));
 		if (!loader.create_block_element(block, tag_block_get_element(block, element_index)))
 		{
@@ -1746,6 +1750,7 @@ long tag_block_add_element(tag_block *block)
 		}
 	}
 
+exit:
 	return element_index;
 }
 

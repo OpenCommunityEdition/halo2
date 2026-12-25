@@ -1098,19 +1098,20 @@ bool unit_update(long unit_index)
 			unit->unit.flags ^= FLAG(_unit_integrated_night_vision_on_bit);
 		}
 
-		if (!(active && TEST_FLAG(unit->unit.control_flags, _unit_control_integrated_light_bit)) &&
-			(TEST_FLAG(unit->unit.flags, _unit_integrated_light_on_bit) || unit->unit.integrated_light_battery > 0.2f) &&
-			unit->object.parent_object_index == NONE)
+		if (!(active && TEST_FLAG(unit->unit.control_flags, _unit_control_integrated_light_bit)))
 		{
-			effect_new_from_object(
-				unit_definition->unit.integrated_light_toggle_effect.index,
-				unit_index,
-				unit_index,
-				0.0f,
-				0.0f,
-				NULL,
-				NULL);
-			unit->unit.flags ^= FLAG(_unit_integrated_light_on_bit);
+			if ((TEST_FLAG(unit->unit.flags, _unit_integrated_light_on_bit) || unit->unit.integrated_light_battery > 0.2f) && unit->object.parent_object_index == NONE)
+			{
+				effect_new_from_object(
+					unit_definition->unit.integrated_light_toggle_effect.index,
+					unit_index,
+					unit_index,
+					0.0f,
+					0.0f,
+					NULL,
+					NULL);
+				unit->unit.flags ^= FLAG(_unit_integrated_light_on_bit);
+			}
 		}
 	}
 
@@ -3216,7 +3217,7 @@ void unit_damage_aftermath(long unit_index, damage_data *damage_data, unsigned l
 
 			feign_death = true;
 			SET_FLAG(unit->object.damage_flags, _object_dead_bit, true);
-			unit->unit.feign_death_timer = (short)MAX(1.0f, feign_death_time * TICKS_PER_SECOND);
+			unit->unit.feign_death_timer = (short)MAX(1.0f, (feign_death_time * TICKS_PER_SECOND));
 			match_assert(THIS_FILE, 4718, unit->unit.feign_death_timer > 0);
 		}
 
@@ -3507,7 +3508,7 @@ short unit_test_spawning(long unit_index)
 
 			if (result > 0)
 			{
-				result = actors_spawn_from_unit(unit_index, unit_definition->unit.spawned_actor_variant.index, result, unit_definition->unit.spawn_throw_velocity * (1.0f / TICKS_PER_SECOND));
+				result = actors_spawn_from_unit(unit_index, unit_definition->unit.spawned_actor_variant.index, result, (unit_definition->unit.spawn_throw_velocity) * SECONDS_PER_TICK);
 			}
 
 			SET_FLAG(unit->unit.flags, _unit_spawned_actors_bit, true);

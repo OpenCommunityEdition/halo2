@@ -12076,3 +12076,15 @@ _k_half_circle = 0x0086CFB0 tag_groups.obj size:0x4
 _k_quarter_circle = 0x0086CFB4 tag_groups.obj size:0x4
 _k_eighth_circle = 0x0086CFB8 tag_groups.obj size:0x4
 outside 0x007CA348 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
+_unit_weapon_reference = 0x007F47D8 unit_definitions.obj size:0xC
+_unit_weapon_block_fields = 0x007F47E4 unit_definitions.obj size:0x30
+_unit_weapon_block_field_sets = 0x007F4814 unit_definitions.obj size:0x38
+_unit_weapon_block = 0x007F484C unit_definitions.obj size:0x30
+_dialogue_reference = 0x007F4940 unit_definitions.obj size:0x10
+_spawned_actor_reference = 0x007F4A08 unit_definitions.obj size:0xC
+?dialogue_group@@3Utag_group@@A = 0x007E16F8 dialogue_definitions.obj size:0x60
+
+# units.obj
+?last_time@?BJI@??unit_update@@YA_NJ@Z@4JA = 0x0080DA40 units.obj size:0x4
+_unit_update_section = 0x0080DA48 units.obj size:0x5F8
+_unit_damage_aftermath_section = 0x0080E040 units.obj size:0x5F8

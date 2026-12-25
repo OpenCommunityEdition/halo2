@@ -10,7 +10,7 @@ struct behavior_state;
 
 short post_combat_behavior_next(long actor_index, behavior_state *state, behavior_state *new_data);
 bool postcombat_behavior_perform(long actor_index, behavior_state *state);
-void postcombat_behavior_update(long, behavior_state *);
+void postcombat_behavior_update(long actor_index, behavior_state *state);
 short behavior_shoot_corpse_get_desire(long actor_index);
 bool behavior_shoot_corpse_activate(long actor_index, behavior_state *data);
 void behavior_shoot_corpse_control(long actor_index, behavior_state *state);

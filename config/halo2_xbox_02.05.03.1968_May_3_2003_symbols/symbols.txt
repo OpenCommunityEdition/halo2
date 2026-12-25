@@ -4604,3 +4604,99 @@ _k_global_material_index_none = 0x0070F840 collisions.obj size:0x4
 ?guard_speak_post_combat@@YA_NJPAUguard_state_data@@@Z = 0x00305EA0 behavior_guard.obj
 ?postcombat_speak@@YA_NJPAUguard_state_data@@@Z = 0x003012B0 behavior_postcombat.obj
 ?patrol_choose_next_area@@YA_NJPAUpatrol_state_data@@@Z = 0x002FD080 behavior_patrol.obj
+
+# behavior_cover.obj
+_k_behavior_return_none = 0x0081D544 behavior_cover.obj size:0x4
+_k_behavior_return_continue = 0x0081D548 behavior_cover.obj size:0x4
+?cover_condition_flags@@3JA = 0x0081D550 behavior_cover.obj size:0x4
+
+# behavior_crossfire.obj
+_k_behavior_return_none = 0x0081D6E8 behavior_crossfire.obj size:0x4
+_k_behavior_return_continue = 0x0081D6EC behavior_crossfire.obj size:0x4
+?behavior_crossfire_condition_flags@@3JA = 0x0081D6F0 behavior_crossfire.obj size:0x4
+
+# behavior_engage.obj
+_k_behavior_return_none = 0x0081D4C0 behavior_engage.obj size:0x4
+_k_behavior_return_continue = 0x0081D4C4 behavior_engage.obj size:0x4
+?engage_condition_flags@@3JA = 0x0081D540 behavior_engage.obj size:0x4
+
+# behavior_fight.obj
+_k_behavior_return_none = 0x0081D730 behavior_fight.obj size:0x4
+_k_behavior_return_continue = 0x0081D734 behavior_fight.obj size:0x4
+?fight_condition_flags@@3JA = 0x0081D738 behavior_fight.obj size:0x4
+
+# behavior_follow.obj
+_k_behavior_return_none = 0x0081D578 behavior_follow.obj size:0x4
+_k_behavior_return_continue = 0x0081D57C behavior_follow.obj size:0x4
+?follow_condition_flags@@3JA = 0x0081D580 behavior_follow.obj size:0x4
+
+# behavior_guard.obj
+_k_behavior_return_none = 0x0081D6F4 behavior_guard.obj size:0x4
+_k_behavior_return_continue = 0x0081D6F8 behavior_guard.obj size:0x4
+?guard_condition_flags@@3JA = 0x0081D6FC behavior_guard.obj size:0x4
+
+# behavior_idle.obj
+_k_behavior_return_continue = 0x0081D630 behavior_idle.obj size:0x4
+?idle_condition_flags@@3JA = 0x0081D64C behavior_idle.obj size:0x4
+
+# behavior_investigate.obj
+_k_behavior_return_none = 0x0081D688 behavior_investigate.obj size:0x4
+_k_behavior_return_continue = 0x0081D68C behavior_investigate.obj size:0x4
+?investigate_condition_flags@@3JA = 0x0081D690 behavior_investigate.obj size:0x4
+
+# behavior_null.obj
+_k_behavior_return_continue = 0x0081D74C behavior_null.obj size:0x4
+?null_condition_flags@@3JA = 0x0081D750 behavior_null.obj size:0x4
+
+# behavior_obey.obj
+_k_behavior_return_none = 0x0081D73C behavior_obey.obj size:0x4
+_k_behavior_return_continue = 0x0081D740 behavior_obey.obj size:0x4
+?obey_condition_flags@@3JA = 0x0081D744 behavior_obey.obj size:0x4
+
+# behavior_patrol.obj
+_k_behavior_return_continue = 0x0081D564 behavior_patrol.obj size:0x4
+?patrol_condition_flags@@3JA = 0x0081D568 behavior_patrol.obj size:0x4
+
+# behavior_postcombat.obj
+_k_behavior_return_none = 0x0081D664 behavior_postcombat.obj size:0x4
+_k_behavior_return_continue = 0x0081D668 behavior_postcombat.obj size:0x4
+?postcombat_condition_flags@@3JA = 0x0081D684 behavior_postcombat.obj size:0x4
+
+# behavior_presearch.obj
+_k_behavior_return_none = 0x0081D460 behavior_presearch.obj size:0x4
+_k_behavior_return_continue = 0x0081D464 behavior_presearch.obj size:0x4
+?presearch_condition_flags@@3JA = 0x0081D490 behavior_presearch.obj size:0x4
+
+# behavior_root.obj
+_k_behavior_return_none = 0x0081D588 behavior_root.obj size:0x4
+_k_behavior_return_continue = 0x0081D58C behavior_root.obj size:0x4
+?root_condition_flags@@3JA = 0x0081D600 behavior_root.obj size:0x4
+
+# behavior_search.obj
+_k_behavior_return_none = 0x0081D494 behavior_search.obj size:0x4
+_k_behavior_return_continue = 0x0081D498 behavior_search.obj size:0x4
+?search_condition_flags@@3JA = 0x0081D4B8 behavior_search.obj size:0x4
+
+# behavior_self_preserve.obj
+_k_behavior_return_none = 0x0081D6B8 behavior_self_preserve.obj size:0x4
+_k_behavior_return_continue = 0x0081D6BC behavior_self_preserve.obj size:0x4
+?self_preservation_condition_flags@@3JA = 0x0081D6D8 behavior_self_preserve.obj size:0x4
+
+# behavior_stunned.obj
+_k_behavior_return_none = 0x0081D448 behavior_stunned.obj size:0x4
+_k_behavior_return_continue = 0x0081D44C behavior_stunned.obj size:0x4
+?stunned_condition_flags@@3JA = 0x0081D450 behavior_stunned.obj size:0x4
+
+# behavior_suppress.obj
+_k_behavior_return_continue = 0x0081D458 behavior_suppress.obj size:0x4
+?suppress_condition_flags@@3JA = 0x0081D45C behavior_suppress.obj size:0x4
+
+# behavior_surprise.obj
+_k_behavior_return_none = 0x0081D6DC behavior_surprise.obj size:0x4
+_k_behavior_return_continue = 0x0081D6E0 behavior_surprise.obj size:0x4
+?behavior_surprise_condition_flags@@3JA = 0x0081D6E4 behavior_surprise.obj size:0x4
+
+# behavior_uncover.obj
+_k_behavior_return_none = 0x0081D694 behavior_uncover.obj size:0x4
+_k_behavior_return_continue = 0x0081D698 behavior_uncover.obj size:0x4
+?uncover_condition_flags@@3JA = 0x0081D69C behavior_uncover.obj size:0x4

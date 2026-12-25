@@ -11,7 +11,7 @@ struct behavior_state;
 short behavior_suppress_get_desire(long actor_index);
 bool behavior_suppress_activate(long actor_index, behavior_state *data);
 short behavior_suppress_next(long actor_index, behavior_state *data, behavior_state *next_data);
-bool behavior_suppress_perform(long, behavior_state *);
+bool behavior_suppress_perform(long actor_index, behavior_state *data);
 void behavior_suppress_control(long actor_index, behavior_state *data);
 
 #endif // __BEHAVIOR_SUPPRESS_H__

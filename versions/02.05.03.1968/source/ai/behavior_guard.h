@@ -11,7 +11,7 @@ struct behavior_state;
 short behavior_guard_get_desire(long actor_index);
 short behavior_guard_next(long actor_index, behavior_state *data, behavior_state *new_data);
 bool behavior_guard_perform(long actor_index, behavior_state *data);
-void behavior_guard_update(long, behavior_state *);
+void behavior_guard_update(long actor_index, behavior_state *data);
 void behavior_guard_control(long actor_index, behavior_state *data);
 bool behavior_guard_activate(long actor_index, behavior_state *data);
 

@@ -204,6 +204,7 @@ public:
 	bool build_structure_markers();
 	bool build_environment_objects();
 	bool build_weather_polyhedra();
+	bool build_instanced_geometries(long structure_bsp_index, structure_scene *scene, render_geometry *structure_render_geometry, bool legacy_shader_names);
 	bool build_portals_and_clusters();
 	bool finalize_portals_and_clusters();
 	bool sort_bsp();

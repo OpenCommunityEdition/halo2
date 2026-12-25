@@ -22,6 +22,8 @@ enum
 
 /* ---------- types */
 
+struct s_file_reference;
+
 /* What several objects of a scene can share. */
 struct intermediate_object_definition
 {
@@ -47,10 +49,18 @@ struct intermediate_object
 class intermediate_scene
 {
 public:
+	intermediate_scene();
+	~intermediate_scene();
+
+	bool parse(s_file_reference const *file);
+	void connect_objects();
 	intermediate_object_definition const *get_definition(long definition_index) const;
 	intermediate_object const *get_object(long object_index) const;
 	long get_definition_count() const;
 	long get_object_count() const;
+
+private:
+	byte unknown[1148];                           /* ten arrays, after the version and four strings */
 };
 
 #endif // __INTERMEDIATE_SCENE_H__

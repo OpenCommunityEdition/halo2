@@ -2201,3 +2201,36 @@ outside 0x007E60CC hs_runtime.obj ?hs_type_names@@3PAPBDA +0xAC
 
 # hud_draw.obj
 ?theta@?BH@??hud_draw_multitexture_overlay@@YAXJPBUmultitexture_overlay_hud_element_definition@@PBTpoint2d@@PBTreal_rectangle2d@@2PBTreal_vector2d@@MK@Z@4MA = 0x00FA8718 hud_draw.obj size:0x4
+
+# the rasterizer's globals, size from the map
+?rasterizer_debug_options@@3U0@A = 0x007D0D88 rasterizer_globals.obj size:0x120
+?stencilshadow_control@@3Ustencilshadow_control_info@@A = 0x007D0EA8 rasterizer_globals.obj size:0xE4
+?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AA4E70 rasterizer_globals.obj size:0x1C8
+?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AA5038 rasterizer_globals.obj size:0x190
+?pixel_shader@@3U0@A = 0x00880F18 rasterizer_xbox_main.obj size:0xF0
+
+# rasterizer_xbox_text.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x0012D420 rasterizer_xbox_text.obj
+_IDirect3DDevice8_Begin@8 = 0x0012D820 rasterizer_xbox_text.obj
+_IDirect3DDevice8_SetVertexDataColor@12 = 0x0012D800 rasterizer_xbox_text.obj
+_IDirect3DDevice8_End@4 = 0x0012D840 rasterizer_xbox_text.obj
+_D3DDevice_SetVertexShaderConstant = 0x0012D440 rasterizer_xbox_text.obj
+
+# rasterizer_xbox_widgets.obj
+?widget_node_draw@@YAXPAE@Z = 0x00204A80 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x00202C00 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_Begin@8 = 0x00203760 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_SetVertexDataColor@12 = 0x00203740 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_SetVertexData2s@16 = 0x00203720 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_End@4 = 0x00203780 rasterizer_xbox_widgets.obj
+?rasterizer_widget_project_billboard@@YA_NPBTreal_point3d@@MPAT1@PATreal_vector2d@@@Z = 0x00204880 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x00203F60 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_BeginVisibilityTest@4 = 0x00204690 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_EndVisibilityTest@8 = 0x002046A0 rasterizer_xbox_widgets.obj
+_IDirect3DDevice8_GetVisibilityTestResult@16 = 0x00204860 rasterizer_xbox_widgets.obj
+
+# rasterizer_xbox_widgets.obj
+?warned@?1??rasterizer_widget_submit@@YAXJJPBTreal_point3d@@P6AXJJ@Z@Z@4_NA = 0x00F95DEC rasterizer_xbox_widgets.obj size:0x1
+
+# rasterizer_xbox_widgets.obj
+_D3DDevice_SetVertexShaderConstant = 0x00202C20 rasterizer_xbox_widgets.obj

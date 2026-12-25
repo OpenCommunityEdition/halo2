@@ -10,54 +10,18 @@
 
 /* ---------- constants */
 
+/* The first types are those of the widgets that are attached to objects. */
 enum e_rasterizer_widget_type
 {
-	_rasterizer_widget_type_sprite = 0,
-	_rasterizer_widget_type_world_space,
-	_rasterizer_widget_type_occlusion_test,
-	k_rasterizer_widget_type_count
-};
-
-enum e_rasterizer_widget_blend_mode
-{
-	_rasterizer_widget_blend_mode_opaque = 0,
-	_rasterizer_widget_blend_mode_alpha_test,
-	_rasterizer_widget_blend_mode_alpha_test_vertex_alpha,
-	_rasterizer_widget_blend_mode_alpha_test_two_textures,
-	_rasterizer_widget_blend_mode_alpha_blend,
-	_rasterizer_widget_blend_mode_alpha_blend_two_textures,
-	_rasterizer_widget_blend_mode_additive,
-	_rasterizer_widget_blend_mode_additive_glow,
-	_rasterizer_widget_blend_mode_additive_two_textures,
-	k_rasterizer_widget_blend_mode_count
+	_rasterizer_widget_type_sprite = 5,
+	_rasterizer_widget_type_occlusion_test
 };
 
 enum e_rasterizer_widget_flags
 {
-	_rasterizer_widget_two_sided_bit = 0,
-	_rasterizer_widget_zbuffer_bit,
+	_rasterizer_widget_zbuffer_bit = 0,
 	_rasterizer_widget_zbuffer_write_bit,
-	_rasterizer_widget_no_color_write_bit,
-	_rasterizer_widget_color_scale_by_two_bit,
-	_rasterizer_widget_color_scale_by_four_bit,
-	_rasterizer_widget_alpha_scale_by_two_bit,
-	_rasterizer_widget_alpha_scale_by_four_bit,
 	k_rasterizer_widget_flags_count
-};
-
-enum e_rasterizer_widget_texture_flags
-{
-	_rasterizer_widget_texture_clamp_bit = 0,
-	_rasterizer_widget_texture_point_sample_bit,
-	k_rasterizer_widget_texture_flags_count
-};
-
-enum e_rasterizer_widget_sample_alpha
-{
-	_rasterizer_widget_sample_alpha_none = 0,
-	_rasterizer_widget_sample_alpha_to_coverage,
-	_rasterizer_widget_sample_alpha_to_coverage_and_one,
-	k_rasterizer_widget_sample_alpha_count
 };
 
 /* ---------- forward declarations */

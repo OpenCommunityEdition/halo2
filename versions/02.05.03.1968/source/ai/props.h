@@ -45,7 +45,6 @@ enum
 enum
 {
 	_prop_track_never = 0,
-	_prop_track_status_only,
 	_prop_track_always
 };
 
@@ -191,7 +190,7 @@ struct prop_state
 	long pathfinding_surface_index;
 	long pathfinding_sector_index;
 	real_point3d pathfinding_point;
-	bool pathfinding_data_valid;
+	char attached_unit_count;
 	short lighting;
 	bool dead;
 	short dead_ticks;
@@ -318,13 +317,13 @@ struct tracking_datum_iterator
 
 bool uninspected_orphan(prop_ref_datum *pref);
 real pref_target_weight(prop_ref_datum *pref);
-bool prop_acknowledge(long, long, short, bool *);
+bool prop_acknowledge(long actor_index, long prop_index, short importance, bool *orphan_reference);
 bool prop_allow_state_update(prop_datum *prop);
 short prop_get_audibility(long actor_index, long object_index, short stimulus, actor_position_data *sense_position, real_point3d *body_position, location *body_location, short line_of_sight);
 short prop_get_ineffability(long actor_index, long pref_index);
-short prop_get_visibility(long, long, bool, short, actor_position_data *, actor_position_data *);
+short prop_get_visibility(long actor_index, long pref_index, bool player, short line_of_sight, actor_position_data *sense_position, actor_position_data *target_data);
 void prop_orphan(long actor_index, long orphan_prop_index);
-void prop_remove_tracking(long);
+void prop_remove_tracking(long prop_index);
 bool prop_state_refresh(prop_state *state, long object_index, short stimulus, actor_position_data *target_data);
 prop_state *prop_state_get(long prop_ref_index);
 prop_state *prop_state_get(prop_ref_datum *pref);
@@ -342,6 +341,15 @@ void props_initialize_for_new_map(void);
 void props_dispose_from_old_map(void);
 bool pref_inspected_orphan(prop_ref_datum *pref);
 bool prop_types_compatible(short type0, short type1);
+long prop_new_tracking_datum(long actor_index, long prop_index, short importance);
+void prop_setup_orphan(long actor_index, long orphan_prop_index, long acknowledged_prop_index);
+void prop_orphan_from_friend(long actor_index, long unacknowledged_prop_index, long friend_acknowledged_prop_index);
+void prop_find_pathfinding_location(long pref_index);
+bool prop_ref_in_use(long actor_index, long pref_index);
+bool prop_track_status(prop_ref_datum *pref);
+bool prop_represent_individually(prop_datum *prop);
+long prop_ref_get_active_by_unit_index(long actor_index, long unit_index);
+long prop_ref_get_base_by_unit_index(long actor_index, long unit_index, bool acquire, bool refresh_upon_acquisition);
 
 /* ---------- globals */
 
@@ -349,17 +357,5 @@ extern prop_type global_prop_types[k_prop_type_count];
 extern s_data_array *prop_data;
 extern s_data_array *prop_ref_data;
 extern s_data_array *tracking_data;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-long prop_new_tracking_datum(long actor_index, long prop_index, short importance);
-void prop_setup_orphan(long actor_index, long orphan_prop_index, long acknowledged_prop_index);
-void prop_orphan_from_friend(long actor_index, long unacknowledged_prop_index, long friend_acknowledged_prop_index);
-void prop_find_pathfinding_location(long pref_index);
-bool prop_ref_in_use(long, long);
-bool prop_track_status(prop_ref_datum *);
-bool prop_represent_individually(prop_datum *);
-long prop_ref_get_active_by_unit_index(long, long);
-long prop_ref_get_base_by_unit_index(long, long, bool, bool);
 
 #endif // __PROPS_H__

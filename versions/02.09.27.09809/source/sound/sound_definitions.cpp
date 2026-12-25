@@ -165,7 +165,6 @@ static bool sound_pitch_range_postprocess(long tag_index, s_cache_file_sound_pit
 static char *sound_pitch_range_format(long tag_index, tag_block *block, long pitch_range_index, char *string, long string_size);
 static bool sound_pitch_range_postprocess_skip_fractions(long sound_definition_index, s_cache_file_sound_pitch_range *range);
 static void sound_definition_postprocess_runtime_bend_bounds(long sound_definition_index);
-static bool sound_permutation_add_language(s_cache_file_sound_definition *sound, s_cache_file_sound_pitch_range *range, long permutation_index, s_cache_file_sound_permutation const *permutation, e_language language, long best_permutation_index);
 static bool sound_pitch_range_postprocess_languages(long sound_definition_index, s_cache_file_sound_pitch_range *range);
 static bool sound_permutation_postprocess(long sound_definition_index, s_cache_file_sound_permutation *permutation);
 static bool sound_definition_postprocess_dialogue(long sound_definition_index);
@@ -1305,59 +1304,6 @@ static void sound_definition_postprocess_runtime_bend_bounds(long sound_definiti
 }
 
 /* Copies the sample of another permutation, or without one the first language of the permutation itself, for a language that has none. */
-static bool sound_permutation_add_language(s_cache_file_sound_definition *sound, s_cache_file_sound_pitch_range *range, long permutation_index, s_cache_file_sound_permutation const *permutation, e_language language, long best_permutation_index)
-{
-	bool success = true;
-	s_cache_file_sound_definition_extra_info *extra_info = TAG_BLOCK_GET_ELEMENT(&sound->extra_infos, 0, s_cache_file_sound_definition_extra_info);
-	s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);
-	long new_raw_info_index = tag_block_add_element(&permutation_info->raw_infos);
-
-	if (new_raw_info_index != NONE)
-	{
-		s_sound_permutation_raw_info *new_raw_info = TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, new_raw_info_index, s_sound_permutation_raw_info);
-		long source_permutation_index = best_permutation_index != NONE ? best_permutation_index : permutation_index;
-		e_language source_language = best_permutation_index != NONE ? language : k_language_default;
-
-		match_assert(THIS_FILE, 1246, language!=k_language_default);
-
-		s_cache_file_sound_permutation const *source_permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, source_permutation_index, s_cache_file_sound_permutation);
-		s_sound_definition_language_permutation_info const *source_permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, source_permutation->permutation_info_index, s_sound_definition_language_permutation_info);
-		long best_raw_info_index = sound_find_language_raw_info(&source_permutation_info->raw_infos, source_language);
-
-		match_assert(THIS_FILE, 1252, best_raw_info_index!=NONE);
-
-		s_sound_permutation_raw_info const *best_raw_info = TAG_BLOCK_GET_ELEMENT(&source_permutation_info->raw_infos, best_raw_info_index, s_sound_permutation_raw_info);
-
-		duplicate_recursive_tag_block(&source_permutation_info->raw_infos, best_raw_info_index, &permutation_info->raw_infos, new_raw_info_index);
-
-		/* data that is not in memory is not copied: the new one reads that of the old one */
-		if (best_raw_info->samples.address == NULL)
-		{
-			new_raw_info->samples = best_raw_info->samples;
-		}
-
-		if (best_raw_info->lipsync_data.address == NULL)
-		{
-			new_raw_info->lipsync_data = best_raw_info->lipsync_data;
-		}
-
-		if (best_raw_info->mouth_data.address == NULL)
-		{
-			new_raw_info->mouth_data = best_raw_info->mouth_data;
-		}
-
-		new_raw_info->language = (char)language;
-
-		match_assert(THIS_FILE, 1279, new_raw_info->samples.size>0);
-	}
-	else
-	{
-		success = false;
-	}
-
-	return success;
-}
-
 /* Gives every language of the game a sample, and to the permutations the time of the longest. */
 static bool sound_pitch_range_postprocess_languages(long sound_definition_index, s_cache_file_sound_pitch_range *range)
 {
@@ -1370,12 +1316,11 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 		e_language current_language = runtime_platform_get_language();
 		c_static_flags<MAXIMUM_PERMUTATIONS_PER_PITCH_RANGE> incomplete_permutations;
 		c_static_array<c_static_flags<MAXIMUM_PERMUTATIONS_PER_PITCH_RANGE>, k_language_count> language_permutations;
-		long permutation_index;
 
 		incomplete_permutations.clear();
 		csmemset(&language_permutations, 0, sizeof(language_permutations));
 
-		for (permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+		for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 		{
 			s_cache_file_sound_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
 			s_sound_definition_language_permutation_info const *permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);
@@ -1396,9 +1341,11 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 					language_time_milliseconds = UNSIGNED_SHORT_MAX;
 				}
 
-				permutation->language_neutral_milliseconds = (unsigned short)MAX(language_time_milliseconds, permutation->language_neutral_milliseconds);
+				permutation->language_neutral_milliseconds = (unsigned short)MAX(permutation->language_neutral_milliseconds, language_time_milliseconds);
 				missing_languages.set((e_language)raw_info->language, false);
-				language_permutations[raw_info->language].set(permutation_index, true);
+				c_static_flags<MAXIMUM_PERMUTATIONS_PER_PITCH_RANGE> &permutations = language_permutations[raw_info->language];
+
+				permutations.set(permutation_index, true);
 			}
 
 			if (missing_languages.get_unsafe())
@@ -1407,14 +1354,14 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 			}
 		}
 
-		for (permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+		for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 		{
 			if (incomplete_permutations.test(permutation_index))
 			{
 				s_cache_file_sound_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
 				long original_milliseconds = permutation->language_neutral_milliseconds;
 
-				for (long language = k_first_language; language < k_language_count; language++)
+				for (e_language language = k_first_language; language < k_language_count; language = (e_language)(language + 1))
 				{
 					if (!language_permutations[language].test(permutation_index))
 					{
@@ -1429,11 +1376,16 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 								s_cache_file_sound_permutation const *other_permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, other_permutation_index, s_cache_file_sound_permutation);
 								long milliseconds = sound_permutation_get_language_milliseconds(sound_definition_index, range, other_permutation, (e_language)language);
 
-								if (milliseconds > 0 && ABS(original_milliseconds - milliseconds) < best_time_difference)
+								if (milliseconds > 0)
 								{
-									best_permutation_index = other_permutation_index;
-									best_time_difference = ABS(original_milliseconds - milliseconds);
-									best_milliseconds = milliseconds;
+									long time_difference = abs(original_milliseconds - milliseconds);
+
+									if (time_difference < best_time_difference)
+									{
+										best_permutation_index = other_permutation_index;
+										best_time_difference = time_difference;
+										best_milliseconds = milliseconds;
+									}
 								}
 							}
 						}
@@ -1442,7 +1394,49 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 
 						if (language == current_language)
 						{
-							if (!sound_permutation_add_language(sound, range, permutation_index, permutation, (e_language)language, best_permutation_index))
+							s_cache_file_sound_definition_extra_info *current_extra_info = TAG_BLOCK_GET_ELEMENT(&sound->extra_infos, 0, s_cache_file_sound_definition_extra_info);
+							s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&current_extra_info->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);
+							long new_raw_info_index = tag_block_add_element(&permutation_info->raw_infos);
+
+							if (new_raw_info_index != NONE)
+							{
+								s_sound_permutation_raw_info *new_raw_info = TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, new_raw_info_index, s_sound_permutation_raw_info);
+								long source_permutation_index = best_permutation_index != NONE ? best_permutation_index : permutation_index;
+								e_language source_language = best_permutation_index != NONE ? language : k_language_default;
+
+								match_assert(THIS_FILE, 1246, language!=k_language_default);
+
+								s_cache_file_sound_permutation const *source_permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, source_permutation_index, s_cache_file_sound_permutation);
+								s_sound_definition_language_permutation_info const *source_permutation_info = TAG_BLOCK_GET_ELEMENT(&current_extra_info->language_permutation_infos, source_permutation->permutation_info_index, s_sound_definition_language_permutation_info);
+								long best_raw_info_index = sound_find_language_raw_info(&source_permutation_info->raw_infos, source_language);
+
+								match_assert(THIS_FILE, 1252, best_raw_info_index!=NONE);
+
+								s_sound_permutation_raw_info const *best_raw_info = TAG_BLOCK_GET_ELEMENT(&source_permutation_info->raw_infos, best_raw_info_index, s_sound_permutation_raw_info);
+
+								duplicate_recursive_tag_block(&source_permutation_info->raw_infos, best_raw_info_index, &permutation_info->raw_infos, new_raw_info_index);
+
+								/* data that is not in memory is not copied: the new one reads that of the old one */
+								if (best_raw_info->samples.address == NULL)
+								{
+									new_raw_info->samples = best_raw_info->samples;
+								}
+
+								if (best_raw_info->lipsync_data.address == NULL)
+								{
+									new_raw_info->lipsync_data = best_raw_info->lipsync_data;
+								}
+
+								if (best_raw_info->mouth_data.address == NULL)
+								{
+									new_raw_info->mouth_data = best_raw_info->mouth_data;
+								}
+
+								new_raw_info->language = (char)language;
+
+								match_assert(THIS_FILE, 1279, new_raw_info->samples.size>0);
+							}
+							else
 							{
 								success = false;
 							}
@@ -1454,7 +1448,7 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 
 		s_cache_file_sound_definition_extra_info const *current_extra_info = TAG_BLOCK_GET_ELEMENT(&sound->extra_infos, 0, s_cache_file_sound_definition_extra_info);
 
-		for (permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+		for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 		{
 			s_cache_file_sound_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
 			s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&current_extra_info->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);

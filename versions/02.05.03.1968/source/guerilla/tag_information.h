@@ -116,34 +116,6 @@ public:
 		return offset;
 	}
 
-	field_dialog *get_dialog() const
-	{
-		return dialog;
-	}
-
-	void set_dialog(field_dialog *new_dialog)
-	{
-		dialog = new_dialog;
-	}
-
-	tag_field const *get_field() const
-	{
-		return field;
-	}
-
-	void *get_address() const
-	{
-		return address;
-	}
-
-	tag_information *get_tag() const
-	{
-		return tag_info;
-	}
-
-	inline long get_tag_index() const;
-	inline void set_modified();
-
 protected:
 	field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
 
@@ -324,17 +296,5 @@ protected:
 	field_information *fields;
 	block_information *root_block;
 };
-
-/* ---------- inline code */
-
-inline long field_information::get_tag_index() const
-{
-	return tag_info->get_tag_index();
-}
-
-inline void field_information::set_modified()
-{
-	tag_info->get_document()->set_modified();
-}
 
 #endif // __TAG_INFORMATION_H__

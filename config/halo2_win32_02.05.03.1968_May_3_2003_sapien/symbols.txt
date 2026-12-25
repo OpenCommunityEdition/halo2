@@ -15201,3 +15201,26 @@ _k_eighth_circle = 0x0089EDF4 create_tool_cursor.obj size:0x4
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x0090CF20 rasterizer_globals.obj size:0x1C8
 # object_picker_container_composite.obj
 __1 = 0x0089F054 object_picker_container_composite.obj size:0x4
+# scenario_environment_object_helpers.obj
+_k_2pi = 0x00715D20 scenario_environment_object_helpers.obj size:0x4
+_k_pi = 0x00715D24 scenario_environment_object_helpers.obj size:0x4
+_k_half_pi = 0x00715D28 scenario_environment_object_helpers.obj size:0x4
+_k_quarter_pi = 0x00715D2C scenario_environment_object_helpers.obj size:0x4
+_k_one_over_root2 = 0x00715D30 scenario_environment_object_helpers.obj size:0x4
+_k_cosine30 = 0x00715D34 scenario_environment_object_helpers.obj size:0x4
+_k_sine30 = 0x00715D38 scenario_environment_object_helpers.obj size:0x4
+??_R2environment_object_helper@@8 = 0x007E8EE0 scenario_environment_object_helpers.obj size:0x9
+??_R2?$counted_base_impl@PAVenvironment_object_helper@@U?$checked_deleter@Venvironment_object_helper@@@boost@@@detail@boost@@8 = 0x007E8F28 scenario_environment_object_helpers.obj size:0x9
+_scenario_environment_object_editing_flag_names = 0x0080769C scenario_environment_object_helpers.obj size:0x8
+??_R0?AVenvironment_object_helper@@@8 = 0x008076AC scenario_environment_object_helpers.obj size:0x28
+??_R0?AV?$counted_base_impl@PAVenvironment_object_helper@@U?$checked_deleter@Venvironment_object_helper@@@boost@@@detail@boost@@@8 = 0x008076D8 scenario_environment_object_helpers.obj size:0x85
+?global_scenario_environment_object_editing_flags@@3KA = 0x008A1D10 scenario_environment_object_helpers.obj size:0x4
+_k_cosine45 = 0x008A1D14 scenario_environment_object_helpers.obj size:0x4
+_k_sine45 = 0x008A1D18 scenario_environment_object_helpers.obj size:0x4
+_k_cosine60 = 0x008A1D1C scenario_environment_object_helpers.obj size:0x4
+_k_sine60 = 0x008A1D20 scenario_environment_object_helpers.obj size:0x4
+_k_full_circle = 0x008A1D24 scenario_environment_object_helpers.obj size:0x4
+_k_half_circle = 0x008A1D28 scenario_environment_object_helpers.obj size:0x4
+_k_quarter_circle = 0x008A1D2C scenario_environment_object_helpers.obj size:0x4
+_k_eighth_circle = 0x008A1D30 scenario_environment_object_helpers.obj size:0x4
+?scenario_environment_object_helper@@3V?$shared_ptr@Vscenario_object_collection_helper@@@boost@@A = 0x008A1D34 scenario_environment_object_helpers.obj size:0x8

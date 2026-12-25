@@ -482,7 +482,7 @@ private:
 		environment_object_creator creator(scenario, &errors);
 		bool success = true;
 
-		for (full_iterator<tag_block_wrapper<structure_environment_object> const> iterator(structure_objects); iterator; ++iterator)
+		for (full_iterator<tag_block_wrapper<structure_environment_object> const> iterator(structure_objects.begin(), structure_objects.end()); iterator; ++iterator)
 		{
 			if (environment_objects.find(iterator->unique_id) != environment_objects.end())
 			{

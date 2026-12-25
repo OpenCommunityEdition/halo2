@@ -4601,3 +4601,6 @@ _k_global_material_index_none = 0x0070F840 collisions.obj size:0x4
 
 # collisions.obj
 ?offsets@?BJ@??collision_fix_pill@@YA_NKPBTreal_point3d@@MMMJPAT2@@Z@4QBTreal_vector3d@@B = 0x0070FA88 collisions.obj size:0xCC
+?guard_speak_post_combat@@YA_NJPAUguard_state_data@@@Z = 0x00305EA0 behavior_guard.obj
+?postcombat_speak@@YA_NJPAUguard_state_data@@@Z = 0x003012B0 behavior_postcombat.obj
+?patrol_choose_next_area@@YA_NJPAUpatrol_state_data@@@Z = 0x002FD080 behavior_patrol.obj

@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "cseries/cseries_windows.h"
 #include "guerilla/resource.h"
 #include "guerilla/tag_filter.h"
 
@@ -63,6 +64,12 @@ protected:
 	void initialize_tree_data();
 	void populate_tree_item(HTREEITEM item);
 	void refresh_entire_tree();
+
+	bool refresh_is_due() const
+	{
+		return m_refresh_pending && (long)(system_milliseconds() - m_change_time) > 0 && IsWindowVisible();
+	}
+
 	void filter_directory(boost::shared_ptr<node_directory>& directory, DWORD parent_state);
 	bool file_is_visible(node_file const& file) const;
 	void reset_filter_list();

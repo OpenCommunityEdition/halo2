@@ -281,9 +281,8 @@ void CProgressWnd::SetRange(int nLower, int nUpper, int nStep)
 	m_wndProgress.SetRange32(nLower, nUpper);
 	m_nMaxValue = nUpper;
 	m_nMinValue = nLower;
-
-	m_wndProgress.SetStep(nStep);
 	m_nStep = nStep;
+	m_wndProgress.SetStep(nStep);
 }
 
 int CProgressWnd::OffsetPos(int nPos)

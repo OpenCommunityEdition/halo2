@@ -125,7 +125,7 @@ char const *shader_type_names[NUMBER_OF_SHADER_TYPES] =
 
 TAG_FLAGS(old_shader_flags, 0)
 {
-	""
+	"none"
 };
 
 TAG_GROUP_FULL(old_shader, OLD_SHADER_DEFINITION_TAG, 1, sizeof(_shader), FLAG(_tag_group_can_be_reloaded_bit), NONE, shader_postprocess, NULL, NULL, NULL, handle_missing_old_shader)
@@ -1011,7 +1011,7 @@ TAG_BLOCK(shader_stencilshadow_self_illumination_block, NUMBER_OF_SHADER_STENCIL
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(shader_stencilshadow, SHADER_STENCILSHADOW_DEFINITION_TAG, 1, sizeof(_shader_stencilshadow), FLAG(_tag_group_can_be_reloaded_bit), OLD_SHADER_DEFINITION_TAG, NULL)
+TAG_GROUP(shader_stencilshadow, SHADER_STENCILSHADOW_DEFINITION_TAG, 1, sizeof(shader_stencilshadow), FLAG(_tag_group_can_be_reloaded_bit), OLD_SHADER_DEFINITION_TAG, NULL)
 {
 	FIELD_EXPLANATION("stencilshadow shader", ""),
 	{ _field_word_flags, "flags", &shader_stencilshadow_flags },

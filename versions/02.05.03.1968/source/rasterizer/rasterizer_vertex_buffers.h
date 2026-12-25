@@ -5,8 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- forward declarations */
 
@@ -22,7 +21,11 @@ struct rasterizer_vertex_buffer
 	long default_vertex_offset_bytes;
 	void *base_address;
 	void *hardware_format;
+#ifdef _XBOX
 	D3DVertexBuffer local_d3d_vertex_buffer;
+#else
+	unsigned long local_d3d_vertex_buffer[3]; // only the Xbox has it here, but the size is part of the tags
+#endif
 };
 
 /* ---------- prototypes */

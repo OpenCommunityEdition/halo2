@@ -10,7 +10,7 @@
 #include "cseries/threads.h"
 #include "cseries/threads_windows.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <process.h>
 #include <stdio.h>
 

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 import bootstrap  # noqa: E402
 from name_statics import COMPILER_NAMES, Compiled  # noqa: E402
-from xbe import Xbe  # noqa: E402
+from xbe import load as load_executable  # noqa: E402
 
 
 def load_addresses():
@@ -82,7 +82,7 @@ def main():
     bootstrap.select(args.version)
     args.sources = [bootstrap.source_path(s) for s in args.sources]
     config = bootstrap.load_json(bootstrap.CONFIG_DIR / "config.json")
-    xbe = Xbe(bootstrap.original(config, "xbe"))
+    xbe = load_executable(bootstrap.executable(config))
     units, addresses = load_addresses()
     total = wrong = 0
     for entry in bootstrap.load_json(bootstrap.CONFIG_DIR / "objects.json").values():

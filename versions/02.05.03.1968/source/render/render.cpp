@@ -57,7 +57,7 @@
 #include "structures/structures.h"
 #include "text/draw_string.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <d3d8perf.h>
 
 /* ---------- constants */

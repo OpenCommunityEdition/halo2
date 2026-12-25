@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include <stdio.h>
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- forward declarations */
 

@@ -20,7 +20,7 @@
 #include "units/unit_action_system.h"
 #include "units/units.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <math.h>
 
 /* ---------- constants */

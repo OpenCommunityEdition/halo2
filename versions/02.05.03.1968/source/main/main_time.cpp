@@ -23,7 +23,7 @@
 #include "text/draw_string.h"
 #include "text/font_group.h"
 #include <stdio.h>
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

@@ -5,7 +5,7 @@
 #include "memory/cp_circular_queue.h"
 #include "math/real_math.h"
 #include <string.h>
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

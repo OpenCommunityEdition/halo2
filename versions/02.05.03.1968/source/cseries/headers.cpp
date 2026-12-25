@@ -8,4 +8,4 @@ the source of the precompiled header
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_windows.h"
-#include <xtl.h>
+#include "cseries/cseries_platform.h"

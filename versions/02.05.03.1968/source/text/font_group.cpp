@@ -11,7 +11,7 @@
 #include "text/font_group.h"
 #include "text/unicode.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <stdio.h>
 
 /* ---------- constants */

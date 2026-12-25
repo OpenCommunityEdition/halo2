@@ -22,7 +22,8 @@
 <hr>
 
 Three builds of the game, each with its own folder in `versions/`: `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004,
-and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches:
+and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches. `tool.exe` of May 2003, the Windows program that
+imports assets into tags and builds maps, is **in progress**:
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
@@ -30,8 +31,9 @@ and the prototype `02.05.03.1968` from May 3 2003. Every function of all three m
 | **profile** | [`02.09.15.09656`](versions/02.09.15.09656/source) | `halo2profile.xbe` | `/O2 /Gz /Gs100` | optimized, without asserts and debug checks, from the same source |
 | **sep27** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `halo2profile.xbe` of Sep 27 | `/O2 /Gz`, no stack probes | twelve days later |
 | **may03** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `halo2symbols.xbe` of May 3 2003 | `/Od /GS` | sixteen months earlier, unoptimized and with asserts |
+| **tool** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `tool.exe` of May 3 2003 | `/O2 /Oy-`, for Windows | optimized, with asserts, from the same source as may03 |
 
-The compiler is `cl` 13.10.3077 (Visual C++ 7.1) from the December 2003 Xbox SDK (5849), and 13.00.9466 (Visual C++ 7.0) for **may03**. Functions are compared one by one: the
+The compiler is `cl` 13.10.3077 (Visual C++ 7.1) from the December 2003 Xbox SDK (5849), and 13.00.9466 (Visual C++ 7.0) for **may03** and **tool**. Functions are compared one by one: the
 project does not link a playable game yet.
 
 ## Progress
@@ -282,7 +284,7 @@ For the profile version, also `halo2profile.xbe` and `halo2profile.map`. **may03
 ```shell
 python -m pip install -r requirements.txt
 python bootstrap.py --orig "path/to/Halo 2 02.09.15.09656 - Sep 15 2004"
-ninja symbols    # or profile, sep27, may03, or just ninja for all
+ninja symbols    # or profile, sep27, may03, tool, or just ninja for all
 ```
 
 `bootstrap.py` checks the game files, downloads the tools and compiler, and splits the game into 800 objects to compare with.

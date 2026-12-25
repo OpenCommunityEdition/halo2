@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from coff import Coff
-from xbe import Xbe
+from xbe import load as load_executable
 
 REL32 = 20
 
@@ -21,7 +21,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
-    xbe = Xbe(args.xbe)
+    xbe = load_executable(args.xbe)
     model = json.loads((args.work / "delink.json").read_text())
     units = json.loads((args.work / "units.json").read_text())
     addresses = collections.defaultdict(set)

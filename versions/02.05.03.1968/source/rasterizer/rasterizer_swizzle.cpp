@@ -8,7 +8,7 @@
 #include "rasterizer/rasterizer_swizzle.h"
 #include "math/real_math.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- macros */
 

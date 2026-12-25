@@ -30,7 +30,7 @@ import bootstrap  # noqa: E402
 import match  # noqa: E402
 from coff import Coff  # noqa: E402
 from split import load_extra_symbols  # noqa: E402
-from xbe import Xbe  # noqa: E402
+from xbe import load as load_executable  # noqa: E402
 
 COMPILER_NAMES = re.compile(r"\$|__real@|\?\?_C@|_\$|__ehhandler|\[|\.")
 FUNCTION = 0x20
@@ -159,7 +159,7 @@ def main():
         bootstrap.select(args.version)
     args.unit = args.unit and bootstrap.source_path(args.unit)
     args.sources = [bootstrap.source_path(s) for s in args.sources]
-    xbe = Xbe(bootstrap.original(bootstrap.load_json(bootstrap.CONFIG_DIR / "config.json"), "xbe"))
+    xbe = load_executable(bootstrap.executable(bootstrap.load_json(bootstrap.CONFIG_DIR / "config.json")))
     raw = json.loads((bootstrap.SPLIT_DIR / "delink.json").read_text())
     model = {"names": {n["addr"]: n["name"] for n in raw["names"]}}
     units = json.loads((bootstrap.SPLIT_DIR / "units.json").read_text())

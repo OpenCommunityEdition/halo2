@@ -4,7 +4,7 @@
 #include "cache/physical_memory_map.h"
 #include "cseries/cseries_errors.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

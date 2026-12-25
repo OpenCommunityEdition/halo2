@@ -13,7 +13,7 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <d3d8perf.h>
 #include <stdio.h>
 

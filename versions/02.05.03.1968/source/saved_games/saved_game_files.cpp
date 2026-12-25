@@ -17,7 +17,7 @@
 #include "text/unicode.h"
 
 #include <stdio.h>
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

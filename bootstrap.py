@@ -98,7 +98,12 @@ select(os.environ.get("HALO2_VERSION", DEFAULT))
 
 
 def original(config, extension):
-    return ORIG_DIR / f"{config['executable']}.{extension}"
+    """An original file. `map` in config.json gives the linker map's name when it is not that of the executable."""
+    return ORIG_DIR / f"{config.get(extension, config['executable'])}.{extension}"
+
+
+def executable(config):
+    return original(config, "exe" if "exe" in config["sha256"] else "xbe")
 
 
 def sha256(path):
@@ -194,7 +199,7 @@ def check_xdk():
 
 
 def split(config, force):
-    xbe, linker_map, symbols = original(config, "xbe"), original(config, "map"), CONFIG_DIR / "symbols.txt"
+    xbe, linker_map, symbols = executable(config), original(config, "map"), CONFIG_DIR / "symbols.txt"
     homes = None
     if "homes" in config:  # a version whose map knows the objects of folded functions
         homes = next((ORIG_DIR.parent / config["homes"]).glob("*.map"), None)
@@ -233,8 +238,8 @@ def extract(config):
     units = load_json(SPLIT_DIR / "units.json")
     addresses = {name: entry["address"] for symbols in units.values() for name, entry in symbols.items()}
     sys.path.insert(0, str(ROOT / "tools"))
-    from xbe import Xbe
-    xbe = Xbe(original(config, "xbe"))
+    from xbe import load as load_executable
+    xbe = load_executable(executable(config))
     GENERATED_DIR.mkdir(parents=True, exist_ok=True)
     for name, entry in config["extracted_data"].items():
         data = xbe.read(addresses[entry["symbol"]], int(entry["size"], 0))
@@ -317,7 +322,7 @@ def compiler():
     version = compiler_version()
     folder = Path("build/compilers") / COMPILERS[version][0]
     headers = XDK_DIR / "include"
-    if not headers.is_dir():
+    if not headers.is_dir() or load_json(CONFIG_DIR / "config.json").get("headers") == "compiler":
         return folder / "bin/cl.exe", folder / "include"
     cl = find_file(XDK_DIR / "bin/vc71", "cl.exe") if version == DEFAULT_COMPILER else None
     return cl or folder / "bin/cl.exe", headers
@@ -419,7 +424,7 @@ def write_objdiff(folder, units, categories):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--orig", type=Path, help="folder of an original build, to copy the .xbe and .map files from")
+    parser.add_argument("--orig", type=Path, help="folder of an original build, to copy the .xbe or .exe and .map files from")
     parser.add_argument("--force-split", action="store_true", help="split again even if nothing changed")
     args = parser.parse_args()
     if sys.version_info < (3, 12):

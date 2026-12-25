@@ -4,7 +4,7 @@ NETWORK_SERVER_MANAGER.CPP
 
 /* ---------- headers */
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"

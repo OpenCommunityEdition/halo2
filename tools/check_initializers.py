@@ -16,13 +16,13 @@ import bootstrap as b
 b.select('may03')
 from linker_map import LinkerMap
 from name_statics import Compiled
-from xbe import Xbe
+from xbe import load as load_executable
 
 X86 = capstone.x86
 LIBRARIES = ('executable', 'blamlibXboxCache_Symbols', 'libtiffXboxCache_Symbols')
 SECTIONS = ('.text', '.rdata', '.data', '.bss')
 cfg = b.load_json(b.CONFIG_DIR / 'config.json')
-xbe, linker_map = Xbe(b.original(cfg, 'xbe')), LinkerMap(b.original(cfg, 'map'))
+xbe, linker_map = load_executable(b.executable(cfg)), LinkerMap(b.original(cfg, 'map'))
 delta = xbe.pe_base - linker_map.base
 units = json.load(open(b.SPLIT_DIR / 'units.json'))
 SOURCES = {t: s for l in b.load_json(b.CONFIG_DIR / 'objects.json').values() for s, t in l['objects'].items()}

@@ -1,0 +1,1256 @@
+# Names the linker map lacks: `name = 0xADDRESS object.obj [size:0xN]`. See docs/matching.md.
+
+# Zone.obj
+?ZONE_AREA_REF_NONE@@3Uzone_area_ref@@A = 0x00809110 Zone.obj size:0x4
+
+# actor_firing_position.obj
+?FP_REF_NONE@@3Ufiring_position_ref@@A = 0x0082C5C8 actor_firing_position.obj size:0x8
+
+# actor_moving_vehicle_nondirectional_flying.obj
+?g_movement_mode_names@@3PAPADA = 0x00836AF8 actor_moving_vehicle_nondirectional_flying.obj size:0x10
+
+# actor_moving_vehicle_nondirectional_ground.obj
+?g_ghost_mode_names@@3PAPADA = 0x00836AE8 actor_moving_vehicle_nondirectional_ground.obj size:0x8
+
+# actor_type_carrier.obj
+?actor_type_carrier@@3Uactor_type_definition@@A = 0x00836B38 actor_type_carrier.obj size:0x8
+
+# actor_type_crew.obj
+?actor_type_crew@@3Uactor_type_definition@@A = 0x00836B68 actor_type_crew.obj size:0x8
+
+# actor_type_custom_behavior.obj
+?global_custom_behavior_list@@3PAUcustom_behavior_list@@A = 0x00833FA0 actor_type_custom_behavior.obj size:0x80
+
+# actor_type_elite.obj
+?actor_type_elite@@3Uactor_type_definition@@A = 0x00833D54 actor_type_elite.obj size:0x8
+
+# actor_type_engineer.obj
+?actor_type_engineer@@3Uactor_type_definition@@A = 0x00836B88 actor_type_engineer.obj size:0x8
+
+# actor_type_flood.obj
+?actor_type_flood@@3Uactor_type_definition@@A = 0x00836B58 actor_type_flood.obj size:0x8
+
+# actor_type_grunt.obj
+?actor_type_grunt@@3Uactor_type_definition@@A = 0x00833C84 actor_type_grunt.obj size:0x8
+
+# actor_type_hunter.obj
+?actor_type_hunter@@3Uactor_type_definition@@A = 0x00836B98 actor_type_hunter.obj size:0x8
+
+# actor_type_infection.obj
+?actor_type_infection@@3Uactor_type_definition@@A = 0x00836B48 actor_type_infection.obj size:0x8
+
+# actor_type_jackal.obj
+?actor_type_jackal@@3Uactor_type_definition@@A = 0x00836BA8 actor_type_jackal.obj size:0x8
+
+# actor_type_marine.obj
+?actor_type_marine@@3Uactor_type_definition@@A = 0x00836B78 actor_type_marine.obj size:0x8
+
+# actor_type_mounted_weapon.obj
+?actor_type_mounted_weapon@@3Uactor_type_definition@@A = 0x00836B18 actor_type_mounted_weapon.obj size:0x8
+
+# actor_type_sentinel.obj
+?actor_type_sentinel@@3Uactor_type_definition@@A = 0x00836B28 actor_type_sentinel.obj size:0x8
+
+# actor_types.obj
+?global_actor_type_names@@3PAPBDA = 0x00829180 actor_types.obj size:0x40
+
+# actors.obj
+?global_updating_actor_index@@3JA = 0x0080C844 actors.obj size:0x4
+_actor_delete_section = 0x0080C848 actors.obj size:0x5F8
+
+# ai_communication.obj
+_communication_speech_priorities = 0x0079564C ai_communication.obj size:0x10
+_communication_notification_delays = 0x0079565C ai_communication.obj size:0x20
+_communication_protagonist_default_look_priorities = 0x0079567C ai_communication.obj size:0x10
+_global_reply_table = 0x00796A28 ai_communication.obj size:0x678
+?global_communication_type_names@@3PAPBDA = 0x00833B00 ai_communication.obj size:0xE4
+
+# ai_debug.obj
+?global_ai_debug_firing_position_color_count@@3JA = 0x00823344 ai_debug.obj size:0x4
+
+# ai_profile.obj
+?global_ai_meter_definitions@@3PAUai_meter_definition@@A = 0x00825420 ai_profile.obj size:0xD8
+
+# behavior.obj
+_k_behavior_return_none = 0x0080E638 behavior.obj size:0x4
+?profile_section_ai_action_selection_test_child@?2??test_child_entry@@YAXJPAUchild_entry@@PAF1PAUbehavior_state@@@Z@4Uprofile_section@@A = 0x0080EE10 behavior.obj size:0x5F8
+_profile_section_ai_action_selection_deactivate_behavior = 0x0080FA00 behavior.obj size:0x5F8
+_profile_section_ai_action_selection_activate_behavior = 0x0080FFF8 behavior.obj size:0x5F8
+
+# behavior_alert.obj
+?alert_condition_flags@@3JA = 0x00833E40 behavior_alert.obj size:0x4
+
+# behavior_avoid.obj
+?avoid_condition_flags@@3JA = 0x00833E88 behavior_avoid.obj size:0x4
+
+# behavior_charge.obj
+?charge_condition_flags@@3JA = 0x00833F0C behavior_charge.obj size:0x4
+
+# behavior_cover.obj
+_k_behavior_return_none = 0x00833D14 behavior_cover.obj size:0x4
+?cover_condition_flags@@3JA = 0x00833D20 behavior_cover.obj size:0x4
+
+# behavior_crossfire.obj
+?behavior_crossfire_condition_flags@@3JA = 0x00833ED0 behavior_crossfire.obj size:0x4
+
+# behavior_engage.obj
+_k_behavior_return_none = 0x00833C90 behavior_engage.obj size:0x4
+?engage_condition_flags@@3JA = 0x00833D10 behavior_engage.obj size:0x4
+
+# behavior_fight.obj
+?fight_condition_flags@@3JA = 0x00833F18 behavior_fight.obj size:0x4
+
+# behavior_flee.obj
+?flee_condition_flags@@3JA = 0x00833E94 behavior_flee.obj size:0x4
+
+# behavior_follow.obj
+?follow_condition_flags@@3JA = 0x00833D64 behavior_follow.obj size:0x4
+
+# behavior_formation.obj
+?behavior_formation_condition_flags@@3JA = 0x00833D2C behavior_formation.obj size:0x4
+
+# behavior_guard.obj
+?guard_condition_flags@@3JA = 0x00833EDC behavior_guard.obj size:0x4
+
+# behavior_idle.obj
+?idle_condition_flags@@3JA = 0x00833E2C behavior_idle.obj size:0x4
+
+# behavior_investigate.obj
+?investigate_condition_flags@@3JA = 0x00833E70 behavior_investigate.obj size:0x4
+
+# behavior_null.obj
+?null_condition_flags@@3JA = 0x00833F30 behavior_null.obj size:0x4
+
+# behavior_obey.obj
+?obey_condition_flags@@3JA = 0x00833F24 behavior_obey.obj size:0x4
+
+# behavior_patrol.obj
+?patrol_condition_flags@@3JA = 0x00833D38 behavior_patrol.obj size:0x4
+
+# behavior_postcombat.obj
+?postcombat_condition_flags@@3JA = 0x00833E64 behavior_postcombat.obj size:0x4
+
+# behavior_presearch.obj
+?presearch_condition_flags@@3JA = 0x00833C4C behavior_presearch.obj size:0x4
+
+# behavior_root.obj
+?root_condition_flags@@3JA = 0x00833DE0 behavior_root.obj size:0x4
+
+# behavior_search.obj
+?search_condition_flags@@3JA = 0x00833C74 behavior_search.obj size:0x4
+
+# behavior_self_preserve.obj
+?self_preservation_condition_flags@@3JA = 0x00833EB8 behavior_self_preserve.obj size:0x4
+
+# behavior_stunned.obj
+?stunned_condition_flags@@3JA = 0x00833C0C behavior_stunned.obj size:0x4
+
+# behavior_suppress.obj
+?suppress_condition_flags@@3JA = 0x00833C18 behavior_suppress.obj size:0x4
+
+# behavior_surprise.obj
+?behavior_surprise_condition_flags@@3JA = 0x00833EC4 behavior_surprise.obj size:0x4
+
+# behavior_uncover.obj
+?uncover_condition_flags@@3JA = 0x00833E7C behavior_uncover.obj size:0x4
+
+# behavior_vehicle.obj
+?impulse_self_preserve_vehicle_exit_condition_flags@@3JA = 0x00833E08 behavior_vehicle.obj size:0x4
+
+# behavior_vehicle_fight.obj
+?vehicle_fight_condition_flags@@3JA = 0x00833DEC behavior_vehicle_fight.obj size:0x4
+
+# behavior_wander.obj
+?wander_condition_flags@@3JA = 0x00833D44 behavior_wander.obj size:0x4
+
+# bipeds.obj
+?rider_ejection@@3_NA = 0x00817D66 bipeds.obj size:0x8
+
+# breakable_surfaces.obj
+?breakable_surface_effect_enabled@@3_NA = 0x00821E85 breakable_surfaces.obj size:0x1
+_globals = 0x00BA0AB4 breakable_surfaces.obj size:0x4
+
+# byte_swapping.obj
+_byte_bs_codes = 0x007D4ED4 byte_swapping.obj size:0x10
+?byte_bs_definition@@3Ubyte_swap_definition@@A = 0x007D4EE4 byte_swapping.obj size:0x14
+_word_bs_codes = 0x007D4EF8 byte_swapping.obj size:0x10
+?word_bs_definition@@3Ubyte_swap_definition@@A = 0x007D4F08 byte_swapping.obj size:0x14
+_long_bs_codes = 0x007D4F1C byte_swapping.obj size:0x10
+?long_bs_definition@@3Ubyte_swap_definition@@A = 0x007D4F2C byte_swapping.obj size:0x14
+_int64_bs_codes = 0x007D4F40 byte_swapping.obj size:0x10
+?int64_bs_definition@@3Ubyte_swap_definition@@A = 0x007D4F50 byte_swapping.obj size:0x14
+
+# camera_scripting.obj
+_camera_script_globals = 0x008341C0 camera_scripting.obj size:0x94
+
+# cl_engine.obj
+?g_atom_names@@3PAPADA = 0x008105F8 cl_engine.obj size:0x58
+_global_new_state_data = 0x009567A8 cl_engine.obj size:0x4
+_global_new_behavior = 0x009567AC cl_engine.obj size:0x4
+
+# clump.obj
+?clump_state_names@@3PAPADA = 0x0082F608 clump.obj size:0x20
+
+# collision_debug.obj
+?collision_debug_ignore_object_index@@3JA = 0x00825414 collision_debug.obj size:0x4
+
+# collision_models.obj
+?collision_start_time@?2??collision_model_test_vector@@YA_NPBUcollision_model_instance@@KPBTreal_point3d@@PBTreal_vector3d@@PAUcollision_model_test_vector_result@@@Z@4_JA = 0x00C15E18 collision_models.obj size:0x8
+
+# collision_usage.obj
+?global_collision_user_names@@3PAPBDA = 0x008138B8 collision_usage.obj size:0x5C
+?global_collision_log_enable@@3_NA = 0x00813918 collision_usage.obj size:0x1
+
+# controller_signout_process.obj
+_g_waiting_for_confirmation = 0x00ED92D4 controller_signout_process.obj size:0x4
+
+# convex_hulls.obj
+?global_convex_hull3d_epsilon@@3MA = 0x007FFBEC convex_hulls.obj size:0x4
+
+# cseries_errors.obj
+?error_globals@@3Uerror_global_data@@A = 0x00863978 cseries_errors.obj size:0x88C
+
+# damage.obj
+?global_damage_control_flags@@3JA = 0x00821F88 damage.obj size:0x4
+
+# damage_resistance_definitions.obj
+?damage_part_string_id_list@@3PAW4string_id@@A = 0x00814A70 damage_resistance_definitions.obj size:0x2C
+
+# debug_keys.obj
+?global_debug_key_list@@3PAUdebug_key@@A = 0x00807948 debug_keys.obj size:0x17C
+
+# dialogue_definitions.obj
+?dialogue_vocalization_lookup@@3QBFB = 0x00725790 dialogue_definitions.obj size:0x1A2
+
+# editor_flying_camera.obj
+_editor_camera_focus = 0x00ED6C88 editor_flying_camera.obj size:0x14
+
+# effects.obj
+?effects_corpse_nonviolent@@3_NA = 0x00821E7A effects.obj size:0x8
+
+# emitter_definitions.obj
+?g_movement_fn@c_particle_movement@@0PAP6AXPBV1@PAVc_particle_system@@PAVc_particle@@GGG@ZA = 0x007ED3FC emitter_definitions.obj size:0x8
+
+# error_dialog_channel.obj
+??_7c_error_dialog_channel@@6B@ = 0x0079C8E0 error_dialog_channel.obj size:0x28
+
+# error_report_render.obj
+?error_geometry_draw_names@@3_NA = 0x0083ADAC error_report_render.obj size:0x1
+
+# first_person_camera.obj
+?global_lean_return_amount@@3MA = 0x008341AC first_person_camera.obj size:0x4
+
+# first_person_weapons.obj
+_first_person_weapons = 0x00BA21DC first_person_weapons.obj size:0x4
+
+# following_camera.obj
+?following_camera_zoom_levels@@3PAMA = 0x0083425C following_camera.obj size:0x10
+
+# game_allegiance.obj
+_game_allegiance_globals = 0x009019F0 game_allegiance.obj size:0x4
+
+# game_engine.obj
+?g_builtin_variants@@3PAUs_builtin_variant@@A = 0x00807C30 game_engine.obj size:0xD0
+?game_engine_globals@@3U_game_engine_globals@@A = 0x009550A0 game_engine.obj size:0x2C
+
+# game_engine_ctf.obj
+?ctf_engine@@3Ugame_engine@@A = 0x0083B098 game_engine_ctf.obj size:0x84
+_ctf_globals = 0x00ED90A0 game_engine_ctf.obj size:0x30
+
+# game_engine_king.obj
+?king_engine@@3Ugame_engine@@A = 0x0083AEC0 game_engine_king.obj size:0x84
+
+# game_engine_list.obj
+?game_engines@@3PAPAUgame_engine@@A = 0x0082C598 game_engine_list.obj size:0x20
+
+# game_engine_multiplayer_sounds.obj
+_multiplayer_sound_globals = 0x00E80000 game_engine_multiplayer_sounds.obj size:0x2C
+
+# game_engine_oddball.obj
+?oddball_engine@@3Ugame_engine@@A = 0x0083AF88 game_engine_oddball.obj size:0x84
+_oddball_globals = 0x00ED8ED8 game_engine_oddball.obj size:0x104
+
+# game_engine_race.obj
+?race_engine@@3Ugame_engine@@A = 0x0083AE38 game_engine_race.obj size:0x84
+_race_globals = 0x00ED8B58 game_engine_race.obj size:0xD0
+
+# game_engine_slayer.obj
+?slayer_engine@@3Ugame_engine@@A = 0x0083B010 game_engine_slayer.obj size:0x84
+
+# game_engine_stub.obj
+?stub_engine@@3Ugame_engine@@A = 0x0083ADB0 game_engine_stub.obj size:0x84
+
+# glow.obj
+?glow_globals@@3U__unnamed@@A = 0x00ED85A0 glow.obj size:0x8
+
+# havok.obj
+?HK_KEYCODE@@3PBDB = 0x00814438 havok.obj size:0x8
+
+# havok_shapes.obj
+??_7c_environment_shape@@6B@ = 0x0079B2BC havok_shapes.obj size:0x30
+
+# hs.obj
+?_hs_type_string_default@@3PBDB = 0x00807BBC hs.obj size:0x4
+
+# hs_compile.obj
+?hs_type_primitive_parsers@@3PAP6A_NJ@ZA = 0x0082C438 hs_compile.obj size:0xDC
+_hs_compile_globals = 0x00E6B388 hs_compile.obj size:0x12C
+
+# hs_globals_external.obj
+?hs_external_global_count@@3FB = 0x0078C598 hs_globals_external.obj size:0x2
+_debug_no_drawing_definition = 0x00829A48 hs_globals_external.obj size:0xC
+_debug_force_all_player_views_to_default_player_definition = 0x00829A54 hs_globals_external.obj size:0xC
+_debug_render_freeze_definition = 0x00829A60 hs_globals_external.obj size:0xC
+_display_framerate_definition = 0x00829A6C hs_globals_external.obj size:0xC
+_display_frame_deltas_definition = 0x00829A78 hs_globals_external.obj size:0xC
+_console_pauses_game_definition = 0x00829A84 hs_globals_external.obj size:0xC
+_framerate_infinite_definition = 0x00829A90 hs_globals_external.obj size:0xC
+_framerate_lock_definition = 0x00829A9C hs_globals_external.obj size:0xC
+_framerate_debug_definition = 0x00829AA8 hs_globals_external.obj size:0xC
+_framerate_use_system_time_definition = 0x00829AB4 hs_globals_external.obj size:0xC
+_framerate_stabilization_definition = 0x00829AC0 hs_globals_external.obj size:0xC
+_debug_physical_memory_definition = 0x00829ACC hs_globals_external.obj size:0xC
+_terminal_render_definition = 0x00829AD8 hs_globals_external.obj size:0xC
+_console_dump_to_file_definition = 0x00829AE4 hs_globals_external.obj size:0xC
+_rasterizer_near_clip_distance_definition = 0x00829AF0 hs_globals_external.obj size:0xC
+_rasterizer_far_clip_distance_definition = 0x00829AFC hs_globals_external.obj size:0xC
+_rasterizer_far_clip_nudge_definition = 0x00829B08 hs_globals_external.obj size:0xC
+_rasterizer_wbuffer_clip_enable_definition = 0x00829B14 hs_globals_external.obj size:0xC
+_rasterizer_frame_bounds_left_definition = 0x00829B20 hs_globals_external.obj size:0xC
+_rasterizer_frame_bounds_right_definition = 0x00829B2C hs_globals_external.obj size:0xC
+_rasterizer_frame_bounds_top_definition = 0x00829B38 hs_globals_external.obj size:0xC
+_rasterizer_frame_bounds_bottom_definition = 0x00829B44 hs_globals_external.obj size:0xC
+_rasterizer_floating_point_zbuffer_definition = 0x00829B50 hs_globals_external.obj size:0xC
+_rasterizer_vblank_interval_definition = 0x00829B5C hs_globals_external.obj size:0xC
+_rasterizer_flicker_filter_definition = 0x00829B68 hs_globals_external.obj size:0xC
+_rasterizer_soft_display_filter_definition = 0x00829B74 hs_globals_external.obj size:0xC
+_rasterizer_stats_definition = 0x00829B80 hs_globals_external.obj size:0xC
+_rasterizer_mode_definition = 0x00829B8C hs_globals_external.obj size:0xC
+_rasterizer_wireframe_definition = 0x00829B98 hs_globals_external.obj size:0xC
+_rasterizer_shaders_definition = 0x00829BA4 hs_globals_external.obj size:0xC
+_rasterizer_smart_definition = 0x00829BB0 hs_globals_external.obj size:0xC
+_rasterizer_debug_model_lod_definition = 0x00829BBC hs_globals_external.obj size:0xC
+_rasterizer_debug_transparents_definition = 0x00829BC8 hs_globals_external.obj size:0xC
+_rasterizer_debug_meter_shader_definition = 0x00829BD4 hs_globals_external.obj size:0xC
+_rasterizer_models_definition = 0x00829BE0 hs_globals_external.obj size:0xC
+_rasterizer_model_transparents_definition = 0x00829BEC hs_globals_external.obj size:0xC
+_rasterizer_draw_first_person_weapon_first_definition = 0x00829BF8 hs_globals_external.obj size:0xC
+_rasterizer_stencil_mask_definition = 0x00829C04 hs_globals_external.obj size:0xC
+_rasterizer_environment_definition = 0x00829C10 hs_globals_external.obj size:0xC
+_rasterizer_decals_definition = 0x00829C1C hs_globals_external.obj size:0xC
+_rasterizer_water_definition = 0x00829C28 hs_globals_external.obj size:0xC
+_rasterizer_lens_flares_definition = 0x00829C34 hs_globals_external.obj size:0xC
+_rasterizer_lens_flares_dof_region_definition = 0x00829C40 hs_globals_external.obj size:0xC
+_rasterizer_dynamic_unlit_geometry_definition = 0x00829C4C hs_globals_external.obj size:0xC
+_rasterizer_dynamic_lit_geometry_definition = 0x00829C58 hs_globals_external.obj size:0xC
+_rasterizer_dynamic_screen_geometry_definition = 0x00829C64 hs_globals_external.obj size:0xC
+_rasterizer_hud_motion_sensor_definition = 0x00829C70 hs_globals_external.obj size:0xC
+_rasterizer_detail_objects_definition = 0x00829C7C hs_globals_external.obj size:0xC
+_rasterizer_debug_geometry_definition = 0x00829C88 hs_globals_external.obj size:0xC
+_rasterizer_debug_geometry_multipass_definition = 0x00829C94 hs_globals_external.obj size:0xC
+_rasterizer_fog_atmosphere_definition = 0x00829CA0 hs_globals_external.obj size:0xC
+_rasterizer_fog_plane_definition = 0x00829CAC hs_globals_external.obj size:0xC
+_rasterizer_bump_mapping_definition = 0x00829CB8 hs_globals_external.obj size:0xC
+_rasterizer_environment_alpha_testing_definition = 0x00829CC4 hs_globals_external.obj size:0xC
+_rasterizer_environment_specular_mask_definition = 0x00829CD0 hs_globals_external.obj size:0xC
+_rasterizer_shadows_convolution_definition = 0x00829CDC hs_globals_external.obj size:0xC
+_rasterizer_shadows_debug_definition = 0x00829CE8 hs_globals_external.obj size:0xC
+_rasterizer_water_mipmapping_definition = 0x00829CF4 hs_globals_external.obj size:0xC
+_rasterizer_active_camouflage_definition = 0x00829D00 hs_globals_external.obj size:0xC
+_rasterizer_active_camouflage_multipass_definition = 0x00829D0C hs_globals_external.obj size:0xC
+_rasterizer_plasma_energy_definition = 0x00829D18 hs_globals_external.obj size:0xC
+_rasterizer_lens_flares_occlusion_definition = 0x00829D24 hs_globals_external.obj size:0xC
+_rasterizer_lens_flares_occlusion_debug_definition = 0x00829D30 hs_globals_external.obj size:0xC
+_rasterizer_ray_of_buddha_definition = 0x00829D3C hs_globals_external.obj size:0xC
+_rasterizer_screen_flashes_definition = 0x00829D48 hs_globals_external.obj size:0xC
+_rasterizer_screen_effects_definition = 0x00829D54 hs_globals_external.obj size:0xC
+_rasterizer_DXTC_noise_definition = 0x00829D60 hs_globals_external.obj size:0xC
+_rasterizer_secondary_render_target_debug_definition = 0x00829D6C hs_globals_external.obj size:0xC
+_rasterizer_profile_log_definition = 0x00829D78 hs_globals_external.obj size:0xC
+_rasterizer_detail_objects_offset_multiplier_definition = 0x00829D84 hs_globals_external.obj size:0xC
+_rasterizer_zbias_definition = 0x00829D90 hs_globals_external.obj size:0xC
+_rasterizer_zoffset_definition = 0x00829D9C hs_globals_external.obj size:0xC
+_rasterizer_safe_frame_bounds_definition = 0x00829DA8 hs_globals_external.obj size:0xC
+_rasterizer_zsprites_definition = 0x00829DB4 hs_globals_external.obj size:0xC
+_rasterizer_filthy_decal_fog_hack_definition = 0x00829DC0 hs_globals_external.obj size:0xC
+_rasterizer_splitscreen_VB_optimization_definition = 0x00829DCC hs_globals_external.obj size:0xC
+_rasterizer_counters_enabled_definition = 0x00829DD8 hs_globals_external.obj size:0xC
+_rasterizer_markers_enabled_definition = 0x00829DE4 hs_globals_external.obj size:0xC
+_rasterizer_profile_print_locks_definition = 0x00829DF0 hs_globals_external.obj size:0xC
+_rasterizer_profile_objectlock_time_definition = 0x00829DFC hs_globals_external.obj size:0xC
+_rasterizer_tiny_definition = 0x00829E08 hs_globals_external.obj size:0xC
+_rasterizer_busywork_definition = 0x00829E14 hs_globals_external.obj size:0xC
+_ssc_debug_definition = 0x00829E20 hs_globals_external.obj size:0xC
+_ssc_debug_lights_definition = 0x00829E2C hs_globals_external.obj size:0xC
+_ssc_debug_lights_gel_definition = 0x00829E38 hs_globals_external.obj size:0xC
+_ssc_debug_text_mode_definition = 0x00829E44 hs_globals_external.obj size:0xC
+_ssc_debug_hulls_definition = 0x00829E50 hs_globals_external.obj size:0xC
+_ssc_debug_edges_definition = 0x00829E5C hs_globals_external.obj size:0xC
+_ssc_viewport_scale_definition = 0x00829E68 hs_globals_external.obj size:0xC
+_ssc_lightmaps_definition = 0x00829E74 hs_globals_external.obj size:0xC
+_ssc_lightmap_control_definition = 0x00829E80 hs_globals_external.obj size:0xC
+_ssc_lightmap_shadow_darkening_definition = 0x00829E8C hs_globals_external.obj size:0xC
+_ssc_scissor_enable_definition = 0x00829E98 hs_globals_external.obj size:0xC
+_ssc_shadow_definition = 0x00829EA4 hs_globals_external.obj size:0xC
+_ssc_shadow_view_definition = 0x00829EB0 hs_globals_external.obj size:0xC
+_ssc_shadow_debug_cluster_definition = 0x00829EBC hs_globals_external.obj size:0xC
+_ssc_shadow_multi_region_definition = 0x00829EC8 hs_globals_external.obj size:0xC
+_ssc_shadow_cyborg_definition = 0x00829ED4 hs_globals_external.obj size:0xC
+_ssc_carmack_optimization_definition = 0x00829EE0 hs_globals_external.obj size:0xC
+_ssc_carmack_reverse_definition = 0x00829EEC hs_globals_external.obj size:0xC
+_ssc_back_projection_definition = 0x00829EF8 hs_globals_external.obj size:0xC
+_ssc_single_pass_vol_definition = 0x00829F04 hs_globals_external.obj size:0xC
+_ssc_dsq_definition = 0x00829F10 hs_globals_external.obj size:0xC
+_ssc_dsq_vis_definition = 0x00829F1C hs_globals_external.obj size:0xC
+_ssc_isq_definition = 0x00829F28 hs_globals_external.obj size:0xC
+_ssc_isq_sse_definition = 0x00829F34 hs_globals_external.obj size:0xC
+_ssc_isq_point_debug_definition = 0x00829F40 hs_globals_external.obj size:0xC
+_ssc_subcluster_debug_definition = 0x00829F4C hs_globals_external.obj size:0xC
+_ssc_subcluster_freeze_definition = 0x00829F58 hs_globals_external.obj size:0xC
+_ssc_subcluster_optimization_definition = 0x00829F64 hs_globals_external.obj size:0xC
+_ssc_subcluster_all_visible_definition = 0x00829F70 hs_globals_external.obj size:0xC
+_ssc_overbright_definition = 0x00829F7C hs_globals_external.obj size:0xC
+_ssc_ambient_diffuse_definition = 0x00829F88 hs_globals_external.obj size:0xC
+_ssc_ambient_diffuse_bump_definition = 0x00829F94 hs_globals_external.obj size:0xC
+_ssc_ambient_diffuse_radiosity_definition = 0x00829FA0 hs_globals_external.obj size:0xC
+_ssc_ambient_envmap_definition = 0x00829FAC hs_globals_external.obj size:0xC
+_ssc_light_gel_definition = 0x00829FB8 hs_globals_external.obj size:0xC
+_ssc_light_n_dot_e_mask_definition = 0x00829FC4 hs_globals_external.obj size:0xC
+_ssc_light_diffuse_definition = 0x00829FD0 hs_globals_external.obj size:0xC
+_ssc_light_diffuse_shadow_definition = 0x00829FDC hs_globals_external.obj size:0xC
+_ssc_light_diffuse_mask_flags_definition = 0x00829FE8 hs_globals_external.obj size:0xC
+_ssc_light_diffuse_n_dot_l_definition = 0x00829FF4 hs_globals_external.obj size:0xC
+_ssc_light_specular_definition = 0x0082A000 hs_globals_external.obj size:0xC
+_ssc_light_specular_shadow_definition = 0x0082A00C hs_globals_external.obj size:0xC
+_ssc_light_specular_mask_flags_definition = 0x0082A018 hs_globals_external.obj size:0xC
+_ssc_texture_diffuse_definition = 0x0082A024 hs_globals_external.obj size:0xC
+_ssc_texture_specular_definition = 0x0082A030 hs_globals_external.obj size:0xC
+_ssc_texture_mode_definition = 0x0082A03C hs_globals_external.obj size:0xC
+_ssc_stencil_mode_definition = 0x0082A048 hs_globals_external.obj size:0xC
+_ssc_bump_mode_definition = 0x0082A054 hs_globals_external.obj size:0xC
+_ssc_bump_aniso_definition = 0x0082A060 hs_globals_external.obj size:0xC
+_ssc_bump_mode_debug_definition = 0x0082A06C hs_globals_external.obj size:0xC
+_ssc_env_zge_definition = 0x0082A078 hs_globals_external.obj size:0xC
+_ssc_env_brev_definition = 0x0082A084 hs_globals_external.obj size:0xC
+_ssc_env_voltex_definition = 0x0082A090 hs_globals_external.obj size:0xC
+_ssc_env_malice_definition = 0x0082A09C hs_globals_external.obj size:0xC
+_ssc_pop_fix_definition = 0x0082A0A8 hs_globals_external.obj size:0xC
+_ssc_pop_fix_factor_definition = 0x0082A0B4 hs_globals_external.obj size:0xC
+_ssc_bloom_definition = 0x0082A0C0 hs_globals_external.obj size:0xC
+_ssc_bloom_lights_always_bloom_definition = 0x0082A0CC hs_globals_external.obj size:0xC
+_ssc_bloom_diffuse_definition = 0x0082A0D8 hs_globals_external.obj size:0xC
+_ssc_bloom_specular_definition = 0x0082A0E4 hs_globals_external.obj size:0xC
+_ssc_bloom_emissive_definition = 0x0082A0F0 hs_globals_external.obj size:0xC
+_ssc_bloom_mode_definition = 0x0082A0FC hs_globals_external.obj size:0xC
+_ssc_bloom_point_sprites_definition = 0x0082A108 hs_globals_external.obj size:0xC
+_ssc_bloom_point_sprite_size_definition = 0x0082A114 hs_globals_external.obj size:0xC
+_ssc_bloom_red_definition = 0x0082A120 hs_globals_external.obj size:0xC
+_ssc_bloom_green_definition = 0x0082A12C hs_globals_external.obj size:0xC
+_ssc_bloom_blue_definition = 0x0082A138 hs_globals_external.obj size:0xC
+_ssc_bloom_persistence_bias_definition = 0x0082A144 hs_globals_external.obj size:0xC
+_ssc_bloom_persistence_red_definition = 0x0082A150 hs_globals_external.obj size:0xC
+_ssc_bloom_persistence_green_definition = 0x0082A15C hs_globals_external.obj size:0xC
+_ssc_bloom_persistence_blue_definition = 0x0082A168 hs_globals_external.obj size:0xC
+_ssc_bloom_composite_mode_definition = 0x0082A174 hs_globals_external.obj size:0xC
+_ssc_bloom_alpha_factor_definition = 0x0082A180 hs_globals_external.obj size:0xC
+_ssc_bloom_blur_amount_definition = 0x0082A18C hs_globals_external.obj size:0xC
+_ssc_bloom_diffuse_texture_response_definition = 0x0082A198 hs_globals_external.obj size:0xC
+_ssc_bloom_diffuse_texture_mode_definition = 0x0082A1A4 hs_globals_external.obj size:0xC
+_ssc_bloom_diffuse_fresnel_mode_definition = 0x0082A1B0 hs_globals_external.obj size:0xC
+_ssc_bloom_specular_texture_mode_definition = 0x0082A1BC hs_globals_external.obj size:0xC
+_ssc_bloom_specular_fresnel_mode_definition = 0x0082A1C8 hs_globals_external.obj size:0xC
+_ssc_bloom2_definition = 0x0082A1D4 hs_globals_external.obj size:0xC
+_ssc_radiosity_hack_definition = 0x0082A1E0 hs_globals_external.obj size:0xC
+_ssc_radiosity_hack_shadow_definition = 0x0082A1EC hs_globals_external.obj size:0xC
+_debug_view_definition = 0x0082A1F8 hs_globals_external.obj size:0xC
+_pad4_definition = 0x0082A204 hs_globals_external.obj size:0xC
+_pad3_definition = 0x0082A210 hs_globals_external.obj size:0xC
+_pad3_scale_definition = 0x0082A21C hs_globals_external.obj size:0xC
+_f0_definition = 0x0082A228 hs_globals_external.obj size:0xC
+_f1_definition = 0x0082A234 hs_globals_external.obj size:0xC
+_f2_definition = 0x0082A240 hs_globals_external.obj size:0xC
+_f3_definition = 0x0082A24C hs_globals_external.obj size:0xC
+_f4_definition = 0x0082A258 hs_globals_external.obj size:0xC
+_f5_definition = 0x0082A264 hs_globals_external.obj size:0xC
+_g0_definition = 0x0082A270 hs_globals_external.obj size:0xC
+_g1_definition = 0x0082A27C hs_globals_external.obj size:0xC
+_g2_definition = 0x0082A288 hs_globals_external.obj size:0xC
+_g3_definition = 0x0082A294 hs_globals_external.obj size:0xC
+_g4_definition = 0x0082A2A0 hs_globals_external.obj size:0xC
+_g5_definition = 0x0082A2AC hs_globals_external.obj size:0xC
+_g6_definition = 0x0082A2B8 hs_globals_external.obj size:0xC
+_g7_definition = 0x0082A2C4 hs_globals_external.obj size:0xC
+_g8_definition = 0x0082A2D0 hs_globals_external.obj size:0xC
+_g9_definition = 0x0082A2DC hs_globals_external.obj size:0xC
+_g10_definition = 0x0082A2E8 hs_globals_external.obj size:0xC
+_g11_definition = 0x0082A2F4 hs_globals_external.obj size:0xC
+_rasterizer_frame_dump_definition = 0x0082A300 hs_globals_external.obj size:0xC
+_rasterizer_transparent_pixel_counter_definition = 0x0082A30C hs_globals_external.obj size:0xC
+_async_display_statistics_definition = 0x0082A318 hs_globals_external.obj size:0xC
+_debug_no_frustum_clip_definition = 0x0082A324 hs_globals_external.obj size:0xC
+_debug_camera_projection_definition = 0x0082A330 hs_globals_external.obj size:0xC
+_debug_bink_definition = 0x0082A33C hs_globals_external.obj size:0xC
+_game_paused_definition = 0x0082A348 hs_globals_external.obj size:0xC
+_debug_game_save_definition = 0x0082A354 hs_globals_external.obj size:0xC
+_recover_saved_games_hack_definition = 0x0082A360 hs_globals_external.obj size:0xC
+_debug_detail_objects_definition = 0x0082A36C hs_globals_external.obj size:0xC
+_debug_structure_sampling_definition = 0x0082A378 hs_globals_external.obj size:0xC
+_debug_texture_cache_definition = 0x0082A384 hs_globals_external.obj size:0xC
+_debug_geometry_cache_definition = 0x0082A390 hs_globals_external.obj size:0xC
+_display_precache_progress_definition = 0x0082A39C hs_globals_external.obj size:0xC
+_debug_object_garbage_collection_definition = 0x0082A3A8 hs_globals_external.obj size:0xC
+_temporary_hud_definition = 0x0082A3B4 hs_globals_external.obj size:0xC
+_disable_hud_definition = 0x0082A3C0 hs_globals_external.obj size:0xC
+_debug_unit_all_animations_definition = 0x0082A3CC hs_globals_external.obj size:0xC
+_debug_unit_animations_definition = 0x0082A3D8 hs_globals_external.obj size:0xC
+_debug_unit_illumination_definition = 0x0082A3E4 hs_globals_external.obj size:0xC
+_debug_damage_taken_definition = 0x0082A3F0 hs_globals_external.obj size:0xC
+_debug_player_melee_attack_definition = 0x0082A3FC hs_globals_external.obj size:0xC
+_cheat_deathless_player_definition = 0x0082A408 hs_globals_external.obj size:0xC
+_cheat_valhalla_definition = 0x0082A414 hs_globals_external.obj size:0xC
+_cheat_jetpack_definition = 0x0082A420 hs_globals_external.obj size:0xC
+_cheat_infinite_ammo_definition = 0x0082A42C hs_globals_external.obj size:0xC
+_cheat_bottomless_clip_definition = 0x0082A438 hs_globals_external.obj size:0xC
+_cheat_bump_possession_definition = 0x0082A444 hs_globals_external.obj size:0xC
+_cheat_super_jump_definition = 0x0082A450 hs_globals_external.obj size:0xC
+_cheat_reflexive_damage_effects_definition = 0x0082A45C hs_globals_external.obj size:0xC
+_cheat_medusa_definition = 0x0082A468 hs_globals_external.obj size:0xC
+_cheat_omnipotent_definition = 0x0082A474 hs_globals_external.obj size:0xC
+_cheat_controller_definition = 0x0082A480 hs_globals_external.obj size:0xC
+_effects_corpse_nonviolent_definition = 0x0082A498 hs_globals_external.obj size:0xC
+_debug_effects_nonviolent_definition = 0x0082A4A4 hs_globals_external.obj size:0xC
+_debug_sound_cache_definition = 0x0082A4B0 hs_globals_external.obj size:0xC
+_debug_sound_definition = 0x0082A4BC hs_globals_external.obj size:0xC
+_debug_looping_sound_definition = 0x0082A4C8 hs_globals_external.obj size:0xC
+_debug_sound_channels_definition = 0x0082A4D4 hs_globals_external.obj size:0xC
+_debug_sound_reverb_definition = 0x0082A4E0 hs_globals_external.obj size:0xC
+_loud_dialog_hack_definition = 0x0082A4EC hs_globals_external.obj size:0xC
+_sound_gain_under_dialog_definition = 0x0082A4F8 hs_globals_external.obj size:0xC
+_sound_global_room_gain_definition = 0x0082A504 hs_globals_external.obj size:0xC
+_display_sound_cache_usage_definition = 0x0082A510 hs_globals_external.obj size:0xC
+_debug_speaker_output_peak_definition = 0x0082A51C hs_globals_external.obj size:0xC
+_debug_speaker_output_rms_definition = 0x0082A528 hs_globals_external.obj size:0xC
+_use_player_spatialization_definition = 0x0082A534 hs_globals_external.obj size:0xC
+_debug_sound_reference_counts_definition = 0x0082A540 hs_globals_external.obj size:0xC
+_debug_sound_environment_definition = 0x0082A54C hs_globals_external.obj size:0xC
+_object_light_ambient_base_definition = 0x0082A558 hs_globals_external.obj size:0xC
+_object_light_ambient_scale_definition = 0x0082A564 hs_globals_external.obj size:0xC
+_object_light_secondary_scale_definition = 0x0082A570 hs_globals_external.obj size:0xC
+_object_light_secondary_direction_lerp_definition = 0x0082A57C hs_globals_external.obj size:0xC
+_object_light_interpolate_definition = 0x0082A588 hs_globals_external.obj size:0xC
+_object_light_accuracy_lower_bound_definition = 0x0082A594 hs_globals_external.obj size:0xC
+_object_light_accuracy_upper_bound_definition = 0x0082A5A0 hs_globals_external.obj size:0xC
+_object_light_accuracy_exponent_definition = 0x0082A5AC hs_globals_external.obj size:0xC
+_object_light_local_basis_definition = 0x0082A5B8 hs_globals_external.obj size:0xC
+_rider_ejection_definition = 0x0082A5C4 hs_globals_external.obj size:0xC
+_stun_enable_definition = 0x0082A5D0 hs_globals_external.obj size:0xC
+_collision_log_render_definition = 0x0082A5DC hs_globals_external.obj size:0xC
+_collision_log_detailed_definition = 0x0082A5E8 hs_globals_external.obj size:0xC
+_collision_log_extended_definition = 0x0082A5F4 hs_globals_external.obj size:0xC
+_collision_log_totals_only_definition = 0x0082A600 hs_globals_external.obj size:0xC
+_collision_log_time_definition = 0x0082A60C hs_globals_external.obj size:0xC
+_havok_collision_tolerance_definition = 0x0082A618 hs_globals_external.obj size:0xC
+_havok_debug_mode_definition = 0x0082A624 hs_globals_external.obj size:0xC
+_havok_environment_type_definition = 0x0082A630 hs_globals_external.obj size:0xC
+_havok_shape_radius_definition = 0x0082A63C hs_globals_external.obj size:0xC
+_havok_memory_statistics_definition = 0x0082A648 hs_globals_external.obj size:0xC
+_havok_jumping_beans_definition = 0x0082A654 hs_globals_external.obj size:0xC
+_profile_enable_definition = 0x0082A660 hs_globals_external.obj size:0xC
+_profile_graph_definition = 0x0082A66C hs_globals_external.obj size:0xC
+_profile_graph_zoom_definition = 0x0082A678 hs_globals_external.obj size:0xC
+_profile_graph_speed_definition = 0x0082A684 hs_globals_external.obj size:0xC
+_profile_list_definition = 0x0082A690 hs_globals_external.obj size:0xC
+_profile_list_count_definition = 0x0082A69C hs_globals_external.obj size:0xC
+_profile_summary_definition = 0x0082A6A8 hs_globals_external.obj size:0xC
+_profile_rasterizer_definition = 0x0082A6B4 hs_globals_external.obj size:0xC
+_model_animation_compression_definition = 0x0082A6C0 hs_globals_external.obj size:0xC
+_model_animation_data_compressed_size_definition = 0x0082A6CC hs_globals_external.obj size:0xC
+_model_animation_data_uncompressed_size_definition = 0x0082A6D8 hs_globals_external.obj size:0xC
+_model_animation_data_compression_savings_in_bytes_definition = 0x0082A6E4 hs_globals_external.obj size:0xC
+_model_animation_data_compression_savings_in_bytes_at_import_definition = 0x0082A6F0 hs_globals_external.obj size:0xC
+_model_animation_data_compression_savings_in_percent_definition = 0x0082A6FC hs_globals_external.obj size:0xC
+_model_animation_bullshit0_definition = 0x0082A708 hs_globals_external.obj size:0xC
+_model_animation_bullshit1_definition = 0x0082A714 hs_globals_external.obj size:0xC
+_model_animation_bullshit2_definition = 0x0082A720 hs_globals_external.obj size:0xC
+_model_animation_bullshit3_definition = 0x0082A72C hs_globals_external.obj size:0xC
+_debug_sprites_definition = 0x0082A738 hs_globals_external.obj size:0xC
+_debug_portals_definition = 0x0082A744 hs_globals_external.obj size:0xC
+_debug_spherical_projection_select_definition = 0x0082A750 hs_globals_external.obj size:0xC
+_debug_spherical_projection_index_definition = 0x0082A75C hs_globals_external.obj size:0xC
+_render_environment_definition = 0x0082A768 hs_globals_external.obj size:0xC
+_render_objects_definition = 0x0082A774 hs_globals_external.obj size:0xC
+_render_sky_definition = 0x0082A780 hs_globals_external.obj size:0xC
+_render_fog_definition = 0x0082A78C hs_globals_external.obj size:0xC
+_render_lens_flares_definition = 0x0082A798 hs_globals_external.obj size:0xC
+_render_lights_definition = 0x0082A7A4 hs_globals_external.obj size:0xC
+_render_decals_definition = 0x0082A7B0 hs_globals_external.obj size:0xC
+_render_contrails_definition = 0x0082A7BC hs_globals_external.obj size:0xC
+_render_particles_definition = 0x0082A7C8 hs_globals_external.obj size:0xC
+_render_psystems_definition = 0x0082A7D4 hs_globals_external.obj size:0xC
+_render_wsystems_definition = 0x0082A7E0 hs_globals_external.obj size:0xC
+_render_old_rasterizer_definition = 0x0082A7EC hs_globals_external.obj size:0xC
+_render_submit_profile_definition = 0x0082A7F8 hs_globals_external.obj size:0xC
+_render_submit_unordered_definition = 0x0082A804 hs_globals_external.obj size:0xC
+_debug_inactive_objects_definition = 0x0082A810 hs_globals_external.obj size:0xC
+_render_use_full_pvs_definition = 0x0082A81C hs_globals_external.obj size:0xC
+_render_light_traversal_definition = 0x0082A828 hs_globals_external.obj size:0xC
+_render_default_lighting_definition = 0x0082A834 hs_globals_external.obj size:0xC
+_render_default_lighting_at_console_definition = 0x0082A840 hs_globals_external.obj size:0xC
+_render_default_lighting_automatic_definition = 0x0082A84C hs_globals_external.obj size:0xC
+_render_light_restrict_by_light_index_definition = 0x0082A858 hs_globals_external.obj size:0xC
+_render_lod_cpu_memory_limit_definition = 0x0082A864 hs_globals_external.obj size:0xC
+_render_lod_gpu_memory_limit_definition = 0x0082A870 hs_globals_external.obj size:0xC
+_render_lod_gpu_frontend_limit_definition = 0x0082A87C hs_globals_external.obj size:0xC
+_render_lod_simple_benefit_definition = 0x0082A888 hs_globals_external.obj size:0xC
+_render_lod_force_level_of_detail_definition = 0x0082A894 hs_globals_external.obj size:0xC
+_render_lod_distance_scale_definition = 0x0082A8A0 hs_globals_external.obj size:0xC
+_visibility_debug_region_projections_definition = 0x0082A8AC hs_globals_external.obj size:0xC
+_visibility_debug_working_portals_definition = 0x0082A8B8 hs_globals_external.obj size:0xC
+_visibility_debug_region_volumes_definition = 0x0082A8C4 hs_globals_external.obj size:0xC
+_visibility_debug_volume_intersections_definition = 0x0082A8D0 hs_globals_external.obj size:0xC
+_visibility_debug_region_volumes_by_cluster_index_definition = 0x0082A8DC hs_globals_external.obj size:0xC
+_visibility_debug_region_volumes_cluster_index_definition = 0x0082A8E8 hs_globals_external.obj size:0xC
+_visibility_debug_portals_definition = 0x0082A8F4 hs_globals_external.obj size:0xC
+_visibility_debug_subcluster_lighting_definition = 0x0082A900 hs_globals_external.obj size:0xC
+_visibility_debug_subcluster_cycle_definition = 0x0082A90C hs_globals_external.obj size:0xC
+_visibility_debug_subcluster_lighting_text_list_definition = 0x0082A918 hs_globals_external.obj size:0xC
+_visibility_dont_use_precomputed_lights_definition = 0x0082A924 hs_globals_external.obj size:0xC
+_visibility_perform_final_checks_definition = 0x0082A930 hs_globals_external.obj size:0xC
+_visibility_merge_working_portals_definition = 0x0082A93C hs_globals_external.obj size:0xC
+_visibility_merge_fudge_factor_definition = 0x0082A948 hs_globals_external.obj size:0xC
+_visibility_disable_traversal_order_sorting_definition = 0x0082A954 hs_globals_external.obj size:0xC
+_error_geometry_draw_names_definition = 0x0082A960 hs_globals_external.obj size:0xC
+_error_geometry_tangent_space_definition = 0x0082A96C hs_globals_external.obj size:0xC
+_debug_objects_definition = 0x0082A978 hs_globals_external.obj size:0xC
+_debug_objects_position_velocity_definition = 0x0082A984 hs_globals_external.obj size:0xC
+_debug_objects_root_node_definition = 0x0082A990 hs_globals_external.obj size:0xC
+_debug_objects_bounding_spheres_definition = 0x0082A99C hs_globals_external.obj size:0xC
+_debug_objects_render_models_definition = 0x0082A9A8 hs_globals_external.obj size:0xC
+_debug_objects_collision_models_definition = 0x0082A9B4 hs_globals_external.obj size:0xC
+_debug_objects_physics_definition = 0x0082A9C0 hs_globals_external.obj size:0xC
+_debug_objects_physics_models_definition = 0x0082A9CC hs_globals_external.obj size:0xC
+_debug_objects_names_definition = 0x0082A9D8 hs_globals_external.obj size:0xC
+_debug_objects_functions_definition = 0x0082A9E4 hs_globals_external.obj size:0xC
+_debug_objects_pathfinding_spheres_definition = 0x0082A9F0 hs_globals_external.obj size:0xC
+_debug_objects_unit_vectors_definition = 0x0082A9FC hs_globals_external.obj size:0xC
+_debug_objects_unit_seats_definition = 0x0082AA08 hs_globals_external.obj size:0xC
+_debug_objects_unit_mouth_apeture_definition = 0x0082AA14 hs_globals_external.obj size:0xC
+_debug_objects_unit_firing_definition = 0x0082AA20 hs_globals_external.obj size:0xC
+_debug_objects_unit_state_definition = 0x0082AA2C hs_globals_external.obj size:0xC
+_debug_objects_biped_physics_pills_definition = 0x0082AA38 hs_globals_external.obj size:0xC
+_debug_objects_biped_autoaim_pills_definition = 0x0082AA44 hs_globals_external.obj size:0xC
+_debug_objects_vehicle_powered_mass_points_definition = 0x0082AA50 hs_globals_external.obj size:0xC
+_debug_objects_devices_definition = 0x0082AA5C hs_globals_external.obj size:0xC
+_render_model_nodes_definition = 0x0082AA68 hs_globals_external.obj size:0xC
+_render_model_point_counts_definition = 0x0082AA74 hs_globals_external.obj size:0xC
+_render_model_vertex_counts_definition = 0x0082AA80 hs_globals_external.obj size:0xC
+_render_model_names_definition = 0x0082AA8C hs_globals_external.obj size:0xC
+_render_model_triangle_counts_definition = 0x0082AA98 hs_globals_external.obj size:0xC
+_render_model_collision_vertex_counts_definition = 0x0082AAA4 hs_globals_external.obj size:0xC
+_render_model_collision_surface_counts_definition = 0x0082AAB0 hs_globals_external.obj size:0xC
+_render_model_texture_usage_definition = 0x0082AABC hs_globals_external.obj size:0xC
+_render_model_geometry_usage_definition = 0x0082AAC8 hs_globals_external.obj size:0xC
+_render_model_cost_definition = 0x0082AAD4 hs_globals_external.obj size:0xC
+_render_model_markers_definition = 0x0082AAE0 hs_globals_external.obj size:0xC
+_render_model_no_geometry_definition = 0x0082AAEC hs_globals_external.obj size:0xC
+_render_model_skinning_disable_definition = 0x0082AAF8 hs_globals_external.obj size:0xC
+_debug_damage_definition = 0x0082AB04 hs_globals_external.obj size:0xC
+_debug_damage_verbose_definition = 0x0082AB10 hs_globals_external.obj size:0xC
+_debug_damage_disable_damage_info_definition = 0x0082AB1C hs_globals_external.obj size:0xC
+_debug_scripting_definition = 0x0082AB28 hs_globals_external.obj size:0xC
+_debug_trigger_volumes_definition = 0x0082AB34 hs_globals_external.obj size:0xC
+_debug_point_physics_definition = 0x0082AB40 hs_globals_external.obj size:0xC
+_debug_physics_disable_penetration_freeze_definition = 0x0082AB4C hs_globals_external.obj size:0xC
+_debug_motion_sensor_draw_all_units_definition = 0x0082AB58 hs_globals_external.obj size:0xC
+_collision_debug_definition = 0x0082AB64 hs_globals_external.obj size:0xC
+_collision_debug_spray_definition = 0x0082AB70 hs_globals_external.obj size:0xC
+_collision_debug_features_definition = 0x0082AB7C hs_globals_external.obj size:0xC
+_collision_debug_repeat_definition = 0x0082AB88 hs_globals_external.obj size:0xC
+_collision_debug_flag_front_facing_surfaces_definition = 0x0082AB94 hs_globals_external.obj size:0xC
+_collision_debug_flag_back_facing_surfaces_definition = 0x0082ABA0 hs_globals_external.obj size:0xC
+_collision_debug_flag_ignore_two_sided_surfaces_definition = 0x0082ABAC hs_globals_external.obj size:0xC
+_collision_debug_flag_ignore_invisible_surfaces_definition = 0x0082ABB8 hs_globals_external.obj size:0xC
+_collision_debug_flag_ignore_breakable_surfaces_definition = 0x0082ABC4 hs_globals_external.obj size:0xC
+_collision_debug_flag_structure_definition = 0x0082ABD0 hs_globals_external.obj size:0xC
+_collision_debug_flag_media_definition = 0x0082ABDC hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_definition = 0x0082ABE8 hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_bipeds_definition = 0x0082ABF4 hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_vehicles_definition = 0x0082AC00 hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_weapons_definition = 0x0082AC0C hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_equipment_definition = 0x0082AC18 hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_projectiles_definition = 0x0082AC24 hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_scenery_definition = 0x0082AC30 hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_machines_definition = 0x0082AC3C hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_controls_definition = 0x0082AC48 hs_globals_external.obj size:0xC
+_collision_debug_flag_objects_light_fixtures_definition = 0x0082AC54 hs_globals_external.obj size:0xC
+_collision_debug_flag_try_to_keep_location_valid_definition = 0x0082AC60 hs_globals_external.obj size:0xC
+_collision_debug_flag_skip_passthrough_bipeds_definition = 0x0082AC6C hs_globals_external.obj size:0xC
+_collision_debug_flag_use_vehicle_physics_definition = 0x0082AC78 hs_globals_external.obj size:0xC
+_collision_debug_flag_ignore_cinematic_objects_definition = 0x0082AC84 hs_globals_external.obj size:0xC
+_collision_debug_point_x_definition = 0x0082AC90 hs_globals_external.obj size:0xC
+_collision_debug_point_y_definition = 0x0082AC9C hs_globals_external.obj size:0xC
+_collision_debug_point_z_definition = 0x0082ACA8 hs_globals_external.obj size:0xC
+_collision_debug_vector_i_definition = 0x0082ACB4 hs_globals_external.obj size:0xC
+_collision_debug_vector_j_definition = 0x0082ACC0 hs_globals_external.obj size:0xC
+_collision_debug_vector_k_definition = 0x0082ACCC hs_globals_external.obj size:0xC
+_collision_debug_length_definition = 0x0082ACD8 hs_globals_external.obj size:0xC
+_collision_debug_width_definition = 0x0082ACE4 hs_globals_external.obj size:0xC
+_collision_debug_height_definition = 0x0082ACF0 hs_globals_external.obj size:0xC
+_collision_debug_phantom_bsp_definition = 0x0082ACFC hs_globals_external.obj size:0xC
+_debug_obstacle_path_definition = 0x0082AD08 hs_globals_external.obj size:0xC
+_debug_obstacle_path_on_failure_definition = 0x0082AD14 hs_globals_external.obj size:0xC
+_debug_obstacle_path_start_point_x_definition = 0x0082AD20 hs_globals_external.obj size:0xC
+_debug_obstacle_path_start_point_y_definition = 0x0082AD2C hs_globals_external.obj size:0xC
+_debug_obstacle_path_start_sector_index_definition = 0x0082AD38 hs_globals_external.obj size:0xC
+_debug_obstacle_path_goal_point_x_definition = 0x0082AD44 hs_globals_external.obj size:0xC
+_debug_obstacle_path_goal_point_y_definition = 0x0082AD50 hs_globals_external.obj size:0xC
+_debug_obstacle_path_goal_sector_index_definition = 0x0082AD5C hs_globals_external.obj size:0xC
+_debug_camera_definition = 0x0082AD68 hs_globals_external.obj size:0xC
+_debug_tangent_space_definition = 0x0082AD74 hs_globals_external.obj size:0xC
+_debug_player_definition = 0x0082AD80 hs_globals_external.obj size:0xC
+_debug_structure_definition = 0x0082AD8C hs_globals_external.obj size:0xC
+_debug_structure_automatic_definition = 0x0082AD98 hs_globals_external.obj size:0xC
+_debug_structure_surface_references_definition = 0x0082ADA4 hs_globals_external.obj size:0xC
+_debug_subclusters_definition = 0x0082ADB0 hs_globals_external.obj size:0xC
+_debug_bsp_definition = 0x0082ADBC hs_globals_external.obj size:0xC
+_debug_input_definition = 0x0082ADC8 hs_globals_external.obj size:0xC
+_debug_permanent_decals_definition = 0x0082ADD4 hs_globals_external.obj size:0xC
+_debug_vector_palette_definition = 0x0082ADE0 hs_globals_external.obj size:0xC
+_debug_leaf0_index_definition = 0x0082ADEC hs_globals_external.obj size:0xC
+_debug_leaf1_index_definition = 0x0082ADF8 hs_globals_external.obj size:0xC
+_debug_leaf_connection_index_definition = 0x0082AE04 hs_globals_external.obj size:0xC
+_debug_cluster_index_definition = 0x0082AE10 hs_globals_external.obj size:0xC
+_debug_fog_planes_definition = 0x0082AE1C hs_globals_external.obj size:0xC
+_breakable_surfaces_definition = 0x0082AE28 hs_globals_external.obj size:0xC
+_decals_definition = 0x0082AE34 hs_globals_external.obj size:0xC
+_debug_decals_definition = 0x0082AE40 hs_globals_external.obj size:0xC
+_debug_object_lights_definition = 0x0082AE4C hs_globals_external.obj size:0xC
+_debug_lights_definition = 0x0082AE58 hs_globals_external.obj size:0xC
+_debug_lightmap_sampling_definition = 0x0082AE64 hs_globals_external.obj size:0xC
+_debug_biped_physics_definition = 0x0082AE70 hs_globals_external.obj size:0xC
+_debug_biped_skip_update_definition = 0x0082AE7C hs_globals_external.obj size:0xC
+_debug_biped_skip_collision_definition = 0x0082AE88 hs_globals_external.obj size:0xC
+_debug_biped_limp_body_disable_definition = 0x0082AE94 hs_globals_external.obj size:0xC
+_debug_collision_skip_objects_definition = 0x0082AEA0 hs_globals_external.obj size:0xC
+_debug_collision_skip_vectors_definition = 0x0082AEAC hs_globals_external.obj size:0xC
+_debug_material_effects_definition = 0x0082AEB8 hs_globals_external.obj size:0xC
+_ai_profile_disable_definition = 0x0082AEC4 hs_globals_external.obj size:0xC
+_ai_profile_random_definition = 0x0082AED0 hs_globals_external.obj size:0xC
+_ai_show_definition = 0x0082AEDC hs_globals_external.obj size:0xC
+_ai_show_stats_definition = 0x0082AEE8 hs_globals_external.obj size:0xC
+_ai_show_actors_definition = 0x0082AEF4 hs_globals_external.obj size:0xC
+_ai_show_swarms_definition = 0x0082AF00 hs_globals_external.obj size:0xC
+_ai_show_paths_definition = 0x0082AF0C hs_globals_external.obj size:0xC
+_ai_show_line_of_sight_definition = 0x0082AF18 hs_globals_external.obj size:0xC
+_ai_show_prop_types_definition = 0x0082AF24 hs_globals_external.obj size:0xC
+_ai_show_sound_distance_definition = 0x0082AF30 hs_globals_external.obj size:0xC
+_ai_render_definition = 0x0082AF44 hs_globals_external.obj size:0xC
+_ai_render_all_actors_definition = 0x0082AF50 hs_globals_external.obj size:0xC
+_ai_render_inactive_actors_definition = 0x0082AF5C hs_globals_external.obj size:0xC
+_ai_render_lineoffire_crouching_definition = 0x0082AF68 hs_globals_external.obj size:0xC
+_ai_render_lineoffire_definition = 0x0082AF74 hs_globals_external.obj size:0xC
+_ai_render_lineofsight_definition = 0x0082AF80 hs_globals_external.obj size:0xC
+_ai_render_ballistic_lineoffire_definition = 0x0082AF8C hs_globals_external.obj size:0xC
+_ai_render_encounter_activeregion_definition = 0x0082AF98 hs_globals_external.obj size:0xC
+_ai_render_vision_cones_definition = 0x0082AFA4 hs_globals_external.obj size:0xC
+_ai_render_current_state_definition = 0x0082AFB0 hs_globals_external.obj size:0xC
+_ai_render_detailed_state_definition = 0x0082AFBC hs_globals_external.obj size:0xC
+_ai_render_props_definition = 0x0082AFC8 hs_globals_external.obj size:0xC
+_ai_render_props_web_definition = 0x0082AFD4 hs_globals_external.obj size:0xC
+_ai_render_props_no_friends_definition = 0x0082AFE0 hs_globals_external.obj size:0xC
+_ai_render_props_unreachable_definition = 0x0082AFEC hs_globals_external.obj size:0xC
+_ai_render_props_unopposable_definition = 0x0082AFF8 hs_globals_external.obj size:0xC
+_ai_render_props_target_weight_definition = 0x0082B004 hs_globals_external.obj size:0xC
+_ai_render_idle_look_definition = 0x0082B010 hs_globals_external.obj size:0xC
+_ai_render_support_surfaces_definition = 0x0082B01C hs_globals_external.obj size:0xC
+_ai_render_recent_damage_definition = 0x0082B028 hs_globals_external.obj size:0xC
+_ai_render_threats_definition = 0x0082B034 hs_globals_external.obj size:0xC
+_ai_render_emotions_definition = 0x0082B040 hs_globals_external.obj size:0xC
+_ai_render_audibility_definition = 0x0082B04C hs_globals_external.obj size:0xC
+_ai_render_aiming_vectors_definition = 0x0082B058 hs_globals_external.obj size:0xC
+_ai_render_secondary_looking_definition = 0x0082B064 hs_globals_external.obj size:0xC
+_ai_render_targets_definition = 0x0082B070 hs_globals_external.obj size:0xC
+_ai_render_targets_last_visible_definition = 0x0082B07C hs_globals_external.obj size:0xC
+_ai_render_states_definition = 0x0082B088 hs_globals_external.obj size:0xC
+_ai_render_vitality_definition = 0x0082B094 hs_globals_external.obj size:0xC
+_ai_render_active_cover_seeking_definition = 0x0082B0A0 hs_globals_external.obj size:0xC
+_ai_render_evaluations_definition = 0x0082B0AC hs_globals_external.obj size:0xC
+_ai_render_pursuit_definition = 0x0082B0B8 hs_globals_external.obj size:0xC
+_ai_render_shooting_definition = 0x0082B0C4 hs_globals_external.obj size:0xC
+_ai_render_trigger_definition = 0x0082B0D0 hs_globals_external.obj size:0xC
+_ai_render_projectile_aiming_definition = 0x0082B0DC hs_globals_external.obj size:0xC
+_ai_render_aiming_validity_definition = 0x0082B0E8 hs_globals_external.obj size:0xC
+_ai_render_speech_definition = 0x0082B0F4 hs_globals_external.obj size:0xC
+_ai_render_teams_definition = 0x0082B100 hs_globals_external.obj size:0xC
+_ai_render_player_ratings_definition = 0x0082B10C hs_globals_external.obj size:0xC
+_ai_render_spatial_effects_definition = 0x0082B118 hs_globals_external.obj size:0xC
+_ai_render_firing_positions_definition = 0x0082B124 hs_globals_external.obj size:0xC
+_ai_render_gun_positions_definition = 0x0082B130 hs_globals_external.obj size:0xC
+_ai_render_burst_geometry_definition = 0x0082B13C hs_globals_external.obj size:0xC
+_ai_render_vehicle_avoidance_definition = 0x0082B148 hs_globals_external.obj size:0xC
+_ai_render_vehicles_enterable_definition = 0x0082B154 hs_globals_external.obj size:0xC
+_ai_render_melee_check_definition = 0x0082B160 hs_globals_external.obj size:0xC
+_ai_render_dialogue_variants_definition = 0x0082B16C hs_globals_external.obj size:0xC
+_ai_render_grenades_definition = 0x0082B178 hs_globals_external.obj size:0xC
+_ai_render_danger_zones_definition = 0x0082B184 hs_globals_external.obj size:0xC
+_ai_render_charge_decisions_definition = 0x0082B190 hs_globals_external.obj size:0xC
+_ai_render_control_definition = 0x0082B19C hs_globals_external.obj size:0xC
+_ai_render_activation_definition = 0x0082B1A8 hs_globals_external.obj size:0xC
+_ai_render_paths_definition = 0x0082B1B4 hs_globals_external.obj size:0xC
+_ai_render_paths_selected_only_definition = 0x0082B1C0 hs_globals_external.obj size:0xC
+_ai_render_paths_destination_definition = 0x0082B1CC hs_globals_external.obj size:0xC
+_ai_render_paths_raw_definition = 0x0082B1D8 hs_globals_external.obj size:0xC
+_ai_render_paths_current_definition = 0x0082B1E4 hs_globals_external.obj size:0xC
+_ai_render_paths_failed_definition = 0x0082B1F0 hs_globals_external.obj size:0xC
+_ai_render_paths_smoothed_definition = 0x0082B1FC hs_globals_external.obj size:0xC
+_ai_render_paths_avoided_definition = 0x0082B208 hs_globals_external.obj size:0xC
+_ai_render_paths_avoidance_segment_definition = 0x0082B214 hs_globals_external.obj size:0xC
+_ai_render_paths_avoidance_obstacles_definition = 0x0082B220 hs_globals_external.obj size:0xC
+_ai_render_paths_avoidance_search_definition = 0x0082B22C hs_globals_external.obj size:0xC
+_ai_render_paths_nodes_definition = 0x0082B238 hs_globals_external.obj size:0xC
+_ai_render_paths_nodes_all_definition = 0x0082B244 hs_globals_external.obj size:0xC
+_ai_render_paths_nodes_polygons_definition = 0x0082B250 hs_globals_external.obj size:0xC
+_ai_render_paths_nodes_costs_definition = 0x0082B25C hs_globals_external.obj size:0xC
+_ai_render_paths_nodes_closest_definition = 0x0082B268 hs_globals_external.obj size:0xC
+_ai_render_player_aiming_blocked_definition = 0x0082B274 hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_definition = 0x0082B280 hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_rays_definition = 0x0082B28C hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_sense_t_definition = 0x0082B298 hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_avoid_t_definition = 0x0082B2A4 hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_clear_time_definition = 0x0082B2B0 hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_weights_definition = 0x0082B2BC hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_objects_definition = 0x0082B2C8 hs_globals_external.obj size:0xC
+_ai_render_vector_avoidance_intermediate_definition = 0x0082B2D4 hs_globals_external.obj size:0xC
+_ai_render_postcombat_definition = 0x0082B2E0 hs_globals_external.obj size:0xC
+_ai_render_clumps_definition = 0x0082B2EC hs_globals_external.obj size:0xC
+_ai_render_clump_props_definition = 0x0082B2F8 hs_globals_external.obj size:0xC
+_ai_render_sectors_definition = 0x0082B304 hs_globals_external.obj size:0xC
+_ai_render_sector_bsps_definition = 0x0082B310 hs_globals_external.obj size:0xC
+_ai_render_sector_link_errors_definition = 0x0082B31C hs_globals_external.obj size:0xC
+_ai_render_intersection_links_definition = 0x0082B328 hs_globals_external.obj size:0xC
+_ai_render_non_walkable_sectors_definition = 0x0082B334 hs_globals_external.obj size:0xC
+_ai_render_sector_geometry_errors_definition = 0x0082B340 hs_globals_external.obj size:0xC
+_ai_pathfinding_generation_verbose_definition = 0x0082B34C hs_globals_external.obj size:0xC
+_ai_render_sectors_range_max_definition = 0x0082B358 hs_globals_external.obj size:0xC
+_ai_render_sectors_range_min_definition = 0x0082B364 hs_globals_external.obj size:0xC
+_ai_render_link_specific_definition = 0x0082B370 hs_globals_external.obj size:0xC
+_ai_render_links_definition = 0x0082B37C hs_globals_external.obj size:0xC
+_ai_orders_print_entries_definition = 0x0082B388 hs_globals_external.obj size:0xC
+_ai_orders_print_entries_verbose_definition = 0x0082B394 hs_globals_external.obj size:0xC
+_ai_render_orders_definition = 0x0082B3A0 hs_globals_external.obj size:0xC
+_ai_render_behavior_stack_definition = 0x0082B3AC hs_globals_external.obj size:0xC
+_ai_render_combat_status_definition = 0x0082B3B8 hs_globals_external.obj size:0xC
+_ai_render_decisions_definition = 0x0082B3C4 hs_globals_external.obj size:0xC
+_ai_render_command_scripts_definition = 0x0082B3D0 hs_globals_external.obj size:0xC
+_ai_hide_actor_errors_definition = 0x0082B3DC hs_globals_external.obj size:0xC
+_ai_debug_tracking_data_definition = 0x0082B3E8 hs_globals_external.obj size:0xC
+_ai_debug_perception_data_definition = 0x0082B3F4 hs_globals_external.obj size:0xC
+_ai_debug_combat_status_definition = 0x0082B400 hs_globals_external.obj size:0xC
+_ai_render_tracked_props_definition = 0x0082B40C hs_globals_external.obj size:0xC
+_ai_render_joint_behaviors_definition = 0x0082B418 hs_globals_external.obj size:0xC
+_ai_debug_prop_refresh_definition = 0x0082B424 hs_globals_external.obj size:0xC
+_ai_current_squad_definition = 0x0082B430 hs_globals_external.obj size:0xC
+_ai_current_actor_definition = 0x0082B43C hs_globals_external.obj size:0xC
+_ai_render_vehicle_turns_definition = 0x0082B448 hs_globals_external.obj size:0xC
+_ai_render_discarded_firing_positions_definition = 0x0082B454 hs_globals_external.obj size:0xC
+_ai_inspect_avoidance_failure_definition = 0x0082B460 hs_globals_external.obj size:0xC
+_ai_render_action_selection_failure_definition = 0x0082B46C hs_globals_external.obj size:0xC
+_ai_print_pursuit_checks_definition = 0x0082B478 hs_globals_external.obj size:0xC
+_ai_print_rules_definition = 0x0082B484 hs_globals_external.obj size:0xC
+_ai_print_rule_values_definition = 0x0082B490 hs_globals_external.obj size:0xC
+_ai_print_major_upgrade_definition = 0x0082B49C hs_globals_external.obj size:0xC
+_ai_print_respawn_definition = 0x0082B4A8 hs_globals_external.obj size:0xC
+_ai_print_evaluation_statistics_definition = 0x0082B4B4 hs_globals_external.obj size:0xC
+_ai_print_communication_definition = 0x0082B4C0 hs_globals_external.obj size:0xC
+_ai_print_communication_player_definition = 0x0082B4CC hs_globals_external.obj size:0xC
+_ai_print_vocalizations_definition = 0x0082B4D8 hs_globals_external.obj size:0xC
+_ai_print_placement_definition = 0x0082B4E4 hs_globals_external.obj size:0xC
+_ai_print_speech_definition = 0x0082B4F0 hs_globals_external.obj size:0xC
+_ai_print_speech_timers_definition = 0x0082B4FC hs_globals_external.obj size:0xC
+_ai_print_allegiance_definition = 0x0082B508 hs_globals_external.obj size:0xC
+_ai_print_lost_speech_definition = 0x0082B514 hs_globals_external.obj size:0xC
+_ai_print_migration_definition = 0x0082B520 hs_globals_external.obj size:0xC
+_ai_print_automatic_migration_definition = 0x0082B52C hs_globals_external.obj size:0xC
+_ai_print_scripting_definition = 0x0082B538 hs_globals_external.obj size:0xC
+_ai_print_surprise_definition = 0x0082B544 hs_globals_external.obj size:0xC
+_ai_print_command_lists_definition = 0x0082B550 hs_globals_external.obj size:0xC
+_ai_print_damage_modifiers_definition = 0x0082B55C hs_globals_external.obj size:0xC
+_ai_print_secondary_looking_definition = 0x0082B568 hs_globals_external.obj size:0xC
+_ai_print_oversteer_definition = 0x0082B574 hs_globals_external.obj size:0xC
+_ai_print_conversations_definition = 0x0082B580 hs_globals_external.obj size:0xC
+_ai_print_killing_sprees_definition = 0x0082B58C hs_globals_external.obj size:0xC
+_ai_print_acknowledgement_definition = 0x0082B598 hs_globals_external.obj size:0xC
+_ai_print_unfinished_paths_definition = 0x0082B5A4 hs_globals_external.obj size:0xC
+_ai_print_bsp_transition_definition = 0x0082B5B0 hs_globals_external.obj size:0xC
+_ai_print_uncovering_definition = 0x0082B5BC hs_globals_external.obj size:0xC
+_ai_debug_fast_los_definition = 0x0082B5C8 hs_globals_external.obj size:0xC
+_ai_debug_oversteer_disable_definition = 0x0082B5D4 hs_globals_external.obj size:0xC
+_ai_debug_evaluate_all_positions_definition = 0x0082B5E0 hs_globals_external.obj size:0xC
+_ai_debug_path_definition = 0x0082B5EC hs_globals_external.obj size:0xC
+_ai_debug_path_start_freeze_definition = 0x0082B5F8 hs_globals_external.obj size:0xC
+_ai_debug_path_end_freeze_definition = 0x0082B604 hs_globals_external.obj size:0xC
+_ai_debug_path_flood_definition = 0x0082B610 hs_globals_external.obj size:0xC
+_ai_debug_path_maximum_radius_definition = 0x0082B61C hs_globals_external.obj size:0xC
+_ai_debug_path_attractor_definition = 0x0082B628 hs_globals_external.obj size:0xC
+_ai_debug_path_attractor_radius_definition = 0x0082B634 hs_globals_external.obj size:0xC
+_ai_debug_path_attractor_weight_definition = 0x0082B640 hs_globals_external.obj size:0xC
+_ai_debug_path_accept_radius_definition = 0x0082B64C hs_globals_external.obj size:0xC
+_ai_debug_ballistic_lineoffire_freeze_definition = 0x0082B658 hs_globals_external.obj size:0xC
+_ai_debug_communication_random_disabled_definition = 0x0082B664 hs_globals_external.obj size:0xC
+_ai_debug_communication_timeout_disabled_definition = 0x0082B670 hs_globals_external.obj size:0xC
+_ai_debug_communication_unit_repeat_disabled_definition = 0x0082B67C hs_globals_external.obj size:0xC
+_ai_debug_communication_focus_enable_definition = 0x0082B688 hs_globals_external.obj size:0xC
+_ai_debug_blind_definition = 0x0082B694 hs_globals_external.obj size:0xC
+_ai_debug_deaf_definition = 0x0082B6A0 hs_globals_external.obj size:0xC
+_ai_debug_invisible_player_definition = 0x0082B6AC hs_globals_external.obj size:0xC
+_ai_debug_ignore_player_definition = 0x0082B6B8 hs_globals_external.obj size:0xC
+_ai_debug_flee_always_definition = 0x0082B6C4 hs_globals_external.obj size:0xC
+_ai_debug_force_all_active_definition = 0x0082B6D0 hs_globals_external.obj size:0xC
+_ai_debug_disable_wounded_sounds_definition = 0x0082B6DC hs_globals_external.obj size:0xC
+_ai_debug_force_vocalizations_definition = 0x0082B6E8 hs_globals_external.obj size:0xC
+_ai_debug_force_crouch_definition = 0x0082B6F4 hs_globals_external.obj size:0xC
+_ai_debug_path_disable_smoothing_definition = 0x0082B700 hs_globals_external.obj size:0xC
+_ai_debug_path_disable_obstacle_avoidance_definition = 0x0082B70C hs_globals_external.obj size:0xC
+_ai_fix_defending_guard_firing_positions_definition = 0x0082B718 hs_globals_external.obj size:0xC
+_ai_fix_actor_variants_definition = 0x0082B724 hs_globals_external.obj size:0xC
+_net_bitstream_debug_definition = 0x0082B730 hs_globals_external.obj size:0xC
+_net_never_timeout_definition = 0x0082B73C hs_globals_external.obj size:0xC
+_net_traffic_warnings_definition = 0x0082B748 hs_globals_external.obj size:0xC
+_net_traffic_print_definition = 0x0082B754 hs_globals_external.obj size:0xC
+_net_experimental_definition = 0x0082B760 hs_globals_external.obj size:0xC
+_net_status_link_definition = 0x0082B76C hs_globals_external.obj size:0xC
+_net_status_sim_definition = 0x0082B778 hs_globals_external.obj size:0xC
+_net_status_channels_definition = 0x0082B784 hs_globals_external.obj size:0xC
+_net_status_connections_definition = 0x0082B790 hs_globals_external.obj size:0xC
+_net_status_message_queues_definition = 0x0082B79C hs_globals_external.obj size:0xC
+_net_sim_definition = 0x0082B7A8 hs_globals_external.obj size:0xC
+_net_sim_latency_definition = 0x0082B7B4 hs_globals_external.obj size:0xC
+_net_sim_latency_wander_definition = 0x0082B7C0 hs_globals_external.obj size:0xC
+_net_sim_latency_period_definition = 0x0082B7CC hs_globals_external.obj size:0xC
+_net_sim_latency_random_definition = 0x0082B7D8 hs_globals_external.obj size:0xC
+_net_sim_spike_chance_definition = 0x0082B7E4 hs_globals_external.obj size:0xC
+_net_sim_spike_amount_definition = 0x0082B7F0 hs_globals_external.obj size:0xC
+_net_sim_spike_duration_definition = 0x0082B7FC hs_globals_external.obj size:0xC
+_net_sim_drop_definition = 0x0082B808 hs_globals_external.obj size:0xC
+_net_sim_dropspike_chance_definition = 0x0082B814 hs_globals_external.obj size:0xC
+_net_sim_dropspike_amount_definition = 0x0082B820 hs_globals_external.obj size:0xC
+_net_sim_dropspike_duration_definition = 0x0082B82C hs_globals_external.obj size:0xC
+_net_test_definition = 0x0082B838 hs_globals_external.obj size:0xC
+_net_test_rate_definition = 0x0082B844 hs_globals_external.obj size:0xC
+_net_test_update_server_definition = 0x0082B850 hs_globals_external.obj size:0xC
+_net_test_update_client_definition = 0x0082B85C hs_globals_external.obj size:0xC
+_net_test_channel_from_ping_definition = 0x0082B868 hs_globals_external.obj size:0xC
+_net_test_channel_ignore_definition = 0x0082B874 hs_globals_external.obj size:0xC
+_net_test_channel_accept_definition = 0x0082B880 hs_globals_external.obj size:0xC
+_player_autoaim_definition = 0x0082B88C hs_globals_external.obj size:0xC
+_player_magnetism_definition = 0x0082B898 hs_globals_external.obj size:0xC
+_debug_player_teleport_definition = 0x0082B8A4 hs_globals_external.obj size:0xC
+_display_rumble_status_lines_definition = 0x0082B8B0 hs_globals_external.obj size:0xC
+_texture_cache_graph_definition = 0x0082B8BC hs_globals_external.obj size:0xC
+_texture_cache_list_definition = 0x0082B8C8 hs_globals_external.obj size:0xC
+_texture_cache_force_low_detail_definition = 0x0082B8D4 hs_globals_external.obj size:0xC
+_texture_cache_force_medium_detail_definition = 0x0082B8E0 hs_globals_external.obj size:0xC
+_geometry_cache_graph_definition = 0x0082B8EC hs_globals_external.obj size:0xC
+_geometry_cache_list_definition = 0x0082B8F8 hs_globals_external.obj size:0xC
+_geometry_cache_hog_memory_definition = 0x0082B904 hs_globals_external.obj size:0xC
+_director_camera_switch_fast_definition = 0x0082B910 hs_globals_external.obj size:0xC
+_debug_recording_definition = 0x0082B91C hs_globals_external.obj size:0xC
+_debug_recording_newlines_definition = 0x0082B928 hs_globals_external.obj size:0xC
+_debug_player_color_definition = 0x0082B934 hs_globals_external.obj size:0xC
+_allow_out_of_sync_definition = 0x0082B940 hs_globals_external.obj size:0xC
+_global_connection_dont_timeout_definition = 0x0082B94C hs_globals_external.obj size:0xC
+_vehicle_status_display_definition = 0x0082B964 hs_globals_external.obj size:0xC
+_non_linear_turning_definition = 0x0082B970 hs_globals_external.obj size:0xC
+_biped_meter_display_definition = 0x0082B97C hs_globals_external.obj size:0xC
+_display_verbose_disk_usage_definition = 0x0082B988 hs_globals_external.obj size:0xC
+_display_disk_usage_definition = 0x0082B994 hs_globals_external.obj size:0xC
+_bitmap_downsample_definition = 0x0082B9AC hs_globals_external.obj size:0xC
+?hs_external_globals@@3PAPAUhs_global_external@@A = 0x0082B9B8 hs_globals_external.obj size:0xA7C
+
+# hs_runtime.obj
+?typecasting_procedures@@3PAY0DH@P6AJJ@ZA = 0x008261E8 hs_runtime.obj size:0x2F44
+_hs_runtime_globals = 0x00E6B2A8 hs_runtime.obj size:0x4
+?parameter_types@?1??hs_evaluate_inequality@@YAXFJ_N@Z@4PAFA = 0x00E6B2D0 hs_runtime.obj size:0x4
+
+# hud_definitions.obj
+?global_hud_anchor_names@@3PAPBDA = 0x007DC460 hud_definitions.obj size:0x14
+
+# hud_messaging.obj
+?g_import_icon_names@@3PAPAGA = 0x007D5498 hud_messaging.obj size:0xA0
+_hud_messaging_globals = 0x008B6F08 hud_messaging.obj size:0x4
+
+# hud_nav_points.obj
+_nav_point_data = 0x00E7FF6C hud_nav_points.obj size:0x4
+
+# hud_unit.obj
+_unit_hud_globals = 0x00E7FF90 hud_unit.obj size:0x4
+
+# hud_weapon.obj
+_weapon_hud_globals = 0x00E6B4F4 hud_weapon.obj size:0x4
+
+# integer_math.obj
+?global_integer_origin2d@@3PATpoint2d@@A = 0x007FDAB4 integer_math.obj size:0x4
+_integer_origin2d = 0x008D7FF4 integer_math.obj size:0x4
+
+# light_volumes.obj
+_light_volume_globals = 0x00ED84CC light_volumes.obj size:0x4
+
+# lightning.obj
+_lightning_globals = 0x00ED84A8 lightning.obj size:0x4
+
+# main.obj
+?debug_console_pauses_game@@3_NA = 0x007FD780 main.obj size:0x1
+_main_globals = 0x008D7E50 main.obj size:0x5C
+
+# main_game.obj
+_main_game_globals = 0x008FB728 main_game.obj size:0x50C
+
+# main_screenshot.obj
+_movie_globals = 0x00D6BCD0 main_screenshot.obj size:0x18
+_screenshot_globals = 0x00D6BCE8 main_screenshot.obj size:0x10C
+
+# model_animation_definitions.obj
+?damage_direction_string_id_list@@3PAW4string_id@@A = 0x007F5FC0 model_animation_definitions.obj size:0x10
+
+# model_animations.obj
+?hs_model_animation_compression_enabled@@3_NA = 0x008010A8 model_animations.obj size:0x1
+
+# model_definitions.obj
+?global_model_state_names@@3PAPBDA = 0x007FA910 model_definitions.obj size:0x24
+
+# network_game_globals.obj
+_global_network_game_client = 0x00B87A98 network_game_globals.obj size:0x4
+_want_to_teardown_networking = 0x00B87A9E network_game_globals.obj size:0x4
+
+# network_globals.obj
+??_7c_network_message_gateway@@6B@ = 0x007728F0 network_globals.obj size:0x4
+?network_internal_globals@@3Us_network_internal_globals@@A = 0x00B2A688 network_globals.obj size:0x5D408
+
+# network_life_cycle.obj
+_life_cycle_globals = 0x00ED6EFC network_life_cycle.obj size:0x14
+
+# network_message_gateway.obj
+?k_network_message_experimental_packet_header@@3PBDB = 0x0083428C network_message_gateway.obj size:0x4
+
+# network_messages.obj
+_network_game_messages = 0x00834480 network_messages.obj size:0x118
+_network_game_message_buffer = 0x00ED7C18 network_messages.obj size:0x404
+
+# object_deleted_procs.obj
+?object_deleted_procs@@3PAP6AXJ@ZA = 0x00823330 object_deleted_procs.obj size:0xC
+
+# object_lights.obj
+?default_object_lighting@@3Urender_lighting@@B = 0x007569B0 object_lights.obj size:0x58
+?volume_color@?BEI@??light_build_visibility_projections@@YAXPBUlight_state@@PBUlight_geometry@@PAUvisibility_projection@@PAJ@Z@4HA = 0x008FAEE8 object_lights.obj size:0x4
+
+# object_types.obj
+?object_data_definition@@3Uobject_type_definition@@A = 0x007FBA48 object_types.obj size:0xA8
+?unit_data_definition@@3Uobject_type_definition@@A = 0x007FBAF8 object_types.obj size:0xA8
+?biped_data_definition@@3Uobject_type_definition@@A = 0x007FBBA8 object_types.obj size:0xA8
+?vehicle_data_definition@@3Uobject_type_definition@@A = 0x007FBC58 object_types.obj size:0xA8
+?item_data_definition@@3Uobject_type_definition@@A = 0x007FBD08 object_types.obj size:0xA8
+?weapon_data_definition@@3Uobject_type_definition@@A = 0x007FBDB8 object_types.obj size:0xA8
+?equipment_data_definition@@3Uobject_type_definition@@A = 0x007FBE68 object_types.obj size:0xA8
+?garbage_data_definition@@3Uobject_type_definition@@A = 0x007FBF18 object_types.obj size:0xA8
+?projectile_data_definition@@3Uobject_type_definition@@A = 0x007FBFC8 object_types.obj size:0xA8
+?scenery_data_definition@@3Uobject_type_definition@@A = 0x007FC078 object_types.obj size:0xA8
+?sound_scenery_data_definition@@3Uobject_type_definition@@A = 0x007FC128 object_types.obj size:0xA8
+?device_data_definition@@3Uobject_type_definition@@A = 0x007FC1D8 object_types.obj size:0xA8
+?machine_data_definition@@3Uobject_type_definition@@A = 0x007FC288 object_types.obj size:0xA8
+?control_data_definition@@3Uobject_type_definition@@A = 0x007FC338 object_types.obj size:0xA8
+?light_fixture_data_definition@@3Uobject_type_definition@@A = 0x007FC3E8 object_types.obj size:0xA4
+?object_type_definitions@@3PAPAUobject_type_definition@@A = 0x007FC494 object_types.obj size:0x2C
+
+# objects.obj
+?debug_objects_physics_models@@3_NA = 0x00801C35 objects.obj size:0x5
+_object_memory_pool = 0x008D8AEC objects.obj size:0x4
+_object_globals = 0x008D8AF4 objects.obj size:0x4
+
+# observer.obj
+_observer_maximum_accelerations = 0x0076CC14 observer.obj size:0x14
+?g_camera_speed@@3MA = 0x00814454 observer.obj size:0x4
+_observer_parameter_derivative_real_counts = 0x00814464 observer.obj size:0xC
+_observer_globals = 0x00B04048 observer.obj size:0xB94
+
+# old_render_debug.obj
+?debug_cluster_index@@3JA = 0x008073E0 old_render_debug.obj size:0x4
+
+# old_shader_definitions.obj
+?global_shader_effect_alpha_blended@@3Ushader_effect@@A = 0x007D3B18 old_shader_definitions.obj size:0xB4
+
+# orbiting_camera.obj
+_orbiting_camera_latency = 0x0079E0A4 orbiting_camera.obj size:0x4
+_orbiting_camera_z_offset = 0x0079E0A8 orbiting_camera.obj size:0x4
+
+# periodic_functions.obj
+?transition_function_tables@@3PAY0EAA@EA = 0x007CF4F0 periodic_functions.obj size:0x1800
+
+# physics.obj
+?depths_of_hell@@3Ureal_plane3d@@A = 0x00813870 physics.obj size:0x10
+
+# player_control.obj
+?player_look_zoomed_scale@@3MA = 0x0081EC00 player_control.obj size:0x4
+
+# player_effects.obj
+_player_effect_globals = 0x00B98DF0 player_effects.obj size:0x4
+
+# player_queues_new.obj
+_update_client_globals = 0x00E6F628 player_queues_new.obj size:0x10498
+
+# profile.obj
+?format_strings@@3PAPBDA = 0x00800234 profile.obj size:0xC
+_g_profile_summary_mode = 0x008D85A4 profile.obj size:0x4
+
+# profile_render.obj
+?profile_list_count@@3JA = 0x00821F60 profile_render.obj size:0x4
+
+# projectile_definitions.obj
+?default_projectile_material_response@@3Uprojectile_material_response_definition@@A = 0x007ECD88 projectile_definitions.obj size:0xA0
+
+# projectiles.obj
+?global_effect_marker_names@@3PAW4string_id@@A = 0x0081536C projectiles.obj size:0x18
+
+# props.obj
+?global_prop_types@@3PAUprop_type@@A = 0x00831A00 props.obj size:0xA0
+
+# rasterizer_cinematics.obj
+_rasterizer_cinematic_globals = 0x00BA2344 rasterizer_cinematics.obj size:0x4
+
+# rasterizer_debug.obj
+_debug_data = 0x00BA2390 rasterizer_debug.obj size:0x20
+
+# rasterizer_globals.obj
+?stencilshadow_control@@3Ustencilshadow_control_info@@A = 0x00807818 rasterizer_globals.obj size:0xE0
+
+# rasterizer_lens_flares.obj
+_local_lens_flare_occlusion_test_results2 = 0x00CAAFB0 rasterizer_lens_flares.obj size:0x40020
+_local_lens_flare_occlusion_test_results = 0x00CEAFD0 rasterizer_lens_flares.obj size:0x7700
+_local_lens_flare_count = 0x00CFC6D0 rasterizer_lens_flares.obj size:0x8
+
+# real_math.obj
+_private_identity_orientation = 0x00713334 real_math.obj size:0x20
+_private_identity4x3 = 0x00713354 real_math.obj size:0x34
+_private_negative_identity4x3 = 0x00713388 real_math.obj size:0x34
+_private_null_rectangle = 0x007133BC real_math.obj size:0x18
+_private_zero_rectangle = 0x007133D4 real_math.obj size:0x18
+?global_projection3d_mappings@@3QAY111$$CBFA = 0x007133EC real_math.obj size:0x18
+?global_zero_rectangle3d@@3PBTreal_rectangle3d@@B = 0x007D5434 real_math.obj size:0x4
+
+# recorded_animations.obj
+?debug_recording_newlines@@3FA = 0x00821E68 recorded_animations.obj size:0x2
+
+# scenario.obj
+?global_structure_bsp_index@@3FA = 0x007FBA44 scenario.obj size:0x2
+
+# screen_custom_game_map_select.obj
+??_7c_custom_game_map_list@@6B@ = 0x0079C680 screen_custom_game_map_select.obj size:0x44
+?g_level_names@@3PAPAGA = 0x00834174 screen_custom_game_map_select.obj size:0x20
+
+# screen_error_dialog.obj
+??_7?$c_slot2@Vc_screen_error_dialog_ok_cancel@@PAUs_event_record@@F@@6B@ = 0x007AEE88 screen_error_dialog.obj size:0x4
+??_7c_screen_error_dialog_ok_cancel@@6B@ = 0x007AEE90 screen_error_dialog.obj size:0x5C
+
+# screen_gamertag_select.obj
+??_7c_gamertag_list@@6B@ = 0x007AB6A0 screen_gamertag_select.obj size:0x44
+
+# screen_multiplayer_pregame_lobby.obj
+??_7c_screen_multiplayer_pregame_lobby@@6B@ = 0x0079C180 screen_multiplayer_pregame_lobby.obj size:0x5C
+??_7?$c_slot2@Vc_network_player_list@@PAUs_event_record@@J@@6B@ = 0x0079C380 screen_multiplayer_pregame_lobby.obj size:0x4
+
+# screen_press_start_introduction.obj
+??_7c_screen_press_start_introduction@@6B@ = 0x0079C798 screen_press_start_introduction.obj size:0x5C
+
+# screen_settings.obj
+??_7c_settings_list@@6B@ = 0x007AE9D8 screen_settings.obj size:0x44
+
+# screen_single_player_difficulty_select.obj
+??_7c_single_player_difficulty_list@@6B@ = 0x007AF0F8 screen_single_player_difficulty_select.obj size:0x44
+
+# screen_single_player_level_select.obj
+??_7c_single_player_level_list@@6B@ = 0x007AE858 screen_single_player_level_select.obj size:0x44
+?g_next_desired_single_player_map_index@c_single_player_level_list@@1FA = 0x0083B880 screen_single_player_level_select.obj size:0x2
+
+# screen_single_player_profile_select.obj
+??_7c_screen_single_player_profile_select@@6B@ = 0x0079BF40 screen_single_player_profile_select.obj size:0x5C
+_g_displayed_profile_names = 0x00ED05E8 screen_single_player_profile_select.obj size:0x6400
+
+# sound_definitions.obj
+?sound_sample_rate_samples_per_second@@3QBJB = 0x00738648 sound_definitions.obj size:0x8
+
+# styles.obj
+?global_attitude_names@@3PAPBDA = 0x007D88A8 styles.obj size:0xC
+
+# tag_groups.obj
+?k_string_id_index_mask@@3KA = 0x007C9D10 tag_groups.obj size:0x4
+
+# terminal.obj
+?terminal_render_enable@@3_NA = 0x007FD810 terminal.obj size:0x4
+_terminal_globals = 0x008D7F1C terminal.obj size:0x1C
+
+# tif_dirinfo.obj
+_tiffDataWidth = 0x0083FA9C tif_dirinfo.obj size:0x34
+
+# tif_swab.obj
+_TIFFNoBitRevTable = 0x0083FD28 tif_swab.obj size:0x100
+
+# unit_action_system.obj
+_unit_action_vehicle_enter_definition = 0x00822B88 unit_action_system.obj size:0x10
+_unit_action_vehicle_exit_definition = 0x00822B98 unit_action_system.obj size:0x10
+_unit_action_vehicle_exit_immediate_definition = 0x00822BA8 unit_action_system.obj size:0x10
+_unit_action_grenade_definition = 0x00822BB8 unit_action_system.obj size:0x10
+_unit_action_weapon_primary_recoil_definition = 0x00822BC8 unit_action_system.obj size:0x10
+_unit_action_weapon_secondary_recoil_definition = 0x00822BD8 unit_action_system.obj size:0x10
+_unit_action_weapon_primary_chamber_definition = 0x00822BE8 unit_action_system.obj size:0x10
+_unit_action_weapon_secondary_chamber_definition = 0x00822BF8 unit_action_system.obj size:0x10
+_unit_action_weapon_primary_reload_definition = 0x00822C08 unit_action_system.obj size:0x10
+_unit_action_weapon_secondary_reload_definition = 0x00822C18 unit_action_system.obj size:0x10
+_unit_action_weapon_primary_charged_definition = 0x00822C28 unit_action_system.obj size:0x10
+_unit_action_weapon_secondary_charged_definition = 0x00822C38 unit_action_system.obj size:0x10
+_unit_action_weapon_ready_definition = 0x00822C48 unit_action_system.obj size:0x10
+_unit_action_weapon_switch_definition = 0x00822C58 unit_action_system.obj size:0x10
+_unit_action_weapon_drop_definition = 0x00822C68 unit_action_system.obj size:0x10
+_unit_action_open_definition = 0x00822C78 unit_action_system.obj size:0x10
+_unit_action_close_definition = 0x00822C88 unit_action_system.obj size:0x10
+_unit_action_ai_impulse_definition = 0x00822C98 unit_action_system.obj size:0x10
+_unit_action_melee_definition = 0x00822CA8 unit_action_system.obj size:0x10
+_unit_action_vehicle_board_definition = 0x00822CB8 unit_action_system.obj size:0x10
+_unit_action_vehicle_ejection_definition = 0x00822CC8 unit_action_system.obj size:0x10
+?global_unit_action_list@@3PAPAUunit_action_definition@@A = 0x00822CD8 unit_action_system.obj size:0x5C
+
+# unit_dialogue.obj
+?global_speech_priority_names@@3PAPBDA = 0x00818F58 unit_dialogue.obj size:0x2C
+
+# units.obj
+?magic_base_animation_seat_index@@3FA = 0x0080D440 units.obj size:0x8
+_unit_globals = 0x00955600 units.obj size:0x4
+
+# upload_debug.obj
+?g_upload_debug_table@@3PAUs_upload_debug_datum@@A = 0x0081975C upload_debug.obj size:0x20
+
+# user_interface_model_block.obj
+??_7c_model_widget@@6B@ = 0x007ABED0 user_interface_model_block.obj size:0x40
+
+# user_interface_process.obj
+??_7c_user_interface_process@@6B@ = 0x007AB94C user_interface_process.obj size:0x4
+
+# user_interface_widget_button.obj
+??_7c_button_widget@@6B@ = 0x0079D5F8 user_interface_widget_button.obj size:0x40
+
+# user_interface_widget_list.obj
+??_7c_list_widget@@6B@ = 0x0079CB98 user_interface_widget_list.obj size:0x44
+
+# user_interface_widget_table_view.obj
+??_7c_table_view_widget@@6B@ = 0x0079D3A8 user_interface_widget_table_view.obj size:0x48
+
+# vehicles.obj
+?non_linear_turning@@3MA = 0x00817760 vehicles.obj size:0x8
+_profile_section_vehicle_update = 0x00817768 vehicles.obj size:0x5F8
+
+# visibility.obj
+?visibility_merge_fudge_factor@@3MA = 0x0082335C visibility.obj size:0x4
+
+# widgets.obj
+_widget_type_definitions = 0x00821E88 widgets.obj size:0xC8
+
+# wind.obj
+?global_environment_index@@3JA = 0x0081391C wind.obj size:0x4

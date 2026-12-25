@@ -7,7 +7,7 @@
 #include "cseries/profile.h"
 #include "memory/crc.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <limits.h>
 #include <stddef.h>
 #include <stdio.h>

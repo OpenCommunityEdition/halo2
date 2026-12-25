@@ -10,7 +10,7 @@
 #include "math/real_math.h"
 #include "scenario/scenario.h"
 #include "tag_files/tag_groups.h"
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 SEGMENT = re.compile(r"^ ([0-9a-f]{4}):([0-9a-f]{8}) ([0-9a-f]{8})H (\S+)\s+(CODE|DATA)$")
-SYMBOL = re.compile(r"^ ([0-9a-f]{4}):([0-9a-f]{8})       (\S+)\s+([0-9a-f]{8}) (f)?\s*(i)?\s*(\S.*)?$")
+SYMBOL = re.compile(r"^ ([0-9a-f]{4}):([0-9a-f]{8})       (\S+)\s+([0-9a-f]{8}) (f)?\s*(?:(i)\s+)?(\S.*)?$")
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,7 @@
 #include "cseries/cseries.h"
 #include "input/haloautotest.h"
 #include "input/input.h"
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

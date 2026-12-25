@@ -76,7 +76,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <xbdm.h>
 
 /* ---------- constants */

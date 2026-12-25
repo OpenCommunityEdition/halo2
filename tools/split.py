@@ -32,13 +32,13 @@ import folded
 from coff import Coff
 from linker_map import LinkerMap
 from statics import find_statics
-from xbe import Xbe
+from xbe import load as load_executable
 
 HEX = re.compile(r"0x([0-9a-f]+)")
 MEMORY = re.compile(r"\[([^\]]*)\]")
 CHUNK = 1500
 SCAN_VERSION = 1  # of what Scanner.instructions keeps
-FILL = 0xCC
+FILL = b"\xCC\x90"  # between functions, from the linker and, when an object has them all in one section, from the compiler
 DIR32, REL32 = 6, 20
 EXECUTABLE = "executable"
 EXCEPT_LIST = "__except_list"  # absolute symbol, value 0: the compiler writes fs:[0] as fs:[__except_list]
@@ -306,7 +306,7 @@ class Splitter:
         # A jump gets the name of its function.
         self.jumps = {}
         table = self.xbe.read(self.text.va, min(0x4000, self.text.end - self.text.va))
-        at = len(table) - len(table.lstrip(bytes([FILL])))
+        at = len(table) - len(table.lstrip(FILL))
         while table[at:at + 1] == b"\xE9":
             target = self.text.va + at + 5 + int.from_bytes(table[at + 1:at + 5], "little", signed=True)
             if self.text.va + at in by_address or target not in self.names:
@@ -329,7 +329,12 @@ class Splitter:
         for start, end in zip(starts, starts[1:] + [self.text.end]):
             if start in real:
                 code = self.xbe.read(start, end - start)
-                size = len(code.rstrip(bytes([FILL])))
+                size = len(code.rstrip(FILL))
+                # The last byte of a call or jump at the end can look like padding too.
+                size += next((n for n in (1, 2, 3, 4) if size + n <= len(code) and code[size + n - 5:size + n - 4] in (b"\xE8", b"\xE9")
+                              and start + size + n + int.from_bytes(code[size + n - 4:size + n], "little", signed=True) in real), 0)
+                if size < len(code) and code[size - 1] == 0xEB and code[size] == 0x90:
+                    size += 1
                 if self.names[start].startswith("__ehhandler$") and code[0] == 0xB8:
                     size = 10  # `mov eax, table; jmp ___CxxFrameHandler`. What follows are unwinding funclets.
                 # After a last call that doesn't return the compiler puts an int3, the same byte as the padding.
@@ -673,7 +678,7 @@ def main():
     parser.add_argument("--homes", type=Path, help="map of a version that is not folded, for the objects of static functions")
     args = parser.parse_args()
 
-    xbe = Xbe(args.xbe)
+    xbe = load_executable(args.xbe)
     linker_map = LinkerMap(args.map)
     if args.homes:
         linker_map.correct_homes(LinkerMap(args.homes))

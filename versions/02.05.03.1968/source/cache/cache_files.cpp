@@ -16,7 +16,7 @@
 #include "tag_files/tag_groups.h"
 
 #include <stdio.h>
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

@@ -1,6 +1,6 @@
 /* ---------- headers */
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>

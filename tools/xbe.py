@@ -1,4 +1,5 @@
-"""Original Xbox executable (.xbe) reader, and an XBE -> PE wrapper for tools that only read PE."""
+"""Reader for original Xbox executables (.xbe), and an XBE -> PE wrapper for tools that only read PE. Windows programs (.exe) are
+read through the same interface: `load` takes either."""
 
 import struct
 from dataclasses import dataclass
@@ -108,3 +109,26 @@ class Xbe:
                                4, 0, 0, 0, 4, 0, 0, image_size, headers_size, 0, 14, 0,
                                0x100000, 0x1000, 0x100000, 0x1000, 0, 16).ljust(0xE0, b"\0")
         return (dos + coff + optional + bytes(table)).ljust(headers_size, b"\0") + bytes(body)
+
+
+class Pe(Xbe):
+    """A Windows program."""
+
+    def __init__(self, path):
+        self.data = data = Path(path).read_bytes()
+        header = self._u32(0x3C)
+        if data[:2] != b"MZ" or data[header:header + 4] != b"PE\0\0":
+            raise ValueError(f"{path} is no Windows program")
+        count, self.pe_timestamp, optional = *struct.unpack_from("<HI", data, header + 6), struct.unpack_from("<H", data, header + 20)[0]
+        self.timestamp = self.pe_timestamp
+        self.base = self.pe_base = self._u32(header + 52)
+        self.sections, self.libraries = [], []
+        for i in range(count):
+            name, vsize, va, raw_size, raw, flags = struct.unpack_from("<8s4I12xI", data, header + 24 + optional + i * 40)
+            kind = (WRITABLE if flags & 0x80000000 else 0) | (EXECUTABLE if flags & 0x20000000 else 0)
+            self.sections.append(Section(name.rstrip(b"\0").decode("latin1"), kind, self.base + va, vsize, raw, raw_size))
+
+
+def load(path):
+    """The executable of a version, of either kind."""
+    return (Pe if Path(path).suffix.lower() == ".exe" else Xbe)(path)

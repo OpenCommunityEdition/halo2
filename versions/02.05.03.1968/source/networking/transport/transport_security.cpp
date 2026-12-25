@@ -9,7 +9,7 @@
 #include "networking/transport/transport_private.h"
 #include "networking/transport/transport_security.h"
 
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 

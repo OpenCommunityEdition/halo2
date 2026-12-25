@@ -21,7 +21,7 @@
 #include "render/render_lod.h"
 
 #include <math.h>
-#include <xtl.h>
+#include "cseries/cseries_platform.h"
 #include <d3d8perf.h>
 
 /* ---------- constants */

@@ -231,6 +231,28 @@ void cheat_active_camouflage(void)
 	cheat_active_camouflage_by_user(players_first_active_user());
 }
 
+void cheat_active_camouflage_by_user(long user_index)
+{
+	if (user_index >= 0 && user_index < k_number_of_users)
+	{
+		long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+
+		if (unit_index != NONE)
+		{
+			unit_datum *unit = unit_get(unit_index);
+
+			unit->unit.active_camouflage = 1.0f;
+
+			if (TEST_FLAG(unit->unit.flags, _unit_active_camouflaged_bit))
+			{
+				SET_FLAG(unit->unit.flags, _unit_super_camouflaged_bit, true);
+			}
+
+			SET_FLAG(unit->unit.flags, _unit_active_camouflaged_bit, true);
+		}
+	}
+}
+
 /* ---------- private code */
 
 static void cheat_objects(s_game_globals_tag_reference const *references, short name_count)

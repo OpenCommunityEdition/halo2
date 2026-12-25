@@ -26,8 +26,8 @@ base 00400000
 00401610 f none executable:dump_binary_to_text.obj tool04_sub_00401610
 00401670 f code executable:dump_binary_to_text.obj ?print@?$c_static_string@$0BAA@@@QAAPBDPBDZZ
 004016e0 f none executable:dump_binary_to_text.obj tool04_sub_004016e0
-004018d0 f none executable:dump_tag_table.obj tool04_sub_004018d0
-00401ae0 f none executable:dump_tag_table.obj tool04_sub_00401ae0
+004018d0 f hand executable:dump_tag_table.obj ?dump_tag_table@@YAXPAPAD@Z
+00401ae0 fs hand executable:export_tag_to_xml.obj ?tag_field_name_get_part@@YAXPADPBDFD@Z
 00401b80 f none executable:export_tag_to_xml.obj tool04_sub_00401b80
 00402040 f place executable:export_tag_to_xml.obj ?next_index_of@?$c_static_string@$0BAE@@@QBEJPBDJ@Z
 004020d0 f code executable:export_tag_to_xml.obj ??1c_file_formatted_output@@QAE@XZ

@@ -11,3 +11,6 @@ _k_damaged_media_bitmap_korean = 0x00B1F3B0 damaged_media.obj size:0x787 raw
 _k_damaged_media_bitmap_traditional_chinese = 0x00B1FB38 damaged_media.obj size:0x951 raw
 ?k_fallback_font_data@@3QBEB = 0x00C6CBC8 font_fallback.obj size:0x4393A raw
 _k_game_variant_metadata_image = 0x00C47B38 saved_game_files.obj size:0x1000 raw
+
+# dump_tag_table.obj
+_tag_procs = 0x00D21540 dump_tag_table.obj size:0x18

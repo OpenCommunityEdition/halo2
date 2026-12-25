@@ -18,23 +18,10 @@ enum
 	k_cache_file_header_signature = 'head',
 	k_cache_file_footer_signature = 'foot',
 	k_cache_file_tags_header_signature = 'tags',
-	k_cache_file_version = 8
-};
-
-enum e_shared_resource_database_type
-{
-	_shared_resource_database_type_none = NONE,
-	_shared_resource_database_type_first = 0,
-	_shared_resource_database_type_ui = _shared_resource_database_type_first,
-	_shared_resource_database_type_multiplayer,
-	_shared_resource_database_type_single_player,
-	k_shared_resource_database_type_count
-};
-
-enum e_cache_file_progress_type
-{
-	_cache_file_progress_completed = 0,
-	_cache_file_megabytes_remaining
+	k_cache_file_structure_bsp_header_signature = 'sbsp',
+	k_cache_file_version = 6,
+	k_maximum_cache_file_size = 0x10600000,
+	k_tag_cache_size = 0xD95800
 };
 
 /* ---------- macros */
@@ -45,6 +32,7 @@ enum e_cache_file_progress_type
 
 /* ---------- forward declarations */
 
+struct D3DVertexBuffer;
 struct s_tag_instance_datum;
 struct scenario_structure_bsp_reference;
 
@@ -76,29 +64,34 @@ struct cache_file_header
 	long footer_signature;
 };
 
-struct s_cache_file_tag_group
-{
-	unsigned long group_tag;
-	unsigned long parent_group_tags[2];
-};
-
 struct cache_file_tag_instance
 {
 	unsigned long group_tag;
+	unsigned long parent_group_tags[2];
 	long tag_index;
+	char *name;
 	void *base_address;
-	long size;
+	unsigned long unused[2];
 };
 
 struct cache_file_tags_header
 {
-	s_cache_file_tag_group *tag_groups;
-	long tag_group_count;
 	cache_file_tag_instance *tag_instances;
 	long scenario_tag_index;
-	long game_globals_tag_index;
 	unsigned long tags_checksum;
 	long tag_count;
+	long vertex_buffer_count;
+	D3DVertexBuffer *vertex_buffers;
+	unsigned long signature;
+};
+
+struct cache_file_structure_bsp_header
+{
+	structure_bsp *structure_bsp;
+	structure_lightmap *structure_lightmap;
+	long vertex_buffer_count;
+	D3DVertexBuffer *vertex_buffers;
+	long unused[2];
 	unsigned long signature;
 };
 
@@ -119,15 +112,13 @@ struct tag_iterator
 	unsigned long key_group_tag;
 };
 
-inline ENUM_POSTFIX_INCREMENT(e_shared_resource_database_type)
-
 /* ---------- prototypes */
 
-char const *cache_files_map_directory(void);
-void cache_file_get_path(char const *, char *);
+char *cache_files_map_directory(void);
+void cache_file_get_path(char const *map_name, char *path);
 bool cache_file_header_verify(cache_file_header *header, char const *name, bool fatal);
 cache_file_header const *cache_files_get_header(void);
-bool scenario_tags_load(char const *name);
+void scenario_tags_load(char const *name);
 void scenario_tags_unload(void);
 bool scenario_structure_bsp_load(scenario_structure_bsp_reference *reference);
 void scenario_structure_bsp_unload(scenario_structure_bsp_reference *reference);
@@ -150,11 +141,7 @@ void *tag_get(unsigned long expected_group_tag, long tag_index);
 
 /* ---------- globals */
 
-extern char const *k_multiplayer_shared_scenario_tag;
-extern char const *k_single_player_shared_scenario_tag;
-extern char const *k_main_menu_scenario_tag;
-extern char const *k_introduction_scenario_tag;
-extern char const *k_cache_file_extension;
+extern char const *const k_cache_file_extension;
 extern cache_file_tag_instance *global_tag_instances;
 
 #endif // __CACHE_FILES_H__

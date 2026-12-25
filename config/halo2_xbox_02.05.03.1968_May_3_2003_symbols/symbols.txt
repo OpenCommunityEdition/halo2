@@ -3422,3 +3422,6 @@ _geometry_cache_sorted_block_infos = 0x00B28C58 xbox_geometry_cache.obj size:0x4
 ?predicted_resources_lightmap_cluster_geometry_precache@@YAXJJ@Z = 0x001AEC00 predicted_resources.obj
 ?predicted_resources_lightmap_scenery_object_geometry_precache@@YAXJJ@Z = 0x001AECA0 predicted_resources.obj
 ?predicted_resources_sound_precache@@YAXJ@Z = 0x001AED80 predicted_resources.obj
+constant 0xD95800 cache_files.obj
+_cache_file_globals = 0x008811A0 cache_files.obj size:0x810
+?cache_file_tag_instance_get@@YAPAUcache_file_tag_instance@@J@Z = 0x00046470 cache_files.obj

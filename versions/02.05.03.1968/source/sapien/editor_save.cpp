@@ -14,6 +14,7 @@
 #include "scenario/scenario_definitions.h"
 #include "shell/shell_xbox.h"
 #include "tag_files/tag_files.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
 #include <map>
@@ -102,7 +103,7 @@ long editor_get_current_tag_index(void)
 
 bool editor_save_tag_for_scenario(long tag_index)
 {
-	if (tag_get_group_tag(tag_index) == SCENARIO_TAG)
+	if (tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
 		strncpy(old_map_name, tag_get_name(global_scenario_index), 255);
 		strcpy(editor_globals.options.map_name, old_map_name);
@@ -205,7 +206,7 @@ bool editor_save_tag_as(long tag_index)
 {
 	bool success = false;
 
-	if (tag_get_group_tag(tag_index) == SCENARIO_TAG)
+	if (tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
 		CFileDialog dialog(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags\0*.scenario\0", window_globals.hWnd);
 		bool selected;

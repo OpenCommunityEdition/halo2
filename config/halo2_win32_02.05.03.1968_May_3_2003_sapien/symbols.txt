@@ -13538,3 +13538,20 @@ _k_full_circle = 0x008A17EC editor_names_definitions.obj size:0x4
 _k_half_circle = 0x008A17F0 editor_names_definitions.obj size:0x4
 _k_quarter_circle = 0x008A17F4 editor_names_definitions.obj size:0x4
 _k_eighth_circle = 0x008A17F8 editor_names_definitions.obj size:0x4
+
+# cinematic_toolbox.obj
+_k_2pi = 0x00711A50 cinematic_toolbox.obj size:0x4
+_k_pi = 0x00711A54 cinematic_toolbox.obj size:0x4
+_k_half_pi = 0x00711A58 cinematic_toolbox.obj size:0x4
+_k_quarter_pi = 0x00711A5C cinematic_toolbox.obj size:0x4
+_k_one_over_root2 = 0x00711A60 cinematic_toolbox.obj size:0x4
+_k_cosine30 = 0x00711A64 cinematic_toolbox.obj size:0x4
+_k_sine30 = 0x00711A68 cinematic_toolbox.obj size:0x4
+_k_cosine45 = 0x0089EFEC cinematic_toolbox.obj size:0x4
+_k_sine45 = 0x0089EFF0 cinematic_toolbox.obj size:0x4
+_k_cosine60 = 0x0089EFF4 cinematic_toolbox.obj size:0x4
+_k_sine60 = 0x0089EFF8 cinematic_toolbox.obj size:0x4
+_k_full_circle = 0x0089EFFC cinematic_toolbox.obj size:0x4
+_k_half_circle = 0x0089F000 cinematic_toolbox.obj size:0x4
+_k_quarter_circle = 0x0089F004 cinematic_toolbox.obj size:0x4
+_k_eighth_circle = 0x0089F008 cinematic_toolbox.obj size:0x4

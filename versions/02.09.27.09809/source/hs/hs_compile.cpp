@@ -910,6 +910,13 @@ static void hs_compile_restore_state(scenario *scenario, s_hs_compile_state cons
 {
 	short script_index;
 
+#ifdef TAG_BUILD
+	tag_block_resize(&scenario->hs_scripts, compile_state->script_count);
+	tag_block_resize(&scenario->hs_globals, compile_state->global_count);
+	tag_block_resize(&scenario->hs_references, compile_state->reference_count);
+	tag_block_resize(&scenario->hs_unit_seats, compile_state->unit_seat_count);
+#endif
+
 	for (script_index = 0; script_index<scenario->hs_scripts.count; script_index++)
 	{
 		hs_script *script = TAG_BLOCK_GET_ELEMENT(&scenario->hs_scripts, script_index, hs_script);
@@ -947,6 +954,16 @@ void hs_compile_initialize(bool permanent)
 	{
 		editor_reset_script_referenced_blocks();
 		resize_scenario_syntax_data(k_maximum_hs_syntax_nodes_per_scenario);
+#ifdef TAG_BUILD
+		scenario *scenario = global_scenario_get();
+
+		tag_block_delete_all_elements(&scenario->hs_scripts);
+		tag_block_delete_all_elements(&scenario->hs_globals);
+		tag_block_delete_all_elements(&scenario->hs_references);
+		tag_block_delete_all_elements(&scenario->hs_unit_seats);
+		tag_data_resize(&scenario->hs_string_constants, 0);
+		data_delete_all(g_hs_syntax_data);
+#endif
 	}
 }
 
@@ -962,6 +979,13 @@ void hs_compile_dispose(void)
 		}
 		else
 		{
+#ifdef TAG_BUILD
+			scenario *scenario = global_scenario_get();
+
+			tag_block_delete_all_elements(&scenario->hs_scripts);
+			tag_block_delete_all_elements(&scenario->hs_globals);
+			tag_data_resize(&scenario->hs_string_constants, 0);
+#endif
 			data_delete_all(g_hs_syntax_data);
 		}
 

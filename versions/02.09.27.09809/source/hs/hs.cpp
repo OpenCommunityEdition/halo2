@@ -435,8 +435,33 @@ bool hs_scenario_postprocess(bool hack)
 		}
 
 		success = false;
+#ifdef TAG_BUILD
+		if (hs_compile_source(hack) && hs_compile_postprocess_and_verify(&error_message, &error_source))
+		{
+			success = true;
+		}
+		else
+		{
+			error(_error_category_design, _error_silent, "purging scripts due to an error");
+			data_delete_all(g_hs_syntax_data);
+
+			if (!tag_block_resize(&scenario->hs_globals, 0) ||
+				!tag_block_resize(&scenario->hs_scripts, 0) ||
+				!tag_data_resize(&global_scenario_get()->hs_string_constants, HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES))
+			{
+				match_vassert(THIS_FILE, 471, false, "couldn't reset scripts.");
+			}
+		}
+#else
 		match_vassert(THIS_FILE, 451, false, "scripts have an error and are not available");
+#endif
 	}
+#ifdef TAG_BUILD
+	else if (scenario->hs_string_constants.size < HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES)
+	{
+		success = tag_data_resize(&scenario->hs_string_constants, scenario->hs_string_constants.size + HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES);
+	}
+#endif
 
 	if (scenario->hs_scripts.count)
 	{

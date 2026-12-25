@@ -582,3 +582,5 @@ _xbox_texture_cache_globals = 0x00B28BC4 xbox_texture_cache.obj size:0x20
 ?transport_secure_address_decode_internal@@YA_NJJPBUs_transport_secure_address@@GPAUtransport_address@@@Z = 0x00250520 transport_security.obj
 outside 0x0085ADA4 tif_compress.obj _CompressionSchemes +0x30
 ?geometry_section_get_resource_pointer@@YAPAXPBUgeometry_block_info@@PBUgeometry_block_resource@@JPBE@Z = 0x001FA490 geometry_block.obj
+
+?sound_class_datum_get@@YAPAUsound_class_datum@@F@Z = 0x00072E20 sound_classes.obj

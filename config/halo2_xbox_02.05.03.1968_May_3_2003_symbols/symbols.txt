@@ -3234,3 +3234,6 @@ _k_network_session_state_names = 0x0080372C network_session.obj size:0x30
 # structure_runtime_decals.obj
 _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 ?structure_clusters_in_sphere_recursive@@YAFFPBTreal_point3d@@MFPAF@Z = 0x00135E50 structures.obj
+
+# structures.obj
+_structure_globals = 0x00E8A378 structures.obj size:0x808

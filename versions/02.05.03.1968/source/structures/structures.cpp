@@ -11,6 +11,7 @@
 #include "rasterizer/rasterizer_debug.h"
 #include "render/old_render_debug.h"
 #include "render/render.h"
+#include "cache/cache_files.h"
 #include "scenario/fog_definitions.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_fog.h"
@@ -92,11 +93,12 @@ bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_ind
 			real_point3d projected_centroid3d;
 			real_point2d projected_centroid2d;
 			short vertex_index;
-			real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&global_bsp3d_get()->planes, portal->plane_index, real_plane3d);
-			short projection = projection_from_vector3d(&plane->n);
-			bool sign = projection_sign_from_vector3d(&plane->n, projection);
+			real projected_radius;
+			real_plane3d *surface_plane = TAG_BLOCK_GET_ELEMENT(&global_bsp3d_get()->planes, portal->plane_index, real_plane3d);
+			short projection = projection_from_vector3d(&surface_plane->n);
+			bool sign = projection_sign_from_vector3d(&surface_plane->n, projection);
 
-			point_from_line3d(point, &plane->n, -distance, &projected_centroid3d);
+			point_from_line3d(point, &surface_plane->n, -distance, &projected_centroid3d);
 			project_point3d(&projected_centroid3d, projection, sign, &projected_centroid2d);
 
 			for (vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)
@@ -108,11 +110,9 @@ bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_ind
 					&projected_points[vertex_index]);
 			}
 
-			if (convex_hull2d_test_circle(
-				(short)portal->vertices.count,
-				projected_points,
-				&projected_centroid2d,
-				square_root(radius * radius - distance * distance)))
+			projected_radius = square_root(radius * radius - distance * distance);
+
+			if (convex_hull2d_test_circle((short)portal->vertices.count, projected_points, &projected_centroid2d, projected_radius))
 			{
 				return true;
 			}
@@ -156,10 +156,10 @@ short structure_clusters_in_sphere(short cluster_index, real_point3d const *posi
 
 static short structure_clusters_in_sphere_recursive(short cluster_index, real_point3d const *position, real radius, short maximum_count, short *intersected_indices)
 {
-	short portal_reference_index;
-	short intersected_count = 0;
-	structure_bsp *structure_bsp = global_structure_bsp_get();
-	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+	short portal_index_index;
+	short spanning_cluster_count = 0;
+	structure_bsp *structure = global_structure_bsp_get();
+	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
 	if (maximum_count-- > 0)
 	{
@@ -167,16 +167,16 @@ static short structure_clusters_in_sphere_recursive(short cluster_index, real_po
 	}
 
 	structure_cluster_mark(cluster_index);
-	intersected_count++;
+	spanning_cluster_count++;
 
-	for (portal_reference_index = 0; portal_reference_index < cluster->portal_indices.count; portal_reference_index++)
+	for (portal_index_index = 0; portal_index_index < cluster->portal_indices.count; portal_index_index++)
 	{
-		short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_reference_index, short);
-		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure_bsp->cluster_portals, portal_index, cluster_portal);
+		short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_index_index, short);
+		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
 		short next_cluster_index = portal->cluster_indices[0] == cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
 
 		if (structure_cluster_unmarked(next_cluster_index) &&
-			sphere_intersects_cluster_portal(structure_bsp, portal_index, position, radius))
+			sphere_intersects_cluster_portal(structure, portal_index, position, radius))
 		{
 			short count = structure_clusters_in_sphere_recursive(
 				next_cluster_index,
@@ -185,13 +185,13 @@ static short structure_clusters_in_sphere_recursive(short cluster_index, real_po
 				maximum_count,
 				intersected_indices);
 
-			intersected_count += count;
+			spanning_cluster_count += count;
 			maximum_count -= count;
 			intersected_indices += count;
 		}
 	}
 
-	return intersected_count;
+	return spanning_cluster_count;
 }
 
 short structure_clusters_in_cone(short position_cluster_index, real_point3d const *position, real_vector3d const *direction, real distance, real sine, real cosine, short maximum_cluster_count, short *cluster_indices)
@@ -199,7 +199,7 @@ short structure_clusters_in_cone(short position_cluster_index, real_point3d cons
 	structure_bsp *structure_bsp;
 	short stack_depth;
 	short cluster_stack[MAXIMUM_CLUSTERS_PER_STRUCTURE];
-	short cluster_count = 0;
+	short count = 0;
 
 	structure_cluster_marker_begin();
 	structure_bsp = global_structure_bsp_get();
@@ -208,17 +208,17 @@ short structure_clusters_in_cone(short position_cluster_index, real_point3d cons
 	match_assert(THIS_FILE, 226, stack_depth<MAXIMUM_CLUSTERS_PER_STRUCTURE);
 	cluster_stack[stack_depth++] = position_cluster_index;
 
-	while (stack_depth > 0 && cluster_count < maximum_cluster_count)
+	while (stack_depth > 0 && count < maximum_cluster_count)
 	{
-		short portal_reference_index;
+		short portal_index_index;
 		short cluster_index = cluster_stack[--stack_depth];
 		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
 
-		cluster_indices[cluster_count++] = cluster_index;
+		cluster_indices[count++] = cluster_index;
 
-		for (portal_reference_index = 0; portal_reference_index < cluster->portal_indices.count; portal_reference_index++)
+		for (portal_index_index = 0; portal_index_index < cluster->portal_indices.count; portal_index_index++)
 		{
-			short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_reference_index, short);
+			short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_index_index, short);
 			cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure_bsp->cluster_portals, portal_index, cluster_portal);
 			short next_cluster_index = portal->cluster_indices[0] == cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
 
@@ -234,7 +234,7 @@ short structure_clusters_in_cone(short position_cluster_index, real_point3d cons
 
 	structure_cluster_marker_end();
 
-	return cluster_count;
+	return count;
 }
 
 void structure_cluster_marker_begin(void)
@@ -281,15 +281,15 @@ void structure_cluster_marker_end(void)
 	structure_globals.cluster_marker_initialized = false;
 }
 
-bool structure_render_surface_from_point_and_leaf(real_point3d const *point, long leaf_index, long plane_index, long *lightmap_index, long *cluster_index, long *part_index, long *part_strip_index, long *lightmap_triangle_index, real *s, real *t)
+bool structure_render_surface_from_point_and_leaf(real_point3d const *point, long leaf_index, long plane_index, long *out_lightmap_index, long *out_cluster_index, long *out_part_index, long *out_part_strip_index, long *out_lightmap_triangle_index, real *s, real *t)
 {
 	long surface_reference_index;
 	bool success = false;
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_leaf *leaf = TAG_BLOCK_GET_ELEMENT(&structure->leaves, leaf_index, structure_leaf);
 
-	*lightmap_index = 0;
-	*cluster_index = leaf->cluster_index;
+	*out_lightmap_index = 0;
+	*out_cluster_index = leaf->cluster_index;
 
 	if (debug_structure_sampling)
 	{
@@ -313,62 +313,64 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 				if (structure_bsp_cluster_data_available(cluster))
 				{
 					structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-					long found_part_index;
+					byte winding;
+					long vertex_order[NUMBER_OF_VERTICES_PER_TRIANGLE];
+					long lightmap_index;
+					long local_part_index;
+					long vertex_index;
+					real_point3d points[NUMBER_OF_VERTICES_PER_TRIANGLE];
 					long strip_triangle_index;
+					word *triangle_strip_indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.strip_indices, surface_reference->strip_index, word);
+					bool triangle_is_valid = false;
+
+					structure_bsp_find_material_for_strip_index(structure, leaf->cluster_index, surface_reference->strip_index, &lightmap_index, &local_part_index, &strip_triangle_index);
+
+					winding = (byte)(strip_triangle_index & 1);
+					vertex_order[0] = winding != 0;
+					vertex_order[1] = winding == 0;
+					vertex_order[2] = 2;
+
+					if (cluster_data->section.raw_vertices.count > 0)
 					{
-						long found_lightmap_index;
-						long vertex_index;
-						real_point3d points[NUMBER_OF_VERTICES_PER_TRIANGLE];
-						word *triangle_strip_indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.strip_indices, surface_reference->strip_index, word);
-						bool triangle_is_valid = false;
-
-						structure_bsp_find_material_for_strip_index(structure, leaf->cluster_index, surface_reference->strip_index, &found_lightmap_index, &found_part_index, &strip_triangle_index);
-
-						byte odd_triangle = (byte)(strip_triangle_index & 1);
-						long vertex_offsets[NUMBER_OF_VERTICES_PER_TRIANGLE] = { odd_triangle != 0, odd_triangle == 0, 2 };
-
-						if (cluster_data->section.raw_vertices.count > 0)
+						for (vertex_index = 0; vertex_index < NUMBER_OF_VERTICES_PER_TRIANGLE; vertex_index++)
 						{
-							for (vertex_index = 0; vertex_index < NUMBER_OF_VERTICES_PER_TRIANGLE; vertex_index++)
-							{
-								points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, triangle_strip_indices[vertex_offsets[vertex_index]], geometry_raw_vertex)->position;
-							}
-
-							triangle_is_valid = true;
-						}
-						else
-						{
-							triangle_is_valid = true;
-
-							for (vertex_index = 0; vertex_index < NUMBER_OF_VERTICES_PER_TRIANGLE; vertex_index++)
-							{
-								triangle_is_valid = triangle_is_valid && rasterizer_debug_get_cluster_vertex_position(cluster, cluster_data, triangle_strip_indices[vertex_offsets[vertex_index]], &points[vertex_index]);
-							}
+							points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, triangle_strip_indices[vertex_order[vertex_index]], geometry_raw_vertex)->position;
 						}
 
-						if (triangle_is_valid)
-						{
-							if (!success && point_in_triangle3d(point, &points[0], &points[1], &points[2], s, t))
-							{
-								*part_strip_index = strip_triangle_index;
-								*lightmap_triangle_index = surface_reference->lightmap_triangle_index;
-								*lightmap_index = found_lightmap_index;
-								*part_index = found_part_index;
-								success = true;
+						triangle_is_valid = true;
+					}
+					else
+					{
+						triangle_is_valid = true;
 
-								if (debug_structure_sampling)
-								{
-									OLD_render_debug_triangle(true, &points[0], &points[1], &points[2], global_real_argb_blue);
-								}
-								else
-								{
-									break;
-								}
-							}
-							else if (debug_structure_sampling)
+						for (vertex_index = 0; vertex_index < NUMBER_OF_VERTICES_PER_TRIANGLE; vertex_index++)
+						{
+							triangle_is_valid = triangle_is_valid && rasterizer_debug_get_cluster_vertex_position(cluster, cluster_data, triangle_strip_indices[vertex_order[vertex_index]], &points[vertex_index]);
+						}
+					}
+
+					if (triangle_is_valid)
+					{
+						if (!success && point_in_triangle3d(point, &points[0], &points[1], &points[2], s, t))
+						{
+							*out_part_strip_index = strip_triangle_index;
+							*out_lightmap_triangle_index = surface_reference->lightmap_triangle_index;
+							*out_lightmap_index = lightmap_index;
+							*out_part_index = local_part_index;
+							success = true;
+
+							if (debug_structure_sampling)
 							{
-								OLD_render_debug_triangle(true, &points[0], &points[1], &points[2], node->plane_index == plane_index ? global_real_argb_green : global_real_argb_red);
+								OLD_render_debug_triangle(true, &points[0], &points[1], &points[2], global_real_argb_blue);
 							}
+							else
+							{
+								break;
+							}
+						}
+						else if (debug_structure_sampling)
+						{
+							OLD_render_debug_triangle(true, &points[0], &points[1], &points[2], node->plane_index == plane_index ? global_real_argb_green : global_real_argb_red);
 						}
 					}
 				}
@@ -381,10 +383,10 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 
 bool structure_test_vector(real_point3d const *p, real_vector3d const *v, real_point3d *collision_point, bool require_lightmap, long *lightmap_index, long *cluster_index, long *part_index, long *part_strip_index, long *lightmap_triangle_index, real *s, real *t)
 {
-	unsigned long flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit);
+	unsigned long collision_flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit);
 	collision_result collision;
 	bool done;
-	bool success = false;
+	bool found = false;
 
 	match_assert(THIS_FILE, 481, p);
 	match_assert(THIS_FILE, 482, v);
@@ -409,10 +411,10 @@ bool structure_test_vector(real_point3d const *p, real_vector3d const *v, real_p
 			if (structure_render_surface_from_point_and_leaf(collision_point, collision.location.leaf_index, collision.plane_designator & SHORT_MAX, lightmap_index, cluster_index, part_index, part_strip_index, lightmap_triangle_index, s, t)
 				&& (!require_lightmap || global_structure_lightmap_get()))
 			{
-				success = true;
+				found = true;
 			}
 
-			if (!success && TEST_FLAG(collision.flags, _collision_surface_two_sided_bit))
+			if (!found && TEST_FLAG(collision.flags, _collision_surface_two_sided_bit))
 			{
 				point_from_line3d(collision_point, v, STRUCTURE_TEST_VECTOR_STEP, collision_point);
 				done = false;
@@ -423,7 +425,7 @@ bool structure_test_vector(real_point3d const *p, real_vector3d const *v, real_p
 	}
 	while (!done);
 
-	return success;
+	return found;
 }
 
 long structure_get_planar_fog_definition_index(structure_bsp const *structure, short cluster_index, bool get_fog_from_sky)
@@ -517,12 +519,12 @@ void structure_get_planar_fog(short cluster_index, render_fog *fog)
 	{
 		structure_bsp *structure_bsp = global_structure_bsp_get();
 		long definition_index = structure_get_planar_fog_definition_index(structure_bsp, cluster_index, false);
-		bool sky_fog = false;
+		bool is_sky_fog = false;
 
 		if (definition_index == NONE)
 		{
 			definition_index = structure_get_planar_fog_definition_index(structure_bsp, cluster_index, true);
-			sky_fog = true;
+			is_sky_fog = true;
 		}
 
 		if (definition_index != NONE)
@@ -531,7 +533,7 @@ void structure_get_planar_fog(short cluster_index, render_fog *fog)
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 			fog_definition *definition = fog_definition_get(definition_index);
 
-			if (sky_fog)
+			if (is_sky_fog)
 			{
 				fog->runtime_flags |= FLAG(_render_fog_runtime_screen_use_sky_interpolator_bit);
 				fog->fog_definition_flags = (word)definition->flags;
@@ -541,12 +543,12 @@ void structure_get_planar_fog(short cluster_index, render_fog *fog)
 			{
 				if (cluster->fog_designator & FLAG(_cluster_fog_designator_plane_bit))
 				{
-					real scale = 0.0f;
+					real offset_scale = 0.0f;
 					real offset;
 
 					fog->planar_mode = _render_fog_planar_mode_surface;
 					fog->plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, cluster->fog_designator & MASK(_cluster_fog_designator_plane_bit), structure_fog_plane)->plane;
-					offset = scale * definition->animation_distance;
+					offset = offset_scale * definition->animation_distance;
 					fog->plane.d += offset;
 					scale_vector3d(&fog->plane.n, offset, &fog->planar_eye_offset);
 				}
@@ -572,21 +574,21 @@ void render_debug_fog_planes(void)
 	{
 		if (render.fog.planar_mode == _render_fog_planar_mode_surface && render.camera_cluster_index != NONE)
 		{
-			structure_bsp *structure_bsp = global_structure_bsp_get();
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, render.camera_cluster_index, structure_cluster);
-			structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, cluster->fog_designator & MASK(_cluster_fog_designator_plane_bit), structure_fog_plane);
+			structure_bsp *structure = global_structure_bsp_get();
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, render.camera_cluster_index, structure_cluster);
+			structure_fog_plane *plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, cluster->fog_designator & MASK(_cluster_fog_designator_plane_bit), structure_fog_plane);
 			short vertex_index;
 
-			for (vertex_index = 0; vertex_index < fog_plane->vertices.count; vertex_index++)
+			for (vertex_index = 0; vertex_index < plane->vertices.count; vertex_index++)
 			{
 				real_point3d offset_vertex;
 				real_point3d next_offset_vertex;
-				short next_vertex_index = (vertex_index + 1) % fog_plane->vertices.count;
-				real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&fog_plane->vertices, vertex_index, real_point3d);
-				real_point3d *next_vertex = TAG_BLOCK_GET_ELEMENT(&fog_plane->vertices, next_vertex_index, real_point3d);
+				short next_vertex_index = (vertex_index + 1) % plane->vertices.count;
+				real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&plane->vertices, vertex_index, real_point3d);
+				real_point3d *next_vertex = TAG_BLOCK_GET_ELEMENT(&plane->vertices, next_vertex_index, real_point3d);
 
-				point_from_line3d(vertex, &fog_plane->plane.n, -render.fog.planar_maximum_distance, &offset_vertex);
-				point_from_line3d(next_vertex, &fog_plane->plane.n, -render.fog.planar_maximum_distance, &next_offset_vertex);
+				point_from_line3d(vertex, &plane->plane.n, -render.fog.planar_maximum_distance, &offset_vertex);
+				point_from_line3d(next_vertex, &plane->plane.n, -render.fog.planar_maximum_distance, &next_offset_vertex);
 				OLD_render_debug_line(true, vertex, next_vertex, global_real_argb_white);
 				OLD_render_debug_line(true, &offset_vertex, &next_offset_vertex, global_real_argb_black);
 				OLD_render_debug_line_shaded(true, vertex, &offset_vertex, global_real_argb_white, global_real_argb_black);

@@ -68,14 +68,14 @@ inline bool voice_get_mute(long source_player_index, long destination_player_ind
 	return false;
 }
 
-inline bool voice_player_has_voice_disabled(long player_index)
-{
-	return false;
-}
-
 inline long voice_get_controller_player_index(e_controller_index controller_index)
 {
 	return NONE;
+}
+
+inline bool voice_player_has_voice_disabled(long player_index)
+{
+	return false;
 }
 
 inline bool voice_message_header_valid(void const *buffer, long buffer_size)

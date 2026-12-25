@@ -437,7 +437,7 @@ short prop_get_visibility(long actor_index, long pref_index, bool player, short 
 			actor_index,
 			sense_position,
 			&target_data->head_position,
-			(char)lighting,
+			lighting,
 			line_of_sight,
 			use_frustum,
 			player,

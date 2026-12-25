@@ -107,6 +107,7 @@ void global_preferences_flush(void)
 		async_yield_until_done(&g_global_preferences.ready_to_write, false);
 		global_preferences_update();
 		async_yield_until_done(&g_global_preferences.ready_to_write, false);
+		match_assert(THIS_FILE, 148, !g_global_preferences.dirty);
 		async_flush_file_blocking(g_global_preferences.file, _async_category_saved_games);
 	}
 }

@@ -68,7 +68,7 @@
 #ifndef _XBOX
 bool upload_debug_create_crash_archive(void);
 void crash_user_input_prompt(void);
-bool upload_debug_launch_tool(void);
+void upload_debug_launch_tool(void);
 #endif
 
 /* ---------- constants */

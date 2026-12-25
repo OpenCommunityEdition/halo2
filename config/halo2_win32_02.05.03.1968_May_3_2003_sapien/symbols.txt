@@ -12982,3 +12982,20 @@ _global_pvs_debug_game_view_message_handler = 0x008A1570 pvs_game_view_message_h
 _global_ai_update_handler = 0x008A1448 ai_tag_edit_handler.obj size:0x4
 ?squad_groups_block@@3Utag_block_definition@@A = 0x0082C320 squads.obj size:0x30
 ?squads_block@@3Utag_block_definition@@A = 0x0082C530 squads.obj size:0x30
+
+# decal_tool_handler.obj
+_k_2pi = 0x00711008 decal_tool_handler.obj size:0x4
+_k_pi = 0x0071100C decal_tool_handler.obj size:0x4
+_k_half_pi = 0x00711010 decal_tool_handler.obj size:0x4
+_k_quarter_pi = 0x00711014 decal_tool_handler.obj size:0x4
+_k_one_over_root2 = 0x00711018 decal_tool_handler.obj size:0x4
+_k_cosine30 = 0x0071101C decal_tool_handler.obj size:0x4
+_k_sine30 = 0x00711020 decal_tool_handler.obj size:0x4
+_k_cosine45 = 0x0089ED58 decal_tool_handler.obj size:0x4
+_k_sine45 = 0x0089ED5C decal_tool_handler.obj size:0x4
+_k_cosine60 = 0x0089ED60 decal_tool_handler.obj size:0x4
+_k_sine60 = 0x0089ED64 decal_tool_handler.obj size:0x4
+_k_full_circle = 0x0089ED68 decal_tool_handler.obj size:0x4
+_k_half_circle = 0x0089ED6C decal_tool_handler.obj size:0x4
+_k_quarter_circle = 0x0089ED70 decal_tool_handler.obj size:0x4
+_k_eighth_circle = 0x0089ED74 decal_tool_handler.obj size:0x4

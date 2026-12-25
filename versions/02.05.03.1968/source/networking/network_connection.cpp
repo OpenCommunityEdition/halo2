@@ -252,6 +252,8 @@ void network_connection_delete(network_connection *connection)
 {
 	if (connection)
 	{
+		long client_index;
+
 		network_connection_log_traffic_event(connection, _network_connection_traffic_event_close, 1);
 
 		if (connection->reliable_endpoint)
@@ -277,8 +279,8 @@ void network_connection_delete(network_connection *connection)
 		if (connection->flags & FLAG(_connection_create_server_bit))
 		{
 			server_network_connection *server = (server_network_connection *)connection;
-			long client_index = 0;
 
+			client_index = 0;
 			if (server->client_list)
 			{
 				while (client_index < MAXIMUM_SERVER_CLIENT_CONNECTIONS)
@@ -467,8 +469,6 @@ bool network_server_close_client_connection(network_connection *server_connectio
 
 bool network_connection_idle(network_connection *connection, long timeout, network_connection **new_client_connection)
 {
-	transport_address address;
-	byte buffer[DATAGRAM_MAXIMUM_SIZE + sizeof(unsigned long)];
 	unsigned long time = system_milliseconds();
 	bool success = true;
 
@@ -523,25 +523,27 @@ bool network_connection_idle(network_connection *connection, long timeout, netwo
 
 		if (success && connection->unreliable_endpoint)
 		{
+			byte buffer[DATAGRAM_MAXIMUM_SIZE + sizeof(unsigned long)];
 			long free_space = circular_queue_free_space(connection->unreliable_incoming_queue);
 
 			while (success && free_space >= DATAGRAM_MAXIMUM_SIZE + sizeof(unsigned long))
 			{
+				transport_address source_address;
 				long bytes_read;
-				unsigned long ipv4_address;
+				unsigned long ip_address;
 
 				if (transport_endpoint_connected(connection->unreliable_endpoint))
 				{
 					bytes_read = transport_endpoint_read(connection->unreliable_endpoint, buffer, DATAGRAM_MAXIMUM_SIZE);
 					if (bytes_read > 0)
 					{
-						transport_get_endpoint_address(connection->unreliable_endpoint, &address);
+						transport_get_endpoint_address(connection->unreliable_endpoint, &source_address);
 						network_connection_log_traffic_event(connection, _network_connection_traffic_event_datagram_received, bytes_read);
 					}
 				}
 				else
 				{
-					bytes_read = transport_endpoint_read_from(connection->unreliable_endpoint, buffer, DATAGRAM_MAXIMUM_SIZE, &address);
+					bytes_read = transport_endpoint_read_from(connection->unreliable_endpoint, buffer, DATAGRAM_MAXIMUM_SIZE, &source_address);
 					network_connection_log_traffic_event(connection, _network_connection_traffic_event_datagram_received, bytes_read);
 				}
 
@@ -549,11 +551,11 @@ bool network_connection_idle(network_connection *connection, long timeout, netwo
 
 				if (bytes_read > 0)
 				{
-					if (transport_address_valid(&address))
+					if (transport_address_valid(&source_address))
 					{
-						ipv4_address = transport_address_ipv4_extract(&address);
-						csmemcpy(&buffer[bytes_read], &ipv4_address, sizeof(ipv4_address));
-						success = circular_queue_queue_data(connection->unreliable_incoming_queue, buffer, bytes_read + sizeof(ipv4_address));
+						ip_address = transport_address_ipv4_extract(&source_address);
+						csmemcpy(&buffer[bytes_read], &ip_address, sizeof(ip_address));
+						success = circular_queue_queue_data(connection->unreliable_incoming_queue, buffer, bytes_read + sizeof(ip_address));
 						match_vassert(THIS_FILE, 622, success, "circular_queue_queue_data() failed though it should have had enough room");
 					}
 					else
@@ -748,23 +750,23 @@ static bool network_client_reliable_connection_read(network_connection *connecti
 	if (circular_queue_dequeue_data(connection->reliable_incoming_queue, &header, sizeof(header), false))
 	{
 		bool reset_queue = false;
-		word message_size;
+		word length;
 
 		byte_swap_message_header(&header, _byte_order_host);
-		message_size = GET_MESSAGE_SIZE(header);
+		length = GET_MESSAGE_SIZE(header);
 
-		if (message_size > RELIABLE_MESSAGE_MAXIMUM_SIZE)
+		if (length > RELIABLE_MESSAGE_MAXIMUM_SIZE)
 		{
-			error(_error_silent, "got an unusually large message (#d bytes); resetting reliable incoming queue", message_size);
+			error(_error_silent, "got an unusually large message (#d bytes); resetting reliable incoming queue", length);
 			reset_queue = true;
 		}
-		else if (message_size > *buffer_size)
+		else if (length > *buffer_size)
 		{
-			error(_error_silent, "packet in queue is #%d bytes, but we can only handle #%d bytes!; resetting reliable incoming queue", message_size, *buffer_size);
+			error(_error_silent, "packet in queue is #%d bytes, but we can only handle #%d bytes!; resetting reliable incoming queue", length, *buffer_size);
 			reset_queue = true;
 		}
-		else if (message_size <= circular_queue_size(connection->reliable_incoming_queue) &&
-			circular_queue_dequeue_data(connection->reliable_incoming_queue, message, message_size, true))
+		else if (length <= circular_queue_size(connection->reliable_incoming_queue) &&
+			circular_queue_dequeue_data(connection->reliable_incoming_queue, message, length, true))
 		{
 			long message_flags = GET_MESSAGE_FLAGS(header);
 
@@ -779,7 +781,7 @@ static bool network_client_reliable_connection_read(network_connection *connecti
 				transport_get_endpoint_address(connection->reliable_endpoint, source_address);
 			}
 
-			*buffer_size = message_size;
+			*buffer_size = length;
 			success = true;
 			network_connection_log_traffic_event(connection, _network_connection_traffic_event_stream_message_received, 1);
 		}
@@ -806,24 +808,24 @@ static bool network_client_unreliable_connection_read(network_connection *connec
 	if (circular_queue_dequeue_data(connection->unreliable_incoming_queue, &header, sizeof(header), false))
 	{
 		bool reset_queue = false;
-		word message_size;
+		word length;
 		unsigned long ipv4_address;
 
 		byte_swap_message_header(&header, _byte_order_host);
-		message_size = GET_MESSAGE_SIZE(header);
+		length = GET_MESSAGE_SIZE(header);
 
-		if (message_size > DATAGRAM_MAXIMUM_SIZE)
+		if (length > DATAGRAM_MAXIMUM_SIZE)
 		{
-			error(_error_silent, "got an unusually large datagram (#d bytes); resetting unreliable incoming queue", message_size);
+			error(_error_silent, "got an unusually large datagram (#d bytes); resetting unreliable incoming queue", length);
 			reset_queue = true;
 		}
-		else if (message_size > *buffer_size)
+		else if (length > *buffer_size)
 		{
-			error(_error_silent, "packet in queue is #%d bytes, but we can only handle #%d bytes!; resetting unreliable incoming queue", message_size, *buffer_size);
+			error(_error_silent, "packet in queue is #%d bytes, but we can only handle #%d bytes!; resetting unreliable incoming queue", length, *buffer_size);
 			reset_queue = true;
 		}
-		else if (message_size + sizeof(ipv4_address) <= circular_queue_size(connection->unreliable_incoming_queue) &&
-			circular_queue_dequeue_data(connection->unreliable_incoming_queue, message, message_size, true) &&
+		else if (length + sizeof(ipv4_address) <= circular_queue_size(connection->unreliable_incoming_queue) &&
+			circular_queue_dequeue_data(connection->unreliable_incoming_queue, message, length, true) &&
 			circular_queue_dequeue_data(connection->unreliable_incoming_queue, &ipv4_address, sizeof(ipv4_address), true))
 		{
 			long message_flags = GET_MESSAGE_FLAGS(header);
@@ -839,12 +841,12 @@ static bool network_client_unreliable_connection_read(network_connection *connec
 				transport_address_ipv4_build(source_address, ipv4_address, 0);
 			}
 
-			*buffer_size = message_size;
+			*buffer_size = length;
 			success = true;
 		}
 		else
 		{
-			error(_error_silent, "partial datagram in queue (#%d of #%d bytes); resetting queue", circular_queue_size(connection->unreliable_incoming_queue), message_size);
+			error(_error_silent, "partial datagram in queue (#%d of #%d bytes); resetting queue", circular_queue_size(connection->unreliable_incoming_queue), length);
 			reset_queue = true;
 		}
 
@@ -967,7 +969,7 @@ static bool network_connection_idle_server_reliable_endpoint(server_network_conn
 
 static bool network_connection_idle_client_reliable_endpoint(network_connection *connection)
 {
-	unsigned long start_time = system_milliseconds();
+	unsigned long initial_time = system_milliseconds();
 	bool success = true;
 
 	match_assert(THIS_FILE, 1087, connection);
@@ -976,6 +978,7 @@ static bool network_connection_idle_client_reliable_endpoint(network_connection 
 
 	if (success == true)
 	{
+		byte buffer[RELIABLE_MESSAGE_MAXIMUM_SIZE];
 		long free_space = circular_queue_free_space(connection->reliable_incoming_queue);
 
 		while (success &&
@@ -983,7 +986,6 @@ static bool network_connection_idle_client_reliable_endpoint(network_connection 
 			transport_endpoint_readable(connection->reliable_endpoint) &&
 			free_space > 0)
 		{
-			byte buffer[RELIABLE_MESSAGE_MAXIMUM_SIZE];
 			long bytes_read;
 			long bytes_to_read = MIN(RELIABLE_MESSAGE_MAXIMUM_SIZE, free_space);
 
@@ -1015,7 +1017,7 @@ static bool network_connection_idle_client_reliable_endpoint(network_connection 
 		}
 	}
 
-	if (system_milliseconds() - start_time > CONNECTION_BLOCKED_WARNING_MILLISECONDS)
+	if (system_milliseconds() - initial_time > CONNECTION_BLOCKED_WARNING_MILLISECONDS)
 	{
 		error(_error_silent, "blocked in network_connection_idle_client_reliable_endpoint");
 	}
@@ -1034,15 +1036,15 @@ static void network_connection_log_traffic_event(network_connection *connection,
 		case _network_connection_traffic_event_open:
 		{
 			transport_address address;
-			char traffic_log_name[TRAFFIC_LOG_NAME_LENGTH];
+			char file_name[TRAFFIC_LOG_NAME_LENGTH];
 
 			if (!transport_get_endpoint_address(connection->reliable_endpoint, &address))
 			{
 				transport_get_endpoint_address(connection->unreliable_endpoint, &address);
 			}
 
-			csnzprintf(traffic_log_name, sizeof(traffic_log_name), "%s_traffic_log.xls", transport_address_get_string(&address));
-			connection->traffic_log = fopen(traffic_log_name, "w");
+			csnzprintf(file_name, sizeof(file_name), "%s_traffic_log.xls", transport_address_get_string(&address));
+			connection->traffic_log = fopen(file_name, "w");
 			if (connection->traffic_log)
 			{
 				fprintf(connection->traffic_log, "time, seconds\tudp bytes out\tudp bytes in\ttcp bytes out\ttcp bytes in\n");
@@ -1056,7 +1058,7 @@ static void network_connection_log_traffic_event(network_connection *connection,
 			if (connection->traffic_log)
 			{
 				transport_address address;
-				char address_string[64];
+				char address_text[64];
 
 				if (!transport_get_endpoint_address(connection->reliable_endpoint, &address))
 				{
@@ -1072,7 +1074,7 @@ static void network_connection_log_traffic_event(network_connection *connection,
 				fprintf(connection->traffic_log, "stream overhead (headers)\t%ld\tbytes per chunk\n", transport_get_packet_overhead(_transport_type_tcp));
 				fprintf(connection->traffic_log, "NOTE: header overhead is not included in the above traffic graph\n");
 				fprintf(connection->traffic_log, "connection lifetime\t%g\tseconds\n", TRAFFIC_LOG_SECONDS(connection));
-				fprintf(connection->traffic_log, "connection's remote address was: %s\n", transport_address_to_string(&address, address_string, sizeof(address_string), true, true));
+				fprintf(connection->traffic_log, "connection's remote address was: %s\n", transport_address_to_string(&address, address_text, sizeof(address_text), true, true));
 				fclose(connection->traffic_log);
 				connection->traffic_log = NULL;
 			}

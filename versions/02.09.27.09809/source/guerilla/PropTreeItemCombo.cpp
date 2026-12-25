@@ -183,3 +183,9 @@ void CPropTreeItemCombo::OnKillfocus()
 	CommitChanges();
 	ShowWindow(SW_HIDE);
 }
+
+
+void CPropTreeItemCombo::SetDropHeight(LONG nDropHeight)
+{
+	m_nDropHeight = nDropHeight;
+}

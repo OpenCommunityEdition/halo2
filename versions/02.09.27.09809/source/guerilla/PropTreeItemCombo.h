@@ -38,6 +38,9 @@ public:
 
 // Attributes
 public:
+	// Set the height of the drop down window
+	void SetDropHeight(LONG nDropHeight);
+
 	// Retrieve the text of the selected string
 	virtual CString GetItemText();
 

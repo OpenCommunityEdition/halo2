@@ -48,6 +48,15 @@ bool cache_files_copy_in_progress(real *progress);
 void cache_files_copy_halt(void);
 long cache_file_round_up_read_size(long size);
 
+#ifdef TAG_BUILD
+bool build_cache_file_begin(char const *scenario_name);
+bool build_cache_file_add_resource(void const *buffer, long buffer_size, long *file_offset);
+long build_cache_file_size(void);
+unsigned long build_cache_file_checksum(void);
+bool build_cache_file_end(void const *header);
+void build_cache_file_cancel(void);
+#endif
+
 /* ---------- globals */
 
 extern bool display_precache_progress;

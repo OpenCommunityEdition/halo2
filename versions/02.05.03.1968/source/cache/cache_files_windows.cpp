@@ -10,6 +10,7 @@
 #include "main/console.h"
 #include "main/game_preferences.h"
 #include "math/real_math.h"
+#include "memory/crc.h"
 #include "rasterizer/rasterizer_profile.h"
 #include "shell/shell.h"
 #include "tag_files/files.h"
@@ -26,9 +27,23 @@
 enum
 {
 	CACHE_FILE_PAGE_SIZE = 512,
+	CACHE_FILE_PAGE_SIZE_MASK = CACHE_FILE_PAGE_SIZE - 1,
 
-	k_maximum_cached_map_files_count = 20,
 	k_cache_copy_progress_line_count = 4
+};
+
+/* ---------- globals */
+
+status_line g_cache_copy_progress_line[k_cache_copy_progress_line_count];
+bool display_precache_progress;
+
+#ifdef _XBOX
+
+/* ---------- constants */
+
+enum
+{
+	k_maximum_cached_map_files_count = 20
 };
 
 /* The big ones are for the campaign, the medium one for the main menu, the small ones for multiplayer. */
@@ -116,9 +131,6 @@ static struct
 	bool copy_is_blocking;
 } cache_file_globals;
 
-status_line g_cache_copy_progress_line[k_cache_copy_progress_line_count];
-bool display_precache_progress;
-
 /* ---------- code */
 
 void cache_files_initialize(void)
@@ -177,8 +189,8 @@ long cache_file_read(long tag_index, long offset, long size, void *buffer, bool 
 	file_handle handle = cached_map_file_get_handle(cache_file_globals.open_map_file_index);
 	long task_id;
 
-	match_vassert(THIS_FILE, 230, (offset & (CACHE_FILE_PAGE_SIZE - 1)) == 0, "offset must be positive multiple of CACHE_FILE_PAGE_SIZE when reading from the cache");
-	match_vassert(THIS_FILE, 231, (size & (CACHE_FILE_PAGE_SIZE - 1)) == 0, "size must be positive multiple of CACHE_FILE_PAGE_SIZE when reading from the cache");
+	match_vassert(THIS_FILE, 230, (offset & CACHE_FILE_PAGE_SIZE_MASK) == 0, "offset must be positive multiple of CACHE_FILE_PAGE_SIZE when reading from the cache");
+	match_vassert(THIS_FILE, 231, (size & CACHE_FILE_PAGE_SIZE_MASK) == 0, "size must be positive multiple of CACHE_FILE_PAGE_SIZE when reading from the cache");
 
 	task_id = async_read_position(handle, buffer, size, offset, _async_category_background_copy, priority, NULL, completion_flag_reference);
 
@@ -862,9 +874,9 @@ long cache_file_round_up_read_size(long size)
 {
 	long rounded_size = size;
 
-	if ((size & (CACHE_FILE_PAGE_SIZE - 1)) != 0)
+	if ((size & CACHE_FILE_PAGE_SIZE_MASK) != 0)
 	{
-		rounded_size = (size | (CACHE_FILE_PAGE_SIZE - 1)) + 1;
+		rounded_size = (size | CACHE_FILE_PAGE_SIZE_MASK) + 1;
 	}
 
 	return rounded_size;
@@ -891,3 +903,151 @@ static bool map_name_matches_path(char const *map_name, char const *path)
 
 	return result;
 }
+
+#endif // _XBOX
+
+#ifdef TAG_BUILD
+
+/* ---------- constants */
+
+#define TEMPORARY_CACHE_FILE_NAME "temporary uncompressed cache file.bin"
+
+/* ---------- prototypes */
+
+static bool build_cache_file_write(void const *buffer, unsigned long buffer_size, long *file_offset);
+
+/* ---------- globals */
+
+static struct
+{
+	bool building;
+	char scenario_name[256];
+	unsigned long checksum;
+	HANDLE file;
+	long file_size;
+} build_cache_file_globals;
+
+/* ---------- code */
+
+bool build_cache_file_begin(char const *scenario_name)
+{
+	bool success = false;
+	HANDLE file;
+
+	match_assert(THIS_FILE, 1242, !build_cache_file_globals.building);
+
+	file = CreateFileA(TEMPORARY_CACHE_FILE_NAME, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+
+	if (file != INVALID_HANDLE_VALUE)
+	{
+		byte header[sizeof(cache_file_header)];
+
+		build_cache_file_globals.building = true;
+		build_cache_file_globals.file_size = 0;
+		build_cache_file_globals.file = file;
+		crc_new(&build_cache_file_globals.checksum);
+		strcpy(build_cache_file_globals.scenario_name, scenario_name);
+
+		/* the header is written at the end, when everything in it is known */
+		csmemset(header, NONE, sizeof(header));
+		build_cache_file_write(header, sizeof(header), NULL);
+
+		success = true;
+	}
+	else
+	{
+		error(_error_silent, "%s (#%d)", "couldn't create new cache file", GetLastError());
+		SetLastError(ERROR_SUCCESS);
+	}
+
+	return success;
+}
+
+bool build_cache_file_add_resource(void const *buffer, long buffer_size, long *file_offset)
+{
+	match_assert(THIS_FILE, 1277, build_cache_file_globals.building);
+
+	crc_checksum_buffer(&build_cache_file_globals.checksum, buffer, buffer_size);
+
+	return build_cache_file_write(buffer, buffer_size, file_offset);
+}
+
+long build_cache_file_size(void)
+{
+	return GetFileSize(build_cache_file_globals.file, NULL);
+}
+
+unsigned long build_cache_file_checksum(void)
+{
+	return build_cache_file_globals.checksum;
+}
+
+bool build_cache_file_end(void const *header)
+{
+	bool success = false;
+
+	match_assert(THIS_FILE, 1307, build_cache_file_globals.building);
+
+	if (SetFilePointer(build_cache_file_globals.file, 0, NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER)
+	{
+		if (build_cache_file_write(header, sizeof(cache_file_header), NULL))
+		{
+			char path[256];
+
+			CloseHandle(build_cache_file_globals.file);
+			cache_file_get_path(build_cache_file_globals.scenario_name, path);
+			success = MoveFileExA(TEMPORARY_CACHE_FILE_NAME, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED) != FALSE;
+		}
+	}
+	else
+	{
+		error(_error_silent, "%s (#%d)", "couldn't seek to start of new cache file", GetLastError());
+		SetLastError(ERROR_SUCCESS);
+	}
+
+	return success;
+}
+
+void build_cache_file_cancel(void)
+{
+	if (build_cache_file_globals.building)
+	{
+		CloseHandle(build_cache_file_globals.file);
+		DeleteFileA(TEMPORARY_CACHE_FILE_NAME);
+		build_cache_file_globals.building = false;
+	}
+}
+
+static bool build_cache_file_write(void const *buffer, unsigned long buffer_size, long *file_offset)
+{
+	bool success = false;
+	unsigned long pad_size = (0 - buffer_size) & CACHE_FILE_PAGE_SIZE_MASK;
+	byte pad[CACHE_FILE_PAGE_SIZE];
+	unsigned long bytes_written;
+
+	match_assert(THIS_FILE, 1356, pad_size>=0 && pad_size<CACHE_FILE_PAGE_SIZE);
+	match_assert(THIS_FILE, 1357, ((buffer_size+pad_size)&CACHE_FILE_PAGE_SIZE_MASK)==0);
+
+	csmemset(pad, 0, pad_size);
+
+	if (WriteFile(build_cache_file_globals.file, buffer, buffer_size, &bytes_written, NULL) && bytes_written == buffer_size
+		&& WriteFile(build_cache_file_globals.file, pad, pad_size, &bytes_written, NULL) && bytes_written == pad_size)
+	{
+		if (file_offset)
+		{
+			*file_offset = build_cache_file_globals.file_size;
+		}
+
+		build_cache_file_globals.file_size += buffer_size + pad_size;
+		success = true;
+	}
+	else
+	{
+		error(_error_silent, "%s (#%d)", "couldn't write to cache file", GetLastError());
+		SetLastError(ERROR_SUCCESS);
+	}
+
+	return success;
+}
+
+#endif // TAG_BUILD

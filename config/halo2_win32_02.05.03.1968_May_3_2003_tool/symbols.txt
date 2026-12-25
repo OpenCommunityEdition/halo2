@@ -1366,3 +1366,5 @@ _k_full_circle = 0x00B28FF0 rasterizer_vertex_buffers.obj size:0x4
 _k_half_circle = 0x00B28FF4 rasterizer_vertex_buffers.obj size:0x4
 _k_quarter_circle = 0x00B28FF8 rasterizer_vertex_buffers.obj size:0x4
 _k_eighth_circle = 0x00B28FFC rasterizer_vertex_buffers.obj size:0x4
+# cache_files_windows.obj
+_build_cache_file_globals = 0x00B28A38 cache_files_windows.obj size:0x110

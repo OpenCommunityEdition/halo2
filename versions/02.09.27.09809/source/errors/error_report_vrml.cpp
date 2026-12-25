@@ -30,68 +30,96 @@ bool error_report_state::write_to_vrml_file(char const *filename) const
 {
 	bool success = true;
 
-	if (has_geometry())
+	if (!filename || strlen(filename) == 0)
 	{
-		char path[256] = "errors.wrl";
-		FILE *file;
+		filename = "errors";
+	}
 
-		if (filename)
+	/* the errors, then those that are not critical */
+	for (long pass_index = 0; pass_index < 2; pass_index++)
+	{
+		long report_count = 0;
+		long category_index;
+
+		for (category_index = 0; category_index < report_categories.count; category_index++)
 		{
-			if (!strchr(filename, '.') && strlen(filename) + 4 <= sizeof(path) - 1)
+			error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
+
+			for (long report_index = 0; report_index < category->reports.count; report_index++)
 			{
-				sprintf(path, "%s.wrl", filename);
+				error_report const *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
+
+				if (TEST_FLAG(report->flags, _error_report_non_critical_bit) == pass_index && report_has_geometry(category_index, report_index))
+				{
+					report_count++;
+				}
+			}
+		}
+
+		if (report_count > 0)
+		{
+			char path[256];
+			char *extension;
+			FILE *file;
+
+			csstrnzcpy(path, filename, sizeof(path));
+			extension = strrchr(path, '.');
+			if (extension)
+			{
+				*extension = 0;
+			}
+			if (pass_index == 1)
+			{
+				csstrnzcat(path, "_warnings", sizeof(path));
+			}
+			csstrnzcat(path, ".wrl", sizeof(path));
+
+			file = fopen(path, "w");
+
+			if (file)
+			{
+				fprintf(file, "#VRML V2.0 utf8\n\n");
+
+				for (category_index = 0; category_index < report_categories.count; category_index++)
+				{
+					error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
+
+					for (long report_index = 0; report_index < category->reports.count; report_index++)
+					{
+						error_report const *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
+
+						if (TEST_FLAG(report->flags, _error_report_non_critical_bit) == pass_index && report_has_geometry(category_index, report_index))
+						{
+							if (report->vertices.count > 0)
+							{
+								write_vrml_file_vertices(file, category, report);
+							}
+
+							if (report->lines.count > 0)
+							{
+								write_vrml_file_lines(file, category, report);
+							}
+
+							if (report->triangles.count > 0)
+							{
+								write_vrml_file_triangles(file, category, report);
+							}
+
+							if (report->quads.count > 0)
+							{
+								write_vrml_file_quads(file, category, report);
+							}
+						}
+					}
+				}
+
+				fclose(file);
 			}
 			else
 			{
-				csstrnzcpy(path, filename, sizeof(path));
+				error(_error_silent, "### WARNING couldn't open the vrml file '%s' (make sure it isn't read-only)", path);
+				success = false;
 			}
-		}
-
-		file = fopen(path, "w");
-
-		if (file)
-		{
-			long category_index;
-
-			fprintf(file, "#VRML V2.0 utf8\n\n");
-
-			for (category_index = 0; category_index < report_categories.count; category_index++)
-			{
-				error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
-				long report_index;
-
-				for (report_index = 0; report_index < category->reports.count; report_index++)
-				{
-					error_report const *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
-
-					if (report->vertices.count > 0)
-					{
-						write_vrml_file_vertices(file, category, report);
-					}
-
-					if (report->lines.count > 0)
-					{
-						write_vrml_file_lines(file, category, report);
-					}
-
-					if (report->triangles.count > 0)
-					{
-						write_vrml_file_triangles(file, category, report);
-					}
-
-					if (report->quads.count > 0)
-					{
-						write_vrml_file_quads(file, category, report);
-					}
-				}
-			}
-
-			fclose(file);
-		}
-		else
-		{
-			error(_error_silent, "### WARNING couldn't open the vrml file '%s' (make sure it isn't read-only)", path);
-			success = false;
 		}
 	}
 

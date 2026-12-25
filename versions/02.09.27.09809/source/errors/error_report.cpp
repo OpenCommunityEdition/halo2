@@ -561,25 +561,26 @@ bool error_report_state::add_skinned_polygon_outline(long report_index, real_poi
 	return success;
 }
 
-bool error_report_state::add_bounds(long report_index, real_rectangle3d const *bounds, real_argb_color const *color)
+bool error_report_state::add_bounds(long report_index, real_rectangle3d const *box, real_argb_color const *color)
 {
-	return add_skinned_bounds(report_index, bounds, NULL, NULL, NONE, color);
+	return add_skinned_bounds(report_index, box, NULL, NULL, NONE, color);
 }
 
-bool error_report_state::add_skinned_bounds(long report_index, real_rectangle3d const *bounds, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color)
+bool error_report_state::add_skinned_bounds(long report_index, real_rectangle3d const *box, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color)
 {
 	bool success = true;
 	error_report *report = get_report(report_index);
 
-	match_assert(THIS_FILE, 913, bounds);
+	match_assert(THIS_FILE, 913, box);
 
 	if (report)
 	{
-		real_point3d edges[12][2];
+		long const k_edge_count = 12;
+		real_point3d edges[k_edge_count][2];
 
-		rectangle3d_build_edges(bounds, NUMBEROF(edges), edges);
+		rectangle3d_build_edges(box, k_edge_count, edges);
 
-		for (long edge_index = 0; edge_index < NUMBEROF(edges); edge_index++)
+		for (long edge_index = 0; edge_index < k_edge_count; edge_index++)
 		{
 			long line_index = tag_block_add_element(&report->lines);
 
@@ -845,37 +846,6 @@ bool error_report_state::report_has_geometry(long category_index, long report_in
 	}
 
 	return has_geometry;
-}
-
-bool error_report_state::category_has_geometry(long category_index) const
-{
-	error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
-	long report_index;
-
-	for (report_index = 0; report_index < category->reports.count; report_index++)
-	{
-		if (report_has_geometry(category_index, report_index))
-		{
-			return true;
-		}
-	}
-
-	return false;
-}
-
-bool error_report_state::has_geometry() const
-{
-	long category_index;
-
-	for (category_index = 0; category_index < report_categories.count; category_index++)
-	{
-		if (category_has_geometry(category_index))
-		{
-			return true;
-		}
-	}
-
-	return false;
 }
 
 bool error_report_state::write_to_tag(bool append, tag_block *out)

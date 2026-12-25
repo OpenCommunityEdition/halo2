@@ -175,8 +175,6 @@ public:
 
 	bool print_category_summary(char const *name);
 	bool report_has_geometry(long category_index, long report_index) const;
-	bool category_has_geometry(long category_index) const;
-	bool has_geometry() const;
 
 	bool write_to_tag(bool append, tag_block *out);
 	bool write_to_vrml_file(char const *filename) const;

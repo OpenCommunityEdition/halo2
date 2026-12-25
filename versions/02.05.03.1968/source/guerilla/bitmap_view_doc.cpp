@@ -56,9 +56,11 @@ BOOL bitmap_view_doc::OnOpenDocument(LPCTSTR path_name)
 		{
 			bitmap_data* bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 			bitmap_data* plate = extract_build_debug_plate(bitmap, plate_index != 0, true, true, group->flags);
+			long width = plate->width;
+			long height = plate->depth * plate->height;
 			bitmap_view_dib_information information =
 			{
-				{ sizeof(BITMAPINFOHEADER), plate->width, -(plate->depth * plate->height), 1, 32, BI_BITFIELDS, 0, 0, 0, 0, 0 },
+				{ sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_BITFIELDS, 0, 0, 0, 0, 0 },
 				{ 0xff0000, 0xff00, 0xff }
 			};
 			HDC dc = GetDC(NULL);

@@ -1430,6 +1430,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 				bool has_shader = false;
 				bool shader_is_transparent = false;
 				bool new_material;
+				bool uses_material_permutation;
 
 				if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_bit))
 				{
@@ -1460,22 +1461,17 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 					has_shader = false;
 				}
 
-				if (has_shader || parsed_intermediate_material->type == _connected_material_type_portal || parsed_intermediate_material->type == _connected_material_type_sky)
-				{
-					material_permutation_index = parsed_intermediate_material->permutation_index;
-				}
-				else
-				{
-					if (parsed_intermediate_material->permutation_index != 0)
-					{
-						match_assert(THIS_FILE, 1902, parsed_intermediate_material->type>=0 && parsed_intermediate_material->type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
-						match_report_warning(THIS_FILE, 1905)(error_state, "material permutation discarded",
-							"'%s': material '%s' type '%s' doesn't know how to use material permutation indices",
-							intermediate_geometry->name, material->name, connected_material_type_names[parsed_intermediate_material->type]);
-					}
+				uses_material_permutation = has_shader || parsed_intermediate_material->type == _connected_material_type_portal || parsed_intermediate_material->type == _connected_material_type_sky;
 
-					material_permutation_index = 0;
+				if (!uses_material_permutation && parsed_intermediate_material->permutation_index != 0)
+				{
+					match_assert(THIS_FILE, 1902, parsed_intermediate_material->type>=0 && parsed_intermediate_material->type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
+					match_report_warning(THIS_FILE, 1905)(error_state, "material permutation discarded",
+						"'%s': material '%s' type '%s' doesn't know how to use material permutation indices",
+						intermediate_geometry->name, material->name, connected_material_type_names[parsed_intermediate_material->type]);
 				}
+
+				material_permutation_index = uses_material_permutation ? parsed_intermediate_material->permutation_index : 0;
 
 				parsed_intermediate_material->connected_material_index = get_material(
 					parsed_intermediate_material->type,
@@ -2037,7 +2033,10 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 
 				for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 				{
-					point_node_indices[triangle_vertex_index] = intermediate_geometry->vertices.get_element(intermediate_triangle->vertex_indices[triangle_vertex_index])->node_indices[0];
+					long intermediate_vertex_index = intermediate_triangle->vertex_indices[triangle_vertex_index];
+					intermediate_vertex const *intermediate_vertex = intermediate_geometry->vertices.get_element(intermediate_vertex_index);
+
+					point_node_indices[triangle_vertex_index] = intermediate_vertex->node_indices[0];
 				}
 
 				node_index = find_triangle_node_index(point_node_indices);

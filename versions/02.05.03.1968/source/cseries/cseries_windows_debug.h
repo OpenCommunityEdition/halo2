@@ -10,6 +10,6 @@ struct _EXCEPTION_POINTERS;
 
 void runtime_debug_initialize(void);
 void runtime_debug_dispose(void);
-bool runtime_debug_dump_information(_EXCEPTION_POINTERS *exception_information, bool fatal);
+bool runtime_debug_dump_information(_EXCEPTION_POINTERS *exception_pointers, bool interactive);
 
 #endif // __CSERIES_WINDOWS_DEBUG_H__

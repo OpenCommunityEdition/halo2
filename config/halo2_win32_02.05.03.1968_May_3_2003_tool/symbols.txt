@@ -1525,3 +1525,9 @@ _stack_walk_globals = 0x00864218 stack_walk_windows.obj size:0x114
 _section_reference_table = 0x0086432C stack_walk_windows.obj size:0x10
 _stack_frame_valid = 0x0086433C stack_walk_windows.obj size:0x1
 ?symbol_buffer@?1??symbol_name_from_address@@YAPADKPAUdebug_symbol_table@@PAJ@Z@4PADA = 0x00864340 stack_walk_windows.obj size:0x4000
+
+# progress.obj
+_progress_globals = 0x008B88A0 progress.obj size:0x12C
+
+# cseries_windows_debug.obj
+_dead_mans_handle_event = 0x007FD814 cseries_windows_debug.obj size:0x4

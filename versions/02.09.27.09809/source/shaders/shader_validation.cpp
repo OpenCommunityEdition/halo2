@@ -386,10 +386,10 @@ bool shader_light_response_validate(long light_response_index)
 
 bool shader_pass_validate(long shader_pass_index)
 {
+	bool valid = true;
 	s_shader_pass *shader_pass = (s_shader_pass *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
 	long temp_parameter_count = 0;
-	bool valid = true;
 	long temp_parameter_index;
 
 	for (long parameter_index = 0; parameter_index < shader_pass->parameters.count; parameter_index++)
@@ -623,6 +623,13 @@ static char const *shader_property_get_string(long property_type, long *paramete
 		}
 		result = "LIGHTMAP DIFFUSE SCALE";
 		break;
+	case _shader_template_property_lightmap_foliage_scale:
+		if (parameter_type)
+		{
+			*parameter_type = _shader_parameter_type_value;
+		}
+		result = "LIGHTMAP FOLIAGE SCALE";
+		break;
 	case _shader_template_property_lightmap_alphatest_map:
 		if (parameter_type)
 		{
@@ -657,13 +664,6 @@ static char const *shader_property_get_string(long property_type, long *paramete
 			*parameter_type = _shader_parameter_type_bitmap;
 		}
 		result = "ACTIVE CAMO MAP";
-		break;
-	case _shader_template_property_lightmap_foliage_scale:
-		if (parameter_type)
-		{
-			*parameter_type = _shader_parameter_type_value;
-		}
-		result = "LIGHTMAP FOLIAGE SCALE";
 		break;
 	default:
 		result = "UNKNOWN";
@@ -849,6 +849,7 @@ static char const *shader_texture_extern_get_string(long texture_extern)
 		result = "HUD-BITMAP";
 		break;
 	case _shader_texture_extern_active_camo:
+	case _shader_texture_extern_active_camo_bump:
 		result = "ACTIVE CAMO";
 		break;
 	case _shader_texture_extern_texture_camera:
@@ -874,9 +875,6 @@ static char const *shader_texture_extern_get_string(long texture_extern)
 		break;
 	case _shader_texture_extern_convolution2:
 		result = "CONVOLUTION2";
-		break;
-	case _shader_texture_extern_active_camo_bump:
-		result = "ACTIVE CAMO";
 		break;
 	case _shader_texture_extern_first_person_scope:
 		result = "FIRST-PERSON SCOPE";
@@ -923,9 +921,9 @@ static bool compare_temp_constants(void const *a, void const *b, void const *com
 /* The external blocks are the ones of a light response that is used together with a template. */
 static bool shader_validate_parameters(long tag_index, char const *tag_group_string, tag_block const *properties_block, tag_block const *categories_block, tag_block const *levels_of_detail_block, tag_block const *external_categories_block, tag_block const *external_levels_of_detail_block)
 {
+	bool valid = true;
 	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
 	long temp_parameter_count = 0;
-	bool valid = true;
 	long temp_parameter_index;
 
 	match_assert(THIS_FILE, 750, tag_group_string);

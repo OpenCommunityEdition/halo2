@@ -8853,3 +8853,15 @@ _region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
 # render.obj
 ?render_weather_particle_systems_enabled@@3_NA = 0x008073CA render.obj size:0x1
 _font_header_globals = 0x008B6F30 font_group.obj size:0x1220
+
+# havok.obj
+_g_environment_bodies = 0x0081443C havok.obj size:0xC
+
+# point_physics.obj
+?global_point_physics_reference@@3Utag_reference_definition@@A = 0x007EC520 point_physics.obj size:0xC
+_point_physics_block = 0x007EC628 point_physics.obj size:0x30
+?point_physics_group@@3Utag_group@@A = 0x007EC658 point_physics.obj size:0x60
+
+# physics_definitions.obj
+_physics_block = 0x007F37B0 physics_definitions.obj size:0x30
+?physics_group@@3Utag_group@@A = 0x007F37E0 physics_definitions.obj size:0x60

@@ -86,7 +86,7 @@ TAG_BLOCK(mass_point_block, MAXIMUM_MASS_POINTS_PER_PHYSICS, sizeof(mass_point_d
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP_FULL(physics, PHYSICS_DEFINITION_TAG, 4, sizeof(physics_definition), FLAG(0) | FLAG(_tag_group_can_be_reloaded_bit), NONE, physics_postprocess, NULL, NULL, physics_delete, NULL)
+TAG_GROUP_FULL(physics, PHYSICS_DEFINITION_TAG, 4, sizeof(physics_definition), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, physics_postprocess, NULL, NULL, physics_delete, NULL)
 {
 	{ _field_real, "radius#positive uses old inferior physics, negative uses new improved physics" },
 	{ _field_real_fraction, "moment scale" },
@@ -121,16 +121,20 @@ static bool physics_postprocess(long tag_index, bool for_editing)
 {
 	physics_definition *physics = physics_definition_get(tag_index);
 
-	physics->center_of_mass.x = physics->center_of_mass.y = physics->center_of_mass.z = 0.0f;
-	physics->xx_moment = physics->yy_moment = physics->zz_moment = 0.0f;
+	physics->center_of_mass.x = 0.0f;
+	physics->center_of_mass.y = 0.0f;
+	physics->center_of_mass.z = 0.0f;
+	physics->xx_moment = 0.0f;
+	physics->yy_moment = 0.0f;
+	physics->zz_moment = 0.0f;
 
-	if (tag_block_resize(&physics->inertial_matrix, MAXIMUM_PHYSICS_INERTIAL_MATRICES))
+	if (!tag_block_resize(&physics->inertial_matrix, MAXIMUM_PHYSICS_INERTIAL_MATRICES))
 	{
-		csmemset(physics->inertial_matrix.address, 0, MAXIMUM_PHYSICS_INERTIAL_MATRICES * sizeof(real_matrix3x3));
+		error(_error_silent, "### ERROR couldn't add inertial matrix and inverse to physics");
 	}
 	else
 	{
-		error(_error_silent, "### ERROR couldn't add inertial matrix and inverse to physics");
+		csmemset(physics->inertial_matrix.address, 0, MAXIMUM_PHYSICS_INERTIAL_MATRICES * sizeof(real_matrix3x3));
 	}
 
 	if (physics->mass_points.count > 0)
@@ -196,7 +200,7 @@ static bool physics_postprocess(long tag_index, bool for_editing)
 			physics->yy_moment += (zz + xx) * mass;
 			physics->zz_moment += (xx + yy) * mass;
 
-			if (physics->radius <= 0.0f)
+			if (!(physics->radius > 0.0f))
 			{
 				double sphere_moment = mass_point->radius * mass_point->radius * mass * SPHERE_MOMENT_SCALE;
 
@@ -219,22 +223,19 @@ static bool physics_postprocess(long tag_index, bool for_editing)
 				double x = mass_point->position.x - physics->center_of_mass.x;
 				double y = mass_point->position.y - physics->center_of_mass.y;
 				double z = mass_point->position.z - physics->center_of_mass.z;
-				double xy = -(x * y * mass);
-				double yz = -(y * z * mass);
-				double zx = -(z * x * mass);
-				double xx = x * x;
-				double yy = y * y;
-				double zz = z * z;
+				double xy = -x * y * mass;
+				double yz = -y * z * mass;
+				double zx = -z * x * mass;
 
-				matrix->n[0][0] += (yy + zz) * mass + sphere_moment;
+				matrix->n[0][0] += ((y * y + z * z) * mass + sphere_moment);
 				matrix->n[0][1] += xy;
 				matrix->n[0][2] += zx;
 				matrix->n[1][0] += xy;
-				matrix->n[1][1] += (zz + xx) * mass + sphere_moment;
+				matrix->n[1][1] += ((z * z + x * x) * mass + sphere_moment);
 				matrix->n[1][2] += yz;
 				matrix->n[2][0] += zx;
 				matrix->n[2][1] += yz;
-				matrix->n[2][2] += (xx + yy) * mass + sphere_moment;
+				matrix->n[2][2] += ((x * x + y * y) * mass + sphere_moment);
 			}
 
 			matrix3x3_inverse(matrix, matrix3x3_determinant(matrix), inverse);

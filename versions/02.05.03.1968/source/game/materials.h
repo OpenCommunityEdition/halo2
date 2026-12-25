@@ -10,6 +10,13 @@
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+enum
+{
+	k_maximum_material_types = 256
+};
+
 /* ---------- forward declarations */
 
 enum string_id;

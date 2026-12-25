@@ -62,6 +62,9 @@ def differences(compiled, symbols, addresses, xbe):
                     found.append((s.name, address, at, repr(there[:40]), repr(text[:40])))
             else:
                 known = symbols.get(target.name, {}).get("address", addresses.get(target.name))
+                if known is not None and known + addend != value and xbe.section_at(value) and xbe.read(value, 1) == b"\xE9":
+                    # the jump table of an incrementally linked build leads to the function
+                    value += 5 + int.from_bytes(xbe.read(value + 1, 4), "little", signed=True)
                 if known is not None and known + addend != value:
                     found.append((s.name, address, at, f"0x{value:X}", f"{target.name}+0x{addend:X}"))
         wrong = [i for i in range(size) if original[i] != ours[i] and i not in pointers]

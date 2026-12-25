@@ -4,6 +4,7 @@
 #include "ai/ai_debug.h"
 #include "ai/ai_profile.h"
 #include "ai/ai_script.h"
+#include "ai/behavior.h"
 #include "ai/path_obstacle_avoidance.h"
 #include "bink/bink_playback.h"
 #include "cache/cache_files_windows.h"

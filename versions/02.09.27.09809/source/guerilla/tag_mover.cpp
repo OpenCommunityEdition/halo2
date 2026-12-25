@@ -37,7 +37,10 @@ void tag_mover::add_tag(unsigned long group_tag, char const* name, char const* r
 	m_entries.push_back(tag_entry());
 	m_entries.back().group_tag = group_tag;
 	m_entries.back().name = name;
-	m_entries.back().relative_name = name + (tag_name_strip_path(root_path) - root_path);
+
+	char const* relative_name = name + (tag_name_strip_path(root_path) - root_path);
+
+	m_entries.back().relative_name = relative_name;
 }
 
 void tag_mover::add_tag(unsigned long group_tag, char const* name)

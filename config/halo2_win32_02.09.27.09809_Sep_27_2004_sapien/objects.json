@@ -9,7 +9,6 @@
             "versions/02.09.27.09809/source/guerilla/model_bulk_import_dialog.cpp": "executable/model_bulk_import_dialog.obj",
             "versions/02.09.27.09809/source/guerilla/structured_resource.cpp": "executable/structured_resource.obj",
             "versions/02.09.27.09809/source/guerilla/tag_information.cpp": "executable/tag_information.obj",
-            "versions/02.09.27.09809/source/guerilla/tag_mover.cpp": "executable/tag_mover.obj",
             "versions/02.09.27.09809/source/guerilla/tag_utilities.cpp": "executable/tag_utilities.obj",
             "versions/02.09.27.09809/source/sapien/ProgressWindow.cpp": "executable/progresswindow.obj",
             "versions/02.09.27.09809/source/sapien/ai_hint_line_picker.cpp": "executable/ai_hint_line_picker.obj",

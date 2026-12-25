@@ -230,12 +230,13 @@ void tag_view::OnInitialUpdate()
 	frame->GetWindowRect(&frame_rect);
 	frame->GetParent()->ScreenToClient(&frame_rect);
 
-	CSize border_size = frame_rect.Size();
+	CSize frame_size = frame_rect.Size();
 	CRect view_rect;
 
 	GetWindowRect(&view_rect);
-	border_size -= view_rect.Size();
 
+	CSize view_size = view_rect.Size();
+	CSize border_size = frame_size - view_size;
 	WINDOWPLACEMENT placement;
 
 	frame->GetWindowPlacement(&placement);

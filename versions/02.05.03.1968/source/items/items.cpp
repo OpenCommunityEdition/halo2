@@ -471,7 +471,7 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 
 						small_bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);
 						distance = plane3d_distance_to_point(&collision_plane, &marker.matrix.position);
-						point_from_line3d(&marker.matrix.position, &collision_plane.n, -distance + 0.05f, &new_point);
+						point_from_line3d(&marker.matrix.position, &collision_plane.n, (-distance + 0.05f), &new_point);
 						object_translate(item_index, &new_point, NULL);
 					}
 

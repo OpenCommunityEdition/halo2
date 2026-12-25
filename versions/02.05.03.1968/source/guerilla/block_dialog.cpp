@@ -235,28 +235,41 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 	m_left_indent.GetWindowRect(&left_indent_rect);
 	m_left_indent.set_draw_top_line(FALSE);
 
-	CSize border_size(window_rect.Width() - top_indent_rect.Width(), window_rect.Height() - top_indent_rect.Height() - left_indent_rect.Height());
-	CSize children_border_size(top_indent_rect.Width() - frame_rect.Width(), left_indent_rect.Height() - frame_rect.Height());
+	CSize border_size;
 
-	m_top_indent.SetWindowPos(NULL, 0, 0, MAX(children_size.cx + children_border_size.cx, top_indent_rect.Width()), top_indent_rect.Height(), SWP_NOMOVE | SWP_NOZORDER);
-	m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_rect.Width(), children_size.cy + children_border_size.cy, SWP_NOMOVE | SWP_NOZORDER);
+	border_size.cx = window_rect.Size().cx - top_indent_rect.Size().cx;
+	border_size.cy = window_rect.Size().cy - left_indent_rect.Size().cy - top_indent_rect.Size().cy;
+
+	{
+		CSize children_border_size;
+
+		children_border_size.cx = top_indent_rect.Size().cx - frame_rect.Size().cx;
+		children_border_size.cy = left_indent_rect.Size().cy - frame_rect.Size().cy;
+
+		m_top_indent.SetWindowPos(NULL, 0, 0, MAX(children_border_size.cx + children_size.cx, top_indent_rect.Size().cx), top_indent_rect.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
+		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_rect.Size().cx, children_border_size.cy + children_size.cy, SWP_NOMOVE | SWP_NOZORDER);
+	}
+
 	m_top_indent.GetWindowRect(&top_indent_rect);
 	m_left_indent.GetWindowRect(&left_indent_rect);
 
-	if (top_indent_rect.Width() + border_size.cx > window_rect.Width())
+	if (top_indent_rect.Size().cx + border_size.cx > window_rect.Size().cx)
 	{
-		SetWindowPos(NULL, position->x, position->y, top_indent_rect.Width() + border_size.cx, left_indent_rect.Height() + top_indent_rect.Height() + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
+		SetWindowPos(NULL, position->x, position->y, top_indent_rect.Size().cx + border_size.cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
 	}
 	else
 	{
-		SetWindowPos(NULL, position->x, position->y, window_rect.Width(), left_indent_rect.Height() + top_indent_rect.Height() + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
+		SetWindowPos(NULL, position->x, position->y, window_rect.Size().cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
 	}
 
-	CRect new_window_rect;
+	{
+		CRect new_window_rect;
 
-	GetWindowRect(&new_window_rect);
-	m_expanded_size = new_window_rect.Size();
-	m_collapsed_size = CSize(m_expanded_size.cx, frame_rect.top);
+		GetWindowRect(&new_window_rect);
+		m_expanded_size = new_window_rect.Size();
+		m_collapsed_size.cx = m_expanded_size.cx;
+		m_collapsed_size.cy = frame_rect.top;
+	}
 
 	return TRUE;
 }

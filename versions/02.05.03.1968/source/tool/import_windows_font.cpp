@@ -248,29 +248,29 @@ static bool import_font(char const *file_name)
 				L"right-stick"
 			};
 
-			for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+			for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
 			{
 				char icon_name[256];
 				char icon_file_name[256];
 				file_reference icon_file;
 
-				_snprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tga", wide_to_ascii(icon_names[i], icon_name, sizeof(icon_name)));
-				icon_bitmaps[i] = targa_import(file_reference_create_from_path(&icon_file, icon_file_name, false));
+				_snprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tga", wide_to_ascii(icon_names[icon_index], icon_name, sizeof(icon_name)));
+				icon_bitmaps[icon_index] = targa_import(file_reference_create_from_path(&icon_file, icon_file_name, false));
 
-				if (icon_bitmaps[i])
+				if (icon_bitmaps[icon_index])
 				{
 					pixel32 swap_buffer[MAXIMUM_ICON_WIDTH];
 
-					match_assert(THIS_FILE, 309, icon_bitmaps[i]->width<=256);
+					match_assert(THIS_FILE, 309, icon_bitmaps[icon_index]->width<=256);
 
-					for (long top = 0, bottom = icon_bitmaps[i]->height - 1; top < bottom; top++, bottom--)
+					for (long top = 0, bottom = icon_bitmaps[icon_index]->height - 1; top < bottom; top++, bottom--)
 					{
-						void *top_row = bitmap_2d_address(icon_bitmaps[i], 0, (short)top, 0);
-						void *bottom_row = bitmap_2d_address(icon_bitmaps[i], 0, (short)bottom, 0);
+						void *top_row = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)top, 0);
+						void *bottom_row = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)bottom, 0);
 
-						csmemcpy(swap_buffer, top_row, icon_bitmaps[i]->width * sizeof(pixel32));
-						csmemcpy(top_row, bottom_row, icon_bitmaps[i]->width * sizeof(pixel32));
-						csmemcpy(bottom_row, swap_buffer, icon_bitmaps[i]->width * sizeof(pixel32));
+						csmemcpy(swap_buffer, top_row, icon_bitmaps[icon_index]->width * sizeof(pixel32));
+						csmemcpy(top_row, bottom_row, icon_bitmaps[icon_index]->width * sizeof(pixel32));
+						csmemcpy(bottom_row, swap_buffer, icon_bitmaps[icon_index]->width * sizeof(pixel32));
 					}
 				}
 				else
@@ -539,23 +539,27 @@ static bool import_font(char const *file_name)
 				if (success == true)
 				{
 					KERNINGPAIR kerning_pairs[MAXIMUM_WINDOWS_KERNING_PAIRS];
-					unsigned long windows_kerning_pair_count = GetKerningPairs(context, MAXIMUM_WINDOWS_KERNING_PAIRS, kerning_pairs);
-					unsigned long kerning_pair_count = windows_kerning_pair_count;
-					unsigned long pair_index;
+					unsigned long kerning_pair_count = GetKerningPairs(context, MAXIMUM_WINDOWS_KERNING_PAIRS, kerning_pairs);
+					unsigned long windows_kerning_pair_count = kerning_pair_count;
+					unsigned long i;
 
 					// the pairs that the game has no use for go to the end
-					for (pair_index = 0; pair_index < windows_kerning_pair_count; pair_index++)
+					for (i = 0; i < windows_kerning_pair_count; i++)
 					{
-						if (kerning_pairs[pair_index].iKernAmount == 0 ||
-							kerning_pairs[pair_index].wFirst > UNSIGNED_CHAR_MAX ||
-							kerning_pairs[pair_index].wSecond > UNSIGNED_CHAR_MAX)
+						if (kerning_pairs[i].iKernAmount == 0 ||
+							kerning_pairs[i].wFirst > UNSIGNED_CHAR_MAX ||
+							kerning_pairs[i].wSecond > UNSIGNED_CHAR_MAX)
 						{
-							kerning_pairs[pair_index].wFirst = kerning_pairs[pair_index].wSecond = UNSIGNED_CHAR_MAX + 1;
+							kerning_pairs[i].wFirst = kerning_pairs[i].wSecond = UNSIGNED_CHAR_MAX + 1;
 							kerning_pair_count--;
 						}
 					}
 
-					if (kerning_pair_count > 0)
+					if (kerning_pair_count == 0)
+					{
+						printf("this font has no kerning pairs\n");
+					}
+					else
 					{
 						if (kerning_pair_count > MAXIMUM_KERNING_PAIRS)
 						{
@@ -569,14 +573,10 @@ static bool import_font(char const *file_name)
 							kerning_pair_count = MAXIMUM_KERNING_PAIRS;
 						}
 
-						for (pair_index = 0; pair_index < kerning_pair_count; pair_index++)
+						for (i = 0; i < kerning_pair_count; i++)
 						{
-							uprintf(L"kerning pair: %c%c : %d\n", kerning_pairs[pair_index].wFirst, kerning_pairs[pair_index].wSecond, kerning_pairs[pair_index].iKernAmount);
+							uprintf(L"kerning pair: %c%c : %d\n", kerning_pairs[i].wFirst, kerning_pairs[i].wSecond, kerning_pairs[i].iKernAmount);
 						}
-					}
-					else
-					{
-						printf("this font has no kerning pairs\n");
 					}
 
 					for (unsigned long range = 0; range < glyph_set->cRanges; range++)
@@ -624,10 +624,10 @@ static bool import_font(char const *file_name)
 						}
 					}
 
-					for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+					for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
 					{
-						long width = icon_bitmaps[i]->width;
-						long height = icon_bitmaps[i]->height;
+						long width = icon_bitmaps[icon_index]->width;
+						long height = icon_bitmaps[icon_index]->height;
 
 						if (x + width > texture_width)
 						{
@@ -635,7 +635,7 @@ static bool import_font(char const *file_name)
 							y += height;
 						}
 
-						glyphs[glyph_index].character = (word)(k_first_unicode_private_font_icon + i);
+						glyphs[glyph_index].character = (word)(k_first_unicode_private_font_icon + icon_index);
 						glyphs[glyph_index].x = (short)x;
 						glyphs[glyph_index].y = (short)y;
 						glyphs[glyph_index].width = (short)width;
@@ -648,8 +648,8 @@ static bool import_font(char const *file_name)
 						x += width;
 					}
 
-					byte empty_block[FONT_FILE_BLOCK_SIZE] = { 0 };
 					TEXTMETRIC text_metrics = { 0 };
+					byte empty_block[FONT_FILE_BLOCK_SIZE] = { 0 };
 					font_header header = { 0 };
 					file_reference file;
 					unsigned long error_code = 0;
@@ -690,9 +690,9 @@ static bool import_font(char const *file_name)
 						character_indices[glyphs[glyph_index].character] = glyph_index;
 					}
 
-					for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+					for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
 					{
-						character_indices[k_first_unicode_private_font_icon + i] = glyph_index++;
+						character_indices[k_first_unicode_private_font_icon + icon_index] = glyph_index++;
 					}
 
 					success = file_set_position(&file, FONT_FILE_CHARACTER_INDICES_OFFSET, false) && file_write(&file, NUMBER_OF_UTF16_CHARACTERS * sizeof(long), character_indices);
@@ -725,7 +725,7 @@ static bool import_font(char const *file_name)
 						{
 							for (short column = 0; column < character.bitmap_width; column++)
 							{
-								unpacked_buffer[unpacked_pixel_count++] = (byte)pixels[(glyph->y + row) * texture_width + glyph->x + column];
+								unpacked_buffer[unpacked_pixel_count++] = (byte)pixels[glyph->y * texture_width + row * texture_width + glyph->x + column];
 							}
 						}
 
@@ -753,32 +753,35 @@ static bool import_font(char const *file_name)
 						total_unpacked_size += unpacked_pixel_count;
 					}
 
-					for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++, glyph_index++)
+					for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++, glyph_index++)
 					{
 						font_glyph *glyph = &glyphs[glyph_index];
 						long row;
 
 						csmemset(&character, 0, sizeof(character));
-						character.character_width = icon_bitmaps[i]->width;
-						character.bitmap_width = icon_bitmaps[i]->width;
-						character.bitmap_height = icon_bitmaps[i]->height;
+						character.character_width = icon_bitmaps[icon_index]->width;
+						character.bitmap_width = icon_bitmaps[icon_index]->width;
+						character.bitmap_height = icon_bitmaps[icon_index]->height;
 						character.bitmap_origin_x = 0;
 						character.bitmap_origin_y = (short)text_metrics.tmAscent;
 						character.pixel_address = pixel_data_offset + pixel_data_size;
 
 						for (row = 0; row < glyph->height; row++)
 						{
-							csmemcpy(&pixels[(glyph->y + row) * texture_width + glyph->x], bitmap_2d_address(icon_bitmaps[i], 0, (short)row, 0), glyph->width * sizeof(pixel32));
+							pixel32 *destination = &pixels[(glyph->y + row) * texture_width + glyph->x];
+							void *source = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0);
+
+							csmemcpy(destination, source, glyph->width * sizeof(pixel32));
 						}
 
 						font_character_validate(&character);
 						unpacked_pixel_count = 0;
 
-						for (row = 0; row < icon_bitmaps[i]->height; row++)
+						for (row = 0; row < icon_bitmaps[icon_index]->height; row++)
 						{
-							for (long column = 0; column < icon_bitmaps[i]->width; column++)
+							for (long column = 0; column < icon_bitmaps[icon_index]->width; column++)
 							{
-								unpacked_buffer[unpacked_pixel_count++] = (byte)((pixel32 *)bitmap_2d_address(icon_bitmaps[i], 0, (short)row, 0))[column];
+								unpacked_buffer[unpacked_pixel_count++] = (byte)((pixel32 *)bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0))[column];
 							}
 						}
 
@@ -816,15 +819,15 @@ static bool import_font(char const *file_name)
 					header.total_unpacked_character_size = total_unpacked_size;
 					header.kerning_pair_count = kerning_pair_count;
 
-					for (pair_index = 0; pair_index < kerning_pair_count; pair_index++)
+					for (i = 0; i < kerning_pair_count; i++)
 					{
-						match_assert(THIS_FILE, 843, kerning_pairs[pair_index].wFirst<=UNSIGNED_CHAR_MAX);
-						match_assert(THIS_FILE, 844, kerning_pairs[pair_index].wSecond<=UNSIGNED_CHAR_MAX);
-						match_assert(THIS_FILE, 845, kerning_pairs[pair_index].iKernAmount != 0);
-						header.kerning_pairs[pair_index].first_character = (byte)kerning_pairs[pair_index].wFirst;
-						header.kerning_pairs[pair_index].second_character = (byte)kerning_pairs[pair_index].wSecond;
-						header.kerning_pairs[pair_index].offset = (short)kerning_pairs[pair_index].iKernAmount;
-						BIT_VECTOR_SET_FLAG(header.kerned_first_characters, header.kerning_pairs[pair_index].first_character, true);
+						match_assert(THIS_FILE, 843, kerning_pairs[i].wFirst<=UNSIGNED_CHAR_MAX);
+						match_assert(THIS_FILE, 844, kerning_pairs[i].wSecond<=UNSIGNED_CHAR_MAX);
+						match_assert(THIS_FILE, 845, kerning_pairs[i].iKernAmount != 0);
+						header.kerning_pairs[i].first_character = (byte)kerning_pairs[i].wFirst;
+						header.kerning_pairs[i].second_character = (byte)kerning_pairs[i].wSecond;
+						header.kerning_pairs[i].offset = (short)kerning_pairs[i].iKernAmount;
+						BIT_VECTOR_SET_FLAG(header.kerned_first_characters, header.kerning_pairs[i].first_character, true);
 					}
 
 					font_header_validate(&header);
@@ -890,11 +893,11 @@ cleanup:
 			match_free(THIS_FILE, 922, glyph_set);
 		}
 
-		for (long i = 0; i < NUMBER_OF_FONT_ICONS; i++)
+		for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
 		{
-			if (icon_bitmaps[i])
+			if (icon_bitmaps[icon_index])
 			{
-				bitmap_delete(icon_bitmaps[i]);
+				bitmap_delete(icon_bitmaps[icon_index]);
 			}
 		}
 	}

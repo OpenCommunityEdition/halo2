@@ -1520,18 +1520,18 @@ static bool sound_permutation_postprocess(long sound_definition_index, s_cache_f
 		/* the markers cut the samples into parts between which a looping sound can change */
 		for (long part_index = 0; part_index < raw_info->markers.count + 1; part_index++)
 		{
-			long byte_offset;
+			long part_size;
 
 			if (part_index < raw_info->markers.count)
 			{
-				byte_offset = sound_get_bytes_from_samples(TAG_BLOCK_GET_ELEMENT(&raw_info->markers, part_index, s_sound_permutation_marker)->sample_offset, sound->compression, sound->encoding);
+				part_size = sound_get_bytes_from_samples(TAG_BLOCK_GET_ELEMENT(&raw_info->markers, part_index, s_sound_permutation_marker)->sample_offset, sound->compression, sound->encoding);
 			}
 			else
 			{
-				byte_offset = raw_info->samples.size;
+				part_size = raw_info->samples.size;
 			}
 
-			long part_size = byte_offset - previous_byte_offset;
+			part_size -= previous_byte_offset;
 
 			if (part_size > 0)
 			{
@@ -2057,13 +2057,7 @@ static bool looping_sound_components_synchronized(long looping_sound_definition_
 					{
 						long permutation_count = primary_range->permutations.count;
 
-						if (permutation_count != secondary_range->permutations.count)
-						{
-							error(_error_category_sound, _error_silent, "### WARNING looping sound '%s' components pitch ranges '%s:%s' and '%s:%s' have different permutation counts (%d vs %d)",
-								tag_get_name(looping_sound_definition_index), primary_component->name, string_id_get_string_const(primary_range->name), secondary_component->name, string_id_get_string_const(secondary_range->name), permutation_count, secondary_range->permutations.count);
-							synchronized = false;
-						}
-						else
+						if (permutation_count == secondary_range->permutations.count)
 						{
 							for (long permutation_index = 0; permutation_index < permutation_count; permutation_index++)
 							{
@@ -2088,6 +2082,12 @@ static bool looping_sound_components_synchronized(long looping_sound_definition_
 									synchronized = false;
 								}
 							}
+						}
+						else
+						{
+							error(_error_category_sound, _error_silent, "### WARNING looping sound '%s' components pitch ranges '%s:%s' and '%s:%s' have different permutation counts (%d vs %d)",
+								tag_get_name(looping_sound_definition_index), primary_component->name, string_id_get_string_const(primary_range->name), secondary_component->name, string_id_get_string_const(secondary_range->name), permutation_count, secondary_range->permutations.count);
+							synchronized = false;
 						}
 					}
 				}
@@ -2335,7 +2335,9 @@ void clamp_decibel_fields(long tag_index, tag_field const *fields, void *element
 
 					for (long element_index = 0; element_index < block->count; element_index++)
 					{
-						clamp_decibel_fields(tag_index, block->definition->current_field_set->field_ptr, tag_block_get_element(block, element_index), block->definition->current_field_set->element_size);
+						void *element = tag_block_get_element(block, element_index);
+
+						clamp_decibel_fields(tag_index, block->definition->current_field_set->field_ptr, element, block->definition->current_field_set->element_size);
 					}
 					break;
 				}

@@ -245,7 +245,9 @@ __forceinline void fast_quaternion_interpolate_and_normalize(real_quaternion con
 #else
 __forceinline void fast_quaternion_interpolate_and_normalize(real_quaternion const *q0, real_quaternion *q1, real t, real_quaternion *result)
 {
-	if (q0->v.i * q1->v.i + q0->v.j * q1->v.j + q0->v.k * q1->v.k + q0->w * q1->w < 0.0f)
+	real dot_result = q0->v.i * q1->v.i + q0->v.j * q1->v.j + q0->v.k * q1->v.k + q0->w * q1->w;
+
+	if (dot_result < 0.0f)
 	{
 		q1->v.i = -q1->v.i;
 		q1->v.j = -q1->v.j;

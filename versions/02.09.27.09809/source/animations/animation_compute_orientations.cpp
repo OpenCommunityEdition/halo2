@@ -48,9 +48,9 @@ static void blend_scale_into_output_buffer(real_orientation *output, long node_i
 
 /* ---------- globals */
 
-static __declspec(align(16)) real_orientation g_correction_orientations[k_max_nodes_per_animation];
-static __declspec(align(16)) real_orientation g_dual_orientation;
-static __declspec(align(16)) real_orientation g_orientation;
+static ORIENTATION_ALIGN real_orientation g_correction_orientations[k_max_nodes_per_animation];
+static ORIENTATION_ALIGN real_orientation g_dual_orientation;
+static ORIENTATION_ALIGN real_orientation g_orientation;
 
 s_compute_node_orientation_settings g_settings;
 s_compute_node_orientations_workspace g_workspace;
@@ -95,6 +95,7 @@ void compute_node_orientations(c_model_animation_graph const *graph, c_animation
 	c_animation_data animation_data;
 	graph->get_animation_data(animation_id, &animation_data);
 
+#ifdef _XBOX
 	byte const *address = animation_data.base_address();
 	byte const *data_limit = address + MIN(animation_data.total_size(), MAXIMUM_PREFETCH_SIZE);
 	while (address < data_limit)
@@ -102,6 +103,7 @@ void compute_node_orientations(c_model_animation_graph const *graph, c_animation
 		_mm_prefetch((char const *)address, _MM_HINT_T0);
 		address += CACHE_LINE_SIZE;
 	}
+#endif
 
 	internal_compute_node_orientations(graph, animation, &animation_data, total_nodes, frame_time, weight, node_remap_data, destination_node_mask, orientation_list, subframe_accurate, false, 0.0f, 0.0f);
 }
@@ -419,7 +421,7 @@ static bool build_object_space_correction_data(c_model_animation_graph const *gr
 				{
 					animation_graph_node const *node = graph->get_node(graph_node_index);
 					long parent_index = node->parent_node_index;
-					__declspec(align(16)) real_orientation object_orientation = orientation_list[graph_node_index];
+					ORIENTATION_ALIGN real_orientation object_orientation = orientation_list[graph_node_index];
 
 					while (parent_index != NONE)
 					{
@@ -430,9 +432,9 @@ static bool build_object_space_correction_data(c_model_animation_graph const *gr
 						parent_index = parent_node->parent_node_index;
 					}
 
-					__declspec(align(16)) real_orientation inv_object_orientation;
-					__declspec(align(16)) real_orientation correction_orientation;
-					__declspec(align(16)) real_orientation object_space_orientation;
+					ORIENTATION_ALIGN real_orientation inv_object_orientation;
+					ORIENTATION_ALIGN real_orientation correction_orientation;
+					ORIENTATION_ALIGN real_orientation object_space_orientation;
 
 					orientation_inverse(&object_orientation, &inv_object_orientation);
 					object_space_node->orientation.decompress(&correction_orientation);

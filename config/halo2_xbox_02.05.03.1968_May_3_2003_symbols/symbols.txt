@@ -2974,7 +2974,7 @@ _profile_section_unit_speak = 0x007F57A8 unit_dialogue.obj size:0x5F8
 ?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x0087A270 cseries_errors.obj size:0x4
 
 # cseries_windows.obj
-?exception_code_get_string@@YAPBDK@Z = 0x00024020 cseries_windows.obj
+?exception_code_get_string@@YAPADK@Z = 0x00024020 cseries_windows.obj
 
 # async.obj
 ?work_list_lock_internal@@YAXJ@Z = 0x000494C0 async.obj

@@ -22,7 +22,6 @@
 
 enum
 {
-	k_rasterizer_profile_count_old = 46,
 	k_rasterizer_profile_maximum_concurrent_frames = 16,
 	k_rasterizer_profile_maximum_markers = 4096,
 	k_rasterizer_profile_maximum_shaders = 4096,
@@ -149,7 +148,7 @@ static void __cdecl rasterizer_profile_callback_function_gpu_shader_time(unsigne
 
 /* ---------- globals */
 
-static char const *rasterizer_profile_descriptions[k_rasterizer_profile_count] =
+static char const *rasterizer_profile_descriptions[k_rasterizer_profile_count_old] =
 {
 	"frame",
 	"bumpaccum",
@@ -169,7 +168,34 @@ static char const *rasterizer_profile_descriptions[k_rasterizer_profile_count] =
 	"interface",
 	"error",
 	"debug",
-	"interface-overlay"
+	"interface-overlay",
+	"clear",
+	"model sky",
+	"models",
+	"env lightmaps",
+	"env shadows",
+	"env lights",
+	"env decals light",
+	"env decals alpha-tested",
+	"env textures",
+	"env decals primary",
+	"env decals secondary",
+	"env lights specular",
+	"env lightmaps specular",
+	"env lightmaps ref.mask",
+	"env reflection mirrors",
+	"env reflections",
+	"env transparent",
+	"env fog",
+	"env fog screen",
+	"water",
+	"env decals water",
+	"detail objects",
+	"queued transparents",
+	"screen effect",
+	"HUD",
+	"screen flash",
+	"ui"
 };
 
 static char const *rasterizer_profile_stall_descriptions[k_rasterizer_profile_stall_count] =

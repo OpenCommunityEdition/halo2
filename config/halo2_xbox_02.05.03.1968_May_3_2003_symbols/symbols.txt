@@ -2473,7 +2473,7 @@ _stipple_patterns = 0x00B73188 rasterizer_stipple.obj size:0x880
 ?rasterizer_profile_compare_shader_sort_entries@@YA_NPBX00@Z = 0x0005DF30 rasterizer_profile.obj
 _rasterizer_profile_shader_globals = 0x008FD188 rasterizer_profile.obj size:0x10404
 _rasterizer_profile_warning_count = 0x00AA4E58 rasterizer_profile.obj size:0x4
-_rasterizer_profile_descriptions = 0x007D0C60 rasterizer_profile.obj size:0x4C
+_rasterizer_profile_descriptions = 0x007D0C60 rasterizer_profile.obj size:0xB8
 _rasterizer_profile_stall_descriptions = 0x007D0D18 rasterizer_profile.obj size:0x68
 _stipple_bit_order = 0x006FC7E8 rasterizer_stipple.obj size:0x40
 # rasterizer_transparent_geometry.obj
@@ -3249,3 +3249,9 @@ _detail_object_global_runtime_data = 0x00ED60D4 structure_detail_objects.obj siz
 _fudge_vector = 0x00ED60D8 structure_detail_objects.obj size:0x4
 _fudge_offset = 0x00ED60DC structure_detail_objects.obj size:0x4
 _final_offset = 0x00ED60E0 structure_detail_objects.obj size:0x4
+# rasterizer_sky.obj
+_IDirect3DDevice8_SetVertexData4f@24 = 0x002801A0 rasterizer_sky.obj
+_D3DDevice_SetRenderState = 0x002801D0 rasterizer_sky.obj
+?warn_about_missing_shader@?CC@??rasterizer_sky_draw@@YAXJPBUreal_matrix4x3@@@Z@4_NA = 0x0080B8C2 rasterizer_sky.obj size:0x1
+# headers.obj: indexed with a render state from D3DRS_PS_MAX (0x5C) on
+_D3DDIRTYFROMRENDERSTATE = 0x006DFD18 headers.obj size:0xB0 from:0x170

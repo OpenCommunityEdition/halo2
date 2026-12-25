@@ -42,7 +42,37 @@ enum e_rasterizer_profile
 	_rasterizer_profile_error,
 	_rasterizer_profile_debug,
 	_rasterizer_profile_interface_overlay,
-	k_rasterizer_profile_count
+	k_rasterizer_profile_count,
+
+	/* the layers of the old rasterizer */
+	_rasterizer_profile_old_clear = k_rasterizer_profile_count,
+	_rasterizer_profile_old_model_sky,
+	_rasterizer_profile_old_models,
+	_rasterizer_profile_old_environment_lightmaps,
+	_rasterizer_profile_old_environment_shadows,
+	_rasterizer_profile_old_environment_lights,
+	_rasterizer_profile_old_environment_decals_light,
+	_rasterizer_profile_old_environment_decals_alpha_tested,
+	_rasterizer_profile_old_environment_textures,
+	_rasterizer_profile_old_environment_decals_primary,
+	_rasterizer_profile_old_environment_decals_secondary,
+	_rasterizer_profile_old_environment_lights_specular,
+	_rasterizer_profile_old_environment_lightmaps_specular,
+	_rasterizer_profile_old_environment_lightmaps_reflection_mask,
+	_rasterizer_profile_old_environment_reflection_mirrors,
+	_rasterizer_profile_old_environment_reflections,
+	_rasterizer_profile_old_environment_transparent,
+	_rasterizer_profile_old_environment_fog,
+	_rasterizer_profile_old_environment_fog_screen,
+	_rasterizer_profile_old_water,
+	_rasterizer_profile_old_environment_decals_water,
+	_rasterizer_profile_old_detail_objects,
+	_rasterizer_profile_old_queued_transparents,
+	_rasterizer_profile_old_screen_effect,
+	_rasterizer_profile_old_hud,
+	_rasterizer_profile_old_screen_flash,
+	_rasterizer_profile_old_ui,
+	k_rasterizer_profile_count_old
 };
 
 /* The order of rasterizer_profile_stall_descriptions. An object lock stalls as its e_rasterizer_lock plus one. */

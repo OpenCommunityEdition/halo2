@@ -46,6 +46,7 @@ struct s_rendered_model_info
 	real shadow_alpha;
 	long render_model_index;
 	real_matrix4x3 const *node_matrices;
+	long unknown18; /* 0x18 */
 };
 
 struct s_rasterizer_model_function_value

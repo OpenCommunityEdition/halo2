@@ -143,9 +143,9 @@ void rasterizer_draw_unicode_string_scaled(rectangle2d const *bounds, rectangle2
 	if (rasterizer_debug_options.draw_dynamic_screen_geometry && global_window_parameters.rasterizer_target == _rasterizer_target_render_primary)
 	{
 		rasterizer_dynamic_screen_geometry_parameters parameters;
-		bitmap_data *bitmap;
 		rectangle2d adjusted_bounds;
 		rectangle2d clipped_bounds;
+		bitmap_data *bitmap;
 
 		magic_number++;
 		match_assert(THIS_FILE, 226, string);

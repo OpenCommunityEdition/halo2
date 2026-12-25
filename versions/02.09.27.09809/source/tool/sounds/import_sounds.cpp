@@ -1025,71 +1025,7 @@ static bool import_permutation_language_from_file(long tag_index, s_file_referen
 	file_reference_get_name(file, FLAG(_name_filename_bit), name);
 	csstrnlwr(name, sizeof(name));
 
-	if (csstricmp(file_reference_get_name(file, FLAG(_name_extension_bit), extension), wma_extension) == 0)
-	{
-		short permutation_index = find_or_create_permutation(tag_index, pitch_range_index, name, language, indent);
-
-		if (permutation_index != NONE)
-		{
-			s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
-			s_sound_permutation_raw_info *raw_info = sound_definition_get_current_permutation_raw_info(tag_index, permutation->permutation_info_index);
-
-			tag_data_resize(&raw_info->mouth_data, 0);
-			tag_block_delete_all_elements(&raw_info->markers);
-			import_sound_globals.sample_rate = _sound_sample_rate_44k;
-
-			if (import_sound_globals.encoding == NONE || import_sound_globals.encoding == 2)
-			{
-				unsigned long file_size;
-
-				import_sound_globals.encoding = 2;
-
-				if (file_get_size(file, &file_size))
-				{
-					if (file_size <= MAXIMUM_SOUND_DATA_SIZE)
-					{
-						if (tag_data_resize(&raw_info->samples, file_size))
-						{
-							if (file_read_into_buffer((s_file_reference *)file, raw_info->samples.address, raw_info->samples.size))
-							{
-								success = true;
-							}
-							else
-							{
-								import_sound_globals.error = "couldn't read in wma data";
-							}
-						}
-						else
-						{
-							IMPORT_SOUND_ERROR("couldn't allocate tag_data");
-						}
-					}
-					else
-					{
-						IMPORT_SOUND_ERROR("wma file too big to import >64kB");
-					}
-				}
-				else
-				{
-					IMPORT_SOUND_ERROR("couldn't get wma size");
-				}
-			}
-			else
-			{
-				IMPORT_SOUND_ERROR("all permutations must have the same encoding. (mono or stereo)");
-			}
-
-			if (import_sound_globals.error && language == k_language_default)
-			{
-				tag_block_delete_element(&range->permutations, permutation_index);
-			}
-		}
-		else
-		{
-			IMPORT_SOUND_ERROR("couldn't create permutation.");
-		}
-	}
-	else
+	if (csstricmp(file_reference_get_name(file, FLAG(_name_extension_bit), extension), wma_extension) != 0)
 	{
 		sound_file_info info;
 
@@ -1174,7 +1110,79 @@ static bool import_permutation_language_from_file(long tag_index, s_file_referen
 		}
 		else
 		{
-			IMPORT_SOUND_ERROR(file_exists(file) ? "error reading from file" : "source file doesn't exist.");
+			IMPORT_SOUND_ERROR(!file_exists(file) ? "source file doesn't exist." : "error reading from file");
+		}
+	}
+	else
+	{
+		s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
+		s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, pitch_range_index);
+		short permutation_index = find_or_create_permutation(tag_index, pitch_range_index, name, language, indent);
+
+		if (permutation_index != NONE)
+		{
+			s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
+			s_sound_permutation_raw_info *raw_info = sound_definition_get_current_permutation_raw_info(tag_index, permutation->permutation_info_index);
+
+			tag_data_resize(&raw_info->mouth_data, 0);
+			tag_block_delete_all_elements(&raw_info->markers);
+			import_sound_globals.sample_rate = _sound_sample_rate_44k;
+
+			bool encoding_matches = true;
+
+			if (import_sound_globals.encoding == NONE)
+			{
+				import_sound_globals.encoding = 2;
+			}
+			else if (import_sound_globals.encoding != 2)
+			{
+				encoding_matches = false;
+				IMPORT_SOUND_ERROR("all permutations must have the same encoding. (mono or stereo)");
+			}
+
+			if (encoding_matches)
+			{
+				unsigned long file_size;
+
+				if (file_get_size(file, &file_size))
+				{
+					if (file_size <= MAXIMUM_SOUND_DATA_SIZE)
+					{
+						if (tag_data_resize(&raw_info->samples, file_size))
+						{
+							if (file_read_into_buffer((s_file_reference *)file, raw_info->samples.address, raw_info->samples.size))
+							{
+								success = true;
+							}
+							else
+							{
+								import_sound_globals.error = "couldn't read in wma data";
+							}
+						}
+						else
+						{
+							IMPORT_SOUND_ERROR("couldn't allocate tag_data");
+						}
+					}
+					else
+					{
+						IMPORT_SOUND_ERROR("wma file too big to import >64kB");
+					}
+				}
+				else
+				{
+					IMPORT_SOUND_ERROR("couldn't get wma size");
+				}
+			}
+
+			if (import_sound_globals.error && language == k_language_default)
+			{
+				tag_block_delete_element(&range->permutations, permutation_index);
+			}
+		}
+		else
+		{
+			IMPORT_SOUND_ERROR("couldn't create permutation.");
 		}
 	}
 

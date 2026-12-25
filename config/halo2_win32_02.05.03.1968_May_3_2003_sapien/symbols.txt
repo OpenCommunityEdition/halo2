@@ -13504,3 +13504,4 @@ _k_full_circle = 0x008A1CF0 scenario_datum_edit_handler.obj size:0x4
 _k_half_circle = 0x008A1CF4 scenario_datum_edit_handler.obj size:0x4
 _k_quarter_circle = 0x008A1CF8 scenario_datum_edit_handler.obj size:0x4
 _k_eighth_circle = 0x008A1CFC scenario_datum_edit_handler.obj size:0x4
+_unused_functions = 0x007FD980 recorded_animation_compress.obj size:0x8

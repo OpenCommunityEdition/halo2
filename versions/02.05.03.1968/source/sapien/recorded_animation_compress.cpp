@@ -60,17 +60,22 @@ if (m_successful && control.name##_vector != m_control.name##_vector) \
 	{ \
 		short delta_yaw = controller.yaw - m_controller.name##_control.yaw; \
 		short delta_pitch = controller.pitch - m_controller.name##_control.pitch; \
+		long wrapped_magnitude; \
 		\
 		if (delta_yaw > 0) \
 		{ \
-			if (abs(delta_yaw) > abs(delta_yaw - k_controller_full_circle)) \
+			wrapped_magnitude = abs(delta_yaw - k_controller_full_circle); \
+			\
+			if (abs(delta_yaw) > wrapped_magnitude) \
 			{ \
 				delta_yaw -= k_controller_full_circle; \
 			} \
 		} \
 		else \
 		{ \
-			if (abs(delta_yaw) > abs(delta_yaw + k_controller_full_circle)) \
+			wrapped_magnitude = abs(delta_yaw + k_controller_full_circle); \
+			\
+			if (abs(delta_yaw) > wrapped_magnitude) \
 			{ \
 				delta_yaw += k_controller_full_circle; \
 			} \
@@ -447,6 +452,11 @@ void animation_compressor::end_recording()
 char *animation_compressor::stream()
 {
 	return &m_stream[0];
+}
+
+long animation_compressor::stream_size()
+{
+	return m_stream_size;
 }
 
 static void analyze_stream_v1(char const *stream)

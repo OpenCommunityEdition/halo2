@@ -3074,6 +3074,7 @@ bool c_shader_postprocess_builder::animation_property_allowed(long animation_pro
 		break;
 	case _shader_parameter_type_value:
 	case _shader_parameter_type_color:
+		allowed = true;
 		break;
 	default:
 		match_unreachable(THIS_FILE, 4190);
@@ -4325,13 +4326,14 @@ void c_shader_postprocess_builder_new::build_overlays(s_shader_postprocess_defin
 
 				if (shader_parameter->animation_properties.count == 0)
 				{
-					if (template_parameter->type == _shader_parameter_type_value)
+					switch (template_parameter->type)
 					{
+					case _shader_parameter_type_value:
 						add_constant_value_overlay(shader, &animated_parameter->overlay_references, shader_parameter->value);
-					}
-					else if (template_parameter->type == _shader_parameter_type_color)
-					{
+						break;
+					case _shader_parameter_type_color:
 						add_constant_color_overlay(shader, &animated_parameter->overlay_references, real_rgb_color_to_pixel32(&shader_parameter->color));
+						break;
 					}
 				}
 
@@ -6007,6 +6009,7 @@ bool c_shader_postprocess_builder_new::animation_property_allowed(long animation
 		break;
 	case _shader_parameter_type_value:
 	case _shader_parameter_type_color:
+		allowed = true;
 		break;
 	default:
 		match_unreachable(THIS_FILE, 8553);
@@ -6345,7 +6348,7 @@ bool c_shader_postprocess_builder_new::add_pixel_constant(string_id parameter_na
 	s_shader_pass_parameter const *parameter = get_pass_parameter(parameter_name);
 	bool success = parameter != NULL;
 
-	if (parameter)
+	if (success)
 	{
 		if (parameter->source_extern == 0)
 		{
@@ -6379,7 +6382,7 @@ bool c_shader_postprocess_builder_new::add_pixel_constant(string_id parameter_na
 		else
 		{
 			s_shader_pass_postprocess_extern_new *extern_reference = tag_block_index_add_element<s_shader_pass_postprocess_extern_new>(&m_pass_postprocess_definition->externs, m_pass_postprocess_implementation->pixel_constant_externs);
-			word extern_index = get_remapped_extern_index(parameter->source_extern);
+			long extern_index = get_remapped_extern_index(parameter->source_extern);
 
 			if (parameter->type == _shader_parameter_type_value)
 			{
@@ -6403,7 +6406,7 @@ bool c_shader_postprocess_builder_new::add_vertex_constant(string_id parameter_n
 	s_shader_pass_parameter const *parameter = get_pass_parameter(parameter_name);
 	bool success = parameter != NULL;
 
-	if (parameter)
+	if (success)
 	{
 		if (parameter->source_extern == 0 && constant->vertex_constant.texture_stage_index == 0)
 		{
@@ -6437,7 +6440,7 @@ bool c_shader_postprocess_builder_new::add_vertex_constant(string_id parameter_n
 		else
 		{
 			s_shader_pass_postprocess_extern_new *extern_reference = tag_block_index_add_element<s_shader_pass_postprocess_extern_new>(&m_pass_postprocess_definition->externs, m_pass_postprocess_implementation->vertex_constant_externs);
-			word extern_index = get_remapped_extern_index(parameter->source_extern);
+			long extern_index = get_remapped_extern_index(parameter->source_extern);
 
 			if (parameter->type == _shader_parameter_type_value)
 			{

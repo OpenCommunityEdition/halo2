@@ -1137,7 +1137,7 @@ bool connected_plane_builder::find_plane_normal_by_singular_value_decomposition(
 
 		flatness = fabs(singular_values[smallest]) < _real_epsilon ? REAL_MAX : fabs(singular_values[largest]) / fabs(singular_values[smallest]);
 
-		thinness = fabs(singular_values[middle]) < _real_epsilon ? 1.0f : (real)(fabs(singular_values[smallest]) / fabs(singular_values[middle]));
+		thinness = fabs(singular_values[middle]) < _real_epsilon ? 1.0 : (real)(fabs(singular_values[smallest]) / fabs(singular_values[middle]));
 
 		if ((flatness > _plane_minimum_flatness && thinness < _plane_maximum_thinness) || force_plane_generation)
 		{
@@ -1915,8 +1915,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 		if (material->type == _connected_material_type_portal)
 		{
 			portal_triangle_bitvector.bit_vector_set_flag(triangle_index_index, true);
-			maximum_unchanged_portal_error = MAX(maximum_unchanged_portal_error, unchanged_error);
 			maximum_changed_portal_error = MAX(maximum_changed_portal_error, changed_error);
+			maximum_unchanged_portal_error = MAX(maximum_unchanged_portal_error, unchanged_error);
 		}
 
 		changed_errors.element(triangle_index_index) = changed_error;

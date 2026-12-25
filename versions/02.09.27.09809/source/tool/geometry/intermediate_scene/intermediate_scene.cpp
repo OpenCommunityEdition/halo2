@@ -99,9 +99,9 @@ private:
 
 /* ---------- code */
 
-intermediate_scene::intermediate_scene() :
-	version(NONE)
+intermediate_scene::intermediate_scene()
 {
+	version = NONE;
 	csmemset(source_name, 0, sizeof(source_name));
 	csmemset(source_version, 0, sizeof(source_version));
 	csmemset(owner_user, 0, sizeof(owner_user));
@@ -917,7 +917,10 @@ bool intermediate_scene_parser::parse_mesh_definition(intermediate_mesh_definiti
 
 			for (node_index_index = 0; node_index_index < k_maximum_intermediate_scene_nodes_per_vertex; node_index_index++)
 			{
-				maximum_node_index = MAX(maximum_node_index, vertex->node_indices[node_index_index]);
+				if (maximum_node_index < vertex->node_indices[node_index_index])
+				{
+					maximum_node_index = vertex->node_indices[node_index_index];
+				}
 			}
 		}
 
@@ -1116,12 +1119,18 @@ bool intermediate_scene_parser::parse_instance(intermediate_object_reference *re
 			case _intermediate_object_type_pill:
 			case _intermediate_object_type_box:
 				reference->index = scene->object_instances.new_element_index();
-				success = parse_object_instance(scene->object_instances.get_element(reference->index), reference->type, definition_index);
+				if (parse_object_instance(scene->object_instances.get_element(reference->index), reference->type, definition_index))
+				{
+					success = true;
+				}
 				break;
 
 			case _intermediate_object_type_mesh:
 				reference->index = scene->mesh_instances.new_element_index();
-				success = parse_mesh_instance(scene->mesh_instances.get_element(reference->index), definition_index);
+				if (parse_mesh_instance(scene->mesh_instances.get_element(reference->index), definition_index))
+				{
+					success = true;
+				}
 				break;
 
 			default:
@@ -1467,7 +1476,7 @@ bool intermediate_scene_text_parser::get_string(char *result, long size, char co
 
 		if (length >= 2 && result[0] == '"' && result[length - 1] == '"')
 		{
-			csmemmove(result, result + 1, length - 2);
+			csmemmove(result, result + 1, length - 1);
 			result[length - 2] = '\0';
 			success = true;
 		}

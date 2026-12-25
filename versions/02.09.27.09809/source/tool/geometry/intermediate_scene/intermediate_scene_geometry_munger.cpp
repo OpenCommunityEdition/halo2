@@ -53,7 +53,9 @@ long intermediate_scene_geometry_munger::add_node(real_orientation const *orient
 
 long intermediate_scene_geometry_munger::add_object_node(long object_index, char const *name, long parent_node_index)
 {
-	return add_node(&scene->get_instance(object_index)->object_world_relative_orientation, name, parent_node_index);
+	intermediate_object_instance const *instance = scene->get_instance(object_index);
+
+	return add_node(&instance->object_world_relative_orientation, name, parent_node_index);
 }
 
 long intermediate_scene_geometry_munger::add_marker(long object_index, char const *name, long node_index)
@@ -263,9 +265,10 @@ void intermediate_scene_geometry_munger::compute_node_relative_orientation(long 
 {
 	if (node_index != NONE)
 	{
+		intermediate_node const *node = geometry->nodes.get_element(node_index);
 		real_orientation inverse;
 
-		orientation_inverse(&geometry->nodes.get_element(node_index)->orientation, &inverse);
+		orientation_inverse(&node->orientation, &inverse);
 		orientations_multiply(&inverse, orientation, result);
 	}
 	else

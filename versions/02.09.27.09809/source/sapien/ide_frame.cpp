@@ -290,6 +290,9 @@ private:
 
 void hs_rebuild_and_compile(char *error_buffer, long buffer_length);
 void hs_scenario_get_script_directories(char const *tag_path, char *data_directory, long data_directory_size, char *tag_directory, long tag_directory_size);
+bool scenario_add_hs_source(long scenario_index, char const *name);
+bool scenario_rebuild_hs_source(long scenario_index);
+bool scenario_split_hs_source(long scenario_index);
 void tag_files_sync_get_xbox_directory(char *directory, long maximum_length);
 
 void editor_cancel_save_on_exit(void);

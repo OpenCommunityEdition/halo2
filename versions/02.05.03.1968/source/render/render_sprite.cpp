@@ -45,7 +45,7 @@ enum
 
 /* ---------- prototypes */
 
-static bool build_sprites_build_vertices(void *vertices, unsigned long expected_size_in_bytes, void *context);
+static bool copy_from_storage(void *vertices, unsigned long expected_size_in_bytes, void *context);
 static void build_sprite_debug(build_sprite_data const *data, short mode, short sequence_index, short sprite_index, real_point3d const *untransformed_origin, real_vector3d const *untransformed_direction, real rotation, real scale, unsigned long flags);
 
 /* ---------- globals */
@@ -267,7 +267,7 @@ void build_sprites_begin(build_sprite_data *data, short maximum_sprite_count, lo
 	SET_FLAG(data->flags, _build_sprites_valid_bit, true);
 }
 
-static bool build_sprites_build_vertices(void *vertices, unsigned long expected_size_in_bytes, void *context)
+static bool copy_from_storage(void *vertices, unsigned long expected_size_in_bytes, void *context)
 {
 	long sprite_count = *(long *)context;
 
@@ -311,7 +311,7 @@ void build_sprites_end(build_sprite_data *data)
 					_rasterizer_dynamic_geometry_primitive_type_quad_list,
 					k_build_sprite_vertex_declaration_index,
 					count * k_vertices_per_quadrilateral_count,
-					build_sprites_build_vertices,
+					copy_from_storage,
 					0,
 					NULL,
 					&count);

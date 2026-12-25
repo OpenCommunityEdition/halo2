@@ -188,9 +188,9 @@ static void build_circle_points(real radius, real_point2d *points);
 static void build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points);
 static real build_height_matrix(real_point3d const *base, real_vector3d const *height, real_matrix4x3 *matrix);
 static void render_debug_input(void);
-static void render_debug_cache_draw(void);
-static void render_debug_string_immediate(char const *string);
-static void render_debug_string_at_point_immediate(real_point3d const *point, char const *string, real_argb_color const *color);
+static void render_debug_cache_geometry(void);
+static void OLD_render_debug_string_immediate(char const *string);
+static void OLD_render_debug_string_at_point_immediate(real_point3d const *point, char const *string, real_argb_color const *color);
 static void render_debug_add_cache_entry(short type, ...);
 static char const *render_debug_add_cache_string(char const *string);
 static void render_debug_camera(void);
@@ -200,7 +200,7 @@ static bool render_debug_lost_camera(void);
 static void render_debug_bsp(void);
 static void render_debug_structure_decals(void);
 static void render_debug_vector_palette(void);
-static void render_debug_subcluster_strip_section(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_length, long triangle_count, void *data);
+static void draw_debug_subcluster_callback(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_length, long triangle_count, void *data);
 
 /* ---------- globals */
 
@@ -948,12 +948,12 @@ void render_debug(void)
 		havok_debug_render();
 	}
 
-	render_debug_cache_draw();
+	render_debug_cache_geometry();
 }
 
 /* ---------- private code */
 
-static void render_debug_cache_draw(void)
+static void render_debug_cache_geometry(void)
 {
 	short entry_index;
 
@@ -989,10 +989,10 @@ static void render_debug_cache_draw(void)
 			break;
 		case _cache_entry_type_string:
 			draw_string_set_tab_stops(entry->string.tab_stops, entry->string.tab_stop_count);
-			render_debug_string_immediate(entry->string.string);
+			OLD_render_debug_string_immediate(entry->string.string);
 			break;
 		case _cache_entry_type_string_at_point:
-			render_debug_string_at_point_immediate(&entry->string_at_point.point, entry->string_at_point.string, &entry->string_at_point.color);
+			OLD_render_debug_string_at_point_immediate(&entry->string_at_point.point, entry->string_at_point.string, &entry->string_at_point.color);
 			break;
 		default:
 			match_vassert(THIS_FILE, 1222, false, NULL);
@@ -1008,7 +1008,7 @@ static void render_debug_cache_draw(void)
 	}
 }
 
-static void render_debug_string_immediate(char const *string)
+static void OLD_render_debug_string_immediate(char const *string)
 {
 	match_assert(THIS_FILE, 1093, string);
 
@@ -1018,7 +1018,7 @@ static void render_debug_string_immediate(char const *string)
 	rasterizer_debug_immediate_begin();
 }
 
-static void render_debug_string_at_point_immediate(real_point3d const *point, char const *string, real_argb_color const *color)
+static void OLD_render_debug_string_at_point_immediate(real_point3d const *point, char const *string, real_argb_color const *color)
 {
 	real_point2d screen_point;
 	rectangle2d bounds;
@@ -1554,11 +1554,11 @@ void render_debug_draw_subcluster(structure_cluster const *cluster, structure_cl
 	{
 		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
 
-		structure_material_enumerate_strip_sections(cluster, cluster_data, part, (long const *)visible_flags, render_debug_subcluster_strip_section, &user_data);
+		structure_material_enumerate_strip_sections(cluster, cluster_data, part, (long const *)visible_flags, draw_debug_subcluster_callback, &user_data);
 	}
 }
 
-static void render_debug_subcluster_strip_section(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_length, long triangle_count, void *data)
+static void draw_debug_subcluster_callback(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_length, long triangle_count, void *data)
 {
 	s_render_debug_subcluster_data const *draw_data = (s_render_debug_subcluster_data const *)data;
 	word const *strip = (word const *)cluster_data->section.strip_indices.address;

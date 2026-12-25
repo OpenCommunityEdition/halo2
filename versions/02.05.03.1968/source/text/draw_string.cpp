@@ -53,8 +53,8 @@ static bool parse_string_new(parse_string_state *state, wchar_t const *string, f
 static short parse_string(parse_string_state *state);
 static void draw_unicode_string_partial(draw_character_proc draw_character, point2d *cursor, rectangle2d const *bounds, rectangle2d const *clip, unsigned long color, unsigned long shadow_color, wchar_t const *string, short string_index, short string_length, real scale);
 static bool parse_string_state_recache_font_header(parse_string_state *parse_state);
-static bool character_can_end_word(wchar_t character);
-static bool character_can_begin_word(wchar_t character);
+static bool character_can_end_words(wchar_t character);
+static bool character_can_begin_words(wchar_t character);
 
 /* ---------- globals */
 
@@ -531,7 +531,7 @@ static short parse_string(parse_string_state *state)
 					}
 				}
 
-				if (character_can_end_word(character) && character_can_begin_word(next_character))
+				if (character_can_end_words(character) && character_can_begin_words(next_character))
 				{
 					result = _parsed_end_of_word;
 				}
@@ -768,12 +768,12 @@ void draw_string(draw_character_proc draw_character, rectangle2d const *bounds, 
 	draw_unicode_string(draw_character, bounds, cursor_reference, clip, height_adjust, 1.0f, unicode_string);
 }
 
-static bool character_can_end_word(wchar_t character)
+static bool character_can_end_words(wchar_t character)
 {
 	return uisspace(character) || uispunct(character);
 }
 
-static bool character_can_begin_word(wchar_t character)
+static bool character_can_begin_words(wchar_t character)
 {
 	return !uisspace(character) && !uispunct(character);
 }

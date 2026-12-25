@@ -82,7 +82,7 @@
 /* ---------- prototypes */
 
 static void render_player_window(render_window *window);
-static void render_adjust_z_planes_for_fog(long visible_sky_index, render_fog *fog, real *z_near, real *z_far);
+static void render_adjust_atmospheric_z(long visible_sky_index, render_fog *fog, real *z_near, real *z_far);
 static void render_view(long player_window_index, render_camera const *render_camera, ::render_camera const *rasterizer_camera, long cluster_index, long leaf_index, bool lost_camera, real_rectangle2d const *frustum_bounds, long rasterizer_target, long user_index, char window_index, bool visible_sky_model, long visible_sky_index, render_fog const *fog, real_rgb_color const *ambient_color, bool has_mirror, long mirror_index);
 static void render_prepare_for_window(void);
 static void render_submit_lens_flares(bool draw_lens_flares);
@@ -226,7 +226,7 @@ static void render_player_window(render_window *window)
 	csmemset(&fog, 0, sizeof(fog));
 	scenario_get_atmospheric_fog(window->user_index, (short)visible_sky_index, &window->render_camera.position, &fog, &ambient_color);
 	structure_get_planar_fog((short)cluster_index, &fog);
-	render_adjust_z_planes_for_fog(visible_sky_index, &fog, &window->render_camera.z_near, &window->render_camera.z_far);
+	render_adjust_atmospheric_z(visible_sky_index, &fog, &window->render_camera.z_near, &window->render_camera.z_far);
 
 	render_camera_build_viewport_frustum_bounds(&window->render_camera, &window_frustum_bounds);
 
@@ -320,7 +320,7 @@ static void render_player_window(render_window *window)
 	render_lod_player_window_end();
 }
 
-static void render_adjust_z_planes_for_fog(long visible_sky_index, render_fog *fog, real *z_near, real *z_far)
+static void render_adjust_atmospheric_z(long visible_sky_index, render_fog *fog, real *z_near, real *z_far)
 {
 	static bool warned = false;
 

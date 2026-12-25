@@ -12,7 +12,7 @@
 
 static char const *level_number_to_path(long level_number, long level_count, char const **map_paths);
 static long level_name_to_level_number(char const *map_name, long level_count, char const **map_paths);
-static char const *level_path_get_name(char const *map_path);
+static char const *level_path_to_level_name(char const *map_path);
 
 /* ---------- globals */
 
@@ -118,7 +118,7 @@ static long level_name_to_level_number(char const *map_name, long level_count, c
 
 	for (long level_index = 0; level_index < level_count; level_index++)
 	{
-		char const *level_name = level_path_get_name(map_paths[level_index]);
+		char const *level_name = level_path_to_level_name(map_paths[level_index]);
 
 		if (csstristr(map_name, level_name))
 		{
@@ -130,7 +130,7 @@ static long level_name_to_level_number(char const *map_name, long level_count, c
 	return level_number;
 }
 
-static char const *level_path_get_name(char const *map_path)
+static char const *level_path_to_level_name(char const *map_path)
 {
 	char const *name = map_path;
 	char const *separator = strchr(map_path, '\\');

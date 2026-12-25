@@ -62,11 +62,11 @@ struct s_error_report_list_globals
 
 /* ---------- prototypes */
 
-static bool error_report_is_visible(error_report_category const *report_category, error_report const *report);
-static void error_report_get_render_options(error_report_category const *report_category, error_report const *report, bool *out_show_through_geometry, bool *out_strings_visible, bool *out_comments_visible);
-static bool error_report_is_hidden(error_report_category const *report_category, error_report const *report);
-static bool error_report_is_shown(error_report_category const *report_category, error_report const *report);
-static real_point3d error_report_point_get_position(error_report_point const *point, s_model_skinning const *skinning, real_matrix4x3 *out_matrix);
+static bool error_report_visible(error_report_category const *report_category, error_report const *report);
+static void error_report_get_render_properties(error_report_category const *report_category, error_report const *report, bool *out_show_through_geometry, bool *out_strings_visible, bool *out_comments_visible);
+static bool error_report_hidden(error_report_category const *report_category, error_report const *report);
+static bool error_report_shown(error_report_category const *report_category, error_report const *report);
+static real_point3d error_report_skin_point(error_report_point const *point, s_model_skinning const *skinning, real_matrix4x3 *out_matrix);
 
 /* ---------- globals */
 
@@ -353,7 +353,7 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 				}
 			}
 
-			if (TEST_FLAG(report->flags, _error_report_rendered_bit) && error_report_is_visible(report_category, report))
+			if (TEST_FLAG(report->flags, _error_report_rendered_bit) && error_report_visible(report_category, report))
 			{
 				bool show_through_geometry;
 				bool strings_visible;
@@ -361,13 +361,13 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 				real_matrix4x3 matrix;
 				long index;
 
-				error_report_get_render_options(report_category, report, &show_through_geometry, &strings_visible, &comments_visible);
+				error_report_get_render_properties(report_category, report, &show_through_geometry, &strings_visible, &comments_visible);
 
 				for (index = 0; index < report->lines.count; index++)
 				{
 					error_report_line const *line = TAG_BLOCK_GET_ELEMENT(&report->lines, index, error_report_line);
-					real_point3d p0 = error_report_point_get_position(&line->points[0], skinning, NULL);
-					real_point3d p1 = error_report_point_get_position(&line->points[1], skinning, NULL);
+					real_point3d p0 = error_report_skin_point(&line->points[0], skinning, NULL);
+					real_point3d p1 = error_report_skin_point(&line->points[1], skinning, NULL);
 
 					render_debug_line(&p0, &p1, &line->color);
 				}
@@ -375,9 +375,9 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 				for (index = 0; index < report->triangles.count; index++)
 				{
 					error_report_triangle const *triangle = TAG_BLOCK_GET_ELEMENT(&report->triangles, index, error_report_triangle);
-					real_point3d p_a = error_report_point_get_position(&triangle->points[0], skinning, NULL);
-					real_point3d p_b = error_report_point_get_position(&triangle->points[1], skinning, NULL);
-					real_point3d p_c = error_report_point_get_position(&triangle->points[2], skinning, NULL);
+					real_point3d p_a = error_report_skin_point(&triangle->points[0], skinning, NULL);
+					real_point3d p_b = error_report_skin_point(&triangle->points[1], skinning, NULL);
+					real_point3d p_c = error_report_skin_point(&triangle->points[2], skinning, NULL);
 
 					render_debug_triangle(&p_a, &p_b, &p_c, &triangle->color);
 				}
@@ -401,7 +401,7 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 						for (index = 0; index < report->comments.count; index++)
 						{
 							error_report_comment const *comment = TAG_BLOCK_GET_ELEMENT(&report->comments, index, error_report_comment);
-							real_point3d point = error_report_point_get_position(&comment->point, skinning, &matrix);
+							real_point3d point = error_report_skin_point(&comment->point, skinning, &matrix);
 
 							OLD_render_debug_string_at_point(&point, (char const *)tag_data_get_pointer(&comment->text, 0, comment->text.size), &comment->color);
 							printed = true;
@@ -420,14 +420,14 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 
 /* ---------- private code */
 
-static bool error_report_is_visible(error_report_category const *report_category, error_report const *report)
+static bool error_report_visible(error_report_category const *report_category, error_report const *report)
 {
 	if (TEST_FLAG(report->flags, _error_report_tangent_space_bit))
 	{
 		return error_geometry_tangent_space > _error_geometry_tangent_space_hidden;
 	}
 
-	if (error_report_is_shown(report_category, report))
+	if (error_report_shown(report_category, report))
 	{
 		return true;
 	}
@@ -439,7 +439,7 @@ static bool error_report_is_visible(error_report_category const *report_category
 		return false;
 	}
 
-	if (error_report_is_hidden(report_category, report))
+	if (error_report_hidden(report_category, report))
 	{
 		return false;
 	}
@@ -447,7 +447,7 @@ static bool error_report_is_visible(error_report_category const *report_category
 	return true;
 }
 
-static void error_report_get_render_options(error_report_category const *report_category, error_report const *report, bool *out_show_through_geometry, bool *out_strings_visible, bool *out_comments_visible)
+static void error_report_get_render_properties(error_report_category const *report_category, error_report const *report, bool *out_show_through_geometry, bool *out_strings_visible, bool *out_comments_visible)
 {
 	observer_result const *camera = observer_get_camera(0);
 	bool show_through_geometry = false;
@@ -473,7 +473,7 @@ static void error_report_get_render_options(error_report_category const *report_
 	{
 		/* only the vectors: the names would cover them */
 	}
-	else if (error_report_is_shown(report_category, report) || error_report_render_globals.show_all)
+	else if (error_report_shown(report_category, report) || error_report_render_globals.show_all)
 	{
 		strings_visible = true;
 	}
@@ -485,7 +485,7 @@ static void error_report_get_render_options(error_report_category const *report_
 	*out_comments_visible = camera_nearby && strings_visible;
 }
 
-static bool error_report_is_hidden(error_report_category const *report_category, error_report const *report)
+static bool error_report_hidden(error_report_category const *report_category, error_report const *report)
 {
 	bool hidden = false;
 
@@ -508,7 +508,7 @@ static bool error_report_is_hidden(error_report_category const *report_category,
 	return hidden;
 }
 
-static bool error_report_is_shown(error_report_category const *report_category, error_report const *report)
+static bool error_report_shown(error_report_category const *report_category, error_report const *report)
 {
 	bool shown = false;
 
@@ -531,7 +531,7 @@ static bool error_report_is_shown(error_report_category const *report_category, 
 	return shown;
 }
 
-static real_point3d error_report_point_get_position(error_report_point const *point, s_model_skinning const *skinning, real_matrix4x3 *out_matrix)
+static real_point3d error_report_skin_point(error_report_point const *point, s_model_skinning const *skinning, real_matrix4x3 *out_matrix)
 {
 	real_point3d position;
 

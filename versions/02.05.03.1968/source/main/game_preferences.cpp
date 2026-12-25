@@ -40,7 +40,7 @@ struct global_preferences_internals_type
 /* ---------- prototypes */
 
 static void global_preferences_init(void);
-static void global_preferences_create_default(global_preferences *preferences);
+static void global_preferences_default_preferences(global_preferences *preferences);
 
 /* ---------- globals */
 
@@ -99,13 +99,13 @@ static void global_preferences_init(void)
 
 		global_preferences_internals.task = async_set_file_size(global_preferences_internals.file, sizeof(file), _async_category_none,
 			_async_priority_predicted_resources, NULL, &global_preferences_internals.ready_to_write);
-		global_preferences_create_default(&global_preferences_internals.current);
+		global_preferences_default_preferences(&global_preferences_internals.current);
 	}
 
 	csmemcpy(&global_preferences_internals.writing.preferences, &global_preferences_internals.current, sizeof(global_preferences_internals.current));
 }
 
-static void global_preferences_create_default(global_preferences *preferences)
+static void global_preferences_default_preferences(global_preferences *preferences)
 {
 	csmemset(preferences, 0, sizeof(preferences));
 	preferences->version = k_global_preferences_version;

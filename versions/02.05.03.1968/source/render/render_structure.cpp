@@ -31,7 +31,7 @@ enum
 /* ---------- prototypes */
 
 static void render_structure_build_geometry(long visible_cluster_count, long const *visible_cluster_indices, long const *visible_cluster_first_subcluster_indices, unsigned long const *visible_cluster_bitvector, long visible_subcluster_count, unsigned long const *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry);
-static long build_material_strip(long cluster_index, long part_index, unsigned long const *section_bitvector, word *strip_indices, long max_strip_indices);
+static long render_structure_build_material_strip(long cluster_index, long part_index, unsigned long const *section_bitvector, word *strip_indices, long max_strip_indices);
 static long append_strip_to_strip(word *strip_indices, long max_strip_indices, long index_count, bool flipped, word const *new_indices, long new_index_count);
 static void add_strip_index(word *strip_indices, long max_strip_indices, long *index_count, long index);
 static void add_strip_indices(word *strip_indices, long max_strip_indices, long *index_count, word const *indices, long add_index_count);
@@ -196,7 +196,7 @@ static void render_structure_build_geometry(long visible_cluster_count, long con
 
 				for (long part_index = 0; part_index < cluster_data->section.parts.count; part_index++)
 				{
-					long material_strip_index_count = build_material_strip(cluster_index, part_index, section_visible_bitvector, &out_geometry->strip_indices[strip_index_count], NUMBEROF(out_geometry->strip_indices) - strip_index_count);
+					long material_strip_index_count = render_structure_build_material_strip(cluster_index, part_index, section_visible_bitvector, &out_geometry->strip_indices[strip_index_count], NUMBEROF(out_geometry->strip_indices) - strip_index_count);
 
 					if (material_strip_index_count > 0 && material_strip_count < NUMBEROF(out_geometry->material_strips))
 					{
@@ -220,7 +220,7 @@ static void render_structure_build_geometry(long visible_cluster_count, long con
 	out_geometry->strip_index_count = strip_index_count;
 }
 
-static long build_material_strip(long cluster_index, long part_index, unsigned long const *section_bitvector, word *strip_indices, long max_strip_indices)
+static long render_structure_build_material_strip(long cluster_index, long part_index, unsigned long const *section_bitvector, word *strip_indices, long max_strip_indices)
 {
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);

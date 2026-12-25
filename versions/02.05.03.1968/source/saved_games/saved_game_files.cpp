@@ -75,11 +75,11 @@ struct _saved_game_files_globals
 /* ---------- prototypes */
 
 static bool find_and_create_directory_if_necessary(char *path);
-static bool saved_game_files_memory_units_dirty(void);
+static bool memory_units_have_changed_since_last_enumeration(void);
 static void enumerate_memory_units(void);
 static bool enumerate_saved_game_files_start(e_memory_unit memory_unit);
 static bool enumerate_saved_game_files_end(e_memory_unit memory_unit);
-static short enumerate_default_saved_game_files(void);
+static short enumerate_default_profiles(void);
 static short enumerate_default_game_variants(void);
 static short enumerate_default_player_profiles(void);
 static bool enumerate_saved_game_file(enumerated_saved_game_file *file);
@@ -223,7 +223,7 @@ void saved_game_files_enumerate_available_to_controller(char controller_index, w
 
 	if (saved_game_files_take_mutex())
 	{
-		if (saved_game_files_memory_units_dirty())
+		if (memory_units_have_changed_since_last_enumeration())
 		{
 			enumerate_memory_units();
 		}
@@ -323,7 +323,7 @@ long create_enumerated_saved_game_file(word saved_game_file_type, char controlle
 	match_assert(THIS_FILE, 358, controller_index==k_no_controller || (controller_index>=0 && controller_index<k_number_of_controllers));
 	match_assert(THIS_FILE, 359, display_name != NULL);
 
-	if (saved_game_files_memory_units_dirty())
+	if (memory_units_have_changed_since_last_enumeration())
 	{
 		enumerate_memory_units();
 	}
@@ -447,7 +447,7 @@ bool delete_enumerated_saved_game_file(long index)
 #ifdef _XBOX
 	bool success = false;
 
-	if (saved_game_files_memory_units_dirty())
+	if (memory_units_have_changed_since_last_enumeration())
 	{
 		error(_error_silent, "failed to delete saved game file because memory units have been inserted/removed");
 	}
@@ -607,12 +607,12 @@ void saved_game_files_delete_all_custom_profiles(void)
 
 				if (memory_unit == _memory_unit_hard_drive)
 				{
-					number_of_enumerated_files += enumerate_default_saved_game_files();
+					number_of_enumerated_files += enumerate_default_profiles();
 				}
 				xbox_memory_consumer_end();
 			}
 #else
-			enumerate_default_saved_game_files();
+			enumerate_default_profiles();
 #endif
 
 			enumerate_saved_game_files_end(memory_unit);
@@ -1163,7 +1163,7 @@ static bool find_and_create_directory_if_necessary(char *path)
 	return success;
 }
 
-static bool saved_game_files_memory_units_dirty(void)
+static bool memory_units_have_changed_since_last_enumeration(void)
 {
 	return saved_game_files_globals.memory_units_dirty;
 }
@@ -1269,11 +1269,11 @@ static void enumerate_memory_units(void)
 
 					if (memory_unit == _memory_unit_hard_drive)
 					{
-						number_of_enumerated_files += enumerate_default_saved_game_files();
+						number_of_enumerated_files += enumerate_default_profiles();
 					}
 				}
 #else
-				enumerate_default_saved_game_files();
+				enumerate_default_profiles();
 #endif
 
 				enumerate_saved_game_files_end(memory_unit);
@@ -1327,7 +1327,7 @@ static bool enumerate_saved_game_files_end(e_memory_unit memory_unit)
 	return true;
 }
 
-static short enumerate_default_saved_game_files(void)
+static short enumerate_default_profiles(void)
 {
 	short count = 0;
 

@@ -38,7 +38,7 @@ enum
 
 static short vehicle_get_driver_seat(long vehicle_index);
 static bool friendly_vehicle(long actor_index, long vehicle_index);
-static bool vehicle_seats_available(long actor_index, long vehicle_index);
+static bool actor_action_allowed_to_enter_vehicle(long actor_index, long vehicle_index);
 static bool action_vehicle_desirable(long actor_index, long vehicle_index, bool scripted_request, real attempt_start_distance, real attempt_continue_distance, bool already_attempting_entry);
 static bool action_vehicle_evaluate_seat(long actor_index, joint_state_datum *jdata, short seat_index, bool allow_any_seat, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, real *seat_weight_reference, bool *within_range_reference, bool *correct_facing_reference, bool *could_potentially_fake_reference);
 static bool action_vehicle_find_destination(long actor_index, long vehicle_index, real_point3d *entry_point, real_vector3d *entry_facing, real_point3d *hint_point, bool *ignore_hint_reference, real_point3d *destination_point, long *sector_index_reference);
@@ -79,7 +79,7 @@ short vehicle_entry_get_impulse(long actor_index, behavior_state *state)
 			if (pref->status >= _prop_status_acknowledged && prop->player && !prop->enemy)
 			{
 				prop_state *state = prop_state_get(pref);
-				if (state->vehicle_index != NONE && vehicle_seats_available(actor_index, state->vehicle_index))
+				if (state->vehicle_index != NONE && actor_action_allowed_to_enter_vehicle(actor_index, state->vehicle_index))
 				{
 					vehicle_datum *vehicle = vehicle_try_and_get(state->vehicle_index);
 					if (vehicle != NULL && vehicle->unit.driver_object_index == pref->object_index)
@@ -105,7 +105,7 @@ short vehicle_entry_get_impulse(long actor_index, behavior_state *state)
 		{
 			ai_vehicle_enterable *enterable_vehicle = &ai_globals->enterable_vehicles[enterable_index];
 			vehicle_datum *vehicle = vehicle_try_and_get(enterable_vehicle->vehicle_index);
-			if (vehicle != NULL && vehicle_seats_available(actor_index, enterable_vehicle->vehicle_index) && friendly_vehicle(actor_index, enterable_vehicle->vehicle_index))
+			if (vehicle != NULL && actor_action_allowed_to_enter_vehicle(actor_index, enterable_vehicle->vehicle_index) && friendly_vehicle(actor_index, enterable_vehicle->vehicle_index))
 			{
 				short driver_seat_index = vehicle_get_driver_seat(enterable_vehicle->vehicle_index);
 				unit_seat *driver_seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition_get(vehicle->definition_index)->unit.seats, driver_seat_index, unit_seat);
@@ -199,7 +199,7 @@ static bool friendly_vehicle(long actor_index, long vehicle_index)
 	return vehicle_is_friendly;
 }
 
-static bool vehicle_seats_available(long actor_index, long vehicle_index)
+static bool actor_action_allowed_to_enter_vehicle(long actor_index, long vehicle_index)
 {
 	bool available = true;
 	return available;

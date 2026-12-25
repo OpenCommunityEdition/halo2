@@ -129,11 +129,11 @@ struct font_character_load_parameters
 
 static void font_load(long font, char const *filename, bool blocking);
 static async_completion font_load_callback(async_task *in_task);
-static async_completion font_character_load_callback(async_task *in_task);
+static async_completion font_character_service_request(async_task *in_task);
 static font_header *font_get_header_internal(internal_font_id internal_id);
 static long font_character_get_key(font_header *header, utf32 character);
-static internal_font_id font_header_get_internal_id(font_header *header);
-static utf32 font_map_private_character(font_header *header, utf32 character);
+static internal_font_id font_header_get_id(font_header *header);
+static utf32 font_character_find_cache_character_from_icon_character(font_header *header, utf32 character);
 static byte encode_pixel(byte pixel);
 static long get_run_length(byte *src, long max, bool valid_encoding_only);
 static byte decode_pixel(byte quantized_pixel);
@@ -228,7 +228,7 @@ void font_initialize(void)
 	match_assert(THIS_FILE, 184, font_pixels_cache);
 
 	font_character_cache = async_cache_initialize("font character cache", sizeof(font_character_global), MAXIMUM_CACHED_CHARACTERS, _async_category_none, _async_priority_generic_blocking, _async_priority_predicted_resources,
-		font_character_request_proc, font_character_load_callback, font_character_unload_proc);
+		font_character_request_proc, font_character_service_request, font_character_unload_proc);
 	match_assert(THIS_FILE, 196, font_character_cache);
 }
 
@@ -313,7 +313,7 @@ static async_completion font_load_callback(async_task *in_task)
 	return done ? _async_completion_done : _async_completion_retry;
 }
 
-static async_completion font_character_load_callback(async_task *in_task)
+static async_completion font_character_service_request(async_task *in_task)
 {
 	bool failed = false;
 	async_completion callback_status;
@@ -688,7 +688,7 @@ font_character *font_character_load(font_header *header, utf32 character)
 {
 	if (character.character >= k_first_unicode_private_font_icon && character.character <= k_last_unicode_private_font_icon)
 	{
-		character = font_map_private_character(header, character);
+		character = font_character_find_cache_character_from_icon_character(header, character);
 	}
 
 	long character_id = font_character_get_key(header, character);
@@ -699,7 +699,7 @@ font_character *font_character_load(font_header *header, utf32 character)
 
 static long font_character_get_key(font_header *header, utf32 character)
 {
-	internal_font_id id = font_header_get_internal_id(header);
+	internal_font_id id = font_header_get_id(header);
 	long block_index = (id << UTF32_BITS) | character.character;
 
 	match_assert(THIS_FILE, 875, id == ((id << UTF32_BITS) >> UTF32_BITS));
@@ -708,7 +708,7 @@ static long font_character_get_key(font_header *header, utf32 character)
 	return block_index;
 }
 
-static internal_font_id font_header_get_internal_id(font_header *header)
+static internal_font_id font_header_get_id(font_header *header)
 {
 	font_header_global *font_header = (font_header_global *)header;
 	internal_font_id internal_id = (internal_font_id)(font_header - font_header_globals);
@@ -716,7 +716,7 @@ static internal_font_id font_header_get_internal_id(font_header *header)
 	return internal_id;
 }
 
-static utf32 font_map_private_character(font_header *header, utf32 character)
+static utf32 font_character_find_cache_character_from_icon_character(font_header *header, utf32 character)
 {
 	return character;
 }
@@ -725,7 +725,7 @@ font_character *font_character_precache(font_header *header, utf32 character)
 {
 	if (character.character >= k_first_unicode_private_font_icon && character.character <= k_last_unicode_private_font_icon)
 	{
-		character = font_map_private_character(header, character);
+		character = font_character_find_cache_character_from_icon_character(header, character);
 	}
 
 	long character_id = font_character_get_key(header, character);
@@ -738,7 +738,7 @@ font_character *font_character_loaded(font_header *header, utf32 character)
 {
 	if (character.character >= k_first_unicode_private_font_icon && character.character <= k_last_unicode_private_font_icon)
 	{
-		character = font_map_private_character(header, character);
+		character = font_character_find_cache_character_from_icon_character(header, character);
 	}
 
 	long character_id = font_character_get_key(header, character);

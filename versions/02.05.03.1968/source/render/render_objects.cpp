@@ -70,9 +70,9 @@ struct s_render_object_globals
 
 /* ---------- prototypes */
 
-static void render_build_submission_parameters_from_object(long object_index, s_render_submission_parameters *parameters);
-static void render_submit_visible_object(long object_index);
-static void render_submit_lit_object(long object_index, bool lit, bool shadow, bool shadow_carmack_reverse);
+static void render_build_submission_parameter_functions_for_object(long object_index, s_render_submission_parameters *parameters);
+static void render_objects_submit_visible_object(long object_index);
+static void render_objects_submit_lit_object(long object_index, bool lit, bool shadow, bool shadow_carmack_reverse);
 static long object_get_cached_render_state(long object_index, real level_of_detail_pixels);
 static void object_render_state_refresh(long cache_index, long object_index, real level_of_detail_pixels, bool dirty);
 static void interpolate_pixel32(pixel32 *current, pixel32 *desired, real maximum_speed);
@@ -165,7 +165,7 @@ void render_objects_rendered_model_storage_reset(void)
 	}
 }
 
-static void render_build_submission_parameters_from_object(long object_index, s_render_submission_parameters *parameters)
+static void render_build_submission_parameter_functions_for_object(long object_index, s_render_submission_parameters *parameters)
 {
 	object_datum const *object = object_get(object_index);
 	object_definition const *object_definition = object_definition_get(object->definition_index);
@@ -206,7 +206,7 @@ void render_build_submission_parameters_for_object(long object_index, unsigned l
 
 	if (TEST_FLAG(flags, _render_submission_parameters_shader_inputs_bit))
 	{
-		render_build_submission_parameters_from_object(object_index, parameters);
+		render_build_submission_parameter_functions_for_object(object_index, parameters);
 	}
 }
 
@@ -224,7 +224,7 @@ void render_build_submission_parameters_for_first_person_model(long first_person
 
 	if (TEST_FLAG(flags, _render_submission_parameters_shader_inputs_bit))
 	{
-		render_build_submission_parameters_from_object(first_person_model->object_index, parameters);
+		render_build_submission_parameter_functions_for_object(first_person_model->object_index, parameters);
 	}
 }
 
@@ -322,11 +322,11 @@ bool render_object_should_cast_shadow(long object_index, light_definition const 
 void render_objects_submit_visible_objects(void)
 {
 	render_lod_visible_models_begin();
-	render_visible_objects_iterate(render_submit_visible_object);
+	render_visible_objects_iterate(render_objects_submit_visible_object);
 	render_lod_visible_models_end();
 }
 
-static void render_submit_visible_object(long object_index)
+static void render_objects_submit_visible_object(long object_index)
 {
 	while (object_index != NONE)
 	{
@@ -358,7 +358,7 @@ static void render_submit_visible_object(long object_index)
 					}
 				}
 
-				render_submit_visible_object(object->object.first_child_object_index);
+				render_objects_submit_visible_object(object->object.first_child_object_index);
 			}
 		}
 
@@ -377,13 +377,13 @@ void render_objects_submit_lit_objects(light_definition const *light_definition,
 	render_object_globals.light_ultimate_parent_object_index = ultimate_parent_object_index;
 
 	render_lod_lit_models_begin();
-	render_lit_objects_iterate(render_submit_lit_object);
+	render_lit_objects_iterate(render_objects_submit_lit_object);
 	render_lod_lit_models_end();
 
 	profile_exit(render_objects_submit_lit_objects_section);
 }
 
-static void render_submit_lit_object(long object_index, bool lit, bool shadow, bool shadow_carmack_reverse)
+static void render_objects_submit_lit_object(long object_index, bool lit, bool shadow, bool shadow_carmack_reverse)
 {
 	while (object_index != NONE)
 	{
@@ -447,7 +447,7 @@ static void render_submit_lit_object(long object_index, bool lit, bool shadow, b
 				}
 			}
 
-			render_submit_lit_object(object->object.first_child_object_index, is_lit, is_shadow_casting, shadow_carmack_reverse);
+			render_objects_submit_lit_object(object->object.first_child_object_index, is_lit, is_shadow_casting, shadow_carmack_reverse);
 		}
 
 		object_index = object->object.next_object_index;

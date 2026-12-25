@@ -208,7 +208,7 @@ struct looping_sound_datum
 
 /* ---------- prototypes */
 
-static long looping_sound_controller_find(long controller_identifier);
+static long looping_sound_controller_find_existing(long controller_identifier);
 static long looping_sound_new(long definition_index, unsigned long playback_flags, long identifier, long controller_identifier, sound_source const *source);
 static long looping_sound_controller_find_or_create(long controller_identifier);
 static void looping_sound_delete(long loop_index);
@@ -316,7 +316,7 @@ void sound_refresh_looping_controller(long controller_identifier, sound_source c
 {
 	if (sound_is_active() && controller_identifier != NONE)
 	{
-		long controller_index = looping_sound_controller_find(controller_identifier);
+		long controller_index = looping_sound_controller_find_existing(controller_identifier);
 
 		if (controller_index != NONE)
 		{
@@ -534,7 +534,7 @@ void looping_sound_stop(long looping_sound_index, long loop_track_index, long so
 	}
 }
 
-static long looping_sound_controller_find(long controller_identifier)
+static long looping_sound_controller_find_existing(long controller_identifier)
 {
 	long controller_index = NONE;
 
@@ -598,7 +598,7 @@ static long looping_sound_controller_find_or_create(long controller_identifier)
 
 	if (sound_is_active() && controller_identifier != NONE)
 	{
-		controller_index = looping_sound_controller_find(controller_identifier);
+		controller_index = looping_sound_controller_find_existing(controller_identifier);
 
 		if (controller_index == NONE)
 		{

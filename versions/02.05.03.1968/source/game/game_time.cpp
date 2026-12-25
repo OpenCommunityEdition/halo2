@@ -58,7 +58,7 @@ struct s_game_time_statistics
 
 /* ---------- prototypes */
 
-static void game_time_statistics_start(void);
+static void game_time_statistics_new(void);
 static void game_time_statistics_frame(short latency, short server_updates);
 
 /* ---------- globals */
@@ -130,7 +130,7 @@ void game_time_start(long game_connection)
 
 	game_time_set_speed(1.0f);
 	game_time_globals->leftover_dt = 0.0f;
-	game_time_statistics_start();
+	game_time_statistics_new();
 
 	match_assert(THIS_FILE, 192, players_count()>0);
 
@@ -387,7 +387,7 @@ void game_time_set_speed(real speed)
 
 /* ---------- private code */
 
-static void game_time_statistics_start(void)
+static void game_time_statistics_new(void)
 {
 	game_time_statistics.first_line = true;
 	game_time_statistics.active = false;

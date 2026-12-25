@@ -66,9 +66,9 @@ enum
 
 static void network_game_server_remove_players_from_machine_ingame(network_game_server *server, network_client_machine *client_machine);
 static bool is_name_unique(network_game_server *server, network_player *player);
-static long network_game_server_find_free_client_machine_index(network_game_server *server);
+static long network_game_server_find_free_client_machine(network_game_server *server);
 static bool network_game_server_handle_public_endpoint(network_game_server *server);
-static void network_game_server_clear_client_machine(network_client_machine *client_machine);
+static void network_game_server_invalidate_client_machine(network_client_machine *client_machine);
 static bool network_game_server_handle_client_machines(network_game_server *server);
 static bool network_game_server_idle_postgame_tasks(network_game_server *server);
 static bool network_game_server_idle_pregame_tasks(network_game_server *server);
@@ -119,7 +119,7 @@ network_game_server *network_game_server_create(void)
 
 	for (machine_index = 0; machine_index < MAXIMUM_NETWORK_MACHINE_COUNT; machine_index++)
 	{
-		network_game_server_clear_client_machine(&server->client_machines[machine_index]);
+		network_game_server_invalidate_client_machine(&server->client_machines[machine_index]);
 		network_game_invalidate_machine(&server->game, (word)machine_index);
 	}
 
@@ -214,7 +214,7 @@ void network_game_server_dispose(network_game_server *server)
 
 		network_game_server_client_channel_close(server, client_machine);
 		network_game_server_client_channel_delete(server, client_machine);
-		network_game_server_clear_client_machine(client_machine);
+		network_game_server_invalidate_client_machine(client_machine);
 	}
 
 	network_game_server_out_of_band_channel_delete(server);
@@ -368,7 +368,7 @@ bool network_game_server_desire_new_client(network_game_server *server, transpor
 	{
 		network_event("not accepting remote client '%s' because we are not accepting remote connections", transport_address_get_string(client_address));
 	}
-	else if (network_game_server_find_free_client_machine_index(server) == NONE)
+	else if (network_game_server_find_free_client_machine(server) == NONE)
 	{
 		network_event("not accepting client '%s' because the game is full", transport_address_get_string(client_address));
 	}
@@ -389,7 +389,7 @@ bool network_game_server_add_new_client(network_game_server *server, transport_a
 	match_assert(THIS_FILE, 500, transport_address_valid(new_address));
 	match_assert(THIS_FILE, 502, new_channel_index!=NONE);
 
-	client_machine_index = network_game_server_find_free_client_machine_index(server);
+	client_machine_index = network_game_server_find_free_client_machine(server);
 
 	if (client_machine_index != NONE)
 	{
@@ -445,7 +445,7 @@ bool network_game_server_remove_client_machine_from_game(network_game_server *se
 		{
 			network_game_server_client_channel_close(server, client_machine);
 			network_game_server_client_channel_delete(server, client_machine);
-			network_game_server_clear_client_machine(client_machine);
+			network_game_server_invalidate_client_machine(client_machine);
 			success = true;
 			break;
 		}
@@ -1773,7 +1773,7 @@ bool network_game_server_send_message_unreliable(network_game_server *server, tr
 
 /* ---------- private code */
 
-static long network_game_server_find_free_client_machine_index(network_game_server *server)
+static long network_game_server_find_free_client_machine(network_game_server *server)
 {
 	long result = NONE;
 	long i;
@@ -1813,7 +1813,7 @@ static bool network_game_server_handle_public_endpoint(network_game_server *serv
 	return success;
 }
 
-static void network_game_server_clear_client_machine(network_client_machine *client_machine)
+static void network_game_server_invalidate_client_machine(network_client_machine *client_machine)
 {
 	match_assert(THIS_FILE, 2170, client_machine);
 

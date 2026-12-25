@@ -46,13 +46,13 @@ typedef bool (*marker_proc)(long index);
 
 /* ---------- prototypes */
 
-static void render_visibility_light_project_camera(void);
+static void render_visibility_generate_camera_bounds(void);
 static void render_visibility_build_projection(render_camera const *camera, render_projection const *projection, long camera_cluster_reference, visibility_projection *visibility_projection);
 static long render_visibility_find_objects(long *object_indices, long maximum_object_count);
 static long render_visibility_find_lights(long *light_indices, long maximum_light_count);
 static long render_visibility_find_clusters(long *visible_cluster_indices, long *visible_cluster_first_subcluster_bitvector_indices, long maximum_visible_cluster_count, unsigned long *cluster_visible_bitvector, long maximum_cluster_count, long *subcluster_visible_count, unsigned long *subcluster_visible_bitvector, long maximum_subcluster_visible_bitvector_count);
-static void render_visibility_find_lit_objects_in_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects, bool casts_shadows);
-static void render_visibility_find_shadow_casting_objects_in_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects);
+static void render_visibility_find_lit_objects_in_region_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects, bool casts_shadows);
+static void render_visibility_find_shadow_casting_objects_in_region_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects);
 
 /* ---------- globals */
 
@@ -299,7 +299,7 @@ void render_visibility_light_entire_visible_world(light_definition const *light,
 
 	if (cast_shadow)
 	{
-		render_visibility_light_project_camera();
+		render_visibility_generate_camera_bounds();
 	}
 
 	bit_index = 0;
@@ -639,7 +639,7 @@ static inline long render_visibility_get_lit_cluster_index(long region_cluster_i
 	return lit_cluster_index;
 }
 
-static void render_visibility_light_project_camera(void)
+static void render_visibility_generate_camera_bounds(void)
 {
 	match_assert(THIS_FILE, 802, render_visible_light.valid);
 
@@ -744,7 +744,7 @@ void render_visibility_find_lit_objects(light_definition const *light, long ligh
 
 			if (cluster->intersection_counts[projection_index] > 0)
 			{
-				render_visibility_find_lit_objects_in_cluster(
+				render_visibility_find_lit_objects_in_region_cluster(
 					projection_index,
 					region_cluster_index,
 					!TEST_FLAG(light->flags, _light_environment_doesnt_cast_stencil_shadows_bit),
@@ -765,13 +765,13 @@ void render_visibility_find_shadow_casting_objects(light_definition const *light
 	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_visibility);
 	profile_enter(profile_section_visibility_find_shadow_casting_objects);
 
-	render_visibility_light_project_camera();
+	render_visibility_generate_camera_bounds();
 
 	for (long projection_index = 0; projection_index < render_visible_light.region.projection_count; projection_index++)
 	{
 		for (long region_cluster_index = 0; region_cluster_index < render_visible_light.region.cluster_count; region_cluster_index++)
 		{
-			render_visibility_find_shadow_casting_objects_in_cluster(
+			render_visibility_find_shadow_casting_objects_in_region_cluster(
 				projection_index,
 				region_cluster_index,
 				!TEST_FLAG(light->flags, _light_environment_doesnt_cast_stencil_shadows_bit),
@@ -1335,7 +1335,7 @@ inline void visibility_cluster_visit_contents(long region_cluster_index, find_li
 	}
 }
 
-static void render_visibility_find_lit_objects_in_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects, bool casts_shadows)
+static void render_visibility_find_lit_objects_in_region_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects, bool casts_shadows)
 {
 	visibility_cluster const *cluster = &render_visible_light.region.clusters[region_cluster_index];
 	find_lit_or_shadow_casting_object_visitor visitor;
@@ -1349,7 +1349,7 @@ static void render_visibility_find_lit_objects_in_cluster(long projection_index,
 	visibility_cluster_visit_contents(region_cluster_index, visitor, visit_subclusters, visit_objects);
 }
 
-static void render_visibility_find_shadow_casting_objects_in_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects)
+static void render_visibility_find_shadow_casting_objects_in_region_cluster(long projection_index, long region_cluster_index, bool visit_subclusters, bool visit_objects)
 {
 	find_lit_or_shadow_casting_object_visitor visitor;
 

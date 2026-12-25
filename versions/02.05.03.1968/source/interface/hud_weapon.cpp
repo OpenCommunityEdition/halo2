@@ -93,7 +93,7 @@ static void render_weapon_hud(long user_index, long hud_index, weapon_definition
 static void play_weapon_hud_sounds(long user_index, long hud_index, weapon_interface_state const *weapon_state);
 static void render_grenade_hud(long user_index, long unit_index);
 static void crosshairs_draw(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state);
-static void hud_update_weapon_local_player(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state);
+static void crosshairs_update(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state);
 
 /* ---------- globals */
 
@@ -237,7 +237,7 @@ void hud_update_weapon(long user_index)
 		hud_build_weapon_state(user_index, &weapon_index, NULL, &weapon_state, &hud_index, &is_driver);
 		if (hud_index != NONE && (weapon_index != NONE || !is_driver && unit_get_weapon_count(unit_index) == 0))
 		{
-			hud_update_weapon_local_player(user_index, unit_index, weapon_index, hud_index, &weapon_state);
+			crosshairs_update(user_index, unit_index, weapon_index, hud_index, &weapon_state);
 		}
 	}
 
@@ -1171,7 +1171,7 @@ static void crosshairs_draw(long user_index, long unit_index, long weapon_index,
 	return;
 }
 
-static void hud_update_weapon_local_player(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state)
+static void crosshairs_update(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state)
 {
 	unit_datum *unit = unit_get(unit_index);
 	crosshair_hud_state *crosshair = get_crosshair_state(user_index);

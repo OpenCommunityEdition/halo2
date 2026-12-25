@@ -75,7 +75,7 @@ static long light_place(long scenario_light_index, bool create_lightmap_lights);
 static long light_new_from_scenario(long definition_index, long scenario_light_index, bool create_lightmap_lights, s_scenario_light const *scenario_light_object);
 static void light_update_state(long light_index);
 static void light_submit_lens_flares(long light_index);
-static void cluster_submit_lens_flares(long cluster_index);
+static void lights_submit_cluster_lens_flares(long cluster_index);
 static void find_point_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count);
 static real light_attenuation(real radius, real distance);
 static void brighten_real_rgb_color(real_rgb_color *color, real fraction);
@@ -1290,7 +1290,7 @@ void light_build_visibility_projections(light_state const *state, light_geometry
 void lights_submit_lens_flares(void)
 {
 	render_visible_lights_iterate(light_submit_lens_flares);
-	render_visible_clusters_iterate(cluster_submit_lens_flares);
+	render_visible_clusters_iterate(lights_submit_cluster_lens_flares);
 }
 
 static void light_submit_lens_flares(long light_index)
@@ -1359,7 +1359,7 @@ static void light_submit_lens_flares(long light_index)
 	}
 }
 
-static void cluster_submit_lens_flares(long cluster_index)
+static void lights_submit_cluster_lens_flares(long cluster_index)
 {
 	structure_bsp const *structure_bsp = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);

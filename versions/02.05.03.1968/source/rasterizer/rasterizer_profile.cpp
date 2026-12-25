@@ -137,7 +137,7 @@ struct s_rasterizer_profile_shader_globals
 
 /* ---------- prototypes */
 
-static long rasterizer_profile_get_shader_index(long shader_tag_index);
+static long rasterizer_profile_shader_index_from_tag_index(long shader_tag_index);
 static bool rasterizer_profile_compare_shader_tag_indices(void const *a, void const *b, void const *data);
 static long rasterizer_profile_get_index_from_name(char const *profile_name);
 static void rasterizer_profile_warning(bool condition, long marker, char const *message);
@@ -544,7 +544,7 @@ char const *rasterizer_profile_get_description(long profile)
 	return description;
 }
 
-static long rasterizer_profile_get_shader_index(long shader_tag_index)
+static long rasterizer_profile_shader_index_from_tag_index(long shader_tag_index)
 {
 	long shader_index;
 
@@ -567,7 +567,7 @@ void rasterizer_profile_begin_shader(long shader_tag_index)
 {
 	if (rasterizer_profile_enabled() && rasterizer_profile_globals.mode == _rasterizer_profile_mode_gpu_shader_time)
 	{
-		long shader_index = rasterizer_profile_get_shader_index(shader_tag_index);
+		long shader_index = rasterizer_profile_shader_index_from_tag_index(shader_tag_index);
 
 		match_assert(THIS_FILE, 1012, rasterizer_profile_globals.profile==NONE || (rasterizer_profile_globals.profile>=0 && rasterizer_profile_globals.profile<k_rasterizer_profile_count_old));
 		match_assert(THIS_FILE, 1013, shader_index>=0 && shader_index<rasterizer_profile_globals.shader_count);
@@ -582,7 +582,7 @@ void rasterizer_profile_end_shader(long shader_tag_index)
 {
 	if (rasterizer_profile_enabled() && rasterizer_profile_globals.mode == _rasterizer_profile_mode_gpu_shader_time)
 	{
-		long shader_index = rasterizer_profile_get_shader_index(shader_tag_index);
+		long shader_index = rasterizer_profile_shader_index_from_tag_index(shader_tag_index);
 
 		match_assert(THIS_FILE, 1035, rasterizer_profile_globals.profile==NONE || (rasterizer_profile_globals.profile>=0 && rasterizer_profile_globals.profile<k_rasterizer_profile_count_old));
 		match_assert(THIS_FILE, 1036, shader_index>=0 && shader_index<rasterizer_profile_globals.shader_count);
@@ -599,7 +599,7 @@ real rasterizer_profile_query_gpu_shader_time(long shader_tag_index)
 
 	if (rasterizer_profile_enabled() && rasterizer_profile_globals.mode == _rasterizer_profile_mode_gpu_shader_time)
 	{
-		long shader_index = rasterizer_profile_get_shader_index(shader_tag_index);
+		long shader_index = rasterizer_profile_shader_index_from_tag_index(shader_tag_index);
 
 		match_assert(THIS_FILE, 1060, shader_index>=0 && shader_index<rasterizer_profile_globals.shader_count);
 

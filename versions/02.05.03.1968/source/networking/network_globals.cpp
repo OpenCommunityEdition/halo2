@@ -69,7 +69,7 @@ struct s_network_channel_test_message_status
 /* ---------- prototypes */
 
 static void network_test();
-static void network_test_peer_updates();
+static void network_test_messages();
 static void network_test_bitstream();
 static void network_test_packet_write(c_bitstream *packet);
 static bool network_test_packet_read(c_bitstream *packet);
@@ -956,7 +956,7 @@ static void network_test()
 			}
 			if (true)
 			{
-				network_test_peer_updates();
+				network_test_messages();
 			}
 			network_test_delete_closed_channels();
 			g_network_test_last_timestamp = network_time_get();
@@ -964,7 +964,7 @@ static void network_test()
 	}
 }
 
-static void network_test_peer_updates()
+static void network_test_messages()
 {
 	for (long channel_index = 0; channel_index < k_network_maximum_channels; channel_index++)
 	{

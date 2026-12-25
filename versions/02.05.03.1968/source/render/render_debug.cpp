@@ -35,12 +35,12 @@ struct s_render_debug_globals
 
 /* ---------- prototypes */
 
-static void triangle_compute_center(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d *result);
-static void box_from_point(real_rectangle3d *box, real_point3d const *point);
-static void box_add_point(real_rectangle3d *box, real_point3d const *point);
-static void box_compute_center(real_rectangle3d const *box, real_point3d *result);
-static void quadrilateral_compute_center(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d const *point3, real_point3d *result);
-static void polygon_compute_center(real_point3d const *points, long count, real_point3d *result);
+static void render_debug_compute_centroid_from_3_points(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d *result);
+static void render_debug_start_box(real_rectangle3d *box, real_point3d const *point);
+static void render_debug_expand_box(real_rectangle3d *box, real_point3d const *point);
+static void render_debug_compute_centroid_from_box(real_rectangle3d const *box, real_point3d *result);
+static void render_debug_compute_centroid_from_4_points(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d const *point3, real_point3d *result);
+static void render_debug_compute_centroid_from_n_points(real_point3d const *points, long count, real_point3d *result);
 
 /* ---------- globals */
 
@@ -222,7 +222,7 @@ void render_debug_triangle_outline(real_point3d const *position0, real_point3d c
 	match_assert(THIS_FILE, 275, position1);
 	match_assert(THIS_FILE, 276, position2);
 
-	triangle_compute_center(position0, position1, position2, &center);
+	render_debug_compute_centroid_from_3_points(position0, position1, position2, &center);
 
 	render_debug_line(position0, position1, color);
 	render_debug_line(position1, position2, color);
@@ -238,7 +238,7 @@ void render_debug_quadrilateral(real_point3d const *position0, real_point3d cons
 	match_assert(THIS_FILE, 299, position2);
 	match_assert(THIS_FILE, 300, position3);
 
-	quadrilateral_compute_center(position0, position1, position2, position3, &center);
+	render_debug_compute_centroid_from_4_points(position0, position1, position2, position3, &center);
 
 	render_debug_triangle(position0, position1, position2, color);
 	render_debug_triangle(position0, position2, position3, color);
@@ -253,7 +253,7 @@ void render_debug_quadrilateral_outline(real_point3d const *position0, real_poin
 	match_assert(THIS_FILE, 322, position2);
 	match_assert(THIS_FILE, 323, position3);
 
-	quadrilateral_compute_center(position0, position1, position2, position3, &center);
+	render_debug_compute_centroid_from_4_points(position0, position1, position2, position3, &center);
 
 	render_debug_line(position0, position1, color);
 	render_debug_line(position1, position2, color);
@@ -269,7 +269,7 @@ void render_debug_polygon(real_point3d const *positions, long count, real_argb_c
 	match_assert(THIS_FILE, 344, positions);
 	match_assert(THIS_FILE, 345, count>=k_vertices_per_triangle_count);
 
-	polygon_compute_center(positions, count, &center);
+	render_debug_compute_centroid_from_n_points(positions, count, &center);
 
 	for (index = 1; index < count - 1; index++)
 	{
@@ -285,7 +285,7 @@ void render_debug_polygon_outline(real_point3d const *positions, long count, rea
 	match_assert(THIS_FILE, 368, positions);
 	match_assert(THIS_FILE, 369, count>=k_vertices_per_triangle_count);
 
-	polygon_compute_center(positions, count, &center);
+	render_debug_compute_centroid_from_n_points(positions, count, &center);
 
 	for (index = 0; index < count; index++)
 	{
@@ -346,17 +346,17 @@ void render_debug_spray(void (*collision_proc)(collision_result *, void *), long
 
 /* ---------- private code */
 
-static void triangle_compute_center(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d *result)
+static void render_debug_compute_centroid_from_3_points(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d *result)
 {
 	real_rectangle3d box;
 
-	box_from_point(&box, point0);
-	box_add_point(&box, point1);
-	box_add_point(&box, point2);
-	box_compute_center(&box, result);
+	render_debug_start_box(&box, point0);
+	render_debug_expand_box(&box, point1);
+	render_debug_expand_box(&box, point2);
+	render_debug_compute_centroid_from_box(&box, result);
 }
 
-static void box_from_point(real_rectangle3d *box, real_point3d const *point)
+static void render_debug_start_box(real_rectangle3d *box, real_point3d const *point)
 {
 	match_assert(THIS_FILE, 453, box);
 	match_assert(THIS_FILE, 454, point);
@@ -366,7 +366,7 @@ static void box_from_point(real_rectangle3d *box, real_point3d const *point)
 	box->z0 = box->z1 = point->z;
 }
 
-static void box_add_point(real_rectangle3d *box, real_point3d const *point)
+static void render_debug_expand_box(real_rectangle3d *box, real_point3d const *point)
 {
 	match_assert(THIS_FILE, 467, box);
 	match_assert(THIS_FILE, 468, point);
@@ -379,7 +379,7 @@ static void box_add_point(real_rectangle3d *box, real_point3d const *point)
 	box->z1 = MAX(point->z, box->z1);
 }
 
-static void box_compute_center(real_rectangle3d const *box, real_point3d *result)
+static void render_debug_compute_centroid_from_box(real_rectangle3d const *box, real_point3d *result)
 {
 	match_assert(THIS_FILE, 481, box);
 	match_assert(THIS_FILE, 482, result);
@@ -389,18 +389,18 @@ static void box_compute_center(real_rectangle3d const *box, real_point3d *result
 	result->z = (box->z0 + box->z1) / 2.0f;
 }
 
-static void quadrilateral_compute_center(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d const *point3, real_point3d *result)
+static void render_debug_compute_centroid_from_4_points(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_point3d const *point3, real_point3d *result)
 {
 	real_rectangle3d box;
 
-	box_from_point(&box, point0);
-	box_add_point(&box, point1);
-	box_add_point(&box, point2);
-	box_add_point(&box, point3);
-	box_compute_center(&box, result);
+	render_debug_start_box(&box, point0);
+	render_debug_expand_box(&box, point1);
+	render_debug_expand_box(&box, point2);
+	render_debug_expand_box(&box, point3);
+	render_debug_compute_centroid_from_box(&box, result);
 }
 
-static void polygon_compute_center(real_point3d const *points, long count, real_point3d *result)
+static void render_debug_compute_centroid_from_n_points(real_point3d const *points, long count, real_point3d *result)
 {
 	real_rectangle3d box;
 	long index;
@@ -409,12 +409,12 @@ static void polygon_compute_center(real_point3d const *points, long count, real_
 	match_assert(THIS_FILE, 534, count>=k_vertices_per_quadrilateral_count);
 	match_assert(THIS_FILE, 535, result);
 
-	box_from_point(&box, &points[0]);
+	render_debug_start_box(&box, &points[0]);
 
 	for (index = 1; index < count; index++)
 	{
-		box_add_point(&box, &points[index]);
+		render_debug_expand_box(&box, &points[index]);
 	}
 
-	box_compute_center(&box, result);
+	render_debug_compute_centroid_from_box(&box, result);
 }

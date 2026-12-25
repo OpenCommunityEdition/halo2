@@ -66,7 +66,7 @@ inline real compute_composite_attenuation(real angle, real maximum_angle, real d
 inline real compute_attenuation(real variable, real maximum);
 static void object_compute_autoaim_target(long object_index, real_point3d const *position, real_vector3d const *direction, real_point3d *target);
 static int __cdecl compare_targets(void const *a, void const *b);
-static bool object_can_be_targeted_player(long object_index, void *custom_data);
+static bool find_targeted_player_callback(long object_index, void *custom_data);
 
 /* ---------- code */
 
@@ -265,7 +265,7 @@ long player_aim_assist_find_targeted_player(long user_index)
 
 		unit_get_camera_position(player->unit_index, &camera_position);
 		player_control_get_aiming_vector(user_index, &camera_forward);
-		objects_found = find_objects_from_point_vector(&camera_position, &camera_forward, object_can_be_targeted_player, &player_index, NUMBEROF(object_indices), object_indices);
+		objects_found = find_objects_from_point_vector(&camera_position, &camera_forward, find_targeted_player_callback, &player_index, NUMBEROF(object_indices), object_indices);
 		closest_distance_squared = 20.0f * 20.0f;
 		best_player_index = NONE;
 
@@ -661,7 +661,7 @@ static int __cdecl compare_targets(void const *a, void const *b)
 	return DATUM_INDEX_TO_ABSOLUTE_INDEX(target0->object_index) - DATUM_INDEX_TO_ABSOLUTE_INDEX(target1->object_index);
 }
 
-static bool object_can_be_targeted_player(long object_index, void *custom_data)
+static bool find_targeted_player_callback(long object_index, void *custom_data)
 {
 	long ignore_player_index = *(long *)custom_data;
 	player_datum *player = player_get(ignore_player_index);

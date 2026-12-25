@@ -79,7 +79,7 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 static void initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index);
 #endif
 static long recursive_traverse_sector_bsp2d_node(long ref, real_point2d const *point, pathfinding_data const *pf_data);
-static short environment_object_get_object_ref_index(long object_index);
+static short pathfinding_object_get_object_ref_index(long object_index);
 static environment_object_bsp_reference const *pathfinding_object_ref_find_bsp_ref(environment_object_reference const *object_ref, unsigned long bsp_reference);
 
 /* ---------- tag definitions */
@@ -1713,7 +1713,7 @@ bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, lon
 	}
 	else
 	{
-		short object_ref_index = environment_object_get_object_ref_index(object_index);
+		short object_ref_index = pathfinding_object_get_object_ref_index(object_index);
 
 		if (object_ref_index >= 0 && object_ref_index < pf_data->object_refs.count)
 		{
@@ -1730,7 +1730,7 @@ bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, lon
 	return result;
 }
 
-static short environment_object_get_object_ref_index(long object_index)
+static short pathfinding_object_get_object_ref_index(long object_index)
 {
 	short result = NONE;
 	object_datum *object = object_get(object_index);

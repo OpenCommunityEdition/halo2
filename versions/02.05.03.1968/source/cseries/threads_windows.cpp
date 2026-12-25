@@ -48,7 +48,7 @@ struct mutex
 /* ---------- prototypes */
 
 static unsigned char take_internal_mutex(void);
-static unsigned char release_mutex_handle(HANDLE handle);
+static unsigned char release_mutex_internal(HANDLE handle);
 static unsigned int __stdcall win32_thread_function_wrapper(void *parameter);
 static unsigned char thread_reference_valid(thread *thread_reference);
 static unsigned char mutex_reference_valid(mutex *mutex_reference);
@@ -133,7 +133,7 @@ thread *create_thread(long (*function)(void *), void *function_input, unsigned l
 			}
 		}
 
-		success = release_mutex_handle(internal_mutex);
+		success = release_mutex_internal(internal_mutex);
 		match_assert(THIS_FILE, 162, success);
 	}
 	else
@@ -187,7 +187,7 @@ void dispose_thread(thread *thread)
 	success = take_internal_mutex();
 	match_assert(THIS_FILE, 246, success);
 	csmemset(thread, 0, sizeof(*thread));
-	success = release_mutex_handle(internal_mutex);
+	success = release_mutex_internal(internal_mutex);
 	match_assert(THIS_FILE, 249, success);
 }
 
@@ -220,7 +220,7 @@ mutex *create_mutex(void)
 			}
 		}
 
-		success = release_mutex_handle(internal_mutex);
+		success = release_mutex_internal(internal_mutex);
 		match_assert(THIS_FILE, 282, success);
 	}
 	else
@@ -257,7 +257,7 @@ void release_mutex(mutex *mutex)
 	unsigned char success;
 
 	match_assert(THIS_FILE, 321, mutex_reference_valid(mutex));
-	success = release_mutex_handle(mutex->handle);
+	success = release_mutex_internal(mutex->handle);
 	match_assert(THIS_FILE, 323, success);
 }
 
@@ -275,7 +275,7 @@ void dispose_mutex(mutex *mutex)
 	success = take_internal_mutex();
 	match_assert(THIS_FILE, 341, success);
 	csmemset(mutex, 0, sizeof(*mutex));
-	success = release_mutex_handle(internal_mutex);
+	success = release_mutex_internal(internal_mutex);
 	match_assert(THIS_FILE, 344, success);
 }
 
@@ -295,7 +295,7 @@ void end_critical_section(void)
 	match_assert(THIS_FILE, 366, inside_critical_section);
 	inside_critical_section = false;
 
-	if (!release_mutex_handle(internal_mutex))
+	if (!release_mutex_internal(internal_mutex))
 	{
 		match_assert(THIS_FILE, 370, !"failed to release internal mutex");
 	}
@@ -338,7 +338,7 @@ static unsigned char take_internal_mutex(void)
 	return success;
 }
 
-static unsigned char release_mutex_handle(HANDLE handle)
+static unsigned char release_mutex_internal(HANDLE handle)
 {
 	unsigned char success = (unsigned char)ReleaseMutex(handle);
 

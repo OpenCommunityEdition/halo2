@@ -106,7 +106,7 @@ static void observer_rotational_displacement(real_vector3d const *forward0, real
 static real_vector3d *vector_from_matrices4x3_internal(real_matrix4x3 const *a, real_matrix4x3 const *b, real_vector3d *rotation);
 static void matrix4x3_rotation_to_quaternion_internal(real_matrix4x3 const *matrix, real_quaternion *quaternion);
 static void observer_postcheck(long user_index);
-static void observer_predict_cluster(long cluster_index);
+static void predict_resources_for_new_cluster(long cluster_index);
 static void observer_apply_rotational_displacement(real_vector3d const *rotational_displacement, real_vector3d *forward, real_vector3d *up);
 static void observer_check_penetration(real_point3d *focus_position, real_vector3d const *forward, real_vector3d const *up, real *distance, real safe_distance);
 static bool observer_collision_test_with_t(real_point3d const *p0, real_point3d const *p1, real *t, bool ignore_media);
@@ -905,7 +905,7 @@ static void observer_postcheck(long user_index)
 		{
 			if (new_location.cluster_index != observer->result.location.cluster_index)
 			{
-				observer_predict_cluster(new_location.cluster_index);
+				predict_resources_for_new_cluster(new_location.cluster_index);
 			}
 
 			observer->result.location = new_location;
@@ -951,7 +951,7 @@ static void observer_postcheck(long user_index)
 	}
 }
 
-static void observer_predict_cluster(long cluster_index)
+static void predict_resources_for_new_cluster(long cluster_index)
 {
 #ifndef TAG_BUILD
 	structure_bsp *structure = global_structure_bsp_get();

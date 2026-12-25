@@ -85,11 +85,11 @@ static void scripted_looping_sound_reset_internal(long definition_index, long so
 static void scripted_looping_sound_stop_internal(long definition_index, unsigned char fixed_fadeout);
 static void scripted_music_stop_all(void);
 static unsigned char looping_sound_definition_is_music(long definition_index);
-static long game_sound_get_playing_time(long definition_index);
+static long sound_get_total_play_time(long definition_index);
 static char impulse_sound_get_spatialization_mode(long definition_index, long owner_object_index, char default_spatialization);
 static char looping_sound_get_spatialization_mode(long definition_index, long owner_object_index, char default_spatialization);
 static void update_spatialization_if_first_person(long owner_object_index, char *out_new_spatialization);
-static long generate_game_looping_sound_controller_identifier(long game_looping_sound_index, long object_index);
+static long generate_controller_identifier(long game_looping_sound_index, long object_index);
 
 /* ---------- globals */
 
@@ -311,7 +311,7 @@ void scripted_sound_new(long definition_index, long source_object_index, real sc
 		sound_definition *definition = sound_definition_get(definition_index);
 
 		sound_stop_impulse(definition->runtime_scripting_sound_index);
-		definition->runtime_scripting_time = game_time_get() + game_sound_get_playing_time(definition_index);
+		definition->runtime_scripting_time = game_time_get() + sound_get_total_play_time(definition_index);
 		scale = PIN(scale, 0.0f, 1.0f);
 
 		if (source_object_index != NONE)
@@ -629,7 +629,7 @@ static void update_potentially_audible_looping_sound(long looping_sound_index, l
 
 	if (TEST_FLAG(definition->flags, _looping_sound_synchronize_bit) || TEST_FLAG(definition->flags, _looping_sound_synchronize_tracks_bit))
 	{
-		controller_identifier = generate_game_looping_sound_controller_identifier(looping_sound_index, looping_sound->object_index);
+		controller_identifier = generate_controller_identifier(looping_sound_index, looping_sound->object_index);
 	}
 
 	if (active || (looping_sound->state != _game_looping_sound_inactive && audible_last_frame))
@@ -1010,7 +1010,7 @@ static unsigned char looping_sound_definition_is_music(long definition_index)
 	return false;
 }
 
-static long game_sound_get_playing_time(long definition_index)
+static long sound_get_total_play_time(long definition_index)
 {
 	sound_definition *definition = sound_definition_get(definition_index);
 	long ticks_per_second = cinematic_globals->cinematic_in_progress ? TICKS_PER_SECOND : TICKS_PER_SECOND;
@@ -1069,7 +1069,7 @@ static void update_spatialization_if_first_person(long owner_object_index, char 
 	}
 }
 
-static long generate_game_looping_sound_controller_identifier(long game_looping_sound_index, long object_index)
+static long generate_controller_identifier(long game_looping_sound_index, long object_index)
 {
 	long identifier;
 

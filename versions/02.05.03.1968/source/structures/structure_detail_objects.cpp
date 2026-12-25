@@ -22,7 +22,7 @@
 
 /* ---------- prototypes */
 
-static detail_object_runtime_data *get_local_player_datum(long player_view_index);
+static detail_object_runtime_data *get_player_view_datum(long player_view_index);
 static real calculate_world_from_cell_index_and_offset(real cell, real offset);
 static detail_object_cell_definition *get_lower_bound_cell(detail_object_cell_definition *begin, detail_object_cell_definition *end, detail_object_cell_coord const *key);
 static bool key_compare_cells_lower_bound(detail_object_cell_coord const *key, detail_object_cell_definition const *cell);
@@ -70,10 +70,10 @@ void structure_detail_objects_dispose(void)
 
 void structure_detail_objects_flush(void)
 {
-	get_local_player_datum(0)->last_cell_coord.initialized = false;
+	get_player_view_datum(0)->last_cell_coord.initialized = false;
 }
 
-static detail_object_runtime_data *get_local_player_datum(long player_view_index)
+static detail_object_runtime_data *get_player_view_datum(long player_view_index)
 {
 	match_assert(THIS_FILE, 86, player_view_index==0);
 
@@ -87,7 +87,7 @@ void structure_render_detail_objects(void)
 		structure_detail_object_data *detail_object_data = global_structure_bsp_get()->detail_object_data.count ?
 			TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->detail_object_data, 0, structure_detail_object_data) :
 			NULL;
-		detail_object_runtime_data *runtime_data = get_local_player_datum(render.player_window_index);
+		detail_object_runtime_data *runtime_data = get_player_view_datum(render.player_window_index);
 		detail_object_cell_coord coord =
 		{
 			(short)real_to_long_round(render.camera.position.x / DETAIL_OBJECT_CELL_SIZE - 0.5f),
@@ -223,7 +223,7 @@ void render_debug_detail_objects(void)
 		structure_detail_object_data *data = global_structure_bsp_get()->detail_object_data.count ?
 			TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->detail_object_data, 0, structure_detail_object_data) :
 			NULL;
-		detail_object_runtime_data *runtime_data = get_local_player_datum(render.player_window_index);
+		detail_object_runtime_data *runtime_data = get_player_view_datum(render.player_window_index);
 
 		if (debug_detail_objects)
 		{

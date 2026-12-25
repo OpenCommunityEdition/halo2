@@ -46,7 +46,7 @@ struct _input_abstraction_globals
 
 /* ---------- prototypes */
 
-static void input_abstraction_get_default_preferences(gamepad_input_preferences *preferences);
+static void input_abstraction_initialize_player_controller_settings_to_default(gamepad_input_preferences *preferences);
 static bool controller_currently_used_to_pilot_aircraft(char controller_index);
 
 /* ---------- globals */
@@ -61,7 +61,7 @@ void input_abstraction_initialize(void)
 
 	for (char controller_index = 0; controller_index < k_number_of_controllers; controller_index++)
 	{
-		input_abstraction_get_default_preferences(&input_abstraction_globals.player_controller_settings[controller_index]);
+		input_abstraction_initialize_player_controller_settings_to_default(&input_abstraction_globals.player_controller_settings[controller_index]);
 		input_abstraction_globals.controller_available[controller_index] = input_has_gamepad((short)controller_index);
 	}
 
@@ -379,7 +379,7 @@ static bool controller_currently_used_to_pilot_aircraft(char controller_index)
 	return result;
 }
 
-static void input_abstraction_get_default_preferences(gamepad_input_preferences *preferences)
+static void input_abstraction_initialize_player_controller_settings_to_default(gamepad_input_preferences *preferences)
 {
 	preferences->pitch_rate = 60.0f;
 	preferences->yaw_rate = 120.0f;

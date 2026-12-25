@@ -152,7 +152,7 @@ protected:
 
 /* ---------- prototypes */
 
-static void user_interface_process_unhandled_event(s_event_record *event);
+static void unhandled_event(s_event_record *event);
 
 /* ---------- globals */
 
@@ -458,7 +458,7 @@ void user_interface_process_one_event(s_event_record *event)
 
 			if (!handled && window_index == _console_window)
 			{
-				user_interface_process_unhandled_event(event);
+				unhandled_event(event);
 				break;
 			}
 
@@ -1137,7 +1137,7 @@ bool user_interface_overlayed_elements_present(e_window_index window_index)
 
 /* ---------- private code */
 
-static void user_interface_process_unhandled_event(s_event_record *event)
+static void unhandled_event(s_event_record *event)
 {
 	switch (g_user_interface_globals.loaded_scenario_type)
 	{

@@ -132,7 +132,7 @@ struct s_xbox_memory_globals
 
 /* ---------- prototypes */
 
-static void debug_memory_free_emergency_reserve(void);
+static void debug_memory_free_emergancy_reserve(void);
 static void check_debug_memory_globals(char const *source_file, long source_line);
 static void debug_alloc_failed(unsigned int size, unsigned int old_size, bool nonheap, char const *source_file, long source_line, char const *type, char const *subtype, char const *name);
 static void debug_initialize_memory(void *pointer, long fill, unsigned int size);
@@ -185,10 +185,10 @@ void debug_memory_manager_initialize(void)
 
 void debug_memory_manager_dispose(void)
 {
-	debug_memory_free_emergency_reserve();
+	debug_memory_free_emergancy_reserve();
 }
 
-static void debug_memory_free_emergency_reserve(void)
+static void debug_memory_free_emergancy_reserve(void)
 {
 	if (g_emergancy_memory_reserve)
 	{
@@ -250,7 +250,7 @@ static void check_debug_memory_globals(char const *source_file, long source_line
 
 static void debug_alloc_failed(unsigned int size, unsigned int old_size, bool nonheap, char const *source_file, long source_line, char const *type, char const *subtype, char const *name)
 {
-	debug_memory_free_emergency_reserve();
+	debug_memory_free_emergancy_reserve();
 
 	if (!type)
 	{

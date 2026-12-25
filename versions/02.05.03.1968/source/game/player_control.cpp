@@ -108,12 +108,12 @@ struct input_blob
 /* ---------- prototypes */
 
 static player_control *player_control_get(long user_index);
-static void handle_one_player_input(long player_index, real seconds_elapsed);
+static void player_control_update_player(long player_index, real seconds_elapsed);
 static bool player_control_camera_control_is_active(void);
 static void clear_input_blob(input_blob *input);
-static void get_player_input_blob(long user_index, char controller_index, real seconds_elapsed, gamepad_state const **gamepad, input_blob *input);
+static void player_control_get_controller_input(long user_index, char controller_index, real seconds_elapsed, gamepad_state const **gamepad, input_blob *input);
 static void player_control_modify_desired_angles(long user_index, real delta_yaw, real delta_pitch);
-static void player_control_action_test_check_reset_input_blob(game_input_state *input_state, input_blob *input);
+static void player_control_action_test_input(game_input_state *input_state, input_blob *input);
 
 /* ---------- globals */
 
@@ -205,7 +205,7 @@ bool player_control_update(real seconds_elapsed)
 
 		if (player_index != NONE)
 		{
-			handle_one_player_input(player_index, seconds_elapsed);
+			player_control_update_player(player_index, seconds_elapsed);
 		}
 	}
 
@@ -215,7 +215,7 @@ bool player_control_update(real seconds_elapsed)
 	return false;
 }
 
-static void handle_one_player_input(long player_index, real seconds_elapsed)
+static void player_control_update_player(long player_index, real seconds_elapsed)
 {
 	player_datum *player = player_get(player_index);
 	player_control *player_control = player_control_get(player->user_index);
@@ -224,7 +224,7 @@ static void handle_one_player_input(long player_index, real seconds_elapsed)
 	input_blob input;
 	bool input_inhibited;
 
-	get_player_input_blob(player->user_index, player->controller_index, seconds_elapsed, &gamepad, &input);
+	player_control_get_controller_input(player->user_index, player->controller_index, seconds_elapsed, &gamepad, &input);
 
 	if (TEST_FLAG(input.player_control_flags, _player_control_accept_bit) && cinematic_can_be_skipped())
 	{
@@ -347,7 +347,7 @@ static void clear_input_blob(input_blob *input)
 	csmemset(input, 0, sizeof(input_blob));
 }
 
-static void get_player_input_blob(long user_index, char controller_index, real seconds_elapsed, gamepad_state const **gamepad, input_blob *input)
+static void player_control_get_controller_input(long user_index, char controller_index, real seconds_elapsed, gamepad_state const **gamepad, input_blob *input)
 {
 	s_game_globals_player_control *constants = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
 	player_control *player_control = player_control_get(user_index);
@@ -577,7 +577,7 @@ static void get_player_input_blob(long user_index, char controller_index, real s
 		SET_FLAG(input->player_control_flags, _player_control_cancel_bit, button_frames[_button_cancel]);
 	}
 
-	player_control_action_test_check_reset_input_blob(&input_state, input);
+	player_control_action_test_input(&input_state, input);
 	match_assert_valid_real(THIS_FILE, 680, input->primary_trigger);
 }
 
@@ -1055,7 +1055,7 @@ bool player_control_action_test_back(void)
 	return TEST_FLAG(player_control_globals->action_test_flags, _player_control_action_test_back_bit);
 }
 
-static void player_control_action_test_check_reset_input_blob(game_input_state *input_state, input_blob *input)
+static void player_control_action_test_input(game_input_state *input_state, input_blob *input)
 {
 	if (TEST_FLAG(input->unit_control_flags, _unit_control_action_bit))
 	{

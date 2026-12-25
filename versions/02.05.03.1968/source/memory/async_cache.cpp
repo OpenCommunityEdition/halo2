@@ -38,8 +38,8 @@ struct async_cache
 
 /* ---------- prototypes */
 
-static word async_cache_private_block_get_age(async_cache *cache, async_cache_private_block *private_block);
-static word async_cache_time_difference(word time, word earlier_time);
+static word private_block_get_age(async_cache *cache, async_cache_private_block *private_block);
+static word compute_age_delta(word time, word earlier_time);
 static void *async_cache_load_internal(async_cache *cache, long block_index, bool block, bool load);
 
 /* ---------- code */
@@ -123,7 +123,7 @@ void *async_cache_internal_get_slot(async_cache *cache)
 			result = public_block;
 			private_result = private_block;
 		}
-		else if (async_cache_private_block_get_age(cache, private_block) > async_cache_private_block_get_age(cache, private_result))
+		else if (private_block_get_age(cache, private_block) > private_block_get_age(cache, private_result))
 		{
 			result = public_block;
 			private_result = private_block;
@@ -141,14 +141,14 @@ void *async_cache_internal_get_slot(async_cache *cache)
 	return result;
 }
 
-static word async_cache_private_block_get_age(async_cache *cache, async_cache_private_block *private_block)
+static word private_block_get_age(async_cache *cache, async_cache_private_block *private_block)
 {
-	word age = async_cache_time_difference(cache->time, private_block->last_used_time);
+	word age = compute_age_delta(cache->time, private_block->last_used_time);
 
 	return age;
 }
 
-static word async_cache_time_difference(word time, word earlier_time)
+static word compute_age_delta(word time, word earlier_time)
 {
 	word difference = 0;
 

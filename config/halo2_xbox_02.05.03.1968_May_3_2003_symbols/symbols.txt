@@ -2610,3 +2610,11 @@ outside 0x0087FB64 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x44
 ?effects_corpse_nonviolent@@3_NA = 0x007E98B8 effects.obj size:0x8
 _effects_update_section = 0x007E98C0 effects.obj size:0x5F8
 _global_effect_marker_list = 0x00D93470 effects.obj size:0x4
+# hud_messaging.obj
+?find_free_hud_message@@YAPAUhud_message@@PAUhud_messaging_datum@@JD@Z = 0x001CF2C0 hud_messaging.obj
+?remap_sticks_for_user@@YAFFJ@Z = 0x001CF6D0 hud_messaging.obj
+?render_state_text@@YAXPATrectangle2d@@0PBG_N@Z = 0x001D0890 hud_messaging.obj
+?render_state_bitmap@@YAXPATrectangle2d@@0KPBUicon_hud_element_definition@@@Z = 0x001D0960 hud_messaging.obj
+?compare_messages@@YAHPBUhud_message@@0@Z = 0x001D0B60 hud_messaging.obj
+_hud_messaging_globals = 0x00F8457C hud_messaging.obj size:0x4
+_button_mappings = 0x007FC230 hud_messaging.obj size:0xE

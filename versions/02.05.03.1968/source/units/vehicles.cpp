@@ -1032,7 +1032,7 @@ static void update_human_boat_physics(long vehicle_index, powered_mass_point_dat
 		{
 			real_vector3d desired_up;
 
-			point_from_line3d((real_point3d const *)global_up3d, &vehicle->object.forward, -vehicle->object.forward.k, (real_point3d *)&desired_up);
+			point_from_line3d((real_point3d const *)global_up3d, &vehicle->object.forward, (-vehicle->object.forward.k), (real_point3d *)&desired_up);
 			if (normalize3d(&desired_up) != 0.0f)
 			{
 				real const scale = 2.0f * _pi;
@@ -1092,8 +1092,8 @@ static void update_human_plane_physics(long vehicle_index, powered_mass_point_da
 		real desired_hover;
 
 		forward_throttle = forward_throttle * forward_throttle;
-		desired_hover = (!TEST_FLAG(vehicle->vehicle.flags, _vehicle_control_crouch_bit) ? (TEST_FLAG(vehicle->vehicle.flags, _vehicle_control_jump_bit) ? 1.0f : 0.75f) : 0.25f) *
-			vehicle->unit.seat_power[_powered_seat_driver] * (1.0f - forward_throttle);
+		desired_hover = ((!TEST_FLAG(vehicle->vehicle.flags, _vehicle_control_crouch_bit) ? (TEST_FLAG(vehicle->vehicle.flags, _vehicle_control_jump_bit) ? 1.0f : 0.75f) : 0.25f) *
+			vehicle->unit.seat_power[_powered_seat_driver] * (1.0f - forward_throttle));
 		desired_hover += vehicle->unit.throttle.k;
 		interpolate_scalar(&vehicle->vehicle.hover, desired_hover, 0.05f);
 		vehicle->vehicle.thrust = vehicle->unit.seat_power[_powered_seat_driver] * forward_throttle;
@@ -1253,7 +1253,7 @@ static void update_alien_scout_physics(long vehicle_index, real steering, powere
 
 			limit3d(&desired_acceleration, acceleration);
 			matrix4x3_transform_vector(&vehicle_matrix, &desired_acceleration, &desired_acceleration);
-			point_from_line3d((real_point3d *)&magic_force, &desired_acceleration, physics->mass * vehicle->vehicle.hover, (real_point3d *)&magic_force);
+			point_from_line3d((real_point3d *)&magic_force, &desired_acceleration, (physics->mass * vehicle->vehicle.hover), (real_point3d *)&magic_force);
 		}
 
 		if (vehicle->vehicle.hover > 0.0f)
@@ -1467,7 +1467,7 @@ static void update_alien_fighter_physics(long vehicle_index, powered_mass_point_
 
 			matrix3x3_from_forward_and_up(&current_rotation, &vehicle->object.forward, &vehicle->object.up);
 			desired_rotation.forward = vehicle->unit.desired_facing_vector;
-			point_from_line3d((real_point3d const *)global_up3d, &desired_rotation.forward, -desired_rotation.forward.k, (real_point3d *)&desired_rotation.up);
+			point_from_line3d((real_point3d const *)global_up3d, &desired_rotation.forward, (-desired_rotation.forward.k), (real_point3d *)&desired_rotation.up);
 			if (normalize3d(&desired_rotation.up) == 0.0f)
 			{
 				desired_rotation.up = *global_forward3d;
@@ -1836,7 +1836,7 @@ static bool update_suspension(long vehicle_index)
 
 						offset = suspension->m_full_compression_ground_depth - physics->center_of_mass.z;
 						extension = suspension->m_full_extension_ground_depth - suspension->m_full_compression_ground_depth;
-						point_from_line3d(&position, &up, offset - extension, &start_position);
+						point_from_line3d(&position, &up, (offset - extension), &start_position);
 						scale_vector3d(&up, 2.0f * extension, &collision_vector);
 						collision_test_vector(_collision_test_for_vehicles_flags, &start_position, &collision_vector, vehicle_index, &collision);
 

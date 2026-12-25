@@ -460,7 +460,7 @@ struct tag_block
 {
 	long count;
 	void *address;
-	tag_block_definition *definition;
+	tag_block_definition const *definition;
 };
 
 struct tag_data

@@ -1446,11 +1446,11 @@ void c_decorator_placement_definition::build_cache_block(
 			{
 				c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(palette_entry->index);
 
-				if (group.class_index < decorator_set->get_class_count())
+				if (group.class_index >= 0 && group.class_index < decorator_set->get_class_count())
 				{
 					c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
 
-					if (group.permutation_index < decorator_class.get_permutation_count())
+					if (group.permutation_index >= 0 && group.permutation_index < decorator_class.get_permutation_count())
 					{
 						c_decorator_permutation_definition const &group_permutation = decorator_class.get_permutation(group.permutation_index);
 

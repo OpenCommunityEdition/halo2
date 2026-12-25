@@ -99,7 +99,6 @@ bool scenario_block_writeable(long scenario_index, tag_block_definition const *d
 void scenario_resource_save_begin(scenario_resources_definition *resources, bool create_references);
 bool scenario_resource_save(long scenario_index, char const *name, scenario_resources_definition *resources, scenario_resource_type type, bool check_read_only);
 bool scenario_resource_save_end(scenario_resources_definition *resources, bool cancelled, bool save);
-bool scenario_resource_load(long scenario_index, scenario_resources_definition const *resources, scenario_resource_type type);
 
 /* ---------- globals */
 

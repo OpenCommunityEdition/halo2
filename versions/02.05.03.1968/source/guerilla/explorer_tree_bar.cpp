@@ -260,14 +260,18 @@ void node_base::set_flags(DWORD new_flags)
 
 		if (image < _tag_image)
 		{
+			int new_image;
+
 			if (controlled)
 			{
-				tree->SetItemImage(tree_item, image | FLAG(_folder_image_source_control_bit), image | FLAG(_folder_image_source_control_bit));
+				new_image = image | FLAG(_folder_image_source_control_bit);
 			}
 			else
 			{
-				tree->SetItemImage(tree_item, image & ~FLAG(_folder_image_source_control_bit), image & ~FLAG(_folder_image_source_control_bit));
+				new_image = image & ~FLAG(_folder_image_source_control_bit);
 			}
+
+			tree->SetItemImage(tree_item, new_image, new_image);
 		}
 		else
 		{
@@ -423,18 +427,17 @@ bool directory_expanded_state::load(structured_resource_node const& node)
 	return result;
 }
 
-static bool node_name_matches(structured_resource_node const& node, CString const& name)
-{
-	CString node_name;
-
-	node["NODE_NAME"] >> node_name;
-
-	return node_name == name;
-}
-
 bool directory_expanded_state::load_recursive(node_directory& directory, structured_resource_node const& node)
 {
-	bool matches = node_name_matches(node, bar->m_node_names[directory.name_index]);
+	bool matches;
+
+	{
+		CString const& directory_name = bar->m_node_names[directory.name_index];
+		CString node_name;
+
+		node["NODE_NAME"] >> node_name;
+		matches = node_name == directory_name;
+	}
 
 	if (matches)
 	{
@@ -473,7 +476,12 @@ STDMETHODIMP tag_reference_data_source::QueryContinueDrag(BOOL escape_pressed, D
 		return DRAGDROP_S_CANCEL;
 	}
 
-	return TEST_FLAG(key_state, 0) ? S_OK : DRAGDROP_S_DROP;
+	if (key_state & MK_LBUTTON)
+	{
+		return S_OK;
+	}
+
+	return DRAGDROP_S_DROP;
 }
 
 STDMETHODIMP tag_reference_data_source::GiveFeedback(DWORD effect)
@@ -513,8 +521,9 @@ node_file* explorer_tree_bar::tag_from_item(HTREEITEM item)
 
 		match_assert(THIS_FILE, 514, item_parent);
 
+		std::deque<node_file>::iterator first = item_parent->files.begin();
 		std::deque<node_file>::iterator last = item_parent->files.end();
-		std::deque<node_file>::iterator iter = std::find_if(item_parent->files.begin(), last, member_compare_val_t<node_base, HTREEITEM, std::equal_to<HTREEITEM> >(item, &node_base::tree_item));
+		std::deque<node_file>::iterator iter = std::find_if(first, last, member_compare_val_t<node_base, HTREEITEM, std::equal_to<HTREEITEM> >(item, &node_base::tree_item));
 
 		if (iter != last)
 		{
@@ -774,8 +783,8 @@ HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_afte
 		match_assert(THIS_FILE, 1006, file->name_index!=NONE);
 	}
 
-	insert.hInsertAfter = insert_after;
 	insert.hParent = parent;
+	insert.hInsertAfter = insert_after;
 	insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_PARAM | TVIF_STATE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
 	insert.item.pszText = LPSTR_TEXTCALLBACK;
 	insert.item.lParam = file->name_index;
@@ -971,16 +980,17 @@ void explorer_tree_bar::open_tag(HTREEITEM item)
 BOOL explorer_tree_bar::update_idle()
 {
 	bool refresh_status = false;
-	DWORD bytes_transferred;
 
 	if (m_read_directory_changes)
 	{
+		DWORD bytes_transferred;
+
 		while (GetOverlappedResult(m_change_directory, &m_change_overlapped, &bytes_transferred, FALSE))
 		{
+			ResetEvent(m_change_event);
+
 			FILE_NOTIFY_INFORMATION* information = (FILE_NOTIFY_INFORMATION*)m_change_buffer;
 			DWORD offset = 0;
-
-			ResetEvent(m_change_event);
 
 			do
 			{
@@ -1013,6 +1023,8 @@ BOOL explorer_tree_bar::update_idle()
 
 		if (m_read_directory_changes)
 		{
+			DWORD bytes_transferred;
+
 			while (GetOverlappedResult(m_change_directory, &m_change_overlapped, &bytes_transferred, FALSE))
 			{
 				ResetEvent(m_change_event);
@@ -1051,7 +1063,7 @@ BOOL explorer_tree_bar::update_idle()
 		}
 	}
 
-	return !(m_refresh_pending && (long)(system_milliseconds() - m_change_time) > 0 && IsWindowVisible());
+	return !refresh_is_due();
 }
 
 void explorer_tree_bar::OnGetDispInfoTree(NMHDR* notification, LRESULT* result)
@@ -1215,9 +1227,9 @@ void explorer_tree_bar::OnClickTree(NMHDR* notification, LRESULT* result)
 
 	if (m_tree.HitTest(point) == item)
 	{
-		bool control_pressed = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+		bool control_released = !(GetKeyState(VK_CONTROL) & 0x8000);
 
-		select_item(item, !control_pressed || !(m_tree.GetItemState(item, TVIS_SELECTED) & TVIS_SELECTED));
+		select_item(item, control_released || !(m_tree.GetItemState(item, TVIS_SELECTED) & TVIS_SELECTED));
 	}
 
 	*result = 0;
@@ -1380,7 +1392,7 @@ void explorer_tree_bar::OnCancel()
 void explorer_tree_bar::save_preferences(structured_resource_node& node)
 {
 	directory_expanded_state(this, &m_tree).save(node);
-	node["ACTIVE_FILTER"] << (m_active_filter_index == NONE ? CString("") : m_filters[m_active_filter_index].name);
+	node["ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CString(""));
 
 	structured_resource_document document("prefs\\tag_filters.xml");
 	structured_resource_node& root = document.edit_data();
@@ -1389,9 +1401,9 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 	{
 		structured_resource_node::iterator filter_node = root.add_child("FILTER");
 
-		(*filter_node)["NAME"] << (*filter).name;
+		(*filter_node)["NAME"] << filter->name;
 
-		for (full_iterator<std::vector<unsigned long> > tag((*filter).group_tags.begin(), (*filter).group_tags.end()); tag; ++tag)
+		for (full_iterator<std::vector<unsigned long> > tag(filter->group_tags.begin(), filter->group_tags.end()); tag; ++tag)
 		{
 			*(*filter_node).add_child("TAG") << *tag;
 		}
@@ -1522,27 +1534,37 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 				CFont* font = m_tree.GetFont();
 				CDC* desktop_dc = GetDesktopWindow()->GetDC();
 				CBitmap bitmap;
-				CDC dc;
 
 				bitmap.CreateCompatibleBitmap(desktop_dc, rectangle.Width(), rectangle.Height());
-				dc.CreateCompatibleDC(desktop_dc);
 
-				CBitmap* old_bitmap = dc.SelectObject(&bitmap);
+				{
+					CDC dc;
 
-				dc.FillRect(CRect(0, 0, rectangle.Width(), rectangle.Height()), &CBrush(GetSysColor(CLR_DEFAULT)));
-				m_tree_images.Draw(&dc, 2, CPoint(indent * (depth + 1), 0), ILD_TRANSPARENT);
-				text_rectangle.OffsetRect(-rectangle.TopLeft());
-				dc.SelectObject(font);
-				dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
-				dc.SetBkColor(GetSysColor(COLOR_HIGHLIGHT));
-				dc.SetBkMode(OPAQUE);
-				dc.DrawText(m_tree.GetItemText(item), &text_rectangle, 0);
-				dc.SelectObject(old_bitmap);
+					dc.CreateCompatibleDC(desktop_dc);
+
+					CBitmap* old_bitmap = dc.SelectObject(&bitmap);
+
+					{
+						CBrush brush;
+
+						brush.CreateSolidBrush(GetSysColor(CLR_DEFAULT));
+						dc.FillRect(CRect(0, 0, rectangle.Width(), rectangle.Height()), &brush);
+					}
+
+					m_tree_images.Draw(&dc, 2, CPoint(indent * (depth + 1), 0), ILD_TRANSPARENT);
+					text_rectangle.OffsetRect(-rectangle.TopLeft());
+					dc.SelectObject(font);
+					dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
+					dc.SetBkColor(GetSysColor(COLOR_HIGHLIGHT));
+					dc.SetBkMode(OPAQUE);
+					dc.DrawText(m_tree.GetItemText(item), &text_rectangle, 0);
+					dc.SelectObject(old_bitmap);
+				}
 
 				CRect tree_rectangle;
 
 				m_tree.GetWindowRect(&tree_rectangle);
-				ScreenToClient(&tree_rectangle);
+				m_tree.ScreenToClient(&tree_rectangle);
 
 				SHDRAGIMAGE drag_image;
 
@@ -1629,18 +1651,21 @@ void explorer_tree_bar::OnEditCopy()
 void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 {
 	CPoint point;
-	CPoint client_point;
 
 	*result = 0;
 	GetCursorPos(&point);
-	client_point = point;
-	m_tree.ScreenToClient(&client_point);
 
-	HTREEITEM hit_item = m_tree.HitTest(client_point);
-
-	if (hit_item)
 	{
-		m_tree.SelectItem(hit_item);
+		CPoint client_point = point;
+
+		m_tree.ScreenToClient(&client_point);
+
+		HTREEITEM hit_item = m_tree.HitTest(client_point);
+
+		if (hit_item)
+		{
+			m_tree.SelectItem(hit_item);
+		}
 	}
 
 	bool controlled = false;
@@ -1649,31 +1674,32 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 	bool read_only = true;
 	long tag_count = 0;
 
-	for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
 	{
-		HTREEITEM item = *iter;
-		node_file* file = tag_from_item(item);
-
-		if (file)
+		for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
 		{
-			controlled = controlled || TEST_FLAG(file->flags, _source_control_status_controlled_bit);
+			HTREEITEM item = *iter;
+			node_file* file = tag_from_item(item);
 
-			if (controlled)
+			if (file)
 			{
-				can_checkout = can_checkout || !(file->flags & (FLAG(_source_control_status_checked_out_bit) | FLAG(_source_control_status_checked_out_by_others_bit)));
-				can_checkin = can_checkin || TEST_FLAG(file->flags, _source_control_status_checked_out_bit);
+				if (controlled || TEST_FLAG(file->flags, _source_control_status_controlled_bit))
+				{
+					controlled = true;
+					can_checkout = can_checkout || !(file->flags & (FLAG(_source_control_status_checked_out_bit) | FLAG(_source_control_status_checked_out_by_others_bit)));
+					can_checkin = can_checkin || TEST_FLAG(file->flags, _source_control_status_checked_out_bit);
+				}
+
+				CString path = get_item_path(item);
+				CString name;
+				tag_group const* group;
+
+				if (path_to_name_and_group(path, name, &group))
+				{
+					read_only = read_only && tag_file_read_only(group->group_tag, name);
+				}
+
+				++tag_count;
 			}
-
-			CString path = get_item_path(item);
-			CString name;
-			tag_group const* group;
-
-			if (path_to_name_and_group(path, name, &group))
-			{
-				read_only = read_only && tag_file_read_only(group->group_tag, name);
-			}
-
-			++tag_count;
 		}
 	}
 
@@ -1708,6 +1734,9 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 		case ID_SOURCECONTROL_UNDOCHECKOUT:
 			OnSourceControlUndocheckout();
 			break;
+		case ID_MAKE_WRITEABLE:
+			update_selection(boost::bind(&explorer_tree_bar::make_writeable, this, _1));
+			break;
 		case ID_FIND_REFERRING_TAGS:
 			if (m_selected_items.size() == 1)
 			{
@@ -1729,9 +1758,6 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 					}
 				}
 			}
-			break;
-		case ID_MAKE_WRITEABLE:
-			update_selection(boost::bind(&explorer_tree_bar::make_writeable, this, _1));
 			break;
 		default:
 			match_warn(THIS_FILE, 1967, false);
@@ -1802,22 +1828,6 @@ void explorer_tree_bar::checkout(HTREEITEM item)
 	}
 }
 
-static void save_tag(char const* path)
-{
-	CString name;
-	tag_group const* group;
-
-	if (path_to_name_and_group(path, name, &group))
-	{
-		long tag_index = tag_loaded_exact(group->group_tag, name);
-
-		if (tag_index != NONE)
-		{
-			tags_interface::tag_save(tag_index);
-		}
-	}
-}
-
 void explorer_tree_bar::checkin(HTREEITEM item)
 {
 	if (item_is_tag(item))
@@ -1832,7 +1842,21 @@ void explorer_tree_bar::checkin(HTREEITEM item)
 
 		if (ss_item)
 		{
-			save_tag(path);
+			{
+				CString name;
+				tag_group const* group;
+
+				if (path_to_name_and_group(path, name, &group))
+				{
+					long tag_index = tag_loaded_exact(group->group_tag, name);
+
+					if (tag_index != NONE)
+					{
+						tags_interface::tag_save(tag_index);
+					}
+				}
+			}
+
 			print_vss_error(ss_item->Checkin(""));
 			tag_file->refresh_ss_status();
 			synchronize_tag(path);

@@ -68,6 +68,7 @@ typedef float real;
 #define strncat strncat_debug
 #define strncmp strncmp_debug
 #define strncpy strncpy_debug
+#define strtok strtok_debug
 #else
 #define csmemcmp memcmp
 #define csmemcpy memcpy
@@ -227,6 +228,8 @@ struct csstrtok_data
 
 void cseries_initialize(void);
 void cseries_dispose(void);
+extern "C" char *csstrupr(char *s);
+extern "C" char *csstrlwr(char *s);
 int csstricmp(char const *s1, char const *s2);
 int csstrnicmp(char const *s1, char const *s2, unsigned int count);
 char *csstristr(char const *haystack, char const *needle);
@@ -255,7 +258,7 @@ char *tag_to_string(unsigned long t, char *s);
 char *csstrnzcpy(char *s1, char const *s2, unsigned int size);
 char *csstrnzcat(char *s1, char const *s2, unsigned int size);
 unsigned int csstrnlen(char const *s, unsigned int size);
-int __cdecl cvsnzprintf(char *buffer, unsigned int size, char const *format, char *arglist);
+char *csprintf(char *buffer, char const *format, ...);
 char *csnzprintf(char *buffer, unsigned int size, char const *format, ...);
 
 #ifdef DEBUG
@@ -267,6 +270,8 @@ extern "C"
 	int csmemcmp(void const *a, void const *b, unsigned int size);
 	unsigned int strlen_debug(char const *s);
 	int strncmp_debug(char const *s1, char const *s2, unsigned int size);
+	char *strcat_debug(char *s1, char const *s2);
+	char *strcpy_debug(char *destination, char const *source);
 	char *strncat_debug(char *s1, char const *s2, unsigned int size);
 	char *strtok_debug(char *s, char const *delimiters);
 	char *strcat_debug(char *s1, char const *s2);
@@ -304,10 +309,6 @@ extern char temporary[256];
 extern bool g_catch_exceptions;
 extern char const g_zero_buffer[256];
 extern bool g_halt_on_stack_overflow;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-char *csprintf(char *buffer, char const *format, ...);
 
 /* ---------- inline code */
 

@@ -3030,3 +3030,12 @@ _profile_section_unit_action_exit_seat_end = 0x007F7748 unit_action_system.obj
 _global_speech_override_priorities = 0x00710AC0 unit_dialogue.obj size:0x16
 _global_speech_queue_times = 0x00710AD8 unit_dialogue.obj size:0x2C
 _profile_section_unit_speak = 0x007F57A8 unit_dialogue.obj
+# cseries_errors.obj
+?reset_error_state@@YAXXZ = 0x00012927 cseries_errors.obj
+?error_globals@@3Uerror_global_data@@A = 0x00879828 cseries_errors.obj size:0x88C
+?first_line@?1??write_to_error_file@@YAXPAD_N@Z@4_NA = 0x007C3B38 cseries_errors.obj size:0x1
+?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x0087A26C cseries_errors.obj size:0x4
+?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x0087A270 cseries_errors.obj size:0x4
+
+# cseries_windows.obj
+?exception_code_get_string@@YAPBDK@Z = 0x00024020 cseries_windows.obj

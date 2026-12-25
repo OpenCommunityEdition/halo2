@@ -1,62 +1,304 @@
 /* ---------- headers */
 
-#include "cseries/cseries.h"
-#include "cseries/cseries_errors.h"
-#include "cseries/threads.h"
+#include <xtl.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
+#include "cseries/cseries_windows.h"
+#include "cseries/profile.h"
+#include "cseries/stack_walk_windows.h"
+#include "interface/terminal.h"
+#include "math/color_math.h"
+#include "shell/shell.h"
+#include "tag_files/files.h"
 
 /* ---------- constants */
 
 enum
 {
-	k_error_message_buffer_maximum_size = 2048,
-	k_maximum_error_message_length = 1024,
-	k_error_subfolder_length = 128,
-	k_number_of_fatal_error_callbacks = 32,
+	ERROR_MESSAGE_BUFFER_MAXIMUM_SIZE = 2048,
+	MAXIMUM_ERROR_MESSAGE_LENGTH = 1024,
+	MAXIMUM_FATAL_ERROR_CALLBACKS = 32,
 
-	k_file_output_buffer_size = 2048,
-	k_maximum_error_report_size = 0x40000,
-
-	k_maximum_error_file_cache_entries = 1024,
-	k_error_file_cache_string_buffer_size = 32768,
-	k_maximum_error_file_cache_write_timeout = 5000,
-
-	k_maximum_errors_per_interval = 5,
-	k_error_interval_milliseconds = 2000,
-	k_error_reset_milliseconds = 10000
+	ERROR_IMMEDIATE_EXIT_CODE = -4998
 };
+
+/* ---------- macros */
+
+#define THIS_FILE "\\prophets\\source\\cseries\\cseries_errors.cpp"
+#define BUILD_TIME "23:54:16"
 
 /* ---------- types */
 
-struct s_error_global_data
+struct error_global_data
 {
-	bool initialized;
 	bool output_to_debug_file;
 	bool display_state;
 	bool recursion_lock;
 	bool overflow_suppression;
-	bool streaming_restricted;
-	bool cache_file_output;
-	bool display_to_standard_error;
 	short message_buffer_size;
-	char message_buffer[k_error_message_buffer_maximum_size];
+	char message_buffer[ERROR_MESSAGE_BUFFER_MAXIMUM_SIZE];
 	long callback_count;
-	void (*callbacks[k_number_of_fatal_error_callbacks])(void);
-	bool display_disabled[k_error_category_count];
-	bool output_to_generic_file_disabled[k_error_category_count];
-	char subfolder[k_error_subfolder_length];
-	s_mutex_handle mutex;
+	void (*callbacks[MAXIMUM_FATAL_ERROR_CALLBACKS])(void);
 };
+
+/* ---------- prototypes */
+
+static void reset_error_state(void);
 
 /* ---------- globals */
 
-s_error_global_data error_globals;
+error_global_data error_globals;
 
 /* ---------- code */
+
+void errors_initialize(void)
+{
+	error_globals.output_to_debug_file = true;
+	error_globals.overflow_suppression = true;
+	reset_error_state();
+	stack_walk_initialize();
+}
+
+void errors_dispose(void)
+{
+	stack_walk_dispose();
+}
+
+bool errors_add_fatal_error_callback(void (*proc)(void))
+{
+	bool success = false;
+
+	if (error_globals.callback_count < MAXIMUM_FATAL_ERROR_CALLBACKS)
+	{
+		error_globals.callbacks[error_globals.callback_count] = proc;
+		error_globals.callback_count++;
+		success = true;
+	}
+	else
+	{
+		match_vwarn(THIS_FILE, 119, false, NULL);
+	}
+
+	return success;
+}
+
+void call_fatal_error_callbacks(void)
+{
+	for (long callback_index = 0; callback_index < error_globals.callback_count; callback_index++)
+	{
+		if (error_globals.callbacks[callback_index])
+		{
+			error_globals.callbacks[callback_index]();
+		}
+	}
+}
+
+void error(error_priority priority, char const *format, ...)
+{
+	va_list arglist;
+
+	va_start(arglist, format);
+	error_va(priority, format, arglist);
+	va_end(arglist);
+}
+
+void error_va(error_priority priority, char const *format, char *arglist)
+{
+	bool suppress = false;
+
+	if (error_globals.overflow_suppression && priority == _error_silent)
+	{
+		static long last_error_time = 0;
+		static long error_count = 0;
+		long current_time = system_milliseconds();
+		long error_interval = 900;
+		long maximum_error_count = 10;
+
+		if (current_time > error_interval + last_error_time)
+		{
+			error_count = 0;
+		}
+
+		last_error_time = current_time;
+
+		if (maximum_error_count == error_count)
+		{
+			terminal_printf(global_real_argb_white, "too many errors, only printing to debug.txt");
+		}
+
+		error_count++;
+
+		if (error_count >= maximum_error_count)
+		{
+			priority = _error_log;
+		}
+	}
+
+	if (priority > _error_delayed)
+	{
+		suppress = profile_active();
+	}
+
+	if (!suppress && !error_globals.recursion_lock)
+	{
+		error_globals.recursion_lock = true;
+
+		if (format)
+		{
+			char buffer[MAXIMUM_ERROR_MESSAGE_LENGTH];
+			long new_size;
+
+			vsprintf(buffer, format, arglist);
+			display_debug_string(buffer);
+			strcat(buffer, "\r\n");
+
+			if (priority != _error_log)
+			{
+				terminal_printf(global_real_argb_white, "%s", buffer);
+			}
+
+			write_to_error_file(buffer, true);
+
+			new_size = strlen(buffer);
+
+			if (error_globals.message_buffer_size + new_size >= ERROR_MESSAGE_BUFFER_MAXIMUM_SIZE)
+			{
+				char const *prefix = "[...too many errors to print...]\r\n";
+				long prefix_size = strlen(prefix);
+				long copy_offset;
+				long copy_size;
+				char *search_from = error_globals.message_buffer + PIN(prefix_size + new_size + ERROR_MESSAGE_BUFFER_MAXIMUM_SIZE / 2, 0, error_globals.message_buffer_size - 1);
+				char *copy_begin = strchr(search_from, '\n');
+
+				if (copy_begin == NULL)
+				{
+					copy_offset = error_globals.message_buffer_size;
+				}
+				else
+				{
+					copy_offset = copy_begin - error_globals.message_buffer + 1;
+				}
+
+				copy_size = error_globals.message_buffer_size - copy_offset;
+
+				match_assert(THIS_FILE, 252, prefix_size + copy_size + new_size < ERROR_MESSAGE_BUFFER_MAXIMUM_SIZE);
+
+				strncpy(error_globals.message_buffer, prefix, prefix_size);
+
+				if (copy_size > 0)
+				{
+					csmemmove(error_globals.message_buffer + prefix_size, copy_begin, copy_size);
+				}
+
+				error_globals.message_buffer[prefix_size + copy_size] = '\0';
+				error_globals.message_buffer_size = (short)(prefix_size + copy_size);
+			}
+
+			if (error_globals.message_buffer_size + new_size < ERROR_MESSAGE_BUFFER_MAXIMUM_SIZE)
+			{
+				strcpy(error_globals.message_buffer + error_globals.message_buffer_size, buffer);
+				error_globals.message_buffer_size += new_size;
+			}
+		}
+
+		if (priority == _error_immediate)
+		{
+			call_fatal_error_callbacks();
+			debug_break();
+			system_exit(ERROR_IMMEDIATE_EXIT_CODE);
+		}
+
+		error_globals.recursion_lock = false;
+	}
+}
+
+void errors_output_to_debug_file(bool output_to_debug_file)
+{
+	error_globals.output_to_debug_file = output_to_debug_file;
+}
 
 void errors_overflow_suppression_enable(bool overflow_suppression)
 {
 	error_globals.overflow_suppression = overflow_suppression;
+}
+
+char const *error_get(void)
+{
+	return error_globals.message_buffer;
+}
+
+void errors_clear(void)
+{
+	reset_error_state();
+}
+
+void write_to_error_file(char *string, bool date)
+{
+	static bool first_line = true;
+
+	if (first_line)
+	{
+		first_line = false;
+		write_to_error_file("\r\n\r\n", false);
+		write_to_error_file(BUILD_VERSION_STRING " ----------------------------------------------\r\n", true);
+	}
+
+	if (error_globals.output_to_debug_file)
+	{
+		FILE *handle = fopen("d:\\debug.txt", "a+b");
+
+		if (handle)
+		{
+			if (date)
+			{
+				SYSTEMTIME time;
+
+				GetLocalTime(&time);
+				fprintf(handle, "%02d.%02d.%02d %02d:%02d:%02d.%03d  ", time.wMonth, time.wDay, time.wYear % 100, time.wHour, time.wMinute, time.wSecond, time.wMilliseconds);
+			}
+
+			fprintf(handle, "%s", string);
+			fclose(handle);
+		}
+	}
+}
+
+static void reset_error_state(void)
+{
+	error_globals.message_buffer_size = 0;
+}
+
+bool upload_error_file_start(file_reference *reference)
+{
+	file_reference_create_from_path(reference, "d:\\debug.txt", false);
+
+	return true;
+}
+
+bool upload_error_file_query(file_reference *reference)
+{
+	file_reference_create_from_path(reference, "d:\\debug.txt", false);
+
+	return true;
+}
+
+void upload_error_file_complete(void)
+{
+	file_reference reference;
+	file_reference old_reference;
+
+	file_reference_create_from_path(&reference, "d:\\debug.txt", false);
+	file_reference_create_from_path(&old_reference, "d:\\old_uploaded_debug.txt", false);
+
+	if (file_exists(&old_reference))
+	{
+		file_delete(&old_reference);
+	}
+
+	file_rename(&reference, "old_uploaded_debug.txt");
 }

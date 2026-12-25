@@ -16,6 +16,10 @@
 #define BUILD_CONFIGURATION "profile"
 #endif
 
+/* The original has __DATE__ and __TIME__ here: a file that uses this defines BUILD_TIME. */
+#define BUILD_DATE "May  3 2003"
+#define BUILD_VERSION_STRING "halo2  " BUILD_CONFIGURATION " xbox " BUILD_STRING "  " BUILD_DATE " " BUILD_TIME
+
 /* The names are those of Halo 3. */
 enum e_shell_tool_type
 {

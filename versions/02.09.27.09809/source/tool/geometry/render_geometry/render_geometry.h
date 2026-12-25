@@ -202,6 +202,16 @@ struct render_vertex_info
 	long max_nodes_per_vertex;
 };
 
+/* triangles of a part that lie close together */
+struct render_subpart
+{
+	array_template<long> triangle_indices;
+	long subcluster_index;
+	long strip_start_index;
+	long strip_index_count;
+	real_rectangle3d bounds;
+};
+
 struct render_part
 {
 	long connected_material_index;
@@ -216,6 +226,7 @@ struct render_part
 	array_template<render_triangle> triangles;
 	array_template<long> strip_indices;
 	array_template<long> strip_triangle_designators;
+	array_template<render_subpart> subparts;
 	long vertex_count;
 	long triangle_count;
 	long strip_index_count;
@@ -223,6 +234,7 @@ struct render_part
 	real_rectangle3d bounds;
 	long centroid_node_indices[MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX];
 	real centroid_node_weights[MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX];
+	long contributing_compound_node_count;
 };
 
 struct render_manifold_edge
@@ -389,6 +401,18 @@ struct render_strip_segment_reference
 	long part_index;
 };
 
+struct render_section_unknown4c
+{
+	long unknown0[9];
+};
+
+struct render_transparent_plane
+{
+	short section_index;
+	short part_designator;
+	real_plane3d plane;
+};
+
 struct render_section
 {
 	unsigned long flags;
@@ -398,6 +422,7 @@ struct render_section
 	render_vertex_info vertex_info;
 	array_template<render_part> parts;
 	array_template<long> connected_material_part_indices;
+	array_template<render_section_unknown4c> unknown4c;
 	long hardware_node_count;
 	array_template<long> inverse_node_map;
 	array_template<long> node_map;
@@ -420,7 +445,6 @@ struct render_section
 	long opaque_part_count;
 	long opaque_max_nodes_per_vertex;
 	long transparent_max_nodes_per_vertex;
-	long unknown_before_vertices[3];              /* the place of these 12 bytes in the section is a guess */
 	array_template<render_vertex> vertices;
 	array_template<render_triangle> triangles;
 	array_template<long> strip_indices;
@@ -454,6 +478,7 @@ struct render_section_group
 	unsigned long LOD_flags;
 	array_template<long> section_indices;
 	array_template<render_compound_node> compound_nodes;
+	array_template<long> compound_node_counts;       /* by the number of influences - 1 */
 };
 
 struct render_material_property
@@ -469,6 +494,7 @@ struct render_material
 	char shader_name[256];
 	long permutation_index;
 	array_template<render_material_property> properties;
+	byte unknown114;
 };
 
 struct render_marker
@@ -494,6 +520,9 @@ struct render_geometry_optimizations
 	bool section_node_maps_include_split_node_indices;
 	bool optimize_triangle_strips;
 	bool sort_points_by_node;
+	bool prioritize_compound_nodes_by_LOD_count;
+	bool delete_unneeded_compound_nodes;
+	bool force_node_maps;
 };
 
 struct render_geometry_summary
@@ -640,8 +669,23 @@ public:
 	connected_geometry const *geometry;
 	structure_builder const *builder;
 	error_report_state *error_state;
-	/* the flags, sky_section_index and optimizations of May 2003; what is where in September 2004 is not known yet */
-	byte unknown30[48];
+	array_template<structure_builder_cluster> const *clusters;
+	bool has_shadow_manifolds;
+	bool has_permutations;
+	bool has_skinning;
+	bool has_LODs;
+	bool has_points;
+	bool has_subclusters;
+	bool split_subparts_by_rigid_node;
+	bool has_dsq_info;
+	bool unknown3c;
+	bool geometry_is_stripified;
+	bool has_auxillary_override_render_materials;
+	bool has_open_edges;
+	long sky_section_index;
+	bool force_node_maps;
+	long unknown48;
+	render_geometry_optimizations optimizations;
 	array_template<render_material> materials;
 	array_template<connected_vertex_render_mapping> connected_vertex_mappings;
 	array_template<connected_triangle_render_mapping> connected_triangle_mappings;
@@ -651,8 +695,10 @@ public:
 	array_template<render_section> sections;
 	array_template<render_region_adjacency> region_adjacencies;
 	array_template<unsigned long> invalid_section_pairs;
+	array_template<render_material> *auxillary_override_render_materials;
 	array_template<long> connected_material_render_material_indices;
 	array_template<render_marker_group> marker_groups;
+	array_template<render_transparent_plane> transparent_planes;
 	bool node_relative;
 	real_rectangle3d position_bounds;
 	real_rectangle2d texcoord_bounds;

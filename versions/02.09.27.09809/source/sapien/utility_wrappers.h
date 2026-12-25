@@ -50,7 +50,7 @@ struct dynamic_array_wrapper : public dynamic_array
 	{
 		t_type *retval = (t_type *)dynamic_array_get_element(this, index, sizeof(t_type));
 
-		match_assert(UTILITY_WRAPPERS_H, 120, retval);
+		match_assert(UTILITY_WRAPPERS_H, 119, retval);
 
 		return *retval;
 	}
@@ -59,7 +59,7 @@ struct dynamic_array_wrapper : public dynamic_array
 	{
 		t_type const *retval = (t_type const *)dynamic_array_get_element(this, index, sizeof(t_type));
 
-		match_assert(UTILITY_WRAPPERS_H, 127, retval);
+		match_assert(UTILITY_WRAPPERS_H, 126, retval);
 
 		return *retval;
 	}

@@ -238,7 +238,7 @@ struct array_template
 		long old_count = count;
 		long index;
 
-		match_assert(ARRAY_H, 241, (new_count >= 0) && (new_count < MAXIMUM_ARRAY_SIZE));
+		match_assert(ARRAY_H, 284, (new_count >= 0) && (new_count < MAXIMUM_ARRAY_SIZE));
 
 		for (index = new_count; index < old_count; index++)
 		{
@@ -395,7 +395,7 @@ struct array_template
 
 	long search(void const *key, long (*const compare)(void const *key, void const *element, void const *compare_data), void const *compare_data)
 	{
-		match_assert(ARRAY_H, 461, key);
+		match_assert(ARRAY_H, 505, key);
 
 		return bsearch_elements(key, elements, count, element_size, compare, compare_data);
 	}

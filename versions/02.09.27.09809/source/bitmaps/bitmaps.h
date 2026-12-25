@@ -273,7 +273,7 @@ inline real texture_size_get_mipmap_offset(e_texture_size texture_size)
 		k_texture_size_low_mipmap_offset
 	};
 
-	match_assert(BITMAPS_H, 195, (texture_size >= k_texture_size_first) && (texture_size < k_texture_size_count));
+	match_assert(BITMAPS_H, 196, (texture_size >= k_texture_size_first) && (texture_size < k_texture_size_count));
 
 	return mipmap_offsets[texture_size];
 }

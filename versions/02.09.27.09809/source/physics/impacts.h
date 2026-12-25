@@ -124,7 +124,7 @@ public:
 
 	long get_havok_component_index_b() const
 	{
-		match_assert(IMPACTS_H, 308, get_reference_count()!=0);
+		match_assert(IMPACTS_H, 309, get_reference_count()!=0);
 		return m_havok_component_index_b;
 	}
 

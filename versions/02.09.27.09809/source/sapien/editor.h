@@ -62,7 +62,7 @@ bool editor_set_registry_data(char const *name, type const &source)
 template<class type>
 bool editor_get_registry_data(char const *name, type *dest)
 {
-	match_assert(EDITOR_H, 89, dest);
+	match_assert(EDITOR_H, 104, dest);
 
 	return editor_get_registry_binary(name, dest, sizeof(*dest));
 }

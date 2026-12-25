@@ -147,7 +147,7 @@ __forceinline long shader_get_pass_count(long shader_index, long level_of_detail
 	s_shader_template_postprocess_definition_new const *template_postprocess= shader_template_postprocess_definition_from_shader(shader_index);
 	s_shader_template_postprocess_level_of_detail_new const *template_lod= template_postprocess->get_level_of_detail(level_of_detail);
 
-	match_assert(SHADER_POSTPROCESS_DEFINITIONS_H, 998, render_layer>=0 && render_layer<template_lod->layers.count);
+	match_assert(SHADER_POSTPROCESS_DEFINITIONS_H, 1015, render_layer>=0 && render_layer<template_lod->layers.count);
 
 	return template_postprocess->get_layer(template_lod->layers.start_index + render_layer)->count;
 }

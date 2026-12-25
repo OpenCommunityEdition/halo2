@@ -52,6 +52,16 @@ fixed_map<long, long> compound_to_single_field_map(compound_to_single_field_map_
 
 /* ---------- code */
 
+bool text_list_field_editor::active() const
+{
+	return m_active;
+}
+
+void text_list_field_editor::end_editing(bool cancel)
+{
+	m_active = false;
+}
+
 void split_string(const char* string, char delimiter, CStringArray& strings)
 {
 	match_assert(THIS_FILE, 61, delimiter);
@@ -155,7 +165,8 @@ void text_list_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangl
 		char field_string[MAXIMUM_FIELD_STRING_LENGTH];
 
 		field_string[MAXIMUM_FIELD_STRING_LENGTH - 1] = 0;
-		format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), field_info->field, field_info->address, (char*)field_info->address - field_info->parent_element_offset(), field_string, MAXIMUM_FIELD_STRING_LENGTH, false, '\n');
+
+		format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()), field_string, MAXIMUM_FIELD_STRING_LENGTH, false, '\n');
 		split_string(field_string, '\n', string_list);
 		match_assert(THIS_FILE, 267, headers.GetSize()==string_list.GetSize());
 

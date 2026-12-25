@@ -46,6 +46,10 @@ enum
 #define GET_MESSAGE_SIZE(message) ((unsigned short)((((message) & 0xFFF0) >> _message_size_bit0) & MAXIMUM_MESSAGE_SIZE))
 #define GET_MESSAGE_PACKET_TYPE(message, message_size) (((unsigned char const *)(message))[(message_size) - 1])
 
+#define SET_MESSAGE_FLAGS(message, flags) (message) &= ~MESSAGE_FLAG_BITS_MASK; (message) |= (flags)
+#define SET_MESSAGE_TYPE(message, type) (message) &= ~0xC; (message) |= (((type) << _message_type_bit0) & 0xC)
+#define SET_MESSAGE_SIZE(message, size) (message) &= ~0xFFF0; (message) |= (((size) << _message_size_bit0) & 0xFFF0)
+
 /* ---------- types */
 
 typedef unsigned short message_header;

@@ -46,7 +46,7 @@ struct render_model_definition
 	word flags;
 	word pad22;
 	long runtime_import_info_checksum;
-	byte unknown28[12]; /* 0x28 */
+	tag_block import_info;
 
 	/* geometry_compression_info */
 	tag_block compression_info;
@@ -57,13 +57,23 @@ struct render_model_definition
 	/* render_model_section */
 	tag_block sections;
 
-	byte unknown58[0x20];
+	/* dword: one bit for each pair of sections */
+	tag_block invalid_section_pair_bits;
+
+	/* render_model_section_group */
+	tag_block section_groups;
+
+	char section_group_indices[NUMBER_OF_GEOMETRY_DETAIL_LEVELS];
+	word pad76;
 	unsigned long node_list_checksum;
 
 	/* render_model_node */
 	tag_block nodes;
 
-	byte unknown88[0x18];
+	tag_block node_map;
+
+	/* render_model_marker_group */
+	tag_block marker_groups;
 
 	/* geometry_material */
 	tag_block materials;
@@ -110,12 +120,12 @@ struct render_model_section
 struct render_model_section_data
 {
 	geometry_section section;
-	byte unknown44[32];
+	byte unknownb0[0x98];
 
 	/* byte: the index in the model of every node the section uses */
 	tag_block node_map;
 
-	byte unknown6c[4];
+	byte unknown154[0xb8];
 };
 
 struct render_model_section_group
@@ -162,7 +172,6 @@ struct render_model_marker
 	byte pad03;
 	real_point3d translation;
 	real_quaternion rotation;
-	real scale;
 };
 
 struct render_model_section_render_leaves

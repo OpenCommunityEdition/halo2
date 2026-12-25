@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "memory/byte_swapping.h"
 
 /* ---------- constants */
 
@@ -29,9 +30,23 @@ enum
 
 /* ---------- prototypes/DATA_ENCODE.CPP */
 
-bool data_encode(void *, long, unsigned short *, void *, long *, bool);
-bool data_decode(void *, long, unsigned short *, void *, long, bool);
-real BYTE_SWAPPED_FLOAT_PTR(real *);
-double BYTE_SWAPPED_DOUBLE_PTR(double *);
+bool data_encode(void *structure, long structure_size, word *encoding, void *encoded_buffer, long *encoded_buffer_size, bool byte_swap);
+bool data_decode(void *structure, long structure_size, word *encoding, void *encoded_buffer, long encoded_buffer_size, bool byte_swap);
+
+/* ---------- public code */
+
+inline real BYTE_SWAPPED_FLOAT_PTR(real *value)
+{
+	dword swapped_value = SWAP4(*(dword *)value);
+
+	return *(real *)&swapped_value;
+}
+
+inline double BYTE_SWAPPED_DOUBLE_PTR(double *value)
+{
+	unsigned __int64 swapped_value = SWAP8(*(unsigned __int64 *)value);
+
+	return *(double *)&swapped_value;
+}
 
 #endif // __DATA_ENCODE_H__

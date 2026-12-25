@@ -199,10 +199,6 @@ struct s_model_variant
 	string_id name;
 	char runtime_variant_region_indices[MAXIMUM_REGIONS_PER_MODEL];
 	tag_block regions;
-	tag_block objects;
-	byte unused24[8];
-	string_id dialogue_sound_effect_id;
-	tag_reference dialogue;
 };
 
 struct s_model_variant_region
@@ -212,8 +208,6 @@ struct s_model_variant_region
 	byte flags;
 	short parent_variant_index;
 	tag_block permutations;
-	short sort_offset;
-	short pad12;
 };
 
 struct s_model_variant_permutation
@@ -233,9 +227,6 @@ struct s_model_variant_state
 	char runtime_permutation_index;
 	byte state_property_flags;
 	word state;
-	tag_reference looping_effect;
-	string_id looping_effect_marker_name;
-	real initial_probability;
 };
 
 struct s_model_variant_object

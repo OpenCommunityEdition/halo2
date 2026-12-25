@@ -89,6 +89,16 @@ public:
 		return m_frame_time;
 	}
 
+	long get_frame_index() const
+	{
+		return real_to_long_chop(m_frame_time);
+	}
+
+	void incriment_frame_time()
+	{
+		set_frame_time(m_frame_time + 1.0f);
+	}
+
 	real get_frame_step() const
 	{
 		return m_frame_step;

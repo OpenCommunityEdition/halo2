@@ -12,7 +12,8 @@
 
 enum
 {
-	k_maximum_skinning_nodes_per_section = 40,
+	k_maximum_hardware_nodes_per_section = 24,
+	k_maximum_skinning_nodes_per_section = 36,
 	k_maximum_skinning_matrices = MAXIMUM_NODES_PER_MODEL + MAXIMUM_REGIONS_PER_MODEL * k_maximum_skinning_nodes_per_section
 };
 
@@ -34,7 +35,7 @@ struct s_model_skinning_region
 	word matrix_count;
 };
 
-/* The matrices of the nodes come first (only the root's if the model forces node maps), then those of each region with a node map. */
+/* The matrices of the nodes come first, then those of each region with a node map. */
 struct s_model_skinning
 {
 	word base_node_matrix_count;
@@ -47,7 +48,7 @@ struct s_model_skinning
 
 long render_model_get_skinning_matrix_count(long render_model_index, long level_of_detail, byte const *region_section_indices);
 long render_model_get_skinning_size_in_bytes(long skinning_matrix_count);
-void render_model_build_skinning(long, real_matrix4x3 const *, unsigned char const *, long, long, s_model_skinning *);
+void render_model_build_skinning(long render_model_index, real_matrix4x3 const *object_node_matrices, byte const *region_section_indices, long level_of_detail, long expected_total_matrix_count, s_model_skinning *skinning);
 s_model_skinning_matrix const *model_skinning_get_region_matrices(s_model_skinning const *skinning, long region_index, long *count);
 s_model_skinning_matrix const *model_skinning_get_node_matrix(s_model_skinning const *skinning, long node_index, real_matrix4x3 *result);
 void model_skinning_inverse_transform_normal(s_model_skinning const *skinning, long node_index, real_vector3d const *normal, real_vector3d *result);

@@ -2263,8 +2263,9 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 
 					if (object_names.find(object->object_name, &other_object_index))
 					{
-						error(_error_silent, "structure objects '%s' and '%s' are exporting the same object name",
-							intermediate_geometry->instance_markers.get_element(other_object_index)->name, instance_marker->name);
+						intermediate_instance_marker const *other_instance_marker = intermediate_geometry->instance_markers.get_element(other_object_index);
+
+						error(_error_silent, "structure objects '%s' and '%s' are exporting the same object name", other_instance_marker->name, instance_marker->name);
 					}
 					else
 					{

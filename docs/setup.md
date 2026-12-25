@@ -1,6 +1,6 @@
 # Setting up the SDKs
 
-A complete build needs three things that are copyrighted and not in this repository. Files that do not use them build without
+A complete build needs some things that are copyrighted and not in this repository. Files that do not use them build without
 them. [external_libraries/README.md](../external_libraries/README.md) lists what goes where. Run `python bootstrap.py` after
 adding one.
 
@@ -54,6 +54,22 @@ is the same compiler `bootstrap.py` downloads, but on Windows the download lacks
 
 `memory/rockall_heap.cpp` needs the `heap`, `interface` and `library` folders of Microsoft's Rockall heap in
 `external_libraries/rockall`.
+
+## MFC and ATL
+
+guerilla's own files need **MFC 7.0 and ATL 7.0**, which came with Visual Studio .NET 2002. Put the contents of its folder
+`Vc7\atlmfc\include` (only the files, not the folders `l.*` and `res`) in `external_libraries/atlmfc/include`:
+
+```
+external_libraries/atlmfc/include/afxver_.h
+external_libraries/atlmfc/include/afxwin.h
+external_libraries/atlmfc/include/atlbase.h
+```
+
+`bootstrap.py` tells you if they are missing and rejects other versions: those of Visual Studio .NET 2003 (7.1) have other code in `CString`.
+
+The compiler asks Windows' `ole32.dll` for help with `__interface` in these headers. On Linux, wibo has only half of what it needs, and
+cl.exe ends without a message (code 127). `bootstrap.py` compiles `tools/ole32.c` and puts that DLL beside cl.exe.
 
 ## IDA
 

@@ -27,6 +27,5 @@ extern CAppModule _Module;
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_platform.h"
-#include "math/real_math.h"
 
 #endif // __STDAFX_H__

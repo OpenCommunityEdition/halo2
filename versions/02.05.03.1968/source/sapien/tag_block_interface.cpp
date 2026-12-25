@@ -4,6 +4,7 @@
 #include "sapien/tag_block_interface.h"
 
 #include "sapien/editor_can_edit.h"
+#include "math/real_math.h"
 
 /* ---------- code */
 

@@ -1,7 +1,8 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "options_view.h"
+#include "sapien/options_view.h"
+#include "math/real_math.h"
 
 /* ---------- code */
 

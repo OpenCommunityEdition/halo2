@@ -146,7 +146,7 @@ struct structure_bsp
 	tag_block leaves;
 	real_rectangle3d world_bounds;
 	tag_block surface_references;
-	tag_data cluster_pvs_data;
+	tag_data cluster_data;
 	tag_block cluster_portals;
 	tag_block fog_planes;
 	long fog_unused[6];

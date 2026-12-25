@@ -1576,3 +1576,24 @@ outside 0x004A65E4 file_change_watch.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
 ?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
 # files_windows.obj
 _file_last_cd_drive_name = 0x007D4E88 files_windows.obj size:0x4
+
+# tag_import_definitions.obj
+_global_tag_import_info_block_field_sets = 0x007FD9C0 tag_import_definitions.obj size:0x38
+?global_tag_import_info_block@@3Utag_block_definition@@A = 0x007FD9F8 tag_import_definitions.obj size:0x30
+_day_names = 0x007FDA28 tag_import_definitions.obj size:0x1C
+_month_names = 0x007FDA44 tag_import_definitions.obj size:0x34
+
+# tag_import_definitions.obj
+_global_tag_import_info_block_fields = 0x007FD920 tag_import_definitions.obj size:0xA0
+
+# tag_import_definitions.obj
+_tag_import_file_block = 0x007FD8F0 tag_import_definitions.obj size:0x30
+
+# tag_import_definitions.obj
+_tag_import_file_block_field_sets = 0x007FD8B8 tag_import_definitions.obj size:0x38
+
+# tag_import_definitions.obj
+_tag_import_file_block_fields = 0x007FD838 tag_import_definitions.obj size:0x80
+
+# tag_import_definitions.obj
+?tag_import_file_zipped_data_definition@@3Utag_data_definition@@A = 0x007FD818 tag_import_definitions.obj size:0x20

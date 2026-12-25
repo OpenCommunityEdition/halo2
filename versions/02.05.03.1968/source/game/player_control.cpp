@@ -482,9 +482,9 @@ static void player_control_get_controller_input(long user_index, char controller
 				player_control->target_object_index = player_aim_assist(user_index, &player_control->autoaim_level, &player_control->magnetism_level, &aim_assist);
 
 				if (player_magnetism_flag && player_control->magnetism_level > 0.0f
-					&& (!TEST_FLAG(aim_assist.flags, 0) || fabs(angular_velocity.yaw) > 0.0001f || fabs(angular_velocity.pitch) > 0.0001f || fabs(input->throttle.i) > 0.0001f || fabs(input->throttle.j) > 0.0001f))
+					&& (!TEST_FLAG(aim_assist.flags, _aim_assist_requires_player_input_bit) || fabs(angular_velocity.yaw) > 0.0001f || fabs(angular_velocity.pitch) > 0.0001f || fabs(input->throttle.i) > 0.0001f || fabs(input->throttle.j) > 0.0001f))
 				{
-					if (!TEST_FLAG(aim_assist.flags, 2))
+					if (!TEST_FLAG(aim_assist.flags, _aim_assist_turn_to_target_bit))
 					{
 						real time_scale = game_time_get_speed();
 						real friction_fraction = 1.0f - player_control->magnetism_level * PIN(constants->magnetism_friction, 0.0f, 1.0f);

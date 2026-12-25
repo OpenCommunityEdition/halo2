@@ -32,7 +32,7 @@ void bulk_import_scenery_folder(char **arguments);
 void bulk_import_crates_folder(char **arguments);
 
 /* of another file, which is not written yet; the name is a guess */
-bool import_model_object_data(bool verbose, char const *model_path, s_model_object_data *object_data);
+bool import_model_object_data(unsigned long flags, char const *model_path, s_model_object_data *object_data);
 
 static long bulk_import_open_tag(unsigned long group_tag, char const *data_path);
 static bool bulk_import_model(char const *directory, char const *name, char const *message);
@@ -98,7 +98,7 @@ static bool bulk_import_model(char const *directory, char const *name, char cons
 	import_collision_model(arguments);
 	printf("\n... searching for physics model: %s\n", data_path);
 	import_physics_model(arguments);
-	import_model_object_data(false, data_path, &object_data);
+	import_model_object_data(0, data_path, &object_data);
 
 	tag_index = bulk_import_open_tag(MODEL_DEFINITION_TAG, data_path);
 	if (tag_index != NONE)

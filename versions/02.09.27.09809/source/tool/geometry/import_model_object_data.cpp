@@ -9,6 +9,13 @@
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/tool.h"
 
+/* ---------- constants */
+
+enum
+{
+	_import_model_object_data_verbose_bit = 0
+};
+
 /* ---------- prototypes */
 
 static bool import_model_object_data_callback(intermediate_geometry const *geometry, void *user_data);
@@ -18,36 +25,43 @@ static bool import_model_object_data_callback(intermediate_geometry const *geome
 static bool import_model_object_data_callback(intermediate_geometry const *geometry, void *user_data)
 {
 	s_model_object_data *object_data = (s_model_object_data *)user_data;
-	s_model_object_data const *geometry_data = (s_model_object_data const *)&geometry->bounding_sphere;
 
-	if (geometry_data->bounding_sphere_type)
+	if (geometry->bounding_sphere.type != _intermediate_bounding_sphere_type_none)
 	{
-		/* the smaller of two spheres of one type wins, and type 1 wins over type 2 */
-		if (!object_data->bounding_sphere_type ||
-			(object_data->bounding_sphere_type == geometry_data->bounding_sphere_type ?
-				object_data->bounding_sphere_radius > geometry_data->bounding_sphere_radius :
-				geometry_data->bounding_sphere_type == 1 && object_data->bounding_sphere_type == 2))
+		/* the smaller of two spheres of one type wins, and an imported one wins over a computed one */
+		if (object_data->bounding_sphere_type == _intermediate_bounding_sphere_type_none)
 		{
-			csmemcpy(object_data, geometry_data, sizeof(*object_data));
+			csmemcpy(object_data, &geometry->bounding_sphere, sizeof(*object_data));
+		}
+		else if (object_data->bounding_sphere_type == geometry->bounding_sphere.type)
+		{
+			if (object_data->bounding_sphere_radius > geometry->bounding_sphere.radius)
+			{
+				csmemcpy(object_data, &geometry->bounding_sphere, sizeof(*object_data));
+			}
+		}
+		else if (geometry->bounding_sphere.type == _intermediate_bounding_sphere_type_imported && object_data->bounding_sphere_type == _intermediate_bounding_sphere_type_computed)
+		{
+			csmemcpy(object_data, &geometry->bounding_sphere, sizeof(*object_data));
 		}
 	}
 
 	return true;
 }
 
-bool import_model_object_data(bool verbose, char const *model_path, s_model_object_data *object_data)
+bool import_model_object_data(unsigned long flags, char const *model_path, s_model_object_data *object_data)
 {
-	bool success;
+	bool success = true;
 	s_file_reference directory;
 	char tag_directory_name[256];
 	char tag_name[256];
-	error_report_state report_state(verbose);
+	error_report_state report_state(TEST_FLAG(flags, _import_model_object_data_verbose_bit));
 
 	object_data->bounding_sphere_type = 0;
 
 	if (tool_build_paths(model_path, "render", &directory, tag_directory_name, tag_name))
 	{
-		success = intermediate_geometry_enumerate_directory(&directory, import_model_object_data_callback, object_data, &report_state, verbose);
+		success = success && intermediate_geometry_enumerate_directory(&directory, import_model_object_data_callback, object_data, &report_state, TEST_FLAG(flags, _import_model_object_data_verbose_bit));
 	}
 	else
 	{

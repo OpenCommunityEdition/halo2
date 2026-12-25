@@ -61,7 +61,7 @@ public:
 	virtual void initialize(create_tool_interface *tool, point2d const &point);
 	virtual void move_to(create_tool_interface *tool, point2d const &point);
 
-private:
+protected:
 	scenario_object_collection &m_collection;
 };
 

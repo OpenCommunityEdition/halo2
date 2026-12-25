@@ -258,6 +258,7 @@ public:
 	long get_structure_object_unique_id() const;
 	long get_editor_unique_id() const;
 	void set_origin_bsp(short origin_bsp_index);
+	void set_origin_bsp(short origin_bsp_index);
 #endif
 	void clear();
 	void clear_for_deletion();

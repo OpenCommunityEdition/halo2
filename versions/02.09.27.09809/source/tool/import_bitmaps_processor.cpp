@@ -121,7 +121,7 @@ static real *build_noise(long size_x, long size_y, long skip_low_octaves, long s
 static bool process_noise(dword *dst_data, long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count, long seed);
 static bool process_convolution(dword const *src_data, dword *dst_data, long size_x, long size_y, long pass_count, long blur_pass_count, real exponent, real bias);
 static bool process_gradient(dword *dst_data, long size_x, long size_y, real exponent, char const *options);
-static void build_procedural_map(char const *command, char **arguments);
+static void build_procedural_map(char **arguments, char const *command);
 static void build_processed_map(char **arguments, char const *command);
 
 /* ---------- code */
@@ -2000,7 +2000,7 @@ static bool process_gradient(dword *dst_data, long size_x, long size_y, real exp
 	return true;
 }
 
-static void build_procedural_map(char const *command, char **arguments)
+static void build_procedural_map(char **arguments, char const *command)
 {
 	long size_x = atoi(arguments[1]);
 	long size_y = atoi(arguments[2]);
@@ -2061,151 +2061,143 @@ static void build_procedural_map(char const *command, char **arguments)
 
 void build_noise_map(char **arguments)
 {
-	build_procedural_map("noise", arguments);
+	build_procedural_map(arguments, "noise");
 }
 
 void build_gradient_map(char **arguments)
 {
-	build_procedural_map("gradient", arguments);
+	build_procedural_map(arguments, "gradient");
 }
 
 static void build_processed_map(char **arguments, char const *command)
 {
 	s_file_reference source_file;
 
-	if (!strstr(arguments[0], "--.tif"))
+	if (strstr(arguments[0], "--.tif"))
 	{
-		error(_error_silent, "### ERROR source map must end in \"--.tif\"!");
-	}
-	else if (!tool_build_paths(arguments[0], NULL, &source_file, NULL, NULL))
-	{
-		error(_error_silent, "### ERROR no files found!");
-	}
-	else
-	{
-		bitmap_data *source_bitmap = NULL;
-		char const *tiff_error = tiff_import(&source_file, &source_bitmap, NULL, NONE);
-		bitmap_data *bitmap = bitmap_2d_new(source_bitmap->width, source_bitmap->height, 0, source_bitmap->format, source_bitmap->flags);
-		bitmap_data *error_bitmap = bitmap_2d_new(source_bitmap->width, source_bitmap->height, 0, source_bitmap->format, source_bitmap->flags);
-
-		if (tiff_error)
+		if (tool_build_paths(arguments[0], NULL, &source_file, NULL, NULL))
 		{
-			error(_error_silent, "### ERROR %s", tiff_error);
-			return;
-		}
+			bitmap_data *source_bitmap = NULL;
+			char const *tiff_error = tiff_import(&source_file, &source_bitmap, NULL, NONE);
+			bitmap_data *bitmap = bitmap_2d_new(source_bitmap->width, source_bitmap->height, 0, source_bitmap->format, source_bitmap->flags);
+			bitmap_data *error_bitmap = bitmap_2d_new(source_bitmap->width, source_bitmap->height, 0, source_bitmap->format, source_bitmap->flags);
 
-		if (bitmap && error_bitmap)
-		{
-			bitmap_data *result_bitmap = bitmap;
-			bool known_command = true;
-			bool success = false;
-
-			if (strcmp(command, "trace") == 0)
+			if (!tiff_error)
 			{
-				real time_bias = (real)atof(arguments[2]);
-				real time_scale = (real)atof(arguments[3]);
-				real minimum_delta_time = (real)atof(arguments[4]);
-				real maximum_delta_time = (real)atof(arguments[5]);
-
-				if (minimum_delta_time == maximum_delta_time)
+				if (bitmap && error_bitmap)
 				{
-					minimum_delta_time = 0.0f;
-					maximum_delta_time = 1.0f / 16.0f;
+					bitmap_data *result_bitmap = bitmap;
+					bool known_command = true;
+					bool success = false;
+
+					if (strcmp(command, "trace") == 0)
+					{
+						real time_bias = (real)atof(arguments[2]);
+						real time_scale = (real)atof(arguments[3]);
+						real minimum_delta_time = (real)atof(arguments[4]);
+						real maximum_delta_time = (real)atof(arguments[5]);
+						real maximum_step = minimum_delta_time == maximum_delta_time ? 1.0f / 16.0f : maximum_delta_time * (1.0f / 256.0f);
+						real minimum_step = minimum_delta_time == maximum_delta_time ? 0.0f : minimum_delta_time * (1.0f / 256.0f);
+
+						time_scale = time_scale == 0.0f ? 1.0f : time_scale;
+
+						success = process_trace(
+							(dword const *)source_bitmap->base_address,
+							(dword *)bitmap->base_address,
+							(dword *)error_bitmap->base_address,
+							bitmap->width,
+							bitmap->height,
+							time_bias,
+							time_scale,
+							minimum_step,
+							maximum_step,
+							true,
+							strstr(arguments[1], "linear") != NULL,
+							strstr(arguments[1], "closed") != NULL,
+							strstr(arguments[1], "periodic") != NULL);
+					}
+					else if (strcmp(command, "quadratic") == 0)
+					{
+						success = process_quadratic(
+							(dword const *)source_bitmap->base_address,
+							(dword *)bitmap->base_address,
+							source_bitmap->width,
+							source_bitmap->height);
+					}
+					else if (strcmp(command, "plasma_control") == 0)
+					{
+						success = process_plasma_control(
+							(dword const *)source_bitmap->base_address,
+							(dword *)bitmap->base_address,
+							source_bitmap->width,
+							source_bitmap->height,
+							(real)atof(arguments[1]),
+							(real)atof(arguments[2]));
+					}
+					else if (strcmp(command, "convolution") == 0)
+					{
+						success = process_convolution(
+							(dword const *)source_bitmap->base_address,
+							(dword *)bitmap->base_address,
+							source_bitmap->width,
+							source_bitmap->height,
+							atoi(arguments[1]),
+							atoi(arguments[2]),
+							(real)atof(arguments[3]),
+							(real)atof(arguments[4]));
+					}
+					else
+					{
+						error(_error_silent, "### unknown command \"%s\"", command);
+						known_command = false;
+					}
+
+					if (known_command)
+					{
+						if (!success)
+						{
+							error(_error_silent, "### writing error bitmap...");
+							result_bitmap = error_bitmap;
+						}
+
+						s_file_reference file = build_output_file_reference(arguments[0], command, success);
+
+						tiff_error = tiff_export(&file, result_bitmap);
+
+						if (tiff_error)
+						{
+							error(_error_silent, "### ERROR %s", tiff_error);
+						}
+					}
 				}
 				else
 				{
-					minimum_delta_time *= 1.0f / 256.0f;
-					maximum_delta_time *= 1.0f / 256.0f;
+					error(_error_silent, "### ERROR failed to create new bitmap");
 				}
 
-				if (time_scale == 0.0f)
+				if (bitmap)
 				{
-					time_scale = 1.0f;
+					bitmap_delete(bitmap);
 				}
 
-				success = process_trace(
-					(dword const *)source_bitmap->base_address,
-					(dword *)bitmap->base_address,
-					(dword *)error_bitmap->base_address,
-					bitmap->width,
-					bitmap->height,
-					time_bias,
-					time_scale,
-					minimum_delta_time,
-					maximum_delta_time,
-					true,
-					strstr(arguments[1], "linear") != NULL,
-					strstr(arguments[1], "closed") != NULL,
-					strstr(arguments[1], "periodic") != NULL);
-			}
-			else if (strcmp(command, "quadratic") == 0)
-			{
-				success = process_quadratic(
-					(dword const *)source_bitmap->base_address,
-					(dword *)bitmap->base_address,
-					source_bitmap->width,
-					source_bitmap->height);
-			}
-			else if (strcmp(command, "plasma_control") == 0)
-			{
-				success = process_plasma_control(
-					(dword const *)source_bitmap->base_address,
-					(dword *)bitmap->base_address,
-					source_bitmap->width,
-					source_bitmap->height,
-					(real)atof(arguments[1]),
-					(real)atof(arguments[2]));
-			}
-			else if (strcmp(command, "convolution") == 0)
-			{
-				success = process_convolution(
-					(dword const *)source_bitmap->base_address,
-					(dword *)bitmap->base_address,
-					source_bitmap->width,
-					source_bitmap->height,
-					atoi(arguments[1]),
-					atoi(arguments[2]),
-					(real)atof(arguments[3]),
-					(real)atof(arguments[4]));
+				if (error_bitmap)
+				{
+					bitmap_delete(error_bitmap);
+				}
 			}
 			else
 			{
-				error(_error_silent, "### unknown command \"%s\"", command);
-				known_command = false;
-			}
-
-			if (known_command)
-			{
-				if (!success)
-				{
-					error(_error_silent, "### writing error bitmap...");
-					result_bitmap = error_bitmap;
-				}
-
-				s_file_reference file = build_output_file_reference(arguments[0], command, success);
-
-				tiff_error = tiff_export(&file, result_bitmap);
-
-				if (tiff_error)
-				{
-					error(_error_silent, "### ERROR %s", tiff_error);
-				}
+				error(_error_silent, "### ERROR %s", tiff_error);
 			}
 		}
 		else
 		{
-			error(_error_silent, "### ERROR failed to create new bitmap");
+			error(_error_silent, "### ERROR no files found!");
 		}
-
-		if (bitmap)
-		{
-			bitmap_delete(bitmap);
-		}
-
-		if (error_bitmap)
-		{
-			bitmap_delete(error_bitmap);
-		}
+	}
+	else
+	{
+		error(_error_silent, "### ERROR source map must end in \"--.tif\"!");
 	}
 }
 

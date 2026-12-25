@@ -76,7 +76,7 @@ BOOL multi_tag_document::SaveModified()
 
 void multi_tag_document::OnFileSave()
 {
-	match_assert("multi_tag_document.cpp", 120, parent_frame);
+	match_assert(".\\multi_tag_document.cpp", 119, parent_frame);
 	parent_frame->save_modified_tags();
 }
 

@@ -360,12 +360,13 @@ long c_function_information_handler::get_height(CGridCtrl* grid, CGridCellBase* 
 
 	if (function)
 	{
+		temporary[0] = '\0';
+
 		long count = function->get_color_count() ? function->get_color_count() : function->get_graph_count();
 
-		temporary[0] = '\0';
 		for (long i = 0; i < count; i++)
 		{
-			csstrnzcat(temporary, i ? "\n0" : "0", sizeof(temporary));
+			csstrnzcat(temporary, i ? "0\n" : "0", sizeof(temporary));
 		}
 
 		return cell->GetTextExtent(0, 0, temporary).cy;

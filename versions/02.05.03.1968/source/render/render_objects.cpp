@@ -32,7 +32,7 @@
 
 enum
 {
-	MAXIMUM_CACHED_OBJECT_RENDER_STATES = 512
+	k_maximum_cached_object_render_states = 512
 };
 
 /* ---------- macros */
@@ -53,7 +53,7 @@ struct object_render_state
 	render_radiosity radiosity;
 	render_radiosity desired_radiosity;
 	render_lighting lighting;
-	real level_of_detail_pixels;
+	real lod_pixels;
 };
 
 struct s_render_object_globals
@@ -91,7 +91,7 @@ bool debug_objects;
 
 void render_objects_initialize(void)
 {
-	cached_object_render_states = game_state_data_new("cached object render states", MAXIMUM_CACHED_OBJECT_RENDER_STATES, sizeof(object_render_state));
+	cached_object_render_states = game_state_data_new("cached object render states", k_maximum_cached_object_render_states, sizeof(object_render_state));
 	match_assert(THIS_FILE, 131, cached_object_render_states);
 	render_object_globals.first_person_camera_object_index = NONE;
 }
@@ -596,7 +596,7 @@ static void object_render_state_refresh(long cache_index, long object_index, rea
 	if (dirty || refresh)
 	{
 		state->object_index = object_index;
-		state->level_of_detail_pixels = level_of_detail_pixels;
+		state->lod_pixels = level_of_detail_pixels;
 
 		if (lights_prepare_for_object_static(object_index, &state->desired_radiosity))
 		{

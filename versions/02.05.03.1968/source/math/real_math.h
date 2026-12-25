@@ -67,54 +67,54 @@ static real k_one_over_golden_ratio = 1.0f / ((1.0f + k_root_5) * 0.5f);
 #define realpoint3dcmp(a, b) (realcmp((a)->x, (b)->x) && realcmp((a)->y, (b)->y) && realcmp((a)->z, (b)->z))
 
 #define match_assert_valid_real(file, line, value) \
-	match_vassert(file, line, valid_real((value)), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real((value)), csprintf(temporary, \
 		"%s: assert_valid_real(0x%08X %f)", #value, *(unsigned long *)&(value), value))
 #define match_assert_valid_realcmp(file, line, x, y) \
-	match_vassert(file, line, valid_realcmp((x), (y)), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_realcmp((x), (y)), csprintf(temporary, \
 		"%s, %s: assert_valid_realcmp(%f, %f)", #x, #y, x, y))
 #define match_assert_valid_real_sine_cosine(file, line, sine, cosine) \
-	match_vassert(file, line, valid_real_sine_cosine(sine, cosine), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_sine_cosine(sine, cosine), csprintf(temporary, \
 		"%s, %s: assert_valid_real_sine_cosine(%f, %f)", #sine, #cosine, sine, cosine))
 #define match_assert_valid_real_point2d(file, line, point) \
-	match_vassert(file, line, valid_real_point2d(point), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_point2d(point), csprintf(temporary, \
 		"%s: assert_valid_real_point2d(%f, %f)", #point, (point)->x, (point)->y))
 #define match_assert_valid_real_point3d(file, line, point) \
-	match_vassert(file, line, valid_real_point3d(point), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_point3d(point), csprintf(temporary, \
 		"%s: assert_valid_real_point3d(%f, %f, %f)", #point, (point)->x, (point)->y, (point)->z))
 #define match_assert_valid_real_vector2d(file, line, vector) \
-	match_vassert(file, line, valid_real_vector2d(vector), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_vector2d(vector), csprintf(temporary, \
 		"%s: assert_valid_real_vector2d(%f, %f)", #vector, (vector)->i, (vector)->j))
 #define match_assert_valid_real_vector3d(file, line, vector) \
-	match_vassert(file, line, valid_real_vector3d(vector), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_vector3d(vector), csprintf(temporary, \
 		"%s: assert_valid_real_vector3d(%f, %f, %f)", #vector, (vector)->i, (vector)->j, (vector)->k))
 #define match_assert_valid_real_normal2d(file, line, normal) \
-	match_vassert(file, line, valid_real_normal2d(normal), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_normal2d(normal), csprintf(temporary, \
 		"%s: assert_valid_real_normal2d(%f, %f)", #normal, (normal)->i, (normal)->j))
 #define match_assert_valid_real_normal3d(file, line, normal) \
-	match_vassert(file, line, valid_real_normal3d(normal), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_normal3d(normal), csprintf(temporary, \
 		"%s: assert_valid_real_normal3d(%f, %f, %f)", #normal, (normal)->i, (normal)->j, (normal)->k))
 #define match_assert_valid_real_plane2d(file, line, plane) \
-	match_vassert(file, line, valid_real_plane2d(plane), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_plane2d(plane), csprintf(temporary, \
 		"%s: assert_valid_real_plane2d(%f, %f / %f)", #plane, (plane)->n.i, (plane)->n.j, (plane)->d))
 #define match_assert_valid_real_plane3d(file, line, plane) \
-	match_vassert(file, line, valid_real_plane3d(plane), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_plane3d(plane), csprintf(temporary, \
 		"%s: assert_valid_real_plane3d(%f, %f, %f / %f)", #plane, (plane)->n.i, (plane)->n.j, (plane)->n.k, (plane)->d))
 #define match_assert_valid_real_euler_angles2d(file, line, angles) \
-	match_vassert(file, line, valid_real_euler_angles2d(angles), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_euler_angles2d(angles), csprintf(temporary, \
 		"%s: assert_valid_real_euler_angles2d(%f, %f)", #angles, (angles)->yaw, (angles)->pitch))
 #define match_assert_valid_real_vector3d_axes2(file, line, forward, up) \
-	match_vassert(file, line, valid_real_vector3d_axes2(forward, up), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_vector3d_axes2(forward, up), csprintf(temporary, \
 		"%s, %s: assert_valid_real_vector3d_axes2(%f, %f, %f / %f, %f, %f)", #forward, #up, \
 		(forward)->i, (forward)->j, (forward)->k, (up)->i, (up)->j, (up)->k))
 /* The values of up are printed before those of left. */
 #define match_assert_valid_real_vector3d_axes3(file, line, forward, left, up) \
-	match_vassert(file, line, valid_real_vector3d_axes3(forward, left, up), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_vector3d_axes3(forward, left, up), csprintf(temporary, \
 		"%s, %s, %s: assert_valid_real_vector3d_axes3(%f, %f, %f / %f, %f, %f / %f, %f, %f)", #forward, #left, #up, \
 		(forward)->i, (forward)->j, (forward)->k, \
 		(up)->i, (up)->j, (up)->k, \
 		(left)->i, (left)->j, (left)->k))
 #define match_assert_valid_real_vector3d_right_handed_axes3(file, line, forward, left, up) \
-	match_vassert(file, line, valid_real_vector3d_right_handed_axes3(forward, left, up), csnzprintf(temporary, sizeof(temporary), \
+	match_vassert(file, line, valid_real_vector3d_right_handed_axes3(forward, left, up), csprintf(temporary, \
 		"%s, %s, %s: assert_valid_real_vector3d_right_handed_axes3(%f, %f, %f / %f, %f, %f / %f, %f, %f)", #forward, #left, #up, \
 		(forward)->i, (forward)->j, (forward)->k, \
 		(up)->i, (up)->j, (up)->k, \
@@ -129,36 +129,36 @@ static real k_one_over_golden_ratio = 1.0f / ((1.0f + k_root_5) * 0.5f);
 	if (!valid_real_matrix4x3(matrix)) \
 	{ \
 		char const *string = name; \
-		match_vassert(file, line, valid_real((matrix)->scale), csnzprintf(temporary, sizeof(temporary), \
+		match_vassert(file, line, valid_real((matrix)->scale), csprintf(temporary, \
 			"%s had a bad scale %f", string, (matrix)->scale)); \
-		match_vassert(file, line, valid_real_normal3d(&(matrix)->forward), csnzprintf(temporary, sizeof(temporary), \
+		match_vassert(file, line, valid_real_normal3d(&(matrix)->forward), csprintf(temporary, \
 			"%s had a bad forward (%f,%f,%f)", string, \
 			(matrix)->forward.i, (matrix)->forward.j, (matrix)->forward.k)); \
-		match_vassert(file, line, valid_real_normal3d(&(matrix)->left), csnzprintf(temporary, sizeof(temporary), \
+		match_vassert(file, line, valid_real_normal3d(&(matrix)->left), csprintf(temporary, \
 			"%s had a bad left (%f,%f,%f)", string, \
 			(matrix)->left.i, (matrix)->left.j, (matrix)->left.k)); \
-		match_vassert(file, line, valid_real_normal3d(&(matrix)->up), csnzprintf(temporary, sizeof(temporary), \
+		match_vassert(file, line, valid_real_normal3d(&(matrix)->up), csprintf(temporary, \
 			"%s had a bad up (%f,%f,%f)", string, \
 			(matrix)->up.i, (matrix)->up.j, (matrix)->up.k)); \
-		match_vassert(file, line, valid_real_point3d(&(matrix)->position), csnzprintf(temporary, sizeof(temporary), \
+		match_vassert(file, line, valid_real_point3d(&(matrix)->position), csprintf(temporary, \
 			"%s had a bad position (%f,%f,%f)", string, \
 			(matrix)->position.x, (matrix)->position.y, (matrix)->position.z)); \
 		match_vassert(file, line, valid_realcmp(dot_product3d(&(matrix)->forward, &(matrix)->left), 0.0f), \
-			csnzprintf(temporary, sizeof(temporary), \
+			csprintf(temporary, \
 			"%s had a forward (%f,%f,%f) not perpendicular to left (%f,%f,%f)", string, \
 			(matrix)->forward.i, (matrix)->forward.j, (matrix)->forward.k, \
 			(matrix)->left.i, (matrix)->left.j, (matrix)->left.k)); \
 		match_vassert(file, line, valid_realcmp(dot_product3d(&(matrix)->up, &(matrix)->left), 0.0f), \
-			csnzprintf(temporary, sizeof(temporary), \
+			csprintf(temporary, \
 			"%s had a up (%f,%f,%f) not perpendicular to left (%f,%f,%f)", string, \
 			(matrix)->up.i, (matrix)->up.j, (matrix)->up.k, \
 			(matrix)->left.i, (matrix)->left.j, (matrix)->left.k)); \
 		match_vassert(file, line, valid_realcmp(dot_product3d(&(matrix)->forward, &(matrix)->up), 0.0f), \
-			csnzprintf(temporary, sizeof(temporary), \
+			csprintf(temporary, \
 			"%s had a forward (%f,%f,%f) not perpendicular to up (%f,%f,%f)", string, \
 			(matrix)->forward.i, (matrix)->forward.j, (matrix)->forward.k, \
 			(matrix)->up.i, (matrix)->up.j, (matrix)->up.k)); \
-		match_vassert(file, line, valid_real_matrix4x3(matrix), csnzprintf(temporary, sizeof(temporary), \
+		match_vassert(file, line, valid_real_matrix4x3(matrix), csprintf(temporary, \
 			"%s: assert_valid_real_matrix4x3", string)); \
 	}
 #else
@@ -541,7 +541,7 @@ real_vector3d *matrix4x3_inverse_transform_normal(real_matrix4x3 const *matrix, 
 real_plane3d *matrix4x3_inverse_transform_plane(real_matrix4x3 const *matrix, real_plane3d const *plane, real_plane3d *result);
 void matrix4x3_transform_points(real_matrix4x3 const *matrix, long point_count, real_point3d const *const points, real_point3d *const results);
 void matrix4x3_inverse_transform_points(real_matrix4x3 const *matrix, long point_count, real_point3d const *const points, real_point3d *const results);
-void __fastcall matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result);
+void matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result);
 real matrix3x3_determinant(real_matrix3x3 const *matrix);
 real_matrix3x3 *matrix3x3_transpose(real_matrix3x3 const *matrix, real_matrix3x3 *result);
 real_matrix3x3 *matrix3x3_inverse(real_matrix3x3 const *matrix, real determinant, real_matrix3x3 *result);

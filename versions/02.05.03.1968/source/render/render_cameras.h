@@ -38,8 +38,6 @@ struct render_camera
 	bool enlarge_view;
 	real_point2d enlarge_center;
 	real enlarge_size;
-	bool jitter_view;
-	real_vector2d jitter_offset;
 };
 
 struct render_projection

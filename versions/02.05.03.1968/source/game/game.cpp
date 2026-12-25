@@ -347,7 +347,7 @@ void game_create_objects(void)
 
 void game_frame(real dt)
 {
-	real game_dt = game_globals->players_are_double_speed ? 0.5f * dt : dt;
+	real adjusted_dt = game_globals->players_are_double_speed ? 0.5f * dt : dt;
 
 	match_assert(THIS_FILE, 480, game_globals->map_active);
 	match_assert(THIS_FILE, 481, game_globals->structure_bsp_active);
@@ -355,16 +355,16 @@ void game_frame(real dt)
 	profile_attribute_enter_private(_profile_system_frame, _profile_frame_subsystem_game_frame);
 	collision_log_begin_period(_collision_period_render_frame);
 
-	if (game_dt > 0.0f)
+	if (adjusted_dt > 0.0f)
 	{
-		particles_update(game_dt);
-		contrails_update(game_dt);
-		particle_systems_update(game_dt);
+		particles_update(adjusted_dt);
+		contrails_update(adjusted_dt);
+		particle_systems_update(adjusted_dt);
 		decals_update();
-		widgets_update(game_dt);
-		game_sound_update(game_dt);
-		scenario_frame_update(game_dt);
-		rasterizer_frame_update(game_dt);
+		widgets_update(adjusted_dt);
+		game_sound_update(adjusted_dt);
+		scenario_frame_update(adjusted_dt);
+		rasterizer_frame_update(adjusted_dt);
 		numeric_countdown_timer_update();
 	}
 
@@ -376,7 +376,7 @@ void remove_quitting_players_from_game(void)
 {
 	if (game_is_multiplayer())
 	{
-		long game_time = game_time_get();
+		long current_game_time = game_time_get();
 		c_data_iterator<player_datum> player_iterator;
 
 		player_iterator.begin(player_data);
@@ -387,7 +387,7 @@ void remove_quitting_players_from_game(void)
 
 			if (player->quit_out_of_game_time != NONE && !player->quit_out_of_game)
 			{
-				if (game_time == player->quit_out_of_game_time)
+				if (current_game_time == player->quit_out_of_game_time)
 				{
 					player->quit_out_of_game = true;
 
@@ -396,9 +396,9 @@ void remove_quitting_players_from_game(void)
 						unit_kill_no_statistics(player->unit_index);
 					}
 				}
-				else if (game_time > player->quit_out_of_game_time && !player->quit_out_of_game)
+				else if (current_game_time > player->quit_out_of_game_time && !player->quit_out_of_game)
 				{
-					error(_error_silent, "player %x failed to quit, wanted %d is %d", player_iterator.get_index(), player->quit_out_of_game_time, game_time);
+					error(_error_silent, "player %x failed to quit, wanted %d is %d", player_iterator.get_index(), player->quit_out_of_game_time, current_game_time);
 				}
 			}
 		}

@@ -420,16 +420,6 @@ void source_control_clear_error(void)
 	g_source_depot_error.Empty();
 }
 
-void source_control_set_silent(bool silent)
-{
-	g_source_depot_silent = silent;
-}
-
-bool source_control_silent(void)
-{
-	return g_source_depot_silent;
-}
-
 bool source_control_initialized(void)
 {
 	return g_sdapi != NULL;

@@ -43,6 +43,10 @@ struct s_global_material_definition
 	byte unknown38[0x40];
 };
 
+/* ---------- globals */
+
+static s_global_material_index const k_global_material_index_none = { NONE };
+
 /* ---------- prototypes */
 
 s_global_material_index global_material_name_resolve(string_id name);

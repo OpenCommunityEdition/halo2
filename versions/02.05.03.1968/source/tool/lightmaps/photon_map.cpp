@@ -74,16 +74,6 @@ struct
 
 /* ---------- private code */
 
-inline real square(real x)
-{
-	return x * x;
-}
-
-inline real distance_squared(real_point3d const *a, real_point3d const *b)
-{
-	return square(a->x - b->x) + square(a->y - b->y) + square(a->z - b->z);
-}
-
 static real get_distance_to_photon_plane(real_point3d const *point, s_photon const *photon)
 {
 	match_assert(THIS_FILE, 64, photon->axis != _photon_axis_invalid);
@@ -205,7 +195,7 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 				}
 			}
 
-			squared_distance = distance_squared(&photon->position, find_photons_globals.point);
+			squared_distance = distance_squared3d(find_photons_globals.point, &photon->position);
 
 			if (find_photons_globals.minimum_bounce_count <= photon->bounce_count && find_photons_globals.radius_squared > squared_distance)
 			{
@@ -620,7 +610,7 @@ static real estimate_area(long photon_count, real_point3d const *point, s_found_
 	{
 		real_point3d const *position = &found_photons[photon_index].photon->position;
 
-		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared(point, position));
+		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared3d(position, point));
 	}
 
 	return maximum_distance_squared * _pi;

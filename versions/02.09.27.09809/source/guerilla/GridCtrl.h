@@ -565,7 +565,9 @@ protected:
 
 	BOOL GetCellRangeRect(const CCellRange& cellRange, LPRECT lpRect);
 
+public:
 	BOOL SetCell(int nRow, int nCol, CGridCellBase* pCell);
+protected:
 
 	int  SetMouseMode(int nMode) { int nOldMode = m_MouseMode; m_MouseMode = nMode; return nOldMode; }
 	int  GetMouseMode() const    { return m_MouseMode; }

@@ -38,18 +38,6 @@ public:
 	}
 };
 
-class CRealFractionTextValidator : public CTextValidator
-{
-public:
-	virtual bool IsValidText(CString text)
-	{
-		char* end;
-		real value = (real)strtod(text, &end);
-
-		return (0.0f <= value && value <= 1.0f && end && !*end) || text == ".";
-	}
-};
-
 template<int k_maximum_length>
 class CTagStringTextValidator : public CTextValidator
 {

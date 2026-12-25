@@ -2,6 +2,10 @@
 #define __NUMBER_TEXT_VALIDATORS_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+
 /* ---------- types */
 
 class CTextValidator
@@ -12,6 +16,18 @@ public:
 	}
 
 	virtual bool IsValidText(CString text) = 0;
+};
+
+class CRealFractionTextValidator : public CTextValidator
+{
+public:
+	virtual bool IsValidText(CString text)
+	{
+		char* end;
+		real value = (real)strtod(text, &end);
+
+		return (0.0f <= value && value <= 1.0f && end && !*end) || text == ".";
+	}
 };
 
 /* ---------- prototypes */

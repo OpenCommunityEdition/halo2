@@ -51,6 +51,11 @@ public:
 		m_wave_out = NULL;
 	}
 
+	bool is_playing() const
+	{
+		return m_wave_out && !(m_header.dwFlags & WHDR_DONE);
+	}
+
 	void stop()
 	{
 		if (m_wave_out)
@@ -59,9 +64,9 @@ public:
 		}
 	}
 
-	void play(void* samples, long size, short sample_rate, long encoding, long compression)
+	void play(void* samples, long size, long sample_rate, long encoding, long compression)
 	{
-		if ((encoding == m_encoding && compression == m_compression) || open(sample_rate, encoding, compression))
+		if ((encoding == m_encoding && compression == m_compression) || open((short)sample_rate, encoding, compression))
 		{
 			if (waveOutUnprepareHeader(m_wave_out, &m_header, sizeof(m_header)) != WAVERR_STILLPLAYING)
 			{

@@ -28,6 +28,7 @@ public:
 	static long tag_new(unsigned long group_tag, char const *name);
 	static long tag_open(unsigned long group_tag, char const *name);
 	static long tag_open_weak(unsigned long group_tag, char const *name);
+	static void tag_add_reference(long tag_index); // one more tag_close is needed; the name is a guess
 	static void tag_close(long tag_index);
 	static void tag_close_weak(long tag_index);
 	static void tag_reload(long tag_index);
@@ -35,6 +36,7 @@ public:
 
 	static void tag_set_modified(long tag_index, bool modified);
 	static bool tag_get_modified(long tag_index);
+	static bool tag_is_read_only(long tag_index); // the name is a guess
 
 	static void tag_hold(long tag_index); // keeps a copy of the tag, that tag_fetch brings back
 	static bool tag_fetch(long tag_index);

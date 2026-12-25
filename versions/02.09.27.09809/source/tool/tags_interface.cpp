@@ -106,6 +106,11 @@ void tags_interface::dispose()
 	tags_interface_forget_open_tags();
 }
 
+bool tags_interface::tag_is_read_only(long tag_index)
+{
+	return tag_file_read_only(tag_get_group_tag(tag_index), tag_get_name(tag_index));
+}
+
 tag_group const *tags_interface::find_tag_group(char const *name)
 {
 	tag_group const *group;
@@ -303,6 +308,14 @@ void tags_interface::tag_close_weak(long tag_index)
 
 			tag_reference_count_map.erase(tag_index);
 		}
+	}
+}
+
+void tags_interface::tag_add_reference(long tag_index)
+{
+	if (tag_index != NONE)
+	{
+		tag_reference_count_map[tag_index]++;
 	}
 }
 

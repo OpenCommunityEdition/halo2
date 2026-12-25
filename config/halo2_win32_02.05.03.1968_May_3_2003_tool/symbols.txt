@@ -1531,3 +1531,5 @@ _progress_globals = 0x008B88A0 progress.obj size:0x12C
 
 # cseries_windows_debug.obj
 _dead_mans_handle_event = 0x007FD814 cseries_windows_debug.obj size:0x4
+# game_state_pc.obj
+_pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC

@@ -44,14 +44,6 @@ struct s_generic_position
 	real_point3d position;
 };
 
-struct editor_comment_definition
-{
-	real_point3d position;
-	long type;
-	char name[32];
-	char comment[256];
-};
-
 /* ---------- prototypes */
 
 /* world space to the space of the reference frame that carries the point */

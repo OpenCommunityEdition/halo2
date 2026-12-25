@@ -1351,6 +1351,8 @@ enum string_id
 	_string_id_overheating_left = 0x1000067e,
 	_string_id_overheated_left = 0x0f00067f,
 	_string_id_o_h_exit_left = 0x0d000680,
+	_string_id_name = 0x04000681,
+	_string_id_description = 0x0b000682,
 	_string_id_eye_trigger = 0x0b000683,
 	_string_id_needler_trigger = 0x0f000684,
 	_string_id_rocket_trigger = 0x0e000685,

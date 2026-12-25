@@ -459,6 +459,8 @@ bool global_scenario_quick_load_get(void);
 #endif
 
 #ifdef DEBUG
+e_scenario_type global_scenario_type_get(void);
+e_scenario_type global_scenario_type_try_and_get(void);
 scenario *global_scenario_get(void);
 scenario *global_scenario_try_and_get(void);
 structure_bsp *global_structure_bsp_get(void);
@@ -467,8 +469,6 @@ bsp3d *global_bsp3d_get(void);
 structure_lightmap *global_structure_lightmap_get(void);
 s_game_globals *scenario_get_game_globals(void);
 s_game_globals *scenario_try_and_get_game_globals(void);
-e_scenario_type global_scenario_type_get(void);
-e_scenario_type global_scenario_type_try_and_get(void);
 #endif
 
 /* ---------- globals */

@@ -22,9 +22,12 @@ enum e_netpoint_type
 	_netpoint_type_assault_bomb_spawn,
 	_netpoint_type_assault_bomb_return,
 	_netpoint_type_oddball_spawn,
-	_netpoint_type_teleporter_source = 7,
+	_netpoint_type_unused,
+	_netpoint_type_race_checkpoint,
+	_netpoint_type_teleporter_source,
 	_netpoint_type_teleporter_destination,
-	_netpoint_type_territories = 10,
+	_netpoint_type_headhunter_bin,
+	_netpoint_type_territories,
 	_netpoint_type_hill_first,
 	_netpoint_type_hill_last = 18
 };

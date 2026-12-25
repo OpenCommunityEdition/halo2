@@ -310,7 +310,8 @@ public:
 	{
 		k_maximum_shader_count = 8,
 		k_maximum_model_vertices = 32768,
-		k_maximum_model_indices = 32768
+		k_maximum_model_indices = 32768,
+		k_maximum_decorator_sets_per_scenario = 32
 	};
 #endif
 

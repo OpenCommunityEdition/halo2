@@ -4,12 +4,11 @@
 
 /* ---------- headers */
 
-#ifdef TAG_BUILD
-#include "geometry/geometry_definitions_new.h"
-#endif
 #include "cache/geometry_cache.h"
+#include "geometry/geometry_definitions_new.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
+#include "memory/static_arrays.h"
 #include "objects/objects.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "tag_files/tag_groups.h"
@@ -36,6 +35,15 @@ enum
 	_procedural_override_hemisphere_light
 };
 #endif
+
+enum e_structure_lightmap_group_flags
+{
+	_structure_lightmap_group_unused_bit = 0,
+
+	/* the structure bsp took over the geometry of the sections, see scenario_structure_bsp_load() */
+	_structure_lightmap_group_geometry_moved_bit,
+	k_number_of_structure_lightmap_group_flags
+};
 
 /* ---------- types */
 
@@ -72,12 +80,12 @@ struct structure_lightmap
 struct structure_lightmap_group
 {
 	short type;
-	word flags;
+	c_flags<e_structure_lightmap_group_flags, word, k_number_of_structure_lightmap_group_flags> flags;
 	long structure_checksum;
 	tag_block section_palettes;
 	tag_block writable_palettes;
 	tag_reference bitmap_group;
-	tag_block clusters;
+	tag_block clusters;                           /* lightmap_geometry_section */
 	tag_block cluster_render_infos;
 	tag_block poop_definitions;
 	tag_block lighting_environments;

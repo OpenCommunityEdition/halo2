@@ -74,6 +74,28 @@ void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 void tag_group_dependencies_reset(void);
 void tag_group_dependencies_set_tracked_tag_index(long tag_index);
 long tag_group_dependencies_reload_tag(long tag_index);
-#endif
+
+/* ---------- classes */
+
+/* While it exists, no tag depends on the tags that are looked up. The original's name is not known. */
+class c_tag_group_dependencies_tracking_suspender
+{
+public:
+	c_tag_group_dependencies_tracking_suspender()
+	{
+		m_tracked_tag_index = tag_group_dependencies_get_tracked_tag_index();
+		tag_group_dependencies_set_tracked_tag_index(NONE);
+	}
+
+	~c_tag_group_dependencies_tracking_suspender()
+	{
+		tag_group_dependencies_set_tracked_tag_index(m_tracked_tag_index);
+	}
+
+private:
+	long m_tracked_tag_index;
+};
+
+#endif // TAG_BUILD
 
 #endif // __TAG_GROUP_DEPENDENCIES_H__

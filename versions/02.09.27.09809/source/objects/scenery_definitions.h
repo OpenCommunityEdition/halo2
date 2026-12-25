@@ -46,6 +46,12 @@ enum
 
 #define SCENERY_DEFINITION_TAG 'scen'
 
+/* _scenery_definition.flags */
+enum
+{
+	_scenery_physically_simulates_bit = 0
+};
+
 /* ---------- types */
 
 struct _scenery_definition

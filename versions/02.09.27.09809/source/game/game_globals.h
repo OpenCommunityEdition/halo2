@@ -340,12 +340,19 @@ struct s_game_globals_havok_cleanup_resources
 	tag_reference object_culling_cleanup_effect;
 };
 
+/* ---------- forward declarations */
+
+enum e_scenario_type;
+
 /* ---------- prototypes */
 
 e_language get_map_language(void);
 real game_difficulty_get_value(short value_type);
 real game_difficulty_get_team_value(short value_type, short team_index);
 long game_globals_get_weapon(s_game_globals *globals, long weapon_index);
+#ifdef TAG_BUILD
+void game_globals_discard_unused_resources(e_scenario_type scenario_type, s_game_globals *game_globals);
+#endif
 
 #ifdef TAG_BUILD
 enum e_scenario_type;

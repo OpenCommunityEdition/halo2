@@ -128,6 +128,9 @@ private:
 
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+void mopp_code_data_byte_swap(void *block_element, void *address, long size);
+#endif
 void calculate_model_region_and_permutation_from_physics_model_region_and_permutation(long object_index, long model_definition_index, long physics_model_region_index, long physics_model_permutation_index, long *model_region_index, long *model_perumtation_index);
 bool calculate_conveyor_surface_velocity(long material_index, real_vector3d *surface_velocity);
 bool havok_masses_out_of_range(real mass_a, real mass_b);

@@ -31,13 +31,6 @@ enum
 
 /* ---------- types */
 
-/* What the blocks with a palette index for every cluster have in common. */
-struct s_scenario_cluster_property
-{
-	short palette_index;
-	word pad;
-};
-
 /* What the mouse does at the moment. process_post returns the next task, or NULL to go back to the default task. */
 class c_structure_cluster_edit_task
 {

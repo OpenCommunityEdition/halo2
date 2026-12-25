@@ -8,6 +8,10 @@
 
 /* ---------- globals */
 
+extern tag_block_definition scenario_crate_block;
+extern tag_block_definition scenario_crate_palette_block;
+extern tag_block_definition scenario_creature_block;
+extern tag_block_definition scenario_creature_palette_block;
 extern tag_block_definition scenario_scenery_block;
 extern tag_block_definition scenario_scenery_palette_block;
 extern tag_block_definition scenario_equipment_block;

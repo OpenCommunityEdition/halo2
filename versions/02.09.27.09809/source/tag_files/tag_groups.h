@@ -693,6 +693,7 @@ void tag_reference_copy(tag_reference const *src, tag_reference *dst);
 bool tag_references_match(tag_reference const *reference0, tag_reference const *reference1);
 bool resolve_tag_reference(tag_reference *reference);
 void destroy_tag_reference(tag_reference *reference);
+void tag_reference_clear(tag_reference *reference);
 void reassign_tag_reference_and_memory(tag_reference *dest, tag_reference *src);
 
 /* tag fields */

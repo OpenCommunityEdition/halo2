@@ -48,6 +48,7 @@ long tag_field_get_integer(tag_field const *field, void const *address);
 /* these correct the block indices of the tag that refer to the block */
 long tag_block_insert_element_and_adjust_indexes(long tag_index, tag_block *block, long index);
 void tag_block_delete_element_and_adjust_indexes(long tag_index, tag_block *block, long index);
+void tag_block_delete_elements_and_adjust_indexes(long tag_index, tag_block *block, unsigned long const *deleted_items_bit_vector);
 void tag_block_delete_all_elements_and_adjust_indexes(long tag_index, tag_block *block);
 void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size);
 char const *tag_field_get_string_const(tag_field const *field, void const *address);

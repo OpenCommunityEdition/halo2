@@ -36,6 +36,10 @@ enum scenario_ai_resource_type
 	k_number_of_scenario_ai_types
 };
 
+/* ---------- forward declarations */
+
+struct scenario;
+
 /* ---------- types */
 
 /* The tags that a scenario is split into, so that several people can edit it. */
@@ -71,6 +75,7 @@ void scenario_restore_resource_state(long scenario_index, s_scenario_split_resou
 void scenario_destroy_resource_state(s_scenario_split_resource_state *state);
 bool scenario_load_scenario_resources_for_editing(long scenario_index);
 bool scenario_merge_scenario_resources(long scenario_index);
+void scenario_delete_data_in_resources(scenario *scenario);
 bool scenario_merge_hs_source(long scenario_index);
 bool scenario_unsplit_hs_source(long scenario_index);
 bool scenario_add_hs_source(long scenario_index, char const *name);

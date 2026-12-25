@@ -77,29 +77,29 @@ int explanation_dialog::post_create_initialize(tag_view_interface* view)
 
 	if (!m_has_title)
 	{
-		explanation_position -= CSize(0, title_rect.Height());
-		explanation_margin -= CSize(0, title_rect.Height());
+		explanation_position.y -= title_rect.Size().cy;
+		explanation_margin.cy -= title_rect.Size().cy;
 	}
 
 	CSize indent_margin;
 	indent_margin = window_rect.Size() - indent_rect.Size();
 	short explanation_height = m_has_explanation ? m_explanation.get_preferred_height() : 0;
-	short title_height = m_has_title ? title_rect.Height() : 0;
+	short title_height = m_has_title ? title_rect.Size().cy : 0;
 	short window_height = m_has_explanation ? explanation_margin.cy + explanation_height : explanation_margin.cy;
 
-	SetWindowPos(NULL, 0, 0, window_rect.Width(), window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+	SetWindowPos(NULL, 0, 0, window_rect.Size().cx, window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 	GetWindowRect(&window_rect);
 
-	m_explanation.SetWindowPos(NULL, explanation_position.x, explanation_position.y, explanation_rect.Width(), explanation_height, SWP_NOZORDER | SWP_SHOWWINDOW);
+	m_explanation.SetWindowPos(NULL, explanation_position.x, explanation_position.y, explanation_rect.Size().cx, explanation_height, SWP_NOZORDER | SWP_SHOWWINDOW);
 
 	GetFont()->GetLogFont(&font_description);
 	font_description.lfWeight = FW_BOLD;
 	title_font.CreateFontIndirect(&font_description);
 	m_title.SetFont(&title_font);
 	m_title.set_single_line(TRUE);
-	m_title.SetWindowPos(NULL, 0, 0, title_rect.Width(), title_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+	m_title.SetWindowPos(NULL, 0, 0, title_rect.Size().cx, title_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 
-	m_indent.SetWindowPos(NULL, 0, 0, window_rect.Width() - indent_margin.cx, window_rect.Height() - indent_margin.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+	m_indent.SetWindowPos(NULL, 0, 0, window_rect.Size().cx - indent_margin.cx, window_rect.Size().cy - indent_margin.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 	m_indent.set_colors(GetSysColor(COLOR_3DLIGHT), GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
 
 	return TRUE;

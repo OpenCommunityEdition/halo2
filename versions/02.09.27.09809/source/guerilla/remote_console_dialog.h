@@ -65,6 +65,7 @@ private:
 	CComboBox m_command;
 	COMBOBOXINFO m_command_info;
 	CCriticalSection m_output_section;
+	long unknown_1BC;
 	bool m_choose_xbox;
 	bool m_connecting;
 	bool m_connected;

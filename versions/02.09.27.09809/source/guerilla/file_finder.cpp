@@ -5,6 +5,7 @@
 #include "guerilla/file_finder.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/shell_helpers.h"
+#include "guerilla/tag_utilities.h"
 #include "tag_files/tag_groups.h"
 
 #include <afxdlgs.h>
@@ -12,6 +13,10 @@
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\file_finder.cpp"
 
 /* ---------- types */
 
@@ -83,6 +88,7 @@ private:
 
 file_finder::file_finder(bool find_directory, CString root_directory, CString filter) :
 	m_find_directory(find_directory),
+	m_initialized(false),
 	m_root_directory(root_directory),
 	m_filter(filter)
 {
@@ -114,7 +120,7 @@ file_finder::file_finder(unsigned long const* group_tags, long group_tag_count) 
 	for (long index = 0; index < group_tag_count; index++)
 	{
 		m_filter += "*.";
-		m_filter += tag_group_get(group_tags[index])->name;
+		m_filter += tag_group_get_name(group_tags[index]);
 		m_filter += ";";
 	}
 
@@ -146,7 +152,7 @@ bool file_finder::find()
 			info.lpszTitle = m_title;
 		}
 
-		info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_NONEWFOLDERBUTTON;
+		info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
 		if (!m_find_directory)
 		{
 			info.ulFlags |= BIF_BROWSEINCLUDEFILES;
@@ -172,7 +178,7 @@ bool file_finder::find()
 		{
 		public:
 			custom_filter_file_dialog(CString file_name, CString file_filter, CString path_filter, CString error_message, CWnd* parent) :
-				CFileDialog(TRUE, NULL, file_name, OFN_EXPLORER | OFN_NOCHANGEDIR, file_filter, parent, sizeof(OPENFILENAME)),
+				CFileDialog(TRUE, NULL, file_name, OFN_EXPLORER | OFN_ENABLESIZING | OFN_NOCHANGEDIR, file_filter, parent, 0),
 				m_path_filter(path_filter),
 				m_error_message(error_message)
 			{
@@ -297,6 +303,7 @@ int file_finder::SHBrowseCallbackProc(HWND window, UINT message, LPARAM paramete
 			SendMessage(window, BFFM_SETEXPANDED, FALSE, (LPARAM)id_list);
 			SendMessage(window, BFFM_SETSELECTION, FALSE, (LPARAM)id_list);
 			shell_free_memory(id_list);
+			m_initialized = true;
 			break;
 		}
 
@@ -305,10 +312,18 @@ int file_finder::SHBrowseCallbackProc(HWND window, UINT message, LPARAM paramete
 			if (!m_find_directory)
 			{
 				CComQIPtr<IFolderFilterSite> filter_site((IUnknown*)parameter);
-				IFolderFilter* filter = new shell_folder_filter(m_find_directory, m_filter);
 
-				filter->AddRef();
-				filter_site->SetFilter(filter);
+				if (filter_site)
+				{
+					IFolderFilter* filter = new shell_folder_filter(m_find_directory, m_filter);
+
+					filter->AddRef();
+					filter_site->SetFilter(filter);
+				}
+				else
+				{
+					match_vwarn(THIS_FILE, 209, m_initialized, NULL);
+				}
 			}
 			break;
 		}

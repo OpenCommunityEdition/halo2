@@ -5,6 +5,7 @@
 #include <xboxdbg.h>
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/remote_console_dialog.h"
 #include "guerilla/structured_resource.h"
@@ -16,7 +17,7 @@
 enum
 {
 	k_remote_console_port = 23,
-	k_maximum_command_history = 32,
+	k_maximum_command_history = 31,
 	k_minimum_remote_console_size = 64,
 	k_remote_console_margin = 4
 };
@@ -89,13 +90,13 @@ c_remote_console_dialog::c_remote_console_dialog(CWnd* parent) :
 {
 	CHARFORMAT format;
 
-	static_cast<CDialog*>(this)->Create(IDD, parent);
+	static_cast<CDialog*>(this)->Create(MAKEINTRESOURCE(IDD), parent);
 
 	m_command_info.cbSize = sizeof(m_command_info);
 	GetComboBoxInfo(m_command.m_hWnd, &m_command_info);
 
 	format.cbSize = sizeof(format);
-	m_output.GetDefaultCharFormat(format);
+	m_output.SendMessage(EM_GETCHARFORMAT, SCF_DEFAULT, (LPARAM)&format);
 	format.dwMask &= ~CFM_COLOR;
 	csstrnzcpy(format.szFaceName, "courier", sizeof(format.szFaceName));
 	m_output.SendMessage(EM_SETCHARFORMAT, SCF_ALL, (LPARAM)&format);
@@ -154,9 +155,10 @@ void c_remote_console_dialog::OnSize(UINT type, int width, int height)
 		ScreenToClient(&command_rect);
 
 		int command_height = command_rect.Height();
+		int command_width = width - command_rect.left - k_remote_console_margin;
 		int command_top = height - command_height - k_remote_console_margin;
 
-		DeferWindowPos(positions, m_command.m_hWnd, NULL, command_rect.left, command_top, width - command_rect.left - k_remote_console_margin, command_height, SWP_NOZORDER);
+		DeferWindowPos(positions, m_command.GetSafeHwnd(), NULL, command_rect.left, command_top, command_width, command_height, SWP_NOZORDER);
 
 		m_command_label.GetWindowRect(&label_rect);
 		ScreenToClient(&label_rect);
@@ -164,7 +166,11 @@ void c_remote_console_dialog::OnSize(UINT type, int width, int height)
 
 		m_output.GetWindowRect(&output_rect);
 		ScreenToClient(&output_rect);
-		DeferWindowPos(positions, m_output.GetSafeHwnd(), NULL, 0, 0, width - output_rect.left - k_remote_console_margin, command_top - output_rect.top - k_remote_console_margin, SWP_NOMOVE | SWP_NOZORDER);
+
+		int output_width = width - output_rect.left - k_remote_console_margin;
+		int output_height = command_top - output_rect.top - k_remote_console_margin;
+
+		DeferWindowPos(positions, m_output.GetSafeHwnd(), NULL, 0, 0, output_width, output_height, SWP_NOMOVE | SWP_NOZORDER);
 
 		EndDeferWindowPos(positions);
 	}
@@ -226,7 +232,7 @@ void c_remote_console_dialog::execute_command()
 			m_command.DeleteString(history_index);
 		}
 
-		while (m_command.GetCount() >= k_maximum_command_history)
+		while (m_command.GetCount() > k_maximum_command_history)
 		{
 			m_command.DeleteString(m_command.GetCount() - 1);
 		}
@@ -260,9 +266,7 @@ void c_remote_console_dialog::save_preferences(structured_resource_node& node) c
 
 		console_node["WINDOWPLACEMENT"] << placement;
 
-		int command_count = m_command.GetCount();
-
-		for (int command_index = 0; command_index < command_count; command_index++)
+		for (int command_index = 0, command_count = m_command.GetCount(); command_index < command_count; command_index++)
 		{
 			CString command;
 
@@ -272,6 +276,7 @@ void c_remote_console_dialog::save_preferences(structured_resource_node& node) c
 	}
 	catch (...)
 	{
+		error(_error_silent, "couldn't save preferences");
 	}
 }
 
@@ -283,17 +288,23 @@ void c_remote_console_dialog::load_preferences(structured_resource_node const& n
 		structured_resource_node::const_iterator command_node = console_node.get_first_child("COMMAND_HISTORY");
 		WINDOWPLACEMENT placement;
 
-		console_node["WINDOWPLACEMENT"] >> placement;
-		SetWindowPlacement(&placement);
+		try
+		{
+			console_node["WINDOWPLACEMENT"] >> placement;
+			SetWindowPlacement(&placement);
+		}
+		catch (...)
+		{
+		}
+
 		m_command.ResetContent();
 
-		while (command_node)
+		for (; command_node; ++command_node)
 		{
 			CString command;
 
 			*command_node >> command;
 			m_command.AddString(command);
-			++command_node;
 		}
 	}
 	catch (...)

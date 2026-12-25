@@ -21,6 +21,7 @@ private:
 	int SHBrowseCallbackProc(HWND window, UINT message, LPARAM parameter);
 
 	bool m_find_directory;
+	bool m_initialized;
 	CString m_title;
 	CString m_root_directory;
 	CString m_relative_path;

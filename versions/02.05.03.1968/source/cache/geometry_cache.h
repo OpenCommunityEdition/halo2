@@ -5,18 +5,11 @@
 /* ---------- headers */
 
 #include "cache/physical_memory_map.h"
-#include "cache/predicted_resources.h"
 #include "geometry/geometry_block.h"
 #include "memory/static_arrays.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
-
-enum e_geometry_block_type
-{
-	_geometry_block_type_all = 0,
-	_geometry_block_type_bsp_geometry
-};
 
 enum e_geometry_block_info_bit
 {
@@ -29,9 +22,7 @@ enum e_geometry_block_info_bit
 enum
 {
 	_geometry_cache_query_block_bit = 0,
-	_geometry_cache_query_load_bit,
-	_geometry_cache_query_predict_bit,
-	_geometry_cache_query_important_bit
+	_geometry_cache_query_load_bit
 };
 
 /* ---------- types */
@@ -54,10 +45,7 @@ struct geometry_cache_debug_options_definition
 {
 	bool display_cache_graph;
 	bool display_cache_list;
-	bool status;
-	bool block_warning;
-	bool never_block;
-	bool debug_display;
+	bool hog_memory;
 };
 
 /* ---------- prototypes */
@@ -67,7 +55,7 @@ void geometry_cache_delete(void);
 void geometry_cache_open(void);
 void geometry_cache_close(void);
 bool geometry_cache_in_use(void);
-bool geometry_cache_predict(geometry_block_info *block_info);
+void geometry_cache_predict(geometry_block_info *block_info);
 void geometry_cache_idle(void);
 void geometry_cache_block_new(geometry_block_info *block_info);
 void geometry_cache_block_delete(geometry_block_info *block_info);
@@ -78,6 +66,7 @@ void geometry_cache_debug_render(void);
 /* ---------- globals */
 
 extern geometry_cache_debug_options_definition geometry_cache_debug_options;
+extern bool debug_geometry_cache;
 
 /* ---------- inline code */
 
@@ -91,26 +80,9 @@ inline bool geometry_cache_block_precache(geometry_block_info *block_info)
 	return _geometry_cache_block_query(block_info, FLAG(_geometry_cache_query_load_bit));
 }
 
-inline bool geometry_cache_block_important_precache(geometry_block_info *block_info)
-{
-	return _geometry_cache_block_query(block_info, FLAG(_geometry_cache_query_load_bit) | FLAG(_geometry_cache_query_important_bit));
-}
-
 inline bool geometry_cache_block_load(geometry_block_info *block_info)
 {
-	bool result = _geometry_cache_block_query(block_info, FLAG(_geometry_cache_query_block_bit) | FLAG(_geometry_cache_query_load_bit));
-
-	if (!result)
-	{
-		c_prediction_stats::stats_add_missed_resource(_predicted_resource_cluster_geometry);
-	}
-
-	if (geometry_block_info_valid(block_info))
-	{
-		c_prediction_stats::add_requrested_geometry_blocks(block_info);
-	}
-
-	return result;
+	return _geometry_cache_block_query(block_info, FLAG(_geometry_cache_query_block_bit) | FLAG(_geometry_cache_query_load_bit));
 }
 
 #endif // __GEOMETRY_CACHE_H__

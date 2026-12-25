@@ -29,17 +29,17 @@ struct structure_lightmap
 	tag_block groups;
 };
 
-/* An element of structure_lightmap_group.scenery_objects. */
+/* An element of structure_lightmap_group.scenery_objects: a section for every section of the model that has a lightmap. */
 struct structure_lightmap_scenery_object
 {
 	long unknown0;
 	long scenario_datum_index;
-	byte unknown8[12];
+	tag_block sections;
 
 	/* of the render model, the position and the orientation */
 	long checksum;
 
-	byte unknown18[124]; /* 0x18 */
+	byte unknown18[124];
 };
 
 struct structure_lightmap_group
@@ -106,28 +106,6 @@ struct structure_lightmap_cluster_info
 	word total_vertex_count;
 	real_rectangle3d bounds;
 	tag_block parts;
-};
-
-struct structure_lightmap_render_info
-{
-	short bitmap_index;
-	char palette_index;
-	byte unknown3;
-};
-
-struct structure_lightmap_geometry_bucket
-{
-	word flags;
-	byte unknown2[10];
-	geometry_block_info block_info;
-	tag_block bucket_data;
-};
-
-struct structure_lightmap_bucket_reference
-{
-	word flags;
-	word bucket_index;
-	tag_block section_offsets;
 };
 
 /* ---------- forward declarations */

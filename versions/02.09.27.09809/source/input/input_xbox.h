@@ -31,6 +31,10 @@ bool input_peek_key(key_stroke *key);
 bool input_get_key(key_stroke *key);
 mouse_state const *input_get_mouse_state(void);
 void input_suppress(void);
+#ifndef _XBOX
+void input_acquire_mouse(void);
+void input_unacquire_mouse(void);
+#endif
 void input_feedback_suppress(bool suppress);
 byte input_mouse_button_ticks_down(short button_index);
 word input_mouse_button_msec_down(short button_index);

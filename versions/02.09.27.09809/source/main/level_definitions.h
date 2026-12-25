@@ -32,7 +32,8 @@ enum e_multiplayer_ui_level_bit
 
 enum e_scenario_patch_file_type
 {
-	_scenario_patch_file_type_multiplayer = 1
+	_scenario_patch_file_type_solo = 0,
+	_scenario_patch_file_type_multiplayer
 };
 
 /* ---------- types */
@@ -101,7 +102,7 @@ struct s_scenario_patch_file
 	e_scenario_patch_file_type type;
 	char scenario_file[k_level_path_length];
 	e_map_id map_id;
-	byte unknown110[4];
+	e_campaign_id campaign_id;
 	wchar_t name[k_language_count][k_level_name_length];
 	wchar_t description[k_language_count][k_level_description_length];
 	long sort_order;

@@ -786,7 +786,9 @@ enum string_id
 	_string_id_south_paw = 0x090003e4,
 	_string_id_boxer = 0x050003e5,
 	_string_id_green_thumb = 0x0b0003e6,
+#ifdef TAG_BUILD
 	_string_id_never = 0x050003ea,
+#endif
 	_string_id_quickmatch = 0x0a00041f,
 	_string_id_optimatch = 0x09000420,
 	_string_id_custom_game = 0x0b000421,
@@ -1471,11 +1473,13 @@ enum string_id
 	_string_id_unlocked_extra_12 = 0x11000701,
 	_string_id_unlocked_extra_13 = 0x11000702,
 	_string_id_unlocked_extra_14 = 0x11000703,
+#ifdef TAG_BUILD
 	_string_id_almost_never = 0x0c00070d,
 	_string_id_rarely = 0x0600070e,
 	_string_id_somewhat = 0x0800070f,
 	_string_id_often = 0x05000710,
 	_string_id_always = 0x06000711,
+#endif
 	_string_id_tread_grind = 0x0b000713,
 	_string_id_saving_game_variant = 0x13000714,
 	_string_id_saving_player_profile = 0x15000715,

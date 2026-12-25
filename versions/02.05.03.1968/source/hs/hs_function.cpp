@@ -73,7 +73,7 @@
 #include "shaders/old_shaders.h"
 #include "sound/game_sound.h"
 #include "sound/sound_classes.h"
-#include "sound/sound_dsound_xbox.h"
+#include "sound/platform_sound.h"
 #include "sound/sound_manager.h"
 #include "structures/structure_lens_flares.h"
 #include "units/unit_scripting_commands.h"

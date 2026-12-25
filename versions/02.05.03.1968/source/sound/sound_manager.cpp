@@ -26,7 +26,6 @@
 #include "sound/platform_sound.h"
 #include "sound/sound_classes.h"
 #include "sound/sound_definitions.h"
-#include "sound/sound_dsound_xbox.h"
 #include "sound/sound_environment_definitions.h"
 #include "sound/sound_manager.h"
 #include "sound/sound_manager_events.h"
@@ -42,7 +41,7 @@
 
 #define THIS_FILE "\\prophets\\source\\sound\\sound_manager.cpp"
 
-enum
+enum sound_promotion_result
 {
 	_sound_promotion_dont = 0,
 	_sound_promotion_do,
@@ -65,10 +64,10 @@ static long const speed_of_sound_threshold = 250;
 
 /* ---------- prototypes */
 
-static long sound_new_impulse_internal(long definition_index, unsigned long playback_flags, long listener_index, sound_source const *source, long source_identifier, sound_track_proc track_proc, sound_notify_proc notify_proc, void const *track_data, short track_data_size);
+static long sound_new_impulse_internal(long definition_index, unsigned long playback_flags, long listener_index, sound_source *source, long source_identifier, sound_track_proc track_proc, sound_notify_proc notify_proc, void const *track_data, short track_data_size);
 static void sound_update_time(void);
 static bool sound_definition_can_start_new_impulse_sound(long definition_index, sound_source *source, long *out_listener_index);
-static long sound_definition_promote(long definition_index);
+static sound_promotion_result sound_definition_promote(long definition_index);
 static void sound_delete(long sound_index);
 static long sound_travel_milliseconds(real distance);
 static void refresh_listener(bool update_global_listener);
@@ -458,7 +457,7 @@ long sound_new_impulse(long definition_index, unsigned long playback_flags, soun
 
 	if (sound_definition_can_start_new_impulse_sound(definition_index, source, &listener_index))
 	{
-		long promotion = sound_definition_promote(definition_index);
+		sound_promotion_result promotion = sound_definition_promote(definition_index);
 
 		switch (promotion)
 		{
@@ -485,7 +484,7 @@ long sound_new_impulse(long definition_index, unsigned long playback_flags, soun
 	return new_sound_index;
 }
 
-static long sound_new_impulse_internal(long definition_index, unsigned long playback_flags, long listener_index, sound_source const *source, long source_identifier, sound_track_proc track_proc, sound_notify_proc notify_proc, void const *track_data, short track_data_size)
+static long sound_new_impulse_internal(long definition_index, unsigned long playback_flags, long listener_index, sound_source *source, long source_identifier, sound_track_proc track_proc, sound_notify_proc notify_proc, void const *track_data, short track_data_size)
 {
 	long sound_index = datum_new(g_sound_data);
 
@@ -716,9 +715,9 @@ void sound_start_fade(short mode, sound_event_fade_reason reason, real seconds, 
 	}
 }
 
-static long sound_definition_promote(long definition_index)
+static sound_promotion_result sound_definition_promote(long definition_index)
 {
-	long result = _sound_promotion_dont;
+	sound_promotion_result result = _sound_promotion_dont;
 	sound_definition *definition = sound_definition_get(definition_index);
 
 	if (definition->promotion_count)

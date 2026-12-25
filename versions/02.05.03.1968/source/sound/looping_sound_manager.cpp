@@ -11,7 +11,6 @@
 #include "render/old_render_debug.h"
 #include "sound/looping_sound_manager.h"
 #include "sound/sound_definitions.h"
-#include "sound/sound_dsound_xbox.h"
 #include "sound/sound_manager.h"
 #include "sound/sound_manager_events.h"
 #include "sound/sound_manager_internals.h"

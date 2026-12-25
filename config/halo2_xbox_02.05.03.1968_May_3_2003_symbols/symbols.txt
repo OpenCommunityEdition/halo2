@@ -1914,3 +1914,10 @@ _check_for_demos = 0x007E5E72 marketing_and_strategic_business_development.obj s
 _demos_available = 0x00CFCB08 marketing_and_strategic_business_development.obj size:0x4
 ?render@@3Urender_parameters@@A = 0x00AA5B20 render.obj size:0x1AC
 ?render_globals@@3U0@A = 0x00AA5CCC render.obj size:0x38
+# bitmaps.obj
+_bitmap_format_bits_per_pixel_table = 0x006FE27C bitmaps.obj size:0x14
+_bitmap_type_string_table = 0x007E07D4 bitmaps.obj size:0x10
+_bitmap_format_string_table = 0x007E07E8 bitmaps.obj size:0x50
+?bitmap_get_pixel_internal@@YAKPBXJPAEFFFFFG@Z = 0x000D7260 bitmaps.obj
+?bitmap_format_type_valid_width@@YA_NFFF@Z = 0x000DA1D0 bitmaps.obj
+?bitmap_format_type_valid_height@@YA_NFFF@Z = 0x000DA200 bitmaps.obj

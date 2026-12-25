@@ -81,13 +81,6 @@ enum
 
 	_bitmap_free_on_delete_bit,
 	_bitmap_cached_bit,
-
-	/* The caller sets base_address. */
-	_bitmap_preallocated_bit,
-
-	/* Set together with _bitmap_swizzled_bit when the bitmap goes into the cache. Reading a pixel looks at this one. */
-	_bitmap_swizzled_in_cache_bit,
-
 	k_bitmap_flag_count
 };
 
@@ -134,8 +127,8 @@ enum e_texture_size
 	k_texture_size_first = _texture_size_standard
 };
 
-static real const k_texture_size_standard_mipmap_offset = 0.0f;
-static real const k_texture_size_low_mipmap_offset = 2.0f;
+static long const k_texture_size_standard_mipmap_offset = 0;
+static long const k_texture_size_low_mipmap_offset = 2;
 
 enum e_cube_map_face
 {
@@ -252,15 +245,15 @@ inline e_texture_size operator++(e_texture_size &value, int)
 
 inline ENUM_POSTFIX_INCREMENT(e_bitmap_cache_usage)
 
-inline real texture_size_get_mipmap_offset(e_texture_size texture_size)
+inline long texture_size_get_mipmap_offset(e_texture_size texture_size)
 {
-	real mipmap_offsets[k_texture_size_count] =
+	long mipmap_offsets[k_texture_size_count] =
 	{
 		k_texture_size_standard_mipmap_offset,
 		k_texture_size_low_mipmap_offset
 	};
 
-	match_assert(BITMAPS_H, 195, (texture_size >= k_texture_size_first) && (texture_size < k_texture_size_count));
+	match_assert(BITMAPS_H, 161, (texture_size >= k_texture_size_first) && (texture_size < k_texture_size_count));
 
 	return mipmap_offsets[texture_size];
 }

@@ -531,7 +531,7 @@ bool c_physics_model_engineer::add_pills()
 
 			matrix4x3_from_orientation(&matrix, &source_pill->orientation);
 			hkVector4_from_real_point3d(&bottom_vector, &matrix.position);
-			hkVector4_from_real_point3d(&top_vector, point_from_line3d(&matrix.position, &matrix.up, source_pill->height, &top));
+			hkVector4_from_real_point3d(&top_vector, point_from_line3d(&matrix.position, &matrix.up, (source_pill->height), &top));
 			new(&pill->pill_shape) hkLineSegmentShape(source_pill->radius, bottom_vector, top_vector);
 
 			if (!build_primitive(_physics_shape_type_pill, (short)pill_index, pill, source_pill->name, source_pill->material_index, source_pill->node_index, &pill->pill_shape))
@@ -666,33 +666,31 @@ bool c_physics_model_engineer::add_triangle(intermediate_convex_shape const *con
 
 bool c_physics_model_engineer::add_polyhedron(intermediate_convex_shape const *convex_shape)
 {
-	bool success = false;
 	long polyhedron_index = tag_block_add_element(&m_physics_model->polyhedra);
 
 	if (polyhedron_index == NONE)
 	{
 		error(_error_silent, "couldn't add polyhedron '%s'", convex_shape->name);
+		return false;
 	}
-	else
+
+	s_physics_model_polyhedron *polyhedron = TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedra, polyhedron_index, s_physics_model_polyhedron);
+
 	{
-		s_physics_model_polyhedron *polyhedron = TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedra, polyhedron_index, s_physics_model_polyhedron);
+		array_template<real_point3d> points;
+		real_matrix4x3 matrix;
 
-		{
-			array_template<real_point3d> points;
-			real_matrix4x3 matrix;
+		points.resize(convex_shape->points.count);
+		matrix4x3_from_orientation(&matrix, &convex_shape->orientation);
+		matrix4x3_transform_points(&matrix, points.count, convex_shape->points.get_elements(), points.get_elements());
 
-			points.resize(convex_shape->points.count);
-			matrix4x3_from_orientation(&matrix, &convex_shape->orientation);
-			matrix4x3_transform_points(&matrix, points.count, (real_point3d const *)convex_shape->points.elements, (real_point3d *)points.elements);
-
-			new(&polyhedron->polyhedron_shape) hkConvexVerticesShape((hkReal const *)points.elements, sizeof(real_point3d), points.count);
-			polyhedron->polyhedron_shape.setRadius(0.0f);
-		}
-
-		success = build_primitive(_physics_shape_type_polyhedron, (short)polyhedron_index, polyhedron, convex_shape->name, convex_shape->material_index, convex_shape->node_index, &polyhedron->polyhedron_shape) &&
-			build_polyhedron_vertices(polyhedron) &&
-			build_polyhedron_planes(polyhedron);
+		new(&polyhedron->polyhedron_shape) hkConvexVerticesShape((hkReal const *)points.get_elements(), sizeof(real_point3d), points.count);
+		polyhedron->polyhedron_shape.setRadius(0.0f);
 	}
+
+	bool success = build_primitive(_physics_shape_type_polyhedron, (short)polyhedron_index, polyhedron, convex_shape->name, convex_shape->material_index, convex_shape->node_index, &polyhedron->polyhedron_shape) &&
+		build_polyhedron_vertices(polyhedron) &&
+		build_polyhedron_planes(polyhedron);
 
 	return success;
 }

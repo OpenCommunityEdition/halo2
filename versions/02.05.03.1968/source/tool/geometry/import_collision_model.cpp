@@ -181,7 +181,6 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 
 	if (success)
 	{
-		long section_index;
 		long valid_section_count;
 		connected_geometry_summary summary;
 		collision_geometry_summary total_collision_summary;
@@ -189,7 +188,7 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 		section_valid.resize_fill(geometry.sections.count, 0);
 		section_geometries.resize_fill(geometry.sections.count, 0);
 
-		for (section_index = 0; section_index < geometry.sections.count; section_index++)
+		for (long section_index = 0; section_index < geometry.sections.count; section_index++)
 		{
 			connected_section const *section = geometry.sections.get_element(section_index);
 			collision_geometry *section_geometry = section_geometries.get_element(section_index);
@@ -234,14 +233,14 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 		geometry.report_summary(&summary);
 		csmemset(&total_collision_summary, 0, sizeof(total_collision_summary));
 
-		for (section_index = 0; section_index < geometry.sections.count; section_index++)
+		for (long geometry_index = 0; geometry_index < geometry.sections.count; geometry_index++)
 		{
-			if (section_valid.element(section_index))
+			if (section_valid.element(geometry_index))
 			{
 				collision_geometry_summary collision_summary;
 
 				valid_section_count++;
-				section_geometries.element(section_index).report_summary(&collision_summary);
+				section_geometries.element(geometry_index).report_summary(&collision_summary);
 				total_collision_summary.plane_count += collision_summary.plane_count;
 				total_collision_summary.bsp3d_node_count += collision_summary.bsp3d_node_count;
 				total_collision_summary.leaf_count += collision_summary.leaf_count;

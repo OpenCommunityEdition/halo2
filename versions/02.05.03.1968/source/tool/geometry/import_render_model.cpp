@@ -81,7 +81,8 @@ static bool import_single_render_model(long flags, char const *name)
 				{
 					if (import_render_model_from_directory(flags, tag_index, directory_name, &directory))
 					{
-											tag_save(tag_index);
+						success = true;
+						tag_save(tag_index);
 					}
 					else
 					{

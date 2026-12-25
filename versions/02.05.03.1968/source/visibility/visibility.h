@@ -39,6 +39,10 @@ enum
 	k_planes_per_frustum_count
 };
 
+/* ---------- forward declarations */
+
+union real_argb_color;
+
 /* ---------- types */
 
 struct visibility_volume
@@ -77,6 +81,8 @@ struct visibility_cluster
 	short cluster_index;
 	short volume_counts[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
 	short first_volume_indices[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	short subcluster_counts[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	short first_subcluster_indices[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
 };
 
 struct visibility_volume_intersection
@@ -92,12 +98,12 @@ struct visibility_volume_intersection
 struct visibility_region
 {
 	short projection_count;
-	visibility_projection projections[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+	visibility_projection const *projections[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
 	short cluster_count;
-	visibility_cluster clusters[MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION];
-	long cluster_remap_table[MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION];
+	visibility_cluster *clusters;
+	long *cluster_remap_table;
 	short volume_count;
-	visibility_volume volumes[MAXIMUM_VOLUMES_PER_VISIBILITY_REGION];
+	visibility_volume *volumes;
 };
 
 /* ---------- public code */
@@ -129,32 +135,36 @@ inline visibility_volume const *visibility_region_get_cluster_volume(visibility_
 	return visibility_region_get_volume(region, cluster->first_volume_indices[projection_index] + cluster_volume_index);
 }
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+/* ---------- prototypes */
 
-struct cluster_working_portals_s;
-union real_argb_color;
-union real_point3d;
-union real_rectangle2d;
-union real_rectangle3d;
-struct transformed_portal_cache_s;
-struct visibility_region;
-struct working_portal_s;
-
-// does not compile yet: bool build_working_portal_stack_traverse_portals(long, static_stack_s<working_portal_s, 128> *, cluster_working_portals_s *, static_index_queue_s<short, 128> *, transformed_portal_cache_s *, visibility_projection const *);
-// does not compile yet: short build_working_portal_stack_setup_seed_working_portal(static_stack_s<working_portal_s, 128> *working_portal_stack, long initial_cluster_index, visibility_projection const *projection, long projection_index);
-// does not compile yet: void build_working_portal_stack_merge_working_portals(cluster_working_portals_s *cluster_working_portals, static_stack_s<working_portal_s, 128> *working_portal_stack);
-// does not compile yet: void build_working_portal_stack_build_region(cluster_working_portals_s *cluster_working_portals, static_stack_s<working_portal_s, 128> *working_portal_stack, long *const clusters_to_region_clusters, visibility_projection const *projections, long projection_index, visibility_region *region);
-// does not compile yet: void build_working_portal_stack_build_geneology(cluster_working_portals_s *, static_stack_s<working_portal_s, 128> *, long *const, visibility_region *);
 void visibility_build_region_from_projections(long projection_count, visibility_projection const *projections, long initial_cluster_index, bool ignore_portal_volumes, bool region_is_rendered_camera, visibility_region *region);
-void visibility_build_region_from_projection(visibility_projection const *, long, bool, bool, visibility_region *);
+void visibility_build_region_from_projection(visibility_projection const *projection, long initial_cluster_index, bool ignore_portal_volumes, bool region_is_rendered_camera, visibility_region *region);
 bool visibility_volume_build(visibility_projection const *projection, long projection_index, real_rectangle2d const *frustum_bounds, visibility_volume *volume);
 bool visibility_volumes_intersect(visibility_projection const *light_projection, visibility_volume const *light_volume, visibility_projection const *camera_projection, visibility_volume const *camera_volume, visibility_volume_intersection *output_intersection, bool create_convex_hull);
 void visibility_build_region_from_pvs(visibility_projection const *projection, long initial_cluster_reference, visibility_region *region);
-bool visibility_region_test_sphere(visibility_region const *, long, real_point3d const *, real);
+bool visibility_region_test_sphere(visibility_region const *region, long region_cluster_index, real_point3d const *bounding_center, real bounding_radius);
 bool visibility_region_test_box(visibility_region const *region, long region_cluster_index, real_rectangle3d const *bounding_box, bool test_frustum_against_cube);
 bool visibility_project_sphere(visibility_projection const *projection, real_point3d const *center, real radius, real_rectangle3d *projected_bounds);
 bool visibility_project_box(visibility_projection const *projection, real_rectangle3d const *bound, real_rectangle3d *projected_bounds);
 bool visibility_project_connected_points_clipped(visibility_projection const *projection, real k_near_plane_offset, real_point3d const *k_world_volume_points, long k_world_volume_points_count, real_point3d *clipped_projected_point_cloud_out, short *clipped_projected_point_cloud_out_count, long k_max_clipped_points_out, real_rectangle3d *projected_bounds, bool clip_near_plane, bool clip_far_plane, bool clip_output_points_to_projection);
 bool visibility_draw_projected_box(visibility_projection const *projection, real_rectangle3d const *projected_bounds, real_argb_color const *color);
+
+/* ---------- globals */
+
+extern bool visibility_perform_final_checks;
+extern bool visibility_merge_working_portals;
+extern real visibility_merge_fudge_factor;
+extern bool visibility_debug_region_projections;
+extern bool visibility_debug_working_portals;
+extern bool visibility_debug_region_volumes;
+extern bool visibility_debug_volume_intersections;
+extern bool visibility_debug_region_volumes_by_cluster_index;
+extern long visibility_debug_region_volumes_cluster_index;
+extern bool visibility_debug_portals;
+extern bool visibility_debug_subcluster_lighting;
+extern bool visibility_debug_subcluster_cycle;
+extern bool visibility_debug_subcluster_lighting_text_list;
+extern bool visibility_dont_use_precomputed_lights;
+extern bool visibility_disable_traversal_order_sorting;
 
 #endif // __VISIBILITY_H__

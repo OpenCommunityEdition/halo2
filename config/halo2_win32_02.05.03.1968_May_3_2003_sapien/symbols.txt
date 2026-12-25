@@ -14315,3 +14315,23 @@ _static_bl_desc = 0x00893B10 trees.obj size:0x14
 
 # zutil.obj
 _z_errmsg = 0x00893BA4 zutil.obj size:0x28
+
+# fog_cluster_palette_index_helper.obj
+_k_2pi = 0x00714AF4 fog_cluster_palette_index_helper.obj size:0x4
+_k_pi = 0x00714AF8 fog_cluster_palette_index_helper.obj size:0x4
+_k_half_pi = 0x00714AFC fog_cluster_palette_index_helper.obj size:0x4
+_k_quarter_pi = 0x00714B00 fog_cluster_palette_index_helper.obj size:0x4
+_k_one_over_root2 = 0x00714B04 fog_cluster_palette_index_helper.obj size:0x4
+_k_cosine30 = 0x00714B08 fog_cluster_palette_index_helper.obj size:0x4
+_k_sine30 = 0x00714B0C fog_cluster_palette_index_helper.obj size:0x4
+_region_planes_structure = 0x008A13E8 fog_cluster_palette_index_helper.obj size:0x4
+_k_cosine45 = 0x008A13EC fog_cluster_palette_index_helper.obj size:0x4
+_k_sine45 = 0x008A13F0 fog_cluster_palette_index_helper.obj size:0x4
+_k_cosine60 = 0x008A13F4 fog_cluster_palette_index_helper.obj size:0x4
+_k_sine60 = 0x008A13F8 fog_cluster_palette_index_helper.obj size:0x4
+_k_full_circle = 0x008A13FC fog_cluster_palette_index_helper.obj size:0x4
+_k_half_circle = 0x008A1400 fog_cluster_palette_index_helper.obj size:0x4
+_k_quarter_circle = 0x008A1404 fog_cluster_palette_index_helper.obj size:0x4
+_k_eighth_circle = 0x008A1408 fog_cluster_palette_index_helper.obj size:0x4
+_unused_region_planes = 0x008A140C fog_cluster_palette_index_helper.obj size:0xC
+_region_planes = 0x008A1418 fog_cluster_palette_index_helper.obj size:0x10

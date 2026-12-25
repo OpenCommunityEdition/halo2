@@ -12,6 +12,8 @@
 
 enum e_sky_flags
 {
+	_sky_fixed_in_worldspace_bit = 0,
+
 	/* a cluster that only sees the sky does not get its fog */
 	_sky_no_fog_when_only_visible_bit = 4,
 	_sky_clear_color_bit

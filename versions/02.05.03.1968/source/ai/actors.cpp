@@ -2390,39 +2390,42 @@ static void actor_unit_control(
 {
 	actor_datum *actor = actor_get(actor_index);
 	unit_datum *unit = unit_get(actor->meta.unit_index);
-	unit_control_data control_data;
 	if (unit->unit.player_index != NONE && player_input_enabled())
 	{
 		return;
 	}
-	control_data.animation_seat = global_movement_animation_states[actor->output.movement_type];
-	control_data.control_flags = actor->output.control_flags;
-	control_data.primary_trigger = actor->output.analog_primary_trigger;
-	control_data.throttle = actor->output.throttle;
-	control_data.aiming_speed = actor->output.aiming_speed;
-	control_data.facing_vector = actor->output.facing_vector;
-	control_data.aiming_vector = actor->output.aiming_vector;
-	control_data.looking_vector = actor->output.looking_vector;
-	control_data.weapon_index = NONE;
-	control_data.grenade_index = NONE;
-	control_data.zoom_level = NONE;
-	if (!actor->state.flying)
 	{
-		match_assert_valid_real_normal2d(THIS_FILE, 3574, (real_vector2d *) &control_data.facing_vector);
-	}
-	match_assert_valid_real_normal3d(THIS_FILE, 3576, &control_data.facing_vector);
-	match_assert_valid_real_normal3d(THIS_FILE, 3577, &control_data.aiming_vector);
-	match_assert_valid_real_normal3d(THIS_FILE, 3578, &control_data.looking_vector);
-	match_assert(THIS_FILE, 3579, (fabs(control_data.throttle.i) <= 1.0f) && (fabs(control_data.throttle.j) <= 1.0f) && (fabs(control_data.throttle.k) <= 1.0f));
-	if (actor->meta.frozen)
-	{
-		unit_set_actively_controlled(actor->meta.unit_index, true);
-		actor->meta.frozen = false;
-	}
-	unit_control(actor->meta.unit_index, &control_data);
-	if (actor->output.persistent_control_ticks > 0)
-	{
-		unit_persistent_control(actor->meta.unit_index, actor->output.persistent_control_ticks, actor->output.persistent_control_flags);
+		unit_control_data control_data;
+
+		control_data.animation_seat = global_movement_animation_states[actor->output.movement_type];
+		control_data.control_flags = actor->output.control_flags;
+		control_data.primary_trigger = actor->output.analog_primary_trigger;
+		control_data.throttle = actor->output.throttle;
+		control_data.aiming_speed = actor->output.aiming_speed;
+		control_data.facing_vector = actor->output.facing_vector;
+		control_data.aiming_vector = actor->output.aiming_vector;
+		control_data.looking_vector = actor->output.looking_vector;
+		control_data.weapon_index = NONE;
+		control_data.grenade_index = NONE;
+		control_data.zoom_level = NONE;
+		if (!actor->state.flying)
+		{
+			match_assert_valid_real_normal2d(THIS_FILE, 3574, (real_vector2d *) &control_data.facing_vector);
+		}
+		match_assert_valid_real_normal3d(THIS_FILE, 3576, &control_data.facing_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 3577, &control_data.aiming_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 3578, &control_data.looking_vector);
+		match_assert(THIS_FILE, 3579, (fabs(control_data.throttle.i) <= 1.0f) && (fabs(control_data.throttle.j) <= 1.0f) && (fabs(control_data.throttle.k) <= 1.0f));
+		if (actor->meta.frozen)
+		{
+			unit_set_actively_controlled(actor->meta.unit_index, true);
+			actor->meta.frozen = false;
+		}
+		unit_control(actor->meta.unit_index, &control_data);
+		if (actor->output.persistent_control_ticks > 0)
+		{
+			unit_persistent_control(actor->meta.unit_index, actor->output.persistent_control_ticks, actor->output.persistent_control_flags);
+		}
 	}
 }
 

@@ -672,7 +672,7 @@ real idle_time_get(long actor_index, bool major, bool aiming)
 			}
 		}
 
-		result = _real_random_range(get_global_random_seed_address(), THIS_FILE, 2013, min * 30.0f, max * 30.0f);
+		result = _real_random_range(get_global_random_seed_address(), THIS_FILE, 2013, (min * 30.0f), (max * 30.0f));
 	}
 
 	return result;

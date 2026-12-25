@@ -851,11 +851,6 @@ long create_vertex(void)
 	return vertex_index;
 }
 
-static pathfinding_hint_data *get_hint(short hint_index)
-{
-	return &global_hints[hint_index];
-}
-
 long create_hint(void)
 {
 	if (global_num_hints < MAXIMUM_PATHFINDING_HINTS)

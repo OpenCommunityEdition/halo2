@@ -584,3 +584,6 @@ outside 0x0085ADA4 tif_compress.obj _CompressionSchemes +0x30
 ?geometry_section_get_resource_pointer@@YAPAXPBUgeometry_block_info@@PBUgeometry_block_resource@@JPBE@Z = 0x001FA490 geometry_block.obj
 
 ?sound_class_datum_get@@YAPAUsound_class_datum@@F@Z = 0x00072E20 sound_classes.obj
+# game_allegiance.obj
+_game_allegiance_globals = 0x00F6F560 game_allegiance.obj size:0x4
+?game_allegiance_broken@@YAXPAUgame_allegiance@@_N1@Z = 0x0019A820 game_allegiance.obj

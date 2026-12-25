@@ -58,12 +58,21 @@ struct s_shader_setup_texture
 
 struct s_shader_setup_state
 {
-	word state;
+	union
+	{
+		struct
+		{
+			word state;
 
-	/* NONE for a render state. */
-	short texture_stage;
+			/* NONE for a render state. */
+			short texture_stage;
 
-	unsigned long value;
+			unsigned long value;
+		};
+
+		/* Something in s_shader_setup_data has 8 bytes: all functions with one on the stack align it. */
+		unsigned __int64 packed;
+	};
 };
 
 struct s_shader_setup_data

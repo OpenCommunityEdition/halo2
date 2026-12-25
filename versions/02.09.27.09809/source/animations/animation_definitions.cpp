@@ -4966,7 +4966,7 @@ bool c_model_animation_graph::prepare_for_cache(long graph_index, bool compress)
 
 bool c_model_animation_graph::postprocess(long graph_index, bool for_editing)
 {
-	bool result;
+	bool result = true;
 
 	clear_precache_lists();
 	update_parent_graph_index(graph_index);
@@ -4993,7 +4993,7 @@ bool c_model_animation_graph::postprocess(long graph_index, bool for_editing)
 	csmemset(&runtime_data.left_arm_bit_vector, 0, sizeof(runtime_data.left_arm_bit_vector));
 	csmemset(&runtime_data.right_arm_bit_vector, 0, sizeof(runtime_data.right_arm_bit_vector));
 
-	result = convert_old_animation_data_order(graph_index);
+	result &= convert_old_animation_data_order(graph_index);
 
 	if (result && !for_editing)
 	{
@@ -5007,7 +5007,7 @@ bool c_model_animation_graph::postprocess(long graph_index, bool for_editing)
 		validate_blend_screens(graph_index);
 		remove_unused_blend_screens();
 		build_variation_links();
-		result = validate_variation_links(graph_index) && result;
+		result &= validate_variation_links(graph_index);
 		normalize_variation_weights();
 		tag_data_resize(&last_import_results, 0);
 		build_inheritance_list(graph_index);
@@ -5235,9 +5235,7 @@ static bool string_id_in_array(string_id name, array_template<string_id> *names)
 
 void c_model_animation_graph::cull_unused_animations(s_file_reference *file, array_template<string_id> *seat_array, array_template<string_id> *class_array, array_template<string_id> *weapon_array)
 {
-	long starting_count = resources.animations.count;
-
-	if (starting_count > 0)
+	if (resources.animations.count > 0)
 	{
 		long mode_index;
 		long class_index;
@@ -5340,6 +5338,7 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 
 		for_each_animation_id(mark_animation_unused, false);
 
+		long starting_count = resources.animations.count;
 		long removal_count = 0;
 
 		animation_index = 0;
@@ -6307,6 +6306,8 @@ void c_model_animation_graph::build_animation_cache(long graph_index, array_temp
 	}
 
 	c_animation_id animation_id;
+
+	animation_id.set_index(0);
 
 	for (index = 0; index < resources.animations.count; index++)
 	{

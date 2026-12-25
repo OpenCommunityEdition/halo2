@@ -26,7 +26,6 @@
 #include "math/random_math.h"
 #include "math/real_math.h"
 #include "memory/data.h"
-#include "memory/data_packet_groups.h"
 #include "objects/object_scenario_definitions.h"
 #include "objects/objects.h"
 #include "physics/bsp3d.h"

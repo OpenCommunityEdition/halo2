@@ -2329,3 +2329,16 @@ _g_netdebug_globals = 0x00C8F9D8 network_debug_dump1.obj size:0x1684
 
 # structure_runtime_decals.obj
 _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
+# crc.obj
+?crc_table@?1??crc_checksum_buffer@@YAXPAKPBXJ@Z@4PAKA = 0x008889B0 crc.obj size:0x400
+?crc_table_built@?1??crc_checksum_buffer@@YAXPAKPBXJ@Z@4_NA = 0x00888DB0 crc.obj size:0x1
+
+# memory_pool.obj
+?memory_pool_block_compute_actual_size@@YAJJ@Z = 0x000DFFB0 memory_pool.obj
+?memory_pool_block_new@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000DFFE0 memory_pool.obj
+?memory_pool_block_new_from_end_of_pool@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0030 memory_pool.obj
+?memory_pool_block_new_from_front_of_pool@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0170 memory_pool.obj
+?memory_pool_block_new_from_in_between_blocks@@YAPAUmemory_pool_block@@PAUmemory_pool@@J@Z = 0x000E0270 memory_pool.obj
+?memory_pool_verify@@YAXPAUmemory_pool@@@Z = 0x000E0390 memory_pool.obj
+?memory_pool_block_valid@@YA_NPAUmemory_pool@@PAUmemory_pool_block@@@Z = 0x000E0630 memory_pool.obj
+?memory_pool_block_get@@YAPAUmemory_pool_block@@PAUmemory_pool@@PAPAX@Z = 0x000E06B0 memory_pool.obj

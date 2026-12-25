@@ -90,14 +90,14 @@ bool circular_queue_queue_data(circular_queue *queue, void *data, long data_size
 
 	if (circular_queue_size(queue) + data_size < queue->buffer_size)
 	{
-		long bytes_to_end = queue->buffer_size - queue->write_offset;
+		long bytes_until_end = queue->buffer_size - queue->write_offset;
 
-		if (data_size >= bytes_to_end)
+		if (data_size >= bytes_until_end)
 		{
-			csmemcpy(queue->buffer + queue->write_offset, data, bytes_to_end);
+			csmemcpy(queue->buffer + queue->write_offset, data, bytes_until_end);
 			queue->write_offset = 0;
-			data = offset_pointer(data, bytes_to_end);
-			data_size -= bytes_to_end;
+			data = offset_pointer(data, bytes_until_end);
+			data_size -= bytes_until_end;
 		}
 
 		if (data_size > 0)
@@ -122,15 +122,15 @@ bool circular_queue_dequeue_data(circular_queue *queue, void *data, long data_si
 
 	if (data_size <= circular_queue_size(queue))
 	{
-		long bytes_to_end = queue->buffer_size - queue->read_offset;
+		long bytes_until_end = queue->buffer_size - queue->read_offset;
 		long read_offset = queue->read_offset;
 
-		if (data_size >= bytes_to_end)
+		if (data_size >= bytes_until_end)
 		{
-			csmemcpy(data, queue->buffer + read_offset, bytes_to_end);
+			csmemcpy(data, queue->buffer + read_offset, bytes_until_end);
 			read_offset = 0;
-			data = offset_pointer(data, bytes_to_end);
-			data_size -= bytes_to_end;
+			data = offset_pointer(data, bytes_until_end);
+			data_size -= bytes_until_end;
 		}
 
 		if (data_size > 0)

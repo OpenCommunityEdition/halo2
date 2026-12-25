@@ -10,9 +10,6 @@
 
 struct memory_pool;
 
-class c_allocation_base;
-struct memory_pool;
-
 /* ---------- prototypes */
 
 memory_pool *memory_pool_new(char const *name, long size);
@@ -21,10 +18,8 @@ void memory_pool_toggle_reference_tracking(memory_pool *pool, bool track_referen
 long memory_pool_allocation_size(long size);
 void memory_pool_initialize(memory_pool *pool, char const *name, long size);
 void memory_pool_clear(memory_pool *pool);
-inline bool memory_pool_block_allocate(memory_pool *pool, void **reference, long size);
-bool memory_pool_block_allocate(memory_pool *pool, void **reference, long size, char const *file, long line);
-inline bool memory_pool_block_reallocate(memory_pool *pool, void **reference, long new_size);
-bool memory_pool_block_reallocate(memory_pool *pool, void **reference, long new_size, char const *file, long line);
+bool memory_pool_block_allocate(memory_pool *pool, void **reference, long size);
+bool memory_pool_block_reallocate(memory_pool *pool, void **reference, long new_size);
 void memory_pool_block_free(memory_pool *pool, void **reference);
 long memory_pool_get_block_size(memory_pool *pool, void **reference);
 void memory_pool_compact(memory_pool *pool);
@@ -32,17 +27,5 @@ void memory_pool_check_validity(memory_pool *pool);
 long memory_pool_get_free_size(memory_pool *pool);
 long memory_pool_get_used_size(memory_pool *pool);
 long memory_pool_get_contiguous_free_size(memory_pool *pool);
-
-/* ---------- inline code */
-
-inline bool memory_pool_block_allocate(memory_pool *pool, void **reference, long size)
-{
-	return memory_pool_block_allocate(pool, reference, size, NULL, 0);
-}
-
-inline bool memory_pool_block_reallocate(memory_pool *pool, void **reference, long new_size)
-{
-	return memory_pool_block_reallocate(pool, reference, new_size, NULL, 0);
-}
 
 #endif // __MEMORY_POOL_H__

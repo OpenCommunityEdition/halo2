@@ -16,6 +16,7 @@
 	} while (0)
 
 #define match_malloc(file, line, size) debug_malloc(size, false, file, line, NULL, NULL, NULL)
+#define match_realloc(file, line, pointer, size) debug_realloc(pointer, size, false, file, line, NULL, NULL, NULL)
 #define match_free(file, line, pointer) debug_free(pointer, file, line)
 
 // Release versions don't track memory: every block comes straight from the system.

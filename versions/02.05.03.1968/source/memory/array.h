@@ -43,9 +43,9 @@ bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill);
 long dynamic_array_add_element(dynamic_array *array);
 bool dynamic_array_insert_element(dynamic_array *array, long index);
 void dynamic_array_delete_element(dynamic_array *array, long index);
-void dynamic_array_swap_elements(dynamic_array *a, dynamic_array *b);
+void dynamic_array_swap_elements(dynamic_array *array0, dynamic_array *array1);
 void *dynamic_array_get_element(dynamic_array const *array, long index, long element_size);
-bool map_sort_compare_function(long a, long b, void const *data);
+bool map_sort_compare_function(long inA, long inB, void const *compare_data);
 
 /* ---------- templates */
 
@@ -316,6 +316,7 @@ struct array_template
 		{
 			long index;
 			map_sort_data data;
+			byte *temp_buffer;
 
 			for (index = 0; index < count; index++)
 			{
@@ -330,7 +331,7 @@ struct array_template
 
 			qsort_4byte(inverse_map_table->elements, count, map_sort_compare_function, &data);
 
-			char *temp_buffer = new char[count * element_size];
+			temp_buffer = new byte[count * element_size];
 
 			match_assert(ARRAY_H, 419, temp_buffer);
 
@@ -351,7 +352,7 @@ struct array_template
 			}
 
 			csmemcpy(elements, temp_buffer, count * element_size);
-			delete[] temp_buffer;
+			delete temp_buffer;
 		}
 	}
 

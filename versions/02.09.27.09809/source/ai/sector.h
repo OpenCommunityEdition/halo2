@@ -339,7 +339,6 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *iterator);
 #ifdef TAG_BUILD
 void get_sector_normal(sector_constructor *sector, real_vector3d *normal);
 bool characterize_sector_constructor(sector_constructor *sector, real_vector3d *normal);
-bool initialize_sector_constructor_from_surface(sector_constructor *sector, collision_bsp *bsp, long index, bool *out_open_edge_detected);
 long create_link(long index);
 long create_sector(long index);
 long create_vertex(void);
@@ -351,7 +350,7 @@ bool plane_line_segment_intersection(real_plane3d const *plane, real_point3d con
 bool plane_line_segment_intersection2d(real_plane2d const *plane, real_point2d const *p0, real_point2d const *p1, real_point2d *intersection);
 bool quick_intersection(long sector_index0, long sector_index1);
 bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d const *normal0, real_vector3d const *normal1, real_point3d *p0, real_point3d *p1, bool *sector0_bounds_p0, bool *sector0_bounds_p1, bool *sector1_bounds_p0, bool *sector1_bounds_p1, long *collinear_link_index0, short *collinear_link_count0, long *collinear_link_index1, short *collinear_link_count1);
-bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_point3d *point, real_vector3d *vector);
+bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_vector3d const *normal0, real_vector3d const *normal1, real_point3d *point, real_vector3d *vector);
 void sector_link_iterator_new(sector_link_iterator *iterator, long sector_index, long first_link_index);
 link_constructor *sector_link_iterator_next(sector_link_iterator *iterator);
 void sector_vertex_link_iterator_new(sector_vertex_link_iterator *iterator, long vertex_index, long link_index);

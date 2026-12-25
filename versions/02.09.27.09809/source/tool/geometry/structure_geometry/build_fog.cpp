@@ -86,7 +86,7 @@ static long find_highest_priority_fog_zone(structure_bsp const *structure, tag_b
 static void build_cluster_fog_designators(structure_bsp *structure, scenario const *scenario);
 static void report_cluster_fog_errors(structure_bsp const *structure, error_report_state *errors);
 static void sort_fog_debug_info(structure_bsp *structure);
-static __forceinline void render_line_block_add_cube(tag_block *block, short type, short code, short pad_thai, real_point3d const *center, real radius);
+static __forceinline void render_line_block_add_cube(tag_block *block, short type, char code, short pad_thai, real_point3d const *center, real radius);
 static void triangle_find_clusters(s_structure_debug_info *debug_info, structure_builder const *builder, long fog_plane_index, long triangle_index, real_plane3d const *plane, unsigned long *hit_cluster_bitvector);
 static void fog_plane_find_clusters(structure_builder const *builder, real_plane3d const *plane, s_structure_debug_info *debug_info, long fog_plane_index, unsigned long *hit_cluster_bitvector);
 static void add_triangle_edge_lines(real_plane3d const *plane, array_template<s_fog_triangle> const *triangles, short boundary_type, short internal_type, tag_block *result);
@@ -680,7 +680,7 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 
 								csnzprintf(category_name, sizeof(category_name), "portal cuts media unevenly (code= %d)", code);
 								report_index = match_report_warning(THIS_FILE, 859)(errors, category_name, "portal #%d cuts fog zone #%d (media #%d)", portal_index, fog_zone_index, fog_zone->media_index);
-								errors->add_polygon(report_index, TAG_BLOCK_GET_ELEMENT(&portal->vertices, 0, real_point3d), portal->vertices.count, global_real_argb_red);
+								errors->add_polygon_outline(report_index, TAG_BLOCK_GET_ELEMENT(&portal->vertices, 0, real_point3d), portal->vertices.count, global_real_argb_red);
 							}
 						}
 					}
@@ -1043,7 +1043,7 @@ static void sort_fog_debug_info(structure_bsp *structure)
 	}
 }
 
-static __forceinline void render_line_block_add_cube(tag_block *block, short type, short code, short pad_thai, real_point3d const *center, real radius)
+static __forceinline void render_line_block_add_cube(tag_block *block, short type, char code, short pad_thai, real_point3d const *center, real radius)
 {
 	long render_line_index;
 	s_structure_debug_info_render_line *render_line;

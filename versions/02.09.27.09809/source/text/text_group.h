@@ -45,6 +45,14 @@ struct s_multilingual_unicode_string_list_group_header
 	s_language_pack_offsets language_pack_offsets[k_language_count];
 };
 
+#ifdef TAG_BUILD
+struct s_multilingual_unicode_string_reference
+{
+	string_id id;
+	long offsets[k_language_count]; // into the text data, NONE without a string
+};
+#endif
+
 struct s_string_reference
 {
 	string_id id;

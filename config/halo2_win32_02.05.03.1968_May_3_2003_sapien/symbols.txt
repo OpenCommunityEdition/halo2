@@ -15309,3 +15309,24 @@ _k_half_circle = 0x008A158C scenario_object_datum_game_view_message_handler.obj 
 _k_quarter_circle = 0x008A1590 scenario_object_datum_game_view_message_handler.obj size:0x4
 _k_eighth_circle = 0x008A1594 scenario_object_datum_game_view_message_handler.obj size:0x4
 _scenario_object_handler = 0x008A1598 scenario_object_datum_game_view_message_handler.obj size:0x4
+
+# order_game_view_message_handler.obj
+_k_2pi = 0x00714D28 order_game_view_message_handler.obj size:0x4
+_k_pi = 0x00714D2C order_game_view_message_handler.obj size:0x4
+_k_half_pi = 0x00714D30 order_game_view_message_handler.obj size:0x4
+_k_quarter_pi = 0x00714D34 order_game_view_message_handler.obj size:0x4
+_k_one_over_root2 = 0x00714D38 order_game_view_message_handler.obj size:0x4
+_k_cosine30 = 0x00714D3C order_game_view_message_handler.obj size:0x4
+_k_sine30 = 0x00714D40 order_game_view_message_handler.obj size:0x4
+??_7orders_game_view_message_handler@@6B@ = 0x00714D48 order_game_view_message_handler.obj size:0x10
+??_R2orders_game_view_message_handler@@8 = 0x007E816C order_game_view_message_handler.obj size:0xD
+??_R0?AVorders_game_view_message_handler@@@8 = 0x008058FC order_game_view_message_handler.obj size:0x2F
+_k_cosine45 = 0x008A1524 order_game_view_message_handler.obj size:0x4
+_k_sine45 = 0x008A1528 order_game_view_message_handler.obj size:0x4
+_k_cosine60 = 0x008A152C order_game_view_message_handler.obj size:0x4
+_k_sine60 = 0x008A1530 order_game_view_message_handler.obj size:0x4
+_k_full_circle = 0x008A1534 order_game_view_message_handler.obj size:0x4
+_k_half_circle = 0x008A1538 order_game_view_message_handler.obj size:0x4
+_k_quarter_circle = 0x008A153C order_game_view_message_handler.obj size:0x4
+_k_eighth_circle = 0x008A1540 order_game_view_message_handler.obj size:0x4
+?orders_handler@@3Vorders_game_view_message_handler@@A = 0x008A1544 order_game_view_message_handler.obj size:0xC

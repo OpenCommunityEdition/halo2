@@ -164,7 +164,7 @@ void decals_initialize_for_new_structure_bsp(void)
 	if (global_decal_data->valid)
 	{
 		long decal_index;
-		long iterations = 0;
+		long loop_count = 0;
 
 		match_assert(THIS_FILE, 678, decal_globals);
 
@@ -174,7 +174,7 @@ void decals_initialize_for_new_structure_bsp(void)
 			decal_datum *decal = decal_get(decal_index);
 			long next_decal_index = decal->next_decal_index;
 
-			if (iterations++ > MAXIMUM_DECALS_PER_MAP)
+			if (loop_count++ > MAXIMUM_DECALS_PER_MAP)
 			{
 				error(_error_silent, "### ERROR decals: infinite loop -- tell Bernie!!");
 				break;
@@ -283,14 +283,14 @@ void decals_dispose_from_old_structure_bsp(void)
 			{
 				long first_decal_index = decal_get_first_decal_index(cluster_index, layer);
 				long decal_index = first_decal_index;
-				long iterations = 0;
+				long loop_count = 0;
 
 				while (decal_index != NONE)
 				{
 					decal_datum *decal = decal_get(decal_index);
 					long next_decal_index = decal->next_decal_index;
 
-					if (iterations++ > MAXIMUM_DECALS_PER_MAP)
+					if (loop_count++ > MAXIMUM_DECALS_PER_MAP)
 					{
 						error(_error_silent, "### ERROR decals: infinite loop -- tell Bernie!!");
 						break;
@@ -401,7 +401,7 @@ static void decal_update(long decal_index)
 	decal_definition const *definition;
 	static bool locked_count_warning_issued = false;
 	decal_datum *decal = decal_get(decal_index);
-	real elapsed_time = (real)(game_time_get() - decal->creation_time) * k_seconds_per_tick;
+	real elapsted_time = (real)(game_time_get() - decal->creation_time) * k_seconds_per_tick;
 
 	match_assert(THIS_FILE, 320, decal->definition_index!=NONE);
 	definition = decal_definition_get(decal->definition_index);
@@ -409,11 +409,11 @@ static void decal_update(long decal_index)
 
 	if (!TEST_FLAG(decal->flags, _decal_permanent_bit))
 	{
-		if (decal->lifetime == 0.0f || elapsed_time < decal->lifetime)
+		if (decal->lifetime == 0.0f || elapsted_time < decal->lifetime)
 		{
-			if (decal->lifetime > 0.0f && decal->decay_time > 0.0f && decal->lifetime - elapsed_time < decal->decay_time)
+			if (decal->lifetime > 0.0f && decal->decay_time > 0.0f && decal->lifetime - elapsted_time < decal->decay_time)
 			{
-				real f = (decal->lifetime - elapsed_time) / decal->decay_time;
+				real f = (decal->lifetime - elapsted_time) / decal->decay_time;
 
 				match_assert(THIS_FILE, 335, f>=0.0f && f<=1.0f);
 				decal->intensity = (byte)real_to_long_round(f * UNSIGNED_CHAR_MAX);
@@ -1181,11 +1181,11 @@ static void decal_sprite_get_bounds(decal_definition const *definition, short se
 
 	{
 		real scale = radius / definition->runtime_maximum_sprite_extent;
-		real width_scale = (real)bitmap->width * scale;
+		real x_scale = (real)bitmap->width * scale;
 		real height_scale = (real)bitmap->height * scale * aspect_ratio;
 
-		extent->x0 = (-sprite->registration_point.x) * width_scale;
-		extent->x1 = (-sprite->registration_point.x + sprite->bounds.x1 - sprite->bounds.x0) * width_scale;
+		extent->x0 = (-sprite->registration_point.x) * x_scale;
+		extent->x1 = (-sprite->registration_point.x + sprite->bounds.x1 - sprite->bounds.x0) * x_scale;
 		extent->y0 = (-sprite->registration_point.y) * height_scale;
 		extent->y1 = (-sprite->registration_point.y + sprite->bounds.y1 - sprite->bounds.y0) * height_scale;
 	}
@@ -1194,14 +1194,14 @@ static void decal_sprite_get_bounds(decal_definition const *definition, short se
 static long decal_insert(long cache_index, short cluster_index, short layer, long next_decal_index, bool permanent)
 {
 	static bool locked_count_warning_issued = false;
-	long new_decal_index = datum_new_at_index(global_decal_data, cache_index);
+	long decal_index = datum_new_at_index(global_decal_data, cache_index);
 
 	match_assert(THIS_FILE, 492, cluster_index>=0 && cluster_index<MAXIMUM_CLUSTERS_PER_STRUCTURE);
 	match_assert(THIS_FILE, 493, layer>=0 && layer<NUMBER_OF_DECAL_LAYERS);
 
-	if (new_decal_index != NONE)
+	if (decal_index != NONE)
 	{
-		decal_datum *decal = decal_get(new_decal_index);
+		decal_datum *decal = decal_get(decal_index);
 
 		if (permanent)
 		{
@@ -1215,7 +1215,7 @@ static long decal_insert(long cache_index, short cluster_index, short layer, lon
 			if (++decal_globals->locked_count > DECAL_LOCK_UPPER_LIMIT)
 			{
 				c_data_iterator<decal_datum> iterator;
-				short iterations = 0;
+				short loop_count = 0;
 
 				iterator.begin(global_decal_data);
 
@@ -1236,7 +1236,7 @@ static long decal_insert(long cache_index, short cluster_index, short layer, lon
 					{
 						iterator.begin(global_decal_data);
 
-						if (++iterations >= MAXIMUM_DECAL_UNLOCK_PASSES)
+						if (++loop_count >= MAXIMUM_DECAL_UNLOCK_PASSES)
 						{
 							error(_error_silent, "### ERROR decals: failed to unlock decals during insert -- tell Bernie!!");
 							return NONE;
@@ -1264,14 +1264,14 @@ static long decal_insert(long cache_index, short cluster_index, short layer, lon
 
 			if (next->prev_decal_index != NONE)
 			{
-				decal_get(next->prev_decal_index)->next_decal_index = new_decal_index;
+				decal_get(next->prev_decal_index)->next_decal_index = decal_index;
 			}
 			else
 			{
-				decal_set_first_decal_index(cluster_index, layer, new_decal_index);
+				decal_set_first_decal_index(cluster_index, layer, decal_index);
 			}
 
-			next->prev_decal_index = new_decal_index;
+			next->prev_decal_index = decal_index;
 			decal->prev_decal_index = next->prev_decal_index;
 			decal->next_decal_index = next_decal_index;
 			decal->cluster_index = cluster_index;
@@ -1279,7 +1279,7 @@ static long decal_insert(long cache_index, short cluster_index, short layer, lon
 		}
 		else
 		{
-			decal_reinsert(new_decal_index, cluster_index, layer);
+			decal_reinsert(decal_index, cluster_index, layer);
 		}
 	}
 	else
@@ -1287,7 +1287,7 @@ static long decal_insert(long cache_index, short cluster_index, short layer, lon
 		error(_error_silent, "### ERROR failed to insert decal");
 	}
 
-	return new_decal_index;
+	return decal_index;
 }
 
 static void decal_projection_create(real_matrix4x3 const *basis, real_rectangle2d const *extent, decal_projection *projection)
@@ -1366,7 +1366,7 @@ static void decal_clip_to_surface(decal_projection const *projection, struct dec
 			real_point2d current_surface_point2d;
 			long edge_index = surface->first_edge_index;
 			short edge_count = 0;
-			real_point2d const *input_points = projection->decal_points2d;
+			real_point2d const *decal_points2d_in = projection->decal_points2d;
 			short input_point_count = k_vertices_per_quad_count;
 			unsigned long clip_flags = 0;
 
@@ -1394,7 +1394,7 @@ static void decal_clip_to_surface(decal_projection const *projection, struct dec
 
 					input_point_count = convex_polygon2d_clip_to_plane(
 						input_point_count,
-						input_points,
+						decal_points2d_in,
 						&surface_edge_plane,
 						MAXIMUM_POINTS_PER_DECAL_SURFACE,
 						output_points,
@@ -1435,7 +1435,7 @@ static void decal_clip_to_surface(decal_projection const *projection, struct dec
 					input_point_count = 0;
 				}
 
-				input_points = output_points;
+				decal_points2d_in = output_points;
 				edge_index = edge->edge_indices[forward];
 				edge_count++;
 				surface_point2d_previous = current_surface_point2d;
@@ -1460,14 +1460,14 @@ static void decal_clip_to_surface(decal_projection const *projection, struct dec
 					real u;
 					real v;
 
-					vector_from_points2d(&projection->decal_points2d[0], &input_points[point_index], &vector);
+					vector_from_points2d(&projection->decal_points2d[0], &decal_points2d_in[point_index], &vector);
 					u = cross_product2d(&vector, &projection->texture_v_axis) * projection->texture_scale;
 					v = -projection->texture_scale * cross_product2d(&vector, &projection->texture_u_axis);
 					geometry->decal_vertices[geometry->decal_vertex_count].texcoord.x = u;
 					geometry->decal_vertices[geometry->decal_vertex_count].texcoord.y = v;
 					geometry->decal_vertices[geometry->decal_vertex_count].clipped = TEST_FLAG(clip_flags, point_index);
 					project_point2d(
-						&input_points[point_index],
+						&decal_points2d_in[point_index],
 						&surface_plane,
 						projection->axis,
 						projection->sign,

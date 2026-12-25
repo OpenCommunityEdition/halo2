@@ -120,6 +120,25 @@ struct s_scenario_ai_resource
 	tag_block trigger_volume_references;
 };
 
+/* While it exists, the tags that are used are no dependencies of the tag that is being loaded. */
+class c_tag_group_dependencies_untracked
+{
+public:
+	c_tag_group_dependencies_untracked() :
+		m_tag_index(tag_group_dependencies_get_tracked_tag_index())
+	{
+		tag_group_dependencies_set_tracked_tag_index(NONE);
+	}
+
+	~c_tag_group_dependencies_untracked()
+	{
+		tag_group_dependencies_set_tracked_tag_index(m_tag_index);
+	}
+
+private:
+	long m_tag_index;
+};
+
 struct scenario_resource_private_definition
 {
 	scenario_resource_type type;
@@ -258,7 +277,7 @@ static bool scenario_update_split_ai(long scenario_index, long ai_resource_index
 
 /* ---------- globals */
 
-extern tag_block_definition scenario_block;
+extern tag_group scenario_group;
 extern tag_block_definition decorator_placement_definition_block;
 extern tag_block_definition device_group_block;
 extern tag_block_definition dont_use_me_scenario_environment_object_block;
@@ -1428,10 +1447,10 @@ bool scenario_delete_split_ai(struct scenario *scenario)
 	tag_block scenario_root_block;
 	tag_block resource_block;
 
-	tag_block_initialize(&scenario_root_block, &scenario_block);
+	tag_block_initialize(&scenario_root_block, scenario_group.header_block_definition);
 	scenario_root_block.count = 1;
 	scenario_root_block.address = scenario;
-	tag_block_initialize(&resource_block, &scenario_ai_resource_block);
+	tag_block_initialize(&resource_block, scenario_ai_resource_group.header_block_definition);
 
 	return scenario_update_split_ai_recursive(NONE, NONE, &scenario_root_block, &resource_block, _split_ai_delete);
 }
@@ -1869,10 +1888,13 @@ static void scenario_resource_release_shared_blocks(long type, long resource_ind
 		scenario_resource_private_definition const *definition = get_resource_definition(type);
 		void *resource = tag_get(definition->group_tag, resource_index);
 		bool released = false;
-		scenario_resource_field_definition const *resource_field;
+		scenario_resource_field_definition const *fields = definition->fields;
+		long field_index;
 
-		for (resource_field = definition->fields; resource_field->type != _scenario_resource_field_terminator; resource_field++)
+		for (field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
 		{
+			scenario_resource_field_definition const *resource_field = &fields[field_index];
+
 			if (resource_field->type == _scenario_resource_block_share)
 			{
 				tag_block_initialize((tag_block *)((byte *)resource + resource_field->resource_offset), (tag_block_definition *)resource_field->definition);
@@ -2249,10 +2271,12 @@ void scenario_delete_data_in_resources(struct scenario *scenario)
 
 			if (tag_file_exists(reference->group_tag, reference->name))
 			{
-				scenario_resource_field_definition const *resource_field;
+				scenario_resource_field_definition const *fields = get_resource_definition(type)->fields;
+				long field_index;
 
-				for (resource_field = get_resource_definition(type)->fields; resource_field->type != _scenario_resource_field_terminator; resource_field++)
+				for (field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
 				{
+					scenario_resource_field_definition const *resource_field = &fields[field_index];
 					void *address = (byte *)scenario + resource_field->scenario_offset;
 
 					switch (resource_field->type)
@@ -2438,17 +2462,11 @@ bool scenario_merge_scenario_resources(long scenario_index)
 
 bool scenario_cluster_data_is_out_of_date(long scenario_index, long cluster_data_index)
 {
-	long tracked_tag_index = tag_group_dependencies_get_tracked_tag_index();
+	c_tag_group_dependencies_untracked untracked;
 	bool out_of_date = false;
-	struct scenario *scenario;
-	scenario_structure_bsp_reference *bsp_reference;
-	long structure_bsp_index;
-
-	tag_group_dependencies_set_tracked_tag_index(NONE);
-
-	scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
-	structure_bsp_index = tag_loaded(bsp_reference->structure_bsp.group_tag, bsp_reference->structure_bsp.name);
+	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
+	long structure_bsp_index = tag_loaded(bsp_reference->structure_bsp.group_tag, bsp_reference->structure_bsp.name);
 
 	if (structure_bsp_index != NONE)
 	{
@@ -2458,8 +2476,6 @@ bool scenario_cluster_data_is_out_of_date(long scenario_index, long cluster_data
 		out_of_date = cluster_data->structure_bsp_checksum != structure->import_info_checksum
 			|| cluster_data->cluster_centroids.count != structure->clusters.count;
 	}
-
-	tag_group_dependencies_set_tracked_tag_index(tracked_tag_index);
 
 	return out_of_date;
 }

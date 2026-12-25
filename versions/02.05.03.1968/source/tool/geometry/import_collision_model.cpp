@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/progress.h"
 #include "errors/error_report.h"
 #include "math/real_math.h"
 #include "memory/array.h"
@@ -144,7 +145,7 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 
 		if (geometry.jms_file_count == 0)
 		{
-			file_reference_get_name(directory, FLAG(0), name);
+			file_reference_get_name(directory, FLAG(_name_directory_bit), name);
 			error(_error_silent, "### ERROR couldn't load any intermediate geometries from directory '%s'", name);
 			success = false;
 		}
@@ -273,7 +274,7 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 		}
 	}
 
-	file_reference_get_name(directory, FLAG(0), name);
+	file_reference_get_name(directory, FLAG(_name_directory_bit), name);
 	report_state.write_to_vrml_file(name);
 	tag_block_delete_all_elements(&collision_model->errors);
 	report_state.write_to_tag(false, &collision_model->errors);

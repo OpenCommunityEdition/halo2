@@ -96,7 +96,7 @@ static long import_physics(file_reference *directory, char const *name, bool ver
 			{
 				char directory_name[256];
 
-				file_reference_get_name(directory, FLAG(0), directory_name);
+				file_reference_get_name(directory, FLAG(_name_directory_bit), directory_name);
 				error(_error_silent, "### ERROR couldn't load any intermediate geometries from directory '%s'", directory_name);
 			}
 			else if (geometry.build())

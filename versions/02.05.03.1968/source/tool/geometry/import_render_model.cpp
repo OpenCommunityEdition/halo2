@@ -155,7 +155,7 @@ static bool import_render_model_from_directory(long flags, long tag_index, char 
 
 		if (geometry.jms_file_count == 0)
 		{
-			file_reference_get_name(directory, FLAG(0), name);
+			file_reference_get_name(directory, FLAG(_name_directory_bit), name);
 			error(_error_silent, "### ERROR couldn't load any JMS files from directory '%s'", name);
 			success = false;
 		}
@@ -306,7 +306,7 @@ void extract_render_model_data(char **arguments)
 			_snprintf(path, sizeof(path), "temp\\%s", tag_name_strip_path(import_file->path));
 			file_reference_create_from_path(&file, path, false);
 			if (file_create(&file) &&
-				file_open(&file, FLAG(1), &open_error) &&
+				file_open(&file, FLAG(_permission_write_bit), &open_error) &&
 				tag_import_extract_to_file(&render_model->import_info, file_index, &file))
 			{
 				printf("    done.\n");

@@ -95,8 +95,8 @@ static void import_structure_from_jms_with_command(void (*command)(char **argume
 	char parent_directory_name[256];
 
 	file_reference_create_from_path(&file, arguments[0], false);
-	file_reference_get_name(&file, FLAG(3), extension);
-	file_reference_get_name(&file, FLAG(1), parent_directory_name);
+	file_reference_get_name(&file, FLAG(_name_extension_bit), extension);
+	file_reference_get_name(&file, FLAG(_name_parent_directory_bit), parent_directory_name);
 
 	if (!csstricmp(parent_directory_name, "structure") && !csstricmp(extension, "jms"))
 	{
@@ -105,7 +105,7 @@ static void import_structure_from_jms_with_command(void (*command)(char **argume
 		char *command_arguments[2];
 		char *separator;
 
-		file_reference_get_name(&file, FLAG(0), directory_name);
+		file_reference_get_name(&file, FLAG(_name_directory_bit), directory_name);
 		separator = strrchr(directory_name, '\\');
 		if (separator)
 		{
@@ -116,7 +116,7 @@ static void import_structure_from_jms_with_command(void (*command)(char **argume
 			directory_name[0] = 0;
 		}
 
-		file_reference_get_name(&file, FLAG(2), name);
+		file_reference_get_name(&file, FLAG(_name_filename_bit), name);
 		command_arguments[0] = directory_name;
 		command_arguments[1] = name;
 		command(command_arguments);
@@ -270,7 +270,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 
 	tool_progress_set_persistent(verbose);
 
-	file_reference_get_name(file, FLAG(2) | FLAG(3), file_name);
+	file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), file_name);
 	printf("--- %s\n", file_name);
 
 	if (!tag_import_begin(&structure->import_info) || !tag_import_add_file(&structure->import_info, file))
@@ -281,7 +281,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 	if (success)
 	{
 		geometry.setup(tag_get_name(tag_index), directory_name, &report_state, (verbose ? FLAG(_connected_geometry_parameter_verbose_bit) : 0) | FLAG(_connected_geometry_parameter_ignore_regions_bit) | FLAG(_connected_geometry_parameter_ignore_LODs_bit));
-		collision_geometry.setup(&geometry, NONE, &report_state, verbose ? FLAG(0) : 0);
+		collision_geometry.setup(&geometry, NONE, &report_state, verbose ? FLAG(_collision_geometry_verbose_bit) : 0);
 		render_geometry.setup(&geometry, &builder, &report_state);
 		builder.setup(&geometry, &collision_geometry, &report_state, (verbose ? FLAG(_structure_builder_parameter_verbose_bit) : 0) | (write_leaf_map ? FLAG(_structure_builder_parameter_write_leaf_map_bit) : 0) | (convex_portals_only ? FLAG(_structure_builder_parameter_convex_portals_only_bit) : 0));
 

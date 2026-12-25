@@ -61,10 +61,10 @@ static bool import_unicode_file(s_file_reference *file, void *user_data);
 static bool import_language_file(s_file_reference *file, long tag_index, e_language language, long expected_string_count, long *string_count);
 static bool import_unicode_text(wchar_t const *text, long tag_index, e_language language, long expected_string_count, long *string_count);
 static unsigned long process_unicode_text(wchar_t *data, long size, long tag_index);
-static bool text_import_add_string(string_id id, e_language language, wchar_t const *string);
+static bool text_import_add_string(e_language language, string_id id, wchar_t const *string);
 static void text_import_load_from_tag(s_multilingual_unicode_string_list_group_header const *string_list);
 static void text_import_save_to_tag(s_multilingual_unicode_string_list_group_header *string_list);
-static void write_unicode_property_ranges(char const *source_name, char const *property_name, FILE *destination);
+void write_unicode_property_ranges(char const *source_name, char const *property_name, FILE *destination);
 
 /* ---------- globals */
 
@@ -133,24 +133,7 @@ static bool import_unicode_file(s_file_reference *file, void *user_data)
 				get_localized_data_directory_name((e_language)language, language_directory_name, sizeof(language_directory_name));
 				csnzprintf(language_path, sizeof(language_path), "%s%s", language_directory_name, relative_path);
 
-				if (language == _language_english)
-				{
-					success = import_language_file(file, tag_index, _language_english, NONE, &string_count);
-					if (success)
-					{
-						english_string_count = string_count;
-						if (string_count > 0)
-						{
-							imported_english = true;
-						}
-						else
-						{
-							error(_error_silent, "### english source file did not have any strings!");
-							success = false;
-						}
-					}
-				}
-				else
+				if (language != _language_english)
 				{
 					s_file_reference language_file;
 
@@ -161,6 +144,23 @@ static bool import_unicode_file(s_file_reference *file, void *user_data)
 					else
 					{
 						string_count = 0;
+					}
+				}
+				else
+				{
+					success = import_language_file(file, tag_index, _language_english, NONE, &string_count);
+					if (success)
+					{
+						english_string_count = string_count;
+						if (string_count <= 0)
+						{
+							error(_error_silent, "### english source file did not have any strings!");
+							success = false;
+						}
+						else
+						{
+							imported_english = true;
+						}
 					}
 				}
 
@@ -201,6 +201,7 @@ static bool import_unicode_file(s_file_reference *file, void *user_data)
 
 static unsigned long process_unicode_text(wchar_t *data, long size, long tag_index)
 {
+	bool success = true;
 	long count;
 
 	match_assert(THIS_FILE, 253, data && (size>0) && !(size&1));
@@ -225,10 +226,13 @@ static unsigned long process_unicode_text(wchar_t *data, long size, long tag_ind
 
 		default:
 			error(_error_silent, "failed to import %s, missing identifier character", tag_get_name(tag_index));
-			return 0;
+			success = false;
+			break;
 	}
 
-	return (ustrlen(data) + 1) * sizeof(wchar_t);
+	count = success ? ustrlen(data) + 1 : 0;
+
+	return count * sizeof(wchar_t);
 }
 
 static bool import_language_file(s_file_reference *file, long tag_index, e_language language, long expected_string_count, long *string_count)
@@ -293,7 +297,7 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 		}
 	}
 
-	for (;;)
+	do
 	{
 		wchar_t const *identifier_end = ustrpbrk(text, L"= \t");
 		wchar_t const *equals = ustrchr(text, '=');
@@ -318,12 +322,14 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 		if (!(identifier_end && line_end && equals && quote &&
 			identifier_end <= equals && text < equals && equals < quote && quote < line_end))
 		{
-			break;
+			error(_error_silent, "malformed string entry");
+			return false;
 		}
 
 		wchar_t wide_identifier[k_maximum_text_import_identifier_length];
 		char identifier[k_maximum_text_import_identifier_length];
 		wchar_t string[k_maximum_text_import_string_length];
+		wchar_t const *source;
 		bool in_string = true;
 		string_id id;
 		long i;
@@ -342,89 +348,91 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 		wchar_string_to_ascii_string(wide_identifier, identifier, sizeof(identifier));
 		id = string_id_new(identifier);
 
-		text = quote + 1;
+		source = quote + 1;
 		for (i = 0; in_string && i < k_maximum_text_import_string_length - 1; i++)
 		{
-			if (text < line_end)
+			if (source < line_end)
 			{
-				if (*text == '"')
+				switch (*source)
 				{
-					in_string = false;
-				}
-				else if (*text == '\\')
-				{
-					switch (text[1])
+				case '\\':
+					switch (source[1])
 					{
-					case '"':
-						string[i] = '"';
-						text += 2;
-						break;
-
-					case '\'':
-						string[i] = '\'';
-						text += 2;
-						break;
-
-					case ';':
-						string[i] = ';';
-						text += 2;
-						break;
-
-					case '?':
-						string[i] = '?';
-						text += 2;
-						break;
-
-					case '\\':
-						string[i] = '\\';
-						text += 2;
-						break;
-
-					case 'a':
-						string[i] = '\a';
-						text += 2;
-						break;
-
-					case 'b':
-						string[i] = '\b';
-						text += 2;
-						break;
-
-					case 'f':
-						string[i] = '\f';
-						text += 2;
-						break;
-
 					case 'n':
 						string[i] = '\n';
-						text += 2;
-						break;
-
-					case 'r':
-						string[i] = '\r';
-						text += 2;
+						source += 2;
 						break;
 
 					case 't':
 						string[i] = '\t';
-						text += 2;
+						source += 2;
 						break;
 
 					case 'v':
 						string[i] = '\v';
-						text += 2;
+						source += 2;
+						break;
+
+					case 'b':
+						string[i] = '\b';
+						source += 2;
+						break;
+
+					case 'r':
+						string[i] = '\r';
+						source += 2;
+						break;
+
+					case 'f':
+						string[i] = '\f';
+						source += 2;
+						break;
+
+					case 'a':
+						string[i] = '\a';
+						source += 2;
+						break;
+
+					case '\\':
+						string[i] = '\\';
+						source += 2;
+						break;
+
+					case '?':
+						string[i] = '?';
+						source += 2;
+						break;
+
+					case '\'':
+						string[i] = '\'';
+						source += 2;
+						break;
+
+					case '"':
+						string[i] = '"';
+						source += 2;
+						break;
+
+					case ';':
+						string[i] = ';';
+						source += 2;
 						break;
 
 					default:
-						error(_error_silent, "###WARNING unknown escape character ('\\%c') : string_id= '%s'", text[1], identifier);
-						string[i] = text[1];
-						text += 2;
+						error(_error_silent, "###WARNING unknown escape character ('\\%c') : string_id= '%s'", (char)source[1], identifier);
+						string[i] = source[1];
+						source += 2;
 						break;
 					}
-				}
-				else
-				{
-					string[i] = *text++;
+					break;
+
+				case '"':
+					in_string = false;
+					break;
+
+				default:
+					string[i] = *source++;
+					break;
 				}
 			}
 			else
@@ -457,7 +465,7 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 
 		if (expected_string_count == NONE || *string_count < expected_string_count)
 		{
-			if (text_import_add_string(id, language, string))
+			if (text_import_add_string(language, id, string))
 			{
 				++*string_count;
 			}
@@ -471,30 +479,24 @@ static bool import_unicode_text(wchar_t const *text, long tag_index, e_language 
 		text = next_line;
 		if (text && (*text == '\r' || *text == '\n' || *text == '\0'))
 		{
-			return success;
-		}
-		if (!success)
-		{
-			return success;
+			break;
 		}
 	}
+	while (success);
 
-	error(_error_silent, "malformed string entry");
-	return false;
+	return success;
 }
 
-static bool text_import_add_string(string_id id, e_language language, wchar_t const *string)
+static bool text_import_add_string(e_language language, string_id id, wchar_t const *string)
 {
-	s_data_iterator iterator;
-	s_text_import_datum *datum;
-	bool success = false;
+	c_data_iterator<s_text_import_datum> iterator;
 
-	data_iterator_begin(&iterator, g_text_import_data);
-	while ((datum = (s_text_import_datum *)data_iterator_next(&iterator)) != NULL)
+	iterator.begin(g_text_import_data);
+	while (iterator.next())
 	{
-		if (datum->id == id)
+		if (iterator.get_datum()->id == id)
 		{
-			ustrnzcpy(datum->strings[language], string, k_maximum_text_import_string_length);
+			ustrnzcpy(iterator.get_datum()->strings[language], string, k_maximum_text_import_string_length);
 			return true;
 		}
 	}
@@ -505,12 +507,12 @@ static bool text_import_add_string(string_id id, e_language language, wchar_t co
 
 		if (datum_index != NONE)
 		{
-			long language_index;
+			s_text_import_datum *datum = (s_text_import_datum *)datum_get(g_text_import_data, datum_index);
+			unsigned long language_index;
 
-			datum = (s_text_import_datum *)datum_get(g_text_import_data, datum_index);
 			datum->id = id;
 
-			for (language_index = k_first_language; language_index < k_language_count; language_index++)
+			for (language_index = k_first_language; language_index < NUMBEROF(datum->strings); language_index++)
 			{
 				if (language_index == language)
 				{
@@ -522,7 +524,7 @@ static bool text_import_add_string(string_id id, e_language language, wchar_t co
 				}
 			}
 
-			success = true;
+			return true;
 		}
 		else
 		{
@@ -535,25 +537,26 @@ static bool text_import_add_string(string_id id, e_language language, wchar_t co
 			get_language_display_name(language), get_language_display_name(_language_english));
 	}
 
-	return success;
+	return false;
 }
 
 static void text_import_save_to_tag(s_multilingual_unicode_string_list_group_header *string_list)
 {
-	s_data_iterator iterator;
-	s_text_import_datum *datum;
+	c_data_iterator<s_text_import_datum> iterator;
 
 	tag_block_delete_all_elements(&string_list->string_references);
 	tag_data_resize(&string_list->text_data, 0);
 
-	data_iterator_begin(&iterator, g_text_import_data);
-	while ((datum = (s_text_import_datum *)data_iterator_next(&iterator)) != NULL)
+	iterator.begin(g_text_import_data);
+	while (iterator.next())
 	{
+		s_text_import_datum const *datum = iterator.get_datum();
+
 		if (datum->strings[_language_english][0])
 		{
 			long block_index = tag_block_add_element(&string_list->string_references);
 			s_multilingual_unicode_string_reference *reference;
-			long language;
+			unsigned long language;
 
 			match_assert(THIS_FILE, 587, block_index!=NONE);
 
@@ -561,7 +564,7 @@ static void text_import_save_to_tag(s_multilingual_unicode_string_list_group_hea
 			reference->id = datum->id;
 			memset(reference->offsets, NONE, sizeof(reference->offsets));
 
-			for (language = k_first_language; language < k_language_count; language++)
+			for (language = k_first_language; language < NUMBEROF(datum->strings); language++)
 			{
 				if (datum->strings[language][0])
 				{
@@ -570,8 +573,8 @@ static void text_import_save_to_tag(s_multilingual_unicode_string_list_group_hea
 					long size;
 
 					wchar_string_to_utf8_string(datum->strings[language], (utf8 *)string, sizeof(string));
-					offset = string_list->text_data.size;
 					size = strlen(string) + 1;
+					offset = string_list->text_data.size;
 
 					if (tag_data_resize(&string_list->text_data, offset + size))
 					{
@@ -599,7 +602,7 @@ static void text_import_load_from_tag(s_multilingual_unicode_string_list_group_h
 		s_multilingual_unicode_string_reference const *reference = &((s_multilingual_unicode_string_reference const *)string_list->string_references.address)[reference_index];
 		long datum_index = datum_new(g_text_import_data);
 		s_text_import_datum *datum;
-		long language;
+		unsigned long language;
 
 		if (datum_index == NONE)
 		{
@@ -610,7 +613,7 @@ static void text_import_load_from_tag(s_multilingual_unicode_string_list_group_h
 		datum = (s_text_import_datum *)datum_get(g_text_import_data, datum_index);
 		datum->id = reference->id;
 
-		for (language = k_first_language; language < k_language_count; language++)
+		for (language = k_first_language; language < NUMBEROF(datum->strings); language++)
 		{
 			// the english strings always come from the file
 			if (reference->offsets[language] >= 0 && language != _language_english)
@@ -626,11 +629,15 @@ static void text_import_load_from_tag(s_multilingual_unicode_string_list_group_h
 }
 
 /* writes the ranges of characters with a property, from the lines of UnicodeData.txt */
-static void write_unicode_property_ranges(char const *source_name, char const *property_name, FILE *destination)
+void write_unicode_property_ranges(char const *source_name, char const *property_name, FILE *destination)
 {
 	FILE *source = fopen(source_name, "r");
 
-	if (source)
+	if (!source)
+	{
+		error(_error_silent, "failed to open src (%s)", source_name);
+	}
+	else
 	{
 		char line[k_maximum_unicode_data_line_length];
 		char first_name[k_maximum_unicode_data_line_length];
@@ -641,30 +648,53 @@ static void write_unicode_property_ranges(char const *source_name, char const *p
 
 		do
 		{
-			char const *name = NULL;
+			result = fgets(line, sizeof(line) - 1, source);
+
 			long character = NONE;
 			bool has_property = false;
+			char const *name;
 
-			result = fgets(line, sizeof(line) - 1, source);
 			if (result)
 			{
-				char const *token = strtok(result, ";");
+				char const *token = strtok_debug(result, ";");
 				long field_count = sscanf(token, "%x", &character);
 
-				name = strtok(NULL, ";");
+				name = strtok_debug(NULL, ";");
 				match_vassert(THIS_FILE, 755, field_count==1, "failed to parse a line of the file");
 
-				while ((token = strtok(NULL, ";")) != NULL)
+				while ((token = strtok_debug(NULL, ";")) != NULL)
 				{
-					if (!strcmp(token, property_name))
+					if (!strcmp_debug(token, property_name))
 					{
 						has_property = true;
 						break;
 					}
 				}
+
+				if (first_character != NONE && character != last_character + 1)
+				{
+					if (first_character <= k_maximum_basic_multilingual_plane_character)
+					{
+						if (first_character == last_character)
+						{
+							fprintf(destination, "\t\t{0x%x, 0x%x}, // %s \n", first_character, first_character, first_name);
+						}
+						else
+						{
+							fprintf(destination, "\t\t{0x%x, 0x%x}, // %s ... %s\n", first_character, last_character, first_name, last_name);
+						}
+					}
+
+					first_character = NONE;
+					last_character = NONE;
+				}
+			}
+			else
+			{
+				has_property = false;
 			}
 
-			if (first_character != NONE && ((result && character != last_character + 1) || !has_property))
+			if (first_character != NONE && !has_property)
 			{
 				if (first_character <= k_maximum_basic_multilingual_plane_character)
 				{
@@ -681,33 +711,34 @@ static void write_unicode_property_ranges(char const *source_name, char const *p
 				first_character = NONE;
 				last_character = NONE;
 			}
-
-			if (has_property)
+			else if (first_character != NONE && has_property)
 			{
-				if (first_character == NONE)
-				{
-					first_character = character;
-					csstrnzcpy(first_name, name, sizeof(first_name));
-				}
-
 				last_character = character;
 				csstrnzcpy(last_name, name, sizeof(last_name));
+			}
+			else if (first_character == NONE && has_property)
+			{
+				first_character = character;
+				csstrnzcpy(first_name, name, sizeof(first_name));
+				last_character = character;
+				csstrnzcpy(last_name, name, sizeof(last_name));
+			}
+			else if (first_character == NONE && !has_property)
+			{
+			}
+			else
+			{
+				match_halt(THIS_FILE, 806);
 			}
 		}
 		while (result);
 
 		fclose(source);
 	}
-	else
-	{
-		error(_error_silent, "failed to open src (%s)", source_name);
-	}
 }
 
 void unicodedata(char **arguments)
 {
-	char const *source_name = arguments[0];
-	char const *destination_name = arguments[1];
 	s_unicode_property properties[] =
 	{
 		{ "// Lu Letter, Uppercase", "Lu" },
@@ -741,9 +772,15 @@ void unicodedata(char **arguments)
 		{ "// Co Other, Private Use", "Co" },
 		{ "// Cn Other, Not Assigned (no characters in the file have this property)", "Cn" }
 	};
+	char const *source_name = arguments[0];
+	char const *destination_name = arguments[1];
 	FILE *destination = fopen(destination_name, "w");
 
-	if (destination)
+	if (!destination)
+	{
+		error(_error_silent, "failed to open dst (%s)", destination_name);
+	}
+	else
 	{
 		unsigned long property_index;
 
@@ -769,9 +806,5 @@ void unicodedata(char **arguments)
 		}
 
 		fclose(destination);
-	}
-	else
-	{
-		error(_error_silent, "failed to open dst (%s)", destination_name);
 	}
 }

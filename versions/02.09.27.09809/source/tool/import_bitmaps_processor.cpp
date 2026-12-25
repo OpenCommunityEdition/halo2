@@ -66,6 +66,11 @@ enum
 	_gradient_spike
 };
 
+/* ---------- macros */
+
+#define REAL_TO_CHANNEL(value) ((byte)PIN(floorf((value) * 256.0f), 0.0f, 255.0f))
+#define BUILD_PIXEL(alpha, red, green, blue) ((((((((dword)(alpha)) << 8) | (red)) << 8) | (green)) << 8) | (blue))
+
 /* ---------- structures */
 
 struct trace_pixel
@@ -149,18 +154,6 @@ static inline bool is_mask(long value)
 static inline bool is_wire(long value)
 {
 	return is_wire_flow(value) || is_wire_seed(value) || is_wire_normal(value);
-}
-
-static __forceinline byte real_to_channel(real value)
-{
-	real scaled_value = value * 256.0f;
-
-	return (byte)PIN(floorf(scaled_value), 0.0f, 255.0f);
-}
-
-static __forceinline dword build_pixel(byte alpha, byte red, byte green, byte blue)
-{
-	return ((((((dword)alpha << 8) | red) << 8) | green) << 8) | blue;
 }
 
 static inline char const *get_error_suffix(long error_count)
@@ -254,10 +247,19 @@ static bool get_direction_offset(long direction, long *dx, long *dy, byte blocke
 		break;
 	}
 
-	if ((*dx > 0 && TEST_FLAG(blocked_directions, _trace_direction_east)) ||
-		(*dx < 0 && TEST_FLAG(blocked_directions, _trace_direction_west)) ||
-		(*dy > 0 && TEST_FLAG(blocked_directions, _trace_direction_south)) ||
-		(*dy < 0 && TEST_FLAG(blocked_directions, _trace_direction_north)))
+	if (*dx > 0 && TEST_FLAG(blocked_directions, _trace_direction_east))
+	{
+		blocked = true;
+	}
+	else if (*dx < 0 && TEST_FLAG(blocked_directions, _trace_direction_west))
+	{
+		blocked = true;
+	}
+	else if (*dy > 0 && TEST_FLAG(blocked_directions, _trace_direction_south))
+	{
+		blocked = true;
+	}
+	else if (*dy < 0 && TEST_FLAG(blocked_directions, _trace_direction_north))
 	{
 		blocked = true;
 	}
@@ -402,7 +404,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 						"### ERROR bad wire value at pixel (%d,%d) - found \"%d\", valid values are {%d,%d,%d,%d,%d}",
 						x,
 						y,
-						(byte)(src_data[address] >> 16),
+						pixel->wire_value,
 						WIRE_VALUE_NONE,
 						WIRE_VALUE_MASK,
 						WIRE_VALUE_NORMAL,
@@ -956,7 +958,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					long address = y * size_x + x;
 					trace_pixel *pixel = &pixels[address];
 
-					if (is_wire_or_mask(pixel->wire_value) && !pixel->visited)
+					if ((is_wire(pixel->wire_value) || is_mask(pixel->wire_value)) && !pixel->visited)
 					{
 						real kernel[KERNEL_SIZE][KERNEL_SIZE] =
 						{
@@ -1128,7 +1130,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				long address = y * size_x + x;
 				trace_pixel *pixel = &pixels[address];
 
-				if (is_wire_or_mask(pixel->wire_value) && !pixel->visited)
+				if ((is_wire(pixel->wire_value) || is_mask(pixel->wire_value)) && !pixel->visited)
 				{
 					if (unused_mask_error_count <= MAXIMUM_REPORTED_ERRORS)
 					{
@@ -1428,20 +1430,20 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							ramp = (1.0f - phase) + (1.0f - phase);
 						}
 
-						dst_data[address] = build_pixel(real_to_channel(pixel->gradient), real_to_channel(ramp), real_to_channel(region), real_to_channel(descending));
+						dst_data[address] = BUILD_PIXEL(REAL_TO_CHANNEL(pixel->gradient), REAL_TO_CHANNEL(ramp), REAL_TO_CHANNEL(region), REAL_TO_CHANNEL(descending));
 					}
 					else
 					{
-						dst_data[address] = build_pixel(
-							real_to_channel(pixel->gradient),
-							real_to_channel((vector.i + 1.0f) * 0.5f),
-							real_to_channel(region),
-							real_to_channel(0.5f - vector.j * 0.5f));
+						dst_data[address] = BUILD_PIXEL(
+							REAL_TO_CHANNEL(pixel->gradient),
+							REAL_TO_CHANNEL((vector.i + 1.0f) * 0.5f),
+							REAL_TO_CHANNEL(region),
+							REAL_TO_CHANNEL(0.5f - vector.j * 0.5f));
 					}
 				}
 				else if (closed)
 				{
-					dst_data[address] = build_pixel(0, 0, real_to_channel(region), 0);
+					dst_data[address] = BUILD_PIXEL(0, 0, REAL_TO_CHANNEL(region), 0);
 				}
 
 				if ((dst_data[address] & 0xFF) == 0xFF)
@@ -1481,10 +1483,10 @@ static bool process_quadratic(dword const *src_data, dword *dst_data, long size_
 			real t = alpha * (1.0f / 255.0f);
 			real s = 1.0f - t;
 			real a = PIN(s * s, 0.0f, 1.0f);
-			real b = PIN(s * t + s * t, 0.0f, 1.0f);
+			real b = PIN(s * t * 2.0f, 0.0f, 1.0f);
 			real c = PIN(t * t, 0.0f, 1.0f);
 
-			dst_data[address] = build_pixel(alpha, real_to_channel(a), real_to_channel(b), real_to_channel(c));
+			dst_data[address] = BUILD_PIXEL(alpha, REAL_TO_CHANNEL(a), REAL_TO_CHANNEL(b), REAL_TO_CHANNEL(c));
 
 			if ((dst_data[address] & 0xFF) == 0xFF)
 			{
@@ -1512,32 +1514,29 @@ static bool process_plasma_control(dword const *src_data, dword *dst_data, long 
 		for (x = 0; x < size_x; x++)
 		{
 			long address = y * size_x + x;
-			dword pixel = src_data[address];
-			byte alpha = (byte)(pixel >> 24);
-			real red = (byte)(pixel >> 16) * (1.0f / 255.0f);
-			real green = (byte)(pixel >> 8) * (1.0f / 255.0f);
-			real blue = (byte)pixel * (1.0f / 255.0f);
+			byte alpha = (byte)(src_data[address] >> 24);
+			real red = ((src_data[address] >> 16) & 0xFF) * (1.0f / 255.0f);
+			real green = ((src_data[address] >> 8) & 0xFF) * (1.0f / 255.0f);
+			real blue = (src_data[address] & 0xFF) * (1.0f / 255.0f);
 			real value;
 
 			if (k >= 0.0f && k != 1.0f)
 			{
-				blue = powf(blue, k);
-				blue = PIN(blue, 0.0f, 1.0f);
+				blue = PIN(powf(blue, k), 0.0f, 1.0f);
 			}
 
 			value = blue < 0.5f ? 1.0f : (1.0f - blue) * blue * 4.0f;
 
 			if (e >= 0.0f && e != 1.0f && value < 1.0f)
 			{
-				value = powf(value, e);
-				value = PIN(value, 0.0f, 1.0f);
+				value = PIN(powf(value, e), 0.0f, 1.0f);
 			}
 
-			dst_data[address] = build_pixel(
+			dst_data[address] = BUILD_PIXEL(
 				alpha,
-				real_to_channel((1.0f - green) * value * red),
-				real_to_channel(value * green * red),
-				real_to_channel(1.0f - value));
+				REAL_TO_CHANNEL((1.0f - green) * value * red),
+				REAL_TO_CHANNEL(value * green * red),
+				REAL_TO_CHANNEL(1.0f - value));
 
 			if ((dst_data[address] & 0xFF) == 0xFF)
 			{
@@ -1610,12 +1609,15 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 					long i, j;
 					real noise_x, noise_y;
 
+					long x0 = x * frequency_x / size_x + frequency_x - 2;
+					long y0 = y * frequency_y / size_y + frequency_y - 2;
+
 					for (j = 0; j < NUMBER_OF_NOISE_SAMPLES; j++)
 					{
 						for (i = 0; i < NUMBER_OF_NOISE_SAMPLES; i++)
 						{
-							long x3 = (x * frequency_x / size_x + frequency_x - 2 + i) % frequency_x;
-							long y3 = (y * frequency_y / size_y + frequency_y - 2 + j) % frequency_y;
+							long x3 = (x0 + i) % frequency_x;
+							long y3 = (y0 + j) % frequency_y;
 
 							match_assert(THIS_FILE, 2265, x3>=0 && x3<frequency_x);
 							match_assert(THIS_FILE, 2266, y3>=0 && y3<frequency_x);
@@ -1843,7 +1845,7 @@ static bool process_noise(dword *dst_data, long size_x, long size_y, long skip_l
 				long address = y * size_x + x;
 				byte value = (byte)PIN(floorf(noise[address] * 256.0f), 0.0f, 255.0f);
 
-				dst_data[address] = build_pixel(value, value, value, value);
+				dst_data[address] = BUILD_PIXEL(value, value, value, value);
 			}
 		}
 	}
@@ -1902,9 +1904,9 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 			{
 				for (x = 0; x < size_x; x++)
 				{
-					real value = powf(buffers[buffer_index][y * size_x + x], exponent) + bias;
+					long address = y * size_x + x;
 
-					buffers[buffer_index][y * size_x + x] = PIN(value, 0.0f, 1.0f);
+					buffers[buffer_index][address] = PIN(powf(buffers[buffer_index][address], exponent) + bias, 0.0f, 1.0f);
 				}
 			}
 
@@ -1918,11 +1920,11 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 		{
 			long address = y * size_x + x;
 
-			dst_data[address] = build_pixel(
-				(byte)PIN(floorf(buffers[3][address] * 256.0f), 0.0f, 255.0f),
-				(byte)PIN(floorf(buffers[0][address] * 256.0f), 0.0f, 255.0f),
-				(byte)PIN(floorf(buffers[1][address] * 256.0f), 0.0f, 255.0f),
-				(byte)PIN(floorf(buffers[2][address] * 256.0f), 0.0f, 255.0f));
+			dst_data[address] = BUILD_PIXEL(
+				REAL_TO_CHANNEL(buffers[3][address]),
+				REAL_TO_CHANNEL(buffers[0][address]),
+				REAL_TO_CHANNEL(buffers[1][address]),
+				REAL_TO_CHANNEL(buffers[2][address]));
 
 			if ((dst_data[address] & 0xFF) == 0xFF)
 			{
@@ -1976,10 +1978,8 @@ static bool process_gradient(dword *dst_data, long size_x, long size_y, real exp
 
 			if (type == _gradient_cosine)
 			{
-				u = 0.5f - cosf(u * _pi) * 0.5f;
-				u = PIN(u, 0.0f, 1.0f);
-				v = 0.5f - cosf(v * _pi) * 0.5f;
-				v = PIN(v, 0.0f, 1.0f);
+				u = PIN(0.5f - cosf(u * _pi) * 0.5f, 0.0f, 1.0f);
+				v = PIN(0.5f - cosf(v * _pi) * 0.5f, 0.0f, 1.0f);
 				w = v;
 			}
 			else if (type == _gradient_spike)
@@ -1988,11 +1988,11 @@ static bool process_gradient(dword *dst_data, long size_x, long size_y, real exp
 
 				u = u + u - 1.0f;
 				v = v + v - 1.0f;
-				distance = 1.0f - fabs(v * v >= u * u ? v : u);
+				distance = 1.0f - fabs(v * v < u * u ? u : v);
 				w = 1.0f - sqrt(1.0f - distance * distance);
 			}
 
-			dst_data[y * size_x + x] = build_pixel(real_to_channel(v * u), real_to_channel(w), real_to_channel(u), real_to_channel(u));
+			dst_data[y * size_x + x] = BUILD_PIXEL(REAL_TO_CHANNEL(v * u), REAL_TO_CHANNEL(w), REAL_TO_CHANNEL(u), REAL_TO_CHANNEL(u));
 		}
 	}
 
@@ -2014,6 +2014,7 @@ static void build_procedural_map(char **arguments, char const *command)
 
 		if (bitmap)
 		{
+			bool known_command = true;
 			bool success;
 
 			if (strcmp(command, "noise") == 0)
@@ -2035,16 +2036,18 @@ static void build_procedural_map(char **arguments, char const *command)
 			else
 			{
 				error(_error_silent, "### unknown command \"%s\"", command);
-				bitmap_delete(bitmap);
-				return;
+				known_command = false;
 			}
 
-			s_file_reference file = build_output_file_reference(arguments[0], command, success);
-			char const *tiff_error = tiff_export(&file, bitmap);
-
-			if (tiff_error)
+			if (known_command)
 			{
-				error(_error_silent, "### ERROR %s", tiff_error);
+				s_file_reference file = build_output_file_reference(arguments[0], command, success);
+				char const *tiff_error = tiff_export(&file, bitmap);
+
+				if (tiff_error)
+				{
+					error(_error_silent, "### ERROR %s", tiff_error);
+				}
 			}
 
 			bitmap_delete(bitmap);

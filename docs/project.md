@@ -120,6 +120,12 @@ For `tool.exe`, whose map lists static functions too:
 - **Assertions that are always true** leave no text in the program. Where only its
   effect on the code around it shows one, its text and line are inferred, and a comment says so (four places).
 
+For `guerilla.exe`:
+
+- **14 functions of `guerilla/tag_remote_command_view.cpp` are missing**: the inline methods of `c_child_dialog_layout_manager` and its
+  `std::deque`. The code in `child_dialog_layout_manager.h` matches them, but the function that used them in this file was left out by the
+  linker and nothing of it is known, so none was invented.
+
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between
 `havok_shapes` and `hud_draw` that left no other trace.

@@ -12,6 +12,7 @@
 
 #include "math/real_math.h"
 #include "memory/array.h"
+#include "sapien/bit_vector.h"
 #include "objects/object_placement.h"
 #include "objects/object_types.h"
 #include "scenario/scenario.h"
@@ -96,6 +97,7 @@ LRESULT CTypeListDlg::OnDeleteType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOO
 	CListViewCtrl type_list = GetDlgItem(IDC_TYPE_LIST);
 
 	long palette_count = palette.size();
+	bit_vector deleted_items(palette_count);
 
 	for (long deleted_index = 0; deleted_index < palette_count; deleted_index++)
 	{
@@ -104,10 +106,11 @@ LRESULT CTypeListDlg::OnDeleteType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOO
 		if (type_list.GetItemState(index, LVIS_SELECTED))
 		{
 			type_list.DeleteItem(index);
-			editor_delete_palette_entry(palette.block, index, global_scenario_index);
+			deleted_items.set_flag(index, true);
 		}
 	}
 
+	editor_delete_block_elements(global_scenario_index, palette.block, deleted_items);
 	editor_set_modified(global_scenario_index, true);
 	global_editor_facade->reset_views(false);
 
@@ -130,7 +133,7 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 	file_names[ofn.nFileOffset - 1] = '\0';
 
 	GetCurrentDirectory(MAX_PATH, old_directory);
-	strncpy(root_directory, editor_current_directory(), MAX_PATH);
+	csstrnzcpy(root_directory, editor_current_directory(), MAX_PATH);
 	SetCurrentDirectory(root_directory);
 	PathRelativePathTo(relative_path, root_directory, FILE_ATTRIBUTE_DIRECTORY, ofn.lpstrFile, 0);
 	csstrnlwr(relative_path, sizeof(relative_path));
@@ -156,10 +159,10 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 
 			if (!tag_directory.IsEmpty())
 			{
-				strcpy(tag_name, tag_directory);
-				strcat(tag_name, "\\");
+				csstrnzcpy(tag_name, tag_directory, sizeof(tag_name));
+				csstrnzcat(tag_name, "\\", sizeof(tag_name));
 			}
-			strcat(tag_name, file_name);
+			csstrnzcat(tag_name, file_name, sizeof(tag_name));
 
 			char *tag_extension = strrchr(tag_name, '.');
 
@@ -296,6 +299,13 @@ LRESULT CTypeListDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 		}
 	}
 
+	struct tag_group const *group = tag_group_get(tag_group);
+
+	if (group && group->default_directory)
+	{
+		csnzprintf(directory, sizeof(directory), "tags\\%s", group->default_directory);
+	}
+	else
 	{
 		CString directory_name(extension);
 		int directory_size = MAX_PATH;
@@ -426,8 +436,14 @@ LRESULT CTypeListDlg::OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 LRESULT CTypeListDlg::OnAddType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
 	char filter[MAX_PATH];
+	unsigned long filter_length = _snprintf(filter, sizeof(filter), "%s tags", extension) + 1;
 
-	sprintf(filter + sprintf(filter, "%s tags", extension) + 1, "*.%s", extension);
+	if (filter_length < sizeof(filter))
+	{
+		filter_length += _snprintf(&filter[filter_length], sizeof(filter) - filter_length, "*.%s", extension) + 1;
+	}
+
+	filter[MIN(filter_length, sizeof(filter) - 1)] = '\0';
 
 	char file_names[2600] = "";
 	CFileDialog dialog(TRUE, extension, NULL, OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_ENABLETEMPLATE | OFN_ENABLEHOOK | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);

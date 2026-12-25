@@ -19,7 +19,6 @@
 #include "objects/object_lights.h"
 #include "objects/objects.h"
 #include "physics/point_physics.h"
-#include "physics/point_physics_definitions.h"
 #include "render/render.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"

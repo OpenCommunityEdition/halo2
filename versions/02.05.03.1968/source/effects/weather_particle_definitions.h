@@ -6,6 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "math/color_math.h"
+#include "shaders/old_shader_definitions.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -73,7 +74,7 @@ struct weather_particle_type_definition
 	tag_reference bitmap;                         /* bitmap_group */
 	short direction_render_type;
 	short direction_source;
-	byte shader[0xB4];                            /* shader_effect */
+	shader_effect shader;
 };
 
 struct weather_particle_system_definition

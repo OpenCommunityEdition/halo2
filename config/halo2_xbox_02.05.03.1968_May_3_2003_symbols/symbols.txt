@@ -3336,3 +3336,23 @@ _blip_colors = 0x0073C260 motion_sensor.obj size:0x54
 ?minimum_particle_velocity@?1??particle_update_physics@@YA_NJM@Z@4MB = 0x007083BC particles.obj size:0x4
 _particle_effect_marker_names = 0x007E92B4 particles.obj size:0x8
 _particles_update_section = 0x007E92C0 particles.obj size:0x5F8
+?particle_system_initialize@@YA_NJ@Z = 0x0014B790 particle_systems.obj
+?particle_system_delete@@YAXJ@Z = 0x0014B9A0 particle_systems.obj
+?particle_system_update@@YAXMJ@Z = 0x0014BBA0 particle_systems.obj
+?particle_system_new_particles@@YAXPAUparticle_system_datum@@FM@Z = 0x0014C600 particle_systems.obj
+?randomize_particle_variables@@YAXPAUparticle_system_type@@PAUparticle_system_type_particle_state_interpolated_randomized_variables@@F@Z = 0x0014CBE0 particle_systems.obj
+?particle_system_next_type_state_index@@YAXPAUparticle_system_datum@@PAUparticle_type@@PAUparticle_system_type@@@Z = 0x0014CD30 particle_systems.obj
+?particle_system_next_particle_state_index@@YAXPAUps_particle_datum@@PAUparticle_system_type@@@Z = 0x0014CE50 particle_systems.obj
+?particle_system_render@@YAXJ@Z = 0x0014D080 particle_systems.obj
+?particle_system_update_default@@YAXPAUparticle_system_datum@@M@Z = 0x0014DA50 particle_systems.obj
+?particle_system_new_particle_default@@YAXPBUparticle_system_datum@@FPAUps_particle_datum@@PAUobject_marker@@@Z = 0x0014DAD0 particle_systems.obj
+?particle_system_update_particle_default@@YAXPBUparticle_system_datum@@FMPAUps_particle_datum@@@Z = 0x0014DB10 particle_systems.obj
+?particle_system_update_explosion@@YAXPAUparticle_system_datum@@M@Z = 0x0014DDF0 particle_systems.obj
+?particle_system_new_particle_explosion@@YAXPBUparticle_system_datum@@FPAUps_particle_datum@@PAUobject_marker@@@Z = 0x0014DE10 particle_systems.obj
+?particle_system_new_particle_jet@@YAXPBUparticle_system_datum@@FPAUps_particle_datum@@PAUobject_marker@@@Z = 0x0014DFC0 particle_systems.obj
+
+# particle_systems.obj
+_system_update_functions = 0x0070C940 particle_systems.obj size:0x8
+_particle_creation_functions = 0x0070C948 particle_systems.obj size:0xC
+_particle_update_functions = 0x0070C954 particle_systems.obj size:0x4
+_seconds_per_tick = 0x0070C958 particle_systems.obj size:0x4

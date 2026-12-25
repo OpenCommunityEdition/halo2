@@ -19,6 +19,18 @@ enum
 	NUMBER_OF_POINT_PHYSICS_FLAGS
 };
 
+/* ---------- constants */
+
+/* What point_physics_update returns. */
+enum
+{
+	_point_physics_in_air_bit = 0,
+	_point_physics_in_water_bit,
+	_point_physics_collided_with_structure_bit,
+	_point_physics_collided_with_water_bit,
+	NUMBER_OF_POINT_PHYSICS_RESULT_FLAGS
+};
+
 /* ---------- macros */
 
 #define point_physics_definition_get(index) ((point_physics_definition *)tag_get(POINT_PHYSICS_DEFINITION_TAG, index))

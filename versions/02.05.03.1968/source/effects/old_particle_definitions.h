@@ -6,6 +6,7 @@
 
 #include "cache/cache_files.h"
 #include "cseries/cseries.h"
+#include "shaders/old_shader_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
@@ -68,7 +69,7 @@ struct old_particle_definition
 	real runtime_oo_width;
 	short sprite_orientation;
 	word pad;
-	byte shader[0xB4];                            /* shader_effect */
+	shader_effect shader;
 };
 
 #endif // __OLD_PARTICLE_DEFINITIONS_H__

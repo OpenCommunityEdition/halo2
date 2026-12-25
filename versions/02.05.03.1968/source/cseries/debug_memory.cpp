@@ -1082,7 +1082,6 @@ void system_debug_memory(char const *place)
 	BEGIN_TRACKING_NONHEAP_ALLOCATION(&start_memory);
 }
 
-#ifdef _XBOX
 void debug_xbox_memory_consumer(char const *consumer, char const *source_file, long source_line)
 {
 	xbox_memory_globals.consumer = consumer;
@@ -1090,6 +1089,7 @@ void debug_xbox_memory_consumer(char const *consumer, char const *source_file, l
 	xbox_memory_globals.source_line = source_line;
 }
 
+#ifdef _XBOX
 void *XMemAlloc_Internal(unsigned long size, unsigned long allocation_attributes)
 {
 	XALLOC_ATTRIBUTES attributes = *(XALLOC_ATTRIBUTES *)&allocation_attributes;

@@ -154,7 +154,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 				break;
 			}
 
-			rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)section_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].hardware_format, stride, stride, declaration);
+			rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].hardware_format, stride, stride, declaration);
 		}
 		rasterizer_submit_stream_and_declaration_flush();
 	}
@@ -253,7 +253,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 		}
 		else
 		{
-			vertices = section_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].hardware_format;
+			vertices = section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].hardware_format;
 		}
 
 		rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)vertices, stride, stride * 2, first_declaration);
@@ -355,10 +355,10 @@ bool rasterizer_cluster_draw_shadow_caps(structure_cluster const *cluster, struc
 
 	if (front_strip_length || back_strip_length)
 	{
-		long stride = rasterizer_vertex_buffer_get_stride(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position]);
+		long stride = rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position]);
 
 		rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_caps_worldspace);
-		rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].hardware_format, stride, stride, rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_rigid));
+		rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].hardware_format, stride, stride, rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_rigid));
 		rasterizer_submit_stream_and_declaration_flush();
 	}
 
@@ -378,7 +378,7 @@ bool rasterizer_cluster_draw_stitches(structure_cluster const *cluster, structur
 
 	if (front_index_count + back_index_count > 0)
 	{
-		D3DVertexBuffer *vertex_buffer = (D3DVertexBuffer *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].hardware_format;
+		D3DVertexBuffer *vertex_buffer = (D3DVertexBuffer *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].hardware_format;
 		long stride = 6;
 
 		rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_stitches_worldspace);

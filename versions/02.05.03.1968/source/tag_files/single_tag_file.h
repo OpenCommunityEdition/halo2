@@ -43,6 +43,8 @@ struct tag_header
 	unsigned long signature;
 };
 
+struct byte_swap_definition;
+
 class c_single_tag_file
 {
 public:
@@ -51,8 +53,10 @@ public:
 	bool open(unsigned long group_tag, char const *name, bool write_permission, bool fail_silently, long *result_code);
 	void close();
 	bool is_open() const;
+	void get_tag_header(tag_header *header) const;
 	bool read_only() const;
 	unsigned long checksum() const;
+	long size() const;
 	bool needs_byteswapping() const;
 	bool has_broken_field_set_definitions() const;
 	bool seek(long position);
@@ -60,6 +64,8 @@ public:
 	bool write(long position, long size, void *buffer);
 
 private:
+	void enable_byte_swapping_internal(bool enable);
+	void byteswap_be_internal(byte_swap_definition *definition, void *data, long count);
 	bool read_header_internal(unsigned long group_tag, bool fail_silently, long *result_code);
 	bool write_header_internal(tag_header *header);
 
@@ -70,5 +76,9 @@ private:
 	file_reference m_file;
 	tag_header m_header;
 };
+
+/* ---------- prototypes */
+
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
 
 #endif // __SINGLE_TAG_FILE_H__

@@ -351,7 +351,8 @@ long render_geometry::process_connected_triangle(long section_index, long part_i
 
 				for (vertex_number = 0; vertex_number < k_vertices_per_triangle_count; vertex_number++)
 				{
-					connected_vertex_render_mapping *vertex_mapping = connected_vertex_mappings.get_element(c_triangle->vertex_indices[vertex_number]);
+					long connected_vertex_index = c_triangle->vertex_indices[vertex_number];
+					connected_vertex_render_mapping *vertex_mapping = connected_vertex_mappings.get_element(connected_vertex_index);
 
 					if (vertex_mapping->vertex_indices[side] == NONE)
 					{

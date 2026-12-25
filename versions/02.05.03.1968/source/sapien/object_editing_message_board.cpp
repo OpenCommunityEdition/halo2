@@ -2,6 +2,7 @@
 
 #include "stdafx.h"
 #include "sapien/object_editing_message_board.h"
+#include "sapien/generic_blackboard.inl"
 
 /* ---------- globals */
 

@@ -67,7 +67,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 	tag_set_word(&out_geometry_section_info->shadow_casting_rigid_triangle_count_OLD, r_section->shadow_casting_rigid_triangle_count, r_section->triangles.count + 1);
 	tag_set_word(&out_geometry_section_info->shadow_casting_part_count, r_section->shadow_casting_part_count, r_section->parts.count + 1);
 	tag_set_word(&out_geometry_section_info->opaque_point_count_OLD, has_points ? r_section->opaque_point_count : 0, r_section->opaque_vertex_count + 1);
-	tag_set_word(&out_geometry_section_info->opaque_vertex_count, r_section->opaque_vertex_count, r_section->vertices.count + 1);
+	tag_set_word(&out_geometry_section_info->opaque_vertex_count_OLD, r_section->opaque_vertex_count, r_section->vertices.count + 1);
 	tag_set_word(&out_geometry_section_info->opaque_part_count, r_section->opaque_part_count, r_section->parts.count + 1);
 	tag_set_byte(&out_geometry_section_info->opaque_maximum_nodes_per_vertex, r_section->opaque_max_nodes_per_vertex == NONE ? 0 : r_section->opaque_max_nodes_per_vertex, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX + 1);
 	tag_set_byte(&out_geometry_section_info->transparent_maximum_nodes_per_vertex, r_section->transparent_max_nodes_per_vertex == NONE ? 0 : r_section->transparent_max_nodes_per_vertex, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX + 1);

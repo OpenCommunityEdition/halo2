@@ -105,9 +105,9 @@ void rasterizer_sky_draw(long render_model_index, real_matrix4x3 const *node_mat
 						IDirect3DDevice8_SetVertexData4f(global_d3d_device, 14, node_matrix->z.i, node_matrix->z.j, node_matrix->z.k, node_matrix->z.l);
 					}
 
-					for (part_index = 0; part_index < geometry_data->section.parts.count; part_index++)
+					for (part_index = 0; part_index < geometry_data->geometry.parts.count; part_index++)
 					{
-						geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&geometry_data->section.parts, part_index, geometry_part const);
+						geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&geometry_data->geometry.parts, part_index, geometry_part const);
 						geometry_material const *material = TAG_BLOCK_GET_ELEMENT(&render_model->materials, part->material_index, geometry_material const);
 
 						if (!geometry_part_type_is_shadow_only(part->type))
@@ -141,13 +141,13 @@ void rasterizer_sky_draw(long render_model_index, real_matrix4x3 const *node_mat
 								}
 								else
 								{
-									rasterizer_transparent_geometry_TIMBITS(&geometry_data->section, &section->section_info, part, NULL, material->shader.index, 0);
+									rasterizer_transparent_geometry_TIMBITS(&geometry_data->geometry, &section->section_info, part, NULL, material->shader.index, 0);
 								}
 
 								rasterizer_shader_submit_initialize();
 								shader_setup(material->shader.index, 0, _render_layer_transparent, pass_index, 0, 0.0f, &shader_setup_data);
 								rasterizer_shader_submit(&shader_setup_data);
-								rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&geometry_data->section.strip_indices, part->strip_start_index, word const), part->strip_length, material->shader.index);
+								rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&geometry_data->geometry.strip_indices, part->strip_start_index, word const), part->strip_length, material->shader.index);
 								render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_sky, _render_submit_attribute_calls);
 								render_submit_profile_add(_render_submit_profile_type_visible, _render_submit_geometry_type_sky, _render_submit_attribute_indices, part->strip_length);
 							}

@@ -43,8 +43,17 @@ enum
 #else
 #define STACK_WALK_ERROR_PRIORITY _error_log
 
-/* The original has __TIMESTAMP__ here. */
+#if defined(GUERILLA_BUILD)
+#define CODE_MAP_FILENAME ".\\bin\\guerilladebug.map"
+#elif defined(SAPIEN_BUILD)
+#define CODE_MAP_FILENAME ".\\bin\\sapiendebug.map"
+#elif defined(BLAM_BUILD)
+#define CODE_MAP_FILENAME ".\\bin\\blamdebug.map"
+#else
 #define CODE_MAP_FILENAME ".\\bin\\tooldebug.map"
+#endif
+
+/* The original has __TIMESTAMP__ here. */
 #define CODE_MAP_TIMESTAMP "Thu May  1 10:20:01 2003"
 #endif
 

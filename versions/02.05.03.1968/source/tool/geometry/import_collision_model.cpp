@@ -7,13 +7,13 @@
 #include "memory/array.h"
 #include "physics/collision_model_definitions.h"
 #include "tag_files/files.h"
-#include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"
 #include "tool/geometry/collision_geometry/collision_geometry.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
+#include "tool/skeletons/intermediate_skeleton.h"
 #include "tool/tool.h"
 
 #include <stdio.h>

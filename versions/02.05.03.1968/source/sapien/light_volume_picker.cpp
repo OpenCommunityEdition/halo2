@@ -263,10 +263,12 @@ private:
 		if (light_get_type(light) != _light_type_spherical)
 		{
 			real_point3d plane_point = point_attribute->get_value(light);
+			double plane_distance = distance_attribute->get_value(light);
 			real_plane3d plane;
 
-			point_from_line3d(&plane_point, &direction, distance_attribute->get_value(light), &plane_point);
-			plane3d_from_point_and_normal(&plane, &plane_point, &direction);
+			point_from_line3d(&plane_point, &direction, plane_distance, &plane_point);
+			plane.n = direction;
+			plane.d = plane_point.y * plane.n.j + plane_point.x * plane.n.i + plane_point.z * plane.n.k;
 			distance = vector_intersect_plane3d(&ray_origin, &ray_direction, &plane);
 		}
 		else
@@ -308,16 +310,21 @@ public:
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
 		s_scenario_light *light = get_light(tool->get_focus_index());
-		real_matrix4x3 transform;
 
 		original_light = *light;
-		light_get_local_transform(*light, &transform);
 
 		{
+			real_matrix4x3 transform;
+
+			light_get_local_transform(*light, &transform);
+
 			real_vector3d direction = transform.up;
 
 			center = point_attribute->get_value(*light);
-			point_from_line3d(&center, &direction, distance_attribute->get_value(*light), &center);
+
+			double distance = distance_attribute->get_value(*light);
+
+			point_from_line3d(&center, &direction, distance, &center);
 			plane3d_from_point_and_normal(&plane, &center, &direction);
 		}
 
@@ -387,41 +394,49 @@ public:
 	{
 		long light_index = tool->get_focus_index();
 		s_scenario_light *light = get_light(light_index);
-		real_matrix4x3 transform;
-		real_plane3d plane;
 
 		editor.set_light(collection.size(), light_index, light, global_light_volume_editing_flags);
-		light_get_local_transform(*light, &transform);
-		plane.d = dot_product3d(&transform.up, (real_vector3d *)&light->light.target_point);
-		plane.n = transform.up;
-		move_task.set_position_and_plane(light->light.target_point, plane);
+
+		{
+			real_matrix4x3 transform;
+			real_plane3d plane;
+
+			light_get_local_transform(*light, &transform);
+			plane3d_from_point_and_normal(&plane, &light->light.target_point, &transform.up);
+			move_task.set_position_and_plane(light->light.target_point, plane);
+		}
+
 		move_task.initialize(tool, screen_point);
 	}
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
-		long light_index;
-		s_scenario_light *light;
-		real_matrix4x3 transform;
-		real_point3d position;
-		real_point3d local_point;
-		real radius;
-		real scale;
-
 		move_task.move_to(tool, screen_point);
-		light_index = tool->get_focus_index();
-		light = get_light(light_index);
+
+		long light_index = tool->get_focus_index();
+		s_scenario_light *light = get_light(light_index);
+		real_point3d position;
+
 		move_task.get_position(&position);
-		light_get_local_transform(*light, &transform);
-		matrix4x3_inverse_transform_point(&transform, &position, &local_point);
-		scale = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		radius = square_root(local_point.y * local_point.y + local_point.x * local_point.x);
-		scale = MIN(radius, scale) / radius;
-		local_point.x *= scale;
-		local_point.y *= scale;
-		matrix4x3_transform_point(&transform, &local_point, &position);
-		light->light.target_point = position;
-		light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, global_light_volume_editing_flags);
+
+		{
+			real_matrix4x3 transform;
+			real_point3d local_point;
+
+			light_get_local_transform(*light, &transform);
+			matrix4x3_inverse_transform_point(&transform, &position, &local_point);
+
+			real scale = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
+			real radius = square_root(local_point.y * local_point.y + local_point.x * local_point.x);
+
+			scale = MIN(radius, scale) / radius;
+			local_point.x *= scale;
+			local_point.y *= scale;
+			matrix4x3_transform_point(&transform, &local_point, &position);
+			light->light.target_point = position;
+			light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, global_light_volume_editing_flags);
+		}
+
 		remote_modify_light(collection.size(), light_index, false);
 		editor_set_modified(NONE, true);
 	}
@@ -734,10 +749,6 @@ private:
 class scenario_light_helper : public scenario_object_collection_helper
 {
 public:
-	scenario_light_helper()
-	{
-	}
-
 	virtual void get_position(tag_block_interface *block, void const *element, real_point3d *position) const
 	{
 		*position = ((s_scenario_light const *)element)->object.position;
@@ -836,35 +847,11 @@ unsigned long light_volume_type_masks[NUMBER_OF_LIGHT_TYPES] =
 real light_plane_alpha = 0.25f;
 
 unsigned long global_light_volume_editing_flags_value;
-boost::shared_ptr<scenario_object_collection_helper> light_volume_helper(new scenario_light_helper);
 
 /* ---------- code */
 
-light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d *member)
-{
-	static std::map<real_point3d *, boost::shared_ptr<light_volume_attribute<real_point3d> > > attributes;
-	boost::shared_ptr<light_volume_attribute<real_point3d> > &attribute = attributes[member];
-
-	if (!attribute)
-	{
-		attribute.reset(new member_light_volume_attribute<real_point3d>(member));
-	}
-
-	return attribute.get();
-}
-
-light_volume_attribute<real> *get_attribute_wrapper(real *member)
-{
-	static std::map<real *, boost::shared_ptr<light_volume_attribute<real> > > attributes;
-	boost::shared_ptr<light_volume_attribute<real> > &attribute = attributes[member];
-
-	if (!attribute)
-	{
-		attribute.reset(new member_light_volume_attribute<real>(member));
-	}
-
-	return attribute.get();
-}
+light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d *member);
+light_volume_attribute<real> *get_attribute_wrapper(real *member);
 
 #define LIGHT_ATTRIBUTE(member) get_attribute_wrapper(&((s_scenario_light *)NULL)->member)
 
@@ -892,57 +879,17 @@ light_volume_attribute<real_vector3d> const *get_light_volume_offset_attribute(v
 	return attribute.get();
 }
 
+/* ---------- globals */
+
+boost::shared_ptr<scenario_object_collection_helper> light_volume_helper(new scenario_light_helper);
+
+/* ---------- code */
+
 light_volume_attribute_picker *init_picker(boost::function<void> initialize, light_volume_attribute_picker *picker)
 {
 	initialize();
 
 	return picker;
-}
-
-boost::function<light_volume_attribute_picker *> (&get_pickers())[NUMBER_OF_VOLUME_PICK_TYPES]
-{
-	static boost::function<light_volume_attribute_picker *> pickers[NUMBER_OF_VOLUME_PICK_TYPES];
-	static bool initialized = false;
-
-	if (!initialized)
-	{
-		static light_volume_point_picker point_picker;
-		static light_volume_point_offset_picker point_offset_picker;
-		static light_volume_plane_picker plane_picker;
-
-#define POINT_PICKER(member) \
-	boost::bind(init_picker, boost::function<void>(boost::bind(&light_volume_point_picker::initialize, &point_picker, LIGHT_ATTRIBUTE(member))), &point_picker)
-#define POINT_OFFSET_PICKER(member, type, from_target) \
-	boost::bind(init_picker, boost::function<void>(boost::bind(&light_volume_point_offset_picker::initialize, &point_offset_picker, LIGHT_ATTRIBUTE(member), \
-		get_light_volume_offset_attribute(type, from_target))), &point_offset_picker)
-#define PLANE_PICKER(member, border) \
-	boost::bind(init_picker, boost::function<void>(boost::bind(&light_volume_plane_picker::initialize, &plane_picker, LIGHT_ATTRIBUTE(object.position), \
-		LIGHT_ATTRIBUTE(member), border)), &plane_picker)
-
-		pickers[_volume_pick_position] = POINT_PICKER(object.position);
-		pickers[_volume_pick_position_x] = POINT_OFFSET_PICKER(object.position, _volume_pick_position_x, false);
-		pickers[_volume_pick_position_y] = POINT_OFFSET_PICKER(object.position, _volume_pick_position_y, false);
-		pickers[_volume_pick_position_z] = POINT_OFFSET_PICKER(object.position, _volume_pick_position_z, false);
-		pickers[_volume_pick_rotate_x] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_x, false);
-		pickers[_volume_pick_rotate_y] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_y, false);
-		pickers[_volume_pick_rotate_z] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_z, false);
-		pickers[_volume_pick_width] = POINT_OFFSET_PICKER(object.position, _volume_pick_width, false);
-		pickers[_volume_pick_height] = POINT_OFFSET_PICKER(object.position, _volume_pick_height, false);
-		pickers[_volume_pick_uniform_scale] = pickers[_volume_pick_near_cutoff] = PLANE_PICKER(light.near_distance, 0.1f);
-		pickers[_volume_pick_target_point] = POINT_PICKER(light.target_point);
-		pickers[_volume_pick_target_point_x] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_x, true);
-		pickers[_volume_pick_target_point_y] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_y, true);
-		pickers[_volume_pick_target_point_z] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_z, true);
-		pickers[_volume_pick_falloff_distance] = PLANE_PICKER(light.falloff_distance, 0.0625f);
-		pickers[_volume_pick_projection] = pickers[_volume_pick_cutoff_distance] = PLANE_PICKER(light.cutoff_distance, 0.0f);
-		initialized = true;
-
-#undef POINT_PICKER
-#undef POINT_OFFSET_PICKER
-#undef PLANE_PICKER
-	}
-
-	return pickers;
 }
 
 unsigned long get_valid_light_volume_type_flags()
@@ -960,11 +907,10 @@ unsigned long get_valid_light_volume_type_flags()
 	return flags;
 }
 
-inline unsigned long get_light_volume_type_flags(long type, bool custom_geometry)
+inline unsigned long get_light_volume_type_flags(s_scenario_light const &light)
 {
-	unsigned long flags = light_volume_type_masks[type] & get_valid_light_volume_type_flags();
-
-	flags &= custom_geometry ? NONE : FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | ~FLAG_RANGE(_volume_pick_position, _volume_pick_projection);
+	bool custom_geometry = TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit);
+	unsigned long flags = get_valid_light_volume_type_flags() & light_volume_type_masks[light_get_type(light)] & (custom_geometry ? NONE : FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | ~FLAG_RANGE(_volume_pick_position, _volume_pick_projection));
 
 	return global_light_volume_editing_flags->update_selection_flags(flags);
 }
@@ -1240,19 +1186,24 @@ void light_get_render_sphere(s_scenario_light const &light, real_point3d *center
 
 		if (distance > 0.001f)
 		{
+			real_vector3d size;
 			real depth = light_get_cutoff_distance(light, false);
 
 			point_from_line3d(&light.object.position, &vector, light_get_cutoff_distance(light, false) / (distance * 2.0f), center);
 
-			real width = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + fabs(local_vector.i) / distance * light_get_cutoff_distance(light, false);
-			real height = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + fabs(local_vector.j) / distance * light_get_cutoff_distance(light, false);
+			size.i = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + fabs(local_vector.i) / distance * light_get_cutoff_distance(light, false);
+			size.j = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + fabs(local_vector.j) / distance * light_get_cutoff_distance(light, false);
 
-			*radius = square_root(SQR(width) + SQR(height) + SQR(depth)) * 0.5f;
+			size.k = depth;
+			*radius = magnitude3d(&size) * 0.5f;
 		}
 		else
 		{
 			*center = light.object.position;
-			*radius = square_root(SQR(light_get_projection_width(light, 0.0f) * light_get_aspect_ratio(light)) + SQR(light_get_projection_width(light, 0.0f)));
+			real height0 = light_get_projection_width(light, 0.0f) * light_get_aspect_ratio(light);
+			real height1 = light_get_projection_width(light, 0.0f) * light_get_aspect_ratio(light);
+
+			*radius = square_root(height0 * height1 + SQR(light_get_projection_width(light, 0.0f)));
 		}
 	}
 	else
@@ -1433,7 +1384,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 	target_point = light_get_target_point(light);
 
 	unsigned long selected_flags = FLAG(selected_type);
-	unsigned long flags = get_light_volume_type_flags(light_get_type(light), TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit));
+	unsigned long flags = get_light_volume_type_flags(light);
 	real_argb_color color = TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit) ? *global_real_argb_green : *global_real_argb_aqua;
 
 	if (light_get_type(light) != _light_type_spherical)
@@ -1477,19 +1428,19 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 
 			calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, 0.0f, 0.0f, near_corners);
 			calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_cutoff_distance(light, false), 0.0f, far_corners);
-		}
 
-		render_line_z_fail_transparent(near_corners[0], far_corners[0], color);
-		render_line_z_fail_transparent(near_corners[1], far_corners[1], color);
-		render_line_z_fail_transparent(near_corners[2], far_corners[2], color);
-		render_line_z_fail_transparent(near_corners[3], far_corners[3], color);
+			render_line_z_fail_transparent(near_corners[0], far_corners[0], color);
+			render_line_z_fail_transparent(near_corners[1], far_corners[1], color);
+			render_line_z_fail_transparent(near_corners[2], far_corners[2], color);
+			render_line_z_fail_transparent(near_corners[3], far_corners[3], color);
 
-		if (selected && projection)
-		{
-			real_argb_color projection_color = *global_real_argb_red;
+			if (selected && projection)
+			{
+				real_argb_color projection_color = *global_real_argb_red;
 
-			projection_color.alpha = 0.25f;
-			render_projection(near_corners, far_corners, light, projection_color);
+				projection_color.alpha = 0.25f;
+				render_projection(near_corners, far_corners, light, projection_color);
+			}
 		}
 
 		if (global_light_volume_editing_flags->test_flag(_light_volume_render_bounding_sphere_bit))
@@ -1599,11 +1550,12 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 				{ -size, -size, size },
 				{ -size, -size, -size }
 			};
-			unsigned long visible_faces = 0;
 			long face;
 			bool inside;
 
 			std::for_each(points, points + 8, boost::bind(matrix4x3_transform_point_ref, &transform, _1, _1));
+
+			unsigned long visible_faces = 0;
 
 			{
 				real_point3d local_camera_position;
@@ -1693,12 +1645,58 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 	}
 }
 
+boost::function<light_volume_attribute_picker *> (&get_pickers())[NUMBER_OF_VOLUME_PICK_TYPES]
+{
+	static boost::function<light_volume_attribute_picker *> pickers[NUMBER_OF_VOLUME_PICK_TYPES];
+	static bool initialized = false;
+
+	if (!initialized)
+	{
+		static light_volume_point_picker point_picker;
+		static light_volume_point_offset_picker point_offset_picker;
+		static light_volume_plane_picker plane_picker;
+
+#define POINT_PICKER(member) \
+	boost::bind(init_picker, boost::function<void>(boost::bind(&light_volume_point_picker::initialize, &point_picker, LIGHT_ATTRIBUTE(member))), &point_picker)
+#define POINT_OFFSET_PICKER(member, type, from_target) \
+	boost::bind(init_picker, boost::function<void>(boost::bind(&light_volume_point_offset_picker::initialize, &point_offset_picker, LIGHT_ATTRIBUTE(member), \
+		get_light_volume_offset_attribute(type, from_target))), &point_offset_picker)
+#define PLANE_PICKER(member, border) \
+	boost::bind(init_picker, boost::function<void>(boost::bind(&light_volume_plane_picker::initialize, &plane_picker, LIGHT_ATTRIBUTE(object.position), \
+		LIGHT_ATTRIBUTE(member), border)), &plane_picker)
+
+		pickers[_volume_pick_position] = POINT_PICKER(object.position);
+		pickers[_volume_pick_position_x] = POINT_OFFSET_PICKER(object.position, _volume_pick_position_x, false);
+		pickers[_volume_pick_position_y] = POINT_OFFSET_PICKER(object.position, _volume_pick_position_y, false);
+		pickers[_volume_pick_position_z] = POINT_OFFSET_PICKER(object.position, _volume_pick_position_z, false);
+		pickers[_volume_pick_rotate_x] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_x, false);
+		pickers[_volume_pick_rotate_y] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_y, false);
+		pickers[_volume_pick_rotate_z] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_z, false);
+		pickers[_volume_pick_width] = POINT_OFFSET_PICKER(object.position, _volume_pick_width, false);
+		pickers[_volume_pick_height] = POINT_OFFSET_PICKER(object.position, _volume_pick_height, false);
+		pickers[_volume_pick_uniform_scale] = pickers[_volume_pick_near_cutoff] = PLANE_PICKER(light.near_distance, 0.1f);
+		pickers[_volume_pick_target_point] = POINT_PICKER(light.target_point);
+		pickers[_volume_pick_target_point_x] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_x, true);
+		pickers[_volume_pick_target_point_y] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_y, true);
+		pickers[_volume_pick_target_point_z] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_z, true);
+		pickers[_volume_pick_falloff_distance] = PLANE_PICKER(light.falloff_distance, 0.0625f);
+		pickers[_volume_pick_projection] = pickers[_volume_pick_cutoff_distance] = PLANE_PICKER(light.cutoff_distance, 0.0f);
+		initialized = true;
+
+#undef POINT_PICKER
+#undef POINT_OFFSET_PICKER
+#undef PLANE_PICKER
+	}
+
+	return pickers;
+}
+
 long light_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
 {
 	long selected_type = NONE;
 	boost::function<light_volume_attribute_picker *> (&pickers)[NUMBER_OF_VOLUME_PICK_TYPES] = get_pickers();
 	s_scenario_light const *light = (s_scenario_light const *)collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_light_block);
-	unsigned long type_flags = get_light_volume_type_flags(light_get_type(*light), TEST_FLAG(light->light.flags, _scenario_light_custom_geometry_bit));
+	unsigned long type_flags = get_light_volume_type_flags(*light);
 	real_matrix4x3 transform;
 	real_point3d point;
 	long type;
@@ -1816,6 +1814,32 @@ create_tool_move_task *light_volume_picker::get_move_task(long type) const
 	}
 
 	return NULL;
+}
+
+light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d *member)
+{
+	static std::map<real_point3d *, boost::shared_ptr<light_volume_attribute<real_point3d> > > attributes;
+	boost::shared_ptr<light_volume_attribute<real_point3d> > &attribute = attributes[member];
+
+	if (!attribute)
+	{
+		attribute.reset(new member_light_volume_attribute<real_point3d>(member));
+	}
+
+	return attribute.get();
+}
+
+light_volume_attribute<real> *get_attribute_wrapper(real *member)
+{
+	static std::map<real *, boost::shared_ptr<light_volume_attribute<real> > > attributes;
+	boost::shared_ptr<light_volume_attribute<real> > &attribute = attributes[member];
+
+	if (!attribute)
+	{
+		attribute.reset(new member_light_volume_attribute<real>(member));
+	}
+
+	return attribute.get();
 }
 
 bool light_volume_picker::is_valid_type(long type) const

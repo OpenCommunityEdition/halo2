@@ -63,11 +63,14 @@ static const DWORD g_value_box_styles[k_value_box_type_count] =
 	CBS_DROPDOWN
 };
 
-/* ---------- prototypes */
-
-long control_id_to_parameter_type(int control_id);
-
 /* ---------- code */
+
+inline long control_id_to_parameter_type(int control_id)
+{
+	long parameter = std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) - g_parameter_control_ids;
+
+	return IN_RANGE(parameter, 0, k_function_parameter_count - 1) ? parameter : NONE;
+}
 
 inline COLORREF pixel32_to_colorref(pixel32 color)
 {
@@ -1012,6 +1015,7 @@ bool c_function_dialog::find_function_point(const real_point2d& point, s_functio
 	match_assert(THIS_FILE, 1331, m_function);
 	match_assert(THIS_FILE, 1332, out_function_point);
 
+	bool found = false;
 	long graph_count = m_function->get_graph_count();
 	long first_graph_index = m_point_selected ? m_selected_point.graph_index + (find_next ? 1 : 0) : 0;
 	long first_point_index = m_point_selected ? m_selected_point.point_index + (find_next ? 1 : 0) : 0;
@@ -1025,19 +1029,23 @@ bool c_function_dialog::find_function_point(const real_point2d& point, s_functio
 		{
 			long point_index = (point_offset + first_point_index) % point_count;
 
-			if (distance_squared2d(m_function->get_control_point(graph_index, point_index), &point) <= SQR(0.05f))
+			double distance_squared = distance_squared2d(m_function->get_control_point(graph_index, point_index), &point);
+
+			if ((real)distance_squared <= SQR(0.05f))
 			{
 				s_function_point function_point;
 
+				found = true;
 				function_point.graph_index = graph_index;
 				function_point.point_index = point_index;
 				*out_function_point = function_point;
-				return true;
+				goto done;
 			}
 		}
 	}
 
-	return false;
+done:
+	return found;
 }
 
 void c_function_dialog::select_point(unsigned char graph_index, unsigned char point_index)
@@ -1444,11 +1452,4 @@ void c_function_dialog::OnMouseMove(UINT flags, CPoint point)
 {
 	CDialog::OnMouseMove(flags, point);
 	process_task_command(&c_function_editor_task::on_mouse_move, point);
-}
-
-long control_id_to_parameter_type(int control_id)
-{
-	long parameter = std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) - g_parameter_control_ids;
-
-	return IN_RANGE(parameter, 0, k_function_parameter_count - 1) ? parameter : NONE;
 }

@@ -317,7 +317,7 @@ static long append_stitch_quad_to_list_explicit(word vertex_index0, word vertex_
 static void DEBUG_draw_extruded_quad_with_facing(structure_cluster const *cluster, structure_cluster_data const *cluster_data, word const *stitch_indices)
 {
 	word indices[4];
-	real_point3d const *vertices = (real_point3d const *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].base_address;
+	real_point3d const *vertices = (real_point3d const *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].base_address;
 
 	if (stitch_indices[0] & 1)
 	{
@@ -1057,8 +1057,8 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 				unsigned long facing_mask = 1;
 				for (part_index = 0; part_index < section->section_info.shadow_casting_part_count; part_index++)
 				{
-					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-					word const *strip_indices = TAG_BLOCK_GET_ELEMENT(&section_data->section.strip_indices, part->strip_start_index, word);
+					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, part_index, geometry_part);
+					word const *strip_indices = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.strip_indices, part->strip_start_index, word);
 					long triangle_count = part->strip_length - 2;
 
 					if (global_rasterizer_state.model_first_person)
@@ -1361,7 +1361,7 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 				skinned_vertices = (real_point3d *)rasterizer_memory_get_vertex_buffer_data(region->vertex_buffer_index) + 1;
 				section_skin_from_rigid_point_groups(render_model, section_data, global_rasterizer_state.model_skinning);
 
-				for (vertex_index = 0; vertex_index < section->section_info.opaque_vertex_count; vertex_index++)
+				for (vertex_index = 0; vertex_index < section->section_info.opaque_vertex_count_OLD; vertex_index++)
 				{
 					match_assert(THIS_FILE, 2739, vertex_to_point_map[vertex_index]>=0 && vertex_to_point_map[vertex_index]<section->section_info.opaque_point_count_OLD);
 					skinned_vertices[vertex_index] = isq_globals.skinned_points[vertex_to_point_map[vertex_index]];
@@ -1380,8 +1380,8 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 
 					if (group->rigid_node_index == UNSIGNED_CHAR_MAX)
 					{
-						geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, group->part_index, geometry_part);
-						word const *strip = TAG_BLOCK_GET_ELEMENT(&section_data->section.strip_indices, part->strip_start_index, word);
+						geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, group->part_index, geometry_part);
+						word const *strip = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.strip_indices, part->strip_start_index, word);
 						long plane_index = 0;
 						long strip_index = 0;
 
@@ -1709,9 +1709,9 @@ static long cluster_generate_shadow_strip(structure_cluster const *cluster, stru
 	strip_state.maximum_index_count = maximum_index_count;
 	strip_state.facing_bitvector = facing_bitvector;
 
-	for (part_index = 0; part_index < cluster_data->section.parts.count; part_index++)
+	for (part_index = 0; part_index < cluster_data->geometry.parts.count; part_index++)
 	{
-		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 
 		if (geometry_part_type_is_shadow_casting(part->type))
 		{
@@ -1725,7 +1725,7 @@ static long cluster_generate_shadow_strip(structure_cluster const *cluster, stru
 static void shadow_strip_builder(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_index_count, long first_shadow_index, void *user_data)
 {
 	s_cluster_strip_state *cluster_state = (s_cluster_strip_state *)user_data;
-	word const *cluster_strip_indices = (word const *)cluster_data->section.strip_indices.address;
+	word const *cluster_strip_indices = (word const *)cluster_data->geometry.strip_indices.address;
 	long triangle_count = strip_index_count - 2;
 	word const *strip_indices = &cluster_strip_indices[first_strip_index];
 	long shadow_plane_index = first_shadow_index;

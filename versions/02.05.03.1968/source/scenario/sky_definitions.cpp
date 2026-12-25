@@ -5,7 +5,7 @@
 
 /* ---------- prototypes */
 
-bool sky_postprocess(long tag_index, sky *sky, bool for_editing);
+static bool sky_postprocess(long tag_index, sky *sky, bool for_editing);
 
 /* ---------- globals */
 
@@ -106,7 +106,7 @@ TAG_GROUP_FULL(sky, SKY_DEFINITION_TAG, 1, sizeof(sky), FLAG(_tag_group_can_be_r
 
 /* ---------- code */
 
-bool sky_postprocess(long tag_index, sky *sky, bool for_editing)
+static bool sky_postprocess(long tag_index, sky *sky, bool for_editing)
 {
 	if (!for_editing)
 	{

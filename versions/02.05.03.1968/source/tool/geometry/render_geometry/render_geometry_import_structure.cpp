@@ -93,7 +93,7 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 			tool_tag_block_resize(THIS_FILE, 95, &cluster->cluster_data, 1);
 			cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
 
-			write_to_geometry_section(section_index, &cluster->section_info, &cluster_data->section, 0);
+			write_to_geometry_section(section_index, &cluster->section_info, &cluster_data->geometry, 0);
 			cluster->bounds = r_section->bounds;
 
 			tool_tag_block_resize(THIS_FILE, 107, &cluster_data->strip_section_end_indices, r_section->strip_segments.count);

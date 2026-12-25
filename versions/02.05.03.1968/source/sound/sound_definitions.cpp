@@ -30,6 +30,10 @@ enum
 
 /* ---------- prototypes */
 
+static real convert_to_decibels_from_gain(real gain);
+static real convert_to_gain_from_decibels(real decibels);
+static real convert_to_cents_from_pitch(real pitch);
+static real convert_to_pitch_from_cents(real cents);
 static real sound_permutation_get_play_time(sound_definition *sound, sound_pitch_range *range, sound_permutation *permutation);
 static void byte_swap_sound_sample_data(sound_permutation *permutation, void *samples, long size);
 static bool sound_permutation_postprocess(long tag_index, void *element, bool for_editing);
@@ -217,7 +221,7 @@ TAG_GROUP(sound, SOUND_DEFINITION_TAG, SOUND_DEFINITION_VERSION, sizeof(sound_de
 
 #ifdef TAG_BUILD
 
-real convert_to_decibels_from_gain(real gain)
+static real convert_to_decibels_from_gain(real gain)
 {
 	real pinned_gain = PIN(gain, 0.0f, 1.0f);
 	real decibels = 0.0f;
@@ -231,7 +235,7 @@ real convert_to_decibels_from_gain(real gain)
 	return decibels;
 }
 
-real convert_to_gain_from_decibels(real decibels)
+static real convert_to_gain_from_decibels(real decibels)
 {
 	real pinned_decibels = MAX(decibels, k_minimum_gain_decibels);
 	real gain = pow(10.0, pinned_decibels * (1.0f / 20.0f));
@@ -239,14 +243,14 @@ real convert_to_gain_from_decibels(real decibels)
 	return gain;
 }
 
-real convert_to_cents_from_pitch(real pitch)
+static real convert_to_cents_from_pitch(real pitch)
 {
 	real cents = log(pitch == 0.0f ? 1.0f : pitch) * (k_cents_per_octave / 0.693147182f);
 
 	return cents;
 }
 
-real convert_to_pitch_from_cents(real cents)
+static real convert_to_pitch_from_cents(real cents)
 {
 	real pitch = pow(2.0, cents * (1.0f / k_cents_per_octave));
 

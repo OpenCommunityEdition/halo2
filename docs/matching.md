@@ -269,6 +269,9 @@ Found while matching the last functions of the profile builds. None of this is v
   are not known, so a few files have an include that only brings the right number. Such an include is not evidence for the original's.
 - **Code that depends on `DEBUG`.** Helpers that are macros in one build and functions in the other, counters and variables that only assertions use.
 - **Jumps that cost nothing unoptimized**: a common `done:` label, a missing `break` in the last case, a block of its own around a few statements.
+- **A call where the original inlines** can mean that another function is missing. In `guerilla/structured_resource.cpp` (cl 13.00.9466, `/O2`) the first function of the object that uses
+  `_bstr_t::operator const char*` calls it, and every later one inlines it. "First" is the order in which cl compiles them: functions defined outside a class before those defined inside. In the original all of
+  them inline it and the map does not have the operator, so the first user was a function that the linker dropped. An unused `static` or `inline` function does not count, because cl does not compile it.
 - **Numbers that look like addresses.** The splitter can take a constant for a pointer; `constant 0x... object.obj` in `symbols.txt` corrects that. `tools/check_data.py` compares tables and start values, which the
   comparison of functions does not cover.
 

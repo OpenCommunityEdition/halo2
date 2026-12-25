@@ -1504,7 +1504,7 @@ bool tag_information::set_field_info(tag_field const *new_fields, void *address,
 	{
 		if (include_blocks || state.field->type != _field_block)
 		{
-			field_information *field_info = new field_information(NULL, state.field, state.offset - state.field_size, state.field_size, state.address, this);
+			field_information *field_info = new field_information(NULL, state.field, state.offset - state.size, state.size, state.address, this);
 
 			if (!field_info)
 			{
@@ -1630,7 +1630,7 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 		{
 			if (state.field->type == _field_block)
 			{
-				block_information *block_info = new block_information(parent_field, state.field, state.offset - state.field_size, state.field_size, state.address, this);
+				block_information *block_info = new block_information(parent_field, state.field, state.offset - state.size, state.size, state.address, this);
 				tag_field *block_fields;
 				tag_block *block;
 				void *element;
@@ -1656,7 +1656,7 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 			}
 			else
 			{
-				field_info = new field_information(parent_field, state.field, state.offset - state.field_size, state.field_size, state.address, this);
+				field_info = new field_information(parent_field, state.field, state.offset - state.size, state.size, state.address, this);
 				*last_next_field_info = field_info;
 			}
 

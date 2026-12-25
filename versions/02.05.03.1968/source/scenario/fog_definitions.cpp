@@ -7,7 +7,7 @@
 
 /* ---------- prototypes */
 
-byte fog_postprocess(long tag_index, fog_definition *fog, byte for_editing);
+static byte fog_postprocess(long tag_index, fog_definition *fog, byte for_editing);
 
 /* ---------- globals */
 
@@ -76,7 +76,7 @@ TAG_GROUP_FULL(fog, PLANAR_FOG_DEFINITION_TAG, 1, sizeof(fog_definition), FLAG(_
 
 /* ---------- code */
 
-byte fog_postprocess(long tag_index, fog_definition *fog, byte for_editing)
+static byte fog_postprocess(long tag_index, fog_definition *fog, byte for_editing)
 {
 	if (!for_editing)
 	{

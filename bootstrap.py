@@ -151,18 +151,29 @@ def get_compiler(version):
             tar.extractall(folder, members=members, filter="data")
 
 
-def make_ole32(version):
-    """Give the compiler an ole32.dll with the functions it needs for the headers of MFC and ATL, where wibo runs it."""
+# What wibo's own DLLs lack for cl.exe: tools/NAME.c and the names it exports
+WIBO_DLLS = {
+    "ole32": ["CLSIDFromString=_CLSIDFromString@8", "StringFromGUID2=_StringFromGUID2@12"],
+    "advapi32": ["CryptAcquireContextA=_CryptAcquireContextA@20", "CryptGenRandom=_CryptGenRandom@12",
+                 "CryptReleaseContext=_CryptReleaseContext@8"],
+}
+
+
+def make_dlls(version):
+    """Give the compiler the functions it needs for the headers of MFC and ATL and for precompiled headers, where wibo runs it."""
     bin_ = ROOT / "build/compilers" / COMPILERS[version][0] / "bin"
-    if WINDOWS or version == DEFAULT_COMPILER or (bin_ / "ole32.dll").exists():
+    if WINDOWS or version == DEFAULT_COMPILER:
         return
-    with tempfile.TemporaryDirectory(dir="build") as temp:
-        shutil.copyfile("tools/ole32.c", Path(temp) / "ole32.c")
-        for command in (["cl.exe", "/nologo", "/O1", "/c", "ole32.c"],
-                        ["link.exe", "/NOLOGO", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/EXPORT:CLSIDFromString=_CLSIDFromString@8",
-                         "/EXPORT:StringFromGUID2=_StringFromGUID2@12", "/OUT:ole32.dll", "ole32.obj"]):
-            subprocess.run([ROOT / tool("wibo"), bin_ / command[0], *command[1:]], cwd=temp, check=True, stdout=subprocess.DEVNULL)
-        (Path(temp) / "ole32.dll").replace(bin_ / "ole32.dll")
+    for name, exports in WIBO_DLLS.items():
+        if (bin_ / f"{name}.dll").exists():
+            continue
+        with tempfile.TemporaryDirectory(dir="build") as temp:
+            shutil.copyfile(f"tools/{name}.c", Path(temp) / f"{name}.c")
+            for command in (["cl.exe", "/nologo", "/O1", "/c", f"{name}.c"],
+                            ["link.exe", "/NOLOGO", "/DLL", "/NOENTRY", "/NODEFAULTLIB", *(f"/EXPORT:{e}" for e in exports),
+                             f"/OUT:{name}.dll", f"{name}.obj"]):
+                subprocess.run([ROOT / tool("wibo"), bin_ / command[0], *command[1:]], cwd=temp, check=True, stdout=subprocess.DEVNULL)
+            (Path(temp) / f"{name}.dll").replace(bin_ / f"{name}.dll")
 
 
 def get_originals(config, source):
@@ -487,7 +498,7 @@ def main():
     get_tools()
     for version in {config.get("compiler", DEFAULT_COMPILER) for config in chosen.values()}:
         get_compiler(version)
-        make_ole32(version)
+        make_dlls(version)
     check_atlmfc()
     check_xdk()
     check_havok()

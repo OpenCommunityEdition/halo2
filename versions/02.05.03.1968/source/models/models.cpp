@@ -9,6 +9,7 @@
 #include "models/model_definitions.h"
 #include "models/models.h"
 #include "models/render_model_definitions.h"
+#include "objects/objects.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"

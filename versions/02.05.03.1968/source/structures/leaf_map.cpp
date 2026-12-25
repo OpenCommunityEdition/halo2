@@ -9,7 +9,6 @@
 #include "math/real_math.h"
 #include "physics/bsp3d.h"
 #include "render/old_render_debug.h"
-#include "structures/leaf_map_debug.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -1027,34 +1026,37 @@ void render_debug_leaf_path(leaf_map const *map, long leaf0_index, long leaf1_in
 	long path_length = leaf_map_find_path(map, leaf0_index, leaf1_index, MAXIMUM_RENDER_DEBUG_LEAF_STORAGE, leaf_storage, MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH, leaf_indices, connection_indices, leaf_centroids, connection_centroids);
 	long path_index;
 
-	for (path_index = 0; path_index < path_length; path_index++)
+	if (path_length > 0)
 	{
-		map_leaf const *leaf;
-		long designator_index;
-
-		OLD_render_debug_point(true, &leaf_centroids[path_index], 0.125f, global_real_argb_green);
-
-		leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, leaf_indices[path_index] & k_leaf_connection_designator_index_mask, map_leaf);
-
-		for (designator_index = 0; designator_index < leaf->connection_designators.count; designator_index++)
+		for (path_index = 0; path_index < path_length; path_index++)
 		{
-			render_debug_leaf_connection(map, *TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, designator_index, long), true, false);
-		}
+			map_leaf const *leaf;
+			long designator_index;
 
-		if (path_index > 0)
-		{
-			OLD_render_debug_line(true, &connection_centroids[path_index], &leaf_centroids[path_index], global_real_argb_green);
-		}
+			OLD_render_debug_point(true, &leaf_centroids[path_index], 0.125f, global_real_argb_green);
 
-		if (path_index < path_length - 1)
-		{
-			OLD_render_debug_line(true, &connection_centroids[path_index + 1], &leaf_centroids[path_index], global_real_argb_green);
-		}
+			leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, leaf_indices[path_index] & k_leaf_connection_designator_index_mask, map_leaf);
 
-		if (path_index > 0)
-		{
-			OLD_render_debug_point(true, &connection_centroids[path_index], 0.125f, global_real_argb_green);
-			render_debug_leaf_connection(map, connection_indices[path_index], false, true);
+			for (designator_index = 0; designator_index < leaf->connection_designators.count; designator_index++)
+			{
+				render_debug_leaf_connection(map, *TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, designator_index, long), true, false);
+			}
+
+			if (path_index > 0)
+			{
+				OLD_render_debug_line(true, &connection_centroids[path_index], &leaf_centroids[path_index], global_real_argb_green);
+			}
+
+			if (path_index < path_length - 1)
+			{
+				OLD_render_debug_line(true, &connection_centroids[path_index + 1], &leaf_centroids[path_index], global_real_argb_green);
+			}
+
+			if (path_index > 0)
+			{
+				OLD_render_debug_point(true, &connection_centroids[path_index], 0.125f, global_real_argb_green);
+				render_debug_leaf_connection(map, connection_indices[path_index], false, true);
+			}
 		}
 	}
 }

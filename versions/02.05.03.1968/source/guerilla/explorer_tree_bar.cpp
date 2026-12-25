@@ -202,7 +202,7 @@ _COM_SMARTPTR_TYPEDEF(IDragSourceHelper, IID_IDragSourceHelper);
 
 /* ---------- prototypes */
 
-void synchronize_tag(char const* path);
+static void synchronize_tag(char const* path);
 
 /* ---------- globals */
 
@@ -1941,7 +1941,7 @@ void explorer_tree_bar::refresh_file_status(char const* path)
 	}
 }
 
-void synchronize_tag(char const* path)
+static void synchronize_tag(char const* path)
 {
 	CString name;
 	tag_group const* group = NULL;

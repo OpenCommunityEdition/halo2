@@ -29,7 +29,7 @@ struct texture_channel
 
 static void texture_page_verify(texture_page *texture_page);
 static bool texture_page_resort(texture_page *texture_page);
-bool qsort_texture_indexes(short index0, short index1, void const *compare_data);
+static bool qsort_texture_indexes(short index0, short index1, void const *compare_data);
 
 /* ---------- globals */
 
@@ -318,7 +318,7 @@ static bool texture_page_resort(texture_page *texture_page)
 	return success;
 }
 
-bool qsort_texture_indexes(short index0, short index1, void const *compare_data)
+static bool qsort_texture_indexes(short index0, short index1, void const *compare_data)
 {
 	return texture_page_texture_get(qsort_texture_page, index1)->height - texture_page_texture_get(qsort_texture_page, index0)->height>0;
 }

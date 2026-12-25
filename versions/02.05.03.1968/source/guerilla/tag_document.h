@@ -76,8 +76,4 @@ protected:
 	BOOL m_imported;
 };
 
-/* ---------- prototypes/TAG_DOCUMENT.CPP */
-
-void update_tag_document(void* document, long tag_index, long unused);
-
 #endif // __TAG_DOCUMENT_H__

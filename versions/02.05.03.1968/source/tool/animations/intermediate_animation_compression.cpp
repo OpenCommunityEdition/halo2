@@ -5,6 +5,7 @@
 #include "cseries/cseries_platform.h"
 #include <d3dx8math.h>
 #include "animations/animation_constants.h"
+#include "animations/animation_graph_definitions.h"
 #include "math/real_math.h"
 #include "models/model_animation_definitions.h"
 #include "models/model_animations.h"

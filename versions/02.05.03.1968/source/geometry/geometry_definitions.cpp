@@ -750,17 +750,17 @@ static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geo
 	match_assert(THIS_FILE, 1033, geometry);
 	match_assert(THIS_FILE, 1034, section_info);
 
-	if (section_info->opaque_vertex_count > 0)
+	if (section_info->opaque_vertex_count_OLD > 0)
 	{
 		for (long vertex_buffer_index = 0; vertex_buffer_index < NUMBER_OF_GEOMETRY_VERTEX_BUFFERS; vertex_buffer_index++)
 		{
 			long declaration_index = rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification, section_info->geometry_compression_flags, section_info->opaque_maximum_nodes_per_vertex, false);
 			rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(declaration_index);
-			long vertex_count = section_info->opaque_vertex_count;
+			long vertex_count = section_info->opaque_vertex_count_OLD;
 			long default_vertex_offset = 0;
 
 			/* the vertices that the lightmap needs more than once */
-			if (lightmap_section && lightmap_section->section_data.count > 0 && vertex_buffer_index == _geometry_vertex_buffer_index_position && get_runtime_platform_type() == _runtime_platform_xbox)
+			if (lightmap_section && lightmap_section->section_data.count > 0 && vertex_buffer_index == _geometry_vertex_buffer_position && get_runtime_platform_type() == _runtime_platform_xbox)
 			{
 				structure_lightmap_section_data const *lightmap_section_data = TAG_BLOCK_GET_ELEMENT(&lightmap_section->section_data, 0, structure_lightmap_section_data);
 				long first_duplicate_index = geometry->raw_vertices.count;
@@ -768,7 +768,7 @@ static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geo
 				long duplicate_count = duplicate_indices->count;
 
 				tag_block_resize(&geometry->raw_vertices, first_duplicate_index + duplicate_count);
-				vertex_count += duplicate_count - section_info->opaque_vertex_count + first_duplicate_index;
+				vertex_count += duplicate_count - section_info->opaque_vertex_count_OLD + first_duplicate_index;
 
 				for (long duplicate_index = 0; duplicate_index < duplicate_count; duplicate_index++)
 				{
@@ -782,7 +782,7 @@ static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geo
 
 			if (get_runtime_platform_type() != _runtime_platform_xbox)
 			{
-				if (vertex_buffer_index == _geometry_vertex_buffer_index_position)
+				if (vertex_buffer_index == _geometry_vertex_buffer_position)
 				{
 					if (section_info->geometry_classification != _geometry_classification_worldspace)
 					{
@@ -791,7 +791,7 @@ static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geo
 					default_vertex_offset = 1;
 				}
 			}
-			else if (vertex_buffer_index == _geometry_vertex_buffer_index_position)
+			else if (vertex_buffer_index == _geometry_vertex_buffer_position)
 			{
 				default_vertex_offset = 1;
 			}
@@ -945,14 +945,14 @@ static bool geometry_postprocess_write_transparent_position_vertex_buffer(long t
 	match_assert(THIS_FILE, 1394, geometry);
 	match_assert(THIS_FILE, 1395, section_info);
 
-	vertex_count = section_info->total_vertex_count - section_info->opaque_vertex_count;
+	vertex_count = section_info->total_vertex_count - section_info->opaque_vertex_count_OLD;
 	if (vertex_count > 0)
 	{
-		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(_geometry_vertex_buffer_index_position, section_info->geometry_classification, section_info->geometry_compression_flags, section_info->transparent_maximum_nodes_per_vertex, true));
+		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(_geometry_vertex_buffer_position, section_info->geometry_classification, section_info->geometry_compression_flags, section_info->transparent_maximum_nodes_per_vertex, true));
 		rasterizer_vertex_buffer *vertex_buffer = &geometry->transparent_position_vertex_buffer;
 
-		if (!geometry_postprocess_create_vertex_buffer(tag_index, vertex_buffer, declaration, vertex_count, section_info->opaque_vertex_count, 0) ||
-			!geometry_postprocess_write_vertex_buffer(tag_index, geometry, section_info->opaque_vertex_count, vertex_count, vertex_buffer))
+		if (!geometry_postprocess_create_vertex_buffer(tag_index, vertex_buffer, declaration, vertex_count, section_info->opaque_vertex_count_OLD, 0) ||
+			!geometry_postprocess_write_vertex_buffer(tag_index, geometry, section_info->opaque_vertex_count_OLD, vertex_count, vertex_buffer))
 		{
 			success = false;
 		}

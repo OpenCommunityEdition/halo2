@@ -24,7 +24,7 @@ enum
 
 /* ---------- code */
 
-short build_groups(const tag_reference_definition* definition, short maximum_group_count, const tag_group** const groups)
+static short build_groups(const tag_reference_definition* definition, short maximum_group_count, const tag_group** const groups)
 {
 	short group_count = 0;
 

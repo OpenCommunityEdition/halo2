@@ -188,8 +188,9 @@ void editor_names_render(void)
 	}
 }
 
-static inline char const *get_name(tag_block *block, short index, long offset)
+static inline char const *get_name(tag_block *block, editor_name_checker *checker, short const &index)
 {
+	long offset = checker->name_offset;
 	char const *element = (char const *)tag_block_get_element(block, index);
 
 	return element + offset;
@@ -223,9 +224,10 @@ bool validate_names_for_block(WTL::CString &errors, tag_block *block, editor_nam
 		{
 			for (long k = j + 1; k < indices.size(); k++)
 			{
-				char const *first_name = get_name(block, indices[j], checker->name_offset);
+				char const *first_name = get_name(block, checker, indices[j]);
+				char const *second_name = get_name(block, checker, indices[k]);
 
-				if (!csstricmp(first_name, get_name(block, indices[k], checker->name_offset)))
+				if (!csstricmp(first_name, second_name))
 				{
 					if (!checker->shared_name_prefix || strstr(first_name, checker->shared_name_prefix) != first_name)
 					{

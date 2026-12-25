@@ -547,14 +547,14 @@ bool rasterizer_transparent_geometry_TACO_SALAD(geometry_section const *section,
 bool rasterizer_structure_transparent_geometry_draw(structure_cluster const *cluster, structure_cluster_data const *cluster_data, long shader_index, long part_index)
 {
 	bool success = false;
-	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part const);
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part const);
 
 	match_assert(THIS_FILE, 641, cluster);
 	match_assert(THIS_FILE, 642, cluster_data);
 
-	if (!rasterizer_transparent_geometry_BAGEL_DOG(&cluster_data->section, &cluster->section_info, part, NULL, shader_index, 0))
+	if (!rasterizer_transparent_geometry_BAGEL_DOG(&cluster_data->geometry, &cluster->section_info, part, NULL, shader_index, 0))
 	{
-		success = rasterizer_transparent_geometry_TACO_SALAD(&cluster_data->section, &cluster->section_info, part, NULL, shader_index, 0);
+		success = rasterizer_transparent_geometry_TACO_SALAD(&cluster_data->geometry, &cluster->section_info, part, NULL, shader_index, 0);
 	}
 
 	return success;

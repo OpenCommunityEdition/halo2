@@ -194,9 +194,9 @@ inline void sample_diffuse_texture(structure_cluster const *cluster, structure_c
 {
 	real_point2d triangle_diffuse_uvs[3];
 	real_point2d diffuse_uv;
-	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 	byte reverse_winding = strip_index & 1;
-	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.strip_indices, strip_index + part->strip_start_index, word);
+	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.strip_indices, strip_index + part->strip_start_index, word);
 
 	*diffuse_sample = global_real_argb_white->rgb;
 
@@ -1647,7 +1647,7 @@ long lights_distant_lighting_at_point(long flags, real_point3d const *position, 
 			else
 			{
 				structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-				geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+				geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 				structure_lightmap_group *lightmap_group = TAG_BLOCK_GET_ELEMENT(&global_structure_lightmap_get()->groups, 0, structure_lightmap_group);
 
 				if (cluster_index >= 0 && cluster_index < lightmap_group->sections.count)
@@ -1663,7 +1663,7 @@ long lights_distant_lighting_at_point(long flags, real_point3d const *position, 
 					{
 						structure_lightmap_section_data const *lightmap_section_data = structure_lightmap_section_get_cached_data(lightmap_section);
 						geometry_material const *material = TAG_BLOCK_GET_ELEMENT(&structure_bsp->materials, part->material_index, geometry_material);
-						word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.strip_indices, part->strip_start_index + part_strip_index, word);
+						word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.strip_indices, part->strip_start_index + part_strip_index, word);
 						word const *lightmap_triangle_indices = TAG_BLOCK_GET_ELEMENT(&lightmap_section_data->raw_indices, lightmap_triangle_index * 3, word);
 						long diffuse_map_index = geometry_material_get_diffuse_map_index(material);
 						bitmap_data *diffuse_bitmap = diffuse_map_index != NONE ? bitmap_group_try_and_get_bitmap(diffuse_map_index, 0) : NULL;
@@ -2426,7 +2426,7 @@ static void lightmap_sample_debug_spray_proc(collision_result *collision, void *
 		if (structure_bsp_cluster_data_available(cluster))
 		{
 			structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 			structure_lightmap_group const *lightmap_group = TAG_BLOCK_GET_ELEMENT(&global_structure_lightmap_get()->groups, 0, structure_lightmap_group);
 			structure_lightmap_section const *lightmap_section = TAG_BLOCK_GET_ELEMENT(&lightmap_group->sections, cluster_index, structure_lightmap_section);
 

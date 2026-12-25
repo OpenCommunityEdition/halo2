@@ -23,6 +23,18 @@ void c_single_tag_file::initialize()
 	m_tag_is_open = false;
 }
 
+void c_single_tag_file::enable_byte_swapping_internal(bool enable)
+{
+	m_needs_byteswapping = enable;
+}
+
+void c_single_tag_file::get_tag_header(tag_header *header) const
+{
+	match_assert(THIS_FILE, 30, m_tag_is_open);
+
+	*header = m_header;
+}
+
 bool c_single_tag_file::read_only() const
 {
 	match_assert(THIS_FILE, 39, m_tag_is_open);
@@ -37,6 +49,17 @@ unsigned long c_single_tag_file::checksum() const
 	return m_header.checksum;
 }
 
+long c_single_tag_file::size() const
+{
+	unsigned long file_size;
+
+	match_assert(THIS_FILE, 53, m_tag_is_open);
+
+	file_get_size(&m_file, &file_size);
+
+	return file_size - sizeof(tag_header);
+}
+
 bool c_single_tag_file::is_open() const
 {
 	return m_tag_is_open;
@@ -47,6 +70,14 @@ bool c_single_tag_file::needs_byteswapping() const
 	match_assert(THIS_FILE, 64, m_tag_is_open);
 
 	return m_needs_byteswapping;
+}
+
+void c_single_tag_file::byteswap_be_internal(byte_swap_definition *definition, void *data, long count)
+{
+	if (needs_byteswapping())
+	{
+		byte_swap_data(definition, data, count);
+	}
 }
 
 bool c_single_tag_file::has_broken_field_set_definitions() const

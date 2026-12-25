@@ -37,7 +37,7 @@ struct tag_field_scan_state
 	unsigned long flags;
 	unsigned long field_types[TAG_FIELD_TYPE_BIT_VECTOR_SIZE];
 	short field_index;
-	long field_size;
+	long size;
 	long offset;
 	bool done;
 	short stack_index;

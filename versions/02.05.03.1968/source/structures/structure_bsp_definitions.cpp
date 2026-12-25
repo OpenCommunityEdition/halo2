@@ -850,18 +850,18 @@ static bool structure_bsp_postprocess_cluster_group(long tag_index, structure_cl
 		cluster->section_info.geometry_classification = _geometry_classification_worldspace;
 		cluster->section_info.shadow_casting_rigid_triangle_count_OLD = (word)cluster_data->isq_info.geometry.raw_planes.count;
 
-		if (geometry_postprocess(tag_index, &cluster_data->section, NULL, &cluster_data->isq_info.geometry, &cluster->section_info, lightmap_section))
+		if (geometry_postprocess(tag_index, &cluster_data->geometry, NULL, &cluster_data->isq_info.geometry, &cluster->section_info, lightmap_section))
 		{
-			if (get_runtime_platform_type() != _runtime_platform_xbox && cluster_data->section.strip_indices.count > 0)
+			if (get_runtime_platform_type() != _runtime_platform_xbox && cluster_data->geometry.strip_indices.count > 0)
 			{
 				triangle_buffer triangle_buffer;
-				long triangle_count = cluster_data->section.strip_indices.count - 2;
+				long triangle_count = cluster_data->geometry.strip_indices.count - 2;
 
 				match_assert(THIS_FILE, 220, triangle_count>0);
 
-				if (rasterizer_triangle_buffer_new(&triangle_buffer, _triangle_buffer_type_precompiled_strip, triangle_count, cluster_data->section.strip_indices.address))
+				if (rasterizer_triangle_buffer_new(&triangle_buffer, _triangle_buffer_type_precompiled_strip, triangle_count, cluster_data->geometry.strip_indices.address))
 				{
-					cluster_data->runtime_strip_index_buffer = triangle_buffer.hardware_format;
+					cluster_data->runtime_dx8_index_buffer = triangle_buffer.hardware_format;
 				}
 				else
 				{
@@ -964,7 +964,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 			{
 				structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
 
-				geometry_postprocess_check_material_transparency(tag_index, &cluster_data->section, &structure_bsp->materials);
+				geometry_postprocess_check_material_transparency(tag_index, &cluster_data->geometry, &structure_bsp->materials);
 			}
 			else
 			{
@@ -1265,8 +1265,8 @@ static void structure_cluster_data_delete(tag_block *block, long element_index)
 {
 	structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_cluster_data);
 
-	geometry_delete(&cluster_data->section);
-	rasterizer_index_buffer_delete(cluster_data->runtime_strip_index_buffer);
+	geometry_delete(&cluster_data->geometry);
+	rasterizer_index_buffer_delete(cluster_data->runtime_dx8_index_buffer);
 }
 
 static bool load_old_structure_bsp_leaf(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
@@ -1378,7 +1378,7 @@ static bool load_old_structure_bsp_cluster(unsigned long version, tag_field cons
 				}
 
 				cluster_data = TAG_BLOCK_GET_ELEMENT(&new_cluster->cluster_data, 0, structure_cluster_data);
-				csmemcpy(&cluster_data->section, &old_cluster->section, sizeof(cluster_data->section));
+				csmemcpy(&cluster_data->geometry, &old_cluster->section, sizeof(cluster_data->geometry));
 				cluster_data->strip_section_end_indices = old_cluster->strip_section_end_indices;
 				cluster_data->strip_section_references = old_cluster->strip_section_references;
 				csmemcpy(&cluster_data->isq_info, &old_cluster->isq_info, sizeof(cluster_data->isq_info));
@@ -1470,9 +1470,9 @@ void structure_bsp_find_material_for_strip_index(structure_bsp *structure_bsp, l
 
 	*lightmap_group_index = 0;
 
-	for (index = 0; index < section_data->section.parts.count; index++)
+	for (index = 0; index < section_data->geometry.parts.count; index++)
 	{
-		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, index, geometry_part);
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, index, geometry_part);
 
 		if (part->strip_start_index <= section_strip_index && part->strip_length + part->strip_start_index > section_strip_index)
 		{
@@ -1481,7 +1481,7 @@ void structure_bsp_find_material_for_strip_index(structure_bsp *structure_bsp, l
 		}
 	}
 
-	if (index == section_data->section.parts.count)
+	if (index == section_data->geometry.parts.count)
 	{
 		*part_index = NONE;
 	}

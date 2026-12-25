@@ -324,12 +324,11 @@ real_point3d light_get_target_point(s_scenario_light const &light)
 	else
 	{
 		real_matrix4x3 transform;
-		real_point3d local_target_point = *global_origin3d;
 
-		local_target_point.z = light_get_cutoff_distance(light, false);
+		target_point = *global_origin3d;
+		target_point.z = light_get_cutoff_distance(light, false);
 		light_get_local_transform(light, &transform);
-		matrix4x3_transform_point(&transform, &local_target_point, &local_target_point);
-		target_point = local_target_point;
+		matrix4x3_transform_point(&transform, &target_point, &target_point);
 	}
 
 	return target_point;
@@ -337,7 +336,7 @@ real_point3d light_get_target_point(s_scenario_light const &light)
 
 bool valid_light_local_target_point(real_point3d const &point)
 {
-	return point.z >= MINIMUM_LIGHT_FALLOFF_LENGTH && (real)sqrt(point.x * point.x + point.y * point.y) / ((real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * point.z) - 1.0f < _valid_real_epsilon;
+	return point.z >= MINIMUM_LIGHT_FALLOFF_LENGTH && magnitude2d((real_vector2d const *)&point) / ((real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * point.z) - 1.0f < _valid_real_epsilon;
 }
 
 bool valid_light_target_point(s_scenario_light const &light)

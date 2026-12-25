@@ -16,11 +16,11 @@
 
 /* ---------- prototypes */
 
-void print_scenario_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
-void print_trigger_volume_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
-void print_recorded_animation_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
-void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
-void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
+static void print_scenario_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
+static void print_trigger_volume_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
+static void print_recorded_animation_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
+static void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
+static void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name);
 
 /* ---------- globals */
 
@@ -36,7 +36,7 @@ editor_name_checker name_checkers[] =
 
 /* ---------- code */
 
-void print_scenario_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
+static void print_scenario_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
 	block_interface_wrapper<scenario_object_name> names(global_scenario_index, block);
 	long first = first_index;
@@ -51,7 +51,7 @@ void print_scenario_name_error(editor_name_checker *checker, tag_block *block, W
 	errors += temporary;
 }
 
-void print_trigger_volume_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
+static void print_trigger_volume_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
 	block_interface_wrapper<scenario_trigger_volume> trigger_volumes(global_scenario_index, block);
 
@@ -62,7 +62,7 @@ void print_trigger_volume_name_error(editor_name_checker *checker, tag_block *bl
 	errors += temporary;
 }
 
-void print_recorded_animation_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
+static void print_recorded_animation_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
 	block_interface_wrapper<recorded_animation_definition> recorded_animations(global_scenario_index, block);
 
@@ -73,7 +73,7 @@ void print_recorded_animation_name_error(editor_name_checker *checker, tag_block
 	errors += temporary;
 }
 
-void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
+static void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
 	block_interface_wrapper<scenario_cutscene_flag> cutscene_flags(global_scenario_index, block);
 
@@ -84,7 +84,7 @@ void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *blo
 	errors += temporary;
 }
 
-void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
+static void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
 	block_interface_wrapper<scenario_cutscene_camera_point> cutscene_camera_points(global_scenario_index, block);
 

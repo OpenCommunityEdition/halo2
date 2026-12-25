@@ -56,9 +56,9 @@ enum
 
 enum
 {
-	_geometry_vertex_buffer_index_position = 0,
-	_geometry_vertex_buffer_index_texcoord,
-	_geometry_vertex_buffer_index_tangent_space,
+	_geometry_vertex_buffer_position = 0,
+	_geometry_vertex_buffer_texcoord,
+	_geometry_vertex_buffer_tangent_space,
 
 	NUMBER_OF_GEOMETRY_VERTEX_BUFFERS
 };
@@ -163,7 +163,7 @@ struct geometry_section_info
 	word shadow_casting_triangle_count;
 	word shadow_casting_part_count;
 	word opaque_point_count_OLD;
-	word opaque_vertex_count;
+	word opaque_vertex_count_OLD;
 	word opaque_part_count;
 	byte opaque_maximum_nodes_per_vertex;
 	byte transparent_maximum_nodes_per_vertex;

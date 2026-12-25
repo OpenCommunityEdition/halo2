@@ -22,10 +22,10 @@
 <hr>
 
 Three builds of the game, each with its own folder in `versions/`: `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004,
-and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches. So does `tool.exe` of May 2003, the Windows program
-that imports assets into tags and builds maps, but for three functions: see [below](#progress). The other Windows programs of that day, the tag editor `guerilla.exe`, the level
-editor `sapien.exe` and the game itself, `blam.exe`, are set up and **waiting for somebody to work on them**:
-[how to start](docs/windows_programs.md).
+and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches.
+
+So do the Windows programs of May 2003, but for a [short list](docs/windows_programs.md#what-is-open): `tool.exe`, which imports assets into tags and builds
+maps, the tag editor `guerilla.exe`, the level editor `sapien.exe` and the game itself, `blam.exe`.
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
@@ -34,9 +34,9 @@ editor `sapien.exe` and the game itself, `blam.exe`, are set up and **waiting fo
 | **sep27** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `halo2profile.xbe` of Sep 27 | `/O2 /Gz`, no stack probes | twelve days later |
 | **may03** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `halo2symbols.xbe` of May 3 2003 | `/Od /GS` | sixteen months earlier, unoptimized and with asserts |
 | **tool** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `tool.exe` of May 3 2003 | `/O2 /Oy-`, for Windows | optimized, with asserts, from the same source as may03 |
-| **guerilla** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `guerilla.exe` of May 3 2003 | as tool | the tag editor: open |
-| **blam** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `blam.exe` of May 3 2003 | as tool | the game for Windows: open |
-| **sapien** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `sapien.exe` of May 3 2003 | as tool | the level editor: open |
+| **guerilla** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `guerilla.exe` of May 3 2003 | as tool, with MFC | the tag editor |
+| **blam** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `blam.exe` of May 3 2003 | as tool | the game for Windows |
+| **sapien** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `sapien.exe` of May 3 2003 | as tool, with WTL | the level editor |
 
 The compiler is `cl` 13.10.3077 (Visual C++ 7.1) from the December 2003 Xbox SDK (5849), and 13.00.9466 (Visual C++ 7.0) for all of May 2003. Functions are compared one by one: the
 project does not link a playable game yet.
@@ -48,12 +48,12 @@ project does not link a playable game yet.
 |---|---|--:|--:|--:|
 | 02.09.15.09656, Sep 15 2004, "symbols" configuration | `████████████████████` | **100.000%** | 26,951 / 26,951 | 800 / 800 |
 | 02.05.03.1968, May 3 2003, "symbols" configuration | `████████████████████` | **100.000%** | 10,731 / 10,731 | 504 / 504 |
-| 02.05.03.1968, May 3 2003, tool.exe | `███████████████████░` | **99.047%** | 14,062 / 14,071 | 642 / 652 |
+| 02.05.03.1968, May 3 2003, tool.exe | `███████████████████░` | **99.603%** | 14,068 / 14,071 | 648 / 652 |
 | 02.09.15.09656, Sep 15 2004, "profile" configuration | `████████████████████` | **100.000%** | 19,288 / 19,288 | 787 / 787 |
 | 02.09.27.09809, Sep 27 2004, "profile" configuration | `████████████████████` | **100.000%** | 19,368 / 19,368 | 788 / 788 |
-| 02.05.03.1968, May 3 2003, guerilla.exe | `███████████████████░` | **98.182%** | 15,110 / 15,192 | 680 / 712 |
-| 02.05.03.1968, May 3 2003, blam.exe | `███████████████████░` | **98.694%** | 14,223 / 14,313 | 530 / 563 |
-| 02.05.03.1968, May 3 2003, sapien.exe | `███████████████████░` | **97.080%** | 16,813 / 17,015 | 652 / 698 |
+| 02.05.03.1968, May 3 2003, guerilla.exe | `███████████████████░` | **99.529%** | 15,167 / 15,192 | 701 / 712 |
+| 02.05.03.1968, May 3 2003, blam.exe | `███████████████████░` | **99.934%** | 14,308 / 14,313 | 558 / 563 |
+| 02.05.03.1968, May 3 2003, sapien.exe | `███████████████████░` | **99.935%** | 17,011 / 17,015 | 692 / 698 |
 
 ### 02.09.15.09656, Sep 15 2004, "symbols" configuration (unoptimized, with asserts)
 
@@ -171,7 +171,7 @@ project does not link a playable game yet.
 
 ### 02.05.03.1968, May 3 2003, tool.exe (Windows, optimized, with asserts)
 
-**99.047%** of the code matches: 14,062 of 14,071 functions, 642 of 652 files complete.
+**99.603%** of the code matches: 14,068 of 14,071 functions, 648 of 652 files complete.
 
 `███████████████████░`
 
@@ -184,7 +184,7 @@ project does not link a playable game yet.
 | `animations` | `████████████████████` | 100.00% | 117 / 117 | 3 / 3 |
 | `bink` | `████████████████████` | 100.00% | 5 / 5 | 1 / 1 |
 | `bitmaps` | `████████████████████` | 100.00% | 174 / 174 | 11 / 11 |
-| `cache` | `███████████████████░` | 96.61% | 230 / 231 | 7 / 8 |
+| `cache` | `████████████████████` | 100.00% | 231 / 231 | 8 / 8 |
 | `camera` | `████████████████████` | 100.00% | 170 / 170 | 10 / 10 |
 | `cseries` | `████████████████████` | 100.00% | 241 / 241 | 19 / 19 |
 | `cutscene` | `████████████████████` | 100.00% | 98 / 98 | 7 / 7 |
@@ -202,10 +202,10 @@ project does not link a playable game yet.
 | `main` | `████████████████████` | 100.00% | 137 / 137 | 10 / 10 |
 | `math` | `████████████████████` | 100.00% | 208 / 208 | 7 / 7 |
 | `memory` | `████████████████████` | 100.00% | 191 / 191 | 16 / 16 |
-| `models` | `███████████████████░` | 98.28% | 140 / 141 | 6 / 7 |
+| `models` | `████████████████████` | 100.00% | 141 / 141 | 7 / 7 |
 | `networking` | `████████████████████` | 100.00% | 576 / 576 | 40 / 40 |
 | `objects` | `████████████████████` | 100.00% | 519 / 519 | 23 / 24 |
-| `physics` | `██████████████████░░` | 93.62% | 406 / 407 | 21 / 22 |
+| `physics` | `████████████████████` | 100.00% | 407 / 407 | 22 / 22 |
 | `rasterizer` | `████████████████████` | 100.00% | 581 / 581 | 45 / 45 |
 | `render` | `████████████████████` | 100.00% | 168 / 168 | 15 / 15 |
 | `saved_games` | `████████████████████` | 100.00% | 90 / 90 | 6 / 6 |
@@ -217,7 +217,7 @@ project does not link a playable game yet.
 | `structures` | `████████████████████` | 100.00% | 171 / 171 | 11 / 11 |
 | `tag_files` | `████████████████████` | 100.00% | 289 / 289 | 11 / 11 |
 | `text` | `████████████████████` | 100.00% | 58 / 58 | 4 / 4 |
-| `tool` | `███████████████████░` | 97.92% | 3,289 / 3,294 | 78 / 83 |
+| `tool` | `███████████████████░` | 98.83% | 3,292 / 3,294 | 81 / 83 |
 | `toolbox` | `████████████████████` | 100.00% | 49 / 49 | 3 / 3 |
 | `units` | `████████████████████` | 100.00% | 413 / 413 | 11 / 11 |
 | `visibility` | `████████████████████` | 100.00% | 50 / 50 | 2 / 2 |
@@ -348,7 +348,7 @@ project does not link a playable game yet.
 
 ### 02.05.03.1968, May 3 2003, guerilla.exe (Windows, optimized, with asserts)
 
-**98.182%** of the code matches: 15,110 of 15,192 functions, 680 of 712 files complete.
+**99.529%** of the code matches: 15,167 of 15,192 functions, 701 of 712 files complete.
 
 `███████████████████░`
 
@@ -367,11 +367,11 @@ project does not link a playable game yet.
 | `cutscene` | `████████████████████` | 100.00% | 98 / 98 | 7 / 7 |
 | `devices` | `████████████████████` | 100.00% | 93 / 93 | 5 / 5 |
 | `editor` | `████████████████████` | 100.00% | 32 / 32 | 2 / 2 |
-| `effects` | `███████████████████░` | 99.47% | 332 / 333 | 20 / 21 |
+| `effects` | `████████████████████` | 100.00% | 333 / 333 | 21 / 21 |
 | `errors` | `████████████████████` | 100.00% | 13 / 13 | 2 / 2 |
 | `game` | `████████████████████` | 100.00% | 612 / 612 | 22 / 22 |
 | `geometry` | `████████████████████` | 100.00% | 31 / 31 | 2 / 2 |
-| `guerilla` | `██████████████████░░` | 93.89% | 4,557 / 4,627 | 124 / 148 |
+| `guerilla` | `███████████████████░` | 98.26% | 4,604 / 4,627 | 140 / 148 |
 | `hs` | `████████████████████` | 100.00% | 793 / 793 | 8 / 9 |
 | `input` | `████████████████████` | 100.00% | 21 / 21 | 2 / 2 |
 | `interface` | `████████████████████` | 100.00% | 1,120 / 1,120 | 56 / 56 |
@@ -380,10 +380,10 @@ project does not link a playable game yet.
 | `main` | `████████████████████` | 100.00% | 137 / 137 | 10 / 10 |
 | `math` | `████████████████████` | 100.00% | 224 / 224 | 7 / 7 |
 | `memory` | `████████████████████` | 100.00% | 172 / 172 | 14 / 14 |
-| `models` | `███████████████████░` | 98.21% | 132 / 133 | 6 / 7 |
-| `networking` | `███████████████████░` | 99.57% | 582 / 583 | 39 / 40 |
+| `models` | `████████████████████` | 100.00% | 133 / 133 | 7 / 7 |
+| `networking` | `███████████████████░` | 99.96% | 582 / 583 | 39 / 40 |
 | `objects` | `████████████████████` | 100.00% | 519 / 519 | 24 / 24 |
-| `physics` | `██████████████████░░` | 93.65% | 437 / 438 | 20 / 21 |
+| `physics` | `████████████████████` | 100.00% | 438 / 438 | 21 / 21 |
 | `rasterizer` | `████████████████████` | 100.00% | 574 / 574 | 45 / 45 |
 | `render` | `████████████████████` | 100.00% | 166 / 166 | 15 / 15 |
 | `saved_games` | `████████████████████` | 100.00% | 90 / 90 | 6 / 6 |
@@ -393,7 +393,7 @@ project does not link a playable game yet.
 | `sound` | `████████████████████` | 100.00% | 201 / 201 | 12 / 12 |
 | `source_safe` | `████████████████████` | 100.00% | 48 / 48 | 2 / 2 |
 | `structures` | `████████████████████` | 100.00% | 148 / 148 | 11 / 11 |
-| `tag_files` | `███████████████████░` | 98.64% | 277 / 284 | 11 / 13 |
+| `tag_files` | `████████████████████` | 100.00% | 284 / 284 | 13 / 13 |
 | `text` | `████████████████████` | 100.00% | 50 / 50 | 4 / 4 |
 | `tool` | `████████████████████` | 100.00% | 99 / 99 | 2 / 2 |
 | `toolbox` | `████████████████████` | 100.00% | 54 / 54 | 2 / 2 |
@@ -405,7 +405,7 @@ project does not link a playable game yet.
 
 ### 02.05.03.1968, May 3 2003, blam.exe (Windows, optimized, with asserts)
 
-**98.694%** of the code matches: 14,223 of 14,313 functions, 530 of 563 files complete.
+**99.934%** of the code matches: 14,308 of 14,313 functions, 558 of 563 files complete.
 
 `███████████████████░`
 
@@ -419,13 +419,13 @@ project does not link a playable game yet.
 | `bink` | `████████████████████` | 100.00% | 10 / 10 | 1 / 1 |
 | `bitmaps` | `████████████████████` | 100.00% | 211 / 211 | 10 / 10 |
 | `cache` | `████████████████████` | 100.00% | 89 / 89 | 6 / 6 |
-| `camera` | `███████████████████░` | 99.74% | 199 / 200 | 9 / 10 |
-| `cseries` | `██████████████████░░` | 91.81% | 312 / 320 | 12 / 18 |
+| `camera` | `████████████████████` | 100.00% | 200 / 200 | 10 / 10 |
+| `cseries` | `████████████████████` | 100.00% | 320 / 320 | 18 / 18 |
 | `cutscene` | `████████████████████` | 100.00% | 112 / 112 | 7 / 7 |
 | `devices` | `████████████████████` | 100.00% | 105 / 105 | 5 / 5 |
 | `dialogs` | `████████████████████` | 100.00% | 5 / 5 | 1 / 1 |
 | `editor` | `████████████████████` | 100.00% | 39 / 39 | 2 / 2 |
-| `effects` | `███████████████████░` | 97.82% | 439 / 441 | 19 / 21 |
+| `effects` | `████████████████████` | 100.00% | 441 / 441 | 21 / 21 |
 | `errors` | `████████████████████` | 100.00% | 19 / 19 | 2 / 2 |
 | `game` | `████████████████████` | 100.00% | 806 / 806 | 22 / 22 |
 | `geometry` | `████████████████████` | 100.00% | 54 / 54 | 2 / 2 |
@@ -437,20 +437,20 @@ project does not link a playable game yet.
 | `main` | `███████████████████░` | 99.99% | 215 / 216 | 9 / 10 |
 | `math` | `████████████████████` | 100.00% | 376 / 376 | 7 / 7 |
 | `memory` | `████████████████████` | 100.00% | 255 / 255 | 18 / 18 |
-| `models` | `███████████████████░` | 98.66% | 166 / 167 | 6 / 7 |
-| `networking` | `███████████████████░` | 97.71% | 895 / 904 | 39 / 40 |
-| `objects` | `███████████████████░` | 98.49% | 606 / 609 | 21 / 24 |
-| `physics` | `███████████████████░` | 95.06% | 723 / 727 | 18 / 21 |
-| `rasterizer` | `███████████████████░` | 95.33% | 831 / 837 | 43 / 45 |
-| `render` | `███████████████████░` | 99.36% | 422 / 424 | 13 / 15 |
+| `models` | `████████████████████` | 100.00% | 167 / 167 | 7 / 7 |
+| `networking` | `████████████████████` | 100.00% | 904 / 904 | 40 / 40 |
+| `objects` | `████████████████████` | 100.00% | 609 / 609 | 24 / 24 |
+| `physics` | `███████████████████░` | 99.98% | 725 / 727 | 19 / 21 |
+| `rasterizer` | `████████████████████` | 100.00% | 837 / 837 | 45 / 45 |
+| `render` | `████████████████████` | 100.00% | 424 / 424 | 15 / 15 |
 | `saved_games` | `███████████████████░` | 99.97% | 145 / 146 | 5 / 6 |
-| `scenario` | `███████████████████░` | 96.47% | 267 / 269 | 8 / 9 |
+| `scenario` | `████████████████████` | 100.00% | 269 / 269 | 9 / 9 |
 | `shaders` | `████████████████████` | 100.00% | 189 / 189 | 11 / 11 |
 | `shell` | `████████████████████` | 100.00% | 22 / 22 | 2 / 2 |
 | `sound` | `████████████████████` | 100.00% | 288 / 288 | 12 / 12 |
 | `source_safe` | `████████████████████` | 100.00% | 119 / 119 | 2 / 2 |
-| `structures` | `███████████████████░` | 98.66% | 195 / 196 | 10 / 11 |
-| `tag_files` | `██████████████████░░` | 94.92% | 306 / 354 | 4 / 11 |
+| `structures` | `████████████████████` | 100.00% | 196 / 196 | 11 / 11 |
+| `tag_files` | `████████████████████` | 100.00% | 354 / 354 | 11 / 11 |
 | `text` | `████████████████████` | 100.00% | 144 / 144 | 4 / 4 |
 | `toolbox` | `████████████████████` | 100.00% | 107 / 107 | 2 / 2 |
 | `units` | `████████████████████` | 100.00% | 503 / 503 | 11 / 11 |
@@ -460,7 +460,7 @@ project does not link a playable game yet.
 
 ### 02.05.03.1968, May 3 2003, sapien.exe (Windows, optimized, with asserts)
 
-**97.080%** of the code matches: 16,813 of 17,015 functions, 652 of 698 files complete.
+**99.935%** of the code matches: 17,011 of 17,015 functions, 692 of 698 files complete.
 
 `███████████████████░`
 
@@ -475,12 +475,12 @@ project does not link a playable game yet.
 | `bitmaps` | `████████████████████` | 100.00% | 97 / 97 | 10 / 10 |
 | `cache` | `████████████████████` | 100.00% | 63 / 63 | 6 / 6 |
 | `camera` | `████████████████████` | 100.00% | 183 / 183 | 10 / 10 |
-| `cseries` | `███████████████████░` | 98.86% | 258 / 260 | 18 / 19 |
+| `cseries` | `████████████████████` | 100.00% | 260 / 260 | 19 / 19 |
 | `cutscene` | `███████████████████░` | 99.51% | 105 / 106 | 6 / 7 |
 | `devices` | `████████████████████` | 100.00% | 99 / 99 | 5 / 5 |
 | `dialogs` | `████████████████████` | 100.00% | 5 / 5 | 1 / 1 |
 | `editor` | `████████████████████` | 100.00% | 21 / 21 | 1 / 1 |
-| `effects` | `███████████████████░` | 97.85% | 365 / 368 | 19 / 21 |
+| `effects` | `████████████████████` | 100.00% | 368 / 368 | 21 / 21 |
 | `errors` | `████████████████████` | 100.00% | 19 / 19 | 2 / 2 |
 | `game` | `████████████████████` | 100.00% | 730 / 730 | 22 / 22 |
 | `geometry` | `████████████████████` | 100.00% | 34 / 34 | 2 / 2 |
@@ -493,23 +493,23 @@ project does not link a playable game yet.
 | `main` | `████████████████████` | 100.00% | 187 / 187 | 10 / 10 |
 | `math` | `████████████████████` | 100.00% | 209 / 209 | 7 / 7 |
 | `memory` | `████████████████████` | 100.00% | 188 / 188 | 15 / 15 |
-| `models` | `███████████████████░` | 98.51% | 144 / 145 | 6 / 7 |
-| `networking` | `███████████████████░` | 97.94% | 677 / 685 | 39 / 40 |
-| `objects` | `███████████████████░` | 98.46% | 553 / 556 | 21 / 24 |
-| `physics` | `██████████████████░░` | 94.39% | 455 / 456 | 20 / 21 |
-| `rasterizer` | `██████████████████░░` | 94.33% | 700 / 706 | 43 / 45 |
-| `render` | `███████████████████░` | 99.29% | 365 / 367 | 13 / 15 |
-| `sapien` | `█████████████████░░░` | 89.07% | 4,803 / 4,965 | 98 / 123 |
+| `models` | `████████████████████` | 100.00% | 145 / 145 | 7 / 7 |
+| `networking` | `████████████████████` | 100.00% | 685 / 685 | 40 / 40 |
+| `objects` | `████████████████████` | 100.00% | 556 / 556 | 24 / 24 |
+| `physics` | `████████████████████` | 100.00% | 456 / 456 | 21 / 21 |
+| `rasterizer` | `████████████████████` | 100.00% | 706 / 706 | 45 / 45 |
+| `render` | `████████████████████` | 100.00% | 367 / 367 | 15 / 15 |
+| `sapien` | `███████████████████░` | 99.98% | 4,963 / 4,965 | 119 / 123 |
 | `saved_games` | `████████████████████` | 100.00% | 105 / 105 | 6 / 6 |
-| `scenario` | `███████████████████░` | 96.10% | 210 / 212 | 8 / 9 |
+| `scenario` | `████████████████████` | 100.00% | 212 / 212 | 9 / 9 |
 | `shaders` | `████████████████████` | 100.00% | 144 / 144 | 11 / 11 |
 | `shell` | `████████████████████` | 100.00% | 14 / 14 | 1 / 1 |
 | `sound` | `████████████████████` | 100.00% | 248 / 248 | 12 / 12 |
 | `source_safe` | `████████████████████` | 100.00% | 17 / 17 | 2 / 2 |
-| `structures` | `███████████████████░` | 98.23% | 161 / 162 | 10 / 11 |
-| `tag_files` | `███████████████████░` | 98.40% | 274 / 282 | 8 / 11 |
+| `structures` | `████████████████████` | 100.00% | 162 / 162 | 11 / 11 |
+| `tag_files` | `████████████████████` | 100.00% | 282 / 282 | 11 / 11 |
 | `text` | `████████████████████` | 100.00% | 65 / 65 | 4 / 4 |
-| `tool` | `███████████████████░` | 98.13% | 129 / 130 | 1 / 2 |
+| `tool` | `████████████████████` | 100.00% | 130 / 130 | 2 / 2 |
 | `toolbox` | `████████████████████` | 100.00% | 49 / 49 | 2 / 2 |
 | `units` | `████████████████████` | 100.00% | 440 / 440 | 11 / 11 |
 | `visibility` | `████████████████████` | 100.00% | 60 / 60 | 2 / 2 |
@@ -534,7 +534,8 @@ A complete build also needs the Havok, Xbox and Rockall SDKs: see [docs/setup.md
 
 ## Contributing
 
-Most is left to do in `guerilla.exe`, `blam.exe` and `sapien.exe` of May 2003: [docs/windows_programs.md](docs/windows_programs.md) tells how to start.
+A few hard functions are left in `tool.exe`, `guerilla.exe`, `blam.exe` and `sapien.exe` of May 2003: [docs/windows_programs.md](docs/windows_programs.md#what-is-open)
+lists them and what is known about each.
 
 In the game all functions match, but matching does not prove every name. Good places to help are the guesses in **may03**, the prototype of May 2003:
 members called `unknown_XX`, static functions, locals and empty `if`s. [About the prototype](docs/project.md#the-prototype-of-may-2003) lists them.
@@ -550,7 +551,7 @@ Questions are welcome on [Discord](https://discord.gg/opence).
 |---|---|
 | [Matching guide](docs/matching.md) | the tools, and how this compiler behaves |
 | [Setup](docs/setup.md) | the SDKs, and naming an IDA database |
-| [guerilla, blam and sapien](docs/windows_programs.md) | the Windows programs of May 2003 that are open to work on |
+| [Windows programs](docs/windows_programs.md) | guerilla, blam, sapien and tool of May 2003: how to build them, and what is open |
 | [About the project](docs/project.md) | folder layout, third-party code and known limits |
 
 ## License

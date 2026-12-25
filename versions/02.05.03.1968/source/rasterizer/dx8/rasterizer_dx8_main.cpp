@@ -89,7 +89,7 @@ struct rasterizer_model_lighting_constants
 
 /* ---------- prototypes */
 
-HWND rasterizer_window_initialize(void);
+static HWND rasterizer_window_initialize(void);
 
 /* ---------- globals */
 
@@ -116,7 +116,7 @@ void rasterizer_reset_state(void)
 {
 }
 
-HWND rasterizer_window_initialize(void)
+static HWND rasterizer_window_initialize(void)
 {
 	bool success;
 	HWND hwnd;

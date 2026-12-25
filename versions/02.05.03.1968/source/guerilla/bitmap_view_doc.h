@@ -33,7 +33,10 @@ public:
 	long unknown_A4;
 
 protected:
-	virtual BOOL OnNewDocument();
+	virtual BOOL OnNewDocument()
+	{
+		return TRUE;
+	}
 
 	DECLARE_MESSAGE_MAP()
 };

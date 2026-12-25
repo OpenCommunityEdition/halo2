@@ -280,7 +280,7 @@ public:
 
 /* ---------- prototypes */
 
-long get_droppable_object_type(field_information_extractor *extractor);
+static long get_droppable_object_type(field_information_extractor *extractor);
 
 /* ---------- code */
 
@@ -842,7 +842,7 @@ LRESULT CMainFrame::OnWindowArrangeIcons(WORD wNotifyCode, WORD wID, HWND hWndCt
 	return 0;
 }
 
-long get_droppable_object_type(field_information_extractor *extractor)
+static long get_droppable_object_type(field_information_extractor *extractor)
 {
 	long object_type = NONE;
 

@@ -446,8 +446,7 @@ _g_task_data = 0x00F8C430 online_task_xbox.obj size:0x4
 _player_effect_globals = 0x00E8ABF8 player_effects.obj size:0x4
 
 # profile.obj
-_profile_globals = 0x0087F2E8 profile.obj size:0x548
-_g_profile_summary_mode = 0x0087F834 profile.obj size:0x4
+_profile_globals = 0x0087F2E8 profile.obj size:0x550
 
 # rasterizer_dynamic_reflect.obj
 _dynamic_reflect_rendering_enabled = 0x00B2CD00 rasterizer_dynamic_reflect.obj size:0x1
@@ -3277,8 +3276,7 @@ _seconds_per_tick = 0x0070C958 particle_systems.obj size:0x4
 # render_structure.obj
 ?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x007EB0C8 render_structure.obj size:0x5F8
 ?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x007EB6C0 render_structure.obj size:0x5F8
-_debug_strip_cluster = 0x00E8A344 render_structure.obj size:0x4
-_debug_strip_cluster_data = 0x00E8A348 render_structure.obj size:0x8
+_debug_strip = 0x00E8A344 render_structure.obj size:0xC
 # observer.obj
 ?observer_update_command@@YAXJ@Z = 0x0008FCB0 observer.obj
 ?observer_pass_time@@YAXJ@Z = 0x00091990 observer.obj
@@ -3674,7 +3672,6 @@ _k_seconds_per_tick = 0x00719C80 decals.obj size:0x4
 ?profile_timesection_accrue@@YAXPAUprofile_timesection@@M@Z = 0x00028FE0 profile.obj
 ?profile_sections_change_activation@@YAXPBD_N@Z = 0x000290D0 profile.obj
 ?profile_get_value_scale@@YAMJ@Z = 0x00029250 profile.obj
-_g_profile_sort_mode = 0x0087F830 profile.obj size:0x2
 _g_profile_attribution_definitions = 0x007C4CF8 profile.obj size:0x4E0
 _k_profile_cpu_scale_msec = 0x006E3C10 profile.obj size:0x4
 _k_profile_gpu_scale_msec = 0x006E3C14 profile.obj size:0x4

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "animations/animation_graph_definitions.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/progress.h"

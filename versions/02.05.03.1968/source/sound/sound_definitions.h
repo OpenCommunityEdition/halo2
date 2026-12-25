@@ -238,10 +238,6 @@ struct looping_sound_definition
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-real convert_to_decibels_from_gain(real gain);
-real convert_to_gain_from_decibels(real decibels);
-real convert_to_cents_from_pitch(real pitch);
-real convert_to_pitch_from_cents(real cents);
 void sound_pitch_range_fix_for_linked_permutations(long sound_definition_index, short pitch_range_index);
 #endif
 real sound_definition_get_maximum_distance(long sound_definition_index);

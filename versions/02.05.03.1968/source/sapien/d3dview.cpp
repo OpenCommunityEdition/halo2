@@ -19,6 +19,7 @@
 #include "sapien/editor_update.h"
 #include "sapien/editor_windows.h"
 #include "sapien/fire_point_picker.h"
+#include "sapien/generic_blackboard.inl"
 #include "sapien/item_transactions.h"
 #include "sapien/scenario_block_field_extractor.h"
 #include "sapien/selection_user_interface.h"
@@ -409,6 +410,7 @@ BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
 	MESSAGE_HANDLER(WM_CREATE, OnCreate)
 
 	BOOL message_posted = FALSE;
+	BOOL result;
 
 	if (global_structure_bsp_index_get() != NONE)
 	{
@@ -475,7 +477,7 @@ BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
 				}
 
 				INITIALIZE_GAME_VIEW_MESSAGE(message);
-			m_message_board->post_message(message);
+				m_message_board->post_message(message);
 				message_posted = TRUE;
 			}
 		}
@@ -493,14 +495,18 @@ BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
 		{
 			m_user_interface->on_wnd_msg(uMsg, wParam, lParam);
 		}
-
-		if (message_posted)
-		{
-			return TRUE;
-		}
 	}
 
-	return FALSE;
+	if (!message_posted)
+	{
+		result = FALSE;
+	}
+	else
+	{
+		result = TRUE;
+	}
+
+	return result;
 }
 
 void CMdid3dView::on_set_selection(select_item_transaction const &transaction)

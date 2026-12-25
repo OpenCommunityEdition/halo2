@@ -261,8 +261,6 @@ void c_particle_definition::render_particles(c_particle_system const *system, c_
 		real_rectangle2d next_bounds;
 		real_rectangle2d bounds;
 		real variables[k_max_variables];
-		real_point3d current_position;
-		real_vector3d velocity;
 		unsigned long frame_seed2;
 		unsigned long frame_seed1;
 		unsigned long flip;
@@ -323,8 +321,8 @@ void c_particle_definition::render_particles(c_particle_system const *system, c_
 			SET_FLAG(flip, _rasterizer_particle_mirror_x_bit, TEST_FLAG(m_flags, _particle_randomly_flip_u_bit) && TEST_FLAG(frame_seed1, 0));
 			SET_FLAG(flip, _rasterizer_particle_mirror_y_bit, TEST_FLAG(m_flags, _particle_randomly_flip_v_bit) && TEST_FLAG(frame_seed2, 0));
 
-			current_position = particle->m_position;
-			velocity = particle->m_velocity;
+			real_point3d current_position = particle->m_position;
+			real_vector3d velocity = particle->m_velocity;
 
 			if (system->get_coordinate_system() != c_particle_system_definition::_coordinate_system_world)
 			{

@@ -558,7 +558,9 @@ void scripted_camera_adjust_placement(real_point3d *position)
 
 		if (!object)
 		{
-			object = object_try_and_get(object_index_from_name_index(scenario_object_name_index_from_string(global_scenario_get(), "chief")));
+			long chief_index = object_index_from_name_index(scenario_object_name_index_from_string(global_scenario_get(), "chief"));
+
+			object = object_try_and_get(chief_index);
 		}
 
 		if (object)

@@ -33,9 +33,5 @@ void set_cache_file_vertex_buffer_region_key(unsigned long region_index, unsigne
 unsigned long get_cache_file_vertex_buffer_region_from_key(unsigned long key);
 void dump_cache_file_vertex_buffer_region_data(unsigned long region_index, void *buffer, void *real_base, void *virtual_base, cache_file_vertex_data_definition *definition);
 void free_cache_file_vertex_buffer_region(unsigned long region_index);
-bool cache_file_builder_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
-void cache_file_builder_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer);
-bool cache_file_builder_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
-bool cache_file_builder_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer);
 
 #endif // __CACHE_FILE_VERTEX_BUFFERS_H__

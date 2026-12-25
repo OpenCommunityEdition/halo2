@@ -49,7 +49,11 @@ enum
 {
 	k_header_size = sizeof(s_aligned_allocation_header),
 
+#ifdef _XBOX
 	k_global_alloc_alignment_bits = 4,
+#else
+	k_global_alloc_alignment_bits = 3,
+#endif
 	k_global_alloc_alignment = FLAG(k_global_alloc_alignment_bits),
 	k_global_alloc_alignment_mask = k_global_alloc_alignment - 1
 };

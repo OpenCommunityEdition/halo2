@@ -469,6 +469,10 @@ void rasterizer_lens_flares_draw(void)
 					}
 				}
 			}
+			else
+			{
+				/* inferred: blam.exe has the registers of an else that compiles to nothing; what it contained is unknown */
+			}
 		}
 		rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
 		rasterizer_widget_end();

@@ -599,15 +599,15 @@ static void sample_diffuse_reflectance(collision_result const *collision, unsign
 					bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 					structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, cluster_index, structure_cluster);
 					structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
-					word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.strip_indices, part->strip_start_index + part_strip_index, word);
+					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
+					word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.strip_indices, part->strip_start_index + part_strip_index, word);
 					bool backwards = TEST_FLAG(part_strip_index, 0);
 					real_point2d texcoord;
 
 					shade_vector2d(
-						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[backwards ? 1 : 0], geometry_vertex)->texcoord,
-						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[backwards ? 0 : 1], geometry_vertex)->texcoord,
-						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[2], geometry_vertex)->texcoord,
+						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.raw_vertices, indices[backwards ? 1 : 0], geometry_vertex)->texcoord,
+						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.raw_vertices, indices[backwards ? 0 : 1], geometry_vertex)->texcoord,
+						(real_vector2d const *)&TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.raw_vertices, indices[2], geometry_vertex)->texcoord,
 						s,
 						t,
 						(real_vector2d *)&texcoord);

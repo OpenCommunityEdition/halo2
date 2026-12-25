@@ -28,6 +28,14 @@ enum
 	MAXIMUM_STRIP_SECTIONS_PER_CLUSTER = 16384
 };
 
+/* ---------- types */
+
+struct s_render_structure_debug_strip
+{
+	structure_cluster const *cluster;
+	structure_cluster_data const *cluster_data;
+};
+
 /* ---------- prototypes */
 
 static void render_structure_build_geometry(long visible_cluster_count, long *visible_cluster_indices, long *visible_cluster_first_subcluster_indices, unsigned long *visible_cluster_bitvector, long visible_subcluster_count, unsigned long *visible_subcluster_bitvector, s_render_structure_built_geometry *out_geometry);
@@ -39,8 +47,7 @@ static void append_strip_section(word *strip_indices, long max_strip_indices, lo
 /* ---------- globals */
 
 s_render_structure_globals render_structure_globals;
-static structure_cluster const *debug_strip_cluster;
-static structure_cluster_data const *debug_strip_cluster_data;
+static s_render_structure_debug_strip debug_strip;
 
 /* ---------- public code */
 
@@ -194,7 +201,7 @@ static void render_structure_build_geometry(long visible_cluster_count, long *vi
 					}
 				}
 
-				for (long part_index = 0; part_index < cluster_data->section.parts.count; part_index++)
+				for (long part_index = 0; part_index < cluster_data->geometry.parts.count; part_index++)
 				{
 					long material_strip_index_count = render_structure_build_material_strip(cluster_index, part_index, section_visible_bitvector, &out_geometry->strip_indices[strip_index_count], NUMBEROF(out_geometry->strip_indices) - strip_index_count);
 
@@ -225,15 +232,15 @@ static long render_structure_build_material_strip(long cluster_index, long part_
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 	long index_count = 0;
-	word const *indices = (word const *)cluster_data->section.strip_indices.address;
+	word const *indices = (word const *)cluster_data->geometry.strip_indices.address;
 	long end_index;
 	long section_index;
 	long section_end;
 
-	debug_strip_cluster = cluster;
-	debug_strip_cluster_data = cluster_data;
+	debug_strip.cluster = cluster;
+	debug_strip.cluster_data = cluster_data;
 
 	end_index = part->first_strip_segment_index + part->strip_segment_count;
 	section_index = part->first_strip_segment_index;
@@ -271,8 +278,8 @@ static long render_structure_build_material_strip(long cluster_index, long part_
 		section_index = section_end + 1;
 	}
 
-	debug_strip_cluster = NULL;
-	debug_strip_cluster_data = NULL;
+	debug_strip.cluster = NULL;
+	debug_strip.cluster_data = NULL;
 
 	return index_count;
 }
@@ -335,11 +342,11 @@ static long append_strip_to_strip(word *strip_indices, long max_strip_indices, l
 			{
 				real_point3d points[4];
 
-				if (debug_strip_cluster && debug_strip_cluster_data &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, last_index, &points[0]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, second_to_last_index, &points[1]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, strip_indices[index_count - 3], &points[2]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, new_indices[2], &points[3]))
+				if (debug_strip.cluster && debug_strip.cluster_data &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, last_index, &points[0]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, second_to_last_index, &points[1]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, strip_indices[index_count - 3], &points[2]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, new_indices[2], &points[3]))
 				{
 					OLD_render_debug_k_graph(points, NUMBEROF(points), global_real_argb_cyan);
 				}
@@ -353,11 +360,11 @@ static long append_strip_to_strip(word *strip_indices, long max_strip_indices, l
 			{
 				real_point3d points[4];
 
-				if (debug_strip_cluster && debug_strip_cluster_data &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, last_index, &points[0]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, second_to_last_index, &points[1]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, strip_indices[index_count - 3], &points[2]) &&
-					rasterizer_debug_get_cluster_vertex_position(debug_strip_cluster, debug_strip_cluster_data, new_indices[2], &points[3]))
+				if (debug_strip.cluster && debug_strip.cluster_data &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, last_index, &points[0]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, second_to_last_index, &points[1]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, strip_indices[index_count - 3], &points[2]) &&
+					rasterizer_debug_get_cluster_vertex_position(debug_strip.cluster, debug_strip.cluster_data, new_indices[2], &points[3]))
 				{
 					OLD_render_debug_k_graph(points, NUMBEROF(points), global_real_argb_magenta);
 				}
@@ -456,7 +463,7 @@ void render_structure(long scene_type, void (*begin_proc)(void), bool (*begin_cl
 
 		if (cluster_valid)
 		{
-			geometry_part *part = TAG_BLOCK_GET_ELEMENT(&data->section.parts, strip->part_index, geometry_part);
+			geometry_part *part = TAG_BLOCK_GET_ELEMENT(&data->geometry.parts, strip->part_index, geometry_part);
 			bool part_valid = true;
 
 			if (begin_part_proc)

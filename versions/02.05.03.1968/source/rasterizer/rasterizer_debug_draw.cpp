@@ -247,9 +247,9 @@ void rasterizer_error_report_model_end(void)
 				render_model_section_data const *section_data = render_model_section_get_cached_section_data(section);
 				long part_index;
 
-				for (part_index = 0; part_index < section_data->section.parts.count; part_index++)
+				for (part_index = 0; part_index < section_data->geometry.parts.count; part_index++)
 				{
-					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part const);
+					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, part_index, geometry_part const);
 					geometry_material const *material = TAG_BLOCK_GET_ELEMENT(&render_model->materials, part->material_index, geometry_material const);
 
 					if (material->shader.index != NONE)

@@ -8,6 +8,7 @@
 #include "guerilla/tag_database.h"
 #include "guerilla/tags_source_safe.h"
 #include "math/real_math.h"
+#include "tag_files/tag_field_values.h"
 #include "tag_files/tag_file_index.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
@@ -59,9 +60,6 @@ struct tag_database_definition
 };
 
 /* ---------- prototypes */
-
-void string_id_reset(void);
-long tag_file_index_size(void const *tag_file_index);
 
 static bool should_resolve_tag(void *context, unsigned long group_tag, char const *name);
 static void add_tag_entry(std::pair<CString const, tag_entry> const &entry);

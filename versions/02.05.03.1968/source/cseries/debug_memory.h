@@ -9,15 +9,25 @@
 /* ---------- macros */
 
 /* THIS_FILE is the one of the file that uses it. */
+#ifdef _XBOX
 #define DEBUG_XBOX_MEMORY_CONSUMER(name, line) \
 	do \
 	{ \
 		debug_xbox_memory_consumer(name, THIS_FILE, line); \
 	} while (0)
+#else
+#define DEBUG_XBOX_MEMORY_CONSUMER(name, line) ((void)0)
+#endif
 
 #define match_malloc(file, line, size) debug_malloc(size, false, file, line, NULL, NULL, NULL)
 #define match_realloc(file, line, pointer, size) debug_realloc(pointer, size, false, file, line, NULL, NULL, NULL)
 #define match_free(file, line, pointer) debug_free(pointer, file, line)
+
+// The heap functions of the C library, for headers that are not ours. Their declarations have to come before.
+#ifdef _INC_MALLOC
+#define malloc(size) match_malloc(__FILE__, __LINE__, size)
+#define free(pointer) match_free(__FILE__, __LINE__, pointer)
+#endif
 
 // Release versions don't track memory: every block comes straight from the system.
 #ifndef DEBUG
@@ -96,7 +106,6 @@ void xbox_memory_consumer_end(void);
 
 // Only the Xbox tells how much its libraries take.
 #ifndef _XBOX
-#define debug_xbox_memory_consumer(consumer, file, line) ((void)0)
 #define xbox_memory_consumer_end() ((void)0)
 #endif
 #endif

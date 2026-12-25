@@ -39,11 +39,14 @@ enum
 
 /* ---------- prototypes */
 
-void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length);
-bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path);
+static void xbox_get_full_remote_path(char const *file_name, char *full_path, long maximum_length);
+static void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length);
+static bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path);
 bool xbox_copy_file_should_copy_file(char const *local_file_name);
 void xbox_copy_file_to_update(char const *local_file_name);
 bool file_is_source_safe_file(char const *file_name);
+bool xbox_set_security(bool enable);
+static char *get_local_machine_name(void);
 static char *xbdm_result_to_string(unsigned long result);
 
 /* ---------- globals */
@@ -119,7 +122,7 @@ void xbox_set_root_directory(char const *root_directory)
 	}
 }
 
-void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length)
+static void xbox_get_full_local_path(char const *file_name, char *full_path, long maximum_length)
 {
 	char current_directory[MAXIMUM_XBOX_PATH_LENGTH];
 
@@ -136,7 +139,7 @@ bool xbox_copy_file_from(char const *remote_file_name, char const *local_file_na
 		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
 		char local_path[MAXIMUM_XBOX_PATH_LENGTH];
 
-		_snprintf(remote_path, sizeof(remote_path) - 1, "%s%s", xbox_root_directory, remote_file_name);
+		xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path) - 1);
 		xbox_get_full_local_path(local_file_name, local_path, sizeof(local_path) - 1);
 
 		success = DmReceiveFile(local_path, remote_path) == XBDM_NOERR;
@@ -150,7 +153,7 @@ bool xbox_make_directory(char const *remote_directory)
 	char remote_path[MAXIMUM_FILENAME_LENGTH];
 	bool success;
 
-	_snprintf(remote_path, sizeof(remote_path) - 1, "%s%s", xbox_root_directory, remote_directory);
+	xbox_get_full_remote_path(remote_directory, remote_path, sizeof(remote_path) - 1);
 	success = false;
 
 	if (xbox_connection_initialized)
@@ -170,7 +173,7 @@ bool xbox_make_directory(char const *remote_directory)
 	return success;
 }
 
-bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path)
+static bool xbox_recursively_make_remote_directory_containing_file(char const *remote_path)
 {
 	bool success = false;
 
@@ -282,7 +285,7 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 			DM_FILE_ATTRIBUTES attributes;
 			bool remote_file_exists;
 
-			_snprintf(remote_path, sizeof(remote_path) - 1, "%s%s", xbox_root_directory, remote_file_name);
+			xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path) - 1);
 			remote_file_exists = DmGetFileAttributes(remote_path, &attributes) == XBDM_NOERR;
 
 			if (!only_if_modified || !remote_file_exists || xbox_copy_file_should_copy_file(local_file_name))
@@ -451,7 +454,7 @@ bool xbox_delete_file(char const *remote_file_name)
 	{
 		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
 
-		_snprintf(remote_path, sizeof(remote_path) - 1, "%s%s", xbox_root_directory, remote_file_name);
+		xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path) - 1);
 
 		if (DmDeleteFile(remote_path, FALSE) == XBDM_NOERR)
 		{
@@ -483,13 +486,13 @@ bool xbox_is_secure(void)
 	return secure;
 }
 
-static bool xbox_enable_security(void)
+bool xbox_set_security(bool enable)
 {
 	bool success = false;
 
 	if (xbox_connection_initialized)
 	{
-		if (DmEnableSecurity(TRUE) == XBDM_NOERR)
+		if (DmEnableSecurity(enable ? TRUE : FALSE) == XBDM_NOERR)
 		{
 			success = true;
 		}
@@ -511,6 +514,11 @@ bool xbox_add_user_access(char const *user_name, unsigned long access)
 	}
 
 	return success;
+}
+
+static char *get_local_machine_name(void)
+{
+	return getenv("COMPUTERNAME");
 }
 
 void get_machine_list_from_source_safe(char **local_path_to_machine_list)
@@ -583,7 +591,7 @@ bool update_xbox_security_with_machine_list(char const *xbox_name, char const *m
 
 					if (DmUseSharedConnection(TRUE) == XBDM_NOERR)
 					{
-						secure = xbox_enable_security();
+						secure = xbox_set_security(true);
 
 						if (secure)
 						{
@@ -591,7 +599,7 @@ bool update_xbox_security_with_machine_list(char const *xbox_name, char const *m
 							char *character = password;
 							char const *scrambled_character = XBOX_SCRAMBLED_ADMINISTRATOR_PASSWORD;
 
-							secure = xbox_add_user_access(getenv("COMPUTERNAME"), XBOX_ACCESS_ALL) && secure;
+							secure = xbox_add_user_access(get_local_machine_name(), XBOX_ACCESS_ALL) && secure;
 
 							while (*scrambled_character)
 							{
@@ -673,6 +681,11 @@ bool update_xbox_security_with_machine_list(char const *xbox_name, char const *m
 }
 
 /* ---------- private code */
+
+static void xbox_get_full_remote_path(char const *file_name, char *full_path, long maximum_length)
+{
+	_snprintf(full_path, maximum_length, "%s%s", xbox_root_directory, file_name);
+}
 
 static char *xbdm_result_to_string(unsigned long result)
 {

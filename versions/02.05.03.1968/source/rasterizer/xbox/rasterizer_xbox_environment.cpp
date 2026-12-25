@@ -653,24 +653,24 @@ bool environment_lightmaps_begin_cluster(structure_cluster const *cluster, struc
 				rasterizer_set_texture(0, _bitmap_type_2d, _bitmap_usage_multiplicative, lightmap_group->bitmap_group.index, (short)lightmap_cluster->bitmap_index, 0.0f);
 				rasterizer_set_texture_stage_usage(0, _texture_stage_usage_clamp);
 
-				if (cluster_data->section.lightmap_texcoord_vertex_buffer.count > 0)
+				if (cluster_data->geometry.lightmap_texcoord_vertex_buffer.count > 0)
 				{
 					rasterizer_submit_vertex_shader_code(_vertex_shader_lightmap_environment);
-					rasterizer_submit_vertex_buffer(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position]);
-					rasterizer_submit_vertex_buffer(&cluster_data->section.lightmap_texcoord_vertex_buffer);
+					rasterizer_submit_vertex_buffer(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position]);
+					rasterizer_submit_vertex_buffer(&cluster_data->geometry.lightmap_texcoord_vertex_buffer);
 
-					if (cluster_data->section.incident_radiosity_vertex_buffer.count > 0)
+					if (cluster_data->geometry.incident_radiosity_vertex_buffer.count > 0)
 					{
-						rasterizer_submit_vertex_buffer(&cluster_data->section.incident_radiosity_vertex_buffer);
+						rasterizer_submit_vertex_buffer(&cluster_data->geometry.incident_radiosity_vertex_buffer);
 					}
 					else
 					{
 						lightmap_mode = 5;
 					}
 
-					if (cluster_data->section.fake_direct_illumination_vertex_buffer.count > 0)
+					if (cluster_data->geometry.fake_direct_illumination_vertex_buffer.count > 0)
 					{
-						rasterizer_submit_vertex_buffer(&cluster_data->section.fake_direct_illumination_vertex_buffer);
+						rasterizer_submit_vertex_buffer(&cluster_data->geometry.fake_direct_illumination_vertex_buffer);
 					}
 					else
 					{
@@ -1619,8 +1619,8 @@ static bool environment_transparent_begin_material(structure_cluster const *clus
 
 	match_assert(THIS_FILE, 2235, cluster);
 
-	if (rasterizer_transparent_geometry_BAGEL_DOG(&cluster_data->section, &cluster->section_info, part, NULL, material->shader.index, 0)
-		|| rasterizer_transparent_geometry_TACO_SALAD(&cluster_data->section, &cluster->section_info, part, NULL, material->old_shader.index, 0))
+	if (rasterizer_transparent_geometry_BAGEL_DOG(&cluster_data->geometry, &cluster->section_info, part, NULL, material->shader.index, 0)
+		|| rasterizer_transparent_geometry_TACO_SALAD(&cluster_data->geometry, &cluster->section_info, part, NULL, material->old_shader.index, 0))
 	{
 		draw = true;
 	}
@@ -1635,7 +1635,7 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 	structure_bsp const *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, strip->cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, strip->part_index, geometry_part);
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, strip->part_index, geometry_part);
 	real lod_ratio = 0.0f;
 
 	if (part->uv_space_per_world_unit_magic_number != 0.0f)
@@ -1695,11 +1695,11 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 
 		if (!geometry_part_type_is_transparent(part->type))
 		{
-			rasterizer_shader_program_frontend(layer_index, postprocess_definition->lighting_model, 0, &cluster->section_info, &cluster_data->section, NULL, NULL);
+			rasterizer_shader_program_frontend(layer_index, postprocess_definition->lighting_model, 0, &cluster->section_info, &cluster_data->geometry, NULL, NULL);
 		}
 		else
 		{
-			rasterizer_transparent_geometry_TIMBITS(&cluster_data->section, &cluster->section_info, part, NULL, shader_index, 0);
+			rasterizer_transparent_geometry_TIMBITS(&cluster_data->geometry, &cluster->section_info, part, NULL, shader_index, 0);
 		}
 
 		if (draw_strip)
@@ -1725,7 +1725,7 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 
 				for (part_index = 0; part_index < strip->part_index; part_index++)
 				{
-					geometry_part const *previous_part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+					geometry_part const *previous_part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 
 					first_triangle_index += previous_part->triangle_count;
 				}

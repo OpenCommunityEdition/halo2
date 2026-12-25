@@ -118,6 +118,13 @@ struct cache_file_vertex_buffer_region_globals_definition
 	}
 };
 
+/* ---------- prototypes */
+
+static bool cache_file_builder_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
+static void cache_file_builder_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer);
+static bool cache_file_builder_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
+static bool cache_file_builder_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer);
+
 /* ---------- globals */
 
 long cache_file_vertex_buffer_region::vertex_data_growth_quantum = NONE;
@@ -881,28 +888,28 @@ void free_cache_file_vertex_buffer_region(unsigned long region_index)
 	region_globals->region_map.erase(region_index);
 }
 
-bool cache_file_builder_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags)
+static bool cache_file_builder_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags)
 {
 	match_assert(THIS_FILE, 1208, region_globals->active_region.get());
 
 	return region_globals->active_region.get()->vertex_buffer_new(vertex_buffer, declaration, count, actual_vertex_offset_bytes, default_vertex_offset_bytes, cpu_access, vertex_data, vertex_data_size, flags);
 }
 
-void cache_file_builder_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer)
+static void cache_file_builder_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer)
 {
 	match_assert(THIS_FILE, 1216, region_globals->active_region.get());
 
 	region_globals->active_region.get()->vertex_buffer_delete(vertex_buffer);
 }
 
-bool cache_file_builder_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size)
+static bool cache_file_builder_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size)
 {
 	match_assert(THIS_FILE, 1229, region_globals->active_region.get());
 
 	return region_globals->active_region.get()->vertex_buffer_lock(vertex_buffer, first_vertex_index, vertex_count, data, data_size);
 }
 
-bool cache_file_builder_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
+static bool cache_file_builder_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
 {
 	match_assert(THIS_FILE, 1237, region_globals->active_region.get());
 

@@ -225,7 +225,7 @@ public:
 			real radius;
 			real t;
 
-			point_from_line3d(&decal.position, &forward, editor_get_world_size(decal.position, decal_get_object_radius(decal), marker_config.axis_length), &handle_position);
+			point_from_line3d(&decal.position, &forward, (editor_get_world_size(decal.position, decal_get_object_radius(decal), marker_config.axis_length)), &handle_position);
 			radius = marker_config.hit_test_scale * editor_get_world_size(decal.position, marker_config.axis_handle_size / marker_config.axis_length * decal_get_object_radius(decal), marker_config.axis_handle_size);
 			t = fast_vector_intersection_with_sphere(&origin, &direction, &handle_position, radius);
 			hit = t < REAL_MAX;
@@ -385,7 +385,7 @@ void decal_get_object_sphere(scenario_decal const &decal, real_point3d *center, 
 
 	*center = decal.position;
 
-	scenario_block_interface<scenario_decal_palette_entry> palette(&global_scenario_get()->decal_palette);
+	scenario_block_interface<scenario_decal_palette_entry> palette(global_scenario_get()->decal_palette);
 
 	if (PIN(decal.palette_index, 0, palette.size() - 1) == decal.palette_index && palette[decal.palette_index].reference.index != NONE)
 	{

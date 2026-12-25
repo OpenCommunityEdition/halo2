@@ -7452,8 +7452,7 @@ _k_sine30 = 0x006DB254 profile.obj size:0x4
 _k_profile_30fps_msec = 0x006DB260 profile.obj size:0x4
 ?format_strings@@3PAPBDA = 0x007BB8F4 profile.obj size:0xC
 _g_profile_attribution_definitions = 0x007BB900 profile.obj size:0x4E0
-_profile_globals = 0x00844A30 profile.obj size:0x548
-_g_profile_summary_mode = 0x00844F7C profile.obj size:0x4
+_profile_globals = 0x00844A30 profile.obj size:0x550
 ?profile_global_enable@@3_NA = 0x00844F81 profile.obj size:0x1
 _k_cosine45 = 0x00844F84 profile.obj size:0x4
 _k_sine45 = 0x00844F88 profile.obj size:0x4
@@ -10753,6 +10752,9 @@ _tag_file_globals = 0x00833E08 tag_files.obj size:0x258
 
 # tag_files_xbox.obj
 _temporary_scenario_directory = 0x006D09A8 tag_files_xbox.obj size:0xE
+# tag_file_index.obj
+_tag_file_index_file_packet = 0x007BB88C tag_file_index.obj size:0x14
+outside 0x007B4DB8 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
 
 # tag_groups.obj
 _k_2pi = 0x006D1A7C tag_groups.obj size:0x4
@@ -10875,6 +10877,13 @@ __warningHandler = 0x00826C9C tif_warning.obj size:0x4
 
 # tif_write.obj
 ?module@?1??TIFFAppendToStrip@@9@9 = 0x00826AC8 tif_write.obj size:0x12
+# tag_files.obj
+_tag_header_byte_swap_codes = 0x007B59AC tag_files.obj size:0x34
+?tag_header_bs_definition@@3Ubyte_swap_definition@@A = 0x007B59E0 tag_files.obj size:0x14
+_tag_file_globals = 0x00833E08 tag_files.obj size:0x258
+
+# tag_files_xbox.obj
+_temporary_scenario_directory = 0x006D09A8 tag_files_xbox.obj size:0xE
 
 # tool_files_windows.obj
 _xbox_root_directory = 0x007B59F8 tool_files_windows.obj size:0x100
@@ -13542,3 +13551,46 @@ home ?byte_swap_meter_stencil_data@@YAXPAUmeter_definition@@PAXJ@Z meter_definit
 home ?postprocess_hud_globals@@YA_NJ_N@Z hud_definitions.obj
 home ?postprocess_animation@@YA_NJPAUanimation@@_N@Z model_animation_definitions.obj
 home ?debug_key_play_animation@@YAXE@Z debug_keys.obj
+# object_placement.obj
+_k_2pi = 0x006DCD30 object_placement.obj size:0x4
+_k_pi = 0x006DCD34 object_placement.obj size:0x4
+_k_half_pi = 0x006DCD38 object_placement.obj size:0x4
+_k_quarter_pi = 0x006DCD3C object_placement.obj size:0x4
+_k_one_over_root2 = 0x006DCD40 object_placement.obj size:0x4
+_k_cosine30 = 0x006DCD44 object_placement.obj size:0x4
+_k_sine30 = 0x006DCD48 object_placement.obj size:0x4
+_k_cosine45 = 0x0084AE6C object_placement.obj size:0x4
+_k_sine45 = 0x0084AE70 object_placement.obj size:0x4
+_k_cosine60 = 0x0084AE74 object_placement.obj size:0x4
+_k_sine60 = 0x0084AE78 object_placement.obj size:0x4
+_k_full_circle = 0x0084AE7C object_placement.obj size:0x4
+_k_half_circle = 0x0084AE80 object_placement.obj size:0x4
+_k_quarter_circle = 0x0084AE84 object_placement.obj size:0x4
+_k_eighth_circle = 0x0084AE88 object_placement.obj size:0x4
+outside 0x008DCB54 network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
+outside 0x008DCB54 network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
+constant 0x00BFE500 tag_file_index.obj
+outside 0x0040BF32 GridCellBase.obj ?Draw@CGridCellBase@@UAEHPAVCDC@@HHVCRect@@H@Z +0x222
+outside 0x0040BFB4 GridCellBase.obj ?Draw@CGridCellBase@@UAEHPAVCDC@@HHVCRect@@H@Z +0x2A4
+outside 0x004108AA GridCtrl.obj ?Create@CGridCtrl@@QAEHABUtagRECT@@PAVCWnd@@IK@Z +0x13A
+outside 0x00416582 GridCtrl.obj ?SetRowCount@CGridCtrl@@QAEHH@Z +0x262
+outside 0x00416799 GridCtrl.obj ?SetColumnCount@CGridCtrl@@QAEHH@Z +0x1B9
+outside 0x00416A76 GridCtrl.obj ?InsertColumn@CGridCtrl@@QAEHPBDIHH@Z +0x276
+outside 0x00416D38 GridCtrl.obj ?InsertRow@CGridCtrl@@QAEHPBDH@Z +0x298
+outside 0x0041E8AD edit_grid_edit_state.obj ?apply_editing@impl@edit_grid_edit_state@@QAEXJJV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@J@Z +0x10D
+outside 0x0041ECD1 edit_grid_edit_state.obj ?paste_text_internal@impl@edit_grid_edit_state@@AAEXJJJJABVtext_grid@@@Z +0x1D1
+outside 0x00438D28 explorer_tree_bar.obj ?load_preferences@explorer_tree_bar@@UAEXABVstructured_resource_node@@@Z +0x318
+outside 0x004032BD guerilla_application.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D
+outside 0x00403903 guerilla_application.obj ?load_workspace@guerilla_application@@AAEXV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@@Z +0x73
+outside 0x00403A03 guerilla_application.obj ?save_workspace@guerilla_application@@AAEXV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@@Z +0xB3
+outside 0x00461692 tag_database.obj ?Allocate@?$CAutoVectorPtr@PAX@ATL@@QAE_NI@Z +0x52
+outside 0x00461702 tag_database.obj ?Allocate@?$CAutoVectorPtr@UMatchGroup@?$CAtlREMatchContext@VCAtlRECharTraitsA@ATL@@@ATL@@@ATL@@QAE_NI@Z +0x52
+outside 0x0042927A tag_edit_grid_impl.obj ?load_preferences@tag_edit_grid_impl@@UAEXABVstructured_resource_node@@@Z +0xBA
+outside 0x004292DD tag_edit_grid_impl.obj ?load_preferences@tag_edit_grid_impl@@UAEXABVstructured_resource_node@@@Z +0x11D
+outside 0x0043E250 tag_frame.obj ?load_preferences@tag_frame@@UAEXABVstructured_resource_node@@@Z +0xB0
+outside 0x0043E36C tag_frame.obj ?load_preferences@tag_frame@@UAEXABVstructured_resource_node@@@Z +0x1CC
+outside 0x0046DA4E tag_import_history.obj ?import_command_history_load@@YAXABVstructured_resource_node@@@Z +0x34E
+outside 0x00448EBB tag_reference_dialog.obj ?on_reference_paste@tag_reference_dialog@@QAEXXZ +0xDB
+outside 0x004733CD tags_source_safe.obj ?make_shared@boost@@YA?AV?$shared_ptr@Vtag_ss_object_impl@@@1@ABV?$weak_ptr@Vtag_ss_object_impl@@@1@@Z +0x9D
+outside 0x0045390E tool_command_history.obj ?load_preferences@tool_command_history_globals_definition@@QAEXABVstructured_resource_node@@@Z +0x3BE
+outside 0x004539DE tool_command_history.obj ?load_preferences@tool_command_history_globals_definition@@QAEXABVstructured_resource_node@@@Z +0x48E

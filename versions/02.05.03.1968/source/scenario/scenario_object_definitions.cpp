@@ -224,8 +224,8 @@ typedef c_tag_field_set_translator<s_old_scenario_light, s_scenario_light, 0, 1>
 
 /* ---------- prototypes */
 
-bool scenery_placement_postprocess(long tag_index, s_scenario_scenery *scenery, bool for_editing);
-char *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, char *string);
+static bool scenery_placement_postprocess(long tag_index, s_scenario_scenery *scenery, bool for_editing);
+static char *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, char *string);
 
 void scenario_object_copy(s_scenario_scenery *new_object, s_old_scenario_scenery_datum *old_object);
 void scenario_object_copy(s_scenario_equipment *new_object, s_old_scenario_equipment_datum *old_object);
@@ -1042,7 +1042,7 @@ TAG_BLOCK_WITH_FIELD_SETS(scenario_light_block, "scenario_light_block", MAXIMUM_
 
 /* ---------- code */
 
-bool scenery_placement_postprocess(long tag_index, s_scenario_scenery *scenery, bool for_editing)
+static bool scenery_placement_postprocess(long tag_index, s_scenario_scenery *scenery, bool for_editing)
 {
 	if (TEST_FLAG(scenery->scenery.pathfinding_flags, _scenario_scenery_create_pathfinding_data_bit))
 	{
@@ -1055,7 +1055,7 @@ bool scenery_placement_postprocess(long tag_index, s_scenario_scenery *scenery, 
 	return true;
 }
 
-char *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, char *string)
+static char *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, char *string)
 {
 	s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element(block, element_index);
 	char const *name;

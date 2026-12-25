@@ -106,8 +106,17 @@ All functions match and all variables that can be compared have the original's v
 - **Locals**: the order on the stack only shows the hash of a name. Where 2004 and Halo 1 have no name that fits, it was chosen because it
   sorts into the right place.
 - **Empty `if`s**: about 30 `if (x) {}` stand where the registers show that the original evaluated something. What the condition was, and
-  what stood in the block, is a guess.
+  what stood in the block, is a guess. So is an empty `else` in `rasterizer_lens_flares_draw`, which only the registers of `blam` and `sapien` show.
+- **Assertions that are always true** leave no text in the program, in none of the programs. Where only its effect on the code around it shows
+  one, its text and line are inferred, and a comment says so (seven places: four in `tool`'s own files, two in
+  `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`).
 - **Structure members** that no function uses come from 2004 or Halo 1, or are called `unknown_XX`.
+- **Static variables** are in none of the maps, so their names come from Halo 1 or 2004 or are invented, and the addresses do not show whether
+  a variable directly behind a `*_globals` structure is its last member or a static of its own. In `cseries/profile.cpp` `sort_mode` and
+  `summary_mode` are members of `profile_globals`, because `profile_dump` of `blam` only matches with the first as a member, and the second then
+  lies inside the structure's size. The two versions of September 2004 have the same two variables at the same place behind `profile_globals`,
+  there still as the statics `g_profile_sort_mode` and `g_profile_summary_mode`: candidates for members, but Halo 3 has a variable
+  `g_profile_summary_mode` of its own.
 - **String ids**: the strings are not in the executable. Names were chosen by their length and order in `string_ids.h`.
 - **Folders** of 16 files are guesses, because no assertion names them and neither the game of 2004 nor Halo 1 has a file of that name:
   most of `ai/behavior_*`, `damage_resistance_definitions`, `particle_variable_definitions`, `user_interface_process`,
@@ -116,24 +125,23 @@ All functions match and all variables that can be compared have the original's v
 
 For `tool.exe`, whose map lists static functions too:
 
-- **Three functions do not match yet**; everything they do is written. `import_font` (`tool/import_windows_font.cpp`) differs in about 110 of 1,974
-  instructions, most of them in the loop over the glyphs. `sectors_generate_intersection` (`ai/sector_environment_objects.cpp`) has `normal2` and
-  `sector2_index` in each other's registers. In `build_atlas` (`tool/lightmaps/lightmap_datum.cpp`) 16 of 527 instructions differ, where
-  `size()` is inlined.
+- **Three functions do not match yet**: `import_font`, `sectors_generate_intersection` and `build_atlas`. Everything they do is written;
+  [windows_programs.md](windows_programs.md#what-is-open) tells what differs.
 - **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
   shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,
   `real_polygon2d` and a few of `error_geometry_old.cpp`. Of `import_hud_text.cpp` only two texts are left,
   so its function is an empty stand-in.
 - **Small static functions** that the compiler inlined everywhere leave no name: their code is proven by the functions they are part of, their
   names are invented.
-- **Assertions that are always true** leave no text in the program. Where only its
-  effect on the code around it shows one, its text and line are inferred, and a comment says so (four places).
 
 For `guerilla.exe`:
 
 - **14 functions of `guerilla/tag_remote_command_view.cpp` are missing**: the inline methods of `c_child_dialog_layout_manager` and its
   `std::deque`. The code in `child_dialog_layout_manager.h` matches them, but the function that used them in this file was left out by the
   linker and nothing of it is known, so none was invented.
+- **`get_node_ref` of `guerilla/structured_resource.cpp` does not match**, although its source is right: it calls `_bstr_t::operator const char*`,
+  the original inlines it. With an earlier function in the file that uses the operator all 226 instructions are equal. The original must have had
+  one that the linker left out. No map names it, so none was invented (see "A call where the original inlines" in `docs/matching.md`).
 
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between

@@ -67,6 +67,14 @@ void hack_matrix4x3_rotation_to_quaternion(real_matrix4x3 const *matrix, real_qu
 	quaternion->v.k = -quaternion->v.k;
 }
 
+/* Inline here and not in the header: the other files call it. */
+inline void scenario_object_collection::set_block_information(tag_block_interface *new_block, scenario_object_collection_helper *new_helper, scenario_object_picker_container *new_pickers)
+{
+	block = new_block;
+	helper = new_helper;
+	pickers = new_pickers;
+}
+
 scenario_object_collection::scenario_object_collection() :
 	helper(NULL),
 	pickers(NULL)

@@ -1332,27 +1332,27 @@ void rasterizer_shader_program_frontend(long layer_index, long lighting_model, l
 		rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)skinned_position_buffer->hardware_format, 12, 12, rasterizer_vertex_get_declaration(1));
 		vertex_buffer_count++;
 	}
-	else if (section->vertex_buffers_OLD[_geometry_vertex_buffer_index_position].count > 0)
+	else if (section->vertex_buffers_OLD[_geometry_vertex_buffer_position].count > 0)
 	{
-		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_index_position]);
+		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_position]);
 		vertex_buffer_count++;
 	}
 
-	if (TEST_BIT(flags, _shader_stream_node_weights_bit) && section_info->geometry_classification == _geometry_classification_skinned && section->vertex_buffers_OLD[_geometry_vertex_buffer_index_position].count > 0)
+	if (TEST_BIT(flags, _shader_stream_node_weights_bit) && section_info->geometry_classification == _geometry_classification_skinned && section->vertex_buffers_OLD[_geometry_vertex_buffer_position].count > 0)
 	{
-		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_index_position]);
+		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_position]);
 		vertex_buffer_count++;
 	}
 
-	if (TEST_BIT(flags, _shader_stream_tangent_space_bit) && section->vertex_buffers_OLD[_geometry_vertex_buffer_index_tangent_space].count > 0)
+	if (TEST_BIT(flags, _shader_stream_tangent_space_bit) && section->vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space].count > 0)
 	{
-		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_index_tangent_space]);
+		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space]);
 		vertex_buffer_count++;
 	}
 
-	if (TEST_BIT(flags, _shader_stream_texcoord_bit) && section->vertex_buffers_OLD[_geometry_vertex_buffer_index_texcoord].count > 0)
+	if (TEST_BIT(flags, _shader_stream_texcoord_bit) && section->vertex_buffers_OLD[_geometry_vertex_buffer_texcoord].count > 0)
 	{
-		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_index_texcoord]);
+		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_texcoord]);
 		vertex_buffer_count++;
 	}
 

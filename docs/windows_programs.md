@@ -1,32 +1,43 @@
-# guerilla.exe, blam.exe and sapien.exe
+# The Windows programs of May 2003
 
-The prototype of May 3 2003 came with Windows programs. `tool.exe` is done but for three functions; these three are **set up and open to work on**: they are
-split into objects, the source they share with the game and tool is built and compared, and everything else is still to be written.
+The prototype of May 3 2003 came with Windows programs: `tool.exe`, the tag editor `guerilla.exe`, the level editor `sapien.exe` and the game,
+`blam.exe`. All their source is in `versions/02.05.03.1968/source`, together with that of the Xbox game of the day. They link the same
+library, `blamlibWin32Tag_Debug`, so a shared file belongs to all of them. The [README](../README.md#progress) has the present numbers.
 
-| Version | Program | Code that matches | Objects | with source | Its own objects |
-|---|---|--:|--:|--:|---|
-| `guerilla` | the tag editor | 73.3% | 712 | 547 | 148 to write, in `guerilla/`, with MFC and ATL |
-| `blam` | the game for Windows | 92.1% | 563 | 561 | nothing to write |
-| `sapien` | the level editor | 74.7% | 698 | 556 | 127 to write, most in `sapien/`, with WTL and ATL |
+| Version | Own files | Built with |
+|---|---|---|
+| `tool` | `tool/`, `toolbox/` | |
+| `guerilla` | `guerilla/` | MFC 7.0, ATL 7.0 |
+| `sapien` | `sapien/`, and four of `guerilla/` | WTL 7.0, ATL 7.0 |
+| `blam` | none | |
 
-All three link `blamlibWin32Tag_Debug`, the same library as `tool.exe`, so most of its functions match already. The numbers are of
-December 25 2026, before any work on them; `ninja progress` shows the present ones. They are built from the same folder,
-`versions/02.05.03.1968/source`.
+## What is open
+
+State of December 25 2026. Everything these functions do is written; what differs is registers, stack slots or a few instructions.
+
+| Function | File | Programs | Known |
+|---|---|---|---|
+| `sectors_generate_intersection` | `ai/sector_environment_objects.cpp` | all four | 9 of 552 instructions differ. `normal2` and an index change registers as soon as a block where `normal2` is live has one more use of a repeated constant or address: the original probably has one that leaves no instruction |
+| `import_font` | `tool/import_windows_font.cpp` | tool | 84 of 1,974 differ, nearly all of them stack slots. The height of a glyph is computed before the glyph's fields and kept in `edx` |
+| `build_atlas` | `tool/lightmaps/lightmap_datum.cpp` | tool | 4 of 527 differ, the rest are shifted offsets. One more use of `parameterized_geometry` between `resize` and `build_subcharts` would make all of it equal |
+| `update_function_graph` | `guerilla/function_dialog.cpp` | guerilla | all 1,028 instructions are equal, 196 have other stack slots. One array of two pens for the spline and the curve leaves 48 |
+| `extract_text_from_data_object` | `guerilla/guerilla_application.cpp` | guerilla | two exception state numbers of 196 instructions: three nested objects that leave no code are missing |
+| `get_node_ref` | `guerilla/structured_resource.cpp` | guerilla | the source is right: see [project.md](project.md#the-prototype-of-may-2003) |
+| `save_preferences`, `load_preferences`, `open_tag` | `guerilla/guerilla_frame.cpp`, `multi_tag_frame.cpp` | guerilla | the source is right: `tools/split.py` does not name the address where a function goes on after a catch block |
+
+Not to be written, because the linker dropped the code that used them and nothing else tells what it was: 14 functions of
+`guerilla/tag_remote_command_view.cpp`, three of `guerilla/music_play_dialog.cpp`, and eight inline functions of 1 to 47 bytes: `use_count`
+(`tag_live_update.cpp`), `point_from_line3d` (`remote_command.cpp` in guerilla, `custom_field_dialogs.cpp` in sapien), `subtract_vectors3d`
+(`custom_field_dialogs.cpp`), and in blam `hkMath::sqrt`, `hkShape::getUserData`, `cache_files_get_checksum` and `cache_files_copy_do_work`.
+`uncompress_vector_from_controller` of sapien matches, but is counted for the wrong one of two objects that the linker merged.
 
 ## Who works on what
 
-Look here before you start, and pull often. Put your name behind what you take and push that first.
+Nobody is working on the functions above at the moment. Look here before you start, put your name behind what you take and push that first.
 
 | Part | Taken by | Since |
 |---|---|---|
-| `guerilla`, `sapien`, `blam`: all files, new and shared | MrBruh's agents | December 25 2026, 20:20 NZDT |
-| `tool`: `import_font`, `build_atlas`, `sectors_generate_intersection` | free (MrBruh's agents stopped at 21:15; what they found is in [project.md](project.md)) | |
-| `tool`: names and sizes of data in `symbols.txt` | bnunu | seen in the commits of the same evening |
-
-MrBruh's 64 agents have every file of the first line divided among them, also those that are not in the repository yet, and push each one as
-soon as it compiles and matches, several times an hour. So a missing file of `guerilla`, `sapien` or `blam` is not free.
-
-If you are already working on a file of the first line, write it into a line of its own: it is left to you then.
+| names of locals and members in the shared source, data in `symbols.txt` | bnunu | seen in the commits of December 25 2026 |
 
 ## Setting up
 
@@ -49,7 +60,7 @@ version. sapien needs ATL 7.0, too, and WTL 7.0: see [setup.md](setup.md#wtl).
 
 ## Working on a file
 
-Take a file from `config/<version>/objects.json` that does not exist yet, or one that does not match:
+Take one that does not match:
 
 ```shell
 python tools/match.py -v guerilla memory/data.cpp                    # the functions of a file that do not match
@@ -77,9 +88,8 @@ Run `python bootstrap.py` after adding a file. `tools/ida_import.py` names an ID
   explains. `/D_WINDOWS` and the values of `WINVER`, `_WIN32_WINNT` and `_WIN32_IE` in `guerilla/stdafx.h` are guesses: nothing has shown them yet.
   Files whose first initializer is `_$E1` in the map, such as `tag_information`, do not include `stdafx.h`; `atlbase.h` takes the first number.
   sapien's are explained in its `config.json`: the same without `/D_MBCS`. Files in `sapien/` start with `#include "stdafx.h"`.
-- **Other people's code.** By their names, `GridCtrl`, `GridCell*`, `InPlace*` and `TitleTip` look like Chris Maunder's MFC Grid Control,
-  and `PropTree*`, `CoolDialogBar` and `ProgressWnd` like published MFC classes, too. If so, take the published source and its license instead of
-  decompiling them, and list them in [project.md](project.md#third-party-code).
+- **Other people's code.** `GridCtrl`, `GridCell*`, `InPlace*`, `TitleTip`, `PropTree*`, `CoolDialogBar` and `ProgressWnd` are published MFC classes that
+  Bungie changed. Where the published source was found, the files come from it and keep its notice: see [project.md](project.md#third-party-code).
 - **zlib**: guerilla and sapien contain zlib 1.1.3, compiled without string pooling (`/GF-`); its few changes are listed in
   [project.md](project.md#third-party-code). guerilla takes `adler32` from Direct3D (`d3dx8`), so only sapien has `adler32.c`.
 - **Libraries** such as MFC, ATL, Direct3D and Havok are not split and need no work.

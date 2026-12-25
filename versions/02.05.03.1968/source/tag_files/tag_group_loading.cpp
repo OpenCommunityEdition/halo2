@@ -256,6 +256,14 @@ void c_tag_group_loader::reset_tag_block(tag_block *block)
 	}
 }
 
+void c_tag_group_loader::byte_swap_explicit_internal(char const *name, long size, long const *codes, long data_count, void *data)
+{
+	if (m_byte_swap)
+	{
+		byte_swap_data_explicit(name, size, codes, data_count, data);
+	}
+}
+
 bool c_tag_group_loader::read_field_set_definition(tag_block_definition const *block_definition, field_set_definition *definition, unsigned long signature, unsigned long old_signature, bool *broken)
 {
 	bool success = false;
@@ -397,10 +405,7 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 
 	if (!byteswapping_manually)
 	{
-		if (m_byte_swap)
-		{
-			byte_swap_data_explicit(field_set->bsd.name, field_set->element_size, field_set->bsd.codes, 1, element);
-		}
+		byte_swap_explicit_internal(field_set->bsd.name, field_set->element_size, field_set->bsd.codes, 1, element);
 
 		byteswapped = true;
 	}
@@ -446,10 +451,7 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 					char const *name = tag_field_type_name(state.field->type);
 					long size = tag_field_size(state.field);
 
-					if (m_byte_swap)
-					{
-						byte_swap_data_explicit(name, size, temporary_codes, 1, state.address);
-					}
+					byte_swap_explicit_internal(name, size, temporary_codes, 1, state.address);
 				}
 			}
 
@@ -471,8 +473,7 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 				success = read_string_id((string_id *)state.address);
 				break;
 			case _field_old_string_id:
-				((c_old_string_id *)state.address)->rebuild();
-				success = true;
+				success = read_old_string_id((c_old_string_id *)state.address);
 				break;
 			case _field_struct:
 			{
@@ -518,20 +519,14 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 					char const *name = tag_field_type_name(state.field->type);
 					long size = tag_field_size(state.field);
 
-					if (m_byte_swap)
-					{
-						byte_swap_data_explicit(name, size, temporary_codes, 1, state.address);
-					}
+					byte_swap_explicit_internal(name, size, temporary_codes, 1, state.address);
 				}
 			}
 		}
 
 		if (byteswapping_manually)
 		{
-			if (m_byte_swap)
-			{
-				byte_swap_data_explicit(field_set->bsd.name, field_set->element_size, field_set->bsd.codes, 1, element);
-			}
+			byte_swap_explicit_internal(field_set->bsd.name, field_set->element_size, field_set->bsd.codes, 1, element);
 
 			byteswapped = true;
 		}
@@ -639,10 +634,7 @@ bool c_tag_group_loader::read_recursive_tag_struct(tag_struct_definition const *
 
 		match_assert(THIS_FILE, 924, fsd.count==1);
 
-		if (m_byte_swap)
-		{
-			byte_swap_data_explicit(struct_definition->name, field_set->element_size, field_set->bsd.codes, 1, address);
-		}
+		byte_swap_explicit_internal(struct_definition->name, field_set->element_size, field_set->bsd.codes, 1, address);
 
 		struct_size = struct_definition->struct_block_definition->current_field_set->element_size;
 		if (fsd.element_size < struct_size)
@@ -695,10 +687,7 @@ bool c_tag_group_loader::read_recursive_tag_struct(tag_struct_definition const *
 		}
 		else
 		{
-			if (m_byte_swap)
-			{
-				byte_swap_data_explicit(struct_definition->name, struct_definition->struct_block_definition->current_field_set->element_size, struct_definition->struct_block_definition->current_field_set->bsd.codes, 1, address);
-			}
+			byte_swap_explicit_internal(struct_definition->name, struct_definition->struct_block_definition->current_field_set->element_size, struct_definition->struct_block_definition->current_field_set->bsd.codes, 1, address);
 
 			success = read_recursive_tag_block_element_children(address, struct_definition->struct_block_definition->current_field_set, fsd.element_size);
 		}
@@ -714,10 +703,7 @@ bool c_tag_group_loader::read_recursive_tag_struct(tag_struct_definition const *
 			success = postprocess_tag_block_element(struct_definition->struct_block_definition, address);
 		}
 
-		if (m_byte_swap)
-		{
-			byte_swap_data_explicit(struct_definition->name, struct_definition->struct_block_definition->current_field_set->element_size, struct_definition->struct_block_definition->current_field_set->bsd.codes, 1, address);
-		}
+		byte_swap_explicit_internal(struct_definition->name, struct_definition->struct_block_definition->current_field_set->element_size, struct_definition->struct_block_definition->current_field_set->bsd.codes, 1, address);
 	}
 	else
 	{
@@ -770,6 +756,13 @@ bool c_tag_group_loader::read_string_id(string_id *id)
 	}
 
 	return success;
+}
+
+bool c_tag_group_loader::read_old_string_id(c_old_string_id *id)
+{
+	id->rebuild();
+
+	return true;
 }
 
 bool c_tag_group_loader::create_raw_tag_block(tag_block_definition const *block_definition, tag_block *block)

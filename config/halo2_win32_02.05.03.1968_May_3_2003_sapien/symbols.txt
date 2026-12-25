@@ -2625,6 +2625,7 @@ _k_seconds_per_tick = 0x00730F10 decals.obj size:0x4
 ?debug_decals@@3_NA = 0x00936EB0 decals.obj size:0x4
 _decal_globals = 0x00936EB4 decals.obj size:0x4
 _decal_geometry = 0x00936EB8 decals.obj size:0x7804
+outside 0x00936EA0 decals.obj _decal_geometry -0x18 in ?render_debug_decals@@YAXXZ
 ?global_decal_data@@3PAUs_data_array@@A = 0x0093E6BC decals.obj size:0x4
 _k_cosine45 = 0x0093E6C0 decals.obj size:0x4
 _k_sine45 = 0x0093E6C4 decals.obj size:0x4
@@ -5924,6 +5925,7 @@ _k_cosine30 = 0x0079AA34 main_render.obj size:0x4
 _k_sine30 = 0x0079AA38 main_render.obj size:0x8
 _main_blank_frame_colors = 0x0079AA40 main_render.obj size:0x48
 _player_windows = 0x00D34308 main_render.obj size:0x460
+outside 0x00D34228 main_render.obj _player_windows -0xE0
 _pregame_window = 0x00D34768 main_render.obj size:0xE0
 ?debug_force_all_player_views_to_default_player@@3_NA = 0x00D34849 main_render.obj size:0x3
 _k_cosine45 = 0x00D3484C main_render.obj size:0x4
@@ -7577,9 +7579,7 @@ _k_profile_gpu_scale_msec = 0x0071ABDC profile.obj size:0x4
 _k_profile_30fps_msec = 0x0071ABE0 profile.obj size:0x4
 ?format_strings@@3PAPBDA = 0x0080970C profile.obj size:0xC
 _g_profile_attribution_definitions = 0x00809718 profile.obj size:0x4E0
-_profile_globals = 0x008A9D68 profile.obj size:0x548
-_g_profile_sort_mode = 0x008AA2B0 profile.obj size:0x2
-_g_profile_summary_mode = 0x008AA2B4 profile.obj size:0x4
+_profile_globals = 0x008A9D68 profile.obj size:0x550
 ?profile_global_enable@@3_NA = 0x008AA2B9 profile.obj size:0x1
 _k_cosine45 = 0x008AA2BC profile.obj size:0x4
 _k_sine45 = 0x008AA2C0 profile.obj size:0x4
@@ -9007,8 +9007,7 @@ _k_sine30 = 0x0079B024 render_structure.obj size:0x4
 ?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x0086E1E8 render_structure.obj size:0x5F8
 ?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x0086E7E0 render_structure.obj size:0x5F8
 ?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D34890 render_structure.obj size:0xF0024
-_debug_strip_cluster = 0x00E248B4 render_structure.obj size:0x4
-_debug_strip_cluster_data = 0x00E248B8 render_structure.obj size:0x4
+_debug_strip = 0x00E248B4 render_structure.obj size:0x8
 _k_cosine45 = 0x00E248BC render_structure.obj size:0x4
 _k_sine45 = 0x00E248C0 render_structure.obj size:0x4
 _k_cosine60 = 0x00E248C4 render_structure.obj size:0x4
@@ -10894,6 +10893,9 @@ _tag_file_globals = 0x008A9AF8 tag_files.obj size:0x258
 
 # tag_files_xbox.obj
 _temporary_scenario_directory = 0x0073A2A4 tag_files_xbox.obj size:0xE
+# tag_file_index.obj
+_tag_file_index_file_packet = 0x00885D50 tag_file_index.obj size:0x14
+outside 0x00808438 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
 
 # tag_groups.obj
 _k_2pi = 0x00717450 tag_groups.obj size:0x4
@@ -11039,6 +11041,13 @@ __warningHandler = 0x00895334 tif_warning.obj size:0x4
 # tif_write.obj
 ?module@?1??TIFFWriteEncodedTile@@9@9 = 0x00895134 tif_write.obj size:0x18
 ?module@?1??TIFFAppendToStrip@@9@9 = 0x00895160 tif_write.obj size:0x12
+# tag_files.obj
+_tag_header_byte_swap_codes = 0x00808438 tag_files.obj size:0x34
+?tag_header_bs_definition@@3Ubyte_swap_definition@@A = 0x0080846C tag_files.obj size:0x14
+_tag_file_globals = 0x008A9AF8 tag_files.obj size:0x258
+
+# tag_files_xbox.obj
+_temporary_scenario_directory = 0x0073A2A4 tag_files_xbox.obj size:0xE
 
 # tool_files_windows.obj
 _xbox_root_directory = 0x0082F868 tool_files_windows.obj size:0x100
@@ -14715,8 +14724,7 @@ _k_sine30 = 0x0079B024 render_structure.obj size:0x4
 ?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x0086E1E8 render_structure.obj size:0x5F8
 ?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x0086E7E0 render_structure.obj size:0x5F8
 ?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D34890 render_structure.obj size:0xF0024
-_debug_strip_cluster = 0x00E248B4 render_structure.obj size:0x4
-_debug_strip_cluster_data = 0x00E248B8 render_structure.obj size:0x4
+_debug_strip = 0x00E248B4 render_structure.obj size:0x8
 _k_cosine45 = 0x00E248BC render_structure.obj size:0x4
 _k_sine45 = 0x00E248C0 render_structure.obj size:0x4
 _k_cosine60 = 0x00E248C4 render_structure.obj size:0x4
@@ -14975,6 +14983,8 @@ constant 0x7FFFFF hud_draw.obj
 constant 0x800000 hud_draw.obj
 constant 0x7FFFFF hud_weapon.obj
 constant 0x800000 hud_weapon.obj
+constant 0x7FFFFF decals.obj
+constant 0x800000 decals.obj
 constant 0x800000 collision_debug.obj
 constant 0x7FFFFF objects.obj
 constant 0x7FFFFF breakable_surfaces.obj
@@ -15448,9 +15458,89 @@ home ?debug_key_play_animation@@YAXE@Z debug_keys.obj
 
 # light_volume_picker.obj
 __1 = 0x0089F11C light_volume_picker.obj size:0x4
-?$S30@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
-?$S26@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
-?$S28@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
-?$S32@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
-?$S35@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4
 constant 0x800000 new_hierarchy_items.obj
+
+constant 0x00800000 new_hierarchy_items.obj
+
+# cseries_errors.obj
+?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008996FC cseries_errors.obj size:0x4
+?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x00899700 cseries_errors.obj size:0x4
+# guerilla_view.obj
+_k_2pi = 0x00710C08 guerilla_view.obj size:0x4
+_k_pi = 0x00710C0C guerilla_view.obj size:0x4
+_k_half_pi = 0x00710C10 guerilla_view.obj size:0x4
+_k_quarter_pi = 0x00710C14 guerilla_view.obj size:0x4
+_k_one_over_root2 = 0x00710C18 guerilla_view.obj size:0x4
+_k_cosine30 = 0x00710C1C guerilla_view.obj size:0x4
+_k_sine30 = 0x00710C20 guerilla_view.obj size:0x4
+??_7CGuerillaView@@6BCMessageFilter@WTL@@@ = 0x00710DB8 guerilla_view.obj size:0x4
+??_7CGuerillaView@@6B?$CScrollWindowImpl@VCDialogScrollView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@WTL@@@ = 0x00710DC0 guerilla_view.obj size:0xC
+??_R2property_view_interface@@8 = 0x007E3F80 guerilla_view.obj size:0x5
+??_R2CGuerillaView@@8 = 0x007E3FD4 guerilla_view.obj size:0x29
+_k_cosine45 = 0x0089ECB8 guerilla_view.obj size:0x4
+_k_sine45 = 0x0089ECBC guerilla_view.obj size:0x4
+_k_cosine60 = 0x0089ECC0 guerilla_view.obj size:0x4
+_k_sine60 = 0x0089ECC4 guerilla_view.obj size:0x4
+_k_full_circle = 0x0089ECC8 guerilla_view.obj size:0x4
+_k_half_circle = 0x0089ECCC guerilla_view.obj size:0x4
+_k_quarter_circle = 0x0089ECD0 guerilla_view.obj size:0x4
+_k_eighth_circle = 0x0089ECD4 guerilla_view.obj size:0x4
+# object_placement.obj
+_k_2pi = 0x0072663C object_placement.obj size:0x4
+_k_pi = 0x00726640 object_placement.obj size:0x4
+_k_half_pi = 0x00726644 object_placement.obj size:0x4
+_k_quarter_pi = 0x00726648 object_placement.obj size:0x4
+_k_one_over_root2 = 0x0072664C object_placement.obj size:0x4
+_k_cosine30 = 0x00726650 object_placement.obj size:0x4
+_k_sine30 = 0x00726654 object_placement.obj size:0x4
+_k_cosine45 = 0x0090CED0 object_placement.obj size:0x4
+_k_sine45 = 0x0090CED4 object_placement.obj size:0x4
+_k_cosine60 = 0x0090CED8 object_placement.obj size:0x4
+_k_sine60 = 0x0090CEDC object_placement.obj size:0x4
+_k_full_circle = 0x0090CEE0 object_placement.obj size:0x4
+_k_half_circle = 0x0090CEE4 object_placement.obj size:0x4
+_k_quarter_circle = 0x0090CEE8 object_placement.obj size:0x4
+_k_eighth_circle = 0x0090CEEC object_placement.obj size:0x4
+outside 0x0082F867 tool_files_windows.obj _xbox_root_directory -0x1
+outside 0x00422FED clusterpaint_tool_handler.obj ??0?$CUpdateUI@VCClusterpaintDlg@@@WTL@@QAE@XZ +0x5D
+outside 0x0041F07D create_tool_handler.obj ??0?$CUpdateUI@VCOptionsDlg@@@WTL@@QAE@XZ +0x5D
+outside 0x0043B5DB editor_ugly_startup_wtl.obj ?Init@CAppModule@WTL@@QAEJPAU_ATL_OBJMAP_ENTRY30@ATL@@PAUHINSTANCE__@@PBU_GUID@@@Z +0x7B
+outside 0x0043BC8D editor_ugly_startup_wtl.obj ??0?$CUpdateUI@VCHierarchyMainFrame@@@WTL@@QAE@XZ +0x7D
+outside 0x0043BD3D editor_ugly_startup_wtl.obj ??0?$CUpdateUI@VCPropertyMainFrame@@@WTL@@QAE@XZ +0x7D
+outside 0x0043BDCD editor_ugly_startup_wtl.obj ??0?$CUpdateUI@VCOptionsMainFrame@@@WTL@@QAE@XZ +0x5D
+outside 0x0043BE5D editor_ugly_startup_wtl.obj ??0?$CUpdateUI@VCOutputMainFrame@@@WTL@@QAE@XZ +0x5D
+outside 0x0043BF0D editor_ugly_startup_wtl.obj ??0?$CUpdateUI@VCMainFrame@@@WTL@@QAE@XZ +0x7D
+outside 0x0043CE74 editor_ugly_startup_wtl.obj ?Add@CExpansionVector@ATL@@QAEHPBDPBG@Z +0x64
+outside 0x0043CEAB editor_ugly_startup_wtl.obj ?Add@CExpansionVector@ATL@@QAEHPBDPBG@Z +0x9B
+outside 0x0043D1F7 editor_ugly_startup_wtl.obj ?RegisterFromResource@CRegObject@ATL@@IAEJPBGPBD1H@Z +0x117
+outside 0x0043E27A editor_ugly_startup_wtl.obj ?AddValue@CRegParser@ATL@@IAEJAAVCRegKey@2@PBDPAD@Z +0x10A
+outside 0x0043E467 editor_ugly_startup_wtl.obj ?AddValue@CRegParser@ATL@@IAEJAAVCRegKey@2@PBDPAD@Z +0x2F7
+outside 0x00441327 editor_ugly_startup_wtl.obj ?OnCreate@?$CCommandBarCtrlImpl@VCCommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z +0xD7
+outside 0x00441387 editor_ugly_startup_wtl.obj ?OnCreate@?$CCommandBarCtrlImpl@VCCommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z +0x137
+outside 0x0044186E editor_ugly_startup_wtl.obj ?OnInitMenuPopup@?$CCommandBarCtrlImpl@VCCommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z +0x19E
+outside 0x004418F2 editor_ugly_startup_wtl.obj ?OnInitMenuPopup@?$CCommandBarCtrlImpl@VCCommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z +0x222
+outside 0x00445496 editor_ugly_startup_wtl.obj ?OnCreate@?$CCommandBarCtrlImpl@VCMDICommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z +0xF6
+outside 0x004454F6 editor_ugly_startup_wtl.obj ?OnCreate@?$CCommandBarCtrlImpl@VCMDICommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z +0x156
+outside 0x0041B18A recorded_animation_compress.obj ??6std@@YAAAV?$basic_ostream@DU?$char_traits@D@std@@@0@AAV10@PBD@Z +0x1CA
+outside 0x0041B417 recorded_animation_compress.obj ??6std@@YAAAV?$basic_ostream@DU?$char_traits@D@std@@@0@AAV10@D@Z +0x1C7
+outside 0x0041B931 recorded_animation_compress.obj ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@F@Z +0x131
+outside 0x0041BAA4 recorded_animation_compress.obj ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@G@Z +0x114
+outside 0x0041BC18 recorded_animation_compress.obj ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@M@Z +0x118
+outside 0x00403B2D tags_interface.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D
+outside 0x00936EA0 decals.obj _decal_geometry -0x18
+
+# light_volume_picker.obj
+outside 0x007120FC light_volume_picker.obj _light_volume_offset_vectors -0xC in ?get_value@light_volume_constant_offset@@UBE?ATreal_vector3d@@ABUs_scenario_light@@@Z
+
+# light_volume_picker.obj
+?$S23@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
+?$S32@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
+?$S34@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
+?$S29@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
+?$S31@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4
+# create_tool_old_markers.obj
+?profile_section_editor_render_plane_marker@?2??render_marker_plane@@YAXPBVmarker_renderer@@PBUreal_quaternion@@PBTreal_point3d@@2MPBTreal_argb_color@@J_N@Z@4Uprofile_section@@A = 0x007FD360 create_tool_old_markers.obj size:0x5F8
+
+# light_volume_picker.obj
+?renderer@?1??render_object@light_volume_picker@@UBEXJABTreal_point3d@@J_N1@Z@4Vz_fail_transparent_marker_renderer@@A = 0x0089F164 light_volume_picker.obj size:0x8
+?$S28@?1??render_object@light_volume_picker@@UBEXJABTreal_point3d@@J_N1@Z@4IA = 0x0089F16C light_volume_picker.obj size:0x4

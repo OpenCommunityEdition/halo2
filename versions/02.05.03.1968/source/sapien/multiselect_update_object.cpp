@@ -16,9 +16,9 @@
 class selected_item_iterator
 {
 public:
-	selected_item_iterator(std::vector<long> const &indices) :
-		current(indices.begin()),
-		end(indices.end())
+	selected_item_iterator(std::vector<long>::const_iterator first, std::vector<long>::const_iterator last) :
+		current(first),
+		end(last)
 	{
 	}
 
@@ -197,7 +197,7 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 
 		for (field_index = 0; tag_field_scan(&state); field_index++)
 		{
-			long offset = state.offset - state.field_size;
+			long offset = state.offset - state.size;
 			void *source = (char *)focus_address + offset;
 
 			switch (state.field->type)
@@ -205,7 +205,7 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 			case _field_block:
 				if (selected_item_count == 1)
 				{
-					csmemcpy(state.address, source, state.field_size);
+					csmemcpy(state.address, source, state.size);
 				}
 				break;
 
@@ -235,7 +235,7 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 
 			if (selected_item_count > 1 && update_field_flags)
 			{
-				selected_item_iterator iterator(selected_item_indices);
+				selected_item_iterator iterator(selected_item_indices.begin(), selected_item_indices.end());
 				bool equal = displayable_fields.get_flag(field_index);
 
 				for (; iterator && equal; ++iterator)
@@ -261,7 +261,7 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 						break;
 
 					default:
-						equal = csmemcmp(state.address, address, state.field_size) == 0;
+						equal = csmemcmp(state.address, address, state.size) == 0;
 						break;
 					}
 
@@ -294,7 +294,7 @@ void multiselect_update_object::update_selection(tag_field const *field, void co
 				tag_field_copy(field, (void *)old_data, data);
 			}
 
-			for (selected_item_iterator iterator(selected_item_indices); iterator; ++iterator)
+			for (selected_item_iterator iterator(selected_item_indices.begin(), selected_item_indices.end()); iterator; ++iterator)
 			{
 				void *address = (char *)block->get_element(*iterator) + offset;
 
@@ -333,7 +333,7 @@ void multiselect_update_object::initialize_new_element(void *element)
 	{
 		if (state.field->type != _field_block)
 		{
-			tag_field_copy(state.field, (char *)element + state.offset - state.field_size, state.address);
+			tag_field_copy(state.field, (char *)element + state.offset - state.size, state.address);
 		}
 	}
 }

@@ -34,8 +34,19 @@ enum
 #define BUILD_TIME "23:54:16"
 #define DEBUG_FILE_DIRECTORY "d:\\"
 #else
+#if defined(GUERILLA_BUILD)
+#define BUILD_APPLICATION "guerilla"
+#define BUILD_TIME "23:53:46"
+#elif defined(SAPIEN_BUILD)
+#define BUILD_APPLICATION "sapien"
+#define BUILD_TIME "23:54:19"
+#elif defined(BLAM_BUILD)
+#define BUILD_APPLICATION "blam"
+#define BUILD_TIME "23:54:34"
+#else
 #define BUILD_APPLICATION "tool"
 #define BUILD_TIME "23:54:05"
+#endif
 #define DEBUG_FILE_DIRECTORY ""
 #endif
 #define DEBUG_FILE_NAME DEBUG_FILE_DIRECTORY "debug.txt"
@@ -75,7 +86,7 @@ error_global_data error_globals;
 void errors_initialize(void)
 {
 	error_globals.output_to_debug_file = true;
-#ifdef _XBOX
+#if defined(_XBOX) || defined(BLAM_BUILD) || defined(SAPIEN_BUILD)
 	error_globals.overflow_suppression = true;
 #endif
 	reset_error_state();
@@ -177,7 +188,7 @@ void error_va(error_priority priority, char const *format, char *arglist)
 
 			if (priority != _error_log)
 			{
-#ifdef _XBOX
+#if defined(_XBOX) || defined(BLAM_BUILD) || defined(SAPIEN_BUILD)
 				terminal_printf(global_real_argb_white, "%s", buffer);
 #else
 				fprintf(stderr, buffer);

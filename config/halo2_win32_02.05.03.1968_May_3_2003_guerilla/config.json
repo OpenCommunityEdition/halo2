@@ -36,6 +36,7 @@
     // The functions of the physics files, and only of these, have no frame pointer. shell.cpp has the initializer of stdafx.h:
     // those of math/real_math.h begin with _$E2.
     "source_cflags": {
+        "versions/02.05.03.1968/source/guerilla/number_text_validators.cpp": "guerilla_precompiled",
         "versions/02.05.03.1968/source/physics/havok.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_shapes.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_utilities.cpp": "game_havok",
@@ -64,6 +65,12 @@
         "guerilla_stdafx": {
             "base": "game_executable",
             "flags": ["/FIguerilla\\stdafx.h"]
+        },
+        // The original compiled its own files with a precompiled stdafx.h (its stdafx.obj). That changes the order in which cl compiles
+        // inline functions: here IsValidText of the classes before that of the templates.
+        "guerilla_precompiled": {
+            "base": "game_executable",
+            "flags": ["/Ycstdafx.h", "/Fpguerilla.pch"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]

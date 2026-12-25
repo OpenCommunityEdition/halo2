@@ -22,6 +22,7 @@
 #include "interface/interface.h"
 #include "main/main_render.h"
 #include "math/color_math.h"
+#include "memory/array.h"
 #include "objects/damage.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
@@ -1284,16 +1285,16 @@ static void render_debug_structure(void)
 				for (surface_reference_index = 0; surface_reference_index < leaf->surface_reference_count; surface_reference_index++)
 				{
 					structure_surface_reference const *reference = TAG_BLOCK_GET_ELEMENT(&structure->surface_references, leaf->first_surface_reference_index + surface_reference_index, structure_surface_reference);
-					word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.strip_indices, reference->strip_index, word);
+					word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.strip_indices, reference->strip_index, word);
 					bool triangle_valid = false;
 					real_point3d triangle[3];
 					long vertex_index;
 
-					if (cluster_data->section.raw_vertices.count > 0)
+					if (cluster_data->geometry.raw_vertices.count > 0)
 					{
 						for (vertex_index = 0; vertex_index < 3; vertex_index++)
 						{
-							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->position;
+							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.raw_vertices, indices[vertex_index], geometry_vertex)->position;
 						}
 
 						triangle_valid = true;
@@ -1595,9 +1596,9 @@ void render_debug_draw_subcluster(structure_cluster const *cluster, structure_cl
 	user_data.color = color;
 	user_data.outline = outline;
 
-	for (part_index = 0; part_index < cluster_data->section.parts.count; part_index++)
+	for (part_index = 0; part_index < cluster_data->geometry.parts.count; part_index++)
 	{
-		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 
 		structure_material_enumerate_strip_sections(cluster, cluster_data, part, (long const *)visible_flags, draw_debug_subcluster_callback, &user_data);
 	}
@@ -1606,7 +1607,7 @@ void render_debug_draw_subcluster(structure_cluster const *cluster, structure_cl
 static void draw_debug_subcluster_callback(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_length, long triangle_count, void *data)
 {
 	s_render_debug_subcluster_data const *draw_data = (s_render_debug_subcluster_data const *)data;
-	word const *strip = (word const *)cluster_data->section.strip_indices.address;
+	word const *strip = (word const *)cluster_data->geometry.strip_indices.address;
 	long polygon_count = strip_length - 2;
 	word const *part_indices = &strip[first_strip_index];
 	long strip_index;

@@ -69,7 +69,8 @@ external_libraries/atlmfc/include/atlbase.h
 `bootstrap.py` tells you if they are missing and rejects other versions: those of Visual Studio .NET 2003 (7.1) have other code in `CString`.
 
 The compiler asks Windows' `ole32.dll` for help with `__interface` in these headers. On Linux, wibo has only half of what it needs, and
-cl.exe ends without a message (code 127). `bootstrap.py` compiles `tools/ole32.c` and puts that DLL beside cl.exe.
+cl.exe ends without a message (code 127). `bootstrap.py` compiles `tools/ole32.c` and puts that DLL beside cl.exe. The same goes
+for `advapi32.dll` (`tools/advapi32.c`), without which it cannot write a precompiled header (`/Yc`).
 
 ## WTL
 

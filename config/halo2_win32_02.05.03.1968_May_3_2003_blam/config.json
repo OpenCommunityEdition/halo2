@@ -30,12 +30,11 @@
         "libtiff": "libtiff"
     },
     "extracted_data": {},
-    // The functions of these files, and only of these, have no frame pointer.
+    // The functions of these files, and only of these and physics_model_definitions.cpp (which has a pragma for it), have no frame pointer.
     "source_cflags": {
         "versions/02.05.03.1968/source/physics/havok.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_shapes.cpp": "game_havok",
-        "versions/02.05.03.1968/source/physics/havok_utilities.cpp": "game_havok",
-        "versions/02.05.03.1968/source/physics/physics_model_definitions.cpp": "game_havok"
+        "versions/02.05.03.1968/source/physics/havok_utilities.cpp": "game_havok"
     },
     "cflags": {
         "common": {

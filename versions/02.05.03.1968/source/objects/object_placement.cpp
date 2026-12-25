@@ -497,3 +497,23 @@ tag_block *scenario_get_object_type_scenario_palette(scenario *scenario, short o
 
 	return (tag_block *)((byte *)scenario + palette_tag_block_offset);
 }
+
+#ifdef TAG_BUILD
+
+s_scenario_object *object_get_scenario_object(long object_index)
+{
+	s_scenario_object *scenario_object = NULL;
+	object_datum *object = object_get(object_index);
+
+	if (object->object.scenario_datum_index != NONE && object_type_definition_get(object->object.type)->placement_tag_block_offset != NONE)
+	{
+		long scenario_datum_element_size = 0;
+		tag_block *scenario_datums = scenario_get_object_type_scenario_datums(global_scenario_get(), object->object.type, &scenario_datum_element_size);
+
+		scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, object->object.scenario_datum_index, scenario_datum_element_size);
+	}
+
+	return scenario_object;
+}
+
+#endif

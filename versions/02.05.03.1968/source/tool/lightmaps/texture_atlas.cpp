@@ -672,7 +672,7 @@ bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes,
 }
 
 /* Drops the boxes one after the other into the corner of a rectangle: from the right to the left, and up as long as there is room. */
-void pack_boxes(point2d *bounds, std::list<packable_box *> *boxes, std::list<packable_box *> *placed_boxes)
+static void pack_boxes(point2d *bounds, std::list<packable_box *> *boxes, std::list<packable_box *> *placed_boxes)
 {
 	while (true)
 	{

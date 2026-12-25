@@ -27,6 +27,8 @@ struct tag_file_index_file
 	char short_name[TAG_FILE_NAME_LENGTH + 1];
 };
 
+struct tag_file_index_accelerator;
+
 struct tag_file_index_iterator
 {
 	void const *tag_file_index;
@@ -63,11 +65,18 @@ bool tag_file_index_save(void const *tag_file_index, char const *path);
 void *tag_file_index_build(void const *old_index, char const *target_system_name, char const *directory, bool verbose);
 void *tag_file_index_build_custom(void const *old_index, char const *target_system_name, s_tag_file_index_builder *index_builder, bool verbose);
 void tag_file_index_free(void const *tag_file_index);
+long tag_file_index_size(void const *tag_file_index);
+void tag_file_index_set(void const *tag_file_index);
+void const *tag_file_index_get();
 void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *tag_file_index, unsigned long key_group_tag, char const *key_name, bool match_path_prefix);
 bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_index_file *file);
 bool tag_file_indices_creator_tags_equal(void const *index0, void const *index1);
 bool tag_file_indices_target_systems_equal(void const *tag_file_index, char const *target_system_name);
 void tag_file_indices_difference_new(tag_file_indices_difference *difference, void const *old_index, void const *new_index);
 bool tag_file_indices_difference_next(tag_file_indices_difference *difference, tag_file_index_file *file);
+tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_index);
+void tag_file_index_accelerator_delete(tag_file_index_accelerator *accelerator);
+char const *tag_file_index_accelerator_lookup_short_filename(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name);
+bool tag_file_index_accelerator_lookup_last_modification_date(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name, file_last_modification_date *date);
 
 #endif // __TAG_FILE_INDEX_H__

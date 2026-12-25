@@ -5939,6 +5939,7 @@ _k_cosine30 = 0x0075528C main_render.obj size:0x4
 _k_sine30 = 0x00755290 main_render.obj size:0x8
 _main_blank_frame_colors = 0x00755298 main_render.obj size:0x48
 _player_windows = 0x00BEE010 main_render.obj size:0x460
+outside 0x00BEDF30 main_render.obj _player_windows -0xE0
 _pregame_window = 0x00BEE470 main_render.obj size:0xE0
 ?debug_force_all_player_views_to_default_player@@3_NA = 0x00BEE551 main_render.obj size:0x3
 _k_cosine45 = 0x00BEE554 main_render.obj size:0x4
@@ -7593,9 +7594,7 @@ _k_profile_gpu_scale_msec = 0x00735FCC profile.obj size:0x4
 _k_profile_30fps_msec = 0x00735FD0 profile.obj size:0x4
 ?format_strings@@3PAPBDA = 0x00819174 profile.obj size:0xC
 _g_profile_attribution_definitions = 0x00819180 profile.obj size:0x4E0
-_profile_globals = 0x008AF718 profile.obj size:0x548
-_g_profile_sort_mode = 0x008AFC60 profile.obj size:0x2
-_g_profile_summary_mode = 0x008AFC64 profile.obj size:0x4
+_profile_globals = 0x008AF718 profile.obj size:0x550
 ?profile_global_enable@@3_NA = 0x008AFC69 profile.obj size:0x1
 _k_cosine45 = 0x008AFC6C profile.obj size:0x4
 _k_sine45 = 0x008AFC70 profile.obj size:0x4
@@ -9029,8 +9028,7 @@ _k_sine30 = 0x0079C6C0 render_structure.obj size:0x4
 ?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x00869400 render_structure.obj size:0x5F8
 ?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x008699F8 render_structure.obj size:0x5F8
 ?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D47030 render_structure.obj size:0xF0024
-_debug_strip_cluster = 0x00E37054 render_structure.obj size:0x4
-_debug_strip_cluster_data = 0x00E37058 render_structure.obj size:0x4
+_debug_strip = 0x00E37054 render_structure.obj size:0x8
 _k_cosine45 = 0x00E3705C render_structure.obj size:0x4
 _k_sine45 = 0x00E37060 render_structure.obj size:0x4
 _k_cosine60 = 0x00E37064 render_structure.obj size:0x4
@@ -10924,6 +10922,10 @@ _tag_file_globals = 0x008B0108 tag_files.obj size:0x258
 
 # tag_files_xbox.obj
 _temporary_scenario_directory = 0x00759928 tag_files_xbox.obj size:0xE
+# tag_file_index.obj
+_tag_file_index_file_packet = 0x00880440 tag_file_index.obj size:0x14
+_global_tag_file_index = 0x00F013F0 tag_file_index.obj size:0x4
+outside 0x00825D60 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
 
 # tag_groups.obj
 _k_2pi = 0x0073FE58 tag_groups.obj size:0x4
@@ -11086,6 +11088,15 @@ __warningHandler = 0x008A9C4C tif_warning.obj size:0x4
 
 # tiff_file.obj
 _tiff_errorbuf = 0x00F0CCF0 tiff_file.obj size:0x200
+# tag_files.obj
+_tag_header_byte_swap_codes = 0x008231F4 tag_files.obj size:0x34
+_tag_file_globals = 0x008B0108 tag_files.obj size:0x258
+
+# tag_files_xbox.obj
+_temporary_scenario_directory = 0x00759928 tag_files_xbox.obj size:0xE
+_xbox_tag_file_index = 0x00C5DB58 tag_files_xbox.obj size:0x4
+_xbox_tag_file_index_accelerator = 0x00C5DB5C tag_files_xbox.obj size:0x4
+_xbox_tag_file_index_last_modification_date = 0x00C5DB60 tag_files_xbox.obj size:0x8
 
 # tool_files_windows.obj
 _xbox_root_directory = 0x00880458 tool_files_windows.obj size:0x100
@@ -12630,8 +12641,7 @@ _k_sine30 = 0x0079C6C0 render_structure.obj size:0x4
 ?profile_section_visibility_build_visible_strips@?1??render_structure_build_visible_geometry@@YAXXZ@4Uprofile_section@@A = 0x00869400 render_structure.obj size:0x5F8
 ?profile_section_visibility_build_lit_strips@?4??render_structure_build_lit_geometry@@YAXXZ@4Uprofile_section@@A = 0x008699F8 render_structure.obj size:0x5F8
 ?render_structure_globals@@3Us_render_structure_globals@@A = 0x00D47030 render_structure.obj size:0xF0024
-_debug_strip_cluster = 0x00E37054 render_structure.obj size:0x4
-_debug_strip_cluster_data = 0x00E37058 render_structure.obj size:0x4
+_debug_strip = 0x00E37054 render_structure.obj size:0x8
 _k_cosine45 = 0x00E3705C render_structure.obj size:0x4
 _k_sine45 = 0x00E37060 render_structure.obj size:0x4
 _k_cosine60 = 0x00E37064 render_structure.obj size:0x4
@@ -12735,16 +12745,37 @@ outside 0x00819154 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_
 __TI2?AVuse_count_is_zero@boost@@ = 0x00813554 cVSS.obj size:0x10
 ??_R0?AVuse_count_is_zero@boost@@@8 = 0x0089FFB4 cVSS.obj size:0x26
 
-constant 0xC20418 leaf_map.obj
 outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
 outside 0x007E7E08 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
 outside 0x007E7E2C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
 outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
-constant 0xC20418 leaf_map.obj
 # function_definitions.obj
 _g_true_color_indices = 0x007D9BC8 function_definitions.obj size:0x14
 # rasterizer_debug_draw.obj
 ?detail_level_colors@?4??rasterizer_error_report_model_end@@YAXXZ@4PAPBTreal_argb_color@@A = 0x00F034BC rasterizer_debug_draw.obj size:0x18
 ?$S17@?4??rasterizer_error_report_model_end@@YAXXZ@4IA = 0x00F034D4 rasterizer_debug_draw.obj size:0x4
+
+# cseries_errors.obj
+?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008AB214 cseries_errors.obj size:0x4
+?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008AB218 cseries_errors.obj size:0x4
+# object_placement.obj
+_k_2pi = 0x007A5E7C object_placement.obj size:0x4
+_k_pi = 0x007A5E80 object_placement.obj size:0x4
+_k_half_pi = 0x007A5E84 object_placement.obj size:0x4
+_k_quarter_pi = 0x007A5E88 object_placement.obj size:0x4
+_k_one_over_root2 = 0x007A5E8C object_placement.obj size:0x4
+_k_cosine30 = 0x007A5E90 object_placement.obj size:0x4
+_k_sine30 = 0x007A5E94 object_placement.obj size:0x4
+_k_cosine45 = 0x00EF6CC4 object_placement.obj size:0x4
+_k_sine45 = 0x00EF6CC8 object_placement.obj size:0x4
+_k_cosine60 = 0x00EF6CCC object_placement.obj size:0x4
+_k_sine60 = 0x00EF6CD0 object_placement.obj size:0x4
+_k_full_circle = 0x00EF6CD4 object_placement.obj size:0x4
+_k_half_circle = 0x00EF6CD8 object_placement.obj size:0x4
+_k_quarter_circle = 0x00EF6CDC object_placement.obj size:0x4
+_k_eighth_circle = 0x00EF6CE0 object_placement.obj size:0x4
+outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
+outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
+constant 0x00BFE500 tag_file_index.obj

@@ -12,6 +12,11 @@
 #include "tag_files/tag_groups.h"
 #include "units/unit_definitions.h"
 
+/* ---------- prototypes */
+
+static bool actor_definition_postprocess(long tag_index, bool for_editing);
+static bool actor_variant_definition_postprocess(long tag_index, bool for_editing);
+
 /* ---------- tag definitions */
 
 static TAG_REFERENCE_DEFINITION(actor_definition_reference, ACTOR_DEFINITION_TAG);
@@ -437,7 +442,7 @@ TAG_REFERENCE_DEFINITION(global_actor_variant_reference, ACTOR_VARIANT_DEFINITIO
 
 /* ---------- code */
 
-bool actor_definition_postprocess(long tag_index, bool for_editing)
+static bool actor_definition_postprocess(long tag_index, bool for_editing)
 {
 	if (!for_editing)
 	{
@@ -454,7 +459,7 @@ bool actor_definition_postprocess(long tag_index, bool for_editing)
 	return true;
 }
 
-bool actor_variant_definition_postprocess(long tag_index, bool for_editing)
+static bool actor_variant_definition_postprocess(long tag_index, bool for_editing)
 {
 	return true;
 }

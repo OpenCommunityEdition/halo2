@@ -241,11 +241,11 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 		{
 			render_model_section_data const *section_data = render_model_section_get_cached_section_data(section);
 
-			for (long part_index = 0; part_index < section_data->section.parts.count; part_index++)
+			for (long part_index = 0; part_index < section_data->geometry.parts.count; part_index++)
 			{
 				model_part.part_index = part_index;
 
-				geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
+				geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, part_index, geometry_part);
 				geometry_material *material = TAG_BLOCK_GET_ELEMENT(&definition->materials, part->material_index, geometry_material);
 
 				if (!geometry_part_type_is_shadow_only(part->type))
@@ -330,7 +330,7 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 {
 	s_shader_setup_data setup_result;
 	s_rasterizer_transparent_geometry_node_data *data = (s_rasterizer_transparent_geometry_node_data *)user_data;
-	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&data->section_data->section.parts, data->part_index, geometry_part);
+	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&data->section_data->geometry.parts, data->part_index, geometry_part);
 	render_model_definition *definition = render_model_definition_get(data->model->render_model_index);
 	geometry_material *material = TAG_BLOCK_GET_ELEMENT(&definition->materials, part->material_index, geometry_material);
 
@@ -343,7 +343,7 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		match_assert(THIS_FILE, 258, data->model);
 
 		rasterizer_submit_stipple(data->model->model_alpha / 255.0f);
-		rasterizer_transparent_geometry_TIMBITS(&data->section_data->section, &data->section->section_info, part, NULL, material->shader.index, 0);
+		rasterizer_transparent_geometry_TIMBITS(&data->section_data->geometry, &data->section->section_info, part, NULL, material->shader.index, 0);
 
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 12, data->node_matrix.x.i, data->node_matrix.x.j, data->node_matrix.x.k, data->node_matrix.x.l);
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 13, data->node_matrix.y.i, data->node_matrix.y.j, data->node_matrix.y.k, data->node_matrix.y.l);
@@ -357,7 +357,7 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		render_submit_profile_increment(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_calls);
 		render_submit_profile_add(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_indices, part->strip_length);
 
-		rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&data->section_data->section.strip_indices, part->strip_start_index, word), part->strip_length, material->shader.index);
+		rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&data->section_data->geometry.strip_indices, part->strip_start_index, word), part->strip_length, material->shader.index);
 		global_d3d_device->SetVertexShaderInput(0, 0, NULL);
 	}
 }
@@ -383,7 +383,7 @@ static void render_submit_environment(long scene_type)
 			s_render_structure_material_strip *strip = &built_geometry->material_strips[strip_index];
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, strip->cluster_index, structure_cluster);
 			structure_cluster_data const *data = structure_bsp_cluster_get_cached_data(cluster);
-			geometry_part *geometry_part = TAG_BLOCK_GET_ELEMENT(&data->section.parts, strip->part_index, struct geometry_part);
+			geometry_part *geometry_part = TAG_BLOCK_GET_ELEMENT(&data->geometry.parts, strip->part_index, struct geometry_part);
 			real_point3d point;
 
 			rectangle3d_compute_nearest_point(&cluster->bounds, &render.camera.position, &point);

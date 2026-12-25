@@ -476,6 +476,8 @@ bool sectors_generate_intersection(pathfinding_data *pf_data, short object_ref_i
 				long this_link_index = next_link_index;
 				link_constructor *link = link_constructor_get(this_link_index);
 				bool link_reversed = link->sectors[1] == sector2_index;
+				long vertex1_index;
+				long vertex2_index;
 				real_vector3d vector;
 				real direction;
 				bool reversed;
@@ -483,7 +485,9 @@ bool sectors_generate_intersection(pathfinding_data *pf_data, short object_ref_i
 				next_link_index = link->links[link_reversed];
 				match_assert(THIS_FILE, 689, (link_count==0) || (this_link_index != incident_link_sector2_index));
 
-				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &vector);
+				vertex1_index = link->index;
+				vertex2_index = link->index2;
+				vector_from_points3d(&vertex_constructor_get(vertex1_index)->point, &vertex_constructor_get(vertex2_index)->point, &vector);
 				cross_product3d(normal2, &vector, &cross);
 				normalize3d(&cross);
 

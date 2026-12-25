@@ -46,6 +46,7 @@ private:
 
 	bool postprocess_tag_block_element(tag_block_definition const *block_definition, void *element);
 	void reset_tag_block(tag_block *block);
+	void byte_swap_explicit_internal(char const *name, long size, long const *codes, long data_count, void *data);
 	bool fix_old_tag_block_element(tag_block_definition const *block_definition, long element_index, void *element, field_set_definition *definition, tag_field_set const *old_field_set, void *old_element);
 
 	bool create_raw_tag_block(tag_block_definition const *block_definition, tag_block *block);
@@ -61,6 +62,7 @@ private:
 	bool read_recursive_tag_data(tag_data_definition const *data_definition, void *block_element, tag_data *data);
 	bool read_recursive_tag_reference(unsigned long group_tag, tag_reference *reference);
 	bool read_string_id(string_id *id);
+	bool read_old_string_id(c_old_string_id *id);
 
 	unsigned long m_group_tag;
 	char const *m_name;

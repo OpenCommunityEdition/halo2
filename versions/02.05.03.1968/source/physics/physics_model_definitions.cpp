@@ -1,6 +1,10 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+
+/* No frame pointers from here on: in blam.exe align_address, an inline function of cseries.h, has one, and nothing else in the object. */
+#pragma optimize("y", on)
+
 #include "cache/cache_files.h"
 #include "errors/error_report.h"
 #include "game/materials.h"

@@ -58,7 +58,7 @@ bool debug_physics_disable_penetration_freeze;
 
 void physics_set_gravity_absolute(real gravity)
 {
-	global_gravity = gravity * SECONDS_PER_TICK * SECONDS_PER_TICK;
+	global_gravity = SECONDS_PER_TICK * (gravity * SECONDS_PER_TICK);
 }
 
 void physics_set_gravity_earth_relative(real gravity)

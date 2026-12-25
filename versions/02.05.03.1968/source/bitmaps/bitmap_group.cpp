@@ -322,7 +322,7 @@ static bool postprocess_bitmap_group(long bitmap_group_index, bool editing)
 
 		bitmap->tag_index = bitmap_group_index;
 
-		for (long texture_size = 0; texture_size < k_texture_size_count; texture_size++)
+		for (e_texture_size texture_size = k_texture_size_first; texture_size < k_texture_size_count; texture_size++)
 		{
 			bitmap->pixels_size[texture_size] = 0;
 			bitmap->cache_block_index[texture_size] = NONE;

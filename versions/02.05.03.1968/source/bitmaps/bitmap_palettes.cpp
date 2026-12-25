@@ -18,6 +18,8 @@
 /* ---------- prototypes */
 
 #ifndef _XBOX
+long bitmap_generate_octagon_vector_palette(unsigned long *palette, char *description, short grid_size, short clip_size, real range, real density);
+
 static void diffuse_error(real_argb_color const *error, real scale, long x, long y, real_argb_color *error_terms, long width, long height);
 #endif
 

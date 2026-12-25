@@ -22,7 +22,6 @@ union real_argb_color;
 
 long bitmap_generate_vector_palette(unsigned long **palette);
 #ifndef _XBOX
-long bitmap_generate_octagon_vector_palette(unsigned long *palette, char *description, short grid_size, short clip_size, real range, real density);
 long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *description, long central_grid_radius, real spiral_theta, real initial_growth, real maximum_phi);
 #endif
 bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dither, unsigned long const *palette, bitmap_data *destination_bitmap, short mipmap_index);

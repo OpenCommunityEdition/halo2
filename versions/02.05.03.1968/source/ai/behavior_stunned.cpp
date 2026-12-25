@@ -42,8 +42,7 @@ bool behavior_stunned_activate(long actor_index, behavior_state *data)
 		if (vitality_properties->ai_stun_time_max > 0.0f)
 		{
 			real stun_range = vitality_properties->ai_stun_time_max - vitality_properties->ai_stun_time_min;
-			real minimum_ticks = vitality_properties->ai_stun_time_min * TICKS_PER_SECOND;
-			data->stunned.ticks = (short)(_random_range(get_global_random_seed_address(), THIS_FILE, 0x3b, 0, (short)(stun_range * TICKS_PER_SECOND)) * actor->stimuli.stun_level + minimum_ticks);
+			data->stunned.ticks = (short)(vitality_properties->ai_stun_time_min * TICKS_PER_SECOND + _random_range(get_global_random_seed_address(), THIS_FILE, 59, 0, (short)(stun_range * TICKS_PER_SECOND)) * actor->stimuli.stun_level);
 			data->stunned.direction = actor->stimuli.stunned_vector;
 			result = true;
 		}

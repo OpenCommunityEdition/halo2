@@ -127,7 +127,6 @@ bool behavior_flee_activate(long actor_index, behavior_state *state)
 			break;
 		default:
 			match_vassert(THIS_FILE, 146, false, "FALSE");
-			break;
 		}
 
 		state_data->panic_type = actor->stimuli.panic_type;
@@ -166,19 +165,18 @@ bool behavior_flee_activate(long actor_index, behavior_state *state)
 	if (state_data->flee_actor_index == NONE)
 	{
 		result = false;
+		goto finished;
 	}
-	else
+
+	state_data->flee_from_last_visible_location = false;
+	state_data->allow_occluded_points = false;
+	if (actor->stimuli.panic_type >= _actor_panic_grenade_attached_to_us &&
+		actor->stimuli.panic_type <= _actor_panic_burning_to_death &&
+		_real_random(get_global_random_seed_address(), THIS_FILE, 200) < 0.4f)
 	{
-		state_data->flee_from_last_visible_location = false;
-		state_data->allow_occluded_points = false;
-		if (actor->stimuli.panic_type >= _actor_panic_grenade_attached_to_us &&
-			actor->stimuli.panic_type <= _actor_panic_burning_to_death &&
-			_real_random(get_global_random_seed_address(), THIS_FILE, 200) < 0.4f)
-		{
-			state_data->flee_stationary_ticks = FLEE_STATIONARY_TICKS;
-		}
-		actor->stimuli.panic_type = _actor_panic_none;
+		state_data->flee_stationary_ticks = FLEE_STATIONARY_TICKS;
 	}
+	actor->stimuli.panic_type = _actor_panic_none;
 
 finished:
 	return result;

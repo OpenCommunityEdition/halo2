@@ -14210,3 +14210,55 @@ _k_half_circle = 0x008A15D0 structure_markers_game_view_message_handler.obj size
 _k_quarter_circle = 0x008A15D4 structure_markers_game_view_message_handler.obj size:0x4
 _k_eighth_circle = 0x008A15D8 structure_markers_game_view_message_handler.obj size:0x4
 _structure_markers_handler = 0x008A15DC structure_markers_game_view_message_handler.obj size:0x4
+# property_field_default_dialogs.obj
+_k_2pi = 0x0070FE54 property_field_default_dialogs.obj size:0x4
+_k_pi = 0x0070FE58 property_field_default_dialogs.obj size:0x4
+_k_half_pi = 0x0070FE5C property_field_default_dialogs.obj size:0x4
+_k_quarter_pi = 0x0070FE60 property_field_default_dialogs.obj size:0x4
+_k_one_over_root2 = 0x0070FE64 property_field_default_dialogs.obj size:0x4
+_k_cosine30 = 0x0070FE68 property_field_default_dialogs.obj size:0x4
+_k_sine30 = 0x0070FE6C property_field_default_dialogs.obj size:0x4
+??_R2default_field_info_handler@@8 = 0x007E3338 property_field_default_dialogs.obj size:0x15
+??_R0?AVfield_info_dialog_base@@@8 = 0x007FB70C property_field_default_dialogs.obj size:0x25
+??_R0?AVdefault_field_info_handler@@@8 = 0x007FB734 property_field_default_dialogs.obj size:0x29
+_k_cosine45 = 0x0089EA04 property_field_default_dialogs.obj size:0x4
+_k_sine45 = 0x0089EA08 property_field_default_dialogs.obj size:0x4
+_k_cosine60 = 0x0089EA0C property_field_default_dialogs.obj size:0x4
+_k_sine60 = 0x0089EA10 property_field_default_dialogs.obj size:0x4
+_k_full_circle = 0x0089EA14 property_field_default_dialogs.obj size:0x4
+_k_half_circle = 0x0089EA18 property_field_default_dialogs.obj size:0x4
+_k_quarter_circle = 0x0089EA1C property_field_default_dialogs.obj size:0x4
+_k_eighth_circle = 0x0089EA20 property_field_default_dialogs.obj size:0x4
+
+# generic_scenario_object_pickers.obj
+_k_2pi = 0x00711DC8 generic_scenario_object_pickers.obj size:0x4
+_k_pi = 0x00711DCC generic_scenario_object_pickers.obj size:0x4
+_k_half_pi = 0x00711DD0 generic_scenario_object_pickers.obj size:0x4
+_k_quarter_pi = 0x00711DD4 generic_scenario_object_pickers.obj size:0x4
+_k_one_over_root2 = 0x00711DD8 generic_scenario_object_pickers.obj size:0x4
+_k_cosine30 = 0x00711DDC generic_scenario_object_pickers.obj size:0x4
+_k_sine30 = 0x00711DE0 generic_scenario_object_pickers.obj size:0x4
+??_7generic_object_free_move_picker@@6B@ = 0x00711DF8 generic_scenario_object_pickers.obj size:0x4
+??_7generic_object_translate_picker@@6B@ = 0x00711E00 generic_scenario_object_pickers.obj size:0x4
+??_7generic_scenario_object_picker_container@@6B@ = 0x00711E34 generic_scenario_object_pickers.obj size:0x2C
+??_R2generic_object_free_move_picker@@8 = 0x007E4CA4 generic_scenario_object_pickers.obj size:0x9
+??_R2generic_object_translate_picker@@8 = 0x007E4CEC generic_scenario_object_pickers.obj size:0x9
+??_R2generic_object_rotate_picker@@8 = 0x007E4D34 generic_scenario_object_pickers.obj size:0x9
+??_R2generic_scenario_object_picker_container@@8 = 0x007E4D7C generic_scenario_object_pickers.obj size:0x9
+??_R0?AVgeneric_object_picker_base@@@8 = 0x007FE420 generic_scenario_object_pickers.obj size:0x29
+??_R0?AVgeneric_object_free_move_picker@@@8 = 0x007FE44C generic_scenario_object_pickers.obj size:0x2E
+??_R0?AVgeneric_object_translate_picker@@@8 = 0x007FE47C generic_scenario_object_pickers.obj size:0x2E
+??_R0?AVgeneric_object_rotate_picker@@@8 = 0x007FE4AC generic_scenario_object_pickers.obj size:0x2B
+??_R0?AVgeneric_scenario_object_picker_container@@@8 = 0x007FE4D8 generic_scenario_object_pickers.obj size:0x37
+_k_cosine45 = 0x0089F0B8 generic_scenario_object_pickers.obj size:0x4
+_k_sine45 = 0x0089F0BC generic_scenario_object_pickers.obj size:0x4
+_k_cosine60 = 0x0089F0C0 generic_scenario_object_pickers.obj size:0x4
+_k_sine60 = 0x0089F0C4 generic_scenario_object_pickers.obj size:0x4
+_k_full_circle = 0x0089F0C8 generic_scenario_object_pickers.obj size:0x4
+_k_half_circle = 0x0089F0CC generic_scenario_object_pickers.obj size:0x4
+_k_quarter_circle = 0x0089F0D0 generic_scenario_object_pickers.obj size:0x4
+_k_eighth_circle = 0x0089F0D4 generic_scenario_object_pickers.obj size:0x4
+
+# node_information_data.obj
+??_R2?$counted_base_impl@PAVfield_information_extractor@@U?$checked_deleter@Vfield_information_extractor@@@boost@@@detail@boost@@8 = 0x007E7A14 node_information_data.obj size:0x9
+??_R0?AV?$counted_base_impl@PAVfield_information_extractor@@U?$checked_deleter@Vfield_information_extractor@@@boost@@@detail@boost@@@8 = 0x00805338 node_information_data.obj size:0x89

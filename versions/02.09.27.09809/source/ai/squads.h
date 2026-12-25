@@ -329,10 +329,4 @@ extern s_data_array *squad_data;
 extern s_data_array *squad_group_data;
 extern c_static_flags<k_behavior_names_count> style_all;
 
-#ifdef TAG_BUILD
-extern tag_block_definition actor_starting_locations_block;
-extern tag_block_definition squad_groups_block;
-extern tag_block_definition squads_block;
-#endif
-
 #endif // __SQUADS_H__

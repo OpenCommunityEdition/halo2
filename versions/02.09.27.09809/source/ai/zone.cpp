@@ -81,6 +81,7 @@ zone_area_ref ZONE_AREA_REF_NONE = { NONE, NONE };
 
 #ifdef TAG_BUILD
 
+extern tag_block_definition actor_starting_locations_block;
 extern tag_block_definition firing_positions_block;
 extern tag_block_definition flight_reference_block;
 extern tag_block_definition orders_block;

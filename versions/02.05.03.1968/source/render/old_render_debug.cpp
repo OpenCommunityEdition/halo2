@@ -193,7 +193,7 @@ static void render_debug_camera(void);
 static void render_debug_player(void);
 static void render_debug_structure(void);
 static bool render_debug_lost_camera(void);
-void render_debug_bsp(void); // static, not matched yet
+static void render_debug_bsp(void);
 static void render_debug_structure_decals(void);
 static void render_debug_vector_palette(void);
 static void render_debug_subcluster_strip_section(structure_cluster const *cluster, structure_cluster_data const *cluster_data, geometry_part const *part, long first_strip_index, long strip_length, long triangle_count, void *data);
@@ -459,24 +459,9 @@ void OLD_render_debug_quaternion(bool immediate, real_point3d const *position, r
 
 void OLD_render_debug_matrix(bool immediate, real_matrix4x3 const *matrix, real size)
 {
-	OLD_render_debug_vector(
-		immediate,
-		&matrix->position,
-		&matrix->forward,
-		size * matrix->scale,
-		global_real_argb_red);
-	OLD_render_debug_vector(
-		immediate,
-		&matrix->position,
-		&matrix->left,
-		size * matrix->scale,
-		global_real_argb_green);
-	OLD_render_debug_vector(
-		immediate,
-		&matrix->position,
-		&matrix->up,
-		size * matrix->scale,
-		global_real_argb_blue);
+	OLD_render_debug_vector(immediate, &matrix->position, &matrix->forward, size * matrix->scale, global_real_argb_red);
+	OLD_render_debug_vector(immediate, &matrix->position, &matrix->left, size * matrix->scale, global_real_argb_green);
+	OLD_render_debug_vector(immediate, &matrix->position, &matrix->up, size * matrix->scale, global_real_argb_blue);
 }
 
 void OLD_render_debug_triangle(bool immediate, real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_argb_color const *color)
@@ -660,16 +645,7 @@ void OLD_render_debug_pill(bool immediate, real_point3d const *base, real_vector
 		real_point3d zx_bottom_points[NUMBER_OF_HALF_CIRCLE_POINTS];
 		short i;
 
-		render_debug_build_pill_points(
-			base,
-			height,
-			width,
-			xy_top_points,
-			xy_bottom_points,
-			yz_top_points,
-			yz_bottom_points,
-			zx_top_points,
-			zx_bottom_points);
+		render_debug_build_pill_points(base, height, width, xy_top_points, xy_bottom_points, yz_top_points, yz_bottom_points, zx_top_points, zx_bottom_points);
 
 		for (i = 0; i < CIRCLE_DIVISIONS; i++)
 		{
@@ -1387,6 +1363,67 @@ static bool render_debug_lost_camera(void)
 	}
 
 	return result;
+}
+
+static void render_debug_bsp(void)
+{
+	if (debug_bsp)
+	{
+		long plane_indices[MAXIMUM_BSP3D_DEPTH];
+		short plane_count = 0;
+
+		{
+			bsp3d const *bsp = global_bsp3d_get();
+			long child_index = 0;
+			char textstring[2048];
+			char *text_position = textstring;
+
+			text_position += sprintf(text_position, " node plane|n");
+
+			do
+			{
+				small_bsp3d_node const *node = TAG_BLOCK_GET_ELEMENT(&bsp->nodes, child_index & k_small_bsp3d_child_index_mask, small_bsp3d_node);
+				real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&bsp->planes, node->plane_index, real_plane3d);
+				bool above = plane3d_distance_to_point(plane, &render.camera.position) >= 0.0f;
+
+				match_assert(THIS_FILE, 1873, plane_count<MAXIMUM_BSP3D_DEPTH);
+				plane_indices[plane_count++] = node->plane_index;
+				text_position += sprintf(text_position, "%5d %5d %c|n", child_index & k_small_bsp3d_child_index_mask, node->plane_index, above ? '+' : '-');
+				child_index = node->child_indices[above];
+			}
+			while (!(child_index & k_small_bsp3d_leaf_flag));
+
+			if (child_index != NONE)
+			{
+				text_position += sprintf(text_position, " leaf %5d", child_index & k_small_bsp3d_child_index_mask);
+			}
+			else
+			{
+				text_position += sprintf(text_position, "solid");
+			}
+
+			OLD_render_debug_string(textstring);
+		}
+
+		if (input_key_is_down(_key_b))
+		{
+			FILE *file = fopen("d:\\debug_bsp.txt", "w");
+
+			if (file)
+			{
+				short plane_index;
+
+				fprintf(file, "%d\n", plane_count);
+
+				for (plane_index = 0; plane_index < plane_count; plane_index++)
+				{
+					fprintf(file, "%d\n", plane_indices[plane_index]);
+				}
+
+				fclose(file);
+			}
+		}
+	}
 }
 
 void render_debug_input(void)

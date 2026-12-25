@@ -44,25 +44,18 @@ struct bsp3d
 	tag_block planes;
 };
 
-/* The children are 24 bits wide. The highest bit marks a leaf, and NONE is outside of the bsp. */
-struct bsp3d_node
+/* The highest bit of a child marks a leaf, and NONE is outside of the bsp. */
+struct small_bsp3d_node
 {
-	struct extract_24_from_32
-	{
-		long padding : 8;
-		long data : 24;
-	};
+	short plane_index;
+	word pad;
+	short child_indices[2];
+};
 
-	__int64 plane_index : 16;
-	__int64 below_child_index : 24;
-	__int64 above_child_index : 24;
-
-	long get_child_index(bool above) const
-	{
-		extract_24_from_32 const *child_index = (extract_24_from_32 const *)((byte const *)this + 3 * above + 1);
-
-		return child_index->data;
-	}
+struct large_bsp3d_node
+{
+	long plane_index;
+	long child_indices[2];
 };
 
 struct bsp2d
@@ -70,10 +63,16 @@ struct bsp2d
 	tag_block nodes;
 };
 
-struct bsp2d_node
+struct small_bsp2d_node
 {
 	real_plane2d plane;
 	short child_indices[2];
+};
+
+struct large_bsp2d_node
+{
+	real_plane2d plane;
+	long child_indices[2];
 };
 
 struct collision_bsp

@@ -385,7 +385,7 @@ void decal_get_object_sphere(scenario_decal const &decal, real_point3d *center, 
 
 	*center = decal.position;
 
-	scenario_block_interface<scenario_decal_palette_entry> palette(&global_scenario_get()->decal_palette);
+	scenario_block_interface<scenario_decal_palette_entry> palette(global_scenario_get()->decal_palette);
 
 	if (PIN(decal.palette_index, 0, palette.size() - 1) == decal.palette_index && palette[decal.palette_index].reference.index != NONE)
 	{

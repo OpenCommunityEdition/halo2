@@ -132,8 +132,15 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 			if (command[0] == '\0')
 			{
 				GetCurrentDirectory(sizeof(command), command);
+				unsigned long debug_event = STATUS_BREAKPOINT;
+
+				if (exception_code != NONE)
+				{
+					debug_event = exception_code;
+				}
+
 				csnzappendf(command, sizeof(command), "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
-					GetCurrentProcessId(), exception_code == NONE ? STATUS_BREAKPOINT : exception_code);
+					GetCurrentProcessId(), debug_event);
 			}
 
 			if (system(command) == 0)

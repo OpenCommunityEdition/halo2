@@ -13,7 +13,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "color_dialog.cpp"
+#define THIS_FILE ".\\color_dialog.cpp"
 
 enum
 {
@@ -30,6 +30,15 @@ struct color_dialog_style_definition
 {
 	short number_of_fields;
 	const char* labels[MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS];
+};
+
+/* the Windows dialog for colors */
+class c_custom_color_dialog : public CColorDialog
+{
+protected:
+	afx_msg void OnValueChanged(UINT control_id);
+
+	DECLARE_MESSAGE_MAP()
 };
 
 /* ---------- globals */
@@ -60,6 +69,11 @@ color_dialog_style_definition styles[NUMBER_OF_COLOR_DIALOG_STYLES] =
 
 /* ---------- message map */
 
+/* the edit controls of the Windows dialog for hue, saturation, luminosity, red, green and blue */
+BEGIN_MESSAGE_MAP(c_custom_color_dialog, CColorDialog)
+	ON_CONTROL_RANGE(EN_CHANGE, 703, 708, OnValueChanged)
+END_MESSAGE_MAP()
+
 IMPLEMENT_DYNCREATE(color_dialog, field_dialog_named)
 
 BEGIN_MESSAGE_MAP(color_dialog, field_dialog)
@@ -72,6 +86,11 @@ BEGIN_MESSAGE_MAP(color_dialog, field_dialog)
 END_MESSAGE_MAP()
 
 /* ---------- code */
+
+void c_custom_color_dialog::OnValueChanged(UINT control_id)
+{
+	Default();
+}
 
 color_dialog::color_dialog()
 {
@@ -149,7 +168,7 @@ BOOL color_dialog::create(CWnd* parent, field_information* field)
 		m_is_real = true;
 		break;
 	default:
-		match_vassert(THIS_FILE, 150, false, NULL);
+		match_vassert(THIS_FILE, 150, false, "halt()");
 		break;
 	}
 
@@ -188,7 +207,7 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 			pixel32_to_real_argb_color(*(unsigned long*)field_info->address, color);
 			break;
 		default:
-			match_vassert(THIS_FILE, 191, false, NULL);
+			match_vassert(THIS_FILE, 191, false, "halt()");
 			break;
 		}
 	}
@@ -220,7 +239,7 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 			*(unsigned long*)field_info->address = pixel;
 			break;
 		default:
-			match_vassert(THIS_FILE, 218, false, NULL);
+			match_vassert(THIS_FILE, 218, false, "halt()");
 			break;
 		}
 	}
@@ -228,7 +247,7 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 
 void color_dialog::OnColor()
 {
-	CColorDialog dialog;
+	c_custom_color_dialog dialog;
 	real_argb_color color;
 
 	update(TRUE);

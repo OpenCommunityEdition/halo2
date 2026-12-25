@@ -454,13 +454,6 @@ struct actor_variant_definition
 	tag_block change_colors;
 };
 
-/* ---------- prototypes */
-
-#ifdef TAG_BUILD
-bool actor_definition_postprocess(long tag_index, bool for_editing);
-bool actor_variant_definition_postprocess(long tag_index, bool for_editing);
-#endif
-
 /* ---------- globals */
 
 #ifdef TAG_BUILD

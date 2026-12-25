@@ -2039,10 +2039,10 @@ _g_game_systems = 0x006F7808 game.obj size:0x5B0
 _game_globals = 0x00AEE4A4 game.obj size:0x4
 ?render_submit_models@@YAXJ@Z = 0x0012F600 render_submit.obj
 ?render_submit_model@@YAXJJ@Z = 0x0012F670 render_submit.obj
-?render_submit_transparent_geometry_draw@@YAXPAE@Z = 0x0012FB40 render_submit.obj
+?transparent_geometry_node_draw@@YAXPAE@Z = 0x0012FB40 render_submit.obj
 _IDirect3DDevice8_SetVertexData4f@24 = 0x0012FE90 render_submit.obj
 ?render_submit_environment@@YAXJ@Z = 0x0012FEC0 render_submit.obj
-?render_submit_transparent_environment_draw@@YAXPAE@Z = 0x00130210 render_submit.obj
+?transparent_environment_node_draw@@YAXPAE@Z = 0x00130210 render_submit.obj
 
 # render_submit.obj
 ?geometry_type_names@@3PAPBDA = 0x007EA4B8 render_submit.obj size:0x18
@@ -3315,7 +3315,7 @@ _geometry_cache_sorted_block_infos = 0x00B28C58 xbox_geometry_cache.obj size:0x4
 ?geometry_cache_delete_block_proc@@YAXJ@Z = 0x000BEE50 xbox_geometry_cache.obj
 ?geometry_cache_name_block_proc@@YAPBDPADJ@Z = 0x000BEF80 xbox_geometry_cache.obj
 ?geometry_cache_start_loading_block@@YA_NPAUgeometry_block_info@@_N@Z = 0x000BF020 xbox_geometry_cache.obj
-?geometry_cache_compare_block_infos@@YA_NJJPBX@Z = 0x000BF980 xbox_geometry_cache.obj
+?compare@@YA_NJJPBX@Z = 0x000BF980 xbox_geometry_cache.obj
 
 # xbox_geometry_cache.obj
 ?last_stabbed_time@?1??geometry_cache_report_stab@@YAXPAUgeometry_block_info@@@Z@4KA = 0x00B28C50 xbox_geometry_cache.obj size:0x4
@@ -4942,17 +4942,17 @@ _globals = 0x00F6FBD0 breakable_surfaces.obj size:0x4
 _widget_type_definitions = 0x007F9BC8 widgets.obj size:0xC8
 
 # rasterizer_xbox_porn_dof.obj
-?rasterizer_dof_blur@@YAXMJJJM@Z = 0x000D25A0 rasterizer_xbox_porn_dof.obj
-?filter_pass_draw@@YAXMJPBVc_filter_pass@@MMJJMM@Z = 0x000D28B0 rasterizer_xbox_porn_dof.obj
-?filter_pass_setup@@YA_NPAX@Z = 0x000D2990 rasterizer_xbox_porn_dof.obj
-?filter_pass_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D2BC0 rasterizer_xbox_porn_dof.obj
-?fake_far_plane_setup@@YA_NPAX@Z = 0x000D2D70 rasterizer_xbox_porn_dof.obj
-?fake_far_plane_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D2E50 rasterizer_xbox_porn_dof.obj
-?dof_composite_setup@@YA_NPAX@Z = 0x000D2F10 rasterizer_xbox_porn_dof.obj
-?dof_composite_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D3030 rasterizer_xbox_porn_dof.obj
-?rasterizer_dof_mask_near_field@@YAXM@Z = 0x000D3090 rasterizer_xbox_porn_dof.obj
-?near_field_mask_setup@@YA_NPAX@Z = 0x000D3110 rasterizer_xbox_porn_dof.obj
-?near_field_mask_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D3210 rasterizer_xbox_porn_dof.obj
+?rasterizer_dof_supablur@@YAXMJJJM@Z = 0x000D25A0 rasterizer_xbox_porn_dof.obj
+?filter_copy@@YAXMJPAVc_filter_pass@@MMJJMM@Z = 0x000D28B0 rasterizer_xbox_porn_dof.obj
+?filter_copy_pass_setup@@YA_NPAX@Z = 0x000D2990 rasterizer_xbox_porn_dof.obj
+?filter_copy_pass_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D2BC0 rasterizer_xbox_porn_dof.obj
+?dof_fake_far_plane_setup@@YA_NPAX@Z = 0x000D2D70 rasterizer_xbox_porn_dof.obj
+?dof_fake_far_plane_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D2E50 rasterizer_xbox_porn_dof.obj
+?dof_composite_pass_setup@@YA_NPAX@Z = 0x000D2F10 rasterizer_xbox_porn_dof.obj
+?dof_composite_pass_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D3030 rasterizer_xbox_porn_dof.obj
+?fixup_alpha@@YAXM@Z = 0x000D3090 rasterizer_xbox_porn_dof.obj
+?fixup_alpha_pass_setup@@YA_NPAX@Z = 0x000D3110 rasterizer_xbox_porn_dof.obj
+?fixup_alpha_pass_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D3210 rasterizer_xbox_porn_dof.obj
 
 # rasterizer_xbox_porn_bloom.obj
 ?bloom_sample_down@@YAXXZ = 0x000D32C0 rasterizer_xbox_porn_bloom.obj

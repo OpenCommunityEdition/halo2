@@ -60,8 +60,8 @@ static void render_submit_model(long scene_type, long rendered_model_index);
 static void render_submit_environment(long scene_type);
 
 #ifdef _XBOX
-static void render_submit_transparent_geometry_draw(byte *data);
-static void render_submit_transparent_environment_draw(byte *data);
+static void transparent_geometry_node_draw(byte *data);
+static void transparent_environment_node_draw(byte *data);
 #endif // _XBOX
 
 /* ---------- globals */
@@ -310,7 +310,7 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 
 									node->sort_layer = 0;
 									node->sort_order = 0;
-									node->render_func = render_submit_transparent_geometry_draw;
+									node->render_func = transparent_geometry_node_draw;
 									node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &vector);
 									node->centroid = center_point;
 								}
@@ -326,7 +326,7 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 
 #ifdef _XBOX
 
-static void render_submit_transparent_geometry_draw(byte *user_data)
+static void transparent_geometry_node_draw(byte *user_data)
 {
 	s_shader_setup_data setup_result;
 	s_rasterizer_transparent_geometry_node_data *data = (s_rasterizer_transparent_geometry_node_data *)user_data;
@@ -429,7 +429,7 @@ static void render_submit_environment(long scene_type)
 
 									node->sort_layer = 0;
 									node->sort_order = 0;
-									node->render_func = render_submit_transparent_environment_draw;
+									node->render_func = transparent_environment_node_draw;
 									node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &vector);
 									node->centroid = geometry_part->position;
 								}
@@ -448,7 +448,7 @@ static void render_submit_environment(long scene_type)
 
 #ifdef _XBOX
 
-static void render_submit_transparent_environment_draw(byte *user_data)
+static void transparent_environment_node_draw(byte *user_data)
 {
 	s_rasterizer_transparent_environment_node_data *data = (s_rasterizer_transparent_environment_node_data *)user_data;
 	long global_lighting_model_index = shader_setup_get_global_lighting_model_index(data->shader_index, global_lighting_model);

@@ -30,7 +30,7 @@ tag_block *scenario_get_object_type_scenario_palette(scenario *scenario, short o
 #ifdef TAG_BUILD
 long object_placement_synchronize_in_editor(long object_index, short object_type, long scenario_datum_index);
 void object_placement_synchronize_in_game(short object_type, long scenario_datum_index);
-void scenario_placement_postprocess_object_names(scenario *scenario, bool for_runtime);
+void scenario_placement_postprocess_object_names(scenario *scenario, bool for_editing);
 s_scenario_object *object_get_scenario_object(long object_index);
 #endif
 

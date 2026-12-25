@@ -1125,6 +1125,7 @@ _rasterizer_cinematic_globals = 0x00BA2344 rasterizer_cinematics.obj size:0x4
 _debug_data = 0x00BA2390 rasterizer_debug.obj size:0x20
 
 # rasterizer_globals.obj
+?rasterizer_debug_options@@3U0@A = 0x008076F8 rasterizer_globals.obj size:0x120
 ?stencilshadow_control@@3Ustencilshadow_control_info@@A = 0x00807818 rasterizer_globals.obj size:0xE0
 
 # rasterizer_lens_flares.obj

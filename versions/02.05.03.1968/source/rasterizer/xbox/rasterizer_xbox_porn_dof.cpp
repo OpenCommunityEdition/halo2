@@ -54,38 +54,38 @@ struct s_filter_pass_parameters
 
 /* ---------- prototypes */
 
-static void rasterizer_dof_blur(real amount, long target, long temporary_target, long source_target, real threshold);
-static void filter_pass_draw(real alpha, long sample_count, c_filter_pass const *filter, real filter_scale_x, real filter_scale_y, long source, long destination, real source_scale, real destination_scale);
-static bool filter_pass_setup(void *data);
-static bool filter_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
-static bool fake_far_plane_setup(void *data);
-static bool fake_far_plane_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
-static bool dof_composite_setup(void *data);
-static bool dof_composite_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
-static void rasterizer_dof_mask_near_field(real z);
-static bool near_field_mask_setup(void *data);
-static bool near_field_mask_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static void rasterizer_dof_supablur(real amount, long target, long temporary_target, long source_target, real threshold);
+static void filter_copy(real alpha, long sample_count, c_filter_pass *filter, real filter_scale_x, real filter_scale_y, long source, long destination, real source_scale, real destination_scale);
+static bool filter_copy_pass_setup(void *data);
+static bool filter_copy_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static bool dof_fake_far_plane_setup(void *data);
+static bool dof_fake_far_plane_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static bool dof_composite_pass_setup(void *data);
+static bool dof_composite_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+static void fixup_alpha(real z);
+static bool fixup_alpha_pass_setup(void *data);
+static bool fixup_alpha_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
 
 /* ---------- public code */
 
 void rasterizer_dof_blur_near_field(real amount, real z)
 {
 	rasterizer_set_target(_rasterizer_target_depth_of_field_near, 0, true);
-	rasterizer_dof_mask_near_field(z);
-	rasterizer_dof_blur(amount, _rasterizer_target_depth_of_field_near, _rasterizer_target_diffuse_accumulate, _rasterizer_target_depth_of_field_near, 0.0f);
+	fixup_alpha(z);
+	rasterizer_dof_supablur(amount, _rasterizer_target_depth_of_field_near, _rasterizer_target_diffuse_accumulate, _rasterizer_target_depth_of_field_near, 0.0f);
 }
 
 void rasterizer_dof_blur_far_field(real amount)
 {
-	rasterizer_dof_blur(amount, _rasterizer_target_render_primary, _rasterizer_target_diffuse_accumulate, _rasterizer_target_render_primary, 0.0f);
+	rasterizer_dof_supablur(amount, _rasterizer_target_render_primary, _rasterizer_target_diffuse_accumulate, _rasterizer_target_render_primary, 0.0f);
 }
 
 void rasterizer_dof_bloom(real amount, real threshold, real intensity)
 {
-	rasterizer_dof_blur(amount, _rasterizer_target_render_primary, _rasterizer_target_diffuse_accumulate, _rasterizer_target_bump_accumulate, threshold);
+	rasterizer_dof_supablur(amount, _rasterizer_target_render_primary, _rasterizer_target_diffuse_accumulate, _rasterizer_target_bump_accumulate, threshold);
 }
 
-static void rasterizer_dof_blur(real amount, long target, long temporary_target, long source_target, real threshold)
+static void rasterizer_dof_supablur(real amount, long target, long temporary_target, long source_target, real threshold)
 {
 	if (true)
 	{
@@ -126,7 +126,7 @@ static void rasterizer_dof_blur(real amount, long target, long temporary_target,
 				real source_scale= step_index > 0 ? destination_scale : read_scale;
 				real output_scale= step_index > 0 && last_iteration ? 1.0f : destination_scale;
 
-				filter_pass_draw(1.0f, k_filter_sample_count, &filter, blend / downscale, blend / downscale, source, destination, source_scale, output_scale);
+				filter_copy(1.0f, k_filter_sample_count, &filter, blend / downscale, blend / downscale, source, destination, source_scale, output_scale);
 				filter.scale(filter_growth_factor);
 			}
 		}
@@ -158,16 +158,16 @@ inline void c_filter_pass::scale(real scale)
 	}
 }
 
-static void filter_pass_draw(real alpha, long sample_count, c_filter_pass const *filter, real filter_scale_x, real filter_scale_y, long source, long destination, real source_scale, real destination_scale)
+static void filter_copy(real alpha, long sample_count, c_filter_pass *filter, real filter_scale_x, real filter_scale_y, long source, long destination, real source_scale, real destination_scale)
 {
 	s_filter_pass_parameters parameters= { alpha, filter, filter_scale_x, filter_scale_y, source, destination, source_scale, destination_scale };
 	real_rectangle2d bounds;
 
 	set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
-	rasterizer_draw_fullscreen_quad(&bounds, filter_pass_setup, filter_pass_get_register, NULL, &parameters);
+	rasterizer_draw_fullscreen_quad(&bounds, filter_copy_pass_setup, filter_copy_pass_get_register, NULL, &parameters);
 }
 
-static bool filter_pass_setup(void *data)
+static bool filter_copy_pass_setup(void *data)
 {
 	s_filter_pass_parameters const *parameters= (s_filter_pass_parameters const *)data;
 	unsigned long alpha= real_alpha_to_pixel32(parameters->alpha) >> 24;
@@ -227,7 +227,7 @@ static bool filter_pass_setup(void *data)
 	return true;
 }
 
-static bool filter_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool filter_copy_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	s_filter_pass_parameters const *parameters= (s_filter_pass_parameters const *)data;
 
@@ -258,7 +258,7 @@ void rasterizer_dof_prepare_fake_far_plane(real z)
 	real_rectangle2d bounds;
 
 	set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
-	rasterizer_draw_fullscreen_quad(&bounds, fake_far_plane_setup, fake_far_plane_get_register, NULL, &z);
+	rasterizer_draw_fullscreen_quad(&bounds, dof_fake_far_plane_setup, dof_fake_far_plane_get_register, NULL, &z);
 }
 
 void rasterizer_dof_begin_far_region(real z)
@@ -281,7 +281,7 @@ void rasterizer_dof_restore(void)
 {
 }
 
-static bool fake_far_plane_setup(void *data)
+static bool dof_fake_far_plane_setup(void *data)
 {
 	if (true)
 	{
@@ -305,7 +305,7 @@ static bool fake_far_plane_setup(void *data)
 	return true;
 }
 
-static bool fake_far_plane_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool dof_fake_far_plane_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	real z= *(real const *)data;
 
@@ -326,10 +326,10 @@ void rasterizer_dof_composite(void)
 	real_rectangle2d bounds;
 
 	set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
-	rasterizer_draw_fullscreen_quad(&bounds, dof_composite_setup, dof_composite_get_register, NULL, NULL);
+	rasterizer_draw_fullscreen_quad(&bounds, dof_composite_pass_setup, dof_composite_pass_get_register, NULL, NULL);
 }
 
-static bool dof_composite_setup(void *data)
+static bool dof_composite_pass_setup(void *data)
 {
 	if (true)
 	{
@@ -358,7 +358,7 @@ static bool dof_composite_setup(void *data)
 	return true;
 }
 
-static bool dof_composite_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool dof_composite_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	switch (register_index)
 	{
@@ -376,15 +376,15 @@ static bool dof_composite_get_register(long register_index, real_rectangle2d con
 	return true;
 }
 
-static void rasterizer_dof_mask_near_field(real z)
+static void fixup_alpha(real z)
 {
 	real_rectangle2d bounds;
 
 	set_real_rectangle2d(&bounds, global_window_parameters.camera.viewport_bounds.x0, global_window_parameters.camera.viewport_bounds.x1, global_window_parameters.camera.viewport_bounds.y0, global_window_parameters.camera.viewport_bounds.y1);
-	rasterizer_draw_fullscreen_quad(&bounds, near_field_mask_setup, near_field_mask_get_register, NULL, &z);
+	rasterizer_draw_fullscreen_quad(&bounds, fixup_alpha_pass_setup, fixup_alpha_pass_get_register, NULL, &z);
 }
 
-static bool near_field_mask_setup(void *data)
+static bool fixup_alpha_pass_setup(void *data)
 {
 	if (true)
 	{
@@ -410,7 +410,7 @@ static bool near_field_mask_setup(void *data)
 	return true;
 }
 
-static bool near_field_mask_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
+static bool fixup_alpha_pass_get_register(long register_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data)
 {
 	real z= *(real const *)data;
 

@@ -109,7 +109,7 @@ static bool geometry_cache_locked_block_proc(long block_index);
 static void geometry_cache_delete_block_proc(long block_index);
 static char const *geometry_cache_name_block_proc(char *buffer, long block_index);
 static bool geometry_cache_start_loading_block(geometry_block_info *block_info, bool blocking);
-static bool geometry_cache_compare_block_infos(long a, long b, void const *data);
+static bool compare(long a, long b, void const *data);
 
 /* ---------- globals */
 
@@ -653,7 +653,7 @@ void geometry_cache_debug_render(void)
 			}
 		}
 
-		qsort_4byte(geometry_cache_sorted_block_infos, count, geometry_cache_compare_block_infos, NULL);
+		qsort_4byte(geometry_cache_sorted_block_infos, count, compare, NULL);
 
 		{
 			long index;
@@ -691,7 +691,7 @@ void geometry_cache_debug_render(void)
 	}
 }
 
-static bool geometry_cache_compare_block_infos(long a, long b, void const *data)
+static bool compare(long a, long b, void const *data)
 {
 	return ((geometry_block_info const *)a)->geometry_block_size - ((geometry_block_info const *)b)->geometry_block_size > 0;
 }

@@ -42,6 +42,14 @@ enum
 
 enum
 {
+	MAXIMUM_MATERIALS_PER_RENDER_GEOMETRY = 1024,
+	MAXIMUM_MARKER_GROUPS_PER_RENDER_GEOMETRY = 4096,
+	MAXIMUM_MARKERS_PER_RENDER_MARKER_GROUP = 256,
+	MAXIMUM_TRIANGLES_PER_STRIPIFY = 10240
+};
+
+enum
+{
 	_render_geometry_status_built_geometry_bit = 0,
 	_render_geometry_status_built_section_groups_bit,
 	_render_geometry_status_built_node_maps_bit,
@@ -482,7 +490,7 @@ struct render_geometry_optimizations
 {
 	long node_weight_denominator;
 	bool build_compound_nodes;
-	long strip_cache_size;
+	long minimum_compound_node_vertex_count;
 	bool section_node_maps_include_split_node_indices;
 	bool optimize_triangle_strips;
 	bool sort_points_by_node;

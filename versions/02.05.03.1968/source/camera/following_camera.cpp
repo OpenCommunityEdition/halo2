@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
+#include "camera/camera_track_definitions.h"
 #include "camera/director.h"
 #include "camera/following_camera.h"
 #include "camera/observer.h"
@@ -20,22 +21,6 @@
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\camera\\following_camera.cpp"
-
-/* ---------- types */
-
-struct s_camera_track_control_point
-{
-	real_vector3d position;
-	real_quaternion orientation;
-	long unused[8];
-};
-
-struct s_camera_track_definition
-{
-	unsigned long flags;
-	tag_block control_points;                     /* s_camera_track_control_point */
-	long unused[8];
-};
 
 /* ---------- prototypes */
 

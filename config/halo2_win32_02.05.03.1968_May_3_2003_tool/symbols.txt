@@ -8794,3 +8794,14 @@ _remote_command_packets_group_packets = 0x0081EE20 remote_command.obj size:0x48
 _remote_command_packets_group = 0x0081EE68 remote_command.obj size:0x14
 # data_packet_groups.obj
 _global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4
+
+# camera_track_definitions.obj
+_camera_track_flags_strings = 0x007EE208 camera_track_definitions.obj size:0x4
+_camera_track_flags = 0x007EE20C camera_track_definitions.obj size:0xC
+_camera_track_control_point_block_fields = 0x007EE218 camera_track_definitions.obj size:0x40
+_camera_track_control_point_block_field_sets = 0x007EE258 camera_track_definitions.obj size:0x38
+_camera_track_control_point_block = 0x007EE290 camera_track_definitions.obj size:0x30
+_camera_track_block_fields = 0x007EE2C0 camera_track_definitions.obj size:0x40
+_camera_track_block_field_sets = 0x007EE300 camera_track_definitions.obj size:0x38
+_camera_track_block = 0x007EE338 camera_track_definitions.obj size:0x30
+?global_camera_track_reference@@3Utag_reference_definition@@A = 0x007EE3C8 camera_track_definitions.obj size:0xC

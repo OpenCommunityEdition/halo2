@@ -34,6 +34,7 @@ enum
 	k_number_of_structure_cluster_flags
 };
 
+#ifdef TAG_BUILD
 /* structure_fog_plane.flags */
 enum
 {
@@ -42,6 +43,7 @@ enum
 	_structure_fog_plane_aggressive_floodfill_bit,
 	k_number_of_structure_fog_plane_flags
 };
+#endif
 
 enum
 {

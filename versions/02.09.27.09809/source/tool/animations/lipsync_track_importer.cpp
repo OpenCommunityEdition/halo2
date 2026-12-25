@@ -142,18 +142,16 @@ static void file_reference_create_with_extension(s_file_reference *destination, 
 
 static bool talkback_check(long error)
 {
-	bool success = true;
-
 	if (error)
 	{
 		char message[128] = "";
 
 		talkback_get_error_string(error, sizeof(message), message);
 		printf("TalkBack error: %s\n", message);
-		success = false;
+		return false;
 	}
 
-	return success;
+	return true;
 }
 
 static void add_lipsync_track(long target_index, array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight)
@@ -412,7 +410,7 @@ static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *li
 								}
 								key->time = (real)time;
 								key->weight = (real)weight;
-								maximum_weight = MAX(maximum_weight, (real)fabs(weight));
+								maximum_weight = MAX(maximum_weight, fabs(weight));
 							}
 
 							if (success)
@@ -455,7 +453,7 @@ static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *li
 								}
 								key->time = (real)time;
 								key->weight = (real)weight;
-								maximum_weight = MAX(maximum_weight, (real)fabs(weight));
+								maximum_weight = MAX(maximum_weight, fabs(weight));
 							}
 
 							if (success)

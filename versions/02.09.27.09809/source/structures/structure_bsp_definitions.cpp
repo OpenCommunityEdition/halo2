@@ -31,6 +31,7 @@
 #include "objects/objects.h"
 #include "render/render_water.h"
 #include "shaders/shader_definitions.h"
+#include "sound/sound_clusters.h"
 #include "structures/detail_object_definitions.h"
 #include "structures/structure_audibility.h"
 #include "tag_files/tag_group_dependencies.h"
@@ -339,7 +340,6 @@ struct s_structure_portal_device_machine_association
 
 bool scenario_cluster_data_is_out_of_date(long scenario_index, long cluster_data_index);
 void scenario_attach_structure_bsp(long scenario_index, long structure_bsp_index, short reference_index);
-void structure_sound_clusters_build(long structure_bsp_index, long palette_index_offset, long sound_cluster_index_offset, tag_block *sound_clusters);
 bool water_definition_postprocess(long tag_index, s_water_definition *water, real unknown);
 bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 bool geometry_postprocess_check_material_transparency(long tag_index, geometry_section const *geometry, tag_block *materials);
@@ -1609,9 +1609,9 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 					}
 
 					tag_block_delete_all_elements(&structure_bsp->ambience_sound_clusters);
-					structure_sound_clusters_build(tag_index, offsetof(structure_cluster, background_sound_palette_index), offsetof(structure_cluster, ambience_sound_cluster_index), &structure_bsp->ambience_sound_clusters);
+					structure_sound_clusters_build(tag_index, &structure_cluster::background_sound_palette_index, &structure_cluster::ambience_sound_cluster_index, &structure_bsp->ambience_sound_clusters);
 					tag_block_delete_all_elements(&structure_bsp->reverb_sound_clusters);
-					structure_sound_clusters_build(tag_index, offsetof(structure_cluster, sound_environment_palette_index), offsetof(structure_cluster, reverb_sound_cluster_index), &structure_bsp->reverb_sound_clusters);
+					structure_sound_clusters_build(tag_index, &structure_cluster::sound_environment_palette_index, &structure_cluster::reverb_sound_cluster_index, &structure_bsp->reverb_sound_clusters);
 				}
 			}
 
@@ -1701,7 +1701,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 					}
 				}
 
-				if (silent_cluster_count && silent_cluster_count < structure_bsp->clusters.count)
+				if (silent_cluster_count != 0 && silent_cluster_count < structure_bsp->clusters.count)
 				{
 					error(_error_category_sound, _error_silent, "WARNING: %d of %d clusters in structure_bsp %s have no background sound or sound environment.", silent_cluster_count, structure_bsp->clusters.count, tag_get_name(tag_index));
 				}
@@ -1721,7 +1721,8 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 					{
 						if (tag_block_resize(&definition->bsp_physics, 1))
 						{
-							collision_bsp_physics_build(TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition), &definition->collision_bsp, NONE);
+							s_collision_bsp_physics_definition *physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
+							collision_bsp_physics_build(physics, &definition->collision_bsp, NONE);
 						}
 						else
 						{
@@ -1763,8 +1764,9 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 					{
 						structure_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&structure_bsp->surface_references, reference_index + leaf->first_surface_reference_index, structure_surface_reference);
 
-						reference->strip_index = *TAG_BLOCK_GET_ELEMENT(&cluster->index_reorder_table, reference->strip_index, word);
-						reference->lightmap_triangle_index = reference->strip_index / 3;
+						word const *strip_index = TAG_BLOCK_GET_ELEMENT(&cluster->index_reorder_table, reference->strip_index, word);
+						reference->strip_index = *strip_index;
+						reference->lightmap_triangle_index = *strip_index / 3;
 					}
 				}
 			}
@@ -1795,8 +1797,9 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 						{
 							structure_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&definition->surface_references, reference_index + leaf->first_surface_reference_index, structure_surface_reference);
 
-							reference->strip_index = *TAG_BLOCK_GET_ELEMENT(&definition->index_reorder_table, reference->strip_index, word);
-							reference->lightmap_triangle_index = reference->strip_index / 3;
+							word const *strip_index = TAG_BLOCK_GET_ELEMENT(&definition->index_reorder_table, reference->strip_index, word);
+							reference->strip_index = *strip_index;
+							reference->lightmap_triangle_index = *strip_index / 3;
 						}
 					}
 

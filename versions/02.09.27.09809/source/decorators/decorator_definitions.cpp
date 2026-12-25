@@ -548,7 +548,7 @@ bool c_decorator_set_definition::postprocess(long tag_index, bool for_editing)
 		if (get_runtime_platform_type() == _runtime_platform_xbox)
 		{
 			geometry_section_build_block_info(tag_index, &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info);
-			geometry_section_prepare_for_cache(tag_index, decorator_set, sizeof(c_decorator_set_definition), &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info, NONE, NULL);
+			geometry_section_prepare_for_cache(tag_index, decorator_set, sizeof(c_decorator_set_definition), &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info, _tag_file_cache_invalid, NULL);
 		}
 	}
 	else

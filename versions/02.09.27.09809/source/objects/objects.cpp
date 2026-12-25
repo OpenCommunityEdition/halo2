@@ -5285,7 +5285,7 @@ static void object_compute_node_matrices_non_recursive(long object_index)
 							object->object.flags.set(_object_render_only_orientations_needed_bit, node_mask_to_apply != NULL);
 						}
 
-						if (animation_manager->valid_graph() && animation_manager->valid_impulse())
+						if (animation_manager->valid_graph() && animation_manager->valid())
 						{
 							c_model_animation const *animation = animation_manager->get_current_state_animation();
 

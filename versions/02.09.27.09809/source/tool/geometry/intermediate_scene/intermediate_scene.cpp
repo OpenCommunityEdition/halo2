@@ -45,7 +45,7 @@ private:
 	bool parse_version();
 	bool parse_string(char *string, char const *name);
 	bool parse_quaternion(real_quaternion *quaternion, char const *name);
-	bool parse_vector3d(real_vector3d *vector, bool normal, char const *name);
+	__declspec(noinline) bool parse_vector3d(real_vector3d *vector, bool normal, char const *name);
 	bool parse_point3d(real_point3d *point, char const *name);
 	bool parse_point2d(real_point2d *point, char const *name);
 	bool parse_real(real *value, char const *name);
@@ -80,11 +80,7 @@ private:
 class intermediate_scene_text_parser : public intermediate_scene_parser
 {
 public:
-	intermediate_scene_text_parser(intermediate_scene *scene, long size, char *text) :
-		intermediate_scene_parser(scene)
-	{
-		parser.set_text(text);
-	}
+	__declspec(noinline) intermediate_scene_text_parser(intermediate_scene *scene, long size, char *text);
 
 protected:
 	virtual bool get_string(char *result, long size, char const *name);
@@ -139,7 +135,7 @@ bool intermediate_scene::parse(s_file_reference const *file)
 	return success;
 }
 
-bool intermediate_scene::parse_text(long size, char *text)
+__declspec(noinline) bool intermediate_scene::parse_text(long size, char *text)
 {
 	intermediate_scene_text_parser parser(this, size, text);
 
@@ -471,7 +467,10 @@ void intermediate_scene::assert_valid() const
 						match_assert(THIS_FILE, 494, vertex->node_indices[node_index_index]==NONE || (vertex->node_indices[node_index_index]>=0 && vertex->node_indices[node_index_index]<mesh_definition->node_count));
 						match_assert_valid_real(THIS_FILE, 495, vertex->node_weights[node_index_index]);
 
-						maximum_node_index = MAX(maximum_node_index, vertex->node_indices[node_index_index]);
+						if (maximum_node_index < vertex->node_indices[node_index_index])
+						{
+							maximum_node_index = vertex->node_indices[node_index_index];
+						}
 					}
 
 					for (texcoords_index = 0; texcoords_index < k_maximum_intermediate_scene_texcoords_per_vertex; texcoords_index++)
@@ -598,8 +597,8 @@ long intermediate_scene::get_instance_count() const
 
 intermediate_object_definition const *intermediate_scene::get_definition(long definition_index) const
 {
-	intermediate_object_reference const *reference = definition_references.get_element(definition_index);
 	intermediate_object_definition const *definition = NULL;
+	intermediate_object_reference const *reference = definition_references.get_element(definition_index);
 
 	switch (reference->type)
 	{
@@ -633,8 +632,8 @@ intermediate_object_definition const *intermediate_scene::get_definition(long de
 
 intermediate_object_instance const *intermediate_scene::get_instance(long instance_index) const
 {
-	intermediate_object_reference const *reference = instance_references.get_element(instance_index);
 	intermediate_object_instance const *instance = NULL;
+	intermediate_object_reference const *reference = instance_references.get_element(instance_index);
 
 	switch (reference->type)
 	{
@@ -815,25 +814,37 @@ bool intermediate_scene_parser::parse_definition(intermediate_object_reference *
 		{
 			reference->type = _intermediate_object_type_sphere;
 			reference->index = scene->sphere_definitions.new_element_index();
-			success = parse_sphere_definition(scene->sphere_definitions.get_element(reference->index));
+			if (parse_sphere_definition(scene->sphere_definitions.get_element(reference->index)))
+			{
+				success = true;
+			}
 		}
 		else if (!strcmp(type_name, "pill"))
 		{
 			reference->type = _intermediate_object_type_pill;
 			reference->index = scene->pill_definitions.new_element_index();
-			success = parse_pill_definition(scene->pill_definitions.get_element(reference->index));
+			if (parse_pill_definition(scene->pill_definitions.get_element(reference->index)))
+			{
+				success = true;
+			}
 		}
 		else if (!strcmp(type_name, "box"))
 		{
 			reference->type = _intermediate_object_type_box;
 			reference->index = scene->box_definitions.new_element_index();
-			success = parse_box_definition(scene->box_definitions.get_element(reference->index));
+			if (parse_box_definition(scene->box_definitions.get_element(reference->index)))
+			{
+				success = true;
+			}
 		}
 		else if (!strcmp(type_name, "mesh"))
 		{
 			reference->type = _intermediate_object_type_mesh;
 			reference->index = scene->mesh_definitions.new_element_index();
-			success = parse_mesh_definition(scene->mesh_definitions.get_element(reference->index));
+			if (parse_mesh_definition(scene->mesh_definitions.get_element(reference->index)))
+			{
+				success = true;
+			}
 		}
 		else
 		{
@@ -957,7 +968,10 @@ bool intermediate_scene_parser::parse_mesh_vertices(intermediate_mesh_definition
 			scale_vector3d((real_vector3d *)&vertex->position, INTERMEDIATE_SCENE_UNITS_TO_WORLD_UNITS, (real_vector3d *)&vertex->position);
 		}
 
-		success = vertex_index >= count;
+		if (vertex_index >= count)
+		{
+			success = true;
+		}
 	}
 
 	return success;
@@ -979,14 +993,16 @@ bool intermediate_scene_parser::parse_mesh_vertex_nodes(intermediate_mesh_vertex
 
 			for (index = 0; index < count; index++)
 			{
-				if (!get_long(&vertex->node_indices[index], "mesh definition vertex node index"))
+				long *node_index = &vertex->node_indices[index];
+
+				if (!get_long(node_index, "mesh definition vertex node index"))
 				{
 					break;
 				}
 
-				if (vertex->node_indices[index] < 0)
+				if (*node_index < 0)
 				{
-					error(_error_log, "%s invalid: #%d negative", "mesh definition vertex node index", vertex->node_indices[index]);
+					error(_error_log, "%s invalid: #%d negative", "mesh definition vertex node index", *node_index);
 					break;
 				}
 
@@ -996,7 +1012,10 @@ bool intermediate_scene_parser::parse_mesh_vertex_nodes(intermediate_mesh_vertex
 				}
 			}
 
-			success = index >= count;
+			if (index >= count)
+			{
+				success = true;
+			}
 		}
 		else
 		{
@@ -1030,7 +1049,10 @@ bool intermediate_scene_parser::parse_mesh_vertex_texcoords(intermediate_mesh_ve
 				vertex->texcoords[index].y = 1.0f - vertex->texcoords[index].y;
 			}
 
-			success = index >= count;
+			if (index >= count)
+			{
+				success = true;
+			}
 		}
 		else
 		{
@@ -1065,7 +1087,10 @@ bool intermediate_scene_parser::parse_mesh_triangles(intermediate_mesh_definitio
 			}
 		}
 
-		success = triangle_index >= count;
+		if (triangle_index >= count)
+		{
+			success = true;
+		}
 	}
 
 	return success;
@@ -1154,22 +1179,23 @@ bool intermediate_scene_parser::parse_object_instance(intermediate_object_instan
 		parse_index(&instance->parent_instance_index, scene->get_instance_count(), true, "instance parent index") &&
 		get_long((long *)&instance->inheritance_flags, "instance object inheritance flags"))
 	{
-		if (VALID_BITS(instance->inheritance_flags, k_intermediate_object_inheritance_flags_count))
+		if (!VALID_BITS(instance->inheritance_flags, k_intermediate_object_inheritance_flags_count))
 		{
-			if (parse_orientation(&instance->object_parent_relative_orientation, instance->name, "object orientation") &&
-				parse_orientation(&instance->geometry_object_relative_orientation, instance->name, "geometry orientation"))
-			{
-				scale_vector3d((real_vector3d *)&instance->object_parent_relative_orientation.translation, INTERMEDIATE_SCENE_UNITS_TO_WORLD_UNITS,
-					(real_vector3d *)&instance->object_parent_relative_orientation.translation);
-				scale_vector3d((real_vector3d *)&instance->geometry_object_relative_orientation.translation, INTERMEDIATE_SCENE_UNITS_TO_WORLD_UNITS,
-					(real_vector3d *)&instance->geometry_object_relative_orientation.translation);
-				success = true;
-			}
+			error(_error_log, "%s invalid: 0x%d not subset of 0x%d", "instance object inheritance flags", instance->inheritance_flags,
+							FLAG(k_intermediate_object_inheritance_flags_count) - 1);
 		}
 		else
 		{
-			error(_error_log, "%s invalid: 0x%d not subset of 0x%d", "instance object inheritance flags", instance->inheritance_flags,
-				FLAG(k_intermediate_object_inheritance_flags_count) - 1);
+			if (parse_orientation(&instance->object_parent_relative_orientation, instance->name, "object orientation") &&
+							parse_orientation(&instance->geometry_object_relative_orientation, instance->name, "geometry orientation"))
+						{
+							scale_vector3d((real_vector3d *)&instance->object_parent_relative_orientation.translation, INTERMEDIATE_SCENE_UNITS_TO_WORLD_UNITS,
+								(real_vector3d *)&instance->object_parent_relative_orientation.translation);
+							scale_vector3d((real_vector3d *)&instance->geometry_object_relative_orientation.translation, INTERMEDIATE_SCENE_UNITS_TO_WORLD_UNITS,
+								(real_vector3d *)&instance->geometry_object_relative_orientation.translation);
+							success = true;
+						}
+
 		}
 	}
 
@@ -1195,7 +1221,10 @@ bool intermediate_scene_parser::parse_mesh_instance(intermediate_mesh_instance *
 			}
 		}
 
-		success = index >= node_count;
+		if (index >= node_count)
+		{
+			success = true;
+		}
 	}
 
 	return success;
@@ -1331,33 +1360,35 @@ bool intermediate_scene_parser::parse_orientation(real_orientation *orientation,
 {
 	bool success = false;
 
-	if (scene->version >= k_intermediate_scene_uniform_scale_version)
+	if (scene->version < k_intermediate_scene_uniform_scale_version)
 	{
-		if (parse_quaternion(&orientation->rotation, name) &&
-			parse_point3d(&orientation->translation, name) &&
-			parse_real(&orientation->scale, name))
-		{
-			success = true;
-		}
+		real scale_i;
+		real scale_j;
+		real scale_k;
+
+			if (parse_quaternion(&orientation->rotation, name) &&
+				parse_point3d(&orientation->translation, name) &&
+				parse_real(&scale_i, name) &&
+				parse_real(&scale_j, name) &&
+				parse_real(&scale_k, name))
+			{
+				if (!realcmp(scale_i, scale_j) || !realcmp(scale_j, scale_k))
+				{
+					error(_error_silent, "'%s' %s has nonuniform scale: (%f, %f, %f)", object_name, name, scale_i, scale_j, scale_k);
+				}
+
+				orientation->scale = scale_i;
+				success = true;
+			}
 	}
 	else
 	{
-		real_vector3d scale;
-
-		if (parse_quaternion(&orientation->rotation, name) &&
-			parse_point3d(&orientation->translation, name) &&
-			parse_real(&scale.i, name) &&
-			parse_real(&scale.j, name) &&
-			parse_real(&scale.k, name))
-		{
-			if (!realcmp(scale.i, scale.j) || !realcmp(scale.j, scale.k))
+			if (parse_quaternion(&orientation->rotation, name) &&
+				parse_point3d(&orientation->translation, name) &&
+				parse_real(&orientation->scale, name))
 			{
-				error(_error_silent, "'%s' %s has nonuniform scale: (%f, %f, %f)", object_name, name, scale.i, scale.j, scale.k);
+				success = true;
 			}
-
-			orientation->scale = scale.i;
-			success = true;
-		}
 	}
 
 	return success;
@@ -1389,21 +1420,25 @@ bool intermediate_scene_parser::parse_vector3d(real_vector3d *vector, bool norma
 {
 	bool success = false;
 
-	if (get_real(&vector->i, name) &&
-		get_real(&vector->j, name) &&
-		get_real(&vector->k, name))
+	if (get_real(&vector->i, name) && get_real(&vector->j, name) && get_real(&vector->k, name))
 	{
-		if (normal ? valid_real_normal3d(vector) : valid_real_vector3d(vector))
+		if (normal)
 		{
-			success = true;
+			if (valid_real_normal3d(vector))
+				return true;
+			error(_error_log, "%s invalid: (%f, %f, %f)", name, vector->i, vector->j, vector->k);
+			return false;
 		}
 		else
 		{
+			if (valid_real_vector3d(vector))
+				return true;
 			error(_error_log, "%s invalid: (%f, %f, %f)", name, vector->i, vector->j, vector->k);
+			return false;
 		}
 	}
 
-	return success;
+	return false;
 }
 
 bool intermediate_scene_parser::parse_point3d(real_point3d *point, char const *name)
@@ -1464,6 +1499,12 @@ bool intermediate_scene_parser::parse_real(real *value, char const *name)
 	}
 
 	return success;
+}
+
+intermediate_scene_text_parser::intermediate_scene_text_parser(intermediate_scene *scene, long size, char *text) :
+	intermediate_scene_parser(scene)
+{
+	parser.set_text(text);
 }
 
 bool intermediate_scene_text_parser::get_string(char *result, long size, char const *name)

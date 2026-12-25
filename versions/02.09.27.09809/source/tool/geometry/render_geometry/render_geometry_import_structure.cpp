@@ -59,7 +59,7 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 						structure_surface_reference *surface_reference = TAG_BLOCK_GET_ELEMENT(&structure->surface_references, new_surface_reference_index, structure_surface_reference);
 
 						surface_reference->bsp3d_node_index = builder_surface_reference->bsp3d_node_index;
-						surface_reference->strip_index = (word)(r_triangle->strip_start_index - 2);
+						surface_reference->strip_index = (word)r_triangle->strip_start_index;
 						surface_reference->lightmap_triangle_index = (word)triangle_index;
 					}
 				}

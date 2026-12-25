@@ -75,7 +75,7 @@ struct s_exported_kerning_pair
 
 	bool operator<(s_exported_kerning_pair const &other) const
 	{
-		return other.first_character > first_character || (other.first_character >= first_character && second_character < other.second_character);
+		return first_character < other.first_character || (other.first_character >= first_character && second_character < other.second_character);
 	}
 };
 
@@ -179,10 +179,10 @@ static char const *character_set_names[NUMBER_OF_CHARACTER_SETS] =
 /* ---------- code */
 
 /* Not static as long as the import, which uses it too, is missing. */
-static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width, unsigned long *texture_height)
+static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width_out, unsigned long *texture_height_out)
 {
-	unsigned long width = *texture_width;
-	unsigned long total_height = *texture_height;
+	unsigned long texture_width = *texture_width_out;
+	unsigned long texture_height = *texture_height_out;
 	bool too_small;
 
 	match_assert(THIS_FILE, 145, texture_width && texture_height);
@@ -194,7 +194,7 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 
 		too_small = false;
 
-		for (long character = 0; character < maximum_character_count && !too_small; character++)
+		for (long character = 0; !too_small && character < maximum_character_count; character++)
 		{
 			if (character == 0)
 			{
@@ -213,28 +213,27 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 
 			if (BIT_VECTOR_TEST_FLAG(characters, character))
 			{
-				wchar_t string[2];
+				wchar_t string[2] = L"x";
 				SIZE size;
 				ABC abc;
 
 				string[0] = (wchar_t)character;
-				string[1] = 0;
 				GetTextExtentPoint32W(context, string, 1, &size);
 
-				if (x + 2 * size.cx + 1 > width)
+				if (x + 2 * size.cx + 1 > texture_width)
 				{
 					x = 0;
 					y += height + 1;
 
-					if (y + height + 1 > total_height)
+					if (y + height + 1 > texture_height)
 					{
-						if (width < total_height)
+						if (texture_width < texture_height)
 						{
-							width *= 2;
+							texture_width *= 2;
 						}
 						else
 						{
-							total_height *= 2;
+							texture_height *= 2;
 						}
 
 						too_small = true;
@@ -254,8 +253,8 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 	}
 	while (too_small);
 
-	*texture_width = width;
-	*texture_height = total_height;
+	*texture_width_out = texture_width;
+	*texture_height_out = texture_height;
 }
 
 static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b)
@@ -291,12 +290,13 @@ static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b)
 
 bool character_needs_kerning(char character)
 {
+	bool result = false;
+
 	char const kerned_characters[] =
 	{
 		'A', 'B', 'D', 'F', 'Y', 'W', 'V', 'U', 'T', 'F',
 		'a', 'e', 'y', 'l', 'o', 'm', 'n', 'r', 'u', 'v'
 	};
-	bool result = false;
 
 	for (unsigned long i = 0; i < NUMBEROF(kerned_characters); i++)
 	{
@@ -328,11 +328,14 @@ static inline bool character_can_be_kerned(char character)
 
 static bool kerning_pair_is_useful(char first_character, char second_character)
 {
-	bool useful = false;
-
+	bool useful;
 	if (character_can_be_kerned(first_character) && character_can_be_kerned(second_character))
 	{
 		useful = character_needs_kerning(first_character) || character_needs_kerning(second_character);
+	}
+	else
+	{
+		useful = false;
 	}
 
 	return useful;
@@ -628,8 +631,7 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 
 long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *characters)
 {
-	long available_count = 0;
-	long skipped_count = 0;
+	long available_count = 0, skipped_count = 0;
 	GLYPHSET *glyph_set = (GLYPHSET *)match_malloc(THIS_FILE, 716, GetFontUnicodeRanges(context, NULL));
 
 	GetFontUnicodeRanges(context, glyph_set);
@@ -650,14 +652,18 @@ long font_get_available_characters(HDC context, long maximum_character_count, un
 				string[1] = 0;
 				GetGlyphIndicesW(context, string, 1, &glyph_index, GGI_MARK_NONEXISTING_GLYPHS);
 
-				if (glyph_index && glyph_index != 0xffff)
+				if (glyph_index == 0)
 				{
-					BIT_VECTOR_SET_FLAG(characters, character, true);
-					available_count++;
+					skipped_count++;
+				}
+				else if (glyph_index == 0xffff)
+				{
+					skipped_count++;
 				}
 				else
 				{
-					skipped_count++;
+					BIT_VECTOR_SET_FLAG(characters, character, true);
+					available_count++;
 				}
 			}
 		}
@@ -692,18 +698,26 @@ static long font_replace_english_characters(HFONT font, unsigned long *character
 		string[1] = 0;
 		GetGlyphIndicesW(context, string, 1, &glyph_index, GGI_MARK_NONEXISTING_GLYPHS);
 
-		if (glyph_index && glyph_index != 0xffff)
+		if (glyph_index == 0)
 		{
-			if (!BIT_VECTOR_TEST_FLAG(characters, character))
+			if (BIT_VECTOR_TEST_FLAG(characters, character))
 			{
-				BIT_VECTOR_SET_FLAG(characters, character, true);
-				difference++;
+				BIT_VECTOR_SET_FLAG(characters, character, false);
+				difference--;
 			}
 		}
-		else if (BIT_VECTOR_TEST_FLAG(characters, character))
+		else if (glyph_index == 0xffff)
 		{
-			BIT_VECTOR_SET_FLAG(characters, character, false);
-			difference--;
+			if (BIT_VECTOR_TEST_FLAG(characters, character))
+			{
+				BIT_VECTOR_SET_FLAG(characters, character, false);
+				difference--;
+			}
+		}
+		else if (!BIT_VECTOR_TEST_FLAG(characters, character))
+		{
+			BIT_VECTOR_SET_FLAG(characters, character, true);
+			difference++;
 		}
 	}
 
@@ -1567,17 +1581,22 @@ void c_windows_font_exporter::dispose(void)
 int CALLBACK c_windows_font_exporter::enumerate_character_set(LOGFONTW const *logical_font, TEXTMETRICW const *metrics, DWORD font_type, LPARAM user_data)
 {
 	c_character_set_flags *flags = (c_character_set_flags *)user_data;
-	long character_set_index;
+	long const *character_set = character_sets;
 
-	for (character_set_index = 0; character_set_index < NUMBER_OF_CHARACTER_SETS; character_set_index++)
+	do
 	{
-		if (character_sets[character_set_index] == logical_font->lfCharSet)
+		if (*character_set == logical_font->lfCharSet)
 		{
 			break;
 		}
-	}
 
-	if (character_set_index < NUMBER_OF_CHARACTER_SETS)
+		character_set++;
+	}
+	while (character_set != character_sets + NUMBER_OF_CHARACTER_SETS);
+
+	long character_set_index = character_set - character_sets;
+
+	if (IN_RANGE(character_set_index, 0, NUMBER_OF_CHARACTER_SETS - 1))
 	{
 		flags->set(character_set_index, true);
 	}

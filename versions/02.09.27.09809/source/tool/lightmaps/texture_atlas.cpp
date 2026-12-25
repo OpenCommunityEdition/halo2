@@ -105,7 +105,7 @@ struct packable_box
 
 struct s_get_pixel_color_data
 {
-	c_lightmap_vector<c_texture_chart_triangle_fragment> fragments;
+	std::vector<c_texture_chart_triangle_fragment> fragments;
 	real_rectangle2d bounds;
 };
 
@@ -1019,19 +1019,6 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 	}
 }
 
-inline long c_texture_chart::get_valid_pixel_count()
-{
-	long subchart_count = m_subcharts.size();
-	long valid_pixel_count = 0;
-
-	for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
-	{
-		valid_pixel_count += m_subcharts[subchart_index].get_valid_pixel_count();
-	}
-
-	return valid_pixel_count;
-}
-
 inline long get_radiance_bitmap_width(long valid_pixel_count)
 {
 	real width = sqrt((real)valid_pixel_count);
@@ -1337,7 +1324,7 @@ static void pack_boxes(long_point2d *bounds, std::list<packable_box *> *boxes, s
 void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 {
 	long triangle_count = m_triangle_indices.size();
-	real_rgb_radiance zero_radiance = {0.0f, 0.0f, 0.0f};
+	real_rgb_radiance const zero_radiance = {0.0f, 0.0f, 0.0f};
 	long index;
 
 	m_real_bounds = *global_null_rectangle2d;
@@ -1353,10 +1340,10 @@ void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 		}
 	}
 
-	m_bounds.x0 = (long)(floor(m_real_bounds.x0) - 2.0);
-	m_bounds.x1 = (long)(ceil(m_real_bounds.x1) + 2.0);
-	m_bounds.y0 = (long)(floor(m_real_bounds.y0) - 2.0);
-	m_bounds.y1 = (long)(ceil(m_real_bounds.y1) + 2.0);
+	m_bounds.x0 = (long)(floor(m_real_bounds.x0) - 2.0f);
+	m_bounds.x1 = (long)(ceil(m_real_bounds.x1) + 2.0f);
+	m_bounds.y0 = (long)(floor(m_real_bounds.y0) - 2.0f);
+	m_bounds.y1 = (long)(ceil(m_real_bounds.y1) + 2.0f);
 
 	m_real_bounds.x0 = m_bounds.x0;
 	m_real_bounds.x1 = m_bounds.x1;
@@ -1694,7 +1681,7 @@ void c_texture_chart_subchart::adjust(long y0, long y1, long x0, long x1)
 	if (old_width != new_width || old_height != new_height)
 	{
 		c_lightmap_vector<real_rgb_radiance> old_pixels = m_pixels;
-		real_rgb_radiance zero_radiance = {0.0f, 0.0f, 0.0f};
+		real_rgb_radiance const zero_radiance = {0.0f, 0.0f, 0.0f};
 		long x;
 		long y;
 

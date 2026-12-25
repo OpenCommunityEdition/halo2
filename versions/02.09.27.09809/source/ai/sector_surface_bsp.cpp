@@ -236,7 +236,7 @@ static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices)
 		edge_indices[index] = NONE;
 	}
 
-	progress_new("Creating collision-surface -> sector mapping");
+	progress_new("PATHFINDING: Creating collision-surface -> sector mapping");
 
 	while (links_left > 0 && links_left < last_links_left)
 	{
@@ -474,7 +474,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 
 	if (vertex_index != NONE)
 	{
-		real best_distance = k_real_max;
+		real best_distance;
 		ev_iterator vertex_iterator;
 		real_point3d target;
 		collision_edge *edge;
@@ -487,6 +487,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 		/* the surface at the vertex that comes closest to where the link goes */
 		add_vectors3d((real_vector3d *)&point, direction, (real_vector3d *)&target);
 		ev_iterator_new(&vertex_iterator, vertex_index);
+		best_distance = k_real_max;
 		while ((edge = ev_iterator_next(&vertex_iterator)) != NULL)
 		{
 			long other_edge_index = collision_edge_get_next_edge_index(edge, vertex_iterator.surface_index);
@@ -835,7 +836,7 @@ static void create_2dbsps(bool verbose)
 	short surface_count = 0;
 	long surface_index;
 
-	progress_new("Creating collision-surface -> sector mapping (bsp2d creation)");
+	progress_new("PATHFINDING: Creating collision-surface -> sector mapping (bsp2d creation)");
 
 	for (surface_index = 0; surface_index < global_sector_bsp->surfaces.count; surface_index++)
 	{
@@ -1073,7 +1074,7 @@ static void flood_fill_untouched_surfaces(bool verbose, pathfinding_data *pf_dat
 	long surface_index;
 
 	number_of_flood_filled_surfaces = 0;
-	progress_new("Flood-filling untouched surfaces");
+	progress_new("PATHFINDING: Flood-filling untouched surfaces");
 
 	for (surface_index = 0; surface_index < global_sector_bsp->surfaces.count; surface_index++)
 	{

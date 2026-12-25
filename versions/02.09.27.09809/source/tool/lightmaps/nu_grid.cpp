@@ -1103,12 +1103,9 @@ bool c_nu_grid::build(bool print_statistics)
 /* NONE for all cells of an axis. False if the cell has no size. */
 bool c_nu_grid::get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds) const
 {
-	long indices[3];
+	long indices[3] = { x, y, z };
 	bool result = true;
 
-	indices[0] = x;
-	indices[1] = y;
-	indices[2] = z;
 	for (long dim_index = 0; result && dim_index < 3; dim_index++)
 	{
 		long index = indices[dim_index];
@@ -1121,7 +1118,7 @@ bool c_nu_grid::get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds
 		else
 		{
 			match_assert(THIS_FILE, 951, index>=0 && index<m_grid_dim[dim_index]);
-			bounds->m[dim_index][0] = index ? m_cell_planes[index - 1][dim_index] : m_bounds.m[dim_index][0];
+			bounds->m[dim_index][0] = index == 0 ? m_bounds.m[dim_index][0] : m_cell_planes[index - 1][dim_index];
 			bounds->m[dim_index][1] = m_cell_planes[index][dim_index];
 		}
 		result = bounds->m[dim_index][0] != bounds->m[dim_index][1];

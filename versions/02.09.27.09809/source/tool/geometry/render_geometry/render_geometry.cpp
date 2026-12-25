@@ -2891,7 +2891,7 @@ void render_geometry::build_geometry_classifications()
 
 			progress_update(first_section_index, sections.count);
 
-			section->geometry_classification = _geometry_classification_worldspace;
+			section->geometry_classification = geometry->forced_geometry_classification;
 		}
 
 		progress_done();
@@ -3439,7 +3439,7 @@ void render_geometry::merge_section_geometry()
 
 			section->vertices.append(&part->vertices);
 			section->triangles.append(&part->triangles);
-			section->strip_indices.append(&part->indices);
+			section->indices.append(&part->indices);
 			section->strip_triangle_designators.append(&part->strip_triangle_designators);
 
 			part->vertices.clear();
@@ -3925,7 +3925,7 @@ void render_geometry::build_section_strip_segments_and_assign_to_subclusters(lon
 	}
 
 	strip_segment = section->strip_segments.get_new_element();
-	strip_segment->strip_start_index = section->strip_indices.count;
+	strip_segment->strip_start_index = section->indices.count;
 	strip_segment->part_index = NONE;
 	strip_segment->section_triangle_index = NONE;
 }
@@ -4264,7 +4264,7 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 
 	for (long index = 0; index < part->indices_length; index++)
 	{
-		section->strip_indices.element(index + part->section_start_index) = new_indices.element(index);
+		section->indices.element(index + part->section_start_index) = new_indices.element(index);
 	}
 }
 
@@ -4644,9 +4644,9 @@ bool render_geometry::section_valid_for_tag(long section_index, unsigned long ta
 		valid = false;
 	}
 
-	if (section->strip_indices.count > MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION)
+	if (section->indices.count > MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many strip indices (count=%d, max=%d)", c_section->name, section->strip_indices.count, MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION);
+		error(_error_silent, "### ERROR section '%s' has too many strip indices (count=%d, max=%d)", c_section->name, section->indices.count, MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION);
 		valid = false;
 	}
 
@@ -4860,7 +4860,7 @@ void render_geometry::print_section_diagnostics() const
 			section->points.count,
 			section->vertices.count,
 			section->triangles.count,
-			section->strip_indices.count,
+			section->indices.count,
 			section->manifold_edges[_render_manifold_edge_class_shadow].count,
 			section_actual_implicit_edge_count,
 			section_possible_implicit_edge_count,

@@ -455,7 +455,7 @@ struct render_section
 	long transparent_max_nodes_per_vertex;
 	array_template<render_vertex> vertices;
 	array_template<render_triangle> triangles;
-	array_template<long> strip_indices;
+	array_template<long> indices;
 	array_template<long> strip_triangle_designators;
 	array_template<render_point> points;
 	array_template<render_rigid_point_group> rigid_point_groups;

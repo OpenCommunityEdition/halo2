@@ -37,6 +37,12 @@
 #define block_get_total_size(block_info) \
 	(block_get_footer_base(block_info) + sizeof(geometry_block_footer))
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+long const _tag_file_cache_invalid = NONE;
+#endif
+
 /* ---------- structures */
 
 struct geometry_block_header

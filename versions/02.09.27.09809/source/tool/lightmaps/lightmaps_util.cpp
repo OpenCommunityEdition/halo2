@@ -55,11 +55,6 @@ struct s_lightmap_radiance_pixel
 	real values[5];
 };
 
-struct s_lightmap_direction_pixel
-{
-	real values[4];
-};
-
 /* ---------- prototypes/CSERIES */
 
 bool debugging_dialogs_enabled(void);
@@ -86,7 +81,6 @@ void diffuse_vector_from_random_values(real u, short angle, real_vector3d const 
 bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **diffuse_map);
 void sky_radiance_along_vector(long sky_index, real_vector3d const *vector, real_rgb_radiance *radiance, bool sharp);
 long lightmap_hit_get_sky_index(s_nu_grid_hit const *hit);
-void lightmap_direction_pixel_add(s_lightmap_direction_pixel *destination, s_lightmap_direction_pixel const *source);
 long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, long slave_count);
 bool compare_lights_by_luminance(long a, long b, void const *data);
 long build_light_transport_managers();
@@ -112,19 +106,20 @@ void unit_square_to_real_euler_angles2d(real u, real v, real_euler_angles2d *ang
 
 void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basis)
 {
+	real_vector3d const *up = normal;
 	real_vector3d forward;
 
-	if (realcmp_epsilon(fabs(dot_product3d(global_forward3d, normal)), 1.0f, 0.1f))
+	if (realcmp_epsilon(fabs(dot_product3d(global_forward3d, up)), 1.0f, 0.1f))
 	{
-		cross_product3d(global_right3d, normal, &forward);
+		cross_product3d(up, global_right3d, &forward);
 	}
 	else
 	{
-		cross_product3d(global_forward3d, normal, &forward);
+		cross_product3d(up, global_forward3d, &forward);
 	}
 
 	normalize3d(&forward);
-	matrix3x3_from_forward_and_up(basis, &forward, normal);
+	matrix3x3_from_forward_and_up(basis, &forward, up);
 }
 
 void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vector3d *jittered_vector)
@@ -183,7 +178,8 @@ void scale_reflectance(real_linear_rgb_color *reflectance, real scale)
 
 	if (xyz_radiance.y != 0.0f)
 	{
-		scale_xyz_radiance(&xyz_radiance, MIN(scale, 1.0f / xyz_radiance.y));
+		scale = MIN(scale, 1.0f / xyz_radiance.y);
+		scale_xyz_radiance(&xyz_radiance, scale);
 		xyz_radiance_to_rgb(&xyz_radiance, (real_rgb_radiance *)reflectance);
 		reflectance->red = PIN(reflectance->red, 0.0f, 1.0f);
 		reflectance->green = PIN(reflectance->green, 0.0f, 1.0f);
@@ -269,7 +265,7 @@ bool lightmap_sky_ray_new(real_point3d const *point, real_vector3d const *vector
 bool lightmap_continue_ray(real_point3d const *point, real_vector3d const *vector, real_point3d const *hit_point, real_vector3d const *hit_normal, real_point3d *new_point, real_vector3d *new_vector, bool infinite)
 {
 	real_point3d old_point = *point;
-	real side = dot_product3d(vector, hit_normal) >= 0.0f ? 2.0f : -2.0f;
+	real side = dot_product3d(vector, hit_normal) < 0.0f ? -2.0f : 2.0f;
 
 	point_from_line3d(hit_point, hit_normal, side * LIGHTMAP_RAY_OFFSET, new_point);
 
@@ -408,6 +404,7 @@ c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit 
 
 bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **diffuse_map)
 {
+	bool result = false;
 	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
 	if (geometry)
@@ -417,19 +414,24 @@ bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **
 		if (bitmap)
 		{
 			*diffuse_map = bitmap;
-
-			return true;
+			result = true;
 		}
 	}
 
-	return false;
+	return result;
 }
 
 bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit)
 {
+	bool result = false;
 	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
-	return geometry && geometry->triangle_dislikes_photons(hit->triangle_index);
+	if (geometry)
+	{
+		result = geometry->triangle_dislikes_photons(hit->triangle_index);
+	}
+
+	return result;
 }
 
 real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit)
@@ -491,14 +493,20 @@ c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit)
 
 long lightmap_hit_get_sky_index(s_nu_grid_hit const *hit)
 {
+	long result = NONE;
 	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
-	return geometry ? geometry->m_sky_region_to_sky_index[geometry->m_triangles[hit->triangle_index].m_sky_region_index] : NONE;
+	if (geometry)
+	{
+		result = geometry->m_sky_region_to_sky_index[geometry->m_triangles[hit->triangle_index].m_sky_region_index];
+	}
+
+	return result;
 }
 
 void sky_radiance_along_vector(long sky_index, real_vector3d const *vector, real_rgb_radiance *radiance, bool sharp)
 {
-	if (sky_index >= 0 && sky_index < (long)global_lightmap_control.sky_cube_maps.size() && global_lightmap_control.sky_cube_maps[sky_index])
+	if (sky_index != NONE && sky_index >= 0 && !global_lightmap_control.sky_cube_maps.empty() && sky_index < global_lightmap_control.sky_cube_maps.size() && global_lightmap_control.sky_cube_maps[sky_index])
 	{
 		unsigned long pixel = bitmap_cube_map_get_pixel(global_lightmap_control.sky_cube_maps[sky_index], vector, sharp ? 1.0f : 0.5f);
 		real_rgb_color color;
@@ -916,21 +924,22 @@ long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, lon
 
 					for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 					{
-						for (long value_index = 0; value_index < NUMBEROF(merged_pixels->values); value_index++)
-						{
-							merged_pixels[pixel_index].values[value_index] += slave_pixels[pixel_index].values[value_index];
-						}
+						merged_pixels[pixel_index].values[0] += slave_pixels[pixel_index].values[0];
+						merged_pixels[pixel_index].values[1] += slave_pixels[pixel_index].values[1];
+						merged_pixels[pixel_index].values[2] += slave_pixels[pixel_index].values[2];
+						merged_pixels[pixel_index].values[3] += slave_pixels[pixel_index].values[3];
+						merged_pixels[pixel_index].values[4] += slave_pixels[pixel_index].values[4];
 					}
 				}
 				else if (slave_bitmap->format == _bitmap_format_a8r8g8b8)
 				{
-					long pixel_count = merged_bitmap->width * merged_bitmap->height * sizeof(pixel32) / sizeof(s_lightmap_direction_pixel);
-					s_lightmap_direction_pixel const *slave_pixels = (s_lightmap_direction_pixel const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
-					s_lightmap_direction_pixel *merged_pixels = (s_lightmap_direction_pixel *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
+					long pixel_count = merged_bitmap->width * merged_bitmap->height * sizeof(pixel32) / sizeof(s_vertex_radiance);
+					s_vertex_radiance const *slave_pixels = (s_vertex_radiance const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
+					s_vertex_radiance *merged_pixels = (s_vertex_radiance *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
 
 					for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 					{
-						lightmap_direction_pixel_add(&merged_pixels[pixel_index], &slave_pixels[pixel_index]);
+						merged_pixels[pixel_index].add(&slave_pixels[pixel_index]);
 					}
 				}
 				else

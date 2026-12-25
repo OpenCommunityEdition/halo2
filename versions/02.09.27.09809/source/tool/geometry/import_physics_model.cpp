@@ -140,7 +140,7 @@ private:
 
 static bool region_name_greater_than(void const *a, void const *b, void const *user_data);
 static bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size);
-static long get_motion_type_for_shape(hkShape const *shape);
+long get_motion_type_for_shape(hkShape const *shape);
 static void mark_connected_nodes(s_physics_model_definition *physics_model, unsigned long *connected_nodes_bit_vector, long node_index);
 
 /* physics_model_definitions.cpp */
@@ -345,8 +345,10 @@ bool c_physics_model_engineer::build_primitive_mass_distribution(s_physics_model
 	return success;
 }
 
-static long get_motion_type_for_shape(hkShape const *shape)
+long get_motion_type_for_shape(hkShape const *shape)
 {
+	long motion_type = 2;
+
 	match_assert(THIS_FILE, 1583, shape!=NULL);
 
 	if (shape->getType() == HK_SHAPE_TRANSFORM)
@@ -354,7 +356,12 @@ static long get_motion_type_for_shape(hkShape const *shape)
 		shape = static_cast<hkTransformShape const *>(shape)->getChildShape();
 	}
 
-	return shape->getType() == HK_SHAPE_SPHERE ? 0 : 2;
+	if (shape->getType() == HK_SHAPE_SPHERE)
+	{
+		motion_type = 0;
+	}
+
+	return motion_type;
 }
 
 static void mark_connected_nodes(s_physics_model_definition *physics_model, unsigned long *connected_nodes_bit_vector, long node_index)

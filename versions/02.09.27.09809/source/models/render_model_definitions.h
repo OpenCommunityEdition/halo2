@@ -46,7 +46,7 @@ struct render_model_definition
 	word flags;
 	word pad06;
 	long runtime_import_info_checksum;
-	byte unknown0c[8];
+	tag_block import_info;
 
 	/* geometry_compression_info */
 	tag_block compression_info;
@@ -70,7 +70,8 @@ struct render_model_definition
 	/* render_model_node */
 	tag_block nodes;
 
-	byte unknown50[8];
+	/* char */
+	tag_block old_node_map;
 
 	/* render_model_marker_group */
 	tag_block marker_groups;
@@ -91,7 +92,8 @@ struct render_model_definition
 struct render_model_region
 {
 	c_old_string_id name;
-	byte unknown04[4];
+	short old_node_map_offset;
+	short old_node_map_size;
 
 	/* render_model_permutation */
 	tag_block permutations;
@@ -149,7 +151,7 @@ struct render_model_node
 	short parent_node_index;
 	short first_child_node_index;
 	short next_sibling_node_index;
-	word pad0a;
+	short import_node_index;
 	real_point3d default_translation;
 	real_quaternion default_rotation;
 	real_matrix4x3 default_inverse_matrix;

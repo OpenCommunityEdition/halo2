@@ -80,6 +80,7 @@ struct render_model_definition
 	/* render_model_node */
 	tag_block nodes;
 
+	/* byte: empty since each section has its own */
 	tag_block node_map;
 
 	/* render_model_marker_group */

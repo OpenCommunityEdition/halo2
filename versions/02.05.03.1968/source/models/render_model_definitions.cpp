@@ -293,7 +293,7 @@ static void render_model_postprocess_unfuck_old_model(render_model_definition *r
 							{
 								if (tag_block_resize(&section_data->node_map, region->node_map_size_OLD))
 								{
-									byte *node_map = TAG_BLOCK_GET_ELEMENT(&render_model->node_map_OLD, region->node_map_offset_OLD, byte);
+									byte *node_map = TAG_BLOCK_GET_ELEMENT(&render_model->node_map, region->node_map_offset_OLD, byte);
 
 									csmemcpy(section_data->node_map.address, node_map, region->node_map_size_OLD);
 								}
@@ -328,7 +328,7 @@ static void render_model_postprocess_unfuck_old_model(render_model_definition *r
 		}
 	}
 
-	tag_block_resize(&render_model->node_map_OLD, 0);
+	tag_block_resize(&render_model->node_map, 0);
 }
 
 static bool render_model_postprocess(long tag_index, bool for_editing)
@@ -456,7 +456,7 @@ static bool render_model_postprocess_section_block(long tag_index, render_model_
 			section->section_info.shadow_casting_rigid_triangle_count_OLD = (word)section_data->shadow_info.raw_planes.count;
 			section->section_info.geometry_classification = section->geometry_classification;
 
-			if (section->section_info.geometry_classification == NUMBER_OF_GEOMETRY_CLASSIFICATIONS)
+			if (section->section_info.geometry_classification == _geometry_classification_unsupported_reimport)
 			{
 				section->section_info.geometry_classification = _geometry_classification_skinned;
 			}

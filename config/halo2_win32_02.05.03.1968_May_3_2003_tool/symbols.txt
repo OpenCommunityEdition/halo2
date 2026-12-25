@@ -1574,3 +1574,5 @@ outside 0x004A65E4 file_change_watch.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
 ?reversed_bits_per_channel@?1??bitmap_quantitize@@YAXPAUbitmap_data@@PBF@Z@4PAFA = 0x009542BC bitmaps_quantitize.obj size:0x8
 # cheats.obj
 ?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
+# files_windows.obj
+_file_last_cd_drive_name = 0x007D4E88 files_windows.obj size:0x4

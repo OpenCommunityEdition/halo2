@@ -193,7 +193,7 @@ private:
 	bool edge_removal_test_convex(long edge_index, long edge_side, short projection, bool projection_sign) const;
 	bool try_and_merge_surfaces(long edge_index, long merge_surface_index, long extra_surface_index);
 	void weld_edges(long edge0_index, long edge1_index, long remove_surface_index);
-	void collapse_edge(long edge_index);
+	void collapse_edge(long collapse_edge_index);
 	void remap_elements();
 	void fix_element_indices();
 

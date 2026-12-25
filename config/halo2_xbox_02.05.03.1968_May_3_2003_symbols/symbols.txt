@@ -2449,7 +2449,7 @@ _g_bitstream_value_names = 0x00803708 bitstream.obj size:0x1C
 _stipple_patterns = 0x00B73188 rasterizer_stipple.obj size:0x880
 # rasterizer_profile.obj, functions
 ?rasterizer_profile_shader_index_from_tag_index@@YAJJ@Z = 0x0005C5A0 rasterizer_profile.obj
-?rasterizer_profile_compare_shader_tag_indices@@YA_NPBX00@Z = 0x0005CDA0 rasterizer_profile.obj
+?rasterizer_profile_compare_shader_tag_indices_by_reverse_duration@@YA_NPBX00@Z = 0x0005CDA0 rasterizer_profile.obj
 ?rasterizer_profile_get_index_from_name@@YAJPBD@Z = 0x0005D0D0 rasterizer_profile.obj
 ?rasterizer_profile_enabled@@YA_NXZ = 0x0005DD80 rasterizer_profile.obj
 ?rasterizer_profile_compare_shader_sort_entries@@YA_NPBX00@Z = 0x0005DF30 rasterizer_profile.obj

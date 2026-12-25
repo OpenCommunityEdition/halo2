@@ -378,7 +378,9 @@ void rasterizer_memory_flush_cache(void)
 {
 	if (rasterizer_memory_globals.GPU_cache_dirty)
 	{
+#ifdef _XBOX
 		__asm wbinvd
+#endif
 		rasterizer_memory_globals.GPU_cache_dirty= false;
 	}
 }

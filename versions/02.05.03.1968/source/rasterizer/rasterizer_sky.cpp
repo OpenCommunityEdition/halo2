@@ -31,10 +31,9 @@
 
 /* ---------- public code */
 
-#ifdef _XBOX
-
 void rasterizer_sky_draw(long render_model_index, real_matrix4x3 const *node_matrices)
 {
+#ifdef _XBOX
 	render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
 	bool success = true;
 	s_render_submission_parameters submission;
@@ -168,6 +167,5 @@ void rasterizer_sky_draw(long render_model_index, real_matrix4x3 const *node_mat
 	{
 		D3DDevice::SetRenderState(D3DRS_DEPTHCLIPCONTROL, D3DDCC_CULLPRIMITIVE);
 	}
+#endif
 }
-
-#endif // _XBOX

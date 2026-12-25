@@ -550,6 +550,30 @@ void scripted_camera_get_relative_object_space(long relative_object_index, real_
 }
 
 #ifndef _XBOX
+void scripted_camera_adjust_placement(real_point3d *position)
+{
+	if (camera_script_globals.placement.relative)
+	{
+		object_datum const *object = object_try_and_get(camera_script_globals.placement.relative_object_index);
+
+		if (!object)
+		{
+			object = object_try_and_get(object_index_from_name_index(scenario_object_name_index_from_string(global_scenario_get(), "chief")));
+		}
+
+		if (object)
+		{
+			position->x -= object->object.bounding_sphere_center.x;
+			position->y -= object->object.bounding_sphere_center.y;
+			position->z -= object->object.bounding_sphere_center.z;
+		}
+		else
+		{
+			console_printf("### WARNING couldn't find an object to adjust camera placement for");
+		}
+	}
+}
+
 void scripted_camera_set_placement_relative(long object_index)
 {
 	camera_script_globals.placement.relative_object_index = object_index;

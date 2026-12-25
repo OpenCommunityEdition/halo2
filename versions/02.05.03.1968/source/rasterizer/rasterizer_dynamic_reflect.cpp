@@ -158,12 +158,11 @@ void rasterizer_dynamic_reflect_begin_face(long face, render_camera *camera)
 	}
 }
 
-#ifdef _XBOX
-
 void rasterizer_dynamic_reflect_end_face(long face)
 {
 	rasterizer_dynamic_reflect_copy_face(face);
 
+#ifdef _XBOX
 	if (false)
 	{
 		char file_name[1024];
@@ -173,12 +172,14 @@ void rasterizer_dynamic_reflect_end_face(long face)
 		set_rectangle2d(&bounds, 0, 0, k_default_face_size, k_default_face_size);
 		rasterizer_dump_target_to_file(_rasterizer_target_render_primary, file_name, &bounds);
 	}
+#endif
 }
 
 /* ---------- private code */
 
 static void rasterizer_dynamic_reflect_copy_face(long face)
 {
+#ifdef _XBOX
 	match_assert(THIS_FILE, 210, (face >= 0) && (face < k_faces_per_cube_count));
 
 	rasterizer_set_target((short)(face + _rasterizer_target_dynamic_environment_map_face0), 0, true);
@@ -252,6 +253,5 @@ static void rasterizer_dynamic_reflect_copy_face(long face)
 
 	rasterizer_submit_texture(0, NULL);
 	rasterizer_set_vertex_shader(0);
+#endif
 }
-
-#endif // _XBOX

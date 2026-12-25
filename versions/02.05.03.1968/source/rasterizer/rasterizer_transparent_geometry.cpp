@@ -43,6 +43,12 @@ static s_rasterizer_transparent_globals rasterizer_transparent_globals;
 
 /* ---------- code */
 
+#ifndef _XBOX
+void rasterizer_shader_submit_initialize(void)
+{
+}
+#endif
+
 bool rasterizer_transparent_geometry_initialize(void)
 {
 	bool success = true;
@@ -81,7 +87,9 @@ s_rasterizer_transparent_node *rasterizer_transparent_geometry_new_node(void)
 	else if (!rasterizer_transparent_globals.overflow_reported)
 	{
 		rasterizer_transparent_globals.overflow_reported = true;
+#ifdef _XBOX
 		error(_error_silent, "### ERROR blew RASTERIZER_MAXIMUM_TRANSPARENT_NODES");
+#endif
 	}
 
 	return node;

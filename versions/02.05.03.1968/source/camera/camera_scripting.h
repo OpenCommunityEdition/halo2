@@ -31,6 +31,7 @@ void scripted_camera_set_camera_point_absolute(real_point3d const *position, rea
 void scripted_camera_set_camera_point_absolute_adjust_to_relative(real_point3d const *absolute_position, real_vector3d const *absolute_forward, real_vector3d const *absolute_up, real field_of_view, short hs_tick_count, long relative_to_object_index, bool update);
 void scripted_camera_get_relative_object_space(long relative_object_index, real_matrix4x3 *out_object_space);
 #ifndef _XBOX
+void scripted_camera_adjust_placement(real_point3d *position);
 void scripted_camera_set_placement_relative(long object_index);
 void scripted_camera_set_placement_absolute(void);
 #endif

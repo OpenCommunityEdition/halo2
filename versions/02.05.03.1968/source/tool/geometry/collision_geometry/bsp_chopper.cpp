@@ -234,9 +234,10 @@ void bsp_connection_builder::build_connections_recursive(long child_index, real_
 {
 	if (!LARGE_BSP3D_CHILD_INDEX_IS_LEAF(child_index))
 	{
+		long node_index = child_index;
 		real_polygon3d below_polygon;
 		real_polygon3d above_polygon;
-		large_bsp3d_node const &node = get_node(child_index);
+		large_bsp3d_node const &node = get_node(node_index);
 		long plane_index = node.plane_index;
 		long child_indices[2] = { node.child_indices[0], node.child_indices[1] };
 		bool polygon_on_plane = chop_polygon(plane_index, polygon, below_polygon, above_polygon);
@@ -245,13 +246,13 @@ void bsp_connection_builder::build_connections_recursive(long child_index, real_
 
 		if (below_polygon.count > 0)
 		{
-			push_node(child_index, false);
+			push_node(node_index, false);
 			build_connections_recursive(child_indices[0], below_polygon, below_leaf_index, above_child_index);
 			pop_node();
 		}
 		if (above_polygon.count > 0)
 		{
-			push_node(child_index, true);
+			push_node(node_index, true);
 			build_connections_recursive(child_indices[1], above_polygon, below_leaf_index, above_child_index);
 			pop_node();
 		}

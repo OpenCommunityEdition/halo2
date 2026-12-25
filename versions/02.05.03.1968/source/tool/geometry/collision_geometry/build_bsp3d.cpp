@@ -557,10 +557,10 @@ void bsp3d_engineer_s::build_child(node_s const *parent, child_s *&child, array_
 long bsp3d_engineer_s::choose_splitting_plane(array_template<polygon_plane_s> const &polygon_planes)
 {
 	long best_plane_index = NONE;
-	double best_cost = DBL_MAX;
 
 	if (polygon_planes.count > MAXIMUM_POLYGON_PLANES_TO_TEST)
 	{
+		double best_cost = DBL_MAX;
 		real_plane3d best_plane;
 		real_plane3d negated_best_plane;
 		long axis_index;
@@ -607,6 +607,8 @@ long bsp3d_engineer_s::choose_splitting_plane(array_template<polygon_plane_s> co
 	}
 	else
 	{
+		double best_cost = DBL_MAX;
+
 		for (long polygon_plane_index = 0; polygon_plane_index < polygon_planes.count; polygon_plane_index++)
 		{
 			long plane_index = polygon_planes.element(polygon_plane_index).plane_index;
@@ -804,7 +806,9 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 						polygon_s child_polygon;
 
 						child_polygon.copy_properties(polygon);
-						if (polygon.clip(plane, child_index != 0, 0.0f, false, child_polygon) > 0)
+						long point_count = polygon.clip(plane, child_index != 0, 0.0f, false, child_polygon);
+
+						if (point_count > 0)
 						{
 							if (!child_polygon_planes[child_index])
 							{
@@ -971,7 +975,7 @@ void bsp3d_engineer_s::build_connections(array_template<polygon_s> const &polygo
 /* Solid and empty space spreads from the polygons through the openings between the leaves. */
 void bsp3d_engineer_s::color_leaves()
 {
-	real delta = 1.0f;
+	real previous_delta = 1.0f;
 	progress_callbacks callbacks;
 
 	progress_new("coloring leaves");
@@ -981,13 +985,11 @@ void bsp3d_engineer_s::color_leaves()
 	callbacks.done_proc = color_leaves_progress_done;
 	progress_set_custom_callbacks(&callbacks);
 
-	real previous_delta = delta;
-
 	for (long iteration = 0; iteration < MAXIMUM_LEAF_COLORING_ITERATIONS; iteration++)
 	{
 		char description[256];
+		real delta = 0.0f;
 
-		delta = 0.0f;
 		_snprintf(description, sizeof(description), "coloring leaves (iteration %4d delta %.2f)", iteration, previous_delta);
 		progress_new(description);
 

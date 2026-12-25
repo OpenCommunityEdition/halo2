@@ -154,9 +154,6 @@ bool translate_environment_object_bsp_refs_v1_v2(unsigned long version, tag_fiel
 bool translate_environment_object_nodes_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 bool translate_environment_object_refs_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure);
-void ai_hints_generate_for_structure_bsp(void);
-void ai_reference_frames_initialize_for_new_structure_bsp(void);
-void ai_reference_frames_rebuild(scenario *scenario, bool verbose);
 bool scenario_block_writeable(long scenario_index, tag_block_definition const *block, bool *block_in_resource);
 void test_link(pathfinding_data *pf_data, long link_index);
 static bool create_pathfinding_data(scenario *scenario, short structure_bsp_index, bool verbose);
@@ -1257,7 +1254,7 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 		if (success)
 		{
 			sector_generate_bsp2ds(pf_data, inverse_vertex_mapping, verbose);
-			ai_hints_generate_for_structure_bsp();
+			ai_create_user_hints();
 			sector_analysis_store(pf_data);
 			tag_block_resize(&pf_data->hints, global_num_hints);
 			tag_block_resize(&pf_data->sector_vertices, global_num_vertices);

@@ -775,18 +775,18 @@ void object_damage_update(long object_index)
 				else if (object->object.shield_vitality > 1.0f && game_is_multiplayer())
 				{
 					long player_index = player_index_from_unit_index(object_index);
-					real maximum_deplete_amount = SHIELD_OVERCHARGE_DECAY_RATE;
-					real overcharge_amount = object->object.shield_vitality - 1.0f;
+					real deplete_amount = SHIELD_OVERCHARGE_DECAY_RATE;
+					real max_deplete_amount = object->object.shield_vitality - 1.0f;
 
-					if (maximum_deplete_amount > overcharge_amount)
+					if (deplete_amount > max_deplete_amount)
 					{
 						object->object.shield_vitality = 1.0f;
-						hud_tick_shield(player_index, overcharge_amount);
+						hud_tick_shield(player_index, max_deplete_amount);
 					}
 					else
 					{
-						object->object.shield_vitality -= maximum_deplete_amount;
-						hud_tick_shield(player_index, maximum_deplete_amount);
+						object->object.shield_vitality -= deplete_amount;
+						hud_tick_shield(player_index, deplete_amount);
 					}
 				}
 				else if (object->object.shield_vitality < 1.0f)
@@ -1135,20 +1135,20 @@ bool area_effect_damages_object(long object_index, damage_data *damage_data)
 			bool blocked = true;
 
 			{
-				real_vector3d z_axis;
+				real_vector3d core_axis;
 
-				vector_from_points3d(&damage_data->epicenter, &object->object.bounding_sphere_center, &z_axis);
-				normalize3d(perpendicular3d(&z_axis, &x_axis));
-				normalize3d(cross_product3d(&z_axis, &x_axis, &y_axis));
+				vector_from_points3d(&damage_data->epicenter, &object->object.bounding_sphere_center, &core_axis);
+				normalize3d(perpendicular3d(&core_axis, &x_axis));
+				normalize3d(cross_product3d(&core_axis, &x_axis, &y_axis));
 			}
 
-			for (long ray_number = 0; ray_number < NUMBER_OF_AREA_OF_EFFECT_CORE_RAYS; ray_number++)
+			for (long core_index = 0; core_index < NUMBER_OF_AREA_OF_EFFECT_CORE_RAYS; core_index++)
 			{
 				real_vector3d offset;
 				real_point3d offset_point;
 				collision_result collision;
 
-				switch (ray_number)
+				switch (core_index)
 				{
 				case 0:
 					scale_vector3d(&x_axis, damage_effect_definition->damage.area_of_effect_core_radius, &offset);
@@ -1211,8 +1211,8 @@ static void area_of_effect_cause_damage_to_object(damage_data *damage_data, long
 	{
 		s_model_definition *model_definition = model_definition_get(object_definition->object.model.index);
 		damage_effect_definition *damage_effect_definition = damage_effect_definition_get(damage_data->definition_index);
-		bool inflicted_damage = false;
-		bool one_time_damage = false;
+		bool did_damage = false;
+		bool infection_form = false;
 		c_damage_resistance_wrapper wrapper;
 		bool damage_object = area_effect_damages_object(object_index, damage_data);
 
@@ -1243,7 +1243,7 @@ static void area_of_effect_cause_damage_to_object(damage_data *damage_data, long
 						damage_object = false;
 					}
 
-					one_time_damage = true;
+					infection_form = true;
 				}
 			}
 		}
@@ -1269,7 +1269,7 @@ static void area_of_effect_cause_damage_to_object(damage_data *damage_data, long
 
 			if (scale > 0.0f)
 			{
-				inflicted_damage = true;
+				did_damage = true;
 				object_cause_damage_simple(damage_data, object_index);
 			}
 
@@ -1293,9 +1293,9 @@ static void area_of_effect_cause_damage_to_object(damage_data *damage_data, long
 			}
 		}
 
-		if (one_time_damage)
+		if (infection_form)
 		{
-			if (damage_object && !inflicted_damage)
+			if (damage_object && !did_damage)
 			{
 			}
 			else
@@ -1339,41 +1339,41 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 
 	if (debug_damage_this_event && debug_damage_verbose)
 	{
-		object_datum *object = object_get(object_index);
+		object_datum *debug_object = object_get(object_index);
 
-		error(_error_silent, "damaging '%s' 0x%08lx with '%s'", tag_name_strip_path(tag_get_name(object->definition_index)), object_index, tag_name_strip_path(tag_get_name(damage_data->definition_index)));
+		error(_error_silent, "damaging '%s' 0x%08lx with '%s'", tag_name_strip_path(tag_get_name(debug_object->definition_index)), object_index, tag_name_strip_path(tag_get_name(damage_data->definition_index)));
 	}
 
 	{
-		real random_damage = _real_random_range(get_global_random_seed_address(), THIS_FILE, 1784, damage_definition->damage_lower_bound, damage_definition->damage_upper_bound);
+		real damage_maximum = _real_random_range(get_global_random_seed_address(), THIS_FILE, 1784, damage_definition->damage_lower_bound, damage_definition->damage_upper_bound);
 
-		total_damage = (1.0f - damage_data->scale) * damage_definition->damage_minimum + damage_data->scale * random_damage;
+		total_damage = (1.0f - damage_data->scale) * damage_definition->damage_minimum + damage_data->scale * damage_maximum;
 		total_damage *= damage_data->multiplier;
 
 		if (debug_damage_this_event && debug_damage_verbose)
 		{
-			error(_error_silent, "damage min %.1f max (%.1f-%.1f, random=%.1f) scale %.3f mult %.3f= %.1f", damage_definition->damage_minimum, damage_definition->damage_lower_bound, damage_definition->damage_upper_bound, random_damage, damage_data->scale, damage_data->multiplier, total_damage);
+			error(_error_silent, "damage min %.1f max (%.1f-%.1f, random=%.1f) scale %.3f mult %.3f= %.1f", damage_definition->damage_minimum, damage_definition->damage_lower_bound, damage_definition->damage_upper_bound, damage_maximum, damage_data->scale, damage_data->multiplier, total_damage);
 		}
 	}
 
 	if (damage_data->owner_object_index != NONE)
 	{
-		long unit_index = damage_data->owner_object_index;
-		unit_datum *owner_unit = unit_try_and_get(unit_index);
+		long owner_unit_index = damage_data->owner_object_index;
+		unit_datum *owner_unit = unit_try_and_get(owner_unit_index);
 
 		if (owner_unit != NULL)
 		{
 			if (owner_unit->unit.gunner_object_index != NONE)
 			{
-				unit_index = owner_unit->unit.gunner_object_index;
-				owner_unit = unit_get(unit_index);
+				owner_unit_index = owner_unit->unit.gunner_object_index;
+				owner_unit = unit_get(owner_unit_index);
 			}
 
-			long actor_index = owner_unit->unit.swarm_actor_index != NONE ? owner_unit->unit.swarm_actor_index : owner_unit->unit.actor_index;
+			long owner_actor_index = owner_unit->unit.swarm_actor_index != NONE ? owner_unit->unit.swarm_actor_index : owner_unit->unit.actor_index;
 
-			if (actor_index != NONE && TEST_FLAG(global_damage_control_flags, _damage_control_adjust_ai_bit))
+			if (owner_actor_index != NONE && TEST_FLAG(global_damage_control_flags, _damage_control_adjust_ai_bit))
 			{
-				ai_adjust_damage(actor_index, damage_data, &total_damage);
+				ai_adjust_damage(owner_actor_index, damage_data, &total_damage);
 
 				if (debug_damage_this_event && debug_damage_verbose)
 				{
@@ -1385,13 +1385,13 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 
 	if (game_engine_running() && TEST_FLAG(global_damage_control_flags, _damage_control_adjust_game_engine_bit))
 	{
-		real damage_multiplier = game_engine_get_damage_multiplier(get_player_index_from_object_or_parents(damage_data->owner_object_index), get_player_index_from_object_or_parents(object_index));
+		real multiplier = game_engine_get_damage_multiplier(get_player_index_from_object_or_parents(damage_data->owner_object_index), get_player_index_from_object_or_parents(object_index));
 
-		total_damage *= damage_multiplier;
+		total_damage *= multiplier;
 
 		if (debug_damage_this_event && debug_damage_verbose)
 		{
-			error(_error_silent, "multiplayer game engine multiplier= %.3f, adjusted damage %.1f", damage_multiplier, total_damage);
+			error(_error_silent, "multiplayer game engine multiplier= %.3f, adjusted damage %.1f", multiplier, total_damage);
 		}
 	}
 	else if (damage_data->owner_team_index != NONE &&
@@ -1399,14 +1399,14 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 		game_team_is_enemy(damage_data->owner_team_index, _campaign_team_player) &&
 		TEST_FLAG(global_damage_control_flags, _damage_control_adjust_campaign_bit))
 	{
-		real damage_multiplier = game_difficulty_get_value(_game_difficulty_enemy_damage_scale);
+		real multiplier = game_difficulty_get_value(_game_difficulty_enemy_damage_scale);
 
-		total_damage *= damage_multiplier;
+		total_damage *= multiplier;
 		damage_adjusted_for_difficulty = true;
 
 		if (debug_damage_this_event && debug_damage_verbose)
 		{
-			error(_error_silent, "difficulty multiplier= %.3f, adjusted damage %.1f", damage_multiplier, total_damage);
+			error(_error_silent, "difficulty multiplier= %.3f, adjusted damage %.1f", multiplier, total_damage);
 		}
 	}
 
@@ -1634,21 +1634,21 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 
 						if ((debug_damage || debug_damage_verbose) && damaged_object_index == global_debug_damage_object_index)
 						{
-							s_global_material_definition *material = global_get_material(damage_data->global_material_index);
-							real material_multiplier = 1.0f;
+							s_global_material_definition *global_material = global_get_material(damage_data->global_material_index);
+							real material_scale = 1.0f;
 
-							if (material != NULL)
+							if (global_material != NULL)
 							{
-								material_multiplier = damage_armor_table_lookup(damage_definition->general_damage, damage_definition->specific_damage, material->general_armor, material->specific_armor);
+								material_scale = damage_armor_table_lookup(damage_definition->general_damage, damage_definition->specific_damage, global_material->general_armor, global_material->specific_armor);
 							}
 
 							console_printf("armor types: \"%s\" \"%s\" ",
-								material == NULL ? "NONE" : string_id_get_string_const(material->general_armor),
-								material == NULL ? "NONE" : string_id_get_string_const(material->specific_armor));
+								global_material == NULL ? "NONE" : string_id_get_string_const(global_material->general_armor),
+								global_material == NULL ? "NONE" : string_id_get_string_const(global_material->specific_armor));
 							console_printf("damage types: \"%s\" \"%s\" ",
 								string_id_get_string_const(damage_definition->general_damage),
 								string_id_get_string_const(damage_definition->specific_damage));
-							console_printf("m=%0.2f k=%0.2f S[%3.2f] B[%3.2f]", material_multiplier, damage_data->scale, shield_damage, body_damage);
+							console_printf("m=%0.2f k=%0.2f S[%3.2f] B[%3.2f]", material_scale, damage_data->scale, shield_damage, body_damage);
 						}
 
 						caused_damage = true;
@@ -1673,13 +1673,12 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 static long get_player_index_from_object_or_parents(long object_index)
 {
 	long player_index = NONE;
+	long current_object_index;
 
-	long test_object_index;
-
-	for (test_object_index = object_index; test_object_index != NONE; test_object_index = object_get(test_object_index)->object.parent_object_index)
+	for (current_object_index = object_index; current_object_index != NONE; current_object_index = object_get(current_object_index)->object.parent_object_index)
 	{
-		long unit_index = test_object_index;
-		unit_datum *unit = unit_try_and_get(test_object_index);
+		long unit_index = current_object_index;
+		unit_datum *unit = unit_try_and_get(current_object_index);
 
 		if (unit != NULL)
 		{
@@ -1742,7 +1741,7 @@ void object_set_melee_attack_inhibited(long object_index, bool inhibited)
 void object_get_material(long object_index, long collision_material_index, short *model_material_index, s_global_material_index *global_material_index)
 {
 	long material_index = NONE;
-	s_global_material_index material_type = k_global_material_index_none;
+	s_global_material_index global_material_type = k_global_material_index_none;
 
 	if (object_index != NONE)
 	{
@@ -1760,7 +1759,7 @@ void object_get_material(long object_index, long collision_material_index, short
 				if (model_material->runtime_collision_material_index == collision_material_index)
 				{
 					material_index = index;
-					material_type = model_material->runtime_material_index;
+					global_material_type = model_material->runtime_material_index;
 					break;
 				}
 			}
@@ -1775,7 +1774,7 @@ void object_get_material(long object_index, long collision_material_index, short
 			structure_collision_material *collision_material = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials, collision_material_index, structure_collision_material);
 
 			material_index = collision_material_index;
-			material_type = collision_material->runtime_global_material_type;
+			global_material_type = collision_material->runtime_global_material_type;
 		}
 	}
 
@@ -1785,7 +1784,7 @@ void object_get_material(long object_index, long collision_material_index, short
 	}
 	if (global_material_index != NULL)
 	{
-		*global_material_index = material_type;
+		*global_material_index = global_material_type;
 	}
 }
 
@@ -1825,15 +1824,15 @@ static void object_damage_body(long object_index, short region_index, short node
 
 			if (TEST_FLAG(*being_damaged_flags, _object_being_damaged_multiplied_by_difficulty_bit))
 			{
-				real damage_multiplier = game_difficulty_get_value(_game_difficulty_enemy_damage_scale);
+				real difficulty_scale = game_difficulty_get_value(_game_difficulty_enemy_damage_scale);
 
-				if (damage_multiplier > 0.0f)
+				if (difficulty_scale > 0.0f)
 				{
-					body_damage *= 1.0f / damage_multiplier;
+					body_damage *= 1.0f / difficulty_scale;
 
 					if (debug_damage_this_event && debug_damage_verbose)
 					{
-						error(_error_silent, "reversing difficulty multiplier %.3f, effective damage %.1f", damage_multiplier, body_damage);
+						error(_error_silent, "reversing difficulty multiplier %.3f, effective damage %.1f", difficulty_scale, body_damage);
 					}
 				}
 			}
@@ -1841,13 +1840,13 @@ static void object_damage_body(long object_index, short region_index, short node
 
 		if (global_get_material(damage_data->global_material_index))
 		{
-			real material_multiplier = damage_armor_table_lookup(
+			real material_adjustment = damage_armor_table_lookup(
 				damage_definition->general_damage,
 				damage_definition->specific_damage,
 				global_get_material(damage_data->global_material_index)->general_armor,
 				global_get_material(damage_data->global_material_index)->specific_armor);
 
-			body_damage *= material_multiplier;
+			body_damage *= material_adjustment;
 		}
 
 		if (body_damage > 0.0f && damage_wrapper->material_is_headshotable())
@@ -1968,15 +1967,15 @@ real c_damage_resistance_wrapper::apply_damage_to_damage_section(long object_ind
 
 			if (damage_section->vitality > 0.0f)
 			{
-				real section_damage = body_damage / damage_section->vitality;
-				long new_damage = object->object.damage_section_damage[damage_section_index] + 255.0f * section_damage;
+				real section_relative_damage = body_damage / damage_section->vitality;
+				long new_section_damage = object->object.damage_section_damage[damage_section_index] + 255.0f * section_relative_damage;
 
 				if (debug_damage_this_event && debug_damage_verbose)
 				{
-					error(_error_silent, "damage section \"%s\" recieves %f damage", string_id_get_string_const(damage_section->name), section_damage);
+					error(_error_silent, "damage section \"%s\" recieves %f damage", string_id_get_string_const(damage_section->name), section_relative_damage);
 				}
 
-				object->object.damage_section_damage[damage_section_index] = PIN(new_damage, 0, UNSIGNED_CHAR_MAX);
+				object->object.damage_section_damage[damage_section_index] = PIN(new_section_damage, 0, UNSIGNED_CHAR_MAX);
 
 				if (debug_damage_this_event && debug_damage_verbose)
 				{
@@ -1997,14 +1996,14 @@ real c_damage_resistance_wrapper::apply_damage_to_damage_section(long object_ind
 						if (response->transition_effect.index != NONE)
 						{
 							object_marker marker;
-							long marker_count = object_get_markers_by_string_id(object_index, response->transition_effect_marker_name, &marker, 1);
+							long found_marker_count = object_get_markers_by_string_id(object_index, response->transition_effect_marker_name, &marker, 1);
 
-							if (response->transition_effect_marker_name != NONE && response->transition_effect_marker_name != _string_id_empty_string && marker_count == 0)
+							if (response->transition_effect_marker_name != NONE && response->transition_effect_marker_name != _string_id_empty_string && found_marker_count == 0)
 							{
 								error(_error_silent, "### transition effect error: marker <%s> not found", string_id_get_string_const(response->transition_effect_marker_name));
 							}
 
-							if (marker_count == 0)
+							if (found_marker_count == 0)
 							{
 								damage_effect_new_on_object(response->transition_effect.index, object_index);
 							}
@@ -2138,44 +2137,44 @@ static void object_damage_shield(long object_index, c_damage_resistance_wrapper 
 	}
 	else
 	{
-		bool is_falling_damage = damage_definition->category == _damage_category_falling;
-		real maximum_shield_vitality = object_get_maximum_shield_vitality(object_index, is_falling_damage);
+		bool shield_unadjusted_by_difficulty = damage_definition->category == _damage_category_falling;
+		real maximum_shield_vitality = object_get_maximum_shield_vitality(object_index, shield_unadjusted_by_difficulty);
 		real one_over_maximum_shield_vitality = maximum_shield_vitality > 0.0f ? 1.0f / maximum_shield_vitality : 0.0f;
 		s_global_material_definition *shield_material = global_get_material(damage_wrapper->get_global_shield_material_index());
-		real damage_modifier = 1.0f;
+		real shield_damage_multiplier = 1.0f;
 
 		total_damage -= shield_damage;
 
 		if (TEST_FLAG(*being_damaged_flags, _object_being_damaged_by_friendly_bit) && TEST_FLAG(*being_damaged_flags, _object_being_damaged_multiplied_by_difficulty_bit))
 		{
-			real damage_multiplier = game_difficulty_get_value(_game_difficulty_enemy_damage_scale);
+			real difficulty_scale = game_difficulty_get_value(_game_difficulty_enemy_damage_scale);
 
-			if (damage_multiplier > _real_epsilon)
+			if (difficulty_scale > _real_epsilon)
 			{
-				damage_modifier *= 1.0f / damage_multiplier;
+				shield_damage_multiplier *= 1.0f / difficulty_scale;
 			}
 		}
 
 		if (shield_material != NULL)
 		{
-			real material_multiplier = damage_armor_table_lookup(
+			real shield_material_scale = damage_armor_table_lookup(
 				damage_definition->general_damage,
 				damage_definition->specific_damage,
 				global_get_material(damage_wrapper->get_global_shield_material_index())->general_armor,
 				global_get_material(damage_wrapper->get_global_shield_material_index())->specific_armor);
 
-			damage_modifier *= material_multiplier;
+			shield_damage_multiplier *= shield_material_scale;
 
 			if (debug_damage)
 			{
 				console_printf("shield types: \"%s\" \"%s\" scale %0.2f",
 					string_id_get_string_const(shield_material->general_armor),
 					string_id_get_string_const(shield_material->specific_armor),
-					material_multiplier);
+					shield_material_scale);
 			}
 		}
 
-		shield_damage *= damage_modifier;
+		shield_damage *= shield_damage_multiplier;
 		object->object.shield_vitality -= shield_damage * one_over_maximum_shield_vitality;
 
 		if (object->object.shield_vitality > 0.0f && damage_definition->side_effect == _damage_side_effect_emp)
@@ -2189,9 +2188,9 @@ static void object_damage_shield(long object_index, c_damage_resistance_wrapper 
 			{
 				real excess_damage = (-object->object.shield_vitality) * maximum_shield_vitality;
 
-				if (excess_damage > 0.0f && damage_modifier > _real_epsilon)
+				if (excess_damage > 0.0f && shield_damage_multiplier > _real_epsilon)
 				{
-					total_damage += (1.0f / damage_modifier) * excess_damage;
+					total_damage += (1.0f / shield_damage_multiplier) * excess_damage;
 				}
 
 				object->object.shield_vitality = 0.0f;

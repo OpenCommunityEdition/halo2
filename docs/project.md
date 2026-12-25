@@ -101,6 +101,10 @@ All functions match and all variables that can be compared have the original's v
 
 For `tool.exe`, whose map lists static functions too:
 
+- **Three functions do not match yet**; everything they do is written. `import_font` (`tool/import_windows_font.cpp`) differs in about 110 of 1,974
+  instructions, most of them in the loop over the glyphs. `sectors_generate_intersection` (`ai/sector_environment_objects.cpp`) has `normal2` and
+  `sector2_index` in each other's registers. In `build_atlas` (`tool/lightmaps/lightmap_datum.cpp`) 16 of 527 instructions differ, where
+  `size()` is inlined.
 - **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
   shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,
   `real_polygon2d` and a few of `error_geometry_old.cpp`. Of `import_hud_text.cpp` only two texts are left,

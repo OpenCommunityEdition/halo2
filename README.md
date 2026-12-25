@@ -23,7 +23,7 @@
 
 Three builds of the game, each with its own folder in `versions/`: `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004,
 and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches. So does `tool.exe` of May 2003, the Windows program
-that imports assets into tags and builds maps, but for a few functions: see [below](#progress). The other Windows programs of that day, the tag editor `guerilla.exe`, the level
+that imports assets into tags and builds maps, but for three functions: see [below](#progress). The other Windows programs of that day, the tag editor `guerilla.exe`, the level
 editor `sapien.exe` and the game itself, `blam.exe`, are set up and **waiting for somebody to work on them**:
 [how to start](docs/windows_programs.md).
 

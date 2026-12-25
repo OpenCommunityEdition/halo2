@@ -15035,3 +15035,28 @@ _k_half_circle = 0x0089EF28 clusterpaint_tool_handler.obj size:0x4
 _k_quarter_circle = 0x0089EF2C clusterpaint_tool_handler.obj size:0x4
 _k_eighth_circle = 0x0089EF30 clusterpaint_tool_handler.obj size:0x4
 _clusterpaint_dialog = 0x0089EF38 clusterpaint_tool_handler.obj size:0x44
+# property_field_block_index_handler.obj
+_k_2pi = 0x00710B78 property_field_block_index_handler.obj size:0x4
+_k_pi = 0x00710B7C property_field_block_index_handler.obj size:0x4
+_k_half_pi = 0x00710B80 property_field_block_index_handler.obj size:0x4
+_k_quarter_pi = 0x00710B84 property_field_block_index_handler.obj size:0x4
+_k_one_over_root2 = 0x00710B88 property_field_block_index_handler.obj size:0x4
+_k_cosine30 = 0x00710B8C property_field_block_index_handler.obj size:0x4
+_k_sine30 = 0x00710B90 property_field_block_index_handler.obj size:0x4
+??_7field_block_index_custom_search_dialog_handler@@6B@ = 0x00710BD8 property_field_block_index_handler.obj size:0x14
+??_R2field_block_index_dialog_handler@@8 = 0x007E3EE4 property_field_block_index_handler.obj size:0x19
+??_R2field_block_index_custom_search_dialog_handler@@8 = 0x007E3F3C property_field_block_index_handler.obj size:0x1D
+??_R0?AV?$CWinDataExchange@Vfield_block_index_dialog_handler@@@WTL@@@8 = 0x007FC4F8 property_field_block_index_handler.obj size:0x49
+??_R0?AVfield_block_index_dialog_handler@@@8 = 0x007FC544 property_field_block_index_handler.obj size:0x2F
+??_R0?AVfield_block_index_custom_search_dialog_handler@@@8 = 0x007FC574 property_field_block_index_handler.obj size:0x3D
+_k_cosine45 = 0x0089EB68 property_field_block_index_handler.obj size:0x4
+_k_sine45 = 0x0089EB6C property_field_block_index_handler.obj size:0x4
+_k_cosine60 = 0x0089EB70 property_field_block_index_handler.obj size:0x4
+_k_sine60 = 0x0089EB74 property_field_block_index_handler.obj size:0x4
+_k_full_circle = 0x0089EB78 property_field_block_index_handler.obj size:0x4
+_k_half_circle = 0x0089EB7C property_field_block_index_handler.obj size:0x4
+_k_quarter_circle = 0x0089EB80 property_field_block_index_handler.obj size:0x4
+_k_eighth_circle = 0x0089EB84 property_field_block_index_handler.obj size:0x4
+
+# property_field_block_index_handler.obj
+constant 0x808080 property_field_block_index_handler.obj

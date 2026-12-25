@@ -78,31 +78,30 @@ void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction di
 	up_point.z = REAL_MAX;
 	down_point.z = REAL_MIN;
 
-	real_vector3d up_vector = { 0.0f, 0.0f, z_range };
-	real_vector3d down_vector = { 0.0f, 0.0f, -z_range };
+	real_vector3d vectors[2] = { { 0.0f, 0.0f, z_range }, { 0.0f, 0.0f, -z_range } };
 	collision_result collision;
 
 	switch (direction)
 	{
 		case _reset_object_z_both:
-			if (editor_collision_test_vector(&position, &up_vector, FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
+			if (editor_collision_test_vector(&position, &vectors[0], FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
 			{
 				up_point = collision.point;
 			}
 
-			if (editor_collision_test_vector(&position, &down_vector, 0, &collision))
+			if (editor_collision_test_vector(&position, &vectors[1], 0, &collision))
 			{
 				down_point = collision.point;
 			}
 			break;
 		case _reset_object_z_up:
-			if (editor_collision_test_vector(&position, &up_vector, FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
+			if (editor_collision_test_vector(&position, &vectors[0], FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
 			{
 				up_point = collision.point;
 			}
 			break;
 		case _reset_object_z_down:
-			if (editor_collision_test_vector(&position, &down_vector, 0, &collision))
+			if (editor_collision_test_vector(&position, &vectors[1], 0, &collision))
 			{
 				down_point = collision.point;
 			}

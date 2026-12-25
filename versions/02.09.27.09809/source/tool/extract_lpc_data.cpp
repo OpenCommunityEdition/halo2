@@ -1,0 +1,347 @@
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "math/real_math.h"
+#include "memory/array.h"
+#include "sound/sound_import/sound_import.h"
+#include "tag_files/files.h"
+#include "tool/extract_lpc_data.h"
+
+#include <boost/shared_ptr.hpp>
+
+#include <algorithm>
+#include <complex>
+#include <deque>
+#include <functional>
+#include <iterator>
+#include <math.h>
+#include <numeric>
+#include <vector>
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\extract_lpc_data.cpp"
+
+enum
+{
+	k_lpc_weight_count = 12,
+	k_lpc_filters_per_second = 30,
+	k_lpc_spectrum_size = 32
+};
+
+/* the pitch of the buzz that the filters are applied to */
+#define SYNTHESIZED_FREQUENCY 220.0f
+
+/* ---------- prototypes/SOUND_AIFF.CPP */
+
+bool sound_file_aiff_write(s_file_reference *file, sound_file_info const *info, long size, void const *buffer);
+
+/* ---------- structures */
+
+struct s_autocorrelation
+{
+	s_autocorrelation(short const *samples_begin, short const *samples_end) :
+		begin(samples_begin),
+		end(samples_end)
+	{
+	}
+
+	double get_value(int lag)
+	{
+		double sum = 0.0;
+
+		for (short const *sample = begin; sample != end - lag; sample++)
+		{
+			sum += sample[0] * sample[lag];
+		}
+
+		return sum / (end - begin);
+	}
+
+	short const *begin;
+	short const *end;
+};
+
+/* Takes from every sample what the one before predicts. */
+struct s_sample_difference
+{
+	s_sample_difference(double coefficient) :
+		last_sample(0),
+		coefficient(coefficient)
+	{
+	}
+
+	short operator()(short sample)
+	{
+		short result = (short)(sample - last_sample * coefficient);
+
+		last_sample = sample;
+
+		return result;
+	}
+
+	short last_sample;
+	double coefficient;
+};
+
+struct s_add_scaled
+{
+	s_add_scaled(double scale) :
+		scale(scale)
+	{
+	}
+
+	double operator()(double a, double b) const
+	{
+		return b * scale + a;
+	}
+
+	double scale;
+};
+
+/* Predicts a sample from the ones before it (linear predictive coding). */
+class c_lpc_filter
+{
+public:
+	c_lpc_filter(int weight_count, unsigned int spectrum_size, short const *samples_begin, short const *samples_end);
+
+	void synthesize(short const *samples_begin, short const *samples_end, short *output_samples, int scale) const;
+
+private:
+	std::vector<double> m_weights;
+	std::vector<double> m_autocorrelation_values;
+	std::vector<std::complex<double> > m_spectrum;
+	real m_gain;
+	real m_error;
+};
+
+class c_lpc_data
+{
+public:
+	c_lpc_data(s_file_reference *file, int weight_count, int filters_per_second);
+
+private:
+	std::deque<boost::shared_ptr<c_lpc_filter> > m_filters;
+	std::vector<short> samples;
+	int m_weight_count;
+	int m_filters_per_second;
+	sound_file_info m_sound_info;
+	long m_sound_size;
+	int m_samples_per_filter;
+};
+
+/* ---------- prototypes */
+
+void compute_autocorrelation(short const *samples_begin, short const *samples_end, std::vector<double> *output_values);
+real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std::vector<double> *output_weights);
+void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::complex<double> > *output_spectrum);
+
+/* ---------- code */
+
+void extract_lpc_data_argv(char **argv)
+{
+	char const *name = argv[0];
+	s_file_reference file;
+
+	file_reference_create(&file, 0);
+	file_reference_add_directory(&file, "data");
+	file_reference_set_name(&file, name);
+
+	c_lpc_data data(&file, k_lpc_weight_count, k_lpc_filters_per_second);
+}
+
+void compute_autocorrelation(short const *samples_begin, short const *samples_end, std::vector<double> *output_values)
+{
+	match_assert(THIS_FILE, 237, output_values);
+
+	std::vector<double> &autocorrelation_values = *output_values;
+	s_autocorrelation autocorrelation(samples_begin, samples_end);
+	int count = autocorrelation_values.size();
+	int i;
+
+	for (i = 0; i < count; i++)
+	{
+		autocorrelation_values[i] = autocorrelation.get_value(i);
+	}
+
+	count = autocorrelation_values.size();
+
+	for (i = 0; i < count; i++)
+	{
+		double val = 1.0 / (samples_end - samples_begin) * std::inner_product(samples_begin, samples_end - i, samples_begin + i, 0.0);
+
+		match_assert(THIS_FILE, 263, realcmp(autocorrelation_values[i], val));
+	}
+}
+
+/* The recursion of Levinson and Durbin. Returns the error that is left. */
+real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std::vector<double> *output_weights)
+{
+	match_assert(THIS_FILE, 273, output_weights);
+
+	int num_weights = output_weights->size();
+
+	match_assert(THIS_FILE, 278, num_weights+1==autocorrelation_values.size());
+
+	double error = autocorrelation_values[0];
+	std::vector<double> last_weights(num_weights, 0.0);
+
+	if (valid_real((real)error) && error > 0.0)
+	{
+		real initial_error = (real)error;
+
+		for (int i = 0; i < num_weights; i++)
+		{
+			double last_error;
+			double reflection;
+			double prediction;
+
+			output_weights->swap(last_weights);
+
+			prediction = std::inner_product(last_weights.begin(), last_weights.begin() + i, std::reverse_iterator<std::vector<double>::const_iterator>(autocorrelation_values.begin() + i + 1), 0.0);
+			reflection = (autocorrelation_values[i + 1] - prediction) / error;
+			(*output_weights)[i] = reflection;
+			std::transform(last_weights.begin(), last_weights.begin() + i, std::reverse_iterator<std::vector<double>::iterator>(last_weights.begin() + i), output_weights->begin(), s_add_scaled(-reflection));
+
+			last_error = error;
+			error = (1.0 - reflection * reflection) * error;
+
+			match_warn(THIS_FILE, 320, error/last_error<=1+_real_epsilon);
+			match_warn(THIS_FILE, 321, error/initial_error>=0 && error/initial_error<=1);
+		}
+
+		match_assert(THIS_FILE, 324, initial_error/error>=0);
+	}
+
+	return (real)error;
+}
+
+void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::complex<double> > *output_spectrum)
+{
+	match_assert(THIS_FILE, 379, output_spectrum);
+
+	int spectrum_size = output_spectrum->size();
+
+	for (int i = 1; i <= spectrum_size; i++)
+	{
+		int weight_count = weights.size();
+		std::complex<double> sum(0.0, 0.0);
+		std::complex<double> z = std::exp(std::complex<double>(0.0, i * _pi / spectrum_size));
+
+		for (int j = 0; j < weight_count; j++)
+		{
+			sum += std::complex<double>(weights[j]) * std::pow(z, -(j + 1));
+		}
+
+		(*output_spectrum)[i - 1] = 1.0 / (1.0 - sum);
+	}
+}
+
+/* ---------- code/c_lpc_filter */
+
+c_lpc_filter::c_lpc_filter(int weight_count, unsigned int spectrum_size, short const *samples_begin, short const *samples_end) :
+	m_weights(weight_count, 0.0),
+	m_autocorrelation_values(weight_count + 1, 0.0),
+	m_spectrum(spectrum_size, std::complex<double>(0.0, 0.0)),
+	m_gain(0.0f)
+{
+	{
+		std::vector<short> differences(samples_end - samples_begin, 0);
+		s_autocorrelation autocorrelation(samples_begin, samples_end);
+		real power = (real)autocorrelation.get_value(0);
+		double coefficient = autocorrelation.get_value(1) / power;
+
+		std::transform(samples_begin, samples_end, differences.begin(), s_sample_difference(coefficient));
+		compute_autocorrelation(&*differences.begin(), &*differences.begin() + differences.size(), &m_autocorrelation_values);
+	}
+
+	m_error = compute_lpc_weights(m_autocorrelation_values, &m_weights);
+	m_gain = (real)sqrt(m_autocorrelation_values[0] / m_error);
+	compute_lpc_spectrum(m_weights, &m_spectrum);
+}
+
+void c_lpc_filter::synthesize(short const *samples_begin, short const *samples_end, short *output_samples, int scale) const
+{
+	std::vector<int> last_values(m_weights.size(), 0);
+
+	for (short const *sample = samples_begin; sample != samples_end; sample++)
+	{
+		double prediction = std::inner_product(last_values.rbegin(), last_values.rend(), m_weights.begin(), 0.0);
+		int value = (int)((*sample + prediction) / ((real)scale * m_gain));
+
+		last_values.erase(last_values.begin());
+		last_values.push_back(value);
+
+		*output_samples++ = (short)PIN(value, SHORT_MIN, SHORT_MAX);
+	}
+}
+
+/* ---------- code/c_lpc_data */
+
+c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per_second) :
+	m_weight_count(weight_count),
+	m_filters_per_second(filters_per_second)
+{
+	sound_file_info_get(&m_sound_info, file);
+	sound_raw_sample_data_get(file, &m_sound_info, &m_sound_size, NULL);
+	samples.resize((m_sound_size + 1) / sizeof(short), 0);
+	sound_raw_sample_data_get(file, &m_sound_info, &m_sound_size, &*samples.begin());
+
+	std::vector<short> synthesized_samples(samples.size(), 0);
+	short const *sample_start = &*samples.begin();
+	unsigned int i;
+
+	m_samples_per_filter = m_filters_per_second ? m_sound_info.samples_per_second / m_filters_per_second : m_sound_info.samples_per_second;
+
+	for (i = 0; i < synthesized_samples.size(); i++)
+	{
+		real period = m_sound_info.samples_per_second / SYNTHESIZED_FREQUENCY;
+
+		synthesized_samples[i] = (short)((fmod((double)(int)i, (double)period) / (period + period) - 1.0) * 32767.0);
+	}
+
+	for (i = 0; i < samples.size(); i += m_samples_per_filter)
+	{
+		short const *sample_input_start = sample_start + i;
+		int filter_sample_length = MIN(samples.size() - i, (unsigned int)m_samples_per_filter);
+
+		match_assert(THIS_FILE, 467, sample_input_start-sample_start<samples.size());
+		match_assert(THIS_FILE, 468, sample_input_start+filter_sample_length-sample_start<=samples.size());
+
+		if (filter_sample_length > 2 * m_weight_count)
+		{
+			array_template<short> windowed_samples;
+
+			windowed_samples.resize(filter_sample_length);
+
+			for (int sample_index = 0; sample_index < filter_sample_length; sample_index++)
+			{
+				/* a Hamming window */
+				real window = 0.54f - (real)cos(sample_index * (2.0f * _pi) / (real)(filter_sample_length - 1)) * 0.46f;
+
+				windowed_samples.element(sample_index) = (short)(window * sample_input_start[sample_index]);
+			}
+
+			boost::shared_ptr<c_lpc_filter> filter(new c_lpc_filter(m_weight_count, k_lpc_spectrum_size, windowed_samples.begin(), windowed_samples.end()));
+
+			m_filters.push_back(filter);
+
+			short *synthesized_output_start = &*synthesized_samples.begin();
+			short *sample_output_start = synthesized_output_start + i;
+
+			match_assert(THIS_FILE, 486, sample_output_start-synthesized_output_start<synthesized_samples.size());
+			match_assert(THIS_FILE, 487, sample_output_start+filter_sample_length-synthesized_output_start<=synthesized_samples.size());
+
+			filter->synthesize(sample_output_start, sample_output_start + filter_sample_length, sample_output_start, 1);
+		}
+	}
+
+	{
+		s_file_reference output_file;
+
+		file_reference_create(&output_file, 0);
+		file_reference_set_name(&output_file, "test.aif");
+		file_create(&output_file);
+		sound_file_aiff_write(&output_file, &m_sound_info, m_sound_size, &*synthesized_samples.begin());
+	}
+}

@@ -9,6 +9,7 @@
 #include "sapien/editor_names_definitions.h"
 #include "sapien/tag_block_interface.h"
 #include "scenario/scenario.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 

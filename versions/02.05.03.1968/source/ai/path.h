@@ -103,9 +103,8 @@ struct path_destination
 
 struct path_step
 {
-	short type;
-	short flags;
 	long sector_index;
+	long sector_link_index;
 	real_point3d point;
 };
 

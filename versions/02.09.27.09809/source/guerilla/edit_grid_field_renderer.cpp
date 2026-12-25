@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "edit_grid_field_renderer.cpp"
+#define THIS_FILE ".\\edit_grid_field_renderer.cpp"
 
 enum
 {

@@ -15,7 +15,7 @@
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE "text_list_grid_field_editor.cpp"
+#define THIS_FILE ".\\text_list_grid_field_editor.cpp"
 
 enum
 {

@@ -41,7 +41,7 @@
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE "tag_edit_grid_impl.cpp"
+#define THIS_FILE ".\\tag_edit_grid_impl.cpp"
 
 enum
 {
@@ -122,7 +122,7 @@ public:
 	{
 		BOOL created = Create(rect, parent, id, style);
 
-		match_assert(THIS_FILE, 80, created);
+		match_assert(THIS_FILE, 90, created);
 
 		ShowScrollBar(SB_VERT);
 		SetGridLines(GVL_NONE);
@@ -162,10 +162,10 @@ public:
 
 	virtual void initialize_grid_info(edit_grid_ui_state* ui_state, CImageList& button_images, const button_initializer* buttons_begin, const button_initializer* buttons_end, const char** button_names)
 	{
-		match_assert(THIS_FILE, 185, ui_state);
+		match_assert(THIS_FILE, 224, ui_state);
 
 		normal_font = m_cellDefault.GetFontObject();
-		match_assert(THIS_FILE, 191, normal_font);
+		match_assert(THIS_FILE, 230, normal_font);
 
 		LOGFONT font_description;
 		normal_font->GetLogFont(&font_description);
@@ -383,14 +383,14 @@ public:
 
 	virtual long physical_row_to_logical_row(long physical_row) const
 	{
-		match_assert(THIS_FILE, 728, physical_row==NONE || physical_row>=GetFixedRowCount());
+		match_assert(THIS_FILE, 801, physical_row==NONE || physical_row>=GetFixedRowCount());
 
 		return physical_row != NONE ? physical_row - GetFixedRowCount() : NONE;
 	}
 
 	virtual long physical_column_to_logical_column(long physical_column) const
 	{
-		match_assert(THIS_FILE, 734, physical_column==NONE || physical_column>=GetFixedColumnCount());
+		match_assert(THIS_FILE, 807, physical_column==NONE || physical_column>=GetFixedColumnCount());
 
 		return physical_column != NONE ? physical_column - GetFixedColumnCount() : NONE;
 	}
@@ -795,15 +795,15 @@ protected:
 
 	virtual CString get_column_header_text(long column) const = 0;
 	virtual DWORD get_header_valid_buttons(int column) const = 0;
-	virtual edit_grid_ui_state* get_ui_state() = 0;
 	virtual const edit_grid_ui_state* get_ui_state() const = 0;
+	virtual edit_grid_ui_state* get_ui_state() = 0;
 	virtual boost::shared_ptr<tag_block_path> create_block_path(long column, block_information* block_info) = 0;
 
 	void add_column(const char* heading, long column, bool reset_scroll, bool redraw)
 	{
 		int new_column = InsertColumn(heading, DT_CENTER | DT_VCENTER | DT_SINGLELINE, logical_column_to_physical_column(column), FALSE);
 
-		match_assert(THIS_FILE, 953, new_column!=NONE);
+		match_assert(THIS_FILE, 1026, new_column!=NONE);
 
 		GV_ITEM item;
 
@@ -1029,14 +1029,14 @@ public:
 
 	virtual boost::shared_ptr<tag_block_path> get_parent_path() const
 	{
-		match_warn(THIS_FILE, 1260, false);
+		match_warn(THIS_FILE, 1356, false);
 
 		return boost::shared_ptr<tag_block_path>();
 	}
 
 	virtual boost::shared_ptr<const tag_block_path> get_current_path() const
 	{
-		match_warn(THIS_FILE, 1266, false);
+		match_warn(THIS_FILE, 1362, false);
 
 		return boost::shared_ptr<tag_block_path>();
 	}
@@ -1304,7 +1304,7 @@ private:
 				break;
 
 			default:
-				match_unreachable(THIS_FILE, 1567);
+				match_unreachable(THIS_FILE, 1584);
 				break;
 			}
 		}
@@ -1889,11 +1889,6 @@ protected:
 		frame->refresh();
 	}
 
-	virtual void set_fields_need_reset()
-	{
-		m_fields_need_reset = true;
-	}
-
 	virtual void reset_fields()
 	{
 		m_fields_need_reset = false;
@@ -1901,6 +1896,11 @@ protected:
 		initialize_field_rows(get_ui_state());
 		AutoSizeColumn(0, GVS_BOTH);
 		resize_rows();
+	}
+
+	virtual void set_fields_need_reset()
+	{
+		m_fields_need_reset = true;
 	}
 
 	bool initialize_display()

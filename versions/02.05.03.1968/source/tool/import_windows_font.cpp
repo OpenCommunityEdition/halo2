@@ -604,13 +604,13 @@ static bool import_font(char const *file_name)
 								abc.abcC = 0;
 							}
 
-							long width = abc.abcB + 1;
+							long const &height = size.cy + 1;
 
 							glyphs[glyph_index].character = (word)(glyph_set->ranges[range].wcLow + glyph);
 							glyphs[glyph_index].x = (short)x;
 							glyphs[glyph_index].y = (short)y;
-							glyphs[glyph_index].width = (short)width;
-							glyphs[glyph_index].height = (short)(size.cy + 1);
+							glyphs[glyph_index].width = (short)(abc.abcB + 1);
+							glyphs[glyph_index].height = (short)height;
 							glyphs[glyph_index].origin_x = (short)abc.abcA;
 							glyphs[glyph_index].pixel_width = (short)abc.abcB;
 							glyphs[glyph_index].character_width = (short)(abc.abcB + abc.abcC);
@@ -621,7 +621,7 @@ static bool import_font(char const *file_name)
 								error(_error_silent, "### WARNING error rendering character %s, the font bitmap will be damaged!", string);
 							}
 
-							x += width + 1;
+							x += abc.abcB + 2;
 						}
 					}
 

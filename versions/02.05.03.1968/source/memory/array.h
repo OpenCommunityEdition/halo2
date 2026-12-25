@@ -252,6 +252,13 @@ struct array_template
 		dynamic_array_swap_elements((dynamic_array *)this, (dynamic_array *)other);
 	}
 
+	/* takes the elements of an array, which is empty afterwards */
+	void move_from(array_template<t_type> *source)
+	{
+		clear();
+		dynamic_array_swap_elements((dynamic_array *)this, (dynamic_array *)source);
+	}
+
 	void copy_from(void const *source, long source_count)
 	{
 		resize_fill(source_count, 0);

@@ -1912,30 +1912,31 @@ bool connected_geometry::create_rendered_sky_geometry(long section_index)
 			long sky_triangle_index = triangles.new_element_index();
 			connected_triangle *triangle = triangles.get_element(triangle_index);
 			connected_triangle *sky_triangle = triangles.get_element(sky_triangle_index);
-			long i;
+			long vertex_num;
+			long edge_num;
 
 			*sky_triangle = *triangle;
 			sky_triangle->section_index = section_index;
 			sky_triangle->material_index = sky_material_index;
 
-			for (i = 0; i < k_vertices_per_triangle_count; i++)
+			for (vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
 			{
-				connected_vertex *vertex = vertices.get_element(sky_triangle->vertex_indices[i]);
+				connected_vertex *vertex = vertices.get_element(sky_triangle->vertex_indices[vertex_num]);
 				connected_point *point = points.get_element(vertex->point_index);
 
-				vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(sky_triangle_index, i);
+				vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(sky_triangle_index, vertex_num);
 				vertex->material_index = NONE;
 				vertex->section_index = NONE;
 				point->section_index = NONE;
 			}
 
-			for (i = 0; i < k_edges_per_triangle_count; i++)
+			for (edge_num = 0; edge_num < k_edges_per_triangle_count; edge_num++)
 			{
-				long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(sky_triangle->edge_designators[i]);
-				bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(sky_triangle->edge_designators[i]);
+				long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(sky_triangle->edge_designators[edge_num]);
+				bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(sky_triangle->edge_designators[edge_num]);
 				connected_edge *edge = edges.get_element(edge_index);
 
-				edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(sky_triangle_index, i, edge_reversed);
+				edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(sky_triangle_index, edge_num, edge_reversed);
 				edge->section_index = NONE;
 			}
 		}
@@ -1973,7 +1974,9 @@ bool connected_geometry::split_triangle_by_plane(long triangle_index, real_plane
 	bool edge1_split = split_edge_by_plane(edge1_index, plane, epsilon);
 	bool edge2_split = split_edge_by_plane(edge2_index, plane, epsilon);
 
-	return edge0_split || edge1_split || edge2_split;
+	bool split = edge0_split || edge1_split || edge2_split;
+
+	return split;
 }
 
 bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const *plane, real epsilon)
@@ -2910,7 +2913,10 @@ void connected_geometry::copy_section_data(connected_section *dest, connected_se
 	dest->jms_files.resize_fill(src->jms_files.count, 0);
 	for (long i = 0; i < src->jms_files.count; i++)
 	{
-		file_reference_copy(dest->jms_files.get_element(i), src->jms_files.get_element(i));
+		file_reference const *src_file = src->jms_files.get_element(i);
+		file_reference *dest_file = dest->jms_files.get_element(i);
+
+		file_reference_copy(dest_file, src_file);
 	}
 }
 
@@ -2920,10 +2926,8 @@ void connected_geometry::move_point(connected_point *dest, connected_point *src)
 	match_assert(THIS_FILE, 3394, src);
 
 	copy_point_data(dest, src);
-	dest->associated_vertex_indices.clear();
-	dest->associated_vertex_indices.swap(&src->associated_vertex_indices);
-	dest->adjacent_edge_designators.clear();
-	dest->adjacent_edge_designators.swap(&src->adjacent_edge_designators);
+	dest->associated_vertex_indices.move_from(&src->associated_vertex_indices);
+	dest->adjacent_edge_designators.move_from(&src->adjacent_edge_designators);
 }
 
 void connected_geometry::move_vertex(connected_vertex *dest, connected_vertex *src) const
@@ -2932,8 +2936,7 @@ void connected_geometry::move_vertex(connected_vertex *dest, connected_vertex *s
 	match_assert(THIS_FILE, 3408, src);
 
 	copy_vertex_data(dest, src);
-	dest->associated_triangle_designators.clear();
-	dest->associated_triangle_designators.swap(&src->associated_triangle_designators);
+	dest->associated_triangle_designators.move_from(&src->associated_triangle_designators);
 }
 
 void connected_geometry::move_edge(connected_edge *dest, connected_edge *src) const
@@ -2942,8 +2945,7 @@ void connected_geometry::move_edge(connected_edge *dest, connected_edge *src) co
 	match_assert(THIS_FILE, 3421, src);
 
 	copy_edge_data(dest, src);
-	dest->adjacent_triangle_designators.clear();
-	dest->adjacent_triangle_designators.swap(&src->adjacent_triangle_designators);
+	dest->adjacent_triangle_designators.move_from(&src->adjacent_triangle_designators);
 }
 
 void connected_geometry::connect_triangle_to_vertex(long triangle_designator, long from_vertex_index, long to_vertex_index)

@@ -43,18 +43,22 @@ c_tag_description::c_tag_description(unsigned long group_tag, CString name) :
 
 static bool check_tag_descrption_list_for_tag(std::set<c_tag_description>* list, CString name, unsigned long group_tag)
 {
-	return list->find(c_tag_description(group_tag, name)) != list->end();
+	c_tag_description description(group_tag, name);
+
+	return list->find(description) != list->end();
 }
 
 static void update_tag_description_list(std::set<c_tag_description>* list, CString name, unsigned long group_tag)
 {
-	list->insert(c_tag_description(group_tag, name));
+	c_tag_description description(group_tag, name);
+
+	list->insert(description);
 }
 
 bool tag_dependency_worker::find_dependent_tag_references_recursive(long tag_index, long depth, bool unload)
 {
-	std::set<c_tag_description> references;
 	bool success = true;
+	std::set<c_tag_description> references;
 
 	if (depth > 0 || depth == NONE)
 	{
@@ -121,7 +125,5 @@ bool tag_dependency_worker::find_dependent_tag_references(CString name, unsigned
 
 bool get_dependent_tag_references(char const* name, unsigned long group_tag, std::set<c_tag_description>* dependencies, std::set<c_tag_description>* missing_dependencies, tag_dependency_filter_proc filter, void* filter_context, long depth)
 {
-	tag_dependency_worker worker(dependencies, missing_dependencies, filter, filter_context);
-
-	return worker.find_dependent_tag_references(CString(name), group_tag, depth);
+	return tag_dependency_worker(dependencies, missing_dependencies, filter, filter_context).find_dependent_tag_references(CString(name), group_tag, depth);
 }

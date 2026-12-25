@@ -190,7 +190,7 @@ static void collision_log_store_period(short collision_period)
 	{
 		match_assert(THIS_FILE, 225, (collision_period >= 0) && (collision_period < NUMBER_OF_COLLISION_TIME_PERIODS));
 
-		/* an original bug: the ! before valid is missing, the times of a period are never added up */
+		/* an original bug: the ! before valid is missing, so only the first store of a period is added up, later ones replace it */
 		if (collision_usage_buffer[collision_period].valid || collision_usage_buffer[collision_period].reset_upon_next_use)
 		{
 			collision_usage_buffer[collision_period] = collision_usage_current;

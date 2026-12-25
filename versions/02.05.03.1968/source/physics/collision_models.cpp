@@ -41,7 +41,7 @@ bool collision_model_instance_new(
 			instance->object_index = object_index;
 			instance->model = model;
 			instance->collision_model = collision_model;
-			instance->region_permutation_indices = object->object.region_permutations;
+			instance->region_permutation_indices = object->object.region_states;
 			instance->matrices = object_get_node_matrices(object_index);
 
 			success = true;

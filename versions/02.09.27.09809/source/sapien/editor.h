@@ -22,6 +22,7 @@ struct editor_data
 	long unknown_184;
 	bool no_render;
 	bool expert_mode;
+	bool sort_hierarchy;
 };
 
 /* ---------- prototypes/EDITOR.CPP */

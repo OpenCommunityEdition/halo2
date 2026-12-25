@@ -17,14 +17,18 @@ public:
 	{
 	}
 
-	void load_window_pref(HWND window)
+	bool load_window_pref(HWND window)
 	{
 		CRect window_rect;
 
 		if (editor_get_registry_data(m_registry_name, &window_rect))
 		{
 			CWindow(window).MoveWindow(&window_rect);
+
+			return true;
 		}
+
+		return false;
 	}
 
 	void save_window_pref(HWND window)

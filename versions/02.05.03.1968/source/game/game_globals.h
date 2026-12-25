@@ -341,7 +341,17 @@ struct s_game_globals_difficulty_information
 
 struct s_ai_globals_definition
 {
-	byte unknown00[0x2C];
+	real danger_broadly_facing;
+	byte unknown04[0x4];
+	real danger_shooting_near;
+	byte unknown0C[0x4];
+	real danger_shooting_at;
+	byte unknown14[0x4];
+	real danger_extremely_close;
+	byte unknown1C[0x4];
+	real danger_shield_damage;
+	byte unknown24[0x4];
+	real danger_body_damage;
 };
 
 struct s_damage_globals_definition

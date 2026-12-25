@@ -151,7 +151,11 @@ enum
 #define TRACKING_GET(index) (DATUM_GET(tracking_data, (index), tracking_datum))
 
 #define tracking_prop_ref(pref) ((pref)->tracking_index != NONE)
+#define prop_unacknowledged(pref) ((pref)->status <= _prop_status_unacknowledged)
 #define prop_acknowledged(pref) ((pref)->status >= _prop_status_acknowledged)
+#define prop_orphaned(pref) ((pref)->status >= _prop_status_orphan)
+#define pref_enemy(pref) (prop_get((pref)->prop_index)->enemy)
+#define pref_dead(pref) (prop_state_get(pref)->dead)
 
 #define prop_ref_get(index) (DATUM_GET(prop_ref_data, index, prop_ref_datum))
 

@@ -14,7 +14,7 @@ union real_vector3d;
 /* ---------- prototypes */
 
 void stimuli_refresh(long, long, bool, bool);
-void actor_stimulus_damage(long actor_index, short damage_type, long prop_index, real damage_fraction, real_vector3d const *damage_velocity);
+void actor_stimulus_damage(long actor_index, short damage_type, long prop_index, real damage_fraction, real_vector3d *damage_velocity);
 void actor_stimulus_vehicle_eviction(long actor_index);
 void actor_stimulus_clear(long actor_index);
 void actor_stimulus_bumped(long actor_index, long prop_index);

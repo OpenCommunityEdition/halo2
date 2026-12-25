@@ -35,6 +35,7 @@ struct marker_config_definition
 	real marker_snap_distance;
 	real translate_nudge;
 	real angular_nudge;
+	bool draw_objects_not_created_automatically;
 };
 
 /* ---------- prototypes */

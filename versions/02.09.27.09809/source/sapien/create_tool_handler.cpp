@@ -25,10 +25,11 @@
 #define IDC_RANDOM_YAW 1040
 #define IDC_RANDOM_PITCH 1041
 #define IDC_RANDOM_ROLL 1042
+#define IDC_ONLY_DRAW_SELECTED_OBJECTS 1044
 #define IDC_LOCK_SELECTION 1047
 #define IDC_LOCAL_AXES 1048
 #define IDC_DONT_DRAW_OBJECTS 1049
-#define IDC_ONLY_DRAW_SELECTED_OBJECTS 1050
+#define IDC_DRAW_OBJECTS_NOT_CREATED_AUTOMATICALLY 1050
 #define IDC_SNAP_TO_MARKERS 1085
 
 /* DDX_CHECK for a bool instead of an int */
@@ -160,8 +161,6 @@ marker_config_definition marker_config =
 	10.0f,
 };
 
-bool hack_force_align_to_normal;
-bool hack_force_local_axes;
 
 COptionsDlg dlgMain;
 
@@ -204,11 +203,6 @@ BOOL COptionsDlg::OnIdle()
 
 inline BOOL COptionsDlg::DoDataExchange(BOOL bSaveAndValidate, UINT nCtlID)
 {
-	if (hack_force_local_axes)
-	{
-		marker_config.local_axes = true;
-	}
-
 	DDX_FLOAT(IDC_TRANSLATE_NUDGE, marker_config.translate_nudge)
 	DDX_FLOAT(IDC_ANGULAR_NUDGE, marker_config.angular_nudge)
 	DDX_CHECK_BOOL(IDC_CENTER_POSITION, marker_config.center_position)
@@ -226,13 +220,9 @@ inline BOOL COptionsDlg::DoDataExchange(BOOL bSaveAndValidate, UINT nCtlID)
 	DDX_CHECK_BOOL(IDC_DONT_DRAW_OBJECTS, marker_config.dont_draw_objects)
 	DDX_CHECK_BOOL(IDC_ONLY_DRAW_SELECTED_OBJECTS, marker_config.only_draw_selected_objects)
 	DDX_CHECK_BOOL(IDC_SNAP_TO_MARKERS, marker_config.snap_to_markers)
+	DDX_CHECK_BOOL(IDC_DRAW_OBJECTS_NOT_CREATED_AUTOMATICALLY, marker_config.draw_objects_not_created_automatically)
 
 	::EnableWindow(GetDlgItem(IDC_TRANSLATION), !marker_config.gravity);
-
-	if (hack_force_local_axes)
-	{
-		marker_config.local_axes = true;
-	}
 
 	return TRUE;
 }

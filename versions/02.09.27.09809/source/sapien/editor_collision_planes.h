@@ -2,6 +2,10 @@
 #define __EDITOR_COLLISION_PLANES_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "tag_files/tag_groups.h"
+
 /* ---------- constants */
 
 enum

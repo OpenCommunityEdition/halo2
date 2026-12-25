@@ -98,7 +98,7 @@ bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_ind
 			short projection = projection_from_vector3d(&surface_plane->n);
 			bool sign = projection_sign_from_vector3d(&surface_plane->n, projection);
 
-			point_from_line3d(point, &surface_plane->n, -distance, &projected_centroid3d);
+			point_from_line3d(point, &surface_plane->n, (-distance), &projected_centroid3d);
 			project_point3d(&projected_centroid3d, projection, sign, &projected_centroid2d);
 
 			for (vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)

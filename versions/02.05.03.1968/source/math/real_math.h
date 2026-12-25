@@ -44,6 +44,7 @@ static real const k_valid_real_epsilon = 0.001f;
 static real const k_root_5 = 2.236068f;
 
 static long const k_faces_per_cube_count = 6;
+static long const k_edges_per_cube_count = 12;
 
 static real k_cosine45 = k_one_over_root2;
 static real k_sine45 = k_one_over_root2;

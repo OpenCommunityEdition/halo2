@@ -541,11 +541,14 @@ long c_lightmap_intermediate_geometry::other_triangle_index_from_edge(long edge_
 
 void c_lightmap_intermediate_geometry::get_triangle_neighbors(long triangle_index, long *neighbor_indices)
 {
+	c_lightmap_intermediate_triangle const *triangle = NULL;
+	long side_index = 0;
+
 	match_assert(THIS_FILE, 741, triangle_index>=0 && triangle_index<m_triangles.size());
 
-	c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
+	triangle = &m_triangles[triangle_index];
 
-	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
+	for (side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 	{
 		long edge_designator = triangle->m_edge_designators[side_index];
 		match_assert(THIS_FILE, 751, edge_designator!=NONE);

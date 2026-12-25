@@ -34,7 +34,8 @@ enum
 	MAXIMUM_DECAL_VERTICES_PER_MAP = 10240
 };
 
-/* the numbers of the old profiles, which rasterizer_profile_begin does not know anymore */
+/* the profiles of the old rasterizer's decal layers, with the names of Halo 1: e_rasterizer_profile has them after
+   k_rasterizer_profile_count, as _rasterizer_profile_old_environment_decals_* */
 enum
 {
 	_rasterizer_profile_environment_decals_light = 25,

@@ -16,6 +16,7 @@
 #include "math/function_definitions.h"
 #include "math/real_math.h"
 #include "models/render_model_definitions.h"
+#include "objects/chocolate_mountain.h"
 #include "objects/light_definitions.h"
 #include "objects/lights.h"
 #include "objects/object_definitions.h"
@@ -62,12 +63,6 @@ enum
 	k_number_of_fake_lightprobe_axes
 };
 
-enum
-{
-	_global_lighting_variables_all_objects_bit = 0,
-	_global_lighting_variables_first_object_type_bit
-};
-
 /* ---------- macros */
 
 #define PIN_REAL_RGB_COLOR(color) \
@@ -93,46 +88,6 @@ struct compressed_vertex_color
 	byte red;
 	byte green;
 	byte blue;
-};
-
-struct s_primary_light_variables
-{
-	real_rgb_color minimum_lightmap_color;
-	real_rgb_color maximum_lightmap_color;
-	real exclusion_angle_from_up;
-	c_function_definition function;
-};
-
-struct s_secondary_light_variables
-{
-	real_rgb_color minimum_lightmap_color;
-	real_rgb_color maximum_lightmap_color;
-	real_rgb_color minimum_diffuse_color;
-	real_rgb_color maximum_diffuse_color;
-	real z_axis_rotation;
-	c_function_definition function;
-};
-
-struct s_ambient_light_variables
-{
-	real_rgb_color minimum_lightmap_color;
-	real_rgb_color maximum_lightmap_color;
-	c_function_definition function;
-};
-
-struct s_lighting_variables
-{
-	unsigned long object_type_flags;
-	real lightmap_brightness_offset;
-	s_primary_light_variables primary_light;
-	s_secondary_light_variables secondary_light;
-	s_ambient_light_variables ambient_light;
-	c_function_definition shadow_function;
-};
-
-struct s_global_lighting_variables
-{
-	tag_block lighting_variables;                 /* s_lighting_variables */
 };
 
 /* ---------- prototypes */

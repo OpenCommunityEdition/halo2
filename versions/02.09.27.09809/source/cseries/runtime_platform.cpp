@@ -6,6 +6,12 @@
 #include "cseries/cseries_errors.h"
 #endif
 
+#ifdef TAG_BUILD
+/* ---------- operators */
+
+inline ENUM_PREFIX_INCREMENT(e_language)
+#endif
+
 /* ---------- globals */
 
 e_runtime_platform_type active_type = _runtime_platform_xbox;
@@ -61,11 +67,11 @@ bool runtime_platform_set_language_by_name(char const *language_name)
 {
 	bool success = false;
 
-	for (long language = k_first_language; language < k_language_count; language++)
+	for (e_language language = k_first_language; language < k_language_count; ++language)
 	{
-		if (stricmp(language_name, get_language_display_name((e_language)language)) == 0)
+		if (stricmp(language_name, get_language_display_name(language)) == 0)
 		{
-			g_runtime_language = (e_language)language;
+			g_runtime_language = language;
 			success = true;
 		}
 	}

@@ -544,6 +544,7 @@
             "versions/02.09.27.09809/source/networking/tools/remote_command.cpp": "blamlibWin32Tag_Debug/remote_command.obj",
             "versions/02.09.27.09809/source/networking/tools/xbox_connection_manager.cpp": "blamlibWin32Tag_Debug/xbox_connection_manager.obj",
             "versions/02.09.27.09809/source/networking/transport/transport_dns_winsock.cpp": "blamlibWin32Tag_Debug/transport_dns_winsock.obj",
+            "versions/02.09.27.09809/source/objects/chocolate_mountain.cpp": "blamlibWin32Tag_Debug/chocolate_mountain.obj",
             "versions/02.09.27.09809/source/objects/damage_effect_definitions.cpp": "blamlibWin32Tag_Debug/damage_effect_definitions.obj",
             "versions/02.09.27.09809/source/objects/damage_reporting.cpp": "blamlibWin32Tag_Debug/damage_reporting.obj",
             "versions/02.09.27.09809/source/objects/damage_resistance_definitions.cpp": "blamlibWin32Tag_Debug/damage_resistance_definitions.obj",

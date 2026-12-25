@@ -285,7 +285,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 						source_address = offset_pointer(source_address, sizeof(word));
 						pixel32 source_pixel = PIXEL16_4444_TO_PIXEL32(pixel);
 						byte alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						byte inverse_alpha = 255 - alpha;
+						byte inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
 
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 
@@ -304,7 +304,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 
 						source_pixel = PIXEL16_4444_MODULATE(pixel, converted_color);
 						alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						inverse_alpha = 255 - alpha;
+						inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 
 						destination_address = offset_pointer(destination_address, sizeof(pixel32));
@@ -326,7 +326,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 
 						source_address = offset_pointer(source_address, sizeof(pixel32));
 						byte alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						byte inverse_alpha = 255 - alpha;
+						byte inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
 
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 
@@ -356,7 +356,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 
 						source_pixel = PIXEL32_MODULATE(source_pixel, converted_color);
 						alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						inverse_alpha = 255 - alpha;
+						inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
 
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 

@@ -67,10 +67,6 @@ c_biquad_graph_dialog::c_biquad_graph_dialog()
 {
 }
 
-c_biquad_graph_dialog::~c_biquad_graph_dialog()
-{
-}
-
 void c_biquad_graph_dialog::OnPaint()
 {
 	CPaintDC dc(this);
@@ -112,7 +108,7 @@ void c_biquad_graph_dialog::update_graph()
 
 		m_graph_dc->MoveTo(0, (int)(normalize_and_clamp_linear(k_graph_top_db, k_graph_bottom_db, db_response, true) * m_graph_rect.Height()));
 
-		for (long response_index = 1; response_index < k_frequency_response_length; response_index++)
+		for (unsigned long response_index = 1; response_index < k_frequency_response_length; response_index++)
 		{
 			real db_response = 20.0f * log10(MAX(frequency_response[response_index], k_minimum_response));
 

@@ -94,10 +94,6 @@ c_sound_permutation_dialog::c_sound_permutation_dialog()
 {
 }
 
-c_sound_permutation_dialog::~c_sound_permutation_dialog()
-{
-}
-
 void c_sound_permutation_dialog::OnPlay()
 {
 	if (field_info->tag_info->get_group_tag() == SOUND_DEFINITION_TAG)

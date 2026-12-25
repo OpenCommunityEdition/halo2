@@ -122,11 +122,11 @@ void tag_reference_dialog::DoDataExchange(CDataExchange* data_exchange)
 			m_path_text[0] = '\0';
 		}
 
-		PathSetDlgItemPath(m_hWnd, IDC_TAG_REFERENCE, m_path_text);
+		PathSetDlgItemPath(GetSafeHwnd(), IDC_TAG_REFERENCE, m_path_text);
 	}
 	else
 	{
-		PathSetDlgItemPath(m_hWnd, IDC_TAG_REFERENCE, "");
+		PathSetDlgItemPath(GetSafeHwnd(), IDC_TAG_REFERENCE, "");
 	}
 
 	bool can_open = tag_reference_exists((tag_reference*)field_info->address);
@@ -232,7 +232,8 @@ void tag_reference_dialog::OnBrowse()
 	}
 
 	{
-		CFileDialog dialog(TRUE, NULL, path_from_name_and_group(((tag_reference*)field_info->address)->name, tag_group_get(((tag_reference*)field_info->address)->group_tag)), OFN_ENABLESIZING | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
+		CString path = path_from_name_and_group(((tag_reference*)field_info->address)->name, tag_group_get(((tag_reference*)field_info->address)->group_tag));
+		CFileDialog dialog(TRUE, NULL, path, OFN_ENABLESIZING | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
 		CString default_directory = path_get_default_directory(tag_reference_definition_get_group_tag((const tag_reference_definition*)field_info->field->definition));
 
 		if (!((tag_reference*)field_info->address)->name_length)
@@ -272,7 +273,7 @@ HBRUSH tag_reference_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_colo
 
 	if (window->GetDlgCtrlID() == IDC_TAG_REFERENCE)
 	{
-		if (!field_info->address || !tag_file_exists(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name))
+		if (!tag_reference_exists((tag_reference*)field_info->address))
 		{
 			dc->SetTextColor(RGB(255, 0, 0));
 		}
@@ -338,12 +339,12 @@ void tag_reference_dialog::on_reference_paste()
 			field_info->parse(&parser, &reference);
 			tag_reference_set((tag_reference*)field_info->address, reference.group_tag, reference.name);
 			SetModifiedFlag();
-			update(FALSE);
 		}
 		catch (...)
 		{
 		}
 
+		update(FALSE);
 		text.ReleaseBuffer();
 	}
 }
@@ -381,7 +382,7 @@ void c_tag_reference_edit::OnChar(UINT character, UINT repeat_count, UINT flags)
 
 void tag_reference_dialog::OnBnClickedTagReferenceImport()
 {
-	if (field_info->address && tag_file_exists(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name) && tag_has_import_class(((tag_reference*)field_info->address)->group_tag))
+	if (tag_reference_exists((tag_reference*)field_info->address) && tag_has_import_class(((tag_reference*)field_info->address)->group_tag))
 	{
 		tag_import_options_dialog dialog(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
 

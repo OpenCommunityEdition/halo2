@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "tag_field_control_helpers.cpp"
+#define THIS_FILE ".\\tag_field_control_helpers.cpp"
 
 /* ---------- code */
 

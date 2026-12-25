@@ -261,6 +261,10 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 						break;
 					}
 					break;
+				case _import_argument_flag:
+					item = property_tree->InsertItem(new CPropTreeCheckItem(), root_item);
+					item->HasCheckBox(NULL, TRUE);
+					break;
 				case _import_argument_enum:
 				{
 					CPropTreeItemCombo* combo = new CPropTreeItemCombo();
@@ -309,10 +313,6 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 					combo->SetCurSel(0);
 					break;
 				}
-				case _import_argument_flag:
-					item = property_tree->InsertItem(new CPropTreeCheckItem(), root_item);
-					item->HasCheckBox(NULL, TRUE);
-					break;
 				default:
 					match_unreachable(THIS_FILE, 313);
 					break;

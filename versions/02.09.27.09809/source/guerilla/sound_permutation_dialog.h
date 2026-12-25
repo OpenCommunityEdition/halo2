@@ -17,7 +17,6 @@ class c_sound_permutation_dialog : public field_dialog
 
 public:
 	c_sound_permutation_dialog();
-	virtual ~c_sound_permutation_dialog();
 
 	enum
 	{

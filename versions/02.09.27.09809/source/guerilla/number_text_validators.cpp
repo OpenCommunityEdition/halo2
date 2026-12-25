@@ -64,10 +64,10 @@ static CIntegerTextValidator<short> short_integer_validator;
 static CIntegerTextValidator<char> char_integer_validator;
 static CRealTextValidator real_validator;
 static CRealFractionTextValidator real_fraction_validator;
-static CTagStringTextValidator<31> string_validator;
-static CTagStringTextValidator<255> long_string_validator;
-static CTagStringTextValidator<127> string_id_validator;
-static CTagStringTextValidator<27> old_string_id_validator;
+static CTagStringTextValidator<32> string_validator;
+static CTagStringTextValidator<256> long_string_validator;
+static CTagStringTextValidator<128> string_id_validator;
+static CTagStringTextValidator<128> old_string_id_validator;
 static CTagTextValidator tag_validator;
 
 static fixed_map<long, CTextValidator*>::value_type field_to_validator_map_values[] =

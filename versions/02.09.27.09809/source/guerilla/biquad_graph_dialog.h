@@ -4,10 +4,10 @@
 
 /* ---------- headers */
 
-#include <memory>
 #include "guerilla/field_dialog.h"
 #include "guerilla/resource.h"
 #include "guerilla/function_dc.h"
+#include <boost/scoped_ptr.hpp>
 
 /* ---------- types */
 
@@ -18,7 +18,6 @@ class c_biquad_graph_dialog : public field_dialog
 
 public:
 	c_biquad_graph_dialog();
-	virtual ~c_biquad_graph_dialog();
 
 	enum
 	{
@@ -43,7 +42,7 @@ private:
 	CSliderCtrl m_frequency_slider;
 	CSliderCtrl m_q_slider;
 	CComboBox m_filter_type;
-	std::auto_ptr<c_function_dc> m_graph_dc;
+	boost::scoped_ptr<c_function_dc> m_graph_dc;
 	CRect m_graph_rect;
 };
 

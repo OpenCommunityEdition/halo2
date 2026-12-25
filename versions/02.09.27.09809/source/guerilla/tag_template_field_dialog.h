@@ -21,7 +21,6 @@ class c_tag_template_field_dialog :
 
 public:
 	c_tag_template_field_dialog();
-	virtual ~c_tag_template_field_dialog();
 
 	enum
 	{

@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "tag_block_path.cpp"
+#define THIS_FILE ".\\tag_block_path.cpp"
 
 /* ---------- code */
 

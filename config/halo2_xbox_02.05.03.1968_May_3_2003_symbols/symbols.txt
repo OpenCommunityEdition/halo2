@@ -2046,3 +2046,4 @@ _g_game_systems = 0x006F7808 game.obj size:0x5B0
 ?global_campaign_difficulty_level_names@@3PAPBDA = 0x007DE590 game.obj size:0x10
 _profile_game_update = 0x007DE5A0 game.obj size:0x5F8
 _game_globals = 0x00AEE4A4 game.obj size:0x4
+?network_globals@@3Us_network_globals@@A = 0x00C9E90C network_globals.obj size:0x10

@@ -1766,5 +1766,7 @@ _rumble_globals = 0x00C9E0E0 player_rumble.obj size:0x4
 ?rumble_calculate@@YA?AUrumble_data@@PAUplayer_rumble_datum@@@Z = 0x000F4E70 player_rumble.obj
 
 # rasterizer_xbox_particles.obj
-_rasterizer_particle_globals = 0x00FAA13C rasterizer_xbox_particles.obj size:0x4
+_rasterizer_particle_globals = 0x00FAA13C rasterizer_xbox_particles.obj size:0xC
 ?g_pushing_vertices@@3_NA = 0x00FAA148 rasterizer_xbox_particles.obj size:0x1
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x00316C10 rasterizer_xbox_particles.obj
+_D3DDevice_SetVertexShaderConstant = 0x00316C30 rasterizer_xbox_particles.obj

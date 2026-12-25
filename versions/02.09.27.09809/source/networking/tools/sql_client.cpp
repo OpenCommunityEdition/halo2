@@ -9,13 +9,13 @@
 
 /* ---------- prototypes */
 
-static bool sql_client_execute_non_query(s_sql_client *client, char const *sql_command);
-static bool sql_client_execute_select(s_sql_client *client, char const *sql_command, long *records_selected_count);
-static bool sql_client_open_connection(s_sql_client *client);
-static void sql_client_close_connection(s_sql_client *sql_client);
-static bool sql_client_execute_command(_CommandPtr command, _RecordsetPtr &results);
-static void sql_client_dispose_results(_RecordsetPtr &results);
-static void sql_client_report_com_error(_com_error &com_error);
+bool sql_client_execute_non_query(s_sql_client *client, char const *sql_command);
+bool sql_client_execute_select(s_sql_client *client, char const *sql_command, long *records_selected_count);
+bool sql_client_open_connection(s_sql_client *client);
+void sql_client_close_connection(s_sql_client *sql_client);
+bool sql_client_execute_command(_CommandPtr command, _RecordsetPtr &results);
+void sql_client_dispose_results(_RecordsetPtr &results);
+void sql_client_report_com_error(_com_error &com_error);
 
 /* ---------- public code */
 
@@ -123,7 +123,7 @@ bool sql_client_select(
 
 /* ---------- private code */
 
-static bool sql_client_execute_non_query(
+bool sql_client_execute_non_query(
 	s_sql_client *client,
 	char const *sql_command)
 {
@@ -154,7 +154,7 @@ static bool sql_client_execute_non_query(
 	return success;
 }
 
-static bool sql_client_execute_select(
+bool sql_client_execute_select(
 	s_sql_client *client,
 	char const *sql_command,
 	long *records_selected_count)
@@ -202,7 +202,7 @@ static bool sql_client_execute_select(
 	return success;
 }
 
-static bool sql_client_open_connection(
+bool sql_client_open_connection(
 	s_sql_client *client)
 {
 	bool success = false;
@@ -239,7 +239,7 @@ static bool sql_client_open_connection(
 	return success;
 }
 
-static void sql_client_close_connection(
+void sql_client_close_connection(
 	s_sql_client *sql_client)
 {
 	match_assert(THIS_FILE, 309, sql_client);
@@ -261,7 +261,7 @@ static void sql_client_close_connection(
 	sql_client->sql_connection = NULL;
 }
 
-static bool sql_client_execute_command(
+bool sql_client_execute_command(
 	_CommandPtr command,
 	_RecordsetPtr &results)
 {
@@ -284,7 +284,7 @@ static bool sql_client_execute_command(
 	return success;
 }
 
-static void sql_client_dispose_results(
+void sql_client_dispose_results(
 	_RecordsetPtr &results)
 {
 	if (results != NULL)
@@ -308,7 +308,7 @@ static void sql_client_dispose_results(
 	}
 }
 
-static void sql_client_report_com_error(
+void sql_client_report_com_error(
 	_com_error &com_error)
 {
 	_bstr_t source = com_error.Source();

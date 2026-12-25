@@ -8,13 +8,16 @@
 #include "input/input.h"
 #include "input/input_xbox.h"
 #include "main/game_preferences.h"
-#include "saved_games/game_state_xbox.h"
 #include "saved_games/game_variant.h"
 #include "saved_games/player_profile.h"
 #include "saved_games/saved_game_files.h"
 #include "tag_files/files.h"
 #include "text/text_group.h"
 #include "text/unicode.h"
+
+#ifdef _XBOX
+#include "saved_games/game_state_xbox.h"
+#endif
 
 #include <stdio.h>
 #include "cseries/cseries_platform.h"
@@ -71,7 +74,7 @@ struct _saved_game_files_globals
 
 /* ---------- prototypes */
 
-static bool find_and_create_directory_if_necessary(char const *path);
+static bool find_and_create_directory_if_necessary(char *path);
 static bool saved_game_files_memory_units_dirty(void);
 static void enumerate_memory_units(void);
 static bool enumerate_saved_game_files_start(e_memory_unit memory_unit);
@@ -90,7 +93,7 @@ static long count_enumerated_profiles_in_mapfile(e_memory_unit memory_unit);
 static bool remove_nth_entry_in_mapfile(e_memory_unit memory_unit, word n);
 static bool saved_game_files_take_mapfile_mutex(void);
 static void saved_game_files_release_mapfile_mutex(void);
-static long build_saved_game_file_index(long type, long memory_unit, long n, bool default_file, bool checksum_valid);
+static long build_saved_game_file_index(long type, e_memory_unit memory_unit, long n, bool default_file, bool checksum_valid);
 
 /* ---------- globals */
 
@@ -337,6 +340,7 @@ long create_enumerated_saved_game_file(word saved_game_file_type, char controlle
 		count = count_enumerated_profiles_in_mapfile(_memory_unit_hard_drive);
 		if (count < MAXIMUM_ENUMERATED_SAVED_GAME_FILES_ANY_TYPE_PER_MEMORY_UNIT)
 		{
+#ifdef _XBOX
 			char directory_path[256] = "";
 			char root_pathname[k_memory_unit_pathname_length];
 			long profile_index;
@@ -425,6 +429,9 @@ long create_enumerated_saved_game_file(word saved_game_file_type, char controlle
 			{
 				error(_error_silent, "XCreateSaveGame() failed to create meta data for a new saved game file");
 			}
+#else
+			error(_error_silent, "saved game file creation not supported on the pc");
+#endif
 		}
 		else
 		{
@@ -437,6 +444,7 @@ long create_enumerated_saved_game_file(word saved_game_file_type, char controlle
 
 bool delete_enumerated_saved_game_file(long index)
 {
+#ifdef _XBOX
 	bool success = false;
 
 	if (saved_game_files_memory_units_dirty())
@@ -497,6 +505,11 @@ bool delete_enumerated_saved_game_file(long index)
 	}
 
 	return success;
+#else
+	error(_error_silent, "deleting saved games not supported on the pc");
+
+	return false;
+#endif
 }
 
 bool saved_game_file_open(file_reference *saved_game_file, long index)
@@ -566,6 +579,7 @@ void saved_game_files_delete_all_custom_profiles(void)
 
 		if (enumerate_saved_game_files_start(memory_unit))
 		{
+#ifdef _XBOX
 			char drive_letter;
 
 			if (input_gamepad_has_memory_unit(memory_unit, &drive_letter))
@@ -597,6 +611,9 @@ void saved_game_files_delete_all_custom_profiles(void)
 				}
 				xbox_memory_consumer_end();
 			}
+#else
+			enumerate_default_saved_game_files();
+#endif
 
 			enumerate_saved_game_files_end(memory_unit);
 		}
@@ -616,6 +633,7 @@ void saved_game_file_get_useable_untitled_profile_name(wchar_t *const display_na
 
 	*display_name = L'\0';
 
+#ifdef _XBOX
 	if (input_gamepad_has_memory_unit(_memory_unit_hard_drive, &drive_letter))
 	{
 		long string_list_index = tag_loaded(UNICODE_STRING_LISTS_GROUP_TAG, SAVED_GAME_FILE_STRINGS_TAG_NAME);
@@ -659,10 +677,12 @@ void saved_game_file_get_useable_untitled_profile_name(wchar_t *const display_na
 			error(_error_silent, "unicode string lis tag '%s' not loaded", SAVED_GAME_FILE_STRINGS_TAG_NAME);
 		}
 	}
+#endif
 }
 
 bool synchronize_metadata_display_name_with_profile_name(long index, wchar_t *game_display_name)
 {
+#ifdef _XBOX
 	enumerated_saved_game_file data;
 	bool copy_success = true;
 	long type = index & SAVED_GAME_FILE_TYPE_MASK;
@@ -762,6 +782,9 @@ bool synchronize_metadata_display_name_with_profile_name(long index, wchar_t *ga
 	}
 
 	return copy_success;
+#else
+	return true;
+#endif
 }
 
 bool saved_game_files_take_mutex(void)
@@ -844,6 +867,7 @@ bool saved_game_file_get_path_to_enclosing_directory(long index, char *const ful
 
 short saved_game_perform_file_system_checks(void)
 {
+#ifdef _XBOX
 	short result = _saved_game_file_system_ok;
 	char root_path[k_memory_unit_pathname_length];
 	ULARGE_INTEGER bytes_on_disk;
@@ -886,10 +910,14 @@ short saved_game_perform_file_system_checks(void)
 	}
 
 	return result;
+#else
+	return _saved_game_file_system_ok;
+#endif
 }
 
 bool saved_game_file_name_unique(wchar_t *name)
 {
+#ifdef _XBOX
 	bool success = false;
 
 	if (name && *name)
@@ -907,6 +935,9 @@ bool saved_game_file_name_unique(wchar_t *name)
 	}
 
 	return success;
+#else
+	return true;
+#endif
 }
 
 void saved_game_file_remember_player1_last_used_profile_directory(char *const directory_path)
@@ -1017,6 +1048,7 @@ bool saved_game_file_retrieve_last_used_multiplayer_map(char *map_name, long map
 
 bool saved_game_file_generate_checksum(file_reference &file, byte *const checksum)
 {
+#ifdef _XBOX
 	bool success = false;
 	unsigned long position;
 	unsigned long size;
@@ -1070,18 +1102,28 @@ bool saved_game_file_generate_checksum(file_reference &file, byte *const checksu
 	file_set_position(&file, position, false);
 
 	return success;
+#else
+	csmemset(checksum, 0, k_saved_game_file_checksum_size);
+
+	return true;
+#endif
 }
 
 bool saved_game_file_generate_checksum_for_buffer(byte *buffer, long buffer_size, byte *const checksum)
 {
+#ifdef _XBOX
 	bool success = false;
 	HANDLE handle;
+#else
+	bool success = true;
+#endif
 
 	match_assert(THIS_FILE, 1325, buffer != NULL);
 	match_assert(THIS_FILE, 1326, buffer_size > 0);
 
 	csmemset(checksum, 0, k_saved_game_file_checksum_size);
 
+#ifdef _XBOX
 	DEBUG_XBOX_MEMORY_CONSUMER("XCalculateSignature", 1334);
 	handle = XCalculateSignatureBegin(0);
 	if (handle != INVALID_HANDLE_VALUE)
@@ -1094,13 +1136,14 @@ bool saved_game_file_generate_checksum_for_buffer(byte *buffer, long buffer_size
 		}
 	}
 	xbox_memory_consumer_end();
+#endif
 
 	return success;
 }
 
 /* ---------- private code */
 
-static bool find_and_create_directory_if_necessary(char const *path)
+static bool find_and_create_directory_if_necessary(char *path)
 {
 	bool success = true;
 	file_reference directory;
@@ -1138,6 +1181,7 @@ static void enumerate_memory_units(void)
 		{
 			if (enumerate_saved_game_files_start(memory_unit))
 			{
+#ifdef _XBOX
 				char drive_letter;
 
 				if (input_gamepad_has_memory_unit(memory_unit, &drive_letter))
@@ -1228,6 +1272,9 @@ static void enumerate_memory_units(void)
 						number_of_enumerated_files += enumerate_default_saved_game_files();
 					}
 				}
+#else
+				enumerate_default_saved_game_files();
+#endif
 
 				enumerate_saved_game_files_end(memory_unit);
 			}
@@ -1753,7 +1800,7 @@ static void saved_game_files_release_mapfile_mutex(void)
 	release_mutex(saved_game_files_globals.mapfile_mutex);
 }
 
-static long build_saved_game_file_index(long type, long memory_unit, long n, bool default_file, bool checksum_valid)
+static long build_saved_game_file_index(long type, e_memory_unit memory_unit, long n, bool default_file, bool checksum_valid)
 {
 	long index = type & SAVED_GAME_FILE_TYPE_MASK;
 

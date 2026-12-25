@@ -72,7 +72,7 @@ struct s_player_profile_globals
 /* ---------- prototypes */
 
 static void player_profile_create_default_profiles_on_disk(void);
-static void build_default_profile(player_profile *profile, long i);
+static void build_default_profile(player_profile *profile, int i);
 static bool player_profile_read(long index, player_profile *profile);
 static bool player_profile_write(long index, player_profile *profile);
 static long player_profile_write_thread_proc(void *input);
@@ -376,7 +376,7 @@ static void player_profile_create_default_profiles_on_disk(void)
 	}
 }
 
-static void build_default_profile(player_profile *profile, long i)
+static void build_default_profile(player_profile *profile, int i)
 {
 	match_assert(THIS_FILE, 535, (profile != NULL) && (i>=0) && (i<NUMBER_OF_DEFAULT_PROFILES));
 

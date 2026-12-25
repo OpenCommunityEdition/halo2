@@ -3127,7 +3127,7 @@ _after_save_procs = 0x007E0844 game_state_procs.obj size:0x4
 _before_load_procs = 0x007E0848 game_state_procs.obj size:0xC
 _after_load_procs = 0x007E0854 game_state_procs.obj size:0x38
 ?player_profile_create_default_profiles_on_disk@@YAXXZ = 0x00104270 player_profile.obj
-?build_default_profile@@YAXPAUplayer_profile@@J@Z = 0x00104400 player_profile.obj
+?build_default_profile@@YAXPAUplayer_profile@@H@Z = 0x00104400 player_profile.obj
 ?player_profile_read@@YA_NJPAUplayer_profile@@@Z = 0x001045A0 player_profile.obj
 ?player_profile_write@@YA_NJPAUplayer_profile@@@Z = 0x00104910 player_profile.obj
 ?player_profile_write_thread_proc@@YAJPAX@Z = 0x00104A10 player_profile.obj
@@ -3143,7 +3143,7 @@ _default_variant_building_functions = 0x007FFEA8 game_variant.obj size:0x68
 # saved_game_files.obj
 ?saved_game_files_globals@@3U_saved_game_files_globals@@A = 0x00B28948 saved_game_files.obj size:0x120
 ?display_name@?1??saved_game_file_get_display_name@@YAPAGJ@Z@4PAGA = 0x00B28A68 saved_game_files.obj size:0x100
-?find_and_create_directory_if_necessary@@YA_NPBD@Z = 0x000B7760 saved_game_files.obj
+?find_and_create_directory_if_necessary@@YA_NPAD@Z = 0x000B7760 saved_game_files.obj
 ?saved_game_files_memory_units_dirty@@YA_NXZ = 0x000B77E0 saved_game_files.obj
 ?enumerate_memory_units@@YAXXZ = 0x000B77F0 saved_game_files.obj
 ?enumerate_saved_game_files_start@@YA_NW4e_memory_unit@@@Z = 0x000B7BF0 saved_game_files.obj
@@ -3162,7 +3162,7 @@ _default_variant_building_functions = 0x007FFEA8 game_variant.obj size:0x68
 ?remove_nth_entry_in_mapfile@@YA_NW4e_memory_unit@@G@Z = 0x000B9090 saved_game_files.obj
 ?saved_game_files_take_mapfile_mutex@@YA_NXZ = 0x000B9320 saved_game_files.obj
 ?saved_game_files_release_mapfile_mutex@@YAXXZ = 0x000B9340 saved_game_files.obj
-?build_saved_game_file_index@@YAJJJJ_N0@Z = 0x000B9360 saved_game_files.obj
+?build_saved_game_file_index@@YAJJW4e_memory_unit@@J_N1@Z = 0x000B9360 saved_game_files.obj
 _memory_unit_mapfile_paths = 0x007DEBB0 saved_game_files.obj size:0x24
 constant 0x007FC000 game_state.obj
 _k_network_session_type_names = 0x00803724 network_session.obj size:0x8

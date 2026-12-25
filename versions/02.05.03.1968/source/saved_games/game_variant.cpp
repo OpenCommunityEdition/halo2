@@ -207,27 +207,30 @@ bool game_variant_get_by_name(char const *name, game_variant *variant)
 {
 	long variant_index = NONE;
 	bool success = true;
-	word game_variant_count;
-	long list_index;
-	long game_variant_indices[k_maximum_game_variants];
 
 	match_assert(THIS_FILE, 260, name);
 	match_assert(THIS_FILE, 261, variant);
 
-	game_variant_count = NUMBEROF(game_variant_indices);
-	game_variants_enumerate_available_to_controller(k_no_controller, &game_variant_count, game_variant_indices);
-
-	for (list_index = 0; list_index < game_variant_count; list_index++)
 	{
-		wchar_t *variant_display_name = saved_game_file_get_display_name(game_variant_indices[list_index]);
-		char ascii_name[1024];
+		word game_variant_count;
+		long list_index;
+		long game_variant_indices[k_maximum_game_variants];
 
-		if (variant_display_name
-			&& wide_to_ascii(variant_display_name, ascii_name, sizeof(ascii_name))
-			&& stricmp(name, ascii_name) == 0)
+		game_variant_count = NUMBEROF(game_variant_indices);
+		game_variants_enumerate_available_to_controller(k_no_controller, &game_variant_count, game_variant_indices);
+
+		for (list_index = 0; list_index < game_variant_count; list_index++)
 		{
-			variant_index = game_variant_indices[list_index];
-			break;
+			wchar_t *variant_display_name = saved_game_file_get_display_name(game_variant_indices[list_index]);
+			char ascii_name[1024];
+
+			if (variant_display_name
+				&& wide_to_ascii(variant_display_name, ascii_name, sizeof(ascii_name))
+				&& stricmp(name, ascii_name) == 0)
+			{
+				variant_index = game_variant_indices[list_index];
+				break;
+			}
 		}
 	}
 

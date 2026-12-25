@@ -39,10 +39,19 @@ enum
 
 enum
 {
+#ifdef _XBOX
 	k_saved_game_file_checksum_size = 20
+#else
+	k_saved_game_file_checksum_size = 4
+#endif
 };
 
+#ifdef _XBOX
 #define SAVED_GAMES_DIRECTORY "z:\\saved"
+#else
+#define SAVED_GAMES_DIRECTORY "saved"
+#endif
+
 #define PLAYER_PROFILES_DIRECTORY SAVED_GAMES_DIRECTORY "\\player_profiles"
 #define DEFAULT_PLAYER_PROFILES_DIRECTORY PLAYER_PROFILES_DIRECTORY "\\default_profile"
 #define DEFAULT_PLAYER_PROFILE_PATH_FORMAT DEFAULT_PLAYER_PROFILES_DIRECTORY "\\%02d.sav"

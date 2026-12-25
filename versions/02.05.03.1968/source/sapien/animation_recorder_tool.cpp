@@ -350,6 +350,12 @@ void animation_recorder_tool::update_tick()
 			m_current_task->dispose();
 			m_current_task = NULL;
 		}
+
+		if (stop && m_current_task)
+		{
+			m_current_task->dispose();
+			m_current_task = NULL;
+		}
 	}
 	else if (!stop)
 	{
@@ -366,12 +372,6 @@ void animation_recorder_tool::update_tick()
 	{
 		real_matrix4x3 matrix;
 		real_euler_angles3d angles;
-
-		if (m_current_task)
-		{
-			m_current_task->dispose();
-			m_current_task = NULL;
-		}
 
 		director_set_mode(2);
 		editor_release_game_focus();

@@ -1019,6 +1019,11 @@ void decorator_brush_undo(void)
 	g_decorator_brush.undo();
 }
 
+void decorator_rebuild_all(void)
+{
+	c_decorator_placement_definition::get_for_editing().rebuild(true, true, false);
+}
+
 /* The decorators around the point that the first user looks at. */
 void decorator_brush_debug_render_at_camera(void)
 {

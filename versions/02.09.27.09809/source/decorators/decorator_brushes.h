@@ -13,6 +13,7 @@ void decorator_brush_set(byte decorator_set_index, byte class_index, char permut
 void decorator_brush_get(byte *decorator_set_index, byte *class_index, char *permutation_index);
 void decorator_brush_clear_undo(void);
 void decorator_brush_undo(void);
+void decorator_rebuild_all(void);
 
 /* Every tool works on the decorators around a point of the structure. */
 void decorator_brush_airbrush(real_point3d const *point, real_vector3d const *normal, real rate, real radius);

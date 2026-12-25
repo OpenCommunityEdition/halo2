@@ -14,7 +14,7 @@
 enum
 {
 	_collision_geometry_verbose_bit = 0,
-	_collision_geometry_unknown1_bit,
+	_collision_geometry_unused_bit,
 
 	NUMBER_OF_COLLISION_GEOMETRY_PARAMETER_FLAGS
 };
@@ -48,13 +48,6 @@ enum
 	_edge_closed_one_sided_to_two_sided,
 
 	NUMBER_OF_EDGE_TRACKER_ENTRY_TYPES
-};
-
-/* Triangles, planes and surfaces are referred to by their index and this flag for the back side. */
-enum
-{
-	k_collision_geometry_designator_back_flag = FLAG(31),
-	k_collision_geometry_designator_index_mask = MASK(31)
 };
 
 /* ---------- forward declarations */

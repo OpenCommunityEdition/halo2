@@ -361,7 +361,7 @@ struct s_shader_texture_state_filter_state
 	real mipmap_bias;
 
 	/* 0: all of them */
-	short maximum_mipmap_index;
+	word maximum_mipmap_index;
 
 	word anisotropy;
 };

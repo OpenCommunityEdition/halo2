@@ -4666,7 +4666,6 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
 		s_shader_texture_state const *texture_state = &texture->state;
 		s_shader_texture_state_filter_state const *filter_state = NULL;
-		long coordinate_count = 0;
 		bool default_anisotropy = false;
 		bool default_mipmap_bias = false;
 		bool default_maximum_mipmap_index = false;
@@ -4674,6 +4673,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		long mag_filter = NONE;
 		long min_filter = NONE;
 		long mip_filter = NONE;
+		long coordinate_count = 0;
 
 		if (texture_state->filter_state.count > 0)
 		{
@@ -4717,12 +4717,12 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		if (texture->source_extern != _shader_texture_extern_none)
 		{
 			address_mode = k_shader_texture_extern_definitions[texture->source_extern].address_mode;
-			min_filter = k_shader_texture_extern_definitions[texture->source_extern].min_filter;
-			mag_filter = k_shader_texture_extern_definitions[texture->source_extern].mag_filter;
-			mip_filter = k_shader_texture_extern_definitions[texture->source_extern].mip_filter;
 			default_anisotropy = true;
 			default_mipmap_bias = true;
 			default_maximum_mipmap_index = true;
+			min_filter = k_shader_texture_extern_definitions[texture->source_extern].min_filter;
+			mag_filter = k_shader_texture_extern_definitions[texture->source_extern].mag_filter;
+			mip_filter = k_shader_texture_extern_definitions[texture->source_extern].mip_filter;
 		}
 
 		for (long coordinate_index = 0; coordinate_index < coordinate_count; coordinate_index++)
@@ -4897,8 +4897,8 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		{
 			s_shader_texture_state_misc_state const *misc_state = TAG_BLOCK_GET_ELEMENT(&texture_state->misc_state, 0, s_shader_texture_state_misc_state);
 
-			result->border_color = misc_state->border_color;
 			unsigned long color_sign = 0;
+			result->border_color = misc_state->border_color;
 
 			if (TEST_FLAG(misc_state->component_sign_flags, 0))
 			{

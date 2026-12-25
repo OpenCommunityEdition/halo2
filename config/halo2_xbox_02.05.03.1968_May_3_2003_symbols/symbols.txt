@@ -2364,3 +2364,7 @@ _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 ?get_cache_block_offset@@YAJPAUlra_cache@@PAUlra_block@@@Z = 0x000E4F10 lra_cache.obj
 ?verify_lra_cache_block@@YAXPAUlra_cache@@PAUlra_block@@@Z = 0x000E4F30 lra_cache.obj
 ?verify_lra_cache@@YAXPAUlra_cache@@@Z = 0x000E5050 lra_cache.obj
+
+# lruv_cache.obj
+?lruv_cache_bytes_to_pages@@YAJPAUlruv_cache@@J@Z = 0x001562C0 lruv_cache.obj
+?lruv_cache_verify@@YAXPAUlruv_cache@@_N@Z = 0x00156300 lruv_cache.obj

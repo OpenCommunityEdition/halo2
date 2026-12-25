@@ -46,11 +46,11 @@ bool connected_edge_builder::build(void)
 				connected_vertex const *vertex0 = geometry->vertices.get_element(triangle->vertex_indices[edge_num]);
 				connected_point const *point0 = geometry->points.get_element(vertex0->point_index);
 				connected_vertex const *vertex1 = geometry->vertices.get_element(triangle->vertex_indices[(edge_num + 1) % k_vertices_per_triangle_count]);
-				long adjacent_edge_index;
+				bool edge_found = false;
 
 				match_assert(THIS_FILE, 638, triangle->edge_designators[edge_num]==NONE);
 
-				for (adjacent_edge_index = 0; adjacent_edge_index < point0->adjacent_edge_designators.count; adjacent_edge_index++)
+				for (long adjacent_edge_index = 0; adjacent_edge_index < point0->adjacent_edge_designators.count; adjacent_edge_index++)
 				{
 					long edge_designator = *point0->adjacent_edge_designators.get_element(adjacent_edge_index);
 					long edge_endpoint = POINT_EDGE_DESIGNATOR_ENDPOINT(edge_designator);
@@ -68,11 +68,12 @@ bool connected_edge_builder::build(void)
 							edge->section_index = NONE;
 						}
 
+						edge_found = true;
 						break;
 					}
 				}
 
-				if (adjacent_edge_index >= point0->adjacent_edge_designators.count)
+				if (!edge_found)
 				{
 					long edge_index = geometry->edges.new_element_index();
 					connected_edge *edge = geometry->edges.get_element(edge_index);

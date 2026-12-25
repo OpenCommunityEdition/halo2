@@ -1519,6 +1519,7 @@ void connected_plane_builder::plane3d_from_points_robust(real_plane3d *plane, re
 	real d2;
 	real d;
 
+	if (!success)
 	{
 		real_vector3d a;
 		real_vector3d b;
@@ -1606,8 +1607,11 @@ void connected_plane_builder::plane3d_from_points_robust(real_plane3d *plane, re
 		if (!success)
 		{
 			normal = *global_up3d;
+			success = true;
 		}
 	}
+
+	match_assert(THIS_FILE, 6311, success);
 
 	d0 = dot_product3d((real_vector3d const *)point0, &normal);
 	d1 = dot_product3d((real_vector3d const *)point1, &normal);

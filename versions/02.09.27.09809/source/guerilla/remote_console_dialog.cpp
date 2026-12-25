@@ -206,7 +206,7 @@ void c_remote_console_dialog::OnReceive(int error_code)
 
 	if (length != SOCKET_ERROR)
 	{
-		buffer[MIN(length, 1024)] = 0;
+		buffer[MIN(1024, length)] = 0;
 		print(buffer);
 	}
 }

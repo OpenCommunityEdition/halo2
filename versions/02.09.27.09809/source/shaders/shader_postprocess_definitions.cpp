@@ -331,7 +331,7 @@ private:
 	void add_render_state(byte state_index, unsigned long value);
 	void add_texture_stage_state(word stage_index, byte state_index, unsigned long value);
 	void add_render_state_parameter(word constant, string_id parameter_name);
-	void add_texture_state_parameter(byte stage_index, byte constant, string_id parameter_name);
+	void add_texture_state_parameter(byte stage_index, word constant, string_id parameter_name);
 	void add_texture(word stage_index, char parameter_index, short extern_index);
 	bool add_pixel_constant(string_id parameter_name, s_shader_constant_info const *constant);
 	bool add_vertex_constant(string_id parameter_name, s_shader_constant_info const *constant);
@@ -4660,16 +4660,13 @@ bool c_shader_postprocess_builder_new::build_render_states(void)
 
 bool c_shader_postprocess_builder_new::build_texture_states(void)
 {
-	long texture_index;
-
-	for (texture_index = 0; texture_index < m_source_implementation->textures.count; texture_index++)
+	for (long texture_index = 0; texture_index < m_source_implementation->textures.count; texture_index++)
 	{
 		s_shader_pass_postprocess_texture_state *result = tag_block_index_add_element<s_shader_pass_postprocess_texture_state>(&m_pass_postprocess_definition->texture_states, m_pass_postprocess_implementation->texture_states);
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
 		s_shader_texture_state const *texture_state = &texture->state;
 		s_shader_texture_state_filter_state const *filter_state = NULL;
 		long coordinate_count = 0;
-		long coordinate_index;
 		bool default_anisotropy = false;
 		bool default_mipmap_bias = false;
 		bool default_maximum_mipmap_index = false;
@@ -4677,7 +4674,6 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		long mag_filter = NONE;
 		long min_filter = NONE;
 		long mip_filter = NONE;
-		unsigned long value;
 
 		if (texture_state->filter_state.count > 0)
 		{
@@ -4729,7 +4725,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 			default_maximum_mipmap_index = true;
 		}
 
-		for (coordinate_index = 0; coordinate_index < coordinate_count; coordinate_index++)
+		for (long coordinate_index = 0; coordinate_index < coordinate_count; coordinate_index++)
 		{
 			if (address_mode != NONE)
 			{
@@ -4738,9 +4734,8 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 			else if (texture_state->address_state.count > 0)
 			{
 				s_shader_texture_state_address_state const *address_state = TAG_BLOCK_GET_ELEMENT(&texture_state->address_state, 0, s_shader_texture_state_address_state);
-				long source_address_mode;
-
-				value = NONE;
+				long source_address_mode = NONE;
+				unsigned long value = NONE;
 
 				switch (coordinate_index)
 				{
@@ -4774,7 +4769,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 			}
 		}
 
-		for (coordinate_index = coordinate_count; coordinate_index < 3; coordinate_index++)
+		for (long coordinate_index = coordinate_count; coordinate_index < 3; coordinate_index++)
 		{
 			if (address_mode != NONE)
 			{
@@ -4792,9 +4787,8 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 
 		for (long filter_index = 0; filter_index < 3; filter_index++)
 		{
-			long filter;
-
-			value = NONE;
+			long filter = NONE;
+			unsigned long value = NONE;
 
 			switch (filter_index)
 			{
@@ -4837,34 +4831,34 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 			}
 		}
 
-		value = 0;
+		real mipmap_bias = 0.0f;
 		if (filter_state && !default_mipmap_bias)
 		{
-			value = *(unsigned long const *)&filter_state->mipmap_bias;
+			mipmap_bias = filter_state->mipmap_bias;
 		}
-		result->mipmap_lod_bias = value;
+		result->mipmap_lod_bias = mipmap_bias;
 
-		value = 0;
+		unsigned long maximum_mipmap_index = 0;
 		if (filter_state && !default_maximum_mipmap_index)
 		{
-			value = filter_state->maximum_mipmap_index;
+			maximum_mipmap_index = filter_state->maximum_mipmap_index;
 		}
-		result->maximum_mipmap_level = value;
+		result->maximum_mipmap_level = maximum_mipmap_index;
 
-		value = 0;
+		unsigned long anisotropy = 0;
 		if (filter_state && !default_anisotropy)
 		{
 			switch (filter_state->anisotropy)
 			{
-			case _shader_texture_state_anisotropy_none: value = 1; break;
-			case _shader_texture_state_anisotropy_2_tap: value = 2; break;
-			case _shader_texture_state_anisotropy_3_tap: value = 3; break;
-			case _shader_texture_state_anisotropy_4_tap: value = 4; break;
+			case _shader_texture_state_anisotropy_none: anisotropy = 1; break;
+			case _shader_texture_state_anisotropy_2_tap: anisotropy = 2; break;
+			case _shader_texture_state_anisotropy_3_tap: anisotropy = 3; break;
+			case _shader_texture_state_anisotropy_4_tap: anisotropy = 4; break;
 			default:
 				match_unreachable(THIS_FILE, 7062);
 			}
 		}
-		result->maximum_anisotropy = value;
+		result->maximum_anisotropy = anisotropy;
 
 		if (texture_state->kill_state.count > 0)
 		{
@@ -4904,29 +4898,29 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 			s_shader_texture_state_misc_state const *misc_state = TAG_BLOCK_GET_ELEMENT(&texture_state->misc_state, 0, s_shader_texture_state_misc_state);
 
 			result->border_color = misc_state->border_color;
-			value = 0;
+			unsigned long color_sign = 0;
 
 			if (TEST_FLAG(misc_state->component_sign_flags, 0))
 			{
-				value |= XBOX_D3DTSIGN_RSIGNED;
+				color_sign |= XBOX_D3DTSIGN_RSIGNED;
 			}
 
 			if (TEST_FLAG(misc_state->component_sign_flags, 1))
 			{
-				value |= XBOX_D3DTSIGN_GSIGNED;
+				color_sign |= XBOX_D3DTSIGN_GSIGNED;
 			}
 
 			if (TEST_FLAG(misc_state->component_sign_flags, 2))
 			{
-				value |= XBOX_D3DTSIGN_BSIGNED;
+				color_sign |= XBOX_D3DTSIGN_BSIGNED;
 			}
 
 			if (TEST_FLAG(misc_state->component_sign_flags, 3))
 			{
-				value |= XBOX_D3DTSIGN_ASIGNED;
+				color_sign |= XBOX_D3DTSIGN_ASIGNED;
 			}
 
-			result->color_sign = value;
+			result->color_sign = color_sign;
 		}
 		else
 		{
@@ -4938,7 +4932,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 	tag_block_index_new(m_pass_postprocess_implementation->texture_state_externs, m_pass_postprocess_definition->externs);
 	tag_block_index_new(m_pass_postprocess_implementation->texture_state_info, m_pass_postprocess_definition->constant_info);
 
-	for (texture_index = 0; texture_index < m_source_implementation->textures.count; texture_index++)
+	for (long texture_index = 0; texture_index < m_source_implementation->textures.count; texture_index++)
 	{
 		s_shader_texture_state const *texture_state = &TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture)->state;
 
@@ -4946,7 +4940,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		{
 			s_shader_state_constant const *constant = TAG_BLOCK_GET_ELEMENT(&texture_state->constants, constant_index, s_shader_state_constant);
 
-			add_texture_state_parameter((byte)texture_index, (byte)constant->constant, constant->source_parameter_name);
+			add_texture_state_parameter((byte)texture_index, constant->constant, constant->source_parameter_name);
 		}
 	}
 
@@ -6271,7 +6265,7 @@ void c_shader_postprocess_builder_new::add_render_state_parameter(word constant,
 	}
 }
 
-void c_shader_postprocess_builder_new::add_texture_state_parameter(byte stage_index, byte constant, string_id parameter_name)
+void c_shader_postprocess_builder_new::add_texture_state_parameter(byte stage_index, word constant, string_id parameter_name)
 {
 	s_shader_pass_parameter const *parameter = get_pass_parameter(parameter_name);
 

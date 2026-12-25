@@ -655,7 +655,7 @@ struct s_shader_pass_postprocess_texture_state
 	unsigned long border_color;
 	unsigned long color_key_color;
 	unsigned long color_sign;
-	unsigned long mipmap_lod_bias;
+	real mipmap_lod_bias;
 };
 
 /* A constant or state that the game supplies. */

@@ -53,6 +53,7 @@ void string_list_add_string(string_list_group_header *string_list, char *string)
 void unicode_string_list_add_string(unicode_string_list_group_header *string_list, wchar_t *string);
 void byteswap_unicode_data(void *block_element, wchar_t *string, long size);
 void import_unicode(void *data, long size);
+bool import_unicode_tag_data(void const *source_data, long size, tag_data *data);
 #endif
 
 #ifdef TAG_BUILD

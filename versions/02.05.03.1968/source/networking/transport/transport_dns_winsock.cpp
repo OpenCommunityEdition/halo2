@@ -151,4 +151,59 @@ bool transport_dns_name_to_address(dns_result *result)
 	return success;
 }
 
+bool transport_dns_address_to_name(dns_result *result)
+{
+	bool success = false;
+
+	if (transport_network_available())
+	{
+		char address[IPV6_ADDRESS_LENGTH];
+		int address_length = 0;
+		int address_type;
+
+		match_assert(THIS_FILE, 146, result != NULL);
+
+		if (result->addresses[0].address_length == IPV4_ADDRESS_LENGTH)
+		{
+			in_addr *ipv4_address = (in_addr *)address;
+
+			ipv4_address->S_un.S_addr = SWAP4(result->addresses[0].address.ipv4_address);
+			address_length = IPV4_ADDRESS_LENGTH;
+			address_type = AF_INET;
+		}
+		else if (result->addresses[0].address_length == IPV6_ADDRESS_LENGTH)
+		{
+			word *ipv6_address = (word *)address;
+
+			ipv6_address[0] = SWAP2(result->addresses[0].address.ipv6_address[0]);
+			ipv6_address[1] = SWAP2(result->addresses[0].address.ipv6_address[1]);
+			ipv6_address[2] = SWAP2(result->addresses[0].address.ipv6_address[2]);
+			ipv6_address[3] = SWAP2(result->addresses[0].address.ipv6_address[3]);
+			ipv6_address[4] = SWAP2(result->addresses[0].address.ipv6_address[4]);
+			ipv6_address[5] = SWAP2(result->addresses[0].address.ipv6_address[5]);
+			ipv6_address[6] = SWAP2(result->addresses[0].address.ipv6_address[6]);
+			ipv6_address[7] = SWAP2(result->addresses[0].address.ipv6_address[7]);
+			address_length = IPV6_ADDRESS_LENGTH;
+			address_type = AF_INET6;
+		}
+		else
+		{
+			error(_error_silent, "reverse dns failed: bad address type");
+		}
+
+		if (address_length != 0)
+		{
+			hostent *host = gethostbyaddr(address, address_length, address_type);
+			if (host != NULL && host->h_aliases[0] != NULL)
+			{
+			strncpy(result->name, host->h_aliases[0], sizeof(result->name));
+			result->name[sizeof(result->name) - 1] = '\0';
+			success = true;
+			}
+		}
+	}
+
+	return success;
+}
+
 #endif // _XBOX

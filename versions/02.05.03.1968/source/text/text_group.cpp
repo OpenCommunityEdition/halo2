@@ -209,6 +209,24 @@ void import_unicode(void *data, long size)
 	}
 }
 
+bool import_unicode_tag_data(void const *source_data, long size, tag_data *data)
+{
+	bool success = false;
+
+	if (tag_data_resize(data, size))
+	{
+		csmemcpy(data->address, source_data, size);
+		import_unicode(data->address, size);
+
+		// drop the byte order mark
+		csmemmove(data->address, (wchar_t *)data->address + 1, size - sizeof(wchar_t));
+		tag_data_resize(data, size - sizeof(wchar_t));
+		success = true;
+	}
+
+	return success;
+}
+
 #endif // TAG_BUILD
 
 wchar_t *unicode_string_list_get_string(long tag_index, short string_index)

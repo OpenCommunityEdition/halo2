@@ -13,7 +13,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "sounds\\import_sound_commands.cpp"
+#define THIS_FILE ".\\sounds\\import_sound_commands.cpp"
 
 /* ---------- classes */
 
@@ -34,16 +34,16 @@ public:
 				run_single_file_command(directory);
 				break;
 			case _sound_import_single_layer:
+			case _sound_import_music:
 				run_single_layer_command(directory);
-				break;
-			case _sound_import_looping:
-				import_sounds(directory, m_import_parameters);
-				break;
-			case _sound_import_multi_layer:
-				import_sounds(directory, m_import_parameters);
 				break;
 			case _sound_import_single_mixed:
 				run_single_mixed_command(directory);
+				break;
+			case _sound_import_multi_layer:
+			case _sound_import_looping:
+			case _sound_import_looping_scenery:
+				import_sounds(directory, m_import_parameters);
 				break;
 		}
 	}
@@ -51,26 +51,40 @@ public:
 private:
 	void run_single_file_command(s_file_reference const *directory)
 	{
-		match_assert(THIS_FILE, 68, m_import_parameters->import_type==_sound_import_single_file);
+		match_assert(THIS_FILE, 74, m_import_parameters->import_type==_sound_import_single_file);
 
-		c_file_finder file_finder(FLAG(_find_files_recursive_bit), directory);
-		s_file_reference file;
-
-		while (file_finder.next(&file, NULL))
+		if (file_is_directory(directory))
 		{
+			c_file_finder file_finder(FLAG(_find_files_recursive_bit), directory);
+			s_file_reference file;
+
+			while (file_finder.next(&file, NULL))
+			{
+				sound_file_info info;
+
+				if (sound_file_info_get(&info, &file))
+				{
+					import_sounds(&file, m_import_parameters);
+				}
+			}
+		}
+		else
+		{
+			s_file_reference file;
+
 			sound_file_info info;
+
+			file_reference_copy(&file, directory);
 
 			if (sound_file_info_get(&info, &file))
 			{
-				import_sounds(&file, m_import_parameters);
+				import_sounds(directory, m_import_parameters);
 			}
 		}
 	}
 
 	void run_single_layer_command(s_file_reference const *directory)
 	{
-		match_assert(THIS_FILE, 87, m_import_parameters->import_type==_sound_import_single_layer);
-
 		long directory_count = 0;
 		c_file_finder file_finder(FLAG(_find_files_enumerate_directories_bit), directory);
 		s_file_reference subdirectory;
@@ -89,7 +103,7 @@ private:
 
 	void run_single_mixed_command(s_file_reference const *directory)
 	{
-		match_assert(THIS_FILE, 109, m_import_parameters->import_type==_sound_import_single_mixed);
+		match_assert(THIS_FILE, 125, m_import_parameters->import_type==_sound_import_single_mixed);
 
 		s_sound_import_parameters file_parameters = *m_import_parameters;
 		s_sound_import_parameters directory_parameters = *m_import_parameters;
@@ -118,7 +132,7 @@ private:
 
 /* ---------- prototypes */
 
-static void import_sounds_from_command_line(sound_import_type import_type, char **arguments);
+static void import_sounds_from_command_line(sound_import_type import_type, char **arguments, bool is_directory);
 
 /* ---------- globals */
 
@@ -146,29 +160,44 @@ long string_list_find(char const *string, long string_count, char const *string_
 	return NONE;
 }
 
+void import_sounds_single(char **arguments)
+{
+	import_sounds_from_command_line(_sound_import_single_file, arguments, false);
+}
+
 void import_sounds_one_shot(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_single_file, arguments);
+	import_sounds_from_command_line(_sound_import_single_file, arguments, true);
 }
 
 void import_sounds_single_layer(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_single_layer, arguments);
+	import_sounds_from_command_line(_sound_import_single_layer, arguments, true);
 }
 
 void import_sounds_single_mixed(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_single_mixed, arguments);
+	import_sounds_from_command_line(_sound_import_single_mixed, arguments, true);
 }
 
 void import_sounds_multi_layer(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_multi_layer, arguments);
+	import_sounds_from_command_line(_sound_import_multi_layer, arguments, true);
 }
 
 void import_sounds_looping(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_looping, arguments);
+	import_sounds_from_command_line(_sound_import_looping, arguments, true);
+}
+
+void import_sounds_looping_scenery(char **arguments)
+{
+	import_sounds_from_command_line(_sound_import_looping_scenery, arguments, true);
+}
+
+void import_sounds_music(char **arguments)
+{
+	import_sounds_from_command_line(_sound_import_music, arguments, true);
 }
 
 void reimport_sound_tags(char **arguments)
@@ -192,7 +221,13 @@ void reimport_sound_tags(char **arguments)
 	}
 }
 
-static void import_sounds_from_command_line(sound_import_type import_type, char **arguments)
+void reimport_sounds_single(char **arguments)
+{
+	initialize_import_sound_globals();
+	reimport_sound_tag(SOUND_DEFINITION_TAG, arguments[0]);
+}
+
+static void import_sounds_from_command_line(sound_import_type import_type, char **arguments, bool is_directory)
 {
 	s_sound_import_parameters parameters;
 
@@ -205,7 +240,15 @@ static void import_sounds_from_command_line(sound_import_type import_type, char 
 
 		file_reference_create(&directory, _file_reference_application_relative);
 		file_reference_add_directory(&directory, "data");
-		file_reference_add_directory(&directory, arguments[0]);
+
+		if (is_directory)
+		{
+			file_reference_add_directory(&directory, arguments[0]);
+		}
+		else
+		{
+			file_reference_set_name(&directory, arguments[0]);
+		}
 
 		c_sound_command_importer importer(&parameters);
 

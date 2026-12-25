@@ -15,6 +15,8 @@ enum sound_import_type
 	_sound_import_single_mixed,
 	_sound_import_multi_layer,
 	_sound_import_looping,
+	_sound_import_looping_scenery,
+	_sound_import_music,
 	NUMBER_OF_SOUND_IMPORT_COMMANDS
 };
 

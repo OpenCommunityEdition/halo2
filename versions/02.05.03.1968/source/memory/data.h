@@ -95,7 +95,7 @@ inline void data_dispose(s_data_array *data)
 
 inline void datum_clear(void *datum, long size)
 {
-	csmemset(offset_pointer(datum, sizeof(s_datum_header)), 0, size - sizeof(s_datum_header));
+	csmemset((byte *)datum + sizeof(s_datum_header), 0, size - sizeof(s_datum_header));
 }
 
 /* ---------- templates */

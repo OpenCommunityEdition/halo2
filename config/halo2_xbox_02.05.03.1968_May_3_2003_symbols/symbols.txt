@@ -578,7 +578,7 @@ _g_debug_frame_text_bounds = 0x00F9D898 user_interface_text.obj size:0x4
 _xbox_sound_cache_globals = 0x00AA661C xbox_sound_cache.obj size:0xC
 
 # xbox_texture_cache.obj
-_xbox_texture_cache_globals = 0x00B28BC4 xbox_texture_cache.obj size:0x20
+_xbox_texture_cache_globals = 0x00B28BD0 xbox_texture_cache.obj size:0x14
 ?circular_queue_verify@@YAXPAUcircular_queue@@@Z = 0x00315CF0 circular_queue.obj
 ?transport_secure_address_decode_internal@@YA_NJJPBUs_transport_secure_address@@GPAUtransport_address@@@Z = 0x00250520 transport_security.obj
 outside 0x0085ADA4 tif_compress.obj _CompressionSchemes +0x30
@@ -3853,3 +3853,26 @@ _communication_recipient_default_look_priorities = 0x007567C4 ai_communication.o
 _communication_player_speaking_priorities = 0x007567D4 ai_communication.obj size:0x10
 _communication_play_delays = 0x00756928 ai_communication.obj size:0x14
 ?global_communication_team_names@@3PAY01PBDA = 0x0080B988 ai_communication.obj size:0x10
+?texture_cache_load_low_detail_textures@@YAXPBUcache_file_header@@@Z = 0x000BB8B0 xbox_texture_cache.obj
+?texture_cache_block_begin@@YAXJ@Z = 0x000BBEF0 xbox_texture_cache.obj
+?texture_cache_verify_texture@@YAXPAUbitmap_data@@W4e_texture_size@@@Z = 0x000BBF70 xbox_texture_cache.obj
+?bitmap_get_low_detail_format@@YAPAUD3DBaseTexture@@PAUbitmap_data@@@Z = 0x000BC3B0 xbox_texture_cache.obj
+?texture_cache_initialize_low_detail_hardware_format@@YAXPAUbitmap_data@@@Z = 0x000BC700 xbox_texture_cache.obj
+_IDirect3DBaseTexture8_Register@8 = 0x000BCA20 xbox_texture_cache.obj
+?texture_cache_report_stab@@YAXPAUbitmap_data@@@Z = 0x000BCA40 xbox_texture_cache.obj
+?compute_ideal_texture_size@@YA?AW4e_texture_size@@PAUbitmap_data@@M@Z = 0x000BCAF0 xbox_texture_cache.obj
+_IDirect3DDevice8_IsBusy@4 = 0x000BCC40 xbox_texture_cache.obj
+_IDirect3DDevice8_KickPushBuffer@4 = 0x000BCC50 xbox_texture_cache.obj
+?texture_cache_usage_block_proc@@YAEJ@Z = 0x000BCC60 xbox_texture_cache.obj
+?texture_cache_locked_block_proc@@YA_NJ@Z = 0x000BCCC0 xbox_texture_cache.obj
+_IDirect3DBaseTexture8_IsBusy@4 = 0x000BCD30 xbox_texture_cache.obj
+?texture_cache_delete_block_proc@@YAXJ@Z = 0x000BCD40 xbox_texture_cache.obj
+?texture_cache_get_texture_cache_packet_name@@YAPBDPADJ@Z = 0x000BCEB0 xbox_texture_cache.obj
+?texture_cache_start_loading_bitmap@@YA_NPAUbitmap_data@@W4e_texture_size@@_N@Z = 0x000BD290 xbox_texture_cache.obj
+?texture_cache_initialize_hardware_format@@YAXPAUbitmap_data@@W4e_texture_size@@PAUD3DBaseTexture@@@Z = 0x000BD630 xbox_texture_cache.obj
+?texture_get_pixels_size@@YAJPBUtexture_datum@@@Z = 0x000BE040 xbox_texture_cache.obj
+?texture_compare_proc@@YA_NJJPBX@Z = 0x000BE080 xbox_texture_cache.obj
+_texture_cache_block_start_time = 0x00B28BCC xbox_texture_cache.obj size:0x4
+_texture_cache_print_blocks = 0x00B28BED xbox_texture_cache.obj size:0x1
+?last_warning_milliseconds@?1??texture_cache_report_stab@@YAXPAUbitmap_data@@@Z@4KA = 0x00B28C10 xbox_texture_cache.obj size:0x4
+?texture_cache_debug_options@@3Utexture_cache_debug_options_definition@@A = 0x00B28BE4 xbox_texture_cache.obj size:0x8

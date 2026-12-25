@@ -122,7 +122,7 @@ static bool tag_vertex_buffer_set_data(rasterizer_vertex_buffer *vertex_buffer, 
 
 static bool tag_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags)
 {
-	bool success = false;
+	bool success;
 
 	match_assert(THIS_FILE, 164, vertex_buffer);
 	match_assert(THIS_FILE, 165, declaration);
@@ -138,6 +138,7 @@ static bool tag_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 
 		if (!tag_hardware_vertex_buffer_new(count, stride, (s_tag_hardware_vertex_buffer **)&vertex_buffer->hardware_format))
 		{
+			success = false;
 			error(_error_silent, "### ERROR failed to create tag file cache vertex buffer");
 		}
 		else
@@ -162,6 +163,10 @@ static bool tag_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 
 			success = true;
 		}
+	}
+	else
+	{
+		success = false;
 	}
 
 	return success;

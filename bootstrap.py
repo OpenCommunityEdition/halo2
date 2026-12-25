@@ -198,16 +198,26 @@ def check_xdk():
         raise SystemExit(f"{XDK_DIR.as_posix()} is not Xbox SDK 5849, the version Halo 2 uses")
 
 
-def split(config, force):
+def homes_of(config):
+    """(map, symbols.txt) of a version whose map knows the objects of folded functions."""
+    if "homes" not in config:
+        return None, None
+    return next((ORIG_DIR.parent / config["homes"]).glob("*.map"), None), CONFIG_DIR.parent / config["homes"] / "symbols.txt"
+
+
+def split_state(config):
+    """What a split depends on."""
+    homes, home_symbols = homes_of(config)
     xbe, linker_map, symbols = executable(config), original(config, "map"), CONFIG_DIR / "symbols.txt"
-    homes = home_symbols = None
-    if "homes" in config:  # a version whose map knows the objects of folded functions
-        homes = next((ORIG_DIR.parent / config["homes"]).glob("*.map"), None)
-        home_symbols = CONFIG_DIR.parent / config["homes"] / "symbols.txt"
     inputs = [xbe, linker_map, symbols, tool("delink"), *([homes, home_symbols] if homes else [])] + \
              [Path("tools") / n for n in ("split.py", "xbe.py", "linker_map.py", "statics.py", "coff.py", "folded.py")]
-    stamp = SPLIT_DIR / "stamp"
-    state = "\n".join([sha256(p) for p in inputs] + config["libraries"])
+    return "\n".join([sha256(p) for p in inputs] + config["libraries"])
+
+
+def split(config, force):
+    xbe, linker_map, symbols = executable(config), original(config, "map"), CONFIG_DIR / "symbols.txt"
+    homes, home_symbols = homes_of(config)
+    stamp, state = SPLIT_DIR / "stamp", split_state(config)
     if not force and stamp.exists() and stamp.read_text() == state:
         print(f"{VERSION}: the split is up to date")
         return
@@ -291,7 +301,8 @@ def include(path, folder=""):
 
 
 def includes_for(folder=""):
-    paths = [HAVOK_DIR / "sdk/include", ROCKALL_DIR, BUILD_DIR, compiler()[1]]
+    generated = [BUILD_DIR] if load_json(CONFIG_DIR / "config.json")["extracted_data"] else []
+    paths = [HAVOK_DIR / "sdk/include", ROCKALL_DIR, *generated, compiler()[1]]
     if compiler()[1] != XDK_DIR / "include":
         paths.append(XDK_DIR.parent / "include")  # the SDK's headers for Windows programs that talk to an Xbox, such as xboxdbg.h
     return [include(p, "" if p.parts[0] == "external_libraries" else folder) for p in paths]

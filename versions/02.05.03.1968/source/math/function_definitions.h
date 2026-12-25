@@ -57,6 +57,37 @@ public:
 	void set_function_type(unsigned char function_type);
 
 	static bool postprocess(long tag_index, void *element, bool for_editing);
+
+	unsigned char get_function_type(void) const;
+	unsigned char get_graph_count(void) const;
+	unsigned char get_color_count(void) const;
+	unsigned long get_color(unsigned char color_index) const;
+	unsigned char get_function_index(unsigned char graph_index) const;
+	unsigned char get_function_index_max(void) const;
+	real get_frequency(unsigned char graph_index) const;
+	real get_phase(unsigned char graph_index) const;
+	real get_amplitude_range_min(unsigned char graph_index) const;
+	real get_amplitude_range_max(unsigned char graph_index) const;
+	unsigned char get_control_point_count(unsigned char graph_index) const;
+	real_point2d const *get_control_point(unsigned char graph_index, unsigned char point_index) const;
+
+	void set_ranged(bool ranged);
+	void set_color_graph_type(unsigned char color_graph_type);
+	void set_color(unsigned char color_index, unsigned long color);
+	void set_clamp_range_min(real clamp_range_min);
+	void set_clamp_range_max(real clamp_range_max);
+	void set_function_index(unsigned char graph_index, unsigned char function_index);
+	void set_frequency(unsigned char graph_index, real frequency);
+	void set_phase(unsigned char graph_index, real phase);
+	void set_amplitude_range_min(unsigned char graph_index, real amplitude_range_min);
+	void set_amplitude_range_max(unsigned char graph_index, real amplitude_range_max);
+	void set_control_point_x(unsigned char graph_index, unsigned char point_index, real x);
+	void set_control_point_y(unsigned char graph_index, unsigned char point_index, real y);
+
+	real get_constant(unsigned char graph_index) const;
+	void set_constant(unsigned char graph_index, real constant);
+	int insert_control_point(unsigned char graph_index, real x);
+	void delete_control_point(unsigned char graph_index, unsigned char point_index);
 #endif
 
 private:

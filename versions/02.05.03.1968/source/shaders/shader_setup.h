@@ -96,8 +96,8 @@ struct s_shader_setup_data
 
 /* ---------- prototypes/SHADER_SETUP.CPP */
 
-real shader_setup_compute_mipmap_lod(short, real, real);
-void shader_setup(long, long, long, long, long, real, s_shader_setup_data *result);
-long shader_setup_get_global_lighting_model_index(long, long);
+real shader_setup_compute_mipmap_lod(short bitmap_size, real texture_scale, real projected_size);
+void shader_setup(long shader_index, long global_lighting_model_index, long layer_index, long pass_index, long implementation_index, real projected_size, s_shader_setup_data *result);
+long shader_setup_get_global_lighting_model_index(long shader_index, long lighting_model_index);
 
 #endif // __SHADER_SETUP_H__

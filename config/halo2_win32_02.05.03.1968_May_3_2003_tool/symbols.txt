@@ -1423,3 +1423,5 @@ outside 0x00B99124 weather_particle_systems.obj _weather_particle_system_globals
 
 # cheats.obj
 ?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
+_error_report_render_globals = 0x00836BB0 error_report_render.obj size:0x4002
+outside 0x0083ABB2 error_report_render.obj _error_report_render_globals +0x4002

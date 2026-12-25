@@ -146,13 +146,13 @@ long c_animation2_graph_definition::state_find_transition(long state_index, stri
 		c_animation2_state_definition *state = get_state(state_index);
 		c_animation2_transition_definition *transition;
 
-		if (state_name == m_default_state_name && state->m_default_transition_index != NONE)
+		if (state_name == m_default_state_name && state->m_transition_hub_index != NONE)
 		{
-			transition = get_transition(state->m_default_transition_index);
+			transition = get_transition(state->m_transition_hub_index);
 
 			if (transition->m_mode_name == mode_name)
 			{
-				result = state->m_default_transition_index;
+				result = state->m_transition_hub_index;
 			}
 		}
 
@@ -301,20 +301,20 @@ long *c_animation2_impulse_definition::get_pointer_to_child_index(long weapon_cl
 	long *result = NULL;
 	long offset;
 
-	switch (m_type)
+	switch (m_type_animation)
 	{
-	case _impulse_type_blend:
+	case _impulse_animation_invalid_type:
 		match_assert(THIS_FILE, 0x653, m_type_child == _impulse_child_blend_type);
 		match_assert(THIS_FILE, 0x654, weapon_class_offset == weapon_type_offset);
 		offset = weapon_class_offset;
 		break;
-	case _impulse_type_single:
+	case _impulse_animation_weaponless_type:
 		offset = 0;
 		break;
-	case _impulse_type_weapon_class:
+	case _impulse_animation_weaponclass_type:
 		offset = weapon_class_offset;
 		break;
-	case _impulse_type_weapon_type:
+	case _impulse_animation_weapontype_type:
 		offset = weapon_type_offset;
 		break;
 	default:
@@ -355,7 +355,7 @@ long c_animation2_graph_definition::impulse_get_blend_screen(long impulse_index,
 
 	if (impulse)
 	{
-		if (impulse->m_type == _impulse_type_single)
+		if (impulse->m_type_animation == _impulse_animation_weaponless_type)
 		{
 			result = impulse->m_blend_screen_index;
 		}

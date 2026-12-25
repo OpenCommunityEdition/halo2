@@ -1556,7 +1556,7 @@ bool weapon_has_first_person_melee_combo(long weapon_index)
 		{
 			animation_graph *model_animation_graph = animation_graph_definition_get(weapon_definition->weapon.interface_definition.first_person.animations.index);
 			c_animation2_graph_definition *graph_definition = animation2_graph_definition_get(model_animation_graph->animation2_graph_index);
-			c_animation2_graph_definition *default_graph = animation2_graph_definition_get(graph_definition->m_default_graph.index);
+			c_animation2_graph_definition *default_graph = animation2_graph_definition_get(graph_definition->m_graph_index);
 			c_animation2_rig_definition *rig = default_graph->get_rig(graph_definition->m_default_rig_index);
 			long mode_index = default_graph->rig_find_mode(graph_definition->m_default_rig_index, rig->m_default_mode_name);
 			long state_index = default_graph->mode_find_state(mode_index, _string_id_melee_1sthit);
@@ -1581,7 +1581,7 @@ animation const *weapon_get_first_person_animation(long weapon_index, long state
 		{
 			animation_graph *model_animation_graph = animation_graph_definition_get(weapon_definition->weapon.interface_definition.first_person.animations.index);
 			c_animation2_graph_definition *graph_definition = animation2_graph_definition_get(model_animation_graph->animation2_graph_index);
-			c_animation2_graph_definition *default_graph = animation2_graph_definition_get(graph_definition->m_default_graph.index);
+			c_animation2_graph_definition *default_graph = animation2_graph_definition_get(graph_definition->m_graph_index);
 			c_animation2_rig_definition *rig = default_graph->get_rig(graph_definition->m_default_rig_index);
 			long impulse_index = NONE;
 			long mode_index = default_graph->rig_find_mode(graph_definition->m_default_rig_index, rig->m_default_mode_name);

@@ -2168,7 +2168,7 @@ bool unit_set_or_test_weapon_label(long unit_index, string_id weapon_label, bool
 
 			if (weapon_type)
 			{
-				unit_animation_set_seat(unit_index, weapon_type->m_mode_name, false);
+				unit_animation_set_seat(unit_index, weapon_type->m_default_mode_name, false);
 				success = unit->unit.animation.weapon.set_weapon(&unit->object.animation, weapon_type->m_name);
 				match_assert(THIS_FILE, 3153, success);
 				unit_animation_update_impulses_on_graph_change(unit_index);
@@ -6466,7 +6466,7 @@ void unit_stop_custom_animation(long unit_index, long seat_name)
 				long unit_graph_index = unit->object.animation.get_graph_tag_index();
 				animation_graph *animation_graph_definition = animation_graph_definition_get(model_definition->animation_graph.index);
 				c_animation2_graph_definition *default_graph = animation2_graph_definition_get(animation_graph_definition->animation2_graph_index);
-				long original_graph_index = default_graph->m_default_graph.index;
+				long original_graph_index = default_graph->m_graph_index;
 
 				if (original_graph_index != unit_graph_index)
 				{
@@ -6539,7 +6539,7 @@ bool unit_start_user_animation(long unit_index, long animation_graph_index, char
 		unit_datum *unit = unit_get(unit_index);
 		animation_graph *animation_graph_definition = animation_graph_definition_get(animation_graph_index);
 		c_animation2_graph_definition *animation2_graph = animation2_graph_definition_get(animation_graph_definition->animation2_graph_index);
-		long new_graph_index = animation2_graph->m_default_graph.index;
+		long new_graph_index = animation2_graph->m_graph_index;
 		long unit_graph_index = unit->object.animation.get_graph_tag_index();
 		c_animation2_graph_definition *new_graph;
 		c_animation2_rig_definition *rig;

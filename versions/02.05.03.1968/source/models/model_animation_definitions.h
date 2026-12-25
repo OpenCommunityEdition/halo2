@@ -45,6 +45,16 @@ enum
 	NUMBER_OF_ANIMATION_GRAPH_NODE_FLAGS
 };
 
+/* animation_graph.flags */
+enum
+{
+	_animation_graph_compress_all_animations_bit = 0,
+	_animation_graph_force_idle_compression_bit,
+	_animation_graph_inheritance_completed_bit,
+	_animation_graph_uses_animation2_bit,
+	NUMBER_OF_ANIMATION_GRAPH_FLAGS
+};
+
 /* ---------- forward declarations */
 
 enum string_id;
@@ -181,6 +191,15 @@ struct animation_graph_animation_index
 	short animation_index;
 };
 
+struct animation_graph_object_overlay
+{
+	short animation_index;
+	short function_index;
+	short function_controls;
+	short pad;
+	long unused[3];
+};
+
 struct animation_graph_ik_point
 {
 	c_old_string_id marker_name;
@@ -299,6 +318,7 @@ void *animation_get_frame_info(animation const *animation, short frame_index, sh
 animation *animation_graph_get_animation(animation_graph const *animation_graph, short animation_index);
 
 #ifdef TAG_BUILD
+char *animation_list_get_string(animation_list const *list, short index);
 animation_graph_unit_seat *find_or_add_seat(animation_graph *animation_graph, char const *name, bool *added);
 animation_graph_weapon_class *find_weapon_class(animation_graph_unit_seat *seat, char const *name);
 animation_graph_weapon_class *find_or_add_weapon_class(animation_graph_unit_seat *seat, char const *name, bool *added);
@@ -319,6 +339,11 @@ extern animation_list first_person_weapon_animation_list;
 extern animation_list weapon_animation_list;
 extern animation_list vehicle_animation_list;
 extern animation_list device_animation_list;
+
+extern tag_block_definition animation_block;
+extern tag_block_definition animation_graph_node_block;
+extern tag_block_definition animation_graph_sound_reference_block;
+extern tag_struct_definition animation_aiming_screen_struct;
 #endif
 
 extern string_id damage_type_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_TYPES];

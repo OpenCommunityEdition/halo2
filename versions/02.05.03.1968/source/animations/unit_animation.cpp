@@ -222,7 +222,7 @@ bool unit_animation_set_seat(long unit_index, string_id new_seat, bool use_defau
 				{
 					c_animation2_mode_definition *mode = unit->object.animation.get_graph()->get_mode(current_mode_index);
 
-					result = unit->unit.animation.weapon.set_weapon(&unit->object.animation, mode->m_default_weapon_name);
+					result = unit->unit.animation.weapon.set_weapon(&unit->object.animation, mode->m_default_weapon_type_name);
 				}
 			}
 
@@ -234,7 +234,7 @@ bool unit_animation_set_seat(long unit_index, string_id new_seat, bool use_defau
 				{
 					c_animation2_mode_definition *mode = unit->object.animation.get_graph()->get_mode(current_mode_index);
 
-					result = unit->unit.animation.weapon.set_weapon(&unit->object.animation, mode->m_default_weapon_name);
+					result = unit->unit.animation.weapon.set_weapon(&unit->object.animation, mode->m_default_weapon_type_name);
 				}
 			}
 

@@ -679,16 +679,16 @@ void vehicle_preprocess_node_orientations(long vehicle_index, real_orientation *
 		{
 			success = false;
 
-			if (rig_impulse_offset < rig->m_device_impulse_list.m_elements.count)
+			if (rig_impulse_offset < rig->m_fulltime_parallel_impulse_list.m_elements.count)
 			{
-				impulse_index = *rig->m_device_impulse_list.get_element(rig_impulse_offset);
+				impulse_index = *rig->m_fulltime_parallel_impulse_list.get_element(rig_impulse_offset);
 				success = true;
 				rig_impulse_offset++;
 			}
 
-			if (!success && mode && mode_impulse_offset < mode->m_device_impulse_list.m_elements.count)
+			if (!success && mode && mode_impulse_offset < mode->m_fulltime_parallel_impulse_list.m_elements.count)
 			{
-				impulse_index = *mode->m_device_impulse_list.get_element(mode_impulse_offset);
+				impulse_index = *mode->m_fulltime_parallel_impulse_list.get_element(mode_impulse_offset);
 				success = true;
 				mode_impulse_offset++;
 			}

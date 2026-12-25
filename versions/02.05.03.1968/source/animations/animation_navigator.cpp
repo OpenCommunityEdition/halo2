@@ -542,7 +542,7 @@ bool c_animation2_graph_navigator::reset_graph(long graph_index, bool reset)
 
 		c_animation2_graph_definition *graph = animation2_graph_definition_get(graph_index);
 
-		m_graph_index = graph->m_default_graph.index;
+		m_graph_index = graph->m_graph_index;
 		m_rig_index = graph->m_default_rig_index;
 	}
 
@@ -695,9 +695,9 @@ bool c_animation2_graph_navigator::update_impulse_navigator(c_animation2_impulse
 
 	if (impulse)
 	{
-		if (TEST_FLAG(impulse->m_flags, 2))
+		if (TEST_FLAG(impulse->m_flags, _impulse_parallel_impulse_bit))
 		{
-			if (!TEST_FLAG(impulse->m_flags, 1))
+			if (!TEST_FLAG(impulse->m_flags, _impulse_modeless_bit))
 			{
 				result = find_parallel_impulse(impulse_navigator, weapon, impulse->m_name);
 			}
@@ -721,7 +721,7 @@ bool c_animation2_impulse_navigator::set_animation_from_weapon(c_animation2_grap
 	m_animation_index = NONE;
 	m_frame_time = 0.0f;
 
-	if (impulse && impulse->m_type != 3 && impulse->m_type != NONE)
+	if (impulse && impulse->m_type_animation != 3 && impulse->m_type_animation != NONE)
 	{
 		success = true;
 		m_animation_index = impulse->get_animation_index(weapon);

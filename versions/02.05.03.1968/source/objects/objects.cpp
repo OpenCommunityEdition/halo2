@@ -2671,18 +2671,18 @@ void object_compute_node_matrices(long object_index)
 
 					object->object.animation.get_graph_classes(NULL, &rig);
 
-					for (overlay_index = 0; overlay_index < rig->m_device_impulse_list.m_elements.count; overlay_index++)
+					for (overlay_index = 0; overlay_index < rig->m_fulltime_parallel_impulse_list.m_elements.count; overlay_index++)
 					{
 						c_animation2_impulse_navigator impulse_navigator;
 
 						impulse_navigator.reset();
-						impulse_navigator.set_impulse(&object->object.animation, NULL, *rig->m_device_impulse_list.get_element(overlay_index));
+						impulse_navigator.set_impulse(&object->object.animation, NULL, *rig->m_fulltime_parallel_impulse_list.get_element(overlay_index));
 
 						if (impulse_navigator.valid())
 						{
 							c_animation2_impulse_definition *impulse = impulse_navigator.get_impulse(&object->object.animation);
 
-							if (TEST_FLAG(impulse->m_flags, _impulse_follows_object_function_bit) && impulse->m_object_function_index < object_definition->object.functions.count)
+							if (TEST_FLAG(impulse->m_flags, _impulse_function_extension_bit) && impulse->m_object_function_index < object_definition->object.functions.count)
 							{
 								object_function_definition *function = TAG_BLOCK_GET_ELEMENT(&object_definition->object.functions, impulse->m_object_function_index, object_function_definition);
 								animation const *overlay_animation = impulse_navigator.get_animation(&object->object.animation);

@@ -228,7 +228,7 @@ void scripted_camera_set_animation_relative(long animation_graph_index, char con
 
 			if (animation2_graph)
 			{
-				c_animation2_graph_definition const *default_graph = animation2_graph_definition_get(animation2_graph->m_default_graph.index);
+				c_animation2_graph_definition const *default_graph = animation2_graph_definition_get(animation2_graph->m_graph_index);
 
 				if (default_graph)
 				{
@@ -710,7 +710,7 @@ void scripted_camera_update(void *unused_void_camera, camera_control const *cont
 		{
 			animation_graph const *animation_graph_definition = animation_graph_definition_get(camera_script_globals.animation.animation_graph_index);
 			c_animation2_graph_definition const *animation2_graph = animation_graph_get_animation2_graph(animation_graph_definition);
-			c_animation2_graph_definition const *default_graph = animation2_graph_definition_get(animation2_graph->m_default_graph.index);
+			c_animation2_graph_definition const *default_graph = animation2_graph_definition_get(animation2_graph->m_graph_index);
 			c_animation2_rig_definition const *rig = default_graph->get_rig(animation2_graph->m_default_rig_index);
 			animation const *animation = rig->get_animation(camera_script_globals.animation.animation_index);
 			short frame_index;

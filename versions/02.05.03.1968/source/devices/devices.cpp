@@ -314,16 +314,16 @@ void device_preprocess_node_orientations(long device_index, real_orientation *no
 		{
 			valid_impulse = false;
 
-			if (rig_impulse < rig->m_device_impulse_list.m_elements.count)
+			if (rig_impulse < rig->m_fulltime_parallel_impulse_list.m_elements.count)
 			{
-				impulse_index = *rig->m_device_impulse_list.get_element(rig_impulse);
+				impulse_index = *rig->m_fulltime_parallel_impulse_list.get_element(rig_impulse);
 				valid_impulse = true;
 				rig_impulse++;
 			}
 
-			if (!valid_impulse && mode != NULL && mode_impulse < mode->m_device_impulse_list.m_elements.count)
+			if (!valid_impulse && mode != NULL && mode_impulse < mode->m_fulltime_parallel_impulse_list.m_elements.count)
 			{
-				impulse_index = *mode->m_device_impulse_list.get_element(mode_impulse);
+				impulse_index = *mode->m_fulltime_parallel_impulse_list.get_element(mode_impulse);
 				valid_impulse = true;
 				mode_impulse++;
 			}

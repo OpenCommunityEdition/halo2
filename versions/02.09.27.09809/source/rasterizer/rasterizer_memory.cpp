@@ -92,10 +92,12 @@ void rasterizer_memory_initialize(
 	rasterizer_memory_globals.CPU_puddle_size= 0;
 	csmemset(rasterizer_memory_globals.CPU_memory_pool, 0, sizeof(rasterizer_memory_globals.CPU_memory_pool));
 	csmemset(rasterizer_memory_globals.CPU_puddle, 0, sizeof(rasterizer_memory_globals.CPU_puddle));
+#ifdef _XBOX
 	rasterizer_memory_globals.GPU_memory_pool_index= 0;
 	rasterizer_memory_globals.GPU_memory_pool_size= 0;
 	rasterizer_memory_globals.GPU_memory_pool_size_max= 0;
 	rasterizer_memory_globals.GPU_memory_pool_size_max&= ~(k_rasterizer_memory_block_size_in_bytes - 1);
+#endif
 	rasterizer_memory_globals.vertex_buffer_index= 0;
 	csmemset(rasterizer_memory_globals.vertex_buffers, 0, sizeof(rasterizer_memory_globals.vertex_buffers));
 	rasterizer_memory_globals.initialized= true;

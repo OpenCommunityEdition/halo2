@@ -6,6 +6,7 @@
 #include "cache/cache_files.h"
 #include "cache/geometry_cache.h"
 #include "cseries/cseries_errors.h"
+#include "errors/error_report_render.h"
 #include "game/players.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/color_math.h"
@@ -26,6 +27,9 @@
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#include "scenario/scenario.h"
+#include "structures/structure_bsp_definitions.h"
+#include "structures/structure_lightmap_definitions.h"
 #include "visibility/visibility_collection.h"
 #include "visibility/visibility_collection_collection.h"
 
@@ -101,6 +105,9 @@ static void rasterizer_error_report_model_begin(long object_index, short flags)
 					skinning_storage.base_node_matrix_count = (word)render_model_build_skinning_for_base_nodes(model_definition->render_model.index, node_matrices, skinning_storage.matrices);
 					skinning = &skinning_storage;
 					match_assert(THIS_FILE, 148, skinning);
+#ifdef TAG_BUILD
+					error_report_render(&model->errors, skinning);
+#endif
 					match_assert(THIS_FILE, 151, skinning->base_node_matrix_count<MAXIMUM_NODES_PER_MODEL);
 				}
 
@@ -463,6 +470,9 @@ void rasterizer_error_report_model_end(long object_index, long render_model_inde
 
 static void rasterizer_draw_environment_error_report(void)
 {
+#ifdef TAG_BUILD
+	error_report_render(&global_structure_bsp_get()->errors, NULL);
+#endif
 }
 
 static bool rasterizer_debug_drawing_active(void)
@@ -479,7 +489,11 @@ static bool rasterizer_debug_drawing_active(void)
 		|| debug_render_model_all_costs
 		|| debug_render_model_names
 		|| debug_render_model_nodes
-		|| debug_render_model_markers;
+		|| debug_render_model_markers
+#ifdef TAG_BUILD
+		|| error_report_render_active()
+#endif
+		;
 
 	return active;
 }

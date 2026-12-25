@@ -25,6 +25,45 @@
 
 #define THIS_FILE "\\halo2\\source\\objects\\object_definitions.cpp"
 
+enum
+{
+	k_maximum_object_functions = 256,
+	k_maximum_number_of_attachments_per_object = 16,
+	MAXIMUM_WIDGETS_PER_OBJECT = 4,
+	MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_INITIAL_PERMUTATIONS = 32,
+	MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_FUNCTIONS = 4
+};
+
+/* object_ai_properties.ai_size */
+enum
+{
+	_object_ai_size_default = 0,
+	_object_ai_size_tiny,
+	_object_ai_size_small,
+	_object_ai_size_medium,
+	_object_ai_size_large,
+	_object_ai_size_huge,
+	_object_ai_size_immobile,
+	NUMBER_OF_OBJECT_AI_SIZES
+};
+
+/* _object_definition.sweetener_size */
+enum
+{
+	_object_sweetener_size_small = 0,
+	_object_sweetener_size_medium,
+	_object_sweetener_size_large,
+	NUMBER_OF_OBJECT_SWEETENER_SIZES
+};
+
+/* ---------- structures */
+
+struct s_old_object_function_definition
+{
+	long unused[19];
+	string_id usage;
+};
+
 /* ---------- prototypes */
 
 static bool object_function_postprocess(long tag_index, s_object_function_definition *function, bool for_editing);
@@ -55,7 +94,7 @@ GLOBAL_TAG_ENUM(global_object_change_color_enum, NUMBER_OF_CHANGE_COLOR_REFERENC
 	"quaternary"
 };
 
-TAG_FLAGS(object_function_flags, NUMBER_OF_OBJECT_FUNCTION_DEFINITION_FLAGS)
+TAG_FLAGS(object_function_flags, 4)
 {
 	"invert#result of function is one minus actual result",
 	"mapping does not controls active#the curve mapping can make the function active/inactive",
@@ -154,7 +193,7 @@ TAG_ENUM(object_ai_size_enum, NUMBER_OF_OBJECT_AI_SIZES)
 	"immobile"
 };
 
-TAG_FLAGS(object_ai_properties_flags, NUMBER_OF_OBJECT_AI_PROPERTIES_FLAGS)
+TAG_FLAGS(object_ai_properties_flags, 3)
 {
 	"detroyable cover",
 	"pathfinding ignore when dead",
@@ -173,7 +212,7 @@ TAG_BLOCK(object_ai_properties_block, 1, sizeof(struct object_ai_properties), NU
 
 static TAG_REFERENCE_DEFINITION(object_model_reference, MODEL_DEFINITION_TAG);
 
-TAG_ENUM(object_lightmap_shadow_mode_enum, NUMBER_OF_OBJECT_LIGHTMAP_SHADOW_MODES)
+TAG_ENUM(object_lightmap_shadow_mode_enum, 3)
 {
 	"default",
 	"never",

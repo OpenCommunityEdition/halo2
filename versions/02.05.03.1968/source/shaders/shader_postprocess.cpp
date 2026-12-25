@@ -29,6 +29,15 @@ struct s_temp_constant
 	real_vector4d value;
 };
 
+/* the channels of a pixel32 */
+struct s_pixel32_channels
+{
+	unsigned long blue : 8;
+	unsigned long green : 8;
+	unsigned long red : 8;
+	unsigned long alpha : 8;
+};
+
 /* ---------- prototypes */
 
 static bool shader_postprocess_build_lighting_model(tag_block const *shader_parameters, s_shader_template_definition const *shader_template, s_shader_template_global_lighting_model_reference const *src_lighting_model, s_shader_postprocess_global_lighting_model *new_lighting_model);
@@ -514,21 +523,21 @@ static bool shader_postprocess_build_ps_constants(tag_block const *shader_parame
 			switch (constant->component_mask)
 			{
 			case _shader_component_mask_x_value:
-				((byte *)&postprocess_constant->value)[2] = (byte)(pixel >> 16);
+				((s_pixel32_channels *)&postprocess_constant->value)->red = pixel >> 16;
 				break;
 			case _shader_component_mask_y_value:
-				((byte *)&postprocess_constant->value)[1] = (byte)(pixel >> 16);
+				((s_pixel32_channels *)&postprocess_constant->value)->green = pixel >> 16;
 				break;
 			case _shader_component_mask_z_value:
-				((byte *)&postprocess_constant->value)[0] = (byte)(pixel >> 16);
+				((s_pixel32_channels *)&postprocess_constant->value)->blue = pixel >> 16;
 				break;
 			case _shader_component_mask_w_value:
-				((byte *)&postprocess_constant->value)[3] = (byte)(pixel >> 16);
+				((s_pixel32_channels *)&postprocess_constant->value)->alpha = pixel >> 16;
 				break;
 			case _shader_component_mask_xyz_rgb_color:
-				((byte *)&postprocess_constant->value)[2] = (byte)(pixel >> 16);
-				((byte *)&postprocess_constant->value)[1] = (byte)(pixel >> 8);
-				((byte *)&postprocess_constant->value)[0] = (byte)pixel;
+				((s_pixel32_channels *)&postprocess_constant->value)->red = pixel >> 16;
+				((s_pixel32_channels *)&postprocess_constant->value)->green = pixel >> 8;
+				((s_pixel32_channels *)&postprocess_constant->value)->blue = pixel;
 				break;
 			default:
 				match_unreachable(THIS_FILE, 695);

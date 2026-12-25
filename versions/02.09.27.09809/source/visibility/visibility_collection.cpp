@@ -1141,7 +1141,7 @@ bool c_visibility_collection::create_render_visible_sections_from_object(long in
 	render_lod_new_get_model_info(creation_data.object_index, get_collection_type(), creation_data.lod_distance, creation_data.screen_pixels, &creation_data.info, &creation_data.object_center, ignore_first_person, creation_data.sky);
 
 	creation_data.section_flags |= FLAG(_render_visible_section_has_region_cluster_memory_bit);
-	creation_data.section_flags |= FLAG(_render_visible_section_object_bit);
+	creation_data.section_flags |= FLAG(_render_visible_section_is_strip_bit);
 
 	if (first_person_shadow)
 	{

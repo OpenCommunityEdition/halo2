@@ -423,7 +423,7 @@ void rasterizer_visible_section_part_render(
 			rasterizer_visible_section_submit_shader(visible_index, part, shader_index, level_of_detail, layer_index, pass_index, geometry->implementation_index, screen_pixels);
 			rasterizer_visible_section_extra_state_begin(visible_index, layer_index, is_water, hack_palette);
 
-			bool strip = TEST_BIT(visible_section->flags, _render_visible_section_object_bit);
+			bool strip = TEST_BIT(visible_section->flags, _render_visible_section_is_strip_bit);
 			strip = strip && !TEST_BIT(part->flags, _geometry_part_no_strips_bit);
 			bool subparts = TEST_BIT(visible_section->flags, _render_visible_section_has_subpart_visibilty_bit) && visible_section->subpart_visible_bitvector && geometry_section->subparts.count;
 			long index_count = rasterizer_visible_section_submit_indices(geometry_section, part, shader_index, strip, subparts, visible_section->subpart_visible_bitvector);

@@ -395,6 +395,11 @@ public:
 		return m_raw_vertices.count;
 	}
 
+	triangle_buffer const *get_triangle_buffer() const
+	{
+		return &m_triangle_buffer;
+	}
+
 	long get_index_count() const
 	{
 		return m_indices.count;

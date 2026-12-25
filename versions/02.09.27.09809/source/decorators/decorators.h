@@ -133,6 +133,26 @@ public:
 	}
 
 #ifdef TAG_BUILD
+	triangle_buffer const *get_decal_triangle_buffer() const
+	{
+		return &get_data()->decal_triangle_buffer;
+	}
+
+	long get_decal_vertex_count() const
+	{
+		return get_data()->decal_vertices.count;
+	}
+
+	triangle_buffer const *get_sprite_triangle_buffer() const
+	{
+		return &get_data()->sprite_triangle_buffer;
+	}
+
+	long get_sprite_vertex_count() const
+	{
+		return get_data()->sprite_vertices.count;
+	}
+
 	void initialize();
 	long add_placement(s_decorator_placement const &placement);
 	void insert_placement(s_decorator_placement const &placement, long placement_index);

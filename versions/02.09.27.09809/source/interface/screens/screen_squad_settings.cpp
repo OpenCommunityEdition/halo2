@@ -187,7 +187,7 @@ void c_squad_settings_list::setting_selected(s_event_record *const &event, long 
 			change_optimatch_hopper(event);
 			break;
 		default:
-			match_unreachable(THIS_FILE, 175);
+			match_unreachable(THIS_FILE, 174);
 		}
 	}
 }

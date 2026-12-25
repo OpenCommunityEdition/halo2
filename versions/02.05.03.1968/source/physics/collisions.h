@@ -73,10 +73,6 @@ enum
 		FLAG(_collision_test_front_facing_surfaces_bit) |
 		FLAG(_collision_test_structure_bit),
 
-	_collision_test_structure_geometry_flags =
-		FLAG(_collision_test_front_facing_surfaces_bit) |
-		FLAG(_collision_test_structure_bit),
-
 	_collision_test_environment_flags =
 		_collision_test_structure_geometry_flags |
 		FLAG(_collision_test_media_bit),

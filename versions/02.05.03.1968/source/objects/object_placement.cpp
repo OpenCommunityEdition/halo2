@@ -5,7 +5,9 @@
 #include "cutscene/cinematics.h"
 #include "editor/editor_stubs.h"
 #include "game/game.h"
+#include "math/random_math.h"
 #include "math/real_math.h"
+#include "models/model_definitions.h"
 #include "objects/object_definitions.h"
 #include "objects/object_placement.h"
 #include "objects/object_scenario_definitions.h"
@@ -27,6 +29,13 @@ enum
 	_object_mask_placed_on_bsp_switch = _object_mask_scenery | _object_mask_light_fixture
 };
 
+/* ---------- prototypes */
+
+#ifdef TAG_BUILD
+static bool valid_object_placement(object_placement_data const *data);
+static void object_placement_determine_bsp_attachment(void);
+#endif
+
 /* ---------- code */
 
 void object_placement_initialize(void)
@@ -47,6 +56,10 @@ void object_placement_dispose_from_old_map(void)
 
 void object_placement_initialize_for_new_structure_bsp(void)
 {
+#ifdef TAG_BUILD
+	object_placement_determine_bsp_attachment();
+#endif
+
 	if (!game_in_editor() && (!cinematic_in_progress() || !cinematic_globals->cinematic_suppress_bsp_object_creation))
 	{
 		scenario *scenario = global_scenario_get();
@@ -133,6 +146,11 @@ bool object_placement_data_new_from_scenario_object(short object_type, s_scenari
 		&& scenario_object->header.palette_entry_index != NONE
 		&& IN_RANGE(scenario_object->header.palette_entry_index, 0, palette->count - 1))
 	{
+#ifdef TAG_BUILD
+		match_vassert(THIS_FILE, 167, type_definition->palette_tag_block_definition == palette->definition,
+			"object type passed to object_placement_data_new_from_scenario_object doesn't match the palette");
+#endif
+
 		scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(palette, scenario_object->header.palette_entry_index, scenario_object_palette_entry);
 
 		if (palette_entry->reference.index != NONE)
@@ -157,6 +175,154 @@ bool object_placement_data_new_from_scenario_object(short object_type, s_scenari
 
 	return success;
 }
+
+#ifdef TAG_BUILD
+
+static bool valid_object_placement(object_placement_data const *data)
+{
+	bool valid = true;
+
+	if (global_structure_bsp_index != NONE)
+	{
+		object_definition *definition = object_definition_get(data->definition_index);
+		real_matrix4x3 matrix;
+		real_point3d bounding_sphere_center;
+
+		matrix4x3_from_point_and_vectors(&matrix, &data->position, &data->forward, &data->up);
+		matrix4x3_transform_point(&matrix, &definition->object.bounding_offset, &bounding_sphere_center);
+		valid = scenario_leaf_index_from_point(&data->position) != NONE || scenario_leaf_index_from_point(&bounding_sphere_center) != NONE;
+	}
+
+	return valid;
+}
+
+long object_placement_synchronize_in_editor(long object_index, short object_type, long scenario_datum_index)
+{
+	scenario *scenario = global_scenario_get();
+	long scenario_datum_element_size;
+	tag_block *scenario_datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
+	tag_block *scenario_palette = scenario_get_object_type_scenario_palette(scenario, object_type);
+
+	global_random_seed_allow_use();
+
+	if (scenario_datum_index >= 0 && scenario_datum_index < scenario_datums->count)
+	{
+		s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, scenario_datum_index, scenario_datum_element_size);
+		object_datum *object = object_try_and_get(object_index);
+		long definition_index = NONE;
+		object_placement_data data;
+		bool valid;
+
+		if (scenario_object->header.palette_entry_index >= 0 && scenario_object->header.palette_entry_index < scenario_palette->count)
+		{
+			definition_index = TAG_BLOCK_GET_ELEMENT(scenario_palette, scenario_object->header.palette_entry_index, scenario_object_palette_entry)->reference.index;
+		}
+
+		valid = object_placement_data_new_from_scenario_object(object_type, scenario_object, scenario_palette, &data) && valid_object_placement(&data);
+
+		if (object != NULL)
+		{
+			if (definition_index != NONE
+				&& object->definition_index == definition_index
+				&& object_get_variant_index(object_index) == object_lookup_variant_index_from_name(object_index, data.variant_name))
+			{
+				if (!valid)
+				{
+					object_delete(object_index);
+					object_index = NONE;
+				}
+			}
+			else
+			{
+				object_delete(object_index);
+				object = NULL;
+			}
+		}
+
+		if (object == NULL)
+		{
+			object_index = NONE;
+
+			if (definition_index != NONE && valid)
+			{
+				object_index = object_new(&data);
+
+				if (object_index != NONE)
+				{
+					object_type_place(object_index, scenario_object);
+				}
+			}
+		}
+
+		if (object_index != NONE)
+		{
+			object_datum *object = object_get(object_index);
+			object_definition *definition = object_definition_get(object->definition_index);
+			real_matrix4x3 matrix;
+			real_point3d position;
+
+			matrix4x3_rotation_from_angles(&matrix, scenario_object->object.rotation.yaw, scenario_object->object.rotation.pitch, scenario_object->object.rotation.roll);
+			match_assert_valid_real_matrix4x3(THIS_FILE, 299, &matrix);
+			position = scenario_object->object.position;
+
+			if (definition->object.model.index != NONE)
+			{
+				s_model_definition *model = model_definition_get(definition->object.model.index);
+
+				if (model->physics.index != NONE)
+				{
+					position.z += object->object.bounding_sphere_radius * 0.5f;
+				}
+			}
+
+			object_set_position(object_index, &position, &matrix.forward, &matrix.up);
+			object->object.name_index = scenario_object->header.name_index;
+			object->object.scenario_datum_index = scenario_datum_index;
+
+			if (!realcmp(object->object.scale, scenario_object->object.scale))
+			{
+				object_set_scale(object_index, scenario_object->object.scale, 0);
+			}
+		}
+
+		if (scenario_object->header.name_index != NONE)
+		{
+			scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, scenario_object->header.name_index, scenario_object_name);
+
+			object_name->runtime_object_type = object_type;
+			object_name->runtime_scenario_datum_index = (short)scenario_datum_index;
+			object_set_object_index_for_name_index(scenario_object->header.name_index, object_index);
+		}
+	}
+
+	global_random_seed_disallow_use();
+
+	return object_index;
+}
+
+void object_placement_synchronize_in_game(short object_type, long scenario_datum_index)
+{
+	c_object_iterator<object_datum> iterator;
+	long object_index;
+
+	iterator.begin(FLAG(object_type), 0);
+	object_index = NONE;
+
+	while (iterator.next())
+	{
+		object_datum *object = iterator.get_datum();
+
+		if (object->object.type == object_type && object->object.scenario_datum_index == scenario_datum_index)
+		{
+			object_index = iterator.get_index();
+			break;
+		}
+	}
+
+	object_placement_synchronize_in_editor(object_index, object_type, scenario_datum_index);
+}
+
+#endif
 
 bool object_placement_inside_structure_bsp(short object_type, s_scenario_object const *scenario_object)
 {
@@ -189,6 +355,85 @@ bool object_placement_inside_structure_bsp(short object_type, s_scenario_object 
 
 	return inside_bsp;
 }
+
+#ifdef TAG_BUILD
+
+/* Every object that has a name is found through the name. */
+void scenario_placement_postprocess_object_names(scenario *scenario, bool for_runtime)
+{
+	if (!for_runtime)
+	{
+		short object_type;
+
+		for (object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+		{
+			object_type_definition *definition = object_type_definition_get(object_type);
+
+			if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
+			{
+				long scenario_datum_element_size;
+				tag_block *scenario_datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
+				short scenario_datum_index;
+
+				for (scenario_datum_index = 0; scenario_datum_index < scenario_datums->count; scenario_datum_index++)
+				{
+					s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, scenario_datum_index, scenario_datum_element_size);
+
+					if (scenario_object->header.name_index != NONE)
+					{
+						if (scenario_object->header.name_index >= 0 && scenario_object->header.name_index < scenario->object_names.count)
+						{
+							scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, scenario_object->header.name_index, scenario_object_name);
+
+							object_name->runtime_object_type = object_type;
+							object_name->runtime_scenario_datum_index = scenario_datum_index;
+						}
+						else
+						{
+							/* the object type is passed twice */
+							error(_error_silent, "scenario_placement_postprocess_object_names: object type %d, datum #%d has invalid name index #%d not in [0, %d)",
+								object_type, object_type, scenario_datum_index, scenario_object->header.name_index, scenario->object_names.count);
+							scenario_object->header.name_index = NONE;
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+static void object_placement_determine_bsp_attachment(void)
+{
+	if (!game_in_editor() && global_structure_bsp_index != NONE)
+	{
+		scenario *scenario = global_scenario_get();
+		short object_type;
+
+		for (object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+		{
+			if (TEST_FLAG(_object_mask_placed_on_bsp_switch, object_type))
+			{
+				object_type_definition *definition = object_type_definition_get(object_type);
+
+				if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
+				{
+					long scenario_datum_element_size;
+					tag_block *scenario_datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
+					short scenario_datum_index;
+
+					for (scenario_datum_index = 0; scenario_datum_index < scenario_datums->count; scenario_datum_index++)
+					{
+						s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, scenario_datum_index, scenario_datum_element_size);
+
+						SET_FLAG(scenario_object->object.manual_bsp_flags, global_structure_bsp_index, object_placement_inside_structure_bsp(object_type, scenario_object));
+					}
+				}
+			}
+		}
+	}
+}
+
+#endif
 
 void object_placement_create_objects(long game_mode)
 {

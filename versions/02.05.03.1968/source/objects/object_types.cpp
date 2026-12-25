@@ -21,6 +21,7 @@
 #include "objects/scenery.h"
 #include "objects/scenery_definitions.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_object_definitions.h"
 #include "sound/sound_scenery.h"
 #include "tag_files/tag_group_tags.h"
 #include "units/bipeds.h"
@@ -35,6 +36,13 @@
 #define THIS_FILE "\\prophets\\source\\objects\\object_types.cpp"
 
 /* ---------- macros */
+
+/* only the tools know the definitions of the tag blocks */
+#ifdef TAG_BUILD
+#define OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(placement_tag_block_definition, palette_tag_block_definition) placement_tag_block_definition, palette_tag_block_definition,
+#else
+#define OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(placement_tag_block_definition, palette_tag_block_definition)
+#endif
 
 #define assert_valid_object_type(line, object_type) \
 	match_vassert(THIS_FILE, line, (object_type)>=0 && (object_type)<NUMBER_OF_OBJECT_TYPES, \
@@ -70,6 +78,7 @@ object_type_definition object_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	object_render_debug,										/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(NULL, NULL)
 	{ &object_data_definition }	/* part_definitions */
 };
 
@@ -101,6 +110,7 @@ object_type_definition unit_data_definition =
 	NULL,														/* reset */
 	unit_notify_impulse_sound,									/* notify_impulse_sound */
 	unit_render_debug,											/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(NULL, NULL)
 	{ &object_data_definition, &unit_data_definition }	/* part_definitions */
 };
 
@@ -132,6 +142,7 @@ object_type_definition biped_data_definition =
 	biped_reset,												/* reset */
 	NULL,														/* notify_impulse_sound */
 	biped_render_debug,											/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_biped_block, &scenario_biped_palette_block)
 	{ &object_data_definition, &unit_data_definition, &biped_data_definition }	/* part_definitions */
 };
 
@@ -163,6 +174,7 @@ object_type_definition vehicle_data_definition =
 	vehicle_reset,												/* reset */
 	NULL,														/* notify_impulse_sound */
 	vehicle_render_debug,										/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_vehicle_block, &scenario_vehicle_palette_block)
 	{ &object_data_definition, &unit_data_definition, &vehicle_data_definition }	/* part_definitions */
 };
 
@@ -194,6 +206,7 @@ object_type_definition item_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(NULL, NULL)
 	{ &object_data_definition, &item_data_definition }	/* part_definitions */
 };
 
@@ -225,6 +238,7 @@ object_type_definition weapon_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_weapon_block, &scenario_weapon_palette_block)
 	{ &object_data_definition, &item_data_definition, &weapon_data_definition }	/* part_definitions */
 };
 
@@ -256,6 +270,7 @@ object_type_definition equipment_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_equipment_block, &scenario_equipment_palette_block)
 	{ &object_data_definition, &item_data_definition, &equipment_data_definition }	/* part_definitions */
 };
 
@@ -287,6 +302,7 @@ object_type_definition garbage_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(NULL, NULL)
 	{ &object_data_definition, &item_data_definition, &garbage_data_definition }	/* part_definitions */
 };
 
@@ -318,6 +334,7 @@ object_type_definition projectile_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(NULL, NULL)
 	{ &object_data_definition, &projectile_data_definition }	/* part_definitions */
 };
 
@@ -349,6 +366,7 @@ object_type_definition scenery_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_scenery_block, &scenario_scenery_palette_block)
 	{ &object_data_definition, &scenery_data_definition }	/* part_definitions */
 };
 
@@ -380,6 +398,7 @@ object_type_definition sound_scenery_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_sound_scenery_block, &scenario_sound_scenery_palette_block)
 	{ &object_data_definition, &sound_scenery_data_definition }	/* part_definitions */
 };
 
@@ -411,6 +430,7 @@ object_type_definition device_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	device_render_debug,										/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(NULL, NULL)
 	{ &object_data_definition, &device_data_definition }	/* part_definitions */
 };
 
@@ -442,6 +462,7 @@ object_type_definition machine_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_machine_block, &scenario_machine_palette_block)
 	{ &object_data_definition, &device_data_definition, &machine_data_definition }	/* part_definitions */
 };
 
@@ -473,6 +494,7 @@ object_type_definition control_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_control_block, &scenario_control_palette_block)
 	{ &object_data_definition, &device_data_definition, &control_data_definition }	/* part_definitions */
 };
 
@@ -504,6 +526,7 @@ object_type_definition light_fixture_data_definition =
 	NULL,														/* reset */
 	NULL,														/* notify_impulse_sound */
 	NULL,														/* render_debug */
+	OBJECT_TYPE_TAG_BLOCK_DEFINITIONS(&scenario_light_fixture_block, &scenario_light_fixture_palette_block)
 	{ &object_data_definition, &device_data_definition, &light_fixture_data_definition }	/* part_definitions */
 };
 

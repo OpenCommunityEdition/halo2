@@ -39,6 +39,7 @@ struct object_placement_data;
 struct real_matrix4x3;
 struct real_orientation;
 struct s_scenario_object;
+struct tag_block_definition;
 
 /* ---------- types */
 
@@ -74,6 +75,11 @@ struct object_type_definition
 	void (*reset)(long object_index);
 	void (*notify_impulse_sound)(long object_index, long sound_definition_index, long impulse_sound_index);
 	void (*render_debug)(long object_index);
+
+#ifdef TAG_BUILD
+	tag_block_definition *placement_tag_block_definition;
+	tag_block_definition *palette_tag_block_definition;
+#endif
 
 	object_type_definition *part_definitions[MAXIMUM_OBJECT_TYPE_PART_DEFINITIONS];
 	object_type_definition *next;

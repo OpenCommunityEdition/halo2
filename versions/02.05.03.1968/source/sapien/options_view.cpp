@@ -8,10 +8,11 @@
 
 LRESULT COptionsView::OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
+	CDCHandle dc((HDC)wParam);
 	CRect client_rect;
 
 	GetClientRect(&client_rect);
-	FillRect((HDC)wParam, &client_rect, (HBRUSH)(COLOR_ACTIVEBORDER + 1));
+	dc.FillRect(&client_rect, COLOR_ACTIVEBORDER);
 
 	return 0;
 }

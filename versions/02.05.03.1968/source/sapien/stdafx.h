@@ -4,9 +4,8 @@
 
 /* ---------- headers */
 
-#define WINVER 0x0500
-#define _WIN32_WINNT 0x0500
-#define _WIN32_IE 0x0500
+#define WINVER 0x0400
+#define _WIN32_IE 0x0400
 #define _ATL_USE_DDX_FLOAT
 
 #include <atlbase.h>
@@ -24,6 +23,9 @@ extern CAppModule _Module;
 #include <atlmisc.h>
 #include <atlcrack.h>
 #include <atlddx.h>
+
+#include <map>
+#include <vector>
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_platform.h"

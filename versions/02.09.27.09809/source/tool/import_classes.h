@@ -20,7 +20,7 @@
 
 extern enum_definition sound_class_enum;
 
-char const *k_import_render_model_explanation = "Directory containing the '\\render' directory you wish to import from";
+char const k_import_render_model_explanation[] = "Directory containing the '\\render' directory you wish to import from";
 
 static import_class_argument render_arguments[] =
 {
@@ -92,7 +92,7 @@ static import_class render_prt_import_class =
 	true
 };
 
-char const *k_extract_render_model_data_explanation = "Directory containing the *.render_model tag you wish to extract JMS files from";
+char const k_extract_render_model_data_explanation[] = "Directory containing the *.render_model tag you wish to extract JMS files from";
 
 static import_class_argument extract_render_data_arguments[] =
 {
@@ -108,9 +108,9 @@ static import_class extract_render_data_import_class =
 	true
 };
 
-char const *import_jmi_file_definition = "*.jmi|*.jmi|Jmi files have no folder restrictions";
+char const import_jmi_file_definition[] = "*.jmi|*.jmi|Jmi files have no folder restrictions";
 
-char const *import_jmi_explanation = "JMI file you wish to bulk import from";
+char const import_jmi_explanation[] = "JMI file you wish to bulk import from";
 
 static import_class_argument import_decorator_set_arguments[] =
 {
@@ -140,7 +140,7 @@ static import_class import_particle_model_import_class =
 	true
 };
 
-char const *k_import_collision_model_and_physics_explanation = "Directory containing the '\\collision' directory you wish to import from";
+char const k_import_collision_model_and_physics_explanation[] = "Directory containing the '\\collision' directory you wish to import from";
 
 static import_class_argument collision_arguments[] =
 {
@@ -170,7 +170,7 @@ static import_class old_physics_import_class =
 	false
 };
 
-char const *k_import_physics_model_explanation = "Directory containing the '\\physics' directory you wish to import from";
+char const k_import_physics_model_explanation[] = "Directory containing the '\\physics' directory you wish to import from";
 
 static import_class_argument physics_arguments[] =
 {
@@ -200,7 +200,7 @@ static import_class model_animation_reset_compression_import_class =
 	false
 };
 
-char const *import_animations_uncompressed_explanation = "Directory containing the '\\animations' directory you wish to import from";
+char const import_animations_uncompressed_explanation[] = "Directory containing the '\\animations' directory you wish to import from";
 
 static import_class_argument model_animations_arguments[] =
 {
@@ -258,9 +258,9 @@ static import_class model_animations_reset_import_class =
 	false
 };
 
-char const *fp_model_animations_character_directory_explanation = "Directory containing the '\\render' directory of the fp character";
+char const fp_model_animations_character_directory_explanation[] = "Directory containing the '\\render' directory of the fp character";
 
-char const *fp_model_animations_weapon_directory_explanation = "Directory containing the '\\render' directory of the matching weapon";
+char const fp_model_animations_weapon_directory_explanation[] = "Directory containing the '\\render' directory of the matching weapon";
 
 static import_class_argument fp_model_animations_arguments[] =
 {
@@ -368,9 +368,9 @@ static import_class reimport_model_animations_import_class =
 	false
 };
 
-char const *import_structure_jms_file_definition = "*.jms|*\\structure\\*.jms|Structure jms files must reside in a 'structure' sub-directory, for example, 'foo\\structure\\bar.jms'";
+char const import_structure_jms_file_definition[] = "*.jms|*\\structure\\*.jms|Structure jms files must reside in a 'structure' sub-directory, for example, 'foo\\structure\\bar.jms'";
 
-char const *import_structure_jms_explanation = "JMS file you wish to create a structure from";
+char const import_structure_jms_explanation[] = "JMS file you wish to create a structure from";
 
 static import_class_argument structure_from_jms_arguments[] =
 {
@@ -505,9 +505,9 @@ static import_class structure_verbose_new_import_class =
 	false
 };
 
-char const *import_structure_ass_file_definition = "*.ass|*\\structure\\*.ass|Structure ass files must reside in a 'structure' sub-directory, for example, 'foo\\structure\\bar.ass'";
+char const import_structure_ass_file_definition[] = "*.ass|*\\structure\\*.ass|Structure ass files must reside in a 'structure' sub-directory, for example, 'foo\\structure\\bar.ass'";
 
-char const *import_structure_ass_explanation = "ASS file you wish to create a structure from";
+char const import_structure_ass_explanation[] = "ASS file you wish to create a structure from";
 
 static import_class_argument structure_new_from_ass_arguments[] =
 {
@@ -678,7 +678,7 @@ static import_class structure_analyze_import_class =
 	true
 };
 
-char const *import_bitmaps_explanation = "Directory containing the TIFF files you wish to import";
+char const import_bitmaps_explanation[] = "Directory containing the TIFF files you wish to import";
 
 static import_class_argument bitmaps_arguments[] =
 {
@@ -927,7 +927,7 @@ static import_class build_gradient_map_import_class =
 	true
 };
 
-char const *import_text_explanation = "Directory containing the text files you wish to import";
+char const import_text_explanation[] = "Directory containing the text files you wish to import";
 
 static import_class_argument new_strings_arguments[] =
 {

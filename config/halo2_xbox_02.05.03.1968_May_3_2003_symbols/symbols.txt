@@ -3078,3 +3078,40 @@ _g_async_priority_statistics = 0x00882C80 async.obj size:0x6C
 # orbiting_camera.obj
 _orbiting_camera_latency = 0x00716974 orbiting_camera.obj size:0x4
 _orbiting_camera_z_offset = 0x00716978 orbiting_camera.obj size:0x4
+
+# network_server_manager.obj
+?network_game_server_remove_players_from_machine_ingame@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D4E00 network_server_manager.obj
+?is_name_unique@@YA_NPAUnetwork_game_server@@PBG@Z = 0x001D60E0 network_server_manager.obj
+?network_game_server_find_free_client_machine_index@@YAJPAUnetwork_game_server@@@Z = 0x001D8870 network_server_manager.obj
+?network_game_server_handle_public_endpoint@@YA_NPAUnetwork_game_server@@@Z = 0x001D88C0 network_server_manager.obj
+?network_game_server_clear_client_machine@@YAXPAUnetwork_client_machine@@@Z = 0x001D89C0 network_server_manager.obj
+?network_game_server_handle_client_machines@@YA_NPAUnetwork_game_server@@@Z = 0x001D8A60 network_server_manager.obj
+?network_game_server_idle_postgame_tasks@@YA_NPAUnetwork_game_server@@@Z = 0x001D8CA0 network_server_manager.obj
+?network_game_server_idle_pregame_tasks@@YA_NPAUnetwork_game_server@@@Z = 0x001D8D10 network_server_manager.obj
+?network_game_server_have_all_machines_have_precached@@YA_NPAUnetwork_game_server@@@Z = 0x001D90F0 network_server_manager.obj
+?network_game_server_setup_game_from_playlist@@YA_NPAUnetwork_game_server@@@Z = 0x001D9170 network_server_manager.obj
+?network_game_server_number_of_machines_connected@@YAFPAUnetwork_game_server@@@Z = 0x001D9310 network_server_manager.obj
+?network_game_server_dump@@YAXPAUnetwork_game_server@@@Z = 0x001D9380 network_server_manager.obj
+?dump_network_game_data@@YAXPADPAUnetwork_game_data@@@Z = 0x001D9530 network_server_manager.obj
+?countdown_timer_get_time_remaining@@YAJPAUcountdown_timer@@@Z = 0x001D96C0 network_server_manager.obj
+?countdown_timer_update@@YAXPAUcountdown_timer@@@Z = 0x001D9740 network_server_manager.obj
+?countdown_timer_increment@@YAXPAUcountdown_timer@@JJ@Z = 0x001D97A0 network_server_manager.obj
+?countdown_timer_decrement@@YAXPAUcountdown_timer@@J@Z = 0x001D98C0 network_server_manager.obj
+?countdown_timer_set_time_remaining@@YAXPAUcountdown_timer@@J@Z = 0x001D99C0 network_server_manager.obj
+?network_game_server_client_channel_exists@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9A50 network_server_manager.obj
+?network_game_server_client_channel_connected@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9AD0 network_server_manager.obj
+?network_game_server_client_channel_closed@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9B50 network_server_manager.obj
+?network_game_server_client_channel_close@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9C00 network_server_manager.obj
+?network_game_server_client_channel_delete@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9CB0 network_server_manager.obj
+?network_game_server_client_channel_get_address@@YAXPAUnetwork_game_server@@PAUnetwork_client_machine@@PAUtransport_address@@@Z = 0x001D9D40 network_server_manager.obj
+?network_game_server_client_channel_idle@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@@Z = 0x001D9DE0 network_server_manager.obj
+?network_game_server_client_channel_send_reliable@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@PAG@Z = 0x001D9E70 network_server_manager.obj
+?network_game_server_client_channel_read@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@PAGJPAJ@Z = 0x001DA0D0 network_server_manager.obj
+?network_game_server_out_of_band_channel_create@@YA_NPAUnetwork_game_server@@@Z = 0x001DA0E0 network_server_manager.obj
+?network_game_server_out_of_band_channel_delete@@YAXPAUnetwork_game_server@@@Z = 0x001DA0F0 network_server_manager.obj
+?network_game_server_out_of_band_channel_idle@@YA_NPAUnetwork_game_server@@@Z = 0x001DA100 network_server_manager.obj
+?network_game_server_out_of_band_channel_send_unreliable@@YA_NPAUnetwork_game_server@@PBUtransport_address@@PAG@Z = 0x001DA110 network_server_manager.obj
+?network_game_server_out_of_band_channel_read@@YA_NPAUnetwork_game_server@@PAGJPAJPAUtransport_address@@@Z = 0x001DA300 network_server_manager.obj
+
+# network_server_manager.obj
+?next_team_index@?1??network_game_server_add_player_to_game@@YA_NPAUnetwork_game_server@@PAUnetwork_client_machine@@PAUnetwork_player@@PA_N@Z@4JA = 0x00F84A3C network_server_manager.obj size:0x4

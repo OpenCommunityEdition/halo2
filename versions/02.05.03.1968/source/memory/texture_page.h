@@ -26,7 +26,7 @@ struct texture_page
 	unsigned long user_data;
 	short width;
 	short height;
-	short spacing;
+	word spacing;
 	long texture_pixel_count;
 	long used_pixel_count;
 	s_data_array *textures;

@@ -10,6 +10,8 @@
 
 #define THIS_FILE "\\prophets\\source\\memory\\bitstream.cpp"
 
+#define CHAR_BITS_BITS 3
+
 enum
 {
 	k_consistency_check_sentinel = 'X',
@@ -228,7 +230,7 @@ void c_bitstream::finish_writing(long *bits_wasted)
 	match_assert(THIS_FILE, 333, writing());
 	match_vassert(THIS_FILE, 338, !overflowed(), csprintf(temporary,
 		"bitstream overflowed (%d bits > %d max-size), cannot be written successfully",
-		m_current_bit_position, m_data_size_bytes * CHAR_BITS));
+		m_current_bit_position, m_data_size_bytes << CHAR_BITS_BITS));
 
 	m_data_size_bytes = (m_current_bit_position + CHAR_BITS - 1) / CHAR_BITS;
 
@@ -251,7 +253,7 @@ void c_bitstream::finish_reading()
 	match_assert(THIS_FILE, 369, reading());
 	match_vassert(THIS_FILE, 373, !overflowed(), csprintf(temporary,
 		"bitstream overflowed (%d bits > %d max-size), reading has failed",
-		m_current_bit_position, m_data_size_bytes * CHAR_BITS));
+		m_current_bit_position, m_data_size_bytes << CHAR_BITS_BITS));
 
 	if (m_value_descriptions_available)
 	{
@@ -270,14 +272,14 @@ void c_bitstream::finish_reading()
 
 			match_vassert(THIS_FILE, 396, (m_data[m_current_bit_position / CHAR_BITS] & mask) == 0, csprintf(temporary,
 				"bitstream finish_reading: there is still non-zero data in the buffer (posn %d of %d)",
-				m_current_bit_position, m_data_size_bytes * CHAR_BITS));
+				m_current_bit_position, m_data_size_bytes << CHAR_BITS_BITS));
 		}
 
 		for (byte_index = m_current_bit_position / CHAR_BITS + 1; byte_index < m_data_size_bytes; byte_index++)
 		{
 			match_vassert(THIS_FILE, 404, m_data[byte_index] == 0, csprintf(temporary,
 				"bitstream finish_reading: there is still non-zero data in the buffer (posn %d of %d)",
-				m_current_bit_position, m_data_size_bytes * CHAR_BITS));
+				m_current_bit_position, m_data_size_bytes << CHAR_BITS_BITS));
 		}
 	}
 

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_platform.h"
 #include "cseries/debug_memory.h"
 #include "memory/data.h"
 #include <string.h>
@@ -24,8 +25,6 @@ enum
 static bool const k_data_verify_every_datum = false;
 
 /* ---------- prototypes */
-
-extern "C" int __stdcall IsBadReadPtr(void const *pointer, unsigned int size);
 
 static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size);
 static long data_next_absolute_index(s_data_array const *data, long absolute_index);

@@ -66,6 +66,7 @@ void hash_table_delete(s_hash_table *table)
 void hash_table_reset(s_hash_table *table)
 {
 	s_hash_table_bucket *free_list_elements;
+	long free_list_count;
 	long free_list_index;
 
 	hash_table_verify(table);
@@ -73,9 +74,10 @@ void hash_table_reset(s_hash_table *table)
 	csmemset(table->buckets, 0, table->number_of_buckets * sizeof(s_hash_table_bucket *) + table->maximum_elements * sizeof(s_hash_table_bucket));
 
 	free_list_elements = (s_hash_table_bucket *)offset_pointer(table, table->number_of_buckets * sizeof(s_hash_table_bucket *));
+	free_list_count = table->maximum_elements;
 	table->free_list = NULL;
 
-	for (free_list_index = 0; free_list_index < table->maximum_elements; free_list_index++)
+	for (free_list_index = 0; free_list_index < free_list_count; free_list_index++)
 	{
 		s_hash_table_bucket *next_element_to_add = &free_list_elements[free_list_index];
 
@@ -86,9 +88,11 @@ void hash_table_reset(s_hash_table *table)
 
 bool hash_table_add(s_hash_table *table, void const *key, unsigned long user_data)
 {
-	bool success = false;
+	bool success;
 
 	match_assert(THIS_FILE, 118, table != NULL);
+
+	success = false;
 
 	if (table->free_list != NULL)
 	{
@@ -139,18 +143,20 @@ void const *hash_table_find(s_hash_table *table, void const *key_to_find, unsign
 
 unsigned long string_hash_table_hash_function(void const *string)
 {
-	unsigned long result = 0;
 	long polynomial_index = 0;
+	unsigned long result = 0;
 	char const *current;
 
 	for (current = (char const *)string; *current; current++)
 	{
+		long key = *current;
+
 		if (polynomial_index == NUMBEROF(k_hash_polynomial))
 		{
 			polynomial_index = 0;
 		}
 
-		result += *current * k_hash_polynomial[polynomial_index];
+		result += key * k_hash_polynomial[polynomial_index];
 		polynomial_index++;
 	}
 
@@ -159,5 +165,7 @@ unsigned long string_hash_table_hash_function(void const *string)
 
 bool string_hash_table_compare_function(void const *string1, void const *string2)
 {
-	return strcmp((char const *)string1, (char const *)string2) == 0;
+	bool result = strcmp((char const *)string1, (char const *)string2) == 0;
+
+	return result;
 }

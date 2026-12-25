@@ -8792,3 +8792,5 @@ _remote_command_packet_tag_placement_fields = 0x0081EDEC remote_command.obj size
 _remote_command_packet_tag_placement = 0x0081EE0C remote_command.obj size:0x14
 _remote_command_packets_group_packets = 0x0081EE20 remote_command.obj size:0x48
 _remote_command_packets_group = 0x0081EE68 remote_command.obj size:0x14
+# data_packet_groups.obj
+_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4

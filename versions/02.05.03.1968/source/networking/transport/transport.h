@@ -17,7 +17,7 @@ enum e_transport_platform
 
 enum e_transport_type
 {
-	_transport_type_udp = 2,
+	_transport_type_udp = 3,
 	_transport_type_vdp,
 	_transport_type_tcp,
 	_transport_type_unix
@@ -38,9 +38,8 @@ enum e_transport_endpoint_option
 enum
 {
 	_transport_readwrite_error_endpoint_closed = 0,
-	_transport_write_error_unreachable = -1,
-	_transport_readwrite_error_would_block = -2,
-	_transport_readwrite_error_unknown = -3
+	_transport_readwrite_error_would_block = -1,
+	_transport_readwrite_error_unknown = -2
 };
 
 enum e_transport_secure_connection

@@ -36,7 +36,7 @@ private:
 /* in leaf_map.cpp; its header has a structure that structure_bsp_definitions.h has, too */
 void render_debug_leaf(leaf_map const *map, long leaf_index, bool draw_outline, bool draw_faces, bool draw_connection_outlines, bool draw_connection_faces);
 
-static long leaf_index_from_ray(real_point3d const *point, real_vector3d const *vector);
+long leaf_index_from_ray(real_point3d const *point, real_vector3d const *vector);
 
 /* ---------- globals */
 
@@ -55,7 +55,7 @@ void c_leaf_debug_game_view_message_handler::cleanup_handler()
 {
 }
 
-static long leaf_index_from_ray(real_point3d const *point, real_vector3d const *vector)
+long leaf_index_from_ray(real_point3d const *point, real_vector3d const *vector)
 {
 	long leaf_index = NONE;
 	collision_result collision;

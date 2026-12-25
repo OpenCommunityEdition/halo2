@@ -424,9 +424,9 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 
 	if (datastore != NULL)
 	{
-		unsigned long error_code;
+		long itr;
 
-		for (long itr = 0; itr < DATASTORE_MAX_ENTRIES; itr++)
+		for (itr = 0; itr < DATASTORE_MAX_ENTRIES; itr++)
 		{
 			if (datastore->entry[itr].name[0] == '\0' || strcmp(datastore->entry[itr].name, field_name) == 0)
 			{
@@ -442,7 +442,7 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 			file_create(&file_ref);
 		}
 
-		error_code = 0;
+		unsigned long error_code = 0;
 		if (file_open(&file_ref, FLAG(_permission_write_bit), &error_code))
 		{
 			file_write(&file_ref, sizeof(*datastore), datastore);

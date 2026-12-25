@@ -10412,3 +10412,5 @@ _mopp_code_data = 0x00812568 structure_physics_definitions.obj size:0x1C
 _global_structure_physics_block_fields = 0x00812584 structure_physics_definitions.obj size:0x20
 _global_structure_physics_block_field_sets = 0x008125A4 structure_physics_definitions.obj size:0x38
 ?global_structure_physics_block@@3Utag_block_definition@@A = 0x008125DC structure_physics_definitions.obj size:0x30
+# input_windows.obj
+_input_globals = 0x00954BE0 input_windows.obj size:0x274

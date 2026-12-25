@@ -1306,7 +1306,7 @@ bool singular_value_decomposition(real const *matrix, long row_count, long colum
 			}
 			if (g != 0.0)
 			{
-				g = 1.0 / g;
+				g = (real)(1.0 / g);
 				for (j = l; j < n; j++)
 				{
 					for (s = 0.0, k = l; k < m; k++)
@@ -1343,12 +1343,12 @@ bool singular_value_decomposition(real const *matrix, long row_count, long colum
 				for (l = k; l >= 0; l--)
 				{
 					nm = l - 1;
-					if (fabs(rv1[l]) + anorm == anorm)
+					if ((real)(fabs(rv1[l]) + anorm) == anorm)
 					{
 						flag = false;
 						break;
 					}
-					if (fabs(w[nm]) + anorm == anorm)
+					if ((real)(fabs(w[nm]) + anorm) == anorm)
 					{
 						break;
 					}
@@ -1361,7 +1361,7 @@ bool singular_value_decomposition(real const *matrix, long row_count, long colum
 					{
 						f = s * rv1[i];
 						rv1[i] = c * rv1[i];
-						if (fabs(f) + anorm == anorm)
+						if ((real)(fabs(f) + anorm) == anorm)
 						{
 							break;
 						}

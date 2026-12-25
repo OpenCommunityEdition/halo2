@@ -3249,7 +3249,7 @@ bool find_closest_point_on_2planes(real_point3d const *point, real_plane3d const
 
 	cross_product3d(&plane0->n, &plane1->n, &l);
 
-	if (magnitude_squared3d(&l) < _plane_normal_cross_epsilon * _plane_normal_cross_epsilon)
+	if (magnitude_squared3d(&l) < (real)(_plane_normal_cross_epsilon * _plane_normal_cross_epsilon))
 	{
 		*result = *point;
 		return false;

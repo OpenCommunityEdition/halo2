@@ -205,7 +205,6 @@ struct s_melee_damage_parameters
 	real_euler_angles2d damage_pyramid_angles;
 	real damage_pyramid_depth;
 	s_melee_damage_effects combo_damage_effects[k_max_melee_combo_hits];
-	s_melee_damage_effects melee_lunge_damage_effects;
 };
 
 struct weapon_ammunition_object
@@ -294,7 +293,9 @@ struct weapon_trigger_definition
 	real angle_change_deceleration_rate;
 	short angle_change_function;
 	word pad1;
-	long unused[3];
+	real runtime_angle_change_acceleration_rate;
+	real runtime_angle_change_deceleration_rate;
+	long unused;
 	real runtime_illumination_recovery_time;
 	real runtime_ejection_port_recovery_time;
 	real runtime_rate_of_fire_acceleration_time;
@@ -327,7 +328,11 @@ struct _weapon_definition
 	tag_reference melee_attack_response;
 	s_melee_aim_assist_parameters melee_aim_assist_parameters;
 	s_melee_damage_parameters melee_damage_parameters;
-	long melee_unused;
+	long melee_unused[2];
+	tag_reference actor_firing_parameters;
+	real near_reticle_range;
+	real far_reticle_range;
+	real intersection_reticle_range;
 	word pad;
 	short zoom_level_count;
 	real zoom_magnification_minimum;

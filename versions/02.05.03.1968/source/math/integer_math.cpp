@@ -266,7 +266,7 @@ unsigned long ceiling_power2(unsigned long x)
 {
 	unsigned long k;
 
-	for (k = 1; k < x; k *= 2)
+	for (k = 1; k < x; k <<= 1)
 	{
 	}
 

@@ -125,7 +125,9 @@ void real_math_reset_precision(void)
 {
 	unsigned long control_word = _CW_DEFAULT;
 
+#ifdef _XBOX
 	control_word &= ~(_EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW);
+#endif
 	_control87(control_word, 0xFFFFF);
 
 	__asm fwait
@@ -1035,7 +1037,7 @@ bool fast_vector_intersects_sphere(real_point3d const *point, real_vector3d cons
 					return true;
 				}
 
-				return disc_over_4 > neg_a_minus_b_over_2 * neg_a_minus_b_over_2;
+				return neg_a_minus_b_over_2 * neg_a_minus_b_over_2 < disc_over_4;
 			}
 		}
 	}

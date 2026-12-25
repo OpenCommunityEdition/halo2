@@ -77,11 +77,11 @@ struct s_old_scenario_object_datum
 	short palette_entry_index;
 	short name_index;
 	word placement_flags;
-	short desired_permutation;
+	short variant_number;
 	real_point3d position;
 	real_euler_angles3d rotation;
-	word manual_bsp_flags;
-	word flags;
+	word on_bsp_flags;
+	word misc_flags;
 	long environment_object_index;
 };
 
@@ -193,7 +193,7 @@ typedef c_tag_field_set_translator<s_old_scenario_light, s_scenario_light, 0, 1>
 		new_object->object.placement_flags = old_object->object.placement_flags; \
 		new_object->object.position = old_object->object.position; \
 		new_object->object.rotation = old_object->object.rotation; \
-		new_object->object.manual_bsp_flags = old_object->object.manual_bsp_flags; \
+		new_object->object.manual_bsp_flags = old_object->object.on_bsp_flags; \
 		new_object->object.environment_object_index = old_object->object.environment_object_index; \
 	}
 
@@ -234,7 +234,7 @@ template<>
 bool c_scenario_equipment_translator::translate_old_to_new_type(s_old_scenario_equipment_datum *old_equipment, s_scenario_equipment *new_equipment)
 {
 	scenario_object_copy(new_equipment, old_equipment);
-	new_equipment->equipment.flags = old_equipment->object.flags;
+	new_equipment->equipment.flags = old_equipment->object.misc_flags;
 
 	return true;
 }

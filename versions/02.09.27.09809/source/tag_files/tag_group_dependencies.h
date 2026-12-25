@@ -5,6 +5,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#ifdef TAG_BUILD
+#include "memory/data.h"
+#endif // TAG_BUILD
 #include "memory/static_arrays.h"
 
 /* ---------- constants */
@@ -32,9 +35,14 @@ class c_tag_marker
 {
 #ifdef TAG_BUILD
 public:
+	c_tag_marker()
+	{
+		m_marked_tags.clear();
+	}
+
 	bool mark(long tag_index)
 	{
-		word absolute_index = (word)tag_index;
+		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
 		bool marked = m_marked_tags.test(absolute_index);
 
 		m_marked_tags.set(absolute_index, true);

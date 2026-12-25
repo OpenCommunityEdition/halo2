@@ -7,6 +7,7 @@
 #include "cseries/cseries_errors.h"
 #include "interface/terminal.h"
 #include "math/real_math.h"
+#include "memory/data.h"
 #include "shell/shell.h"
 #include "tag_files/tag_groups.h"
 #include "toolbox/stl_tracked_allocator.h"
@@ -38,11 +39,11 @@ typedef std::pair<t_tag_link_set::iterator, t_tag_link_set::iterator> t_tag_link
 class c_tag_reload_graph
 {
 public:
-	c_tag_reload_graph()
+	c_tag_reload_graph() :
+		m_maximum_depth(0)
 	{
-		m_links.set_all(NULL);
-		m_depths.set_all(NONE);
-		m_maximum_depth = 0;
+		csmemset(&m_links, 0, sizeof(m_links));
+		csmemset(&m_depths, NONE, sizeof(m_depths));
 	}
 
 	void add_dependency(long parent_tag_index, long child_tag_index);
@@ -55,7 +56,7 @@ private:
 		s_dependency *next;
 	};
 
-	long compute_depth(word absolute_index);
+	long compute_depth(long tag_index);
 	void compute_depths();
 	void reload_tag(long tag_index);
 
@@ -87,8 +88,8 @@ static long g_tracked_tag_index = NONE;
 static bool g_report_tag_reloads = false;
 static bool g_suppress_tag_get_before_reload_check = false;
 static unsigned long g_tag_link_set_size = 0;
-static t_tag_link_set g_tag_parent_link_set(std::less<t_tag_link>(), &g_tag_link_set_size);
 static t_tag_link_set g_tag_dependent_link_set(std::less<t_tag_link>(), &g_tag_link_set_size);
+static t_tag_link_set g_tag_parent_link_set(std::less<t_tag_link>(), &g_tag_link_set_size);
 
 /* ---------- public code */
 
@@ -102,8 +103,8 @@ void tag_group_dependencies_dispose(void)
 
 void tag_group_dependencies_reset(void)
 {
-	g_tag_parent_link_set.clear();
 	g_tag_dependent_link_set.clear();
+	g_tag_parent_link_set.clear();
 	g_tracked_tag_index = NONE;
 }
 
@@ -141,8 +142,8 @@ void tag_group_dependencies_register_tag_unload(long unloaded_tag_index)
 {
 	match_assert(THIS_FILE, 168, g_tag_parent_link_set.size()==g_tag_dependent_link_set.size());
 
-	tag_link_sets_remove_tag(unloaded_tag_index, &g_tag_parent_link_set, &g_tag_dependent_link_set);
 	tag_link_sets_remove_tag(unloaded_tag_index, &g_tag_dependent_link_set, &g_tag_parent_link_set);
+	tag_link_sets_remove_tag(unloaded_tag_index, &g_tag_parent_link_set, &g_tag_dependent_link_set);
 
 	match_assert(THIS_FILE, 173, g_tag_parent_link_set.size()==g_tag_dependent_link_set.size());
 }
@@ -155,7 +156,7 @@ void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *ta
 	{
 		tag_mark_for_reload(tag_index);
 
-		t_tag_link_range range = tag_link_set_get_range(&g_tag_parent_link_set, tag_index);
+		t_tag_link_range range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
 
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 		{
@@ -198,7 +199,7 @@ long tag_group_dependencies_reload_tag(long tag_index)
 
 		match_warn(THIS_FILE, 309, tag_valid_for_reload_stage(tag_index));
 
-		range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
+		range = tag_link_set_get_range(&g_tag_parent_link_set, tag_index);
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 		{
 			*child_tag_indices.get(child_tag_indices.push()) = iterator->second;
@@ -266,8 +267,8 @@ static void tag_group_dependencies_add_link(long parent_tag_index, long child_ta
 
 		match_vassert(THIS_FILE, 156, g_suppress_tag_get_before_reload_check || !tag_marked_for_reload(child_tag_index), "g_suppress_tag_get_before_reload_check || !tag_needs_reloading(child_tag_index)");
 
-		g_tag_parent_link_set.insert(t_tag_link(child_tag_index, parent_tag_index));
-		g_tag_dependent_link_set.insert(t_tag_link(parent_tag_index, child_tag_index));
+		g_tag_dependent_link_set.insert(t_tag_link(child_tag_index, parent_tag_index));
+		g_tag_parent_link_set.insert(t_tag_link(parent_tag_index, child_tag_index));
 	}
 }
 
@@ -277,7 +278,7 @@ static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_relo
 
 	if (tag_marker->mark(tag_index))
 	{
-		t_tag_link_range range = tag_link_set_get_range(&g_tag_parent_link_set, tag_index);
+		t_tag_link_range range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
 
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 		{
@@ -289,7 +290,7 @@ static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_relo
 
 void c_tag_reload_graph::add_dependency(long parent_tag_index, long child_tag_index)
 {
-	word absolute_index = (word)parent_tag_index;
+	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(parent_tag_index);
 	s_dependency *dependency = m_dependencies.get(m_dependencies.push());
 
 	dependency->tag_index = child_tag_index;
@@ -297,8 +298,9 @@ void c_tag_reload_graph::add_dependency(long parent_tag_index, long child_tag_in
 	m_links[absolute_index] = dependency;
 }
 
-long c_tag_reload_graph::compute_depth(word absolute_index)
+long c_tag_reload_graph::compute_depth(long tag_index)
 {
+	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
 	long depth = m_depths[absolute_index];
 
 	if (depth == NONE)
@@ -306,9 +308,9 @@ long c_tag_reload_graph::compute_depth(word absolute_index)
 		depth = 0;
 		for (s_dependency *dependency = m_links[absolute_index]; dependency; dependency = dependency->next)
 		{
-			long child_depth = compute_depth((word)dependency->tag_index);
+			long child_depth = compute_depth(dependency->tag_index);
 
-			depth = MAX(depth, MAX(child_depth, 0) + 1);
+			depth = MAX(MAX(child_depth, 0) + 1, depth);
 		}
 		m_depths[absolute_index] = depth;
 	}
@@ -326,9 +328,9 @@ void c_tag_reload_graph::compute_depths()
 	{
 		if (tag_marked_for_reload(tag_index))
 		{
-			long depth = compute_depth((word)tag_index);
+			long depth = compute_depth(tag_index);
 
-			m_maximum_depth = MAX(m_maximum_depth, depth);
+			m_maximum_depth = MAX(depth, m_maximum_depth);
 		}
 	}
 }
@@ -337,7 +339,7 @@ void c_tag_reload_graph::reload_tag(long tag_index)
 {
 	if (tag_marked_for_reload(tag_index))
 	{
-		for (s_dependency *dependency = m_links[(word)tag_index]; dependency; dependency = dependency->next)
+		for (s_dependency *dependency = m_links[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)]; dependency; dependency = dependency->next)
 		{
 			reload_tag(dependency->tag_index);
 		}
@@ -350,7 +352,8 @@ void c_tag_reload_graph::reload_tags()
 {
 	compute_depths();
 
-	for (long depth = 0; depth <= m_maximum_depth; depth++)
+	long maximum_depth = m_maximum_depth;
+	for (long depth = 0; depth <= maximum_depth; depth++)
 	{
 		tag_iterator iterator;
 		long tag_index;
@@ -358,7 +361,7 @@ void c_tag_reload_graph::reload_tags()
 		tag_iterator_new(&iterator, NONE);
 		for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
 		{
-			if (m_depths[(word)tag_index] == depth)
+			if (m_depths[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)] == depth)
 			{
 				if (g_report_tag_reloads)
 				{

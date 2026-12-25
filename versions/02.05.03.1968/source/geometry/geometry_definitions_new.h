@@ -112,7 +112,6 @@ enum
 
 struct structure_lightmap_section;
 struct structure_lightmap_section_data;
-union real_rgb_color;
 
 /* ---------- types */
 

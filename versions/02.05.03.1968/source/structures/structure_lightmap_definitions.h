@@ -83,7 +83,7 @@ struct structure_lightmap_section_data
 	/* unsigned long: compressed vectors */
 	tag_block raw_incident_radiosity;
 
-	/* pixel32 */
+	/* word: a1r5g5b5 */
 	tag_block raw_fake_direct_illumination;
 
 	/* pixel32 */

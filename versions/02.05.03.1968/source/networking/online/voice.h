@@ -18,4 +18,9 @@ enum e_voice_processing_mode
 	k_number_of_voice_processing_modes
 };
 
+/* ---------- prototypes */
+
+void voice_initialize(void);
+void voice_dispose(void);
+
 #endif // __VOICE_H__

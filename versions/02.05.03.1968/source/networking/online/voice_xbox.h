@@ -24,8 +24,6 @@ struct s_voice_mask
 
 /* ---------- prototypes */
 
-void voice_initialize(void);
-void voice_dispose(void);
 void voice_update(void);
 bool voice_device_is_connected(char controller_index);
 bool voice_game_player_is_talking(s_xuid const *player);

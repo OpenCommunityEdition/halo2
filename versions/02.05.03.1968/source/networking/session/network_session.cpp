@@ -510,20 +510,25 @@ bool c_network_session::handle_leave_request(long observer_index)
 			s_local_session_peer *local_session_peer = get_local_peer(peer_index);
 			s_transport_secure_address peer_address = session_peer->secure_address;
 			transport_address leaving_usable_address = local_session_peer->usable_address;
-			s_network_message_leave_acknowledge acknowledge_leave_message;
-			s_network_message_peer_remove peer_remove_message;
 
 			session_membership_remove_peer(peer_index);
 
-			csmemset(&acknowledge_leave_message, 0, sizeof(acknowledge_leave_message));
-			acknowledge_leave_message.session_type = (word)session_type();
-			m_message_gateway->send_message_directed(&leaving_usable_address, _network_message_leave_acknowledge, sizeof(acknowledge_leave_message), &acknowledge_leave_message);
+			{
+				s_network_message_leave_acknowledge acknowledge_leave_message;
 
-			csmemset(&peer_remove_message, 0, sizeof(peer_remove_message));
-			peer_remove_message.session_type = (word)session_type();
-			peer_remove_message.peer_index = (short)peer_index;
-			peer_remove_message.peer_address = peer_address;
-			send_message_to_all_peers(_network_message_peer_remove, sizeof(peer_remove_message), &peer_remove_message);
+				csmemset(&acknowledge_leave_message, 0, sizeof(acknowledge_leave_message));
+				acknowledge_leave_message.session_type = (word)session_type();
+				m_message_gateway->send_message_directed(&leaving_usable_address, _network_message_leave_acknowledge, sizeof(acknowledge_leave_message), &acknowledge_leave_message);
+			}
+			{
+				s_network_message_peer_remove peer_remove_message;
+
+				csmemset(&peer_remove_message, 0, sizeof(peer_remove_message));
+				peer_remove_message.session_type = (word)session_type();
+				peer_remove_message.peer_index = (short)peer_index;
+				peer_remove_message.peer_address = peer_address;
+				send_message_to_all_peers(_network_message_peer_remove, sizeof(peer_remove_message), &peer_remove_message);
+			}
 
 			success = true;
 		}

@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/cseries_windows.h"
 #include "memory/bitstream.h"
 #include "memory/sliding_window.h"
 #include "networking/delivery/network_connection.h"

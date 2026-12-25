@@ -88,7 +88,7 @@ struct location
 /* The comments name the type of the elements of a block, or the group of a reference. */
 struct scenario
 {
-	tag_block unused0;
+	tag_reference unused0;
 	tag_block sky_references;                     /* tag_reference 'sky ' */
 	c_enum<e_scenario_type, short, _scenario_type_solo, k_scenario_type_count> type;
 	word flags;

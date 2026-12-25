@@ -318,6 +318,22 @@ struct bsp3d_engineer_s
 
 /* ---------- code */
 
+inline real_rectangle3d *real_rectangle3d_scale_about_center(real_rectangle3d const *bounds, real scale, real_rectangle3d *result)
+{
+	real half_growth = (scale - 1.0f) * 0.5f;
+	real dx = (bounds->x1 - bounds->x0) * half_growth;
+	real dy = (bounds->y1 - bounds->y0) * half_growth;
+	real dz = (bounds->z1 - bounds->z0) * half_growth;
+
+	result->x0 = bounds->x0 - dx;
+	result->x1 = bounds->x1 + dx;
+	result->y0 = bounds->y0 - dy;
+	result->y1 = bounds->y1 + dy;
+	result->z0 = bounds->z0 - dz;
+	result->z1 = bounds->z1 + dz;
+	return result;
+}
+
 bool collision_geometry::build_bsp3d()
 {
 	bool success;
@@ -479,7 +495,7 @@ void bsp3d_engineer_s::build_polygon_planes(array_template<polygon_plane_s> &pol
 
 				polygon.plane_designator = LARGE_BSP3D_DESIGNATOR(plane_index, LARGE_BSP3D_DESIGNATOR_FLAG(triangle.plane_designator));
 				polygon.is_hint = !TEST_FLAG(material.flags, _connected_material_collision_bit);
-				polygon.is_two_sided = TEST_FLAG(material.flags, _connected_material_collision_two_sided_bit);
+				polygon.is_two_sided = TEST_FLAG(material.flags, _connected_material_collision_surface_bit);
 				match_assert(THIS_FILE, 462, polygon.is_connection==false);
 				match_assert(THIS_FILE, 463, polygon.below==NULL);
 				match_assert(THIS_FILE, 464, polygon.above==NULL);

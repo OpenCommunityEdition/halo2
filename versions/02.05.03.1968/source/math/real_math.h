@@ -421,7 +421,6 @@ inline real_rectangle2d *set_real_rectangle2d(real_rectangle2d *bounds, real x0,
 inline real_rectangle3d *set_real_rectangle3d(real_rectangle3d *bounds, real x0, real x1, real y0, real y1, real z0, real z1);
 inline real_rectangle2d *real_rectangle2d_scale_about_origin(real_rectangle2d const *bounds, real scale, real_rectangle2d *result);
 inline real_rectangle2d *real_rectangle2d_expand(real_rectangle2d const *bounds, real delta, real_rectangle2d *result);
-inline real_rectangle3d *real_rectangle3d_scale_about_center(real_rectangle3d const *bounds, real scale, real_rectangle3d *result);
 inline real_rectangle2d *real_rectangle2d_enclose_point(real_rectangle2d *bounds, real_point2d const *point);
 inline real_rectangle3d *real_rectangle3d_enclose_point(real_rectangle3d *bounds, real_point3d const *point);
 inline real_point2d *intersection_point2d(real_point2d const *p0, real_point2d const *p1, real d0, real d1, real_point2d *point);
@@ -1241,22 +1240,6 @@ inline real_rectangle2d *real_rectangle2d_scale_about_origin(real_rectangle2d co
 	result->x1 = scale * bounds->x1;
 	result->y0 = scale * bounds->y0;
 	result->y1 = scale * bounds->y1;
-	return result;
-}
-
-inline real_rectangle3d *real_rectangle3d_scale_about_center(real_rectangle3d const *bounds, real scale, real_rectangle3d *result)
-{
-	real half_growth = (scale - 1.0f) * 0.5f;
-	real dx = (bounds->x1 - bounds->x0) * half_growth;
-	real dy = (bounds->y1 - bounds->y0) * half_growth;
-	real dz = (bounds->z1 - bounds->z0) * half_growth;
-
-	result->x0 = bounds->x0 - dx;
-	result->x1 = bounds->x1 + dx;
-	result->y0 = bounds->y0 - dy;
-	result->y1 = bounds->y1 + dy;
-	result->z0 = bounds->z0 - dz;
-	result->z1 = bounds->z1 + dz;
 	return result;
 }
 

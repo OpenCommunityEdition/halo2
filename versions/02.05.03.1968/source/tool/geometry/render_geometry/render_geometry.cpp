@@ -9,7 +9,7 @@
 #include "models/render_model_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
-#include "tool/geometry/connected_geometry/process/connected_geometry_centroid_builder.h"
+#include "tool/geometry/connected_geometry/utilities/connected_geometry_centroid_builder.h"
 #include "tool/geometry/render_geometry/render_geometry.h"
 #include "tool/geometry/render_geometry/render_geometry_stripper_wrappers.h"
 #include "tool/geometry/structure_geometry/structure_builder.h"

@@ -5,7 +5,7 @@
 #include "cseries/progress.h"
 #include "errors/error_report.h"
 #include "geometry/geometry_definitions_new.h"
-#include "tool/geometry/connected_geometry/process/connected_geometry_centroid_builder.h"
+#include "tool/geometry/connected_geometry/utilities/connected_geometry_centroid_builder.h"
 #include "tool/geometry/connected_geometry/process/connected_geometry_point_welder.h"
 
 #include <stdio.h>

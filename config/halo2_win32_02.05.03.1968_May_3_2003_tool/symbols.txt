@@ -9528,3 +9528,20 @@ _k_full_circle = 0x00861AF0 lightmaps.obj size:0x4
 _k_half_circle = 0x00861AF4 lightmaps.obj size:0x4
 _k_quarter_circle = 0x00861AF8 lightmaps.obj size:0x4
 _k_eighth_circle = 0x00861AFC lightmaps.obj size:0x4
+
+# connected_geometry_centroid_builder.obj
+_k_2pi = 0x006E87B8 connected_geometry_centroid_builder.obj size:0x4
+_k_pi = 0x006E87BC connected_geometry_centroid_builder.obj size:0x4
+_k_half_pi = 0x006E87C0 connected_geometry_centroid_builder.obj size:0x4
+_k_quarter_pi = 0x006E87C4 connected_geometry_centroid_builder.obj size:0x4
+_k_one_over_root2 = 0x006E87C8 connected_geometry_centroid_builder.obj size:0x4
+_k_cosine30 = 0x006E87CC connected_geometry_centroid_builder.obj size:0x4
+_k_sine30 = 0x006E87D0 connected_geometry_centroid_builder.obj size:0x4
+_k_cosine45 = 0x00861564 connected_geometry_centroid_builder.obj size:0x4
+_k_sine45 = 0x00861568 connected_geometry_centroid_builder.obj size:0x4
+_k_cosine60 = 0x0086156C connected_geometry_centroid_builder.obj size:0x4
+_k_sine60 = 0x00861570 connected_geometry_centroid_builder.obj size:0x4
+_k_full_circle = 0x00861574 connected_geometry_centroid_builder.obj size:0x4
+_k_half_circle = 0x00861578 connected_geometry_centroid_builder.obj size:0x4
+_k_quarter_circle = 0x0086157C connected_geometry_centroid_builder.obj size:0x4
+_k_eighth_circle = 0x00861580 connected_geometry_centroid_builder.obj size:0x4

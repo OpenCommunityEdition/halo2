@@ -159,7 +159,7 @@ static void import_multiplayer_level(s_scenario_patch_file const *patch)
 	level->bitmap = bitmap_reference;
 	level->map_id = patch->map_id;
 	level->sort_order = patch->sort_order;
-	level->flags = patch->flags;
+	level->flags.set_unsafe(patch->flags.get_unsafe());
 	memcpy(level->maximum_teams, patch->maximum_teams, sizeof(level->maximum_teams));
 	level->bitmap = bitmap_reference;
 	strncpy(level->scenario_file, patch->scenario_file, sizeof(level->scenario_file));
@@ -201,7 +201,8 @@ static void import_multiplayer_level(s_scenario_patch_file const *patch)
 		}
 		else
 		{
-			error(_error_silent, "scenario bitmap %s was not %d by %d", patch->scenario_file, k_level_bitmap_width, k_level_bitmap_height);
+			// the original forgets the name of the scenario
+			error(_error_silent, "scenario bitmap %s was not %d by %d", k_level_bitmap_width, k_level_bitmap_height);
 		}
 
 		tag_save(bitmap_index);

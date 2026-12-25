@@ -198,8 +198,8 @@ struct unit_attacker
 {
 	unsigned long game_time_stamp;
 	real damage_inflicted;
-	long object_index;
-	long player_index;
+	long damage_owner_object_index;
+	long damage_owner_player_index;
 };
 
 struct unit_animation

@@ -10414,3 +10414,225 @@ _global_structure_physics_block_field_sets = 0x008125A4 structure_physics_defini
 ?global_structure_physics_block@@3Utag_block_definition@@A = 0x008125DC structure_physics_definitions.obj size:0x30
 # input_windows.obj
 _input_globals = 0x00954BE0 input_windows.obj size:0x274
+
+# weapon_definitions.obj, definitions
+_weapon_effect_reference = 0x007F1AA4 weapon_definitions.obj size:0xC
+_magazine_objects_fields = 0x007F1AB0 weapon_definitions.obj size:0x40
+_magazine_objects_field_sets = 0x007F1AF0 weapon_definitions.obj size:0x38
+_magazine_objects = 0x007F1B28 weapon_definitions.obj size:0x30
+_weapon_magazine_flags_strings = 0x007F1B58 weapon_definitions.obj size:0x8
+_weapon_magazine_flags = 0x007F1B60 weapon_definitions.obj size:0x8
+_magazines_fields = 0x007F1B68 weapon_definitions.obj size:0x110
+_magazines_field_sets = 0x007F1C78 weapon_definitions.obj size:0x38
+_magazines = 0x007F1CB0 weapon_definitions.obj size:0x30
+_trigger_firing_effect_block_fields = 0x007F1CE0 weapon_definitions.obj size:0xA0
+_trigger_firing_effect_block_field_sets = 0x007F1D80 weapon_definitions.obj size:0x38
+_trigger_firing_effect_block = 0x007F1DB8 weapon_definitions.obj size:0x30
+_weapon_trigger_flags_strings = 0x007F1DE8 weapon_definitions.obj size:0x34
+_weapon_trigger_flags = 0x007F1E1C weapon_definitions.obj size:0x8
+_trigger_overcharged_action_enum_strings = 0x007F1E24 weapon_definitions.obj size:0xC
+_trigger_overcharged_action_enum = 0x007F1E30 weapon_definitions.obj size:0xC
+_trigger_distribution_function_enum_strings = 0x007F1E3C weapon_definitions.obj size:0x8
+_trigger_distribution_function_enum = 0x007F1E44 weapon_definitions.obj size:0xC
+_triggers_fields = 0x007F1E50 weapon_definitions.obj size:0x370
+_triggers_field_sets = 0x007F21C0 weapon_definitions.obj size:0x38
+_triggers = 0x007F21F8 weapon_definitions.obj size:0x30
+_weapon_flags_strings = 0x007F2228 weapon_definitions.obj size:0x40
+_weapon_flags = 0x007F2268 weapon_definitions.obj size:0x8
+_weapon_function_mode_enum_strings = 0x007F2270 weapon_definitions.obj size:0x4C
+_weapon_function_mode_enum = 0x007F22BC weapon_definitions.obj size:0xC
+_weapon_secondary_trigger_mode_enum_strings = 0x007F22C8 weapon_definitions.obj size:0x14
+_weapon_secondary_trigger_mode_enum = 0x007F22DC weapon_definitions.obj size:0xC
+_weapon_movement_penalty_mode_enum_strings = 0x007F22E8 weapon_definitions.obj size:0xC
+_weapon_movement_penalty_mode_enum = 0x007F22F4 weapon_definitions.obj size:0xC
+_weapon_type_enum_strings = 0x007F2300 weapon_definitions.obj size:0x14
+_weapon_type_enum = 0x007F2314 weapon_definitions.obj size:0xC
+_weapon_first_person_animations_reference = 0x007F2320 weapon_definitions.obj size:0xC
+_weapon_first_person_model_reference = 0x007F232C weapon_definitions.obj size:0xC
+_aim_assist_struct_fields = 0x007F2338 weapon_definitions.obj size:0x70
+_aim_assist_struct_block_field_sets = 0x007F23A8 weapon_definitions.obj size:0x38
+_aim_assist_struct_block = 0x007F23E0 weapon_definitions.obj size:0x30
+_aim_assist_struct = 0x007F2410 weapon_definitions.obj size:0x10
+?melee_aim_assist_fields_v1@@3PAUtag_field@@A = 0x007F2420 weapon_definitions.obj size:0x10
+?melee_aim_assist_fields_v2@@3PAUtag_field@@A = 0x007F2430 weapon_definitions.obj size:0x80
+_melee_aim_assist_struct_field_sets = 0x007F24B0 weapon_definitions.obj size:0x70
+_melee_aim_assist_struct_block = 0x007F2520 weapon_definitions.obj size:0x30
+_melee_aim_assist_struct = 0x007F2550 weapon_definitions.obj size:0x10
+?melee_damage_parameters_fields_v1@@3PAUtag_field@@A = 0x007F2560 weapon_definitions.obj size:0x10
+?melee_damage_parameters_fields_v2@@3PAUtag_field@@A = 0x007F2570 weapon_definitions.obj size:0xA0
+_melee_damage_parameters_struct_field_sets = 0x007F2610 weapon_definitions.obj size:0x70
+_melee_damage_parameters_struct_block = 0x007F2680 weapon_definitions.obj size:0x30
+_melee_damage_parameters_struct = 0x007F26B0 weapon_definitions.obj size:0x10
+_weapon_block_fields = 0x007F26C0 weapon_definitions.obj size:0x510
+_weapon_block_field_sets = 0x007F2BD0 weapon_definitions.obj size:0x38
+_weapon_block = 0x007F2C08 weapon_definitions.obj size:0x30
+?weapon_group@@3Utag_group@@A = 0x007F2C38 weapon_definitions.obj size:0x60
+?global_weapon_reference@@3Utag_reference_definition@@A = 0x007F2C98 weapon_definitions.obj size:0xC
+_weapon_effect_reference_group_tags = 0x007F1A98 weapon_definitions.obj size:0xC
+
+# item_definitions.obj, definitions
+_item_flags_strings = 0x007E0430 item_definitions.obj size:0xC
+_item_flags = 0x007E043C item_definitions.obj size:0x8
+_item_function_mode_enum_strings = 0x007E0444 item_definitions.obj size:0x4
+_item_function_mode_enum = 0x007E0448 item_definitions.obj size:0x10
+_item_block_fields = 0x007E0458 item_definitions.obj size:0x150
+_item_block_field_sets = 0x007E05A8 item_definitions.obj size:0x38
+_item_block = 0x007E05E0 item_definitions.obj size:0x30
+?item_group@@3Utag_group@@A = 0x007E0610 item_definitions.obj size:0x60
+?global_item_reference@@3Utag_reference_definition@@A = 0x007E0670 item_definitions.obj size:0x10
+_item_permutation_fields = 0x007E0680 item_definitions.obj size:0x50
+_item_permutation_field_sets = 0x007E06D0 item_definitions.obj size:0x38
+_item_permutation = 0x007E0708 item_definitions.obj size:0x30
+_item_collection_block_fields = 0x007E0738 item_definitions.obj size:0x50
+_item_collection_block_field_sets = 0x007E0788 item_definitions.obj size:0x38
+_item_collection_block = 0x007E07C0 item_definitions.obj size:0x30
+?item_collection_group@@3Utag_group@@A = 0x007E07F0 item_definitions.obj size:0x60
+
+# equipment_definitions.obj, definitions
+_grenade_type_names = 0x007EFB38 equipment_definitions.obj size:0x8
+?global_grenade_type_enum@@3Uenum_definition@@A = 0x007EFB40 equipment_definitions.obj size:0xC
+_equipment_powerup_type_enum_strings = 0x007EFB4C equipment_definitions.obj size:0x1C
+_equipment_powerup_type_enum = 0x007EFB68 equipment_definitions.obj size:0x10
+_equipment_block_fields = 0x007EFB78 equipment_definitions.obj size:0x60
+_equipment_block_field_sets = 0x007EFBD8 equipment_definitions.obj size:0x38
+_equipment_block = 0x007EFC10 equipment_definitions.obj size:0x30
+?equipment_group@@3Utag_group@@A = 0x007EFC40 equipment_definitions.obj size:0x60
+?global_equipment_reference@@3Utag_reference_definition@@A = 0x007EFCA0 equipment_definitions.obj size:0xC
+
+# garbage_definitions.obj, definitions
+_garbage_block_fields = 0x007D8C98 garbage_definitions.obj size:0x20
+_garbage_block_field_sets = 0x007D8CB8 garbage_definitions.obj size:0x38
+_garbage_block = 0x007D8CF0 garbage_definitions.obj size:0x30
+?garbage_group@@3Utag_group@@A = 0x007D8D20 garbage_definitions.obj size:0x60
+?global_garbage_reference@@3Utag_reference_definition@@A = 0x007D8D80 garbage_definitions.obj size:0xC
+
+# projectile_definitions.obj, definitions
+_projectile_material_response_flags_strings = 0x007ECE28 projectile_definitions.obj size:0x4
+_projectile_material_response_flags = 0x007ECE2C projectile_definitions.obj size:0x8
+_projectile_material_response_scale_effects_by_enum_strings = 0x007ECE34 projectile_definitions.obj size:0x8
+_projectile_material_response_scale_effects_by_enum = 0x007ECE3C projectile_definitions.obj size:0xC
+_projectile_material_response_enum_strings = 0x007ECE48 projectile_definitions.obj size:0x14
+_projectile_material_response_enum = 0x007ECE5C projectile_definitions.obj size:0xC
+_projectile_possible_response_flags_strings = 0x007ECE68 projectile_definitions.obj size:0x4
+_projectile_possible_response_flags = 0x007ECE6C projectile_definitions.obj size:0xC
+_projectile_material_response_block_fields = 0x007ECE78 projectile_definitions.obj size:0x1B0
+_projectile_material_response_block_field_sets = 0x007ED028 projectile_definitions.obj size:0x38
+_projectile_material_response_block = 0x007ED060 projectile_definitions.obj size:0x30
+_projectile_flags_strings = 0x007ED090 projectile_definitions.obj size:0x14
+_projectile_flags = 0x007ED0A4 projectile_definitions.obj size:0x8
+_projectile_detonation_timer_mode_enum_strings = 0x007ED0AC projectile_definitions.obj size:0xC
+_projectile_detonation_timer_mode_enum = 0x007ED0B8 projectile_definitions.obj size:0xC
+_projectile_function_mode_enum_strings = 0x007ED0C4 projectile_definitions.obj size:0x10
+_projectile_function_mode_enum = 0x007ED0D4 projectile_definitions.obj size:0xC
+_projectile_block_fields = 0x007ED0E0 projectile_definitions.obj size:0x230
+_projectile_block_field_sets = 0x007ED310 projectile_definitions.obj size:0x38
+_projectile_block = 0x007ED348 projectile_definitions.obj size:0x30
+?projectile_group@@3Utag_group@@A = 0x007ED378 projectile_definitions.obj size:0x60
+?global_projectile_reference@@3Utag_reference_definition@@A = 0x007ED3D8 projectile_definitions.obj size:0xC
+
+# function_definitions.obj, definitions
+_function_type_names = 0x008074B8 function_definitions.obj size:0x24
+?function_type_enum_definition@@3Uenum_definition@@A = 0x008074DC function_definitions.obj size:0xC
+_color_graph_type_names = 0x008074E8 function_definitions.obj size:0x14
+?color_graph_type_enum_definition@@3Uenum_definition@@A = 0x008074FC function_definitions.obj size:0xC
+_mapping_function_flags_strings = 0x00807508 function_definitions.obj size:0x20
+_mapping_function_flags = 0x00807528 function_definitions.obj size:0x8
+_real_block_fields = 0x00807530 function_definitions.obj size:0x20
+_real_block_field_sets = 0x00807550 function_definitions.obj size:0x38
+_real_block = 0x00807588 function_definitions.obj size:0x30
+_mapping_function_fields = 0x008075B8 function_definitions.obj size:0xC0
+_mapping_function_block_field_sets = 0x00807678 function_definitions.obj size:0x38
+?mapping_function_block@@3Utag_block_definition@@A = 0x008076B0 function_definitions.obj size:0x30
+?mapping_function@@3Utag_struct_definition@@A = 0x008076E0 function_definitions.obj size:0x10
+_g_control_point_count_by_function_type = 0x0075A970 function_definitions.obj size:0x9 raw
+_g_constant_count_by_function_type = 0x0075A97C function_definitions.obj size:0x9
+
+# weapon_definitions.obj
+_k_2pi = 0x0073E200 weapon_definitions.obj size:0x4
+_k_pi = 0x0073E204 weapon_definitions.obj size:0x4
+_k_half_pi = 0x0073E208 weapon_definitions.obj size:0x4
+_k_quarter_pi = 0x0073E20C weapon_definitions.obj size:0x4
+_k_one_over_root2 = 0x0073E210 weapon_definitions.obj size:0x4
+_k_cosine30 = 0x0073E214 weapon_definitions.obj size:0x4
+_k_sine30 = 0x0073E218 weapon_definitions.obj size:0x4
+?trigger_names@?1??format_trigger_definition@@YAPADJPAUtag_block@@JPAD@Z@4PAPBDA = 0x007F2CA4 weapon_definitions.obj size:0x8
+?magazine_names@?1??format_magazine@@YAPADJPAUtag_block@@JPAD@Z@4PAPBDA = 0x007F2CAC weapon_definitions.obj size:0x8
+_k_cosine45 = 0x008B85CC weapon_definitions.obj size:0x4
+_k_sine45 = 0x008B85D0 weapon_definitions.obj size:0x4
+_k_cosine60 = 0x008B85D4 weapon_definitions.obj size:0x4
+_k_sine60 = 0x008B85D8 weapon_definitions.obj size:0x4
+_k_full_circle = 0x008B85DC weapon_definitions.obj size:0x4
+_k_half_circle = 0x008B85E0 weapon_definitions.obj size:0x4
+_k_quarter_circle = 0x008B85E4 weapon_definitions.obj size:0x4
+_k_eighth_circle = 0x008B85E8 weapon_definitions.obj size:0x4
+
+# equipment_definitions.obj
+_k_2pi = 0x00738610 equipment_definitions.obj size:0x4
+_k_pi = 0x00738614 equipment_definitions.obj size:0x4
+_k_half_pi = 0x00738618 equipment_definitions.obj size:0x4
+_k_quarter_pi = 0x0073861C equipment_definitions.obj size:0x4
+_k_one_over_root2 = 0x00738620 equipment_definitions.obj size:0x4
+_k_cosine30 = 0x00738624 equipment_definitions.obj size:0x4
+_k_sine30 = 0x00738628 equipment_definitions.obj size:0x4
+_k_cosine45 = 0x008B854C equipment_definitions.obj size:0x4
+_k_sine45 = 0x008B8550 equipment_definitions.obj size:0x4
+_k_cosine60 = 0x008B8554 equipment_definitions.obj size:0x4
+_k_sine60 = 0x008B8558 equipment_definitions.obj size:0x4
+_k_full_circle = 0x008B855C equipment_definitions.obj size:0x4
+_k_half_circle = 0x008B8560 equipment_definitions.obj size:0x4
+_k_quarter_circle = 0x008B8564 equipment_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8568 equipment_definitions.obj size:0x4
+
+# garbage_definitions.obj
+_k_2pi = 0x0071AEC0 garbage_definitions.obj size:0x4
+_k_pi = 0x0071AEC4 garbage_definitions.obj size:0x4
+_k_half_pi = 0x0071AEC8 garbage_definitions.obj size:0x4
+_k_quarter_pi = 0x0071AECC garbage_definitions.obj size:0x4
+_k_one_over_root2 = 0x0071AED0 garbage_definitions.obj size:0x4
+_k_cosine30 = 0x0071AED4 garbage_definitions.obj size:0x4
+_k_sine30 = 0x0071AED8 garbage_definitions.obj size:0x4
+_k_cosine45 = 0x008B81E4 garbage_definitions.obj size:0x4
+_k_sine45 = 0x008B81E8 garbage_definitions.obj size:0x4
+_k_cosine60 = 0x008B81EC garbage_definitions.obj size:0x4
+_k_sine60 = 0x008B81F0 garbage_definitions.obj size:0x4
+_k_full_circle = 0x008B81F4 garbage_definitions.obj size:0x4
+_k_half_circle = 0x008B81F8 garbage_definitions.obj size:0x4
+_k_quarter_circle = 0x008B81FC garbage_definitions.obj size:0x4
+_k_eighth_circle = 0x008B8200 garbage_definitions.obj size:0x4
+
+# item_definitions.obj
+_k_2pi = 0x00721C8C item_definitions.obj size:0x4
+_k_pi = 0x00721C90 item_definitions.obj size:0x4
+_k_half_pi = 0x00721C94 item_definitions.obj size:0x4
+_k_quarter_pi = 0x00721C98 item_definitions.obj size:0x4
+_k_one_over_root2 = 0x00721C9C item_definitions.obj size:0x4
+_k_cosine30 = 0x00721CA0 item_definitions.obj size:0x4
+_k_sine30 = 0x00721CA4 item_definitions.obj size:0x4
+_k_cosine45 = 0x008B8284 item_definitions.obj size:0x4
+_k_sine45 = 0x008B8288 item_definitions.obj size:0x4
+_k_cosine60 = 0x008B828C item_definitions.obj size:0x4
+_k_sine60 = 0x008B8290 item_definitions.obj size:0x4
+_k_full_circle = 0x008B8294 item_definitions.obj size:0x4
+_k_half_circle = 0x008B8298 item_definitions.obj size:0x4
+_k_quarter_circle = 0x008B829C item_definitions.obj size:0x4
+_k_eighth_circle = 0x008B82A0 item_definitions.obj size:0x4
+
+# projectile_definitions.obj
+_k_2pi = 0x00734CB0 projectile_definitions.obj size:0x4
+_k_pi = 0x00734CB4 projectile_definitions.obj size:0x4
+_k_half_pi = 0x00734CB8 projectile_definitions.obj size:0x4
+_k_quarter_pi = 0x00734CBC projectile_definitions.obj size:0x4
+_k_one_over_root2 = 0x00734CC0 projectile_definitions.obj size:0x4
+_k_cosine30 = 0x00734CC4 projectile_definitions.obj size:0x4
+_k_sine30 = 0x00734CC8 projectile_definitions.obj size:0x4
+_k_cosine45 = 0x008B848C projectile_definitions.obj size:0x4
+_k_sine45 = 0x008B8490 projectile_definitions.obj size:0x4
+_k_cosine60 = 0x008B8494 projectile_definitions.obj size:0x4
+_k_sine60 = 0x008B8498 projectile_definitions.obj size:0x4
+_k_full_circle = 0x008B849C projectile_definitions.obj size:0x4
+_k_half_circle = 0x008B84A0 projectile_definitions.obj size:0x4
+_k_quarter_circle = 0x008B84A4 projectile_definitions.obj size:0x4
+_k_eighth_circle = 0x008B84A8 projectile_definitions.obj size:0x4
+
+# function_definitions.obj
+_k_real_epsilon = 0x0075A96C function_definitions.obj size:0x4

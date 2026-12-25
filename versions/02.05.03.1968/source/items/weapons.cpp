@@ -779,7 +779,7 @@ void weapon_export_function_values(long weapon_index)
 						magnitude = MAX(magnitude, charged_illumination);
 					}
 
-					magnitude = FLOOR(trigger->illumination, magnitude);
+					magnitude = MAX(magnitude, trigger->illumination);
 					trigger->illumination = magnitude;
 				}
 

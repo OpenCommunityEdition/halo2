@@ -613,7 +613,7 @@ bool projectile_aim_ballistic(real base_velocity, real gravity_scale, real_point
 	vertical_distance = target_vector.k;
 	horizontal_distance_squared = magnitude_squared2d((real_vector2d const *)&target_vector);
 	horizontal_distance = square_root(horizontal_distance_squared);
-	gravity = FLOOR(global_gravity * gravity_scale, 0.0f);
+	gravity = MAX(0.0f, global_gravity * gravity_scale);
 
 	{
 		real a = gravity * gravity / 4.0f;

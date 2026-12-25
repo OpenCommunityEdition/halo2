@@ -60,6 +60,7 @@ struct _equipment_definition
 	short grenade_type;
 	real powerup_duration;
 	tag_reference pickup_sound;
+	long unused[36];
 };
 
 struct equipment_definition

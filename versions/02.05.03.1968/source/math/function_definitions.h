@@ -50,6 +50,15 @@ public:
 	real get_clamp_range_max(void) const;
 	unsigned char get_color_graph_type(void) const;
 
+#ifdef TAG_BUILD
+	bool get_ranged(void) const;
+	void postprocess(void);
+	void calc_default_values(void);
+	void set_function_type(unsigned char function_type);
+
+	static bool postprocess(long tag_index, void *element, bool for_editing);
+#endif
+
 private:
 	unsigned char m_function_type;
 	unsigned char m_flags : 4;
@@ -71,9 +80,12 @@ private:
 	tag_block m_data;
 };
 
-#ifdef TAG_BUILD
-struct tag_struct_definition;
+/* ---------- globals */
 
+#ifdef TAG_BUILD
+extern enum_definition function_type_enum_definition;
+extern enum_definition color_graph_type_enum_definition;
+extern tag_block_definition mapping_function_block;
 extern tag_struct_definition mapping_function;
 #endif
 

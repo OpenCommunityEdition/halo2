@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "cseries/debug_memory.h"
 #include "cseries/cseries_windows.h"
 #include "cseries/cseries_windows_debug.h"
 #include "cache/cache_files.h"
@@ -23,6 +24,10 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tool/tags_interface.h"
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\editor_ugly_startup_wtl.cpp"
 
 /* ---------- prototypes */
 
@@ -233,4 +238,30 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char *lpstrCmdL
 	}
 
 	return nRet;
+}
+
+void *operator new(size_t size)
+{
+	return debug_malloc(size, 0, THIS_FILE, 348, NULL, NULL, NULL);
+}
+
+void *operator new[](size_t size)
+{
+	return debug_malloc(size, 0, THIS_FILE, 348, NULL, NULL, NULL);
+}
+
+void operator delete(void *pointer)
+{
+	if (pointer)
+	{
+		debug_free(pointer, THIS_FILE, 355);
+	}
+}
+
+void operator delete[](void *pointer)
+{
+	if (pointer)
+	{
+		debug_free(pointer, THIS_FILE, 355);
+	}
 }

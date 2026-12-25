@@ -274,6 +274,11 @@ real light_get_near_width(s_scenario_light const &light, bool default_if_zero)
 	return light_get_actual_value(light, light.light.width, light_definition_get_default_width, default_if_zero);
 }
 
+inline real light_get_height_scale(s_scenario_light const &light, bool default_if_zero)
+{
+	return light_get_actual_value(light, light.light.height_scale, light_definition_get_default_height_scale, default_if_zero);
+}
+
 real light_get_horizontal_fov(s_scenario_light const &light, bool default_if_zero)
 {
 	if (light_get_type(light) == _light_type_orthogonal)
@@ -297,7 +302,7 @@ real light_get_cutoff_distance(s_scenario_light const &light, bool default_if_ze
 
 real light_get_aspect_ratio(s_scenario_light const &light)
 {
-	return light_get_actual_value(light, light.light.height_scale, light_definition_get_default_height_scale, false) /
+	return light_get_height_scale(light, false) /
 		light_definition_get_aspect_ratio(light_get_definition(light));
 }
 
@@ -310,21 +315,24 @@ real light_get_projection_width(s_scenario_light const &light, real distance)
 
 real_point3d light_get_target_point(s_scenario_light const &light)
 {
+	real_point3d target_point;
+
 	if (TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit))
 	{
-		return light.light.target_point;
+		target_point = light.light.target_point;
 	}
 	else
 	{
 		real_matrix4x3 transform;
-		real_point3d target_point = *global_origin3d;
+		real_point3d local_target_point = *global_origin3d;
 
-		target_point.z = light_get_cutoff_distance(light, false);
+		local_target_point.z = light_get_cutoff_distance(light, false);
 		light_get_local_transform(light, &transform);
-		matrix4x3_transform_point(&transform, &target_point, &target_point);
-
-		return target_point;
+		matrix4x3_transform_point(&transform, &local_target_point, &local_target_point);
+		target_point = local_target_point;
 	}
+
+	return target_point;
 }
 
 bool valid_light_local_target_point(real_point3d const &point)
@@ -501,8 +509,11 @@ public:
 
 		if (flags->test_flag(_light_volume_lock_falloff_scale_bit))
 		{
-			real length = light->light.cutoff_distance - light->light.near_distance;
-			real falloff_length = falloff_fraction * length;
+			real falloff_length;
+			real length;
+
+			length = light->light.cutoff_distance - light->light.near_distance;
+			falloff_length = falloff_fraction * length;
 
 			if (falloff_length < MINIMUM_LIGHT_FALLOFF_LENGTH)
 			{
@@ -516,7 +527,8 @@ public:
 		else
 		{
 			light->light.cutoff_distance = MAX(light->light.near_distance + MINIMUM_LIGHT_FALLOFF_LENGTH, light->light.cutoff_distance);
-			light->light.falloff_distance = PIN(light->light.falloff_distance, light->light.near_distance, light->light.cutoff_distance - MINIMUM_LIGHT_FALLOFF_LENGTH);
+			light->light.falloff_distance = light->light.falloff_distance < light->light.near_distance ? light->light.near_distance :
+				MIN(light->light.falloff_distance, light->light.cutoff_distance - MINIMUM_LIGHT_FALLOFF_LENGTH);
 		}
 	}
 };
@@ -717,14 +729,11 @@ public:
 		matrix4x3_inverse_transform_point(&transform, &value, &local_point);
 		local_point.z = MAX(local_point.z, MINIMUM_LIGHT_FALLOFF_LENGTH);
 		maximum_radius = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		radius = (real)sqrt(local_point.x * local_point.x + local_point.y * local_point.y);
+		radius = magnitude2d((real_vector2d *)&local_point);
 
 		if (radius > maximum_radius)
 		{
-			real scale = maximum_radius / radius;
-
-			local_point.x *= scale;
-			local_point.y *= scale;
+			scale_vector2d((real_vector2d *)&local_point, maximum_radius / radius, (real_vector2d *)&local_point);
 		}
 
 		light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, flags);

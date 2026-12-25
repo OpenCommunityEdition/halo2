@@ -7296,7 +7296,6 @@ base 00400000
 0053fd70 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_all_pending_messages@c_network_message_gateway@@QAEXXZ
 00540050 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_pending_messages_to_address@c_network_message_gateway@@QAEXPBUtransport_address@@@Z
 005400d0 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_message_directed@c_network_message_gateway@@QAE_NPBUtransport_address@@JJPBX@Z
-005401a0 f none networkinglibWin32Tag_Debug:network_message_gateway.obj blam04_sub_004b4e40
 005404f0 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_message_broadcast@c_network_message_gateway@@QAE_NJJPBX@Z
 00540530 f code networkinglibWin32Tag_Debug:network_message_handler.obj ?initialize_handler@c_network_message_handler@@QAE_NPAVc_network_link@@PBVc_network_message_type_collection@@PAVc_network_message_gateway@@@Z
 00540650 f code networkinglibWin32Tag_Debug:network_message_handler.obj ?register_session_manager@c_network_message_handler@@QAEXPAVc_network_session_manager@@@Z
@@ -17928,7 +17927,6 @@ base 00400000
 0080b920 f code blamlibWin32Tag_Debug:character_physics.obj ?character_physics_move_input_datum_initialize_melee@@YAXPAUs_character_physics_move_input_datum@@PAVc_character_physics_component@@@Z
 0080ba70 f code blamlibWin32Tag_Debug:character_physics.obj ?set_mode@c_character_physics_component@@QAEXW4e_mode@1@@Z
 0080bc70 f code blamlibWin32Tag_Debug:character_physics.obj ?move@c_character_physics_component@@QAEXPAUs_character_physics_move_output_datum@@PBUs_character_physics_move_input_datum@@@Z
-0080be30 f none blamlibWin32Tag_Debug:character_physics.obj sapien04_sub_0080be30
 0080be50 f code blamlibWin32Tag_Debug:character_physics.obj ?snap_facing@c_character_physics_component@@QAEXPATreal_vector3d@@0PBUs_character_physics_update_input_datum@@@Z
 0080c030 f code blamlibWin32Tag_Debug:character_physics.obj ?update_animation@c_character_physics_component@@AAEXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z
 0080c220 f ref blamlibWin32Tag_Debug:character_physics.obj ?update@c_character_physics_component@@QAEXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z

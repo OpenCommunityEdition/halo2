@@ -9270,7 +9270,6 @@ base 00400000
 0064bfa0 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_all_pending_messages@c_network_message_gateway@@QAEXXZ
 0064c280 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_pending_messages_to_address@c_network_message_gateway@@QAEXPBUtransport_address@@@Z
 0064c300 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_message_directed@c_network_message_gateway@@QAE_NPBUtransport_address@@JJPBX@Z
-0064c3d0 f none networkinglibWin32Tag_Debug:network_message_gateway.obj blam04_sub_004b4e40
 0064c720 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_message_broadcast@c_network_message_gateway@@QAE_NJJPBX@Z
 0064c760 f code networkinglibWin32Tag_Debug:network_message_handler.obj ?is_client_view@c_simulation_view@@QBE_NXZ
 0064c7d0 f code networkinglibWin32Tag_Debug:network_message_handler.obj ?initialize_handler@c_network_message_handler@@QAE_NPAVc_network_link@@PBVc_network_message_type_collection@@PAVc_network_message_gateway@@@Z
@@ -11540,8 +11539,6 @@ base 00400000
 006ffc20 fs code objectslibWin32Tag_Debug:weapons.obj ?weapon_state_key_frame@@YAXJ@Z
 006ffdb0 fs code objectslibWin32Tag_Debug:weapons.obj ?weapon_effect_fire_empty_click@@YAXJ@Z
 006ffe20 fs code objectslibWin32Tag_Debug:weapons.obj ?weapon_set_state@@YA_NJJ_N@Z
-00700000 f none objectslibWin32Tag_Debug:weapons.obj tool04_sub_00700000
-00700020 f none objectslibWin32Tag_Debug:weapons.obj tool04_sub_00700020
 00700060 fs code objectslibWin32Tag_Debug:weapons.obj ?weapon_has_infinite_ammo@@YA_NJ@Z
 007000c0 f code objectslibWin32Tag_Debug:weapons.obj ?weapon_fire_barrels@@YAXJ@Z
 00700130 f code objectslibWin32Tag_Debug:weapons.obj ?weapon_new@@YA_NJPAUobject_placement_data@@PA_N@Z
@@ -19480,7 +19477,6 @@ base 00400000
 008f74b0 f code blamlibWin32Tag_Debug:character_physics.obj ?character_physics_move_input_datum_initialize_melee@@YAXPAUs_character_physics_move_input_datum@@PAVc_character_physics_component@@@Z
 008f7600 f code blamlibWin32Tag_Debug:character_physics.obj ?set_mode@c_character_physics_component@@QAEXW4e_mode@1@@Z
 008f7800 f code blamlibWin32Tag_Debug:character_physics.obj ?move@c_character_physics_component@@QAEXPAUs_character_physics_move_output_datum@@PBUs_character_physics_move_input_datum@@@Z
-008f79c0 f none blamlibWin32Tag_Debug:character_physics.obj tool04_sub_008f79c0
 008f79e0 f code blamlibWin32Tag_Debug:character_physics.obj ?snap_facing@c_character_physics_component@@QAEXPATreal_vector3d@@0PBUs_character_physics_update_input_datum@@@Z
 008f7bc0 f code blamlibWin32Tag_Debug:character_physics.obj ?update_animation@c_character_physics_component@@AAEXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z
 008f7db0 f ref blamlibWin32Tag_Debug:character_physics.obj ?update@c_character_physics_component@@QAEXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z

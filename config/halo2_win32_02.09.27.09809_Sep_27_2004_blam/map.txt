@@ -3100,7 +3100,6 @@ base 00400000
 004b4a10 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_all_pending_messages@c_network_message_gateway@@QAEXXZ
 004b4cf0 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_pending_messages_to_address@c_network_message_gateway@@QAEXPBUtransport_address@@@Z
 004b4d70 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_message_directed@c_network_message_gateway@@QAE_NPBUtransport_address@@JJPBX@Z
-004b4e40 f none networkinglibWin32Tag_Debug:network_message_gateway.obj blam04_sub_004b4e40
 004b5190 f code networkinglibWin32Tag_Debug:network_message_gateway.obj ?send_message_broadcast@c_network_message_gateway@@QAE_NJJPBX@Z
 004b51d0 f code networkinglibWin32Tag_Debug:network_message_handler.obj ?initialize_handler@c_network_message_handler@@QAE_NPAVc_network_link@@PBVc_network_message_type_collection@@PAVc_network_message_gateway@@@Z
 004b52f0 f code networkinglibWin32Tag_Debug:network_message_handler.obj ?register_session_manager@c_network_message_handler@@QAEXPAVc_network_session_manager@@@Z
@@ -14602,7 +14601,6 @@ base 00400000
 0073ff50 f code blamlibWin32Tag_Debug:sliding_window.obj ?newest_sequence_number@c_sliding_window@@QBEJXZ
 0073ffa0 f code blamlibWin32Tag_Debug:sliding_window.obj ?oldest_sequence_number@c_sliding_window@@QBEJXZ
 00740030 f code blamlibWin32Tag_Debug:sliding_window.obj ?trailing_edge@c_sliding_window@@QBEJXZ
-00740070 f none blamlibWin32Tag_Debug:sliding_window.obj blam04_sub_00740070
 00740080 f code blamlibWin32Tag_Debug:sliding_window.obj ?get_storage_index@c_sliding_window@@QBEJJ@Z
 00740220 f code blamlibWin32Tag_Debug:sliding_window.obj ?reset@c_sliding_window@@QAEX_NJ@Z
 00740250 f code blamlibWin32Tag_Debug:sliding_window.obj ?close@c_sliding_window@@QAEXJ@Z
@@ -16308,7 +16306,6 @@ base 00400000
 00799580 f code blamlibWin32Tag_Debug:character_physics.obj ?character_physics_move_input_datum_initialize_melee@@YAXPAUs_character_physics_move_input_datum@@PAVc_character_physics_component@@@Z
 007996d0 f code blamlibWin32Tag_Debug:character_physics.obj ?set_mode@c_character_physics_component@@QAEXW4e_mode@1@@Z
 007998d0 f code blamlibWin32Tag_Debug:character_physics.obj ?move@c_character_physics_component@@QAEXPAUs_character_physics_move_output_datum@@PBUs_character_physics_move_input_datum@@@Z
-00799a90 f none blamlibWin32Tag_Debug:character_physics.obj blam04_sub_00799a90
 00799ab0 f code blamlibWin32Tag_Debug:character_physics.obj ?snap_facing@c_character_physics_component@@QAEXPATreal_vector3d@@0PBUs_character_physics_update_input_datum@@@Z
 00799c90 f code blamlibWin32Tag_Debug:character_physics.obj ?update_animation@c_character_physics_component@@AAEXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z
 00799e80 f ref blamlibWin32Tag_Debug:character_physics.obj ?update@c_character_physics_component@@QAEXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z

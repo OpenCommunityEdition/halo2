@@ -3950,3 +3950,7 @@ _function_input_texture_offsets = 0x007694AC shader_transparent_chicago_preproce
 
 # rasterizer_xbox_transparent_geometry.obj
 ?shader_name@?1??rasterizer_transparent_geometry_TACO_SALAD@@YA_NPBUgeometry_section@@PBUgeometry_section_info@@PBUgeometry_part@@PBUrender_animation@@JJ@Z@4PADA = 0x00F9EE64 rasterizer_xbox_transparent_geometry.obj size:0x20
+?update_server_get_update@@YAPAUupdate@@J@Z = 0x001C9870 player_queues_new.obj
+?update_client_get_update@@YAPAUupdate@@J@Z = 0x001C9920 player_queues_new.obj
+_update_server_globals = 0x00F6FF98 player_queues_new.obj size:0x410C
+_update_client_globals = 0x00F740A8 player_queues_new.obj size:0x10494

@@ -28,7 +28,7 @@ void update_queues_reset_time(void);
 bool update_server_new(void);
 void update_server_delete(void);
 void update_server_reset(void);
-void update_server_start(long);
+void update_server_start(long update_number);
 void update_server_stop(void);
 void update_server_add_player(long player_index);
 void update_server_next_update(void);
@@ -36,16 +36,16 @@ void update_server_build_server_update(long machine_index, game_update *update, 
 bool update_client_new(void);
 void update_client_delete(void);
 void update_client_reset(void);
-void update_client_start(long);
+void update_client_start(long next_update_number);
 void update_client_stop(void);
 void update_client_add_player(long player_index);
-void update_client_queue(long, player_action *);
+void update_client_queue(long user_index, player_action *action);
 void update_client_queue_push(void);
 long update_client_get_maximum_actions(void);
 void update_client_dequeue(player_action *actions);
 long update_client_get_maximum_possible_server_time(void);
 void update_client_local_ticks(short ticks_elapsed);
-void update_server_handle_client_update(long machine_index, player_action_collection *actions);
+void update_server_handle_client_update(long machine_index, player_action_collection *action_collection);
 void update_client_build_client_update(player_action_collection *action_collection);
 void update_client_handle_server_update(game_update *new_update, long update_number);
 

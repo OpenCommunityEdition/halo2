@@ -339,9 +339,9 @@ struct rasterizer_state
 	long unknown180; /* 0x180 */
 
 	/* counted for the error report of the model */
+	long error_report_point_count;
 	long error_report_vertex_count;
 	long error_report_triangle_count;
-	long error_report_section_count;
 };
 
 struct rasterizer_clip_planes

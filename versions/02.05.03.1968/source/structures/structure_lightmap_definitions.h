@@ -27,6 +27,8 @@ struct structure_lightmap
 	real light_probe_interpolation_override;
 	byte unknown38[72];
 	tag_block groups;
+	byte unknown8c[12]; /* 0x8C */
+	tag_block errors;
 };
 
 /* An element of structure_lightmap_group.scenery_objects: a section for every section of the model that has a lightmap. */

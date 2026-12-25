@@ -67,8 +67,7 @@ struct geometry_material
 	tag_reference old_shader;
 	tag_reference shader;
 	tag_block properties;
-	char breakable_surface_index;
-	byte pad[3];
+	real texture_coordinate_density;
 };
 
 struct geometry_compression_info

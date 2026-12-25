@@ -8,8 +8,6 @@
 
 /* ---------- prototypes */
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void rasterizer_error_report_model_begin(void);
 void rasterizer_error_report_model_section_draw(void);
 void rasterizer_error_report_model_end(void);

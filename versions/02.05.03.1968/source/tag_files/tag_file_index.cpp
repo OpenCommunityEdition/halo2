@@ -50,6 +50,7 @@ struct tag_file_index_accelerator
 /* ---------- prototypes */
 
 static int __cdecl tag_file_index_build_qsort_proc(void const *a, void const *b);
+static unsigned long tag_file_index_get_group_tag(file_reference const *reference);
 static unsigned long tag_file_index_hash_target_system_name(char const *target_system_name);
 static tag_file_index_header const *tag_file_index_verify(void const *tag_file_index);
 static bool tag_file_index_group_matches(tag_group const *group, unsigned long group_tag);
@@ -161,24 +162,33 @@ void *tag_file_index_build(void const *old_index, char const *target_system_name
 
 void *tag_file_index_build_custom(void const *old_index, char const *target_system_name, s_tag_file_index_builder *index_builder, bool verbose)
 {
-	void *new_index = NULL;
+	void *new_index;
 	tag_file_index_accelerator *accelerator;
 	tag_file_index_file *files;
 	byte *buffer;
-	long old_file_count = 0;
-	long tag_file_count = 0;
+	long old_file_count;
+	long tag_file_count;
 
 	match_assert(THIS_FILE, 174, index_builder);
 
-	accelerator = old_index ? tag_file_index_accelerator_new(old_index) : NULL;
+	new_index = NULL;
+	if (old_index)
+	{
+		accelerator = tag_file_index_accelerator_new(old_index);
+	}
+	else
+	{
+		accelerator = NULL;
+	}
+
 	files = (tag_file_index_file *)match_malloc(THIS_FILE, 179, MAXIMUM_TAG_FILES_PER_INDEX * sizeof(tag_file_index_file));
 	buffer = (byte *)match_malloc(THIS_FILE, 181, MAXIMUM_TAG_FILES_PER_INDEX * sizeof(tag_file_index_file));
+	old_file_count = 0;
+	tag_file_count = 0;
 
 	if (files && (!old_index || accelerator) && buffer)
 	{
 		unsigned long next_short_name_index = 0;
-		file_reference reference;
-		file_last_modification_date date;
 		tag_file_index_header *header;
 		long size;
 		short file_index;
@@ -191,7 +201,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 		{
 			char description[512];
 
-			_snprintf(description, sizeof(description) - 1, "building index file for %s%s...", target_system_name, old_index ? " from old index file" : " from scratch");
+			_snprintf(description, sizeof(description) - 1, "building index file for %s%s...", target_system_name, !old_index ? " from scratch" : " from old index file");
 			description[sizeof(description) - 1] = '\0';
 			progress_new(description);
 		}
@@ -207,7 +217,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 			{
 				short encoded_size;
 
-				if (data_packet_decode(&tag_file_index_file_packet, (byte *)old_header + offset, (short)MIN(old_header->size - offset, SHRT_MAX), &files[tag_file_count], NULL, &encoded_size))
+				if (data_packet_decode(&tag_file_index_file_packet, (byte *)old_header + offset, (short)MIN((long)(old_header->size - offset), SHRT_MAX), &files[tag_file_count], NULL, &encoded_size))
 				{
 					tag_file_count++;
 					offset += encoded_size;
@@ -221,76 +231,78 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 			old_file_count = tag_file_count;
 		}
 
-		while (index_builder->next_proc(index_builder->user_data, &reference, &date))
 		{
+			file_reference reference;
+			file_last_modification_date date;
 			char path[MAXIMUM_FILENAME_LENGTH + 1];
-			char extension[MAXIMUM_FILENAME_LENGTH + 1];
-			char *name;
-			unsigned long group_tag;
 
-			file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
-			csstrlwr(path);
-			name = strchr(path, '\\');
-			if (name)
+			while (index_builder->next_proc(index_builder->user_data, &reference, &date))
 			{
-				name++;
-			}
-			else
-			{
-				name = path;
-			}
+				char *name;
+				unsigned long group_tag;
 
-			file_reference_get_name(&reference, FLAG(_name_extension_bit), extension);
-			csstrlwr(extension);
-			group_tag = group_name_to_group_tag(extension);
-
-			if (group_tag != NONE)
-			{
-				tag_file_index_file *file = &files[tag_file_count];
-				bool add_file = !index_builder->update_existing_files;
-				char const *old_short_name = NULL;
-
-				match_assert(THIS_FILE, 285, tag_file_count<MAXIMUM_TAG_FILES_PER_INDEX);
-
-				csmemset(file, 0, sizeof(*file));
-
-				if (old_index)
+				file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
+				csstrlwr(path);
+				name = strchr(path, '\\');
+				if (!name)
 				{
-					old_short_name = tag_file_index_accelerator_lookup_short_name(accelerator, group_tag, name);
-				}
-
-				if (old_short_name)
-				{
-					if (add_file)
-					{
-						strcpy(file->short_name, old_short_name);
-					}
-					else
-					{
-						tag_file_index_file key;
-						tag_file_index_file *old_file;
-
-						key.group_tag = group_tag;
-						strcpy(key.name, name);
-						old_file = (tag_file_index_file *)bsearch(&key, files, old_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
-						match_assert(THIS_FILE, 308, old_file);
-						csmemcpy(&old_file->last_modification_date, &date, sizeof(date));
-					}
+					name = path;
 				}
 				else
 				{
-					unsigned long short_name_index = next_short_name_index++;
-
-					sprintf(file->short_name, "%03d\\%03d", short_name_index / TAG_FILE_SHORT_NAME_RADIX, short_name_index % TAG_FILE_SHORT_NAME_RADIX);
-					add_file = true;
+					name++;
 				}
 
-				if (add_file)
+				group_tag = tag_file_index_get_group_tag(&reference);
+
+				if (group_tag != NONE)
 				{
-					strncpy(file->name, name, TAG_FILE_NAME_LENGTH);
-					csmemcpy(&file->last_modification_date, &date, sizeof(date));
-					file->group_tag = group_tag;
-					tag_file_count++;
+					tag_file_index_file *file = &files[tag_file_count];
+					bool add_file = !index_builder->update_existing_files;
+					char const *old_short_name = NULL;
+
+					match_assert(THIS_FILE, 285, tag_file_count<MAXIMUM_TAG_FILES_PER_INDEX);
+
+					csmemset(file, 0, sizeof(*file));
+
+					if (old_index)
+					{
+						old_short_name = tag_file_index_accelerator_lookup_short_name(accelerator, group_tag, name);
+					}
+
+					if (old_short_name)
+					{
+						if (add_file)
+						{
+							strcpy(file->short_name, old_short_name);
+						}
+						else
+						{
+							tag_file_index_file key;
+							tag_file_index_file *old_file;
+
+							key.group_tag = group_tag;
+							strcpy(key.name, name);
+							old_file = (tag_file_index_file *)bsearch(&key, files, old_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
+							match_assert(THIS_FILE, 308, old_file);
+							csmemcpy(&old_file->last_modification_date, &date, sizeof(date));
+						}
+					}
+					else
+					{
+						unsigned long short_name_index = next_short_name_index++;
+
+						sprintf(file->short_name, "%03d\\%03d", short_name_index / TAG_FILE_SHORT_NAME_RADIX, short_name_index % TAG_FILE_SHORT_NAME_RADIX);
+						add_file = true;
+					}
+
+					if (add_file)
+					{
+						strncpy(file->name, name, TAG_FILE_NAME_LENGTH);
+						csmemcpy(&file->last_modification_date, &date, sizeof(date));
+						file->group_tag = group_tag;
+						tag_file_count++;
+					}
 				}
 			}
 		}
@@ -374,47 +386,47 @@ bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_in
 {
 	tag_file_index_header const *header = tag_file_index_verify(iterator->tag_file_index);
 	bool found = false;
-	bool success;
+	bool success = false;
+	short encoded_size;
 
-	do
+	while (data_packet_decode(&tag_file_index_file_packet, (byte *)header + iterator->offset, (short)MIN(header->size - iterator->offset, SHRT_MAX), file, NULL, &encoded_size))
 	{
-		short encoded_size;
+		iterator->offset += encoded_size;
 
-		success = false;
-		if (data_packet_decode(&tag_file_index_file_packet, (byte *)header + iterator->offset, (short)MIN(header->size - iterator->offset, SHRT_MAX), file, NULL, &encoded_size))
+		if (!iterator->group || tag_file_index_group_matches(iterator->group, file->group_tag))
 		{
-			iterator->offset += encoded_size;
-
-			if (!iterator->group || tag_file_index_group_matches(iterator->group, file->group_tag))
+			if (!iterator->key_name)
 			{
-				if (!iterator->key_name)
+				found = true;
+			}
+			else if (iterator->match_path_prefix)
+			{
+				found = csstrnicmp(iterator->key_name, file->name, strlen(iterator->key_name)) == 0;
+			}
+			else
+			{
+				char const *name = strrchr(file->name, '\\');
+
+				if (!name)
 				{
-					found = true;
-				}
-				else if (iterator->match_path_prefix)
-				{
-					found = csstrnicmp(iterator->key_name, file->name, strlen(iterator->key_name)) == 0;
+					name = file->name;
 				}
 				else
 				{
-					char const *name = strrchr(file->name, '\\');
-
-					if (!name)
-					{
-						name = file->name;
-					}
-					else
-					{
-						name++;
-					}
-
-					found = csstricmp(iterator->key_name, name) == 0;
+					name++;
 				}
-			}
 
-			success = true;
+				found = csstricmp(iterator->key_name, name) == 0;
+			}
 		}
-	} while (!found && success);
+
+		success = true;
+		if (found)
+		{
+			break;
+		}
+		success = false;
+	}
 
 	return success;
 }
@@ -537,6 +549,16 @@ static int __cdecl tag_file_index_build_qsort_proc(void const *a, void const *b)
 	}
 
 	return sort_order;
+}
+
+static unsigned long tag_file_index_get_group_tag(file_reference const *reference)
+{
+	char extension[MAXIMUM_FILENAME_LENGTH + 1];
+
+	file_reference_get_name(reference, FLAG(_name_extension_bit), extension);
+	csstrlwr(extension);
+
+	return group_name_to_group_tag(extension);
 }
 
 static unsigned long tag_file_index_hash_target_system_name(char const *target_system_name)

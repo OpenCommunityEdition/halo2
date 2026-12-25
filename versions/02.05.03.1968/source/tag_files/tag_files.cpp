@@ -228,10 +228,10 @@ bool tag_file_get_file_reference(file_reference *reference, unsigned long group_
 			{
 				unsigned int length = strlen(name);
 
-			length += strlen(TAG_FILES_EXTENSION_SEPARATOR);
-			length += strlen(group->name);
+				length += strlen(TAG_FILES_EXTENSION_SEPARATOR);
+				length += strlen(group->name);
 
-			if (length <= TAG_FILE_NAME_LENGTH)
+				if (length <= TAG_FILE_NAME_LENGTH)
 				{
 					char filename[TAG_FILE_NAME_LENGTH + 1];
 

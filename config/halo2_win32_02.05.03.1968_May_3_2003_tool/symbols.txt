@@ -10637,3 +10637,8 @@ _k_eighth_circle = 0x008B84A8 projectile_definitions.obj size:0x4
 # function_definitions.obj
 _k_real_epsilon = 0x0075A96C function_definitions.obj size:0x4
 _player_control_globals = 0x00B87AA0 player_control.obj size:0x4
+
+# tag_file_index.obj
+constant 0xBFE500 tag_file_index.obj
+_tag_file_index_file_packet_fields = 0x007C97B0 tag_file_index.obj size:0x32
+_tag_file_index_file_packet = 0x007C97E4 tag_file_index.obj size:0x14

@@ -109,9 +109,9 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 						temporary_elements = elements;
 					}
 
-					element_size = definition.element_size;
-					read_size = definition.count * definition.element_size;
 					read_success = false;
+					read_size = definition.count * definition.element_size;
+					element_size = definition.element_size;
 
 					if (definition.element_size < field_set->element_size)
 					{
@@ -186,11 +186,6 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 					{
 						match_free(THIS_FILE, 304, temporary_elements);
 					}
-
-					if (postprocess_failed)
-					{
-						success = false;
-					}
 				}
 				else
 				{
@@ -214,6 +209,11 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 		read_error(_tag_read_corrupt, "%s block has invalid element count: #%d not in [0,#%d]", block_definition->name, block->count, block_definition->maximum_element_count);
 		block->count = 0;
 		success = m_accept_corrupt_data;
+	}
+
+	if (postprocess_failed)
+	{
+		success = false;
 	}
 
 	if (!success)
@@ -490,7 +490,6 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 			}
 			default:
 				match_halt(THIS_FILE, 699);
-				break;
 			}
 
 			if (byteswapping_manually)

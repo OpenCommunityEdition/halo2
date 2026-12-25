@@ -1254,7 +1254,7 @@ void squad_update_status(long squad_index)
 				count = actor->meta.swarm_unit_count;
 			}
 
-			squad->current_count = squad->current_count + count;
+			squad->current_count += count;
 			squad->current_swarm_count += count * actor->meta.swarm;
 			squad->current_strength_fraction += strength;
 			squad->current_in_combat_count += count * actor_in_combat(iterator.index);

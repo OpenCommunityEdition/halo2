@@ -746,10 +746,6 @@ private:
 class scenario_light_helper : public scenario_object_collection_helper
 {
 public:
-	scenario_light_helper()
-	{
-	}
-
 	virtual void get_position(tag_block_interface *block, void const *element, real_point3d *position) const
 	{
 		*position = ((s_scenario_light const *)element)->object.position;

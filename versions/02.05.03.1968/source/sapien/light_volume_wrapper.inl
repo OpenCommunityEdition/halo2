@@ -337,7 +337,7 @@ real_point3d light_get_target_point(s_scenario_light const &light)
 
 bool valid_light_local_target_point(real_point3d const &point)
 {
-	return point.z >= MINIMUM_LIGHT_FALLOFF_LENGTH && (real)sqrt(point.x * point.x + point.y * point.y) / ((real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * point.z) - 1.0f < _valid_real_epsilon;
+	return point.z >= MINIMUM_LIGHT_FALLOFF_LENGTH && magnitude2d((real_vector2d const *)&point) / ((real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * point.z) - 1.0f < _valid_real_epsilon;
 }
 
 bool valid_light_target_point(s_scenario_light const &light)

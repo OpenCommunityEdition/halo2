@@ -1370,23 +1370,23 @@ static void shader_stencilshadow_postprocess(shader *base_shader, bool for_editi
 			stencilshadow_shader->stencilshadow.detail_map_scale.j = stencilshadow_shader->stencilshadow.detail_map_scale.i;
 		}
 
-		if (stencilshadow_shader->stencilshadow.diffuse_color.red == 0.0f && stencilshadow_shader->stencilshadow.diffuse_color.green == 0.0f && stencilshadow_shader->stencilshadow.diffuse_color.blue == 0.0f && stencilshadow_shader->stencilshadow.diffuse_brightness == 0.0f &&
-			stencilshadow_shader->stencilshadow.specular_color.red == 0.0f && stencilshadow_shader->stencilshadow.specular_color.green == 0.0f && stencilshadow_shader->stencilshadow.specular_color.blue == 0.0f && stencilshadow_shader->stencilshadow.specular_brightness == 0.0f)
+		if (stencilshadow_shader->stencilshadow.specular_view_perpendicular_color.red == 0.0f && stencilshadow_shader->stencilshadow.specular_view_perpendicular_color.green == 0.0f && stencilshadow_shader->stencilshadow.specular_view_perpendicular_color.blue == 0.0f && stencilshadow_shader->stencilshadow.specular_view_perpendicular_brightness == 0.0f &&
+			stencilshadow_shader->stencilshadow.specular_view_parallel_color.red == 0.0f && stencilshadow_shader->stencilshadow.specular_view_parallel_color.green == 0.0f && stencilshadow_shader->stencilshadow.specular_view_parallel_color.blue == 0.0f && stencilshadow_shader->stencilshadow.specular_view_parallel_brightness == 0.0f)
 		{
 			if (stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_color.red == 0.0f && stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_color.green == 0.0f && stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_color.blue == 0.0f && stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_brightness == 0.0f &&
 				stencilshadow_shader->stencilshadow.environment_map_view_parallel_color.red == 0.0f && stencilshadow_shader->stencilshadow.environment_map_view_parallel_color.green == 0.0f && stencilshadow_shader->stencilshadow.environment_map_view_parallel_color.blue == 0.0f && stencilshadow_shader->stencilshadow.environment_map_view_parallel_brightness == 0.0f)
 			{
-				stencilshadow_shader->stencilshadow.diffuse_color = *global_real_rgb_white;
-				stencilshadow_shader->stencilshadow.diffuse_brightness = 1.0f;
-				stencilshadow_shader->stencilshadow.specular_color = *global_real_rgb_white;
-				stencilshadow_shader->stencilshadow.specular_brightness = 1.0f;
+				stencilshadow_shader->stencilshadow.specular_view_perpendicular_color = *global_real_rgb_white;
+				stencilshadow_shader->stencilshadow.specular_view_perpendicular_brightness = 1.0f;
+				stencilshadow_shader->stencilshadow.specular_view_parallel_color = *global_real_rgb_white;
+				stencilshadow_shader->stencilshadow.specular_view_parallel_brightness = 1.0f;
 			}
 			else
 			{
-				stencilshadow_shader->stencilshadow.diffuse_color = stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_color;
-				stencilshadow_shader->stencilshadow.diffuse_brightness = stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_brightness;
-				stencilshadow_shader->stencilshadow.specular_color = stencilshadow_shader->stencilshadow.environment_map_view_parallel_color;
-				stencilshadow_shader->stencilshadow.specular_brightness = stencilshadow_shader->stencilshadow.environment_map_view_parallel_brightness;
+				stencilshadow_shader->stencilshadow.specular_view_perpendicular_color = stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_color;
+				stencilshadow_shader->stencilshadow.specular_view_perpendicular_brightness = stencilshadow_shader->stencilshadow.environment_map_view_perpendicular_brightness;
+				stencilshadow_shader->stencilshadow.specular_view_parallel_color = stencilshadow_shader->stencilshadow.environment_map_view_parallel_color;
+				stencilshadow_shader->stencilshadow.specular_view_parallel_brightness = stencilshadow_shader->stencilshadow.environment_map_view_parallel_brightness;
 			}
 		}
 
@@ -1444,7 +1444,7 @@ static void shader_stencilshadow_postprocess(shader *base_shader, bool for_editi
 		{
 			stencilshadow_shader->stencilshadow.bloom_diffuse = 1.0f;
 
-			if (stencilshadow_shader->stencilshadow.diffuse_brightness > 0.0f || stencilshadow_shader->stencilshadow.specular_brightness > 0.0f)
+			if (stencilshadow_shader->stencilshadow.specular_view_perpendicular_brightness > 0.0f || stencilshadow_shader->stencilshadow.specular_view_parallel_brightness > 0.0f)
 			{
 				stencilshadow_shader->stencilshadow.bloom_specular = 1.0f;
 			}

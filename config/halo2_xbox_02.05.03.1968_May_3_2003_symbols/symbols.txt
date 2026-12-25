@@ -3237,3 +3237,15 @@ _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 
 # structures.obj
 _structure_globals = 0x00E8A378 structures.obj size:0x808
+?get_local_player_datum@@YAPAUdetail_object_runtime_data@@J@Z = 0x001494B0 structure_detail_objects.obj
+?calculate_world_from_cell_index_and_offset@@YAMMM@Z = 0x00149FE0 structure_detail_objects.obj
+?get_lower_bound_cell@@YAPAUdetail_object_cell_definition@@PAU1@0PBUdetail_object_cell_coord@@@Z = 0x0014A000 structure_detail_objects.obj
+?key_compare_cells_lower_bound@@YA_NPBUdetail_object_cell_coord@@PBUdetail_object_cell_definition@@@Z = 0x0014A080 structure_detail_objects.obj
+?get_upper_bound_cell@@YAPAUdetail_object_cell_definition@@PAU1@0PBUdetail_object_cell_coord@@@Z = 0x0014A100 structure_detail_objects.obj
+?key_compare_cells_upper_bound@@YA_NPBUdetail_object_cell_coord@@PBUdetail_object_cell_definition@@@Z = 0x0014A180 structure_detail_objects.obj
+
+# structure_detail_objects.obj
+_detail_object_global_runtime_data = 0x00ED60D4 structure_detail_objects.obj size:0x4
+_fudge_vector = 0x00ED60D8 structure_detail_objects.obj size:0x4
+_fudge_offset = 0x00ED60DC structure_detail_objects.obj size:0x4
+_final_offset = 0x00ED60E0 structure_detail_objects.obj size:0x4

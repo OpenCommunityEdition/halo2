@@ -21,10 +21,4 @@ void render_debug_detail_objects(void);
 
 extern bool debug_detail_objects;
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-union real_vector4d;
-
-real dot_product4d(real_vector4d const *a, real_vector4d const *b);
-
 #endif // __STRUCTURE_DETAIL_OBJECTS_H__

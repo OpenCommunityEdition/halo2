@@ -608,6 +608,7 @@ inline real_vector4d *set_real_vector4d(real_vector4d *v, real i, real j, real k
 inline real_vector4d *offset_vector4d(real_vector4d const *u, real_vector4d const *v, real t, real_vector4d *result);
 inline real_vector3d *negate_vector3d(real_vector3d const *a, real_vector3d *result);
 inline real magnitude4d(real_vector4d const *v);
+inline real dot_product4d(real_vector4d const *a, real_vector4d const *b);
 inline real magnitude_squared4d(real_vector4d const *v);
 inline real point_to_line_distance3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
 inline real_plane2d *plane2d_from_point_and_normal(real_plane2d *plane, real_point2d const *point, real_vector2d const *normal);
@@ -1181,6 +1182,11 @@ inline real_vector3d *negate_vector3d(real_vector3d const *a, real_vector3d *res
 inline real magnitude4d(real_vector4d const *v)
 {
 	return square_root(magnitude_squared4d(v));
+}
+
+inline real dot_product4d(real_vector4d const *a, real_vector4d const *b)
+{
+	return a->i * b->i + a->j * b->j + a->k * b->k + a->l * b->l;
 }
 
 inline real magnitude_squared4d(real_vector4d const *v)

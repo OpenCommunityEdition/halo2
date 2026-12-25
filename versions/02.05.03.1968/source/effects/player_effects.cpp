@@ -176,8 +176,8 @@ void player_effect_update(void)
 	{
 		if (players_user_is_active(user_index))
 		{
-			player_effect_datum *datum = player_effect_get(user_index);
 			short direction_index;
+			player_effect_datum *datum = player_effect_get(user_index);
 
 			for (direction_index = 0; direction_index < NUMBEROF(datum->damage_indicator_ticks); direction_index++)
 			{
@@ -239,17 +239,17 @@ void player_effect_add_continuous_effect(long user_index, long effect_index, rea
 
 	if (distance < definition->cutoff_radius)
 	{
-		player_effect_datum *datum = player_effect_get(user_index);
-		continuous_player_effect_datum *continuous_effect = &datum->continuous_effect;
-		real scale = PIN(1.0f - (distance - definition->falloff_radius) / (definition->falloff_radius - definition->cutoff_radius), 0.0f, 1.0f);
-		real periodic_value = periodic_function_evaluate(definition->camera_shake.periodic_function, (real)game_time_get() / definition->camera_shake.periodic_period);
-		real shake_scale = (1.0f - definition->camera_shake.periodic_weight) * scale + scale * periodic_value * definition->camera_shake.periodic_weight;
+		player_effect_datum *player_effect = player_effect_get(user_index);
+		continuous_player_effect_datum *effect = &player_effect->continuous_effect;
+		real effect_scale = PIN(1.0f - (distance - definition->falloff_radius) / (definition->falloff_radius - definition->cutoff_radius), 0.0f, 1.0f);
+		real wobble = periodic_function_evaluate(definition->camera_shake.periodic_function, (real)game_time_get() / definition->camera_shake.periodic_period);
+		real scale = (1.0f - definition->camera_shake.periodic_weight) * effect_scale + effect_scale * wobble * definition->camera_shake.periodic_weight;
 
-		continuous_effect->translational_shake += MAX(shake_scale * definition->camera_shake.random_translation_magnitude, 0.0f);
-		continuous_effect->rotational_shake += MAX(shake_scale * definition->camera_shake.random_rotation_magnitude, 0.0f);
-		continuous_effect->rumble_frequencies[_rumble_frequency_low] += scale * definition->rumble.frequencies[_rumble_frequency_low];
-		continuous_effect->rumble_frequencies[_rumble_frequency_high] += scale * definition->rumble.frequencies[_rumble_frequency_high];
-		datum->continuous_effect_timer = CONTINUOUS_EFFECT_FADE_TICKS;
+		effect->translational_shake += MAX(scale * definition->camera_shake.random_translation_magnitude, 0.0f);
+		effect->rotational_shake += MAX(scale * definition->camera_shake.random_rotation_magnitude, 0.0f);
+		effect->rumble_frequencies[_rumble_frequency_low] += effect_scale * definition->rumble.frequencies[_rumble_frequency_low];
+		effect->rumble_frequencies[_rumble_frequency_high] += effect_scale * definition->rumble.frequencies[_rumble_frequency_high];
+		player_effect->continuous_effect_timer = CONTINUOUS_EFFECT_FADE_TICKS;
 	}
 }
 
@@ -278,9 +278,9 @@ void scripted_player_effect_set_translation(real x, real y, real z)
 
 void scripted_player_effect_set_rotation(real yaw, real pitch, real roll)
 {
-	player_effect_globals->scripted_effect.max_rotation.yaw = yaw * k_degrees_to_radians;
-	player_effect_globals->scripted_effect.max_rotation.pitch = pitch * k_degrees_to_radians;
-	player_effect_globals->scripted_effect.max_rotation.roll = roll * k_degrees_to_radians;
+	player_effect_globals->scripted_effect.max_rotation.yaw = yaw * (_pi / 180.0f);
+	player_effect_globals->scripted_effect.max_rotation.pitch = pitch * (_pi / 180.0f);
+	player_effect_globals->scripted_effect.max_rotation.roll = roll * (_pi / 180.0f);
 }
 
 void scripted_player_effect_set_rumble(real left_frequency, real right_frequency)
@@ -491,20 +491,20 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *screen
 		else if (user_index != NONE)
 		{
 			player_effect_datum *datum = player_effect_get(user_index);
-			screen_flash_definition const *definition = &datum->screen_flash;
+			screen_flash_definition const *screen_flash_effect = &datum->screen_flash;
 
 			if (datum->screen_flash_time_left > 0 || TEST_BIT(datum->flags, _screen_flash_just_started_bit))
 			{
-				screen_flash->type = render_screen_flash_type_map[definition->type];
-				screen_flash->color = definition->screen_flash_color;
+				screen_flash->type = render_screen_flash_type_map[screen_flash_effect->type];
+				screen_flash->color = screen_flash_effect->screen_flash_color;
 
-				if (definition->duration > 0.0f)
+				if (screen_flash_effect->duration > 0.0f)
 				{
-					screen_flash->intensity = transition_function_evaluate(definition->fade_function, (real)datum->screen_flash_time_left / definition->duration * definition->zero_scale_factor);
+					screen_flash->intensity = transition_function_evaluate(screen_flash_effect->fade_function, (real)datum->screen_flash_time_left / screen_flash_effect->duration * screen_flash_effect->zero_scale_factor);
 				}
 				else
 				{
-					screen_flash->intensity = definition->zero_scale_factor;
+					screen_flash->intensity = screen_flash_effect->zero_scale_factor;
 				}
 
 				match_assert(THIS_FILE, 611, screen_flash->intensity>=0.0f && screen_flash->intensity<=1.0f);

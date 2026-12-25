@@ -155,8 +155,8 @@ static bool decal_definition_postprocess(long tag_index, decal_definition *defin
 
 	if (definition->shader.map.index != NONE)
 	{
-		short bitmap_group_index = (short)definition->shader.map.index;
 		real maximum_sprite_extent = 0.0f;
+		short bitmap_group_index = (short)definition->shader.map.index;
 		bitmap_group const *group = bitmap_group_get(bitmap_group_index);
 
 		for (short sequence_index = 0; sequence_index < group->sequences.count; sequence_index++)

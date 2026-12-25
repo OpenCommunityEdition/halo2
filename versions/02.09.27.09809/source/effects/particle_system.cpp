@@ -702,15 +702,19 @@ void c_particle_system::render(c_particle_location const *location, long layer_i
 	c_particle_definition_interface const *definition = c_particle_definition_interface::get(particle_definition_index);
 	bool planar_fog = structure_bsp_cluster_has_planar_fog(m_location.cluster_index, ::render.fog.planar_fog_definition_index);
 
+#ifdef _XBOX
 	if (!planar_fog)
 	{
 		rasterizer_planar_fog_setup(planar_fog);
 	}
+#endif
 	definition->render(this, location, layer_index, pass_index);
+#ifdef _XBOX
 	if (!planar_fog)
 	{
 		rasterizer_planar_fog_setup(true);
 	}
+#endif
 }
 
 void c_particle_system::add_to_list(long *head, long *tail)

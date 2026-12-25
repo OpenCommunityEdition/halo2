@@ -636,6 +636,8 @@ long c_particle_definition::get_vertex_shader_index(void) const
 		vertex_shader_index = 11;
 		break;
 	case 0:
+		vertex_shader_index = 7;
+		break;
 	default:
 		vertex_shader_index = 7;
 		break;
@@ -721,23 +723,21 @@ void c_particle_definition::calculate_runtime_sprite(void)
 		}
 
 		{
-			real width = m_sprite_bounds.x1 - m_sprite_bounds.x0;
-			real inverse_width = 1.0f / width;
-			real height = m_sprite_bounds.y1 - m_sprite_bounds.y0;
-			real inverse_height = 1.0f / height;
+			real inverse_width = 1.0f / (m_sprite_bounds.x1 - m_sprite_bounds.x0);
+			real inverse_height = 1.0f / (m_sprite_bounds.y1 - m_sprite_bounds.y0);
 			real x_scale = 1.0f;
 			real y_scale = 1.0f;
 
-			if (width > height)
+			if (m_sprite_bounds.x1 - m_sprite_bounds.x0 > m_sprite_bounds.y1 - m_sprite_bounds.y0)
 			{
-				y_scale = height * inverse_width;
+				y_scale = (m_sprite_bounds.y1 - m_sprite_bounds.y0) * inverse_width;
 			}
 			else
 			{
-				x_scale = width * inverse_height;
+				x_scale = (m_sprite_bounds.x1 - m_sprite_bounds.x0) * inverse_height;
 			}
 
-			x_scale = aspect_ratio * x_scale;
+			x_scale *= aspect_ratio;
 
 			{
 				real local_x = registration_point.x * inverse_width * 2.0f - 1.0f;

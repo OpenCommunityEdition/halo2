@@ -417,6 +417,37 @@ void tag_file_index_free(void const *tag_file_index)
 	match_free(THIS_FILE, 503, (void *)tag_file_index);
 }
 
+static int __cdecl tag_file_index_build_qsort_proc(void const *a, void const *b)
+{
+	tag_file_index_file const *file0 = (tag_file_index_file const *)a;
+	tag_file_index_file const *file1 = (tag_file_index_file const *)b;
+	int sort_order = strcmp(file0->name, file1->name);
+
+	if (sort_order == 0)
+	{
+		if (file0->group_tag < file1->group_tag)
+		{
+			sort_order = -1;
+		}
+		else if (file0->group_tag > file1->group_tag)
+		{
+			sort_order = 1;
+		}
+	}
+
+	return sort_order;
+}
+
+static unsigned long tag_file_index_get_group_tag(s_file_reference const *reference)
+{
+	char extension[k_maximum_filename_length];
+
+	file_reference_get_name(reference, FLAG(_name_extension_bit), extension);
+	csstrnlwr(extension, sizeof(extension));
+
+	return group_name_to_group_tag(extension);
+}
+
 void tag_file_index_file_invalidate(tag_file_index_file *in_out_entry)
 {
 	match_assert(THIS_FILE, 527, in_out_entry);
@@ -723,6 +754,56 @@ bool tag_file_indices_difference_next(tag_file_indices_difference *difference, t
 	return different;
 }
 
+static unsigned long build_target_system_identifier(char const *target_system_name)
+{
+	unsigned long hash = 0;
+
+	if (target_system_name && strcmp(target_system_name, "") != 0)
+	{
+		hash = string_hash(target_system_name);
+	}
+
+	return hash;
+}
+
+static tag_file_index_header const *tag_file_index_verify(void const *tag_file_index)
+{
+	tag_file_index_header const *header = (tag_file_index_header const *)tag_file_index;
+	bool valid = false;
+
+	match_assert(THIS_FILE, 902, header);
+
+	if (tag_file_index_header_valid(header))
+	{
+		valid = true;
+	}
+
+	return valid ? header : NULL;
+}
+
+static bool tag_file_index_header_valid(tag_file_index_header const *header)
+{
+	match_assert(THIS_FILE, 914, header);
+
+	return header->version == TAG_FILE_INDEX_VERSION;
+}
+
+static int __cdecl tag_file_index_accelerated_file_qsort_proc(tag_file_index_accelerated_file const *a, tag_file_index_accelerated_file const *b)
+{
+	return a->checksum == b->checksum ? 0 : (a->checksum > b->checksum ? 1 : -1);
+}
+
+static unsigned long tag_file_index_accelerator_checksum_name_and_group(unsigned long group_tag, char const *name)
+{
+	unsigned long checksum;
+
+	crc_new(&checksum);
+	crc_checksum_buffer(&checksum, name, strlen(name));
+	crc_checksum_buffer(&checksum, &group_tag, sizeof(group_tag));
+
+	return checksum;
+}
+
 tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_index)
 {
 	tag_file_index_accelerator *accelerator = (tag_file_index_accelerator *)match_malloc(THIS_FILE, 944, sizeof(tag_file_index_accelerator));
@@ -780,151 +861,6 @@ void tag_file_index_accelerator_delete(tag_file_index_accelerator *accelerator)
 	}
 }
 
-char const *tag_file_index_accelerator_lookup_short_filename(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
-{
-	char const *short_name = NULL;
-	tag_file_index_entry const *entry = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
-
-	if (entry)
-	{
-		short_name = tag_file_index_get_name(accelerator->header, entry->short_name_offset);
-	}
-
-	return short_name;
-}
-
-bool tag_file_index_accelerator_lookup_last_modification_date(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name, s_file_last_modification_date *date)
-{
-	bool success = false;
-	tag_file_index_entry const *file = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
-
-	if (file)
-	{
-		*date = file->last_modification_date;
-		success = true;
-	}
-
-	return success;
-}
-
-long tag_file_index_accelerator_lookup_version(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
-{
-	long version = NONE;
-	tag_file_index_entry const *entry = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
-
-	if (entry)
-	{
-		version = entry->version;
-	}
-
-	return version;
-}
-
-/* ---------- private code */
-
-static int __cdecl tag_file_index_build_qsort_proc(void const *a, void const *b)
-{
-	tag_file_index_file const *file0 = (tag_file_index_file const *)a;
-	tag_file_index_file const *file1 = (tag_file_index_file const *)b;
-	int sort_order = strcmp(file0->name, file1->name);
-
-	if (sort_order == 0)
-	{
-		if (file0->group_tag < file1->group_tag)
-		{
-			sort_order = -1;
-		}
-		else if (file0->group_tag > file1->group_tag)
-		{
-			sort_order = 1;
-		}
-	}
-
-	return sort_order;
-}
-
-static unsigned long tag_file_index_get_group_tag(s_file_reference const *reference)
-{
-	char extension[k_maximum_filename_length];
-
-	file_reference_get_name(reference, FLAG(_name_extension_bit), extension);
-	csstrnlwr(extension, sizeof(extension));
-
-	return group_name_to_group_tag(extension);
-}
-
-static unsigned long build_target_system_identifier(char const *target_system_name)
-{
-	unsigned long hash = 0;
-
-	if (target_system_name && strcmp(target_system_name, "") != 0)
-	{
-		hash = string_hash(target_system_name);
-	}
-
-	return hash;
-}
-
-static bool tag_file_index_header_valid(tag_file_index_header const *header)
-{
-	match_assert(THIS_FILE, 914, header);
-
-	return header->version == TAG_FILE_INDEX_VERSION;
-}
-
-static tag_file_index_header const *tag_file_index_verify(void const *tag_file_index)
-{
-	tag_file_index_header const *header = (tag_file_index_header const *)tag_file_index;
-	bool valid = false;
-
-	match_assert(THIS_FILE, 902, header);
-
-	if (tag_file_index_header_valid(header))
-	{
-		valid = true;
-	}
-
-	return valid ? header : NULL;
-}
-
-static char const *tag_file_index_get_name(tag_file_index_header const *index, unsigned long name_offset)
-{
-	match_assert(THIS_FILE, 1106, name_offset<index->name_buffer_size);
-
-	return &index->name_buffer[name_offset];
-}
-
-static bool tag_file_index_group_matches(tag_group const *group, unsigned long group_tag)
-{
-	short child_index;
-
-	if (group_tag == group->group_tag)
-	{
-		return true;
-	}
-
-	for (child_index = 0; child_index < group->child_count; child_index++)
-	{
-		if (group_tag == group->child_tags[child_index])
-		{
-			return true;
-		}
-	}
-
-	return false;
-}
-
-static unsigned long tag_file_index_accelerator_checksum_name_and_group(unsigned long group_tag, char const *name)
-{
-	unsigned long checksum;
-
-	crc_new(&checksum);
-	crc_checksum_buffer(&checksum, name, strlen(name));
-	crc_checksum_buffer(&checksum, &group_tag, sizeof(group_tag));
-
-	return checksum;
-}
-
 static tag_file_index_entry *tag_file_index_accelerator_lookup_file(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
 {
 	tag_file_index_entry *result = NULL;
@@ -973,7 +909,69 @@ static tag_file_index_entry *tag_file_index_accelerator_lookup_file(tag_file_ind
 	return result;
 }
 
-static int __cdecl tag_file_index_accelerated_file_qsort_proc(tag_file_index_accelerated_file const *a, tag_file_index_accelerated_file const *b)
+char const *tag_file_index_accelerator_lookup_short_filename(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
 {
-	return a->checksum == b->checksum ? 0 : (a->checksum > b->checksum ? 1 : -1);
+	char const *short_name = NULL;
+	tag_file_index_entry const *entry = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
+
+	if (entry)
+	{
+		short_name = tag_file_index_get_name(accelerator->header, entry->short_name_offset);
+	}
+
+	return short_name;
+}
+
+bool tag_file_index_accelerator_lookup_last_modification_date(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name, s_file_last_modification_date *date)
+{
+	bool success = false;
+	tag_file_index_entry const *file = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
+
+	if (file)
+	{
+		*date = file->last_modification_date;
+		success = true;
+	}
+
+	return success;
+}
+
+long tag_file_index_accelerator_lookup_version(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
+{
+	long version = NONE;
+	tag_file_index_entry const *entry = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
+
+	if (entry)
+	{
+		version = entry->version;
+	}
+
+	return version;
+}
+
+static bool tag_file_index_group_matches(tag_group const *group, unsigned long group_tag)
+{
+	short child_index;
+
+	if (group_tag == group->group_tag)
+	{
+		return true;
+	}
+
+	for (child_index = 0; child_index < group->child_count; child_index++)
+	{
+		if (group_tag == group->child_tags[child_index])
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static char const *tag_file_index_get_name(tag_file_index_header const *index, unsigned long name_offset)
+{
+	match_assert(THIS_FILE, 1106, name_offset<index->name_buffer_size);
+
+	return &index->name_buffer[name_offset];
 }

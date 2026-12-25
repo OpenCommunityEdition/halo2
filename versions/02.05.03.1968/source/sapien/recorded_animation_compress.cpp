@@ -1,7 +1,5 @@
 /* ---------- headers */
 
-#include <string>
-
 #include "stdafx.h"
 #include "cutscene/recorded_animation_initialize.h"
 #include "cutscene/recorded_animation_playback_v1.h"

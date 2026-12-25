@@ -15,8 +15,7 @@ enum
 
 enum
 {
-	_ai_meter_encounter = 0,
-	_ai_meter_encounter_active,
+	_ai_meter_encounter_active = 0,
 	_ai_meter_actor,
 	_ai_meter_actor_active,
 	_ai_meter_actor_non_dormant,
@@ -35,6 +34,7 @@ enum
 	_ai_meter_prop_unacknowledged_friend,
 	_ai_meter_swarm_actor,
 	_ai_meter_swarm_cache,
+	_ai_meter_swarm_component,
 	_ai_meter_collision_vector,
 	_ai_meter_line_of_sight,
 	_ai_meter_line_of_fire,
@@ -82,16 +82,16 @@ struct ai_profile_state
 	ai_meter meters[NUMBER_OF_AI_METERS];
 };
 
-/* ---------- prototypes */
+/* ---------- prototypes/AI_PROFILE.CPP */
 
-void ai_profile_display(char *string);
-short ai_profile_change_render_spray(void);
-void ai_profile_render(void);
 void ai_profile_initialize(void);
 void ai_profile_dispose(void);
 void ai_profile_initialize_for_new_map(void);
 void ai_profile_dispose_from_old_map(void);
 void ai_profile_update(void);
+void ai_profile_render(void);
+void ai_profile_display(char *string);
+short ai_profile_change_render_spray(void);
 
 /* ---------- globals */
 

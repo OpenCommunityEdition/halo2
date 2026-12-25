@@ -130,32 +130,35 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 			if (dot_product3d(&ray.direction, &hit.geometric_normal) <= 0.0f)
 			{
 				material = lightmap_hit_get_material(&hit);
-				if (!material)
+				if (material)
 				{
-					match_vassert(THIS_FILE, 277, false, "bad alphatested material");
-				}
-				else if (material->passes_alpha_test(&hit.texcoord))
-				{
-					reflected = true;
-					can_store_photon = true;
+					if (material->passes_alpha_test(&hit.texcoord))
+					{
+						reflected = true;
+						can_store_photon = true;
+					}
+					else
+					{
+						transmitted = true;
+						transmission.red = transmission.green = transmission.blue = 1.0f;
+					}
 				}
 				else
 				{
-					transmitted = true;
-					transmission.red = transmission.green = transmission.blue = 1.0f;
+					match_vassert(THIS_FILE, 277, false, "bad alphatested material");
 				}
 			}
 			break;
 		case _nu_grid_hit_type_transparent:
 			material = lightmap_hit_get_material(&hit);
-			if (!material)
-			{
-				match_vassert(THIS_FILE, 294, false, "bad transparent material");
-			}
-			else
+			if (material)
 			{
 				material->get_transmission(&hit.texcoord, &transmission);
 				transmitted = true;
+			}
+			else
+			{
+				match_vassert(THIS_FILE, 294, false, "bad transparent material");
 			}
 			break;
 		case _nu_grid_hit_type_sky:
@@ -360,7 +363,8 @@ void c_light_transport_manager::cast_photons(char const *description)
 
 		if (light->get_luminance() > k_minimum_light_luminance && !light->m_checkerboard)
 		{
-			long photon_count = (long)((real)light->m_photon_count / light->get_luminance());
+			long light_photon_count = light->m_photon_count;
+			long photon_count = (long)(light_photon_count / light->get_luminance());
 			long photon_light_index = light->m_casts_direct_light ? light_index : k_photon_no_light_index;
 			char progress_description[256];
 
@@ -405,11 +409,36 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 
 	radiance->red = radiance->green = radiance->blue = 0.0f;
 
-	if (global_lightmap_control.world_proxy->m_structure_proxy->m_sections.size() > 0)
+	if (global_lightmap_control.world_proxy->m_structure_proxy->m_sections.size() == 0)
+	{
+		for (long light_index = 0; light_index < light_count; light_index++)
+		{
+			c_lightmap_light *light = m_lights[light_index];
+
+			if (light->m_casts_direct_light)
+			{
+				real_rgb_radiance light_radiance;
+				real_xyz_radiance light_xyz_radiance;
+				real_vector3d light_direction;
+
+				light->direct_radiance_at_point(point, normal, geometric_normal, ray_origin, NONE, &light_radiance, &light_direction);
+				rgb_radiance_to_xyz(&light_radiance, &light_xyz_radiance);
+				if (light_xyz_radiance.y > maximum_luminance)
+				{
+					maximum_luminance = light_xyz_radiance.y;
+					maximum_direction = light_direction;
+				}
+				radiance->red += light_radiance.red;
+				radiance->green += light_radiance.green;
+				radiance->blue += light_radiance.blue;
+			}
+		}
+	}
+	else
 	{
 		unsigned long light_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_lights_per_manager)];
-		long light_bit_vector_size = BIT_VECTOR_SIZE_IN_LONGS(light_count);
 		long first_light_index = 0;
+		long light_bit_vector_size = BIT_VECTOR_SIZE_IN_LONGS(light_count);
 
 		/* only the lights whose photons are near the point */
 		csmemset(light_bit_vector, 0, light_bit_vector_size * sizeof(unsigned long));
@@ -432,8 +461,10 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 		{
 			if (light_bit_vector[bit_vector_index])
 			{
-				for (long light_index = first_light_index; light_index < first_light_index + LONG_BITS; light_index++)
+				for (long bit_index = 0; bit_index < LONG_BITS; bit_index++)
 				{
+					long light_index = first_light_index + bit_index;
+
 					if (BIT_VECTOR_TEST_FLAG(light_bit_vector, light_index))
 					{
 						c_lightmap_light *light = m_lights[light_index];
@@ -459,31 +490,6 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 				}
 			}
 			first_light_index += LONG_BITS;
-		}
-	}
-	else
-	{
-		for (long light_index = 0; light_index < light_count; light_index++)
-		{
-			c_lightmap_light *light = m_lights[light_index];
-
-			if (light->m_casts_direct_light)
-			{
-				real_rgb_radiance light_radiance;
-				real_xyz_radiance light_xyz_radiance;
-				real_vector3d light_direction;
-
-				light->direct_radiance_at_point(point, normal, geometric_normal, ray_origin, NONE, &light_radiance, &light_direction);
-				rgb_radiance_to_xyz(&light_radiance, &light_xyz_radiance);
-				if (light_xyz_radiance.y > maximum_luminance)
-				{
-					maximum_luminance = light_xyz_radiance.y;
-					maximum_direction = light_direction;
-				}
-				radiance->red += light_radiance.red;
-				radiance->green += light_radiance.green;
-				radiance->blue += light_radiance.blue;
-			}
 		}
 	}
 

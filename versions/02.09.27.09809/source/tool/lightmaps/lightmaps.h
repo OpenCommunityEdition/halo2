@@ -254,7 +254,12 @@ extern s_lightmap_control global_lightmap_control;
 /* true with the given probability */
 inline bool lightmap_roulette(real probability)
 {
-	return _real_random(get_random_seed_address(), "lightmap-roulette", "..\\..\\source\\tool\\lightmaps\\lightmaps.h", 76) < probability;
+	if (_real_random(get_random_seed_address(), "lightmap-roulette", "..\\..\\source\\tool\\lightmaps\\lightmaps.h", 76) < probability)
+	{
+		return true;
+	}
+
+	return false;
 }
 
 /* A slave and the merging machine have nobody who watches. */

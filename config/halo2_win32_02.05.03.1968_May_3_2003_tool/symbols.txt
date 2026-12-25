@@ -9618,3 +9618,37 @@ _k_full_circle = 0x00E89ADC sector_optimization.obj size:0x4
 _k_half_circle = 0x00E89AE0 sector_optimization.obj size:0x4
 _k_quarter_circle = 0x00E89AE4 sector_optimization.obj size:0x4
 _k_eighth_circle = 0x00E89AE8 sector_optimization.obj size:0x4
+
+# render_geometry_import_model.obj
+_k_2pi = 0x006EF058 render_geometry_import_model.obj size:0x4
+_k_pi = 0x006EF05C render_geometry_import_model.obj size:0x4
+_k_half_pi = 0x006EF060 render_geometry_import_model.obj size:0x4
+_k_quarter_pi = 0x006EF064 render_geometry_import_model.obj size:0x4
+_k_one_over_root2 = 0x006EF068 render_geometry_import_model.obj size:0x4
+_k_cosine30 = 0x006EF06C render_geometry_import_model.obj size:0x4
+_k_sine30 = 0x006EF070 render_geometry_import_model.obj size:0x4
+_k_cosine45 = 0x00861704 render_geometry_import_model.obj size:0x4
+_k_sine45 = 0x00861708 render_geometry_import_model.obj size:0x4
+_k_cosine60 = 0x0086170C render_geometry_import_model.obj size:0x4
+_k_sine60 = 0x00861710 render_geometry_import_model.obj size:0x4
+_k_full_circle = 0x00861714 render_geometry_import_model.obj size:0x4
+_k_half_circle = 0x00861718 render_geometry_import_model.obj size:0x4
+_k_quarter_circle = 0x0086171C render_geometry_import_model.obj size:0x4
+_k_eighth_circle = 0x00861720 render_geometry_import_model.obj size:0x4
+
+# render_geometry_assertions.obj
+_k_2pi = 0x006EEC84 render_geometry_assertions.obj size:0x4
+_k_pi = 0x006EEC88 render_geometry_assertions.obj size:0x4
+_k_half_pi = 0x006EEC8C render_geometry_assertions.obj size:0x4
+_k_quarter_pi = 0x006EEC90 render_geometry_assertions.obj size:0x4
+_k_one_over_root2 = 0x006EEC94 render_geometry_assertions.obj size:0x4
+_k_cosine30 = 0x006EEC98 render_geometry_assertions.obj size:0x4
+_k_sine30 = 0x006EEC9C render_geometry_assertions.obj size:0x4
+_k_cosine45 = 0x008616C4 render_geometry_assertions.obj size:0x4
+_k_sine45 = 0x008616C8 render_geometry_assertions.obj size:0x4
+_k_cosine60 = 0x008616CC render_geometry_assertions.obj size:0x4
+_k_sine60 = 0x008616D0 render_geometry_assertions.obj size:0x4
+_k_full_circle = 0x008616D4 render_geometry_assertions.obj size:0x4
+_k_half_circle = 0x008616D8 render_geometry_assertions.obj size:0x4
+_k_quarter_circle = 0x008616DC render_geometry_assertions.obj size:0x4
+_k_eighth_circle = 0x008616E0 render_geometry_assertions.obj size:0x4

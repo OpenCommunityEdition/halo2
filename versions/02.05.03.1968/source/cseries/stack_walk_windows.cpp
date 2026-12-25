@@ -921,9 +921,9 @@ static void walk_stack(unsigned long *routine_addresses, unsigned long number_of
 static bool is_valid_ebp(void)
 {
 #ifdef _XBOX
-	return ((unsigned long)current_ebp & 3) == 0 && current_ebp >= old_ebp;
+	return 0 == ((unsigned long)current_ebp & 3) && current_ebp >= old_ebp;
 #else
-	return ((unsigned long)current_ebp & 3) == 0 && current_ebp >= old_ebp && (unsigned long)current_ebp <= 0x80000000;
+	return 0 == ((unsigned long)current_ebp & 3) && current_ebp >= old_ebp && (unsigned long)current_ebp <= 0x80000000;
 #endif
 }
 

@@ -97,7 +97,7 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 				break;
 
 			default:
-				match_unreachable(THIS_FILE, 277);
+				match_unreachable(THIS_FILE, 382);
 				break;
 		}
 
@@ -261,7 +261,7 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 			{
 				if (data)
 				{
-					ui_state->format_cell_data(row, column, text, false, '\n');
+					ui_state->format_cell_data(row, column, text, false, NULL, '\n');
 				}
 				else
 				{

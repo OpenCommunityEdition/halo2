@@ -12,6 +12,7 @@
 #include "memory/byte_swapping.h"
 #include "models/model_definitions.h"
 #include "models/render_model_definitions.h"
+#include "objects/damage_resistances.h"
 #include "objects/light_definitions.h"
 #include "objects/object_definitions.h"
 #include "shaders/old_shader_definitions.h"
@@ -37,10 +38,7 @@ enum
 	OLD_LIGHT_DEFINITION_TAG = 'lxxx',
 	OLD_LIGHT_DEFINITION_VERSION = 3,
 	OLD_MODEL_DEFINITION_TAG = 'blah',
-	OLD_MODEL_DEFINITION_VERSION = 0xf00,
-	SHADER_MODEL_TAG = 'soso',
-	SHADER_STENCILSHADOW_TAG = 'ssha',
-	TAG_FILE_SIGNATURE = 'blam'
+	OLD_MODEL_DEFINITION_VERSION = 0xf00
 };
 
 /* what happens to a tag before it is fixed */
@@ -55,13 +53,6 @@ enum tag_fix_mode
 enum
 {
 	NUMBER_OF_TAG_FIXES = 17
-};
-
-/* the functions of an object that refer to the damage of its regions */
-enum
-{
-	_object_function_mode_first_region = 10,
-	_object_function_mode_last_region = 25
 };
 
 enum
@@ -102,26 +93,37 @@ struct tag_fix_definition
 	tag_fix_proc proc;
 };
 
-/* the lights of before the merge */
-struct old_light_definition
+/* the lights of before the merge (the point_light_definition of Halo 1) */
+struct point_light_geometry_parameters
 {
-	unsigned long flags;
 	real radius;
 	real radius_modifier_lower_bound;
 	real radius_modifier_upper_bound;
 	real falloff_angle;
 	real cutoff_angle;
-	real lens_flare_only_radius;
-	long unused0[6];
+	real lens_flare_radius;
+	real runtime_cosine_falloff_angle;
+	real runtime_cosine_cutoff_angle;
+	real specular_radius_multiplier;
+	real runtime_sine_cutoff_angle;
+	long unused[2];
+};
+
+struct point_light_color_parameters
+{
 	unsigned long interpolation_flags;
-	real_argb_color color_lower_bound;
-	real_argb_color color_upper_bound;
-	long unused1[3];
-	tag_reference primary_cube_map;
+	real_argb_color lower_bound;
+	real_argb_color upper_bound;
+	long unused[3];
+};
+
+struct point_light_gel_parameters
+{
+	tag_reference map;
 	word pad0;
 	short texture_animation_function;
-	real texture_animation_period;
-	tag_reference secondary_cube_map;
+	real texture_animation_rate;
+	tag_reference secondary_map;
 	word pad1;
 	short yaw_function;
 	real yaw_period;
@@ -131,34 +133,54 @@ struct old_light_definition
 	word pad3;
 	short pitch_function;
 	real pitch_period;
-	long unused2[2];
-	tag_reference lens_flare;
-	long unused3[6];
-	real radiosity_intensity;
-	real_rgb_color radiosity_color;
-	long unused4[4];
-	real effect_duration;
-	word pad4;
-	short effect_falloff_function;
-	long unused5[2];
-	long unused6[23];
+	long unused[2];
 };
 
-/* s_model_definition.old_damage_info */
-struct old_damage_resistance
+struct point_light_lens_flare_parameters
 {
-	byte unused0[0x234];
-	tag_block materials;                          /* old_damage_resistance_material */
-	byte unused1[0x18];
+	tag_reference reference;
+	long unused[6];
 };
 
+struct point_light_radiosity_parameters
+{
+	real intensity;
+	real_rgb_color color;
+	long unused[4];
+};
+
+struct point_light_effect_parameters
+{
+	real duration;
+	word pad;
+	short falloff_function;
+	real unused[2];
+};
+
+struct old_light_definition
+{
+	unsigned long flags;
+	point_light_geometry_parameters geometry;
+	point_light_color_parameters color;
+	point_light_gel_parameters gel;
+	point_light_lens_flare_parameters lens_flare;
+	point_light_radiosity_parameters radiosity;
+	point_light_effect_parameters effect;
+	long unused[23];
+};
+
+/* damage_resistance.materials: the damage_material of Halo 1, which has a type */
 struct old_damage_resistance_material
 {
 	char name[32];
 	unsigned long flags;
-	short damage_section_index;
+	short type;
 	word pad;
-	byte unused[0x20];
+	real shield_leak_fraction;
+	real shield_damage_multiplier;
+	real shield_unused[3];
+	real body_damage_multiplier;
+	long body_unused[2];
 };
 
 /* ---------- prototypes */
@@ -266,7 +288,7 @@ static tag_fix_definition const tag_fixes[NUMBER_OF_TAG_FIXES] =
 	{ "rename-collision-models", "renames old *.model_collision_geometry to *.collision_model", COLLISION_MODEL_DEFINITION_TAG, NONE, _tag_fix_load, true, fix_rename_collision_models },
 	{ "find-old-objects", "finds objects with old tag references", OBJECT_DEFINITION_TAG, NONE, _tag_fix_load, false, fix_find_old_object_references },
 	{ "create-model-materials", "creates materials for old models", MODEL_DEFINITION_TAG, NONE, _tag_fix_load, true, fix_create_model_materials },
-	{ "old-model-shaders", "builds shader_stencilshadow tags from shader_model tags", SHADER_MODEL_TAG, NONE, _tag_fix_load, false, fix_old_model_shader },
+	{ "old-model-shaders", "builds shader_stencilshadow tags from shader_model tags", SHADER_MODEL_DEFINITION_TAG, NONE, _tag_fix_load, false, fix_old_model_shader },
 	{ "convert-lights", "convert all old (pre-merge) lights into new lights", LIGHT_DEFINITION_TAG, OLD_LIGHT_DEFINITION_TAG, _tag_fix_convert, false, fix_convert_light },
 	{ "fix-effects", "remove all effect parts with null tag references", EFFECT_DEFINITION_TAG, NONE, _tag_fix_load, true, fix_effect_null_references },
 	{ "check-lights", "checks all light definitions", LIGHT_DEFINITION_TAG, NONE, _tag_fix_load, false, fix_check_light },
@@ -314,7 +336,7 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 		if (file_read_from_position(&file, 0, sizeof(header), true, &header))
 		{
 			byte_swap_data(&tag_header_bs_definition, &header, 1);
-			if (header.signature == TAG_FILE_SIGNATURE)
+			if (header.signature == TAG_HEADER_SIGNATURE_OLD)
 			{
 				if (header.group_tag == group_tag)
 				{
@@ -478,32 +500,32 @@ static bool fix_create_model_materials(char const *name, long tag_index, long ol
 
 	if (model->old_damage_info.count > 0)
 	{
-		old_damage_resistance *damage_resistance = TAG_BLOCK_GET_ELEMENT(&model->old_damage_info, 0, old_damage_resistance);
+		damage_resistance *resistance = TAG_BLOCK_GET_ELEMENT(&model->old_damage_info, 0, damage_resistance);
 
-		if (damage_resistance->materials.count > 0 && !model->materials.count)
+		if (resistance->materials.count > 0 && !model->materials.count)
 		{
-			if (tag_block_resize(&model->materials, damage_resistance->materials.count))
+			if (tag_block_resize(&model->materials, resistance->materials.count))
 			{
 				long material_index;
 
-				for (material_index = 0; material_index < damage_resistance->materials.count; material_index++)
+				for (material_index = 0; material_index < resistance->materials.count; material_index++)
 				{
 					s_model_material *material = TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material);
-					old_damage_resistance_material *old_material = TAG_BLOCK_GET_ELEMENT(&damage_resistance->materials, material_index, old_damage_resistance_material);
+					old_damage_resistance_material *old_material = TAG_BLOCK_GET_ELEMENT(&resistance->materials, material_index, old_damage_resistance_material);
 
 					material->name = string_id_new(old_material->name);
-					material->old_material_type = old_material->damage_section_index;
+					material->old_material_type = old_material->type;
 				}
 
 				fixed = true;
 			}
 			else
 			{
-				error(_error_silent, "### ERROR unable to resize model '%s' material block to %d", name, damage_resistance->materials.count);
+				error(_error_silent, "### ERROR unable to resize model '%s' material block to %d", name, resistance->materials.count);
 			}
 		}
 
-		error(_error_silent, "model '%s' has a damage resistance (%d materials) and %d model materials", name, damage_resistance->materials.count, model->materials.count);
+		error(_error_silent, "model '%s' has a damage resistance (%d materials) and %d model materials", name, resistance->materials.count, model->materials.count);
 	}
 
 	return fixed;
@@ -517,7 +539,7 @@ static bool fix_old_model_shader(char const *name, long tag_index, long old_tag_
 	_shader_stencilshadow *stencilshadow;
 
 	_snprintf(new_name, sizeof(new_name), "%s", name);
-	new_tag_index = tag_new(SHADER_STENCILSHADOW_TAG, new_name);
+	new_tag_index = tag_new(SHADER_STENCILSHADOW_DEFINITION_TAG, new_name);
 	stencilshadow = SHADER_GET_STENCILSHADOW((shader *)tag_get(OLD_SHADER_DEFINITION_TAG, new_tag_index));
 
 	tag_reference_set(&stencilshadow->base_map, BITMAP_GROUP_TAG, model->base_map.name);
@@ -593,25 +615,25 @@ static bool fix_convert_light(char const *name, long tag_index, long old_tag_ind
 	SET_FLAG(light->flags, _light_dont_fade_active_camouflage_bit, TEST_FLAG(old_light->flags, _old_light_dont_fade_active_camouflage_bit));
 
 	light->geometry.geometry_type = _light_type_spherical;
-	light->geometry.size_modifier_lower_bound = old_light->radius_modifier_lower_bound;
-	light->geometry.size_modifier_upper_bound = old_light->radius_modifier_upper_bound;
-	light->geometry.spherical.diffuse_radius = old_light->radius;
-	light->geometry.spherical.specular_radius = old_light->radius;
+	light->geometry.size_modifier_lower_bound = old_light->geometry.radius_modifier_lower_bound;
+	light->geometry.size_modifier_upper_bound = old_light->geometry.radius_modifier_upper_bound;
+	light->geometry.spherical.diffuse_radius = old_light->geometry.radius;
+	light->geometry.spherical.specular_radius = old_light->geometry.radius;
 
-	light->color.interpolation_flags = old_light->interpolation_flags;
-	light->color.diffuse_lower_bound = old_light->color_lower_bound.rgb;
-	light->color.diffuse_upper_bound = old_light->color_upper_bound.rgb;
-	light->color.specular_lower_bound = old_light->color_lower_bound.rgb;
-	light->color.specular_upper_bound = old_light->color_upper_bound.rgb;
+	light->color.interpolation_flags = old_light->color.interpolation_flags;
+	light->color.diffuse_lower_bound = old_light->color.lower_bound.rgb;
+	light->color.diffuse_upper_bound = old_light->color.upper_bound.rgb;
+	light->color.specular_lower_bound = old_light->color.lower_bound.rgb;
+	light->color.specular_upper_bound = old_light->color.upper_bound.rgb;
 	light->color.brightness_lower_bound = 1.0f;
 	light->color.brightness_upper_bound = 1.0f;
 
-	tag_reference_set(&light->gel.map, old_light->primary_cube_map.group_tag, old_light->primary_cube_map.name);
+	tag_reference_set(&light->gel.map, old_light->gel.map.group_tag, old_light->gel.map.name);
 	light->gel.specular_mask = 0;
-	tag_reference_set(&light->lens_flare, old_light->lens_flare.group_tag, old_light->lens_flare.name);
+	tag_reference_set(&light->lens_flare, old_light->lens_flare.reference.group_tag, old_light->lens_flare.reference.name);
 
-	light->effect.duration = old_light->effect_duration;
-	light->effect.falloff_function = old_light->effect_falloff_function;
+	light->effect.duration = old_light->effect.duration;
+	light->effect.falloff_function = old_light->effect.falloff_function;
 
 	return true;
 }
@@ -878,9 +900,9 @@ static bool find_object_region_functions(char const *name, long tag_index, long 
 	{
 		short function_mode = object->object.function_modes[function_index];
 
-		if (function_mode >= _object_function_mode_first_region && function_mode <= _object_function_mode_last_region)
+		if (function_mode >= _object_function_first_region_damage && function_mode <= _object_function_last_region_damage)
 		{
-			error(_error_silent, "object_definition %s function %d refers to region #%d", name, function_index, function_mode - _object_function_mode_first_region + 1);
+			error(_error_silent, "object_definition %s function %d refers to region #%d", name, function_index, function_mode - _object_function_first_region_damage + 1);
 		}
 	}
 

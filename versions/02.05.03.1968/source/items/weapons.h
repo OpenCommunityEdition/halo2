@@ -7,6 +7,7 @@
 #include "animations/animation_id.h"
 #include "cseries/cseries.h"
 #include "items/items.h"
+#include "items/weapon_definitions.h"
 #include "math/real_math.h"
 #include "memory/static_arrays.h"
 #include "objects/objects.h"
@@ -102,6 +103,14 @@ enum
 	NUMBER_OF_FIRST_PERSON_ANIMATION_TIME_MODES
 };
 
+enum
+{
+	_shotgun_reload_type_first_round = 0,
+	_shotgun_reload_type_last_round,
+	_shotgun_reload_type_first_and_last_round,
+	NUMBER_OF_SHOTGUN_RELOAD_TYPES
+};
+
 /* ---------- forward declarations */
 
 enum string_id;
@@ -109,6 +118,7 @@ enum e_unit_messages;
 struct s_aim_assist_targeting_result;
 struct s_animation_key_event;
 struct s_scenario_weapon;
+struct real_orientation;
 
 /* ---------- types */
 
@@ -202,9 +212,17 @@ struct weapon_interface_state
 
 /* ---------- prototypes */
 
+void weapons_initialize(void);
+void weapons_initialize_for_new_map(void);
+void weapons_dispose_from_old_map(void);
+void weapons_dispose(void);
 long weapon_place(long weapon_index, s_scenario_weapon *scenario_weapon);
 bool weapon_new(long weapon_index);
+void weapon_delete(long weapon_index);
+void weapon_owner_submit_reload_action(long weapon_index, short magazine_index);
 bool weapon_update(long weapon_index);
+void weapon_export_function_values(long weapon_index);
+void weapon_preprocess_node_orientations(long weapon_index, real_orientation *node_orientations);
 string_id weapon_get_label(long weapon_index);
 bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, long local_player_parent_index, short *rounds_picked_up);
 void weapon_ready(long weapon_index);
@@ -212,6 +230,7 @@ bool weapon_put_away(long weapon_index, bool immediate);
 void weapon_owner_update(long weapon_index, unsigned long control_flags, real primary_trigger);
 void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_state *state);
 bool weapon_reloading(long weapon_index);
+void weapon_set_integrated_light_power(long weapon_index, real light_power);
 bool weapon_aim(long weapon_index, short trigger_index, real_point3d const *origin, real_point3d const *target_point, bool lob, real_vector3d *result_aim_vector, real *result_ticks, real *result_distance, bool *result_linear);
 real weapon_estimate_time_to_target(long weapon_index, short barrel_index, real target_distance);
 bool weapon_can_be_fired(long weapon_index);
@@ -219,29 +238,15 @@ bool weapon_useful(long weapon_index);
 real weapon_compute_movement_penalty(long weapon_index, bool forward, bool zoomed);
 short weapon_rotate_zoom_level(long weapon_index, short zoom_level);
 real weapon_get_zoom_magnification(long weapon_index, short zoom_level);
+real weapon_get_field_of_view(long weapon_index, real default_field_of_view, short zoom_level);
+void weapon_melee_attack(long weapon_index);
 bool weapon_must_be_readied(long weapon_index);
+bool weapon_is_flag(long weapon_index);
 bool weapon_prevents_melee_attack(long weapon_index);
 bool weapon_prevents_grenade_throwing(long weapon_index);
 void weapon_stop_reload(long weapon_index);
 bool weapon_overcharged(long weapon_index);
 void weapon_set_total_rounds(long weapon_index, short *rounds_array);
 void weapon_set_current_amount(long weapon_index, real current_amount);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct real_orientation;
-
-void weapons_initialize(void);
-void weapons_initialize_for_new_map(void);
-void weapons_dispose_from_old_map(void);
-void weapons_dispose(void);
-void weapon_delete(long weapon_index);
-void weapon_owner_submit_reload_action(long weapon_index, short magazine_index);
-void weapon_export_function_values(long weapon_index);
-void weapon_preprocess_node_orientations(long weapon_index, real_orientation *node_orientations);
-void weapon_set_integrated_light_power(long weapon_index, real light_power);
-real weapon_get_field_of_view(long weapon_index, real default_field_of_view, short zoom_level);
-void weapon_melee_attack(long weapon_index);
-bool weapon_is_flag(long weapon_index);
 
 #endif // __WEAPONS_H__

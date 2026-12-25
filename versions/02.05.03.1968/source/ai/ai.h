@@ -10,6 +10,13 @@
 
 /* ---------- constants */
 
+/* ai_handle_unit_effect */
+enum
+{
+	_ai_unit_effect_bump = 0,
+	_ai_unit_effect_shooting = 2
+};
+
 /* ai_handle_spatial_effect */
 enum
 {

@@ -73,6 +73,10 @@ enum
 	_collision_test_objects_all_types_flags =
 		FLAG(_collision_test_objects_last_type_bit + 1) - FLAG(_collision_test_objects_first_type_bit),
 
+	_collision_test_structure_geometry_flags =
+		FLAG(_collision_test_front_facing_surfaces_bit) |
+		FLAG(_collision_test_structure_bit),
+
 	_collision_test_environment_flags =
 		FLAG(_collision_test_front_facing_surfaces_bit) |
 		FLAG(_collision_test_structure_bit) |

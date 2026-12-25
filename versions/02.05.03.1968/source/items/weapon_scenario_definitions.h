@@ -4,12 +4,12 @@
 
 /* ---------- headers */
 
-#include "memory/static_arrays.h"
 #include "objects/object_scenario_definitions.h"
 
 /* ---------- constants */
 
-enum e_scenario_weapon_flags
+/* s_scenario_weapon_datum.flags */
+enum
 {
 	_weapon_created_at_rest_bit = 0,
 	_weapon_obsolete_bit,
@@ -23,7 +23,7 @@ struct s_scenario_weapon_datum
 {
 	short rounds_total;
 	short rounds_loaded;
-	c_flags_no_init<e_scenario_weapon_flags, unsigned long, k_scenario_weapon_flags_count> flags;
+	unsigned long flags;
 };
 
 struct s_scenario_weapon

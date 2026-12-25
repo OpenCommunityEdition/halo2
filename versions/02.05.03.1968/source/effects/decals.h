@@ -48,8 +48,9 @@ enum
 
 /* ---------- forward declarations */
 
+struct bitmap_group_sequence;
+struct bitmap_group_sprite;
 struct collision_result;
-struct decal_editor_geometry;
 
 /* ---------- types */
 
@@ -89,6 +90,16 @@ struct decal_wrap_parameters
 	real minimum_skip_angle;
 	real radius_exclusion_multiplier;
 	bool wrap;
+};
+
+/* How the editor draws a decal that is not placed yet. */
+struct decal_editor_geometry
+{
+	real_point3d positions[4];
+	real_point2d texcoords[4];
+	bitmap_group_sequence const *sequence;
+	bitmap_group_sprite const *sprite;
+	short bitmap_index;
 };
 
 /* ---------- prototypes */

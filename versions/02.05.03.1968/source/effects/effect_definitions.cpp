@@ -19,7 +19,7 @@ static bool effect_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
-static unsigned long const effect_part_type_group_tags[] =
+static unsigned long effect_part_type_group_tags[] =
 {
 	DAMAGE_EFFECT_DEFINITION_TAG,
 	OBJECT_DEFINITION_TAG,

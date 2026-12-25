@@ -3643,7 +3643,7 @@ outside 0x00AA52A2 old_render_debug.obj ?font_drawing_globals@@3Us_font_drawing_
 ?decal_sprite_get_bounds@@YAXPBUdecal_definition@@FFMPATreal_rectangle2d@@1@Z = 0x001E0310 decals.obj
 ?decal_insert@@YAJJFFJ_N@Z = 0x001E05B0 decals.obj
 ?decal_projection_create@@YAXPBUreal_matrix4x3@@PBTreal_rectangle2d@@PAUdecal_projection@@@Z = 0x001E09F0 decals.obj
-?decal_clip_to_surface@@YAXPBUdecal_projection@@PAUs_decal_geometry@@J_NMFPAJPAF34@Z = 0x001E0DD0 decals.obj
+?decal_clip_to_surface@@YAXPBUdecal_projection@@PAUdecal_geometry@@J_NMFPAJPAF34@Z = 0x001E0DD0 decals.obj
 ?render_debug_decals_in_cluster@@YAXJ@Z = 0x001E1B70 decals.obj
 
 # decals.obj
@@ -3660,7 +3660,7 @@ _decal_wrap_parameters = 0x00719C40 decals.obj size:0x40
 _k_seconds_per_tick = 0x00719C80 decals.obj size:0x4
 ?locked_count_warning_issued@?1??decal_update@@YAXJ@Z@4_NA = 0x00F8C2EA decals.obj size:0x1
 ?locked_count_warning_issued@?1??decal_insert@@YAJJFFJ_N@Z@4_NA = 0x00F8C2ED decals.obj size:0x1
-?decal_points2d_temp@?JA@??decal_clip_to_surface@@YAXPBUdecal_projection@@PAUs_decal_geometry@@J_NMFPAJPAF34@Z@4PAY0M@Treal_point2d@@A = 0x00F8C2F0 decals.obj size:0xC0
+?decal_points2d_temp@?JA@??decal_clip_to_surface@@YAXPBUdecal_projection@@PAUdecal_geometry@@J_NMFPAJPAF34@Z@4PAY0M@Treal_point2d@@A = 0x00F8C2F0 decals.obj size:0xC0
 ?profile_timesection_begin@@YAXPAUprofile_timesection@@_J@Z = 0x00026F00 profile.obj
 ?profile_timesection_end@@YAXPAUprofile_timesection@@_J_N@Z = 0x00026F20 profile.obj
 ?compare_profile_sections@@YAHPBX0@Z = 0x000276C0 profile.obj

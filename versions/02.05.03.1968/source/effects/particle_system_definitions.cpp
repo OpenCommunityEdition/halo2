@@ -24,7 +24,7 @@ static char *format_particle_system(long tag_index, tag_block *block, long eleme
 
 TAG_FLAGS(particle_system_physics_flags, NUMBER_OF_OLD_PARTICLE_SYSTEM_PHYSICS_FLAGS)
 {
-	NULL
+	"none"
 };
 
 TAG_BLOCK(particle_system_physics_constants_block, MAXIMUM_NUMBER_OF_OLD_PARTICLE_SYSTEM_PHYSICS_CONSTANTS, sizeof(real), NULL, NULL, NULL)

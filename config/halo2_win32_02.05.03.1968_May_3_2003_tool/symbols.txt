@@ -11384,3 +11384,184 @@ _region_globals = 0x00B28FDC cache_file_vertex_buffers.obj size:0x4
 # weather_particle_systems.obj
 _weather_particle_system_globals = 0x00B98EB0 weather_particle_systems.obj size:0x274
 outside 0x00B99124 weather_particle_systems.obj _weather_particle_system_globals +0x274 in ?weather_particle_systems_initialize_for_new_map@@YAXXZ
+
+# effect_definitions.obj
+_effect_dispositions_strings = 0x007F12D0 effect_definitions.obj size:0xC
+?effect_dispositions@@3Uenum_definition@@A = 0x007F12DC effect_definitions.obj size:0xC
+_effect_environments_strings = 0x007F12E8 effect_definitions.obj size:0x10
+?effect_environments@@3Uenum_definition@@A = 0x007F12F8 effect_definitions.obj size:0xC
+_effect_camera_modes_strings = 0x007F1304 effect_definitions.obj size:0x10
+?effect_camera_modes@@3Uenum_definition@@A = 0x007F1314 effect_definitions.obj size:0xC
+_effect_locations_block_field_sets = 0x007F1340 effect_definitions.obj size:0x38
+?effect_locations_block@@3Utag_block_definition@@A = 0x007F1378 effect_definitions.obj size:0x30
+_effect_block = 0x007F19F8 effect_definitions.obj size:0x30
+?global_effect_reference@@3Utag_reference_definition@@A = 0x007F1A88 effect_definitions.obj size:0xC
+
+# weather_particle_definitions.obj
+?global_weather_particle_system_reference@@3Utag_reference_definition@@A = 0x007EF078 weather_particle_definitions.obj size:0xC
+_weather_particle_system_block = 0x007EF548 weather_particle_definitions.obj size:0x30
+?weather_particle_system_group@@3Utag_group@@A = 0x007EF578 weather_particle_definitions.obj size:0x60
+
+# particle_system_definitions.obj
+_particle_system_old_block = 0x007EE010 particle_system_definitions.obj size:0x30
+?particle_system_old_group@@3Utag_group@@A = 0x007EE040 particle_system_definitions.obj size:0x60
+_particle_system_definition_block_field_sets = 0x007EE1A0 particle_system_definitions.obj size:0x38
+?particle_system_definition_block@@3Utag_block_definition@@A = 0x007EE1D8 particle_system_definitions.obj size:0x30
+
+# particle_property_definitions.obj
+_particle_property_scalar_struct_block_field_sets = 0x00813CB0 particle_property_definitions.obj size:0x38
+?particle_property_scalar_struct@@3Utag_struct_definition@@A = 0x00813D18 particle_property_definitions.obj size:0x10
+_particle_property_color_struct_block_field_sets = 0x00813D98 particle_property_definitions.obj size:0x38
+?particle_property_color_struct@@3Utag_struct_definition@@A = 0x00813E00 particle_property_definitions.obj size:0x10
+
+# particle_variable_definitions.obj
+_particle_variable_block_field_sets = 0x00813BC0 particle_variable_definitions.obj size:0x38
+?particle_variable_block@@3Utag_block_definition@@A = 0x00813BF8 particle_variable_definitions.obj size:0x30
+
+# effect_definitions.obj
+_effect_locations_block_fields = 0x007F1320 effect_definitions.obj size:0x20
+_effect_block_field_sets = 0x007F19C0 effect_definitions.obj size:0x38
+
+# weather_particle_definitions.obj
+_weather_particle_system_block_field_sets = 0x007EF510 weather_particle_definitions.obj size:0x38
+
+# particle_system_definitions.obj
+_particle_system_old_block_field_sets = 0x007EDFD8 particle_system_definitions.obj size:0x38
+_particle_system_definition_block_fields = 0x007EE0E0 particle_system_definitions.obj size:0xC0
+
+# particle_property_definitions.obj
+_particle_property_scalar_struct_fields = 0x00813C40 particle_property_definitions.obj size:0x70
+_particle_property_color_struct_fields = 0x00813D28 particle_property_definitions.obj size:0x70
+
+# particle_variable_definitions.obj
+_particle_variable_block_fields = 0x00813B40 particle_variable_definitions.obj size:0x80
+
+# effect_definitions.obj
+_effect_block_fields = 0x007F1930 effect_definitions.obj size:0x90
+
+# weather_particle_definitions.obj
+_weather_particle_system_block_fields = 0x007EF4D0 weather_particle_definitions.obj size:0x40
+
+# particle_system_definitions.obj
+_particle_system_old_block_fields = 0x007EDF38 particle_system_definitions.obj size:0xA0
+_particle_system_emitter_reference = 0x007EE0A0 particle_system_definitions.obj size:0xC
+_particle_system_particle_reference = 0x007EE0AC particle_system_definitions.obj size:0xC
+_particle_system_coordinate_system_enum = 0x007EE0C4 particle_system_definitions.obj size:0xC
+_particle_system_flags = 0x007EE0D8 particle_system_definitions.obj size:0x8
+
+# particle_property_definitions.obj
+_particle_property_output_modifier_enum = 0x00813C34 particle_property_definitions.obj size:0xC
+_particle_property_color_editor = 0x00B0390C particle_property_definitions.obj size:0x38
+_particle_property_scalar_editor = 0x00B03944 particle_property_definitions.obj size:0x38
+
+# particle_variable_definitions.obj
+_particle_variable_input_enum = 0x00813B24 particle_variable_definitions.obj size:0xC
+_particle_variable_flags = 0x00813B34 particle_variable_definitions.obj size:0xC
+
+# effect_definitions.obj
+_effect_event_block = 0x007F18F0 effect_definitions.obj size:0x30
+_effect_flags = 0x007F1924 effect_definitions.obj size:0xC
+
+# weather_particle_definitions.obj
+_weather_particle_system_flags = 0x007EF09C weather_particle_definitions.obj size:0x8
+_weather_particle_type_block = 0x007EF4A0 weather_particle_definitions.obj size:0x30
+
+# particle_system_definitions.obj
+_particle_system_physics_flags = 0x007ED804 particle_system_definitions.obj size:0x8
+_particle_system_physics_constants_block = 0x007ED864 particle_system_definitions.obj size:0x30
+_particle_system_update_physics_enum = 0x007ED8C4 particle_system_definitions.obj size:0xC
+_particle_system_types_block = 0x007EDF08 particle_system_definitions.obj size:0x30
+_particle_system_coordinate_system_enum_strings = 0x007EE0B8 particle_system_definitions.obj size:0xC
+_particle_system_flags_strings = 0x007EE0D0 particle_system_definitions.obj size:0x8
+
+# particle_property_definitions.obj
+_particle_property_output_modifier_enum_strings = 0x00813C28 particle_property_definitions.obj size:0xC
+
+# particle_variable_definitions.obj
+_particle_variable_input_enum_strings = 0x00813AF8 particle_variable_definitions.obj size:0x2C
+_particle_variable_flags_strings = 0x00813B30 particle_variable_definitions.obj size:0x4
+
+# effect_definitions.obj
+_effect_event_block_field_sets = 0x007F18B8 effect_definitions.obj size:0x38
+_effect_flags_strings = 0x007F1920 effect_definitions.obj size:0x4
+
+# weather_particle_definitions.obj
+_weather_particle_system_flags_strings = 0x007EF098 weather_particle_definitions.obj size:0x4
+_weather_particle_type_block_field_sets = 0x007EF468 weather_particle_definitions.obj size:0x38
+
+# particle_system_definitions.obj
+_particle_system_physics_flags_strings = 0x007ED800 particle_system_definitions.obj size:0x4
+_particle_system_physics_constants_block_field_sets = 0x007ED82C particle_system_definitions.obj size:0x38
+_particle_system_update_physics_enum_strings = 0x007ED8BC particle_system_definitions.obj size:0x8
+_particle_system_types_block_field_sets = 0x007EDED0 particle_system_definitions.obj size:0x38
+
+# effect_definitions.obj
+_effect_event_block_fields = 0x007F1828 effect_definitions.obj size:0x90
+
+# weather_particle_definitions.obj
+_weather_particle_type_block_fields = 0x007EF0B8 weather_particle_definitions.obj size:0x3B0
+
+# effect_definitions.obj
+_effect_particles_block = 0x007F1648 effect_definitions.obj size:0x30
+_effect_part_block = 0x007F17F8 effect_definitions.obj size:0x30
+
+# particle_system_definitions.obj
+_particle_system_physics_constants_block_fields = 0x007ED80C particle_system_definitions.obj size:0x20
+_particle_system_types_block_fields = 0x007EDDE0 particle_system_definitions.obj size:0xF0
+
+# effect_definitions.obj
+_effect_particles_block_field_sets = 0x007F1610 effect_definitions.obj size:0x38
+_effect_part_block_field_sets = 0x007F17C0 effect_definitions.obj size:0x38
+
+# weather_particle_definitions.obj
+_weather_particle_type_direction_source_enum = 0x007EF08C weather_particle_definitions.obj size:0xC
+_weather_particle_type_flags = 0x007EF0B0 weather_particle_definitions.obj size:0x8
+
+# particle_system_definitions.obj
+_particle_system_creation_physics_enum = 0x007ED8A0 particle_system_definitions.obj size:0xC
+_particle_system_type_states_block = 0x007EDA08 particle_system_definitions.obj size:0x30
+_particle_system_type_particle_states_block = 0x007EDD50 particle_system_definitions.obj size:0x30
+_particle_system_type_flags = 0x007EDDC0 particle_system_definitions.obj size:0x8
+_particle_system_complex_sprite_render_modes_enum = 0x007EDDD0 particle_system_definitions.obj size:0x10
+
+# effect_definitions.obj
+_effect_particles_block_fields = 0x007F1430 effect_definitions.obj size:0x1E0
+_effect_part_block_fields = 0x007F16B0 effect_definitions.obj size:0x110
+
+# weather_particle_definitions.obj
+_weather_particle_type_direction_source_enum_strings = 0x007EF084 weather_particle_definitions.obj size:0x8
+_weather_particle_type_flags_strings = 0x007EF0A4 weather_particle_definitions.obj size:0xC
+
+# particle_system_definitions.obj
+_particle_system_creation_physics_enum_strings = 0x007ED894 particle_system_definitions.obj size:0xC
+_particle_system_type_states_block_field_sets = 0x007ED9D0 particle_system_definitions.obj size:0x38
+_particle_system_type_particle_states_block_field_sets = 0x007EDD18 particle_system_definitions.obj size:0x38
+_particle_system_type_flags_strings = 0x007EDD80 particle_system_definitions.obj size:0x40
+_particle_system_complex_sprite_render_modes_enum_strings = 0x007EDDC8 particle_system_definitions.obj size:0x8
+
+# effect_definitions.obj
+_effect_part_type_reference = 0x007F12C4 effect_definitions.obj size:0xC
+_effect_particle_reference = 0x007F13A8 effect_definitions.obj size:0xC
+_effect_particles_flags = 0x007F13C8 effect_definitions.obj size:0x8
+_effect_particles_scaleable_values_flags = 0x007F1400 effect_definitions.obj size:0x8
+_effect_particles_distribution_function_enum = 0x007F1420 effect_definitions.obj size:0xC
+_effect_part_scaleable_values_flags = 0x007F1690 effect_definitions.obj size:0x8
+_effect_part_flags = 0x007F16A4 effect_definitions.obj size:0xC
+
+# particle_system_definitions.obj
+_particle_system_type_states_block_fields = 0x007ED8D0 particle_system_definitions.obj size:0x100
+_particle_system_type_particle_states_block_fields = 0x007EDA38 particle_system_definitions.obj size:0x2E0
+
+# effect_definitions.obj
+_effect_part_type_group_tags = 0x007F12A8 effect_definitions.obj size:0x1C
+_effect_particles_flags_strings = 0x007F13B4 effect_definitions.obj size:0x14
+_effect_particles_scaleable_values_flags_strings = 0x007F13D0 effect_definitions.obj size:0x30
+_effect_particles_distribution_function_enum_strings = 0x007F1408 effect_definitions.obj size:0x18
+_effect_part_scaleable_values_flags_strings = 0x007F1678 effect_definitions.obj size:0x18
+_effect_part_flags_strings = 0x007F1698 effect_definitions.obj size:0xC
+
+# particle_system_definitions.obj
+_particle_system_type_update_physics_enum = 0x007ED8B0 particle_system_definitions.obj size:0xC
+
+# particle_system_definitions.obj
+_particle_system_type_update_physics_enum_strings = 0x007ED8AC particle_system_definitions.obj size:0x4

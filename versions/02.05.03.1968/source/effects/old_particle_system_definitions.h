@@ -15,10 +15,10 @@
 
 enum
 {
-	MAXIMUM_NUMBER_OF_PARTICLE_SYSTEM_PHYSICS_CONSTANTS = 16,
-	MAXIMUM_NUMBER_OF_PARTICLE_SYSTEM_TYPES = 4,
-	MAXIMUM_NUMBER_OF_PARTICLE_SYSTEM_TYPE_STATES = 8,
-	MAXIMUM_NUMBER_OF_PARTICLE_SYSTEM_TYPE_PARTICLE_STATES = 8
+	MAXIMUM_NUMBER_OF_OLD_PARTICLE_SYSTEM_PHYSICS_CONSTANTS = 16,
+	MAXIMUM_NUMBER_OF_OLD_PARTICLE_SYSTEM_TYPES = 4,
+	MAXIMUM_NUMBER_OF_OLD_PARTICLE_SYSTEM_TYPE_STATES = 8,
+	MAXIMUM_NUMBER_OF_OLD_PARTICLE_SYSTEM_TYPE_PARTICLE_STATES = 8
 };
 
 enum
@@ -42,6 +42,12 @@ enum
 	NUMBER_OF_PARTICLE_SYSTEM_UPDATE_PHYSICS
 };
 
+/* old_particle_system_type.physics_flags, particle_system_definition.system_physics_flags */
+enum
+{
+	NUMBER_OF_OLD_PARTICLE_SYSTEM_PHYSICS_FLAGS = 0
+};
+
 /* old_particle_system_type.flags */
 enum
 {
@@ -61,7 +67,8 @@ enum
 	_particle_system_type_scale_scales_bit,
 	_particle_system_type_animation_rate_scales_bit,
 	_particle_system_type_rotation_rate_scales_bit,
-	_particle_system_type_nodraw_first_person_bit,
+	NUMBER_OF_PARTICLE_SYSTEM_TYPE_USER_FLAGS,
+	_particle_system_type_nodraw_first_person_bit = NUMBER_OF_PARTICLE_SYSTEM_TYPE_USER_FLAGS,
 	_particle_system_type_nodraw_third_person_bit,
 	NUMBER_OF_PARTICLE_SYSTEM_TYPE_FLAGS
 };

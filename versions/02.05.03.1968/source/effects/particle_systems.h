@@ -86,7 +86,7 @@ struct particle_system_datum
 	real_argb_color color;
 	real_rgb_color lighting;
 	system_physics_state physics_states;
-	particle_type types[MAXIMUM_NUMBER_OF_PARTICLE_SYSTEM_TYPES];
+	particle_type types[MAXIMUM_NUMBER_OF_OLD_PARTICLE_SYSTEM_TYPES];
 };
 
 struct ps_particle_datum

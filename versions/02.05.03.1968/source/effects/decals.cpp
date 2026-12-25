@@ -70,7 +70,7 @@ struct decal_vertex_internal
 	bool clipped;
 };
 
-struct s_decal_geometry
+struct decal_geometry
 {
 	decal_vertex_internal decal_vertices[MAXIMUM_TOTAL_VERTICES_PER_DECAL];
 	short decal_vertex_count;
@@ -101,7 +101,7 @@ static void decal_update(long decal_index);
 static void decal_sprite_get_bounds(decal_definition const *definition, short sequence_index, short sprite_index, real radius, real_rectangle2d *sprite_bounds, real_rectangle2d *extent);
 static long decal_insert(long cache_index, short cluster_index, short layer, long next_decal_index, bool permanent);
 static void decal_projection_create(real_matrix4x3 const *basis, real_rectangle2d const *extent, decal_projection *projection);
-static void decal_clip_to_surface(decal_projection const *projection, s_decal_geometry *geometry, long surface_index, bool update_queue, real radius, short type, long *surface_queue, short *surface_queue_write_index, long *deviant_surface_list, short *deviant_surface_count);
+static void decal_clip_to_surface(decal_projection const *projection, decal_geometry *geometry, long surface_index, bool update_queue, real radius, short type, long *surface_queue, short *surface_queue_write_index, long *deviant_surface_list, short *deviant_surface_count);
 static void render_debug_decals_in_cluster(long cluster_index);
 
 /* ---------- globals */
@@ -111,7 +111,7 @@ bool debug_decals;
 bool decals_enabled = true;
 
 static s_decal_globals *decal_globals;
-static s_decal_geometry decal_geometry;
+static decal_geometry decal_geometry;
 
 /* ---------- code */
 
@@ -603,7 +603,7 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 	decal_projection projection;
 	real_rectangle3d up_extent;
 	bitmap_group_sequence const *sequence;
-	decal_definition const *definition;
+	decal_definition *definition;
 	real_rectangle2d extent;
 	collision_bsp const *collision_bsp = global_collision_bsp_get();
 	short bitmap_index;
@@ -612,7 +612,9 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 	match_assert(THIS_FILE, 2045, collision);
 	match_assert(THIS_FILE, 2046, velocity);
 	match_assert(THIS_FILE, 2047, decals_enabled);
+#ifndef TAG_BUILD
 	match_assert(THIS_FILE, 2049, !editor_geometry);
+#endif
 
 	while (decal_definition_index != NONE)
 	{
@@ -674,7 +676,7 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 						short axis;
 						real sign;
 
-						point_from_line3d((real_point3d const *)velocity, &collision->plane.n, -dot_product3d(velocity, &collision->plane.n), (real_point3d *)&forward_vector);
+						point_from_line3d((real_point3d const *)velocity, &collision->plane.n, (-dot_product3d(velocity, &collision->plane.n)), (real_point3d *)&forward_vector);
 						axis = projection_from_vector3d(&forward_vector);
 						sign = projection_sign_from_vector3d(&forward_vector, axis) ? 1.0f : -1.0f;
 
@@ -739,6 +741,13 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 			{
 				sequence_index = forced_sequence_index;
 			}
+#ifdef TAG_BUILD
+			else if (TEST_FLAG(definition->flags, _decal_definition_SAPIEN_ONLY_incremental_counter_bit))
+			{
+				sequence_index = definition->runtime_incremental_counter++;
+				definition->runtime_incremental_counter %= bitmap_group->sequences.count;
+			}
+#endif
 			else
 			{
 				sequence_index = _random_range(get_global_local_random_seed_address(), THIS_FILE, 2230, 0, (short)bitmap_group->sequences.count);
@@ -797,6 +806,35 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 		}
 
 		decal_projection_create(&basis, &extent, &projection);
+#ifdef TAG_BUILD
+		if (editor_geometry)
+		{
+			short vertex_index;
+
+			for (vertex_index = 0; vertex_index < k_vertices_per_quad_count; vertex_index++)
+			{
+				real_vector2d vector;
+				real u;
+				real v;
+				real_point3d position;
+
+				vector_from_points2d(&projection.decal_points2d[0], &projection.decal_points2d[vertex_index], &vector);
+				u = cross_product2d(&vector, &projection.texture_v_axis) * projection.texture_scale;
+				v = -projection.texture_scale * cross_product2d(&vector, &projection.texture_u_axis);
+				u = PIN((sprite_bounds.x1 - sprite_bounds.x0) * u + sprite_bounds.x0, 0.0f, 1.0f);
+				v = PIN((sprite_bounds.y1 - sprite_bounds.y0) * v + sprite_bounds.y0, 0.0f, 1.0f);
+				editor_geometry->texcoords[vertex_index].x = u;
+				editor_geometry->texcoords[vertex_index].y = v;
+				project_point2d(&projection.decal_points2d[vertex_index], &collision->plane, projection.axis, projection.sign, &position);
+				point_from_line3d(&position, &collision->plane.n, rasterizer_debug_options.zoffset, &editor_geometry->positions[vertex_index]);
+			}
+
+			editor_geometry->sequence = sequence;
+			editor_geometry->sprite = sprite;
+			editor_geometry->bitmap_index = bitmap_index;
+			break;
+		}
+#endif
 		up_extent.x0 = up_extent.x1 = basis.up.i;
 		up_extent.y0 = up_extent.y1 = basis.up.j;
 		up_extent.z0 = up_extent.z1 = basis.up.k;
@@ -853,7 +891,7 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 								small_bsp3d_get_plane_from_designator(&collision_bsp->bsp3d, surface2->plane_designator, &surface_plane2);
 								surface_angle = angle_between_normals3d(&surface_plane1.n, &surface_plane2.n);
 
-								if ((_pi / 180.0f) * decal_wrap_parameters[definition->type].minimum_wrap_angle >= surface_angle)
+								if (surface_angle <= (_pi / 180.0f) * decal_wrap_parameters[definition->type].minimum_wrap_angle)
 								{
 									match_assert(THIS_FILE, 2434, deviant_surface_bunch_size<MAXIMUM_DECAL_SURFACE_QUEUE_SIZE);
 									deviant_surface_bunch[deviant_surface_bunch_size++] = other_surface_index;
@@ -1144,9 +1182,9 @@ static void decal_sprite_get_bounds(decal_definition const *definition, short se
 		real width_scale = (real)bitmap->width * scale;
 		real height_scale = (real)bitmap->height * scale * aspect_ratio;
 
-		extent->x0 = -sprite->registration_point.x * width_scale;
+		extent->x0 = (-sprite->registration_point.x) * width_scale;
 		extent->x1 = (-sprite->registration_point.x + sprite->bounds.x1 - sprite->bounds.x0) * width_scale;
-		extent->y0 = -sprite->registration_point.y * height_scale;
+		extent->y0 = (-sprite->registration_point.y) * height_scale;
 		extent->y1 = (-sprite->registration_point.y + sprite->bounds.y1 - sprite->bounds.y0) * height_scale;
 	}
 }
@@ -1288,7 +1326,7 @@ static void decal_projection_create(real_matrix4x3 const *basis, real_rectangle2
 	projection->texture_scale = 1.0f / cross_product2d(&projection->texture_u_axis, &projection->texture_v_axis);
 }
 
-static void decal_clip_to_surface(decal_projection const *projection, s_decal_geometry *geometry, long surface_index, bool update_queue, real radius, short type, long *surface_queue, short *surface_queue_write_index, long *deviant_surface_list, short *deviant_surface_count)
+static void decal_clip_to_surface(decal_projection const *projection, struct decal_geometry *geometry, long surface_index, bool update_queue, real radius, short type, long *surface_queue, short *surface_queue_write_index, long *deviant_surface_list, short *deviant_surface_count)
 {
 	match_assert(THIS_FILE, 1166, type>=0 && type<NUMBER_OF_DECAL_TYPES);
 

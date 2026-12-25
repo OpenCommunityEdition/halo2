@@ -30,7 +30,7 @@ TAG_ENUM(weather_particle_type_direction_source_enum, NUMBER_OF_WEATHER_PARTICLE
 
 TAG_FLAGS(weather_particle_system_flags, NUMBER_OF_WEATHER_PARTICLE_SYSTEM_FLAGS)
 {
-	NULL
+	"none"
 };
 
 TAG_FLAGS(weather_particle_type_flags, NUMBER_OF_WEATHER_PARTICLE_TYPE_FLAGS)

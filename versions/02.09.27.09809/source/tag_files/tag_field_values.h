@@ -28,7 +28,7 @@ bool tag_field_matches_block_definition(tag_field const *field, tag_block_defini
 long tag_block_duplicate_element(tag_block *block, long index);
 void tag_data_unload(void *block_element, tag_data *data, bool free_data);
 void tag_blocks_synchronize(tag_block *master_block, tag_block *slave_block);
-char *format_tag_block_element(long tag_index, tag_block *block, long element_index, char *buffer);
+char *format_tag_block_element(long tag_index, tag_block *block, long element_index, char *buffer, long buffer_size);
 
 bool reference_is_valid(tag_reference const *reference);
 void create_tag_reference(tag_reference *reference);

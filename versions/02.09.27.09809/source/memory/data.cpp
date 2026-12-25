@@ -39,7 +39,7 @@ struct s_data_array_persist_header
 
 /* ---------- prototypes */
 
-extern "C" int __stdcall IsBadReadPtr(void const *pointer, unsigned int size);
+extern "C" __declspec(dllimport) int __stdcall IsBadReadPtr(void const *pointer, unsigned int size);
 
 static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation, unsigned long *in_use_bit_vector);
 static void datum_initialize(s_data_array *data, s_datum_header *header);

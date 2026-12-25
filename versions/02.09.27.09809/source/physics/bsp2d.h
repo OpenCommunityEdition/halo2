@@ -15,6 +15,13 @@ enum
 };
 #endif
 
+#ifdef TAG_BUILD
+enum
+{
+	MAXIMUM_NODES_PER_BSP2D = 131072
+};
+#endif
+
 /* Child indices with the leaf flag are indices of surfaces. */
 enum
 {

@@ -305,6 +305,9 @@ class c_mopp_bv_tree_shape :
 public:
 	c_mopp_bv_tree_shape(bool finish);
 	c_mopp_bv_tree_shape(bool finish, void *user_data, hkShapeCollection *shape_collection, hkMoppCode *mopp_code);
+#ifdef TAG_BUILD
+	c_mopp_bv_tree_shape(hkShapeCollection const *shape_collection, hkMoppCode const *mopp_code);
+#endif
 
 	virtual ~c_mopp_bv_tree_shape()
 	{

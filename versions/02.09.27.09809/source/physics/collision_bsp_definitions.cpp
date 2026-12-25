@@ -506,7 +506,9 @@ static bool shrink_collision_bsp(unsigned long version, tag_field const *old_fie
 
 bool shrinkable_bsp3d(long node_count, long plane_count, long leaf_count)
 {
-	return node_count < FLAG(23) && plane_count < FLAG(15) && leaf_count < FLAG(23);
+	bool shrinkable = node_count < FLAG(23) && plane_count < FLAG(15) && leaf_count < FLAG(23);
+
+	return shrinkable;
 }
 
 bool shrinkable_bsp2d(long reference_count, long node_count, bool node_offsets)
@@ -527,7 +529,9 @@ bool shrinkable_bsp2d(long reference_count, long node_count, bool node_offsets)
 
 bool shrinkable_geometry(long surface_count, long edge_count, long vertex_count)
 {
-	return surface_count <= SHORT_MAX && edge_count <= UNSIGNED_SHORT_MAX && vertex_count <= UNSIGNED_SHORT_MAX;
+	bool shrinkable = surface_count <= SHORT_MAX && edge_count <= UNSIGNED_SHORT_MAX && vertex_count <= UNSIGNED_SHORT_MAX;
+
+	return shrinkable;
 }
 
 /* These return false when the value does not fit. */
@@ -576,16 +580,6 @@ static bool shrink_designator(short &small_value, long large_value)
 	return success;
 }
 
-static bool bsp3d_child_index_fits(long child_index)
-{
-	return child_index == NONE || (child_index & MASK(31)) < FLAG(24);
-}
-
-static long bsp3d_child_index_from_large(long large_child_index)
-{
-	return large_child_index == NONE ? NONE : TEST_FLAG(large_child_index, 31) ? ((large_child_index & MASK(31)) | k_bsp3d_leaf_flag) : (large_child_index & MASK(31));
-}
-
 bool shrink_bsp3d_nodes(long count, bsp3d_node *nodes, large_bsp3d_node const *large_nodes)
 {
 	bool success = true;
@@ -595,13 +589,16 @@ bool shrink_bsp3d_nodes(long count, bsp3d_node *nodes, large_bsp3d_node const *l
 		large_bsp3d_node const *large_node = &large_nodes[node_index];
 		bsp3d_node *node = &nodes[node_index];
 
+		long below_index = large_node->child_indices[0] & MASK(31);
+		long above_index = large_node->child_indices[1] & MASK(31);
+
 		if (large_node->plane_index < FLAG(16) &&
-			bsp3d_child_index_fits(large_node->child_indices[0]) &&
-			bsp3d_child_index_fits(large_node->child_indices[1]))
+			(large_node->child_indices[0] == NONE || below_index < FLAG(24)) &&
+			(large_node->child_indices[1] == NONE || above_index < FLAG(24)))
 		{
 			node->plane_index = large_node->plane_index;
-			node->below_child_index = bsp3d_child_index_from_large(large_node->child_indices[0]);
-			node->above_child_index = bsp3d_child_index_from_large(large_node->child_indices[1]);
+			node->below_child_index = large_node->child_indices[0] == NONE ? NONE : TEST_FLAG(large_node->child_indices[0], 31) ? (below_index | k_bsp3d_leaf_flag) : below_index;
+			node->above_child_index = large_node->child_indices[1] == NONE ? NONE : TEST_FLAG(large_node->child_indices[1], 31) ? (above_index | k_bsp3d_leaf_flag) : above_index;
 		}
 		else
 		{
@@ -702,8 +699,8 @@ bool shrink_bsp2d_nodes_node_offset(long count, bsp2d_node *nodes, large_bsp2d_n
 
 	for (long node_index = 0; node_index < count; node_index++)
 	{
-		large_bsp2d_node const *large_node = &large_nodes[node_index];
 		bsp2d_node *node = &nodes[node_index];
+		large_bsp2d_node const *large_node = &large_nodes[node_index];
 
 		node->plane = large_node->plane;
 
@@ -870,7 +867,7 @@ long collision_bsp_count_bad_surfaces(collision_bsp const *bsp)
 				vector_from_points3d(point0, point1, &edge0);
 				vector_from_points3d(point1, point2, &edge1);
 
-				if (dot_product3d(&edge1, &edge0) > magnitude3d(&edge1) * magnitude3d(&edge0) * 0.99984771f)
+				if (dot_product3d(&edge1, &edge0) > magnitude3d(&edge0) * magnitude3d(&edge1) * 0.99984771f)
 				{
 					bad = true;
 				}

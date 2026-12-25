@@ -70,6 +70,10 @@
 #include <hkcollide2/algorithms/mopp/code/hkMoppCode.h>
 #include <hkcollide2/shape/convexwelder/hkConvexWelderShape.h>
 #include <hkcollide2/shape/mopp/hkMoppBvTreeShape.h>
+#ifdef TAG_BUILD
+#include <hkcollide2/shape/mopp/hkMoppFitToleranceRequirements.h>
+#include <hkcollide2/shape/mopp/hkMoppUtility.h>
+#endif
 #include <hkmath2/basetypes/hkAabb.h>
 #include <hkcollide2/agent/hkCollidable.h>
 #include <hkcollide2/agent/hkCollisionAgentConfig.h>
@@ -503,14 +507,18 @@ static void havok_dispose_environment_rigid_bodies()
 		g_breakable_surface_mopp_bv_tree = NULL;
 	}
 
+#ifdef _XBOX
 	cache_files_enable_writes();
+#endif
 
 	match_assert(THIS_FILE, 564, g_havok_globals.environment_body!=NULL);
 	match_assert(THIS_FILE, 565, g_havok_globals.environment_body->getReferenceCount()==1);
 	g_havok_globals.environment_body->removeReference();
 	g_havok_globals.environment_body = NULL;
 
+#ifdef _XBOX
 	cache_files_disable_writes();
+#endif
 
 	havok_shapes_dispose_mopp_object_index_array();
 }
@@ -637,6 +645,7 @@ static void havok_initialize_object_rigid_bodies()
 static void havok_dispose_object_rigid_bodies()
 {
 	match_assert(THIS_FILE, 704, g_havok_globals.rigid_bodies_active && g_havok_globals.environment_active);
+	match_assert(THIS_FILE, 705, g_havok_world!=NULL);
 
 	c_entity_listener::get_global_entity_listener()->clear_deactivated_entity_queue();
 	havok_memory_garbage_collect();
@@ -646,10 +655,17 @@ static void havok_dispose_object_rigid_bodies()
 	}
 
 	bool all_components_deleted = false;
-	long pass_index = 0;
+	long deletion_iterations = 0;
 
-	while (!all_components_deleted && pass_index < 3)
+	while (!all_components_deleted)
 	{
+		match_assert(THIS_FILE, 727, deletion_iterations==0);
+
+		if (deletion_iterations >= 3)
+		{
+			break;
+		}
+
 		c_object_iterator<object_datum> iterator;
 
 		iterator.begin(0, 0);
@@ -658,7 +674,7 @@ static void havok_dispose_object_rigid_bodies()
 			havok_object_delete(iterator.get_index());
 		}
 
-		pass_index++;
+		deletion_iterations++;
 		all_components_deleted = g_havok_component_data == NULL || g_havok_component_data->actual_count == 0;
 	}
 
@@ -1070,7 +1086,7 @@ static void havok_object_delete_internal(long object_index)
 
 	if (object->object.havok_component_index != NONE)
 	{
-		match_vassert(THIS_FILE, 1239, object->object.physics_flags.test(_object_allocated_havok_component_bit), "TEST_FLAG(object->object.physics_flags, _object_allocated_havok_component_bit)");
+		match_vassert(THIS_FILE, 1269, object->object.physics_flags.test(_object_allocated_havok_component_bit), "TEST_FLAG(object->object.physics_flags, _object_allocated_havok_component_bit)");
 		havok_component_delete(object->object.havok_component_index);
 		object->object.havok_component_index = NONE;
 	}
@@ -1370,14 +1386,85 @@ static void havok_build_environment_surface_mopp()
 
 static c_environment_mopp_bv_tree_shape *havok_build_mopp(c_environment_surface_shape *environment_shape)
 {
-	match_assert(THIS_FILE, 1613, environment_shape!=NULL);
-	match_assert(THIS_FILE, 1668, mopp_code_data_get_mopp_code(&global_structure_physics_get()->mopp_code, 0)->getReferenceCount()==1);
+	match_assert(THIS_FILE, 1643, environment_shape!=NULL);
+#ifdef TAG_BUILD
+	if (!g_havok_globals.disable_rebuilding_environment_mopp)
+	{
+		hkMoppFitToleranceRequirements requirements;
+		requirements.setAbsoluteFitToleranceOfTriangles(0.0625f);
 
+		environment_shape->begin_building_mopp_code();
+		environment_shape->verify_child_shapes();
+
+		havok_prepare_fpu_for_update();
+
+		bool allocator_was_initialized = havok_memory_allocator_is_initialized();
+		bool update_memory_was_initialized = is_havok_update_memory_initialized();
+		e_memory_allocator_type active_allocator = allocator_was_initialized ? havok_get_active_memory_allocator() : _memory_allocator_type_none;
+
+		if (update_memory_was_initialized)
+		{
+			havok_memory_update_dispose();
+		}
+		if (allocator_was_initialized)
+		{
+			havok_set_active_memory_allocator(_memory_allocator_type_system);
+		}
+		else
+		{
+			havok_memory_temporary_initialize_system_allocator();
+		}
+
+		hkMoppCode *mopp_code = hkMoppUtility::buildCode(environment_shape, requirements);
+		environment_shape->end_building_mopp_code();
+		match_vassert(THIS_FILE, 1668, mopp_code, "havok couldn't create mopp code for global collision bsp");
+
+		s_structure_physics *structure_physics = global_structure_physics_get();
+		match_assert(THIS_FILE, 1672, structure_physics->mopp_code.size==0 || mopp_code_data_get_mopp_code(&structure_physics->mopp_code, 0)->getReferenceCount()==1);
+
+		if (!tag_data_resize(&structure_physics->mopp_code, 0) || mopp_code_data_add_mopp_code(&structure_physics->mopp_code, mopp_code) == NONE)
+		{
+			match_vassert(THIS_FILE, 1676, false, "couldn't write the mopp code data to the structure physics");
+		}
+		match_assert(THIS_FILE, 1678, structure_physics->mopp_code.size>0);
+		match_assert(THIS_FILE, 1679, mopp_code_data_get_mopp_code(&structure_physics->mopp_code, 0)->getReferenceCount()==1);
+		match_assert(THIS_FILE, 1682, mopp_code->getReferenceCount()==1);
+		mopp_code->removeReference();
+
+		hkTransform transform;
+		hkAabb bounds;
+
+		hkTransform_from_matrix4x3(&transform, global_identity4x3);
+		environment_shape->getAabb(transform, 0.0f, bounds);
+		real_point3d_from_hkVector4(&structure_physics->structure_bounds_min, &bounds.m_min);
+		real_point3d_from_hkVector4(&structure_physics->structure_bounds_max, &bounds.m_max);
+
+		if (allocator_was_initialized)
+		{
+			havok_set_active_memory_allocator(active_allocator);
+		}
+		else
+		{
+			havok_memory_temporary_dispose_system_allocator();
+		}
+		if (update_memory_was_initialized)
+		{
+			havok_memory_update_initialize();
+		}
+		havok_restore_fpu_from_update();
+	}
+#endif
+	match_assert(THIS_FILE, 1698, mopp_code_data_get_mopp_code(&global_structure_physics_get()->mopp_code, 0)->getReferenceCount()==1);
+
+#ifdef _XBOX
 	cache_files_enable_writes();
+#endif
 	c_environment_mopp_bv_tree_shape *mopp_shape = new c_environment_mopp_bv_tree_shape(environment_shape, mopp_code_data_get_mopp_code(&global_structure_physics_get()->mopp_code, 0));
+#ifdef _XBOX
 	cache_files_disable_writes();
+#endif
 
-	match_vassert(THIS_FILE, 1674, mopp_shape, "havok couldn't create mopp shape for global collision bsp");
+	match_vassert(THIS_FILE, 1704, mopp_shape, "havok couldn't create mopp shape for global collision bsp");
 
 	return mopp_shape;
 }
@@ -1651,7 +1738,11 @@ void havok_profile_end()
 	if (g_havok_globals.monitor_capture_stream_utility)
 	{
 		hkString heading("Halo2 havok performance profile:    Timers: ");
+#ifdef _XBOX
 		char const *filename = "d:\\havok_profile.txt";
+#else
+		char const *filename = "havok_profile.txt";
+#endif
 
 		heading += "useconds";
 		g_havok_globals.monitor_capture_stream_utility->m_heading = heading;
@@ -1766,7 +1857,7 @@ bool havok_cull_objects(e_havok_reclaim_memory_level havok_reclaim_memory_level,
 			object_culling_level = "units";
 			break;
 		default:
-			match_unreachable(THIS_FILE, 2250);
+			match_unreachable(THIS_FILE, 2280);
 		}
 
 		error(_error_silent, "HAVOK MEM CULL: could not find object to cull at level \"%s\"", object_culling_level);
@@ -2417,12 +2508,16 @@ bool havok_world_shape_collides(hkShape const *shape, long havok_component_to_ig
 void havok_prepare_fpu_for_update()
 {
 	_control87(_MCW_EM | _PC_53, _MCW_EM);
+#ifdef _XBOX
 	_MM_SET_EXCEPTION_MASK(_MM_MASK_MASK);
+#endif
 }
 
 void havok_restore_fpu_from_update()
 {
+#ifdef _XBOX
 	_MM_SET_EXCEPTION_STATE(0);
+#endif
 	_clearfp();
 	real_math_reset_precision();
 }

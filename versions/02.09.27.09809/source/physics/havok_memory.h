@@ -86,6 +86,10 @@ void havok_set_active_memory_allocator(e_memory_allocator_type memory_allocator)
 e_memory_allocator_type havok_get_active_memory_allocator();
 bool havok_memory_allocator_is_initialized();
 void havok_memory_initialize();
+#ifdef TAG_BUILD
+void havok_memory_temporary_initialize_system_allocator();
+void havok_memory_temporary_dispose_system_allocator();
+#endif
 void havok_memory_dispose();
 void havok_memory_initialize_global_allocations();
 void havok_memory_dispose_global_allocations();

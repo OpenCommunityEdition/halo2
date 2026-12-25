@@ -157,7 +157,7 @@ static void import_sound_end(long tag_index);
 static void check_sound(long tag_index);
 static void delete_unused_permutation_infos(long tag_index);
 static void extend_samples_to_block_size(short *samples, long *sample_count, short block_size);
-static void cut_samples_to_block_size(short *samples, long *in_out_sample_count, short channel_count, short block_size, s_sound_permutation_marker *markers, long marker_count);
+static void cut_samples_to_block_size(short *samples, long *in_out_sample_count, s_sound_permutation_marker *markers, long marker_count, short channel_count, short block_size);
 static void crossfade_samples(short *destination, short const *from, short const *to, long channel_count, long frame_count);
 static void load_acm_driver(void);
 static void mmerror(unsigned int result, char const *string);
@@ -1478,17 +1478,16 @@ static short import_permutation_from_samples(long tag_index, short pitch_range_i
 		if (import_sound_globals.encoding == NONE || import_sound_globals.encoding == encoding)
 		{
 			long sample_count = size / 2;
+			short *samples = (short *)sound_wrap_seamless(data, size);
 			long uncompressed_size;
-
-			data = sound_wrap_seamless(data, size);
 
 			if (TEST_FLAG(sound->flags, _sound_definition_fit_to_compression_block_size_bit) || raw_info->markers.count > 0)
 			{
-				cut_samples_to_block_size((short *)data, &sample_count, info->channel_count, info->channel_count * XBOX_ADPCM_SAMPLES_PER_BLOCK, (s_sound_permutation_marker *)raw_info->markers.address, raw_info->markers.count);
+				cut_samples_to_block_size(samples, &sample_count, (s_sound_permutation_marker *)raw_info->markers.address, raw_info->markers.count, info->channel_count, info->channel_count * XBOX_ADPCM_SAMPLES_PER_BLOCK);
 			}
 			else
 			{
-				extend_samples_to_block_size((short *)data, &sample_count, info->channel_count * XBOX_ADPCM_SAMPLES_PER_BLOCK);
+				extend_samples_to_block_size(samples, &sample_count, info->channel_count * XBOX_ADPCM_SAMPLES_PER_BLOCK);
 			}
 
 			raw_info->compression = import_sound_globals.compression;
@@ -1498,7 +1497,7 @@ static short import_permutation_from_samples(long tag_index, short pitch_range_i
 			{
 				case _sound_compression_xbox_adpcm:
 				{
-					long compressed_size = compress_audio_data(data, sample_count, encoding, sample_rate, import_sound_globals.compressed_buffer, TEST_FLAG(sound->flags, _sound_definition_fit_to_compression_block_size_bit), TEST_FLAG(sound->flags, _sound_definition_fit_to_compression_block_size_bit));
+					long compressed_size = compress_audio_data(samples, sample_count, encoding, sample_rate, import_sound_globals.compressed_buffer, TEST_FLAG(sound->flags, _sound_definition_fit_to_compression_block_size_bit), TEST_FLAG(sound->flags, _sound_definition_fit_to_compression_block_size_bit));
 
 					if (uncompressed_size * ((real)XBOX_ADPCM_BLOCK_SIZE / (XBOX_ADPCM_SAMPLES_PER_BLOCK * sizeof(short))) > MAXIMUM_SOUND_DATA_SIZE)
 					{
@@ -1518,7 +1517,7 @@ static short import_permutation_from_samples(long tag_index, short pitch_range_i
 				case _sound_compression_none_le:
 					if (tag_data_resize(&raw_info->samples, uncompressed_size))
 					{
-						csmemcpy(raw_info->samples.address, data, uncompressed_size);
+						csmemcpy(raw_info->samples.address, samples, uncompressed_size);
 					}
 					else
 					{
@@ -1701,17 +1700,18 @@ static void import_permutation_mouth_data(s_sound_permutation_raw_info *permutat
 static void extend_samples_to_block_size(short *samples, long *sample_count, short block_size)
 {
 	long new_sample_count = (*sample_count + block_size - 1) / block_size * block_size;
+	long added_sample_count = new_sample_count - *sample_count;
 
-	if (new_sample_count != *sample_count)
+	if (added_sample_count != 0)
 	{
-		csmemset(&samples[*sample_count], 0, (new_sample_count - *sample_count) * sizeof(short));
+		csmemset(&samples[*sample_count], 0, added_sample_count * sizeof(short));
 	}
 
 	*sample_count = new_sample_count;
 }
 
 /* Every part between two markers gets whole blocks: frames are dropped all over the part. */
-static void cut_samples_to_block_size(short *samples, long *in_out_sample_count, short channel_count, short block_size, s_sound_permutation_marker *markers, long marker_count)
+static void cut_samples_to_block_size(short *samples, long *in_out_sample_count, s_sound_permutation_marker *markers, long marker_count, short channel_count, short block_size)
 {
 	short frame_size = channel_count * sizeof(short);
 	long frame_count = *in_out_sample_count / channel_count;

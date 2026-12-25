@@ -15192,3 +15192,6 @@ _k_full_circle = 0x0089EDE8 create_tool_cursor.obj size:0x4
 _k_half_circle = 0x0089EDEC create_tool_cursor.obj size:0x4
 _k_quarter_circle = 0x0089EDF0 create_tool_cursor.obj size:0x4
 _k_eighth_circle = 0x0089EDF4 create_tool_cursor.obj size:0x4
+# scenario_object_node_helper.obj
+??_R2scenario_object_node_helper@@8 = 0x007E89A4 scenario_object_node_helper.obj size:0x9
+??_R0?AVscenario_object_node_helper@@@8 = 0x008070C8 scenario_object_node_helper.obj size:0x2A

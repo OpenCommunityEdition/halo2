@@ -748,10 +748,10 @@ void vehicle_preprocess_node_orientations(long vehicle_index, real_orientation *
 						}
 						break;
 
-					case _string_id_front_left_suspension:
-					case _string_id_front_right_suspension:
-					case _string_id_back_left_suspension:
-					case _string_id_back_right_suspension:
+					case _string_id_suspension_left_front:
+					case _string_id_suspension_right_front:
+					case _string_id_suspension_left_back:
+					case _string_id_suspension_right_back:
 						{
 							c_animation2_impulse_definition *impulse = impulse_navigator.get_impulse(&vehicle->object.animation);
 							real suspension_frame;

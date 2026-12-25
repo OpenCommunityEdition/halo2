@@ -2219,7 +2219,7 @@ short unit_animation_update_navigators(long unit_index)
 			case _string_id_alert:
 				desired_base_seat_index = _string_id_alert;
 				break;
-			case _string_id_unused:
+			case _string_id_combat:
 				desired_base_seat_index = data->crouching ? _string_id_crouch : _string_id_stand;
 				break;
 			case _string_id_stand:

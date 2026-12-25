@@ -83,7 +83,7 @@ static long const global_movement_animation_states[] =
 {
 	_string_id_alert,
 	_string_id_asleep,
-	_string_id_unused,
+	_string_id_combat,
 	_string_id_flee,
 	_string_id_flaming,
 	_string_id_stunned
@@ -1762,7 +1762,7 @@ static void actor_randomly_control_unit(
 {
 	unit_control_data control_data;
 	csmemset(&control_data, 0, sizeof(control_data));
-	control_data.animation_seat = _string_id_unused;
+	control_data.animation_seat = _string_id_combat;
 	control_data.control_flags = 0;
 	control_data.throttle = *global_forward3d;
 	control_data.aiming_speed = _unit_aiming_speed_casual;

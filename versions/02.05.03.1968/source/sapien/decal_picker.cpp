@@ -225,7 +225,7 @@ public:
 			real radius;
 			real t;
 
-			point_from_line3d(&decal.position, &forward, editor_get_world_size(decal.position, decal_get_object_radius(decal), marker_config.axis_length), &handle_position);
+			point_from_line3d(&decal.position, &forward, (editor_get_world_size(decal.position, decal_get_object_radius(decal), marker_config.axis_length)), &handle_position);
 			radius = marker_config.hit_test_scale * editor_get_world_size(decal.position, marker_config.axis_handle_size / marker_config.axis_length * decal_get_object_radius(decal), marker_config.axis_handle_size);
 			t = fast_vector_intersection_with_sphere(&origin, &direction, &handle_position, radius);
 			hit = t < REAL_MAX;

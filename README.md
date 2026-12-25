@@ -22,10 +22,10 @@
 <hr>
 
 Three builds of the game, each with its own folder in `versions/`: `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004,
-and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches. So does `tool.exe` of May 2003, the Windows program
-that imports assets into tags and builds maps, but for three functions: see [below](#progress). The other Windows programs of that day, the tag editor `guerilla.exe`, the level
-editor `sapien.exe` and the game itself, `blam.exe`, are set up and **waiting for somebody to work on them**:
-[how to start](docs/windows_programs.md).
+and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches.
+
+So do the Windows programs of May 2003, but for a [short list](docs/windows_programs.md#what-is-open): `tool.exe`, which imports assets into tags and builds
+maps, the tag editor `guerilla.exe`, the level editor `sapien.exe` and the game itself, `blam.exe`.
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
@@ -34,9 +34,9 @@ editor `sapien.exe` and the game itself, `blam.exe`, are set up and **waiting fo
 | **sep27** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `halo2profile.xbe` of Sep 27 | `/O2 /Gz`, no stack probes | twelve days later |
 | **may03** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `halo2symbols.xbe` of May 3 2003 | `/Od /GS` | sixteen months earlier, unoptimized and with asserts |
 | **tool** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `tool.exe` of May 3 2003 | `/O2 /Oy-`, for Windows | optimized, with asserts, from the same source as may03 |
-| **guerilla** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `guerilla.exe` of May 3 2003 | as tool | the tag editor: open |
-| **blam** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `blam.exe` of May 3 2003 | as tool | the game for Windows: open |
-| **sapien** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `sapien.exe` of May 3 2003 | as tool | the level editor: open |
+| **guerilla** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `guerilla.exe` of May 3 2003 | as tool, with MFC | the tag editor |
+| **blam** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `blam.exe` of May 3 2003 | as tool | the game for Windows |
+| **sapien** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `sapien.exe` of May 3 2003 | as tool, with WTL | the level editor |
 
 The compiler is `cl` 13.10.3077 (Visual C++ 7.1) from the December 2003 Xbox SDK (5849), and 13.00.9466 (Visual C++ 7.0) for all of May 2003. Functions are compared one by one: the
 project does not link a playable game yet.
@@ -534,7 +534,8 @@ A complete build also needs the Havok, Xbox and Rockall SDKs: see [docs/setup.md
 
 ## Contributing
 
-Most is left to do in `guerilla.exe`, `blam.exe` and `sapien.exe` of May 2003: [docs/windows_programs.md](docs/windows_programs.md) tells how to start.
+A few hard functions are left in `tool.exe`, `guerilla.exe`, `blam.exe` and `sapien.exe` of May 2003: [docs/windows_programs.md](docs/windows_programs.md#what-is-open)
+lists them and what is known about each.
 
 In the game all functions match, but matching does not prove every name. Good places to help are the guesses in **may03**, the prototype of May 2003:
 members called `unknown_XX`, static functions, locals and empty `if`s. [About the prototype](docs/project.md#the-prototype-of-may-2003) lists them.
@@ -550,7 +551,7 @@ Questions are welcome on [Discord](https://discord.gg/opence).
 |---|---|
 | [Matching guide](docs/matching.md) | the tools, and how this compiler behaves |
 | [Setup](docs/setup.md) | the SDKs, and naming an IDA database |
-| [guerilla, blam and sapien](docs/windows_programs.md) | the Windows programs of May 2003 that are open to work on |
+| [Windows programs](docs/windows_programs.md) | guerilla, blam, sapien and tool of May 2003: how to build them, and what is open |
 | [About the project](docs/project.md) | folder layout, third-party code and known limits |
 
 ## License

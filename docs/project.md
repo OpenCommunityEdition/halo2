@@ -106,7 +106,7 @@ All functions match and all variables that can be compared have the original's v
 - **Locals**: the order on the stack only shows the hash of a name. Where 2004 and Halo 1 have no name that fits, it was chosen because it
   sorts into the right place.
 - **Empty `if`s**: about 30 `if (x) {}` stand where the registers show that the original evaluated something. What the condition was, and
-  what stood in the block, is a guess.
+  what stood in the block, is a guess. So is an empty `else` in `rasterizer_lens_flares_draw`, which only the registers of `blam` and `sapien` show.
 - **Assertions that are always true** leave no text in the program, in none of the programs. Where only its effect on the code around it shows
   one, its text and line are inferred, and a comment says so (seven places: four in `tool`'s own files, two in
   `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`).
@@ -125,10 +125,8 @@ All functions match and all variables that can be compared have the original's v
 
 For `tool.exe`, whose map lists static functions too:
 
-- **Three functions do not match yet**; everything they do is written. `import_font` (`tool/import_windows_font.cpp`) differs in about 110 of 1,974
-  instructions, most of them in the loop over the glyphs. `sectors_generate_intersection` (`ai/sector_environment_objects.cpp`) has `normal2` and
-  `sector2_index` in each other's registers. In `build_atlas` (`tool/lightmaps/lightmap_datum.cpp`) 16 of 527 instructions differ, where
-  `size()` is inlined.
+- **Three functions do not match yet**: `import_font`, `sectors_generate_intersection` and `build_atlas`. Everything they do is written;
+  [windows_programs.md](windows_programs.md#what-is-open) tells what differs.
 - **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
   shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,
   `real_polygon2d` and a few of `error_geometry_old.cpp`. Of `import_hud_text.cpp` only two texts are left,

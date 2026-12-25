@@ -371,9 +371,11 @@ struct s_melee_aim_assist_parameters
 {
 	real magnetism_angle;
 	real magnetism_distance;
+	real unused1[2];
 	real throttle_magnitude;
 	real throttle_minimum_distance;
 	real throttle_maximum_adjustment_angle;
+	real unused2;
 };
 
 struct s_melee_damage_effects
@@ -398,83 +400,69 @@ struct weapon_first_person_interface_definition
 
 struct weapon_interface_definition
 {
-	long unused[4];
-	tag_block first_person;                         /* weapon_first_person_interface_definition, by e_player_character_type */
+	weapon_first_person_interface_definition first_person;
+	long unused;
 	tag_reference hud_interface;
 };
 
 struct _weapon_definition
 {
 	unsigned long flags;                             /* e_weapon_definition_flags */
-	c_old_string_id old_label;
+	char label[32];
 	short secondary_trigger_mode;
 	short maximum_alternate_shots_loaded;
-	real turn_on_time;
+	short function_modes[4];
 	real ready_time;
 	tag_reference ready_effect;
-	tag_reference ready_damage_effect;
 	real heat_recovery_threshold;
 	real heat_overheated_threshold;
 	real heat_detonation_threshold;
 	real overheated_explosion_fraction;
 	real heat_loss_per_second;
 	real heat_illumination;
-	real overheated_heat_loss_per_second;
+	real heat_unused[4];
 	tag_reference overheated_effect;
-	tag_reference overheated_damage_effect;
 	tag_reference detonation_effect;
-	tag_reference detonation_damage_effect;
 	tag_reference melee_attack_damage;
 	tag_reference melee_attack_response;
 	s_melee_aim_assist_parameters melee_aim_assist_parameters;
 	s_melee_damage_parameters melee_damage_parameters;
-	byte melee_damage_reporting_type;
-	byte damage_reporting_unused;
+	long melee_unused;
+	word pad;
 	short zoom_level_count;
 	real zoom_magnification_minimum;
 	real zoom_magnification_maximum;
 	::aim_assist_parameters aim_assist_parameters;
 	short movement_penalty_mode;
-	short pad;
+	word pad1;
 	real forward_movement_penalty;
 	real sideways_movement_penalty;
-	real scariness;
-	real weapon_power_on_time;
-	real weapon_power_off_time;
-	tag_reference weapon_power_on_effect;
-	tag_reference weapon_power_off_effect;
+	real properties_unused;
+	real ai_minimum_target_range;
+	real ai_idle_look_time_modifier;
+	real ai_unused;
+	real integrated_light_poweron_time;
+	real integrated_light_poweroff_time;
+	tag_reference integrated_light_on_effect;
+	tag_reference integrated_light_off_effect;
 	real age_heat_recovery_penalty;
 	real age_rate_of_fire_penalty;
 	real age_misfire_start;
 	real age_misfire_chance;
+	real age_unused[3];
+	weapon_interface_definition interface_definition;
 	tag_reference pickup_sound;
 	tag_reference zoom_in_sound;
 	tag_reference zoom_out_sound;
+	tag_block unused_block;
 	real active_camo_ding;
 	real active_camo_regrowth_rate;
-	string_id weapon_handle_node;
-	string_id weapon_class_name;
-	string_id weapon_name;
-	short multiplayer_weapon_type;
+	long unused4[3];
+	short unused5;
 	short weapon_type;
-	short weapon_tracking_type;
-	short pad2;
-	weapon_interface_definition interface_definition;
 	tag_block predicted_resources;
 	tag_block magazines;                            /* weapon_magazine_definition */
 	tag_block triggers;                             /* weapon_trigger_definition */
-	tag_block barrels;                              /* weapon_barrel_definition */
-	real runtime_weapon_power_on_velocity;
-	real runtime_weapon_power_off_velocity;
-	real first_person_movement_max_acceleration;
-	real first_person_movement_max_velocity;
-	real first_person_turning_max_acceleration;
-	real first_person_turning_max_velocity;
-	tag_reference deployed_vehicle;
-	tag_reference aged_effect;
-	tag_reference aged_weapon;
-	real_point3d first_person_weapon_offset;
-	real_vector2d first_person_scope_size;
 };
 
 struct weapon_definition

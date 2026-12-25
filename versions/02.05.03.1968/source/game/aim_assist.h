@@ -9,19 +9,24 @@
 
 /* ---------- constants */
 
-/* s_aim_assist_targeting_result.flags */
-enum e_aim_assist_targeting_result_flags
+/* aim_assist_parameters.flags */
+enum e_aim_assist_parameters_flags
 {
-	_aim_assist_targeting_result_cached_bit = 0,
-	_aim_assist_targeting_result_predicted_projectile_impact_position_valid_bit,
-	k_number_of_aim_assist_targeting_result_flags
+	_aim_assist_parameters_turn_to_target_bit = 0,
+	_aim_assist_parameters_clamp_magnetism_to_max_bit,
+	k_number_of_aim_assist_parameters_flags
+};
+
+/* s_aim_assist_throttle_parameters.flags, s_aim_assist_result.flags */
+enum e_aim_assist_throttle_flags
+{
+	_aim_assist_requires_player_input_bit = 0,
+	_aim_assist_adjust_throttle_bit,
+	_aim_assist_turn_to_target_bit,
+	k_number_of_aim_assist_throttle_flags
 };
 
 /* ---------- types */
-
-union real_point3d;
-union real_vector3d;
-struct s_aim_assist_result;
 
 struct aim_assist_parameters
 {
@@ -31,36 +36,32 @@ struct aim_assist_parameters
 	real magnetism_distance;
 	real deviation_angle;
 	unsigned long flags;
-	real secondary_autoaim_angle;
-	real secondary_autoaim_distance;
-	real lock_on_distance;
 };
 
-struct s_aim_assist_targeting_result
+struct s_aim_assist_throttle_parameters
 {
-	long object_index;
-	long model_target_index;
-	long target_player_index;
-	real_point3d aiming_point;
-	short flags;
-	real primary_autoaim_level;
-	real secondary_autoaim_level;
+	real throttle_magnitude;
+	real throttle_minimum_distance;
+	real throttle_maximum_adjustment_angle;
+	real turn_fraction;
+	unsigned long flags;
 };
 
-struct s_aim_assist_control_result
+struct s_aim_assist_result
 {
+	real_euler_angles2d target_angular_position;
 	real_euler_angles2d target_angular_velocity;
-	real magnetism_level;
+	real_vector3d throttle;                          /* k is not used */
+	real throttle_maximum_adjustment_angle;
+	real turn_fraction;
+	unsigned long flags;
 };
 
 /* ---------- prototypes */
 
 long player_aim_projectile(long player_index, real_point3d const *position, real_vector3d *direction);
-long player_aim_assist(long, real *, real *, s_aim_assist_result *);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-long player_aim_assist_find_targeted_player(long);
+long player_aim_assist(long user_index, real *autoaim_level, real *magnetism_level, s_aim_assist_result *result);
+long player_aim_assist_find_targeted_player(long user_index);
 real compute_composite_attenuation(real angle, real maximum_angle, real distance, real maximum_distance);
 real compute_attenuation(real variable, real maximum);
 

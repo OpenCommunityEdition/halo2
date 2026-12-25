@@ -15,6 +15,16 @@
 
 /* ---------- public code */
 
+bool shell_has_console_window(void)
+{
+	return GetConsoleWindow() != NULL;
+}
+
+bool shell_check_version(void)
+{
+	return true;
+}
+
 e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_shell_user_query query_type)
 {
 	e_shell_user_choice choice = _shell_user_cancel;

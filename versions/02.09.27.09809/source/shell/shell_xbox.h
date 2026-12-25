@@ -48,6 +48,9 @@ struct window_data
 
 e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_shell_user_query query_type);
 bool shell_check_version(void);
+#ifdef TAG_BUILD
+bool shell_has_console_window(void);
+#endif
 bool shell_get_system_identifier(char *string, long string_length);
 void shell_idle(void);
 char *shell_get_command_line(void);

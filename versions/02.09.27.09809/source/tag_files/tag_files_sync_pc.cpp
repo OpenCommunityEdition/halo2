@@ -55,9 +55,33 @@ public:
 class c_changed_tags : public c_changed_tag_iterator
 {
 public:
-	virtual void reset();
-	virtual bool next();
-	virtual bool get(s_changed_tag *changed_tag);
+	virtual void reset()
+	{
+		tag_iterator_new(&m_iterator, NONE);
+	}
+
+	virtual bool next()
+	{
+		while (tag_iterator_next(&m_iterator) != NONE && !m_changed.test(m_iterator.data_iterator.get_absolute_index()))
+		{
+		}
+
+		return get_valid();
+	}
+
+	virtual bool get(s_changed_tag *changed_tag)
+	{
+		bool success = false;
+
+		if (get_valid())
+		{
+			csstrnzcpy(changed_tag->name, tag_get_name(m_iterator.data_iterator.get_index()), sizeof(changed_tag->name));
+			changed_tag->group_tag = tag_get_group_tag(m_iterator.data_iterator.get_index());
+			success = true;
+		}
+
+		return success;
+	}
 
 	void clear()
 	{
@@ -68,20 +92,28 @@ public:
 	{
 		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
 
-		if (index_valid(absolute_index))
+		if (PIN(absolute_index, 0, k_maximum_tracked_tags - 1) == absolute_index)
 		{
 			m_changed.set(absolute_index, true);
 		}
 	}
 
 private:
-	static bool index_valid(long absolute_index)
+	bool get_valid() const
 	{
-		return PIN(absolute_index, 0, k_maximum_tracked_tags - 1) == absolute_index;
+		long absolute_index = m_iterator.data_iterator.get_absolute_index();
+
+		return PIN(absolute_index, 0, k_maximum_tracked_tags - 1) == absolute_index && m_changed.test(absolute_index);
 	}
 
 	tag_iterator m_iterator;
 	c_static_flags<k_maximum_tracked_tags> m_changed;
+};
+
+struct s_tag_files_sync_globals
+{
+	c_file_change_monitor *file_change_monitor;
+	c_changed_tags changed_tags;
 };
 
 /* the xbox itself */
@@ -115,7 +147,7 @@ public:
 	{
 		if (m_file_count > 0 || m_cache_size > 0 || m_total_size_on_disk > 0)
 		{
-			error(_error_log, "total scattered files: %d (%I64d bytes) (%u cached bytes)", m_file_count, m_total_size_on_disk, m_cache_size);
+			error(_error_silent, "total scattered files: %d (%I64d bytes) (%u cached bytes)", m_file_count, m_total_size_on_disk, m_cache_size);
 		}
 	}
 
@@ -137,9 +169,6 @@ private:
 };
 
 /* ---------- prototypes */
-
-/* the headers only declare it for Windows 2000 and later */
-extern "C" WINBASEAPI HWND WINAPI GetConsoleWindow(void);
 
 void tag_files_sync_platform_initialize(void);
 void tag_files_sync_platform_dispose(void);
@@ -164,8 +193,7 @@ static bool xsync(unsigned long flags, sync_file_index_builder *index_builder, s
 
 static char const *g_xsync_targets_file_name = "xsync-to.txt";
 static char const *g_cache_xsync_targets_file_name = "prefs\\cache_xsync.txt";
-static c_file_change_monitor *g_tag_file_change_monitor;
-static c_changed_tags g_changed_tags;
+static s_tag_files_sync_globals g_tag_files_sync_globals;
 
 /* ---------- code */
 
@@ -175,15 +203,15 @@ void tag_files_sync_platform_initialize(
 	s_file_reference directory;
 
 	file_change_monitor_initialize();
-	g_changed_tags.clear();
+	g_tag_files_sync_globals.changed_tags.clear();
 	file_reference_create_from_path(&directory, tag_files_get_root_directory_path(), true);
-	g_tag_file_change_monitor = file_change_monitor_new(&directory, false);
+	g_tag_files_sync_globals.file_change_monitor = file_change_monitor_new(&directory, false);
 }
 
 void tag_files_sync_platform_dispose(
 	void)
 {
-	file_change_monitor_delete(g_tag_file_change_monitor);
+	file_change_monitor_delete(g_tag_files_sync_globals.file_change_monitor);
 	file_change_monitor_dispose();
 }
 
@@ -197,7 +225,7 @@ bool tag_files_sync_platform_tags_changed(
 {
 	bool changed = false;
 
-	file_change_monitor_update(g_tag_file_change_monitor, tag_file_changed, &changed, false, NULL);
+	file_change_monitor_update(g_tag_files_sync_globals.file_change_monitor, tag_file_changed, &changed, false, NULL);
 
 	return changed;
 }
@@ -210,9 +238,9 @@ void tag_files_sync_platform_begin(
 c_changed_tag_iterator *tag_files_sync_platform_iterator_new(
 	void)
 {
-	g_changed_tags.reset();
+	g_tag_files_sync_globals.changed_tags.reset();
 
-	return &g_changed_tags;
+	return &g_tag_files_sync_globals.changed_tags;
 }
 
 void tag_files_sync_platform_iterator_delete(
@@ -223,7 +251,7 @@ void tag_files_sync_platform_iterator_delete(
 void tag_files_sync_platform_end(
 	void)
 {
-	g_changed_tags.clear();
+	g_tag_files_sync_globals.changed_tags.clear();
 }
 
 static void tag_file_changed(
@@ -258,11 +286,9 @@ static void tag_file_changed(
 
 				if (tag_index != NONE && tag_file_checksum(group_tag, name, &checksum))
 				{
-					bool read_only = tag_file_read_only(group_tag, name);
-
-					if (tag_read_only(tag_index) != read_only || checksum != tag_checksum(tag_index))
+					if (tag_read_only(tag_index) != tag_file_read_only(group_tag, name) || checksum != tag_checksum(tag_index))
 					{
-						g_changed_tags.mark_changed(tag_index);
+						g_tag_files_sync_globals.changed_tags.mark_changed(tag_index);
 						*(bool *)context = true;
 					}
 				}
@@ -338,8 +364,8 @@ static long xsync_read_targets(
 	long maximum_count,
 	long maximum_length)
 {
-	long target_count = 0;
 	FILE *file = fopen(file_name, "r");
+	long target_count = 0;
 
 	if (file)
 	{
@@ -393,35 +419,32 @@ static bool xsync(
 
 	match_assert(THIS_FILE, 590, system_xsync_mutex);
 
-	if (GetConsoleWindow() != NULL)
+	if (shell_has_console_window())
 	{
 		progress_new("Synchronizing xsync (press Enter to safely terminate xsync)");
 
 		HANDLE console_input = GetStdHandle(STD_INPUT_HANDLE);
-		bool done = false;
 
-		while (!done)
+		while (true)
 		{
 			HANDLE handles[2] = { system_xsync_mutex, console_input };
 
 			wait_result = WaitForMultipleObjects(NUMBEROF(handles), handles, FALSE, INFINITE);
 			if (wait_result == WAIT_OBJECT_0 || wait_result == WAIT_ABANDONED_0)
 			{
-				done = true;
+				break;
 			}
-			else
-			{
-				INPUT_RECORD input;
-				DWORD event_count;
 
-				if (PeekConsoleInputA(console_input, &input, 1, &event_count) && event_count == 1 &&
-					ReadConsoleInputA(console_input, &input, 1, &event_count) &&
-					input.EventType == KEY_EVENT &&
-					input.Event.KeyEvent.bKeyDown &&
-					input.Event.KeyEvent.wVirtualKeyCode == VK_RETURN)
-				{
-					done = true;
-				}
+			INPUT_RECORD input;
+			DWORD event_count;
+
+			if (PeekConsoleInputA(console_input, &input, 1, &event_count) && event_count == 1 &&
+				ReadConsoleInputA(console_input, &input, 1, &event_count) &&
+				input.EventType == KEY_EVENT &&
+				input.Event.KeyEvent.bKeyDown &&
+				input.Event.KeyEvent.wVirtualKeyCode == VK_RETURN)
+			{
+				break;
 			}
 		}
 	}
@@ -432,18 +455,23 @@ static bool xsync(
 	}
 	progress_done();
 
-	if (wait_result == WAIT_OBJECT_0 || wait_result == WAIT_ABANDONED_0)
+	bool acquired = wait_result == WAIT_OBJECT_0 || wait_result == WAIT_ABANDONED_0;
+	bool cancelled = wait_result == WAIT_OBJECT_0 + 1;
+
+	if (acquired)
 	{
-		char target_names[k_maximum_xsync_targets][256];
 		bool target_results[k_maximum_xsync_targets];
+		char target_names[k_maximum_xsync_targets][256];
+
+		success = true;
+
 		long target_count = xsync_get_targets(TEST_BIT(flags, _tag_files_sync_unknown4_bit), target_names[0], k_maximum_xsync_targets, sizeof(target_names[0]));
 		long target_index = 0;
 
-		success = true;
 		do
 		{
-			char const *target_name = target_index < target_count ? target_names[target_index] : NULL;
-			bool target_success = false;
+			char const *target_name = target_count > 0 ? target_names[target_index] : NULL;
+			bool target_success;
 
 			xbox_terminate_connection();
 			if (xbox_initialize_connection(target_name))
@@ -456,13 +484,13 @@ static bool xsync(
 				{
 					target_name = xbox_get_target_system_name(system_name, sizeof(system_name)) ? system_name : NULL;
 				}
-				if (target_count)
+				if (!target_count)
 				{
-					csnzprintf(index_path, sizeof(index_path), "bin\\%s_tag_file_index_3.dat", target_name);
+					csstrnzcpy(index_path, "bin\\tag_file_index_3.dat", sizeof(index_path));
 				}
 				else
 				{
-					csstrnzcpy(index_path, "bin\\tag_file_index_3.dat", sizeof(index_path));
+					csnzprintf(index_path, sizeof(index_path), "bin\\%s_tag_file_index_3.dat", target_name);
 				}
 
 				tag_files_sync_get_xbox_directory(target_directory, sizeof(target_directory));
@@ -483,37 +511,41 @@ static bool xsync(
 			}
 			else
 			{
-				error(_error_log, "### COULDN'T ESTABLISH CONNECTION TO XBOX:");
+				error(_error_silent, "### COULDN'T ESTABLISH CONNECTION TO XBOX:");
 				if (target_name)
 				{
-					error(_error_log, " %s", target_name);
+					error(_error_silent, " %s", target_name);
 				}
+				target_success = false;
 			}
 
 			if (target_count > 0)
 			{
 				target_results[target_index] = target_success;
 			}
+			target_index++;
 			if (!target_success)
 			{
 				success = false;
 			}
-			target_index++;
 		}
 		while (target_index < target_count);
 
-		for (target_index = 0; target_index < target_count; target_index++)
+		if (target_count > 0)
 		{
-			printf("xsync to %s: %s\n", target_names[target_index], target_results[target_index] ? "SUCCESS" : "FAILED");
+			for (target_index = 0; target_index < target_count; target_index++)
+			{
+				printf("xsync to %s: %s\n", target_names[target_index], target_results[target_index] ? "SUCCESS" : "FAILED");
+			}
 		}
 
 		xbox_terminate_connection();
 		ReleaseMutex(system_xsync_mutex);
 	}
-	else if (wait_result != WAIT_OBJECT_0 + 1)
+	else if (!cancelled)
 	{
-		error(_error_log, "xsync failed");
-		error((e_error_priority)1, "failed to acquire xsync mutex!!!");
+		error(_error_silent, "xsync failed");
+		error(_error_delayed, "failed to acquire xsync mutex!!!");
 	}
 
 	CloseHandle(system_xsync_mutex);
@@ -540,39 +572,6 @@ bool xbox_sync_files(
 	bool cache_targets)
 {
 	return xsync(FLAG(_tag_files_sync_misc_bit) | (cache_targets ? FLAG(_tag_files_sync_unknown4_bit) : 0), NULL, files, file_count);
-}
-
-void c_changed_tags::reset()
-{
-	tag_iterator_new(&m_iterator, NONE);
-}
-
-bool c_changed_tags::next()
-{
-	while (tag_iterator_next(&m_iterator) != NONE && !m_changed.test(DATUM_INDEX_TO_ABSOLUTE_INDEX(m_iterator.data_iterator.get_index())))
-	{
-	}
-
-	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(m_iterator.data_iterator.get_index());
-
-	return index_valid(absolute_index) && m_changed.test(absolute_index);
-}
-
-bool c_changed_tags::get(
-	s_changed_tag *changed_tag)
-{
-	long tag_index = m_iterator.data_iterator.get_index();
-	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
-	bool success = false;
-
-	if (index_valid(absolute_index) && m_changed.test(absolute_index))
-	{
-		csstrnzcpy(changed_tag->name, tag_get_name(tag_index), sizeof(changed_tag->name));
-		changed_tag->group_tag = tag_get_group_tag(tag_index);
-		success = true;
-	}
-
-	return success;
 }
 
 bool c_counting_sync_target::copy_file_to(
@@ -644,8 +643,8 @@ bool c_counting_sync_target::write_file(
 	void const *buffer,
 	unsigned long size)
 {
-	error(_error_log, "=> write_file_partial: '%s' 0x%08x:0x%08x", remote_path, offset, size);
-	m_cache_size = MAX(m_cache_size, offset + size);
+	error(_error_silent, "=> write_file_partial: '%s' 0x%08x:0x%08x", remote_path, offset, size);
+	m_cache_size = MAX(offset + size, m_cache_size);
 
 	return true;
 }
@@ -709,10 +708,12 @@ bool c_xbox_sync_target::create_file(
 	bool overwrite,
 	bool always_set_size)
 {
-	return xbox_create_file(
-		remote_path,
-		size,
-		(overwrite ? FLAG(_xbox_create_file_overwrite_bit) : 0) | (always_set_size ? FLAG(_xbox_create_file_always_set_size_bit) : 0));
+	unsigned long flags = 0;
+
+	SET_BIT(flags, _xbox_create_file_overwrite_bit, overwrite);
+	SET_BIT(flags, _xbox_create_file_always_set_size_bit, always_set_size);
+
+	return xbox_create_file(remote_path, size, flags);
 }
 
 bool c_xbox_sync_target::write_file(

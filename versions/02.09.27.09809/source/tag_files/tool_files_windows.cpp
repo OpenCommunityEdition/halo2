@@ -64,9 +64,20 @@ public:
 		return m_success;
 	}
 
+	void set_retry(bool retry)
+	{
+		m_retry = retry;
+	}
+
+	void set_success(bool success)
+	{
+		m_success = success;
+	}
+
 protected:
 	virtual void handle_error(HRESULT result) = 0;
 
+private:
 	bool m_retry;
 	bool m_success;
 };
@@ -108,7 +119,7 @@ void xbox_copy_file_to_update(char const *local_file_name);
 bool file_is_source_safe_file(char const *file_name);
 bool xbox_set_security(bool enable);
 static e_shell_user_choice xbox_ask_user(char const *format, char const *caption);
-static HRESULT xbox_send_partial_file(PDM_CONNECTION connection, char const *remote_path, unsigned long offset, void const *buffer, unsigned long size);
+HRESULT xbox_send_partial_file(PDM_CONNECTION connection, char const *remote_path, unsigned long offset, void const *buffer, unsigned long size);
 static char *get_local_machine_name(void);
 static char *xbdm_result_to_string(unsigned long result);
 
@@ -318,11 +329,12 @@ bool xbox_delete_file(char const *remote_file_name)
 	return success;
 }
 
-static HRESULT xbox_send_partial_file(PDM_CONNECTION connection, char const *remote_path, unsigned long offset, void const *buffer, unsigned long size)
+HRESULT xbox_send_partial_file(PDM_CONNECTION connection, char const *remote_path, unsigned long offset, void const *buffer, unsigned long size)
 {
 	char command[MAXIMUM_XBOX_COMMAND_LENGTH];
 	c_stop_watch stop_watch;
 	HRESULT result;
+	DWORD response_length;
 
 	if (!remote_path || !buffer)
 	{
@@ -331,31 +343,27 @@ static HRESULT xbox_send_partial_file(PDM_CONNECTION connection, char const *rem
 
 	csnzprintf(command, sizeof(command), "WRITEFILE NAME=\"%s\" OFFSET=%lu LENGTH=%lu", remote_path, offset, size);
 	result = DmSendCommand(connection, command, NULL, NULL);
-
-	if (result == XBDM_READYFORBIN)
+	if (result != XBDM_READYFORBIN)
 	{
-		result = DmSendBinary(connection, buffer, size);
+		return result;
+	}
+
+	result = DmSendBinary(connection, buffer, size);
+	if (SUCCEEDED(result))
+	{
+		response_length = sizeof(command);
+		result = DmReceiveStatusResponse(connection, command, &response_length);
 		if (SUCCEEDED(result))
 		{
-			DWORD response_length = sizeof(command);
+			unsigned long size_written;
 
-			result = DmReceiveStatusResponse(connection, command, &response_length);
-			if (SUCCEEDED(result))
+			for (response_length = 0; response_length < XBOX_STATUS_RESPONSE_PREFIX_LENGTH && command[response_length]; response_length++)
 			{
-				unsigned long size_written;
+			}
 
-				for (response_length = 0; response_length < XBOX_STATUS_RESPONSE_PREFIX_LENGTH; response_length++)
-				{
-					if (!command[response_length])
-					{
-						return XBDM_UNDEFINED;
-					}
-				}
-
-				if (!sscanf(&command[XBOX_STATUS_RESPONSE_PREFIX_LENGTH], "%lu", &size_written))
-				{
-					result = XBDM_UNDEFINED;
-				}
+			if (response_length < XBOX_STATUS_RESPONSE_PREFIX_LENGTH || !sscanf(&command[XBOX_STATUS_RESPONSE_PREFIX_LENGTH], "%lu", &size_written))
+			{
+				result = XBDM_UNDEFINED;
 			}
 		}
 	}
@@ -480,7 +488,11 @@ bool update_xbox_security_with_machine_list(char const *xbox_name, char const *m
 					if (DmUseSharedConnection(TRUE) == XBDM_NOERR)
 					{
 						secure = xbox_set_security(true);
-						if (secure)
+						if (!secure)
+						{
+							error(_error_silent, "!!! Failed to update security (I can't lock the box, have you installed the latest recovery?)!!!\n");
+						}
+						else
 						{
 							char password[MAXIMUM_XBOX_NAME_LENGTH + 1];
 							char *character = password;
@@ -494,17 +506,13 @@ bool update_xbox_security_with_machine_list(char const *xbox_name, char const *m
 							*character = '\0';
 							secure = DmSetAdminPassword(password) == XBDM_NOERR && secure;
 						}
-						else
-						{
-							error(_error_silent, "!!! Failed to update security (I can't lock the box, have you installed the latest recovery?)!!!\n");
-						}
 					}
 					secure = DmUseSharedConnection(FALSE) == XBDM_NOERR && secure;
 				}
 
 				if (secure)
 				{
-					long machine_count = 0;
+					unsigned long machine_count = 0;
 					unsigned long size = 0;
 
 					if (file_get_size(&machine_list_file, &size))
@@ -543,7 +551,7 @@ bool update_xbox_security_with_machine_list(char const *xbox_name, char const *m
 
 							match_free(THIS_FILE, 1144, machine_list);
 
-							if (machine_count)
+							if (machine_count > 0)
 							{
 								printf("Added access permission for %i new machine(s)\n", machine_count);
 							}
@@ -718,6 +726,17 @@ static char *xbdm_result_to_string(unsigned long result)
 	return string;
 }
 
+static char *xbox_translate_error(HRESULT result, char *string, long maximum_length)
+{
+	char description[256];
+
+	DmTranslateErrorA(result, description, sizeof(description));
+
+	csnzprintf(string, maximum_length, "%s: %s", xbdm_result_to_string(result), description);
+
+	return string;
+}
+
 static e_shell_user_choice xbox_ask_user(char const *format, char const *caption)
 {
 	char message[256];
@@ -730,12 +749,12 @@ static e_shell_user_choice xbox_ask_user(char const *format, char const *caption
 
 void c_xbox_result_handler::process_result(HRESULT result)
 {
-	m_success = false;
-	m_retry = false;
+	set_success(false);
+	set_retry(false);
 
 	if (result == XBDM_NOERR)
 	{
-		m_success = true;
+		set_success(true);
 	}
 	else if (result == XBDM_CONNECTIONLOST || result == XBDM_CANNOTCONNECT)
 	{
@@ -746,7 +765,7 @@ void c_xbox_result_handler::process_result(HRESULT result)
 
 			if (xbox_initialize_connection(NULL))
 			{
-				m_retry = true;
+				set_retry(true);
 				break;
 			}
 		} while (xbox_ask_user("Can't connect to %s. Would you like to try to reconnect again?", "Connection error") == _shell_user_yes);
@@ -755,7 +774,7 @@ void c_xbox_result_handler::process_result(HRESULT result)
 	{
 		if (xbox_ask_user("Xbox %s's hard-drive is full.\nYou can try to free space and hit yes to continue, \nor press no to stop the xsync process.", "Full disk") == _shell_user_yes)
 		{
-			m_retry = true;
+			set_retry(true);
 		}
 	}
 	else
@@ -766,10 +785,9 @@ void c_xbox_result_handler::process_result(HRESULT result)
 
 void c_xbox_create_file_result_handler::handle_error(HRESULT result)
 {
-	char message[512];
-
 	if (result == XBDM_CANNOTACCESS)
 	{
+		char message[512];
 		e_shell_user_choice choice;
 
 		csnzprintf(message, sizeof(message), "Unable to create %s, reboot your xbox? (Y: Reboot, N: Wait, C: Stop)", m_file_name);
@@ -779,28 +797,24 @@ void c_xbox_create_file_result_handler::handle_error(HRESULT result)
 		{
 			DmReboot(0);
 			Sleep(XBOX_REBOOT_DELAY);
-			m_retry = true;
+			set_retry(true);
 		}
 		else if (choice == _shell_user_no)
 		{
-			m_retry = true;
+			set_retry(true);
 		}
 	}
 	else
 	{
 		char question[256];
-		char description[256];
 		char error_string[256];
-		char const *result_string;
 
-		DmTranslateErrorA(result, description, sizeof(description));
-		result_string = xbdm_result_to_string(result);
-		csnzprintf(error_string, sizeof(error_string), "%s: %s", result_string, description);
+		xbox_translate_error(result, error_string, sizeof(error_string));
 		csnzprintf(question, sizeof(question), "failed to create xbox file %s\r\n%s\r\nWould you like to try again?", m_file_name, error_string);
 
-		if (shell_ask_user(question, result_string, _shell_query_yes_no) == _shell_user_yes)
+		if (shell_ask_user(question, xbdm_result_to_string(result), _shell_query_yes_no) == _shell_user_yes)
 		{
-			m_retry = true;
+			set_retry(true);
 		}
 	}
 }
@@ -808,18 +822,14 @@ void c_xbox_create_file_result_handler::handle_error(HRESULT result)
 void c_xbox_message_result_handler::handle_error(HRESULT result)
 {
 	char question[256];
-	char description[256];
 	char error_string[256];
-	char const *result_string;
 
-	DmTranslateErrorA(result, description, sizeof(description));
-	result_string = xbdm_result_to_string(result);
-	csnzprintf(error_string, sizeof(error_string), "%s: %s", result_string, description);
+	xbox_translate_error(result, error_string, sizeof(error_string));
 	csnzprintf(question, sizeof(question), "%s\r\n%s\r\nWould you like to try again?", m_message, error_string);
 
-	if (shell_ask_user(question, result_string, _shell_query_yes_no) == _shell_user_yes)
+	if (shell_ask_user(question, xbdm_result_to_string(result), _shell_query_yes_no) == _shell_user_yes)
 	{
-		m_retry = true;
+		set_retry(true);
 	}
 }
 
@@ -831,11 +841,11 @@ bool xbox_copy_file_from(char const *remote_file_name, char const *local_file_na
 	{
 		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
 		char local_path[MAXIMUM_XBOX_PATH_LENGTH];
-		c_static_string<256> message;
 
 		xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path));
 		xbox_get_full_local_path(local_file_name, local_path, sizeof(local_path));
 
+		c_static_string<256> message;
 		c_xbox_message_result_handler handler(message.print("xbox retrieval failed on %s => %s", remote_path, local_path));
 
 		do
@@ -868,33 +878,31 @@ static bool xbox_make_remote_directories_containing_file(char const *remote_path
 		success = true;
 		csstrnzcpy(directory, remote_path, sizeof(directory));
 
-		for (separator = strchr(directory, DIRECTORY_SEPARATOR); separator && success; separator = strchr(separator + 1, DIRECTORY_SEPARATOR))
+		for (separator = strchr(directory, DIRECTORY_SEPARATOR); separator && success; separator = strchr(separator + 1, DIRECTORY_SEPARATOR), directory_index++)
 		{
 			/* the first one is the drive */
 			if (directory_index > 0)
 			{
-				c_static_string<256> message;
-
 				*separator = '\0';
 
+				c_static_string<256> message;
 				c_xbox_message_result_handler handler(message.print("xbox failed to create directory %s", directory));
 
-				success = true;
+				HRESULT result;
+
 				do
 				{
-					HRESULT result = DmMkdir(directory);
-
-					if (result == XBDM_ALREADYEXISTS)
+					result = DmMkdir(directory);
+					if (result != XBDM_ALREADYEXISTS)
 					{
-						break;
+						handler.process_result(result);
 					}
-					handler.process_result(result);
-					success = handler.retry() || handler.success();
-				} while (handler.retry());
+				} while (result != XBDM_ALREADYEXISTS && handler.retry());
+
+				success = result == XBDM_ALREADYEXISTS || handler.success();
 
 				*separator = DIRECTORY_SEPARATOR;
 			}
-			directory_index++;
 		}
 	}
 
@@ -916,12 +924,16 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 			xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path));
 			remote_file_exists = DmGetFileAttributes(remote_path, &attributes) == XBDM_NOERR;
 
-			if (!only_if_modified || !remote_file_exists || xbox_copy_file_should_copy_file(local_file_name))
+			bool should_copy = true;
+
+			if (only_if_modified && remote_file_exists)
+			{
+				should_copy = xbox_copy_file_should_copy_file(local_file_name);
+			}
+
+			if (should_copy)
 			{
 				char local_path[MAXIMUM_XBOX_PATH_LENGTH];
-				c_static_string<256> message;
-				HRESULT result;
-
 				if (remote_file_exists && (attributes.Attributes & FILE_ATTRIBUTE_READONLY))
 				{
 					attributes.Attributes = FILE_ATTRIBUTE_NORMAL;
@@ -932,11 +944,12 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 				printf("%s => %s\n", local_path, remote_path);
 
 				{
-					c_xbox_message_result_handler handler(message.print("Unable to copy %s", local_path));
+					c_static_string<256> message;
+					c_xbox_message_result_handler handler(message.print("Unable to copy %s", local_path, remote_path));
 
 					do
 					{
-						result = DmDeleteFile(remote_path, FALSE);
+						HRESULT result = DmDeleteFile(remote_path, FALSE);
 						if (result != XBDM_NOSUCHFILE)
 						{
 							handler.process_result(result);
@@ -945,6 +958,8 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 				}
 
 				{
+					c_static_string<256> message;
+					HRESULT result;
 					c_xbox_message_result_handler handler(message.print("xbox copy failed on %s => %s", local_path, remote_path));
 
 					do
@@ -958,20 +973,19 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 						handler.process_result(result);
 					} while (handler.retry());
 
-					success = handler.success();
-				}
-
-				if (success)
-				{
-					if (only_if_modified)
+					if (handler.success())
 					{
-						xbox_copy_file_to_update(local_file_name);
+						if (only_if_modified)
+						{
+							xbox_copy_file_to_update(local_file_name);
+						}
+						success = true;
 					}
-				}
-				else
-				{
-					error(_error_silent, "xbox copy failed: hr 0x%08X (%s)", result, xbdm_result_to_string(result));
-					error(_error_silent, "xbox copy failed on %s => %s", local_path, remote_path);
+					else
+					{
+						error(_error_silent, "xbox copy failed: hr 0x%08X (%s)", result, xbdm_result_to_string(result));
+						error(_error_silent, "xbox copy failed on %s => %s", local_path, remote_path);
+					}
 				}
 			}
 			else
@@ -1040,11 +1054,11 @@ bool xbox_file_exists(char const *remote_file_name)
 	if (xbox_connection_initialized)
 	{
 		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
-		c_static_string<256> message;
 		DM_FILE_ATTRIBUTES attributes;
 
 		xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path));
 
+		c_static_string<256> message;
 		c_xbox_message_result_handler handler(message.print("xbox query failed on %s", remote_path));
 
 		do
@@ -1081,34 +1095,44 @@ bool xbox_create_file(char const *remote_file_name, unsigned long size, unsigned
 			xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path));
 
 			c_xbox_create_file_result_handler handler(remote_path);
+			bool exists = false;
 
 			do
 			{
-				HRESULT result = XBDM_NOSUCHFILE;
+				bool set_size = always_set_size;
+				HRESULT result;
 
-				if (!always_set_size)
+				if (!set_size)
 				{
 					DM_FILE_ATTRIBUTES attributes;
 
 					result = DmGetFileAttributes(remote_path, &attributes);
 					if (result == XBDM_NOERR)
 					{
-						if ((!(attributes.Attributes & FILE_ATTRIBUTE_DIRECTORY) && attributes.SizeHigh) || attributes.SizeLow >= size)
+						if ((!(attributes.Attributes & FILE_ATTRIBUTE_DIRECTORY) && attributes.SizeHigh > 0) || attributes.SizeLow >= size)
 						{
-							return true;
+							exists = true;
+							break;
 						}
-						result = XBDM_NOSUCHFILE;
+						set_size = true;
+					}
+					else if (result == XBDM_NOSUCHFILE)
+					{
+						set_size = true;
 					}
 				}
 
-				if (result == XBDM_NOSUCHFILE)
+				if (set_size)
 				{
-					result = DmSetFileSize(remote_path, size, overwrite ? CREATE_ALWAYS : OPEN_EXISTING);
+					handler.process_result(DmSetFileSize(remote_path, size, overwrite ? CREATE_ALWAYS : OPEN_EXISTING));
 				}
-				handler.process_result(result);
+				else
+				{
+					handler.process_result(result);
+				}
 			} while (handler.retry());
 
-			success = handler.success();
+			success = exists ? true : handler.success();
 		}
 	}
 
@@ -1122,10 +1146,10 @@ bool xbox_write_file(char const *remote_file_name, unsigned long offset, void co
 	if (xbox_connection_initialized)
 	{
 		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
-		c_static_string<256> message;
 
 		xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path));
 
+		c_static_string<256> message;
 		c_xbox_message_result_handler handler(message.print("failed to write to %s", remote_path));
 
 		do
@@ -1149,10 +1173,10 @@ bool xbox_read_file(char const *remote_file_name, unsigned long offset, void *bu
 	if (xbox_connection_initialized)
 	{
 		char remote_path[MAXIMUM_XBOX_PATH_LENGTH];
-		c_static_string<256> message;
 
 		xbox_get_full_remote_path(remote_file_name, remote_path, sizeof(remote_path));
 
+		c_static_string<256> message;
 		c_xbox_message_result_handler handler(message.print("failed to read from %s", remote_path));
 
 		do
@@ -1180,11 +1204,11 @@ bool xbox_rename_file(char const *old_remote_file_name, char const *new_remote_f
 	{
 		char old_remote_path[MAXIMUM_XBOX_PATH_LENGTH];
 		char new_remote_path[MAXIMUM_XBOX_PATH_LENGTH];
-		c_static_string<256> message;
 
 		xbox_get_full_remote_path(old_remote_file_name, old_remote_path, sizeof(old_remote_path));
 		xbox_get_full_remote_path(new_remote_file_name, new_remote_path, sizeof(new_remote_path));
 
+		c_static_string<256> message;
 		c_xbox_message_result_handler handler(message.print("xbox rename failed on %s=>%s", old_remote_path, new_remote_path));
 
 		do

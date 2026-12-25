@@ -204,12 +204,31 @@ private:
 	unsigned long m_values[1];
 };
 
+#ifdef TAG_BUILD
+struct rasterizer_vertex_decorator_decal
+{
+	real_point3d position;
+	real_point2d texcoord0;
+	real_point2d texcoord1;
+	unsigned long color;
+};
+
+struct rasterizer_vertex_decorator_sprite
+{
+	real_point3d position;
+	real_vector3d offset;
+	real_vector3d axis;
+	real_point2d texcoord;
+	unsigned long color;
+};
+#endif
+
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
 struct geometry_vertex;
-
 #endif
+
 byte rasterizer_vertex_get_stride_from_declaration(rasterizer_vertex_declaration const *declaration);
 byte rasterizer_vertex_get_stride_from_format(long vertex_format);
 long rasterizer_vertex_get_register_from_attribute(long attribute);

@@ -32,7 +32,7 @@ void c_decorator_placement_definition::process_visibility(render_camera const *c
 	real_plane3d const *planes = region->projections[0].volume.world_planes;
 
 	m_number_of_visible_cells = 0;
-	if (m_cells.count > 0)
+	if (m_decorator_cell_collections.count > 0)
 	{
 		process_visibility_helper(0, planes, &bounds, &m_grid_origin, (m_cell_count_per_dimension * k_decorator_block_size) / 2.0f);
 	}
@@ -56,7 +56,7 @@ void c_decorator_placement_definition::query_intersect_cells(real_rectangle3d co
 	planes[5].n = *global_up3d;
 
 	m_number_of_visible_cells = 0;
-	if (m_cells.count > 0)
+	if (m_decorator_cell_collections.count > 0)
 	{
 		process_visibility_helper(0, planes, &bounds, &m_grid_origin, (m_cell_count_per_dimension * k_decorator_block_size) / 2.0f);
 	}
@@ -160,7 +160,7 @@ bool c_decorator_placement_definition::frustum_cull_cell(real_point3d const *cen
 
 void c_decorator_placement_definition::debug_draw_octree() const
 {
-	if (m_cells.count > 0)
+	if (m_decorator_cell_collections.count > 0)
 	{
 		debug_draw_octree_helper(0, &m_grid_origin, (m_cell_count_per_dimension * k_decorator_block_size) / 2.0f);
 	}
@@ -278,7 +278,7 @@ void c_decorator_placement_definition::debug_draw_visible_placements() const
 		cell_origin.y = m_visible_cells[i].center.y - k_decorator_block_size * 0.5f;
 		cell_origin.z = m_visible_cells[i].center.z - k_decorator_block_size * 0.5f;
 
-		for (long group_index = 0; group_index < collection.m_group_count; group_index++)
+		for (long group_index = 0; group_index < collection.m_decorator_group_count; group_index++)
 		{
 			s_decorator_group const &group = definition.get_decorator_group(group_index + collection.m_first_group_index);
 

@@ -1,0 +1,548 @@
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "cache/geometry_cache.h"
+#include "decorators/decoratorutils.h"
+#include "game/game_globals.h"
+#include "geometry/geometry_definitions_new.h"
+#include "math/color_math.h"
+#include "math/convex_hulls.h"
+#include "math/real_math.h"
+#include "objects/object_lights.h"
+#include "physics/havok_utilities.h"
+#include "rasterizer/rasterizer.h"
+#include "rasterizer/rasterizer_vertex_definitions.h"
+#include "rasterizer/rasterizer_widgets.h"
+#include "render/render_debug.h"
+#include "scenario/scenario.h"
+#include "structures/structure_bsp_definitions.h"
+#include "structures/structure_lightmap_definitions.h"
+#include "structures/structures.h"
+#include "tag_files/tag_groups.h"
+
+#include <hkbase/hkBase.h>
+#include <hkcollide2/hkCollide2.h>
+#include <hkcollide2/algorithms/mopp/code/hkMoppCode.h>
+#include <hkcollide2/algorithms/mopp/machine/hkMoppMachine.h>
+#include <hkmath2/basetypes/hkSphere.h>
+
+/* ---------- constants */
+
+#define THIS_FILE "\\halo2\\source\\decorators\\decoratorutils.cpp"
+
+enum
+{
+	/* a triangle that is cut by a quad has up to seven corners */
+	k_maximum_clipped_triangle_points = 7,
+	k_maximum_clipped_triangle_vertices = 3 * k_maximum_clipped_triangle_points
+};
+
+/* ---------- prototypes */
+
+static long get_triangle_lightmap_colors(geometry_section *section, word const *indices, real_rgb_color *colors, long owner_index, bool instanced);
+static void clip_triangle(s_decorator_decal_vertex const *triangle, s_decorator_decal_projection const *projection, s_decorator_decal_vertex *vertices, long *vertex_count);
+static long project_onto_subpart(geometry_section *section, long owner_index, bool instanced, long subpart_index, s_decorator_decal_vertex *vertices, long *vertex_count, s_decorator_decal_projection const *projection);
+static long project_onto_hits(s_decorator_decal_vertex *vertices, long *vertex_count, geometry_section *section, long owner_index, bool instanced, hkArray<hkShapeKey> const *hits, bool ranges, s_decorator_decal_projection const *projection);
+static void debug_draw_decal(long object_index, long widget_index);
+
+/* ---------- globals */
+
+static long g_maximum_vertex_count = k_maximum_projected_decal_vertices;
+
+/* the last decal, for debug_render_decal */
+static s_decorator_decal_projection g_debug_projection;
+static s_decorator_decal_vertex *g_debug_vertices;
+static long g_debug_vertex_count;
+
+/* ---------- public code */
+
+long decorator_decal_build_vertices(
+	s_decorator_decal_vertex *vertices,
+	long *vertex_count,
+	s_decorator_decal_projection const *projection)
+{
+	long result = _decorator_decal_result_success;
+	real radius;
+	short cluster_index;
+
+	g_maximum_vertex_count = *vertex_count;
+	*vertex_count = 0;
+
+	radius = magnitude3d(&projection->extents);
+	cluster_index = (short)scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&projection->transform.position));
+
+	if (cluster_index != NONE)
+	{
+		short cluster_indices[MAXIMUM_CLUSTERS_PER_STRUCTURE];
+		short cluster_count = structure_clusters_in_sphere(cluster_index, &projection->transform.position, radius, MAXIMUM_CLUSTERS_PER_STRUCTURE, cluster_indices, NULL);
+
+		if (cluster_count == 0)
+		{
+			*vertex_count = 0;
+			return _decorator_decal_result_success;
+		}
+
+		hkTransform transform;
+		hkVector4 extents;
+		hkArray<hkShapeKey> hits;
+
+		hkTransform_from_matrix4x3(&transform, &projection->transform);
+		hkVector4_from_real_vector3d(&extents, &projection->extents);
+
+		for (long index = 0; index < cluster_count; index++)
+		{
+			short intersected_cluster_index = cluster_indices[index];
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, intersected_cluster_index, structure_cluster);
+
+			if (!geometry_cache_block_load(&cluster->block_info))
+			{
+				result = _decorator_decal_result_not_loaded;
+				continue;
+			}
+
+			geometry_section *section = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, geometry_section);
+
+			if (geometry_section_has_subpart_mopp(section))
+			{
+				hkMoppCode *mopp_code = mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0);
+
+				hits.setSize(0);
+				hkMoppObbVirtualMachine_queryObb(mopp_code, transform, extents, 0.0f, &hits);
+				result = project_onto_hits(vertices, vertex_count, section, intersected_cluster_index, false, &hits, false, projection);
+				if (result != _decorator_decal_result_success)
+				{
+					return result;
+				}
+			}
+
+			structure_bsp *structure = global_structure_bsp_get();
+
+			for (long instance = 0; instance < cluster->instanced_geometry_indices.count; instance++)
+			{
+				short instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster->instanced_geometry_indices, instance, short);
+				structure_instanced_geometry_instance *geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
+				structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, geometry_instance->definition_block_index, structure_instanced_geometry_definition);
+
+				section = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, geometry_section);
+
+				if (geometry_section_has_subpart_mopp(section))
+				{
+					hkMoppCode *mopp_code = mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0);
+					real_matrix4x3 matrix;
+
+					matrix4x3_inverse(&geometry_instance->world_transform, &matrix);
+					matrix4x3_multiply(&matrix, &projection->transform, &matrix);
+					hkTransform_from_matrix4x3(&transform, &matrix);
+
+					hits.setSize(0);
+					hkMoppObbVirtualMachine_queryObb(mopp_code, transform, extents, 0.0f, &hits);
+					result = project_onto_hits(vertices, vertex_count, section, instance_index, true, &hits, false, projection);
+					if (result != _decorator_decal_result_success)
+					{
+						return result;
+					}
+				}
+			}
+		}
+
+		g_debug_vertices = vertices;
+		g_debug_vertex_count = *vertex_count;
+		g_debug_projection = *projection;
+	}
+
+	return result;
+}
+
+void decorator_decal_debug_render(void)
+{
+	real_rectangle3d bounds;
+	real_argb_color color;
+	real_point3d centroid;
+
+	bounds.x0 = -g_debug_projection.extents.i;
+	bounds.x1 = g_debug_projection.extents.i;
+	bounds.y0 = -g_debug_projection.extents.j;
+	bounds.y1 = g_debug_projection.extents.j;
+	bounds.z0 = -g_debug_projection.extents.k;
+	bounds.z1 = g_debug_projection.extents.k;
+	color.alpha = 1.0f;
+	color.red = 1.0f;
+	color.green = 0.6f;
+	color.blue = 0.0f;
+	render_debug_box_outline_oriented(false, &bounds, &g_debug_projection.transform, &color);
+
+	set_real_point3d(&centroid, 0.0f, 0.0f, 0.0f);
+
+	for (long vertex_index = 0; vertex_index < g_debug_vertex_count; vertex_index += 3)
+	{
+		real_point3d point0 = g_debug_vertices[vertex_index].position;
+		real_point3d point1 = g_debug_vertices[vertex_index + 1].position;
+		real_point3d point2 = g_debug_vertices[vertex_index + 2].position;
+		real_argb_color outline_color;
+
+		outline_color.alpha = 1.0f;
+		outline_color.red = 1.0f;
+		outline_color.green = 0.6f;
+		outline_color.blue = 0.0f;
+		render_debug_triangle_outline(false, &point0, &point1, &point2, &outline_color);
+	}
+
+	rasterizer_widget_submit(NONE, NONE, &centroid, debug_draw_decal, "test decal");
+}
+
+/* ---------- private code */
+
+static long get_triangle_lightmap_colors(
+	geometry_section *section,
+	word const *indices,
+	real_rgb_color *colors,
+	long owner_index,
+	bool instanced)
+{
+	real_point2d texcoords[3];
+	long result;
+
+	if (!rasterizer_lightmaps_available())
+	{
+		for (long color_index = 0; color_index < 3; color_index++)
+		{
+			colors[color_index].red = 1.0f;
+			colors[color_index].green = 1.0f;
+			colors[color_index].blue = 1.0f;
+		}
+
+		return _distant_lighting_result_success;
+	}
+
+	for (long vertex_buffer_index = 3; vertex_buffer_index < section->vertex_buffers.count; vertex_buffer_index++)
+	{
+		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer);
+
+		if (vertex_buffer->type == _rasterizer_vertex_declaration_secondary_texcoord)
+		{
+			real_point2d const *vertex_texcoords = (real_point2d const *)vertex_buffer->base_address;
+
+			texcoords[0] = vertex_texcoords[indices[0]];
+			texcoords[1] = vertex_texcoords[indices[1]];
+			texcoords[2] = vertex_texcoords[indices[2]];
+			break;
+		}
+		else if (vertex_buffer->type == _rasterizer_vertex_declaration_secondary_texcoord_compressed)
+		{
+			short const *vertex_texcoords = (short const *)vertex_buffer->base_address;
+
+			texcoords[0].x = uncompress_int16_to_real(vertex_texcoords[2 * indices[0]]);
+			texcoords[0].y = uncompress_int16_to_real(vertex_texcoords[2 * indices[0] + 1]);
+			texcoords[1].x = uncompress_int16_to_real(vertex_texcoords[2 * indices[1]]);
+			texcoords[1].y = uncompress_int16_to_real(vertex_texcoords[2 * indices[1] + 1]);
+			texcoords[2].x = uncompress_int16_to_real(vertex_texcoords[2 * indices[2]]);
+			texcoords[2].y = uncompress_int16_to_real(vertex_texcoords[2 * indices[2] + 1]);
+			break;
+		}
+	}
+
+	structure_lightmap_group *lightmap_group = TAG_BLOCK_GET_ELEMENT(&global_structure_lightmap_get()->groups, 0, structure_lightmap_group);
+	structure_lightmap_render_info const *render_info;
+
+	if (instanced)
+	{
+		render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, owner_index, structure_lightmap_render_info);
+	}
+	else
+	{
+		render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, owner_index, structure_lightmap_render_info);
+	}
+
+	long palette_index = render_info->palette_index;
+	long bitmap_index = render_info->bitmap_index;
+
+	result = sample_lightmap_color(0, bitmap_index, palette_index, texcoords[0].x, texcoords[0].y, &colors[0], NULL);
+	if (result == _distant_lighting_result_success)
+	{
+		sample_lightmap_color(1, bitmap_index, palette_index, texcoords[1].x, texcoords[1].y, &colors[1], NULL);
+		sample_lightmap_color(2, bitmap_index, palette_index, texcoords[2].x, texcoords[2].y, &colors[2], NULL);
+	}
+
+	return result;
+}
+
+static void debug_draw_decal(
+	long object_index,
+	long widget_index)
+{
+	s_game_globals *game_globals = scenario_get_game_globals();
+	s_game_globals_rasterizer_data *rasterizer_data = game_globals->rasterizer_data.count > 0 ?
+		TAG_BLOCK_GET_ELEMENT(&game_globals->rasterizer_data, 0, s_game_globals_rasterizer_data) : NULL;
+	real_argb_color border_color;
+
+	rasterizer_widget_begin(1, 4, 3);
+	rasterizer_widget_set_texture(0, rasterizer_data->glow.index, 0, 1);
+
+	border_color.alpha = 0.0f;
+	border_color.red = 1.0f;
+	border_color.green = 1.0f;
+	border_color.blue = 1.0f;
+	rasterizer_widget_set_texture_border_color(0, real_argb_color_to_pixel32(&border_color));
+
+	for (long vertex_index = 0; vertex_index < g_debug_vertex_count; vertex_index += 3)
+	{
+		real_point3d points[3];
+		real_vector2d texcoords[3];
+		pixel32 colors[3];
+
+		points[0] = g_debug_vertices[vertex_index].position;
+		points[1] = g_debug_vertices[vertex_index + 1].position;
+		points[2] = g_debug_vertices[vertex_index + 2].position;
+		texcoords[0].i = g_debug_vertices[vertex_index].texcoord.x;
+		texcoords[0].j = g_debug_vertices[vertex_index].texcoord.y;
+		texcoords[1].i = g_debug_vertices[vertex_index + 1].texcoord.x;
+		texcoords[1].j = g_debug_vertices[vertex_index + 1].texcoord.y;
+		texcoords[2].i = g_debug_vertices[vertex_index + 2].texcoord.x;
+		texcoords[2].j = g_debug_vertices[vertex_index + 2].texcoord.y;
+		colors[0] = real_rgb_color_to_pixel32(&g_debug_vertices[vertex_index].color);
+		colors[1] = real_rgb_color_to_pixel32(&g_debug_vertices[vertex_index + 1].color);
+		colors[2] = real_rgb_color_to_pixel32(&g_debug_vertices[vertex_index + 2].color);
+		rasterizer_widget_draw_triangle(points, texcoords, NULL, colors);
+	}
+
+	rasterizer_widget_end();
+}
+
+/* Cuts a triangle by the side of the box that the decal is projected from. */
+static void clip_triangle(
+	s_decorator_decal_vertex const *triangle,
+	s_decorator_decal_projection const *projection,
+	s_decorator_decal_vertex *vertices,
+	long *vertex_count)
+{
+	real_plane3d plane;
+
+	plane3d_from_points(&plane, &triangle[0].position, &triangle[1].position, &triangle[2].position);
+
+	if (-dot_product3d(&plane.n, &projection->transform.forward) >= 0.35f)
+	{
+		real_point3d corners[4];
+		real_point2d projected_triangle[3];
+		real_point2d projected_corners[4];
+		real_point2d projected_points[k_maximum_clipped_triangle_points];
+		real_point3d points[k_maximum_clipped_triangle_points];
+		short axis;
+		bool sign;
+		short count;
+
+		set_real_point3d(&corners[0], 0.0f, projection->extents.j, projection->extents.k);
+		set_real_point3d(&corners[1], 0.0f, projection->extents.j, -projection->extents.k);
+		set_real_point3d(&corners[2], 0.0f, -projection->extents.j, -projection->extents.k);
+		set_real_point3d(&corners[3], 0.0f, -projection->extents.j, projection->extents.k);
+
+		for (long corner_index = 0; corner_index < NUMBEROF(corners); corner_index++)
+		{
+			real t;
+
+			matrix4x3_transform_point(&projection->transform, &corners[corner_index], &corners[corner_index]);
+			t = vector_intersect_plane3d(&corners[corner_index], &projection->transform.forward, &plane);
+			point_from_line3d(&corners[corner_index], &projection->transform.forward, t, &corners[corner_index]);
+		}
+
+		axis = projection_from_vector3d(&plane.n);
+		sign = projection_sign_from_vector3d(&plane.n, axis);
+		project_point3d(&triangle[0].position, axis, sign, &projected_triangle[0]);
+		project_point3d(&triangle[1].position, axis, sign, &projected_triangle[1]);
+		project_point3d(&triangle[2].position, axis, sign, &projected_triangle[2]);
+		project_point3d(&corners[0], axis, sign, &projected_corners[0]);
+		project_point3d(&corners[1], axis, sign, &projected_corners[1]);
+		project_point3d(&corners[2], axis, sign, &projected_corners[2]);
+		project_point3d(&corners[3], axis, sign, &projected_corners[3]);
+
+		count = convex_hull2d_intersect(3, projected_triangle, 4, projected_corners, k_maximum_clipped_triangle_points, projected_points, 0.001f);
+		if (count != 0)
+		{
+			real_point3d center;
+			short vertex_index = 0;
+			short index;
+
+			match_assert(THIS_FILE, 584, count>=0 && count <= 7);
+
+			set_real_point3d(&center, 0.0f, 0.0f, 0.0f);
+			for (index = 0; index < count; index++)
+			{
+				project_point2d(&projected_points[index], &plane, axis, sign, &points[index]);
+				center.x += points[index].x;
+				center.y += points[index].y;
+				center.z += points[index].z;
+			}
+
+			*vertex_count = 3 * count;
+			scale_vector3d((real_vector3d *)&center, 1.0f / count, (real_vector3d *)&center);
+			csmemset(vertices, 0, *vertex_count * sizeof(s_decorator_decal_vertex));
+
+			/* a fan around the center */
+			for (index = 0; index < count; index++)
+			{
+				vertices[vertex_index].position = center;
+				vertices[vertex_index + 1].position = points[index];
+				vertices[vertex_index + 2].position = index + 1 < count ? points[index + 1] : points[0];
+				vertex_index += 3;
+			}
+
+			for (index = 0; index < vertex_index; index++)
+			{
+				s_decorator_decal_vertex *vertex = &vertices[index];
+				real s = 0.0f;
+				real t = 0.0f;
+
+				point_in_triangle3d(&vertex->position, &triangle[0].position, &triangle[1].position, &triangle[2].position, &s, &t);
+				vertex->texcoord.x = (triangle[1].texcoord.x - triangle[0].texcoord.x) * s + (triangle[2].texcoord.x - triangle[0].texcoord.x) * t + triangle[0].texcoord.x;
+				vertex->texcoord.y = (triangle[1].texcoord.y - triangle[0].texcoord.y) * s + (triangle[2].texcoord.y - triangle[0].texcoord.y) * t + triangle[0].texcoord.y;
+				vertex->color.red = (triangle[1].color.red - triangle[0].color.red) * s + (triangle[2].color.red - triangle[0].color.red) * t + triangle[0].color.red;
+				vertex->color.green = (triangle[1].color.green - triangle[0].color.green) * s + (triangle[2].color.green - triangle[0].color.green) * t + triangle[0].color.green;
+				vertex->color.blue = (triangle[1].color.blue - triangle[0].color.blue) * s + (triangle[2].color.blue - triangle[0].color.blue) * t + triangle[0].color.blue;
+			}
+		}
+		else
+		{
+			*vertex_count = 0;
+		}
+	}
+	else
+	{
+		*vertex_count = 0;
+	}
+}
+
+static __forceinline void get_projected_texcoord(
+	real_point3d const *point,
+	s_decorator_decal_projection const *projection,
+	real_point2d *texcoord)
+{
+	real_vector3d vector;
+
+	vector_from_points3d(point, &projection->transform.position, &vector);
+	texcoord->x = dot_product3d(&vector, &projection->transform.left) * (1.0f / projection->extents.j);
+	texcoord->y = dot_product3d(&vector, &projection->transform.up) * (1.0f / projection->extents.k);
+	texcoord->x = (texcoord->x + 1.0f) * 0.5f;
+	texcoord->y = (texcoord->y + 1.0f) * 0.5f;
+}
+
+static long project_onto_subpart(
+	geometry_section *section,
+	long owner_index,
+	bool instanced,
+	long subpart_index,
+	s_decorator_decal_vertex *vertices,
+	long *vertex_count,
+	s_decorator_decal_projection const *projection)
+{
+	long result = _decorator_decal_result_success;
+	geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&section->subparts, subpart_index, geometry_subpart);
+
+	for (long index = subpart->strip_start_index; index < subpart->strip_start_index + subpart->strip_length; index += 3)
+	{
+		word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, index, word);
+		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
+		real_point3d const *positions = (real_point3d const *)((byte *)vertex_buffer->base_address + vertex_buffer->default_vertex_offset_bytes);
+		real_point3d points[3];
+		real_point3d local_points[3];
+
+		points[0] = positions[indices[0]];
+		points[1] = positions[indices[1]];
+		points[2] = positions[indices[2]];
+
+		if (instanced)
+		{
+			structure_instanced_geometry_instance *geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, owner_index, structure_instanced_geometry_instance);
+
+			matrix4x3_transform_point(&geometry_instance->world_transform, &points[0], &points[0]);
+			matrix4x3_transform_point(&geometry_instance->world_transform, &points[1], &points[1]);
+			matrix4x3_transform_point(&geometry_instance->world_transform, &points[2], &points[2]);
+		}
+
+		matrix4x3_inverse_transform_point(&projection->transform, &points[0], &local_points[0]);
+		matrix4x3_inverse_transform_point(&projection->transform, &points[1], &local_points[1]);
+		matrix4x3_inverse_transform_point(&projection->transform, &points[2], &local_points[2]);
+
+		if (triangle_intersects_box(&projection->transform.position, &projection->extents, local_points))
+		{
+			s_decorator_decal_vertex triangle[3];
+			s_decorator_decal_vertex clipped_vertices[k_maximum_clipped_triangle_vertices];
+			real_rgb_color colors[3];
+			long num_of_vertices = 0;
+			long lighting_result;
+
+			triangle[0].position = points[0];
+			triangle[1].position = points[1];
+			triangle[2].position = points[2];
+			get_projected_texcoord(&points[0], projection, &triangle[0].texcoord);
+			get_projected_texcoord(&points[1], projection, &triangle[1].texcoord);
+			get_projected_texcoord(&points[2], projection, &triangle[2].texcoord);
+
+			lighting_result = get_triangle_lightmap_colors(section, indices, colors, owner_index, instanced);
+			if (lighting_result == _distant_lighting_result_success)
+			{
+				result = _decorator_decal_result_success;
+			}
+			else if (lighting_result == _distant_lighting_result_failure)
+			{
+				result = _decorator_decal_result_no_lighting;
+			}
+
+			triangle[0].color = colors[0];
+			triangle[1].color = colors[1];
+			triangle[2].color = colors[2];
+
+			clip_triangle(triangle, projection, clipped_vertices, &num_of_vertices);
+			match_assert(THIS_FILE, 425, num_of_vertices <= 21);
+
+			if (*vertex_count + num_of_vertices <= g_maximum_vertex_count)
+			{
+				csmemcpy(&vertices[*vertex_count], clipped_vertices, num_of_vertices * sizeof(s_decorator_decal_vertex));
+				*vertex_count += num_of_vertices;
+			}
+		}
+	}
+
+	return result;
+}
+
+/* hits: the indices of the subparts, or with ranges the first and the last reorder element of each range. */
+static long project_onto_hits(
+	s_decorator_decal_vertex *vertices,
+	long *vertex_count,
+	geometry_section *section,
+	long owner_index,
+	bool instanced,
+	hkArray<hkShapeKey> const *hits_pointer,
+	bool ranges,
+	s_decorator_decal_projection const *projection)
+{
+	hkArray<hkShapeKey> const &hits = *hits_pointer;
+	long result = _decorator_decal_result_success;
+
+	for (long key_count = 0; key_count < hits.getSize(); key_count++)
+	{
+		if (ranges)
+		{
+			match_assert(THIS_FILE, 195, key_count+1<hits.getSize());
+
+			word start_index = *geometry_section_get_mopp_subpart_reorder_element(section, (short)hits[key_count]);
+			word end_index = *geometry_section_get_mopp_subpart_reorder_element(section, (short)hits[key_count + 1]);
+
+			match_assert(THIS_FILE, 198, start_index<=end_index);
+
+			for (long index = start_index; index <= end_index; index++)
+			{
+				word *subpart_index = geometry_section_get_mopp_subpart_order_element(section, (short)index);
+
+				result = project_onto_subpart(section, owner_index, instanced, *subpart_index, vertices, vertex_count, projection);
+			}
+
+			key_count++;
+		}
+		else
+		{
+			result = project_onto_subpart(section, owner_index, instanced, (word)hits[key_count], vertices, vertex_count, projection);
+		}
+	}
+
+	return result;
+}

@@ -516,7 +516,7 @@ static void render_submit_decorators(void)
 
 			user_data.visible_cell_index = visible_cell_index;
 
-			for (long group_index = 0; group_index < decorator_cell.m_group_count; group_index++)
+			for (long group_index = 0; group_index < decorator_cell.m_decorator_group_count; group_index++)
 			{
 				s_decorator_group const &group = placement_definition.get_decorator_group(group_index + decorator_cell.m_first_group_index);
 				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);

@@ -15,7 +15,9 @@
 #include "cseries/profile.h"
 #include "cseries/stack_walk_windows.h"
 #include "cseries/threads.h"
+#if defined(DEBUG) && defined(_XBOX)
 #include "cseries/upload_debug.h"
+#endif
 #include "editor/editor_stubs.h"
 #include "main/main.h"
 #include "math/color_math.h"

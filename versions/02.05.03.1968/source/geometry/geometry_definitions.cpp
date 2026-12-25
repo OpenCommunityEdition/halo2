@@ -1491,6 +1491,7 @@ static bool geometry_postprocess_write_point_data(long tag_index, geometry_point
 static bool geometry_postprocess_write_isq_info(long tag_index, geometry_isq_info *isq_info, geometry_section const *geometry, geometry_section_info const *section_info)
 {
 	bool success = true;
+	long group_index = 0;
 
 	match_assert(THIS_FILE, 2036, isq_info);
 	match_assert(THIS_FILE, 2037, geometry);
@@ -1509,7 +1510,7 @@ static bool geometry_postprocess_write_isq_info(long tag_index, geometry_isq_inf
 				long plane_index = 0;
 				long software_plane_count = 0;
 
-				for (long group_index = 0; group_index < isq_info->rigid_plane_groups.count; group_index++)
+				for (group_index = 0; group_index < isq_info->rigid_plane_groups.count; group_index++)
 				{
 					geometry_rigid_plane_group const *rigid_plane_group = TAG_BLOCK_GET_ELEMENT(&isq_info->rigid_plane_groups, group_index, geometry_rigid_plane_group);
 

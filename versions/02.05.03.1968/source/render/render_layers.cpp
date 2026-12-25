@@ -444,7 +444,7 @@ static bool render_layer_lightmap_shadow_darkening_begin(void *data)
 	pixel_shader.definition.PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_C0);
 	pixel_shader.definition.PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_C0 | PS_CHANNEL_ALPHA, 0);
 	rasterizer_submit_pixel_shader(&pixel_shader);
-	rasterizer_set_vertex_shader(_rasterizer_global_vertex_shader_fog_screen);
+	rasterizer_set_vertex_shader(_rasterizer_global_vertex_shader_fullscreen_quad);
 
 	return true;
 }
@@ -840,7 +840,7 @@ static bool render_layer_bumpaccum_display_begin(void *data)
 	pixel_shader.definition.PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_T0);
 	pixel_shader.definition.PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_ZERO, 0);
 	rasterizer_submit_pixel_shader(&pixel_shader);
-	rasterizer_set_vertex_shader(_rasterizer_global_vertex_shader_fog_screen);
+	rasterizer_set_vertex_shader(_rasterizer_global_vertex_shader_fullscreen_quad);
 
 	return true;
 }

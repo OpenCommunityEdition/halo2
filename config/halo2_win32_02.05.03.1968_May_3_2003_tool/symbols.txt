@@ -12165,3 +12165,75 @@ _k_eighth_circle = 0x00955530 cache_files.obj size:0x4
 
 # ai_script.obj
 ?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8
+# model_definitions.obj
+_model_render_model_reference = 0x007FA934 model_definitions.obj size:0xC
+_model_collision_model_reference = 0x007FA940 model_definitions.obj size:0xC
+_model_animation_reference = 0x007FA94C model_definitions.obj size:0xC
+_model_physics_reference = 0x007FA958 model_definitions.obj size:0xC
+_model_physics_model_reference = 0x007FA964 model_definitions.obj size:0xC
+_model_stencil_shadow_fade_distance_enum = 0x007FA988 model_definitions.obj size:0xC
+_model_variant_block = 0x007FACB0 model_definitions.obj size:0x30
+_model_material_block = 0x007FAD98 model_definitions.obj size:0x30
+_model_damage_info_block = 0x007FB248 model_definitions.obj size:0x30
+_model_region_block = 0x007FB3D8 model_definitions.obj size:0x30
+_model_node_block = 0x007FB510 model_definitions.obj size:0x30
+?model_group_tags_v2@@3PAUtag_field@@A = 0x007FB6C0 model_definitions.obj size:0x1A0
+_model_block = 0x007FB8D0 model_definitions.obj size:0x30
+?model_group@@3Utag_group@@A = 0x007FB900 model_definitions.obj size:0x60
+
+# model_definitions.obj
+_model_stencil_shadow_fade_distance_enum_strings = 0x007FA970 model_definitions.obj size:0x18
+_model_variant_block_field_sets = 0x007FAC78 model_definitions.obj size:0x38
+_model_material_block_field_sets = 0x007FAD60 model_definitions.obj size:0x38
+_model_damage_info_block_field_sets = 0x007FB210 model_definitions.obj size:0x38
+_model_region_block_field_sets = 0x007FB3A0 model_definitions.obj size:0x38
+_model_node_block_field_sets = 0x007FB4D8 model_definitions.obj size:0x38
+_model_field_sets = 0x007FB860 model_definitions.obj size:0x70
+
+# model_definitions.obj
+_model_variant_block_fields = 0x007FAC38 model_definitions.obj size:0x40
+_model_material_block_fields = 0x007FACE0 model_definitions.obj size:0x80
+_model_damage_info_block_fields = 0x007FB030 model_definitions.obj size:0x1E0
+_model_region_block_fields = 0x007FB340 model_definitions.obj size:0x60
+_model_node_block_fields = 0x007FB408 model_definitions.obj size:0xD0
+
+# model_definitions.obj
+_model_variant_region_block = 0x007FAC08 model_definitions.obj size:0x30
+_model_damage_info_flags = 0x007FADE4 model_definitions.obj size:0x8
+_model_damage_section_block = 0x007FB000 model_definitions.obj size:0x30
+_model_permutation_block = 0x007FB310 model_definitions.obj size:0x30
+
+# model_definitions.obj
+_model_variant_region_block_field_sets = 0x007FABD0 model_definitions.obj size:0x38
+_model_damage_info_flags_strings = 0x007FADC8 model_definitions.obj size:0x1C
+_model_damage_section_block_field_sets = 0x007FAFC8 model_definitions.obj size:0x38
+_model_permutation_block_field_sets = 0x007FB2D8 model_definitions.obj size:0x38
+
+# model_definitions.obj
+_model_variant_region_block_fields = 0x007FAB70 model_definitions.obj size:0x60
+_model_damage_section_block_fields = 0x007FAF58 model_definitions.obj size:0x70
+_model_permutation_block_fields = 0x007FB288 model_definitions.obj size:0x50
+
+# model_definitions.obj
+_model_variant_permutation_block = 0x007FAB40 model_definitions.obj size:0x30
+_model_damage_section_flags = 0x007FAE10 model_definitions.obj size:0x8
+_instantaneous_damage_repsonse_block = 0x007FAF28 model_definitions.obj size:0x30
+_model_permutation_flags = 0x007FB27C model_definitions.obj size:0xC
+_model_variant_permutation_flags_strings = 0x007FA994 model_definitions.obj size:0x4
+_model_variant_permutation_flags = 0x007FA998 model_definitions.obj size:0x8
+_model_state_enum_strings = 0x007FA9A0 model_definitions.obj size:0x24
+_model_state_enum = 0x007FA9C4 model_definitions.obj size:0xC
+_model_variant_state_block_fields = 0x007FA9D0 model_definitions.obj size:0x40
+_model_variant_state_block_field_sets = 0x007FAA10 model_definitions.obj size:0x38
+_model_variant_state_block = 0x007FAA48 model_definitions.obj size:0x30
+_model_variant_permutation_block_fields = 0x007FAA78 model_definitions.obj size:0x90
+_model_variant_permutation_block_field_sets = 0x007FAB08 model_definitions.obj size:0x38
+_model_damage_section_flags_strings = 0x007FADEC model_definitions.obj size:0x24
+_instantaneous_damage_repsonse_response_type_enum_strings = 0x007FAE18 model_definitions.obj size:0xC
+_instantaneous_damage_repsonse_response_type_enum = 0x007FAE24 model_definitions.obj size:0xC
+_instantaneous_damage_repsonse_flags_strings = 0x007FAE30 model_definitions.obj size:0x14
+_instantaneous_damage_repsonse_flags = 0x007FAE44 model_definitions.obj size:0xC
+_instantaneous_damage_repsonse_block_fields = 0x007FAE50 model_definitions.obj size:0xA0
+_instantaneous_damage_repsonse_block_field_sets = 0x007FAEF0 model_definitions.obj size:0x38
+_model_permutation_flags_strings = 0x007FB278 model_definitions.obj size:0x4
+?model_group_tags_v1@@3PAUtag_field@@A = 0x007FB540 model_definitions.obj size:0x180

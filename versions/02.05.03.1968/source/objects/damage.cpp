@@ -1553,7 +1553,7 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 					{
 						s_model_material *model_material = TAG_BLOCK_GET_ELEMENT(&model_definition->materials, material_index, s_model_material);
 
-						damage_data->global_material_index = model_material->runtime_material_type;
+						damage_data->global_material_index = model_material->runtime_material_index;
 						wrapper.set_model_material(model_material);
 					}
 
@@ -1760,7 +1760,7 @@ void object_get_material(long object_index, long collision_material_index, short
 				if (model_material->runtime_collision_material_index == collision_material_index)
 				{
 					material_index = index;
-					material_type = model_material->runtime_material_type;
+					material_type = model_material->runtime_material_index;
 					break;
 				}
 			}
@@ -2057,7 +2057,7 @@ real c_damage_resistance_wrapper::apply_damage_to_damage_section(long object_ind
 					}
 				}
 
-				if (TEST_FLAG(damage_section->flags, _damage_section_cosmetic_damage_bit))
+				if (TEST_FLAG(damage_section->flags, _damage_section_absorbs_body_damage_bit))
 				{
 					if (debug_damage_this_event && debug_damage_verbose)
 					{

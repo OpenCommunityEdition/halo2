@@ -17,7 +17,9 @@
 enum
 {
 	MODEL_ROOT_NODE_INDEX = 0,
-	k_maximum_variants_per_model = 64
+	k_maximum_variants_per_model = 64,
+	MAXIMUM_DAMAGE_SECTIONS_PER_MODEL = 16,
+	MAXIMUM_RESPONSES_PER_DAMAGE_SECTION = 16
 };
 
 enum e_model_state
@@ -34,20 +36,33 @@ enum e_model_state
 	k_number_of_model_states
 };
 
-enum e_model_state_property_flags
-{
-	_model_state_property_blurred_bit = 0,
-	_model_state_property_very_blurred_bit,
-	_model_state_property_shield_inactive_bit,
-	k_number_of_model_state_property_flags
-};
-
+/* s_model_level_of_detail.shadow_fade_distance */
 enum
 {
-	_model_active_camo_always_on_bit = 0,
-	_model_active_camo_always_merge_bit,
-	_model_active_camo_never_merge_bit,
-	k_number_of_model_flags
+	_model_shadow_fade_at_super_low = 0,
+	_model_shadow_fade_at_low,
+	_model_shadow_fade_at_medium,
+	_model_shadow_fade_at_high,
+	_model_shadow_fade_at_super_high,
+	_model_shadow_fade_never,
+	k_number_of_model_shadow_fade_distances
+};
+
+/* s_model_variant_region.runtime_flags */
+enum
+{
+	_model_variant_region_inherited_bit = 0,
+	k_number_of_model_variant_region_runtime_flags
+};
+
+/* s_model_variant_permutation.flags */
+enum
+{
+	_model_variant_permutation_copy_states_to_all_permutations_bit = 0,
+	k_number_of_model_variant_permutation_flags,
+
+	/* set by the postprocessing */
+	_model_variant_permutation_inherited_bit = k_number_of_model_variant_permutation_flags
 };
 
 enum
@@ -58,16 +73,25 @@ enum
 
 enum
 {
-	_damage_section_cosmetic_damage_bit = 0,
-	_damage_section_takes_full_damage_when_parent_dies_bit,
-	_damage_section_cannot_die_with_riders_bit,
-	_damage_section_takes_full_damage_when_parent_destroyed_bit,
-	_damage_section_restored_on_resurrection_bit,
-	_damage_section_unused5_bit,
-	_damage_section_unused6_bit,
+	_damage_section_absorbs_body_damage_bit = 0,
+	_damage_section_lives_until_object_dies_bit,
+	_damage_section_forces_object_to_die_bit,
+	_damage_section_dies_when_object_dies_bit,
+	_damage_section_dies_when_object_is_damaged_bit,
+	_damage_section_disappears_when_shield_is_off_bit,
+	_damage_section_causes_head_maimed_scream_bit,
 	_damage_section_headshottable_bit,
 	_damage_section_ignores_shield_bit,
 	k_number_of_damage_section_flags
+};
+
+/* s_instantaneous_damage_response.damage_response_type */
+enum
+{
+	_damage_response_type_all_damage = 0,
+	_damage_response_type_area_effect_damage,
+	_damage_response_type_local_damage,
+	k_damage_response_type_count
 };
 
 /* s_instantaneous_damage_response.response_flags */
@@ -91,7 +115,7 @@ struct s_model_level_of_detail
 {
 	real disappear_distance;
 	real begin_fade_distance;
-	byte unused08[4];
+	long pad08;
 	real cutoff_distances[NUMBER_OF_GEOMETRY_DETAIL_LEVELS];
 	word shadow_fade_distance;
 	word pad26;
@@ -134,8 +158,8 @@ struct s_model_damage_section
 	unsigned long flags;
 	real vitality;
 	tag_block instantaneous_responses;            /* s_instantaneous_damage_response */
-	tag_block unused18;
-	tag_block unused24;
+	long unused18[3];
+	long unused24[3];
 };
 
 struct s_region_transition
@@ -164,24 +188,13 @@ struct s_model_definition
 	tag_reference physics;
 	tag_reference physics_model;
 	s_model_level_of_detail level_of_detail;
-	tag_block variants;
-	tag_block materials;
+	tag_block variants;                           /* s_model_variant */
+	tag_block materials;                          /* s_model_material */
 	tag_block damage_info;                        /* s_model_damage_info */
 	tag_block old_damage_info;                    /* damage_resistance */
-	tag_block runtime_regions;
-	tag_block runtime_nodes;
+	tag_block runtime_regions;                    /* s_model_region */
+	tag_block runtime_nodes;                      /* s_model_node */
 	unsigned long runtime_node_list_checksum;
-	tag_block model_object_data;
-	tag_reference default_dialogue;
-	tag_reference unused94;
-	unsigned long flags;
-	string_id default_dialogue_sound_effect_id;
-	c_static_flags<MAXIMUM_NODES_PER_MODEL> render_only_node_flags;
-	c_static_flags<MAXIMUM_NODES_PER_MODEL> sections_requiring_render_only_nodes;
-	unsigned long private_flags;
-	tag_block scenario_load_parameters;
-	tag_reference hologram_shader;
-	string_id hologram_control_function;
 };
 
 struct s_model_variant
@@ -195,7 +208,7 @@ struct s_model_variant_region
 {
 	string_id region_name;
 	char runtime_region_index;
-	byte flags;
+	byte runtime_flags;
 	short parent_variant_index;
 	tag_block permutations;
 };
@@ -215,19 +228,19 @@ struct s_model_variant_state
 {
 	string_id permutation_name;
 	char runtime_permutation_index;
-	byte state_property_flags;
+	byte pad05;
 	word state;
 };
 
 struct s_model_material
 {
 	string_id name;
-	word unused_flags;
+	short old_material_type;
 	short damage_section_index;
 	short runtime_collision_material_index;
 	short runtime_damage_material_index;
 	string_id global_material_name;
-	s_global_material_index runtime_material_type;
+	s_global_material_index runtime_material_index;
 };
 
 struct s_model_region
@@ -258,14 +271,6 @@ struct s_model_node
 	real_point3d default_translation;
 	real_quaternion default_rotation;
 	real_matrix4x3 default_inverse_matrix;
-};
-
-struct s_model_object_data
-{
-	short bounding_sphere_type;
-	short pad02;
-	real_point3d bounding_sphere_offset;
-	real bounding_sphere_radius;
 };
 
 /* ---------- globals */

@@ -1648,7 +1648,6 @@ static bool build_cache_file_add_tags(cache_file_header *header, void *buffer, v
 
 	if (buffer)
 	{
-		long tag_index;
 		long index;
 
 		csmemset(tags_header, 0, sizeof(*tags_header));

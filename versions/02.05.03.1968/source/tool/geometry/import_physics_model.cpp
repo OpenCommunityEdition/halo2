@@ -4,7 +4,6 @@
 #include "physics/havok_math.h"
 #include "physics/havok_sdk_shapes.h"
 #include "cseries/cseries_errors.h"
-#include "cseries/profile.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
 #include "math/real_math.h"
@@ -740,22 +739,25 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 
 bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedron *polyhedron)
 {
+	bool success = true;
 	long first_plane_index = m_physics_model->polyhedron_planes.count;
 	long plane_count = polyhedron->polyhedron_shape.m_planeEquations.getSize();
 
 	if (!tag_block_resize(&m_physics_model->polyhedron_planes, first_plane_index + plane_count))
 	{
 		error(_error_silent, "### ERROR couldn't add %d planes for polyhedron '%s'", plane_count, string_id_get_string_const(polyhedron->name));
-		return false;
+		success = false;
+	}
+	else
+	{
+		hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count);
+
+		hkArray<hkVector4>::copy(array.begin(), polyhedron->polyhedron_shape.m_planeEquations.begin(), plane_count);
+
+		array.swap(polyhedron->polyhedron_shape.m_planeEquations);
 	}
 
-	hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count);
-
-	hkArray<hkVector4>::copy(array.begin(), polyhedron->polyhedron_shape.m_planeEquations.begin(), plane_count);
-
-	array.swap(polyhedron->polyhedron_shape.m_planeEquations);
-
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::build_primitive(short shape_type, short shape_index, s_physics_model_primitive *primitive, char const *name, long parsed_material_index, long node_index, hkShape const *shape)

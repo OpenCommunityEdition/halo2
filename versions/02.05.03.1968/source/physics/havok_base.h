@@ -283,6 +283,17 @@ struct hkArrayUtil
 	static void _reserve(void *array, int count, int element_size);
 };
 
+namespace hkAlgorithm
+{
+	template <typename X>
+	HK_FORCE_INLINE void swap(X &a, X &b)
+	{
+		X temporary = a;
+		a = b;
+		b = temporary;
+	}
+}
+
 /* The constructors with a bool are Bungie's, for objects that were loaded with a tag: they leave the members alone, or only
    set the pointer. */
 template <typename T>
@@ -396,17 +407,9 @@ public:
 
 	HK_FORCE_INLINE void swap(hkArray &array)
 	{
-		T *data = m_data;
-		m_data = array.m_data;
-		array.m_data = data;
-
-		int size = m_size;
-		m_size = array.m_size;
-		array.m_size = size;
-
-		int capacity_and_deallocate_flag = m_capacityAndDeallocateFlag;
-		m_capacityAndDeallocateFlag = array.m_capacityAndDeallocateFlag;
-		array.m_capacityAndDeallocateFlag = capacity_and_deallocate_flag;
+		hkAlgorithm::swap(m_data, array.m_data);
+		hkAlgorithm::swap(m_size, array.m_size);
+		hkAlgorithm::swap(m_capacityAndDeallocateFlag, array.m_capacityAndDeallocateFlag);
 	}
 
 	HK_FORCE_INLINE void setSize(int n)

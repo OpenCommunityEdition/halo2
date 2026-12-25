@@ -25,8 +25,8 @@ short behavior_avoid_get_desire(long actor_index)
 	{
 		real_vector3d danger_vector;
 		vector_from_points3d(&actor->danger_zone.position, &actor->danger_zone.predict_danger_position, &danger_vector);
-		bool in_danger = point_to_line_distance_squared3d(&actor->input.pathfinding_point.point, &actor->danger_zone.position, &danger_vector) < SQR(actor->danger_zone.danger_radius + 3.5f);
-		if (in_danger && (actor_path_at_destination(actor_index) || !actor->control.path.refreshed_this_tick))
+		bool in_danger = point_to_line_distance_squared3d(&actor->input.position.body_position, &actor->danger_zone.position, &danger_vector) < SQR(actor->danger_zone.danger_radius + 3.5f);
+		if (in_danger && (actor_path_at_destination(actor_index) || !actor->control.moving))
 		{
 			result = _desire_important;
 		}
@@ -53,9 +53,9 @@ bool behavior_avoid_perform(long actor_index, behavior_state *data)
 	actor_datum *actor = actor_get(actor_index);
 	match_assert(THIS_FILE, 70, !actor->meta.swarm);
 
-	if (actor->meta.pathfinding_timeslice && actor->danger_zone.danger_type != _actor_danger_zone_none)
+	if (actor->meta.timeslice && actor->danger_zone.danger_type != _actor_danger_zone_none)
 	{
-		if (actor->input.boarding)
+		if (actor->input.vehicle_passenger)
 		{
 			return false;
 		}
@@ -97,6 +97,24 @@ void behavior_avoid_control(long actor_index, behavior_state *data)
 		actor->orders.look.aim_type = _aim_type_default;
 		actor->orders.look.aim_direction.type = _direction_specification_target;
 	}
-	actor->orders.move.stationary_crouch = false;
 	actor->orders.move.moving_crouch = false;
+	actor->orders.move.panicked = false;
+	actor->orders.move.dive_into_cover = false;
+	actor->orders.move.emerge_from_cover = false;
 }
+
+/* ---------- globals */
+
+long avoid_condition_flags = COMBAT_STATUS_CONDITIONS(_actor_combat_status_idle, _actor_combat_status_dangerous) | VEHICLE_CONDITION(_vehicle_none);
+
+Primitive_behavior avoid_behavior(
+	_avoid_behavior,
+	avoid_condition_flags,
+	behavior_avoid_get_desire,
+	behavior_avoid_next,
+	NULL,
+	NULL,
+	NONE,
+	behavior_avoid_perform,
+	behavior_avoid_update,
+	behavior_avoid_control);

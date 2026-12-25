@@ -75,11 +75,12 @@ enum e_behavior_check_timer
 {
 	_vehicle_impulse_check_timer = 0,
 	_charge_execute_timer = 3,
-	_leap_charge_execute_timer,
 	_self_preserve_vehicle_exit_timer,
+	_vehicle_switch_seats_timer,
 	_vehicle_pickup_timer,
 	_grenade_uncover_check_timer,
-	_cover_check_timer = 9,
+	_follow_check_timer,
+	_cover_check_timer,
 	_evasion_check_timer,
 	NUMBER_OF_BEHAVIOR_CHECK_TIMERS
 };
@@ -338,10 +339,10 @@ struct actor_emotion_data
 	bool berserk;
 	bool played_berserk_animation;
 	long last_melee_check_time;
-	long last_melee_attack_time;
+	long last_vehicle_charge_time;
 	bool last_vehicle_exit_forced;
-	long vehicle_ignore_index;
-	long vehicle_ignore_time;
+	long last_flee_failed_time;
+	long flee_with_friends_disable_time;
 	long corpse_ignore_time;
 	long unopposable_friend_ignore_time;
 	short unopposable_retreat_timer;

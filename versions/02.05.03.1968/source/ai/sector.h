@@ -152,7 +152,8 @@ struct environment_object_bsp_reference
 
 struct environment_object_reference
 {
-	byte unknown0[0x3C];
+	short scenery_index;
+	byte unknown2[0x3A];
 	tag_block bsps;                                /* environment_object_bsp_reference */
 	byte unknown48[0x3C];
 };

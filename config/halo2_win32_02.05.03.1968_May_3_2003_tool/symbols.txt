@@ -9583,3 +9583,38 @@ _qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
 
 # lightmaps.obj
 ?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
+
+# sector_environment_objects.obj
+_k_2pi = 0x007994CC sector_environment_objects.obj size:0x4
+_k_pi = 0x007994D0 sector_environment_objects.obj size:0x4
+_k_half_pi = 0x007994D4 sector_environment_objects.obj size:0x4
+_k_quarter_pi = 0x007994D8 sector_environment_objects.obj size:0x4
+_k_one_over_root2 = 0x007994DC sector_environment_objects.obj size:0x4
+_k_cosine30 = 0x007994E0 sector_environment_objects.obj size:0x4
+_k_sine30 = 0x007994E4 sector_environment_objects.obj size:0x4
+_stop_generating_intersections = 0x00E89AA8 sector_environment_objects.obj size:0x4
+_k_cosine45 = 0x00E89AAC sector_environment_objects.obj size:0x4
+_k_sine45 = 0x00E89AB0 sector_environment_objects.obj size:0x4
+_k_cosine60 = 0x00E89AB4 sector_environment_objects.obj size:0x4
+_k_sine60 = 0x00E89AB8 sector_environment_objects.obj size:0x4
+_k_full_circle = 0x00E89ABC sector_environment_objects.obj size:0x4
+_k_half_circle = 0x00E89AC0 sector_environment_objects.obj size:0x4
+_k_quarter_circle = 0x00E89AC4 sector_environment_objects.obj size:0x4
+_k_eighth_circle = 0x00E89AC8 sector_environment_objects.obj size:0x4
+
+# sector_optimization.obj
+_k_2pi = 0x00799AFC sector_optimization.obj size:0x4
+_k_pi = 0x00799B00 sector_optimization.obj size:0x4
+_k_half_pi = 0x00799B04 sector_optimization.obj size:0x4
+_k_quarter_pi = 0x00799B08 sector_optimization.obj size:0x4
+_k_one_over_root2 = 0x00799B0C sector_optimization.obj size:0x4
+_k_cosine30 = 0x00799B10 sector_optimization.obj size:0x4
+_k_sine30 = 0x00799B14 sector_optimization.obj size:0x4
+_k_cosine45 = 0x00E89ACC sector_optimization.obj size:0x4
+_k_sine45 = 0x00E89AD0 sector_optimization.obj size:0x4
+_k_cosine60 = 0x00E89AD4 sector_optimization.obj size:0x4
+_k_sine60 = 0x00E89AD8 sector_optimization.obj size:0x4
+_k_full_circle = 0x00E89ADC sector_optimization.obj size:0x4
+_k_half_circle = 0x00E89AE0 sector_optimization.obj size:0x4
+_k_quarter_circle = 0x00E89AE4 sector_optimization.obj size:0x4
+_k_eighth_circle = 0x00E89AE8 sector_optimization.obj size:0x4

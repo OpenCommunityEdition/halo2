@@ -16,12 +16,15 @@ struct hint_intersection_data
 	long link_index;
 	long environment_link_index;
 	long adjacent_object_links[2];
+	real_vector3d link_vector;
 };
 
 struct pathfinding_hint_data
 {
 	short type;
-	long unknown4;
+	word pad;
+	short unknown4;
+	word pad2;
 	union
 	{
 		hint_intersection_data intersection;

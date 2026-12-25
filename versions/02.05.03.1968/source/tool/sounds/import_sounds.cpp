@@ -255,7 +255,7 @@ void reimport_sound_tag(unsigned long group_tag, char const *name)
 {
 	if (group_tag == SOUND_DEFINITION_TAG)
 	{
-		long tag_index = tag_load(SOUND_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+		long tag_index = tag_load(SOUND_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 		if (tag_index != NONE)
 		{
@@ -344,7 +344,7 @@ void count_sounds(char **arguments)
 
 			if (name && group_tag == SOUND_DEFINITION_TAG)
 			{
-				long tag_index = tag_load(SOUND_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+				long tag_index = tag_load(SOUND_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 				if (tag_index != NONE)
 				{
@@ -921,7 +921,7 @@ static long import_sound_begin(file_reference const *reference, unsigned long gr
 	tag_name = &path[strlen(data_directory_name) + 1];
 	printf("%*s--- importing %s ---\r\n", 4 * indent, "", tag_name);
 
-	tag_index = tag_load(group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+	tag_index = tag_load(group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 	import_sound_globals.new_tag = tag_index == NONE;
 
 	if (tag_index == NONE)

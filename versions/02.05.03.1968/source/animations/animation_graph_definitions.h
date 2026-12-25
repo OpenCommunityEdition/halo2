@@ -218,6 +218,7 @@ public:
 		m_parent_name = _string_id_invalid;
 		m_name = _string_id_invalid;
 		m_default_weapon_type_name = _string_id_invalid;
+		match_assert("..\\..\\source\\animations\\animation_graph_definitions.h", 221, NUMBEROF(m_acceleration_impulse_indices) == k_total_acceleration_impulses);
 		csmemset(m_acceleration_impulse_indices, NONE, sizeof(m_acceleration_impulse_indices));
 		m_mouth_aperature_impulse_index = NONE;
 	}

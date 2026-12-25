@@ -13414,3 +13414,36 @@ home ?damage_armor_modifier_compare_proc@@YA_NPBX00@Z game_globals.obj
 home ?damage_group_compare_proc@@YA_NPBX00@Z game_globals.obj
 # function_definitions.obj
 _g_true_color_indices = 0x006D9654 function_definitions.obj size:0x14
+# tag_database.obj
+_k_2pi = 0x006CDD80 tag_database.obj size:0x4
+_k_pi = 0x006CDD84 tag_database.obj size:0x4
+_k_half_pi = 0x006CDD88 tag_database.obj size:0x4
+_k_quarter_pi = 0x006CDD8C tag_database.obj size:0x4
+_k_one_over_root2 = 0x006CDD90 tag_database.obj size:0x4
+_k_cosine30 = 0x006CDD94 tag_database.obj size:0x4
+_k_sine30 = 0x006CDD98 tag_database.obj size:0x4
+_unique_id_block_fields = 0x007B31D0 tag_database.obj size:0x20
+_unique_id_block_field_sets = 0x007B31F0 tag_database.obj size:0x38
+_unique_id_block = 0x007B3228 tag_database.obj size:0x30
+_unique_id_reference_block_fields = 0x007B3258 tag_database.obj size:0x20
+_unique_id_reference_block_field_sets = 0x007B3278 tag_database.obj size:0x38
+_unique_id_reference_block = 0x007B32B0 tag_database.obj size:0x30
+?tag_entry_reference_definition@@3Utag_reference_definition@@A = 0x007B32E0 tag_database.obj size:0x10
+_tag_database_entry_block_fields = 0x007B32F0 tag_database.obj size:0x50
+_tag_database_entry_block_field_sets = 0x007B3340 tag_database.obj size:0x38
+_tag_database_entry_block = 0x007B3378 tag_database.obj size:0x30
+_tag_database_block_fields = 0x007B33A8 tag_database.obj size:0x30
+_tag_database_block_field_sets = 0x007B33D8 tag_database.obj size:0x38
+_tag_database_block = 0x007B3410 tag_database.obj size:0x30
+?tag_database_group@@3Utag_group@@A = 0x007B3440 tag_database.obj size:0x60
+_tag_database_groups = 0x007B34A0 tag_database.obj size:0x4
+??_R0PAVCException@@@8 = 0x007B34CC tag_database.obj size:0x19
+_k_cosine45 = 0x0082BCAC tag_database.obj size:0x4
+_k_sine45 = 0x0082BCB0 tag_database.obj size:0x4
+_k_cosine60 = 0x0082BCB4 tag_database.obj size:0x4
+_k_sine60 = 0x0082BCB8 tag_database.obj size:0x4
+_k_full_circle = 0x0082BCBC tag_database.obj size:0x4
+_k_half_circle = 0x0082BCC0 tag_database.obj size:0x4
+_k_quarter_circle = 0x0082BCC4 tag_database.obj size:0x4
+_k_eighth_circle = 0x0082BCC8 tag_database.obj size:0x4
+?file_name_to_tag_entry_map@@3V?$multimap@V?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@PBUtag_entry@@U?$less@V?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@PBUtag_entry@@@std@@@5@@std@@A = 0x0082BCCC tag_database.obj size:0xC

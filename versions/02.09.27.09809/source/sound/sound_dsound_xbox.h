@@ -4,7 +4,9 @@
 
 /* ---------- headers */
 
+#ifdef _XBOX
 #include <xtl.h>
+#endif
 #include "cseries/cseries.h"
 
 /* ---------- constants */

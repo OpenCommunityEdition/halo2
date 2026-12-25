@@ -43,7 +43,7 @@ real_decibel real_decibel_interpolate(e_sound_gain_scale_type scale_type, real_d
 	{
 		real start_amplitude = real_decibels_to_gain(start_gain);
 		real end_amplitude = real_decibels_to_gain(end_gain);
-		real scale = end_amplitude > start_amplitude ? square_root(t) : 1.0f - square_root(1.0f - t);
+		real scale = start_amplitude < end_amplitude ? square_root(t) : 1.0f - square_root(1.0f - t);
 		real gain = interpolate_linear(start_amplitude, end_amplitude, scale);
 
 		scaled_gain_db = real_gain_to_decibels(gain);

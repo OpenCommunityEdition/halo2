@@ -31,16 +31,18 @@ static bool transport_endpoint_get_transport_address(long socket_address_length,
 
 transport_endpoint *transport_endpoint_create(short type)
 {
-	transport_endpoint *endpoint = NULL;
+	match_assert(THIS_FILE, 36, (type == _transport_type_udp) || (type == _transport_type_vdp) || (type == _transport_type_tcp));
 
-	endpoint = (transport_endpoint *)match_malloc(THIS_FILE, 51, sizeof(transport_endpoint));
+	transport_endpoint *endpoint = (transport_endpoint *)match_malloc(THIS_FILE, 45, sizeof(transport_endpoint));
 	if (endpoint != NULL)
 	{
-		transport_endpoint_setup(endpoint, type);
+		endpoint->socket = INVALID_SOCKET;
+		endpoint->flags = 0;
+		endpoint->type = type;
 	}
 	else
 	{
-		error(_error_silent, "transport:endpoint: OUT OF MEMORY - transport_endpoint_create failed");
+		error(_error_silent, "transport_endpoint_create() failed: out of memory");
 	}
 
 	return endpoint;
@@ -48,10 +50,10 @@ transport_endpoint *transport_endpoint_create(short type)
 
 void transport_endpoint_delete(transport_endpoint *endpoint)
 {
-	match_assert(THIS_FILE, 96, endpoint!=NULL);
+	match_assert(THIS_FILE, 63, endpoint!=NULL);
 
 	transport_endpoint_disconnect(endpoint);
-	match_free(THIS_FILE, 99, endpoint);
+	match_free(THIS_FILE, 66, endpoint);
 }
 
 long transport_endpoint_get_option_value(transport_endpoint *endpoint, short option)
@@ -59,23 +61,23 @@ long transport_endpoint_get_option_value(transport_endpoint *endpoint, short opt
 	long option_value = 0;
 	int result;
 
-	match_assert(THIS_FILE, 130, endpoint!=NULL);
+	match_assert(THIS_FILE, 94, endpoint!=NULL);
 
 	if (endpoint->socket != INVALID_SOCKET)
 	{
-		short platform_option = get_platform_socket_option(option);
-		if (platform_option != NONE)
+		option = get_platform_socket_option(option);
+		if (option != NONE)
 		{
 			int option_length = sizeof(option_value);
-			result = getsockopt(endpoint->socket, SOL_SOCKET, platform_option, (char *)&option_value, &option_length);
+			result = getsockopt(endpoint->socket, SOL_SOCKET, option, (char *)&option_value, &option_length);
 			if (result != 0)
 			{
-				error(_error_silent, "transport:endpoint: getsockopt(%d, %d) failed with %s", option, platform_option, winsock_error_to_string(WSAGetLastError()));
+				error(_error_silent, "getsockopt() failed with %s", winsock_error_to_string(WSAGetLastError()));
 			}
 		}
 		else
 		{
-			error(_error_silent, "transport:endpoint: unsupported endpoint option %d", option);
+			error(_error_silent, "unsupported endpoint option");
 		}
 	}
 
@@ -115,23 +117,18 @@ bool transport_endpoint_set_option_value(transport_endpoint *endpoint, short opt
 	int option_length;
 	int result;
 
-	match_assert(THIS_FILE, 168, endpoint!=NULL);
+	match_assert(THIS_FILE, 126, endpoint!=NULL);
 
 	if (endpoint->socket != INVALID_SOCKET)
 	{
-		short platform_option = get_platform_socket_option(option);
-		if (platform_option != NONE)
+		option = get_platform_socket_option(option);
+		if (option != NONE)
 		{
-			void const *option_pointer = &value;
 			option_length = sizeof(value);
-			if (option == _transport_endpoint_option_alpha)
-			{
-				option_pointer = (void const *)value;
-			}
-			result = setsockopt(endpoint->socket, SOL_SOCKET, platform_option, (char const *)option_pointer, option_length);
+			result = setsockopt(endpoint->socket, SOL_SOCKET, option, (char const *)&value, option_length);
 			if (result != 0)
 			{
-				error(_error_silent, "transport:endpoint: setsockopt(%d, %d) failed with %s", option, platform_option, winsock_error_to_string(WSAGetLastError()));
+				error(_error_silent, "setsockopt() failed with %s", winsock_error_to_string(WSAGetLastError()));
 			}
 			else
 			{
@@ -140,7 +137,7 @@ bool transport_endpoint_set_option_value(transport_endpoint *endpoint, short opt
 		}
 		else
 		{
-			error(_error_silent, "transport:endpoint: unsupported endpoint option %d", option);
+			error(_error_silent, "unsupported endpoint option");
 		}
 	}
 
@@ -152,7 +149,7 @@ bool transport_get_endpoint_address(transport_endpoint *endpoint, transport_addr
 	bool success = false;
 	int socket_address_length;
 
-	match_assert(THIS_FILE, 220, address);
+	match_assert(THIS_FILE, 159, address);
 
 	csmemset(address, 0, sizeof(*address));
 	address->address_length = IPV4_ADDRESS_LENGTH;
@@ -175,7 +172,7 @@ bool transport_get_endpoint_address(transport_endpoint *endpoint, transport_addr
 		}
 		else
 		{
-			error(_error_silent, "transport:endpoint: transport_get_endpoint_address() failed to retrieve an address; error= %s", winsock_error_to_string(WSAGetLastError()));
+			error(_error_silent, "transport_get_endpoint_address() failed to retrieve an address; error= %s", winsock_error_to_string(WSAGetLastError()));
 		}
 
 		success = success && transport_endpoint_get_transport_address(socket_address_length, address_buffer, address);
@@ -186,7 +183,7 @@ bool transport_get_endpoint_address(transport_endpoint *endpoint, transport_addr
 
 short transport_endpoint_get_type(transport_endpoint *endpoint)
 {
-	match_assert(THIS_FILE, 263, endpoint != NULL);
+	match_assert(THIS_FILE, 198, endpoint != NULL);
 
 	return endpoint->type;
 }
@@ -197,7 +194,7 @@ bool transport_endpoint_set_blocking(transport_endpoint *endpoint, bool blocking
 	bool currently_blocking;
 	unsigned long flags;
 
-	match_assert(THIS_FILE, 275, endpoint);
+	match_assert(THIS_FILE, 210, endpoint);
 
 	if (endpoint->socket != INVALID_SOCKET)
 	{
@@ -214,7 +211,7 @@ bool transport_endpoint_set_blocking(transport_endpoint *endpoint, bool blocking
 				}
 				else
 				{
-					error(_error_silent, "transport:endpoint: failed to set endpoint blocking; error= %s", winsock_error_to_string(WSAGetLastError()));
+					error(_error_silent, "failed to set endpoint blocking; error= %s", winsock_error_to_string(WSAGetLastError()));
 					success = false;
 				}
 			}
@@ -230,7 +227,7 @@ bool transport_endpoint_set_blocking(transport_endpoint *endpoint, bool blocking
 				}
 				else
 				{
-					error(_error_silent, "transport:endpoint: failed to set endpoint non-blocking; error= %s", winsock_error_to_string(WSAGetLastError()));
+					error(_error_silent, "failed to set endpoint non-blocking; error= %s", winsock_error_to_string(WSAGetLastError()));
 					success = false;
 				}
 			}
@@ -238,7 +235,7 @@ bool transport_endpoint_set_blocking(transport_endpoint *endpoint, bool blocking
 	}
 	else
 	{
-		error(_error_silent, "transport:endpoint: invalid endpoint in transport_endpoint_set_blocking()");
+		error(_error_silent, "error in transport_endpoint_set_blocking(): invalid endpoint");
 		success = false;
 	}
 
@@ -247,10 +244,10 @@ bool transport_endpoint_set_blocking(transport_endpoint *endpoint, bool blocking
 
 bool transport_endpoint_bind(transport_endpoint *endpoint, transport_address *address)
 {
-	bool success = false;
+	bool succeeded = false;
 
-	match_assert(THIS_FILE, 336, endpoint != NULL);
-	match_assert(THIS_FILE, 337, address != NULL);
+	match_assert(THIS_FILE, 266, endpoint != NULL);
+	match_assert(THIS_FILE, 267, address != NULL);
 
 	byte address_buffer[k_socket_address_size];
 	long address_length;
@@ -260,23 +257,23 @@ bool transport_endpoint_bind(transport_endpoint *endpoint, transport_address *ad
 	{
 		if (bind(endpoint->socket, (sockaddr const *)address_buffer, address_length) == 0)
 		{
-			success = true;
+			succeeded = true;
 		}
 		else
 		{
-			error(_error_silent, "transport:endpoint: bind() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
+			error(_error_silent, "transport_endpoint_bind() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
 		}
 	}
 
-	return success;
+	return succeeded;
 }
 
 bool transport_endpoint_connect(transport_endpoint *endpoint, transport_address const *address)
 {
-	bool success = false;
+	bool succeeded = false;
 
-	match_assert(THIS_FILE, 369, endpoint!=NULL);
-	match_assert(THIS_FILE, 370, address!=NULL);
+	match_assert(THIS_FILE, 295, endpoint!=NULL);
+	match_assert(THIS_FILE, 296, address!=NULL);
 
 	byte address_buffer[k_socket_address_size];
 	long address_length;
@@ -288,30 +285,30 @@ bool transport_endpoint_connect(transport_endpoint *endpoint, transport_address 
 		{
 			SET_BIT(endpoint->flags, _endpoint_connected, true);
 			SET_BIT(endpoint->flags, _endpoint_clientside, true);
-			success = true;
+			succeeded = true;
 		}
 		else
 		{
-			error(_error_silent, "transport:endpoint: connect() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
+			error(_error_silent, "transport_endpoint_connect() failed to connect a socket: error= %s", winsock_error_to_string(WSAGetLastError()));
 		}
 	}
 
-	return success;
+	return succeeded;
 }
 
 void transport_endpoint_disconnect(transport_endpoint *endpoint)
 {
-	match_assert(THIS_FILE, 443, endpoint != NULL);
+	match_assert(THIS_FILE, 321, endpoint != NULL);
 
 	if (endpoint->socket != INVALID_SOCKET)
 	{
 		if (TEST_BIT(endpoint->flags, _endpoint_connected) && shutdown(endpoint->socket, SD_BOTH) != 0)
 		{
-			error(_error_silent, "transport:endpoint: shutdown() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
+			error(_error_silent, "shutdown() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
 		}
 		if (closesocket(endpoint->socket) != 0)
 		{
-			error(_error_silent, "transport:endpoint: closesocket() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
+			error(_error_silent, "close_socket() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
 		}
 		endpoint->socket = INVALID_SOCKET;
 	}
@@ -323,8 +320,8 @@ bool transport_endpoint_listen(transport_endpoint *endpoint)
 {
 	bool success;
 
-	match_assert(THIS_FILE, 476, endpoint!=NULL);
-	match_assert(THIS_FILE, 477, endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 348, endpoint!=NULL);
+	match_assert(THIS_FILE, 349, endpoint->socket!=INVALID_SOCKET);
 
 	if (listen(endpoint->socket, k_maximum_outstanding_connect_requests) == 0)
 	{
@@ -333,7 +330,7 @@ bool transport_endpoint_listen(transport_endpoint *endpoint)
 	}
 	else
 	{
-		error(_error_silent, "transport:endpoint: listen() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
+		error(_error_silent, "transport_endpoint_listen() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
 		success = false;
 	}
 
@@ -347,9 +344,9 @@ transport_endpoint *transport_endpoint_accept(transport_endpoint *listening_endp
 	SOCKET new_socket;
 	int address_length = k_socket_address_size;
 
-	match_assert(THIS_FILE, 507, listening_endpoint!=NULL);
-	match_assert(THIS_FILE, 508, listening_endpoint->socket!=INVALID_SOCKET);
-	match_assert(THIS_FILE, 509, TEST_BIT(listening_endpoint->flags, _endpoint_listening));
+	match_assert(THIS_FILE, 373, listening_endpoint!=NULL);
+	match_assert(THIS_FILE, 374, listening_endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 375, TEST_FLAG(listening_endpoint->flags, _endpoint_listening));
 
 	new_socket = accept(listening_endpoint->socket, (sockaddr *)address_buffer, &address_length);
 	if (new_socket != INVALID_SOCKET)
@@ -363,7 +360,7 @@ transport_endpoint *transport_endpoint_accept(transport_endpoint *listening_endp
 	}
 	else
 	{
-		error(_error_silent, "transport:endpoint: accept() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
+		error(_error_silent, "transport_endpoint_accept() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
 	}
 
 	return endpoint;
@@ -383,42 +380,37 @@ bool transport_endpoint_reject(transport_endpoint *listening_endpoint)
 short transport_endpoint_read(transport_endpoint *endpoint, void *buffer, short length)
 {
 	short bytes_read;
+	long wsa_error;
 
-	match_assert(THIS_FILE, 549, endpoint!=NULL);
-	match_assert(THIS_FILE, 550, buffer!=NULL);
-	match_assert(THIS_FILE, 551, length>0);
-	match_assert(THIS_FILE, 552, endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 411, endpoint!=NULL);
+	match_assert(THIS_FILE, 412, buffer!=NULL);
+	match_assert(THIS_FILE, 413, length>0);
+	match_assert(THIS_FILE, 414, endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 415, TEST_FLAG(endpoint->flags, _endpoint_connected));
 
-	if (TEST_BIT(endpoint->flags, _endpoint_connected))
+	bytes_read = (short)recv(endpoint->socket, (char *)buffer, length, 0);
+	if (bytes_read == SOCKET_ERROR)
 	{
-		bytes_read = (short)recv(endpoint->socket, (char *)buffer, length, 0);
-		if (bytes_read == SOCKET_ERROR)
+		wsa_error = WSAGetLastError();
+		if (wsa_error == WSAEWOULDBLOCK)
 		{
-			long wsa_error = WSAGetLastError();
-			if (wsa_error == WSAEWOULDBLOCK)
-			{
-				bytes_read = _transport_readwrite_error_would_block;
-			}
-			else
-			{
-				error(error_level(wsa_error), "transport:read: recv() failed w/ unknown error '%s'", winsock_error_to_string(WSAGetLastError()));
-				bytes_read = _transport_readwrite_error_unknown;
-			}
-		}
-		else if (bytes_read == 0)
-		{
-			SET_BIT(endpoint->flags, _endpoint_connected, false);
-			SET_BIT(endpoint->flags, _endpoint_readable, false);
-			SET_BIT(endpoint->flags, _endpoint_clientside, false);
+			bytes_read = _transport_readwrite_error_would_block;
 		}
 		else
 		{
-			match_assert(THIS_FILE, 584, bytes_read>0);
+			error(_error_silent, "transport_endpoint_read(): recv() failed w/ error '%s'", winsock_error_to_string(wsa_error));
+			bytes_read = _transport_readwrite_error_unknown;
 		}
+	}
+	else if (bytes_read == 0)
+	{
+		SET_BIT(endpoint->flags, _endpoint_connected, false);
+		SET_BIT(endpoint->flags, _endpoint_readable, false);
+		SET_BIT(endpoint->flags, _endpoint_clientside, false);
 	}
 	else
 	{
-		bytes_read = 0;
+		match_assert(THIS_FILE, 441, bytes_read>0);
 	}
 
 	return bytes_read;
@@ -429,42 +421,33 @@ short transport_endpoint_write(transport_endpoint *endpoint, void const *buffer,
 	short bytes_written;
 	long wsa_error;
 
-	match_assert(THIS_FILE, 605, endpoint!=NULL);
-	match_assert(THIS_FILE, 606, buffer!=NULL);
-	match_assert(THIS_FILE, 607, length>0);
-	match_assert(THIS_FILE, 608, endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 455, endpoint!=NULL);
+	match_assert(THIS_FILE, 456, buffer!=NULL);
+	match_assert(THIS_FILE, 457, length>0);
+	match_assert(THIS_FILE, 458, endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 459, TEST_FLAG(endpoint->flags, _endpoint_connected));
 
-	if (TEST_BIT(endpoint->flags, _endpoint_connected))
+	bytes_written = (short)send(endpoint->socket, (char const *)buffer, length, 0);
+	switch (bytes_written)
 	{
-		bytes_written = (short)send(endpoint->socket, (char const *)buffer, length, 0);
-		switch (bytes_written)
+	case SOCKET_ERROR:
+		wsa_error = WSAGetLastError();
+		switch (wsa_error)
 		{
-		case SOCKET_ERROR:
-			wsa_error = WSAGetLastError();
-			switch (wsa_error)
-			{
-			case WSAEWOULDBLOCK:
-				bytes_written = _transport_readwrite_error_would_block;
-				break;
-			case WSAEHOSTUNREACH:
-				bytes_written = _transport_write_error_unreachable;
-				break;
-			default:
-				{
-					error(error_level(wsa_error), "transport:write: send() failed w/ unknown error '%s'", winsock_error_to_string(WSAGetLastError()));
-					bytes_written = _transport_readwrite_error_unknown;
-				}
-				break;
-			}
+		case WSAEWOULDBLOCK:
+			bytes_written = _transport_readwrite_error_would_block;
 			break;
 		default:
-			match_assert(THIS_FILE, 632, bytes_written>0);
+			{
+				error(_error_silent, "transport_endpoint_write(): send() failed w/ error '%s'", winsock_error_to_string(wsa_error));
+				bytes_written = _transport_readwrite_error_unknown;
+			}
 			break;
 		}
-	}
-	else
-	{
-		bytes_written = 0;
+		break;
+	default:
+		match_assert(THIS_FILE, 476, bytes_written>0);
+		break;
 	}
 
 	return bytes_written;
@@ -476,12 +459,12 @@ short transport_endpoint_read_from(transport_endpoint *endpoint, void *buffer, s
 	int address_length = k_socket_address_size;
 	short bytes_read;
 
-	match_assert(THIS_FILE, 655, endpoint!=NULL);
-	match_assert(THIS_FILE, 656, buffer!=NULL);
-	match_assert(THIS_FILE, 657, length>0);
-	match_assert(THIS_FILE, 658, source!=NULL);
-	match_assert(THIS_FILE, 659, endpoint->socket!=INVALID_SOCKET);
-	match_assert(THIS_FILE, 660, endpoint->type!=_transport_type_unix);
+	match_assert(THIS_FILE, 493, endpoint!=NULL);
+	match_assert(THIS_FILE, 494, buffer!=NULL);
+	match_assert(THIS_FILE, 495, length>0);
+	match_assert(THIS_FILE, 496, source!=NULL);
+	match_assert(THIS_FILE, 497, endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 498, endpoint->type!=_transport_type_unix);
 
 	bytes_read = (short)recvfrom(endpoint->socket, (char *)buffer, length, 0, (sockaddr *)address_buffer, &address_length);
 	if (bytes_read == SOCKET_ERROR)
@@ -493,13 +476,13 @@ short transport_endpoint_read_from(transport_endpoint *endpoint, void *buffer, s
 		}
 		else
 		{
-			error(error_level(wsa_error), "transport:read: recvfrom() failed w/ unknown error '%s'", winsock_error_to_string(WSAGetLastError()));
+			error(_error_silent, "transport_endpoint_read_from(): recvfrom() failed w/ error '%s'", winsock_error_to_string(wsa_error));
 			bytes_read = _transport_readwrite_error_unknown;
 		}
 	}
 	else
 	{
-		match_assert(THIS_FILE, 683, bytes_read>=0);
+		match_assert(THIS_FILE, 519, bytes_read>=0);
 		transport_endpoint_get_transport_address(address_length, address_buffer, source);
 	}
 
@@ -508,20 +491,19 @@ short transport_endpoint_read_from(transport_endpoint *endpoint, void *buffer, s
 
 short transport_endpoint_write_to(transport_endpoint *endpoint, void const *buffer, short length, transport_address const *destination)
 {
-	short bytes_written = _transport_readwrite_error_unknown;
+	short bytes_written;
 
-	match_assert(THIS_FILE, 701, endpoint!=NULL);
-	match_assert(THIS_FILE, 702, buffer!=NULL);
-	match_assert(THIS_FILE, 703, length>0);
-	match_assert(THIS_FILE, 704, destination!=NULL);
-	match_assert(THIS_FILE, 705, endpoint->socket!=INVALID_SOCKET);
-	match_assert(THIS_FILE, 706, endpoint->type!=_transport_type_unix);
+	match_assert(THIS_FILE, 536, endpoint!=NULL);
+	match_assert(THIS_FILE, 537, buffer!=NULL);
+	match_assert(THIS_FILE, 538, length>0);
+	match_assert(THIS_FILE, 539, destination!=NULL);
+	match_assert(THIS_FILE, 540, endpoint->socket!=INVALID_SOCKET);
+	match_assert(THIS_FILE, 541, endpoint->type!=_transport_type_unix);
 
 	byte address_buffer[k_socket_address_size];
 	long address_length;
 
-	if (transport_available() &&
-		transport_endpoint_get_socket_address(destination, &address_length, address_buffer))
+	if (transport_endpoint_get_socket_address(destination, &address_length, address_buffer))
 	{
 		bytes_written = (short)sendto(endpoint->socket, (char const *)buffer, length, 0, (sockaddr const *)address_buffer, address_length);
 		if (bytes_written == SOCKET_ERROR)
@@ -531,19 +513,15 @@ short transport_endpoint_write_to(transport_endpoint *endpoint, void const *buff
 			{
 				bytes_written = _transport_readwrite_error_would_block;
 			}
-			else if (wsa_error == WSAEHOSTUNREACH)
-			{
-				bytes_written = _transport_write_error_unreachable;
-			}
 			else
 			{
-				error(error_level(wsa_error), "transport:write: sendto() '%s' failed w/ unknown error '%s'", transport_address_get_string(destination), winsock_error_to_string(WSAGetLastError()));
+				error(_error_silent, "transport_endpoint_write_to(): sendto() failed w/ error '%s'", winsock_error_to_string(wsa_error));
 				bytes_written = _transport_readwrite_error_unknown;
 			}
 		}
 		else
 		{
-			match_assert(THIS_FILE, 738, bytes_written>=0);
+			match_assert(THIS_FILE, 565, bytes_written>=0);
 		}
 	}
 
@@ -554,7 +532,7 @@ bool transport_endpoint_readable(transport_endpoint *endpoint)
 {
 	bool readable;
 
-	match_assert(THIS_FILE, 751, endpoint!=NULL);
+	match_assert(THIS_FILE, 577, endpoint!=NULL);
 
 	if (endpoint->socket != INVALID_SOCKET)
 	{
@@ -587,7 +565,7 @@ bool transport_endpoint_writeable(transport_endpoint *endpoint)
 {
 	bool writeable;
 
-	match_assert(THIS_FILE, 790, endpoint!=NULL);
+	match_assert(THIS_FILE, 613, endpoint!=NULL);
 
 	if (endpoint->socket != INVALID_SOCKET)
 	{
@@ -611,21 +589,21 @@ bool transport_endpoint_writeable(transport_endpoint *endpoint)
 
 bool transport_endpoint_connected(transport_endpoint *endpoint)
 {
-	match_assert(THIS_FILE, 814, endpoint!=NULL);
+	match_assert(THIS_FILE, 634, endpoint!=NULL);
 
 	return TEST_BIT(endpoint->flags, _endpoint_connected);
 }
 
 bool transport_endpoint_listening(transport_endpoint *endpoint)
 {
-	match_assert(THIS_FILE, 822, endpoint!=NULL);
+	match_assert(THIS_FILE, 642, endpoint!=NULL);
 
 	return TEST_BIT(endpoint->flags, _endpoint_listening);
 }
 
 bool transport_endpoint_blocking(transport_endpoint *endpoint)
 {
-	match_assert(THIS_FILE, 830, endpoint!=NULL);
+	match_assert(THIS_FILE, 650, endpoint!=NULL);
 
 	return TEST_BIT(endpoint->flags, _endpoint_blocking);
 }
@@ -634,8 +612,8 @@ static bool transport_endpoint_create_socket(transport_endpoint *endpoint, trans
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 959, endpoint);
-	match_assert(THIS_FILE, 960, address);
+	match_assert(THIS_FILE, 663, endpoint);
+	match_assert(THIS_FILE, 664, address);
 
 	if (endpoint->socket == INVALID_SOCKET)
 	{
@@ -658,7 +636,7 @@ static bool transport_endpoint_create_socket(transport_endpoint *endpoint, trans
 			socket_protocol = IPPROTO_TCP;
 			break;
 		default:
-			match_vassert(THIS_FILE, 985, false, "unknown endpoint type");
+			match_vassert(THIS_FILE, 689, false, "unknown endpoint type");
 			break;
 		}
 
@@ -687,7 +665,7 @@ static bool transport_endpoint_create_socket(transport_endpoint *endpoint, trans
 	}
 	else
 	{
-		error(_error_silent, "transport:endpoint: socket() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
+		error(_error_silent, "transport_endpoint_create_socket() failed: error= %s", winsock_error_to_string(WSAGetLastError()));
 	}
 
 	return success;
@@ -697,8 +675,8 @@ static bool transport_endpoint_get_socket_address(transport_address const *addre
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1023, address);
-	match_assert(THIS_FILE, 1024, socket_address_size);
+	match_assert(THIS_FILE, 725, address);
+	match_assert(THIS_FILE, 726, socket_address_size);
 
 	*socket_address_size = 0;
 
@@ -736,7 +714,7 @@ static bool transport_endpoint_get_socket_address(transport_address const *addre
 		}
 		break;
 	default:
-		error(_error_silent, "transport:endpoint: get_socket_address() failed: unknown address type %d", address->address_length);
+		error(_error_silent, "transport_endpoint_get_socket_address() failed: unknown address type");
 		break;
 	}
 
@@ -747,15 +725,14 @@ static bool transport_endpoint_get_transport_address(long socket_address_length,
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 1075, socket_address_length>=0 && socket_address_length<=k_socket_address_size);
-	match_assert(THIS_FILE, 1076, address);
+	match_assert(THIS_FILE, 777, socket_address_length>=0 && socket_address_length<=k_socket_address_size);
 
 	switch (socket_address_length)
 	{
 	case sizeof(sockaddr_in):
 		{
 			sockaddr_in const *ipv4_address = (sockaddr_in const *)socket_address_buffer;
-			match_assert(THIS_FILE, 1084, ipv4_address->sin_family == AF_INET);
+			match_assert(THIS_FILE, 784, ipv4_address->sin_family == AF_INET);
 
 			address->address.ipv4_address = SWAP4(ipv4_address->sin_addr.S_un.S_addr);
 			address->port = SWAP2(ipv4_address->sin_port);
@@ -766,7 +743,7 @@ static bool transport_endpoint_get_transport_address(long socket_address_length,
 	case sizeof(sockaddr_in6):
 		{
 			sockaddr_in6 const *ipv6_address = (sockaddr_in6 const *)socket_address_buffer;
-			match_assert(THIS_FILE, 1095, ipv6_address->sin6_family == AF_INET6);
+			match_assert(THIS_FILE, 795, ipv6_address->sin6_family == AF_INET6);
 
 			address->address.ipv6_address[0] = SWAP2(ipv6_address->sin6_addr.s6_words[0]);
 			address->address.ipv6_address[1] = SWAP2(ipv6_address->sin6_addr.s6_words[1]);
@@ -783,7 +760,7 @@ static bool transport_endpoint_get_transport_address(long socket_address_length,
 		break;
 	default:
 		{
-			error(_error_silent, "transport:endpoint: get_transport_address() failed: unknown address type %d", socket_address_length);
+			error(_error_silent, "transport_endpoint_get_transport_address(): unknown address type");
 			csmemset(address, 0, sizeof(*address));
 		}
 		break;

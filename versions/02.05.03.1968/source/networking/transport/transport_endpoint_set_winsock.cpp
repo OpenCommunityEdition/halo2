@@ -34,10 +34,10 @@ static int __cdecl poll_endpoint_array_compare_proc(void const *a, void const *b
 
 transport_endpoint_set *transport_endpoint_set_create(short maximum_endpoints)
 {
-	match_assert(THIS_FILE, 46, maximum_endpoints>0);
-	match_assert(THIS_FILE, 47, maximum_endpoints<=FD_SETSIZE);
+	match_assert(THIS_FILE, 44, maximum_endpoints>0);
+	match_assert(THIS_FILE, 45, maximum_endpoints<=FD_SETSIZE);
 
-	transport_endpoint_set *new_set = (transport_endpoint_set *)match_malloc(THIS_FILE, 49, sizeof(transport_endpoint_set));
+	transport_endpoint_set *new_set = (transport_endpoint_set *)match_malloc(THIS_FILE, 47, sizeof(transport_endpoint_set));
 	if (new_set != NULL)
 	{
 		if (maximum_endpoints <= FD_SETSIZE)
@@ -53,15 +53,15 @@ transport_endpoint_set *transport_endpoint_set_create(short maximum_endpoints)
 			}
 			else
 			{
-				error(_error_silent, "transport:endpoint: OUT OF MEMORY - transport_endpoint_set_create failed");
-				match_free(THIS_FILE, 65, new_set);
+				error(_error_silent, "transport_endpoint_set_create() failed: out of memory");
+				match_free(THIS_FILE, 63, new_set);
 				new_set = NULL;
 			}
 		}
 		else
 		{
-			error(_error_silent, "transport:endpoint: OUT OF MEMORY - transport_endpoint_set_create failed");
-			match_free(THIS_FILE, 72, new_set);
+			error(_error_silent, "transport_endpoint_set_create() failed: out of memory");
+			match_free(THIS_FILE, 70, new_set);
 			new_set = NULL;
 		}
 	}
@@ -71,18 +71,18 @@ transport_endpoint_set *transport_endpoint_set_create(short maximum_endpoints)
 
 void transport_endpoint_set_delete(transport_endpoint_set *set)
 {
-	match_assert(THIS_FILE, 83, set!=NULL);
-	match_assert(THIS_FILE, 84, set->endpoint_array!=NULL);
+	match_assert(THIS_FILE, 81, set!=NULL);
+	match_assert(THIS_FILE, 82, set->endpoint_array!=NULL);
 
-	match_free(THIS_FILE, 86, set->endpoint_array);
-	match_free(THIS_FILE, 87, set);
+	match_free(THIS_FILE, 84, set->endpoint_array);
+	match_free(THIS_FILE, 85, set);
 }
 
 bool transport_endpoint_set_poll(transport_endpoint_set *set, unsigned short milliseconds_timeout)
 {
 	bool success = true;
 
-	match_assert(THIS_FILE, 101, set!=NULL);
+	match_assert(THIS_FILE, 99, set!=NULL);
 
 	timeval timeout;
 	timeout.tv_sec = 0;
@@ -132,7 +132,7 @@ bool transport_endpoint_set_poll(transport_endpoint_set *set, unsigned short mil
 	}
 	else if (i == SOCKET_ERROR)
 	{
-		error(_error_silent, "transport:endpoint: transport_endpoint_set_poll failed: select()");
+		error(_error_silent, "transport_endpoint_set_poll() failed: select()");
 		success = false;
 	}
 
@@ -141,8 +141,8 @@ bool transport_endpoint_set_poll(transport_endpoint_set *set, unsigned short mil
 
 bool transport_endpoint_set_add_endpoint(transport_endpoint_set *set, transport_endpoint *endpoint)
 {
-	match_assert(THIS_FILE, 170, set!=NULL);
-	match_assert(THIS_FILE, 171, endpoint!=NULL);
+	match_assert(THIS_FILE, 168, set!=NULL);
+	match_assert(THIS_FILE, 169, endpoint!=NULL);
 
 	short index = get_next_available_set_array_index(set);
 	bool success;
@@ -167,8 +167,8 @@ bool transport_endpoint_set_remove_endpoint(transport_endpoint_set *set, transpo
 	short i;
 	bool success = false;
 
-	match_assert(THIS_FILE, 199, set!=NULL);
-	match_assert(THIS_FILE, 200, endpoint!=NULL);
+	match_assert(THIS_FILE, 197, set!=NULL);
+	match_assert(THIS_FILE, 198, endpoint!=NULL);
 
 	for (i = 0; i <= set->max_index; i++)
 	{
@@ -188,14 +188,14 @@ bool transport_endpoint_set_remove_endpoint(transport_endpoint_set *set, transpo
 
 void transport_endpoint_set_rewind(transport_endpoint_set *set)
 {
-	match_assert(THIS_FILE, 222, set!=NULL);
+	match_assert(THIS_FILE, 220, set!=NULL);
 
 	set->current_index = 0;
 }
 
 transport_endpoint *transport_endpoint_set_get_next_endpoint(transport_endpoint_set *set)
 {
-	match_assert(THIS_FILE, 234, set!=NULL);
+	match_assert(THIS_FILE, 232, set!=NULL);
 
 	transport_endpoint *endpoint;
 	if (set->current_index <= set->max_index)
@@ -213,17 +213,15 @@ transport_endpoint *transport_endpoint_set_get_next_endpoint(transport_endpoint_
 
 short transport_endpoint_set_count_endpoints(transport_endpoint_set *set)
 {
-	match_assert(THIS_FILE, 252, set!=NULL);
+	match_assert(THIS_FILE, 250, set!=NULL);
 
 	return set->max_index + 1;
 }
 
-char const *winsock_error_to_string(int err)
+char *winsock_error_to_string(int err)
 {
-	static char errbuf[256];
-	char const *error_string = "";
-
-	error_string = csnzprintf(errbuf, sizeof(errbuf), "<unknown winsock error %d>", err);
+	static char *error_string = "";
+	static int last_error;
 
 	switch (err)
 	{
@@ -470,7 +468,7 @@ char const *winsock_error_to_string(int err)
 	case WSA_MAXIMUM_WAIT_EVENTS:
 		error_string = "WSA_MAXIMUM_WAIT_EVENTS";
 		break;
-	case -1:
+	case WSA_WAIT_FAILED:
 		error_string = "WSA_WAIT_FAILED";
 		break;
 	case WSA_WAIT_IO_COMPLETION:
@@ -479,6 +477,15 @@ char const *winsock_error_to_string(int err)
 	case WSA_WAIT_TIMEOUT:
 		error_string = "WSA_WAIT_TIMEOUT";
 		break;
+	default:
+		error_string = "<unknown error>";
+		break;
+	}
+
+	if (err != last_error)
+	{
+		error(_error_log, "winsock error #%d: %s", err, error_string);
+		last_error = err;
 	}
 
 	return error_string;
@@ -488,7 +495,7 @@ char const *winsock_error_to_string(int err)
 
 static short get_next_available_set_array_index(transport_endpoint_set *set)
 {
-	match_assert(THIS_FILE, 408, set!=NULL);
+	match_assert(THIS_FILE, 416, set!=NULL);
 
 	/* an original bug: in a full set this is the index after the last one, which the caller writes to */
 	return set->max_index > set->array_size - 1 ? NONE : set->max_index + 1;

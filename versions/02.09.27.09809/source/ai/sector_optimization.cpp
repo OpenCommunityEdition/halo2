@@ -495,7 +495,9 @@ bool test_curvature_3_points(real_point3d *p0, real_point3d *p1, real_point3d *p
 	if (normalize2d(&v0) != 0.0)
 	{
 		vector_from_points2d(&projected1, &projected2, &v2);
-		if (normalize2d(&v2) != 0.0)
+		real length = normalize2d(&v2);
+
+		if (length != 0.0)
 		{
 			vector_from_points2d(&projected1, &projected3, &v3);
 			if (!(normalize2d(&v3) < 0.001))

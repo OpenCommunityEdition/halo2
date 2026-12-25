@@ -163,7 +163,7 @@ void c_block_filter_container_node::navigate_to_folder(long folder_index)
 		{
 			WTL::CTreeItem &tree_item = folder.container->tree_item;
 
-			tree_item.GetTreeView()->PostMessage(TVM_SELECTITEM, TVGN_CARET, (LPARAM)(HTREEITEM)tree_item);
+			folder.container->tree_item.GetTreeView()->PostMessage(TVM_SELECTITEM, TVGN_CARET, (LPARAM)(HTREEITEM)folder.container->tree_item);
 			break;
 		}
 	}

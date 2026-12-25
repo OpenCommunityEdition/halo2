@@ -72,11 +72,12 @@ static bool tag_file_cache_group_is_dirty(
 	c_tag_file_cache_versions const *old_versions,
 	c_tag_file_cache_versions const *current_versions)
 {
-	bool dirty = true;
-
 	match_assert(THIS_FILE, 76, group_version);
 	match_assert(THIS_FILE, 77, old_versions);
 	match_assert(THIS_FILE, 78, current_versions);
+
+	bool dirty = true;
+
 
 	if (tag_group_get(group_version->group_tag)->sync_flags == group_version->cache_types.get_unsafe())
 	{

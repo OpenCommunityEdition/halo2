@@ -188,13 +188,9 @@ void delete_compression_workspace(c_model_animation_graph const *graph, c_model_
 /* the largest squared distance between the corners of a node's bounds in both orientations */
 real compute_node_error_squared(c_model_animation_graph const *graph, long node_index, real_orientation const *orientation, real_orientation const *reference)
 {
+	s_additional_node_data const *additional_node_data = graph->get_additional_node_data(node_index);
 	real_point3d points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
 	real_point3d transformed_points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
-	real_point3d reference_points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
-	real_matrix4x3 matrix;
-	real_matrix4x3 reference_matrix;
-	real error_squared = 0.0f;
-	s_additional_node_data const *additional_node_data = graph->get_additional_node_data(node_index);
 
 	if (additional_node_data)
 	{
@@ -218,6 +214,11 @@ real compute_node_error_squared(c_model_animation_graph const *graph, long node_
 		set_real_point3d(&points[6], DEFAULT_NODE_RADIUS, DEFAULT_NODE_RADIUS, -DEFAULT_NODE_RADIUS);
 		set_real_point3d(&points[7], DEFAULT_NODE_RADIUS, DEFAULT_NODE_RADIUS, DEFAULT_NODE_RADIUS);
 	}
+
+	real_matrix4x3 matrix;
+	real_matrix4x3 reference_matrix;
+	real error_squared = 0.0f;
+	real_point3d reference_points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
 
 	matrix4x3_from_orientation(&matrix, orientation);
 	matrix4x3_from_orientation(&reference_matrix, reference);

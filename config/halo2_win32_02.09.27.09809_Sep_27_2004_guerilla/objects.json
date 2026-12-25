@@ -670,6 +670,7 @@
             "versions/02.09.27.09809/source/tag_files/tag_defaults.cpp": "blamlibWin32Tag_Debug/tag_defaults.obj",
             "versions/02.09.27.09809/source/tag_files/tag_file_index.cpp": "blamlibWin32Tag_Debug/tag_file_index.obj",
             "versions/02.09.27.09809/source/tag_files/tag_files.cpp": "blamlibWin32Tag_Debug/tag_files.obj",
+            "versions/02.09.27.09809/source/tag_files/tag_files_sync.cpp": "blamlibWin32Tag_Debug/tag_files_sync.obj",
             "versions/02.09.27.09809/source/tag_files/tag_group_dependencies.cpp": "blamlibWin32Tag_Debug/tag_group_dependencies.obj",
             "versions/02.09.27.09809/source/tag_files/tag_group_editing.cpp": "blamlibWin32Tag_Debug/tag_group_editing.obj",
             "versions/02.09.27.09809/source/tag_files/tag_group_loading.cpp": "blamlibWin32Tag_Debug/tag_group_loading.obj",

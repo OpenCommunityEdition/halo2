@@ -637,6 +637,7 @@
             "versions/02.09.27.09809/source/tag_files/tag_file_index.cpp": "blamlibWin32Tag_Debug/tag_file_index.obj",
             "versions/02.09.27.09809/source/tag_files/tag_file_system.cpp": "blamlibWin32Tag_Debug/tag_file_system.obj",
             "versions/02.09.27.09809/source/tag_files/tag_files.cpp": "blamlibWin32Tag_Debug/tag_files.obj",
+            "versions/02.09.27.09809/source/tag_files/tag_files_sync.cpp": "blamlibWin32Tag_Debug/tag_files_sync.obj",
             "versions/02.09.27.09809/source/tag_files/tag_files_sync_host_target.cpp": "blamlibWin32Tag_Debug/tag_files_sync_host_target.obj",
             "versions/02.09.27.09809/source/tag_files/tag_files_sync_pc.cpp": "blamlibWin32Tag_Debug/tag_files_sync_pc.obj",
             "versions/02.09.27.09809/source/tag_files/tag_group_dependencies.cpp": "blamlibWin32Tag_Debug/tag_group_dependencies.obj",

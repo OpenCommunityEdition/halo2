@@ -19,6 +19,7 @@
 #include "math/random_math.h"
 #include "objects/objects.h"
 #include "physics/havok.h"
+#include "saved_games/game_state_procs.h"
 #include "scenario/scenario.h"
 #include "sound/game_sound_deterministic.h"
 #include "sound/game_sound_player_effects.h"
@@ -38,7 +39,10 @@ enum
 
 enum
 {
-	k_tag_sync_havok_game_state_flags = 0x96
+	k_tag_sync_havok_game_state_flags = FLAG(_flush_physics_environment_bit) |
+		FLAG(_flush_networking_bit) |
+		FLAG(_doesnt_effect_location_after_death_bit) |
+		FLAG(_dont_cancel_pending_game_save_bit)
 };
 
 /* ---------- types */
@@ -170,9 +174,9 @@ void tag_files_sync_idle(void)
 	tag_files_sync_platform_idle();
 	if (tag_files_sync_platform_tags_changed())
 	{
-		unsigned long flags = 0;
-
 		tag_files_sync_platform_begin();
+
+		unsigned long flags = 0;
 
 		c_changed_tag_iterator *changed_tags = tag_files_sync_platform_iterator_new();
 		if (changed_tags != NULL)
@@ -199,7 +203,7 @@ void tag_files_sync_idle(void)
 		long tag_index;
 
 		tag_iterator_new(&iterator, NONE);
-		for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+		while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 		{
 			if (tag_marked_for_reload(tag_index))
 			{

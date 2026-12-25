@@ -9,11 +9,15 @@
 /* ---------- macros */
 
 /* THIS_FILE is the one of the file that uses it. */
+#ifdef _XBOX
 #define DEBUG_XBOX_MEMORY_CONSUMER(name, line) \
 	do \
 	{ \
 		debug_xbox_memory_consumer(name, THIS_FILE, line); \
 	} while (0)
+#else
+#define DEBUG_XBOX_MEMORY_CONSUMER(name, line) ((void)0)
+#endif
 
 #define match_malloc(file, line, size) debug_malloc(size, false, file, line, NULL, NULL, NULL)
 #define match_realloc(file, line, pointer, size) debug_realloc(pointer, size, false, file, line, NULL, NULL, NULL)
@@ -96,7 +100,6 @@ void xbox_memory_consumer_end(void);
 
 // Only the Xbox tells how much its libraries take.
 #ifndef _XBOX
-#define debug_xbox_memory_consumer(consumer, file, line) ((void)0)
 #define xbox_memory_consumer_end() ((void)0)
 #endif
 #endif

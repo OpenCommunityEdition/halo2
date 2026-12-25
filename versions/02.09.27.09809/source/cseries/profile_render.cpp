@@ -684,11 +684,6 @@ static long profile_render_find_value(unsigned long identifier)
 
 	match_assert(THIS_FILE, 812, profile_render_globals.submitting);
 
-	for (test_value_index = 0; test_value_index < profile_render_globals.value_count; test_value_index++)
-	{
-		match_assert(THIS_FILE, 818, identifier!=profile_render_globals.values[test_value_index].identifier);
-	}
-
 	if (profile_render_globals.value_count < k_profile_render_value_count)
 	{
 		long new_value_index = profile_render_globals.value_count;

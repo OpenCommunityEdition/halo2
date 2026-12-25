@@ -14752,3 +14752,9 @@ outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray
 outside 0x007B2C4C function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ
 outside 0x00817180 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
 outside 0x0040D084 property_field_defs.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
+
+# editor_ugly_startup_wtl.obj
+?wc@?1??GetWndClassInfo@?$CWindowImpl@VCDialogScrollView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@SAAAU_ATL_WNDCLASSINFOA@3@XZ@4U43@A = 0x007FC2E0 editor_ugly_startup_wtl.obj size:0x68
+?wc@?1??GetWndClassInfo@CMdid3dView@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U34@A = 0x00800A68 editor_ugly_startup_wtl.obj size:0x68
+?wc@?1??GetWndClassInfo@?$CWindowImpl@VCOptionsView@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@SAAAU_ATL_WNDCLASSINFOA@3@XZ@4U43@A = 0x00800AD0 editor_ugly_startup_wtl.obj size:0x68
+?wc@?1??GetWndClassInfo@?$CSplitterWindowT@$00@WTL@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U45@A = 0x00800C78 editor_ugly_startup_wtl.obj size:0x68

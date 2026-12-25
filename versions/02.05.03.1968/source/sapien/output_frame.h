@@ -77,7 +77,7 @@ public:
 
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		return COutputMainFrame::PreTranslateMessage((MSG *)lParam);
+		return CMDIChildWindowImpl<COutputMainFrame>::PreTranslateMessage((MSG *)lParam);
 	}
 
 	COutputView m_view;

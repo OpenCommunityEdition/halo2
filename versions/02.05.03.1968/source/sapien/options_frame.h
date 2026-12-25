@@ -76,7 +76,14 @@ public:
 
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		return COptionsMainFrame::PreTranslateMessage((MSG *)lParam);
+		MSG *pMsg = (MSG *)lParam;
+
+		if (CMDIChildWindowImpl<COptionsMainFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return m_view.PreTranslateMessage(pMsg);
 	}
 
 	COptionsView m_view;

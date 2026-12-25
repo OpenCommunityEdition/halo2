@@ -10649,3 +10649,6 @@ _tag_file_index_file_packet = 0x007C97E4 tag_file_index.obj size:0x14
 ?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
 # main.obj
 ?x_recursion_lock@?1??main_halt_and_catch_fire@@YAXXZ@4_NA = 0x008D7ED0 main.obj size:0x1
+
+# synchronize_environment_objects.obj: the catch block of basic_string::_Copy returns the address where to go on
+outside 0x0040A15D synchronize_environment_objects.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D

@@ -134,6 +134,14 @@ private:
 	std::map<long, long> environment_objects;
 };
 
+/* ---------- templates */
+
+template<typename t_type>
+inline bool in_range(t_type const &value, t_type const &minimum, t_type const &maximum)
+{
+	return value >= minimum && value <= maximum;
+}
+
 /* ---------- code */
 
 void synchronize_environment_objects(char **arguments)
@@ -404,7 +412,7 @@ s_scenario_object *c_environment_object_updater::get_scenario_object_from_enviro
 	{
 		tag_block *block = scenario_environment_object_find_object_block(scenario_index, environment_object);
 
-		if (block && environment_object->object_index >= 0 && environment_object->object_index <= block->count - 1)
+		if (block && in_range(environment_object->object_index, 0L, block->count - 1))
 		{
 			scenario_object = (s_scenario_object *)tag_block_get_element(block, environment_object->object_index);
 		}

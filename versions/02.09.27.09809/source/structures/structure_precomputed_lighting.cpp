@@ -27,7 +27,9 @@ void precomputed_lighting_dispose_from_old_map(void)
 void precomputed_lighting_initialize_for_new_structure_bsp(void)
 {
 #ifdef TAG_BUILD
-	tag_block_resize(&global_structure_bsp_get()->precomputed_lighting, 0);
+	structure_bsp *structure = global_structure_bsp_get();
+
+	tag_block_resize(&structure->precomputed_lighting, 0);
 #endif
 }
 

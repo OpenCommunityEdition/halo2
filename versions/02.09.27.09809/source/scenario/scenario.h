@@ -368,7 +368,12 @@ struct scenario_starting_equipment
 	short game_types[4];
 	long unused1[12];
 	tag_reference item_collections[MAXIMUM_STARTING_EQUIPMENT_ITEM_COLLECTIONS];
+#ifdef TAG_BUILD
+	tag_reference unused_item_collection;
+	long unused2[12];
+#else
 	long unused2[14];
+#endif
 };
 
 struct scenario_netgame_equipment
@@ -447,6 +452,12 @@ char const *scenario_get_name(void);
 void scenario_debug_to_file(_iobuf *file);
 short global_structure_bsp_index_get(void);
 
+#ifdef TAG_BUILD
+void scenario_unload_level_only(void);
+void scenario_set_name_on_reload(char const *name);
+bool global_scenario_quick_load_get(void);
+#endif
+
 #ifdef DEBUG
 scenario *global_scenario_get(void);
 scenario *global_scenario_try_and_get(void);
@@ -463,6 +474,14 @@ e_scenario_type global_scenario_type_try_and_get(void);
 /* ---------- globals */
 
 extern long global_scenario_index;
+#ifdef DEBUG
+extern e_scenario_type global_scenario_type;
+#endif
+#ifdef TAG_BUILD
+extern bool global_scenario_load_masterchief;
+extern bool global_scenario_load_dervish;
+extern bool global_scenario_load_multiplayer_characters;
+#endif
 extern scenario *global_scenario;
 extern s_game_globals *global_game_globals;
 extern short global_structure_bsp_index;

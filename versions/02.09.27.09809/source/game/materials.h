@@ -118,6 +118,11 @@ public:
 	{
 		return m_index;
 	}
+
+	void next()
+	{
+		m_index++;
+	}
 #endif
 
 	c_global_material_type(string_id global_material_name);

@@ -6,8 +6,6 @@
 
 #include "tag_files/tag_groups.h"
 
-#ifdef TAG_BUILD
-
 /* ---------- constants */
 
 enum scenario_resource_type
@@ -56,6 +54,9 @@ struct s_scenario_split_resource_state
 
 /* ---------- prototypes */
 
+void scenario_resources_initialize(void);
+bool tag_is_scenario_resource(long tag_index);
+char const *scenario_get_scenario_resource_name(scenario_resource_type type);
 scenario_ai_resource_type scenario_get_active_ai_type(void);
 char const *scenario_get_ai_type_name(scenario_ai_resource_type type);
 bool scenario_unsplit_resources(long scenario_index);
@@ -68,20 +69,28 @@ void scenario_initialize_resource_state(s_scenario_split_resource_state *state);
 void scenario_save_resource_state(long scenario_index, s_scenario_split_resource_state *state);
 void scenario_restore_resource_state(long scenario_index, s_scenario_split_resource_state const *state);
 void scenario_destroy_resource_state(s_scenario_split_resource_state *state);
+bool scenario_load_scenario_resources_for_editing(long scenario_index);
+bool scenario_merge_scenario_resources(long scenario_index);
 bool scenario_merge_hs_source(long scenario_index);
 bool scenario_unsplit_hs_source(long scenario_index);
-bool scenario_active_ai_resource_editable(long scenario_index);
-bool scenario_delete_split_ai(struct scenario *scenario);
-bool scenario_set_active_ai_resource(long scenario_index, scenario_ai_resource_type type);
+bool scenario_add_hs_source(long scenario_index, char const *name);
+bool scenario_rebuild_hs_source(long scenario_index);
+bool scenario_split_hs_source(long scenario_index);
 bool scenario_save_ai_resource(long scenario_index, scenario_ai_resource_type type);
 bool scenario_split_ai_resources(long scenario_index, scenario_ai_resource_type type);
 bool scenario_merge_ai_resources(long scenario_index, bool for_editing);
+bool scenario_active_ai_resource_editable(long scenario_index);
+bool scenario_delete_split_ai(struct scenario *scenario);
+bool scenario_set_active_ai_resource(long scenario_index, scenario_ai_resource_type type);
+bool scenario_resource_can_edit_block_definition(long scenario_index, tag_block_definition const *definition, bool *block_in_resource);
+void scenario_resource_save_begin(scenario_resources_definition *resources);
+bool scenario_resource_save(long scenario_index, char const *name, scenario_resources_definition *resources, scenario_resource_type type, bool check_read_only);
+bool scenario_resource_save_end(scenario_resources_definition *resources, bool cancelled, bool save);
+bool scenario_resource_load(long scenario_index, scenario_resources_definition const *resources, scenario_resource_type type);
 
 /* ---------- globals */
 
 extern long default_scenario_ai_type;
 extern tag_block_definition scenario_resources_block;
-
-#endif // TAG_BUILD
 
 #endif // __SCENARIO_RESOURCE_DEFINITIONS_H__

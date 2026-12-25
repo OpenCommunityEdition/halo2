@@ -64,7 +64,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 	field_dialog* m_next_field_dialog;
-	field_information* m_field_info;
+	field_information* field_info;
 	CToolTipCtrl* m_tool_tip;
 	BOOL m_created;
 	tag_view_interface* m_field_parent;

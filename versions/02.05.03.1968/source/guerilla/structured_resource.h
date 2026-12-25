@@ -4,9 +4,10 @@
 
 /* ---------- headers */
 
+#include "cseries/cseries.h"
 #include <exception>
 #include <string>
-
+#include <boost/scoped_ptr.hpp>
 #include <boost/shared_ptr.hpp>
 
 /* ---------- types */
@@ -39,7 +40,7 @@ public:
 
 		const_iterator& operator++()
 		{
-			if (m_node)
+			if (m_node.get())
 			{
 				m_node = m_node->get_sibling(m_name.c_str());
 			}
@@ -49,12 +50,17 @@ public:
 
 		structured_resource_node const& operator*()
 		{
-			if (!m_node)
+			if (m_node.get())
 			{
-				throw std::exception("node does not exist");
+				return *m_node;
 			}
 
-			return *m_node;
+			throw std::exception("node does not exist");
+		}
+
+		bool operator!=(const_iterator const& other) const
+		{
+			return m_node.get() != other.m_node.get();
 		}
 
 		operator bool() const
@@ -90,7 +96,7 @@ public:
 
 		iterator& operator++()
 		{
-			if (m_node)
+			if (m_node.get())
 			{
 				m_node = m_node->get_sibling(m_name.c_str());
 			}
@@ -100,12 +106,17 @@ public:
 
 		structured_resource_node& operator*()
 		{
-			if (!m_node)
+			if (m_node.get())
 			{
-				throw std::exception("node does not exist");
+				return *m_node;
 			}
 
-			return *m_node;
+			throw std::exception("node does not exist");
+		}
+
+		bool operator!=(iterator const& other) const
+		{
+			return m_node.get() != other.m_node.get();
 		}
 
 		operator bool() const
@@ -146,7 +157,7 @@ public:
 private:
 	class implementation;
 
-	implementation* m_implementation;
+	boost::scoped_ptr<implementation> m_implementation;
 };
 
 /* ---------- prototypes */

@@ -8,7 +8,7 @@ class field_information;
 class property_view_interface;
 
 /* The messages of the dialog of a field, and the address of the data that it edits. */
-class field_info_dialog_handler : public CMessageMap
+class ATL_NO_VTABLE field_info_dialog_handler : public CMessageMap
 {
 public:
 	virtual ~field_info_dialog_handler()
@@ -18,7 +18,7 @@ public:
 	virtual void reset_address(void *address) = 0;
 };
 
-class field_info_dialog_factory
+class ATL_NO_VTABLE field_info_dialog_factory
 {
 public:
 	virtual int get_dialog_id(field_information *field) = 0;

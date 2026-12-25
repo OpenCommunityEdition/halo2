@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "math/real_math_types.h"
 #include "sapien/selection_user_interface.h"
 
 /* ---------- types */
@@ -12,7 +13,7 @@ class create_tool_move_task;
 class visible_object_collection;
 
 /* The tool that selects, creates and moves the objects of a scenario, as its tasks see it. */
-class create_tool_interface : public selection_user_interface
+class __declspec(novtable) create_tool_interface : public selection_user_interface
 {
 public:
 	virtual bit_vector const &get_selected_items() = 0;

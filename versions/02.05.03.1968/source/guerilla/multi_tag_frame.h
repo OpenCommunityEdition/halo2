@@ -12,6 +12,83 @@
 
 /* ---------- types */
 
+// contains the grid that is shown, and passes everything on to it
+class CIHATEMFCGridView : public CView
+{
+	DECLARE_DYNCREATE(CIHATEMFCGridView)
+
+public:
+	CIHATEMFCGridView() :
+		active_grid(NULL)
+	{
+	}
+
+	virtual BOOL Create(LPCTSTR class_name, LPCTSTR window_name, DWORD style, const RECT& rect, CWnd* parent, UINT id, CCreateContext* context)
+	{
+		frame = dynamic_cast<tag_grid_frame_facade*>(parent);
+
+		return CView::Create(class_name, window_name, style | WS_CLIPCHILDREN, rect, parent, id, context);
+	}
+
+	virtual void OnInitialUpdate()
+	{
+		frame->initialize_everything();
+	}
+
+	virtual BOOL OnCmdMsg(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info)
+	{
+		return (active_grid && active_grid->on_command_message(id, code, extra, handler_info)) || CView::OnCmdMsg(id, code, extra, handler_info);
+	}
+
+	virtual void OnDraw(CDC* dc);
+
+	virtual void set_active_grid(edit_grid* grid)
+	{
+		if (active_grid)
+		{
+			active_grid->show_window(SW_HIDE);
+		}
+
+		active_grid = grid;
+
+		if (active_grid)
+		{
+			CRect rect;
+
+			GetClientRect(&rect);
+			active_grid->show_window(SW_SHOW);
+			active_grid->set_size(rect.Width(), rect.Height());
+		}
+	}
+
+	afx_msg void OnSetFocus(CWnd* old_window)
+	{
+		if (active_grid)
+		{
+			active_grid->set_focus();
+		}
+	}
+
+	afx_msg void OnSize(UINT type, int width, int height)
+	{
+		if (active_grid)
+		{
+			active_grid->set_size(width, height);
+		}
+	}
+
+	afx_msg int OnCreate(LPCREATESTRUCT create_struct)
+	{
+		return CView::OnCreate(create_struct);
+	}
+
+	DECLARE_MESSAGE_MAP()
+
+private:
+	tag_grid_frame_facade* frame;
+	edit_grid* active_grid;
+};
+
 class multi_tag_frame : public base_guerilla_child_frame, public tag_grid_frame_facade
 {
 	DECLARE_DYNCREATE(multi_tag_frame)

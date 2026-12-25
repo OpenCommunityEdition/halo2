@@ -39,8 +39,8 @@ public:
 
 	void* get_default_parameter(long parameter_index);
 	void* get_parameter(long parameter_index, unsigned long flags);
-	long get_category_index() const { return m_category_index; }
-	c_tag_with_template_information* get_tag_with_template_info() const { return m_tag_with_template_info; }
+	inline void clear_parameter(long parameter_index);
+	inline bool get_parameter_help(long parameter_index, e_tag_template_help_type type, s_tag_template_parameter_help* help);
 
 protected:
 	c_tag_template_category_information(block_information* parent, c_tag_with_template_information* tag_info, s_tag_template_category* category);
@@ -86,6 +86,8 @@ protected:
 /* the parameters of a tag that its template does not have */
 class c_tag_template_parameter_block_information : public block_information
 {
+	friend class c_tag_with_template_information;
+
 public:
 	c_tag_template_parameter_block_information(block_information* parent, tag_block* block, c_tag_with_template_information* tag_info);
 	virtual void* fixup_address(void* address, field_address_type type) const;
@@ -96,15 +98,36 @@ protected:
 
 class c_tag_with_template_information : public tag_information
 {
-	friend class c_tag_template_reference_information;
-	friend class c_tag_template_category_information;
-	friend class c_tag_template_parameter_information;
-
 public:
 	c_tag_with_template_information();
 	virtual ~c_tag_with_template_information();
 
 	virtual void tag_close();
+
+	tag_reference* get_template_reference() const
+	{
+		return m_template_definition->get_template_reference(tag_index, NULL);
+	}
+
+	bool get_parameter_help(long category_index, long parameter_index, e_tag_template_help_type type, s_tag_template_parameter_help* help) const
+	{
+		return m_template_definition->get_parameter_help(m_template_tag_index, tag_index, category_index, parameter_index, type, help);
+	}
+
+	void* get_default_parameter(long category_index, long parameter_index) const
+	{
+		return m_template_definition->get_default_parameter(m_template_tag_index, category_index, parameter_index);
+	}
+
+	void* get_parameter(long category_index, long parameter_index, unsigned long flags) const
+	{
+		return m_template_definition->get_parameter(m_template_tag_index, tag_index, category_index, parameter_index, flags);
+	}
+
+	void clear_parameter(long category_index, long parameter_index)
+	{
+		m_template_definition->clear_parameter(m_template_tag_index, tag_index, category_index, parameter_index);
+	}
 
 private:
 	virtual bool create_tag_fields_recursive(block_information* parent, field_information** link, tag_field* fields, void* address);
@@ -113,5 +136,17 @@ protected:
 	long m_template_tag_index;
 	s_tag_template_definition const* m_template_definition;
 };
+
+/* ---------- inline code */
+
+inline void c_tag_template_category_information::clear_parameter(long parameter_index)
+{
+	m_tag_with_template_info->clear_parameter(m_category_index, parameter_index);
+}
+
+inline bool c_tag_template_category_information::get_parameter_help(long parameter_index, e_tag_template_help_type type, s_tag_template_parameter_help* help)
+{
+	return m_tag_with_template_info->get_parameter_help(m_category_index, parameter_index, type, help);
+}
 
 #endif // __TAG_TEMPLATE_INFORMATION_H__

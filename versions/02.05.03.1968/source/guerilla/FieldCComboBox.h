@@ -8,6 +8,10 @@ class FieldCComboBox : public CComboBox
 {
 	DECLARE_DYNCREATE(FieldCComboBox)
 
+public:
+	FieldCComboBox();
+	virtual ~FieldCComboBox();
+
 protected:
 	afx_msg void OnSetFocus(CWnd* old_window);
 

@@ -6,6 +6,10 @@
 
 #include "math/real_math_types.h"
 
+/* ---------- forward declarations */
+
+union real_argb_color;
+
 /* ---------- types */
 
 /* Draws the parts of the markers with which objects are moved and turned. */

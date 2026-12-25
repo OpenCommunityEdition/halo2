@@ -35,9 +35,9 @@ void point2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_POINT2D_Y, m_y_edit);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_POINT2D_X, ((point2d*)m_field_info->address)->x);
-		TolerantDDX_Text(data_exchange, IDC_POINT2D_Y, ((point2d*)m_field_info->address)->y);
+		TolerantDDX_Text(data_exchange, IDC_POINT2D_X, ((point2d*)field_info->address)->x);
+		TolerantDDX_Text(data_exchange, IDC_POINT2D_Y, ((point2d*)field_info->address)->y);
 	}
 }

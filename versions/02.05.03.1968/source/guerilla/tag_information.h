@@ -310,9 +310,11 @@ private:
 	void parse(file_parser *parser);
 	void delete_element_recursive(tag_block *block, long index);
 
-protected:
+public:
 	tag_doc_interface *document;
 	long tag_index;
+
+protected:
 	unsigned long group_tag;
 
 	/* the field of the root block, which is in no tag definition */

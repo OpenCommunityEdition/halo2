@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "cseries/cseries.h"
 #include "guerilla/remote_command_field_dialog.h"
 #include "guerilla/resource.h"
 

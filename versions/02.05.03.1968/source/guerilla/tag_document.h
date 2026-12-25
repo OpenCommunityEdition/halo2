@@ -8,6 +8,7 @@
 #include <boost/shared_ptr.hpp>
 
 #include "guerilla/tag_information.h"
+#include "guerilla/tags_source_safe.h"
 
 /* ---------- types */
 
@@ -54,6 +55,7 @@ public:
 	static int multi_import_hack;
 
 	tag_information m_tag_information;
+	boost::shared_ptr<tag_source_safe_object> m_source_safe_object;
 
 protected:
 	void revert_state(tag_document_undo_stack* source_stack, tag_document_undo_stack* dest_stack);
@@ -68,7 +70,6 @@ protected:
 
 	friend void update_tag_document(void* document, long tag_index, long unused);
 
-	tag_document_undo_state_ptr m_undo_state;
 	bool m_updating;
 	tag_document_undo_stack m_undo_stack;
 	tag_document_undo_stack m_redo_stack;

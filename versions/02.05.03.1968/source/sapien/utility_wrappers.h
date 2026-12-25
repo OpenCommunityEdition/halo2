@@ -9,7 +9,10 @@
 
 /* ---------- constants */
 
+/* property_field_factory.cpp included this header by its full path. */
+#ifndef UTILITY_WRAPPERS_H
 #define UTILITY_WRAPPERS_H "..\\..\\source\\sapien\\utility_wrappers.h"
+#endif
 
 /* ---------- types */
 
@@ -106,12 +109,12 @@ struct dynamic_array_wrapper : public dynamic_array
 
 	iterator end()
 	{
-		return begin() + count;
+		return (iterator)elements + count;
 	}
 
 	const_iterator end() const
 	{
-		return begin() + count;
+		return (const_iterator)elements + count;
 	}
 
 	long size() const

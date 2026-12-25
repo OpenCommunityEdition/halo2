@@ -1,14 +1,12 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "guerilla/structured_resource.h"
+#include <map>
 #include <msxml2.h>
 #include <comdef.h>
 #include <comdefsp.h>
 #include <shlwapi.h>
-#include <map>
-#include <boost/scoped_ptr.hpp>
-#include "cseries/cseries.h"
-#include "guerilla/structured_resource.h"
 
 /* ---------- constants */
 
@@ -27,7 +25,7 @@ public:
 
 	virtual structured_resource_node& operator[](char const* name)
 	{
-		if (!get_node_ref(name, true))
+		if (!get_node_ref(name, true).get())
 		{
 			add_child(name);
 		}
@@ -54,6 +52,7 @@ public:
 	virtual iterator add_child(char const* name)
 	{
 		IXMLDOMElementPtr new_element;
+		IXMLDOMNodePtr new_node;
 		IXMLDOMDocumentPtr doc;
 
 		m_element->get_ownerDocument(&doc);
@@ -61,7 +60,7 @@ public:
 
 		structured_resource_node_implementation* first_child = get_node_ref(name, true).get();
 
-		doc->createElement(_bstr_t(name), &new_element);
+		doc->createElement(bstr_t(name), &new_element);
 		m_element->appendChild(new_element, NULL);
 
 		return iterator(name, first_child == NULL ? get_node_ref(name, true) :
@@ -82,7 +81,7 @@ public:
 	{
 		boost::shared_ptr<structured_resource_node_implementation> sibling = find_sibling();
 
-		while (sibling && !sibling->match_name(name))
+		while (sibling.get() && !sibling->match_name(name))
 		{
 			sibling = sibling->find_sibling();
 		}
@@ -92,9 +91,9 @@ public:
 
 	virtual boost::shared_ptr<structured_resource_node const> get_sibling(char const* name) const
 	{
-		boost::shared_ptr<structured_resource_node_implementation const> sibling = find_sibling();
+		boost::shared_ptr<structured_resource_node_implementation> sibling = find_sibling();
 
-		while (sibling && !sibling->match_name(name))
+		while (sibling.get() && !sibling->match_name(name))
 		{
 			sibling = sibling->find_sibling();
 		}
@@ -102,14 +101,14 @@ public:
 		return sibling;
 	}
 
-	virtual void store_datum(_variant_t const& datum)
+	virtual void store_datum(variant_t const& datum)
 	{
 		m_element->put_nodeTypedValue(datum);
 	}
 
-	virtual _variant_t retrieve_datum() const
+	virtual variant_t retrieve_datum() const
 	{
-		_variant_t datum;
+		variant_t datum;
 
 		m_element->get_nodeTypedValue(&datum);
 
@@ -122,7 +121,7 @@ private:
 		CString node_name(name);
 		boost::shared_ptr<structured_resource_node_implementation>& node = m_children[node_name];
 
-		if (!node)
+		if (!node.get())
 		{
 			IXMLDOMNodeListPtr children;
 			long child_count;
@@ -130,7 +129,7 @@ private:
 			m_element->get_childNodes(&children);
 			children->get_length(&child_count);
 
-			for (long child_index = 0; child_index < child_count && !node; child_index++)
+			for (long child_index = 0; child_index < child_count && !node.get(); child_index++)
 			{
 				IXMLDOMNodePtr child;
 
@@ -144,7 +143,7 @@ private:
 
 					child_element->get_tagName(&tag_name);
 
-					_bstr_t child_name(tag_name, false);
+					bstr_t child_name(tag_name, false);
 
 					if (strcmp(child_name, name) == 0)
 					{
@@ -154,9 +153,9 @@ private:
 			}
 		}
 
-		if (node && node->get_sibling(name) && !allow_multiple)
+		if (node.get() && node->get_sibling(name).get() != NULL && !allow_multiple)
 		{
-			throw std::exception("trying to access multple nodes of the same name through the [] operator");
+			throw std::exception("trying to access multple nodes of the same name, use get_first_child");
 		}
 
 		return node;
@@ -168,7 +167,7 @@ private:
 
 		m_element->get_tagName(&tag_name);
 
-		_bstr_t node_name(tag_name, false);
+		bstr_t node_name(tag_name, false);
 
 		return strcmp(node_name, name) == 0;
 	}
@@ -183,7 +182,7 @@ private:
 		{
 			m_sibling.reset();
 		}
-		else if (!m_sibling || sibling_node != m_sibling->m_element)
+		else if (!m_sibling.get() || sibling_node != m_sibling->m_element)
 		{
 			m_sibling.reset(new structured_resource_node_implementation(sibling_node));
 		}
@@ -221,21 +220,23 @@ structured_resource_document::structured_resource_document(char const* file_name
 
 structured_resource_document::~structured_resource_document()
 {
-	delete m_implementation;
 }
 
 structured_resource_node const* structured_resource_document::load_data() const
 {
 	VARIANT_BOOL success = VARIANT_FALSE;
+	structured_resource_node const* result;
 
 	if (!m_implementation->m_file_name.IsEmpty() && PathFileExists(m_implementation->m_file_name))
 	{
-		m_implementation->m_document->load(_variant_t(m_implementation->m_file_name), &success);
+		m_implementation->m_document->load(variant_t(m_implementation->m_file_name), &success);
 
 		if (!success)
 		{
-			return NULL;
+			result = NULL;
 		}
+		else
+		{
 
 		IXMLDOMElementPtr root;
 		BSTR tag_name;
@@ -243,16 +244,21 @@ structured_resource_node const* structured_resource_document::load_data() const
 		m_implementation->m_document->get_documentElement(&root);
 		root->get_tagName(&tag_name);
 
-		_bstr_t node_name(tag_name, false);
+		bstr_t node_name(tag_name, false);
 
-		match_assert(THIS_FILE, 264, node_name==_bstr_t("ROOT"));
+		match_assert(THIS_FILE, 264, node_name==bstr_t("ROOT"));
 
 		m_implementation->m_root.reset(new structured_resource_node_implementation(root));
 
-		return m_implementation->m_root.get();
+		result = m_implementation->m_root.get();
+		}
+	}
+	else
+	{
+		result = m_implementation->m_root.get();
 	}
 
-	return m_implementation->m_root.get();
+	return result;
 }
 
 structured_resource_node& structured_resource_document::edit_data()
@@ -275,12 +281,12 @@ structured_resource_node& structured_resource_document::edit_data()
 
 void structured_resource_document::save_data()
 {
-	m_implementation->m_document->save(_variant_t(m_implementation->m_file_name));
+	m_implementation->m_document->save(variant_t(m_implementation->m_file_name));
 }
 
 structured_resource_node& operator<<(structured_resource_node& node, bool value)
 {
-	_variant_t datum;
+	variant_t datum;
 
 	datum.vt = VT_BOOL;
 	datum.bVal = value;
@@ -305,7 +311,7 @@ structured_resource_node& operator<<(structured_resource_node& node, long value)
 
 structured_resource_node& operator<<(structured_resource_node& node, unsigned long value)
 {
-	_variant_t datum;
+	variant_t datum;
 
 	datum.vt = VT_UI4;
 	datum.ulVal = value;
@@ -316,7 +322,7 @@ structured_resource_node& operator<<(structured_resource_node& node, unsigned lo
 
 structured_resource_node& operator<<(structured_resource_node& node, int value)
 {
-	_variant_t datum;
+	variant_t datum;
 
 	datum.vt = VT_INT;
 	datum.intVal = value;
@@ -327,7 +333,7 @@ structured_resource_node& operator<<(structured_resource_node& node, int value)
 
 structured_resource_node& operator<<(structured_resource_node& node, unsigned int value)
 {
-	_variant_t datum;
+	variant_t datum;
 
 	datum.vt = VT_UINT;
 	datum.uintVal = value;
@@ -345,7 +351,7 @@ structured_resource_node& operator<<(structured_resource_node& node, char const*
 
 structured_resource_node const& operator>>(structured_resource_node const& node, bool& value)
 {
-	_variant_t datum = node.retrieve_datum();
+	variant_t datum = node.retrieve_datum();
 
 	datum.ChangeType(VT_BOOL);
 	value = datum.bVal != 0;
@@ -355,7 +361,7 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 
 structured_resource_node const& operator>>(structured_resource_node const& node, unsigned long& value)
 {
-	_variant_t datum = node.retrieve_datum();
+	variant_t datum = node.retrieve_datum();
 
 	datum.ChangeType(VT_UI4);
 	value = datum.ulVal;
@@ -365,7 +371,7 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 
 structured_resource_node const& operator>>(structured_resource_node const& node, int& value)
 {
-	_variant_t datum = node.retrieve_datum();
+	variant_t datum = node.retrieve_datum();
 
 	datum.ChangeType(VT_INT);
 	value = datum.intVal;
@@ -375,7 +381,7 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 
 structured_resource_node const& operator>>(structured_resource_node const& node, unsigned int& value)
 {
-	_variant_t datum = node.retrieve_datum();
+	variant_t datum = node.retrieve_datum();
 
 	datum.ChangeType(VT_UINT);
 	value = datum.uintVal;

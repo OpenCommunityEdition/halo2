@@ -43,10 +43,51 @@ public:
 	{
 	}
 
-	virtual void save_preferences(structured_resource_node& node);
-	virtual void load_preferences(structured_resource_node const& node);
-	virtual void dump_parameters(char const* tag_name, unsigned long group_tag, import_parameters* parameters);
-	virtual void get_options(char const* tag_name, unsigned long group_tag, boost::shared_ptr<import_options> options, bool enabled);
+	virtual void save_preferences(structured_resource_node& node)
+	{
+		structured_resource_node::iterator child = node.add_child(m_definition->name);
+
+		(*child)["ENABLED"] << m_enabled;
+		(*child)["SELECTION"] << m_selection;
+	}
+
+	virtual void load_preferences(structured_resource_node const& node)
+	{
+		structured_resource_node::const_iterator child = node.get_first_child(m_definition->name);
+
+		if (child)
+		{
+			(*child)["ENABLED"] >> m_enabled;
+			(*child)["SELECTION"] >> m_selection;
+		}
+	}
+
+	virtual void dump_parameters(char const* tag_name, unsigned long group_tag, import_parameters* parameters)
+	{
+		if (m_enabled)
+		{
+			parameters->add_argument(m_definition->get_argument(m_definition, tag_name, group_tag, m_definition->option_count ? m_selection : NONE));
+		}
+	}
+
+	virtual void get_options(char const* tag_name, unsigned long group_tag, boost::shared_ptr<import_options> options, bool enabled)
+	{
+		if (!enabled)
+		{
+			options = options->add_option_group(_import_option_label, group_tag == m_definition->group_tag ? m_definition->name : tag_group_get(group_tag)->name, NULL, false);
+			options->set_option_label(tag_name);
+			m_enabled = true;
+		}
+
+		if (m_definition->option_count)
+		{
+			options->add_option_group(_import_option_list, m_definition->name, &m_enabled, false)->set_option_list(m_definition->options, m_definition->option_count, &m_selection);
+		}
+		else
+		{
+			options->add_option_group(_import_option_group, m_definition->name, &m_enabled, false);
+		}
+	}
 
 private:
 	simple_import_definition const* m_definition;
@@ -116,7 +157,7 @@ boost::shared_ptr<import_class_factory_impl<simple_import_definition> > get_fact
 
 /* ---------- globals */
 
-static char const* animation_import_options[] =
+char const* animation_import_option_names[] =
 {
 	"animations",
 	"animations-clean"
@@ -127,11 +168,11 @@ simple_import_definition animation_import_definition =
 	"animation",
 	'antr',
 	animation_arg_from_tag,
-	NUMBEROF(animation_import_options),
-	animation_import_options
+	NUMBEROF(animation_import_option_names),
+	animation_import_option_names
 };
 
-static char const* bitmaps_import_options[] =
+char const* bitmaps_import_option_names[] =
 {
 	"bitmaps",
 	"bitmaps-debug"
@@ -142,11 +183,11 @@ simple_import_definition bitmaps_import_definition =
 	"bitmaps",
 	'bitm',
 	bitmaps_arg_from_tag,
-	NUMBEROF(bitmaps_import_options),
-	bitmaps_import_options
+	NUMBEROF(bitmaps_import_option_names),
+	bitmaps_import_option_names
 };
 
-static char const* render_model_import_options[] =
+char const* render_model_import_option_names[] =
 {
 	"render"
 };
@@ -156,11 +197,11 @@ simple_import_definition render_model_import_definition =
 	"render_model",
 	'mode',
 	render_model_arg_from_tag,
-	NUMBEROF(render_model_import_options),
-	render_model_import_options
+	NUMBEROF(render_model_import_option_names),
+	render_model_import_option_names
 };
 
-static char const* physics_import_options[] =
+char const* physics_import_option_names[] =
 {
 	"old-physics"
 };
@@ -170,11 +211,11 @@ simple_import_definition physics_import_definition =
 	"physics",
 	'phys',
 	physics_arg_from_tag,
-	NUMBEROF(physics_import_options),
-	physics_import_options
+	NUMBEROF(physics_import_option_names),
+	physics_import_option_names
 };
 
-static char const* collision_model_import_options[] =
+char const* collision_model_import_option_names[] =
 {
 	"collision"
 };
@@ -184,11 +225,11 @@ simple_import_definition collision_model_import_definition =
 	"collision_model",
 	'coll',
 	collision_model_arg_from_tag,
-	NUMBEROF(collision_model_import_options),
-	collision_model_import_options
+	NUMBEROF(collision_model_import_option_names),
+	collision_model_import_option_names
 };
 
-static char const* unicode_string_list_import_options[] =
+char const* unicode_string_list_import_option_names[] =
 {
 	"unicode-strings"
 };
@@ -198,8 +239,8 @@ simple_import_definition unicode_string_list_import_definition =
 	"unicode_string_list",
 	'ustr',
 	unicode_string_list_arg_from_tag,
-	NUMBEROF(unicode_string_list_import_options),
-	unicode_string_list_import_options
+	NUMBEROF(unicode_string_list_import_option_names),
+	unicode_string_list_import_option_names
 };
 
 import_factory_list global_import_class_list(import_factory_list()
@@ -227,14 +268,18 @@ boost::shared_ptr<import_class_factory_impl<simple_import_definition> > get_fact
 
 bool tag_has_import_class(unsigned long group_tag)
 {
-	return std::find_if(global_import_class_list.begin(), global_import_class_list.end(), boost::bind(&import_class_factory::matches_tag, _1, group_tag)) != global_import_class_list.end();
+	import_factory_list::iterator end = global_import_class_list.end();
+	import_factory_list::iterator factory = std::find_if(global_import_class_list.begin(), end, boost::bind(&import_class_factory::matches_tag, _1, group_tag));
+
+	return factory != end;
 }
 
 boost::shared_ptr<importer> get_import_class(unsigned long group_tag)
 {
-	import_factory_list::iterator factory = std::find_if(global_import_class_list.begin(), global_import_class_list.end(), boost::bind(&import_class_factory::matches_tag, _1, group_tag));
+	import_factory_list::iterator end = global_import_class_list.end();
+	import_factory_list::iterator factory = std::find_if(global_import_class_list.begin(), end, boost::bind(&import_class_factory::matches_tag, _1, group_tag));
 
-	return factory != global_import_class_list.end() ? (*factory)->create() : boost::shared_ptr<importer>();
+	return factory != end ? (*factory)->create() : boost::shared_ptr<importer>(static_cast<importer*>(NULL));
 }
 
 CString tag_name_get_path(char const* tag_name)
@@ -252,52 +297,6 @@ CString tag_name_get_path(char const* tag_name)
 	}
 
 	return path;
-}
-
-void simple_directory_importer::save_preferences(structured_resource_node& node)
-{
-	structured_resource_node::iterator child = node.add_child(m_definition->name);
-
-	(*child)["ENABLED"] << m_enabled;
-	(*child)["SELECTION"] << m_selection;
-}
-
-void simple_directory_importer::load_preferences(structured_resource_node const& node)
-{
-	structured_resource_node::const_iterator child = node.get_first_child(m_definition->name);
-
-	if (child)
-	{
-		(*child)["ENABLED"] >> m_enabled;
-		(*child)["SELECTION"] >> m_selection;
-	}
-}
-
-void simple_directory_importer::dump_parameters(char const* tag_name, unsigned long group_tag, import_parameters* parameters)
-{
-	if (m_enabled)
-	{
-		parameters->add_argument(m_definition->get_argument(m_definition, tag_name, group_tag, m_definition->option_count ? m_selection : NONE));
-	}
-}
-
-void simple_directory_importer::get_options(char const* tag_name, unsigned long group_tag, boost::shared_ptr<import_options> options, bool enabled)
-{
-	if (!enabled)
-	{
-		options = options->add_option_group(_import_option_label, group_tag == m_definition->group_tag ? m_definition->name : tag_group_get(group_tag)->name, NULL, false);
-		options->set_option_label(tag_name);
-		m_enabled = true;
-	}
-
-	if (m_definition->option_count)
-	{
-		options->add_option_group(_import_option_list, m_definition->name, &m_enabled, false)->set_option_list(m_definition->options, m_definition->option_count, &m_selection);
-	}
-	else
-	{
-		options->add_option_group(_import_option_group, m_definition->name, &m_enabled, false);
-	}
 }
 
 CString animation_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)

@@ -52,7 +52,7 @@
         },
         "game_executable": {
             "base": "game",
-            "flags": []
+            "flags": ["/DTOOL_BUILD"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]

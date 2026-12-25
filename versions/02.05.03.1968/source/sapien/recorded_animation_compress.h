@@ -15,7 +15,9 @@
 #define DECLARE_WRITE_TO_STREAM(type) \
 bool write_to_stream(type const &data) \
 { \
-	if (reserve_space(sizeof(type))) \
+	m_successful = m_successful && grow_stream(sizeof(type)); \
+	\
+	if (m_successful) \
 	{ \
 		csmemcpy(&m_stream[m_stream_size], &data, sizeof(type)); \
 		m_stream_size += sizeof(type); \
@@ -46,28 +48,22 @@ private:
 
 	bool grow_stream(long size)
 	{
-		bool success = m_stream.count >= size;
+		long new_size = m_stream_size + size;
+		bool success = m_stream.count >= new_size;
 
 		if (!success)
 		{
 			long new_count = m_stream.count;
 
-			while (new_count <= size)
+			while (new_count <= new_size)
 			{
 				new_count = 2 * new_count + 1;
 			}
 
-			success = dynamic_array_resize(&m_stream, new_count);
+			success = dynamic_array_resize(&m_stream, new_count) != false;
 		}
 
 		return success;
-	}
-
-	bool reserve_space(long size)
-	{
-		m_successful = m_successful && grow_stream(m_stream_size + size);
-
-		return m_successful;
 	}
 
 	DECLARE_WRITE_TO_STREAM(animation_playback_controller)

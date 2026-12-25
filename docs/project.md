@@ -41,11 +41,12 @@ has five more, only in `versions/02.05.03.1968/source`:
 |---|---|---|
 | `zlib` | zlib 1.1.4, with minizip's `zip.c` | [madler/zlib, tag v1.1.4](https://github.com/madler/zlib/tree/v1.1.4), with Bungie's changes |
 | `libtiff` | libtiff by Sam Leffler, 1992 | [the Halo 1 decomp](https://github.com/punpckhdq/halo/tree/main/source/bitmaps/libtiff), modified |
-| `boost` | Boost 1.28.0: the smart pointers, `bind`, `mem_fn`, `ref` and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `bind`, `config` and `utility` |
+| `boost` | Boost 1.28.0: the smart pointers, `function`, `bind`, `mem_fn`, `ref` and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `function`, `bind`, `config`, `type_traits`, `static_assert`, `preprocessor` and `utility`; `type.hpp` from `core` |
 | `wtl/atlmisc.h` | parts of `CString` of WTL 7.5, Common Public License (`CPL.TXT`) | [WTL on SourceForge](https://sourceforge.net/projects/wtl/) |
 | `tool/geometry/render_geometry/NvTriStrip*`, `VertexCache.h` | NvTriStrip by NVIDIA | [turbulenz/NvTriStrip](https://github.com/turbulenz/NvTriStrip) |
 | `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | `Strips.zip` of [the article](http://www.codercorner.com/Strips.htm), only the include lines and types changed |
 | `tool/lightmaps/NEUQUANT.*` | NeuQuant by Anthony Dekker, 1994, with the license in the file | the author's page is gone; compared with the copy in [libgd](https://github.com/libgd/libgd/blob/master/src/gd_nnquant.c), which is based on it |
+| `sapien/ProgressWindow.*` | `CProgressWnd` by Chris Maunder, 1998, with the notice in the files | "A Popup Progress Window" on [CodeProject](https://www.codeproject.com/Articles/73/A-Popup-Progress-Window), compared with the copy in [RenLib](https://github.com/gomoku/RenLib/blob/master/ProgressWnd.cpp); changed to WTL as in the original |
 
 In libtiff, the calls to Halo 1's `match_malloc`, `match_realloc` and `match_free` are changed back to the plain `malloc`,
 `realloc` and `free` that Halo 2 uses. `tiffcompat.h` has a block that was added for Halo 1, marked `halo decomp add`.
@@ -55,7 +56,8 @@ passed on. Pierre Terdiman allows the use of `PT_CustomArray` in commercial and 
 NeuQuant may be used freely as long as its notice stays in the files, which it does.
 
 NvTriStrip and NeuQuant are formatted and in places written in the form that gives the original's code. In Boost,
-only `config/user.hpp` is changed: it defines `BOOST_HAS_THREADS`. The tool of 2003 used an older WTL than 7.5, which was not open source yet.
+two files are changed: `config/user.hpp` defines `BOOST_HAS_THREADS`, and `type_traits/transform_traits_spec.hpp` has one very
+long macro split into several, because the compiler crashes on it under wibo. The tool of 2003 used an older WTL than 7.5, which was not open source yet.
 `wtl/atl_stand_in.h` is our own replacement for the few things those files need from Microsoft's ATL.
 
 `guerilla/CoolDialogBar.*` is a class that was published on CodeGuru
@@ -117,6 +119,12 @@ For `tool.exe`, whose map lists static functions too:
   names are invented.
 - **Assertions that are always true** leave no text in the program. Where only its
   effect on the code around it shows one, its text and line are inferred, and a comment says so (four places).
+
+For `guerilla.exe`:
+
+- **14 functions of `guerilla/tag_remote_command_view.cpp` are missing**: the inline methods of `c_child_dialog_layout_manager` and its
+  `std::deque`. The code in `child_dialog_layout_manager.h` matches them, but the function that used them in this file was left out by the
+  linker and nothing of it is known, so none was invented.
 
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between

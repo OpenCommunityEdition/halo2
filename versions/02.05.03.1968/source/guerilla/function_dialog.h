@@ -100,6 +100,12 @@ private:
 	void reset_layout_rects();
 	void reset_value_spinners();
 	void on_graph_draw(CDC* dc);
+	void redraw_graph()
+	{
+		CClientDC dc(this);
+
+		on_graph_draw(&dc);
+	}
 	void update_function_graph();
 	void update_output_text(const CRect& rect, const CPoint& point, e_function_graph_rect graph_rect, real_point2d* out_point);
 	void process_task_command(c_function_editor_task* (c_function_editor_task::*command)(c_function_editor_task_controller*, const real_point2d&), CPoint point);

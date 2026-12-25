@@ -12,7 +12,7 @@
 class structured_resource_node;
 
 /* What a view remembers for an undo step. */
-class editor_view_undo_state
+class __declspec(novtable) editor_view_undo_state
 {
 public:
 	virtual ~editor_view_undo_state()
@@ -24,7 +24,7 @@ public:
 };
 
 /* The states of all views, by the type of the view. */
-class editor_view_undo_collection
+class __declspec(novtable) editor_view_undo_collection
 {
 public:
 	virtual void add_undo_info(type_info const &view_type, boost::shared_ptr<editor_view_undo_state> undo_state) = 0;

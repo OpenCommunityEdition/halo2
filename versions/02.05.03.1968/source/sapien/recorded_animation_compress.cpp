@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "cutscene/recorded_animation_initialize.h"
 #include "cutscene/recorded_animation_playback_v1.h"
+#include "math/real_math.h"
 #include "sapien/recorded_animation_compress.h"
 
 #include <fstream>
@@ -134,6 +135,13 @@ static void dump_stream_v1(char const *stream, char const *file_name);
 
 /* ---------- globals */
 
+/* Nothing calls these two: the pointers keep the compiler from leaving them out. */
+static void *unused_functions[] =
+{
+	analyze_stream_v1,
+	dump_stream_v1
+};
+
 short event_size[NUMBER_OF_PLAYBACK_V1_EVENTS] =
 {
 	sizeof(animation_event_v1),
@@ -263,7 +271,9 @@ void animation_compressor::start_recording_stream(unit_control_data &control)
 	compress_vector_to_controller(control.aiming_vector, m_controller.aiming_control);
 	compress_vector_to_controller(control.looking_vector, m_controller.looking_control);
 
-	if (reserve_space(sizeof(unit_control_data)))
+	m_successful = m_successful && grow_stream(sizeof(unit_control_data));
+
+	if (m_successful)
 	{
 		char *stream = &m_stream[m_stream_size];
 
@@ -478,7 +488,7 @@ static void analyze_stream_v1(char const *stream)
 
 	CString message;
 
-	for (long event_type = 0; event_type < NUMBER_OF_PLAYBACK_V1_EVENTS; event_type++)
+	for (long event_type = 0; event_type < NUMBEROF(event_size); event_type++)
 	{
 		if (event_count[event_type])
 		{
@@ -500,7 +510,7 @@ static void analyze_stream_v1(char const *stream)
 
 namespace dump
 {
-	std::ostream &operator<<(std::ostream &stream, real_vector2d const &vector)
+	inline std::ostream &operator<<(std::ostream &stream, real_vector2d const &vector)
 	{
 		return stream << "x:\t" << vector.i << "\ty:\t" << vector.j;
 	}
@@ -514,7 +524,7 @@ namespace dump
 
 	std::ostream &operator<<(std::ostream &stream, real_euler_angles2d const &angles)
 	{
-		stream << "yaw:\t" << angles.yaw * (k_controller_full_circle / (2.0f * _pi)) << "\tpitch:\t" << angles.pitch * (k_controller_full_circle / (2.0f * _pi));
+		stream << "yaw:\t" << (real)(angles.yaw * (k_controller_full_circle / (2.0f * _pi))) << "\tpitch:\t" << (real)(angles.pitch * (k_controller_full_circle / (2.0f * _pi)));
 
 		return stream;
 	}

@@ -16,7 +16,11 @@ public:
 	c_child_dialog_layout_manager() :
 		m_bounds(0, 0, 0, 0)
 	{
-		m_layout_stack.push(s_layout_group(_layout_direction_vertical));
+		s_layout_group group;
+
+		group.direction = _layout_direction_vertical;
+		group.bounds = CRect(0, 0, 0, 0);
+		m_layout_stack.push(group);
 	}
 
 	void update_position_and_bounds(const CRect& child_bounds, CSize* size, CPoint* position)
@@ -49,24 +53,44 @@ protected:
 
 	struct s_layout_group
 	{
-		s_layout_group(e_layout_direction direction) :
-			direction(direction),
-			bounds(0, 0, 0, 0)
-		{
-		}
-
 		e_layout_direction direction;
 		CRect bounds;
 	};
 
 	void set_layout_to_horizontal()
 	{
-		push_layout_direction(_layout_direction_horizontal);
+		s_layout_group previous_group = m_layout_stack.top();
+		s_layout_group group;
+
+		group.direction = _layout_direction_horizontal;
+		switch (previous_group.direction)
+		{
+		case _layout_direction_horizontal:
+			group.bounds = CRect(previous_group.bounds.right, previous_group.bounds.top, previous_group.bounds.right, previous_group.bounds.top);
+			break;
+		case _layout_direction_vertical:
+			group.bounds = CRect(previous_group.bounds.left, previous_group.bounds.bottom, previous_group.bounds.left, previous_group.bounds.bottom);
+			break;
+		}
+		m_layout_stack.push(group);
 	}
 
 	void set_layout_to_vertical()
 	{
-		push_layout_direction(_layout_direction_vertical);
+		s_layout_group previous_group = m_layout_stack.top();
+		s_layout_group group;
+
+		group.direction = _layout_direction_vertical;
+		switch (previous_group.direction)
+		{
+		case _layout_direction_horizontal:
+			group.bounds = CRect(previous_group.bounds.right, previous_group.bounds.top, previous_group.bounds.right, previous_group.bounds.top);
+			break;
+		case _layout_direction_vertical:
+			group.bounds = CRect(previous_group.bounds.left, previous_group.bounds.bottom, previous_group.bounds.left, previous_group.bounds.bottom);
+			break;
+		}
+		m_layout_stack.push(group);
 	}
 
 	void reset_layout_direction(CPoint* position)
@@ -96,23 +120,6 @@ protected:
 	}
 
 private:
-	void push_layout_direction(e_layout_direction direction)
-	{
-		s_layout_group previous_group = m_layout_stack.top();
-		s_layout_group group(direction);
-
-		switch (previous_group.direction)
-		{
-		case _layout_direction_horizontal:
-			group.bounds.SetRect(previous_group.bounds.right, previous_group.bounds.top, previous_group.bounds.right, previous_group.bounds.top);
-			break;
-		case _layout_direction_vertical:
-			group.bounds.SetRect(previous_group.bounds.left, previous_group.bounds.bottom, previous_group.bounds.left, previous_group.bounds.bottom);
-			break;
-		}
-		m_layout_stack.push(group);
-	}
-
 	CRect m_bounds;
 	std::stack<s_layout_group> m_layout_stack;
 };

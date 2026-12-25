@@ -47,6 +47,18 @@ END_MESSAGE_MAP()
 /////////////////////////////////////////////////////////////////////////////
 // CPropTreeItemEdit message handlers
 
+CString CPropTreeItemEdit::GetItemText()
+{
+	return m_sEdit;
+}
+
+
+void CPropTreeItemEdit::SetItemText(CString sText)
+{
+	m_sEdit = sText;
+}
+
+
 void CPropTreeItemEdit::DrawAttribute(CDC* pDC, const RECT& rc)
 {
 	ASSERT(m_pProp!=NULL);
@@ -168,10 +180,9 @@ void CPropTreeItemEdit::OnActivate()
 		DWORD dwStyle;
 
 		dwStyle = WS_CHILD|ES_AUTOHSCROLL;
-		Create(dwStyle, m_rc, m_pProp->GetCtrlParent(), GetCtrlID());	
+		Create(dwStyle, m_rc, m_pProp->GetCtrlParent(), GetCtrlID());
+		SendMessage(WM_SETFONT, (WPARAM)m_pProp->GetNormalFont()->m_hObject);
 	}
-	
-	SendMessage(WM_SETFONT, (WPARAM)m_pProp->GetNormalFont()->m_hObject);
 
 	SetPasswordChar((TCHAR)(m_bPassword ? '*' : 0));
 	SetWindowText(m_sEdit);

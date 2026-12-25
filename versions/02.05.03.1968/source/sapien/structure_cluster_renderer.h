@@ -4,9 +4,12 @@
 
 /* ---------- headers */
 
-#include "math/color_math.h"
 #include "memory/array.h"
 #include "sapien/bit_vector.h"
+
+/* ---------- structures */
+
+union real_rgb_color;
 
 /* ---------- prototypes */
 

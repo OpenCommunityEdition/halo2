@@ -43,12 +43,11 @@ class hierarchy_contained_item : public hierarchy_item_base
 {
 public:
 	hierarchy_contained_item(hierarchy_item_container *container);
-	virtual ~hierarchy_contained_item();
 
 	virtual dword *save_node_path(dword *path, long path_length);
 
 protected:
-	hierarchy_item_container *m_container;
+	hierarchy_item_container *container;
 };
 
 #endif // __HIERARCHY_ITEM_BASE_H__

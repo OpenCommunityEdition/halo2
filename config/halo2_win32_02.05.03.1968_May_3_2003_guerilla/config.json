@@ -57,7 +57,7 @@
         // SHANDLE_PTR is missing in the basetsd.h of the public compiler package, which is older than its exdisp.h.
         "game_executable": {
             "base": "game",
-            "flags": ["/GR", "/D_WINDOWS", "/D_MBCS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include"]
+            "flags": ["/DGUERILLA_BUILD", "/MT", "/GR", "/D_WINDOWS", "/D_MBCS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]

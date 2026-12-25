@@ -12394,3 +12394,405 @@ _alpha_names = 0x007B0DD0 bitmap_view.obj size:0x8
 ??_R0?AVCBrush@@@8 = 0x007AF4FC block_indent.obj size:0x15
 ?super_window_proc@?1??GetSuperWndProcAddr@block_indent@@UAEPAP6GJPAUHWND__@@IIJ@ZXZ@4P6GJ0IIJ@ZA = 0x0082B1E0 block_indent.obj size:0x4
 ?m_bRegistered@block_indent@@1HA = 0x0082B1E4 block_indent.obj size:0x4
+
+# PropTree.obj
+?_messageEntries@CPropTree@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006CBDA8 PropTree.obj size:0x78
+??_R2CPropTree@@8 = 0x00796A18 PropTree.obj size:0x11
+?s_nInstanceCount@CPropTree@@1IA = 0x0082BC00 PropTree.obj size:0x4
+_strOfficeFontName = 0x0082BC04 PropTree.obj size:0x4
+_strDefaultFontName = 0x0082BC08 PropTree.obj size:0x4
+# function_editor_tasks.obj
+_k_2pi = 0x006CD61C function_editor_tasks.obj size:0x4
+_k_pi = 0x006CD620 function_editor_tasks.obj size:0x4
+_k_half_pi = 0x006CD624 function_editor_tasks.obj size:0x4
+_k_quarter_pi = 0x006CD628 function_editor_tasks.obj size:0x4
+_k_one_over_root2 = 0x006CD62C function_editor_tasks.obj size:0x4
+_k_cosine30 = 0x006CD630 function_editor_tasks.obj size:0x4
+_k_sine30 = 0x006CD634 function_editor_tasks.obj size:0x4
+??_R2c_move_function_point_task@@8 = 0x00797030 function_editor_tasks.obj size:0x9
+??_R0?AVc_move_function_point_task@@@8 = 0x007B2D08 function_editor_tasks.obj size:0x29
+_k_cosine45 = 0x0082BC50 function_editor_tasks.obj size:0x4
+_k_sine45 = 0x0082BC54 function_editor_tasks.obj size:0x4
+_k_cosine60 = 0x0082BC58 function_editor_tasks.obj size:0x4
+_k_sine60 = 0x0082BC5C function_editor_tasks.obj size:0x4
+_k_full_circle = 0x0082BC60 function_editor_tasks.obj size:0x4
+_k_half_circle = 0x0082BC64 function_editor_tasks.obj size:0x4
+_k_quarter_circle = 0x0082BC68 function_editor_tasks.obj size:0x4
+_k_eighth_circle = 0x0082BC6C function_editor_tasks.obj size:0x4
+
+# modify_filter_dialog.obj
+?messageMap@modify_filter_dialog@@1UAFX_MSGMAP@@B = 0x006C20AC modify_filter_dialog.obj size:0x8
+?_messageEntries@modify_filter_dialog@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006C20B8 modify_filter_dialog.obj size:0x108
+??_R2modify_filter_dialog@@8 = 0x00794CE4 modify_filter_dialog.obj size:0x15
+??_R0?AVmodify_filter_dialog@@@8 = 0x007B0D5C modify_filter_dialog.obj size:0x23
+
+# real_fraction_dialog.obj
+??_R2real_fraction_dialog@@8 = 0x00795B40 real_fraction_dialog.obj size:0x21
+??_R0?AVreal_fraction_dialog@@@8 = 0x007B1598 real_fraction_dialog.obj size:0x23
+
+# tag_group_template_list.obj
+_g_tag_template_definitions = 0x007B5D6C tag_group_template_list.obj size:0x4
+# edit_grid_cell_renderer.obj
+_k_2pi = 0x006BF3D4 edit_grid_cell_renderer.obj size:0x4
+_k_pi = 0x006BF3D8 edit_grid_cell_renderer.obj size:0x4
+_k_half_pi = 0x006BF3DC edit_grid_cell_renderer.obj size:0x4
+_k_quarter_pi = 0x006BF3E0 edit_grid_cell_renderer.obj size:0x4
+_k_one_over_root2 = 0x006BF3E4 edit_grid_cell_renderer.obj size:0x4
+_k_cosine30 = 0x006BF3E8 edit_grid_cell_renderer.obj size:0x4
+_k_sine30 = 0x006BF3EC edit_grid_cell_renderer.obj size:0x4
+??_B?BG@??draw_data_and_background@impl@edit_grid_cell_renderer@@ABEXPAUcell_render_data@12@J@Z@5BG@ = 0x0082B420 edit_grid_cell_renderer.obj size:0x4
+_k_cosine45 = 0x0082B428 edit_grid_cell_renderer.obj size:0x4
+_k_sine45 = 0x0082B42C edit_grid_cell_renderer.obj size:0x4
+_k_cosine60 = 0x0082B430 edit_grid_cell_renderer.obj size:0x4
+_k_sine60 = 0x0082B434 edit_grid_cell_renderer.obj size:0x4
+_k_full_circle = 0x0082B438 edit_grid_cell_renderer.obj size:0x4
+_k_half_circle = 0x0082B43C edit_grid_cell_renderer.obj size:0x4
+_k_quarter_circle = 0x0082B440 edit_grid_cell_renderer.obj size:0x4
+_k_eighth_circle = 0x0082B444 edit_grid_cell_renderer.obj size:0x4
+_indent_brushes = 0x0082B448 edit_grid_cell_renderer.obj size:0x70
+?indent_colors@@3PAPBTreal_rgb_color@@A = 0x0082B4B8 edit_grid_cell_renderer.obj size:0x38
+# number_text_validators.obj
+??_7CTextValidator@@6B@ = 0x006BF8F0 number_text_validators.obj size:0x8
+??_7?$CIntegerTextValidator@F@@6B@ = 0x006BF8FC number_text_validators.obj size:0x8
+??_7?$CIntegerTextValidator@D@@6B@ = 0x006BF908 number_text_validators.obj size:0x8
+??_7CRealTextValidator@@6B@ = 0x006BF914 number_text_validators.obj size:0x8
+??_7CRealFractionTextValidator@@6B@ = 0x006BF920 number_text_validators.obj size:0x8
+??_7?$CTagStringTextValidator@$0BP@@@6B@ = 0x006BF92C number_text_validators.obj size:0x8
+??_7?$CTagStringTextValidator@$0PP@@@6B@ = 0x006BF938 number_text_validators.obj size:0x8
+??_7?$CTagStringTextValidator@$0HP@@@6B@ = 0x006BF944 number_text_validators.obj size:0x8
+??_7?$CTagStringTextValidator@$0BL@@@6B@ = 0x006BF950 number_text_validators.obj size:0x8
+??_7CTagTextValidator@@6B@ = 0x006BF95C number_text_validators.obj size:0x8
+??_R2CTextValidator@@8 = 0x00793D24 number_text_validators.obj size:0x5
+??_R2?$CIntegerTextValidator@F@@8 = 0x00793D68 number_text_validators.obj size:0x9
+??_R2?$CIntegerTextValidator@D@@8 = 0x00793DB0 number_text_validators.obj size:0x9
+??_R2CRealTextValidator@@8 = 0x00793DF8 number_text_validators.obj size:0x9
+??_R2CRealFractionTextValidator@@8 = 0x00793E40 number_text_validators.obj size:0x9
+??_R2?$CTagStringTextValidator@$0BP@@@8 = 0x00793E88 number_text_validators.obj size:0x9
+??_R2?$CTagStringTextValidator@$0PP@@@8 = 0x00793ED0 number_text_validators.obj size:0x9
+??_R2?$CTagStringTextValidator@$0HP@@@8 = 0x00793F18 number_text_validators.obj size:0x9
+??_R2?$CTagStringTextValidator@$0BL@@@8 = 0x00793F60 number_text_validators.obj size:0x9
+??_R2CTagTextValidator@@8 = 0x00793FA8 number_text_validators.obj size:0x9
+??_R2?$CIntegerTextValidator@J@@8 = 0x00793FF0 number_text_validators.obj size:0x9
+_field_to_validator_map_values = 0x007B0338 number_text_validators.obj size:0x60
+??_R0?AVCTextValidator@@@8 = 0x007B0398 number_text_validators.obj size:0x1D
+??_R0?AVCRealTextValidator@@@8 = 0x007B0408 number_text_validators.obj size:0x21
+??_R0?AVCRealFractionTextValidator@@@8 = 0x007B042C number_text_validators.obj size:0x29
+??_R0?AV?$CTagStringTextValidator@$0BP@@@@8 = 0x007B0458 number_text_validators.obj size:0x2E
+??_R0?AV?$CTagStringTextValidator@$0PP@@@@8 = 0x007B0488 number_text_validators.obj size:0x2E
+??_R0?AV?$CTagStringTextValidator@$0HP@@@@8 = 0x007B04B8 number_text_validators.obj size:0x2E
+??_R0?AV?$CTagStringTextValidator@$0BL@@@@8 = 0x007B04E8 number_text_validators.obj size:0x2E
+_long_integer_validator = 0x0082B51C number_text_validators.obj size:0x4
+_short_integer_validator = 0x0082B520 number_text_validators.obj size:0x4
+_char_integer_validator = 0x0082B524 number_text_validators.obj size:0x4
+_real_validator = 0x0082B528 number_text_validators.obj size:0x4
+_real_fraction_validator = 0x0082B52C number_text_validators.obj size:0x4
+_string_validator = 0x0082B530 number_text_validators.obj size:0x4
+_long_string_validator = 0x0082B534 number_text_validators.obj size:0x4
+_string_id_validator = 0x0082B538 number_text_validators.obj size:0x4
+_old_string_id_validator = 0x0082B53C number_text_validators.obj size:0x4
+_tag_validator = 0x0082B540 number_text_validators.obj size:0x4
+?field_to_validator_map@@3V?$fixed_map@JPAVCTextValidator@@U?$less@J@std@@@@A = 0x0082B544 number_text_validators.obj size:0x10
+# GridCell.obj
+??_7CGridCell@@6B@ = 0x006BD7FC GridCell.obj size:0xF0
+??_R2CFont@@8 = 0x00792E88 GridCell.obj size:0xD
+??_R2CGridCell@@8 = 0x00792EBC GridCell.obj size:0xD
+??_R2CGridDefaultCell@@8 = 0x00792F08 GridCell.obj size:0x11
+??_R0?AVCGridDefaultCell@@@8 = 0x007AF8BC GridCell.obj size:0x1F
+?Font@?8??GetFontObject@CGridCell@@UBEPAVCFont@@XZ@4V3@A = 0x0082B34C GridCell.obj size:0x8
+?$S4@?8??GetFontObject@CGridCell@@UBEPAVCFont@@XZ@4IA = 0x0082B354 GridCell.obj size:0x4
+# FieldCButton.obj
+??_R2FieldCButton@@8 = 0x0079520C FieldCButton.obj size:0x15
+??_R0?AVFieldCButton@@@8 = 0x007B1014 FieldCButton.obj size:0x1B
+
+# flags_dialog.obj
+??_R2flags_dialog@@8 = 0x00795798 flags_dialog.obj size:0x1D
+??_R0?AVflags_dialog@@@8 = 0x007B142C flags_dialog.obj size:0x1B
+
+# real_euler_angles3d_dialog.obj
+?messageMap@real_euler_angles3d_dialog@@1UAFX_MSGMAP@@B = 0x006C67EC real_euler_angles3d_dialog.obj size:0x8
+_k_2pi = 0x006C6890 real_euler_angles3d_dialog.obj size:0x4
+_k_pi = 0x006C6894 real_euler_angles3d_dialog.obj size:0x4
+_k_half_pi = 0x006C6898 real_euler_angles3d_dialog.obj size:0x4
+_k_quarter_pi = 0x006C689C real_euler_angles3d_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C68A0 real_euler_angles3d_dialog.obj size:0x4
+_k_cosine30 = 0x006C68A4 real_euler_angles3d_dialog.obj size:0x4
+_k_sine30 = 0x006C68A8 real_euler_angles3d_dialog.obj size:0x4
+??_R2real_euler_angles3d_dialog@@8 = 0x00795A84 real_euler_angles3d_dialog.obj size:0x1D
+??_R0?AVreal_euler_angles3d_dialog@@@8 = 0x007B1540 real_euler_angles3d_dialog.obj size:0x29
+_k_cosine45 = 0x0082B678 real_euler_angles3d_dialog.obj size:0x4
+_k_sine45 = 0x0082B67C real_euler_angles3d_dialog.obj size:0x4
+_k_cosine60 = 0x0082B680 real_euler_angles3d_dialog.obj size:0x4
+_k_sine60 = 0x0082B684 real_euler_angles3d_dialog.obj size:0x4
+_k_full_circle = 0x0082B688 real_euler_angles3d_dialog.obj size:0x4
+_k_half_circle = 0x0082B68C real_euler_angles3d_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B690 real_euler_angles3d_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B694 real_euler_angles3d_dialog.obj size:0x4
+
+# remote_command_real_dialog.obj
+?messageMap@c_remote_command_real_dialog@@1UAFX_MSGMAP@@B = 0x006C9F0C remote_command_real_dialog.obj size:0x8
+??_R2c_remote_command_real_dialog@@8 = 0x0079644C remote_command_real_dialog.obj size:0x19
+??_R0?AVc_remote_command_real_dialog@@@8 = 0x007B195C remote_command_real_dialog.obj size:0x2B
+# tags_source_safe.obj
+??_7tag_source_safe_object@@6B@ = 0x006CE6C8 tags_source_safe.obj size:0x30
+??_7?$counted_base_impl@PAVtag_ss_object_impl@@U?$checked_deleter@Vtag_ss_object_impl@@@boost@@@detail@boost@@6B@ = 0x006CE6FC tags_source_safe.obj size:0x8
+??_R2tag_source_safe_object@@8 = 0x007973B8 tags_source_safe.obj size:0x5
+??_R2?$counted_base_impl@PAVtag_ss_object_impl@@U?$checked_deleter@Vtag_ss_object_impl@@@boost@@@detail@boost@@8 = 0x007973FC tags_source_safe.obj size:0x9
+??_R2tag_ss_object_impl@@8 = 0x00797444 tags_source_safe.obj size:0x9
+??_R0?AVtag_source_safe_object@@@8 = 0x007B3C24 tags_source_safe.obj size:0x25
+??_R0?AV?$counted_base_impl@PAVtag_ss_object_impl@@U?$checked_deleter@Vtag_ss_object_impl@@@boost@@@detail@boost@@@8 = 0x007B3C50 tags_source_safe.obj size:0x77
+??_R0?AVtag_ss_object_impl@@@8 = 0x007B3CC8 tags_source_safe.obj size:0x21
+__1 = 0x0082BDB8 tags_source_safe.obj size:0x4
+?g_item_map@@3V?$map@V?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@V?$weak_ptr@Vtag_ss_object_impl@@@boost@@UCStringLess@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@V?$weak_ptr@Vtag_ss_object_impl@@@boost@@@std@@@std@@@std@@A = 0x0082BDC4 tags_source_safe.obj size:0xC
+
+# InPlaceEdit.obj
+?messageMap@CInPlaceEdit@@1UAFX_MSGMAP@@B = 0x006BE73C InPlaceEdit.obj size:0x8
+?_messageEntries@CInPlaceEdit@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006BE748 InPlaceEdit.obj size:0x90
+??_7CEdit@@6B@ = 0x006BE7DC InPlaceEdit.obj size:0x134
+??_R2CEdit@@8 = 0x00793394 InPlaceEdit.obj size:0x11
+??_R2CInPlaceEdit@@8 = 0x007933E4 InPlaceEdit.obj size:0x15
+??_R0?AVCInPlaceEdit@@@8 = 0x007AFB74 InPlaceEdit.obj size:0x1B
+?bAlreadyEnding@?1??EndEdit@CInPlaceEdit@@QAEXXZ@4HA = 0x0082B414 InPlaceEdit.obj size:0x4
+
+# angle_dialog.obj
+_k_2pi = 0x006C3CA8 angle_dialog.obj size:0x4
+_k_pi = 0x006C3CAC angle_dialog.obj size:0x4
+_k_half_pi = 0x006C3CB0 angle_dialog.obj size:0x4
+_k_quarter_pi = 0x006C3CB4 angle_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C3CB8 angle_dialog.obj size:0x4
+_k_cosine30 = 0x006C3CBC angle_dialog.obj size:0x4
+_k_sine30 = 0x006C3CC0 angle_dialog.obj size:0x4
+??_R2angle_dialog@@8 = 0x007953B0 angle_dialog.obj size:0x21
+??_R0?AVangle_dialog@@@8 = 0x007B10FC angle_dialog.obj size:0x1B
+_k_cosine45 = 0x0082B5BC angle_dialog.obj size:0x4
+_k_sine45 = 0x0082B5C0 angle_dialog.obj size:0x4
+_k_cosine60 = 0x0082B5C4 angle_dialog.obj size:0x4
+_k_sine60 = 0x0082B5C8 angle_dialog.obj size:0x4
+_k_full_circle = 0x0082B5CC angle_dialog.obj size:0x4
+_k_half_circle = 0x0082B5D0 angle_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B5D4 angle_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B5D8 angle_dialog.obj size:0x4
+
+# real_plane2d_dialog.obj
+?messageMap@real_plane2d_dialog@@1UAFX_MSGMAP@@B = 0x006C6E34 real_plane2d_dialog.obj size:0x8
+_k_2pi = 0x006C6ED0 real_plane2d_dialog.obj size:0x4
+_k_pi = 0x006C6ED4 real_plane2d_dialog.obj size:0x4
+_k_half_pi = 0x006C6ED8 real_plane2d_dialog.obj size:0x4
+_k_quarter_pi = 0x006C6EDC real_plane2d_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C6EE0 real_plane2d_dialog.obj size:0x4
+_k_cosine30 = 0x006C6EE4 real_plane2d_dialog.obj size:0x4
+_k_sine30 = 0x006C6EE8 real_plane2d_dialog.obj size:0x4
+??_R2real_plane2d_dialog@@8 = 0x00795BA0 real_plane2d_dialog.obj size:0x1D
+??_R0?AVreal_plane2d_dialog@@@8 = 0x007B15BC real_plane2d_dialog.obj size:0x22
+_k_cosine45 = 0x0082B698 real_plane2d_dialog.obj size:0x4
+_k_sine45 = 0x0082B69C real_plane2d_dialog.obj size:0x4
+_k_cosine60 = 0x0082B6A0 real_plane2d_dialog.obj size:0x4
+_k_sine60 = 0x0082B6A4 real_plane2d_dialog.obj size:0x4
+_k_full_circle = 0x0082B6A8 real_plane2d_dialog.obj size:0x4
+_k_half_circle = 0x0082B6AC real_plane2d_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B6B0 real_plane2d_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B6B4 real_plane2d_dialog.obj size:0x4
+# tag_select_dialog.obj
+?_messageEntries@tag_select_dialog@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006BD148 tag_select_dialog.obj size:0x30
+??_7tag_select_dialog@@6B@ = 0x006BD17C tag_select_dialog.obj size:0x158
+??_R2tag_select_dialog@@8 = 0x00792D10 tag_select_dialog.obj size:0x15
+
+# string_dialog.obj
+??_R2string_dialog@@8 = 0x00795F48 string_dialog.obj size:0x1D
+constant 0xC0C0C0 GridCtrl.obj
+# multi_tag_interface.obj
+??_7?$CArray@PAVfield_information@@PAV1@@@6B@ = 0x006CD93C multi_tag_interface.obj size:0xC
+??_R2?$CArray@PAVfield_information@@PAV1@@@8 = 0x00797078 multi_tag_interface.obj size:0x9
+??_R2?$CArray@JJ@@8 = 0x007970C0 multi_tag_interface.obj size:0x9
+_field_type_names = 0x007B2FE0 multi_tag_interface.obj size:0xD4
+??_R0?AV?$CArray@PAVfield_information@@PAV1@@@@8 = 0x007B30B4 multi_tag_interface.obj size:0x33
+??_R0?AV?$CArray@JJ@@@8 = 0x007B30E8 multi_tag_interface.obj size:0x1A
+# tag_import_definitions.obj
+_k_2pi = 0x006CE01C tag_import_definitions.obj size:0x4
+_k_pi = 0x006CE020 tag_import_definitions.obj size:0x4
+_k_half_pi = 0x006CE024 tag_import_definitions.obj size:0x4
+_k_quarter_pi = 0x006CE028 tag_import_definitions.obj size:0x4
+_k_one_over_root2 = 0x006CE02C tag_import_definitions.obj size:0x4
+_k_cosine30 = 0x006CE030 tag_import_definitions.obj size:0x4
+_k_sine30 = 0x006CE034 tag_import_definitions.obj size:0x4
+??_7?$import_class_factory_impl@Usimple_import_definition@@@@6B@ = 0x006CE03C tag_import_definitions.obj size:0x8
+??_7?$counted_base_impl@PAVimporter@@U?$checked_deleter@Vimporter@@@boost@@@detail@boost@@6B@ = 0x006CE048 tag_import_definitions.obj size:0x8
+??_7?$counted_base_impl@PAV?$import_class_factory_impl@Usimple_import_definition@@@@U?$checked_deleter@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@detail@boost@@6B@ = 0x006CE054 tag_import_definitions.obj size:0x8
+??_7simple_directory_importer@@6B@ = 0x006CE060 tag_import_definitions.obj size:0x10
+??_R2?$import_class_factory_impl@Usimple_import_definition@@@@8 = 0x00797120 tag_import_definitions.obj size:0x9
+??_R2?$counted_base_impl@PAVimporter@@U?$checked_deleter@Vimporter@@@boost@@@detail@boost@@8 = 0x00797168 tag_import_definitions.obj size:0x9
+??_R2?$counted_base_impl@PAV?$import_class_factory_impl@Usimple_import_definition@@@@U?$checked_deleter@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@detail@boost@@8 = 0x007971B0 tag_import_definitions.obj size:0x9
+??_R2simple_directory_importer@@8 = 0x00797210 tag_import_definitions.obj size:0x9
+??_R2?$counted_base_impl@PAVsimple_directory_importer@@U?$checked_deleter@Vsimple_directory_importer@@@boost@@@detail@boost@@8 = 0x00797258 tag_import_definitions.obj size:0x9
+??_R0?AVimport_class_factory@@@8 = 0x007B3580 tag_import_definitions.obj size:0x23
+??_R0?AV?$import_class_factory_impl@Usimple_import_definition@@@@@8 = 0x007B35A8 tag_import_definitions.obj size:0x46
+??_R0?AV?$counted_base_impl@PAVimporter@@U?$checked_deleter@Vimporter@@@boost@@@detail@boost@@@8 = 0x007B35F0 tag_import_definitions.obj size:0x63
+??_R0?AV?$counted_base_impl@PAV?$import_class_factory_impl@Usimple_import_definition@@@@U?$checked_deleter@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@detail@boost@@@8 = 0x007B3658 tag_import_definitions.obj size:0xC1
+??_R0?AVimporter@@@8 = 0x007B371C tag_import_definitions.obj size:0x17
+??_R0?AVsimple_directory_importer@@@8 = 0x007B3734 tag_import_definitions.obj size:0x28
+??_R0?AV?$counted_base_impl@PAVsimple_directory_importer@@U?$checked_deleter@Vsimple_directory_importer@@@boost@@@detail@boost@@@8 = 0x007B3760 tag_import_definitions.obj size:0x85
+__1 = 0x0082BCD8 tag_import_definitions.obj size:0x4
+_k_cosine45 = 0x0082BCDC tag_import_definitions.obj size:0x4
+_k_sine45 = 0x0082BCE0 tag_import_definitions.obj size:0x4
+_k_cosine60 = 0x0082BCE4 tag_import_definitions.obj size:0x4
+_k_sine60 = 0x0082BCE8 tag_import_definitions.obj size:0x4
+_k_full_circle = 0x0082BCEC tag_import_definitions.obj size:0x4
+_k_half_circle = 0x0082BCF0 tag_import_definitions.obj size:0x4
+_k_quarter_circle = 0x0082BCF4 tag_import_definitions.obj size:0x4
+_k_eighth_circle = 0x0082BCF8 tag_import_definitions.obj size:0x4
+?global_import_class_list@@3Uimport_factory_list@@A = 0x0082BCFC tag_import_definitions.obj size:0x14
+?factories@?1??get_factory_from_definition@@YA?AV?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@ABUsimple_import_definition@@@Z@4V?$map@PBUsimple_import_definition@@V?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@U?$less@PBUsimple_import_definition@@@std@@V?$allocator@U?$pair@QBUsimple_import_definition@@V?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@std@@@5@@std@@A = 0x0082BD10 tag_import_definitions.obj size:0xC
+?$S21@?1??get_factory_from_definition@@YA?AV?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@ABUsimple_import_definition@@@Z@4IA = 0x0082BD1C tag_import_definitions.obj size:0x4
+
+# tag_template_information.obj
+_k_2pi = 0x006CE7F8 tag_template_information.obj size:0x4
+_k_pi = 0x006CE7FC tag_template_information.obj size:0x4
+_k_half_pi = 0x006CE800 tag_template_information.obj size:0x4
+_k_quarter_pi = 0x006CE804 tag_template_information.obj size:0x4
+_k_one_over_root2 = 0x006CE808 tag_template_information.obj size:0x4
+_k_cosine30 = 0x006CE80C tag_template_information.obj size:0x4
+_k_sine30 = 0x006CE810 tag_template_information.obj size:0x4
+??_7c_tag_template_category_information@@6B@ = 0x006CE81C tag_template_information.obj size:0x80
+??_7c_tag_template_parameter_block_information@@6B@ = 0x006CE944 tag_template_information.obj size:0x80
+??_R2c_tag_template_category_information@@8 = 0x0079751C tag_template_information.obj size:0x9
+??_R2c_tag_template_parameter_information@@8 = 0x00797564 tag_template_information.obj size:0x9
+??_R2c_tag_template_parameter_block_information@@8 = 0x007975AC tag_template_information.obj size:0xD
+??_R2c_tag_with_template_information@@8 = 0x007975F8 tag_template_information.obj size:0x9
+??_R2c_tag_template_reference_information@@8 = 0x00797640 tag_template_information.obj size:0x9
+??_R0?AVc_tag_template_category_information@@@8 = 0x007B40C4 tag_template_information.obj size:0x32
+??_R0?AVc_tag_template_parameter_block_information@@@8 = 0x007B40F8 tag_template_information.obj size:0x39
+??_R0?AVc_tag_with_template_information@@@8 = 0x007B4134 tag_template_information.obj size:0x2E
+??_R0?AVc_tag_template_reference_information@@@8 = 0x007B4164 tag_template_information.obj size:0x33
+_k_cosine45 = 0x0082BDE0 tag_template_information.obj size:0x4
+_k_sine45 = 0x0082BDE4 tag_template_information.obj size:0x4
+_k_cosine60 = 0x0082BDE8 tag_template_information.obj size:0x4
+_k_sine60 = 0x0082BDEC tag_template_information.obj size:0x4
+_k_full_circle = 0x0082BDF0 tag_template_information.obj size:0x4
+_k_half_circle = 0x0082BDF4 tag_template_information.obj size:0x4
+_k_quarter_circle = 0x0082BDF8 tag_template_information.obj size:0x4
+_k_eighth_circle = 0x0082BDFC tag_template_information.obj size:0x4
+# tag_import_windows.obj
+?tag_import_command_globals@@3Utag_import_command_globals_definition@@A = 0x0082BD38 tag_import_windows.obj size:0x8
+# tag_edit_grid_impl.obj
+_tag_buttons = 0x006BFAB4 tag_edit_grid_impl.obj size:0x8
+_block_buttons = 0x006BFABC tag_edit_grid_impl.obj size:0x18
+_nav_buttons = 0x006BFAD4 tag_edit_grid_impl.obj size:0x10
+?messageMap@tag_edit_grid_impl@@1UAFX_MSGMAP@@B = 0x006BFAE4 tag_edit_grid_impl.obj size:0x8
+?_messageEntries@edit_grid_impl_base@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006BFC38 tag_edit_grid_impl.obj size:0xC0
+??_7edit_grid@@6B@ = 0x006BFCFC tag_edit_grid_impl.obj size:0x2C
+??_7tag_edit_grid@@6B@ = 0x006BFD2C tag_edit_grid_impl.obj size:0x18
+??_7tag_field_grid_cell@@6B@ = 0x006BFD4C tag_edit_grid_impl.obj size:0xF4
+??_7edit_grid_visual_state@@6B@ = 0x006BFE44 tag_edit_grid_impl.obj size:0x3C
+??_7edit_grid_cell_listener@@6B@ = 0x006BFE84 tag_edit_grid_impl.obj size:0x10
+??_7edit_grid_impl_base@@6Bidle_handler@@@ = 0x006BFF2C tag_edit_grid_impl.obj size:0x4
+??_7edit_grid_impl_base@@6Bedit_grid_cell_listener@@@ = 0x006BFF34 tag_edit_grid_impl.obj size:0x10
+??_7edit_grid_impl_base@@6Bedit_grid_visual_state@@@ = 0x006BFF4C tag_edit_grid_impl.obj size:0x3C
+??_7edit_grid_impl_base@@6Bedit_grid@@@ = 0x006BFF8C tag_edit_grid_impl.obj size:0x2C
+??_7tag_edit_grid_impl@@6B@ = 0x006C022C tag_edit_grid_impl.obj size:0x18
+??_7tag_edit_grid_impl@@6Bidle_handler@@@ = 0x006C0248 tag_edit_grid_impl.obj size:0x4
+??_7tag_edit_grid_impl@@6Bedit_grid_cell_listener@@@ = 0x006C0250 tag_edit_grid_impl.obj size:0x10
+??_7tag_edit_grid_impl@@6Bedit_grid_visual_state@@@ = 0x006C0264 tag_edit_grid_impl.obj size:0x3C
+??_7tag_edit_grid_impl@@6Bedit_grid@@@ = 0x006C02A4 tag_edit_grid_impl.obj size:0x2C
+??_7block_edit_grid_impl@@6Bidle_handler@@@ = 0x006C065C tag_edit_grid_impl.obj size:0x4
+??_7block_edit_grid_impl@@6Bedit_grid_cell_listener@@@ = 0x006C0664 tag_edit_grid_impl.obj size:0x10
+??_7block_edit_grid_impl@@6Bedit_grid_visual_state@@@ = 0x006C067C tag_edit_grid_impl.obj size:0x3C
+??_7block_edit_grid_impl@@6Bedit_grid@@@ = 0x006C06BC tag_edit_grid_impl.obj size:0x2C
+??_7c_tag_with_template_edit_grid_impl@@6B@ = 0x006C0900 tag_edit_grid_impl.obj size:0x18
+??_7c_tag_with_template_edit_grid_impl@@6Bidle_handler@@@ = 0x006C091C tag_edit_grid_impl.obj size:0x4
+??_7c_tag_with_template_edit_grid_impl@@6Bedit_grid_cell_listener@@@ = 0x006C0924 tag_edit_grid_impl.obj size:0x10
+??_7c_tag_with_template_edit_grid_impl@@6Bedit_grid_visual_state@@@ = 0x006C093C tag_edit_grid_impl.obj size:0x3C
+??_7c_tag_with_template_edit_grid_impl@@6Bedit_grid@@@ = 0x006C097C tag_edit_grid_impl.obj size:0x2C
+??_7?$counted_base_impl@PAVtag_block_path@@U?$checked_deleter@Vtag_block_path@@@boost@@@detail@boost@@6B@ = 0x006C0BD8 tag_edit_grid_impl.obj size:0x8
+??_R2edit_grid@@8 = 0x00794038 tag_edit_grid_impl.obj size:0x5
+??_R2tag_edit_grid@@8 = 0x0079407C tag_edit_grid_impl.obj size:0x5
+??_R2tag_field_grid_cell@@8 = 0x007940C0 tag_edit_grid_impl.obj size:0xD
+??_R2edit_grid_visual_state@@8 = 0x0079410C tag_edit_grid_impl.obj size:0x5
+??_R2edit_grid_cell_listener@@8 = 0x00794150 tag_edit_grid_impl.obj size:0x5
+??_R2idle_handler@@8 = 0x00794194 tag_edit_grid_impl.obj size:0x5
+??_R2edit_grid_impl_base@@8 = 0x007942A0 tag_edit_grid_impl.obj size:0x29
+??_R2tag_edit_grid_impl@@8 = 0x00794384 tag_edit_grid_impl.obj size:0x31
+??_R2block_edit_grid_impl@@8 = 0x00794444 tag_edit_grid_impl.obj size:0x2D
+??_R2c_tag_with_template_edit_grid_impl@@8 = 0x00794514 tag_edit_grid_impl.obj size:0x35
+??_R2?$counted_base_impl@PAVtag_block_path@@U?$checked_deleter@Vtag_block_path@@@boost@@@detail@boost@@8 = 0x00794588 tag_edit_grid_impl.obj size:0x9
+??_R0?AVtag_field_grid_cell@@@8 = 0x007B05AC tag_edit_grid_impl.obj size:0x22
+??_R0?AVedit_grid_visual_state@@@8 = 0x007B05D0 tag_edit_grid_impl.obj size:0x25
+??_R0?AVedit_grid_cell_listener@@@8 = 0x007B05F8 tag_edit_grid_impl.obj size:0x26
+??_R0?AVidle_handler@@@8 = 0x007B0620 tag_edit_grid_impl.obj size:0x1B
+??_R0?AVedit_grid_impl_base@@@8 = 0x007B063C tag_edit_grid_impl.obj size:0x22
+??_R0?AVtag_edit_grid_impl@@@8 = 0x007B0660 tag_edit_grid_impl.obj size:0x21
+??_R0?AVblock_edit_grid_impl@@@8 = 0x007B0684 tag_edit_grid_impl.obj size:0x23
+??_R0?AVc_tag_with_template_edit_grid_impl@@@8 = 0x007B06A8 tag_edit_grid_impl.obj size:0x31
+??_R0?AVc_tag_template_parameter_information@@@8 = 0x007B06FC tag_edit_grid_impl.obj size:0x33
+??_R0?AV?$counted_base_impl@PAVtag_block_path@@U?$checked_deleter@Vtag_block_path@@@boost@@@detail@boost@@@8 = 0x007B0730 tag_edit_grid_impl.obj size:0x6F
+__1 = 0x0082B554 tag_edit_grid_impl.obj size:0x1
+# function_dialog.obj
+?messageMap@c_function_dialog@@1UAFX_MSGMAP@@B = 0x006CCCBC function_dialog.obj size:0x8
+?_messageEntries@c_function_dialog@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006CCCC8 function_dialog.obj size:0x408
+_k_2pi = 0x006CD0D0 function_dialog.obj size:0x4
+_k_pi = 0x006CD0D4 function_dialog.obj size:0x4
+_k_half_pi = 0x006CD0D8 function_dialog.obj size:0x4
+_k_quarter_pi = 0x006CD0DC function_dialog.obj size:0x4
+_k_one_over_root2 = 0x006CD0E0 function_dialog.obj size:0x4
+_k_cosine30 = 0x006CD0E4 function_dialog.obj size:0x4
+_k_sine30 = 0x006CD0E8 function_dialog.obj size:0x4
+_g_parameter_control_ids = 0x006CD0EC function_dialog.obj size:0x10
+??_7c_function_editor_task_controller@@6B@ = 0x006CD118 function_dialog.obj size:0x1C
+??_7c_function_editor_task@@6B@ = 0x006CD138 function_dialog.obj size:0x20
+??_7c_function_dialog@@6Bc_function_editor_task_controller@@@ = 0x006CD15C function_dialog.obj size:0x1C
+??_7CSpinButtonCtrl@@6B@ = 0x006CD314 function_dialog.obj size:0x138
+??_7?$counted_base_impl@PAVc_default_function_task@@U?$checked_deleter@Vc_default_function_task@@@boost@@@detail@boost@@6B@ = 0x006CD480 function_dialog.obj size:0x8
+??_R2c_function_editor_task_controller@@8 = 0x00796DFC function_dialog.obj size:0x5
+??_R2c_function_editor_task@@8 = 0x00796E40 function_dialog.obj size:0x5
+??_R2c_function_dialog@@8 = 0x00796EB0 function_dialog.obj size:0x19
+??_R2CSpinButtonCtrl@@8 = 0x00796F08 function_dialog.obj size:0x11
+??_R2c_default_function_task@@8 = 0x00796F58 function_dialog.obj size:0x9
+??_R2?$counted_base_impl@PAVc_default_function_task@@U?$checked_deleter@Vc_default_function_task@@@boost@@@detail@boost@@8 = 0x00796FA0 function_dialog.obj size:0x9
+??_R2?$counted_base_impl@PAVc_function_editor_task@@U?$checked_deleter@Vc_function_editor_task@@@boost@@@detail@boost@@8 = 0x00796FE8 function_dialog.obj size:0x9
+??_R0?AVc_function_editor_task@@@8 = 0x007B2B5C function_dialog.obj size:0x25
+??_R0?AVCSpinButtonCtrl@@@8 = 0x007B2BA4 function_dialog.obj size:0x1E
+??_R0?AVc_default_function_task@@@8 = 0x007B2BC4 function_dialog.obj size:0x26
+??_R0?AV?$counted_base_impl@PAVc_default_function_task@@U?$checked_deleter@Vc_default_function_task@@@boost@@@detail@boost@@@8 = 0x007B2C00 function_dialog.obj size:0x81
+??_R0?AV?$counted_base_impl@PAVc_function_editor_task@@U?$checked_deleter@Vc_function_editor_task@@@boost@@@detail@boost@@@8 = 0x007B2C88 function_dialog.obj size:0x7F
+_k_cosine45 = 0x0082BC10 function_dialog.obj size:0x4
+_k_sine45 = 0x0082BC14 function_dialog.obj size:0x4
+_k_cosine60 = 0x0082BC18 function_dialog.obj size:0x4
+_k_sine60 = 0x0082BC1C function_dialog.obj size:0x4
+_k_full_circle = 0x0082BC20 function_dialog.obj size:0x4
+_k_half_circle = 0x0082BC24 function_dialog.obj size:0x4
+_k_quarter_circle = 0x0082BC28 function_dialog.obj size:0x4
+_k_eighth_circle = 0x0082BC2C function_dialog.obj size:0x4
+# text_list_grid_field_editor.obj
+_compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.obj size:0x98
+?compound_to_single_field_map@@3V?$fixed_map@JJU?$less@J@std@@@@A = 0x0082B578 text_list_grid_field_editor.obj size:0x10
+
+# GridCtrl.obj
+??_7?$CTypedPtrArray@VCObArray@@PAV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@@6B@ = 0x006BDEB0 GridCtrl.obj size:0xC
+??_7CPen@@6B@ = 0x006BDEC0 GridCtrl.obj size:0xC
+??_7?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@6B@ = 0x006BDED0 GridCtrl.obj size:0xC
+??_7CBitmap@@6B@ = 0x006BDEE0 GridCtrl.obj size:0xC
+??_7?$CMap@KKVCCellID@@AAV1@@@6B@ = 0x006BDEF0 GridCtrl.obj size:0xC
+??_7CFileException@@6B@ = 0x006BDF8C GridCtrl.obj size:0x14
+??_R2?$CTypedPtrArray@VCObArray@@PAV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@@8 = 0x00792FA0 GridCtrl.obj size:0xD
+??_R2CPen@@8 = 0x00792FEC GridCtrl.obj size:0xD
+??_R2?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@8 = 0x00793038 GridCtrl.obj size:0xD
+??_R2CBitmap@@8 = 0x00793084 GridCtrl.obj size:0xD
+??_R2?$CMap@KKVCCellID@@AAV1@@@8 = 0x007930D0 GridCtrl.obj size:0x9
+??_R2CMemDC@@8 = 0x00793130 GridCtrl.obj size:0xD
+??_R2CFileException@@8 = 0x00793194 GridCtrl.obj size:0xD
+??_R2CGridCtrl@@8 = 0x007931E0 GridCtrl.obj size:0x11
+??_R0?AVCObArray@@@8 = 0x007AF900 GridCtrl.obj size:0x17
+??_R0?AV?$CTypedPtrArray@VCObArray@@PAV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@@@8 = 0x007AF918 GridCtrl.obj size:0x5E
+??_R0?AVCPen@@@8 = 0x007AF978 GridCtrl.obj size:0x13
+??_R0?AV?$CTypedPtrArray@VCObArray@@PAVCGridCellBase@@@@@8 = 0x007AF98C GridCtrl.obj size:0x3D
+??_R0?AVCBitmap@@@8 = 0x007AF9CC GridCtrl.obj size:0x16
+??_R0?AV?$CMap@KKVCCellID@@AAV1@@@@8 = 0x007AF9E4 GridCtrl.obj size:0x27
+??_R0?AVCDC@@@8 = 0x007AFA0C GridCtrl.obj size:0x12
+??_R0?AVCMemDC@@@8 = 0x007AFA20 GridCtrl.obj size:0x15
+??_R0PAVCMemoryException@@@8 = 0x007AFA38 GridCtrl.obj size:0x1F
+??_R0?AVCException@@@8 = 0x007AFA58 GridCtrl.obj size:0x19
+??_R0?AVCFileException@@@8 = 0x007AFA74 GridCtrl.obj size:0x1D
+??_R0PAVCFileException@@@8 = 0x007AFA94 GridCtrl.obj size:0x1D
+?bInProcedure@?1??Initialise@CGridCtrl@@IAEHXZ@4HA = 0x0082B358 GridCtrl.obj size:0x4
+?bAlreadyInsideThisProcedure@?1??OnSize@CGridCtrl@@IAEXIHH@Z@4HA = 0x0082B35C GridCtrl.obj size:0x4
+?cell@?BC@??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@4VCGridCell@@A = 0x0082B360 GridCtrl.obj size:0x34
+?gvdi@?6??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@4UtagGV_DISPINFO@@A = 0x0082B398 GridCtrl.obj size:0x74
+??_B?6??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@56 = 0x0082B40C GridCtrl.obj size:0x4

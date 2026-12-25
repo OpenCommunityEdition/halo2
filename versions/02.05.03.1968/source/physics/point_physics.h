@@ -19,8 +19,6 @@ enum
 	NUMBER_OF_POINT_PHYSICS_FLAGS
 };
 
-/* ---------- constants */
-
 /* What point_physics_update returns. */
 enum
 {

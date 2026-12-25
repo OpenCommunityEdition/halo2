@@ -37,15 +37,6 @@ enum
 	NUMBER_OF_POINT_PHYSICS_DEFINITION_FLAGS
 };
 
-enum
-{
-	_point_physics_in_air_bit = 0,
-	_point_physics_in_water_bit,
-	_point_physics_collided_with_structure_bit,
-	_point_physics_collided_with_water_bit,
-	NUMBER_OF_POINT_PHYSICS_RESULT_FLAGS
-};
-
 /* ---------- prototypes */
 
 static void render_debug_point_physics(point_physics_definition const *definition, real_point3d const *position, real radius);

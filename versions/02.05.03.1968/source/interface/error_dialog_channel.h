@@ -6,31 +6,18 @@
 
 #include "interface/user_interface_channel.h"
 
-/* ---------- types */
-
-struct s_hardware_error
-{
-	long type;
-	long controller_index;
-};
-
 /* ---------- classes */
 
-class c_hardware_error_dialog_channel : public c_user_interface_channel
+class c_error_dialog_channel : public c_user_interface_channel
 {
 public:
-	c_hardware_error_dialog_channel();
-	virtual void update();
+	c_error_dialog_channel();
+	virtual void initialize();
+	virtual void initialize_for_new_map();
+	virtual void dispose_from_old_map();
 
 private:
-	s_hardware_error m_error;
-	byte unknown40[0x4];
-};
-
-class c_game_error_dialog_channel : public c_user_interface_channel
-{
-public:
-	c_game_error_dialog_channel();
+	byte unknown34[0x20];
 };
 
 #endif // __ERROR_DIALOG_CHANNEL_H__

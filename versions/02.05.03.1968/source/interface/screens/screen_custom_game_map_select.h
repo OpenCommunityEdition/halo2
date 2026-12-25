@@ -81,7 +81,7 @@ public:
 	static c_screen_widget *load_for_play(s_screen_widget_setup_parameters *parameters)
 	{
 		c_screen_custom_game_map_select *screen = UI_NEW
-			c_screen_custom_game_map_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask, _screen_custom_game_map_select, false);
+			c_screen_custom_game_map_select(parameters->channel, parameters->window_index, parameters->controller_mask, _screen_custom_game_map_select, false);
 		match_assert("..\\..\\source\\interface\\screens\\screen_custom_game_map_select.h", 92, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
@@ -91,7 +91,7 @@ public:
 	static c_screen_widget *load_for_editing_playlist(s_screen_widget_setup_parameters *parameters)
 	{
 		c_screen_custom_game_map_select *screen = UI_NEW
-			c_screen_custom_game_map_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask, _screen_playlist_map_select, true);
+			c_screen_custom_game_map_select(parameters->channel, parameters->window_index, parameters->controller_mask, _screen_playlist_map_select, true);
 		match_assert("..\\..\\source\\interface\\screens\\screen_custom_game_map_select.h", 107, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);

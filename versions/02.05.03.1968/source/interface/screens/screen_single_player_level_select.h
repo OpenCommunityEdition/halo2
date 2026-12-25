@@ -77,7 +77,7 @@ public:
 	static c_screen_widget *load_for_single_player(s_screen_widget_setup_parameters *parameters)
 	{
 		c_screen_single_player_level_select *screen = UI_NEW
-			c_screen_single_player_level_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask, false);
+			c_screen_single_player_level_select(parameters->channel, parameters->window_index, parameters->controller_mask, false);
 		if (screen != NULL)
 		{
 			screen->set_allocated(true);
@@ -89,7 +89,7 @@ public:
 	static c_screen_widget *load_for_coop(s_screen_widget_setup_parameters *parameters)
 	{
 		c_screen_single_player_level_select *screen = UI_NEW
-			c_screen_single_player_level_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask, true);
+			c_screen_single_player_level_select(parameters->channel, parameters->window_index, parameters->controller_mask, true);
 		if (screen != NULL)
 		{
 			screen->set_allocated(true);

@@ -28,7 +28,7 @@ void operator delete(void *ptr, long unused0, long unused1);
 template<typename t_type>
 void ui_track_delete(t_type *pointer)
 {
-	pointer->~t_type();
+	pointer->t_type::~t_type();
 	user_interface_free(pointer);
 }
 

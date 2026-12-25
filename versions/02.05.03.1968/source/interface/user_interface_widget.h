@@ -174,12 +174,12 @@ public:
 
 	bool get_current_animation_transitioning_in()
 	{
-		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_in_bit);
+		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_in_bit) ? true : false;
 	}
 
 	bool get_current_animation_transitioning_out()
 	{
-		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_out_bit);
+		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_out_bit) ? true : false;
 	}
 
 	c_user_interface_widget *get_focused_child()

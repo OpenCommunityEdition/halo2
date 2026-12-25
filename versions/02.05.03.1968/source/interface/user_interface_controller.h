@@ -86,7 +86,7 @@ struct player_profile;
 struct s_event_record
 {
 	e_event_type type;
-	e_controller_index controller;
+	char controller;
 	e_controller_component component;
 	short event_value;
 };

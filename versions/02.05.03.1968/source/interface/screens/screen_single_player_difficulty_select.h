@@ -73,7 +73,7 @@ public:
 	static c_screen_widget *load_for_single_player(s_screen_widget_setup_parameters *parameters)
 	{
 		c_screen_single_player_difficulty_select *screen = UI_NEW
-			c_screen_single_player_difficulty_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
+			c_screen_single_player_difficulty_select(parameters->channel, parameters->window_index, parameters->controller_mask);
 		match_assert("..\\..\\source\\interface\\screens\\screen_single_player_difficulty_select.h", 71, screen != NULL);
 		screen->set_allocated(true);
 		screen->m_list.set_coop(false);
@@ -84,7 +84,7 @@ public:
 	static c_screen_widget *load_for_coop(s_screen_widget_setup_parameters *parameters)
 	{
 		c_screen_single_player_difficulty_select *screen = UI_NEW
-			c_screen_single_player_difficulty_select(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
+			c_screen_single_player_difficulty_select(parameters->channel, parameters->window_index, parameters->controller_mask);
 		match_assert("..\\..\\source\\interface\\screens\\screen_single_player_difficulty_select.h", 82, screen != NULL);
 		screen->set_allocated(true);
 		screen->m_list.set_coop(true);

@@ -33,14 +33,6 @@ enum e_user_interface_sound_effect
 	_user_interface_sound_effect_error,
 	_user_interface_sound_effect_advancing,
 	_user_interface_sound_effect_retreating,
-	_user_interface_sound_effect_initial_login,
-	_user_interface_sound_effect_virtual_keyboard_cursor,
-	_user_interface_sound_effect_virtual_keyboard_character_insertion,
-	_user_interface_sound_effect_online_notification,
-	_user_interface_sound_effect_tab_view_tabbing,
-	_user_interface_sound_effect_pregame_countdown_timer,
-	_user_interface_sound_effect_unused11,
-	_user_interface_sound_effect_matchmaking_advance,
 	k_number_of_user_interface_sound_effects
 };
 
@@ -478,21 +470,15 @@ struct s_screen_widget_state
 	long focused_list_item_index;
 };
 
+/* load_function makes the screen that the other parameters are for. */
 struct s_screen_widget_setup_parameters
 {
-	s_screen_widget_setup_parameters();
-	void initialize(short controller_mask, e_user_interface_channel channel, e_window_index window_index, c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *));
-	void initialize_with_flags(short flags, short controller_mask, e_user_interface_channel channel, e_window_index window_index, c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *));
-	void initialize_full(short flags, short controller_mask, e_user_interface_channel channel, e_window_index window_index, s_screen_widget_state *state, c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *));
-	c_screen_widget *load();
-
-	short m_flags;
-	short m_controller_mask;
-	e_user_interface_channel m_channel;
-	e_window_index m_window_index;
-	long m_unknownC;
-	s_screen_widget_state m_state;
-	c_screen_widget *(*m_load_function)(s_screen_widget_setup_parameters *);
+	short flags;
+	short controller_mask;
+	e_user_interface_channel channel;
+	e_window_index window_index;
+	s_screen_widget_state state;
+	c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *);
 };
 
 typedef e_saved_game_dialog_result (*t_saved_game_dialog_update_callback)(unsigned long context_data, string_id *out_title, real *out_progress, e_saved_game_file_error *out_error);
@@ -505,7 +491,11 @@ struct s_shape_group_reference
 struct s_user_interface_tag_globals
 {
 	tag_block screen_widgets;      /* tag_reference */
-	byte unknownC[0x138];
+	tag_block error_categories;    /* s_ui_error_category */
+	tag_reference sounds[16];
+	tag_reference global_bitmaps;
+	tag_reference global_text_strings;
+	byte unknown138[0xC];
 	tag_block screen_animations;   /* s_widget_animation_definition */
 	tag_block shape_groups;        /* s_shape_group_reference */
 	byte unknown15C[0xC];

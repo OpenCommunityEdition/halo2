@@ -65,7 +65,7 @@ public:
 	static c_screen_widget *load(s_screen_widget_setup_parameters *parameters)
 	{
 		c_screen_widget *screen = UI_NEW
-			c_screen_settings(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
+			c_screen_settings(parameters->channel, parameters->window_index, parameters->controller_mask);
 		match_assert("..\\..\\source\\interface\\screens\\screen_settings.h", 71, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);

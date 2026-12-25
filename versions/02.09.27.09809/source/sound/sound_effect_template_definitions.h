@@ -6,6 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "math/function_definitions.h"
+#include "memory/static_arrays.h"
 #include "tag_files/tag_groups.h"
 
 /* The templates of the sound effects as the tag files have them. The name of this file is inferred. */
@@ -20,7 +21,7 @@ enum e_sound_effect_template_parameter_type
 	k_number_of_sound_effect_template_parameter_types
 };
 
-enum
+enum e_sound_effect_template_parameter_flags
 {
 	_sound_effect_template_parameter_expose_as_function_bit = 0,
 	k_number_of_sound_effect_template_parameter_flags
@@ -49,7 +50,7 @@ struct s_sound_effect_template_parameter_definition
 {
 	string_id name;
 	short type;
-	unsigned short flags;
+	c_flags_no_init<e_sound_effect_template_parameter_flags, unsigned short, k_number_of_sound_effect_template_parameter_flags> flags;
 	long hardware_offset;
 	long default_integer_value;
 	real default_real_value;

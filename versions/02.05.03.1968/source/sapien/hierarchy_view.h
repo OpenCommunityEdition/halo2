@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define WM_REFRESH_MANUALLY (WM_USER + 1002)
+#define WM_REFRESH_MANUALLY (WM_USER + 0xFEA)
 
 enum
 {
@@ -143,5 +143,10 @@ private:
 	bool m_label_edit_enabled;
 	long unknown_1C0;
 };
+
+/* ---------- prototypes */
+
+/* Asserts that the selected items of the list are those of `selection_state`. */
+void validate_list_selection_state(CListViewCtrl &ctrl, bit_vector const &selection_state);
 
 #endif // __HIERARCHY_VIEW_H__

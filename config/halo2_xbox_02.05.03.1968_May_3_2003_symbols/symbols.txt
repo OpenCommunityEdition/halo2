@@ -4913,3 +4913,6 @@ _IDirect3DDevice8_SetVertexData4f@24 = 0x0027E160 rasterizer_xbox_environment.ob
 ?unit_align_facing@@YAXJPBTreal_vector2d@@@Z = 0x0008E400 units.obj
 ?unit_running_blind@@YAXJPATreal_vector3d@@@Z = 0x0008EAB0 units.obj
 _k_global_material_index_none = 0x006F3C18 units.obj size:0x4
+_actor_delete_section = 0x007F7DE0 actors.obj size:0x5F8
+_actor_died_section = 0x007F83D8 actors.obj size:0x5F8
+?actor_data@@3PAUs_data_array@@A = 0x0135DA2C actors.obj size:0x4

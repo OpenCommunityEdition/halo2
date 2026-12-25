@@ -94,9 +94,9 @@ static profile_section actor_died_section = { "actor_died", NONE, true };
 static profile_section ai_general_actor_update_section = { "ai_general_actor_update", NONE, true };
 
 long global_updating_actor_index = NONE;
-s_data_array *actor_data;
-s_data_array *swarm_data;
 s_data_array *swarm_component_data;
+s_data_array *swarm_data;
+s_data_array *actor_data;
 
 /* ---------- code */
 
@@ -162,11 +162,9 @@ long actor_new(
 			actor->meta.dormant_desire = true;
 			actor->meta.service_timer = 0;
 			actor->meta.first_prop_ref_index = NONE;
+			for (short c = 0; c < MAXIMUM_TRACKED_PROPS_PER_ACTOR; c++)
 			{
-				for (short c = 0; c < MAXIMUM_TRACKED_PROPS_PER_ACTOR; c++)
-				{
-					actor->meta.tracks[c] = NONE;
-				}
+				actor->meta.tracks[c] = NONE;
 			}
 			actor->meta.interesting_orphan_index = NONE;
 			actor->meta.clump_index = NONE;
@@ -177,18 +175,14 @@ long actor_new(
 			actor->state.searching = false;
 			actor->state.flying = TEST_FLAG(general_properties->flags, _character_general_flying_bit);
 			csmemset(actor->state.behavior_states, 0, sizeof(actor->state.behavior_states));
+			for (short c = 0; c < MAX_BEHAVIOR_LAYERS; c++)
 			{
-				for (short c = 0; c < MAX_BEHAVIOR_LAYERS; c++)
-				{
-					actor->state.behavior_states[c].behavior_index = NONE;
-				}
+				actor->state.behavior_states[c].behavior_index = NONE;
 			}
 			actor->state.leaf_layer = NONE;
+			for (short c = 0; c < NUMBER_OF_BEHAVIOR_CHECK_TIMERS; c++)
 			{
-				for (short c = 0; c < NUMBER_OF_BEHAVIOR_CHECK_TIMERS; c++)
-				{
-					actor->state.behavior_check_timer[c] = NONE;
-				}
+				actor->state.behavior_check_timer[c] = NONE;
 			}
 			actor->commands.first_command_script_index = NONE;
 			actor->commands.active_list = NONE;
@@ -320,7 +314,7 @@ long actor_create_for_unit(
 		if (actor_index != NONE)
 		{
 			actor_datum *actor;
-			squad_definition *squad_def;
+			struct squad_definition *squad_definition;
 			if (swarm)
 			{
 				bool success = actor_swarm_attach_unit(actor_index, unit_index);
@@ -339,10 +333,10 @@ long actor_create_for_unit(
 				actor_attach_unit(actor_index, unit_index);
 			}
 			actor = actor_get(actor_index);
-			squad_def = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), squad_definition);
-			if (squad_def->team_index != 0)
+			squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+			if (squad_definition->team_index != 0)
 			{
-				actor_set_team(actor_index, squad_def->team_index);
+				actor_set_team(actor_index, squad_definition->team_index);
 			}
 			else
 			{
@@ -401,9 +395,8 @@ long actor_place(
 	bool allow_major_upgrade)
 {
 	character_definition *definition;
-	character_general_properties *general_properties;
-	object_placement_data placement_data;
 	long unit_index;
+	character_general_properties *general_properties;
 	long actor_index = NONE;
 	match_assert(THIS_FILE, 670, starting_location);
 	objects_garbage_collection();
@@ -415,57 +408,61 @@ long actor_place(
 		character_definition_index = definition->major_character_reference.index;
 		definition = character_definition_get(character_definition_index);
 	}
-	object_placement_data_new(&placement_data, definition->unit_reference.index, NONE);
-	placement_data.position = starting_location->position;
-	placement_data.variant_name = definition->variant_name;
-	vector3d_from_angle(&placement_data.forward, starting_location->facing_angles.yaw);
-	unit_index = object_new(&placement_data);
+	{
+		object_placement_data placement_data;
+		object_placement_data_new(&placement_data, definition->unit_reference.index, NONE);
+		placement_data.position = starting_location->position;
+		placement_data.variant_name = definition->variant_name;
+		vector3d_from_angle(&placement_data.forward, starting_location->facing_angles.yaw);
+		unit_index = object_new(&placement_data);
+	}
 	if (unit_index == NONE)
 	{
-		squad_definition *squad_def = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), squad_definition);
-		error(_error_silent, "AI WARNING: cannot create unit for actor %s %s", tag_name_strip_path(tag_get_name(character_definition_index)), squad_def->name);
+		struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+		error(_error_silent, "AI WARNING: cannot create unit for actor %s %s", tag_name_strip_path(tag_get_name(character_definition_index)), squad_definition->name);
 	}
 	if (unit_index != NONE)
 	{
-		squad_definition *squad_def = squad_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), squad_definition);
+		struct squad_definition *squad_definition = squad_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
 		bool swarm = TEST_FLAG(general_properties->flags, _character_general_swarm_bit);
 		bool initially_braindead = false;
 		long weapon_palette_index = NONE;
-		long weapon_definition_index = NONE;
+		long weapon_index = NONE;
 		short grenade_type = NONE;
-		scenario *scenario;
 		if (starting_location->weapon_palette_index != NONE)
 		{
 			weapon_palette_index = starting_location->weapon_palette_index;
 		}
-		else if (squad_def->weapon_palette_index != NONE)
+		else if (squad_definition->weapon_palette_index != NONE)
 		{
-			weapon_palette_index = squad_def->weapon_palette_index;
+			weapon_palette_index = squad_definition->weapon_palette_index;
 		}
-		scenario = global_scenario_get();
-		if (weapon_palette_index >= 0 && weapon_palette_index < scenario->weapon_palette.count)
 		{
-			scenario_object_palette_entry *weapon_palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->weapon_palette, weapon_palette_index, scenario_object_palette_entry);
-			weapon_definition_index = weapon_palette_entry->reference.index;
+			scenario *scenario = global_scenario_get();
+			if (weapon_palette_index >= 0 && weapon_palette_index < scenario->weapon_palette.count)
+			{
+				scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->weapon_palette, weapon_palette_index, scenario_object_palette_entry);
+				weapon_index = palette_entry->reference.index;
+			}
 		}
 		if (starting_location->grenade_type - 1 != NONE)
 		{
 			grenade_type = starting_location->grenade_type - 1;
 		}
-		else if (squad_def->grenade_type - 1 != NONE)
+		else if (squad_definition->grenade_type - 1 != NONE)
 		{
-			grenade_type = squad_def->grenade_type - 1;
+			grenade_type = squad_definition->grenade_type - 1;
 		}
-		actor_customize_unit(character_definition_index, unit_index, weapon_definition_index, grenade_type);
-		if (squad_def)
+		actor_customize_unit(character_definition_index, unit_index, weapon_index, grenade_type);
+		if (squad_definition)
 		{
-			initially_braindead = TEST_FLAG(squad_def->flags, _squad_braindead_bit);
+			initially_braindead = TEST_FLAG(squad_definition->flags, _squad_braindead_bit);
 		}
 		actor_index = actor_create_for_unit(swarm, unit_index, character_definition_index, squad_index, false, NONE, initially_braindead);
 		if (actor_index == NONE)
 		{
-			squad_definition *squad_def = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), squad_definition);
-			error(_error_silent, "AI WARNING: cannot create actor %s %s", tag_name_strip_path(tag_get_name(character_definition_index)), squad_def->name);
+			struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(squad_index), struct squad_definition);
+			error(_error_silent, "AI WARNING: cannot create actor %s %s", tag_name_strip_path(tag_get_name(character_definition_index)), squad_definition->name);
 		}
 	}
 	if (actor_index == NONE || unit_index == NONE)
@@ -532,8 +529,8 @@ void actor_attach_unit(
 		actor_input_update(actor_index);
 		if (actor->input.position.body_location.cluster_index == NONE)
 		{
-			squad_definition *squad_def = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), squad_definition);
-			error(_error_silent, "AI WARNING: Actor spawned outside the BSP in squad %s!", squad_def->name);
+			struct squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), struct squad_definition);
+			error(_error_silent, "AI WARNING: Actor spawned outside the BSP in squad %s!", squad_definition->name);
 			object_delete(unit_index);
 		}
 		object_set_automatic_deactivation(unit_index, false);
@@ -750,6 +747,9 @@ void actor_verify_activation(
 	long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
+	if (!actor->meta.active && !actor->meta.dormant)
+	{
+	}
 	if (actor->meta.swarm)
 	{
 		if (actor->meta.swarm_cache_index != NONE)
@@ -782,7 +782,7 @@ static void actor_verify_unit_activation(
 	long unit_index,
 	char const *description)
 {
-	object_header_datum *header = object_header_get(unit_index);
+	object_header_datum *object_header = object_header_get(unit_index);
 	unit_datum *unit = unit_get(unit_index);
 	actor_datum *actor = actor_get(actor_index);
 	if (unit->object.parent_object_index != NONE)
@@ -791,7 +791,7 @@ static void actor_verify_unit_activation(
 	else if (unit->unit.last_vehicle_index + TICKS_PER_SECOND >= game_time_get())
 	{
 	}
-	else if (actor->meta.dormant != !TEST_FLAG(header->flags, _object_header_active_bit))
+	else if (actor->meta.dormant != !TEST_FLAG(object_header->flags, _object_header_active_bit))
 	{
 		error(_error_silent, "%s unit activation logic error", description);
 	}
@@ -852,8 +852,8 @@ bool actor_swarm_attach_unit(
 			{
 				actor_swarm_component_setup(actor->meta.swarm_cache_index, unit_index, swarm_component_index);
 			}
-			actor->meta.swarm_unit_count++;
-			actor->meta.swarm_original_unit_count++;
+			actor->meta.swarm_unit_count += 1;
+			actor->meta.swarm_original_unit_count += 1;
 			actor->meta.team_index = unit->object.owner_team_index;
 			object_set_automatic_deactivation(unit_index, false);
 			if (actor->meta.dormant)
@@ -880,7 +880,8 @@ static void actor_swarm_component_setup(
 	swarm_component->combat_target_prop_index = NONE;
 	match_assert(THIS_FILE, 1298, swarm->unit_count < MAXIMUM_NUMBER_OF_UNITS_PER_SWARM);
 	swarm->unit_indices[swarm->unit_count] = unit_index;
-	swarm->component_indices[swarm->unit_count++] = swarm_component_index;
+	swarm->component_indices[swarm->unit_count] = swarm_component_index;
+	swarm->unit_count += 1;
 	actor_swarm_component_refresh(unit_index, swarm_component_index);
 }
 
@@ -921,7 +922,7 @@ void actor_swarm_detach_from_unit(
 				if (swarm->unit_indices[i] == unit_index)
 				{
 					long swarm_component_index = swarm->component_indices[i];
-					swarm->unit_count--;
+					swarm->unit_count -= 1;
 					if (i < swarm->unit_count)
 					{
 						swarm->unit_indices[i] = swarm->unit_indices[swarm->unit_count];
@@ -949,7 +950,7 @@ void actor_swarm_detach_from_unit(
 			next_unit->unit.swarm_prev_unit_index = unit->unit.swarm_prev_unit_index;
 		}
 		unit->unit.swarm_actor_index = NONE;
-		actor->meta.swarm_unit_count--;
+		actor->meta.swarm_unit_count -= 1;
 	}
 }
 
@@ -973,7 +974,6 @@ void actor_delete(
 	bool died)
 {
 	actor_datum *actor;
-	c_data_iterator<prop_datum> iterator;
 	profile_enter(actor_delete_section);
 	actor = actor_get(actor_index);
 	match_assert(THIS_FILE, 1529, actor_index != global_updating_actor_index);
@@ -1019,13 +1019,16 @@ void actor_delete(
 		clump_remove_actor(actor->meta.clump_index, actor_index);
 	}
 	actor_delete_prop_refs(actor_index);
-	iterator.begin(prop_data);
-	while (iterator.next())
 	{
-		prop_datum *prop = iterator.get_datum();
-		if (prop->actor_index == actor_index)
+		c_data_iterator<prop_datum> iterator;
+		iterator.begin(prop_data);
+		while (iterator.next())
 		{
-			prop->actor_index = NONE;
+			prop_datum *prop = iterator.get_datum();
+			if (prop->actor_index == actor_index)
+			{
+				prop->actor_index = NONE;
+			}
 		}
 	}
 	if (!fp_ref_equals(actor->firing_positions.current_position_index, FP_REF_NONE))
@@ -1177,29 +1180,29 @@ bool actor_has_ranged_weapon(
 	long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
-	bool has_ranged_weapon = actor_get_weapon(actor_index) != NONE;
-	if (has_ranged_weapon && actor->meta.unit_index != NONE)
+	bool result = actor_get_weapon(actor_index) != NONE;
+	if (result && actor->meta.unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(actor->meta.unit_index);
 		if (TEST_FLAG(unit->object.damage_flags, _object_ranged_attack_inhibited_bit))
 		{
-			has_ranged_weapon = false;
+			result = false;
 		}
 	}
-	return has_ranged_weapon;
+	return result;
 }
 
 long actor_target_unit_index(
 	long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
-	long unit_index = NONE;
+	long target_unit_index = NONE;
 	if (actor->target.target_prop_index != NONE)
 	{
 		prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
-		unit_index = pref->object_index;
+		target_unit_index = pref->object_index;
 	}
-	return unit_index;
+	return target_unit_index;
 }
 
 void actor_switch_props(
@@ -1370,7 +1373,7 @@ void actor_handle_damage(
 			prop_ref_datum *pref = prop_ref_get(pref_index);
 			actor_position_data sense_position;
 			prop_view *view;
-			prop_datum *prop;
+			prop_datum *cprop;
 			if (!tracking_prop_ref(pref) && track_prop_ref(pref))
 			{
 				track_prop_ref(actor_index, pref_index, 3);
@@ -1378,12 +1381,12 @@ void actor_handle_damage(
 			actor_perception_find_sense_position(actor_index, &prop_state_get(pref)->body_position, &sense_position);
 			actor_prop_state_refresh(actor_index, pref_index, &sense_position, NULL, true);
 			view = prop_view_get(pref);
-			prop = prop_get(pref->prop_index);
+			cprop = prop_get(pref->prop_index);
 			if (view)
 			{
-				if (prop->player)
+				if (cprop->player)
 				{
-					view->damage_inflicted_on_me += damage_fraction * 0.2f;
+					view->damage_inflicted_on_me += 0.2f * damage_fraction;
 				}
 				else
 				{
@@ -1392,7 +1395,7 @@ void actor_handle_damage(
 				view->ticks_since_damage = 0;
 				view->currently_damaging_me = true;
 			}
-			prop->damage_inflicted += damage_fraction;
+			cprop->damage_inflicted += damage_fraction;
 			if (!prop_acknowledged(pref))
 			{
 				pref_index = NONE;
@@ -1515,39 +1518,32 @@ void actor_kill(
 void actor_died(
 	long actor_index)
 {
-	actor_datum *actor;
-	character_weapon_properties *weapon_properties;
-	unit_datum *unit;
-	real chance;
-	long weapon_index;
-	short grenade_type;
-	character_grenade_properties *grenade_properties;
 	profile_enter(actor_died_section);
-	actor = actor_get(actor_index);
-	weapon_properties = actor_weapon_properties_get(actor_index);
+	actor_datum *actor = actor_get(actor_index);
+	character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
 	if (actor->state.mode == _actor_mode_combat && actor->state.combat_status >= _actor_combat_status_active)
 	{
 		unit_datum *unit = unit_get(actor->meta.unit_index);
 		if (unit_controllable(actor->meta.unit_index) && unit_get_current_weapon(actor->meta.unit_index) != NONE && unit->unit.weapon_drop_delay_ticks > 0)
 		{
-			real wildfire_chance;
+			real chance;
 			if (weapon_properties)
 			{
-				wildfire_chance = PIN(weapon_properties->death_wildfire_chance, 0.1f, 0.6f);
+				chance = PIN(weapon_properties->death_wildfire_chance, 0.1f, 0.6f);
 			}
 			else
 			{
-				wildfire_chance = 0.1f;
+				chance = 0.1f;
 			}
 			if (actor->emotions.berserk || (actor->control.current_fire_target_type > _actor_fire_target_none && actor->control.current_fire_target_distance < 3.0f))
 			{
-				real close_wildfire_chance = MIN(4.0f * wildfire_chance, 0.6f);
-				wildfire_chance = MAX(wildfire_chance, close_wildfire_chance);
+				real new_chance = MIN(4.0f * chance, 0.6f);
+				chance = MAX(chance, new_chance);
 			}
-			if (_real_random(get_global_random_seed_address(), THIS_FILE, 2311) < wildfire_chance)
+			if (_real_random(get_global_random_seed_address(), THIS_FILE, 2311) < chance)
 			{
 				real wildfire_time;
-				short wildfire_ticks;
+				short drop_ticks;
 				if (!weapon_properties || weapon_properties->death_wildfire_time == 0.0f)
 				{
 					wildfire_time = _real_random_range(get_global_random_seed_address(), THIS_FILE, 2319, 0.8f, 1.3f);
@@ -1556,34 +1552,36 @@ void actor_died(
 				{
 					wildfire_time = PIN(weapon_properties->death_wildfire_time, 0.8f, 1.3f);
 				}
-				wildfire_ticks = (short)(wildfire_time * TICKS_PER_SECOND);
-				unit_persistent_control(actor->meta.unit_index, wildfire_ticks, FLAG(_unit_control_weapon_primary_trigger_bit));
-				unit->unit.weapon_drop_delay_ticks = (char)wildfire_ticks;
+				drop_ticks = (short)(wildfire_time * TICKS_PER_SECOND);
+				unit_persistent_control(actor->meta.unit_index, drop_ticks, FLAG(_unit_control_weapon_primary_trigger_bit));
+				unit->unit.weapon_drop_delay_ticks = (char)drop_ticks;
 			}
 		}
 	}
-	unit = unit_get(actor->meta.unit_index);
-	chance = _real_random(get_global_random_seed_address(), THIS_FILE, 2337);
-	weapon_index = unit_get_current_weapon(actor->meta.unit_index);
-	grenade_type = unit_get_current_grenade_type(actor->meta.unit_index);
-	grenade_properties = character_grenade_properties_get(actor->meta.character_definition_index, grenade_type);
-	if (!ai_globals->grenades_enabled || (grenade_properties && chance < grenade_properties->dont_drop_grenades_chance))
 	{
-		csmemset(unit->unit.grenade_counts, 0, sizeof(unit->unit.grenade_counts));
-	}
-	if (weapon_properties && weapon_index != NONE)
-	{
-		if (weapon_properties->weapon_loaded_lower_bound > 0.0f || weapon_properties->weapon_loaded_upper_bound > 0.0f)
+		unit_datum *unit = unit_get(actor->meta.unit_index);
+		real grenade_random = _real_random(get_global_random_seed_address(), THIS_FILE, 2337);
+		long weapon_index = unit_get_current_weapon(actor->meta.unit_index);
+		short grenade_type = unit_get_current_grenade_type(actor->meta.unit_index);
+		character_grenade_properties *grenade_properties = character_grenade_properties_get(actor->meta.character_definition_index, grenade_type);
+		if (!ai_globals->grenades_enabled || (grenade_properties && grenade_random < grenade_properties->dont_drop_grenades_chance))
 		{
-			real weapon_loaded = _real_random_range(get_global_random_seed_address(), THIS_FILE, 2353, weapon_properties->weapon_loaded_lower_bound, weapon_properties->weapon_loaded_upper_bound);
-			weapon_set_current_amount(weapon_index, weapon_loaded);
+			csmemset(unit->unit.grenade_counts, 0, sizeof(unit->unit.grenade_counts));
 		}
-		if (weapon_properties->weapon_ammo_lower_bound > 0 || weapon_properties->weapon_ammo_upper_bound > 0)
+		if (weapon_properties && weapon_index != NONE)
 		{
-			short ammo_counts[2];
-			csmemset(ammo_counts, 0, sizeof(ammo_counts));
-			ammo_counts[0] = _random_range(get_global_random_seed_address(), THIS_FILE, 2363, weapon_properties->weapon_ammo_lower_bound, weapon_properties->weapon_ammo_upper_bound + 1);
-			weapon_set_total_rounds(weapon_index, ammo_counts);
+			if (weapon_properties->weapon_loaded_lower_bound > 0.0f || weapon_properties->weapon_loaded_upper_bound > 0.0f)
+			{
+				real weapon_loaded = _real_random_range(get_global_random_seed_address(), THIS_FILE, 2353, weapon_properties->weapon_loaded_lower_bound, weapon_properties->weapon_loaded_upper_bound);
+				weapon_set_current_amount(weapon_index, weapon_loaded);
+			}
+			if (weapon_properties->weapon_ammo_lower_bound > 0 || weapon_properties->weapon_ammo_upper_bound > 0)
+			{
+				short ammo_counts[2];
+				csmemset(ammo_counts, 0, sizeof(ammo_counts));
+				ammo_counts[0] = _random_range(get_global_random_seed_address(), THIS_FILE, 2363, weapon_properties->weapon_ammo_lower_bound, weapon_properties->weapon_ammo_upper_bound + 1);
+				weapon_set_total_rounds(weapon_index, ammo_counts);
+			}
 		}
 	}
 	actor_delete(actor_index, true);
@@ -1607,64 +1605,69 @@ void actor_swarm_unit_died(
 void actors_update(
 	void)
 {
-	c_data_iterator<actor_datum> data_iterator;
-	actor_iterator iterator;
-	actor_datum *actor;
 	ai_globals->last_highest_service_timer = ai_globals->current_highest_service_timer;
 	ai_globals->current_highest_service_timer = 0;
 	ai_globals->time_given_this_frame = false;
 	ai_globals->selected_firing_position_this_tick = false;
 	ai_globals->built_path_this_tick = false;
-	data_iterator.begin(actor_data);
-	while (data_iterator.next())
 	{
-		actor_datum *actor = data_iterator.get_datum();
-		long actor_index;
-		bool found;
-		actor_verify_activation(data_iterator.get_index());
-		if (actor->meta.squad_index == NONE)
+		c_data_iterator<actor_datum> data_iterator;
+		data_iterator.begin(actor_data);
+		while (data_iterator.next())
 		{
-			match_assert(THIS_FILE, 2425, actor->meta.squadless);
-			actor_index = ai_globals->first_squadless_actor_index;
-		}
-		else
-		{
-			squad_datum *squad = squad_get(actor->meta.squad_index);
-			match_assert(THIS_FILE, 2431, actor->meta.active == squad->active);
-			match_assert(THIS_FILE, 2432, !actor->meta.force_active);
-			actor_index = squad->first_actor_index;
-		}
-		found = false;
-		while (actor_index != NONE)
-		{
-			actor_datum *list_actor = actor_get(actor_index);
-			if (actor_index == data_iterator.get_index())
+			actor_datum *actor = data_iterator.get_datum();
+			long actor_index;
+			actor_verify_activation(data_iterator.get_index());
+			if (actor->meta.squad_index == NONE)
 			{
-				found = true;
-				break;
+				match_assert(THIS_FILE, 2425, actor->meta.squadless);
+				actor_index = ai_globals->first_squadless_actor_index;
 			}
-			actor_index = list_actor->meta.next_actor_index;
+			else
+			{
+				squad_datum *squad = squad_get(actor->meta.squad_index);
+				match_assert(THIS_FILE, 2431, actor->meta.active == squad->active);
+				match_assert(THIS_FILE, 2432, !actor->meta.force_active);
+				actor_index = squad->first_actor_index;
+			}
+			{
+				bool found = false;
+				while (actor_index != NONE)
+				{
+					actor_datum *list_actor = actor_get(actor_index);
+					if (actor_index == data_iterator.get_index())
+					{
+						found = true;
+						break;
+					}
+					actor_index = list_actor->meta.next_actor_index;
+				}
+				match_assert(THIS_FILE, 2452, found);
+			}
 		}
-		match_assert(THIS_FILE, 2452, found);
 	}
-	actor_iterator_new(&iterator, true);
-	while ((actor = actor_iterator_next(&iterator)) != NULL)
 	{
-		if (actor->meta.erase_next_tick)
+		actor_iterator iterator;
+		actor_datum *actor;
+		actor_iterator_new(&iterator, true);
+		while ((actor = actor_iterator_next(&iterator)) != NULL)
 		{
-			actor_erase(iterator.index, false);
+			if (actor->meta.erase_next_tick)
+			{
+				actor_erase(iterator.index, false);
+			}
+			else if (actor->state.mode > _actor_mode_braindead)
+			{
+				actor_preupdate(iterator.index);
+			}
 		}
-		else if (actor->state.mode > _actor_mode_braindead)
+		actor_iterator_new(&iterator, true);
+		while ((actor = actor_iterator_next(&iterator)) != NULL)
 		{
-			actor_preupdate(iterator.index);
-		}
-	}
-	actor_iterator_new(&iterator, true);
-	while ((actor = actor_iterator_next(&iterator)) != NULL)
-	{
-		if (actor->state.mode > _actor_mode_braindead)
-		{
-			actor_update(iterator.index);
+			if (actor->state.mode > _actor_mode_braindead)
+			{
+				actor_update(iterator.index);
+			}
 		}
 	}
 }
@@ -1762,10 +1765,10 @@ static void actor_randomly_control_unit(
 	control_data.grenade_index = NONE;
 	control_data.zoom_level = NONE;
 	unit_get_facing_vector(unit_index, &control_data.facing_vector);
-	rotate_vector_about_axis(&control_data.facing_vector, global_up3d, k_sine30, k_cosine30);
+	rotate_vector_about_axis(&control_data.facing_vector, global_up3d, 0.5f, _cosine30);
 	control_data.aiming_vector = control_data.facing_vector;
 	control_data.looking_vector = control_data.facing_vector;
-	if ((unit_index + game_time_get()) % 5 == 0)
+	if ((game_time_get() + unit_index) % 5 == 0)
 	{
 		SET_FLAG(control_data.control_flags, _unit_control_weapon_primary_trigger_bit, true);
 		control_data.primary_trigger = 1.0f;
@@ -1927,36 +1930,39 @@ bool actor_general_update(
 		{
 			force_active |= squad->force_active;
 		}
-		if (!actor->meta.dormant_desire || force_active)
+		if (actor->meta.dormant_desire && !force_active)
+		{
+			if (!actor->meta.dormant)
+			{
+				bool allow_dormant = true;
+				if (actor_path_has_path(actor_index))
+				{
+					switch (actor->control.path.destination_orders.destination_type)
+					{
+					case _destination_prop:
+					{
+						prop_ref_datum *pref = prop_ref_get(actor->control.path.destination_orders.prop.prop_index);
+						if (prop_get(pref->prop_index)->player)
+						{
+							allow_dormant = false;
+						}
+						break;
+					}
+					}
+				}
+				if (allow_dormant)
+				{
+					actor->meta.become_dormant_timer += 1;
+					if (actor->meta.become_dormant_timer >= 2 * TICKS_PER_SECOND)
+					{
+						actor_set_dormant(actor_index, true);
+					}
+				}
+			}
+		}
+		else
 		{
 			actor_set_dormant(actor_index, false);
-		}
-		else if (!actor->meta.dormant)
-		{
-			bool allow_dormant = true;
-			if (actor_path_has_path(actor_index))
-			{
-				switch (actor->control.path.destination_orders.destination_type)
-				{
-				case _destination_prop:
-				{
-					prop_ref_datum *pref = prop_ref_get(actor->control.path.destination_orders.prop.prop_index);
-					if (prop_get(pref->prop_index)->player)
-					{
-						allow_dormant = false;
-					}
-					break;
-				}
-				}
-			}
-			if (allow_dormant)
-			{
-				actor->meta.become_dormant_timer += 1;
-				if (actor->meta.become_dormant_timer >= 2 * TICKS_PER_SECOND)
-				{
-					actor_set_dormant(actor_index, true);
-				}
-			}
 		}
 	}
 	actor->meta.general_update = success;
@@ -2062,8 +2068,8 @@ real actor_destination_tolerance(
 		if (actor->input.vehicle_index != NONE)
 		{
 			vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);
-			vehicle_definition *definition = vehicle_definition_get(vehicle->definition_index);
-			tolerance = definition->vehicle.ai_destination_radius;
+			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			tolerance = vehicle_definition->vehicle.ai_destination_radius;
 		}
 	}
 	tolerance = MAX(tolerance, 0.2f);
@@ -2076,15 +2082,15 @@ void actor_input_sample_position(
 	actor_position_data *position)
 {
 	unit_datum *unit = unit_get(unit_index);
-	long parent_index;
-	object_datum *parent;
 	object_get_origin(unit_index, &position->body_position);
 	position->body_facing = unit->object.forward;
 	unit_get_head_position(unit_index, &position->head_position);
 	object_get_velocities(unit_index, &position->velocity, NULL);
-	parent_index = object_get_ultimate_parent(unit_index);
-	parent = object_get(parent_index);
-	position->body_location = parent->object.location;
+	{
+		long parent_object_index = object_get_ultimate_parent(unit_index);
+		object_datum *parent_object = object_get(parent_object_index);
+		position->body_location = parent_object->object.location;
+	}
 }
 
 void actor_input_update(
@@ -2117,43 +2123,42 @@ void actor_input_update(
 	else
 	{
 		character_general_properties *general_properties = character_definition_general_properties_get(actor->meta.character_definition_index);
-		unit_datum *unit;
-		long parent_index;
-		object_datum *parent;
+		unit_datum *actor_unit;
 		vehicle_datum *vehicle;
-		real_point3d center_of_mass;
-		long child_index;
 		match_assert(THIS_FILE, 3185, general_properties);
-		unit = unit_get(actor->meta.unit_index);
-		parent_index = unit->object.parent_object_index;
-		parent = parent_index == NONE ? NULL : object_get(parent_index);
-		actor_input_sample_position(actor_index, actor->meta.unit_index, &actor->input.position);
-		unit_get_center_of_mass(actor->meta.unit_index, &center_of_mass);
-		actor->input.underwater = scenario_location_underwater(&actor->input.position.body_location, &center_of_mass, NULL);
-		actor->state.flying = TEST_FLAG(general_properties->flags, _character_general_flying_bit);
-		vehicle = NULL;
-		if (parent && parent->object.type == _object_type_vehicle)
+		actor_unit = unit_get(actor->meta.unit_index);
 		{
-			vehicle = (vehicle_datum *)parent;
-			actor->input.vehicle_index = parent_index;
-		}
-		else if (unit->object.type == _object_type_vehicle)
-		{
-			vehicle = (vehicle_datum *)unit;
-			actor->input.vehicle_index = actor->meta.unit_index;
-			vehicle->unit.driver_object_index = actor->meta.unit_index;
+			real_point3d center_of_mass;
+			long parent_index = actor_unit->object.parent_object_index;
+			object_datum *parent = parent_index == NONE ? NULL : object_get(parent_index);
+			actor_input_sample_position(actor_index, actor->meta.unit_index, &actor->input.position);
+			unit_get_center_of_mass(actor->meta.unit_index, &center_of_mass);
+			actor->input.underwater = scenario_location_underwater(&actor->input.position.body_location, &center_of_mass, NULL);
+			actor->state.flying = TEST_FLAG(general_properties->flags, _character_general_flying_bit);
+			vehicle = NULL;
+			if (parent && parent->object.type == _object_type_vehicle)
+			{
+				vehicle = (vehicle_datum *)parent;
+				actor->input.vehicle_index = parent_index;
+			}
+			else if (actor_unit->object.type == _object_type_vehicle)
+			{
+				vehicle = (vehicle_datum *)actor_unit;
+				actor->input.vehicle_index = actor->meta.unit_index;
+				vehicle->unit.driver_object_index = actor->meta.unit_index;
+			}
 		}
 		if (vehicle)
 		{
-			vehicle_definition *definition = vehicle_definition_get(vehicle->definition_index);
+			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 			actor->input.vehicle_gunner = false;
 			actor->input.vehicle_gunner_bombardment = false;
 			actor->input.vehicle_driver_type = _actor_vehicle_driver_none;
-			if (vehicle->unit.driver_object_index == actor->meta.unit_index && TEST_FLAG(definition->vehicle.flags, _vehicle_ai_driver_enable_bit))
+			if (vehicle->unit.driver_object_index == actor->meta.unit_index && TEST_FLAG(vehicle_definition->vehicle.flags, _vehicle_ai_driver_enable_bit))
 			{
-				if (TEST_FLAG(definition->vehicle.flags, _vehicle_ai_driver_flying_bit))
+				if (TEST_FLAG(vehicle_definition->vehicle.flags, _vehicle_ai_driver_flying_bit))
 				{
-					if (TEST_FLAG(definition->vehicle.flags, _vehicle_ai_driver_can_sidestep_bit))
+					if (TEST_FLAG(vehicle_definition->vehicle.flags, _vehicle_ai_driver_can_sidestep_bit))
 					{
 						actor->input.vehicle_driver_type = _actor_vehicle_driver_nondirectional_flying;
 						actor->state.flying = true;
@@ -2164,11 +2169,11 @@ void actor_input_update(
 						actor->state.flying = true;
 					}
 				}
-				else if (TEST_FLAG(definition->vehicle.flags, _vehicle_ai_driver_can_sidestep_bit))
+				else if (TEST_FLAG(vehicle_definition->vehicle.flags, _vehicle_ai_driver_can_sidestep_bit))
 				{
 					actor->input.vehicle_driver_type = _actor_vehicle_driver_nondirectional_ground;
 				}
-				else if (definition->vehicle.type == _vehicle_type_human_jeep || definition->vehicle.type == _vehicle_type_human_tank || definition->vehicle.type == _vehicle_type_human_boat)
+				else if (vehicle_definition->vehicle.type == _vehicle_type_human_jeep || vehicle_definition->vehicle.type == _vehicle_type_human_tank || vehicle_definition->vehicle.type == _vehicle_type_human_boat)
 				{
 					actor->input.vehicle_driver_type = _actor_vehicle_driver_directional_ground;
 				}
@@ -2183,7 +2188,7 @@ void actor_input_update(
 					if (weapon_properties)
 					{
 						actor->input.vehicle_gunner = true;
-						actor->input.vehicle_gunner_bombardment = weapon_properties->weapon_bombardment_range > 0.0f ? true : false;
+						actor->input.vehicle_gunner_bombardment = weapon_properties->weapon_bombardment_range > 0.0f ? 1 : 0;
 					}
 				}
 			}
@@ -2201,34 +2206,36 @@ void actor_input_update(
 				actor->meta.stored_prevehicle_squad = false;
 			}
 		}
-		actor->input.burning_to_death = unit->unit.flaming_death_delay > 0;
+		actor->input.burning_to_death = actor_unit->unit.flaming_death_delay > 0;
 		actor->input.attached_melee_attackers = false;
 		actor->input.attached_projectile_index = NONE;
-		child_index = unit->object.first_child_object_index;
-		while (child_index != NONE)
 		{
-			object_datum *child = object_get(child_index);
-			if (child->object.type == _object_type_biped && game_team_is_enemy(actor->meta.team_index, child->object.owner_team_index))
+			long child_index = actor_unit->object.first_child_object_index;
+			while (child_index != NONE)
 			{
-				actor->input.attached_melee_attackers = true;
-			}
-			else if (child->object.type == _object_type_projectile)
-			{
-				projectile_datum *projectile = (projectile_datum *)child;
-				if (TEST_FLAG(projectile->projectile.flags, _projectile_will_super_explode_bit))
+				object_datum *child = object_get(child_index);
+				if (child->object.type == _object_type_biped && game_team_is_enemy(actor->meta.team_index, child->object.owner_team_index))
 				{
-					actor->input.attached_projectile_index = child_index;
+					actor->input.attached_melee_attackers = true;
 				}
-				else if (actor->danger_zone.danger_type == _actor_danger_zone_projectile && child_index == actor->danger_zone.object_index)
+				else if (child->object.type == _object_type_projectile)
 				{
-					actor->input.attached_projectile_index = child_index;
+					projectile_datum *projectile = (projectile_datum *)child;
+					if (TEST_FLAG(projectile->projectile.flags, _projectile_will_super_explode_bit))
+					{
+						actor->input.attached_projectile_index = child_index;
+					}
+					else if (actor->danger_zone.danger_type == _actor_danger_zone_projectile && child_index == actor->danger_zone.object_index)
+					{
+						actor->input.attached_projectile_index = child_index;
+					}
 				}
+				child_index = child->object.next_object_index;
 			}
-			child_index = child->object.next_object_index;
 		}
 		actor->input.in_midair = false;
 		actor->input.pathfinding_surface_index = NONE;
-		if (unit->object.type == _object_type_biped && actor->input.vehicle_index == NONE)
+		if (actor_unit->object.type == _object_type_biped && actor->input.vehicle_index == NONE)
 		{
 			biped_datum *biped = biped_get(actor->meta.unit_index);
 			if (biped->biped.airborne_ticks >= 6)
@@ -2268,8 +2275,8 @@ void actor_input_update(
 		if (actor->input.vehicle_gunner)
 		{
 			vehicle_datum *vehicle = vehicle_get(actor->input.vehicle_index);
-			vehicle_definition *definition = vehicle_definition_get(vehicle->definition_index);
-			if (TEST_FLAG(definition->vehicle.flags, _vehicle_ai_weapon_cannot_rotate_bit))
+			struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			if (TEST_FLAG(vehicle_definition->vehicle.flags, _vehicle_ai_weapon_cannot_rotate_bit))
 			{
 				unit_get_facing_vector(actor->meta.unit_index, &actor->input.aiming_vector);
 			}
@@ -2280,9 +2287,9 @@ void actor_input_update(
 		}
 		else
 		{
-			actor->input.aiming_vector = unit->unit.aiming_vector;
+			actor->input.aiming_vector = actor_unit->unit.aiming_vector;
 		}
-		actor->input.looking_vector = unit->unit.looking_vector;
+		actor->input.looking_vector = actor_unit->unit.looking_vector;
 		cross_product3d(global_up3d, &actor->input.looking_vector, &actor->input.looking_left_vector);
 		normalize3d(&actor->input.looking_left_vector);
 		cross_product3d(&actor->input.looking_vector, &actor->input.looking_left_vector, &actor->input.looking_up_vector);
@@ -2294,10 +2301,10 @@ void actor_input_update(
 			match_assert_valid_real_normal2d(THIS_FILE, 3426, (real_vector2d *) &actor->input.facing_vector);
 			match_assert(THIS_FILE, 3427, realcmp(actor->input.facing_vector.k, 0.0f));
 		}
-		actor->input.body_vitality = unit->object.body_vitality;
-		actor->input.shield_vitality = unit->object.shield_vitality;
-		actor->input.recent_body_damage = unit->object.recent_body_damage;
-		actor->input.recent_shield_damage = unit->object.recent_shield_damage;
+		actor->input.body_vitality = actor_unit->object.body_vitality;
+		actor->input.shield_vitality = actor_unit->object.shield_vitality;
+		actor->input.recent_body_damage = actor_unit->object.recent_body_damage;
+		actor->input.recent_shield_damage = actor_unit->object.recent_shield_damage;
 	}
 	actor->input.scariness = actor_get_inherent_scariness(actor->meta.unit_index);
 }
@@ -2466,34 +2473,35 @@ unsigned long *actor_calculate_pvs(
 	actor_datum *actor,
 	unsigned long *swarm_pvs)
 {
-	unsigned long *pvs = NULL;
+	unsigned long *result = NULL;
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 	if (actor->meta.swarm)
 	{
 		swarm_datum *swarm = swarm_get(actor->meta.swarm_cache_index);
-		bool valid_pvs = false;
+		bool valid = false;
+		short swarm_unit_index;
 		csmemset(swarm_pvs, 0, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_STRUCTURE) * sizeof(unsigned long));
-		for (short i = 0; i < swarm->unit_count; i++)
+		for (swarm_unit_index = 0; swarm_unit_index < swarm->unit_count; swarm_unit_index++)
 		{
-			unit_datum *unit = unit_get(swarm->unit_indices[i]);
-			short cluster_index = unit->object.location.cluster_index;
+			unit_datum *swarm_unit = unit_get(swarm->unit_indices[swarm_unit_index]);
+			short cluster_index = swarm_unit->object.location.cluster_index;
 			if (cluster_index != NONE)
 			{
 				unsigned long *cluster_pvs = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index);
 				bit_vector_or(structure_bsp->clusters.count, cluster_pvs, swarm_pvs, swarm_pvs);
-				valid_pvs = true;
+				valid = true;
 			}
 		}
-		if (valid_pvs)
+		if (valid)
 		{
-			pvs = swarm_pvs;
+			result = swarm_pvs;
 		}
 	}
 	else if (actor->input.position.body_location.cluster_index != NONE)
 	{
-		pvs = structure_bsp_get_cluster_pvs(structure_bsp, actor->input.position.body_location.cluster_index);
+		result = structure_bsp_get_cluster_pvs(structure_bsp, actor->input.position.body_location.cluster_index);
 	}
-	return pvs;
+	return result;
 }
 
 void actor_iterator_new(

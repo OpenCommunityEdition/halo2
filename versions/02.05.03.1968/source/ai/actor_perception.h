@@ -57,6 +57,7 @@ void actor_perception_set_target(long actor_index, long best_target_prop_index);
 void actor_emotion_update(long actor_index);
 void actor_perception_update(long actor_index);
 bool actor_perception_friend_prop_is_attacking(long actor_index, long friend_prop_index, real_vector3d *attack_vector);
+void actor_berserk(long actor_index, bool berserk);
 
 /* ---------- prototypes, from the map: names of parameters and place may be wrong */
 

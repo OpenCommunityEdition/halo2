@@ -143,16 +143,18 @@ static bool tif_newer_than_bitmap(file_reference const *file)
 
 static void copy_sequence_names(long destination_index, long source_index)
 {
-	bitmap_group *destination = bitmap_group_get(destination_index);
-	bitmap_group *source = bitmap_group_get(source_index);
+	bitmap_group *destination_group = bitmap_group_get(destination_index);
+	bitmap_group *source_group = bitmap_group_get(source_index);
+	tag_block *destination_sequences = &destination_group->sequences;
+	tag_block *source_sequences = &source_group->sequences;
 
-	for (short sequence_index = 0; sequence_index < destination->sequences.count; sequence_index++)
+	for (short sequence_index = 0; sequence_index < destination_sequences->count; sequence_index++)
 	{
-		bitmap_group_sequence *destination_sequence = TAG_BLOCK_GET_ELEMENT(&destination->sequences, sequence_index, bitmap_group_sequence);
+		bitmap_group_sequence *destination_sequence = TAG_BLOCK_GET_ELEMENT(destination_sequences, sequence_index, bitmap_group_sequence);
 
-		if (sequence_index < source->sequences.count)
+		if (sequence_index < source_sequences->count)
 		{
-			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(&source->sequences, sequence_index, bitmap_group_sequence);
+			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(source_sequences, sequence_index, bitmap_group_sequence);
 
 			strncpy(destination_sequence->name, source_sequence->name, sizeof(destination_sequence->name) - 1);
 		}
@@ -183,9 +185,18 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 	bitmap_data *plate;
 	char const *tiff_error;
 
-	if (type < 0 || type >= k_bitmap_group_type_count)
+	switch (type)
 	{
-		type = _bitmap_group_type_2d_textures;
+		case _bitmap_group_type_2d_textures:
+		case _bitmap_group_type_3d_textures:
+		case _bitmap_group_type_cube_maps:
+		case _bitmap_group_type_sprites:
+		case _bitmap_group_type_interface_bitmaps:
+			break;
+
+		default:
+			type = _bitmap_group_type_2d_textures;
+			break;
 	}
 
 	tiff_error = tiff_import(file, &plate, NULL, _bitmap_format_a8r8g8b8);
@@ -195,18 +206,18 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 		char name[k_maximum_filename_length];
 		char data_name[k_maximum_filename_length];
 		char tag_name[k_maximum_filename_length];
+		bitmap_group *group;
 		long old_group_index;
 		long group_index;
 
 		file_reference_get_name(file, FLAG(_name_filename_bit), name);
 		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
 		sprintf(tag_name, "%s", strchr(data_name, '\\') + 1);
-		old_group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+		group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
 
-		if (old_group_index == NONE)
+		if (group_index == NONE)
 		{
-			bitmap_group *group;
-
+			old_group_index = NONE;
 			group_index = tag_new(BITMAP_GROUP_TAG, tag_name);
 			group = bitmap_group_get(group_index);
 			group->type = type;
@@ -220,14 +231,18 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 		else
 		{
 			// the old one stays until its names are copied
+			old_group_index = group_index;
 			tag_rename(old_group_index, "");
 			group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
-			tag_block_resize(&bitmap_group_get(group_index)->sequences, 0);
+			group = bitmap_group_get(group_index);
+			tag_block_resize(&group->sequences, 0);
 		}
 
 		if (tool_can_save_tag(group_index, true))
 		{
-			if (bitmaps_extract_from_plate(plate, bitmap_group_get(group_index), write_debug_plate ? name : NULL))
+			group = bitmap_group_get(group_index);
+
+			if (bitmaps_extract_from_plate(plate, group, write_debug_plate ? name : NULL))
 			{
 				if (old_group_index != NONE)
 				{
@@ -277,14 +292,16 @@ static bool import_tif_with_format(file_reference *file, void *user_data)
 static bool import_tif_on_change(file_reference *file, void *user_data)
 {
 	bool success = false;
+	long attempt_count = 0;
 
 	if (tif_newer_than_bitmap(file))
 	{
 		// the program that saves the file may still have it open
-		for (long attempt = 0; !success && attempt < MAXIMUM_IMPORT_ATTEMPTS; attempt++)
+		do
 		{
 			success = import_bitmap_group(file, true, true, NONE);
-		}
+			attempt_count++;
+		} while (!success && attempt_count < MAXIMUM_IMPORT_ATTEMPTS);
 	}
 
 	return success;

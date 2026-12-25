@@ -7,6 +7,7 @@
 #include "game/game_globals.h"
 #include "main/console.h"
 #include "tag_files/files.h"
+#include "tag_files/string_ids.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -44,6 +45,7 @@ void import_damage_table(char **arguments)
 			s_game_globals *globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
 			s_damage_globals_definition *damage_table;
 			char name[128];
+			char group_name[128];
 			long row;
 
 			tag_block_delete_all_elements(&globals->damage_table);
@@ -113,14 +115,13 @@ void import_damage_table(char **arguments)
 						{
 							s_armor_modifier_definition *armor_modifier = TAG_BLOCK_GET_ELEMENT(&group->armor_modifiers, modifier_index, s_armor_modifier_definition);
 
-							armor_modifier->name = armor_name;
 							armor_modifier->adjustment = modifier;
+							armor_modifier->name = armor_name;
 						}
 						else
 						{
-							char group_name[128];
-
-							error(_error_silent, "### ERROR could not add armor '%s' to damage group '%s'", name, string_id_get_string(group->name, group_name));
+							string_id_get_string(group->name, group_name);
+							error(_error_silent, "### ERROR could not add armor '%s' to damage group '%s'", name, group_name);
 							success = false;
 							break;
 						}

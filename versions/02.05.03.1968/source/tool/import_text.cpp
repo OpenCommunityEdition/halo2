@@ -77,12 +77,12 @@ static bool import_ascii_file(file_reference *file, void *user_data)
 
 	if (text)
 	{
-		char name[k_maximum_filename_length] = "";
-		long tag_index;
-
 		text[size] = '\r';
 		text[size + 1] = '\0';
 		size += 2;
+
+		char name[k_maximum_filename_length] = "";
+		long tag_index;
 
 		file_reference_get_name(file, FLAG(_name_filename_bit), name);
 		_snprintf(tag_name, k_maximum_filename_length - 1, "%s%s%s", tag_directory_name, "\\", name);
@@ -166,17 +166,23 @@ static bool import_unicode_file(file_reference *file, void *user_data)
 
 	if (text)
 	{
-		char name[k_maximum_filename_length] = "";
-		bool is_unicode;
-
 		text[size / sizeof(wchar_t)] = '\r';
 		text[size / sizeof(wchar_t) + 1] = '\0';
 		size += 2 * sizeof(wchar_t);
 
+		char name[k_maximum_filename_length] = "";
+		bool is_unicode = false;
+
 		file_reference_get_name(file, FLAG(_name_filename_bit), name);
 		_snprintf(tag_name, k_maximum_filename_length - 1, "%s%s%s", tag_directory_name, "\\", name);
 
-		is_unicode = (text[0] == _unicode_byte_order_mark || text[0] == _unicode_swapped_byte_order_mark) && size % sizeof(wchar_t) == 0;
+		switch (text[0])
+		{
+			case _unicode_byte_order_mark:
+			case _unicode_swapped_byte_order_mark:
+				is_unicode = size % sizeof(wchar_t) == 0;
+				break;
+		}
 
 		if (is_unicode)
 		{

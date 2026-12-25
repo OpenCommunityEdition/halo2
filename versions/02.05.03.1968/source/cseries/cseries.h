@@ -17,14 +17,17 @@
 #define TRUE 1
 #endif
 
-#define UNSIGNED_CHAR_MAX 255
 #define SHORT_MAX 32767
 #define SHORT_MIN (-32768)
-#define UNSIGNED_SHORT_MAX 65535
 #define UNSIGNED_LONG_MAX 0xFFFFFFFF
 
 enum
 {
+	UNSIGNED_CHAR_MAX = 255,
+	UNSIGNED_SHORT_MAX = 65535,
+	LONG_BITS = 32,
+	LONG_BITS_BITS = 5,
+
 	k_unsigned_short_max = UNSIGNED_SHORT_MAX,
 
 	k_physical_memory_page_size = 0x1000,
@@ -54,8 +57,6 @@ typedef float real;
 
 #define CHAR_BITS 8
 #define SHORT_BITS 16
-#define LONG_BITS 32
-#define LONG_BITS_BITS 5
 
 #define SIZEOF_BITS(value) (CHAR_BITS * sizeof(value))
 #define stricmp csstricmp
@@ -128,7 +129,7 @@ typedef float real;
 #define SET_BIT(flags, bit, value) SET_FLAG(flags, bit, value)
 #define MASK(count) (FLAG(count) - 1)
 
-#define BIT_VECTOR_SIZE_IN_LONGS(bit_count) (((bit_count) + (LONG_BITS - 1)) >> LONG_BITS_BITS)
+#define BIT_VECTOR_SIZE_IN_LONGS(bit_count) ((((bit_count)+(LONG_BITS-1))>>LONG_BITS_BITS))
 #define BIT_VECTOR_TEST_FLAG(vector, bit) (((vector)[(bit) >> LONG_BITS_BITS] & FLAG((bit) & (LONG_BITS - 1))) != 0)
 #define BIT_VECTOR_SET_FLAG(vector, bit, value) \
 	((value) ? ((vector)[(bit) >> LONG_BITS_BITS] |= FLAG((bit) & (LONG_BITS - 1))) \

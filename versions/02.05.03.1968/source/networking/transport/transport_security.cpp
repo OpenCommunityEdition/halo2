@@ -346,7 +346,7 @@ bool transport_secure_address_retrieve(transport_address const *usable_address, 
 #ifdef _XBOX
 			success = XNetInAddrToXnAddr(xbox_address, (XNADDR *)secure_address, (XNKID *)&secure_id) == ERROR_SUCCESS;
 #else
-			error(_error_silent, "### ERROR unable to retrieve secure xbox addresses on this platform");
+			error(_error_silent, "### ERROR unable to encode secure xbox addresses on this platform");
 #endif
 			break;
 

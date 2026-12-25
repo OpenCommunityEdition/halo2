@@ -6,6 +6,8 @@
 
 /* ---------- code */
 
+/* tool never calls the functions of real_polygon2d: their code is inferred from that of real_polygon3d */
+
 real real_polygon2d::area() const
 {
 	return polygon2d_area(count, get_elements());

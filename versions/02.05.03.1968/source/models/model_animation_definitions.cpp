@@ -296,7 +296,7 @@ TAG_ENUM(animation_graph_object_overlay_function_controls_enum, NUMBER_OF_OBJECT
 	"scale"
 };
 
-TAG_BLOCK_NAMED(animation_graph_object_overlay_block, "animation_graph_object_overlay", MAXIMUM_OBJECT_OVERLAYS_PER_ANIMATION_GRAPH, sizeof(animation_graph_object_overlay), NULL, NULL, NULL)
+TAG_BLOCK(animation_graph_object_overlay, MAXIMUM_OBJECT_OVERLAYS_PER_ANIMATION_GRAPH, sizeof(struct animation_graph_object_overlay), NULL, NULL, NULL)
 {
 	{ _field_short_block_index, "animation", &animation_block },
 	{ _field_enum, "function", &animation_graph_object_overlay_function_enum },
@@ -468,7 +468,7 @@ static TAG_REFERENCE_DEFINITION(model_animations_inherited_animation_graph_refer
 
 static TAG_DATA_DEFINITION(animation_graph_inheritance_remap_definition, 0, 0, MAXIMUM_NODES_PER_ANIMATION*UNSIGNED_CHAR_MAX, NULL, NULL); TAG_GROUP_FULL(model_animations, MODEL_ANIMATION_GRAPH_TAG, 4, sizeof(animation_graph), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_animation_graph_tag, postprocess_animation_graph, NULL, NULL, NULL)
 {
-	{ _field_block, "OBJECTS", &animation_graph_object_overlay_block },
+	{ _field_block, "OBJECTS", &animation_graph_object_overlay },
 	{ _field_block, "UNITS", &animation_graph_unit_seat_block },
 	{ _field_block, "WEAPONS", &animation_graph_weapon_animations_block },
 	{ _field_block, "VEHICLES", &animation_graph_vehicle_animations_block },

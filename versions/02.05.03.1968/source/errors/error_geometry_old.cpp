@@ -5,7 +5,6 @@
 #include "math/color_math.h"
 #include "math/real_math.h"
 
-#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -78,6 +77,9 @@ void error_geometry_set_name(char const *name)
 	}
 }
 
+/* tool never calls the functions below: the variables and VRML texts they use are in its executable, but the names
+	and the rest of the code are inferred */
+
 void error_geometry_set_transform(real_matrix4x3 const *matrix)
 {
 	match_assert(THIS_FILE, 239, matrix);
@@ -91,16 +93,6 @@ void error_geometry_set_scale(real scale)
 	match_assert_valid_real(THIS_FILE, 250, scale);
 
 	error_geometry_scale = scale;
-}
-
-void error_geometry_point(real_point3d const *point, real_argb_color const *color)
-{
-	error_geometry_point_list(1, point, color);
-}
-
-void error_geometry_point_list(long point_count, real_point3d const *points, real_argb_color const *colors)
-{
-	error_geometry_named_point_list(NULL, point_count, points, colors);
 }
 
 void error_geometry_named_point_list(char const *name, long point_count, real_point3d const *points, real_argb_color const *colors)
@@ -167,19 +159,6 @@ static bool error_geometry_file_is_open(void)
 	return error_geometry_file != NULL;
 }
 
-void error_geometry_line(real_point3d const *p0, real_point3d const *p1, real_argb_color const *color)
-{
-	real_point3d points[2];
-
-	match_assert(THIS_FILE, 370, p0);
-	match_assert(THIS_FILE, 371, p1);
-
-	points[0] = *p0;
-	points[1] = *p1;
-
-	error_geometry_line_list(1, points, color);
-}
-
 void error_geometry_line_list(long line_count, real_point3d const *points, real_argb_color const *colors)
 {
 	match_assert(THIS_FILE, 389, line_count>0);
@@ -232,163 +211,6 @@ void error_geometry_line_list(long line_count, real_point3d const *points, real_
 		}
 
 		fprintf(error_geometry_file, "\t\t]\n\t}\n}\n");
-		fflush(error_geometry_file);
-	}
-}
-
-void error_geometry_triangle(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_argb_color const *color)
-{
-	real_point3d points[3];
-
-	match_assert(THIS_FILE, 482, p0);
-	match_assert(THIS_FILE, 483, p1);
-	match_assert(THIS_FILE, 484, p2);
-
-	points[0] = *p0;
-	points[1] = *p1;
-	points[2] = *p2;
-
-	error_geometry_polygon(3, points, color);
-}
-
-void error_geometry_polygon(long point_count, real_point3d const *points, real_argb_color const *color)
-{
-	error_geometry_named_polygon(NULL, point_count, points, color);
-}
-
-void error_geometry_named_polygon(char const *name, long point_count, real_point3d const *points, real_argb_color const *color)
-{
-	match_assert(THIS_FILE, 514, point_count>=3);
-	match_assert(THIS_FILE, 515, points);
-	match_assert(THIS_FILE, 516, color);
-
-	if (error_geometry_file_is_open())
-	{
-		long point_index;
-
-		if (name)
-		{
-			fprintf(error_geometry_file, "Shape\n{\n\tgeometry DEF %s IndexedFaceSet\n\t{\n\t\tcolorPerVertex FALSE\n\t\tcolor Color\n\t\t{\n\t\t\tcolor\n\t\t\t[\n", name);
-		}
-		else
-		{
-			fprintf(error_geometry_file, "Shape\n{\n\tgeometry IndexedFaceSet\n\t{\n\t\tcolorPerVertex FALSE\n\t\tcolor Color\n\t\t{\n\t\t\tcolor\n\t\t\t[\n");
-		}
-
-		fprintf(error_geometry_file, "\t\t\t\t%f %f %f\n", color->red, color->green, color->blue);
-		fprintf(error_geometry_file, "\t\t\t]\n\t\t}\n\t\tcoord Coordinate\n\t\t{\n\t\t\tpoint\n\t\t\t[\n\t\t\t\t");
-
-		for (point_index = 0; point_index < point_count; point_index++)
-		{
-			real_point3d transformed_point;
-
-			matrix4x3_transform_point(&error_geometry_transform, &points[point_index], &transformed_point);
-			fprintf(error_geometry_file, "%f %f %f%s",
-				transformed_point.x * error_geometry_scale,
-				transformed_point.y * error_geometry_scale,
-				transformed_point.z * error_geometry_scale,
-				point_index < point_count - 1 ? ", " : "");
-		}
-
-		fprintf(error_geometry_file, "\n\t\t\t]\n\t\t}\n\t\tcoordIndex\n\t\t[\n\t\t\t");
-
-		for (point_index = 0; point_index < point_count; point_index++)
-		{
-			fprintf(error_geometry_file, "%d, ", point_index);
-		}
-
-		fprintf(error_geometry_file, "-1\n\t\t]\n\t}\n}\n");
-		fflush(error_geometry_file);
-	}
-}
-
-void error_geometry_polygon_list(long polygon_count, long const *point_counts, real_point3d const *points, real_argb_color const *colors)
-{
-	match_assert(THIS_FILE, 619, polygon_count>0);
-	match_assert(THIS_FILE, 620, point_counts);
-	match_assert(THIS_FILE, 621, points);
-	match_assert(THIS_FILE, 622, colors);
-
-	if (error_geometry_file_is_open())
-	{
-		long color_index;
-		long polygon_index;
-		long point_index;
-		long base_point_index;
-
-		fprintf(error_geometry_file, "Shape\n{\n\tgeometry IndexedFaceSet\n\t{\n\t\tcolorPerVertex FALSE\n\t\tcolor Color\n\t\t{\n\t\t\tcolor\n\t\t\t[\n");
-
-		for (color_index = 0; color_index < polygon_count; color_index++)
-		{
-			fprintf(error_geometry_file, "\t\t\t\t%f %f %f%s\n",
-				colors[color_index].red,
-				colors[color_index].green,
-				colors[color_index].blue,
-				color_index < polygon_count - 1 ? "," : "");
-		}
-
-		fprintf(error_geometry_file, "\t\t\t]\n\t\t}\n\t\tcoord Coordinate\n\t\t{\n\t\t\tpoint\n\t\t\t[\n");
-
-		/* BUG: the index goes up first, so this adds the size of the next polygon and reads past the last one. */
-		for (polygon_index = 0, base_point_index = 0;
-			polygon_index < polygon_count;
-			polygon_index++, base_point_index += point_counts[polygon_index])
-		{
-			match_assert(THIS_FILE, 666, point_counts[polygon_index]>=3);
-
-			fprintf(error_geometry_file, "\t\t\t\t");
-
-			for (point_index = 0; point_index < point_counts[polygon_index]; point_index++)
-			{
-				real_point3d transformed_point;
-
-				matrix4x3_transform_point(&error_geometry_transform, &points[base_point_index + point_index], &transformed_point);
-				fprintf(error_geometry_file, "%f %f %f%s",
-					transformed_point.x * error_geometry_scale,
-					transformed_point.y * error_geometry_scale,
-					transformed_point.z * error_geometry_scale,
-					point_index < point_counts[polygon_index] - 1 ? ", " : "");
-			}
-
-			fprintf(error_geometry_file, "%s\n", polygon_index < polygon_count - 1 ? "," : "");
-		}
-
-		fprintf(error_geometry_file, "\t\t\t]\n\t\t}\n\t\tcoordIndex\n\t\t[\n");
-
-		for (polygon_index = 0, base_point_index = 0;
-			polygon_index < polygon_count;
-			polygon_index++, base_point_index += point_counts[polygon_index])
-		{
-			match_assert(THIS_FILE, 703, point_counts[polygon_index]>=3);
-
-			fprintf(error_geometry_file, "\t\t\t");
-
-			for (point_index = 0; point_index < point_counts[polygon_index]; point_index++)
-			{
-				fprintf(error_geometry_file, "%d, ", base_point_index + point_index);
-			}
-
-			fprintf(error_geometry_file, "-1%s\n", polygon_index < polygon_count - 1 ? "," : "");
-		}
-
-		fprintf(error_geometry_file, "\t\t]\n\t}\n}\n");
-		fflush(error_geometry_file);
-	}
-}
-
-void error_geometry_comment(char const *format, ...)
-{
-	match_assert(THIS_FILE, 793, format);
-
-	if (error_geometry_file_is_open())
-	{
-		va_list arguments;
-
-		fprintf(error_geometry_file, "#");
-		va_start(arguments, format);
-		vfprintf(error_geometry_file, format, arguments);
-		va_end(arguments);
-		fprintf(error_geometry_file, "\n");
 		fflush(error_geometry_file);
 	}
 }

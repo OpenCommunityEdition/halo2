@@ -212,7 +212,7 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 		file_reference_get_name(file, FLAG(_name_filename_bit), name);
 		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
 		sprintf(tag_name, "%s", strchr(data_name, '\\') + 1);
-		old_group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+		old_group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 		if (old_group_index == NONE)
 		{
@@ -231,7 +231,7 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 		{
 			// the old one stays until its names are copied
 			tag_rename(old_group_index, "");
-			group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+			group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 			group = bitmap_group_get(group_index);
 			tag_block_resize(&group->sequences, 0);
 		}

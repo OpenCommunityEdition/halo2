@@ -676,6 +676,7 @@
             "versions/02.09.27.09809/source/libtiff/tif_dumpmode.c": "libtiffWin32Tag_Debug/tif_dumpmode.obj",
             "versions/02.09.27.09809/source/libtiff/tif_error.c": "libtiffWin32Tag_Debug/tif_error.obj",
             "versions/02.09.27.09809/source/libtiff/tif_flush.c": "libtiffWin32Tag_Debug/tif_flush.obj",
+            "versions/02.09.27.09809/source/libtiff/tif_getimage.c": "libtiffWin32Tag_Debug/tif_getimage.obj",
             "versions/02.09.27.09809/source/libtiff/tif_lzw.c": "libtiffWin32Tag_Debug/tif_lzw.obj",
             "versions/02.09.27.09809/source/libtiff/tif_open.c": "libtiffWin32Tag_Debug/tif_open.obj",
             "versions/02.09.27.09809/source/libtiff/tif_packbits.c": "libtiffWin32Tag_Debug/tif_packbits.obj",
@@ -870,6 +871,7 @@
             "versions/02.09.27.09809/source/zlib/infutil.c": "zlibWin32Tag_Debug/infutil.obj",
             "versions/02.09.27.09809/source/zlib/trees.c": "zlibWin32Tag_Debug/trees.obj",
             "versions/02.09.27.09809/source/zlib/uncompr.c": "zlibWin32Tag_Debug/uncompr.obj",
+            "versions/02.09.27.09809/source/zlib/zip.c": "zlibWin32Tag_Debug/zip.obj",
             "versions/02.09.27.09809/source/zlib/zutil.c": "zlibWin32Tag_Debug/zutil.obj"
         }
     }

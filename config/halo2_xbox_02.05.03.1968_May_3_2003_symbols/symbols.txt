@@ -4196,3 +4196,20 @@ _IDirect3DSurface8_Release@4 = 0x000C9BC0 rasterizer_xbox_stencilshadow_draw.obj
 # path_obstacles.obj
 ?colors@?1??render_debug_obstacles@@YAXPBUobstacles@@M@Z@4PATreal_argb_color@@A = 0x00817BA0 path_obstacles.obj size:0x800
 # structure_runtime_decals.obj
+?path_find@@YA_NPBUpathfinding_data@@PAUobstacle_path@@_NPBUobstacles@@MPBTreal_point2d@@J4J22@Z = 0x001EC3E0 path_obstacle_avoidance.obj
+?path_new@@YAXPAUobstacle_path@@PBUobstacles@@PBUstructure_bsp@@_NMPBTreal_point2d@@J4J33@Z = 0x001EC4A0 path_obstacle_avoidance.obj
+?path_iterate@@YA_NPBUpathfinding_data@@PAUobstacle_path@@@Z = 0x001ECFF0 path_obstacle_avoidance.obj
+?path_add_step@@YAFPAUobstacle_path@@PBTreal_point2d@@JF_NMF@Z = 0x001EC8C0 path_obstacle_avoidance.obj
+?heap_insert@@YA_NPAUobstacle_path@@F@Z = 0x001ECC50 path_obstacle_avoidance.obj
+?heap_verify@@YA_NPAUobstacle_path@@PBD@Z = 0x001ECCE0 path_obstacle_avoidance.obj
+?error_heap@@YAXW4error_priority@@PAUobstacle_path@@@Z = 0x001ECED0 path_obstacle_avoidance.obj
+?heap_up@@YAXPAUobstacle_path@@F@Z = 0x001ECF40 path_obstacle_avoidance.obj
+?heap_remove@@YAFPAUobstacle_path@@@Z = 0x001ED1A0 path_obstacle_avoidance.obj
+?heap_down@@YAXPAUobstacle_path@@F@Z = 0x001ED240 path_obstacle_avoidance.obj
+?path_add_steps@@YAXPBUpathfinding_data@@PAUobstacle_path@@FF@Z = 0x001ED3B0 path_obstacle_avoidance.obj
+_ai_path_obstacle_avoidance_section = 0x007FC288 path_obstacle_avoidance.obj size:0x5F8
+_ai_path_obstacle_avoidance_add_step_section = 0x007FC880 path_obstacle_avoidance.obj size:0x5F8
+_debug_obstacles = 0x00F94B50 path_obstacle_avoidance.obj size:0xC08
+_debug_path = 0x00F93618 path_obstacle_avoidance.obj size:0x1534
+?debug_obstacle_path_start_point@@3Treal_point3d@@A = 0x00F95774 path_obstacle_avoidance.obj size:0xC
+?debug_obstacle_path_goal_point@@3Treal_point3d@@A = 0x00F95764 path_obstacle_avoidance.obj size:0xC

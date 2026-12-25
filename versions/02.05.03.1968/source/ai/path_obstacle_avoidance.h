@@ -12,12 +12,19 @@
 struct path_state;
 struct path_step;
 struct obstacle_path;
+struct step;
 
 /* ---------- prototypes */
 
 void render_debug_obstacle_path(void);
-bool path_avoid_obstacles(long, path_state *, short, path_step const *, short *, path_step *, bool *);
+bool path_avoid_obstacles(long actor_index, path_state *state, short input_step_count, path_step const *input_steps, short *avoided_step_count, path_step *avoided_steps, bool *steps_finish_path);
 void render_debug_path(obstacle_path const *path);
+step *path_get_step(obstacle_path *path, short step_index);
+short path_get_step_index(obstacle_path *path, short heap_index);
+short heap_parent_index(short heap_index);
+short heap_left_index(short heap_index);
+short heap_right_index(short heap_index);
+real heap_cost(obstacle_path *path, short heap_index);
 
 /* ---------- globals */
 
@@ -27,16 +34,5 @@ extern bool debug_obstacle_path_on_failure;
 extern long debug_obstacle_path_start_sector_index;
 extern real_point3d debug_obstacle_path_goal_point;
 extern real_point3d debug_obstacle_path_start_point;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct step;
-
-step *path_get_step(obstacle_path *path, short step_index);
-short heap_parent_index(short heap_index);
-real heap_cost(obstacle_path *path, short heap_index);
-short path_get_step_index(obstacle_path *path, short heap_index);
-short heap_left_index(short heap_index);
-short heap_right_index(short heap_index);
 
 #endif // __PATH_OBSTACLE_AVOIDANCE_H__

@@ -75,6 +75,7 @@ enum e_rasterizer_palette_type
 
 struct bitmap_data;
 struct D3DDevice;
+struct D3DSurface;
 struct pixel_shader;
 struct rasterizer_window_begin_parameters;
 struct render_fog;
@@ -179,6 +180,7 @@ long rasterizer_build_hack_palette(unsigned long *palette_data);
 /* ---------- globals */
 
 extern D3DDevice *global_d3d_device;
+extern D3DSurface *global_d3d_surface_b;
 extern long _cull_front;
 extern long _cull_back;
 

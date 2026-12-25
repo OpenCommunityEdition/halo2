@@ -11,6 +11,18 @@
 enum
 {
 	_vertex_shader_screen = 0,
+	_vertex_shader_stencilshadow_caps_rigid = 135,
+	_vertex_shader_stencilshadow_caps_rigid_boned,
+	_vertex_shader_stencilshadow_caps_worldspace,
+	_vertex_shader_stencilshadow_caps_projected_rigid,
+	_vertex_shader_stencilshadow_caps_projected_rigid_boned,
+	_vertex_shader_stencilshadow_caps_projected_worldspace,
+	_vertex_shader_stencilshadow_stitches_rigid,
+	_vertex_shader_stencilshadow_stitches_rigid_boned,
+	_vertex_shader_stencilshadow_stitches_worldspace,
+	_vertex_shader_stencilshadow_stitches_projected_rigid,
+	_vertex_shader_stencilshadow_stitches_projected_rigid_boned,
+	_vertex_shader_stencilshadow_stitches_projected_worldspace,
 	_vertex_shader_transparent_generic_rigid = 150,
 	_vertex_shader_transparent_generic_rigid_boned,
 	_vertex_shader_transparent_generic_skinned_1_node,

@@ -10672,3 +10672,78 @@ _k_full_circle = 0x008B6300 bitmap_extract.obj size:0x4
 _k_half_circle = 0x008B6304 bitmap_extract.obj size:0x4
 _k_quarter_circle = 0x008B6308 bitmap_extract.obj size:0x4
 _k_eighth_circle = 0x008B630C bitmap_extract.obj size:0x4
+# animation_graph_definitions.obj
+_animation2_graph_block_field_sets = 0x007F5EE0 animation_graph_definitions.obj size:0x38
+
+# animation_graph_definitions.obj
+_animation2_graph_block_fields = 0x007F5DC0 animation_graph_definitions.obj size:0x120
+
+# animation_graph_definitions.obj
+_animation2_weapon_type_block = 0x007F5208 animation_graph_definitions.obj size:0x30
+_animation2_weapon_class_block = 0x007F53E0 animation_graph_definitions.obj size:0x30
+_indexing_list_block = 0x007F5620 animation_graph_definitions.obj size:0x30
+_animation2_blend_screen_block = 0x007F56A8 animation_graph_definitions.obj size:0x30
+_animation2_blend_weight_block = 0x007F5750 animation_graph_definitions.obj size:0x30
+_animation2_suspension_animation_block = 0x007F5808 animation_graph_definitions.obj size:0x30
+_animation2_impulse_block = 0x007F58F0 animation_graph_definitions.obj size:0x30
+_animation2_transition_block = 0x007F59C8 animation_graph_definitions.obj size:0x30
+_animation2_state_block = 0x007F5AA0 animation_graph_definitions.obj size:0x30
+_animation2_mode_block = 0x007F5C08 animation_graph_definitions.obj size:0x30
+_animation2_rig_block = 0x007F5D80 animation_graph_definitions.obj size:0x30
+_animation2_graph_parent_graph_reference = 0x007F5DB0 animation_graph_definitions.obj size:0x10
+
+# animation_graph_definitions.obj
+_animation2_weapon_type_block_field_sets = 0x007F51D0 animation_graph_definitions.obj size:0x38
+_animation2_weapon_class_block_field_sets = 0x007F53A8 animation_graph_definitions.obj size:0x38
+_indexing_list_block_field_sets = 0x007F55E8 animation_graph_definitions.obj size:0x38
+_animation2_blend_screen_block_field_sets = 0x007F5670 animation_graph_definitions.obj size:0x38
+_animation2_blend_weight_block_field_sets = 0x007F5718 animation_graph_definitions.obj size:0x38
+_animation2_suspension_animation_block_field_sets = 0x007F57D0 animation_graph_definitions.obj size:0x38
+_animation2_impulse_block_field_sets = 0x007F58B8 animation_graph_definitions.obj size:0x38
+_animation2_transition_block_field_sets = 0x007F5990 animation_graph_definitions.obj size:0x38
+_animation2_state_block_field_sets = 0x007F5A68 animation_graph_definitions.obj size:0x38
+_animation2_mode_block_field_sets = 0x007F5BD0 animation_graph_definitions.obj size:0x38
+_animation2_rig_block_field_sets = 0x007F5D48 animation_graph_definitions.obj size:0x38
+
+# animation_graph_definitions.obj
+_animation2_weapon_type_block_fields = 0x007F5190 animation_graph_definitions.obj size:0x40
+_animation2_weapon_class_block_fields = 0x007F5368 animation_graph_definitions.obj size:0x40
+_indexing_list_block_fields = 0x007F55C8 animation_graph_definitions.obj size:0x20
+_animation2_blend_screen_block_fields = 0x007F5650 animation_graph_definitions.obj size:0x20
+_animation2_blend_weight_block_fields = 0x007F56D8 animation_graph_definitions.obj size:0x40
+_animation2_suspension_animation_block_fields = 0x007F5780 animation_graph_definitions.obj size:0x50
+_animation2_impulse_block_fields = 0x007F5838 animation_graph_definitions.obj size:0x80
+_animation2_transition_block_fields = 0x007F5920 animation_graph_definitions.obj size:0x70
+_animation2_state_block_fields = 0x007F59F8 animation_graph_definitions.obj size:0x70
+_animation2_mode_block_fields = 0x007F5AD0 animation_graph_definitions.obj size:0x100
+_animation2_rig_block_fields = 0x007F5C38 animation_graph_definitions.obj size:0x110
+
+# animation_graph_definitions.obj
+_animation2_impulse_child_type_enum = 0x007F5114 animation_graph_definitions.obj size:0xC
+_animation2_impulse_animation_type_enum = 0x007F5130 animation_graph_definitions.obj size:0xC
+_animation2_impulse_flags = 0x007F5150 animation_graph_definitions.obj size:0x8
+_animation2_transition_flags = 0x007F5160 animation_graph_definitions.obj size:0x8
+_animation2_state_flags = 0x007F516C animation_graph_definitions.obj size:0x8
+_animation2_rig_flags = 0x007F5184 animation_graph_definitions.obj size:0xC
+_animation2_ik_point_struct = 0x007F52D0 animation_graph_definitions.obj size:0x10
+_animation2_ik_point_block = 0x007F5338 animation_graph_definitions.obj size:0x30
+_animation2_rename_block = 0x007F5478 animation_graph_definitions.obj size:0x30
+_indexing_list_struct = 0x007F55B8 animation_graph_definitions.obj size:0x10
+
+# animation_graph_definitions.obj
+_animation2_impulse_child_type_enum_strings = 0x007F5104 animation_graph_definitions.obj size:0x10
+_animation2_impulse_animation_type_enum_strings = 0x007F5120 animation_graph_definitions.obj size:0x10
+_animation2_impulse_flags_strings = 0x007F513C animation_graph_definitions.obj size:0x14
+_animation2_transition_flags_strings = 0x007F5158 animation_graph_definitions.obj size:0x8
+_animation2_state_flags_strings = 0x007F5168 animation_graph_definitions.obj size:0x4
+_animation2_rig_flags_strings = 0x007F5174 animation_graph_definitions.obj size:0x10
+_animation2_ik_point_struct_block = 0x007F52A0 animation_graph_definitions.obj size:0x30
+_animation2_ik_point_block_field_sets = 0x007F5300 animation_graph_definitions.obj size:0x38
+_animation2_rename_block_field_sets = 0x007F5440 animation_graph_definitions.obj size:0x38
+_indexing_list_struct_block = 0x007F5588 animation_graph_definitions.obj size:0x30
+
+# animation_graph_definitions.obj
+_animation2_ik_point_struct_block_field_sets = 0x007F5268 animation_graph_definitions.obj size:0x38
+_animation2_ik_point_block_fields = 0x007F52E0 animation_graph_definitions.obj size:0x20
+_animation2_rename_block_fields = 0x007F5410 animation_graph_definitions.obj size:0x30
+_indexing_list_struct_block_field_sets = 0x007F5550 animation_graph_definitions.obj size:0x38

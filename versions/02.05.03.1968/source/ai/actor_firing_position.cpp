@@ -139,7 +139,7 @@ static void pre_evaluator_global(long actor_index, firing_position_evaluation_co
 			}
 		}
 
-		if (evaluation_context->avoid_danger_zones)
+		if (evaluation_context->find_path_direction_from_actor)
 		{
 			match_assert(THIS_FILE, 240, (actor->danger_zone.danger_type > _actor_danger_zone_none) && actor->danger_zone.noticed_danger);
 
@@ -1196,7 +1196,7 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 					{
 						firing_position->path_closest_approach_to_target = point_to_line_distance3d(&evaluation_context->target_point, &actor->input.position.body_position, &vector_from_actor);
 						firing_position->path_distance_from_actor = normalize3d(&vector_from_actor);
-						if (evaluation_context->avoid_danger_zones)
+						if (evaluation_context->find_path_direction_from_actor)
 						{
 							firing_position->path_direction_from_actor = vector_from_actor;
 						}
@@ -1209,7 +1209,7 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 							firing_position->definition->sector_index,
 							&firing_position->path_distance_from_actor,
 							&firing_position->path_closest_approach_to_target,
-							evaluation_context->avoid_danger_zones ? &firing_position->path_direction_from_actor : NULL);
+							evaluation_context->find_path_direction_from_actor ? &firing_position->path_direction_from_actor : NULL);
 					}
 				}
 
@@ -1725,7 +1725,7 @@ void actor_set_up_evaluation_context(long actor_index, firing_position_evaluatio
 		if (actor->danger_zone.noticed_danger &&
 			actor->danger_zone.current_distance_from_actor < actor->danger_zone.bounding_sphere_radius + 3.0f)
 		{
-			evaluation_context->avoid_danger_zones = true;
+			evaluation_context->find_path_direction_from_actor = true;
 		}
 	}
 

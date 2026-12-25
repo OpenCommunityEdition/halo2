@@ -220,18 +220,18 @@ bool actor_look_decode_direction(long actor_index, direction_specification *spec
 
 			if (object)
 			{
-				real_point3d point;
+				real_point3d look_point;
 
 				if (TEST_FLAG(_object_mask_unit, object->object.type))
 				{
-					unit_get_head_position(specification->object_index, &point);
+					unit_get_head_position(specification->object_index, &look_point);
 				}
 				else
 				{
-					object_get_origin(specification->object_index, &point);
+					object_get_origin(specification->object_index, &look_point);
 				}
 
-				vector_from_points3d(&actor->input.position.head_position, &point, direction);
+				vector_from_points3d(&actor->input.position.head_position, &look_point, direction);
 				success = normalize3d(direction) > 0.0f;
 			}
 			break;

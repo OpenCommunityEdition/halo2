@@ -5,12 +5,12 @@
 /* ---------- prototypes */
 
 long string_list_find(char const *string, long string_count, char const *string_list[]);
-void reimport_sound_tags(char *arguments[]);
-void import_sounds_one_shot(char *arguments[]);
-void import_sounds_single_layer(char *arguments[]);
-void import_sounds_single_mixed(char *arguments[]);
-void import_sounds_multi_layer(char *arguments[]);
-void import_sounds_looping(char *arguments[]);
+void reimport_sound_tags(char **arguments);
+void import_sounds_one_shot(char **arguments);
+void import_sounds_single_layer(char **arguments);
+void import_sounds_single_mixed(char **arguments);
+void import_sounds_multi_layer(char **arguments);
+void import_sounds_looping(char **arguments);
 
 /* ---------- globals */
 

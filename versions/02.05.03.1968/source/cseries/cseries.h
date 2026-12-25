@@ -110,6 +110,7 @@ typedef float real;
 #define CEILING(n, ceiling) ((n) > (ceiling) ? (ceiling) : (n))
 #define PIN(n, floor, ceiling) ((n) < (floor) ? (floor) : CEILING(n, ceiling))
 #define CLAMP(n, floor, ceiling) PIN(n, floor, ceiling)
+#define EVEN(x) (((x) & 1) == 0)
 #define ABS(x) ((x >= 0) ? (x) : -(x))
 #define SGN(x) ((x) != 0 ? ((x) < 0 ? -1 : 1) : 0)
 #define IN_RANGE(value, begin, end) (PIN(value, begin, end) == (value))

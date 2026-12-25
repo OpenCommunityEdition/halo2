@@ -1625,3 +1625,33 @@ _bitmap_flags = 0x007D3C90 bitmap_group.obj size:0x8
 ?bitmap_tags_v2@@3PAUtag_field@@A = 0x007D3D98 bitmap_group.obj size:0x170
 _bitmap_block = 0x007D4498 bitmap_group.obj size:0x30
 ?bitmap_group@@3Utag_group@@A = 0x007D44C8 bitmap_group.obj size:0x60
+# import_sounds.obj
+_k_2pi = 0x006F73B8 import_sounds.obj size:0x4
+_k_pi = 0x006F73BC import_sounds.obj size:0x4
+_k_half_pi = 0x006F73C0 import_sounds.obj size:0x4
+_k_quarter_pi = 0x006F73C4 import_sounds.obj size:0x4
+_k_one_over_root2 = 0x006F73C8 import_sounds.obj size:0x4
+_k_cosine30 = 0x006F73CC import_sounds.obj size:0x4
+_k_sine30 = 0x006F73D0 import_sounds.obj size:0x4
+_looping_sound_track_components = 0x006F73D4 import_sounds.obj size:0x3C
+outside 0x006F7410 import_sounds.obj _looping_sound_track_components +0x3C
+_details_directory_name = 0x007C9598 import_sounds.obj size:0x4
+_default_name = 0x007C959C import_sounds.obj size:0x4
+_sound_file_extensions = 0x007C95A0 import_sounds.obj size:0xC
+outside 0x007C95AC import_sounds.obj _sound_file_extensions +0xC
+_import_sound_globals = 0x007C95B0 import_sounds.obj size:0x120
+_data_directory_name = 0x007C96D0 import_sounds.obj size:0x4
+_k_cosine45 = 0x00863950 import_sounds.obj size:0x4
+_k_sine45 = 0x00863954 import_sounds.obj size:0x4
+_k_cosine60 = 0x00863958 import_sounds.obj size:0x4
+_k_sine60 = 0x0086395C import_sounds.obj size:0x4
+_k_full_circle = 0x00863960 import_sounds.obj size:0x4
+_k_half_circle = 0x00863964 import_sounds.obj size:0x4
+_k_quarter_circle = 0x00863968 import_sounds.obj size:0x4
+_k_eighth_circle = 0x0086396C import_sounds.obj size:0x4
+
+# sound_definitions.obj
+?sound_effects_directory_enum@@3Uenum_definition@@A = 0x007EFD78 sound_definitions.obj size:0xC
+
+# import_sound_commands.obj
+?g_split_sound_options@@3PAPBDA = 0x007C9588 import_sound_commands.obj size:0xC

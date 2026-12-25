@@ -28,6 +28,10 @@ enum e_model_state
 	_model_state_medium_damage,
 	_model_state_major_damage,
 	_model_state_destroyed,
+	_model_state_blurred,
+	_model_state_very_blurred,
+	_model_state_shield_active,
+	_model_state_shield_inactive,
 	k_number_of_model_states
 };
 

@@ -1963,3 +1963,6 @@ _enumeration_count = 0x00CFCB30 hs.obj size:0x4
 _enumeration_maximum_count = 0x00CFCB34 hs.obj size:0x4
 _enumeration_results = 0x00CFCB38 hs.obj size:0x4
 _enumeration_substring = 0x00CFCB3C hs.obj size:0x4
+
+# hs.obj
+_hs_update_section = 0x007E6170 hs.obj size:0x5F8

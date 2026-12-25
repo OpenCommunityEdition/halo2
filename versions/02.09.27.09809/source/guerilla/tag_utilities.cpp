@@ -13,18 +13,6 @@ using ATL::CString;
 
 /* ---------- code */
 
-bool tag_is_of_tag(unsigned long group_tag, unsigned long desired_group_tag)
-{
-	while (group_tag != NONE && group_tag != desired_group_tag)
-	{
-		tag_group *group = tag_group_get(group_tag);
-
-		group_tag = group ? group->parent_tag : NONE;
-	}
-
-	return group_tag == desired_group_tag;
-}
-
 bool tag_valid_for_tag_reference(tag_reference_definition const *definition, unsigned long group_tag)
 {
 	bool valid = tag_is_of_tag(group_tag, definition->group_tag);

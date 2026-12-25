@@ -105,6 +105,11 @@ struct s_tag_block_offset_result
 	__int64 element_offset;
 };
 
+/* ---------- prototypes */
+
+/* whether a tag group is the other or one of its children */
+bool tag_is_of_tag(unsigned long group_tag, unsigned long desired_group_tag);
+
 /* ---------- classes */
 
 /* A tag_reference with a name of its own. */

@@ -288,6 +288,18 @@ __int64 tag_block_get_max_element_size(tag_block_definition const *definition)
 	return size;
 }
 
+bool tag_is_of_tag(unsigned long group_tag, unsigned long desired_group_tag)
+{
+	while (group_tag != NONE && group_tag != desired_group_tag)
+	{
+		tag_group *group = tag_group_get(group_tag);
+
+		group_tag = group ? group->parent_tag : NONE;
+	}
+
+	return group_tag == desired_group_tag;
+}
+
 /* The offset counts every block of the tag as if it had all the elements that its definition allows. */
 bool tag_find_block_from_offset(long tag_index, __int64 tag_offset, s_tag_block_offset_result *result)
 {
@@ -297,11 +309,11 @@ bool tag_find_block_from_offset(long tag_index, __int64 tag_offset, s_tag_block_
 
 	if (tag_offset != NONE)
 	{
+		__int64 offset = tag_offset;
 		tag_block *block = tag_get_root_block(tag_index);
 		long element_index = 0;
-		__int64 offset = tag_offset;
-		__int64 field_offset = 0;
 		__int64 block_offset = 0;
+		__int64 field_offset = 0;
 
 		while (offset >= 0 && block)
 		{
@@ -323,21 +335,21 @@ bool tag_find_block_from_offset(long tag_index, __int64 tag_offset, s_tag_block_
 			block_offset += element_index * total_block_element_size + element_size;
 			offset -= element_size;
 
-			if (element_index == PIN(element_index, 0, block->count - 1))
+			if (IN_RANGE(element_index, 0, block->count - 1))
 			{
 				void *element = tag_block_get_element(block, element_index);
-				__int64 skipped_size = 0;
 				tag_field_scan_state state;
 
 				tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, element);
 				tag_field_scan_state_add_field_type(&state, _field_block);
+				__int64 skipped_size = 0;
 				block = NULL;
 
 				while (tag_field_scan(&state))
 				{
 					if (offset < 0)
 					{
-						return found;
+						break;
 					}
 
 					tag_block *child_block = (tag_block *)state.address;
@@ -376,11 +388,12 @@ bool tag_find_block_from_offset(long tag_index, __int64 tag_offset, s_tag_block_
 
 c_auto_tag_reference::c_auto_tag_reference(void)
 {
-	name = (char *)match_malloc(THIS_FILE, 329, 1);
+	name = tag_name_new("");
 	name_length = 0;
 }
 
 c_auto_tag_reference::~c_auto_tag_reference(void)
 {
-	match_free(THIS_FILE, 335, name);
+	tag_name_delete(name);
+	name = NULL;
 }

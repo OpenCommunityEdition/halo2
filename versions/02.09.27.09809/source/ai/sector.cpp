@@ -1264,7 +1264,10 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 			new_hint->next_hint = (short)old_hint->next_hint_index;
 			if (new_hint->type == 0)
 			{
-				new_hint->intersection = *(hint_intersection_data *)old_hint->data;
+				new_hint->intersection.link_index = old_hint->intersection.links.link_index;
+				new_hint->intersection.environment_link_index = old_hint->intersection.links.environment_link_index;
+				new_hint->intersection.adjacent_object_links[0] = old_hint->intersection.links.adjacent_object_links[0];
+				new_hint->intersection.adjacent_object_links[1] = old_hint->intersection.links.adjacent_object_links[1];
 			}
 		}
 

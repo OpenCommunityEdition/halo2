@@ -1,5 +1,5 @@
-#ifndef __AI_HINT_QUAD_PICKER_H__
-#define __AI_HINT_QUAD_PICKER_H__
+#ifndef __AI_HINT_PARALLELOGRAM_PICKER_H__
+#define __AI_HINT_PARALLELOGRAM_PICKER_H__
 #pragma once
 
 /* ---------- headers */
@@ -50,6 +50,9 @@ private:
 	scenario_object_collection &m_collection;
 	boost::scoped_ptr<c_ai_hint_quad_point_move_position_task> m_move_position_task;
 	boost::scoped_ptr<c_ai_hint_quad_point_draw_position_task> m_draw_position_task;
+
+	/* the class has 20 bytes; neither the constructor nor the known functions use the last four */
+	long unknown10;
 };
 
-#endif // __AI_HINT_QUAD_PICKER_H__
+#endif // __AI_HINT_PARALLELOGRAM_PICKER_H__

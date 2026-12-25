@@ -18,7 +18,7 @@
 #include "objects/object_types.h"
 #include "sapien/ai_flight_hint_picker.h"
 #include "sapien/ai_hint_line_picker.h"
-#include "sapien/ai_hint_quad_picker.h"
+#include "sapien/ai_hint_parallelogram_picker.h"
 #include "sapien/ai_hint_well_picker.h"
 #include "sapien/animation_recorder_tool.h"
 #include "sapien/area_visual_info.h"

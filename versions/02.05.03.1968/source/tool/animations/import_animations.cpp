@@ -14,6 +14,7 @@
 #include "tag_files/files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#include "tag_files/tag_import_definitions.h"
 #include "tool/animations/animation_joints.h"
 #include "tool/animations/import_animations.h"
 #include "tool/animations/intermediate_animation.h"

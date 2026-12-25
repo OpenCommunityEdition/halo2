@@ -1812,7 +1812,6 @@ _k_quarter_circle = 0x00EE0C1C bsp3d.obj size:0x4
 _k_eighth_circle = 0x00EE0C20 bsp3d.obj size:0x4
 
 # bitstream.obj
-_g_bitstream_value_names = 0x0087FF74 bitstream.obj size:0x1C
 
 # byte_swapping.obj
 _byte_bs_codes = 0x00833908 byte_swapping.obj size:0x10
@@ -2380,7 +2379,6 @@ _contrail_block = 0x0085E5C0 contrail_definitions.obj size:0x30
 ?global_contrail_reference@@3Utag_reference_definition@@A = 0x0085E650 contrail_definitions.obj size:0xC
 
 # cVSS.obj
-?m_gpcvssVSS@cVSS@@0V?$scoped_ptr@VcVSS@@@boost@@A = 0x00F0D60C cVSS.obj size:0x4
 
 # contrails.obj
 _k_2pi = 0x007A60F4 contrails.obj size:0x4
@@ -5831,7 +5829,6 @@ _k_eighth_circle = 0x00F0CB2C light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00F0CB30 light_volumes.obj size:0xB0
 
 # hashtable.obj
-_k_hash_polynomial = 0x00799984 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x007E9BD0 lightning.obj size:0x4
@@ -11028,7 +11025,6 @@ _internal_mutex = 0x008B6F80 threads_windows.obj size:0x4
 _inside_critical_section = 0x008B6F84 threads_windows.obj size:0x1
 
 # tif_compress.obj
-_CompressionSchemes = 0x008AA38C tif_compress.obj size:0x30
 
 # tif_dir.obj
 ?module@?1??TIFFSetDirectory@@9@9 = 0x008A98C0 tif_dir.obj size:0x11
@@ -11039,10 +11035,8 @@ _tiffDataWidth = 0x008AA2FC tif_dirinfo.obj size:0x34
 ?last@?1??TIFFFindFieldInfo@@9@9 = 0x00F19A3C tif_dirinfo.obj size:0x4
 
 # texture_page.obj
-_qsort_texture_page = 0x00F0EAB8 texture_page.obj size:0x4
 
 # tif_dir.obj
-?module@?1??TIFFSetDirectory@@9@9 = 0x008A98C0 tif_dir.obj size:0x11
 
 # tif_dirread.obj
 ?mesg@?1??TIFFFetchNormalTag@@9@9 = 0x008AA41C tif_dirread.obj size:0x13
@@ -12437,7 +12431,6 @@ _custom_byte_swap_codes = 0x00AD6644 tag_groups.obj size:0x4
 _struct_byte_swap_codes = 0x00AD6648 tag_groups.obj size:0x4
 
 # data_packet_groups.obj
-_packet_header_bs_codes = 0x008802C0 data_packet_groups.obj size:0x10
 
 # tif_compress.obj
 _rcsid = 0x008AA330 tif_compress.obj size:0x5C

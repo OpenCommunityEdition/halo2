@@ -1798,7 +1798,6 @@ _k_quarter_circle = 0x009AF244 bsp3d.obj size:0x4
 _k_eighth_circle = 0x009AF248 bsp3d.obj size:0x4
 
 # bitstream.obj
-_g_bitstream_value_names = 0x00893030 bitstream.obj size:0x1C
 
 # byte_swapping.obj
 _byte_bs_codes = 0x0085ABA0 byte_swapping.obj size:0x10
@@ -5816,7 +5815,6 @@ _k_eighth_circle = 0x00F04064 light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00F04068 light_volumes.obj size:0xB0
 
 # hashtable.obj
-_k_hash_polynomial = 0x00775B14 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x007BAC84 lightning.obj size:0x4
@@ -11006,7 +11004,6 @@ _tiffDataWidth = 0x008959E4 tif_dirinfo.obj size:0x34
 ?last@?1??TIFFFindFieldInfo@@9@9 = 0x00F0537C tif_dirinfo.obj size:0x4
 
 # tif_compress.obj
-_CompressionSchemes = 0x00895A74 tif_compress.obj size:0x30
 
 # tif_dirread.obj
 ?mesg@?1??TIFFFetchNormalTag@@9@9 = 0x00895B04 tif_dirread.obj size:0x13
@@ -12685,7 +12682,6 @@ _k_sine30 = 0x00711720 create_tool_handler.obj size:0x4
 ??_7COptionsDlg@@6B?$CDialogImpl@VCOptionsDlg@@VCWindow@ATL@@@ATL@@@ = 0x0071175C create_tool_handler.obj size:0xC
 ??_R2CIdleHandler@WTL@@8 = 0x007E4488 create_tool_handler.obj size:0x5
 ??_R2COptionsDlg@@8 = 0x007E456C create_tool_handler.obj size:0x2D
-?marker_config@@3Umarker_config_definition@@A = 0x007FDCE0 create_tool_handler.obj size:0x50
 ??_R0?AVCIdleHandler@WTL@@@8 = 0x007FDD30 create_tool_handler.obj size:0x1F
 ??_R0?AV?$CUpdateUI@VCOptionsDlg@@@WTL@@@8 = 0x007FDDA4 create_tool_handler.obj size:0x2D
 ??_R0?AV?$CDialogImpl@VCOptionsDlg@@VCWindow@ATL@@@ATL@@@8 = 0x007FDDD4 create_tool_handler.obj size:0x3D
@@ -12702,7 +12698,6 @@ _k_eighth_circle = 0x0089EE18 create_tool_handler.obj size:0x4
 ?dlgMain@@3VCOptionsDlg@@A = 0x0089EE20 create_tool_handler.obj size:0x40
 ?rasterizer_debug_options@@3U0@A = 0x0081B780 rasterizer_globals.obj size:0x120
 ?window_globals@@3Uwindow_data@@A = 0x0089FBD0 editor_ugly_startup_wtl.obj size:0x94
-?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
 
 # property_field_factory.obj
 _k_2pi = 0x00710360 property_field_factory.obj size:0x4
@@ -13099,9 +13094,7 @@ _color_component_ids = 0x007106D4 property_complex_field_defs.obj size:0x8
 _color_component_name_ids = 0x007106DC property_complex_field_defs.obj size:0x8
 ?styles@@3PAUcolor_dialog_style_definition@@A = 0x007FBF90 property_complex_field_defs.obj size:0x50
 ?$S23@?1??field_field_data_exchange@@YAX_NPBUtag_field@@PAXPAUHWND__@@IIJ@Z@4IA = 0x0089EAB8 property_complex_field_defs.obj size:0x4
-?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atlbase.obj size:0x3C
 ?_AtlWinModule@ATL@@3VCAtlWinModule@1@A = 0x00F0BE50 atlwinmodule.obj size:0x2C
-?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
 
 # tag_field_extractor.obj
 _k_2pi = 0x007149B8 tag_field_extractor.obj size:0x4
@@ -13471,7 +13464,6 @@ _k_quarter_circle = 0x008A1D80 simple_marker_renderer.obj size:0x4
 _k_eighth_circle = 0x008A1D84 simple_marker_renderer.obj size:0x4
 
 # atlbase.obj
-?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atlbase.obj size:0x3C
 _global_scenario_datum_update_handler = 0x008A1D00 scenario_datum_edit_handler.obj size:0x10
 
 # clusterpaint_tool_render.obj
@@ -13943,7 +13935,6 @@ _k_quarter_circle = 0x008A12BC new_hierarchy_items.obj size:0x4
 _k_eighth_circle = 0x008A12C0 new_hierarchy_items.obj size:0x4
 _object_helper_map = 0x008A12C4 new_hierarchy_items.obj size:0xC
 _cluster_palette_helper_map = 0x008A12D0 new_hierarchy_items.obj size:0xC
-_unused_functions = 0x007FD980 recorded_animation_compress.obj size:0x8
 ?_Fpz@std@@3_JA = 0x00F0B720 ios.obj size:0x8
 # editor_ugly_startup_wtl.obj
 _k_2pi = 0x00712C90 editor_ugly_startup_wtl.obj size:0x4
@@ -14050,7 +14041,6 @@ _save_on_exit = 0x007FFD56 editor_ugly_startup_wtl.obj size:0x1
 ?m_libid@CAtlModule@ATL@@2U_GUID@@A = 0x0089FBB8 editor_ugly_startup_wtl.obj size:0x10
 _shell_mutex = 0x0089FBC8 editor_ugly_startup_wtl.obj size:0x4
 _shell_command_line = 0x0089FBCC editor_ugly_startup_wtl.obj size:0x4
-?window_globals@@3Uwindow_data@@A = 0x0089FBD0 editor_ugly_startup_wtl.obj size:0x94
 ?main_frame@@3PAVCMainFrame@@A = 0x0089FC64 editor_ugly_startup_wtl.obj size:0x4
 _k_cosine45 = 0x0089FC68 editor_ugly_startup_wtl.obj size:0x4
 _k_sine45 = 0x0089FC6C editor_ugly_startup_wtl.obj size:0x4
@@ -14060,7 +14050,6 @@ _k_full_circle = 0x0089FC78 editor_ugly_startup_wtl.obj size:0x4
 _k_half_circle = 0x0089FC7C editor_ugly_startup_wtl.obj size:0x4
 _k_quarter_circle = 0x0089FC80 editor_ugly_startup_wtl.obj size:0x4
 _k_eighth_circle = 0x0089FC84 editor_ugly_startup_wtl.obj size:0x4
-?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C
 ?map@?1??VTFromRegType@CRegParser@ATL@@KAHPBDAAG@Z@4QBUtypemap@23@B = 0x0089FCC8 editor_ugly_startup_wtl.obj size:0x20
 # d3dview.obj
 _k_2pi = 0x00712530 d3dview.obj size:0x4
@@ -14133,7 +14122,6 @@ _palette_colors = 0x007FFC40 editor.obj size:0xC0
 ??_R0?AVCFileDialog@WTL@@@8 = 0x007FFD38 editor.obj size:0x1E
 ?s_bW2K@CCommandBarCtrlBase@WTL@@2_NA = 0x0089F425 editor.obj size:0x1
 ?s_pmapMsgHook@CCommandBarCtrlBase@WTL@@2PAV?$CSimpleMap@KPAU_MsgHookData@CCommandBarCtrlBase@WTL@@V?$CSimpleMapEqualHelper@KPAU_MsgHookData@CCommandBarCtrlBase@WTL@@@ATL@@@ATL@@A = 0x0089F430 editor.obj size:0x4
-?editor_globals@@3Ueditor_data@@A = 0x0089F668 editor.obj size:0x18C
 ?old_map_name@@3PADA = 0x0089F7F8 editor.obj size:0x100
 _map_is_changing = 0x0089F8F8 editor.obj size:0x4
 _active_commands = 0x0089F8FC editor.obj size:0x4

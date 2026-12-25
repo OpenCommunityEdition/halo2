@@ -67,48 +67,46 @@ static long count_leading_underscores(char const *string)
 void intermediate_skeleton_node::name_unify()
 {
 	char buffer[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
-	char *character;
 	char *prefix_string;
 	char *name_string;
 	char *postfix_string;
 	long index;
+	bool found;
 
 	strcpy(buffer, original_name.get_string());
 	csstrlwr(buffer);
-	for (character = buffer; *character; character++)
+	for (index = 0; buffer[index]; index++)
 	{
-		if (*character == ' ' || *character == '-')
+		if (buffer[index] == ' ' || buffer[index] == '-')
 		{
-			*character = '_';
+			buffer[index] = '_';
 		}
 	}
 
 	prefix_string = &buffer[count_leading_underscores(buffer)];
+	found = false;
 	for (index = 0; index < NUMBER_OF_NODE_NAME_PREFIXES; index++)
 	{
 		if (!csstrnicmp(prefix_string, node_name_prefixes[index], strlen(node_name_prefixes[index])))
 		{
+			char *prefix_end = prefix_string + strlen(node_name_prefixes[index]);
+			long underscore_count = count_leading_underscores(prefix_end);
+
+			name_string = &prefix_end[underscore_count];
+			if (underscore_count == 0)
+			{
+				prefix_end--;
+				if (*prefix_end != '_')
+				{
+					error(_error_silent, "### ERROR: node '%s' cannot unify.  No whitespace character after prefix %s\n", original_name.get_string(), node_name_prefixes[index]);
+				}
+			}
+			*prefix_end = '\0';
+			found = true;
 			break;
 		}
 	}
-	if (index < NUMBER_OF_NODE_NAME_PREFIXES)
-	{
-		char *prefix_end = prefix_string + strlen(node_name_prefixes[index]);
-
-		long underscore_count = count_leading_underscores(prefix_end);
-
-		name_string = &prefix_end[underscore_count];
-		if (underscore_count == 0)
-		{
-			prefix_end--;
-			if (*prefix_end != '_')
-			{
-				error(_error_silent, "### ERROR: node '%s' cannot unify.  No whitespace character after prefix %s\n", original_name.get_string(), node_name_prefixes[index]);
-			}
-		}
-		*prefix_end = '\0';
-	}
-	else
+	if (!found)
 	{
 		prefix_string = NULL;
 		name_string = &buffer[count_leading_underscores(buffer)];
@@ -121,9 +119,11 @@ void intermediate_skeleton_node::name_unify()
 
 		if (postfix_start)
 		{
+			char *postfix_end;
+
 			*postfix_start = '\0';
-			postfix_start += strlen(node_name_postfixes[index]);
-			postfix_string = &postfix_start[count_leading_underscores(postfix_start)];
+			postfix_end = postfix_start + strlen(node_name_postfixes[index]);
+			postfix_string = &postfix_end[count_leading_underscores(postfix_end)];
 			break;
 		}
 	}
@@ -346,10 +346,10 @@ void intermediate_skeleton::assert_validity(bool sorted) const
 
 bool intermediate_skeleton::fix_clavicle_parenting()
 {
-	bool result = false;
 	long spine_node_index = NONE;
 	intermediate_skeleton_node *first_clavicle_node = NULL;
 	intermediate_skeleton_node *second_clavicle_node = NULL;
+	bool fix_parents;
 	unsigned long node_index;
 
 	for (node_index = 0; node_index < nodes.size(); node_index++)
@@ -382,23 +382,26 @@ bool intermediate_skeleton::fix_clavicle_parenting()
 		}
 	}
 
-	if (spine_node_index != NONE && first_clavicle_node && second_clavicle_node &&
-		(first_clavicle_node->parent_node_index != spine_node_index || second_clavicle_node->parent_node_index != spine_node_index))
+	fix_parents = spine_node_index != NONE && first_clavicle_node && second_clavicle_node;
+	if (fix_parents)
+	{
+		fix_parents = first_clavicle_node->parent_node_index != spine_node_index || second_clavicle_node->parent_node_index != spine_node_index;
+	}
+	if (fix_parents)
 	{
 		first_clavicle_node->parent_node_index = spine_node_index;
 		second_clavicle_node->parent_node_index = spine_node_index;
-		result = true;
 	}
 
-	return result;
+	return fix_parents;
 }
 
 bool intermediate_skeleton::fix_thigh_parenting()
 {
-	bool result = false;
 	long pelvis_node_index = NONE;
 	intermediate_skeleton_node *first_thigh_node = NULL;
 	intermediate_skeleton_node *second_thigh_node = NULL;
+	bool fix_parents;
 	unsigned long node_index;
 
 	for (node_index = 0; node_index < nodes.size(); node_index++)
@@ -431,15 +434,18 @@ bool intermediate_skeleton::fix_thigh_parenting()
 		}
 	}
 
-	if (pelvis_node_index != NONE && first_thigh_node && second_thigh_node &&
-		(first_thigh_node->parent_node_index != pelvis_node_index || second_thigh_node->parent_node_index != pelvis_node_index))
+	fix_parents = pelvis_node_index != NONE && first_thigh_node && second_thigh_node;
+	if (fix_parents)
+	{
+		fix_parents = first_thigh_node->parent_node_index != pelvis_node_index || second_thigh_node->parent_node_index != pelvis_node_index;
+	}
+	if (fix_parents)
 	{
 		first_thigh_node->parent_node_index = pelvis_node_index;
 		second_thigh_node->parent_node_index = pelvis_node_index;
-		result = true;
 	}
 
-	return result;
+	return fix_parents;
 }
 
 intermediate_skeleton::intermediate_skeleton()
@@ -454,7 +460,7 @@ bool intermediate_skeleton::update_child_sibling_indices_from_parent_index()
 	array_template<long> last_child_node_indices;
 	unsigned long node_index;
 
-	last_child_node_indices.resize_fill(nodes.count, 0);
+	last_child_node_indices.resize(nodes.size());
 	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node *node;
@@ -471,15 +477,17 @@ bool intermediate_skeleton::update_child_sibling_indices_from_parent_index()
 
 		if (node->parent_node_index != NONE)
 		{
-			long last_child_node_index = last_child_node_indices[node->parent_node_index];
-
-			if (last_child_node_index == NONE)
+			if (last_child_node_indices[node->parent_node_index] == NONE)
 			{
-				nodes[node->parent_node_index].first_child_node_index = node_index;
+				intermediate_skeleton_node *parent_node = &nodes[node->parent_node_index];
+
+				parent_node->first_child_node_index = node_index;
 			}
 			else
 			{
-				nodes[last_child_node_index].next_sibling_node_index = node_index;
+				intermediate_skeleton_node *last_child_node = &nodes[last_child_node_indices[node->parent_node_index]];
+
+				last_child_node->next_sibling_node_index = node_index;
 			}
 			last_child_node_indices[node->parent_node_index] = node_index;
 		}
@@ -499,8 +507,8 @@ bool intermediate_skeleton::process_sorted_order()
 	}
 
 	assert_validity(false);
-	sorted_to_original_indices.resize_fill(nodes.count, 0);
-	original_to_sorted_indices.resize_fill(nodes.count, 0);
+	sorted_to_original_indices.resize(nodes.size());
+	original_to_sorted_indices.resize(nodes.size());
 
 	/* breadth first, the children of a node by name */
 	array_template<long> node_queue;
@@ -523,9 +531,11 @@ bool intermediate_skeleton::process_sorted_order()
 			array_template<long> child_node_indices;
 
 			child_node_indices.new_element() = node->first_child_node_index;
-			for (node = &nodes[node->first_child_node_index]; node->next_sibling_node_index != NONE; node = &nodes[node->next_sibling_node_index])
+			node = &nodes[node->first_child_node_index];
+			while (node->next_sibling_node_index != NONE)
 			{
 				child_node_indices.new_element() = node->next_sibling_node_index;
+				node = &nodes[node->next_sibling_node_index];
 			}
 			child_node_indices.sort(sort_nodes_by_name, &nodes);
 			node_queue.append(&child_node_indices);
@@ -534,7 +544,7 @@ bool intermediate_skeleton::process_sorted_order()
 
 	array_template<intermediate_skeleton_node> sorted_nodes;
 
-	sorted_nodes.resize_fill(nodes.count, 0);
+	sorted_nodes.resize(nodes.size());
 	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node const *original_node = &nodes.element(sorted_to_original_indices[node_index]);
@@ -545,7 +555,7 @@ bool intermediate_skeleton::process_sorted_order()
 		sorted_node->first_child_node_index = sorted_node->first_child_node_index == NONE ? NONE : original_to_sorted_indices.element(sorted_node->first_child_node_index);
 		sorted_node->next_sibling_node_index = sorted_node->next_sibling_node_index == NONE ? NONE : original_to_sorted_indices.element(sorted_node->next_sibling_node_index);
 	}
-	csmemcpy(nodes.elements, sorted_nodes.elements, nodes.element_size * nodes.count);
+	csmemcpy(nodes.elements, sorted_nodes.elements, nodes.element_size * nodes.size());
 
 	update_child_sibling_indices_from_parent_index();
 	assert_validity(true);

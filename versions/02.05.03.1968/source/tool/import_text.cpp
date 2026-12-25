@@ -82,11 +82,15 @@ static bool import_ascii_file(file_reference *file, void *user_data)
 		text[size + 1] = '\0';
 		size += 2;
 
-		char name[k_maximum_filename_length] = "";
 		long tag_index;
 
-		file_reference_get_name(file, FLAG(_name_filename_bit), name);
-		_snprintf(tag_name, k_maximum_filename_length - 1, "%s%s%s", tag_directory_name, "\\", name);
+		{
+			char name[k_maximum_filename_length] = "";
+
+			file_reference_get_name(file, FLAG(_name_filename_bit), name);
+			_snprintf(tag_name, k_maximum_filename_length - 1, "%s%s%s", tag_directory_name, "\\", name);
+		}
+
 		tag_index = tag_new(STRING_LISTS_GROUP_TAG, tag_name);
 
 		if (tag_index != NONE)

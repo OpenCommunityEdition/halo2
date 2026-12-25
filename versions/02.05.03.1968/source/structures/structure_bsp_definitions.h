@@ -335,6 +335,22 @@ struct structure_cluster_data
 	geometry_shadow_info shadow_info;
 };
 
+struct structure_marker
+{
+	char name[32];
+	real_quaternion rotation;
+	real_point3d position;
+};
+
+struct structure_environment_object
+{
+	char name[32];
+	real_quaternion rotation;
+	real_point3d position;
+	short palette_index;
+	long unique_id;
+};
+
 struct structure_weather_polyhedron
 {
 	real_point3d bounding_sphere_center;

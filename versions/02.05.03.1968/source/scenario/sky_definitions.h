@@ -71,7 +71,10 @@ struct sky
 {
 	tag_reference model;
 	tag_reference animation_graph;
-	long unused[6];
+	long unused;
+	real model_scale;
+	real movement_scale;
+	long unused1[3];
 	real_rgb_color radiosity_indoor_ambient_color;
 	real radiosity_indoor_ambient_power;
 	real_rgb_color radiosity_outdoor_ambient_color;

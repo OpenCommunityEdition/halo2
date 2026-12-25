@@ -5139,3 +5139,51 @@ _unit_died_section = 0x007D9CF8 units.obj size:0x5F8
 ?unit_align_facing@@YAXJPBTreal_vector2d@@@Z = 0x0008E400 units.obj
 ?unit_running_blind@@YAXJPATreal_vector3d@@@Z = 0x0008EAB0 units.obj
 _k_global_material_index_none = 0x006F3C18 units.obj size:0x4
+# render_sky.obj
+?warn_about_lens_flares@?9??render_sky_submit_lens_flares@@YAXXZ@4_NA = 0x007EBCF8 render_sky.obj size:0x1
+_profile_section_render_sky = 0x007EBD00 render_sky.obj size:0x5F8
+_render_sky_globals = 0x00E8AC80 render_sky.obj size:0x33CC
+?render_layer_utility@@YAX_N@Z = 0x001515A0 render_layers.obj
+?render_layer_bumpaccum@@YAX_N@Z = 0x00151810 render_layers.obj
+?render_layer_texaccum@@YAX_N@Z = 0x001518A0 render_layers.obj
+?render_layer_lightmap_indirect@@YAX_N@Z = 0x00151910 render_layers.obj
+?render_layer_self_illumination@@YAX_N@Z = 0x00151970 render_layers.obj
+?render_layer_lightmap_diffuse@@YAX_N@Z = 0x001519D0 render_layers.obj
+?render_layer_environment_map@@YAX_N@Z = 0x00151CB0 render_layers.obj
+?render_layer_stencil_shadow@@YAX_N@Z = 0x00151D10 render_layers.obj
+?render_layer_shadow_buffer_generate@@YAX_N@Z = 0x00151FC0 render_layers.obj
+?render_layer_shadow_buffer_apply@@YAX_N@Z = 0x00152000 render_layers.obj
+?render_layer_lightaccum@@YAX_N@Z = 0x00152050 render_layers.obj
+?render_layer_overlay@@YAX_N@Z = 0x001521F0 render_layers.obj
+?render_layer_transparent@@YAX_N@Z = 0x00152240 render_layers.obj
+?render_layer_fog@@YAX_N@Z = 0x001522D0 render_layers.obj
+?render_layer_error_report@@YAX_N@Z = 0x00152310 render_layers.obj
+?render_layer_debug_view@@YAX_N@Z = 0x00152330 render_layers.obj
+?render_layer_bumpaccum_display_vertex@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x00152940 render_layers.obj
+?render_layer_lightmap_shadow_darkening_begin@@YA_NPAX@Z = 0x00151AC0 render_layers.obj
+?render_layer_lightmap_shadow_darkening_vertex@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x00151C50 render_layers.obj
+?render_layer_bumpaccum_display_begin@@YA_NPAX@Z = 0x00152860 render_layers.obj
+
+# render_layers.obj
+_g_layers_which_use_primitive_lists = 0x0070D934 render_layers.obj size:0x4
+_g_scene_type_from_render_layer = 0x007EE6D8 render_layers.obj size:0x64
+?g_valid_part_types_from_render_layer@@3PAJA = 0x007EE740 render_layers.obj size:0x64
+_g_render_layer_globals = 0x007EE7A4 render_layers.obj size:0xC
+?render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z = 0x0014F660 render_lights.obj
+
+# render_lights.obj
+_default_light_definitions = 0x0070CCC8 render_lights.obj size:0x4C0
+_default_light_states = 0x0070D188 render_lights.obj size:0xF0
+?render_light_restrict_by_light_index@@3JA = 0x007EC8F4 render_lights.obj size:0x4
+?profile_section_render_lights@?4??render_lights@@YAXXZ@4Uprofile_section@@A = 0x007EC8F8 render_lights.obj size:0x5F8
+
+# render_lights.obj
+?profile_section_rsgp_render_layer_lightaccum@?BJ@??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x007ECEF0 render_lights.obj size:0x5F8
+?profile_section_rsgp_render_layer_lightaccum_utility@?BC@??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x007ED4E8 render_lights.obj size:0x5F8
+?profile_section_rsgp_render_layer_stencil_shadow@?8??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x007EDAE0 render_lights.obj size:0x5F8
+?profile_section_render_dynamic_light@?1??render_dynamic_light@@YAXJPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@_N@Z@4Uprofile_section@@A = 0x007EE0D8 render_lights.obj size:0x5F8
+?compare_rendered_particles@@YAHPBX0@Z = 0x0014EA10 render_particles.obj
+
+# render_particles.obj
+_profile_section_render_particles = 0x007EC2F8 render_particles.obj size:0x5F8
+?user_is_first_person@@YA_NJ@Z = 0x0014EA70 render_particles.obj

@@ -41,11 +41,11 @@ enum e_render_layer
 
 /* ---------- macros */
 
-#define render_scene_geometry_profile(collection_type, render_layer) \
+#define render_scene_geometry_profile(scene_type, render_layer) \
 { \
 	static profile_section profile_section_rsgp##render_layer = { "rsgp" #render_layer, NONE, true }; \
 	profile_enter(profile_section_rsgp##render_layer); \
-	render_scene_geometry(collection_type, render_layer); \
+	render_scene_geometry(scene_type, render_layer); \
 	profile_exit(profile_section_rsgp##render_layer); \
 }
 
@@ -57,10 +57,7 @@ void render_layer_end(void);
 
 /* ---------- globals */
 
+/* flags of e_geometry_part_type */
 extern long g_valid_part_types_from_render_layer[k_number_of_render_layers];
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-real ceil(real);
 
 #endif // __RENDER_LAYERS_H__

@@ -10,6 +10,7 @@
 
 void cellular_automata_initialize(void);
 void cellular_automata_dispose(void);
+void cellular_automata_initialize_for_new_map(void);
 void cellular_automata_dispose_from_old_map(void);
 long cellular_automata_new(long definition_index);
 void cellular_automata_delete(long cellular_automata_index);

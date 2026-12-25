@@ -125,6 +125,7 @@ struct cellular_automata
 
 	char minimum_infection_age;
 	byte infection_threshold;
+	short unused;
 	byte cell_infection_chance;
 	byte cell_birth_chance;
 	unsigned long cell_gene_mutates_1_in;
@@ -164,6 +165,7 @@ static cellular_automata_cell const *cellular_automata_get_neighbor(short direct
 static word cellular_automata_get_pixel(cellular_automata_cell const *cell, cellular_automata_cell const *previous_cell);
 static byte cellular_automata_random(void);
 static bool cellular_automata_random_boolean(void);
+static bool cellular_automata_random_chance(byte chance);
 static byte cellular_automata_mutate_gene(byte gene);
 static byte cellular_automata_random_range(byte lower_bound, byte upper_bound);
 static void cellular_automata_build_bit_counts(void);
@@ -234,6 +236,11 @@ void cellular_automata_dispose(void)
 	{
 		match_free(THIS_FILE, 223, global_cellular_automata);
 	}
+}
+
+void cellular_automata_initialize_for_new_map(void)
+{
+	global_ca_initialized = false;
 }
 
 void cellular_automata_dispose_from_old_map(void)
@@ -635,6 +642,11 @@ static bool cellular_automata_random_boolean(void)
 	return (cellular_automata_random() & 1) != 0;
 }
 
+static bool cellular_automata_random_chance(byte chance)
+{
+	return cellular_automata_random() < chance;
+}
+
 static byte cellular_automata_mutate_gene(byte gene)
 {
 	return gene ^ (1 << (cellular_automata_random() & 7));
@@ -675,7 +687,7 @@ static void cellular_automata_update_cell(cellular_automata_cell const *cell, ce
 	if (new_cell->age == 0)
 	{
 		/* The mask leaves cells out: nothing grows there. */
-		if (new_cell->genes[0] != NONE && cellular_automata_random() < ca->cell_birth_chance)
+		if (new_cell->genes[0] != NONE && cellular_automata_random_chance(ca->cell_birth_chance))
 		{
 			short first_direction = cellular_automata_random();
 			cellular_automata_cell const *mother = NULL;
@@ -760,7 +772,7 @@ static void cellular_automata_update_cell(cellular_automata_cell const *cell, ce
 			new_cell->age++;
 		}
 
-		if (new_cell->age > ca->minimum_infection_age && cellular_automata_random() < ca->cell_infection_chance)
+		if (new_cell->age > ca->minimum_infection_age && cellular_automata_random_chance(ca->cell_infection_chance))
 		{
 			short first_direction = cellular_automata_random();
 
@@ -839,9 +851,9 @@ static void cellular_automata_place_cells(cellular_automata *ca)
 					cell->genes[1] = (char)0x80;
 					cell->virus_gene = 0;
 
-					if (cellular_automata_random() < ca->new_cell_filled_chance)
+					if (cellular_automata_random_chance(ca->new_cell_filled_chance))
 					{
-						if (cellular_automata_random() < ca->new_cell_infected_chance)
+						if (cellular_automata_random_chance(ca->new_cell_infected_chance))
 						{
 							cell->age = -(char)cellular_automata_random_range(ca->infected_cell_lifespan[0], ca->infected_cell_lifespan[1]);
 						}
@@ -909,7 +921,7 @@ static void cellular_automata_update_bitmap(cellular_automata *ca)
 		{
 			cellular_automata_layer *layer = &dimension->layers[layer_index];
 
-			if (ca->needs_update || cellular_automata_random() < ca->detail_texture_change_chance)
+			if (ca->needs_update || cellular_automata_random_chance(ca->detail_texture_change_chance))
 			{
 				layer->detail_u0 = (real)(cellular_automata_random() % ca->detail_texture_width) * ca->detail_texture_cell_size;
 				layer->detail_v0 = (real)(cellular_automata_random() % ca->detail_texture_width) * ca->detail_texture_cell_size;

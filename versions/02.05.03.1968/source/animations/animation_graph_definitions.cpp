@@ -1886,25 +1886,25 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 
 void c_animation2_rig_definition::animation_get_root_matrix(long animation_index, real frame_time, render_model_definition const *render_model, real_matrix4x3 *matrix) const
 {
-	real_orientation node_orientations[MAXIMUM_NODES_PER_MODEL];
+	real_orientation frame_orientations[MAXIMUM_NODES_PER_MODEL];
 
-	animation_get_node_orientations(animation_index, frame_time, 1.0f, render_model, node_orientations);
-	matrix4x3_from_point_and_quaternion(matrix, &node_orientations[0].translation, &node_orientations[0].rotation);
+	animation_get_node_orientations(animation_index, frame_time, 1.0f, render_model, frame_orientations);
+	matrix4x3_from_point_and_quaternion(matrix, &frame_orientations[0].translation, &frame_orientations[0].rotation);
 }
 
 void c_animation2_rig_definition::animation_get_root_velocity(long animation_index, real frame_time, render_model_definition const *render_model, real_vector3d *velocity) const
 {
-	real_orientation previous_node_orientations[MAXIMUM_NODES_PER_MODEL];
-	real_orientation current_node_orientations[MAXIMUM_NODES_PER_MODEL];
+	real_orientation frame0_orientations[MAXIMUM_NODES_PER_MODEL];
+	real_orientation frame1_orientations[MAXIMUM_NODES_PER_MODEL];
 
 	if (frame_time == 0.0f)
 	{
 		frame_time += 1.0f;
 	}
 
-	animation_get_node_orientations(animation_index, frame_time, 1.0f, render_model, current_node_orientations);
-	animation_get_node_orientations(animation_index, frame_time - 1.0f, 1.0f, render_model, previous_node_orientations);
-	vector_from_points3d(&previous_node_orientations[0].translation, &current_node_orientations[0].translation, velocity);
+	animation_get_node_orientations(animation_index, frame_time, 1.0f, render_model, frame1_orientations);
+	animation_get_node_orientations(animation_index, frame_time - 1.0f, 1.0f, render_model, frame0_orientations);
+	vector_from_points3d(&frame0_orientations[0].translation, &frame1_orientations[0].translation, velocity);
 }
 
 long c_animation2_rig_definition::animation_choose_random_permutation(long animation_index, bool affects_game_state)

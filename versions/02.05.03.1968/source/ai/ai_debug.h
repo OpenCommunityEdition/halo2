@@ -224,13 +224,6 @@ struct actor_debug_info
 	bool action_selection_failed;
 	bool no_firing_positions;
 	char actor_decisions[300];
-	bool dynamic_hint_valid;
-	short dynamic_hint_type;
-	real_point3d dynamic_hint_marker_point;
-	real_vector3d dynamic_hint_marker_alignment;
-	real dynamic_hint_radius;
-	long dynamic_hint_object_index;
-	bool smash;
 };
 
 struct ai_debug_firing_position

@@ -242,7 +242,7 @@ void ai_dispose_from_old_structure_bsp(void)
 
 				ai_debug_describe_actor(iterator.index, NONE, true, aibuf, sizeof(aibuf));
 
-				if (actor->target.target_prop_index != NONE && target_get_prop_class(actor) >= _prop_class_certain_orphan)
+				if (actor->target.target_prop_index != NONE && target_get_prop_class(actor) >= _prop_class_uninspected_orphan)
 				{
 				}
 				else if (!game_team_is_enemy(actor->meta.team_index, _campaign_team_player))

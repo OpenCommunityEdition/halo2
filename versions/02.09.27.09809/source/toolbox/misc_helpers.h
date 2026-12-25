@@ -2,16 +2,13 @@
 #define __MISC_HELPERS_H__
 #pragma once
 
-/* ---------- types */
-
-union real_argb_color;
-
 /* ---------- prototypes */
 
-bool string_to_color(char const *string, real_argb_color *out_color);
 char const *path_add_parent_directory(char const *original_path, char const *stripped_path);
 
 #ifndef _XBOX
+bool string_to_color(char const *string, union real_argb_color *out_color);
+
 /* the names of these are not known */
 void xbox_reboot_cold(void);
 void xbox_reboot_warm(void);

@@ -4,9 +4,9 @@
 #ifndef _XBOX
 #include "cseries/cseries_windows.h"
 #include "cseries/progress.h"
+#include "math/color_math.h"
 #include "tag_files/tag_files_sync_pc.h"
 #endif
-#include "math/color_math.h"
 #include "toolbox/misc_helpers.h"
 
 #include <ctype.h>
@@ -21,6 +21,7 @@
 
 #define THIS_FILE "\\halo2\\source\\toolbox\\misc_helpers.cpp"
 
+#ifndef _XBOX
 /* ---------- globals */
 
 /* in the order of global_real_argb_color_table */
@@ -44,9 +45,11 @@ static char const *color_names[] =
 	"salmon",
 	"violet"
 };
+#endif
 
 /* ---------- public code */
 
+#ifndef _XBOX
 bool string_to_color(char const *string, real_argb_color *out_color)
 {
 	match_assert(THIS_FILE, 48, out_color);
@@ -78,7 +81,6 @@ bool string_to_color(char const *string, real_argb_color *out_color)
 	return false;
 }
 
-#ifndef _XBOX
 void xbox_reboot_cold(void)
 {
 	DmReboot(0);

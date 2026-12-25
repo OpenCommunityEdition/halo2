@@ -45,7 +45,7 @@ class c_texture_chart_triangle
 {
 public:
 	long m_parameterized_triangle_index;
-	long unknown_04;
+	long m_strip_index;
 	long m_section_solid_triangle_index;
 	long m_subchart_index;
 

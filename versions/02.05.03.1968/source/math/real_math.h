@@ -1482,6 +1482,44 @@ inline bool limit2d(real_vector2d *vector, real length)
 	return false;
 }
 
+inline real_rgb_color *add_real_rgb_colors(real_rgb_color const *a, real_rgb_color const *b, real_rgb_color *result)
+{
+	match_assert(REAL_MATH_H, 1925, a);
+	match_assert(REAL_MATH_H, 1926, b);
+	match_assert(REAL_MATH_H, 1927, result);
+
+	result->red = a->red + b->red;
+	result->green = a->green + b->green;
+	result->blue = a->blue + b->blue;
+
+	return result;
+}
+
+inline real_rgb_color *subtract_real_rgb_colors(real_rgb_color const *a, real_rgb_color const *b, real_rgb_color *result)
+{
+	match_assert(REAL_MATH_H, 1941, a);
+	match_assert(REAL_MATH_H, 1942, b);
+	match_assert(REAL_MATH_H, 1943, result);
+
+	result->red = a->red - b->red;
+	result->green = a->green - b->green;
+	result->blue = a->blue - b->blue;
+
+	return result;
+}
+
+inline real_rgb_color *scale_real_rgb_color(real_rgb_color const *color, real scale, real_rgb_color *result)
+{
+	match_assert(REAL_MATH_H, 1957, color);
+	match_assert(REAL_MATH_H, 1958, result);
+
+	result->red = scale * color->red;
+	result->green = scale * color->green;
+	result->blue = scale * color->blue;
+
+	return result;
+}
+
 inline long get_real_vector3d_checksum(real_vector3d const *vector)
 {
 	long checksum;

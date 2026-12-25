@@ -16,6 +16,7 @@
 #include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
 #include "text/draw_string.h"
+#include "text/font_cache.h"
 #include "text/font_group.h"
 
 #include <stdlib.h>

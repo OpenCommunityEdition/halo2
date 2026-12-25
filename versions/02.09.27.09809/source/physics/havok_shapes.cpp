@@ -335,14 +335,14 @@ void verify_mopp_objects_list()
 
 #ifdef TAG_BUILD
 /* whether the scenery that never moves is not the scenery of the mopp any more */
-bool havok_shapes_environment_scenery_changed()
+bool c_environment_surface_shape::scenery_changed()
 {
 	bool changed = false;
 	c_object_iterator<scenery_datum> iterator;
-	long array_index = 0;
 
 	iterator.begin(_object_mask_scenery, 0);
 
+	long array_index = 0;
 	long object_array_count = c_environment_surface_shape::get_object_array_count();
 
 	while (!changed && iterator.next())
@@ -351,7 +351,9 @@ bool havok_shapes_environment_scenery_changed()
 
 		if (changed && array_index < object_array_count)
 		{
-			changed = c_environment_surface_shape::get_object_array_index(array_index) != iterator.get_index();
+			long object_index = c_environment_surface_shape::get_object_array_index(array_index);
+
+			changed = object_index != iterator.get_index();
 			array_index++;
 		}
 	}
@@ -1240,11 +1242,11 @@ void c_environment_surface_shape::verify_child_shapes()
 		hkTransform transform;
 		hkAabb aabb;
 		real_rectangle3d rectangle;
-		real dimension_sum = 0.0f;
 
 		transform.setIdentity();
 		shape->getAabb(transform, 0.0f, aabb);
 		real_rectangle3d_from_hkAabb(&rectangle, &aabb);
+		real dimension_sum = 0.0f;
 
 		if (is_havok_convex_shape(shape))
 		{

@@ -498,6 +498,21 @@ void havok_dispose_from_old_structure_bsp()
 	havok_simulation_island_cleanup_resources_dispose_from_old_structure_bsp();
 }
 
+#ifdef TAG_BUILD
+void havok_editor_scenery_changed()
+{
+	match_assert(THIS_FILE, 534, game_in_editor());
+
+	if (c_environment_surface_shape::get_environement_surface_shape_singleton() && c_environment_surface_shape::get_environement_surface_shape_singleton()->scenery_changed())
+	{
+		havok_remove_environment_rigid_bodies_from_world();
+		havok_dispose_environment_rigid_bodies();
+		havok_initialize_environment_rigid_bodies();
+		havok_add_environment_rigid_bodies_to_world();
+	}
+}
+#endif
+
 static void havok_dispose_environment_rigid_bodies()
 {
 	if (g_breakable_surface_mopp_bv_tree)

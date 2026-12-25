@@ -141,6 +141,9 @@ public:
 	void begin_building_mopp_code();
 	void end_building_mopp_code();
 	void verify_child_shapes();
+#ifdef TAG_BUILD
+	bool scenery_changed();
+#endif
 #endif
 
 private:
@@ -198,9 +201,6 @@ void havok_shapes_dispose_mopp_object_index_array();
 void verify_mopp_objects_list();
 #else
 #define verify_mopp_objects_list() ((void)0)
-#endif
-#ifdef TAG_BUILD
-bool havok_shapes_environment_scenery_changed();
 #endif
 long havok_environment_shape_object_index_from_shape_key(hkShapeKey environment_shape_key);
 

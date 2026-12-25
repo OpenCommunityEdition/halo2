@@ -305,6 +305,11 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 
 					if (result == XBDM_NOERR)
 					{
+						if (only_if_modified)
+						{
+							xbox_copy_file_to_update(local_file_name);
+						}
+
 						success = true;
 					}
 					else if (xbox_recursively_make_remote_directory_containing_file(remote_path))
@@ -334,6 +339,13 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 								Sleep(XBOX_RETRY_DELAY);
 							}
 						}
+
+						if (only_if_modified)
+						{
+							xbox_copy_file_to_update(local_file_name);
+						}
+
+						success = true;
 					}
 					else
 					{
@@ -348,10 +360,6 @@ bool xbox_copy_file_to(char const *local_file_name, char const *remote_file_name
 				if (!success)
 				{
 					error(_error_silent, "xbox copy failed on %s => %s", local_path, remote_path);
-				}
-				else if (only_if_modified)
-				{
-					xbox_copy_file_to_update(local_file_name);
 				}
 			}
 			else

@@ -4,6 +4,7 @@
 #include "ai/ai_dialogue.h"
 #include "ai/ai_dialogue_definitions.h"
 #include "cseries/cseries_errors.h"
+#include "editor/vocalization_string_editor.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 #include "units/unit_dialogue.h"
@@ -15,9 +16,6 @@
 #define THIS_FILE "\\halo2\\source\\ai\\ai_dialogue_definitions.cpp"
 
 /* ---------- types */
-
-/* the names an editor offers for a vocalization; the original's name is unknown */
-class c_vocalization_name_definition;
 
 struct vocalization_v1
 {
@@ -65,7 +63,6 @@ static bool ai_dialogue_definitions_postprocess(long tag_index, bool for_editing
 
 extern tag_block_definition g_null_block;
 extern enum_definition style_attitude_enum;
-extern c_vocalization_name_definition g_vocalization_name_definition;
 
 enum_definition dialogue_type_enum = { k_number_of_dialogue_events, g_dialogue_names };
 
@@ -86,7 +83,7 @@ GLOBAL_TAG_ENUM(response_type_enum, k_response_type_count)
 
 TAG_BLOCK(response_block, 20, sizeof(struct response), NULL, NULL, NULL)
 {
-	{ _field_string_id, "vocalization name", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "vocalization name", &g_vocalization_string_editor, 'sted' },
 	{ _field_word_flags, "flags", &response_flags },
 	{ _field_short_integer, "vocalization index (post process)*" },
 	{ _field_enum, "response type", &response_type_enum },
@@ -190,7 +187,7 @@ GLOBAL_TAG_ENUM(dialogue_emotion_enum, 14)
 static tag_field g_vocalization_fields_v1_5[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -228,7 +225,7 @@ static tag_field g_vocalization_fields_v1_5[] =
 static tag_field g_vocalization_fields_v2_5[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -268,7 +265,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_5, "vocalization
 static tag_field g_vocalization_fields_v1_4[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -306,7 +303,7 @@ static tag_field g_vocalization_fields_v1_4[] =
 static tag_field g_vocalization_fields_v2_4[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -346,7 +343,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_4, "vocalization
 static tag_field g_vocalization_fields_v1_3[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -384,7 +381,7 @@ static tag_field g_vocalization_fields_v1_3[] =
 static tag_field g_vocalization_fields_v2_3[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -424,7 +421,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_3, "vocalization
 static tag_field g_vocalization_fields_v1_2[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -462,7 +459,7 @@ static tag_field g_vocalization_fields_v1_2[] =
 static tag_field g_vocalization_fields_v2_2[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -502,7 +499,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_2, "vocalization
 static tag_field g_vocalization_fields_v1_1[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -540,7 +537,7 @@ static tag_field g_vocalization_fields_v1_1[] =
 static tag_field g_vocalization_fields_v2_1[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -580,7 +577,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_1, "vocalization
 static tag_field g_vocalization_fields_v1_0[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -618,7 +615,7 @@ static tag_field g_vocalization_fields_v1_0[] =
 static tag_field g_vocalization_fields_v2_0[] =
 {
 	{ _field_string_id, "vocalization^" },
-	{ _field_string_id, "parent vocalization", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "parent vocalization", &g_vocalization_string_editor, 'sted' },
 	{ _field_short_integer, "parent index*" },
 	{ _field_enum, "priority", &dialogue_priority_enum },
 	{ _field_long_flags, "flags", &vocalization_flags },
@@ -813,7 +810,7 @@ TAG_BLOCK(vocalization_patterns_block, 1000, sizeof(struct vocalization_pattern)
 {
 	{ _field_enum, "dialogue type", &dialogue_type_enum },
 	{ _field_short_integer, "vocalization index" },
-	{ _field_string_id, "vocalization name", &g_vocalization_name_definition, 'sted' },
+	{ _field_string_id, "vocalization name", &g_vocalization_string_editor, 'sted' },
 	{ _field_enum, "speaker type", &speaker_type_enum },
 	{ _field_word_flags, "flags", &vocalization_pattern_flags },
 	{ _field_enum, "listener/target#who/what am I speaking to/of?", &speaker_type_enum },

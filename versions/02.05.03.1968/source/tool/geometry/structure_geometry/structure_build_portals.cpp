@@ -187,7 +187,6 @@ public:
 		real_polygon3d polygon;
 		real_rectangle3d const *world_bounds = &m_builder->collision->world_bounds;
 		real_rectangle2d bounds;
-		real_point2d points[4];
 
 		match_assert(THIS_FILE, 284, (portal_plane->plane_projection >= _x) && (portal_plane->plane_projection <= _z));
 
@@ -196,13 +195,17 @@ public:
 		bounds.y0 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][1]][0];
 		bounds.y1 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][1]][1];
 
-		set_real_point2d(&points[0], bounds.x0, bounds.y0);
-		set_real_point2d(&points[1], bounds.x1, bounds.y0);
-		set_real_point2d(&points[2], bounds.x1, bounds.y1);
-		set_real_point2d(&points[3], bounds.x0, bounds.y1);
+		{
+			real_point2d points[4];
 
-		polygon.resize(4);
-		project_polygon2d(4, points, &portal_plane->plane, portal_plane->plane_projection, portal_plane->plane_projection_sign, polygon.get_elements());
+			set_real_point2d(&points[0], bounds.x0, bounds.y0);
+			set_real_point2d(&points[1], bounds.x1, bounds.y0);
+			set_real_point2d(&points[2], bounds.x1, bounds.y1);
+			set_real_point2d(&points[3], bounds.x0, bounds.y1);
+
+			polygon.resize(4);
+			project_polygon2d(4, points, &portal_plane->plane, portal_plane->plane_projection, portal_plane->plane_projection_sign, polygon.get_elements());
+		}
 
 		m_portal_plane_index = portal_plane_index;
 		m_infinite_plane_fragment_count = 0;

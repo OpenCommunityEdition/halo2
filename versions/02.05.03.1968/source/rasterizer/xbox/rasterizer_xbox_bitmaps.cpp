@@ -32,8 +32,8 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 {
 	bool success= true;
 
-	match_assert(THIS_FILE, 31, bitmap);
-	match_assert(THIS_FILE, 32, TEST_BIT(bitmap->flags, _bitmap_has_power_of_two_dimensions_bit));
+	match_assert(THIS_FILE, 28, bitmap);
+	match_assert(THIS_FILE, 29, TEST_FLAG(bitmap->flags, _bitmap_has_power_of_two_dimensions_bit));
 
 	bitmap->hardware_format= NULL;
 	bitmap->mipmap_count= rasterizer_xbox_bitmap_get_max_mipmap_count(bitmap);
@@ -43,7 +43,7 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 		switch (bitmap->type)
 		{
 		case _bitmap_type_2d:
-			success= rasterizer_allocate_texture(bitmap->width, bitmap->height, bitmap->mipmap_count, 0, bitmap->format, TEST_BIT(bitmap->flags, _bitmap_linear_bit), &bitmap->hardware_format);
+			success= rasterizer_allocate_texture(bitmap->width, bitmap->height, bitmap->mipmap_count, 0, bitmap->format, false, &bitmap->hardware_format);
 			break;
 		case _bitmap_type_cube_map:
 			success= rasterizer_allocate_cube_texture(bitmap->width, bitmap->mipmap_count, 0, bitmap->format, &bitmap->hardware_format);
@@ -52,17 +52,17 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 			success= rasterizer_allocate_volume_texture(bitmap->width, bitmap->height, bitmap->depth, bitmap->mipmap_count, 0, bitmap->format, &bitmap->hardware_format);
 			break;
 		default:
-			match_unreachable(THIS_FILE, 70);
+			match_unreachable(THIS_FILE, 67);
 		}
 	}
 
 	if (success)
 	{
-		match_assert(THIS_FILE, 76, bitmap->hardware_format != NULL);
+		match_assert(THIS_FILE, 73, bitmap->hardware_format != NULL);
 	}
 	else
 	{
-		match_assert(THIS_FILE, 80, bitmap->hardware_format == NULL);
+		match_assert(THIS_FILE, 77, bitmap->hardware_format == NULL);
 		error(_error_silent, "### ERROR failed to create bitmap hardware format");
 	}
 
@@ -71,7 +71,7 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 
 unsigned long rasterizer_bitmap_format_to_hardware_format(short format, word flags, bool linear)
 {
-	static D3DFORMAT const table[2][k_bitmap_format_count]=
+	static D3DFORMAT const table[2][NUMBER_OF_BITMAP_FORMATS]=
 	{
 		{
 			D3DFMT_A8,
@@ -92,12 +92,7 @@ unsigned long rasterizer_bitmap_format_to_hardware_format(short format, word fla
 			D3DFMT_DXT3,
 			D3DFMT_DXT5,
 			D3DFMT_P8,
-			D3DFMT_P8,
-			D3DFMT_UNKNOWN,
-			D3DFMT_UNKNOWN,
-			D3DFMT_UNKNOWN,
-			D3DFMT_V8U8,
-			D3DFMT_G8B8
+			D3DFMT_P8
 		},
 		{
 			D3DFMT_LIN_A8,
@@ -118,21 +113,16 @@ unsigned long rasterizer_bitmap_format_to_hardware_format(short format, word fla
 			D3DFMT_UNKNOWN,
 			D3DFMT_UNKNOWN,
 			D3DFMT_UNKNOWN,
-			D3DFMT_UNKNOWN,
-			D3DFMT_UNKNOWN,
-			D3DFMT_UNKNOWN,
-			D3DFMT_UNKNOWN,
-			D3DFMT_LIN_V8U8,
-			D3DFMT_LIN_G8B8
+			D3DFMT_UNKNOWN
 		}
 	};
 	unsigned long hardware_format;
 
-	match_assert(THIS_FILE, 152, table[false][k_bitmap_format_count-1]!=0 && table[true][k_bitmap_format_count-1]!=0);
-	match_assert(THIS_FILE, 153, format>=0 && format<k_bitmap_format_count);
+	match_assert(THIS_FILE, 139, table[false][NUMBER_OF_BITMAP_FORMATS-1]!=0 && table[true][NUMBER_OF_BITMAP_FORMATS-1]!=0);
+	match_assert(THIS_FILE, 140, format>=0 && format<NUMBER_OF_BITMAP_FORMATS);
 
 	hardware_format= table[linear][format];
-	if (TEST_BIT(flags, _bitmap_format_v16u16_bit) && (format == _bitmap_format_x8r8g8b8 || format == _bitmap_format_a8r8g8b8))
+	if (TEST_FLAG(flags, _bitmap_format_v16u16_bit) && (format == _bitmap_format_x8r8g8b8 || format == _bitmap_format_a8r8g8b8))
 	{
 		hardware_format= linear ? D3DFMT_LIN_V16U16 : D3DFMT_V16U16;
 	}
@@ -142,7 +132,7 @@ unsigned long rasterizer_bitmap_format_to_hardware_format(short format, word fla
 
 void rasterizer_bitmap_changed(bitmap_data *bitmap)
 {
-	match_assert(THIS_FILE, 248, bitmap);
+	match_assert(THIS_FILE, 157, bitmap);
 
 	rasterizer_profile_lock_begin(_rasterizer_lock_texture);
 
@@ -158,7 +148,7 @@ void rasterizer_bitmap_changed(bitmap_data *bitmap)
 		rasterizer_bitmap_cm_changed(bitmap);
 		break;
 	default:
-		match_vassert(THIS_FILE, 264, false, "### ERROR unsupported bitmap type");
+		match_vassert(THIS_FILE, 173, false, "### ERROR unsupported bitmap type");
 	}
 
 	rasterizer_profile_lock_end();
@@ -168,7 +158,7 @@ static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap)
 {
 	bool success= true;
 
-	match_assert(THIS_FILE, 277, bitmap);
+	match_assert(THIS_FILE, 186, bitmap);
 
 	if (global_d3d_device && bitmap->base_address && bitmap->hardware_format)
 	{
@@ -178,7 +168,7 @@ static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap)
 		{
 			D3DLOCKED_RECT d3d_locked_rect;
 
-			RASTERIZER_XBOX_CALL(293, IDirect3DTexture8_LockRect((IDirect3DTexture8*)bitmap->hardware_format, mipmap_index, &d3d_locked_rect, NULL, D3DLOCK_NOOVERWRITE));
+			RASTERIZER_XBOX_CALL(202, IDirect3DTexture8_LockRect((IDirect3DTexture8*)bitmap->hardware_format, mipmap_index, &d3d_locked_rect, NULL, D3DLOCK_NOOVERWRITE));
 
 			if (success && d3d_locked_rect.pBits)
 			{
@@ -187,7 +177,7 @@ static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap)
 				short width= bitmap_mipmap_get_width(bitmap, mipmap_index);
 				short height= bitmap_mipmap_get_height(bitmap, mipmap_index);
 
-				if (TEST_BIT(bitmap->flags, _bitmap_compressed_bit))
+				if (TEST_FLAG(bitmap->flags, _bitmap_compressed_bit))
 				{
 					csmemcpy(destination, source, bitmap_mipmap_get_pixel_data_size(bitmap, mipmap_index));
 				}
@@ -196,16 +186,20 @@ static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap)
 					switch (bitmap_format_get_bits_per_pixel(bitmap->format) / CHAR_BITS)
 					{
 					case 1:
+						rasterizer_xbox_bitmap_swizzle2d_byte(destination, source, width, height);
+						break;
 					case 2:
+						rasterizer_xbox_bitmap_swizzle2d_word(destination, source, width, height);
+						break;
 					case 4:
-						XGSwizzleRect(source, 0, NULL, destination, width, height, NULL, bitmap_format_get_bits_per_pixel(bitmap->format) / CHAR_BITS);
+						rasterizer_xbox_bitmap_swizzle2d_long(destination, source, width, height);
 						break;
 					default:
-						match_vassert(THIS_FILE, 316, false, "### ERROR uncompressed bitmap format does not have 1,2 or 4 bytes per pixel");
+						match_vassert(THIS_FILE, 222, false, "### ERROR uncompressed bitmap format does not have 1,2 or 4 bytes per pixel");
 					}
 				}
 
-				RASTERIZER_XBOX_CALL(319, IDirect3DTexture8_UnlockRect((IDirect3DTexture8*)bitmap->hardware_format, mipmap_index));
+				RASTERIZER_XBOX_CALL(225, IDirect3DTexture8_UnlockRect((IDirect3DTexture8*)bitmap->hardware_format, mipmap_index));
 			}
 			else
 			{
@@ -225,7 +219,7 @@ static void rasterizer_bitmap_3d_changed(bitmap_data *bitmap)
 {
 	bool success= true;
 
-	match_assert(THIS_FILE, 342, bitmap);
+	match_assert(THIS_FILE, 248, bitmap);
 
 	if (global_d3d_device && bitmap->base_address && bitmap->hardware_format)
 	{
@@ -235,7 +229,7 @@ static void rasterizer_bitmap_3d_changed(bitmap_data *bitmap)
 		{
 			D3DLOCKED_BOX d3d_locked_box;
 
-			RASTERIZER_XBOX_CALL(358, IDirect3DVolumeTexture8_LockBox((IDirect3DVolumeTexture8*)bitmap->hardware_format, mipmap_index, &d3d_locked_box, NULL, D3DLOCK_NOOVERWRITE));
+			RASTERIZER_XBOX_CALL(264, IDirect3DVolumeTexture8_LockBox((IDirect3DVolumeTexture8*)bitmap->hardware_format, mipmap_index, &d3d_locked_box, NULL, D3DLOCK_NOOVERWRITE));
 
 			if (success && d3d_locked_box.pBits)
 			{
@@ -245,7 +239,7 @@ static void rasterizer_bitmap_3d_changed(bitmap_data *bitmap)
 				short height= bitmap_mipmap_get_height(bitmap, mipmap_index);
 				short depth= bitmap_mipmap_get_depth(bitmap, mipmap_index);
 
-				if (TEST_BIT(bitmap->flags, _bitmap_compressed_bit))
+				if (TEST_FLAG(bitmap->flags, _bitmap_compressed_bit))
 				{
 					short slice_index;
 
@@ -272,11 +266,11 @@ static void rasterizer_bitmap_3d_changed(bitmap_data *bitmap)
 						rasterizer_xbox_bitmap_swizzle3d_long(dst, src, width, height, depth);
 						break;
 					default:
-						match_vassert(THIS_FILE, 388, false, "### ERROR uncompressed bitmap format does not have 1,2 or 4 bytes per pixel");
+						match_vassert(THIS_FILE, 294, false, "### ERROR uncompressed bitmap format does not have 1,2 or 4 bytes per pixel");
 					}
 				}
 
-				RASTERIZER_XBOX_CALL(392, IDirect3DVolumeTexture8_UnlockBox((IDirect3DVolumeTexture8*)bitmap->hardware_format, mipmap_index));
+				RASTERIZER_XBOX_CALL(298, IDirect3DVolumeTexture8_UnlockBox((IDirect3DVolumeTexture8*)bitmap->hardware_format, mipmap_index));
 			}
 			else
 			{
@@ -296,7 +290,7 @@ static void rasterizer_bitmap_cm_changed(bitmap_data *bitmap)
 {
 	bool success= true;
 
-	match_assert(THIS_FILE, 415, bitmap);
+	match_assert(THIS_FILE, 321, bitmap);
 
 	if (global_d3d_device && bitmap->base_address && bitmap->hardware_format)
 	{
@@ -319,7 +313,7 @@ static void rasterizer_bitmap_cm_changed(bitmap_data *bitmap)
 			{
 				D3DLOCKED_RECT d3d_locked_rect;
 
-				RASTERIZER_XBOX_CALL(438, IDirect3DCubeTexture8_LockRect((IDirect3DCubeTexture8*)bitmap->hardware_format, (D3DCUBEMAP_FACES)face_mapping_table[face_index], mipmap_index, &d3d_locked_rect, NULL, D3DLOCK_NOOVERWRITE));
+				RASTERIZER_XBOX_CALL(344, IDirect3DCubeTexture8_LockRect((IDirect3DCubeTexture8*)bitmap->hardware_format, (D3DCUBEMAP_FACES)face_mapping_table[face_index], mipmap_index, &d3d_locked_rect, NULL, D3DLOCK_NOOVERWRITE));
 
 				if (success && d3d_locked_rect.pBits)
 				{
@@ -328,7 +322,7 @@ static void rasterizer_bitmap_cm_changed(bitmap_data *bitmap)
 					short width= bitmap_mipmap_get_width(bitmap, mipmap_index);
 					short height= bitmap_mipmap_get_height(bitmap, mipmap_index);
 
-					if (TEST_BIT(bitmap->flags, _bitmap_compressed_bit))
+					if (TEST_FLAG(bitmap->flags, _bitmap_compressed_bit))
 					{
 						csmemcpy(destination, source, bitmap_mipmap_get_pixel_data_size(bitmap, mipmap_index) / k_cube_map_faces_count);
 					}
@@ -346,11 +340,11 @@ static void rasterizer_bitmap_cm_changed(bitmap_data *bitmap)
 							rasterizer_xbox_bitmap_swizzle2d_long(destination, source, width, height);
 							break;
 						default:
-							match_vassert(THIS_FILE, 458, false, "### ERROR uncompressed bitmap format does not have 1,2 or 4 bytes per pixel");
+							match_vassert(THIS_FILE, 364, false, "### ERROR uncompressed bitmap format does not have 1,2 or 4 bytes per pixel");
 						}
 					}
 
-					RASTERIZER_XBOX_CALL(462, IDirect3DCubeTexture8_UnlockRect((IDirect3DCubeTexture8*)bitmap->hardware_format, (D3DCUBEMAP_FACES)face_mapping_table[face_index], mipmap_index));
+					RASTERIZER_XBOX_CALL(368, IDirect3DCubeTexture8_UnlockRect((IDirect3DCubeTexture8*)bitmap->hardware_format, (D3DCUBEMAP_FACES)face_mapping_table[face_index], mipmap_index));
 				}
 				else
 				{
@@ -371,7 +365,7 @@ bool rasterizer_default_bitmaps_initialize(void)
 {
 	bool success= true;
 
-	match_assert(THIS_FILE, 486, global_d3d_device);
+	match_assert(THIS_FILE, 392, global_d3d_device);
 
 	success= success && rasterizer_allocate_texture(4, 4, 0, 0, _bitmap_format_a4r4g4b4, false, &rasterizer_globals.default_2d_bitmap_hardware_format);
 	success= success && rasterizer_allocate_volume_texture(4, 4, 4, 0, 0, _bitmap_format_a4r4g4b4, &rasterizer_globals.default_3d_bitmap_hardware_format);
@@ -385,28 +379,28 @@ bool rasterizer_default_bitmaps_initialize(void)
 		short pixel_index;
 		short face_index;
 
-		RASTERIZER_XBOX_CALL(527, IDirect3DTexture8_LockRect((IDirect3DTexture8*)rasterizer_globals.default_2d_bitmap_hardware_format, 0, &d3d_locked_rect, NULL, 0));
+		RASTERIZER_XBOX_CALL(433, IDirect3DTexture8_LockRect((IDirect3DTexture8*)rasterizer_globals.default_2d_bitmap_hardware_format, 0, &d3d_locked_rect, NULL, 0));
 		for (pixel_index= 0; pixel_index<16; pixel_index++)
 		{
 			((word *)d3d_locked_rect.pBits)[pixel_index]= pixel_colors[pixel_index & 1];
 		}
-		RASTERIZER_XBOX_CALL(529, IDirect3DTexture8_UnlockRect((IDirect3DTexture8*)rasterizer_globals.default_2d_bitmap_hardware_format, 0));
+		RASTERIZER_XBOX_CALL(435, IDirect3DTexture8_UnlockRect((IDirect3DTexture8*)rasterizer_globals.default_2d_bitmap_hardware_format, 0));
 
-		RASTERIZER_XBOX_CALL(535, IDirect3DVolumeTexture8_LockBox((IDirect3DVolumeTexture8*)rasterizer_globals.default_3d_bitmap_hardware_format, 0, &d3d_locked_box, NULL, 0));
+		RASTERIZER_XBOX_CALL(441, IDirect3DVolumeTexture8_LockBox((IDirect3DVolumeTexture8*)rasterizer_globals.default_3d_bitmap_hardware_format, 0, &d3d_locked_box, NULL, 0));
 		for (pixel_index= 0; pixel_index<64; pixel_index++)
 		{
 			((word *)d3d_locked_box.pBits)[pixel_index]= pixel_colors[pixel_index & 1];
 		}
-		RASTERIZER_XBOX_CALL(537, IDirect3DVolumeTexture8_UnlockBox((IDirect3DVolumeTexture8*)rasterizer_globals.default_3d_bitmap_hardware_format, 0));
+		RASTERIZER_XBOX_CALL(443, IDirect3DVolumeTexture8_UnlockBox((IDirect3DVolumeTexture8*)rasterizer_globals.default_3d_bitmap_hardware_format, 0));
 
 		for (face_index= 0; face_index<k_cube_map_faces_count; face_index++)
 		{
-			RASTERIZER_XBOX_CALL(546, IDirect3DCubeTexture8_LockRect((IDirect3DCubeTexture8*)rasterizer_globals.default_cm_bitmap_hardware_format, (D3DCUBEMAP_FACES)face_index, 0, &d3d_locked_rect, NULL, 0));
+			RASTERIZER_XBOX_CALL(452, IDirect3DCubeTexture8_LockRect((IDirect3DCubeTexture8*)rasterizer_globals.default_cm_bitmap_hardware_format, (D3DCUBEMAP_FACES)face_index, 0, &d3d_locked_rect, NULL, 0));
 			for (pixel_index= 0; pixel_index<16; pixel_index++)
 			{
 				((word *)d3d_locked_rect.pBits)[pixel_index]= pixel_colors[pixel_index & 1];
 			}
-			RASTERIZER_XBOX_CALL(548, IDirect3DCubeTexture8_UnlockRect((IDirect3DCubeTexture8*)rasterizer_globals.default_cm_bitmap_hardware_format, (D3DCUBEMAP_FACES)face_index, 0));
+			RASTERIZER_XBOX_CALL(454, IDirect3DCubeTexture8_UnlockRect((IDirect3DCubeTexture8*)rasterizer_globals.default_cm_bitmap_hardware_format, (D3DCUBEMAP_FACES)face_index, 0));
 		}
 	}
 	else
@@ -464,12 +458,12 @@ bool rasterizer_palette_new(long palette_type, unsigned long const *palette_data
 	{
 		D3DCOLOR *palette_data_pointer= NULL;
 
-		RASTERIZER_XBOX_CALL(683, IDirect3DPalette8_Lock(d3d_palette, &palette_data_pointer, 0));
+		RASTERIZER_XBOX_CALL(524, IDirect3DPalette8_Lock(d3d_palette, &palette_data_pointer, 0));
 		if (palette_data_pointer)
 		{
 			csmemcpy(palette_data_pointer, palette_data, rasterizer_palette_type_get_data_size(palette_type));
 		}
-		RASTERIZER_XBOX_CALL(685, IDirect3DPalette8_Unlock(d3d_palette));
+		RASTERIZER_XBOX_CALL(526, IDirect3DPalette8_Unlock(d3d_palette));
 	}
 
 	*hardware_palette= d3d_palette;

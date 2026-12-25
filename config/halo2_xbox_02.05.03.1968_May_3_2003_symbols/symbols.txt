@@ -1704,3 +1704,25 @@ _runtime_state_load_default_definition = 0x00744598 hs_function.obj size:0x20
 _runtime_state_save_default_definition = 0x007445B8 hs_function.obj size:0x20
 _runtime_state_load_core_definition = 0x007445D8 hs_function.obj size:0x24
 _runtime_state_save_core_definition = 0x007445FC hs_function.obj size:0x24
+?rasterizer_bitmap_2d_changed@@YAXPAUbitmap_data@@@Z = 0x000C3900 rasterizer_xbox_bitmaps.obj
+_IDirect3DTexture8_LockRect@20 = 0x000C3C70 rasterizer_xbox_bitmaps.obj
+_IDirect3DTexture8_UnlockRect@8 = 0x000C3CA0 rasterizer_xbox_bitmaps.obj
+_D3DTexture_UnlockRect@8 = 0x000C3CC0 rasterizer_xbox_bitmaps.obj
+?rasterizer_bitmap_3d_changed@@YAXPAUbitmap_data@@@Z = 0x000C3CD0 rasterizer_xbox_bitmaps.obj
+_IDirect3DVolumeTexture8_LockBox@20 = 0x000C40A0 rasterizer_xbox_bitmaps.obj
+_IDirect3DVolumeTexture8_UnlockBox@8 = 0x000C40D0 rasterizer_xbox_bitmaps.obj
+_D3DVolumeTexture_UnlockBox@8 = 0x000C40F0 rasterizer_xbox_bitmaps.obj
+?rasterizer_bitmap_cm_changed@@YAXPAUbitmap_data@@@Z = 0x000C4100 rasterizer_xbox_bitmaps.obj
+_IDirect3DCubeTexture8_UnlockRect@12 = 0x000C44F0 rasterizer_xbox_bitmaps.obj
+_D3DCubeTexture_UnlockRect@12 = 0x000C4510 rasterizer_xbox_bitmaps.obj
+_IDirect3DPalette8_Unlock@4 = 0x000C4C60 rasterizer_xbox_bitmaps.obj
+_D3DPalette_Unlock@4 = 0x000C4C80 rasterizer_xbox_bitmaps.obj
+_IDirect3DBaseTexture8_Register@8 = 0x0023C440 rasterizer_xbox_bink.obj
+_IDirect3DTexture8_UnlockRect@8 = 0x0023C6F0 rasterizer_xbox_bink.obj
+_D3DTexture_UnlockRect@8 = 0x0023C710 rasterizer_xbox_bink.obj
+
+# rasterizer_xbox_bitmaps.obj
+?table@?1??rasterizer_bitmap_format_to_hardware_format@@YAKFG_N@Z@4QAY0BD@$$CBW4_D3DFORMAT@@A = 0x006FB450 rasterizer_xbox_bitmaps.obj size:0x98
+
+# rasterizer_xbox_bitmaps.obj
+?face_mapping_table@?BI@??rasterizer_bitmap_cm_changed@@YAXPAUbitmap_data@@@Z@4QBJB = 0x006FB824 rasterizer_xbox_bitmaps.obj size:0x18

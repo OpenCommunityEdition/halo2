@@ -5,65 +5,237 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/progress.h"
 #include "math/color_math.h"
+#include "math/random_math.h"
 #include "math/real_math.h"
+#include "tool/lightmaps/lightmap_memory.h"
 
-#include <vector>
+#include <stdio.h>
+
+/* ---------- constants */
+
+/* A lightmap can be made by several machines: every slave makes its part, and then the parts are merged. */
+enum e_lightmap_role
+{
+	_lightmap_role_none = 0,
+	_lightmap_role_slave,
+	_lightmap_role_merge
+};
+
+enum
+{
+	k_lightmap_cluster_bit_vector_size = 16
+};
 
 /* ---------- types */
 
-struct bitmap_data;
-class c_lightmap_datum;
+class c_light_transport_manager;
 class c_lightmap_light;
-class c_photon_map_group;
-class c_sample_octree;
+class c_lightmap_proxy;
+class c_nu_grid;
+class c_world_proxy;
 class error_report_state;
+struct scenario_structure_bsp_reference;
+
+/* How often the lightmapper did what. */
+struct s_lightmap_statistics
+{
+	double photon_count;
+	double photon_raytest_count;
+	double find_photons_count;
+	double find_photons_raytest_count;
+	double compute_light_value_count;
+	double sun_test_count;
+	double sun_raytest_count;
+	double point_light_test_count;
+	double point_light_raytest_count;
+	double surface_light_test_count;
+	double surface_light_raytest_count;
+	double indirect_radiance_raytest_count;
+};
+
+struct s_lightmap_output_parameters
+{
+	real white_reference;
+	real black_reference;
+	real schlick_parameter;
+};
+
+/* A tag that the lightmapper writes. */
+class c_lightmap_editable_tag
+{
+public:
+	c_lightmap_editable_tag()
+	{
+		m_tag_index = NONE;
+	}
+
+	long m_tag_index;
+};
+
+class c_lightmap_editable_bitmap_group : public c_lightmap_editable_tag
+{
+public:
+	bool load_and_nuke(char const *name);
+};
+
+class c_lightmap_editable_structure_lightmap : public c_lightmap_editable_tag
+{
+public:
+	bool load(char const *name, unsigned long flags);
+	bool create_new(char const *name);
+};
+
+/* Tells how long every part of the work took. */
+class c_lightmap_log
+{
+public:
+	c_lightmap_log()
+	{
+		m_log_file = NULL;
+	}
+
+	~c_lightmap_log()
+	{
+		if (m_log_file)
+		{
+			fclose(m_log_file);
+			m_log_file = NULL;
+		}
+	}
+
+	void begin();
+	void end();
+	void write_time(unsigned long start_time, unsigned long end_time, char *write_location, long maximum_length);
+	void update(char const *update_text, bool finished);
+
+	FILE *m_log_file;
+	unsigned long m_start_time;
+	unsigned long m_last_update_time;
+	long m_initial_memory_used;
+};
 
 struct s_lightmap_control
 {
 	long photon_count;
 	long monte_carlo_theta_sample_count;                       /* NONE: no monte carlo, the photon maps are shown directly */
 	long monte_carlo_phi_sample_count;
+	bool checkerboard;
 	real global_diffuse_reflection;
-	real radiance_estimate_search_distance;
+	real search_distance_lower_bound;
+	real search_distance_upper_bound;
 	byte pixel_sample_count;                                   /* in each direction */
 	real luminels_per_world_unit;
+	real diffuse_map_scale;
+	bool show_photons;
+	real prt_scale;
+	real sun_scale;
+	real sky_scale;
+	real indirect_scale;
+	real surface_light_scale;
+	real scenario_light_scale;
+	s_lightmap_output_parameters input;
+	s_lightmap_output_parameters output;
 	long radiance_estimate_photon_count;
-	long minimum_photon_count_per_light;
 	long radiance_estimate_minimum_photon_count;
-	long unknown_28;
-	long unknown_2c;
-	long truecolor_bitmap_group_index;
-	long bitmap_group_index;
-	long structure_lightmap_index;
-	c_lightmap_light *current_light;
-	c_sample_octree *sample_octree;
-	long unknown_44;
+	long unknown64;
+	long unknown68;
+	real radiance_estimate_scale;
+	c_lightmap_editable_bitmap_group editable_bitmap_group;
+	c_lightmap_editable_bitmap_group output_bitmap_group;
+	c_lightmap_editable_bitmap_group radiance_bitmap_group;
+	c_lightmap_editable_structure_lightmap editable_structure_lightmap;
+	long role;                                                 /* e_lightmap_role */
+	c_lightmap_log log;
+	long unknown94;
 	bool store_direct_photons;
-	c_photon_map_group *photon_maps;
-	bitmap_data *sky_cube_map;
+	c_lightmap_vector<c_lightmap_light *> sky_lights;
+	c_lightmap_vector<c_lightmap_light *> sun_lights;
 	error_report_state *error_report;
-	std::vector<c_lightmap_light *> lights;
-	std::vector<c_lightmap_datum *> lightmap_data;
-	real power_per_photon;
+	c_world_proxy *world_proxy;
+	c_nu_grid *nu_grid;
+	c_lightmap_vector<c_light_transport_manager *> light_transport_managers;
+	c_lightmap_vector<c_lightmap_light *> probe_lights;
+	c_lightmap_vector<c_lightmap_light *> lights;
+	long unknownf8;
+	scenario_structure_bsp_reference const *structure_bsp_reference;
 	bool disable_scenario_lights;
 	bool disable_glowing_surfaces;
-	bool disable_sky_suns;
+	bool disable_sky_lights;
 	bool disable_scenery;
+	bool unknown104;
+	bool unknown105;
+	bool add_debug_points;
+	long slave_index;
+	long slave_count;
+	bool light_probes_only;
+
+	/* set: the markers of the structure leave this cluster out */
+	unsigned long culled_cluster_bit_vector[k_lightmap_cluster_bit_vector_size];
+	unsigned long unlit_cluster_bit_vector[k_lightmap_cluster_bit_vector_size];
+	bool all_clusters_lit;
+
+	real sun_distance;
+	c_lightmap_proxy *current_proxy;
+	bool unknown1a0;
 };
 
 /* ---------- prototypes */
 
+bool lightmap_quality_setting_is_valid(char const *quality_setting, bool show_hidden);
+void lightmap_print_quality_settings(bool show_hidden);
+
 void generate_lightmaps(char **arguments);
-void compute_light_value(real_point3d const *point, real_vector3d const *normal, real_vector3d const *shading_normal, real_rgb_color *color);
-void indirect_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *shading_normal, real_rgb_color *radiance);
-void compute_dynamic_direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_rgb_color *radiance);
-void compute_incident_radiosity_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d *incident_direction, real *incident_intensity);
-void assign_photon_counts();
+void generate_lightmaps_merge(char **arguments);
+void generate_lightmaps_slave(char **arguments);
+void generate_light_probes(char **arguments);
+void generate_radiance_bitmaps(char **arguments);
+void generate_render_model_lightmaps(char **arguments);
+
+real_rgb_color *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *shading_normal, real_rgb_color *radiance, long photon_owner_index, real_vector3d *incident_direction);
 
 /* ---------- globals */
 
+extern s_lightmap_statistics global_lightmap_statistics;
 extern s_lightmap_control global_lightmap_control;
-extern real_point3d g_relevant_point;
+
+/* ---------- inline code */
+
+/* true with the given probability */
+inline bool lightmap_roulette(real probability)
+{
+	return _real_random(get_random_seed_address(), "lightmap-roulette", "..\\..\\source\\tool\\lightmaps\\lightmaps.h", 76) < probability;
+}
+
+/* A slave and the merging machine have nobody who watches. */
+inline bool lightmap_progress_is_visible()
+{
+	return global_lightmap_control.role != _lightmap_role_merge && global_lightmap_control.role != _lightmap_role_slave;
+}
+
+inline void lightmap_progress_new(char const *description)
+{
+	if (lightmap_progress_is_visible())
+	{
+		progress_new(description);
+	}
+}
+
+inline void lightmap_progress_update(long current_amount, long total_amount)
+{
+	if (lightmap_progress_is_visible())
+	{
+		progress_update(current_amount, total_amount);
+	}
+}
+
+inline void lightmap_progress_done()
+{
+	if (lightmap_progress_is_visible())
+	{
+		progress_done();
+	}
+}
 
 #endif // __LIGHTMAPS_H__

@@ -32,31 +32,36 @@ void verify_tag_files(char **arguments)
 
 		for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 		{
-			if (!group->child_count && TEST_FLAG(group->header_block_definition->current_field_set->flags, 4))
+			if (!group->child_count)
 			{
-				tag_file_index_iterator iterator;
-				tag_file_index_file file;
+				bool has_useless_padding = TEST_FLAG(group->header_block_definition->current_field_set->flags, _tag_field_set_has_useless_padding_bit);
 
-				error(_error_silent, "verifying %s tags", group->name);
-
-				tag_file_index_iterator_new(&iterator, index, group->group_tag, NULL, false);
-				while (tag_file_index_iterator_next(&iterator, &file))
+				if (has_useless_padding)
 				{
-					long tag_index = tag_load(file.group_tag, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+					tag_file_index_iterator iterator;
+					tag_file_index_file file;
 
-					if (tag_index == NONE)
-					{
-						error(_error_silent, "### BAD TAG: %s.%s", file.name, tag_group_get(file.group_tag)->name);
-					}
-					else
-					{
-						console_printf("verifying %s.%s", file.name, tag_group_get(file.group_tag)->name);
-						tag_verify(tag_index);
-						tag_unload(tag_index);
-					}
+					error(_error_silent, "verifying %s tags", group->name);
 
-					tag_groups_unload_all();
-					string_id_reset();
+					tag_file_index_iterator_new(&iterator, index, group->group_tag, NULL, false);
+					while (tag_file_index_iterator_next(&iterator, &file))
+					{
+						long tag_index = tag_load(file.group_tag, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+
+						if (tag_index == NONE)
+						{
+							error(_error_silent, "### BAD TAG: %s.%s", file.name, tag_group_get(file.group_tag)->name);
+						}
+						else
+						{
+							console_printf("verifying %s.%s", file.name, tag_group_get(file.group_tag)->name);
+							tag_verify(tag_index);
+							tag_unload(tag_index);
+						}
+
+						tag_groups_unload_all();
+						string_id_reset();
+					}
 				}
 			}
 		}

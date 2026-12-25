@@ -71,7 +71,7 @@ struct node_directory : public node_base
 
 	~node_directory()
 	{
-		CloseHandle(change_directory);
+		CancelIo(change_directory);
 	}
 
 	void watch_changes(read_directory_changes_function read_directory_changes)

@@ -428,14 +428,9 @@ void directory_expanded_state::save_recursive(boost::shared_ptr<node_directory> 
 	}
 }
 
-bool directory_expanded_state::load(structured_resource_node const& node)
+/* finds the item of a path or, when there is none, the one that is closest to it */
+static inline HTREEITEM find_nearest_item(explorer_tree_bar* bar, char const* path)
 {
-	bool result = load_recursive(*bar->m_root_directory, node["EXPANDED_PATH"]);
-	CAtlString first_visible_item;
-
-	node["FIRST_VISIBLE_ITEM"] >> first_visible_item;
-
-	char const* path = first_visible_item;
 	HTREEITEM item = directory_path_matcher(bar, true).find_item(path);
 
 	if (!item)
@@ -443,7 +438,17 @@ bool directory_expanded_state::load(structured_resource_node const& node)
 		item = directory_path_matcher(bar, false).find_item(path);
 	}
 
-	tree->EnsureVisible(item);
+	return item;
+}
+
+bool directory_expanded_state::load(structured_resource_node const& node)
+{
+	bool result = load_recursive(*bar->m_root_directory, node["EXPANDED_PATH"]);
+	CAtlString first_visible_item;
+
+	node["FIRST_VISIBLE_ITEM"] >> first_visible_item;
+
+	tree->EnsureVisible(find_nearest_item(bar, first_visible_item));
 
 	return result;
 }
@@ -513,9 +518,9 @@ STDMETHODIMP tag_reference_data_source::GiveFeedback(DWORD effect)
 }
 
 explorer_tree_bar::explorer_tree_bar() :
-	m_completion_port(NULL),
 	m_filters_changed(true)
 {
+	m_completion_port = NULL;
 	m_read_directory_changes = (read_directory_changes_function)get_library_procedure("kernel32.dll", "ReadDirectoryChangesW");
 	m_last_selected_item = NULL;
 	unknown_1A4 = false;
@@ -754,13 +759,12 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 		std::vector<long>::iterator last = std::set_difference(counting_iterator(0), counting_iterator(count), directory_names.begin(), directory_names.end(), removed.begin(), directory_name_compare(directory));
 		long removed_count = 0;
 
-		for (std::vector<long>::iterator iter = removed.begin(); iter != last; ++iter)
+		for (std::vector<long>::iterator iter = removed.begin(); iter != last; ++iter, ++removed_count)
 		{
 			long index = *iter - removed_count;
 
 			remove_directory(directory->directories[index]);
 			directory->directories.erase(directory->directories.begin() + index);
-			++removed_count;
 		}
 	}
 
@@ -771,13 +775,12 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 		std::vector<long>::iterator last = std::set_difference(counting_iterator(0), counting_iterator(count), file_names.begin(), file_names.end(), removed.begin(), file_name_compare(directory));
 		long removed_count = 0;
 
-		for (std::vector<long>::iterator iter = removed.begin(); iter != last; ++iter)
+		for (std::vector<long>::iterator iter = removed.begin(); iter != last; ++iter, ++removed_count)
 		{
 			long index = *iter - removed_count;
 
 			remove_file(&directory->files[index]);
 			directory->files.erase(directory->files.begin() + index);
-			++removed_count;
 		}
 	}
 
@@ -791,26 +794,29 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 		{
 			CAtlString name = *iter;
 
+			long insert_index = index;
 			unsigned long count = directory->directories.size();
 
-			if (index < count)
+			if (insert_index < count)
 			{
-				index = *std::upper_bound(counting_iterator(index), counting_iterator(count), name, directory_name_compare(directory));
+				counting_iterator position = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), name, directory_name_compare(directory));
+
+				insert_index = *position;
 			}
 
 			HTREEITEM insert_after = TVI_FIRST;
 
-			if (index > 0 && index <= directory->directories.size())
+			if (insert_index > 0 && insert_index <= directory->directories.size())
 			{
-				insert_after = directory->directories[index - 1]->tree_item;
+				insert_after = directory->directories[insert_index - 1]->tree_item;
 			}
 
 			boost::shared_ptr<node_directory> child(new node_directory(&m_tree));
 
-			directory->directories.insert(directory->directories.begin() + index, child);
+			directory->directories.insert(directory->directories.begin() + insert_index, child);
 			insert_folder(item, insert_after, name, child);
 			child->set_flags(directory_flags.get_flags(name));
-			++index;
+			index = insert_index + 1;
 		}
 	}
 
@@ -832,27 +838,30 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 				if (group)
 				{
+					long insert_index = index;
 					unsigned long count = directory->files.size();
 
-					if (index < count)
+					if (insert_index < count)
 					{
-						index = *std::upper_bound(counting_iterator(index), counting_iterator(count), name, file_name_compare(directory));
+						counting_iterator position = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), name, file_name_compare(directory));
+
+						insert_index = *position;
 					}
 
 					HTREEITEM insert_after = last_directory;
 
-					if (index > 0 && index <= directory->files.size())
+					if (insert_index > 0 && insert_index <= directory->files.size())
 					{
-						insert_after = directory->files[index - 1].tree_item;
+						insert_after = directory->files[insert_index - 1].tree_item;
 					}
 
-					directory->files.insert(directory->files.begin() + index, node_file(&m_tree, group->group_tag));
+					directory->files.insert(directory->files.begin() + insert_index, node_file(&m_tree, group->group_tag));
 
-					node_file& file = directory->files[index];
+					node_file& file = directory->files[insert_index];
 
 					insert_file(item, insert_after, name, &file);
 					file.set_flags(file_flags.get_flags(name));
-					++index;
+					index = insert_index + 1;
 				}
 			}
 		}
@@ -1498,9 +1507,9 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 		{
 			structured_resource_node::iterator filter_node = root.add_child("FILTER");
 
-			(*filter_node)["NAME"] << filter->name;
+			(*filter_node)["NAME"] << (*filter).name;
 
-			for (full_const_iterator<std::vector<unsigned long> > tag(filter->group_tags.begin(), filter->group_tags.end()); tag; ++tag)
+			for (full_const_iterator<std::vector<unsigned long> > tag((*filter).group_tags.begin(), (*filter).group_tags.end()); tag; ++tag)
 			{
 				*(*filter_node).add_child("TAG") << *tag;
 			}

@@ -46,6 +46,7 @@ static char tag_directory_name[k_maximum_filename_length];
 
 /* ---------- code */
 
+/* no command of tool calls it: the name and the code are inferred from import_ascii_file and import_unicode_strings */
 void import_strings(char **arguments)
 {
 	file_reference directory;

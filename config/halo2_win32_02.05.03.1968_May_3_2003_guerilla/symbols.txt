@@ -12867,3 +12867,8 @@ _compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.ob
 ??_R0?AV?$counted_base_impl@PAUtag_import_command@@U?$checked_deleter@Utag_import_command@@@boost@@@detail@boost@@@8 = 0x007B37E8 tag_import_history.obj size:0x77
 __1 = 0x0082BD20 tag_import_history.obj size:0x4
 ?tag_import_command_history_globals@@3Utag_import_command_history_globals_definition@@A = 0x0082BD24 tag_import_history.obj size:0x14
+
+# field_custom_dialog.obj
+??_R2?$CMap@KKPAUCRuntimeClass@@PAU1@@@8 = 0x00795690 field_custom_dialog.obj size:0x9
+??_R0?AV?$CMap@KKPAUCRuntimeClass@@PAU1@@@@8 = 0x007B124C field_custom_dialog.obj size:0x2F
+_custom_handler_map = 0x0082B630 field_custom_dialog.obj size:0x1C

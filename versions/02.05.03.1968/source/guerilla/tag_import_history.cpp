@@ -62,7 +62,7 @@ inline bool operator==(const boost::shared_ptr<tag_import_command>& command, con
 boost::shared_ptr<importer> import_command_load(const char* tag_name, unsigned long group_tag)
 {
 	tag_import_command_key key = {tag_name, group_tag};
-	std::deque<boost::shared_ptr<tag_import_command> >::iterator command = std::find(tag_import_command_history_globals.commands.begin(), tag_import_command_history_globals.commands.end(), key);
+	std::deque<boost::shared_ptr<tag_import_command> >::const_iterator command = std::find(tag_import_command_history_globals.commands.begin(), tag_import_command_history_globals.commands.end(), key);
 
 	return command != tag_import_command_history_globals.commands.end() ? (*command)->import_class : get_import_class(group_tag);
 }

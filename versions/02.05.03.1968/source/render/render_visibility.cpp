@@ -360,7 +360,7 @@ void render_visibility_light_entire_visible_world(light_definition const *light,
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_visibility);
 }
 
-static inline void render_visibility_add_lit_object_simple(light_datum *light, bool casts_shadows, long object_index)
+static inline void render_visibility_add_lit_object_simple(point_light *light, bool casts_shadows, long object_index)
 {
 	if (render_visible_light.object_count < MAXIMUM_LIT_OBJECTS)
 	{
@@ -387,7 +387,7 @@ static inline void render_visibility_add_lit_object_simple(light_datum *light, b
 
 void render_visibility_compute_lit_and_shadow_casting_objects_simple(light_definition const *definition, long light_index)
 {
-	light_datum *light = light_get(light_index);
+	point_light *light = light_get(light_index);
 	structure_bsp *structure = global_structure_bsp_get();
 	bool cast_shadow = !TEST_FLAG(definition->flags, _light_no_shadow_bit);
 	long subcluster_base_index = 0;

@@ -243,6 +243,18 @@ struct structure_fog_palette_entry
 	char global_function_name[32];
 };
 
+struct structure_lens_flare
+{
+	tag_reference lens_flare;
+};
+
+struct structure_lens_flare_marker
+{
+	real_point3d position;
+	char direction[3];                            /* in 127ths */
+	byte lens_flare_index;
+};
+
 struct structure_weather_palette_entry
 {
 	char name[32];

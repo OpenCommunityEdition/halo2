@@ -325,8 +325,8 @@ void environment_dpndnt_setup_shader(void)
 void environment_dpndnt_light_shader(void)
 {
 	bool light_frustum = !light_type_is_spherical(global_rasterizer_state.light.type);
-	bool bloom_on = global_rasterizer_state.light.definition->bloom_lower_bound > 0.0f
-		|| global_rasterizer_state.light.definition->bloom_upper_bound > 0.0f
+	bool bloom_on = global_rasterizer_state.light.definition->color.bloom_lower_bound > 0.0f
+		|| global_rasterizer_state.light.definition->color.bloom_upper_bound > 0.0f
 		|| stencilshadow_control.bloom_lights_always_bloom;
 	bool plasma = false;
 	bool use_shadows = !TEST_FLAG(global_rasterizer_state.light.definition->flags, _light_no_shadow_bit);

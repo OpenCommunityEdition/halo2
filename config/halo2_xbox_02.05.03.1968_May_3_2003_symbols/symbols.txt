@@ -5199,3 +5199,23 @@ _k_behavior_return_continue = 0x0081D614 behavior_vehicle.obj size:0x4
 ?vehicle_evaluate_seat@@YA_NJPAUjoint_state_datum@@F_NPATreal_point3d@@PATreal_vector3d@@2PAMPA_N55@Z = 0x002FFEB0 behavior_vehicle.obj
 ?vehicle_find_destination@@YA_NJJPATreal_point3d@@PATreal_vector3d@@0PA_N0PAJ@Z = 0x00300210 behavior_vehicle.obj
 ?vehicle_find_impromptu_seat@@YAFJPAUjoint_state_datum@@PATreal_point3d@@PATreal_vector3d@@1PAF@Z = 0x00300790 behavior_vehicle.obj
+?lights_globals@@3U__unnamed@@A = 0x00E8AC20 object_lights.obj size:0x8
+
+# object_lights.obj
+?default_object_lighting@@3Urender_lighting@@B = 0x0070BA48 object_lights.obj size:0x58
+?object_light_fake_sun_color@@3Treal_rgb_color@@A = 0x007EBCEC object_lights.obj size:0xC
+?volume_color@?BEI@??light_build_visibility_projections@@YAXPBUlight_state@@PBUlight_geometry@@PAUvisibility_projection@@PAJ@Z@4HA = 0x00E8AC5C object_lights.obj size:0x4
+?light_place@@YAJJ_N@Z = 0x0013F280 object_lights.obj
+?light_new_from_scenario@@YAJJJ_NPBUs_scenario_light@@@Z = 0x0013F310 object_lights.obj
+?light_update_state@@YAXJ@Z = 0x0013FBD0 object_lights.obj
+?light_submit_lens_flares@@YAXJ@Z = 0x00142B60 object_lights.obj
+?cluster_submit_lens_flares@@YAXJ@Z = 0x00143100 object_lights.obj
+?find_lights_for_object_in_cluster@@YAXJJPBTreal_point3d@@MPAJPAM21J@Z = 0x00145330 object_lights.obj
+?light_attenuation@@YAMMM@Z = 0x00145560 object_lights.obj
+?brighten_real_rgb_color@@YAXPATreal_rgb_color@@M@Z = 0x00145E90 object_lights.obj
+?light_update_bounding_sphere@@YAXJ@Z = 0x00145F90 object_lights.obj
+?lightmap_sample_debug_spray_proc@@YAXPAUcollision_result@@PAX@Z = 0x00146E50 object_lights.obj
+
+# object_lights.obj
+_k_light_illumination_fade_distances = 0x0070B9FC object_lights.obj size:0x14
+_k_light_shadow_fade_distances = 0x0070BA10 object_lights.obj size:0x14

@@ -22,7 +22,7 @@ enum
 	_light_no_shadow_bit,
 	_light_force_frustum_visibility_on_small_lights_bit,
 	_light_render_first_person_only_bit,
-	_light_render_third_person_only_bit,
+	_light_is_first_person_flashlight_bit,
 	_light_dont_fade_active_camouflage_bit,
 	_light_render_in_multiplayer_override_bit,
 	_light_animated_gel_bit,
@@ -51,15 +51,6 @@ enum
 	NUMBER_OF_LIGHT_TYPES
 };
 
-/* light_geometry_parameters.shadow_tap_bias. */
-enum
-{
-	_light_shadow_tap_bias_3_tap = 0,
-	_light_shadow_tap_bias_unused,
-	_light_shadow_tap_bias_1_tap,
-	NUMBER_OF_LIGHT_SHADOW_TAP_BIASES
-};
-
 /* light_radiosity_parameters.default_lightmap_setting */
 enum
 {
@@ -78,21 +69,6 @@ enum
 	_light_distance_fading_close,
 	_light_distance_fading_very_close,
 	k_number_of_light_distance_fadings
-};
-
-/* light_animation_parameters.flags */
-enum
-{
-	_light_animation_synchronized_bit = 0,
-	NUMBER_OF_LIGHT_ANIMATION_FLAGS
-};
-
-/* light_falloff_parameters.falloff_geometry */
-enum e_light_falloff_geometry
-{
-	_light_falloff_geometry_default = 0,
-	_light_falloff_geometry_directional,
-	_light_falloff_geometry_spherical
 };
 
 /* ---------- macros */
@@ -118,15 +94,16 @@ struct light_geometry_frustum_parameters
 
 struct light_geometry_parameters
 {
+	long unused0[4];
 	short geometry_type;
 	word pad;
 	real size_modifier_lower_bound;
 	real size_modifier_upper_bound;
-	real shadow_quality_bias;
-	word shadow_tap_bias;
-	word pad1;
+	long unused1[8];
 	light_geometry_spherical_parameters spherical;
+	long unused2[8];
 	light_geometry_frustum_parameters frustum;
+	long unused3;
 };
 
 struct light_color_parameters
@@ -137,9 +114,11 @@ struct light_color_parameters
 	real_rgb_color specular_lower_bound;
 	real_rgb_color specular_upper_bound;
 	real_rgb_color diffuse_lower_bound;
+	long unused0;
 	real_rgb_color diffuse_upper_bound;
 	real brightness_lower_bound;
 	real brightness_upper_bound;
+	long unused1;
 };
 
 struct light_gel_parameters
@@ -150,20 +129,13 @@ struct light_gel_parameters
 	real unused;
 };
 
-struct light_falloff_parameters
-{
-	short falloff_function;
-	short diffuse_contrast;
-	short specular_contrast;
-	short falloff_geometry;
-};
-
 struct light_radiosity_parameters
 {
 	short default_lightmap_setting;
 	word pad;
 	real lightmap_half_life;
 	real lightmap_light_scale;
+	long unused[5];
 };
 
 struct light_effect_parameters
@@ -171,55 +143,20 @@ struct light_effect_parameters
 	real duration;
 	word pad;
 	short falloff_function;
+	long unused[2];
 };
 
 struct light_distance_fading_parameters
 {
 	short illumination_fade;
 	short shadow_fade;
-	short specular_fade;
-	word pad;
-};
-
-struct light_brightness_animation
-{
-	c_function_definition function;
-};
-
-struct light_color_animation
-{
-	c_function_definition function;
-};
-
-struct light_gel_animation
-{
-	c_function_definition x_function;
-	c_function_definition y_function;
-};
-
-struct light_animation_parameters
-{
-	unsigned long flags;
-	tag_block brightness_animations;              /* light_brightness_animation */
-	tag_block color_animations;                   /* light_color_animation */
-	tag_block gel_animations;                     /* light_gel_animation */
 };
 
 struct light_definition
 {
 	unsigned long flags;
-	real unknown04[4]; /* 0x04 */
-	short geometry_type;
-	word geometry_pad;
-	real unknown18[10]; /* 0x18 */
-	light_geometry_spherical_parameters spherical;
-	real unknown48[8]; /* 0x48 */
-	light_geometry_frustum_parameters frustum;
-	real unknown7C[2]; /* 0x7C */
-	real bloom_lower_bound;
-	real bloom_upper_bound;
-	real unknown8C[6]; /* 0x8C */
-	real unknownA4[10]; /* 0xA4 */
+	light_geometry_parameters geometry;
+	light_color_parameters color;
 	light_gel_parameters gel;
 	real unknownE4[2]; /* 0xE4 */
 	real unknownEC; /* 0xEC */
@@ -240,14 +177,12 @@ struct light_definition
 	light_falloff_parameters falloff;
 	real unknown17C[2]; /* 0x17C */
 	tag_reference lens_flare;                     /* 'lens' */
-	real unknown194[7]; /* 0x194 */
-	short default_lightmap_setting;
-	word radiosity_pad;
-	real unknown1B4[8]; /* 0x1B4 */
-	short effect_falloff_function;
-	word effect_pad;
-	real unknown1D8[2]; /* 0x1D8 */
-	long unused[32];
+	real minimum_bounding_radius;
+	real unknown198[6]; /* 0x198 */
+	light_radiosity_parameters radiosity;
+	light_effect_parameters effect;
+	light_distance_fading_parameters distance_fading;
+	long unused[31];
 };
 
 /* ---------- inline code */

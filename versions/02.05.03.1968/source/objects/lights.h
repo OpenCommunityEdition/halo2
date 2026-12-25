@@ -12,16 +12,16 @@
 
 /* ---------- constants */
 
-/* light_datum.flags */
+/* point_light.flags */
 enum
 {
-	_light_dynamic_bit = 0,
-	_light_active_bit,
-	_light_uses_ray_stepping_bit,
-	_light_connected_to_map_bit,
-	_light_has_duration_bit,
-	_light_cinematic_only_bit,
-	k_light_flag_count
+	_point_light_dynamic_bit = 0,
+	_point_light_connects_to_map_bit,
+	_point_light_uses_ray_stepping_bit,
+	_point_light_connected_to_map_bit,
+	_point_light_attached_to_first_person_weapon_bit,
+	_point_light_has_duration_bit,
+	NUMBER_OF_POINT_LIGHT_FLAGS
 };
 
 enum
@@ -39,7 +39,7 @@ enum
 
 /* ---------- macros */
 
-#define light_get(index) (DATUM_GET(light_data, index, light_datum))
+#define light_get(index) (DATUM_GET(light_data, index, point_light))
 
 /* ---------- forward declarations */
 
@@ -120,7 +120,7 @@ struct light_geometry
 	light_intermediate_geometry intermediate;
 };
 
-struct light_datum
+struct point_light
 {
 	short identifier;
 	word flags;
@@ -162,7 +162,7 @@ s_data_array *lights_get_data_array(void);
 void lights_initialize_for_new_structure_bsp(void);
 void lights_dispose_from_old_structure_bsp(void);
 bool lights_enable(bool enable);
-long light_new_attached(long definition_index, long object_index, short object_attachment_index, short object_function_reference, short object_change_color_reference);
+long light_new_attached(long definition_index, long object_index, short object_attachment_index, short object_function_index, short object_change_color_index);
 long light_new_unattached(long definition_index, long object_index, short node_index, real_point3d const *position, real_vector3d const *forward, real_vector3d const *up, real scale);
 void light_delete(long light_index);
 bool light_update_from_scenario(long scenario_light_index);
@@ -170,7 +170,7 @@ void light_deleted_from_scenario(long scenario_light_index);
 void lights_place(long game_mode);
 real light_get_fade_distance_value(real_point3d const *center, real radius, long light_definition_fade_setting, real fade_range, real const *fade_distances);
 void lights_update(void);
-bool light_is_static_light(long light_index);
+bool light_is_static_light(long object_type);
 long lights_get_static_light_count(void);
 void light_get_geometry_from_definition(light_definition const *definition, light_geometry *geometry);
 void light_get_geometry_from_scenario(light_definition const *definition, s_scenario_light const *scenario_light, light_geometry *geometry);
@@ -199,6 +199,5 @@ void light_get_bounding_sphere(long light_index, real_point3d *position, real *r
 /* ---------- globals */
 
 extern s_data_array *light_data;
-extern bool light_debug_local_light_basis;
 
 #endif // __LIGHTS_H__

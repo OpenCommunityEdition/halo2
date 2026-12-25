@@ -24,27 +24,31 @@ enum
 	_distant_lighting_result_success = 0,
 	_distant_lighting_result_temporary_failure,
 	_distant_lighting_result_failure,
-	_distant_lighting_result_hit_but_failure,
 	k_distant_lighting_result_count
 };
 
 /* ---------- types */
 
-struct render_radiosity;
-
 /* ---------- forward declarations */
 
-struct collision_result;
-struct geometry_lightmap_lookup;
-struct s_global_lighting_variables;
+struct bitmap_data;
+struct structure_cluster;
+struct structure_cluster_data;
+struct structure_lightmap_section;
+struct structure_lightmap_section_data;
 
 /* ---------- prototypes */
 
 real object_get_self_illumination(long object_index);
+void lights_illumination_at_point(real_point3d const *point, location const *location, real_rgb_color *color);
+inline bool sample_lightmap(structure_cluster const *cluster, structure_cluster_data const *cluster_data, structure_lightmap_section const *lightmap_section, structure_lightmap_section_data const *lightmap_section_data, bitmap_data const *bitmap, long triangle_index, real s, real t, real_rgb_color *lightmap_sample, real *fake_sun);
+inline void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result);
 void light_particle(real_point3d const *point, real_rgb_color *light_color, real_rgb_color *diffuse_color, bool block);
-bool lights_prepare_for_object_static(long object_index, render_radiosity *lighting);
-long lights_distant_lighting_at_point(long flags, real_point3d const *position, render_radiosity *lighting);
-void build_distant_lights(long, render_radiosity *, render_lighting *);
+bool lights_prepare_for_object_static(long object_index, render_radiosity *radiosity);
+void lights_prepare_for_object_dynamic(long object_index, render_lighting *lighting);
+long lights_distant_lighting_at_point(long flags, real_point3d const *position, render_radiosity *radiosity);
+inline void sample_diffuse_texture(structure_cluster const *cluster, structure_cluster_data const *cluster_data, bitmap_data const *bitmap, long part_index, long strip_index, real s, real t, real_rgb_color *diffuse_sample);
+void build_distant_lights(long flags, render_radiosity *radiosity, render_lighting *lighting);
 
 /* ---------- globals */
 
@@ -60,35 +64,8 @@ extern real object_light_accuracy_upper_bound;
 extern real object_light_accuracy_exponent;
 extern bool object_light_interpolate;
 extern real_rgb_color object_light_fake_sun_color;
-extern bool object_light_new;
-extern real object_light_ambient_brightness;
-extern real object_light_primary_brightness;
-extern real object_light_secondary_brightness;
-extern real object_light_primary_exclusion_cone_lower_bound;
-extern real object_light_primary_exclusion_cone_upper_bound;
-extern real object_light_secondary_exclusion_cone_lower_bound;
-extern real object_light_secondary_exclusion_cone_upper_bound;
-extern real object_light_secondary_rotation;
-extern bool debug_lightmap_sampling;
 extern bool debug_object_lights;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct bitmap_data;
-struct location;
-union real_point3d;
-union real_rgb_color;
-union real_vector2d;
-struct render_lighting;
-struct structure_cluster;
-struct structure_cluster_data;
-struct structure_lightmap_section;
-struct structure_lightmap_section_data;
-
-void lights_illumination_at_point(real_point3d const *point, location const *location, real_rgb_color *color);
-bool sample_lightmap(structure_cluster const *, structure_cluster_data const *, structure_lightmap_section const *, structure_lightmap_section_data const *, bitmap_data const *, long, real, real, real_rgb_color *, real *);
-void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result);
-void lights_prepare_for_object_dynamic(long object_index, render_lighting *lighting);
-void sample_diffuse_texture(structure_cluster const *, structure_cluster_data const *, bitmap_data const *, long, long, real, real, real_rgb_color *);
+extern bool debug_lightmap_sampling;
+extern bool object_light_debug_local_light_basis;
 
 #endif // __OBJECT_LIGHTS_H__

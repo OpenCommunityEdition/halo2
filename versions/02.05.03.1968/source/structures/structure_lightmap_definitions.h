@@ -112,7 +112,10 @@ struct structure_lightmap_section_data
 	/* unsigned long: compressed vectors */
 	tag_block raw_incident_radiosity;
 
-	byte unknown30[0x18]; /* 0x30 */
+	/* pixel32 */
+	tag_block raw_fake_direct_illumination;
+
+	byte unknown3C[0xC]; /* 0x3C */
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 };

@@ -504,18 +504,31 @@ static void lightmap_shadow_light_begin(real_vector3d const *direction)
 	light_definition directional_light=
 	{
 		FLAG(_light_no_specular_bit),
-		{ 0.0f, 0.0f, 0.0f, 0.0f },
-		0,
-		0,
-		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-		{ 40000.0f, 0.0f },
-		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-		{ 0.0f, 0.0f },
-		0.0f,
-		0.0f,
-		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-		{ 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f },
+		{
+			{ 0, 0, 0, 0 },
+			_light_type_spherical,
+			0,
+			0.0f,
+			0.0f,
+			{ 0, 0, 0, 0, 0, 0, 0, 0 },
+			{ 40000.0f, 0.0f },
+			{ 0, 0, 0, 0, 0, 0, 0, 0 },
+			{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
+			0
+		},
+		{
+			0,
+			0.0f,
+			0.0f,
+			{ 0.0f, 0.0f, 0.0f },
+			{ 0.0f, 0.0f, 0.0f },
+			{ 1.0f, 1.0f, 1.0f },
+			0,
+			{ 1.0f, 1.0f, 1.0f },
+			1.0f,
+			1.0f,
+			0
+		},
 		{ { 0, "", 0, NONE }, 1, 0, 0.0f },
 		{ 0.0f, 0.0f },
 		1.0f,
@@ -536,13 +549,10 @@ static void lightmap_shadow_light_begin(real_vector3d const *direction)
 		{ 0, 0, 0, _light_falloff_geometry_spherical },
 		{ 0.0f, 0.0f },
 		{ 0, "", 0, NONE },
-		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-		0,
-		0,
-		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-		0,
-		0,
-		{ 0.0f, 0.0f }
+		0.0f,
+		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
+		{ _light_default_lightmap_setting_dynamic, 0, 0.0f, 0.0f, { 0, 0, 0, 0, 0 } },
+		{ 0.0f, 0, 0, { 0, 0 } }
 	};
 	light_state directional_light_state=
 	{

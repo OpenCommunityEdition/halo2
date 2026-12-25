@@ -38,6 +38,10 @@ public:
 class COptionsView : public CWindowImpl<COptionsView>, public CMessageFilter
 {
 public:
+	COptionsView()
+	{
+	}
+
 	~COptionsView();
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg)

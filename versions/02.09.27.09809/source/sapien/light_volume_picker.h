@@ -73,6 +73,7 @@ private:
 
 void initialize_scenario_light(s_scenario_light *light);
 void reset_light_to_definition(s_scenario_light *light);
+void update_light_from_definition(s_scenario_light *light);
 void set_light_to_position_and_orientation(long light_count, long light_index, s_scenario_light *light, real_point3d const &position, real_quaternion const &orientation);
 
 bool on_light_editing_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *view);

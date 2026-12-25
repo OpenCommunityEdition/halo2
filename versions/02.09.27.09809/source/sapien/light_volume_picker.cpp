@@ -183,19 +183,25 @@ public:
 		}
 		else
 		{
-			real_vector2d screen_direction;
+			real_vector3d screen_direction;
 
 			{
-				real_point2d light_screen_point;
+				real_plane3d plane;
+				real_point3d ray_origin;
+				real_vector3d ray_direction;
+				real_point3d plane_point;
 
-				global_game_view->world_position_to_screen_point(light->object.position, &light_screen_point);
-				screen_direction.i = (real)screen_point.x - light_screen_point.x;
-				screen_direction.j = (real)screen_point.y - light_screen_point.y;
+				plane3d_from_point_and_normal(&plane, &light->object.position, &editor_render_camera.forward);
+				global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
+				point_from_line3d(&ray_origin, &ray_direction, vector_intersect_plane3d(&ray_origin, &ray_direction, &plane), &plane_point);
+				vector_from_points3d(&light->object.position, &plane_point, &screen_direction);
+				matrix4x3_transform_vector(&editor_render_projection.world_to_view, &screen_direction, &screen_direction);
+				screen_direction.k = 0.0f;
 			}
 
-			if (realcmp(normalize2d(&screen_direction), 0.0f))
+			if (realcmp(normalize3d(&screen_direction), 0.0f))
 			{
-				screen_direction = *global_forward2d;
+				screen_direction = *global_forward3d;
 			}
 
 			direction = *global_zero_vector3d;
@@ -246,8 +252,8 @@ public:
 		distance = find_closest_point_to_ray_from_ray(&hit_point, &direction, &ray_origin, &ray_direction);
 		double new_distance = distance_attribute->get_value(*light) + distance;
 
-		distance = new_distance;
 		light->light.falloff_distance = original_falloff_distance;
+		distance = new_distance;
 		light->light.cutoff_distance = original_cutoff_distance;
 		distance_attribute->set_value(light, distance);
 		calculate_point_on_plane_from_ray(*light, ray_origin, ray_direction, &hit_point);
@@ -262,13 +268,12 @@ private:
 
 		if (light_get_type(light) != _light_type_spherical)
 		{
-			real_point3d plane_point = point_attribute->get_value(light);
-			double plane_distance = distance_attribute->get_value(light);
+			real_point3d position = point_attribute->get_value(light);
+			real_point3d plane_point;
 			real_plane3d plane;
 
-			point_from_line3d(&plane_point, &direction, plane_distance, &plane_point);
-			plane.n = direction;
-			plane.d = plane_point.y * plane.n.j + plane_point.x * plane.n.i + plane_point.z * plane.n.k;
+			point_from_line3d(&position, &direction, distance_attribute->get_value(light), &plane_point);
+			plane3d_from_point_and_normal(&plane, &plane_point, &direction);
 			distance = vector_intersect_plane3d(&ray_origin, &ray_direction, &plane);
 		}
 		else
@@ -909,7 +914,7 @@ unsigned long get_valid_light_volume_type_flags()
 
 	flags &= editor_is_key_down(VK_MENU) ? ~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z)) : NONE;
 	flags &= editor_is_key_down(VK_CONTROL) ?
-		~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z) | FLAG(_volume_pick_cutoff_distance)) : NONE;
+		~(FLAG_RANGE(_volume_pick_position, _volume_pick_position_y) | FLAG_RANGE(_volume_pick_rotate_x, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z) | FLAG(_volume_pick_cutoff_distance)) : NONE;
 	flags &= editor_is_key_down(VK_SHIFT) ? ~FLAG_RANGE(_volume_pick_position_x, _volume_pick_position_z) : NONE;
 
 	return flags;
@@ -981,6 +986,19 @@ void reset_light_to_definition(s_scenario_light *light)
 		light->light.falloff_distance = light_get_falloff_distance(*light, true);
 		light->light.cutoff_distance = light_get_cutoff_distance(*light, true);
 		move_target_point_to_cutoff_plane(light);
+	}
+}
+
+/* Unless the light has a geometry of its own, it takes over the one of its definition. */
+void update_light_from_definition(s_scenario_light *light)
+{
+	if (light->header.palette_entry_index != NONE)
+	{
+		light->light.width = light_get_near_width(*light, false);
+		light->light.height_scale = light_get_height_scale(*light, false);
+		light->light.field_of_view = light_get_horizontal_fov(*light, false);
+		light->light.falloff_distance = light_get_falloff_distance(*light, false);
+		light->light.cutoff_distance = light_get_cutoff_distance(*light, false);
 	}
 }
 
@@ -1104,7 +1122,7 @@ bool on_light_editing_flags_update(unsigned long flags, long bit_index, bool val
 						break;
 					}
 					default:
-						match_unreachable(THIS_FILE, 544);
+						match_unreachable(THIS_FILE, 540);
 						break;
 				}
 
@@ -1193,8 +1211,8 @@ void light_get_render_sphere(s_scenario_light const &light, real_point3d *center
 
 			point_from_line3d(&light.object.position, &vector, light_get_cutoff_distance(light, false) / (distance * 2.0f), center);
 
-			size.i = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + fabs(local_vector.i) / distance * light_get_cutoff_distance(light, false);
-			size.j = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + fabs(local_vector.j) / distance * light_get_cutoff_distance(light, false);
+			size.i = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + light_get_cutoff_distance(light, false) * fabs(local_vector.i) / distance;
+			size.j = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + light_get_cutoff_distance(light, false) * fabs(local_vector.j) / distance;
 
 			size.k = depth;
 			*radius = magnitude3d(&size) * 0.5f;
@@ -1344,8 +1362,6 @@ void render_projection(real_point3d const *near_corners, real_point3d const *far
 					collision_edge *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
 					bool next_side = edge->surface_indices[1] == result.surface_indices[i];
 					bool side = edge->surface_indices[0] == surface_index;
-					collision_vertex *vertex0 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[0], collision_vertex);
-					collision_vertex *vertex1 = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[1], collision_vertex);
 
 					points.push_back(TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[side], collision_vertex)->point);
 					edge_index = edge->edge_indices[next_side];

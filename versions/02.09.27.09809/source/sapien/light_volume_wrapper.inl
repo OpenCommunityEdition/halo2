@@ -108,7 +108,7 @@ public:
 
 	virtual void set_value_custom_flags(s_scenario_light *light, t_type const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
-		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 40, false, NULL);
+		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 42, false, NULL);
 	}
 
 private:
@@ -411,7 +411,7 @@ public:
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real_vector3d const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
-		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 394, false, NULL);
+		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 414, false, NULL);
 	}
 
 private:
@@ -450,7 +450,7 @@ public:
 				offset.j = light_get_projection_height(light, offset.k) * 0.5f;
 				break;
 			default:
-				match_unreachable(LIGHT_VOLUME_WRAPPER_INL, 426);
+				match_unreachable(LIGHT_VOLUME_WRAPPER_INL, 446);
 				break;
 		}
 
@@ -459,7 +459,7 @@ public:
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real_vector3d const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
-		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 438, false, NULL);
+		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 458, false, NULL);
 	}
 
 private:
@@ -477,7 +477,7 @@ public:
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
-		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 477, false, NULL);
+		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 497, false, NULL);
 	}
 };
 
@@ -577,7 +577,6 @@ public:
 			light->light.width = MAX(value, 0.075f);
 			height /= light->light.width;
 			light->light.height_scale = PIN(height, MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE);
-			light_get_projection_height(*light, 1.0f);
 			field_of_view = arctangent((projection_height / light->light.height_scale - light->light.width) * 0.5f, 1.0f) * 2.0f;
 			light->light.field_of_view = PIN(field_of_view, MINIMUM_LIGHT_FIELD_OF_VIEW, MAXIMUM_LIGHT_FIELD_OF_VIEW);
 		}
@@ -609,14 +608,17 @@ public:
 		if (flags->test_flag(_light_volume_lock_falloff_scale_bit))
 		{
 			real falloff_fraction = (light->light.cutoff_distance - light->light.falloff_distance) / light->light.cutoff_distance;
-			double new_distance = value;
-			real cutoff_distance = new_distance;
-
-			light->light.cutoff_distance = new_distance;
+			real cutoff_distance = light->light.cutoff_distance = value;
 
 			if (cutoff_distance * falloff_fraction < MINIMUM_LIGHT_FALLOFF_LENGTH)
 			{
 				cutoff_distance = MINIMUM_LIGHT_FALLOFF_LENGTH / falloff_fraction;
+
+				if (light_get_type(*light) != _light_type_spherical)
+				{
+					/* the near distance was set here, before lights lost it */
+				}
+
 				light->light.cutoff_distance = cutoff_distance;
 			}
 

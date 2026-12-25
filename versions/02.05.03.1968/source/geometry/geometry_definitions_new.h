@@ -6,6 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "math/real_math.h"
+#include "rasterizer/rasterizer_vertex_buffers.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -100,8 +101,6 @@ struct geometry_section_info
 	byte hardware_node_count;
 	byte node_map_size;
 	word software_plane_count;
-	word total_subpart_count;
-	word section_lighting_flags;
 };
 
 struct geometry_part
@@ -109,17 +108,14 @@ struct geometry_part
 	word type;
 	word flags;
 	short material_index;
+	word unknown06;
 	word strip_start_index;
 	word strip_length;
-	short first_subpart_index;
-	short subpart_count;
-	char maximum_nodes_per_vertex;
-	char contributing_compound_node_count;
+	word first_subpart_index;
+	word subpart_count;
+	byte unknown10[0x1C];
 	real_point3d position;
-	byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX - 1];
-	real lod_mipmap_magic_number;
-	byte unknown30[0x18];
+	byte unknown38[0x14];
 };
 
 struct geometry_subpart
@@ -147,30 +143,19 @@ struct geometry_raw_vertex
 
 struct geometry_section
 {
-	/* geometry_part */
-	tag_block parts;
-
-	/* geometry_subpart */
-	tag_block subparts;
-
-	/* geometry_visibility_bounds */
-	tag_block visibility_bounds;
-
 	/* geometry_raw_vertex */
 	tag_block raw_vertices;
 
+	rasterizer_vertex_buffer position_vertex_buffer;
+	rasterizer_vertex_buffer texcoord_vertex_buffer;
+	rasterizer_vertex_buffer tangent_space_vertex_buffer;
+	byte unknown6c[0x2C];
+
 	/* word */
-	tag_block indices;
+	tag_block strip_indices;
 
-	tag_data visibility_mopp_code;
-
-	/* word: the order and the reorder element of every subpart, and then of every part. */
-	tag_block mopp_reorder_table;
-
-	/* rasterizer_vertex_buffer */
-	tag_block vertex_buffers;
-
-	byte unknown40[0x4];
+	/* geometry_part */
+	tag_block parts;
 };
 
 /* ---------- forward declarations */

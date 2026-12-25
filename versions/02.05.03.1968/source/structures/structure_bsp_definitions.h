@@ -319,18 +319,56 @@ struct structure_cluster
 	word runtime_decal_count;
 	word flags;
 	word pad;
+
+	/* structure_subcluster */
+	tag_block subclusters;
+
 	tag_block predicted_resources;
 	tag_block portal_indices;
 	long checksum_from_structure;
-	tag_block instanced_geometry_indices;
-	tag_block index_reorder_table;
-	tag_data collision_mopp_code;
+};
+
+struct structure_subcluster
+{
+	real_rectangle3d bounds;
+	word first_strip_section_reference_index;
+	word strip_section_reference_count;
+	short first_shadow_plane_index;
+	word shadow_plane_count;
+};
+
+struct structure_strip_section_reference
+{
+	word strip_section_index;
+	word unknown02;
+};
+
+/* What the stencil shadows of a cluster are built from. */
+struct structure_cluster_shadow_data
+{
+	byte unknown00[0x50];
+	tag_block planes;
+	byte unknown5c[0x3C];
+
+	/* word: the first shadow index of each section of the strips */
+	tag_block strip_section_shadow_indices;
 };
 
 /* Loaded by the geometry cache. */
 struct structure_cluster_data
 {
 	geometry_section section;
+	rasterizer_vertex_buffer lightmap_texcoord_vertex_buffer;
+	rasterizer_vertex_buffer unknownd0_vertex_buffer;
+	rasterizer_vertex_buffer unknownf0_vertex_buffer;
+
+	/* word: where each section of the strips ends. A part has first_subpart_index and subpart_count of them. */
+	tag_block strip_section_end_indices;
+
+	/* structure_strip_section_reference */
+	tag_block strip_section_references;
+
+	structure_cluster_shadow_data shadow_data;
 };
 
 struct structure_instanced_geometry_definition

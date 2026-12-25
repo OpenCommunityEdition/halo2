@@ -193,9 +193,9 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 			}
 		}
 
-		long function_type = m_function->get_function_type();
+		unsigned char function_type = m_function->get_function_type();
 
-		if (function_type == c_function_definition::_function_type_transition || function_type == c_function_definition::_function_type_periodic)
+		if (function_type >= c_function_definition::_function_type_transition && function_type <= c_function_definition::_function_type_periodic)
 		{
 			long graph_count = m_function->get_graph_count();
 
@@ -654,7 +654,7 @@ void c_function_dialog::reset_function_context_controls()
 {
 	if (m_function)
 	{
-		long function_type = m_function->get_function_type();
+		unsigned char function_type = m_function->get_function_type();
 		bool ranged = m_function->get_ranged();
 
 		switch (function_type)
@@ -793,7 +793,7 @@ void c_function_dialog::reset_layout_rects()
 {
 	if (m_function)
 	{
-		long function_type = m_function->get_function_type();
+		unsigned char function_type = m_function->get_function_type();
 
 		if ((function_type >= c_function_definition::_function_type_transition && function_type <= c_function_definition::_function_type_periodic) ||
 			function_type == c_function_definition::_function_type_exponent)
@@ -920,7 +920,7 @@ void c_function_dialog::reset_value_spinners()
 			char* end;
 
 			buddy->GetWindowText(text);
-			m_value_spinners[spinner_index].SetPos(real_to_long_round(strtod(text, &end) * 100.0));
+			m_value_spinners[spinner_index].SetPos32(real_to_long_round(strtod(text, &end) * 100.0));
 		}
 	}
 }
@@ -1157,7 +1157,7 @@ void c_function_dialog::update_output_text(const CRect& rect, const CPoint& poin
 		break;
 	}
 	default:
-		match_unreachable(THIS_FILE, 1265);
+		match_unreachable(THIS_FILE, 1439);
 	}
 
 	if (out_point)
@@ -1167,9 +1167,11 @@ void c_function_dialog::update_output_text(const CRect& rect, const CPoint& poin
 
 	pixel32 color = m_function->evaluate_color(output.y);
 
-	if (m_function->get_color_count() == 0)
+	if (m_function->get_color_graph_type() == c_function_definition::_function_color_graph_type_scalar)
 	{
-		output.y = m_function->map_to_output_range(output.y);
+		real value = m_function->evaluate(x, output.y);
+
+		output.y = m_function->map_to_output_range(value);
 	}
 
 	CString text;

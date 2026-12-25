@@ -11,7 +11,7 @@
 
 enum
 {
-	k_maximum_hs_scripts_per_scenario = 1024,
+	k_maximum_hs_scripts_per_scenario = 512,
 	k_maximum_hs_syntax_nodes_per_scenario = 0x7C00,
 	k_maximum_hs_syntax_nodes_free_space = 512
 };

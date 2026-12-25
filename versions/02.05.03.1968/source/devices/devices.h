@@ -117,6 +117,7 @@ struct scenario_device_group
 	char name[32];
 	real initial_value;
 	unsigned long flags;
+	long unused[3];
 };
 
 struct s_scenario_device_datum

@@ -2,6 +2,13 @@
 #define __TAG_FILES_H__
 #pragma once
 
+/* ---------- constants */
+
+enum
+{
+	TAG_STRING_LENGTH = 31
+};
+
 /* ---------- forward declarations */
 
 enum string_id;

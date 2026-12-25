@@ -230,6 +230,7 @@ int csstrnicmp(char const *s1, char const *s2, unsigned int count);
 char *csstristr(char const *haystack, char const *needle);
 char *csstrnupr(char *s, unsigned int size);
 char *csstrnlwr(char *s, unsigned int size);
+extern "C" char *csstrlwr(char *s);
 char *csstrtok(char *s, char const *delimiters, bool skip_multiple_delimiters, csstrtok_data *data);
 char *csnzappendf(char *buffer, unsigned int size, char const *format, ...);
 unsigned long string_to_tag(char const *s);

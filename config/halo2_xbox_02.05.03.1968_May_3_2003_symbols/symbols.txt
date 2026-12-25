@@ -406,7 +406,7 @@ _game_variant_globals = 0x00F958D8 game_variant.obj size:0x8
 _recompile = 0x00CFCB40 hs.obj size:0x1
 
 # hs_compile.obj
-_hs_compile_globals = 0x00F9DA28 hs_compile.obj size:0x190
+_hs_compile_globals = 0x00F9DA28 hs_compile.obj size:0x12C
 
 # hs_runtime.obj
 _hs_runtime_globals = 0x00F957D0 hs_runtime.obj size:0x8
@@ -2234,3 +2234,52 @@ _IDirect3DDevice8_GetVisibilityTestResult@16 = 0x00204860 rasterizer_xbox_widget
 
 # rasterizer_xbox_widgets.obj
 _D3DDevice_SetVertexShaderConstant = 0x00202C20 rasterizer_xbox_widgets.obj
+?hs_parse_cond_recursive@@YAJJJ@Z = 0x00258720 hs_compile.obj
+?hs_get_parameter_indices@@YA_NPBDFQAJJ@Z = 0x002590D0 hs_compile.obj
+?hs_compile_capture_state@@YAXPAUscenario@@PAUs_hs_compile_state@@@Z = 0x0025A240 hs_compile.obj
+?hs_compile_restore_state@@YAXPAUscenario@@PBUs_hs_compile_state@@@Z = 0x0025A3D0 hs_compile.obj
+?hs_compile_add_source@@YAPADJPBD@Z = 0x0025A4B0 hs_compile.obj
+?hs_compile_finish@@YAXXZ = 0x0025A550 hs_compile.obj
+?hs_tokenize@@YAJPAUhs_tokenizer@@@Z = 0x0025A950 hs_compile.obj
+?hs_tokenize_primitive@@YAXPAUhs_tokenizer@@J@Z = 0x0025AB00 hs_compile.obj
+?hs_tokenize_nonprimitive@@YAXPAUhs_tokenizer@@J@Z = 0x0025AC50 hs_compile.obj
+?skip_whitespace@@YAXPAPAD@Z = 0x0025AD70 hs_compile.obj
+?character_in_list@@YA_NDFPBD@Z = 0x0025AF60 hs_compile.obj
+?hs_parse_primitive@@YA_NJ@Z = 0x0025B110 hs_compile.obj
+?hs_parse_variable@@YA_NJ@Z = 0x0025B2E0 hs_compile.obj
+?hs_count_children@@YAFJ@Z = 0x0025B4C0 hs_compile.obj
+?hs_parse_nonprimitive@@YA_NJ@Z = 0x0025B520 hs_compile.obj
+?hs_add_global@@YA_NJ@Z = 0x0025B9C0 hs_compile.obj
+?hs_add_script@@YA_NJ@Z = 0x0025BBA0 hs_compile.obj
+?hs_parse_call_predicate@@YAXJPA_N@Z = 0x0025C020 hs_compile.obj
+?hs_parse_boolean@@YA_NJ@Z = 0x0025C1F0 hs_compile.obj
+?hs_parse_real@@YA_NJ@Z = 0x0025C3A0 hs_compile.obj
+?hs_parse_integer@@YA_NJ@Z = 0x0025C540 hs_compile.obj
+?hs_parse_string@@YA_NJ@Z = 0x0025C720 hs_compile.obj
+?hs_parse_script@@YA_NJ@Z = 0x0025C820 hs_compile.obj
+?hs_parse_tag_reference@@YA_NJ@Z = 0x0025C960 hs_compile.obj
+?hs_parse_enum@@YA_NJ@Z = 0x0025CA80 hs_compile.obj
+?hs_parse_trigger_volume@@YA_NJ@Z = 0x0025CCF0 hs_compile.obj
+?hs_parse_scenario_datum@@YA_NJFPAUtag_block@@J@Z = 0x0025CD80 hs_compile.obj
+?hs_parse_cutscene_flag@@YA_NJ@Z = 0x0025CF20 hs_compile.obj
+?hs_parse_cutscene_camera_point@@YA_NJ@Z = 0x0025CFB0 hs_compile.obj
+?hs_parse_cutscene_title@@YA_NJ@Z = 0x0025D040 hs_compile.obj
+?hs_parse_cutscene_recording@@YA_NJ@Z = 0x0025D0D0 hs_compile.obj
+?hs_parse_device_group@@YA_NJ@Z = 0x0025D160 hs_compile.obj
+?hs_parse_ai@@YA_NJ@Z = 0x0025D1F0 hs_compile.obj
+?hs_parse_ai_command_list@@YA_NJ@Z = 0x0025D330 hs_compile.obj
+?hs_parse_ai_command_script@@YA_NJ@Z = 0x0025D3B0 hs_compile.obj
+?hs_parse_ai_behavior@@YA_NJ@Z = 0x0025D460 hs_compile.obj
+?hs_parse_ai_orders@@YA_NJ@Z = 0x0025D4D0 hs_compile.obj
+?hs_parse_starting_profile@@YA_NJ@Z = 0x0025D540 hs_compile.obj
+?hs_parse_conversation@@YA_NJ@Z = 0x0025D5D0 hs_compile.obj
+?hs_parse_object_name@@YA_NJ@Z = 0x0025D660 hs_compile.obj
+?hs_parse_object@@YA_NJ@Z = 0x0025D820 hs_compile.obj
+?hs_parse_navpoint@@YA_NJ@Z = 0x0025D920 hs_compile.obj
+?hs_parse_point_ref@@YA_NJ@Z = 0x0025D9F0 hs_compile.obj
+?hs_parse_style@@YA_NJ@Z = 0x0025DC10 hs_compile.obj
+?hs_parse_hud_message@@YA_NJ@Z = 0x0025DD60 hs_compile.obj
+?hs_parse_object_list@@YA_NJ@Z = 0x0025DE30 hs_compile.obj
+?string_list_find@@YAFPBDFQAPBD@Z = 0x0025E060 hs_compile.obj
+_whitespace_characters = 0x0073E3A8 hs_compile.obj size:0x2
+_eol_characters = 0x0073E3AC hs_compile.obj size:0x2

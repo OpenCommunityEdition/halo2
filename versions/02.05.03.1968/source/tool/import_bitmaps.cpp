@@ -145,24 +145,23 @@ static void copy_sequence_names(long destination_index, long source_index)
 {
 	bitmap_group *destination_group = bitmap_group_get(destination_index);
 	bitmap_group *source_group = bitmap_group_get(source_index);
-	tag_block *destination_sequences = &destination_group->sequences;
 
-	for (short sequence_index = 0; sequence_index < destination_sequences->count; sequence_index++)
+	for (short sequence_index = 0; sequence_index < destination_group->sequences.count; sequence_index++)
 	{
-		bitmap_group_sequence *destination_sequence = TAG_BLOCK_GET_ELEMENT(destination_sequences, sequence_index, bitmap_group_sequence);
+		bitmap_group_sequence *destination_sequence = TAG_BLOCK_GET_ELEMENT(&destination_group->sequences, sequence_index, bitmap_group_sequence);
 
 		if (sequence_index < source_group->sequences.count)
 		{
 			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(&source_group->sequences, sequence_index, bitmap_group_sequence);
 
 			strncpy(destination_sequence->name, source_sequence->name, sizeof(destination_sequence->name) - 1);
+			destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
 		}
 		else
 		{
 			sprintf(destination_sequence->name, "import #%d", sequence_index);
+			destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
 		}
-
-		destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
 	}
 }
 

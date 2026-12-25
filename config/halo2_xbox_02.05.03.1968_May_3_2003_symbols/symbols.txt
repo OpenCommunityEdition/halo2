@@ -3881,3 +3881,4 @@ _texture_cache_print_blocks = 0x00B28BED xbox_texture_cache.obj size:0x1
 ?patrol_choose_next_area@@YA_NJPAUpatrol_state_data@@@Z = 0x002FD080 behavior_patrol.obj
 # structure_runtime_decals.obj
 _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
+?structure_clusters_in_sphere_recursive@@YAFFPBTreal_point3d@@MFPAF@Z = 0x00135E50 structures.obj

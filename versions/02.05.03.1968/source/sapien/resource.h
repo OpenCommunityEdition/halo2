@@ -1,0 +1,21 @@
+#ifndef __RESOURCE_H__
+#define __RESOURCE_H__
+#pragma once
+
+/* ---------- constants */
+
+#define IDR_MAINFRAME 241
+#define IDR_HIERARCHYFRAME 243
+#define IDD_HIERARCHY_DIALOG_BAR 20004
+
+#define IDC_NEW_INSTANCE 1012
+#define IDC_GO_TO_SELECTION 1013
+#define IDC_DELETE_INSTANCE 1014
+#define IDC_EDIT_TYPES 1015
+
+#define ID_NEW_INSTANCE 0x8005
+#define ID_DELETE_INSTANCE 0x8007
+#define ID_EDIT_TYPES 0x8010
+#define ID_GO_TO_SELECTION 0x8011
+
+#endif // __RESOURCE_H__

@@ -203,9 +203,10 @@ block_field_extractor *scenario_block_field_extractor_factory::create(field_info
 
 	if (!block_data.definition)
 	{
+		tag_field const *fields = parent->get_fields();
 		tag_field_scan_state scan;
 
-		tag_field_scan_state_new(&scan, parent->get_fields(), NULL);
+		tag_field_scan_state_new(&scan, fields, NULL);
 		tag_field_scan_state_add_field_type(&scan, _field_block);
 
 		while (tag_field_scan(&scan))
@@ -253,7 +254,7 @@ bool can_edit_block_field(block_interface_wrapper<s_scenario_object> const &bloc
 {
 	bool can_edit = true;
 
-	for (long index = selection.first_set_flag(); index != NONE && can_edit; index = selection.next_set_flag(index))
+	for (long index = selection.first_set_flag(); can_edit && index != NONE; index = selection.next_set_flag(index))
 	{
 		can_edit = can_edit_element(block.get_element(index));
 	}

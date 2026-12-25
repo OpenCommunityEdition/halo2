@@ -3139,3 +3139,19 @@ _orbiting_camera_z_offset = 0x00716978 orbiting_camera.obj size:0x4
 ?sound_cache_lines@@3PAUstatus_line@@A = 0x00AA61A8 xbox_sound_cache.obj size:0x470
 ?last_warning_milliseconds@?BK@??sound_cache_start_loading_sound@@YAXPAUsound_permutation@@@Z@4KA = 0x00AA6648 xbox_sound_cache.obj size:0x4
 _HK_REAL_MAX = 0x0075ED04 havok_shapes.obj size:0x4
+
+# point_physics.obj
+_global_water_mass_over_radius_cubed = 0x00F84A90 point_physics.obj size:0x4
+_global_air_mass_over_radius_cubed = 0x00F84A94 point_physics.obj size:0x4
+
+# physics.obj
+?depths_of_hell@@3Ureal_plane3d@@A = 0x007FA8B4 physics.obj size:0x10
+_k_global_material_index_none = 0x00716140 physics.obj size:0x4
+?compute_ground_plane@@YAXJPAUmass_point_datum@@PBUmass_point_definition@@@Z = 0x001BC470 physics.obj
+?friction_evaluate@@YAXFMMPAUfriction_datum@@PBTreal_vector3d@@1@Z = 0x001BC610 physics.obj
+?physics_compute_unit_collisions@@YAXJ@Z = 0x001BC7A0 physics.obj
+?physics_compute_biped_collision@@YA_NPBUcollision_model_instance@@J@Z = 0x001BCA00 physics.obj
+?scales@?CA@??physics_compute_biped_collision@@YA_NPBUcollision_model_instance@@J@Z@4PAMA = 0x007FA8C4 physics.obj size:0xC
+?physics_compute_vehicle_collision@@YA_NPBUphysics_instance@@0@Z = 0x001BD030 physics.obj
+?rotate_vectors3d_by_angular_velocity@@YAXPBTreal_vector3d@@00PAT1@1@Z = 0x001BE020 physics.obj
+?physics_update_old@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@PBTreal_vector3d@@2@Z = 0x001BE410 physics.obj

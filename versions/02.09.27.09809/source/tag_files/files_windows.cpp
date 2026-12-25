@@ -57,6 +57,10 @@ static void file_error(char const *function_name, s_file_reference const *file);
 
 static __int64 file_timers[k_number_of_file_timer_types];
 
+#ifndef _XBOX
+static char file_last_cd_drive_name[DRIVE_NAME_LENGTH] = "?:\\";
+#endif // _XBOX
+
 /* ---------- classes */
 
 /* Adds the time until the end of the scope to a timer. */
@@ -87,7 +91,54 @@ private:
 
 bool file_location_is_valid(short location)
 {
+#ifdef _XBOX
 	return true;
+#else
+	bool valid = false;
+
+	match_assert(THIS_FILE, 158, location>=NONE && location<NUMBER_OF_FILE_REFERENCE_LOCATIONS);
+	match_assert(THIS_FILE, 159, location<=_file_reference_application_relative || strlen(file_location_volume_names[location])>0);
+
+	if (location > _file_reference_application_relative)
+	{
+		char location_volume_name[k_maximum_filename_length] = "";
+		char drive_name[DRIVE_NAME_LENGTH] = "?:\\";
+		unsigned long logical_drives;
+		short drive_index;
+
+		strcpy(location_volume_name, file_location_volume_names[location]);
+		csstrlwr(location_volume_name);
+		logical_drives = GetLogicalDrives();
+
+		for (drive_index = 0; drive_index <= 'Z' - 'A'; drive_index++)
+		{
+			drive_name[0] = 'A' + drive_index;
+
+			if (TEST_FLAG(logical_drives, drive_index) && GetDriveType(drive_name) == DRIVE_CDROM)
+			{
+				char volume_name[k_maximum_filename_length] = "";
+
+				if (GetVolumeInformation(drive_name, volume_name, k_maximum_filename_length, NULL, NULL, NULL, NULL, 0))
+				{
+					csstrlwr(volume_name);
+
+					if (strcmp(location_volume_name, volume_name) == 0)
+					{
+						file_last_cd_drive_name[0] = drive_name[0];
+						valid = true;
+						break;
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		valid = true;
+	}
+
+	return valid;
+#endif
 }
 
 bool file_create(s_file_reference *file)
@@ -840,12 +891,25 @@ void file_location_get_full_path(short location, char const *path, char *full_pa
 
 	full_path[0] = '\0';
 
+#ifdef _XBOX
 	if (!string_is_absolute_path(path))
 	{
 		csstrnzcpy(full_path, "d:\\", k_maximum_filename_length);
 	}
 
 	csstrnzcat(full_path, path, k_maximum_filename_length);
+#else // _XBOX
+	if (location > _file_reference_application_relative)
+	{
+		match_assert(THIS_FILE, 1057, DRIVE_NAME_LENGTH+strlen(path)<k_maximum_filename_length);
+		csstrnzcpy(full_path, file_last_cd_drive_name, k_maximum_filename_length);
+		csstrnzcat(full_path, path, k_maximum_filename_length);
+	}
+	else
+	{
+		csstrnzcpy(full_path, path, k_maximum_filename_length);
+	}
+#endif // _XBOX
 }
 
 bool file_read_only(s_file_reference const *file)
@@ -889,6 +953,16 @@ bool file_reference_create_temporary(s_file_reference *out_file)
 {
 	bool success = false;
 
+#ifndef _XBOX
+	char temporary_path[MAX_PATH + 4];
+
+	success = GetTempFileName(".", "blam", 0, temporary_path) != 0;
+	if (success)
+	{
+		file_reference_create_from_path(out_file, temporary_path, false);
+	}
+
+#endif // _XBOX
 	return success;
 }
 
@@ -896,6 +970,16 @@ bool file_reference_create_temporary_from_path(s_file_reference *out_file, char 
 {
 	bool success = false;
 
+#ifndef _XBOX
+	char temporary_path[MAX_PATH + 4];
+
+	success = GetTempFileName(path, "blam", 0, temporary_path) != 0;
+	if (success)
+	{
+		file_reference_create_from_path(out_file, temporary_path, false);
+	}
+
+#endif // _XBOX
 	return success;
 }
 
@@ -920,7 +1004,14 @@ static void file_error(char const *function_name, s_file_reference const *file)
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)file);
 	unsigned long windows_error = GetLastError();
 
+#ifdef _XBOX
 	error(_error_silent, "%s('%s') error 0x%08x", function_name, info->path, windows_error);
+#else // _XBOX
+	char tempstring[2048];
+
+	FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK, NULL, windows_error, 0, tempstring, sizeof(tempstring), NULL);
+	error(_error_silent, "%s('%s') error 0x%08x '%s'", function_name, info->path, windows_error, tempstring);
+#endif // _XBOX
 	SetLastError(ERROR_SUCCESS);
 }
 

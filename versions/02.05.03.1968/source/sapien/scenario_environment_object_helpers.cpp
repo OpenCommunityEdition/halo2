@@ -2,6 +2,7 @@
 
 #include "stdafx.h"
 #include "editor/editor_stubs.h"
+#include "math/real_math.h"
 #include "models/model_definitions.h"
 #include "objects/object_definitions.h"
 #include "objects/object_placement.h"
@@ -32,6 +33,10 @@
 #include <map>
 #include <set>
 #include <vector>
+
+/* ---------- prototypes */
+
+long tag_reload(unsigned long group_tag, char const *name, bool *is_part_of_scenario);
 
 /* ---------- constants */
 
@@ -279,7 +284,7 @@ public:
 
 	bool find_or_add_palette_entry()
 	{
-		scenario_block_interface<scenario_object_palette_entry> palette(scenario_get_object_type_scenario_palette(scenario, object_type));
+		scenario_block_interface<scenario_object_palette_entry> palette(*scenario_get_object_type_scenario_palette(scenario, object_type));
 
 		if (palette.can_edit())
 		{
@@ -340,9 +345,9 @@ class environment_object_creator
 public:
 	environment_object_creator(scenario *scenario, CString *errors) :
 		scenario(scenario),
-		report_environment_object_limit(true),
 		errors(errors)
 	{
+		report_environment_object_limit = true;
 	}
 
 	long create_object(structure_environment_object_palette_entry const &palette_entry, structure_environment_object const &structure_object, scenario_block_interface<scenario_environment_object> &environment_objects)
@@ -354,7 +359,7 @@ public:
 		{
 			unsigned long group_tag = palette_entry.definition.group_tag;
 			short object_type = object_type_from_group_tag(group_tag);
-			scenario_block_interface<s_scenario_object> scenario_objects(scenario_get_object_type_scenario_datums(scenario, object_type, NULL));
+			scenario_block_interface<s_scenario_object> scenario_objects(*scenario_get_object_type_scenario_datums(scenario, object_type, NULL));
 
 			if (!environment_objects.full())
 			{
@@ -418,7 +423,7 @@ public:
 	environment_object_updater(scenario *scenario, long structure_bsp_index, structure_bsp *structure) :
 		structure_palette(&structure->environment_object_palette),
 		structure_objects(&structure->environment_objects),
-		scenario_objects(&scenario->environment_objects),
+		scenario_objects(scenario->environment_objects),
 		scenario(scenario)
 	{
 	}
@@ -763,7 +768,7 @@ bool can_change_object_type(scenario_block_interface<scenario_environment_object
 
 					if (block)
 					{
-						scenario_block_interface<scenario_object_palette_entry> const palette(block);
+						scenario_block_interface<scenario_object_palette_entry> const palette(*block);
 
 						definition = &palette.get_element(scenario_object->header.palette_entry_index)->reference;
 					}
@@ -819,7 +824,7 @@ bool can_change_object_type(scenario_block_interface<scenario_environment_object
 unsigned long valid_enviroment_object_flags(property_view_interface *property_view)
 {
 	bit_vector const &selection = property_view->get_selected_items();
-	scenario_block_interface<scenario_environment_object> environment_objects(&global_scenario_get()->environment_objects);
+	scenario_block_interface<scenario_environment_object> environment_objects(global_scenario_get()->environment_objects);
 
 	return can_change_object_type(environment_objects, selection, NULL, NULL) ?
 		FLAG(_scenario_environment_object_editing_synchronize_objects_bit) | FLAG(_scenario_environment_object_editing_change_object_type_bit) :
@@ -847,7 +852,7 @@ bool on_scenario_environment_object_flags_update(unsigned long flags, long bit_i
 		case _scenario_environment_object_editing_change_object_type_bit:
 		{
 			bit_vector const &selection = property_view->get_selected_items();
-			scenario_block_interface<scenario_environment_object> environment_objects(&global_scenario_get()->environment_objects);
+			scenario_block_interface<scenario_environment_object> environment_objects(global_scenario_get()->environment_objects);
 			scoped_tag_reference model;
 			tag_reference definition;
 
@@ -912,7 +917,7 @@ bool on_scenario_environment_object_flags_update(unsigned long flags, long bit_i
 							updator.find_or_add_palette_entry();
 						}
 
-						scenario_block_interface<s_scenario_object> new_objects(scenario_get_object_type_scenario_datums(scenario, new_object_type, NULL));
+						scenario_block_interface<s_scenario_object> new_objects(*scenario_get_object_type_scenario_datums(scenario, new_object_type, NULL));
 
 						if (updator.palette_entry_index != NONE)
 						{

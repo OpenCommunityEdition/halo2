@@ -116,6 +116,9 @@ static bool main_game_load_blocking(char const *scenario_path);
 static void main_menu_build_game_options(e_main_menu_entry_point entry_point, game_options *options);
 static void main_menu_launch_internal(e_main_menu_entry_point entry_point);
 static void main_menu_enter(e_main_menu_entry_point entry_point);
+#ifdef TAG_BUILD
+void scenario_unload_level_only(void);
+#endif
 
 /* ---------- globals */
 
@@ -131,7 +134,9 @@ static s_map_memory_configuration_procs const map_memory_configuration_procs[] =
 	{ geometry_cache_memory_dispose, geometry_cache_memory_initialize }
 };
 
+#ifdef _XBOX
 static memory_status scenario_load_memory_status = { 0xFFFFFFFF, 0 };
+#endif
 
 static s_main_game_globals main_game_globals;
 
@@ -215,6 +220,45 @@ void main_game_reset_map(void)
 		main_game_load_panic();
 	}
 }
+
+#ifdef TAG_BUILD
+void main_game_reload_map(short structure_bsp_index)
+{
+	director_notify_map_reset();
+
+	if (main_game_loaded_map())
+	{
+		main_game_reload_map_by_name(main_game_loaded_map_name(), structure_bsp_index);
+	}
+	else
+	{
+		error(_error_silent, "main_reload_map: no game is loaded!");
+	}
+}
+
+void main_game_reload_map_by_name(char const *map_name, short structure_bsp_index)
+{
+	if (game_in_progress())
+	{
+		game_options options;
+
+		csmemcpy(&options, game_options_get(), sizeof(options));
+		csstrnzcpy(options.scenario_path, map_name, sizeof(options.scenario_path));
+
+		if (structure_bsp_index != NONE)
+		{
+			options.initial_bsp_index = structure_bsp_index;
+		}
+
+		options.game_simulation = _game_simulation_local;
+		csstrnzcpy(main_game_globals.game_loaded_scenario_path, map_name, sizeof(main_game_globals.game_loaded_scenario_path));
+		options.load_level_only = true;
+		options.random_seed = generate_random_seed();
+
+		main_game_change(&options);
+	}
+}
+#endif
 
 bool main_game_reset_in_progress(void)
 {
@@ -466,22 +510,36 @@ bool main_game_load_map(game_options const *options)
 	bool map_loaded = false;
 
 	match_assert(THIS_FILE, 684, game_options_verify(options));
-	match_assert(THIS_FILE, 700, main_game_globals.game_loaded_status==_game_loaded_status_none);
-
-	switch (main_load_map_status(options->scenario_path))
+#ifdef TAG_BUILD
+	if (main_game_globals.game_loaded_status == _game_loaded_status_map_reloading)
 	{
-	case _map_load_status_none:
-	case _map_load_status_loading:
-		map_loaded = main_game_load_blocking(options->scenario_path);
-		break;
-	case _map_load_status_loaded:
+		match_assert(THIS_FILE, 690, options->load_level_only);
+		match_assert(THIS_FILE, 691, strncmp(options->scenario_path, main_game_globals.game_loaded_scenario_path, NUMBEROF(main_game_globals.game_loaded_scenario_path))==0);
+		match_assert(THIS_FILE, 692, main_load_map_status(options->scenario_path)==_map_load_status_loaded);
+
+		reload_map = true;
 		map_loaded = true;
-		break;
-	case _map_load_status_failed_to_load:
-		break;
-	default:
-		match_unreachable(THIS_FILE, 721);
-		break;
+	}
+	else
+#endif
+	{
+		match_assert(THIS_FILE, 700, main_game_globals.game_loaded_status==_game_loaded_status_none);
+
+		switch (main_load_map_status(options->scenario_path))
+		{
+		case _map_load_status_none:
+		case _map_load_status_loading:
+			map_loaded = main_game_load_blocking(options->scenario_path);
+			break;
+		case _map_load_status_loaded:
+			map_loaded = true;
+			break;
+		case _map_load_status_failed_to_load:
+			break;
+		default:
+			match_unreachable(THIS_FILE, 721);
+			break;
+		}
 	}
 
 	if (map_loaded)
@@ -513,6 +571,10 @@ bool main_game_load_map(game_options const *options)
 
 void main_game_unload(game_options const *options)
 {
+#ifdef TAG_BUILD
+	bool reload_map = false;
+
+#endif
 	movie_stop();
 
 	if (game_in_progress())
@@ -527,15 +589,35 @@ void main_game_unload(game_options const *options)
 		game_dispose_from_old_map();
 	}
 
+#ifdef TAG_BUILD
+	if (options && options->load_level_only)
+	{
+		reload_map = strncmp(options->scenario_path, main_game_globals.game_loaded_scenario_path, NUMBEROF(main_game_globals.game_loaded_scenario_path)) == 0;
+	}
+
+#endif
 	switch (main_game_globals.game_loaded_status)
 	{
 	case _game_loaded_status_none:
 		break;
 	case _game_loaded_status_map_loaded:
 	case _game_loaded_status_map_reloading:
-		main_game_internal_map_unload_begin();
-		scenario_unload();
-		main_game_internal_map_unload_complete();
+#ifdef TAG_BUILD
+		if (reload_map)
+		{
+			if (main_game_globals.game_loaded_status == _game_loaded_status_map_loaded)
+			{
+				scenario_unload_level_only();
+				main_game_globals.game_loaded_status = _game_loaded_status_map_reloading;
+			}
+		}
+		else
+#endif
+		{
+			main_game_internal_map_unload_begin();
+			scenario_unload();
+			main_game_internal_map_unload_complete();
+		}
 		break;
 	case _game_loaded_status_pregame:
 		main_game_internal_pregame_unload();
@@ -545,7 +627,16 @@ void main_game_unload(game_options const *options)
 		break;
 	}
 
-	match_assert(THIS_FILE, 843, main_game_globals.game_loaded_status==_game_loaded_status_none);
+#ifdef TAG_BUILD
+	if (reload_map && main_game_globals.game_loaded_status == _game_loaded_status_map_reloading)
+	{
+		/* the tags stay loaded */
+	}
+	else
+#endif
+	{
+		match_assert(THIS_FILE, 843, main_game_globals.game_loaded_status==_game_loaded_status_none);
+	}
 }
 
 bool main_game_loaded_pregame(void)
@@ -575,8 +666,10 @@ static void main_game_internal_map_load_begin(bool reload_map)
 	}
 	else
 	{
+#ifdef _XBOX
 		check_memory_status(&scenario_load_memory_status, "scenario_load");
 		physical_memory_stage_push(_memory_stage_level_initialize);
+#endif
 		dynamic_cache_file_open();
 	}
 
@@ -593,7 +686,7 @@ static void main_game_internal_map_load_complete(bool reload_map, char const *sc
 	}
 	else
 	{
-#ifdef DEBUG
+#if defined(DEBUG) && defined(_XBOX)
 		long free_physical_memory;
 		s_system_memory_information information;
 #endif
@@ -604,7 +697,7 @@ static void main_game_internal_map_load_complete(bool reload_map, char const *sc
 		texture_cache_open();
 		sound_cache_open();
 
-#ifdef DEBUG
+#if defined(DEBUG) && defined(_XBOX)
 		free_physical_memory = physical_memory_get_remaining();
 		system_memory_information_get(&information);
 		error(_error_delayed, "system memory info: free phys= %d, free virt= %d, total= %d, tracked heap= %d, tracked nonheap= %d",
@@ -631,7 +724,9 @@ static void main_game_internal_map_load_abort(bool reload_map)
 	}
 
 	dynamic_cache_file_close();
+#ifdef _XBOX
 	physical_memory_stage_pop(_memory_stage_level_initialize);
+#endif
 	main_game_globals.game_loaded_status = _game_loaded_status_none;
 }
 
@@ -655,7 +750,9 @@ static void main_game_internal_map_unload_complete(void)
 	match_assert(THIS_FILE, 994, main_game_globals.game_loaded_status==_game_loaded_status_map_unloading);
 
 	dynamic_cache_file_close();
+#ifdef _XBOX
 	physical_memory_stage_pop(_memory_stage_level_initialize);
+#endif
 	main_game_globals.game_loaded_status = _game_loaded_status_none;
 }
 
@@ -663,7 +760,9 @@ static void main_game_internal_pregame_load(void)
 {
 	match_assert(THIS_FILE, 1009, main_game_globals.game_loaded_status==_game_loaded_status_none);
 
+#ifdef _XBOX
 	physical_memory_stage_push(_memory_stage_level_initialize);
+#endif
 	texture_cache_open_pregame();
 	main_game_globals.game_loaded_status = _game_loaded_status_pregame;
 }
@@ -673,13 +772,32 @@ static void main_game_internal_pregame_unload(void)
 	match_assert(THIS_FILE, 1026, main_game_globals.game_loaded_status==_game_loaded_status_pregame);
 
 	texture_cache_close_pregame();
+#ifdef _XBOX
 	physical_memory_stage_pop(_memory_stage_level_initialize);
+#endif
 	main_game_globals.game_loaded_status = _game_loaded_status_none;
 }
 
 bool map_memory_configuration_is_campaign(e_map_memory_configuration configuration)
 {
-	bool campaign = configuration > _map_memory_configuration_multiplayer;
+	bool campaign = false;
+
+	switch (configuration)
+	{
+	case _map_memory_configuration_online_campaign:
+	case _map_memory_configuration_online_coop_campaign:
+	case _map_memory_configuration_campaign:
+	case _map_memory_configuration_coop_campaign:
+		campaign = true;
+		break;
+	case _map_memory_configuration_none:
+	case _map_memory_configuration_multiplayer:
+		campaign = false;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 1059);
+		break;
+	}
 
 	return campaign;
 }
@@ -701,7 +819,7 @@ bool map_memory_configuration_is_coop_campaign(e_map_memory_configuration config
 		coop_campaign = false;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 1229);
+		match_unreachable(THIS_FILE, 1085);
 		break;
 	}
 
@@ -710,7 +828,24 @@ bool map_memory_configuration_is_coop_campaign(e_map_memory_configuration config
 
 bool map_memory_configuration_is_online_campaign(e_map_memory_configuration configuration)
 {
-	bool online_campaign = configuration > _map_memory_configuration_multiplayer && configuration <= _map_memory_configuration_online_coop_campaign;
+	bool online_campaign = false;
+
+	switch (configuration)
+	{
+	case _map_memory_configuration_online_campaign:
+	case _map_memory_configuration_online_coop_campaign:
+		online_campaign = true;
+		break;
+	case _map_memory_configuration_none:
+	case _map_memory_configuration_multiplayer:
+	case _map_memory_configuration_campaign:
+	case _map_memory_configuration_coop_campaign:
+		online_campaign = false;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 1111);
+		break;
+	}
 
 	return online_campaign;
 }
@@ -719,7 +854,20 @@ static void main_game_configure_map_memory(game_options const *options)
 {
 	e_map_memory_configuration desired_memory_configuration = compute_desired_map_memory_configuration(options);
 
+#ifdef _XBOX
 	match_assert(THIS_FILE, 1191, desired_memory_configuration>_map_memory_configuration_none && desired_memory_configuration<k_map_memory_configuration_count);
+#endif
+
+#ifdef TAG_BUILD
+	if (main_game_globals.game_loaded_status == _game_loaded_status_map_reloading)
+	{
+		match_assert(THIS_FILE, 1197, options->load_level_only);
+		match_assert(THIS_FILE, 1198, desired_memory_configuration==main_game_globals.map_memory_configuration);
+
+		return;
+	}
+
+#endif
 
 	if (main_game_globals.map_memory_configuration != desired_memory_configuration)
 	{
@@ -733,11 +881,15 @@ static void main_game_configure_map_memory(game_options const *options)
 				}
 			}
 
+#ifdef _XBOX
 			physical_memory_stage_pop(_memory_stage_map_configuration);
+#endif
 			main_game_globals.map_memory_configuration = _map_memory_configuration_none;
 		}
 
+#ifdef _XBOX
 		physical_memory_stage_push(_memory_stage_map_configuration);
+#endif
 		main_game_globals.map_memory_configuration = desired_memory_configuration;
 
 		for (long index = 0; index < NUMBEROF(map_memory_configuration_procs); index++)
@@ -926,7 +1078,9 @@ void main_game_launch(char const *map_name)
 {
 	bool valid_game = true;
 
+#ifdef _XBOX
 	cache_file_map_clear_all_failures();
+#endif
 	main_game_launch_set_map_name(map_name);
 
 	switch (main_game_globals.launch_game_options.game_mode)

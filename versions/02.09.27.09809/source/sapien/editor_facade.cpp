@@ -1,0 +1,1183 @@
+/* ---------- headers */
+
+#include "stdafx.h"
+#include "sapien/editor_facade.h"
+
+#include <algorithm>
+#include <deque>
+#include <map>
+
+#include <boost/bind.hpp>
+#include <boost/scoped_ptr.hpp>
+#include <boost/shared_ptr.hpp>
+
+#include "main/main_game.h"
+#include "math/real_math.h"
+#include "networking/tools/remote_command.h"
+#include "sapien/bit_vector.h"
+#include "sapien/editor.h"
+#include "sapien/editor_facade_interface.h"
+#include "sapien/editor_persist.h"
+#include "sapien/editor_save.h"
+#include "sapien/editor_view_interface.h"
+#include "sapien/editor_view_undo.h"
+#include "sapien/editor_windows.h"
+#include "sapien/field_editing_blackboard.h"
+#include "sapien/field_information_extractor.h"
+#include "sapien/generic_blackboard.h"
+#include "sapien/hierarchy_view.h"
+#include "sapien/item_transactions.h"
+#include "sapien/node_information_facade.h"
+#include "sapien/object_editing_message_board.h"
+#include "sapien/selection_updater.h"
+#include "sapien/tag_block_interface.h"
+#include "scenario/scenario.h"
+#include "scenario/scenario_resource_definitions.h"
+#include "tag_files/files.h"
+#include "tag_files/tag_files.h"
+#include "tag_files/tag_group_tags.h"
+#include "tag_files/tag_groups.h"
+#include "tag_files/tool_files_windows.h"
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\editor_facade.cpp"
+
+enum
+{
+	MAXIMUM_NUMBER_OF_UNDO_STATES = 100,
+	MAXIMUM_NUMBER_OF_NAVIGATION_STATES = 10
+};
+
+/* ---------- types */
+
+/* What is active while no node is selected. */
+class null_node_info : public node_information_facade
+{
+public:
+	virtual void reset()
+	{
+	}
+
+	virtual void activate()
+	{
+	}
+
+	virtual void deactivate()
+	{
+	}
+
+	virtual field_information_extractor *get_field_extractor()
+	{
+		return NULL;
+	}
+
+	virtual selection_user_interface *get_user_interface()
+	{
+		return NULL;
+	}
+
+	virtual visual_node_info *get_visual_info()
+	{
+		return NULL;
+	}
+
+	virtual char const *get_node_name()
+	{
+		return NULL;
+	}
+
+	virtual long get_node_visual_type()
+	{
+		return NONE;
+	}
+
+	virtual unsigned long get_node_tag()
+	{
+		return NONE;
+	}
+
+	virtual void initialize_for_new_map()
+	{
+	}
+
+	virtual void dispose_from_old_map()
+	{
+	}
+
+	virtual void update_data(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &items)
+	{
+	}
+
+	virtual long add_item()
+	{
+		return NONE;
+	}
+
+	virtual void set_selection(select_item_transaction const &transaction)
+	{
+	}
+
+	virtual void delete_selected_items(delete_item_transaction const &transaction)
+	{
+	}
+
+	virtual long get_count()
+	{
+		return 0;
+	}
+
+	virtual bool can_edit()
+	{
+		return false;
+	}
+
+	virtual bool can_display()
+	{
+		return false;
+	}
+
+	virtual bool should_enumerate_blocks()
+	{
+		return false;
+	}
+
+	virtual bool is_block()
+	{
+		return false;
+	}
+};
+
+/* ---------- private globals */
+
+static char const *temporary_scenario_directory = "tags\\temp_scenario";
+
+static null_node_info null_information;
+
+/* ---------- editor_facade */
+
+class editor_facade :
+	public editor_facade_interface,
+	public property_information_interface,
+	public game_view_facade_interface,
+	public hierarchy_view_facade_interface,
+	public editor_scenario_data
+{
+public:
+	editor_facade() :
+		multi_selection_in_progress(false),
+		navigating(false)
+	{
+		root_information = &null_information;
+		active_information = &null_information;
+		editor_register_scenario_data(this, _persist_data_type_configuration);
+	}
+
+	~editor_facade()
+	{
+		editor_deregister_scenario_data(this, _persist_data_type_configuration);
+	}
+
+	/* editor_scenario_data */
+	virtual char const *get_id()
+	{
+		return "map_editor_ui_state";
+	}
+
+	virtual void archive(obit_stream &stream)
+	{
+		editor_facade_undo_collection collection;
+
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &collection, false));
+	}
+
+	virtual void extract(ibit_stream *stream)
+	{
+	}
+
+	/* editor_facade_interface */
+	virtual void initialize()
+	{
+		scenario_initialize_resource_state(&resource_state);
+	}
+
+	virtual void dispose()
+	{
+		s_file_reference directory;
+
+		directory_create_or_delete_contents(temporary_scenario_directory);
+		file_reference_create_from_path(&directory, temporary_scenario_directory, true);
+		file_delete(&directory);
+		scenario_destroy_resource_state(&resource_state);
+	}
+
+	virtual void update_undo_resource_state()
+	{
+		scenario_save_resource_state(global_scenario_index, &resource_state);
+	}
+
+	virtual bit_vector const &get_current_selection() const
+	{
+		return selection;
+	}
+
+	virtual long get_current_focus_index() const
+	{
+		return focus_index;
+	}
+
+	virtual void set_root_node_information(node_information_facade *information)
+	{
+		root_information = information;
+	}
+
+	virtual void *get_active_address()
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		if (can_display && extractor)
+		{
+			return extractor->get_address();
+		}
+
+		return NULL;
+	}
+
+	virtual tag_field const *get_active_fields()
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		if (can_display && extractor)
+		{
+			return extractor->get_fields();
+		}
+
+		return NULL;
+	}
+
+	virtual long get_active_tag_index()
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		if (can_display && extractor)
+		{
+			return extractor->get_tag_index();
+		}
+
+		return NONE;
+	}
+
+	virtual long get_current_tag_index()
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		if (!extractor)
+		{
+			extractor = root_information->get_field_extractor();
+		}
+
+		if (extractor)
+		{
+			return extractor->get_tag_index();
+		}
+
+		return NONE;
+	}
+
+	virtual unsigned long get_current_node_tag()
+	{
+		if (active_information)
+		{
+			return active_information->get_node_tag();
+		}
+
+		return NONE;
+	}
+
+	virtual bool can_display_field(tag_field const *field)
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		return extractor ? extractor->can_display_field(field) : false;
+	}
+
+	virtual bool can_display_field_data(tag_field const *field, void const *address)
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		return extractor ? extractor->can_display_field_data(field, address, selection) : 0;
+	}
+
+	virtual bool can_edit_field_data(tag_field const *field, void const *address)
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		return can_edit && extractor ? extractor->can_edit_field_data(field, address, selection) : 0;
+	}
+
+	virtual bool should_enumerate_blocks()
+	{
+		return active_information->should_enumerate_blocks();
+	}
+
+	virtual tag_block_interface *get_root_block_interface()
+	{
+		return root_information->get_field_extractor()->get_tag_block();
+	}
+
+	virtual field_information_extractor *get_field_extractor()
+	{
+		if (active_information)
+		{
+			return active_information->get_field_extractor();
+		}
+
+		return NULL;
+	}
+
+	virtual tag_block_interface *resolve_block_reference(tag_block_definition const *definition)
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		if (extractor)
+		{
+			return extractor->resolve_block_reference(definition);
+		}
+
+		return NULL;
+	}
+
+	virtual tag_block_interface *get_block_interface() const
+	{
+		field_information_extractor *extractor = active_information->get_field_extractor();
+
+		if (extractor)
+		{
+			return extractor->get_tag_block();
+		}
+
+		return NULL;
+	}
+
+	virtual selection_user_interface *get_user_interface()
+	{
+		if (active_information)
+		{
+			return active_information->get_user_interface();
+		}
+
+		return NULL;
+	}
+
+	virtual visual_node_info *get_visual_info()
+	{
+		if (active_information)
+		{
+			return active_information->get_visual_info();
+		}
+
+		return NULL;
+	}
+
+	virtual void dispose_from_old_map()
+	{
+		if (active_information)
+		{
+			active_information->deactivate();
+		}
+
+		if (root_information)
+		{
+			root_information->dispose_from_old_map();
+		}
+
+		active_information = &null_information;
+		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::dispose_from_old_map));
+		global_field_editing_blackboard->clear_descriptor();
+		global_object_editing_blackboard->clear_descriptor();
+	}
+
+	/* The Xbox gets the changes of the scenario one by one: see remote_command.cpp. */
+	virtual void synchronize_xbox_state()
+	{
+	}
+
+	virtual void reload_to_current_state(bool reload_from_disk)
+	{
+		main_game_reload_map(global_structure_bsp_index_get());
+	}
+
+	bool reload_current_undo_state()
+	{
+		bool success = false;
+
+		if (tag_file_exists(SCENARIO_GROUP_TAG, current_state->scenario_name))
+		{
+			editor_set_modified(global_scenario_index, false);
+			main_game_reload_map_by_name(current_state->scenario_name, NONE);
+			reloading_undo_state = true;
+			success = true;
+		}
+
+		return success;
+	}
+
+	virtual void remove_view(editor_view_interface *view)
+	{
+		editor_view_interface **new_end = std::remove(views.begin(), views.end(), view);
+
+		views.resize(new_end - views.begin());
+	}
+
+	virtual void update_data_only(tag_field const *field, void const *address, c_selection_updater const *updater)
+	{
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_data_changed, get_block_interface(), field, address, updater, selection, focus_index));
+		active_information->update_data(field, address, *updater, selection);
+		editor_set_modified(get_active_tag_index(), true);
+	}
+
+	virtual void set_active_node_information(node_information_facade *information)
+	{
+		if (!information)
+		{
+			information = root_information;
+		}
+
+		finish_field_update();
+
+		if (active_information)
+		{
+			active_information->deactivate();
+		}
+
+		information->activate();
+		active_information = information;
+		can_edit = active_information->can_edit();
+		can_display = active_information->can_display();
+		focus_index = NONE;
+		selection.resize(get_current_count());
+		selection.clear();
+
+		if (!active_information->is_block())
+		{
+			selection.set_flag(0, true);
+		}
+
+		select_item_transaction transaction;
+
+		transaction.focus_index = focus_index;
+		transaction.current_selected_items = selection;
+		active_information->set_selection(transaction);
+
+		{
+			field_editing_descriptor descriptor = { get_block_interface(), true };
+
+			global_field_editing_blackboard->set_descriptor(descriptor);
+		}
+
+		{
+			object_edit_message_descriptor descriptor = { active_information->get_field_extractor() };
+
+			global_object_editing_blackboard->set_descriptor(descriptor);
+		}
+
+		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::on_active_type_changed));
+	}
+
+	virtual void add_view(editor_view_interface *view)
+	{
+		views.push_back(view);
+	}
+
+	virtual void update_views(tag_field const *field, void const *address, c_selection_updater const *updater)
+	{
+		update_data_only(field, address, updater);
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_views_updated, get_block_interface(), field, address, updater, selection, focus_index));
+		active_information->update_data(NULL, NULL, *(c_selection_updater const *)NULL, selection);
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::update, _1, selection));
+	}
+
+	virtual void delete_selected_items()
+	{
+		if (active_information->can_edit())
+		{
+			delete_item_transaction transaction;
+
+			transaction.deleted_items = selection;
+			active_information->delete_selected_items(transaction);
+			selection.clear();
+			selection.resize(active_information->get_count());
+			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_delete_selected_items, _1, transaction));
+			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_deleted, get_block_interface(), NULL, NULL, NULL, transaction.deleted_items, NONE));
+			capture_undo_state();
+			last_updated_field = NULL;
+		}
+	}
+
+	virtual long add_item(bool capture_undo)
+	{
+		long new_index = active_information->add_item();
+
+		if (new_index != NONE)
+		{
+			new_item_transaction transaction;
+
+			selection.insert(new_index, false);
+			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_item_added, get_block_interface(), NULL, NULL, NULL, selection, new_index));
+			transaction.new_index = new_index;
+			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_new_item, _1, transaction));
+
+			if (capture_undo)
+			{
+				capture_undo_state();
+				last_updated_field = NULL;
+			}
+		}
+
+		return new_index;
+	}
+
+	virtual long duplicate_item(bool capture_undo)
+	{
+		bit_vector items(selection);
+		long new_index = add_item(capture_undo);
+
+		if (new_index != NONE)
+		{
+			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_item_duplicated, get_block_interface(), NULL, NULL, NULL, items, new_index));
+		}
+
+		return new_index;
+	}
+
+	virtual void invalidate_items(bit_vector const &items)
+	{
+		invalidate_item_transaction transaction;
+
+		transaction.items = items;
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_invalidate_items, _1, transaction));
+	}
+
+	virtual void activate_selection()
+	{
+		select_item_transaction transaction;
+
+		transaction.focus_index = focus_index;
+		transaction.current_selected_items = selection;
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_activate_selection, _1, transaction));
+	}
+
+	virtual void set_selection_direct(long focus_index, bit_vector const &items)
+	{
+		this->focus_index = focus_index;
+		selection = items;
+		multi_selection_in_progress = false;
+
+		select_item_transaction transaction;
+
+		transaction.focus_index = focus_index;
+		transaction.current_selected_items = selection;
+		active_information->set_selection(transaction);
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
+	}
+
+	virtual void reset_views(bool capture_undo)
+	{
+		reset_views_internal(NULL, selection, focus_index);
+
+		if (capture_undo)
+		{
+			capture_undo_state();
+			synchronize_xbox_state();
+		}
+	}
+
+	virtual void set_selection(long index, bool ignore_modifier_keys)
+	{
+		set_selection_internal(index, ignore_modifier_keys ? 0 : editor_get_modifier_keys());
+	}
+
+	virtual void set_multi_selection(bit_vector const &items, bool finished, bool ignore_modifier_keys)
+	{
+		set_multi_selection_internal(items, finished, ignore_modifier_keys ? 0 : editor_get_modifier_keys());
+	}
+
+	virtual void initialize_for_new_map()
+	{
+		if (active_information)
+		{
+			active_information->deactivate();
+		}
+
+		if (root_information)
+		{
+			root_information->initialize_for_new_map();
+			active_information = root_information;
+		}
+
+		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::initialize_for_new_map));
+
+		if (reloading_undo_state)
+		{
+			apply_current_undo_state();
+			reloading_undo_state = false;
+		}
+		else
+		{
+			initialize_undo_state();
+		}
+	}
+
+	void initialize_undo_state()
+	{
+		directory_create_or_delete_contents(temporary_scenario_directory);
+		undo_states.clear();
+		redo_states.clear();
+		free_file_indices.resize(MAXIMUM_NUMBER_OF_UNDO_STATES);
+		free_file_indices.set();
+		unknown_152 = 0;
+		last_updated_field = NULL;
+		current_state.reset();
+		capture_undo_state();
+		update_undo_resource_state();
+	}
+
+	void apply_current_undo_state()
+	{
+		if (current_state.get())
+		{
+			reset_views_internal(&current_state->undo_collection, current_state->selection, current_state->focus_index);
+			editor_set_modified(global_scenario_index, true);
+			tag_rename(global_scenario_index, editor_globals.options.scenario_path);
+			scenario_restore_resource_state(global_scenario_index, &resource_state);
+			synchronize_xbox_state();
+		}
+		else
+		{
+			match_vwarn(THIS_FILE, 381, false, NULL);
+		}
+	}
+
+	virtual void navigate_to_block(tag_block_definition const *definition, long element_index)
+	{
+		navigation_info.reset(new c_navigate_to_block_info(definition, element_index));
+	}
+
+	virtual void navigate_to_new_folder(long folder_index)
+	{
+		navigation_info.reset(new c_on_new_folder_info(folder_index));
+	}
+
+	/* The navigation waits until the message that asked for it has been handled. */
+	virtual void perform_navigation()
+	{
+		if (navigation_info.get())
+		{
+			bool was_navigating = navigating;
+
+			on_leave_active_node();
+
+			if (!was_navigating)
+			{
+				navigating = true;
+			}
+
+			navigation_info->navigate();
+			navigation_info.reset();
+			capture_navigation_state();
+
+			if (!was_navigating)
+			{
+				navigating = false;
+			}
+		}
+	}
+
+	virtual void navigate_back()
+	{
+		if (back_states.size())
+		{
+			capture_navigation_state();
+			forward_states.push_back(navigation_state);
+			navigation_state = back_states.back();
+			back_states.pop_back();
+			apply_navigation_state(navigation_state);
+		}
+	}
+
+	virtual void navigate_forward()
+	{
+		if (forward_states.size())
+		{
+			capture_navigation_state();
+			back_states.push_back(navigation_state);
+			navigation_state = forward_states.back();
+			forward_states.pop_back();
+			apply_navigation_state(navigation_state);
+		}
+	}
+
+	virtual void on_leave_active_node()
+	{
+		if (!navigating)
+		{
+			while (back_states.size() >= MAXIMUM_NUMBER_OF_NAVIGATION_STATES)
+			{
+				back_states.pop_front();
+			}
+
+			forward_states.clear();
+			capture_navigation_state();
+			back_states.push_back(navigation_state);
+		}
+	}
+
+	virtual void move_selected_items(long insert_after_index)
+	{
+		tag_block_interface *block = get_block_interface();
+
+		if (block && block->can_edit() && selection.first_set_flag() != NONE)
+		{
+			long selected_count = selection.set_flag_count();
+			long insert_index = insert_after_index + 1;
+			long new_first_index = insert_after_index + 1;
+			dynamic_array_wrapper<long> new_indices;
+			long moved_count = 0;
+			long new_last_index;
+			long first_index;
+			long last_index;
+			long index;
+
+			new_indices.resize(block->count());
+
+			for (index = 0; index < block->count(); index++)
+			{
+				new_indices[index] = index;
+			}
+
+			/* the selected elements before the place leave it */
+			for (index = selection.last_set_flag(); index != NONE; index = selection.prev_set_flag(index))
+			{
+				if (insert_index > index)
+				{
+					insert_index--;
+				}
+
+				new_first_index = insert_index;
+			}
+
+			new_last_index = selected_count + insert_index - 1;
+			first_index = MIN(insert_index, selection.first_set_flag());
+			last_index = MIN(MAX(new_last_index, selection.last_set_flag()), selection.size() - 1);
+
+			for (index = first_index; index <= last_index; index++)
+			{
+				if (selection.get_flag(index))
+				{
+					new_indices[index] = moved_count + new_first_index;
+					moved_count++;
+				}
+				else if (index < moved_count + new_first_index)
+				{
+					new_indices[index] -= moved_count;
+				}
+				else
+				{
+					new_indices[index] += selected_count - moved_count;
+				}
+			}
+
+			if (block->reorder_elements(new_indices.begin(), new_indices.size()))
+			{
+				long old_focus_index = focus_index == NONE ? selection.first_set_flag() : focus_index;
+				bit_vector new_selection;
+
+				new_selection.resize(selection.size());
+				new_selection.clear();
+				new_selection.set_range(new_first_index, new_last_index, true);
+				global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_moved, get_block_interface(), NULL, NULL, NULL, new_selection, NONE));
+				global_editor_facade->reset_views(true);
+				set_selection_direct(new_indices[old_focus_index], new_selection);
+			}
+		}
+	}
+
+	virtual void revert_to_undo_state()
+	{
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_undone, get_block_interface(), NULL, NULL, NULL, selection, focus_index));
+	}
+
+	virtual void redo_last_undo_action()
+	{
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_redone, get_block_interface(), NULL, NULL, NULL, selection, focus_index));
+	}
+
+	virtual void save_ui_state(void **state)
+	{
+		facade_undo_state *ui_state = new facade_undo_state;
+
+		ui_state->selection = selection;
+		ui_state->focus_index = focus_index;
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &ui_state->undo_collection, false));
+		*state = ui_state;
+	}
+
+	virtual void restore_ui_state(void **state)
+	{
+		facade_undo_state *ui_state = (facade_undo_state *)*state;
+
+		if (ui_state)
+		{
+			reset_views_internal(&ui_state->undo_collection, ui_state->selection, ui_state->focus_index);
+		}
+
+		delete_ui_state(state);
+	}
+
+	virtual void delete_ui_state(void **state)
+	{
+		if (*state)
+		{
+			delete (facade_undo_state *)*state;
+			*state = NULL;
+		}
+	}
+
+	virtual void restore_and_delete_ui_state(void **state)
+	{
+		if (*state)
+		{
+			active_information = root_information;
+
+			facade_undo_state *ui_state = (facade_undo_state *)*state;
+
+			reset_views_internal(&ui_state->undo_collection, ui_state->selection, ui_state->focus_index);
+			delete ui_state;
+			*state = NULL;
+		}
+	}
+
+	virtual void capture_undo_state()
+	{
+		if (!reloading_undo_state)
+		{
+			while (free_file_indices.first_set_flag() == NONE)
+			{
+				boost::shared_ptr<facade_undo_state> oldest_state = undo_states.front();
+
+				free_file_indices.set_flag(oldest_state->file_index, true);
+				undo_states.pop_front();
+			}
+
+			if (current_state.get())
+			{
+				undo_states.push_back(current_state);
+			}
+
+			while (redo_states.size())
+			{
+				boost::shared_ptr<facade_undo_state> redo_state = redo_states.back();
+
+				free_file_indices.set_flag(redo_state->file_index, true);
+				redo_states.pop_back();
+			}
+
+			current_state.reset(new facade_undo_state);
+			current_state->selection = selection;
+			current_state->focus_index = focus_index;
+			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &current_state->undo_collection, false));
+			current_state->file_index = free_file_indices.first_set_flag();
+			free_file_indices.set_flag(current_state->file_index, false);
+			current_state->scenario_name.Format("temp_scenario\\sapien_temp_scenario_%d", current_state->file_index);
+			update_undo_resource_state();
+			tag_rename(global_scenario_index, current_state->scenario_name);
+			scenario_unsplit_resources(global_scenario_index);
+			tag_save(global_scenario_index);
+			scenario_restore_resource_state(global_scenario_index, &resource_state);
+			tag_rename(global_scenario_index, editor_globals.options.scenario_path);
+		}
+	}
+
+private:
+	class editor_facade_undo_collection : public editor_view_undo_collection
+	{
+	public:
+		virtual void add_undo_info(type_info const &view_type, boost::shared_ptr<editor_view_undo_state> undo_state)
+		{
+			undo_states[&view_type] = undo_state;
+		}
+
+		virtual boost::shared_ptr<editor_view_undo_state const> get_undo_info(type_info const &view_type) const
+		{
+			return undo_states[&view_type];
+		}
+
+	private:
+		class type_info_compare
+		{
+		public:
+			bool operator()(type_info const *a, type_info const *b) const
+			{
+				return a->before(*b) != 0;
+			}
+		};
+
+		mutable std::map<type_info const *, boost::shared_ptr<editor_view_undo_state>, type_info_compare> undo_states;
+	};
+
+	/* A copy of the scenario on disk, and what the views showed. */
+	struct facade_undo_state
+	{
+		CString scenario_name;
+		editor_facade_undo_collection undo_collection;
+		bit_vector selection;
+		long focus_index;
+		long file_index;
+	};
+
+	/* A request to show another block or folder. */
+	class c_navigation_info
+	{
+	public:
+		virtual void navigate() = 0;
+
+		virtual ~c_navigation_info()
+		{
+		}
+	};
+
+	class c_navigate_to_block_info : public c_navigation_info
+	{
+	public:
+		c_navigate_to_block_info(tag_block_definition const *new_definition, long new_element_index) :
+			definition(new_definition),
+			element_index(new_element_index)
+		{
+		}
+
+		virtual void navigate()
+		{
+			global_hierarchy_view->navigate_to_block(definition, element_index);
+		}
+
+	private:
+		tag_block_definition const *definition;
+		long element_index;
+	};
+
+	class c_on_new_folder_info : public c_navigation_info
+	{
+	public:
+		c_on_new_folder_info(long new_folder_index) :
+			folder_index(new_folder_index)
+		{
+		}
+
+		virtual void navigate()
+		{
+			global_hierarchy_view->navigate_to_folder(folder_index);
+		}
+
+	private:
+		long folder_index;
+	};
+
+	void capture_navigation_state()
+	{
+		navigation_state.reset(new facade_undo_state);
+		navigation_state->selection = selection;
+		navigation_state->focus_index = focus_index;
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &navigation_state->undo_collection, false));
+	}
+
+	void apply_navigation_state(boost::shared_ptr<facade_undo_state> state)
+	{
+		bool was_navigating = navigating;
+
+		if (!was_navigating)
+		{
+			navigating = true;
+		}
+
+		reset_views_internal(&state->undo_collection, state->selection, state->focus_index);
+
+		if (!was_navigating)
+		{
+			navigating = false;
+		}
+	}
+
+	void finish_field_update()
+	{
+		if (last_updated_field)
+		{
+			capture_undo_state();
+			last_updated_field = NULL;
+		}
+	}
+
+	long get_current_count()
+	{
+		if (active_information->is_block())
+		{
+			return active_information->get_count();
+		}
+
+		return 1;
+	}
+
+	void reset_views_internal(editor_view_undo_collection const *undo_collection, bit_vector const &items, long index)
+	{
+		root_information->reset();
+
+		bit_vector new_items(items);
+		long new_index = index;
+
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::reset, _1, undo_collection));
+
+		if (active_information && active_information->is_block())
+		{
+			long count = active_information->get_count();
+
+			new_items.resize(count);
+			new_index = PIN(new_index, NONE, count - 1);
+			set_selection_direct(new_index, new_items);
+		}
+	}
+
+	void set_selection_internal(long index, unsigned long modifier_keys)
+	{
+		focus_index = index;
+		modifier_keys &= ~FLAG(_editor_modifier_key_alt_bit);
+		multi_selection_in_progress = false;
+
+		if (index != NONE)
+		{
+			switch (modifier_keys)
+			{
+				case 0:
+					if (!selection[index])
+					{
+						selection.clear();
+						selection.set_flag(focus_index, true);
+					}
+					break;
+
+				case FLAG(_editor_modifier_key_control_bit):
+				case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
+					selection.toggle_flag(index);
+					break;
+
+				case FLAG(_editor_modifier_key_shift_bit):
+					selection.set_flag(index, true);
+					break;
+			}
+		}
+		else if (!modifier_keys)
+		{
+			selection.clear();
+		}
+
+		select_item_transaction transaction;
+
+		transaction.focus_index = index;
+		transaction.current_selected_items = selection;
+		active_information->set_selection(transaction);
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
+	}
+
+	void set_multi_selection_internal(bit_vector const &items, bool finished, unsigned long modifier_keys)
+	{
+		unsigned long keys = modifier_keys & ~FLAG(_editor_modifier_key_alt_bit);
+
+		if (!multi_selection_in_progress)
+		{
+			if (keys)
+			{
+				multi_selection_base = selection;
+			}
+			else
+			{
+				multi_selection_base.resize(selection.size());
+				multi_selection_base.clear();
+			}
+
+			multi_selection_in_progress = true;
+		}
+
+		switch (keys)
+		{
+			case 0:
+				selection = items;
+				break;
+
+			case FLAG(_editor_modifier_key_control_bit):
+			case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
+				selection = multi_selection_base;
+				selection ^= items;
+				break;
+
+			case FLAG(_editor_modifier_key_shift_bit):
+				selection = multi_selection_base;
+				selection |= items;
+				break;
+		}
+
+		select_item_transaction transaction;
+
+		transaction.focus_index = focus_index;
+		transaction.current_selected_items = selection;
+		active_information->set_selection(transaction);
+
+		if (finished)
+		{
+			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
+			multi_selection_in_progress = false;
+		}
+	}
+
+	bit_vector free_file_indices;
+	std::deque<boost::shared_ptr<facade_undo_state> > undo_states;
+	std::deque<boost::shared_ptr<facade_undo_state> > redo_states;
+	boost::shared_ptr<facade_undo_state> current_state;
+	s_scenario_split_resource_state resource_state;
+	bool reloading_undo_state;
+	tag_field const *last_updated_field;
+	std::deque<boost::shared_ptr<facade_undo_state> > back_states;
+	std::deque<boost::shared_ptr<facade_undo_state> > forward_states;
+	boost::shared_ptr<facade_undo_state> navigation_state;
+	long unknown_152;
+	bit_vector selection;
+	bit_vector multi_selection_base;
+	long focus_index;
+	bool multi_selection_in_progress;
+	bool can_edit;
+	bool can_display;
+	bool navigating;
+	node_information_facade *root_information;
+	node_information_facade *active_information;
+	boost::scoped_ptr<c_navigation_info> navigation_info;
+	dynamic_array_wrapper<editor_view_interface *> views;
+};
+
+/* ---------- globals */
+
+editor_facade facade;
+
+editor_facade_interface *global_editor_facade = &facade;
+property_information_interface *global_property_information = &facade;
+game_view_facade_interface *global_game_view_facade = &facade;
+hierarchy_view_facade_interface *global_hierarchy_facade_interface = &facade;
+
+/* ---------- code */
+
+unsigned long editor_get_modifier_keys(void)
+{
+	unsigned long modifier_keys = 0;
+
+	SET_FLAG(modifier_keys, _editor_modifier_key_control_bit, editor_is_key_down(VK_CONTROL));
+	SET_FLAG(modifier_keys, _editor_modifier_key_shift_bit, editor_is_key_down(VK_SHIFT));
+	SET_FLAG(modifier_keys, _editor_modifier_key_alt_bit, editor_is_key_down(VK_MENU));
+
+	return modifier_keys;
+}

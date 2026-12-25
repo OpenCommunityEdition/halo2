@@ -13,9 +13,7 @@
 
 enum
 {
-	k_network_message_queue_window_size = 512,
-	k_network_message_queue_outgoing_payload_buffer_size = 65536,
-	k_network_message_queue_incoming_payload_buffer_size = 65536
+	k_network_message_queue_window_size = 512
 };
 
 /* ---------- forward declarations */
@@ -98,6 +96,9 @@ public:
 		long *out_payload_percentage) const;
 
 private:
+	static long const k_network_message_queue_outgoing_payload_buffer_size = 65536;
+	static long const k_network_message_queue_incoming_payload_buffer_size = 65536;
+
 	enum
 	{
 		_outgoing_message_delivered_bit = 0,

@@ -38,6 +38,8 @@
 enum
 {
 	k_network_maximum_channels = 1,
+	k_network_maximum_connections = 1,
+	k_network_maximum_message_queues = 1,
 	k_network_simulation_status_line_count = 2,
 	k_network_status_lines_per_connection = 2
 };
@@ -48,11 +50,11 @@ struct s_network_internal_globals
 {
 	c_network_link link;
 	c_network_channel channels[k_network_maximum_channels];
-	c_network_connection connections[k_network_maximum_channels];
+	c_network_connection connections[k_network_maximum_connections];
 	c_network_message_type_collection message_types;
 	c_network_message_gateway message_gateway;
 	c_network_message_handler message_handler;
-	c_network_message_queue message_queues[k_network_maximum_channels];
+	c_network_message_queue message_queues[k_network_maximum_message_queues];
 	c_network_observer observer;
 	c_network_session squad_session;
 	c_network_session game_session;
@@ -77,7 +79,21 @@ void network_test_delete_closed_channels();
 
 s_network_globals network_globals = { 0 };
 
-s_network_simulation_parameters g_network_simulation_parameters = { 0 };
+s_network_simulation_parameters g_network_simulation_parameters =
+{
+	false,
+	200,
+	50,
+	10000,
+	30,
+	10,
+	600,
+	450,
+	20,
+	10,
+	500,
+	800
+};
 static s_network_simulation_parameters g_current_simulation_parameters = { 0 };
 
 bool g_network_status_link = false;
@@ -98,8 +114,8 @@ bool g_network_test_channel_accept = false;
 status_line g_network_link_status_line;
 status_line g_network_simulation_status_lines[k_network_simulation_status_line_count];
 status_line g_network_channel_status_lines[k_network_maximum_channels];
-status_line g_network_connection_status_lines[k_network_maximum_channels * k_network_status_lines_per_connection];
-status_line g_network_message_queue_status_lines[k_network_maximum_channels];
+status_line g_network_connection_status_lines[k_network_maximum_connections * k_network_status_lines_per_connection];
+status_line g_network_message_queue_status_lines[k_network_maximum_message_queues];
 
 s_network_channel_test_message_status g_network_channel_test_message_status[k_network_maximum_channels];
 
@@ -157,13 +173,17 @@ void network_dispose()
 {
 	if (network_globals.initialized)
 	{
+		long channel_index;
+		long connection_index;
+		long message_queue_index;
+
 		network_life_cycle_dispose();
 		network_broadcast_search_dispose();
 		network_internal_globals.game_session.destroy_session();
 		network_internal_globals.squad_session.destroy_session();
 		network_internal_globals.observer.destroy_observer();
 
-		for (long channel_index = 0; channel_index < k_network_maximum_channels; channel_index++)
+		for (channel_index = 0; channel_index < k_network_maximum_channels; channel_index++)
 		{
 			if (network_internal_globals.channels[channel_index].allocated())
 			{
@@ -171,7 +191,7 @@ void network_dispose()
 			}
 		}
 
-		for (long connection_index = 0; connection_index < k_network_maximum_channels; connection_index++)
+		for (connection_index = 0; connection_index < k_network_maximum_connections; connection_index++)
 		{
 			if (network_internal_globals.connections[connection_index].allocated())
 			{
@@ -179,7 +199,7 @@ void network_dispose()
 			}
 		}
 
-		for (long message_queue_index = 0; message_queue_index < k_network_maximum_channels; message_queue_index++)
+		for (message_queue_index = 0; message_queue_index < k_network_maximum_message_queues; message_queue_index++)
 		{
 			if (network_internal_globals.message_queues[message_queue_index].allocated())
 			{
@@ -255,7 +275,7 @@ long network_connection_new(char const *channel_name)
 
 	if (network_initialized())
 	{
-		for (long connection_index = 0; connection_index < k_network_maximum_channels; connection_index++)
+		for (long connection_index = 0; connection_index < k_network_maximum_connections; connection_index++)
 		{
 			if (!network_internal_globals.connections[connection_index].allocated())
 			{
@@ -271,18 +291,18 @@ long network_connection_new(char const *channel_name)
 
 void network_connection_delete(long connection_index)
 {
-	match_assert(THIS_FILE, 354, network_initialized());
-	match_assert(THIS_FILE, 355, connection_index>=0 && connection_index<k_network_maximum_channels);
-	match_assert(THIS_FILE, 356, network_internal_globals.connections[connection_index].allocated());
+	match_assert(THIS_FILE, 356, network_initialized());
+	match_assert(THIS_FILE, 357, connection_index>=0 && connection_index<k_network_maximum_connections);
+	match_assert(THIS_FILE, 358, network_internal_globals.connections[connection_index].allocated());
 
 	network_internal_globals.connections[connection_index].deallocate();
 }
 
 c_network_connection *network_connection_get(long connection_index)
 {
-	match_assert(THIS_FILE, 367, network_initialized());
-	match_assert(THIS_FILE, 368, connection_index>=0 && connection_index<k_network_maximum_channels);
-	match_assert(THIS_FILE, 369, network_internal_globals.connections[connection_index].allocated());
+	match_assert(THIS_FILE, 369, network_initialized());
+	match_assert(THIS_FILE, 370, connection_index>=0 && connection_index<k_network_maximum_connections);
+	match_assert(THIS_FILE, 371, network_internal_globals.connections[connection_index].allocated());
 
 	return &network_internal_globals.connections[connection_index];
 }
@@ -293,7 +313,7 @@ long network_message_queue_new(char const *channel_name)
 
 	if (network_initialized())
 	{
-		for (long message_queue_index = 0; message_queue_index < k_network_maximum_channels; message_queue_index++)
+		for (long message_queue_index = 0; message_queue_index < k_network_maximum_message_queues; message_queue_index++)
 		{
 			if (!network_internal_globals.message_queues[message_queue_index].allocated())
 			{
@@ -309,18 +329,18 @@ long network_message_queue_new(char const *channel_name)
 
 void network_message_queue_delete(long message_queue_index)
 {
-	match_assert(THIS_FILE, 402, network_initialized());
-	match_assert(THIS_FILE, 403, message_queue_index>=0 && message_queue_index<k_network_maximum_channels);
-	match_assert(THIS_FILE, 404, network_internal_globals.message_queues[message_queue_index].allocated());
+	match_assert(THIS_FILE, 406, network_initialized());
+	match_assert(THIS_FILE, 407, message_queue_index>=0 && message_queue_index<k_network_maximum_message_queues);
+	match_assert(THIS_FILE, 408, network_internal_globals.message_queues[message_queue_index].allocated());
 
 	network_internal_globals.message_queues[message_queue_index].deallocate();
 }
 
 c_network_message_queue *network_message_queue_get(long message_queue_index)
 {
-	match_assert(THIS_FILE, 415, network_initialized());
-	match_assert(THIS_FILE, 416, message_queue_index>=0 && message_queue_index<k_network_maximum_channels);
-	match_assert(THIS_FILE, 417, network_internal_globals.message_queues[message_queue_index].allocated());
+	match_assert(THIS_FILE, 419, network_initialized());
+	match_assert(THIS_FILE, 420, message_queue_index>=0 && message_queue_index<k_network_maximum_message_queues);
+	match_assert(THIS_FILE, 421, network_internal_globals.message_queues[message_queue_index].allocated());
 
 	return &network_internal_globals.message_queues[message_queue_index];
 }
@@ -451,138 +471,142 @@ void network_status_lines_update()
 {
 	match_assert(THIS_FILE, 615, network_initialized());
 
-	status_line *line = &g_network_link_status_line;
-	SET_FLAG(line->flags, _status_line_inhibit_drawing_bit, false);
-	SET_FLAG(line->flags, _status_line_left_justify_bit, true);
-
-	unsigned __int64 packets_transmitted;
-	real packets_transmitted_per_second;
-	real bytes_transmitted_per_second;
-	unsigned __int64 packets_received;
-	real packets_received_per_second;
-	real bytes_received_per_second;
-	real current_upstream_bits_per_second;
-	real current_downstream_bits_per_second;
-	network_internal_globals.link.get_link_status(
-		&packets_transmitted,
-		&packets_transmitted_per_second,
-		&bytes_transmitted_per_second,
-		&packets_received,
-		&packets_received_per_second,
-		&bytes_received_per_second,
-		&current_upstream_bits_per_second,
-		&current_downstream_bits_per_second);
-
-	long packets_tx = (long)packets_transmitted;
-	long packets_rx = (long)packets_received;
-	real packet_size_tx = packets_transmitted_per_second > 0.0f ? bytes_transmitted_per_second / packets_transmitted_per_second : 0.0f;
-	real packet_size_rx = packets_received_per_second > 0.0f ? bytes_received_per_second / packets_received_per_second : 0.0f;
-
-	csnzprintf(
-		line->text,
-		sizeof(line->text),
-		"link: tx%5ld/%4.1f/%4.1f rx%5ld/%4.1f/%4.1f up/dn %4.1fkbps/%4.1fkbps",
-		packets_tx,
-		packets_transmitted_per_second,
-		packet_size_tx,
-		packets_rx,
-		packets_received_per_second,
-		packet_size_rx,
-		current_upstream_bits_per_second / 1024.0f,
-		current_downstream_bits_per_second / 1024.0f);
-
-	status_line *line1 = &g_network_simulation_status_lines[0];
-	status_line *line2 = &g_network_simulation_status_lines[1];
-
-	s_network_simulation_parameters parameters;
-	s_network_simulation_state state;
-	network_internal_globals.link.get_simulation_parameters(&parameters);
-	network_internal_globals.link.get_simulation_state(&state);
-
-	if (parameters.enabled)
 	{
-		SET_FLAG(line1->flags, _status_line_inhibit_drawing_bit, false);
-		SET_FLAG(line2->flags, _status_line_inhibit_drawing_bit, false);
-		SET_FLAG(line1->flags, _status_line_left_justify_bit, true);
-		SET_FLAG(line2->flags, _status_line_left_justify_bit, true);
+		status_line *line = &g_network_link_status_line;
+		SET_FLAG(line->flags, _status_line_inhibit_drawing_bit, false);
+		SET_FLAG(line->flags, _status_line_left_justify_bit, true);
 
-		char in_packetbuf[256];
-		if (state.last_incoming_packet_lost)
-		{
-			csstrnzcpy(in_packetbuf, "----", sizeof(in_packetbuf));
-		}
-		else
-		{
-			csnzprintf(in_packetbuf, sizeof(in_packetbuf), "%4d", state.last_incoming_packet_latency_msec);
-		}
+		unsigned __int64 packets_transmitted;
+		real packets_transmitted_per_second;
+		real bytes_transmitted_per_second;
+		unsigned __int64 packets_received;
+		real packets_received_per_second;
+		real bytes_received_per_second;
+		real current_upstream_bits_per_second;
+		real current_downstream_bits_per_second;
+		network_internal_globals.link.get_link_status(
+			&packets_transmitted,
+			&packets_transmitted_per_second,
+			&bytes_transmitted_per_second,
+			&packets_received,
+			&packets_received_per_second,
+			&bytes_received_per_second,
+			&current_upstream_bits_per_second,
+			&current_downstream_bits_per_second);
 
-		char out_packetbuf[256];
-		if (state.last_outgoing_packet_lost)
-		{
-			csstrnzcpy(out_packetbuf, "----", sizeof(out_packetbuf));
-		}
-		else
-		{
-			csnzprintf(out_packetbuf, sizeof(out_packetbuf), "%4d", state.last_outgoing_packet_latency_msec);
-		}
-
-		char spikebuf[256];
-		if (state.latency_spiking)
-		{
-			csnzprintf(
-				spikebuf,
-				sizeof(spikebuf),
-				" spike %d %d",
-				parameters.latency_spike_amount_msec,
-				network_time_difference_msec(network_time_get(), state.latency_spike_end_timestamp));
-		}
-		else
-		{
-			csstrnzcpy(spikebuf, "", sizeof(spikebuf));
-		}
-
-		char dropspikebuf[256];
-		if (state.loss_spiking)
-		{
-			csnzprintf(
-				dropspikebuf,
-				sizeof(dropspikebuf),
-				" drop %.1f%% %d",
-				(real)(parameters.loss_spike_amount_ppt * 100) / 1000.0f,
-				network_time_difference_msec(network_time_get(), state.loss_spike_end_timestamp));
-		}
-		else
-		{
-			csstrnzcpy(dropspikebuf, "", sizeof(dropspikebuf));
-		}
+		long packets_tx = (long)packets_transmitted;
+		long packets_rx = (long)packets_received;
+		real packet_size_tx = packets_transmitted_per_second > 0.0f ? bytes_transmitted_per_second / packets_transmitted_per_second : 0.0f;
+		real packet_size_rx = packets_received_per_second > 0.0f ? bytes_received_per_second / packets_received_per_second : 0.0f;
 
 		csnzprintf(
-			line1->text,
-			sizeof(line1->text),
-			"sim: [%s/%s] rx/tx/drop %6d/%6d/%6d ping %4d/%4d/%4d",
-			in_packetbuf,
-			out_packetbuf,
-			state.total_packet_received_count,
-			state.total_packet_sent_count,
-			state.total_packet_lost_count,
-			state.total_latency_min_msec,
-			state.total_latency_packet_count == 0 ? 0 : state.total_latency_sum_msec / state.total_latency_packet_count,
-			state.total_latency_max_msec);
-		csnzprintf(
-			line2->text,
-			sizeof(line2->text),
-			"sim: ping %d/%d/%d loss %.1f%%%s%s",
-			parameters.latency_base_msec,
-			state.last_latency_variation_msec,
-			parameters.latency_random_msec,
-			(real)(parameters.loss_base_amount_ppt * 100) / 1000.0f,
-			spikebuf,
-			dropspikebuf);
+			line->text,
+			sizeof(line->text),
+			"link: tx%5ld/%4.1f/%4.1f rx%5ld/%4.1f/%4.1f up/dn %4.1fkbps/%4.1fkbps",
+			packets_tx,
+			packets_transmitted_per_second,
+			packet_size_tx,
+			packets_rx,
+			packets_received_per_second,
+			packet_size_rx,
+			current_upstream_bits_per_second / 1024.0f,
+			current_downstream_bits_per_second / 1024.0f);
 	}
-	else
+
 	{
-		SET_FLAG(line1->flags, _status_line_inhibit_drawing_bit, true);
-		SET_FLAG(line2->flags, _status_line_inhibit_drawing_bit, true);
+		status_line *line1 = &g_network_simulation_status_lines[0];
+		status_line *line2 = &g_network_simulation_status_lines[1];
+
+		s_network_simulation_parameters parameters;
+		s_network_simulation_state state;
+		network_internal_globals.link.get_simulation_parameters(&parameters);
+		network_internal_globals.link.get_simulation_state(&state);
+
+		if (parameters.enabled)
+		{
+			SET_FLAG(line1->flags, _status_line_inhibit_drawing_bit, false);
+			SET_FLAG(line2->flags, _status_line_inhibit_drawing_bit, false);
+			SET_FLAG(line1->flags, _status_line_left_justify_bit, true);
+			SET_FLAG(line2->flags, _status_line_left_justify_bit, true);
+
+			char in_packetbuf[256];
+			if (state.last_incoming_packet_lost)
+			{
+				csstrnzcpy(in_packetbuf, "----", sizeof(in_packetbuf));
+			}
+			else
+			{
+				csnzprintf(in_packetbuf, sizeof(in_packetbuf), "%4d", state.last_incoming_packet_latency_msec);
+			}
+
+			char out_packetbuf[256];
+			if (state.last_outgoing_packet_lost)
+			{
+				csstrnzcpy(out_packetbuf, "----", sizeof(out_packetbuf));
+			}
+			else
+			{
+				csnzprintf(out_packetbuf, sizeof(out_packetbuf), "%4d", state.last_outgoing_packet_latency_msec);
+			}
+
+			char spikebuf[256];
+			if (state.latency_spiking)
+			{
+				csnzprintf(
+					spikebuf,
+					sizeof(spikebuf),
+					" spike %d %d",
+					parameters.latency_spike_amount_msec,
+					network_time_difference_msec(network_time_get(), state.latency_spike_end_timestamp));
+			}
+			else
+			{
+				csstrnzcpy(spikebuf, "", sizeof(spikebuf));
+			}
+
+			char dropspikebuf[256];
+			if (state.loss_spiking)
+			{
+				csnzprintf(
+					dropspikebuf,
+					sizeof(dropspikebuf),
+					" drop %.1f%% %d",
+					(real)(parameters.loss_spike_amount_ppt * 100) / 1000.0f,
+					network_time_difference_msec(network_time_get(), state.loss_spike_end_timestamp));
+			}
+			else
+			{
+				csstrnzcpy(dropspikebuf, "", sizeof(dropspikebuf));
+			}
+
+			csnzprintf(
+				line1->text,
+				sizeof(line1->text),
+				"sim: [%s/%s] rx/tx/drop %6d/%6d/%6d ping %4d/%4d/%4d",
+				in_packetbuf,
+				out_packetbuf,
+				state.total_packet_received_count,
+				state.total_packet_sent_count,
+				state.total_packet_lost_count,
+				state.total_latency_min_msec,
+				state.total_latency_packet_count == 0 ? 0 : state.total_latency_sum_msec / state.total_latency_packet_count,
+				state.total_latency_max_msec);
+			csnzprintf(
+				line2->text,
+				sizeof(line2->text),
+				"sim: ping %d/%d/%d loss %.1f%%%s%s",
+				parameters.latency_base_msec,
+				state.last_latency_variation_msec,
+				parameters.latency_random_msec,
+				(real)(parameters.loss_base_amount_ppt * 100) / 1000.0f,
+				spikebuf,
+				dropspikebuf);
+		}
+		else
+		{
+			SET_FLAG(line1->flags, _status_line_inhibit_drawing_bit, true);
+			SET_FLAG(line2->flags, _status_line_inhibit_drawing_bit, true);
+		}
 	}
 
 	for (long channel_index = 0; channel_index < k_network_maximum_channels; channel_index++)
@@ -611,7 +635,7 @@ void network_status_lines_update()
 		}
 	}
 
-	for (long connection_index = 0; connection_index < k_network_maximum_channels; connection_index++)
+	for (long connection_index = 0; connection_index < k_network_maximum_connections; connection_index++)
 	{
 		c_network_connection *connection = &network_internal_globals.connections[connection_index];
 		status_line *line1 = &g_network_connection_status_lines[connection_index * k_network_status_lines_per_connection];
@@ -701,7 +725,7 @@ void network_status_lines_update()
 		}
 	}
 
-	for (long message_queue_index = 0; message_queue_index < k_network_maximum_channels; message_queue_index++)
+	for (long message_queue_index = 0; message_queue_index < k_network_maximum_message_queues; message_queue_index++)
 	{
 		c_network_message_queue *message_queue = &network_internal_globals.message_queues[message_queue_index];
 		status_line *line = &g_network_message_queue_status_lines[message_queue_index];

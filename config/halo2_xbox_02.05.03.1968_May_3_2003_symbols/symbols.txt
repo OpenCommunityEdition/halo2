@@ -4074,3 +4074,11 @@ _quickstart_network_game_active = 0x00CFBD65 network_game_globals.obj size:0x1
 _want_to_teardown_networking = 0x00CFBD66 network_game_globals.obj size:0x1
 _last_client_update_time = 0x00CFBD68 network_game_globals.obj size:0x4
 ?last_state@?1??network_game_client_start_frame@@YA_NXZ@4GA = 0x007E57B0 network_game_globals.obj size:0x2
+
+# network_globals.obj
+?network_internal_globals@@3Us_network_internal_globals@@A = 0x00C9E950 network_globals.obj size:0x5D408
+?g_network_simulation_status_lines@@3PAUstatus_line@@A = 0x00C9E588 network_globals.obj size:0x238
+_g_current_simulation_parameters = 0x00C9E8DC network_globals.obj size:0x30
+?ping_id@?4??network_test_ping@@YAXXZ@4GA = 0x00CFBD58 network_globals.obj size:0x2
+?network_test_packet_write@@YAXPAVc_bitstream@@@Z = 0x000F8B90 network_globals.obj
+?network_test_packet_read@@YA_NPAVc_bitstream@@@Z = 0x000F8CC0 network_globals.obj

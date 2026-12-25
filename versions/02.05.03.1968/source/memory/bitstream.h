@@ -96,6 +96,7 @@ public:
 private:
 	static long const k_bitstream_maximum_value_count = 2048;
 	static long const k_bitstream_maximum_position_stack_size = 4;
+	static long const k_bitstream_maximum_translation_table_size = 512;
 
 	struct s_bitstream_value_description
 	{

@@ -180,7 +180,7 @@ static void cellular_automata_update_cells(cellular_automata *ca);
 /* ---------- globals */
 
 static byte global_bit_counts[256];
-static byte global_random_directions[k_random_directions];
+static char global_random_directions[k_random_directions];
 static cellular_automata *global_cellular_automata;
 static bool global_ca_submitted;
 static bool global_ca_initialized;
@@ -554,30 +554,30 @@ static cellular_automata_cell const *cellular_automata_get_neighbor(short direct
 	switch (direction->x)
 	{
 	case -1:
-		result += x == 0 ? ca->last_x : -1;
+		result = x == 0 ? result + ca->last_x : result - 1;
 		break;
 	case 1:
-		result += x == ca->last_x ? -ca->last_x : 1;
+		result = x == ca->last_x ? result - ca->last_x : result + 1;
 		break;
 	}
 
 	switch (direction->y)
 	{
 	case -1:
-		result += y == 0 ? ca->last_row_offset : -ca->x_count;
+		result = y == 0 ? result + ca->last_row_offset : result - ca->x_count;
 		break;
 	case 1:
-		result += y == ca->last_y ? -ca->last_row_offset : ca->x_count;
+		result = y == ca->last_y ? result - ca->last_row_offset : result + ca->x_count;
 		break;
 	}
 
 	switch (direction->z)
 	{
 	case -1:
-		result += z == 0 ? ca->last_plane_offset : -ca->cells_per_plane;
+		result = z == 0 ? result + ca->last_plane_offset : result - ca->cells_per_plane;
 		break;
 	case 1:
-		result += z == ca->last_z ? -ca->last_plane_offset : ca->cells_per_plane;
+		result = z == ca->last_z ? result - ca->last_plane_offset : result + ca->cells_per_plane;
 		break;
 	}
 

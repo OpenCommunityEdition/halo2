@@ -4964,3 +4964,4 @@ _actor_died_section = 0x007F83D8 actors.obj size:0x5F8
 _shared_edge_overflow_warning = 0x00800C7C rasterizer_xbox_stencilshadow_compute.obj size:0x1
 _bad_shadow_volume_warning = 0x00800C7D rasterizer_xbox_stencilshadow_compute.obj size:0x1
 ?isq_globals@@3Us_isq_globals@@A = 0x00B73A60 rasterizer_xbox_stencilshadow_helpers.obj size:0xA8FF0
+constant 0x00C00000 bink_playback.obj

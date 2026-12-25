@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "generic_node_information_factory.cpp"
+#define THIS_FILE ".\\generic_node_information_factory.cpp"
 
 /* the bits of edit_flags */
 enum
@@ -24,10 +24,11 @@ enum
 enum
 {
 	_node_view_type_organizer= 0,
+	_node_view_type_try_and_get_organizer,
 	_node_view_type_visual,
 
-	/* two more than there are nodes for */
-	NUMBER_OF_NODE_VIEW_TYPES= 4
+	/* five more than there are nodes for */
+	NUMBER_OF_NODE_VIEW_TYPES= 8
 };
 
 /* ---------- code */
@@ -35,6 +36,11 @@ enum
 bool generic_node_information_factory::can_create() const
 {
 	return !(edit_flags & FLAG(_node_edit_needs_render_bit)) || !editor_globals.no_render;
+}
+
+bool generic_node_information_factory::uses_parent_tree_item() const
+{
+	return !(view_types & FLAG(_node_view_type_visual));
 }
 
 generic_node_information_factory::generic_node_information_factory(node_factory_initialization_data const &initialization_data, node_information_constant_data const &constant_data) :
@@ -57,15 +63,17 @@ void generic_node_information_factory::create_hierarchy_node_views(hierarchy_ite
 			case _node_view_type_organizer:
 				new_item = new organizer_node(associated_node, m_child_factories);
 				break;
+			case _node_view_type_try_and_get_organizer:
+				new_item = new c_try_and_get_organizer_node(associated_node, m_child_factories);
+				break;
 			case _node_view_type_visual:
 				new_item = new visual_node_information(associated_node);
 				break;
 			default:
-				match_unreachable(THIS_FILE, 78);
-				break;
+				continue;
 			}
 
-			match_assert(THIS_FILE, 81, new_item);
+			match_assert(THIS_FILE, 91, new_item);
 
 			associated_node->items.push_back(new_item);
 		}
@@ -74,8 +82,8 @@ void generic_node_information_factory::create_hierarchy_node_views(hierarchy_ite
 
 void generic_node_information_factory::create_instance_and_populate_hierarchy(hierarchy_item_container *associated_node, node_information_facade *parent_node_info, unsigned long view_types)
 {
-	match_assert(THIS_FILE, 31, extractor_factory.get());
-	match_assert(THIS_FILE, 32, associated_node);
+	match_assert(THIS_FILE, 37, extractor_factory.get());
+	match_assert(THIS_FILE, 38, associated_node);
 
 	generic_node_information_facade *node_info = new generic_node_information_facade(
 		node_information_instance_data()
@@ -84,8 +92,8 @@ void generic_node_information_factory::create_instance_and_populate_hierarchy(hi
 			.set_visual_info(visual_info),
 		*this);
 
-	match_assert(THIS_FILE, 41, node_info);
-	match_assert(THIS_FILE, 42, !associated_node->node_info.get());
+	match_assert(THIS_FILE, 47, node_info);
+	match_assert(THIS_FILE, 48, !associated_node->node_info.get());
 
 	populate_new_node_info(node_info);
 	associated_node->node_info.reset(node_info);

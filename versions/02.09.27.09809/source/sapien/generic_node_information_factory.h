@@ -23,6 +23,7 @@ public:
 
 	virtual void create_instance_and_populate_hierarchy(hierarchy_item_container *associated_node, node_information_facade *parent_node_info, unsigned long view_types);
 	virtual bool can_create() const;
+	virtual bool uses_parent_tree_item() const;
 
 protected:
 	virtual void populate_new_node_info(generic_node_information_facade *node_info);

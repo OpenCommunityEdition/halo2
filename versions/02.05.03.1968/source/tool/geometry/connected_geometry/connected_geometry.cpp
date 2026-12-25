@@ -3,6 +3,7 @@
 #include "tool/geometry/connected_geometry/connected_geometry.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/profile.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
 #include "tool/tool.h"

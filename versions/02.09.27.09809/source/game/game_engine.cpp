@@ -1775,9 +1775,7 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 	player_datum *player = player_get(player_index);
 	player_datum *other_player = player_get(other_player_index);
 
-	long other_unit_index = other_player->unit_index;
-
-	if (other_unit_index != NONE)
+	if (other_player->unit_index != NONE)
 	{
 		if (player->unit_index == NONE && player->multiplayer.without_unit_timer != NONE)
 		{
@@ -1799,7 +1797,7 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 
 			if (player->multiplayer.in_vehicle_timer != NONE &&
 				player->unit_index != NONE &&
-				object_get_ultimate_parent(player->unit_index) == object_get_ultimate_parent(other_unit_index))
+				object_get_ultimate_parent(player->unit_index) == object_get_ultimate_parent(other_player->unit_index))
 			{
 				real vehicle_fade = (real)player->multiplayer.in_vehicle_timer / (real)game_tick_rate();
 

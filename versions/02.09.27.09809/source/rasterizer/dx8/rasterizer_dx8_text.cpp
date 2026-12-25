@@ -55,12 +55,10 @@ void rasterizer_text_begin(rasterizer_dynamic_screen_geometry_parameters const *
 		{
 			short viewport_width = global_window_parameters.camera.viewport_bounds.x1 - global_window_parameters.camera.viewport_bounds.x0;
 			short viewport_height = global_window_parameters.camera.viewport_bounds.y1 - global_window_parameters.camera.viewport_bounds.y0;
-			real inverse_width = 1.0f / viewport_width;
-			real inverse_height = 1.0f / viewport_height;
 			real vsh_constants__screenproj[VSH_CONSTANTS__SCREENPROJ_COUNT][4] =
 			{
-				{ inverse_width + inverse_width, 0.0f, 0.0f, -1.0f - inverse_width },
-				{ 0.0f, -2.0f * inverse_height, 0.0f, inverse_height + 1.0f },
+				{ 2.0f * (1.0f / viewport_width), 0.0f, 0.0f, -1.0f - 1.0f / viewport_width },
+				{ 0.0f, -2.0f * (1.0f / viewport_height), 0.0f, 1.0f / viewport_height + 1.0f },
 				{ 0.0f, 0.0f, 0.0f, 0.5f },
 				{ 0.0f, 0.0f, 0.0f, 1.0f },
 				{ parameters->map_texture_scale[0].i, parameters->map_texture_scale[0].j, 0.0f, 1.0f }

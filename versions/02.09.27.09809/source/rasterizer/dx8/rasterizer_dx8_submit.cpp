@@ -33,10 +33,11 @@ bool rasterizer_visible_section_part_build(
 	long user_data,
 	s_rendered_geometry *geometry)
 {
-	bool success = true;
+	bool success;
 
 	render_visible_geometry_get_section((short)(user_data >> 8));
 
+	success = true;
 	geometry->geometry_type = (byte)NONE;
 	geometry->pass_implementation = NULL;
 	geometry->extern_info = NULL;

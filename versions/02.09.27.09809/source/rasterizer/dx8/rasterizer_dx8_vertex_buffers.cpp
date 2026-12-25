@@ -48,7 +48,10 @@ bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long
 	lock_offset = vertex_buffer->default_vertex_offset_bytes + first_vertex_index * vertex_buffer->stride;
 	lock_size = vertex_count * vertex_buffer->stride;
 	RASTERIZER_DX8_CALL(IDirect3DVertexBuffer8_Lock((IDirect3DVertexBuffer8 *)vertex_buffer->hardware_format, lock_offset, lock_size, (byte **)data, 0));
-	success = success && *data;
+	if (!*data)
+	{
+		success = false;
+	}
 	if (!success)
 	{
 		*data = NULL;
@@ -97,7 +100,10 @@ bool rasterizer_vertex_buffer_allocate_cpu_access(rasterizer_vertex_buffer *vert
 	if (vertex_count > 0 && stride > 0)
 	{
 		vertex_buffer->base_address = match_malloc(THIS_FILE, 109, vertex_count * stride + extra_size);
-		success = vertex_buffer->base_address != NULL;
+		if (!vertex_buffer->base_address)
+		{
+			success = false;
+		}
 	}
 
 	return success;
@@ -190,6 +196,7 @@ bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type
 	bool success = true;
 	long index_count = 0;
 	IDirect3DIndexBuffer8 *d3d_index_buffer = NULL;
+	void *index_buffer_data;
 
 	match_assert(THIS_FILE, 238, triangle_buffer);
 	match_assert(THIS_FILE, 239, count>0);
@@ -215,13 +222,15 @@ bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type
 	if (global_d3d_device)
 	{
 		long buffer_size = index_count * sizeof(word);
-		void *index_buffer_data;
 
 		success = rasterizer_allocate_index_buffer(index_count, 2, (void **)&d3d_index_buffer);
 		if (success)
 		{
 			RASTERIZER_DX8_CALL(IDirect3DIndexBuffer8_Lock(d3d_index_buffer, 0, buffer_size, (unsigned char**)&index_buffer_data, 0));
-			success = success && index_buffer_data;
+			if (!index_buffer_data)
+			{
+				success = false;
+			}
 			if (!success)
 			{
 				index_buffer_data = NULL;

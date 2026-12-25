@@ -147,7 +147,10 @@ struct geometry_visibility_bounds
 struct geometry_raw_vertex
 {
 	real_point3d position;
-	byte unknownC[0xB8];
+	byte unknownC[0x38];
+	real_point2d texcoord;
+	real_vector3d normal;
+	byte unknown58[0x6C];
 };
 
 struct geometry_section

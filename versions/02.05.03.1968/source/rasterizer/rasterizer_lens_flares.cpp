@@ -266,7 +266,7 @@ void rasterizer_lens_flares_submit_occlusion_tests(void)
 			if ((lens_flare_parameters->compressed_window_index&_lens_flare_window_index_mask)==global_window_parameters.player_window_index)
 			{
 				real_point3d point;
-				real square_root_of_2 = 1.4142135f;
+				real const k_sqrt2 = 1.4142135f;
 				real radius = definition->occlusion_radius;
 
 				switch (definition->occlusion_offset_direction)
@@ -275,7 +275,7 @@ void rasterizer_lens_flares_submit_occlusion_tests(void)
 					point_from_line3d(&lens_flare_parameters->position, &global_window_parameters.camera.forward, -definition->occlusion_radius, &point);
 					break;
 				case _lens_flare_occlusion_offset_direction_marker_forward:
-					point_from_line3d(&lens_flare_parameters->position, &direction, square_root_of_2*definition->occlusion_radius, &point);
+					point_from_line3d(&lens_flare_parameters->position, &direction, k_sqrt2*definition->occlusion_radius, &point);
 					break;
 				case _lens_flare_occlusion_offset_direction_none:
 					point = lens_flare_parameters->position;

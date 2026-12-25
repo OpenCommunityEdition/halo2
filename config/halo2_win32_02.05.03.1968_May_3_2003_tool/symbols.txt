@@ -3268,6 +3268,7 @@ _k_one_over_root2 = 0x006DFDFC connected_geometry.obj size:0x4
 _k_cosine30 = 0x006DFE00 connected_geometry.obj size:0x4
 _k_sine30 = 0x006DFE04 connected_geometry.obj size:0x4
 _global_material_tangent_space_info = 0x006E0378 connected_geometry.obj size:0x48
+_separation_diagnostics = 0x00861498 connected_geometry.obj size:0x8
 _k_cosine45 = 0x008614A0 connected_geometry.obj size:0x4
 _k_sine45 = 0x008614A4 connected_geometry.obj size:0x4
 _k_cosine60 = 0x008614A8 connected_geometry.obj size:0x4

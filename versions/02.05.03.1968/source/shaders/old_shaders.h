@@ -19,6 +19,7 @@ bool shader_is_decal(shader const *shader);
 bool shader_is_water_decal(shader const *shader);
 bool shader_ignores_effect(shader const *shader);
 short shader_type_from_tag(unsigned long group_tag);
+char const *shader_name_from_type(short shader_type);
 bool shader_type_is_transparent(short shader_type);
 bool shader_type_is_lightmapped(short shader_type);
 bool shader_type_is_vertex_lit(short shader_type);

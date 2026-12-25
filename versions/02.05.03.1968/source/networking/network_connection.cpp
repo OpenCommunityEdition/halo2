@@ -59,8 +59,8 @@ struct network_connection
 {
 	transport_endpoint *reliable_endpoint;
 	transport_endpoint *unreliable_endpoint;
-	unsigned long last_keep_alive_time;
-	network_connection_rejection_procedure connection_rejection_procedure;
+	unsigned long last_activity;
+	network_connection_rejection_procedure rejection_proc;
 	circular_queue *reliable_incoming_queue;
 	circular_queue *unreliable_incoming_queue;
 	FILE *traffic_log;
@@ -78,7 +78,7 @@ struct server_network_connection
 	network_connection connection;
 	transport_endpoint_set *endpoint_set;
 	network_connection *client_list[MAXIMUM_SERVER_CLIENT_CONNECTIONS];
-	bool allow_client_connections;
+	bool accepting_connections;
 };
 
 /* ---------- prototypes */
@@ -113,7 +113,7 @@ network_connection *network_connection_new(unsigned long flags, unsigned short w
 		server = (server_network_connection *)calloc(1, sizeof(server_network_connection));
 		if (server)
 		{
-			server->allow_client_connections = true;
+			server->accepting_connections = true;
 			server->endpoint_set = transport_endpoint_set_create(MAXIMUM_SERVER_ENDPOINTS);
 			if (server->endpoint_set)
 			{
@@ -314,7 +314,7 @@ void network_server_allow_client_connections(network_connection *server_connecti
 	match_assert(THIS_FILE, 331, server_connection);
 	match_assert(THIS_FILE, 332, server_connection->flags&FLAG(_connection_create_server_bit));
 
-	server->allow_client_connections = allow_client_connections;
+	server->accepting_connections = allow_client_connections;
 }
 
 bool network_connection_connected(network_connection *connection)
@@ -478,21 +478,21 @@ bool network_connection_idle(network_connection *connection, long timeout, netwo
 
 	if (network_connection_is_loopback(connection) || !timeout)
 	{
-		connection->last_keep_alive_time = time;
+		connection->last_activity = time;
 	}
 	else
 	{
-		if (time > connection->last_keep_alive_time + CONNECTION_GOING_STALE_MILLISECONDS)
+		if (time > connection->last_activity + CONNECTION_GOING_STALE_MILLISECONDS)
 		{
 			SET_FLAG(connection->flags, _connection_going_stale_bit, true);
 		}
 
-		if (time > connection->last_keep_alive_time + timeout)
+		if (time > connection->last_activity + timeout)
 		{
 			if (global_connection_dont_timeout)
 			{
 				error(_error_silent, "dont timeout is active so not timing out of a connection");
-				connection->last_keep_alive_time = time;
+				connection->last_activity = time;
 			}
 			else
 			{
@@ -530,7 +530,7 @@ bool network_connection_idle(network_connection *connection, long timeout, netwo
 			{
 				transport_address source_address;
 				long bytes_read;
-				unsigned long ip_address;
+				unsigned long ipv4_address;
 
 				if (transport_endpoint_connected(connection->unreliable_endpoint))
 				{
@@ -553,9 +553,9 @@ bool network_connection_idle(network_connection *connection, long timeout, netwo
 				{
 					if (transport_address_valid(&source_address))
 					{
-						ip_address = transport_address_ipv4_extract(&source_address);
-						csmemcpy(&buffer[bytes_read], &ip_address, sizeof(ip_address));
-						success = circular_queue_queue_data(connection->unreliable_incoming_queue, buffer, bytes_read + sizeof(ip_address));
+						ipv4_address = transport_address_ipv4_extract(&source_address);
+						csmemcpy(&buffer[bytes_read], &ipv4_address, sizeof(ipv4_address));
+						success = circular_queue_queue_data(connection->unreliable_incoming_queue, buffer, bytes_read + sizeof(ipv4_address));
 						match_vassert(THIS_FILE, 622, success, "circular_queue_queue_data() failed though it should have had enough room");
 					}
 					else
@@ -667,7 +667,7 @@ void network_connection_set_connection_rejection_procedure(network_connection *c
 {
 	match_assert(THIS_FILE, 743, connection);
 
-	connection->connection_rejection_procedure = connection_rejection_procedure;
+	connection->rejection_proc = connection_rejection_procedure;
 }
 
 bool network_connection_server_accept_client_connection(network_connection *server_connection, network_connection *client_connection)
@@ -882,7 +882,7 @@ static bool network_connection_idle_server_reliable_endpoint(server_network_conn
 			{
 				if (endpoint == connection->connection.reliable_endpoint)
 				{
-					if (connection->allow_client_connections && transport_endpoint_set_count_endpoints(connection->endpoint_set) < MAXIMUM_SERVER_ENDPOINTS)
+					if (connection->accepting_connections && transport_endpoint_set_count_endpoints(connection->endpoint_set) < MAXIMUM_SERVER_ENDPOINTS)
 					{
 						network_connection *client_connection;
 
@@ -918,9 +918,9 @@ static bool network_connection_idle_server_reliable_endpoint(server_network_conn
 						endpoint = transport_endpoint_accept(endpoint);
 						if (endpoint)
 						{
-							if (connection->connection.connection_rejection_procedure)
+							if (connection->connection.rejection_proc)
 							{
-								connection->connection.connection_rejection_procedure(endpoint);
+								connection->connection.rejection_proc(endpoint);
 							}
 							transport_endpoint_delete(endpoint);
 						}
@@ -1141,5 +1141,5 @@ static void network_connection_log_traffic_event(network_connection *connection,
 
 void network_connection_keep_alive(network_connection *connection)
 {
-	connection->last_keep_alive_time = system_milliseconds();
+	connection->last_activity = system_milliseconds();
 }

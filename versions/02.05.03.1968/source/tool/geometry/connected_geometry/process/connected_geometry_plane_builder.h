@@ -263,7 +263,7 @@ private:
 	void rebuild_plane_equations(long pass_index);
 
 	void split_find_plane_segment_recursive(long plane_index, long triangle_index, real_plane3d const *original_plane, real *maximum_original_error, real_plane3d const *plane, real *maximum_error, array_template<unsigned long> *triangle_touched_bitvector) const;
-	bool split_plane(long plane_index, bool split_by_error, bool force_split, array_template<unsigned long> *triangle_touched_bitvector);
+	bool split_plane(long plane_index, bool unused, bool keep_portals_together, array_template<unsigned long> *planes_bitvector);
 	static bool sort_incorrect_planes(long index0, long index1, void const *data);
 	long split_incorrect_planes();
 	void detach_incorrect_triangles();

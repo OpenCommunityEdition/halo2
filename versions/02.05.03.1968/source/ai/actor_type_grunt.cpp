@@ -44,7 +44,7 @@ Joint_primitive_behavior scared_by_leader_behavior(
 	behavior_scared_by_leader_select_actors,
 	2,
 	2,
-	1.0f);
+	30);
 
 /* ---------- public code */
 

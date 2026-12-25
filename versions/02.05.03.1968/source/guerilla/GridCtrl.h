@@ -616,7 +616,7 @@ protected:
 #endif
 
 	// Focus
-	virtual BOOL  IgnoreCellForSettingFocus(const CCellID& cell);
+	virtual BOOL  IgnoreCellForSettingFocus(const CCellID& cell) { return FALSE; }
 
 	// Mouse Clicks
 	virtual void  OnFixedColumnClick(CCellID& cell);
@@ -877,6 +877,8 @@ inline BOOL CGridCtrl::SetCell(int nRow, int nCol, CGridCellBase* pCell)
 
 	GRID_ROW* pRow = m_RowData[nRow];
 	if (!pRow) return FALSE;
+
+	DestroyCell(nRow, nCol);
 
 	pCell->SetCoords( nRow, nCol);
 	pRow->SetAt(nCol, pCell);

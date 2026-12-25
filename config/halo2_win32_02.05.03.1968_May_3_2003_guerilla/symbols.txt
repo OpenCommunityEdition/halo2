@@ -12598,3 +12598,4 @@ _k_eighth_circle = 0x0082B6B4 real_plane2d_dialog.obj size:0x4
 
 # string_dialog.obj
 ??_R2string_dialog@@8 = 0x00795F48 string_dialog.obj size:0x1D
+constant 0xC0C0C0 GridCtrl.obj

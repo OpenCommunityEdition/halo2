@@ -117,6 +117,7 @@ typedef float real;
 #define FLAG(bit) (1 << (bit))
 #define FLAG_RANGE(first_bit, last_bit) ((FLAG((last_bit) + 1 - (first_bit)) - 1) << (first_bit))
 #define TEST_FLAG(flags, bit) (((flags) & FLAG(bit)) != 0)
+#define TEST_FLAG_RANGE(flags, first_bit, last_bit) (((flags) & FLAG_RANGE(first_bit, last_bit)) != 0)
 #define TEST_MASK(flags, mask) (((flags) & (mask)) != 0)
 #define TEST_BIT(flags, bit) (((flags) & FLAG(bit)) != 0)
 #define SET_FLAG(flags, bit, value) ((value) ? ((flags) |= FLAG(bit)) : ((flags) &= ~FLAG(bit)))

@@ -102,13 +102,13 @@ void sound_cache_open(void);
 void sound_cache_flush(void);
 void sound_cache_close(void);
 void sound_cache_idle(void);
-void sound_cache_sound_delete(s_sound_permutation_chunk *sound);
-bool sound_cache_sound_loaded(s_sound_permutation_chunk *sound);
-bool sound_cache_sound_add_reference(s_sound_permutation_chunk *sound);
+void sound_cache_sound_delete(sound_permutation *sound);
+bool sound_cache_sound_loaded(sound_permutation *sound);
+bool sound_cache_sound_add_reference(sound_permutation *sound);
 unsigned long _sound_cache_sound_request(sound_permutation *, unsigned long);
-void sound_cache_sound_finished(s_sound_permutation_chunk *sound);
-void *sound_cache_sound_hardware_lock(s_sound_permutation_chunk *sound);
-void sound_cache_sound_hardware_unlock(s_sound_permutation_chunk *sound);
+void sound_cache_sound_finished(sound_permutation *sound);
+void sound_cache_sound_hardware_lock(sound_permutation *sound);
+void sound_cache_sound_hardware_unlock(sound_permutation *sound);
 void sound_cache_debug_render(void);
 
 /* ---------- globals */

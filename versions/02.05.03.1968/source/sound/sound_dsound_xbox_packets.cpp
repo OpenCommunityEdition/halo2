@@ -65,7 +65,7 @@ void c_sound_packet_manager::queue_sound_permutation(sound_permutation const *so
 		{
 			match_assert(THIS_FILE, 69, m_sound_count>=1);
 			next_write_index--;
-			m_sound_count--;
+			m_sound_count -= 1;
 
 			match_assert(THIS_FILE, 73, m_sound_refcounts[next_write_index]==0);
 			sound_cache_sound_finished((sound_permutation *)m_sounds[next_write_index]);
@@ -96,7 +96,7 @@ void c_sound_packet_manager::queue_sound_permutation(sound_permutation const *so
 	sound_cache_sound_add_reference((sound_permutation *)sound);
 	m_sounds[next_write_index] = sound;
 	m_sound_refcounts[next_write_index] = 0;
-	m_sound_count++;
+	m_sound_count += 1;
 
 	match_assert(THIS_FILE, 103, IN_RANGE(m_sound_count, 0, k_sound_packet_manager_permutation_count));
 }
@@ -202,9 +202,9 @@ void c_sound_packet_manager::reset()
 bool c_sound_packet_manager::packet_id_is_last(unsigned long packet_id)
 {
 	bool result = false;
-	byte salt = (byte)salt_from_packet_id(packet_id);
+	byte packet_salt = (byte)salt_from_packet_id(packet_id);
 	unsigned long offset = offset_from_packet_id(packet_id);
-	long sound_index = sound_index_from_salt(salt);
+	long sound_index = sound_index_from_salt(packet_salt);
 
 	match_vassert(THIS_FILE, 230, IN_RANGE(sound_index, 0, k_sound_packet_manager_permutation_count - 1), "packet sound index out of range");
 
@@ -223,31 +223,31 @@ unsigned long c_sound_packet_manager::request_first_packet_id()
 
 unsigned long c_sound_packet_manager::request_previous_packet_id(unsigned long packet_id)
 {
-	unsigned long previous_packet_id = NONE;
-	byte salt = (byte)salt_from_packet_id(packet_id);
+	unsigned long result = NONE;
+	byte packet_salt = (byte)salt_from_packet_id(packet_id);
 	unsigned long offset = offset_from_packet_id(packet_id);
-	long sound_index = sound_index_from_salt(salt);
+	long sound_index = sound_index_from_salt(packet_salt);
 
 	match_vassert(THIS_FILE, 255, IN_RANGE(sound_index, 0, m_sound_count - 1), "acquiring invalid sound packet");
 
 	if (offset > 0)
 	{
-		previous_packet_id = packet_id_from_salt_and_offset(salt, offset + packet_sample_count());
+		result = packet_id_from_salt_and_offset(packet_salt, offset + packet_sample_count());
 	}
 	else
 	{
-		previous_packet_id = packet_id_from_salt_and_offset(salt, 0);
+		result = packet_id_from_salt_and_offset(packet_salt, 0);
 	}
 
-	return previous_packet_id;
+	return result;
 }
 
 unsigned long c_sound_packet_manager::request_next_packet_id(unsigned long packet_id)
 {
 	unsigned long next_packet_id = NONE;
-	byte salt = (byte)salt_from_packet_id(packet_id);
+	byte packet_salt = (byte)salt_from_packet_id(packet_id);
 	unsigned long offset = offset_from_packet_id(packet_id) + packet_sample_count();
-	long sound_index = sound_index_from_salt(salt);
+	long sound_index = sound_index_from_salt(packet_salt);
 
 	match_vassert(THIS_FILE, 278, IN_RANGE(sound_index, 0, m_sound_count - 1), "acquiring invalid sound packet");
 
@@ -257,12 +257,12 @@ unsigned long c_sound_packet_manager::request_next_packet_id(unsigned long packe
 
 		if (offset < (unsigned long)sound->samples.size)
 		{
-			next_packet_id = packet_id_from_salt_and_offset(salt, offset);
+			next_packet_id = packet_id_from_salt_and_offset(packet_salt, offset);
 			break;
 		}
 
 		sound_index++;
-		salt = increment_packet_salt(salt, 1);
+		packet_salt = increment_packet_salt(packet_salt, 1);
 		offset = 0;
 	}
 
@@ -279,7 +279,7 @@ void c_sound_packet_manager::lock_sound(long sound_index, sound_permutation cons
 	match_assert(THIS_FILE, 310, m_sounds[sound_index]==sound);
 
 	sound_cache_sound_hardware_lock((sound_permutation *)sound);
-	m_sound_refcounts[sound_index]++;
+	m_sound_refcounts[sound_index] += 1;
 
 	match_assert(THIS_FILE, 315, m_sound_refcounts[sound_index]>0);
 }
@@ -289,16 +289,16 @@ void c_sound_packet_manager::unlock_sound(long sound_index, sound_permutation co
 	match_assert(THIS_FILE, 324, m_sounds[sound_index]==sound);
 
 	sound_cache_sound_hardware_unlock((sound_permutation *)sound);
-	m_sound_refcounts[sound_index]--;
+	m_sound_refcounts[sound_index] -= 1;
 
 	match_vassert(THIS_FILE, 328, m_sound_refcounts[sound_index]>=0, "internal refcount underflowed");
 }
 
 void c_sound_packet_manager::acquire_sound_packet(unsigned long packet_id, s_sound_packet *out_packet)
 {
-	byte salt = (byte)salt_from_packet_id(packet_id);
+	byte packet_salt = (byte)salt_from_packet_id(packet_id);
 	unsigned long offset = offset_from_packet_id(packet_id);
-	long sound_index = sound_index_from_salt(salt);
+	long sound_index = sound_index_from_salt(packet_salt);
 
 	match_vassert(THIS_FILE, 341, IN_RANGE(sound_index, 0, m_sound_count - 1), "acquiring invalid sound packet");
 
@@ -308,15 +308,15 @@ void c_sound_packet_manager::acquire_sound_packet(unsigned long packet_id, s_sou
 
 		out_packet->data = offset_pointer(sound->cache_base_address, offset);
 		out_packet->size = MIN(packet_sample_count(), sound->samples.size - offset);
-		out_packet->last = out_packet->size < sound->samples.size - offset;
+		out_packet->more_packets = out_packet->size < sound->samples.size - offset;
 		lock_sound(sound_index, sound);
 	}
 }
 
 void c_sound_packet_manager::release_sound_packet(unsigned long packet_id, bool release_sounds)
 {
-	byte salt = (byte)salt_from_packet_id(packet_id);
-	long sound_index = sound_index_from_salt(salt);
+	byte packet_salt = (byte)salt_from_packet_id(packet_id);
+	long sound_index = sound_index_from_salt(packet_salt);
 
 	match_vassert(THIS_FILE, 366, IN_RANGE(sound_index, 0, m_sound_count - 1), "releasing invalid sound packet");
 
@@ -335,9 +335,8 @@ void c_sound_packet_manager::release_sound_packet(unsigned long packet_id, bool 
 			if (sound_index == 0)
 			{
 				long next_valid_sound_index;
-				long index;
 
-				match_vassert(THIS_FILE, 383, salt==m_first_sound_salt, "out of order release on sound packets");
+				match_vassert(THIS_FILE, 383, packet_salt==m_first_sound_salt, "out of order release on sound packets");
 
 				next_valid_sound_index = 0;
 
@@ -348,7 +347,7 @@ void c_sound_packet_manager::release_sound_packet(unsigned long packet_id, bool 
 
 				match_assert(THIS_FILE, 394, next_valid_sound_index>0);
 
-				for (index = next_valid_sound_index; index < m_sound_count; index++)
+				for (long index = next_valid_sound_index; index < m_sound_count; index++)
 				{
 					match_assert(THIS_FILE, 398, !TEST_FLAG(m_freed_sound_set, next_valid_sound_index));
 				}
@@ -361,7 +360,7 @@ void c_sound_packet_manager::release_sound_packet(unsigned long packet_id, bool 
 					m_sound_refcounts[new_sound_index] = m_sound_refcounts[new_sound_index + next_valid_sound_index];
 				}
 
-				m_sound_count -= (char)next_valid_sound_index;
+				m_sound_count -= next_valid_sound_index;
 				m_freed_sound_set >>= next_valid_sound_index;
 
 				for (long unused_sound_index = m_sound_count; unused_sound_index < k_sound_packet_manager_permutation_count; unused_sound_index++)
@@ -377,8 +376,8 @@ void c_sound_packet_manager::release_sound_packet(unsigned long packet_id, bool 
 void c_sound_packet_manager::reset_state(unsigned long last_completed_packet_id, sound_permutation const *sound, sound_permutation const *queued_sound, unsigned long *out_packet_id)
 {
 	unsigned long offset = offset_from_packet_id(last_completed_packet_id);
-	byte salt = (byte)salt_from_packet_id(last_completed_packet_id);
-	long sound_index = sound_index_from_salt(salt);
+	byte packet_salt = (byte)salt_from_packet_id(last_completed_packet_id);
+	long sound_index = sound_index_from_salt(packet_salt);
 
 	match_assert(THIS_FILE, 434, sound);
 

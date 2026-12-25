@@ -2294,3 +2294,11 @@ _item_update_section = 0x007F95C8 items.obj
 # sound_definitions.obj
 ?sound_sample_rate_samples_per_second@@3QBJB = 0x006F01D4 sound_definitions.obj size:0x8
 _oo_unsigned_char_max = 0x006F01DC sound_definitions.obj size:0x4
+
+# platform_sound_effects_xbox.obj
+?profile_section_platform_sound_build_mixbins@?1??platform_sound_xbox_build_mixbins@@YA_N_NJJMPAU_DSMIXBINVOLUMEPAIR@@PAJ@Z@4Uprofile_section@@A = 0x007EF998 platform_sound_effects_xbox.obj size:0x5F8
+
+# sound_dsound_xbox_source.obj
+?profile_section_sound_source_verify@?1??queue_sound@c_platform_source_datum@@QAEXPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007EE7B0 sound_dsound_xbox_source.obj size:0x5F8
+?profile_section_sound_source_fill@?1??queue_sound@c_platform_source_datum@@QAEXPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007EEDA8 sound_dsound_xbox_source.obj size:0x5F8
+?profile_section_sound_source_pm_queue_sound@?1??queue_sound@c_platform_source_datum@@QAEXPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007EF3A0 sound_dsound_xbox_source.obj size:0x5F8

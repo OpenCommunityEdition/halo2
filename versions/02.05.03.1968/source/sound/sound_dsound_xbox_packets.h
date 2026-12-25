@@ -23,7 +23,7 @@ struct s_sound_packet
 {
 	void *data;
 	unsigned long size;
-	bool last;
+	bool more_packets;
 };
 
 /* ---------- classes */

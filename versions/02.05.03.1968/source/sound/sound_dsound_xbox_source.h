@@ -35,7 +35,7 @@ public:
 	void restart_channel();
 	void verify_channel();
 	bool update_stopped_status(bool force_stop);
-	void fill(bool fetch_packets_too);
+	void fill(bool not_in_callback);
 	void completion_callback(void *packet_context, unsigned long status, bool paused);
 
 	short m_state;

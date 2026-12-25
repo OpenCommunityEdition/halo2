@@ -86,11 +86,11 @@ bool platform_sound_xbox_build_mixbins(bool surround_enabled, long output_effect
 				if (maximum_mixbin_count >= 4)
 				{
 					mixbins[0].dwMixBin = DSMIXBIN_FRONT_LEFT;
-					mixbins[0].lVolume = dsound_volume_from_gain(0.5f * gain, 0);
+					mixbins[0].lVolume = dsound_volume_from_gain(gain * 0.5f, 0);
 					mixbins[1].dwMixBin = DSMIXBIN_FRONT_LEFT;
 					mixbins[1].lVolume = dsound_volume_from_gain(0.0f, 0);
 					mixbins[2].dwMixBin = DSMIXBIN_FRONT_RIGHT;
-					mixbins[2].lVolume = dsound_volume_from_gain(0.5f * gain, 0);
+					mixbins[2].lVolume = dsound_volume_from_gain(gain * 0.5f, 0);
 					mixbins[3].dwMixBin = DSMIXBIN_FRONT_RIGHT;
 					mixbins[3].lVolume = dsound_volume_from_gain(0.0f, 0);
 				}

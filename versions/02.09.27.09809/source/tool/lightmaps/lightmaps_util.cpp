@@ -124,15 +124,18 @@ void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basi
 
 void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vector3d *jittered_vector)
 {
-	real pitch = _real_random(get_random_seed_address(), "lightmap-jittered-pitch", THIS_FILE, 375);
-	real yaw = _real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi);
+	real yaw;
+	real pitch;
 	real_matrix3x3 basis;
 	real_euler_angles2d angles;
 	real_vector3d local_vector;
 
+	pitch = _real_random(get_random_seed_address(), "lightmap-jittered-pitch", THIS_FILE, 375);
+	yaw = _real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi);
+
 	compute_basis_from_normal(vector, &basis);
-	angles.yaw = yaw;
 	angles.pitch = 0.5f * _pi - square_root(pitch) * angle;
+	angles.yaw = yaw;
 	vector3d_from_euler_angles2d(&local_vector, &angles);
 	matrix3x3_transform_vector(&basis, &local_vector, jittered_vector);
 }
@@ -275,9 +278,13 @@ bool lightmap_continue_ray(real_point3d const *point, real_vector3d const *vecto
 	}
 	else
 	{
-		new_vector->i = vector->i - (new_point->x - old_point.x);
-		new_vector->j = vector->j - (new_point->y - old_point.y);
-		new_vector->k = vector->k - (new_point->z - old_point.z);
+		real_point3d difference;
+		difference.x = new_point->x - old_point.x;
+		difference.y = new_point->y - old_point.y;
+		difference.z = new_point->z - old_point.z;
+		new_vector->i = vector->i - difference.x;
+		new_vector->j = vector->j - difference.y;
+		new_vector->k = vector->k - difference.z;
 	}
 
 	return true;
@@ -627,9 +634,11 @@ bool compare_lights_by_luminance(long a, long b, void const *data)
 {
 	c_lightmap_light const *light_a = (c_lightmap_light const *)a;
 	c_lightmap_light const *light_b = (c_lightmap_light const *)b;
-	real luminance_a = light_a->get_luminance() * light_a->m_power;
-
-	return light_b->get_luminance() * light_b->m_power > luminance_a;
+	real power_a = light_a->m_power;
+	real luminance_a = light_a->get_luminance() * power_a;
+	real power_b = light_b->m_power;
+	real luminance_b = light_b->get_luminance() * power_b;
+	return luminance_b > luminance_a;
 }
 
 /* Divides the lights among photon maps, so that no map has lights that are much darker than others. */

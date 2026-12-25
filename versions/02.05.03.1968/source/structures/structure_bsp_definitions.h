@@ -352,7 +352,7 @@ struct structure_cluster_isq_info
 /* Loaded by the geometry cache. */
 struct structure_cluster_data
 {
-	geometry_section section;
+	geometry_section geometry;
 
 	/* word: where each section of the strips ends. A part has first_strip_segment_index and strip_segment_count of them. */
 	tag_block strip_section_end_indices;
@@ -361,7 +361,7 @@ struct structure_cluster_data
 	tag_block strip_section_references;
 
 	structure_cluster_isq_info isq_info;
-	void *runtime_strip_index_buffer;
+	void *runtime_dx8_index_buffer;
 };
 
 struct structure_marker

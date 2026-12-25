@@ -118,7 +118,7 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 		render_model_section_data *m_section_data = TAG_BLOCK_GET_ELEMENT(&m_section->section_data, 0, render_model_section_data);
 
 		tag_set_short(&m_section->rigid_node_index, r_section->vertex_info.rigid_node_index, geometry->nodes.count);
-		write_to_geometry_section(section_index, &m_section->section_info, &m_section_data->section, geometry_compression_flags);
+		write_to_geometry_section(section_index, &m_section->section_info, &m_section_data->geometry, geometry_compression_flags);
 		write_to_geometry_point_data(section_index, &m_section_data->point_data);
 
 		if (r_section->inverse_node_map.count > 0)

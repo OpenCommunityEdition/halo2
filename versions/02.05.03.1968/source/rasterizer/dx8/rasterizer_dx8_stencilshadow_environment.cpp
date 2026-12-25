@@ -46,14 +46,10 @@ bool environment_begin_cluster(structure_cluster const *cluster, structure_clust
 {
 	bool success = true;
 
-	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_position, (IDirect3DVertexBuffer8 *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position])),
-		"IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_position, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position]))");
-	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_texcoord, (IDirect3DVertexBuffer8 *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_texcoord].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_texcoord])),
-		"IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_texcoord, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord]))");
-	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_tangent_space, (IDirect3DVertexBuffer8 *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_tangent_space].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_tangent_space])),
-		"IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_tangent_space, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space]))");
-	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)cluster_data->runtime_strip_index_buffer, 0),
-		"IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)cluster_data->runtime_dx8_index_buffer, 0)");
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_position, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position])));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_texcoord, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord])));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_tangent_space, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space])));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)cluster_data->runtime_dx8_index_buffer, 0));
 
 	{
 		real cluster_color[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -110,8 +106,7 @@ void environment_draw_material(structure_cluster const *cluster, structure_clust
 {
 	bool success = true;
 
-	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].count, material->strip_start_index, material->strip_length - 2),
-		"IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, material->strip_start_index, material->strip_length - 2)");
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, material->strip_start_index, material->strip_length - 2));
 }
 
 void rasterizer_dx8_draw_environment_simple_lighting(void)
@@ -125,7 +120,7 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 	structure_bsp const *structure = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, strip->cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_part const *material = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, strip->part_index, geometry_part);
+	geometry_part const *material = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, strip->part_index, geometry_part);
 
 	if (!geometry_part_type_is_shadow_only(material->type) && !geometry_part_type_is_transparent(material->type) && pass_index == 0)
 	{
@@ -149,10 +144,10 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
 		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 2, D3DTSS_COLOROP, D3DTOP_DISABLE);
 
-		IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_position, (IDirect3DVertexBuffer8 *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position]));
-		IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_texcoord, (IDirect3DVertexBuffer8 *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_texcoord].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_texcoord]));
-		IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_tangent_space, (IDirect3DVertexBuffer8 *)cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_tangent_space].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_tangent_space]));
-		IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)cluster_data->runtime_strip_index_buffer, 0);
+		IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_position, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position]));
+		IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_texcoord, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord]));
+		IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_tangent_space, (IDirect3DVertexBuffer8 *)cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space].hardware_format, rasterizer_vertex_buffer_get_stride(&cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space]));
+		IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)cluster_data->runtime_dx8_index_buffer, 0);
 
 		{
 			real cluster_color[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -192,6 +187,6 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 			IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__TEXSCALE_OFFSET, vsh_constants__texscale, VSH_CONSTANTS__TEXSCALE_COUNT);
 		}
 
-		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->section.vertex_buffers_OLD[_geometry_vertex_buffer_index_position].count, material->strip_start_index, material->strip_length - 2);
+		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, material->strip_start_index, material->strip_length - 2);
 	}
 }

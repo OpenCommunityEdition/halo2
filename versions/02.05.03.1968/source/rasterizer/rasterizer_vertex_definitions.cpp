@@ -944,7 +944,7 @@ long rasterizer_vertex_get_declaration_from_buffer_index(long vertex_buffer_inde
 
 	switch (vertex_buffer_index)
 	{
-	case _geometry_vertex_buffer_index_position:
+	case _geometry_vertex_buffer_position:
 		if (TEST_FLAG(compression_flags, _geometry_compression_position_bit))
 		{
 			switch (geometry_classification)
@@ -1065,7 +1065,7 @@ long rasterizer_vertex_get_declaration_from_buffer_index(long vertex_buffer_inde
 			}
 		}
 		break;
-	case _geometry_vertex_buffer_index_texcoord:
+	case _geometry_vertex_buffer_texcoord:
 		match_assert(THIS_FILE, 1120, !transparent);
 
 		if (TEST_FLAG(compression_flags, _geometry_compression_texcoord_bit))
@@ -1077,7 +1077,7 @@ long rasterizer_vertex_get_declaration_from_buffer_index(long vertex_buffer_inde
 			vertex_declaration_index= _rasterizer_vertex_declaration_texcoord;
 		}
 		break;
-	case _geometry_vertex_buffer_index_tangent_space:
+	case _geometry_vertex_buffer_tangent_space:
 		match_assert(THIS_FILE, 1131, !transparent);
 
 		if (rasterizer_vertex_type_is_always_compressed(_rasterizer_vertex_type_tangent_space))

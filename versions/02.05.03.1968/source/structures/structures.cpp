@@ -320,7 +320,7 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 					long vertex_index;
 					real_point3d points[NUMBER_OF_VERTICES_PER_TRIANGLE];
 					long strip_triangle_index;
-					word *triangle_strip_indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.strip_indices, surface_reference->strip_index, word);
+					word *triangle_strip_indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.strip_indices, surface_reference->strip_index, word);
 					bool triangle_is_valid = false;
 
 					structure_bsp_find_material_for_strip_index(structure, leaf->cluster_index, surface_reference->strip_index, &lightmap_index, &local_part_index, &strip_triangle_index);
@@ -330,11 +330,11 @@ bool structure_render_surface_from_point_and_leaf(real_point3d const *point, lon
 					vertex_order[1] = winding == 0;
 					vertex_order[2] = 2;
 
-					if (cluster_data->section.raw_vertices.count > 0)
+					if (cluster_data->geometry.raw_vertices.count > 0)
 					{
 						for (vertex_index = 0; vertex_index < NUMBER_OF_VERTICES_PER_TRIANGLE; vertex_index++)
 						{
-							points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, triangle_strip_indices[vertex_order[vertex_index]], geometry_vertex)->position;
+							points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.raw_vertices, triangle_strip_indices[vertex_order[vertex_index]], geometry_vertex)->position;
 						}
 
 						triangle_is_valid = true;

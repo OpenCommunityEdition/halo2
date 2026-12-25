@@ -380,9 +380,9 @@ static bool render_model_postprocess(long tag_index, bool for_editing)
 					render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
 					long part_index;
 
-					for (part_index = 0; part_index < section_data->section.parts.count; part_index++)
+					for (part_index = 0; part_index < section_data->geometry.parts.count; part_index++)
 					{
-						geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
+						geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, part_index, geometry_part);
 						geometry_material *material = TAG_BLOCK_GET_ELEMENT(&render_model->materials, part->material_index, geometry_material);
 
 						material->uv_space_per_world_unit_magic_number = MAX(material->uv_space_per_world_unit_magic_number, part->uv_space_per_world_unit_magic_number);
@@ -444,7 +444,7 @@ static bool render_model_postprocess(long tag_index, bool for_editing)
 				{
 					render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
 
-					geometry_postprocess_check_material_transparency(tag_index, &section_data->section, &render_model->materials);
+					geometry_postprocess_check_material_transparency(tag_index, &section_data->geometry, &render_model->materials);
 				}
 			}
 		}
@@ -481,18 +481,18 @@ static bool render_model_postprocess_section_block(long tag_index, render_model_
 
 			section->section_info.geometry_compression_flags &= ~(FLAG(_geometry_compression_position_bit) | FLAG(_geometry_compression_texcoord_bit));
 
-			if (geometry_postprocess(tag_index, &section_data->section, &section_data->point_data, &section_data->shadow_info, &section->section_info, NULL))
+			if (geometry_postprocess(tag_index, &section_data->geometry, &section_data->point_data, &section_data->shadow_info, &section->section_info, NULL))
 			{
-				if (get_runtime_platform_type() != _runtime_platform_xbox && section_data->section.strip_indices.count > 0)
+				if (get_runtime_platform_type() != _runtime_platform_xbox && section_data->geometry.strip_indices.count > 0)
 				{
-					long triangle_count = section_data->section.strip_indices.count - 2;
+					long triangle_count = section_data->geometry.strip_indices.count - 2;
 					triangle_buffer buffer;
 
 					match_assert(THIS_FILE, 725, triangle_count>0);
 
-					if (rasterizer_triangle_buffer_new(&buffer, _triangle_buffer_type_precompiled_strip, triangle_count, section_data->section.strip_indices.address))
+					if (rasterizer_triangle_buffer_new(&buffer, _triangle_buffer_type_precompiled_strip, triangle_count, section_data->geometry.strip_indices.address))
 					{
-						section_data->dsq_info.runtime_strip_index_buffer = buffer.hardware_format;
+						section_data->runtime_dx8_index_buffer = buffer.hardware_format;
 					}
 					else
 					{
@@ -540,8 +540,8 @@ static void render_model_section_data_delete(tag_block *block, long section_data
 {
 	render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(block, section_data_index, render_model_section_data);
 
-	geometry_delete(&section_data->section);
-	rasterizer_index_buffer_delete(section_data->dsq_info.runtime_strip_index_buffer);
+	geometry_delete(&section_data->geometry);
+	rasterizer_index_buffer_delete(section_data->runtime_dx8_index_buffer);
 }
 
 #endif // TAG_BUILD

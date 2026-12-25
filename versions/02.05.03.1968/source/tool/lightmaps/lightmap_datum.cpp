@@ -461,8 +461,8 @@ void process_structure()
 		structure_bsp *structure = global_structure_bsp_get();
 		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster));
 
-		geometry->add_section(&cluster_data->section, cluster_index, global_identity4x3);
-		find_glowy_surfaces_in_section(&cluster_data->section, &structure->materials, global_identity4x3);
+		geometry->add_section(&cluster_data->geometry, cluster_index, global_identity4x3);
+		find_glowy_surfaces_in_section(&cluster_data->geometry, &structure->materials, global_identity4x3);
 		progress_update(cluster_index, cluster_count);
 	}
 	progress_done();
@@ -473,7 +473,7 @@ void process_structure()
 	{
 		structure_bsp *structure = global_structure_bsp_get();
 		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster));
-		c_texture_atlas *atlas = build_atlas(parameterized_geometry, cluster_index, &cluster_data->section);
+		c_texture_atlas *atlas = build_atlas(parameterized_geometry, cluster_index, &cluster_data->geometry);
 		structure_lightmap *lightmap = structure_lightmap_definition_get(global_lightmap_control.structure_lightmap_index);
 		structure_lightmap_group *lightmap_group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
 		long lightmap_section_index = tag_block_add_element(&lightmap_group->sections);
@@ -484,7 +484,7 @@ void process_structure()
 			c_per_pixel_lightmap_datum *datum = new c_per_pixel_lightmap_datum;
 
 			datum->m_atlas = atlas;
-			datum->m_section = &cluster_data->section;
+			datum->m_section = &cluster_data->geometry;
 			datum->m_section_index = lightmap_section_index;
 			datum->m_type = _lightmap_datum_type_structure;
 			global_lightmap_control.lightmap_data.push_back(datum);
@@ -557,8 +557,8 @@ void process_scenery_object(long scenario_scenery_index)
 					{
 						render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&model_section->section_data, 0, render_model_section_data);
 
-						valid = geometry->add_section(&section_data->section, section_index, &transform) && valid;
-						find_glowy_surfaces_in_section(&section_data->section, &render_model->materials, &transform);
+						valid = geometry->add_section(&section_data->geometry, section_index, &transform) && valid;
+						find_glowy_surfaces_in_section(&section_data->geometry, &render_model->materials, &transform);
 					}
 				}
 
@@ -576,7 +576,7 @@ void process_scenery_object(long scenario_scenery_index)
 							if (model_section->section_data.count > 0)
 							{
 								render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&model_section->section_data, 0, render_model_section_data);
-								c_texture_atlas *atlas = build_atlas(parameterized_geometry, section_index, &section_data->section);
+								c_texture_atlas *atlas = build_atlas(parameterized_geometry, section_index, &section_data->geometry);
 
 								if (atlas)
 								{
@@ -585,7 +585,7 @@ void process_scenery_object(long scenario_scenery_index)
 									c_per_pixel_lightmap_datum *datum = new c_per_pixel_lightmap_datum;
 
 									datum->m_atlas = atlas;
-									datum->m_section = &section_data->section;
+									datum->m_section = &section_data->geometry;
 									datum->m_section_index = lightmap_section_index;
 									datum->m_scenery_object_index = scenery_object_index;
 									datum->m_type = _lightmap_datum_type_scenery_object;
@@ -608,7 +608,7 @@ void process_scenery_object(long scenario_scenery_index)
 								c_per_vertex_lightmap_datum *datum = new c_per_vertex_lightmap_datum;
 
 								datum->m_geometry = geometry;
-								datum->m_section = &section_data->section;
+								datum->m_section = &section_data->geometry;
 								datum->m_section_index = lightmap_section_index;
 								datum->m_scenery_object_index = scenery_object_index;
 								datum->m_type = _lightmap_datum_type_scenery_object;

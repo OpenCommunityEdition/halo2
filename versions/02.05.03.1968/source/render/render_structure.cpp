@@ -194,7 +194,7 @@ static void render_structure_build_geometry(long visible_cluster_count, long *vi
 					}
 				}
 
-				for (long part_index = 0; part_index < cluster_data->section.parts.count; part_index++)
+				for (long part_index = 0; part_index < cluster_data->geometry.parts.count; part_index++)
 				{
 					long material_strip_index_count = render_structure_build_material_strip(cluster_index, part_index, section_visible_bitvector, &out_geometry->strip_indices[strip_index_count], NUMBEROF(out_geometry->strip_indices) - strip_index_count);
 
@@ -225,9 +225,9 @@ static long render_structure_build_material_strip(long cluster_index, long part_
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->geometry.parts, part_index, geometry_part);
 	long index_count = 0;
-	word const *indices = (word const *)cluster_data->section.strip_indices.address;
+	word const *indices = (word const *)cluster_data->geometry.strip_indices.address;
 	long end_index;
 	long section_index;
 	long section_end;
@@ -456,7 +456,7 @@ void render_structure(long scene_type, void (*begin_proc)(void), bool (*begin_cl
 
 		if (cluster_valid)
 		{
-			geometry_part *part = TAG_BLOCK_GET_ELEMENT(&data->section.parts, strip->part_index, geometry_part);
+			geometry_part *part = TAG_BLOCK_GET_ELEMENT(&data->geometry.parts, strip->part_index, geometry_part);
 			bool part_valid = true;
 
 			if (begin_part_proc)

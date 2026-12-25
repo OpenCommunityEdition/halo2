@@ -405,10 +405,10 @@ static void rasterizer_model_compute_memory_usage(s_rendered_model_info const *i
 		s_rasterizer_model_region_memory_usage *region_usage= &memory_usage->regions[region_index];
 
 		if (section->section_info.geometry_classification==_geometry_classification_skinned &&
-			section->section_info.opaque_vertex_count>0 &&
+			section->section_info.opaque_vertex_count_OLD>0 &&
 			section->section_info.opaque_point_count_OLD>0)
 		{
-			region_usage->vertex_count+= section->section_info.opaque_vertex_count;
+			region_usage->vertex_count+= section->section_info.opaque_vertex_count_OLD;
 			region_usage->vertex_stride= sizeof(real_point3d);
 			SET_FLAG(region_usage->flags, _region_memory_usage_has_vertices_bit, true);
 			region_usage->plane_count+= section->section_info.software_plane_count;

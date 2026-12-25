@@ -155,13 +155,12 @@ struct render_model_dsq_info
 
 	word carmack_silhouette_quad_count;
 	word pad26;
-	void *runtime_strip_index_buffer;
 };
 
 /* Loaded by the geometry cache. */
 struct render_model_section_data
 {
-	geometry_section section;
+	geometry_section geometry;
 	geometry_point_data point_data;
 
 	/* byte: the index in the model of every node the section uses */
@@ -169,6 +168,8 @@ struct render_model_section_data
 
 	render_model_shadow_info shadow_info;
 	render_model_dsq_info dsq_info;
+
+	void *runtime_dx8_index_buffer;
 };
 
 /* An edge that the section of another region also has. */

@@ -1156,7 +1156,7 @@ static bool scenario_lightmap_is_valid(void)
 				structure_lightmap_section *section = TAG_BLOCK_GET_ELEMENT(&lightmap_group->sections, cluster_index, structure_lightmap_section);
 				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp->clusters, cluster_index, structure_cluster);
 
-				if (section->bitmap_index == NONE && cluster->section_info.opaque_vertex_count > 0)
+				if (section->bitmap_index == NONE && cluster->section_info.opaque_vertex_count_OLD > 0)
 				{
 					valid = false;
 				}

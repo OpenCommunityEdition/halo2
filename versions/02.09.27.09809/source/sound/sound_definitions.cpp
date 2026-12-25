@@ -957,9 +957,7 @@ static long sound_command_update_skip_fraction(long tag_index, __int64 offset)
 
 			if (tag_find_block_from_offset(tag_index, permutation_result.block_offset, &pitch_range_result) && pitch_range_result.block && IN_RANGE(pitch_range_result.element_index, 0, pitch_range_result.block->count - 1) && pitch_range_result.block->definition == &sound_pitch_range_block)
 			{
-				s_cache_file_sound_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation);
-
-				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_skip_fraction, pitch_range_result.element_index, permutation_result.element_index, permutation->skip_fraction, 0.0f, 0.0f);
+				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_skip_fraction, pitch_range_result.element_index, permutation_result.element_index, TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation)->skip_fraction, 0.0f, 0.0f);
 			}
 		}
 	}
@@ -985,9 +983,7 @@ static long sound_command_update_permutation_gain(long tag_index, __int64 offset
 
 			if (tag_find_block_from_offset(tag_index, permutation_result.block_offset, &pitch_range_result) && pitch_range_result.block && IN_RANGE(pitch_range_result.element_index, 0, pitch_range_result.block->count - 1) && pitch_range_result.block->definition == &sound_pitch_range_block)
 			{
-				s_cache_file_sound_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation);
-
-				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_gain, pitch_range_result.element_index, permutation_result.element_index, permutation->gain_db.to_real(), 0.0f, 0.0f);
+				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_gain, pitch_range_result.element_index, permutation_result.element_index, TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation)->gain_db.to_real(), 0.0f, 0.0f);
 			}
 		}
 	}

@@ -84,15 +84,18 @@ public:
 template<typename t_node>
 bool intermediate_skeleton::create(t_node *source_nodes, long node_count)
 {
-	bool has_parent_indices = false;
-	bool has_child_indices = false;
-	bool has_sibling_indices = false;
+	bool has_parent_indices;
+	bool has_child_indices;
+	bool has_sibling_indices;
 	bool has_child_sibling_indices;
 	bool result;
 	long source_index;
 	short node_index;
 
 	root_node_index = NONE;
+	has_parent_indices = false;
+	has_child_indices = false;
+	has_sibling_indices = false;
 
 	for (source_index = 0; source_index < node_count; source_index++)
 	{
@@ -188,7 +191,7 @@ bool intermediate_skeleton::process_match(t_node *source_nodes, long node_count)
 template<typename t_element>
 bool intermediate_skeleton::apply_array_reorder(t_element *elements, long element_count)
 {
-	if (sorted_to_original_indices.count)
+	if (sorted_to_original_indices.size() > 0)
 	{
 		array_template<t_element> reordered_elements;
 		unsigned long index;

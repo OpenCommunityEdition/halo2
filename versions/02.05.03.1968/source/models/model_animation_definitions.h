@@ -14,7 +14,8 @@
 enum
 {
 	MAXIMUM_FRAMES_PER_ANIMATION = 2048,
-	MAXIMUM_NODES_PER_ANIMATION = 64
+	MAXIMUM_NODES_PER_ANIMATION = 64,
+	MAXIMUM_ANIMATIONS_PER_GRAPH = 512
 };
 
 enum
@@ -23,6 +24,16 @@ enum
 	_animation_world_relative_bit,
 	_animation_25Hz_bit,
 	NUMBER_OF_ANIMATION_FLAGS
+};
+
+/* animation.compression_setting */
+enum
+{
+	_animation_compression_setting_high = 0,
+	_animation_compression_setting_medium,
+	_animation_compression_setting_low,
+	_animation_compression_setting_off,
+	NUMBER_OF_ANIMATION_COMPRESSION_SETTINGS
 };
 
 /* ---------- forward declarations */
@@ -54,7 +65,9 @@ struct animation
 	real runtime_normalized_weight;
 	tag_data frame_info;
 	unsigned long nodes_with_translation_flags[2];
-	long unused_translation[2];
+	long unique_identifier;
+	short compression_setting;
+	short pad;
 	unsigned long nodes_with_rotation_flags[2];
 	long unused_rotation[2];
 	unsigned long nodes_with_scale_flags[2];
@@ -134,6 +147,15 @@ struct animation_graph_sound_reference
 	long crazy_unused;
 };
 
+struct animation_graph_object_overlay
+{
+	short animation_index;
+	short function_index;
+	short mode;
+	word pad;
+	long unused[3];
+};
+
 struct animation_aiming_screen_bounds
 {
 	real negative_yaw_delta;
@@ -146,37 +168,121 @@ struct animation_aiming_screen_bounds
 	short positive_pitch_frame_count;
 };
 
+struct animation_graph_animation_index
+{
+	short animation_index;
+};
+
+struct animation_graph_ik_point
+{
+	c_old_string_id marker_name;
+	c_old_string_id attach_to_marker_name;
+};
+
+struct animation_graph_weapon_type
+{
+	c_old_string_id label;
+	long unused[4];
+	tag_block animations;                            /* animation_graph_animation_index */
+};
+
+struct animation_graph_weapon_class
+{
+	c_old_string_id label;
+	c_old_string_id grip_marker_name;
+	c_old_string_id hand_marker_name;
+	animation_aiming_screen_bounds aiming_screen_bounds;
+	long unused[8];
+	tag_block animations;                            /* animation_graph_animation_index */
+	tag_block ik_points;                             /* animation_graph_ik_point */
+	tag_block weapon_types;                          /* animation_graph_weapon_type */
+};
+
+struct animation_graph_unit_seat
+{
+	c_old_string_id label;
+	animation_aiming_screen_bounds looking_screen_bounds;
+	long unused[2];
+	tag_block animations;                            /* animation_graph_animation_index */
+	tag_block ik_points;                             /* animation_graph_ik_point */
+	tag_block weapon_classes;                        /* animation_graph_weapon_class */
+};
+
+struct animation_graph_weapon_animations
+{
+	long unused[4];
+	tag_block animations;                            /* animation_graph_animation_index */
+};
+
+struct animation_graph_vehicle_suspension_animation
+{
+	short mass_point_index;
+	short animation_index;
+	real full_extension_ground_depth;
+	real full_compression_ground_depth;
+	long unused[2];
+};
+
+struct animation_graph_vehicle_animations
+{
+	animation_aiming_screen_bounds steering_screen_bounds;
+	long unused[17];
+	tag_block animations;                            /* animation_graph_animation_index */
+	tag_block suspension_animations;                 /* animation_graph_vehicle_suspension_animation */
+};
+
+struct animation_graph_device_animations
+{
+	long unused[21];
+	tag_block animations;                            /* animation_graph_animation_index */
+};
+
+struct animation_graph_first_person_weapon_animations
+{
+	long unused[4];
+	tag_block animations;                            /* animation_graph_animation_index */
+};
+
 struct animation_graph
 {
-	tag_block object_overlays;
-	tag_block unit_seats;
-	tag_block weapon_animations;
-	tag_block vehicle_animations;
-	tag_block device_animations;
-	tag_block unit_damage_animations;
-	tag_block first_person_weapon_animations;
-
-	/* animation_graph_sound_reference */
-	tag_block sound_references;
+	tag_block object_overlays;                       /* animation_graph_object_overlay */
+	tag_block unit_seats;                            /* animation_graph_unit_seat */
+	tag_block weapon_animations;                     /* animation_graph_weapon_animations */
+	tag_block vehicle_animations;                    /* animation_graph_vehicle_animations */
+	tag_block device_animations;                     /* animation_graph_device_animations */
+	tag_block unit_damage_animations;                /* animation_graph_animation_index */
+	tag_block first_person_weapon_animations;        /* animation_graph_first_person_weapon_animations */
+	tag_block sound_references;                      /* animation_graph_sound_reference */
 
 	real limp_body_node_collision_radius;
 	word flags;
 	word pad;
+	tag_block nodes;                                 /* animation_graph_node */
+	tag_block animations;                            /* animation */
+	tag_reference inherited_animation_graph;
+	tag_data inherited_animation_graph_nodes_remap_table;
+	unsigned long node_list_checksum;
+	long animation2_graph_index;
+	long unused[10];
+};
 
-	/* animation_graph_node */
-	tag_block nodes;
+struct string_list
+{
+	long count;
+	char const **strings;
+};
 
-	/* animation */
-	tag_block animations;
-
-	byte unknown_80[28];
-	tag_reference animation2_graph;
+/* the animations of a block, in the order of its elements */
+struct animation_list
+{
+	long count;
+	char const **names;
 };
 
 /* ---------- macros */
 
 #define animation_graph_definition_get(index) ((struct animation_graph *)tag_get(MODEL_ANIMATION_GRAPH_TAG, index))
-#define animation_graph_get_animation2_graph(graph) ((graph)->animation2_graph.index == NONE ? NULL : animation2_graph_definition_get((graph)->animation2_graph.index))
+#define animation_graph_get_animation2_graph(graph) ((graph)->animation2_graph_index == NONE ? NULL : animation2_graph_definition_get((graph)->animation2_graph_index))
 
 /* ---------- prototypes/MODEL_ANIMATION_DEFINITIONS.CPP */
 
@@ -184,7 +290,28 @@ void *animation_get_frame_data(animation const *animation, short frame_index);
 void *animation_get_frame_info(animation const *animation, short frame_index, short size);
 animation *animation_graph_get_animation(animation_graph const *animation_graph, short animation_index);
 
+#ifdef TAG_BUILD
+animation_graph_unit_seat *find_or_add_seat(animation_graph *animation_graph, char const *name, bool *added);
+animation_graph_weapon_class *find_weapon_class(animation_graph_unit_seat *seat, char const *name);
+animation_graph_weapon_class *find_or_add_weapon_class(animation_graph_unit_seat *seat, char const *name, bool *added);
+animation_graph_weapon_type *find_or_add_weapon_type(animation_graph_weapon_class *weapon_class, char const *name, bool *added);
+#endif
+
 /* ---------- globals */
+
+#ifdef TAG_BUILD
+extern string_list damage_type_strings;
+extern string_list damage_direction_strings;
+extern string_list damage_part_strings;
+
+extern animation_list weapon_type_animation_list;
+extern animation_list weapon_class_animation_list;
+extern animation_list unit_seat_animation_list;
+extern animation_list first_person_weapon_animation_list;
+extern animation_list weapon_animation_list;
+extern animation_list vehicle_animation_list;
+extern animation_list device_animation_list;
+#endif
 
 extern string_id damage_type_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_TYPES];
 extern string_id damage_direction_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS];

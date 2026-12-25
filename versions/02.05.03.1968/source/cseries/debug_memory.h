@@ -101,4 +101,30 @@ void xbox_memory_consumer_end(void);
 #endif
 #endif
 
+/* ---------- inline code */
+
+#ifndef _XBOX
+
+#define match_new(file, line) new(file, line, 0)
+#define match_delete(file, line, pointer) debug_delete(pointer, file, line)
+
+inline void *operator new(size_t size, char const *file, long line, long alignment_bits)
+{
+	return debug_malloc(size, alignment_bits, file, line, NULL, NULL, NULL);
+}
+
+inline void operator delete(void *pointer, char const *file, long line, long alignment_bits)
+{
+	debug_free(pointer, file, line);
+}
+
+template<typename t_type>
+inline void debug_delete(t_type *pointer, char const *file, long line)
+{
+	pointer->~t_type();
+	debug_free(pointer, file, line);
+}
+
+#endif // !_XBOX
+
 #endif // __DEBUG_MEMORY_H__

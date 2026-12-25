@@ -284,7 +284,7 @@ static void rasterizer_model_compute_lighting(
 		model->lighting= object_get_cached_render_lighting(object_get_ultimate_parent(parameters->object_index), (real)level_of_detail_pixels);
 		object= object_get(parameters->object_index);
 		if ((object->object.type==_object_type_biped || object->object.type==_object_type_vehicle) &&
-			render_model_check_shadow_manifold(model->render_model_index, object->object.region_permutations))
+			render_model_check_shadow_manifold(model->render_model_index, object->object.region_states))
 		{
 			model->shadow_manifold= true;
 		}
@@ -327,7 +327,7 @@ static void rasterizer_model_compute_region_section_indices(
 	render_model= render_model_definition_get(info->render_model_index);
 	for (region_index= 0; region_index<render_model->regions.count; region_index++)
 	{
-		long permutation_index= object ? object->object.region_permutations[region_index] : 0;
+		long permutation_index= object ? object->object.region_states[region_index] : 0;
 		render_model_region const *region= TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region);
 		render_model_permutation const *permutation= TAG_BLOCK_GET_ELEMENT(&region->permutations, PIN(permutation_index, 0, region->permutations.count - 1), render_model_permutation);
 		long section_index= permutation->section_indices[info->level_of_detail];

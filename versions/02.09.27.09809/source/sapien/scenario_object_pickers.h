@@ -7,12 +7,32 @@
 #include <vector>
 
 #include "boost/shared_ptr.hpp"
+#include "math/real_math.h"
+#include "sapien/create_tool_move_task.h"
 #include "sapien/scenario_object_picker_container.h"
 
 /* ---------- types */
 
-class c_scenario_object_picker;
 class scenario_object_collection;
+
+struct s_picker_object_reference
+{
+	scenario_object_collection *collection;
+	long object_index;
+};
+
+struct s_picker_ray
+{
+	real_point3d origin;
+	real_vector3d direction;
+};
+
+/* one handle of an object */
+class c_scenario_object_picker
+{
+public:
+	virtual bool hit_test(s_picker_object_reference const &object, s_picker_ray const &ray, long type, real_point3d *hit_point) = 0;
+};
 
 /* A container whose pickers, and the tasks that belong to them, are objects of their own. */
 class c_scenario_object_picker_container_base : public scenario_object_picker_container
@@ -28,14 +48,14 @@ protected:
 	virtual long get_picker_count() const;
 	virtual long get_move_task_count() const;
 
-	/* the picker that the keys select */
-	virtual long get_active_picker_index() const = 0;
+	/* one bit for each picker that the keys allow */
+	virtual unsigned long get_active_picker_flags() const = 0;
 
 	virtual scenario_object_collection &get_collection() const = 0;
 	virtual c_scenario_object_picker *get_picker(long index) const;
 	virtual create_tool_move_task *get_picker_move_task(long index) const;
 
-	void set_picker(long index, c_scenario_object_picker *picker, create_tool_move_task *move_task);
+	void set_picker(unsigned long index, c_scenario_object_picker *picker, create_tool_move_task *move_task);
 
 private:
 	std::vector<boost::shared_ptr<c_scenario_object_picker> > m_pickers;
@@ -62,7 +82,7 @@ public:
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:
-	virtual long get_active_picker_index() const;
+	virtual unsigned long get_active_picker_flags() const;
 
 	virtual scenario_object_collection &get_collection() const
 	{
@@ -93,7 +113,7 @@ public:
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:
-	virtual long get_active_picker_index() const;
+	virtual unsigned long get_active_picker_flags() const;
 
 	virtual scenario_object_collection &get_collection() const
 	{
@@ -125,7 +145,7 @@ public:
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:
-	virtual long get_active_picker_index() const;
+	virtual unsigned long get_active_picker_flags() const;
 
 	virtual scenario_object_collection &get_collection() const
 	{

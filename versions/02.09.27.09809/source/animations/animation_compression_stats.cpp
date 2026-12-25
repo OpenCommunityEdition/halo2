@@ -320,16 +320,20 @@ static void write_graph_statistics(s_file_reference *file, long graph_index)
 	}
 }
 
-static void write_static_data(s_file_reference *file, char const *prefix, c_model_animation_graph const *graph, c_model_animation const *animation)
+static void write_static_data(c_model_animation_graph const *graph, c_model_animation const *animation, s_file_reference *file, char const *prefix)
 {
 	if (animation->data_sizes.contains_default_data())
 	{
 		c_animation_data animation_data;
-		real_orientation orientation = *global_identity_orientation;
+		real_orientation orientation;
 		long node_index;
 
 		animation->get_local_animation_data(&animation_data);
 		g_settings.data_header = (s_animation_codec_header const *)animation_data.get_default_data();
+		orientation = *global_identity_orientation;
+		g_settings.frame_index_a = 0;
+		g_settings.frame_index_b = 0;
+		g_settings.subframe_time = 0.0f;
 		g_workspace.output = &orientation;
 		g_workspace.rotation_node_index = 0;
 		g_workspace.translation_node_index = 0;
@@ -408,7 +412,7 @@ static void write_static_data(s_file_reference *file, char const *prefix, c_mode
 
 /* a line for each node, with an X for each frame that is a key */
 template<typename t_time>
-static void write_component_keys(s_file_reference *file, char const *prefix, c_model_animation_graph const *graph, c_model_animation const *animation, char const *title, unsigned long const *node_flags, s_animation_codec_header const *header, long packed_data_offset, long time_offset)
+__forceinline static void write_component_keys(s_file_reference *file, char const *prefix, c_model_animation_graph const *graph, c_model_animation const *animation, char const *title, unsigned long const *node_flags, s_animation_codec_header const *header, long packed_data_offset, long time_offset)
 {
 	unsigned long const *key_data = (unsigned long const *)((byte const *)header + packed_data_offset);
 	long component_node_index = 0;
@@ -453,7 +457,7 @@ static void write_component_keys(s_file_reference *file, char const *prefix, c_m
 }
 
 template<typename t_time>
-static void write_keys(s_file_reference *file, char const *prefix, c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *header)
+static void write_keys(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *header, s_file_reference *file, char const *prefix)
 {
 	s_keyframe_codec_header const *keyframe_header = (s_keyframe_codec_header const *)header;
 	c_animation_data animation_data;
@@ -464,7 +468,7 @@ static void write_keys(s_file_reference *file, char const *prefix, c_model_anima
 	write_component_keys<t_time>(file, prefix, graph, animation, "scale keys\r\n", animation_data.get_animated_scale_flags(), header, header->scale_offset, keyframe_header->scale_key_time_offset);
 }
 
-static void write_animation_data(s_file_reference *file, char const *prefix, c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *header)
+static void write_animation_data(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *header, s_file_reference *file, char const *prefix)
 {
 	if (animation && header && file)
 	{
@@ -475,10 +479,10 @@ static void write_animation_data(s_file_reference *file, char const *prefix, c_m
 			switch (description->time_value)
 			{
 			case k_keyframe_time_byte:
-				write_keys<byte>(file, prefix, graph, animation, header);
+				write_keys<byte>(graph, animation, header, file, prefix);
 				break;
 			case k_keyframe_time_word:
-				write_keys<word>(file, prefix, graph, animation, header);
+				write_keys<word>(graph, animation, header, file, prefix);
 				break;
 			}
 		}
@@ -486,11 +490,11 @@ static void write_animation_data(s_file_reference *file, char const *prefix, c_m
 
 	if (animation && file)
 	{
-		write_static_data(file, prefix, graph, animation);
+		write_static_data(graph, animation, file, prefix);
 	}
 }
 
-static void write_animation(s_file_reference *file, c_model_animation_graph const *graph, c_model_animation const *animation)
+static void write_animation(c_model_animation_graph const *graph, c_model_animation const *animation, s_file_reference *file)
 {
 	if (animation->contains_compressed_data())
 	{
@@ -501,7 +505,7 @@ static void write_animation(s_file_reference *file, c_model_animation_graph cons
 		header = (s_animation_codec_header const *)animation_data.get_compressed_data();
 		file_printf(file, " %s\r\n", string_id_get_string_const(animation->name));
 		file_printf(file, " CODEC #%i '%s' ERROR= %.04f, RATE= %.04f, SCORE= %.04f\r\n", header->compression_type, g_codec_descriptions[header->compression_type].name, header->error_value, header->compression_rate, compute_codec_score(header->error_value, header->compression_rate));
-		write_animation_data(file, "  ", graph, animation, header);
+		write_animation_data(graph, animation, header, file, "  ");
 	}
 
 	file_printf(file, "\r\n");
@@ -522,7 +526,7 @@ static void write_graph_keys(s_file_reference *file, long graph_index)
 			c_model_animation const *animation = graph->get_local_animation(animation_index);
 
 			file_printf(file, "%s\r\n", tag_get_name(graph_index));
-			write_animation(file, graph, animation);
+			write_animation(graph, animation, file);
 		}
 	}
 }

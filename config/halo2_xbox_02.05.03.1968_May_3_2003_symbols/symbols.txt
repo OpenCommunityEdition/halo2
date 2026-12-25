@@ -628,7 +628,7 @@ _IDirect3DVertexBuffer8_Register@8 = 0x001FB340 rasterizer_xbox_vertex_buffers.o
 _IDirect3DIndexBuffer8_Unlock@4 = 0x001FBC30 rasterizer_xbox_vertex_buffers.obj
 
 # rasterizer_xbox_submit.obj
-_rasterizer_submit_indices_profile = 0x007DEFF0 rasterizer_xbox_submit.obj size:0x5F8
+?profile_section_rasterizer_submit_indices@?1??rasterizer_submit_indices@@YA_NKPBGJJ@Z@4Uprofile_section@@A = 0x007DEFF0 rasterizer_xbox_submit.obj size:0x5F8
 
 # rasterizer_xbox_vertex_buffers.obj
 _D3DVertexBuffer_Unlock@4 = 0x001FB580 rasterizer_xbox_vertex_buffers.obj
@@ -1751,12 +1751,12 @@ _render_screen_flash_type_map = 0x007EBCB8 player_effects.obj size:0xE
 ?compare_region_cluster_indices@@YA_NJJPBUvisibility_region@@@Z = 0x00209DD0 visibility.obj
 
 # visibility.obj
-_profile_section_visibility_build_portals_build_geneology = 0x008012B0 visibility.obj size:0x5F8
-_profile_section_visibility_build_portals_build_region = 0x008018A8 visibility.obj size:0x5F8
-_profile_section_visibility_build_portals_merge = 0x00801EA0 visibility.obj size:0x5F8
-_profile_section_visibility_build_portals_traverse = 0x00802498 visibility.obj size:0x5F8
-_profile_section_visibility_build_region_from_projections = 0x00802A90 visibility.obj size:0x5F8
-_visibility_project_connected_points_clipped_section = 0x00803090 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_build_geneology@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x008012B0 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_build_region@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x008018A8 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_merge@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00801EA0 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_traverse@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00802498 visibility.obj size:0x5F8
+?profile_section_visibility_build_region_from_projections@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00802A90 visibility.obj size:0x5F8
+?profile_section_visibility_project_connected_points_clipped@?1??visibility_project_connected_points_clipped@@YA_NPBUvisibility_projection@@MPBTreal_point3d@@JPAT3@PAFJPATreal_rectangle3d@@_N55@Z@4Uprofile_section@@A = 0x00803090 visibility.obj size:0x5F8
 
 # player_rumble.obj
 _rumble_globals = 0x00C9E0E0 player_rumble.obj size:0x4
@@ -1962,7 +1962,7 @@ _enumeration_results = 0x00CFCB38 hs.obj size:0x4
 _enumeration_substring = 0x00CFCB3C hs.obj size:0x4
 
 # hs.obj
-_hs_update_section = 0x007E6170 hs.obj size:0x5F8
+?profile_section_hs_update@?1??hs_update@@YAXXZ@4Uprofile_section@@A = 0x007E6170 hs.obj size:0x5F8
 
 
 # rasterizer_xbox_motion_sensor.obj
@@ -2036,7 +2036,7 @@ _k_behavior_return_continue = 0x0081D6A4 behavior_avoid.obj size:0x4
 ?game_remote_debug_reporting_dispose@@YAXXZ = 0x000ABF80 game.obj
 _g_game_systems = 0x006F7808 game.obj size:0x5B0
 ?global_campaign_difficulty_level_names@@3PAPBDA = 0x007DE590 game.obj size:0x10
-_profile_game_update = 0x007DE5A0 game.obj size:0x5F8
+?profile_section_game_update@?1??game_tick@@YAXXZ@4Uprofile_section@@A = 0x007DE5A0 game.obj size:0x5F8
 _game_globals = 0x00AEE4A4 game.obj size:0x4
 ?render_submit_models@@YAXJ@Z = 0x0012F600 render_submit.obj
 ?render_submit_model@@YAXJJ@Z = 0x0012F670 render_submit.obj
@@ -2265,7 +2265,7 @@ _eol_characters = 0x0073E3AC hs_compile.obj size:0x2
 ?verify_item_location@@YAXJ@Z = 0x001A9780 items.obj
 ?item_adjust_for_angular_velocity_change@@YAXJ@Z = 0x001AA330 items.obj
 ?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PAT2@@Z = 0x001AA480 items.obj
-_item_update_section = 0x007F95C8 items.obj size:0x5F8
+?profile_section_item_update@?1??item_update@@YA_NJ@Z@4Uprofile_section@@A = 0x007F95C8 items.obj size:0x5F8
 ?item_maximum_speed@?1??item_update@@YA_NJ@Z@4MB = 0x0071492C items.obj size:0x4
 
 
@@ -2384,12 +2384,12 @@ _g_bitstream_value_names = 0x00803708 bitstream.obj size:0x1C
 ?build_path_links_for_sector@@YAFPBUpathfinding_data@@JPAUpath_link@@@Z = 0x002A2590 path.obj
 
 # path.obj
-_ai_path_approach_point_from_origin_section = 0x00810928 path.obj size:0x5F8
-_ai_path_distance_from_origin_section = 0x00810F20 path.obj size:0x5F8
-_ai_general_path_find_section = 0x00811B10 path.obj size:0x5F8
+?profile_section_ai_path_approach_point_from_origin@?1??path_state_approach_point@@YA_NPAUpath_state@@PBTreal_point3d@@JPA_NPAT3@@Z@4Uprofile_section@@A = 0x00810928 path.obj size:0x5F8
+?profile_section_ai_path_distance_from_origin@?1??path_state_estimated_distance@@YA_NPAUpath_state@@PBTreal_point3d@@JPAM2PATreal_vector3d@@@Z@4Uprofile_section@@A = 0x00810F20 path.obj size:0x5F8
+?profile_section_ai_general_path_find@?1??path_state_find@@YA_NPAUpath_state@@@Z@4Uprofile_section@@A = 0x00811B10 path.obj size:0x5F8
 
 # path.obj
-_ai_general_path_build_path_section = 0x00811518 path.obj size:0x5F8
+?profile_section_ai_general_path_build_path@?1??path_state_build_path@@YA_NJPAUpath_state@@PAUpath_result@@@Z@4Uprofile_section@@A = 0x00811518 path.obj size:0x5F8
 ?actor_look_valid_aim_vector@@YA_NMPATreal_vector3d@@0@Z = 0x002C1E90 actor_looking.obj
 ?actor_look_find_random_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@_NMMMMPAT2@@Z = 0x002C25D0 actor_looking.obj
 ?ai_profile@@3Uai_profile_state@@A = 0x00D925C8 ai_profile.obj size:0xE64
@@ -2553,7 +2553,7 @@ outside 0x0087FB64 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x44
 
 # effects.obj
 ?effects_corpse_nonviolent@@3_NA = 0x007E98B8 effects.obj size:0x8
-_effects_update_section = 0x007E98C0 effects.obj size:0x5F8
+?profile_section_effects_update@?1??effects_update@@YAXM@Z@4Uprofile_section@@A = 0x007E98C0 effects.obj size:0x5F8
 _global_effect_marker_list = 0x00D93470 effects.obj size:0x4
 # hud_messaging.obj
 ?find_free_hud_message@@YAPAUhud_message@@PAUhud_messaging_datum@@JD@Z = 0x001CF2C0 hud_messaging.obj
@@ -2808,15 +2808,15 @@ outside 0x006DFBA8 rasterizer_xbox_main.obj _D3DDIRTYFROMRENDERSTATE -0x170
 ?ai_flush_spatial_effects@@YAXXZ = 0x00171D30 ai.obj
 
 # ai.obj
-_profile_section_ai_update = 0x007F21B8 ai.obj size:0x5F8
-_profile_section_line_of_sight_primary_expand_target = 0x007F27B0 ai.obj size:0x5F8
-_profile_section_line_of_sight_primary_expand_source = 0x007F2DA8 ai.obj size:0x5F8
-_profile_section_line_of_sight_primary = 0x007F33A0 ai.obj size:0x5F8
-_profile_section_line_of_sight_early_out = 0x007F3998 ai.obj size:0x5F8
-_profile_section_line_of_sight = 0x007F3F90 ai.obj size:0x5F8
-_profile_section_ai_handle_death = 0x007F4588 ai.obj size:0x5F8
-_profile_section_ai_handle_damage = 0x007F4B80 ai.obj size:0x5F8
-_profile_section_game_ai_unit_effects = 0x007F5178 ai.obj size:0x5F8
+?profile_section_ai_update@?1??ai_update@@YAXXZ@4Uprofile_section@@A = 0x007F21B8 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_primary_expand_target@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x007F27B0 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_primary_expand_source@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x007F2DA8 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_primary@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x007F33A0 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_early_out@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x007F3998 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x007F3F90 ai.obj size:0x5F8
+?profile_section_ai_handle_death@?1??ai_handle_death@@YAXJJF@Z@4Uprofile_section@@A = 0x007F4588 ai.obj size:0x5F8
+?profile_section_ai_handle_damage@?1??ai_handle_damage@@YAXJJFMPATreal_vector3d@@_N@Z@4Uprofile_section@@A = 0x007F4B80 ai.obj size:0x5F8
+?profile_section_game_ai_unit_effects@?1??ai_handle_unit_effect@@YAXJFF@Z@4Uprofile_section@@A = 0x007F5178 ai.obj size:0x5F8
 ?ai_communication_find_actor_to_reply_to_player@@YAJJJFFPAM@Z = 0x0028BA80 ai_communication.obj
 ?actor_reset_idle_vocalization_timer@@YAXJ@Z = 0x0028CB10 ai_communication.obj
 ?reply_filter_close@@YA_NJPAUai_information_packet@@J@Z = 0x0028CC00 ai_communication.obj
@@ -2837,10 +2837,10 @@ _profile_section_game_ai_unit_effects = 0x007F5178 ai.obj size:0x5F8
 ?ai_conversation_begin@@YA_NJPA_N@Z = 0x0028EDE0 ai_communication.obj
 ?ai_conversation_new@@YAJF_N@Z = 0x0028F640 ai_communication.obj
 ?ai_conversation_find_participant@@YA_NJFPA_N00PAM@Z = 0x0028F790 ai_communication.obj
-_projectile_inner_update_section = 0x007FA9B0 projectiles.obj size:0x5F8
-_projectile_update_section = 0x007FAFA8 projectiles.obj size:0x5F8
-_projectile_collision_section = 0x007FB5A0 projectiles.obj size:0x5F8
-_projectile_collision_test_line_section = 0x007FBB98 projectiles.obj size:0x5F8
+?profile_section_projectile_inner_update@?1??projectile_update@@YA_NJ@Z@4Uprofile_section@@A = 0x007FA9B0 projectiles.obj size:0x5F8
+?profile_section_projectile_update@?1??projectile_update@@YA_NJ@Z@4Uprofile_section@@A = 0x007FAFA8 projectiles.obj size:0x5F8
+?profile_section_projectile_collision@?1??projectile_collision@@YAXJPAUcollision_result@@PATreal_point3d@@PATreal_vector3d@@M@Z@4Uprofile_section@@A = 0x007FB5A0 projectiles.obj size:0x5F8
+?profile_section_projectile_collision_test_line@?1??projectile_collision_test_line@@YA_NJPBTreal_point3d@@PAUcollision_result@@@Z@4Uprofile_section@@A = 0x007FBB98 projectiles.obj size:0x5F8
 _seconds_per_tick = 0x00716E1C projectiles.obj size:0x4
 ?projectile_set_action@@YAXJF@Z = 0x001CC150 projectiles.obj
 ?projectile_collision@@YAXJPAUcollision_result@@PATreal_point3d@@PATreal_vector3d@@M@Z = 0x001CC190 projectiles.obj
@@ -2957,7 +2957,7 @@ _unit_action_melee_definition = 0x007F76B8 unit_action_system.obj size:0x10
 _unit_action_vehicle_board_definition = 0x007F76C8 unit_action_system.obj size:0x10
 _unit_action_vehicle_ejection_definition = 0x007F76D8 unit_action_system.obj size:0x10
 ?global_unit_action_list@@3PAPAUunit_action_definition@@A = 0x007F76E8 unit_action_system.obj size:0x5C
-_profile_section_unit_action_exit_seat_end = 0x007F7748 unit_action_system.obj size:0x5F8
+?profile_section_unit_action_exit_seat_end@?1??unit_action_exit_seat_end@@YAXJ@Z@4Uprofile_section@@A = 0x007F7748 unit_action_system.obj size:0x5F8
 
 # unit_dialogue.obj
 ?unit_dialogue_setup@@YAXJ@Z = 0x00175000 unit_dialogue.obj
@@ -2965,7 +2965,7 @@ _profile_section_unit_action_exit_seat_end = 0x007F7748 unit_action_system.obj s
 ?unit_lose_speech@@YAXJFPAUunit_speech_item@@@Z = 0x001751A0 unit_dialogue.obj
 _global_speech_override_priorities = 0x00710AC0 unit_dialogue.obj size:0x16
 _global_speech_queue_times = 0x00710AD8 unit_dialogue.obj size:0x2C
-_profile_section_unit_speak = 0x007F57A8 unit_dialogue.obj size:0x5F8
+?profile_section_unit_speak@?1??unit_speak@@YAXJFPAUunit_speech_item@@@Z@4Uprofile_section@@A = 0x007F57A8 unit_dialogue.obj size:0x5F8
 # cseries_errors.obj
 ?reset_error_state@@YAXXZ = 0x00012927 cseries_errors.obj
 ?error_globals@@3Uerror_global_data@@A = 0x00879828 cseries_errors.obj size:0x88C
@@ -3106,7 +3106,7 @@ _IDirect3DDevice8_End@4 = 0x00206430 rasterizer_xbox_lens_flares.obj
 ?rasterizer_sun_glow_copy_source@@YAXFPBTreal_rectangle2d@@@Z = 0x00206640 rasterizer_xbox_lens_flares.obj
 ?rasterizer_sun_glow_convolve@@YAFFFF@Z = 0x00207040 rasterizer_xbox_lens_flares.obj
 constant 0xB0B080 rasterizer_xbox_lens_flares.obj
-_rasterizer_sun_glow_draw_profile = 0x00800C88 rasterizer_xbox_lens_flares.obj size:0x5F8
+?profile_section_rasterizer_sun_glow_draw@?1??rasterizer_sun_glow_draw@@YAXPBUrasterizer_lens_flare_submit_parameters@@@Z@4Uprofile_section@@A = 0x00800C88 rasterizer_xbox_lens_flares.obj size:0x5F8
 _g_last_status_time = 0x00F9D810 screen_multiplayer_pregame_lobby.obj size:0x4
 _g_last_add_player_time = 0x00F9D814 screen_multiplayer_pregame_lobby.obj size:0x4
 ?delete_persistent_storage@@YAXXZ = 0x000DEF30 game_state_xbox.obj
@@ -3236,7 +3236,7 @@ _blip_colors = 0x0073C260 motion_sensor.obj size:0x54
 ?maximum_particle_velocity@?1??particle_update_physics@@YA_NJM@Z@4MB = 0x007083B8 particles.obj size:0x4
 ?minimum_particle_velocity@?1??particle_update_physics@@YA_NJM@Z@4MB = 0x007083BC particles.obj size:0x4
 _particle_effect_marker_names = 0x007E92B4 particles.obj size:0x8
-_particles_update_section = 0x007E92C0 particles.obj size:0x5F8
+?profile_section_particles_update@?1??particles_update@@YAXM@Z@4Uprofile_section@@A = 0x007E92C0 particles.obj size:0x5F8
 ?particle_system_initialize@@YA_NJ@Z = 0x0014B790 particle_systems.obj
 ?particle_system_delete@@YAXJ@Z = 0x0014B9A0 particle_systems.obj
 ?particle_system_update@@YAXMJ@Z = 0x0014BBA0 particle_systems.obj
@@ -3298,8 +3298,8 @@ _observer_globals = 0x00ACAF98 observer.obj size:0xB94
 ?observer_meters@@3PAUstatus_line@@A = 0x00ACAB28 observer.obj size:0x470
 # players.obj
 ?adjustment_weights@?1??player_teleport_internal@@YA_NJJPBTreal_point3d@@@Z@4QBT2@B = 0x006F7138 players.obj size:0x6C
-_players_update_before_game_section = 0x007DD978 players.obj size:0x5F8
-_players_update_after_game_section = 0x007DDF70 players.obj size:0x5F8
+?profile_section_players_update_before_game@?1??players_update_before_game@@YAXXZ@4Uprofile_section@@A = 0x007DD978 players.obj size:0x5F8
+?profile_section_players_update_after_game@?1??players_update_after_game@@YAXXZ@4Uprofile_section@@A = 0x007DDF70 players.obj size:0x5F8
 _geometry_cache_block_start_time = 0x00B28C14 xbox_geometry_cache.obj size:0x4
 _xbox_geometry_cache_globals = 0x00B28C18 xbox_geometry_cache.obj size:0x10
 ?geometry_cache_debug_options@@3Ugeometry_cache_debug_options_definition@@A = 0x00B28C28 xbox_geometry_cache.obj size:0x3
@@ -3451,7 +3451,7 @@ _interrupt_error_string = 0x00AA5D48 sound_dsound_xbox.obj size:0x104
 ?profile_section_platform_sound_update_mixbins@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D7550 sound_dsound_xbox.obj size:0x5F8
 ?profile_section_platform_source_get_voiceprops@?1??platform_sound_source_update_properties@@YAXFPBUs_platform_sound_source_properties@@_N@Z@4Uprofile_section@@A = 0x007D7B48 sound_dsound_xbox.obj size:0x5F8
 # animation_navigator.obj
-_animation2_general_indexing_list_search = 0x007F1BB8 animation_navigator.obj size:0x5F8
+?profile_section_animation2_general_indexing_list_search@?1??internal_use_the_macros_instead_of_this_function_to_find_name@c_indexing_reference@@QAEXPBVc_indexing_list_definition@@_NPBUtag_block@@JJW4string_id@@J@Z@4Uprofile_section@@A = 0x007F1BB8 animation_navigator.obj size:0x5F8
 # animation_navigator.obj
 # squads.obj
 ?squad_post_combat@@YAXJ@Z = 0x0029CAF0 squads.obj
@@ -3863,7 +3863,7 @@ _one_over_full_circle = 0x0070C4FC render_sprite.obj size:0x4
 ?weapon_state_next@@YAXJ@Z = 0x0017A840 weapons.obj
 ?weapon_magazine_state_interruptable@@YA_NFF@Z = 0x0017A890 weapons.obj
 ?weapon_set_state@@YA_NJJ_N@Z = 0x0017A8C0 weapons.obj
-_weapon_update_section = 0x007F5DA8 weapons.obj size:0x5F8
+?profile_section_weapon_update@?1??weapon_update@@YA_NJ@Z@4Uprofile_section@@A = 0x007F5DA8 weapons.obj size:0x5F8
 # animation_graph_definitions.obj
 _k_real_epsilon = 0x00713228 animation_graph_definitions.obj size:0x4
 ?warn_about_missing_nodes@?M@??build_model_mapping_table@c_animation2_rig_definition@@QAE_NJPAJ@Z@4_NA = 0x007F7D5C animation_graph_definitions.obj size:0x1
@@ -3871,7 +3871,7 @@ _k_real_epsilon = 0x00713228 animation_graph_definitions.obj size:0x4
 # convex_hulls.obj
 _geosphere_primitive_vertices = 0x0070EDD0 convex_hulls.obj size:0x48
 _geosphere_primitive_triangles = 0x0070EE18 convex_hulls.obj size:0x30
-_convex_hull2d_intersect_section = 0x007EFFA8 convex_hulls.obj size:0x5F8
+?profile_section_convex_hull2d_intersect@?1??convex_hull2d_intersect@@YAFFPBTreal_point2d@@F0FPAT2@M@Z@4Uprofile_section@@A = 0x007EFFA8 convex_hulls.obj size:0x5F8
 ?subdivide_triangle@@YAXPAUgeosphere@@FFFPAF11@Z = 0x0015B630 convex_hulls.obj
 ?get_face_vertex@@YAFPAUgeosphere@@FFFFFPAF11@Z = 0x0015BDE0 convex_hulls.obj
 ?get_edge_vertex@@YAFPAUgeosphere@@FFFPAF1@Z = 0x0015C0D0 convex_hulls.obj
@@ -3880,7 +3880,7 @@ _convex_hull2d_intersect_section = 0x007EFFA8 convex_hulls.obj size:0x5F8
 # path_smoothing.obj
 ?choose_turning_point@@YA_NPBTreal_point2d@@0000PAT1@@Z = 0x0030F6D0 path_smoothing.obj
 ?find_turning_point@@YA_NPBUpathfinding_data@@PBTreal_point2d@@MJJ_N2PAT2@@Z = 0x0030F820 path_smoothing.obj
-_ai_path_smoothing_section = 0x0081D870 path_smoothing.obj size:0x5F8
+?profile_section_ai_path_smoothing@?1??path_smooth@@YAXPAUpath_state@@FPBUpath_step@@PAFPAU3@PA_N@Z@4Uprofile_section@@A = 0x0081D870 path_smoothing.obj size:0x5F8
 ?encode_network_game_message@@YA_NPAX0PAJG@Z = 0x0023C130 network_messages.obj
 
 # network_messages.obj
@@ -4065,8 +4065,8 @@ _IDirect3DSurface8_Release@4 = 0x000C9BC0 rasterizer_xbox_stencilshadow_draw.obj
 ?heap_remove@@YAFPAUobstacle_path@@@Z = 0x001ED1A0 path_obstacle_avoidance.obj
 ?heap_down@@YAXPAUobstacle_path@@F@Z = 0x001ED240 path_obstacle_avoidance.obj
 ?path_add_steps@@YAXPBUpathfinding_data@@PAUobstacle_path@@FF@Z = 0x001ED3B0 path_obstacle_avoidance.obj
-_ai_path_obstacle_avoidance_section = 0x007FC288 path_obstacle_avoidance.obj size:0x5F8
-_ai_path_obstacle_avoidance_add_step_section = 0x007FC880 path_obstacle_avoidance.obj size:0x5F8
+?profile_section_ai_path_obstacle_avoidance@?1??path_avoid_obstacles@@YA_NJPAUpath_state@@FPBUpath_step@@PAFPAU3@PA_N@Z@4Uprofile_section@@A = 0x007FC288 path_obstacle_avoidance.obj size:0x5F8
+?profile_section_ai_path_obstacle_avoidance_add_step@?1??path_add_step@@YAFPAUobstacle_path@@PBTreal_point2d@@JF_NMF@Z@4Uprofile_section@@A = 0x007FC880 path_obstacle_avoidance.obj size:0x5F8
 _debug_obstacles = 0x00F94B50 path_obstacle_avoidance.obj size:0xC08
 _debug_path = 0x00F93618 path_obstacle_avoidance.obj size:0x1534
 ?debug_obstacle_path_start_point@@3Treal_point3d@@A = 0x00F95774 path_obstacle_avoidance.obj size:0xC
@@ -4234,18 +4234,18 @@ _player_control_globals = 0x00CFBD6C player_control.obj size:0x4
 
 # player_control.obj
 ?player_look_zoomed_scale@@3MA = 0x007E57B8 player_control.obj size:0x4
-_player_control_update_section = 0x007E57C0 player_control.obj size:0x5F8
+?profile_section_player_control_update@?1??player_control_update@@YA_NM@Z@4Uprofile_section@@A = 0x007E57C0 player_control.obj size:0x5F8
 # behavior.obj
 _k_behavior_return_none = 0x00806E90 behavior.obj size:0x4
 ?global_style_vector@@3PAKA = 0x00807068 behavior.obj size:0x8
-_profile_section_ai_action_selection_deactivate_behavior = 0x00809440 behavior.obj size:0x5F8
-_profile_section_ai_action_selection_activate_behavior = 0x00809A38 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_deactivate_behavior@?1??behavior_change@@YA_NJFFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x00809440 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_activate_behavior@?1??behavior_change@@YA_NJFFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x00809A38 behavior.obj size:0x5F8
 ?behavior_log@@3PAUbehavior_log_entry@@A = 0x00F9DBB8 behavior.obj size:0x1040
 _k_behavior_return_continue = 0x00806E94 behavior.obj size:0x4
-_profile_section_ai_action_selection_child_list = 0x00807070 behavior.obj size:0x5F8
-_profile_section_ai_action_selection_decision = 0x00808258 behavior.obj size:0x5F8
-_profile_section_ai_action_selection_performance = 0x00808850 behavior.obj size:0x5F8
-_profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_child_list@?1??behavior_decide_prioritized@@YAFJFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x00807070 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_decision@?1??action_selection@@YAXJ@Z@4Uprofile_section@@A = 0x00808258 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_performance@?1??action_selection@@YAXJ@Z@4Uprofile_section@@A = 0x00808850 behavior.obj size:0x5F8
+?profile_section_ai_general_action_selection@?1??action_selection@@YAXJ@Z@4Uprofile_section@@A = 0x00808E48 behavior.obj size:0x5F8
 
 # rasterizer_lights.obj
 ?rasterizer_build_light_constants@@YAXPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBTreal_rgb_color@@3MMPAJPAUrasterizer_light_constants@@@Z = 0x000D0F40 rasterizer_lights.obj
@@ -4278,19 +4278,19 @@ _profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F
 # bipeds.obj
 ?fudge_vectors@?CO@??biped_fix_position@@YA_NJJPBTreal_point3d@@PAT2@M_N22@Z@4QBTreal_vector3d@@B = 0x00711178 bipeds.obj size:0x144
 ?rider_ejection@@3_NA = 0x007F63A6 bipeds.obj size:0x2
-_biped_update_section = 0x007F63A8 bipeds.obj size:0x5F8
-_biped_fix_position_section = 0x007F69A0 bipeds.obj size:0x5F8
-_biped_exit_seat_end_section = 0x007F6F98 bipeds.obj size:0x5F8
+?profile_section_biped_update@?1??biped_update@@YA_NJ@Z@4Uprofile_section@@A = 0x007F63A8 bipeds.obj size:0x5F8
+?profile_section_biped_fix_position@?1??biped_fix_position@@YA_NJJPBTreal_point3d@@PAT2@M_N22@Z@4Uprofile_section@@A = 0x007F69A0 bipeds.obj size:0x5F8
+?profile_section_biped_exit_seat_end@?1??biped_exit_seat_end@@YAXJJ@Z@4Uprofile_section@@A = 0x007F6F98 bipeds.obj size:0x5F8
 ?biped_meters@@3PAUstatus_line@@A = 0x00ED73E0 bipeds.obj size:0xB18
-_objects_update_section = 0x007DA320 objects.obj size:0x5F8
-_ocnm_reconnect_section = 0x007DA918 objects.obj size:0x5F8
-_ocnm_convert_q_to_m_section = 0x007DAF10 objects.obj size:0x5F8
-_ocnm_root_setup_section = 0x007DB508 objects.obj size:0x5F8
-_ocnm_interpolate_section = 0x007DBB00 objects.obj size:0x5F8
-_ocnm_type_preprocess_section = 0x007DC0F8 objects.obj size:0x5F8
-_ocnm_overlay_animation_section = 0x007DC6F0 objects.obj size:0x5F8
-_ocnm_base_animation_section = 0x007DCCE8 objects.obj size:0x5F8
-_object_compute_node_matrices_section = 0x007DD2E0 objects.obj size:0x5F8
+?profile_section_objects_update@?1??objects_update@@YAXXZ@4Uprofile_section@@A = 0x007DA320 objects.obj size:0x5F8
+?profile_section_ocnm_reconnect@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DA918 objects.obj size:0x5F8
+?profile_section_ocnm_convert_q_to_m@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DAF10 objects.obj size:0x5F8
+?profile_section_ocnm_root_setup@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DB508 objects.obj size:0x5F8
+?profile_section_ocnm_interpolate@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DBB00 objects.obj size:0x5F8
+?profile_section_ocnm_type_preprocess@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DC0F8 objects.obj size:0x5F8
+?profile_section_ocnm_overlay_animation@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DC6F0 objects.obj size:0x5F8
+?profile_section_ocnm_base_animation@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DCCE8 objects.obj size:0x5F8
+?profile_section_object_compute_node_matrices@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x007DD2E0 objects.obj size:0x5F8
 _object_memory_release_procs = 0x006F599C objects.obj size:0x18
 ?ocnm_reconnect@?CEO@??object_compute_node_matrices@@YAXJ@Z@4Vc_object_type_profile_section@@A = 0x00ACBBB8 objects.obj size:0x4468
 ?ocnm_q_to_m@?CCE@??object_compute_node_matrices@@YAXJ@Z@4Vc_object_type_profile_section@@A = 0x00AD0020 objects.obj size:0x4468
@@ -4312,33 +4312,33 @@ _object_memory_release_procs = 0x006F599C objects.obj size:0x18
 
 # cl_engine.obj
 ?g_atom_names@@3PAPADA = 0x0080BA88 cl_engine.obj size:0x58
-_ai_general_command_scripts = 0x0080BAE0 cl_engine.obj size:0x5F8
-_ai_general_command_scripts_execution = 0x0080C0D8 cl_engine.obj size:0x5F8
+?profile_section_ai_general_command_scripts@?1??cs_actor_update@@YAXJ@Z@4Uprofile_section@@A = 0x0080BAE0 cl_engine.obj size:0x5F8
+?profile_section_ai_general_command_scripts_execution@?1??cs_actor_execute_command_script@@YAFJJPAFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x0080C0D8 cl_engine.obj size:0x5F8
 _global_new_state_data = 0x00F9F41C cl_engine.obj size:0x4
 _global_new_behavior = 0x00F9F420 cl_engine.obj size:0x4
 ?cs_globals@@3Ucommand_script_globals@@A = 0x00F9F42C cl_engine.obj size:0x8
 
 # clump.obj
 ?clump_state_names@@3PAPADA = 0x0080CD48 clump.obj size:0x20
-_ai_clumps_update_state_section = 0x0080D958 clump.obj size:0x5F8
-_ai_clump_update_position_section = 0x0080DF50 clump.obj size:0x5F8
-_ai_clumps_update_membership_section = 0x0080E548 clump.obj size:0x5F8
-_ai_clump_refresh_props_state_refresh_section = 0x0080F730 clump.obj size:0x5F8
-_ai_clump_refresh_props_section = 0x0080FD28 clump.obj size:0x5F8
+?profile_section_ai_clumps_update_state@?1??clumps_update_state@@YAXXZ@4Uprofile_section@@A = 0x0080D958 clump.obj size:0x5F8
+?profile_section_ai_clump_update_position@?1??clump_update_position@@YAXJ@Z@4Uprofile_section@@A = 0x0080DF50 clump.obj size:0x5F8
+?profile_section_ai_clumps_update_membership@?1??clumps_update_actor_membership@@YAXXZ@4Uprofile_section@@A = 0x0080E548 clump.obj size:0x5F8
+?profile_section_ai_clump_refresh_props_state_refresh@?1??clump_refresh_props@@YAXJ@Z@4Uprofile_section@@A = 0x0080F730 clump.obj size:0x5F8
+?profile_section_ai_clump_refresh_props@?1??clump_refresh_props@@YAXJ@Z@4Uprofile_section@@A = 0x0080FD28 clump.obj size:0x5F8
 ?clump_new_joint_behavior@@YAJJF@Z = 0x002C4380 joint_behavior.obj
 
 # clump.obj
 ?global_clump_states@@3PAUclump_state@@A = 0x0080CCD8 clump.obj size:0x60
-_ai_clump_update_activation_section = 0x0080D360 clump.obj size:0x5F8
-_ai_clump_update_perception_section = 0x0080EB40 clump.obj size:0x5F8
-_ai_clump_update_state_section = 0x00810320 clump.obj size:0x5F8
+?profile_section_ai_clump_update_activation@?1??clump_update_activation@@YAXJ@Z@4Uprofile_section@@A = 0x0080D360 clump.obj size:0x5F8
+?profile_section_ai_clump_update_perception@?1??clump_update_perception@@YAXJ@Z@4Uprofile_section@@A = 0x0080EB40 clump.obj size:0x5F8
+?profile_section_ai_clump_update_state@?1??clump_update_state@@YAXJ@Z@4Uprofile_section@@A = 0x00810320 clump.obj size:0x5F8
 
 # joint_behavior.obj
 _k_behavior_return_none = 0x008183A8 joint_behavior.obj size:0x4
-_ai_action_selection_joint_activate = 0x008183B0 joint_behavior.obj size:0x5F8
+?profile_section_ai_action_selection_joint_activate@?1??joint_primitive_behavior_activate@@YA_NJPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x008183B0 joint_behavior.obj size:0x5F8
 
 # event_handling.obj
-_ai_general_handle_sound_section = 0x0080C6D8 event_handling.obj size:0x5F8
+?profile_section_ai_general_handle_sound@?1??handle_sound@@YAXJJF_NPAUai_sound_data@@@Z@4Uprofile_section@@A = 0x0080C6D8 event_handling.obj size:0x5F8
 _g_cached_pas = 0x00F9F458 event_handling.obj size:0x40
 
 # behavior_vehicle_fight.obj
@@ -4350,8 +4350,8 @@ _k_behavior_return_continue = 0x0081D570 behavior_wander.obj size:0x4
 ?wander_condition_flags@@3JA = 0x0081D574 behavior_wander.obj size:0x4
 
 # clump.obj
-_ai_clump_update_section = 0x0080CD68 clump.obj size:0x5F8
-_ai_clump_consider_object_section = 0x0080F138 clump.obj size:0x5F8
+?profile_section_ai_clump_update@?1??clumps_update@@YAXXZ@4Uprofile_section@@A = 0x0080CD68 clump.obj size:0x5F8
+?profile_section_ai_clump_consider_object@?1??clump_consider_object@@YAFJPAUclump_datum@@FPAUtemp_prop@@@Z@4Uprofile_section@@A = 0x0080F138 clump.obj size:0x5F8
 ?global_prop_types@@3PAUprop_type@@A = 0x0080A040 props.obj size:0xA0
 ?update_hover_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A4290 vehicles.obj
 ?update_human_tank_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A4310 vehicles.obj
@@ -4395,12 +4395,12 @@ _text_bounds_globals = 0x00AA5260 draw_string.obj size:0xC
 ?shader_setup_get_parameters@@YAPBUtag_block@@J@Z = 0x00273030 shader_setup.obj
 
 # shader_setup.obj
-_shader_setup_section = 0x0080B2C8 shader_setup.obj size:0x5F8
+?profile_section_shader_setup@?1??shader_setup@@YAXJJJJJMPAUs_shader_setup_data@@@Z@4Uprofile_section@@A = 0x0080B2C8 shader_setup.obj size:0x5F8
 
 # havok.obj
 ?HK_KEYCODE@@3PBDB = 0x007F9CA0 havok.obj size:0x8
-_g_havok_update_object_profile_section = 0x007F9CA8 havok.obj size:0x5F8
-_g_havok_profile_section = 0x007FA2A0 havok.obj size:0x5F8
+?profile_section_havok_update_object@?1??havok_update@@YAXM@Z@4Uprofile_section@@A = 0x007F9CA8 havok.obj size:0x5F8
+?profile_section_havok@?1??havok_update@@YAXM@Z@4Uprofile_section@@A = 0x007FA2A0 havok.obj size:0x5F8
 _g_debugger = 0x00F6FCDC havok.obj size:0x4
 _g_world = 0x00F6FCE0 havok.obj size:0x4
 _g_environment_bodies = 0x00F6FD08 havok.obj size:0xC
@@ -4468,9 +4468,9 @@ _IDirect3DDevice8_End@4 = 0x13AC50 rasterizer_xbox_screen_effect.obj
 _IDirect3DDevice8_SetVertexShaderConstant@16 = 0x13BAA0 rasterizer_xbox_screen_effect.obj
 _D3DDevice_SetVertexShaderConstant = 0x13BAC0 rasterizer_xbox_screen_effect.obj
 ?reciprocal_vector2d@@YA?ATreal_vector2d@@PBT1@@Z = 0x13BB10 rasterizer_xbox_screen_effect.obj
-_ai_prop_state_refresh = 0x0080A0E0 props.obj size:0x5F8
+?profile_section_ai_prop_state_refresh@?1??prop_state_refresh@@YA_NPAUprop_state@@JFPAUactor_position_data@@@Z@4Uprofile_section@@A = 0x0080A0E0 props.obj size:0x5F8
 # main_time.obj
-_profile_section_rasterizer_wait = 0x007E5090 main_time.obj size:0x5F8
+?profile_section_rasterizer_wait@?1??main_time_rasterizer_wait_handler@@YAXK@Z@4Uprofile_section@@A = 0x007E5090 main_time.obj size:0x5F8
 ?good_framerate_count@?1??main_time_frame_rate_debug@@YAXXZ@4DA = 0x00C9D6F0 main_time.obj size:0x1
 ?wait_for_good_framerate@?1??main_time_frame_rate_debug@@YAXXZ@4_NA = 0x00C9D6F1 main_time.obj size:0x1
 ?current_spf_index@?1??main_time_frame_rate_debug@@YAXXZ@4DA = 0x00C9D6F2 main_time.obj size:0x1
@@ -4646,7 +4646,7 @@ _k_behavior_return_continue = 0x0081D698 behavior_uncover.obj size:0x4
 
 # actors.obj
 _global_movement_animation_states = 0x00713EB8 actors.obj size:0x18
-_ai_general_actor_update_section = 0x007F89D0 actors.obj size:0x5F8
+?profile_section_ai_general_actor_update@?1??actor_update@@YAXJ@Z@4Uprofile_section@@A = 0x007F89D0 actors.obj size:0x5F8
 ?action_flee_at_flee_position@@YA_NJPAUflee_state_data@@@Z = 0x003041C0 behavior_flee.obj
 ?action_flee_current_position_exposed@@YA_NJPAUflee_state_data@@@Z = 0x00304360 behavior_flee.obj
 ?action_flee_find_flee_position@@YAXJ_NPAUflee_state_data@@@Z = 0x00304510 behavior_flee.obj
@@ -4845,8 +4845,8 @@ _IDirect3DDevice8_SetVertexData4f@24 = 0x0027E160 rasterizer_xbox_environment.ob
 ?unit_align_facing@@YAXJPBTreal_vector2d@@@Z = 0x0008E400 units.obj
 ?unit_running_blind@@YAXJPATreal_vector3d@@@Z = 0x0008EAB0 units.obj
 _k_global_material_index_none = 0x006F3C18 units.obj size:0x4
-_actor_delete_section = 0x007F7DE0 actors.obj size:0x5F8
-_actor_died_section = 0x007F83D8 actors.obj size:0x5F8
+?profile_section_actor_delete@?1??actor_delete@@YAXJ_N@Z@4Uprofile_section@@A = 0x007F7DE0 actors.obj size:0x5F8
+?profile_section_actor_died@?1??actor_died@@YAXJ@Z@4Uprofile_section@@A = 0x007F83D8 actors.obj size:0x5F8
 ?actor_data@@3PAUs_data_array@@A = 0x0135DA2C actors.obj size:0x4
 ?game_sound_impulse_new_internal@@YAJJPAUsound_source@@JP6A_NJPBX0@ZP6AXJ1JJPBUsound_permutation@@M@Z1F@Z = 0x000757E0 game_sound.obj
 ?update_potentially_audible_looping_sound@@YAXJPBUlocation@@@Z = 0x00075FE0 game_sound.obj
@@ -4998,12 +4998,12 @@ _global_combat_status_table = 0x0075B398 actor_perception.obj size:0x1C
 
 # actor_perception.obj
 _global_acknowledgement_speeds = 0x0075B3B4 actor_perception.obj size:0x20
-_ai_general_perception_update = 0x00812128 actor_perception.obj size:0x5F8
-_ai_prop_acknowledged_props_update = 0x00812720 actor_perception.obj size:0x5F8
-_ai_prop_actor_prop_state_refresh = 0x00812D18 actor_perception.obj size:0x5F8
-_ai_prop_status_refresh_los = 0x00813310 actor_perception.obj size:0x5F8
-_ai_prop_status_refresh = 0x00813908 actor_perception.obj size:0x5F8
-_ai_prop_perceive = 0x00813F00 actor_perception.obj size:0x5F8
+?profile_section_ai_general_perception_update@?1??actor_perception_update@@YAXJ@Z@4Uprofile_section@@A = 0x00812128 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_acknowledged_props_update@?1??actor_acknowledged_props_update@@YAXJ@Z@4Uprofile_section@@A = 0x00812720 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_actor_prop_state_refresh@?1??actor_prop_state_refresh@@YAXJJPAUactor_position_data@@0_N@Z@4Uprofile_section@@A = 0x00812D18 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_status_refresh_los@?1??prop_status_refresh@@YAXJJPAUactor_position_data@@0@Z@4Uprofile_section@@A = 0x00813310 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_status_refresh@?1??prop_status_refresh@@YAXJJPAUactor_position_data@@0@Z@4Uprofile_section@@A = 0x00813908 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_perceive@?1??actor_perception_perceive_prop@@YA_NJJJJJ@Z@4Uprofile_section@@A = 0x00813F00 actor_perception.obj size:0x5F8
 _verify_clump_prop_enemies = 0x00F9F574 actor_perception.obj size:0x4
 
 ?pre_evaluator_global@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z = 0x002BAFA0 actor_firing_position.obj
@@ -5026,14 +5026,14 @@ _verify_clump_prop_enemies = 0x00F9F574 actor_perception.obj size:0x4
 ?firing_positions_get_post_evaluation_bound@@YA_NJPAUfiring_position_evaluation_context@@@Z = 0x002BE530 actor_firing_position.obj
 ?firing_position_compare@@YA_NJJPAX@Z = 0x002BE5A0 actor_firing_position.obj
 ?firing_position_forced_evaluation@@YA_NJPAUfiring_position_evaluation_context@@PAUfiring_position@@@Z = 0x002BE790 actor_firing_position.obj
-_ai_general_firing_position_select = 0x008175A8 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_target = 0x00816FB0 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_target_pf = 0x008169B8 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_fp = 0x008163C0 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_fp_pf = 0x00815DC8 actor_firing_position.obj size:0x5F8
-_ai_firing_position_pre_eval = 0x008157D0 actor_firing_position.obj size:0x5F8
-_ai_firing_position_line_of_sight = 0x008151D8 actor_firing_position.obj size:0x5F8
-_ai_firing_position_post_eval = 0x00814BE0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_general_firing_position_select@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x008175A8 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_target@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x00816FB0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_target_pf@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x008169B8 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_fp@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x008163C0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_fp_pf@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x00815DC8 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_pre_eval@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x008157D0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_line_of_sight@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x008151D8 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_post_eval@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x00814BE0 actor_firing_position.obj size:0x5F8
 ?fp_array@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4PAU4@A = 0x00FA0480 actor_firing_position.obj size:0x8000
 _global_check_post_evaluation_bound = 0x00FA84A8 actor_firing_position.obj size:0x1
 _global_pre_evaluator_table = 0x0075DAE8 actor_firing_position.obj size:0x48
@@ -5050,8 +5050,8 @@ _unit_globals = 0x00ACAB04 units.obj size:0x4
 
 # units.obj
 ?magic_base_animation_seat_index@@3FA = 0x007D8B04 units.obj size:0x4
-_unit_animation_update_section = 0x007D9108 units.obj size:0x5F8
-_unit_update_section = 0x007D8B10 units.obj size:0x5F8
+?profile_section_unit_update_navigators@?1??unit_animation_update_navigators@@YAFJ@Z@4Uprofile_section@@A = 0x007D9108 units.obj size:0x5F8
+?profile_section_unit_update@?1??unit_update@@YA_NJ@Z@4Uprofile_section@@A = 0x007D8B10 units.obj size:0x5F8
 
 # units.obj
 ?last_time@?BJI@??unit_update@@YA_NJ@Z@4JA = 0x007D8B08 units.obj size:0x4
@@ -5060,11 +5060,11 @@ _unit_update_section = 0x007D8B10 units.obj size:0x5F8
 ?unit_set_ping_or_kill_impulse@@YAXJW4string_id@@JJJ@Z = 0x00085A40 units.obj
 
 # units.obj
-_unit_damage_aftermath_section = 0x007D9700 units.obj size:0x5F8
-_unit_died_section = 0x007D9CF8 units.obj size:0x5F8
+?profile_section_unit_damage_aftermath@?1??unit_damage_aftermath@@YAXJPAUdamage_data@@KMMF@Z@4Uprofile_section@@A = 0x007D9700 units.obj size:0x5F8
+?profile_section_unit_died@?1??unit_died@@YAXJ_N@Z@4Uprofile_section@@A = 0x007D9CF8 units.obj size:0x5F8
 # render_sky.obj
 ?warn_about_lens_flares@?9??render_sky_submit_lens_flares@@YAXXZ@4_NA = 0x007EBCF8 render_sky.obj size:0x1
-_profile_section_render_sky = 0x007EBD00 render_sky.obj size:0x5F8
+?profile_section_render_sky@?1??render_sky@@YAXXZ@4Uprofile_section@@A = 0x007EBD00 render_sky.obj size:0x5F8
 _render_sky_globals = 0x00E8AC80 render_sky.obj size:0x33CC
 ?render_layer_utility@@YAX_N@Z = 0x001515A0 render_layers.obj
 ?render_layer_bumpaccum@@YAX_N@Z = 0x00151810 render_layers.obj
@@ -5108,7 +5108,7 @@ _default_light_states = 0x0070D188 render_lights.obj size:0xF0
 ?compare_rendered_particles@@YAHPBX0@Z = 0x0014EA10 render_particles.obj
 
 # render_particles.obj
-_profile_section_render_particles = 0x007EC2F8 render_particles.obj size:0x5F8
+?profile_section_render_particles@?1??render_particles@@YAXXZ@4Uprofile_section@@A = 0x007EC2F8 render_particles.obj size:0x5F8
 ?user_is_first_person@@YA_NJ@Z = 0x0014EA70 render_particles.obj
 
 # behavior_vehicle.obj
@@ -5208,7 +5208,7 @@ _default_sound_preferences = 0x007D8140 sound_preferences.obj size:0xC
 ?global_speech_priority_names@@3PAPBDA = 0x007F5778 unit_dialogue.obj size:0x2C
 ?hs_model_animation_compression_enabled@@3_NA = 0x007F7D5D model_animations.obj size:0x1
 ?damage_direction_string_id_list@@3PAW4string_id@@A = 0x007F7DC4 model_animation_definitions.obj size:0x10
-_profile_section_vehicle_update = 0x007F8FD0 vehicles.obj size:0x5F8
+?profile_section_vehicle_update@?1??vehicle_update@@YA_NJ@Z@4Uprofile_section@@A = 0x007F8FD0 vehicles.obj size:0x5F8
 ?vehicle_status_meters@@3PAUstatus_line@@A = 0x00F6F5B8 vehicles.obj size:0x58C
 ?following_camera_zoom_levels@@3PAMA = 0x007FA980 following_camera.obj size:0x10
 ?global_effect_marker_names@@3PAW4string_id@@A = 0x007FA998 projectiles.obj size:0x18
@@ -6118,3 +6118,5 @@ _D3DPRIMITIVETOVERTEXCOUNT = 0x006DFFC0 headers.obj size:0x58
 ?hs_model_animation_bullshit@@3PAJA = 0x00F6F530 model_animations.obj size:0x40
 ?global_temporary_render_color@@3Treal_argb_color@@A = 0x00F9ED78 actions.obj size:0x10
 ?gamepad_stick_scale@?O@??vehicle_update_control_direct_turn@@YAXJ@Z@4MB = 0x00714790 vehicles.obj size:0x4
+constant 0x7F00FF hud_unit.obj
+constant 0x80FFFF rasterizer_xbox_environment.obj

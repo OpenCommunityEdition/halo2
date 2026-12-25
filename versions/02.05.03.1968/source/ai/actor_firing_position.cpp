@@ -108,15 +108,6 @@ static post_evaluator_table_entry const global_post_evaluator_table[] =
 	{ 0, NULL }
 };
 
-static profile_section ai_firing_position_post_eval = { "ai_firing_position_post_eval", NONE, true };
-static profile_section ai_firing_position_line_of_sight = { "ai_firing_position_line_of_sight", NONE, true };
-static profile_section ai_firing_position_pre_eval = { "ai_firing_position_pre_eval", NONE, true };
-static profile_section ai_firing_position_dist_to_fp_pf = { "ai_firing_position_dist_to_fp_pf", NONE, true };
-static profile_section ai_firing_position_dist_to_fp = { "ai_firing_position_dist_to_fp", NONE, true };
-static profile_section ai_firing_position_dist_to_target_pf = { "ai_firing_position_dist_to_target_pf", NONE, true };
-static profile_section ai_firing_position_dist_to_target = { "ai_firing_position_dist_to_target", NONE, true };
-static profile_section ai_general_firing_position_select = { "ai_general_firing_position_select", NONE, true };
-
 /* ---------- code */
 
 static void pre_evaluator_global(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions)
@@ -1038,10 +1029,19 @@ bool actor_nearby_firing_positions(long actor_index, real_point3d *test_point, l
 
 firing_position_ref actor_select_firing_position(long actor_index, firing_position_evaluation_context *evaluation_context, firing_position *best_firing_position, long *current_owner, path_state *area_path_state, bool *area_path_state_valid)
 {
+	static profile_section profile_section_ai_firing_position_post_eval = { "ai_firing_position_post_eval", NONE, true };
+	static profile_section profile_section_ai_firing_position_line_of_sight = { "ai_firing_position_line_of_sight", NONE, true };
+	static profile_section profile_section_ai_firing_position_pre_eval = { "ai_firing_position_pre_eval", NONE, true };
+	static profile_section profile_section_ai_firing_position_dist_to_fp_pf = { "ai_firing_position_dist_to_fp_pf", NONE, true };
+	static profile_section profile_section_ai_firing_position_dist_to_fp = { "ai_firing_position_dist_to_fp", NONE, true };
+	static profile_section profile_section_ai_firing_position_dist_to_target_pf = { "ai_firing_position_dist_to_target_pf", NONE, true };
+	static profile_section profile_section_ai_firing_position_dist_to_target = { "ai_firing_position_dist_to_target", NONE, true };
+	static profile_section profile_section_ai_general_firing_position_select = { "ai_general_firing_position_select", NONE, true };
+
 	static firing_position fp_array[MAXIMUM_FIRING_POSITIONS_PER_ZONE];
 	firing_position_ref result = FP_REF_NONE;
 
-	profile_enter(ai_general_firing_position_select);
+	profile_enter(profile_section_ai_general_firing_position_select);
 	{
 		actor_datum *actor = actor_get(actor_index);
 		actor_set_up_evaluation_context(actor_index, evaluation_context);
@@ -1084,7 +1084,7 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 		}
 		else
 		{
-			profile_enter(ai_firing_position_dist_to_target);
+			profile_enter(profile_section_ai_firing_position_dist_to_target);
 			if (evaluation_context->has_target && evaluation_context->find_path_distance_to_target)
 			{
 				if (evaluation_context->flying)
@@ -1120,10 +1120,10 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 					path_input_set_start(&input, &evaluation_context->target_pathfinding_point, evaluation_context->target_pathfinding_sector_index);
 					path_input_set_search_bounds(&input, 20.0f);
 
-					profile_enter(ai_firing_position_dist_to_target_pf);
+					profile_enter(profile_section_ai_firing_position_dist_to_target_pf);
 					path_state_new(&input, &target_path_state, NULL);
 					path_state_find(&target_path_state);
-					profile_exit(ai_firing_position_dist_to_target_pf);
+					profile_exit(profile_section_ai_firing_position_dist_to_target_pf);
 
 					for (firing_position_index = 0; firing_position_index < num_firing_positions; firing_position_index++)
 					{
@@ -1147,9 +1147,9 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 					normalize3d(&firing_position->path_direction_from_target);
 				}
 			}
-			profile_exit(ai_firing_position_dist_to_target);
+			profile_exit(profile_section_ai_firing_position_dist_to_target);
 
-			profile_enter(ai_firing_position_dist_to_fp);
+			profile_enter(profile_section_ai_firing_position_dist_to_fp);
 			if (!evaluation_context->flying)
 			{
 				path_input input;
@@ -1172,12 +1172,12 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 
 				path_state_new(&input, area_path_state, ai_debug_get_path_storage(actor_index));
 
-				profile_enter(ai_firing_position_dist_to_fp_pf);
+				profile_enter(profile_section_ai_firing_position_dist_to_fp_pf);
 				if (path_state_find(area_path_state))
 				{
 					*area_path_state_valid = true;
 				}
-				profile_exit(ai_firing_position_dist_to_fp_pf);
+				profile_exit(profile_section_ai_firing_position_dist_to_fp_pf);
 			}
 
 			for (short firing_position_index = 0; firing_position_index < num_firing_positions; firing_position_index++)
@@ -1223,7 +1223,7 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 					firing_position->valid = false;
 				}
 			}
-			profile_exit(ai_firing_position_dist_to_fp);
+			profile_exit(profile_section_ai_firing_position_dist_to_fp);
 
 			if (evaluation_context->allow_outside_range && !found_point_within_range)
 			{
@@ -1255,9 +1255,9 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 				csmemcpy(saved_fp_array, fp_array, sizeof(saved_fp_array));
 #endif
 
-				profile_enter(ai_firing_position_pre_eval);
+				profile_enter(profile_section_ai_firing_position_pre_eval);
 				firing_position_pre_evaluate(actor_index, evaluation_context, num_firing_positions, fp_array);
-				profile_exit(ai_firing_position_pre_eval);
+				profile_exit(profile_section_ai_firing_position_pre_eval);
 
 				for (index = 0; index < num_firing_positions; index++)
 				{
@@ -1308,17 +1308,17 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 					{
 						if (evaluation_context->has_target)
 						{
-							profile_enter(ai_firing_position_line_of_sight);
+							profile_enter(profile_section_ai_firing_position_line_of_sight);
 							firing_position_compute_line_of_sight(actor_index, evaluation_context, firing_position);
-							profile_exit(ai_firing_position_line_of_sight);
+							profile_exit(profile_section_ai_firing_position_line_of_sight);
 						}
 
 						evaluation_context->debug_post_eval_count++;
 						firing_position->pre_evaluation = firing_position->evaluation;
 
-						profile_enter(ai_firing_position_post_eval);
+						profile_enter(profile_section_ai_firing_position_post_eval);
 						bool successful_evaluation = firing_position_post_evaluate(actor_index, evaluation_context, firing_position);
-						profile_exit(ai_firing_position_post_eval);
+						profile_exit(profile_section_ai_firing_position_post_eval);
 
 #ifdef _XBOX
 						if (global_check_post_evaluation_bound && evaluation_context->post_evaluation_bounded)
@@ -1383,7 +1383,7 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 			}
 		}
 	}
-	profile_exit(ai_general_firing_position_select);
+	profile_exit(profile_section_ai_general_firing_position_select);
 	return result;
 }
 

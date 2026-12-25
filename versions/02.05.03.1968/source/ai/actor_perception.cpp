@@ -121,13 +121,6 @@ static short const global_acknowledgement_speeds[NUMBER_OF_ACTOR_KNOWLEDGE_TYPES
 	{ _actor_acknowledgement_never, _actor_acknowledgement_combat, _actor_acknowledgement_instant, _actor_acknowledgement_instant }
 };
 
-static profile_section ai_general_perception_update = { "ai_general_perception_update", NONE, true };
-static profile_section ai_prop_acknowledged_props_update = { "ai_prop_acknowledged_props_update", NONE, true };
-static profile_section ai_prop_actor_prop_state_refresh = { "ai_prop_actor_prop_state_refresh", NONE, true };
-static profile_section ai_prop_status_refresh_los = { "ai_prop_status_refresh_los", NONE, true };
-static profile_section ai_prop_status_refresh = { "ai_prop_status_refresh", NONE, true };
-static profile_section ai_prop_perceive = { "ai_prop_perceive", NONE, true };
-
 #ifdef _XBOX
 static bool verify_clump_prop_enemies;
 #else
@@ -138,7 +131,9 @@ static bool const verify_clump_prop_enemies = false;
 
 void actor_perception_update(long actor_index)
 {
-	profile_enter(ai_general_perception_update);
+	static profile_section profile_section_ai_general_perception_update = { "ai_general_perception_update", NONE, true };
+
+	profile_enter(profile_section_ai_general_perception_update);
 
 	actor_prop_ref_iterator iterator;
 	prop_ref_datum *pref;
@@ -508,7 +503,7 @@ void actor_perception_update(long actor_index)
 	actor->meta.highest_prop_timer = highest_prop_timer;
 	actor->meta.interesting_orphan_index = interesting_orphan_index;
 
-	profile_exit(ai_general_perception_update);
+	profile_exit(profile_section_ai_general_perception_update);
 }
 
 short prop_update_salience(prop_ref_datum *pref)
@@ -520,7 +515,9 @@ short prop_update_salience(prop_ref_datum *pref)
 
 void actor_acknowledged_props_update(long actor_index)
 {
-	profile_enter(ai_prop_acknowledged_props_update);
+	static profile_section profile_section_ai_prop_acknowledged_props_update = { "ai_prop_acknowledged_props_update", NONE, true };
+
+	profile_enter(profile_section_ai_prop_acknowledged_props_update);
 
 	actor_prop_ref_iterator iterator;
 	actor_datum *actor = actor_get(actor_index);
@@ -633,7 +630,7 @@ void actor_acknowledged_props_update(long actor_index)
 
 	object_marker_end();
 
-	profile_exit(ai_prop_acknowledged_props_update);
+	profile_exit(profile_section_ai_prop_acknowledged_props_update);
 }
 
 static int __cdecl perception_qsort_compare_tracks(void const *p1, void const *p2)
@@ -1061,7 +1058,9 @@ void force_prop_position_refresh(long actor_index, long pref_index)
 
 void actor_prop_state_refresh(long actor_index, long pref_index, actor_position_data *sense_position, actor_position_data *target_data, bool forced_position_update)
 {
-	profile_enter(ai_prop_actor_prop_state_refresh);
+	static profile_section profile_section_ai_prop_actor_prop_state_refresh = { "ai_prop_actor_prop_state_refresh", NONE, true };
+
+	profile_enter(profile_section_ai_prop_actor_prop_state_refresh);
 
 	actor_datum *actor = actor_get(actor_index);
 
@@ -1298,7 +1297,7 @@ void actor_prop_state_refresh(long actor_index, long pref_index, actor_position_
 		}
 	}
 
-	profile_exit(ai_prop_actor_prop_state_refresh);
+	profile_exit(profile_section_ai_prop_actor_prop_state_refresh);
 }
 
 static long actor_perception_unit_from_swarm(long actor_index, actor_position_data *sense_position, long swarm_actor_index, long existing_unit_index, bool mark_units)
@@ -1381,7 +1380,10 @@ static long actor_perception_unit_from_swarm(long actor_index, actor_position_da
 
 void prop_status_refresh(long actor_index, long pref_index, actor_position_data *sense_position, actor_position_data *target_data)
 {
-	profile_enter(ai_prop_status_refresh);
+	static profile_section profile_section_ai_prop_status_refresh_los = { "ai_prop_status_refresh_los", NONE, true };
+	static profile_section profile_section_ai_prop_status_refresh = { "ai_prop_status_refresh", NONE, true };
+
+	profile_enter(profile_section_ai_prop_status_refresh);
 
 	actor_datum *actor = actor_get(actor_index);
 
@@ -1414,7 +1416,7 @@ void prop_status_refresh(long actor_index, long pref_index, actor_position_data 
 			}
 		}
 
-		profile_enter(ai_prop_status_refresh_los);
+		profile_enter(profile_section_ai_prop_status_refresh_los);
 		line_of_sight = ai_test_line_of_sight(
 			&sense_position->head_position,
 			sense_position->body_location.cluster_index,
@@ -1425,7 +1427,7 @@ void prop_status_refresh(long actor_index, long pref_index, actor_position_data 
 			vehicle_index,
 			actor->input.vehicle_index != NONE,
 			actor->target.target_prop_index != pref_index);
-		profile_exit(ai_prop_status_refresh_los);
+		profile_exit(profile_section_ai_prop_status_refresh_los);
 
 		if (view)
 		{
@@ -1516,7 +1518,7 @@ void prop_status_refresh(long actor_index, long pref_index, actor_position_data 
 		state->needs_update = true;
 	}
 
-	profile_exit(ai_prop_status_refresh);
+	profile_exit(profile_section_ai_prop_status_refresh);
 }
 
 static void actor_perception_assess_projectile_danger(long actor_index, long pref_index)
@@ -1973,9 +1975,11 @@ long actor_perception_find_recent_damaging_prop_ref_index(long actor_index, bool
 
 bool actor_perception_perceive_prop(long actor_index, long object_index, long pref_index, long friend_actor_index, long friend_pref_index)
 {
+	static profile_section profile_section_ai_prop_perceive = { "ai_prop_perceive", NONE, true };
+
 	bool created_new_orphan = false;
 
-	profile_enter(ai_prop_perceive);
+	profile_enter(profile_section_ai_prop_perceive);
 
 	prop_ref_datum *friend_pref = NULL;
 	short importance = 2;
@@ -2095,7 +2099,7 @@ bool actor_perception_perceive_prop(long actor_index, long object_index, long pr
 	}
 
 exit:
-	profile_exit(ai_prop_perceive);
+	profile_exit(profile_section_ai_prop_perceive);
 
 	return created_new_orphan;
 }

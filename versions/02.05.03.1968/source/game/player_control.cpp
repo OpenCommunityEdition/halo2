@@ -123,8 +123,6 @@ real player_look_zoomed_scale = 0.5f;
 
 static s_player_control_globals *player_control_globals;
 
-static profile_section player_control_update_section = { "player_control_update", NONE, true };
-
 /* ---------- code */
 
 void player_control_initialize(void)
@@ -195,7 +193,9 @@ real evaluate_piecewise_linear_function(short count, real *const function, real 
 
 bool player_control_update(real seconds_elapsed)
 {
-	profile_enter(player_control_update_section);
+	static profile_section profile_section_player_control_update = { "player_control_update", NONE, true };
+
+	profile_enter(profile_section_player_control_update);
 	collision_log_begin_period(_collision_period_player_input);
 	update_client_queue_push();
 
@@ -210,7 +210,7 @@ bool player_control_update(real seconds_elapsed)
 	}
 
 	collision_log_end_period();
-	profile_exit(player_control_update_section);
+	profile_exit(profile_section_player_control_update);
 
 	return false;
 }

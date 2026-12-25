@@ -9,12 +9,6 @@
 
 #define THIS_FILE "\\prophets\\source\\memory\\array.cpp"
 
-/* ---------- globals */
-
-static profile_section memory_dynamic_array_resize_section = { "memory_dynamic_array_resize", NONE, true };
-static profile_section memory_dynamic_array_add_element_section = { "memory_dynamic_array_add_element", NONE, true };
-static profile_section memory_dynamic_array_delete_element_section = { "memory_dynamic_array_delete_element", NONE, true };
-
 /* ---------- public code */
 
 bool map_sort_compare_function(long inA, long inB, void const *compare_data)
@@ -83,6 +77,8 @@ bool dynamic_array_resize(dynamic_array *array, long count)
 
 bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill_value)
 {
+	static profile_section profile_section_memory_dynamic_array_resize = { "memory_dynamic_array_resize", NONE, true };
+
 	bool result = false;
 
 	match_assert(THIS_FILE, 106, array);
@@ -90,7 +86,7 @@ bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill_value
 	match_assert(THIS_FILE, 108, array->count>=0);
 	match_assert(THIS_FILE, 109, (array->count!=0)==(array->elements!=NULL));
 
-	profile_enter(memory_dynamic_array_resize_section);
+	profile_enter(profile_section_memory_dynamic_array_resize);
 
 	if (count>=0 && count<=LONG_MAX)
 	{
@@ -116,7 +112,7 @@ bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill_value
 		}
 	}
 
-	profile_exit(memory_dynamic_array_resize_section);
+	profile_exit(profile_section_memory_dynamic_array_resize);
 
 	return result;
 }
@@ -141,6 +137,8 @@ void dynamic_array_delete(dynamic_array *array)
 
 long dynamic_array_add_element(dynamic_array *array)
 {
+	static profile_section profile_section_memory_dynamic_array_add_element = { "memory_dynamic_array_add_element", NONE, true };
+
 	long new_index = NONE;
 
 	match_assert(THIS_FILE, 166, array);
@@ -148,7 +146,7 @@ long dynamic_array_add_element(dynamic_array *array)
 	match_assert(THIS_FILE, 168, array->count>=0);
 	match_assert(THIS_FILE, 169, (array->count!=0)==(array->elements!=NULL));
 
-	profile_enter(memory_dynamic_array_add_element_section);
+	profile_enter(profile_section_memory_dynamic_array_add_element);
 
 	if (array->count<LONG_MAX)
 	{
@@ -164,7 +162,7 @@ long dynamic_array_add_element(dynamic_array *array)
 		}
 	}
 
-	profile_exit(memory_dynamic_array_add_element_section);
+	profile_exit(profile_section_memory_dynamic_array_add_element);
 
 	return new_index;
 }
@@ -207,13 +205,15 @@ void *dynamic_array_get_element(dynamic_array const *array, long index, long ele
 
 void dynamic_array_delete_element(dynamic_array *array, long index)
 {
+	static profile_section profile_section_memory_dynamic_array_delete_element = { "memory_dynamic_array_delete_element", NONE, true };
+
 	match_assert(THIS_FILE, 237, array);
 	match_assert(THIS_FILE, 238, array->element_size>0);
 	match_assert(THIS_FILE, 239, array->count>=0);
 	match_assert(THIS_FILE, 240, (array->count!=0)==(array->elements!=NULL));
 	match_assert(THIS_FILE, 241, index>=0 && index<array->count);
 
-	profile_enter(memory_dynamic_array_delete_element_section);
+	profile_enter(profile_section_memory_dynamic_array_delete_element);
 
 	if (array->count>0)
 	{
@@ -231,7 +231,7 @@ void dynamic_array_delete_element(dynamic_array *array, long index)
 		match_assert(THIS_FILE, 259, (array->count!=0)==(array->elements!=NULL));
 	}
 
-	profile_exit(memory_dynamic_array_delete_element_section);
+	profile_exit(profile_section_memory_dynamic_array_delete_element);
 }
 
 void dynamic_array_swap_elements(dynamic_array *array0, dynamic_array *array1)

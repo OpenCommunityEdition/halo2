@@ -169,14 +169,6 @@ bool debug_unit_illumination;
 bool debug_unit_animations;
 bool debug_unit_all_animations;
 
-static profile_section unit_update_section = { "unit_update", NONE, true };
-
-static profile_section unit_animation_update_section = { "unit_update_navigators", NONE, true };
-
-static profile_section unit_damage_aftermath_section = { "unit_damage_aftermath", NONE, true };
-
-static profile_section unit_died_section = { "unit_died", NONE, true };
-
 static s_unit_globals *unit_globals;
 
 /* ---------- public code */
@@ -424,6 +416,8 @@ void units_update(void)
 
 bool unit_update(long unit_index)
 {
+	static profile_section profile_section_unit_update = { "unit_update", NONE, true };
+
 	unit_datum *unit = unit_get(unit_index);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 	bool update_time = false;
@@ -431,7 +425,7 @@ bool unit_update(long unit_index)
 	bool toggle_integrated_light = false;
 	bool allow_integrated_lights = game_engine_allow_integrated_lights(unit_index);
 
-	profile_enter(unit_update_section);
+	profile_enter(profile_section_unit_update);
 
 	unit_verify_vectors(unit_index, "unit-update-begin");
 
@@ -1184,7 +1178,7 @@ bool unit_update(long unit_index)
 
 	unit_verify_vectors(unit_index, "unit-update-end");
 
-	profile_exit(unit_update_section);
+	profile_exit(profile_section_unit_update);
 
 	return true;
 }
@@ -2184,9 +2178,11 @@ bool unit_set_or_test_weapon_label(long unit_index, string_id weapon_label, bool
 
 short unit_animation_update_navigators(long unit_index)
 {
+	static profile_section profile_section_unit_update_navigators = { "unit_update_navigators", NONE, true };
+
 	short result = _unit_animation_result_none;
 
-	profile_enter(unit_animation_update_section);
+	profile_enter(profile_section_unit_update_navigators);
 
 	{
 		unit_datum *unit = unit_get(unit_index);
@@ -2386,7 +2382,7 @@ short unit_animation_update_navigators(long unit_index)
 		}
 	}
 
-	profile_exit(unit_animation_update_section);
+	profile_exit(profile_section_unit_update_navigators);
 
 	return result;
 }
@@ -3144,7 +3140,9 @@ void unit_handle_weapon_state_change(long unit_index, long new_weapon_state)
 
 void unit_damage_aftermath(long unit_index, damage_data *damage_data, unsigned long being_damaged_flags, real shield_damage, real body_damage, short body_part)
 {
-	profile_enter(unit_damage_aftermath_section);
+	static profile_section profile_section_unit_damage_aftermath = { "unit_damage_aftermath", NONE, true };
+
+	profile_enter(profile_section_unit_damage_aftermath);
 
 	{
 		unit_datum *unit = unit_get(unit_index);
@@ -3367,7 +3365,7 @@ void unit_damage_aftermath(long unit_index, damage_data *damage_data, unsigned l
 		}
 	}
 
-	profile_exit(unit_damage_aftermath_section);
+	profile_exit(profile_section_unit_damage_aftermath);
 }
 
 void unit_record_damage(long unit_index, real damage, short damage_category, bool died, long owner_player_index, short owner_team_index, long owner_object_index)
@@ -3526,9 +3524,11 @@ void unit_destroy(long unit_index)
 
 void unit_died(long unit_index, bool feigned)
 {
+	static profile_section profile_section_unit_died = { "unit_died", NONE, true };
+
 	unit_datum *unit;
 
-	profile_enter(unit_died_section);
+	profile_enter(profile_section_unit_died);
 
 	unit = unit_get(unit_index);
 
@@ -3621,7 +3621,7 @@ void unit_died(long unit_index, bool feigned)
 		unit_action_interrupted(unit_index, _unit_action_grenade);
 	}
 
-	profile_exit(unit_died_section);
+	profile_exit(profile_section_unit_died);
 }
 
 void unit_get_head_position(long unit_index, real_point3d *head_position)

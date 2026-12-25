@@ -63,10 +63,6 @@ static real get_named_object_function(string_id name);
 static tag_block const *shader_setup_get_postprocess_layers(long shader_index, long global_lighting_model_index);
 static tag_block const *shader_setup_get_parameters(long shader_index);
 
-/* ---------- globals */
-
-static profile_section shader_setup_section = { "shader_setup", NONE, true };
-
 /* ---------- public code */
 
 real shader_setup_compute_mipmap_lod(short bitmap_size, real texture_scale, real projected_size)
@@ -87,7 +83,9 @@ real shader_setup_compute_mipmap_lod(short bitmap_size, real texture_scale, real
 
 void shader_setup(long shader_index, long global_lighting_model_index, long layer_index, long pass_index, long implementation_index, real projected_size, s_shader_setup_data *result)
 {
-	profile_enter(shader_setup_section);
+	static profile_section profile_section_shader_setup = { "shader_setup", NONE, true };
+
+	profile_enter(profile_section_shader_setup);
 
 	tag_block const *postprocess_layers = shader_setup_get_postprocess_layers(shader_index, global_lighting_model_index);
 	s_shader_postprocess_layer const *postprocess_layer = TAG_BLOCK_GET_ELEMENT(postprocess_layers, layer_index, s_shader_postprocess_layer);
@@ -262,7 +260,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 		result_state->value = pass_state->value;
 	}
 
-	profile_exit(shader_setup_section);
+	profile_exit(profile_section_shader_setup);
 }
 
 /* ---------- private code */

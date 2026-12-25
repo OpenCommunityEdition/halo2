@@ -43,14 +43,12 @@ struct rendered_particle_datum
 static int __cdecl compare_rendered_particles(void const *a, void const *b);
 static bool user_is_first_person(long user_index);
 
-/* ---------- globals */
-
-static profile_section profile_section_render_particles = { "render_particles", NONE, true };
-
 /* ---------- public code */
 
 void render_particles(void)
 {
+	static profile_section profile_section_render_particles = { "render_particles", NONE, true };
+
 	rendered_particle_datum rendered_particles[MAXIMUM_PARTICLES_PER_MAP];
 	short rendered_particles_count;
 

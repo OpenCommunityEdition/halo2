@@ -52,17 +52,15 @@ static bool rasterizer_project_billboard(real_point3d const *point, real radius,
 static void rasterizer_sun_glow_copy_source(short target, real_rectangle2d const *bounds);
 static short rasterizer_sun_glow_convolve(short primary_target, short secondary_target, short passes);
 
-/* ---------- globals */
-
-static profile_section rasterizer_sun_glow_draw_profile = { "rasterizer_sun_glow_draw", NONE, true };
-
 /* ---------- public code */
 
 void rasterizer_sun_glow_draw(rasterizer_lens_flare_submit_parameters const *flare)
 {
+	static profile_section profile_section_rasterizer_sun_glow_draw = { "rasterizer_sun_glow_draw", NONE, true };
+
 	bool success = true;
 
-	profile_enter(rasterizer_sun_glow_draw_profile);
+	profile_enter(profile_section_rasterizer_sun_glow_draw);
 
 	match_assert(THIS_FILE, 586, global_d3d_device);
 
@@ -259,7 +257,7 @@ void rasterizer_sun_glow_draw(rasterizer_lens_flare_submit_parameters const *fla
 		error(_error_silent, "### ERROR rasterizer_sun_glow_draw failed");
 	}
 
-	profile_exit(rasterizer_sun_glow_draw_profile);
+	profile_exit(profile_section_rasterizer_sun_glow_draw);
 }
 
 /* ---------- private code */

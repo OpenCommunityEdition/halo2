@@ -53,9 +53,6 @@ bool debug_ignore_broken_surfaces;
 static obstacles debug_obstacles;
 static obstacle_path debug_path;
 
-static profile_section ai_path_obstacle_avoidance_section = { "ai_path_obstacle_avoidance", NONE, true };
-static profile_section ai_path_obstacle_avoidance_add_step_section = { "ai_path_obstacle_avoidance_add_step", NONE, true };
-
 /* ---------- code */
 
 inline step *path_get_step(obstacle_path *path, short step_index)
@@ -226,9 +223,11 @@ static short path_add_step(
 	real previous_distance,
 	short previous_step_index)
 {
+	static profile_section profile_section_ai_path_obstacle_avoidance_add_step = { "ai_path_obstacle_avoidance_add_step", NONE, true };
+
 	short step_index = NONE;
 
-	profile_enter(ai_path_obstacle_avoidance_add_step_section);
+	profile_enter(profile_section_ai_path_obstacle_avoidance_add_step);
 
 	if (path->step_count < MAXIMUM_OBSTACLE_AVOIDANCE_STEPS)
 	{
@@ -320,7 +319,7 @@ static short path_add_step(
 		}
 	}
 
-	profile_exit(ai_path_obstacle_avoidance_add_step_section);
+	profile_exit(profile_section_ai_path_obstacle_avoidance_add_step);
 
 	return step_index;
 }
@@ -640,11 +639,13 @@ bool path_avoid_obstacles(
 	path_step *avoided_steps,
 	bool *steps_finish_path)
 {
+	static profile_section profile_section_ai_path_obstacle_avoidance = { "ai_path_obstacle_avoidance", NONE, true };
+
 	bool found = true;
 	real_point3d last_step_end_point;
 	long last_step_end_sector_index;
 
-	profile_enter(ai_path_obstacle_avoidance_section);
+	profile_enter(profile_section_ai_path_obstacle_avoidance);
 
 	pathfinding_data const *pf_data = state->pf_data;
 	real pathfinding_radius = MAX(state->input.pathfinding_radius, 0.2f);
@@ -870,7 +871,7 @@ bool path_avoid_obstacles(
 		}
 	}
 
-	profile_exit(ai_path_obstacle_avoidance_section);
+	profile_exit(profile_section_ai_path_obstacle_avoidance);
 	match_assert(THIS_FILE, 1088, (*avoided_step_count >= 0) && (*avoided_step_count <= MAXIMUM_SMOOTHED_PATH_STEPS));
 
 	return found;

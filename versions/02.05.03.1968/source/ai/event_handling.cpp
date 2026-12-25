@@ -34,7 +34,6 @@
 
 /* ---------- globals */
 
-static profile_section ai_general_handle_sound_section = { "ai_general_handle_sound", NONE, true };
 static unsigned long g_cached_pas[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_STRUCTURE)];
 static short g_cached_pas_cluster_index;
 
@@ -107,7 +106,9 @@ bool test_actor_audibility(long actor_index, long actor_source_index, unsigned l
 
 void handle_sound(long actor_source_index, long object_source_index, short recipients, bool test_audibility, ai_sound_data *sound)
 {
-	profile_enter(ai_general_handle_sound_section);
+	static profile_section profile_section_ai_general_handle_sound = { "ai_general_handle_sound", NONE, true };
+
+	profile_enter(profile_section_ai_general_handle_sound);
 
 	object_datum *object = object_get(object_source_index);
 	real_point3d source_position;
@@ -201,7 +202,7 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
 		}
 	}
 
-	profile_exit(ai_general_handle_sound_section);
+	profile_exit(profile_section_ai_general_handle_sound);
 }
 
 void clump_handle_sound(long clump_index, long actor_source_index, long object_source_index, bool test_audibility, unsigned long *pas, ai_sound_data *sound)

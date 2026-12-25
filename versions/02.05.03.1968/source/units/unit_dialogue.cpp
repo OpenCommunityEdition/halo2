@@ -39,8 +39,6 @@ static void unit_lose_speech(long unit_index, short play_type, unit_speech_item 
 
 /* ---------- globals */
 
-static profile_section profile_section_unit_speak = { "unit_speak", NONE, true };
-
 short const global_speech_override_priorities[NUMBER_OF_UNIT_SPEECH_PRIORITIES] =
 {
 	_unit_speech_none,
@@ -242,6 +240,8 @@ short unit_test_speech(long unit_index, short priority, bool allow_recursive_loo
 
 void unit_speak(long unit_index, short play_type, unit_speech_item *speech_item)
 {
+	static profile_section profile_section_unit_speak = { "unit_speak", NONE, true };
+
 	profile_enter(profile_section_unit_speak);
 
 	unit_datum *unit = unit_get(unit_index);

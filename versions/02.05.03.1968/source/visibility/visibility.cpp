@@ -214,13 +214,6 @@ bool visibility_debug_subcluster_lighting_text_list;
 bool visibility_dont_use_precomputed_lights;
 bool visibility_disable_traversal_order_sorting;
 
-static profile_section profile_section_visibility_build_portals_build_geneology = { "visibility_build_portals_build_geneology", NONE, true };
-static profile_section profile_section_visibility_build_portals_build_region = { "visibility_build_portals_build_region", NONE, true };
-static profile_section profile_section_visibility_build_portals_merge = { "visibility_build_portals_merge", NONE, true };
-static profile_section profile_section_visibility_build_portals_traverse = { "visibility_build_portals_traverse", NONE, true };
-static profile_section profile_section_visibility_build_region_from_projections = { "visibility_build_region_from_projections", NONE, true };
-static profile_section visibility_project_connected_points_clipped_section = { "visibility_project_connected_points_clipped", NONE, true };
-
 /* ---------- public code */
 
 bool build_working_portal_stack_traverse_portals(long projection_index, static_stack_s<working_portal_s, MAXIMUM_WORKING_PORTALS> *working_portal_stack, cluster_working_portals_s *cluster_working_portals, static_index_queue_s<short, MAXIMUM_WORKING_PORTALS> *working_portal_index_queue, transformed_portal_cache_s *transformed_portal_cache, visibility_projection const *projections)
@@ -587,6 +580,12 @@ void build_working_portal_stack_build_geneology(cluster_working_portals_s *clust
 
 void visibility_build_region_from_projections(long projection_count, visibility_projection const *projections, long initial_cluster_index, bool ignore_portal_volumes, bool region_is_rendered_camera, visibility_region *region)
 {
+	static profile_section profile_section_visibility_build_portals_build_geneology = { "visibility_build_portals_build_geneology", NONE, true };
+	static profile_section profile_section_visibility_build_portals_build_region = { "visibility_build_portals_build_region", NONE, true };
+	static profile_section profile_section_visibility_build_portals_merge = { "visibility_build_portals_merge", NONE, true };
+	static profile_section profile_section_visibility_build_portals_traverse = { "visibility_build_portals_traverse", NONE, true };
+	static profile_section profile_section_visibility_build_region_from_projections = { "visibility_build_region_from_projections", NONE, true };
+
 	match_assert(THIS_FILE, 715, projection_count>0);
 	match_assert(THIS_FILE, 716, projections);
 	match_assert(THIS_FILE, 717, region);
@@ -1266,6 +1265,8 @@ bool visibility_project_box(visibility_projection const *projection, real_rectan
 
 bool visibility_project_connected_points_clipped(visibility_projection const *projection, real k_near_plane_offset, real_point3d const *k_world_volume_points, long k_world_volume_points_count, real_point3d *clipped_projected_point_cloud_out, short *clipped_projected_point_cloud_out_count, long k_max_clipped_points_out, real_rectangle3d *projected_bounds, bool clip_near_plane, bool clip_far_plane, bool clip_output_points_to_projection)
 {
+	static profile_section profile_section_visibility_project_connected_points_clipped = { "visibility_project_connected_points_clipped", NONE, true };
+
 	long const k_max_point_cloud_count = 32;
 	long const k_max_edge_count = k_max_point_cloud_count / 2;
 	real_point3d working_world_point_cloud[k_max_point_cloud_count];
@@ -1280,7 +1281,7 @@ bool visibility_project_connected_points_clipped(visibility_projection const *pr
 	match_assert(THIS_FILE, 1609, k_world_volume_points_count<k_max_point_cloud_count);
 	match_assert(THIS_FILE, 1610, k_max_clipped_points_out<=k_max_point_cloud_count);
 
-	profile_enter(visibility_project_connected_points_clipped_section);
+	profile_enter(profile_section_visibility_project_connected_points_clipped);
 
 	clip_far_plane &= projection->far_bounded_flag || projection->far_bounded_spherical_flag;
 
@@ -1408,7 +1409,7 @@ bool visibility_project_connected_points_clipped(visibility_projection const *pr
 		}
 	}
 
-	profile_exit(visibility_project_connected_points_clipped_section);
+	profile_exit(profile_section_visibility_project_connected_points_clipped);
 
 	return !all_behind;
 }

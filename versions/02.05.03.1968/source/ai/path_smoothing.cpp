@@ -22,15 +22,13 @@ static void find_avoidance_point(real_point2d const *tangent_points, real_point2
 static bool choose_turning_point(real_point2d const *start_point, real_point2d const *clockwise_turning_point, real_point2d const *counterclockwise_turning_point, real_point2d const *unobstructed_path_point, real_point2d const *obstructed_path_point, real_point2d *result);
 static bool find_turning_point(pathfinding_data const *pf_data, real_point2d const *p, real radius, long first_link_index, long first_sector_index, bool clockwise, bool ignore_broken_surfaces, real_point2d *result);
 
-/* ---------- globals */
-
-static profile_section ai_path_smoothing_section = { "ai_path_smoothing", NONE, true };
-
 /* ---------- public code */
 
 void path_smooth(path_state *state, short raw_step_count, path_step const *raw_steps, short *smoothed_step_count, path_step *smoothed_steps, bool *steps_finish_path)
 {
-	profile_enter(ai_path_smoothing_section);
+	static profile_section profile_section_ai_path_smoothing = { "ai_path_smoothing", NONE, true };
+
+	profile_enter(profile_section_ai_path_smoothing);
 
 	real radius = state->input.pathfinding_radius;
 	real tangent_radius = radius + 0.05;
@@ -257,7 +255,7 @@ void path_smooth(path_state *state, short raw_step_count, path_step const *raw_s
 		smoothed_steps[0] = raw_steps[0];
 	}
 
-	profile_exit(ai_path_smoothing_section);
+	profile_exit(profile_section_ai_path_smoothing);
 }
 
 /* ---------- private code */

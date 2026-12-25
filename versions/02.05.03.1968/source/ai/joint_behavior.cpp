@@ -23,8 +23,6 @@ static long clump_new_joint_behavior(long actor_index, short behavior_index);
 
 /* ---------- globals */
 
-static profile_section ai_action_selection_joint_activate = { "ai_action_selection_joint_activate", NONE, true };
-
 s_data_array *joint_data;
 
 /* ---------- code */
@@ -165,10 +163,12 @@ long joint_behavior_activate_helper(long actor_index, behavior_state *data)
 
 bool joint_primitive_behavior_activate(long actor_index, behavior_state *data)
 {
+	static profile_section profile_section_ai_action_selection_joint_activate = { "ai_action_selection_joint_activate", NONE, true };
+
 	bool result = true;
 	long jindex;
 
-	profile_enter(ai_action_selection_joint_activate);
+	profile_enter(profile_section_ai_action_selection_joint_activate);
 
 	Joint_primitive_behavior *header = (Joint_primitive_behavior *)global_behavior_list[data->behavior_index];
 	if (header->joint_activate != NULL)
@@ -210,7 +210,7 @@ bool joint_primitive_behavior_activate(long actor_index, behavior_state *data)
 		data->joint.timer = (short)header->wait_ticks;
 	}
 
-	profile_exit(ai_action_selection_joint_activate);
+	profile_exit(profile_section_ai_action_selection_joint_activate);
 	return result;
 }
 

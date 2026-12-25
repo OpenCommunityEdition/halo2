@@ -81,10 +81,6 @@ static bool weapon_magazine_state_interruptable(short old_state, short new_state
 static bool weapon_state_interruptable(long old_state, long new_state);
 static bool weapon_set_state(long weapon_index, long new_state, bool immediate);
 
-/* ---------- globals */
-
-static profile_section weapon_update_section = { "weapon_update", NONE, true };
-
 /* ---------- code */
 
 void weapons_initialize(void)
@@ -187,11 +183,13 @@ void weapon_owner_submit_reload_action(long weapon_index, short magazine_index)
 
 bool weapon_update(long weapon_index)
 {
+	static profile_section profile_section_weapon_update = { "weapon_update", NONE, true };
+
 	bool trigger_down[MAXIMUM_NUMBER_OF_TRIGGERS_PER_WEAPON];
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
 
-	profile_enter(weapon_update_section);
+	profile_enter(profile_section_weapon_update);
 
 	if (weapon->weapon.tracked_object_index != NONE && !object_try_and_get(weapon->weapon.tracked_object_index))
 	{
@@ -712,7 +710,7 @@ bool weapon_update(long weapon_index)
 		}
 	}
 
-	profile_exit(weapon_update_section);
+	profile_exit(profile_section_weapon_update);
 
 	return true;
 }

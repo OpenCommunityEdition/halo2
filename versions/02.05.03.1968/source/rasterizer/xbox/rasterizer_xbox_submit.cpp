@@ -184,8 +184,6 @@ struct s_render_target_state
 
 /* ---------- globals */
 
-static profile_section rasterizer_submit_indices_profile = { "rasterizer_submit_indices", NONE, true };
-
 static lruv_cache *vertex_shader_lruv_cache;
 static s_submit_globals submit_globals;
 static s_submit_textures submit_textures;
@@ -218,15 +216,17 @@ void rasterizer_submit_initialize(void)
 
 bool rasterizer_submit_indices(unsigned long type, word const *indices, long index_count, long shader_index)
 {
+	static profile_section profile_section_rasterizer_submit_indices = { "rasterizer_submit_indices", NONE, true };
+
 	bool success= true;
 
 	rasterizer_synchronize_textures();
 
-	profile_enter(rasterizer_submit_indices_profile);
+	profile_enter(profile_section_rasterizer_submit_indices);
 	rasterizer_profile_begin_shader(shader_index);
 	RASTERIZER_XBOX_CALL(484, IDirect3DDevice8_DrawIndexedVertices(global_d3d_device, (D3DPRIMITIVETYPE)type, index_count, (word *)indices));
 	rasterizer_profile_end_shader(shader_index);
-	profile_exit(rasterizer_submit_indices_profile);
+	profile_exit(profile_section_rasterizer_submit_indices);
 
 	return success;
 }

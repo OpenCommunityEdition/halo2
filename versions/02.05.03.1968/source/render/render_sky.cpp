@@ -36,8 +36,6 @@ static struct
 	real_matrix4x3 node_matrices[MAXIMUM_NODES_PER_MODEL];
 } render_sky_globals;
 
-static profile_section profile_section_render_sky = { "render_sky", NONE, true };
-
 /* ---------- code */
 
 void render_sky_prepare_for_window(void)
@@ -129,6 +127,8 @@ void render_sky_submit_lens_flares(void)
 
 void render_sky(void)
 {
+	static profile_section profile_section_render_sky = { "render_sky", NONE, true };
+
 	profile_enter(profile_section_render_sky);
 
 	match_assert(THIS_FILE, 184, !render.visible_sky_model || scenario_get_sky(render.visible_sky_index));

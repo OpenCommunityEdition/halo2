@@ -152,7 +152,6 @@ bool debug_effects_nonviolent = false;
 s_data_array *effect_data;
 s_data_array *effect_location_data;
 
-static profile_section effects_update_section = { "effects_update", NONE, true };
 static effect_marker_list const *global_effect_marker_list;
 
 /* ---------- code */
@@ -427,17 +426,19 @@ long effect_new_unattached_from_markers(long definition_index, long owner_object
 
 void effects_update(real dt)
 {
+	static profile_section profile_section_effects_update = { "effects_update", NONE, true };
+
 	long effect_index;
 
 	csmemset(&c_particle::g_particle_information, 0, sizeof(c_particle::g_particle_information));
-	profile_enter(effects_update_section);
+	profile_enter(profile_section_effects_update);
 
 	for (effect_index = data_next_index(effect_data, NONE); effect_index != NONE; effect_index = data_next_index(effect_data, effect_index))
 	{
 		effect_update(effect_index, dt);
 	}
 
-	profile_exit(effects_update_section);
+	profile_exit(profile_section_effects_update);
 }
 
 void effect_stop(long effect_index, bool and_delete)

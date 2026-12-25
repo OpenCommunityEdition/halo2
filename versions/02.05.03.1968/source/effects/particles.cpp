@@ -64,13 +64,6 @@ static string_id const particle_effect_marker_names[NUMBER_OF_PARTICLE_EFFECT_MA
 	_string_id_gravity
 };
 
-static profile_section particles_update_section =
-{
-	"particles_update",
-	NONE,
-	true
-};
-
 s_data_array *old_particle_data;
 
 /* ---------- code */
@@ -307,10 +300,12 @@ void particle_delete(long particle_index)
 
 void particles_update(real dt)
 {
+	static profile_section profile_section_particles_update = { "particles_update", NONE, true };
+
 	long particle_index;
 
 	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_old_particles);
-	profile_enter(particles_update_section);
+	profile_enter(profile_section_particles_update);
 
 	for (particle_index = data_next_index(old_particle_data, NONE); particle_index != NONE; particle_index = data_next_index(old_particle_data, particle_index))
 	{
@@ -343,7 +338,7 @@ void particles_update(real dt)
 		}
 	}
 
-	profile_exit(particles_update_section);
+	profile_exit(profile_section_particles_update);
 	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_old_particles);
 }
 

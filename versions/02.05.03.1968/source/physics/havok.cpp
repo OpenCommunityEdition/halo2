@@ -52,9 +52,6 @@ extern unsigned int const HK_KEYVALUE;
 char const *HK_KEYCODE = "Bungie";
 unsigned int const HK_KEYVALUE = 0x880fff49;
 
-static profile_section g_havok_update_object_profile_section = { "havok_update_object", NONE, true };
-static profile_section g_havok_profile_section = { "havok", NONE, true };
-
 static hkVisualDebugger *g_debugger;
 static hkWorld *g_world;
 bool g_havok_memory_statistics;
@@ -284,7 +281,10 @@ static void havok_build_environment_bsp()
 
 void havok_update(real dt)
 {
-	profile_enter(g_havok_profile_section);
+	static profile_section profile_section_havok_update_object = { "havok_update_object", NONE, true };
+	static profile_section profile_section_havok = { "havok", NONE, true };
+
+	profile_enter(profile_section_havok);
 
 	if (g_world)
 	{
@@ -355,7 +355,7 @@ void havok_update(real dt)
 
 			if (active)
 			{
-				profile_enter(g_havok_update_object_profile_section);
+				profile_enter(profile_section_havok_update_object);
 
 				havok_object_disconnect_entity(object_index);
 				match_assert(THIS_FILE, 452, object_get(object_index)->object.parent_object_index==NONE);
@@ -374,12 +374,12 @@ void havok_update(real dt)
 
 				havok_object_connect_entity(object_index, entity);
 
-				profile_exit(g_havok_update_object_profile_section);
+				profile_exit(profile_section_havok_update_object);
 			}
 		}
 	}
 
-	profile_exit(g_havok_profile_section);
+	profile_exit(profile_section_havok);
 }
 
 void havok_debug_render()

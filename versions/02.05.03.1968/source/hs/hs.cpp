@@ -323,8 +323,6 @@ static void (*hs_token_enumerators[NUMBER_OF_HS_TOKEN_TYPES])(void) =
 	hs_enumerate_hud_messages                 // _hs_token_type_hud_message
 };
 
-static profile_section hs_update_section = { "hs_update", NONE, true };
-
 static short enumeration_count;
 static short enumeration_maximum_count;
 static char const **enumeration_results;
@@ -533,10 +531,12 @@ void hs_recompile(void)
 
 void hs_update(void)
 {
+	static profile_section profile_section_hs_update = { "hs_update", NONE, true };
+
 	profile_attribute_enter_private(_profile_system_game, _profile_game_subsystem_script);
-	profile_enter(hs_update_section);
+	profile_enter(profile_section_hs_update);
 	hs_runtime_update();
-	profile_exit(hs_update_section);
+	profile_exit(profile_section_hs_update);
 	profile_attribute_exit_private(_profile_system_game, _profile_game_subsystem_script);
 }
 

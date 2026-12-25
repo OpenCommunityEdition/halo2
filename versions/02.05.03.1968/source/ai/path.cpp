@@ -57,13 +57,6 @@ static void path_heap_bubble_down(path_state *state, short heap_location);
 static void path_heap_insert(path_state *state, short node_index, short quantized_cost_estimate);
 static short build_path_links_for_sector(pathfinding_data const *pf_data, long sector_index, path_link *path_links);
 
-/* ---------- globals */
-
-static profile_section ai_path_approach_point_from_origin_section = { "ai_path_approach_point_from_origin", NONE, true };
-static profile_section ai_path_distance_from_origin_section = { "ai_path_distance_from_origin", NONE, true };
-static profile_section ai_general_path_build_path_section = { "ai_general_path_build_path", NONE, true };
-static profile_section ai_general_path_find_section = { "ai_general_path_find", NONE, true };
-
 /* ---------- code */
 
 void paths_initialize(void)
@@ -224,10 +217,12 @@ bool path_state_approach_point(
 	bool *straight_line_reference,
 	real_point3d *approach_point_reference)
 {
+	static profile_section profile_section_ai_path_approach_point_from_origin = { "ai_path_approach_point_from_origin", NONE, true };
+
 	short node_index = path_node_from_hash_table(state, end_sector_index);
 	bool success = false;
 
-	profile_enter(ai_path_approach_point_from_origin_section);
+	profile_enter(profile_section_ai_path_approach_point_from_origin);
 	if (node_index != NONE)
 	{
 		path_node *node = path_get_node(state, node_index);
@@ -265,7 +260,7 @@ bool path_state_approach_point(
 		}
 		success = true;
 	}
-	profile_exit(ai_path_approach_point_from_origin_section);
+	profile_exit(profile_section_ai_path_approach_point_from_origin);
 	return success;
 }
 
@@ -277,11 +272,13 @@ bool path_state_estimated_distance(
 	real *closest_approach_to_attractor_reference,
 	real_vector3d *estimated_direction_reference)
 {
+	static profile_section profile_section_ai_path_distance_from_origin = { "ai_path_distance_from_origin", NONE, true };
+
 	short end_node_index = path_node_from_hash_table(state, end_sector_index);
 	bool can_reach_point;
 
 	match_assert(THIS_FILE, 359, distance_reference);
-	profile_enter(ai_path_distance_from_origin_section);
+	profile_enter(profile_section_ai_path_distance_from_origin);
 	if (end_node_index != NONE)
 	{
 		path_node *end_node = path_get_node(state, end_node_index);
@@ -349,7 +346,7 @@ bool path_state_estimated_distance(
 		*distance_reference = REAL_MAX;
 		can_reach_point = false;
 	}
-	profile_exit(ai_path_distance_from_origin_section);
+	profile_exit(profile_section_ai_path_distance_from_origin);
 	return can_reach_point;
 }
 
@@ -358,7 +355,9 @@ bool path_state_build_path(
 	path_state *state,
 	path_result *path)
 {
-	profile_enter(ai_general_path_build_path_section);
+	static profile_section profile_section_ai_general_path_build_path = { "ai_general_path_build_path", NONE, true };
+
+	profile_enter(profile_section_ai_general_path_build_path);
 
 	actor_datum *actor = NULL;
 
@@ -527,7 +526,7 @@ bool path_state_build_path(
 		match_assert(THIS_FILE, 666, state->debug->path_build_result != _path_build_result_none);
 	}
 
-	profile_exit(ai_general_path_build_path_section);
+	profile_exit(profile_section_ai_general_path_build_path);
 
 	return path->valid;
 }
@@ -570,9 +569,11 @@ void path_state_destination(
 bool path_state_find(
 	path_state *state)
 {
+	static profile_section profile_section_ai_general_path_find = { "ai_general_path_find", NONE, true };
+
 	bool found = false;
 
-	profile_enter(ai_general_path_find_section);
+	profile_enter(profile_section_ai_general_path_find);
 	if (state->destination_valid)
 	{
 		ai_profile.meters[_ai_meter_path_find].current_count = ai_profile.meters[_ai_meter_path_find].current_count + 1;
@@ -614,7 +615,7 @@ bool path_state_find(
 	}
 #endif
 
-	profile_exit(ai_general_path_find_section);
+	profile_exit(profile_section_ai_general_path_find);
 	return found;
 }
 

@@ -62,8 +62,6 @@ static short const geosphere_primitive_triangles[GEOSPHERE_PRIMITIVE_TRIANGLE_CO
 	{ 5, 2, 1 },
 };
 
-static profile_section convex_hull2d_intersect_section = { "convex_hull2d_intersect", NONE, true };
-
 /* ---------- code */
 
 geosphere *geosphere_new(short segment_count)
@@ -727,12 +725,14 @@ bool convex_hull2d_test_point_indexed(short count, short const *indices, real_po
 
 short convex_hull2d_intersect(short p_count, real_point2d const *p, short q_count, real_point2d const *q, short maximum_count, real_point2d *result, real epsilon)
 {
+	static profile_section profile_section_convex_hull2d_intersect = { "convex_hull2d_intersect", NONE, true };
+
 	real_point2d storage[2][CLIP_BUFFER_SIZE];
 	short result_count = q_count;
 	real_point2d const *points = q;
 	short vertex_index;
 
-	profile_enter(convex_hull2d_intersect_section);
+	profile_enter(profile_section_convex_hull2d_intersect);
 
 	match_assert(THIS_FILE, 1127, maximum_count<=CLIP_BUFFER_SIZE);
 	match_assert(THIS_FILE, 1128, p);
@@ -767,7 +767,7 @@ short convex_hull2d_intersect(short p_count, real_point2d const *p, short q_coun
 		points = out;
 	}
 
-	profile_exit(convex_hull2d_intersect_section);
+	profile_exit(profile_section_convex_hull2d_intersect);
 
 	return result_count;
 }

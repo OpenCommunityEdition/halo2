@@ -76,8 +76,6 @@ static void __cdecl main_time_rasterizer_wait_handler(unsigned long fence);
 
 /* ---------- globals */
 
-static profile_section profile_section_rasterizer_wait = { "rasterizer_wait", NONE, true };
-
 real last_framerate_time;
 
 static s_main_time_globals main_time_globals;
@@ -300,6 +298,8 @@ static void __cdecl main_time_vertical_blank_interrupt_handler(void const *vblan
 
 static void __cdecl main_time_rasterizer_wait_handler(unsigned long fence)
 {
+	static profile_section profile_section_rasterizer_wait = { "rasterizer_wait", NONE, true };
+
 	unsigned long start_milliseconds = system_milliseconds();
 
 	profile_enter(profile_section_rasterizer_wait);

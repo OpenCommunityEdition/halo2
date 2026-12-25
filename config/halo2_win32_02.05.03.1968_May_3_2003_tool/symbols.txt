@@ -56,7 +56,7 @@
 
 # actors.obj
 ?global_updating_actor_index@@3JA = 0x0080C844 actors.obj size:0x4
-_actor_delete_section = 0x0080C848 actors.obj size:0x5F8
+?profile_section_actor_delete@?1??actor_delete@@YAXJ_N@Z@4Uprofile_section@@A = 0x0080C848 actors.obj size:0x5F8
 
 # ai_communication.obj
 _communication_speech_priorities = 0x0079564C ai_communication.obj size:0x10
@@ -74,8 +74,8 @@ _global_reply_table = 0x00796A28 ai_communication.obj size:0x678
 # behavior.obj
 _k_behavior_return_none = 0x0080E638 behavior.obj size:0x4
 ?profile_section_ai_action_selection_test_child@?2??test_child_entry@@YAXJPAUchild_entry@@PAF1PAUbehavior_state@@@Z@4Uprofile_section@@A = 0x0080EE10 behavior.obj size:0x5F8
-_profile_section_ai_action_selection_deactivate_behavior = 0x0080FA00 behavior.obj size:0x5F8
-_profile_section_ai_action_selection_activate_behavior = 0x0080FFF8 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_deactivate_behavior@?1??behavior_change@@YA_NJFFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x0080FA00 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_activate_behavior@?1??behavior_change@@YA_NJFFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x0080FFF8 behavior.obj size:0x5F8
 
 # behavior_alert.obj
 ?alert_condition_flags@@3JA = 0x00833E40 behavior_alert.obj size:0x4
@@ -1253,7 +1253,7 @@ _unit_globals = 0x00955600 units.obj size:0x4
 
 # vehicles.obj
 ?non_linear_turning@@3MA = 0x00817760 vehicles.obj size:0x8
-_profile_section_vehicle_update = 0x00817768 vehicles.obj size:0x5F8
+?profile_section_vehicle_update@?1??vehicle_update@@YA_NJ@Z@4Uprofile_section@@A = 0x00817768 vehicles.obj size:0x5F8
 
 # visibility.obj
 ?visibility_merge_fudge_factor@@3MA = 0x0082335C visibility.obj size:0x4
@@ -1459,7 +1459,7 @@ _pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
 # ai_debug.obj
 ?ai_debug@@3Uai_debug_state@@A = 0x00C1C6A8 ai_debug.obj size:0x8E8BC
 ?global_clump_states@@3PAUclump_state@@A = 0x0082F598 clump.obj size:0x60
-_ai_clump_update_state_section = 0x00830810 clump.obj size:0x5F8
+?profile_section_ai_clump_update_state@?1??clump_update_state@@YAXJ@Z@4Uprofile_section@@A = 0x00830810 clump.obj size:0x5F8
 # intermediate_animation.obj
 _global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
 # profile.obj
@@ -1549,9 +1549,9 @@ outside 0x00ED84A4 transport_security.obj _transport_security_globals +0x7C
 ?last_lookup_time@?1??netdebug_server_address_resolved@@YAEXZ@4KA = 0x00BA21A4 network_debug_dump1.obj size:0x4
 _pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
 # array.obj
-_memory_dynamic_array_resize_section = 0x007FC4C0 array.obj size:0x5F8
-_memory_dynamic_array_add_element_section = 0x007FCAB8 array.obj size:0x5F8
-_memory_dynamic_array_delete_element_section = 0x007FD0B0 array.obj size:0x5F8
+?profile_section_memory_dynamic_array_resize@?1??dynamic_array_resize_fill@@YA_NPAUdynamic_array@@JJ@Z@4Uprofile_section@@A = 0x007FC4C0 array.obj size:0x5F8
+?profile_section_memory_dynamic_array_add_element@?1??dynamic_array_add_element@@YAJPAUdynamic_array@@@Z@4Uprofile_section@@A = 0x007FCAB8 array.obj size:0x5F8
+?profile_section_memory_dynamic_array_delete_element@?1??dynamic_array_delete_element@@YAXPAUdynamic_array@@J@Z@4Uprofile_section@@A = 0x007FD0B0 array.obj size:0x5F8
 
 # game.obj
 _game_globals = 0x008D7EF8 game.obj size:0x4
@@ -1745,14 +1745,14 @@ _k_cosine30 = 0x0079415C actor_firing_position.obj size:0x4
 _k_sine30 = 0x00794160 actor_firing_position.obj size:0x8
 _global_pre_evaluator_table = 0x00794168 actor_firing_position.obj size:0x48
 _global_post_evaluator_table = 0x007941B0 actor_firing_position.obj size:0x30
-_ai_firing_position_post_eval = 0x0082C5D0 actor_firing_position.obj size:0x5F8
-_ai_firing_position_line_of_sight = 0x0082CBC8 actor_firing_position.obj size:0x5F8
-_ai_firing_position_pre_eval = 0x0082D1C0 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_fp_pf = 0x0082D7B8 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_fp = 0x0082DDB0 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_target_pf = 0x0082E3A8 actor_firing_position.obj size:0x5F8
-_ai_firing_position_dist_to_target = 0x0082E9A0 actor_firing_position.obj size:0x5F8
-_ai_general_firing_position_select = 0x0082EF98 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_post_eval@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082C5D0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_line_of_sight@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082CBC8 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_pre_eval@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082D1C0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_fp_pf@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082D7B8 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_fp@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082DDB0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_target_pf@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082E3A8 actor_firing_position.obj size:0x5F8
+?profile_section_ai_firing_position_dist_to_target@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082E9A0 actor_firing_position.obj size:0x5F8
+?profile_section_ai_general_firing_position_select@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4Uprofile_section@@A = 0x0082EF98 actor_firing_position.obj size:0x5F8
 ?fp_array@?1??actor_select_firing_position@@YA?AUfiring_position_ref@@JPAUfiring_position_evaluation_context@@PAUfiring_position@@PAJPAUpath_state@@PA_N@Z@4PAU4@A = 0x00E800B8 actor_firing_position.obj size:0x8000
 _k_cosine45 = 0x00E880C0 actor_firing_position.obj size:0x4
 _k_sine45 = 0x00E880C4 actor_firing_position.obj size:0x4
@@ -1903,9 +1903,9 @@ _k_quarter_pi = 0x00795350 actor_perception.obj size:0x4
 _k_one_over_root2 = 0x00795354 actor_perception.obj size:0x4
 _k_cosine30 = 0x00795358 actor_perception.obj size:0x4
 _k_sine30 = 0x0079535C actor_perception.obj size:0x4
-_ai_prop_status_refresh_los = 0x008322E0 actor_perception.obj size:0x5F8
-_ai_prop_status_refresh = 0x008328D8 actor_perception.obj size:0x5F8
-_ai_prop_perceive = 0x008334C8 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_status_refresh_los@?1??prop_status_refresh@@YAXJJPAUactor_position_data@@0@Z@4Uprofile_section@@A = 0x008322E0 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_status_refresh@?1??prop_status_refresh@@YAXJJPAUactor_position_data@@0@Z@4Uprofile_section@@A = 0x008328D8 actor_perception.obj size:0x5F8
+?profile_section_ai_prop_perceive@?1??actor_perception_perceive_prop@@YA_NJJJJJ@Z@4Uprofile_section@@A = 0x008334C8 actor_perception.obj size:0x5F8
 _k_cosine45 = 0x00E88170 actor_perception.obj size:0x4
 _k_sine45 = 0x00E88174 actor_perception.obj size:0x4
 _k_cosine60 = 0x00E88178 actor_perception.obj size:0x4
@@ -2132,7 +2132,7 @@ _k_quarter_pi = 0x00761B88 actors.obj size:0x4
 _k_one_over_root2 = 0x00761B8C actors.obj size:0x4
 _k_cosine30 = 0x00761B90 actors.obj size:0x4
 _k_sine30 = 0x00761B94 actors.obj size:0x4
-_actor_died_section = 0x0080CE40 actors.obj size:0x5F8
+?profile_section_actor_died@?1??actor_died@@YAXJ@Z@4Uprofile_section@@A = 0x0080CE40 actors.obj size:0x5F8
 _k_cosine45 = 0x009555D4 actors.obj size:0x4
 _k_sine45 = 0x009555D8 actors.obj size:0x4
 _k_cosine60 = 0x009555DC actors.obj size:0x4
@@ -2150,14 +2150,14 @@ _k_quarter_pi = 0x00773478 ai.obj size:0x4
 _k_one_over_root2 = 0x0077347C ai.obj size:0x4
 _k_cosine30 = 0x00773480 ai.obj size:0x4
 _k_sine30 = 0x00773484 ai.obj size:0x4
-_profile_section_line_of_sight_primary_expand_target = 0x0081EE88 ai.obj size:0x5F8
-_profile_section_line_of_sight_primary_expand_source = 0x0081F480 ai.obj size:0x5F8
-_profile_section_line_of_sight_primary = 0x0081FA78 ai.obj size:0x5F8
-_profile_section_line_of_sight_early_out = 0x00820070 ai.obj size:0x5F8
-_profile_section_line_of_sight = 0x00820668 ai.obj size:0x5F8
-_profile_section_ai_handle_death = 0x00820C60 ai.obj size:0x5F8
-_profile_section_ai_handle_damage = 0x00821258 ai.obj size:0x5F8
-_profile_section_game_ai_unit_effects = 0x00821850 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_primary_expand_target@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x0081EE88 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_primary_expand_source@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x0081F480 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_primary@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x0081FA78 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight_early_out@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x00820070 ai.obj size:0x5F8
+?profile_section_game_ai_line_of_sight@?1??ai_test_line_of_sight@@YAFPBTreal_point3d@@F0FF_NJ11@Z@4Uprofile_section@@A = 0x00820668 ai.obj size:0x5F8
+?profile_section_ai_handle_death@?1??ai_handle_death@@YAXJJF@Z@4Uprofile_section@@A = 0x00820C60 ai.obj size:0x5F8
+?profile_section_ai_handle_damage@?1??ai_handle_damage@@YAXJJFMPATreal_vector3d@@_N@Z@4Uprofile_section@@A = 0x00821258 ai.obj size:0x5F8
+?profile_section_game_ai_unit_effects@?1??ai_handle_unit_effect@@YAXJFF@Z@4Uprofile_section@@A = 0x00821850 ai.obj size:0x5F8
 _k_cosine45 = 0x00B980F4 ai.obj size:0x4
 _k_sine45 = 0x00B980F8 ai.obj size:0x4
 _k_cosine60 = 0x00B980FC ai.obj size:0x4
@@ -2294,7 +2294,7 @@ _k_quarter_pi = 0x0076D170 animation_navigator.obj size:0x4
 _k_one_over_root2 = 0x0076D174 animation_navigator.obj size:0x4
 _k_cosine30 = 0x0076D178 animation_navigator.obj size:0x4
 _k_sine30 = 0x0076D17C animation_navigator.obj size:0x4
-_animation2_general_indexing_list_search = 0x00814478 animation_navigator.obj size:0x5F8
+?profile_section_animation2_general_indexing_list_search@?1??internal_use_the_macros_instead_of_this_function_to_find_name@c_indexing_reference@@QAEXPBVc_indexing_list_definition@@_NPBUtag_block@@JJW4string_id@@J@Z@4Uprofile_section@@A = 0x00814478 animation_navigator.obj size:0x5F8
 _k_cosine45 = 0x00B04C00 animation_navigator.obj size:0x4
 _k_sine45 = 0x00B04C04 animation_navigator.obj size:0x4
 _k_cosine60 = 0x00B04C08 animation_navigator.obj size:0x4
@@ -2328,7 +2328,7 @@ _localized_movie_path = 0x00B29648 attract_mode.obj size:0x80
 
 # behavior.obj
 _k_behavior_return_continue = 0x0080E63C behavior.obj size:0x4
-_profile_section_ai_action_selection_child_list = 0x0080F408 behavior.obj size:0x5F8
+?profile_section_ai_action_selection_child_list@?1??behavior_decide_prioritized@@YAFJFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x0080F408 behavior.obj size:0x5F8
 
 # behavior_alert.obj
 _k_behavior_return_continue = 0x00833E34 behavior_alert.obj size:0x4
@@ -2806,9 +2806,9 @@ _k_one_over_root2 = 0x0076EAA8 bipeds.obj size:0x4
 _k_cosine30 = 0x0076EAAC bipeds.obj size:0x4
 _k_sine30 = 0x0076EAB0 bipeds.obj size:0x4
 ?fudge_vectors@?CO@??biped_fix_position@@YA_NJJPBTreal_point3d@@PAT2@M_N22@Z@4QBTreal_vector3d@@B = 0x0076EBE0 bipeds.obj size:0x144
-_biped_fix_position_section = 0x00817D68 bipeds.obj size:0x5F8
-_biped_exit_seat_end_section = 0x00818360 bipeds.obj size:0x5F8
-_biped_update_section = 0x00818958 bipeds.obj size:0x5F8
+?profile_section_biped_fix_position@?1??biped_fix_position@@YA_NJJPBTreal_point3d@@PAT2@M_N22@Z@4Uprofile_section@@A = 0x00817D68 bipeds.obj size:0x5F8
+?profile_section_biped_exit_seat_end@?1??biped_exit_seat_end@@YAXJJ@Z@4Uprofile_section@@A = 0x00818360 bipeds.obj size:0x5F8
+?profile_section_biped_update@?1??biped_update@@YA_NJ@Z@4Uprofile_section@@A = 0x00818958 bipeds.obj size:0x5F8
 ?biped_meters@@3PAUstatus_line@@A = 0x00B27ED8 bipeds.obj size:0xB18
 _k_cosine45 = 0x00B289F8 bipeds.obj size:0x4
 _k_sine45 = 0x00B289FC bipeds.obj size:0x4
@@ -3079,7 +3079,7 @@ _k_quarter_pi = 0x0076397C cl_engine.obj size:0x4
 _k_one_over_root2 = 0x00763980 cl_engine.obj size:0x4
 _k_cosine30 = 0x00763984 cl_engine.obj size:0x4
 _k_sine30 = 0x00763988 cl_engine.obj size:0x4
-_ai_general_command_scripts_execution = 0x00810650 cl_engine.obj size:0x5F8
+?profile_section_ai_general_command_scripts_execution@?1??cs_actor_execute_command_script@@YAFJJPAFPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x00810650 cl_engine.obj size:0x5F8
 ?cs_globals@@3Ucommand_script_globals@@A = 0x009567B8 cl_engine.obj size:0x8
 _k_cosine45 = 0x009567C0 cl_engine.obj size:0x4
 _k_sine45 = 0x009567C4 cl_engine.obj size:0x4
@@ -3098,11 +3098,11 @@ _k_quarter_pi = 0x007946F8 clump.obj size:0x4
 _k_one_over_root2 = 0x007946FC clump.obj size:0x4
 _k_cosine30 = 0x00794700 clump.obj size:0x4
 _k_sine30 = 0x00794704 clump.obj size:0x4
-_ai_clump_consider_object_section = 0x0082F628 clump.obj size:0x5F8
-_ai_clump_update_activation_section = 0x0082FC20 clump.obj size:0x5F8
-_ai_clump_update_position_section = 0x00830218 clump.obj size:0x5F8
-_ai_clumps_update_membership_section = 0x00830E08 clump.obj size:0x5F8
-_ai_clumps_update_state_section = 0x00831400 clump.obj size:0x5F8
+?profile_section_ai_clump_consider_object@?1??clump_consider_object@@YAFJPAUclump_datum@@FPAUtemp_prop@@@Z@4Uprofile_section@@A = 0x0082F628 clump.obj size:0x5F8
+?profile_section_ai_clump_update_activation@?1??clump_update_activation@@YAXJ@Z@4Uprofile_section@@A = 0x0082FC20 clump.obj size:0x5F8
+?profile_section_ai_clump_update_position@?1??clump_update_position@@YAXJ@Z@4Uprofile_section@@A = 0x00830218 clump.obj size:0x5F8
+?profile_section_ai_clumps_update_membership@?1??clumps_update_actor_membership@@YAXXZ@4Uprofile_section@@A = 0x00830E08 clump.obj size:0x5F8
+?profile_section_ai_clumps_update_state@?1??clumps_update_state@@YAXXZ@4Uprofile_section@@A = 0x00831400 clump.obj size:0x5F8
 _k_cosine45 = 0x00E880E4 clump.obj size:0x4
 _k_sine45 = 0x00E880E8 clump.obj size:0x4
 _k_cosine60 = 0x00E880EC clump.obj size:0x4
@@ -3469,7 +3469,7 @@ _k_cosine30 = 0x0074F8DC convex_hulls.obj size:0x4
 _k_sine30 = 0x0074F8E0 convex_hulls.obj size:0x8
 _geosphere_primitive_vertices = 0x0074F8E8 convex_hulls.obj size:0x48
 _geosphere_primitive_triangles = 0x0074F930 convex_hulls.obj size:0x30
-_convex_hull2d_intersect_section = 0x007FFBF0 convex_hulls.obj size:0x5F8
+?profile_section_convex_hull2d_intersect@?1??convex_hull2d_intersect@@YAFFPBTreal_point2d@@F0FPAT2@M@Z@4Uprofile_section@@A = 0x007FFBF0 convex_hulls.obj size:0x5F8
 _k_cosine45 = 0x008D8038 convex_hulls.obj size:0x4
 _k_sine45 = 0x008D803C convex_hulls.obj size:0x4
 _k_cosine60 = 0x008D8040 convex_hulls.obj size:0x4
@@ -3849,7 +3849,7 @@ _k_quarter_pi = 0x007A63F4 event_handling.obj size:0x4
 _k_one_over_root2 = 0x007A63F8 event_handling.obj size:0x4
 _k_cosine30 = 0x007A63FC event_handling.obj size:0x4
 _k_sine30 = 0x007A6400 event_handling.obj size:0x4
-_ai_general_handle_sound_section = 0x008346F8 event_handling.obj size:0x5F8
+?profile_section_ai_general_handle_sound@?1??handle_sound@@YAXJJF_NPAUai_sound_data@@@Z@4Uprofile_section@@A = 0x008346F8 event_handling.obj size:0x5F8
 _g_cached_pas = 0x00ED8360 event_handling.obj size:0x40
 _g_cached_pas_cluster_index = 0x00ED83A0 event_handling.obj size:0x4
 _k_cosine45 = 0x00ED83A4 event_handling.obj size:0x4
@@ -5259,7 +5259,7 @@ _k_one_over_root2 = 0x0076E6BC items.obj size:0x4
 _k_cosine30 = 0x0076E6C0 items.obj size:0x4
 _k_sine30 = 0x0076E6C4 items.obj size:0x4
 ?item_maximum_speed@?1??item_update@@YA_NJ@Z@4MB = 0x0076E808 items.obj size:0x4
-_item_update_section = 0x00817168 items.obj size:0x5F8
+?profile_section_item_update@?1??item_update@@YA_NJ@Z@4Uprofile_section@@A = 0x00817168 items.obj size:0x5F8
 _k_cosine45 = 0x00B278F8 items.obj size:0x4
 _k_sine45 = 0x00B278FC items.obj size:0x4
 _k_cosine60 = 0x00B27900 items.obj size:0x4
@@ -5277,7 +5277,7 @@ _k_quarter_pi = 0x007A85BC joint_behavior.obj size:0x4
 _k_one_over_root2 = 0x007A85C0 joint_behavior.obj size:0x4
 _k_cosine30 = 0x007A85C4 joint_behavior.obj size:0x4
 _k_sine30 = 0x007A85C8 joint_behavior.obj size:0x4
-_ai_action_selection_joint_activate = 0x008364E8 joint_behavior.obj size:0x5F8
+?profile_section_ai_action_selection_joint_activate@?1??joint_primitive_behavior_activate@@YA_NJPAUbehavior_state@@@Z@4Uprofile_section@@A = 0x008364E8 joint_behavior.obj size:0x5F8
 _k_cosine45 = 0x00ED8634 joint_behavior.obj size:0x4
 _k_sine45 = 0x00ED8638 joint_behavior.obj size:0x4
 _k_cosine60 = 0x00ED863C joint_behavior.obj size:0x4
@@ -5829,14 +5829,14 @@ _k_one_over_root2 = 0x0075257C objects.obj size:0x4
 _k_cosine30 = 0x00752580 objects.obj size:0x4
 _k_sine30 = 0x00752584 objects.obj size:0x4
 _object_memory_release_procs = 0x00752588 objects.obj size:0x18
-_ocnm_reconnect_section = 0x00801C38 objects.obj size:0x5F8
-_ocnm_convert_q_to_m_section = 0x00802230 objects.obj size:0x5F8
-_ocnm_root_setup_section = 0x00802828 objects.obj size:0x5F8
-_ocnm_interpolate_section = 0x00802E20 objects.obj size:0x5F8
-_ocnm_type_preprocess_section = 0x00803418 objects.obj size:0x5F8
-_ocnm_overlay_animation_section = 0x00803A10 objects.obj size:0x5F8
-_ocnm_base_animation_section = 0x00804008 objects.obj size:0x5F8
-_object_compute_node_matrices_section = 0x00804600 objects.obj size:0x5F8
+?profile_section_ocnm_reconnect@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00801C38 objects.obj size:0x5F8
+?profile_section_ocnm_convert_q_to_m@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00802230 objects.obj size:0x5F8
+?profile_section_ocnm_root_setup@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00802828 objects.obj size:0x5F8
+?profile_section_ocnm_interpolate@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00802E20 objects.obj size:0x5F8
+?profile_section_ocnm_type_preprocess@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00803418 objects.obj size:0x5F8
+?profile_section_ocnm_overlay_animation@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00803A10 objects.obj size:0x5F8
+?profile_section_ocnm_base_animation@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00804008 objects.obj size:0x5F8
+?profile_section_object_compute_node_matrices@?1??object_compute_node_matrices@@YAXJ@Z@4Uprofile_section@@A = 0x00804600 objects.obj size:0x5F8
 _object_name_list = 0x008D8AD0 objects.obj size:0x4
 _k_cosine45 = 0x008D8B14 objects.obj size:0x4
 _k_sine45 = 0x008D8B18 objects.obj size:0x4
@@ -6083,10 +6083,10 @@ _k_quarter_pi = 0x007A64B0 path.obj size:0x4
 _k_one_over_root2 = 0x007A64B4 path.obj size:0x4
 _k_cosine30 = 0x007A64B8 path.obj size:0x4
 _k_sine30 = 0x007A64BC path.obj size:0x4
-_ai_path_approach_point_from_origin_section = 0x00834CF8 path.obj size:0x5F8
-_ai_path_distance_from_origin_section = 0x008352F0 path.obj size:0x5F8
-_ai_general_path_build_path_section = 0x008358E8 path.obj size:0x5F8
-_ai_general_path_find_section = 0x00835EE0 path.obj size:0x5F8
+?profile_section_ai_path_approach_point_from_origin@?1??path_state_approach_point@@YA_NPAUpath_state@@PBTreal_point3d@@JPA_NPAT3@@Z@4Uprofile_section@@A = 0x00834CF8 path.obj size:0x5F8
+?profile_section_ai_path_distance_from_origin@?1??path_state_estimated_distance@@YA_NPAUpath_state@@PBTreal_point3d@@JPAM2PATreal_vector3d@@@Z@4Uprofile_section@@A = 0x008352F0 path.obj size:0x5F8
+?profile_section_ai_general_path_build_path@?1??path_state_build_path@@YA_NJPAUpath_state@@PAUpath_result@@@Z@4Uprofile_section@@A = 0x008358E8 path.obj size:0x5F8
+?profile_section_ai_general_path_find@?1??path_state_find@@YA_NPAUpath_state@@@Z@4Uprofile_section@@A = 0x00835EE0 path.obj size:0x5F8
 _k_cosine45 = 0x00ED83C4 path.obj size:0x4
 _k_sine45 = 0x00ED83C8 path.obj size:0x4
 _k_cosine60 = 0x00ED83CC path.obj size:0x4
@@ -6104,8 +6104,8 @@ _k_quarter_pi = 0x00779F30 path_obstacle_avoidance.obj size:0x4
 _k_one_over_root2 = 0x00779F34 path_obstacle_avoidance.obj size:0x4
 _k_cosine30 = 0x00779F38 path_obstacle_avoidance.obj size:0x4
 _k_sine30 = 0x00779F3C path_obstacle_avoidance.obj size:0x4
-_ai_path_obstacle_avoidance_add_step_section = 0x00825510 path_obstacle_avoidance.obj size:0x5F8
-_ai_path_obstacle_avoidance_section = 0x00825B08 path_obstacle_avoidance.obj size:0x5F8
+?profile_section_ai_path_obstacle_avoidance_add_step@?1??path_add_step@@YAFPAUobstacle_path@@PBTreal_point2d@@JF_NMF@Z@4Uprofile_section@@A = 0x00825510 path_obstacle_avoidance.obj size:0x5F8
+?profile_section_ai_path_obstacle_avoidance@?1??path_avoid_obstacles@@YA_NJPAUpath_state@@FPBUpath_step@@PAFPAU3@PA_N@Z@4Uprofile_section@@A = 0x00825B08 path_obstacle_avoidance.obj size:0x5F8
 _debug_path = 0x00E690F0 path_obstacle_avoidance.obj size:0x1534
 _debug_obstacles = 0x00E6A628 path_obstacle_avoidance.obj size:0xC08
 ?debug_obstacle_path_goal_point@@3Treal_point3d@@A = 0x00E6B23C path_obstacle_avoidance.obj size:0xC
@@ -6144,7 +6144,7 @@ _k_quarter_pi = 0x007AE244 path_smoothing.obj size:0x4
 _k_one_over_root2 = 0x007AE248 path_smoothing.obj size:0x4
 _k_cosine30 = 0x007AE24C path_smoothing.obj size:0x4
 _k_sine30 = 0x007AE250 path_smoothing.obj size:0x4
-_ai_path_smoothing_section = 0x0083B248 path_smoothing.obj size:0x5F8
+?profile_section_ai_path_smoothing@?1??path_smooth@@YAXPAUpath_state@@FPBUpath_step@@PAFPAU3@PA_N@Z@4Uprofile_section@@A = 0x0083B248 path_smoothing.obj size:0x5F8
 _k_cosine45 = 0x00ED9294 path_smoothing.obj size:0x4
 _k_sine45 = 0x00ED9298 path_smoothing.obj size:0x4
 _k_cosine60 = 0x00ED929C path_smoothing.obj size:0x4
@@ -6385,9 +6385,9 @@ _k_one_over_root2 = 0x0076E278 projectiles.obj size:0x4
 _k_cosine30 = 0x0076E27C projectiles.obj size:0x4
 _k_sine30 = 0x0076E280 projectiles.obj size:0x4
 _seconds_per_tick = 0x0076E284 projectiles.obj size:0x4
-_projectile_collision_test_line_section = 0x00815388 projectiles.obj size:0x5F8
-_projectile_inner_update_section = 0x00815F78 projectiles.obj size:0x5F8
-_projectile_update_section = 0x00816570 projectiles.obj size:0x5F8
+?profile_section_projectile_collision_test_line@?1??projectile_collision_test_line@@YA_NJPBTreal_point3d@@PAUcollision_result@@@Z@4Uprofile_section@@A = 0x00815388 projectiles.obj size:0x5F8
+?profile_section_projectile_inner_update@?1??projectile_update@@YA_NJ@Z@4Uprofile_section@@A = 0x00815F78 projectiles.obj size:0x5F8
+?profile_section_projectile_update@?1??projectile_update@@YA_NJ@Z@4Uprofile_section@@A = 0x00816570 projectiles.obj size:0x5F8
 _k_cosine45 = 0x00B27878 projectiles.obj size:0x4
 _k_sine45 = 0x00B2787C projectiles.obj size:0x4
 _k_cosine60 = 0x00B27880 projectiles.obj size:0x4
@@ -6405,7 +6405,7 @@ _k_quarter_pi = 0x00794A08 props.obj size:0x4
 _k_one_over_root2 = 0x00794A0C props.obj size:0x4
 _k_cosine30 = 0x00794A10 props.obj size:0x4
 _k_sine30 = 0x00794A14 props.obj size:0x4
-_ai_prop_state_refresh = 0x00831AA0 props.obj size:0x5F8
+?profile_section_ai_prop_state_refresh@?1??prop_state_refresh@@YA_NPAUprop_state@@JFPAUactor_position_data@@@Z@4Uprofile_section@@A = 0x00831AA0 props.obj size:0x5F8
 _k_cosine45 = 0x00E88110 props.obj size:0x4
 _k_sine45 = 0x00E88114 props.obj size:0x4
 _k_cosine60 = 0x00E88118 props.obj size:0x4
@@ -8348,7 +8348,7 @@ _k_quarter_pi = 0x00777B2C unit_action_system.obj size:0x4
 _k_one_over_root2 = 0x00777B30 unit_action_system.obj size:0x4
 _k_cosine30 = 0x00777B34 unit_action_system.obj size:0x4
 _k_sine30 = 0x00777B38 unit_action_system.obj size:0x4
-_profile_section_unit_action_exit_seat_end = 0x00822D38 unit_action_system.obj size:0x5F8
+?profile_section_unit_action_exit_seat_end@?1??unit_action_exit_seat_end@@YAXJ@Z@4Uprofile_section@@A = 0x00822D38 unit_action_system.obj size:0x5F8
 _k_cosine45 = 0x00C1C644 unit_action_system.obj size:0x4
 _k_sine45 = 0x00C1C648 unit_action_system.obj size:0x4
 _k_cosine60 = 0x00C1C64C unit_action_system.obj size:0x4
@@ -8408,7 +8408,7 @@ _k_cosine30 = 0x0076F36C unit_dialogue.obj size:0x4
 _k_sine30 = 0x0076F370 unit_dialogue.obj size:0x4
 _global_speech_override_priorities = 0x0076F374 unit_dialogue.obj size:0x18
 _global_speech_queue_times = 0x0076F38C unit_dialogue.obj size:0x2C
-_profile_section_unit_speak = 0x00818F88 unit_dialogue.obj size:0x5F8
+?profile_section_unit_speak@?1??unit_speak@@YAXJFPAUunit_speech_item@@@Z@4Uprofile_section@@A = 0x00818F88 unit_dialogue.obj size:0x5F8
 _k_cosine45 = 0x00B28A18 unit_dialogue.obj size:0x4
 _k_sine45 = 0x00B28A1C unit_dialogue.obj size:0x4
 _k_cosine60 = 0x00B28A20 unit_dialogue.obj size:0x4
@@ -8443,7 +8443,7 @@ _k_quarter_pi = 0x007621F8 units.obj size:0x4
 _k_one_over_root2 = 0x007621FC units.obj size:0x4
 _k_cosine30 = 0x00762200 units.obj size:0x4
 _k_sine30 = 0x00762204 units.obj size:0x4
-_unit_died_section = 0x0080D448 units.obj size:0x5F8
+?profile_section_unit_died@?1??unit_died@@YAXJ_N@Z@4Uprofile_section@@A = 0x0080D448 units.obj size:0x5F8
 _k_cosine45 = 0x00955604 units.obj size:0x4
 _k_sine45 = 0x00955608 units.obj size:0x4
 _k_cosine60 = 0x0095560C units.obj size:0x4
@@ -8808,11 +8808,11 @@ _k_one_over_root2 = 0x0077852C visibility.obj size:0x4
 _k_cosine30 = 0x00778530 visibility.obj size:0x4
 _k_sine30 = 0x00778534 visibility.obj size:0x4
 ?warn@?DO@??visibility_volume_build@@YA_NPBUvisibility_projection@@JPBTreal_rectangle2d@@PAUvisibility_volume@@@Z@4_NA = 0x00823360 visibility.obj size:0x1
-_profile_section_visibility_build_portals_build_geneology = 0x00823368 visibility.obj size:0x5F8
-_profile_section_visibility_build_portals_build_region = 0x00823960 visibility.obj size:0x5F8
-_profile_section_visibility_build_portals_merge = 0x00823F58 visibility.obj size:0x5F8
-_profile_section_visibility_build_portals_traverse = 0x00824550 visibility.obj size:0x5F8
-_profile_section_visibility_build_region_from_projections = 0x00824B48 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_build_geneology@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00823368 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_build_region@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00823960 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_merge@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00823F58 visibility.obj size:0x5F8
+?profile_section_visibility_build_portals_traverse@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00824550 visibility.obj size:0x5F8
+?profile_section_visibility_build_region_from_projections@?1??visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@J_N1PAUvisibility_region@@@Z@4Uprofile_section@@A = 0x00824B48 visibility.obj size:0x5F8
 _k_cosine45 = 0x00D6BB40 visibility.obj size:0x4
 _k_sine45 = 0x00D6BB44 visibility.obj size:0x4
 _k_cosine60 = 0x00D6BB48 visibility.obj size:0x4
@@ -8847,7 +8847,7 @@ _k_quarter_pi = 0x0076E504 weapons.obj size:0x4
 _k_one_over_root2 = 0x0076E508 weapons.obj size:0x4
 _k_cosine30 = 0x0076E50C weapons.obj size:0x4
 _k_sine30 = 0x0076E510 weapons.obj size:0x4
-_weapon_update_section = 0x00816B70 weapons.obj size:0x5F8
+?profile_section_weapon_update@?1??weapon_update@@YA_NJ@Z@4Uprofile_section@@A = 0x00816B70 weapons.obj size:0x5F8
 _k_cosine45 = 0x00B278D8 weapons.obj size:0x4
 _k_sine45 = 0x00B278DC weapons.obj size:0x4
 _k_cosine60 = 0x00B278E0 weapons.obj size:0x4
@@ -12153,3 +12153,23 @@ _k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
 
 # texture_page.obj
 _qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
+constant 0x7FFFFF animation_graph_definitions.obj
+constant 0x800000 animation_graph_definitions.obj
+constant 0x800000 weapons.obj
+constant 0x7FFFFF model_animations.obj
+constant 0x800000 model_animations.obj
+constant 0x800000 objects.obj
+constant 0x7FFFFF objects.obj
+constant 0x7FFFFF breakable_surfaces.obj
+constant 0x800000 breakable_surfaces.obj
+constant 0x800000 collisions.obj
+constant 0x7FFFFF draw_string.obj
+constant 0x800000 draw_string.obj
+constant 0x800000 unit_scripting_commands.obj
+constant 0x7FFFFF connected_geometry_plane_builder.obj
+constant 0x800000 connected_geometry_plane_builder.obj
+constant 0x7FFFFF photon_map.obj
+constant 0x800000 photon_map.obj
+constant 0x7FFFFF tif_lzw.obj
+constant 0x800000 damage.obj
+constant 0x800000 connected_geometry_breakable_surface_builder.obj

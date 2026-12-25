@@ -265,16 +265,6 @@ static long *object_name_list;
 static memory_pool *object_memory_pool;
 static object_globals *object_globals;
 
-static profile_section objects_update_section = { "objects_update", NONE, true };
-static profile_section object_compute_node_matrices_section = { "object_compute_node_matrices", NONE, true };
-static profile_section ocnm_base_animation_section = { "ocnm_base_animation", NONE, true };
-static profile_section ocnm_overlay_animation_section = { "ocnm_overlay_animation", NONE, true };
-static profile_section ocnm_type_preprocess_section = { "ocnm_type_preprocess", NONE, true };
-static profile_section ocnm_interpolate_section = { "ocnm_interpolate", NONE, true };
-static profile_section ocnm_root_setup_section = { "ocnm_root_setup", NONE, true };
-static profile_section ocnm_convert_q_to_m_section = { "ocnm_convert_q_to_m", NONE, true };
-static profile_section ocnm_reconnect_section = { "ocnm_reconnect", NONE, true };
-
 static object_memory_release_function const object_memory_release_procs[] =
 {
 	{ NULL, ai_release_inactive_swarms },
@@ -452,6 +442,8 @@ void objects_dispose_from_old_structure_bsp(void)
 
 void objects_update(void)
 {
+	static profile_section profile_section_objects_update = { "objects_update", NONE, true };
+
 	bool only_update_players = TEST_FLAG(game_time_get(), 0) && game_players_are_double_speed();
 	unsigned long *old_cluster_bits;
 	unsigned long *cluster_bits;
@@ -460,7 +452,7 @@ void objects_update(void)
 	object_header_datum *object_header;
 
 	profile_attribute_enter_private(_profile_system_game, _profile_game_subsystem_objects);
-	profile_enter(objects_update_section);
+	profile_enter(profile_section_objects_update);
 
 	object_globals->active_garbage_object_count = 0;
 
@@ -552,7 +544,7 @@ void objects_update(void)
 
 	objects_garbage_collection();
 
-	profile_exit(objects_update_section);
+	profile_exit(profile_section_objects_update);
 	profile_attribute_exit_private(_profile_system_game, _profile_game_subsystem_objects);
 }
 
@@ -2592,7 +2584,16 @@ void object_compute_node_matrices_recursive(long object_index)
 
 void object_compute_node_matrices(long object_index)
 {
-	profile_enter(object_compute_node_matrices_section);
+	static profile_section profile_section_object_compute_node_matrices = { "object_compute_node_matrices", NONE, true };
+	static profile_section profile_section_ocnm_base_animation = { "ocnm_base_animation", NONE, true };
+	static profile_section profile_section_ocnm_overlay_animation = { "ocnm_overlay_animation", NONE, true };
+	static profile_section profile_section_ocnm_type_preprocess = { "ocnm_type_preprocess", NONE, true };
+	static profile_section profile_section_ocnm_interpolate = { "ocnm_interpolate", NONE, true };
+	static profile_section profile_section_ocnm_root_setup = { "ocnm_root_setup", NONE, true };
+	static profile_section profile_section_ocnm_convert_q_to_m = { "ocnm_convert_q_to_m", NONE, true };
+	static profile_section profile_section_ocnm_reconnect = { "ocnm_reconnect", NONE, true };
+
+	profile_enter(profile_section_object_compute_node_matrices);
 	{
 		object_datum *object = object_get(object_index);
 		object_definition *object_definition = object_definition_get(object->definition_index);
@@ -2627,7 +2628,7 @@ void object_compute_node_matrices(long object_index)
 
 				static c_object_type_profile_section ocnm_type_base("ocnm_type_base_");
 				ocnm_type_base.start(object->object.type);
-				profile_enter(ocnm_base_animation_section);
+				profile_enter(profile_section_ocnm_base_animation);
 
 				if (object->object.animation.valid_impulse())
 				{
@@ -2657,12 +2658,12 @@ void object_compute_node_matrices(long object_index)
 					model_get_node_orientations(render_model, node_orientations);
 				}
 
-				profile_exit(ocnm_base_animation_section);
+				profile_exit(profile_section_ocnm_base_animation);
 				ocnm_type_base.stop(object->object.type);
 
 				static c_object_type_profile_section ocnm_overlay("ocnm_overlay_");
 				ocnm_overlay.start(object->object.type);
-				profile_enter(ocnm_overlay_animation_section);
+				profile_enter(profile_section_ocnm_overlay_animation);
 
 				if (object->object.animation.valid_graph())
 				{
@@ -2696,7 +2697,7 @@ void object_compute_node_matrices(long object_index)
 					}
 				}
 
-				profile_exit(ocnm_overlay_animation_section);
+				profile_exit(profile_section_ocnm_overlay_animation);
 				ocnm_overlay.stop(object->object.type);
 
 				if (object->object.scale > 0.0f)
@@ -2709,19 +2710,19 @@ void object_compute_node_matrices(long object_index)
 
 				static c_object_type_profile_section ocnm_type_preproc("ocnm_type_preproc_");
 				ocnm_type_preproc.start(object->object.type);
-				profile_enter(ocnm_type_preprocess_section);
+				profile_enter(profile_section_ocnm_type_preprocess);
 
 				if (object->object.animation.valid_graph())
 				{
 					object_type_preprocess_node_orientations(object_index, node_orientations);
 				}
 
-				profile_exit(ocnm_type_preprocess_section);
+				profile_exit(profile_section_ocnm_type_preprocess);
 				ocnm_type_preproc.stop(object->object.type);
 
 				static c_object_type_profile_section ocnm_lerp("ocnm_lerp_");
 				ocnm_lerp.start(object->object.type);
-				profile_enter(ocnm_interpolate_section);
+				profile_enter(profile_section_ocnm_interpolate);
 
 				if (object->object.animation.m_interpolation_duration > 0.0f)
 				{
@@ -2735,7 +2736,7 @@ void object_compute_node_matrices(long object_index)
 						(short)object->object.animation.m_interpolation_duration);
 				}
 
-				profile_exit(ocnm_interpolate_section);
+				profile_exit(profile_section_ocnm_interpolate);
 				ocnm_lerp.stop(object->object.type);
 
 				if (!world_relative)
@@ -2764,7 +2765,7 @@ void object_compute_node_matrices(long object_index)
 
 				static c_object_type_profile_section ocnm_root("ocnm_root_");
 				ocnm_root.start(object->object.type);
-				profile_enter(ocnm_root_setup_section);
+				profile_enter(profile_section_ocnm_root_setup);
 				{
 					short node_index = 0;
 					real_matrix4x3 node_matrix;
@@ -2890,12 +2891,12 @@ void object_compute_node_matrices(long object_index)
 						match_assert_valid_real_matrix4x3_named(THIS_FILE, 3427, &node_matrices[node_index], "object_compute_node_matrices root node matrix");
 					}
 				}
-				profile_exit(ocnm_root_setup_section);
+				profile_exit(profile_section_ocnm_root_setup);
 				ocnm_root.stop(object->object.type);
 
 				static c_object_type_profile_section ocnm_q_to_m("ocnm_q_to_m_");
 				ocnm_q_to_m.start(object->object.type);
-				profile_enter(ocnm_convert_q_to_m_section);
+				profile_enter(profile_section_ocnm_convert_q_to_m);
 
 				if (render_model->nodes.count)
 				{
@@ -2929,7 +2930,7 @@ void object_compute_node_matrices(long object_index)
 					}
 				}
 
-				profile_exit(ocnm_convert_q_to_m_section);
+				profile_exit(profile_section_ocnm_convert_q_to_m);
 				ocnm_q_to_m.stop(object->object.type);
 
 				computed = true;
@@ -2947,7 +2948,7 @@ void object_compute_node_matrices(long object_index)
 
 		static c_object_type_profile_section ocnm_reconnect("ocnm_reconnect_");
 		ocnm_reconnect.start(object->object.type);
-		profile_enter(ocnm_reconnect_section);
+		profile_enter(profile_section_ocnm_reconnect);
 		{
 			real_point3d bounding_sphere_center;
 			bool needs_reconnect;
@@ -2977,12 +2978,12 @@ void object_compute_node_matrices(long object_index)
 				object_reconnect_to_map(object_index, NULL);
 			}
 		}
-		profile_exit(ocnm_reconnect_section);
+		profile_exit(profile_section_ocnm_reconnect);
 		ocnm_reconnect.stop(object->object.type);
 
 		ocnm.stop(object->object.type);
 	}
-	profile_exit(object_compute_node_matrices_section);
+	profile_exit(profile_section_object_compute_node_matrices);
 }
 
 static void object_postprocess_node_matrices(long object_index)

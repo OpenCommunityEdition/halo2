@@ -97,8 +97,6 @@ status_line vehicle_status_meters[NUMBER_OF_VEHICLE_STATUS_METERS];
 bool vehicle_status_display;
 real non_linear_turning = 1.5f;
 
-static profile_section profile_section_vehicle_update = { "vehicle_update", NONE, true };
-
 /* ---------- code */
 
 void vehicles_initialize(void)
@@ -501,6 +499,8 @@ void vehicle_update_flipping(long vehicle_index)
 
 bool vehicle_update(long vehicle_index)
 {
+	static profile_section profile_section_vehicle_update = { "vehicle_update", NONE, true };
+
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 

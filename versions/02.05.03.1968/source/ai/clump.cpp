@@ -103,17 +103,6 @@ char *clump_state_names[k_clump_state_count] =
 	"Ambush"
 };
 
-static profile_section ai_clump_update_section = { "ai_clump_update", NONE, true };
-static profile_section ai_clump_update_activation_section = { "ai_clump_update_activation", NONE, true };
-static profile_section ai_clumps_update_state_section = { "ai_clumps_update_state", NONE, true };
-static profile_section ai_clump_update_position_section = { "ai_clump_update_position", NONE, true };
-static profile_section ai_clumps_update_membership_section = { "ai_clumps_update_membership", NONE, true };
-static profile_section ai_clump_update_perception_section = { "ai_clump_update_perception", NONE, true };
-static profile_section ai_clump_consider_object_section = { "ai_clump_consider_object", NONE, true };
-static profile_section ai_clump_refresh_props_state_refresh_section = { "ai_clump_refresh_props_state_refresh", NONE, true };
-static profile_section ai_clump_refresh_props_section = { "ai_clump_refresh_props", NONE, true };
-static profile_section ai_clump_update_state_section = { "ai_clump_update_state", NONE, true };
-
 /* ---------- code */
 
 void clumps_initialize(void)
@@ -146,10 +135,12 @@ void clumps_dispose_from_old_map(void)
 
 void clumps_update(void)
 {
+	static profile_section profile_section_ai_clump_update = { "ai_clump_update", NONE, true };
+
 	clump_datum *clump;
 	clump_iterator iterator;
 
-	profile_enter(ai_clump_update_section);
+	profile_enter(profile_section_ai_clump_update);
 	clump_iterator_new(&iterator);
 	while ((clump = clump_iterator_next(&iterator)) != NULL)
 	{
@@ -197,7 +188,7 @@ void clumps_update(void)
 		}
 		ai_globals->highest_clump_refresh_weight = highest_this_tick;
 	}
-	profile_exit(ai_clump_update_section);
+	profile_exit(profile_section_ai_clump_update);
 }
 
 void clump_remove_dead_references(long clump_index)
@@ -221,12 +212,14 @@ void clump_remove_dead_references(long clump_index)
 
 void clump_update_activation(long clump_index)
 {
+	static profile_section profile_section_ai_clump_update_activation = { "ai_clump_update_activation", NONE, true };
+
 	bool found;
 	actor_datum *actor;
 	clump_actor_iterator iterator;
 	clump_datum *clump;
 
-	profile_enter(ai_clump_update_activation_section);
+	profile_enter(profile_section_ai_clump_update_activation);
 	clump = clump_get(clump_index);
 	if (!clump->active)
 	{
@@ -253,7 +246,7 @@ void clump_update_activation(long clump_index)
 	}
 
 done:
-	profile_exit(ai_clump_update_activation_section);
+	profile_exit(profile_section_ai_clump_update_activation);
 }
 
 void clump_activate(long clump_index)
@@ -273,10 +266,12 @@ void clump_deactivate(long clump_index)
 
 void clumps_update_state(void)
 {
+	static profile_section profile_section_ai_clumps_update_state = { "ai_clumps_update_state", NONE, true };
+
 	clump_datum *clump;
 	clump_iterator iterator;
 
-	profile_enter(ai_clumps_update_state_section);
+	profile_enter(profile_section_ai_clumps_update_state);
 	clump_iterator_new(&iterator);
 	while ((clump = clump_iterator_next(&iterator)) != NULL)
 	{
@@ -288,16 +283,18 @@ void clumps_update_state(void)
 	}
 	clumps_update_actor_membership();
 	cull_dead_clumps();
-	profile_exit(ai_clumps_update_state_section);
+	profile_exit(profile_section_ai_clumps_update_state);
 }
 
 void clump_update_position(long clump_index)
 {
+	static profile_section profile_section_ai_clump_update_position = { "ai_clump_update_position", NONE, true };
+
 	actor_datum *actor;
 	clump_datum *clump;
 	clump_actor_iterator a_iterator;
 
-	profile_enter(ai_clump_update_position_section);
+	profile_enter(profile_section_ai_clump_update_position);
 	clump = clump_get(clump_index);
 	clump->position.x = 0.0f;
 	clump->position.y = 0.0f;
@@ -314,11 +311,13 @@ void clump_update_position(long clump_index)
 	{
 		scale_vector3d((real_vector3d const *)&clump->position, (real)(1.0 / clump->num_members), (real_vector3d *)&clump->position);
 	}
-	profile_exit(ai_clump_update_position_section);
+	profile_exit(profile_section_ai_clump_update_position);
 }
 
 void clumps_update_actor_membership(void)
 {
+	static profile_section profile_section_ai_clumps_update_membership = { "ai_clumps_update_membership", NONE, true };
+
 	real best_score;
 	long best_index;
 	actor_datum *actor;
@@ -326,7 +325,7 @@ void clumps_update_actor_membership(void)
 	clump_datum *clump;
 	clump_iterator c_iterator;
 
-	profile_enter(ai_clumps_update_membership_section);
+	profile_enter(profile_section_ai_clumps_update_membership);
 	actor_iterator_new(&a_iterator, true);
 	while ((actor = actor_iterator_next(&a_iterator)) != NULL)
 	{
@@ -387,7 +386,7 @@ void clumps_update_actor_membership(void)
 			}
 		}
 	}
-	profile_exit(ai_clumps_update_membership_section);
+	profile_exit(profile_section_ai_clumps_update_membership);
 }
 
 real score_clump(actor_datum *actor, clump_datum *clump)
@@ -624,6 +623,8 @@ void clump_absorb_memory(long to_index, long from_index)
 
 void clump_update_perception(long clump_index)
 {
+	static profile_section profile_section_ai_clump_update_perception = { "ai_clump_update_perception", NONE, true };
+
 	prop_datum *prop;
 	clump_prop_iterator cp_iterator;
 	short num_props;
@@ -635,7 +636,7 @@ void clump_update_perception(long clump_index)
 	structure_bsp *bsp;
 	temp_prop *tp;
 
-	profile_enter(ai_clump_update_perception_section);
+	profile_enter(profile_section_ai_clump_update_perception);
 	bsp = global_structure_bsp_get();
 	clump = clump_get(clump_index);
 
@@ -778,7 +779,7 @@ void clump_update_perception(long clump_index)
 		pl_i++;
 		tp = &temp_prop_list[pl_i];
 	}
-	profile_exit(ai_clump_update_perception_section);
+	profile_exit(profile_section_ai_clump_update_perception);
 }
 
 static int __cdecl clump_qsort_compare_temp_props(void const *p1, void const *p2)
@@ -822,11 +823,13 @@ void recursive_clump_consider_object(long object_index, clump_datum *clump, temp
 
 short clump_consider_object(long object_index, clump_datum *clump, short existing_prop_index, temp_prop *prop)
 {
+	static profile_section profile_section_ai_clump_consider_object = { "ai_clump_consider_object", NONE, true };
+
 	short score = _clump_importance_ignore;
 	short type = _prop_type_unused;
 	object_datum *object;
 
-	profile_enter(ai_clump_consider_object_section);
+	profile_enter(profile_section_ai_clump_consider_object);
 	object = object_try_and_get(object_index);
 	if (object != NULL && (prop == NULL || object_mark_function(object_index)))
 	{
@@ -932,16 +935,19 @@ short clump_consider_object(long object_index, clump_datum *clump, short existin
 	}
 
 done:
-	profile_exit(ai_clump_consider_object_section);
+	profile_exit(profile_section_ai_clump_consider_object);
 	return score;
 }
 
 void clump_refresh_props(long clump_index)
 {
+	static profile_section profile_section_ai_clump_refresh_props_state_refresh = { "ai_clump_refresh_props_state_refresh", NONE, true };
+	static profile_section profile_section_ai_clump_refresh_props = { "ai_clump_refresh_props", NONE, true };
+
 	prop_datum *prop;
 	clump_prop_iterator cp_iterator;
 
-	profile_enter(ai_clump_refresh_props_section);
+	profile_enter(profile_section_ai_clump_refresh_props);
 	clump_prop_iterator_new(&cp_iterator, clump_index);
 	while ((prop = clump_prop_iterator_next(&cp_iterator)) != NULL)
 	{
@@ -962,12 +968,12 @@ void clump_refresh_props(long clump_index)
 		prop_type *ptype = &global_prop_types[prop->type];
 		if (ptype->update_policy == _prop_update_always && prop->status == _prop_status_acknowledged)
 		{
-			profile_enter(ai_clump_refresh_props_state_refresh_section);
+			profile_enter(profile_section_ai_clump_refresh_props_state_refresh);
 			prop_state_refresh(&prop->state, prop->object_index, NONE, NULL);
-			profile_exit(ai_clump_refresh_props_state_refresh_section);
+			profile_exit(profile_section_ai_clump_refresh_props_state_refresh);
 		}
 	}
-	profile_exit(ai_clump_refresh_props_section);
+	profile_exit(profile_section_ai_clump_refresh_props);
 }
 
 void clump_new_prop_init(clump_datum *clump, prop_datum *prop)
@@ -1379,6 +1385,8 @@ void clump_reset_state(long clump_index)
 
 void clump_update_state(long clump_index)
 {
+	static profile_section profile_section_ai_clump_update_state = { "ai_clump_update_state", NONE, true };
+
 	long c;
 	short new_state;
 	actor_datum *actor;
@@ -1387,7 +1395,7 @@ void clump_update_state(long clump_index)
 	real carray[NUMBER_OF_PROP_CLASSES];
 	clump_datum *clump;
 
-	profile_enter(ai_clump_update_state_section);
+	profile_enter(profile_section_ai_clump_update_state);
 	clump = clump_get(clump_index);
 	for (c = 0; c < NUMBER_OF_PROP_CLASSES; c++)
 	{
@@ -1433,7 +1441,7 @@ void clump_update_state(long clump_index)
 		clump->behavior_state_timer = game_time_get();
 		clump->behavior_state = new_state;
 	}
-	profile_exit(ai_clump_update_state_section);
+	profile_exit(profile_section_ai_clump_update_state);
 }
 
 short clump_state_idle_next_state(long clump_index, real *member_state_array, real *cumulative_state_array)

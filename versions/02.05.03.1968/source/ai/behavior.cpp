@@ -222,13 +222,6 @@ long global_condition_flags;
 
 unsigned long *global_style_vector = global_style_data;
 
-static profile_section profile_section_ai_action_selection_child_list = { "ai_action_selection_child_list", NONE, true };
-static profile_section profile_section_ai_action_selection_decision = { "ai_action_selection_decision", NONE, true };
-static profile_section profile_section_ai_action_selection_performance = { "ai_action_selection_performance", NONE, true };
-static profile_section profile_section_ai_general_action_selection = { "ai_general_action_selection", NONE, true };
-static profile_section profile_section_ai_action_selection_deactivate_behavior = { "ai_action_selection_deactivate_behavior", NONE, true };
-static profile_section profile_section_ai_action_selection_activate_behavior = { "ai_action_selection_activate_behavior", NONE, true };
-
 /* ---------- code */
 
 void behaviors_initialize(void)
@@ -339,6 +332,8 @@ short construct_child_list(child_entry **output_children, custom_child_list *cus
 
 short behavior_decide_prioritized(long actor_index, short layer, behavior_state *new_state_data)
 {
+	static profile_section profile_section_ai_action_selection_child_list = { "ai_action_selection_child_list", NONE, true };
+
 	child_entry *child_list[k_max_child_entries];
 	short number_of_children = 0;
 	short result = k_behavior_return_none;
@@ -521,6 +516,10 @@ void test_child_entry(long actor_index, child_entry *child, short *bindex, short
 
 void action_selection(long actor_index)
 {
+	static profile_section profile_section_ai_action_selection_decision = { "ai_action_selection_decision", NONE, true };
+	static profile_section profile_section_ai_action_selection_performance = { "ai_action_selection_performance", NONE, true };
+	static profile_section profile_section_ai_general_action_selection = { "ai_general_action_selection", NONE, true };
+
 	profile_enter(profile_section_ai_general_action_selection);
 
 	actor_datum *actor = actor_get(actor_index);
@@ -765,6 +764,9 @@ short behavior_find_layer(actor_datum *actor, short cur_layer, short child)
 
 bool behavior_change(long actor_index, short layer, short next, behavior_state *new_data)
 {
+	static profile_section profile_section_ai_action_selection_deactivate_behavior = { "ai_action_selection_deactivate_behavior", NONE, true };
+	static profile_section profile_section_ai_action_selection_activate_behavior = { "ai_action_selection_activate_behavior", NONE, true };
+
 	bool result;
 	actor_datum *actor = actor_get(actor_index);
 	Behavior_header *header = global_behavior_list[next];

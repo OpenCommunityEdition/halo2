@@ -136,8 +136,6 @@ char const *global_campaign_difficulty_level_names[] =
 	"legendary"
 };
 
-static profile_section profile_game_update = { "game_update", NONE, true };
-
 static game_globals_storage *game_globals;
 
 static s_game_system const g_game_systems[] =
@@ -409,13 +407,15 @@ void remove_quitting_players_from_game(void)
 
 void game_tick(void)
 {
+	static profile_section profile_section_game_update = { "game_update", NONE, true };
+
 	real game_dt = game_globals->players_are_double_speed ? 1.0f / (2 * TICKS_PER_SECOND) : 1.0f / TICKS_PER_SECOND;
 
 	match_assert(THIS_FILE, 550, game_globals && game_globals->map_active && game_globals->structure_bsp_active);
 
 	profile_game_tick_start();
 	profile_attribute_enter_private(_profile_system_game, _profile_game_subsystem_game);
-	profile_enter(profile_game_update);
+	profile_enter(profile_section_game_update);
 	collision_log_begin_period(_collision_period_game_tick);
 	real_math_reset_precision();
 	game_state_preserve();
@@ -442,7 +442,7 @@ void game_tick(void)
 	havok_update(game_dt);
 	global_random_seed_disallow_use();
 	collision_log_end_period();
-	profile_exit(profile_game_update);
+	profile_exit(profile_section_game_update);
 	profile_attribute_exit_private(_profile_system_game, _profile_game_subsystem_game);
 	profile_game_tick_end();
 }

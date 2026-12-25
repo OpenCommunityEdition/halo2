@@ -45,10 +45,6 @@
 static bool unit_action_weapon_put_away(long unit_index);
 static bool unit_action_weapon_ready_desired(long unit_index);
 
-/* ---------- globals */
-
-static profile_section profile_section_unit_action_exit_seat_end = { "unit_action_exit_seat_end", NONE, true };
-
 /* ---------- private code */
 
 static void unit_align_facing(long unit_index, real_vector2d const *alignment_vector)
@@ -199,6 +195,8 @@ static void unit_action_vehicle_entry_finished(long unit_index)
 
 static void unit_action_exit_seat_end(long unit_index)
 {
+	static profile_section profile_section_unit_action_exit_seat_end = { "unit_action_exit_seat_end", NONE, true };
+
 	profile_enter(profile_section_unit_action_exit_seat_end);
 
 	unit_datum *unit = unit_get(unit_index);

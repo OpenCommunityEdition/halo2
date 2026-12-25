@@ -134,9 +134,6 @@ s_data_array *player_data;
 s_data_array *team_data;
 players_global_data *players_globals;
 
-static profile_section players_update_before_game_section = { "players_update_before_game", NONE, true };
-static profile_section players_update_after_game_section = { "players_update_after_game", NONE, true };
-
 bool debug_render_player_teleport;
 
 /* ---------- code */
@@ -411,10 +408,12 @@ bool player_action_valid(player_action const *action)
 
 void players_update_before_game(void)
 {
+	static profile_section profile_section_players_update_before_game = { "players_update_before_game", NONE, true };
+
 	c_data_iterator<player_datum> iterator;
 	player_action actions[MAXIMUM_PLAYERS_PER_GAME];
 
-	profile_enter(players_update_before_game_section);
+	profile_enter(profile_section_players_update_before_game);
 
 	iterator.begin(player_data);
 	while (iterator.next())
@@ -490,7 +489,7 @@ void players_update_before_game(void)
 	players_compute_combined_pvs(players_globals->combined_pvs_local, true);
 	players_compute_combined_pvs(players_globals->combined_pvs, false);
 
-	profile_exit(players_update_before_game_section);
+	profile_exit(profile_section_players_update_before_game);
 }
 
 static void players_coop_desire_respawn(void)
@@ -619,9 +618,11 @@ static void players_coop_update_respawn(void)
 
 void players_update_after_game(void)
 {
+	static profile_section profile_section_players_update_after_game = { "players_update_after_game", NONE, true };
+
 	c_data_iterator<player_datum> iterator;
 
-	profile_enter(players_update_after_game_section);
+	profile_enter(profile_section_players_update_after_game);
 
 	if (players_globals->players_are_double_speed_duration > 0)
 	{
@@ -726,7 +727,7 @@ void players_update_after_game(void)
 		}
 	}
 
-	profile_exit(players_update_after_game_section);
+	profile_exit(profile_section_players_update_after_game);
 }
 
 long players_using_controller_count(void)

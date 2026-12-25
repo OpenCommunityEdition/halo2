@@ -181,10 +181,6 @@ bool debug_biped_skip_collision = false;
 bool debug_biped_limp_body_disable = false;
 bool biped_meter_display = false;
 
-static profile_section biped_update_section = { "biped_update", NONE, true };
-static profile_section biped_fix_position_section = { "biped_fix_position", NONE, true };
-static profile_section biped_exit_seat_end_section = { "biped_exit_seat_end", NONE, true };
-
 /* ---------- public code */
 
 void bipeds_initialize(void)
@@ -267,6 +263,8 @@ void biped_delete(long biped_index)
 
 bool biped_update(long biped_index)
 {
+	static profile_section profile_section_biped_update = { "biped_update", NONE, true };
+
 	biped_datum *biped = biped_get(biped_index);
 	biped_definition *definition = biped_definition_get(biped->definition_index);
 	unit_animation_update_data animation;
@@ -276,7 +274,7 @@ bool biped_update(long biped_index)
 		return true;
 	}
 
-	profile_enter(biped_update_section);
+	profile_enter(profile_section_biped_update);
 
 	biped_verify_object_vectors(biped_index, "pre-update");
 
@@ -548,7 +546,7 @@ bool biped_update(long biped_index)
 
 	biped_verify_object_vectors(biped_index, "post-update");
 
-	profile_exit(biped_update_section);
+	profile_exit(profile_section_biped_update);
 
 	return true;
 }
@@ -898,9 +896,11 @@ void biped_get_autoaim_pill(long biped_index, real_point3d *base, real_vector3d 
 
 bool biped_fix_position(long biped_index, long line_of_site_object_index, real_point3d const *new_position, real_point3d *final_position, real max_radius_fudge_factor, bool fix_below_new_position, bool dont_teleport, bool use_radius_as_multiplier)
 {
+	static profile_section profile_section_biped_fix_position = { "biped_fix_position", NONE, true };
+
 	bool success = false;
 
-	profile_enter(biped_fix_position_section);
+	profile_enter(profile_section_biped_fix_position);
 
 	match_assert(THIS_FILE, 1238, final_position || !dont_teleport);
 
@@ -1072,7 +1072,7 @@ bool biped_fix_position(long biped_index, long line_of_site_object_index, real_p
 
 	collision_log_end_user(THIS_FILE, 1432);
 
-	profile_exit(biped_fix_position_section);
+	profile_exit(profile_section_biped_fix_position);
 
 	return success;
 }
@@ -1382,7 +1382,9 @@ void biped_stop_limp_body_physics(long biped_index)
 
 void biped_exit_seat_end(long biped_index, long old_vehicle_index)
 {
-	profile_enter(biped_exit_seat_end_section);
+	static profile_section profile_section_biped_exit_seat_end = { "biped_exit_seat_end", NONE, true };
+
+	profile_enter(profile_section_biped_exit_seat_end);
 
 	{
 		biped_datum *biped = biped_get(biped_index);
@@ -1408,7 +1410,7 @@ void biped_exit_seat_end(long biped_index, long old_vehicle_index)
 		}
 	}
 
-	profile_exit(biped_exit_seat_end_section);
+	profile_exit(profile_section_biped_exit_seat_end);
 }
 
 static void biped_verify_object_vectors(long biped_index, char const *debug_string)

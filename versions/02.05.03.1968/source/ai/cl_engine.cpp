@@ -128,9 +128,6 @@ command_script_globals cs_globals;
 
 /* ---------- private variables */
 
-static profile_section ai_general_command_scripts = { "ai_general_command_scripts", NONE, true };
-static profile_section ai_general_command_scripts_execution = { "ai_general_command_scripts_execution", NONE, true };
-
 static behavior_state *global_new_state_data;
 static short *global_new_behavior;
 
@@ -556,7 +553,9 @@ void cs_remove_all(long actor_index)
 
 void cs_actor_update(long actor_index)
 {
-	profile_enter(ai_general_command_scripts);
+	static profile_section profile_section_ai_general_command_scripts = { "ai_general_command_scripts", NONE, true };
+
+	profile_enter(profile_section_ai_general_command_scripts);
 	actor_datum *actor = actor_get(actor_index);
 	bool repeat = true;
 
@@ -654,7 +653,7 @@ void cs_actor_update(long actor_index)
 		}
 	}
 
-	profile_exit(ai_general_command_scripts);
+	profile_exit(profile_section_ai_general_command_scripts);
 }
 
 static short cs_advance_script(long actor_index, long cs_index)
@@ -725,10 +724,12 @@ static void cs_command_reset(cs_command *command)
 
 short cs_actor_execute_command_script(long actor_index, long cs_index, short *new_behavior, behavior_state *new_state_data)
 {
+	static profile_section profile_section_ai_general_command_scripts_execution = { "ai_general_command_scripts_execution", NONE, true };
+
 	command_script_datum *cs = command_script_get(cs_index);
 	short result = _cs_executing;
 
-	profile_enter(ai_general_command_scripts_execution);
+	profile_enter(profile_section_ai_general_command_scripts_execution);
 	global_new_behavior = new_behavior;
 	global_new_state_data = new_state_data;
 
@@ -813,7 +814,7 @@ short cs_actor_execute_command_script(long actor_index, long cs_index, short *ne
 		}
 	}
 
-	profile_exit(ai_general_command_scripts_execution);
+	profile_exit(profile_section_ai_general_command_scripts_execution);
 	return result;
 }
 

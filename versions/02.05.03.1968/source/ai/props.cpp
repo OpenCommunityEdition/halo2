@@ -59,8 +59,6 @@ prop_type global_prop_types[k_prop_type_count] =
 	{ _prop_type_interesting_object, 1, _prop_acknowledge_once, _prop_update_always, _prop_track_never, NULL }
 };
 
-static profile_section ai_prop_state_refresh = { "ai_prop_state_refresh", NONE, true };
-
 /* ---------- code */
 
 void props_initialize(void)
@@ -513,13 +511,15 @@ short prop_get_ineffability(long actor_index, long pref_index)
 
 bool prop_state_refresh(prop_state *state, long object_index, short stimulus, actor_position_data *target_data)
 {
+	static profile_section profile_section_ai_prop_state_refresh = { "ai_prop_state_refresh", NONE, true };
+
 	unit_datum *prop_unit;
 	object_datum *prop_object;
 	actor_datum *actor;
 	long current_time;
 	bool refresh_prop = true;
 
-	profile_enter(ai_prop_state_refresh);
+	profile_enter(profile_section_ai_prop_state_refresh);
 
 	prop_unit = unit_try_and_get(object_index);
 	prop_object = object_get(object_index);
@@ -684,7 +684,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short stimulus, ac
 		state->last_update_time = current_time;
 	}
 
-	profile_exit(ai_prop_state_refresh);
+	profile_exit(profile_section_ai_prop_state_refresh);
 
 	return refresh_prop;
 }

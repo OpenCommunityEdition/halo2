@@ -78,11 +78,6 @@ string_id global_effect_marker_names[NUMBER_OF_EFFECT_MARKERS] =
 	_string_id_up
 };
 
-static profile_section projectile_inner_update_section = { "projectile_inner_update", NONE, true };
-static profile_section projectile_update_section = { "projectile_update", NONE, true };
-static profile_section projectile_collision_section = { "projectile_collision", NONE, true };
-static profile_section projectile_collision_test_line_section = { "projectile_collision_test_line", NONE, true };
-
 static real const seconds_per_tick = 1.0f / TICKS_PER_SECOND;
 
 /* ---------- code */
@@ -204,13 +199,16 @@ void projectile_make_tracer(long projectile_index)
 
 bool projectile_update(long projectile_index)
 {
+	static profile_section profile_section_projectile_inner_update = { "projectile_inner_update", NONE, true };
+	static profile_section profile_section_projectile_update = { "projectile_update", NONE, true };
+
 	projectile_datum *projectile = projectile_get(projectile_index);
 	projectile_definition *projectile_definition = projectile_definition_get(projectile->definition_index);
 	real time_left = 1.0f;
 	short collision_count = 0;
 	bool flyby_sound_played = false;
 
-	profile_enter(projectile_update_section);
+	profile_enter(profile_section_projectile_update);
 
 	if (!TEST_FLAG(projectile->projectile.flags, _projectile_tracer_bit) &&
 		projectile->projectile.tracer_attachment_index_index != NONE)
@@ -274,7 +272,7 @@ bool projectile_update(long projectile_index)
 		!TEST_FLAG(projectile->object.flags, _object_at_rest_bit) &&
 		projectile->object.parent_object_index == NONE)
 	{
-		profile_enter(projectile_inner_update_section);
+		profile_enter(profile_section_projectile_inner_update);
 
 		real speed = magnitude3d(&projectile->object.translational_velocity);
 		long ignore_object_index;
@@ -566,7 +564,7 @@ bool projectile_update(long projectile_index)
 		}
 
 		match_assert_valid_real_vector3d(THIS_FILE, 676, &projectile->object.translational_velocity);
-		profile_exit(projectile_inner_update_section);
+		profile_exit(profile_section_projectile_inner_update);
 	}
 
 	switch (projectile->projectile.action)
@@ -584,7 +582,7 @@ bool projectile_update(long projectile_index)
 	}
 
 	match_assert_valid_real_vector3d_axes2(THIS_FILE, 696, &projectile->object.forward, &projectile->object.up);
-	profile_exit(projectile_update_section);
+	profile_exit(profile_section_projectile_update);
 
 	return true;
 }
@@ -907,7 +905,9 @@ static void projectile_set_action(long projectile_index, short action)
 
 static void projectile_collision(long projectile_index, collision_result *collision, real_point3d *new_position, real_vector3d *new_velocity, real time_left)
 {
-	profile_enter(projectile_collision_section);
+	static profile_section profile_section_projectile_collision = { "projectile_collision", NONE, true };
+
+	profile_enter(profile_section_projectile_collision);
 
 	projectile_datum *projectile = projectile_get(projectile_index);
 	projectile_definition *projectile_definition = projectile_definition_get(projectile->definition_index);
@@ -1212,7 +1212,7 @@ static void projectile_collision(long projectile_index, collision_result *collis
 		match_halt(THIS_FILE, 1506);
 	}
 
-	profile_exit(projectile_collision_section);
+	profile_exit(profile_section_projectile_collision);
 }
 
 static void projectile_effect_new(long projectile_index, long definition_index, collision_result const *collision, real_point3d const *points, real_vector3d const *vectors, real scale_a, real scale_b)
@@ -1351,9 +1351,11 @@ static real projectile_calculate_deceleration_from_distances(projectile_definiti
 
 static bool projectile_collision_test_line(long projectile_index, real_point3d const *new_position, collision_result *collision_result)
 {
+	static profile_section profile_section_projectile_collision_test_line = { "projectile_collision_test_line", NONE, true };
+
 	bool collided = false;
 
-	profile_enter(projectile_collision_test_line_section);
+	profile_enter(profile_section_projectile_collision_test_line);
 
 	projectile_datum *projectile = projectile_get(projectile_index);
 	projectile_definition *projectile_definition = projectile_definition_get(projectile->definition_index);
@@ -1403,7 +1405,7 @@ static bool projectile_collision_test_line(long projectile_index, real_point3d c
 		}
 	}
 
-	profile_exit(projectile_collision_test_line_section);
+	profile_exit(profile_section_projectile_collision_test_line);
 
 	return collided;
 }

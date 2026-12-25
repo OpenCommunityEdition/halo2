@@ -50,10 +50,6 @@ static void verify_item_location(long item_index);
 static void item_adjust_for_angular_velocity_change(long object_index);
 static void item_align_to_normal_and_point(long item_index, real_vector3d const *normal, real_point3d const *position, real_point3d *new_position);
 
-/* ---------- globals */
-
-static profile_section item_update_section = { "item_update", NONE, true };
-
 /* ---------- code */
 
 void items_initialize(void)
@@ -93,11 +89,13 @@ static void verify_item_location(long item_index)
 
 bool item_update(long item_index)
 {
+	static profile_section profile_section_item_update = { "item_update", NONE, true };
+
 	static real const item_maximum_speed = 0.1f;
 	item_datum *item = item_get(item_index);
 	item_definition const *definition = item_definition_get(item->definition_index);
 
-	profile_enter(item_update_section);
+	profile_enter(profile_section_item_update);
 	collision_log_begin_user(THIS_FILE, 152, _collision_user_items);
 
 	if (TEST_FLAG(item->object.flags, _object_connected_to_map_bit) &&
@@ -355,7 +353,7 @@ bool item_update(long item_index)
 	}
 
 	collision_log_end_user(THIS_FILE, 446);
-	profile_exit(item_update_section);
+	profile_exit(profile_section_item_update);
 
 	return true;
 }

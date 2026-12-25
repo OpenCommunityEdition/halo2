@@ -91,16 +91,6 @@ static void ai_flush_spatial_effects(void);
 
 ai_globals_type *ai_globals;
 
-static profile_section profile_section_ai_update = { "ai_update", NONE, true };
-static profile_section profile_section_line_of_sight_primary_expand_target = { "game_ai_line_of_sight_primary_expand_target", NONE, true };
-static profile_section profile_section_line_of_sight_primary_expand_source = { "game_ai_line_of_sight_primary_expand_source", NONE, true };
-static profile_section profile_section_line_of_sight_primary = { "game_ai_line_of_sight_primary", NONE, true };
-static profile_section profile_section_line_of_sight_early_out = { "game_ai_line_of_sight_early_out", NONE, true };
-static profile_section profile_section_line_of_sight = { "game_ai_line_of_sight", NONE, true };
-static profile_section profile_section_ai_handle_death = { "ai_handle_death", NONE, true };
-static profile_section profile_section_ai_handle_damage = { "ai_handle_damage", NONE, true };
-static profile_section profile_section_game_ai_unit_effects = { "game_ai_unit_effects", NONE, true };
-
 /* ---------- code */
 
 void ai_initialize(void)
@@ -405,6 +395,8 @@ void ai_place(long game_mode)
 
 void ai_update(void)
 {
+	static profile_section profile_section_ai_update = { "ai_update", NONE, true };
+
 	bool execute_ai = ai_globals->ai_initialized_for_map && !ai_profile.disable_ai;
 	bool move_randomly = ai_profile.move_randomly;
 
@@ -715,6 +707,12 @@ static void ai_generate_line_of_fire_pill(long unit_index, long prop_index, line
 
 short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real_point3d const *p1, short p1_cluster_index, short mode, bool ignore_breakable_surfaces, long ignore_object_index, bool ignore_vehicles, bool allow_early_out)
 {
+	static profile_section profile_section_game_ai_line_of_sight_primary_expand_target = { "game_ai_line_of_sight_primary_expand_target", NONE, true };
+	static profile_section profile_section_game_ai_line_of_sight_primary_expand_source = { "game_ai_line_of_sight_primary_expand_source", NONE, true };
+	static profile_section profile_section_game_ai_line_of_sight_primary = { "game_ai_line_of_sight_primary", NONE, true };
+	static profile_section profile_section_game_ai_line_of_sight_early_out = { "game_ai_line_of_sight_early_out", NONE, true };
+	static profile_section profile_section_game_ai_line_of_sight = { "game_ai_line_of_sight", NONE, true };
+
 	short result;
 	bool occluded = false;
 	bool clear_line_of_sight;
@@ -728,7 +726,7 @@ short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real
 	}
 #endif
 
-	profile_enter(profile_section_line_of_sight);
+	profile_enter(profile_section_game_ai_line_of_sight);
 	collision_log_begin_user(THIS_FILE, 1206, _collision_user_ai_lineofsight);
 	ai_profile.meters[_ai_meter_line_of_sight].current_count += 1;
 
@@ -763,12 +761,12 @@ short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real
 
 		if (allow_early_out)
 		{
-			profile_enter(profile_section_line_of_sight_early_out);
-			profile_exit(profile_section_line_of_sight_early_out);
+			profile_enter(profile_section_game_ai_line_of_sight_early_out);
+			profile_exit(profile_section_game_ai_line_of_sight_early_out);
 		}
 
 		ai_profile.meters[_ai_meter_collision_vector].current_count += 1;
-		profile_enter(profile_section_line_of_sight_primary);
+		profile_enter(profile_section_game_ai_line_of_sight_primary);
 		if (!collision_test_line(collision_test_flags, p0, p1, ignore_object_index, &collision))
 		{
 			clear_line_of_sight = true;
@@ -778,7 +776,7 @@ short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real
 			clear_line_of_sight = false;
 			collision_t = collision.t;
 		}
-		profile_exit(profile_section_line_of_sight_primary);
+		profile_exit(profile_section_game_ai_line_of_sight_primary);
 
 		fog_density = scenario_fog_at_point(&collision.start_location, p0, &collision.point);
 		if (fog_density > 0.8f)
@@ -804,7 +802,7 @@ short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real
 
 			if (mode == _ai_line_of_sight_expand_source)
 			{
-				profile_enter(profile_section_line_of_sight_primary_expand_source);
+				profile_enter(profile_section_game_ai_line_of_sight_primary_expand_source);
 				real_point3d p0a;
 				real_point3d p0b;
 				point_from_line3d(p0, &perpendicular, 0.25f, &p0a);
@@ -830,11 +828,11 @@ short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real
 						occluded = !collision_test_line(collision_test_flags, &p0b, p1, ignore_object_index, &collision);
 					}
 				}
-				profile_exit(profile_section_line_of_sight_primary_expand_source);
+				profile_exit(profile_section_game_ai_line_of_sight_primary_expand_source);
 			}
 			else
 			{
-				profile_enter(profile_section_line_of_sight_primary_expand_target);
+				profile_enter(profile_section_game_ai_line_of_sight_primary_expand_target);
 				if (clear_line_of_sight)
 				{
 					real_point3d p1a;
@@ -857,7 +855,7 @@ short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real
 						}
 					}
 				}
-				profile_exit(profile_section_line_of_sight_primary_expand_target);
+				profile_exit(profile_section_game_ai_line_of_sight_primary_expand_target);
 			}
 		}
 
@@ -896,7 +894,7 @@ short ai_test_line_of_sight(real_point3d const *p0, short p0_cluster_index, real
 	}
 
 	collision_log_end_user(THIS_FILE, 1402);
-	profile_exit(profile_section_line_of_sight);
+	profile_exit(profile_section_game_ai_line_of_sight);
 
 	return result;
 }
@@ -1057,6 +1055,8 @@ long ai_get_responsible_unit(long object_index, bool responsible_for_weapon_fire
 
 void ai_handle_death(long unit_index, long owner_object_index, short damage_category)
 {
+	static profile_section profile_section_ai_handle_death = { "ai_handle_death", NONE, true };
+
 	profile_enter(profile_section_ai_handle_death);
 
 	long killer_unit_index = ai_get_responsible_unit(owner_object_index, damage_category != _damage_category_vehicle);
@@ -1287,6 +1287,8 @@ void ai_handle_bump(long biped_index, long object_index, real_vector3d const *ol
 
 void ai_handle_damage(long unit_index, long shooter_object_index, short damage_category, real fraction, real_vector3d *damage_velocity, bool delayed)
 {
+	static profile_section profile_section_ai_handle_damage = { "ai_handle_damage", NONE, true };
+
 	profile_enter(profile_section_ai_handle_damage);
 
 	unit_datum *unit = unit_get(unit_index);
@@ -1643,6 +1645,8 @@ void ai_handle_cs_data_point_move(short point_set_index, short point_index)
 
 void ai_handle_unit_effect(long owner_unit_index, short effect_type, short volume)
 {
+	static profile_section profile_section_game_ai_unit_effects = { "game_ai_unit_effects", NONE, true };
+
 	if (ai_globals->ai_initialized_for_map)
 	{
 		match_assert(THIS_FILE, 2396, volume>=0 && volume<NUMBER_OF_AI_SOUND_VOLUMES);

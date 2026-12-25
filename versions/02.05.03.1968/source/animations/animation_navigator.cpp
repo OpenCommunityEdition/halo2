@@ -9,10 +9,6 @@
 
 #define THIS_FILE "\\prophets\\source\\animations\\animation_navigator.cpp"
 
-/* ---------- globals */
-
-static profile_section animation2_general_indexing_list_search = { "animation2_general_indexing_list_search", NONE, true };
-
 /* ---------- code */
 
 c_animation2_weapon_type_definition *c_animation2_graph_navigator::find_weapon_type(string_id name) const
@@ -33,7 +29,9 @@ c_animation2_weapon_class_definition *c_animation2_graph_navigator::find_weapon_
 
 void c_indexing_reference::internal_use_the_macros_instead_of_this_function_to_find_name(c_indexing_list_definition const *list, bool sorted, tag_block const *block, long element_size, long name_offset, string_id name, long begin_index)
 {
-	profile_enter(animation2_general_indexing_list_search);
+	static profile_section profile_section_animation2_general_indexing_list_search = { "animation2_general_indexing_list_search", NONE, true };
+
+	profile_enter(profile_section_animation2_general_indexing_list_search);
 
 	clear();
 
@@ -69,7 +67,7 @@ void c_indexing_reference::internal_use_the_macros_instead_of_this_function_to_f
 		}
 	}
 
-	profile_exit(animation2_general_indexing_list_search);
+	profile_exit(profile_section_animation2_general_indexing_list_search);
 }
 
 c_indexing_reference::c_indexing_reference()

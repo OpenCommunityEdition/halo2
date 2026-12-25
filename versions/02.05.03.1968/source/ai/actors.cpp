@@ -89,10 +89,6 @@ static long const global_movement_animation_states[] =
 	_string_id_stunned
 };
 
-static profile_section actor_delete_section = { "actor_delete", NONE, true };
-static profile_section actor_died_section = { "actor_died", NONE, true };
-static profile_section ai_general_actor_update_section = { "ai_general_actor_update", NONE, true };
-
 long global_updating_actor_index = NONE;
 s_data_array *swarm_component_data;
 s_data_array *swarm_data;
@@ -978,8 +974,10 @@ void actor_delete(
 	long actor_index,
 	bool died)
 {
+	static profile_section profile_section_actor_delete = { "actor_delete", NONE, true };
+
 	actor_datum *actor;
-	profile_enter(actor_delete_section);
+	profile_enter(profile_section_actor_delete);
 	actor = actor_get(actor_index);
 	match_assert(THIS_FILE, 1529, actor_index != global_updating_actor_index);
 	if (ai_debug.selected_actor_index == actor_index)
@@ -1044,7 +1042,7 @@ void actor_delete(
 	ai_debug_actor_deleted(actor_index);
 	ai_conversation_actor_deleted(actor_index);
 	datum_delete(actor_data, actor_index);
-	profile_exit(actor_delete_section);
+	profile_exit(profile_section_actor_delete);
 }
 
 long actor_swarm_cache_new(
@@ -1523,7 +1521,9 @@ void actor_kill(
 void actor_died(
 	long actor_index)
 {
-	profile_enter(actor_died_section);
+	static profile_section profile_section_actor_died = { "actor_died", NONE, true };
+
+	profile_enter(profile_section_actor_died);
 	actor_datum *actor = actor_get(actor_index);
 	character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
 	if (actor->state.mode == _actor_mode_combat && actor->state.combat_status >= _actor_combat_status_active)
@@ -1590,7 +1590,7 @@ void actor_died(
 		}
 	}
 	actor_delete(actor_index, true);
-	profile_exit(actor_died_section);
+	profile_exit(profile_section_actor_died);
 }
 
 void actor_swarm_unit_died(
@@ -1841,8 +1841,10 @@ void actor_conversation_control(
 static void actor_update(
 	long actor_index)
 {
+	static profile_section profile_section_ai_general_actor_update = { "ai_general_actor_update", NONE, true };
+
 	actor_datum *actor;
-	profile_enter(ai_general_actor_update_section);
+	profile_enter(profile_section_ai_general_actor_update);
 	actor = actor_get(actor_index);
 	global_updating_actor_index = actor_index;
 	actor_debug_preupdate(actor_index);
@@ -1879,7 +1881,7 @@ static void actor_update(
 		}
 	}
 	global_updating_actor_index = NONE;
-	profile_exit(ai_general_actor_update_section);
+	profile_exit(profile_section_ai_general_actor_update);
 }
 
 static void actor_debug_preupdate(

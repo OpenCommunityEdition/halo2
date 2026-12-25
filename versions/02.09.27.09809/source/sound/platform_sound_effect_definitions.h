@@ -192,20 +192,6 @@ struct s_platform_sound_effect_template_collection
 	string_id input_dsp_effect_name;
 };
 
-struct s_platform_sound_additional_input
-{
-	string_id dsp_effect_name;
-	c_function_definition low_frequency_sound;
-	real time_period;
-};
-
-struct s_sound_effect_template_definition
-{
-	byte unknown00[0xc];
-	tag_block additional_sound_inputs; /* s_platform_sound_additional_input */
-	tag_block template_collections;    /* s_platform_sound_effect_template_collection */
-};
-
 struct s_platform_sound_effect_function_input
 {
 	c_enum<e_platform_sound_effect_input, short, 0, k_number_of_platform_sound_effect_inputs> input;

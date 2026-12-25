@@ -47,4 +47,6 @@ void tag_block_delete_element_and_adjust_indexes(long tag_index, tag_block *bloc
 void tag_block_delete_all_elements_and_adjust_indexes(long tag_index, tag_block *block);
 bool tag_block_reorder_elements(tag_block *in_block, long const *old_block_index_to_new_block_index_map, long count);
 
+long tag_block_find_element_by_string_id(tag_block const *block, string_id string);
+
 #endif // __TAG_GROUP_EDITING_H__

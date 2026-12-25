@@ -29,7 +29,7 @@ void visual_node_information::on_node_get_disp_info(TVITEM &item, WTL::CTreeItem
 {
 	if (item.mask & (TVIF_IMAGE | TVIF_SELECTEDIMAGE))
 	{
-		switch (m_container->node_info->get_node_visual_type())
+		switch (container->node_info->get_node_visual_type())
 		{
 			case 0:
 				if (tree_item.GetState(TVIS_EXPANDED | TVIS_EXPANDEDONCE))
@@ -57,6 +57,6 @@ void visual_node_information::on_node_get_disp_info(TVITEM &item, WTL::CTreeItem
 
 	if ((item.mask & TVIF_TEXT) && item.pszText != LPSTR_TEXTCALLBACK)
 	{
-		m_container->get_node_name(item.pszText, item.cchTextMax);
+		container->get_node_name(item.pszText, item.cchTextMax);
 	}
 }

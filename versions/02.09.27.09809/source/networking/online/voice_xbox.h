@@ -29,7 +29,6 @@ bool voice_lifecycle_in_game(void);
 bool voice_player_is_talking(long player_index);
 bool voice_local_player_hears_remote_talking_player(long local_player_index, long remote_player_index);
 bool voice_device_is_connected(e_controller_index controller_index);
-void voice_set_outgoing_channel_count(long in_game_channel_count, long out_of_game_channel_count);
 void voice_set_voice_repeater_peer_index(long peer_index);
 void voice_debug_spatalization(long player_index_a, long player_index_b);
 void voice_set_volume_range(long volume_range);
@@ -85,18 +84,31 @@ unsigned long voice_get_local_peer_connectivity_mask(void);
 long voice_get_outgoing_channel_count(void);
 unsigned long voice_get_squad_session_peer_mask_by_group_session(void);
 bool voice_repeater_available(void);
-bool voice_get_active_session(c_network_session **active_voice_session_out);
-bool network_voice_data_potentially_available(long peer_index);
-bool network_voice_data_available(long peer_index);
-long network_voice_get_data_size(long peer_index);
-long network_voice_data_get(long peer_index, void *audio_data, long maximum_size);
 void voice_dispose(void);
 e_voice_lifecycle voice_get_lifecycle(void);
 e_voice_session voice_get_session(void);
 e_voice_repeater_usage voice_get_repeater_use(void);
-void voice_set_repeater_use(e_voice_repeater_usage voice_repeater_usage);
 e_voice_processing_mode voice_device_get_processing_mode(e_controller_index controller_index);
 void voice_device_set_processing_mode(e_controller_index controller_index, e_voice_processing_mode mode);
+
+#ifdef _XBOX
+void voice_set_repeater_use(e_voice_repeater_usage voice_repeater_usage);
+void voice_set_outgoing_channel_count(long in_game_channel_count, long out_of_game_channel_count);
+bool voice_get_active_session(c_network_session **active_voice_session_out);
+long network_voice_data_get(long peer_index, void *audio_data, long maximum_size);
+bool network_voice_data_potentially_available(long peer_index);
+bool network_voice_data_available(long peer_index);
+long network_voice_get_data_size(long peer_index);
+#else
+/* there is no voice on Windows */
+inline void voice_set_repeater_use(e_voice_repeater_usage voice_repeater_usage) {}
+inline void voice_set_outgoing_channel_count(long in_game_channel_count, long out_of_game_channel_count) {}
+inline bool voice_get_active_session(c_network_session **active_voice_session_out) { return false; }
+inline long network_voice_data_get(long peer_index, void *audio_data, long maximum_size) { return 0; }
+inline bool network_voice_data_potentially_available(long peer_index) { return false; }
+inline bool network_voice_data_available(long peer_index) { return false; }
+inline long network_voice_get_data_size(long peer_index) { return 0; }
+#endif
 
 /* ---------- globals */
 

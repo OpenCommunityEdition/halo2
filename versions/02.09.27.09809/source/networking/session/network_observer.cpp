@@ -426,9 +426,7 @@ void c_network_observer::monitor()
 
 	adjust_bandwidth();
 	stream_update();
-#ifdef _XBOX
 	update_voice_repeater_use();
-#endif
 }
 
 long c_network_observer::observer_channel_iterate(
@@ -941,15 +939,12 @@ bool c_network_observer::voice_data_available(
 	long *voice_bytes_available) const
 {
 	bool data_available = false;
-#ifdef _XBOX
 	s_channel_observer const *observer = NULL;
 	c_network_session *active_voice_session = NULL;
-#endif
 
 	match_assert(THIS_FILE, 1220, observer_index>=0 && observer_index<k_network_maximum_observers);
 	match_assert(THIS_FILE, 1221, potentially_available || voice_bytes_available);
 
-#ifdef _XBOX
 	observer = &m_channel_observers[observer_index];
 	if (voice_get_active_session(&active_voice_session))
 	{
@@ -968,7 +963,6 @@ bool c_network_observer::voice_data_available(
 			}
 		}
 	}
-#endif
 
 	return data_available;
 }
@@ -979,14 +973,11 @@ long c_network_observer::voice_data_build(
 	void *voice_data_buffer) const
 {
 	long voice_data_size = 0;
-#ifdef _XBOX
 	s_channel_observer const *observer = NULL;
 	c_network_session *active_voice_session = NULL;
-#endif
 
 	match_assert(THIS_FILE, 1260, observer_index>=0 && observer_index<k_network_maximum_observers);
 
-#ifdef _XBOX
 	observer = &m_channel_observers[observer_index];
 	if (voice_get_active_session(&active_voice_session))
 	{
@@ -996,7 +987,6 @@ long c_network_observer::voice_data_build(
 			voice_data_size = network_voice_data_get(peer_index, voice_data_buffer, max_size);
 		}
 	}
-#endif
 
 	return voice_data_size;
 }
@@ -4891,7 +4881,6 @@ void c_network_observer::stream_expansion_finalize_state(
 	}
 }
 
-#ifdef _XBOX
 void c_network_observer::update_voice_repeater_use()
 {
 	bool found_throttled_stream = false;
@@ -4931,7 +4920,6 @@ void c_network_observer::update_voice_repeater_use()
 
 	voice_set_repeater_use(voice_repeater_usage);
 }
-#endif
 
 void c_network_observer::update_voice_channel_count()
 {
@@ -4957,7 +4945,5 @@ void c_network_observer::update_voice_channel_count()
 		}
 	}
 
-#ifdef _XBOX
 	voice_set_outgoing_channel_count(in_game_channel_count, out_of_game_channel_count);
-#endif
 }

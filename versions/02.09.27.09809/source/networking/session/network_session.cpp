@@ -8780,7 +8780,7 @@ bool c_network_session::handle_election(
 				}
 				else if (adopt_decision)
 				{
-					match_assert(THIS_FILE, 6773, incoming_decision_host_peer_index>=0 && incoming_decision_host_peer_index<m_session_membership.peer_count);
+					match_assert(THIS_FILE, 6769, incoming_decision_host_peer_index>=0 && incoming_decision_host_peer_index<m_session_membership.peer_count);
 					state_data->current_decision = proposed_decision;
 					state_data->current_decision_peer_index = incoming_decision_host_peer_index;
 					state_data->last_election_change_timestamp = network_time_get();
@@ -8864,7 +8864,7 @@ bool c_network_session::handle_election(
 	}
 	else
 	{
-		match_assert(THIS_FILE, 6865, *refuse_reason!=_network_election_refuse_reason_none);
+		match_assert(THIS_FILE, 6861, *refuse_reason!=_network_election_refuse_reason_none);
 		NETWORK_EVENT(_network_event_level_message, (
 			"session:election: [%s] refusing election message (state '%s' refuse-reason '%s')",
 			transport_secure_identifier_to_string(&m_session_id),

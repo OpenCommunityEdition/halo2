@@ -39,6 +39,14 @@ enum
 	_byte_order_network
 };
 
+enum
+{
+	_message_type_unknown = 0,
+	_message_type_error,
+	_message_type_data,
+	_message_type_packet
+};
+
 /* ---------- macros */
 
 #define GET_MESSAGE_FLAGS(message) ((unsigned short)((message) & MESSAGE_FLAG_BITS_MASK))

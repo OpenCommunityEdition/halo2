@@ -12,6 +12,7 @@
 enum
 {
 	MAXIMUM_NETWORK_MACHINE_COUNT = 4,
+	MINIMUM_NETWORK_GAME_PLAYER_COUNT = 2,
 	NETWORK_GAME_MAXIMUM_PLAYER_COUNT = 16,
 	MAXIMUM_NETWORK_GAME_PLAYER_NAME_LENGTH = 12,
 	MAXIMUM_NETWORK_GAME_MACHINE_NAME_LENGTH = 16,
@@ -19,7 +20,8 @@ enum
 	MAXIMUM_NETWORK_GAME_SERVER_PASSWORD_LENGTH = 8,
 	MAXIMUM_NETWORK_MAP_NAME_LENGTH = 128,
 	NETWORK_SERVER_PORT = 5150,
-	NETWORK_CLIENT_PORT = 5151
+	NETWORK_CLIENT_PORT = 5151,
+	INVALID_NETWORK_PLAYER_CONTROLLER_INDEX = 127
 };
 
 /* ---------- macros */
@@ -73,11 +75,11 @@ void network_game_invalidate_player(network_player *player);
 bool network_game_add_machine(network_game_data *game, network_machine *machine);
 bool network_game_update_machine(network_game_data *game, network_machine *machine);
 bool network_game_remove_machine(network_game_data *game, network_machine *machine);
-long network_game_find_player(network_game_data *, network_player *);
+long network_game_find_player(network_game_data *game, network_player *player);
 bool network_game_add_player(network_game_data *game, network_player *player);
 bool network_game_update_player(network_game_data *game, network_player *player);
 bool network_game_remove_player(network_game_data *game, network_player *player);
-bool network_game_create_game_objects(network_game_data *, unsigned short);
+bool network_game_create_game_objects(network_game_data *game, unsigned short player_mask);
 void network_game_spawn_player(network_player *player);
 bool network_game_player_is_valid(network_player *player, network_game_data *game);
 bool network_player_is_valid(network_player *player);

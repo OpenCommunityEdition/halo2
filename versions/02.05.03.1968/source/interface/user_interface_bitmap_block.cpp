@@ -45,17 +45,17 @@ void c_bitmap_widget::update()
 	c_user_interface_widget::update();
 
 	short const sequence_index = 0;
-	bitmap_group *group = bitmap_group_get(m_tag_block->bitmap.index);
-	bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence);
+	bitmap_group *bitmaps = bitmap_group_get(m_tag_block->bitmap.index);
+	bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmaps->sequences, sequence_index, bitmap_group_sequence);
 	unsigned long milliseconds_per_frame = m_tag_block->animation_fps > 0 ? 1000 / m_tag_block->animation_fps : 0;
-	unsigned long current_time = system_milliseconds();
-	real delta_time = m_last_update_time_milliseconds > 0 ? (current_time - m_last_update_time_milliseconds) * 0.001f : 0.0f;
+	unsigned long current_milliseconds = system_milliseconds();
+	real time_elapsed = m_last_update_time_milliseconds > 0 ? (current_milliseconds - m_last_update_time_milliseconds) * 0.001f : 0.0f;
 
 	if (m_tag_block->animation_fps > 0)
 	{
-		long frames = real_to_long_round(1000.0f * delta_time) / milliseconds_per_frame;
+		long frames_left = real_to_long_round(1000.0f * time_elapsed) / milliseconds_per_frame;
 
-		while (frames-- > 0)
+		while (frames_left-- > 0)
 		{
 			m_current_sprite_frame++;
 			if (m_current_sprite_frame >= sequence->sprites.count)
@@ -69,8 +69,8 @@ void c_bitmap_widget::update()
 	m_bounds.x1 = m_bounds.x0 + bitmap->width;
 	m_bounds.y1 = m_bounds.y0 - bitmap->height;
 
-	m_uv_offset.x += delta_time * m_tag_block->uv_speed.x;
-	m_uv_offset.y += delta_time * m_tag_block->uv_speed.y;
+	m_uv_offset.x += time_elapsed * m_tag_block->uv_speed.x;
+	m_uv_offset.y += time_elapsed * m_tag_block->uv_speed.y;
 	while (m_uv_offset.x > 1.0f)
 	{
 		m_uv_offset.x -= 1.0f;
@@ -88,7 +88,7 @@ void c_bitmap_widget::update()
 		m_uv_offset.y += 1.0f;
 	}
 
-	m_last_update_time_milliseconds = current_time;
+	m_last_update_time_milliseconds = current_milliseconds;
 }
 
 void c_bitmap_widget::render(rectangle2d const *window_bounds)
@@ -127,8 +127,8 @@ void c_bitmap_widget::set_current_sprite_frame(short sprite_frame)
 	match_assert(THIS_FILE, 137, m_tag_block != NULL);
 
 	short const sequence_index = 0;
-	bitmap_group *group = bitmap_group_get(m_tag_block->bitmap.index);
-	bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence);
+	bitmap_group *bitmaps = bitmap_group_get(m_tag_block->bitmap.index);
+	bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmaps->sequences, sequence_index, bitmap_group_sequence);
 
 	if (sprite_frame >= 0 && sprite_frame < sequence->bitmap_count)
 	{

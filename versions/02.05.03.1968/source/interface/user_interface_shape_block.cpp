@@ -39,39 +39,39 @@ void c_shape_widget::render(rectangle2d const *window_bounds)
 		point2d *points = (point2d *)m_tag_block->point_blocks.address;
 		real alpha = get_render_alpha();
 		real_argb_color color;
-		real depth;
+		real z;
 		real_point3d offset;
 		real_point3d point;
-		point2d screen_points[k_maximum_points_per_shape + 1];
-		long i;
+		point2d vertices[k_maximum_points_per_shape];
+		long vertex_index;
 
 		color.alpha = alpha * m_tag_block->color.alpha;
 		color.red = m_tag_block->color.red;
 		color.green = m_tag_block->color.green;
 		color.blue = m_tag_block->color.blue;
-		depth = get_rendered_depth();
+		z = get_rendered_depth();
 		get_current_animated_position(&offset);
 
-		for (i = 0; i < m_tag_block->point_blocks.count; i++)
+		for (vertex_index = 0; vertex_index < m_tag_block->point_blocks.count; vertex_index++)
 		{
-			point.x = points[i].x + offset.x;
-			point.y = points[i].y + offset.y;
-			point.z = depth + offset.z;
+			point.x = points[vertex_index].x + offset.x;
+			point.y = points[vertex_index].y + offset.y;
+			point.z = z + offset.z;
 			user_interface_transform_real_point3d(&point, window_bounds);
-			screen_points[i].x = (short)point.x;
-			screen_points[i].y = (short)point.y;
+			vertices[vertex_index].x = (short)point.x;
+			vertices[vertex_index].y = (short)point.y;
 		}
 
 		point.x = points[0].x + offset.x;
 		point.y = points[0].y + offset.y;
-		point.z = depth + offset.z;
+		point.z = z + offset.z;
 		user_interface_transform_real_point3d(&point, window_bounds);
-		screen_points[i].x = (short)point.x;
-		screen_points[i].y = (short)point.y;
-		i++;
+		vertices[vertex_index].x = (short)point.x;
+		vertices[vertex_index].y = (short)point.y;
+		vertex_index++;
 
 		rasterizer_debug_immediate_begin_screenspace();
-		rasterizer_debug_immediate_linestrip_screenspace(screen_points, (short)i, &color.rgb);
+		rasterizer_debug_immediate_linestrip_screenspace(vertices, (short)vertex_index, &color.rgb);
 		rasterizer_debug_immediate_end_screenspace();
 	}
 }

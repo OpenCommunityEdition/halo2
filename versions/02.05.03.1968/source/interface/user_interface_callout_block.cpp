@@ -33,7 +33,7 @@ c_callout_widget::c_callout_widget(s_callout_block_reference *tag_block) :
 
 void c_callout_widget::initialize()
 {
-	s_user_interface_tag_globals *globals = user_interface_tag_globals_get();
+	s_user_interface_tag_globals *ui_globals = user_interface_tag_globals_get();
 
 	match_assert(THIS_FILE, 48, m_tag_block!=NULL);
 
@@ -64,15 +64,15 @@ void c_callout_widget::initialize()
 
 	set_bounds(&m_tag_block->bounds);
 	m_text.initialize(
-		L"blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah",
+		L"blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah blah ",
 		NONE,
-		(font_id)globals->callout_text_font,
+		(font_id)ui_globals->callout_text_font,
 		&m_tag_block->color.rgb,
 		text_flags,
 		_text_style_plain,
 		justification,
 		k_no_controller);
-	m_text.set_scale(globals->callout_text_scale);
+	m_text.set_scale(ui_globals->callout_text_scale);
 
 	c_user_interface_widget *previous = get_previous();
 	if (previous == NULL || previous->get_type() != _widget_type_callout)
@@ -105,36 +105,36 @@ void c_callout_widget::render(rectangle2d const *window_bounds)
 {
 	match_assert(THIS_FILE, 114, m_tag_block!=NULL);
 
+	point2d line_strip[3];
 	rectangle2d bounds;
+	real_point3d target_position;
 	real depth;
-	real_point3d anchor;
-	real_point3d center;
+	real_point3d bounds_center;
 	real_point3d edge;
 	real_point3d elbow;
 	real_point3d offset;
-	point2d points[3];
 
 	get_unprojected_bounds(&bounds);
 	depth = get_rendered_depth();
 
-	anchor.x = m_tag_block->anchor.x;
-	anchor.y = m_tag_block->anchor.y;
-	anchor.z = depth;
-	center.x = (real)(bounds.x0 + ((bounds.x1 - bounds.x0) >> 1));
-	center.y = (real)(bounds.y0 + ((bounds.y1 - bounds.y0) >> 1));
-	center.z = depth;
+	target_position.x = m_tag_block->anchor.x;
+	target_position.y = m_tag_block->anchor.y;
+	target_position.z = depth;
+	bounds_center.x = (real)(bounds.x0 + ((bounds.x1 - bounds.x0) >> 1));
+	bounds_center.y = (real)(bounds.y0 + ((bounds.y1 - bounds.y0) >> 1));
+	bounds_center.z = depth;
 
-	if (anchor.x >= center.x)
+	if (target_position.x >= bounds_center.x)
 	{
 		edge.x = bounds.x1;
-		elbow.x = (anchor.x - edge.x) * 0.5f + edge.x;
+		elbow.x = (target_position.x - edge.x) * 0.5f + edge.x;
 	}
 	else
 	{
 		edge.x = bounds.x0;
-		elbow.x = edge.x - (edge.x - anchor.x) * 0.5f;
+		elbow.x = edge.x - (edge.x - target_position.x) * 0.5f;
 	}
-	edge.y = elbow.y = center.y;
+	edge.y = elbow.y = bounds_center.y;
 	edge.z = elbow.z = depth;
 
 	get_current_animated_position(&offset);
@@ -144,22 +144,22 @@ void c_callout_widget::render(rectangle2d const *window_bounds)
 	elbow.x += offset.x;
 	elbow.y += offset.y;
 	elbow.z += offset.z;
-	anchor.x += offset.x;
-	anchor.y += offset.y;
-	anchor.z += offset.z;
+	target_position.x += offset.x;
+	target_position.y += offset.y;
+	target_position.z += offset.z;
 	user_interface_transform_real_point3d(&edge, window_bounds);
 	user_interface_transform_real_point3d(&elbow, window_bounds);
-	user_interface_transform_real_point3d(&anchor, window_bounds);
-	points[0].y = (short)edge.y;
-	points[0].x = (short)edge.x;
-	points[1].y = (short)elbow.y;
-	points[1].x = (short)elbow.x;
-	points[2].y = (short)anchor.y;
-	points[2].x = (short)anchor.x;
+	user_interface_transform_real_point3d(&target_position, window_bounds);
+	line_strip[0].x = (short)edge.x;
+	line_strip[0].y = (short)edge.y;
+	line_strip[1].x = (short)elbow.x;
+	line_strip[1].y = (short)elbow.y;
+	line_strip[2].x = (short)target_position.x;
+	line_strip[2].y = (short)target_position.y;
 
 	get_text()->render(&bounds, &bounds, depth, get_render_alpha(), window_bounds);
 	rasterizer_debug_immediate_begin_screenspace();
-	rasterizer_debug_immediate_linestrip_screenspace(points, NUMBEROF(points), &m_tag_block->color.rgb);
+	rasterizer_debug_immediate_linestrip_screenspace(line_strip, NUMBEROF(line_strip), &m_tag_block->color.rgb);
 	rasterizer_debug_immediate_end_screenspace();
 }
 

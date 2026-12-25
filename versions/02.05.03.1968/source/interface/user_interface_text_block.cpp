@@ -13,8 +13,6 @@
 
 #define THIS_FILE "\\prophets\\source\\interface\\user_interface_text_block.cpp"
 
-#define PUBLIC_FONT_ID_COUNT k_public_font_id_count
-
 enum
 {
 	k_maximum_number_of_widget_animations_per_screen = 32

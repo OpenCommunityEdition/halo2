@@ -29,12 +29,7 @@ enum font_id
 	_super_large_font,
 	_large_body_text_font,
 	_split_screen_hud_message_font,
-	_full_screen_hud_message_font,
-	_english_body_text_font,
-	_hud_number_font,
-	_subtitle_font,
-	_main_menu_font,
-	k_public_font_id_count
+	PUBLIC_FONT_ID_COUNT
 };
 
 /* A font file: several font ids can share one. */

@@ -1608,8 +1608,8 @@ void c_decorator_placement_definition::build_cache_block(
 												cross_product3d(&projection.transform.left, &projection.transform.up, &projection.transform.forward);
 												normalize3d(&projection.transform.forward);
 												projection.transform.position = decal.position;
-												projection.extents = decal.extents;
 												projection.transform.scale = 1.0f;
+												projection.extents = decal.extents;
 
 												if (!realcmp(projection.extents.i, 0.0f) &&
 													!realcmp(projection.extents.j, 0.0f) &&

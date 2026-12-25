@@ -259,6 +259,7 @@ unsigned long c_tag_field_scanner::id(void) const
 	return m_state.field->id;
 }
 
+/* with the largest elements of all blocks below; nothing calls it */
 long tag_block_get_max_element_size(tag_block_definition const *definition)
 {
 	long size = definition->current_field_set->element_size;

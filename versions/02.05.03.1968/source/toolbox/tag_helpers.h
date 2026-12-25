@@ -147,9 +147,4 @@ private:
 	long top;
 };
 
-/* ---------- prototypes */
-
-/* with the largest elements of all blocks below */
-long tag_block_get_max_element_size(tag_block_definition const *definition);
-
 #endif // __TAG_HELPERS_H__

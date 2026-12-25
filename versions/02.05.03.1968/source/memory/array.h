@@ -72,7 +72,7 @@ struct array_template
 		return *this;
 	}
 
-	unsigned long size() const
+	unsigned int size() const
 	{
 		return count;
 	}

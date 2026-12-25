@@ -12749,14 +12749,12 @@ outside 0x00819154 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_
 __TI2?AVuse_count_is_zero@boost@@ = 0x00813554 cVSS.obj size:0x10
 ??_R0?AVuse_count_is_zero@boost@@@8 = 0x0089FFB4 cVSS.obj size:0x26
 
-constant 0xC20418 leaf_map.obj
 outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ
 outside 0x007E7E08 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
 outside 0x007E7E2C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
 outside 0x007E7DE4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
 outside 0x00EF842C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
-constant 0xC20418 leaf_map.obj
 # function_definitions.obj
 _g_true_color_indices = 0x007D9BC8 function_definitions.obj size:0x14
 # rasterizer_debug_draw.obj

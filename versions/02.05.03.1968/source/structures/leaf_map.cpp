@@ -9,7 +9,6 @@
 #include "math/real_math.h"
 #include "physics/bsp3d.h"
 #include "render/old_render_debug.h"
-#include "structures/leaf_map_debug.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */

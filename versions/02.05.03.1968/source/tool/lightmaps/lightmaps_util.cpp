@@ -38,16 +38,16 @@ static real const middle_grey = 0.5f;
 static real const exposure_base = 2.0f;
 static real const brightness_scale = 0.15f;
 
+/* The relative luminance of brightness 0. */
+#define BLACK_LUMINANCE (pow(exposure_base, middle_grey * (-1.0f / brightness_scale)) * middle_grey)
+
 /* ---------- code */
 
-inline real black_luminance()
+inline real brightness_to_relative_luminance(real brightness)
 {
-	return pow(exposure_base, -(1.0f / brightness_scale) * middle_grey) * middle_grey;
-}
+	double stops = brightness - middle_grey;
 
-inline real brightness_to_luminance(real brightness)
-{
-	return pow(exposure_base, (brightness - middle_grey) / brightness_scale) * middle_grey - black_luminance();
+	return pow(exposure_base, stops / brightness_scale) * middle_grey;
 }
 
 real real_random_stratified(long stratum_index, long stratum_count)
@@ -169,25 +169,27 @@ bool lightmap_test_vector_ignore_sky(real_point3d const *point, real_vector3d co
 	}
 	while (hit && collision.type != _collision_result_object && material_is_transparent_or_sky(collision.material_index));
 
-	if (hit)
+	if (!hit)
 	{
-		if (!allow_backfacing && dot_product3d(&direction, &collision.plane.n) > 0.0f && fabs(plane3d_distance_to_point(&collision.plane, &original_point)) > 0.01f)
-		{
-			return false;
-		}
+		return hit;
+	}
 
-		if (out_point)
-		{
-			*out_point = collision.point;
-		}
-		if (out_normal)
-		{
-			*out_normal = collision.plane.n;
-		}
-		if (out_collision)
-		{
-			*out_collision = collision;
-		}
+	if (!allow_backfacing && dot_product3d(&direction, &collision.plane.n) > 0.0f && fabs(plane3d_distance_to_point(&collision.plane, &original_point)) > 0.01f)
+	{
+		return false;
+	}
+
+	if (out_point)
+	{
+		*out_point = collision.point;
+	}
+	if (out_normal)
+	{
+		*out_normal = collision.plane.n;
+	}
+	if (out_collision)
+	{
+		*out_collision = collision;
 	}
 
 	return hit;
@@ -209,11 +211,13 @@ bool lightmap_line_of_sight(bool sky_is_visible, real_point3d const *point, real
 	do
 	{
 		collision_result collision;
-		bool hit = collision_test_vector(_lightmap_collision_test_flags, &test_point, &test_vector, NONE, &collision);
+		bool hit;
+
+		hit = collision_test_vector(_lightmap_collision_test_flags, &test_point, &test_vector, NONE, &collision);
 
 		if (collision.start_location.leaf_index == NONE)
 		{
-			return false;
+			break;
 		}
 
 		if (!hit || sky_is_visible && collision.material_index == NONE && dot_product3d(&test_vector, &collision.plane.n) < 0.0f)
@@ -263,9 +267,9 @@ void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basi
 {
 	real_vector3d forward;
 
-	if (fabs(fabs(dot_product3d(normal, global_forward3d)) - 1.0f) < 0.1f)
+	if (fabs(fabs(dot_product3d(global_forward3d, normal)) - 1.0f) < 0.1f)
 	{
-		cross_product3d(global_right3d, normal, &forward);
+		cross_product3d(normal, global_right3d, &forward);
 	}
 	else
 	{
@@ -286,8 +290,8 @@ void jittered_vector_by_degrees(real_vector3d const *vector, real degrees, real_
 
 	compute_basis_from_normal(vector, &basis);
 
-	angles.yaw = yaw;
 	angles.pitch = 0.5f * _pi - square_root(u) * degrees * (_pi / 180.0f);
+	angles.yaw = yaw;
 	vector3d_from_euler_angles2d(&local_vector, &angles);
 
 	matrix3x3_transform_vector(&basis, &local_vector, jittered_vector);
@@ -295,7 +299,7 @@ void jittered_vector_by_degrees(real_vector3d const *vector, real degrees, real_
 
 real luminance_to_brightness(real luminance)
 {
-	real brightness = log((black_luminance() + luminance) / middle_grey) / log(exposure_base) * brightness_scale + middle_grey;
+	real brightness = log((BLACK_LUMINANCE + luminance) / middle_grey) / log(exposure_base) * brightness_scale + middle_grey;
 
 	return MAX(brightness, 0.0f);
 }
@@ -330,7 +334,7 @@ void color_to_radiance(real_rgb_color const *color, real_rgb_color *radiance)
 	}
 	else
 	{
-		scale = brightness_to_luminance(brightness) / brightness;
+		scale = (brightness_to_relative_luminance(brightness) - BLACK_LUMINANCE) / brightness;
 	}
 
 	radiance->red = color->red * scale;
@@ -341,7 +345,7 @@ void color_to_radiance(real_rgb_color const *color, real_rgb_color *radiance)
 /* Scales the power to full brightness and returns the scale that was taken out. */
 real normalize_photon_power(real_rgb_color *power)
 {
-	real maximum_luminance = brightness_to_luminance(1.0f);
+	real maximum_luminance = brightness_to_relative_luminance(1.0f) - BLACK_LUMINANCE;
 	real scale = real_rgb_color_brightness(power) / maximum_luminance;
 
 	if (scale < MINIMUM_BRIGHTNESS)

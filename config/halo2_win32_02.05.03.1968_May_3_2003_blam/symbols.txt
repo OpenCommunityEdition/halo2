@@ -12552,3 +12552,12 @@ _unit_seat_block_field_sets = 0x008604D0 unit_definitions.obj size:0x38
 _unit_weapon_reference = 0x00860538 unit_definitions.obj size:0xC
 _unit_weapon_block_fields = 0x00860544 unit_definitions.obj size:0x30
 _unit_weapon_block_field_sets = 0x00860574 unit_definitions.obj size:0x38
+
+outside 0x00B12BFC observer.obj _observer_globals +0xB94 in ?observer_initialize_for_new_map@@YAXXZ
+outside 0x00B12CB4 observer.obj _observer_globals +0xC4C in ?observer_initialize_for_new_structure_bsp@@YAXXZ
+outside 0x00B12EDC observer.obj _observer_globals +0xE74 in ?observer_update@@YAXM@Z
+outside 0x00B354C4 director.obj _director_globals +0x4CC in ?director_update@@YAXM@Z
+outside 0x00B354C8 director.obj _director_globals +0x4D0 in ?director_dispose_from_old_map@@YAXXZ
+outside 0x00B3550C director.obj _director_globals +0x514
+outside 0x00B355BC director.obj _director_globals +0x5C4
+outside 0x00EFAD20 screen_single_player_profile_select.obj _g_displayed_profile_names -0x100

@@ -13,6 +13,8 @@
 
 enum
 {
+	STRING_LISTS_GROUP_TAG = 'str#',
+	UNICODE_STRING_LISTS_GROUP_TAG = 'ustr',
 	MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG = 'unic'
 };
 
@@ -31,6 +33,26 @@ enum e_format_type
 };
 
 /* ---------- types */
+
+struct string_list_string_reference
+{
+	tag_data string;
+};
+
+struct string_list_group_header
+{
+	tag_block string_references;
+};
+
+struct unicode_string_list_string_reference
+{
+	tag_data string;
+};
+
+struct unicode_string_list_group_header
+{
+	tag_block string_references;
+};
 
 struct s_language_pack_offsets
 {
@@ -85,13 +107,10 @@ struct s_format_table
 bool multilingual_unicode_string_list_test_string(long tag_index, string_id string);
 void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<256> *buffer);
 char *string_list_get_string(long tag_index, short string_index);
+wchar_t *unicode_string_list_get_string(long tag_index, short string_index);
 
 /* ---------- globals */
 
 extern s_format_table g_printf_format_table[];
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-unsigned short *unicode_string_list_get_string(long tag_index, short string_index);
 
 #endif // __TEXT_GROUP_H__

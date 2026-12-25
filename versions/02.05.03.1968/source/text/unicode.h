@@ -256,26 +256,31 @@ struct _iobuf;
 
 /* ---------- prototypes */
 
+wchar_t *ustrcpy(wchar_t *dest, wchar_t const *src);
+wchar_t *ustrcat(wchar_t *dest, wchar_t const *src);
 int ustrcmp(wchar_t const *string1, wchar_t const *string2);
 unsigned int ustrlen(wchar_t const *string);
-unsigned int ustrnlen(unsigned short const *string, unsigned int count);
+unsigned int ustrnlen(wchar_t const *string, unsigned int count);
 wchar_t *ustrchr(wchar_t const *string, wchar_t c);
 int ustrcoll(wchar_t const *string1, wchar_t const *string2);
 unsigned int ustrcspn(wchar_t const *string, wchar_t const *character_set);
+wchar_t *ustrncat(wchar_t *dest, wchar_t const *src, unsigned int count);
 wchar_t *ustrnzcat(wchar_t *dest, wchar_t const *src, long count);
-int ustrncmp(unsigned short const *string1, unsigned short const *string2, unsigned int count);
-unsigned short *ustrncpy(unsigned short *dest, unsigned short const *src, unsigned int count);
-unsigned short *ustrnzcpy(unsigned short *dest, unsigned short const *src, unsigned int count);
+int ustrncmp(wchar_t const *string1, wchar_t const *string2, unsigned int count);
+wchar_t *ustrncpy(wchar_t *dest, wchar_t const *src, unsigned int count);
+wchar_t *ustrnzcpy(wchar_t *dest, wchar_t const *src, unsigned int count);
 wchar_t *ustrpbrk(wchar_t const *string, wchar_t const *character_set);
 wchar_t *ustrrchr(wchar_t const *string, wchar_t c);
 unsigned int ustrspn(wchar_t const *string, wchar_t const *character_set);
 wchar_t *ustrstr(wchar_t const *string, wchar_t const *character_set);
 wchar_t *ustrtok(wchar_t *string, wchar_t const *delimiters);
-unsigned int ustrxfrm(unsigned short *dest, unsigned short const *src, unsigned int count);
-unsigned short *ustrnlwr(unsigned short *string, unsigned int count);
-unsigned short *ustrnupr(unsigned short *string, unsigned int count);
+unsigned int ustrxfrm(wchar_t *dest, wchar_t const *src, unsigned int count);
+wchar_t *ustrlwr(wchar_t *string);
+wchar_t *ustrupr(wchar_t *string);
+wchar_t *ustrnlwr(wchar_t *string, unsigned int count);
+wchar_t *ustrnupr(wchar_t *string, unsigned int count);
 int ustricmp(wchar_t const *string1, wchar_t const *string2);
-int ustrnicmp(unsigned short const *string1, unsigned short const *string2, unsigned int count);
+int ustrnicmp(wchar_t const *string1, wchar_t const *string2, unsigned int count);
 int uisalpha(wchar_t c);
 int uisupper(wchar_t c);
 int uislower(wchar_t c);
@@ -287,7 +292,7 @@ int uisalnum(wchar_t c);
 int uisprint(wchar_t c);
 int uisgraph(wchar_t c);
 int uiscntrl(wchar_t c);
-wchar_t utoupper(wchar_t c);
+int utoupper(wchar_t c);
 int utolower(wchar_t c);
 wchar_t ufgetc(_iobuf *stream);
 wchar_t ufputc(wchar_t c, _iobuf *stream);
@@ -298,11 +303,14 @@ wchar_t *ugets(wchar_t *string);
 int uputs(wchar_t const *string);
 int ufprintf(_iobuf *stream, wchar_t const *format, ...);
 int uprintf(wchar_t const *format, ...);
-int usnprintf(unsigned short *string, unsigned int size, unsigned short const *format, ...);
-int usnzprintf(unsigned short *string, unsigned int size, unsigned short const *format, ...);
+int usprintf(wchar_t *string, wchar_t const *format, ...);
+int usnprintf(wchar_t *string, unsigned int size, wchar_t const *format, ...);
+int usnzprintf(wchar_t *string, unsigned int size, wchar_t const *format, ...);
 int uvfprintf(_iobuf *stream, wchar_t const *format, char *args);
 int uvprintf(wchar_t const *format, char *args);
 int uvsnzprintf(wchar_t *string, long size, wchar_t const *format, char *args);
+int uvsnprintf(wchar_t *string, unsigned int size, wchar_t const *format, char *args);
+int uvsprintf(wchar_t *string, wchar_t const *format, char *args);
 _iobuf *ufdopen(int fd, wchar_t const *path);
 _iobuf *ufopen(wchar_t const *path, wchar_t const *mode);
 int ufclose(_iobuf *stream);
@@ -315,19 +323,8 @@ long ustrtol(wchar_t const *nptr, wchar_t **endptr, int base);
 unsigned long ustrtoul(wchar_t const *nptr, wchar_t **endptr, int base);
 double ustrtod(wchar_t const *nptr, wchar_t **endptr);
 int uatoi(wchar_t const *string);
+char *wide_to_ascii(wchar_t const *unicode, char *ascii, unsigned int ascii_length);
+wchar_t *ascii_to_wide(char const *ascii, wchar_t *unicode, unsigned int unicode_length);
 void ascii_string_to_wchar_string(char const *in_src, wchar_t *in_dst, long in_buffer_count);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-unsigned short *ustrcpy(unsigned short *dest, unsigned short const *src);
-unsigned short *ustrcat(unsigned short *dest, unsigned short const *src);
-unsigned short *ustrncat(unsigned short *dest, unsigned short const *src, unsigned int count);
-unsigned short *ustrlwr(unsigned short *string);
-unsigned short *ustrupr(unsigned short *string);
-int usprintf(unsigned short *string, unsigned short const *format, ...);
-int uvsnprintf(unsigned short *string, unsigned int size, unsigned short const *format, char *args);
-int uvsprintf(unsigned short *string, unsigned short const *format, char *args);
-char *wide_to_ascii(unsigned short const *unicode, char *ascii, unsigned int ascii_length);
-unsigned short *ascii_to_wide(char const *ascii, unsigned short *unicode, unsigned int unicode_length);
 
 #endif // __UNICODE_H__

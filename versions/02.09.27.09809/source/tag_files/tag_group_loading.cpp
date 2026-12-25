@@ -85,7 +85,14 @@ bool c_tag_group_loader::load(tag_block *root_block)
 
 bool c_tag_group_loader::create_block_element(tag_block *block, void *element)
 {
-	return create_recursive_tag_block_element_children(block->definition, element, block->definition->current_field_set);
+	bool success = true;
+
+	if (!create_recursive_tag_block_element_children(block->definition, element, block->definition->current_field_set))
+	{
+		success = false;
+	}
+
+	return success;
 }
 
 tag_read_result c_tag_group_loader::read_status() const
@@ -271,6 +278,8 @@ bool c_tag_group_loader::read_field_set_definition(tag_block_definition const *b
 	bool success = false;
 	bool read_success;
 	long size;
+	char expected_string[8];
+	char string[8];
 
 	if (tag_file_has_broken_field_set_definitions())
 	{
@@ -304,11 +313,9 @@ bool c_tag_group_loader::read_field_set_definition(tag_block_definition const *b
 		}
 		else
 		{
-			char expected_string[8];
-			char string[8];
-
-			read_error(_tag_read_field_set_mismatch, "mismatching field set signatures: expected %s, got %s",
-				tag_to_string(signature, expected_string), tag_to_string(definition->signature, string));
+			tag_to_string(signature, expected_string);
+			tag_to_string(definition->signature, string);
+			read_error(_tag_read_field_set_mismatch, "mismatching field set signatures: expected %s, got %s", expected_string, string);
 		}
 	}
 
@@ -331,7 +338,7 @@ tag_field_set const *c_tag_group_loader::read_field_set(tag_block const *block, 
 
 	if (read_field_set_definition(block->definition, definition, signature, old_signature, &broken))
 	{
-		if (broken && (word)block->count == definition->count)
+		if (broken && definition->count == (word)block->count)
 		{
 			definition->count = block->count;
 		}
@@ -502,7 +509,10 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 				tag_reference_definition const *reference_definition = (tag_reference_definition const *)state.field->definition;
 				tag_reference *reference = (tag_reference *)state.address;
 
-				success = create_raw_tag_reference(reference_definition, reference);
+				if (!create_raw_tag_reference(reference_definition, reference))
+				{
+					success = false;
+				}
 				if (!read_recursive_tag_reference(reference_definition, reference))
 				{
 					success = false;
@@ -609,11 +619,7 @@ bool c_tag_group_loader::read_recursive_tag_data(tag_data_definition const *data
 {
 	bool success = false;
 
-	if ((TEST_FLAG(data_definition->flags, _tag_data_never_streamed_bit) && !m_for_editing) || data->size <= 0)
-	{
-		success = true;
-	}
-	else
+	if ((m_for_editing || !TEST_FLAG(data_definition->flags, _tag_data_never_streamed_bit)) && data->size > 0)
 	{
 		match_assert(THIS_FILE, 890, data->address!=NULL);
 
@@ -626,6 +632,10 @@ bool c_tag_group_loader::read_recursive_tag_data(tag_data_definition const *data
 			tag_data_free(data);
 			read_error(_tag_read_file_error, "couldn't load tag data for '%s'", data_definition->name);
 		}
+	}
+	else
+	{
+		success = true;
 	}
 
 	m_position += data->size;

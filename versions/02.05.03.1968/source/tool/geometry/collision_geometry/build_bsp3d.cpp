@@ -806,13 +806,11 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 						polygon_s child_polygon;
 
 						child_polygon.copy_properties(polygon);
-						long point_count = polygon.clip(plane, child_index != 0, 0.0f, false, child_polygon);
-
-						if (point_count > 0)
+						if (polygon.clip(plane, child_index != 0, 0.0f, false, child_polygon) > 0)
 						{
 							if (!child_polygon_planes[child_index])
 							{
-								child_polygon_planes[child_index] = &(child_index == 0 ? below_polygon_planes : above_polygon_planes).new_element();
+								child_polygon_planes[child_index] = child_index == 0 ? &below_polygon_planes.new_element() : &above_polygon_planes.new_element();
 								child_polygon_planes[child_index]->plane_index = polygon_plane.plane_index;
 							}
 							child_polygon_planes[child_index]->polygons.new_element().swap(child_polygon);
@@ -827,7 +825,7 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 						{
 							if (!child_polygon_planes[child_index])
 							{
-								child_polygon_planes[child_index] = &(child_index == 0 ? below_polygon_planes : above_polygon_planes).new_element();
+								child_polygon_planes[child_index] = child_index == 0 ? &below_polygon_planes.new_element() : &above_polygon_planes.new_element();
 								child_polygon_planes[child_index]->plane_index = polygon_plane.plane_index;
 							}
 							child_polygon_planes[child_index]->polygons.new_element() = polygon;

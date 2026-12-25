@@ -1044,21 +1044,21 @@ _network_game_message_buffer = 0x00ED7C18 network_messages.obj size:0x404
 ?volume_color@?BEI@??light_build_visibility_projections@@YAXPBUlight_state@@PBUlight_geometry@@PAUvisibility_projection@@PAJ@Z@4HA = 0x008FAEE8 object_lights.obj size:0x4
 
 # object_types.obj
-?object_data_definition@@3Uobject_type_definition@@A = 0x007FBA48 object_types.obj size:0xA8
-?unit_data_definition@@3Uobject_type_definition@@A = 0x007FBAF8 object_types.obj size:0xA8
-?biped_data_definition@@3Uobject_type_definition@@A = 0x007FBBA8 object_types.obj size:0xA8
-?vehicle_data_definition@@3Uobject_type_definition@@A = 0x007FBC58 object_types.obj size:0xA8
-?item_data_definition@@3Uobject_type_definition@@A = 0x007FBD08 object_types.obj size:0xA8
-?weapon_data_definition@@3Uobject_type_definition@@A = 0x007FBDB8 object_types.obj size:0xA8
-?equipment_data_definition@@3Uobject_type_definition@@A = 0x007FBE68 object_types.obj size:0xA8
-?garbage_data_definition@@3Uobject_type_definition@@A = 0x007FBF18 object_types.obj size:0xA8
-?projectile_data_definition@@3Uobject_type_definition@@A = 0x007FBFC8 object_types.obj size:0xA8
-?scenery_data_definition@@3Uobject_type_definition@@A = 0x007FC078 object_types.obj size:0xA8
-?sound_scenery_data_definition@@3Uobject_type_definition@@A = 0x007FC128 object_types.obj size:0xA8
-?device_data_definition@@3Uobject_type_definition@@A = 0x007FC1D8 object_types.obj size:0xA8
-?machine_data_definition@@3Uobject_type_definition@@A = 0x007FC288 object_types.obj size:0xA8
-?control_data_definition@@3Uobject_type_definition@@A = 0x007FC338 object_types.obj size:0xA8
-?light_fixture_data_definition@@3Uobject_type_definition@@A = 0x007FC3E8 object_types.obj size:0xA4
+?object_data_definition@@3Uobject_type_definition@@A = 0x007FBA48 object_types.obj size:0xAC
+?unit_data_definition@@3Uobject_type_definition@@A = 0x007FBAF8 object_types.obj size:0xAC
+?biped_data_definition@@3Uobject_type_definition@@A = 0x007FBBA8 object_types.obj size:0xAC
+?vehicle_data_definition@@3Uobject_type_definition@@A = 0x007FBC58 object_types.obj size:0xAC
+?item_data_definition@@3Uobject_type_definition@@A = 0x007FBD08 object_types.obj size:0xAC
+?weapon_data_definition@@3Uobject_type_definition@@A = 0x007FBDB8 object_types.obj size:0xAC
+?equipment_data_definition@@3Uobject_type_definition@@A = 0x007FBE68 object_types.obj size:0xAC
+?garbage_data_definition@@3Uobject_type_definition@@A = 0x007FBF18 object_types.obj size:0xAC
+?projectile_data_definition@@3Uobject_type_definition@@A = 0x007FBFC8 object_types.obj size:0xAC
+?scenery_data_definition@@3Uobject_type_definition@@A = 0x007FC078 object_types.obj size:0xAC
+?sound_scenery_data_definition@@3Uobject_type_definition@@A = 0x007FC128 object_types.obj size:0xAC
+?device_data_definition@@3Uobject_type_definition@@A = 0x007FC1D8 object_types.obj size:0xAC
+?machine_data_definition@@3Uobject_type_definition@@A = 0x007FC288 object_types.obj size:0xAC
+?control_data_definition@@3Uobject_type_definition@@A = 0x007FC338 object_types.obj size:0xAC
+?light_fixture_data_definition@@3Uobject_type_definition@@A = 0x007FC3E8 object_types.obj size:0xAC
 ?object_type_definitions@@3PAPAUobject_type_definition@@A = 0x007FC494 object_types.obj size:0x2C
 
 # objects.obj
@@ -12060,3 +12060,5 @@ home ?postprocess_hud_globals@@YA_NJ_N@Z hud_definitions.obj
 outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
 outside 0x00861270 tool.obj ?command_line@@3PADA +0x100 in ?get_command_line@@YAFPAPAPAD@Z at 0x2F
 outside 0x00863944 NEUQUANT.obj _lengthcount +0x0 in ?initnet@@YAXPAEHH@Z at 0x11
+# cheats.obj
+?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC

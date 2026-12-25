@@ -341,7 +341,7 @@ public:
 		}
 		else if (m_damage_resistance != NULL)
 		{
-			result = m_damage_resistance->runtime_global_shield_material_index;
+			result = m_damage_resistance->runtime_shield_global_material_index;
 		}
 
 		return result;

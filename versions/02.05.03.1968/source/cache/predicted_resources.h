@@ -34,6 +34,12 @@ struct predicted_resource
 	long tag_index;
 };
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition predicted_resource_block;
+#endif
+
 /* ---------- prototypes */
 
 void predicted_resources_initialize(void);

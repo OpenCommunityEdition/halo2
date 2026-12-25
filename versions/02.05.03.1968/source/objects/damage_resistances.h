@@ -23,6 +23,14 @@ enum
 	NUMBER_OF_DAMAGE_RESISTANCE_FLAGS
 };
 
+/* damage_material.flags */
+enum
+{
+	_damage_material_head_bit = 0,
+	NUMBER_OF_DAMAGE_MATERIAL_FLAGS
+};
+
+/* damage_region.flags */
 enum
 {
 	_object_region_lives_until_object_dies_bit = 0,
@@ -41,18 +49,41 @@ enum
 /* ---------- forward declarations */
 
 enum string_id;
+struct s_model_definition;
 
 /* ---------- types */
 
-struct damage_region
+struct damage_material
 {
 	char name[32];
+	unsigned long flags;
+	long pad;
+	real shield_leak_percentage;
+	real shield_damage_multiplier;
+	long shield_unused[3];
+	real body_damage_multiplier;
+	long body_unused[2];
+};
+
+struct damage_permutation
+{
+	c_old_string_id name;
+};
+
+struct damage_modifier
+{
+	long unused[13];
+};
+
+struct damage_region
+{
+	c_old_string_id name;
 	unsigned long flags;
 	long pad;
 	real damage_threshold;
 	long unused[3];
 	tag_reference destroyed_effect;
-	tag_block permutations;
+	tag_block permutations;                       /* damage_permutation */
 };
 
 struct damage_node
@@ -85,9 +116,9 @@ struct damage_resistance
 	tag_reference body_destroyed_effect;
 	real maximum_shield_vitality;
 	word pad0;
-	short shield_material_type;
-	long shield_vitality_unused0;
-	s_global_material_index runtime_global_shield_material_index;
+	short old_shield_material_type;
+	string_id shield_global_material_type;
+	s_global_material_index runtime_shield_global_material_index;
 	long shield_vitality_unused1[4];
 	short shield_failure_function;
 	word pad1;
@@ -107,13 +138,28 @@ struct damage_resistance
 	real runtime_shield_recharge_velocity;
 	unsigned long unused[25];
 	tag_block nodes;                              /* damage_node */
-	tag_block materials;
+	tag_block materials;                          /* damage_material */
 	tag_block regions;                            /* damage_region */
-	tag_block modifiers;
+	tag_block modifiers;                          /* damage_modifier */
 };
 
 /* ---------- globals */
 
 extern string_id damage_part_string_id_list[];
+
+#ifdef TAG_BUILD
+extern tag_block_definition global_damage_materials_old_block;
+extern tag_block_definition global_damage_modifiers_block;
+extern tag_block_definition global_damage_nodes_block;
+extern tag_block_definition global_damage_regions_block;
+extern tag_block_definition global_damage_resistance_block;
+extern flags_definition global_damage_resistance_flags_definition;
+#endif
+
+/* ---------- prototypes */
+
+#ifdef TAG_BUILD
+bool damage_resistance_build_nodes(s_model_definition const *model, tag_block *nodes);
+#endif
 
 #endif // __DAMAGE_RESISTANCES_H__

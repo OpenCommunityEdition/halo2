@@ -529,10 +529,14 @@ static void lightmap_shadow_light_begin(real_vector3d const *direction)
 			1.0f,
 			0
 		},
-		{ { 0, "", 0, NONE }, 1, 0, 0.0f },
-		{ 0.0f, 0.0f },
-		1.0f,
-		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
+		{
+			{ 0, "", 0, NONE },
+			_light_specular_mask_none,
+			0,
+			{ 0, 0, 0 },
+			1.0f,
+			{ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+		},
 		0,
 		0,
 		0.0f,

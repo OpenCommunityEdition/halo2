@@ -16,6 +16,8 @@ enum
 	NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS = 4,
 	NUMBER_OF_INCOMING_OBJECT_FUNCTIONS = 4,
 	MAXIMUM_NUMBER_OF_ATTACHMENTS_PER_OBJECT = 8,
+	MAXIMUM_WIDGETS_PER_OBJECT = 4,
+	MAXIMUM_NUMBER_OF_OBJECT_CHANGE_COLOR_PERMUTATIONS = 8,
 	MAXIMUM_REGIONS_PER_OBJECT = 16
 };
 
@@ -182,12 +184,11 @@ struct object_change_color_definition
 	tag_block permutations;                       /* object_change_color_permutation */
 };
 
-#ifdef TAG_BUILD
-struct enum_definition;
-struct flags_definition;
+/* ---------- globals */
 
-extern enum_definition global_object_function_enum;
+#ifdef TAG_BUILD
 extern enum_definition global_object_change_color_enum;
+extern enum_definition global_object_function_enum;
 extern flags_definition global_rgb_interpolation_flags;
 #endif
 

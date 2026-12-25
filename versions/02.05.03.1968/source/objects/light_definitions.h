@@ -71,11 +71,22 @@ enum
 	k_number_of_light_distance_fadings
 };
 
+/* light_gel_parameters.specular_mask */
+enum
+{
+	_light_specular_mask_default = 0,
+	_light_specular_mask_none,
+	_light_specular_mask_gel_alpha,
+	_light_specular_mask_gel_color,
+	NUMBER_OF_LIGHT_SPECULAR_MASKS
+};
+
 enum e_light_falloff_geometry
 {
 	_light_falloff_geometry_default = 0,
 	_light_falloff_geometry_directional,
-	_light_falloff_geometry_spherical
+	_light_falloff_geometry_spherical,
+	NUMBER_OF_LIGHT_FALLOFF_GEOMETRIES
 };
 
 /* ---------- macros */
@@ -133,7 +144,9 @@ struct light_gel_parameters
 	tag_reference map;                            /* 'bitm' */
 	short specular_mask;
 	word pad;
-	real unused;
+	long unused0[3];
+	real runtime_aspect_ratio;
+	long unused1[20];
 };
 
 struct light_falloff_parameters
@@ -173,32 +186,35 @@ struct light_definition
 	light_geometry_parameters geometry;
 	light_color_parameters color;
 	light_gel_parameters gel;
-	real unknownE4[2]; /* 0xE4 */
-	real unknownEC; /* 0xEC */
-	real unknownF0[20]; /* 0xF0 */
-	short gel_u_animation_function;
 	word gel_u_animation_pad;
+	short gel_u_animation_function;
 	real gel_u_animation_period;
 	real gel_u_animation_phase;
-	short gel_v_animation_function;
 	word gel_v_animation_pad;
+	short gel_v_animation_function;
 	real gel_v_animation_period;
 	real gel_v_animation_phase;
-	short gel_rotation_animation_function;
 	word gel_rotation_animation_pad;
+	short gel_rotation_animation_function;
 	real gel_rotation_animation_period;
 	real gel_rotation_animation_phase;
-	real unknown164[4]; /* 0x164 */
+	long gel_animation_unused[4];
 	light_falloff_parameters falloff;
-	real unknown17C[2]; /* 0x17C */
+	long falloff_unused[2];
 	tag_reference lens_flare;                     /* 'lens' */
 	real minimum_bounding_radius;
-	real unknown198[6]; /* 0x198 */
+	long bounding_radius_unused[6];
 	light_radiosity_parameters radiosity;
 	light_effect_parameters effect;
 	light_distance_fading_parameters distance_fading;
 	long unused[31];
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition light_type_enum_definition;
+#endif
 
 /* ---------- inline code */
 

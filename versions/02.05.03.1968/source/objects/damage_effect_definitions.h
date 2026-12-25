@@ -250,4 +250,11 @@ struct damage_effect_definition
 	damage_definition damage;
 };
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_continuous_damage_reference;
+extern tag_reference_definition global_damage_reference;
+#endif
+
 #endif // __DAMAGE_EFFECT_DEFINITIONS_H__

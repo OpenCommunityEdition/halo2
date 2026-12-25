@@ -78,8 +78,7 @@ enum
 /* the numbers that are printed */
 enum
 {
-	NUMBER_OF_LIGHT_FALLOFF_FUNCTIONS = 4,
-	NUMBER_OF_LIGHT_FALLOFF_GEOMETRIES = 3
+	NUMBER_OF_LIGHT_FALLOFF_FUNCTIONS = 4
 };
 
 /* ---------- macros */

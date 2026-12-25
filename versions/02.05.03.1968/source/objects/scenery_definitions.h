@@ -61,8 +61,7 @@ struct _scenery_definition
 {
 	short pathfinding_policy;
 	word flags;
-	short lightmapping_policy;
-	word pad;
+	long unused[31];
 };
 
 struct scenery_definition

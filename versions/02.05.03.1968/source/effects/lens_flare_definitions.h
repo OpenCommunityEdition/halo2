@@ -12,6 +12,11 @@
 
 enum
 {
+	MAXIMUM_REFLECTIONS_PER_LENS_FLARE = 32
+};
+
+enum
+{
 	_lens_flare_scale_function_none = 0,
 	_lens_flare_scale_function_non_local_incident_angle,
 	_lens_flare_scale_function_local_incident_angle,
@@ -113,5 +118,11 @@ struct lens_flare_definition
 	tag_block reflections;                        /* lens_flare_reflection */
 	long unused4[8];
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_lens_flare_reference;
+#endif
 
 #endif // __LENS_FLARE_DEFINITIONS_H__

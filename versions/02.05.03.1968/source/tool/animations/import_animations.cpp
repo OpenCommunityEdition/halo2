@@ -1365,6 +1365,32 @@ static void import_animation_frame_info(animation *animation, intermediate_anima
 	}
 }
 
+static inline void copy_translation(animation const *animation, real_point3d const *base_translation, real_point3d const *translation, real_point3d *result)
+{
+	if (animation->type == _animation_overlay)
+	{
+		result->x = translation->x - base_translation->x;
+		result->y = translation->y - base_translation->y;
+		result->z = translation->z - base_translation->z;
+	}
+	else
+	{
+		*result = *translation;
+	}
+}
+
+static inline void copy_scale(animation const *animation, real base_scale, real scale, real *result)
+{
+	if (animation->type == _animation_overlay)
+	{
+		*result = scale / base_scale;
+	}
+	else
+	{
+		*result = scale;
+	}
+}
+
 static bool import_animation_frame_data(animation *animation, intermediate_animation_actor const *actor, bool compressed)
 {
 	byte *default_data = (byte *)match_malloc(THIS_FILE, 1764, animation->node_count * (sizeof(compressed_quaternion_8byte) + sizeof(real_point3d) + sizeof(real)));
@@ -1427,36 +1453,12 @@ static bool import_animation_frame_data(animation *animation, intermediate_anima
 				}
 				if (BIT_VECTOR_TEST_FLAG(animation->nodes_with_translation_flags, node_index))
 				{
-					real_point3d *translation = (real_point3d *)data;
-
-					if (animation->type == _animation_overlay)
-					{
-						translation->x = orientation->translation.x - base_orientation->translation.x;
-						translation->y = orientation->translation.y - base_orientation->translation.y;
-						translation->z = orientation->translation.z - base_orientation->translation.z;
-					}
-					else
-					{
-						translation->x = orientation->translation.x;
-						translation->y = orientation->translation.y;
-						translation->z = orientation->translation.z;
-					}
+					copy_translation(animation, &base_orientation->translation, &orientation->translation, (real_point3d *)data);
 					data += sizeof(real_point3d);
 				}
 				if (BIT_VECTOR_TEST_FLAG(animation->nodes_with_scale_flags, node_index))
 				{
-					real scale = orientation->scale;
-
-					if (animation->type == _animation_overlay)
-					{
-						real base_scale = base_orientation->scale;
-
-						*(real *)data = scale / base_scale;
-					}
-					else
-					{
-						*(real *)data = scale;
-					}
+					copy_scale(animation, base_orientation->scale, orientation->scale, (real *)data);
 					data += sizeof(real);
 				}
 			}

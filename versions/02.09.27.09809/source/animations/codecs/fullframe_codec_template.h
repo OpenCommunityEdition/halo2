@@ -29,7 +29,7 @@ template<typename t_rotation, typename t_translation, typename t_scale>
 class c_fullframe_codec_template
 {
 public:
-	static bool compress_animation(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data)
+	static bool compress_animation(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data)
 	{
 		bool result = false;
 

@@ -28,10 +28,10 @@ typedef c_keyframe_codec_template<word, c_quantized_quaternion_8byte, c_raw_data
 
 /* ---------- prototypes */
 
-static inline bool unsupported_animation_compressor(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data);
+static inline bool unsupported_animation_compressor(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data);
 
 #ifdef TAG_BUILD
-static bool compress_animation_with_codec(long codec, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data);
+static bool compress_animation_with_codec(long codec, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data);
 static real compute_compression_rate(c_model_animation const *animation, array_template<byte> const *compressed_data);
 static real compute_compression_error(c_model_animation_graph const *graph, c_model_animation const *animation, array_template<byte> const *compressed_data);
 #endif
@@ -420,13 +420,13 @@ c_codec_description const *get_codec_description(long type)
 
 /* ---------- private code */
 
-static inline bool unsupported_animation_compressor(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data)
+static inline bool unsupported_animation_compressor(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data)
 {
 	return false;
 }
 
 #ifdef TAG_BUILD
-static bool compress_animation_with_codec(long codec, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data)
+static bool compress_animation_with_codec(long codec, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data)
 {
 	match_assert(THIS_FILE, 188, codec>=0);
 	match_assert(THIS_FILE, 189, codec<k_total_animation_codecs);

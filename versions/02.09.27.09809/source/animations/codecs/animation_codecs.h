@@ -54,7 +54,14 @@ template<typename t_type> struct array_template;
 
 /* ---------- types */
 
-typedef bool (*codec_animation_compressor)(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data);
+/* only the tag builds compress animations */
+#ifdef TAG_BUILD
+typedef array_template<byte> animation_codec_buffer;
+#else
+typedef void animation_codec_buffer;
+#endif
+
+typedef bool (*codec_animation_compressor)(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data);
 
 class c_codec_description
 {

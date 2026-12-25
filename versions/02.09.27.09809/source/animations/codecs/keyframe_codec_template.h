@@ -32,7 +32,7 @@ template<typename t_time, typename t_rotation, typename t_translation, typename 
 class c_keyframe_codec_template
 {
 public:
-	static bool forward_keyfinder_compress_animation(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data)
+	static bool forward_keyfinder_compress_animation(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data)
 	{
 		bool result = false;
 
@@ -192,7 +192,7 @@ public:
 		return result;
 	}
 
-	static bool reverse_keyfinder_compress_animation(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, array_template<byte> *compressed_data)
+	static bool reverse_keyfinder_compress_animation(byte codec_index, c_model_animation_graph const *graph, c_model_animation *animation, animation_codec_buffer *compressed_data)
 	{
 		bool result = false;
 

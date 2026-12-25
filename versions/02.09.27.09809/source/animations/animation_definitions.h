@@ -611,6 +611,9 @@ public:
 	c_model_animation_graph const *get_parent_graph() const;
 	animation_graph_node *get_node(long index) const;
 	c_model_animation_graph const *get_inherited_graph(long index) const;
+#ifdef TAG_BUILD
+	bool inherited_graph_is_orphan() const;
+#endif
 	s_animation_inheritence const *get_node_remap_data_for_animation(long graph_index, c_animation_id animation_id) const;
 	short get_node_count() const;
 	short get_animation_count() const;

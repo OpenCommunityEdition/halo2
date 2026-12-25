@@ -184,16 +184,12 @@ void observer_update(real dt);
 bool observer_command_has_finished(long user_index);
 void observer_obsolete_position(long user_index);
 observer_result const *observer_get_camera(long user_index);
+void observer_up_from_forward(real_vector3d const *forward, real_vector3d *up);
+real observer_default_field_of_view(void);
 
 /* ---------- globals */
 
 extern real g_camera_speed;
 extern bool observer_meter_display;
-extern bool g_debug_observer_render;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void observer_up_from_forward(real_vector3d const *forward, real_vector3d *up);
-real observer_default_field_of_view(void);
 
 #endif // __OBSERVER_H__

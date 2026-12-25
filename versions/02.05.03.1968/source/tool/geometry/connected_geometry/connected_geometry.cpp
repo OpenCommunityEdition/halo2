@@ -1998,8 +1998,10 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 	connected_edge *edge = edges.get_element(edge_index);
 	long point0_index = edge->point_indices[0];
 	long point1_index = edge->point_indices[1];
-	real distance0 = plane3d_distance_to_point(plane, &points.get_element(point0_index)->position);
-	real distance1 = plane3d_distance_to_point(plane, &points.get_element(point1_index)->position);
+	real_point3d const *position0 = &points.get_element(point0_index)->position;
+	real distance0 = plane3d_distance_to_point(plane, position0);
+	real_point3d const *position1 = &points.get_element(point1_index)->position;
+	real distance1 = plane3d_distance_to_point(plane, position1);
 
 	/* point 0 is in front of the plane */
 	if (distance1 > distance0)
@@ -2116,11 +2118,10 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 			for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 			{
 				real_point2d const *texcoord0 = &vertex0->texcoords[texcoord_index];
-				real_point2d const *texcoord1 = &vertex1->texcoords[texcoord_index];
 				real_point2d *new_texcoord = &new_vertex->texcoords[texcoord_index];
 
-				new_texcoord->x = (texcoord1->x - texcoord0->x) * t + texcoord0->x;
-				new_texcoord->y = (texcoord1->y - texcoord0->y) * t + texcoord0->y;
+				new_texcoord->x = (vertex1->texcoords[texcoord_index].x - texcoord0->x) * t + texcoord0->x;
+				new_texcoord->y = (vertex1->texcoords[texcoord_index].y - texcoord0->y) * t + texcoord0->y;
 			}
 			new_vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(triangle_index, triangle_vertex1_index);
 			new_vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(new_triangle_index, triangle_vertex0_index);

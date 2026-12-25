@@ -457,13 +457,16 @@ static void game_engine_build_lighting(void)
 {
 	long player_count = 0;
 	long vehicle_count = 0;
-	c_data_iterator<player_datum> iterator;
 
-	iterator.begin(player_data);
-
-	while (iterator.next())
 	{
-		player_count++;
+		c_data_iterator<player_datum> iterator;
+
+		iterator.begin(player_data);
+
+		while (iterator.next())
+		{
+			player_count++;
+		}
 	}
 
 	if (game_engine_globals.variant->universal_variant.vehicle_set != _game_engine_vehicles_none)
@@ -1585,7 +1588,7 @@ void game_engine_player_killed(long killing_player_index, long killing_object_in
 
 		if (message == game_engine_message_quit)
 		{
-			game_show_score_extended(NONE, message, dead_player_index);
+			game_show_score_extended(NONE, game_engine_message_quit, dead_player_index);
 		}
 		else if (message == game_engine_message_killed_by_friendly_fire)
 		{
@@ -4887,7 +4890,7 @@ void game_engine_weapon_fired(long player_index)
 			{
 				unit->unit.cause_for_camo_regrowth = cause_for_camo_regrowth_shot_fired;
 				unit->unit.active_camouflage -= active_camo_ding;
-				unit->unit.active_camouflage = FLOOR(unit->unit.active_camouflage, minimum_active_camouflage);
+				unit->unit.active_camouflage = MAX(minimum_active_camouflage, unit->unit.active_camouflage);
 			}
 		}
 	}

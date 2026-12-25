@@ -804,7 +804,7 @@ long font_pack_character_pixels(long size, void *in_src, void *in_dst)
 					case 3: extra = _pack_single_extra_3_0; break;
 					case 4: extra = _pack_single_extra_4_0; break;
 					case 5: extra = _pack_single_extra_5_0; break;
-					default: match_unreachable(THIS_FILE, 1103); break;
+					default: match_unreachable(THIS_FILE, 1103);
 					}
 				}
 				else
@@ -817,7 +817,7 @@ long font_pack_character_pixels(long size, void *in_src, void *in_dst)
 					case 2: extra = _pack_single_extra_2_7; break;
 					case 3: extra = _pack_single_extra_3_7; break;
 					case 4: extra = _pack_single_extra_4_7; break;
-					default: match_unreachable(THIS_FILE, 1117); break;
+					default: match_unreachable(THIS_FILE, 1117);
 					}
 				}
 			}
@@ -850,7 +850,6 @@ long font_pack_character_pixels(long size, void *in_src, void *in_dst)
 				break;
 			default:
 				match_unreachable(THIS_FILE, 1156);
-				break;
 			}
 		}
 
@@ -985,7 +984,6 @@ long font_unpack_character_pixels(long size, void *in_src, void *in_dst)
 				break;
 			default:
 				match_unreachable(THIS_FILE, 1287);
-				break;
 			}
 
 			if (run_length != 0 && dst)
@@ -999,7 +997,6 @@ long font_unpack_character_pixels(long size, void *in_src, void *in_dst)
 
 		default:
 			match_unreachable(THIS_FILE, 1305);
-			break;
 		}
 
 		bytes_remaining -= bytes_decoded;

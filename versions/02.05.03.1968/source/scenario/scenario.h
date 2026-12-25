@@ -11,11 +11,6 @@
 
 /* ---------- constants */
 
-enum
-{
-	k_maximum_scenario_object_types = 32
-};
-
 enum e_scenario_type
 {
 	_scenario_type_invalid = NONE,
@@ -177,33 +172,6 @@ struct scenario
 	tag_block weather_palette;
 	tag_block cluster_palettes_unused[5];
 	tag_block cluster_data;
-
-	long next_object_identifier_salts[k_maximum_scenario_object_types];
-	tag_block spawn_data;
-	tag_reference sound_effect_collection;
-	tag_block crates;
-	tag_block crate_palette;
-	tag_reference global_lighting;
-	tag_block atmospheric_fog_palette;            /* s_scenario_atmospheric_fog_palette_entry */
-	tag_block planar_fog_palette;                 /* s_scenario_planar_fog_palette_entry */
-	tag_block ai_flocks;
-	tag_reference subtitles;
-	tag_block decorators;
-	tag_block creatures;
-	tag_block creature_palette;
-	tag_block decorator_palette;                  /* tag_reference 'DECR' */
-	tag_block bsp_switch_transition_volumes;      /* s_scenario_bsp_switch_transition_volume */
-	tag_block structure_bsp_lighting;
-	tag_block editor_folders;
-	tag_block level_data;
-	tag_reference game_engine_strings;
-	long pad2[2];
-	tag_block ai_mission_dialogue;                /* tag_reference 'mdlg' */
-	tag_reference objectives;
-	tag_block interpolators;                      /* s_scenario_interpolator */
-	tag_block shared_references;
-	tag_block screen_effect_references;           /* s_scenario_screen_effect_reference */
-	tag_block simulation_definition_table;
 };
 
 struct scenario_structure_bsp_reference

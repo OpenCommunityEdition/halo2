@@ -29,30 +29,19 @@ struct structure_lightmap
 	tag_block groups;
 };
 
-struct structure_lightmap_group
+/* An element of structure_lightmap_group.scenery_objects. */
+struct structure_lightmap_scenery_object
 {
-	short type;
-	word flags;
-	long structure_checksum;
-	tag_block section_palettes;
-	byte unknown10[8];
-	tag_reference bitmap_group;
-	tag_block clusters;
-	tag_block cluster_render_infos;
-	byte unknown30[8];
-	tag_block lighting_environments;
-	tag_block geometry_buckets;
-	tag_block instance_render_infos;
-	tag_block instance_bucket_references;
-	tag_block scenery_object_infos;
-	tag_block scenery_object_bucket_references;
+	long unknown0;
+	long scenario_datum_index;
+	byte unknown8[140];
 };
 
-/* An element of structure_lightmap_group.scenery_object_infos. */
-struct structure_lightmap_scenery_object_info
+struct structure_lightmap_group
 {
-	c_object_identifier object_identifier;
-	long render_model_checksum;
+	byte unknown0[148];
+	tag_block scenery_objects;
+	byte unknowna0[140];
 };
 
 /* A light probe: incident light as spherical harmonics of order 3. */

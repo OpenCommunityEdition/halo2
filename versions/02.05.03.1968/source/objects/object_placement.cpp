@@ -1,8 +1,10 @@
 /* ---------- headers */
 
+#include "cache/cache_files.h"
 #include "cseries/cseries.h"
 #include "cutscene/cinematics.h"
 #include "editor/editor_stubs.h"
+#include "game/game.h"
 #include "math/real_math.h"
 #include "objects/object_definitions.h"
 #include "objects/object_placement.h"
@@ -12,7 +14,6 @@
 #include "objects/scenery.h"
 #include "scenario/scenario.h"
 #include "structures/structure_lightmap_definitions.h"
-#include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
@@ -191,7 +192,7 @@ bool object_placement_inside_structure_bsp(short object_type, s_scenario_object 
 
 void object_placement_create_objects(long game_mode)
 {
-	if (game_mode != _game_mode_multiplayer_shared)
+	if (game_mode != _game_mode_editor)
 	{
 		scenario *scenario = global_scenario_get();
 		short object_type;

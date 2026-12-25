@@ -25,6 +25,13 @@ enum e_scenario_object_placement_flags
 	k_scenario_object_placement_flags_count
 };
 
+/* s_scenario_object_datum.transform_flags */
+enum
+{
+	_scenario_object_transform_mirrored_bit = 0,
+	k_scenario_object_transform_flags_count
+};
+
 enum
 {
 	k_scenario_object_change_color_count = 4

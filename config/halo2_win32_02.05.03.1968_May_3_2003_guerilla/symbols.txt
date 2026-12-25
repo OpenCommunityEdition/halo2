@@ -12670,3 +12670,5 @@ _k_full_circle = 0x0082BDF0 tag_template_information.obj size:0x4
 _k_half_circle = 0x0082BDF4 tag_template_information.obj size:0x4
 _k_quarter_circle = 0x0082BDF8 tag_template_information.obj size:0x4
 _k_eighth_circle = 0x0082BDFC tag_template_information.obj size:0x4
+# tag_import_windows.obj
+?tag_import_command_globals@@3Utag_import_command_globals_definition@@A = 0x0082BD38 tag_import_windows.obj size:0x8

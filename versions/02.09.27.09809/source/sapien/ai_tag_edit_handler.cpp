@@ -90,7 +90,7 @@ inline void ai_update_handler::process_post(field_editing_message const &message
 			if (source_index != NONE)
 			{
 				orders_definition const *source = (orders_definition const *)message.block->get_element(source_index);
-				orders_definition *orders = (orders_definition *)message.block->get_element(message.index);
+				orders_definition *orders = (orders_definition *)message.block->get_element(message.focus_index);
 
 				csstrnzcpy(orders->name, source->name, sizeof(orders->name));
 			}
@@ -100,19 +100,19 @@ inline void ai_update_handler::process_post(field_editing_message const &message
 	case _field_editing_message_item_added:
 		if (fields == orders_block.current_field_set->field_ptr)
 		{
-			ai_handle_orders_addition(NONE, message.index);
+			ai_handle_orders_addition(NONE, message.focus_index);
 		}
 		else if (fields == zone_block.current_field_set->field_ptr)
 		{
-			ai_handle_zone_addition(message.index);
+			ai_handle_zone_addition(message.focus_index);
 		}
 		else if (fields == squads_block.current_field_set->field_ptr)
 		{
-			ai_handle_squad_addition(message.index);
+			ai_handle_squad_addition(message.focus_index);
 		}
 		else if (fields == squad_groups_block.current_field_set->field_ptr)
 		{
-			ai_handle_squad_group_addition(message.index);
+			ai_handle_squad_group_addition(message.focus_index);
 		}
 		break;
 
@@ -206,7 +206,7 @@ void c_ai_verify_update_handler::process_post(field_editing_message const &messa
 	switch (message.type)
 	{
 	case _field_editing_message_item_added:
-		m_invalid_items.insert(message.index, !item_is_valid(message.index));
+		m_invalid_items.insert(message.focus_index, !item_is_valid(message.focus_index));
 		break;
 
 	case _field_editing_message_items_deleted:

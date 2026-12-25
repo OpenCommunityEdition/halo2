@@ -58,15 +58,13 @@ public:
 		return false;
 	}
 
+	virtual long get_default_type() const;
 	virtual bool initialize_object(long object_index, editor_collision_result const &collision) const;
 	virtual bool get_render_sphere(long object_index, real_point3d *center, real *radius) const;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:
-	virtual long get_picker_count() const
-	{
-		return NUMBER_OF_GENERIC_OBJECT_PICKERS;
-	}
+	virtual long get_picker_count() const;
 
 	scenario_object_collection &m_collection;
 

@@ -198,7 +198,7 @@ struct array_template
 
 	void delete_element(long index)
 	{
-		element(index).~t_type();
+		((t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type)))->~t_type();
 		dynamic_array_delete_element((dynamic_array *)this, index);
 	}
 

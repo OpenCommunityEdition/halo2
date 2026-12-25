@@ -22,6 +22,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE ".\\fire_point_picker.cpp"
+
 #define FIRE_POINT_MARKER_SIZE 0.25f
 #define FIRE_POINT_MARKER_HEIGHT 0.05f
 #define FIRE_POINT_GROUND_MARKER_SIZE 0.15f
@@ -43,9 +45,9 @@ enum
 
 /* in ai_debug.cpp; its header lacks them */
 void ai_debug_render_firing_position(firing_position_ref ref, real_argb_color const *color, bool solid, bool normal, bool open);
-void ai_debug_render_firing_position_with_area(firing_position_ref ref, bool highlighted);
+void ai_debug_render_firing_position_with_info(firing_position_ref ref, bool highlighted);
 
-static void render_firing_position_internal(long index, firing_position_definition const *firing_position, tag_block_interface *areas_interface, real_rgb_color const *color, long selected_type, bool selected, bool highlighted);
+static void render_firing_position_internal(long index, firing_position_definition const *firing_position, tag_block_interface *areas_interface, real_rgb_color const *color, unsigned long movement_flags, long selected_type, bool highlighted, bool selected);
 static real firing_position_get_height_above_ground(ai_point3d const *point);
 
 /* ---------- globals */
@@ -75,24 +77,26 @@ bool fire_point_picker::is_valid_selection_type(long type) const
 
 create_tool_move_task *fire_point_picker::get_move_task(long type) const
 {
-	if (!zone_can_be_edited(m_collection))
+	if (zone_can_be_edited(m_collection))
 	{
-		return NULL;
-	}
+		if (type < generic_scenario_object_picker_container::get_picker_count())
+		{
+			return generic_scenario_object_picker_container::get_move_task(type);
+		}
 
-	if (type >= generic_scenario_object_picker_container::get_picker_count())
-	{
 		return const_cast<c_fire_point_ground_task *>(&m_ground_task);
 	}
 
-	return generic_scenario_object_picker_container::get_move_task(type);
+	return NULL;
 }
 
 bool fire_point_picker::initialize_object(long object_index, editor_collision_result const &collision) const
 {
 	real_point3d position = collision.point;
 
-	position.z += local_real_random_range("fire point height", -firing_point_variance, firing_point_variance) + firing_point_height;
+	real height = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 311, -firing_point_variance, firing_point_variance);
+
+	position.z += height + firing_point_height;
 	m_collection.set_item_position(object_index, position);
 	ai_handle_firing_position_move((short)m_collection.get_block()->resolve_element_index(&zone_block), (short)object_index, &collision.plane.n);
 
@@ -104,7 +108,7 @@ void fire_point_picker::position_object(long object_index, editor_collision_resu
 	ai_handle_firing_position_move((short)m_collection.get_block()->resolve_element_index(&zone_block), (short)object_index, &collision.plane.n);
 }
 
-static void render_firing_position_internal(long index, firing_position_definition const *firing_position, tag_block_interface *areas_interface, real_rgb_color const *color, long selected_type, bool selected, bool highlighted)
+static void render_firing_position_internal(long index, firing_position_definition const *firing_position, tag_block_interface *areas_interface, real_rgb_color const *color, unsigned long movement_flags, long selected_type, bool highlighted, bool selected)
 {
 	real_point3d position;
 
@@ -120,7 +124,7 @@ static void render_firing_position_internal(long index, firing_position_definiti
 	ref.firing_position_index = (short)index;
 	ref.source_index = (short)areas_interface->resolve_element_index(&zone_block);
 
-	bool marked = (selected_type == NONE || !selected_type) && (selected || highlighted);
+	bool marked = (selected_type == NONE || !selected_type) && (highlighted || selected);
 
 	if (color)
 	{
@@ -132,7 +136,7 @@ static void render_firing_position_internal(long index, firing_position_definiti
 	}
 	else
 	{
-		ai_debug_render_firing_position_with_area(ref, marked);
+		ai_debug_render_firing_position_with_info(ref, marked);
 	}
 }
 
@@ -141,32 +145,34 @@ void c_fire_point_ground_task::move_to(create_tool_interface *tool, point2d cons
 	generic_free_move_task::move_to(tool, point);
 
 	bit_vector const &items = tool->get_selected_items();
-	long height_index = 0;
+	scenario_object_collection &collection = m_collection;
+	long height_index;
 
-	for (long index = items.first_set_flag(); index != NONE; index = items.next_set_flag(index))
+	long index;
+
+	for (index = items.first_set_flag(), height_index = 0; index != NONE; index = items.next_set_flag(index), height_index++)
 	{
-		firing_position_definition *firing_position = (firing_position_definition *)m_collection.get_element_direct_only_use_for_extreme_measures(index, &firing_positions_block);
+		firing_position_definition *firing_position = (firing_position_definition *)collection.get_element_direct_only_use_for_extreme_measures(index, &firing_positions_block);
 
 		firing_position->position.point.z += m_heights.element(height_index);
-		height_index++;
 	}
 }
 
 long fire_point_picker::get_default_type() const
 {
-	if (fabs(firing_point_height) >= _real_epsilon || fabs(firing_point_variance) >= _real_epsilon)
+	if (realcmp(firing_point_height, 0.0f) && realcmp(firing_point_variance, 0.0f))
 	{
-		return generic_scenario_object_picker_container::get_picker_count();
+		return generic_scenario_object_picker_container::get_default_type();
 	}
 
-	return 0;
+	return generic_scenario_object_picker_container::get_picker_count();
 }
 
 void render_firing_position(long index, firing_position_definition const *firing_position, tag_block_interface *areas_interface, bit_vector const *selected_areas, real_point3d const &camera_position, real_rgb_color const *color)
 {
 	bool selected = selected_areas && IN_RANGE(firing_position->area_index, 0, areas_interface->count() - 1) && (*selected_areas)[firing_position->area_index];
 
-	render_firing_position_internal(index, firing_position, areas_interface, color, NONE, selected, selected);
+	render_firing_position_internal(index, firing_position, areas_interface, color, 0, NONE, selected, selected);
 }
 
 /* Up to the next ceiling, but through what is in the way below the point, and then down again. */
@@ -176,14 +182,16 @@ static real firing_position_get_height_above_ground(ai_point3d const *point)
 	real_vector3d down;
 	real_point3d position;
 	editor_collision_result collision;
-	long ignored_object_index = NONE;
-	long test_index = 0;
-
 	scale_vector3d(global_up3d, MAXIMUM_CLEARANCE_ABOVE_FIRE_POINT, &up);
 	scale_vector3d(global_down3d, 1000.0f, &down);
 	ai_point_get_position(point, &position);
 
-	real minimum_height = position.z + 0.1f;
+	real_point3d start = position;
+
+	start.z += 0.1f;
+
+	long ignored_object_index = NONE;
+	long test_index = 0;
 
 	do
 	{
@@ -195,25 +203,18 @@ static real firing_position_get_height_above_ground(ai_point3d const *point)
 		}
 
 		ignored_object_index = collision.object_index;
-
-		if (collision.point.z > minimum_height)
-		{
-			break;
-		}
 	}
-	while (test_index++ < MAXIMUM_CEILING_TESTS);
+	while (collision.point.z <= start.z && test_index++ < MAXIMUM_CEILING_TESTS);
 
-	real_point3d start;
-
-	if (test_index >= MAXIMUM_CEILING_TESTS || collision.type == NONE || collision.point.z < minimum_height)
+	if (test_index < MAXIMUM_CEILING_TESTS && collision.type != NONE && collision.point.z >= start.z)
 	{
-		start = position;
-		start.z += MAXIMUM_CLEARANCE_ABOVE_FIRE_POINT;
+		start = collision.point;
+		start.z = (start.z + position.z) * 0.5f;
 	}
 	else
 	{
-		start = collision.point;
-		start.z = (position.z + collision.point.z) * 0.5f;
+		start = position;
+		start.z += MAXIMUM_CLEARANCE_ABOVE_FIRE_POINT;
 	}
 
 	if (editor_collision_test_vector(&start, &down, 0, NONE, &collision))
@@ -237,7 +238,7 @@ long fire_point_picker::hit_test(long object_index, real_point3d const &origin, 
 		firing_position_definition const *firing_position = (firing_position_definition const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &firing_positions_block);
 		real height = firing_position_get_height_above_ground(&firing_position->position);
 
-		if (fabs(height) >= _real_epsilon)
+		if (!realcmp(height, 0.0f))
 		{
 			real_point3d position;
 
@@ -245,9 +246,10 @@ long fire_point_picker::hit_test(long object_index, real_point3d const &origin, 
 			position.z -= height;
 
 			real distance = fast_vector_intersection_with_sphere(&origin, &direction, &position, FIRE_POINT_GROUND_MARKER_SIZE);
-			real distance_squared = distance_squared3d(&origin, &position);
+			bool hit = IN_RANGE(distance, 0.0f, 1.05f);
+			real distance_squared = distance_squared3d(&position, &origin);
 
-			if (IN_RANGE(distance, 0.0f, 1.05f) && (type == NONE || distance_squared < *hit_distance))
+			if (hit && (type == NONE || distance_squared < *hit_distance))
 			{
 				*hit_distance = distance_squared;
 				*hit_point = position;
@@ -261,15 +263,15 @@ long fire_point_picker::hit_test(long object_index, real_point3d const &origin, 
 
 bool fire_point_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
 {
-	bool visible = m_collection.position_from_index(object_index, center);
-
-	if (visible)
+	if (m_collection.position_from_index(object_index, center))
 	{
 		firing_position_ref ref;
 		real_vector3d normal;
 
+		tag_block_interface *block = m_collection.get_block();
+
 		ref.firing_position_index = (short)object_index;
-		ref.source_index = (short)m_collection.get_block()->resolve_element_index(&zone_block);
+		ref.source_index = (short)block->resolve_element_index(&zone_block);
 
 		if (!firing_position_get_normal(ref, &normal))
 		{
@@ -281,7 +283,7 @@ bool fire_point_picker::get_render_sphere(long object_index, real_point3d *cente
 		firing_position_definition const *firing_position = (firing_position_definition const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &firing_positions_block);
 		real height = firing_position_get_height_above_ground(&firing_position->position);
 
-		if (!m_hit_testing && TEST_FLAG(editor_get_modifier_keys(), _fire_point_ground_modifier_bit) && fabs(height) >= _real_epsilon)
+		if (!m_hit_testing && TEST_FLAG(editor_get_modifier_keys(), _fire_point_ground_modifier_bit) && !realcmp(height, 0.0f))
 		{
 			real half_height = height * 0.5f;
 
@@ -292,36 +294,38 @@ bool fire_point_picker::get_render_sphere(long object_index, real_point3d *cente
 		{
 			*radius = FIRE_POINT_MARKER_SIZE;
 		}
+
+		return true;
 	}
 
-	return visible;
+	return false;
 }
+
 
 void fire_point_picker::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const
 {
 	firing_position_definition const *firing_position = (firing_position_definition const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &firing_positions_block);
 
-	m_collection.get_movement_flags(object_index);
-	render_firing_position_internal(object_index, firing_position, m_collection.resolve_block_reference(&areas_block), NULL, selected_type, selected, highlighted);
+	render_firing_position_internal(object_index, firing_position, m_collection.resolve_block_reference(&areas_block), NULL, m_collection.get_movement_flags(object_index), selected_type, highlighted, selected);
 
 	if (zone_can_be_edited(m_collection))
 	{
 		real_quaternion orientation;
 		real_point3d position;
-		long ground_type = generic_scenario_object_picker_container::get_picker_count();
 
 		set_real_quaternion(&orientation, 0.0f, 0.0f, 0.0f, 1.0f);
 		ai_point_get_position(&firing_position->position, &position);
 		render_simple_marker(position, orientation, FIRE_POINT_MARKER_SIZE, camera_position, m_collection.get_movement_flags(object_index) & ~FLAG(_generic_object_picker_free_move), selected_type, selected, highlighted);
 
-		bool ground_selected = selected_type == ground_type;
+		bool ground_selected = selected_type == generic_scenario_object_picker_container::get_picker_count();
 
 		if (TEST_FLAG(editor_get_modifier_keys(), _fire_point_ground_modifier_bit) || ground_selected)
 		{
+			real height = firing_position_get_height_above_ground(&firing_position->position);
 			real_point3d ground_position = position;
 
-			ground_position.z -= firing_position_get_height_above_ground(&firing_position->position);
-			render_simple_marker(ground_position, *global_identity_quaternion, FIRE_POINT_MARKER_SIZE, camera_position, FLAG(_generic_object_picker_free_move), selected_type - ground_type, selected, highlighted);
+			ground_position.z -= height;
+			render_simple_marker(ground_position, *global_identity_quaternion, FIRE_POINT_MARKER_SIZE, camera_position, FLAG(_generic_object_picker_free_move), selected_type - generic_scenario_object_picker_container::get_picker_count(), selected, highlighted);
 		}
 	}
 }
@@ -331,16 +335,18 @@ void c_fire_point_ground_task::initialize(create_tool_interface *tool, point2d c
 	generic_free_move_task::initialize(tool, point);
 
 	bit_vector const &items = tool->get_selected_items();
-	long height_index = 0;
+	scenario_object_collection &collection = m_collection;
+	long height_index;
 
 	m_heights.resize(items.set_flag_count());
 
-	for (long index = items.first_set_flag(); index != NONE; index = items.next_set_flag(index))
+	long index;
+
+	for (index = items.first_set_flag(), height_index = 0; index != NONE; index = items.next_set_flag(index), height_index++)
 	{
-		firing_position_definition const *firing_position = (firing_position_definition const *)m_collection.get_element_direct_only_use_for_extreme_measures(index, &firing_positions_block);
+		firing_position_definition const *firing_position = (firing_position_definition const *)collection.get_element_direct_only_use_for_extreme_measures(index, &firing_positions_block);
 
 		m_heights.element(height_index) = firing_position_get_height_above_ground(&firing_position->position);
-		height_index++;
 	}
 }
 

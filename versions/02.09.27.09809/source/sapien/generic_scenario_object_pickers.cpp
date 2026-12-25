@@ -97,6 +97,16 @@ create_tool_move_task *generic_scenario_object_picker_container::get_move_task(l
 	return task;
 }
 
+long generic_scenario_object_picker_container::get_picker_count() const
+{
+	return NUMBER_OF_GENERIC_OBJECT_PICKERS;
+}
+
+long generic_scenario_object_picker_container::get_default_type() const
+{
+	return _generic_object_picker_free_move;
+}
+
 bool generic_scenario_object_picker_container::initialize_object(long object_index, editor_collision_result const &collision) const
 {
 	if (marker_config.random_yaw || marker_config.random_pitch || marker_config.random_roll)

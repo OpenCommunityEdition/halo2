@@ -38,14 +38,14 @@ struct field_editing_descriptor
 
 struct field_editing_message
 {
-	field_editing_message(long type, tag_block_interface *block, tag_field const *field, void const *address, c_selection_updater const *updater, bit_vector const &items, long index) :
+	field_editing_message(long type, tag_block_interface *block, tag_field const *field, void const *address, c_selection_updater const *updater, bit_vector const &items, long focus_index) :
 		type(type),
 		block(block),
 		field(field),
 		address(address),
 		updater(updater),
 		items(items),
-		index(index)
+		focus_index(focus_index)
 	{
 	}
 
@@ -55,7 +55,7 @@ struct field_editing_message
 	void const *address;
 	c_selection_updater const *updater;
 	bit_vector items;
-	long index;
+	long focus_index;
 };
 
 /* ---------- prototypes */

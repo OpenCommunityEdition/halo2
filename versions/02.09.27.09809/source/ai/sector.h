@@ -5,9 +5,11 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_hint_definitions.h"
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
+#ifdef TAG_BUILD
+#include "ai/ai_hint_definitions.h"
+#endif
 
 /* ---------- constants */
 

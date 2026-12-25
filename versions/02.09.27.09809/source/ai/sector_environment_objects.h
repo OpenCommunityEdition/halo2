@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "objects/object_types.h"
 #include "scenario/scenario.h"
 
 #ifdef TAG_BUILD
@@ -38,6 +39,8 @@ void environment_objects_initialize_pathfinding(scenario *scenario, short bsp_in
 bool generate_sectors_from_environment_objects(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
 bool generate_intersection_links(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
 void mark_interior_sectors(void);
+e_object_type environment_object_get_type(scenario *scenario, short index);
+short environment_object_get_placement_index(scenario *scenario, short index);
 bool sector_inside_environment_object(short object_index, long sector_index);
 void environment_objects_fix_sector_indices(pathfinding_data *pf_data, long *sector_indices);
 void generate_pathfinding_hints(pathfinding_data *pf_data);

@@ -50,8 +50,6 @@
 
 short environment_object_get_node_count(long runtime_object_index);
 #ifdef TAG_BUILD
-static e_object_type environment_object_get_type(scenario *scenario, short index);
-static short environment_object_get_placement_index(scenario *scenario, short index);
 static void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index);
 static s_scenario_object *environment_object_get_scenario_object(scenario *scenario, short index);
 static char const *environment_object_get_name(scenario *scenario, short index);
@@ -317,7 +315,7 @@ short environment_object_get_object_ref_index(long runtime_object_index)
 }
 
 #ifdef TAG_BUILD
-static e_object_type environment_object_get_type(scenario *scenario, short index)
+e_object_type environment_object_get_type(scenario *scenario, short index)
 {
 	if (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index))
 	{
@@ -327,7 +325,7 @@ static e_object_type environment_object_get_type(scenario *scenario, short index
 	return index < scenario->machines.count + scenario->scenery.count ? _object_type_machine : (e_object_type)NONE;
 }
 
-static short environment_object_get_placement_index(scenario *scenario, short index)
+short environment_object_get_placement_index(scenario *scenario, short index)
 {
 	short result = index;
 

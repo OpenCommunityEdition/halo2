@@ -39,13 +39,9 @@ enum e_user_interface_sound_effect
 enum e_main_menu_entry_point
 {
 	_main_menu_entry_point_default = 0,
-	_main_menu_entry_point_main_menu,
-	_main_menu_entry_point_unused_postgame2,
-	_main_menu_entry_point_coop_lobby,
-	_main_menu_entry_point_unused_postgame4,
-	_main_menu_entry_point_unused_postgame5,
-	_main_menu_entry_point_postgame,
-	_main_menu_entry_point_end_game
+	_main_menu_entry_point_unknown1,
+	_main_menu_entry_point_unknown2,
+	_main_menu_entry_point_pregame_lobby
 };
 
 enum e_join_at_next_map_launch
@@ -442,6 +438,7 @@ enum e_user_interface_channel;
 enum e_virtual_keyboard_context;
 class c_screen_widget;
 class c_screen_xbox_live_task_progress_dialog;
+class c_user_interface_process;
 class c_user_interface_widget;
 struct _SYSTEMTIME;
 struct _XONLINE_USER;
@@ -524,29 +521,36 @@ void user_interface_initialize();
 void user_interface_dispose();
 void user_interface_initialize_for_new_map();
 void user_interface_dispose_from_old_map();
+void user_interface_load_tags_for_scenario(long scenario_tag_index);
+void user_interface_unload_tags(void);
 void user_interface_update(void);
 void user_interface_render_begin();
 void user_interface_render_end();
-void user_interface_render(e_window_index, rectangle2d const *);
+void user_interface_render(e_window_index window, rectangle2d const *bounds);
 bool user_interface_is_active();
 void user_interface_process_one_event(s_event_record *event);
 real user_interface_get_near_clip_plane_distance();
 real user_interface_get_projection_plane_distance();
 real user_interface_get_far_clip_plane_distance();
-unsigned long user_interface_milliseconds();
+void user_interface_update_tag_globals(void);
 short user_interface_get_loaded_scenario_type();
 void user_interface_advance_to_screen(c_screen_widget *new_screen, s_screen_widget_setup_parameters *parameters);
 void user_interface_go_back(e_user_interface_channel channel_type, e_window_index window_index);
+c_user_interface_process *user_interface_get_active_process(e_window_index window_index);
 long user_interface_locate_tag(e_screen_id screen_id);
 void user_interface_dispose_screen(c_screen_widget *screen);
+void user_interface_sign_in_controller(char controller_index);
 void user_interface_dispose_screen_internal(c_screen_widget *screen);
 s_user_interface_tag_globals *user_interface_tag_globals_get();
 s_user_interface_tag_globals *user_interface_tag_globals_try_and_get();
 s_list_item_skin_definition *user_interface_get_list_item_skin(short skin_index);
 void user_interface_enter_game_shell(long entry_point);
 void user_interface_load_postgame_stats();
-void user_interface_end_variant_editing();
-void user_interface_clear_playlist();
+void user_interface_online_logon(void);
+void user_interface_online_logout_one_controller(char controller_index);
+void user_interface_online_logout_everyone(void);
+bool user_interface_online_connection_active(void);
+e_online_logon_result user_interface_get_online_logon_progress(void);
 void debug_user_interface_load_main_menu();
 void debug_enable_text_bounds(bool enable);
 void user_interface_test_screen(char const *screen_name);
@@ -557,24 +561,5 @@ void user_interface_globals_set_focused_widget(e_user_interface_channel channel_
 void user_interface_dispose_all_active_ui();
 bool user_interface_overlayed_elements_present(e_window_index window_index);
 void user_interface_play_sound(e_user_interface_sound_effect sound_effect);
-
-/* ---------- globals */
-
-extern real g_ui_time_scale;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-class c_user_interface_process;
-
-void user_interface_load_tags_for_scenario(long);
-void user_interface_unload_tags(void);
-void user_interface_update_tag_globals(void);
-c_user_interface_process *user_interface_get_active_process(e_window_index);
-void user_interface_sign_in_controller(char);
-void user_interface_online_logon(void);
-void user_interface_online_logout_one_controller(char);
-void user_interface_online_logout_everyone(void);
-bool user_interface_online_connection_active(void);
-e_online_logon_result user_interface_get_online_logon_progress(void);
 
 #endif // __USER_INTERFACE_H__

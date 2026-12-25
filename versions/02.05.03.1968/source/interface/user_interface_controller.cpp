@@ -508,10 +508,7 @@ static void event_manager_update(unsigned long now)
 			if (state)
 			{
 				e_controller_component component = _controller_component_stick_left_thumb;
-				point2d vector;
-
-				vector.x = 0;
-				vector.y = 0;
+				point2d vector = { 0 };
 
 				if (state->sticks[_gamepad_stick_left].x != 0 || state->sticks[_gamepad_stick_left].y != 0)
 				{
@@ -714,8 +711,8 @@ static void event_manager_button_pressed(char controller_index, byte button)
 
 static void set_local_player_controls_from_player_profile(char controller_index)
 {
-	real look_pitch_speeds[k_look_sensitivity_max] = { 40.0f, 50.0f, 60.0f, 70.0f, 80.0f, 90.0f, 100.0f, 110.0f, 120.0f, 130.0f };
-	real look_yaw_speeds[k_look_sensitivity_max] = { 80.0f, 100.0f, 120.0f, 140.0f, 160.0f, 180.0f, 200.0f, 220.0f, 240.0f, 260.0f };
+	real const pitch_rate[k_look_sensitivity_max] = { 40.0f, 50.0f, 60.0f, 70.0f, 80.0f, 90.0f, 100.0f, 110.0f, 120.0f, 130.0f };
+	real const yaw_rate[k_look_sensitivity_max] = { 80.0f, 100.0f, 120.0f, 140.0f, 160.0f, 180.0f, 200.0f, 220.0f, 240.0f, 260.0f };
 	gamepad_input_preferences gamepad_preferences;
 	s_controller_settings *controller_settings;
 	short pitch_speed_index;
@@ -723,11 +720,11 @@ static void set_local_player_controls_from_player_profile(char controller_index)
 
 	csmemset(&gamepad_preferences, 0, sizeof(gamepad_preferences));
 	controller_settings = &g_user_interface_controller_globals.controllers[controller_index].player_profile.controller_settings;
-	pitch_speed_index = (short)PIN(controller_settings->look_sensitivity - 1, 0, NUMBEROF(look_pitch_speeds) - 1);
-	yaw_speed_index = (short)PIN(controller_settings->look_sensitivity - 1, 0, NUMBEROF(look_yaw_speeds) - 1);
+	pitch_speed_index = (short)PIN(controller_settings->look_sensitivity - 1, 0, NUMBEROF(pitch_rate) - 1);
+	yaw_speed_index = (short)PIN(controller_settings->look_sensitivity - 1, 0, NUMBEROF(yaw_rate) - 1);
 
-	gamepad_preferences.pitch_rate = look_pitch_speeds[pitch_speed_index];
-	gamepad_preferences.yaw_rate = look_yaw_speeds[yaw_speed_index];
+	gamepad_preferences.pitch_rate = pitch_rate[pitch_speed_index];
+	gamepad_preferences.yaw_rate = yaw_rate[yaw_speed_index];
 	gamepad_preferences.joystick_controls = (short)PIN(controller_settings->joystick_preset, 0, k_number_of_joystick_presets - 1);
 
 	switch (controller_settings->button_preset)

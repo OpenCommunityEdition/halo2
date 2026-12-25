@@ -777,12 +777,12 @@ void rasterizer_stencilshadow_dpndnt_light_model_section_draw(void)
 				if (specular_enabled)
 				{
 					diffuse_color= specular_color= global_rasterizer_state.light.constants.specular_color;
-					diffuse_color.red*= stencilshadow->diffuse_color.red * stencilshadow->diffuse_brightness;
-					diffuse_color.green*= stencilshadow->diffuse_color.green * stencilshadow->diffuse_brightness;
-					diffuse_color.blue*= stencilshadow->diffuse_color.blue * stencilshadow->diffuse_brightness;
-					specular_color.red*= stencilshadow->specular_color.red * stencilshadow->specular_brightness;
-					specular_color.green*= stencilshadow->specular_color.green * stencilshadow->specular_brightness;
-					specular_color.blue*= stencilshadow->specular_color.blue * stencilshadow->specular_brightness;
+					diffuse_color.red*= stencilshadow->specular_view_perpendicular_color.red * stencilshadow->specular_view_perpendicular_brightness;
+					diffuse_color.green*= stencilshadow->specular_view_perpendicular_color.green * stencilshadow->specular_view_perpendicular_brightness;
+					diffuse_color.blue*= stencilshadow->specular_view_perpendicular_color.blue * stencilshadow->specular_view_perpendicular_brightness;
+					specular_color.red*= stencilshadow->specular_view_parallel_color.red * stencilshadow->specular_view_parallel_brightness;
+					specular_color.green*= stencilshadow->specular_view_parallel_color.green * stencilshadow->specular_view_parallel_brightness;
+					specular_color.blue*= stencilshadow->specular_view_parallel_color.blue * stencilshadow->specular_view_parallel_brightness;
 				}
 				else
 				{
@@ -916,7 +916,7 @@ void rasterizer_stencilshadow_texture_accumulate_model_section_draw(void)
 				rasterizer_set_texture_stage_usage(0, _texture_stage_usage_wrap);
 				rasterizer_set_texture(1, _bitmap_type_2d, _bitmap_usage_detail, stencilshadow->detail_map.index, 0, 0.0f);
 				rasterizer_set_texture_stage_usage(1, _texture_stage_usage_wrap);
-				rasterizer_set_texture(3, _bitmap_type_2d, _bitmap_usage_additive, stencilshadow->self_illumination_mask_map.index, 0, 0.0f);
+				rasterizer_set_texture(3, _bitmap_type_2d, _bitmap_usage_additive, stencilshadow->change_color_map.index, 0, 0.0f);
 				rasterizer_set_texture_stage_usage(3, _texture_stage_usage_wrap);
 				rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, indices, index_count, shader_index_new);
 			}

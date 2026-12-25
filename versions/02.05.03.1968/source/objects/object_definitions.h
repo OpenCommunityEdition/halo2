@@ -184,9 +184,11 @@ struct object_change_color_definition
 
 #ifdef TAG_BUILD
 struct enum_definition;
+struct flags_definition;
 
 extern enum_definition global_object_function_enum;
 extern enum_definition global_object_change_color_enum;
+extern flags_definition global_rgb_interpolation_flags;
 #endif
 
 #endif // __OBJECT_DEFINITIONS_H__

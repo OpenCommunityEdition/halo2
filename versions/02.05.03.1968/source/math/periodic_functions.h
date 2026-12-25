@@ -41,6 +41,12 @@ enum
 	FUNCTION_TABLE_SIZE = 1024,
 };
 
+/* ---------- forward declarations */
+
+#ifdef TAG_BUILD
+struct enum_definition;
+#endif
+
 /* ---------- types */
 
 typedef struct _iobuf FILE;
@@ -62,6 +68,7 @@ extern unsigned char transition_function_tables[NUMBER_OF_TRANSITION_FUNCTIONS][
 struct enum_definition;
 
 extern enum_definition global_periodic_functions_enum;
+extern enum_definition global_transition_functions_enum;
 #endif
 
 #endif // __PERIODIC_FUNCTIONS_H__

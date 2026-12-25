@@ -49,6 +49,10 @@ struct bitmap_data;
 union real_argb_color;
 struct shader_effect;
 
+#ifdef TAG_BUILD
+struct enum_definition;
+#endif
+
 /* ---------- types */
 
 /* The vertex shader turns the corner around the origin. */
@@ -107,5 +111,9 @@ void build_sprite_rotational(build_sprite_data *data, unsigned long flags, short
 /* ---------- globals */
 
 extern bool debug_sprites;
+
+#ifdef TAG_BUILD
+extern enum_definition global_sprite_render_orientations_enum;
+#endif
 
 #endif // __RENDER_SPRITE_H__

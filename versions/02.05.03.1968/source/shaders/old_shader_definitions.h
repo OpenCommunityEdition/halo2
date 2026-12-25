@@ -169,6 +169,18 @@ enum
 
 enum
 {
+	NUMBER_OF_SHADER_ENVIRONMENT_SPECULAR_GLOSSES = 12
+};
+
+enum
+{
+	_shader_environment_specular_fresnel_corrected = 0,
+	_shader_environment_specular_fresnel_uncorrected,
+	NUMBER_OF_SHADER_ENVIRONMENT_SPECULAR_FRESNELS
+};
+
+enum
+{
 	_shader_environment_reflection_type_bumped = 0,
 	_shader_environment_reflection_type_flat,
 	_shader_environment_reflection_type_radiosity,
@@ -568,7 +580,8 @@ struct shader_environment_specular_properties
 {
 	word flags;
 	short type;
-	long unused1;
+	short gloss;
+	short fresnel;
 	real bloom_diffuse;
 	real bloom_specular;
 	long unused4;
@@ -601,7 +614,8 @@ struct _shader_environment
 	real lens_flare_spacing;
 	tag_reference lens_flare;
 	real lightmap_resolution_scale;
-	long unused[10];
+	tag_reference shader_template;                /* s_shader_template */
+	long unused[6];
 	shader_environment_diffuse_properties diffuse;
 	shader_environment_self_illumination_properties self_illumination;
 	shader_environment_specular_properties specular;
@@ -950,7 +964,7 @@ struct _shader_stencilshadow
 	word flags;
 	short type;
 	byte unknown4[0x60];
-	tag_reference self_illumination_mask_map;
+	tag_reference change_color_map;
 	word bump_flags;
 	word bump_pad;
 	real_vector2d bump_map_scale;
@@ -966,11 +980,12 @@ struct _shader_stencilshadow
 	real_rgb_color environment_map_view_perpendicular_color;
 	real environment_map_view_parallel_brightness;
 	real_rgb_color environment_map_view_parallel_color;
-	real diffuse_brightness;
-	real_rgb_color diffuse_color;
-	real specular_brightness;
-	real_rgb_color specular_color;
-	long unused128; /* 0x128 */
+	real specular_view_perpendicular_brightness;
+	real_rgb_color specular_view_perpendicular_color;
+	real specular_view_parallel_brightness;
+	real_rgb_color specular_view_parallel_color;
+	short specular_gloss;
+	short specular_fresnel;
 
 	/* shader_environment_self_illumination_properties */
 	tag_block self_illuminations;
@@ -1004,13 +1019,15 @@ shader *shader_get_and_verify_type(shader const *shader, short shader_type);
 extern shader_effect global_shader_effect_additive;
 extern shader_effect global_shader_effect_alpha_blended;
 
-/* ---------- globals */
-
 #ifdef TAG_BUILD
+struct flags_definition;
 struct tag_reference_definition;
 
 extern char const *shader_type_names[NUMBER_OF_SHADER_TYPES];
 extern tag_reference_definition global_shader_reference_old;
+extern flags_definition shader_bump_map_flags_definition;
+extern flags_definition shader_environment_self_illumination_flags;
+extern flags_definition shader_stencilshadow_flags;
 #endif
 
 #endif // __OLD_SHADER_DEFINITIONS_H__

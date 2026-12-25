@@ -36,9 +36,9 @@ enum
 
 struct s_blank_frame_definition
 {
-	real_rgb_color background_color;
-	real_rgb_color text_color;
-	real_rgb_color shadow_color;
+	real_rgb_color background;
+	real_rgb_color text;
+	real_rgb_color shadow;
 };
 
 /* ---------- prototypes */
@@ -121,9 +121,9 @@ void main_render_blank_frame(long blank_frame_type, char const *text, long first
 
 	render_blank_frame(
 		text,
-		&main_blank_frame_colors[blank_frame_type].background_color,
-		&main_blank_frame_colors[blank_frame_type].text_color,
-		&main_blank_frame_colors[blank_frame_type].shadow_color,
+		&main_blank_frame_colors[blank_frame_type].background,
+		&main_blank_frame_colors[blank_frame_type].text,
+		&main_blank_frame_colors[blank_frame_type].shadow,
 		first_line,
 		line_count);
 }

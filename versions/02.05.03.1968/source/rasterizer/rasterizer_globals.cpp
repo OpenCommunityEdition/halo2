@@ -80,13 +80,12 @@ struct rasterizer_debug_options rasterizer_debug_options =
 	false, /* profile_print_locks */
 	0.0f, /* profile_objectlock_time */
 	1.0f, /* pad3_scale */
-	0.0f, /* pad_thai */
 	0.0f, /* f0 */
 	0.0f, /* f1 */
 	0.0f, /* f2 */
 	0.0f, /* f3 */
 	0.0f, /* f4 */
-	1.0f, /* f5 */
+	0.0f, /* f5 */
 	1.0f, /* g0 */
 	1.0f, /* g1 */
 	1.0f, /* g2 */
@@ -99,7 +98,7 @@ struct rasterizer_debug_options rasterizer_debug_options =
 	1.0f, /* g9 */
 	1.0f, /* g10 */
 	1.0f, /* g11 */
-	{ 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }, /* unknownB8 */
+	{ 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }, /* unknownB4 */
 	false, /* frame_dump */
 	0, /* unknown105 */
 	false, /* transparent_pixel_counter */

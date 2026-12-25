@@ -212,7 +212,6 @@ struct rasterizer_debug_options
 	bool profile_print_locks;
 	real profile_objectlock_time;
 	real pad3_scale;
-	real pad_thai;
 	real f0;
 	real f1;
 	real f2;
@@ -231,7 +230,7 @@ struct rasterizer_debug_options
 	real g9;
 	real g10;
 	real g11;
-	real unknownB8[19]; /* 0xB8 */
+	real unknownB4[20]; /* 0xB4 */
 	bool frame_dump;
 	byte unknown105; /* 0x105 */
 	bool transparent_pixel_counter;

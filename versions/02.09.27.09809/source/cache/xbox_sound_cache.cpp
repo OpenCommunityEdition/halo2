@@ -29,6 +29,14 @@
 
 #define THIS_FILE "\\halo2\\source\\cache\\xbox_sound_cache.cpp"
 
+#ifdef _XBOX
+#define SOUND_STABBED_FILE_NAME "d:\\sound_stabbed.txt"
+#define STABBED_FILE_NAME "d:\\stabbed.txt"
+#else
+#define SOUND_STABBED_FILE_NAME "sound_stabbed.txt"
+#define STABBED_FILE_NAME "stabbed.txt"
+#endif
+
 enum
 {
 	k_sound_cache_page_size_bits = 14,
@@ -495,7 +503,7 @@ static void sound_cache_start_loading_sound(long tag_index, s_sound_permutation_
 			terminal_printf(global_real_argb_purple, "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
 
 			lruv_debug_to_file(
-				"d:\\sound_stabbed.txt",
+				SOUND_STABBED_FILE_NAME,
 				sound_permutation_chunk_get_debug_name(sound),
 				sound->get_sample_size(),
 				xbox_sound_cache_globals.cache,
@@ -506,7 +514,7 @@ static void sound_cache_start_loading_sound(long tag_index, s_sound_permutation_
 			if (data_mine_tracking_event(_event_file_upload))
 			{
 				/* not the name of the file that was written above */
-				data_mine_upload_file(sound_permutation_chunk_get_debug_name(sound), "d:\\stabbed.txt");
+				data_mine_upload_file(sound_permutation_chunk_get_debug_name(sound), STABBED_FILE_NAME);
 			}
 		}
 	}

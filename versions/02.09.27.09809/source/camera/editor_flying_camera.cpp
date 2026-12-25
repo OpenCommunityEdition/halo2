@@ -332,6 +332,9 @@ void editor_camera_update(void *camera, s_camera_control const *controls, s_obse
 		{
 			result->timer = 0.0f;
 			result->flags |= FLAG(_observer_command_valid_bit) | FLAG(_observer_command_force_time_bit);
+#ifdef TAG_BUILD
+			scripted_camera_set_camera_point_absolute_adjust_to_relative(&editor_camera_result.position, &editor_camera_result.forward, &editor_camera_result.up, 0, unit_focus, false);
+#endif
 		}
 
 		editor_camera_result.position = flying_camera->position;
@@ -364,6 +367,9 @@ void editor_camera_set_scripted(bool scripted)
 
 		euler_angles2d_from_vector3d(&angles, &editor_camera_result.forward);
 		editor_camera_set_position(&editor_camera_result.position, &angles);
+#ifdef TAG_BUILD
+		scripted_camera_set_camera_point_absolute_adjust_to_relative(&editor_camera_result.position, &editor_camera_result.forward, &editor_camera_result.up, 0, unit_focus, true);
+#endif
 	}
 	else
 	{

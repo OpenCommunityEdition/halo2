@@ -20,6 +20,10 @@ connected_geometry_serializer::connected_geometry_serializer(connected_geometry 
 	m_geometry = geometry;
 }
 
+connected_geometry_serializer::~connected_geometry_serializer(void)
+{
+}
+
 void serialize_element(c_serializer *serializer, long index, connected_material_property *property)
 {
 	char block_name[k_serializer_value_length];

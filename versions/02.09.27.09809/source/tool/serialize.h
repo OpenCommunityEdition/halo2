@@ -80,6 +80,7 @@ class c_file_serializer : public c_serializer
 {
 public:
 	c_file_serializer(char const *name, s_file_reference const *file, long version, bool writing);
+	~c_file_serializer(void);
 
 	virtual void begin(void);
 	virtual void read_value(char const *type, char const *name, char *value, unsigned long value_size);

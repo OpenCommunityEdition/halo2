@@ -31,6 +31,12 @@ static real const k_bsp3d_epsilon = 1.0f / 4096.0f;
 
 /* ---------- types */
 
+struct poop_render_clusters
+{
+	array_template<structure_builder_cluster> clusters;
+	array_template<long> connected_triangle_subcluster_indices;
+};
+
 /* Marks the clusters that the polygons lie in. */
 class poop_instance_cluster_finder : public bsp_polygon_chopper
 {
@@ -63,10 +69,55 @@ public:
 	{
 	}
 
-	bool chop_triangle(long triangle_index);
+	bool chop_triangle(long triangle_index)
+	{
+		connected_triangle const *triangle = connected->triangles.get_element(triangle_index);
+
+		if (TEST_BIT(connected->materials.get_element(triangle->material_index)->flags, _connected_material_render_bit))
+		{
+			array_template<real_point3d> points;
+			long i;
+
+			points.resize(k_vertices_per_triangle_count);
+			for (i = 0; i < k_vertices_per_triangle_count; i++)
+			{
+				points.element(i) = connected->points.get_element(connected->vertices.get_element(triangle->vertex_indices[i])->point_index)->position;
+			}
+
+			if (TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator))
+			{
+				plane3d_negate(&connected->planes.get_element(TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator))->plane, &triangle_plane);
+			}
+			else
+			{
+				triangle_plane = connected->planes.get_element(TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator))->plane;
+			}
+
+			polygon_plane_designator = collision->get_bsp_plane(triangle->plane_designator);
+			this->triangle_index = triangle_index;
+			current_depth = 0;
+			chop((real_polygon3d const &)points, polygon_plane_designator);
+		}
+
+		return true;
+	}
 
 protected:
-	virtual void leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index);
+	virtual void leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index)
+	{
+		if (leaf_index != NONE)
+		{
+			structure_builder_leaf *leaf;
+			leaf_surface_reference *surface_reference;
+
+			collision->leaves.get_element(leaf_index);
+			leaf = leaves->get_element(leaf_index);
+			leaf->cluster_index = 0;
+			surface_reference = leaf->surface_references.get_element(leaf->surface_references.new_element_index());
+			surface_reference->connected_triangle_index = triangle_index;
+			surface_reference->bsp3d_node_index = on_node_index;
+		}
+	}
 
 	real_plane3d triangle_plane;
 	collision_geometry *collision;
@@ -103,8 +154,7 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 	{
 		connected_geometry render_connected;
 		render_geometry render;
-		array_template<structure_builder_cluster> render_clusters;
-		array_template<long> connected_triangle_subcluster_indices;
+		poop_render_clusters render_clusters;
 		connected_geometry collision_connected;
 		collision_geometry poop_collision;
 		array_template<structure_builder_leaf> render_leaves;
@@ -119,9 +169,9 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 
 		if (success)
 		{
-			render_clusters.resize(render_connected.sections.count);
-			success = build_geometry_subclusters(&render_clusters, &connected_triangle_subcluster_indices, &render_connected, g_maximum_structure_subcluster_volume, NONE, false, verbose) &&
-				::divide_geometry_by_subclusters(&render_clusters, &connected_triangle_subcluster_indices, &render_connected);
+			render_clusters.clusters.resize(render_connected.sections.count);
+			success = build_geometry_subclusters(&render_clusters.clusters, &render_clusters.connected_triangle_subcluster_indices, &render_connected, g_maximum_structure_subcluster_volume, NONE, false, verbose) &&
+				::divide_geometry_by_subclusters(&render_clusters.clusters, &render_clusters.connected_triangle_subcluster_indices, &render_connected);
 		}
 
 		if (success)
@@ -132,13 +182,13 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 			array_template<long> triangle_remap_table;
 
 			success = render_connected.organize(FLAG(_connected_geometry_organize_sort_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_material_bit), &point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table) &&
-				remap_connected_indices(&render_clusters, &connected_triangle_subcluster_indices, NULL, NULL, &render_connected, &point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table, FLAG(_structure_builder_status_built_subclusters_bit));
+				remap_connected_indices(&render_clusters.clusters, &render_clusters.connected_triangle_subcluster_indices, NULL, NULL, &render_connected, &point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table, FLAG(_structure_builder_status_built_subclusters_bit));
 		}
 
 		if (success)
 		{
-			render.setup(&render_connected, NULL, &render_clusters, &structure_render_geometry->materials, error_state);
-			success = render.process(NONE, false, false, true, 1);
+			render.setup(&render_connected, NULL, &render_clusters.clusters, &structure_render_geometry->materials, error_state);
+			success = success && render.process(NONE, false, false, true, 1);
 		}
 
 		if (success)
@@ -177,7 +227,7 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 
 		if (success)
 		{
-			write_poop_definition(structure, &scene->poop_definitions, poop_definition_index, &render_connected, &render, &render_clusters, poop_definition->collision_geometry ? &collision_connected : &render_connected, &poop_collision, &render_leaves);
+			write_poop_definition(structure, &scene->poop_definitions, poop_definition_index, &render_connected, &render, &render_clusters.clusters, poop_definition->collision_geometry ? &collision_connected : &render_connected, &poop_collision, &render_leaves);
 		}
 	}
 
@@ -235,6 +285,7 @@ static bool build_poop_connected_geometry(bool legacy_shader_names, connected_ge
 {
 	connected_geometry_load_parameters load_parameters;
 	real_orientation orientation;
+	bool success;
 
 	match_assert(THIS_FILE, 249, poop_definition && poop_connected_geometry && poop_error_state);
 
@@ -249,7 +300,9 @@ static bool build_poop_connected_geometry(bool legacy_shader_names, connected_ge
 	orientation_inverse(&poop_definition->orientation, &orientation);
 	poop_connected_geometry->setup(poop_definition->name, "", &orientation, poop_error_state, (verbose ? FLAG(_connected_geometry_parameter_verbose_bit) : 0) | FLAG(_connected_geometry_parameter_ignore_regions_bit) | FLAG(_connected_geometry_parameter_ignore_LODs_bit));
 
-	return poop_connected_geometry->add_intermediate_geometry(geometry, &load_parameters) && poop_connected_geometry->build();
+	success = poop_connected_geometry->add_intermediate_geometry(geometry, &load_parameters) && poop_connected_geometry->build();
+
+	return success;
 }
 
 static bool build_poop_render_leaves(collision_geometry *collision, array_template<structure_poop_definition> const *poop_definitions, array_template<structure_builder_leaf> *leaves, connected_geometry const *connected, long poop_definition_index)
@@ -265,59 +318,6 @@ static bool build_poop_render_leaves(collision_geometry *collision, array_templa
 	}
 
 	return true;
-}
-
-bool poop_render_leaf_builder::chop_triangle(long triangle_index)
-{
-	connected_triangle const *triangle = connected->triangles.get_element(triangle_index);
-
-	if (TEST_BIT(connected->materials.get_element(triangle->material_index)->flags, _connected_material_render_bit))
-	{
-		array_template<real_point3d> points;
-		connected_plane const *plane;
-		long i;
-
-		points.resize(k_vertices_per_triangle_count);
-		for (i = 0; i < k_vertices_per_triangle_count; i++)
-		{
-			connected_vertex const *vertex = connected->vertices.get_element(triangle->vertex_indices[i]);
-
-			points.element(i) = connected->points.get_element(vertex->point_index)->position;
-		}
-
-		plane = connected->planes.get_element(TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator));
-		if (TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator))
-		{
-			plane3d_negate(&plane->plane, &triangle_plane);
-		}
-		else
-		{
-			triangle_plane = plane->plane;
-		}
-
-		polygon_plane_designator = collision->get_bsp_plane(triangle->plane_designator);
-		this->triangle_index = triangle_index;
-		current_depth = 0;
-		chop((real_polygon3d const &)points, polygon_plane_designator);
-	}
-
-	return true;
-}
-
-void poop_render_leaf_builder::leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index)
-{
-	if (leaf_index != NONE)
-	{
-		structure_builder_leaf *leaf;
-		leaf_surface_reference *surface_reference;
-
-		collision->leaves.get_element(leaf_index);
-		leaf = leaves->get_element(leaf_index);
-		leaf->cluster_index = 0;
-		surface_reference = leaf->surface_references.get_new_element();
-		surface_reference->connected_triangle_index = triangle_index;
-		surface_reference->bsp3d_node_index = on_node_index;
-	}
 }
 
 static bool find_poop_instance_clusters(structure_builder *builder, structure_scene const *scene)
@@ -351,7 +351,9 @@ static bool find_poop_instance_clusters(structure_builder *builder, structure_sc
 
 			for (i = 0; i < NUMBER_OF_VERTICES_PER_INTERMEDIATE_TRIANGLE; i++)
 			{
-				matrix4x3_transform_point(&matrix, &poop_definition->render_geometry->vertices.get_element(triangle->vertex_indices[i])->position, &points[i]);
+				intermediate_vertex const *vertex = poop_definition->render_geometry->vertices.get_element(triangle->vertex_indices[i]);
+
+				matrix4x3_transform_point(&matrix, &vertex->position, &points[i]);
 			}
 
 			plane3d_from_points(&plane, &points[0], &points[1], &points[2]);

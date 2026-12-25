@@ -63,7 +63,7 @@ enum
 
 void import_structure(char **arguments, unsigned long flags);
 static void import_structure_from_file_with_command(char **arguments, void (*command)(char **arguments), char const *desired_extension);
-static bool import_structure_from_file(long tag_index, char const *directory_name, scenario const *scenario, s_file_reference *file, unsigned long flags);
+bool import_structure_from_file(long tag_index, char const *directory_name, scenario const *scenario, s_file_reference *file, unsigned long flags);
 static bool link_structure_bsp_to_scenario(char const *structure_bsp_name, char const *scenario_name);
 
 /* ---------- code */
@@ -178,10 +178,7 @@ void import_structure(char **arguments, unsigned long flags)
 		char tag_name[256];
 		long tag_index;
 
-		if (scenario_index != NONE)
-		{
-			scenario = (::scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		}
+		scenario = scenario_index == NONE ? NULL : (::scenario const *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
 		csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", directory_name, arguments[1]);
 		tag_index = tag_load(STRUCTURE_BSP_TAG, tag_name, 7);
@@ -242,7 +239,7 @@ void import_structure(char **arguments, unsigned long flags)
 							tag_block_delete_all_elements(&structure->precomputed_lighting);
 							tag_block_delete_all_elements(&structure->instanced_geometry_definitions);
 							tag_block_delete_all_elements(&structure->instanced_geometry_instances);
-							tag_block_delete_all_elements(&structure->water_definitions);
+							tag_block_delete_all_elements(&structure->debug_info);
 						}
 
 						tag_block_delete_all_elements(&structure->errors);
@@ -330,16 +327,16 @@ void import_structure(char **arguments, unsigned long flags)
 	}
 }
 
-static bool import_structure_from_file(long tag_index, char const *directory_name, scenario const *scenario, s_file_reference *file, unsigned long flags)
+bool import_structure_from_file(long tag_index, char const *directory_name, scenario const *scenario, s_file_reference *file, unsigned long flags)
 {
 	bool success = true;
 	bool write_errors = false;
 	bool verbose = TEST_FLAG(flags, _import_structure_verbose_bit);
+	bool write_leaf_map = TEST_FLAG(flags, _import_structure_leaf_map_bit);
 	bool compatible = TEST_FLAG(flags, _import_structure_compatible_bit);
 	bool from_ass = TEST_FLAG(flags, _import_structure_from_ass_bit);
-	bool plane_debug_generate = TEST_FLAG(flags, _import_structure_plane_debug_generate_bit);
 	bool plane_debug = TEST_FLAG(flags, _import_structure_plane_debug_bit);
-	bool without_objects = TEST_FLAG(flags, _import_structure_without_objects_bit);
+	bool plane_debug_generate = TEST_FLAG(flags, _import_structure_plane_debug_generate_bit);
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
 	structure_scene scene;
 	error_report_state report_state(verbose);
@@ -348,7 +345,6 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 	render_geometry render_geometry;
 	structure_builder builder;
 	char file_name[256];
-	char name[256];
 
 	tool_progress_set_persistent(verbose);
 
@@ -362,7 +358,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 	collision_geometry.setup(&geometry, NONE, &report_state, verbose ? FLAG(_collision_geometry_verbose_bit) : 0);
 	render_geometry.setup(&geometry, &builder, NULL, NULL, &report_state);
 	builder.setup(&geometry, &collision_geometry, &report_state, (verbose ? FLAG(_structure_builder_parameter_verbose_bit) : 0) |
-		(TEST_FLAG(flags, _import_structure_leaf_map_bit) ? FLAG(_structure_builder_parameter_write_leaf_map_bit) : 0));
+		(write_leaf_map ? FLAG(_structure_builder_parameter_write_leaf_map_bit) : 0));
 
 	if (!plane_debug)
 	{
@@ -385,13 +381,13 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 			{
 				intermediate_scene source_scene;
 
-				success = source_scene.parse(file);
+				success = success && source_scene.parse(file);
 				source_scene.remove_scales();
 				success = success && scene.build(&source_scene, &intermediate, &report_state);
 			}
 			else
 			{
-				success = intermediate.parse_jms(file);
+				success = success && intermediate.parse_jms(file);
 				if (success && verbose)
 				{
 					printf("=== successfully loaded JMS file '%s':\n", file_name);
@@ -426,7 +422,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 			process_parameters.triangle_tangent_space_tolerance = 60.0f;
 			process_parameters.vertex_tangent_space_tolerance = 60.0f;
 
-			success = geometry.process(&process_parameters);
+			success = success && geometry.process(&process_parameters);
 		}
 	}
 
@@ -474,7 +470,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 		process_parameters.merge_plane_tolerance_scale = 1.0f;
 		process_parameters.node_weight_epsilon = 1.0f / 64.0f;
 
-		success = geometry.process(&process_parameters);
+		success = success && geometry.process(&process_parameters);
 	}
 
 	if (success)
@@ -485,7 +481,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 		process_parameters.flags = FLAG(_connected_geometry_process_build_conveyor_surfaces_bit) |
 			FLAG(_connected_geometry_process_compute_world_bounds_bit);
 
-		success = geometry.process(&process_parameters);
+		success = success && geometry.process(&process_parameters);
 	}
 
 	if (success && plane_debug)
@@ -522,13 +518,13 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 		success = success &&
 			geometry.create_rendered_sky_geometry(builder.sky_section_index) &&
 			geometry.organize(FLAG(_connected_geometry_organize_sort_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_material_bit), &point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table) &&
-			remap_connected_indices(&builder.clusters, &builder.connected_triangle_subcluster_indices, &builder.leaves, &builder.original_triangle_indices, &geometry, &point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table, builder.status_flags);
+			remap_connected_indices(&builder.clusters, &builder.connected_triangle_subcluster_indices, &builder.leaves, &builder.original_triangle_indices, builder.connected, &point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table, builder.status_flags);
 	}
 
 	success = success &&
 		render_geometry.process(STRUCTURE_BSP_TAG, false, false, true, 1) &&
 		builder.build_structure_markers() &&
-		(without_objects ||
+		(TEST_FLAG(flags, _import_structure_without_objects_bit) ||
 			(builder.build_environment_objects() &&
 			builder.build_instanced_geometries(tag_index, &scene, &render_geometry, compatible))) &&
 		builder.build_weather_polyhedra();
@@ -561,7 +557,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 			cluster->checksum_from_structure = structure->import_info_checksum;
 		}
 
-		if (!without_objects)
+		if (!TEST_FLAG(flags, _import_structure_without_objects_bit))
 		{
 			for (index = 0; index < structure->environment_objects.count; index++)
 			{
@@ -584,12 +580,17 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 				bulk_import_object(palette_entry->definition.name, palette_entry->runtime_object_type_flags);
 			}
 		}
-
-		success = build_fog(structure, scenario, &builder, &geometry, &report_state);
 	}
 
-	csstrnzcpy(name, tag_name_strip_path(directory_name), sizeof(name));
-	report_state.write_to_vrml_file(name);
+	success = success && build_fog(structure, scenario, &builder, &geometry, &report_state);
+
+	{
+		char name[256];
+
+		csstrnzcpy(name, tag_name_strip_path(directory_name), sizeof(name));
+		report_state.write_to_vrml_file(name);
+	}
+
 	if (success || write_errors)
 	{
 		report_state.write_to_tag(false, &structure->errors);

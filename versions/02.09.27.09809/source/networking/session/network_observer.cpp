@@ -295,7 +295,7 @@ bool c_network_observer::get_bandwidth_results(
 		m_bandwidth_congestion_bps != NONE &&
 		m_bandwidth_satiation_count[0] + m_bandwidth_satiation_count[1] > 0)
 	{
-		real satiation_fraction = (real)m_bandwidth_satiation_count[1] / (real)(m_bandwidth_satiation_count[0] + m_bandwidth_satiation_count[1]);
+		real satiation_fraction = ((real)m_bandwidth_satiation_count[1]) / (real)(m_bandwidth_satiation_count[0] + m_bandwidth_satiation_count[1]);
 		*bandwidth_successful_bps = m_bandwidth_maximum_throughput_bps;
 		*bandwidth_satiation_fraction = satiation_fraction;
 		*bandwidth_unsafe_bps = m_bandwidth_congestion_bps;

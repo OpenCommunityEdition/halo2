@@ -10,6 +10,10 @@
 
 IMPLEMENT_DYNAMIC(c_remote_command_field_dialog, CDialog)
 
+c_remote_command_field_dialog::~c_remote_command_field_dialog()
+{
+}
+
 bool c_remote_command_field_dialog::create(tag_remote_command_view* view, UINT template_id, c_hs_remote_command_field* field)
 {
 	bool result = false;

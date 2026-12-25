@@ -575,7 +575,7 @@ static s_async_queue_element *work_list_get(void)
 
 static void async_record_history(s_async_queue_element *element)
 {
-	async_history_globals.history_index = (async_history_globals.history_index + 1) % k_async_history_count;
+	async_history_globals.history_index = (async_history_globals.history_index + 1) % async_history_globals.history_times.get_count();
 	async_history_globals.history[async_history_globals.history_index] = *element;
 	async_history_globals.history_times[async_history_globals.history_index] = system_milliseconds();
 }

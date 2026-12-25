@@ -7,6 +7,8 @@
 #include "cseries/cseries.h"
 #include "cseries/debug_memory.h"
 
+#include <memory>
+
 /* ---------- constants */
 
 #define STL_TRACKED_ALLOCATOR_H "..\\..\\source\\toolbox\\stl_tracked_allocator.h"
@@ -15,7 +17,7 @@
 
 /* An allocator for the containers of the standard library, that counts the bytes in use. */
 template<typename t_type>
-class stl_tracked_allocator
+class stl_tracked_allocator : public std::allocator<t_type>
 {
 public:
 	typedef t_type value_type;
@@ -34,6 +36,12 @@ public:
 
 	stl_tracked_allocator(unsigned long *allocated_size) :
 		m_allocated_size(allocated_size)
+	{
+		match_assert(STL_TRACKED_ALLOCATOR_H, 42, m_allocated_size);
+	}
+
+	stl_tracked_allocator(stl_tracked_allocator const &other) :
+		m_allocated_size(other.m_allocated_size)
 	{
 	}
 
@@ -72,12 +80,12 @@ public:
 
 	void construct(pointer element, const_reference value)
 	{
-		new ((void *)element) t_type(value);
+		std::_Construct(element, value);
 	}
 
 	void destroy(pointer element)
 	{
-		element->~t_type();
+		std::_Destroy(element);
 	}
 
 	size_type max_size() const

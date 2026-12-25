@@ -57,6 +57,8 @@ bool source_control_checkout_file(char const *path);
 void source_control_initialize(void);
 bool source_control_connect(bool connect);
 void source_control_dispose(void);
+void source_control_set_silent(bool silent);
+bool source_control_silent(void);
 #endif
 bool source_control_undo_checkout_file(char const *path);
 bool source_control_checkin_file(char const *path);
@@ -69,6 +71,8 @@ bool source_control_undo_checkout_files(array_template<s_source_control_path> co
 bool source_control_checkin_files(array_template<s_source_control_path> const *paths);
 
 /* what only blam has */
+void source_control_clear_error(void);
+bool source_control_reconnect(void);
 bool source_control_update_files(array_template<s_source_control_path> const *paths);
 bool source_control_add_files(array_template<s_source_control_path> const *paths);
 bool source_control_checkin_and_checkout_files(array_template<s_source_control_path> const *paths);

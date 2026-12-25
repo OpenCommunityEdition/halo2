@@ -8062,11 +8062,11 @@ static bool compare_peers_as_hosts(long peer_index_a, long peer_index_b, long pe
 			"session:handoff: compare peer #%d [%dms %.1fkb] %c peer #%d [%dms %.1fkb] (score %.2f)",
 			peer_index_a,
 			latency_msec_a,
-			peer_a_upstream_bandwidth_bps / 1024.0f,
+			((real)peer_a_upstream_bandwidth_bps) / 1024.0f,
 			(char)(host_advantage > 0.0f ? '>' : (host_advantage < 0.0f ? '<' : '=')),
 			peer_index_b,
 			latency_msec_b,
-			peer_b_upstream_bandwidth_bps / 1024.0f,
+			((real)peer_b_upstream_bandwidth_bps) / 1024.0f,
 			host_advantage));
 
 		result = host_advantage > 0.3f;

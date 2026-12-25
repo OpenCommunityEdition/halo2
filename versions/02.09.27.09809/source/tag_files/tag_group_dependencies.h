@@ -35,20 +35,9 @@ class c_tag_marker
 {
 #ifdef TAG_BUILD
 public:
-	c_tag_marker()
-	{
-		m_marked_tags.clear();
-	}
+	c_tag_marker();
 
-	bool mark(long tag_index)
-	{
-		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
-		bool marked = m_marked_tags.test(absolute_index);
-
-		m_marked_tags.set(absolute_index, true);
-
-		return !marked;
-	}
+	bool mark(long tag_index);
 
 #endif // TAG_BUILD
 private:

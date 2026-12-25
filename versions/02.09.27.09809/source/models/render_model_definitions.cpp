@@ -28,10 +28,25 @@ enum
 	k_geometry_classification_unsupported_reimport = 4
 };
 
+#ifdef TAG_BUILD
+/* ---------- types */
+
+struct s_prt_raw_vertex
+{
+	real cluster;
+	real weights[4];
+};
+
+struct s_prt_compressed_vertex
+{
+	short cluster;
+	short weights[4];
+};
+#endif
+
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-void tag_group_dependencies_set_tracked_tag_index(long tag_index);
 bool render_model_postprocess(long tag_index, bool for_editing);
 bool render_model_postprocess_section(long tag_index, render_model_section *section, bool for_editing);
 bool render_model_build_geometry_blocks(long tag_index, c_geometry_block_cache_interface *block_cache_interface);
@@ -71,15 +86,14 @@ static void render_model_postprocess_unfuck_old_model(render_model_definition *r
 						if (section->section_data.count > 0)
 						{
 							render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
-							word node_map_size = (word)region->old_node_map_bounds[1];
 
-							if (node_map_size > 0)
+							if ((word)region->old_node_map_bounds[1] > 0)
 							{
-								if (tag_block_resize(&section_data->node_map, node_map_size))
+								if (tag_block_resize(&section_data->node_map, (word)region->old_node_map_bounds[1]))
 								{
-									byte *node_map = TAG_BLOCK_GET_ELEMENT(&render_model->old_node_map, (word)region->old_node_map_bounds[0], byte);
+									byte *node_map = TAG_BLOCK_GET_ELEMENT(&render_model->old_node_map, region->old_node_map_bounds[0], byte);
 
-									csmemcpy(section_data->node_map.address, node_map, node_map_size);
+									csmemcpy(section_data->node_map.address, node_map, (word)region->old_node_map_bounds[1]);
 								}
 								else
 								{
@@ -117,8 +131,8 @@ static void render_model_postprocess_unfuck_old_model(render_model_definition *r
 
 static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_cache_interface *block_cache_interface)
 {
-	render_model_definition *render_model = render_model_definition_get(tag_index);
 	bool success = true;
+	render_model_definition *render_model = render_model_definition_get(tag_index);
 
 	render_model_postprocess_unfuck_old_model(render_model);
 
@@ -140,13 +154,13 @@ static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_c
 				/* an original bug: a byte is never NONE */
 				if (visibility_bounds->node_index != NONE)
 				{
-					if (section->rigid_node_index != NONE)
+					if (section->rigid_node_index == NONE)
 					{
-						visibility_bounds->node_index = (byte)section->rigid_node_index;
+						visibility_bounds->node_index = *TAG_BLOCK_GET_ELEMENT(&section_data->node_map, visibility_bounds->node_index, byte);
 					}
 					else
 					{
-						visibility_bounds->node_index = *TAG_BLOCK_GET_ELEMENT(&section_data->node_map, visibility_bounds->node_index, byte);
+						visibility_bounds->node_index = (byte)section->rigid_node_index;
 					}
 				}
 			}
@@ -165,11 +179,14 @@ static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_c
 		tag_block_delete_all_elements(&render_model->import_info);
 	}
 
-	for (long section_index = 0; success && section_index < render_model->sections.count; section_index++)
+	if (success)
 	{
-		render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
+		for (long section_index = 0; success && section_index < render_model->sections.count; section_index++)
+		{
+			render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 
-		success = geometry_section_prepare_for_cache(tag_index, section, sizeof(render_model_section), &section->section_data, &section->block_info, 2, block_cache_interface);
+			success = success && geometry_section_prepare_for_cache(tag_index, section, sizeof(render_model_section), &section->section_data, &section->block_info, 2, block_cache_interface);
+		}
 	}
 
 	if (render_model->prt_info.count != 0)
@@ -183,30 +200,27 @@ static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_c
 			tag_block_resize(&prt->vertex_buffers, 1);
 
 			rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&prt->vertex_buffers, 0, rasterizer_vertex_buffer);
-			real const *pca_data = TAG_BLOCK_GET_ELEMENT(&prt->raw_pca_data, 0, real);
+			s_prt_raw_vertex const *pca_data = (s_prt_raw_vertex const *)TAG_BLOCK_GET_ELEMENT(&prt->raw_pca_data, 0, real);
 			rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(57);
-			long vertex_count = prt->raw_pca_data.count / 5;
 
 			geometry_block_info_initialize(&prt->block_info);
 
+			long vertex_count = prt->raw_pca_data.count / 5;
+
 			if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, false, NULL, 0, tag_index))
 			{
-				void *data = NULL;
+				s_prt_compressed_vertex *data = NULL;
 				long data_size;
 
-				if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, &data, &data_size) && data)
+				if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &data_size) && data)
 				{
-					short *vertex = (short *)data;
-
 					for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 					{
-						vertex[0] = (short)pca_data[0];
-						vertex[1] = compress_real_to_int16_clamp(pca_data[1]);
-						vertex[2] = compress_real_to_int16_clamp(pca_data[2]);
-						vertex[3] = compress_real_to_int16_clamp(pca_data[3]);
-						vertex[4] = compress_real_to_int16_clamp(pca_data[4]);
-						vertex += 5;
-						pca_data += 5;
+						data[vertex_index].cluster = (short)pca_data[vertex_index].cluster;
+						data[vertex_index].weights[0] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[0]);
+						data[vertex_index].weights[1] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[1]);
+						data[vertex_index].weights[2] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[2]);
+						data[vertex_index].weights[3] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[3]);
 					}
 				}
 
@@ -235,38 +249,35 @@ bool render_model_postprocess(long tag_index, bool for_editing)
 	{
 		geometry_postprocess_materials(tag_index, &render_model->materials);
 
-		long tracked_tag_index = tag_group_dependencies_get_tracked_tag_index();
-
-		tag_group_dependencies_set_tracked_tag_index(NONE);
-		for (long section_index = 0; section_index < render_model->sections.count; section_index++)
 		{
-			render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
+			c_tag_group_dependencies_tracking_suspender tracking_suspender;
 
-			if (section->section_data.count > 0)
+			for (long section_index = 0; section_index < render_model->sections.count; section_index++)
 			{
-				render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
+				render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 
-				geometry_postprocess_check_material_transparency(tag_index, &section_data->section, &render_model->materials);
+				if (section->section_data.count > 0)
+				{
+					render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
+
+					geometry_postprocess_check_material_transparency(tag_index, &section_data->section, &render_model->materials);
+				}
 			}
 		}
-		tag_group_dependencies_set_tracked_tag_index(tracked_tag_index);
 
-		if (TEST_BIT(render_model->flags, _render_model_geometry_postprocessed_bit))
-		{
-			if (render_model->prt_info.count != 0)
-			{
-				prt_info *prt = TAG_BLOCK_GET_ELEMENT(&render_model->prt_info, 0, prt_info);
-
-				success = geometry_section_verify_block_info(tag_index, &prt->vertex_buffers, &prt->block_info);
-			}
-		}
-		else
+		if (!TEST_BIT(render_model->flags, _render_model_geometry_postprocessed_bit))
 		{
 			success = render_model_postprocess_geometry(tag_index, NULL);
 			if (success)
 			{
 				render_model->flags |= FLAG(_render_model_geometry_postprocessed_bit);
 			}
+		}
+		else if (render_model->prt_info.count != 0)
+		{
+			prt_info *prt = TAG_BLOCK_GET_ELEMENT(&render_model->prt_info, 0, prt_info);
+
+			success = success && geometry_section_verify_block_info(tag_index, &prt->vertex_buffers, &prt->block_info);
 		}
 	}
 
@@ -306,11 +317,7 @@ bool render_model_postprocess_section(long tag_index, render_model_section *sect
 
 	if (!for_editing)
 	{
-		if (section->flags.test(_render_model_section_geometry_postprocessed_bit))
-		{
-			success = geometry_section_verify_block_info(tag_index, &section->section_data, &section->block_info);
-		}
-		else
+		if (!section->flags.test(_render_model_section_geometry_postprocessed_bit))
 		{
 			geometry_block_info_initialize(&section->block_info);
 
@@ -348,7 +355,10 @@ bool render_model_postprocess_section(long tag_index, render_model_section *sect
 					section->section_info.geometry_classification = _geometry_classification_skinned;
 				}
 
-				success = geometry_postprocess(tag_index, &section_data->section, &section->section_info);
+				if (!geometry_postprocess(tag_index, &section_data->section, &section->section_info))
+				{
+					success = false;
+				}
 				tag_block_delete_all_elements(&section->section_info.compression_info);
 
 				success = success && geometry_section_build_block_info(tag_index, &section->section_data, &section->block_info);
@@ -362,6 +372,10 @@ bool render_model_postprocess_section(long tag_index, render_model_section *sect
 				success = false;
 			}
 		}
+		else
+		{
+			success = success && geometry_section_verify_block_info(tag_index, &section->section_data, &section->block_info);
+		}
 	}
 
 	return success;
@@ -374,7 +388,9 @@ bool render_model_build_geometry_blocks(long tag_index, c_geometry_block_cache_i
 
 	for (long section_index = 0; section_index < render_model->sections.count; section_index++)
 	{
-		success &= render_model_postprocess_section(tag_index, TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section), false);
+		render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
+
+		success &= render_model_postprocess_section(tag_index, section, false);
 	}
 
 	success &= render_model_postprocess_geometry(tag_index, block_cache_interface);

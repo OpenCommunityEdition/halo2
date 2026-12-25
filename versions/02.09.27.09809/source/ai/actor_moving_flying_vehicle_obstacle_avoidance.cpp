@@ -197,8 +197,8 @@ bool actor_moving_nondirectional_flying_vector_avoidance(
 
 		point_from_line3d(&position, up, (vehicle_properties->ai_pathfinding_radius), &ray_points[_ray_up]);
 		point_from_line3d(&position, left, (vehicle_properties->ai_pathfinding_radius), &ray_points[_ray_left]);
-		point_from_line3d(&position, up, -vehicle_properties->ai_pathfinding_radius, &ray_points[_ray_down]);
-		point_from_line3d(&position, left, -vehicle_properties->ai_pathfinding_radius, &ray_points[_ray_right]);
+		point_from_line3d(&position, up, (-vehicle_properties->ai_pathfinding_radius), &ray_points[_ray_down]);
+		point_from_line3d(&position, left, (-vehicle_properties->ai_pathfinding_radius), &ray_points[_ray_right]);
 
 		g_debug_nondirectional_flying_hits = 0;
 		g_debug_nondirectional_flying_actor_index = actor_index;
@@ -233,7 +233,7 @@ bool actor_moving_nondirectional_flying_vector_avoidance(
 
 				match_assert(THIS_FILE, 533, collision_result.t <= 1.01f);
 
-				distance = (collision_result.t * ray_distances[ray_index]);
+				distance = collision_result.t * ray_distances[ray_index];
 				distance -= vehicle_properties->ai_pathfinding_radius;
 				if (distance / avoidance_distance < 0.1f)
 				{

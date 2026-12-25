@@ -276,8 +276,6 @@ void render_geometry::build_sections(long section_count)
 		connected_section const *c_section = geometry->sections.get_element(section_index);
 		render_section *section = sections.get_element(section_index);
 		array_template<long> connected_triangle_indices;
-		long index;
-		long part_index;
 
 		progress_update(section_index, section_count);
 
@@ -288,14 +286,14 @@ void render_geometry::build_sections(long section_count)
 		section->connected_material_part_indices.resize_fill(geometry->materials.count, NONE);
 
 		connected_triangle_indices.resize_fill(c_section->triangle_count, NONE);
-		for (index = 0; index < c_section->triangle_count; index++)
+		for (long index = 0; index < c_section->triangle_count; index++)
 		{
 			connected_triangle_indices.element(index) = c_section->first_triangle_index + index;
 		}
 		connected_triangle_indices.sort(compare_connected_triangle_indices_by_material, this);
 
-		part_index = NONE;
-		for (index = 0; index < c_section->triangle_count; index++)
+		long part_index = NONE;
+		for (long index = 0; index < c_section->triangle_count; index++)
 		{
 			long connected_triangle_index = connected_triangle_indices.element(index);
 
@@ -314,10 +312,10 @@ void render_geometry::build_sections(long section_count)
 			long vertex_count = part->vertices.count;
 			long triangle_count = part->triangles.count;
 
-			part->section_first_vertex_index = first_vertex_index;
-			part->section_first_triangle_index = first_triangle_index;
 			part->vertex_count = vertex_count;
 			part->triangle_count = triangle_count;
+			part->section_first_vertex_index = first_vertex_index;
+			part->section_first_triangle_index = first_triangle_index;
 			first_vertex_index += vertex_count;
 			first_triangle_index += triangle_count;
 		}
@@ -846,7 +844,6 @@ void render_geometry::build_section_groups()
 		{
 			long section_group_index = section_groups.new_element_index();
 			render_section_group *section_group = section_groups.get_element(section_group_index);
-			long section_index;
 
 			if (has_LODs)
 			{
@@ -856,7 +853,7 @@ void render_geometry::build_section_groups()
 				{
 					LOD_flags_changed = false;
 
-					for (section_index = 0; section_index < sections.count; section_index++)
+					for (long section_index = 0; section_index < sections.count; section_index++)
 					{
 						connected_section const *c_section = geometry->sections.get_element(section_index);
 
@@ -864,20 +861,20 @@ void render_geometry::build_section_groups()
 
 						if (c_section->valid_LOD_flags & ~section_group->LOD_flags)
 						{
-							unsigned long new_LOD_flags = section_group->LOD_flags | c_section->valid_LOD_flags;
+							unsigned long old_LOD_flags = section_group->LOD_flags;
 
-							if (new_LOD_flags != section_group->LOD_flags)
+							section_group->LOD_flags |= c_section->valid_LOD_flags;
+							if (section_group->LOD_flags != old_LOD_flags)
 							{
 								LOD_flags_changed = true;
 							}
-							section_group->LOD_flags = new_LOD_flags;
 						}
 					}
 				}
 				while (LOD_flags_changed);
 			}
 
-			for (section_index = 0; section_index < sections.count; section_index++)
+			for (long section_index = 0; section_index < sections.count; section_index++)
 			{
 				connected_section const *c_section = geometry->sections.get_element(section_index);
 
@@ -3988,13 +3985,12 @@ bool render_geometry::build_part_subparts(long section_index, long part_index, r
 	render_section *section = sections.get_element(section_index);
 	render_part *part = section->parts.get_element(part_index);
 	array_template<long> triangle_subpart_indices;
-	long triangle_index;
 
 	triangle_subpart_indices.resize_fill(part->triangle_count, NONE);
 
 	if (split_subparts_by_rigid_node)
 	{
-		for (triangle_index = 0; triangle_index < part->triangle_count; triangle_index++)
+		for (long triangle_index = 0; triangle_index < part->triangle_count; triangle_index++)
 		{
 			if (triangle_subpart_indices.element(triangle_index) == NONE)
 			{
@@ -4017,7 +4013,7 @@ bool render_geometry::build_part_subparts(long section_index, long part_index, r
 	}
 	else
 	{
-		for (triangle_index = 0; triangle_index < part->triangle_count; triangle_index++)
+		for (long triangle_index = 0; triangle_index < part->triangle_count; triangle_index++)
 		{
 			if (triangle_subpart_indices.element(triangle_index) == NONE)
 			{
@@ -4101,13 +4097,13 @@ real render_geometry::evaluate_subpart(long triangle_count, real_rectangle3d con
 	real width = bounds->x1 - bounds->x0;
 	real depth = bounds->y1 - bounds->y0;
 	real height = bounds->z1 - bounds->z0;
-	real largest_dimension = MAX(width, MAX(depth, height));
+	real largest_dimension = MAX(width, MAX(height, depth));
+	real value = 0.0f;
 	real volume = height * depth * width;
 	real volume_difference = fabsf(maximum_subpart_size - volume);
-	real excess = FLOOR(largest_dimension - maximum_subpart_size * 0.75f, 0.0f);
+	real excess = largest_dimension > maximum_subpart_size * 0.75f ? largest_dimension - maximum_subpart_size * 0.75f : 0.0f;
 	real excess_squared = excess * excess;
 	real shape_difference = fabsf(width - depth) + fabsf(depth - height) + fabsf(height - width);
-	real value = 0.0f;
 
 	if (shape_difference > 0.0f || volume_difference > 0.0f || excess_squared > 0.0f)
 	{
@@ -4155,7 +4151,7 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 						if (section_triangle_index != NONE)
 						{
 							long triangle_index = section_triangle_index - part->section_first_triangle_index;
-							bool rigid_node_matches = rigid_node_index == NONE || get_triangle_rigid_node_index(section, part, triangle_index) == rigid_node_index;
+							bool rigid_node_matches = rigid_node_index != NONE ? get_triangle_rigid_node_index(section, part, triangle_index) == rigid_node_index : true;
 
 							if (triangle_subpart_indices->element(triangle_index) == NONE && rigid_node_matches)
 							{
@@ -4175,8 +4171,8 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 								if (value > best_value)
 								{
 									best_value = value;
-									best_bounds = bounds;
 									best_triangle_index = triangle_index;
+									best_bounds = bounds;
 								}
 							}
 						}
@@ -4229,15 +4225,21 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 		{
 			long section_triangle_index = subpart->triangle_indices.element(index);
 			render_triangle const *triangle = section->triangles.get_element(section_triangle_index);
+			{
+				word vertex_index = (word)triangle->vertex_indices[0];
 
-			word vertex_index;
+				new_indices.new_element() = vertex_index;
+			}
+			{
+				word vertex_index = (word)triangle->vertex_indices[1];
 
-			vertex_index = (word)triangle->vertex_indices[0];
-			new_indices.new_element() = vertex_index;
-			vertex_index = (word)triangle->vertex_indices[1];
-			new_indices.new_element() = vertex_index;
-			vertex_index = (word)triangle->vertex_indices[2];
-			new_indices.new_element() = vertex_index;
+				new_indices.new_element() = vertex_index;
+			}
+			{
+				word vertex_index = (word)triangle->vertex_indices[2];
+
+				new_indices.new_element() = vertex_index;
+			}
 			new_section_triangles.add_element(section->triangles.get_element(section_triangle_index));
 		}
 
@@ -4261,7 +4263,7 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 		triangle->strip_start_index = triangle_index * k_vertices_per_triangle_count + part->section_start_index;
 
 		long connected_triangle_index = triangle->connected_triangle_designator & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK;
-		bool backfacing = CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator);
+		long backfacing = CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator);
 
 		match_assert(THIS_FILE, 6975, connected_triangle_mappings.element(connected_triangle_index).part_index==part_index);
 		connected_triangle_mappings.element(connected_triangle_index).triangle_indices[backfacing] = section_triangle_index;
@@ -4275,7 +4277,7 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 
 void render_geometry::build_transparent_planes()
 {
-	transparent_planes.clear();
+	transparent_planes.resize(0);
 
 	if (has_transparent_planes)
 	{

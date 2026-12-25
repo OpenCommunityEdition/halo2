@@ -45,7 +45,18 @@ struct s_file_reference;
 class intermediate_animation_frame_node
 {
 public:
-	intermediate_animation_frame_node();
+	intermediate_animation_frame_node()
+	{
+		orientation = *global_identity_orientation;
+		compressed_orientation = *global_identity_orientation;
+		local_matrix = *global_identity4x3;
+		world_matrix = *global_identity4x3;
+		compressed_local_matrix = *global_identity4x3;
+		compressed_world_matrix = *global_identity4x3;
+		default_translation = *global_origin3d;
+		unknown_11C = *global_origin3d;
+		unknown_128 = *global_origin3d;
+	}
 
 	real_orientation orientation;
 	real_orientation compressed_orientation;
@@ -68,8 +79,48 @@ public:
 class intermediate_animation_actor_node
 {
 public:
-	intermediate_animation_actor_node();
-	intermediate_animation_actor_node &operator=(intermediate_animation_actor_node const &node);
+	intermediate_animation_actor_node()
+	{
+		name[0] = '\0';
+		parent_node_index = NONE;
+		first_child_node_index = NONE;
+		next_sibling_node_index = NONE;
+		touches_world = false;
+		child_touches_world = false;
+		descendant_touches_world = false;
+	}
+
+	intermediate_animation_actor_node &operator=(intermediate_animation_actor_node const &node)
+	{
+		long index;
+
+		csmemcpy(name, node.name, sizeof(name));
+		parent_node_index = node.parent_node_index;
+		first_child_node_index = node.first_child_node_index;
+		next_sibling_node_index = node.next_sibling_node_index;
+		touches_world = node.touches_world;
+		child_touches_world = node.child_touches_world;
+		descendant_touches_world = node.descendant_touches_world;
+
+		unknown_50.resize_fill(node.unknown_50.count, 0);
+		for (index = 0; index<unknown_50.count; index++)
+		{
+			*unknown_50.get_element(index) = *node.unknown_50.get_element(index);
+		}
+
+		for (long stream_index = 0; stream_index<NUMBER_OF_INTERMEDIATE_ANIMATION_STREAMS; stream_index++)
+		{
+			keyframe_frame_indices[stream_index].resize_fill(node.keyframe_frame_indices[stream_index].count, 0);
+
+			/* an original bug: the count of the other array */
+			for (index = 0; index<unknown_50.count; index++)
+			{
+				*keyframe_frame_indices[stream_index].get_element(index) = *node.keyframe_frame_indices[stream_index].get_element(index);
+			}
+		}
+
+		return *this;
+	}
 
 	char name[32];
 	short parent_node_index;
@@ -85,7 +136,14 @@ public:
 class intermediate_animation_actor
 {
 public:
-	intermediate_animation_actor();
+	intermediate_animation_actor()
+	{
+		name[0] = '\0';
+		node_count = NONE;
+		node_list_checksum = 0;
+		biped_control_orientations.clear();
+	}
+
 	real_orientation *get_biped_control_orientation(long frame_index);
 
 	char name[32];
@@ -99,7 +157,14 @@ public:
 class intermediate_animation
 {
 public:
-	intermediate_animation();
+	intermediate_animation()
+	{
+		parent_directory_name[0] = '\0';
+		name[0] = '\0';
+		export_time = NONE;
+		frame_rate = -1.0f;
+		frame_count = NONE;
+	}
 
 	char parent_directory_name[256];
 	char name[256];

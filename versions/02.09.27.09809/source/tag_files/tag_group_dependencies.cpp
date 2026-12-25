@@ -42,8 +42,8 @@ public:
 	c_tag_reload_graph() :
 		m_maximum_depth(0)
 	{
-		csmemset(&m_links, 0, sizeof(m_links));
-		csmemset(&m_depths, NONE, sizeof(m_depths));
+		csmemset(m_links.get_elements(), 0, m_links.get_total_element_size());
+		csmemset(m_depths.get_elements(), NONE, m_depths.get_total_element_size());
 	}
 
 	void add_dependency(long parent_tag_index, long child_tag_index);
@@ -55,6 +55,11 @@ private:
 		long tag_index;
 		s_dependency *next;
 	};
+
+	s_dependency *allocate_dependency()
+	{
+		return m_dependencies.get(m_dependencies.push());
+	}
 
 	long compute_depth(long tag_index);
 	void compute_depths();
@@ -138,6 +143,22 @@ void tag_group_dependencies_register_tag_get(long accessed_tag_index)
 	tag_group_dependencies_add_link(g_tracked_tag_index, accessed_tag_index);
 }
 
+static void tag_group_dependencies_add_link(long parent_tag_index, long child_tag_index)
+{
+	if (parent_tag_index != NONE && parent_tag_index != child_tag_index)
+	{
+		if (tag_marked_for_reload(child_tag_index))
+		{
+			tag_group_dependencies_reload_tag(child_tag_index);
+		}
+
+		match_vassert(THIS_FILE, 156, g_suppress_tag_get_before_reload_check || !tag_marked_for_reload(child_tag_index), "g_suppress_tag_get_before_reload_check || !tag_needs_reloading(child_tag_index)");
+
+		g_tag_dependent_link_set.insert(std::make_pair(child_tag_index, parent_tag_index));
+		g_tag_parent_link_set.insert(std::make_pair(parent_tag_index, child_tag_index));
+	}
+}
+
 void tag_group_dependencies_register_tag_unload(long unloaded_tag_index)
 {
 	match_assert(THIS_FILE, 168, g_tag_parent_link_set.size()==g_tag_dependent_link_set.size());
@@ -148,6 +169,24 @@ void tag_group_dependencies_register_tag_unload(long unloaded_tag_index)
 	match_assert(THIS_FILE, 173, g_tag_parent_link_set.size()==g_tag_dependent_link_set.size());
 }
 
+static void tag_link_sets_remove_tag(long tag_index, t_tag_link_set *master_link_set, t_tag_link_set *slave_link_set)
+{
+	match_assert(THIS_FILE, 183, master_link_set);
+	match_assert(THIS_FILE, 184, slave_link_set);
+
+	t_tag_link_range range = tag_link_set_get_range(master_link_set, tag_index);
+
+	for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
+	{
+		long master_tag_index = iterator->first;
+		long slave_tag_index = iterator->second;
+
+		slave_link_set->erase(std::make_pair(slave_tag_index, master_tag_index));
+	}
+
+	master_link_set->erase(range.first, range.second);
+}
+
 void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *tag_marker)
 {
 	match_assert(THIS_FILE, 204, tag_marker);
@@ -156,8 +195,9 @@ void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *ta
 	{
 		tag_mark_for_reload(tag_index);
 
-		t_tag_link_range range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
+		t_tag_link_range range;
 
+		range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 		{
 			tag_group_dependencies_mark_tag_for_reload(iterator->second, tag_marker);
@@ -168,12 +208,13 @@ void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *ta
 void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 {
 	e_tag_reload_stage old_reload_stage = tag_get_reload_stage();
+
+	tag_set_reload_stage(reload_stage);
+
 	c_tag_reload_graph graph;
 	c_tag_marker tag_marker;
 	tag_iterator iterator;
 	long tag_index;
-
-	tag_set_reload_stage(reload_stage);
 
 	tag_iterator_new(&iterator, NONE);
 	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
@@ -188,16 +229,33 @@ void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 	tag_set_reload_stage(old_reload_stage);
 }
 
+static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_reload_graph *graph, c_tag_marker *tag_marker)
+{
+	match_assert(THIS_FILE, 282, tag_marker);
+
+	if (tag_marker->mark(tag_index))
+	{
+		t_tag_link_range range;
+
+		range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
+		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
+		{
+			graph->add_dependency(iterator->second, tag_index);
+			tag_group_dependencies_build_reload_graph(iterator->second, graph, tag_marker);
+		}
+	}
+}
+
 long tag_group_dependencies_reload_tag(long tag_index)
 {
 	long result = tag_index;
 
 	if (tag_marked_for_reload(tag_index))
 	{
+		match_warn(THIS_FILE, 309, tag_valid_for_reload_stage(tag_index));
+
 		c_static_stack<long, k_maximum_marked_tags> child_tag_indices;
 		t_tag_link_range range;
-
-		match_warn(THIS_FILE, 309, tag_valid_for_reload_stage(tag_index));
 
 		range = tag_link_set_get_range(&g_tag_parent_link_set, tag_index);
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
@@ -230,68 +288,20 @@ long tag_group_dependencies_reload_tag(long tag_index)
 	return result;
 }
 
-/* ---------- private code */
-
 static t_tag_link_range tag_link_set_get_range(t_tag_link_set *tag_link_set, unsigned long tag_index)
 {
 	match_assert(THIS_FILE, 358, tag_link_set);
 
-	return t_tag_link_range(
-		tag_link_set->lower_bound(t_tag_link(tag_index, 0)),
-		tag_link_set->upper_bound(t_tag_link(tag_index, 0xFFFFFFFF)));
-}
+	t_tag_link upper = std::make_pair(tag_index, 0xFFFFFFFF);
+	t_tag_link lower = std::make_pair(tag_index, 0);
 
-static void tag_link_sets_remove_tag(long tag_index, t_tag_link_set *master_link_set, t_tag_link_set *slave_link_set)
-{
-	match_assert(THIS_FILE, 183, master_link_set);
-	match_assert(THIS_FILE, 184, slave_link_set);
-
-	t_tag_link_range range = tag_link_set_get_range(master_link_set, tag_index);
-
-	for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
-	{
-		slave_link_set->erase(t_tag_link(iterator->second, iterator->first));
-	}
-
-	master_link_set->erase(range.first, range.second);
-}
-
-static void tag_group_dependencies_add_link(long parent_tag_index, long child_tag_index)
-{
-	if (parent_tag_index != NONE && parent_tag_index != child_tag_index)
-	{
-		if (tag_marked_for_reload(child_tag_index))
-		{
-			tag_group_dependencies_reload_tag(child_tag_index);
-		}
-
-		match_vassert(THIS_FILE, 156, g_suppress_tag_get_before_reload_check || !tag_marked_for_reload(child_tag_index), "g_suppress_tag_get_before_reload_check || !tag_needs_reloading(child_tag_index)");
-
-		g_tag_dependent_link_set.insert(t_tag_link(child_tag_index, parent_tag_index));
-		g_tag_parent_link_set.insert(t_tag_link(parent_tag_index, child_tag_index));
-	}
-}
-
-static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_reload_graph *graph, c_tag_marker *tag_marker)
-{
-	match_assert(THIS_FILE, 282, tag_marker);
-
-	if (tag_marker->mark(tag_index))
-	{
-		t_tag_link_range range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
-
-		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
-		{
-			graph->add_dependency(iterator->second, tag_index);
-			tag_group_dependencies_build_reload_graph(iterator->second, graph, tag_marker);
-		}
-	}
+	return std::make_pair(tag_link_set->lower_bound(lower), tag_link_set->upper_bound(upper));
 }
 
 void c_tag_reload_graph::add_dependency(long parent_tag_index, long child_tag_index)
 {
 	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(parent_tag_index);
-	s_dependency *dependency = m_dependencies.get(m_dependencies.push());
+	s_dependency *dependency = allocate_dependency();
 
 	dependency->tag_index = child_tag_index;
 	dependency->next = m_links[absolute_index];
@@ -352,8 +362,7 @@ void c_tag_reload_graph::reload_tags()
 {
 	compute_depths();
 
-	long maximum_depth = m_maximum_depth;
-	for (long depth = 0; depth <= maximum_depth; depth++)
+	for (long depth = 0, maximum_depth = m_maximum_depth; depth <= maximum_depth; depth++)
 	{
 		tag_iterator iterator;
 		long tag_index;
@@ -374,6 +383,21 @@ void c_tag_reload_graph::reload_tags()
 			}
 		}
 	}
+}
+
+c_tag_marker::c_tag_marker() :
+	m_marked_tags(k_maximum_marked_tags, 0)
+{
+}
+
+bool c_tag_marker::mark(long tag_index)
+{
+	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
+	bool marked = m_marked_tags.test(absolute_index);
+
+	m_marked_tags.set(absolute_index, true);
+
+	return !marked;
 }
 #else // TAG_BUILD
 

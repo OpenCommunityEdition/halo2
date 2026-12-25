@@ -18,6 +18,7 @@ class connected_geometry_serializer : public c_file_serializer
 {
 public:
 	connected_geometry_serializer(connected_geometry *geometry, s_file_reference const *file, bool writing);
+	~connected_geometry_serializer(void);
 
 	bool serialize(void);
 

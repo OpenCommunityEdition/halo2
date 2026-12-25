@@ -37,7 +37,9 @@ void tag_mover::add_tag(unsigned long group_tag, char const* name, char const* r
 	m_entries.push_back(tag_entry());
 	m_entries.back().group_tag = group_tag;
 	m_entries.back().name = name;
-	m_entries.back().relative_name = name + (tag_name_strip_path(root_path) - root_path);
+	char const* relative_name = tag_name_strip_path(root_path);
+
+	m_entries.back().relative_name = name + (relative_name - root_path);
 }
 
 void tag_mover::add_tag(unsigned long group_tag, char const* name)
@@ -211,10 +213,11 @@ void tag_mover::move_tags()
 
 	progress_new("preparing referrent tags");
 
+	long referrent_index = 0;
 	std::set<c_tag_description>::iterator tag = referrent_tags.begin();
 	std::set<c_tag_description>::iterator end = referrent_tags.end();
 
-	for (long referrent_index = 0; tag != end; ++tag, ++referrent_index)
+	for (; tag != end; ++tag, ++referrent_index)
 	{
 		progress_update(referrent_index, referrent_tags.size());
 
@@ -313,7 +316,7 @@ void tag_mover::import_list(char const* path, bool clear)
 				parser.get_string(group_name, sizeof(group_name), ',');
 				parser.get_string(name, sizeof(name), ',');
 				parser.get_string(new_name, sizeof(new_name), ',');
-				if (group_name[0] && name[0] && new_name[0])
+				if (group_name && group_name[0] && name && name[0] && new_name && new_name[0])
 				{
 					PathRemoveBlanks(group_name);
 					PathRemoveBlanks(name);

@@ -53,6 +53,11 @@ enum
 class c_shader_template_interface : public c_tag_template_interface
 {
 public:
+	c_shader_template_interface()
+	{
+		m_tag_index = NONE;
+	}
+
 	virtual tag_reference *get_template_reference(tag_reference_definition const **out_definition);
 	virtual bool fill_layout(long template_tag_index, s_tag_template_layout *layout);
 	virtual bool get_parameter_help(long template_tag_index, long category_index, long parameter_index, e_tag_template_help_type help_type, s_tag_template_parameter_help *help);
@@ -198,6 +203,9 @@ static real shader_template_parameter_get_default_animation_value(s_shader_templ
 		case _shader_animation_type_bitmap_scale_z:
 			value = shader_template_parameter->bitmap_scale;
 			break;
+		case _shader_animation_type_bitmap_rotation_axis_x:
+			value = 1.0f;
+			break;
 		case _shader_animation_type_bitmap_translation_x:
 		case _shader_animation_type_bitmap_translation_y:
 		case _shader_animation_type_bitmap_translation_z:
@@ -206,9 +214,6 @@ static real shader_template_parameter_get_default_animation_value(s_shader_templ
 		case _shader_animation_type_bitmap_rotation_axis_z:
 		case _shader_animation_type_bitmap_index:
 			value = 0.0f;
-			break;
-		case _shader_animation_type_bitmap_rotation_axis_x:
-			value = 1.0f;
 			break;
 		case _shader_animation_type_value:
 			value = shader_template_parameter->default_value;
@@ -316,7 +321,9 @@ static long find_or_create_shader_parameter(tag_block *parameters, s_shader_temp
 			}
 			else
 			{
-				function->set_clamp_range_min(shader_template_parameter_get_default_animation_value(shader_template_parameter, animation_type));
+				real default_value = shader_template_parameter_get_default_animation_value(shader_template_parameter, animation_type);
+
+				function->set_clamp_range_min(default_value);
 				function->set_clamp_range_max(1.0f);
 			}
 
@@ -326,7 +333,7 @@ static long find_or_create_shader_parameter(tag_block *parameters, s_shader_temp
 	return shader_parameter_index;
 }
 
-static s_shader_light_response_definition *shader_template_get_light_response(s_shader_template *shader_template)
+static s_shader_light_response_definition *shader_template_get_light_response(long tag_index, c_shader_tag_interface *shader_interface, s_shader_template *shader_template)
 {
 	s_shader_light_response_definition *light_response = NULL;
 
@@ -353,7 +360,7 @@ static s_shader_template_parameter *get_shader_template_parameter(long tag_index
 	}
 	else
 	{
-		s_shader_light_response_definition *light_response = shader_template_get_light_response(shader_template);
+		s_shader_light_response_definition *light_response = shader_template_get_light_response(tag_index, shader_interface, shader_template);
 		long light_response_category_index = category_index - shader_template->categories.count;
 
 		if (light_response && PIN(light_response_category_index, 0, light_response->categories.count - 1) == light_response_category_index)
@@ -578,7 +585,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 {
 	s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
-	s_shader_light_response_definition *light_response = shader_template_get_light_response(shader_template);
+	s_shader_light_response_definition *light_response = shader_template_get_light_response(m_tag_index, shader_interface, shader_template);
 
 	layout->category_count = 0;
 
@@ -598,7 +605,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->type = _field_string_id;
 			parameter->definition = &g_material_string_editor;
 			parameter->index = _standard_parameter_material_name;
-			parameter->id = 'stid';
+			parameter->id = 'sted';
 		}
 
 		if (shader_interface->get_flags(m_tag_index))
@@ -688,7 +695,81 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 		c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_interface, shader_template, category_index, parameter_index);
 
-		if (SHADER_PARAMETER_INDEX_IS_ANIMATION(parameter_index))
+		if (!SHADER_PARAMETER_INDEX_IS_ANIMATION(parameter_index))
+		{
+			if (shader_template_parameter)
+			{
+				if (help_type == _tag_template_help_type_explanation)
+				{
+					if (shader_template_parameter->explanation.size > 1)
+					{
+						csstrnzcpy(help->text, (char const *)shader_template_parameter->explanation.address, sizeof(help->text));
+					}
+					else
+					{
+						csstrnzcpy(help->text, "help naughtzee says - NO HELP FOR YOU!", sizeof(help->text));
+					}
+				}
+				else
+				{
+					void *address = NULL;
+
+					if (help_type == _tag_template_help_type_default_value)
+					{
+						address = get_default_parameter(template_tag_index, category_index, parameter_index);
+					}
+					else if (help_type == _tag_template_help_type_value)
+					{
+						address = get_parameter(template_tag_index, category_index, parameter_index, 0);
+					}
+
+					if (address)
+					{
+						if (shader_template_parameter->type == _shader_parameter_type_value)
+						{
+							csnzprintf(help->text, sizeof(help->text), "%9f", *(real *)address);
+						}
+						else if (shader_template_parameter->type == _shader_parameter_type_color)
+						{
+							real_rgb_color color = *(real_rgb_color *)address;
+							unsigned long pixel;
+
+							color.red = PIN(color.red, 0.0f, 1.0f);
+							color.green = PIN(color.green, 0.0f, 1.0f);
+							color.blue = PIN(color.blue, 0.0f, 1.0f);
+							pixel = real_rgb_color_to_pixel32(&color);
+							csnzprintf(help->text, sizeof(help->text), "R=%d G=%d B=%d", (pixel >> 16) & 0xff, (pixel >> 8) & 0xff, pixel & 0xff);
+						}
+						else if (shader_template_parameter->type == _shader_parameter_type_bitmap)
+						{
+							tag_reference *reference = (tag_reference *)address;
+							long bitmap_group_index = tag_load(reference->group_tag, reference->name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_orphan_bit));
+
+							if (*reference->name)
+							{
+								csstrnzcpy(help->text, reference->name, sizeof(help->text));
+							}
+
+							if (bitmap_group_index != NONE)
+							{
+								bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+
+								if (group->bitmaps.count > 0)
+								{
+									bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+
+									help->bitmap = extract_build_debug_plate(bitmap, false, false, false, group->flags);
+									SET_FLAG(help->flags, _tag_template_parameter_help_bitmap_bit, help->bitmap != NULL);
+								}
+
+								tag_unload(bitmap_group_index);
+							}
+						}
+					}
+				}
+			}
+		}
+		else
 		{
 			long animation_type = SHADER_PARAMETER_INDEX_GET_ANIMATION_TYPE(parameter_index);
 
@@ -713,77 +794,6 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 
 			SET_FLAG(help->flags, _tag_template_parameter_help_text_bit, true);
 		}
-		else if (shader_template_parameter)
-		{
-			if (help_type == _tag_template_help_type_explanation)
-			{
-				if (shader_template_parameter->explanation.size > 1)
-				{
-					csstrnzcpy(help->text, (char const *)shader_template_parameter->explanation.address, sizeof(help->text));
-				}
-				else
-				{
-					csstrnzcpy(help->text, "help naughtzee says - NO HELP FOR YOU!", sizeof(help->text));
-				}
-			}
-			else
-			{
-				void *address = NULL;
-
-				if (help_type == _tag_template_help_type_default_value)
-				{
-					address = get_default_parameter(template_tag_index, category_index, parameter_index);
-				}
-				else if (help_type == _tag_template_help_type_value)
-				{
-					address = get_parameter(template_tag_index, category_index, parameter_index, 0);
-				}
-
-				if (address)
-				{
-					if (shader_template_parameter->type == _shader_parameter_type_value)
-					{
-						csnzprintf(help->text, sizeof(help->text), "%9f", *(real *)address);
-					}
-					else if (shader_template_parameter->type == _shader_parameter_type_color)
-					{
-						real_rgb_color color = *(real_rgb_color *)address;
-						unsigned long pixel;
-
-						color.red = PIN(color.red, 0.0f, 1.0f);
-						color.green = PIN(color.green, 0.0f, 1.0f);
-						color.blue = PIN(color.blue, 0.0f, 1.0f);
-						pixel = real_rgb_color_to_pixel32(&color);
-						csnzprintf(help->text, sizeof(help->text), "R=%d G=%d B=%d", (pixel >> 16) & 0xff, (pixel >> 8) & 0xff, pixel & 0xff);
-					}
-					else if (shader_template_parameter->type == _shader_parameter_type_bitmap)
-					{
-						tag_reference *reference = (tag_reference *)address;
-						long bitmap_group_index = tag_load(reference->group_tag, reference->name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_orphan_bit));
-
-						if (*reference->name)
-						{
-							csstrnzcpy(help->text, reference->name, sizeof(help->text));
-						}
-
-						if (bitmap_group_index != NONE)
-						{
-							bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
-
-							if (group->bitmaps.count > 0)
-							{
-								bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
-
-								help->bitmap = extract_build_debug_plate(bitmap, false, false, false, group->flags);
-								SET_FLAG(help->flags, _tag_template_parameter_help_bitmap_bit, help->bitmap != NULL);
-							}
-
-							tag_unload(bitmap_group_index);
-						}
-					}
-				}
-			}
-		}
 	}
 
 	return true;
@@ -791,9 +801,9 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 
 void *c_shader_template_interface::get_default_parameter(long template_tag_index, long category_index, long parameter_index)
 {
+	void *address = NULL;
 	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 	s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
-	void *address = NULL;
 
 	if (category_index != NONE)
 	{
@@ -877,15 +887,13 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 		switch (parameter_index)
 		{
 			case _standard_parameter_material_name:
-			{
-				string_id *material_name = shader_interface->get_material_name(m_tag_index);
+				address = shader_interface->get_material_name(m_tag_index);
 
-				if (material_name && (TEST_FLAG(flags, _tag_template_get_parameter_create_bit) || *material_name != _string_id_empty_string))
+				if (address && !TEST_FLAG(flags, _tag_template_get_parameter_create_bit) && *(string_id *)address == _string_id_empty_string)
 				{
-					address = material_name;
+					address = NULL;
 				}
 				break;
-			}
 			case _standard_parameter_flags:
 				address = shader_interface->get_flags(m_tag_index);
 				break;

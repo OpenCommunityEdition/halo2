@@ -279,7 +279,7 @@ public:
 			established = true;
 			break;
 		default:
-			match_unreachable(NETWORK_SESSION_H, 1437);
+			match_unreachable(NETWORK_SESSION_H, 1439);
 			break;
 		}
 

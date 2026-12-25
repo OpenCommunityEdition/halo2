@@ -78,9 +78,9 @@ BOOL c_ai_dialogue_document::OnSaveDocument(LPCTSTR path)
 	errors_clear();
 
 	std::set<long> unsaved_sounds;
-	std::set<long>::iterator end = m_modified_sounds.end();
+	std::set<long>::const_iterator end = m_modified_sounds.end();
 
-	for (std::set<long>::iterator sound = m_modified_sounds.begin(); sound != end; ++sound)
+	for (std::set<long>::const_iterator sound = m_modified_sounds.begin(); sound != end; ++sound)
 	{
 		if (!tags_interface::tag_save(*sound, NULL))
 		{

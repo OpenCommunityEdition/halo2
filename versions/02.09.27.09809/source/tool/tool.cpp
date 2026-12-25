@@ -5,7 +5,6 @@
 #include "cseries/cseries_windows.h"
 #include "cseries/cseries_windows_debug.h"
 #include "cseries/debug_memory.h"
-#include "cseries/file_change_watch.h"
 #include "cseries/progress.h"
 #include "cseries/sort.h"
 #include "cseries/threads.h"
@@ -18,6 +17,7 @@
 #include "memory/array.h"
 #include "memory/static_arrays.h"
 #include "shell/shell.h"
+#include "tag_files/file_change_monitor.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_import_definitions.h"
 #include "tool/import_bitmaps.h"
@@ -355,12 +355,15 @@ bool tool_build_paths(char const *source_name, char const *data_directory_name, 
 		file_reference_create_from_path(directory, path, true);
 	}
 
-	csstrnzcpy(tag_directory_name, source_name, k_maximum_filename_length);
-	while (strchr(tag_directory_name, '/'))
+	if (tag_directory_name)
 	{
-		*strchr(tag_directory_name, '/') = '\\';
+		csstrnzcpy(tag_directory_name, source_name, k_maximum_filename_length);
+		while (strchr(tag_directory_name, '/'))
+		{
+			*strchr(tag_directory_name, '/') = '\\';
+		}
+		csstrnlwr(tag_directory_name, k_maximum_filename_length);
 	}
-	csstrnlwr(tag_directory_name, k_maximum_filename_length);
 
 	if (tag_name)
 	{
@@ -400,7 +403,12 @@ static import_class const *get_import_class_by_verb(char *verb)
 
 static void print_import_class_usage(import_class const *import)
 {
-	char const *verb = IMPORT_CLASS_VERB(import);
+	char const *verb = import->verb;
+
+	if (*verb == '~')
+	{
+		verb++;
+	}
 
 	if (verb)
 	{
@@ -439,8 +447,8 @@ import_definitions_scope::import_definitions_scope(import_definition *definition
 
 import_definitions_scope::~import_definitions_scope()
 {
-	global_import_definition_count = old_definition_count;
 	global_import_definitions = old_definitions;
+	global_import_definition_count = old_definition_count;
 }
 
 static import_definition *get_import_definition(short index)
@@ -521,7 +529,7 @@ bool use_import_definitions(import_definition *definitions, short definition_cou
 		{
 			long last_file_index = 0;
 
-			for (long file_index = 1; file_index < file_count; file_index++)
+			for (short file_index = 1; file_index < file_count; file_index++)
 			{
 				if (get_import_definition_from_file_reference(&files[file_index]))
 				{
@@ -572,7 +580,7 @@ bool use_import_definitions(import_definition *definitions, short definition_cou
 	return success;
 }
 
-static void import_file_changed(import_definition_file_watch_context *context, file_change_type change_type, s_file_reference const *file)
+static void import_file_changed(import_definition_file_watch_context *context, long action, s_file_reference const *file)
 {
 	import_definition *definition = get_import_definition_from_file_reference(file);
 
@@ -602,13 +610,13 @@ static void import_file_changed(import_definition_file_watch_context *context, f
 
 void data_change_watch_with_import_definitions(import_definition *definitions, short definition_count, s_file_reference const *directory, void *user_data)
 {
-	unsigned long watch;
+	c_file_change_monitor *monitor;
 
-	file_change_watch_initialize();
+	file_change_monitor_initialize();
 
-	watch = file_change_watch_create(directory, true);
+	monitor = file_change_monitor_new(directory, true);
 	data_change_watch_active = true;
-	if (watch != NONE)
+	if (monitor != (c_file_change_monitor *)NONE)
 	{
 		import_definition_file_watch_context context;
 		bool done;
@@ -624,7 +632,7 @@ void data_change_watch_with_import_definitions(import_definition *definitions, s
 		{
 			import_definitions_scope scope(definitions, definition_count);
 
-			file_change_watch_do_work(watch, (file_change_callback)import_file_changed, &context, true, &done);
+			file_change_monitor_update(monitor, (file_change_callback)import_file_changed, &context, true, &done);
 		}
 
 		for (index = 0; index < global_import_definition_count; index++)
@@ -637,11 +645,11 @@ void data_change_watch_with_import_definitions(import_definition *definitions, s
 			}
 		}
 
-		file_change_watch_delete(watch);
+		file_change_monitor_delete(monitor);
 	}
 
 	data_change_watch_active = false;
-	file_change_watch_dispose();
+	file_change_monitor_dispose();
 }
 
 static short get_command_line(char ***arguments)
@@ -663,7 +671,7 @@ static short get_command_line(char ***arguments)
 	}
 
 	*arguments = command_argv;
-	argument = strtok(command_line, separators);
+	argument = strtok_debug(command_line, separators);
 	while (argument && argument_count < k_maximum_command_arguments)
 	{
 
@@ -678,7 +686,7 @@ static short get_command_line(char ***arguments)
 
 		(*arguments)[argument_count++] = argument;
 		argument += strlen(argument) + 1;
-		argument = strtok(argument, separators);
+		argument = strtok_debug(argument, separators);
 	}
 
 	return argument_count;
@@ -761,11 +769,12 @@ void tool_progress_initialize(void)
 static bool compare_import_file(s_file_reference *file, void *user_data)
 {
 	import_file_comparison *comparison = (import_file_comparison *)user_data;
+	tag_import_info const *import_info = comparison->import_info;
 	bool result = false;
 
-	if (!comparison->changed && comparison->file_index == PIN(comparison->file_index, 0, comparison->import_info->files.count - 1))
+	if (!comparison->changed && PIN(comparison->file_index, 0, import_info->files.count - 1) == comparison->file_index)
 	{
-		tag_import_file const *import_file = TAG_BLOCK_GET_ELEMENT(&comparison->import_info->files, comparison->file_index, tag_import_file);
+		tag_import_file const *import_file = TAG_BLOCK_GET_ELEMENT(&import_info->files, comparison->file_index, tag_import_file);
 		char name[k_maximum_filename_length];
 		s_file_last_modification_date date;
 		unsigned long size;
@@ -773,7 +782,7 @@ static bool compare_import_file(s_file_reference *file, void *user_data)
 		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
 		result = file_get_last_modification_date(file, &date) && file_get_size(file, &size);
 
-		if (size == import_file->size && file_compare_last_modification_dates(&date, (s_file_last_modification_date const *)import_file->unused0) == 0 && !strcmp(name, import_file->path))
+		if (size == import_file->size && file_compare_last_modification_dates(&date, &import_file->file_date) == 0 && !strcmp(name, import_file->path))
 		{
 			comparison->file_index++;
 		}
@@ -795,7 +804,7 @@ bool tool_import_file_needed(tag_block const *import_info_block, s_file_referenc
 {
 	bool result = true;
 
-	if (data_change_watch_active && import_info_block->count > 0)
+	if (data_change_watch_active && import_info_block->count != 0)
 	{
 		tag_import_info const *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
 		char user_name[TAG_IMPORT_STRING_LENGTH];
@@ -925,7 +934,7 @@ bool tool_import_files_needed(tag_block const *import_info_block, import_definit
 {
 	bool result = true;
 
-	if (data_change_watch_active && import_info_block->count > 0)
+	if (data_change_watch_active && import_info_block->count != 0)
 	{
 		tag_import_info const *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
 		char user_name[TAG_IMPORT_STRING_LENGTH];
@@ -933,12 +942,14 @@ bool tool_import_files_needed(tag_block const *import_info_block, import_definit
 		system_get_user_name(user_name, sizeof(user_name));
 		if (!strcmp(import_info->version, shell_get_version()) && !strcmp(import_info->culprit, user_name))
 		{
-			array_template<import_definition> comparison_definitions;
 			import_file_comparison comparison;
 
 			comparison.import_info = import_info;
 			comparison.file_index = 0;
 			comparison.changed = false;
+
+			array_template<import_definition> comparison_definitions;
+
 			comparison_definitions.resize(definition_count);
 			for (long definition_index = 0; definition_index < definition_count; definition_index++)
 			{

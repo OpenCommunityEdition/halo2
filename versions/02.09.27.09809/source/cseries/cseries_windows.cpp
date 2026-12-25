@@ -191,7 +191,7 @@ bool system_unique_identifiers_equal(system_unique_identifier const *identifier1
 
 unsigned long system_milliseconds(void)
 {
-	return GetTickCount();
+	return timeGetTime();
 }
 
 unsigned long system_seconds(void)

@@ -412,9 +412,9 @@ public:
 // Operations
 ///////////////////////////////////////////////////////////////////////////////////
 public:
-	int  InsertColumn(LPCTSTR strHeading, UINT nFormat = DT_CENTER|DT_VCENTER|DT_SINGLELINE,
+	int  InsertColumn(CString strHeading, UINT nFormat = DT_CENTER|DT_VCENTER|DT_SINGLELINE,
 					  int nColumn = -1, BOOL bResetScroll = TRUE);
-	int  InsertRow(LPCTSTR strHeading, int nRow = -1);
+	int  InsertRow(CString strHeading, int nRow = -1);
 	BOOL DeleteColumn(int nColumn);
 	BOOL DeleteRow(int nRow);
 	BOOL DeleteNonFixedRows();
@@ -552,7 +552,7 @@ public:
 	virtual ~CGridCtrl();
 
 protected:
-	BOOL RegisterWindowClass();
+	static BOOL RegisterWindowClass();
 	BOOL Initialise();
 	void SetupDefaultCells();
 
@@ -815,59 +815,6 @@ inline CGridCellBase* CGridCtrl::GetDefaultCell(BOOL bFixedRow, BOOL bFixedCol) 
 	return (CGridCellBase*) &m_cellDefault;
 }
 
-inline CGridCellBase* CGridCtrl::GetCell(int nRow, int nCol) const
-{
-	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
-		return NULL;
-
-	if (GetVirtualMode())
-	{
-		CGridCellBase* pCell = GetDefaultCell(nRow < m_nFixedRows, nCol < m_nFixedCols);
-		static GV_DISPINFO gvdi;
-		gvdi.item.row     = nRow;
-		gvdi.item.col     = nCol;
-		gvdi.item.mask    = 0xFFFFFFFF;
-		gvdi.item.nState  = 0;
-		gvdi.item.nFormat = pCell->GetFormat();
-		gvdi.item.iImage  = pCell->GetImage();
-		gvdi.item.crBkClr = pCell->GetBackClr();
-		gvdi.item.crFgClr = pCell->GetTextClr();
-		gvdi.item.lParam  = pCell->GetData();
-		memcpy(&gvdi.item.lfFont, pCell->GetFont(), sizeof(LOGFONT));
-		gvdi.item.nMargin = pCell->GetMargin();
-		gvdi.item.strText.Empty();
-
-		// Fix the state bits
-		if (IsCellSelected(nRow, nCol))   gvdi.item.nState |= GVIS_SELECTED;
-		if (nRow < GetFixedRowCount())    gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDROW);
-		if (nCol < GetFixedColumnCount()) gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDCOL);
-		if (GetFocusCell() == CCellID(nRow, nCol)) gvdi.item.nState |= GVIS_FOCUSED;
-		
-		if (m_pfnCallback)
-			m_pfnCallback(&gvdi, m_lParam);
-		else
-			SendDisplayRequestToParent(&gvdi);
-
-		static CGridCell cell;
-		cell.SetState(gvdi.item.nState);
-		cell.SetFormat(gvdi.item.nFormat);
-		cell.SetImage(gvdi.item.iImage);
-		cell.SetBackClr(gvdi.item.crBkClr);
-		cell.SetTextClr(gvdi.item.crFgClr);
-		cell.SetData(gvdi.item.lParam);
-		cell.SetFont(&(gvdi.item.lfFont));
-		cell.SetMargin(gvdi.item.nMargin);
-		cell.SetText(gvdi.item.strText);
-		cell.SetGrid((CGridCtrl*)this);
-
-		return (CGridCellBase*) &cell;
-	}
-
-	GRID_ROW* pRow = m_RowData[nRow];
-	if (!pRow) return NULL;
-	return pRow->GetAt(nCol);
-}
-
 inline BOOL CGridCtrl::SetCell(int nRow, int nCol, CGridCellBase* pCell)
 {
 	if (GetVirtualMode())
@@ -878,8 +825,6 @@ inline BOOL CGridCtrl::SetCell(int nRow, int nCol, CGridCellBase* pCell)
 
 	GRID_ROW* pRow = m_RowData[nRow];
 	if (!pRow) return FALSE;
-
-	DestroyCell(nRow, nCol);
 
 	pCell->SetCoords( nRow, nCol);
 	pRow->SetAt(nCol, pCell);

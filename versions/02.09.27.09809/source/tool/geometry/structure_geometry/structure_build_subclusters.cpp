@@ -27,11 +27,11 @@ bool structure_builder::build_subclusters()
 
 bool structure_builder::divide_geometry_by_subclusters()
 {
-	bool success;
+	bool success = true;
 
 	match_assert(THIS_FILE, 47, !TEST_BIT(status_flags, _structure_builder_status_divided_triangles_by_subsection_bit));
 
-	success = ::divide_geometry_by_subclusters(&clusters, &connected_triangle_subcluster_indices, connected);
+	success = success && ::divide_geometry_by_subclusters(&clusters, &connected_triangle_subcluster_indices, connected);
 	SET_FLAG(status_flags, _structure_builder_status_divided_triangles_by_subsection_bit, true);
 	connected->assert_geometry_is_valid();
 	connected->assert_meta_info_is_valid();

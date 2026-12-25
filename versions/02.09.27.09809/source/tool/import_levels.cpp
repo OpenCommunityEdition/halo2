@@ -37,7 +37,7 @@ enum
 
 /* ---------- prototypes */
 
-static void import_campaign_level(s_scenario_patch_file const *patch);
+void import_campaign_level(s_scenario_patch_file const *patch);
 static void import_multiplayer_level(s_scenario_patch_file const *patch);
 static void import_patch_file(s_file_reference *file);
 static void import_patch_files(void);
@@ -51,7 +51,7 @@ static long g_campaign_level_count;
 
 /* ---------- code */
 
-static void import_campaign_level(s_scenario_patch_file const *patch)
+void import_campaign_level(s_scenario_patch_file const *patch)
 {
 	s_campaign_ui_level_definition *level = TAG_BLOCK_GET_ELEMENT(&g_ui_levels->campaign_levels, g_campaign_level_count, s_campaign_ui_level_definition);
 	s_campaign_runtime_level_definition *runtime_level = TAG_BLOCK_GET_ELEMENT(&g_runtime_levels->campaign_levels, g_campaign_level_count, s_campaign_runtime_level_definition);
@@ -108,11 +108,10 @@ static void import_campaign_level(s_scenario_patch_file const *patch)
 	{
 		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_index);
 		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+		long pixel_index = 0;
 
 		if (bitmap->width == k_level_bitmap_width && bitmap->height == k_level_bitmap_height)
 		{
-			unsigned long const *pixels = &patch->bitmap_pixels[0][0];
-			long pixel_index = 0;
 			long x;
 			long y;
 
@@ -122,7 +121,7 @@ static void import_campaign_level(s_scenario_patch_file const *patch)
 				{
 					if (pixel_index < k_level_bitmap_width * k_level_bitmap_height)
 					{
-						*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = pixels[pixel_index++];
+						*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = patch->bitmap_pixels[0][pixel_index++];
 					}
 					else
 					{
@@ -176,11 +175,10 @@ static void import_multiplayer_level(s_scenario_patch_file const *patch)
 	{
 		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_index);
 		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+		long pixel_index = 0;
 
 		if (bitmap->width == k_level_bitmap_width && bitmap->height == k_level_bitmap_height)
 		{
-			unsigned long const *pixels = &patch->bitmap_pixels[0][0];
-			long pixel_index = 0;
 			long x;
 			long y;
 
@@ -190,7 +188,7 @@ static void import_multiplayer_level(s_scenario_patch_file const *patch)
 				{
 					if (pixel_index < k_level_bitmap_width * k_level_bitmap_height)
 					{
-						*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = pixels[pixel_index++];
+						*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = patch->bitmap_pixels[0][pixel_index++];
 					}
 					else
 					{
@@ -221,24 +219,19 @@ static void import_patch_file(s_file_reference *file)
 
 		if (file_read(file, sizeof(patch), false, &patch))
 		{
-			if (verify_patch_file(&patch))
-			{
-				switch (patch.type)
-				{
-					case _scenario_patch_file_type_solo:
-						import_campaign_level(&patch);
-						break;
-
-					case _scenario_patch_file_type_multiplayer:
-						import_multiplayer_level(&patch);
-						break;
-				}
-			}
-			else
+			if (!verify_patch_file(&patch))
 			{
 				char name[k_maximum_filename_length];
 
 				error(_error_silent, "invalid patch file: %s", file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name));
+			}
+			else if (patch.type == _scenario_patch_file_type_solo)
+			{
+				import_campaign_level(&patch);
+			}
+			else if (patch.type == _scenario_patch_file_type_multiplayer)
+			{
+				import_multiplayer_level(&patch);
 			}
 		}
 
@@ -270,13 +263,8 @@ void import_levels(char **arguments)
 	{
 		s_ui_levels_definition *ui_levels;
 		s_runtime_levels_definition *runtime_levels;
-		bool success = false;
-
-		if (tag_block_resize(&GLOBALS_GET(globals_index)->runtime_levels, 0) &&
-			tag_block_resize(&GLOBALS_GET(globals_index)->runtime_levels, 1))
-		{
-			success = true;
-		}
+		bool success = tag_block_resize(&GLOBALS_GET(globals_index)->runtime_levels, 0) &&
+			tag_block_resize(&GLOBALS_GET(globals_index)->runtime_levels, 1);
 
 		if (GLOBALS_GET(globals_index)->ui_levels.count == 0)
 		{
@@ -302,10 +290,12 @@ void import_levels(char **arguments)
 			for (level_index = 0; level_index < ui_levels->campaign_levels.count; level_index++)
 			{
 				s_campaign_ui_level_definition *level = TAG_BLOCK_GET_ELEMENT(&ui_levels->campaign_levels, level_index, s_campaign_ui_level_definition);
-				c_static_string<256> bitmap_name;
 
 				level->map_id = (e_map_id)NONE;
 				level->campaign_id = (e_campaign_id)NONE;
+
+				c_static_string<256> bitmap_name;
+
 				bitmap_name.print("ui\\code_global_bitmaps\\campaign%d", level_index);
 				tag_reference_set(&level->bitmap, BITMAP_GROUP_TAG, bitmap_name.get_string());
 			}
@@ -321,15 +311,17 @@ void import_levels(char **arguments)
 			for (level_index = 0; level_index < ui_levels->multiplayer_levels.count; level_index++)
 			{
 				s_multiplayer_ui_level_definition *level = TAG_BLOCK_GET_ELEMENT(&ui_levels->multiplayer_levels, level_index, s_multiplayer_ui_level_definition);
-				c_static_string<256> bitmap_name;
 
 				level->map_id = (e_map_id)NONE;
+
+				c_static_string<256> bitmap_name;
+
 				bitmap_name.print("ui\\code_global_bitmaps\\multiplayer%d", level_index);
 				tag_reference_set(&level->bitmap, BITMAP_GROUP_TAG, bitmap_name.get_string());
 			}
 
-			g_ui_levels = ui_levels;
 			g_runtime_levels = runtime_levels;
+			g_ui_levels = ui_levels;
 			import_patch_files();
 
 			tag_save(globals_index);

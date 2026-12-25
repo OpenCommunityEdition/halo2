@@ -59,11 +59,12 @@ void structure_sound_clusters_build(long structure_bsp_index, short structure_cl
 
 			long palette_index = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster)->*palette_index_offset;
 			c_static_flags<k_maximum_sound_clusters> visited_portals;
+			visited_portals.clear();
+
 			c_static_stack<short, k_maximum_sound_clusters> portal_designators;
 			c_static_stack<short, k_maximum_sound_clusters> interior_cluster_indices;
 			c_static_stack<long, k_maximum_sound_clusters> cluster_stack;
 
-			visited_portals.clear();
 			cluster_stack.push_back(cluster_index);
 
 			while (!cluster_stack.empty())
@@ -85,9 +86,9 @@ void structure_sound_clusters_build(long structure_bsp_index, short structure_cl
 
 					for (long index = 0; index < cluster->portal_indices.count; index++)
 					{
-						short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, index, short);
+						long portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, index, short);
 						cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
-						long exterior_side = portal->cluster_indices[0] == current_cluster_index;
+						bool exterior_side = portal->cluster_indices[0] == current_cluster_index;
 						short adjacent_cluster_index = portal->cluster_indices[exterior_side];
 						structure_cluster const *adjacent_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, adjacent_cluster_index, structure_cluster);
 
@@ -108,29 +109,37 @@ void structure_sound_clusters_build(long structure_bsp_index, short structure_cl
 
 			sound_cluster->palette_index = (short)palette_index;
 
-			if (!tag_block_resize(&sound_cluster->portal_designators, portal_designators.count()))
+			if (tag_block_resize(&sound_cluster->portal_designators, portal_designators.count()))
+			{
+				if (sound_cluster->portal_designators.count > 0)
+				{
+					short *designators = TAG_BLOCK_GET_RANGE(&sound_cluster->portal_designators, 0, sound_cluster->portal_designators.count, short);
+
+                    std::copy(portal_designators.get_elements(), portal_designators.get_elements() + portal_designators.count(), designators);
+				}
+
+				if (tag_block_resize(&sound_cluster->interior_cluster_indices, interior_cluster_indices.count()))
+				{
+					/* the count of the portals, in the original too */
+					if (sound_cluster->portal_designators.count > 0)
+					{
+						short *indices = TAG_BLOCK_GET_RANGE(&sound_cluster->interior_cluster_indices, 0, sound_cluster->interior_cluster_indices.count, short);
+
+                    std::copy(interior_cluster_indices.get_elements(), interior_cluster_indices.get_elements() + interior_cluster_indices.count(), indices);
+					}
+				}
+				else
+				{
+					error(_error_silent, "### ERROR: ran out of memory adding interior cluster indices to sound cluster");
+
+					return;
+				}
+			}
+			else
 			{
 				error(_error_silent, "### ERROR: ran out of memory adding portal designators to sound cluster");
 
 				return;
-			}
-
-			if (sound_cluster->portal_designators.count > 0)
-			{
-				std::copy(portal_designators.get_elements(), portal_designators.get_elements() + portal_designators.count(), TAG_BLOCK_GET_RANGE(&sound_cluster->portal_designators, 0, sound_cluster->portal_designators.count, short));
-			}
-
-			if (!tag_block_resize(&sound_cluster->interior_cluster_indices, interior_cluster_indices.count()))
-			{
-				error(_error_silent, "### ERROR: ran out of memory adding interior cluster indices to sound cluster");
-
-				return;
-			}
-
-			/* the count of the portals, in the original too */
-			if (sound_cluster->portal_designators.count > 0)
-			{
-				std::copy(interior_cluster_indices.get_elements(), interior_cluster_indices.get_elements() + interior_cluster_indices.count(), TAG_BLOCK_GET_RANGE(&sound_cluster->interior_cluster_indices, 0, sound_cluster->interior_cluster_indices.count, short));
 			}
 		}
 	}

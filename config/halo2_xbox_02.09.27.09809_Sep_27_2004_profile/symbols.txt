@@ -8361,7 +8361,7 @@ _profile_section_vehicle_find_pathfinding_location = 0x006334F8 vehicles.obj siz
 _turn_rate_scale_when_boosting = 0x00633B10 vehicles.obj size:0x4
 _profile_section_vehicle_update = 0x00633B18 vehicles.obj size:0x618
 ?air_friction_force_scale@?N@??update_human_plane_physics@@YGXJPAUs_havok_vehicle_physics_instance@@@Z@4MA = 0x00879C98 vehicles.obj size:0x4
-?$S29@?N@??update_human_plane_physics@@YGXJPAUs_havok_vehicle_physics_instance@@@Z@4IA = 0x00879C9C vehicles.obj size:0x4
+?$S23@?N@??update_human_plane_physics@@YGXJPAUs_havok_vehicle_physics_instance@@@Z@4IA = 0x00879C9C vehicles.obj size:0x4
 
 # visibility_portal_traversal.obj
 _k_real_max = 0x00540FCC visibility_portal_traversal.obj size:0x4

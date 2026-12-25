@@ -10,7 +10,6 @@ VEHICLES.CPP
 #include "animations/animation_definitions.h"
 #include "animations/animation_manager.h"
 #include "cache/cache_files.h"
-#include "camera/observer.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/profile.h"
 #include "effects/effects.h"
@@ -54,6 +53,7 @@ VEHICLES.CPP
 
 /* ---------- constants */
 
+static real const k_degrees_to_radians = _pi / 180.0f;
 #define THIS_FILE "\\halo2\\source\\units\\vehicles.cpp"
 
 enum e_vehicle_function_variable

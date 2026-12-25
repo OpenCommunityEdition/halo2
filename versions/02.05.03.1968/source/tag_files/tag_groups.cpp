@@ -79,7 +79,7 @@ struct s_tag_instance_datum :
 struct tag_field_type_definition
 {
 	short size;
-	byte_swap_code const *byte_swap_codes;
+	byte_swap_code *byte_swap_codes;
 };
 
 struct string_id_constant
@@ -141,7 +141,7 @@ static char const *string_id_get_from_cache_file(unsigned long index);
 
 #ifdef TAG_BUILD
 
-static tag_group *tag_groups[NUMBER_OF_TAG_GROUPS + 1] =
+static tag_group *tag_groups[NUMBER_OF_TAG_GROUPS] =
 {
 	&model_group,
 	&render_model_group,
@@ -243,33 +243,33 @@ static tag_group *tag_groups[NUMBER_OF_TAG_GROUPS + 1] =
 	&scenario_hs_source_file_group,
 	&scenario_ai_resource_group,
 	&breakable_surface_group,
-	NULL
+	&material_physics_group
 };
 
-static byte_swap_code const string_byte_swap_codes[] = { 32, 0 };
-static byte_swap_code const long_string_byte_swap_codes[] = { 256, 0 };
-static byte_swap_code const byte_byte_swap_codes[] = { _1byte, 0 };
-static byte_swap_code const short_byte_swap_codes[] = { _2byte, 0 };
-static byte_swap_code const long_byte_swap_codes[] = { _4byte, 0 };
-static byte_swap_code const two_shorts_byte_swap_codes[] = { _2byte, _2byte, 0 };
-static byte_swap_code const rectangle2d_byte_swap_codes[] = { _2byte, _2byte, _2byte, _2byte, 0 };
-static byte_swap_code const two_reals_byte_swap_codes[] = { _4byte, _4byte, 0 };
-static byte_swap_code const three_reals_byte_swap_codes[] = { _4byte, _4byte, _4byte, 0 };
-static byte_swap_code const real_rgb_color_byte_swap_codes[] = { _4byte, _4byte, _4byte, 0 };
-static byte_swap_code const real_argb_color_byte_swap_codes[] = { _4byte, _4byte, _4byte, _4byte, 0 };
-static byte_swap_code const real_quaternion_byte_swap_codes[] = { _4byte, _4byte, _4byte, _4byte, 0 };
-static byte_swap_code const real_plane3d_byte_swap_codes[] = { _4byte, _4byte, _4byte, _4byte, 0 };
-static byte_swap_code const tag_reference_byte_swap_codes[] = { _4byte, 4, _4byte, 4, 0 };
-static byte_swap_code const tag_block_byte_swap_codes[] = { _4byte, 8, 0 };
-static byte_swap_code const tag_data_byte_swap_codes[] = { _4byte, 8, 8, 0 };
-static byte_swap_code const array_start_byte_swap_codes[] = { _begin_bs_array, 0 };
-static byte_swap_code const array_end_byte_swap_codes[] = { _end_bs_array, 0 };
-static byte_swap_code const vertex_buffer_byte_swap_codes[] = { 32, 0 };
-static byte_swap_code const terminator_byte_swap_codes[] = { _end_bs_array, 0 };
-static byte_swap_code const pad_byte_swap_codes[] = { 0 };
-static byte_swap_code const explanation_byte_swap_codes[] = { 0 };
-static byte_swap_code const custom_byte_swap_codes[] = { 0 };
-static byte_swap_code const struct_byte_swap_codes[] = { 0 };
+static byte_swap_code string_byte_swap_codes[] = { 32, 0 };
+static byte_swap_code long_string_byte_swap_codes[] = { 256, 0 };
+static byte_swap_code byte_byte_swap_codes[] = { _1byte, 0 };
+static byte_swap_code short_byte_swap_codes[] = { _2byte, 0 };
+static byte_swap_code long_byte_swap_codes[] = { _4byte, 0 };
+static byte_swap_code two_shorts_byte_swap_codes[] = { _2byte, _2byte, 0 };
+static byte_swap_code rectangle2d_byte_swap_codes[] = { _2byte, _2byte, _2byte, _2byte, 0 };
+static byte_swap_code two_reals_byte_swap_codes[] = { _4byte, _4byte, 0 };
+static byte_swap_code three_reals_byte_swap_codes[] = { _4byte, _4byte, _4byte, 0 };
+static byte_swap_code real_rgb_color_byte_swap_codes[] = { _4byte, _4byte, _4byte, 0 };
+static byte_swap_code real_argb_color_byte_swap_codes[] = { _4byte, _4byte, _4byte, _4byte, 0 };
+static byte_swap_code real_quaternion_byte_swap_codes[] = { _4byte, _4byte, _4byte, _4byte, 0 };
+static byte_swap_code real_plane3d_byte_swap_codes[] = { _4byte, _4byte, _4byte, _4byte, 0 };
+static byte_swap_code tag_reference_byte_swap_codes[] = { _4byte, 4, _4byte, 4, 0 };
+static byte_swap_code tag_block_byte_swap_codes[] = { _4byte, 8, 0 };
+static byte_swap_code tag_data_byte_swap_codes[] = { _4byte, 8, 8, 0 };
+static byte_swap_code array_start_byte_swap_codes[] = { _begin_bs_array, 0 };
+static byte_swap_code array_end_byte_swap_codes[] = { _end_bs_array, 0 };
+static byte_swap_code vertex_buffer_byte_swap_codes[] = { 32, 0 };
+static byte_swap_code terminator_byte_swap_codes[] = { _end_bs_array, 0 };
+static byte_swap_code pad_byte_swap_codes[] = { 0 };
+static byte_swap_code explanation_byte_swap_codes[] = { 0 };
+static byte_swap_code custom_byte_swap_codes[] = { 0 };
+static byte_swap_code struct_byte_swap_codes[] = { 0 };
 
 static tag_field_type_definition tag_field_type_definitions[NUMBER_OF_TAG_FIELD_TYPES] =
 {
@@ -645,8 +645,9 @@ public:
 		if (m_stripped_data != m_source_block->address)
 		{
 			match_free(THIS_FILE, 247, m_stripped_data);
-			m_stripped_data = NULL;
 		}
+
+		m_stripped_data = NULL;
 	}
 
 	void strip_fields(void);
@@ -668,9 +669,8 @@ void c_tag_block_stripper::strip_fields(void)
 		byte *stripped_data_start = (byte *)m_stripped_data;
 		byte *stripped_data_output = stripped_data_start;
 		long element_size = m_source_block->definition->current_field_set->element_size;
-		long element_index;
 
-		for (element_index = 0; element_index < m_source_block->count; element_index++)
+		for (long element_index = 0; element_index < m_source_block->count; element_index++)
 		{
 			c_tag_field_scanner scanner(m_source_block->definition->current_field_set->field_ptr, tag_block_get_element(m_source_block, element_index));
 
@@ -679,7 +679,15 @@ void c_tag_block_stripper::strip_fields(void)
 			{
 				long field_size = tag_field_size(scanner.field());
 
-				if (scanner.type() == _field_useless_pad)
+				if (scanner.type() != _field_useless_pad)
+				{
+					if (field_size)
+					{
+						csmemcpy(stripped_data_output, scanner.address(), field_size);
+						stripped_data_output += field_size;
+					}
+				}
+				else
 				{
 					byte const *field_memory = (byte const *)scanner.address();
 
@@ -687,11 +695,6 @@ void c_tag_block_stripper::strip_fields(void)
 					{
 						match_assert(THIS_FILE, 303, field_memory[byte_index]==0);
 					}
-				}
-				else if (field_size)
-				{
-					csmemcpy(stripped_data_output, scanner.address(), field_size);
-					stripped_data_output += field_size;
 				}
 			}
 
@@ -709,20 +712,20 @@ void c_tag_block_stripper::strip_fields(void)
 			{
 				long field_size = tag_field_size(scanner.field());
 
-				for (element_index = 0; element_index < m_source_block->count; element_index++)
+				for (long element_index = 0; element_index < m_source_block->count; element_index++)
 				{
 					byte *expanded_field = (byte *)scanner.address() + element_index * element_size;
 					byte *stripped_field = stripped_data_output + element_index * m_stripped_element_size;
 
 					if (field_size)
 					{
-						if (scanner.type() == _field_useless_pad)
+						if (scanner.type() != _field_useless_pad)
 						{
-							csmemset(expanded_field, 0, field_size);
+							csmemcpy(expanded_field, stripped_field, field_size);
 						}
 						else
 						{
-							csmemcpy(expanded_field, stripped_field, field_size);
+							csmemset(expanded_field, 0, field_size);
 						}
 					}
 				}
@@ -848,11 +851,10 @@ void tag_groups_temporary_register(long group_count, tag_group const **group_lis
 void *tag_get(unsigned long expected_group_tag, long tag_index)
 {
 	s_tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
-	char group_string[8];
-	char expected_group_string[8];
 
 	if (!instance || instance->failed_to_load || instance->loading)
 	{
+		char group_string[8];
 		tag_group *group = tag_group_get(instance ? instance->group_tag : expected_group_tag);
 
 		match_vassert(THIS_FILE, 507, false,
@@ -867,6 +869,8 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 	{
 		tag_group *expected_group = tag_group_get(expected_group_tag);
 		tag_group *actual_group = tag_group_get(instance->group_tag);
+		char expected_group_string[8];
+		char group_string[8];
 
 		match_vassert(THIS_FILE, 521, false,
 			csprintf(temporary, "tag_get(0x%x) expected group '%s' but got group '%s'",
@@ -1092,7 +1096,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 		if (tag_index == NONE)
 		{
 			unsigned long checksum;
-			long result_code;
+			long result;
 			bool read_only;
 
 			g_tag_load_group_name = group->name;
@@ -1107,7 +1111,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 				flags |= FLAG(_tag_load_without_default_bit);
 			}
 
-			if (tag_file_open(group_tag, name, &read_only, &checksum, true, &result_code))
+			if (tag_file_open(group_tag, name, &read_only, &checksum, true, &result))
 			{
 				tag_index = datum_new(tag_instances);
 				if (tag_index == NONE)
@@ -1119,6 +1123,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 				if (tag_index != NONE)
 				{
 					s_tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
+					bool success = false;
 					c_tag_group_loader loader(group_tag, name, tag_index, flags);
 
 					strncpy(instance->name, name, TAG_FILE_NAME_LENGTH);
@@ -1126,9 +1131,10 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 					instance->group_tag = group_tag;
 					instance->parent_group_tags[0] = group->parent_tag;
 					instance->parent_group_tags[1] = group->parent_tag == NONE ? NONE : tag_group_get(group->parent_tag)->parent_tag;
-					instance->for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
-					instance->postprocessed = !TEST_FLAG(flags, _tag_load_without_postprocess_bit);
+					bool for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
+					instance->for_editing = for_editing;
 					instance->orphan = TEST_FLAG(flags, _tag_load_orphan_bit);
+					instance->postprocessed = !TEST_FLAG(flags, _tag_load_without_postprocess_bit);
 					instance->unused_index = NONE;
 					instance->read_only = read_only;
 					instance->checksum = checksum;
@@ -1154,18 +1160,18 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 							g_tag_load_group_name = group->name;
 							g_tag_load_tag_name = instance->name;
 
-							if (!TEST_FLAG(flags, _tag_load_without_postprocess_bit) && !group_postprocess_tag(tag_index, instance->for_editing))
+							if (TEST_FLAG(flags, _tag_load_without_postprocess_bit) || group_postprocess_tag(tag_index, for_editing))
+							{
+								success = true;
+							}
+							else
 							{
 								error(_error_silent, "TAG_LOAD: failed to postprocess: '%s.%s'", instance->name, group->name);
-								instance->failed_to_load = true;
-								tag_index = NONE;
 							}
 						}
 						else
 						{
 							error(_error_silent, "TAG_LOAD: corrupt tag references: '%s.%s'", instance->name, group->name);
-							instance->failed_to_load = true;
-							tag_index = NONE;
 						}
 					}
 					else
@@ -1194,7 +1200,10 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 								match_unreachable(THIS_FILE, 1003);
 								break;
 						}
+					}
 
+					if (!success)
+					{
 						instance->failed_to_load = true;
 						tag_index = NONE;
 					}
@@ -1204,7 +1213,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 			{
 				char error_string[256] = "";
 
-				switch (result_code)
+				switch (result)
 				{
 					case 1:
 					case 3:
@@ -1724,12 +1733,16 @@ long tag_block_add_element(tag_block *block)
 	{
 		c_tag_group_loader loader(NONE, NULL, NONE, FLAG(_tag_load_for_editing_bit));
 
-		element_index = block->count - 1;
-		generate_default_tag_block_element(block->definition, tag_block_get_element(block, element_index));
-		if (!loader.create_block_element(block, tag_block_get_element(block, element_index)))
+		long new_element_index = block->count - 1;
+
+		generate_default_tag_block_element(block->definition, tag_block_get_element(block, new_element_index));
+		if (!loader.create_block_element(block, tag_block_get_element(block, new_element_index)))
 		{
 			block->count--;
-			element_index = NONE;
+		}
+		else
+		{
+			element_index = new_element_index;
 		}
 	}
 
@@ -1855,7 +1868,7 @@ bool tag_field_scan(tag_field_scan_state *state)
 {
 	match_assert(THIS_FILE, 1983, !state->done);
 
-	while (true)
+	do
 	{
 		tag_field const *field = &state->fields[state->field_index++];
 
@@ -1872,13 +1885,13 @@ bool tag_field_scan(tag_field_scan_state *state)
 			case _field_array_end:
 				match_assert(THIS_FILE, 2003, state->stack_index>0);
 				state->stack[state->stack_index - 1].count--;
-				if (state->stack[state->stack_index - 1].count > 0)
+				if (state->stack[state->stack_index - 1].count <= 0)
 				{
-					state->field_index = state->stack[state->stack_index - 1].field_index;
+					state->stack_index--;
 				}
 				else
 				{
-					state->stack_index--;
+					state->field_index = state->stack[state->stack_index - 1].field_index;
 				}
 				break;
 			case _field_struct:
@@ -1893,8 +1906,8 @@ bool tag_field_scan(tag_field_scan_state *state)
 						state->stack_index++;
 
 						state->fields = ((tag_struct_definition const *)field->definition)->struct_block_definition->current_field_set->field_ptr;
-						field = state->fields;
 						state->field_index = 1;
+						field = state->fields;
 					}
 				}
 				break;
@@ -1926,7 +1939,7 @@ bool tag_field_scan(tag_field_scan_state *state)
 		{
 			return true;
 		}
-	}
+	} while (true);
 }
 
 tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address)
@@ -3209,9 +3222,9 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 
 		if (!field_set->bsd.codes)
 		{
-			tag_field const *fields = field_set->field_ptr;
 			bool has_children = false;
 			bool has_structs = false;
+			tag_field const *fields = field_set->field_ptr;
 			short field_index = 0;
 			short code_index = 0;
 			byte_swap_code codes[MAXIMUM_FIELD_BYTE_SWAP_CODES];
@@ -3247,6 +3260,11 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 							csprintf(temporary, "definition '%s' of block field '%s' is NULL", fields[field_index].name, block_definition->name));
 						match_assert(THIS_FILE, 4081, fields[field_index].definition != block_definition);
 						build_byte_swap_codes_for_block_definition((tag_block_definition *)fields[field_index].definition);
+						/* and now like the other fields with children */
+					case _field_string_id:
+					case _field_old_string_id:
+					case _field_tag_reference:
+					case _field_data:
 						has_children = true;
 						break;
 					case _field_struct:
@@ -3265,12 +3283,6 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 						has_structs = true;
 						break;
 					}
-					case _field_string_id:
-					case _field_old_string_id:
-					case _field_tag_reference:
-					case _field_data:
-						has_children = true;
-						break;
 				}
 			} while (fields[field_index++].type != _field_terminator);
 
@@ -3738,21 +3750,9 @@ static long find_tag_block_parent_tag(tag_block const *block)
 		{
 		}
 
-		long find_tag(void) const
+		bool tag_has_block(long tag_index) const
 		{
-			tag_iterator iterator;
-			long tag_index;
-
-			tag_iterator_new(&iterator, NONE);
-			for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
-			{
-				if (block_has_tag_block(tag_get_root_block(tag_index)))
-				{
-					break;
-				}
-			}
-
-			return tag_index;
+			return block_has_tag_block(tag_get_root_block(tag_index));
 		}
 
 	private:
@@ -3775,7 +3775,7 @@ static long find_tag_block_parent_tag(tag_block const *block)
 					{
 						long element_index;
 
-						for (element_index = 0; element_index < count && !found; element_index++)
+						for (element_index = 0; !found && element_index < count; element_index++)
 						{
 							tag_block *child_block = (tag_block *)((byte *)state.address + element_index * block->definition->current_field_set->element_size);
 
@@ -3799,8 +3799,19 @@ static long find_tag_block_parent_tag(tag_block const *block)
 	};
 
 	c_block_in_tag_finder finder(block);
+	tag_iterator iterator;
+	long tag_index;
 
-	return finder.find_tag();
+	tag_iterator_new(&iterator, NONE);
+	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	{
+		if (finder.tag_has_block(tag_index))
+		{
+			break;
+		}
+	}
+
+	return tag_index;
 }
 
 #endif
@@ -3831,9 +3842,11 @@ void *tag_block_get_element_with_size(tag_block const *block, long index, long e
 	if (index < 0 || index >= block->count)
 	{
 #ifdef TAG_BUILD
+		char const *block_name = block->definition->name;
+
 		match_vwarn(THIS_FILE, 4931, false,
 			csprintf(temporary, "#%d is not a valid %s index in [#0, #%d)",
-				index, block->definition->name, block->count));
+				index, block_name, block->count));
 
 		if (!is_debugger_present())
 		{
@@ -4050,38 +4063,40 @@ string_id string_id_new(char const *string)
 	string_id_convert_string(local_string);
 
 	id = string_id_exists(local_string);
-	if (id == _string_id_invalid)
+	if (id != _string_id_invalid)
 	{
-		if (string_id_globals.count >= k_maximum_string_ids)
+		return id;
+	}
+
+	if (string_id_globals.count >= k_maximum_string_ids)
+	{
+		error(_error_silent, "maximum string ids exceeded");
+	}
+	else
+	{
+		match_assert(THIS_FILE, 5474, 0 == strlen(""));
+
+		if (string_id_globals.storage_size + strlen(local_string) + 1 > k_maximum_string_id_storage)
 		{
-			error(_error_silent, "maximum string ids exceeded");
+			error(_error_silent, "maximum string storage exceeded");
 		}
 		else
 		{
-			match_assert(THIS_FILE, 5474, 0 == strlen(""));
+			unsigned long length;
+			char *stored_string;
+			bool success;
 
-			if (string_id_globals.storage_size + strlen(local_string) + 1 > k_maximum_string_id_storage)
-			{
-				error(_error_silent, "maximum string storage exceeded");
-			}
-			else
-			{
-				unsigned long length;
-				char *stored_string;
-				bool success;
+			id = (string_id)string_id_globals.count;
+			string_id_globals.strings[id] = string_id_globals.storage + string_id_globals.storage_size;
+			string_id_globals.count++;
+			length = strlen(local_string);
+			stored_string = string_id_globals.storage + string_id_globals.storage_size;
+			strcpy(stored_string, local_string);
+			string_id_globals.storage_size += length + 1;
 
-				id = (string_id)string_id_globals.count;
-				string_id_globals.strings[id] = string_id_globals.storage + string_id_globals.storage_size;
-				string_id_globals.count++;
-				length = strlen(local_string);
-				stored_string = string_id_globals.storage + string_id_globals.storage_size;
-				strcpy(stored_string, local_string);
-				string_id_globals.storage_size += length + 1;
-
-				id = (string_id)(id | (length << k_string_id_length_shift));
-				success = hash_table_add(string_id_globals.hash_table, stored_string, id);
-				match_assert(THIS_FILE, 5496, success);
-			}
+			id = (string_id)(id | (length << k_string_id_length_shift));
+			success = hash_table_add(string_id_globals.hash_table, stored_string, id);
+			match_assert(THIS_FILE, 5496, success);
 		}
 	}
 

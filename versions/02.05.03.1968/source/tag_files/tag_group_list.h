@@ -6,7 +6,7 @@
 
 enum
 {
-	NUMBER_OF_TAG_GROUPS = 100
+	NUMBER_OF_TAG_GROUPS = 101
 };
 
 /* ---------- forward declarations */
@@ -115,5 +115,6 @@ extern tag_group scenario_cluster_data_resource_group;
 extern tag_group scenario_hs_source_file_group;
 extern tag_group scenario_ai_resource_group;
 extern tag_group breakable_surface_group;
+extern tag_group material_physics_group;
 
 #endif // __TAG_GROUP_LIST_H__

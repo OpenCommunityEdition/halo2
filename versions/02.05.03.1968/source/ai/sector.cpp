@@ -843,6 +843,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	bool collinear;
 	bool last_collinear;
 	short clip;
+	real_point3d centroid;
 
 	if (!quick_intersection(sector_index0, sector_index1))
 	{
@@ -867,7 +868,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	last_collinear = false;
 	sector_link_iterator_new(&iterator, sector_index0, NONE);
-	while ((link = sector_link_iterator_next(&iterator)) != NULL)
+	for (link = sector_link_iterator_next(&iterator); link != NULL; link = sector_link_iterator_next(&iterator))
 	{
 		clip = clip_line_against_link(&point, &vector, sector0, link, normal0, &t0, &t1, &collinear);
 		if (clip == _clip_line_outside)
@@ -906,7 +907,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	last_collinear = false;
 	sector_link_iterator_new(&iterator, sector_index1, NONE);
-	while ((link = sector_link_iterator_next(&iterator)) != NULL)
+	for (link = sector_link_iterator_next(&iterator); link != NULL; link = sector_link_iterator_next(&iterator))
 	{
 		clip = clip_line_against_link(&point, &vector, sector1, link, normal1, &t0, &t1, &collinear);
 		if (clip == _clip_line_outside)
@@ -957,8 +958,6 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	{
 		if (*collinear_link_index1 != NONE)
 		{
-			real_point3d centroid;
-
 			sector_centroid(sector_index1, &centroid);
 			if (plane3d_distance_to_point(&plane0, &centroid) < 0.0f)
 			{
@@ -968,8 +967,6 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	}
 	else if (*collinear_link_index1 == NONE)
 	{
-		real_point3d centroid;
-
 		sector_centroid(sector_index0, &centroid);
 		if (plane3d_distance_to_point(&plane1, &centroid) < 0.0f)
 		{

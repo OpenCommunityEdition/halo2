@@ -132,7 +132,7 @@ void CPropTreeList::UpdateResize()
 	GetClientRect(rc);
 	nHeight = rc.Height() + 1;
 
-	ZeroMemory(&si, sizeof(SCROLLINFO));
+	csmemset(&si, 0, sizeof(SCROLLINFO));
 	si.cbSize = sizeof(SCROLLINFO);
 	si.fMask = SIF_RANGE|SIF_PAGE;
 	si.nMin = 0;
@@ -422,7 +422,7 @@ BOOL CPropTreeList::OnMouseWheel(UINT, short zDelta, CPoint)
 {
 	SCROLLINFO si;
 
-	ZeroMemory(&si, sizeof(SCROLLINFO));
+	csmemset(&si, 0, sizeof(SCROLLINFO));
 	si.cbSize = sizeof(SCROLLINFO);
 	si.fMask = SIF_RANGE;
 
@@ -538,7 +538,7 @@ void CPropTreeList::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar*)
 	GetClientRect(rc);
 	nHeight = rc.Height() + 1;
 
-	ZeroMemory(&si, sizeof(SCROLLINFO));
+	csmemset(&si, 0, sizeof(SCROLLINFO));
 	si.cbSize = sizeof(SCROLLINFO);
 	si.fMask = SIF_RANGE;
 

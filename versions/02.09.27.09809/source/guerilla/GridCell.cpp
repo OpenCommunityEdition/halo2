@@ -95,7 +95,7 @@ void CGridCell::SetFont(const LOGFONT* plf)
 		if (!m_plfFont)
 			m_plfFont = new LOGFONT;
 		if (m_plfFont)
-			memcpy(m_plfFont, plf, sizeof(LOGFONT));
+			csmemcpy(m_plfFont, plf, sizeof(LOGFONT));
 	}
 }
 

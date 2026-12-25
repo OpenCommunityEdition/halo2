@@ -187,7 +187,7 @@ void CPropTree::InitGlobalResources()
 	::SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(info), &info, 0);
 
 	LOGFONT lf;
-	memset(&lf, 0, sizeof (LOGFONT));
+	csmemset(&lf, 0, sizeof (LOGFONT));
 
 	CWindowDC dc(NULL);
 	lf.lfCharSet = (BYTE)GetTextCharsetInfo(dc.GetSafeHdc(), NULL, 0);

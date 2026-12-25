@@ -103,7 +103,8 @@ For `tool.exe`, whose map lists static functions too:
 
 - **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
   shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,
-  `real_polygon2d` and a few of `error_geometry_old.cpp`.
+  `real_polygon2d` and a few of `error_geometry_old.cpp`. Of `import_hud_text.cpp` only two texts are left,
+  so its function is an empty stand-in.
 - **Small static functions** that the compiler inlined everywhere leave no name: their code is proven by the functions they are part of, their
   names are invented.
 - **Assertions that are always true** leave no text in the program. Where only its

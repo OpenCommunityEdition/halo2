@@ -17,6 +17,7 @@ static import_definition import_unicode_hud_text_definitions[] =
 
 /* ---------- code */
 
+/* tool.exe has nothing of this file but the texts "hmt" and "%s%s%s": the names are inferred, the code is not known */
 static bool import_unicode_hud_text_file(file_reference *file, void *user_data)
 {
 	return false;

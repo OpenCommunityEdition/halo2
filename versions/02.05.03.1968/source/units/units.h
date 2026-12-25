@@ -77,7 +77,7 @@ enum
 {
 	_unit_grenade_human_fragmentation = 0,
 	_unit_grenade_covenant_plasma,
-	k_unit_grenade_types_count
+	NUMBER_OF_UNIT_GRENADE_TYPES
 };
 
 enum e_unit_flags
@@ -151,13 +151,8 @@ enum
 enum e_weapon_addition_method
 {
 	_unit_add_weapon_normally = 0,
-	_unit_add_weapon_silently,
+	_unit_add_weapon_as_current_weapon,
 	_unit_add_weapon_as_only_weapon,
-	_unit_add_weapon_as_primary_weapon,
-	_unit_add_weapon_swap_for_primary_weapon,
-	_unit_add_weapon_as_secondary_weapon,
-	_unit_add_weapon_swap_for_secondary_weapon,
-	_unit_add_weapon_as_secondary_weapon_silently,
 	k_unit_add_weapon_modes_count
 };
 
@@ -274,7 +269,7 @@ struct _unit_datum
 	long equipment_object_index;
 	char current_grenade_index;
 	char desired_grenade_index;
-	char grenade_counts[k_unit_grenade_types_count];
+	char grenade_counts[NUMBER_OF_UNIT_GRENADE_TYPES];
 	char current_zoom_level;
 	char desired_zoom_level;
 	char gunner_inactive_ticks;

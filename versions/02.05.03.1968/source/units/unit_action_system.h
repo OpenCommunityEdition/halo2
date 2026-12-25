@@ -13,66 +13,15 @@
 enum e_unit_action
 {
 	_unit_action_none = NONE,
-	_unit_action_primary_weapon_primary_reload = 0,
-	_unit_action_primary_weapon_secondary_reload,
-	_unit_action_primary_weapon_primary_recoil,
-	_unit_action_primary_weapon_secondary_recoil,
-	_unit_action_primary_weapon_primary_chamber,
-	_unit_action_primary_weapon_secondary_chamber,
-	_unit_action_primary_weapon_primary_charged,
-	_unit_action_primary_weapon_secondary_charged,
-	_unit_action_primary_weapon_switch,
-	_unit_action_primary_weapon_drop,
-	_unit_action_secondary_weapon_primary_reload,
-	_unit_action_secondary_weapon_secondary_reload,
-	_unit_action_secondary_weapon_primary_recoil,
-	_unit_action_secondary_weapon_secondary_recoil,
-	_unit_action_secondary_weapon_primary_chamber,
-	_unit_action_secondary_weapon_secondary_chamber,
-	_unit_action_secondary_weapon_primary_charged,
-	_unit_action_secondary_weapon_secondary_charged,
-	_unit_action_secondary_weapon_switch,
-	_unit_action_secondary_weapon_drop,
-	_unit_action_weapon_pickup,
-	_unit_action_weapon_trade,
-	_unit_action_grenade,
-	_unit_action_open,
-	_unit_action_close,
-	_unit_action_ai_impulse,
-	_unit_action_melee_ai,
-	_unit_action_melee_player,
+	_unit_action_grenade = 0,
 	_unit_action_vehicle_enter,
 	_unit_action_vehicle_exit,
 	_unit_action_vehicle_exit_immediate,
-	_unit_action_vehicle_board,
-	_unit_action_vehicle_ejection,
-	_unit_action_vehicle_flip,
-	_unit_action_climb_attach,
-	_unit_action_climb_detach,
-	_unit_action_wall_lean,
-	_unit_action_wall_lean_open,
-	_unit_action_posture,
-	_unit_action_posture_exit,
-	_unit_action_flight_posture_exit,
-	_unit_action_smash,
-	_unit_action_vault,
-	_unit_action_hoist,
-	_unit_action_takeoff,
-	_unit_action_perch,
-	_unit_action_perch_jump,
-	_unit_action_land,
-	_unit_action_leap,
-	_unit_action_resurrect,
-	_unit_action_emit_ai,
-	_unit_action_berserk,
-	_unit_action_flurry,
-	_unit_action_deploy_turret,
-	_unit_action_primary_weapon_overheat_enter,
-	_unit_action_primary_weapon_overheat_loop,
-	_unit_action_primary_weapon_overheat_exit,
-	_unit_action_secondary_weapon_overheat_enter,
-	_unit_action_secondary_weapon_overheat_loop,
-	_unit_action_secondary_weapon_overheat_exit,
+	_unit_action_weapon_primary_reload = 10,
+	_unit_action_weapon_secondary_reload,
+	_unit_action_weapon_switch = 15,
+	_unit_action_weapon_drop,
+	_unit_action_ai_impulse = 19,
 	k_unit_action_count
 };
 
@@ -177,155 +126,20 @@ struct s_unit_action_player_melee_strike;
 
 struct unit_action_request
 {
-	long type;
+	short type;                                      /* e_unit_action */
 	union
 	{
 		struct
 		{
-			bool force_immediate_switch;
-			bool switch_silently;
-		} weapon_switch;
-		struct
-		{
-			bool dont_ready_next_weapon;
-		} weapon_drop;
-		struct
-		{
-			long weapon_index;
-			short add_weapon_mode;
-		} weapon_pickup;
-		struct
-		{
-			long player_index;
-		} weapon_trade;
-		struct
-		{
-			bool network_predicted;
-			bool network_throw_immediate;
-			real_point3d network_aiming_origin;
-			real_vector3d network_aiming_vector;
-		} grenade;
-		struct
-		{
-			bool immediate;
-			bool startup_only;
-		} vehicle_open_or_close;
-		struct
-		{
-			char interpolation_type;
-			string_id animation;
-			bool valid_alignment;
-			real_vector2d alignment;
-		} ai_impulse;
-		struct
-		{
-			short melee_direction;
-			bool align_facing;
-			real_vector2d alignment_vector;
-		} melee_ai;
-		struct
-		{
-			short melee_player_type;
-			bool melee_prediction_type;
-			long target_unit_index;
-		} melee_player;
-		struct
-		{
 			long vehicle_index;
 			short seat_index;
-			bool immediate;
-			bool force_entry;
 		} vehicle_enter;
 		struct
 		{
-			bool exit_to_standing;
-		} vehicle_exit;
-		struct
-		{
-			bool kill;
-			bool immediate;
-		} vehicle_ejection;
-		struct
-		{
-			long flipper_unit_index;
-		} vehicle_flip;
-		struct
-		{
-			real_point3d position;
+			long impulse;
+			bool valid_alignment;
 			real_vector2d alignment;
-			bool immediate;
-		} climb_attach;
-		struct
-		{
-			short type;
-			real_vector3d alignment;
-			real_point3d point;
-		} climb_detach;
-		struct
-		{
-			real_point3d point;
-			real_vector3d alignment;
-			short corner_type;
-		} wall_lean;
-		struct
-		{
-			e_unit_posture posture_index;
-			string_id mode_name;
-		} posture;
-		struct
-		{
-			short smash_direction;
-			long object_index;
-		} smash;
-		struct
-		{
-			real_point3d point;
-			real_vector3d alignment;
-		} vault;
-		struct
-		{
-			real_point3d point;
-			real_vector3d alignment;
-		} hoist;
-		struct
-		{
-			bool immediate;
-		} takeoff;
-		struct
-		{
-			short perch_type;
-			real_point3d point;
-			real_vector3d alignment;
-		} perch;
-		struct
-		{
-			real_point3d target_point;
-		} perch_jump;
-		struct
-		{
-			real_point3d point;
-			real_vector3d alignment;
-		} land;
-		struct
-		{
-			bool align_facing;
-			real_vector2d alignment_vector;
-		} leap;
-		struct
-		{
-			short thrash_ticks;
-			short type;
-		} resurrect;
-		struct
-		{
-			short squad_index;
-			short starting_location_index;
-		} emit_ai;
-		struct
-		{
-			bool alignment_valid;
-			real_vector3d alignment;
-		} deploy_turret;
+		} ai_impulse;
 	};
 };
 
@@ -343,8 +157,8 @@ struct s_unit_action_state
 /* ---------- prototypes */
 
 bool unit_action_update(long unit_index);
-bool unit_action_submit(long unit_index, long action_type);
-bool unit_action_submit(long unit_index, unit_action_request const *request);
+bool unit_action_submit(long unit_index, short action_type);
+bool unit_action_submit(long unit_index, unit_action_request &request);
 void unit_action_finished(long unit_index, short action_type);
 void unit_action_interrupted(long unit_index, short action_type);
 bool unit_action_executing(long unit_index, short action_type);

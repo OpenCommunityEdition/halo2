@@ -405,7 +405,7 @@ struct weapon_interface_definition
 
 struct _weapon_definition
 {
-	c_flags_no_init<e_weapon_definition_flags, unsigned long, k_weapon_definition_flags_count> flags;
+	unsigned long flags;                             /* e_weapon_definition_flags */
 	c_old_string_id old_label;
 	short secondary_trigger_mode;
 	short maximum_alternate_shots_loaded;

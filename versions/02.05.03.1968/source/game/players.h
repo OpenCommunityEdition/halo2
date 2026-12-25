@@ -23,7 +23,7 @@ enum e_player_powerup
 {
 	_player_powerup_active_camouflage = 0,
 	_player_powerup_full_spectrum_vision,
-	k_player_powerup_count
+	NUMBER_OF_PLAYER_POWERUPS
 };
 
 /* players_get_respawn_failure */
@@ -85,7 +85,7 @@ struct player_datum
 	long aim_assist_timestamp;
 	wchar_t name[MAXIMUM_PLAYER_NAME_LENGTH];
 	char primary_color_index;
-	short powerup_durations[k_player_powerup_count];
+	short powerup_durations[NUMBER_OF_PLAYER_POWERUPS];
 	multiplayer_player_info multiplayer;
 	game_statistics statistics;
 	long telefrag_timeout;
@@ -115,6 +115,7 @@ struct game_player_options;
 struct player_action;
 union real_euler_angles2d;
 union real_point3d;
+union real_rgb_color;
 union real_vector3d;
 struct s_clan_identifier;
 struct s_machine_identifier;
@@ -135,8 +136,9 @@ void players_initialize_for_new_map(void);
 void players_dispose_from_old_map(void);
 void players_initialize_for_new_structure_bsp(void);
 void players_dispose_from_old_structure_bsp(void);
-long player_new(long, long, char, bool, s_player_configuration const *);
-void player_left_game(long player_index);
+long player_new(long machine_index, long machine_user_index, char machine_controller_index, bool local_player, s_player_configuration const *configuration);
+long player_get_by_machine(long machine_index, long machine_user_index);
+long players_count(void);
 void player_delete(long player_index);
 void player_build_aiming_vector_from_facing(long player_index, real_euler_angles2d const *desired_facing_angles, real_vector3d *aiming_vector);
 short players_get_respawn_failure(void);
@@ -165,28 +167,17 @@ bool player_input_enabled(void);
 void players_handle_deleted_object(long object_index);
 void player_died(long player_index);
 void players_debug_render(void);
+long players_using_controller_count(void);
+bool players_using_controller(char controller_index);
+char players_first_active_controller(void);
+char players_next_active_controller(char controller_index);
+void players_remap_user_controllers(void);
+void placement_data_set_change_color(object_placement_data *placement_data, real_rgb_color const *color);
+bool unit_should_autopick_weapon(long unit_index, long weapon_index);
 
 /* ---------- globals */
 
 extern s_data_array *player_data;
-extern bool disable_player_rotation;
-extern real player_rotation_scale;
 extern bool debug_render_player_teleport;
-extern bool debug_render_players;
-extern long override_player_character_type;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-union real_rgb_color;
-
-long player_get_by_machine(long, long);
-long players_count(void);
-long players_using_controller_count(void);
-bool players_using_controller(char);
-char players_first_active_controller(void);
-char players_next_active_controller(char);
-void players_remap_user_controllers(void);
-void placement_data_set_change_color(object_placement_data *placement_data, real_rgb_color const *color);
-bool unit_should_autopick_weapon(long unit_index, long weapon_index);
 
 #endif // __PLAYERS_H__

@@ -251,8 +251,7 @@ struct scenario_bsp_switch_trigger_volume
 	short trigger_volume_index;
 	short source_bsp_index;
 	short destination_bsp_index;
-	/* 0 and 1: where the players come from and go to */
-	short cutscene_flag_indices[4];
+	short safe_flag_index;                           /* a cutscene flag */
 };
 
 struct s_scenario_screen_effect_reference

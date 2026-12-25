@@ -10,14 +10,13 @@ LRESULT COptionsView::OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam,
 	CRect client_rect;
 
 	GetClientRect(&client_rect);
-	FillRect((HDC)wParam, &client_rect, (HBRUSH)COLOR_ACTIVEBORDER + 1);
+	FillRect((HDC)wParam, &client_rect, (HBRUSH)(COLOR_ACTIVEBORDER + 1));
 
 	return 0;
 }
 
-BOOL COptionsView::PreTranslateMessage(MSG *pMsg)
+COptionsView::~COptionsView()
 {
-	return IsDialogMessage(pMsg);
 }
 
 void COptionsView::SetDialog(int dialog_id, CMessageMap *message_map)
@@ -45,7 +44,9 @@ void COptionsView::SetDialog(int dialog_id, CMessageMap *message_map)
 
 LRESULT COptionsView::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
-	_Module.GetMessageLoop()->RemoveMessageFilter(this);
+	CMessageLoop *message_loop = _Module.GetMessageLoop();
+
+	message_loop->RemoveMessageFilter(this);
 
 	return 0;
 }

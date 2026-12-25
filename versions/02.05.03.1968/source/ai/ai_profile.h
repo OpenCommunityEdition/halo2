@@ -15,7 +15,8 @@ enum
 
 enum
 {
-	_ai_meter_encounter_active = 0,
+	_ai_meter_encounter = 0,
+	_ai_meter_encounter_active,
 	_ai_meter_actor,
 	_ai_meter_actor_active,
 	_ai_meter_actor_non_dormant,

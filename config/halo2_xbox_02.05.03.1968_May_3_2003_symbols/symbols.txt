@@ -2413,3 +2413,6 @@ _ai_general_path_find_section = 0x00811B10 path.obj size:0x5F8
 
 # path.obj
 _ai_general_path_build_path_section = 0x00811518 path.obj size:0x5F8
+?actor_look_valid_aim_vector@@YA_NMPATreal_vector3d@@0@Z = 0x002C1E90 actor_looking.obj
+?actor_look_find_random_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@_NMMMMPAT2@@Z = 0x002C25D0 actor_looking.obj
+?ai_profile@@3Uai_profile_state@@A = 0x00D925C8 ai_profile.obj size:0xE64

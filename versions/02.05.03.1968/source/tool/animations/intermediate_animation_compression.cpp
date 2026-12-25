@@ -528,9 +528,9 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 	unsigned long *nodes_with_rotation_flags = animation->nodes_with_rotation_flags;
 	unsigned long *nodes_with_translation_flags = animation->nodes_with_translation_flags;
 	unsigned long *nodes_with_scale_flags = animation->nodes_with_scale_flags;
-	long &data_compressed_offset = animation->compressed_data_offset;
 	tag_data *data = &animation->data;
 	short animation_type = animation->type;
+	long &data_compressed_offset = animation->compressed_data_offset;
 	long rotation_keyframe_counts[MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION+1] = { 0 };
 	long translation_keyframe_counts[MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION+1] = { 0 };
 	long scale_keyframe_counts[MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION+1] = { 0 };
@@ -539,8 +539,10 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 	short scale_node_count = 0;
 	animation_compression_table_of_contents table_of_contents;
 	long data_compressed_size;
+	short compressed_node_index = 0;
 	short node_index;
-	bool success;
+	short keyframe_index = 0;
+	bool success = true;
 
 	SET_FLAG(animation->flags, _animation_compressed_bit, true);
 
@@ -576,7 +578,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 
 	data_compressed_offset = data->size;
 
-	csmemset(&table_of_contents, 0, sizeof(animation_compression_table_of_contents));
+	csmemset(&table_of_contents, 0, sizeof(table_of_contents));
 	table_of_contents.rotation_keyframe_indices_offset = sizeof(animation_compression_table_of_contents) + rotation_node_count*sizeof(unsigned long);
 	table_of_contents.rotation_first_frame_data_offset = table_of_contents.rotation_keyframe_indices_offset + rotation_keyframe_counts[rotation_node_count]*sizeof(short);
 	table_of_contents.rotation_keyframe_data_offset = table_of_contents.rotation_first_frame_data_offset + (animation->type!=_animation_base ? 0 : (actor->nodes.count - rotation_node_count)*sizeof(compressed_quaternion_6byte));
@@ -594,10 +596,9 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 	{
 		animation_compression_table_of_contents &TOC = *(animation_compression_table_of_contents *)((byte *)data->address + data_compressed_offset);
 		byte *pointer = (byte *)&TOC;
-		short compressed_node_index;
 
 		hs_model_animation_data_compression_savings_in_bytes_at_import += data_compressed_offset - data_compressed_size;
-		csmemcpy(&TOC, &table_of_contents, sizeof(animation_compression_table_of_contents));
+		csmemcpy(&TOC, &table_of_contents, sizeof(TOC));
 		pointer += sizeof(animation_compression_table_of_contents);
 		match_assert(THIS_FILE, 1600, sizeof(struct animation_compression_table_of_contents)+data_compressed_offset==(long)pointer-(long)data->address);
 
@@ -625,7 +626,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_rotation].count;
-				short keyframe_index;
 
 				match_assert(THIS_FILE, 1633, keyframe_count>=1);
 
@@ -694,7 +694,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				intermediate_animation_frame_node const *reference = &actor->frames[0].nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_rotation].count;
-				short keyframe_index;
 
 				match_assert(THIS_FILE, 1704, keyframe_count>=1);
 
@@ -767,7 +766,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_translation].count;
-				short keyframe_index;
 
 				match_assert(THIS_FILE, 1792, keyframe_count>=1);
 
@@ -803,7 +801,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_frame_node const *reference = &actor->frames[0].nodes[node_index];
 				short keyframe_count = actor->nodes[node_index].keyframe_frame_indices[_intermediate_animation_stream_translation].count;
-				short keyframe_index;
 
 				match_assert(THIS_FILE, 1861, keyframe_count>=1);
 
@@ -854,7 +851,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_actor_node const *node = &actor->nodes[node_index];
 				short keyframe_count = node->keyframe_frame_indices[_intermediate_animation_stream_scale].count;
-				short keyframe_index;
 
 				match_assert(THIS_FILE, 1928, keyframe_count>=1);
 
@@ -890,7 +886,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 			{
 				intermediate_animation_frame_node const *reference = &actor->frames[0].nodes[node_index];
 				short keyframe_count = actor->nodes[node_index].keyframe_frame_indices[_intermediate_animation_stream_scale].count;
-				short keyframe_index;
 
 				match_assert(THIS_FILE, 1995, keyframe_count>=1);
 
@@ -917,8 +912,6 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 		}
 
 		match_assert(THIS_FILE, 2022, data_compressed_size+data_compressed_offset==(long)pointer-(long)data->address);
-
-		success = true;
 	}
 	else
 	{

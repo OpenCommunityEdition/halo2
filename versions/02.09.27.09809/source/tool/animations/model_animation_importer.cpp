@@ -1005,89 +1005,89 @@ bool c_model_animation_importer::open_graphs(char const *character_path, char co
 
 	m_weapon_root_node_index = NONE;
 
-	if (!m_new_graph.open_for_writing(m_tag_name))
+	if (m_new_graph.open_for_writing(m_tag_name))
 	{
-		print(_import_message_error, "Failed to load or create animation graph '%s', cannot import animations", m_tag_name);
-
-		return result;
-	}
-
-	model_directory = m_directory;
-	if (TEST_FLAG(flags, _import_animations_first_person_bit) && character_path && weapon_path)
-	{
-		char character_directory_name[256];
-		char weapon_directory_name[256];
-
-		m_nodes.hands.enabled = true;
-		m_nodes.model.enabled = true;
-		csnzprintf(character_directory_name, sizeof(character_directory_name), "data\\%s", character_path);
-		csnzprintf(weapon_directory_name, sizeof(weapon_directory_name), "data\\%s", weapon_path);
-		file_reference_create_from_path(&hands_directory, character_directory_name, true);
-		file_reference_create_from_path(&model_directory, weapon_directory_name, true);
-	}
-	else
-	{
-		m_nodes.hands.enabled = false;
-		m_nodes.model.enabled = false;
-	}
-
-	m_nodes.model.nodes.resize_fill(0, 0);
-	m_nodes.hands.nodes.resize_fill(0, 0);
-
-	if (find_model_nodes(&model_directory, &m_nodes.model.nodes, &m_nodes.model.checksum))
-	{
-		if (!m_nodes.hands.enabled || find_model_nodes(&hands_directory, &m_nodes.hands.nodes, &m_nodes.hands.checksum))
+		model_directory = m_directory;
+		if (TEST_FLAG(flags, _import_animations_first_person_bit) && character_path && weapon_path)
 		{
-			graph = m_new_graph.get_graph();
-			if (prepare_graph(graph))
+			char character_directory_name[256];
+			char weapon_directory_name[256];
+
+			m_nodes.hands.enabled = true;
+			m_nodes.model.enabled = true;
+			csnzprintf(character_directory_name, sizeof(character_directory_name), "data\\%s", character_path);
+			csnzprintf(weapon_directory_name, sizeof(weapon_directory_name), "data\\%s", weapon_path);
+			file_reference_create_from_path(&hands_directory, character_directory_name, true);
+			file_reference_create_from_path(&model_directory, weapon_directory_name, true);
+		}
+		else
+		{
+			m_nodes.hands.enabled = false;
+			m_nodes.model.enabled = false;
+		}
+
+		m_nodes.model.nodes.resize_fill(0, 0);
+		m_nodes.hands.nodes.resize_fill(0, 0);
+
+		if (find_model_nodes(&model_directory, &m_nodes.model.nodes, &m_nodes.model.checksum))
+		{
+			if (!m_nodes.hands.enabled || find_model_nodes(&hands_directory, &m_nodes.hands.nodes, &m_nodes.hands.checksum))
 			{
-				node_count = m_nodes.model.nodes.count + m_nodes.hands.nodes.count;
-				if (tag_block_resize(&graph->resources.node_list, node_count) && tag_block_resize(&graph->additional_node_data, node_count))
+				graph = m_new_graph.get_graph();
+				if (prepare_graph(graph))
 				{
-					long model_bit = k_animation_node_primary_model_bit;
-					long first_model_node_index = m_nodes.hands.nodes.count;
-					long i;
-
-					for (short node_index = 0; node_index < node_count; node_index++)
+					node_count = m_nodes.model.nodes.count + m_nodes.hands.nodes.count;
+					if (tag_block_resize(&graph->resources.node_list, node_count) && tag_block_resize(&graph->additional_node_data, node_count))
 					{
-						TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node)->model_flags = 0;
-					}
+						long model_bit = k_animation_node_primary_model_bit;
+						long first_model_node_index = m_nodes.hands.nodes.count;
+						long i;
 
-					/* the hands come first, the weapon is the secondary model behind them */
-					for (i = 0; i < m_nodes.hands.nodes.count; i++)
-					{
-						import_graph_node(graph, i, m_nodes.hands.nodes.get_element(i), 0, k_animation_node_primary_model_bit);
-						model_bit = k_animation_node_secondary_model_bit;
-					}
-
-					for (i = 0; i < m_nodes.model.nodes.count; i++)
-					{
-						intermediate_node const *source_node = m_nodes.model.nodes.get_element(i);
-
-						import_graph_node(graph, first_model_node_index + i, source_node, first_model_node_index, model_bit);
-						if (source_node->parent_node_index == NONE && m_nodes.hands.nodes.count)
+						for (short node_index = 0; node_index < node_count; node_index++)
 						{
-							m_weapon_root_node_index = first_model_node_index + i;
+							TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node)->model_flags = 0;
+						}
+
+						/* the hands come first, the weapon is the secondary model behind them */
+						for (i = 0; i < m_nodes.hands.nodes.count; i++)
+						{
+							import_graph_node(graph, i, m_nodes.hands.nodes.get_element(i), 0, k_animation_node_primary_model_bit);
+							model_bit = k_animation_node_secondary_model_bit;
+						}
+
+						for (i = 0; i < m_nodes.model.nodes.count; i++)
+						{
+							intermediate_node const *source_node = m_nodes.model.nodes.get_element(i);
+
+							import_graph_node(graph, first_model_node_index + i, source_node, first_model_node_index, model_bit);
+							if (source_node->parent_node_index == NONE && m_nodes.hands.nodes.count)
+							{
+								m_weapon_root_node_index = first_model_node_index + i;
+							}
 						}
 					}
-				}
 
-				graph->build_left_arm_node_flags();
-				result = true;
+					graph->build_left_arm_node_flags();
+					result = true;
+				}
+				else
+				{
+					print(_import_message_error, "Unable to prepare '%s' tag for import", m_tag_name);
+				}
 			}
 			else
 			{
-				print(_import_message_error, "Unable to prepare '%s' tag for import", m_tag_name);
+				print(_import_message_error, "no corresponding JMS file found for first-person hands animation graph '%s', cannot import animations", "objects\\characters\\masterchief\\fp");
 			}
 		}
 		else
 		{
-			print(_import_message_error, "no corresponding JMS file found for first-person hands animation graph '%s', cannot import animations", "objects\\characters\\masterchief\\fp");
+			print(_import_message_error, "no corresponding JMS file found for animation graph '%s', cannot import animations", m_tag_name);
 		}
 	}
 	else
 	{
-		print(_import_message_error, "no corresponding JMS file found for animation graph '%s', cannot import animations", m_tag_name);
+		print(_import_message_error, "Failed to load or create animation graph '%s', cannot import animations", m_tag_name);
 	}
 
 	return result;
@@ -1804,7 +1804,7 @@ bool c_model_animation_importer::import_animation(s_file_reference *file, char a
 
 	if (!load_intermediate_animation(file, &intermediate, flags))
 	{
-		return false;
+		return result;
 	}
 
 	first_actor = intermediate->actors.elements;

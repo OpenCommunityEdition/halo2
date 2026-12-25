@@ -30,27 +30,32 @@ static unsigned long low_bits_mask(long bit_count)
 
 static void rotate_left(unsigned long *value, long bit_count)
 {
-	unsigned long mask = low_bits_mask(bit_count);
+	if (bit_count > 0)
+	{
+		unsigned long mask = low_bits_mask(bit_count);
 
-	*value = (*value << bit_count) | ((*value >> (LONG_BITS - bit_count)) & mask);
+		*value = (*value << bit_count) | ((*value >> (LONG_BITS - bit_count)) & mask);
+	}
 }
 
 static void rotate_right(unsigned long *value, long bit_count)
 {
-	unsigned long mask = low_bits_mask(bit_count);
+	if (bit_count > 0)
+	{
+		unsigned long mask = low_bits_mask(bit_count);
 
-	*value = (*value >> bit_count) | ((*value & mask) << (LONG_BITS - bit_count));
+		*value = (*value >> bit_count) | ((*value & mask) << (LONG_BITS - bit_count));
+	}
 }
 
 static unsigned long compute_string_checksum(char const *string)
 {
 	unsigned long checksum = 0;
-	long index;
 
-	for (index = 0; string[index]; index++)
+	for (; *string; string++)
 	{
 		rotate_left(&checksum, 1);
-		checksum += string[index];
+		checksum += *string;
 	}
 
 	return checksum;

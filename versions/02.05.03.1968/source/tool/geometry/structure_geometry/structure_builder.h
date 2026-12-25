@@ -114,9 +114,9 @@ struct structure_builder_portal_plane
 	array_template<long> connected_triangle_designators;
 	array_template<structure_builder_portal_fragment> fragments;
 	array_template<real_point3d> fragment_points;
-	array_template<long> adjacent_leaf_bitvectors[2];
-	array_template<long> tested_connection_bitvectors[2];
-	array_template<long> adjacent_connection_bitvectors[2];
+	array_template<unsigned long> adjacent_leaf_bitvectors[2];
+	array_template<unsigned long> tested_connection_bitvectors[2];
+	array_template<unsigned long> adjacent_connection_bitvectors[2];
 	array_template<structure_builder_portal_color> colors;
 	array_template<long> leaf_color_indices;
 };

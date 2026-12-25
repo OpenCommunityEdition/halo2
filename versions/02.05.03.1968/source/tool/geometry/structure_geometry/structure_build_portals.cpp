@@ -135,14 +135,14 @@ class c_portal_plane_chopper : public bsp_polygon_chopper
 {
 public:
 	c_portal_plane_chopper(structure_builder &builder) :
-		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.elements, builder.collision->planes.count, builder.collision->planes.elements, -BSP3D_EPSILON, false, false),
+		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.get_elements(), builder.collision->planes.count, builder.collision->planes.get_elements(), -BSP3D_EPSILON, false, false),
 		m_builder(&builder)
 	{
 	}
 
 	void update_array_references()
 	{
-		set_arrays(m_builder->collision->bsp3d_nodes.count, m_builder->collision->bsp3d_nodes.elements, m_builder->collision->planes.count, m_builder->collision->planes.elements);
+		set_arrays(m_builder->collision->bsp3d_nodes.count, m_builder->collision->bsp3d_nodes.get_elements(), m_builder->collision->planes.count, m_builder->collision->planes.get_elements());
 	}
 
 	long chop_triangles(long portal_plane_index)
@@ -156,7 +156,8 @@ public:
 		for (index = 0; index<portal_plane->connected_triangle_designators.count; index++)
 		{
 			long triangle_designator = portal_plane->connected_triangle_designators.element(index);
-			connected_triangle const *triangle = m_builder->connected->triangles.get_element(PORTAL_PLANE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator));
+			long triangle_index = PORTAL_PLANE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
+			connected_triangle const *triangle = m_builder->connected->triangles.get_element(triangle_index);
 			real_polygon3d polygon;
 			long vertex_index;
 			long plane_designator;
@@ -201,7 +202,7 @@ public:
 		set_real_point2d(&points[3], bounds.x0, bounds.y1);
 
 		polygon.resize(4);
-		project_polygon2d(4, points, &portal_plane->plane, portal_plane->plane_projection, portal_plane->plane_projection_sign, polygon.elements);
+		project_polygon2d(4, points, &portal_plane->plane, portal_plane->plane_projection, portal_plane->plane_projection_sign, polygon.get_elements());
 
 		m_portal_plane_index = portal_plane_index;
 		m_infinite_plane_fragment_count = 0;
@@ -240,14 +241,14 @@ class portal_chopper : public bsp_polygon_chopper
 {
 public:
 	portal_chopper(structure_builder &builder) :
-		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.elements, builder.collision->planes.count, builder.collision->planes.elements, -BSP3D_EPSILON, false, false),
+		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.get_elements(), builder.collision->planes.count, builder.collision->planes.get_elements(), -BSP3D_EPSILON, false, false),
 		m_builder(&builder)
 	{
 	}
 
 	void update_array_references()
 	{
-		set_arrays(m_builder->collision->bsp3d_nodes.count, m_builder->collision->bsp3d_nodes.elements, m_builder->collision->planes.count, m_builder->collision->planes.elements);
+		set_arrays(m_builder->collision->bsp3d_nodes.count, m_builder->collision->bsp3d_nodes.get_elements(), m_builder->collision->planes.count, m_builder->collision->planes.get_elements());
 	}
 
 	long chop(long portal_index)
@@ -322,7 +323,7 @@ public:
 		set_real_point2d(&points[3], bounds.x0, bounds.y1);
 
 		m_infinite_polygon.resize(4);
-		project_polygon2d(4, points, &portal->plane, portal->plane_projection, portal->plane_projection_sign, m_infinite_polygon.elements);
+		project_polygon2d(4, points, &portal->plane, portal->plane_projection, portal->plane_projection_sign, m_infinite_polygon.get_elements());
 
 		return chop(portal_index);
 	}
@@ -336,6 +337,7 @@ private:
 			real_polygon3d leaf_polygon;
 			long depth;
 			real leaf_area;
+			real portal_area;
 
 			match_assert(THIS_FILE, 364, current_depth > 0);
 			match_assert(THIS_FILE, 365, portal->bsp_plane_designator != NONE);
@@ -353,7 +355,8 @@ private:
 			}
 
 			leaf_area = leaf_polygon.area(portal->plane);
-			if (polygon.area(portal->plane)>=k_minimum_leaf_coverage*leaf_area)
+			portal_area = polygon.area(portal->plane);
+			if (portal_area>=k_minimum_leaf_coverage*leaf_area)
 			{
 				m_builder->collision->split_leaf(node_stack[current_depth-1], leaf_index, PORTAL_PLANE_DESIGNATOR_INDEX(portal->bsp_plane_designator));
 				update_array_references();
@@ -379,7 +382,7 @@ public:
 		m_leaf_triangle_areas.resize(m_builder->collision->leaf_count);
 		if (m_leaf_triangle_areas.count>0)
 		{
-			csmemset(m_leaf_triangle_areas.elements, 0, m_leaf_triangle_areas.element_size*m_leaf_triangle_areas.count);
+			csmemset(m_leaf_triangle_areas.get_elements(), 0, m_leaf_triangle_areas.element_size*m_leaf_triangle_areas.count);
 		}
 
 		chop_triangles(portal_plane_index);
@@ -406,12 +409,14 @@ private:
 		{
 			structure_builder_portal_plane const *portal_plane = m_builder->portal_planes.get_element(m_portal_plane_index);
 			real leaf_area;
+			real triangle_area;
 
 			match_assert(THIS_FILE, 487, current_depth > 0);
 			match_assert(THIS_FILE, 488, portal_plane->bsp_plane_designator != NONE);
 
 			leaf_area = polygon.area(portal_plane->plane);
-			if (m_leaf_triangle_areas.element(leaf_index)>=k_minimum_leaf_coverage*leaf_area)
+			triangle_area = m_leaf_triangle_areas.element(leaf_index);
+			if (triangle_area>=k_minimum_leaf_coverage*leaf_area)
 			{
 				m_builder->collision->split_leaf(node_stack[current_depth-1], leaf_index, PORTAL_PLANE_DESIGNATOR_INDEX(portal_plane->bsp_plane_designator));
 				update_array_references();
@@ -430,7 +435,7 @@ public:
 	typedef void (*add_fragment_proc)(structure_builder &builder, long portal_plane_index, long leaf0_index, long leaf1_index, long point_count, real_point3d const *points, real fragment_area);
 
 	c_portal_plane_fragment_builder(structure_builder &builder, add_fragment_proc add_fragment) :
-		bsp_connection_builder(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.elements, builder.collision->planes.count, builder.collision->planes.elements, BSP3D_EPSILON, false, true),
+		bsp_connection_builder(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.get_elements(), builder.collision->planes.count, builder.collision->planes.get_elements(), BSP3D_EPSILON, false, true),
 		m_builder(&builder),
 		m_add_fragment(add_fragment)
 	{
@@ -446,7 +451,8 @@ public:
 		for (index = 0; index<portal_plane->connected_triangle_designators.count; index++)
 		{
 			long triangle_designator = portal_plane->connected_triangle_designators.element(index);
-			connected_triangle const *triangle = m_builder->connected->triangles.get_element(PORTAL_PLANE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator));
+			long triangle_index = PORTAL_PLANE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
+			connected_triangle const *triangle = m_builder->connected->triangles.get_element(triangle_index);
 			real_polygon3d polygon;
 			long vertex_index;
 			long plane_designator;
@@ -479,7 +485,7 @@ public:
 private:
 	virtual void connection_handler(long below_leaf_index, long above_leaf_index, real_polygon3d const &polygon)
 	{
-		real_point3d const *points = polygon.elements;
+		real_point3d const *points = polygon.get_elements();
 		long point_count = polygon.count;
 
 		m_add_fragment(*m_builder, m_portal_plane_index, below_leaf_index, above_leaf_index, point_count, points, polygon.area(polygon_plane));
@@ -702,7 +708,7 @@ long structure_builder::add_portal(long triangle_index, array_template<long> con
 		portal->plane_projection_sign = projection_sign_from_vector3d(&portal->plane.n, (short)portal->plane_projection)==true;
 
 		portal->projected_points.resize(portal->connected_points.count);
-		portal_plane_project_points(portal_index, portal->connected_points.count, portal->connected_points.elements, portal->projected_points.elements);
+		portal_plane_project_points(portal_index, portal->connected_points.count, portal->connected_points.get_elements(), portal->projected_points.get_elements());
 
 		assert_portal_connected_triangles_are_valid(portal_index);
 		assert_portal_connected_edges_are_valid(portal_index);
@@ -973,7 +979,7 @@ bool structure_builder::clip_portals_to_bsp()
 			{
 				long report_index = match_report_warning(THIS_FILE, 1320)(error_state, "portal outside world", "portal #%d is completely outside the bsp", portal_index);
 
-				error_state->add_polygon(report_index, portal->connected_points.elements, portal->connected_points.count, global_real_argb_magenta);
+				error_state->add_polygon(report_index, portal->connected_points.get_elements(), portal->connected_points.count, global_real_argb_magenta);
 				discard_portal(portal_index);
 			}
 		}
@@ -1175,12 +1181,12 @@ bool structure_builder::find_portal_leak(long portal_plane_index, long fragment_
 		leaf0_index,
 		leaf1_index,
 		visited_leaves.count,
-		visited_leaves.elements,
+		visited_leaves.get_elements(),
 		leaves.count,
-		path_leaf_indices.elements,
-		path_connection_indices.elements,
-		path_leaf_points.elements,
-		path_connection_points.elements);
+		path_leaf_indices.get_elements(),
+		path_connection_indices.get_elements(),
+		path_leaf_points.get_elements(),
+		path_connection_points.get_elements());
 
 	if (path_length>0)
 	{
@@ -1269,10 +1275,10 @@ bool structure_builder::convex_portals()
 			long vertex_index;
 
 			projected_points.resize(portal->clipped_points.count);
-			portal_plane_project_points(portal_index, portal->clipped_points.count, portal->clipped_points.elements, projected_points.elements);
+			portal_plane_project_points(portal_index, portal->clipped_points.count, portal->clipped_points.get_elements(), projected_points.get_elements());
 
 			convex_hull_indices.resize(projected_points.count);
-			convex_hull_count = convex_hull2d((short)projected_points.count, projected_points.elements, convex_hull_indices.elements);
+			convex_hull_count = convex_hull2d((short)projected_points.count, projected_points.get_elements(), convex_hull_indices.get_elements());
 
 			if (convex_hull_count>=3)
 			{

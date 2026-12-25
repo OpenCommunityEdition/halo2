@@ -92,6 +92,16 @@ struct array_template
 		return VALID_INDEX(index, count);
 	}
 
+	t_type *get_elements()
+	{
+		return elements;
+	}
+
+	t_type const *get_elements() const
+	{
+		return elements;
+	}
+
 	t_type *get_element(long index)
 	{
 		return (t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));

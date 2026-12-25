@@ -64,6 +64,8 @@ private:
 
 struct editor_persist_globals
 {
+	editor_persist_globals();
+
 	CString get_node_name(CString name);
 	void load();
 	void save();
@@ -91,6 +93,7 @@ static structured_resource_node const &operator>>(structured_resource_node const
 
 /* ---------- globals */
 
+static editor_camera_point_data camera_point_data;
 static editor_persist_globals persist_globals;
 
 /* ---------- code */
@@ -188,6 +191,11 @@ static structured_resource_node const &operator>>(structured_resource_node const
 	node.get_first_child("PITCH") >> angles.pitch;
 
 	return node;
+}
+
+editor_persist_globals::editor_persist_globals()
+{
+	holders[_persist_data_type_configuration].add(&camera_point_data);
 }
 
 CString editor_persist_globals::get_node_name(CString name)

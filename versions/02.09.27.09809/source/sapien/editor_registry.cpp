@@ -4,6 +4,10 @@
 #include "sapien/editor.h"
 #include "math/real_math.h"
 
+/* ---------- constants */
+
+#define THIS_FILE ".\\editor_registry.cpp"
+
 /* ---------- globals */
 
 static HKEY editor_registry_key;
@@ -48,7 +52,7 @@ void editor_initialize_registry(void)
 	test_value = 0;
 	editor_set_registry_data("blah", 0xDEADBEEF);
 	editor_get_registry_data("blah", &test_value);
-	match_vwarn("editor_registry.cpp", 45, test_value == 0xDEADBEEF, "### BENIGN (but let mat know) Uhh, something screwy is happening with the registry...");
+	match_vwarn(THIS_FILE, 45, test_value == 0xDEADBEEF, "### BENIGN (but let mat know) Uhh, something screwy is happening with the registry...");
 }
 
 #pragma optimize("", on)
@@ -60,7 +64,7 @@ bool editor_get_registry_binary(char const *name, void *data, int size)
 
 	if (RegQueryValueEx(editor_registry_key, name, NULL, &type, (BYTE *)data, &read) == ERROR_SUCCESS)
 	{
-		match_assert("editor_registry.cpp", 59, type==REG_BINARY);
+		match_assert(THIS_FILE, 60, type==REG_BINARY);
 
 		return read == size;
 	}
@@ -79,7 +83,7 @@ bool editor_get_registry_string(char const *name, char *string, int *size)
 
 	if (RegQueryValue(editor_registry_key, name, string, &read) == ERROR_SUCCESS)
 	{
-		match_assert("editor_registry.cpp", 76, read<=*size);
+		match_assert(THIS_FILE, 77, read<=*size);
 
 		return read <= *size;
 	}

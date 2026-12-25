@@ -451,7 +451,7 @@ long rasterizer_widget_get_occlusion_test_result(long index)
 		{
 			long spin_count= 0;
 
-			rasterizer_profile_stall_spin_begin(k_rasterizer_profile_stall_count - 1);
+			rasterizer_profile_stall_spin_begin(_rasterizer_profile_stall_occlusion_test);
 			while (hr == D3DERR_TESTINCOMPLETE)
 			{
 				hr= IDirect3DDevice8_GetVisibilityTestResult(global_d3d_device, index, &occlusion_test_result, &timestamp);

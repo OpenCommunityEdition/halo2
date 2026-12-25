@@ -26,9 +26,9 @@ private:
 	struct tag_entry
 	{
 		unsigned long group_tag;
-		CString name;
-		CString relative_name;
-		CString new_name;
+		CAtlString name;
+		CAtlString relative_name;
+		CAtlString new_name;
 	};
 
 	void add_tag(unsigned long group_tag, char const* name, char const* root_path);
@@ -38,7 +38,7 @@ private:
 
 	long m_longest_name_length;
 	long m_longest_group_name_length;
-	CString m_directory;
+	CAtlString m_directory;
 	std::vector<tag_entry> m_entries;
 };
 

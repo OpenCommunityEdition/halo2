@@ -165,7 +165,7 @@ void tag_mover::copy_tags()
 void tag_mover::move_tags()
 {
 	std::set<c_tag_description> referrent_tags;
-	CString message;
+	CAtlString message;
 	bool failed = false;
 
 	{

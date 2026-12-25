@@ -38,7 +38,7 @@ private:
 
 /* ---------- code */
 
-c_tag_description::c_tag_description(unsigned long group_tag, CString name) :
+c_tag_description::c_tag_description(unsigned long group_tag, CAtlString name) :
 	name(name),
 	group_tag(group_tag)
 {

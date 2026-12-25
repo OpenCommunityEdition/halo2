@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include <atlstr.h>
 #include <mbstring.h>
 #include <set>
 
@@ -13,7 +14,7 @@
 class c_tag_description
 {
 public:
-	c_tag_description(unsigned long group_tag, CString name);
+	c_tag_description(unsigned long group_tag, CAtlString name);
 
 	bool operator<(c_tag_description const& other) const
 	{
@@ -38,7 +39,7 @@ public:
 		return less;
 	}
 
-	CString name;
+	CAtlString name;
 	unsigned long group_tag;
 	unsigned long name_checksum;
 };

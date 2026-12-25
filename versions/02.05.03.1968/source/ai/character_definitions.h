@@ -155,31 +155,16 @@ struct character_vitality_properties
 	unsigned long flags;
 	real body_vitality;
 	real shield_vitality;
-	real body_vitality_legendary;
-	real shield_vitality_legendary;
-	real body_recharge_fraction;
-	real soft_ping_with_shields_threshold;
-	real soft_ping_no_shields_threshold;
-	real soft_ping_minimum_interrupt_time;
-	real hard_ping_with_shields_threshold;
-	real hard_ping_no_shields_threshold;
-	real hard_ping_minimum_interrupt_time;
-	real current_damage_decay_delay;
-	real current_damage_decay_time;
-	real recent_damage_decay_delay;
-	real recent_damage_decay_time;
-	real body_stun_time;
-	real body_recharge_time;
-	real shield_stun_time;
-	real shield_recharge_time;
+	byte unknownC[0x34];
+	real runtime_current_damage_decay_rate;
+	real runtime_current_damage_decay_delay;
+	byte unknown48[0x8];
+	real runtime_recent_damage_decay_rate;
+	real runtime_recent_damage_decay_delay;
+	byte unknown58[0x8];
 	real ai_stun_threshold;
 	real ai_stun_time_min;
 	real ai_stun_time_max;
-	real extended_shield_damage_threshold;
-	real extended_body_damage_threshold;
-	real suicide_radius;
-	real runtime_body_recharge_velocity;
-	real runtime_shield_recharge_velocity;
 };
 
 struct character_perception_properties

@@ -2515,3 +2515,20 @@ _rasterizer_vertex_declaration_table = 0x0071CFD0 rasterizer_vertex_definitions.
 
 # render.obj
 ?warned@?1??render_adjust_z_planes_for_fog@@YAXJPAUrender_fog@@PAM1@Z@4_NA = 0x00AA5D38 render.obj size:0x1
+?damage_group_bsearch_proc@@YAJPBX00@Z = 0x00166A20 damage.obj
+?armor_modifier_bsearch_proc@@YAJPBX00@Z = 0x00166A30 damage.obj
+?object_destroy_notify_children@@YAXJ@Z = 0x00167FF0 damage.obj
+?area_of_effect_cause_damage_to_object@@YAXPAUdamage_data@@J_N@Z = 0x00168500 damage.obj
+?get_player_index_from_object_or_parents@@YAJJ@Z = 0x00169BF0 damage.obj
+?object_damage_body@@YAXJFFPBTreal_vector3d@@PBVc_damage_resistance_wrapper@@PBUdamage_definition@@PBUdamage_data@@PAKPAMM@Z = 0x00169FF0 damage.obj
+?object_is_player_controlled@@YA_NJ@Z = 0x0016B110 damage.obj
+?object_damage_shield@@YAXJPBVc_damage_resistance_wrapper@@PBUdamage_definition@@PBUdamage_data@@PAKPAM4@Z = 0x0016B1E0 damage.obj
+?object_damage_aftermath@@YAXJPAUdamage_data@@KMMF@Z = 0x0016B8B0 damage.obj
+?damage_effect_new_on_object@@YAXJJ@Z = 0x0016BBB0 damage.obj
+?damage_effect_new_at_location@@YAXJJFPBTreal_point3d@@PBTreal_vector3d@@1@Z = 0x0016BBE0 damage.obj
+?object_destroy_region@@YAXJF@Z = 0x0016BE40 damage.obj
+
+# damage.obj
+_k_global_material_index_none = 0x0070FC48 damage.obj size:0x4
+?global_damage_control_flags@@3JA = 0x007F0FC4 damage.obj size:0x4
+?profile_section_object_damage_aftermath@?1??object_damage_aftermath@@YAXJPAUdamage_data@@KMMF@Z@4Uprofile_section@@A = 0x007F15C0 damage.obj size:0x5F8

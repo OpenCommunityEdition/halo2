@@ -10,7 +10,7 @@ class property_view_interface;
 
 /* CDialogImpl, with the number of the dialog as an argument of Create. */
 template<class T, class TBase = CWindow>
-class CDynamicIDDialogImpl : public CDialogImplBaseT<TBase>
+class ATL_NO_VTABLE CDynamicIDDialogImpl : public CDialogImplBaseT<TBase>
 {
 public:
 	HWND Create(int dialog_id, HWND hWndParent, LPARAM dwInitParam = NULL)

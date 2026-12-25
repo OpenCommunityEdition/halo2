@@ -1648,7 +1648,7 @@ void game_show_score_team(long team_index, long message)
 
 static void game_show_score_one_player(long player_index, long message, long message_data)
 {
-	if (message != NONE)
+	if (NONE != message)
 	{
 		multiplayer_message(player_index, message, message_data);
 	}
@@ -1932,7 +1932,7 @@ void game_show_score_you_ally_enemy(long player_index, long message_you, long me
 
 void game_show_score_extended(long player_index, long message, long message_data)
 {
-	if (player_index != NONE)
+	if (NONE != player_index)
 	{
 		game_show_score_one_player(player_index, message, message_data);
 	}

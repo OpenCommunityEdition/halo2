@@ -770,8 +770,8 @@ static bool fix_create_new_shaders(char const *name, long tag_index, long old_ta
 	{
 		long template_index;
 
-		resolve_tag_reference(&SHADER_GET_STENCILSHADOW(old_shader)->shader_template);
-		template_index = SHADER_GET_STENCILSHADOW(old_shader)->shader_template.index;
+		resolve_tag_reference(&SHADER_GET_STENCILSHADOW(old_shader)->new_shader_template);
+		template_index = SHADER_GET_STENCILSHADOW(old_shader)->new_shader_template.index;
 		if (template_index != NONE)
 		{
 			_shader_stencilshadow *stencilshadow = SHADER_GET_STENCILSHADOW(old_shader);
@@ -781,7 +781,7 @@ static bool fix_create_new_shaders(char const *name, long tag_index, long old_ta
 			tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_index);
 			new_tag_index = tag_new(SHADER_DEFINITION_TAG, name);
 			new_shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, new_tag_index);
-			tag_reference_set(&new_shader->shader_template, SHADER_TEMPLATE_DEFINITION_TAG, stencilshadow->shader_template.name);
+			tag_reference_set(&new_shader->shader_template, SHADER_TEMPLATE_DEFINITION_TAG, stencilshadow->new_shader_template.name);
 
 			set_shader_bitmap(new_tag_index, template_index, "bump_map", stencilshadow->bump_map.name);
 			set_shader_value(new_tag_index, template_index, "bump_scale_x", stencilshadow->bump_map_scale.i);
@@ -818,15 +818,15 @@ static bool fix_create_new_shaders(char const *name, long tag_index, long old_ta
 	{
 		long template_index;
 
-		resolve_tag_reference(&SHADER_GET_ENVIRONMENT(old_shader)->shader_template);
-		template_index = SHADER_GET_ENVIRONMENT(old_shader)->shader_template.index;
+		resolve_tag_reference(&SHADER_GET_ENVIRONMENT(old_shader)->new_shader_template);
+		template_index = SHADER_GET_ENVIRONMENT(old_shader)->new_shader_template.index;
 		if (template_index != NONE)
 		{
 			_shader_environment *environment = SHADER_GET_ENVIRONMENT(old_shader);
 			long new_tag_index = tag_new(SHADER_DEFINITION_TAG, name);
 			s_shader_definition *new_shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, new_tag_index);
 
-			tag_reference_set(&new_shader->shader_template, SHADER_TEMPLATE_DEFINITION_TAG, environment->shader_template.name);
+			tag_reference_set(&new_shader->shader_template, SHADER_TEMPLATE_DEFINITION_TAG, environment->new_shader_template.name);
 
 			if (environment->diffuse.bump_map_flags)
 			{

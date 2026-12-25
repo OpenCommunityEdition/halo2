@@ -614,7 +614,7 @@ struct _shader_environment
 	real lens_flare_spacing;
 	tag_reference lens_flare;
 	real lightmap_resolution_scale;
-	tag_reference shader_template;                /* s_shader_template */
+	tag_reference new_shader_template;            /* s_shader_template */
 	long unused[6];
 	shader_environment_diffuse_properties diffuse;
 	shader_environment_self_illumination_properties self_illumination;

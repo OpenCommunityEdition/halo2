@@ -3293,3 +3293,31 @@ outside 0x007E60CC hs_runtime.obj ?hs_type_names@@3PAPBDA +0xAC
 ?input_abstraction_get_default_preferences@@YAXPAUgamepad_input_preferences@@@Z = 0x000B4CB0 input_abstraction.obj
 ?one_over_short_max@?6??input_abstraction_update@@YAXXZ@4MB = 0x006F8A58 input_abstraction.obj size:0x4
 ?reference_values@?6??input_abstraction_update@@YAXXZ@4QBMB = 0x006F8A48 input_abstraction.obj size:0x10
+?get_hud_state@@YAPAUunit_hud_state@@J@Z = 0x0024D050 hud_unit.obj
+?initialize_hud_state@@YAXPAUunit_hud_state@@@Z = 0x0024D130 hud_unit.obj
+_unit_hud_globals = 0x00F9D93C hud_unit.obj size:0x4
+
+# hud_unit.obj
+?show_health_meter@?EN@??hud_render_unit_interface@@YAXJ@Z@4PA_NA = 0x00803A64 hud_unit.obj size:0x4
+?overcharge@?CP@??hud_render_unit_interface@@YAXJ@Z@4JA = 0x00803A68 hud_unit.obj size:0x4
+?get_motion_sensor_data@@YAPAUmotion_sensor_player_datum@@J@Z = 0x00247880 motion_sensor.obj
+?motion_sensor_update@@YAXXZ = 0x00247A70 motion_sensor.obj
+?motion_sensor_blip_set_type_and_size@@YAXJJPAUmotion_sensor_blip@@@Z = 0x00247F90 motion_sensor.obj
+?blip_type_get@@YADJJ@Z = 0x00248090 motion_sensor.obj
+?should_track_object@@YA_NJ@Z = 0x002482B0 motion_sensor.obj
+?should_draw_object@@YA_NJ@Z = 0x002482F0 motion_sensor.obj
+?update_motion_sensor@@YAXJ@Z = 0x00248430 motion_sensor.obj
+?tiny_point2d_set@@YAXPAUtiny_point2d@@PBTreal_point2d@@@Z = 0x002487F0 motion_sensor.obj
+?render_motion_sensor@@YAXJ_NPBTpoint2d@@@Z = 0x00248930 motion_sensor.obj
+?tiny_point2d_get@@YAXPBUtiny_point2d@@PATreal_point2d@@@Z = 0x00248BD0 motion_sensor.obj
+?render_blip@@YAXPAUmotion_sensor_datum@@DDPBTreal_point2d@@MMM@Z = 0x00248C30 motion_sensor.obj
+?blip_begin@@YAXFPBTreal_point2d@@_NJ@Z = 0x00248E70 motion_sensor.obj
+_motion_sensor_globals = 0x00F9D8F0 motion_sensor.obj size:0x4
+_sweep_theta = 0x00F9D8EC motion_sensor.obj size:0x4
+_center_point = 0x00F9D8E0 motion_sensor.obj size:0x8
+_blip_user_index = 0x00F9D8DC motion_sensor.obj size:0x4
+_scale = 0x00803A50 motion_sensor.obj size:0x4
+_blip_colors = 0x0073C260 motion_sensor.obj size:0x54
+
+# motion_sensor.obj
+?test@?1??motion_sensor_tick@@YAXXZ@4MA = 0x00803A54 motion_sensor.obj size:0x4

@@ -837,7 +837,7 @@ bool hud_build_weapon_screen_effect(
 			real flashlight_power = 0.0f;
 			long hud_index = NONE;
 
-			flashlight_power = unit->unit.integrated_light_power;
+			flashlight_power = unit->unit.integrated_night_vision_power;
 			hud_build_weapon_state(user_index, NULL, NULL, NULL, &hud_index, NULL);
 
 			if (hud_index != NONE)
@@ -1081,7 +1081,7 @@ static void crosshairs_draw(
 											no_grenades = no_grenades && !unit->unit.grenade_counts[grenade_index];
 										}
 
-										keep_flashing = no_grenades && !unit->unit.grenade_throw_state && TEST_FLAG(unit->unit.control_flags, _unit_control_throw_grenade_bit);
+										keep_flashing = no_grenades && !unit->unit.action_state.throw_state && TEST_FLAG(unit->unit.control_flags, _unit_control_throw_grenade_bit);
 									}
 
 									if (!(keep_flashing || game_time_get() - state->reference_data < get_flash_duration(&item->colors)) || state->reference_data == NONE)
@@ -1304,7 +1304,7 @@ static void hud_update_weapon_local_player(
 					no_grenades = no_grenades && !unit->unit.grenade_counts[grenade_index];
 				}
 
-				value = (no_grenades && !unit->unit.grenade_throw_state && TEST_FLAG(unit->unit.control_flags, _unit_control_throw_grenade_bit)) || state->reference_data != NONE;
+				value = (no_grenades && !unit->unit.action_state.throw_state && TEST_FLAG(unit->unit.control_flags, _unit_control_throw_grenade_bit)) || state->reference_data != NONE;
 				break;
 			}
 			case _crosshair_state_flash_ammo_none_for_reload:

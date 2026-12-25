@@ -1309,18 +1309,19 @@ real get_estimated_quaternion_time_of_frame(intermediate_animation_actor const *
 
 void get_estimated_quaternion_time_and_error_of_frame(intermediate_animation_actor const *actor, short node_index, short key0_idx, short frame_index, short key1_idx, real *error, byte *interpolation_time)
 {
-	real time = get_estimated_quaternion_time_of_frame(actor, node_index, key0_idx, frame_index, key1_idx);
+	short end_idx = key1_idx;
+	real time = get_estimated_quaternion_time_of_frame(actor, node_index, key0_idx, frame_index, end_idx);
 	real byte_time = time*MAXIMUM_INTERPOLATION_TIME;
 	real_quaternion *rotation = const_cast<real_quaternion *>(&actor->frames[frame_index].nodes[node_index].compressed_orientation.rotation);
 	real_quaternion estimated_rotation;
 	real floor_error;
 	real ceiling_error;
 
-	get_estimated_quaternion(actor, node_index, key0_idx, key1_idx, floor(byte_time)/255.0, &estimated_rotation);
+	get_estimated_quaternion(actor, node_index, key0_idx, end_idx, floor(byte_time)/255.0, &estimated_rotation);
 	floor_error = angle_between_quaternions(&estimated_rotation, rotation);
-	get_estimated_quaternion(actor, node_index, key0_idx, key1_idx, ceil(byte_time)/255.0, &estimated_rotation);
+	get_estimated_quaternion(actor, node_index, key0_idx, end_idx, ceil(byte_time)/255.0, &estimated_rotation);
 	ceiling_error = angle_between_quaternions(&estimated_rotation, rotation);
-	get_estimated_quaternion(actor, node_index, key0_idx, key1_idx, time, &estimated_rotation);
+	get_estimated_quaternion(actor, node_index, key0_idx, end_idx, time, &estimated_rotation);
 	angle_between_quaternions(&estimated_rotation, rotation);
 
 	if (floor_error!=0.0f)

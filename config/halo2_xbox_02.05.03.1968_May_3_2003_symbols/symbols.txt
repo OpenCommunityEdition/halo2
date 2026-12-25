@@ -4813,3 +4813,14 @@ _global_debug_firing_positions = 0x00F674F8 ai_debug.obj size:0x8000
 ?ctf_engine_starting_location_rating@@YAMJPAUscenario_player@@@Z = 0x002E0C00 game_engine_ctf.obj
 ?ctf_engine@@3Ugame_engine@@A = 0x008190E0 game_engine_ctf.obj size:0x84
 _ctf_globals = 0x00FA8F70 game_engine_ctf.obj size:0x30
+
+# behavior_formation.obj
+_k_behavior_return_none = 0x0081D554 behavior_formation.obj size:0x4
+_k_behavior_return_continue = 0x0081D558 behavior_formation.obj size:0x4
+?behavior_formation_condition_flags@@3JA = 0x0081D55C behavior_formation.obj size:0x4
+?formation_get_position@@YA_NJFFPBTreal_point2d@@PBTreal_vector2d@@1PAT1@@Z = 0x002FC0B0 behavior_formation.obj
+?formation_member_get_position_index@@YAFFPAUjoint_state_datum@@@Z = 0x002FC1F0 behavior_formation.obj
+?formation_member_get_state@@YAPAUbehavior_state@@PAUjoint_state_datum@@F@Z = 0x002FC230 behavior_formation.obj
+?formation_find_position@@YAFJPAUbehavior_state@@PAUjoint_state_datum@@PATreal_point2d@@PATreal_vector2d@@32@Z = 0x002FC350 behavior_formation.obj
+?formation_get_member_in_position@@YAFPAUjoint_state_datum@@F@Z = 0x002FC720 behavior_formation.obj
+?formation_get_facing@@YAXPAUjoint_state_datum@@PATreal_vector2d@@@Z = 0x002FCC40 behavior_formation.obj

@@ -1276,3 +1276,16 @@ outside 0x00B29E1C director.obj _director_globals +0x4CC in ?director_update@@YA
 outside 0x00B29E20 director.obj _director_globals +0x4D0 in ?director_dispose_from_old_map@@YAXXZ
 outside 0x00B29E64 director.obj _director_globals +0x514
 outside 0x00B29F14 director.obj _director_globals +0x5C4
+# NEUQUANT.obj
+_radpower = 0x00861CC0 NEUQUANT.obj size:0x80
+_freq = 0x00861D40 NEUQUANT.obj size:0x400
+_bias = 0x00862140 NEUQUANT.obj size:0x400
+_netindex = 0x00862540 NEUQUANT.obj size:0x400
+_network = 0x00862940 NEUQUANT.obj size:0x1000
+_samplefac = 0x00863940 NEUQUANT.obj size:0x4
+_lengthcount = 0x00863944 NEUQUANT.obj size:0x4
+_thepicture = 0x00863948 NEUQUANT.obj size:0x4
+outside 0x00863944 NEUQUANT.obj _network +0x1004 in ?initnet@@YAXPAEHH@Z
+outside 0x00863944 NEUQUANT.obj _network +0x1004 in ?unbiasnet@@YAXXZ
+outside 0x00863944 NEUQUANT.obj _network +0x1004 in ?inxbuild@@YAXXZ
+outside 0x00863954 NEUQUANT.obj _network +0x1014 in ?inxbuild@@YAXXZ

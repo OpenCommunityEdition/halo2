@@ -829,3 +829,4 @@ static void supablur(real amount)
 		0.0f);
 	output_target = output_target;
 }
+#endif

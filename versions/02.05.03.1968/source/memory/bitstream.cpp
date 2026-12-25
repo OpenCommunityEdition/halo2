@@ -1041,11 +1041,11 @@ void c_bitstream::perform_consistency_check(char const *debug_string, long value
 	if (m_consistency_checks_stored_inline && !error_detected)
 	{
 		unsigned long check_tag;
-		long check_type;
-		long check_size;
+		long check_value_type;
+		long check_value_size_in_bits;
 		char inline_error_message[256];
 
-		if (read_consistency_check_internal(&check_tag, &check_type, &check_size, inline_error_message, sizeof(inline_error_message)))
+		if (read_consistency_check_internal(&check_tag, &check_value_type, &check_value_size_in_bits, inline_error_message, sizeof(inline_error_message)))
 		{
 			unsigned long debug_tag = convert_string_to_tag(debug_string);
 
@@ -1060,13 +1060,13 @@ void c_bitstream::perform_consistency_check(char const *debug_string, long value
 				error_detected = true;
 			}
 
-			if (value_type != check_type || value_size_in_bits != check_size)
+			if (value_type != check_value_type || value_size_in_bits != check_value_size_in_bits)
 			{
 				char check_tag_string[8];
 
 				csnzprintf(error_message, sizeof(error_message), "bitstream inline consistency check: '%s' %s:%d: check size/format mismatch (actually '%s' %s:%d)",
 					debug_string, value_type_to_string(value_type), value_size_in_bits,
-					tag_to_string(check_tag, check_tag_string), value_type_to_string(check_type), check_size);
+					tag_to_string(check_tag, check_tag_string), value_type_to_string(check_value_type), check_value_size_in_bits);
 				error_detected = true;
 			}
 		}

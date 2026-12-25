@@ -168,6 +168,7 @@ private:
 	dword send_online_message(e_controller_index controller, s_xuid const *recipients, long recipient_count);
 	static void online_message_send_update_function(c_screen_xbox_live_task_progress_dialog *dialog);
 
+#ifdef _XBOX
 	bool m_initialized;
 	e_online_message_type m_online_message_type;
 	e_online_message_status m_message_status;
@@ -177,6 +178,7 @@ private:
 	long m_voice_duration_in_milliseconds;
 	long m_task_index;
 	void *m_handle;
+#endif // _XBOX
 };
 
 /* ---------- prototypes */

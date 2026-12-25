@@ -32,7 +32,7 @@
 static void byte_swap_frame_info(animation *animation, void *data, long size);
 static void byte_swap_animation_frame_data(animation *animation, void *data, long size);
 static void byte_swap_animation_default_data(animation *animation, void *data, long size);
-static bool postprocess_animation_graph_tag(long tag_index, bool for_editing);
+bool postprocess_animation_graph_tag(long tag_index, bool for_editing);
 static bool postprocess_animation_graph(long tag_index, animation_graph *animation_graph, bool for_editing);
 static bool postprocess_animation(long tag_index, animation *animation, bool for_editing);
 static char *format_weapon_animations(long tag_index, tag_block *block, long element_index, char *string);
@@ -831,7 +831,7 @@ static void byte_swap_animation_default_data(animation *animation, void *data, l
 	}
 }
 
-static bool postprocess_animation_graph_tag(long tag_index, bool for_editing)
+bool postprocess_animation_graph_tag(long tag_index, bool for_editing)
 {
 	animation_graph *graph = animation_graph_definition_get(tag_index);
 	char const *name = tag_get_name(tag_index);

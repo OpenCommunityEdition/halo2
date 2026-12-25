@@ -18,11 +18,8 @@
 
 #define THIS_FILE "\\halo2\\source\\animations\\animation_compute_orientations.cpp"
 
-enum
-{
-	CACHE_LINE_SIZE = 32,
-	MAXIMUM_PREFETCH_SIZE = 1024
-};
+#define CACHE_LINE_SIZE 32
+#define MAXIMUM_PREFETCH_SIZE 1024
 
 /* ---------- prototypes */
 
@@ -30,8 +27,6 @@ static void internal_compute_node_orientations(c_model_animation_graph const *gr
 static void internal_compute_node_orientations_using_codec();
 static bool build_object_space_correction_data(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_inheritence const *node_remap_data, long destination_node_count, real_orientation *orientation_list);
 static bool remap_node_node_orientation_index(long node_index, long *remapped_node_index);
-template<long BLEND_METHOD>
-static void internal_setup_remapping_template_param();
 template<long BLEND_METHOD, long REMAP_NODES>
 static void internal_setup_destination_mask_template_param();
 template<long BLEND_METHOD, long REMAP_NODES, bool DESTINATION_MASK>
@@ -806,15 +801,15 @@ void compute_node_orientations(c_model_animation_graph const *graph, c_animation
 	c_animation_data animation_data;
 	graph->get_animation_data(animation_id, &animation_data);
 
-#ifdef _XBOX
 	byte const *address = animation_data.base_address();
 	byte const *data_limit = address + MIN(animation_data.total_size(), MAXIMUM_PREFETCH_SIZE);
 	while (address < data_limit)
 	{
+#ifdef _XBOX
 		_mm_prefetch((char const *)address, _MM_HINT_T0);
+#endif
 		address += CACHE_LINE_SIZE;
 	}
-#endif
 
 	internal_compute_node_orientations(graph, animation, &animation_data, total_nodes, frame_time, weight, node_remap_data, destination_node_mask, orientation_list, subframe_accurate, false, 0.0f, 0.0f);
 }

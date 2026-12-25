@@ -2,8 +2,13 @@
 #define __EDIT_GRID_FIELD_EDITOR_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "guerilla/InPlaceList.h"
+
 /* ---------- types */
 
+struct tag_block;
 struct tag_field;
 class CGridCtrl;
 class field_information;
@@ -22,6 +27,26 @@ public:
 	virtual void end_editing(bool cancel) = 0;
 	virtual bool can_edit_cell(bool read_only, unsigned int character) const;
 	virtual bool can_handle_field(const tag_field* field, bool custom) const;
+};
+
+/* the names of the elements of a tag block */
+class block_string_list : public CInPlaceStringList
+{
+public:
+	block_string_list(long tag_index, const tag_block* block, bool has_none) :
+		m_tag_index(tag_index),
+		m_block(block),
+		m_has_none(has_none)
+	{
+	}
+
+	virtual long get_string_count();
+	virtual CString get_string(long index);
+
+private:
+	long m_tag_index;
+	const tag_block* m_block;
+	bool m_has_none;
 };
 
 /* ---------- prototypes */

@@ -25,10 +25,10 @@ public:
 	virtual bool is_cell_read_only(long row, long column) const = 0;
 	virtual void set_cell_modified(long row, long column, bool modified) = 0;
 	virtual field_information* get_field_info(long row) const = 0;
+	virtual long get_row_count() const = 0;
 	virtual void* get_cell_data(long row, long column, field_address_type address_type) const = 0;
 	virtual void format_cell_data(long row, long column, CString& string, bool a4, char a5) const = 0;
 	virtual long get_tag_index_from_column(long column) const = 0;
-	virtual long get_tag_index_from_cell(long row, long column) const = 0;
 };
 
 class tag_edit_grid_ui_state : public edit_grid_ui_state

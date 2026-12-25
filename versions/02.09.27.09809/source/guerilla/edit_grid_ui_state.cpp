@@ -37,14 +37,14 @@ public:
 		return get_grid_info()->get_row_field_info(row);
 	}
 
+	virtual long get_row_count() const
+	{
+		return get_grid_info()->get_row_count();
+	}
+
 	virtual void format_cell_data(long row, long column, CString& string, bool a4, char a5) const
 	{
 		get_grid_info()->format_cell_data(row, column, string, a4, a5);
-	}
-
-	virtual long get_tag_index_from_cell(long row, long column) const
-	{
-		return get_grid_info()->get_tag_index(column);
 	}
 
 	virtual long get_tag_index_from_column(long column) const

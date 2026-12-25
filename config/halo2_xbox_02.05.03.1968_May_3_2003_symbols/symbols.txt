@@ -1760,3 +1760,7 @@ _profile_section_visibility_build_portals_merge = 0x00801EA0 visibility.obj size
 _profile_section_visibility_build_portals_traverse = 0x00802498 visibility.obj size:0x5F8
 _profile_section_visibility_build_region_from_projections = 0x00802A90 visibility.obj size:0x5F8
 _visibility_project_connected_points_clipped_section = 0x00803090 visibility.obj size:0x5F8
+
+# player_rumble.obj
+_rumble_globals = 0x00C9E0E0 player_rumble.obj size:0x4
+?rumble_calculate@@YA?AUrumble_data@@PAUplayer_rumble_datum@@@Z = 0x000F4E70 player_rumble.obj

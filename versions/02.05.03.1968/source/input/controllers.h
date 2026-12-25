@@ -17,7 +17,7 @@ enum e_controller_index
 	_controller2,
 	_controller3,
 	k_number_of_controllers,
-	k_no_controller = NONE,
+	k_no_controller = 0x7F,
 	k_any_controller = 0xFF
 };
 

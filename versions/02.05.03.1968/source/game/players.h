@@ -30,7 +30,6 @@ enum e_player_powerup
 enum e_player_respawn_failure
 {
 	_player_respawn_failure_none = 0,
-	_player_respawn_failure_editor,
 	_player_respawn_failure_cinematic,
 	_player_respawn_failure_waiting,
 	_player_respawn_failure_combat,
@@ -99,30 +98,6 @@ struct s_player_information
 {
 	s_player_identifier identifier;
 	s_player_configuration configuration;
-};
-
-class c_player_in_game_iterator
-{
-public:
-	void begin(void);
-	bool next(void);
-	player_datum *get_datum(void);
-	long get_index(void);
-
-private:
-	c_data_iterator<player_datum> m_player_iterator;
-};
-
-class c_player_with_unit_iterator
-{
-public:
-	void begin(void);
-	bool next(void);
-	player_datum *get_datum(void);
-	long get_index(void);
-
-private:
-	c_data_iterator<player_datum> m_player_iterator;
 };
 
 /* ---------- macros */

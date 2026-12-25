@@ -40,45 +40,6 @@ enum e_player_control_action_test_bit
 	k_number_of_player_control_action_test_bits
 };
 
-/* player_action.action_flags */
-enum e_player_action_flags
-{
-	_player_action_primary_press_bit = 0,
-	_player_action_primary_held_bit,
-	_player_action_primary_initiate_bit,
-	_player_action_primary_release_bit,
-	_player_action_secondary_press_bit,
-	_player_action_secondary_held_bit,
-	_player_action_secondary_initiate_bit,
-	_player_action_secondary_release_bit,
-	_player_action_skip_cinematic_bit,
-	k_player_action_flag_count
-};
-
-enum e_player_interaction
-{
-	_player_interaction_none = 0,
-	_player_interaction_pick_up_weapon,
-	_player_interaction_trade_weapon,
-	_player_interaction_touch_device,
-	_player_interaction_evict_from_vehicle,
-	_player_interaction_enter_vehicle,
-	_player_interaction_board_vehicle,
-	_player_interaction_pick_up_multiplayer_weapon,
-	_player_interaction_flip_vehicle,
-	k_player_interaction_count
-};
-
-/* s_player_interaction.pick_up_flags */
-enum
-{
-	_player_pick_up_weapon_primary_add_bit = 0,
-	_player_pick_up_weapon_primary_swap_bit,
-	_player_pick_up_weapon_secondary_add_bit,
-	_player_pick_up_weapon_secondary_swap_bit,
-	k_player_pick_up_weapon_flag_count
-};
-
 /* ---------- forward declarations */
 
 struct s_unit_camera;
@@ -93,37 +54,16 @@ struct unit_camera_info
 	real_point3d unit_origin;
 };
 
-struct s_player_interaction
-{
-	short type;                                      /* e_player_interaction */
-	union
-	{
-		byte pick_up_flags;
-		short seat_index;
-	};
-	long object_index;
-};
-
-struct s_player_action_context
-{
-	s_player_interaction interaction;
-	long melee_target_unit_index;
-};
-
 struct player_action
 {
 	unsigned long control_flags;                     /* e_unit_control_flags */
 	real_euler_angles2d desired_facing_angles;
 	real_vector2d throttle;
 	real primary_trigger;
-	real secondary_trigger;
-	word action_flags;                               /* e_player_action_flags */
-	s_unit_weapon_set desired_weapon_set;
+	short desired_weapon_index;
 	short desired_grenade_index;
 	short desired_zoom_level;
-	s_player_action_context action_context;
-	s_aim_assist_targeting_result aim_assist_data;
-	bool player_velocity_exceeds_motion_sensor_threshold;
+	short pad;
 };
 
 /* ---------- prototypes */

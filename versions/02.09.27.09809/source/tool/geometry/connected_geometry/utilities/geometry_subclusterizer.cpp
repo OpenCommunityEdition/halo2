@@ -84,11 +84,12 @@ bool divide_geometry_by_subclusters(array_template<structure_builder_cluster> co
 
 bool build_geometry_subclusters(array_template<structure_builder_cluster> *clusters, array_template<long> *connected_triangle_subcluster_indices, connected_geometry const *connected, long maximum_subcluster_volume, long not_in_world_section_index, bool merge, bool verbose)
 {
-	bool success = true;
+	bool success;
 	long cluster_index;
 
 	match_assert(THIS_FILE, 123, clusters && connected_triangle_subcluster_indices && connected);
 
+	success = true;
 	g_maximum_subcluster_volume = maximum_subcluster_volume;
 
 	if (verbose)
@@ -314,28 +315,31 @@ static bool expand_subcluster(long cluster_index, long subcluster_index, long *t
 					{
 						connected_triangle const *adjacent_triangle = connected->triangles.get_element(adjacent_triangle_index);
 
-						if (adjacent_triangle->section_index == cluster_index &&
-							adjacent_triangle->material_index == triangle->material_index &&
-							TEST_BIT(connected->materials.get_element(adjacent_triangle->material_index)->flags, _connected_material_render_bit))
+						if (adjacent_triangle->section_index == cluster_index)
 						{
-							real_rectangle3d triangle_bounds;
-							real_rectangle3d new_bounds;
-							real expanded_score;
+							connected_material const *adjacent_material = connected->materials.get_element(adjacent_triangle->material_index);
 
-							get_triangle_world_bounds(adjacent_triangle_index, connected, &triangle_bounds);
-							new_bounds.x0 = MIN(subcluster->bounds.x0, triangle_bounds.x0);
-							new_bounds.x1 = MAX(subcluster->bounds.x1, triangle_bounds.x1);
-							new_bounds.y0 = MIN(subcluster->bounds.y0, triangle_bounds.y0);
-							new_bounds.y1 = MAX(subcluster->bounds.y1, triangle_bounds.y1);
-							new_bounds.z0 = MIN(subcluster->bounds.z0, triangle_bounds.z0);
-							new_bounds.z1 = MAX(subcluster->bounds.z1, triangle_bounds.z1);
-							expanded_score = compute_subcluster_score(subcluster->surface_count + 1, &new_bounds);
-
-							if (expanded_score > best_score)
+							if (adjacent_triangle->material_index == triangle->material_index && TEST_BIT(adjacent_material->flags, _connected_material_render_bit))
 							{
-								best_triangle_index = adjacent_triangle_index;
-								best_score = expanded_score;
-								best_bounds = new_bounds;
+								real_rectangle3d triangle_bounds;
+								real_rectangle3d new_bounds;
+								real expanded_score;
+
+								get_triangle_world_bounds(adjacent_triangle_index, connected, &triangle_bounds);
+								new_bounds.x0 = MIN(subcluster->bounds.x0, triangle_bounds.x0);
+								new_bounds.x1 = MAX(subcluster->bounds.x1, triangle_bounds.x1);
+								new_bounds.y0 = MIN(subcluster->bounds.y0, triangle_bounds.y0);
+								new_bounds.y1 = MAX(subcluster->bounds.y1, triangle_bounds.y1);
+								new_bounds.z0 = MIN(subcluster->bounds.z0, triangle_bounds.z0);
+								new_bounds.z1 = MAX(subcluster->bounds.z1, triangle_bounds.z1);
+								expanded_score = compute_subcluster_score(subcluster->surface_count + 1, &new_bounds);
+
+								if (expanded_score > best_score)
+								{
+									best_triangle_index = adjacent_triangle_index;
+									best_score = expanded_score;
+									best_bounds = new_bounds;
+								}
 							}
 						}
 					}
@@ -386,7 +390,10 @@ static real compute_subcluster_score(long surface_count, real_rectangle3d const 
 	real volume_difference = (real)fabs(g_maximum_subcluster_volume - volume);
 	real excess_size = maximum_size > g_maximum_subcluster_volume * 0.75f ? maximum_size - g_maximum_subcluster_volume * 0.75f : 0.0f;
 	real excess_size_squared = excess_size * excess_size;
-	real shape_difference = (real)(fabs(width - depth) + fabs(depth - height) + fabs(height - width));
+	real shape_difference = (real)fabs(width - depth);
+
+	shape_difference += (real)fabs(depth - height);
+	shape_difference += (real)fabs(height - width);
 
 	if (shape_difference > 0.0f || volume_difference > 0.0f || excess_size_squared > 0.0f)
 	{

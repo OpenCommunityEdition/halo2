@@ -4651,7 +4651,7 @@ bool c_shader_postprocess_builder_new::build_render_states(void)
 	{
 		s_shader_state_constant const *constant = TAG_BLOCK_GET_ELEMENT(&state->constants, constant_index, s_shader_state_constant);
 
-		add_render_state_parameter((byte)constant->constant, constant->source_parameter_name);
+		add_render_state_parameter(constant->constant, constant->source_parameter_name);
 	}
 
 	return true;
@@ -5139,6 +5139,9 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 		csmemset(&pixel_shader, 0, sizeof(pixel_shader));
 		current_fragment = tag_block_index_add_element<s_pixel_shader_fragment>(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments);
 		current_fragment->switch_parameter_index = NONE;
+		match_assert(THIS_FILE, 7485, m_pass_postprocess_implementation->ps_permutations.count<(1<<k_tag_block_index_start_bits)-1);
+		match_assert(THIS_FILE, 7486, m_pass_postprocess_implementation->ps_combiners.count<(1<<k_tag_block_index_start_bits)-1);
+		match_assert(THIS_FILE, 7487, m_pass_postprocess_implementation->ps_constants.count<(1<<k_tag_block_index_start_bits)-1);
 		tag_block_index_new(current_fragment->permutations, m_pass_postprocess_definition->ps_permutations);
 		current_permutation = tag_block_index_add_element<s_pixel_shader_permutation_new>(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations);
 		current_permutation->enum_index = NONE;
@@ -5411,6 +5414,8 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 					return false;
 				}
 
+				match_assert(THIS_FILE, 7824, m_pass_postprocess_implementation->ps_combiners.count<(1<<k_tag_block_index_start_bits)-1);
+				match_assert(THIS_FILE, 7825, m_pass_postprocess_implementation->ps_constants.count<(1<<k_tag_block_index_start_bits)-1);
 				current_permutation = tag_block_index_add_element<s_pixel_shader_permutation_new>(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations);
 				current_permutation->enum_index = (short)enum_index;
 				tag_block_index_new(current_permutation->combiners, m_pass_postprocess_definition->ps_combiners);

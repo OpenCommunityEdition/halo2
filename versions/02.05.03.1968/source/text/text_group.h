@@ -32,6 +32,10 @@ enum e_format_type
 	k_format_type_count = _format_type_invalid
 };
 
+/* ---------- macros */
+
+#define unicode_string_list_definition_get(index) ((unicode_string_list_group_header *)tag_get(UNICODE_STRING_LISTS_GROUP_TAG, (index)))
+
 /* ---------- types */
 
 struct string_list_string_reference

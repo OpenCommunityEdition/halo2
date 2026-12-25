@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include "math/function_definitions.h"
-#include "math/real_math.h"
+#include "math/real_math_types.h"
 
 /* ---------- types */
 
@@ -32,13 +32,13 @@ public:
 class c_function_editor_task
 {
 public:
-	virtual c_function_editor_task* on_left_button_down(c_function_editor_task_controller* controller, const real_point2d& point) { return this; }
-	virtual c_function_editor_task* on_left_button_double_click(c_function_editor_task_controller* controller, const real_point2d& point) { return this; }
-	virtual c_function_editor_task* on_left_button_up(c_function_editor_task_controller* controller, const real_point2d& point) { return this; }
-	virtual c_function_editor_task* on_right_button_down(c_function_editor_task_controller* controller, const real_point2d& point) { return this; }
-	virtual c_function_editor_task* on_right_button_double_click(c_function_editor_task_controller* controller, const real_point2d& point) { return this; }
-	virtual c_function_editor_task* on_right_button_up(c_function_editor_task_controller* controller, const real_point2d& point) { return this; }
-	virtual c_function_editor_task* on_mouse_move(c_function_editor_task_controller* controller, const real_point2d& point) { return this; }
+	virtual c_function_editor_task* on_left_button_down(c_function_editor_task_controller* controller, const real_point2d& point) { return NULL; }
+	virtual c_function_editor_task* on_left_button_double_click(c_function_editor_task_controller* controller, const real_point2d& point) { return NULL; }
+	virtual c_function_editor_task* on_left_button_up(c_function_editor_task_controller* controller, const real_point2d& point) { return NULL; }
+	virtual c_function_editor_task* on_right_button_down(c_function_editor_task_controller* controller, const real_point2d& point) { return NULL; }
+	virtual c_function_editor_task* on_right_button_double_click(c_function_editor_task_controller* controller, const real_point2d& point) { return NULL; }
+	virtual c_function_editor_task* on_right_button_up(c_function_editor_task_controller* controller, const real_point2d& point) { return NULL; }
+	virtual c_function_editor_task* on_mouse_move(c_function_editor_task_controller* controller, const real_point2d& point) { return NULL; }
 	virtual void render(CDC* dc, CSize size) { }
 };
 

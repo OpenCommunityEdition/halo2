@@ -30,6 +30,7 @@ private:
 	connected_geometry *geometry;
 	error_report_state *errors;
 	bool verbose;
+	bool check_edges;
 };
 
 #endif // __CONNECTED_GEOMETRY_EDGE_BUILDER_H__

@@ -55,29 +55,7 @@ enum
 {
 	_disc_optional_bit = 0,
 	_disc_contains_goal_bit,
-	_disc_blocking_bit,
-	_disc_destroyable_bit,
-	_disc_smashable_bit,
-	_disc_leapable_bit,
-	_disc_vaultable_bit,
-	_disc_hoistable_bit,
-	_disc_mountable_bit,
-	_disc_deceleration_bit,
 	NUMBER_OF_DISC_FLAGS
-};
-
-/* what obstacles_get_discs_in_sphere looks for; path_result.ignorable_object_type is one of these bits, not a mask */
-enum e_obstacle_flags
-{
-	_obstacle_ignore_bit = 0,
-	_obstacle_leapable_bit,
-	_obstacle_smashable_bit,
-	_obstacle_vaultable_bit,
-	_obstacle_mountable_bit,
-	_obstacle_hoistable_bit,
-	_obstacle_destructible_bit,
-	_obstacle_decelerate_bit,
-	k_obstacle_search_flags_count
 };
 
 /* ---------- macros */
@@ -184,15 +162,6 @@ struct path_state
 	short hash_table[PATH_HASH_TABLE_SIZE];
 };
 
-class c_path_state
-{
-public:
-	c_path_state();
-	~c_path_state();
-
-	path_state *m_path_state;
-};
-
 struct disc
 {
 	short flags;
@@ -287,6 +256,8 @@ bool path_state_find(path_state *state);
 void path_state_new(path_input const *input, path_state *state, path_debug_storage *debug);
 void path_input_set_target_object(path_input *input, long target_object_index);
 bool path_state_build_path(long actor_index, path_state *state, path_result *path);
+bool path_3d_available(structure_bsp *structure_bsp, real_point3d const *start_point, real avoidance_distance, real_point3d const *end_point, bool *finishing_path_reference, real_point3d *path_endpoint);
+bool path_3d_build_path(structure_bsp *structure_bsp, real_point3d const *start_point, real avoidance_distance, real_point3d const *end_point, path_result *path);
 void path_state_destination(path_state *state, real_point3d const *destination_point, long destination_sector_index, real destination_accept_radius);
 void paths_initialize(void);
 void paths_dispose(void);
@@ -305,7 +276,7 @@ path_node *path_get_node(path_state *state, short node_index);
 
 inline disc const *obstacles_get_disc(obstacles const *obstacles, short disc_index)
 {
-	match_assert(PATH_H, 546, disc_index>=0 && disc_index<obstacles->disc_count && obstacles->disc_count<=MAXIMUM_DISC_COUNT);
+	match_assert(PATH_H, 432, disc_index>=0 && disc_index<obstacles->disc_count && obstacles->disc_count<=MAXIMUM_DISC_COUNT);
 
 	return &obstacles->discs[disc_index];
 }
@@ -314,24 +285,5 @@ inline short obstacle_from_disc(struct obstacles const *obstacles, short disc_in
 {
 	return disc_index != NONE ? obstacles_get_disc(obstacles, disc_index)->obstacle_index : NONE;
 }
-
-/* ---------- inline functions */
-
-inline c_path_state::c_path_state()
-{
-	m_path_state = (path_state *)ai_scratch_allocate(sizeof(path_state));
-}
-
-inline c_path_state::~c_path_state()
-{
-	ai_scratch_free(m_path_state);
-}
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-union real_point3d;
-
-bool path_3d_available(structure_bsp *structure_bsp, real_point3d const *start_point, real avoidance_distance, real_point3d const *end_point, bool *finishing_path_reference, real_point3d *path_endpoint);
-bool path_3d_build_path(structure_bsp *structure_bsp, real_point3d const *start_point, real avoidance_distance, real_point3d const *end_point, path_result *path);
 
 #endif // __PATH_H__

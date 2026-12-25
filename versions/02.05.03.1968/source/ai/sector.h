@@ -171,7 +171,6 @@ struct runtime_link_iterator
 {
 	word link_index;
 	word first_link_index;
-	word pad;
 	word next_link_index;
 	long sector_index;
 	long vertex_index;

@@ -159,10 +159,15 @@ bool path_3d_available(
 		start_point,
 		&path_vector,
 		REAL_MAX,
-		&result) &&
-		!(result.t >= 1.0f || magnitude_squared3d(&path_vector) * ((1.0f - result.t) * (1.0f - result.t)) < 0.1f))
+		&result))
 	{
-		blocked = true;
+		if (result.t >= 1.0f || magnitude_squared3d(&path_vector) * ((1.0f - result.t) * (1.0f - result.t)) < 0.1f)
+		{
+		}
+		else
+		{
+			blocked = true;
+		}
 	}
 
 	if (!blocked)
@@ -419,7 +424,7 @@ bool path_state_build_path(
 						match_assert(THIS_FILE, 519, (node->depth >= 0) && (node->depth < raw_step_count));
 
 						raw_steps[node->depth].sector_index = node->sector_index;
-						raw_steps[node->depth].link_index = node->link_index;
+						raw_steps[node->depth].sector_link_index = node->sector_link_index;
 
 						if (child_node_index == NONE)
 						{
@@ -642,6 +647,8 @@ static bool path_state_begin(
 		real total_cost_estimate;
 		long quantized_cost_estimate;
 		pathfinding_data const *pf_data = state->pf_data;
+		short initial_node_index;
+		path_node *initial_node;
 
 		match_assert(THIS_FILE, 762, (state->input.start_sector_index >= 0) && (state->input.start_sector_index < pf_data->sectors.count));
 
@@ -654,7 +661,7 @@ static bool path_state_begin(
 			{
 				error(
 					_error_silent,
-					"pathfinding: attempted to build path from (%0.1f %0.1f %0.1f) to (%0.1f %0.1f %0.1f) ... distance %0.1f > maximum allowed %0.1f",
+					"pathfinding: attempted to build path from (%.1f %.1f %.1f) to (%.1f %.1f %.1f) ... distance %.1f > maximum allowed %.1f",
 					state->input.start_point.x,
 					state->input.start_point.y,
 					state->input.start_point.z,
@@ -673,9 +680,6 @@ static bool path_state_begin(
 
 		if (quantized_cost_estimate < SHORT_MAX)
 		{
-			path_node *initial_node;
-			short initial_node_index;
-
 			match_assert(THIS_FILE, 789, state->node_count == 0);
 
 			initial_node_index = state->node_count++;
@@ -691,7 +695,7 @@ static bool path_state_begin(
 			initial_node->total_cost_estimate = total_cost_estimate;
 			initial_node->quantized_cost_estimate = (short)quantized_cost_estimate;
 			initial_node->depth = 0;
-			initial_node->link_index = NONE;
+			initial_node->sector_link_index = NONE;
 			initial_node->debug_render_traverse_index = NONE;
 
 			if (state->destination_valid)
@@ -808,11 +812,14 @@ static bool path_state_traverse(
 					{
 						real link_length_sq = magnitude_squared3d(&link->link_vector);
 
-						if (link_length_sq > 16.0f && link_length_sq > (2.0f * character_radius) * (2.0f * character_radius))
+						if (link_length_sq > 16.0f && link_length_sq > SQR(2.0f * character_radius))
 						{
 							real_vector3d link_to_destination;
 							real link_length = square_root(link_length_sq);
-							real link_t = dot_product3d(vector_from_points3d(&link->base_point, &state->destination.point, &link_to_destination), &link->link_vector) / magnitude_squared3d(&link->link_vector);
+							real link_t;
+
+							vector_from_points3d(&link->base_point, &state->destination.point, &link_to_destination);
+							link_t = dot_product3d(&link_to_destination, &link->link_vector) / magnitude_squared3d(&link->link_vector);
 
 							link_t = PIN(link_t, character_radius / link_length, 1.0f - character_radius / link_length);
 							point_from_line3d(&link->base_point, &link->link_vector, link_t, &link_target_point);
@@ -852,65 +859,63 @@ static bool path_state_traverse(
 						{
 							error(
 								_error_log,
-								"path_state_traverse: cost %0.1f exceeded maximum allowed %0.1f, discarding node",
+								"path_state_traverse: cost %.1f exceeded maximum allowed %.1f, discarding node",
 								total_cost_estimate,
 								SHORT_MAX * PATH_COST_ESTIMATE_GRANULARITY);
 							warned = true;
 						}
 					}
+					else if (state->input.search_bounded && path_distance_from_origin > state->input.search_maximum_distance)
+					{
+					}
 					else
 					{
-						if (!state->input.search_bounded || !(path_distance_from_origin > state->input.search_maximum_distance))
+						for (short hash_index = (short)((link->adjacent_sector_index & PATH_HASH_KEY_MASK) * PATH_HASH_TABLE_SIZE_PER_KEY); true; hash_index = (hash_index + 1) & PATH_HASH_TABLE_MASK)
 						{
-							short hash_index;
+							path_node *node;
+							short node_index = state->hash_table[hash_index];
 
-							for (hash_index = (short)((link->adjacent_sector_index & PATH_HASH_KEY_MASK) * PATH_HASH_TABLE_SIZE_PER_KEY); ; hash_index = (hash_index + 1) & PATH_HASH_TABLE_MASK)
+							if (node_index != NONE)
 							{
-								path_node *node;
-								short node_index = state->hash_table[hash_index];
+								node = path_get_node(state, node_index);
 
-								if (node_index != NONE)
+								if (node->sector_index == link->adjacent_sector_index)
 								{
-									node = path_get_node(state, node_index);
-
-									if (node->sector_index == link->adjacent_sector_index)
+									if (quantized_cost_estimate < node->quantized_cost_estimate)
 									{
-										if (quantized_cost_estimate < node->quantized_cost_estimate)
+										short heap_location = node->heap_location;
+
+										if (heap_location == NONE)
 										{
-											short heap_location = node->heap_location;
-
-											if (heap_location == NONE)
-											{
-												error(_error_silent, "path_state_traverse: found a 'better' path to a closed node");
-											}
-											else
-											{
-												new_node_index = node_index;
-
-												match_assert(THIS_FILE, 1135, (heap_location >= 1) && (heap_location < state->heap_count));
-												match_assert(THIS_FILE, 1136, state->heap[heap_location].node_index == node_index);
-												match_assert(THIS_FILE, 1137, state->heap[heap_location].quantized_cost_estimate == node->quantized_cost_estimate);
-											}
+											error(_error_silent, "path_state_traverse: found a 'better' path to a closed node");
 										}
+										else
+										{
+											new_node_index = node_index;
 
-										break;
-									}
-								}
-								else
-								{
-									if (state->node_count < PATH_NODE_LIST_SIZE)
-									{
-										new_node_index = state->node_count++;
-										state->hash_table[hash_index] = new_node_index;
-										state->node_list[new_node_index].heap_location = NONE;
-									}
-									else if (state->debug && state->debug->path_traverse_result == _path_traverse_result_none)
-									{
-										state->debug->path_traverse_result = _path_traverse_result_overflowed_nodes;
+											match_assert(THIS_FILE, 1135, (heap_location >= 1) && (heap_location < state->heap_count));
+											match_assert(THIS_FILE, 1136, state->heap[heap_location].node_index == node_index);
+											match_assert(THIS_FILE, 1137, state->heap[heap_location].quantized_cost_estimate == node->quantized_cost_estimate);
+										}
 									}
 
 									break;
 								}
+							}
+							else
+							{
+								if (state->node_count < PATH_NODE_LIST_SIZE)
+								{
+									new_node_index = state->node_count++;
+									state->hash_table[hash_index] = new_node_index;
+									state->node_list[new_node_index].heap_location = NONE;
+								}
+								else if (state->debug && state->debug->path_traverse_result == _path_traverse_result_none)
+								{
+									state->debug->path_traverse_result = _path_traverse_result_overflowed_nodes;
+								}
+
+								break;
 							}
 						}
 					}
@@ -931,7 +936,7 @@ static bool path_state_traverse(
 						new_node->total_cost_estimate = total_cost_estimate;
 						new_node->quantized_cost_estimate = (short)quantized_cost_estimate;
 						new_node->depth = cheapest_node->depth + 1;
-						new_node->link_index = link->link_index;
+						new_node->sector_link_index = link->link_index;
 						new_node->debug_render_traverse_index = NONE;
 						new_node->closest_distance = REAL_MAX;
 
@@ -966,8 +971,8 @@ static bool path_state_traverse(
 
 							if (closest_distance < state->closest_distance)
 							{
-								state->closest_distance = closest_distance;
 								state->closest_node_index = new_node_index;
+								state->closest_distance = closest_distance;
 								state->closest_point = closest_point;
 								state->closest_cost_estimate = total_cost_estimate;
 							}
@@ -1308,7 +1313,7 @@ real path_attractor_weight(
 	closest_point_to_attractor(p0, p1, &state->input.attractor_point, &closest_point);
 	distance_squared = distance_squared3d(&state->input.attractor_point, &closest_point);
 
-	if (distance_squared < state->input.attractor_radius * state->input.attractor_radius)
+	if (distance_squared < SQR(state->input.attractor_radius))
 	{
 		distance = square_root(distance_squared);
 		weight = (1.0f - distance / state->input.attractor_radius) * state->input.attractor_weight;

@@ -345,6 +345,15 @@ void c_simulation_view::send_message(long message_type, long message_size, void 
 	}
 }
 
+void c_simulation_view::no_longer_authority()
+{
+	match_assert(THIS_FILE, 490, exists());
+
+	NETWORK_EVENT(_network_event_level_error, ("simulation:view: view %s is no longer the authority"));
+
+	kill_view(_simulation_view_reason_no_longer_authority);
+}
+
 void c_simulation_view::go_out_of_sync()
 {
 	match_assert(THIS_FILE, 502, exists());
@@ -1043,8 +1052,8 @@ bool c_simulation_view::synchronous_catchup_initiate()
 
 	m_synchronous_catchup_attempt_count++;
 
-	catchup_buffer = texture_cache_malloc(catchup_buffer_size, _texture_cache_allocation_more_reliable, THIS_FILE, 1518, this, NULL, synchronous_catchup_buffer_deallocated_callback);
-	gamestate_buffer = texture_cache_malloc(gamestate_buffer_size, _texture_cache_allocation_more_reliable, THIS_FILE, 1519, NULL, NULL, NULL);
+	catchup_buffer = texture_cache_malloc(catchup_buffer_size, _texture_cache_allocation_more_reliable, THIS_FILE, 1531, this, NULL, synchronous_catchup_buffer_deallocated_callback);
+	gamestate_buffer = texture_cache_malloc(gamestate_buffer_size, _texture_cache_allocation_more_reliable, THIS_FILE, 1532, NULL, NULL, NULL);
 	if (catchup_buffer != NULL && gamestate_buffer != NULL)
 	{
 		m_synchronous_catchup_buffer = catchup_buffer;

@@ -1154,11 +1154,13 @@ bool c_simulation_watcher::update_machines(s_transport_secure_address const *ses
 	bool updated = false;
 
 	match_assert(THIS_FILE, 1603, session_host_address);
-	match_assert(THIS_FILE, 1608, session_update_number!=NONE);
+	match_assert(THIS_FILE, 1604, session_local_update_number!=NONE);
 
 #ifdef DEBUG
 	if (m_machine_last_local_membership_update_number != NONE && m_machine_last_local_membership_update_number == session_local_update_number)
 	{
+		match_assert(THIS_FILE, 1618, m_machine_last_membership_update_number==session_update_number);
+
 		s_machine_identifier peer_identifiers[k_network_maximum_machines_per_session];
 		long peer_index;
 
@@ -1568,6 +1570,10 @@ bool c_simulation_watcher::maintain_simulation_client(long session_host_peer_ind
 				m_world->disconnect();
 				view = NULL;
 			}
+			else
+			{
+				long machine_index = view->get_machine_index();
+			}
 		}
 		else
 		{
@@ -1641,7 +1647,7 @@ bool c_simulation_watcher::setup_view(long machine_index, s_network_session_peer
 					view_type = _simulation_view_type_distributed_to_remote_authority;
 					break;
 				default:
-					match_unreachable(THIS_FILE, 2363);
+					match_unreachable(THIS_FILE, 2336);
 					break;
 				}
 

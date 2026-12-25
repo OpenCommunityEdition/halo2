@@ -1050,7 +1050,7 @@ bool simulation_format_player_netdebug_data(long player_index, s_simulation_play
 			axis_value = (real)netdebug_data->client_packet_loss;
 			break;
 		default:
-			match_unreachable(THIS_FILE, 1910);
+			match_unreachable(THIS_FILE, 1883);
 			break;
 		}
 

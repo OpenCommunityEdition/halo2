@@ -174,6 +174,7 @@ public:
 	bool observer_channel_backlogged() const;
 	void observer_channel_waiting_on_backlog(long message_type);
 	void send_message(long message_type, long message_size, void const *message_payload) const;
+	void no_longer_authority();
 	void go_out_of_sync();
 	static char const *get_death_reason_string(long death_reason);
 	static char const *get_type_string(long view_type);
@@ -279,40 +280,40 @@ public:
 
 	long get_view_establishment_mode() const
 	{
-		match_assert(SIMULATION_VIEW_H, 458, exists());
-		match_assert(SIMULATION_VIEW_H, 459, m_view_establishment_mode>=0 && m_view_establishment_mode<k_simulation_view_establishment_mode_count);
+		match_assert(SIMULATION_VIEW_H, 460, exists());
+		match_assert(SIMULATION_VIEW_H, 461, m_view_establishment_mode>=0 && m_view_establishment_mode<k_simulation_view_establishment_mode_count);
 
 		return m_view_establishment_mode;
 	}
 
 	long get_view_establishment_identifier() const
 	{
-		match_assert(SIMULATION_VIEW_H, 468, exists());
-		match_assert(SIMULATION_VIEW_H, 469, m_view_establishment_identifier==NONE || m_view_establishment_identifier>=0);
+		match_assert(SIMULATION_VIEW_H, 470, exists());
+		match_assert(SIMULATION_VIEW_H, 471, m_view_establishment_identifier==NONE || m_view_establishment_identifier>=0);
 
 		return m_view_establishment_identifier;
 	}
 
 	long get_remote_establishment_mode() const
 	{
-		match_assert(SIMULATION_VIEW_H, 478, exists());
-		match_assert(SIMULATION_VIEW_H, 479, m_remote_establishment_mode>=0 && m_remote_establishment_mode<k_simulation_view_establishment_mode_count);
+		match_assert(SIMULATION_VIEW_H, 480, exists());
+		match_assert(SIMULATION_VIEW_H, 481, m_remote_establishment_mode>=0 && m_remote_establishment_mode<k_simulation_view_establishment_mode_count);
 
 		return m_remote_establishment_mode;
 	}
 
 	long get_remote_establishment_identifier() const
 	{
-		match_assert(SIMULATION_VIEW_H, 488, exists());
-		match_assert(SIMULATION_VIEW_H, 489, m_remote_establishment_identifier==NONE || m_remote_establishment_identifier>=0);
+		match_assert(SIMULATION_VIEW_H, 490, exists());
+		match_assert(SIMULATION_VIEW_H, 491, m_remote_establishment_identifier==NONE || m_remote_establishment_identifier>=0);
 
 		return m_remote_establishment_identifier;
 	}
 
 	bool is_dead(long *death_reason) const
 	{
-		match_assert(SIMULATION_VIEW_H, 498, exists());
-		match_assert(SIMULATION_VIEW_H, 499, m_view_death_reason>=0 && m_view_death_reason<k_simulation_view_reason_count);
+		match_assert(SIMULATION_VIEW_H, 500, exists());
+		match_assert(SIMULATION_VIEW_H, 501, m_view_death_reason>=0 && m_view_death_reason<k_simulation_view_reason_count);
 
 		if (death_reason)
 		{
@@ -346,7 +347,7 @@ public:
 		}
 		else
 		{
-			match_unreachable(SIMULATION_VIEW_H, 537);
+			match_unreachable(SIMULATION_VIEW_H, 539);
 		}
 
 		return in_game;
@@ -375,31 +376,31 @@ public:
 
 	void get_machine_identifier(s_machine_identifier *identifier) const
 	{
-		match_assert(SIMULATION_VIEW_H, 571, identifier);
-		match_assert(SIMULATION_VIEW_H, 572, exists());
+		match_assert(SIMULATION_VIEW_H, 573, identifier);
+		match_assert(SIMULATION_VIEW_H, 574, exists());
 
 		*identifier = m_remote_machine_identifier;
 	}
 
 	long get_machine_index() const
 	{
-		match_assert(SIMULATION_VIEW_H, 582, exists());
-		match_assert(SIMULATION_VIEW_H, 583, m_remote_machine_index!=NONE);
+		match_assert(SIMULATION_VIEW_H, 584, exists());
+		match_assert(SIMULATION_VIEW_H, 585, m_remote_machine_index!=NONE);
 
 		return m_remote_machine_index;
 	}
 
 	void set_machine_index(long new_machine_index)
 	{
-		match_assert(SIMULATION_VIEW_H, 591, exists());
-		match_assert(SIMULATION_VIEW_H, 592, new_machine_index>=0 && new_machine_index<k_network_maximum_machines_per_session);
+		match_assert(SIMULATION_VIEW_H, 593, exists());
+		match_assert(SIMULATION_VIEW_H, 594, new_machine_index>=0 && new_machine_index<k_network_maximum_machines_per_session);
 
 		m_remote_machine_index = new_machine_index;
 	}
 
 	void set_machine_name(char const *machine_name)
 	{
-		match_assert(SIMULATION_VIEW_H, 614, exists());
+		match_assert(SIMULATION_VIEW_H, 616, exists());
 
 		csstrnzcpy(m_remote_machine_name, machine_name, sizeof(m_remote_machine_name));
 	}

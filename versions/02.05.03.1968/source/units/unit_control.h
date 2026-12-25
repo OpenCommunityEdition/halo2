@@ -54,7 +54,8 @@ enum e_unit_aiming_speed
 {
 	_unit_aiming_speed_alert = 0,
 	_unit_aiming_speed_casual,
-	NUMBER_OF_UNIT_AIMING_SPEEDS
+	NUMBER_OF_UNIT_AIMING_SPEEDS,
+	k_unit_aiming_speeds_count = NUMBER_OF_UNIT_AIMING_SPEEDS
 };
 
 enum e_unit_weapon_set

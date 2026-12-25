@@ -64,7 +64,7 @@ struct s_async_globals
 
 struct s_async_history_globals
 {
-	s_async_queue_element history[k_async_history_count];
+	c_static_array<s_async_queue_element, k_async_history_count> history;
 	c_static_array<unsigned long, k_async_history_count> history_times;
 	long history_index;
 };

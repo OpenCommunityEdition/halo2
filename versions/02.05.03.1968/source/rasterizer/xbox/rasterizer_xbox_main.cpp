@@ -563,9 +563,9 @@ bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameter
 	match_assert(THIS_FILE, 681, parameters);
 	match_assert(THIS_FILE, 682, global_d3d_device);
 	global_window_parameters= *parameters;
-	window_continues_previous_window= previous_window_index != NONE && parameters->window_index == NONE;
-	previous_window_index= parameters->window_index;
-	if (rasterizer_debug_options.tiny && parameters->window_index != NONE)
+	window_continues_previous_window= previous_window_index != NONE && parameters->player_window_index == NONE;
+	previous_window_index= parameters->player_window_index;
+	if (rasterizer_debug_options.tiny && parameters->player_window_index != NONE)
 	{
 		rasterizer_clear(_rasterizer_clear_target | _rasterizer_clear_z | _rasterizer_clear_stencil, 0, 1.0f, 0);
 		global_window_parameters.camera.viewport_bounds.x0= (global_window_parameters.camera.viewport_bounds.x0 + 3 * global_window_parameters.camera.viewport_bounds.x1) / 4;

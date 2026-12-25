@@ -397,7 +397,7 @@ static void render_view(
 	render_camera_build_projection(&parameters.camera, frustum_bounds, &parameters.projection);
 	parameters.rasterizer_target = (short)rasterizer_target;
 	parameters.has_mirror = has_mirror;
-	parameters.window_index = (short)player_window_index;
+	parameters.player_window_index = (short)player_window_index;
 	parameters.mirror_index = (short)mirror_index;
 	parameters.clear_mode = _rasterizer_window_clear_accumulate;
 	parameters.fog = render.fog;
@@ -617,7 +617,7 @@ static void render_nonplayer_window(render_window *window)
 		parameters.clear_mode = _rasterizer_window_clear_color;
 		parameters.clear_color = *global_real_rgb_black;
 	}
-	parameters.window_index = NONE;
+	parameters.player_window_index = NONE;
 	rasterizer_window_begin(&parameters);
 	rasterizer_profile_begin(_rasterizer_profile_interface_overlay);
 

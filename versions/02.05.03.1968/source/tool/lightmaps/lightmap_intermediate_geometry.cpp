@@ -426,10 +426,6 @@ void c_lightmap_intermediate_geometry::add_vertex(s_add_part_data *data, long ra
 		vertex.m_part_index = data->part_index;
 		vertex.m_raw_vertex_index = raw_vertex_index;
 		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(data->raw_vertices, raw_vertex_index, geometry_raw_vertex const)->position, &vertex.m_position);
-		matrix4x3_transform_vector(&m_transform, &TAG_BLOCK_GET_ELEMENT(data->raw_vertices, raw_vertex_index, geometry_raw_vertex const)->normal, &vertex.m_normal);
-		vertex.m_texcoord = TAG_BLOCK_GET_ELEMENT(data->raw_vertices, raw_vertex_index, geometry_raw_vertex const)->texcoord;
-		vertex.m_texcoord.x *= data->bitmap_size.i;
-		vertex.m_texcoord.y *= data->bitmap_size.j;
 		m_vertices.push_back(vertex);
 		data->vertex_indices[raw_vertex_index] = vertex_index;
 	}

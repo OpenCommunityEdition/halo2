@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "math/color_math.h"
 #include "math/real_math_types.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "tag_files/tag_groups.h"
@@ -148,21 +147,7 @@ struct geometry_visibility_bounds
 struct geometry_raw_vertex
 {
 	real_point3d position;
-	long old_node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	long node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	long use_new_node_indices;
-	long adjusted_compound_node_index;
-	real_point2d texcoord;
-	real_vector3d normal;
-	real_vector3d binormal;
-	real_vector3d tangent;
-	real_vector3d anisotropic_binormal;
-	real_point2d secondary_texcoord;
-	real_rgb_color primary_lightmap_color;
-	real_point2d primary_lightmap_texcoord;
-	real_vector3d primary_lightmap_incident_direction;
-	byte unused[0x20];
+	byte unknownC[0xB8];
 };
 
 struct geometry_section

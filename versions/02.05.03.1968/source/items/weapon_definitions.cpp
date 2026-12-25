@@ -1,9 +1,18 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/actor_definitions.h"
+#include "ai/ai_scenario_definitions.h"
+#include "cache/predicted_resources.h"
 #include "game/game_time.h"
+#include "interface/weapon_hud_interface_definition.h"
+#include "items/equipment_definitions.h"
+#include "items/projectile_definitions.h"
 #include "items/weapon_definitions.h"
+#include "math/periodic_functions.h"
 #include "math/real_math.h"
+#include "objects/damage_effect_definitions.h"
+#include "sound/sound_definitions.h"
 #include "tag_files/tag_group_tags.h"
 
 /* ---------- constants */
@@ -33,16 +42,6 @@ static bool melee_damage_parameters_postprocess(long tag_index, void *element, b
 static bool weapon_postprocess(long tag_index, weapon_definition *weapon, bool for_editing);
 
 /* ---------- globals */
-
-extern tag_reference_definition global_actor_variant_reference;
-extern tag_reference_definition global_damage_reference;
-extern tag_reference_definition global_equipment_reference;
-extern tag_reference_definition global_projectile_reference;
-extern tag_reference_definition global_sound_reference;
-extern tag_reference_definition global_weapon_hud_interface_reference;
-extern enum_definition ai_sound_volume_enum;
-extern enum_definition global_transition_functions_enum;
-extern tag_block_definition predicted_resource_block;
 
 static unsigned long weapon_effect_reference_group_tags[] =
 {

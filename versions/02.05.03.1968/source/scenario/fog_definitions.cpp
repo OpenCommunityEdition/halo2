@@ -11,8 +11,6 @@ byte fog_postprocess(long tag_index, fog_definition *fog, byte for_editing);
 
 /* ---------- globals */
 
-extern tag_reference_definition global_looping_sound_reference;
-
 static TAG_REFERENCE_DEFINITION(fog_sound_environment_reference, 'snde');
 
 TAG_FLAGS(fog_flags_definition, NUMBER_OF_FOG_DEFINITION_FLAGS)

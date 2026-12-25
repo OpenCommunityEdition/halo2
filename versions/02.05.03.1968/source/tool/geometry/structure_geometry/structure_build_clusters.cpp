@@ -20,8 +20,6 @@
 
 #define THIS_FILE "geometry\\structure_geometry\\structure_build_clusters.cpp"
 
-#define _bsp3d_epsilon (1.0f / 4096.0f)
-
 enum
 {
 	MAXIMUM_VERTICES_PER_LEAF_CONNECTION = 64,

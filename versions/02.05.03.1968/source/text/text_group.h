@@ -63,6 +63,7 @@ void byteswap_unicode_data(void *block_element, wchar_t *string, long size);
 
 #ifdef TAG_BUILD
 extern tag_reference_definition global_unicode_string_list_reference;
+extern tag_reference_definition global_string_list_reference;
 #endif
 
 #endif // __TEXT_GROUP_H__

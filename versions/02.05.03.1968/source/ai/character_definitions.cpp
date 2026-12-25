@@ -1,11 +1,13 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/actor_definitions.h"
 #include "ai/actors.h"
 #include "ai/character_definitions.h"
 #include "ai/styles.h"
 #include "cache/cache_files.h"
 #include "game/game_time.h"
+#include "items/equipment_definitions.h"
 #include "items/weapons.h"
 #include "math/real_math.h"
 #include "objects/objects.h"
@@ -25,9 +27,6 @@ static bool character_evasion_properties_postprocess(long tag_index, character_e
 static bool grenade_properties_postprocess(long tag_index, character_grenade_properties *properties, bool for_editing);
 
 /* ---------- globals */
-
-extern enum_definition actor_type_enum;
-extern enum_definition global_grenade_type_enum;
 
 /* ---------- tag definitions */
 

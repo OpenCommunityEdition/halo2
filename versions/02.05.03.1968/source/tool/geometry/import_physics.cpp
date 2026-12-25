@@ -8,6 +8,7 @@
 #include "tag_files/files.h"
 #include "tag_files/tag_groups.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
+#include "tool/geometry/import_physics.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/tool.h"
 

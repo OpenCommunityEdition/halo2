@@ -7,6 +7,7 @@
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "memory/array.h"
+#include "physics/bsp3d.h"
 #include "tool/geometry/collision_geometry/bsp_chopper.h"
 #include "tool/geometry/collision_geometry/collision_geometry.h"
 #include "tool/geometry/collision_geometry/real_polygon.h"
@@ -19,8 +20,6 @@
 /* ---------- constants */
 
 #define THIS_FILE "geometry\\structure_geometry\\chop_triangles.cpp"
-
-#define _bsp3d_epsilon (1.0f / 4096.0f)
 
 /* a triangle may be this far on the other side of a portal, or have this much area there */
 #define MINIMUM_SPLIT_DISTANCE (1.0f / 1024.0f)

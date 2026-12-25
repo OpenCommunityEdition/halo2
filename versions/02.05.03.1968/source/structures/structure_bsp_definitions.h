@@ -393,6 +393,13 @@ struct structure_weather_polyhedron
 	tag_block planes;
 };
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition structure_bsp_background_sound_palette_block;
+extern tag_block_definition structure_bsp_sound_environment_palette_block;
+#endif
+
 /* ---------- prototypes */
 
 unsigned long *structure_bsp_get_cluster_pvs(structure_bsp const *structure_bsp, short cluster_index);

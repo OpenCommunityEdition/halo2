@@ -19,6 +19,8 @@ enum
 	MAXIMUM_BSP3D_DEPTH = 128
 };
 
+#define _bsp3d_epsilon (1.0f / 4096.0f)
+
 /* Child indices with the leaf flag are indices of leaves. */
 enum
 {
@@ -83,6 +85,16 @@ inline real_plane3d *small_bsp3d_get_plane_from_designator(bsp3d const *bsp, lon
 	}
 
 	return result;
+}
+
+/* ---------- inline code */
+
+inline void negate_plane3d(real_plane3d const *plane, real_plane3d *result)
+{
+	result->n.i = -plane->n.i;
+	result->n.j = -plane->n.j;
+	result->n.k = -plane->n.k;
+	result->d = -plane->d;
 }
 
 #endif // __BSP3D_H__

@@ -1095,10 +1095,10 @@ bool connected_geometry::create_rendered_sky_geometry(long section_index)
 				FLAG(_connected_material_collision_bsp_bit) |
 				FLAG(_connected_material_collision_bit) |
 				FLAG(_connected_material_collision_ladder_bit) |
-				FLAG(_connected_material_collision_surface_bit) |
+				FLAG(_connected_material_collision_two_sided_bit) |
 				FLAG(_connected_material_collision_breakable_bit) |
-				FLAG(_connected_material_collision_sphere_only_bit) |
-				FLAG(_connected_material_collision_two_sided_bit));
+				FLAG(_connected_material_collision_invisible_bit) |
+				FLAG(_connected_material_collision_separate_sides_bit));
 			sky_material->flags |= FLAG(_connected_material_render_bit) |
 				FLAG(_connected_material_render_visible_bit) |
 				FLAG(_connected_material_render_shadow_casting_bit);

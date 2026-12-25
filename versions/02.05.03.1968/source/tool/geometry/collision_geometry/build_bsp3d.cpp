@@ -495,7 +495,7 @@ void bsp3d_engineer_s::build_polygon_planes(array_template<polygon_plane_s> &pol
 
 				polygon.plane_designator = LARGE_BSP3D_DESIGNATOR(plane_index, LARGE_BSP3D_DESIGNATOR_FLAG(triangle.plane_designator));
 				polygon.is_hint = !TEST_FLAG(material.flags, _connected_material_collision_bit);
-				polygon.is_two_sided = TEST_FLAG(material.flags, _connected_material_collision_surface_bit);
+				polygon.is_two_sided = TEST_FLAG(material.flags, _connected_material_collision_two_sided_bit);
 				match_assert(THIS_FILE, 462, polygon.is_connection==false);
 				match_assert(THIS_FILE, 463, polygon.below==NULL);
 				match_assert(THIS_FILE, 464, polygon.above==NULL);

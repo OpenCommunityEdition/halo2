@@ -159,11 +159,6 @@ static void resolve_environment_object_references(long tag_index, scenario *scen
 
 /* ---------- globals */
 
-extern tag_block_definition cs_script_data_block;
-extern tag_block_definition structure_bsp_background_sound_palette_block;
-extern tag_block_definition structure_bsp_sound_environment_palette_block;
-extern tag_reference_definition global_detail_object_collection_reference;
-
 TAG_ENUM(scenario_function_bounds_mode_enum_definition, NUMBER_OF_SCENARIO_FUNCTION_BOUNDS_MODES)
 {
 	"clip",

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "effects/effect_definitions.h"
 #include "game/game_globals.h"
 #include "game/materials.h"
 #include "physics/breakable_surfaces.h"
@@ -18,8 +19,6 @@ enum
 };
 
 /* ---------- globals */
-
-extern tag_reference_definition global_effect_reference;
 
 /* ---------- breakable surfaces */
 

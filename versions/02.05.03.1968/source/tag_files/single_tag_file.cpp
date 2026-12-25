@@ -16,8 +16,6 @@
 
 /* ---------- globals */
 
-extern byte_swap_definition tag_header_bs_definition;
-
 /* ---------- public code */
 
 void c_single_tag_file::initialize()

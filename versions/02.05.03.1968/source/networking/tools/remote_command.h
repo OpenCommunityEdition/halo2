@@ -15,6 +15,9 @@ struct observer_result;
 void remote_command_initialize(void);
 void remote_command_dispose(void);
 bool remote_command_connect(char const *client_name);
+#ifdef TAG_BUILD
+bool remote_command_connected(void);
+#endif
 bool remote_command_send(long command_type, void const *command_structure, long payload_size, void const *payload);
 void remote_command_process(void);
 bool remote_scenario_update(void);

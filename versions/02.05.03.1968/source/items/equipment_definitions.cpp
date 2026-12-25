@@ -4,11 +4,10 @@
 #include "items/equipment.h"
 #include "items/item_definitions.h"
 #include "math/real_math.h"
+#include "sound/sound_definitions.h"
 #include "units/units.h"
 
 /* ---------- globals */
-
-extern tag_reference_definition global_sound_reference;
 
 static char const *grenade_type_names[NUMBER_OF_UNIT_GRENADE_TYPES] =
 {

@@ -1,6 +1,17 @@
 /* ---------- headers */
 
 #include "cseries/cseries_platform.h"
+#include "cache/cache_file_builder.h"
+#include "tool/animations/import_animations.h"
+#include "tool/geometry/import_collision_model.h"
+#include "tool/geometry/import_physics.h"
+#include "tool/geometry/import_physics_model.h"
+#include "tool/geometry/import_render_model.h"
+#include "tool/geometry/import_structure.h"
+#include "tool/geometry/structure_geometry/analyze_structure.h"
+#include "tool/sounds/import_sound_commands.h"
+#include "tool/sounds/import_sounds.h"
+#include "tool/synchronize_environment_objects.h"
 #include "tool/tool.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
@@ -102,42 +113,9 @@ struct import_file_index_builder
 
 /* ---------- prototypes */
 
-void import_render_model(char **arguments);
-void import_render_model_verbose(char **arguments);
-void import_render_model_accurate(char **arguments);
-void import_render_model_overwrite(char **arguments);
-void extract_render_model_data(char **arguments);
-void import_collision_model(char **arguments);
-void import_physics_argv(char **arguments);
-void import_physics_model(char **arguments);
-void import_animations(char **arguments);
-void import_animations_uncompressed(char **arguments);
-void export_animations(char **arguments);
-void target_animations(char **arguments);
-void import_structure_from_jms(char **arguments);
-void import_structure_verbose_from_jms(char **arguments);
-void import_structure_compatible_from_jms(char **arguments);
-void import_structure(char **arguments);
-void import_structure_verbose(char **arguments);
-void import_structure_old_portals(char **arguments);
-void import_structure_overwrite(char **arguments);
-void import_structure_compatible(char **arguments);
-void analyze_structure_argv(char **arguments);
-void import_sounds_one_shot(char **arguments);
-void import_sounds_single_layer(char **arguments);
-void import_sounds_single_mixed(char **arguments);
-void import_sounds_multi_layer(char **arguments);
-void import_sounds_looping(char **arguments);
-void reimport_sound_tags(char **arguments);
-void count_sounds(char **arguments);
-void build_cache_file_for_scenario(char **arguments);
-void synchronize_environment_objects(char **arguments);
-
 static void print_version(char **arguments);
 
 /* ---------- globals */
-
-extern enum_definition sound_class_enum;
 
 char command_line[k_command_line_length];
 char *command_argv[k_maximum_command_arguments];

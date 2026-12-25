@@ -15,6 +15,7 @@
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"
+#include "tool/geometry/import_physics_model.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/tool.h"
 

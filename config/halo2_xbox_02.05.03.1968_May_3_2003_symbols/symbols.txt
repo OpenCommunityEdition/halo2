@@ -1913,7 +1913,7 @@ _demos_available = 0x00CFCB08 marketing_and_strategic_business_development.obj s
 ?render_globals@@3U0@A = 0x00AA5CCC render.obj size:0x38
 # bitmaps.obj
 _bitmap_format_bits_per_pixel_table = 0x006FE27C bitmaps.obj size:0x14
-_bitmap_type_string_table = 0x007E07D4 bitmaps.obj size:0x10
+?bitmap_type_string_table@?1??bitmap_type_get_string@@YAPBDF@Z@4PAPBDA = 0x007E07D4 bitmaps.obj size:0x10
 _bitmap_format_string_table = 0x007E07E8 bitmaps.obj size:0x50
 ?bitmap_get_pixel_internal@@YAKPBXJPAEFFFFFG@Z = 0x000D7260 bitmaps.obj
 ?bitmap_format_type_valid_width@@YA_NFFF@Z = 0x000DA1D0 bitmaps.obj
@@ -1955,7 +1955,7 @@ constant 0x61000 physical_memory_map.obj
 ?hs_object_type_masks@@3QBFB = 0x007054CC hs.obj size:0xC
 ?hs_type_names@@3PAPBDA = 0x007E6020 hs.obj size:0xDC
 ?_hs_type_string_default@@3PBDB = 0x007E6114 hs.obj size:0x4
-_hs_token_enumerators = 0x007E6120 hs.obj size:0x50
+?hs_token_enumerators@?1??hs_tokens_enumerate@@YAFPBDJPAPBDF@Z@4PAP6AXXZA = 0x007E6120 hs.obj size:0x50
 _enumeration_count = 0x00CFCB30 hs.obj size:0x4
 _enumeration_maximum_count = 0x00CFCB34 hs.obj size:0x4
 _enumeration_results = 0x00CFCB38 hs.obj size:0x4
@@ -2663,7 +2663,7 @@ _life_cycle_globals = 0x00F961C0 network_life_cycle.obj size:0x14
 ?terminal_new_line@@YAJXZ = 0x00029F50 terminal.obj
 
 # terminal.obj
-_terminal_tab_stops = 0x006E450C terminal.obj size:0x6
+?terminal_tab_stops@?1??terminal_draw@@YAXXZ@4PAFA = 0x006E450C terminal.obj size:0x6
 ?terminal_render_enable@@3_NA = 0x007C51D8 terminal.obj size:0x4
 
 # user_interface_memory.obj
@@ -2990,7 +2990,7 @@ _global_speech_queue_times = 0x00710AD8 unit_dialogue.obj size:0x2C
 ?work_list_remove@@YAXPAUasync_queue_element@@@Z = 0x0004A110 async.obj
 ?work_list_remove_internal_assumes_locked_does_not_clear_id_does_not_suspend@@YAXPAUasync_queue_element@@@Z = 0x0004A140 async.obj
 ?work_list_get@@YAPAUasync_queue_element@@XZ = 0x0004A200 async.obj
-_async_priority_names = 0x007D0B88 async.obj size:0x24
+?async_priority_names@?1??async_statistics_display@@YAXXZ@4PAPBDA = 0x007D0B88 async.obj size:0x24
 ?profile_section_blocking_io_sound_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007D0590 async.obj size:0x5F8
 ?profile_section_blocking_io_texture_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007CFF98 async.obj size:0x5F8
 ?profile_section_blocking_io_geometry_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007CF9A0 async.obj size:0x5F8
@@ -3122,10 +3122,10 @@ _xbox_game_state_globals = 0x00C8F9A4 game_state_xbox.obj size:0x14
 ?game_state_write_core@@YA_NPBDPAXK@Z = 0x00045020 game_state.obj
 ?game_state_get_core_file_reference@@YAXPBDPAUfile_reference@@@Z = 0x000450E0 game_state.obj
 ?game_state_read_core@@YA_NPBDPAXK@Z = 0x00045200 game_state.obj
-_before_save_procs = 0x007E0840 game_state_procs.obj size:0x4
-_after_save_procs = 0x007E0844 game_state_procs.obj size:0x4
-_before_load_procs = 0x007E0848 game_state_procs.obj size:0xC
-_after_load_procs = 0x007E0854 game_state_procs.obj size:0x38
+?before_save_procs@?1??game_state_call_before_save_procs@@YAXXZ@4PAP6AXXZA = 0x007E0840 game_state_procs.obj size:0x4
+?after_save_procs@?1??game_state_call_after_save_procs@@YAXXZ@4PAP6AXXZA = 0x007E0844 game_state_procs.obj size:0x4
+?before_load_procs@?1??game_state_call_before_load_procs@@YAXXZ@4PAP6AXXZA = 0x007E0848 game_state_procs.obj size:0xC
+?after_load_procs@?1??game_state_call_after_load_procs@@YAXXZ@4PAP6AXXZA = 0x007E0854 game_state_procs.obj size:0x38
 ?player_profile_create_default_profiles_on_disk@@YAXXZ = 0x00104270 player_profile.obj
 ?build_default_profile@@YAXPAUplayer_profile@@H@Z = 0x00104400 player_profile.obj
 ?player_profile_read@@YA_NJPAUplayer_profile@@@Z = 0x001045A0 player_profile.obj
@@ -3659,7 +3659,7 @@ _decal_geometry = 0x00F84AC0 decals.obj size:0x7804
 
 # decals.obj
 _decal_wrap_parameters = 0x00719C40 decals.obj size:0x40
-_k_seconds_per_tick = 0x00719C80 decals.obj size:0x4
+?k_seconds_per_tick@?1??decal_update@@YAXJ@Z@4MB = 0x00719C80 decals.obj size:0x4
 ?locked_count_warning_issued@?1??decal_update@@YAXJ@Z@4_NA = 0x00F8C2EA decals.obj size:0x1
 ?locked_count_warning_issued@?1??decal_insert@@YAJJFFJ_N@Z@4_NA = 0x00F8C2ED decals.obj size:0x1
 ?decal_points2d_temp@?JA@??decal_clip_to_surface@@YAXPBUdecal_projection@@PAUdecal_geometry@@J_NMFPAJPAF34@Z@4PAY0M@Treal_point2d@@A = 0x00F8C2F0 decals.obj size:0xC0

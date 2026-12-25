@@ -467,6 +467,7 @@ bool actor_variant_definition_postprocess(long tag_index, bool for_editing);
 extern enum_definition actor_type_enum;
 extern tag_group actor_group;
 extern tag_group actor_variant_group;
+extern tag_reference_definition global_actor_variant_reference;
 #endif
 
 #endif // __ACTOR_DEFINITIONS_H__

@@ -251,8 +251,6 @@ TAG_GROUP(model, OLD_MODEL_DEFINITION_TAG, OLD_MODEL_DEFINITION_VERSION, 0, FLAG
 
 }
 
-extern byte_swap_definition tag_header_bs_definition;
-
 static tag_group const *temporary_groups[] =
 {
 	NULL

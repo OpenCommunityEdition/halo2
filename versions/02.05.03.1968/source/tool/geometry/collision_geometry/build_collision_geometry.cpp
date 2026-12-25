@@ -168,7 +168,7 @@ bool collision_geometry::build_collision_geometry()
 				if (TEST_FLAG(material->flags, _connected_material_collision_bit))
 				{
 					add_collision_surface(connected_triangle_index, false);
-					if (TEST_FLAG(material->flags, _connected_material_collision_surface_bit))
+					if (TEST_FLAG(material->flags, _connected_material_collision_two_sided_bit))
 					{
 						add_collision_surface(connected_triangle_index, true);
 					}
@@ -242,8 +242,8 @@ long collision_geometry::add_collision_surface(long connected_triangle_index, bo
 
 		surface->flags = 0;
 		SET_FLAG(surface->flags, _collision_surface_climbable_bit, TEST_FLAG(material->flags, _connected_material_collision_ladder_bit));
-		SET_FLAG(surface->flags, _collision_surface_two_sided_bit, TEST_FLAG(material->flags, _connected_material_collision_surface_bit));
-		SET_FLAG(surface->flags, _collision_surface_invisible_bit, TEST_FLAG(material->flags, _connected_material_collision_sphere_only_bit));
+		SET_FLAG(surface->flags, _collision_surface_two_sided_bit, TEST_FLAG(material->flags, _connected_material_collision_two_sided_bit));
+		SET_FLAG(surface->flags, _collision_surface_invisible_bit, TEST_FLAG(material->flags, _connected_material_collision_invisible_bit));
 		SET_FLAG(surface->flags, _collision_surface_breakable_bit, TEST_FLAG(material->flags, _connected_material_collision_breakable_bit));
 		surface->material_index = static_cast<short>(triangle->material_index);
 		surface->breakable_surface_index = static_cast<byte>(material->breakable_surface_index);
@@ -465,9 +465,9 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 			{
 				long triangle_type;
 
-				if (TEST_FLAG(material->flags, _connected_material_collision_surface_bit))
+				if (TEST_FLAG(material->flags, _connected_material_collision_two_sided_bit))
 				{
-					if (TEST_FLAG(material->flags, _connected_material_collision_two_sided_bit))
+					if (TEST_FLAG(material->flags, _connected_material_collision_separate_sides_bit))
 					{
 						triangle_type = _triangle_two_sided_separate;
 						two_sided_separate_triangle_count++;

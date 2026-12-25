@@ -8,6 +8,7 @@
 #include "models/model_definitions.h"
 #include "models/models.h"
 #include "models/render_models.h"
+#include "objects/damage_effect_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 #include "units/biped_definitions.h"
@@ -19,8 +20,6 @@ static char *format_biped_contact_point(long tag_index, tag_block *block, long c
 static bool biped_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
-
-extern tag_reference_definition global_damage_reference;
 
 TAG_BLOCK(contact_point_block, NUMBER_OF_CONTACT_POINTS, sizeof(biped_contact_point), NULL, format_biped_contact_point, NULL)
 {

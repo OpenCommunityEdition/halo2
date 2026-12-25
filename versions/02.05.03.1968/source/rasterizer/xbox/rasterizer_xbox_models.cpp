@@ -113,8 +113,6 @@ static bool render_model_section_get_part(render_model_section const *section, l
 
 /* ---------- globals */
 
-extern long g_valid_part_types_from_render_layer[];
-
 /* ---------- public code */
 
 void rasterizer_stencilshadow_bump_begin(void)

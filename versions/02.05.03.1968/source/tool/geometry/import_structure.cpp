@@ -16,6 +16,7 @@
 #include "tag_files/tag_import_definitions.h"
 #include "tool/geometry/collision_geometry/collision_geometry.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
+#include "tool/geometry/import_structure.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/geometry/render_geometry/render_geometry.h"
 #include "tool/geometry/structure_geometry/build_audibility.h"

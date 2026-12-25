@@ -979,7 +979,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 		!TEST_FLAG(parsed_flags, _parsed_material_large_collideable_bit) &&
 		!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit))
 	{
-		SET_FLAG(material_flags, _connected_material_physics_bit, true);
+		SET_FLAG(material_flags, _connected_material_render_decalable_bit, true);
 	}
 
 	if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_collision_bit))
@@ -1097,9 +1097,9 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 			SET_FLAG(material_flags, _connected_material_collision_ladder_bit, true);
 		}
 
-		SET_FLAG(material_flags, _connected_material_collision_surface_bit, !TEST_FLAG(material_flags, _connected_material_structure_bit));
+		SET_FLAG(material_flags, _connected_material_collision_two_sided_bit, !TEST_FLAG(material_flags, _connected_material_structure_bit));
 
-		if (TEST_FLAG(material_flags, _connected_material_collision_surface_bit))
+		if (TEST_FLAG(material_flags, _connected_material_collision_two_sided_bit))
 		{
 			if (TEST_FLAG(parsed_flags, _parsed_material_breakable_bit))
 			{
@@ -1116,12 +1116,12 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 
 			if (TEST_FLAG(parsed_flags, _parsed_material_large_collideable_bit))
 			{
-				SET_FLAG(material_flags, _connected_material_collision_sphere_only_bit, true);
-				SET_FLAG(material_flags, _connected_material_collision_two_sided_bit, false);
+				SET_FLAG(material_flags, _connected_material_collision_invisible_bit, true);
+				SET_FLAG(material_flags, _connected_material_collision_separate_sides_bit, false);
 			}
 			else if (TEST_FLAG(parsed_flags, _parsed_material_transparent_two_sided_bit))
 			{
-				SET_FLAG(material_flags, _connected_material_collision_two_sided_bit, true);
+				SET_FLAG(material_flags, _connected_material_collision_separate_sides_bit, true);
 			}
 		}
 	}
@@ -2189,7 +2189,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 
 					if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_collision_bit))
 					{
-						material_flags |= FLAG(_connected_material_collision_bsp_bit) | FLAG(_connected_material_collision_bit) | FLAG(_connected_material_collision_surface_bit);
+						material_flags |= FLAG(_connected_material_collision_bsp_bit) | FLAG(_connected_material_collision_bit) | FLAG(_connected_material_collision_two_sided_bit);
 					}
 
 					material_index = get_material(_connected_material_type_normal, material_flags, 0, "unknown", NONE, NULL, 0, NULL, true, NULL);

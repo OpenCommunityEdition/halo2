@@ -2,24 +2,35 @@
 
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
+#include "bitmaps/color_table_group.h"
 #include "cache/cache_files.h"
 #include "camera/camera_track_definitions.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/sort.h"
+#include "effects/effect_definitions.h"
 #include "game/campaign.h"
 #include "game/game.h"
 #include "game/game_allegiance.h"
 #include "game/game_globals.h"
 #include "game/game_time.h"
 #include "game/materials.h"
+#include "interface/hud_definitions.h"
 #include "interface/interface.h"
+#include "interface/meter_definitions.h"
+#include "interface/weapon_hud_interface_definition.h"
+#include "items/equipment_definitions.h"
+#include "items/item_definitions.h"
+#include "items/projectile_definitions.h"
 #include "math/real_math.h"
+#include "objects/damage_effect_definitions.h"
 #include "physics/breakable_surfaces.h"
 #include "physics/physics_constants.h"
 #include "scenario/scenario.h"
 #include "shaders/old_shader_definitions.h"
+#include "sound/sound_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#include "text/text_group.h"
 #include "units/units.h"
 
 #include <limits.h>
@@ -144,20 +155,7 @@ char const *global_material_type_strings[NUMBER_OF_MATERIAL_TYPES] =
 
 #ifdef TAG_BUILD
 
-extern tag_reference_definition global_color_table_reference;
-extern tag_reference_definition global_damage_reference;
-extern tag_reference_definition global_effect_reference;
-extern tag_reference_definition global_equipment_reference;
-extern tag_reference_definition global_grenade_hud_interface_reference;
-extern tag_reference_definition global_hud_globals_reference;
-extern tag_reference_definition global_hud_number_reference;
-extern tag_reference_definition global_item_reference;
-extern tag_reference_definition global_meter_reference;
-extern tag_reference_definition global_projectile_reference;
-extern tag_reference_definition global_sound_reference;
-extern tag_reference_definition global_string_list_reference;
 extern tag_block_definition materials_block;
-extern enum_definition global_grenade_type_enum;
 
 enum_definition global_material_type_enum =
 {

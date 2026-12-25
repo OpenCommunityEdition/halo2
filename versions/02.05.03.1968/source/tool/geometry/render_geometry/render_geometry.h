@@ -101,7 +101,7 @@ enum
 enum
 {
 	_render_manifold_edge_class_shadow = 0,
-	_render_manifold_edge_class_lightmap,
+	_render_manifold_edge_class_decal,
 	NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES
 };
 

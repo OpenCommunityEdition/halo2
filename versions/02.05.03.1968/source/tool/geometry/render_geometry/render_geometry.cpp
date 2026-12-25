@@ -2221,12 +2221,12 @@ void render_geometry::update_section_adjacent_section_indices(long connected_edg
 void render_geometry::build_manifold_edges_and_delete_references(long connected_edge_index, array_template<render_triangle_reference> *triangle_references)
 {
 	array_template<unsigned long> shadow_reference_flags;
-	array_template<unsigned long> lightmap_reference_flags;
+	array_template<unsigned long> decal_reference_flags;
 
 	match_assert(THIS_FILE, 3156, triangle_references);
 
 	shadow_reference_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(triangle_references->count), 0);
-	lightmap_reference_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(triangle_references->count), 0);
+	decal_reference_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(triangle_references->count), 0);
 
 	for (long edge_class = 0; edge_class < NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES; edge_class++)
 	{
@@ -2239,9 +2239,9 @@ void render_geometry::build_manifold_edges_and_delete_references(long connected_
 				reference_flags = &shadow_reference_flags;
 				material_flag = _connected_material_render_shadow_casting_bit;
 				break;
-			case _render_manifold_edge_class_lightmap:
-				reference_flags = &lightmap_reference_flags;
-				material_flag = _connected_material_physics_bit;
+			case _render_manifold_edge_class_decal:
+				reference_flags = &decal_reference_flags;
+				material_flag = _connected_material_render_decalable_bit;
 				break;
 			default:
 				match_unreachable(THIS_FILE, 3189);

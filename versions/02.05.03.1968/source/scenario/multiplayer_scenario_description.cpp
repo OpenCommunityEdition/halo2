@@ -7,8 +7,6 @@
 
 /* ---------- globals */
 
-extern tag_reference_definition global_unicode_string_list_reference;
-
 TAG_BLOCK(scenario_description_block, MAXIMUM_NUMBER_OF_MULTIPLAYER_SCENARIOS, sizeof(scenario_description), NULL, NULL, NULL)
 {
 	FIELD_EXPLANATION("net map info", "these provide the info required by the UI to load a net map"),

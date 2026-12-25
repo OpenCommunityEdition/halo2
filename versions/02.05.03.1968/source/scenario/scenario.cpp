@@ -101,7 +101,6 @@ s_game_globals *global_game_globals;
 scenario_global_data *scenario_globals;
 
 #ifdef TAG_BUILD
-extern long global_lightmap_tag_index_HACK;
 
 /* the scenario gets this name when it is loaded, if it is not empty */
 static char scenario_new_name[TAG_FILE_NAME_LENGTH + 1];

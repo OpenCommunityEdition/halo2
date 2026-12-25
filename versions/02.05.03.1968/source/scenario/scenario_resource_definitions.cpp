@@ -154,10 +154,6 @@ static bool scenario_handle_split_ai_action(long scenario_index, long ai_resourc
 
 /* ---------- globals */
 
-extern tag_block_definition cs_script_data_block;
-extern tag_block_definition structure_bsp_background_sound_palette_block;
-extern tag_block_definition structure_bsp_sound_environment_palette_block;
-
 long default_scenario_ai_type = _scenario_ai_resource0;
 
 /* the first field of each resource that is not merged into the scenario */

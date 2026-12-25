@@ -72,4 +72,10 @@ struct item_collection_definition
 #define item_definition_get(index) ((struct item_definition *)tag_get(ITEM_DEFINITION_TAG, index))
 #define item_collection_definition_get(index) ((struct item_collection_definition *)tag_get(ITEM_COLLECTION_DEFINITION_TAG, index))
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_item_reference;
+#endif
+
 #endif // __ITEM_DEFINITIONS_H__

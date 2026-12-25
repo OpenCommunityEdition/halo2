@@ -1,6 +1,8 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/actor_definitions.h"
+#include "ai/ai_scenario_definitions.h"
 #include "camera/camera_track_definitions.h"
 #include "camera/observer.h"
 #include "cseries/cseries_errors.h"
@@ -13,6 +15,7 @@
 #include "items/weapon_definitions.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"
+#include "objects/damage_effect_definitions.h"
 #include "tag_files/tag_groups.h"
 #include "units/dialogue_definitions.h"
 #include "units/unit_definitions.h"
@@ -35,10 +38,6 @@ static char *format_dialogue_variant(long tag_index, tag_block *block, long dial
 static bool unit_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
-
-extern enum_definition ai_sound_volume_enum;
-extern tag_reference_definition global_actor_variant_reference;
-extern tag_reference_definition global_damage_reference;
 
 static char const *unit_camera_track_names[MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS] =
 {

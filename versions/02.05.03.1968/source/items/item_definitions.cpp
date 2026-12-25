@@ -1,14 +1,13 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "effects/effect_definitions.h"
+#include "effects/material_effect_definitions.h"
 #include "items/item_definitions.h"
 #include "math/real_math.h"
+#include "sound/sound_definitions.h"
 
 /* ---------- globals */
-
-extern tag_reference_definition global_material_effects_reference;
-extern tag_reference_definition global_sound_reference;
-extern tag_reference_definition global_effect_reference;
 
 TAG_FLAGS(item_flags, NUMBER_OF_ITEM_DEFINITION_FLAGS)
 {

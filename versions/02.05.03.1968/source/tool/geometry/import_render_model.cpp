@@ -11,6 +11,7 @@
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
+#include "tool/geometry/import_render_model.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/geometry/render_geometry/render_geometry.h"
 #include "tool/tool.h"

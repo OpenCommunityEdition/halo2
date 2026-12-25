@@ -113,7 +113,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 		long material_index = connected_material_render_material_indices.element(r_part->connected_material_index);
 		word flags = 0;
 
-		if (TEST_FLAG(c_material->flags, _connected_material_physics_bit))
+		if (TEST_FLAG(c_material->flags, _connected_material_render_decalable_bit))
 		{
 			SET_FLAG(flags, _geometry_part_decalable_bit, true);
 		}

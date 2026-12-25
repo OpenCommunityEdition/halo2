@@ -1,9 +1,13 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/ai_scenario_definitions.h"
+#include "effects/effect_definitions.h"
 #include "game/game_globals.h"
 #include "game/game_time.h"
 #include "items/projectile_definitions.h"
+#include "objects/damage_effect_definitions.h"
+#include "sound/sound_definitions.h"
 #include "tag_files/tag_group_tags.h"
 
 #ifdef TAG_BUILD
@@ -54,12 +58,6 @@ projectile_material_response_definition default_projectile_material_response =
 };
 
 #ifdef TAG_BUILD
-
-extern tag_reference_definition global_damage_reference;
-extern tag_reference_definition global_effect_reference;
-extern tag_reference_definition global_sound_reference;
-extern enum_definition ai_sound_volume_enum;
-extern char const *global_material_type_strings[NUMBER_OF_MATERIAL_TYPES];
 
 TAG_FLAGS(projectile_material_response_flags, 1)
 {

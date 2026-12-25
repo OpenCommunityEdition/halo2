@@ -327,4 +327,10 @@ character_weapon_properties *character_weapon_properties_get(long actor_index, l
 character_grenade_properties *actor_grenade_properties_get(long actor_index);
 character_grenade_properties *character_grenade_properties_get(long character_definition_index, short type);
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition global_ai_grenade_type_enum;
+#endif
+
 #endif // __CHARACTER_DEFINITIONS_H__

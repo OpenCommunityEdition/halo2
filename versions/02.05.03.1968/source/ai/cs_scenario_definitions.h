@@ -10,6 +10,14 @@
 
 struct cs_point_set;
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+struct tag_block_definition;
+
+extern tag_block_definition cs_script_data_block;
+#endif
+
 /* ---------- prototypes */
 
 short cs_point_set_index_by_name(char const *name);

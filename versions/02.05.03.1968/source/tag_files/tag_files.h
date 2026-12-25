@@ -14,6 +14,14 @@ enum
 
 struct file_reference;
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+struct byte_swap_definition;
+
+extern byte_swap_definition tag_header_bs_definition;
+#endif
+
 /* ---------- prototypes */
 
 void tag_files_open(void);

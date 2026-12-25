@@ -27,8 +27,6 @@ enum
 	NUMBER_OF_TRIANGLE_THROWER_PASSES
 };
 
-#define _bsp3d_epsilon (1.0f / 4096.0f)
-
 /* ---------- types */
 
 /* Throws the triangles of the connected geometry into the bsp, where they stay in the leaves they touch. */
@@ -70,14 +68,6 @@ private:
 };
 
 /* ---------- code */
-
-static inline void negate_plane3d(real_plane3d const *plane, real_plane3d *result)
-{
-	result->n.i = -plane->n.i;
-	result->n.j = -plane->n.j;
-	result->n.k = -plane->n.k;
-	result->d = -plane->d;
-}
 
 bool structure_builder::build_render_bsp()
 {

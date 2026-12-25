@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "game/players.h"
 #include "memory/bitstream.h"
 #include "networking/messages/network_message_type_collection.h"
 #include "networking/messages/network_messages.h"

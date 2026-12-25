@@ -9772,3 +9772,40 @@ _geometry_block_resource_type_enum_definition_strings = 0x007FF990 geometry_defi
 
 # intermediate_geometry.obj
 ?intermediate_geometry_import_definitions@@3PAUimport_definition@@A = 0x007C7C00 intermediate_geometry.obj size:0x10
+
+# intermediate_geometry.obj
+_k_maximum_vertex_position = 0x006DF1EC intermediate_geometry.obj size:0x4
+_k_maximum_vertex_texcoord = 0x006DF1F0 intermediate_geometry.obj size:0x4
+_k_2pi = 0x006DF1F4 intermediate_geometry.obj size:0x4
+_k_pi = 0x006DF1F8 intermediate_geometry.obj size:0x4
+_k_half_pi = 0x006DF1FC intermediate_geometry.obj size:0x4
+_k_quarter_pi = 0x006DF200 intermediate_geometry.obj size:0x4
+_k_one_over_root2 = 0x006DF204 intermediate_geometry.obj size:0x4
+_k_cosine30 = 0x006DF208 intermediate_geometry.obj size:0x4
+_k_sine30 = 0x006DF20C intermediate_geometry.obj size:0x4
+_k_cosine45 = 0x00861458 intermediate_geometry.obj size:0x4
+_k_sine45 = 0x0086145C intermediate_geometry.obj size:0x4
+_k_cosine60 = 0x00861460 intermediate_geometry.obj size:0x4
+_k_sine60 = 0x00861464 intermediate_geometry.obj size:0x4
+_k_full_circle = 0x00861468 intermediate_geometry.obj size:0x4
+_k_half_circle = 0x0086146C intermediate_geometry.obj size:0x4
+_k_quarter_circle = 0x00861470 intermediate_geometry.obj size:0x4
+_k_eighth_circle = 0x00861474 intermediate_geometry.obj size:0x4
+
+# intermediate_geometry_jms.obj
+_k_2pi = 0x006DFBA8 intermediate_geometry_jms.obj size:0x4
+_k_pi = 0x006DFBAC intermediate_geometry_jms.obj size:0x4
+_k_half_pi = 0x006DFBB0 intermediate_geometry_jms.obj size:0x4
+_k_quarter_pi = 0x006DFBB4 intermediate_geometry_jms.obj size:0x4
+_k_one_over_root2 = 0x006DFBB8 intermediate_geometry_jms.obj size:0x4
+_k_cosine30 = 0x006DFBBC intermediate_geometry_jms.obj size:0x4
+_k_sine30 = 0x006DFBC0 intermediate_geometry_jms.obj size:0x4
+_jms_versions = 0x006DFCC8 intermediate_geometry_jms.obj size:0x2C
+_k_cosine45 = 0x00861478 intermediate_geometry_jms.obj size:0x4
+_k_sine45 = 0x0086147C intermediate_geometry_jms.obj size:0x4
+_k_cosine60 = 0x00861480 intermediate_geometry_jms.obj size:0x4
+_k_sine60 = 0x00861484 intermediate_geometry_jms.obj size:0x4
+_k_full_circle = 0x00861488 intermediate_geometry_jms.obj size:0x4
+_k_half_circle = 0x0086148C intermediate_geometry_jms.obj size:0x4
+_k_quarter_circle = 0x00861490 intermediate_geometry_jms.obj size:0x4
+_k_eighth_circle = 0x00861494 intermediate_geometry_jms.obj size:0x4

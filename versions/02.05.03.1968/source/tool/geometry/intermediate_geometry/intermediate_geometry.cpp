@@ -326,29 +326,24 @@ void intermediate_geometry::fix_vertex_nodes(long vertex_index, long *out_invali
 	{
 		if (vertex->node_indices[node_num] != NONE)
 		{
-			bool invalid = false;
-
 			if (nodes.is_valid_index(vertex->node_indices[node_num]))
 			{
 				real node_weight = vertex->node_weights[node_num];
 
 				if (!valid_real(node_weight) || node_weight < -NODE_WEIGHT_TOLERANCE || node_weight > 1.0f + NODE_WEIGHT_TOLERANCE)
 				{
+					vertex->node_indices[node_num] = NONE;
+					vertex->node_weights[node_num] = 0.0f;
+					removed_influence = true;
 					invalid_node_weight = true;
-					invalid = true;
 				}
 			}
 			else
 			{
-				invalid_node_index = true;
-				invalid = true;
-			}
-
-			if (invalid)
-			{
 				vertex->node_indices[node_num] = NONE;
 				vertex->node_weights[node_num] = 0.0f;
 				removed_influence = true;
+				invalid_node_index = true;
 			}
 		}
 		else

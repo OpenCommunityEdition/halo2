@@ -12760,3 +12760,6 @@ _k_full_circle = 0x0082BC20 function_dialog.obj size:0x4
 _k_half_circle = 0x0082BC24 function_dialog.obj size:0x4
 _k_quarter_circle = 0x0082BC28 function_dialog.obj size:0x4
 _k_eighth_circle = 0x0082BC2C function_dialog.obj size:0x4
+# text_list_grid_field_editor.obj
+_compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.obj size:0x98
+?compound_to_single_field_map@@3V?$fixed_map@JJU?$less@J@std@@@@A = 0x0082B578 text_list_grid_field_editor.obj size:0x10

@@ -12062,3 +12062,5 @@ outside 0x00861270 tool.obj ?command_line@@3PADA +0x100 in ?get_command_line@@YA
 outside 0x00863944 NEUQUANT.obj _lengthcount +0x0 in ?initnet@@YAXPAEHH@Z at 0x11
 # cheats.obj
 ?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC
+# intermediate_animation.obj
+_global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4

@@ -200,7 +200,13 @@ extern char const *g_dialogue_names[k_number_of_dialogue_events];
 extern string_id const g_involuntary_vocalization_names[k_involuntary_vocalization_count];
 
 #ifdef TAG_BUILD
+extern enum_definition dialogue_type_enum;
+extern enum_definition response_type_enum;
 extern enum_definition dialogue_priority_enum;
+extern enum_definition dialogue_perception_type_enum;
+extern enum_definition dialogue_combat_status_enum;
+extern enum_definition dialogue_animation_enum;
+extern enum_definition dialogue_emotion_enum;
 extern tag_group ai_dialogue_globals_group;
 #endif
 

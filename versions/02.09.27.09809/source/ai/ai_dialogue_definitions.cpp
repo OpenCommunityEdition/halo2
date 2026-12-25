@@ -67,7 +67,7 @@ extern tag_block_definition g_null_block;
 extern enum_definition style_attitude_enum;
 extern c_vocalization_name_definition g_vocalization_name_definition;
 
-static enum_definition dialogue_type_enum = { k_number_of_dialogue_events, g_dialogue_names };
+enum_definition dialogue_type_enum = { k_number_of_dialogue_events, g_dialogue_names };
 
 TAG_FLAGS(response_flags, k_response_flags_count)
 {
@@ -75,7 +75,7 @@ TAG_FLAGS(response_flags, k_response_flags_count)
 	"trigger response"
 };
 
-TAG_ENUM(response_type_enum, k_response_type_count)
+GLOBAL_TAG_ENUM(response_type_enum, k_response_type_count)
 {
 	"friend",
 	"enemy",
@@ -132,14 +132,14 @@ TAG_FLAGS(vocalization_flags, 3)
 	"cancel low priority"
 };
 
-TAG_ENUM(dialogue_perception_type_enum, k_dialogue_perception_type_count)
+GLOBAL_TAG_ENUM(dialogue_perception_type_enum, k_dialogue_perception_type_count)
 {
 	"none",
 	"speaker",
 	"listener"
 };
 
-TAG_ENUM(dialogue_combat_status_enum, 10)
+GLOBAL_TAG_ENUM(dialogue_combat_status_enum, 10)
 {
 	"asleep",
 	"idle",
@@ -153,7 +153,7 @@ TAG_ENUM(dialogue_combat_status_enum, 10)
 	"dangerous"
 };
 
-TAG_ENUM(dialogue_animation_enum, k_dialogue_animation_count)
+GLOBAL_TAG_ENUM(dialogue_animation_enum, k_dialogue_animation_count)
 {
 	"none",
 	"shakefist",
@@ -169,7 +169,7 @@ TAG_ENUM(dialogue_animation_enum, k_dialogue_animation_count)
 	"fallback"
 };
 
-TAG_ENUM(dialogue_emotion_enum, 14)
+GLOBAL_TAG_ENUM(dialogue_emotion_enum, 14)
 {
 	"none",
 	"asleep",

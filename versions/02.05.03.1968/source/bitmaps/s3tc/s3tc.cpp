@@ -4,6 +4,10 @@
 #include "bitmaps/s3tc/s3tc.h"
 #include <math.h>
 
+/* ---------- constants */
+
+#define THIS_FILE "\\prophets\\source\\bitmaps\\s3tc\\s3tc.cpp"
+
 /* ---------- types */
 
 /* The bits a single pixel is taken from. The release build shifts them as a signed number, the debug build as an unsigned one: the machine code
@@ -598,6 +602,61 @@ void HaloS3TC::DecodeBlockRGB(S3TCBlockRGB *pblockSrc, S3TC_COLOR colorDst[16])
 
 		colorDst[pixel].rgba[3] = clut[pixbm & 3].rgba[3];
 		pixbm >>= 2;
+	}
+}
+
+void HaloS3TC::DecodeBlockRGB__single_pixel(S3TCBlockRGB const *pblockSrc, S3TC_COLOR *colorDst, short u, short v)
+{
+	S3TC_COLOR clut[4];
+
+	if (pblockSrc == NULL)
+	{
+		/* an original bug: colorDst is a single pixel here, so this clears 60 bytes behind it as well */
+		csmemset(colorDst, 0, 16 * sizeof(S3TC_COLOR));
+	}
+	else
+	{
+		int divisor;
+		int primary;
+
+		divisor = pblockSrc->rgb0 > pblockSrc->rgb1 ? 3 : 2;
+
+		RGBToColor(&pblockSrc->rgb0, &clut[0]);
+		RGBToColor(&pblockSrc->rgb1, &clut[1]);
+
+		clut[0].rgba[3] = clut[1].rgba[3] = clut[2].rgba[3] = 255;
+
+		if (divisor == 3)
+		{
+			for (primary = 0; primary < 3; primary++)
+			{
+				unsigned short temp0 = clut[0].rgba[primary];
+				unsigned short temp1 = clut[1].rgba[primary];
+
+				clut[2].rgba[primary] = (unsigned char)((2 * temp0 + temp1 + 1) / 3);
+				clut[3].rgba[primary] = (unsigned char)((temp0 + 2 * temp1 + 1) / 3);
+			}
+
+			clut[3].rgba[3] = 255;
+		}
+		else
+		{
+			for (primary = 0; primary < 3; primary++)
+			{
+				unsigned short temp0 = clut[0].rgba[primary];
+				unsigned short temp1 = clut[1].rgba[primary];
+
+				clut[2].rgba[primary] = (unsigned char)((temp0 + temp1) / 2);
+				clut[3].rgba[primary] = 0;
+			}
+
+			clut[3].rgba[3] = 0;
+		}
+
+		match_assert(THIS_FILE, 776, u>=0 && u<=4);
+		match_assert(THIS_FILE, 777, v>=0 && v<=4);
+
+		*colorDst = clut[((s3tc_pixel_bits)pblockSrc->pixbm >> (2 * u + 8 * v)) & 3];
 	}
 }
 

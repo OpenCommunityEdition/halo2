@@ -583,10 +583,10 @@ static unsigned long bitmap_get_pixel_internal(void const *base_address, long pi
 		x &= k_compressed_block_dimension - 1;
 		y &= k_compressed_block_dimension - 1;
 
-		match_vwarn(THIS_FILE, 598, block_address >= base_address,
+		match_vassert(THIS_FILE, 598, block_address >= base_address,
 			csprintf(temporary, "bitmap_get_pixel_internal tried to access compressed block @ -%d bytes from address start (w=%d, h=%d, x=%d, y=%d)",
 				(byte const *)base_address - block_address, mipmap_width, mipmap_height, original_x, original_y));
-		match_vwarn(THIS_FILE, 605, block_address < (byte const *)base_address + pixels_size,
+		match_vassert(THIS_FILE, 605, block_address < (byte const *)base_address + pixels_size,
 			csprintf(temporary, "bitmap_get_pixel_internal tried to access compressed block @ -%d bytes from address end (w=%d, h=%d, x=%d, y=%d)",
 				block_address - (byte const *)base_address - pixels_size, mipmap_width, mipmap_height, original_x, original_y));
 
@@ -657,22 +657,22 @@ unsigned long bitmap_cube_map_get_pixel(bitmap_data const *bitmap, real_vector3d
 	switch (face_index)
 	{
 	case _cube_map_positive_x:
-		set_real_vector2d(&sample, -(vector->k) / vector->i, vector->j / vector->i);
+		set_real_vector2d(&sample, -(vector->k) / vector->i, (vector->j) / vector->i);
 		break;
 	case _cube_map_negative_x:
-		set_real_vector2d(&sample, vector->i / -(vector->j), vector->k / -vector->j);
+		set_real_vector2d(&sample, vector->i / -vector->j, (vector->k) / -vector->j);
 		break;
 	case _cube_map_positive_y:
-		set_real_vector2d(&sample, vector->k / -vector->i, vector->j / -vector->i);
+		set_real_vector2d(&sample, (vector->k) / -vector->i, (vector->j) / -vector->i);
 		break;
 	case _cube_map_negative_y:
-		set_real_vector2d(&sample, vector->i / vector->j, -vector->k / vector->j);
+		set_real_vector2d(&sample, vector->i / (vector->j), -vector->k / vector->j);
 		break;
 	case _cube_map_positive_z:
-		set_real_vector2d(&sample, vector->i / vector->k, vector->j / vector->k);
+		set_real_vector2d(&sample, vector->i / (vector->k), (vector->j) / vector->k);
 		break;
 	case _cube_map_negative_z:
-		set_real_vector2d(&sample, -vector->i / -vector->k, vector->j / -vector->k);
+		set_real_vector2d(&sample, -vector->i / -vector->k, (vector->j) / -vector->k);
 		break;
 	default:
 		match_unreachable(THIS_FILE, 775);

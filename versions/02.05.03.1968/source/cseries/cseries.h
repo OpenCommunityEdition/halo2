@@ -169,7 +169,7 @@ typedef float real;
 #define match_assert(file, line, expression) match_display_assert(file, line, expression, #expression, true)
 #define match_vassert(file, line, expression, string) match_display_assert(file, line, expression, string, true)
 #define match_unreachable(file, line) match_vassert(file, line, false, "unreachable")
-#define match_halt(file, line) match_vassert(file, line, false, "halt()")
+#define match_halt(file, line) match_vassert(file, line, false, NULL)
 #define match_warn(file, line, expression) match_display_assert(file, line, expression, #expression, false)
 #define match_vwarn(file, line, expression, string) match_display_assert(file, line, expression, string, false)
 

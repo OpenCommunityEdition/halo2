@@ -69,7 +69,7 @@ void error_enable_display(e_error_category category, bool enable);
 void error_enable_output_to_generic_file(e_error_category category, bool enable);
 e_error_category error_category_from_string(char const *name);
 void error_enable_display_by_string(char const *name, bool enable);
-void __cdecl error_va(e_error_category category, error_priority priority, char const *format, char *arguments);
+void error_va(error_priority priority, char const *format, char *arguments);
 void errors_output_to_debug_file(bool output_to_debug_file);
 void errors_overflow_suppression_enable(bool overflow_suppression);
 char const *error_get(void);

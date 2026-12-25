@@ -1921,3 +1921,12 @@ _bitmap_format_string_table = 0x007E07E8 bitmaps.obj size:0x50
 ?bitmap_get_pixel_internal@@YAKPBXJPAEFFFFFG@Z = 0x000D7260 bitmaps.obj
 ?bitmap_format_type_valid_width@@YA_NFFF@Z = 0x000DA1D0 bitmaps.obj
 ?bitmap_format_type_valid_height@@YA_NFFF@Z = 0x000DA200 bitmaps.obj
+?tiff_error_handler@@YAXPAD00@Z = 0x002D9AE0 tiff_file.obj
+?tiff_warning_handler@@YAXPAD00@Z = 0x002D9B70 tiff_file.obj
+?physical_memory_mark_free_as_read_only@@YAXXZ = 0x00056140 physical_memory_map.obj
+?memory_set_4byte@@YAXPAXJJ@Z = 0x000565A0 physical_memory_map.obj
+
+# tiff_file.obj
+_tiff_errorbuf = 0x00FA8808 tiff_file.obj size:0x200
+?physical_memory_globals@@3Us_physical_memory_globals@@A = 0x00887B30 physical_memory_map.obj size:0x3AC
+constant 0x61000 physical_memory_map.obj

@@ -13,7 +13,6 @@ enum memory_stage
 {
 	_memory_stage_initial = 0,
 	_memory_stage_game_initialize,
-	_memory_stage_map_configuration,
 	_memory_stage_level_initialize,
 	_memory_stage_in_level,
 	k_memory_stage_count

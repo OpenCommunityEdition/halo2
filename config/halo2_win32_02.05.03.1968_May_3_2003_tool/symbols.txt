@@ -1546,6 +1546,7 @@ outside 0x00ED84A4 transport_security.obj _transport_security_globals +0x7C
 ?network_game_server_memory_do_not_use_directly@@3Unetwork_game_server@@A = 0x00E7FAE0 network_server_manager.obj size:0x448
 ?network_game_client_dont_use_directly@@3Unetwork_game_client@@A = 0x00ED6F10 network_client_manager.obj size:0xCDC
 ?last_lookup_time@?1??netdebug_server_address_resolved@@YAEXZ@4KA = 0x00BA21A4 network_debug_dump1.obj size:0x4
+_pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
 # array.obj
 _memory_dynamic_array_resize_section = 0x007FC4C0 array.obj size:0x5F8
 _memory_dynamic_array_add_element_section = 0x007FCAB8 array.obj size:0x5F8

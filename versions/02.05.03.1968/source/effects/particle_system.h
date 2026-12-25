@@ -7,6 +7,7 @@
 #include "cseries/cseries.h"
 #include "effects/emitter_definitions.h"
 #include "effects/particle_definitions.h"
+#include "effects/particle_system_definitions.h"
 #include "math/real_math_types.h"
 #include "memory/data.h"
 #include "scenario/scenario.h"
@@ -14,7 +15,6 @@
 /* ---------- forward declarations */
 
 class c_particle;
-class c_particle_system_definition;
 
 /* ---------- classes */
 
@@ -202,7 +202,10 @@ private:
 	long m_previous_sibling_index;
 	long m_location_index;
 	location m_location;
-	byte unknownCC[0x6C];
+	unsigned long m_allocated_particle_count;
+	unsigned long m_definition_index;
+	long m_event_index;
+	c_particle_system_definition m_definition;
 
 	static s_data_array *g_particle_system_data_array;
 };

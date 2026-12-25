@@ -15,6 +15,7 @@
 #include "memory/data.h"
 #include "rasterizer/rasterizer_transparent_geometry.h"
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
+#include "render/old_render_debug.h"
 #include "render/render.h"
 #include "render/render_debug.h"
 #include "render/render_layers.h"
@@ -123,6 +124,11 @@ long c_particle_system::create(c_particle_system_definition const *definition, l
 			system->m_location_index = NONE;
 
 			system->m_particles_ptr = c_particle::allocate(emitter_def->get_max_particle_count());
+#ifdef TAG_BUILD
+			system->m_allocated_particle_count = emitter_def->get_max_particle_count();
+			system->m_definition_index = definition_index;
+			system->m_event_index = event_index;
+#endif
 			if (system->m_particles_ptr == NULL)
 			{
 				datum_delete(g_particle_system_data_array, system_index);
@@ -166,6 +172,9 @@ void c_particle_system::initialize(c_particle_system_definition const *definitio
 	m_coordinate_system = definition->get_coordinate_system();
 	m_age = -definition->get_start_offset();
 	m_emitter_offset = definition->get_emitter_offset();
+#ifdef TAG_BUILD
+	m_definition = *definition;
+#endif
 }
 
 void c_particle_system::submit_systems(long scene_type)
@@ -260,6 +269,46 @@ bool c_particle_system::update(real_matrix4x3 const *world_orientation, real del
 		m_world_orientation.position.y += offset.j;
 		m_world_orientation.position.z += offset.k;
 	}
+
+#ifdef TAG_BUILD
+	if (m_allocated_particle_count != emitter_def->get_max_particle_count())
+	{
+		unsigned long particle_index = m_deletion_index;
+		unsigned long remaining_count = m_particle_count;
+
+		while (remaining_count > 0)
+		{
+			particle_index++;
+			if (particle_index >= emitter_def->get_max_particle_count())
+			{
+				particle_index = 0;
+			}
+			remaining_count--;
+		}
+
+		if (m_allocated_particle_count < emitter_def->get_max_particle_count())
+		{
+			if (m_particles_ptr != NULL)
+			{
+				c_particle::deallocate(m_particles_ptr);
+			}
+			m_allocated_particle_count = emitter_def->get_max_particle_count();
+			m_particles_ptr = c_particle::allocate(emitter_def->get_max_particle_count());
+			if (m_particles_ptr == NULL)
+			{
+				m_allocated_particle_count = 0;
+			}
+		}
+		m_particle_count = 0;
+		m_insertion_index = 0;
+		m_deletion_index = 0;
+	}
+
+	if (render_debug_emitters)
+	{
+		OLD_render_debug_matrix(false, &m_world_orientation, 0.5f);
+	}
+#endif
 
 	m_age += delta_time * m_inverse_duration;
 	if (m_age >= 1.0f)

@@ -1419,3 +1419,4 @@ _vertex_shader_count = 0x00860EE8 import_vertex_shaders.obj size:0x4
 _file_last_cd_drive_name = 0x007D4E88 files_windows.obj size:0x4
 # weather_particle_systems.obj
 _weather_particle_system_globals = 0x00B98EB0 weather_particle_systems.obj size:0x274
+outside 0x00B99124 weather_particle_systems.obj _weather_particle_system_globals +0x274

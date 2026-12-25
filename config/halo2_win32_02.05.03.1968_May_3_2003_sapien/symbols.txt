@@ -13017,3 +13017,20 @@ _k_half_circle = 0x0089FB58 editor_render_marker_info.obj size:0x4
 _k_quarter_circle = 0x0089FB5C editor_render_marker_info.obj size:0x4
 _k_eighth_circle = 0x0089FB60 editor_render_marker_info.obj size:0x4
 
+# create_tool_move.obj
+_k_2pi = 0x0071189C create_tool_move.obj size:0x4
+_k_pi = 0x007118A0 create_tool_move.obj size:0x4
+_k_half_pi = 0x007118A4 create_tool_move.obj size:0x4
+_k_quarter_pi = 0x007118A8 create_tool_move.obj size:0x4
+_k_one_over_root2 = 0x007118AC create_tool_move.obj size:0x4
+_k_cosine30 = 0x007118B0 create_tool_move.obj size:0x4
+_k_sine30 = 0x007118B4 create_tool_move.obj size:0x4
+_k_cosine45 = 0x0089EEBC create_tool_move.obj size:0x4
+_k_sine45 = 0x0089EEC0 create_tool_move.obj size:0x4
+_k_cosine60 = 0x0089EEC4 create_tool_move.obj size:0x4
+_k_sine60 = 0x0089EEC8 create_tool_move.obj size:0x4
+_k_full_circle = 0x0089EECC create_tool_move.obj size:0x4
+_k_half_circle = 0x0089EED0 create_tool_move.obj size:0x4
+_k_quarter_circle = 0x0089EED4 create_tool_move.obj size:0x4
+_k_eighth_circle = 0x0089EED8 create_tool_move.obj size:0x4
+_structure_markers = 0x0089EEDC create_tool_move.obj size:0xC

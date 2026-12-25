@@ -265,19 +265,20 @@ long robust_cluster_index_at_point(real_point3d const *point)
 
 void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basis)
 {
+	real_vector3d const *up = normal;
 	real_vector3d forward;
 
-	if (fabs(fabs(dot_product3d(global_forward3d, normal)) - 1.0f) < 0.1f)
+	if (realcmp_epsilon(fabs(dot_product3d(global_forward3d, up)), 1.0f, 0.1f))
 	{
-		cross_product3d(normal, global_right3d, &forward);
+		cross_product3d(up, global_right3d, &forward);
 	}
 	else
 	{
-		cross_product3d(normal, global_forward3d, &forward);
+		cross_product3d(up, global_forward3d, &forward);
 	}
 
 	normalize3d(&forward);
-	matrix3x3_from_forward_and_up(basis, &forward, normal);
+	matrix3x3_from_forward_and_up(basis, &forward, up);
 }
 
 void jittered_vector_by_degrees(real_vector3d const *vector, real degrees, real_vector3d *jittered_vector)

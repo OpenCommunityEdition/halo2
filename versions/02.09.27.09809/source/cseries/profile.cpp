@@ -25,6 +25,10 @@
 #include "tag_files/tag_files.h"
 #include "toolbox/misc_helpers.h"
 
+#ifndef _XBOX
+#include "cseries/cseries_platform.h"
+#endif
+
 #include <stdlib.h>
 
 /* ---------- constants */
@@ -1215,7 +1219,24 @@ static void profile_set_mode_immediate(e_profile_mode mode)
 
 static void profile_calibrate(void)
 {
+#ifdef _XBOX
 	profile_globals.timer_frequency = CPU_CYCLES_PER_SECOND;
+#else
+	__int64 start_cycles = profile_get_time();
+	LARGE_INTEGER start_counter;
+	LARGE_INTEGER end_counter;
+	LARGE_INTEGER counter_frequency;
+
+	QueryPerformanceCounter(&start_counter);
+	QueryPerformanceFrequency(&counter_frequency);
+
+	do
+	{
+		QueryPerformanceCounter(&end_counter);
+	} while (end_counter.QuadPart < start_counter.QuadPart + counter_frequency.QuadPart / 100);
+
+	profile_globals.timer_frequency = (profile_get_time() - start_cycles) * counter_frequency.QuadPart / (end_counter.QuadPart - start_counter.QuadPart);
+#endif
 	profile_globals.calibrated = true;
 }
 
@@ -1767,7 +1788,7 @@ static real profile_get_value_scale(long value_type)
 		break;
 
 	default:
-		match_unreachable(THIS_FILE, 2413);
+		match_unreachable(THIS_FILE, 2414);
 		break;
 	}
 
@@ -1850,7 +1871,23 @@ __int64 c_stop_watch::get_absolute_time()
 {
 	__int64 result = 0;
 
+#ifdef _XBOX
 	result = RDTSC();
+#else
+	LARGE_INTEGER counter;
+	BOOL success = QueryPerformanceCounter(&counter);
+
+	match_assert(THIS_FILE, 2516, success);
+
+	if (success)
+	{
+		result = counter.QuadPart;
+	}
+	else
+	{
+		result = GetTickCount();
+	}
+#endif
 
 	return result;
 }
@@ -1859,7 +1896,19 @@ __int64 c_stop_watch::cycles_per_second()
 {
 	__int64 result = 1000;
 
+#ifdef _XBOX
 	result = CPU_CYCLES_PER_SECOND;
+#else
+	LARGE_INTEGER frequency;
+	BOOL success = QueryPerformanceFrequency(&frequency);
+
+	match_assert(THIS_FILE, 2541, success);
+
+	if (success)
+	{
+		result = frequency.QuadPart;
+	}
+#endif
 
 	return result;
 }

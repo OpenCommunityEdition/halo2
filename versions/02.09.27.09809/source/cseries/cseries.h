@@ -131,12 +131,18 @@ typedef float real;
 
 #ifdef ASSERTS_ENABLED
 
+#ifdef _XBOX
+#define debug_break() __asm { int 3 }
+#else
+#define debug_break() __debugbreak()
+#endif
+
 #define halt(fatal) \
 	do \
 	{ \
 		if (is_debugger_present() || !g_catch_exceptions) \
 		{ \
-			__asm { int 3 } \
+			debug_break(); \
 		} \
 		else if (fatal) \
 		{ \

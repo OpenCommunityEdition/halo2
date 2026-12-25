@@ -31,6 +31,12 @@
 
 #define THIS_FILE "\\halo2\\source\\main\\console.cpp"
 
+#ifdef _XBOX
+#define INIT_FILE_NAME "d:\\init.txt"
+#else
+#define INIT_FILE_NAME "init.txt"
+#endif
+
 #define EOL_STRING "\r\n"
 
 enum
@@ -165,13 +171,13 @@ static FILE *console_open_init(void)
 	switch (shell_application_type())
 	{
 	case _shell_application_editor:
-		init = fopen("editor_d:\\init.txt", "r");
+		init = fopen("editor_" INIT_FILE_NAME, "r");
 		break;
 	case _shell_application_tool:
-		init = fopen("tool_d:\\init.txt", "r");
+		init = fopen("tool_" INIT_FILE_NAME, "r");
 		break;
 	default:
-		init = fopen("d:\\init.txt", "r");
+		init = fopen(INIT_FILE_NAME, "r");
 		break;
 	}
 

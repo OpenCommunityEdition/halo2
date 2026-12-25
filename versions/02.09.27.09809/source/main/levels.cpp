@@ -68,11 +68,11 @@ s_data_array *g_single_player_map_handles = NULL;
 void levels_initialize(void)
 {
 	match_assert(THIS_FILE, 50, g_single_player_map_handles==NULL);
-	g_single_player_map_handles = data_new("level handles", k_maximum_campaign_levels, sizeof(s_level_handle_datum), 0, THIS_FILE, 70, g_normal_allocation);
+	g_single_player_map_handles = data_new("level handles", k_maximum_campaign_levels, sizeof(s_level_handle_datum), 0, THIS_FILE, 51, g_normal_allocation);
 	match_assert(THIS_FILE, 52, g_single_player_map_handles!=NULL);
 
 	match_assert(THIS_FILE, 54, g_multiplayer_map_handles==NULL);
-	g_multiplayer_map_handles = data_new("multiplayer level handles", k_maximum_multiplayer_levels, sizeof(s_level_handle_datum), 0, THIS_FILE, 74, g_normal_allocation);
+	g_multiplayer_map_handles = data_new("multiplayer level handles", k_maximum_multiplayer_levels, sizeof(s_level_handle_datum), 0, THIS_FILE, 55, g_normal_allocation);
 	match_assert(THIS_FILE, 56, g_multiplayer_map_handles!=NULL);
 }
 
@@ -223,7 +223,9 @@ static bool apply_patch(s_downloaded_content const *content, s_scenario_patch_fi
 		{
 			tag_reference bitmap_tag = level->bitmap;
 
+#ifdef _XBOX
 			cache_files_enable_write_range(level, sizeof(s_multiplayer_ui_level_definition));
+#endif
 			csmemset(level, 0, sizeof(s_multiplayer_ui_level_definition));
 
 			csmemcpy(level->description, patch_file->description, sizeof(level->description));

@@ -26,6 +26,12 @@ struct s_hs_remote_real_bounds
 	long step_count;
 };
 
+struct s_hs_remote_long_bounds
+{
+	long lower;
+	long upper;
+};
+
 /* a parameter of a remote command, which a dialog of guerilla edits */
 class c_hs_remote_command_field
 {

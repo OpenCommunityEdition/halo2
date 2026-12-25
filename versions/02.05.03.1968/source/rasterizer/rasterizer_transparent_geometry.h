@@ -36,6 +36,7 @@ struct s_rasterizer_transparent_node
 	rasterizer_transparent_render_func render_func;
 	byte render_func_data[k_rasterizer_transparent_node_data_size];
 	real_point3d centroid;
+	char name[256];
 };
 
 /* The render_func_data of the nodes of rasterizer_submit_transparent_dynamic_geometry. */

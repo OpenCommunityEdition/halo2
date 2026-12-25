@@ -13,6 +13,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE "function_dialog.cpp"
 
 enum
@@ -269,7 +270,8 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 			{
 				if (m_valid_parameters & FLAG(parameter))
 				{
-					CComboBox* value_box = static_cast<CComboBox*>(GetDlgItem(g_parameter_control_ids[parameter]));
+					int control_id = g_parameter_control_ids[parameter];
+					CComboBox* value_box = static_cast<CComboBox*>(GetDlgItem(control_id));
 					long value_index = value_box->GetCurSel();
 					CString text;
 
@@ -436,7 +438,9 @@ void c_function_dialog::OnColorClicked(UINT control_id)
 		color_dialog.m_cc.rgbResult = pixel32_to_colorref(color);
 		if (color_dialog.DoModal() == IDOK)
 		{
-			m_function->set_color(color_index, colorref_to_pixel32(color_dialog.GetColor()));
+			pixel32 new_color = colorref_to_pixel32(color_dialog.GetColor());
+
+			m_function->set_color(color_index, new_color);
 			m_color_buttons[color_index].Invalidate();
 			update_function_graph();
 			SetModifiedFlag();
@@ -551,24 +555,26 @@ void c_function_dialog::reset_input_value_controls()
 						value_box->AddString(NULL);
 					}
 
-					char value_string[256];
-					long value_index;
-
-					if (m_editor_definition->get_function_parameter_value_index(m_tag_index, m_function, static_cast<e_function_parameter>(parameter), value_string, sizeof(value_string), &value_index))
 					{
-						if (value_index == NONE)
+						char value_string[256];
+						long value_index;
+
+						if (m_editor_definition->get_function_parameter_value_index(m_tag_index, m_function, static_cast<e_function_parameter>(parameter), value_string, sizeof(value_string), &value_index))
 						{
-							value_box->SelectString(value_index, value_string);
-							value_box->SetWindowText(value_string);
+							if (value_index == NONE)
+							{
+								value_box->SelectString(value_index, value_string);
+								value_box->SetWindowText(value_string);
+							}
+							else
+							{
+								value_box->SetCurSel(value_index);
+							}
 						}
 						else
 						{
-							value_box->SetCurSel(value_index);
+							value_box->SetCurSel(NONE);
 						}
-					}
-					else
-					{
-						value_box->SetCurSel(NONE);
 					}
 
 					parameter_id_lists[parameter]->show(this);
@@ -815,7 +821,8 @@ BOOL c_function_dialog::OnInitDialog()
 		m_expanded_size = client_rect.Size();
 		graph_toggle->GetWindowRect(&toggle_rect);
 		ScreenToClient(&toggle_rect);
-		m_collapsed_size = CSize(m_expanded_size.cx, toggle_rect.bottom + 2);
+		m_collapsed_size.cx = m_expanded_size.cx;
+		m_collapsed_size.cy = toggle_rect.bottom + 2;
 	}
 
 	UpdateData(FALSE);
@@ -851,7 +858,9 @@ BOOL c_function_dialog::OnInitDialog()
 
 	for (unsigned long color_index = 0; color_index < NUMBEROF(m_color_buttons); color_index++)
 	{
-		m_color_buttons[color_index].Create(NULL, WS_CHILD | BS_OWNERDRAW, CRect(0, 0, m_colors_rect.Width(), m_colors_rect.Width()), this, k_first_color_button_id + color_index);
+		CRect rect(CPoint(0, 0), CSize(m_colors_rect.Width(), m_colors_rect.Width()));
+
+		m_color_buttons[color_index].Create(NULL, WS_CHILD | BS_OWNERDRAW, rect, this, k_first_color_button_id + color_index);
 	}
 
 	reset_input_value_controls();

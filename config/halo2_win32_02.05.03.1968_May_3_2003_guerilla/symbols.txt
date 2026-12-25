@@ -13226,3 +13226,7 @@ _oops = 0x0082B589 explorer_tree_bar.obj size:0x1
 
 # explorer_tree_bar.obj
 _state_image_index = 0x0082B58C explorer_tree_bar.obj size:0x4
+# function_dialog.obj
+_g_value_box_types = 0x006CD0FC function_dialog.obj size:0x10
+_g_value_box_styles = 0x006CD10C function_dialog.obj size:0x8
+?parameter_id_lists@?1??reset_input_value_controls@c_function_dialog@@AAEXXZ@4PAPBVc_dialog_control_list@@A = 0x007B2BEC function_dialog.obj size:0x10

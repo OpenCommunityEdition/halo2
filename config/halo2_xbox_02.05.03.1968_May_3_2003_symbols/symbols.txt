@@ -2644,3 +2644,22 @@ _singleplayer_switch_timer = 0x007168F4 dead_camera.obj size:0x4
 ?first_person_camera_for_unit_and_vector@@YAXJPBTreal_vector3d@@PAUobserver_command@@@Z = 0x000A1410 first_person_camera.obj
 ?unit_camera_get@@YAPAUunit_camera@@J@Z = 0x001C61C0 following_camera.obj
 ?camera_track_splut@@YAXPBUunit_camera@@MPATreal_vector3d@@@Z = 0x001C62A0 following_camera.obj
+?director_get@@YAPAUs_director@@J@Z = 0x000A1EC0 director.obj
+?director_choose_camera@@YAXJ_N0@Z = 0x000A2390 director.obj
+?director_set_flying_camera_direct@@YAXPBTreal_point3d@@PBTreal_vector3d@@1M@Z = 0x000A25D0 director.obj
+?director_choose_camera_game@@YAXJ_N0@Z = 0x000A2B20 director.obj
+?director_rotate_cameras@@YAXJPBFF@Z = 0x000A2C50 director.obj
+?director_choose_camera_editor@@YAXJ_N0@Z = 0x000A2E00 director.obj
+?director_choose_camera_script_camera_record@@YAXJ_N0@Z = 0x000A2E60 director.obj
+?director_update_controls@@YA_NJDPAUcamera_control@@@Z = 0x000A2F10 director.obj
+?director_initialize_variables@@YAXJ@Z = 0x000A3470 director.obj
+?director_process_variables@@YAXJJM@Z = 0x000A34F0 director.obj
+
+# director.obj
+_director_script_camera_record_camera_modes = 0x006F6CE8 director.obj size:0x8
+_friction = 0x006F6CF0 director.obj size:0x4
+_acceleration_scale = 0x006F6CF4 director.obj size:0x4
+_director_camera_mode_names = 0x007DD8E8 director.obj size:0x18
+_variables = 0x007DD900 director.obj size:0x70
+_director_globals = 0x00AEDF28 director.obj size:0x4C8
+_director_game_camera_modes = 0x006F6CE0 director.obj size:0x8

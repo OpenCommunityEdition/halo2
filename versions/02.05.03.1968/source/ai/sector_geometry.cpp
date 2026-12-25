@@ -22,9 +22,9 @@
 /* where a line enters and leaves a sector */
 struct pathfinding_test_line2d_result
 {
-	real entry_t;
-	long entry_link_index;
-	long entry_sector_index;
+	real enter_t;
+	long enter_link_index;
+	long enter_sector_index;
 	real exit_t;
 	long exit_link_index;
 	long exit_sector_index;
@@ -52,10 +52,10 @@ bool pathfinding_test_line2d(
 	runtime_link_iterator iterator;
 	sector_link *slink;
 
-	result->entry_t = -REAL_MAX;
+	result->enter_t = -REAL_MAX;
 	result->exit_t = REAL_MAX;
-	result->entry_link_index = NONE;
-	result->entry_sector_index = NONE;
+	result->enter_link_index = NONE;
+	result->enter_sector_index = NONE;
 	result->exit_link_index = NONE;
 	result->exit_sector_index = NONE;
 
@@ -82,11 +82,11 @@ bool pathfinding_test_line2d(
 
 			if ((vw < 0.0f) != link_reversed)
 			{
-				if (result->entry_t < t)
+				if (result->enter_t < t)
 				{
-					result->entry_t = t;
-					result->entry_link_index = iterator.link_index;
-					result->entry_sector_index = slink->sectors[!link_reversed];
+					result->enter_t = t;
+					result->enter_link_index = iterator.link_index;
+					result->enter_sector_index = slink->sectors[!link_reversed];
 				}
 			}
 			else
@@ -101,16 +101,16 @@ bool pathfinding_test_line2d(
 		}
 		else if ((wx < 0.0f) != link_reversed)
 		{
-			result->entry_t = REAL_MAX;
+			result->enter_t = REAL_MAX;
 			result->exit_t = -REAL_MAX;
-			result->entry_link_index = iterator.link_index;
-			result->entry_sector_index = slink->sectors[!link_reversed];
+			result->enter_link_index = iterator.link_index;
+			result->enter_sector_index = slink->sectors[!link_reversed];
 			result->exit_link_index = iterator.link_index;
 			result->exit_sector_index = slink->sectors[!link_reversed];
 		}
 	}
 
-	return result->entry_t > result->exit_t;
+	return result->enter_t > result->exit_t;
 }
 
 bool pathfinding_test_ray2d_helper(

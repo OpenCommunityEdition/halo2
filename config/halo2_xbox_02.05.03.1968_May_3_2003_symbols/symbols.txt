@@ -3753,3 +3753,6 @@ _render_debug_cache_string_length = 0x00B284E0 old_render_debug.obj size:0x2
 _render_debug_cache_overflow_warned = 0x00B28504 old_render_debug.obj size:0x1
 _render_debug_cache_string_overflow_warned = 0x00B28505 old_render_debug.obj size:0x1
 outside 0x00AA52A2 old_render_debug.obj ?font_drawing_globals@@3Us_font_drawing_globals@@A +0x32
+?actor_look_valid_aim_vector@@YA_NMPATreal_vector3d@@0@Z = 0x002C1E90 actor_looking.obj
+?actor_look_find_random_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@_NMMMMPAT2@@Z = 0x002C25D0 actor_looking.obj
+?ai_profile@@3Uai_profile_state@@A = 0x00D925C8 ai_profile.obj size:0xE64

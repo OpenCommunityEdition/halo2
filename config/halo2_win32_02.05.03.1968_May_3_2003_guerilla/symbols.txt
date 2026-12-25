@@ -13108,3 +13108,6 @@ _k_full_circle = 0x0082B568 color_grid_field_editor.obj size:0x4
 _k_half_circle = 0x0082B56C color_grid_field_editor.obj size:0x4
 _k_quarter_circle = 0x0082B570 color_grid_field_editor.obj size:0x4
 _k_eighth_circle = 0x0082B574 color_grid_field_editor.obj size:0x4
+# data_dialog.obj
+?wave_header@?1??WriteWaveData@@YAXPAUsound_definition@@PAUsound_permutation@@PAUHWND__@@@Z@4Uwavehdr_tag@@A = 0x0082B60C data_dialog.obj size:0x20
+?adpcm_module@?1??WriteWaveData@@YAXPAUsound_definition@@PAUsound_permutation@@PAUHWND__@@@Z@4PAUHINSTANCE__@@A = 0x0082B62C data_dialog.obj size:0x4

@@ -2,10 +2,12 @@
 
 #include "cseries/cseries.h"
 #include "ai/actor_firing_position.h"
+#include "ai/actor_perception.h"
 #include "ai/actors.h"
 #include "ai/ai.h"
 #include "ai/ai_debug.h"
 #include "ai/ai_orders.h"
+#include "ai/ai_scenario_definitions.h"
 #include "ai/ai_script.h"
 #include "ai/character_definitions.h"
 #include "ai/clump.h"
@@ -17,7 +19,6 @@
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
 #include "editor/editor_stubs.h"
-#include "game/cheats.h"
 #include "game/game.h"
 #include "game/game_allegiance.h"
 #include "game/game_time.h"
@@ -101,14 +102,6 @@ void squad_group_add_leaf_child(long parent_index, long child_index);
 void debug_print_orders(char *name, long old_order_index, long new_order_index);
 
 /* ---------- globals */
-
-#ifdef TAG_BUILD
-extern enum_definition global_ai_grenade_type_enum;
-extern tag_block_definition ai_animation_reference_block;
-extern tag_block_definition character_palette_block;
-extern tag_block_definition orders_block;
-extern tag_block_definition zone_block;
-#endif
 
 unsigned long style_all[BIT_VECTOR_SIZE_IN_LONGS(k_behavior_names_count)];
 s_data_array *squad_data;
@@ -813,8 +806,6 @@ void squad_create(long squad_index)
 	if (ai_globals->ai_initialized_for_map)
 	{
 		squad_definition *squad_definition = squad_definition_get(squad_index);
-		long new_vehicle_list;
-		long unused_locations[1];
 		short placement_index;
 		short count;
 
@@ -872,7 +863,8 @@ void squad_create(long squad_index)
 			}
 		}
 
-		new_vehicle_list = NONE;
+		long unused_locations[1];
+		long new_vehicle_list = NONE;
 		squad_reset_starting_locations((short)squad_index, unused_locations);
 
 		for (placement_index = 0; placement_index < count; placement_index++)

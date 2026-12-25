@@ -40,6 +40,9 @@ struct s_structure_portal_device_machine_association
 static void portal_activation_setup_portals(void);
 static void portal_activation_deactivate_all_no_way_portals(void);
 static void portal_activation_clear_portals(void);
+#ifdef TAG_BUILD
+void portal_activation_initialize_for_saved_game(long game_state_proc_flags);
+#endif
 static void portal_activation_door_portal_search_for_doors(void);
 #ifdef TAG_BUILD
 static bool portal_owner_compare_function(short index1, short index2, void const *compare_data);
@@ -89,6 +92,13 @@ void portal_activation_dispose_from_old_structure_bsp(void)
 {
 	portal_activation_clear_portals();
 }
+
+#ifdef TAG_BUILD
+void portal_activation_initialize_for_saved_game(long game_state_proc_flags)
+{
+	portal_activation_clear_portals();
+}
+#endif
 
 void portal_activation_set_portal_active(long structure_portal_index, bool active)
 {

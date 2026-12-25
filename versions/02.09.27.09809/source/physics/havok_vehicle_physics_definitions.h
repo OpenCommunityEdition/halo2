@@ -122,4 +122,12 @@ void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *
 void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index);
 #endif
 
+#ifdef TAG_BUILD
+/* ---------- tag definitions */
+
+extern tag_struct_definition havok_vehicle_physics_struct;
+
+void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index);
+#endif
+
 #endif // __HAVOK_VEHICLE_PHYSICS_DEFINITIONS_H__

@@ -157,4 +157,10 @@ struct projectile_definition
 
 extern s_projectile_material_response_definition default_projectile_material_response;
 
+#ifdef TAG_BUILD
+/* ---------- tag definitions */
+
+extern tag_reference_definition global_projectile_reference;
+#endif
+
 #endif // __PROJECTILE_DEFINITIONS_H__

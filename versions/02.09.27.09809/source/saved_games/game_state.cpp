@@ -59,7 +59,18 @@ enum _game_state_test_option
 	k_game_state_test_option_count
 };
 
+/* The debug server gets cores only from an Xbox. */
+#if defined(DEBUG) && defined(_XBOX)
+#define GAME_STATE_DEBUG_SERVER
+#endif
+
+#ifdef _XBOX
 #define CORE_DIRECTORY "d:\\core\\"
+#define GAME_STATE_ALLOCATION_FILE_NAME "d:\\gamestate.txt"
+#else
+#define CORE_DIRECTORY "core\\"
+#define GAME_STATE_ALLOCATION_FILE_NAME "gamestate.txt"
+#endif
 
 #define CRASH_CORE_RECENT_NAME "crash_core_recent"
 #define CRASH_CORE_OLD_NAME "crash_core_old"
@@ -101,7 +112,7 @@ struct s_game_state_globals
 	game_state_header *header;
 	bool loaded_from_persistent_storage;
 	long unused;
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	void *game_state_backup_address;
 	long last_recent_backup_time;
 	long last_old_backup_time;
@@ -120,7 +131,7 @@ struct s_game_state_globals
 /* ---------- prototypes */
 
 static void game_state_persistent_save_termination_proc(void *block, void *user_data);
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 static void game_state_upload_to_debug_server(char const *name);
 static void game_state_upload_to_debug_server_immediate_completion_callback(void *user_data);
 static void game_state_upload_to_debug_server_completion_callback(void *user_data);
@@ -132,7 +143,7 @@ static bool game_state_header_matches(game_state_header const *current_header, g
 static void game_state_allocation_record(char const *name, char const *type, long size, bool gpu);
 static bool game_state_write_core(char const *name, void *buffer, unsigned long buffer_size);
 static bool game_state_read_core(char const *name, void *buffer, unsigned long buffer_size);
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 static void create_file_from_buffer_and_upload(char const *file_name, char const *file_contents, void (*upload_callback)(void *));
 #endif
 
@@ -170,7 +181,7 @@ void game_state_initialize(void)
 		game_state_globals.header = (game_state_header *)game_state_malloc("header", NULL, sizeof(game_state_header));
 		match_assert(THIS_FILE, 246, game_state_globals.header == (game_state_header *) game_state_globals.base_address);
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 		game_state_globals.game_state_backup_address = match_malloc(THIS_FILE, 249, 2 * k_game_state_file_size);
 		match_assert(THIS_FILE, 250, game_state_globals.game_state_backup_address);
 
@@ -199,7 +210,7 @@ void game_state_dispose(void)
 	{
 		game_state_free_buffer();
 		game_state_close_file();
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 		match_free(THIS_FILE, 289, game_state_globals.game_state_backup_address);
 #endif
 
@@ -220,14 +231,22 @@ void game_state_initialize_for_new_map(void)
 	csmemset(game_state_globals.header, 0, sizeof(game_state_header));
 	game_state_globals.header->allocation_size_checksum = game_state_globals.allocation_size_checksum;
 	game_state_globals.header->base_address = game_state_globals.base_address;
+#ifdef TAG_BUILD
+	csstrnzcpy(game_state_globals.header->map_name, tag_get_name(global_scenario_index), sizeof(game_state_globals.header->map_name));
+#else
 	csstrnzcpy(game_state_globals.header->map_name, cache_files_get_header()->tag_path, sizeof(game_state_globals.header->map_name));
+#endif
 	csstrnzcpy(game_state_globals.header->build_number, BUILD_STRING, sizeof(game_state_globals.header->build_number));
+#ifdef TAG_BUILD
+	game_state_globals.header->cache_file_checksum = NONE;
+#else
 	game_state_globals.header->cache_file_checksum = cache_files_get_checksum();
+#endif
 	csmemcpy(&game_state_globals.header->options, game_options_get(), sizeof(game_state_globals.header->options));
-	game_state_globals.loaded_from_persistent_storage = false;
 	match_assert(THIS_FILE, 326, game_state_header_valid(game_state_globals.header));
+	game_state_globals.loaded_from_persistent_storage = false;
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	game_state_globals.last_recent_backup_time = 0;
 	game_state_globals.last_old_backup_time = 0;
 	game_state_globals.last_upload_to_debug_server_time = 0;
@@ -404,6 +423,9 @@ void game_state_revert(unsigned long revert_flags)
 
 void game_state_try_and_load_from_persistent_storage(long saved_game_file_index)
 {
+#ifdef TAG_BUILD
+	error(_error_silent, "persistent gamestate is disabled in untracked builds!");
+#else
 	bool success = false;
 	bool changed_maps = false;
 
@@ -462,10 +484,14 @@ void game_state_try_and_load_from_persistent_storage(long saved_game_file_index)
 	{
 		main_menu_launch();
 	}
+#endif
 }
 
 bool game_state_is_blocking_due_to_shitty_hard_drive(void)
 {
+#ifdef TAG_BUILD
+	return false;
+#else
 	bool blocking = false;
 
 	if (geometry_cache_is_blocking())
@@ -478,6 +504,7 @@ bool game_state_is_blocking_due_to_shitty_hard_drive(void)
 	}
 
 	return blocking;
+#endif
 }
 
 bool game_state_can_save_to_persistent_storage(void)
@@ -528,7 +555,7 @@ static void game_state_persistent_save_termination_proc(void *block, void *user_
 {
 	if (!user_interface_storage_io_in_progress())
 	{
-		texture_cache_free(block, THIS_FILE, 661);
+		texture_cache_free(block, THIS_FILE, 687);
 	}
 }
 
@@ -569,7 +596,7 @@ void game_state_save_core(char const *name)
 	if (core_creation_success)
 	{
 		console_printf("saved '%s'", name);
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 		game_state_upload_to_debug_server(name);
 #endif
 	}
@@ -581,7 +608,7 @@ void game_state_save_core(char const *name)
 	game_state_call_after_save_procs(gamestate_proc_flags);
 }
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 static void game_state_upload_to_debug_server(char const *name)
 {
 	if (game_state_globals.upload_game_state_to_debug_server_immediatly)
@@ -653,7 +680,7 @@ void game_state_load_core(char const *name)
 					}
 					game_state_call_after_load_procs(FLAG(_flush_networking_bit) | FLAG(_rebuild_players_bit));
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 					if (game_state_globals.game_state_test_option == GAME_STATE_TEST_OPTION_STRESS)
 					{
 						game_save_immediate();
@@ -720,7 +747,7 @@ void const *game_state_get_buffer_address(long *buffer_size)
 
 void game_state_preserve(void)
 {
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	long current_time = game_time_get();
 	bool backup_recent = game_ticks_to_seconds(current_time - game_state_globals.last_recent_backup_time) >= k_game_state_backup_recent_interval;
 	bool backup_old = game_ticks_to_seconds(current_time - game_state_globals.last_old_backup_time) >= k_game_state_backup_old_interval;
@@ -815,7 +842,7 @@ void game_state_preserve(void)
 #endif
 }
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 static void game_state_upload_to_debug_server_completion_callback(void *user_data)
 {
 	game_state_globals.currently_uploading_periodic_game_state_to_debug_server = false;
@@ -826,7 +853,7 @@ static void game_state_upload_to_debug_server_completion_callback(void *user_dat
 
 void game_state_toggle_periodic_uploading_to_debug_server(bool upload_core)
 {
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	game_state_globals.upload_game_state_to_debug_server_periodic = upload_core;
 	game_state_globals.last_upload_to_debug_server_time = 0;
 	game_state_globals.currently_uploading_periodic_game_state_to_debug_server = false;
@@ -836,7 +863,7 @@ void game_state_toggle_periodic_uploading_to_debug_server(bool upload_core)
 
 char const *game_state_get_test_option_string(void)
 {
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	return k_game_state_test_option_description[game_state_globals.game_state_test_option];
 #else
 	return NULL;
@@ -846,7 +873,7 @@ char const *game_state_get_test_option_string(void)
 void game_state_set_test_options(char const *test_option)
 {
 	main_status("test-type", "%s", test_option);
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	if (test_option != NULL)
 	{
 		unsigned long option_index = 0;
@@ -866,7 +893,7 @@ void game_state_set_test_options(char const *test_option)
 #endif
 }
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 void game_state_upload_core_name(char const *core_name)
 {
 	if (!game_state_globals.currently_uploading_immediate_game_state_to_debug_server)
@@ -884,20 +911,29 @@ void game_state_upload_core(void)
 {
 	game_state_upload_core_name("core");
 }
+#elif defined(DEBUG)
+void game_state_upload_core_name(char const *core_name)
+{
+	console_warning("core uploading not supported in this configuration");
+}
+
+void game_state_upload_core(void)
+{
+}
 #endif
 
 bool game_state_debug_server_file_uploading_enabled(void)
 {
 	bool upload_to_server = true;
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	upload_to_server = game_state_globals.game_state_test_option != GAME_STATE_TEST_OPTION_REPRO;
 #endif
 
 	return upload_to_server;
 }
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 long game_state_upload_debug_init(long maximum_file_count, s_file_reference *out_file_list)
 {
 	long out_file_index = 0;
@@ -1130,7 +1166,7 @@ static void game_state_allocation_record(char const *name, char const *type, lon
 {
 	if (g_game_state_allocation_file == NULL)
 	{
-		g_game_state_allocation_file = fopen("d:\\gamestate.txt", "w");
+		g_game_state_allocation_file = fopen(GAME_STATE_ALLOCATION_FILE_NAME, "w");
 	}
 	if (g_game_state_allocation_file != NULL)
 	{
@@ -1143,7 +1179,7 @@ void game_state_set_revert_time(long game_state_proc_flags)
 {
 	game_state_globals.revert_time = game_time_get();
 	game_time_set_paused(false);
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 	game_state_globals.last_old_backup_time = game_state_globals.revert_time;
 	game_state_globals.last_recent_backup_time = game_state_globals.revert_time;
 	game_state_globals.last_upload_to_debug_server_time = game_state_globals.revert_time;
@@ -1187,7 +1223,7 @@ static bool game_state_read_core(char const *name, void *buffer, unsigned long b
 	return success;
 }
 
-#ifdef DEBUG
+#ifdef GAME_STATE_DEBUG_SERVER
 static void create_file_from_buffer_and_upload(char const *file_name, char const *file_contents, void (*upload_callback)(void *data))
 {
 	match_assert(THIS_FILE, 1589, file_name);

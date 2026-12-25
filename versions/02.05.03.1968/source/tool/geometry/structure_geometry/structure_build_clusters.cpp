@@ -104,8 +104,8 @@ long structure_builder::close_leaf_connections_on_portal(long portal_index)
 	long connection_index;
 
 	portal_points.resize(portal.connected_points.count);
-	portal_plane_project_points(portal_index, portal.connected_points.count, portal.connected_points.elements, portal_points.elements);
-	ensure_winding2d(portal_points.count, portal_points.elements);
+	portal_plane_project_points(portal_index, portal.connected_points.count, portal.connected_points.get_elements(), portal_points.get_elements());
+	ensure_winding2d(portal_points.count, portal_points.get_elements());
 
 	for (connection_index = 0; connection_index < leaf_map.connections.count; connection_index++)
 	{
@@ -118,7 +118,7 @@ long structure_builder::close_leaf_connections_on_portal(long portal_index)
 			short intersection_point_count;
 
 			portal_plane_project_points(portal_index, connection->vertices.count, (real_point3d const *)connection->vertices.address, connection_points);
-			intersection_point_count = convex_hull2d_intersect((short)portal_points.count, portal_points.elements, (short)connection->vertices.count, connection_points,
+			intersection_point_count = convex_hull2d_intersect((short)portal_points.count, portal_points.get_elements(), (short)connection->vertices.count, connection_points,
 				MAXIMUM_VERTICES_PER_LEAF_CONNECTION, intersection_points, _bsp3d_epsilon);
 
 			if (intersection_point_count > 0)
@@ -732,22 +732,19 @@ bool structure_builder::determine_portal_links(long portal_index)
 		}
 	}
 
-	if (leak_cluster_index != NONE)
+	if (leak_cluster_index != NONE && (!best_links[0][0] || !best_links[1][0] || !leak_ignorable))
 	{
-		if (!best_links[0][0] || !best_links[1][0] || !leak_ignorable)
-		{
-			long report_index = match_report_warning(THIS_FILE, 1407)(error_state, "portal leakage", "portal #%d was touched by cluster #%d on both sides, so somehow the cluster leaked around the portal (leaf areas %f/%f)",
-				portal_index, leak_cluster_index, leak_area, other_leak_area);
+		long report_index = match_report_warning(THIS_FILE, 1407)(error_state, "portal leakage", "portal #%d was touched by cluster #%d on both sides, so somehow the cluster leaked around the portal (leaf areas %f/%f)",
+			portal_index, leak_cluster_index, leak_area, other_leak_area);
 
-			success = false;
-			error_state->add_polygon(report_index, portal.vertices.elements, portal.vertices.count, global_real_argb_yellow);
-			portal.unconnected = true;
-		}
-		else if (TEST_FLAG(parameter_flags, _structure_builder_parameter_verbose_bit))
-		{
-			match_report_warning(THIS_FILE, 1415)(error_state, "portal possible leakage", "portal #%d was touched by cluster #%d on both sides (but it's ignorable) - maybe the cluster leaked around the portal (leaf areas %f/%f)",
-				portal_index, leak_cluster_index, leak_area, other_leak_area);
-		}
+		success = false;
+		error_state->add_polygon(report_index, portal.vertices.get_elements(), portal.vertices.count, global_real_argb_yellow);
+		portal.unconnected = true;
+	}
+	else if (leak_cluster_index != NONE && TEST_FLAG(parameter_flags, _structure_builder_parameter_verbose_bit))
+	{
+		match_report_warning(THIS_FILE, 1415)(error_state, "portal possible leakage", "portal #%d was touched by cluster #%d on both sides (but it's ignorable) - maybe the cluster leaked around the portal (leaf areas %f/%f)",
+			portal_index, leak_cluster_index, leak_area, other_leak_area);
 	}
 
 	if (success)
@@ -759,7 +756,7 @@ bool structure_builder::determine_portal_links(long portal_index)
 				long report_index = match_report_warning(THIS_FILE, 1431)(error_state, "portal missing link", "portal #%d couldn't find a cluster on side #%d", portal_index, portal_side);
 
 				success = false;
-				error_state->add_polygon(report_index, portal.vertices.elements, portal.vertices.count, global_real_argb_yellow);
+				error_state->add_polygon(report_index, portal.vertices.get_elements(), portal.vertices.count, global_real_argb_yellow);
 				portal.unconnected = true;
 				break;
 			}
@@ -776,7 +773,7 @@ bool structure_builder::determine_portal_links(long portal_index)
 						portal_index, portal_side, best_links[portal_side][0]->cluster_index, best_link_area, best_links[portal_side][1]->cluster_index, next_link_area);
 
 					success = false;
-					error_state->add_polygon(report_index, portal.vertices.elements, portal.vertices.count, global_real_argb_yellow);
+					error_state->add_polygon(report_index, portal.vertices.get_elements(), portal.vertices.count, global_real_argb_yellow);
 					portal.unconnected = true;
 					break;
 				}

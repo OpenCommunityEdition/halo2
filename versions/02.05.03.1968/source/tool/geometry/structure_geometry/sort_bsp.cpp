@@ -199,6 +199,7 @@ void bsp_sorter_s::sort_planes()
 
 bool bsp_sorter_s::sort_leaves()
 {
+	bool success = true;
 	array_template<long> sorted_leaf_indices;
 	long leaf_index;
 
@@ -221,7 +222,7 @@ bool bsp_sorter_s::sort_leaves()
 		tag_block_initialize(&sorted_map_leaves, &global_map_leaf_block);
 		tool_tag_block_resize(THIS_FILE, 269, &sorted_map_leaves, leaves.count);
 
-		for (sorted_leaf_index = 0; sorted_leaf_index < leaves.count; sorted_leaf_index++)
+		for (sorted_leaf_index = 0; success && sorted_leaf_index < leaves.count; sorted_leaf_index++)
 		{
 			long original_leaf_index = sorted_leaf_indices.element(sorted_leaf_index);
 
@@ -249,7 +250,7 @@ bool bsp_sorter_s::sort_leaves()
 		leaf_map.leaves = sorted_map_leaves;
 	}
 
-	return true;
+	return success;
 }
 
 bool bsp_sorter_s::compare_leaf_indices(long leaf_index0, long leaf_index1, void const *data)

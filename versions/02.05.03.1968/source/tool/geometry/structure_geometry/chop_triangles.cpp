@@ -58,7 +58,7 @@ struct triangle_cluster_axe_s : public bsp_polygon_chopper
 /* ---------- code */
 
 triangle_cluster_axe_s::triangle_cluster_axe_s(structure_builder &builder) :
-	bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.elements, builder.collision->planes.count, builder.collision->planes.elements, 0.0f, false, false),
+	bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.get_elements(), builder.collision->planes.count, builder.collision->planes.get_elements(), 0.0f, false, false),
 	connected(builder.connected),
 	verbose(TEST_FLAG(builder.parameter_flags, _structure_builder_parameter_verbose_bit)),
 	debug(false),
@@ -210,20 +210,23 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 
 	if (triangle_should_be_chopped(triangle_index))
 	{
-		bool split;
-
-		if (cluster_areas.count == 0)
+		if (!cluster_areas.count)
 		{
-			cluster_areas.resize(clusters.count);
+			cluster_areas.resize_fill(clusters.count, 0);
 		}
-		else if (cluster_areas.count > 0)
+		else
 		{
-			csmemset(cluster_areas.elements, 0, cluster_areas.element_size * cluster_areas.count);
+			array_template<real> *areas = &cluster_areas;
+
+			if (areas->count > 0)
+			{
+				csmemset(areas->elements, 0, areas->element_size * areas->count);
+			}
 		}
 
 		this->triangle_index = triangle_index;
 
-		do
+		while (true)
 		{
 			real primary_area = 0.0f;
 			long primary_cluster_index = NONE;
@@ -232,9 +235,9 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 			long connected_plane_designator = triangle.plane_designator;
 			long bsp_plane_index = connected_to_bsp_plane_indices.element(TRIANGLE_PLANE_DESIGNATOR_INDEX(connected_plane_designator));
 			long bsp_plane_designator = bsp_plane_index != NONE ? LARGE_BSP3D_DESIGNATOR(bsp_plane_index, TRIANGLE_PLANE_DESIGNATOR_REVERSED(connected_plane_designator)) : NONE;
-			long index;
+			long area_index;
+			bool split = false;
 
-			split = false;
 			polygon.resize(k_vertices_per_triangle_count);
 			polygon.element(0) = connected->points.element(connected->vertices.element(triangle.vertex_indices[0]).point_index).position;
 			polygon.element(1) = connected->points.element(connected->vertices.element(triangle.vertex_indices[1]).point_index).position;
@@ -268,14 +271,14 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 				}
 			}
 
-			for (index = 0; index < cluster_areas.count; index++)
+			for (area_index = 0; area_index < cluster_areas.count; area_index++)
 			{
-				real area = cluster_areas.element(index);
+				real area = cluster_areas.element(area_index);
 
 				if (primary_area < area)
 				{
 					primary_area = area;
-					primary_cluster_index = index;
+					primary_cluster_index = area_index;
 				}
 			}
 
@@ -284,6 +287,7 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 				structure_builder_cluster const &cluster = clusters.element(primary_cluster_index);
 				real secondary_area = 0.0f;
 				long secondary_cluster_index = NONE;
+				long index;
 
 				if (verbose && cluster_index != NONE && primary_cluster_index != cluster_index)
 				{
@@ -298,8 +302,9 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 				for (index = 0; index < cluster.portal_designators.count; index++)
 				{
 					long portal_designator = cluster.portal_designators.element(index);
+					long portal_index = portal_designator & MASK(31);
 					bool portal_side = TEST_FLAG(portal_designator, 31);
-					long adjacent_cluster_index = portals.element(portal_designator & MASK(31)).cluster_indices[!portal_side];
+					long adjacent_cluster_index = portals.element(portal_index).cluster_indices[!portal_side];
 					real area = cluster_areas.element(adjacent_cluster_index);
 
 					if (area > MINIMUM_SPLIT_AREA && secondary_area < area)
@@ -379,7 +384,12 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 					}
 				}
 			}
-		} while (split);
+
+			if (!split)
+			{
+				break;
+			}
+		}
 
 		if (cluster_index == NONE)
 		{
@@ -394,7 +404,12 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 		}
 	}
 
-	connected->triangles.element(triangle_index).section_index = cluster_index == NONE ? not_in_world_section_index : cluster_index;
+	{
+		connected_triangle &triangle = connected->triangles.element(triangle_index);
+
+		triangle.section_index = cluster_index == NONE ? not_in_world_section_index : cluster_index;
+	}
+
 	connected->update_triangle_associated_section_indices(triangle_index);
 
 	return split_count;

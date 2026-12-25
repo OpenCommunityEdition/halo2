@@ -10763,3 +10763,57 @@ outside 0x007F7590 animation_graph_definitions.obj ?damage_part_strings@@3Ustrin
 
 # animation_graph_definitions.obj
 _indexing_list_element_block_fields = 0x007F54A8 animation_graph_definitions.obj size:0x20
+
+# chop_triangles.obj
+_k_2pi = 0x006EFE10 chop_triangles.obj size:0x4
+_k_pi = 0x006EFE14 chop_triangles.obj size:0x4
+_k_half_pi = 0x006EFE18 chop_triangles.obj size:0x4
+_k_quarter_pi = 0x006EFE1C chop_triangles.obj size:0x4
+_k_one_over_root2 = 0x006EFE20 chop_triangles.obj size:0x4
+_k_cosine30 = 0x006EFE24 chop_triangles.obj size:0x4
+_k_sine30 = 0x006EFE28 chop_triangles.obj size:0x4
+_k_cosine45 = 0x008617B8 chop_triangles.obj size:0x4
+_k_sine45 = 0x008617BC chop_triangles.obj size:0x4
+_k_cosine60 = 0x008617C0 chop_triangles.obj size:0x4
+_k_sine60 = 0x008617C4 chop_triangles.obj size:0x4
+_k_full_circle = 0x008617C8 chop_triangles.obj size:0x4
+_k_half_circle = 0x008617CC chop_triangles.obj size:0x4
+_k_quarter_circle = 0x008617D0 chop_triangles.obj size:0x4
+_k_eighth_circle = 0x008617D4 chop_triangles.obj size:0x4
+
+# sort_bsp.obj
+_k_2pi = 0x006F02B4 sort_bsp.obj size:0x4
+_k_pi = 0x006F02B8 sort_bsp.obj size:0x4
+_k_half_pi = 0x006F02BC sort_bsp.obj size:0x4
+_k_quarter_pi = 0x006F02C0 sort_bsp.obj size:0x4
+_k_one_over_root2 = 0x006F02C4 sort_bsp.obj size:0x4
+_k_cosine30 = 0x006F02C8 sort_bsp.obj size:0x4
+_k_sine30 = 0x006F02CC sort_bsp.obj size:0x4
+_k_cosine45 = 0x008617D8 sort_bsp.obj size:0x4
+_k_sine45 = 0x008617DC sort_bsp.obj size:0x4
+_k_cosine60 = 0x008617E0 sort_bsp.obj size:0x4
+_k_sine60 = 0x008617E4 sort_bsp.obj size:0x4
+_k_full_circle = 0x008617E8 sort_bsp.obj size:0x4
+_k_half_circle = 0x008617EC sort_bsp.obj size:0x4
+_k_quarter_circle = 0x008617F0 sort_bsp.obj size:0x4
+_k_eighth_circle = 0x008617F4 sort_bsp.obj size:0x4
+
+# structure_build_clusters.obj
+_k_2pi = 0x006F043C structure_build_clusters.obj size:0x4
+_k_pi = 0x006F0440 structure_build_clusters.obj size:0x4
+_k_half_pi = 0x006F0444 structure_build_clusters.obj size:0x4
+_k_quarter_pi = 0x006F0448 structure_build_clusters.obj size:0x4
+_k_one_over_root2 = 0x006F044C structure_build_clusters.obj size:0x4
+_k_cosine30 = 0x006F0450 structure_build_clusters.obj size:0x4
+_k_sine30 = 0x006F0454 structure_build_clusters.obj size:0x4
+_k_connection_closed_ratio = 0x006F045C structure_build_clusters.obj size:0x4
+_k_connection_partially_closed_ratio = 0x006F0460 structure_build_clusters.obj size:0x4
+_k_leaf_map_epsilon = 0x006F0464 structure_build_clusters.obj size:0x4
+_k_cosine45 = 0x008617F8 structure_build_clusters.obj size:0x4
+_k_sine45 = 0x008617FC structure_build_clusters.obj size:0x4
+_k_cosine60 = 0x00861800 structure_build_clusters.obj size:0x4
+_k_sine60 = 0x00861804 structure_build_clusters.obj size:0x4
+_k_full_circle = 0x00861808 structure_build_clusters.obj size:0x4
+_k_half_circle = 0x0086180C structure_build_clusters.obj size:0x4
+_k_quarter_circle = 0x00861810 structure_build_clusters.obj size:0x4
+_k_eighth_circle = 0x00861814 structure_build_clusters.obj size:0x4

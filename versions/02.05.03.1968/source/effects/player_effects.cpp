@@ -351,7 +351,7 @@ void player_telefrag_effect_stop(long player_index)
 	}
 }
 
-void player_effect_start(long user_index, damage_data const *damage, real_vector3d const *direction, real scale, real damage_amount)
+void player_effect_start(long user_index, damage_data const *damage, real_vector3d const *direction, real scale, real total_damage)
 {
 	match_assert(THIS_FILE, 428, direction);
 
@@ -372,7 +372,7 @@ void player_effect_start(long user_index, damage_data const *damage, real_vector
 			unspatialized_impulse_sound_new(definition->sound.index, 1.0f);
 		}
 
-		if (damage_amount > 0.0f && damage->owner_object_index != NONE)
+		if (total_damage > 0.0f && damage->owner_object_index != NONE)
 		{
 			if (TEST_BIT(definition->damage.flags, _damage_draw_indicators_down_bit))
 			{

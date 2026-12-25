@@ -5289,7 +5289,6 @@ _profile_section_vehicle_update = 0x007F8FD0 vehicles.obj size:0x5F8
 ?vehicle_status_meters@@3PAUstatus_line@@A = 0x00F6F5B8 vehicles.obj size:0x58C
 ?following_camera_zoom_levels@@3PAMA = 0x007FA980 following_camera.obj size:0x10
 ?global_effect_marker_names@@3PAW4string_id@@A = 0x007FA998 projectiles.obj size:0x18
-?g_import_icon_names@@3PAPAGA = 0x007FC190 hud_messaging.obj size:0xA0
 ?time_code_stop_time@@3JA = 0x007FC244 hud_messaging.obj size:0x4
 _current_playback = 0x007FC248 recorded_animations.obj size:0x8
 _v1_playback = 0x007FC250 recorded_animations.obj size:0x8

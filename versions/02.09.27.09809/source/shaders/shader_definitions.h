@@ -8,11 +8,14 @@
 #include "math/color_math.h"
 #include "math/function_definitions.h"
 #include "math/real_math.h"
+#ifdef TAG_BUILD
 #include "shaders/shader_state_definitions.h"
+#endif
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 
+#ifdef TAG_BUILD
 /* s_shader_definition.runtime_flags */
 enum
 {
@@ -20,6 +23,7 @@ enum
 	_shader_runtime_unknown1_bit,
 	_shader_runtime_transparent_bit
 };
+#endif
 
 #define SHADER_LIGHT_RESPONSE_DEFINITION_TAG 'slit'
 #define SHADER_PASS_DEFINITION_TAG 'spas'
@@ -144,14 +148,18 @@ enum e_shader_bitmap_property
 	_shader_bitmap_property_lightmap_alphatest_map,
 	_shader_bitmap_property_lightmap_translucent_map,
 	_shader_bitmap_property_active_camo_bump_map = 4,
+#ifdef TAG_BUILD
 	k_shader_bitmap_property_count
+#endif
 };
 
 enum e_shader_color_property
 {
 	_shader_color_property_lightmap_emissive_color = 0,
 	_shader_color_property_lightmap_translucent_color,
+#ifdef TAG_BUILD
 	k_shader_color_property_count
+#endif
 };
 
 enum e_shader_value_property
@@ -162,7 +170,9 @@ enum e_shader_value_property
 	_shader_value_property_lightmap_diffuse_scale,
 	_shader_value_property_lightmap_translucent_alpha,
 	_shader_value_property_lightmap_foliage_scale,
+#ifdef TAG_BUILD
 	k_shader_value_property_count
+#endif
 };
 
 /* s_shader_template_property.type */
@@ -204,11 +214,14 @@ enum e_shader_framebuffer_blend_function
 enum e_shader_template_flags
 {
 	_shader_template_force_active_camo_bit = 0,
+#ifdef TAG_BUILD
 	_shader_template_water_bit,
 	_shader_template_foliage_bit,
 	_shader_template_hide_standard_parameters_bit
+#endif
 };
 
+#ifdef TAG_BUILD
 /* s_shader_template_parameter.flags */
 enum e_shader_template_parameter_flags
 {
@@ -225,6 +238,7 @@ enum e_shader_template_bitmap_animation_flags
 	_shader_template_bitmap_animation_rotation_bit,
 	_shader_template_bitmap_animation_index_bit
 };
+#endif
 
 /* How much larger or smaller than usual a shader appears, for its level of detail. */
 enum e_shader_level_of_detail_bias
@@ -425,6 +439,7 @@ struct s_shader_pass
 	tag_block postprocess_definition;
 };
 
+#ifdef TAG_BUILD
 struct s_shader_pass_texture
 {
 	string_id source_parameter_name;
@@ -462,6 +477,7 @@ struct s_shader_pass_implementation
 	tag_data pixel_shader_code;
 	s_shader_state state;
 };
+#endif
 
 #pragma pack(push, 2)
 
@@ -977,6 +993,7 @@ struct s_shader_postprocess_definition_new
 	tag_block old_levels_of_detail;
 };
 
+#ifdef TAG_BUILD
 /* What a parameter of a shader pass writes to a constant or a state. */
 #pragma pack(push, 1)
 
@@ -1039,6 +1056,7 @@ struct s_shader_pass_postprocess_constant_info_new
 };
 
 #pragma pack(pop)
+#endif
 
 #ifdef TAG_BUILD
 

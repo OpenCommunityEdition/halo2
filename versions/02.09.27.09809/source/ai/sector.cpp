@@ -56,9 +56,23 @@ enum
 	MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO = 16
 };
 
-#ifdef TAG_BUILD
-
 /* ---------- types */
+
+#ifndef TAG_BUILD
+struct bsp2d_ref
+{
+	long bsp2d_node_index;
+};
+
+struct sector_bsp2d_node
+{
+	real_plane2d plane;
+	long front_child;
+	long back_child;
+};
+#endif
+
+#ifdef TAG_BUILD
 
 struct sector_link_v1
 {
@@ -163,6 +177,9 @@ static bool initialize_vertex_constructor_from_vertex(sector_vertex *vertex, col
 void set_ccw_vertex(long link_index, sector_constructor *sector, long vertex_index);
 #endif
 
+#ifndef TAG_BUILD
+bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, long surface_index, long object_index, dword bsp_reference);
+#endif
 static long recursive_traverse_sector_bsp2d_node(long ref, real_point2d const *point, pathfinding_data const *pf_data);
 
 #ifdef TAG_BUILD

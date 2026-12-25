@@ -113,6 +113,7 @@ union real_argb_color;
 
 /* ---------- types */
 
+#ifdef TAG_BUILD
 struct bsp2d_ref
 {
 	long bsp2d_node_index;
@@ -124,6 +125,7 @@ struct sector_bsp2d_node
 	long front_child;
 	long back_child;
 };
+#endif
 
 struct sector
 {
@@ -317,7 +319,9 @@ struct collision_surface_edge_iterator
 
 pathfinding_data *global_pathfinding_data_get(void);
 void sector_debug_object_pathfinding(long object_index);
+#ifdef TAG_BUILD
 bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, long surface_index, long object_index, dword bsp_reference);
+#endif
 long collision_surface_get_sector(long surface_index, long instanced_geometry_index, long object_index, unsigned long bsp_reference, real_point3d const *point);
 void get_sector_normal(sector *sector, real_vector3d *normal);
 bool pathfinding_data_valid(long scenario_index, short test_structure_index);

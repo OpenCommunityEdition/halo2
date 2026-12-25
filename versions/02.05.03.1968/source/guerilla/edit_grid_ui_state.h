@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include <boost/shared_ptr.hpp>
+#include <boost/utility.hpp>
 
 /* ---------- types */
 
@@ -16,7 +17,7 @@ class tag_block_path;
 struct s_tag_grid_definition;
 
 /* what an edit grid needs to know about the cells which it shows */
-class edit_grid_ui_state
+class edit_grid_ui_state : public boost::noncopyable
 {
 public:
 	virtual ~edit_grid_ui_state() {}

@@ -30,13 +30,14 @@ struct zone_definition_v1
 	char name[32];
 	unsigned long flags;
 	short manual_structure_bsp_reference_index;
-	byte unknown26[0x2A];
+	short pad26;
+	unsigned long unused28[10];
 	tag_block firing_points;                      /* firing_position_definition */
-	tag_block starting_locations;
+	tag_block player_starting_locations;
 	tag_block areas;                              /* area_definition */
 	tag_block orders;
 	tag_block actor_starting_locations;
-	byte unknown8C[0x58];
+	unsigned long unused8C[22];
 };
 #endif
 
@@ -122,7 +123,7 @@ static bool translate_zones_v1_v2(unsigned long version, tag_field const *old_fi
 	}
 
 	tag_block_delete_all_elements(&old_zone->orders);
-	tag_block_delete_all_elements(&old_zone->starting_locations);
+	tag_block_delete_all_elements(&old_zone->player_starting_locations);
 	tag_block_delete_all_elements(&old_zone->actor_starting_locations);
 
 	strcpy(new_zone->name, old_zone->name);

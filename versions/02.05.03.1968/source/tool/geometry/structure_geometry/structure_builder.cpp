@@ -24,6 +24,10 @@ enum
 	MAXIMUM_SUBCLUSTER_SURFACE_COUNT_BUCKETS = 256
 };
 
+/* ---------- prototypes */
+
+void tag_reference_set(tag_reference *reference, unsigned long group_tag, char const *name);
+
 /* ---------- globals */
 
 static char const render_directory_name[] = "\\render\\";

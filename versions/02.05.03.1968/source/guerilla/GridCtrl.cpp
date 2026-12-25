@@ -32,6 +32,11 @@
 // that you have found/implemented and I will fix/incorporate them into
 // this file.
 //
+//  Changed for guerilla: cells are released instead of deleted and get their row
+//  and column with each call, title tips are shown by the grid, the state of an
+//  item has a mask, some cells can refuse the focus, columns can be deleted
+//  without redrawing, and the parent gets no cache hints.
+//
 //  History:
 //  --------
 //  This control is constantly evolving, sometimes due to new features that I

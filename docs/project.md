@@ -47,6 +47,7 @@ has five more, only in `versions/02.05.03.1968/source`:
 | `tool/geometry/render_geometry/NvTriStrip*`, `VertexCache.h` | NvTriStrip by NVIDIA | [turbulenz/NvTriStrip](https://github.com/turbulenz/NvTriStrip) |
 | `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | `Strips.zip` of [the article](http://www.codercorner.com/Strips.htm), only the include lines and types changed |
 | `tool/lightmaps/NEUQUANT.*` | NeuQuant by Anthony Dekker, 1994, with the license in the file | the author's page is gone; compared with the copy in [libgd](https://github.com/libgd/libgd/blob/master/src/gd_nnquant.c), which is based on it |
+| `guerilla/GridCtrl.*`, `GridCell*`, `CellRange.h`, `MemDC.h`, `GridDropTarget.*`, `TitleTip.*`, `InPlace*` | MFC Grid Control 2.23 by Chris Maunder, 1998-2001 (`MemDC.h` by Keith Rule), with the notice in each file | [MFC Grid control](https://www.codeproject.com/Articles/8/MFC-Grid-control-2-27) on CodeProject offers 2.27 ([author's repository](https://github.com/ChrisMaunder/MFC-GridCtrl)); compared with the copies of 2.23 in [HexEdit](https://github.com/AndrewWPhillips/HexEdit/tree/master/HexEdit/GridCtrl_src) and of 2.24 in [CdCoverCreator](https://github.com/matthias-christen/CdCoverCreator); changed as in the original |
 | `sapien/ProgressWindow.*` | `CProgressWnd` by Chris Maunder, 1998, with the notice in the files | "A Popup Progress Window" on [CodeProject](https://www.codeproject.com/Articles/73/A-Popup-Progress-Window), compared with the copy in [RenLib](https://github.com/gomoku/RenLib/blob/master/ProgressWnd.cpp); changed to WTL as in the original |
 | `guerilla/PropTree.*`, `PropTreeList`, `PropTreeInfo`, `PropTreeItem`, `PropTreeItemColor`, `PropTreeItemCombo`, `PropTreeItemEdit`, `PropTreeItemStatic` | `CPropTree` 1.0 by Scott Ramsay, 1998-2001, with the notice in the files; changed by Bungie | [CodeProject](https://www.codeproject.com/articles/1703), compared with the copy in the [Doom 3 source](https://github.com/id-Software/DOOM-3) (`neo/tools/common/PropTree`) |
 
@@ -56,6 +57,8 @@ In libtiff, the calls to Halo 1's `match_malloc`, `match_realloc` and `match_fre
 **NvTriStrip has no license text**: NVIDIA published the source, and neither that repository nor its files say under which terms it may be
 passed on. Pierre Terdiman allows the use of `PT_CustomArray` in commercial and other products and asks for a mail to him in return.
 NeuQuant may be used freely as long as its notice stays in the files, which it does.
+**The MFC Grid Control** may be used freely in compiled form; its notice allows passing the files on "unmodified", and these are changed. The
+author has since put version 2.27 under the Code Project Open License, which allows changed copies.
 
 NvTriStrip and NeuQuant are formatted and in places written in the form that gives the original's code. In Boost,
 two files are changed: `config/user.hpp` defines `BOOST_HAS_THREADS`, and `type_traits/transform_traits_spec.hpp` has one very

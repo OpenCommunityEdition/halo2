@@ -519,6 +519,7 @@ static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register r
 	e_parse_register_mapping zero;
 	e_parse_register_mapping one;
 	e_parse_register_mapping one_half;
+	e_parse_register_mapping result;
 
 	mapping_to_zero = _parse_register_mapping_signed;
 	mapping_to_one = _parse_register_mapping_expand_negate;
@@ -569,24 +570,24 @@ static e_parse_register_mapping parse_resolve_simple_constant(e_parse_register r
 		break;
 	default:
 		match_unreachable(THIS_FILE, 672);
-		zero = register_mapping;
-		one = register_mapping;
-		one_half = register_mapping;
 	}
 
 	switch (register_index)
 	{
 	case _parse_register_zero:
-		return zero;
+		result = zero;
+		break;
 	case _parse_register_one:
-		return one;
+		result = one;
+		break;
 	case _parse_register_one_half:
-		return one_half;
+		result = one_half;
+		break;
 	default:
 		match_unreachable(THIS_FILE, 687);
 	}
 
-	return register_mapping;
+	return result;
 }
 
 static char const *parse_equation(char const *s, bool general_combiner, s_parse_equation_product *products, long *product_count, e_parse_output_mapping *output_mapping)

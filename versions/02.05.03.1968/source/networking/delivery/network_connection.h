@@ -20,8 +20,7 @@ enum
 enum e_network_packet_event
 {
 	_network_packet_event_none = 0,
-	_network_packet_event_retired_acknowledged,
-	_network_packet_event_retired,
+	_network_packet_event_delivered,
 	_network_packet_event_lost,
 	_network_packet_event_acknowledged,
 	_network_packet_event_acknowledged_after_lost,
@@ -43,6 +42,7 @@ public:
 
 	struct s_connection_incoming_packet
 	{
+		unsigned long receive_timestamp;
 		word flags;
 	};
 
@@ -59,21 +59,9 @@ public:
 	struct s_connection_outgoing_packet
 	{
 		unsigned long send_timestamp;
-		long size_on_wire;
-		long round_trip_msec;
-		word unretired_window_size;
+		long unretired_window_size;
 		word flags;
 	};
-
-	static void *operator new(unsigned int size, void *address)
-	{
-		match_assert("..\\..\\source\\networking\\delivery\\network_connection.h", 97, size==sizeof(c_network_connection));
-		return address;
-	}
-
-	static void operator delete(void *, void *)
-	{
-	}
 
 	c_network_connection() :
 		m_incoming_window(k_network_connection_sliding_window_size),
@@ -81,6 +69,10 @@ public:
 	{
 		m_allocated = false;
 		m_channel_name = NULL;
+	}
+
+	~c_network_connection()
+	{
 	}
 
 	virtual char const *get_client_name() const
@@ -118,25 +110,18 @@ public:
 	void allocate(char const *name);
 	void deallocate();
 	void reset();
-	virtual bool has_data_to_transmit(bool *data_requires_acknowledgement) const;
+	virtual bool has_data_to_transmit() const;
 	virtual long space_required_bits(long packet_size_bits, long packet_remaining_bits);
-	virtual bool write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits);
+	virtual void write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits);
 	virtual long read_from_packet(long *packet_sequence_number, c_bitstream *packet);
 	virtual void notify_packet_acknowledged(long outgoing_packet_sequence_number);
 	virtual void notify_packet_retired(long outgoing_packet_sequence_number, bool delivered);
-	long get_sequence_range() const;
-	long get_safe_sequence_range() const;
-	long get_safe_sequence_range_remaining() const;
 	long generate_sequence_number(unsigned long send_timestamp);
 	void update_packet_events();
-	long get_packet_event(long *sequence_number, long *packet_size_bytes, long *round_trip_msec);
+	long get_packet_event(long *sequence_number);
 	long get_latency_instantaneous() const;
-	long get_latency_minimum() const;
 	long get_latency_average() const;
 	long get_latency_deviation() const;
-	long get_latency_warning_threshold() const;
-	long get_window_size_bytes() const;
-	long get_window_size_packets() const;
 	long get_timeout() const;
 	long get_timeout_backoff() const;
 	void get_connection_status(
@@ -146,24 +131,20 @@ public:
 		long *out_sequence_number,
 		long *out_trailing_edge,
 		long *out_unretired_size,
-		long *out_window_size,
-		long *out_window_size_bytes,
-		long *safe_sequence_range,
-		long *safe_sequence_range_remaining) const;
+		long *out_window_size) const;
 	void get_connection_stats(long *packets_generated, long *packets_delivered, long *packets_lost, long *packets_acknowledged_after_lost) const;
 	unsigned long get_last_acknowledgement_timestamp(long *latency, long *sequence_number) const;
-	void notify_packet_sent(long outgoing_packet_sequence_number, long packet_size_bytes);
 	void notify_packet_received(long incoming_packet_sequence_number);
 
 private:
 	s_connection_incoming_packet *get_incoming_packet(long sequence_number);
 	s_connection_outgoing_packet *get_outgoing_packet(long sequence_number);
-	long handle_sequence_number(bool incoming_packet_is_sequenced, long incoming_sequence_identifier, long incoming_window_size, long *incoming_sequence_number);
-	long handle_acknowledgements(long packet_sequence_number, long remote_sequence_identifier, long missing_packet_bitvector_size, unsigned long *missing_packet_bitvector, bool remote_acknowledge_fully_retired);
-	bool retire_packet(long *packet_event, long *sequence_number, long *packet_size_bytes, long *round_trip_msec);
+	long handle_sequence_number(long incoming_sequence_identifier, long incoming_window_size, long *incoming_sequence_number);
+	long handle_acknowledgements(long packet_sequence_number, long remote_sequence_identifier, long missing_packet_bitvector_size, unsigned long *missing_packet_bitvector);
+	bool retire_packet(long *packet_event, long *sequence_number);
 	void retire_incoming_packets();
 	bool remove_retired_packet(bool window_critical, long *packet_event, long *sequence_number);
-	void update_latency(long sequence_number, long packet_event, unsigned long send_timestamp, unsigned long receive_timestamp, long latency_msec);
+	void update_latency(long sequence_number, long packet_event, unsigned long send_timestamp, unsigned long receive_timestamp);
 
 	bool m_allocated;
 	bool m_connection_lost;
@@ -171,18 +152,14 @@ private:
 	c_sliding_window m_incoming_window;
 	c_sliding_window m_outgoing_window;
 	long m_outgoing_retired_sequence_number;
-	long m_outgoing_window_size_bytes;
 	s_connection_incoming_packet m_incoming_packet_storage[k_network_connection_sliding_window_size];
 	s_connection_outgoing_packet m_outgoing_packet_storage[k_network_connection_sliding_window_size];
 	long m_highest_outgoing_acknowledged_sequence_number;
 	long m_highest_incoming_acknowledged_sequence_number;
 	long m_highest_incoming_known_retired_sequence_number;
-	bool m_incoming_window_fully_retired;
-	bool m_outgoing_window_fully_retired;
 	unsigned long m_last_acknowledgement_timestamp;
 	long m_latency_instantaneous_msec;
 	long m_last_acknowledged_sequence_number;
-	long m_latency_minimum_msec;
 	long m_latency_average_msec;
 	long m_latency_deviation_msec;
 	long m_current_timeout_msec;
@@ -192,33 +169,5 @@ private:
 	long m_total_packets_lost;
 	long m_total_packets_acknowledged_after_lost;
 };
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct network_connection;
-struct transport_address;
-struct transport_endpoint;
-
-network_connection *network_connection_new(unsigned long flags, unsigned short well_known_port);
-void network_connection_delete(network_connection *connection);
-void network_server_allow_client_connections(network_connection *server_connection, bool allow_client_connections);
-bool network_connection_connected(network_connection *connection);
-bool network_connection_write(network_connection *connection, unsigned short *message, unsigned short buffer_size, transport_address const *dest_address, bool reliable);
-bool network_connection_read(network_connection *connection, unsigned short *message, unsigned short *buffer_size, transport_address *source_address);
-bool network_server_close_client_connection(network_connection *server_connection, network_connection *client_connection);
-bool network_connection_idle(network_connection *connection, long timeout, network_connection **new_client_connection);
-void network_connection_get_address(network_connection *connection, transport_address *reliable_address, transport_address *unreliable_address);
-bool network_connection_is_loopback(network_connection *);
-bool network_connection_connect(network_connection *, transport_address const *);
-bool network_connection_disconnect(network_connection *connection);
-void network_connection_set_connection_rejection_procedure(network_connection *connection, void (*connection_rejection_procedure)(transport_endpoint *));
-bool network_connection_server_accept_client_connection(network_connection *server_connection, network_connection *client_connection);
-bool network_connection_active(network_connection *connection);
-bool network_connection_going_stale(network_connection *connection);
-void network_connection_keep_alive(network_connection *connection);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-long abs(long);
 
 #endif // __NETWORK_CONNECTION_H__

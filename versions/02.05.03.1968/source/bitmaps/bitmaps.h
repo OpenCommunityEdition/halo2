@@ -36,7 +36,7 @@ enum e_bitmap_type
 	_bitmap_type_2d = 0,
 	_bitmap_type_3d,
 	_bitmap_type_cube_map,
-	k_bitmap_type_count
+	NUMBER_OF_BITMAP_TYPES
 };
 
 enum e_bitmap_format
@@ -60,12 +60,7 @@ enum e_bitmap_format
 	_bitmap_format_dxt5,
 	_bitmap_format_p8_bump,
 	_bitmap_format_p8,
-	_bitmap_format_argbfp32,
-	_bitmap_format_rgbfp32,
-	_bitmap_format_rgbfp16,
-	_bitmap_format_v8u8,
-	_bitmap_format_g8b8,
-	k_bitmap_format_count,
+	NUMBER_OF_BITMAP_FORMATS,
 
 	k_bitmap_first_compressed_format = _bitmap_format_dxt1,
 	k_bitmap_last_compressed_format = _bitmap_format_dxt5
@@ -102,7 +97,7 @@ enum e_bitmap_usage
 	_bitmap_usage_multiplicative,
 	_bitmap_usage_detail,
 	_bitmap_usage_vector,
-	k_bitmap_usage_count
+	NUMBER_OF_BITMAP_USAGES
 };
 
 enum e_bitmap_cache_usage
@@ -130,18 +125,16 @@ enum e_bitmap_cache_usage
 	k_bitmap_cache_usage_count
 };
 
-/* Every size is stored on its own. They are the mipmaps from 0, 1 and 2 on. */
+/* Every size is stored on its own. They are the mipmaps from 0 and 2 on. */
 enum e_texture_size
 {
 	_texture_size_standard = 0,
-	_texture_size_medium,
 	_texture_size_low,
 	k_texture_size_count,
 	k_texture_size_first = _texture_size_standard
 };
 
 static real const k_texture_size_standard_mipmap_offset = 0.0f;
-static real const k_texture_size_medium_mipmap_offset = 1.0f;
 static real const k_texture_size_low_mipmap_offset = 2.0f;
 
 enum e_cube_map_face
@@ -175,8 +168,7 @@ struct bitmap_data
 	unsigned long signature;
 	short width;
 	short height;
-	char depth;
-	byte more_flags;
+	short depth;
 	short type;
 	short format;
 	word flags;
@@ -265,7 +257,6 @@ inline real texture_size_get_mipmap_offset(e_texture_size texture_size)
 	real mipmap_offsets[k_texture_size_count] =
 	{
 		k_texture_size_standard_mipmap_offset,
-		k_texture_size_medium_mipmap_offset,
 		k_texture_size_low_mipmap_offset
 	};
 

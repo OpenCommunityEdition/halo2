@@ -363,12 +363,6 @@ struct s_rasterizer_globals
 	byte unknown20[0x8]; /* 0x20 */
 	__int64 volatile vblank_index;
 	__int64 volatile last_swap_vblank_index;
-	short vblank_rate;
-	bool widescreen;
-	bool letterbox;
-	bool pal;
-	bool hdtv;
-	bool progressive;
 	rasterizer_device_parameters device_parameters;
 	rasterizer_clip_planes clip_planes;
 	real z_near_value;
@@ -376,12 +370,6 @@ struct s_rasterizer_globals
 	void *default_2d_bitmap_hardware_format;
 	void *default_3d_bitmap_hardware_format;
 	void *default_cm_bitmap_hardware_format;
-	bool particle_constants_dirty;
-	bool geometry_decompression_dirty;
-	long texture_widths[4];
-	long texture_heights[4];
-	real_vector3d camera_forward;
-	real frame_dt;
 };
 
 /* ---------- prototypes */

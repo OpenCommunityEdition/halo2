@@ -44,7 +44,7 @@ struct portal_section
 /* ---------- prototypes */
 
 static void portal_section_from_portal(cluster_portal const *portal, portal_section *section, short direction);
-static bool portal_can_be_seen_through(structure_bsp const *structure, char portal_index, long cluster_index, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal);
+static bool portal_can_be_seen_through(structure_bsp const *structure, long portal_index, long cluster_index, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal);
 static void build_pvs_row(structure_bsp const *structure, short start_cluster_index, real maximum_distance, unsigned long *pvs_row, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count);
 static void build_pvs_traverse(structure_bsp const *structure, unsigned long *traversed_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count);
 static bool clip_portal_to_portals(structure_bsp const *structure, portal_section const *portal0, portal_section const *portal1, portal_section const *section, portal_section *result);
@@ -116,7 +116,7 @@ static void portal_section_from_portal(cluster_portal const *portal, portal_sect
 	csmemcpy(section->vertices, portal->vertices.address, section->vertex_count * sizeof(real_point3d));
 }
 
-static bool portal_can_be_seen_through(structure_bsp const *structure, char portal_index, long cluster_index, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal)
+static bool portal_can_be_seen_through(structure_bsp const *structure, long portal_index, long cluster_index, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal)
 {
 	cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
 	bool blocked_by_door = TEST_FLAG(portal->flags, _cluster_portal_door_bit) && closed_doors;
@@ -128,7 +128,9 @@ static bool portal_can_be_seen_through(structure_bsp const *structure, char port
 		TEST_FLAG(portal->flags, _cluster_portal_one_way_reversed_bit) && portal->cluster_indices[1] == cluster_index;
 	*affected_by_one_way_portal |= blocked_by_one_way;
 
-	return !blocked_by_door && !blocked_by_one_way && !TEST_FLAG(portal->flags, _cluster_portal_no_way_bit);
+	bool no_way = TEST_BIT(portal->flags, _cluster_portal_no_way_bit);
+
+	return !blocked_by_door && !blocked_by_one_way && !no_way;
 }
 
 static void build_pvs_row(structure_bsp const *structure, short start_cluster_index, real maximum_distance, unsigned long *pvs_row, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count)
@@ -148,10 +150,10 @@ static void build_pvs_row(structure_bsp const *structure, short start_cluster_in
 
 	for (source_portal_index = 0; source_portal_index < cluster->portal_indices.count; source_portal_index++)
 	{
-		short source_cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, (char)source_portal_index, short);
+		short source_cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, source_portal_index, short);
 		cluster_portal const *source_portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, source_cluster_portal_index, cluster_portal);
 
-		if (portal_can_be_seen_through(structure, (char)source_cluster_portal_index, start_cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal))
+		if (portal_can_be_seen_through(structure, source_cluster_portal_index, start_cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal))
 		{
 			real_plane3d source_plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, source_portal->plane_index, real_plane3d);
 			long next_cluster_index = source_portal->cluster_indices[0] == start_cluster_index ? source_portal->cluster_indices[1] : source_portal->cluster_indices[0];
@@ -172,14 +174,14 @@ static void build_pvs_row(structure_bsp const *structure, short start_cluster_in
 
 			for (portal_index = 0; portal_index < next_cluster->portal_indices.count; portal_index++)
 			{
-				short cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&next_cluster->portal_indices, (char)portal_index, short);
+				short cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&next_cluster->portal_indices, portal_index, short);
 				cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, cluster_portal_index, cluster_portal);
 				real_plane3d plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal->plane_index, real_plane3d);
 				long far_cluster_index = portal->cluster_indices[0] == next_cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
 
 				if (portal->plane_index != source_portal->plane_index &&
 					far_cluster_index != start_cluster_index &&
-					portal_can_be_seen_through(structure, (char)cluster_portal_index, next_cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal))
+					portal_can_be_seen_through(structure, cluster_portal_index, next_cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal))
 				{
 					portal_section section;
 					portal_section clipped_source_section;
@@ -215,14 +217,14 @@ static void build_pvs_traverse(structure_bsp const *structure, unsigned long *tr
 
 	for (portal_index = 0; portal_index < cluster->portal_indices.count; portal_index++)
 	{
-		short cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, (char)portal_index, short);
+		short cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_index, short);
 		cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, cluster_portal_index, cluster_portal);
 		long next_cluster_index = portal->cluster_indices[0] == cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
 
 		match_assert(THIS_FILE, 372, next_cluster_index>=0 && next_cluster_index<k_cluster_count);
 
 		if (!BIT_VECTOR_TEST_FLAG(traversed_clusters, next_cluster_index) &&
-			portal_can_be_seen_through(structure, (char)cluster_portal_index, cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal) &&
+			portal_can_be_seen_through(structure, cluster_portal_index, cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal) &&
 			portal->plane_index != last_section->plane_index &&
 			!BIT_VECTOR_TEST_FLAG(traversed_clusters, next_cluster_index))
 		{
@@ -508,7 +510,7 @@ static void commute_pvs(structure_bsp *structure, c_static_flags<MAXIMUM_CLUSTER
 
 bool build_sky_visibility(structure_bsp *structure, long preferred_sky_index)
 {
-	short cluster_index;
+	long cluster_index;
 	long visible_cluster_index;
 
 	match_assert(THIS_FILE, 652, structure);

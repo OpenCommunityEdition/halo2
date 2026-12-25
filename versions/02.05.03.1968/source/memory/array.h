@@ -49,18 +49,19 @@ bool map_sort_compare_function(long a, long b, void const *data);
 
 /* ---------- templates */
 
+/* A dynamic_array whose elements have a type. */
 template<typename t_type>
-struct array_template : public dynamic_array
+struct array_template
 {
 	array_template()
 	{
-		dynamic_array_new(this, sizeof(t_type));
+		dynamic_array_new((dynamic_array *)this, sizeof(t_type));
 	}
 
 	~array_template()
 	{
 		resize_fill(0, 0);
-		dynamic_array_delete(this);
+		dynamic_array_delete((dynamic_array *)this);
 	}
 
 	array_template<t_type> &operator=(array_template<t_type> const &source)
@@ -93,37 +94,37 @@ struct array_template : public dynamic_array
 
 	t_type *get_element(long index)
 	{
-		return (t_type *)dynamic_array_get_element(this, index, sizeof(t_type));
+		return (t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
 	}
 
 	t_type const *get_element(long index) const
 	{
-		return (t_type const *)dynamic_array_get_element(this, index, sizeof(t_type));
+		return (t_type const *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
 	}
 
 	t_type &element(long index)
 	{
-		return *(t_type *)dynamic_array_get_element(this, index, sizeof(t_type));
+		return *(t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
 	}
 
 	t_type const &element(long index) const
 	{
-		return *(t_type const *)dynamic_array_get_element(this, index, sizeof(t_type));
+		return *(t_type const *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
 	}
 
 	t_type &operator[](long index)
 	{
-		return ((t_type *)elements)[index];
+		return elements[index];
 	}
 
 	t_type const &operator[](long index) const
 	{
-		return ((t_type const *)elements)[index];
+		return elements[index];
 	}
 
 	long new_element_index()
 	{
-		long index = dynamic_array_add_element(this);
+		long index = dynamic_array_add_element((dynamic_array *)this);
 
 		if (index == NONE)
 		{
@@ -148,7 +149,7 @@ struct array_template : public dynamic_array
 	void delete_element(long index)
 	{
 		element(index).~t_type();
-		dynamic_array_delete_element(this, index);
+		dynamic_array_delete_element((dynamic_array *)this, index);
 	}
 
 	void bit_vector_clear()
@@ -209,7 +210,7 @@ struct array_template : public dynamic_array
 			element(index).~t_type();
 		}
 
-		if (!dynamic_array_resize_fill(this, new_count, fill))
+		if (!dynamic_array_resize_fill((dynamic_array *)this, new_count, fill))
 		{
 			throw "out of memory";
 		}
@@ -233,7 +234,7 @@ struct array_template : public dynamic_array
 
 	void swap(array_template<t_type> *other)
 	{
-		dynamic_array_swap_elements(this, other);
+		dynamic_array_swap_elements((dynamic_array *)this, (dynamic_array *)other);
 	}
 
 	void copy_from(void const *source, long source_count)
@@ -350,6 +351,10 @@ struct array_template : public dynamic_array
 
 		return bsearch_elements(key, elements, count, element_size, compare, compare_data);
 	}
+
+	long element_size;
+	long count;
+	t_type *elements;
 };
 
 #endif // __ARRAY_H__

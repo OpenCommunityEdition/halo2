@@ -58,11 +58,13 @@ struct s_cache_file_structure_bsp_header
 
 static unsigned long cache_file_offset_get_bits(unsigned long offset);
 static unsigned long cache_file_offset_set_bits(unsigned long offset, unsigned long bits);
+#ifndef TAG_BUILD
 static cache_file_tag_instance *cache_file_tag_instance_get(long tag_index);
 static cache_file_tag_instance *cache_file_tag_instance_try_and_get_unsafe(long tag_index);
 static long cache_files_get_structure_bsp_total_size(void);
 static s_cache_file_tag_group const *cache_files_find_tag_group(unsigned long group_tag);
 static long compare_cache_file_tag_groups(void const *key_val, void const *element, void const *compare_data);
+#endif
 
 /* ---------- globals */
 
@@ -72,6 +74,7 @@ char const *k_main_menu_scenario_tag = "scenarios\\ui\\mainmenu\\mainmenu";
 char const *k_introduction_scenario_tag = "scenarios\\solo\\00a_introduction\\00a_introduction";
 char const *k_cache_file_extension = ".map";
 
+#ifndef TAG_BUILD
 cache_file_tag_instance *global_tag_instances;
 
 static struct
@@ -84,6 +87,7 @@ static struct
 	long debug_tag_name_offsets[k_maximum_cache_file_tags];
 	char debug_tag_name_buffer[k_cache_file_debug_tag_name_buffer_size];
 } g_cache_file_globals;
+#endif
 
 /* ---------- code */
 
@@ -107,7 +111,7 @@ e_shared_resource_database_type cache_file_offset_get_shared_type(long offset)
 		result = _shared_resource_database_type_single_player;
 		break;
 	default:
-		match_assert(THIS_FILE, 99, 0);
+		match_assert(THIS_FILE, 97, 0);
 	}
 
 	return result;
@@ -117,7 +121,7 @@ static unsigned long cache_file_offset_get_bits(unsigned long offset)
 {
 	unsigned long bits = (offset & k_cache_file_shared_type_mask) >> k_cache_file_shared_type_first_bit;
 
-	match_assert(THIS_FILE, 62, (bits >= 0) && (bits < 4));
+	match_assert(THIS_FILE, 60, (bits >= 0) && (bits < 4));
 
 	return bits;
 }
@@ -154,7 +158,7 @@ static unsigned long cache_file_offset_set_bits(unsigned long offset, unsigned l
 {
 	unsigned long result;
 
-	match_assert(THIS_FILE, 71, (bits >= 0) && (bits < 4));
+	match_assert(THIS_FILE, 69, (bits >= 0) && (bits < 4));
 
 	result = (offset & ~k_cache_file_shared_type_mask) | (bits << k_cache_file_shared_type_first_bit);
 
@@ -172,7 +176,11 @@ char const *cache_files_map_directory(void)
 {
 	static char const *map_directory;
 
+#ifdef _XBOX
 	map_directory = "d:\\maps\\";
+#else
+	map_directory = "maps\\";
+#endif
 
 	return map_directory;
 }
@@ -226,7 +234,7 @@ bool cache_file_header_verify(s_cache_file_header *header, char const *name, boo
 
 	if (fatal)
 	{
-		match_vassert(THIS_FILE, 220, success, "cache_file_header_verify() fatally failed");
+		match_vassert(THIS_FILE, 218, success, "cache_file_header_verify() fatally failed");
 	}
 
 	return success;
@@ -251,7 +259,7 @@ bool cache_file_header_verify_and_version(s_cache_file_header *header, char cons
 
 	if (fatal)
 	{
-		match_vassert(THIS_FILE, 248, success, "cache_file_header_verify() fatally failed");
+		match_vassert(THIS_FILE, 246, success, "cache_file_header_verify() fatally failed");
 	}
 
 	return success;
@@ -277,6 +285,7 @@ bool cache_file_tag_group_is_read_only(unsigned long group_tag)
 		group_tag != WEATHER_SYSTEM_DEFINITION_TAG;
 }
 
+#ifndef TAG_BUILD
 s_cache_file_header const *cache_files_get_header(void)
 {
 	match_assert(THIS_FILE, 324, g_cache_file_globals.header.header_signature == k_cache_file_header_signature);
@@ -866,6 +875,8 @@ static long compare_cache_file_tag_groups(void const *key_val, void const *eleme
 
 	return key->group_tag - group->group_tag;
 }
+
+#endif
 
 long cache_file_read(long tag_index, long offset, long size, void *buffer, bool volatile *completion_flag_reference, e_async_category category, e_async_priority priority)
 {

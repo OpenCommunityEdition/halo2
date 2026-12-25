@@ -9,6 +9,7 @@
 #include "cseries/debug_memory.h"
 #include "main/console.h"
 #include "main/game_preferences.h"
+#include "memory/crc.h"
 #include "networking/network_event.h"
 #include "shell/shell.h"
 #include "tag_files/files.h"
@@ -16,9 +17,22 @@
 
 #include "cseries/system_headers.h"
 
+#include <stdio.h>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\cache\\cache_files_windows.cpp"
+
+enum
+{
+	k_cache_file_multiplayer_maximum_size = 0x5000000,
+	k_cache_file_single_player_maximum_size = 0x11800000,
+	k_cache_file_ui_maximum_size = 0x5000000,
+	k_cache_file_multiplayer_shared_maximum_size = 0xB400000,
+	k_cache_file_single_player_shared_maximum_size = 0x20800000
+};
+
+#ifdef _XBOX
 
 #define PRIMARY_UTILITY_DRIVE_ROOT "z:\\"
 #define SECONDARY_UTILITY_DRIVE_ROOT "n:\\"
@@ -35,11 +49,6 @@ enum
 
 enum
 {
-	k_cache_file_single_player_maximum_size = 0x11800000,
-	k_cache_file_multiplayer_maximum_size = 0x5000000,
-	k_cache_file_ui_maximum_size = 0x5000000,
-	k_cache_file_multiplayer_shared_maximum_size = 0xB400000,
-	k_cache_file_single_player_shared_maximum_size = 0x20800000
 };
 
 /* The first two are on the primary utility drive, the others on the secondary one. */
@@ -1848,6 +1857,242 @@ static bool map_names_are_equal(char const *name1, char const *name2)
 	return equal;
 }
 
+#endif // _XBOX
+
+#ifdef TAG_BUILD
+
+/* ---------- constants */
+
+#define TEMPORARY_CACHE_FILE_NAME "temporary uncompressed cache file.bin"
+
+enum
+{
+	CACHE_FILE_PAGE_SIZE = 512,
+	CACHE_FILE_PAGE_SIZE_MASK = CACHE_FILE_PAGE_SIZE - 1,
+
+	k_realtime_checksum_buffer_size = 0x100000
+};
+
+/* ---------- prototypes */
+
+static bool build_cache_file_realtime_checksum(HANDLE file, s_cache_file_header *header);
+static void build_cache_file_error(char const *message);
+static bool build_cache_file_write(void const *buffer, unsigned long buffer_size, long *file_offset);
+
+/* ---------- globals */
+
+static struct
+{
+	bool building;
+	char scenario_name[256];
+	unsigned long checksum;
+	HANDLE file;
+	long file_size;
+} build_cache_file_globals;
+
+/* ---------- code */
+
+bool build_cache_file_begin(char const *scenario_name)
+{
+	bool success = false;
+	HANDLE file;
+
+	match_assert(THIS_FILE, 2107, !build_cache_file_globals.building);
+
+	file = CreateFileA(TEMPORARY_CACHE_FILE_NAME, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+
+	if (file != INVALID_HANDLE_VALUE)
+	{
+		byte header[sizeof(s_cache_file_header)];
+
+		build_cache_file_globals.building = true;
+		build_cache_file_globals.file_size = 0;
+		build_cache_file_globals.file = file;
+		crc_new(&build_cache_file_globals.checksum);
+		csstrnzcpy(build_cache_file_globals.scenario_name, scenario_name, sizeof(build_cache_file_globals.scenario_name));
+
+		/* the header is written at the end, when everything in it is known */
+		csmemset(header, NONE, sizeof(header));
+		build_cache_file_write(header, sizeof(header), NULL);
+
+		success = true;
+	}
+	else
+	{
+		build_cache_file_error("couldn't create new cache file");
+	}
+
+	return success;
+}
+
+bool build_cache_file_add_resource(void const *buffer, long buffer_size, long *file_offset)
+{
+	match_assert(THIS_FILE, 2142, build_cache_file_globals.building);
+
+	crc_checksum_buffer(&build_cache_file_globals.checksum, buffer, buffer_size);
+
+	return build_cache_file_write(buffer, buffer_size, file_offset);
+}
+
+long build_cache_file_size(void)
+{
+	return GetFileSize(build_cache_file_globals.file, NULL);
+}
+
+unsigned long build_cache_file_checksum(void)
+{
+	return build_cache_file_globals.checksum;
+}
+
+bool build_cache_file_end(s_cache_file_header *header)
+{
+	bool success = false;
+
+	match_assert(THIS_FILE, 2172, build_cache_file_globals.building);
+
+	if (build_cache_file_realtime_checksum(build_cache_file_globals.file, header))
+	{
+		if (SetFilePointer(build_cache_file_globals.file, 0, NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER)
+		{
+			if (build_cache_file_write(header, sizeof(s_cache_file_header), NULL))
+			{
+				char path[256];
+
+				CloseHandle(build_cache_file_globals.file);
+				cache_file_get_path(build_cache_file_globals.scenario_name, path, sizeof(path));
+				success = MoveFileExA(TEMPORARY_CACHE_FILE_NAME, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED) != FALSE;
+			}
+		}
+		else
+		{
+			build_cache_file_error("couldn't seek to start of new cache file");
+		}
+	}
+
+	return success;
+}
+
+void build_cache_file_cancel(void)
+{
+	if (build_cache_file_globals.building)
+	{
+		CloseHandle(build_cache_file_globals.file);
+		DeleteFileA(TEMPORARY_CACHE_FILE_NAME);
+		build_cache_file_globals.building = false;
+	}
+}
+
+static bool build_cache_file_realtime_checksum(HANDLE file, s_cache_file_header *header)
+{
+	unsigned long checksum = 0;
+	char *readbuf = (char *)system_malloc(k_realtime_checksum_buffer_size);
+	BOOL read_success = TRUE;
+	bool success = false;
+	unsigned long bytes_read = 1;
+
+	match_assert(THIS_FILE, 2226, (readbuf != 0) && ((unsigned int)readbuf % 8 == 0));
+
+	if (SetFilePointer(file, sizeof(s_cache_file_header), NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
+	{
+		return false;
+	}
+
+	while (read_success)
+	{
+		read_success = ReadFile(file, readbuf, k_realtime_checksum_buffer_size, &bytes_read, NULL);
+		if (read_success)
+		{
+			if (bytes_read != 0)
+			{
+				checksum ^= compute_realtime_checksum(readbuf, bytes_read);
+			}
+			if (bytes_read == 0)
+			{
+				success = true;
+				break;
+			}
+		}
+	}
+
+	system_free(readbuf);
+	printf("realtime data checksum is %#X...", checksum);
+	header->realtime_checksum = checksum;
+
+	return success;
+}
+
+static void build_cache_file_error(char const *message)
+{
+	error(_error_silent, "%s (#%d)", message, GetLastError());
+	SetLastError(ERROR_SUCCESS);
+}
+
+static bool build_cache_file_write(void const *buffer, unsigned long buffer_size, long *file_offset)
+{
+	bool success = false;
+	unsigned long pad_size = (0 - buffer_size) & CACHE_FILE_PAGE_SIZE_MASK;
+	byte pad[CACHE_FILE_PAGE_SIZE];
+	unsigned long bytes_written;
+
+	match_assert(THIS_FILE, 2262, pad_size>=0 && pad_size<CACHE_FILE_PAGE_SIZE);
+	match_assert(THIS_FILE, 2263, ((buffer_size+pad_size)&CACHE_FILE_PAGE_SIZE_MASK)==0);
+
+	csmemset(pad, 0, pad_size);
+
+	if (WriteFile(build_cache_file_globals.file, buffer, buffer_size, &bytes_written, NULL) && bytes_written == buffer_size
+		&& WriteFile(build_cache_file_globals.file, pad, pad_size, &bytes_written, NULL) && bytes_written == pad_size)
+	{
+		if (file_offset)
+		{
+			*file_offset = build_cache_file_globals.file_size;
+		}
+
+		build_cache_file_globals.file_size += buffer_size + pad_size;
+		success = true;
+	}
+	else
+	{
+		build_cache_file_error("couldn't write to cache file");
+	}
+
+	return success;
+}
+
+/* There are no map files: everything is read from the tag at once. */
+long cache_file_read_ex(long tag_index, long offset, long size, void *buffer, long volatile *bytes_read, bool volatile *completion_flag_reference, e_async_category category, e_async_priority priority)
+{
+	match_assert(THIS_FILE, 2311, buffer);
+	match_assert(THIS_FILE, 2312, tag_index!=NONE);
+	match_assert(THIS_FILE, 2313, offset>=0 && size>=0);
+	match_assert(THIS_FILE, 2314, completion_flag_reference);
+
+	if (bytes_read)
+	{
+		*bytes_read = 0;
+	}
+
+	if (tag_file_open(tag_get_group_tag(tag_index), tag_get_name(tag_index), NULL, NULL, false, NULL))
+	{
+		tag_file_read(offset, size, false, buffer);
+		tag_files_flush();
+		*completion_flag_reference = true;
+
+		if (bytes_read)
+		{
+			*bytes_read = size;
+		}
+	}
+
+	return NONE;
+}
+
+long cache_file_round_up_read_size(long size)
+{
+	return size;
+}
+
+#endif // TAG_BUILD
+
 long cache_file_get_maximum_size(e_scenario_type scenario_type)
 {
 	long maximum_size = 0;
@@ -1875,7 +2120,7 @@ long cache_file_get_maximum_size(e_scenario_type scenario_type)
 		break;
 
 	default:
-		match_halt(THIS_FILE, 2456);
+		match_halt(THIS_FILE, 2454);
 		break;
 	}
 

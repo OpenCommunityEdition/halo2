@@ -64,7 +64,7 @@ bool c_lightmap_editable_bitmap_group::load_and_nuke(char const *name)
 	return m_tag_index != NONE;
 }
 
-bool create_render_model_lightmap_bitmap_groups(char const *render_model_name)
+static bool create_render_model_lightmap_bitmap_groups(char const *render_model_name)
 {
 	char bitmap_path[1024];
 	char truecolor_bitmap_path[1024];

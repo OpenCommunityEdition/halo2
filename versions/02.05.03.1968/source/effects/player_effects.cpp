@@ -693,7 +693,7 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 		normalized_facing.k = 0.0f;
 		normalize3d(&normalized_facing);
 
-		if (fabs(magnitude_squared3d(&normalized_direction) - 1.0f) < _real_epsilon && fabs(magnitude_squared3d(&normalized_facing) - 1.0f) < _real_epsilon)
+		if (fabs((magnitude_squared3d(&normalized_direction)) - 1.0f) < _real_epsilon && fabs(magnitude_squared3d(&normalized_facing) - 1.0f) < _real_epsilon)
 		{
 			real angle = signed_angle_between_vectors2d((real_vector2d const *)&normalized_facing, (real_vector2d const *)&normalized_direction);
 
@@ -702,16 +702,16 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 			datum->camera_impulse.temporary_duration = true_time_scale * datum->camera_impulse.temporary_duration;
 			datum->camera_impulse_time_left = (short)datum->camera_impulse.temporary_duration;
 			datum->direction.i = (cosine(angle));
-			datum->direction.j = (sine(angle));
+			datum->direction.j = sine(angle);
 			datum->direction.k = 0.0f;
 
 			{
-				real scale = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 876, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound);
-				real jitter_angle = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 877, 0.0f, 2.0f * _pi);
+				real scale = (_real_random_range(get_global_local_random_seed_address(), THIS_FILE, 876, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound));
+				real jitter_angle = (_real_random_range(get_global_local_random_seed_address(), THIS_FILE, 877, 0.0f, 2.0f * _pi));
 
 				cross_product3d(&datum->direction, global_up3d, &datum->jitter);
 				normalize3d(&datum->jitter);
-				rotate_vector_about_axis(&datum->jitter, &datum->direction, sine(jitter_angle), (cosine(jitter_angle)));
+				rotate_vector_about_axis(&datum->jitter, &datum->direction, sine(jitter_angle), cosine(jitter_angle));
 				scale_vector3d(&datum->jitter, scale, &datum->jitter);
 			}
 
@@ -720,7 +720,7 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 	}
 
 	{
-		real permanent_scale = (effect_scale_factor(camera_impulse->permanent_zero_scale_factor, scale));
+		real permanent_scale = effect_scale_factor(camera_impulse->permanent_zero_scale_factor, scale);
 		real_vector3d facing;
 		real_vector3d perp;
 		real_euler_angles2d permanent_impulse;

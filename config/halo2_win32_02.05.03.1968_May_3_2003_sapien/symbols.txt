@@ -12980,3 +12980,5 @@ _global_pvs_debug_game_view_message_handler = 0x008A1570 pvs_game_view_message_h
 ??_R0?AV?$self_registered_post_handler@Ufield_editing_message@@Ufield_editing_descriptor@@@@@8 = 0x008055A8 ai_tag_edit_handler.obj size:0x61
 ??_R0?AVai_update_handler@@@8 = 0x0080560C ai_tag_edit_handler.obj size:0x20
 _global_ai_update_handler = 0x008A1448 ai_tag_edit_handler.obj size:0x4
+?squad_groups_block@@3Utag_block_definition@@A = 0x0082C320 squads.obj size:0x30
+?squads_block@@3Utag_block_definition@@A = 0x0082C530 squads.obj size:0x30

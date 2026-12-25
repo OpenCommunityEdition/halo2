@@ -89,6 +89,7 @@ enum
 {
 	_prop_class_none = 0,
 	_prop_class_dead_enemy,
+	_prop_class_partial_enemy,
 	_prop_class_disregarded_orphan,
 	_prop_class_inspected_orphan,
 	_prop_class_uninspected_orphan,

@@ -221,14 +221,14 @@ void actor_combat_update(long actor_index)
 					case _actor_special_fire_mode_overcharge:
 						random_chance *= game_difficulty_get_team_value(_game_difficulty_overcharge_chance_scale, actor->meta.team_index);
 
-						if (special_weapon_definition->weapon.barrels.count <= 0)
+						if (special_weapon_definition->weapon.triggers.count <= 0)
 						{
 							allow_special_firing = false;
 						}
 						break;
 
 					case _actor_special_fire_mode_secondary:
-						allow_special_firing = special_weapon_definition->weapon.barrels.count > 1;
+						allow_special_firing = special_weapon_definition->weapon.triggers.count > 1;
 						break;
 				}
 			}
@@ -395,8 +395,8 @@ void actor_combat_update(long actor_index)
 			firing_decision = _firing_decision_underwater;
 		}
 		else if (weapon_definition &&
-			weapon_definition->weapon.aim_assist_parameters.secondary_autoaim_angle > 0.0f &&
-			actor->control.current_fire_target_range < weapon_definition->weapon.aim_assist_parameters.secondary_autoaim_angle)
+			weapon_definition->weapon.ai_minimum_target_range > 0.0f &&
+			actor->control.current_fire_target_range < weapon_definition->weapon.ai_minimum_target_range)
 		{
 			clear_to_fire = false;
 			firing_decision = _firing_decision_minimum_range;
@@ -619,7 +619,7 @@ void actor_combat_update(long actor_index)
 						real_vector3d target_motion;
 
 						vector_from_points3d(&actor->control.burst_initial_position, &state->center_of_mass, &target_motion);
-						point_from_line3d(&actor->control.burst_origin, &target_motion, (target_track_fraction, weapon_properties->target_track_fraction), &actor->control.burst_origin);
+						point_from_line3d(&actor->control.burst_origin, &target_motion, (weapon_properties->target_track_fraction), &actor->control.burst_origin);
 					}
 				}
 
@@ -639,7 +639,7 @@ void actor_combat_update(long actor_index)
 
 						scale_vector3d(&state->velocity, lead_time, &lead_vector);
 						actor_debug->burst_lead_vector = lead_vector;
-						point_from_line3d(&actor->control.burst_origin, &lead_vector, (target_lead_fraction, weapon_properties->target_lead_fraction), &actor->control.burst_origin);
+						point_from_line3d(&actor->control.burst_origin, &lead_vector, (weapon_properties->target_lead_fraction), &actor->control.burst_origin);
 					}
 				}
 			}
@@ -1065,31 +1065,35 @@ static void actor_combat_find_nearby_target(real_point3d *target_point, real mis
 	real_vector3d offset_vector;
 	real_point3d cast_from_point;
 	real_point3d new_target;
-	collision_result collision;
 
 	point_from_line3d(target_point, global_up3d, 1.5f, &cast_from_point);
 	vector3d_from_angle(&offset_vector, _real_random_range(get_global_random_seed_address(), THIS_FILE, 1285, -_pi, _pi));
 	point_from_line3d(&cast_from_point, &offset_vector, miss_distance, &new_target);
 
-	if (collision_test_line(
-		FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit) | FLAG(_collision_test_structure_bit),
-		target_point,
-		&cast_from_point,
-		NONE,
-		&collision))
 	{
-		cast_from_point = *target_point;
-	}
+		collision_result collision;
 
-	if (collision_test_line(
-		FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit) | FLAG(_collision_test_structure_bit),
-		&cast_from_point,
-		&new_target,
-		NONE,
-		&collision))
-	{
-		real move_dist = FLOOR(miss_distance * collision.t - 0.1f, 0.0f);
-		point_from_line3d(&cast_from_point, &offset_vector, move_dist, &new_target);
+		if (collision_test_line(
+			FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit) | FLAG(_collision_test_structure_bit),
+			target_point,
+			&cast_from_point,
+			NONE,
+			&collision))
+		{
+			cast_from_point = *target_point;
+		}
+
+		if (collision_test_line(
+			FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit) | FLAG(_collision_test_structure_bit),
+			&cast_from_point,
+			&new_target,
+			NONE,
+			&collision))
+		{
+			real move_dist = FLOOR(miss_distance * collision.t - 0.1f, 0.0f);
+
+			point_from_line3d(&cast_from_point, &offset_vector, move_dist, &new_target);
+		}
 	}
 
 	*target_point = new_target;

@@ -324,7 +324,6 @@ void c_network_observer::update_observer(long observer_index)
 
 	default:
 		match_unreachable(THIS_FILE, 425);
-		break;
 	}
 
 	if (observer->state != previous_state)

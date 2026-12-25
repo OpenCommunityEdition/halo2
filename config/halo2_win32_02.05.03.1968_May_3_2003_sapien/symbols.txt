@@ -13683,3 +13683,22 @@ _k_eighth_circle = 0x0089EB20 property_field_enum_handler.obj size:0x4
 # block_list_view_node.obj
 ??_R2block_list_view_node@@8 = 0x007E31F0 block_list_view_node.obj size:0x11
 ??_R0?AVblock_list_view_node@@@8 = 0x007FB650 block_list_view_node.obj size:0x23
+# fire_point_picker.obj
+_k_2pi = 0x00711E60 fire_point_picker.obj size:0x4
+_k_pi = 0x00711E64 fire_point_picker.obj size:0x4
+_k_half_pi = 0x00711E68 fire_point_picker.obj size:0x4
+_k_quarter_pi = 0x00711E6C fire_point_picker.obj size:0x4
+_k_one_over_root2 = 0x00711E70 fire_point_picker.obj size:0x4
+_k_cosine30 = 0x00711E74 fire_point_picker.obj size:0x4
+_k_sine30 = 0x00711E78 fire_point_picker.obj size:0x4
+??_R2fire_point_picker@@8 = 0x007E4DC4 fire_point_picker.obj size:0xD
+_fire_point_base_colors = 0x007FE510 fire_point_picker.obj size:0xC0
+?render_marker_info@@3_NA = 0x0089F0D8 fire_point_picker.obj size:0x4
+_k_cosine45 = 0x0089F0DC fire_point_picker.obj size:0x4
+_k_sine45 = 0x0089F0E0 fire_point_picker.obj size:0x4
+_k_cosine60 = 0x0089F0E4 fire_point_picker.obj size:0x4
+_k_sine60 = 0x0089F0E8 fire_point_picker.obj size:0x4
+_k_full_circle = 0x0089F0EC fire_point_picker.obj size:0x4
+_k_half_circle = 0x0089F0F0 fire_point_picker.obj size:0x4
+_k_quarter_circle = 0x0089F0F4 fire_point_picker.obj size:0x4
+_k_eighth_circle = 0x0089F0F8 fire_point_picker.obj size:0x4

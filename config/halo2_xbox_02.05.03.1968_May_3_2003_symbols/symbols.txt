@@ -2773,3 +2773,7 @@ _local_active_camouflage_debug_cache_count = 0x00C8F890 rasterizer_xbox_active_c
 ?profile_section_visibility_find_lit_objects@?1??render_visibility_find_lit_objects@@YAXPBUlight_definition@@JJ@Z@4Uprofile_section@@A = 0x007E7950 render_visibility.obj size:0x5F8
 ?profile_section_visibility_find_shadow_casting_objects@?1??render_visibility_find_shadow_casting_objects@@YAXPBUlight_definition@@JJ@Z@4Uprofile_section@@A = 0x007E7F48 render_visibility.obj size:0x5F8
 ?warn@?1??render_visibility_find_objects@@YAJPAJJ@Z@4_NA = 0x007E8540 render_visibility.obj size:0x1
+
+# rasterizer_cinematics.obj
+?rasterizer_cinematics_time@@YAMXZ = 0x000BFDA0 rasterizer_cinematics.obj
+_rasterizer_cinematic_globals = 0x00B2CC58 rasterizer_cinematics.obj size:0x4

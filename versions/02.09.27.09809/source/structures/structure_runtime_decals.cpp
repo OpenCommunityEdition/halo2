@@ -38,6 +38,7 @@ void structure_decals_initialize_for_new_structure_bsp(void)
 
 void structure_decals_dispose_from_old_structure_bsp(void)
 {
+#ifndef TAG_BUILD
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 
 	if (structure_bsp->runtime_decals.count != 0)
@@ -54,10 +55,12 @@ void structure_decals_dispose_from_old_structure_bsp(void)
 			}
 		}
 	}
+#endif
 }
 
 void structure_decals_change_pvs(unsigned long const *old_pvs, unsigned long const *new_pvs, long cluster_count)
 {
+#ifndef TAG_BUILD
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 
 	if (structure_bsp->runtime_decals.count != 0)
@@ -98,6 +101,7 @@ void structure_decals_change_pvs(unsigned long const *old_pvs, unsigned long con
 			}
 		}
 	}
+#endif
 }
 
 void structure_decals_reset(void)

@@ -53,16 +53,24 @@ struct s_sky_light
 	tag_block radiosity;
 };
 
+struct s_sky_cubemap
+{
+	tag_reference bitmap;
+	real power_scale;
+};
+
 struct s_sky_definition
 {
 	tag_reference render_model;
-	byte unknown8[8];
+	tag_reference animation_graph;
 	unsigned long flags;
 	real render_model_scale;
 	real movement_scale;
-	byte unknown1c[24];
+	tag_block cubemaps;                           /* s_sky_cubemap */
+	real_rgb_color indoor_ambient_color;
+	byte pad2[4];
 	real_rgb_color outdoor_ambient_color;
-	byte unknown40[4];
+	byte pad3[4];
 	real maximum_fog_distance;
 	tag_block atmospheric_fog;
 	tag_block secondary_fog;
@@ -75,7 +83,8 @@ struct s_sky_definition
 	tag_block lights;
 	real global_sky_rotation;
 	tag_block shader_functions;
-	byte unknown8c[20];
+	tag_block animations;                         /* s_sky_animation */
+	byte pad4[12];
 	real_rgb_color clear_color;
 };
 
@@ -93,6 +102,14 @@ struct s_sky_shader_function
 {
 	byte unknown0[4];
 	char global_function_name[32];
+};
+
+struct s_sky_animation
+{
+	short animation_index;
+	word pad;
+	real period;
+	byte unused[28];
 };
 
 #endif // __SKY_DEFINITIONS_H__

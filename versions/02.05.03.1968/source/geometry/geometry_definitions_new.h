@@ -28,16 +28,12 @@ enum
 	_geometry_part_type_opaque_shadow_casting,
 	_geometry_part_type_opaque_non_shadowing,
 	_geometry_part_type_transparent,
-	_geometry_part_type_lightmap_only,
 	NUMBER_OF_GEOMETRY_PART_TYPES
 };
 
 enum
 {
 	_geometry_material_property_lightmap_resolution = 0,
-	_geometry_material_property_lightmap_power,
-	_geometry_material_property_lightmap_half_life,
-	_geometry_material_property_lightmap_diffuse_scale,
 	NUMBER_OF_GEOMETRY_MATERIAL_PROPERTIES
 };
 
@@ -88,6 +84,17 @@ enum
 
 enum
 {
+	_geometry_part_uses_position_software_transformed_bit = 0,
+	_geometry_part_uses_texcoord_bit,
+	_geometry_part_uses_normal_bit,
+	_geometry_part_uses_binormal_tangent_bit,
+	_geometry_part_uses_anisotropic_binormal_bit,
+	_geometry_part_uses_secondary_texcoord_bit,
+	NUMBER_OF_GEOMETRY_PART_VERTEX_USAGE_FLAGS
+};
+
+enum
+{
 	_geometry_isq_info_compressed_planes_bit = 0,
 	_geometry_isq_info_swizzled_planes_bit,
 	NUMBER_OF_GEOMETRY_ISQ_INFO_FLAGS
@@ -106,7 +113,10 @@ enum
 	MAXIMUM_TRIANGLES_PER_GEOMETRY_SECTION = SHORT_MAX,
 	MAXIMUM_EXPLICIT_EDGES_PER_GEOMETRY_SECTION = SHORT_MAX,
 	MAXIMUM_PARTS_PER_GEOMETRY_SECTION = 255,
-	MAXIMUM_RIGID_POINT_GROUPS_PER_GEOMETRY_SECTION = MAXIMUM_VERTICES_PER_GEOMETRY_SECTION
+	MAXIMUM_RIGID_POINT_GROUPS_PER_GEOMETRY_SECTION = MAXIMUM_VERTICES_PER_GEOMETRY_SECTION,
+	MAXIMUM_RIGID_PLANE_GROUPS_PER_GEOMETRY_SECTION = MAXIMUM_PARTS_PER_GEOMETRY_SECTION * 256,
+	MAXIMUM_BYTES_PER_GEOMETRY_RUNTIME_POINT_DATA = MAXIMUM_VERTICES_PER_GEOMETRY_SECTION * 32,
+	MAXIMUM_BYTES_PER_GEOMETRY_RUNTIME_ISQ_PLANE_DATA = MAXIMUM_TRIANGLES_PER_GEOMETRY_SECTION * 32
 };
 
 /* ---------- forward declarations */

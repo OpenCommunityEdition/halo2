@@ -16,6 +16,11 @@ enum e_geometry_block_resource_type
 	k_geometry_block_resource_count
 };
 
+enum
+{
+	MAXIMUM_RESOURCES_PER_GEOMETRY_BLOCK = 1024
+};
+
 /* ---------- structures */
 
 /* One piece of a block's resource data. The primary locator is the offset, in the section data, of the tag block, tag data

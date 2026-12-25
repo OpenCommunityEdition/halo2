@@ -119,7 +119,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 		}
 		SET_FLAG(flags, _geometry_part_new_part_types_bit, true);
 
-		tag_set_word(&out_part->type, r_part->geometry_part_type, NUMBER_OF_GEOMETRY_PART_TYPES - 1);
+		tag_set_word(&out_part->type, r_part->geometry_part_type, NUMBER_OF_GEOMETRY_PART_TYPES);
 		tag_set_word(&out_part->flags, flags, FLAG(NUMBER_OF_GEOMETRY_PART_FLAGS));
 		tag_set_short(&out_part->material_index, material_index, materials.count);
 		tag_set_word(&out_part->geometry_subclassification, r_part->flags, NUMBER_OF_GEOMETRY_SUBCLASSIFICATIONS);

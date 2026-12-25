@@ -592,7 +592,6 @@ struct shader_environment_reflection_properties
 	real mirror_depth;
 	long unused3[4];
 	tag_reference map;
-	long unused4[4];
 };
 
 struct _shader_environment
@@ -607,6 +606,7 @@ struct _shader_environment
 	shader_environment_self_illumination_properties self_illumination;
 	shader_environment_specular_properties specular;
 	shader_environment_reflection_properties reflection;
+	tag_reference new_shader;
 };
 
 struct shader_environment
@@ -690,7 +690,9 @@ struct shader_transparent_generic_map
 	real rotation;
 	real mipmap_bias;
 	tag_reference map;
-	shader_texture_animation animation;
+	long unused[6];
+	tag_reference new_shader;
+	tag_reference new_shader_template;
 };
 
 struct shader_transparent_generic_stage
@@ -975,6 +977,10 @@ struct _shader_stencilshadow
 
 	real bloom_diffuse;
 	real bloom_specular;
+
+	tag_reference new_shader;
+	tag_reference new_shader_template;
+	long unused[2];
 };
 
 struct shader_stencilshadow
@@ -982,6 +988,12 @@ struct shader_stencilshadow
 	_shader shader;
 	_shader_stencilshadow stencilshadow;
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_reference_definition global_shader_reference_old;
+#endif
 
 /* ---------- prototypes */
 

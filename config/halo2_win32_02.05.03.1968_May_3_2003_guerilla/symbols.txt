@@ -12828,3 +12828,12 @@ _k_full_circle = 0x0082B6C8 real_plane3d_dialog.obj size:0x4
 _k_half_circle = 0x0082B6CC real_plane3d_dialog.obj size:0x4
 _k_quarter_circle = 0x0082B6D0 real_plane3d_dialog.obj size:0x4
 _k_eighth_circle = 0x0082B6D4 real_plane3d_dialog.obj size:0x4
+
+# data_dialog.obj
+?messageMap@data_dialog@@1UAFX_MSGMAP@@B = 0x006C4984 data_dialog.obj size:0x8
+??_R2data_dialog@@8 = 0x00795580 data_dialog.obj size:0x1D
+??_R0?AVdata_dialog@@@8 = 0x007B11F0 data_dialog.obj size:0x1A
+?last_callback_window@@3PAUHWND__@@A = 0x0082B608 data_dialog.obj size:0x4
+
+# PropTreeItemColor.obj
+?s_pColors@CPropTreeItemColor@@1PAKA = 0x0082BC0C PropTreeItemColor.obj size:0x4

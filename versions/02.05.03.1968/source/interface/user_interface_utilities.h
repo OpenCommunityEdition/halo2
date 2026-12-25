@@ -254,20 +254,17 @@ struct s_displayed_error
 
 /* ---------- prototypes */
 
-void draw_bitmap(bitmap_data *, real_rectangle2d *, real_rectangle2d *, unsigned long, bool);
-void draw_bitmap_in_rect_halo1(bitmap_data *bitmap, rectangle2d *rect, rectangle2d *bitmap_rect, rectangle2d *clip_rect, dword argb, rasterizer_dynamic_screen_geometry_parameters *multitexture_params, bool no_plasma_unused);
-void frame_rectangle2d(rectangle2d const *rect, real z, real_argb_color const *color, rectangle2d const *viewport_bounds);
-real_rectangle2d *user_interface_transform_real_rectangle2d(real_rectangle2d *rect, real z, rectangle2d const *viewport_bounds);
-void draw_bitmap_with_animated_uvs(bitmap_data *, real_rectangle2d *, real_rectangle2d *, unsigned long, real_point2d *);
-void user_interface_transform_real_point3d(real_point3d *point, rectangle2d const *viewport_bounds);
-unsigned short const *user_interface_global_string_get(unsigned short);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void center_rectangle2d_horizontal(rectangle2d *a, rectangle2d const *b);
 void center_rectangle2d_vertical(rectangle2d *a, rectangle2d const *b);
 void center_rectangle2d(rectangle2d *a, rectangle2d const *b);
+void frame_rectangle2d(rectangle2d const *rect, real z, real_argb_color const *color, rectangle2d const *viewport_bounds);
+void draw_bitmap(bitmap_data *bitmap, real_rectangle2d *source, real_rectangle2d *dest, dword argb_tint, bool stretch_to_fit);
+void draw_bitmap_with_animated_uvs(bitmap_data *bitmap, real_rectangle2d *source, real_rectangle2d *dest, dword argb_tint, real_point2d *uv);
+void draw_bitmap_in_rect_halo1(bitmap_data *bitmap, rectangle2d *rect, rectangle2d *bitmap_rect, rectangle2d *clip_rect, dword argb, rasterizer_dynamic_screen_geometry_parameters *multitexture_params, bool no_plasma_unused);
+void user_interface_transform_real_point3d(real_point3d *point, rectangle2d const *viewport_bounds);
 rectangle2d *user_interface_transform_rectangle2d(rectangle2d *rect, real z, rectangle2d const *viewport_bounds);
-bitmap_data *user_interface_global_bitmap_get(short, short);
+real_rectangle2d *user_interface_transform_real_rectangle2d(real_rectangle2d *rect, real z, rectangle2d const *viewport_bounds);
+bitmap_data *user_interface_global_bitmap_get(short sequence_index, short bitmap_index);
+wchar_t const *user_interface_global_string_get(unsigned short string_index);
 
 #endif // __USER_INTERFACE_UTILITIES_H__

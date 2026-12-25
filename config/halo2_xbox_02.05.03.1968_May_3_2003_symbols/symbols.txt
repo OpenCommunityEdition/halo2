@@ -3461,3 +3461,8 @@ _locked_warning_issued = 0x00ED646D rasterizer_xbox_decals.obj size:0x1
 
 # screen_single_player_profile_select.obj
 _g_displayed_profile_names = 0x00F973F0 screen_single_player_profile_select.obj size:0x6400
+
+# user_interface_controller.obj
+_g_controller_tabbing = 0x00B28804 user_interface_controller.obj size:0x4
+_g_previous_tab_vector = 0x00B28808 user_interface_controller.obj size:0x10
+_g_previous_tab_time = 0x00B28818 user_interface_controller.obj size:0x10

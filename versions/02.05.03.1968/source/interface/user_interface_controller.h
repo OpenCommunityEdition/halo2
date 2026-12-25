@@ -78,10 +78,9 @@ struct s_online_clan;
 struct s_player_configuration;
 struct s_player_identifier;
 struct player_profile;
+struct s_user_interface_controller;
 
 /* ---------- types */
-
-struct player_profile;
 
 struct s_event_record
 {
@@ -93,44 +92,39 @@ struct s_event_record
 
 /* ---------- prototypes */
 
-char user_interface_controller_get_next_controller(char controller_index);
-bool user_interface_controller_is_player_profile_valid(char controller_index);
-void user_interface_controller_get_player_profile(char, player_profile *);
-bool user_interface_controller_get_rumble_enabled(char controller_index);
-bool user_interface_controller_get_autolevel_enabled(char controller_index);
-void user_interface_controller_unlock_all_single_player_levels(char controller);
-bool user_interface_controller_xbox_live_account_signed_in(char controller_index);
-void user_interface_controller_get_xbox_live_account(char controller_index, _XONLINE_USER *account);
-bool user_interface_controller_connected(char controller_index);
-short user_interface_controller_get_signed_in_controller_count(void);
-bool user_interface_controller_is_anyone_signed_into_xbox_live(void);
+s_user_interface_controller *user_interface_controller_get(char controller_index);
 void user_interface_controller_initialize(void);
 void user_interface_controller_dispose(void);
 void user_interface_controller_update(void);
-void user_interface_controller_set_player_profile(char, player_profile *);
-void user_interface_controller_reset(char controller_index);
-void user_interface_controller_set_xbox_live_account(char controller_index, _XONLINE_USER *account);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct s_user_interface_controller;
-
-s_user_interface_controller *user_interface_controller_get(char controller_index);
 void user_interface_controller_event_manager_suppress(bool suppress);
-bool user_interface_controller_xbox_live_account_selected(char);
-void user_interface_controller_verify_xbox_live_account_passcode(char, unsigned char *const);
-bool user_interface_controller_xbox_live_account_passcode_verified(char);
-void user_interface_controller_set_xbox_live_account_signed_in(char, bool);
-void user_interface_controller_set_campaign_player_index(char, long);
-char user_interface_controller_get_controller_for_campaign_player(long);
-unsigned short user_interface_controller_get_last_single_player_level_played(char);
-bool user_interface_controller_get_player_profile_directory(char, char *const);
-void user_interface_controller_begin_editing_player_profile(char, long);
-bool user_interface_controller_edit_profile_name_is_dirty(char);
-void user_interface_controller_finished_editing_player_profile(char, bool);
-void user_interface_controller_player_joined_multiplayer_game(char);
-bool user_interface_controller_player_wants_to_play_multiplayer(char);
-void user_interface_controller_clear_multiplayer_join(char);
+bool user_interface_controller_connected(char controller_index);
+short user_interface_controller_get_signed_in_controller_count(void);
+void user_interface_controller_set_player_profile(char controller_index, player_profile *profile);
+void user_interface_controller_get_player_profile(char controller_index, player_profile *profile);
+void user_interface_controller_set_xbox_live_account(char controller_index, _XONLINE_USER *account);
+void user_interface_controller_get_xbox_live_account(char controller_index, _XONLINE_USER *account);
+bool user_interface_controller_xbox_live_account_selected(char controller_index);
+void user_interface_controller_verify_xbox_live_account_passcode(char controller_index, unsigned char *const passcode);
+bool user_interface_controller_xbox_live_account_passcode_verified(char controller_index);
+void user_interface_controller_set_xbox_live_account_signed_in(char controller_index, bool signed_in);
+bool user_interface_controller_xbox_live_account_signed_in(char controller_index);
+void user_interface_controller_reset(char controller_index);
+char user_interface_controller_get_next_controller(char controller_index);
+void user_interface_controller_set_campaign_player_index(char controller_index, long campaign_player_index);
+char user_interface_controller_get_controller_for_campaign_player(long campaign_player_index);
+bool user_interface_controller_is_player_profile_valid(char controller_index);
+bool user_interface_controller_is_anyone_signed_into_xbox_live(void);
+unsigned short user_interface_controller_get_last_single_player_level_played(char controller_index);
+bool user_interface_controller_get_player_profile_directory(char controller_index, char *const directory);
+bool user_interface_controller_get_rumble_enabled(char controller_index);
+bool user_interface_controller_get_autolevel_enabled(char controller_index);
+void user_interface_controller_begin_editing_player_profile(char controller_index, long profile_index);
+bool user_interface_controller_edit_profile_name_is_dirty(char controller_index);
+void user_interface_controller_finished_editing_player_profile(char controller_index, bool save_changes);
+void user_interface_controller_unlock_all_single_player_levels(char controller_index);
+void user_interface_controller_player_joined_multiplayer_game(char controller_index);
+bool user_interface_controller_player_wants_to_play_multiplayer(char controller_index);
+void user_interface_controller_clear_multiplayer_join(char controller_index);
 void user_interface_controller_join_players_to_next_multiplayer_game(void);
 void user_interface_controller_clear_all_multiplayer_joins(void);
 

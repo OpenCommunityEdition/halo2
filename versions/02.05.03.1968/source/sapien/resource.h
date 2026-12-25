@@ -5,6 +5,7 @@
 /* ---------- constants */
 
 #define IDD_ABOUTBOX 100
+#define IDI_SAPIEN 128
 #define IDR_MAINFRAME 241
 #define IDR_HIERARCHYFRAME 243
 #define IDD_CINEMA_SAVE 254

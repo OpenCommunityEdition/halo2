@@ -1,5 +1,8 @@
 /* ---------- headers */
 
+/* The original of this file has no assertions, not even those of the inline functions that it uses. */
+#undef ASSERTS_ENABLED
+
 #include "stdafx.h"
 #include "sapien/animation_recorder_tool.h"
 
@@ -51,11 +54,6 @@ enum
 class unit_input_recorder
 {
 public:
-	unit_input_recorder() :
-		m_unit_index(0)
-	{
-	}
-
 	void start_recording(long unit_index)
 	{
 		m_unit_index = unit_index;
@@ -71,6 +69,7 @@ public:
 
 	void stop_recording()
 	{
+		player_input_enable(false);
 		save_current_animation();
 		m_control_stream.clear();
 	}
@@ -81,16 +80,16 @@ private:
 		unit_datum *unit = unit_get(m_unit_index);
 		unit_control_data control;
 
-		control.animation_seat = _string_id_combat;
-		control.aiming_speed = 0;
 		control.throttle = unit->unit.throttle;
-		control.weapon_index = unit->unit.current_weapon_index;
-		control.grenade_index = unit->unit.current_grenade_index;
-		control.zoom_level = unit->unit.current_zoom_level;
+		control.weapon_index = unit->unit.desired_weapon_index;
+		control.grenade_index = unit->unit.desired_grenade_index;
+		control.zoom_level = unit->unit.desired_zoom_level;
 		control.control_flags = unit->unit.control_flags;
 		control.looking_vector = unit->unit.desired_looking_vector;
 		control.aiming_vector = unit->unit.desired_aiming_vector;
 		control.facing_vector = unit->unit.desired_facing_vector;
+		control.animation_seat = _string_id_combat;
+		control.aiming_speed = 0;
 		m_control_stream.push_back(control);
 	}
 
@@ -106,20 +105,20 @@ private:
 
 			if (dialog.DoModal() == IDOK)
 			{
-				tag_block_interface *block = find_block_interface(global_scenario_index, global_scenario_get()->recorded_animations.definition);
+				block_interface_wrapper<recorded_animation_definition> animations(global_scenario_index, &global_scenario_get()->recorded_animations);
 				long index = global_game_view->add_item();
 
 				if (index != NONE)
 				{
-					strncpy(((recorded_animation_definition *)block->get_element(index))->name, dialog.m_name, 31);
-					tag_data_resize(&((recorded_animation_definition *)block->get_element(index))->animation_data, m_compressor.stream_size());
-					csmemcpy(((recorded_animation_definition *)block->get_element(index))->animation_data.address, m_compressor.stream(), m_compressor.stream_size());
-					((recorded_animation_definition *)block->get_element(index))->version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
-					((recorded_animation_definition *)block->get_element(index))->flags = 0;
-					((recorded_animation_definition *)block->get_element(index))->ticks = m_control_stream.size();
-					((recorded_animation_definition *)block->get_element(index))->unit_control_data_version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
+					strncpy(animations[index].name, dialog.m_name, 31);
+					tag_data_resize(&animations[index].animation_data, m_compressor.stream_size());
+					csmemcpy(animations[index].animation_data.address, m_compressor.stream(), m_compressor.stream_size());
+					animations[index].version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
+					animations[index].flags = 0;
+					animations[index].ticks = m_control_stream.size();
+					animations[index].unit_control_data_version = RECORDED_ANIMATION_UNIT_CONTROL_DATA_VERSION;
 					editor_set_modified(NONE, true);
-					recorded_animation_verify((recorded_animation_definition *)block->get_element(index));
+					recorded_animation_verify(&animations[index]);
 				}
 
 				global_game_view->update(true);
@@ -176,7 +175,6 @@ public:
 			}
 			else
 			{
-				player_input_enable(false);
 				m_input_recorder.stop_recording();
 				m_recording = false;
 			}
@@ -192,7 +190,9 @@ public:
 
 		if (*m_object_name_index != NONE)
 		{
-			unit_set_actively_controlled(object_index_from_name_index(*m_object_name_index), false);
+			long unit_index = object_index_from_name_index(*m_object_name_index);
+
+			unit_set_actively_controlled(unit_index, false);
 		}
 	}
 
@@ -203,15 +203,17 @@ private:
 		{
 			static void init_script_dlg(CWindow &dialog, CString &script)
 			{
-				CWindow(dialog.GetDlgItem(IDC_INITIALIZATION_SCRIPT)).SetWindowText(script);
+				CWindow edit = dialog.GetDlgItem(IDC_INITIALIZATION_SCRIPT);
+
+				edit.SetWindowText(script);
 			}
 
 			static void ok_script_dlg(CWindow &dialog, CString &script)
 			{
 				CWindow edit = dialog.GetDlgItem(IDC_INITIALIZATION_SCRIPT);
-				int length = edit.GetWindowTextLength() + 1;
+				int length = edit.GetWindowTextLength();
 
-				edit.GetWindowText(script.GetBufferSetLength(length), length);
+				edit.GetWindowText(script.GetBufferSetLength(length + 1), length + 1);
 				script.ReleaseBuffer();
 			}
 		};

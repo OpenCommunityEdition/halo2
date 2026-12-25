@@ -644,16 +644,19 @@ bool c_physics_model_engineer::add_triangle(intermediate_convex_shape const *con
 	else
 	{
 		s_physics_model_triangle *triangle = TAG_BLOCK_GET_ELEMENT(&m_physics_model->triangles, triangle_index, s_physics_model_triangle);
-		real_matrix4x3 matrix;
-		real_point3d point;
-		hkVector4 vertices[3];
 
-		matrix4x3_from_orientation(&matrix, &convex_shape->orientation);
-		hkVector4_from_real_point3d(&vertices[0], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(0), &point));
-		hkVector4_from_real_point3d(&vertices[1], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(1), &point));
-		hkVector4_from_real_point3d(&vertices[2], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(2), &point));
+		{
+			real_matrix4x3 matrix;
+			real_point3d point;
+			hkVector4 vertices[3];
 
-		new(&triangle->triangle_shape) hkTriangleShape(vertices[0], vertices[1], vertices[2]);
+			matrix4x3_from_orientation(&matrix, &convex_shape->orientation);
+			hkVector4_from_real_point3d(&vertices[0], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(0), &point));
+			hkVector4_from_real_point3d(&vertices[1], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(1), &point));
+			hkVector4_from_real_point3d(&vertices[2], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(2), &point));
+
+			new(&triangle->triangle_shape) hkTriangleShape(vertices[0], vertices[1], vertices[2]);
+		}
 		triangle->triangle_shape.setRadius(0.0f);
 
 		if (!build_primitive(_physics_shape_type_triangle, (short)triangle_index, triangle, convex_shape->name, convex_shape->material_index, convex_shape->node_index, &triangle->triangle_shape))

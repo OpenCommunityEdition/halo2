@@ -12492,3 +12492,11 @@ _string_id_validator = 0x0082B538 number_text_validators.obj size:0x4
 _old_string_id_validator = 0x0082B53C number_text_validators.obj size:0x4
 _tag_validator = 0x0082B540 number_text_validators.obj size:0x4
 ?field_to_validator_map@@3V?$fixed_map@JPAVCTextValidator@@U?$less@J@std@@@@A = 0x0082B544 number_text_validators.obj size:0x10
+# GridCell.obj
+??_7CGridCell@@6B@ = 0x006BD7FC GridCell.obj size:0xF0
+??_R2CFont@@8 = 0x00792E88 GridCell.obj size:0xD
+??_R2CGridCell@@8 = 0x00792EBC GridCell.obj size:0xD
+??_R2CGridDefaultCell@@8 = 0x00792F08 GridCell.obj size:0x11
+??_R0?AVCGridDefaultCell@@@8 = 0x007AF8BC GridCell.obj size:0x1F
+?Font@?8??GetFontObject@CGridCell@@UBEPAVCFont@@XZ@4V3@A = 0x0082B34C GridCell.obj size:0x8
+?$S4@?8??GetFontObject@CGridCell@@UBEPAVCFont@@XZ@4IA = 0x0082B354 GridCell.obj size:0x4

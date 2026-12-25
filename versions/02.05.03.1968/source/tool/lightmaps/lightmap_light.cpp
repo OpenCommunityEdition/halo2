@@ -510,14 +510,14 @@ void c_surface_lightmap_light::end_glowing_material()
 
 	for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &m_vertices[vertex_index].position);
+		s_lightmap_light_vertex const *vertex = &m_vertices[vertex_index];
+
+		real_rectangle3d_enclose_point(&bounds, &vertex->position);
 	}
 
 	set_real_point3d(&minimum, bounds.x0, bounds.y0, bounds.z0);
 	set_real_point3d(&maximum, bounds.x1, bounds.y1, bounds.z1);
-	m_center.x = (bounds.x1 + bounds.x0) * 0.5f;
-	m_center.y = (bounds.y1 + bounds.y0) * 0.5f;
-	m_center.z = (bounds.z1 + bounds.z0) * 0.5f;
+	set_real_point3d(&m_center, (bounds.x1 + bounds.x0) * 0.5f, (bounds.y1 + bounds.y0) * 0.5f, (bounds.z1 + bounds.z0) * 0.5f);
 	m_bounding_radius = distance3d(&minimum, &maximum) * 0.5f;
 }
 

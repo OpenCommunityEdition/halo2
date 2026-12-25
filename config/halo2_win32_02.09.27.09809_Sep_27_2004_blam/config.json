@@ -55,7 +55,6 @@
         "networking/online/online_statistics_xbox.cpp",
         "networking/online/online_task_xbox.cpp",
         "rasterizer/xbox/rasterizer_xbox_main.cpp",
-        "rasterizer/xbox/rasterizer_xbox_porn_dof.cpp",
         "saved_games/game_state_xbox.cpp"
     ],
     "source_cflags": {

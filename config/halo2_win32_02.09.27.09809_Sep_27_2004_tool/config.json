@@ -47,8 +47,7 @@
     },
     // Files with source that do not compile for Windows yet, most of them because they use the Xbox. Take a line out once one does.
     "unported": [
-        "networking/online/online_task_xbox.cpp",
-        "rasterizer/xbox/rasterizer_xbox_porn_dof.cpp"
+        "networking/online/online_task_xbox.cpp"
     ],
     "source_cflags": {
         // As in the game: these functions stand next to each other without padding.

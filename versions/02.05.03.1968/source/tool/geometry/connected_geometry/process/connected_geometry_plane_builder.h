@@ -87,7 +87,7 @@ struct planar_geometry
 	bool originally_correct;
 	bool incorrect;
 	real maximum_error;
-	long converged_point_count;
+	long point_count;
 	real total_point_error;
 	real maximum_point_error;
 	array_template<long> incorrect_point_indices;

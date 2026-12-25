@@ -75,8 +75,6 @@ bool collect_prt_lods(render_model_definition const *render_model)
 	{
 		render_model_region const *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region);
 		render_model_permutation const *permutation;
-		long equal_lod_count;
-		long lod_index;
 
 		if (region->permutations.count > 1)
 		{
@@ -84,7 +82,7 @@ bool collect_prt_lods(render_model_definition const *render_model)
 		}
 
 		permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, 0, render_model_permutation);
-		for (lod_index = 0; lod_index < NUMBER_OF_GEOMETRY_DETAIL_LEVELS; lod_index++)
+		for (long lod_index = 0; lod_index < NUMBER_OF_GEOMETRY_DETAIL_LEVELS; lod_index++)
 		{
 			long section_index = permutation->section_indices[lod_index];
 
@@ -103,16 +101,22 @@ bool collect_prt_lods(render_model_definition const *render_model)
 		}
 
 		/* the lowest levels of detail can be the same section */
-		equal_lod_count = 0;
-		for (lod_index = 1; lod_index < NUMBER_OF_GEOMETRY_DETAIL_LEVELS; lod_index++)
+		long equal_lod_count = 0;
+		long first_section_index = permutation->section_indices[0];
+
+		for (long lod_index = 1; lod_index < NUMBER_OF_GEOMETRY_DETAIL_LEVELS; lod_index++)
 		{
-			if (permutation->section_indices[lod_index] != permutation->section_indices[0])
+			if (permutation->section_indices[lod_index] != first_section_index)
 			{
 				break;
 			}
 			equal_lod_count++;
 		}
-		prt_lod_count = MAX(prt_lod_count, NUMBER_OF_GEOMETRY_DETAIL_LEVELS - equal_lod_count);
+
+		if (NUMBER_OF_GEOMETRY_DETAIL_LEVELS - equal_lod_count > prt_lod_count)
+		{
+			prt_lod_count = NUMBER_OF_GEOMETRY_DETAIL_LEVELS - equal_lod_count;
+		}
 	}
 
 	return true;
@@ -339,14 +343,11 @@ bool import_prt_file(char const *filename, unsigned long file_size, render_model
 	{
 		long simulation_lod_index = NUMBER_OF_GEOMETRY_DETAIL_LEVELS - 1 - lod_index;
 		prt_lod_info *lod_info = TAG_BLOCK_GET_ELEMENT(&info->lod_info, lod_index, prt_lod_info);
-		real const *source;
-
 		lod_info->cluster_offset = lod_index * PRT_CLUSTER_BASIS_COUNT;
 
-		source = (real const *)(buffer + buffer_offset);
 		for (long basis_index = 0; basis_index < PRT_CLUSTER_BASIS_COUNT; basis_index++)
 		{
-			*TAG_BLOCK_GET_ELEMENT(&info->cluster_basis, cluster_basis_index + basis_index, real) = *source++;
+			*TAG_BLOCK_GET_ELEMENT(&info->cluster_basis, cluster_basis_index + basis_index, real) = ((real const *)(buffer + buffer_offset))[basis_index];
 		}
 		buffer_offset += PRT_CLUSTER_BASIS_SIZE;
 		cluster_basis_index += PRT_CLUSTER_BASIS_COUNT;
@@ -355,22 +356,20 @@ bool import_prt_file(char const *filename, unsigned long file_size, render_model
 		for (long lod_section_index = 0; lod_section_index < prt_lods[simulation_lod_index].section_count; lod_section_index++)
 		{
 			prt_section_info *section_info = TAG_BLOCK_GET_ELEMENT(&lod_info->section_info, lod_section_index, prt_section_info);
-			long section_index = prt_lods[simulation_lod_index].section_indices[lod_section_index];
 			render_model_section const *section;
 			unsigned long section_data_size;
 			long section_data_count;
 
-			section_info->section_index = section_index;
+			section_info->section_index = prt_lods[simulation_lod_index].section_indices[lod_section_index];
 			section_info->pca_data_offset = pca_data_index;
 
-			section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
+			section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_info->section_index, render_model_section);
 			section_data_size = section->section_info.total_vertex_count * PRT_VERTEX_SIZE;
 			section_data_count = section_data_size / sizeof(real);
 
-			source = (real const *)(buffer + buffer_offset);
 			for (long data_index = 0; data_index < section_data_count; data_index++)
 			{
-				*TAG_BLOCK_GET_ELEMENT(&info->raw_pca_data, pca_data_index + data_index, real) = *source++;
+				*TAG_BLOCK_GET_ELEMENT(&info->raw_pca_data, pca_data_index + data_index, real) = ((real const *)(buffer + buffer_offset))[data_index];
 			}
 			pca_data_index += section_data_count;
 			buffer_offset += section_data_size;
@@ -416,8 +415,9 @@ bool simulate_render_model_prt(char const *tag_name)
 				return false;
 			}
 
-			if (!run_prt_simulator(mesh_filename) ||
-				!import_prt_file(prt_filename, PRT_VERTEX_SIZE * (prt_total_vertex_count + PRT_CLUSTER_BASIS_SIZE / PRT_VERTEX_SIZE * prt_lod_count), render_model))
+			bool simulated = run_prt_simulator(mesh_filename) && import_prt_file(prt_filename, PRT_VERTEX_SIZE * (prt_total_vertex_count + PRT_CLUSTER_BASIS_SIZE / PRT_VERTEX_SIZE * prt_lod_count), render_model);
+
+			if (!simulated)
 			{
 				error(_error_silent, "### ERROR  fail to run simulator");
 				return false;

@@ -36,6 +36,8 @@
 
 enum string_id;
 struct cache_file_header;
+struct tag_block_definition;
+struct tag_data_definition;
 
 /* ---------- types */
 
@@ -86,7 +88,7 @@ void tag_load_missing_tags_reset(void);
 void tag_load_missing_tags_report(void);
 void *tag_data_get_pointer(tag_data const *data, long offset, long size);
 void string_id_convert_string(char *string);
-bool string_id_load_strings(cache_file_header *header);
+void string_id_load_strings(cache_file_header *header);
 string_id string_id_exists(char const *string);
 char *string_id_get_string(string_id id, char *text);
 char const *string_id_get_string_const(string_id id);
@@ -96,5 +98,10 @@ void *tag_block_get_element_with_size(tag_block const *block, long index, long e
 #ifdef DEBUG
 void *tag_block_get_range_with_size(tag_block const *block, long index, long count, long element_size);
 #endif
+
+/* ---------- globals */
+
+extern unsigned long k_string_id_length_shift;
+extern unsigned long k_string_id_index_mask;
 
 #endif // __TAG_GROUPS_H__

@@ -14,7 +14,9 @@
 #include "tag_files/tag_groups.h"
 
 #include "cseries/cseries_platform.h"
+#ifdef _XBOX
 #include <d3d8perf.h>
+#endif
 #include <stdio.h>
 
 /* ---------- constants */
@@ -261,7 +263,9 @@ void rasterizer_profile_set_mode(long mode)
 
 bool rasterizer_profile_initialize(void)
 {
+#ifdef _XBOX
 	__int64 cycles_per_second;
+#endif
 
 	csmemset(&rasterizer_profile_globals, 0, sizeof(rasterizer_profile_globals));
 	csmemset(&rasterizer_profile_stall_spin_globals, 0, sizeof(rasterizer_profile_stall_spin_globals));
@@ -275,8 +279,10 @@ bool rasterizer_profile_initialize(void)
 	rasterizer_profile_globals.current_shader = NONE;
 	rasterizer_profile_globals.shaders_dirty = true;
 
+#ifdef _XBOX
 	cycles_per_second = 733333333;
 	rasterizer_profile_globals.cycles_to_milliseconds = 1000.0f / cycles_per_second;
+#endif
 
 	return true;
 }
@@ -287,7 +293,9 @@ void rasterizer_profile_dispose(void)
 
 void rasterizer_profile_frame_begin(void)
 {
+#ifdef _XBOX
 	D3DPUSHBUFFERINFO pushbuffer_info;
+#endif
 
 	if (rasterizer_profile_globals.mode != _rasterizer_profile_mode_none && rasterizer_profile_globals.disable_count == 0)
 	{
@@ -313,6 +321,7 @@ void rasterizer_profile_frame_begin(void)
 		}
 		rasterizer_profile_globals.query_frame_index = (rasterizer_profile_globals.frame_index + k_rasterizer_profile_maximum_concurrent_frames - 2) % k_rasterizer_profile_maximum_concurrent_frames;
 
+#ifdef _XBOX
 		if (rasterizer_profile_globals.mode == _rasterizer_profile_mode_pushbuffer || rasterizer_profile_globals.mode == _rasterizer_profile_mode_overview)
 		{
 			D3DDevice_KickPushBuffer();
@@ -323,6 +332,7 @@ void rasterizer_profile_frame_begin(void)
 				rasterizer_profile_globals.pushbuffer_last = pushbuffer_info.PushBufferBytesWritten;
 			}
 		}
+#endif
 
 		csmemset(&rasterizer_profile_globals.stalls[rasterizer_profile_globals.frame_index], 0, sizeof(rasterizer_profile_globals.stalls[0]));
 		csmemset((void *)rasterizer_profile_globals.marker_total_cycles[rasterizer_profile_globals.frame_index], 0, sizeof(rasterizer_profile_globals.marker_total_cycles[0]));
@@ -352,14 +362,17 @@ void rasterizer_profile_frame_begin(void)
 			rasterizer_profile_globals.shaders_dirty = false;
 		}
 
+#ifdef _XBOX
 		rasterizer_profile_sort_shaders();
 		rasterizer_profile_process_time_markers();
 		rasterizer_profile_submit_time_marker(_rasterizer_profile_all, true, _rasterizer_profile_marker_gpu_time);
+#endif
 	}
 }
 
 void rasterizer_profile_frame_end(void)
 {
+#ifdef _XBOX
 	D3DPUSHBUFFERINFO pushbuffer_info;
 	__int64 pushbuffer_leak;
 
@@ -379,12 +392,15 @@ void rasterizer_profile_frame_end(void)
 
 		rasterizer_profile_submit_time_marker(_rasterizer_profile_all, false, _rasterizer_profile_marker_gpu_time);
 	}
+#endif
 }
 
 void rasterizer_profile_begin(long profile)
 {
+#ifdef _XBOX
 	D3DPUSHBUFFERINFO pushbuffer_info;
 	__int64 pushbuffer_leak;
+#endif
 
 	match_assert(THIS_FILE, 801, profile>=0 && profile<k_rasterizer_profile_count_old);
 	match_assert(THIS_FILE, 802, profile!=_rasterizer_profile_all);
@@ -392,6 +408,7 @@ void rasterizer_profile_begin(long profile)
 	rasterizer_profile_warning(rasterizer_profile_globals.profile == NONE, NONE, "rasterizer profile error");
 	rasterizer_profile_globals.profile = profile;
 
+#ifdef _XBOX
 	if (rasterizer_profile_enabled())
 	{
 		if (rasterizer_profile_globals.mode == _rasterizer_profile_mode_pushbuffer)
@@ -407,17 +424,21 @@ void rasterizer_profile_begin(long profile)
 		}
 		rasterizer_profile_submit_time_marker(profile, true, _rasterizer_profile_marker_gpu_time);
 	}
+#endif
 }
 
 void rasterizer_profile_end(long profile)
 {
+#ifdef _XBOX
 	D3DPUSHBUFFERINFO pushbuffer_info;
+#endif
 
 	match_assert(THIS_FILE, 842, profile>=0 && profile<k_rasterizer_profile_count_old);
 	match_assert(THIS_FILE, 843, profile!=_rasterizer_profile_all);
 
 	rasterizer_profile_warning(rasterizer_profile_globals.profile == profile, NONE, "rasterizer profile error");
 
+#ifdef _XBOX
 	if (rasterizer_profile_enabled())
 	{
 		if (rasterizer_profile_globals.mode == _rasterizer_profile_mode_pushbuffer)
@@ -431,10 +452,12 @@ void rasterizer_profile_end(long profile)
 		}
 		rasterizer_profile_submit_time_marker(profile, false, _rasterizer_profile_marker_gpu_time);
 	}
+#endif
 
 	rasterizer_profile_globals.profile = NONE;
 }
 
+#ifdef _XBOX
 void rasterizer_profile_pushbuffer_check(void)
 {
 	D3DPUSHBUFFERINFO pushbuffer_info;
@@ -453,6 +476,7 @@ void rasterizer_profile_pushbuffer_check(void)
 		}
 	}
 }
+#endif // _XBOX
 
 real rasterizer_profile_query_gpu_time(long profile, long *occurrence)
 {
@@ -803,6 +827,7 @@ void rasterizer_profile_vertex_buffer_lock_end(rasterizer_vertex_buffer const *v
 	rasterizer_profile_globals.lock_hardware_address = NULL;
 }
 
+#ifdef _XBOX
 void rasterizer_profile_wait_begin(unsigned long flags)
 {
 	match_assert(THIS_FILE, 1362, !rasterizer_profile_globals.wait_in_progress);
@@ -885,6 +910,7 @@ void rasterizer_profile_stall_spin_end(void)
 		rasterizer_profile_record_stall(rasterizer_profile_stall_spin_globals.stall_type, spin_cycles);
 	}
 }
+#endif // _XBOX
 
 bool rasterizer_profile_query_stall_exists(long stall_type)
 {
@@ -1083,6 +1109,7 @@ void rasterizer_profile_sort_shaders(void)
 	}
 }
 
+#ifdef _XBOX
 void rasterizer_profile_process_time_markers(void)
 {
 	if (rasterizer_profile_globals.visibility_test_markers && rasterizer_profile_globals.mode != _rasterizer_profile_mode_gpu_shader_time)
@@ -1282,3 +1309,4 @@ static void __cdecl rasterizer_profile_callback_function_gpu_shader_time(unsigne
 
 	rasterizer_profile_time_marker_execute(context, marker_type, timestamp);
 }
+#endif // _XBOX

@@ -10,6 +10,15 @@
 
 #include "cseries/cseries_platform.h"
 
+/* ---------- constants */
+
+/* The bitmaps are laid out for the Xbox, whose Direct3D defines these. */
+#ifndef _XBOX
+#define D3DTEXTURE_ALIGNMENT 128
+#define D3DTEXTURE_CUBEFACE_ALIGNMENT 128
+#define D3DTEXTURE_PITCH_ALIGNMENT 64
+#endif
+
 /* ---------- macros */
 
 #define THIS_FILE "\\prophets\\source\\rasterizer\\rasterizer_swizzle.cpp"

@@ -1289,3 +1289,80 @@ outside 0x00863944 NEUQUANT.obj _network +0x1004 in ?initnet@@YAXPAEHH@Z
 outside 0x00863944 NEUQUANT.obj _network +0x1004 in ?unbiasnet@@YAXXZ
 outside 0x00863944 NEUQUANT.obj _network +0x1004 in ?inxbuild@@YAXXZ
 outside 0x00863954 NEUQUANT.obj _network +0x1014 in ?inxbuild@@YAXXZ
+# rasterizer_debug.obj
+_k_2pi = 0x00776B5C rasterizer_debug.obj size:0x4
+_k_pi = 0x00776B60 rasterizer_debug.obj size:0x4
+_k_half_pi = 0x00776B64 rasterizer_debug.obj size:0x4
+_k_quarter_pi = 0x00776B68 rasterizer_debug.obj size:0x4
+_k_one_over_root2 = 0x00776B6C rasterizer_debug.obj size:0x4
+_k_cosine30 = 0x00776B70 rasterizer_debug.obj size:0x4
+_k_sine30 = 0x00776B74 rasterizer_debug.obj size:0x4
+_k_cosine45 = 0x00BA23B4 rasterizer_debug.obj size:0x4
+_k_sine45 = 0x00BA23B8 rasterizer_debug.obj size:0x4
+_k_cosine60 = 0x00BA23BC rasterizer_debug.obj size:0x4
+_k_sine60 = 0x00BA23C0 rasterizer_debug.obj size:0x4
+_k_full_circle = 0x00BA23C4 rasterizer_debug.obj size:0x4
+_k_half_circle = 0x00BA23C8 rasterizer_debug.obj size:0x4
+_k_quarter_circle = 0x00BA23CC rasterizer_debug.obj size:0x4
+_k_eighth_circle = 0x00BA23D0 rasterizer_debug.obj size:0x4
+
+# rasterizer_profile.obj
+_k_2pi = 0x007655A0 rasterizer_profile.obj size:0x4
+_k_pi = 0x007655A4 rasterizer_profile.obj size:0x4
+_k_half_pi = 0x007655A8 rasterizer_profile.obj size:0x4
+_k_quarter_pi = 0x007655AC rasterizer_profile.obj size:0x4
+_k_one_over_root2 = 0x007655B0 rasterizer_profile.obj size:0x4
+_k_cosine30 = 0x007655B4 rasterizer_profile.obj size:0x4
+_k_sine30 = 0x007655B8 rasterizer_profile.obj size:0x4
+_rasterizer_profile_descriptions = 0x00812430 rasterizer_profile.obj size:0xB8
+_rasterizer_profile_shader_globals = 0x00956800 rasterizer_profile.obj size:0x10404
+_rasterizer_profile_stall_spin_globals = 0x00966C08 rasterizer_profile.obj size:0x78
+_rasterizer_profile_globals = 0x00966C80 rasterizer_profile.obj size:0x197830
+_k_cosine45 = 0x00AFE4B0 rasterizer_profile.obj size:0x4
+_k_sine45 = 0x00AFE4B4 rasterizer_profile.obj size:0x4
+_k_cosine60 = 0x00AFE4B8 rasterizer_profile.obj size:0x4
+_k_sine60 = 0x00AFE4BC rasterizer_profile.obj size:0x4
+_k_full_circle = 0x00AFE4C0 rasterizer_profile.obj size:0x4
+_k_half_circle = 0x00AFE4C4 rasterizer_profile.obj size:0x4
+_k_quarter_circle = 0x00AFE4C8 rasterizer_profile.obj size:0x4
+_k_eighth_circle = 0x00AFE4CC rasterizer_profile.obj size:0x4
+_rasterizer_profile_warning_count = 0x00AFE4D0 rasterizer_profile.obj size:0x4
+
+# rasterizer_swizzle.obj
+_k_2pi = 0x0075B13C rasterizer_swizzle.obj size:0x4
+_k_pi = 0x0075B140 rasterizer_swizzle.obj size:0x4
+_k_half_pi = 0x0075B144 rasterizer_swizzle.obj size:0x4
+_k_quarter_pi = 0x0075B148 rasterizer_swizzle.obj size:0x4
+_k_one_over_root2 = 0x0075B14C rasterizer_swizzle.obj size:0x4
+_k_cosine30 = 0x0075B150 rasterizer_swizzle.obj size:0x4
+_k_sine30 = 0x0075B154 rasterizer_swizzle.obj size:0x4
+?swizzle_table@?1??bitmap_swizzle_vector2d@@YAXFFFFQAJ@Z@4QBGB = 0x0075B1A0 rasterizer_swizzle.obj size:0x80
+?face_mapping_inverse_table@?1??rasterizer_xbox_bitmap_rebuild_hardware_format@@YA_NPAUbitmap_data@@W4e_texture_size@@@Z@4QBFB = 0x0075B398 rasterizer_swizzle.obj size:0xC
+_az = 0x0095428C rasterizer_swizzle.obj size:0x4
+_ay = 0x00954290 rasterizer_swizzle.obj size:0x4
+_ax = 0x00954294 rasterizer_swizzle.obj size:0x4
+_k_cosine45 = 0x00954298 rasterizer_swizzle.obj size:0x4
+_k_sine45 = 0x0095429C rasterizer_swizzle.obj size:0x4
+_k_cosine60 = 0x009542A0 rasterizer_swizzle.obj size:0x4
+_k_sine60 = 0x009542A4 rasterizer_swizzle.obj size:0x4
+_k_full_circle = 0x009542A8 rasterizer_swizzle.obj size:0x4
+_k_half_circle = 0x009542AC rasterizer_swizzle.obj size:0x4
+_k_quarter_circle = 0x009542B0 rasterizer_swizzle.obj size:0x4
+_k_eighth_circle = 0x009542B4 rasterizer_swizzle.obj size:0x4
+
+# rasterizer_vertex_buffers.obj
+_k_2pi = 0x00770660 rasterizer_vertex_buffers.obj size:0x4
+_k_pi = 0x00770664 rasterizer_vertex_buffers.obj size:0x4
+_k_half_pi = 0x00770668 rasterizer_vertex_buffers.obj size:0x4
+_k_quarter_pi = 0x0077066C rasterizer_vertex_buffers.obj size:0x4
+_k_one_over_root2 = 0x00770670 rasterizer_vertex_buffers.obj size:0x4
+_k_cosine30 = 0x00770674 rasterizer_vertex_buffers.obj size:0x4
+_k_sine30 = 0x00770678 rasterizer_vertex_buffers.obj size:0x4
+_k_cosine45 = 0x00B28FE0 rasterizer_vertex_buffers.obj size:0x4
+_k_sine45 = 0x00B28FE4 rasterizer_vertex_buffers.obj size:0x4
+_k_cosine60 = 0x00B28FE8 rasterizer_vertex_buffers.obj size:0x4
+_k_sine60 = 0x00B28FEC rasterizer_vertex_buffers.obj size:0x4
+_k_full_circle = 0x00B28FF0 rasterizer_vertex_buffers.obj size:0x4
+_k_half_circle = 0x00B28FF4 rasterizer_vertex_buffers.obj size:0x4
+_k_quarter_circle = 0x00B28FF8 rasterizer_vertex_buffers.obj size:0x4
+_k_eighth_circle = 0x00B28FFC rasterizer_vertex_buffers.obj size:0x4

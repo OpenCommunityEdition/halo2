@@ -138,7 +138,7 @@ short unit_scripting_get_grenade_count(long unit_index)
 	{
 		short grenade_index;
 
-		for (grenade_index = 0; grenade_index < k_unit_grenade_types_count; grenade_index++)
+		for (grenade_index = 0; grenade_index < NUMBER_OF_UNIT_GRENADE_TYPES; grenade_index++)
 		{
 			grenade_count += unit->unit.grenade_counts[grenade_index];
 		}

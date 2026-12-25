@@ -68,6 +68,13 @@ template<typename t_type>
 class block_interface_wrapper
 {
 public:
+	block_interface_wrapper(tag_block_interface *in_block_interface)
+	{
+		block_interface = in_block_interface;
+		match_assert(TAG_BLOCK_INTERFACE_H, 72, block_interface);
+		can_access_pointer_data = block_interface->get_definition()->current_field_set->element_size == sizeof(t_type);
+	}
+
 	block_interface_wrapper(long tag_index, tag_block const *in_block)
 	{
 		block_interface = find_block_interface(tag_index, in_block->definition);

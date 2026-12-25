@@ -506,7 +506,7 @@ static bool geometry_cache_start_loading_block(geometry_block_info *block_info, 
 
 	if (cache_block_index != NONE)
 	{
-		async_priority priority = blocking ? _async_priority_blocking_render : _async_priority_predicted;
+		async_priority priority = blocking ? _async_priority_blocking_render : _async_priority_predicted_resources;
 		char *base_address = xbox_geometry_cache_globals.cache_base_address + lruv_block_get_address(xbox_geometry_cache_globals.cache, cache_block_index);
 		long l_base_address = (long)base_address;
 		long l_start = (long)xbox_geometry_cache_globals.cache_base_address;

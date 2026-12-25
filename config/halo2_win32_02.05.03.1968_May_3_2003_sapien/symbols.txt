@@ -14879,3 +14879,4 @@ _null_information = 0x008A167C editor_facade.obj size:0x4
 ?facade@@3Veditor_facade@@A = 0x008A1680 editor_facade.obj size:0xA4
 ?editor_globals@@3Ueditor_data@@A = 0x0089F668 editor.obj size:0x18C
 ?global_rasterizer_state@@3Urasterizer_state@@A = 0x0090D0E8 rasterizer_globals.obj size:0x190
+?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x0090CF20 rasterizer_globals.obj size:0x1C8

@@ -66,15 +66,7 @@ TAG_BLOCK(unit_camera_track_block, MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS, sizeof(
 	FIELD_TERMINATOR
 };
 
-extern char const *global_ai_seat_type_enum_strings[];
-
-enum_definition global_ai_seat_type_enum =
-{
-	k_unit_ai_seat_type_count,
-	global_ai_seat_type_enum_strings
-};
-
-static char const *global_ai_seat_type_enum_strings[] =
+GLOBAL_TAG_ENUM(global_ai_seat_type_enum, k_unit_ai_seat_type_count)
 {
 	"NONE",
 	"passenger",
@@ -84,7 +76,7 @@ static char const *global_ai_seat_type_enum_strings[] =
 	"driver"
 };
 
-TAG_FLAGS(unit_seat_flags, NUMBER_OF_UNIT_SEAT_FLAGS)
+static char const *unit_seat_flags_strings[] =
 {
 	"invisible",
 	"locked",
@@ -98,6 +90,12 @@ TAG_FLAGS(unit_seat_flags, NUMBER_OF_UNIT_SEAT_FLAGS)
 	"not valid without driver",
 	"allow AI noncombatants",
 	"boarding seat"
+};
+
+static flags_definition const unit_seat_flags =
+{
+	NUMBER_OF_UNIT_SEAT_FLAGS,
+	unit_seat_flags_strings
 };
 
 TAG_BLOCK(unit_seat_block, MAXIMUM_SEATS_PER_UNIT_DEFINITION, sizeof(unit_seat), NULL, NULL, NULL)
@@ -159,6 +157,20 @@ TAG_BLOCK(dialogue_variant_block, MAXIMUM_DIALOGUE_VARIANTS_PER_UNIT, sizeof(dia
 };
 
 static TAG_REFERENCE_DEFINITION(spawned_actor_reference, ACTOR_VARIANT_DEFINITION_TAG);
+
+static unsigned long unit_group_tags[] =
+{
+	BIPED_DEFINITION_TAG,
+	VEHICLE_DEFINITION_TAG,
+	NONE
+};
+
+static tag_reference_definition unit_reference =
+{
+	0,
+	NONE,
+	unit_group_tags
+};
 
 TAG_FLAGS(unit_flags, NUMBER_OF_UNIT_DEFINITION_FLAGS)
 {

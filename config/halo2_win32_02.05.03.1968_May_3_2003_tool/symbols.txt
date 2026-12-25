@@ -10356,7 +10356,7 @@ _dialogue_sound_reference = 0x007E0850 dialogue_definitions.obj size:0x10
 # unit_definitions.obj
 _unit_hud_reference_block = 0x007F44B8 unit_definitions.obj size:0x30
 _unit_camera_track_block = 0x007F4558 unit_definitions.obj size:0x30
-_unit_seat_block = 0x007F47A8 unit_definitions.obj size:0x34
+_unit_seat_block = 0x007F47A8 unit_definitions.obj size:0x30
 _powered_seat_block = 0x007F4910 unit_definitions.obj size:0x30
 _dialogue_variant_block = 0x007F49D8 unit_definitions.obj size:0x30
 _unit_flags = 0x007F4A94 unit_definitions.obj size:0x8
@@ -12088,3 +12088,7 @@ _spawned_actor_reference = 0x007F4A08 unit_definitions.obj size:0xC
 ?last_time@?BJI@??unit_update@@YA_NJ@Z@4JA = 0x0080DA40 units.obj size:0x4
 _unit_update_section = 0x0080DA48 units.obj size:0x5F8
 _unit_damage_aftermath_section = 0x0080E040 units.obj size:0x5F8
+_unit_seat_flags = 0x007418B8 unit_definitions.obj size:0x8
+_unit_seat_flags_strings = 0x007F4588 unit_definitions.obj size:0x30
+_unit_group_tags = 0x007F4A14 unit_definitions.obj size:0xC
+_unit_reference = 0x007F4A20 unit_definitions.obj size:0x10

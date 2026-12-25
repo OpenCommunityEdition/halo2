@@ -41,7 +41,7 @@ public:
 
 	static void tag_changed(void *user_data, long tag_index, long message);
 
-	CArray<long, long const&> tag_indices;
+	CArray<long, long> tag_indices;
 	CArray<c_bitmap_doc_plate, c_bitmap_doc_plate const&> plates;
 	long maximum_bitmap_count;
 

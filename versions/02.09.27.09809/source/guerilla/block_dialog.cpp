@@ -87,7 +87,7 @@ block_dialog::c_tag_block_filter_proc_wrapper::c_tag_block_filter_proc_wrapper(l
 
 bool block_dialog::c_tag_block_filter_proc_wrapper::sorts_before(long element_index0, long element_index1)
 {
-	return strcmp(m_name_strings[element_index0].text, m_name_strings[element_index1].text) < 0;
+	return strcmp(m_name_strings.element(element_index0).text, m_name_strings.element(element_index1).text) < 0;
 }
 
 bool block_dialog::c_tag_block_filter_proc_wrapper::includes(long element_index)
@@ -159,7 +159,7 @@ void block_dialog::SetModifiedFlag()
 
 	if (get_block() && get_block_information()->get_element() != NONE)
 	{
-		m_field_parent->on_block_element_modified(get_block(), get_block_information()->get_element());
+		m_field_parent->on_block_element_modified(static_cast<tag_block*>(field_info->address), get_block_information()->get_element());
 	}
 }
 
@@ -185,7 +185,9 @@ void block_dialog::postprocess()
 
 void block_dialog::change_element(int delta)
 {
-	if (GetCurrentMessage()->hwnd == GetSafeHwnd())
+	const MSG* message = GetCurrentMessage();
+
+	if (message->hwnd == GetSafeHwnd())
 	{
 		block_information* parent_field = field_info->get_parent_field();
 
@@ -310,9 +312,9 @@ void block_dialog::refresh_block_list()
 
 		if (m_sorted_elements.get())
 		{
-			c_tag_block_filter_proc_wrapper filter(field_info->tag_info->get_tag_index(), get_block());
+			c_tag_block_filter_proc_wrapper filter(field_info->tag_info->get_tag_index(), static_cast<tag_block*>(field_info->address));
 
-			m_sorted_elements->build(get_block()->count, &filter);
+			m_sorted_elements->build(static_cast<tag_block*>(field_info->address)->count, &filter);
 		}
 	}
 }
@@ -325,7 +327,7 @@ void block_dialog::check_blockname(field_information* field)
 
 		if (get_block() && get_block_information()->get_element() != NONE)
 		{
-			m_field_parent->on_block_element_modified(get_block(), get_block_information()->get_element());
+			m_field_parent->on_block_element_modified(static_cast<tag_block*>(field_info->address), get_block_information()->get_element());
 		}
 	}
 }
@@ -458,7 +460,8 @@ void block_dialog::OnBlockDropdown()
 void block_dialog::OnBlockSelectionOK()
 {
 	long element_count = get_block()->count;
-	long element_index = get_element_index_from_list(MIN(m_block_list.GetCurSel(), element_count - 1));
+	long list_index = MIN(m_block_list.GetCurSel(), element_count - 1);
+	long element_index = get_element_index_from_list(list_index);
 
 	if (element_index != get_block_information()->get_element() && update(TRUE))
 	{
@@ -598,7 +601,7 @@ void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 		bool read_only = !can_be_modified();
 		bool hide_buttons = m_wide || read_only;
 
-		m_block_list.EnableWindow(get_element_count() > 0 ? SW_SHOW : SW_HIDE);
+		m_block_list.EnableWindow(get_block() && get_block()->count > 0 ? SW_SHOW : SW_HIDE);
 		m_add_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
 		m_insert_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
 		m_duplicate_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);

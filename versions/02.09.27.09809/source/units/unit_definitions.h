@@ -88,7 +88,11 @@ enum e_unit_definition_flags
 
 enum
 {
-	MAXIMUM_SEATS_PER_UNIT_DEFINITION = 32
+	MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS = 2,
+	MAXIMUM_POSTURES_PER_UNIT = 20,
+	MAXIMUM_SEATS_PER_UNIT_DEFINITION = 32,
+	MAXIMUM_INITIAL_WEAPONS_PER_UNIT = 4,
+	MAXIMUM_DIALOGUE_VARIANTS_PER_UNIT = 16
 };
 
 /* ---------- types */
@@ -110,6 +114,10 @@ struct s_unit_camera
 
 struct unit_seat_acceleration
 {
+#ifdef TAG_BUILD
+	void postprocess();
+#endif
+
 	real_vector3d scale;
 	real action_limit;
 	real attachment_limit;
@@ -156,6 +164,17 @@ struct s_unit_lipsync_scales
 {
 	real attack_weight;
 	real decay_weight;
+};
+
+struct s_unit_additional_node_names
+{
+	string_id preferred_gun_node;
+};
+
+struct s_posture_definition
+{
+	string_id name;
+	real_vector3d pill_offset;
 };
 
 struct unit_hud_reference
@@ -219,7 +238,7 @@ struct _unit_definition
 	tag_reference obstacle_smash_damage;
 	short blip_type;
 	short item_owner_size;
-	tag_block postures;
+	tag_block postures;                           /* s_posture_definition */
 	tag_block new_hud_interfaces;                 /* unit_hud_reference */
 	tag_block dialogue_variants;                  /* dialogue_variant_definition */
 	real grenade_velocity;
@@ -262,5 +281,11 @@ long unit_definition_get_seat_active_hud_index(unit_definition const *unit_defin
 long unit_definition_get_active_new_hud_index(unit_definition const *unit_definition, bool in_multiplayer);
 long unit_definition_get_seat_active_new_hud_index(unit_definition const *unit_definition, short seat_index, bool in_multiplayer);
 unit_seat *unit_definition_find_seat(unit_definition *definition, string_id seat_label);
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition global_ai_seat_type_enum;
+#endif
 
 #endif // __UNIT_DEFINITIONS_H__

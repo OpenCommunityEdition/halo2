@@ -931,11 +931,8 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 	{
 		SET_FLAG(material_flags, _connected_material_render_bit, true);
 		SET_FLAG(material_flags, _connected_material_has_shader_bit, has_shader);
-	}
 
-	if (material_type == _connected_material_type_normal)
-	{
-		if (TEST_FLAG(parsed_flags, _parsed_material_collision_only_bit) || TEST_FLAG(parsed_flags, _parsed_material_large_collideable_bit))
+		if (material_type == _connected_material_type_normal && (TEST_FLAG(parsed_flags, _parsed_material_collision_only_bit) || TEST_FLAG(parsed_flags, _parsed_material_large_collideable_bit)))
 		{
 			if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_collision_bit))
 			{
@@ -1589,7 +1586,9 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 
 		if (node_index != NONE)
 		{
-			_snprintf(node_name, sizeof(node_name), " %s", intermediate_geometry->nodes.get_element(node_index)->name);
+			intermediate_node const *intermediate_node = intermediate_geometry->nodes.get_element(node_index);
+
+			_snprintf(node_name, sizeof(node_name), " %s", intermediate_node->name);
 			node_name[sizeof(node_name) - 1] = '\0';
 		}
 
@@ -1954,6 +1953,7 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 		intermediate_instance_path const *instance_path = intermediate_geometry->instance_paths.get_element(palette_index);
 		connected_environment_object_palette_entry *palette_entry = environment_object_palette.get_element(first_palette_index + palette_index);
 
+		match_assert(THIS_FILE, 2480, sizeof(palette_entry->name) == sizeof(instance_path->path));
 		csstrnzcpy(palette_entry->name, instance_path->path, sizeof(palette_entry->name));
 	}
 
@@ -2033,7 +2033,6 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 			else
 			{
 				long point_node_indices[k_vertices_per_triangle_count];
-				bool found_section = false;
 				long node_index;
 
 				for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
@@ -2042,6 +2041,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 				}
 
 				node_index = find_triangle_node_index(point_node_indices);
+				section_index = NONE;
 
 				if (material->section_indices.count > 0)
 				{
@@ -2054,26 +2054,22 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 						if (sections.get_element(test_section_index)->node_index == node_index)
 						{
 							section_index = test_section_index;
-							found_section = true;
 							break;
 						}
 					}
 				}
 				else
 				{
-					for (section_index = 0; section_index < sections.count; section_index++)
+					long test_section_index;
+
+					for (test_section_index = 0; test_section_index < sections.count; test_section_index++)
 					{
-						if (sections.get_element(section_index)->node_index == node_index)
+						if (sections.get_element(test_section_index)->node_index == node_index)
 						{
-							found_section = true;
+							section_index = test_section_index;
 							break;
 						}
 					}
-				}
-
-				if (!found_section)
-				{
-					section_index = NONE;
 				}
 			}
 
@@ -2120,7 +2116,6 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 		{
 			intermediate_vertex const *intermediate_vertex = intermediate_geometry->vertices.get_element(intermediate_vertex_index);
 			bool attached = false;
-			long section_index;
 
 			progress_update(intermediate_vertex_index, intermediate_geometry->vertices.count);
 

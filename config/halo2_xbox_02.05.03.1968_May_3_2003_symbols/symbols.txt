@@ -1830,3 +1830,5 @@ _one_over_unsigned_short_max = 0x00708B94 bitmap_utilities.obj size:0x4
 ?filter_coefficients@?1??bitmap_smooth@@YAXPAUbitmap_data@@M@Z@4PAFA = 0x00D934F8 bitmap_utilities.obj size:0x14
 ?negative_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA = 0x00D93510 bitmap_utilities.obj size:0x200
 ?positive_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA = 0x00D93710 bitmap_utilities.obj size:0x200
+?player_has_allies@@YA_NJ@Z = 0x001C76D0 dead_camera.obj
+?player_get_next_player_with_a_unit@@YAJJJ_N@Z = 0x001C7750 dead_camera.obj

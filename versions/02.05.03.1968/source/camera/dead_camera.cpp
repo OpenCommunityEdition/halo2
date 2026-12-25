@@ -106,16 +106,16 @@ void dead_camera_update(void *camera_data, camera_control const *controls, obser
 
 static bool player_has_allies(long player_index)
 {
-	c_data_iterator<player_datum> iterator;
+	c_data_iterator<player_datum> player_iterator;
 	long team_index = player_get(player_index)->team_index;
 	bool has_allies = false;
 
-	iterator.begin(player_data);
-	while (iterator.next())
+	player_iterator.begin(player_data);
+	while (player_iterator.next())
 	{
-		player_datum const *player = iterator.get_datum();
+		player_datum const *player = player_iterator.get_datum();
 
-		if (iterator.get_index() != player_index && player->team_index == team_index)
+		if (player_iterator.get_index() != player_index && player->team_index == team_index)
 		{
 			has_allies = true;
 			break;
@@ -127,33 +127,33 @@ static bool player_has_allies(long player_index)
 
 static long player_get_next_player_with_a_unit(long player_index, long old_player_index, bool match_team)
 {
-	c_data_iterator<player_datum> iterator;
+	c_data_iterator<player_datum> player_iterator;
 	long team_index = match_team ? player_get(player_index)->team_index : NONE;
-	long new_player_index = NONE;
+	long found_player_index = NONE;
 
-	iterator.begin(player_data);
-	while (iterator.next())
+	player_iterator.begin(player_data);
+	while (player_iterator.next())
 	{
-		player_datum const *player = iterator.get_datum();
+		player_datum const *player = player_iterator.get_datum();
 
-		if (iterator.get_index() != player_index && player->unit_index != NONE && (!match_team || player->team_index == team_index))
+		if (player_iterator.get_index() != player_index && player->unit_index != NONE && (!match_team || player->team_index == team_index))
 		{
-			if (new_player_index == NONE)
+			if (found_player_index == NONE)
 			{
-				new_player_index = iterator.get_index();
+				found_player_index = player_iterator.get_index();
 			}
-			else if (DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.get_index()) > DATUM_INDEX_TO_ABSOLUTE_INDEX(old_player_index))
+			else if (DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.get_index()) > DATUM_INDEX_TO_ABSOLUTE_INDEX(old_player_index))
 			{
-				new_player_index = iterator.get_index();
+				found_player_index = player_iterator.get_index();
 				break;
 			}
 		}
 	}
 
-	if (new_player_index == NONE)
+	if (found_player_index == NONE)
 	{
-		new_player_index = old_player_index;
+		found_player_index = old_player_index;
 	}
 
-	return new_player_index;
+	return found_player_index;
 }

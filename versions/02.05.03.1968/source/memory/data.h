@@ -141,17 +141,17 @@ public:
 		return m_datum != NULL;
 	}
 
-	t_type *get_datum() const
+	t_type *get_datum()
 	{
 		return m_datum;
 	}
 
-	long get_index() const
+	long get_index()
 	{
 		return m_iterator.index;
 	}
 
-	short get_absolute_index() const
+	short get_absolute_index()
 	{
 		return (short)DATUM_INDEX_TO_ABSOLUTE_INDEX(m_iterator.index);
 	}

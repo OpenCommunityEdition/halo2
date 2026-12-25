@@ -17,7 +17,7 @@ struct s_network_globals
 {
 	bool initialized;
 	bool time_locked;
-	unsigned long locked_time;
+	unsigned long time_locked_timestamp;
 	long bitstream_debug_mode;
 	bool disable_timeout;
 	bool print_all_traffic;

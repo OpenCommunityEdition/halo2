@@ -40,10 +40,11 @@ public:
 	virtual bool receive_out_of_band_packet(transport_address const *incoming_address, c_bitstream *packet);
 	bool send_message_broadcast(long message_type, long message_size, void const *message_data);
 	bool send_message_directed(transport_address const *outgoing_address, long message_type, long message_size, void const *message_data);
-	void send_all_pending_messages();
-	void send_pending_messages_to_address(transport_address const *outgoing_address);
+	void send_pending_messages();
 
 private:
+	static long const k_network_gateway_outgoing_packet_buffer_size = 1024;
+
 	bool read_packet_header(c_bitstream *packet);
 	void write_packet_header();
 
@@ -52,7 +53,7 @@ private:
 	c_network_message_type_collection const *m_message_types;
 	c_network_message_handler *m_message_handler;
 	bool m_outgoing_packet_pending;
-	byte m_outgoing_packet_storage[k_network_link_maximum_game_data_size];
+	byte m_outgoing_packet_storage[k_network_gateway_outgoing_packet_buffer_size];
 	transport_address m_outgoing_packet_address;
 	c_bitstream m_outgoing_packet;
 };

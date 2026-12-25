@@ -250,21 +250,16 @@ light_definition *light_get_definition(s_scenario_light const &light)
 
 short light_get_type(s_scenario_light const &light)
 {
-	light_definition *definition;
-
 	if (TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit))
 	{
 		return light.light.type;
 	}
-
-	definition = light_get_definition(light);
-
-	if (definition)
+	else
 	{
-		return definition->geometry.geometry_type;
-	}
+		light_definition const *definition = light_get_definition(light);
 
-	return _light_type_projective;
+		return definition ? definition->geometry.geometry_type : (short)_light_type_projective;
+	}
 }
 
 real light_get_actual_value(s_scenario_light const &light, real const &value, real (*get_default_value)(light_definition const *definition), bool default_if_zero)

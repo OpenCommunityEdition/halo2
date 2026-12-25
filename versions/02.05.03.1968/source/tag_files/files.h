@@ -10,22 +10,22 @@
 
 enum
 {
-	k_maximum_filename_length = 256
+	MAXIMUM_FILENAME_LENGTH = 255,
+	k_maximum_filename_length = MAXIMUM_FILENAME_LENGTH + 1
 };
 
 enum
 {
 	_permission_read_bit = 0,
 	_permission_write_bit,
-	_permission_write_append_bit,
-	_permission_write_allow_read_bit,
+	_permission_append_bit,
 	NUMBER_OF_PERMISSION_FLAGS
 };
 
 enum
 {
 	FILE_REFERENCE_SIZE = 272,
-	FIND_FILE_DATA_SIZE = 904
+	FIND_FILE_DATA_SIZE = 648
 };
 
 enum
@@ -66,10 +66,6 @@ enum
 enum
 {
 	_file_open_silent_bit = NUMBER_OF_PERMISSION_FLAGS,
-	_file_open_temporary_bit,
-	_file_open_delete_on_close_bit,
-	_file_open_random_access_bit,
-	_file_open_sequential_scan_bit,
 	NUMBER_OF_FILE_OPEN_FLAGS
 };
 
@@ -85,28 +81,6 @@ enum
 	NUMBER_OF_FILE_OPEN_ERROR_FLAGS
 };
 
-enum e_file_timer_type
-{
-	_file_timer_type_create = 0,
-	_file_timer_type_set_writeable,
-	_file_timer_type_delete,
-	_file_timer_type_exists,
-	_file_timer_type_rename,
-	_file_timer_type_copy_to,
-	_file_timer_type_open,
-	_file_timer_type_close,
-	_file_timer_type_set_position,
-	_file_timer_type_get_eof,
-	_file_timer_type_set_eof,
-	_file_timer_type_read,
-	_file_timer_type_between_reads,
-	_file_timer_type_write,
-	_file_timer_type_get_last_modification_date,
-	_file_timer_type_get_size,
-	_file_timer_type_read_only,
-	k_number_of_file_timer_types
-};
-
 /* ---------- types */
 
 struct file_reference
@@ -120,7 +94,7 @@ struct file_reference_info
 	unsigned long signature;
 	word flags;
 	short location;
-	char path[k_maximum_filename_length];
+	char path[MAXIMUM_FILENAME_LENGTH + 1];
 };
 
 struct file_handle
@@ -137,8 +111,6 @@ struct file_last_modification_date
 {
 	char data[8];
 };
-
-/* An assert spells it like this. */
 
 /* ---------- prototypes */
 
@@ -157,7 +129,7 @@ bool file_write(file_reference *file, unsigned long count, void const *buffer);
 bool file_read_from_position(file_reference *file, unsigned long position, unsigned long count, bool silent, void *buffer);
 bool file_write_to_position(file_reference *file, unsigned long position, unsigned long count, void const *buffer);
 bool file_get_last_modification_date(file_reference const *file, file_last_modification_date *date);
-int file_compare_last_modification_dates(file_last_modification_date const *date1, file_last_modification_date const *date2);
+int file_compare_last_modification_dates(file_last_modification_date *date1, file_last_modification_date *date2);
 void get_current_file_time(file_last_modification_date *date);
 bool file_get_size(file_reference const *file, unsigned long *size);
 void find_files_start(find_file_data *out_find_file_data, unsigned long flags, file_reference const *directory);
@@ -198,11 +170,11 @@ void file_create_parent_directories_if_not_present(file_reference *reference);
 bool file_create(file_reference *file);
 bool file_open(file_reference *file, unsigned long flags, unsigned long *pErrorCode);
 bool file_close(file_reference *file);
-void file_printf(file_reference *reference, char const *format, ...);
+void file_printf(file_reference *reference, char *format, ...);
 
 /* ---------- globals */
 
-extern char file_location_volume_names[NUMBER_OF_FILE_REFERENCE_LOCATIONS][k_maximum_filename_length];
+extern char file_location_volume_names[NUMBER_OF_FILE_REFERENCE_LOCATIONS][MAXIMUM_FILENAME_LENGTH + 1];
 
 /* ---------- inline code */
 

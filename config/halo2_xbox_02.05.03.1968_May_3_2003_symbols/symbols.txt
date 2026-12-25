@@ -2067,3 +2067,7 @@ _g_string_id_storage = 0x00AA6A10 tag_groups.obj size:0x20000
 _g_string_id_index_buffer = 0x00AC6A10 tag_groups.obj size:0x4000
 _g_string_id_count = 0x00ACAA10 tag_groups.obj size:0x4
 _g_string_id_buffers_offset = 0x00ACAA14 tag_groups.obj size:0x4
+?file_error@@YAXPBDPBUfile_reference@@@Z = 0x0002D6B0 files_windows.obj
+
+# files.obj
+?file_location_volume_names@@3PAY0BAA@DA = 0x0087F8C8 files.obj size:0x200

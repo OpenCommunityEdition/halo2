@@ -120,6 +120,7 @@ typedef float real;
 #define TEST_MASK(flags, mask) (((flags) & (mask)) != 0)
 #define TEST_BIT(flags, bit) (((flags) & FLAG(bit)) != 0)
 #define SET_FLAG(flags, bit, value) ((value) ? ((flags) |= FLAG(bit)) : ((flags) &= ~FLAG(bit)))
+#define VALID_FLAGS(flags, count) VALID_BITS(flags, count)
 #define VALID_BITS(flags, count) (!((count) < SIZEOF_BITS(flags) && ((flags) >> (count)) != 0))
 #define SET_BIT(flags, bit, value) SET_FLAG(flags, bit, value)
 #define MASK(count) (FLAG(count) - 1)

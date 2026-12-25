@@ -35,9 +35,9 @@ void real_vector2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_REAL_VECTOR2D_J, m_j_edit);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR2D_I, ((real_vector2d*)m_field_info->address)->i);
-		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR2D_J, ((real_vector2d*)m_field_info->address)->j);
+		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR2D_I, ((real_vector2d*)field_info->address)->i);
+		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR2D_J, ((real_vector2d*)field_info->address)->j);
 	}
 }

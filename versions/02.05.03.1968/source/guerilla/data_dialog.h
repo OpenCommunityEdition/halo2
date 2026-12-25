@@ -18,7 +18,7 @@ public:
 	data_dialog();
 	virtual ~data_dialog();
 
-	virtual int create(CWnd* parent, field_information* field_info);
+	virtual int create(CWnd* parent, field_information* field);
 
 	enum
 	{

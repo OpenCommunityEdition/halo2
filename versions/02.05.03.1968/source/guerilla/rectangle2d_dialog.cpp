@@ -29,12 +29,12 @@ void rectangle2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_RECTANGLE2D_Y1, m_y1_edit);
 	DDX_Control(data_exchange, IDC_RECTANGLE2D_X1, m_x1_edit);
 	CheckEnablement(data_exchange);
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_Y0, ((rectangle2d*)m_field_info->address)->y0);
-		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_X0, ((rectangle2d*)m_field_info->address)->x0);
-		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_Y1, ((rectangle2d*)m_field_info->address)->y1);
-		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_X1, ((rectangle2d*)m_field_info->address)->x1);
+		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_Y0, ((rectangle2d*)field_info->address)->y0);
+		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_X0, ((rectangle2d*)field_info->address)->x0);
+		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_Y1, ((rectangle2d*)field_info->address)->y1);
+		TolerantDDX_Text(data_exchange, IDC_RECTANGLE2D_X1, ((rectangle2d*)field_info->address)->x1);
 	}
 }
 

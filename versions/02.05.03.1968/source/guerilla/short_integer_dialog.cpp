@@ -26,7 +26,7 @@ void short_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_SHORT_INTEGER, m_value_edit);
 	CheckEnablement(data_exchange);
 
-	short* value = (short*)m_field_info->address;
+	short* value = (short*)field_info->address;
 	if (value)
 	{
 		TolerantDDX_Text(data_exchange, IDC_SHORT_INTEGER, *value);

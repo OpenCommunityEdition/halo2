@@ -41,38 +41,8 @@ public:
 		m_status_bar = m_hWndStatusBar;
 		load_window_pref(m_hWnd);
 
-		CRect client_rect;
-
-		GetClientRect(&client_rect);
-		if (client_rect.Width() <= 0 || client_rect.Height() <= 0)
-		{
-			CRect window_rect;
-			CSize render_size = get_render_screen_dimensions();
-
-			GetWindowRect(&window_rect);
-			UpdateBarsPosition(client_rect);
-			window_rect.right += render_size.cx - client_rect.right;
-			window_rect.bottom += render_size.cy - client_rect.bottom;
-			window_rect.right -= window_rect.left;
-			window_rect.bottom -= window_rect.top;
-			window_rect.left = 0;
-			window_rect.top = 0;
-			MoveWindow(&window_rect);
-			UpdateLayout();
-		}
-
-		RECT status_bar_rect;
-		int parts[3];
-
-		m_status_bar.SetSimple(FALSE);
-		m_status_bar.GetClientRect(&status_bar_rect);
-		parts[0] = (status_bar_rect.right - status_bar_rect.left) / 3u;
-		parts[1] = 2 * (status_bar_rect.right - status_bar_rect.left) / 3u;
-		parts[2] = -1;
-		m_status_bar.SetParts(3, parts);
-		m_status_bar.SetText(0, "Boogasdga");
-		m_status_bar.SetText(1, "Hello");
-		m_status_bar.SetText(2, "Blah");
+		fit_to_render_screen();
+		initialize_status_bar();
 		editor_set_main_status_bar(m_status_bar);
 		global_editor_facade->add_view(&m_view);
 
@@ -106,6 +76,46 @@ public:
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		return CMDIChildWindowImpl<CChildFrame>::PreTranslateMessage((MSG *)lParam);
+	}
+
+	/* Without a stored place the window gets the size at which the view is as large as the picture. */
+	void fit_to_render_screen()
+	{
+		CRect client_rect;
+
+		GetClientRect(&client_rect);
+		if (client_rect.Width() <= 0 || client_rect.Height() <= 0)
+		{
+			CRect window_rect;
+			CSize render_size = get_render_screen_dimensions();
+
+			GetWindowRect(&window_rect);
+			UpdateBarsPosition(client_rect);
+			window_rect.right += render_size.cx - client_rect.right;
+			window_rect.bottom += render_size.cy - client_rect.bottom;
+			window_rect.right -= window_rect.left;
+			window_rect.bottom -= window_rect.top;
+			window_rect.left = 0;
+			window_rect.top = 0;
+			MoveWindow(&window_rect);
+			UpdateLayout();
+		}
+	}
+
+	void initialize_status_bar()
+	{
+		CRect client_rect;
+		int parts[3];
+
+		m_status_bar.SetSimple(FALSE);
+		m_status_bar.GetClientRect(&client_rect);
+		parts[0] = client_rect.Width() / 3u;
+		parts[1] = 2 * client_rect.Width() / 3u;
+		parts[2] = -1;
+		m_status_bar.SetParts(3, parts);
+		m_status_bar.SetText(0, "Boogasdga");
+		m_status_bar.SetText(1, "Hello");
+		m_status_bar.SetText(2, "Blah");
 	}
 
 	CMdid3dView m_view;

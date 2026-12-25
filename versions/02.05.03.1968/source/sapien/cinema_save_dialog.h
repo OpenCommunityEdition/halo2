@@ -17,11 +17,6 @@ public:
 		IDD = IDD_CINEMA_SAVE
 	};
 
-	CCinemaSaveDlg(char const *type)
-	{
-		m_type = type;
-	}
-
 	BEGIN_MSG_MAP(CCinemaSaveDlg)
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
 		COMMAND_ID_HANDLER(ID_APP_ABOUT, OnAppAbout)

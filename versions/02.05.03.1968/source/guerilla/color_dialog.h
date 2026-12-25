@@ -41,7 +41,7 @@ protected:
 	CStatic m_labels[MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS];
 	FieldCEdit m_edits[MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS];
 	CButton m_color_button;
-	short m_style;
+	short style;
 	bool m_is_real;
 };
 

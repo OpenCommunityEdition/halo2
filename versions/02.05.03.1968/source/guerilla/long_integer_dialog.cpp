@@ -26,9 +26,9 @@ void long_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_LONG_INTEGER, m_long_integer);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_LONG_INTEGER, *(long*)m_field_info->address);
+		TolerantDDX_Text(data_exchange, IDC_LONG_INTEGER, *(long*)field_info->address);
 	}
 }
 

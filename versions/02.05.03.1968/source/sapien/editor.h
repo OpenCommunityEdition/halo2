@@ -43,6 +43,7 @@ bool editor_set_registry_string(char const *name, char *string);
 
 /* ---------- globals */
 
+extern char directory[];
 extern char current_directory[];
 extern render_projection editor_render_projection;
 extern render_camera editor_render_camera;

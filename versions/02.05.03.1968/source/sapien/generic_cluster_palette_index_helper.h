@@ -19,8 +19,8 @@ template<typename T>
 class generic_cluster_palette_index_helper : public cluster_palette_index_helper
 {
 public:
-	generic_cluster_palette_index_helper(T *offset) :
-		offset(offset)
+	generic_cluster_palette_index_helper(T *index_offset) :
+		offset(index_offset)
 	{
 		match_assert(GENERIC_CLUSTER_PALETTE_INDEX_HELPER_H, 20, (long)offset>=0 && (long)offset<sizeof(structure_cluster));
 		match_assert(GENERIC_CLUSTER_PALETTE_INDEX_HELPER_H, 21, (long)offset+sizeof(T)>0 && (long)offset+sizeof(T)<=sizeof(structure_cluster));

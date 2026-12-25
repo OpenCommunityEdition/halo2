@@ -44,7 +44,7 @@ public:
 	virtual bool IsValidText(CString text)
 	{
 		char* end;
-		double value = strtod(text, &end);
+		real value = (real)strtod(text, &end);
 
 		return (0.0f <= value && value <= 1.0f && end && !*end) || text == ".";
 	}

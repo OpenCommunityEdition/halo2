@@ -35,7 +35,7 @@ public:
 		GetWindowRect(window, &window_rect);
 		ScreenToClient(parent, (POINT *)&window_rect.left);
 		ScreenToClient(parent, (POINT *)&window_rect.right);
-		editor_set_registry_data(m_registry_name, window_rect);
+		editor_set_registry_binary(m_registry_name, &window_rect, sizeof(window_rect));
 	}
 
 private:

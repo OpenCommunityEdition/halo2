@@ -1,8 +1,6 @@
 /* ---------- headers */
 
-#include <vector>
-
-#include "cseries/cseries.h"
+#include "stdafx.h"
 #include "math/color_math.h"
 #include "physics/collision_bsp_definitions.h"
 #include "rasterizer/rasterizer_debug.h"

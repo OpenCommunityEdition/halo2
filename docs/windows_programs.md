@@ -20,8 +20,11 @@ Look here before you start, and pull often. Put your name behind what you take a
 | Part | Taken by | Since |
 |---|---|---|
 | `guerilla`, `sapien`, `blam`: all files, new and shared | MrBruh's agents | December 25 2026, 20:20 NZDT |
-| `tool`: `import_font`, `build_atlas`, `sectors_generate_intersection` | MrBruh's agents | the same |
+| `tool`: `import_font`, `build_atlas`, `sectors_generate_intersection` | free (MrBruh's agents stopped at 21:15; what they found is in [project.md](project.md)) | |
 | `tool`: names and sizes of data in `symbols.txt` | bnunu | seen in the commits of the same evening |
+
+MrBruh's 64 agents have every file of the first line divided among them, also those that are not in the repository yet, and push each one as
+soon as it compiles and matches, several times an hour. So a missing file of `guerilla`, `sapien` or `blam` is not free.
 
 If you are already working on a file of the first line, write it into a line of its own: it is left to you then.
 

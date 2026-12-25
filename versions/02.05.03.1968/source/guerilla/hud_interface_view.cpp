@@ -56,8 +56,7 @@ void hud_interface_view::OnDraw(CDC* dc)
 {
 	hud_interface_view_doc* document = static_cast<hud_interface_view_doc*>(GetDocument());
 	BITMAP bitmap;
-	long x;
-	long y;
+	CPoint position;
 
 	GdiFlush();
 	dc->BitBlt(0, 0, HUD_INTERFACE_VIEW_WIDTH, HUD_INTERFACE_VIEW_HEIGHT, NULL, 0, 0, BLACKNESS);
@@ -78,31 +77,35 @@ void hud_interface_view::OnDraw(CDC* dc)
 			switch (document->absolute_placements[interface_index].corner)
 			{
 				case _hud_top_left:
-					x = splat.placement->offset.x;
-					y = splat.placement->offset.y;
+					position.x = splat.placement->offset.x;
+					position.y = splat.placement->offset.y;
 					break;
 				case _hud_top_right:
-					x = HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth;
-					y = splat.placement->offset.y;
+					position.x = HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth;
+					position.y = splat.placement->offset.y;
 					break;
 				case _hud_bottom_left:
-					x = splat.placement->offset.x;
-					y = HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight;
+					position.x = splat.placement->offset.x;
+					position.y = HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight;
 					break;
 				case _hud_bottom_right:
-					x = HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth;
-					y = HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight;
+					position.x = HUD_INTERFACE_VIEW_WIDTH - splat.placement->offset.x - bitmap.bmWidth;
+					position.y = HUD_INTERFACE_VIEW_HEIGHT - splat.placement->offset.y - bitmap.bmHeight;
 					break;
 			}
 
-			if (splat.number)
+			if (!splat.number)
+			{
+				dc->TransparentBlt(position.x, position.y, bitmap.bmWidth, bitmap.bmHeight, &m_bitmap_dc, 0, 0, bitmap.bmWidth, bitmap.bmHeight, 0);
+			}
+			else
 			{
 				hud_number_definition* number_definition = document->number_definition;
 				short number = HUD_INTERFACE_VIEW_TEST_NUMBER;
 
-				if (!(document->absolute_placements[interface_index].corner & 1))
+				if (!((byte)document->absolute_placements[interface_index].corner & 1))
 				{
-					x += (splat.number->digits - 1) * number_definition->screen_width;
+					position.x += (splat.number->digits - 1) * number_definition->screen_width;
 				}
 
 				for (short digit_index = 0; digit_index < splat.number->digits; digit_index++)
@@ -115,15 +118,10 @@ void hud_interface_view::OnDraw(CDC* dc)
 						break;
 					}
 
-					dc->TransparentBlt((short)x, (short)y, number_definition->character_width, bitmap.bmHeight, &m_bitmap_dc,
-						digit * number_definition->character_width, 0, number_definition->character_width, bitmap.bmHeight, 0);
-					x -= number_definition->screen_width;
+					::TransparentBlt(*dc, (short)position.x, (short)position.y, number_definition->character_width, bitmap.bmHeight, m_bitmap_dc, digit * number_definition->character_width, 0, number_definition->character_width, bitmap.bmHeight, 0);
+					position.x -= number_definition->screen_width;
 					number = next_number;
 				}
-			}
-			else
-			{
-				dc->TransparentBlt(x, y, bitmap.bmWidth, bitmap.bmHeight, &m_bitmap_dc, 0, 0, bitmap.bmWidth, bitmap.bmHeight, 0);
 			}
 		}
 	}

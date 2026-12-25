@@ -44,13 +44,13 @@ node_factory_initialization_data::node_factory_initialization_data()
 }
 
 node_factory_initialization_data::node_factory_initialization_data(const node_factory_initialization_data &data)
-	: parent_factory(data.parent_factory), extractor(data.extractor), user_interface(data.user_interface), visual_info(data.visual_info), view_types(data.view_types)
+	: parent_factory(data.parent_factory), extractor_factory(data.extractor_factory), user_interface(data.user_interface), visual_info(data.visual_info), view_types(data.view_types)
 {
 }
 
 node_factory_initialization_data &node_factory_initialization_data::set_extractor(const boost::shared_ptr<field_extractor_factory> &extractor)
 {
-	this->extractor = extractor;
+	extractor_factory = extractor;
 
 	return *this;
 }
@@ -71,7 +71,7 @@ node_factory_initialization_data &node_factory_initialization_data::set_visual_i
 
 node_factory_initialization_data &node_factory_initialization_data::set_extractor(field_extractor_factory *extractor)
 {
-	this->extractor.reset(extractor);
+	extractor_factory.reset(extractor);
 
 	return *this;
 }

@@ -37,11 +37,7 @@ public:
 	void end_recording();
 	bool recording_successful();
 	char *stream();
-
-	long stream_size()
-	{
-		return m_stream_size;
-	}
+	long stream_size();
 
 private:
 	bool write_header(byte event_type);

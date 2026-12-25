@@ -120,6 +120,11 @@ static dump_object *dump_objects_new(void)
 	return objects;
 }
 
+inline bool dump_object_equal(dump_object const *object0, dump_object const *object1)
+{
+	return object0->size == object1->size && (!object0->data || !object1->data || csmemcmp(object0->data, object1->data, object0->size) == 0);
+}
+
 static bool dump_objects_compare(objects_dump_update_header *headers, dump_object **dumps, short dump_count)
 {
 	bool equal = true;
@@ -139,7 +144,7 @@ static bool dump_objects_compare(objects_dump_update_header *headers, dump_objec
 					equal = false;
 				}
 
-				if (object0->size != object1->size || object0->data && object1->data && csmemcmp(object0->data, object1->data, object0->size) != 0)
+				if (!dump_object_equal(object0, object1))
 				{
 					byte buffer[MAXIMUM_DUMP_OBJECT_SIZE];
 					byte *data0 = (byte *)object0->data;

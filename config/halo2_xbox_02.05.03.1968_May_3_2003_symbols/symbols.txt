@@ -3231,3 +3231,5 @@ _memory_unit_mapfile_paths = 0x007DEBB0 saved_game_files.obj size:0x24
 constant 0x007FC000 game_state.obj
 _k_network_session_type_names = 0x00803724 network_session.obj size:0x8
 _k_network_session_state_names = 0x0080372C network_session.obj size:0x30
+# structure_runtime_decals.obj
+_structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4

@@ -77,7 +77,7 @@ public:
 
 		if (iter != persist_objects.end())
 		{
-			persist_objects.erase(iter);
+			dynamic_array_delete_element(&persist_objects, iter - persist_objects.begin());
 		}
 	}
 
@@ -203,32 +203,30 @@ public:
 
 		file_reference_create_from_path(&file, SAPIEN_CONFIGURATION_FILE, false);
 
+		bool success = true;
+
 		if (!file_exists(&file))
 		{
 			file_create_parent_directories_if_not_present(&file);
-
-			if (!file_create(&file))
-			{
-				MessageBox(NULL, "Could not save sapien configuration file... sorry :*(", "Whoops", MB_ICONINFORMATION);
-				return;
-			}
+			success = file_create(&file);
 		}
 
-		if (!file_open(&file, FLAG(_permission_write_bit), &error))
+		if (success && file_open(&file, FLAG(_permission_write_bit), &error))
+		{
+			for (dynamic_array_wrapper<map_persist_datum *>::iterator iter = map_data.begin(); iter != map_data.end(); ++iter)
+			{
+				file_write(&file, strlen((*iter)->map_name) + 1, (*iter)->map_name);
+				file_write(&file, sizeof((*iter)->pos), &(*iter)->pos);
+				file_write(&file, (*iter)->pos, &(*iter)->data[0]);
+			}
+
+			file_write(&file, 1, "");
+			file_close(&file);
+		}
+		else
 		{
 			MessageBox(NULL, "Could not save sapien configuration file... sorry :*(", "Whoops", MB_ICONINFORMATION);
-			return;
 		}
-
-		for (dynamic_array_wrapper<map_persist_datum *>::iterator iter = map_data.begin(); iter != map_data.end(); ++iter)
-		{
-			file_write(&file, strlen((*iter)->map_name) + 1, (*iter)->map_name);
-			file_write(&file, sizeof((*iter)->pos), &(*iter)->pos);
-			file_write(&file, (*iter)->pos, &(*iter)->data[0]);
-		}
-
-		file_write(&file, 1, "");
-		file_close(&file);
 	}
 
 	void load_for_new_map()

@@ -12735,3 +12735,6 @@ _cutscene_title_justification_enum_definition_strings = 0x007E7AB0 scenario_defi
 _unmerged_scenario_blocks = 0x007E8F88 scenario_definitions.obj size:0x24
 outside 0x007E80A0 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
 constant 0x800000 units.obj
+
+# synchronize_environment_objects.obj: the catch block of basic_string::_Copy returns the address where to go on
+outside 0x0040A15D synchronize_environment_objects.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D

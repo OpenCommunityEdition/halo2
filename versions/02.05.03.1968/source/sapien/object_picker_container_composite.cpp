@@ -56,11 +56,11 @@ object_picker_container_composite::object_picker_container_composite(object_pick
 
 long object_picker_container_composite::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
+	match_assert(THIS_FILE, 64, min_distsq);
+
 	long result = NONE;
 	long first_type = 0;
 	long container_count = child_containers.size();
-
-	match_assert(THIS_FILE, 64, min_distsq);
 
 	for (long container_index = 0; container_index < container_count; container_index++)
 	{
@@ -153,12 +153,12 @@ long object_picker_container_composite::get_container_index_and_relative_type(lo
 
 void object_picker_container_composite::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
+	match_assert(THIS_FILE, 193, position);
+	match_assert(THIS_FILE, 194, radius);
+
 	real_point3d total_position;
 	real total_radius;
 	long container_count = child_containers.size();
-
-	match_assert(THIS_FILE, 193, position);
-	match_assert(THIS_FILE, 194, radius);
 
 	for (long container_index = 0; container_index < container_count; container_index++)
 	{
@@ -175,15 +175,13 @@ void object_picker_container_composite::get_render_sphere(long object_index, rea
 			vector_from_points3d(&total_position, &container_position, &offset);
 			distance = magnitude3d(&offset);
 
-			if (distance < k_valid_real_epsilon)
+			if (distance < _valid_real_epsilon)
 			{
-				total_radius = MAX(container_radius, total_radius) + k_valid_real_epsilon;
+				total_radius = MAX(container_radius, total_radius) + _valid_real_epsilon;
 			}
 			else if (distance + container_radius > total_radius)
 			{
-				real t = (distance + container_radius - total_radius) / (2.0f * distance);
-
-				point_from_line3d(&total_position, &offset, t, &total_position);
+				point_from_line3d(&total_position, &offset, (distance + container_radius - total_radius) / (2.0f * distance), &total_position);
 				total_radius = (total_radius + distance + container_radius) * 0.5f;
 			}
 		}
@@ -219,9 +217,10 @@ void object_picker_container_composite::render_object(long object_index, real_po
 
 long object_picker_container_composite::get_picker_count() const
 {
+	scenario_object_picker_container const *const *end = child_containers.end();
 	long picker_count = 0;
 
-	for (scenario_object_picker_container const *const *container = child_containers.begin(); container != child_containers.end(); ++container)
+	for (scenario_object_picker_container const *const *container = child_containers.begin(); container != end; ++container)
 	{
 		picker_count += (*container)->get_picker_count();
 	}

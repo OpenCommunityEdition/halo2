@@ -15130,3 +15130,5 @@ _k_full_circle = 0x008A15AC squad_starting_point_game_view_message_handler.obj s
 _k_half_circle = 0x008A15B0 squad_starting_point_game_view_message_handler.obj size:0x4
 _k_quarter_circle = 0x008A15B4 squad_starting_point_game_view_message_handler.obj size:0x4
 _k_eighth_circle = 0x008A15B8 squad_starting_point_game_view_message_handler.obj size:0x4
+# object_picker_container_composite.obj
+__1 = 0x0089F054 object_picker_container_composite.obj size:0x4

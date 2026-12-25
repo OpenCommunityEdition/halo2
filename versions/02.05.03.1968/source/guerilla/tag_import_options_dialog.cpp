@@ -11,6 +11,8 @@
 #include "guerilla/tag_import_windows.h"
 #include "guerilla/windows_import_output_generator.h"
 
+#include <boost/bind.hpp>
+#include <algorithm>
 #include <deque>
 
 /* ---------- types */
@@ -31,10 +33,7 @@ public:
 		combo_item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, selection);
 		combo_item->ResetContent();
 
-		for (const char** option = options; option != options + option_count; ++option)
-		{
-			combo_item->AddString(*option);
-		}
+		std::for_each(options, options + option_count, boost::bind(&CComboBox::AddString, combo_item, _1));
 
 		combo_item->SetCurSel(selection ? *selection : 0);
 	}

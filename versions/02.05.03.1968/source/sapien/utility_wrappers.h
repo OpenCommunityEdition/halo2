@@ -9,7 +9,10 @@
 
 /* ---------- constants */
 
+/* property_field_factory.cpp included this header by its full path. */
+#ifndef UTILITY_WRAPPERS_H
 #define UTILITY_WRAPPERS_H "..\\..\\source\\sapien\\utility_wrappers.h"
+#endif
 
 /* ---------- types */
 

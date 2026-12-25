@@ -10,7 +10,7 @@
 
 struct new_item_transaction
 {
-	long item_index;
+	long new_index;
 };
 
 struct delete_item_transaction

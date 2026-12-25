@@ -6,6 +6,7 @@
 #include "cseries/progress.h"
 #include "tag_files/tag_files_sync_pc.h"
 #endif
+#include "math/color_math.h"
 #include "toolbox/misc_helpers.h"
 
 #include <ctype.h>

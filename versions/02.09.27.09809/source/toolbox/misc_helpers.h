@@ -2,9 +2,9 @@
 #define __MISC_HELPERS_H__
 #pragma once
 
-/* ---------- headers */
+/* ---------- types */
 
-#include "math/color_math.h"
+union real_argb_color;
 
 /* ---------- prototypes */
 

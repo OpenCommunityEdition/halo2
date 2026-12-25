@@ -183,7 +183,7 @@ void recursive_field_iterator::add_scan_type(short type)
 
 void recursive_field_iterator::add_all_scan_types(void)
 {
-	match_assert(THIS_FILE, 210, top==0);
+	match_assert(THIS_FILE, 211, top==0);
 
 	tag_field_scan_state_add_all_field_types(&scan_state_stack.element(0));
 	scan_types.new_element() = NONE;

@@ -467,7 +467,10 @@ void intermediate_scene::assert_valid() const
 						match_assert(THIS_FILE, 494, vertex->node_indices[node_index_index]==NONE || (vertex->node_indices[node_index_index]>=0 && vertex->node_indices[node_index_index]<mesh_definition->node_count));
 						match_assert_valid_real(THIS_FILE, 495, vertex->node_weights[node_index_index]);
 
-						maximum_node_index = MAX(maximum_node_index, vertex->node_indices[node_index_index]);
+						if (maximum_node_index < vertex->node_indices[node_index_index])
+						{
+							maximum_node_index = vertex->node_indices[node_index_index];
+						}
 					}
 
 					for (texcoords_index = 0; texcoords_index < k_maximum_intermediate_scene_texcoords_per_vertex; texcoords_index++)

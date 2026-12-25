@@ -172,14 +172,14 @@ bool actor_test_destination(long actor_index)
 	}
 	else
 	{
-		real distance_squared = distance_squared3d(&actor->input.position.body_position, &actor->control.path.destination.point);
+		real dist_squared = distance_squared3d(&actor->input.position.body_position, &actor->control.path.destination.point);
 		real destination_tolerance = actor_destination_tolerance(actor_index);
 
-		if (distance_squared < destination_tolerance * destination_tolerance)
+		if (dist_squared < destination_tolerance * destination_tolerance)
 		{
 			actor->control.path.at_destination = true;
 		}
-		else if (actor->control.path.destination_orders.keep_moving && distance_squared < (destination_tolerance + 0.5f) * (destination_tolerance + 0.5f))
+		else if (actor->control.path.destination_orders.keep_moving && dist_squared < (destination_tolerance + 0.5f) * (destination_tolerance + 0.5f))
 		{
 			unit_datum *unit = unit_get(actor->meta.unit_index);
 			real_vector3d vector_to_destination;
@@ -1721,10 +1721,10 @@ bool actor_path_3d_available(long actor_index, real_point3d const *destination_p
 
 	if (avoidance_distance > 0.0f && actor->control.vector_avoidance_rotation_emergency_instantaneous > 0.9f)
 	{
-		real_vector3d vector_to_destination;
+		real_vector3d path_direction;
 
-		vector_from_points3d(&actor->input.position.body_position, destination_point, &vector_to_destination);
-		if (normalize3d(&vector_to_destination) > 0.0f && dot_product3d(&vector_to_destination, &actor->input.facing_vector) > 0.984f)
+		vector_from_points3d(&actor->input.position.body_position, destination_point, &path_direction);
+		if (normalize3d(&path_direction) > 0.0f && dot_product3d(&path_direction, &actor->input.facing_vector) > 0.984f)
 		{
 			available = false;
 		}

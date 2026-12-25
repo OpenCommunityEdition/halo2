@@ -58,7 +58,7 @@ public:
 	real_point2d const *get_control_point(unsigned char graph_index, unsigned char point_index) const;
 
 private:
-	tag_data m_data;
+	tag_block m_data;
 };
 
 #endif // __FUNCTION_DEFINITIONS_H__

@@ -84,7 +84,7 @@ real c_function_definition::evaluate(real input, real range) const
 
 	profile_enter(function_evaluate_section);
 
-	if (m_data.address && m_data.size > 0)
+	if (m_data.address && m_data.count > 0)
 	{
 		s_function_definition_internal const *internal = get_internal(m_data.address);
 		real const *values = internal->get_data();
@@ -306,7 +306,7 @@ real c_function_definition::map_to_output_range(real normalized_output) const
 
 real c_function_definition::evaluate_and_map_to_output_range(real input, real range) const
 {
-	if (m_data.address && m_data.size > 0)
+	if (m_data.address && m_data.count > 0)
 	{
 		return map_to_output_range(evaluate(input, range));
 	}
@@ -352,7 +352,7 @@ unsigned long c_function_definition::evaluate_color(real input) const
 
 	profile_enter(function_evaluate_color_section);
 
-	if (m_data.address && m_data.size > 0)
+	if (m_data.address && m_data.count > 0)
 	{
 		s_function_definition_internal const *internal = get_internal(m_data.address);
 
@@ -451,7 +451,7 @@ void c_function_definition::evaluate_color(real input, real_rgb_color *out_color
 {
 	match_assert(THIS_FILE, 652, out_color);
 
-	if (m_data.address && m_data.size > 0)
+	if (m_data.address && m_data.count > 0)
 	{
 		unsigned long color = evaluate_color(input);
 		pixel32_to_real_rgb_color(color, out_color);

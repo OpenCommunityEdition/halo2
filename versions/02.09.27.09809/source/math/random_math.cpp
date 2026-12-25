@@ -106,7 +106,7 @@ unsigned long *get_random_seed_address(void)
 		match_vassert(THIS_FILE, 127, random_seed_allow_use_count > 0, "someone is using the global random number generator when they shouldn't be");
 	}
 #endif
-	match_assert(THIS_FILE, 153, random_globals);
+	match_assert(THIS_FILE, 131, random_globals);
 
 	return &random_globals->random_seed;
 }
@@ -118,7 +118,7 @@ void set_local_random_seed(unsigned long seed)
 
 unsigned long get_local_random_seed(void)
 {
-	match_assert(THIS_FILE, 116, random_globals);
+	match_assert(THIS_FILE, 146, random_globals);
 
 	return random_globals->local_random_seed;
 }

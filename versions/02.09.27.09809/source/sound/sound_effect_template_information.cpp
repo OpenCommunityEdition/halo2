@@ -98,12 +98,12 @@ tag_reference *c_sound_effect_template_interface::get_template_reference(tag_ref
 
 	if (m_sound_effect)
 	{
+		reference = &m_sound_effect->effect_template;
+
 		if (out_definition)
 		{
 			*out_definition = &sound_effect_template_reference;
 		}
-
-		reference = &m_sound_effect->effect_template;
 	}
 
 	return reference;
@@ -126,18 +126,18 @@ void c_sound_effect_template_interface::clear_parameter(long template_tag_index,
 
 				if (collection_index != NONE)
 				{
-					tag_block *overrides = &TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection)->overrides;
-					long override_index = tag_block_find_element_by_string_id(overrides, parameter->name);
+					s_sound_effect_override_collection *override_collection = TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection);
+					long override_index = tag_block_find_element_by_string_id(&override_collection->overrides, parameter->name);
 
 					if (override_index != NONE)
 					{
-						if (overrides->count == 1)
+						if (override_collection->overrides.count == 1)
 						{
 							tag_block_delete_element(&m_sound_effect->effect_template_overrides, collection_index);
 						}
 						else
 						{
-							tag_block_delete_element(overrides, override_index);
+							tag_block_delete_element(&override_collection->overrides, override_index);
 						}
 					}
 				}
@@ -152,18 +152,18 @@ void c_sound_effect_template_interface::clear_parameter(long template_tag_index,
 				if (collection_index != NONE)
 				{
 					s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
-					tag_block *overrides = &TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection)->overrides;
-					long override_index = tag_block_find_element_by_string_id(overrides, sound_input->dsp_effect_name);
+					s_sound_effect_override_collection *override_collection = TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection);
+					long override_index = tag_block_find_element_by_string_id(&override_collection->overrides, sound_input->dsp_effect_name);
 
 					if (override_index != NONE)
 					{
-						if (overrides->count == 1)
+						if (override_collection->overrides.count == 1)
 						{
 							tag_block_delete_element(&m_sound_effect->effect_template_overrides, collection_index);
 						}
 						else
 						{
-							tag_block_delete_element(overrides, override_index);
+							tag_block_delete_element(&override_collection->overrides, override_index);
 						}
 					}
 				}
@@ -178,7 +178,9 @@ void c_sound_effect_template_interface::initialize(long tag_index, __int64 block
 
 	if (tag_find_block_from_offset(tag_index, block_offset, &result))
 	{
-		m_sound_effect = (s_sound_effect_definition *)((byte *)tag_block_get_element(result.block, result.element_index) + result.element_offset);
+		void *element = tag_block_get_element(result.block, result.element_index);
+
+		m_sound_effect = (s_sound_effect_definition *)((long)result.element_offset + (byte *)element);
 	}
 	else
 	{
@@ -193,9 +195,9 @@ static c_tag_template_interface *create_sound_effect_template_interface()
 
 bool c_sound_effect_template_interface::fill_layout(long template_tag_index, s_tag_template_layout *out_layout)
 {
-	bool success = false;
-
 	match_assert(THIS_FILE, 119, out_layout);
+
+	bool success = false;
 
 	if (m_sound_effect && template_tag_index != NONE)
 	{
@@ -295,15 +297,12 @@ void *c_sound_effect_template_interface::get_default_parameter(long template_tag
 					switch (parameter->type)
 					{
 					case _sound_effect_template_parameter_type_integer:
+					case _sound_effect_template_parameter_type_filter_type:
 						result = &parameter->default_integer_value;
 						break;
 
 					case _sound_effect_template_parameter_type_real:
 						result = &parameter->default_real_value;
-						break;
-
-					case _sound_effect_template_parameter_type_filter_type:
-						result = &parameter->default_integer_value;
 						break;
 					}
 				}
@@ -335,14 +334,14 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 
 				if (collection_index != NONE)
 				{
-					tag_block *overrides = &TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection)->overrides;
-					long override_index = tag_block_find_element_by_string_id(overrides, parameter->name);
+					s_sound_effect_override_collection *override_collection = TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection);
+					long override_index = tag_block_find_element_by_string_id(&override_collection->overrides, parameter->name);
 
 					if (override_index == NONE && TEST_BIT(flags, _tag_template_get_parameter_create_bit))
 					{
-						override_index = tag_block_find_or_add_element_by_string_id(overrides, parameter->name);
+						override_index = tag_block_find_or_add_element_by_string_id(&override_collection->overrides, parameter->name);
 
-						s_sound_effect_override_parameter *override_parameter = TAG_BLOCK_GET_ELEMENT(overrides, override_index, s_sound_effect_override_parameter);
+						s_sound_effect_override_parameter *override_parameter = TAG_BLOCK_GET_ELEMENT(&override_collection->overrides, override_index, s_sound_effect_override_parameter);
 
 						override_parameter->function_value.duplicate(&parameter->default_function);
 						override_parameter->integer_value = parameter->default_integer_value;
@@ -352,7 +351,7 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 
 					if (override_index != NONE)
 					{
-						s_sound_effect_override_parameter *override_parameter = TAG_BLOCK_GET_ELEMENT(overrides, override_index, s_sound_effect_override_parameter);
+						s_sound_effect_override_parameter *override_parameter = TAG_BLOCK_GET_ELEMENT(&override_collection->overrides, override_index, s_sound_effect_override_parameter);
 
 						if (TEST_MASK(FLAG(parameter->type), SOUND_EFFECT_TEMPLATE_PARAMETER_TYPES_WITH_FUNCTION) && parameter->flags.test(_sound_effect_template_parameter_expose_as_function_bit))
 						{
@@ -390,14 +389,14 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 				if (collection_index != NONE)
 				{
 					s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
-					tag_block *overrides = &TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection)->overrides;
-					long override_index = tag_block_find_element_by_string_id(overrides, sound_input->dsp_effect_name);
+					s_sound_effect_override_collection *override_collection = TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection);
+					long override_index = tag_block_find_element_by_string_id(&override_collection->overrides, sound_input->dsp_effect_name);
 
 					if (override_index == NONE && TEST_BIT(flags, _tag_template_get_parameter_create_bit))
 					{
-						override_index = tag_block_find_or_add_element_by_string_id(overrides, sound_input->dsp_effect_name);
+						override_index = tag_block_find_or_add_element_by_string_id(&override_collection->overrides, sound_input->dsp_effect_name);
 
-						s_sound_effect_override_parameter *override_parameter = TAG_BLOCK_GET_ELEMENT(overrides, override_index, s_sound_effect_override_parameter);
+						s_sound_effect_override_parameter *override_parameter = TAG_BLOCK_GET_ELEMENT(&override_collection->overrides, override_index, s_sound_effect_override_parameter);
 
 						override_parameter->function_value.duplicate(&sound_input->low_frequency_sound);
 						override_parameter->time_period = sound_input->time_period;
@@ -405,7 +404,7 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 
 					if (override_index != NONE)
 					{
-						result = &TAG_BLOCK_GET_ELEMENT(overrides, override_index, s_sound_effect_override_parameter)->function_value;
+						result = &TAG_BLOCK_GET_ELEMENT(&override_collection->overrides, override_index, s_sound_effect_override_parameter)->function_value;
 					}
 				}
 			}

@@ -23,6 +23,12 @@
 #define match_realloc(file, line, pointer, size) debug_realloc(pointer, size, false, file, line, NULL, NULL, NULL)
 #define match_free(file, line, pointer) debug_free(pointer, file, line)
 
+// The heap functions of the C library, for headers that are not ours. Their declarations have to come before.
+#ifdef _INC_MALLOC
+#define malloc(size) match_malloc(__FILE__, __LINE__, size)
+#define free(pointer) match_free(__FILE__, __LINE__, pointer)
+#endif
+
 // Release versions don't track memory: every block comes straight from the system.
 #ifndef DEBUG
 #define debug_malloc(size, alignment_bits, file, line, type, subtype, name) system_malloc(size)

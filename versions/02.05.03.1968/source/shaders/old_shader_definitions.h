@@ -1040,12 +1040,6 @@ struct shader_stencilshadow
 	_shader_stencilshadow stencilshadow;
 };
 
-/* ---------- globals */
-
-#ifdef TAG_BUILD
-extern tag_reference_definition global_shader_reference_old;
-#endif
-
 /* ---------- prototypes */
 
 shader *shader_get_and_verify_type(shader const *shader, short shader_type);

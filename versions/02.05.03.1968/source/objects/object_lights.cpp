@@ -7,7 +7,6 @@
 #include "cache/geometry_cache.h"
 #include "cache/texture_cache.h"
 #include "cseries/cseries_errors.h"
-#include "cseries/profile.h"
 #include "game/game.h"
 #include "game/game_engine.h"
 #include "game/game_time.h"

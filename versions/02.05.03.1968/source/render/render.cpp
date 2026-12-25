@@ -278,7 +278,7 @@ static void render_player_window(render_window *window)
 				leaf_index,
 				lost_camera,
 				NULL,
-				_rasterizer_target_dynamic_environment_map,
+				_rasterizer_window_target_dynamic_environment_map,
 				NONE,
 				CHAR_MAX,
 				visible_sky_model,
@@ -399,7 +399,7 @@ static void render_view(
 	parameters.has_mirror = has_mirror;
 	parameters.window_index = (short)player_window_index;
 	parameters.mirror_index = (short)mirror_index;
-	parameters.clear_mode = _rasterizer_window_clear_fog_color;
+	parameters.clear_mode = _rasterizer_window_clear_accumulate;
 	parameters.fog = render.fog;
 	parameters.ambient_color = render.ambient_color;
 	player_effect_get_screen_flash(user_index, &parameters.screen_flash);

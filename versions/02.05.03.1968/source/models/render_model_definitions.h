@@ -119,7 +119,7 @@ struct render_model_section
 	geometry_block_info block_info;
 };
 
-/* What the stencil shadows are built from, with the edges that the sections of other regions also have, and the geometry of the depth-stencil quads. */
+/* What the stencil shadows are built from, with the edges that the sections of other regions also have. */
 struct render_model_shadow_info :
 	geometry_isq_info
 {
@@ -134,19 +134,23 @@ struct render_model_shadow_info :
 
 	/* render_model_shared_edge_group */
 	tag_block backward_shared_edge_groups;
+};
 
+/* The same for shadows from the silhouette. */
+struct render_model_dsq_info
+{
 	/* render_model_dsq_raw_vertex */
-	tag_block dsq_raw_vertices;
+	tag_block raw_vertices;
 
 	/* word */
-	tag_block dsq_strip_indices;
+	tag_block strip_indices;
 
 	/* render_model_dsq_silhouette_quad */
-	tag_block dsq_silhouette_quads;
+	tag_block silhouette_quads;
 
-	word dsq_carmack_silhouette_quad_count;
-	word pada6;
-	byte pada8[4];
+	word carmack_silhouette_quad_count;
+	word pad26;
+	byte pad28[4];
 };
 
 /* Loaded by the geometry cache. */
@@ -159,6 +163,7 @@ struct render_model_section_data
 	tag_block node_map;
 
 	render_model_shadow_info shadow_info;
+	render_model_dsq_info dsq_info;
 };
 
 /* An edge that the section of another region also has. */

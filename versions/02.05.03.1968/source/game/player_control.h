@@ -18,7 +18,6 @@ enum e_player_control_action_test_bit
 	_player_control_action_test_cancel_bit,
 	_player_control_action_test_primary_trigger_bit,
 	_player_control_action_test_grenade_trigger_bit,
-	_player_control_action_test_melee_bit,
 	_player_control_action_test_rotate_weapons_bit,
 	_player_control_action_test_rotate_grenades_bit,
 	_player_control_action_test_zoom_bit,
@@ -32,11 +31,6 @@ enum e_player_control_action_test_bit
 	_player_control_action_test_move_left_bit,
 	_player_control_action_test_start_bit,
 	_player_control_action_test_back_bit,
-	_player_control_action_test_vision_trigger_bit,
-	_player_control_action_test_look_up_training_bit,
-	_player_control_action_test_look_down_training_bit,
-	_player_control_action_test_lookstick_forward_bit,
-	_player_control_action_test_lookstick_backward_bit,
 	k_number_of_player_control_action_test_bits
 };
 
@@ -106,18 +100,16 @@ bool player_control_update(real seconds_elapsed);
 short player_control_get_zoom_level(long output_user_index);
 void player_control_unzoom(long input_user_index);
 void player_control_set_facing(long input_user_index, real_vector3d const *forward);
+long player_control_get_unit_index(long user_index);
+void player_control_set_unit_index_direct(long user_index, long unit_index);
+long player_control_get_desired_weapon(long user_index, long unit_index);
+void player_control_set_desired_weapon(long user_index, short desired_weapon_index);
+real player_control_get_autoaim_level(long user_index);
 
 /* ---------- globals */
 
-extern bool force_player_crouching;
-extern bool force_player_walking;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-long player_control_get_unit_index(long local_player_index);
-void player_control_set_unit_index_direct(long, long);
-long player_control_get_desired_weapon(long local_player_index, long unit_index);
-void player_control_set_desired_weapon(long unit_index, short desired_weapon_index);
-real player_control_get_autoaim_level(long local_player_index);
+extern bool player_autoaim_flag;
+extern bool player_magnetism_flag;
+extern real player_look_zoomed_scale;
 
 #endif // __PLAYER_CONTROL_H__

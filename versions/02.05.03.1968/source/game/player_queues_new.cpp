@@ -88,8 +88,8 @@ static update *update_client_get_update(long update_number);
 
 /* ---------- globals */
 
-static _update_client_globals update_client_globals;
 static _update_server_globals update_server_globals;
+static _update_client_globals update_client_globals;
 
 /* ---------- code */
 

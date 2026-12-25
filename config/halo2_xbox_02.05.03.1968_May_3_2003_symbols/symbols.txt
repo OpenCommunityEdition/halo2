@@ -4286,3 +4286,14 @@ _king_hill_color1_delta = 0x00818F8C game_engine_king.obj size:0x10
 _king_hill_color0_delta = 0x00818F9C game_engine_king.obj size:0x10
 _king_hill_color0 = 0x00818FAC game_engine_king.obj size:0x10
 _king_hill_color1 = 0x00818FBC game_engine_king.obj size:0x10
+_player_control_globals = 0x00CFBD6C player_control.obj size:0x4
+?handle_one_player_input@@YAXJM@Z = 0x000FA090 player_control.obj
+?player_control_camera_control_is_active@@YA_NXZ = 0x000FA7E0 player_control.obj
+?clear_input_blob@@YAXPAUinput_blob@@@Z = 0x000FA850 player_control.obj
+?get_player_input_blob@@YAXJDMPAPBUgamepad_state@@PAUinput_blob@@@Z = 0x000FA870 player_control.obj
+?player_control_modify_desired_angles@@YAXJMM@Z = 0x000FC260 player_control.obj
+?player_control_action_test_check_reset_input_blob@@YAXPAUgame_input_state@@PAUinput_blob@@@Z = 0x000FCF00 player_control.obj
+
+# player_control.obj
+?player_look_zoomed_scale@@3MA = 0x007E57B8 player_control.obj size:0x4
+_player_control_update_section = 0x007E57C0 player_control.obj size:0x5F8

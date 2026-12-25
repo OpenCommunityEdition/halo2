@@ -1615,6 +1615,7 @@ void actors_update(
 	ai_globals->time_given_this_frame = false;
 	ai_globals->selected_firing_position_this_tick = false;
 	ai_globals->built_path_this_tick = false;
+#ifdef _XBOX
 	{
 		c_data_iterator<actor_datum> iterator;
 		iterator.begin(actor_data);
@@ -1651,6 +1652,7 @@ void actors_update(
 			}
 		}
 	}
+#endif
 	{
 		actor_iterator iterator;
 		actor_datum *actor;

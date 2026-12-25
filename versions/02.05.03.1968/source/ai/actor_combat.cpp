@@ -1090,7 +1090,7 @@ static void actor_combat_find_nearby_target(real_point3d *target_point, real mis
 			NONE,
 			&collision))
 		{
-			real move_dist = FLOOR(miss_distance * collision.t - 0.1f, 0.0f);
+			real move_dist = MAX(0.0f, miss_distance * collision.t - 0.1f);
 
 			point_from_line3d(&cast_from_point, &offset_vector, move_dist, &new_target);
 		}

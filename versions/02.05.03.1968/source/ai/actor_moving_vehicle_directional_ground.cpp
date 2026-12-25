@@ -832,7 +832,7 @@ static bool test_turn(long actor_index, turn_info *turn, vehicle_datum *vehicle,
 				}
 				else
 				{
-					intersects = alpha > turn->angle + 2.0f * _pi;
+					intersects = turn->angle + 2.0f * _pi < alpha;
 				}
 
 				overlap = 0.0f;

@@ -53,7 +53,6 @@ static bool frame_is_current_frame(unsigned long frame_designator);
 static unsigned long get_current_frame_designator(void);
 static char render_lod_new_get_last_level_of_detail_rendered(long object_index);
 static void render_lod_new_set_last_level_of_detail_rendered(long object_index, char level_of_detail);
-static void render_lod_new_set_object_rendered(long object_index);
 
 /* ---------- globals */
 
@@ -122,6 +121,10 @@ void render_lod_new_get_model_info(
 			&& info->render_info[render_model_storage_index]
 			&& info->render_info[render_model_storage_index]->skinning_memory_index != NONE
 			&& frame_is_current_frame(info->render_info[render_model_storage_index]->render_frame_allocated);
+#ifndef _XBOX
+		/* The Windows programs do not use the skinning of an earlier pass again. */
+		already_rendered = false;
+#endif
 		if (already_rendered)
 		{
 			info->level_of_detail = last_level_of_detail;
@@ -196,6 +199,7 @@ void render_lod_new_get_model_info(
 
 			if (!already_rendered && success)
 			{
+#ifdef _XBOX
 				if (TEST_BIT(info->effect_flags, _render_object_effect_prt_bit))
 				{
 					render_model_definition const *render_model = render_model_definition_get(info->render_model_index[render_model_storage_index]);
@@ -217,6 +221,7 @@ void render_lod_new_get_model_info(
 				{
 					info->render_info[render_model_storage_index]->lighting = *object_update_cached_render_lighting(info->object_index[render_model_storage_index], screen_pixels);
 				}
+#endif
 			}
 			else if (success)
 			{
@@ -231,7 +236,18 @@ void render_lod_new_get_model_info(
 			if (success)
 			{
 				info->render_model_count++;
-				render_lod_new_set_object_rendered(info->object_index[render_model_storage_index]);
+
+				object_datum const *object = object_get(info->object_index[render_model_storage_index]);
+
+				if (object->object.cached_render_state_index != NONE)
+				{
+					object_render_state *state = DATUM_GET(cached_object_render_states, object->object.cached_render_state_index, object_render_state);
+
+					if (state->object_index == info->object_index[render_model_storage_index])
+					{
+						state->render_frame_index = render_globals.frame_index;
+					}
+				}
 			}
 			else
 			{
@@ -472,6 +488,7 @@ static short render_object_get_object_render_info(
 				{
 					match_assert(THIS_FILE, 612, *desired_object_lod>=0&&*desired_object_lod<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
 
+#ifdef _XBOX
 					bool active_camouflage = false;
 
 					if (TEST_BIT(model_definition->flags, _model_active_camo_always_on_bit))
@@ -511,6 +528,7 @@ static short render_object_get_object_render_info(
 						SET_BIT(info->effect_flags, _render_object_effect_merge_nothing_bit, never_merge);
 						SET_BIT(info->effect_flags, _render_object_effect_merge_everything_bit, always_merge);
 					}
+#endif
 
 					if (collection_type == _visibility_collection_type_camera)
 					{
@@ -558,6 +576,7 @@ static short render_object_get_object_render_info(
 							}
 						}
 
+#ifdef _XBOX
 						if (model_definition->hologram_shader.index != NONE)
 						{
 							real hologram_amount = 0.0f;
@@ -569,6 +588,7 @@ static short render_object_get_object_render_info(
 								info->effect_amounts[_render_object_effect_shader_hologram] = hologram_amount;
 							}
 						}
+#endif
 					}
 				}
 				else
@@ -876,10 +896,10 @@ static bool render_lod_distances_valid(
 
 	match_assert(THIS_FILE, 980, max_distances);
 	if (max_distances[0] > 0.0f
-		&& max_distances[0] >= max_distances[1]
-		&& max_distances[1] >= max_distances[2]
-		&& max_distances[2] >= max_distances[3]
-		&& max_distances[3] >= max_distances[4]
+		&& max_distances[1] <= max_distances[0]
+		&& max_distances[2] <= max_distances[1]
+		&& max_distances[3] <= max_distances[2]
+		&& max_distances[4] <= max_distances[3]
 		&& max_distances[5] == 0.0f)
 	{
 		valid = true;
@@ -921,20 +941,5 @@ static void render_lod_new_set_last_level_of_detail_rendered(
 	if (render_globals.player_window_index >= 0 && render_globals.player_window_index < MAXIMUM_PLAYER_WINDOWS)
 	{
 		render_object_get_render_state_last_level_of_detail(object_index)[render_globals.player_window_index] = level_of_detail;
-	}
-}
-
-static void render_lod_new_set_object_rendered(long object_index)
-{
-	object_datum const *object = object_get(object_index);
-
-	if (object->object.cached_render_state_index != NONE)
-	{
-		object_render_state *state = DATUM_GET(cached_object_render_states, object->object.cached_render_state_index, object_render_state);
-
-		if (state->object_index == object_index)
-		{
-			state->render_frame_index = render_globals.frame_index;
-		}
 	}
 }

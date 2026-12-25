@@ -621,7 +621,7 @@ void havok_calculate_features_in_simple_shape_phantom(long havok_component_index
 							real_point3d_from_hkVector4(&contact_point_position, &contact_point->getPosition());
 
 							real distance = contact_point->getDistance() + sphere_shape->getRadius();
-							if (m_havok_sphere_tests[sphere_index].distance > distance)
+							if (distance < m_havok_sphere_tests[sphere_index].distance)
 							{
 								bool valid = true;
 								long contact_havok_component_index = NONE;
@@ -1302,12 +1302,14 @@ long mopp_code_data_add_mopp_code(tag_data *data, hkMoppCode const *mopp_code)
 	long offset = data->size;
 	long size = mopp_code->getSize();
 
-	if (!tag_data_resize(data, offset + ((size + 15) & ~15)))
+	if (tag_data_resize(data, offset + ((size + 15) & ~15)))
 	{
-		return NONE;
+		csmemcpy(tag_data_get_pointer(data, offset, size), mopp_code, size);
 	}
-
-	csmemcpy(tag_data_get_pointer(data, offset, size), mopp_code, size);
+	else
+	{
+		offset = NONE;
+	}
 
 	return offset;
 }

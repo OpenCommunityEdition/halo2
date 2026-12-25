@@ -8,7 +8,7 @@
 class type_list_interface
 {
 public:
-	virtual void set_active_palette(tag group_tag) = 0;
+	virtual void set_active_palette(unsigned long group_tag) = 0;
 };
 
 /* ---------- globals */

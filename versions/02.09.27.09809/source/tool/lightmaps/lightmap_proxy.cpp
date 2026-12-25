@@ -45,7 +45,10 @@ enum
 	k_radiance_bitmap_dimension = 512,
 	k_incident_lights_per_bitmap = k_radiance_bitmap_dimension * k_radiance_bitmap_dimension * sizeof(unsigned long) / sizeof(s_vertex_incident_light),
 	k_radiances_per_bitmap = k_radiance_bitmap_dimension * k_radiance_bitmap_dimension * sizeof(unsigned long) / sizeof(s_vertex_radiance),
-	k_maximum_clusters_near_object = 512
+	k_maximum_clusters_near_object = 512,
+
+	/* fewer color components than the quantizer needs */
+	k_minimum_color_components = 3 * 503
 };
 
 /* how far a point is moved away from its surface, so that the surface is not in its way */
@@ -73,8 +76,6 @@ struct lightmap_bucket_vertex
 
 /* ---------- prototypes */
 
-/* lightmaps.cpp: false if the point is inside of something */
-bool lightmap_point_is_valid(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal);
 void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color);
 
 static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, structure_lightmap_render_info *render_info, short additional_vertex_count);
@@ -1199,7 +1200,7 @@ void c_instanced_geometry_proxy::rasterize_vertices(long *vertex_counter)
 				real_point3d point;
 
 				point_from_line3d(&position, &normal, k_surface_offset, &point);
-				if (lightmap_point_is_valid(&point, &normal, &normal))
+				if (lightmap_point_is_outside_geometry(&point, &normal, &normal))
 				{
 					long vertex_indices[k_vertices_per_triangle_count] = { vertex_index, NONE, NONE };
 					real weights[k_vertices_per_triangle_count] = { 1.0f, 0.0f, 0.0f };
@@ -1243,7 +1244,7 @@ void c_instanced_geometry_proxy::rasterize_vertices(long *vertex_counter)
 				matrix4x3_transform_normal(&m_transform, &normal, &normal);
 				normalize3d(&normal);
 				point_from_line3d(&position, &normal, k_surface_offset, &point);
-				if (lightmap_point_is_valid(&point, &normal, &normal))
+				if (lightmap_point_is_outside_geometry(&point, &normal, &normal))
 				{
 					long vertex_indices[k_vertices_per_triangle_count] = { edge->m_vertex_indices[0], edge->m_vertex_indices[1], NONE };
 					real weights[k_vertices_per_triangle_count] = { 0.5f, 0.5f, 0.0f };
@@ -1553,4 +1554,1377 @@ c_photon_map *c_scenery_object_proxy::get_photon_map(long photon_map_index)
 	}
 
 	return m_photon_maps[photon_map_index];
+}
+
+/* Of several slaves only the first lights the vertices of the objects. */
+static bool lightmap_rasterizes_vertices()
+{
+	return global_lightmap_control.slave_index == NONE || global_lightmap_control.slave_index == 0;
+}
+
+static void pin_color(real_rgb_color *color)
+{
+	color->red = PIN(color->red, 0.0f, 1.0f);
+	color->green = PIN(color->green, 0.0f, 1.0f);
+	color->blue = PIN(color->blue, 0.0f, 1.0f);
+}
+
+void c_scenery_object_proxy::rasterize(long *progress, long progress_total)
+{
+	long section_count = m_sections.size();
+
+	for (long section_num = 0; section_num < section_count; section_num++)
+	{
+		long section_index = m_sections[section_num].section_index;
+		s_section_lightmap *lightmap = m_lightmaps[section_num];
+		c_lightmap_vector<s_rasterized_vertex> *vertices = m_vertices[section_num];
+
+		if (lightmap && vertices)
+		{
+			long vertex_count = m_intermediate_geometry->m_intermediate_vertices.size();
+			c_lightmap_vector<long> section_vertex_indices(m_intermediate_geometry->m_intermediate_vertices.size(), NONE);
+
+			if (lightmap_rasterizes_vertices())
+			{
+				bool unlit = lightmap_cluster_is_unlit(m_cluster_index);
+				unsigned long valid_vertices[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_VERTICES_PER_GEOMETRY_SECTION + 1)];
+				long nearest_vertex_indices[MAXIMUM_VERTICES_PER_GEOMETRY_SECTION];
+				real nearest_distances[MAXIMUM_VERTICES_PER_GEOMETRY_SECTION];
+
+				activate_section_grids(section_num);
+				csmemset(valid_vertices, 0, sizeof(valid_vertices));
+				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				{
+					c_lightmap_intermediate_vertex const *intermediate_vertex = &m_intermediate_geometry->m_intermediate_vertices[vertex_index];
+					c_lightmap_mesh_vertex const *vertex = &m_intermediate_geometry->m_vertices[vertex_index];
+
+					if (intermediate_vertex->m_section_index == section_index)
+					{
+						long vertex_data_index = vertices->size();
+						s_rasterized_vertex rasterized_vertex;
+						real_rgb_radiance radiance;
+						real_linear_rgb_color linear_color;
+
+						rasterized_vertex.vertex_index = vertex_index;
+						BIT_VECTOR_SET_FLAG(valid_vertices, vertex_data_index, lightmap_point_is_outside_geometry(&vertex->m_position, &vertex->m_normal, &vertex->m_normal));
+						nearest_vertex_indices[vertex_data_index] = NONE;
+						nearest_distances[vertex_data_index] = 1024.0f;
+						if (!unlit)
+						{
+							long vertex_indices[k_vertices_per_triangle_count] = { vertex_index, NONE, NONE };
+							real weights[k_vertices_per_triangle_count] = { 1.0f, 0.0f, 0.0f };
+
+							compute_vertex_radiance(global_lightmap_control.current_proxy, m_intermediate_geometry, intermediate_vertex->m_material_index, &vertex->m_position, &vertex->m_normal, vertex_indices, weights, &radiance);
+						}
+						else
+						{
+							radiance.red = radiance.green = radiance.blue = 0.0f;
+						}
+						radiance_to_output_color(&radiance, &linear_color);
+						color_regamma(&linear_color, &rasterized_vertex.color);
+						pin_color(&rasterized_vertex.color);
+						if (m_incident_lights[vertex_index].is_valid())
+						{
+							m_incident_lights[vertex_index].get_mean(&rasterized_vertex.incident_direction);
+						}
+						else
+						{
+							scale_vector3d(&vertex->m_normal, 0.5f, &rasterized_vertex.incident_direction);
+						}
+						match_assert(THIS_FILE, 3402, vertex_data_index<MAXIMUM_VERTICES_PER_GEOMETRY_SECTION);
+						section_vertex_indices[vertex_index] = vertex_data_index;
+						vertices->push_back(rasterized_vertex);
+						++*progress;
+						lightmap_progress_update(*progress, progress_total);
+					}
+				}
+
+				/* a vertex that is inside of something gets the color of the nearest vertex of its triangles that is not */
+				if (!unlit)
+				{
+					long triangle_count = m_intermediate_geometry->m_triangles.size();
+
+					for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+					{
+						if (m_intermediate_geometry->m_triangles[triangle_index].m_section_index == section_index)
+						{
+							c_lightmap_mesh_triangle const *triangle = &m_intermediate_geometry->m_mesh_triangles[triangle_index];
+
+							for (long corner_index = 0; corner_index < k_vertices_per_triangle_count; corner_index++)
+							{
+								c_lightmap_mesh_vertex const *vertex = &m_intermediate_geometry->m_vertices[triangle->m_vertex_indices[corner_index]];
+								long vertex_data_index = section_vertex_indices[triangle->m_vertex_indices[corner_index]];
+
+								if (!BIT_VECTOR_TEST_FLAG(valid_vertices, vertex_data_index))
+								{
+									for (long other_corner_index = 0; other_corner_index < k_vertices_per_triangle_count; other_corner_index++)
+									{
+										if (other_corner_index != corner_index)
+										{
+											c_lightmap_mesh_vertex const *other_vertex = &m_intermediate_geometry->m_vertices[triangle->m_vertex_indices[other_corner_index]];
+											long other_vertex_data_index = section_vertex_indices[triangle->m_vertex_indices[other_corner_index]];
+
+											if (BIT_VECTOR_TEST_FLAG(valid_vertices, other_vertex_data_index))
+											{
+												real distance = distance3d(&other_vertex->m_position, &vertex->m_position);
+
+												if (distance < nearest_distances[vertex_data_index])
+												{
+													nearest_distances[vertex_data_index] = distance;
+													nearest_vertex_indices[vertex_data_index] = other_vertex_data_index;
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+					for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+					{
+						if (m_intermediate_geometry->m_intermediate_vertices[vertex_index].m_section_index == section_index)
+						{
+							long vertex_data_index = section_vertex_indices[vertex_index];
+
+							if (!BIT_VECTOR_TEST_FLAG(valid_vertices, vertex_data_index) && nearest_vertex_indices[vertex_data_index] != NONE)
+							{
+								s_rasterized_vertex const *nearest_vertex = &(*vertices)[nearest_vertex_indices[vertex_data_index]];
+
+								(*vertices)[vertex_data_index].color = nearest_vertex->color;
+								(*vertices)[vertex_data_index].incident_direction = nearest_vertex->incident_direction;
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	activate_default_grids();
+	global_lightmap_control.current_proxy = NULL;
+}
+
+void c_structure_proxy::rasterize_render_model_sections(long *progress, long progress_total)
+{
+	long section_count = m_render_model_sections.size();
+
+	global_lightmap_control.current_proxy = this;
+	for (long section_num = 0; section_num < section_count; section_num++)
+	{
+		c_render_model_section_proxy *section = m_render_model_sections[section_num];
+		c_lightmap_vector<s_rasterized_vertex> *vertices = m_render_model_section_vertices[section_num];
+
+		if (section && vertices)
+		{
+			long vertex_count = m_intermediate_geometry->m_intermediate_vertices.size();
+			c_lightmap_vector<long> section_vertex_indices(m_intermediate_geometry->m_intermediate_vertices.size(), NONE);
+
+			if (lightmap_rasterizes_vertices())
+			{
+				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				{
+					c_lightmap_mesh_vertex const *vertex = &m_intermediate_geometry->m_vertices[vertex_index];
+
+					if (m_intermediate_geometry->m_intermediate_vertices[vertex_index].m_section_index == section->m_section_index)
+					{
+						long vertex_data_index = vertices->size();
+						long vertex_indices[k_vertices_per_triangle_count] = { vertex_index, NONE, NONE };
+						real weights[k_vertices_per_triangle_count] = { 1.0f, 0.0f, 0.0f };
+						s_rasterized_vertex rasterized_vertex;
+						real_point3d point;
+						real_vector3d incident_direction;
+						real_rgb_radiance radiance;
+						real_xyz_radiance xyz_radiance;
+						real_linear_rgb_color linear_color;
+
+						rasterized_vertex.vertex_index = vertex_index;
+						point_from_line3d(&vertex->m_position, &vertex->m_normal, k_surface_offset, &point);
+						compute_light_value(NONE, &point, &vertex->m_normal, &vertex->m_normal, &radiance, 1, &incident_direction);
+						rgb_radiance_to_xyz(&radiance, &xyz_radiance);
+						if (global_lightmap_control.current_proxy)
+						{
+							global_lightmap_control.current_proxy->add_light_sample(&incident_direction, xyz_radiance.y, vertex_indices, weights);
+						}
+						radiance_to_output_color(&radiance, &linear_color);
+						color_regamma(&linear_color, &rasterized_vertex.color);
+						pin_color(&rasterized_vertex.color);
+						if (m_incident_lights[vertex_index].is_valid())
+						{
+							m_incident_lights[vertex_index].get_mean(&rasterized_vertex.incident_direction);
+						}
+						else
+						{
+							scale_vector3d(&vertex->m_normal, 0.5f, &rasterized_vertex.incident_direction);
+						}
+						match_assert(THIS_FILE, 3946, vertex_data_index<MAXIMUM_VERTICES_PER_GEOMETRY_SECTION);
+						section_vertex_indices[vertex_index] = vertex_data_index;
+						vertices->push_back(rasterized_vertex);
+						++*progress;
+						lightmap_progress_update(*progress, progress_total);
+					}
+				}
+			}
+		}
+	}
+	global_lightmap_control.current_proxy = NULL;
+}
+
+static long get_lightmap_pixel_count(s_section_lightmap const *lightmap)
+{
+	long reference_count = lightmap->m_chart_references.size();
+	long pixel_count = 0;
+
+	for (long reference_index = 0; reference_index < reference_count; reference_index++)
+	{
+		c_texture_chart_reference *reference = lightmap->m_chart_references[reference_index];
+
+		if (reference)
+		{
+			c_texture_chart *chart = reference->m_chart;
+			long subchart_count = chart->m_subcharts.size();
+
+			for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
+			{
+				c_texture_chart_subchart const *subchart = &chart->m_subcharts[subchart_index];
+
+				pixel_count += (subchart->m_bounds.y1 - subchart->m_bounds.y0) * (subchart->m_bounds.x1 - subchart->m_bounds.x0);
+			}
+		}
+	}
+
+	return pixel_count;
+}
+
+void c_world_proxy::rasterize()
+{
+	long section_count = m_structure_proxy->m_sections.size();
+	long render_model_section_count;
+	long scenery_object_count;
+	long instance_count;
+	long progress = 0;
+	long progress_total = 0;
+	long vertex_counter = 0;
+
+	for (long section_index = 0; section_index < section_count; section_index++)
+	{
+		c_section_proxy *section = m_structure_proxy->m_sections[section_index];
+
+		if (section)
+		{
+			progress_total += get_lightmap_pixel_count(section->m_lightmap);
+		}
+	}
+	render_model_section_count = m_structure_proxy->m_render_model_sections.size();
+	for (long section_num = 0; section_num < render_model_section_count; section_num++)
+	{
+		c_render_model_section_proxy *section = m_structure_proxy->m_render_model_sections[section_num];
+
+		if (section)
+		{
+			long geometry_vertex_count = m_structure_proxy->m_intermediate_geometry->m_intermediate_vertices.size();
+			long vertex_count = 0;
+
+			for (long vertex_index = 0; vertex_index < geometry_vertex_count; vertex_index++)
+			{
+				if (m_structure_proxy->m_intermediate_geometry->m_intermediate_vertices[vertex_index].m_section_index == section->m_section_index)
+				{
+					vertex_count++;
+				}
+			}
+			progress_total += vertex_count;
+		}
+	}
+	scenery_object_count = m_scenery_objects.size();
+	for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
+	{
+		progress_total += m_scenery_objects[scenery_object_index]->m_intermediate_geometry->m_intermediate_vertices.size();
+	}
+	instance_count = m_instanced_geometries.size();
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
+	{
+		c_instanced_geometry_proxy *instance = m_instanced_geometries[instance_index];
+
+		if (instance && instance->m_lightmap)
+		{
+			if (instance->m_per_vertex)
+			{
+				progress_total += m_instanced_geometry_definitions[instance->m_definition_index]->m_parameterized_geometry->m_intermediate_geometry->m_intermediate_vertices.size();
+			}
+			else
+			{
+				progress_total += get_lightmap_pixel_count(instance->m_lightmap);
+			}
+		}
+	}
+
+	section_count = m_structure_proxy->m_sections.size();
+	for (long section_index = 0; section_index < section_count; section_index++)
+	{
+		c_section_proxy *section = m_structure_proxy->m_sections[section_index];
+
+		if (section)
+		{
+			long reference_count = section->m_lightmap->m_chart_references.size();
+
+			for (long reference_index = 0; reference_index < reference_count; reference_index++)
+			{
+				c_texture_chart_reference *reference = section->m_lightmap->m_chart_references[reference_index];
+
+				if (reference)
+				{
+					global_lightmap_control.current_proxy = section;
+					reference->m_chart->rasterize_subcharts(&progress, progress_total, NULL, false);
+					global_lightmap_control.current_proxy = NULL;
+				}
+			}
+		}
+	}
+	m_structure_proxy->rasterize_render_model_sections(&progress, progress_total);
+	scenery_object_count = m_scenery_objects.size();
+	for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
+	{
+		c_scenery_object_proxy *scenery_object = m_scenery_objects[scenery_object_index];
+
+		global_lightmap_control.current_proxy = scenery_object;
+		scenery_object->rasterize(&progress, progress_total);
+		global_lightmap_control.current_proxy = NULL;
+	}
+	instance_count = m_instanced_geometries.size();
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
+	{
+		c_instanced_geometry_proxy *instance = m_instanced_geometries[instance_index];
+
+		if (instance)
+		{
+			global_lightmap_control.current_proxy = instance;
+			if (instance->m_per_vertex)
+			{
+				if (global_lightmap_control.role != _lightmap_role_merge)
+				{
+					instance->rasterize_vertices(&vertex_counter);
+				}
+			}
+			else
+			{
+				long reference_count = instance->m_lightmap->m_chart_references.size();
+
+				for (long reference_index = 0; reference_index < reference_count; reference_index++)
+				{
+					c_texture_chart_reference *reference = instance->m_lightmap->m_chart_references[reference_index];
+
+					if (reference)
+					{
+						reference->m_chart->rasterize_subcharts(&progress, progress_total, &instance->m_transform, instance->m_unlit);
+					}
+				}
+			}
+			global_lightmap_control.current_proxy = NULL;
+		}
+	}
+}
+
+static void add_pixel_triple(c_lightmap_vector<byte> *pixel_triples, unsigned long pixel)
+{
+	pixel_triples->push_back((byte)(pixel >> 16));
+	pixel_triples->push_back((byte)(pixel >> 8));
+	pixel_triples->push_back((byte)pixel);
+}
+
+/* Without include_neighbors the colors of the clusters behind the portals do not count. */
+void c_section_palette::build(bool sample_few_pixels, bool include_neighbors)
+{
+	c_lightmap_vector<byte> rasterized_pixel_triples;
+	c_lightmap_vector<byte> color_map;
+	unsigned long neighbor_cluster_bit_vector[16];
+	long atlas_count = m_atlases.size();
+	long maximum_component_count = 0;
+	long component_count;
+
+	color_map.resize(3 * k_colors_per_palette, 0);
+	for (long atlas_index = 0; atlas_index < atlas_count; atlas_index++)
+	{
+		bitmap_group *group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, m_atlases[atlas_index]->m_bitmap_index, bitmap_data);
+
+		maximum_component_count += 3 * bitmap->width * bitmap->height;
+	}
+
+	if (include_neighbors && !sample_few_pixels)
+	{
+		structure_bsp *structure = global_structure_bsp_get();
+		c_lightmap_vector<long> cluster_indices;
+
+		csmemset(neighbor_cluster_bit_vector, 0, sizeof(neighbor_cluster_bit_vector));
+		cluster_indices.push_back(0);
+		for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
+		{
+			cluster_indices[0] = cluster_index;
+			if (has_cluster(&cluster_indices))
+			{
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+				long portal_count = cluster->portal_indices.count;
+
+				for (long portal_num = 0; portal_num < portal_count; portal_num++)
+				{
+					short portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_num, short);
+					cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
+					long neighbor_cluster_index = portal->cluster_indices[0] == cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
+
+					cluster_indices[0] = neighbor_cluster_index;
+					if (!has_cluster(&cluster_indices))
+					{
+						c_section_proxy *section = global_lightmap_control.world_proxy->m_structure_proxy->m_sections[neighbor_cluster_index];
+
+						if (section && section->m_lightmap && section->m_lightmap->m_atlas && !BIT_VECTOR_TEST_FLAG(neighbor_cluster_bit_vector, neighbor_cluster_index))
+						{
+							c_texture_atlas const *atlas = section->m_lightmap->m_atlas;
+							bitmap_group *group;
+							bitmap_data const *bitmap;
+
+							BIT_VECTOR_SET_FLAG(neighbor_cluster_bit_vector, neighbor_cluster_index, true);
+							group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+							bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, atlas->m_bitmap_index, bitmap_data);
+							maximum_component_count += 3 * bitmap->width * bitmap->height;
+						}
+					}
+				}
+			}
+		}
+	}
+
+	rasterized_pixel_triples.reserve(maximum_component_count);
+	for (long atlas_index = 0; atlas_index < atlas_count; atlas_index++)
+	{
+		bitmap_group *group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, m_atlases[atlas_index]->m_bitmap_index, bitmap_data);
+		unsigned long const *pixel = (unsigned long const *)bitmap_2d_address(bitmap, 0, 0, 0);
+
+		for (long y = 0; y < bitmap->height; y++)
+		{
+			for (long x = 0; x < bitmap->width; x++)
+			{
+				if ((*pixel & 0xFF000000) == 0xFF000000)
+				{
+					add_pixel_triple(&rasterized_pixel_triples, *pixel);
+				}
+				if (sample_few_pixels && rasterized_pixel_triples.size() > 64)
+				{
+					x = bitmap->width;
+					y = bitmap->height;
+					atlas_index = atlas_count;
+				}
+				pixel++;
+			}
+		}
+	}
+
+	if (include_neighbors && !sample_few_pixels)
+	{
+		structure_bsp *structure = global_structure_bsp_get();
+
+		for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
+		{
+			if (BIT_VECTOR_TEST_FLAG(neighbor_cluster_bit_vector, cluster_index))
+			{
+				c_texture_atlas const *atlas = global_lightmap_control.world_proxy->m_structure_proxy->m_sections[cluster_index]->m_lightmap->m_atlas;
+				bitmap_group *group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, atlas->m_bitmap_index, bitmap_data);
+				unsigned long const *pixel = (unsigned long const *)bitmap_2d_address(bitmap, 0, 0, 0);
+
+				for (long y = 0; y < bitmap->height; y++)
+				{
+					for (long x = 0; x < bitmap->width; x++)
+					{
+						if ((*pixel & 0xFF000000) == 0xFF000000)
+						{
+							add_pixel_triple(&rasterized_pixel_triples, *pixel);
+						}
+						pixel++;
+					}
+				}
+			}
+		}
+		printf("\n");
+	}
+
+	/* the quantizer needs something: shades of gray */
+	if (rasterized_pixel_triples.empty())
+	{
+		for (long component_index = 0; component_index < k_minimum_color_components; component_index += 3)
+		{
+			byte gray = (byte)(component_index / 3);
+
+			rasterized_pixel_triples.push_back(gray);
+			rasterized_pixel_triples.push_back(gray);
+			rasterized_pixel_triples.push_back(gray);
+		}
+	}
+	match_assert(THIS_FILE, 2678, !rasterized_pixel_triples.empty());
+	while (rasterized_pixel_triples.size() < k_minimum_color_components)
+	{
+		rasterized_pixel_triples.insert(rasterized_pixel_triples.end(), rasterized_pixel_triples.begin(), rasterized_pixel_triples.end());
+	}
+
+	component_count = rasterized_pixel_triples.size();
+	initnet(&rasterized_pixel_triples[0], component_count, 1);
+	learn();
+	unbiasnet();
+	writecolourmap(&color_map[0]);
+	m_colors.resize(k_colors_per_palette, 0);
+	for (long color_index = 0; color_index < k_colors_per_palette; color_index++)
+	{
+		m_colors[color_index] = 0xFF000000 | color_map[3 * color_index] << 16 | color_map[3 * color_index + 1] << 8 | color_map[3 * color_index + 2];
+	}
+	inxbuild();
+}
+
+void c_section_palette::build_and_get_errors(c_lightmap_vector<real> *errors)
+{
+	long atlas_count = m_atlases.size();
+
+	build(false, false);
+	errors->clear();
+	for (long atlas_index = 0; atlas_index < atlas_count; atlas_index++)
+	{
+		bitmap_group *group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, m_atlases[atlas_index]->m_bitmap_index, bitmap_data);
+		long pixel_count = 0;
+		real error_squared = 0.0f;
+
+		for (long y = 0; y < bitmap->height; y++)
+		{
+			for (long x = 0; x < bitmap->width; x++)
+			{
+				unsigned long pixel = *(unsigned long const *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
+
+				if ((pixel & 0xFF000000) == 0xFF000000)
+				{
+					byte color_index = (byte)inxsearch((byte)(pixel >> 16), (byte)(pixel >> 8), (byte)pixel);
+					real_rgb_color color;
+					real_rgb_color palette_color;
+
+					pixel32_to_real_rgb_color(pixel, &color);
+					pixel32_to_real_rgb_color(m_colors[color_index], &palette_color);
+					pixel_count++;
+					color.red *= 256.0f;
+					color.green *= 256.0f;
+					color.blue *= 256.0f;
+					palette_color.red *= 256.0f;
+					palette_color.green *= 256.0f;
+					palette_color.blue *= 256.0f;
+					error_squared += (palette_color.red - color.red) * (palette_color.red - color.red) + (palette_color.green - color.green) * (palette_color.green - color.green) + (palette_color.blue - color.blue) * (palette_color.blue - color.blue);
+				}
+			}
+		}
+		errors->push_back((real)(sqrt(error_squared) / pixel_count));
+	}
+}
+
+void c_section_palette::write_output_bitmaps(long palette_index, bool sample_few_pixels)
+{
+	long atlas_count = m_atlases.size();
+
+	if (global_lightmap_control.unknown1a0)
+	{
+		build(sample_few_pixels, true);
+	}
+	else
+	{
+		build(sample_few_pixels, false);
+	}
+	for (long atlas_index = 0; atlas_index < atlas_count; atlas_index++)
+	{
+		bitmap_group *group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+		bitmap_group *output_group = bitmap_group_get(global_lightmap_control.output_bitmap_group.m_tag_index);
+		long bitmap_index = m_atlases[atlas_index]->m_bitmap_index;
+		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+		bitmap_data *output_bitmap = TAG_BLOCK_GET_ELEMENT(&output_group->bitmaps, bitmap_index, bitmap_data);
+
+		m_atlases[atlas_index]->m_palette_index = palette_index;
+		for (long y = 0; y < bitmap->height; y++)
+		{
+			for (long x = 0; x < bitmap->width; x++)
+			{
+				unsigned long pixel = *(unsigned long const *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
+				byte *output_pixel = (byte *)bitmap_2d_address(output_bitmap, (short)x, (short)y, 0);
+
+				if ((pixel & 0xFF000000) == 0xFF000000)
+				{
+					*output_pixel = (byte)inxsearch((byte)(pixel >> 16), (byte)(pixel >> 8), (byte)pixel);
+				}
+				else
+				{
+					*output_pixel = UNSIGNED_CHAR_MAX;
+				}
+			}
+		}
+		SET_FLAG(output_bitmap->flags, _bitmap_swizzled_bit, true);
+	}
+}
+
+/* The atlas goes to the palette that it makes least worse, or to a new one. */
+void c_world_proxy::add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, c_lightmap_vector<long> const *cluster_indices, bool unlit)
+{
+	if (unlit)
+	{
+		m_unlit_palette.m_atlases.push_back(atlas);
+	}
+	else
+	{
+		long palette_proxy_count = m_palettes.size();
+		long best_palette_proxy_index = NONE;
+		real best_error_increase = FLT_MAX;
+		real own_error;
+		c_section_palette *palette;
+
+		{
+			c_section_palette own_palette;
+			c_lightmap_vector<real> errors;
+
+			own_palette.m_atlases.push_back(atlas);
+			own_palette.build_and_get_errors(&errors);
+			own_error = errors[0];
+		}
+		for (long palette_index = 0; palette_index < palette_proxy_count; palette_index++)
+		{
+			palette = &m_palettes[palette_index];
+			if (!cluster_indices || palette->has_cluster(cluster_indices) || palette_index == palette_proxy_count - 1 && best_palette_proxy_index == NONE)
+			{
+				c_lightmap_vector<real> errors;
+				real error_increase;
+
+				palette->m_atlases.push_back(atlas);
+				palette->build_and_get_errors(&errors);
+				palette->m_errors.push_back(own_error);
+				error_increase = get_maximum_error_increase(&errors, &palette->m_errors);
+				palette->m_errors.pop_back();
+				palette->m_atlases.pop_back();
+				if (error_increase < best_error_increase)
+				{
+					best_error_increase = error_increase;
+					best_palette_proxy_index = palette_index;
+				}
+			}
+		}
+		match_assert(THIS_FILE, 2897, !palette_proxy_count || best_palette_proxy_index!=NONE);
+
+		if (palette_proxy_count >= k_maximum_section_palettes - 1 || best_error_increase <= 0.01f)
+		{
+			palette = &m_palettes[best_palette_proxy_index];
+		}
+		else
+		{
+			m_palettes.push_back(c_section_palette());
+			palette = &m_palettes[m_palettes.size() - 1];
+		}
+		if (cluster_index != NONE)
+		{
+			palette->m_cluster_indices.push_back(cluster_index);
+		}
+		palette->m_atlases.push_back(atlas);
+		palette->m_errors.push_back(own_error);
+	}
+}
+
+void c_world_proxy::palettize()
+{
+	bitmap_group *group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+	bitmap_group *output_group = bitmap_group_get(global_lightmap_control.output_bitmap_group.m_tag_index);
+	long bitmap_count = group->bitmaps.count;
+	long section_count;
+	long render_model_section_count;
+	long instance_count;
+	long palette_count;
+
+	for (long bitmap_index = 0; bitmap_index < bitmap_count; bitmap_index++)
+	{
+		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+		long output_data_index = bitmap_group_add_bitmap(output_group, bitmap->width, bitmap->height, 1, _bitmap_type_2d, _bitmap_format_p8, 0);
+
+		match_assert(THIS_FILE, 1919, output_data_index==bitmap_index);
+		if (output_data_index != bitmap_index)
+		{
+			printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
+			exit(-1);
+		}
+	}
+
+	section_count = m_structure_proxy->m_sections.size();
+	for (long section_index = 0; section_index < section_count; section_index++)
+	{
+		c_section_proxy *section = m_structure_proxy->m_sections[section_index];
+
+		if (section)
+		{
+			add_atlas_to_palette(section->m_lightmap->m_atlas, section_index, NULL, lightmap_cluster_is_unlit(section_index));
+		}
+	}
+	render_model_section_count = m_structure_proxy->m_render_model_sections.size();
+	for (long section_num = 0; section_num < render_model_section_count; section_num++)
+	{
+		add_atlas_to_palette(m_structure_proxy->m_render_model_sections[section_num]->m_lightmap->m_atlas, section_num, NULL, false);
+	}
+	instance_count = m_instanced_geometries.size();
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
+	{
+		c_instanced_geometry_proxy *instance = m_instanced_geometries[instance_index];
+
+		if (instance && instance->m_lightmap && instance->m_lightmap->m_atlas && !instance->m_per_vertex)
+		{
+			add_atlas_to_palette(instance->m_lightmap->m_atlas, NONE, &instance->m_cluster_indices, instance->m_unlit);
+		}
+	}
+
+	palette_count = m_palettes.size();
+	for (long palette_index = 0; palette_index < palette_count; palette_index++)
+	{
+		m_palettes[palette_index].write_output_bitmaps(palette_index, false);
+	}
+	if (m_unlit_palette.m_atlases.size())
+	{
+		m_unlit_palette.write_output_bitmaps(palette_count, true);
+	}
+}
+
+static void get_section_vertex_incident_direction(real_matrix4x3 const *transform, c_vertex_incident_lights const *incident_lights, long intermediate_vertex_index, real_vector3d const *vertex_normal, real_vector3d *incident_direction)
+{
+	if (intermediate_vertex_index < incident_lights->size())
+	{
+		if ((*incident_lights)[intermediate_vertex_index].is_valid())
+		{
+			(*incident_lights)[intermediate_vertex_index].get_mean(incident_direction);
+		}
+		else
+		{
+			real_vector3d normal = *vertex_normal;
+
+			if (transform)
+			{
+				matrix4x3_transform_normal(transform, &normal, &normal);
+				normalize3d(&normal);
+			}
+			scale_vector3d(&normal, 0.5f, incident_direction);
+		}
+	}
+}
+
+/* A vertex that is on the texture more than once is added to the section again for every further place. */
+void s_section_lightmap::build_vertices(real_matrix4x3 const *transform, long vertex_count, c_vertex_incident_lights const *incident_lights, c_lightmap_vector<c_texture_chart *> *charts, c_lightmap_section_vertices *vertices, c_lightmap_section_vertices *new_vertices, c_lightmap_vector<word> *triangle_list, c_lightmap_vector<long> *new_vertex_source_indices)
+{
+	c_lightmap_vector<c_lightmap_vector<vertex_lookup_datum> > vertex_lookup;
+	long reference_count = m_chart_references.size();
+	long last_solid_triangle_index = NONE;
+	long chart_count;
+
+	charts->resize(0);
+	vertices->resize(vertex_count, s_lightmap_section_vertex());
+	vertex_lookup.resize(vertex_count, c_lightmap_vector<vertex_lookup_datum>());
+	for (long reference_index = 0; reference_index < reference_count; reference_index++)
+	{
+		if (m_chart_references[reference_index])
+		{
+			charts->push_back(m_chart_references[reference_index]->m_chart);
+		}
+	}
+
+	chart_count = charts->size();
+	for (long chart_index = 0; chart_index < chart_count; chart_index++)
+	{
+		c_texture_chart *chart = (*charts)[chart_index];
+		c_parameterized_geometry *parameterized_geometry = chart->m_parameterized_geometry;
+		c_lightmap_intermediate_geometry const *geometry = parameterized_geometry->m_intermediate_geometry;
+		long triangle_count = chart->m_triangles.size();
+
+		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+		{
+			c_texture_chart_triangle const *triangle = &chart->m_triangles[triangle_index];
+			long subchart_index = triangle->m_subchart_index;
+			real_point2d points[k_vertices_per_triangle_count];
+			long section_vertex_indices[k_vertices_per_triangle_count];
+			long intermediate_triangle_index;
+			c_lightmap_mesh_triangle const *mesh_triangle;
+			c_lightmap_intermediate_triangle const *intermediate_triangle;
+
+			chart->get_packed_triangle_vertices(triangle_index, points);
+			intermediate_triangle_index = parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index].m_intermediate_triangle_index;
+			mesh_triangle = &geometry->m_mesh_triangles[intermediate_triangle_index];
+			intermediate_triangle = &geometry->m_triangles[intermediate_triangle_index];
+			match_assert(THIS_FILE, 1585, last_solid_triangle_index+1==intermediate_triangle->m_section_solid_triangle_index);
+			last_solid_triangle_index++;
+			section_vertex_indices[0] = geometry->m_intermediate_vertices[mesh_triangle->m_vertex_indices[0]].m_section_vertex_index;
+			section_vertex_indices[1] = geometry->m_intermediate_vertices[mesh_triangle->m_vertex_indices[1]].m_section_vertex_index;
+			section_vertex_indices[2] = geometry->m_intermediate_vertices[mesh_triangle->m_vertex_indices[2]].m_section_vertex_index;
+
+			for (long corner_index = 0; corner_index < k_vertices_per_triangle_count; corner_index++)
+			{
+				s_texture_chart_vertex const *chart_vertex = &chart->m_vertices[triangle->m_vertex_indices[corner_index]];
+				long intermediate_vertex_index = parameterized_geometry->m_vertices[chart_vertex->parameterized_vertex_index].m_intermediate_vertex_index;
+				c_lightmap_mesh_vertex const *mesh_vertex = &geometry->m_vertices[intermediate_vertex_index];
+				long section_vertex_index = section_vertex_indices[corner_index];
+				c_lightmap_vector<vertex_lookup_datum> *lookup_data = &vertex_lookup[section_vertex_index];
+				long datum_count = lookup_data->size();
+
+				if (datum_count)
+				{
+					long datum_index;
+
+					for (datum_index = 0; datum_index < datum_count; datum_index++)
+					{
+						vertex_lookup_datum const *datum = &(*lookup_data)[datum_index];
+
+						if (datum->chart_index == chart_index && datum->subchart_index == subchart_index && datum->parameterized_vertex_index == chart_vertex->parameterized_vertex_index)
+						{
+							triangle_list->push_back((word)datum->vertex_index);
+							break;
+						}
+					}
+					if (datum_index == datum_count)
+					{
+						vertex_lookup_datum datum;
+						s_lightmap_section_vertex vertex;
+
+						datum.chart_index = chart_index;
+						datum.subchart_index = subchart_index;
+						datum.parameterized_vertex_index = chart_vertex->parameterized_vertex_index;
+						datum.vertex_index = vertex_count + new_vertex_source_indices->size();
+						new_vertex_source_indices->push_back(section_vertex_index);
+						lookup_data->push_back(datum);
+						triangle_list->push_back((word)datum.vertex_index);
+						vertex.intermediate_vertex_index = intermediate_vertex_index;
+						vertex.texcoord = points[corner_index];
+						get_section_vertex_incident_direction(transform, incident_lights, intermediate_vertex_index, &mesh_vertex->m_normal, &vertex.incident_direction);
+						new_vertices->push_back(vertex);
+					}
+				}
+				else
+				{
+					vertex_lookup_datum datum;
+					s_lightmap_section_vertex vertex;
+
+					datum.chart_index = chart_index;
+					datum.subchart_index = subchart_index;
+					datum.parameterized_vertex_index = chart_vertex->parameterized_vertex_index;
+					datum.vertex_index = section_vertex_index;
+					triangle_list->push_back((word)section_vertex_index);
+					lookup_data->push_back(datum);
+					vertex.intermediate_vertex_index = intermediate_vertex_index;
+					vertex.texcoord = points[corner_index];
+					get_section_vertex_incident_direction(transform, incident_lights, intermediate_vertex_index, &mesh_vertex->m_normal, &vertex.incident_direction);
+					(*vertices)[section_vertex_index] = vertex;
+				}
+			}
+		}
+	}
+}
+
+void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights const *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, structure_lightmap_render_info *render_info, bool per_vertex)
+{
+	geometry_section *lightmap_section;
+	c_lightmap_vector<word> triangle_list;
+	c_lightmap_section_vertices vertices;
+	c_lightmap_section_vertices new_vertices;
+	c_lightmap_vector<long> new_vertex_source_indices;
+	c_lightmap_vector<c_texture_chart *> charts;
+
+	tag_block_resize(&section->section_data, 1);
+	lightmap_section = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, geometry_section);
+	if (!per_vertex)
+	{
+		build_vertices(transform, vertex_count, incident_lights, &charts, &vertices, &new_vertices, &triangle_list, &new_vertex_source_indices);
+	}
+	if (global_lightmap_control.role != _lightmap_role_merge)
+	{
+		copy_section_without_lightmap(source_info, section, source_section, render_info, (short)new_vertices.size());
+	}
+	if (m_chart_references.size())
+	{
+		c_texture_chart_reference const *reference = m_chart_references[0];
+
+		render_info->bitmap_index = (short)reference->m_chart->m_atlas->m_bitmap_index;
+		render_info->palette_index = (char)reference->m_chart->m_atlas->m_palette_index;
+	}
+	else
+	{
+		render_info->bitmap_index = NONE;
+		render_info->palette_index = NONE;
+	}
+
+	if (m_atlas && !per_vertex)
+	{
+		real width = m_atlas->m_width;
+		real height = m_atlas->m_height;
+		long source_vertex_count = lightmap_section->raw_vertices.count;
+		real inverse_width;
+		real inverse_height;
+
+		if (global_lightmap_control.role == _lightmap_role_merge)
+		{
+			/* the slaves have added them already */
+			source_vertex_count -= new_vertex_source_indices.size();
+		}
+		else
+		{
+			long new_vertex_count;
+
+			if (!tag_block_resize(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_source_indices.size()))
+			{
+				printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
+				exit(-1);
+			}
+			new_vertex_count = new_vertex_source_indices.size();
+			for (long new_vertex_index = 0; new_vertex_index < new_vertex_count; new_vertex_index++)
+			{
+				geometry_raw_vertex const *source_vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, new_vertex_source_indices[new_vertex_index], geometry_raw_vertex);
+				geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_index, geometry_raw_vertex);
+
+				csmemcpy(vertex, source_vertex, sizeof(geometry_raw_vertex));
+			}
+		}
+		if ((unsigned long)lightmap_section->indices.count < triangle_list.size())
+		{
+			match_vassert(THIS_FILE, 1856, false, "lightmap_section->indices.count<triangle_list.size()?!");
+		}
+		else
+		{
+			csmemcpy(lightmap_section->indices.address, triangle_list.size() ? &triangle_list[0] : NULL, triangle_list.size() * sizeof(word));
+		}
+		SET_FLAG(section->section_info.section_lighting_flags, _geometry_section_has_lightmap_texcoords_bit, true);
+		SET_FLAG(section->section_info.section_lighting_flags, _geometry_section_has_lightmap_incident_radiosity_bit, true);
+
+		inverse_width = 1.0f / width;
+		inverse_height = 1.0f / height;
+		for (long vertex_index = 0; vertex_index < source_vertex_count; vertex_index++)
+		{
+			geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, vertex_index, geometry_raw_vertex);
+
+			if (global_lightmap_control.role != _lightmap_role_merge)
+			{
+				vertex->primary_lightmap_incident_direction = vertices[vertex_index].incident_direction;
+			}
+			vertex->primary_lightmap_texcoord.x = inverse_width * vertices[vertex_index].texcoord.x;
+			vertex->primary_lightmap_texcoord.y = inverse_height * vertices[vertex_index].texcoord.y;
+		}
+		for (unsigned int new_vertex_index = 0; new_vertex_index < new_vertices.size(); new_vertex_index++)
+		{
+			geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_index, geometry_raw_vertex);
+
+			if (global_lightmap_control.role != _lightmap_role_merge)
+			{
+				vertex->primary_lightmap_incident_direction = new_vertices[new_vertex_index].incident_direction;
+			}
+			vertex->primary_lightmap_texcoord.x = new_vertices[new_vertex_index].texcoord.x / width;
+			vertex->primary_lightmap_texcoord.y = new_vertices[new_vertex_index].texcoord.y / height;
+		}
+		SET_FLAG(section->section_info.geometry_compression_flags, _geometry_compression_secondary_texcoord_bit, true);
+	}
+}
+
+long c_world_proxy::find_or_add_geometry_bucket(bool incident_direction_only, unsigned long const *cluster_bit_vector, long vertex_count)
+{
+	long bucket_count = m_geometry_buckets.size();
+	long result = NONE;
+
+	for (long bucket_index = 0; bucket_index < bucket_count && result == NONE; bucket_index++)
+	{
+		s_geometry_bucket const *bucket = &m_geometry_buckets[bucket_index];
+
+		if (bucket->incident_direction_only == (long)incident_direction_only)
+		{
+			for (long long_index = 0; long_index < 16; long_index++)
+			{
+				if (cluster_bit_vector[long_index] & bucket->cluster_bit_vector[long_index])
+				{
+					if (vertex_count + bucket->vertices.size() < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
+					{
+						result = bucket_index;
+					}
+					break;
+				}
+			}
+		}
+	}
+	if (result == NONE)
+	{
+		s_geometry_bucket bucket;
+
+		result = m_geometry_buckets.size();
+		bucket.incident_direction_only = incident_direction_only;
+		m_geometry_buckets.push_back(bucket);
+	}
+
+	return result;
+}
+
+static void get_near_clusters(long cluster_index, real_point3d const *position, unsigned long *cluster_bit_vector)
+{
+	short cluster_indices[k_maximum_clusters_near_object];
+	long cluster_count = structure_clusters_in_sphere((short)cluster_index, position, k_bucket_cluster_radius, k_maximum_clusters_near_object, cluster_indices, NULL);
+
+	for (long cluster_num = 0; cluster_num < cluster_count; cluster_num++)
+	{
+		BIT_VECTOR_SET_FLAG(cluster_bit_vector, cluster_indices[cluster_num], true);
+	}
+}
+
+void c_world_proxy::build_geometry_buckets()
+{
+	long scenery_object_count = m_scenery_objects.size();
+	long instance_count;
+	unsigned long cluster_bit_vector[16];
+	c_lightmap_vector<word> triangle_list;
+	c_lightmap_section_vertices vertices;
+	c_lightmap_section_vertices new_vertices;
+	c_lightmap_vector<long> new_vertex_source_indices;
+	c_lightmap_vector<c_texture_chart *> charts;
+
+	for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
+	{
+		c_scenery_object_proxy *scenery_object = m_scenery_objects[scenery_object_index];
+
+		if (scenery_object)
+		{
+			long section_count = scenery_object->m_vertices.size();
+			long total_vertex_count = 0;
+			long bucket_index;
+			s_geometry_bucket *bucket;
+
+			csmemset(cluster_bit_vector, 0, sizeof(cluster_bit_vector));
+			for (long section_num = 0; section_num < section_count; section_num++)
+			{
+				if (scenery_object->m_vertices[section_num])
+				{
+					s_scenery_section_bucket_reference *reference = new s_scenery_section_bucket_reference;
+
+					total_vertex_count += scenery_object->m_vertices[section_num]->size();
+					scenery_object->m_bucket_references.push_back(reference);
+				}
+				else
+				{
+					scenery_object->m_bucket_references.push_back(NULL);
+				}
+			}
+			get_near_clusters(scenery_object->m_cluster_index, &scenery_object->m_position, cluster_bit_vector);
+			bucket_index = find_or_add_geometry_bucket(false, cluster_bit_vector, total_vertex_count);
+			bucket = &m_geometry_buckets[bucket_index];
+			BIT_VECTOR_SET_FLAG(bucket->cluster_bit_vector, scenery_object->m_cluster_index, true);
+
+			for (long section_num = 0; section_num < section_count; section_num++)
+			{
+				c_lightmap_vector<s_rasterized_vertex> const *section_vertices = scenery_object->m_vertices[section_num];
+
+				if (section_vertices)
+				{
+					s_scenery_section_bucket_reference *reference = scenery_object->m_bucket_references[section_num];
+					long vertex_count = section_vertices->size();
+
+					reference->bucket_index = bucket_index;
+					reference->first_vertex_index = bucket->vertices.size();
+					bucket->vertices.resize(vertex_count + bucket->vertices.size(), s_geometry_bucket_vertex());
+					for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+					{
+						s_rasterized_vertex const *rasterized_vertex = &(*section_vertices)[vertex_index];
+						c_lightmap_intermediate_vertex const *vertex = &scenery_object->m_intermediate_geometry->m_intermediate_vertices[rasterized_vertex->vertex_index];
+						s_geometry_bucket_vertex *bucket_vertex;
+
+						match_assert(THIS_FILE, 2132, vertex->m_section_vertex_index>=0 && vertex->m_section_vertex_index<vertex_count);
+						bucket_vertex = &bucket->vertices[vertex->m_section_vertex_index + reference->first_vertex_index];
+						bucket_vertex->has_color = true;
+						bucket_vertex->color = rasterized_vertex->color;
+						bucket_vertex->incident_direction = rasterized_vertex->incident_direction;
+					}
+				}
+			}
+		}
+	}
+
+	instance_count = m_instanced_geometries.size();
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
+	{
+		c_instanced_geometry_proxy *instance = m_instanced_geometries[instance_index];
+
+		if (instance && instance->m_definition_index != NONE)
+		{
+			s_instanced_geometry_definition const *definition = m_instanced_geometry_definitions[instance->m_definition_index];
+			c_lightmap_intermediate_geometry const *geometry = definition->m_parameterized_geometry->m_intermediate_geometry;
+			structure_instanced_geometry_definition const *geometry_definition;
+			geometry_section const *section;
+			long section_vertex_count;
+			long total_vertex_count;
+			long cluster_count;
+			long bucket_index;
+			s_geometry_bucket *bucket;
+
+			csmemset(cluster_bit_vector, 0, sizeof(cluster_bit_vector));
+			triangle_list.resize(0, 0);
+			vertices.resize(0, s_lightmap_section_vertex());
+			new_vertices.resize(0, s_lightmap_section_vertex());
+			new_vertex_source_indices.resize(0, 0);
+			charts.resize(0, NULL);
+			geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->m_definition_index, structure_instanced_geometry_definition);
+			section = TAG_BLOCK_GET_ELEMENT(&geometry_definition->render_data, 0, geometry_section);
+			instance->m_lightmap->build_vertices(&instance->m_transform, section->raw_vertices.count, &instance->m_incident_lights, &charts, &vertices, &new_vertices, &triangle_list, &new_vertex_source_indices);
+
+			/* no instance is on a texture: the vertices are those of the section */
+			if (!definition->m_has_per_pixel_instance)
+			{
+				long vertex_count = geometry->m_intermediate_vertices.size();
+
+				new_vertices.resize(0, s_lightmap_section_vertex());
+				vertices.resize(0, s_lightmap_section_vertex());
+				new_vertices.reserve(vertex_count);
+				vertices.reserve(vertex_count);
+				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				{
+					vertices.push_back(s_lightmap_section_vertex());
+				}
+				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				{
+					vertices[geometry->m_intermediate_vertices[vertex_index].m_section_vertex_index].intermediate_vertex_index = vertex_index;
+				}
+			}
+			total_vertex_count = vertices.size() + new_vertices.size();
+			get_near_clusters(instance->m_cluster_indices.size() ? instance->m_cluster_indices[0] : 0, &instance->m_transform.position, cluster_bit_vector);
+			bucket_index = find_or_add_geometry_bucket(!instance->m_per_vertex, cluster_bit_vector, total_vertex_count);
+			bucket = &m_geometry_buckets[bucket_index];
+			cluster_count = instance->m_cluster_indices.size();
+			for (long cluster_num = 0; cluster_num < cluster_count; cluster_num++)
+			{
+				BIT_VECTOR_SET_FLAG(bucket->cluster_bit_vector, instance->m_cluster_indices[cluster_num], true);
+			}
+
+			section_vertex_count = vertices.size();
+			instance->m_bucket_index = bucket_index;
+			instance->m_first_bucket_vertex_index = bucket->vertices.size();
+			bucket->vertices.resize(total_vertex_count + bucket->vertices.size(), s_geometry_bucket_vertex());
+			for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)
+			{
+				s_lightmap_section_vertex const *vertex = vertex_index < section_vertex_count ? &vertices[vertex_index] : &new_vertices[vertex_index - section_vertex_count];
+				s_geometry_bucket_vertex *bucket_vertex = &bucket->vertices[vertex_index + instance->m_first_bucket_vertex_index];
+
+				if (instance->m_per_vertex)
+				{
+					s_vertex_radiance const *radiance = &instance->m_vertex_radiances[vertex->intermediate_vertex_index];
+					s_vertex_incident_light const *incident_light = &instance->m_incident_lights[vertex->intermediate_vertex_index];
+
+					radiance->get_output_color(&bucket_vertex->color);
+					if (incident_light->is_valid())
+					{
+						incident_light->get_mean(&bucket_vertex->incident_direction);
+					}
+					else
+					{
+						real_vector3d normal;
+
+						matrix4x3_transform_normal(&instance->m_transform, &geometry->m_vertices[vertex->intermediate_vertex_index].m_normal, &normal);
+						normalize3d(&normal);
+						scale_vector3d(&normal, 0.5f, &bucket_vertex->incident_direction);
+					}
+				}
+				else
+				{
+					bucket_vertex->has_color = false;
+					bucket_vertex->incident_direction = vertex->incident_direction;
+				}
+			}
+		}
+	}
+}
+
+void c_world_proxy::write_to_tag(long structure_lightmap_index)
+{
+	structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, structure_lightmap_index);
+	structure_lightmap_group *group;
+	bool has_unlit_palette;
+	long palette_count;
+	long definition_count;
+	long instance_count;
+	long bucket_count;
+
+	tag_block_resize(&lightmap->groups, 1);
+	group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
+	build_geometry_buckets();
+
+	has_unlit_palette = m_unlit_palette.m_atlases.size() != 0;
+	palette_count = m_palettes.size();
+	if (tag_block_resize(&group->section_palettes, palette_count + has_unlit_palette))
+	{
+		for (long palette_index = 0; palette_index < palette_count; palette_index++)
+		{
+			csmemcpy(tag_block_get_element(&group->section_palettes, palette_index), &m_palettes[palette_index].m_colors[0], k_colors_per_palette * sizeof(unsigned long));
+		}
+		if (has_unlit_palette)
+		{
+			csmemcpy(tag_block_get_element(&group->section_palettes, palette_count), &m_unlit_palette.m_colors[0], k_colors_per_palette * sizeof(unsigned long));
+		}
+	}
+	else
+	{
+		match_vassert(THIS_FILE, 1298, false, "c_world_proxy::write_to_tag tag_block_resize failed");
+	}
+
+	if (m_structure_proxy)
+	{
+		long section_count = m_structure_proxy->m_sections.size();
+
+		if (tag_block_resize(&group->clusters, section_count) && tag_block_resize(&group->cluster_render_infos, section_count))
+		{
+			for (long section_index = 0; section_index < section_count; section_index++)
+			{
+				lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->clusters, section_index, lightmap_geometry_section);
+				structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, section_index, structure_lightmap_render_info);
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, section_index, structure_cluster);
+				structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
+				c_section_proxy *section_proxy = m_structure_proxy->m_sections[section_index];
+
+				if (section_proxy)
+				{
+					section_proxy->m_lightmap->write_to_tag(NULL, &m_structure_proxy->m_incident_lights, cluster_data->section.raw_vertices.count, &cluster_data->section, &cluster->section_info, section, render_info, false);
+				}
+				else
+				{
+					copy_section_without_lightmap(&cluster->section_info, section, &cluster_data->section, render_info, 0);
+				}
+			}
+		}
+		else
+		{
+			match_vassert(THIS_FILE, 1331, false, "c_world_proxy::write_to_tag tag_block_resize failed");
+		}
+	}
+
+	if (global_lightmap_control.role != _lightmap_role_merge)
+	{
+		long scenery_object_count = m_scenery_objects.size();
+
+		for (long scenery_object_index = 0; scenery_object_index < scenery_object_count; scenery_object_index++)
+		{
+			long info_index = tag_block_add_element(&group->scenery_object_infos);
+			long reference_index = tag_block_add_element(&group->scenery_object_bucket_references);
+
+			if (scenery_object_index == info_index && scenery_object_index == reference_index)
+			{
+				c_scenery_object_proxy *scenery_object = m_scenery_objects[scenery_object_index];
+				structure_lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, reference_index, structure_lightmap_bucket_reference);
+
+				*TAG_BLOCK_GET_ELEMENT(&group->scenery_object_infos, info_index, structure_lightmap_scenery_object_info) = scenery_object->write_to_tag(bucket_reference);
+			}
+			else
+			{
+				match_vassert(THIS_FILE, 1354, false, "c_world_proxy::write_to_tag tag_block_add_element failed");
+			}
+		}
+	}
+
+	definition_count = m_instanced_geometry_definitions.size();
+	instance_count = m_instanced_geometries.size();
+	if (tag_block_resize(&group->poop_definitions, definition_count) && tag_block_resize(&group->instance_render_infos, instance_count) && tag_block_resize(&group->instance_bucket_references, instance_count))
+	{
+		for (long instance_index = 0; instance_index < instance_count; instance_index++)
+		{
+			c_instanced_geometry_proxy *instance = m_instanced_geometries[instance_index];
+			structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, instance_index, structure_lightmap_render_info);
+			structure_lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, instance_index, structure_lightmap_bucket_reference);
+			short *section_offset;
+
+			if (!tag_block_resize(&bucket_reference->section_offsets, 1))
+			{
+				match_vassert(THIS_FILE, 1381, false, "c_world_proxy::write_to_tag tag_block_resize failed");
+			}
+			section_offset = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, 0, short);
+			if (instance)
+			{
+				bucket_reference->bucket_index = (word)instance->m_bucket_index;
+				*section_offset = (short)instance->m_first_bucket_vertex_index;
+			}
+			else
+			{
+				bucket_reference->bucket_index = 0;
+				*section_offset = NONE;
+			}
+
+			render_info->bitmap_index = NONE;
+			render_info->palette_index = NONE;
+			if (instance)
+			{
+				if (instance->m_lightmap && instance->m_lightmap->m_chart_references.size() && !instance->m_per_vertex)
+				{
+					long reference_count = instance->m_lightmap->m_chart_references.size();
+
+					for (long reference_index = 0; reference_index < reference_count; reference_index++)
+					{
+						c_texture_chart_reference const *reference = instance->m_lightmap->m_chart_references[reference_index];
+
+						if (reference && reference->m_chart)
+						{
+							render_info->bitmap_index = (short)reference->m_chart->m_atlas->m_bitmap_index;
+							render_info->palette_index = (char)reference->m_chart->m_atlas->m_palette_index;
+							break;
+						}
+					}
+				}
+				if (instance->m_definition_index != NONE)
+				{
+					s_instanced_geometry_definition *definition = m_instanced_geometry_definitions[instance->m_definition_index];
+
+					if (definition && !definition->m_written && (!definition->m_has_per_pixel_instance || !instance->m_per_vertex))
+					{
+						structure_instanced_geometry_definition const *geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->m_definition_index, structure_instanced_geometry_definition);
+						geometry_section const *source_section = TAG_BLOCK_GET_ELEMENT(&geometry_definition->render_data, 0, geometry_section);
+						lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->poop_definitions, instance->m_definition_index, lightmap_geometry_section);
+						structure_lightmap_render_info unused_render_info;
+
+						instance->m_lightmap->write_to_tag(&instance->m_transform, &instance->m_incident_lights, source_section->raw_vertices.count, source_section, &geometry_definition->section_info, section, &unused_render_info, !definition->m_has_per_pixel_instance);
+						definition->m_written = true;
+
+						/* the directions are different for every instance: they are in the buckets */
+						SET_FLAG(section->section_info.section_lighting_flags, _geometry_section_has_lightmap_incident_radiosity_bit, false);
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		match_vassert(THIS_FILE, 1460, false, "c_world_proxy::write_to_tag tag_block_resize failed");
+	}
+
+	bucket_count = m_geometry_buckets.size();
+	printf("writing out %d buckets\n", bucket_count);
+	if (tag_block_resize(&group->geometry_buckets, bucket_count))
+	{
+		for (long bucket_index = 0; bucket_index < bucket_count; bucket_index++)
+		{
+			s_geometry_bucket const *source_bucket = &m_geometry_buckets[bucket_index];
+			structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, structure_lightmap_geometry_bucket);
+
+			SET_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit, true);
+			if (!source_bucket->incident_direction_only)
+			{
+				SET_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_color_bit, true);
+			}
+			if (tag_block_resize(&bucket->raw_vertices, source_bucket->vertices.size()))
+			{
+				long vertex_count = source_bucket->vertices.size();
+
+				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				{
+					lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
+					s_geometry_bucket_vertex const *source_vertex = &source_bucket->vertices[vertex_index];
+
+					if (global_lightmap_control.role != _lightmap_role_merge || !source_vertex->has_color)
+					{
+						vertex->color = source_vertex->color;
+						vertex->incident_direction = source_vertex->incident_direction;
+					}
+				}
+			}
+			else
+			{
+				match_vassert(THIS_FILE, 1509, false, "c_world_proxy::write_to_tag tag_block_resize failed");
+			}
+		}
+	}
+	else
+	{
+		match_vassert(THIS_FILE, 1515, false, "c_world_proxy::write_to_tag tag_block_resize failed");
+	}
 }

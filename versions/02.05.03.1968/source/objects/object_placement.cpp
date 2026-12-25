@@ -256,11 +256,12 @@ long object_placement_synchronize_in_editor(long object_index, short object_type
 
 		if (object_index != NONE)
 		{
-			object_datum *object = object_get(object_index);
-			object_definition *definition = object_definition_get(object->definition_index);
+			object_definition *definition;
 			real_matrix4x3 matrix;
 			real_point3d position;
 
+			object = object_get(object_index);
+			definition = object_definition_get(object->definition_index);
 			matrix4x3_rotation_from_angles(&matrix, scenario_object->object.rotation.yaw, scenario_object->object.rotation.pitch, scenario_object->object.rotation.roll);
 			match_assert_valid_real_matrix4x3(THIS_FILE, 299, &matrix);
 			position = scenario_object->object.position;
@@ -359,9 +360,9 @@ bool object_placement_inside_structure_bsp(short object_type, s_scenario_object 
 #ifdef TAG_BUILD
 
 /* Every object that has a name is found through the name. */
-void scenario_placement_postprocess_object_names(scenario *scenario, bool for_runtime)
+void scenario_placement_postprocess_object_names(scenario *scenario, bool for_editing)
 {
-	if (!for_runtime)
+	if (!for_editing)
 	{
 		short object_type;
 

@@ -13,6 +13,8 @@
 
 #define THIS_FILE "\\prophets\\source\\networking\\transport\\transport.cpp"
 
+#ifdef _XBOX
+
 /* ---------- types */
 
 struct XONLINE_STARTUP_PARAMS
@@ -28,6 +30,8 @@ extern "C"
 	long __stdcall XOnlineCleanup(void);
 }
 
+#endif // _XBOX
+
 /* ---------- globals */
 
 static bool transport_initialized;
@@ -40,6 +44,7 @@ void transport_initialize(void)
 	WSAData info = { 0 };
 	long status;
 
+#ifdef _XBOX
 	if (success)
 	{
 		XNetStartupParams xnsp = { 0 };
@@ -79,6 +84,7 @@ void transport_initialize(void)
 			success = false;
 		}
 	}
+#endif
 
 	if (success)
 	{
@@ -93,6 +99,7 @@ void transport_initialize(void)
 		}
 	}
 
+#ifdef _XBOX
 	if (success)
 	{
 		XONLINE_STARTUP_PARAMS xosp = { 0 };
@@ -106,6 +113,7 @@ void transport_initialize(void)
 			success = false;
 		}
 	}
+#endif
 
 	transport_initialized = success;
 	success = success && transport_security_initialize();
@@ -119,16 +127,22 @@ void transport_initialize(void)
 void transport_dispose(void)
 {
 	transport_security_dispose();
+#ifdef _XBOX
 	XOnlineCleanup();
+#endif
 	WSACleanup();
+#ifdef _XBOX
 	XNetCleanup();
+#endif
 	transport_initialized = false;
 }
 
 bool transport_network_available(void)
 {
 	bool available = transport_initialized;
+#ifdef _XBOX
 	available &= (XNetGetEthernetLinkStatus() & XNET_ETHERNET_LINK_ACTIVE) != 0;
+#endif
 	return available;
 }
 
@@ -143,6 +157,7 @@ void transport_global_update(void)
 long transport_get_packet_overhead(long transport_type)
 {
 	long overhead = 0;
+#ifdef _XBOX
 	switch (transport_type)
 	{
 	case _transport_type_udp:
@@ -157,11 +172,28 @@ long transport_get_packet_overhead(long transport_type)
 		overhead = XBOX_PACKET_HEADER_SIZE + XBOX_PACKET_TCP_OVERHEAD_SIZE + XBOX_PACKET_TRAILER_SIZE;
 		break;
 	}
+#else
+	switch (transport_type)
+	{
+	case _transport_type_udp:
+	case _transport_type_vdp:
+		overhead = IP_PACKET_HEADER_SIZE + UDP_PACKET_HEADER_SIZE;
+		break;
+
+	case _transport_type_tcp:
+		overhead = IP_PACKET_HEADER_SIZE + TCP_PACKET_HEADER_SIZE;
+		break;
+	}
+#endif
 	return overhead;
 }
 
 long transport_get_packet_maximum_payload(long transport_type)
 {
+#ifdef _XBOX
 	long maximum_payload = XBOX_MAXIMUM_PAYLOAD_SIZE;
+#else
+	long maximum_payload = PC_MAXIMUM_PAYLOAD_SIZE;
+#endif
 	return maximum_payload;
 }

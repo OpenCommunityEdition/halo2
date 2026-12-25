@@ -107,6 +107,7 @@ char *transport_address_to_string(transport_address const *address, char *string
 				address->address.ipv4_address & 0xFF);
 		}
 
+#ifdef _XBOX
 		if (include_authentication_info)
 		{
 			XNADDR temp_secure_address;
@@ -147,6 +148,7 @@ char *transport_address_to_string(transport_address const *address, char *string
 
 			csstrnzcat(string, authentication_string, maximum_string_length - strlen(string));
 		}
+#endif
 	}
 	else if (address->address_length == IPV6_ADDRESS_LENGTH)
 	{

@@ -33,6 +33,13 @@ transport_endpoint *transport_endpoint_create(short type)
 {
 	match_assert(THIS_FILE, 36, (type == _transport_type_udp) || (type == _transport_type_vdp) || (type == _transport_type_tcp));
 
+#ifndef _XBOX
+	if (type == _transport_type_vdp)
+	{
+		type = _transport_type_udp;
+	}
+#endif
+
 	transport_endpoint *endpoint = (transport_endpoint *)match_malloc(THIS_FILE, 45, sizeof(transport_endpoint));
 	if (endpoint != NULL)
 	{
@@ -623,10 +630,12 @@ static bool transport_endpoint_create_socket(transport_endpoint *endpoint, trans
 
 		switch (endpoint->type)
 		{
+#ifdef _XBOX
 		case _transport_type_vdp:
 			socket_type = SOCK_DGRAM;
 			socket_protocol = IPPROTO_VDP;
 			break;
+#endif
 		case _transport_type_udp:
 			socket_type = SOCK_DGRAM;
 			socket_protocol = IPPROTO_UDP;

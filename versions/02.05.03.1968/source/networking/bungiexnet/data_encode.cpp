@@ -11,27 +11,27 @@
 
 /* ---------- prototypes */
 
-static long encode_next_element_recursive(word *encoding, byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static long encode_next_element_recursive(word *encoding, byte *source, byte *destination, byte *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
 static long calculate_array_encoding_size(word *encoding, long *size);
-static bool encode_byte(byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written);
-static bool encode_word(word *source, word *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool encode_dword(dword *source, dword *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool encode_qword(unsigned __int64 *source, unsigned __int64 *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool encode_float(real *source, real *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool encode_double(double *source, double *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool encode_ascii_string(char *source, byte *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written);
-static bool encode_utf16_string(word *source, word *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool encode_utf32_string(dword *source, dword *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
-static long decode_next_element_recursive(word *encoding, byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool decode_byte(byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written);
-static bool decode_word(word *source, word *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool decode_dword(dword *source, dword *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool decode_qword(unsigned __int64 *source, unsigned __int64 *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool decode_float(real *source, real *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool decode_double(double *source, double *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool decode_ascii_string(byte *source, char *destination, void *destination_end, word maximum_length, long *bytes_read, long *bytes_written);
-static bool decode_utf16_string(word *source, word *destination, void *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
-static bool decode_utf32_string(dword *source, dword *destination, void *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool encode_byte(byte *source, byte *destination, byte *source_end, long *bytes_read, long *bytes_written);
+static bool encode_word(word *source, word *destination, word *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool encode_dword(dword *source, dword *destination, dword *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool encode_qword(unsigned __int64 *source, unsigned __int64 *destination, unsigned __int64 *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool encode_float(real *source, real *destination, real *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool encode_double(double *source, double *destination, double *source_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool encode_ascii_string(char *source, char *destination, char *source_end, word maximum_length, long *bytes_read, long *bytes_written);
+static bool encode_utf16_string(word *source, word *destination, word *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool encode_utf32_string(dword *source, dword *destination, dword *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
+static long decode_next_element_recursive(word *encoding, byte *source, byte *destination, byte *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool decode_byte(byte *source, byte *destination, byte *destination_end, long *bytes_read, long *bytes_written);
+static bool decode_word(word *source, word *destination, word *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool decode_dword(dword *source, dword *destination, dword *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool decode_qword(unsigned __int64 *source, unsigned __int64 *destination, unsigned __int64 *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool decode_float(real *source, real *destination, real *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool decode_double(double *source, double *destination, double *destination_end, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool decode_ascii_string(char *source, char *destination, char *destination_end, word maximum_length, long *bytes_read, long *bytes_written);
+static bool decode_utf16_string(word *source, word *destination, word *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
+static bool decode_utf32_string(dword *source, dword *destination, dword *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap);
 
 /* ---------- public code */
 
@@ -149,38 +149,38 @@ bool data_decode(void *structure, long structure_size, word *encoding, void *enc
 
 /* ---------- private code */
 
-static long encode_next_element_recursive(word *encoding, byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static long encode_next_element_recursive(word *encoding, byte *source, byte *destination, byte *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	long result;
 
 	switch (*encoding)
 	{
 	case _encode_byte:
-		result = encode_byte((byte *)source, (byte *)destination, source_end, bytes_read, bytes_written) ? 1 : 0;
+		result = encode_byte(source, destination, source_end, bytes_read, bytes_written) ? 1 : 0;
 		break;
 	case _encode_word:
-		result = encode_word((word *)source, (word *)destination, source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = encode_word((word *)source, (word *)destination, (word *)source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_dword:
-		result = encode_dword((dword *)source, (dword *)destination, source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = encode_dword((dword *)source, (dword *)destination, (dword *)source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_qword:
-		result = encode_qword((unsigned __int64 *)source, (unsigned __int64 *)destination, source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = encode_qword((unsigned __int64 *)source, (unsigned __int64 *)destination, (unsigned __int64 *)source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_float:
-		result = encode_float((real *)source, (real *)destination, source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = encode_float((real *)source, (real *)destination, (real *)source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_double:
-		result = encode_double((double *)source, (double *)destination, source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = encode_double((double *)source, (double *)destination, (double *)source_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_ascii_string:
-		result = encode_ascii_string((char *)source, (byte *)destination, source_end, encoding[1], bytes_read, bytes_written) ? 2 : 0;
+		result = encode_ascii_string((char *)source, (char *)destination, (char *)source_end, encoding[1], bytes_read, bytes_written) ? 2 : 0;
 		break;
 	case _encode_utf16_string:
-		result = encode_utf16_string((word *)source, (word *)destination, source_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
+		result = encode_utf16_string((word *)source, (word *)destination, (word *)source_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
 		break;
 	case _encode_utf32_string:
-		result = encode_utf32_string((dword *)source, (dword *)destination, source_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
+		result = encode_utf32_string((dword *)source, (dword *)destination, (dword *)source_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
 		break;
 	case _encode_pad:
 		if (source + encoding[1] <= source_end)
@@ -345,7 +345,7 @@ static long calculate_array_encoding_size(word *encoding, long *size)
 	return token_count;
 }
 
-static bool encode_byte(byte *source, byte *destination, void *source_end, long *bytes_read, long *bytes_written)
+static bool encode_byte(byte *source, byte *destination, byte *source_end, long *bytes_read, long *bytes_written)
 {
 	bool result;
 
@@ -365,7 +365,7 @@ static bool encode_byte(byte *source, byte *destination, void *source_end, long 
 	return result;
 }
 
-static bool encode_word(word *source, word *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool encode_word(word *source, word *destination, word *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -385,7 +385,7 @@ static bool encode_word(word *source, word *destination, void *source_end, long 
 	return result;
 }
 
-static bool encode_dword(dword *source, dword *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool encode_dword(dword *source, dword *destination, dword *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -405,7 +405,7 @@ static bool encode_dword(dword *source, dword *destination, void *source_end, lo
 	return result;
 }
 
-static bool encode_qword(unsigned __int64 *source, unsigned __int64 *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool encode_qword(unsigned __int64 *source, unsigned __int64 *destination, unsigned __int64 *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -425,7 +425,7 @@ static bool encode_qword(unsigned __int64 *source, unsigned __int64 *destination
 	return result;
 }
 
-static bool encode_float(real *source, real *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool encode_float(real *source, real *destination, real *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -445,7 +445,7 @@ static bool encode_float(real *source, real *destination, void *source_end, long
 	return result;
 }
 
-static bool encode_double(double *source, double *destination, void *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool encode_double(double *source, double *destination, double *source_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -465,13 +465,13 @@ static bool encode_double(double *source, double *destination, void *source_end,
 	return result;
 }
 
-static bool encode_ascii_string(char *source, byte *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written)
+static bool encode_ascii_string(char *source, char *destination, char *source_end, word maximum_length, long *bytes_read, long *bytes_written)
 {
 	bool result;
 
 	if (source + maximum_length <= source_end)
 	{
-		byte *length = destination++;
+		byte *length = (byte *)destination++;
 
 		*length = 0;
 		result = true;
@@ -504,7 +504,7 @@ static bool encode_ascii_string(char *source, byte *destination, void *source_en
 	return result;
 }
 
-static bool encode_utf16_string(word *source, word *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool encode_utf16_string(word *source, word *destination, word *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -549,7 +549,7 @@ static bool encode_utf16_string(word *source, word *destination, void *source_en
 	return result;
 }
 
-static bool encode_utf32_string(dword *source, dword *destination, void *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool encode_utf32_string(dword *source, dword *destination, dword *source_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -594,38 +594,38 @@ static bool encode_utf32_string(dword *source, dword *destination, void *source_
 	return result;
 }
 
-static long decode_next_element_recursive(word *encoding, byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static long decode_next_element_recursive(word *encoding, byte *source, byte *destination, byte *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	long result;
 
 	switch (*encoding)
 	{
 	case _encode_byte:
-		result = decode_byte((byte *)source, (byte *)destination, destination_end, bytes_read, bytes_written) ? 1 : 0;
+		result = decode_byte(source, destination, destination_end, bytes_read, bytes_written) ? 1 : 0;
 		break;
 	case _encode_word:
-		result = decode_word((word *)source, (word *)destination, destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = decode_word((word *)source, (word *)destination, (word *)destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_dword:
-		result = decode_dword((dword *)source, (dword *)destination, destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = decode_dword((dword *)source, (dword *)destination, (dword *)destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_qword:
-		result = decode_qword((unsigned __int64 *)source, (unsigned __int64 *)destination, destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = decode_qword((unsigned __int64 *)source, (unsigned __int64 *)destination, (unsigned __int64 *)destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_float:
-		result = decode_float((real *)source, (real *)destination, destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = decode_float((real *)source, (real *)destination, (real *)destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_double:
-		result = decode_double((double *)source, (double *)destination, destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
+		result = decode_double((double *)source, (double *)destination, (double *)destination_end, bytes_read, bytes_written, byte_swap) ? 1 : 0;
 		break;
 	case _encode_ascii_string:
-		result = decode_ascii_string((byte *)source, (char *)destination, destination_end, encoding[1], bytes_read, bytes_written) ? 2 : 0;
+		result = decode_ascii_string((char *)source, (char *)destination, (char *)destination_end, encoding[1], bytes_read, bytes_written) ? 2 : 0;
 		break;
 	case _encode_utf16_string:
-		result = decode_utf16_string((word *)source, (word *)destination, destination_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
+		result = decode_utf16_string((word *)source, (word *)destination, (word *)destination_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
 		break;
 	case _encode_utf32_string:
-		result = decode_utf32_string((dword *)source, (dword *)destination, destination_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
+		result = decode_utf32_string((dword *)source, (dword *)destination, (dword *)destination_end, encoding[1], bytes_read, bytes_written, byte_swap) ? 2 : 0;
 		break;
 	case _encode_pad:
 		if (destination + encoding[1] <= destination_end)
@@ -722,7 +722,7 @@ static long decode_next_element_recursive(word *encoding, byte *source, byte *de
 	return result;
 }
 
-static bool decode_byte(byte *source, byte *destination, void *destination_end, long *bytes_read, long *bytes_written)
+static bool decode_byte(byte *source, byte *destination, byte *destination_end, long *bytes_read, long *bytes_written)
 {
 	bool result;
 
@@ -742,7 +742,7 @@ static bool decode_byte(byte *source, byte *destination, void *destination_end, 
 	return result;
 }
 
-static bool decode_word(word *source, word *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool decode_word(word *source, word *destination, word *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -762,7 +762,7 @@ static bool decode_word(word *source, word *destination, void *destination_end, 
 	return result;
 }
 
-static bool decode_dword(dword *source, dword *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool decode_dword(dword *source, dword *destination, dword *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -782,7 +782,7 @@ static bool decode_dword(dword *source, dword *destination, void *destination_en
 	return result;
 }
 
-static bool decode_qword(unsigned __int64 *source, unsigned __int64 *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool decode_qword(unsigned __int64 *source, unsigned __int64 *destination, unsigned __int64 *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -802,7 +802,7 @@ static bool decode_qword(unsigned __int64 *source, unsigned __int64 *destination
 	return result;
 }
 
-static bool decode_float(real *source, real *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool decode_float(real *source, real *destination, real *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -822,7 +822,7 @@ static bool decode_float(real *source, real *destination, void *destination_end,
 	return result;
 }
 
-static bool decode_double(double *source, double *destination, void *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool decode_double(double *source, double *destination, double *destination_end, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -842,7 +842,7 @@ static bool decode_double(double *source, double *destination, void *destination
 	return result;
 }
 
-static bool decode_ascii_string(byte *source, char *destination, void *destination_end, word maximum_length, long *bytes_read, long *bytes_written)
+static bool decode_ascii_string(char *source, char *destination, char *destination_end, word maximum_length, long *bytes_read, long *bytes_written)
 {
 	bool result;
 
@@ -880,7 +880,7 @@ static bool decode_ascii_string(byte *source, char *destination, void *destinati
 	return result;
 }
 
-static bool decode_utf16_string(word *source, word *destination, void *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool decode_utf16_string(word *source, word *destination, word *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 
@@ -919,7 +919,7 @@ static bool decode_utf16_string(word *source, word *destination, void *destinati
 	return result;
 }
 
-static bool decode_utf32_string(dword *source, dword *destination, void *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
+static bool decode_utf32_string(dword *source, dword *destination, dword *destination_end, word maximum_length, long *bytes_read, long *bytes_written, bool byte_swap)
 {
 	bool result;
 

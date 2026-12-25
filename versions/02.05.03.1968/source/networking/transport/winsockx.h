@@ -2,11 +2,18 @@
 #define __WINSOCKX_H__
 #pragma once
 
-/* the part of the Xbox SDK's network library that the game uses */
-
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+
+#ifndef _XBOX
+
+#include <winsock2.h>
+#include <ws2tcpip.h>
+
+#else
+
+/* the part of the Xbox SDK's network library that the game uses */
 
 /* ---------- constants */
 
@@ -401,5 +408,7 @@ extern "C"
 	int __stdcall XNetQosServiceLookup(dword dwFlags, void *hEvent, XNQOS **ppxnqos);
 	int __stdcall XNetQosRelease(XNQOS *pxnqos);
 }
+
+#endif // _XBOX
 
 #endif // __WINSOCKX_H__

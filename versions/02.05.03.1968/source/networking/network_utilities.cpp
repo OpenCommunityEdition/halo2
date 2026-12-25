@@ -49,15 +49,21 @@ void network_set_machine_name_ascii(char const *name)
 
 void network_set_machine_name(wchar_t const *name)
 {
+#ifdef _XBOX
 	if (!XSetNicknameW(name, true))
 	{
 		error(_error_silent, "### ERROR transport_set_machine_name: XSetNickname() failed");
 	}
+#else
+	error(_error_silent, "### ERROR transport_set_machine_name: not supported on pc");
+#endif
 }
 
 void network_get_machine_name(wchar_t *name, long name_length)
 {
 	bool success = false;
+
+#ifdef _XBOX
 	HANDLE nickname;
 
 	DEBUG_XBOX_MEMORY_CONSUMER("XFindFirstNickname", 78);
@@ -76,6 +82,14 @@ void network_get_machine_name(wchar_t *name, long name_length)
 		success = true;
 	}
 	xbox_memory_consumer_end();
+#else
+	DWORD buffer_length = name_length;
+
+	if (GetComputerNameW(name, &buffer_length))
+	{
+		success = true;
+	}
+#endif
 
 	if (!success)
 	{

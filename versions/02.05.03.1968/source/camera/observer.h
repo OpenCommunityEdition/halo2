@@ -64,6 +64,7 @@ enum e_adjust_for_fov_scale
 
 /* ---------- macros */
 
+#define DEFAULT_HORIZONTAL_FIELD_OF_VIEW (70.0f * _pi / 180.0f)
 #define MAXIMUM_WORLD_COORDINATE 50000.0f
 #define MAXIMUM_OBSERVER_TIMER 3600.0f
 
@@ -163,11 +164,6 @@ struct observer_result
 	real_vector3d forward;
 	real_vector3d up;
 	real horizontal_field_of_view;
-	real aspect_ratio;
-	real_vector2d view_offset;
-	real magic_crosshair_offset;
-	real vertical_field_of_view;
-	real field_of_view_scale;
 };
 
 /* ---------- forward declarations */

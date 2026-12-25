@@ -39,7 +39,7 @@ void editor_camera_set_unit_focus(long unit_index);
 long editor_camera_get_unit_focus(void);
 void editor_camera_set_mode(short mode);
 short editor_camera_get_mode(void);
-void editor_camera_update(void *camera, camera_control const *controls, observer_command *result);
+void editor_camera_update(void *camera_data, camera_control const *controls, observer_command *result);
 void editor_camera_set_scripted(bool scripted);
 bool editor_camera_get_scripted(void);
 real editor_camera_get_field_of_view(void);

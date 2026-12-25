@@ -729,7 +729,7 @@ static e_shell_user_choice xbox_ask_user(char const *format, char const *caption
 
 	xbox_get_target_system_name(xbox_name, sizeof(xbox_name));
 
-	return shell_ask_user(csnzprintf(message, sizeof(message), format, xbox_name), caption, _shell_query_yes);
+	return shell_ask_user(csnzprintf(message, sizeof(message), format, xbox_name), caption, _shell_query_yes_no);
 }
 
 void c_xbox_result_handler::process_result(HRESULT result)
@@ -777,7 +777,7 @@ void c_xbox_create_file_result_handler::handle_error(HRESULT result)
 		e_shell_user_choice choice;
 
 		csnzprintf(message, sizeof(message), "Unable to create %s, reboot your xbox? (Y: Reboot, N: Wait, C: Stop)", m_file_name);
-		choice = shell_ask_user(message, "xsync blocked", _shell_query_yes_no);
+		choice = shell_ask_user(message, "xsync blocked", _shell_query_message);
 
 		if (choice == _shell_user_yes)
 		{
@@ -802,7 +802,7 @@ void c_xbox_create_file_result_handler::handle_error(HRESULT result)
 		csnzprintf(error_string, sizeof(error_string), "%s: %s", result_string, description);
 		csnzprintf(question, sizeof(question), "failed to create xbox file %s\r\n%s\r\nWould you like to try again?", m_file_name, error_string);
 
-		if (shell_ask_user(question, result_string, _shell_query_yes) == _shell_user_yes)
+		if (shell_ask_user(question, result_string, _shell_query_yes_no) == _shell_user_yes)
 		{
 			m_retry = true;
 		}
@@ -821,7 +821,7 @@ void c_xbox_message_result_handler::handle_error(HRESULT result)
 	csnzprintf(error_string, sizeof(error_string), "%s: %s", result_string, description);
 	csnzprintf(question, sizeof(question), "%s\r\n%s\r\nWould you like to try again?", m_message, error_string);
 
-	if (shell_ask_user(question, result_string, _shell_query_yes) == _shell_user_yes)
+	if (shell_ask_user(question, result_string, _shell_query_yes_no) == _shell_user_yes)
 	{
 		m_retry = true;
 	}

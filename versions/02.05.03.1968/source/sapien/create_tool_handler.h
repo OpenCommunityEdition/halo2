@@ -12,11 +12,11 @@ struct marker_config_definition
 	real axis_handle_size;
 	real unknown_C;
 	real unknown_10;
-	real rotation_handle_scale;
+	real selected_plane_scale;
 	real collision_radius;
 	real hit_test_scale;
-	real rotation_ring_scale;
-	real unknown_24;
+	real plane_interpolation;
+	real plane_hit_test_size;
 	bool center_position;
 	bool translation;
 	bool rotation;

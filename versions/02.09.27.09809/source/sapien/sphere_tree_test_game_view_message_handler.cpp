@@ -17,7 +17,6 @@
 /* ---------- constants */
 
 #define SPHERE_TREE_TEST_DISTANCE 100.0f
-#define SPHERE_TREE_MINIMUM_CLIP_LENGTH 0.0001f
 
 enum
 {
@@ -260,24 +259,7 @@ void c_sphere_tree::intersect_line(c_sphere_flags *flags, real_point3d const *st
 		real split = sphere.n[node.axis];
 		s_sphere_tree_bounds child_bounds;
 
-		if (node.axis == _sphere_tree_axis_radius)
-		{
-			bool intersects = line_intersects_sphere_tree_bounds(start, end, bounds);
-
-			if (intersects)
-			{
-				intersect_line(flags, start, end, node_index + 1, bounds);
-			}
-
-			child_bounds = *bounds;
-			child_bounds.maximum_radius = split;
-
-			if (intersects || line_intersects_sphere_tree_bounds(start, end, &child_bounds))
-			{
-				intersect_line(flags, start, end, m_nodes[node_index].second_child_index, &child_bounds);
-			}
-		}
-		else
+		if (node.axis != _sphere_tree_axis_radius)
 		{
 			real lower_limit = split - bounds->maximum_radius;
 			bool start_inside = start->n[node.axis] >= lower_limit;
@@ -293,7 +275,7 @@ void c_sphere_tree::intersect_line(c_sphere_flags *flags, real_point3d const *st
 				child_start = *start;
 				child_end = *end;
 
-				if (start_inside != end_inside && fabs(start->n[node.axis] - end->n[node.axis]) >= SPHERE_TREE_MINIMUM_CLIP_LENGTH)
+				if (start_inside != end_inside && !realcmp(start->n[node.axis], end->n[node.axis]))
 				{
 					if (start_inside)
 					{
@@ -326,7 +308,7 @@ void c_sphere_tree::intersect_line(c_sphere_flags *flags, real_point3d const *st
 				child_start = *start;
 				child_end = *end;
 
-				if (start_inside != end_inside && fabs(start->n[node.axis] - end->n[node.axis]) >= SPHERE_TREE_MINIMUM_CLIP_LENGTH)
+				if (start_inside != end_inside && !realcmp(start->n[node.axis], end->n[node.axis]))
 				{
 					if (end_inside)
 					{
@@ -342,6 +324,23 @@ void c_sphere_tree::intersect_line(c_sphere_flags *flags, real_point3d const *st
 				}
 
 				intersect_line(flags, &child_start, &child_end, node_index + 1, &child_bounds);
+			}
+		}
+		else
+		{
+			bool intersects = line_intersects_sphere_tree_bounds(start, end, bounds);
+
+			if (intersects)
+			{
+				intersect_line(flags, start, end, node_index + 1, bounds);
+			}
+
+			child_bounds = *bounds;
+			child_bounds.maximum_radius = split;
+
+			if (intersects || line_intersects_sphere_tree_bounds(start, end, &child_bounds))
+			{
+				intersect_line(flags, start, end, m_nodes[node_index].second_child_index, &child_bounds);
 			}
 		}
 	}

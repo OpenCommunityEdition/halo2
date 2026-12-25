@@ -412,13 +412,15 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 				real_plane3d plane0;
 				real_plane3d plane1;
 				real_vector3d normal;
+				bool facing;
 
 				small_bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[0])->plane_designator, &plane0);
 				small_bsp3d_get_plane_from_designator(&global_sector_bsp->bsp3d, collision_surface_get(global_sector_bsp, edge->surface_indices[1])->plane_designator, &plane1);
 				set_real_vector3d(&normal, plane0.n.i + plane1.n.i, plane0.n.j + plane1.n.j, plane0.n.k + plane1.n.k);
 				normalize3d(&normal);
 
-				if (dot_product3d(&normal, edge_normal) > -0.2)
+				facing = dot_product3d(&normal, edge_normal) > -0.2;
+				if (facing)
 				{
 					bsp2d_node_split_edge(link, edge, edge->vertex_indices[1] == vertex_index);
 
@@ -433,11 +435,15 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 			vector_from_points3d(&point, &collision_vertex_get(global_sector_bsp, vertex_iterator.other_vertex_index)->point, &vector0);
 			if (other_edge->vertex_indices[0] == vertex_index)
 			{
-				vector_from_points3d(&point, &collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[1])->point, &vector1);
+				small_collision_vertex *vertex = collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[1]);
+
+				vector_from_points3d(&point, &vertex->point, &vector1);
 			}
 			else if (other_edge->vertex_indices[1] == vertex_index)
 			{
-				vector_from_points3d(&point, &collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[0])->point, &vector1);
+				small_collision_vertex *vertex = collision_vertex_get(global_sector_bsp, other_edge->vertex_indices[0]);
+
+				vector_from_points3d(&point, &vertex->point, &vector1);
 			}
 			else
 			{

@@ -3567,3 +3567,34 @@ _animation2_general_indexing_list_search = 0x007F1BB8 animation_navigator.obj si
 ?squad_clear_pursuit@@YAXJ@Z = 0x0029D500 squads.obj
 # unit_animation.obj
 ?unit_animation_update_acceleration@@YAXJ@Z = 0x00172DC0 unit_animation.obj
+# game_engine_slayer.obj
+?slayer_engine@@3Ugame_engine@@A = 0x00819058 game_engine_slayer.obj size:0x84
+
+# game_engine_slayer.obj
+?slayer_engine_initialize_for_new_map@@YA_NXZ = 0x002DE750 game_engine_slayer.obj
+?slayer_engine_dispose_from_old_map@@YAXXZ = 0x002DE780 game_engine_slayer.obj
+?slayer_engine_player_added@@YAXJ@Z = 0x002DE790 game_engine_slayer.obj
+?slayer_engine_game_ending@@YAXXZ = 0x002DE7C0 game_engine_slayer.obj
+?slayer_engine_game_starting@@YAXXZ = 0x002DE7D0 game_engine_slayer.obj
+?slayer_engine_handle_client_message@@YAXJPAXF@Z = 0x002DE7F0 game_engine_slayer.obj
+?slayer_engine_handle_server_message@@YAXPAXF@Z = 0x002DE800 game_engine_slayer.obj
+?slayer_engine_pregame_post_rasterize@@YAXXZ = 0x002DE810 game_engine_slayer.obj
+?slayer_engine_post_rasterize@@YAXXZ = 0x002DE820 game_engine_slayer.obj
+?slayer_engine_update@@YAXXZ = 0x002DE830 game_engine_slayer.obj
+?slayer_engine_allow_pick_up@@YA_NJJ@Z = 0x002DE840 game_engine_slayer.obj
+?slayer_engine_player_damaged_player@@YAXJJ_N@Z = 0x002DE850 game_engine_slayer.obj
+?slayer_engine_player_killed_player@@YAXJJJ_N@Z = 0x002DEA00 game_engine_slayer.obj
+?find_next_target@@YAXJ@Z = 0x002DEAC0 game_engine_slayer.obj
+?target_is_valid@@YA_NJJJ@Z = 0x002DEC70 game_engine_slayer.obj
+?slayer_engine_adjust_score@@YAXJJ@Z = 0x002DECE0 game_engine_slayer.obj
+?slayer_engine_display_score@@YA_NJJJPAGJ@Z = 0x002DED40 game_engine_slayer.obj
+?slayer_engine_prespawn_player_update@@YAXJ@Z = 0x002DEF70 game_engine_slayer.obj
+?slayer_player_update@@YAXJ@Z = 0x002DEF80 game_engine_slayer.obj
+?slayer_get_score@@YAJJW4get_score_type@@@Z = 0x002DF1D0 game_engine_slayer.obj
+?slayer_test_flag@@YA_NJ@Z = 0x002DF220 game_engine_slayer.obj
+?slayer_get_score_string@@YAPAGJJPAG@Z = 0x002DF250 game_engine_slayer.obj
+?slayer_get_score_header_string@@YAPAGJPAG@Z = 0x002DF280 game_engine_slayer.obj
+?slayer_get_team_score_string@@YAPAGJJPAG@Z = 0x002DF2B0 game_engine_slayer.obj
+
+# game_engine_slayer.obj
+_slayer_globals = 0x00FA8ED0 game_engine_slayer.obj size:0x80

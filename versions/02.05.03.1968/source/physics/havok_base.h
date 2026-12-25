@@ -91,6 +91,10 @@ enum HK_MEMORY_CLASS
 		} \
 	} while (0)
 
+/* Havok's warnings are compiled out. */
+#undef HK_WARN
+#define HK_WARN(text)
+
 /* Objects with a virtual table have their size in hkBaseObject, the others know it. */
 #define HK_DECLARE_CLASS_ALLOCATOR(memory_class) \
 	static HK_FORCE_INLINE void *operator new(size_t size) \
@@ -207,6 +211,11 @@ public:
 
 	HK_FORCE_INLINE void removeReference() const
 	{
+		if (m_referenceCount == 0)
+		{
+			HK_WARN("removeReference: the object has no reference");
+		}
+
 		--m_referenceCount;
 		if (m_referenceCount == 0)
 		{

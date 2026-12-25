@@ -30,6 +30,8 @@ typedef __m128 hkQuadReal;
 
 namespace hkMath
 {
+	const hkReal HK_REAL_MAX = FLT_MAX;
+
 	inline hkReal fabs(hkReal r)
 	{
 		return ::fabsf(r);
@@ -339,7 +341,7 @@ private:
 
 inline void hkVector4::_setTransformedPos(hkTransform const &a, hkVector4 const &b)
 {
-	hkRotation r = a.getRotation();
+	hkRotation const r = a.getRotation();
 	hkQuadReal b0 = _mm_shuffle_ps(b.m_quad, b.m_quad, _MM_SHUFFLE(0, 0, 0, 0));
 	hkQuadReal r0 = _mm_mul_ps(r.getColumn(0).m_quad, b0);
 	hkQuadReal b1 = _mm_shuffle_ps(b.m_quad, b.m_quad, _MM_SHUFFLE(1, 1, 1, 1));

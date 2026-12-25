@@ -40,7 +40,7 @@ bool physics_model_instance_new(s_physics_model_instance *instance, long object_
 			object_get_world_matrix(object_index, &instance->object_matrix);
 			instance->model = model;
 			instance->physics_model = physics_model;
-			instance->region_permutation_indices = object->object.region_permutations;
+			instance->region_permutation_indices = object->object.region_states;
 			instance->matrices = object_get_node_matrices(object_index);
 			success = true;
 		}
@@ -74,8 +74,9 @@ void render_debug_physics_model(s_physics_model_instance const *instance)
 {
 	object_datum *object = object_get(instance->object_index);
 	object_definition *definition = object_definition_get(object->definition_index);
+	long region_index;
 
-	for (long region_index = 0; region_index < instance->model->runtime_regions.count; region_index++)
+	for (region_index = 0; region_index < instance->model->runtime_regions.count; region_index++)
 	{
 		s_model_region *region = TAG_BLOCK_GET_ELEMENT(&instance->model->runtime_regions, region_index, s_model_region);
 
@@ -87,10 +88,11 @@ void render_debug_physics_model(s_physics_model_instance const *instance)
 			{
 				s_physics_model_region *physics_region = TAG_BLOCK_GET_ELEMENT(&instance->physics_model->regions, region->physics_region_index, s_physics_model_region);
 				s_physics_model_permutation *physics_permutation = TAG_BLOCK_GET_ELEMENT(&physics_region->permutations, permutation->physics_permutation_index, s_physics_model_permutation);
+				long index;
 
-				for (long rigid_body_index = 0; rigid_body_index < physics_permutation->rigid_body_indices.count; rigid_body_index++)
+				for (index = 0; index < physics_permutation->rigid_body_indices.count; index++)
 				{
-					s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&instance->physics_model->rigid_bodies, *TAG_BLOCK_GET_ELEMENT(&physics_permutation->rigid_body_indices, rigid_body_index, short), s_physics_model_rigid_body);
+					s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&instance->physics_model->rigid_bodies, *TAG_BLOCK_GET_ELEMENT(&physics_permutation->rigid_body_indices, index, short), s_physics_model_rigid_body);
 					real_matrix4x3 const *matrix = instance->get_node_matrix(rigid_body->node_index);
 					real_point3d center_of_mass;
 
@@ -132,14 +134,14 @@ void render_debug_physics_shape(hkShape const *shape, real_matrix4x3 const *matr
 		break;
 	case HK_SHAPE_TRIANGLE:
 		{
-			hkTriangleShape const *triangle_shape = static_cast<hkTriangleShape const *>(shape);
+			hkTriangleShape const *triangle = static_cast<hkTriangleShape const *>(shape);
 			real_point3d point0;
 			real_point3d point1;
 			real_point3d point2;
 
-			real_point3d_from_hkVector4(&point0, &triangle_shape->getVertex(0));
-			real_point3d_from_hkVector4(&point1, &triangle_shape->getVertex(1));
-			real_point3d_from_hkVector4(&point2, &triangle_shape->getVertex(2));
+			real_point3d_from_hkVector4(&point0, &triangle->getVertex(0));
+			real_point3d_from_hkVector4(&point1, &triangle->getVertex(1));
+			real_point3d_from_hkVector4(&point2, &triangle->getVertex(2));
 			matrix4x3_transform_point(matrix, &point0, &point0);
 			matrix4x3_transform_point(matrix, &point1, &point1);
 			matrix4x3_transform_point(matrix, &point2, &point2);
@@ -158,16 +160,18 @@ void render_debug_physics_shape(hkShape const *shape, real_matrix4x3 const *matr
 	case HK_SHAPE_CONVEX_VERTICES:
 		{
 			hkConvexVerticesShape const *polyhedron_shape = static_cast<hkConvexVerticesShape const *>(shape);
+			long vertices_index;
 
-			for (long vertices_index = 0; vertices_index < polyhedron_shape->m_rotatedVertices.getSize(); vertices_index++)
+			for (vertices_index = 0; vertices_index < polyhedron_shape->m_rotatedVertices.getSize(); vertices_index++)
 			{
 				hkConvexVerticesShape::FourVectors const &vertices = polyhedron_shape->m_rotatedVertices[vertices_index];
+				long component_index;
 
-				for (long vertex_index = 0; vertex_index < 4; vertex_index++)
+				for (component_index = 0; component_index < 4; component_index++)
 				{
 					real_point3d point;
 
-					set_real_point3d(&point, vertices.x(vertex_index), vertices.y(vertex_index), vertices.z(vertex_index));
+					set_real_point3d(&point, vertices.x(component_index), vertices.y(component_index), vertices.z(component_index));
 					matrix4x3_transform_point(matrix, &point, &point);
 					OLD_render_debug_point(true, &point, 0.125f, global_real_argb_white);
 				}
@@ -177,18 +181,19 @@ void render_debug_physics_shape(hkShape const *shape, real_matrix4x3 const *matr
 	case HK_SHAPE_TRANSFORM:
 		{
 			hkTransformShape const *transform_shape = static_cast<hkTransformShape const *>(shape);
-			real_matrix4x3 transform;
+			real_matrix4x3 shape_matrix;
 
-			matrix4x3_from_hkTransform(&transform, &transform_shape->getTransform());
-			matrix4x3_multiply(matrix, &transform, &transform);
-			render_debug_physics_shape(transform_shape->getChildShape(), &transform);
+			matrix4x3_from_hkTransform(&shape_matrix, &transform_shape->getTransform());
+			matrix4x3_multiply(matrix, &shape_matrix, &shape_matrix);
+			render_debug_physics_shape(transform_shape->getChildShape(), &shape_matrix);
 		}
 		break;
 	case HK_SHAPE_LIST:
 		{
 			hkListShape const *list_shape = static_cast<hkListShape const *>(shape);
+			long child_shape_index;
 
-			for (long child_shape_index = 0; child_shape_index < list_shape->getNumChildShapes(); child_shape_index++)
+			for (child_shape_index = 0; child_shape_index < list_shape->getNumChildShapes(); child_shape_index++)
 			{
 				render_debug_physics_shape(list_shape->getChildShape(child_shape_index), matrix);
 			}

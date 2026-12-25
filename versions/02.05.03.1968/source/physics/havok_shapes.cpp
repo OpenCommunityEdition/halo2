@@ -28,8 +28,7 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, l
 	hkConvexShape(g_havok_shape_radius),
 	m_point_count(0)
 {
-	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
-	long first_edge_index = surface->first_edge_index;
+	long first_edge_index = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface)->first_edge_index;
 	long edge_index = first_edge_index;
 
 	do
@@ -80,7 +79,7 @@ void c_collision_surface_shape::getFirstVertex(hkVector4 &vertex) const
 
 void c_collision_surface_shape::getSupportingVertex(hkVector4 const &direction, hkVector4 &vertex, int &vertex_index) const
 {
-	real best_projection = -REAL_MAX;
+	real best_projection = -hkMath::HK_REAL_MAX;
 	long best_point_index = 0;
 
 	for (long point_index = 0; point_index < m_point_count; point_index++)
@@ -158,7 +157,7 @@ void c_collision_bsp_shape::querySphere(hkSphere const &sphere, hkArray<hkShapeC
 	real_point3d_from_hkVector4(&center, &sphere.getPosition());
 	radius = sphere.getRadius() + 0.00048828125f;
 
-	if (collision_bsp_test_sphere(bsp, MAXIMUM_BREAKABLE_SURFACES_PER_MAP, breakable_surface_flags_get(), &center, radius, &result))
+	if (collision_bsp_test_sphere(bsp, k_maximum_breakable_surfaces_per_structure_bsp, breakable_surface_flags_get(), &center, radius, &result))
 	{
 		hits.setSize(result.surface_count);
 
@@ -207,26 +206,28 @@ c_environment_shape::c_environment_shape()
 	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
 	m_half_extent.set((bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f);
 
-	c_object_iterator<scenery_datum> iterator;
-
-	iterator.begin(_object_mask_scenery, 0);
-	while (iterator.next())
 	{
-		scenery_datum *scenery = iterator.get_datum();
+		c_object_iterator<scenery_datum> iterator;
 
-		if (scenery->object.animation.valid_graph())
+		iterator.begin(_object_mask_scenery, 0);
+		while (iterator.next())
 		{
-			scenery_definition *definition = scenery_definition_get(scenery->definition_index);
+			scenery_datum *scenery = iterator.get_datum();
 
-			if (!TEST_FLAG(definition->scenery.flags, _scenery_physically_simulated_bit))
+			if (scenery->object.animation.valid_graph())
 			{
-				s_physics_model_instance instance;
+				scenery_definition *definition = scenery_definition_get(scenery->definition_index);
 
-				if (physics_model_instance_new(&instance, iterator.get_index()) &&
-					instance.physics_model->rigid_bodies.count > 0 &&
-					TAG_BLOCK_GET_ELEMENT(&instance.physics_model->rigid_bodies, 0, s_physics_model_rigid_body)->node_index == NONE)
+				if (!TEST_FLAG(definition->scenery.flags, _scenery_physically_simulated_bit))
 				{
-					m_scenery_indices.pushBack(iterator.get_index());
+					s_physics_model_instance instance;
+
+					if (physics_model_instance_new(&instance, iterator.get_index()) &&
+						instance.physics_model->rigid_bodies.count > 0 &&
+						TAG_BLOCK_GET_ELEMENT(&instance.physics_model->rigid_bodies, 0, s_physics_model_rigid_body)->node_index == NONE)
+					{
+						m_scenery_indices.pushBack(iterator.get_index());
+					}
 				}
 			}
 		}

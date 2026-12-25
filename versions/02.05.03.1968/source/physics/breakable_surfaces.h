@@ -37,7 +37,7 @@ struct s_breakable_surface_definition
 
 bool breakable_surface_extant(short breakable_surface_index);
 void breakable_surface_damage(short breakable_surface_index, damage_data const *damage_data, long seed_surface_index);
-byte const *breakable_surface_flags_get(long instanced_geometry_instance_index);
+byte const *breakable_surface_flags_get(void);
 void breakable_surface_damage_area_of_effect(damage_data const *damage_data);
 void breakable_surfaces_initialize(void);
 void breakable_surfaces_dispose(void);

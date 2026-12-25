@@ -3138,3 +3138,4 @@ _orbiting_camera_z_offset = 0x00716978 orbiting_camera.obj size:0x4
 ?sound_cache_start_loading_sound@@YAXPAUsound_permutation@@@Z = 0x0006FF70 xbox_sound_cache.obj
 ?sound_cache_lines@@3PAUstatus_line@@A = 0x00AA61A8 xbox_sound_cache.obj size:0x470
 ?last_warning_milliseconds@?BK@??sound_cache_start_loading_sound@@YAXPAUsound_permutation@@@Z@4KA = 0x00AA6648 xbox_sound_cache.obj size:0x4
+_HK_REAL_MAX = 0x0075ED04 havok_shapes.obj size:0x4

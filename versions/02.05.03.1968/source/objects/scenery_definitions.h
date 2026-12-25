@@ -11,6 +11,12 @@
 
 /* ---------- constants */
 
+/* _scenery_definition.flags */
+enum
+{
+	_scenery_physically_simulated_bit = 0
+};
+
 enum
 {
 	_scenario_scenery_pathfinding_default = 0,

@@ -407,64 +407,6 @@ void reimport_sound_tag(unsigned long group_tag, char const *name)
 	tag_groups_unload_all();
 }
 
-void count_sounds(char **arguments)
-{
-	char const *directory_name = arguments[0];
-	long sound_count = 0;
-	long total_permutation_count = 0;
-	long class_index = string_list_find(arguments[0], NUMBER_OF_SOUND_CLASSES, sound_class_names);
-
-	if (class_index != NONE)
-	{
-		printf("counting sounds of class '%s'\r\n", arguments[0]);
-		directory_name = "sound";
-	}
-	else
-	{
-		printf("unknown sound class, treating '%s' as a directory to search\r\n", arguments[0]);
-	}
-
-	void *tag_file_index = tag_file_index_build(NULL, NULL, directory_name, true);
-
-	if (tag_file_index)
-	{
-		tag_file_index_iterator iterator;
-		tag_file_index_file file;
-
-		tag_file_index_iterator_new(&iterator, tag_file_index, SOUND_DEFINITION_TAG, NULL, false);
-
-		while (tag_file_index_iterator_next(&iterator, &file))
-		{
-			long tag_index = tag_load(SOUND_DEFINITION_TAG, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
-
-			if (tag_index != NONE)
-			{
-				s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
-
-				if (class_index == NONE || sound->class_index == class_index)
-				{
-					long permutation_count = 0;
-
-					for (long pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
-					{
-						permutation_count += sound_definition_get_pitch_range(sound, pitch_range_index)->permutations.count;
-					}
-
-					sound_count++;
-					total_permutation_count += permutation_count;
-					printf("%3d permutations in sound %s\r\n", permutation_count, file.name);
-				}
-
-				tag_unload(tag_index);
-				tag_groups_unload_all();
-				string_id_reset();
-			}
-		}
-	}
-
-	printf("%d permutations in %d sounds\r\n", total_permutation_count, sound_count);
-}
-
 void count_sound_classes(char **arguments)
 {
 	c_static_array<long, NUMBER_OF_SOUND_CLASSES> counts;

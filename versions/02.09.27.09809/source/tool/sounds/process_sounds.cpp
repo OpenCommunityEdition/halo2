@@ -2,6 +2,9 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/progress.h"
+#include "main/console.h"
+#include "memory/static_arrays.h"
 #include "sound/game_sound_definitions.h"
 #include "sound/sound_classes.h"
 #include "sound/sound_definitions.h"
@@ -78,7 +81,7 @@ private:
 /* ---------- prototypes */
 
 void tag_groups_unload_all(void);
-static void process_sounds(c_sound_process const *sound_process, char const *directory, char const *path_specification);
+static void process_sounds(char const *directory, char const *path_specification, c_sound_process const &sound_process);
 
 /* ---------- globals */
 
@@ -98,9 +101,11 @@ void set_sound_class(char **arguments)
 {
 	if (string_list_find(arguments[2], NUMBER_OF_SOUND_CLASSES, sound_class_names) != NONE)
 	{
-		c_sound_process sound_process(_sound_process_set_class, arguments[2]);
+		char const *directory = arguments[0];
+		char const *path_specification = arguments[1];
+		char const *value = arguments[2];
 
-		process_sounds(&sound_process, arguments[0], arguments[1]);
+		process_sounds(directory, path_specification, c_sound_process(_sound_process_set_class, value));
 	}
 	else
 	{
@@ -123,18 +128,135 @@ void process_sound_tags(char **arguments)
 
 	if (type != NONE)
 	{
-		c_sound_process sound_process((e_sound_process_type)type, arguments[3]);
+		char const *directory = arguments[0];
+		char const *path_specification = arguments[1];
+		char const *value = arguments[3];
 
-		process_sounds(&sound_process, arguments[0], arguments[1]);
+		process_sounds(directory, path_specification, c_sound_process((e_sound_process_type)type, value));
 	}
 	else
 	{
 		printf("valid operations are:\r\n");
 
-		for (long index = 0; index < NUMBER_OF_SOUND_PROCESS_TYPES; index++)
+		for (short index = 0; index < NUMBER_OF_SOUND_PROCESS_TYPES; index++)
 		{
 			printf("%s\r\n", g_sound_process_names[index]);
 		}
+	}
+}
+
+void count_sounds(char **arguments)
+{
+	char const *directory_name = arguments[0];
+	long sound_count = 0;
+	long total_permutation_count = 0;
+	long class_index = string_list_find(arguments[0], NUMBER_OF_SOUND_CLASSES, sound_class_names);
+
+	if (class_index != NONE)
+	{
+		printf("counting sounds of class '%s'\r\n", arguments[0]);
+		directory_name = "sound";
+	}
+	else
+	{
+		printf("unknown sound class, treating '%s' as a directory to search\r\n", arguments[0]);
+	}
+
+	void *tag_file_index = tag_file_index_build(NULL, NULL, directory_name, true);
+
+	if (tag_file_index)
+	{
+		tag_file_index_iterator iterator;
+		tag_file_index_file file;
+
+		tag_file_index_iterator_new(&iterator, tag_file_index, SOUND_DEFINITION_TAG, NULL, false);
+
+		while (tag_file_index_iterator_next(&iterator, &file))
+		{
+			long tag_index = tag_load(SOUND_DEFINITION_TAG, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+
+			if (tag_index != NONE)
+			{
+				s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
+
+				if (class_index == NONE || sound->class_index == class_index)
+				{
+					long permutation_count = 0;
+
+					for (long pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
+					{
+						s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
+
+						permutation_count += pitch_range->permutations.count;
+					}
+
+					sound_count++;
+					total_permutation_count += permutation_count;
+					printf("%3d permutations in sound %s\r\n", permutation_count, file.name);
+				}
+
+				tag_unload(tag_index);
+				tag_groups_unload_all();
+				string_id_reset();
+			}
+		}
+	}
+
+	printf("%d permutations in %d sounds\r\n", total_permutation_count, sound_count);
+}
+
+void count_sound_classes(char **arguments)
+{
+	c_static_array<long, NUMBER_OF_SOUND_CLASSES> class_counts;
+
+	class_counts.set_all(0);
+
+	void *tag_file_index = tag_file_index_build(NULL, NULL, arguments[0], true);
+
+	if (tag_file_index)
+	{
+		tag_file_index_iterator iterator;
+		tag_file_index_file file;
+		long file_count = tag_file_index_file_count(tag_file_index);
+		long file_index = 0;
+
+		tag_file_index_iterator_new(&iterator, tag_file_index, SOUND_DEFINITION_TAG, NULL, false);
+		progress_new("counting sound classes");
+
+		while (tag_file_index_iterator_next(&iterator, &file))
+		{
+			progress_update_with_description(file_index++, file_count, file.name);
+
+			long tag_index = tag_load(SOUND_DEFINITION_TAG, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+
+			if (tag_index != NONE)
+			{
+				long class_index = sound_definition_get(tag_index)->class_index;
+
+				if (class_counts.valid(class_index))
+				{
+					class_counts[class_index]++;
+				}
+
+				tag_unload(tag_index);
+				tag_groups_unload_all();
+				string_id_reset();
+			}
+		}
+
+		progress_done();
+
+		for (long class_index = 0; class_index < NUMBER_OF_SOUND_CLASSES; class_index++)
+		{
+			char const *class_name = sound_class_names[class_index];
+
+			if (class_name && class_name[0])
+			{
+				console_printf("% 40s: %d", class_name, class_counts[class_index]);
+			}
+		}
+
+		tag_file_index_free(tag_file_index);
 	}
 }
 
@@ -148,7 +270,7 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 			real_decibel old_gain = sound->playback.gain_base_db;
 
 			sound->playback.gain_base_db = pin_gain_db(gain);
-			printf("gain: %.1f=>%.1f", old_gain, sound->playback.gain_base_db);
+			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
 			break;
 		}
 
@@ -158,7 +280,7 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 			real_decibel old_gain = sound->playback.gain_base_db;
 
 			sound->playback.gain_base_db = pin_gain_db(gain + old_gain);
-			printf("gain: %.1f=>%.1f", old_gain, sound->playback.gain_base_db);
+			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
 			break;
 		}
 
@@ -168,7 +290,7 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 			real_decibel old_gain = sound->playback.gain_base_db;
 
 			sound->playback.gain_base_db = pin_gain_db(gain + old_gain);
-			printf("gain: %.1f=>%.1f", old_gain, sound->playback.gain_base_db);
+			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
 			break;
 		}
 
@@ -176,7 +298,7 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 		{
 			real old_distance = sound->playback.maximum_distance;
 
-			sound->playback.maximum_distance = MAX(m_real_value, 0.0f);
+			sound->playback.maximum_distance = MAX(0.0f, m_real_value);
 			printf("maximum distance: %.1f=>%.1f", old_distance, sound->playback.maximum_distance);
 			break;
 		}
@@ -185,7 +307,7 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 		{
 			real old_distance = sound->playback.minimum_distance;
 
-			sound->playback.minimum_distance = MAX(m_real_value, 0.0f);
+			sound->playback.minimum_distance = MAX(0.0f, m_real_value);
 			printf("minimum distance: %.1f=>%.1f", old_distance, sound->playback.minimum_distance);
 			break;
 		}
@@ -208,7 +330,7 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 
 /* ---------- private code */
 
-static void process_sounds(c_sound_process const *sound_process, char const *directory, char const *path_specification)
+static void process_sounds(char const *directory, char const *path_specification, c_sound_process const &sound_process)
 {
 	printf("i'm jason! just a minute while I suck... ");
 
@@ -235,7 +357,9 @@ static void process_sounds(c_sound_process const *sound_process, char const *dir
 
 					if (tool_can_save_tag(tag_index, true))
 					{
-						sound_process->process(sound_definition_get(tag_index));
+						s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
+
+						sound_process.process(sound);
 						tag_save(tag_index);
 					}
 					else

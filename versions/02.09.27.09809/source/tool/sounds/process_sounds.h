@@ -4,6 +4,8 @@
 
 /* ---------- prototypes */
 
+void count_sounds(char **arguments);
+void count_sound_classes(char **arguments);
 void set_sound_class(char **arguments);
 void process_sound_tags(char **arguments);
 

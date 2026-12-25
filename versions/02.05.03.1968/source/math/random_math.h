@@ -42,11 +42,9 @@ unsigned long *get_global_local_random_seed_address(void);
 void global_random_seed_allow_use(void);
 void global_random_seed_disallow_use(void);
 bool global_random_seed_usable(void);
-void random_seed_debug_log(bool enable);
 #ifdef _XBOX
+void random_seed_debug_log(bool enable);
 void random_seed_debug(unsigned long *seed, char const *function, char const *source_file, unsigned long source_line);
-#else
-inline void random_seed_debug(unsigned long *seed, char const *function, char const *source_file, unsigned long source_line) {}
 #endif
 void random_seed_debug_out_of_sync(void);
 real_vector3d *_random_direction3d(unsigned long *seed, char const *source_file, unsigned long source_line, real_vector3d *direction);
@@ -63,31 +61,41 @@ inline real _real_random_range(unsigned long *seed, char const *source_file, uns
 
 inline unsigned short _random(unsigned long *seed, char const *source_file, unsigned long source_line)
 {
+#ifdef _XBOX
 	random_seed_debug(seed, "random", source_file, source_line);
+#endif
 	return (unsigned short)(advance_random_seed(seed) >> 16);
 }
 
 inline bool _random_boolean(unsigned long *seed, char const *source_file, unsigned long source_line)
 {
+#ifdef _XBOX
 	random_seed_debug(seed, "random_boolean", source_file, source_line);
+#endif
 	return (advance_random_seed(seed) & FLAG(31)) > 0;
 }
 
 inline short _random_range(unsigned long *seed, char const *source_file, unsigned long source_line, short lower_bound, short upper_bound)
 {
+#ifdef _XBOX
 	random_seed_debug(seed, "random_range", source_file, source_line);
+#endif
 	return lower_bound + (((upper_bound - lower_bound) * (advance_random_seed(seed) >> 16)) >> 16);
 }
 
 inline real _real_random(unsigned long *seed, char const *source_file, unsigned long source_line)
 {
+#ifdef _XBOX
 	random_seed_debug(seed, "real_random", source_file, source_line);
+#endif
 	return ((real)(advance_random_seed(seed) >> 16) * (1.0f / UNSIGNED_SHORT_MAX));
 }
 
 inline real _real_random_range(unsigned long *seed, char const *source_file, unsigned long source_line, real lower_bound, real upper_bound)
 {
+#ifdef _XBOX
 	random_seed_debug(seed, "real_random_range", source_file, source_line);
+#endif
 	return ((real)(advance_random_seed(seed) >> 16) * (1.0f / UNSIGNED_SHORT_MAX)) * (upper_bound - lower_bound) + lower_bound;
 }
 

@@ -15,6 +15,7 @@
 #include "math/real_math.h"
 #include "objects/objects.h"
 #include "scenario/scenario.h"
+#include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
 #include "text/unicode.h"
 #include "units/units.h"

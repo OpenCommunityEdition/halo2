@@ -1,5 +1,7 @@
 /* ---------- headers */
 
+#ifdef _XBOX
+
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cache/physical_memory_map.h"
@@ -2736,3 +2738,5 @@ void platform_sound_debug_render(void)
 		}
 	}
 }
+
+#endif // _XBOX

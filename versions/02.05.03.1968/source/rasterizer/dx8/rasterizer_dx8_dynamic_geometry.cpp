@@ -71,11 +71,11 @@ void rasterizer_dynamic_geometry_frame_begin(void)
 {
 	long vertex_declaration_index;
 
-	dynamic_geometry_globals.geometry_count= 0;
 	for (vertex_declaration_index= 0; vertex_declaration_index<NUMBER_OF_RASTERIZER_VERTEX_DECLARATIONS; vertex_declaration_index++)
 	{
 		dynamic_geometry_globals.vertex_counts[vertex_declaration_index]= 0;
 	}
+	dynamic_geometry_globals.geometry_count= 0;
 }
 
 long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type, long vertex_declaration_index, long vertex_count, dynamic_geometry_builder vertex_builder, long index_count, dynamic_geometry_builder index_builder, void *data)
@@ -143,9 +143,9 @@ long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type,
 
 				datum->type= _rasterizer_dynamic_geometry_type_temporary;
 				datum->usage= (short)usage;
+				datum->vertex_count= vertex_count;
 				datum->primitive_type= (short)primitive_type;
 				datum->vertex_declaration_index= vertex_declaration_index;
-				datum->vertex_count= vertex_count;
 				datum->first_vertex_index= dynamic_geometry_globals.vertex_counts[vertex_declaration_index];
 				dynamic_geometry_globals.vertex_counts[vertex_declaration_index]+= vertex_count;
 			}

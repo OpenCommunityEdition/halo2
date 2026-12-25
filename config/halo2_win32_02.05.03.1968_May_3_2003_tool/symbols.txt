@@ -1130,7 +1130,7 @@ _debug_data = 0x00BA2390 rasterizer_debug.obj size:0x20
 # rasterizer_lens_flares.obj
 _local_lens_flare_occlusion_test_results2 = 0x00CAAFB0 rasterizer_lens_flares.obj size:0x40020
 _local_lens_flare_occlusion_test_results = 0x00CEAFD0 rasterizer_lens_flares.obj size:0x7700
-_local_lens_flare_count = 0x00CFC6D0 rasterizer_lens_flares.obj size:0x8
+_local_lens_flare_count = 0x00CFC6D0 rasterizer_lens_flares.obj size:0x4
 
 # real_math.obj
 _private_identity_orientation = 0x00713334 real_math.obj size:0x20
@@ -1555,3 +1555,5 @@ _memory_dynamic_array_delete_element_section = 0x007FD0B0 array.obj size:0x5F8
 # game.obj
 _game_globals = 0x008D7EF8 game.obj size:0x4
 _g_game_systems = 0x0074B630 game.obj size:0x5B0
+_dynamic_geometry_globals = 0x0093BC78 rasterizer_dx8_dynamic_geometry.obj size:0x18174
+outside 0x00953DEC rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x18174 in ?rasterizer_dynamic_geometry_initialize@@YAXXZ

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "shaders/pixel_shader_processing/pixel_shader_builder.h"
 #include "shaders/pixel_shader_processing/pixel_shader_parser.h"
 #include "shaders/pixel_shader_processing/xbox_pixel_shader.h"
@@ -12,6 +13,7 @@
 /* ---------- macros */
 
 #define ARGB_CONSTANT(alpha, color) (((alpha) << 24) | ((color)[0] << 16) | ((color)[1] << 8) | (color)[2])
+#define DEBUG_REGISTER_MAPPING_END(input) (((input) & 0xe0) ? ")" : "")
 
 /* ---------- prototypes */
 
@@ -19,6 +21,149 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 static long get_hardware_output_mapping(e_parse_output_mapping output_mapping);
 
 /* ---------- public code */
+
+#ifndef _XBOX
+
+char const *debug_pixel_shader_register_mapping(long input)
+{
+	switch (input & 0xe0)
+	{
+	case PS_INPUTMAPPING_UNSIGNED_IDENTITY:
+		return "";
+	case PS_INPUTMAPPING_UNSIGNED_INVERT:
+		return "INVERT(";
+	case PS_INPUTMAPPING_EXPAND_NORMAL:
+		return "EXPAND(";
+	case PS_INPUTMAPPING_EXPAND_NEGATE:
+		return "EXPAND_NEGATE(";
+	case PS_INPUTMAPPING_HALFBIAS_NORMAL:
+		return "HALF_BIAS(";
+	case PS_INPUTMAPPING_HALFBIAS_NEGATE:
+		return "HALF_BIAS_NEGATE(";
+	case PS_INPUTMAPPING_SIGNED_IDENTITY:
+		return "SIGNED(";
+	case PS_INPUTMAPPING_SIGNED_NEGATE:
+		return "NEGATE(";
+	default:
+		match_unreachable(THIS_FILE, 39);
+	}
+
+	return "";
+}
+
+char const *debug_pixel_shader_register(long input)
+{
+	switch (input & 0xf)
+	{
+	case PS_REGISTER_ZERO:
+		return "0";
+	case PS_REGISTER_C0:
+		return "C0";
+	case PS_REGISTER_C1:
+		return "C1";
+	case PS_REGISTER_FOG:
+		return "FOG";
+	case PS_REGISTER_V0:
+		return "D0";
+	case PS_REGISTER_V1:
+		return "D1";
+	case PS_REGISTER_T0:
+		return "T0";
+	case PS_REGISTER_T1:
+		return "T1";
+	case PS_REGISTER_T2:
+		return "T2";
+	case PS_REGISTER_T3:
+		return "T3";
+	case PS_REGISTER_R0:
+		return "R0";
+	case PS_REGISTER_R1:
+		return "R1";
+	case PS_REGISTER_V1R0_SUM:
+		return "[R0+V1]";
+	case PS_REGISTER_EF_PROD:
+		return "EF";
+	default:
+		match_unreachable(THIS_FILE, 65);
+	}
+
+	return "";
+}
+
+char const *debug_pixel_shader_register_channel(long input, bool alpha)
+{
+	switch (input & PS_CHANNEL_ALPHA)
+	{
+	case PS_CHANNEL_RGB:
+		return alpha && (input & 0xf) != PS_REGISTER_ZERO ? "b" : "";
+	case PS_CHANNEL_ALPHA:
+		return "a";
+	default:
+		match_unreachable(THIS_FILE, 80);
+	}
+
+	return "";
+}
+
+void debug_pixel_shader(XBOX_D3DPixelShaderDef const *pixel_shader)
+{
+	long combiner_count;
+	long combiner_index;
+
+	match_assert(THIS_FILE, 89, pixel_shader);
+
+	error(_error_silent, "### DEBUGGING PIXEL SHADER ###");
+
+	combiner_count = pixel_shader->PSCombinerCount & 0xff;
+	for (combiner_index = 0; combiner_index < combiner_count; combiner_index++)
+	{
+		error(_error_silent, "combiner %d", combiner_index);
+
+		{
+			long a_input = (pixel_shader->PSRGBInputs[combiner_index] >> 24) & 0xff;
+			long b_input = (pixel_shader->PSRGBInputs[combiner_index] >> 16) & 0xff;
+			long c_input = (pixel_shader->PSRGBInputs[combiner_index] >> 8) & 0xff;
+			long d_input = pixel_shader->PSRGBInputs[combiner_index] & 0xff;
+			long ab_output = (pixel_shader->PSRGBOutputs[combiner_index] >> 4) & 0xf;
+			long cd_output = pixel_shader->PSRGBOutputs[combiner_index] & 0xf;
+			long sum_output = (pixel_shader->PSRGBOutputs[combiner_index] >> 8) & 0xf;
+			long flags = (pixel_shader->PSRGBOutputs[combiner_index] >> 12) & 0xff;
+
+			error(_error_silent, "color inputs A=%s%s%s%s, B=%s%s%s%s, C=%s%s%s%s, D=%s%s%s%s",
+				debug_pixel_shader_register_mapping(a_input), debug_pixel_shader_register(a_input), debug_pixel_shader_register_channel(a_input, false), DEBUG_REGISTER_MAPPING_END(a_input),
+				debug_pixel_shader_register_mapping(b_input), debug_pixel_shader_register(b_input), debug_pixel_shader_register_channel(b_input, false), DEBUG_REGISTER_MAPPING_END(b_input),
+				debug_pixel_shader_register_mapping(c_input), debug_pixel_shader_register(c_input), debug_pixel_shader_register_channel(c_input, false), DEBUG_REGISTER_MAPPING_END(c_input),
+				debug_pixel_shader_register_mapping(d_input), debug_pixel_shader_register(d_input), debug_pixel_shader_register_channel(d_input, false), DEBUG_REGISTER_MAPPING_END(d_input));
+			error(_error_silent, "color outputs A%sB=%s%s, C%sD=%s%s, A*B %s C*D=%s%s",
+				(flags & PS_COMBINEROUTPUT_AB_DOT_PRODUCT) ? "." : "*", debug_pixel_shader_register(ab_output), debug_pixel_shader_register_channel(ab_output, false),
+				(flags & PS_COMBINEROUTPUT_CD_DOT_PRODUCT) ? "." : "*", debug_pixel_shader_register(cd_output), debug_pixel_shader_register_channel(cd_output, false),
+				(flags & PS_COMBINEROUTPUT_AB_CD_MUX) ? "mux" : "+", debug_pixel_shader_register(sum_output), debug_pixel_shader_register_channel(sum_output, false));
+		}
+
+		{
+			long a_input = (pixel_shader->PSAlphaInputs[combiner_index] >> 24) & 0xff;
+			long b_input = (pixel_shader->PSAlphaInputs[combiner_index] >> 16) & 0xff;
+			long c_input = (pixel_shader->PSAlphaInputs[combiner_index] >> 8) & 0xff;
+			long d_input = pixel_shader->PSAlphaInputs[combiner_index] & 0xff;
+			long ab_output = (pixel_shader->PSAlphaOutputs[combiner_index] >> 4) & 0xf;
+			long cd_output = pixel_shader->PSAlphaOutputs[combiner_index] & 0xf;
+			long sum_output = (pixel_shader->PSAlphaOutputs[combiner_index] >> 8) & 0xf;
+			long flags = (pixel_shader->PSAlphaOutputs[combiner_index] >> 12) & 0xff;
+
+			error(_error_silent, "alpha inputs A=%s%s%s%s, B=%s%s%s%s, C=%s%s%s%s, D=%s%s%s%s",
+				debug_pixel_shader_register_mapping(a_input), debug_pixel_shader_register(a_input), debug_pixel_shader_register_channel(a_input, true), DEBUG_REGISTER_MAPPING_END(a_input),
+				debug_pixel_shader_register_mapping(b_input), debug_pixel_shader_register(b_input), debug_pixel_shader_register_channel(b_input, true), DEBUG_REGISTER_MAPPING_END(b_input),
+				debug_pixel_shader_register_mapping(c_input), debug_pixel_shader_register(c_input), debug_pixel_shader_register_channel(c_input, true), DEBUG_REGISTER_MAPPING_END(c_input),
+				debug_pixel_shader_register_mapping(d_input), debug_pixel_shader_register(d_input), debug_pixel_shader_register_channel(d_input, true), DEBUG_REGISTER_MAPPING_END(d_input));
+			error(_error_silent, "alpha outputs A*B=%s%s, C*D=%s%s, A*B %s C*D=%s%s",
+				debug_pixel_shader_register(ab_output), debug_pixel_shader_register_channel(ab_output, true),
+				debug_pixel_shader_register(cd_output), debug_pixel_shader_register_channel(cd_output, true),
+				(flags & PS_COMBINEROUTPUT_AB_CD_MUX) ? "mux" : "+", debug_pixel_shader_register(sum_output), debug_pixel_shader_register_channel(sum_output, true));
+		}
+	}
+}
+
+#endif // _XBOX
 
 void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, long const *texture_modes, long const *dot_mappings, long const *input_stages, XBOX_D3DPixelShaderDef *result)
 {

@@ -57,4 +57,11 @@ struct XBOX_D3DPixelShaderDef;
 void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, long const *texture_modes, long const *dot_mappings, long const *input_stages, XBOX_D3DPixelShaderDef *result);
 void build_default_pixel_shader(XBOX_D3DPixelShaderDef *result);
 
+#ifndef _XBOX
+char const *debug_pixel_shader_register_mapping(long input);
+char const *debug_pixel_shader_register(long input);
+char const *debug_pixel_shader_register_channel(long input, bool alpha);
+void debug_pixel_shader(XBOX_D3DPixelShaderDef const *pixel_shader);
+#endif
+
 #endif // __PIXEL_SHADER_BUILDER_H__

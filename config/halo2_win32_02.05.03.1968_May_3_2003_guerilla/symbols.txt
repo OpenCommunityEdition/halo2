@@ -13393,3 +13393,6 @@ _k_eighth_circle = 0x0082B674 real_euler_angles2d_dialog.obj size:0x4
 
 # field_dialog_named_with_units.obj
 ??_R2field_dialog_named_with_units@@8 = 0x0079573C field_dialog_named_with_units.obj size:0x1D
+# text_list_grid_field_editor.obj
+_compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.obj size:0x98
+?compound_to_single_field_map@@3V?$fixed_map@JJU?$less@J@std@@@@A = 0x0082B578 text_list_grid_field_editor.obj size:0x10

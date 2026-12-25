@@ -21,7 +21,6 @@ void main_game_reload_map(void);
 void main_game_reload_map_by_name(char const *map_name);
 void main_game_change(long game_connection, game_options const *options);
 bool main_game_change_in_progress(void);
-void main_game_change_abort(void);
 void main_game_change_update(void);
 #ifndef _XBOX
 void main_game_reload_map(void);

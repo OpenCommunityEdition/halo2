@@ -11,6 +11,17 @@
 
 #define HUD_STATE_MESSAGES_TAG 'hmt '
 
+enum
+{
+	MAX_STATE_TEXT_PANELS = 8,
+	MAX_STATE_MESSAGES = 1024,
+	MAXIMUM_MESSAGE_STRING_DATA_SIZE = 65536
+};
+
+/* ---------- macros */
+
+#define hud_state_messages_get(index) ((hud_state_messages *)tag_get(HUD_STATE_MESSAGES_TAG, (index)))
+
 /* ---------- types */
 
 struct hud_state_message_element
@@ -34,6 +45,7 @@ struct hud_state_messages
 	tag_data text_data;
 	tag_block elements; /* hud_state_message_element */
 	tag_block messages; /* hud_state_message_definition */
+	long unused[21];
 };
 
 #endif // __HUD_MESSAGING_DEFINITIONS_H__

@@ -158,7 +158,7 @@ void render_lights(void)
 		{
 			bool light_geometry_valid = true;
 			long light_index;
-			light_datum *light;
+			point_light *light;
 			long light_parent_object_index;
 			light_state const *state;
 			long light_cluster_index;

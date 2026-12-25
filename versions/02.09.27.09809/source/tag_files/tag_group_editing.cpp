@@ -126,6 +126,8 @@ bool tag_block_reorder_elements(tag_block *in_block, long const *old_block_index
 
 		if (success)
 		{
+			success = false;
+
 			long element_size = in_block->definition->current_field_set->element_size;
 			byte *new_elements = (byte *)match_malloc(THIS_FILE, 170, count * element_size);
 
@@ -139,11 +141,8 @@ bool tag_block_reorder_elements(tag_block *in_block, long const *old_block_index
 				}
 
 				csmemcpy(in_block->address, new_elements, count * element_size);
+				success = true;
 				match_free(THIS_FILE, 186, new_elements);
-			}
-			else
-			{
-				success = false;
 			}
 		}
 	}

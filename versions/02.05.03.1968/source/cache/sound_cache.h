@@ -5,8 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "cseries/cseries_wrapped.h"
-#include "memory/static_arrays.h"
 
 /* ---------- constants */
 
@@ -27,72 +25,9 @@ enum
 	k_number_of_sound_cache_entry_flags
 };
 
-enum e_sound_chunk_flag_bit
-{
-	_sound_chunk_address_valid_bit = 0,
-	_sound_chunk_can_transition_bit,
-	k_number_of_sound_chunk_flags
-};
-
-/* ---------- types */
+/* ---------- forward declarations */
 
 struct sound_permutation;
-
-class c_sound_chunk_flags_and_sample_size : private c_long_designator<2, 0>
-{
-public:
-	long get_sample_size() const
-	{
-		return get_primary_index();
-	}
-
-	long get_flags() const
-	{
-		return get_secondary_index();
-	}
-};
-
-struct s_sound_permutation_chunk
-{
-	long get_sample_size() const
-	{
-		return chunk_size_and_flags.get_sample_size();
-	}
-
-	long get_flags() const
-	{
-		return chunk_size_and_flags.get_flags();
-	}
-
-	bool test_flag(e_sound_chunk_flag_bit flag) const
-	{
-		return TEST_BIT(get_flags(), flag);
-	}
-
-	long file_offset;
-	c_sound_chunk_flags_and_sample_size chunk_size_and_flags;
-	long cache_block_index;
-};
-
-/* Counts the references the sound code knows of, to compare them with those of the cache. */
-class c_sound_cache_debugger
-{
-public:
-	enum
-	{
-		k_number_of_reference_counts = 512
-	};
-
-	c_sound_cache_debugger();
-	void add_reference(s_sound_permutation_chunk *permutation);
-	void lock_sound(s_sound_permutation_chunk *permutation);
-	void verify();
-
-private:
-	c_static_flags<k_number_of_reference_counts> m_referenced_sound_bit_vector;
-	byte m_software_reference_counts[k_number_of_reference_counts];
-	byte m_hardware_reference_counts[k_number_of_reference_counts];
-};
 
 /* ---------- prototypes */
 
@@ -105,7 +40,7 @@ void sound_cache_idle(void);
 void sound_cache_sound_delete(sound_permutation *sound);
 bool sound_cache_sound_loaded(sound_permutation *sound);
 bool sound_cache_sound_add_reference(sound_permutation *sound);
-unsigned long _sound_cache_sound_request(sound_permutation *, unsigned long);
+unsigned long _sound_cache_sound_request(sound_permutation *sound, unsigned long request_flags);
 void sound_cache_sound_finished(sound_permutation *sound);
 void sound_cache_sound_hardware_lock(sound_permutation *sound);
 void sound_cache_sound_hardware_unlock(sound_permutation *sound);
@@ -113,11 +48,8 @@ void sound_cache_debug_render(void);
 
 /* ---------- globals */
 
-extern bool sound_cache_graph;
+extern bool display_sound_cache_usage;
 extern bool debug_sound_cache;
-extern bool debug_sound_stabbed;
 extern bool debug_sound_reference_counts;
-
-/* ---------- inline code */
 
 #endif // __SOUND_CACHE_H__

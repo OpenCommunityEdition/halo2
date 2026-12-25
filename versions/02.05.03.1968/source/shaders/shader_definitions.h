@@ -8,6 +8,7 @@
 #include "math/color_math.h"
 #include "math/function_definitions.h"
 #include "math/real_math_types.h"
+#include "shaders/shader_state_definitions.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -20,7 +21,6 @@ enum e_shader_parameter_type
 	_shader_parameter_type_bitmap = 0,
 	_shader_parameter_type_value,
 	_shader_parameter_type_color,
-	_shader_parameter_type_switch,
 	k_shader_parameter_type_count
 };
 
@@ -39,7 +39,6 @@ enum e_shader_animation_type
 	_shader_animation_type_bitmap_rotation_axis_z,
 	_shader_animation_type_value,
 	_shader_animation_type_color,
-	_shader_animation_type_bitmap_index,
 	k_shader_animation_type_count
 };
 
@@ -68,41 +67,27 @@ enum e_shader_texture_extern
 	_shader_texture_extern_vector_normalization,
 	_shader_texture_extern_target_bump_accumulate,
 	_shader_texture_extern_target_texture_accumulate,
-	_shader_texture_extern_target_diffuse_accumulate,
-	_shader_texture_extern_target_frame_buffer,
+	_shader_texture_extern_target_utility,
+	_shader_texture_extern_target_light_accumulate,
 	_shader_texture_extern_target_z,
-	_shader_texture_extern_unused7,
+	_shader_texture_extern_target_frontbuffer,
 	_shader_texture_extern_target_shadow,
 	_shader_texture_extern_light_falloff,
 	_shader_texture_extern_light_gel,
 	_shader_texture_extern_lightmap,
-	_shader_texture_extern_light_falloff_or_gel,
-	_shader_texture_extern_shadow_buffer,
-	_shader_texture_extern_gradient_separate,
-	_shader_texture_extern_gradient_product,
-	_shader_texture_extern_hud_bitmap,
-	_shader_texture_extern_active_camo,
-	_shader_texture_extern_texture_camera,
-	_shader_texture_extern_water_reflection,
-	_shader_texture_extern_water_refraction,
-	_shader_texture_extern_auxiliary1,
-	_shader_texture_extern_auxiliary2,
-	_shader_texture_extern_particle_distortion,
-	_shader_texture_extern_convolution1,
-	_shader_texture_extern_convolution2,
-	_shader_texture_extern_active_camo_bump,
-	_shader_texture_extern_first_person_scope,
 	k_shader_texture_extern_count
 };
 
 /* s_shader_template_property.type */
 enum e_shader_property_type
 {
-	_shader_property_type_diffuse_map = 1,
+	_shader_property_type_unused = 0,
+	_shader_property_type_diffuse_map,
 	_shader_property_type_lightmap_emissive_map,
 	_shader_property_type_lightmap_emissive_color,
 	_shader_property_type_lightmap_emissive_power,
-	_shader_property_type_lightmap_resolution_scale
+	_shader_property_type_lightmap_resolution_scale,
+	k_number_of_shader_template_properties
 };
 
 enum e_shader_framebuffer_blend_function
@@ -128,13 +113,104 @@ enum
 enum
 {
 	_shader_constant_type_vn = 0,
-	_shader_constant_type_cn
+	_shader_constant_type_cn,
+	k_shader_constant_type_count
 };
 
-/* s_shader_postprocess_texture.flags */
+/* s_shader_definition.runtime_flags */
 enum
 {
-	_shader_postprocess_texture_no_mipmap_lod_bit = 0
+	_shader_runtime_postprocessed_bit = 0,
+	_shader_runtime_transparent_bit,
+	k_shader_runtime_flag_count
+};
+
+/* s_shader_template_definition.runtime_flags */
+enum
+{
+	_shader_template_runtime_postprocessed_bit = 0,
+	k_shader_template_runtime_flag_count
+};
+
+/* s_shader_template_parameter.flags */
+enum
+{
+	_shader_template_parameter_animated_bit = 0,
+	k_shader_template_parameter_flag_count
+};
+
+/* s_shader_template_pass_reference.layer */
+enum e_shader_template_layer
+{
+	_shader_template_layer_bump_accumulate = 0,
+	_shader_template_layer_texture_accumulate,
+	_shader_template_layer_environment_map,
+	_shader_template_layer_self_illumination,
+	_shader_template_layer_overlay,
+	_shader_template_layer_transparent,
+	k_shader_template_layer_count
+};
+
+enum e_shader_global_lighting_model
+{
+	_shader_global_lighting_model_legacy = 0,
+	_shader_global_lighting_model_bump_lightmap_separate_envmap,
+	_shader_global_lighting_model_bump_lightmap_integrated_envmap,
+	_shader_global_lighting_model_lightmap_integrated_envmap,
+	_shader_global_lighting_model_lightmap,
+	k_shader_global_lighting_model_count
+};
+
+/* s_shader_pass_definition.runtime_flags */
+enum
+{
+	_shader_pass_runtime_postprocessed_bit = 0,
+	k_shader_pass_runtime_flag_count
+};
+
+/* s_shader_pass_parameter.flags */
+enum
+{
+	_shader_pass_parameter_no_bitmap_lod_bit = 0,
+	_shader_pass_parameter_required_bit,
+	k_shader_pass_parameter_flag_count
+};
+
+/* s_shader_pass_texture.bitmap_type */
+enum e_shader_bitmap_type
+{
+	_shader_bitmap_type_2d = 0,
+	_shader_bitmap_type_3d,
+	_shader_bitmap_type_cube_map,
+	k_shader_bitmap_type_count
+};
+
+/* s_shader_pass_texture.default_usage */
+enum e_shader_texture_usage
+{
+	_shader_texture_usage_add = 0,
+	_shader_texture_usage_multiply,
+	_shader_texture_usage_detail,
+	_shader_texture_usage_vector,
+	_shader_texture_usage_add_zero_alpha,
+	_shader_texture_usage_multiply_zero_alpha,
+	_shader_texture_usage_detail_zero_alpha,
+	_shader_texture_usage_vector_zero_alpha,
+	k_shader_texture_usage_count
+};
+
+enum
+{
+	k_maximum_parameters_per_shader = 64,
+	k_number_of_shader_animation_property_types = k_shader_animation_type_count,
+	k_maximum_parameters_per_shader_template_category = 64,
+	k_maximum_categories_per_shader_template = 16,
+	k_maximum_mixers_per_shader_template_pass = 16,
+	k_maximum_pass_references_per_shader_template = 16,
+	k_maximum_textures_per_shader_pass_implementation = 4,
+	k_maximum_vertex_shader_constants_per_shader_pass_implementation = 32,
+	k_maximum_pixel_shader_constants_per_shader_pass_implementation = 32,
+	k_maximum_implementations_per_shader_pass = 16
 };
 
 /* ---------- types */
@@ -165,14 +241,24 @@ struct s_shader_parameter
 	tag_block animation_properties;
 };
 
+/* Values of the parameters that the template has properties for. */
+struct s_shader_runtime_properties
+{
+	tag_reference diffuse_map;
+	tag_reference lightmap_emissive_map;
+	real_rgb_color lightmap_emissive_color;
+	real lightmap_emissive_power;
+	real lightmap_resolution_scale;
+};
+
 struct s_shader_definition
 {
 	tag_reference shader_template;
 	string_id material_name;
-	tag_block runtime_properties;
-	byte unknown14[2];
-	word flags;
-	tag_block parameters;
+	tag_block runtime_properties;                 /* s_shader_runtime_properties */
+	word runtime_flags;
+	word pad22;
+	tag_block parameters;                         /* s_shader_parameter */
 
 	/* s_shader_postprocess_global_lighting_model */
 	tag_block postprocess_definition;
@@ -181,99 +267,6 @@ struct s_shader_definition
 
 	/* long, by global lighting model */
 	tag_block lighting_model_indices;
-
-	tag_reference light_response;
-	word level_of_detail_bias;
-	word specular_type;
-	word lightmap_type;
-	word pad42;
-	real lightmap_specular_brightness;
-	real lightmap_ambient_bias;
-	tag_block postprocess_properties;
-	real added_depth_bias_offset;
-	real added_depth_bias_slope_scale;
-};
-
-/* What a shader draws with one of the global lighting models. */
-struct s_shader_postprocess_global_lighting_model
-{
-	word lighting_model;
-	word pad;
-	long unknown04[2]; /* 0x04 */
-
-	/* s_shader_postprocess_layer */
-	tag_block layers;
-};
-
-struct s_shader_postprocess_layer
-{
-	/* s_shader_postprocess_pass */
-	tag_block passes;
-};
-
-struct s_shader_postprocess_pass
-{
-	tag_reference shader_pass;
-
-	/* s_shader_postprocess_implementation */
-	tag_block implementations;
-};
-
-/* A constant, and the parameters of the shader that change it. */
-struct s_shader_postprocess_vertex_shader_constant
-{
-	byte unknown0[2];
-	byte constant_index;
-	byte unknown3;
-	real_vector4d value;
-
-	/* s_shader_postprocess_overlay */
-	tag_block overlays;
-};
-
-struct s_shader_postprocess_pixel_shader_constant
-{
-	/* the combiner stage, 8 is the final combiner */
-	byte stage_index;
-	char register_index;
-	byte unknown2[2];
-	pixel32 value;
-
-	/* s_shader_postprocess_overlay */
-	tag_block overlays;
-};
-
-struct s_shader_postprocess_texture
-{
-	tag_reference bitmap;
-	word bitmap_index;
-	word texture_extern;
-	word flags;
-	byte unknown16[14];
-};
-
-struct s_shader_postprocess_override_state
-{
-	byte unknown0[2];
-	byte state_index;
-	byte unknown3;
-};
-
-/* An animated parameter if there is no extern. */
-struct s_shader_postprocess_overlay
-{
-	char parameter_index;
-	byte extern_index;
-	byte component_mask;
-	byte pad;
-};
-
-struct s_shader_postprocess_implementation
-{
-	tag_block vertex_shader_constants;            /* s_shader_postprocess_vertex_shader_constant */
-	tag_block pixel_shader_constants;             /* s_shader_postprocess_pixel_shader_constant */
-	tag_block textures;                           /* s_shader_postprocess_texture */
-	tag_block override_states;                    /* s_shader_postprocess_override_state */
 };
 
 struct s_shader_template_property
@@ -291,32 +284,63 @@ struct s_shader_template_parameter
 	tag_reference default_bitmap;
 	real default_value;
 	real_rgb_color default_color;
-	byte unknown3c[8];
+	word bitmap_type;
+	word pad3e;
+	word bitmap_animation_flags;
+	word pad42;
 };
 
 struct s_shader_template_category
 {
 	string_id name;
-	tag_block parameters;
+	tag_block parameters;                         /* s_shader_template_parameter */
 };
 
-struct s_shader_template
+struct s_shader_template_mixer
+{
+	string_id input_parameter_names[2];
+	string_id output_parameter_name;
+};
+
+struct s_shader_template_pass_reference
+{
+	word layer;
+	word pad2;
+	tag_reference shader_pass;
+	tag_block mixers;                             /* s_shader_template_mixer */
+};
+
+struct s_shader_template_global_lighting_model_reference
+{
+	word lighting_model;
+	word pad2;
+	tag_block passes;                             /* s_shader_template_pass_reference */
+};
+
+/* A template of the time before lighting models. */
+struct s_shader_template_definition_v1
 {
 	tag_data documentation;
 	string_id default_material_name;
-	byte unknown18[6];
-	word flags;
+	word runtime_flags;
+	word pad1a;
 	tag_block properties;
 	tag_block categories;
 	tag_reference light_response;
-	byte unknown28[24];
-	tag_reference auxiliary1_shader;
-	short auxiliary1_layer;
-	byte unknown4a[2];
-	tag_reference auxiliary2_shader;
-	short auxiliary2_layer;
-	byte unknown56[2];
-	tag_block postprocess_definition;
+	tag_block passes;                             /* s_shader_template_pass_reference */
+};
+
+struct s_shader_template_definition
+{
+	tag_data documentation;
+	string_id default_material_name;
+	long pad18;
+	word runtime_flags;
+	word pad1e;
+	tag_block properties;                         /* s_shader_template_property */
+	tag_block categories;                         /* s_shader_template_category */
+	tag_reference light_response;
+	tag_block global_lighting_models;             /* s_shader_template_global_lighting_model_reference */
 };
 
 struct s_shader_pass_parameter
@@ -330,13 +354,31 @@ struct s_shader_pass_parameter
 	real_rgb_color default_color;
 };
 
-struct s_shader_pass
+struct s_shader_pass_definition
 {
 	tag_data documentation;
-	tag_block parameters;
-	byte unknown20[4];
+	tag_block parameters;                         /* s_shader_pass_parameter */
+	word runtime_flags;
+	word pad22;
 	tag_block implementations;                    /* s_shader_pass_implementation */
 	tag_block postprocess_implementations;        /* s_shader_pass_postprocess_implementation */
+};
+
+struct s_shader_pass_texture
+{
+	string_id source_parameter_name;
+	word source_extern;
+	word pad6;
+	word default_usage;
+	word mode;
+
+	/* set when the tag is postprocessed */
+	short bitmap_type;
+
+	word dot_mapping;
+	short input_stage;
+	word pad12;
+	s_shader_texture_state state;
 };
 
 /* Where a parameter of the shader, or a value of the game, goes. */
@@ -344,66 +386,49 @@ struct s_shader_pass_constant
 {
 	string_id parameter_name;
 	word source_extern;
+
+	/* the bank of registers of a vertex shader, the combiner of a pixel shader */
 	word type;
+
 	short register_index;
 	word component_mask;
 };
 
 struct s_shader_pass_implementation
 {
-	byte unknown0[32];
+	word target;
+	word pad2;
+	tag_block textures;                           /* s_shader_pass_texture */
+	byte pad10[16];
 	tag_block vertex_shader_constants;            /* s_shader_pass_constant */
-	byte unknown2c[24];
+	word hack_pixel_shader;
+	word pad2e;
+	tag_data pixel_shader_code;
 	tag_block pixel_shader_constants;             /* s_shader_pass_constant */
-	byte unknown50[344];
+	s_shader_state state;
+	unsigned long pixel_shader[60];
 };
 
-struct s_shader_pass_vs_Vn_constant
-{
-	char register_index;
-	byte constant_index;
-};
+/* ---------- globals */
 
-struct s_shader_pass_vs_Cn_constant
-{
-	char register_index;
-	byte constant_index;
-	byte count;
-	byte pad;
-};
+#ifdef TAG_BUILD
+extern tag_reference_definition global_shader_reference;
+extern tag_reference_definition global_shader_template_reference;
+extern tag_reference_definition global_shader_pass_reference;
+extern tag_block_definition global_shader_parameter_block;
+extern enum_definition shader_template_global_lighting_model_enum;
+extern enum_definition shader_pass_constant_override_enum_definition;
+extern tag_group shader_group;
+extern tag_group shader_template_group;
+extern tag_group shader_pass_group;
+#endif
 
-struct s_shader_pass_state
-{
-	word state;
-	short texture_stage;
-	unsigned long value;
-};
+/* ---------- prototypes */
 
-struct s_shader_pass_postprocess_implementation
-{
-	byte unknown0[16];
-	word pixel_shader_type;
-	word unknown12;
-	unsigned long pixel_shader[60]; /* a D3DPIXELSHADERDEF */
-	tag_block vs_Vn_constants;                    /* s_shader_pass_vs_Vn_constant */
-	tag_block vs_Cn_constants;                    /* s_shader_pass_vs_Cn_constant */
-	tag_block vs_constants;                       /* real_vector4d */
-	byte unknown128[4];
-	word texture_count;
-	word unknown12e;
-	tag_block states;                             /* s_shader_pass_state */
-};
+#ifdef TAG_BUILD
+char *global_lighting_format_proc(long tag_index, tag_block *block, long element_index, char *string);
+#endif
 
-#pragma pack(push, 2)
-
-#pragma pack(pop)
-
-#pragma pack(push, 1)
-
-#pragma pack(pop)
-
-#pragma pack(push, 2)
-
-#pragma pack(pop)
+#include "shaders/shader_postprocess_definitions.h"
 
 #endif // __SHADER_DEFINITIONS_H__

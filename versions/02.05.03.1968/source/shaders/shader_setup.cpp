@@ -25,7 +25,7 @@
 
 #define THIS_FILE "\\prophets\\source\\shaders\\shader_setup.cpp"
 
-/* s_shader_postprocess_pixel_shader_constant */
+/* s_shader_postprocess_ps_constant */
 enum
 {
 	_ps_constant_register_c0 = 0,
@@ -90,7 +90,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 	s_shader_postprocess_layer const *postprocess_layer = TAG_BLOCK_GET_ELEMENT(postprocess_layers, layer_index, s_shader_postprocess_layer);
 	s_shader_postprocess_pass const *postprocess_pass = TAG_BLOCK_GET_ELEMENT(&postprocess_layer->passes, pass_index, s_shader_postprocess_pass);
 	s_shader_postprocess_implementation const *postprocess_implementation = TAG_BLOCK_GET_ELEMENT(&postprocess_pass->implementations, implementation_index, s_shader_postprocess_implementation);
-	s_shader_pass const *pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, postprocess_pass->shader_pass.index);
+	s_shader_pass_definition const *pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, postprocess_pass->shader_pass.index);
 	s_shader_pass_postprocess_implementation const *shader_pass_postprocess_implementation = TAG_BLOCK_GET_ELEMENT(&pass->postprocess_implementations, implementation_index, s_shader_pass_postprocess_implementation);
 
 	match_assert(THIS_FILE, 85, result);
@@ -104,7 +104,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 
 	for (long constant_index = 0; constant_index < result->vs_Vn_constant_count; constant_index++)
 	{
-		s_shader_pass_vs_Vn_constant const *pass_constant = TAG_BLOCK_GET_ELEMENT(&shader_pass_postprocess_implementation->vs_Vn_constants, constant_index, s_shader_pass_vs_Vn_constant);
+		s_shader_pass_postprocess_vs_Vn_constant const *pass_constant = TAG_BLOCK_GET_ELEMENT(&shader_pass_postprocess_implementation->vs_Vn_constants, constant_index, s_shader_pass_postprocess_vs_Vn_constant);
 		s_shader_setup_vs_Vn_constant *result_constant = &result->vs_Vn_constants[constant_index];
 
 		result_constant->register_index = pass_constant->register_index;
@@ -113,7 +113,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 
 	for (constant_index = 0; constant_index < result->vs_Cn_constant_count; constant_index++)
 	{
-		s_shader_pass_vs_Cn_constant const *pass_constant = TAG_BLOCK_GET_ELEMENT(&shader_pass_postprocess_implementation->vs_Cn_constants, constant_index, s_shader_pass_vs_Cn_constant);
+		s_shader_pass_postprocess_vs_Cn_constant const *pass_constant = TAG_BLOCK_GET_ELEMENT(&shader_pass_postprocess_implementation->vs_Cn_constants, constant_index, s_shader_pass_postprocess_vs_Cn_constant);
 		s_shader_setup_vs_Cn_constant *result_constant = &result->vs_Cn_constants[constant_index];
 
 		result_constant->register_index = pass_constant->register_index;
@@ -123,7 +123,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 
 	for (constant_index = 0; constant_index < postprocess_implementation->vertex_shader_constants.count; constant_index++)
 	{
-		s_shader_postprocess_vertex_shader_constant const *postprocess_constant = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->vertex_shader_constants, constant_index, s_shader_postprocess_vertex_shader_constant);
+		s_shader_postprocess_vs_constant const *postprocess_constant = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->vertex_shader_constants, constant_index, s_shader_postprocess_vs_constant);
 		real_vector4d *constant_value = &result->vs_constants[postprocess_constant->constant_index];
 
 		*constant_value = postprocess_constant->value;
@@ -136,7 +136,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 
 	for (long ps_constant_index = 0; ps_constant_index < postprocess_implementation->pixel_shader_constants.count; ps_constant_index++)
 	{
-		s_shader_postprocess_pixel_shader_constant const *postprocess_constant = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->pixel_shader_constants, ps_constant_index, s_shader_postprocess_pixel_shader_constant);
+		s_shader_postprocess_ps_constant const *postprocess_constant = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->pixel_shader_constants, ps_constant_index, s_shader_postprocess_ps_constant);
 		s_shader_setup_ps_constant *result_constant = &result->ps_constants[ps_constant_index];
 		D3DPIXELSHADERDEF const *ps_data = (D3DPIXELSHADERDEF const *)result->pixel_shader_data;
 
@@ -250,8 +250,8 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 
 	for (long state_index = 0; state_index < result->override_state_count; state_index++)
 	{
-		s_shader_postprocess_override_state const *source_override_state = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->override_states, state_index, s_shader_postprocess_override_state);
-		s_shader_pass_state const *pass_state = TAG_BLOCK_GET_ELEMENT(&shader_pass_postprocess_implementation->states, source_override_state->state_index, s_shader_pass_state);
+		s_shader_postprocess_state const *source_override_state = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->override_states, state_index, s_shader_postprocess_state);
+		s_shader_pass_postprocess_state const *pass_state = TAG_BLOCK_GET_ELEMENT(&shader_pass_postprocess_implementation->states, source_override_state->state_index, s_shader_pass_postprocess_state);
 		s_shader_setup_state *result_state = &result->override_states[state_index];
 
 		result_state->state = pass_state->state;

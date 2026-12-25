@@ -307,12 +307,12 @@ void rasterizer_shader_set_texture(long texture_stage_index, s_shader_setup_text
 				rasterizer_shader_set_texture_stage_usage(texture_stage_index, _texture_stage_usage_target_point);
 				break;
 
-			case _shader_texture_extern_target_diffuse_accumulate:
+			case _shader_texture_extern_target_utility:
 				rasterizer_set_target_as_texture((short)texture_stage_index, _rasterizer_target_diffuse_accumulate, 0);
 				rasterizer_shader_set_texture_stage_usage(texture_stage_index, _texture_stage_usage_target_point);
 				break;
 
-			case _shader_texture_extern_target_frame_buffer:
+			case _shader_texture_extern_target_light_accumulate:
 				rasterizer_set_target_as_texture((short)texture_stage_index, (short)global_rasterizer_state.rasterizer_target, 0);
 				rasterizer_shader_set_texture_stage_usage(texture_stage_index, _texture_stage_usage_target_point);
 				break;

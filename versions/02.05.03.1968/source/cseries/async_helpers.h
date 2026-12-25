@@ -48,10 +48,10 @@ enum async_copy_status
 struct async_copy_progress
 {
 	short status;
-	unsigned long bytes_copied;
+	unsigned long volatile bytes_copied;
 	real fraction_done;
-	unsigned long write_milliseconds;
-	unsigned long read_milliseconds;
+	unsigned long volatile write_milliseconds;
+	unsigned long volatile read_milliseconds;
 	real read_bytes_per_millisecond;
 	real write_bytes_per_millisecond;
 	unsigned long total_bytes;

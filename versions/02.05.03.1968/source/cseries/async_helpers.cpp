@@ -44,7 +44,7 @@ struct s_create_file_task
 
 struct s_background_copy_file_task
 {
-	e_copy_file_work_state state;
+	e_copy_file_work_state volatile state;
 	void *src_file;
 	void *dst_file;
 	char const *src_path;

@@ -12749,3 +12749,7 @@ _g_true_color_indices = 0x007D9BC8 function_definitions.obj size:0x14
 # rasterizer_debug_draw.obj
 ?detail_level_colors@?4??rasterizer_error_report_model_end@@YAXXZ@4PAPBTreal_argb_color@@A = 0x00F034BC rasterizer_debug_draw.obj size:0x18
 ?$S17@?4??rasterizer_error_report_model_end@@YAXXZ@4IA = 0x00F034D4 rasterizer_debug_draw.obj size:0x4
+
+# cseries_errors.obj
+?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008AB214 cseries_errors.obj size:0x4
+?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008AB218 cseries_errors.obj size:0x4

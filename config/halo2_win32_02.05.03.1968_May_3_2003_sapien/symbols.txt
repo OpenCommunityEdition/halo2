@@ -15458,3 +15458,9 @@ __1 = 0x0089F11C light_volume_picker.obj size:0x4
 ?$S32@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
 ?$S35@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4
 constant 0x800000 new_hierarchy_items.obj
+
+constant 0x00800000 new_hierarchy_items.obj
+
+# cseries_errors.obj
+?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008996FC cseries_errors.obj size:0x4
+?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x00899700 cseries_errors.obj size:0x4

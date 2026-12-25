@@ -124,14 +124,14 @@ static void write_separator(s_file_reference *file)
 	file_printf(file, " % 8s", "----");
 	file_printf(file, " % 12s", "-----");
 	file_printf(file, " % 12s", "-----");
-	file_printf(file, "     %8s  %8s ", "-----", "-----");
-	file_printf(file, "     %8s  %8s ", "-----", "-----");
-	file_printf(file, "     %8s  %8s ", "-----", "-----");
+	file_printf(file, "     %8s  %8s ", "----", "----");
+	file_printf(file, "     %8s  %8s ", "----", "----");
+	file_printf(file, "     %8s  %8s ", "----", "----");
 	file_printf(file, " % 9s", "-----");
 	file_printf(file, " % 9s", "-----");
-	file_printf(file, "     %8s  %8s ", "-----", "-----");
-	file_printf(file, "     %8s  %8s ", "-----", "-----");
-	file_printf(file, "     %8s  %8s ", "-----", "-----");
+	file_printf(file, "     %8s  %8s ", "----", "----");
+	file_printf(file, "     %8s  %8s ", "----", "----");
+	file_printf(file, "     %8s  %8s ", "----", "----");
 	file_printf(file, " % 9s", "-----");
 	file_printf(file, " % 9s", "----");
 	file_printf(file, "\r\n");
@@ -159,7 +159,7 @@ static void write_statistics(s_file_reference *file, char const *name, s_animati
 	file_printf(file, "\r\n");
 }
 
-static void set_static_component_statistics(s_component_statistics *component, unsigned long const *node_flags, long node_count)
+__forceinline static void set_static_component_statistics(s_component_statistics *component, unsigned long const *node_flags, long node_count)
 {
 	long static_node_count = node_flags ? bit_vector_count_bits(node_flags, node_count) : 0;
 
@@ -169,7 +169,7 @@ static void set_static_component_statistics(s_component_statistics *component, u
 }
 
 /* each node has the number of its keys in the low bits of a packed long */
-static long count_keys(s_animation_codec_header const *header, long packed_data_offset, long node_count)
+__forceinline static long count_keys(s_animation_codec_header const *header, long packed_data_offset, long node_count)
 {
 	unsigned long const *key_data = (unsigned long const *)((byte const *)header + packed_data_offset);
 	long key_count = 0;
@@ -182,7 +182,7 @@ static long count_keys(s_animation_codec_header const *header, long packed_data_
 	return key_count;
 }
 
-static void add_to_range(s_value_range *range, real value, bool first)
+__forceinline static void add_to_range(s_value_range *range, real value, bool first)
 {
 	if (first)
 	{
@@ -198,7 +198,7 @@ static void add_to_range(s_value_range *range, real value, bool first)
 	range->average += value;
 }
 
-static void add_statistics(s_animation_statistics *totals, s_animation_statistics const *statistics)
+__forceinline static void add_statistics(s_animation_statistics *totals, s_animation_statistics const *statistics)
 {
 	totals->compression_rate += statistics->compression_rate;
 	totals->total_size += statistics->total_size;
@@ -637,14 +637,8 @@ void animation_compression_write_statistics(bool local_file, long graph_index)
 		for (codec = 0; codec < k_total_animation_codecs; codec++)
 		{
 			s_component_statistics const *components = g_codec_statistics[codec].totals.animated_components;
-			real ratios[k_total_orientation_components];
 
-			for (long component = 0; component < k_total_orientation_components; component++)
-			{
-				ratios[component] = components[component].frame_count ? (real)components[component].key_count / components[component].frame_count : 1.f;
-			}
-
-			file_printf(&file, "CODEC #%i %24s AVERAGE KEY RATIOS  Rot:%.02f, Trs:%.02f, Scl:%.02f\r\n", codec, g_codec_descriptions[codec].name, ratios[_orientation_component_rotation], ratios[_orientation_component_translation], ratios[_orientation_component_scale]);
+			file_printf(&file, "CODEC #%i %24s AVERAGE KEY RATIOS  Rot:%.02f, Trs:%.02f, Scl:%.02f\r\n", codec, g_codec_descriptions[codec].name, components[_orientation_component_rotation].frame_count ? (real)components[_orientation_component_rotation].key_count / components[_orientation_component_rotation].frame_count : 1.f, components[_orientation_component_translation].frame_count ? (real)components[_orientation_component_translation].key_count / components[_orientation_component_translation].frame_count : 1.f, components[_orientation_component_scale].frame_count ? (real)components[_orientation_component_scale].key_count / components[_orientation_component_scale].frame_count : 1.f);
 		}
 
 		file_printf(&file, "\r\n");

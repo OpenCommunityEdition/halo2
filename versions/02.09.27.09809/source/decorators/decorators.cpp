@@ -476,7 +476,7 @@ void c_decorator_cache_block::prepare_for_cache(long owner_tag_index)
 #ifdef TAG_BUILD
 	if (get_runtime_platform_type() == _runtime_platform_xbox)
 	{
-		geometry_section_prepare_for_cache(owner_tag_index, this, sizeof(c_decorator_cache_block), &m_cache_block_data, &m_geometry_block_info, NONE, NULL);
+		geometry_section_prepare_for_cache(owner_tag_index, this, sizeof(c_decorator_cache_block), &m_cache_block_data, &m_geometry_block_info, _tag_file_cache_invalid, NULL);
 	}
 #endif
 }
@@ -1565,7 +1565,7 @@ void c_decorator_placement_definition::build_cache_block(
 					real_to_long_floor(decal.position.y * k_decorator_block_inverse_size) == cell_y &&
 					real_to_long_floor(decal.position.z * k_decorator_block_inverse_size) == cell_z)
 				{
-					static s_decorator_decal_vertex decal_vertices[k_maximum_projected_decal_vertices];
+					s_decorator_decal_vertex decal_vertices[k_maximum_projected_decal_vertices];
 					long decal_vertex_count = k_maximum_projected_decal_vertices;
 					bitmap_group_sequence const *sequence = NULL;
 					real_rectangle2d bounds;

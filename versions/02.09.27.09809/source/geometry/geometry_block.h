@@ -18,10 +18,7 @@ enum e_geometry_block_resource_type
 };
 
 #ifdef TAG_BUILD
-enum
-{
-	_tag_file_cache_invalid = NONE
-};
+extern long const _tag_file_cache_invalid;
 #endif
 
 /* ---------- structures */

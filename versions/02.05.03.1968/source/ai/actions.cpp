@@ -64,11 +64,11 @@ void actor_behavior_update(long actor_index)
 
 	match_assert(THIS_FILE, 70, action_valid(bindex));
 
-	Behavior_header *behavior = global_behavior_list[bindex];
+	Behavior_header *primitive_header = global_behavior_list[bindex];
 
-	if (behavior->type == _behavior_type_primitive)
+	if (primitive_header->type == _behavior_type_primitive)
 	{
-		Primitive_behavior *primitive = (Primitive_behavior *)behavior;
+		Primitive_behavior *primitive = (Primitive_behavior *)primitive_header;
 
 		if (primitive->update)
 		{
@@ -84,15 +84,15 @@ void actor_behavior_control(long actor_index)
 
 	match_assert(THIS_FILE, 89, action_valid(bindex));
 
-	Behavior_header *behavior = global_behavior_list[bindex];
+	Behavior_header *leaf_header = global_behavior_list[bindex];
 
-	if (behavior->type == _behavior_type_primitive)
+	if (leaf_header->type == _behavior_type_primitive)
 	{
-		Primitive_behavior *primitive = (Primitive_behavior *)behavior;
+		Primitive_behavior *leaf = (Primitive_behavior *)leaf_header;
 
-		if (primitive->control)
+		if (leaf->control)
 		{
-			primitive->control(actor_index, &actor->state.behavior_states[actor->state.leaf_layer]);
+			leaf->control(actor_index, &actor->state.behavior_states[actor->state.leaf_layer]);
 		}
 	}
 }
@@ -609,30 +609,30 @@ bool actors_searching_same_position(long actor_index, long friend_actor_index)
 	actor_datum *friend_actor = actor_get(friend_actor_index);
 	pursuit_location *actor_search_location = actor_get_pursuit_location(actor_index);
 	pursuit_location *friend_search_location = actor_get_pursuit_location(friend_actor_index);
-	bool same = false;
+	bool result = false;
 
 	if (actor_search_location && friend_search_location)
 	{
 		if (actor_search_location->type == _pursuit_location_target && friend_search_location->type == _pursuit_location_target)
 		{
-			prop_ref_datum *target_prop = PROP_REF_TRY_AND_GET(actor->target.target_prop_index);
-			prop_ref_datum *friend_target_prop = PROP_REF_TRY_AND_GET(friend_actor->target.target_prop_index);
+			prop_ref_datum *prop = PROP_REF_TRY_AND_GET(actor->target.target_prop_index);
+			prop_ref_datum *friend_prop = PROP_REF_TRY_AND_GET(friend_actor->target.target_prop_index);
 
-			if (target_prop && friend_target_prop)
+			if (prop && friend_prop)
 			{
-				prop_state *state = prop_state_get(target_prop);
-				prop_state *friend_state = prop_state_get(friend_target_prop);
+				prop_state *state = prop_state_get(prop);
+				prop_state *friend_state = prop_state_get(friend_prop);
 
-				same = distance_squared3d(&state->body_position, &friend_state->body_position) < 0.7f * 0.7f;
+				result = distance_squared3d(&state->body_position, &friend_state->body_position) < 0.7f * 0.7f;
 			}
 		}
 		else if (actor_search_location->type == _pursuit_location_position && friend_search_location->type == _pursuit_location_position)
 		{
-			same = fp_ref_equals(actor_search_location->firing_position_index, friend_search_location->firing_position_index);
+			result = fp_ref_equals(actor_search_location->firing_position_index, friend_search_location->firing_position_index);
 		}
 	}
 
-	return same;
+	return result;
 }
 
 real_argb_color const *actor_action_debug_color(long actor_index)

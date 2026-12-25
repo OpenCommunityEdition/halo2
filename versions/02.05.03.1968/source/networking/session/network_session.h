@@ -66,6 +66,12 @@ public:
 	{
 	}
 
+	long session_type() const
+	{
+		match_assert("..\\..\\source\\networking\\session\\network_session.h", 336, m_session_type>=0 && m_session_type<k_network_session_type_count);
+		return m_session_type;
+	}
+
 	long session_class() const
 	{
 		match_assert("..\\..\\source\\networking\\session\\network_session.h", 344, m_session_class>=0 && m_session_class<k_network_session_class_count);
@@ -109,17 +115,34 @@ public:
 		return current_local_state() == _network_session_state_none;
 	}
 
+	bool leaving_session() const
+	{
+		bool leaving = false;
+
+		switch (m_local_state)
+		{
+		case _network_session_state_peer_join_abort:
+		case _network_session_state_peer_leaving:
+		case _network_session_state_host_disband:
+		case _network_session_state_host_handoff_leave:
+			leaving = true;
+			break;
+		}
+
+		return leaving;
+	}
+
 	bool initialize_session(
 		long session_type,
 		c_network_message_gateway *message_gateway,
 		c_network_message_handler *message_handler,
 		c_network_observer *observer);
 	void destroy_session();
-	bool create_session(long session_class, long secure_key_platform, long secure_key_flags);
+	bool create_session(long session_class, long secure_key_slot, long secure_key_platform);
 	bool join_remote_session(
 		long session_class,
+		long secure_key_slot,
 		long secure_key_platform,
-		long secure_key_flags,
 		s_transport_secure_identifier const *session_id,
 		s_transport_secure_key const *session_key,
 		s_transport_secure_address const *remote_address);
@@ -127,8 +150,6 @@ public:
 	void leave_session(bool disconnect_immediately);
 	void disconnect();
 
-	long session_type() const;
-	bool leaving_session() const;
 	void get_secure_key(s_transport_secure_identifier *session_id, s_transport_secure_key *session_key) const;
 	void get_local_users(long *user_player_indices) const;
 
@@ -201,10 +222,10 @@ private:
 	void disconnect_local_peer(long peer_index);
 
 	/* the key of the session */
-	bool session_key_create(long secure_key_platform, long secure_key_flags);
+	bool session_key_create(long secure_key_slot, long secure_key_platform);
 	bool session_key_register(
+		long secure_key_slot,
 		long secure_key_platform,
-		long secure_key_flags,
 		s_transport_secure_identifier const *session_id,
 		s_transport_secure_key const *session_key);
 	void session_key_discard();
@@ -240,8 +261,8 @@ private:
 	s_transport_secure_identifier m_session_id;
 	bool m_secure_key_active;
 	s_transport_secure_key m_session_key;
+	long m_secure_key_slot;
 	long m_secure_key_platform;
-	long m_secure_key_flags;
 	long m_session_mode;
 	long m_session_host_peer_index;
 	s_network_session_membership m_session_membership;

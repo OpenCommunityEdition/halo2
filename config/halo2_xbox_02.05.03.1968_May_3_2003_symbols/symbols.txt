@@ -3229,3 +3229,5 @@ _default_variant_building_functions = 0x007FFEA8 game_variant.obj size:0x68
 ?build_saved_game_file_index@@YAJJJJ_N0@Z = 0x000B9360 saved_game_files.obj
 _memory_unit_mapfile_paths = 0x007DEBB0 saved_game_files.obj size:0x24
 constant 0x007FC000 game_state.obj
+_k_network_session_type_names = 0x00803724 network_session.obj size:0x8
+_k_network_session_state_names = 0x0080372C network_session.obj size:0x30

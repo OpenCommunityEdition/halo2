@@ -224,7 +224,7 @@ void c_particle_property::postprocess(
 	m_function.postprocess();
 }
 
-long c_particle_property::same_for_all_particles(void) const
+bool c_particle_property::same_for_all_particles(void) const
 {
 	bool constant = m_function.is_constant();
 	bool input_same = !TEST_MASK(FLAG(m_input_index), c_particle_state::k_particle_states);

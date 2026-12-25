@@ -495,21 +495,21 @@ void c_particle_emitter_definition::construct(
 	c_particle_emitter_definition *definition)
 {
 	definition->m_emission_rate.get_function().set_function_type(c_function_definition::_function_type_constant);
-	definition->m_emission_rate.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_1, 1.0f, 1.0f);
+	definition->m_emission_rate.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_1, 1.0f, 1.0f);
 	definition->m_emission_rate.set_output_modifier(c_particle_property::_output_modifier_multiply, c_particle_state::_location_lod);
-	definition->m_particle_lifespan.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_2, 2.0f, 2.0f);
-	definition->m_particle_velocity.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_1, 0.5f, 0.5f);
-	definition->m_particle_angular_velocity.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_2, 0.0f, 0.0f);
-	definition->m_particle_size.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_1, 0.25f, 0.25f);
-	definition->m_particle_tint.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_2, 0.0f, 1.0f);
+	definition->m_particle_lifespan.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_2, 2.0f, 2.0f);
+	definition->m_particle_velocity.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_1, 0.5f, 0.5f);
+	definition->m_particle_angular_velocity.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_2, 0.0f, 0.0f);
+	definition->m_particle_size.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_1, 0.25f, 0.25f);
+	definition->m_particle_tint.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_2, 0.0f, 1.0f);
 	definition->m_particle_tint.get_function().set_color_graph_type(c_function_definition::_function_color_graph_type_two_color);
 	definition->m_particle_tint.get_function().set_color(0, 0xffffffff);
 	definition->m_particle_tint.get_function().set_color(1, 0xffffffff);
 	definition->m_particle_tint.get_function().set_color(2, 0xffffffff);
 	definition->m_particle_tint.get_function().set_color(3, 0xffffffff);
-	definition->m_particle_alpha.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_1, 1.0f, 1.0f);
-	definition->m_emission_radius.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_1, 0.0f, 0.0f);
-	definition->m_emission_angle.set_constant(c_particle_state::_particle_age, c_particle_state::_system_random_seed_1, 0.0f, 0.0f);
+	definition->m_particle_alpha.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_1, 1.0f, 1.0f);
+	definition->m_emission_radius.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_1, 0.0f, 0.0f);
+	definition->m_emission_angle.set_constant(c_particle_state::_system_age, c_particle_state::_system_random_seed_1, 0.0f, 0.0f);
 }
 
 bool c_particle_emitter_definition::postprocess(

@@ -81,7 +81,7 @@ public:
 	}
 
 	void postprocess(bool scalar);
-	long same_for_all_particles(void) const;
+	bool same_for_all_particles(void) const;
 #endif
 
 	real evaluate(c_particle_state_list const *state_list) const;

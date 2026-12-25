@@ -833,11 +833,11 @@ void hs_evaluate_debug_string(short function_index, long thread_index, bool init
 
 	if (*parameters_index != NONE && *string_count < MAXIMUM_NUMBER_OF_DEBUG_STRINGS)
 	{
-		long string;
+		long parameter_result;
 
-		hs_evaluate(thread_index, *parameters_index, &string);
+		hs_evaluate(thread_index, *parameters_index, &parameter_result);
 		*parameters_index = hs_syntax_get(*parameters_index)->next_node_index;
-		string_storage[*string_count] = (char const *)string;
+		string_storage[*string_count] = (char const *)parameter_result;
 		(*string_count)++;
 	}
 	else

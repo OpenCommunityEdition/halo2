@@ -985,12 +985,12 @@ long connected_geometry::add_section(long region_index, long permutation_index, 
 	}
 
 	section->first_point_index = NONE;
-	section->point_count = 0;
 	section->first_vertex_index = NONE;
-	section->vertex_count = 0;
 	section->first_edge_index = NONE;
-	section->edge_count = 0;
 	section->first_triangle_index = NONE;
+	section->point_count = 0;
+	section->vertex_count = 0;
+	section->edge_count = 0;
 	section->triangle_count = 0;
 
 	return section_index;
@@ -1064,7 +1064,6 @@ void connected_geometry::divide_section_into_clusters(long section_index, long r
 		char region_name[256];
 
 		csnzprintf(region_name, sizeof(region_name), "region %d", region_index);
-		region_name[sizeof(region_name) - 1] = '\0';
 
 		long new_region_index = add_region(region_name);
 		connected_region *new_region = regions.get_element(new_region_index);
@@ -1123,7 +1122,6 @@ void connected_geometry::divide_section_into_clusters(long section_index, long r
 		char cluster_name[32];
 
 		csnzprintf(cluster_name, sizeof(cluster_name), "cluster %d", cluster_index);
-		cluster_name[sizeof(cluster_name) - 1] = '\0';
 		name_region_recursive(cluster_index, cluster_name);
 	}
 	name_region_recursive(cluster_count, "sky");

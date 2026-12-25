@@ -34,7 +34,7 @@
     },
     "extracted_data": {},
     // The physics files, and only these, have functions without a frame pointer. The files of guerilla/ are also in guerilla.exe:
-    // each project had a stdafx.h of its own.
+    // each project had a stdafx.h of its own. shell.cpp has its initializers, too: those of math/real_math.h begin with _$E4.
     "source_cflags": {
         "versions/02.05.03.1968/source/guerilla/": "sapien_guerilla",
         // Its first initializer is _$E1, a number that atlbase.h takes in the files with stdafx.h.
@@ -42,7 +42,8 @@
         "versions/02.05.03.1968/source/physics/havok.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_shapes.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_utilities.cpp": "game_havok",
-        "versions/02.05.03.1968/source/physics/physics_model_definitions.cpp": "game_havok"
+        "versions/02.05.03.1968/source/physics/physics_model_definitions.cpp": "game_havok",
+        "versions/02.05.03.1968/source/shell/shell.cpp": "sapien_guerilla"
     },
     "cflags": {
         "common": {

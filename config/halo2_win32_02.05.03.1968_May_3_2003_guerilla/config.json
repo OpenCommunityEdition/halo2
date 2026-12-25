@@ -33,12 +33,14 @@
         "zlib": "zlib"
     },
     "extracted_data": {},
-    // The functions of these files, and only of these, have no frame pointer.
+    // The functions of the physics files, and only of these, have no frame pointer. shell.cpp has the initializer of stdafx.h:
+    // those of math/real_math.h begin with _$E2.
     "source_cflags": {
         "versions/02.05.03.1968/source/physics/havok.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_shapes.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_utilities.cpp": "game_havok",
-        "versions/02.05.03.1968/source/physics/physics_model_definitions.cpp": "game_havok"
+        "versions/02.05.03.1968/source/physics/physics_model_definitions.cpp": "game_havok",
+        "versions/02.05.03.1968/source/shell/shell.cpp": "guerilla_stdafx"
     },
     "cflags": {
         "common": {
@@ -58,6 +60,10 @@
         "game_executable": {
             "base": "game",
             "flags": ["/DGUERILLA_BUILD", "/MT", "/GR", "/D_WINDOWS", "/D_MBCS", "/DNDEBUG", "/DSHANDLE_PTR=long", "/I..\\..\\external_libraries\\atlmfc\\include"]
+        },
+        "guerilla_stdafx": {
+            "base": "game_executable",
+            "flags": ["/FIguerilla\\stdafx.h"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF", "/DWIN32"]

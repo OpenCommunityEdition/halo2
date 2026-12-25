@@ -13063,3 +13063,19 @@ outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray
 outside 0x0072F860 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
 outside 0x0072F884 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
 outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
+# shell.obj
+_k_2pi = 0x006CF080 shell.obj size:0x4
+_k_pi = 0x006CF084 shell.obj size:0x4
+_k_half_pi = 0x006CF088 shell.obj size:0x4
+_k_quarter_pi = 0x006CF08C shell.obj size:0x4
+_k_one_over_root2 = 0x006CF090 shell.obj size:0x4
+_k_cosine30 = 0x006CF094 shell.obj size:0x4
+_k_sine30 = 0x006CF098 shell.obj size:0x4
+_k_cosine45 = 0x008307D4 shell.obj size:0x4
+_k_sine45 = 0x008307D8 shell.obj size:0x4
+_k_cosine60 = 0x008307DC shell.obj size:0x4
+_k_sine60 = 0x008307E0 shell.obj size:0x4
+_k_full_circle = 0x008307E4 shell.obj size:0x4
+_k_half_circle = 0x008307E8 shell.obj size:0x4
+_k_quarter_circle = 0x008307EC shell.obj size:0x4
+_k_eighth_circle = 0x008307F0 shell.obj size:0x4

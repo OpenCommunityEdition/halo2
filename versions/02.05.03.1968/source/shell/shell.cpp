@@ -17,11 +17,25 @@
 
 /* ---------- constants */
 
-#ifdef _XBOX
+#if defined(_XBOX)
 #define BUILD_TIME "23:54:15"
+#elif defined(GUERILLA_BUILD)
+#define BUILD_APPLICATION "guerilla"
+#define BUILD_TIME "23:53:46"
+#elif defined(SAPIEN_BUILD)
+#define BUILD_APPLICATION "sapien"
+#define BUILD_TIME "23:54:18"
+#elif defined(BLAM_BUILD)
+#define BUILD_APPLICATION "blam"
+#define BUILD_TIME "23:54:34"
 #else
 #define BUILD_APPLICATION "tool"
 #define BUILD_TIME "23:54:04"
+#endif
+
+/* the programs that run the game, and not only its tags */
+#if defined(_XBOX) || defined(SAPIEN_BUILD) || defined(BLAM_BUILD)
+#define SHELL_RUNS_GAME
 #endif
 
 /* ---------- globals */
@@ -45,7 +59,7 @@ unsigned char shell_initialize(void)
 		system_debug_memory("after real_math_initialize()");
 		async_initialize();
 		system_debug_memory("after async_initialize()");
-#ifdef _XBOX
+#ifdef SHELL_RUNS_GAME
 		font_initialize();
 		system_debug_memory("after font_initialize()");
 #endif
@@ -53,7 +67,7 @@ unsigned char shell_initialize(void)
 		system_debug_memory("after errors_initialize()");
 		tag_files_open();
 		system_debug_memory("after tag_files_open()");
-#ifdef _XBOX
+#ifdef SHELL_RUNS_GAME
 		game_state_initialize();
 		system_debug_memory("after game_state_initialize()");
 		rasterizer_initialize();
@@ -80,7 +94,7 @@ unsigned char shell_initialize(void)
 
 void shell_dispose(void)
 {
-#ifdef _XBOX
+#ifdef SHELL_RUNS_GAME
 	sound_dispose();
 	input_dispose();
 	rasterizer_dispose();
@@ -88,7 +102,7 @@ void shell_dispose(void)
 	real_math_dispose();
 	tag_files_close();
 	errors_dispose();
-#ifdef _XBOX
+#ifdef SHELL_RUNS_GAME
 	font_dispose();
 #endif
 	async_dispose();
@@ -113,8 +127,10 @@ void shell_application_pause(unsigned char paused)
 
 long shell_application_type(void)
 {
-#ifdef _XBOX
+#if defined(_XBOX) || defined(BLAM_BUILD)
 	long application_type = _shell_application_game;
+#elif defined(SAPIEN_BUILD)
+	long application_type = _shell_application_editor;
 #else
 	long application_type = _shell_application_tool;
 #endif

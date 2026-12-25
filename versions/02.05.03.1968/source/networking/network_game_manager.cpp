@@ -314,7 +314,7 @@ bool network_game_create_game_objects(network_game_data *game, unsigned short pl
 	game_connection = global_network_game_server_get() ? _game_connection_network_server : _game_connection_network_client;
 
 	game_options_new(&options);
-	csstrnzcpy(options.scenario_path, game->map_name, sizeof(options.scenario_path));
+	csstrnzcpy(options.map_name, game->map_name, sizeof(options.map_name));
 	options.game_mode = _game_mode_multiplayer;
 	options.random_seed = network_game_get_random_seed();
 	options.game_variant = game->variant;

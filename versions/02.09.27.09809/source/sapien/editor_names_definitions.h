@@ -23,10 +23,10 @@ struct editor_name_checker
 };
 
 /* Names that must be different, but do not stand in one block of the scenario. */
-class __declspec(novtable) c_editor_name_collection
+class c_editor_name_checker
 {
 public:
-	virtual ~c_editor_name_collection()
+	virtual ~c_editor_name_checker()
 	{
 	}
 
@@ -36,7 +36,7 @@ public:
 	virtual CString get_error(long first_index, long second_index) const = 0;
 };
 
-typedef c_editor_name_collection *(*editor_name_collection_new_proc)(long scenario_index);
+typedef c_editor_name_checker *(*editor_name_collection_new_proc)(long scenario_index);
 
 /* ---------- globals */
 

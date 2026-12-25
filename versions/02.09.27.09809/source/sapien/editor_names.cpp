@@ -288,7 +288,7 @@ bool validate_names_for_block(CString &errors, tag_block *block, editor_name_che
 	return valid;
 }
 
-static bool validate_name_collection(CString &errors, c_editor_name_collection *collection)
+static bool validate_name_collection(CString &errors, c_editor_name_checker *collection)
 {
 	bool valid = true;
 	long count = collection->get_count();
@@ -349,7 +349,7 @@ bool validate_names(CString *errors)
 
 	for (editor_name_collection_new_proc *collection_new = name_collections; *collection_new; collection_new++)
 	{
-		c_editor_name_collection *collection = (*collection_new)(global_scenario_index);
+		c_editor_name_checker *collection = (*collection_new)(global_scenario_index);
 
 		valid = validate_name_collection(*errors, collection) && valid;
 		delete collection;

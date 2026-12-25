@@ -21,7 +21,12 @@
 
 /* ---------- constants */
 
+/* __FILE__ in the original: sapien's project named this file by its path, guerilla's by its bare name */
+#ifdef SAPIEN_BUILD
+#define THIS_FILE "\\prophets\\source\\guerilla\\tag_information.cpp"
+#else
 #define THIS_FILE "tag_information.cpp"
+#endif
 
 #define FIELD_DELIMITER '\t'
 #define VALUE_DELIMITER ','

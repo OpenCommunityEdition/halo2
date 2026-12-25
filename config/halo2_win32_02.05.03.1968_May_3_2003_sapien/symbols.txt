@@ -14633,3 +14633,20 @@ _field_type_names = 0x007FAFF8 tag_information.obj size:0xD4
 ??_R0?AVtag_information@@@8 = 0x007FB114 tag_information.obj size:0x1E
 ??_R0PAX@8 = 0x007FB134 tag_information.obj size:0xD
 ??_R0PAD@8 = 0x007FB144 tag_information.obj size:0xD
+
+# tag_information.obj
+_k_2pi = 0x0070E974 tag_information.obj size:0x4
+_k_pi = 0x0070E978 tag_information.obj size:0x4
+_k_half_pi = 0x0070E97C tag_information.obj size:0x4
+_k_quarter_pi = 0x0070E980 tag_information.obj size:0x4
+_k_one_over_root2 = 0x0070E984 tag_information.obj size:0x4
+_k_cosine30 = 0x0070E988 tag_information.obj size:0x4
+_k_sine30 = 0x0070E98C tag_information.obj size:0x4
+_k_eighth_circle = 0x00898E10 tag_information.obj size:0x4
+_k_half_circle = 0x00898E14 tag_information.obj size:0x4
+_k_sine60 = 0x00898E18 tag_information.obj size:0x4
+_k_full_circle = 0x00898E1C tag_information.obj size:0x4
+_k_sine45 = 0x00898E20 tag_information.obj size:0x4
+_k_cosine60 = 0x00898E24 tag_information.obj size:0x4
+_k_cosine45 = 0x00898E28 tag_information.obj size:0x4
+_k_quarter_circle = 0x00898E2C tag_information.obj size:0x4

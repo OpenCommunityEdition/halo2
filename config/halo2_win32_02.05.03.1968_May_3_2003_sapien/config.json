@@ -37,6 +37,8 @@
     // each project had a stdafx.h of its own.
     "source_cflags": {
         "versions/02.05.03.1968/source/guerilla/": "sapien_guerilla",
+        // Its first initializer is _$E1, a number that atlbase.h takes in the files with stdafx.h.
+        "versions/02.05.03.1968/source/guerilla/tag_information.cpp": "game_executable",
         "versions/02.05.03.1968/source/physics/havok.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_shapes.cpp": "game_havok",
         "versions/02.05.03.1968/source/physics/havok_utilities.cpp": "game_havok",

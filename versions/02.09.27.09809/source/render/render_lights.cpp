@@ -23,7 +23,9 @@
 #include "rasterizer/rasterizer_lights.h"
 #include "rasterizer/rasterizer_profile.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
+#ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
+#endif
 #include "rasterizer/xbox/rasterizer_xbox_porn_dof.h"
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_shadowbuffer.h"
@@ -49,7 +51,9 @@
 #include "visibility/visibility_portal_traversal.h"
 #include "visibility/visibility_projections_and_volumes.h"
 
+#ifdef _XBOX
 #include "cseries/system_headers.h"
+#endif
 
 /* ---------- constants */
 
@@ -79,11 +83,13 @@ long get_rendered_lights(c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHT
 static void force_orthogonal(real_vector3d *forward, real_vector3d *up);
 static void render_light_add_parent_biped(c_visibility_collection *collection, long object_index, bool cast_shadows);
 long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHTMAP_SHADOWS> &shadows, c_index_collection *objects, long depth_range);
+#ifdef _XBOX
 static bool render_lightmap_shadow(long object_index, short unused, real fade);
 static bool obb_visible(s_oriented_bounding_box *obb);
 static void render_lightmap_shadow_calculate_radius(long object_index, real_point3d const *position, real_vector3d const *forward, real *frustum_radius, real *projected_radius);
 static bool render_object_simple_lightmap_shadow_setup(void);
 static void render_object_simple_lightmap_shadow(long object_index, real opacity);
+#endif
 
 /* ---------- globals */
 
@@ -400,7 +406,9 @@ void render_dynamic_light(long light_index, light_state const *state, long defin
 
 	if (global_render_light_get_flag(_global_render_light_casts_shadows_bit))
 	{
+#ifdef _XBOX
 		rasterizer_shadowbuffer_begin(light_index, state, definition, geometry);
+#endif
 		render_scene_geometry_profile(_visibility_collection_type_light, _render_layer_shadow_buffer_generate);
 	}
 
@@ -718,7 +726,9 @@ void render_lights_new(void)
 
 			light_build_render_geometry(light_index, &geometry, true);
 			rendered_light_count++;
+#ifdef _XBOX
 			c_first_person_model_renderer::add_dynamic_light(light_index);
+#endif
 
 			c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
 			c_visibility_collection *light_collection = visibility_collection_get_global_light_collection();
@@ -815,6 +825,8 @@ static void render_light_add_parent_biped(c_visibility_collection *collection, l
 		object_index = object->object.parent_object_index;
 	}
 }
+
+#ifdef _XBOX
 
 static void render_lightmap_shadow_calculate_radius(long object_index, real_point3d const *position, real_vector3d const *forward, real *frustum_radius, real *projected_radius)
 {
@@ -1277,6 +1289,8 @@ static void render_object_simple_lightmap_shadow(long object_index, real opacity
 	collision_log_end_user(THIS_FILE, 1767);
 }
 
+#endif
+
 long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHTMAP_SHADOWS> &shadows, c_index_collection *objects, long depth_range)
 {
 	long shadow_count = 0;
@@ -1290,7 +1304,7 @@ long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_REND
 		real shadow_opacity;
 		bool is_creature;
 
-		match_assert(THIS_FILE, 1791, lightmap_shadow_object_index!=NONE);
+		match_assert(THIS_FILE, 1789, lightmap_shadow_object_index!=NONE);
 
 		if (depth_range == _render_scene_depth_range_all
 			|| (depth_range == _render_scene_depth_range_far && TEST_FLAG(visible_object_flags, _visible_item_in_far_bit))
@@ -1333,6 +1347,8 @@ void hs_enable_cinematic_lightmap_shadow(void)
 	cinematic_lightmap_shadow_enabled = true;
 }
 
+#ifdef _XBOX
+
 static inline bool cinematic_lightmap_shadows_visible(void)
 {
 	if (cinematic_in_progress())
@@ -1343,8 +1359,11 @@ static inline bool cinematic_lightmap_shadows_visible(void)
 	return true;
 }
 
+#endif
+
 void render_lightmap_shadows(long depth_range)
 {
+#ifdef _XBOX
 	if (stencilshadow_control.lightmap_shadow_darkening > 0.0f
 		&& stencilshadow_control.lightmap_shadow_extrusion > 0.0f
 		&& rasterizer_lightmaps_available()
@@ -1388,4 +1407,5 @@ void render_lightmap_shadows(long depth_range)
 		simple_lightmap_shadow_needs_setup = false;
 		global_rasterizer_state.light.rendering_lightmap_shadows = false;
 	}
+#endif
 }

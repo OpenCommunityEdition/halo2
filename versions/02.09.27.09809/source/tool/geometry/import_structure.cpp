@@ -60,7 +60,6 @@ enum
 void import_structure(char **arguments, unsigned long flags);
 static void import_structure_from_file_with_command(char **arguments, void (*command)(char **arguments), char const *desired_extension);
 static bool import_structure_from_file(long tag_index, char const *directory_name, scenario const *scenario, s_file_reference *file, unsigned long flags);
-static bool remap_connected_indices(array_template<structure_builder_cluster> *clusters, array_template<long> *connected_triangle_subcluster_indices, array_template<structure_builder_leaf> *leaves, array_template<long> *original_triangle_indices, connected_geometry *connected, array_template<long> const *point_remap_table, array_template<long> const *vertex_remap_table, array_template<long> const *edge_remap_table, array_template<long> const *triangle_remap_table, unsigned long status_flags);
 static bool link_structure_bsp_to_scenario(char const *structure_bsp_name, char const *scenario_name);
 
 /* ---------- code */
@@ -618,7 +617,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 	return success;
 }
 
-static bool remap_connected_indices(array_template<structure_builder_cluster> *clusters, array_template<long> *connected_triangle_subcluster_indices, array_template<structure_builder_leaf> *leaves, array_template<long> *original_triangle_indices, connected_geometry *connected, array_template<long> const *point_remap_table, array_template<long> const *vertex_remap_table, array_template<long> const *edge_remap_table, array_template<long> const *triangle_remap_table, unsigned long status_flags)
+bool remap_connected_indices(array_template<structure_builder_cluster> *clusters, array_template<long> *connected_triangle_subcluster_indices, array_template<structure_builder_leaf> *leaves, array_template<long> *original_triangle_indices, connected_geometry *connected, array_template<long> const *point_remap_table, array_template<long> const *vertex_remap_table, array_template<long> const *edge_remap_table, array_template<long> const *triangle_remap_table, unsigned long status_flags)
 {
 	if (TEST_FLAG(status_flags, _structure_builder_status_built_subclusters_bit) && triangle_remap_table)
 	{

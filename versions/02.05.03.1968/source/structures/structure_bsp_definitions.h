@@ -390,8 +390,8 @@ struct structure_cluster_data
 {
 	geometry_section section;
 	rasterizer_vertex_buffer lightmap_texcoord_vertex_buffer;
-	rasterizer_vertex_buffer unknownd0_vertex_buffer;
-	rasterizer_vertex_buffer unknownf0_vertex_buffer;
+	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
+	rasterizer_vertex_buffer fake_direct_illumination_vertex_buffer;
 
 	/* word: where each section of the strips ends. A part has first_subpart_index and subpart_count of them. */
 	tag_block strip_section_end_indices;

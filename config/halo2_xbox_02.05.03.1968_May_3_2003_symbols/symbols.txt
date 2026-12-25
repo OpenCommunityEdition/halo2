@@ -4174,3 +4174,7 @@ _k_rad = 0x0075D834 actor_moving_vehicle_nondirectional_ground.obj size:0x4
 
 # actor_moving_flying_vehicle_obstacle_avoidance.obj
 _avoidance_ray_divergence = 0x007563F0 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x8
+# rasterizer_debug.obj
+_debug_data = 0x00B28B88 rasterizer_debug.obj size:0x20
+?compare_debug_primitives@@YAHPBX0@Z = 0x000BAA50 rasterizer_debug.obj
+_overflow_warning_given = 0x00B28BA8 rasterizer_debug.obj size:0x1

@@ -1298,7 +1298,7 @@ long object_placement_synchronize_object(long object_index, e_object_type object
 				object->object.scenario_datum_index = (short)scenario_datum_index;
 				object->object.name_index = scenario_object->header.name_index;
 
-				if (fabs(object->object.scale - scenario_object->object.scale) >= _real_epsilon)
+				if (!(fabs(object->object.scale - scenario_object->object.scale) < _real_epsilon))
 				{
 					object_set_scale(object_index, scenario_object->object.scale, 0.0f);
 				}

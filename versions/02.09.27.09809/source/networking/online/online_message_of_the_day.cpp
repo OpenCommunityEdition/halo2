@@ -340,79 +340,77 @@ void build_default_message_of_the_day(
 
 	for (long language = 0; language < k_language_count; language++)
 	{
-		s_match_faq_messages *faq_messages = &message_of_the_day->faq[language];
-
-		faq_messages->count = k_maximum_match_faq_messages;
+		message_of_the_day->faq[language].count = k_maximum_match_faq_messages;
 		for (long message_index = 0; message_index < k_maximum_match_faq_messages; message_index++)
 		{
 			switch (message_index)
 			{
 			case 0:
-				faq_messages->messages[0].set(L"Don't like the default gametypes?  Make your own! From the main menu, go to \"Settings\" and \"Game Variants\" to customize every aspect of your game. You can play your custom games online with your friends by forming a party and launching an arranged game.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Don't like the default gametypes?  Make your own! From the main menu, go to \"Settings\" and \"Game Variants\" to customize every aspect of your game. You can play your custom games online with your friends by forming a party and launching an arranged game.");
 				break;
 
 			case 1:
-				faq_messages->messages[1].set(L"Stop playing with yourself.  From the main menu, select 'Create Party' and invite your friends to join the fun.  Your party will stay together as you move from game to game, just like if they were sitting right next to you.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Stop playing with yourself.  From the main menu, select 'Create Party' and invite your friends to join the fun.  Your party will stay together as you move from game to game, just like if they were sitting right next to you.");
 				break;
 
 			case 2:
-				faq_messages->messages[2].set(L"Don't forget to try out the most devastating weapon in the Covenant arsenal \x2013 the almighty energy sword.  Press B to perform standard melee attacks or get within range, watch the reticule turn red, and pull the R trigger to lunge in for a one-hit kill.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Don't forget to try out the most devastating weapon in the Covenant arsenal \x2013 the almighty energy sword.  Press B to perform standard melee attacks or get within range, watch the reticule turn red, and pull the R trigger to lunge in for a one-hit kill.");
 				break;
 
 			case 3:
-				faq_messages->messages[3].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
 				break;
 
 			case 4:
-				faq_messages->messages[4].set(L"Say what? To talk to your teammates during a game, press the white button and speak. It will automatically cut off after you stop speaking.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Say what? To talk to your teammates during a game, press the white button and speak. It will automatically cut off after you stop speaking.");
 				break;
 
 			case 5:
-				faq_messages->messages[5].set(L"Take your Halo 2 online experience to the next level by taking advantage of post game stats and worldwide leaderboards at www.bungie.net.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Take your Halo 2 online experience to the next level by taking advantage of post game stats and worldwide leaderboards at www.bungie.net.");
 				break;
 
 			case 6:
-				faq_messages->messages[6].set(L"Having problems playing on Live?  Check out the detailed troubleshooting FAQ located at www.bungie.net/support. ");
+				message_of_the_day->faq[language].messages[message_index].set(L"Having problems playing on Live?  Check out the detailed troubleshooting FAQ located at www.bungie.net/support. ");
 				break;
 
 			case 7:
-				faq_messages->messages[7].set(L"Take advantage of the new waypoint system to easily identify friend from foe and keep tabs on what's happening on the battlefield. Consult your manual for additional details.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Take advantage of the new waypoint system to easily identify friend from foe and keep tabs on what's happening on the battlefield. Consult your manual for additional details.");
 				break;
 
 			case 8:
-				faq_messages->messages[8].set(L"Utilize secondary colors and customizable emblems to coordinate your appearance with your friends and party members.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Utilize secondary colors and customizable emblems to coordinate your appearance with your friends and party members.");
 				break;
 
 			case 9:
-				faq_messages->messages[9].set(L"You've got mail! You can use text and voice messages to keep in touch with your friends and round up partners for your party.");
+				message_of_the_day->faq[language].messages[message_index].set(L"You've got mail! You can use text and voice messages to keep in touch with your friends and round up partners for your party.");
 				break;
 
 			case 10:
-				faq_messages->messages[10].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
 				break;
 
 			case 11:
-				faq_messages->messages[11].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
 				break;
 
 			case 12:
-				faq_messages->messages[12].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
 				break;
 
 			case 13:
-				faq_messages->messages[13].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
 				break;
 
 			case 14:
-				faq_messages->messages[14].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
 				break;
 
 			case 15:
-				faq_messages->messages[15].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
+				message_of_the_day->faq[language].messages[message_index].set(L"Clans are groups of up to 100 players that all work together as one online entity. Take advantage of cool features on Bungie.net like private forums, a news system and stats to improve your strategies and dominate your opponents.");
 				break;
 
 			default:
-				faq_messages->messages[message_index].set(L"\"I'm Goin Ribs!\"  During the Halo 2 Alpha, Bungie testers would use this phrase to indicate they were traveling beneath the metal wreckage that resembles the ribs of a decayed dinosaur.");
+				message_of_the_day->faq[language].messages[message_index].set(L"\"I'm Goin Ribs!\"  During the Halo 2 Alpha, Bungie testers would use this phrase to indicate they were traveling beneath the metal wreckage that resembles the ribs of a decayed dinosaur.");
 				break;
 			}
 		}

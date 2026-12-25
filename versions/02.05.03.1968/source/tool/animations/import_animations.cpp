@@ -727,20 +727,28 @@ static bool import_animation_process(file_reference *directory)
 		bool animations_deleted = false;
 		long new_animation_indices[MAXIMUM_ANIMATIONS_PER_GRAPH];
 		bool root_animations[MAXIMUM_ANIMATIONS_PER_GRAPH];
-		file_reference rename_file;
 		char rename_file_name[128];
-		char line[MAXIMUM_RENAME_LINE_LENGTH];
 		FILE *stream;
 		short animation_index;
 		long original_animation_index;
 
 		for (original_animation_index = import_animation_globals->original_animation_count - 1; original_animation_index >= 0; original_animation_index--)
 		{
+			char string0[128];
+			char string1[128];
+
 			for (animation_index = 0; animation_index < import_animation_globals->animation_graph->animations.count; animation_index++)
 			{
 				animation *animation = animation_graph_get_animation(import_animation_globals->animation_graph, animation_index);
+				char const *name = animation->name.get_string();
+				char const *original_name = import_animation_globals->original_animations[original_animation_index].name.get_string();
 
-				if (animation_names_equal(animation->name.get_string(), import_animation_globals->original_animations[original_animation_index].name.get_string()))
+				strcpy(string0, name);
+				strcpy(string1, original_name);
+				string_id_convert_string(string0);
+				string_id_convert_string(string1);
+
+				if (!strcmp(string0, string1))
 				{
 					break;
 				}
@@ -804,119 +812,125 @@ static bool import_animation_process(file_reference *directory)
 			}
 		}
 
-		file_reference_copy(&rename_file, directory);
-		file_reference_set_name(&rename_file, "rename.txt");
-		file_reference_get_name(&rename_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), rename_file_name);
-
-		stream = fopen(rename_file_name, "r");
-		if (stream)
 		{
-			while (fgets(line, sizeof(line) - 1, stream))
+			file_reference rename_file;
+			char line[MAXIMUM_RENAME_LINE_LENGTH];
+
+			file_reference_copy(&rename_file, directory);
+			file_reference_set_name(&rename_file, "rename.txt");
+			file_reference_get_name(&rename_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), rename_file_name);
+
+			stream = fopen(rename_file_name, "r");
+			if (stream)
 			{
-				char buffer[MAXIMUM_RENAME_LINE_LENGTH];
-				bool parsed = true;
-				char *new_name;
-				char *old_name;
-				char *separator;
-				char *end;
-
-				csstrnzcpy(buffer, line, sizeof(buffer));
-
-				end = strchr(buffer, ';');
-				if (end)
+				while (fgets(line, sizeof(line) - 1, stream))
 				{
-					*end = '\0';
-				}
+					bool parsed = true;
+					char buffer[MAXIMUM_RENAME_LINE_LENGTH];
+					char *separator;
+					char *end;
 
-				separator = strchr(buffer, '=');
-				new_name = buffer;
-				if (separator)
-				{
-					*separator = '\0';
-					old_name = separator + 1;
+					csstrnzcpy(buffer, line, sizeof(buffer));
 
-					while (isspace(*new_name) && *new_name)
-					{
-						new_name++;
-					}
-					while (isspace(*old_name) && *old_name)
-					{
-						old_name++;
-					}
-					for (end = new_name + strlen(new_name) - 1; end >= new_name && isspace(*end); end--)
-					{
-						*end = '\0';
-					}
-					for (end = old_name + strlen(old_name) - 1; end >= old_name && isspace(*end); end--)
+					end = strchr(buffer, ';');
+					if (end)
 					{
 						*end = '\0';
 					}
 
-					if (new_name && strlen(new_name) > 0 && old_name && strlen(old_name) > 0)
+					separator = strchr(buffer, '=');
+					if (separator)
 					{
-						add_token_seperators_and_convert_to_string_id(new_name);
-						add_token_seperators_and_convert_to_string_id(old_name);
+						char *new_name = buffer;
+						char *old_name = separator + 1;
 
-						animation_index = find_animation_by_name(root_animations, old_name);
-						if (animation_index != NONE)
+						*separator = '\0';
+
+						while (isspace(*new_name) && *new_name)
 						{
-							animation_add_to_graph(import_animation_globals->animation_graph, animation_index, new_name);
-							printf("renamed \"%s\" ==> \"%s\"\n", old_name, new_name);
-
-							if ((strstr(old_name, ":steering") || strstr(old_name, ":look") || strstr(old_name, ":aim_")) &&
-								(strstr(new_name, ":steering") || strstr(new_name, ":look") || strstr(new_name, ":aim_")))
-							{
-								animation_aiming_screen_bounds *old_bounds = find_aiming_screen_bounds(old_name);
-								animation_aiming_screen_bounds *new_bounds = find_aiming_screen_bounds(new_name);
-
-								if (old_bounds && new_bounds)
-								{
-									*new_bounds = *old_bounds;
-									printf("copied aiming screen from \"%s\" ==> \"%s\"\n", old_name, new_name);
-								}
-								else
-								{
-									printf("### WARNING failed to copy aiming screen from \"%s\" ==> \"%s\"\n", old_name, new_name);
-								}
-							}
+							new_name++;
 						}
-						else
+						while (isspace(*old_name) && *old_name)
 						{
-							error(_error_silent, "### WARNING rename failed: \"%s\" ==> \"%s\"", old_name, new_name);
+							old_name++;
 						}
-					}
-					else if (strlen(new_name) > 0 || strlen(old_name) > 0)
-					{
-						parsed = false;
-					}
-				}
-				else
-				{
-					for (; *new_name; new_name++)
-					{
-						if (!isspace(*new_name))
-						{
-							parsed = false;
-							break;
-						}
-					}
-				}
-
-				if (!parsed)
-				{
-					for (end = line; *end; end++)
-					{
-						if (*end == '\r' || *end == '\n')
+						for (end = new_name + strlen(new_name) - 1; end >= new_name && isspace(*end); end--)
 						{
 							*end = '\0';
-							break;
+						}
+						for (end = old_name + strlen(old_name) - 1; end >= old_name && isspace(*end); end--)
+						{
+							*end = '\0';
+						}
+
+						if (new_name && strlen(new_name) > 0 && old_name && strlen(old_name) > 0)
+						{
+							add_token_seperators_and_convert_to_string_id(new_name);
+							add_token_seperators_and_convert_to_string_id(old_name);
+
+							animation_index = find_animation_by_name(root_animations, old_name);
+							if (animation_index != NONE)
+							{
+								animation_add_to_graph(import_animation_globals->animation_graph, animation_index, new_name);
+								printf("renamed \"%s\" ==> \"%s\"\n", old_name, new_name);
+
+								if ((strstr(old_name, ":steering") || strstr(old_name, ":look") || strstr(old_name, ":aim_")) &&
+									(strstr(new_name, ":steering") || strstr(new_name, ":look") || strstr(new_name, ":aim_")))
+								{
+									animation_aiming_screen_bounds *old_bounds = find_aiming_screen_bounds(old_name);
+									animation_aiming_screen_bounds *new_bounds = find_aiming_screen_bounds(new_name);
+
+									if (old_bounds && new_bounds)
+									{
+										*new_bounds = *old_bounds;
+										printf("copied aiming screen from \"%s\" ==> \"%s\"\n", old_name, new_name);
+									}
+									else
+									{
+										printf("### WARNING failed to copy aiming screen from \"%s\" ==> \"%s\"\n", old_name, new_name);
+									}
+								}
+							}
+							else
+							{
+								error(_error_silent, "### WARNING rename failed: \"%s\" ==> \"%s\"", old_name, new_name);
+							}
+						}
+						else if (strlen(new_name) > 0 || strlen(old_name) > 0)
+						{
+							parsed = false;
 						}
 					}
-					error(_error_silent, "### WARNING couldn't parse rename.txt line: \"%s\"", line);
-				}
-			}
+					else
+					{
+						char *new_name;
 
-			fclose(stream);
+						for (new_name = buffer; *new_name; new_name++)
+						{
+							if (!isspace(*new_name))
+							{
+								parsed = false;
+								break;
+							}
+						}
+					}
+
+					if (!parsed)
+					{
+						for (end = line; *end; end++)
+						{
+							if (*end == '\r' || *end == '\n')
+							{
+								*end = '\0';
+								break;
+							}
+						}
+						error(_error_silent, "### WARNING couldn't parse rename.txt line: \"%s\"", line);
+					}
+				}
+
+				fclose(stream);
+			}
 		}
 
 		bleed_damage_animations(import_animation_globals->animation_graph);
@@ -927,9 +941,11 @@ static bool import_animation_process(file_reference *directory)
 
 		if (animations_deleted)
 		{
+			char answer[MAXIMUM_RENAME_LINE_LENGTH];
+
 			printf("\nsome animations were deleted from the graph; do you want to save it anyway? (y/n) ");
-			fgets(line, 200, stdin);
-			if (tolower(line[0]) != 'y')
+			fgets(answer, 200, stdin);
+			if (tolower(answer[0]) != 'y')
 			{
 				import_animation_globals->error = "user cancel";
 			}

@@ -11780,3 +11780,22 @@ _ragdoll_constraints_block_fields = 0x007F8D94 physics_model_definitions.obj siz
 
 # lightmaps.obj
 ?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
+
+# import_animations.obj
+_k_2pi = 0x006F3AEC import_animations.obj size:0x4
+_k_pi = 0x006F3AF0 import_animations.obj size:0x4
+_k_half_pi = 0x006F3AF4 import_animations.obj size:0x4
+_k_quarter_pi = 0x006F3AF8 import_animations.obj size:0x4
+_k_one_over_root2 = 0x006F3AFC import_animations.obj size:0x4
+_k_cosine30 = 0x006F3B00 import_animations.obj size:0x4
+_k_sine30 = 0x006F3B04 import_animations.obj size:0x4
+?parent_damage_parts@?1??get_parent_damage_part@@YAFF@Z@4QBFB = 0x006F3DA0 import_animations.obj size:0x16
+_import_animation_import_definitions = 0x007C9290 import_animations.obj size:0x70
+_k_cosine45 = 0x008619C4 import_animations.obj size:0x4
+_k_sine45 = 0x008619C8 import_animations.obj size:0x4
+_k_cosine60 = 0x008619CC import_animations.obj size:0x4
+_k_sine60 = 0x008619D0 import_animations.obj size:0x4
+_k_full_circle = 0x008619D4 import_animations.obj size:0x4
+_k_half_circle = 0x008619D8 import_animations.obj size:0x4
+_k_quarter_circle = 0x008619DC import_animations.obj size:0x4
+_k_eighth_circle = 0x008619E0 import_animations.obj size:0x4

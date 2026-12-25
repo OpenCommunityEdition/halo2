@@ -161,13 +161,13 @@ bool intermediate_skeleton::process_match(t_node *source_nodes, long node_count)
 
 	source_skeleton.create(source_nodes, node_count);
 
-	sorted_to_original_indices.resize_fill(source_skeleton.nodes.count, 0);
+	sorted_to_original_indices.resize_fill(source_skeleton.nodes.size(), 0);
 	for (source_index = 0; source_index < source_skeleton.nodes.size(); source_index++)
 	{
 		sorted_to_original_indices.element(source_index) = NONE;
 	}
 
-	original_to_sorted_indices.resize_fill(nodes.count, 0);
+	original_to_sorted_indices.resize_fill(nodes.size(), 0);
 	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		original_to_sorted_indices.element(node_index) = NONE;
@@ -187,8 +187,8 @@ bool intermediate_skeleton::process_match(t_node *source_nodes, long node_count)
 		}
 	}
 
-	nodes.resize_fill(source_skeleton.nodes.count, 0);
-	apply_array_reorder(nodes.elements, nodes.count);
+	nodes.resize_fill(source_skeleton.nodes.size(), 0);
+	apply_array_reorder(nodes.elements, nodes.size());
 
 	return true;
 }

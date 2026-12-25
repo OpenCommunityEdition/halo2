@@ -398,7 +398,7 @@ static void clear_variant(e_game_variant_type variant_type, s_game_variant *vari
 {
 	match_assert(THIS_FILE, 530, variant);
 
-	csmemset(&variant->game_engine_flags, 0, sizeof(variant->game_engine_flags));
+	variant->game_engine_flags.clear();
 
 	switch ((long)variant_type)
 	{
@@ -628,8 +628,8 @@ static bool parse_description(char *buffer)
 		if (!variant_field)
 		{
 			error(_error_silent, "invalid field found: %s", field_string.get_string());
-			success = false;
-			break;
+
+			return false;
 		}
 
 		set_variant_field(variant_field, field_value);
@@ -640,17 +640,20 @@ static bool parse_description(char *buffer)
 
 static s_variant_type_name const *find_variant_type(char const *game_variant_type)
 {
+	s_variant_type_name const *variant_type = NULL;
+
 	match_assert(THIS_FILE, 812, game_variant_type);
 
 	for (unsigned long index = 0; index < NUMBEROF(k_variant_types); index++)
 	{
 		if (strcmp_debug(game_variant_type, k_variant_types[index].name) == 0)
 		{
-			return &k_variant_types[index];
+			variant_type = &k_variant_types[index];
+			break;
 		}
 	}
 
-	return NULL;
+	return variant_type;
 }
 
 static long set_named_bit(long value, char const *field_value)
@@ -674,15 +677,18 @@ static long set_named_bit(long value, char const *field_value)
 
 static long find_enum_value(char const *field_value)
 {
+	long value = 0;
+
 	match_assert(THIS_FILE, 917, field_value);
 
 	for (unsigned long index = 0; index < NUMBEROF(k_variant_enum_values); index++)
 	{
 		if (strcmp_debug(field_value, k_variant_enum_values[index].name) == 0)
 		{
-			return k_variant_enum_values[index].value;
+			value = k_variant_enum_values[index].value;
+			break;
 		}
 	}
 
-	return 0;
+	return value;
 }

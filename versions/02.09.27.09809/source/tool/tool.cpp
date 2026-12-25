@@ -222,6 +222,21 @@ static long tool_progress_spinner;
 
 /* ---------- code */
 
+long string_list_find(char const *string, long string_count, char const *string_list[])
+{
+	long string_index;
+
+	for (string_index = 0; string_index < string_count; string_index++)
+	{
+		if (csstricmp(string, string_list[string_index]) == 0)
+		{
+			return string_index;
+		}
+	}
+
+	return NONE;
+}
+
 bool tool_can_save_tag(long tag_index, bool silent)
 {
 	bool result = false;

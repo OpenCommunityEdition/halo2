@@ -33,17 +33,17 @@ public:
 			case _sound_import_single_file:
 				run_single_file_command(directory);
 				break;
-			case _sound_import_single_layer:
-			case _sound_import_music:
-				run_single_layer_command(directory);
-				break;
-			case _sound_import_single_mixed:
-				run_single_mixed_command(directory);
-				break;
 			case _sound_import_multi_layer:
 			case _sound_import_looping:
 			case _sound_import_looping_scenery:
 				import_sounds(directory, m_import_parameters);
+				break;
+			case _sound_import_single_mixed:
+				run_single_mixed_command(directory);
+				break;
+			case _sound_import_single_layer:
+			case _sound_import_music:
+				run_single_layer_command(directory);
 				break;
 		}
 	}
@@ -132,7 +132,7 @@ private:
 
 /* ---------- prototypes */
 
-static void import_sounds_from_command_line(sound_import_type import_type, char **arguments, bool is_directory);
+static void import_sounds_from_command_line(char **arguments, sound_import_type import_type, bool is_directory);
 
 /* ---------- globals */
 
@@ -145,59 +145,44 @@ char const *g_split_sound_options[] =
 
 /* ---------- code */
 
-long string_list_find(char const *string, long string_count, char const *string_list[])
-{
-	long string_index;
-
-	for (string_index = 0; string_index < string_count; string_index++)
-	{
-		if (csstricmp(string, string_list[string_index]) == 0)
-		{
-			return string_index;
-		}
-	}
-
-	return NONE;
-}
-
 void import_sounds_single(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_single_file, arguments, false);
+	import_sounds_from_command_line(arguments, _sound_import_single_file, false);
 }
 
 void import_sounds_one_shot(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_single_file, arguments, true);
+	import_sounds_from_command_line(arguments, _sound_import_single_file, true);
 }
 
 void import_sounds_single_layer(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_single_layer, arguments, true);
+	import_sounds_from_command_line(arguments, _sound_import_single_layer, true);
 }
 
 void import_sounds_single_mixed(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_single_mixed, arguments, true);
+	import_sounds_from_command_line(arguments, _sound_import_single_mixed, true);
 }
 
 void import_sounds_multi_layer(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_multi_layer, arguments, true);
+	import_sounds_from_command_line(arguments, _sound_import_multi_layer, true);
 }
 
 void import_sounds_looping(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_looping, arguments, true);
+	import_sounds_from_command_line(arguments, _sound_import_looping, true);
 }
 
 void import_sounds_looping_scenery(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_looping_scenery, arguments, true);
+	import_sounds_from_command_line(arguments, _sound_import_looping_scenery, true);
 }
 
 void import_sounds_music(char **arguments)
 {
-	import_sounds_from_command_line(_sound_import_music, arguments, true);
+	import_sounds_from_command_line(arguments, _sound_import_music, true);
 }
 
 void reimport_sound_tags(char **arguments)
@@ -209,7 +194,7 @@ void reimport_sound_tags(char **arguments)
 		tag_file_index_iterator iterator;
 		tag_file_index_file file;
 
-		initialize_import_sound_globals();
+		initialize_import_sound_globals(NULL);
 		tag_file_index_iterator_new(&iterator, tag_file_index, SOUND_DEFINITION_TAG, NULL, false);
 
 		while (tag_file_index_iterator_next(&iterator, &file))
@@ -217,17 +202,19 @@ void reimport_sound_tags(char **arguments)
 			reimport_sound_tag(file.group_tag, file.name);
 		}
 
+		dispose_import_sound_globals();
 		tag_file_index_free(tag_file_index);
 	}
 }
 
 void reimport_sounds_single(char **arguments)
 {
-	initialize_import_sound_globals();
+	initialize_import_sound_globals(NULL);
 	reimport_sound_tag(SOUND_DEFINITION_TAG, arguments[0]);
+	dispose_import_sound_globals();
 }
 
-static void import_sounds_from_command_line(sound_import_type import_type, char **arguments, bool is_directory)
+static void import_sounds_from_command_line(char **arguments, sound_import_type import_type, bool is_directory)
 {
 	s_sound_import_parameters parameters;
 

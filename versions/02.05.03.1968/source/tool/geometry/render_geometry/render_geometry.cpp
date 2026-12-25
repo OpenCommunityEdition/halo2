@@ -72,6 +72,7 @@ void render_geometry::setup(connected_geometry const *geometry, structure_builde
 
 bool render_geometry::process(unsigned long tag_group)
 {
+	bool success = false;
 	long section_count = 0;
 
 	match_assert(THIS_FILE, 217, geometry);
@@ -127,42 +128,40 @@ bool render_geometry::process(unsigned long tag_group)
 		match_unreachable(THIS_FILE, 263);
 	}
 
-	if (!connected_geometry_valid_for_tag(tag_group))
+	if (connected_geometry_valid_for_tag(tag_group))
 	{
-		return false;
+		build_geometry(section_count);
+		build_section_groups();
+		build_node_maps(MAXIMUM_NODES_PER_RENDER_MODEL, MAXIMUM_NODES_PER_RENDER_SECTION);
+		build_vertex_info();
+		status_update(_render_geometry_status_assigned_software_transform_flags_bit, false);
+		build_triangle_strips();
+		build_centroids_and_bounds();
+		build_marker_groups();
+		build_edges();
+		build_region_adjacencies();
+		build_geometry_classifications();
+		clean_shadow_manifolds();
+		clean_region_adjacencies();
+		build_shared_edge_groups();
+		merge_section_geometry();
+		build_points();
+		build_rigid_plane_groups();
+		build_dsq_info();
+		build_strip_segments_and_subclusters();
+
+		if (valid_for_tag(tag_group))
+		{
+			if (TEST_FLAG(geometry->parameter_flags, _connected_geometry_parameter_verbose_bit))
+			{
+				print_section_diagnostics();
+			}
+
+			success = true;
+		}
 	}
 
-	build_geometry(section_count);
-	build_section_groups();
-	build_node_maps(MAXIMUM_NODES_PER_RENDER_MODEL, MAXIMUM_NODES_PER_RENDER_SECTION);
-	build_vertex_info();
-	status_update(_render_geometry_status_assigned_software_transform_flags_bit, false);
-	build_triangle_strips();
-	build_centroids_and_bounds();
-	build_marker_groups();
-	build_edges();
-	build_region_adjacencies();
-	build_geometry_classifications();
-	clean_shadow_manifolds();
-	clean_region_adjacencies();
-	build_shared_edge_groups();
-	merge_section_geometry();
-	build_points();
-	build_rigid_plane_groups();
-	build_dsq_info();
-	build_strip_segments_and_subclusters();
-
-	if (!valid_for_tag(tag_group))
-	{
-		return false;
-	}
-
-	if (TEST_FLAG(geometry->parameter_flags, _connected_geometry_parameter_verbose_bit))
-	{
-		print_section_diagnostics();
-	}
-
-	return true;
+	return success;
 }
 
 void render_geometry::report_summary(render_geometry_summary *out_summary) const
@@ -222,7 +221,6 @@ void render_geometry::build_sections(long section_count)
 
 		progress_update(section_index, section_count);
 
-		section->geometry_classification = NONE;
 		section->flags = FLAG(_render_section_valid_shadow_manifold_bit);
 		section->dsq_info.valid = false;
 		section->unknown_4c = NONE;
@@ -238,7 +236,9 @@ void render_geometry::build_sections(long section_count)
 		part_index = NONE;
 		for (index = 0; index < c_section->triangle_count; index++)
 		{
-			part_index = process_connected_triangle(section_index, part_index, connected_triangle_indices.element(index));
+			long connected_triangle_index = connected_triangle_indices.element(index);
+
+			part_index = process_connected_triangle(section_index, part_index, connected_triangle_index);
 		}
 
 		sort_section_parts_by_type(section_index);
@@ -250,12 +250,15 @@ void render_geometry::build_sections(long section_count)
 		{
 			render_part *part = section->parts.get_element(part_index);
 
+			long vertex_count = part->vertices.count;
+			long triangle_count = part->triangles.count;
+
 			part->section_first_vertex_index = first_vertex_index;
 			part->section_first_triangle_index = first_triangle_index;
-			part->vertex_count = part->vertices.count;
-			part->triangle_count = part->triangles.count;
-			first_vertex_index += part->vertex_count;
-			first_triangle_index += part->triangle_count;
+			part->vertex_count = vertex_count;
+			part->triangle_count = triangle_count;
+			first_vertex_index += vertex_count;
+			first_triangle_index += triangle_count;
 		}
 
 		for (part_index = 0; part_index < section->parts.count; part_index++)
@@ -399,7 +402,7 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 
 		match_assert(THIS_FILE, 1190, geometry->nodes.count<=maximum_nodes_per_model);
 
-		for (long section_group_index = 0; section_group_index < section_groups.count && !node_relative; section_group_index++)
+		for (long section_group_index = 0; section_group_index < section_groups.count; section_group_index++)
 		{
 			render_section_group *section_group = section_groups.get_element(section_group_index);
 
@@ -414,9 +417,11 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 				long index;
 				bool dirty;
 
-				for (index = 0; index < section_group->section_indices.count; index++)
+				for (long section_reference_index = 0; section_reference_index < section_group->section_indices.count; section_reference_index++)
 				{
-					build_section_node_map(section_group_index, section_group->section_indices.element(index));
+					long section_index = section_group->section_indices.element(section_reference_index);
+
+					build_section_node_map(section_group_index, section_index);
 				}
 
 				long compound_node_limit = split_compound_nodes(section_group_index, FLOOR(maximum_nodes_per_model - geometry->nodes.count, 0));
@@ -425,9 +430,9 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 				{
 					dirty = false;
 
-					for (index = 0; index < section_group->section_indices.count; index++)
+					for (long section_reference_index = 0; section_reference_index < section_group->section_indices.count; section_reference_index++)
 					{
-						long section_index = section_group->section_indices.element(index);
+						long section_index = section_group->section_indices.element(section_reference_index);
 						render_section *section = sections.get_element(section_index);
 
 						sort_section_node_map(section_group_index, section_index);
@@ -456,7 +461,7 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 										long compound_node_index = node_index - geometry->nodes.count;
 
 										match_assert(THIS_FILE, 1273, compound_node_index<section_group->compound_nodes.count);
-										compound_node_limit = MIN(compound_node_limit, compound_node_index);
+										compound_node_limit = MIN(compound_node_index, compound_node_limit);
 										dirty = true;
 									}
 									else
@@ -470,27 +475,34 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 						}
 					}
 
-					if (!node_relative)
+					if (node_relative)
 					{
-						assert_compound_nodes_are_valid(section_group_index);
+						break;
+					}
 
-						if (dirty)
-						{
-							match_assert(THIS_FILE, 1295, compound_node_limit>=0 && compound_node_limit<section_group->compound_nodes.count);
-							compound_node_limit = split_compound_nodes(section_group_index, compound_node_limit);
-						}
+					assert_compound_nodes_are_valid(section_group_index);
 
-						iteration++;
-						match_vassert(THIS_FILE, 1303, iteration < maximum_nodes_per_model, "failed to build node maps - infinite loop encountered");
+					if (dirty)
+					{
+						match_assert(THIS_FILE, 1295, compound_node_limit>=0 && compound_node_limit<section_group->compound_nodes.count);
+						compound_node_limit = split_compound_nodes(section_group_index, compound_node_limit);
+					}
 
-						if (optimizations.section_node_maps_include_split_node_indices)
-						{
-							match_assert(THIS_FILE, 1308, iteration<=2);
-							match_assert(THIS_FILE, 1309, iteration<=1 || !dirty);
-						}
+					iteration++;
+					match_vassert(THIS_FILE, 1303, iteration < maximum_nodes_per_model, "failed to build node maps - infinite loop encountered");
+
+					if (optimizations.section_node_maps_include_split_node_indices)
+					{
+						match_assert(THIS_FILE, 1308, iteration<=2);
+						match_assert(THIS_FILE, 1309, iteration<=1 || !dirty);
 					}
 				}
-				while (!node_relative && dirty);
+				while (dirty);
+			}
+
+			if (node_relative)
+			{
+				break;
 			}
 		}
 
@@ -506,9 +518,9 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 
 		csnzprintf(message, sizeof(message), "%s has too many non-splittable nodes - model will not animate:", c_section->name);
 
-		for (index = 0; index < invalid_section->node_map.count; index++)
+		for (long node_map_index = 0; node_map_index < invalid_section->node_map.count; node_map_index++)
 		{
-			long node_index = invalid_section->node_map.element(index);
+			long node_index = invalid_section->node_map.element(node_map_index);
 
 			if (node_index >= geometry->nodes.count)
 			{
@@ -558,7 +570,9 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 
 		for (long section_group_index = 0; section_group_index < section_groups.count; section_group_index++)
 		{
-			section_groups.element(section_group_index).compound_nodes.clear();
+			render_section_group *section_group = section_groups.get_element(section_group_index);
+
+			section_group->compound_nodes.clear();
 		}
 	}
 
@@ -573,11 +587,10 @@ void render_geometry::build_compound_nodes(long section_group_index)
 		array_template<render_compound_node> compound_nodes;
 		array_template<long> inverse_map_table;
 		array_template<long> forward_map_table;
-		long index;
 
-		for (index = 0; index < section_group->section_indices.count; index++)
+		for (long section_index = 0; section_index < section_group->section_indices.count; section_index++)
 		{
-			render_section *section = sections.get_element(section_group->section_indices.element(index));
+			render_section *section = sections.get_element(section_group->section_indices.element(section_index));
 
 			for (long part_index = 0; part_index < section->parts.count; part_index++)
 			{
@@ -616,9 +629,9 @@ void render_geometry::build_compound_nodes(long section_group_index)
 		render_compound_node *previous_compound_node = NULL;
 		long new_compound_node_index = NONE;
 
-		for (index = 0; index < compound_nodes.count; index++)
+		for (long old_compound_node_index = 0; old_compound_node_index < compound_nodes.count; old_compound_node_index++)
 		{
-			render_compound_node const *compound_node = compound_nodes.get_element(index);
+			render_compound_node const *compound_node = compound_nodes.get_element(old_compound_node_index);
 			bool duplicate = false;
 
 			if (previous_compound_node && compound_node->influences.count == previous_compound_node->influences.count)
@@ -646,7 +659,7 @@ void render_geometry::build_compound_nodes(long section_group_index)
 				previous_compound_node->influences.copy_from(&compound_node->influences);
 			}
 
-			forward_map_table.element(inverse_map_table.element(index)) = new_compound_node_index;
+			forward_map_table.element(inverse_map_table.element(old_compound_node_index)) = new_compound_node_index;
 		}
 
 		compound_nodes.clear();
@@ -654,13 +667,13 @@ void render_geometry::build_compound_nodes(long section_group_index)
 		inverse_map_table.clear();
 		inverse_map_table.resize_fill(section_group->compound_nodes.count, NONE);
 
-		for (index = 0; index < forward_map_table.count; index++)
+		for (long remap_index = 0; remap_index < forward_map_table.count; remap_index++)
 		{
-			long compound_node_index = forward_map_table.element(index);
+			long compound_node_index = forward_map_table.element(remap_index);
 
 			if (compound_node_index != NONE)
 			{
-				inverse_map_table.element(compound_node_index) = index;
+				inverse_map_table.element(compound_node_index) = remap_index;
 			}
 		}
 
@@ -1159,7 +1172,7 @@ void render_geometry::add_triangle_references_to_region_adjacency(long connected
 			}
 		}
 
-		if (adjacent_region_indices.count == 1 || adjacent_region_indices.count > 2 || inconsistent_windings)
+		if (adjacent_region_indices.count == 1 || adjacent_region_indices.count >= 3 || inconsistent_windings)
 		{
 			for (index = 0; index < triangle_references->count; index++)
 			{
@@ -1189,7 +1202,7 @@ void render_geometry::add_triangle_references_to_region_adjacency(long connected
 					report_index = match_report_warning(THIS_FILE, 3457)(error_state, error_name_open_edge, "edge #%d is open and adjacent to region '%s'", connected_edge_index, c_region->name);
 				}
 			}
-			else if (adjacent_region_indices.count > 2)
+			else if (adjacent_region_indices.count >= 3)
 			{
 				long region_index0 = adjacent_region_indices.element(0);
 				long region_index1 = adjacent_region_indices.element(1);
@@ -1318,13 +1331,12 @@ void render_geometry::build_region_adjacency_shared_edge_section_sets(long regio
 			{
 				render_shared_edge_section_set *section_set = region_adjacency->shared_edge_section_sets.get_new_element();
 				long lower_index;
-				long upper_index;
-				long index;
+				long section_reference_index;
 
 				// the other sections that share edges with one of these two
 				for (lower_index = first_lower_index; lower_index < lower_region->section_indices.count; lower_index++)
 				{
-					for (upper_index = first_upper_index; upper_index < upper_region->section_indices.count; upper_index++)
+					for (long upper_index = first_upper_index; upper_index < upper_region->section_indices.count; upper_index++)
 					{
 						long lower_section_index = lower_region->section_indices.element(lower_index);
 						long upper_section_index = upper_region->section_indices.element(upper_index);
@@ -1351,7 +1363,7 @@ void render_geometry::build_region_adjacency_shared_edge_section_sets(long regio
 
 				for (lower_index = 0; lower_index < section_set->lower_section_references.count; lower_index++)
 				{
-					for (upper_index = 0; upper_index < section_set->upper_section_references.count; upper_index++)
+					for (long upper_index = 0; upper_index < section_set->upper_section_references.count; upper_index++)
 					{
 						render_shared_edge_section_reference const *lower_section_reference = section_set->lower_section_references.get_element(lower_index);
 						render_shared_edge_section_reference const *upper_section_reference = section_set->upper_section_references.get_element(upper_index);
@@ -1362,45 +1374,45 @@ void render_geometry::build_region_adjacency_shared_edge_section_sets(long regio
 
 				render_shared_edge_section_reference const *first_section_reference = section_set->lower_section_references.get_element(0);
 
-				for (index = 0; index < region_adjacency->shared_edges.count; index++)
+				for (long shared_edge_index = 0; shared_edge_index < region_adjacency->shared_edges.count; shared_edge_index++)
 				{
-					render_shared_edge const *shared_edge = region_adjacency->shared_edges.get_element(index);
+					render_shared_edge const *shared_edge = region_adjacency->shared_edges.get_element(shared_edge_index);
 
 					if (find_first_triangle_reference_index_by_section(&shared_edge->adjacent_triangle_references, first_section_reference->section_index, true) != NONE)
 					{
-						section_set->shared_edge_indices.new_element() = index;
+						section_set->shared_edge_indices.new_element() = shared_edge_index;
 					}
 				}
 
-				for (lower_index = 0; lower_index < section_set->lower_section_references.count; lower_index++)
+				for (section_reference_index = 0; section_reference_index < section_set->lower_section_references.count; section_reference_index++)
 				{
-					render_shared_edge_section_reference *section_reference = section_set->lower_section_references.get_element(lower_index);
+					render_shared_edge_section_reference *section_reference = section_set->lower_section_references.get_element(section_reference_index);
 
 					section_reference->triangle_reference_indices.resize_fill(section_set->shared_edge_indices.count, NONE);
 
-					for (index = 0; index < section_set->shared_edge_indices.count; index++)
+					for (long set_shared_edge_index = 0; set_shared_edge_index < section_set->shared_edge_indices.count; set_shared_edge_index++)
 					{
-						render_shared_edge const *shared_edge = region_adjacency->shared_edges.get_element(section_set->shared_edge_indices.element(index));
+						render_shared_edge const *shared_edge = region_adjacency->shared_edges.get_element(section_set->shared_edge_indices.element(set_shared_edge_index));
 						long triangle_reference_index = find_first_triangle_reference_index_by_section(&shared_edge->adjacent_triangle_references, section_reference->section_index, true);
 
 						match_assert(THIS_FILE, 4210, triangle_reference_index!=NONE);
-						section_reference->triangle_reference_indices.element(index) = triangle_reference_index;
+						section_reference->triangle_reference_indices.element(set_shared_edge_index) = triangle_reference_index;
 					}
 				}
 
-				for (upper_index = 0; upper_index < section_set->upper_section_references.count; upper_index++)
+				for (section_reference_index = 0; section_reference_index < section_set->upper_section_references.count; section_reference_index++)
 				{
-					render_shared_edge_section_reference *section_reference = section_set->upper_section_references.get_element(upper_index);
+					render_shared_edge_section_reference *section_reference = section_set->upper_section_references.get_element(section_reference_index);
 
 					section_reference->triangle_reference_indices.resize_fill(section_set->shared_edge_indices.count, NONE);
 
-					for (index = 0; index < section_set->shared_edge_indices.count; index++)
+					for (long set_shared_edge_index = 0; set_shared_edge_index < section_set->shared_edge_indices.count; set_shared_edge_index++)
 					{
-						render_shared_edge const *shared_edge = region_adjacency->shared_edges.get_element(section_set->shared_edge_indices.element(index));
+						render_shared_edge const *shared_edge = region_adjacency->shared_edges.get_element(section_set->shared_edge_indices.element(set_shared_edge_index));
 						long triangle_reference_index = find_first_triangle_reference_index_by_section(&shared_edge->adjacent_triangle_references, section_reference->section_index, true);
 
 						match_assert(THIS_FILE, 4229, triangle_reference_index!=NONE);
-						section_reference->triangle_reference_indices.element(index) = triangle_reference_index;
+						section_reference->triangle_reference_indices.element(set_shared_edge_index) = triangle_reference_index;
 					}
 				}
 			}
@@ -1415,11 +1427,12 @@ void render_geometry::clean_shadow_manifolds()
 	if (!has_open_edges)
 	{
 		array_template<unsigned long> visited_section_flags;
-		long visited_section_count = 0;
 
 		progress_new("cleaning shadow-manifolds");
 
 		visited_section_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(sections.count), 0);
+
+		long visited_section_count = 0;
 
 		for (long first_section_index = 0; first_section_index < sections.count; first_section_index++)
 		{
@@ -1697,8 +1710,8 @@ void render_geometry::clean_region_adjacencies()
 			for (long section_set_index = region_adjacency->shared_edge_section_sets.count - 1; section_set_index >= 0; section_set_index--)
 			{
 				render_shared_edge_section_set const *section_set = region_adjacency->shared_edge_section_sets.get_element(section_set_index);
-				bool has_valid_shadow_manifold = false;
 				bool has_invalid_shadow_manifold = false;
+				bool has_valid_shadow_manifold = false;
 				long index;
 
 				for (index = 0; index < section_set->lower_section_references.count; index++)

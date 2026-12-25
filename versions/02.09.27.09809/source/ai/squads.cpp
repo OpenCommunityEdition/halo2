@@ -2694,7 +2694,7 @@ void squad_update_status(long squad_index)
 		{
 			swarm_datum *swarm = DATUM_GET(swarm_data, actor->meta.swarm_index, swarm_datum);
 			count = swarm->member_count;
-			strength = (real)count / (real)swarm->original_member_count;
+			strength = (real)swarm->member_count / (real)swarm->original_member_count;
 		}
 
 		sq->current_count += count;

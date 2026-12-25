@@ -19,7 +19,6 @@
 #include "items/items.h"
 #include "items/projectiles.h"
 #include "items/weapons.h"
-#include "math/matrix_math.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
 #include "models/model_animation_definitions.h"

@@ -100,7 +100,7 @@ public:
 
 	void sort(array_template<long> &item_rows, array_template<long> &row_items)
 	{
-		row_items.clear();
+		row_items.resize(0);
 
 		long count = m_extractor->get_count();
 
@@ -675,6 +675,41 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 
 	switch (notification->code)
 	{
+		case LVN_ITEMCHANGED:
+		{
+			NMLISTVIEW const *change = (NMLISTVIEW const *)notification;
+			c_updating_lock lock(m_updating);
+
+			if (!lock.already_set() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
+			{
+				update_queued_selection();
+
+				if (change->iItem == NONE)
+				{
+					if ((change->uNewState & LVIS_SELECTED) != 0)
+					{
+						m_queued_selection.set();
+					}
+					else
+					{
+						m_queued_selection.clear();
+					}
+				}
+				else
+				{
+					m_queued_selection.set_flag(change->iItem, (change->uNewState & LVIS_SELECTED) != 0);
+				}
+
+				if (!m_selection_queued)
+				{
+					view.request_refresh();
+				}
+
+				m_selection_queued = true;
+			}
+			break;
+		}
+
 		case LVN_KEYDOWN:
 		{
 			if (((NMLVKEYDOWN *)notification)->wVKey == VK_F5)
@@ -720,41 +755,6 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 		case LVN_INSERTITEM:
 		{
 			m_queued_item_count++;
-			break;
-		}
-
-		case LVN_ITEMCHANGED:
-		{
-			NMLISTVIEW const *change = (NMLISTVIEW const *)notification;
-			c_updating_lock lock(m_updating);
-
-			if (!lock.already_set() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
-			{
-				update_queued_selection();
-
-				if (change->iItem == NONE)
-				{
-					if ((change->uNewState & LVIS_SELECTED) != 0)
-					{
-						m_queued_selection.set();
-					}
-					else
-					{
-						m_queued_selection.clear();
-					}
-				}
-				else
-				{
-					m_queued_selection.set_flag(change->iItem, (change->uNewState & LVIS_SELECTED) != 0);
-				}
-
-				if (!m_selection_queued)
-				{
-					view.request_refresh();
-				}
-
-				m_selection_queued = true;
-			}
 			break;
 		}
 

@@ -162,7 +162,7 @@ void block_tree_view_node::on_new_item(CTreelistviewView &view, new_item_transac
 	}
 }
 
-inline void block_tree_view_node::delete_children()
+__forceinline void block_tree_view_node::delete_children()
 {
 	long count = child_items.size();
 

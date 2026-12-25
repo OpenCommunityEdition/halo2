@@ -71,6 +71,21 @@ struct array_template : public dynamic_array
 		return *this;
 	}
 
+	unsigned long size() const
+	{
+		return count;
+	}
+
+	t_type *begin()
+	{
+		return count ? get_element(0) : NULL;
+	}
+
+	t_type *end()
+	{
+		return begin() + count;
+	}
+
 	bool is_valid_index(long index) const
 	{
 		return VALID_INDEX(index, count);

@@ -142,16 +142,38 @@ struct lightmap_geometry_section
 
 struct structure_lightmap_section
 {
+#ifdef TAG_BUILD
+	short type;
+	word flags;
+
+	/* of the render model, when it is one of an object */
+	long section_index;
+
+	long bitmap_index;
+#else
 	byte unknown0[12];
+#endif
 	tag_block palette_colors;
 	byte unknown14[4];
 	geometry_block_info block_info;
 	tag_block section_data;
+#ifdef TAG_BUILD
+	long unused[6];
+#endif
 };
 
 struct structure_lightmap_section_data
 {
+#ifdef TAG_BUILD
+	tag_block raw_indices;                        /* word: three for each triangle */
+	tag_block raw_texcoords;                      /* real_point2d */
+	tag_block raw_vertex_map;                     /* long: the vertices of the geometry that the added ones are copies of */
+	tag_block raw_incident_radiosity;             /* unsigned long: compressed vectors */
+	tag_block raw_fake_direct_illumination;       /* word */
+	tag_block raw_vertex_colors;                  /* pixel32 */
+#else
 	byte unknown0[48];
+#endif
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 	rasterizer_vertex_buffer unknown70;
@@ -210,16 +232,6 @@ bool lightmap_cluster_validate(structure_cluster const *cluster, structure_light
 void structure_lightmap_prepare_for_matching(long structure_bsp_index, long lightmap_index, structure_lightmap_group *group);
 void structure_lightmap_finish_matching(long structure_bsp_index, long lightmap_index, structure_lightmap_group *group);
 unsigned long generate_strip_crc(word *strip_indices, long strip_index_count);
-
-#ifdef TAG_BUILD
-class c_geometry_block_cache_interface;
-
-bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
-bool structure_lightmap_postprocess(long tag_index, bool for_editing);
-bool lightmap_geometry_section_postprocess(long tag_index, lightmap_geometry_section *section, bool for_editing);
-bool structure_lightmap_geometry_bucket_postprocess(long tag_index, structure_lightmap_geometry_bucket *bucket, bool for_editing);
-bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_cache_interface *cache_interface);
-#endif
 
 /* ---------- globals */
 

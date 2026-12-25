@@ -239,7 +239,7 @@ static real_plane3d const *get_bsp_plane(leaf_map_input_data const *input, long 
 
 static bool build_leaf_map(leaf_map *map, leaf_map_input_data const *input, real epsilon)
 {
-	build_leaf_map_data *data = (build_leaf_map_data *)match_malloc(THIS_FILE, 265, sizeof(build_leaf_map_data));
+	build_leaf_map_data *data = (build_leaf_map_data *)match_malloc(THIS_FILE, 266, sizeof(build_leaf_map_data));
 	if (data)
 	{
 		bool success;
@@ -256,7 +256,7 @@ static bool build_leaf_map(leaf_map *map, leaf_map_input_data const *input, real
 		success = build_leaf_map_recursive(data, 0);
 		progress_done();
 
-		match_free(THIS_FILE, 286, data);
+		match_free(THIS_FILE, 287, data);
 
 		return success;
 	}

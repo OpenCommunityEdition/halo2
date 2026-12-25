@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "geometry/geometry_definitions_new.h"
+#include "geometry/geometry_section_mopp.h"
 #include "math/real_math.h"
 #include "physics/havok_shape_collection.h"
 #include "physics/havok_utilities.h"
@@ -16,164 +17,6 @@
 
 #define THIS_FILE "\\halo2\\source\\geometry\\geometry_section_mopp.cpp"
 
-enum e_geometry_section_shape_type
-{
-	_geometry_section_shape_type_subpart = 0,
-	_geometry_section_shape_type_part,
-	k_number_of_geometry_section_shape_types
-};
-
-/* ---------- classes */
-
-/* The mopp code that finds the visible parts or subparts of a section is built from these shapes. The names of the classes are
-   guesses, from the assertions and from what they contain. */
-class c_geometry_section_shape :
-	public hkShapeCollection
-{
-public:
-	c_geometry_section_shape(geometry_section const *section, geometry_section_info const *section_info, e_geometry_section_shape_type type) :
-		hkShapeCollection(),
-		m_section(section),
-		m_section_info(section_info),
-		m_type(type)
-	{
-	}
-
-	virtual ~c_geometry_section_shape()
-	{
-	}
-
-	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
-	virtual int getNumChildShapes() const;
-
-	virtual hkShapeKey getFirstKey() const
-	{
-		return getNumChildShapes() > 0 ? 0 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShapeKey getNextKey(hkShapeKey old_key) const
-	{
-		return old_key != HK_INVALID_SHAPE_KEY && old_key < (hkShapeKey)(getNumChildShapes() - 1) ? old_key + 1 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShape const *getChildShape(hkShapeKey key, AllocBuffer &buffer) const;
-
-	virtual bool is_valid_key(hkShapeKey key) const
-	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
-	}
-
-protected:
-	geometry_section const *m_section;
-	geometry_section_info const *m_section_info;
-	e_geometry_section_shape_type m_type;
-};
-
-/* the triangles of a subpart */
-class c_geometry_section_subpart_shape :
-	public c_geometry_section_shape
-{
-public:
-	c_geometry_section_subpart_shape(geometry_section const *section, geometry_section_info const *section_info, long index) :
-		c_geometry_section_shape(section, section_info, _geometry_section_shape_type_subpart),
-		m_index(index)
-	{
-	}
-
-	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
-	virtual int getNumChildShapes() const;
-
-	virtual hkShapeKey getFirstKey() const
-	{
-		return getNumChildShapes() > 0 ? 0 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShapeKey getNextKey(hkShapeKey old_key) const
-	{
-		return old_key != HK_INVALID_SHAPE_KEY && old_key < (hkShapeKey)(getNumChildShapes() - 1) ? old_key + 1 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShape const *getChildShape(hkShapeKey key, AllocBuffer &buffer) const;
-
-	virtual bool is_valid_key(hkShapeKey key) const
-	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
-	}
-
-protected:
-	long m_index;
-};
-
-/* the triangles of a part */
-class c_geometry_section_part_shape :
-	public c_geometry_section_shape
-{
-public:
-	c_geometry_section_part_shape(geometry_section const *section, geometry_section_info const *section_info, long index) :
-		c_geometry_section_shape(section, section_info, _geometry_section_shape_type_part),
-		m_index(index)
-	{
-	}
-
-	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
-	virtual int getNumChildShapes() const;
-
-	virtual hkShapeKey getFirstKey() const
-	{
-		return getNumChildShapes() > 0 ? 0 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShapeKey getNextKey(hkShapeKey old_key) const
-	{
-		return old_key != HK_INVALID_SHAPE_KEY && old_key < (hkShapeKey)(getNumChildShapes() - 1) ? old_key + 1 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShape const *getChildShape(hkShapeKey key, AllocBuffer &buffer) const;
-
-	virtual bool is_valid_key(hkShapeKey key) const
-	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
-	}
-
-protected:
-	long m_index;
-};
-
-/* the subparts of a part */
-class c_geometry_section_part_subparts_shape :
-	public c_geometry_section_shape
-{
-public:
-	c_geometry_section_part_subparts_shape(geometry_section const *section, geometry_section_info const *section_info, long index) :
-		c_geometry_section_shape(section, section_info, _geometry_section_shape_type_subpart),
-		m_index(index)
-	{
-	}
-
-	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
-	virtual int getNumChildShapes() const;
-
-	virtual hkShapeKey getFirstKey() const
-	{
-		return getNumChildShapes() > 0 ? 0 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShapeKey getNextKey(hkShapeKey old_key) const
-	{
-		return old_key != HK_INVALID_SHAPE_KEY && old_key < (hkShapeKey)(getNumChildShapes() - 1) ? old_key + 1 : HK_INVALID_SHAPE_KEY;
-	}
-
-	virtual hkShape const *getChildShape(hkShapeKey key, AllocBuffer &buffer) const;
-
-	virtual bool is_valid_key(hkShapeKey key) const
-	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
-	}
-
-protected:
-	long m_index;
-};
-
 /* ---------- inline functions */
 
 inline real_rectangle3d const *geometry_part_get_bounds(geometry_part const *part)
@@ -182,6 +25,32 @@ inline real_rectangle3d const *geometry_part_get_bounds(geometry_part const *par
 }
 
 /* ---------- public code */
+
+c_geometry_section_shape::c_geometry_section_shape(geometry_section *section, geometry_section_info const *section_info, e_geometry_section_shape_type type) :
+	hkShapeCollection(),
+	m_section(section),
+	m_section_info(section_info),
+	m_type(type)
+{
+}
+
+c_geometry_section_subpart_shape::c_geometry_section_subpart_shape(geometry_section *section, geometry_section_info const *section_info, long index) :
+	c_geometry_section_shape(section, section_info, _geometry_section_shape_type_subpart),
+	m_index(index)
+{
+}
+
+c_geometry_section_part_shape::c_geometry_section_part_shape(geometry_section *section, geometry_section_info const *section_info, long index) :
+	c_geometry_section_shape(section, section_info, _geometry_section_shape_type_part),
+	m_index(index)
+{
+}
+
+c_geometry_section_part_subparts_shape::c_geometry_section_part_subparts_shape(geometry_section *section, geometry_section_info const *section_info, long index) :
+	c_geometry_section_shape(section, section_info, _geometry_section_shape_type_subpart),
+	m_index(index)
+{
+}
 
 void c_geometry_section_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {

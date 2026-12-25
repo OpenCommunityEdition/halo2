@@ -1,6 +1,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#ifdef TAG_BUILD
+#include "physics/havok_memory_interface.h"
+#endif
 #include "cache/cache_files.h"
 #include "cache/geometry_cache.h"
 #include "cseries/cseries_errors.h"
@@ -8,6 +11,7 @@
 #include "game/game.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/integer_math.h"
+#include "memory/static_arrays.h"
 #include "physics/collision_bsp_physics_definitions.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "render/render_visible_geometry.h"
@@ -22,12 +26,16 @@
 #include "editor/editor_stubs.h"
 #include "cseries/runtime_platform.h"
 #include "game/materials.h"
+#include "geometry/geometry_section_mopp.h"
 #include "objects/lights.h"
 #include "objects/object_types.h"
 #include "physics/breakable_surfaces.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp.h"
 #include "physics/collision_bsp_definitions.h"
+#include "physics/havok.h"
+#include "physics/havok_memory.h"
+#include "physics/havok_utilities.h"
 #include "objects/objects.h"
 #include "render/render_water.h"
 #include "shaders/shader_definitions.h"
@@ -40,6 +48,14 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+
+#include <hkbase/hkBase.h>
+#include <hkbase/memory/hkLocalArray.h>
+#include <hkcollide2/hkCollide2.h>
+#include <hkcollide2/algorithms/mopp/code/hkMoppCode.h>
+#include <hkcollide2/algorithms/mopp/machine/hkMoppMachine.h>
+#include <hkcollide2/shape/mopp/hkMoppFitToleranceRequirements.h>
+#include <hkcollide2/shape/mopp/hkMoppUtility.h>
 #endif
 
 /* ---------- constants */
@@ -66,6 +82,11 @@ enum
 #define MAXIMUM_EDGES_PER_COLLISION_BSP 262144
 #define k_kilo 1024
 #define k_meg 1048576
+
+enum
+{
+	k_havok_alignment_bits = 4
+};
 
 enum
 {
@@ -353,7 +374,6 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 long collision_bsp_count_bad_surfaces(collision_bsp const *bsp);
 void collision_bsp_physics_build(s_collision_bsp_physics_definition *definition, collision_bsp const *bsp, long model_definition_index);
 void collision_instanced_geometry_build_mopp_codes(long structure_bsp_index);
-void reassign_tag_block_and_memory(tag_block *destination_block, tag_block *source_block);
 void rasterizer_index_buffer_delete(void *index_buffer);
 void mopp_code_data_byte_swap(void *block_element, void *address, long size);
 
@@ -2269,6 +2289,267 @@ void geometry_section_build_subparts_from_subclusters(geometry_section *section,
 	geometry_section_sort_subparts(subparts, &section->parts);
 }
 
+/* The mopp code gives the subparts back in the order in which it was built. The first half of the table leads from there to the subpart,
+   the second half back. */
+void geometry_section_write_subpart_mopp(c_geometry_section_shape const *cluster_shape, hkMoppCode const *mopp_code, hkArray<hkShapeKey> *order_table)
+{
+	match_assert(THIS_FILE, 2464, cluster_shape && order_table);
+
+	geometry_section *section = cluster_shape->get_section();
+	long total_entries = order_table->getSize();
+
+	tag_data_resize(&section->visibility_mopp_code, 0);
+	tag_block_resize(&section->mopp_reorder_table, 2 * total_entries);
+
+	if (total_entries > 0)
+	{
+		match_assert(THIS_FILE, 2475, mopp_code!=NULL);
+
+		long offset = mopp_code_data_add_mopp_code(&section->visibility_mopp_code, mopp_code);
+
+		match_vassert(THIS_FILE, 2478, offset!=NONE, "couldn't write the mopp code data to the section (ben should increase the tag data size)");
+		match_assert(THIS_FILE, 2480, section->visibility_mopp_code.size>0);
+		match_assert(THIS_FILE, 2481, mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0)->getReferenceCount()==1);
+	}
+
+	for (long entry_index = 0; entry_index < total_entries; entry_index++)
+	{
+		word *reorder_element = geometry_section_get_mopp_subpart_reorder_element(section, (short)(*order_table)[entry_index]);
+		word *order_element = geometry_section_get_mopp_subpart_order_element(section, (short)entry_index);
+
+		*order_element = (word)(*order_table)[entry_index];
+		*reorder_element = (word)entry_index;
+	}
+}
+
+/* The tables of the parts follow those of the subparts. */
+long geometry_section_write_part_mopp(c_geometry_section_shape const *cluster_shape, hkMoppCode const *mopp_code, hkArray<hkShapeKey> *order_table)
+{
+	long offset;
+
+	match_assert(THIS_FILE, 2499, cluster_shape && order_table);
+
+	geometry_section *section = cluster_shape->get_section();
+	long total_entries = order_table->getSize();
+
+	tag_block_resize(&section->mopp_reorder_table, section->mopp_reorder_table.count + 2 * total_entries);
+
+	if (total_entries > 0)
+	{
+		long previous_size;
+
+		match_assert(THIS_FILE, 2512, mopp_code!=NULL);
+
+		previous_size = section->visibility_mopp_code.size;
+		offset = mopp_code_data_add_mopp_code(&section->visibility_mopp_code, mopp_code);
+
+		match_assert(THIS_FILE, 2516, offset==previous_size);
+		match_assert(THIS_FILE, 2517, align_address(offset, k_havok_alignment_bits)==offset);
+		match_vassert(THIS_FILE, 2521, offset!=NONE, "couldn't write the mopp code data to the section (ben should increase the tag data size)");
+		match_assert(THIS_FILE, 2523, section->visibility_mopp_code.size>0);
+		match_assert(THIS_FILE, 2524, mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0)->getReferenceCount()==1);
+	}
+
+	for (long entry_index = 0; entry_index < total_entries; entry_index++)
+	{
+		word reordered_index = (word)(*order_table)[entry_index];
+
+		match_assert(THIS_FILE, 2530, reordered_index>=0 && reordered_index<total_entries);
+
+		word *reorder_element = geometry_section_get_mopp_part_reorder_element(section, reordered_index);
+		word *order_element = geometry_section_get_mopp_part_order_element(section, (short)entry_index);
+
+		*reorder_element = (word)entry_index;
+		*order_element = reordered_index;
+	}
+
+	return offset;
+}
+
+/* Every element has to be found by a query for the whole section, through both halves of the table. */
+void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArray<hkShapeKey> &ordered_elements, tag_block const *mopp_reorder_table, long starting_mopp_reorder_table_tag_block_offset, long element_count, hkAabb const *aabb)
+{
+	c_static_array<unsigned long, 2 * k_kilo> element_bitvector;
+
+	match_assert(THIS_FILE, 2551, element_count>0 && element_count<2*k_kilo);
+	match_assert(THIS_FILE, 2554, ordered_elements.getSize()==element_count);
+
+	element_bitvector.set_all(0);
+
+	for (long hit_index = 0; hit_index < ordered_elements.getSize(); hit_index++)
+	{
+		match_assert(THIS_FILE, 2560, ordered_elements[hit_index]>=0 && ordered_elements[hit_index]<element_count);
+		BIT_VECTOR_SET_FLAG(&element_bitvector[0], ordered_elements[hit_index], true);
+	}
+
+	for (long element_index = 0; element_index < element_count; element_index++)
+	{
+		match_assert(THIS_FILE, 2566, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+	}
+
+	for (long table_index = 0; table_index < 2; table_index++)
+	{
+		element_bitvector.set_all(0);
+
+		for (long element_index = 0; element_index < element_count; element_index++)
+		{
+			long block_element_offset = starting_mopp_reorder_table_tag_block_offset + (table_index ? element_count : 0) + element_index;
+
+			match_assert(THIS_FILE, 2578, block_element_offset>=starting_mopp_reorder_table_tag_block_offset && block_element_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
+
+			word reordered_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, block_element_offset, word);
+
+			BIT_VECTOR_SET_FLAG(&element_bitvector[0], reordered_index, true);
+		}
+
+		for (long element_index = 0; element_index < element_count; element_index++)
+		{
+			match_assert(THIS_FILE, 2585, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+		}
+	}
+
+	element_bitvector.set_all(0);
+
+	real_rectangle3d bounds;
+	real_point3d center;
+	real_vector3d half_extent;
+
+	real_rectangle3d_from_hkAabb(&bounds, aabb);
+	set_real_point3d(&center, (bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
+	set_real_vector3d(&half_extent, (bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f);
+
+	hkSphere sphere(hkVector4(center.x, center.y, center.z), magnitude_squared3d(&half_extent));
+	hkArray<hkShapeKey> hits;
+	hkArray<hkShapeKey> partial_hits;
+
+	hkMoppUsingFloatAabbVirtualMachine_querySphereOptimized(mopp_code, sphere, &partial_hits, &hits);
+
+	for (long hit_index = 0; hit_index < hits.getSize(); hit_index += 2)
+	{
+		match_assert(THIS_FILE, 2614, hit_index+1<hits.getSize());
+
+		long start_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index];
+		long end_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index + 1];
+
+		match_assert(THIS_FILE, 2619, start_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && start_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
+		match_assert(THIS_FILE, 2620, end_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && end_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
+
+		word start_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, start_offset, word);
+		word end_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, end_offset, word);
+
+		match_assert(THIS_FILE, 2626, start_index<=end_index);
+
+		for (long index = start_index; index <= end_index; index++)
+		{
+			long order_offset = starting_mopp_reorder_table_tag_block_offset + index;
+
+			match_assert(THIS_FILE, 2631, order_offset>=starting_mopp_reorder_table_tag_block_offset && order_offset<starting_mopp_reorder_table_tag_block_offset+element_count);
+
+			word element_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, order_offset, word);
+
+			BIT_VECTOR_SET_FLAG(&element_bitvector[0], element_index, true);
+		}
+	}
+
+	for (long hit_index = 0; hit_index < partial_hits.getSize(); hit_index++)
+	{
+		BIT_VECTOR_SET_FLAG(&element_bitvector[0], partial_hits[hit_index], true);
+	}
+
+	for (long element_index = 0; element_index < element_count; element_index++)
+	{
+		match_assert(THIS_FILE, 2645, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+	}
+}
+
+void geometry_section_build_visibility_mopp(geometry_section *geometry_section, geometry_section_info const *section_info)
+{
+	havok_prepare_fpu_for_update();
+
+	bool allocator_was_initialized = havok_memory_allocator_is_initialized();
+	bool update_memory_was_initialized = is_havok_update_memory_initialized();
+	e_memory_allocator_type active_allocator = allocator_was_initialized ? havok_get_active_memory_allocator() : _memory_allocator_type_none;
+
+	if (update_memory_was_initialized)
+	{
+		havok_memory_update_dispose();
+	}
+	if (allocator_was_initialized)
+	{
+		havok_set_active_memory_allocator(_memory_allocator_type_system);
+	}
+	else
+	{
+		havok_memory_temporary_initialize_system_allocator();
+	}
+
+	{
+		hkMoppCode *mopp_code = NULL;
+		hkLocalArray<hkShapeKey> allHits(geometry_section->subparts.count);
+		hkMoppFitToleranceRequirements requirements;
+
+		requirements.setAbsoluteFitToleranceOfTriangles(0.000001f);
+		requirements.m_useShapeKeys = false;
+		requirements.m_enablePrimitiveSplitting = false;
+
+		{
+			c_geometry_section_shape *cluster_shape = new c_geometry_section_shape(geometry_section, section_info, _geometry_section_shape_type_subpart);
+
+			if (geometry_section->subparts.count > 0)
+			{
+				mopp_code = hkMoppUtility::buildCode(cluster_shape, requirements);
+				match_vassert(THIS_FILE, 2676, mopp_code, "havok couldn't create mopp code for geometry section subparts");
+				hkMoppFindAllVirtualMachine_getAllKeys(mopp_code, &allHits);
+			}
+
+			match_assert(THIS_FILE, 2682, allHits.getSize()==geometry_section->subparts.count);
+			geometry_section_write_subpart_mopp(cluster_shape, mopp_code, &allHits);
+
+			if (mopp_code)
+			{
+				match_assert(THIS_FILE, 2687, mopp_code->getReferenceCount()==1);
+				mopp_code->removeReference();
+			}
+
+			match_assert(THIS_FILE, 2692, cluster_shape->getReferenceCount()==1);
+			cluster_shape->removeReference();
+		}
+
+		if (geometry_section->parts.count > 0)
+		{
+			c_geometry_section_shape *cluster_shape = new c_geometry_section_shape(geometry_section, section_info, _geometry_section_shape_type_part);
+
+			allHits.clear();
+			mopp_code = hkMoppUtility::buildCode(cluster_shape, requirements);
+			match_vassert(THIS_FILE, 2706, mopp_code, "havok couldn't create mopp code for geometry section parts");
+			hkMoppFindAllVirtualMachine_getAllKeys(mopp_code, &allHits);
+
+			match_assert(THIS_FILE, 2711, allHits.getSize()==geometry_section->parts.count);
+			geometry_section_write_part_mopp(cluster_shape, mopp_code, &allHits);
+
+			match_assert(THIS_FILE, 2715, mopp_code->getReferenceCount()==1);
+			mopp_code->removeReference();
+
+			match_assert(THIS_FILE, 2719, cluster_shape->getReferenceCount()==1);
+			cluster_shape->removeReference();
+		}
+	}
+
+	if (allocator_was_initialized)
+	{
+		havok_set_active_memory_allocator(active_allocator);
+	}
+	else
+	{
+		havok_memory_temporary_dispose_system_allocator();
+	}
+	if (update_memory_was_initialized)
+	{
+		havok_memory_update_initialize();
+	}
+	havok_restore_fpu_from_update();
+}
+
 static bool load_old_structure_bsp_cluster_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
 	structure_cluster_v2 *old_cluster = (structure_cluster_v2 *)old_elements;
@@ -2293,10 +2574,10 @@ static bool load_old_structure_bsp_cluster_v2(unsigned long version, tag_field c
 	new_cluster->first_runtime_decal_index = old_cluster->first_runtime_decal_index;
 	new_cluster->runtime_decal_count = old_cluster->runtime_decal_count;
 	new_cluster->flags = old_cluster->flags;
-	reassign_tag_block_and_memory(&new_cluster->predicted_resources, &old_cluster->predicted_resources);
-	reassign_tag_block_and_memory(&new_cluster->portal_indices, &old_cluster->portal_indices);
+	tag_block_move(&new_cluster->predicted_resources, &old_cluster->predicted_resources);
+	tag_block_move(&new_cluster->portal_indices, &old_cluster->portal_indices);
 	new_cluster->checksum_from_structure = old_cluster->checksum_from_structure;
-	reassign_tag_block_and_memory(&new_cluster->instanced_geometry_indices, &old_cluster->instanced_geometry_indices);
+	tag_block_move(&new_cluster->instanced_geometry_indices, &old_cluster->instanced_geometry_indices);
 
 	tag_block_resize(&new_cluster->cluster_data, 1);
 	cluster_data = TAG_BLOCK_GET_ELEMENT(&new_cluster->cluster_data, 0, structure_cluster_data);

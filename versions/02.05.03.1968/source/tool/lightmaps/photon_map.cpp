@@ -144,6 +144,7 @@ public:
 
 	T top() const
 	{
+		match_assert(THIS_FILE, 293, !empty());
 		return m_elements[m_count - 1];
 	}
 
@@ -172,9 +173,6 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 		{
 			long index = stack.top();
 			s_photon *photon = &m_photons[index];
-			real dx;
-			real dy;
-			real dz;
 			real squared_distance;
 
 			stack.pop();
@@ -208,13 +206,14 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 			}
 
 			squared_distance = distance_squared(&photon->position, find_photons_globals.point);
-			dx = photon->position.x - find_photons_globals.point->x;
-			dy = photon->position.y - find_photons_globals.point->y;
-			dz = photon->position.z - find_photons_globals.point->z;
 
 			if (find_photons_globals.minimum_bounce_count <= photon->bounce_count && find_photons_globals.radius_squared > squared_distance)
 			{
-				real distance_to_surface = dx * find_photons_globals.normal->i + dy * find_photons_globals.normal->j + dz * find_photons_globals.normal->k;
+				real_vector3d offset;
+				real distance_to_surface;
+
+				vector_from_points3d(find_photons_globals.point, &photon->position, &offset);
+				distance_to_surface = dot_product3d(&offset, find_photons_globals.normal);
 
 				if (find_photons_globals.radius_squared > distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + squared_distance)
 				{

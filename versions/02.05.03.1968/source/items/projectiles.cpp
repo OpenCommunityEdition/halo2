@@ -971,7 +971,7 @@ static void projectile_collision(long projectile_index, collision_result *collis
 		TAG_BLOCK_GET_ELEMENT(&projectile_definition->projectile.material_responses, material_type, projectile_material_response_definition) :
 			&default_projectile_material_response;
 
-	velocity_into_surface = -dot_product3d(&collision->plane.n, new_velocity) + (_real_random_range(get_global_random_seed_address(), THIS_FILE, 1189, -material_response_definition->velocity_noise, 0.0f));
+	velocity_into_surface = -dot_product3d(&collision->plane.n, new_velocity) + _real_random_range(get_global_random_seed_address(), THIS_FILE, 1189, -material_response_definition->velocity_noise, 0.0f);
 	angle_of_incidence = angle_between_vectors3d(new_velocity, &collision->plane.n) - _pi / 2 + _real_random_range(get_global_random_seed_address(), THIS_FILE, 1190, -material_response_definition->angle_noise, material_response_definition->angle_noise);
 
 	if (material_response_definition->possible_response != _projectile_response_disappear &&

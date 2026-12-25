@@ -67,11 +67,11 @@ static void global_preferences_initialize(void)
 	csmemset(&global_preferences_internals, 0, sizeof(global_preferences_internals));
 
 	async_create_file("z:\\preferences.dat", FLAG(_permission_read_bit) | FLAG(_permission_write_bit), _open_disposition_open_always,
-		FLAG(_file_flag_sequential_scan_bit), _async_category_none, _async_priority_sound, &global_preferences_internals.file, &done);
+		FLAG(_file_flag_sequential_scan_bit), _async_category_none, _async_priority_generic_blocking, &global_preferences_internals.file, &done);
 	async_yield_until_done(&done, false);
 
 	done = false;
-	async_read_position(global_preferences_internals.file, &file, sizeof(file), 0, _async_category_none, _async_priority_sound, &bytes_read, &done);
+	async_read_position(global_preferences_internals.file, &file, sizeof(file), 0, _async_category_none, _async_priority_generic_blocking, &bytes_read, &done);
 	async_yield_until_done(&done, false);
 
 	crc_new(&crc);
@@ -116,7 +116,7 @@ void global_preferences_write(void)
 
 	if (!global_preferences_internals.ready_to_write)
 	{
-		async_task_change_priority(global_preferences_internals.task, _async_priority_sound);
+		async_task_change_priority(global_preferences_internals.task, _async_priority_generic_blocking);
 		async_yield_until_done(&global_preferences_internals.ready_to_write, false);
 	}
 

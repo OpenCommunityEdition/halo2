@@ -4533,3 +4533,15 @@ _D3DDevice_SetVertexShaderConstant = 0x13BAC0 rasterizer_xbox_screen_effect.obj
 _D3DDIRTYFROMTEXTURESTATE = 0x006DFCA8 headers.obj size:0x70
 _ai_prop_state_refresh = 0x0080A0E0 props.obj size:0x5F8
 ?global_prop_types@@3PAUprop_type@@A = 0x0080A040 props.obj size:0xA0
+# main_time.obj
+_profile_section_rasterizer_wait = 0x007E5090 main_time.obj size:0x5F8
+?good_framerate_count@?1??main_time_frame_rate_debug@@YAXXZ@4DA = 0x00C9D6F0 main_time.obj size:0x1
+?wait_for_good_framerate@?1??main_time_frame_rate_debug@@YAXXZ@4_NA = 0x00C9D6F1 main_time.obj size:0x1
+?current_spf_index@?1??main_time_frame_rate_debug@@YAXXZ@4DA = 0x00C9D6F2 main_time.obj size:0x1
+?bad_frame_flags@?1??main_time_frame_rate_debug@@YAXXZ@4GA = 0x00C9D6F4 main_time.obj size:0x2
+?last_spf@?1??main_time_frame_rate_debug@@YAXXZ@4PAMA = 0x00C9D6F8 main_time.obj size:0x20
+?need_to_initialize@?1??main_time_frame_rate_debug@@YAXXZ@4_NA = 0x00C9D718 main_time.obj size:0x1
+
+# main.obj
+?debug_console_pauses_game@@3_NA = 0x007D0C34 main.obj size:0x1
+?x_recursion_lock@?1??main_halt_and_catch_fire@@YAXXZ@4_NA = 0x00887F60 main.obj size:0x1

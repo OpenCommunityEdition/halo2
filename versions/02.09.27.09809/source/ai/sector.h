@@ -68,7 +68,7 @@ enum
 };
 
 #ifdef TAG_BUILD
-#define MAXIMUM_PATHFINDING_HINTS 20000
+#define MAXIMUM_PATHFINDING_HINTS SHORT_MAX
 
 enum
 {
@@ -231,13 +231,16 @@ struct runtime_link_iterator
 struct sector_constructor
 {
 	short flags;
-	short pad2;
 	long hint_index;
-	long index;
+	long surface_index;
 	long first_link_index;
-	byte unknown10[0x12];
-	bool removed;
-	byte pad23;
+	short object_index;
+	short node_index;
+	real_vector3d normal;
+	bool unknown20;
+	bool two_sided_ceiling;
+	bool deleted;
+	bool unknown23;
 };
 
 /* a link, while pathfinding data are generated */
@@ -246,13 +249,13 @@ struct link_constructor
 	long index;
 	long index2;
 	short flags;
-	short padA;
 	long hint_index;
 	long links[2];
 	long sectors[2];
-	byte unknown20[0x9];
-	bool removed;
-	byte pad2A[2];
+	short unknown20;
+	real unknown24;
+	bool unknown28;
+	bool deleted;
 	long unknown_sector_index;
 };
 
@@ -260,11 +263,9 @@ struct link_constructor
 struct hint_constructor
 {
 	short type;
-	short pad2;
 	long data[7];
 	long next_hint_index;
-	bool removed;
-	byte pad25[3];
+	bool deleted;
 };
 
 struct sector_link_iterator
@@ -275,6 +276,19 @@ struct sector_link_iterator
 	long vertex_index;
 	bool reversed;
 	bool done;
+};
+
+/* the links around one vertex */
+struct sector_vertex_link_iterator
+{
+	long first_link_index;
+	long next_link_index;
+	long vertex_index;
+	long link_index;
+	long other_vertex_index;
+	bool reversed;
+	long sector_index;
+	long other_sector_index;
 };
 
 struct collision_surface_edge_iterator
@@ -313,13 +327,14 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *iterator);
 
 #ifdef TAG_BUILD
 void get_sector_normal(sector_constructor *sector, real_vector3d *normal);
-long sector_link_between(long sector_index0, long sector_index1);
 bool characterize_sector_constructor(sector_constructor *sector, real_vector3d *normal);
-void initialize_sector_constructor_from_surface(sector_constructor *sector, collision_bsp *bsp, long index);
+bool initialize_sector_constructor_from_surface(sector_constructor *sector, collision_bsp *bsp, long index, bool *out_open_edge_detected);
 long create_link(long index);
 long create_sector(long index);
 long create_vertex(void);
+long create_vertex(pathfinding_data *pf_data);
 long create_hint(void);
+long create_hint(pathfinding_data *pf_data);
 short clip_line_against_link(real_point3d const *point, real_vector3d const *vector, sector_constructor const *sector, link_constructor const *link, real_vector3d const *normal, real *t0, real *t1, bool *collinear);
 bool plane_line_segment_intersection(real_plane3d const *plane, real_point3d const *p0, real_point3d const *p1, real_point3d *intersection);
 bool plane_line_segment_intersection2d(real_plane2d const *plane, real_point2d const *p0, real_point2d const *p1, real_point2d *intersection);
@@ -328,6 +343,8 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_point3d *point, real_vector3d *vector);
 void sector_link_iterator_new(sector_link_iterator *iterator, long sector_index, long first_link_index);
 link_constructor *sector_link_iterator_next(sector_link_iterator *iterator);
+void sector_vertex_link_iterator_new(sector_vertex_link_iterator *iterator, long vertex_index, long link_index);
+link_constructor *sector_vertex_link_iterator_next(sector_vertex_link_iterator *iterator);
 void collision_surface_edge_iterator_new(collision_surface_edge_iterator *iterator, long surface_index);
 collision_edge *collision_surface_edge_iterator_next(collision_surface_edge_iterator *iterator);
 void verify_sector(long sector_index);
@@ -339,9 +356,10 @@ void set_cw_vertex(long link_index, sector_constructor *sector, long vertex_inde
 void set_ccw_link(long link_index, sector_constructor *sector, long new_link_index);
 long get_ccw_link(long link_index, long sector_index);
 long cw_link(long link_index, long sector_index);
-long runtime_ccw_link(pathfinding_data const *pf_data, long link_index, long sector_index);
-long runtime_cw_link(pathfinding_data const *pf_data, long link_index, long sector_index);
-long break_link(long link_index, real_point3d *point);
+word runtime_ccw_link(pathfinding_data const *pf_data, long link_index, long sector_index);
+word runtime_cw_link(pathfinding_data const *pf_data, long link_index, long sector_index);
+long break_link(long link_index, real_point3d *point, long *new_link_index_ref);
+void reverse_link(link_constructor *link);
 void sector_centroid(long sector_index, real_point3d *centroid);
 
 /* ---------- globals */
@@ -351,15 +369,11 @@ extern dynamic_array g_link_array;
 extern dynamic_array g_vertex_array;
 extern dynamic_array g_hint_array;
 extern pathfinding_data *global_pathfinding_data;
-extern pathfinding_hint_data *global_hints;
 extern collision_bsp *global_sector_bsp;
 extern long global_num_sectors;
 extern long global_num_links;
 extern long global_num_vertices;
 extern long global_num_hints;
-extern long global_max_sectors;
-extern long global_max_links;
-extern long global_max_vertices;
 #endif
 
 #endif // __SECTOR_H__

@@ -69,7 +69,7 @@ static bool collapse_links(bool verbose)
 	{
 		link_constructor *link = link_constructor_get(link_index);
 
-		if (link->index != NONE && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
+		if (link->deleted == false && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
 		{
 			long degenerate_sector_count = 0;
 
@@ -100,7 +100,7 @@ static bool collapse_and_fuse_links(bool verbose)
 	{
 		link_constructor *link = link_constructor_get(link_index);
 
-		if (link->index != NONE && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
+		if (link->deleted == false && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
 		{
 			long degenerate_sector_count = 0;
 
@@ -296,8 +296,8 @@ static bool surfaces_compatible(sector_constructor *s0, sector_constructor *s1)
 		TEST_FLAG(s0->flags, _sector_source_environment) &&
 		TEST_FLAG(s1->flags, _sector_source_environment))
 	{
-		return !TEST_FLAG_RANGE(s0->flags, _sector_floor, _sector_wall_west) ||
-			!TEST_FLAG_RANGE(s1->flags, _sector_floor, _sector_wall_west) ||
+		return !((s0->flags & FLAG_RANGE(_sector_floor, _sector_wall_west)) != 0) ||
+			!((s1->flags & FLAG_RANGE(_sector_floor, _sector_wall_west)) != 0) ||
 			(s0->flags & FLAG_RANGE(_sector_floor, _sector_wall_east)) == (s1->flags & FLAG_RANGE(_sector_floor, _sector_wall_east));
 	}
 
@@ -388,24 +388,24 @@ static bool remove_edge(long link_index, long link1, long link2, long link3, lon
 	l3->links[reversed] = link4;
 	match_assert(THIS_FILE, 422, l3->links[0] != link3);
 	match_assert(THIS_FILE, 423, l3->links[1] != link3);
-	match_assert(THIS_FILE, 424, l3->index != NONE);
+	match_assert(THIS_FILE, 424, l3->deleted == false);
 
 	link_constructor *l1 = link_constructor_get(link1);
 	reversed = s0 == sector_constructor_get(l1->sectors[1]);
 	l1->links[reversed] = link2;
 	match_assert(THIS_FILE, 430, l1->links[0] != link1);
 	match_assert(THIS_FILE, 431, l1->links[1] != link1);
-	match_assert(THIS_FILE, 432, l1->index != NONE);
+	match_assert(THIS_FILE, 432, l1->deleted == false);
 
 	if (s0->first_link_index == link_index)
 	{
 		s0->first_link_index = link1;
 	}
 
-	s1->index = NONE;
-	link->index = NONE;
+	s1->deleted = true;
+	link->deleted = true;
 
-	if (!TEST_FLAG_RANGE(s0->flags, _sector_floor, _sector_wall_west) || TEST_FLAG_RANGE(s1->flags, _sector_floor, _sector_wall_west))
+	if (!((s0->flags & FLAG_RANGE(_sector_floor, _sector_wall_west)) != 0) || ((s1->flags & FLAG_RANGE(_sector_floor, _sector_wall_west)) != 0))
 	{
 		SET_FLAG(s0->flags, _sector_floor, TEST_FLAG(s1->flags, _sector_floor));
 		SET_FLAG(s0->flags, _sector_ceiling, TEST_FLAG(s1->flags, _sector_ceiling));
@@ -443,7 +443,7 @@ static bool fuse_edges(long first_link_index, long last_link_index, long sector_
 	sector_link_iterator_new(&iterator, sector_index, first_link_index);
 	while ((link = sector_link_iterator_next(&iterator)) != NULL && link != last_link)
 	{
-		link->index = NONE;
+		link->deleted = true;
 	}
 
 	sector->first_link_index = last_link_index;
@@ -559,7 +559,7 @@ static bool remove_redundant_edges(bool verbose)
 	{
 		sector_constructor *sector = sector_constructor_get(sector_index);
 
-		if (sector->index != NONE)
+		if (sector->deleted == false)
 		{
 			sector_link_iterator iterator;
 			link_constructor *link;
@@ -613,7 +613,7 @@ static bool remove_degenerate_sectors(bool verbose)
 	{
 		sector_constructor *sector = sector_constructor_get(sector_index);
 
-		if (sector->index != NONE && remove_degenerate_sector(sector_index))
+		if (sector->deleted == false && remove_degenerate_sector(sector_index))
 		{
 			removed_sector_count++;
 		}
@@ -633,7 +633,7 @@ static bool remove_degenerate_sector(long sector_index)
 	bool success = false;
 	sector_constructor *sect = sector_constructor_get(sector_index);
 
-	match_assert(THIS_FILE, 678, sect->index != NONE);
+	match_assert(THIS_FILE, 678, sect->deleted == false);
 
 	long link1 = sect->first_link_index;
 	long link2 = get_ccw_link(link1, sector_index);
@@ -667,8 +667,8 @@ static bool remove_degenerate_sector(long sector_index)
 		replace_sector_ref(l1, sect, other_sect_index);
 		set_ccw_link(link1, other_sect, l2ccw_index);
 		other_sect->first_link_index = link1;
-		sect->index = NONE;
-		l2->index = NONE;
+		sect->deleted = true;
+		l2->deleted = true;
 
 		verify_sector(other_sect_index);
 		verify_sector(opposite_surface(l1, other_sect));

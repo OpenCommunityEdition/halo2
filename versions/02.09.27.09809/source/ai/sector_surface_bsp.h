@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "math/real_math_types.h"
+#include "math/real_math.h"
 #include "memory/array.h"
 
 /* ---------- forward declarations */

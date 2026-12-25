@@ -1604,6 +1604,7 @@ _tag_import_file_block_fields = 0x007FD838 tag_import_definitions.obj size:0x80
 _xbox_connection = 0x00B29000 tool_files_windows.obj size:0x4
 _xbox_connection_initialized = 0x00B29004 tool_files_windows.obj size:0x1
 _xbox_root_directory = 0x008195B0 tool_files_windows.obj size:0x100
+outside 0x008195AF tool_files_windows.obj _xbox_root_directory -0x1
 # tag_files.obj
 _tag_header_byte_swap_codes = 0x007D4E8C tag_files.obj size:0x34
 ?tag_header_bs_definition@@3Ubyte_swap_definition@@A = 0x007D4EC0 tag_files.obj size:0x14

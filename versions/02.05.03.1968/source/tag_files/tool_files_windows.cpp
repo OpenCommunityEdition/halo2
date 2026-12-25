@@ -177,13 +177,14 @@ bool xbox_recursively_make_remote_directory_containing_file(char const *remote_p
 	if (xbox_connection_initialized)
 	{
 		bool parent_missing;
+		bool directory_exists;
 
 		do
 		{
 			char directory[MAXIMUM_XBOX_PATH_LENGTH];
 			char *separator;
 
-			success = false;
+			directory_exists = false;
 			parent_missing = false;
 			strcpy(directory, remote_path);
 			separator = strrchr(directory, DIRECTORY_SEPARATOR);
@@ -196,7 +197,7 @@ bool xbox_recursively_make_remote_directory_containing_file(char const *remote_p
 
 				if ((DmGetFileAttributes(directory, &attributes) == XBDM_NOERR && (attributes.Attributes & FILE_ATTRIBUTE_DIRECTORY)) || DmMkdir(directory) == XBDM_NOERR)
 				{
-					success = true;
+					directory_exists = true;
 					break;
 				}
 
@@ -204,11 +205,12 @@ bool xbox_recursively_make_remote_directory_containing_file(char const *remote_p
 				separator = strrchr(directory, DIRECTORY_SEPARATOR);
 			}
 
-			if (!success)
-			{
-				break;
-			}
-		} while (parent_missing);
+		} while (directory_exists && parent_missing);
+
+		if (directory_exists)
+		{
+			success = true;
+		}
 	}
 
 	return success;

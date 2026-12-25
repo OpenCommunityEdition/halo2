@@ -1,10 +1,12 @@
 #ifndef __RUNTIME_PLATFORM_H__
 #define __RUNTIME_PLATFORM_H__
 #pragma once
+#ifdef TAG_BUILD
 
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#endif
 
 /* ---------- constants */
 

@@ -57,6 +57,11 @@ char const *tag_files_get_root_directory_path(void);
 bool tag_file_get_file_reference(s_file_reference *reference, unsigned long group_tag, char const *name);
 bool tag_file_report_error(bool fatal, long *worst_error, long error);
 bool tag_file_read_only(unsigned long group_tag, char const *name);
+bool tag_file_has_old_string_ids(void);
+bool tag_file_has_useless_padding(void);
+bool tag_file_set_writeable(unsigned long group_tag, char const *name, bool writeable);
+bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name, char *out_tag_name, char *out_path);
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
 bool tag_file_exists(unsigned long group_tag, char const *name);
 void tag_file_get_path(unsigned long group_tag, char const *name, char *path);
 

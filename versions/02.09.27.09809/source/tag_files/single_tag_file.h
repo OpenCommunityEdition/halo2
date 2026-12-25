@@ -50,6 +50,7 @@ struct byte_swap_definition;
 class c_single_tag_file
 {
 public:
+	c_single_tag_file();
 	void initialize();
 	void dispose();
 	bool create(unsigned long group_tag, char const *name);

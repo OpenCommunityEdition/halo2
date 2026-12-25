@@ -23,6 +23,11 @@ static c_stop_watch g_single_tag_file_stop_watch;
 
 /* ---------- public code */
 
+c_single_tag_file::c_single_tag_file() :
+	m_buffer(NULL)
+{
+}
+
 void c_single_tag_file::initialize()
 {
 	m_tag_is_open = false;

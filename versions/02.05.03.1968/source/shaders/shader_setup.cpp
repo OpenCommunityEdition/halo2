@@ -108,7 +108,7 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 		s_shader_setup_vs_Vn_constant *result_constant = &result->vs_Vn_constants[constant_index];
 
 		result_constant->register_index = pass_constant->register_index;
-		result_constant->constant_index = pass_constant->constant_index;
+		result_constant->constant_index = pass_constant->data_index;
 	}
 
 	for (constant_index = 0; constant_index < result->vs_Cn_constant_count; constant_index++)
@@ -117,14 +117,14 @@ void shader_setup(long shader_index, long global_lighting_model_index, long laye
 		s_shader_setup_vs_Cn_constant *result_constant = &result->vs_Cn_constants[constant_index];
 
 		result_constant->register_index = pass_constant->register_index;
-		result_constant->constant_index = pass_constant->constant_index;
+		result_constant->constant_index = pass_constant->data_index;
 		result_constant->count = pass_constant->count;
 	}
 
 	for (constant_index = 0; constant_index < postprocess_implementation->vertex_shader_constants.count; constant_index++)
 	{
 		s_shader_postprocess_vs_constant const *postprocess_constant = TAG_BLOCK_GET_ELEMENT(&postprocess_implementation->vertex_shader_constants, constant_index, s_shader_postprocess_vs_constant);
-		real_vector4d *constant_value = &result->vs_constants[postprocess_constant->constant_index];
+		real_vector4d *constant_value = &result->vs_constants[postprocess_constant->data_index];
 
 		*constant_value = postprocess_constant->value;
 		shader_setup_evaluate_overlays(&postprocess_constant->overlays, shader_index, true, constant_value);

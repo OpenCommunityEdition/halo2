@@ -209,4 +209,10 @@ inline bool light_type_is_spherical(short light_type)
 	return light_type == _light_type_spherical;
 }
 
+#ifdef TAG_BUILD
+struct tag_reference_definition;
+
+extern tag_reference_definition global_lens_flare_reference;
+#endif
+
 #endif // __LIGHT_DEFINITIONS_H__

@@ -58,4 +58,10 @@ real transition_function_evaluate(short function_type, real value);
 extern unsigned char periodic_function_tables[NUMBER_OF_PERIODIC_FUNCTIONS][FUNCTION_TABLE_SIZE];
 extern unsigned char transition_function_tables[NUMBER_OF_TRANSITION_FUNCTIONS][FUNCTION_TABLE_SIZE];
 
+#ifdef TAG_BUILD
+struct enum_definition;
+
+extern enum_definition global_periodic_functions_enum;
+#endif
+
 #endif // __PERIODIC_FUNCTIONS_H__

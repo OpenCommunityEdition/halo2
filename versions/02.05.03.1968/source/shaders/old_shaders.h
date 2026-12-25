@@ -35,4 +35,9 @@ void numeric_countdown_timer_stop(void);
 void numeric_countdown_timer_restart(void);
 void numeric_countdown_timer_update(void);
 
+#ifdef TAG_BUILD
+short shader_type_from_tag(unsigned long group_tag);
+char const *shader_name_from_type(short shader_type);
+#endif
+
 #endif // __OLD_SHADERS_H__

@@ -403,4 +403,10 @@ real game_difficulty_get_team_value(short value_type, short team_index);
 
 char const *material_get_name(short material_type);
 
+#ifdef TAG_BUILD
+struct enum_definition;
+
+extern enum_definition global_material_type_enum;
+#endif
+
 #endif // __GAME_GLOBALS_H__

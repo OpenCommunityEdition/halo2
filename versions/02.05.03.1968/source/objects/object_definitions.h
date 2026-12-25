@@ -182,4 +182,11 @@ struct object_change_color_definition
 	tag_block permutations;                       /* object_change_color_permutation */
 };
 
+#ifdef TAG_BUILD
+struct enum_definition;
+
+extern enum_definition global_object_function_enum;
+extern enum_definition global_object_change_color_enum;
+#endif
+
 #endif // __OBJECT_DEFINITIONS_H__

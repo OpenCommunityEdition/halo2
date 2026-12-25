@@ -415,3 +415,64 @@ void numeric_countdown_timer_update(void)
 		previous_game_time = game_time;
 	}
 }
+
+#ifdef TAG_BUILD
+
+short shader_type_from_tag(unsigned long group_tag)
+{
+	short shader_type = NONE;
+
+	switch (group_tag)
+	{
+	case SHADER_SCREEN_DEFINITION_TAG:
+		shader_type = _shader_type_screen;
+		break;
+	case SHADER_EFFECT_DEFINITION_TAG:
+		shader_type = _shader_type_effect;
+		break;
+	case SHADER_DECAL_DEFINITION_TAG:
+		shader_type = _shader_type_decal;
+		break;
+	case SHADER_ENVIRONMENT_DEFINITION_TAG:
+		shader_type = _shader_type_environment;
+		break;
+	case SHADER_MODEL_DEFINITION_TAG:
+		shader_type = _shader_type_model;
+		break;
+	case SHADER_TRANSPARENT_GENERIC_DEFINITION_TAG:
+		shader_type = _shader_type_transparent_generic;
+		break;
+	case SHADER_TRANSPARENT_CHICAGO_DEFINITION_TAG:
+		shader_type = _shader_type_transparent_chicago;
+		break;
+	case SHADER_TRANSPARENT_WATER_DEFINITION_TAG:
+		shader_type = _shader_type_transparent_water;
+		break;
+	case SHADER_TRANSPARENT_GLASS_DEFINITION_TAG:
+		shader_type = _shader_type_transparent_glass;
+		break;
+	case SHADER_TRANSPARENT_METER_DEFINITION_TAG:
+		shader_type = _shader_type_transparent_meter;
+		break;
+	case SHADER_TRANSPARENT_PLASMA_DEFINITION_TAG:
+		shader_type = _shader_type_transparent_plasma;
+		break;
+	case SHADER_STENCILSHADOW_DEFINITION_TAG:
+		shader_type = _shader_type_stencilshadow;
+		break;
+	default:
+		match_vassert(THIS_FILE, 488, false, "### ERROR unsupported shader group tag");
+		break;
+	}
+
+	return shader_type;
+}
+
+char const *shader_name_from_type(short shader_type)
+{
+	match_assert(THIS_FILE, 526, shader_type>=0 && shader_type<NUMBER_OF_SHADER_TYPES);
+
+	return shader_type_names[shader_type];
+}
+
+#endif

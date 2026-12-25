@@ -35,4 +35,9 @@ long shader_build_runtime_constants(tag_block const *shader_parameter_block, lon
 bool shader_transparency_from_path(char const *path);
 #endif
 
+#ifdef TAG_BUILD
+bool shader_transparency_from_template(long shader_template_index);
+bool shader_transparency_from_path(char const *tag_path);
+#endif
+
 #endif // __SHADERS_H__

@@ -106,7 +106,8 @@ enum e_shader_framebuffer_blend_function
 /* A value that the game supplies, see rasterizer_shader_get_value_override. */
 enum
 {
-	_shader_value_extern_object_function = 6
+	_shader_value_extern_object_function = 6,
+	k_shader_constant_extern_count = 33
 };
 
 /* s_shader_pass_constant.type, of a vertex shader */
@@ -166,6 +167,35 @@ enum
 {
 	_shader_pass_runtime_postprocessed_bit = 0,
 	k_shader_pass_runtime_flag_count
+};
+
+/* s_shader_template_parameter.bitmap_animation_flags */
+enum
+{
+	_shader_template_bitmap_animation_scale_uniform_bit = 0,
+	_shader_template_bitmap_animation_scale_bit,
+	_shader_template_bitmap_animation_translation_bit,
+	_shader_template_bitmap_animation_rotation_bit,
+	k_shader_template_bitmap_animation_flag_count
+};
+
+/* s_shader_pass_implementation.target */
+enum e_shader_pass_target
+{
+	_shader_pass_target_bump_accumulate = 0,
+	_shader_pass_target_texture_accumulate,
+	_shader_pass_target_utility,
+	_shader_pass_target_light_accumulate,
+	_shader_pass_target_depth,
+	k_shader_pass_target_count
+};
+
+/* s_shader_pass_constant.type and register_index, of a pixel shader */
+enum
+{
+	k_shader_pixel_shader_combiner_count = 9,
+	k_shader_pixel_shader_register_count = 2,
+	k_shader_pixel_shader_component_mask_count = _shader_component_mask_xyz_rgb_color + 1
 };
 
 /* s_shader_pass_parameter.flags */
@@ -385,7 +415,7 @@ struct s_shader_pass_texture
 	short bitmap_type;
 
 	word dot_mapping;
-	short input_stage;
+	word input_stage;
 	word pad12;
 	s_shader_texture_state state;
 };

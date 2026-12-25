@@ -13,7 +13,19 @@
 
 enum
 {
-	OLD_SHADER_DEFINITION_TAG = 'shdr'
+	OLD_SHADER_DEFINITION_TAG = 'shdr',
+	SHADER_SCREEN_DEFINITION_TAG = 'sscr',
+	SHADER_EFFECT_DEFINITION_TAG = 'seff',
+	SHADER_DECAL_DEFINITION_TAG = 'sdec',
+	SHADER_ENVIRONMENT_DEFINITION_TAG = 'senv',
+	SHADER_MODEL_DEFINITION_TAG = 'soso',
+	SHADER_TRANSPARENT_GENERIC_DEFINITION_TAG = 'sotr',
+	SHADER_TRANSPARENT_CHICAGO_DEFINITION_TAG = 'schi',
+	SHADER_TRANSPARENT_WATER_DEFINITION_TAG = 'swat',
+	SHADER_TRANSPARENT_GLASS_DEFINITION_TAG = 'sgla',
+	SHADER_TRANSPARENT_METER_DEFINITION_TAG = 'smet',
+	SHADER_TRANSPARENT_PLASMA_DEFINITION_TAG = 'spla',
+	SHADER_STENCILSHADOW_DEFINITION_TAG = 'ssha'
 };
 
 enum
@@ -267,6 +279,9 @@ enum
 {
 	MAXIMUM_MAPS_PER_SHADER_TRANSPARENT_CHICAGO = 4,
 	MAXIMUM_MAPS_PER_SHADER_TRANSPARENT_GENERIC = 4,
+	MAXIMUM_EXTRA_LAYERS_PER_SHADER_TRANSPARENT = 4,
+	MAXIMUM_STAGES_PER_SHADER_TRANSPARENT_GENERIC = 7,
+	NUMBER_OF_SHADER_STENCILSHADOW_SELF_ILLUMINATION_PROPERTIES = 16,
 	MAXIMUM_RIPPLES_PER_SHADER_TRANSPARENT_WATER = 4
 };
 
@@ -367,6 +382,18 @@ enum
 	_object_function_reference_c,
 	_object_function_reference_d,
 	NUMBER_OF_OBJECT_FUNCTION_REFERENCES
+};
+
+/* flags and enums that only the tag definitions count */
+enum
+{
+	NUMBER_OF_SHADER_BUMP_MAP_FLAGS = 1,
+	NUMBER_OF_SHADER_TRANSPARENT_GENERIC_MAP_FLAGS = 3,
+	NUMBER_OF_SHADER_TRANSPARENT_GENERIC_STAGE_FLAGS = 4,
+	NUMBER_OF_SHADER_TRANSPARENT_GENERIC_USER_FLAGS = 3,
+	NUMBER_OF_SHADER_TRANSPARENT_GENERIC_RADIOSITY_FLAGS = 1,
+	NUMBER_OF_SHADER_TRANSPARENT_CHICAGO_MAP_USER_FLAGS = 4,
+	NUMBER_OF_SHADER_STENCILSHADOW_FLAGS = 7
 };
 
 /* _shader_effect.framebuffer_fade_mode */
@@ -964,5 +991,14 @@ shader *shader_get_and_verify_type(shader const *shader, short shader_type);
 
 extern shader_effect global_shader_effect_additive;
 extern shader_effect global_shader_effect_alpha_blended;
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+struct tag_reference_definition;
+
+extern char const *shader_type_names[NUMBER_OF_SHADER_TYPES];
+extern tag_reference_definition global_shader_reference_old;
+#endif
 
 #endif // __OLD_SHADER_DEFINITIONS_H__

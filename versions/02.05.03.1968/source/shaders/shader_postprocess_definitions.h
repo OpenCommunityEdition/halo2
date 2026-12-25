@@ -64,7 +64,7 @@ struct s_shader_postprocess_vs_constant
 	char register_index;
 
 	/* into the constants of the pass */
-	byte constant_index;
+	byte data_index;
 
 	byte pad3;
 	real_vector4d value;
@@ -78,7 +78,7 @@ struct s_shader_postprocess_ps_constant
 	/* the combiner stage, 8 is the final combiner */
 	byte stage_index;
 	char register_index;
-	byte constant_index;
+	byte data_index;
 	byte pad3;
 	pixel32 value;
 
@@ -125,13 +125,13 @@ struct s_shader_postprocess_implementation
 struct s_shader_pass_postprocess_vs_Vn_constant
 {
 	char register_index;
-	byte constant_index;
+	byte data_index;
 };
 
 struct s_shader_pass_postprocess_vs_Cn_constant
 {
 	char register_index;
-	byte constant_index;
+	byte data_index;
 	byte count;
 	byte pad3;
 };

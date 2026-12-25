@@ -71,4 +71,10 @@ private:
 	tag_block m_data;
 };
 
+#ifdef TAG_BUILD
+struct tag_struct_definition;
+
+extern tag_struct_definition mapping_function;
+#endif
+
 #endif // __FUNCTION_DEFINITIONS_H__

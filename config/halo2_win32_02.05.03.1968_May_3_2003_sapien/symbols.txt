@@ -15542,3 +15542,5 @@ outside 0x007120FC light_volume_picker.obj _light_volume_offset_vectors -0xC in 
 ?$S34@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
 ?$S29@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
 ?$S31@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4
+# create_tool_old_markers.obj
+?profile_section_editor_render_plane_marker@?2??render_marker_plane@@YAXPBVmarker_renderer@@PBUreal_quaternion@@PBTreal_point3d@@2MPBTreal_argb_color@@J_N@Z@4Uprofile_section@@A = 0x007FD360 create_tool_old_markers.obj size:0x5F8

@@ -91,28 +91,19 @@ void render_marker_plane(marker_renderer const *renderer, real_quaternion const 
 
 	quaternion_transform_point(rotation, &corner, &corner);
 
-	real_point3d *point0 = &axis_points[axis0];
-	quaternion_transform_point(rotation, point0, point0);
+	quaternion_transform_point(rotation, &axis_points[axis0], &axis_points[axis0]);
+	quaternion_transform_point(rotation, &axis_points[axis1], &axis_points[axis1]);
 
-	real_point3d *point1 = &axis_points[axis1];
-	quaternion_transform_point(rotation, point1, point1);
-
-	point0->x += position->x;
-	point0->y += position->y;
-	point0->z += position->z;
-	point1->x += position->x;
-	point1->y += position->y;
-	point1->z += position->z;
-	corner.x += position->x;
-	corner.y += position->y;
-	corner.z += position->z;
+	add_vectors3d((real_vector3d const *)&axis_points[axis0], (real_vector3d const *)position, (real_vector3d *)&axis_points[axis0]);
+	add_vectors3d((real_vector3d const *)&axis_points[axis1], (real_vector3d const *)position, (real_vector3d *)&axis_points[axis1]);
+	add_vectors3d((real_vector3d const *)&corner, (real_vector3d const *)position, (real_vector3d *)&corner);
 
 	real scale = selected ? marker_config.selected_plane_scale : 1.0f;
 
-	hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)point0, scale * marker_config.plane_interpolation, (real_vector3d *)point0);
-	hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)point1, scale * marker_config.plane_interpolation, (real_vector3d *)point1);
+	hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&axis_points[axis0], scale * marker_config.plane_interpolation, (real_vector3d *)&axis_points[axis0]);
+	hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&axis_points[axis1], scale * marker_config.plane_interpolation, (real_vector3d *)&axis_points[axis1]);
 
-	renderer->render_triangle(corner, *point0, *point1, *color);
+	renderer->render_triangle(corner, axis_points[axis0], axis_points[axis1], *color);
 
 	profile_function_exit(editor_render_plane_marker);
 }

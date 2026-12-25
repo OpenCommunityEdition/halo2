@@ -7,6 +7,7 @@ HUD_DRAW.CPP
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
+#include "bitmaps/bitmaps_inlines.h"
 #include "cache/texture_cache.h"
 #include "game/game_time.h"
 #include "game/player_control.h"

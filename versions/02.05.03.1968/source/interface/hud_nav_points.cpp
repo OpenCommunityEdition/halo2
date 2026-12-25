@@ -548,7 +548,7 @@ void custom_render_nav_point(long user_index, real_point3d const *position_point
 
 						real mod_value = pow(10, 4);
 
-						hud_draw_numbers(user_index, &placement, &numbers, real_to_long_chop(distance), real_to_long_round(fmod(fabs(mod_value * distance), mod_value)), 0, 0, 0.0f);
+						hud_draw_numbers(user_index, &placement, &numbers, real_to_long_chop(distance), real_to_long_round(fmod(fabs((mod_value * distance)), mod_value)), 0, 0, 0.0f);
 					}
 				}
 			}

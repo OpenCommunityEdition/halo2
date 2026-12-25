@@ -11,6 +11,7 @@
 #include "interface/terminal.h"
 #include "main/console.h"
 #include "main/main.h"
+#include "main/main_game.h"
 #include "networking/tools/remote_command.h"
 #include "objects/object_placement.h"
 #include "objects/object_scenario_definitions.h"
@@ -311,7 +312,8 @@ static long get_droppable_object_type(field_information_extractor *extractor);
 
 extern tag_block_definition editor_comment_block;
 
-static char hs_error_buffer[MAXIMUM_HS_ERROR_LENGTH];
+/* also the text of the errors of the names, in editor_names.cpp */
+extern char editor_names_errors[MAXIMUM_HS_ERROR_LENGTH];
 
 /* ---------- code */
 
@@ -408,7 +410,7 @@ LRESULT CMainFrame::OnInitMenu(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bH
 	UISetCheck(ID_VIEW_OPTIONS, m_options_frame.IsWindowVisible());
 	UIEnable(ID_SCENARIO_SPLIT_RESOURCES, can_edit && !scenario_has_split_scenario_resources(global_scenario_index));
 	UISetCheck(ID_EDIT_EXPERT_MODE, editor_globals.expert_mode);
-	UISetCheck(ID_VIEW_SORT, editor_globals.sort_hierarchy);
+	UISetCheck(ID_VIEW_HEXADECIMAL_MODE, editor_globals.sort_hierarchy);
 	UIEnable(ID_SCENARIO_SPLIT_SCRIPTS, can_edit && !scenario_has_split_hs_source(global_scenario_index));
 	UIEnable(ID_SCENARIO_ADD_SCRIPT, can_edit && scenario_has_split_hs_source(global_scenario_index));
 	UIEnable(ID_SCENARIO_SPLIT_AI, can_edit && !scenario_has_split_ai_resources(global_scenario_index));
@@ -450,6 +452,8 @@ LRESULT CMainFrame::OnFileOpen(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &b
 
 static bool save_current_tag(void)
 {
+	bool succeeded = false;
+
 	if (editor_save() || editor_save_as())
 	{
 		real_argb_color color = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -457,11 +461,10 @@ static bool save_current_tag(void)
 		terminal_printf(&color, "%s.%s saved", tag_get_name(editor_get_current_tag_index()),
 			tag_group_get(tag_get_group_tag(editor_get_current_tag_index()))->name);
 		export_hs_names();
-
-		return true;
+		succeeded = true;
 	}
 
-	return false;
+	return succeeded;
 }
 
 LRESULT CMainFrame::OnFileSave(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
@@ -550,7 +553,7 @@ LRESULT CMainFrame::OnFileExportNames(WORD wNotifyCode, WORD wID, HWND hWndCtl, 
 		::PathAppend(path, "hsc_scenario.syninc");
 	}
 
-	CFileDialog dialog(FALSE, "syninc", path, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "hsc syntax file\0*.syninc\0", *this);
+	CFileDialog dialog(FALSE, "syninc", path, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "hsc syntax file\0*.syninc", *this);
 
 	if (dialog.DoModal() == IDOK)
 	{
@@ -603,8 +606,8 @@ LRESULT CMainFrame::OnFileCompile(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 		if (validate_names(&error_string) && scenario_rebuild_hs_source(global_scenario_index))
 		{
 			progress_update_with_description(1, 2, "compiling");
-			hs_rebuild_and_compile(hs_error_buffer, sizeof(hs_error_buffer));
-			m_output_frame.m_view.AppendText(hs_error_buffer);
+			hs_rebuild_and_compile(editor_names_errors, sizeof(editor_names_errors));
+			m_output_frame.m_view.AppendText(editor_names_errors);
 			editor_set_modified(global_scenario_index, true);
 		}
 		if (!error_string.IsEmpty())
@@ -675,20 +678,27 @@ LRESULT CMainFrame::OnXboxConnect(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 	DmGetXboxName(dialog.m_name.GetBuffer(MAX_PATH + 1), &length);
 	dialog.m_name.ReleaseBuffer();
 
-	while (dialog.DoModal() == IDOK)
+	bool done;
+
+	do
 	{
-		if (remote_command_connect(dialog.m_name))
+		if (dialog.DoModal() == IDOK)
 		{
-			if (xbox_initialize_connection(NULL))
+			done = remote_command_connect(dialog.m_name) != 0;
+			if (done && xbox_initialize_connection(NULL))
 			{
 				char root_directory[256];
 
 				tag_files_sync_get_xbox_directory(root_directory, sizeof(root_directory));
 				xbox_set_root_directory(root_directory);
 			}
-			break;
+		}
+		else
+		{
+			done = true;
 		}
 	}
+	while (!done);
 
 	return 0;
 }
@@ -735,7 +745,7 @@ LRESULT CMainFrame::OnScenarioAddScript(WORD wNotifyCode, WORD wID, HWND hWndCtl
 	if (!tag_file_read_only(tag_get_group_tag(global_scenario_index), tag_get_name(global_scenario_index))
 		&& scenario_has_split_hs_source(global_scenario_index))
 	{
-		CFileDialog dialog(TRUE, "hsc", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "hsc files\0*.hsc\0", window_globals.hWnd);
+		CFileDialog dialog(TRUE, "hsc", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "hsc files\0*.hsc", window_globals.hWnd);
 		char data_directory[256];
 		char tag_directory[256];
 
@@ -837,7 +847,7 @@ LRESULT CMainFrame::OnScenarioSetActiveAi(WORD wNotifyCode, WORD wID, HWND hWndC
 					MessageBox("AI resource failed to reload. You should restart sapien.", "Uh oh...", MB_OK);
 				}
 			}
-			ai_reset();
+			main_game_reset_map();
 			global_editor_facade->reset_views(true);
 		}
 	}
@@ -963,7 +973,7 @@ static tag_block *get_droppable_object_palette(long object_type)
 {
 	tag_block *palette = NULL;
 
-	if (VALID_INDEX(object_type, NUMBER_OF_OBJECT_TYPES))
+	if (PIN(object_type, 0, NUMBER_OF_OBJECT_TYPES - 1) == object_type)
 	{
 		palette = scenario_get_object_type_scenario_palette(global_scenario_get(), (e_object_type)object_type);
 	}
@@ -1045,7 +1055,7 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 				structure_marker *marker = &markers[marker_index];
 				bool empty = true;
 
-				if (VALID_INDEX(object_type, NUMBER_OF_OBJECT_TYPES))
+				if (PIN(object_type, 0, NUMBER_OF_OBJECT_TYPES - 1) == object_type)
 				{
 					long object_indices[MAXIMUM_OBJECTS_AT_MARKER];
 					location marker_location;
@@ -1173,9 +1183,9 @@ LRESULT CMainFrame::OnEditExpertMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, B
 	return 0;
 }
 
-LRESULT CMainFrame::OnViewSort(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+LRESULT CMainFrame::OnViewHexadecimalMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	editor_globals.sort_hierarchy = !editor_globals.sort_hierarchy;
+	editor_globals.sort_hierarchy = !editor_globals.hexadecimal_integers;
 	global_editor_facade->reset_views(true);
 
 	return 0;
@@ -1183,14 +1193,13 @@ LRESULT CMainFrame::OnViewSort(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &b
 
 LRESULT CMainFrame::OnNavigate(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	switch (wID)
+	if (wID == ID_NAVIGATE_BACK)
 	{
-	case ID_NAVIGATE_BACK:
 		global_editor_facade->navigate_back();
-		break;
-	case ID_NAVIGATE_FORWARD:
+	}
+	else if (wID == ID_NAVIGATE_FORWARD)
+	{
 		global_editor_facade->navigate_forward();
-		break;
 	}
 
 	return 0;
@@ -1219,7 +1228,7 @@ LRESULT CMainFrame::OnWindowResetLayout(WORD wNotifyCode, WORD wID, HWND hWndCtl
 
 LRESULT CMainFrame::OnFileImportComments(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	CFileDialog dialog(TRUE, "txt", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "exported comment file\0*.txt\0", *this);
+	CFileDialog dialog(TRUE, "txt", NULL, OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "exported comment file\0*.txt", *this);
 
 	if (dialog.DoModal() == IDOK)
 	{

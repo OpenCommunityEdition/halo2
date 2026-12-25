@@ -113,7 +113,7 @@ public:
 		COMMAND_ID_HANDLER(ID_EDIT_UNDO, OnEditUndo)
 		COMMAND_ID_HANDLER(ID_EDIT_REDO, OnEditRedo)
 		COMMAND_ID_HANDLER(ID_EDIT_EXPERT_MODE, OnEditExpertMode)
-		COMMAND_ID_HANDLER(ID_VIEW_SORT, OnViewSort)
+		COMMAND_ID_HANDLER(ID_VIEW_HEXADECIMAL_MODE, OnViewHexadecimalMode)
 		COMMAND_ID_HANDLER(ID_WINDOW_RESET_LAYOUT, OnWindowResetLayout)
 		COMMAND_ID_HANDLER(ID_NAVIGATE_FORWARD, OnNavigate)
 		COMMAND_ID_HANDLER(ID_NAVIGATE_BACK, OnNavigate)
@@ -179,7 +179,7 @@ public:
 	LRESULT OnEditExpertMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 
 	LRESULT OnFileRevert(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
-	LRESULT OnViewSort(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
+	LRESULT OnViewHexadecimalMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 	LRESULT OnWindowResetLayout(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 	LRESULT OnNavigate(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 	LRESULT OnFileImportComments(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);

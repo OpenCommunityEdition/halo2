@@ -18,6 +18,15 @@
 
 #define MINIMUM_SPAWN_AREA_SIZE 0.001f
 
+/* the pickers of c_spawn_area_picker */
+enum
+{
+	_picker_lower_height = 0,
+	_picker_upper_height,
+	_picker_inner_radius,
+	_picker_outer_radius
+};
+
 /* ---------- structures */
 
 /* one of the two heights or radii of a spawn zone; the other one limits it */
